@@ -4,28 +4,24 @@
 
 ---
 
-> **Nguồn tham chiếu chuẩn:** `open-sse/utils/publicCreds.ts`
-> **Kiểm thử:** `tests/unit/publicCreds.test.ts`
-> **Cập nhật lần cuối:** 2026-08-07 — v3.8.50
-> **Đối tượng:** Các kỹ sư tích hợp những nhà cung cấp phân phối OAuth client_id / client_secret / Firebase Web API keys công khai trong CLI công khai của họ.
-> **Trạng thái:** **BẮT BUỘC** đối với mọi mã mới nhúng các mã định danh từ upstream.
+> **Nguồn của sự thật:** `open-sse/utils/publicCreds.ts`** Kiểm tra:** `tests/unit/publicCreds.test.ts`** Khán giả:** Các kỹ sư tích hợp các nhà cung cấp gửi các khóa OAuth client_id / client_secret / Firebase Web API khai trong CLIs công khai của họ.** Trạng thái:****MANDATORY** cho tất cả mã mới nhúng mã định danh ngược dòng.
 
-## Tại sao cơ chế này tồn tại
+## Tại sao điều này tồn tại
 
-- [OAuth 2.0 cho ứng dụng gốc (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret dành cho ứng dụng đã cài đặt là công khai; PKCE cung cấp khả năng bảo mật thực sự.
-- [Firebase API keys](https://firebase.google.com/docs/projects/api-keys) — Các mã định danh ứng dụng Web được thiết kế để công khai.
+- [OAuth 2.0 cho các ứng dụng gốc (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret cho các ứng dụng đã cài đặt ở chế độ công khai; PKCE cung cấp bảo mật thực tế.
+- [Khóa API của Firebase](https://firebase.google.com/docs/projects/api-keys) — Số nhận dạng ứng dụng khách Web được công khai theo thiết kế.
 
-OmniRoute phải nhúng các giá trị này để người dùng không cấu hình `.env` vẫn có được luồng OAuth hoạt động ngay khi sử dụng. Nếu không có giá trị dự phòng được nhúng, các nhà cung cấp Gemini / Antigravity sẽ ngừng hoạt động đối với bất kỳ người dùng nào làm theo quy trình "chỉ cần clone và chạy".
+OmniRoute phải nhúng các giá trị này để người dùng không định cấu hình `.env` vẫn nhận được luồng OAuth hoạt động ngay lập tức. Nếu không có dự phòng được nhúng, các nhà cung cấp Gemini / Antigravity sẽ ngừng hoạt động đối với bất kỳ người dùng nào đi theo đường dẫn "chỉ sao chép và chạy".
 
-Tuy nhiên, các giá trị dạng chuỗi trực tiếp như `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` bị **GitHub Secret Scanning**, **Semgrep** và các trình quét mẫu tương tự phát hiện. Mỗi bản phát hành tạo ra hàng loạt kết quả dương tính giả gây nhiễu, tính năng bảo vệ khi push chặn các commit hợp lệ và đội ngũ vận hành không còn tin tưởng luồng cảnh báo.
+Tuy nhiên, các giá trị bằng chữ như `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` được khớp bởi** Quét bí mật GitHub** ,** Semgrep** và các máy quét mẫu tương tự. Mỗi bản phát hành sẽ trở thành một dòng dương tính giả ồn ào, đẩy các biện pháp bảo vệ chặn các cam kết hợp pháp và người vận hành không còn tin tưởng vào nguồn cấp dữ liệu cảnh báo.
 
-Tiện ích `open-sse/utils/publicCreds.ts` giải quyết đồng thời cả hai ràng buộc:
+Trình trợ giúp `open-sse/utils/publicCreds.ts` giải quyết cả hai ràng buộc cùng một lúc:
 
-- Nhúng mã định danh công khai dưới dạng **chuỗi byte được che bằng XOR** (không có mẫu mà trình quét có thể nhận diện trong mã nguồn).
-- Giải mã tại thời điểm chạy thông qua `decodePublicCred` / `resolvePublicCred`.
-- Phát hiện các giá trị thô đã tuân theo những tiền tố phổ biến (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) và chuyển tiếp chúng mà không thay đổi, nhờ đó người dùng có giá trị thô trong `.env` hiện tại vẫn tiếp tục sử dụng được mà **không cần di chuyển gì**.
+- Nhúng mã định danh công khai dưới dạng** Chuỗi byte được che dấu XOR** (không có mẫu máy quét trong nguồn).
+- Giải mã trong thời gian chạy thông qua `decodePublicCred` / `resolvePublicCred`.
+- Phát hiện các giá trị thô đã theo sau các tiền tố phổ biến (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) và chuyển chúng không thay đổi, do đó người dùng có giá trị thô trong `.env` hiện tại của họ tiếp tục làm việc với** không di chuyển** .
 
-Đây là **làm rối mã, không phải mã hóa.** Bất kỳ ai đọc mã nguồn đều có thể khôi phục giá trị — điều này hoàn toàn phù hợp vì theo thiết kế, giá trị đó là công khai. Mục tiêu duy nhất là tránh bị các biểu thức chính quy của trình quét phát hiện.
+Đây là** làm xáo trộn chứ không phải mã hóa.** Bất kỳ ai đọc nguồn đều có thể khôi phục giá trị — điều này ổn vì giá trị này được thiết kế công khai. Mục tiêu duy nhất là tránh các kết quả khớp với biểu thức chính quy của máy quét.
 
 ## Mẫu bắt buộc
 

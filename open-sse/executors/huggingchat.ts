@@ -625,8 +625,16 @@ export class HuggingChatExecutor extends BaseExecutor {
     }
 
     let fullText: string;
+    let reasoningText = "";
     try {
-      fullText = await readJsonlResponse(upstreamResponse.body, combinedSignal);
+      fullText = await readJsonlResponse(
+        upstreamResponse.body,
+        combinedSignal,
+        undefined,
+        (token) => {
+          reasoningText += token;
+        }
+      );
     } catch (err) {
       if (!(err instanceof HuggingChatStreamError)) throw err;
       const message = err instanceof Error ? err.message : String(err);
@@ -659,7 +667,11 @@ export class HuggingChatExecutor extends BaseExecutor {
           choices: [
             {
               index: 0,
-              message: { role: "assistant", content: fullText },
+              message: {
+                role: "assistant",
+                content: fullText,
+                ...(reasoningText && { reasoning_content: reasoningText }),
+              },
               finish_reason: "stop",
             },
           ],

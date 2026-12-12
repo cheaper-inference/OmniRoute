@@ -26,9 +26,9 @@ Iṣaaju: a ti ṣayẹwo iwe-ikọsilẹ ni akọkọ (titẹsi ti a sẹ jẹ 
 
 ## Meji chokepoints, ko ọkan
 
-Ẹkọ lati # #6512 (àlẹmọ katalogi `hidePaidModels` -only ṣi jẹ ki ọna `auto/*` si awoṣe isanwo, nitori adagun oludije konbo ti a kọ ni ominira) kan ni aami nibi. `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) ti o baamu ni a pe lati BOTH:
+Ẹkọ lati #6512 (àlẹmọ katalogi `hidePaidModels` -only ṣi jẹ ki ọna `auto/*` lọ si awoṣe isanwo, niwọn igba ti adagun oludije konbo ni a kọ ni ominira) kan ni afiwe nibi. `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) asọtẹlẹ ti o baamu ni a pe lati BOTH:
 
-- `src/app/api/v1/models/catalog.ts` — awọn `/v1/models` kikojọ funrararẹ, ni kanna 5 fun-orisun chokepoints `shouldHidePaid()` tẹlẹ ibode (aimi `PROVIDER_MODELS`, amuṣiṣẹpọ olupese awọn ori ila, aṣa awọn ori ila, inagijẹ-lona awọn ori ila, isakoso-fallback awọn ori ila).
+- `src/app/api/v1/models/catalog.ts` — awọn `/v1/models` kikojọ ara, ni kanna 5 fun-orisun chokepoints `shouldHidePaid()` tẹlẹ ibode (aimi `PROVIDER_MODELS`, amuṣiṣẹpọ olupese awọn ori ila, aṣa awọn ori ila, inagijẹ-lona awọn ori ila, isakoso-fallback ila), plus Codex-abinibi igboro-id loop (`CODEX_NATIVE_UNPREFIXED_MODELS`) ati OpenRouter live-catalog chat #20970.
 - `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — ti a npe ni lati `virtualFactory.ts::buildPreparedPool`, lẹsẹkẹsẹ lẹhin ipe `filterPaidOnlyCandidates()` deede, nitorinaa awoṣe ti a kọ ko le yan sinu adagun oludije `auto/*` boya.
 
 ## Kini NOT filtered
@@ -48,3 +48,16 @@ Bii awọn atokọ loke, ipolowo nikan ni o yipada:
 - id `provider/model` ti o fojuhan si tun n ranṣẹ, `GET /v1/models/{id}` si tun yanju rẹ;
 - katalogi dasibodu (`GET /api/models/catalog`, ti a lo nipasẹ awọn oluya awoṣe) ko dín;
 - o ti wa ni ko mirrored sinu `auto/*` oludije adagun, ki `auto/*` combos pa wọn ni kikun pool.
+
+## Katalogi lean (`leanCatalog`)
+
+Ijade-ni Boolean kẹta, `false` nipasẹ aiyipada, fun awọn alabara ti o kọ lori atokọ `/v1/models` gigun kan ti o kun fun awọn iyatọ sintetiki (#9418, #13562). Iyipada kan kan, si atokọ gbogbo eniyan nikan:
+
+- `hideAutoCombos` — awọn akojọpọ `auto/*` ti a ṣe sinu ko ṣe ipolowo;
+- `hideNoThinkVariants` — awọn digi `no-think/*` ko ṣe ipolowo;
+- ko si akitiyan-suffix awọn iyatọ (`-low` / `-medium` / `-high`), ipa kanna bi `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- canonical prefixes — nikan awoṣe kọọkan ti wa ni akojọ lẹẹkan labẹ awọn oniwe-gidi olupese id dipo ti lemeji (inagijẹ + canonical). Ibeere `?prefix=alias|canonical|dual` ti o fojuhan ṣi bori.
+
+Awọn combos tirẹ duro ninu atokọ naa. Yi lọ sinu** Eto → afisona → Models API kikojọ** , tabi pẹlu `PATCH /api/settings {"leanCatalog": true}`.
+
+Bii awọn atokọ miiran ti oju-iwe yii o ṣe iyipada ipolowo nikan: gbogbo id ti o farapamọ si tun awọn ipa-ọna nigba ti a firanṣẹ ni gbangba, ati pe katalogi dasibodu (`GET /api/models/catalog`) ko dín.

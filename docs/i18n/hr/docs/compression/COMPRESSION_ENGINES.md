@@ -140,87 +140,48 @@ kako se 30-minutna sesija Claude Codea smanjuje s `~118,000` tokena na `~23,900`
 
 ## LLMLingua-2 (semantičko obrezivanje)
 
-Način rada LLMLingua-2 provodi **semantičko obrezivanje tokena** u prozi pomoću malog ONNX klasifikatora
-tokena, nadopunjujući Caveman i RTK pogone temeljene na pravilima:
+LLMLingua-2 način rada** semantički leksem podrezivanje** na prozi koristeći mali ONNX klasifikator tokena, nadopunjujući Caveman i RTK motore temeljene na pravilima:
 
-- komprimira prozu samo u porukama koje nisu sistemske; ograđeni blokovi koda i druge sačuvane
-  konstrukcije nikad se ne mijenjaju
-- pokreće pozadinski sustav `@atjsh/llmlingua-2` (ONNX putem `@huggingface/transformers`) u
-  radnoj niti, tako da zaključivanje modela nikad ne blokira petlju događaja zahtjeva
-- može se **slagati** (`stackPriority` 35): u složenom cjevovodu pokreće se nakon
-  strukturnih pogona (CCR, uklanjanje duplikata sesije, rezerva prostora, Caveman), ali prije `ultra`, jer je
-  semantičko obrezivanje najučinkovitije na već strukturno komprimiranom tekstu — npr.
-  `rtk -> caveman -> llmlingua`
-- **u slučaju bilo koje pogreške nastavlja s izvornim sadržajem** (nedostajuće neobavezne ovisnosti, pokretanje radnika, učitavanje modela, zaključivanje
-  ili istek vremena) → izvorni tekst vraća se nepromijenjen, nikad kao pogreška
+- sažima prozu samo u nesustavnim porukama; ograđeni kodni blokovi i drugi sačuvani konstrukti nikad se ne mijenjaju
+- pokreće `@atjsh/llmlingua-2` pozadinu (ONNX preko `@huggingface/transformers`) u radnoj niti, tako da zaključivanje modela nikada ne blokira petlju događaja zahtjeva
+- je** koji se može složiti** (`stackPriority` 35): u naslaganom cjevovodu pokreće se nakon strukturnih motora (CCR, session-dedup, headroom, Caveman ), ali prije `ultra`, budući da je semantičko obrezivanje najučinkovitije na već strukturalno komprimiranom tekstu — npr. `rtk -> caveman -> llmlingua`
+- **fail-otvara se pri bilo kojoj pogrešci** (nedostaju izborni deps, worker spawn, model load, inference ili timeout) → originalni tekst se vraća nepromijenjen, nikada greška
 
-Lokacija pogona: `open-sse/services/compression/engines/llmlingua/`. Površina nadzorne ploče
-nalazi se na `Dashboard -> Context & Cache -> LLMLingua`.
+Položaj motora: `open-sse/services/compression/engines/llmlingua/`. Površina armaturne ploče je `Dashboard -> Context & Cache -> LLMLingua`.
 
 ### Modeli
 
-Zadani model je **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-brz). Precizniji model **BERT-base** (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) dostupan je putem polja `model` u konfiguraciji pogona. `@huggingface/transformers`
-lijeno preuzima odabrani model s HuggingFace Huba u
-`${DATA_DIR}/models/llmlingua` pri prvom pozivu (`modelStore.ts`); konfiguracijska opcija
-`modelPath` umjesto toga usmjerava na lokalnu kopiju (izvanmrežne / mrežno izolirane instalacije).
+Zadani model je**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, brzo). Veća točnost** BERT-baza** model (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) dostupan je preko polja konfiguracije motora `model`. `@huggingface/transformers` lijeno preuzima odabrani model iz HuggingFace Huba u `${DATA_DIR}/models/llmlingua` pri prvom pozivu (`modelStore.ts`); nadjačavanje `modelPath` konfiguracije usmjerava ga na lokalnu kopiju umjesto toga (izvanmrežne / zračne instalacije).
 
-### Neobavezne ovisnosti i instalacija na zahtjev
+### Izborne ovisnosti i instalacija na zahtjev
 
-Obrezivi stog istovjetnih ovisnosti izvršnog okruženja LLMLingua **nije obavezan**. Dva su paketa deklarirana kao
-`optionalDependencies` u `package.json` i ostaju **vanjski** u produkcijskoj međuverziji
-(`scripts/build/prepublish.ts` ih ne uključuje):
+LLMLingua runtime peer stack koji se može rezati je** neobavezan** . Dva paketa su deklarirana kao `optionalDependencies` u `package.json` i zadržana** vanjski** prema proizvodnoj izradi (`scripts/build/prepublish.ts` ih ne spaja):
 
-| Paket                | Verzija (fiksirana) | Napomene                                                |
-| -------------------- | ------------------- | ------------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`             | Ulazni paket; ostale deklarira kao istovjetne ovisnosti |
-| `js-tiktoken`        | `^1.0.20`           | Tokenizator                                             |
+| Paket                | Verzija (pin) | Bilješke                                   |
+| -------------------- | ------------- | ------------------------------------------ |
+| `@atjsh/llmlingua-2` | `2.0.5`       | Ulazni paket; ostale proglašava vršnjacima |
+| `js-tiktoken`        | `^1.0.20`     | Tokenizator                                |
 
-`@huggingface/transformers` fiksiran je na `^4.2.0` (dijeli se s putanjom lokalnih ugradnji i
-također se prati u samostalnom paketu); `@atjsh/llmlingua-2@2.0.5` oslanja se na njega uz
-`"^3.5.2 || ^4.0.0"`, pa su podržani i Transformers.js v3 i v4. Od verzije 2.0.4,
-`@atjsh/llmlingua-2` više ne zahtijeva `@tensorflow/tfjs`, čime je iz SLM stoga uklonjen najveći
-pojedinačni doprinositelj (TensorFlow.js). Samo su prethodno navedena dva paketa obrezive SLM
-istovjetne ovisnosti. Standardni `npm install` (razvoj) automatski instalira neobavezni stog osim ako su neobavezne
-ovisnosti izostavljene.
+`@huggingface/transformers` je prikvačen na `^4.2.0` (dijeli se s lokalnom stazom ugrađivanja i također se prati u samostalni paket); `@atjsh/llmlingua-2@2.0.5` je jednak njemu sa `"^3.5.2 || ^4.0.0"`, tako da su podržani i Transformers.js v3 i v4. Od 2.0.4, `@atjsh/llmlingua-2` više ne zahtijeva `@tensorflow/tfjs`, koji je uklonio najvećeg pojedinačnog doprinositelja (TensorFlow.js) sa SLM stoga. Samo dva gornja paketa su ravnopravni SLM koji se mogu rezati. Standardni `npm install` (dev) automatski instalira dodatni stog osim ako su izostavljene neobavezne ovisnosti.
 
-**Zašto na zahtjev:** paket objavljen na npm-u, samostalni paket i Docker slika
-isporučuju se **bez** tih ovisnosti kako bi ostali maleni. Kada ih nema, provjera ovisnosti
-radnika (probno razrješavanje `@atjsh/llmlingua-2` u `worker.ts`) ne uspijeva i pogon
-**tiho nastavlja s izvornim sadržajem** — odabir LLMLingue ne obavlja nikakvu radnju (tekst se vraća nepromijenjen, bez
-zabilježene pogreške). Da biste ga aktivirali u obrezanom okruženju, instalirajte neobavezni stog:
+**Zašto na zahtjev:** paket koji je objavio npm, samostalni paket i otprema Docker slike** bez** ove deps ostati vitak. Kada su odsutni, radnička vrata ovisnosti (proba za rješavanje `@atjsh/llmlingua-2` u `worker.ts`) otkazuju i motor** fail-otvara tiho** — odabir LLMLingua postaje no-op (tekst se vraća nepromijenjen, greška nije zabilježena). Da biste ga aktivirali u smanjenom okruženju, instalirajte dodatni skup:
 
 ```bash
-# fiksirajte na verzije deklarirane u package.json optionalDependencies
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-Uklanjanje paketa `@tensorflow/tfjs` (2.0.4+) eliminira prethodno dominantan doprinos od ~800 MB
-— preostali otisak čine izvršna okruženja transformers.js + onnxruntime-node
-te model TinyBERT (~57 MB) koji se preuzima pri prvoj uporabi (ne putem npm-a).
+Uklanjanje `@tensorflow/tfjs` (2.0.4 +) eliminira prethodno dominantnog ~ 800 MB doprinositelja — preostali trag je transformers.js + onnxruntime-node runtimes, plus TinyBERT model (~ 57 MB) preuzet pri prvoj upotrebi (ne putem npm-a).
 
-Za svako okruženje:
+Po okruženju:
 
-- **Razvoj / `npm install`** — instalira se automatski, osim ako ste proslijedili `--omit=optional`
-  (ili `--no-optional`). Nije potrebna nikakva radnja.
-- **Globalni npm (`npm i -g omniroute`) / samostalna instalacija** — pokrenite gornju naredbu za instalaciju unutar
-  direktorija instaliranog paketa ili ponovno instalirajte bez izostavljanja neobaveznih ovisnosti.
-- **Docker** — dodajte naredbu za instalaciju u sloj izvedene slike; objavljena slika
-  namjerno je minimalna.
-- **VPS (PM2)** — instalirajte u `node_modules` aplikacije, a zatim ponovno pokrenite proces kako bi
-  radnik ponovno provjerio kontrolni mehanizam.
-- **Izvorni samostalni Next (`npm run build` → `.build/next/standalone/server.js`)** — samostalni
-  trag NE sadrži ni radnika ni neobavezne ovisnosti, pa mehanizam neprimjetno nastavlja rad bez njih.
-  `scripts/build/colocate-standalone.mjs` ponovno dodaje oboje (radnika izgrađenog pomoću esbuilda +
-  zatvoren skup neobaveznih ovisnosti u samostalno stablo); automatski se pokreće putem npm kuke
-  `postbuild` nakon svake izgradnje. Idempotentan je i nastavlja bez prekida kada ovisnosti nedostaju.
+- **Dev / `npm install`** — instaliran automatski osim ako ste prošli `--omit=optional` (ili `--no-optional`). Nikakva radnja nije potrebna.
+- **Globalni npm (`npm i -g omniroute`) / samostalan** — pokrenite gornju instalacijsku naredbu unutar direktorija instaliranog paketa ili ponovno instalirajte bez izostavljanja opcijskih deps-ova.
+- **Docker** — dodajte naredbu za instaliranje u izvedeni sloj slike; objavljena slika isporučuje se tanka po dizajnu.
+- **VPS (PM2)** — instalirajte u `node_modules` aplikacije, zatim ponovno pokrenite proces kako bi radnik ponovno ispitao vrata.
+- **Next.js samostalan (`npm run build` → `.build/next/standalone/server.js`)** . Naredba provjerava izvorne ovisnosti, gradi Next.js, zatim pokreće `scripts/build/colocate-standalone.mjs` nakon što je izgradnja uspjela. Skripta za kolokaciju povezuje radnu datoteku s esbuildom i kopira njene izborne ovisnosti u samostalno stablo jer ih Next.js praćenje izostavlja. Kolokacija je idempotentna, a motor se ne otvara kada nema njegovih ovisnosti.
 
-**Provjerite je li aktivan:** kada je odabran LLMLingua, stvarni se prozni tekst doista skraćuje (mehanizam
-više ne nastavlja rad bez ovisnosti), a prvi zahtjev pokreće preuzimanje modela u
-`${DATA_DIR}/models/llmlingua`. Kontrolni mehanizam namjerno provjerava samo `@atjsh/llmlingua-2` —
-ostali ravnopravni paketi podržavaju samo ESM, a `require.resolve` za njih izbacuje pogrešku čak i kada su prisutni — pa
-radnik i dalje nastavlja rad bez njih ako bilo koji ravnopravni paket doista nedostaje tijekom poziva `import()`.
+**Provjerite je li aktivan:** s odabranim LLMLingua, stvarna proza se zapravo smanjuje (motor prestaje s otvaranjem), a prvi zahtjev pokreće preuzimanje modela u `${DATA_DIR}/models/llmlingua`. Vrata namjerno ispituju samo `@atjsh/llmlingua-2` — ostali peeri su samo ESM i `require.resolve` baca na njih čak i kada je prisutan — tako da se radnik i dalje ne otvara ako bilo koji peer stvarno nedostaje u `import()` vremenu.
 
 ## Složeni cjevovodi
 

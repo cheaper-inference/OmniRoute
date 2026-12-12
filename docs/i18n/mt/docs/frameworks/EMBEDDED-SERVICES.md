@@ -4,7 +4,7 @@
 
 ---
 
-> **Verżjoni:** v3.8.44** Aġġornata l-aħħar:** 2026-10-28** Udjenza:** Inġiniera li jżidu, iżommu, jew jiddibaggjaw servizzi inkorporati (9Router, CLIProxyAPI, Mux, Bifrost, open-wa, LLMLingua, sing-box).
+> **Verżjoni:** v3.8.44** Udjenza:** Inġiniera li jżidu, iżommu, jew jiddibaggjaw servizzi inkorporati (9Router, CLIProxyAPI, Mux, Bifrost, open-wa, LLMLingua, sing-box).
 
 Is-servizzi integrati huma għodod sidecar tal-proċess installati lokalment li OmniRoute jinstalla, jissorvelja, u jesponi bħala miri tar-rotot tal-ewwel klassi. B'differenza minn fornituri esterni (li jintlaħqu fuq l-internet permezz ta 'ċwievet API ), is-servizzi integrati jaħdmu fuq l-istess magna bħal OmniRoute u jikkomunikaw permezz ta' loopback.
 
@@ -556,6 +556,8 @@ Dan il-prokura:
 - Jikteb mill-ġdid tweġibiet HTML biex jinjetta `<base href>` u jinnormalizza mogħdijiet assoluti (`/foo` → `/dashboard/.../embed/foo`)
 
 L-aġġornamenti ta'WebSocket għad-dashboard inkorporat huma mmaniġġjati minn server anëillari fuq port iddedikat (ara `src/lib/services/embedWsProxy.ts`).
+
+Kull titjib huwa awtorizzat qabel ma tiftaħ il-mina, bl-istess regoli bħar-rotta embed HTTP : il-peer għandu jkun loopback mingħajr l-ebda header reverse-proxy forwarding, browser `Origin` għandu jkun oriġini dashboard (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` jestendu l-loopback defaults), u min iċempel jeħtieġ sessjoni dashboard jew ġestjoni-scope dishboard API key un login.
 
 **Sigurtà:** Ir-rotot proxy embed huma kklassifikati taħt `LOCAL_ONLY_API_PREFIXES` u jistgħu jintlaħqu biss minn loopback. Attakkant li jikseb JWT permezz ta' mina Cloudflare/Ngrok ma jistax proxy f'servizzi inkorporati.
 

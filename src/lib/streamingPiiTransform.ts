@@ -1,14 +1,96 @@
 import { resolveStreamIndices } from "./streamIndices";
-import { createSseTextTransform, FieldCategory, classifyField } from "./sseTextTransform";
+import {
+  createSseTextTransform,
+  FieldCategory,
+  classifyField,
+  isMetadataSubtree,
+  nextEnvelopeLocation,
+  omitEmittedOpaqueReasoningFromFlush,
+  type EnvelopeLocation,
+} from "./sseTextTransform";
 import { sanitizePII, getPiiResponseMode } from "./piiSanitizer";
 import {
   bufferField,
+  ensureResponsesTextDeltaIds,
   flushOpenAiTextBuffers,
+  responsesTextTailDelta,
   type BufferedField,
   type TextBuffers,
 } from "./sseTextBuffers";
 
 const RECORD_STATS = { recordStats: true } as const;
+
+// Skip recognized system metadata (same `classifyField`/METADATA_KEYS and envelope
+// `isMetadataSubtree` guard as sanitizeObject in sseTextTransform.ts) so fields like
+// `provider`, `native_finish_reason`, or envelope `usage.usage_evidence` are never
+// cleared to "" or refilled with buffered answer text during generic flush (#13488, #22303).
+function clearGenericDeltas(obj: any, parentKey = "", location: EnvelopeLocation = "root"): void {
+  if (!obj || typeof obj !== "object") return;
+  const isArray = Array.isArray(obj);
+  for (const key of Object.keys(obj)) {
+    const val = obj[key];
+    if (typeof val === "string") {
+      if (classifyField(key, parentKey, location) !== null) obj[key] = "";
+    } else if (val && typeof val === "object" && !isMetadataSubtree(key, location)) {
+      clearGenericDeltas(
+        val,
+        isArray ? parentKey : key,
+        nextEnvelopeLocation(location, key, isArray)
+      );
+    }
+  }
+}
+
+function populateGenericBufferField(
+  getBuffers: (index: string | number) => TextBuffers,
+  obj: Record<string, any>,
+  key: string,
+  compositeKey: string,
+  parentKey: string,
+  location: EnvelopeLocation
+): void {
+  const field = classifyField(key, parentKey, location);
+  if (field === null) return;
+  const choiceBuf = getBuffers(compositeKey);
+  const bucket = bufferField(field, key);
+  if (!choiceBuf[bucket]) return;
+  obj[key] = (obj[key] || "") + choiceBuf[bucket];
+  choiceBuf[bucket] = "";
+}
+
+function populateGenericRemaining(
+  getBuffers: (index: string | number) => TextBuffers,
+  obj: any,
+  currentChoiceIdx = 0,
+  currentToolIdx = 0,
+  parentKey = "",
+  location: EnvelopeLocation = "root"
+): void {
+  if (!obj || typeof obj !== "object") return;
+  const { choiceIdx, toolIdx } = resolveStreamIndices(
+    obj,
+    currentChoiceIdx,
+    currentToolIdx,
+    parentKey
+  );
+  const compositeKey = `${choiceIdx}_${toolIdx}`;
+  const isArray = Array.isArray(obj);
+  for (const key of Object.keys(obj)) {
+    const val = obj[key];
+    if (typeof val === "string") {
+      populateGenericBufferField(getBuffers, obj, key, compositeKey, parentKey, location);
+    } else if (val && typeof val === "object" && !isMetadataSubtree(key, location)) {
+      populateGenericRemaining(
+        getBuffers,
+        val,
+        choiceIdx,
+        toolIdx,
+        isArray ? parentKey : key,
+        nextEnvelopeLocation(location, key, isArray)
+      );
+    }
+  }
+}
 
 export interface PiiTransformOptions {
   windowSize?: number;
@@ -207,7 +289,7 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
         if (!buffers.content) return null;
         const delta = buffers.content;
         buffers.content = "";
-        return { type: "response.output_text.delta", output_index: idx, delta };
+        return responsesTextTailDelta(lastJson, idx, delta);
       }
       const finalJson = JSON.parse(JSON.stringify(lastJson));
       if (buffers.content) {
@@ -220,6 +302,7 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
         };
         buffers.toolArgs = "";
       }
+      ensureResponsesTextDeltaIds(finalJson, idx);
       return finalJson;
     }
 
@@ -243,56 +326,9 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
     // 5. Generic fallback
     const templateJson = lastContentJson || lastJson;
     const finalJson = JSON.parse(JSON.stringify(templateJson));
-    // Skip recognized system metadata (same `classifyField`/METADATA_KEYS as sanitizeObject
-    // in sseTextTransform.ts) — fields like `provider` or `native_finish_reason` must never
-    // be cleared to "" or refilled with buffered answer text here either. See #13488.
-    const clearDeltas = (obj: any, parentKey = "") => {
-      if (!obj || typeof obj !== "object") return;
-      const isArray = Array.isArray(obj);
-      for (const key of Object.keys(obj)) {
-        if (typeof obj[key] === "string") {
-          if (classifyField(key, parentKey) === null) {
-            continue;
-          }
-          obj[key] = "";
-        } else if (typeof obj[key] === "object") {
-          clearDeltas(obj[key], isArray ? parentKey : key);
-        }
-      }
-    };
-    clearDeltas(finalJson);
-
-    const populateRemaining = (
-      obj: any,
-      currentChoiceIdx = 0,
-      currentToolIdx = 0,
-      parentKey = ""
-    ) => {
-      if (!obj || typeof obj !== "object") return;
-
-      const { choiceIdx, toolIdx } = resolveStreamIndices(obj, currentChoiceIdx, currentToolIdx);
-
-      const compositeKey = `${choiceIdx}_${toolIdx}`;
-      const isArray = Array.isArray(obj);
-
-      for (const key of Object.keys(obj)) {
-        if (typeof obj[key] === "string") {
-          const field = classifyField(key, parentKey);
-          if (field === null) {
-            continue;
-          }
-          const choiceBuf = getBuffers(compositeKey);
-          if (choiceBuf[field]) {
-            obj[key] = (obj[key] || "") + choiceBuf[field];
-            choiceBuf[field] = "";
-          }
-        } else if (typeof obj[key] === "object") {
-          populateRemaining(obj[key], choiceIdx, toolIdx, isArray ? parentKey : key);
-        }
-      }
-    };
-
-    populateRemaining(finalJson, 0, 0);
+    omitEmittedOpaqueReasoningFromFlush(finalJson);
+    clearGenericDeltas(finalJson);
+    populateGenericRemaining(getBuffers, finalJson, 0, 0);
 
     // Clear all buffers
     for (const buffers of choiceBuffers.values()) {

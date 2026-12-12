@@ -5,17 +5,16 @@
 ---
 
 > **เวอร์ชัน:** v3.8.51
-> **อัปเดตล่าสุด:** 2026-06-28
-> **กลุ่มเป้าหมาย:** วิศวกรที่มีส่วนร่วมกับ OmniRoute หรือสร้างการผสานรวมบน OmniRoute
+> **กลุ่มเป้าหมาย:** วิศวกรที่มีส่วนร่วมในการพัฒนา OmniRoute หรือสร้างการผสานการทำงานบนระบบดังกล่าว
 >
-> สำหรับแผนภาพสถาปัตยกรรมระดับภาพรวมและเหตุผลเบื้องหลังแต่ละระบบย่อย โปรดอ่าน
-> [ARCHITECTURE.md](./ARCHITECTURE.md) สำหรับข้อมูลเชิงลึกของระบบย่อยแต่ละระบบ
+> สำหรับแผนภาพสถาปัตยกรรมระดับสูงและเหตุผลเบื้องหลังของแต่ละระบบย่อย โปรดอ่าน
+> [ARCHITECTURE.md](./ARCHITECTURE.md) สำหรับรายละเอียดเชิงลึกของระบบย่อยแต่ละรายการ
 > (Auto Combo, MCP server, A2A server, Skills, Memory, Cloud Agents, Resilience,
-> Compression ฯลฯ) โปรดดูไฟล์เฉพาะของแต่ละระบบในไดเรกทอรี `docs/` นี้
+> Compression และอื่น ๆ) โปรดดูไฟล์เฉพาะของระบบเหล่านั้นในไดเรกทอรี `docs/`
 
-ไฟล์นี้อธิบายถึง **สิ่งที่มีอยู่ในรีพอซิทอรี ณ ปัจจุบัน** เพื่อให้วิศวกรใหม่
-สามารถสำรวจโครงสร้างไดเรกทอรี ทำความเข้าใจการแบ่งชั้นขณะรันไทม์ และทราบว่าควรเพิ่มโค้ด
-ไว้ที่ใดโดยไม่ต้องสร้างโมดูลใหม่ขึ้นมา
+ไฟล์นี้อธิบาย **สิ่งที่มีอยู่ในรีโพซิทอรีในปัจจุบัน** เพื่อให้วิศวกรใหม่สามารถ
+สำรวจโครงสร้าง ทำความเข้าใจการแบ่งเลเยอร์ขณะรันไทม์ และทราบว่าควรเพิ่มโค้ดที่ใด
+โดยไม่สร้างโมดูลใหม่ขึ้นมาโดยไม่จำเป็น
 
 ---
 
@@ -447,32 +446,32 @@ server/
 
 ---
 
-## 4. `open-sse/` — เวิร์กสเปซเอนจินการสตรีม
+## 4. `open-sse/` — พื้นที่ทำงานของเอนจินสตรีมมิง
 
-เวิร์กสเปซ npm แยกต่างหากที่เผยแพร่ในชื่อ `@omniroute/open-sse` เป็นเจ้าของการ
-ประมวลผลคำขอ, executor, translator, service, transformer และเซิร์ฟเวอร์ MCP
+พื้นที่ทำงาน npm แยกต่างหากที่เผยแพร่เป็น `@omniroute/open-sse` เป็นเจ้าของการ
+ประมวลผลคำขอ, executor, ตัวแปล, บริการ, transformer และเซิร์ฟเวอร์ MCP
 
 ```
 open-sse/
 ├── index.ts                การส่งออกสาธารณะ
-├── package.json            ไฟล์กำหนดค่าเวิร์กสเปซ
+├── package.json            แม니เฟสต์ของพื้นที่ทำงาน
 ├── tsconfig.json
 ├── types.d.ts
-├── config/                 รีจิสทรีของผู้ให้บริการ, โปรไฟล์เฮดเดอร์, ข้อมูลระบุตัวตน, …
+├── config/                 รีจิสทรีของผู้ให้บริการ, โปรไฟล์ส่วนหัว, ข้อมูลระบุตัวตน, …
 ├── handlers/               ตัวจัดการคำขอ (แชต, embeddings, เสียง, รูปภาพ, …)
 ├── executors/              โมดูล executor ของผู้ให้บริการ 170 รายการ (คลาส executor + ตัวช่วยเฉพาะผู้ให้บริการ)
 ├── translator/             การแปลงรูปแบบ (OpenAI ↔ Claude ↔ Gemini ↔ Cursor ↔ Kiro)
-├── transformer/            ตัวแปลงสตรีม Responses API ↔ Chat Completions
-├── services/               โมดูล service มากกว่า 80 รายการ (การรวม, fallback, โควตา, ข้อมูลระบุตัวตน, …)
-├── utils/                  ตัวช่วยการสตรีม, ไคลเอ็นต์ TLS, AWS SigV4, proxy fetch, …
-└── mcp-server/             เซิร์ฟเวอร์ MCP (ทรานสปอร์ต 3 แบบ, สโคป 33 รายการ, ทูล 110 รายการ)
+├── transformer/            transformer ของสตรีม Responses API ↔ Chat Completions
+├── services/               โมดูลบริการมากกว่า 80 รายการ (combo, fallback, โควตา, ข้อมูลระบุตัวตน, …)
+├── utils/                  ตัวช่วยสตรีมมิง, ไคลเอ็นต์ TLS, AWS SigV4, proxy fetch, …
+└── mcp-server/             เซิร์ฟเวอร์ MCP (ทรานสปอร์ต 3 แบบ, สโคป 33 รายการ, เครื่องมือ 110 รายการ)
 ```
 
 ### 4.1 `open-sse/handlers/`
 
-| Handler                 | วัตถุประสงค์                                                                      |
+| Handler                 | Purpose                                                                           |
 | ----------------------- | --------------------------------------------------------------------------------- |
-| `chatCore.ts`           | ไปป์ไลน์แชตหลัก (แคช, จำกัดอัตรา, การกำหนดเส้นทางแบบรวม, การส่งต่อไปยัง executor) |
+| `chatCore.ts`           | ไปป์ไลน์แชตหลัก (แคช, จำกัดอัตรา, การกำหนดเส้นทาง combo, การส่งต่อไปยัง executor) |
 | `responsesHandler.ts`   | จุดเริ่มต้นของ OpenAI Responses API                                               |
 | `embeddings.ts`         | Embeddings                                                                        |
 | `imageGeneration.ts`    | การสร้างรูปภาพ                                                                    |
@@ -481,86 +480,86 @@ open-sse/
 | `videoGeneration.ts`    | การสร้างวิดีโอ                                                                    |
 | `musicGeneration.ts`    | การสร้างเพลง                                                                      |
 | `rerank.ts`             | การจัดอันดับใหม่                                                                  |
-| `moderations.ts`        | การกลั่นกรอง                                                                      |
+| `moderations.ts`        | การตรวจสอบเนื้อหา                                                                 |
 | `search.ts`             | การค้นหาเว็บ                                                                      |
 | `sseParser.ts`          | ตัวแยกวิเคราะห์เหตุการณ์ SSE                                                      |
 | `usageExtractor.ts`     | ดึงจำนวนโทเค็นจากสตรีมต้นทาง                                                      |
 | `responseSanitizer.ts`  | ลบข้อมูลรบกวนเฉพาะผู้ให้บริการ                                                    |
-| `responseTranslator.ts` | ตัวเชื่อมระหว่างการตอบกลับของผู้ให้บริการและเลเยอร์ translator                    |
+| `responseTranslator.ts` | ตัวเชื่อมระหว่างการตอบกลับของผู้ให้บริการกับเลเยอร์ตัวแปล                         |
 
 ### 4.2 `open-sse/executors/`
 
 โมดูล executor ระดับบนสุด 170 รายการ (`*.ts` ลบ `base.ts`, `index.ts` และการทดสอบ — จำนวนนี้
 วัดโดย `npm run check:docs-counts`) ทุกคลาส executor สืบทอดจาก `BaseExecutor` (`base.ts`)
-โดยตรงหรือผ่าน `DefaultExecutor` หรือ executor อื่น ส่วนโมดูลที่เหลือเป็น
-ตัวช่วยเฉพาะผู้ให้บริการ (สคีมาของทูล, อะแดปเตอร์ fetch/TTS, ตัวจัดการข้อผิดปกติ) Executor ประกอบด้วย:
+โดยตรงหรือผ่าน `DefaultExecutor` หรือ executor อื่น ส่วนโมดูลที่เหลือเป็นตัวช่วยเฉพาะผู้ให้บริการ
+(สคีมาของเครื่องมือ, อะแดปเตอร์ fetch/TTS, ตัวจัดการข้อผิดปกติ) Executor ประกอบด้วย:
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`,
 `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`,
 `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`,
-`pollinations`, `qoder`, `vertex`, `devin-desktop`, รวมถึง `claudeIdentity.ts`
+`pollinations`, `qoder`, `vertex`, `devin-desktop` รวมถึง `claudeIdentity.ts`
 (ตัวช่วยข้อมูลระบุตัวตนที่ใช้ร่วมกัน) และ `index.ts` (รีจิสทรี)
 
-> หมายเหตุ: ผู้ให้บริการที่ไม่ได้แสดงไว้ที่นี่จะให้บริการโดย `default.ts` ซึ่งใช้ executor
-> ทั่วไปที่เข้ากันได้กับ OpenAI แค็ตตาล็อกผู้ให้บริการฉบับเต็ม (394 รายการ) อยู่ใน
+> หมายเหตุ: ผู้ให้บริการที่ไม่ได้ระบุไว้ที่นี่จะให้บริการโดย `default.ts` ซึ่งใช้ executor
+> ที่เข้ากันได้กับ OpenAI แบบทั่วไป แค็ตตาล็อกผู้ให้บริการฉบับเต็ม (477 ราย) อยู่ที่
 > `src/shared/constants/providers.ts`
 
 ### 4.3 `open-sse/translator/`
 
-การแปลแบบศูนย์กลางและแขนง (โดยมี OpenAI เป็นศูนย์กลาง)
+การแปลแบบศูนย์กลางและแขนง (OpenAI เป็นศูนย์กลาง)
 
 - **ตัวแปลคำขอ 9 รายการ** (`translator/request/`):
   `antigravity-to-openai`, `claude-to-gemini`, `claude-to-openai`,
   `gemini-to-openai`, `openai-responses`, `openai-to-claude`,
-  `openai-to-cursor`, `openai-to-gemini`, `openai-to-kiro`.
+  `openai-to-cursor`, `openai-to-gemini`, `openai-to-kiro`
 - **ตัวแปลการตอบกลับ 9 รายการ** (`translator/response/`):
   `claude-to-openai`, `cursor-to-openai`, `gemini-to-claude`, `gemini-to-openai`,
-  `kiro-to-openai`, `openai-responses`, `openai-to-antigravity`, `openai-to-claude`.
+  `kiro-to-openai`, `openai-responses`, `openai-to-antigravity`, `openai-to-claude`
 - **ตัวช่วย 9 รายการ** (`translator/helpers/`):
   `claudeHelper`, `geminiHelper`, `geminiToolsSanitizer`, `maxTokensHelper`,
   `openaiHelper`, `responsesApiHelper`, `schemaCoercion`, `toolCallHelper` รวมถึง
   การทดสอบตัวช่วย
-- **ตัวช่วยรูปภาพ** (`translator/image/sizeMapper.ts`).
-- ระดับบนสุด: `bootstrap.ts`, `formats.ts`, `registry.ts`, `index.ts`.
+- **ตัวช่วยรูปภาพ** (`translator/image/sizeMapper.ts`)
+- ระดับบนสุด: `bootstrap.ts`, `formats.ts`, `registry.ts`, `index.ts`
 
 ### 4.4 `open-sse/transformer/`
 
-- `responsesTransformer.ts` — ตัวแปลง Responses API ↔ Chat ที่ใช้ `TransformStream`
+- `responsesTransformer.ts` — ตัวแปลง Responses API ↔ Chat Completions ที่ใช้ `TransformStream`
   (ใช้โดย catch-all ของเส้นทาง `responses/`)
 
 ### 4.5 `open-sse/services/`
 
-รายการเด่น (รายการทั้งหมดอยู่ภายใต้ `open-sse/services/`):
+รายการเด่น (ดูรายการทั้งหมดได้ที่ `open-sse/services/`):
 
 | ข้อกังวล                | ไฟล์                                                                                                                                                                                                                                                     |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | การกำหนดเส้นทาง Combo   | `combo.ts` (22 กลยุทธ์), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                       |
-| เอนจิน Auto Combo       | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
-| ความยืดหยุ่น            | `accountFallback.ts` (ช่วงพัก + การล็อก), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                                          |
+| เอ็นจิน Auto Combo      | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
+| ความทนทานต่อข้อผิดพลาด  | `accountFallback.ts` (ช่วงคูลดาวน์ + การล็อกไม่ให้ใช้งาน), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                         |
 | โควตา                   | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
 | แคช                     | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
-| การกำหนดเส้นทางอัจฉริยะ | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
+| ข่าวกรองการกำหนดเส้นทาง | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
 | การจัดการโมเดล          | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
-| การบีบอัด               | `compression/` — การเชื่อมต่อระบบเอนจินการบีบอัดทั้งหมด                                                                                                                                                                                                  |
-| โทเคน + เซสชัน          | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
-| ระดับ / แมนนิเฟสต์      | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
+| การบีบอัด               | `compression/` — การเชื่อมต่อระบบเอ็นจินการบีบอัดทั้งหมด                                                                                                                                                                                                 |
+| โทเค็น + เซสชัน         | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
+| ระดับ / แม니เฟสต์       | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
 | IP / เครือข่าย          | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
-| แบตช์                   | `batchProcessor.ts`                                                                                                                                                                                                                                      |
+| แบทช์                   | `batchProcessor.ts`                                                                                                                                                                                                                                      |
 | การใช้งาน               | `usage.ts`                                                                                                                                                                                                                                               |
 
 ### 4.6 `open-sse/mcp-server/`
 
 - **เครื่องมือที่ไม่ซ้ำกัน 110 รายการ** เชื่อมต่อไว้ใน `server.ts` (45 รายการเป็นมาตรฐานใน `schemas/tools.ts` +
   โมดูล memory, skills, GitHub-skills, pool, gamification, plugin, Notion, Obsidian,
-  local-corpus และ compression — นับรวมโดย `countUniqueMcpTools`)
+  local-corpus และ compression — นับรวมเป็นหนึ่งชุดโดย `countUniqueMcpTools`)
 - **ทรานสปอร์ต 3 รูปแบบ**: stdio, HTTP Streamable, SSE
-- **สโคป 33 รายการ** ที่บังคับใช้ขณะรันไทม์ — รายการพื้นฐานอยู่ใน `src/shared/constants/mcpScopes.ts` และชุดทั้งหมดคือยูเนียนของสโคปที่ประกาศโดยแต่ละโมดูลเครื่องมือ
-- ตารางการตรวจสอบ: `mcp_tool_audit` (เติมข้อมูลโดย `audit.ts`)
+- **ขอบเขต 33 รายการ** ที่บังคับใช้ขณะรันไทม์ — รายการพื้นฐานอยู่ใน `src/shared/constants/mcpScopes.ts` ชุดเต็มคือยูเนียนของขอบเขตที่ประกาศโดยแต่ละโมดูลเครื่องมือ
+- ตารางตรวจสอบ: `mcp_tool_audit` (เติมข้อมูลโดย `audit.ts`)
 - ไฟล์: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`,
   `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`,
   `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`,
-  รวมถึงการทดสอบภายใต้ `__tests__/`
-- ดู [MCP-SERVER.md](../frameworks/MCP-SERVER.md) สำหรับแคตตาล็อกเครื่องมือทั้งหมด
+  รวมถึงการทดสอบใน `__tests__/`
+- ดู [MCP-SERVER.md](../frameworks/MCP-SERVER.md) สำหรับแค็ตตาล็อกเครื่องมือทั้งหมด
 
 ### 4.7 `open-sse/config/`
 
@@ -582,7 +581,7 @@ open-sse/
 `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`,
 `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`,
 `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`,
-`cursorChecksum.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`,
+`cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`,
 `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`,
 `thinkTagParser.ts`, `urlSanitize.ts`, `usageTracking.ts`, `requestLogger.ts`,
 `progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`,
@@ -683,23 +682,26 @@ bin/
   `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
   `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
   `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs` รวมถึงตัวช่วยเฝ้าติดตาม PR แบบอ่านอย่างเดียว
-  `ci-discriminate.sh` (จัดหมวดหมู่ลายเซ็นของการตรวจสอบที่ล้มเหลวใน PR เป็น ของตนเอง /
-  สืบทอดมา / ไม่ทราบ โดยเทียบกับ PR อ้างอิงหรือ issue ที่ฐานมีสถานะล้มเหลว) และ `audit-worktree.sh`
-  (ไฟล์ที่มีการเปลี่ยนแปลง, ส่วนที่ได้รับการปกป้อง, assert ที่ถูกลบ, จำนวนการระงับ,
-  tmp tsconfig ที่ตกค้าง, head ของ PR เทียบกับ HEAD ในเครื่อง — ก่อนยอมรับ PR ของผู้ปฏิบัติงาน)
+  `system-info.mjs` รวมถึงตัวช่วยดูแล PR แบบอ่านอย่างเดียว
+  `ci-discriminate.sh` (จัดเรียงลายเซ็นของการตรวจสอบที่ล้มเหลวของ PR เป็นของตนเอง /
+  ที่สืบทอดมา / ไม่ทราบแหล่งที่มา โดยเทียบกับ PR อ้างอิงหรือปัญหา base-red) และ
+  `audit-worktree.sh` (ไฟล์ที่มีการแก้ไข พื้นผิวที่ได้รับการปกป้อง assert ที่ถูกลบ
+  จำนวนการปิดกั้น ไฟล์ tsconfig ชั่วคราวที่ตกค้าง PR head เทียบกับ HEAD ในเครื่อง
+  — ก่อนที่จะยอมรับ PR ของ worker)
 - **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
   `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
   `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
   `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
   `check-supported-node-runtime.ts`, `test-report-summary.mjs`
+  `check-deprecated-versions.mjs` จะแจ้งเตือนเวอร์ชันที่ระบุอย่างชัดเจนว่าเป็นของ OmniRoute
+  (3.6.x และก่อนหน้า) การตรวจสอบนี้จะไม่สนใจวันที่
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`
 - **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
   `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`, `i18n_autotranslate.py`,
+  `validate_translation.py`, `check_translations.py`,
   `untranslatable-keys.json`
 - **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `migrate-env.mjs`, `dbsetup.js`
+  `dbsetup.js`
 
 ---
 

@@ -14,7 +14,7 @@
  * mid-flight settings change degrades to a no-op instead of an errant fetch.
  *
  * Referrals (`GET /v1/referrals/latest`) piggyback on the SAME hourly tick,
- * but on their own much shorter staleness window (`REFERRALS_STALE_MS`, 1h —
+ * but on their own shorter staleness window (`REFERRALS_STALE_MS`, 6h —
  * see `referralsSync.ts`) so they stay close to real-time instead of
  * inheriting the catalog's daily cadence. This is independent of, and never
  * gates on, the catalog's own due-ness — the two feeds sync on separate
@@ -31,8 +31,14 @@ import {
   getRadarSettings,
   getRadarReferralsCache,
 } from "@/lib/db/radar";
+import { getRadarPromotionsCache } from "@/lib/db/radarPromotions";
 import { shouldSyncRadarIntel, syncRadarIntel, type IntelSyncStatus } from "./intelSync";
 import { syncRadarOffers, type OffersSyncStatus } from "./offersSync";
+import {
+  PROMOTIONS_STALE_MS,
+  syncRadarPromotions,
+  type PromotionsSyncStatus,
+} from "./promotionsSync";
 import { nextSyncTime, syncRadar, type SyncStatus } from "./sync";
 import {
   syncRadarReferrals,
@@ -59,6 +65,8 @@ export interface RadarSchedulerDeps {
   syncReferrals?: () => Promise<ReferralsSyncStatus>;
   getOffersCache?: () => { fetchedAt: string } | null;
   syncOffers?: () => Promise<OffersSyncStatus>;
+  getPromotionsCache?: () => { fetchedAt: string } | null;
+  syncPromotions?: () => Promise<PromotionsSyncStatus>;
   getIntelCache?: () => { fetchedAt: string } | null;
   syncIntel?: () => Promise<IntelSyncStatus>;
   now?: () => number;
@@ -82,6 +90,18 @@ async function maybeSyncReferrals(deps: RadarSchedulerDeps, nowMs: number): Prom
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     console.warn("[RADAR_SYNC] Referrals side-sync failed (non-fatal):", msg);
+  }
+}
+
+async function maybeSyncPromotions(deps: RadarSchedulerDeps, nowMs: number): Promise<void> {
+  try {
+    const cache = (deps.getPromotionsCache ?? getRadarPromotionsCache)();
+    const fetchedMs = Date.parse(cache?.fetchedAt ?? "");
+    if (Number.isFinite(fetchedMs) && nowMs - fetchedMs < PROMOTIONS_STALE_MS) return;
+    await (deps.syncPromotions ?? syncRadarPromotions)();
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.warn("[RADAR_SYNC] Promotions side-sync failed (non-fatal):", msg);
   }
 }
 
@@ -126,6 +146,7 @@ export async function radarSchedulerTick(deps: RadarSchedulerDeps = {}): Promise
   // Referrals sync on their own staleness window — independent of the
   // catalog's due-ness below, same tick.
   await maybeSyncReferrals(deps, nowMs);
+  await maybeSyncPromotions(deps, nowMs);
   await maybeSyncSupporterFeeds(deps, nowMs);
 
   const cache = (deps.getCache ?? getRadarCache)();

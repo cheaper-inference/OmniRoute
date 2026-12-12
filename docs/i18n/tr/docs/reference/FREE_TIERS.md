@@ -4,60 +4,149 @@
 
 ---
 
-> **Kullanıcılar İçin**: Basit bir rehber mi arıyorsunuz? Ücretsiz yapay zekâ edinmeye yönelik adım adım talimatlar için [Ücretsiz Katmanlar Rehberi](../getting-started/FREE-TIERS-GUIDE.md)'ne bakın.
+> **Kullanıcılar için**: Basit bir rehber mi arıyorsunuz? Ücretsiz yapay zekâ edinmeye ilişkin adım adım talimatlar için [Ücretsiz Katmanlar Rehberi](../getting-started/FREE-TIERS-GUIDE.md) sayfasına bakın.
 
-> **Son araştırma:** 2026-06-17 — her sağlayıcı için web araştırması (resmî belgeler + son 7 günün haberleri, karşıt doğrulamalı 50 ajanlı inceleme) ile tüm ücretsiz katman kotaları ve ToS bilgileri yenilendi. **Kısmi yeniden denetim 2026-09-02** (`gemini`, `ollama-cloud`, `groq`, `nara`, `mistral` — aşağıdaki tarihli nota bakın).
-> **Doğruluk kaynağı (katalog):** `open-sse/config/freeModelCatalog.ts` (MODEL başına bütçeler, havuz bazında tekilleştirilmiş). Aşağıdaki token bütçesi rakamları canlı web araştırmasından alınmıştır ve birer **yaklaşık değerdir** — bkz. [Metodoloji ve önemli noktalar](#methodology--caveats).
+> **Son denetim:** 2026-11-23. Kota içeren her satır, kullanımdan kaldırılan her teklif ve her kart geçidi, o gün sağlayıcının kendi sayfası (`config/quality/free-catalog-evidence.json`) üzerinden yeniden kontrol edildi. Önceki çalışmalar: 2026-06-17 tarihli sağlayıcı bazında araştırma ve 2026-09-02 tarihli kısmi yeniden denetim.
+> **Katalog için doğru kaynak:** `open-sse/config/freeModelCatalog.ts` (MODEL başına bütçeler, havuz yinelemeleri kaldırılmış). Aşağıdaki token bütçesi sayıları canlı web araştırmasından alınmıştır ve **yaklaşık değerlerdir** — [Metodoloji ve çekinceler](#methodology--caveats) bölümüne bakın.
 
-## TL;DR — OmniRoute gerçekte ne kadar ücretsiz çıkarımı topluyor?
+## TL;DR — OmniRoute gerçekte ne kadar ücretsiz çıkarımı bir araya getiriyor?
 
-Bu rakamlar katalog genelindeki ayrı üçüncü taraf hesaplarını ve uygunluk koşullarını açıklar. OmniRoute bu bütçeyi sağlamaz: gerekli hesapları veya kimlik bilgilerini edinmeli, uygun sağlayıcıları bağlamalı ve onların limitlerine uymalısınız. Gerçekte kullanılabilir kapasite daha düşük olabilir; uygun bir rota bulunmayan yeni bir kurulumda bu kapasite sıfır bile olabilir. `tos: avoid` olarak işaretlenen sağlayıcılar varsayılan olarak otomatik yönlendirmeye dahil edilmez.
+Bu rakamlar katalog genelindeki ayrı üçüncü taraf hesaplarını ve uygunluk koşullarını açıklar. OmniRoute bu bütçeyi sağlamaz: gerekli hesapları veya kimlik bilgilerini edinmeli, uygun sağlayıcıları bağlamalı ve onların limitlerine uymalısınız. Gerçekte kullanılabilir kapasite daha düşük olabilir; uygun bir rota bulunmayan yeni bir kurulumda bu kapasite sıfır bile olabilir. `tos: avoid` olarak işaretlenen sağlayıcılar varsayılan olarak otomatik yönlendirmeden çıkarılır.
 
-**Kontrol tarihi 2026-10-08:** [Cerebras](https://www.cerebras.ai/pricing), ödeme yöntemi gerektiren ve 30 gün sonra sona eren, bir defaya mahsus 5 $ promosyon kredisi sunar. [Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) proje/model/katman hız limitlerini yayımlar; nicel aylık başlık hesabının dışında tutulmaya devam eder.
+**2026-10-08 tarihinde kontrol edildi:** [Cerebras](https://www.cerebras.ai/pricing), ödeme yöntemi gerektiren ve 30 gün sonra sona eren tek seferlik 5 $ promosyon kredisi sunuyor. [Gemini](https://ai.google.dev/gemini-api/docs/rate-limits), proje/model/katman hız limitlerini yayımlar; aylık nicel toplamın dışında kalmaya devam ediyor.
 
-| Metrik                                                   | Token / ay  | Anlam                                                                                                                                                                                                                                                                                                        |
-| -------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Belgelenmiş yinelenen hibe (sabit)**                   | **~1,62B**  | Ücretsiz katman **havuzları** (model başına katalog); paylaşılan her havuz bir kez sayılmıştır. `/api/free-tier/summary` arkasındaki canlı kaynağın ve panodaki Free-Tier Budget sayfasının kullandığı değer. **Bu sayıyı kullanın.**                                                                        |
-| **+ kayıt kredileriyle ilk ay**                          | **~2,22B**  | Sabit değer + tek seferlik kayıt kredileri (Z.AI 20M, DeepSeek 5M, …), hesap başına tekilleştirilmiştir. **Yalnızca ilk ay** — yinelenmez.                                                                                                                                                                   |
-| **+ kalıcı olarak ücretsiz, yayımlanmış sınırı olmayan** | _ölçülemez_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — gerçek ve yinelenen erişim; hız/eşzamanlılıkla sınırlıdır, **sayılacak bir token sınırı yoktur**. Listelenir, hiçbir zaman toplama dahil edilmez (bunları `RPM×24/7` üzerinden hesaplamak, reddettiğimiz şişirmedir). |
-| **+ depozitoyla açılan artış**                           | **+~24M**   | OpenRouter'a tek seferlik **10 $** yükleme yapmak, ücretsiz havuzunu günde 50 → 1000 isteğe çıkarır. Sabit sayıyı hiçbir zaman şişirmemesi için ayrı raporlanır.                                                                                                                                             |
-| **+ bölgesel kimlik kontrolünün arkasında**              | **+~6M**    | `modelscope` (Alibaba Cloud bağlantısı + Çin ana karasında gerçek ad doğrulaması). Gerçek ve yinelenen kota, `gatedRecurringTokens` / `gatedProviders` olarak ve panoda gösterilir. Başlık toplamına hiçbir zaman dahil edilmez: bölgesel kimlik doğrulamasının arkasında +~6M.                              |
-| Teorik üst sınır (tüm hız limitleri, 7/24)               | ~10B        | Her sağlayıcının hız limitlerinin kesintisiz kullanım için hesaplanan toplamı. **Garanti değildir** — bunu başlıkta kullanmayın.                                                                                                                                                                             |
+| Metrik                                              | Token / ay  | Anlam                                                                                                                                                                                                                                                                             |
+| --------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Belgelenmiş yinelenen hibe (sabit)**              | **~111M**   | Ücretsiz katman **havuzları** (model başına katalog); paylaşılan her havuz bir kez sayılır. `/api/free-tier/summary` arkasındaki canlı kaynak ve panonun Free-Tier Budget sayfasıdır. **Bu sayıyı kullanın.**                                                                     |
+| **+ kayıt kredileriyle ilk ay**                     | **~111M**   | Sabit miktar + hesap başına tek seferlik kayıt kredileri, yinelenenler ayıklanmış şekilde. **Yalnızca ilk ay** — yinelenmez. **Bugün sabit miktara eşittir:** katalogdaki hiçbir kayıt kredisinin herkese açık bir token miktarı yoktur; bu nedenle eklenen bir miktar bulunmaz.  |
+| **+ kalıcı olarak ücretsiz, yayımlanmış sınır yok** | _ölçülemez_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — gerçek, yinelenen erişim; hız/eşzamanlılıkla sınırlıdır, **sayılacak bir token sınırı yoktur**. Listelenir, asla toplanmaz (bunları `RPM×24/7` üzerinden saymak reddettiğimiz şişirmedir). |
+| **+ depozito açma artışı**                          | **+~24M**   | Tek seferlik **10 $** OpenRouter yüklemesi, ücretsiz havuzunu 50 → 1000 istek/gün seviyesine çıkarır. Sabit sayıyı hiçbir zaman şişirmemesi için ayrı raporlanır.                                                                                                                 |
+| **+ bölgesel kimlik kontrolünün arkasında**         | **+~12M**    | `modelscope` (Alibaba Cloud bağlantısı + Çin ana karasında gerçek ad doğrulaması). Gerçek, yinelenen kota `gatedRecurringTokens` / `gatedProviders` olarak ve panoda gösterilir. Başlıktaki toplama hiçbir zaman dahil edilmez: bölgesel kimlik doğrulamasının arkasında +~12M.    |
 
-**Dürüst başlık:** _OmniRoute, 34 ücretsiz katman havuzunda **ayda ~1,62B belgelenmiş ücretsiz token** toplar (kayıt kredileriyle ilk ayda ~2,22B'ye kadar) — buna kalıcı olarak ücretsiz ve sınırı olmayan sağlayıcıların uzun kuyruğu da eklenir — ayrıca RTK + Caveman sıkıştırması (%15–95 token tasarrufu) bu kapasiteyi daha da artırır._
+**Dürüst başlık:** _OmniRoute, gerçekten kullanabileceğiniz ayda **~111M ücretsiz token**ı, yayımlanmış kotaya sahip 26 havuzdan kataloglar; buna ek olarak kalıcı olarak ücretsiz, sınırsız uzun bir sağlayıcı kuyruğu vardır. RTK + Caveman sıkıştırması (%15–95 token tasarrufu) bu miktarı daha da verimli kullanmanızı sağlar._
 
-> **Bunun önceki ~1,94B'den düşmesinin nedeni.** 2026-06-17 yenilemesi bir kayıp değil, dürüstlük düzeltmesidir: `gemini` artık havuz tekilleştirmesiyle hesaplanıyor (her Flash varyantı ayrı ayrı sayıldığı için şişirilmişti, 462M → 60M), `cloudflare-ai` gerçek 10k- Neurons/gün değerine düzeltildi (122M → 30M), `doubao` yinelenen değil tek seferlik kayıt kredisi olarak yeniden sınıflandırıldı ve kapatılmış katmanlar kaldırıldı (`chutes`/`phind`/`kluster` kullanımdan kaldırıldı). Bu düşüş, kısmen `llm7` (doğru değer 5M/gün → 150M) ve yeni ücretsiz sağlayıcılarla (Kilo, OpenCode Zen, Z.AI GLM-Flash) dengelendi.
+> _Geçmiş notları. Aşağıdaki rakamlar kataloğun ilgili zamandaki durumunu açıklar; bugünün rakamları değildir._
 >
-> **v3.8.42'de ~1,37B olarak yeniden düzeltildi:** `longcat`, yinelenen 150M/ay hibeden, ücretsiz önizlemesi sona erdikten sonra tek seferlik 10M kayıt kredisi olarak yeniden sınıflandırıldı. Aynı dürüstlük kuralı geçerlidir — hiçbir sağlayıcı yanlışlıkla çıkarılmadı.
+> **Bu rakam önceki 1,94 milyardan neden düştü?** 2026-06-17 yenilemesi bir kayıp değil, dürüstlük düzeltmesidir: `gemini` artık havuz bazında tekilleştiriliyor (her Flash varyantı ayrı ayrı sayıldığı için şişirilmişti, 462M → 60M), `cloudflare-ai` gerçek 10K-Neurons/gün değerine düzeltildi (122M → 30M), `doubao` yinelenen değil tek seferlik kayıt kredisi olarak yeniden sınıflandırıldı ve kapatılan katmanlar (`chutes`/`phind`/`kluster` kullanımdan kaldırıldı) çıkarıldı. Bu azalma, kısmen `llm7` (doğru değer 5M/gün → 150M) ve yeni ücretsiz sağlayıcılarla (Kilo, OpenCode Zen, Z.AI GLM-Flash) dengelendi.
 >
-> **Felo Web'in kullanımdan kaldırılmasının ardından 2026-08-26 tarihinde güncellendi:** GPL türevi kökeni/lisansı HOLD durumunda kalmaya devam ettiği için Felo Web hariç tutulmuştur; kaynak o sırada 38 havuz anahtarı bildiriyordu. Havuz sayısı canlıdır ve CI tarafından denetlenir (`check:docs-counts`, yukarıdaki sayılar `computeFreeModelTotals()` değerlerinden saparsa derlemeyi başarısız kılar).
+> **v3.8.42 sürümünde 1,37 milyara daha da düzeltildi:** `longcat`, ücretsiz önizlemesinin sona ermesinin ardından yinelenen 150M/ay hibeden tek seferlik 10M kayıt kredisi olarak yeniden sınıflandırıldı. Aynı dürüstlük kuralı geçerlidir — hiçbir sağlayıcı yanlışlıkla çıkarılmadı.
 >
-> **2026-09-02 tarihinde sağlayıcıların kendi sayfalarına göre yeniden denetlendi** (kaynaklar: `open-sse/config/freeModelCatalog.data.ts` dosyasındaki yeniden denetlenen her girdinin yanındaki `// evidence:` yorumları): `gemini` ve `ollama-cloud` artık bir token sayısı yayımlamıyor (Google, model başına ücretsiz tabloyu 2025-12-23 tarihinde kaldırdı; Ollama'nın Free planı “başlangıç kullanım kredileridir”) ve artık **limitsiz** olarak listeleniyor, hiçbir zaman toplama dahil edilmiyor (−80M); `groq`, model başına beş adet 200K-TPD sınırına sahip (her biri 6M, +15M) ve kullanımdan kaldırılmış üç kimlik çıkarıldı; `nara`, 7M/günlük tek bir kota olarak yeniden değerlendirildi (+60M, 210M). `mistral`'in 1B değeri yalnızca hesap konsolunda görülebiliyor — Metodoloji altındaki _Kanıt sınıfları_ bölümüne bakın.
+> **Felo Web kullanımdan kaldırıldıktan sonra 2026-08-26 tarihinde güncellendi:** GPL türevi kaynak kökeni/lisansı HOLD durumunda kalmaya devam ettiği için Felo Web hariç tutuldu; kaynak o tarihte 38 havuz anahtarı bildiriyordu.
+>
+> **2026-09-02 tarihinde sağlayıcıların kendi sayfalarına göre yeniden denetlendi** (kaynaklar: `open-sse/config/freeModelCatalog.data.ts` içindeki yeniden denetlenen her girdinin yanındaki `// evidence:` yorumları): `gemini` ve `ollama-cloud` artık bir token miktarı yayımlamıyor (Google, 2025-12-23 tarihinde model başına ücretsiz tabloyu kaldırdı; Ollama'nın Free planı “başlangıç kullanım kredileri”dir) ve artık **sınırsız** olarak listeleniyor; hiçbir zaman toplanmıyor (−80M). `groq`, model başına beş adet 200K-TPD sınırına sahip (her biri 6M, +15M) ve kullanımdan kaldırılan üç kimlik çıkarıldı; `nara`, günde bir adet 7M havuzudur (+60M, 210M). `mistral`'ın 1B değeri yalnızca hesap konsolunda görünür — Metodoloji bölümündeki _Kanıt sınıfları_ kısmına bakın.
 >
 > **2026-11-09 tarihinde (#19334) güncellendi:** Ollama ücretsiz katmanını sona erdirip tüm bulut modellerini kullandıkça öde modeline geçirdiği için `ollama-cloud` ücretsiz katalogdan çıkarıldı.
 >
-> **2026-09-03 tarihinde (#11773) düzeltildi:** `cerebras`, 30M/ay yinelenen hibe (eski kartsız 1M token/gün denemesi) yerine ödeme yöntemi gerektiren tek seferlik 5$ kayıt kredisi olarak yeniden sınıflandırıldı. LongCat ile aynı dürüstlük kuralı geçerlidir.
+> **2026-09-03 tarihinde (#11773) düzeltildi:** `cerebras`, 30M/ay yinelenen hibeden (kart gerektirmeyen eski günlük 1M token denemesi) ödeme yöntemi gerektiren tek seferlik 5 $ kayıt kredisine yeniden sınıflandırıldı. LongCat ile aynı dürüstlük kuralı uygulandı.
 >
-> **Ayrıca xKiro (2026-09-03):** yeni `xkiro-free` havuzu (150M/ay), yinelenen 35. havuz anahtarını ekler. GPL türevi kökeni/lisansı HOLD durumunda kalmaya devam ettiği için Felo Web hariç tutulmuştur. Kaynak artık **34 yinelenen havuz anahtarı** ve **~1,62B sabit toplam** bildiriyor — canlı, CI tarafından denetlenen sayı budur (`check:docs-counts`, bu sayı `computeFreeModelTotals()` değerinden saparsa derlemeyi başarısız kılar).
+> **Ayrıca xKiro (2026-09-03):** yeni `xkiro-free` havuzu (150M/ay), 35. yinelenen havuz anahtarını ekler. GPL türevi kaynak kökeni/lisansı HOLD durumunda kalmaya devam ettiği için Felo Web hariç tutulur. O tarihte kaynak 34 havuz anahtarı ve ayda 1,62 milyar token (sabit) bildiriyordu.
 
-En büyük **belgelenmiş** katkılar: `mistral` 1,00B, `nara` 210M, `llm7` 150M, `xkiro` 150M, `groq` 30M (model başına beş sınır), `cloudflare-ai` 30M, `api-airforce` 24M. (`longcat` hariç tutulur — 10M tutarındaki LongCat-2.0 hibesi yinelenen aylık bütçe değil, KYC gerektiren tek seferlik kayıt kredisidir.)
+Bugün gerçek rakama en büyük **belgelenmiş** katkıları yapanlar: `groq` 24M (model başına 4 sınır), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7,5M. `api-airforce` artık hesaba katılmıyor: listelenen ücretsiz modelleri katalogdan kaldırıldı. `longcat` de artık hesaba katılmıyor: LongCat-2.0 teklifi kullanımdan kaldırıldı olarak işaretlendi.
 
-> ⚠️ Teorik üst sınır (~10B), **yayımlanmış token sınırı olmayan** yalnızca hız sınırına tabi sağlayıcılar (`tencent`, `nvidia`, `baidu`, `glm-cn`, `sparkdesk`) tarafından şişirilmektedir; bu sağlayıcıların değerleri `RPM/TPM × 24/7 × 30d` biçiminde hesaplanır — hiçbir hesabın sürdüremeyeceği teorik bir maksimumdur. Savunulabilir sayıya dahil edilmezler (bunun yerine “kalıcı olarak ücretsiz, sınırsız” satırında gösterilirler). Rakiplerin milyarlarca olarak ifade ettiği iddiaları güvenilmez kılan şişirme de aynıdır.
+## Düzeltme, Kasım 2026
+
+Bu sürüme kadar bu sayfada ve README'de ayda 1,62 milyar ücretsiz token yazıyordu. Bu yanlıştı. Bunun %93'ünü dört havuz oluşturuyordu ve bu dört havuzun tamamı, kataloğumuz aynı kalırken sağlayıcı tarafında değişmişti. Bugün için gerçek rakam ayda yaklaşık 111 milyon ücretsiz token'dır. Tabloda, her sağlayıcıda neyin değiştiği ile bizim neyi yanlış yaptığımız yan yana gösterilmektedir.
+
+| Sağlayıcı tarafında ne değişti (tarih, kaynak)                                                                                             | Biz neyi yanlış yaptık (ne, ne zamandan beri)                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| Mistral: ücretsiz mod artık API erişimi içermiyor (docs.mistral.ai, 2026-11-18 tarihinde okundu)                                           | 2026-09-02 tarihli bir konsol görüntüsünden ayda 1 milyar token saymaya devam ettik ve bunu bir daha hiç kontrol etmedik |
+| Nara: Free planında hiçbir model listelenmiyor (sağlayıcının `router.bynara.id/api/plans` sayfası, 2026-11-18 tarihinde okundu)            | Ayda 210 milyon token saydık                                                                                             |
+| xKiro: hesap başına günde 500K token (xkiro.com, 2026-11-18 tarihinde okundu)                                                              | Artık mevcut olmayan 30 model kimliği katalogda kalmaya devam etti                                                       |
+| LLM7: limitler sayfası kaldırılmış ve hiçbir resmî sayfada ücretsiz kota yayımlanmıyor (2026-11-23)                                        | Tarihli kanıt olmadan ayda 150 milyon token saydık                                                                       |
+| Groq: ücretsiz havuzdaki bir model kullanımdan kaldırıldı (2026-09-14)                                                                     | Havuz eski boyutunu korudu                                                                                               |
+| AgentRouter: sağlayıcı, günlük 25$ check-in kredisi ve davetle yapılan kayıtlar için 50$ ek kredi listeliyor (2026-11-23 tarihinde okundu) | 200$ kayıt kredisini listeledik                                                                                          |
+| Predibase: ürün sona erdi                                                                                                                  | İlk ayda kayıt kredisini hâlâ hesaba kattık                                                                              |
+| (yok)                                                                                                                                      | 16 sağlayıcı, teklifleri sona erdikten sonra ücretsiz teklif bayrağını korudu                                            |
+| (yok)                                                                                                                                      | README iki haftada bir yeniden denetim sözü veriyordu. Bundan önceki son denetim 2026-09-02 tarihinde yapılmıştı         |
+| (yok)                                                                                                                                      | Doküman kontrolü 0.05B sapmaya izin veriyordu ve milyon cinsinden rakamları okuyamıyordu                                 |
+
+Her satırdaki bir kotayı toplamak, bizimki de dâhil olmak üzere tüm katalogların rakamını olduğundan yüksek gösterir. README, satırların toplamından elde edilen rakamı bir yıldız işaretiyle belirtir ve dipnotunda her iki rakamı da açıklar.
+
+## Neler sayılır
+
+Aşağıdaki koşulların tümü geçerliyse bir satır ücretsiz rakamlara dahil edilir:
+
+- Kota düzenli olarak yenilenmeli ve sağlayıcının kendi sayfasında yayımlanmış olmalıdır; katalogda satırın yanında tarihli kanıt bulunmalıdır.
+- Sağlayıcı başına bir hesap. Ödeme, kart, depozito veya kimlik doğrulaması (KYC) gerektiren hiçbir şey dahil değildir. Kaydolmak için telefon numarası, Telegram veya Discord gerektiren bir kota ayrı olarak, "sosyal kayıt ile" şeklinde listelenir; gerçek rakama asla dahil edilmez.
+- `tos: "avoid"` olarak işaretlenmiş sağlayıcılar dahil edilmez ve yalnızca sağlayıcının resmi API'si kullanılır.
+- Tek seferlik kayıt kredileri yalnızca ilk ay rakamına dahil edilir ve yalnızca kart istenmiyorsa sayılır. Kotayı artıran tek seferlik depozito ayrı bir artıştır. Promosyonlar gerçek rakama asla dahil edilmez.
+- Arama, ses ve medya sağlayıcıları erişim türüne göre sayımların ve tüm token rakamlarının dışında tutulur. Bunlar, yeniden sayımda eklendiklerinde bu sayfada kendi birimleriyle (sonuçlar, karakterler, görseller) kendi sayımlarına sahip olur; bu sayımlar hiçbir zaman birbirine eklenmez veya tokene dönüştürülmez.
+
+Her genel sayımın anlamı:
+
+- **Ücretsiz erişime sahip sağlayıcılar** (bugün 50: API anahtarıyla 47, anahtarsız 2, araç hesabı üzerinden 1): erişim biçimine göre ücretsiz erişim sunan en az bir katalog satırına sahip sağlayıcılar.
+- **Ücretsiz erişime sahip katalog satırları** (bugün 214): sağlayıcı ve model başına bir satır.
+- **Yayımlanmış kotaya sahip havuzlar** (bugün 12): gerçek rakamın arkasındaki paylaşılan kotalar; her biri bir kez sayılır.
+- **Farklı ücretsiz modeller** (bugün 185): model kimliğine göre gruplanmış satırlar.
+- **Ücretsiz teklif içeren olarak işaretlenmiş sağlayıcılar** (bugün 140+): arama, ses ve medya sağlayıcıları, denemeler ve kayıt kredileri dahil olmak üzere kayıt defteri girdisinde `hasFree` bulunan her sağlayıcı.
+
+Her sayım çağrı başına test edilmez, kataloglanır: her rotanın şu anda yanıt verdiğini değil, kataloğun ne listelediğini belirtir.
+
+## Nasıl sayıyoruz
+
+Üç rakam da 2026-11-23 tarihinde denetlenen aynı katalogdan geliyor:
+
+- **Gerçek rakam: ayda yaklaşık 111 milyon ücretsiz token.** Paylaşılan her kota yalnızca bir kez sayılır; bu nedenle tek bir günlük kullanım hakkının arkasındaki beş model, tek bir kullanım hakkı olarak kabul edilir. Her sağlayıcıda bir hesabın gerçekte kullanabileceği miktar budur. Kayıt olma kredileri bugün buna hiçbir şey eklemez.
+- **Büyük rakam: satır satır toplanmış yaklaşık 11,7 milyar**, süresi dolan teklifler dahil. Diğer katalogların sayma yöntemi budur. Bunun neredeyse tamamı geçmişe aittir: %94,5'i artık mevcut olmayan tekliflerden gelir. README bu rakamı bir yıldızla işaretler. Dipnotunda satır toplamı etiketi, gerçek rakam ve bu bölüme bir bağlantı bulunur.
+- **Canlı katalog: canlı satır başına toplanmış yaklaşık 650 milyon**: süresi dolan teklifler olmadan yapılan aynı satır satır toplam.
+
+Satır satır yöntem (`row-sum-v1`) dört kuralı izler:
+
+1. Listelenen her satır, aynı havuzu paylaşan satırlar birleştirilmeden, olduğu gibi toplama eklenir.
+2. Yalnızca token cinsinden yayımlanan kotalar toplanır. İstek, kredi veya nöron cinsinden yayımlanan bir kota sıfır olarak sayılır (`FREE_QUOTA_UNIT` in `open-sse/config/freeModelCatalog.ts`).
+3. Kayıt olma kredileri, para yatırma bonusları ve kapatılmış satırlar (`enabled: false`) hesaba katılmaz.
+4. Büyük rakam, süresi dolan tekliflerin kayıt dökümünü (`open-sse/config/freeModelCatalog.retired.data.ts`) her satırın listelediği son kotayla ekler. Yalnızca `RETIRED_LEDGER_SINCE` tarihinden bu yana kullanımdan kaldırılan satırlar buna dahil edilir ve her satır, süresinin dolmasından 12 ay sonra listeden çıkarılır.
+
+Satır satır sayma yöntemi yaygın olmaktan çıkarsa veya bakımcı böyle karar verirse, büyük rakam tüm sayfalardan kaldırılır ve yalnızca gerçek rakam kalır.
+
+## Kaldırıldı / ücretsiz katman yok
+
+Ücretsiz teklifleri sona eren veya doğrulanamayan sağlayıcılar. Kayıtta `hasFree: false` olarak kalırlar (veya ücretsiz katalogdan çıkarılırlar) ve hiçbir ücretsiz istatistiğe dahil edilmezler. Bu, istek üzerine OmniRoute'tan kaldırılan sağlayıcıların listesi değildir (`docs/reference/REMOVED_PROVIDERS.md`).
+
+| Sağlayıcı                | Tarih      | Neden                                                                                                           | Kaynak                                               |
+| ------------------------ | ---------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `mistral`                | 2026-11-23 | Ücretsiz mod artık API erişimini içermiyor                                                                      | docs.mistral.ai (kullanım limitleri)                 |
+| `nara`                   | 2026-11-23 | Ücretsiz planda hiçbir model listelenmiyor                                                                      | `router.bynara.id/api/plans`                         |
+| `llm7`                   | 2026-11-23 | Hiçbir resmî sayfada ücretsiz kota yayımlanmıyor                                                                | sağlayıcı sitesi                                     |
+| `navy`                   | 2026-11-23 | Resmî sayfalarda ücretsiz kota doğrulanamadı                                                                    | api.navy                                             |
+| `bluesminds`             | 2026-11-23 | Kullanım için sağlayıcıdan satın alınan kredi gerekiyor                                                         | `api.bluesminds.com/api/status`                      |
+| `arcee-ai`               | 2026-11-23 | Yalnızca ücretli fiyatlandırma                                                                                  | docs.arcee.ai (fiyatlandırma)                        |
+| `huggingface`            | 2026-11-23 | Ücretsiz hesapların kredi satın alması veya PRO'ya yükseltmesi gerekiyor                                        | huggingface.co (Inference Providers fiyatlandırması) |
+| `huggingchat`            | 2026-11-23 | Hugging Face inference için satın alınmış kredi veya PRO gerekiyor                                              | huggingface.co (Inference Providers fiyatlandırması) |
+| `ainative`               | 2026-11-23 | Hobbyist planı 3 günlük deneme süresinden sonra ücretli                                                         | sağlayıcının fiyatlandırma sayfası                   |
+| `stepfun`                | 2026-11-23 | Yalnızca kullanım başına ücretlendirme                                                                          | sağlayıcının fiyatlandırma sayfası                   |
+| `predibase`              | 2026-11-23 | Ürün kullanımdan kaldırıldı                                                                                     | predibase.com                                        |
+| `poolside`               | 2026-10-31 | Doğrudan inference sonlandırıldı                                                                                | platform.poolside.ai                                 |
+| `amazon-q`               | 2026-05-15 | Yeni Free Tier kayıtları alınmıyor                                                                              | sağlayıcının sayfası                                 |
+| `chat-oripe`             | 2026-11-23 | API host'u HTTP 530 yanıtı veriyor                                                                              | API host'u                                           |
+| `naga-ai`                | 2026-11-23 | Naga.ac sağlayıcısının kopyası                                                                                  | api.naga.ac                                          |
+| `dxnt`                   | 2026-11-23 | Kayıt bonusu mevcut, ancak hiçbir model bunu kabul etmiyor                                                      | dxnt.com                                             |
+| `ollama-cloud`           | 2026-11-09 | Bulut modelleri belirteç başına ücretlendiriliyor veya ücretli planlarla karşılanıyor                           | ollama.com (#19334)                                  |
+| `chutes`                 | 2026-03    | Ücretsiz katman sona erdi                                                                                       | sağlayıcının sayfası                                 |
+| `phind`                  | 2026-01    | Şirket faaliyetlerini sonlandırdı                                                                               | sağlayıcının sayfası                                 |
+| `kluster`                | 2026-06-09 | Kullanımdan kaldırıldı (MITO'ya taşındı)                                                                        | sağlayıcının sayfası                                 |
+| `gitlawb`, `gitlawb-gmi` | 2026-05-24 | MiMo ücretsiz erişimi iptal edildi; Nemotron promosyonu 2026-06'da sona erdi (2026-06-18'de yeniden doğrulandı) | sağlayıcının sayfası                                 |
+| `aimlapi`                | 2026-06-18 | Ücretsiz katman duraklatıldı                                                                                    | sağlayıcının sayfası                                 |
+| `yi`                     | 2026-06-18 | Yi-Light kullanımdan kaldırıldı, kullandıkça öde modeline geçildi                                               | sağlayıcının sayfası                                 |
+| `featherless-ai`         | 2026-06    | Güncel bir ücretsiz katman yok                                                                                  | sağlayıcının sayfası                                 |
+| `chipotle`               | 2026-09-15 | Arkasındaki sohbet bileşeni her rotada 404 yanıtı veriyor (#13131, #4037)                                       | amelia.chipotle.com                                  |
+
+`iflytek` / `sparkdesk`, ToS uyarısı notuyla listelenmeye devam eder: Spark Lite ücretsizdir, ancak ToS proxy ve relay kullanımını kısıtlar.
 
 ---
 
 ## 2026-06-17 yenilemesi — 2026-06-05'ten bu yana neler değişti
 
-50 aracılı bir web araştırma turu (resmî belgeler + son 7 günün haberleri, çapraz ve eleştirel doğrulamayla) tüm kataloğu yeniledi. Öne çıkanlar:
+50 ajanlı bir web araştırması (resmî belgeler + son 7 günün haberleri, karşıt görüşlerle doğrulanmış) kataloğun tamamını yeniledi. Öne çıkanlar:
 
-- **Kaldırıldı / ücretsiz katman yok (2026):** `chutes` (ücretsiz katman 2026-03'te sona erdi), `phind` (şirket 2026-01'de kapandı), `kluster` (2026-06-09'da emekliye ayrıldı → MITO), `gitlawb` + `gitlawb-gmi` (MiMo ücretsiz erişimi 2026-05-24'te iptal edildi, Nemotron promosyonu 2026-06'da sona erdi — 2026-06-18'de yeniden doğrulandı), `aimlapi` (ücretsiz katman duraklatıldı — 2026-06-18'de yeniden doğrulandı), `yi` (Yi-Light emekliye ayrıldı, kullandıkça öde — 2026-06-18'de yeniden doğrulandı), `featherless-ai` (şu anda ücretsiz katman yok), `chipotle` (Chipotle'ın "Pepper AI"ı — sağlayıcının bağlandığı, tersine mühendislikle bulunmuş `amelia.chipotle.com` Amelia sohbet widget'ı artık kök dahil her rotada 404 veriyor; arka uç hizmetten çıkarılmış/taşınmış, 2026-09-15'te doğrulandı — katalogdan tamamen kaldırıldı, #13131/#4037). `iflytek` / `sparkdesk` listede kalıyor ancak bir ToS uyarı notu taşıyor (Spark Lite ücretsiz; ToS vekil/aktarım kullanımını kısıtlıyor).
-- **Gemini** — `2.0 Flash` / `2.0 Flash-Lite` 2026-06-01'de kapatıldı ve `2.5 Pro` ücretsiz katmandan çıktı (2026-04); ücretsiz katman artık **yalnızca Flash ailesi** (2.5/3/3.1/3.5 Flash + Gemma). Katalog artık Flash ailesini **tek havuzda** sayıyor (her varyant ayrı ayrı sayıldığı için şişirilmişti: 462M → 60M).
-- **Düzeltilen rakamlar:** `cloudflare-ai` 122M → **30M** (gerçek 10k Nöron/gün), `doubao` tek seferlik kayıt kredisi olarak yeniden sınıflandırıldı (tekrarlayan değil), `llm7` 4M → **150M** (belgelenmiş 5M token/gün), `together` "-Free" uç noktaları sonlandırıldı → 25$ kayıt kredisi de kaldırıldı (5$ minimum satın alma gerekiyor, ücretsiz deneme yok), `longcat` Preview sona erdi + Flash modelleri emekliye ayrıldı → yalnızca **LongCat-2.0**, tek seferlik **10M** token kayıt kredisi olarak yeniden sınıflandırıldı (KYC koşuluna bağlı, tekrarlayan değil).
-- **Poolside doğrudan çıkarımı sona eriyor (2026-10-20'de doğrulandı):** [resmî platform](https://platform.poolside.ai/) **2026-10-31**'de kapanacağını duyuruyor ve kullanıcıları modellerini Hugging Face'ten indirip kendi ortamlarında barındırmaya yönlendiriyor. Doğrudan `poolside` sağlayıcısı bu uyarıyı taşıyor. Elle derlenen ücretsiz katalogda doğrudan Poolside girdisi yok; Poolside adlı girdileri `kilo-gateway`'e ait. Bu duyuru, Kilo, Cline, NVIDIA veya diğer ağ geçitlerinin sunduğu modellerin kullanılabilirliğini ortaya koymadığından, o listelemeler bu gerekçeyle kaldırılmıyor.
-- **Keşfedilen yeni ücretsiz sağlayıcılar:** ⭐ **Kilo Code** (`kilo-gateway` — dönüşümlü "Auto Free" seti: NVIDIA Nemotron 3 ailesi, StepFun, Poolside, Nex-N2-Pro), ⭐ **OpenCode Zen** (`opencode-zen` — dönüşümlü 10 ücretsiz kodlama modeli, 2026-10-20'de yenilendi), ⭐ **Z.AI / Zhipu** (`glm-cn` — GLM-4-Flash / 4.5-Flash / 4.7-Flash kalıcı olarak ücretsiz + 20M kayıt bonusu) ve `arcee-ai` Trinity Large Preview.
-- **Yeni dürüst katmanlar** (bkz. Metodoloji): _kalıcı-ücretsiz-ama-sınırsız_ kategorisi (gerçek tekrarlayan erişim, sayılacak token sınırı yok) ve _depozito-kilit-açma artışı_ (OpenRouter 10$ → +24M/ay); ikisi de manşet rakamını asla şişirmemeleri için **ayrı** gösteriliyor.
+- **Kaldırıldı / ücretsiz katman yok:** [kendi bölümüne](#removed--no-free-tier) taşındı.
+- **Gemini** — `2.0 Flash` / `2.0 Flash-Lite` 2026-06-01'de kullanımdan kaldırıldı ve `2.5 Pro` ücretsiz katmandan ayrıldı (2026-04); ücretsiz katman artık yalnızca **Flash ailesi** (2.5/3/3.1/3.5 Flash + Gemma). Katalog artık Flash ailesini **bir havuzda topluyor** (her varyantı ayrı saydığı için şişirilmişti: 462M → 60M).
+- **Düzeltilen sayılar:** `cloudflare-ai` 122M → **30M** (gerçek 10k-Neurons/gün), `doubao` yinelenen bir kredi değil, tek seferlik kayıt kredisi olarak yeniden sınıflandırıldı, `llm7` 4M → **150M** (belgelenen günlük 5M token), `together` "-Free" uç noktaları kullanımdan kaldırıldı → 25$ kayıt kredisi de kaldırıldı (5$ minimum satın alma gerektiriyor, ücretsiz deneme yok), `longcat` Preview sona erdi ve Flash modelleri kullanımdan kaldırıldı → yalnızca **LongCat-2.0**, tek seferlik **10M** token kayıt kredisi olarak yeniden sınıflandırıldı (KYC gerektirir, yinelenmez).
+- **Poolside doğrudan çıkarımının sona ermesi (2026-10-20'de doğrulandı):** [resmî platform](https://platform.poolside.ai/), **2026-10-31** tarihinde kapanacağını duyuruyor ve kullanıcıları kendi sunucularında barındırmak üzere modellerini Hugging Face'ten indirmeye yönlendiriyor. Doğrudan `poolside` sağlayıcısı bu uyarıyı içeriyor. Elle derlenen ücretsiz katalogda doğrudan Poolside girdileri bulunmuyor; Poolside adını taşıyan girdileri `kilo-gateway` sağlıyor. Bu duyuru, Kilo, Cline, NVIDIA veya diğer ağ geçitleri tarafından sunulan modellerin kullanılabilirliğini ortaya koymadığından bu listelemeler bu gerekçeyle kullanımdan kaldırılmıyor.
+- **Keşfedilen yeni ücretsiz sağlayıcılar:** ⭐ **Kilo Code** (`kilo-gateway` — dönüşümlü "Auto Free" kümesi: NVIDIA Nemotron 3 ailesi, StepFun, Poolside, Nex-N2-Pro), ⭐ **OpenCode Zen** (`opencode-zen` — 2026-10-20'de yenilenen, dönüşümlü 10 ücretsiz kodlama modeli), ⭐ **Z.AI / Zhipu** (`glm-cn` — GLM-4-Flash / 4.5-Flash / 4.7-Flash kalıcı olarak ücretsiz + 20M kayıt bonusu) ve `arcee-ai` Trinity Large Preview.
+- **Yeni dürüst katmanlar** (Metodoloji bölümüne bakın): bir _kalıcı olarak ücretsiz ancak kotasız_ kategori (gerçek yinelenen erişim, sayılacak token sınırı yok) ve bir _yatırımla açılan ek kota_ (OpenRouter 10$ → +24M/ay); bunların ikisi de başlıktaki toplamı hiçbir zaman şişirmemeleri için **ayrı** olarak gösteriliyor.
 
-> Aşağıdaki ayrıntılı sağlayıcı bazlı tablo **2026-06-05 anlık görüntüsüdür**; yukarıdaki değişiklikler onu geçersiz kılar. Canlı ve yetkili kaynak, model bazlı katalog olan `open-sse/config/freeModelCatalog.ts` dosyasıdır.
+> Aşağıdaki ayrıntılı sağlayıcı bazlı tablo, **2026-06-05 anlık görüntüsüdür**; yukarıdaki değişiklikler onun yerine geçer. Güncel ve temel kaynak, model bazlı katalog olan `open-sse/config/freeModelCatalog.ts` dosyasıdır.
 
 ---
 
@@ -112,24 +201,24 @@ korunmaktadır.
 
 ## Metodoloji ve uyarılar
 
-- Sayılar, web araştırmasıyla toplanan ve **2026-06-17** itibarıyla her sağlayıcının belgelenmiş ücretsiz katman sınırlarından alınan **üst sınır tahminleridir**. Ücretsiz katmanlar sürekli değişir — bir rakama güvenmeden önce yeniden doğrulayın.
-- **Bir girdinin gerçekte neyi doğruladığı.** Hiçbir girdi satır başına güven derecesi taşımaz ve API de böyle bir bilgi sunmaz — yukarıdaki her rakamı aynı, belirtilmemiş kalitede bir tahmin olarak değerlendirin. İki bilgi farklıdır; çünkü bunlar çıkarım yoluyla değil, elle derlenmiştir: 44 girdi bağımsız olarak belgelenmiş kesin bir durma sınırı taşır (bunların 39'u, tümü aynı günlük kotayı paylaşan xKiro satırlarıdır) ve 22 girdi istem eğitimi açıklaması taşır. `hardStopGuaranteed`, yalnızca sağlayıcının kendi koşulları ücretsiz kullanım hakkının aşılmasının, size fark ettirmeden ücretlendirmeyi başlatmak yerine isteği reddedeceğini belirttiği durumlarda, girdinin yanındaki yorumda kaynak gösterilerek ayarlanır; hiçbir zaman varsayılan olarak `true` yapılmaz ve hiç kimsenin doğrulamadığı bir girdi ayarlanmadan bırakılır. Bu nedenle eksik bir hard-stop işareti, "belirlenmemiş" anlamına gelir; "ücretlendireceği biliniyor" anlamına gelmez. **STRICT modu** (isteğe bağlı `freeAccessPolicy=strict` yönlendirme koruması) yalnızca bu işareti taşıyan girdilere güvenir; diğer tüm ücretsiz katmanlar `no-hard-stop` olarak hariç tutulur (bkz. `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Koruma bir havuzu filtrelediğinde, operatörün görebileceği günlükte hem hariç tutulanların sayısı hem de bunların `no-hard-stop` içindeki payı raporlanır.
-- `estMonthlyFreeTokens` = yalnızca yinelenen aylık token'lar. **Tek seferlik kayıt kredileri yinelenmez** ve 0 olarak sayılır. Kullanımdan kaldırılan katmanlar da 0'dır.
+- Sayılar, her sağlayıcının belgelenmiş ücretsiz katman sınırlarından alınan **üst sınır tahminleridir** ve kotası bulunan her satır için son kontrol **2026-11-23** tarihinde yapılmıştır. Ücretsiz katmanlar sürekli değişir — bir rakama güvenmeden önce yeniden doğrulayın.
+- **Bir girdinin gerçekte neyi garanti ettiği.** Hiçbir girdi satır başına güven derecesi taşımaz ve API de böyle bir bilgi sunmaz — her rakamı aynı, belirtilmemiş kalitede bir tahmin olarak değerlendirin. İki bilgi farklıdır; çünkü bunlar çıkarım yoluyla değil, elle derlenmiştir: 89 girdi bağımsız olarak belgelenmiş kesin bir durma koşulu taşır (bunların 39'u, tümü aynı günlük kullanım hakkını paylaşan xKiro satırlarıdır) ve 41 girdi prompt eğitimi açıklaması taşır. `hardStopGuaranteed`, yalnızca sağlayıcının kendi koşulları ücretsiz kullanım hakkının aşılması durumunda isteği reddettiğini ve ücretlendirmeyi sessizce başlatmadığını belirttiğinde, kaynak girdinin yanındaki yorumda gösterilerek ayarlanır; hiçbir zaman varsayılan olarak `true` değerine ayarlanmaz ve hiç kimsenin doğrulamadığı bir girdi ayarlanmadan bırakılır. Bu nedenle eksik bir hard-stop işareti, "belirlenmemiş" anlamına gelir; "ücretlendireceği biliniyor" anlamına gelmez. **STRICT modu** (isteğe bağlı `freeAccessPolicy=strict` yönlendirme koruması) yalnızca bu işareti taşıyan girdilere güvenir; diğer tüm ücretsiz katmanlar `no-hard-stop` olarak dışlanır (bkz. `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Koruma bir havuzu filtrelediğinde, operatörün görebildiği günlükte hem dışlananların sayısı hem de bunların `no-hard-stop` oranı bildirilir.
+- `estMonthlyFreeTokens` yalnızca yinelenen aylık token'ları ifade eder. **Tek seferlik kayıt kredileri yinelenmez** ve 0 olarak sayılır. Kullanımdan kaldırılmış katmanlar da 0'dır.
 - Günlük token sınırı → `monthly = daily × 30`. Yalnızca RPD belgelenmişse → `RPD × ~800 output tokens × 30`. Yalnızca RPM/TPM varsa (günlük sınır yoksa) → **sınırsız** (aşağıya bakın).
-- **Ücretsiz erişim var, ancak yayımlanmış token sınırı yok** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`): bunlar hız/eşzamanlılık sınırlıdır. Bunları `recurring-uncapped` olarak sınıflandırır ve **hiçbir zaman toplamaya dahil etmeyiz** — `RPM × 24/7 × 30d` ile çarpmak, reddettiğimiz şişirilmiş ve gerçek dışı bir üst sınır üretir. NVIDIA'nın API'si yalnızca deneme amaçlı kullanıma yöneliktir; aşağıdaki Hizmet Koşulları uyarısına bakın.
-- **Yatırımla açılan artış:** ücretsiz kotayı kalıcı olarak yükselten, tek seferlik küçük bir bakiye yükleme (OpenRouter: $10 → 1000 req/day ≈ +24M/mo). Ayrı bir rakam olarak raporlanır ve sabit başlık toplamına dahil edilmez.
-- **Uygunluk koşuluna bağlı kotalar** (`eligibilityGate: "regional-identity"`): yalnızca bölgeye bağlı bir kimlik kontrolünden (bugün için Çin ana karasında gerçek ad doğrulaması) sonra açılan gerçek, yinelenen bir kotadır. Aynı havuz tekilleştirme kuralıyla ayrı bir rakama (`gatedRecurringTokens`) dahil edilir; sabit başlık toplamına hiçbir zaman dahil edilmez. Rejim (`freeType`) değişmez; dolayısıyla yönlendirme de değişmez.
-- **Kanıt sınıfları.** Kural şudur: katalogdaki bir sayı, kaynağını girdinin yanındaki bir `// evidence:` yorumunda belirtir — `public-page` (herkesin okuyabileceği bir sağlayıcı sayfası), `api-public` (sağlayıcının kimlik doğrulaması gerektirmeyen bir uç noktası; örneğin router.bynara.id adresindeki NaraRouter herkese açık planlar uç noktası) veya `console-verified <date> por <who>` (rakam yalnızca bir hesap konsolunun içinde görünür; yorumda bunu kimin ve ne zaman gördüğü ile kotanın mevcut olduğunu belirten herkese açık sayfa kaydedilir). Bugünkü durum: 2026-09-02 tarihinde yeniden denetlenen beş blok bu bilgiyi taşır (`gemini`, `groq`, `mistral`, `ollama-cloud`, `nara`); 2026-09-02 tarihli yeniden denetimden önceki girdiler, kendileri değiştirilene kadar önceki araştırmayı devralır; kanıt yorumu olmayan **yeni veya değiştirilmiş** herhangi bir sayı bir hatadır. Bugün yalnızca `mistral` konsol doğrulamalıdır.
+- **Ücretsiz erişim var, ancak yayımlanmış token sınırı yok** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`): bunlar hız/eşzamanlılık sınırlıdır. Bunları `recurring-uncapped` olarak sınıflandırırız ve **hiçbir zaman toplamayız** — `RPM × 24/7 × 30d` çarpımı hayalî bir üst sınır üretir (reddettiğimiz şişirme). NVIDIA API'si yalnızca deneme amaçlı kullanıma açıktır; aşağıdaki Hizmet Koşulları uyarısına bakın.
+- **Para yatırarak açılan artış:** ücretsiz kotayı kalıcı olarak yükselten tek seferlik küçük bir bakiye yükleme (OpenRouter: 10 $ → günde 1000 istek ≈ ayda +24M). Ayrı bir rakam olarak raporlanır ve istikrarlı başlık toplamına dahil edilmez.
+- **Uygunluk koşuluna bağlı kotalar** (`eligibilityGate: "regional-identity"`): yalnızca bölgeye bağlı bir kimlik kontrolünden (bugün için Çin ana karasında gerçek ad doğrulaması) sonra açılan gerçek, yinelenen bir kotadır. Aynı havuz tekilleştirme kuralıyla ayrı bir rakama (`gatedRecurringTokens`) dahil edilir; istikrarlı başlık toplamına hiçbir zaman dahil edilmez. Rejim (`freeType`) değişmez, dolayısıyla yönlendirme de değişmez.
+- **Kanıt sınıfları.** Kural şudur: katalogdaki bir sayı, kaynağını girdinin yanındaki bir `// evidence:` yorumunda belirtir — `public-page` (herkesin okuyabileceği bir sağlayıcı sayfası), `api-public` (sağlayıcının kimlik doğrulaması gerektirmeyen bir uç noktası; örneğin router.bynara.id adresindeki NaraRouter genel planlar uç noktası) veya `console-verified <date> por <who>` (rakam yalnızca bir hesap konsolunda görünür; yorum, bunu kimin ve ne zaman gördüğünü ve kotanın mevcut olduğunu belirten genel sayfayı kaydeder). Bugünkü durum: 2026-09-02 tarihinde yeniden denetlenen beş blok bu bilgiyi taşır (`gemini`, `groq`, `mistral`, `ollama-cloud`, `nara`); 2026-09-02 tarihli yeniden denetimden önceki girdiler, üzerlerinde değişiklik yapılana kadar önceki araştırmayı devralır; kanıt yorumu bulunmayan **yeni veya değiştirilmiş** herhangi bir sayı bir hatadır. Bugün yalnızca `mistral` konsol üzerinden doğrulanmıştır.
 
-## Sayımız neden diğer toplulaştırıcılarınkinden daha küçük?
+## Sayımız neden diğer toplayıcılarınkinden daha küçük?
 
-Bu alandaki çoğu "aylık ücretsiz token" rakamı, model başına gösterilen etiketlerin toplamıdır. Bizimki özellikle böyle değildir:
+Bu alandaki çoğu "aylık ücretsiz token" rakamı, model başına etiketlerin toplamıdır. Bizimki kasıtlı olarak böyle değildir:
 
-- **Her paylaşılan havuz bir kez sayılır.** Mistral'ın ücretsiz planı, kuruluş başına aylık 1B'lik tek bir kullanım hakkıdır; bunu beş model altında listelemek onu 5B yapmaz. Model başına toplandığında kendi kataloğumuz **~7.4B** olarak görünürdü (2026-09-03 tarihinde yeniden hesaplandı; bu rakam CI tarafından zorunlu tutulmaz — katalog değiştiğinde yeniden ölçün) — başlıkta **~1.47B** yazmasının nedeni, her sağlayıcıdan bir hesabın gerçekte harcayabileceği miktarın bu olmasıdır.
-- **Günlük sınırlar dönüştürülür, hızlar dönüştürülmez.** Belgelenmiş bir günlük token sınırı `× 30` ile; belgelenmiş bir günlük istek sınırı `RPD × ~800 tokens × 30` ile dönüştürülür; yalnızca dakikadaki istek sayısını yayımlayan sağlayıcı için aylık rakam yoktur ve sağlayıcı _limitsiz_ olarak listelenir, asla toplama dahil edilmez. Bir hız sınırını 7/24 ile çarpmak, reddettiğimiz şişirmedir.
-- **Bölgesel kimlik doğrulamasının arkasındaki kotalar ayrı gösterilir** (`+~6M behind regional identity verification`), çünkü çoğu okuyucu bunları kullanamaz.
-- **Kayıt kredileri yalnızca ilk ay için geçerlidir** ve ikinci bir rakam olarak bildirilir; düzenli rakama hiçbir zaman dahil edilmez.
-- **Rakam CI tarafından uygulanır.** `npm run check:docs-counts`, katalogdaki toplamları yeniden hesaplar ve bu dosya, README veya bütçe kartı bu toplamlarla farklılaştığında derlemeyi başarısız kılar.
+- **Her ortak havuz bir kez sayılır.** Tek bir kota arkasındaki beş model, beş değil bir kota sayılır. Aynı kataloğun satır satır okunmasının nasıl yapıldığı ve bunu neden yazdırdığımız [Nasıl sayıyoruz](#how-we-count) bölümünde açıklanır.
+- **Günlük sınırlar dönüştürülür, hızlar dönüştürülmez.** Belgelenmiş bir günlük token sınırı `× 30` ile; belgelenmiş bir günlük istek sınırı `RPD × ~800 tokens × 30` ile dönüştürülür; yalnızca dakika başına istek sayısını yayımlayan bir sağlayıcının aylık rakamı **yoktur** ve _sınırsız_ olarak listelenir; asla toplama dahil edilmez. Bir hız sınırını 7/24 ile çarpmak, bizim reddettiğimiz şişirmedir.
+- **Bölgesel kimlik doğrulamasının arkasındaki kotalar ayrı gösterilir** (`+~12M behind regional identity verification`), çünkü çoğu okuyucu bunları kullanamaz.
+- **Kayıt kredileri yalnızca ilk aya aittir** ve sabit sayıma hiçbir zaman dahil edilmeden ikinci bir rakam olarak bildirilir.
+- **Belgeler denetimi ne yapar?** `npm run check:docs-counts` (sürüm modu), katalogdan gerçek rakamı, ilk ay rakamını ve satır satır iki toplamı yeniden hesaplar; README, bu sayfa veya Free Tiers Guide farklı bir değer yazdırdığında ya da büyük rakamı etiketi ve gerçek rakam olmadan yazdırdığında işlemi başarısız kılar. Bütçe kartı da sürüm sırasında aynı bilgilerden yeniden oluşturulur.
 
 ---
 
@@ -238,74 +327,70 @@ Bu alandaki çoğu "aylık ücretsiz token" rakamı, model başına gösterilen 
 
 ---
 
-## Sağlayıcı başına ücretsiz katman (Bytez/Nous 2026-10-15 tarihinde kontrol edildi; satırlar 2026-09-02 tarihinde yeniden denetlendi; diğerleri 2026-06-17)
+## Sağlayıcı başına ücretsiz katman (katalog denetimi 2026-12-04)
 
-> Sağlayıcı başına model kataloğundan (`open-sse/config/freeModelCatalog.ts`) yeniden oluşturuldu ve havuz yinelenenleri kaldırıldı. Aylık yinelenen sürekli token sayısına göre sıralanmıştır. `uncapped*` = kalıcı olarak ücretsiz, ancak yayımlanmış token sınırı yok (hız/eşzamanlılık sınırlı) — gerçek erişim vardır, **ana toplama dahil edilmez**. `—` = yalnızca kredi / anahtarsız / token olarak ölçülemez.
+> Sağlayıcı başına model kataloğundan (`open-sse/config/freeModelCatalog.data.ts`) türetilmiş yenileme tarafından oluşturulmuştur. Bir satırı değiştirmek için kataloğu değiştirin; buradaki düzenlemelerin üzerine yazılır. Herkese açık aylık token toplamı olan satırlar önce gelir ve en yüksek toplamdan başlanır. Ardından, en yüksek ilk ay kredisine göre sınırsız teklifler; sağlayıcı kimliğine göre, herkese açık aylık toplamı olmayan yinelenen teklifler; sağlayıcı kimliğine göre yinelenen kredi teklifleri; en yüksek ilk ay kredisine göre kayıt kredileri; ve sağlayıcı kimliğine göre anahtarsız teklifler gelir. Eşit tutarlar sağlayıcı kimliğine göre sıralanır; eksik krediler en sonda yer alır. `uncapped*`, yayımlanmış bir token sınırı olmadan yinelenen ücretsiz erişim anlamına gelir ve herkese açık toplama aylık token katkısında bulunmaz. `not counted`, yinelenen bir teklifin katalogda pozitif herkese açık aylık kotasının bulunmadığı anlamına gelir. Ardından (`avoid`) gelen `not counted`, yinelenen kotaların ToS kararları nedeniyle hariç tutulduğunu belirtir. `behind a … check`, sağlayıcıya ait her ücretsiz kaydın bir erişim koşuluyla sınırlandırıldığı ve ilk geçerli koşulun gösterildiği anlamına gelir. `—`, kataloğun o hücre için herkese açık bir token tutarı içermediği anlamına gelir. Teklifi sona eren sağlayıcılar [Kaldırıldı / ücretsiz katman yok](#removed--no-free-tier) bölümünde yer alır.
 
-| Sağlayıcı        | Ücretsiz türü | Sabit token/ay | İlk ay kredisi | Hizmet Şartları | Modeller |
-| ---------------- | ------------- | -------------- | -------------- | --------------- | -------- |
-| `mistral`        | yinelenen     | ~1.00B         | —              | dikkat          | 5        |
-| `nara`           | yinelenen     | ~210M          | —              | dikkat          | 8        |
-| `llm7`           | yinelenen     | ~150M          | —              | dikkat          | 4        |
-| `xkiro`          | yinelenen     | ~150M          | —              | dikkat          | 39       |
-| `longcat`        | tek seferlik  | —              | 10M            | dikkat          | 1        |
-| `cerebras`       | tek seferlik  | —              | $5 kredi       | dikkat          | 2        |
-| `cloudflare-ai`  | yinelenen     | ~30M           | —              | dikkat          | 9        |
-| `groq`           | yinelenen     | ~30M           | —              | dikkat          | 5        |
-| `api-airforce`   | yinelenen     | ~24M           | —              | dikkat          | 7        |
-| `bluesminds`     | yinelenen     | ~7M            | —              | belirsiz        | 22       |
-| `sambanova`      | yinelenen     | ~6M            | —              | dikkat          | 5        |
-| `arcee-ai`       | yinelenen     | ~5M            | —              | dikkat          | 1        |
-| `bazaarlink`     | yinelenen     | ~4M            | —              | dikkat          | 32       |
-| `openrouter`     | yinelenen     | ~1M            | —              | dikkat          | 1        |
-| `cohere`         | yinelenen     | ~800K          | —              | dikkat          | 6        |
-| `huggingchat`    | yinelenen     | ~500K          | —              | dikkat          | 4        |
-| `morph`          | yinelenen     | ~400K          | —              | uygun           | 2        |
-| `huggingface`    | yinelenen     | ~200K          | —              | dikkat          | 6        |
-| `kiro`           | yinelenen     | ~25K           | —              | kaçının         | 12       |
-| `glm-cn`         | sınırsız      | sınırsız\*     | ~20M           | uygun           | 4        |
-| `baidu`          | sınırsız      | sınırsız\*     | —              | dikkat          | 1        |
-| `gemini`         | sınırsız      | sınırsız\*     | —              | dikkat          | 4        |
-| `kilo-gateway`   | sınırsız      | sınırsız\*     | —              | dikkat          | 7        |
-| `opencode-zen`   | sınırsız      | sınırsız\*     | —              | dikkat          | 10       |
-| `tencent`        | sınırsız      | sınırsız\*     | —              | dikkat          | 1        |
-| `vertex`         | kayıt kredisi | —              | ~300M          | dikkat          | 10       |
-| `agentrouter`    | kayıt kredisi | —              | ~200M          | dikkat          | 4        |
-| `predibase`      | kayıt kredisi | —              | ~25M           | dikkat          | 1        |
-| `doubao`         | kayıt kredisi | —              | ~15M           | belirsiz        | 1        |
-| `ai21`           | kayıt kredisi | —              | ~10M           | kaçının         | 2        |
-| `deepseek`       | kayıt kredisi | —              | ~5M            | uygun           | 2        |
-| `hyperbolic`     | kayıt kredisi | —              | ~5M            | uygun           | 8        |
-| `nscale`         | kayıt kredisi | —              | ~5M            | dikkat          | 6        |
-| `bytez`          | kredi (yin.)  | —              | bilinmiyor     | belirsiz        | 1        |
-| `deepinfra`      | kayıt kredisi | —              | ~1M            | dikkat          | 22       |
-| `fireworks`      | kayıt kredisi | —              | ~1M            | kaçının         | 10       |
-| `nebius`         | kayıt kredisi | —              | ~1M            | dikkat          | 1        |
-| `qoder`          | kayıt kredisi | —              | ~1M            | dikkat          | 14       |
-| `scaleway`       | kayıt kredisi | —              | ~1M            | uygun           | 6        |
-| `novita`         | kayıt kredisi | —              | ~500K          | dikkat          | 1        |
-| `agy`            | anahtarsız    | —              | —              | kaçının         | 16       |
-| `baichuan`       | anahtarsız    | —              | —              | belirsiz        | 1        |
-| `blackbox`       | anahtarsız    | —              | —              | kaçının         | 6        |
-| `coze`           | anahtarsız    | —              | —              | kaçının         | 1        |
-| `duckduckgo-web` | anahtarsız    | —              | —              | kaçının         | 6        |
-| `freemodel-dev`  | anahtarsız    | —              | —              | bilinmiyor      | 4        |
-| `friendliai`     | anahtarsız    | —              | —              | kaçının         | 2        |
-| `iflytek`        | anahtarsız    | —              | —              | kaçının         | 1        |
-| `inference-net`  | anahtarsız    | —              | —              | dikkat          | 3        |
-| `liquid`         | anahtarsız    | —              | —              | bilinmiyor      | 1        |
-| `monsterapi`     | anahtarsız    | —              | —              | belirsiz        | 1        |
-| `muse-spark-web` | anahtarsız    | —              | —              | kaçının         | 3        |
-| `nlpcloud`       | anahtarsız    | —              | —              | kaçının         | 1        |
-| `nvidia`         | sınırsız      | sınırsız\*     | —              | dikkat          | 3        |
-| `pollinations`   | anahtarsız    | —              | —              | dikkat          | 31       |
-| `publicai`       | anahtarsız    | —              | —              | dikkat          | 3        |
-| `reka`           | anahtarsız    | —              | —              | dikkat          | 2        |
-| `sensenova`      | anahtarsız    | —              | —              | dikkat          | 1        |
-| `sparkdesk`      | anahtarsız    | —              | —              | dikkat          | 1        |
-| `stepfun`        | anahtarsız    | —              | —              | uygun           | 1        |
-| `t3-web`         | anahtarsız    | —              | —              | kaçının         | 23       |
-| `uncloseai`      | anahtarsız    | —              | —              | dikkat          | 3        |
+| Sağlayıcı        | Ücretsiz türü | Gerçek token/ay                     | İlk ay kredisi | Kullanım Şartları | Modeller |
+| ---------------- | ------------- | ----------------------------------- | -------------- | ----------------- | -------- |
+| `groq`           | yinelenen     | ~24M (model başına 4 sınır)         | —              | dikkat            | 4        |
+| `cloudflare-ai`  | yinelenen     | ~23M                                | —              | dikkat            | 6        |
+| `xkiro`          | yinelenen     | ~15M                                | —              | dikkat            | 38       |
+| `plugsky`        | yinelenen     | ~7.5M                               | —              | dikkat            | 2        |
+| `zylo-api`       | yinelenen     | ~6M                                 | —              | dikkat            | 10       |
+| `requesty`       | yinelenen     | ~4.8M                               | —              | dikkat            | 5        |
+| `routeway`       | yinelenen     | ~4.8M                               | —              | dikkat            | 7        |
+| `gitlawb`        | yinelenen     | ~3.6M                               | —              | uygun             | 1        |
+| `onomeo`         | yinelenen     | ~3.5M                               | —              | dikkat            | 6        |
+| `meldport`       | yinelenen     | ~3M                                 | —              | dikkat            | 6        |
+| `dgrid`          | yinelenen     | ~2.4M                               | —              | dikkat            | 1        |
+| `naga-ac`        | yinelenen     | ~2.4M                               | —              | dikkat            | 13       |
+| `lucidity`       | yinelenen     | ~1.9M                               | —              | dikkat            | 8        |
+| `bazaarlink`     | yinelenen     | ~1.4M                               | —              | dikkat            | 1        |
+| `kenari`         | yinelenen     | ~1.2M                               | —              | dikkat            | 15       |
+| `kiosapi`        | yinelenen     | ~1.2M                               | —              | dikkat            | 3        |
+| `meganova-ai`    | yinelenen     | ~1.2M                               | —              | dikkat            | 8        |
+| `openrouter`     | yinelenen     | ~1.2M                               | —              | dikkat            | 10       |
+| `septor`         | yinelenen     | ~1.2M                               | —              | dikkat            | 47       |
+| `cohere`         | yinelenen     | ~800K                               | —              | dikkat            | 6        |
+| `free-ai`        | yinelenen     | ~800K                               | —              | uygun             | 10       |
+| `sambanova`      | yinelenen     | ~480K                               | —              | dikkat            | 2        |
+| `morph`          | yinelenen     | ~160K                               | —              | uygun             | 2        |
+| `gemini`         | sınırsız      | sınırsız\*                          | —              | dikkat            | 4        |
+| `gizmo`          | sınırsız      | bölge doğrulamasına bağlı           | —              | dikkat            | 6        |
+| `glm`            | sınırsız      | sınırsız\*                          | —              | uygun             | 2        |
+| `iflytek`        | sınırsız      | sınırsız\*                          | —              | kaçının           | 1        |
+| `kilo-gateway`   | sınırsız      | sınırsız\*                          | —              | dikkat            | 4        |
+| `nlpcloud`       | sınırsız      | sınırsız\*                          | —              | kaçının           | 1        |
+| `nvidia`         | sınırsız      | sınırsız\*                          | —              | dikkat            | 1        |
+| `sealion`        | sınırsız      | sınırsız\*                          | —              | uygun             | 5        |
+| `sparkdesk`      | sınırsız      | sınırsız\*                          | —              | dikkat            | 1        |
+| `tokenharbor`    | sınırsız      | sınırsız\*                          | —              | dikkat            | 2        |
+| `aion`           | yinelenen     | kart doğrulamasına bağlı            | —              | uygun             | 6        |
+| `kiro`           | yinelenen     | sayılmadı (`avoid`)                 | —              | kaçının           | 7        |
+| `modelscope`     | yinelenen     | bölgesel kimlik doğrulamasına bağlı | —              | dikkat            | 2        |
+| `nara`           | yinelenen     | Telegram doğrulamasına bağlı        | —              | dikkat            | 1        |
+| `navy`           | yinelenen     | Discord doğrulamasına bağlı         | —              | dikkat            | 5        |
+| `t3-web`         | yinelenen     | sayılmadı (`avoid`)                 | —              | kaçının           | 23       |
+| `bytez`          | kredi (yin.)  | —                                   | —              | belirsiz          | 1        |
+| `agentrouter`    | kayıt kredisi | —                                   | —              | dikkat            | 1        |
+| `ai21`           | kayıt kredisi | —                                   | —              | kaçının           | 2        |
+| `baichuan`       | kayıt kredisi | —                                   | —              | belirsiz          | 1        |
+| `byteplus`       | kayıt kredisi | —                                   | —              | dikkat            | 14       |
+| `cerebras`       | kayıt kredisi | —                                   | —              | dikkat            | 1        |
+| `doubao`         | kayıt kredisi | —                                   | —              | belirsiz          | 3        |
+| `freemodel-dev`  | kayıt kredisi | —                                   | —              | bilinmiyor        | 4        |
+| `monsterapi`     | kayıt kredisi | —                                   | —              | belirsiz          | 1        |
+| `publicai`       | kayıt kredisi | —                                   | —              | dikkat            | 2        |
+| `qoder`          | kayıt kredisi | —                                   | —              | dikkat            | 1        |
+| `scaleway`       | kayıt kredisi | —                                   | —              | uygun             | 3        |
+| `sensenova`      | kayıt kredisi | —                                   | —              | dikkat            | 1        |
+| `vertex`         | kayıt kredisi | —                                   | —              | dikkat            | 5        |
+| `agy`            | anahtarsız    | —                                   | —              | kaçının           | 3        |
+| `aihorde`        | anahtarsız    | —                                   | —              | uygun             | 3        |
+| `duckduckgo-web` | anahtarsız    | —                                   | —              | kaçının           | 6        |
+| `muse-spark-web` | anahtarsız    | —                                   | —              | kaçının           | 3        |
+| `ovhcloud`       | anahtarsız    | —                                   | —              | uygun             | 5        |
 
 ---
 

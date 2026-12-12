@@ -1,0 +1,1 @@
+- **fix(dashboard):** The filtered totals strip on the Requests page shows the em dash for every empty value, so Total duration, Avg. duration and Avg. TTFT no longer show a hyphen beside the empty cost ([#22602](https://github.com/cheaper-inference/OmniRoute/pull/22602))

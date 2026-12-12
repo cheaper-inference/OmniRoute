@@ -4,82 +4,81 @@
 
 ---
 
-🌐 **Jezici:** 🇺🇸 [English](./ARCHITECTURE.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [العربية](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Български](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Čeština](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Dansk](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Deutsch](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Español](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Eesti](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [فارسی](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Suomi](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Français](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausa](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [עברית](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Magyar](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Italiano](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [日本語](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ქართული](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [한국어](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [मराठी](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Malti](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norsk](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipino](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Polski](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Română](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Русский](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [සිංහල](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Српски](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Svenska](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [ไทย](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [اردو](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)
-
-_Posljednje ažuriranje: 2026-06-28_
+🌐 **Jezici:** 🇺🇸 [English](./ARCHITECTURE.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [العربية](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Български](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Čeština](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Dansk](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Deutsch](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Español](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Eesti](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [فارسی](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Suomi](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Français](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausa](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [עברית](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Magyar](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Italiano](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [日本語](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ქართული](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [한국어](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [मराठी](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Malti](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norsk](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipino](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Polski](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Română](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Русский](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [සිංහල](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Српски](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Svenska](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [ไทย](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [اردو](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
 ## Izvršni sažetak
 
-OmniRoute je lokalni AI gateway i nadzorna ploča izgrađena na Next.js. Pruža jednu OpenAI kompatibilnu krajnju tačku (`/v1/*`) i usmjerava promet preko više uzvodnih provajdera s prijevodom, zamjenskim, osvježavanjem tokena i praćenjem korištenja.
+OmniRoute je lokalni AI gateway za rutiranje i kontrolnu tablu izgrađenu na Next.js-u.
+Pruža jednu krajnju tačku kompatibilnu s OpenAI-jem (`/v1/*`) i usmjerava saobraćaj kroz više uzvodnih pružalaca usluga uz prevođenje, rezervni mehanizam, osvježavanje tokena i praćenje upotrebe.
 
-Osnovne mogućnosti:
+Ključne mogućnosti:
 
-- OpenAI kompatibilna API površina za CLI/tools (394 provajdera, 159 izvršnih modula)
-- Request/response prijevod preko formata provajdera
-- Kombinirani model (slijed više modela)
-- Strukturirani kombinovani koraci (`provider + model + connection`) sa poredanjem vremena izvođenja po `compositeTiers`
-- Zamjena na nivou računa (više računa po provajderu)
-- Odabir P2C računa prije početka rada i kvote u glavnoj putanji za ćaskanje
-- OAuth + API-ključ za upravljanje vezom provajdera (27 modula OAuth provajdera)
-- Ugradnja generiranja putem `/v1/embeddings` (18 provajdera)
-- Generisanje slike putem `/v1/images/generations` (10 + provajdera, 20 + modela)
-- Audio transkripcija putem `/v1/audio/transcriptions` (18 provajdera)
-- Pretvaranje teksta u govor putem `/v1/audio/speech` (24 ugrađena provajdera)
-- Generacija videa putem `/v1/videos/generations` (ComfyUI + SD WebUI)
-- Generacija muzike preko `/v1/music/generations` (ComfyUI)
-- Web pretraga putem `/v1/search` (20 provajdera)
-- Moderacije preko `/v1/moderations`
-- Ponovno rangiranje preko `/v1/rerank`
-- Razmislite o raščlanjivanju oznaka (`<think>...</think>`) za modele zaključivanja
-- Sanacija odgovora za strogu OpenAI SDK kompatibilnost
-- Normalizacija uloga (programer → sistem, sistem → korisnik) za međuprovajdersku kompatibilnost
-- Strukturirana konverzija izlaza (json_schema → Gemini responseSchema)
-- Lokalna postojanost za provajdere, ključevi, aliasi, kombinacije, postavke, cijene (122 DB modula)
-- Usage/cost praćenje i evidentiranje zahtjeva
-- Opcionalna sinhronizacija u oblaku za multi-device/state sinhronizaciju
-- IP allowlist/blocklist za API kontrolu pristupa
-- Razmišljanje o upravljanju budžetom (passthrough/auto/custom/adaptive)
-- Promptno ubrizgavanje globalnog sistema
-- Praćenje sesije i uzimanje otisaka prstiju
-- Poboljšano ograničenje stope po računu sa profilima specifičnim za provajdera
-- Uzorak prekidača za otpornost provajdera
-- Zaštita stada od grmljavine sa mutex zaključavanjem
+- API površina kompatibilna s OpenAI-jem za CLI/alate (477 pružalaca usluga, 159 modula izvršitelja)
+- Prevođenje zahtjeva/odgovora između formata pružalaca usluga
+- Rezervni mehanizam kombinacije modela (sekvenca s više modela)
+- Strukturirani koraci kombinacije (`provider + model + connection`) s izvršnim redoslijedom prema `compositeTiers`
+- Rezervni mehanizam na nivou naloga (više naloga po pružaocu usluge)
+- Prethodna provjera kvote i P2C odabir naloga zasnovan na kvoti u glavnom toku razgovora
+- Upravljanje OAuth vezama i vezama putem API ključa za pružaoce usluga (27 OAuth modula pružalaca usluga)
+- Generisanje ugradnji putem `/v1/embeddings` (18 pružalaca usluga)
+- Generisanje slika putem `/v1/images/generations` (10+ pružalaca usluga, 20+ modela)
+- Transkripcija zvuka putem `/v1/audio/transcriptions` (18 pružalaca usluga)
+- Pretvaranje teksta u govor putem `/v1/audio/speech` (24 ugrađena pružaoca usluga)
+- Generisanje videozapisa putem `/v1/videos/generations` (ComfyUI + SD WebUI)
+- Generisanje muzike putem `/v1/music/generations` (ComfyUI)
+- Web pretraga putem `/v1/search` (20 pružalaca usluga)
+- Moderacije putem `/v1/moderations`
+- Ponovno rangiranje putem `/v1/rerank`
+- Parsiranje oznaka razmišljanja (`<think>...</think>`) za modele za rezonovanje
+- Sanitizacija odgovora radi stroge kompatibilnosti s OpenAI SDK-om
+- Normalizacija uloga (developer→system, system→user) radi kompatibilnosti između pružalaca usluga
+- Konverzija strukturiranog izlaza (json_schema → Gemini responseSchema)
+- Lokalna perzistencija pružalaca usluga, ključeva, pseudonima, kombinacija, postavki i cijena (122 DB modula)
+- Praćenje upotrebe/troškova i evidentiranje zahtjeva
+- Opcionalna sinhronizacija s oblakom za sinhronizaciju između više uređaja/stanja
+- Dozvoljena/blokirana lista IP adresa za kontrolu pristupa API-ju
+- Upravljanje budžetom razmišljanja (prosljeđivanje/automatski/prilagođeni/adaptivni)
+- Ubrizgavanje globalnog sistemskog upita
+- Praćenje sesija i izrada otiska
+- Poboljšano ograničavanje brzine po nalogu s profilima specifičnim za pružaoce usluga
+- Obrazac prekidača kola za otpornost pružalaca usluga
+- Zaštita od naleta zahtjeva uz zaključavanje mutexom
 - Keš za deduplikaciju zahtjeva zasnovan na potpisu
-- Sloj domene: pravila troškova, rezervna politika, politika zaključavanja
-- Relej konteksta: sažeci primopredaje sesije za kontinuitet rotacije naloga
-- Postojanost stanja domene (SQLite keš memorija za upisivanje za rezerve, budžete, blokade, prekidače)
-- Mehanizam politike za centraliziranu evaluaciju zahtjeva (lockout → budget → rezervni)
-- Zatražite telemetriju sa p50/p95/p99 agregacijom kašnjenja
-- Kombinovana telemetrija cilja i historijska kombinirana ciljana zdravlje putem `combo_execution_key` / `combo_step_id`
-- Korelacija ID (X-Request-Id) za praćenje od kraja do kraja
-- Evidentiranje revizije usklađenosti s opt-out po API ključu
-- Eval okvir za LLM osiguranje kvaliteta
-- Zdravstvena kontrolna tabla sa statusom prekidača dobavljača u realnom vremenu
-- MCP server (110 alata) sa 3 transporta (stdio/SSE/Streamable HTTP)
-- A2A server (JSON-RPC 2.0 + SSE) sa vještinama i životnim ciklusom zadataka
-- Sistem memorije (vađenje, ubrizgavanje, pronalaženje, sumiranje)
-- Sistem vještina (registrator, izvršilac, sandbox, ugrađene vještine)
-- MITM proxy sa upravljanjem certifikatima i DNS rukovanjem
-- Prompt injection guard Middleware
-- Promptni kompresijski cjevovod s Cavemanom, RTK, složenim cjevovodima, kombinacijama kompresije, jezičkim paketima i analitikom
-- ACP (Agent Communication Protocol) registar
-- Modularni OAuth provajderi (22 pojedinačna modula pod `src/lib/oauth/providers/`)
-- Uninstall/full-uninstall skripte
-- OAuth akcija popravke okoline
-- WebSocket most za OpenAI kompatibilne WS klijente (`/v1/ws`)
-- Upravljanje tokenom sinhronizacije (issue/revoke, preuzimanje paketa konfiguracija u verziji ETag)
-- GLM Thinking (`glmt`) prvoklasni unaprijed postavljeni provajder
-- Hibridno brojanje tokena ( `/messages/count_tokens` na strani provajdera sa zamjenom procjene)
-- Automatsko postavljanje pseudonima modela (30 + cross-proxy normalizacija dijalekta pri pokretanju)
-- Sigurno odlazno dohvaćanje sa SSRF guardom, privatnim URL blokiranjem i podesivim ponovnim pokušajem
-- Ponovni pokušaji ćaskanja s hlađenjem s podesivim `requestRetry` i `maxRetryIntervalSec`
-- Provjera runtime okruženja sa Zod pri pokretanju
-- Revizija usklađenosti v2 sa paginacijom, CRUD događajima dobavljača i SSRF-blokiranim evidentiranjem valjanosti
+- Domenski sloj: pravila troškova, politika rezervnog mehanizma, politika zaključavanja
+- Context Relay: sažeci za predaju sesije radi kontinuiteta pri rotaciji naloga
+- Perzistencija stanja domena (SQLite keš s direktnim upisom za rezervne mehanizme, budžete, zaključavanja i prekidače kola)
+- Mehanizam pravila za centralizovanu procjenu zahtjeva (zaključavanje → budžet → rezervni mehanizam)
+- Telemetrija zahtjeva s agregacijom kašnjenja p50/p95/p99
+- Telemetrija cilja kombinacije i historijsko stanje cilja kombinacije putem `combo_execution_key` / `combo_step_id`
+- ID korelacije (X-Request-Id) za praćenje od početka do kraja
+- Evidentiranje revizije usklađenosti s mogućnošću isključivanja po API ključu
+- Okvir za evaluaciju kvaliteta LLM-a
+- Kontrolna tabla zdravlja sa statusom prekidača kola pružalaca usluga u stvarnom vremenu
+- MCP Server (110 alata) sa 3 transporta (stdio/SSE/Streamable HTTP)
+- A2A Server (JSON-RPC 2.0 + SSE) s vještinama i životnim ciklusom zadataka
+- Sistem memorije (ekstrakcija, ubrizgavanje, pronalaženje, sažimanje)
+- Sistem vještina (registar, izvršitelj, sandbox, ugrađene vještine)
+- MITM proxy s upravljanjem certifikatima i rukovanjem DNS-om
+- Middleware za zaštitu od ubrizgavanja upita
+- Cjevovod za kompresiju upita s Caveman, RTK, naslaganim cjevovodima, kombinacijama kompresije, jezičkim paketima i analitikom
+- Registar ACP-a (Agent Communication Protocol)
+- Modularni OAuth pružaoci usluga (22 pojedinačna modula pod `src/lib/oauth/providers/`)
+- Skripte za deinstalaciju/potpunu deinstalaciju
+- Radnja za popravku OAuth okruženja
+- WebSocket most za OpenAI-kompatibilne WS klijente (`/v1/ws`)
+- Upravljanje tokenima za sinhronizaciju (izdavanje/opoziv, preuzimanje konfiguracijskog paketa s verzioniranjem putem ETag-a)
+- GLM Thinking (`glmt`) kao prvoklasna unaprijed postavljena konfiguracija pružaoca usluge
+- Hibridno brojanje tokena (na strani pružaoca usluge `/messages/count_tokens` s rezervnim procjenjivanjem)
+- Automatsko početno popunjavanje pseudonima modela (30+ normalizacija dijalekata između proxyja pri pokretanju)
+- Sigurno dohvaćanje izlaznih resursa sa SSRF zaštitom, blokiranjem privatnih URL-ova i podesivim ponovnim pokušajem
+- Ponovni pokušaji razgovora uzimajući u obzir period hlađenja s podesivim `requestRetry` i `maxRetryIntervalSec`
+- Provjera izvršnog okruženja pomoću Zod-a pri pokretanju
+- Revizija usklađenosti v2 s paginacijom, CRUD događajima pružalaca usluga i evidentiranjem validacije blokirane zbog SSRF-a
 
-Primarni model vremena izvođenja:
+Primarni model izvršavanja:
 
-- rute Next.js aplikacija pod `src/app/api/*` implementiraju i nadzornu ploču APIs i kompatibilnost APIs
-- Zajedničko SSE/routing jezgro u `src/sse/*` + `open-sse/*` upravlja izvršavanjem provajdera, prijevodom, streamingom, zamjenskim i korištenjem
+- Rute aplikacije Next.js pod `src/app/api/*` implementiraju i API-je kontrolne table i API-je kompatibilnosti
+- Zajedničko SSE jezgro za rutiranje u `src/sse/*` + `open-sse/*` upravlja izvršavanjem pružalaca usluga, prevođenjem, strujanjem, rezervnim mehanizmom i upotrebom
 
 ## Referentni dijagrami
 
@@ -512,11 +511,12 @@ Baza podataka stanja domena (SQLite):
 - Autentifikacija WebSocket rukovanja: `src/lib/ws/handshake.ts` — validira zahtjeve za WS nadogradnju putem API ključa ili sesijskog kolačića
 - WebSocket autentifikacija kontrolne ploče uživo: `src/server/ws/liveServer.ts` — prateća usluga (port `LIVE_WS_PORT`) prihvata sesijski kolačić kontrolne ploče ili Bearer API ključ s upravljačkim opsegom (`manage`/`admin`); ključevi namijenjeni samo za zaključivanje se odbijaju. Njena interna krajnja tačka za objavljivanje `POST /__omniroute_event` prihvata lokalne ravnopravne čvorove samo kada nije prisutno zaglavlje proxy skoka (`x-forwarded-*`, `x-real-ip`, `forwarded`, `via`)
 
-## 5) Sinhronizacija s oblakom
+## 5) Sinhronizacija u oblaku
 
 - Inicijalizacija planera: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
 - Periodični zadatak: `src/shared/services/cloudSyncScheduler.ts`
 - Periodični zadatak: `src/shared/services/modelSyncScheduler.ts`
+- Periodični zadatak (uključuje se zasebno za svaku konekciju): `src/shared/services/modelHealthCheckScheduler.ts` — testira modele konekcije, automatski skriva neuspješne modele i vraća samo one koje je sam sakrio (`src/lib/db/modelHealthAutoHidden.ts`)
 - Kontrolna ruta: `src/app/api/sync/cloud/route.ts`
 
 ## Životni ciklus zahtjeva (`/v1/chat/completions`)

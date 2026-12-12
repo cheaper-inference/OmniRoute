@@ -67,14 +67,91 @@ export function stripHarnessWrappers(text: string): string {
   return out;
 }
 
-function classifiableText(input: RuleInput): string {
-  return input.messages
-    .map((m) => (typeof m.content === "string" ? stripHarnessWrappers(m.content) : ""))
+const MAX_SCAN_CHARS = 100_000;
+
+/**
+ * The text the keyword and regex detectors read: the newest MAX_SCAN_CHARS characters of message
+ * text, so classifier cost stops growing with history. The last user turn is always included,
+ * even when newer tool or assistant messages would fill the whole cap. Context size does not use
+ * this: it measures the full history by length. Harness wrapper blocks are stripped first.
+ */
+function scanText(input: RuleInput): string {
+  const { messages } = input;
+  const picked = new Map<number, string>();
+  let budget = MAX_SCAN_CHARS;
+  const take = (i: number) => {
+    const content = messages[i]?.content;
+    if (typeof content !== "string" || !content || budget <= 0) return;
+    // Strip first so harness wrapper text never uses up the scan budget.
+    const clean = stripHarnessWrappers(content);
+    if (!clean) return;
+    const text = clean.length > budget ? clean.slice(-budget) : clean;
+    picked.set(i, text);
+    budget -= text.length;
+  };
+  const lastUser = messages.findLastIndex((m) => m.role === "user");
+  if (lastUser >= 0) take(lastUser);
+  for (let i = messages.length - 1; i >= 0; i--) if (!picked.has(i)) take(i);
+  return [...picked]
+    .sort((a, b) => a[0] - b[0])
+    .map(([, text]) => text)
     .join("\n");
 }
 
+const WHITESPACE_CHAR = /\s/;
+
+/**
+ * Count the matches of a greedy `open\s+.*close` (or `open.*close`) indicator regex in one
+ * linear pass (#19881). The regex form retries its `.*` from every `open` on a line that lacks
+ * `close` (quadratic on a long line), and its `\s+` backtracks across long whitespace runs; a
+ * bounded `.{0,N}?` instead stops seeing long but valid spans. A greedy span always ends at the
+ * last `close` on the line where its `.*` starts, so each line tail is searched at most twice.
+ *
+ * `open` must be a global regex for the opening token (with its first whitespace character when
+ * `skipWhitespace` is set); `text` and `close` must share the same case.
+ */
+function countGreedySpans(
+  text: string,
+  open: RegExp,
+  close: string,
+  skipWhitespace: boolean
+): number {
+  const lineBreak = /[\n\r\u2028\u2029]/g;
+  let count = 0;
+  let exhaustedUntil = -1;
+  open.lastIndex = 0;
+  for (let match = open.exec(text); match; match = open.exec(text)) {
+    let spanStart = match.index + match[0].length;
+    while (skipWhitespace && spanStart < text.length && WHITESPACE_CHAR.test(text[spanStart])) {
+      spanStart += 1;
+    }
+    // This line's tail was already searched from an earlier start and had no `close`.
+    if (spanStart < exhaustedUntil) continue;
+    lineBreak.lastIndex = spanStart;
+    const lineEnd = lineBreak.exec(text)?.index ?? text.length;
+    const closeAt = text.slice(spanStart, lineEnd).lastIndexOf(close);
+    if (closeAt === -1) {
+      exhaustedUntil = lineEnd;
+    } else {
+      count += 1;
+      open.lastIndex = spanStart + closeAt + close.length;
+    }
+  }
+  return count;
+}
+
+/** `import … from`, `SELECT … FROM` and `${…}` spans, counted like their greedy regexes. */
+function countCodeSpanIndicators(text: string): number {
+  const lower = text.toLowerCase();
+  return (
+    countGreedySpans(lower, /import\s/g, "from", true) +
+    countGreedySpans(lower, /select\s/g, "from", true) +
+    countGreedySpans(lower, /\$\{/g, "}", false)
+  );
+}
+
 export function detectCodeComplexity(input: RuleInput): number {
-  const allText = classifiableText(input);
+  const allText = scanText(input);
 
   const codeFenceMatches = allText.match(/```[\s\S]*?```/g);
   const codeBlockCount = codeFenceMatches ? codeFenceMatches.length : 0;
@@ -85,25 +162,22 @@ export function detectCodeComplexity(input: RuleInput): number {
   const langIndicators = [
     /function\s+\w+\s*\(/gi,
     /const\s+\w+\s*=/gi,
-    /import\s+.*from/gi,
     /class\s+\w+/gi,
     /interface\s+\w+/gi,
     /async\s+function/gi,
     /def\s+\w+\s*\(/gi,
-    /SELECT\s+.*FROM/gi,
-    /\$\{.*\}/g,
   ];
   const langMatches = langIndicators.reduce((sum, re) => {
     const matches = allText.match(re);
     return sum + (matches ? matches.length : 0);
-  }, 0);
+  }, countCodeSpanIndicators(allText));
 
   const raw = codeBlockCount * 5 + inlineCodeCount * 0.5 + langMatches * 2;
   return Math.min(25, Math.round(raw));
 }
 
 export function detectMathComplexity(input: RuleInput): number {
-  const allText = classifiableText(input);
+  const allText = scanText(input);
 
   const latexMatches = allText.match(/\$\$[\s\S]*?\$\$|\$[^$]+\$/g);
   const latexCount = latexMatches ? latexMatches.length : 0;
@@ -126,14 +200,16 @@ export function detectMathComplexity(input: RuleInput): number {
 }
 
 export function detectReasoningDepth(input: RuleInput): number {
-  const allText = classifiableText(input);
+  const allText = scanText(input);
 
   const reasoningIndicators = [
     /\b(first|step\s*\d|secondly|finally|therefore|thus|consequently|because|since)\b/gi,
     /\b(let me think|let's reason|let's analyze|step by step|breaking this down)\b/gi,
     /\b(we need to|we must|we should|the approach is|the solution involves)\b/gi,
     /(?:\d+\.\s+)(?:\w+)/g,
-    /\b(if\s+.+\s+then\s+|assuming\s+|suppose\s+|consider\s+that)\b/gi,
+    // The condition starts at a non-space and the bounded wildcard absorbs extra spaces before
+    // `then`, so no two whitespace quantifiers can backtrack across the same run (#19881).
+    /\b(if\s+\S.{0,199}?\sthen\s+|assuming\s+|suppose\s+|consider\s+that)\b/gi,
   ];
 
   const reasonMatches = reasoningIndicators.reduce((sum, re) => {
@@ -170,7 +246,7 @@ export function detectToolCalling(input: RuleInput): number {
 }
 
 export function detectDomainSpecificity(input: RuleInput): number {
-  const allText = classifiableText(input);
+  const allText = scanText(input);
 
   const domainTerms: Record<string, RegExp[]> = {
     medical: [/\bdiagnosis\b/i, /\bsymptoms\b/i, /\btreatment\b/i, /\bpatient\b/i, /\bclinical\b/i],
@@ -218,7 +294,7 @@ export function detectConversationDepth(input: RuleInput): number {
 }
 
 export function detectFileReferences(input: RuleInput): number {
-  const allText = classifiableText(input);
+  const allText = scanText(input);
 
   const filePatterns = [
     /(?:\/[\w.-]+){2,}/g,
@@ -236,7 +312,7 @@ export function detectFileReferences(input: RuleInput): number {
 }
 
 export function detectErrorContext(input: RuleInput): number {
-  const allText = classifiableText(input);
+  const allText = scanText(input);
 
   const errorPatterns = [
     /\b(?:Error|Exception|TypeError|ReferenceError|SyntaxError)\b/g,

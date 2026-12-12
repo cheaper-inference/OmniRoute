@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { getCachedSettings } from "@/lib/db/readCache";
+import { getImageModelEntry } from "@omniroute/open-sse/config/imageRegistry.ts";
 import {
+  MAX_CODEX_IMAGE_EDIT_REFERENCES,
   extractImageEditInputFromJson,
   resolveRemoteImageEditReferences,
 } from "@/lib/images/imageRouteModel";
@@ -31,6 +33,15 @@ const ImageEditJsonSchema = z
   })
   .passthrough();
 
+/** Keep larger prefetch only for a registered hosted Codex model, never GPT Image. */
+function hostedCodexReferenceLimit(model: string | undefined): number | undefined {
+  if (!model) return undefined;
+  const entry = getImageModelEntry(model);
+  return entry?.provider === "codex" && !/^gpt-image-/i.test(entry.model)
+    ? MAX_CODEX_IMAGE_EDIT_REFERENCES
+    : undefined;
+}
+
 async function readMultipartOptions(formData: FormData): Promise<Record<string, unknown>> {
   const options: Record<string, unknown> = {};
   for (const [key, value] of formData.entries()) {
@@ -48,6 +59,7 @@ async function readMultipartOptions(formData: FormData): Promise<Record<string, 
           "frame_count",
           "frame_duration_ms",
           "fal_input",
+          "provider",
           "image_size",
         ].includes(key)
       ) {
@@ -132,8 +144,13 @@ export async function readEditInput(request: Request): Promise<EditInput | null>
         log.warn("IMAGE", "Invalid JSON edit body shape");
         return null;
       }
+      // Before model routing, only registered hosted Codex models opt in to
+      // 128 remote references. GPT Image and unresolved combos keep the
+      // conservative 16-reference prefetch guard.
+      const hostedMaxReferences = hostedCodexReferenceLimit(parsed.data.model);
       const resolved = await resolveRemoteImageEditReferences(parsed.data, {
         signal: request.signal,
+        maxReferences: hostedMaxReferences,
       });
       const extracted = extractImageEditInputFromJson(resolved);
       return extracted

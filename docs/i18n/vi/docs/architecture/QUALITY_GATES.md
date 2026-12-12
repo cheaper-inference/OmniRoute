@@ -15,304 +15,708 @@ tái triển khai không phụ thuộc công cụ của cùng hệ thống này,
 
 ---
 
-## Hồ sơ thực hiện và kiểm kê cổng
+## Danh mục Gate và hồ sơ thực thi
 
-### Tuyển sinh ứng viên
+### Tiếp nhận ứng viên
 
-Mỗi quy trình công việc CI và Cổng chất lượng đều đưa ra phán quyết ổn định: `Gate / CI` và `Gate / Quality`. Chính sách tuyển sinh theo phiên bản của họ liệt kê mọi công việc ngược dòng theo yêu cầu hoặc tư vấn. Một công việc bắt buộc phải thành công: các kết quả bị thiếu, bị hủy, bị bỏ qua, đang chờ xử lý và không xác định thì không thể thiết lập PASS. Phân loại chỉ tài liệu hoặc danh mục hợp lệ có thể khiến làn mã không thể áp dụng được; bản nháp PR không phải là ứng cử viên được chấp nhận. Nhãn `hotfix` không từ bỏ bằng chứng.
+Các workflow CI và Quality Gates đều phát ra một kết luận ổn định: `Gate / CI` và
+`Gate / Quality`. Chính sách tiếp nhận có phiên bản của chúng liệt kê mọi job thượng nguồn
+là bắt buộc hoặc mang tính khuyến nghị. Một job bắt buộc áp dụng phải thành công: kết quả
+bị thiếu, bị hủy, bị bỏ qua, đang chờ và không xác định không thể thiết lập PASS. Phân loại
+chỉ-doc hoặc chỉ-catalog hợp lệ có thể khiến một làn mã không áp dụng; một PR không có mã
+thay vào đó phải thực hiện job `test-doc-pinned` (điều kiện `pr-without-code`);
+PR nháp không phải là ứng viên được chấp nhận. Nhãn `hotfix` không miễn trừ yêu cầu về
+bằng chứng.
 
-Cả hai quy trình công việc đều bao gồm PRs vào các nhánh main/release, đẩy tới `main`, gửi thủ công và các sự kiện nhóm hợp nhất. Đẩy, gửi và nhóm hợp nhất chạy toàn bộ lựa chọn. Các lần đẩy tới `release/**` không khởi động chúng (2026-10-18): mỗi thay đổi đã chạy ma trận trên PR của nó và sự kết hợp được hợp nhất là công việc của Release-Green ( làn đường được lưu trữ `docs/ops/RUNNER_BOX.md` → ). Nhóm phân nhánh và hợp nhất sử dụng các trình chạy được lưu trữ cho các công việc mà chọn các trình chạy tự lưu trữ; đủ dung lượng lưu trữ phải được xác minh trước khi triển khai.
+Cả hai workflow đều bao phủ các PR vào các nhánh main/release, các lần push lên `main`,
+dispatch thủ công và các sự kiện merge-group. Push, dispatch và merge-group chạy toàn bộ
+phần lựa chọn. Các lần push lên `release/**` không khởi động chúng (2026-10-18): mỗi thay
+đổi đã chạy ma trận trên PR của nó và tổ hợp sau khi merge là nhiệm vụ của Release-Green
+(`docs/ops/RUNNER_BOX.md` → Hosted lane). Fork và merge group sử dụng hosted runner cho
+các job vốn sẽ chọn self-hosted runner; phải xác minh đủ năng lực hosted trước khi triển khai.
 
-Một PR bình thường chạy lựa chọn nhanh. Các làn `full-code` và `full-code-e2e` của chính sách tiếp nhận (E2E, tích hợp, tạo phẩm gói, Electron smoke, Bun SQLite, hệ sinh thái và giao thức khách hàng) chỉ chạy trên bản nháp hàng đợi Hợp nhất hoặc chạy đầy đủ: `gh workflow run ci.yml --ref <branch>`.
+Một PR thông thường chạy phần lựa chọn nhanh. Các làn `full-code` của chính sách tiếp nhận
+(package artifact, Electron smoke, Bun SQLite, ecosystem và protocol clients) chỉ chạy trên
+bản nháp hàng đợi Mergify hoặc trong một lần chạy đầy đủ:
+`gh workflow run ci.yml --ref <branch>`. Bộ kiểm thử tích hợp (`test-integration`, hai shard)
+đã rời các làn đó vào ngày 2026-11-28 và chạy trên mọi PR mã đã sẵn sàng: khi nó chỉ chạy
+trong lô omni-queue, một PR làm hỏng kiểm thử tích hợp vẫn xanh riêng lẻ nhưng đỏ trong lô.
 
-Mỗi biên nhận JSON xác định SHA đã kiểm xuất, lần chạy và lần thử quy trình làm việc. CLI từ chối checkout/event SHA không khớp. Kiểm tra quy trình làm việc liên kết tư cách thành viên chính sách với danh sách `needs` của công việc phán quyết để làn đường mới hoặc làn đường bị xóa không thể biến mất một cách âm thầm. Biên nhận bao gồm quy trình làm việc của riêng họ, không phải xuất bản, triển khai hoặc nội bộ của máy quét tư vấn hiện có. Kích hoạt cả hai tên kiểm tra trong quy tắc chi nhánh là một thay đổi quản trị riêng biệt; việc thêm những công việc này bản thân nó không bảo vệ một chi nhánh.
+Browser E2E (`test-e2e`, chín shard, điều kiện `e2e-surface`) đã rời các làn đó vào ngày
+2026-11-29 vì cùng lý do: #21442 thay đổi một modal của dashboard, bỏ qua E2E trong CI
+riêng của nó và làm hỏng một đặc tả trong lô omni-queue. Một lần chạy đầy đủ vẫn chạy nó
+cho mọi diff có mã không chỉ chứa kiểm thử. Một PR đã sẵn sàng sẽ chạy nó, và `Gate / CI`
+sẽ yêu cầu nó, khi diff chạm vào bề mặt E2E; các PR khác bỏ qua nó. Bề mặt này là một đầu
+ra của bộ phân loại, `e2eSurface`
+(`touchesE2eSurface()` trong `scripts/quality/classify-pr-changes.mjs`), được cả `if` của
+job và điều kiện tiếp nhận đọc. Nó đọc những gì PR thay đổi trên đầu tip cơ sở: các tệp của
+merge commit mà lần chạy checkout, so với parent đầu tiên của nó
+(`scripts/quality/pr-merge-files.mjs`, được truyền cùng với `--e2e-surface-from`). Các cờ
+khác đọc `base.sha..head.sha`, và trên một PR đứng sau cơ sở, diff đó cũng liệt kê theo thứ
+tự đảo ngược những gì cơ sở đã thay đổi kể từ điểm phân nhánh (#21344, chậm hơn 103 commit:
+333 tệp so với 8). Khi không thể đọc danh sách của merge commit, `e2eSurface` là `true`.
+Bề mặt này gồm:
 
-### Hợp nhất hàng đợi
+- giao diện: miền thay đổi `ui` (`src/app/(dashboard)/**` và
+  `src/shared/components/**`), phần còn lại của `src/app/**` nhưng không bao gồm
+  `src/app/api/**` và không bao gồm các route handler (các trang bên ngoài dashboard, các
+  layout, `globals.css`, các trang lỗi) và bộ kit được vendored `packages/ui-kit/**`, trong
+  mỗi trường hợp đều không bao gồm các kiểm thử và tài liệu của chúng;
+- các entry mà mọi trang đều đi qua: `src/proxy.ts` và `src/server/authz/**` (pipeline authz
+  quyết định quyền truy cập vào mọi trang, bao gồm cả đường dẫn đến `/login`), `next.config.*`,
+  `postcss.config.*`, `package-lock.json` (việc nâng cấp `next`, `react` hoặc
+  `@playwright/test` làm thay đổi ứng dụng hoặc runner của chính bộ kiểm thử),
+  `src/i18n/request.ts` và `src/i18n/routeNamespaces.generated.json`, không bao gồm các kiểm
+  thử và tài liệu của chúng;
+- các tệp của chính bộ kiểm thử: `tests/e2e/**` nhưng không bao gồm các tệp `*.test.*` ở đó
+  (`ecosystem`, `protocol-clients` và `system-failover` thuộc các job khác; `testMatch` của
+  Playwright là `**/*.spec.ts`, vì vậy những gì được tính là các spec và các module nằm cạnh
+  chúng mà chúng import), `playwright.config.*`,
+  `scripts/quality/balance-e2e-shards.mjs`, `config/quality/e2e-timings.json` và
+  `scripts/dev/run-next-playwright.mjs` (server mà Playwright khởi động).
 
-Nhãn `queue` gửi PR đến hàng đợi Hợp nhất (`.mergify.yml`). Hợp nhất mở một bản nháp PR trên một nhánh `mergify/merge-queue/`, CI chạy toàn bộ lựa chọn ở đó và PR ban đầu hợp nhất khi `Gate / CI`, `Gate / Quality` và `Merge integrity (changelog + generated skills)` vượt qua.
+Cố ý loại ra, để một PR như vậy vẫn đáp ứng các spec E2E trước trong lô omni-queue:
 
-Hợp nhất ghi tóm tắt hàng đợi của nó vào mô tả của bản nháp và các ứng dụng khác cũng có thể chỉnh sửa nó. Sự kiện `pull_request` `edited` trên bản nháp như vậy có nhóm tương tranh riêng (`-queue-edit-<run_id>`) nên nó không thể hủy quá trình chạy thực sự của bản nháp và nó bỏ qua cổng và ma trận. Chỉ `Merge integrity` vẫn chạy. Công việc cổng bị bỏ qua mang một tên kiểm tra khác, vì Mergify đọc `Gate / CI` bị bỏ qua là kiểm tra không thành công và loại bỏ PR.
+- chỉ riêng `package.json`: các script của nó thường xuyên thay đổi và không làm thay đổi ứng
+  dụng (việc nâng cấp dependency cũng thay đổi `package-lock.json`, tệp này được tính);
+- `public/**`: các tệp tĩnh mà server phục vụ nguyên trạng;
+- `src/i18n/messages/**`: diff chỉ-catalog không phải là mã, nên bản build mà job E2E cần
+  không chạy cho nó, và đợt dịch thuộc về bản phát hành;
+- các hook và store dùng chung bên ngoài những đường dẫn đó: không có tiền tố đường dẫn nào
+  phân định được chúng nếu không có đồ thị import;
+- mã backend: `src/app/api/**` và mọi Next route handler
+  (`route.ts`, `.tsx`, `.js`, `.mjs`) ở nơi khác bên dưới `src/app/**`, chẳng hạn
+  `src/app/a2a/route.ts` và `src/app/healthz/route.ts`. Một handler bên dưới
+  `src/app/(dashboard)/**` vẫn thuộc miền `ui`.
 
-Sau một lần dequeue, một lần đẩy không phải lúc nào cũng yêu cầu PR. Bình luận `@mergifyio queue` về nó.
+Các PR phải thực hiện chín shard trước `Gate / CI` do điều kiện này, ngoài các PR tính năng
+trên bề mặt:
 
-### Bằng chứng được giữ lại trong bộ giảm chấp nhận
+- PR phát hành vào `main`, ngay khi rời trạng thái nháp: merge commit của nó mang toàn bộ
+  chu kỳ;
+- các PR đồng bộ ngược (`main` vào `release/vX.Y.Z` tiếp theo) mà merge của chúng mang theo
+  một tệp giao diện hoặc một trong các entry nêu trên;
+- PR tự động từ `chore/derived-refresh` khi nó thay đổi `config/quality/e2e-timings.json`.
 
-`scripts/quality/validate-release-acceptance.mjs` giảm kế hoạch được cung cấp và các bảng kê khai của nó; nó không chứng minh rằng kế hoạch bao trùm toàn bộ quy trình phát hành. Báo cáo của nó đặt rõ ràng `releaseAcceptance: false`, ngay cả khi kế hoạch đó là `VERIFIED`. Quy trình làm việc `release-acceptance.yml` vẫn sử dụng các thiết bị cố định bóng, không phải biên lai xây dựng, gói, khởi động hoặc khuyến mãi thực.
+Mỗi receipt JSON xác định SHA đã checkout, lần chạy workflow và attempt.
+CLI từ chối trường hợp SHA của checkout không khớp với SHA của sự kiện. Các kiểm thử workflow
+ràng buộc việc thuộc chính sách với danh sách `needs` của job kết luận, để một lane mới hoặc
+bị loại bỏ không thể âm thầm biến mất. Các receipt bao phủ workflow của chính chúng, không
+bao phủ việc phát hành, triển khai hoặc nội bộ của một scanner mang tính khuyến nghị hiện có.
+Việc kích hoạt cả hai tên kiểm tra trong các quy tắc nhánh là một thay đổi quản trị riêng;
+việc thêm các job này tự nó không bảo vệ một nhánh.
 
-CLI yêu cầu `--evidence-root` xác minh bằng chứng được lưu giữ. Các tệp được phân giải dưới dạng `<evidence-root>/<artifact_id>/<member>` và được băm dưới dạng SHA-256. Bản ghi PASS không có bằng chứng, tệp bị thiếu hoặc bị thay đổi, đường dẫn không an toàn hoặc liên kết tượng trưng sẽ ngăn cản việc xác minh. Tệp bị thiếu không tương đương với nhật ký thành công trống. Kiểm tra SHA/run/attempt hiện tại vẫn độc lập: các byte phù hợp không thể giải cứu biên nhận cũ. Tính toàn vẹn của tệp không phải là bằng chứng về tính xác thực thực thi hoặc quảng cáo tạo phẩm.
+### Hàng đợi merge
 
-### Kiểm kê quét tĩnh
+> **2026-11-19: hàng đợi hợp nhất Mergify đã ngừng hoạt động** (quyết định của chủ sở hữu). `.mergify.yml` không
+> còn định nghĩa hàng đợi và từ chối các lệnh Mergify hợp nhất hoặc viết lại một pull request.
+> Các PR phát hành được hợp nhất thủ công theo ruleset của repository "Require green gates on the active
+> release" (`Gate / CI` + `Gate / Quality`) cho đến khi omni-queue chạy ở chế độ live, và sau đó
+> thông qua omni-queue ([OMNI_QUEUE.md](../ops/OMNI_QUEUE.md)). Cách workflow xử lý các bản nháp Mergify được mô tả bên dưới
+> vẫn nằm trong `ci.yml` và `quality.yml`, nhưng không còn bản nháp Mergify nào được mở nữa.
 
-Khoảng không quảng cáo bí danh npm được phiên bản và tư cách thành viên quét tĩnh có trong `config/quality/gate-manifest.json`. Chạy `npm run check:gate-manifest` để xác thực tên tập lệnh và các lệnh chính xác đối với `package.json`; việc bổ sung, xóa và trôi lệnh đều thất bại cả công việc hook cục bộ và công việc phân loại thay đổi trong CI. Bí danh không phải là công việc trong quy trình làm việc, phiên bản ma trận hoặc trường hợp kiểm thử: các số đếm này không được trình bày dưới dạng có thể hoán đổi cho nhau.
+Nhãn `queue` gửi một PR vào hàng đợi Mergify (`.mergify.yml`). Mergify mở một PR nháp trên
+một nhánh `mergify/merge-queue/`, CI chạy toàn bộ lựa chọn ở đó, và PR gốc được hợp nhất
+khi `Gate / CI`, `Gate / Quality` và `Merge integrity (changelog + generated skills)` đạt.
 
-Sử dụng `npm run quality:scan -- --list` hoặc `npm run quality:scan:fast -- --list` để kiểm tra các bí danh đã chọn mà không thực thi chúng. Trình chạy gọi điểm vào npm, do đó thời gian chạy của nó (bao gồm cả Bun được định cấu hình) được giữ nguyên. Tệp kê khai ghi lại các bí danh bên ngoài các cấu hình đó dưới dạng được gọi riêng và các lệnh bảo trì bị cấm trong cấu hình quét chỉ đọc.
+Sau khi lấy PR ra khỏi hàng đợi, một lần push không phải lúc nào cũng đưa PR vào hàng đợi lại. Hãy bình luận
+`@mergifyio queue` trên PR đó.
 
-Những cấu hình này chỉ bao gồm quét tĩnh. Họ không chứng nhận các thử nghiệm sản phẩm, phạm vi bảo hiểm, bao bì, kiểm tra bên ngoài hoặc sự chấp nhận phát hành hoàn toàn của ứng viên. Việc tiếp nhận quy trình làm việc sử dụng `config/quality/admission-policy.json` và `scripts/quality/admission-verdict.mjs` được liên kết. Hồ sơ người quan sát phát hành vẫn riêng biệt; kiểm tra các séc và biên lai hiện hành của họ một cách độc lập. Các lệnh tĩnh đầy đủ của người quan sát được khai báo trong `config/quality/release-green-static-profile.json`, bao gồm `audit:deps`, lựa chọn kiểm tra đột biến và kiểm tra dịch thuật. Trình tải xác thực các lệnh npm dựa trên các khai báo package.json và CI/Quality được mô hình hóa; nó từ chối sự trôi dạt thay vì thực thi mã thông báo shell làm đối số. Đầu ra SKIP/INCOMPLETE của máy quét được yêu cầu không thể thiết lập PASS. Hồ sơ ghi lại các loại trừ bên ngoài của nó và không thay thế phạm vi bảo hiểm được lưu trữ trên máy chủ, ma trận kiểm tra, gói hoặc bằng chứng triển khai. Kho văn xuôi dưới đây là một tài liệu tham khảo, không phải là bằng chứng cho thấy một cánh cổng đã thực sự chạy.
+### Chỉnh sửa tiêu đề/nội dung PR và thay đổi đích
 
-Các tập lệnh tồn tại dưới `scripts/check/` (cổng chính sách) và `scripts/quality/` (công cụ bánh cóc). Nguồn sự thật của CI là `.github/workflows/ci.yml`.
+`ci.yml`, `quality.yml` và `api-route-typecheck.yml` lắng nghe sự kiện `pull_request` `edited`
+mà GitHub gửi cho hai trường hợp khác nhau:
 
-### Phát hành đường dẫn nhanh PR (`quality.yml`)
+- **Thay đổi base** (thay đổi đích, như trong mỗi lần đóng băng phát hành). Sự kiện chứa
+  `changes.base`. Lần chạy sẽ xác thực head trên base mới giống như một lần `synchronize`,
+  trong nhóm đồng thời dùng chung, nên hủy lần chạy cũ trên base trước đó.
+- **Chỉnh sửa tiêu đề hoặc nội dung** (`changes.title` hoặc `changes.body`, không có `changes.base`). Các bot thực hiện
+  việc này nhiều lần trên mỗi pull request: Mergify ghi tóm tắt hàng đợi vào các bản nháp của mình, CodeRabbit ghi
+  tóm tắt của nó, ứng dụng Blacksmith ghi phần chân trang. Lần chạy như vậy nhận một nhóm đồng thời riêng
+  (`-metadata-edit-<run_id>`), nên không thể hủy lần chạy thực trên cùng head, và mọi job đều bị bỏ qua, bao gồm cả
+  `Merge integrity`. Lần chạy kết thúc với trạng thái `skipped`.
 
-`.github/workflows/quality.yml` bổ sung CI trên main/release PRs, đẩy tới `main`, gửi và hợp nhất các nhóm. PRs sử dụng kiểm tra nhanh được lọc theo đường dẫn. Bản dựng trùng lặp bị vô hiệu hóa vĩnh viễn đã bị xóa; séc build/package/boot thực vẫn ở CI. Bộ đơn vị và vitest chỉ chạy bằng CI (`Unit Tests (N/8)` và `Vitest`).
+Một sự kiện `edited` không chỉ rõ thay đổi nào sẽ chạy mọi thứ.
 
-| Công việc                                        | Phạm vi                                                                                                                                                   | Chặn               |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
-| `Docs Gates (fast-path)`                         | Docs/code PRs; tài liệu API ref và docs-all                                                                                                               | Đúng               |
-| `Fast Quality Gates`                             | Mã PRs; kiểm tra tĩnh, kiểm tra đánh máy, kiểm tra đánh máy trên bảng điều khiển, kiểm tra đơn vị bị ảnh hưởng, kiểm tra anh chị em bị lãng quên (tư vấn) |
-| `No new ESLint warnings`                         | Mã PRs; bảo vệ lint nhận biết được sự ức chế                                                                                                              | Có, bao gồm cả nĩa |
-| `Merge integrity (changelog + generated skills)` | PRs không dự thảo ; đồng bộ hóa thay đổi và kỹ năng được tạo                                                                                              | Có, bao gồm cả nĩa |
+Một job bị bỏ qua được đặt tên bằng biểu thức `name:` chưa được đánh giá, vì vậy mỗi job mà một
+consumer đọc bằng tên (`Gate / CI`, `Gate / Quality`, `Merge integrity (changelog + generated
+skills)`, `API Route Typecheck`) đều có một tên biểu thức. Khi đó job bị bỏ qua của một lần chạy chỉnh sửa
+không bao giờ nhận được tên bắt buộc, và check của lần chạy thực vẫn là check mới nhất với tên đó
+đối với các quy tắc nhánh, Mergify và omni-queue. Một check bị bỏ qua có tên bắt buộc sẽ được các quy tắc nhánh
+đọc là đã đạt và được Mergify đọc là thất bại, điều đã khiến #18961 bị lấy khỏi hàng đợi trong một trường hợp
+(2026-11-04). omni-queue không cho phép một lần chạy kết thúc với trạng thái `skipped` thay thế các lần chạy thực
+trên head đó ([`docs/ops/OMNI_QUEUE.md`](../ops/OMNI_QUEUE.md#the-prs-own-gates-prchecksrequired)).
+Hợp đồng này được cố định bởi `tests/unit/ci-mergify-candidate.test.mjs` và
+`tests/unit/merge-queue/workflows.test.mjs`.
 
-#### Báo cáo kiểm tra anh chị em bị lãng quên
+### Bằng chứng được lưu giữ trong bộ rút gọn chấp nhận
 
-`npm run check:forgotten-sibling-tests` chạy như một bước tư vấn của `Fast Quality Gates` và sử dụng lại trình phân giải nhập phía sau bản đồ tác động thử nghiệm. Đối với mỗi mô-đun sản xuất đã thay đổi, nó sẽ báo cáo các chuỗi `changed module/symbol -> static consumer -> candidate sibling test` xác định khi bài kiểm tra ứng viên không có trong khác biệt yêu cầu kéo. Tóm tắt Markdown và kết quả JSON được giữ lại dưới dạng cấu phần công việc `forgotten-sibling-tests` để hiệu chỉnh trước khi triển khai chặn.
+`scripts/quality/validate-release-acceptance.mjs` rút gọn một kế hoạch được cung cấp và các
+manifest của kế hoạch đó; nó không xác lập rằng kế hoạch bao phủ toàn bộ pipeline phát hành.
+Các báo cáo của nó đặt rõ `releaseAcceptance: false`, ngay cả khi kế hoạch đó là
+`VERIFIED`. Workflow `release-acceptance.yml` vẫn sử dụng các fixture mô phỏng, không phải
+biên nhận build, package, boot hoặc promotion thực tế.
 
-Tái xuất thùng và nhập khẩu động chỉ là chẩn đoán giải quyết; họ không bao giờ tạo ra một phát hiện chặn. Đã xem xét các trường hợp ngoại lệ trực tiếp trong `config/quality/forgotten-sibling-allowlist.json`. Mỗi mục nhập phải nêu tên bài kiểm tra của người tiêu dùng và ứng viên, đưa ra lý do cụ thể và liên kết một vấn đề GitHub hoặc yêu cầu kéo. Các mục không đúng định dạng không đóng được. Các ngoại lệ không thể ngăn chặn một bài kiểm tra ứng viên đã bị xóa hoặc một khác biệt có thêm `.skip`/`.todo`; khẳng định sự suy yếu và việc che giấu khác vẫn thuộc quyền sở hữu của cổng `check:test-masking` chặn độc lập.
+CLI yêu cầu `--evidence-root` để xác minh bằng chứng được lưu giữ. Các tệp được phân giải
+theo dạng `<evidence-root>/<artifact_id>/<member>` và được băm bằng SHA-256. Một bản ghi PASS
+không có bằng chứng, một tệp bị thiếu hoặc bị thay đổi, một đường dẫn không an toàn hoặc một symlink sẽ ngăn
+việc xác minh. Tệp bị thiếu không tương đương với nhật ký thành công rỗng. Các kiểm tra SHA/run/attempt
+hiện có vẫn độc lập: các byte khớp nhau không thể cứu một biên nhận đã cũ. Tính toàn vẹn của tệp không phải là bằng chứng
+về tính xác thực của quá trình thực thi hoặc việc promotion artifact.
 
-### Công việc: `lint`
+### Danh mục kiểm kê static scan
 
-Chạy trên mọi PR đến `main`. Khối hợp nhất khi thất bại.
+Danh mục bí danh npm được version hóa và việc xác định thành viên static-scan nằm trong
+`config/quality/gate-manifest.json`. Chạy `npm run check:gate-manifest` để xác thực tên
+script và các lệnh chính xác dựa trên `package.json`; việc thêm, xóa và thay đổi lệnh sẽ làm thất bại cả
+hook cục bộ lẫn các job phân loại thay đổi trong CI.
+Một bí danh không phải là một job workflow, một instance của matrix hoặc một test case: các số lượng này
+không được trình bày như những thứ có thể thay thế cho nhau.
 
-| Kịch bản (`npm run ...`)          | Xác thực                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Chặn                                   |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| `check:node-runtime`              | phiên bản Node.js nằm trong phạm vi được hỗ trợ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Đúng                                   |
-| `check:cycles`                    | Nhập thông tư trên tất cả `src/` + `open-sse/` (dựa trên AST, tsconfig `paths` đã giải quyết). Bare thoát 1 bất cứ khi nào có bất kỳ chu kỳ nào tồn tại (đóng không thành công kể từ #15281) và liệt kê SCCs. `check:cycles:ratchet` (những gì CI chạy) chặn khi số lượng vượt quá trần `metrics.cycles` trong `quality-baseline.json` — hiện là 14, `direction: down`, vì vậy nó chỉ có thể giảm (#15159 G-01/G-02)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Có (bánh cóc)                          |
-| `check:boundary`                  | khớp nối `open-sse → src` : nhập tệp duy nhất từ tệp vào tệp từ công cụ vào ứng dụng (`scripts/quality/measure-boundary.mjs`; danh sách cạnh là tồn đọng khắc phục v4 core/module-split ). Báo cáo tư vấn = trần (giống như `quality:boundary`). `check:boundary:ratchet` (những gì CI chạy, cũng trong vòng lặp ratchet cổng nhanh `quality.yml` ) chặn khi số lượng vượt quá trần `metrics.boundaryOpenSseToSrc` trong `quality-baseline.json` — được gieo ở mức đo được 771, `direction: down`; `--update` chỉ làm giảm nó; tương đối cơ sở trên PRs (`--base-ref`, xem bên dưới)                                                                                                                                                                                                                                                                                                                                                                                                               | Có (bánh cóc)                          |
-| `check:route-validation:t06`      | Lược đồ Zod hiện diện trên tất cả các tuyến (Chính sách cấp 6)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Đúng                                   |
-| `check:any-budget:t11`            | số lượng `@ts-expect-error // any` không vượt quá ngân sách (catraca cấp 11)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Đúng                                   |
-| `check:provider-consistency`      | Mọi nhà cung cấp trong `providers.ts` đều có mục nhập phù hợp trong `providerRegistry.ts` (và ngược lại, trong danh sách cho phép)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Đúng                                   |
-| `check:model-lifecycle`           | Ba bảng định tuyến được duy trì bằng tay luôn nhất quán với ảnh chụp nhanh vòng đời đã đăng ký (#11503): `FITNESS_TABLE` (`taskFitness.ts`) không có id đã ngừng hoạt động mà `REGISTRY` có thể định tuyến; mọi mục tiêu `BUILT_IN_ALIASES` đều có trong `REGISTRY` và không có trong ảnh chụp nhanh id đã ngừng hoạt động; mọi id đã nghỉ hưu vẫn còn trong `REGISTRY` đều được chuyển tiếp hoặc liệt kê trong `allowedRetiredInCatalog`; và không có nguồn hoặc mục tiêu `DEFAULT_DEGRADATION_MAP` xuất hiện trong ảnh chụp nhanh đó. Điều này không chứng minh rằng một mô hình hiện đang được phục vụ bởi một tuyến thượng nguồn trực tiếp. — ngoại tuyến so sánh với `config/quality/model-lifecycle.json`, được làm mới bằng tay với `npm run quality:refresh-model-lifecycle` (mạng; không được nối vào CI). `allowedRetiredInCatalog` là một bánh cóc bị cháy: chỉ thêm một mục nhập có vấn đề về theo dõi.                                                                                | Đúng                                   |
-| `check:fetch-targets`             | Mọi `fetch("/api/...")` trong `src/` phía máy khách sẽ phân giải thành `route.ts` thực                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Đúng                                   |
-| `check:deps`                      | All `npm install`-able deps across every `package.json` in the repo are in `dependency-allowlist.json`; new unpinned or slopsquatted packages flagged                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Đúng                                   |
-| `audit:deps`                      | kiểm tra npm của tất cả năm tệp khóa độc lập (root, Electron, OpenCode plugin v1/v2 và nhà cung cấp). Khối tư vấn quan trọng; lời khuyên cao vẫn là cảnh báo rõ ràng. kiểm toán Missing/failed là INCOMPLETE và khối; báo cáo và băm khóa trên mỗi phạm vi được giữ lại.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Đúng                                   |
-| `check:lockfile`                  | `package-lock.json` tính toàn vẹn — https đăng ký, băm toàn vẹn, không ghi đè máy chủ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Đúng                                   |
-| `check:licenses`                  | danh sách cho phép giấy phép SPDX cho các phụ thuộc sản xuất                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Đúng                                   |
-| `check:tracked-artifacts`         | Không có tạo phẩm xây dựng/liên kết tượng trưng `node_modules` đã cam kết (cũng chạy trong cam kết trước husky; đẩy trước là cố ý nhẹ — #6716)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Đúng                                   |
-| `check:ai-attribution`            | Không có đoạn giới thiệu AI/bot `Co-Authored-By` hoặc chân trang do AI tạo ra trong cam kết PR, tiêu đề hoặc nội dung — Quy tắc cứng #16 (trong vòng lặp cổng nhanh `quality.yml` cho PR→ `release/**` — đọc tải trọng sự kiện, không tắt PRs — và một bước chỉ PR trong `ci.yml` lint cho PR→ `main`; cũng là hook `commit-msg` khàn; cho phép đồng tác giả con người; #14436)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `check:vitest-exclusions`         | Mỗi loại trừ Vitest đặt tên cho một vấn đề theo dõi và xuất hiện trong `config/quality/vitest-exclusions.json` (#13204)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Đúng                                   |
-| `check:file-size`                 | Các tệp nguồn (`.ts`/`.tsx` trong `src/`, `open-sse/`, `electron/`, `bin/`) nằm trong `cap` và các tệp kiểm tra (`*.test.ts(x)`) trong `testCap`; các tập tin bị đóng băng trong `file-size-baseline.json` (`frozen` / `testFrozen`) không được vượt quá kích thước đã ghi của chúng                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Đúng                                   |
-| `check:error-helper`              | Phản hồi lỗi trong executors/handlers sử dụng `buildErrorBody()` / `sanitizeErrorMessage()` (Quy tắc cứng #12)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Đúng                                   |
-| `check:migration-numbering`       | Các tệp SQL di chuyển được đánh số tuần tự, không có khoảng trống hoặc trùng lặp                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Đúng                                   |
-| `check:public-creds`              | Không có khóa Web OAuth `client_id`/`client_secret` hoặc Firebase theo nghĩa đen bên ngoài `publicCreds.ts` (Quy tắc cứng #11)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Đúng                                   |
-| `check:db-rules`                  | Không có SQL thô bên ngoài các mô-đun `src/lib/db/` ; không nhập thùng từ `localDb.ts` (Quy tắc cứng #2/#5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Đúng                                   |
-| `check:known-symbols`             | Trình thực thi, chiến lược định tuyến và trình dịch của nhà cung cấp đã đăng ký trong bảng điều phối của họ khớp với các tệp trên đĩa — không có ký hiệu mồ côi hoặc không được khai báo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Đúng                                   |
-| `check:route-guard-membership`    | Mỗi tuyến đường sinh ra một tiến trình con được phân loại theo `isLocalOnlyPath()` (Quy tắc cứng #15/#17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Đúng                                   |
-| `check:test-discovery`            | Mỗi tệp `*.test.ts` / `*.spec.ts` trong repo được thu thập bởi ít nhất một người chạy thử nghiệm (ratchet: danh sách mồ côi trong `test-discovery-baseline.json` chỉ có thể thu nhỏ)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Đúng                                   |
-| `check:test-tla-order`            | Không có tệp `node:test` trong `tests/unit` đăng ký kiểm tra, đạt `await` cấp cao nhất, sau đó đăng ký thêm (#18045; ratchet: `test-tla-order-allowlist.json` chỉ có thể thu nhỏ)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Đúng                                   |
-| `check:agent-skills-sync`         | Các tạo phẩm kỹ năng của tác nhân được tạo khớp với danh mục nguồn của chúng (không bị trôi). Chế độ phát hành kiểm tra mọi kỹ năng; một tính năng PR ( chế độ `pr` ) chỉ kiểm tra các kỹ năng có văn bản được tạo ra mà nó chỉnh sửa — xem [Các tệp được tạo và các đường cơ sở dẫn xuất](#generated-files-and-derived-baselines-written-at-release)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `check:provider-asset-provenance` | Nhà cung cấp logos/assets có mục nhập xuất xứ được ghi lại                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `lint:json`                       | Tệp cấu hình JSON phân tích cú pháp và đáp ứng các quy tắc repo lint                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `typecheck:core`                  | biên dịch TypeScript không có lỗi (chỉ cảnh báo tư vấn)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Đúng                                   |
-| `typecheck:noimplicit:core`       | `noImplicitAny` — nghiêm ngặt hướng tới tương lai; nhiều trang web cuộc gọi có sẵn vẫn cần chú thích                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | **tư vấn** (`continue-on-error: true`) |
-| `check:dashboard-typecheck`       | `tsc` scoped to `src/app/(dashboard)/**` (#7033) — `typecheck:core`'s curated 27-file allowlist does not include any dashboard TSX, and `next build` never type-checks it either (`next.config.mjs` sets `ignoreBuildErrors: true`), so orphaned-identifier regressions there (#6625/#6909) were invisible to CI. Diffs against a frozen per-file/per-TS-code count baseline (`config/quality/dashboard-typecheck-baseline.json`, same stale-enforcement pattern as `check:known-symbols`) — only NEW errors beyond the baselined count fail the gate; ratchet down with `--update` when a pre-existing error is fixed.                                                                                                                                                                                                                                                                                                                                                                            | Đúng                                   |
-| `check:build-typecheck`           | Kiểm tra loại sản xuất toàn bộ ứng dụng đối với `tsconfig.build.json` (`src`, `open-sse`, `packages`, `bin`, `scripts`, `electron/**/*.d.ts`), danh sách cho phép 27 tệp của `typecheck:core` trên bề mặt và cổng trang tổng quan không bao gồm. Khác với `config/quality/build-typecheck-baseline.json`; số lượng mới hoặc tăng lên trên mỗi (tệp, mã) không thành công, số lượng thấp hơn yêu cầu bạn phải ratchet. `--update` từ chối trong khi quá trình chạy chứa cặp mới hoặc cặp nâng cấp trừ khi `--force-regressions` được thông qua và từ chối tệp mới bị tắt tiếng trừ khi `--force-nocheck` được thông qua, do đó, việc mở rộng đường cơ sở để có màu xanh lục và cấp quyền im lặng vĩnh viễn là hai hành động có chủ ý riêng biệt. Một `--force` trần bị từ chối. Đồng thời quét phạm vi xây dựng cho `@ts-nocheck` dựa trên `config/quality/ts-nocheck-baseline.json`, bởi vì một tệp sử dụng nó không báo cáo bất kỳ chẩn đoán nào cả và nếu không thì sẽ vô hình đối với mọi cổng. | Đúng                                   |
+Dùng `npm run quality:scan -- --list` hoặc `npm run quality:scan:fast -- --list`
+để kiểm tra các bí danh được chọn mà không thực thi chúng. Runner gọi entrypoint npm, vì vậy runtime của nó
+(bao gồm Bun khi được cấu hình) vẫn được giữ nguyên.
+Manifest ghi nhận các bí danh nằm ngoài những profile đó là được gọi riêng, và các lệnh bảo trì bị cấm
+trong các profile scan chỉ đọc.
 
-#### Hai chương trình đánh máy trả lời khác nhau
+Các profile này chỉ bao phủ static scan. Chúng không chứng nhận các product test,
+coverage, packaging, external check hoặc việc chấp nhận phát hành đầy đủ của một candidate.
+Việc workflow được nhận vào sử dụng `config/quality/admission-policy.json` được liên kết và
+`scripts/quality/admission-verdict.mjs`. Các profile release-observer vẫn tách biệt;
+hãy kiểm tra riêng các check và biên nhận áp dụng cho chúng. Các lệnh static đầy đủ của observer được khai báo trong
+`config/quality/release-green-static-profile.json`, bao gồm `audit:deps`, lựa chọn mutation-test
+và các kiểm tra bản dịch. Loader xác thực các lệnh npm dựa trên package.json và các khai báo CI/Quality
+được mô hình hóa; nó từ chối sự sai lệch thay vì thực thi các token shell dưới dạng đối số. Kết quả SKIP/INCOMPLETE
+bắt buộc của scanner không thể xác lập PASS. Profile ghi nhận các loại trừ bên ngoài của nó và không thay thế
+coverage được hosted, các test matrix, bằng chứng package hoặc deployment. Danh mục bằng văn bản bên dưới
+chỉ là tài liệu tham khảo, không phải bằng chứng rằng một gate thực sự đã chạy.
 
-`typecheck:core` và `check:build-typecheck` biên dịch các chương trình khác nhau theo các tùy chọn khác nhau và cùng một tệp có thể sạch ở một tệp nhưng lại đầy lỗi ở tệp kia.
+Các script nằm trong `scripts/check/` (policy gate) và `scripts/quality/` (ratchet engine).
+Nguồn sự thật của CI là `.github/workflows/ci.yml`.
 
-`tsconfig.build.json` đặt `"strict": false`, vì vậy `noImplicitAny` bị tắt. Cấu hình lõi biên dịch danh sách cho phép gồm 27 tệp được tuyển chọn với các tùy chọn chặt chẽ hơn và tuân theo biểu đồ nhập của từng mục nhập, do đó, các tệp không bao giờ xuất hiện trong chương trình xây dựng vẫn được kiểm tra ở đó.
+### Đường dẫn nhanh cho PR phát hành (`quality.yml`)
 
-Hậu quả quan trọng khi đánh giá liệu một tập tin có được gõ hay không:** chẩn đoán bằng không theo `check:build-typecheck` không có nghĩa là không** . Việc loại bỏ `@ts-nocheck` khỏi 26 tệp cho thấy 23 tệp trong số đó sạch trong chương trình xây dựng; 16 trong số đó nổi lên khoảng 120 lỗi tiềm ẩn trong lỗi nghiêm ngặt. Kiểm tra cả hai trước khi gọi một tập tin sạch.
+`.github/workflows/quality.yml` bổ sung cho CI trên các PR `main/release`, các lần push vào `main`,
+dispatch và các nhóm merge. PR sử dụng các kiểm tra nhanh được lọc theo đường dẫn. Bản build trùng lặp
+bị vô hiệu hóa vĩnh viễn đã được gỡ bỏ; các bước kiểm tra build/package/boot thực tế vẫn nằm trong CI.
+Bộ kiểm thử đơn vị và vitest chỉ chạy trong CI (`Unit Tests (N/16)` và `Vitest`).
 
-### Công việc: `quality-gate`
+| Job                                              | Phạm vi                                                                                                                                                        | Chặn merge     |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| `Docs Gates (fast-path)`                         | PR tài liệu/code; tham chiếu tài liệu API và docs-all                                                                                                          | Có             |
+| `Fast Quality Gates`                             | PR code; các kiểm tra tĩnh mà không có job nào trong ci.yml chạy, các ratchet cho code mới, ratchet TS7, các kiểm thử anh em bị bỏ quên (chỉ mang tính tư vấn) | Có             |
+| `Impacted unit tests (TIA shadow)`               | PR code; các kiểm thử đơn vị bị thay đổi tác động, làm bằng chứng cho #8084 (nằm ngoài `Gate / Quality`)                                                       | Không          |
+| `Merge integrity (changelog + generated skills)` | PR không ở trạng thái nháp; đồng bộ changelog và skill được tạo tự động                                                                                        | Có, kể cả fork |
 
-Chạy theo `test-coverage`. Khối hợp nhất khi thất bại.
+#### Báo cáo các kiểm thử anh em bị bỏ quên
 
-| Kịch bản                     | Xác thực                                                                                                                                                                      | Chặn                     |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| `quality:collect`            | Phát ra `quality-metrics.json` ( số lượng cảnh báo ESLint, mức độ phù hợp từ báo cáo phân đoạn được hợp nhất)                                                                 | Có (ngược dòng bánh cóc) |
-| `quality:ratchet`            | Mỗi số liệu trong `quality-baseline.json` chưa bị thoái lui (ESLint cảnh báo đường cơ sở ≤ ; đường cơ sở ≥ phù hợp)                                                           | Đúng                     |
-| `check:duplication`          | Sao chép mã (jscpd@4) không vượt quá đường cơ sở trong `quality-baseline.json`                                                                                                | Đúng                     |
-| `check:complexity`           | Độ phức tạp chu kỳ ở cấp độ tệp không vượt quá giới hạn (lõi ESLint `complexity` + `max-lines-per-function`)                                                                  | Đúng                     |
-| `check:cognitive-complexity` | Nhận thức phức tạp ratchet (`eslint-plugin-sonarjs`) — ESLint pass riêng biệt; CI chạy cả hai được hợp nhất thành bước `check:complexity-ratchets` duy nhất                   | Đúng                     |
-| `check:dead-code`            | Các tệp xuất / tệp ratchet (knip) không được sử dụng không hồi quy so với đường cơ sở                                                                                         | Đúng                     |
-| `check:compression-budget`   | Ngân sách chuẩn nén — sàn tiết kiệm mã thông báo cho mỗi động cơ không được thoái lui                                                                                         | Đúng                     |
-| `check:type-coverage`        | Bánh cóc gõ phần trăm (`type-coverage`) không thoái lui; phần lớn bao gồm `typecheck:noimplicit:core`                                                                         | Đúng                     |
-| `check:codeql-ratchet`       | Số lượng cảnh báo CodeQL mở không hồi quy (đọc qua `gh api`; bỏ qua duyên dáng mà không cần mã thông báo) nhịp làm mới — và kích hoạt thủ công: xem "CodeQL ratchet" bên dưới | Đúng                     |
-| `check:type-scale-ratchet`   | Tỷ lệ loại công cụ: kích thước dưới 12 px và `font-bold` trong `src/` chỉ giảm xuống (`typeScaleSubFloorSizes`, `typeScaleFontBold`); cũng có trong hook pre-commit           | Đúng                     |
+`npm run check:forgotten-sibling-tests` chạy dưới dạng một bước mang tính tư vấn của `Fast Quality Gates` và sử dụng lại
+trình phân giải import phía sau bản đồ tác động của kiểm thử.
+Với mỗi mô-đun production bị thay đổi, lệnh này báo cáo các chuỗi xác định
+`changed module/symbol -> static consumer -> candidate sibling test` khi kiểm thử ứng viên
+không có trong diff của pull request. Bản tóm tắt Markdown và kết quả JSON được lưu giữ dưới dạng
+artifact workflow `forgotten-sibling-tests` để hiệu chỉnh trước khi triển khai cơ chế chặn merge.
 
-### Công việc: `quality-extended`
+Việc tái xuất từ barrel và các import động chỉ là chẩn đoán phân giải; chúng không bao giờ tạo ra
+phát hiện chặn merge. Các ngoại lệ đã được xem xét nằm trong
+`config/quality/forgotten-sibling-allowlist.json`. Mỗi mục phải nêu consumer và kiểm thử ứng viên,
+đưa ra lý do cụ thể, đồng thời liên kết đến một issue hoặc pull request trên GitHub. Các mục sai định dạng sẽ
+mặc định bị từ chối. Ngoại lệ không thể vô hiệu hóa một kiểm thử ứng viên đã bị xóa hoặc một diff
+thêm `.skip`/`.todo`; việc làm suy yếu assertion và các hình thức che giấu khác vẫn do gate
+`check:test-masking`, vốn chặn merge độc lập, phụ trách.
 
-Công việc hỗn hợp, không có cấp độ công việc `continue-on-error`: một bước vượt qua `--ratchet` sẽ không thực hiện được công việc trong hồi quy đo được so với `quality-baseline.json`. Chỉ `check:circular-deps` và bước cài đặt máy quét là mang tính tư vấn ( `continue-on-error: true` cấp độ). Các máy quét bên ngoài cài đặt qua `gh release download`; `check:secrets` tự bỏ qua (thoát 0) khi không có gitleaks, trong khi `check:vuln-ratchet`, `check:workflows` và `check:openapi-breaking` không đóng khi thiếu phép đo của chúng.
+### Job: `lint`
 
-| Kịch bản                 | Xác thực                                                                                                                                                                                                                                              | Chặn                                         |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| `check:circular-deps`    | Không có phụ thuộc vòng tròn (dpdm)                                                                                                                                                                                                                   | **tư vấn**                                   |
-| `check:bundle-size`      | Kích thước gói không vượt quá giới hạn; một kích thước không thể đo lường được cũng thất bại                                                                                                                                                          | **Chặn bằng --ratchet**                      |
-| `check:secrets`          | Quét bí mật (gileaks) — bỏ qua nếu không có nhị phân                                                                                                                                                                                                  | **Chặn bằng --ratchet**                      |
-| `check:vuln-ratchet`     | Lỗ hổng phụ thuộc (osv-scanner) không hồi quy — `--ratchet` không thành công như INCOMPLETE (thoát 2) nếu không đo được                                                                                                                               | **Chặn bằng --ratchet**                      |
-| `check:workflows`        | Tìm lỗi mã nguồn quy trình làm việc (actionlint + zizmor); máy quét missing/broken, báo cáo không hợp lệ hoặc đường cơ sở bánh cóc bị thiếu không thành công vì INCOMPLETE. Các phát hiện hợp lệ tuân theo chính sách strict/advisory/ratchet đã chọn | Yêu cầu thực hiện; chặn bánh cóc zizmor ở CI |
-| `check:openapi-breaking` | Hợp đồng API công khai chống lại các cam kết sự kiện được ghim (PR merge-base, push before, merge-group base; scheduled/manual kiểm tra cha mẹ đầu tiên); phép đo yêu cầu không đóng được                                                             | **Chặn bằng --ratchet**                      |
+Chạy khi có thay đổi code trong các PR được chấp nhận vào `main` hoặc `release/**`. Chặn merge nếu thất bại.
 
-### Công việc: `docs-sync-strict`
+| Script (`npm run ...`)            | Xác thực                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Chặn                                        |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `check:node-runtime`              | Phiên bản Node.js nằm trong phạm vi được hỗ trợ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Có                                          |
+| `check:cycles`                    | Các import vòng tròn trên toàn bộ `src/` + `open-sse/` (dựa trên AST, đã phân giải `paths` trong tsconfig). Chế độ cơ bản thoát với mã 1 bất cứ khi nào tồn tại chu kỳ (cơ chế fail-closed kể từ #15281) và liệt kê các SCC. `check:cycles:ratchet` (được CI chạy) sẽ chặn khi số lượng vượt quá giới hạn `metrics.cycles` trong `quality-baseline.json` — hiện là 14, `direction: down`, nên chỉ có thể giảm (#15159 G-01/G-02)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Có (ratchet)                                |
+| `check:boundary`                  | Mức độ liên kết `open-sse → src`: các import duy nhất giữa các tệp từ engine vào ứng dụng (`scripts/quality/measure-boundary.mjs`; danh sách cạnh là backlog khắc phục v4 core/module-split). Chế độ cơ bản = báo cáo mang tính khuyến nghị (giống `quality:boundary`). `check:boundary:ratchet` (được CI chạy, đồng thời nằm trong vòng lặp ratchet fast-gates của `quality.yml`) sẽ chặn khi số lượng vượt quá giới hạn `metrics.boundaryOpenSseToSrc` trong `quality-baseline.json` — được khởi tạo ở mức 771 đã đo được, `direction: down`; `--update` chỉ có thể hạ mức này; tương đối theo base trên các PR (`--base-ref`, xem bên dưới)                                                                                                                                                                                                                                                                                                                                                             | Có (ratchet)                                |
+| `check:route-validation:t06`      | Các schema Zod hiện diện trên tất cả các route (chính sách Tier 6)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Có                                          |
+| `check:any-budget:t11`            | Số lượng `@ts-expect-error // any` không vượt quá ngân sách (Tier 11 catraca)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Có                                          |
+| `check:provider-consistency`      | Mọi provider trong `providers.ts` đều có mục tương ứng trong `providerRegistry.ts` (và ngược lại, trong phạm vi allowlist)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Có                                          |
+| `check:model-lifecycle`           | Ba bảng định tuyến được duy trì thủ công luôn nhất quán với ảnh chụp vòng đời đã được đưa vào repository (#11503): `FITNESS_TABLE` (`taskFitness.ts`) không chấm điểm id đã ngừng hoạt động nào mà `REGISTRY` có thể định tuyến; mọi đích của `BUILT_IN_ALIASES` đều có trong `REGISTRY` và không có trong ảnh chụp các id đã ngừng hoạt động; mọi id đã ngừng hoạt động vẫn còn trong `REGISTRY` đều được chuyển tiếp hoặc liệt kê trong `allowedRetiredInCatalog`; và không có nguồn hoặc đích nào của `DEFAULT_DEGRADATION_MAP` xuất hiện là đã ngừng hoạt động trong ảnh chụp đó. Điều này không chứng minh rằng một model hiện được upstream đang hoạt động phục vụ. Ngoại tuyến — so sánh với `config/quality/model-lifecycle.json`, được làm mới thủ công bằng `npm run quality:refresh-model-lifecycle` (cần mạng; không được tích hợp vào CI). `allowedRetiredInCatalog` là một ratchet giảm dần: chỉ thêm mục khi có issue theo dõi.                                                             | Có                                          |
+| `check:fetch-targets`             | Mọi `fetch("/api/...")` trong `src/` phía client đều phân giải đến một `route.ts` thực                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Có                                          |
+| `check:deps`                      | Tất cả dependency có thể cài đặt bằng `npm install` trong mọi `package.json` của repository đều có trong `dependency-allowlist.json`; các package mới không được ghim phiên bản hoặc bị slopsquat sẽ bị gắn cờ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Có                                          |
+| `audit:deps`                      | npm audit trên cả năm lockfile độc lập (root, Electron, plugin OpenCode v1/v2 và provider). Các cảnh báo mức độ cao và nghiêm trọng sẽ chặn pull request thay đổi `package.json` hoặc `package-lock.json` của các root đó, cũng như mọi lần chạy không phải PR (Release-Green chạy hằng đêm sẽ mở base-red); các pull request khác sẽ nhận cảnh báo. Các ngoại lệ đã được xem xét và có thời hạn trong `config/quality/dependency-audit-exceptions.json` (dùng chung với `check:vuln-ratchet`) có thể áp dụng cho các cảnh báo không nghiêm trọng đã được liệt kê của package chỉ dành cho môi trường phát triển; xem mục "Các ngoại lệ cảnh báo dependency" bên dưới. Audit bị thiếu hoặc không thành công được xem là CHƯA HOÀN TẤT và sẽ chặn. Hash lockfile và báo cáo theo từng phạm vi được lưu giữ.                                                                                                                                                                                                 | Có                                          |
+| `check:lockfile`                  | Tính toàn vẹn của `package-lock.json` — sổ đăng ký https, các hàm băm tính toàn vẹn, không ghi đè máy chủ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Yes                                         |
+| `check:licenses`                  | Danh sách cho phép giấy phép SPDX cho các phần phụ thuộc production                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Yes                                         |
+| `check:tracked-artifacts`         | Không có tạo tác build / liên kết tượng trưng `node_modules` được commit (cũng chạy trong husky pre-commit; pre-push cố ý thực hiện nhẹ — #6716)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Yes                                         |
+| `check:ai-attribution`            | Không có trailer `Co-Authored-By` của AI/bot hoặc chân trang tạo bởi AI trong các commit, tiêu đề hay nội dung PR — Quy tắc nghiêm ngặt #16 (trong vòng lặp fast-gates của `quality.yml` cho PR→`release/**` — đọc payload của sự kiện, không thực hiện gì ngoài PR — và một bước chỉ dành cho PR trong lint của `ci.yml` cho PR→`main`; đồng thời là hook `commit-msg` của husky; cho phép đồng tác giả là con người; #14436)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `check:vitest-exclusions`         | Mọi loại trừ Vitest đều nêu một issue theo dõi và xuất hiện trong `config/quality/vitest-exclusions.json` (#13204)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Yes                                         |
+| `check:file-size`                 | Các tệp mã nguồn (`.ts`/`.tsx` trong `src/`, `open-sse/`, `electron/`, `bin/`) phải nằm trong giới hạn `cap` và các tệp kiểm thử (`*.test.ts(x)`) trong giới hạn `testCap`; các tệp được cố định trong `file-size-baseline.json` (`frozen` / `testFrozen`) không được tăng vượt quá kích thước đã ghi nhận                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Yes                                         |
+| `check:error-helper`              | Các phản hồi lỗi trong executor/handler sử dụng `buildErrorBody()` / `sanitizeErrorMessage()` (Quy tắc nghiêm ngặt #12)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Có                                          |
+| `check:migration-numbering`       | Tên tệp migration: chuỗi cũ `001`–`241` đã được đóng băng và các tệp mới có dạng `YYYYMMDDHHMMSS_<description>.sql`. So với cơ sở của PR, kiểm tra này từ chối migration bị xóa, migration bị đổi tên mà không có mục tương thích, và migration không đúng thứ tự hoặc đã chỉnh sửa khiến schema cuối cùng không tương đương. Kiểm tra này cũng chạy trong hook pre-commit của husky khi commit đưa một tệp thuộc `src/lib/db/migrations/` vào stage (chỉ kiểm tra tên, trùng lặp và chuỗi đã đóng băng; việc so sánh với cơ sở vẫn được thực hiện trong CI — #20578)                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `check:public-creds`              | Không có OAuth `client_id`/`client_secret` dạng literal hoặc khóa Web của Firebase bên ngoài `publicCreds.ts` (Quy tắc nghiêm ngặt #11)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Có                                          |
+| `check:db-rules`                  | Không có SQL thô bên ngoài các module `src/lib/db/`; không import qua barrel từ `localDb.ts` (Quy tắc nghiêm ngặt #2/#5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Có                                          |
+| `check:known-symbols`             | Các executor của provider, chiến lược định tuyến và translator được đăng ký trong các bảng dispatch phải khớp với các tệp trên đĩa — không có symbol mồ côi hoặc chưa được khai báo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Có                                          |
+| `check:route-guard-membership`    | Mọi route khởi chạy một tiến trình con đều được phân loại bằng `isLocalOnlyPath()` (Quy tắc nghiêm ngặt #15/#17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Có                                          |
+| `check:test-discovery`            | Mọi tệp `*.test.ts` / `*.spec.ts` trong kho lưu trữ đều được ít nhất một bộ chạy kiểm thử thu thập (cơ chế ratchet: danh sách mồ côi trong `test-discovery-baseline.json` chỉ có thể thu hẹp)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Có                                          |
+| `check:test-tla-order`            | Không có tệp `node:test` nào trong `tests/unit` đăng ký một kiểm thử, chạm đến `await` cấp cao nhất, rồi đăng ký thêm kiểm thử (#18045; cơ chế ratchet: `test-tla-order-allowlist.json` chỉ có thể thu hẹp)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Có                                          |
+| `check:agent-skills-sync`         | Các tạo tác agent-skills được tạo khớp với danh mục nguồn (không có sai lệch). Chế độ phát hành kiểm tra mọi kỹ năng; một PR tính năng (chế độ `pr`) chỉ kiểm tra những kỹ năng có văn bản được tạo mà PR đó chỉnh sửa — xem [Các tệp được tạo và các baseline dẫn xuất](#generated-files-and-derived-baselines-written-at-release)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `check:provider-asset-provenance` | Logo/tài sản của provider có mục nguồn gốc được ghi nhận                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `lint:json`                       | Các tệp cấu hình JSON được phân tích cú pháp và đáp ứng các quy tắc lint của kho lưu trữ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `typecheck:core`                  | Biên dịch TypeScript không có lỗi (chỉ các cảnh báo mang tính tham khảo)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Có                                          |
+| `typecheck:noimplicit:core`       | `noImplicitAny` nghiêm ngặt — định hướng cho tương lai; nhiều vị trí gọi đã tồn tại vẫn cần được chú thích                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | **Khuyến nghị** (`continue-on-error: true`) |
+| `check:dashboard-typecheck`       | `tsc` giới hạn trong `src/app/(dashboard)/**` (#7033) — allowlist 27 tệp được tuyển chọn của `typecheck:core` không bao gồm bất kỳ TSX dashboard nào, và `next build` cũng không bao giờ kiểm tra kiểu cho chúng (`next.config.mjs` đặt `ignoreBuildErrors: true`), vì vậy các hồi quy định danh mồ côi ở đó (#6625/#6909) không xuất hiện trong CI. So sánh các khác biệt với đường cơ sở số lượng lỗi cố định theo từng tệp/mã TS (`config/quality/dashboard-typecheck-baseline.json`, cùng mẫu thực thi lỗi thời như `check:known-symbols`) — chỉ các lỗi MỚI vượt quá số lượng trong đường cơ sở mới làm cổng kiểm tra thất bại; giảm dần bằng `--update` khi một lỗi đã tồn tại được sửa.                                                                                                                                                                                                                                                                                                             | Có                                          |
+| `check:build-typecheck`           | Kiểm tra kiểu production trên toàn bộ ứng dụng qua `tsconfig.build.json` (`src`, `open-sse`, `packages`, `bin`, `scripts`, `electron/**/*.d.ts`), là phạm vi mà allowlist 27 tệp của `typecheck:core` và cổng dashboard không bao phủ. So sánh các khác biệt với `config/quality/build-typecheck-baseline.json`; số lượng theo từng cặp (tệp, mã) mới hoặc tăng sẽ làm kiểm tra thất bại, số lượng giảm yêu cầu bạn giảm dần đường cơ sở. `--update` từ chối chạy khi lần chạy chứa một cặp mới hoặc tăng, trừ khi truyền `--force-regressions`, và từ chối một tệp mới bị tắt kiểm tra trừ khi truyền `--force-nocheck`, vì vậy việc mở rộng đường cơ sở để đạt trạng thái xanh và cấp quyền tắt vĩnh viễn là hai hành động có chủ đích riêng biệt. Một `--force` đơn lẻ sẽ bị từ chối. Đồng thời quét phạm vi build để tìm `@ts-nocheck` theo `config/quality/ts-nocheck-baseline.json`, vì một tệp sử dụng nó sẽ không báo bất kỳ chẩn đoán nào và nếu không sẽ không hiển thị trong mọi cổng kiểm tra. | Có                                          |
 
-Chạy trên mọi PR đến `main`. Khối hợp nhất khi thất bại.
+#### Hai chương trình typecheck cho các kết quả khác nhau
 
-| Kịch bản                       | Xác thực                                                                                                                                                                | Chặn                               |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| `check:docs-all`               | Cổng meta chạy tuần tự 6 cổng phụ bên dưới                                                                                                                              | Đúng                               |
-| ↳ `check:docs-sync`            | tính nhất quán của phiên bản CHANGELOG / OpenAPI ; chế độ phát hành cũng có 66 gương `llm.txt` và các phần CHANGELOG được dịch (chế độ PR : gương đồng ý)               | Đúng                               |
-| ↳ `check:docs-counts`          | Đếm trong văn xuôi (số lượng nhà cung cấp, số lượng di chuyển, v.v.). Hai chế độ: `pr` trên tính năng PRs, `release` ở nơi khác — xem "Giá trị phái sinh" bên dưới      | Đúng                               |
-| ↳ `check:env-doc-sync`         | Mọi env var trong `.env.example` đều được ghi lại trong bảng tài liệu và ngược lại                                                                                      | Đúng                               |
-| ↳ `check:deprecated-versions`  | Không có chuỗi phiên bản không được dùng nữa trong tài liệu                                                                                                             | Đúng                               |
-| ↳ `check:doc-links`            | Liên kết đánh dấu nội bộ trong tài liệu phân giải thành tệp thực (dạng `[text]`/`(path)` )                                                                              | Đúng                               |
-| ↳ `check:fabricated-docs`      | Các tuyến đường, env vars, lệnh CLI, tên hook và đường dẫn tệp được trích dẫn trong tài liệu đều tồn tại trong cơ sở mã. Cổng cứng qua `--strict`; lỗi mềm không có cờ. | Có (thông qua `--strict` trong CI) |
-| `check:cli-i18n`               | khóa CLI `t()` tồn tại trong `bin/cli/locales/en.json` (cả hai chế độ); pt-BR / zh-CN / zh-TW chẵn lẻ với `en.json` chỉ ở chế độ phát hành                              | Đúng                               |
-| `check:openapi-coverage`       | thông số kỹ thuật OpenAPI bao gồm ít nhất một tầng của các tuyến đường thực                                                                                             | Đúng                               |
-| `check:openapi-security-tiers` | Chú thích cấp độ bảo mật trong `openapi.yaml` nhất quán với phân loại `routeGuard.ts`                                                                                   | **tư vấn**                         |
-| `check:openapi-routes`         | Mọi đường dẫn trong `openapi.yaml` đều chuyển thành `route.ts` thực (chống ảo giác)                                                                                     | Đúng                               |
-| `check:docs-symbols`           | Mọi tham chiếu `/api/...` trong `docs/**/*.md` đều chuyển thành `route.ts` thực (chống ảo giác)                                                                         | Đúng                               |
-| `i18n translation drift`       | gương `docs/i18n/**` vs `.i18n-state.json` — tư vấn về PRs (gương được làm mới bởi làn sóng dịch), nghiêm ngặt về đẩy và hàng đêm                                       | **tư vấn** trên PRs                |
+`typecheck:core` và `check:build-typecheck` biên dịch các chương trình khác nhau với
+các tùy chọn khác nhau, và cùng một tệp có thể không có lỗi ở chương trình này nhưng
+lại đầy lỗi ở chương trình kia.
 
-#### Gương dịch là các tệp dẫn xuất (chế độ PR so với chế độ phát hành)
+`tsconfig.build.json` đặt `"strict": false`, vì vậy `noImplicitAny` bị tắt. Cấu hình
+core biên dịch allowlist 27 tệp được tuyển chọn với các tùy chọn nghiêm ngặt hơn và
+theo dõi đồ thị import của từng mục, vì vậy các tệp không bao giờ xuất hiện trong
+chương trình build vẫn được kiểm tra ở đó.
 
-Một tính năng PR chỉ chỉnh sửa các nguồn tiếng Anh. Các bản sao `docs/i18n/<locale>/**` (bao gồm 66 bản sao `llm.txt` và các tệp `CHANGELOG.md` đã dịch) và `.i18n-state.json` được viết lại trong một bước bởi sóng dịch ( các nhánh `docs/i18n-*` / `chore/i18n-*`, `i18n-mirror-refresh.yml` được lên lịch ) và bằng cách phát hành (`npm run release:sync-changelog-i18n`). Do đó, các cổng nhân bản chạy ở hai chế độ, được giải quyết bằng `scripts/check/lib/gateMode.mjs` (`--mode=pr|release`, sau đó là `OMNIROUTE_GATE_MODE`, sau đó là sự kiện Hành động; chạy cục bộ là `release`):
+Hệ quả này rất quan trọng khi đánh giá một tệp đã được định kiểu hay chưa: **không có
+chẩn đoán nào dưới `check:build-typecheck` không có nghĩa là không có lỗi nào**. Loại
+bỏ `@ts-nocheck` khỏi 26 tệp cho thấy 23 tệp trong số đó không có lỗi trong chương
+trình build; mười sáu tệp trong số đó lại phát sinh khoảng 120 lỗi implicit-any trong
+chương trình nghiêm ngặt. Hãy kiểm tra cả hai trước khi kết luận một tệp không có lỗi.
 
-- chế độ phát hành `check:docs-sync` — chạy mọi kiểm tra. Chế độ PR giữ phiên bản package.json/OpenAPI, các tiêu đề CHANGELOG gốc và bộ bảo vệ tài liệu thay thế, đồng thời in `SKIP reason=pr-mode` cho các bản sao nhân bản `llm.txt` và các phần CHANGELOG đã dịch — trừ khi PR ghi các bản sao: một nhánh chính được khai báo là người viết của họ `docs/i18n/**` trong `config/quality/derived-paths/*.json` chạy cả hai kiểm tra một cách nghiêm ngặt và khi cơ sở khác biệt được giải quyết, một thay đổi có khác biệt riêng chỉnh sửa `docs/i18n/<locale>/llm.txt` hoặc `CHANGELOG.md` chạy kiểm tra nghiêm ngặt. Cơ sở khác biệt không giải quyết được trong kiểm tra depth-1 (công việc `docs-sync-strict` ), vì vậy chế độ PR cũng chạy một kiểm tra không cần cơ sở: mọi gương `llm.txt` phải tồn tại, giữ dấu phân cách `---` của nó và mang phần thân gốc hoặc phần thân mà hầu hết các gương đều dùng chung. Một chân đế di chuyển sẽ khiến tất cả các tấm gương cũ kỹ như nhau và trôi qua; chỉnh sửa bằng tay cho một gương không thành công. Các tệp `CHANGELOG.md` đã dịch không có kiểm tra như vậy trong thanh toán depth-1 PR.
-- Móc tiền cam kết chạy `check-docs-sync.mjs --mode=pr`: một cam kết được đánh giá dựa trên những gì nó thực hiện. Nếu không có cờ, hoạt động chạy cục bộ sẽ là chế độ phát hành và một PR được hợp nhất chỉnh sửa `llm.txt` gốc sẽ chặn mọi cam kết sau này trên cơ sở đó cho đến khi sóng chạy. Quy tắc tương tự áp dụng cho bất kỳ cổng nhận biết chế độ nào mà móc Husky chạy: móc vượt qua `--mode=pr` và phán quyết nghiêm ngặt vẫn giữ nguyên với các lần chạy ở chế độ phát hành (bản phát hành PR, đẩy tới `main`, một thao tác cục bộ đơn giản).
-- Kiểm tra đơn vị nội dung phản chiếu (`tests/_helpers/mirrorFreshness.ts`: `cycle-docs-mirror-contract`, `resilience-pre-dispatch-docs-mirrors`, `cli-env-quality-docs-mirrors`, `docs/*-locales`) chế độ phát hành — xác nhận mọi ngôn ngữ. Chế độ PR chỉ xác nhận các bản sao hiện tại có nguồn tiếng Anh theo `.i18n-state.json` (băm toàn bộ tệp hoặc phần băm được ghi của phần mà các chân kiểm tra) và bỏ qua các phần cũ có lý do. Việc kiểm tra xuất xứ `target_hash` chạy cho mọi ngôn ngữ ở cả hai chế độ. Độ mới tính trên mỗi phần `## `, đơn vị băm `run-translation.mjs` ; một phần dài (khoảng không quảng cáo tại cổng của tệp này chiếm khoảng một nửa) có nghĩa là bất kỳ chỉnh sửa nào trong đó sẽ khiến các bản sao đó trở nên cũ kỹ và các xác nhận ở chế độ PR của chúng sẽ bỏ qua cho đến đợt tiếp theo. Một mỏ neo mà nguồn tiếng Anh không còn chứa sẽ quay trở lại so sánh toàn bộ tệp.
-- `i18n translation drift` — tư vấn về PRs, nghiêm ngặt về việc đẩy, hàng đêm và cắt giảm phát hành, vì vậy một chiếc gương cũ không thể xuất xưởng trong một bản phát hành.
+### Job: `quality-gate`
 
-`scripts/i18n/sync-llm-mirrors.mjs` (cũng được xuất dưới dạng `syncLlmMirrors()`, với `--dry-run`) viết lại các gương `llm.txt` ; làm mới bản phát hành, sóng dịch và `i18n-mirror-refresh.yml` được lên lịch chạy nó (làm mới phát hiện các gương `llm.txt` cũ đang chạy khô, vì báo cáo trôi dạt không liệt kê chúng và đồng bộ hóa chúng trước `check:docs-all`).
+Chạy sau `lint` (đọc báo cáo ESLint của job lint), song song với các shard unit và
+`test-coverage`: job này không chờ coverage. Chặn merge khi thất bại.
 
-Mười hai README SVGs dưới `docs/diagrams/` được tạo ra (`scripts/docs/gen-readme-<name>.mjs`; `npm run docs:readme-diagrams` tái tạo tất cả chúng). Mỗi cái có một bài kiểm tra đơn vị so sánh byte (`tests/unit/docs/readme-*-svg.test.ts`, job `test-unit`) không thành công khi tệp đã cam kết cũ ở chế độ phát hành; trong PR, `check:generated-artifacts` đánh giá SVG các chỉnh sửa PR và độ trôi của cơ sở được để lại cho bản làm mới bản phát hành (xem [Các tệp được tạo và đường cơ sở dẫn xuất](#generated-files-and-derived-baselines-written-at-release) ) — và `check:docs-counts` đọc các số chuẩn từ các nút `<text>` của chúng — đó là lý do tại sao bước phác thảo giữ mọi chuỗi được phác thảo trong tệp dưới dạng ẩn `<text>`. Kiểm tra số chuẩn SVG đọc các tệp được liệt kê trong `SVG_DIAGRAM_FILES` (`scripts/check/check-docs-counts-sync.mjs`): `docs/diagrams/readme-hero.svg`, `free-tier-budget.svg`, `promise-pillars.svg`, `comparison-table.svg`, `cli-terminal.svg`, `tier-cascade.svg`, plus `public/images/tier-flow-dark.svg` và `tier-flow-light.svg`; các yêu cầu về yếu tố tính điểm, mục nhập danh mục, nhóm định kỳ và yếu tố tính điểm cũng được đọc là `promise-pillars.svg`, `free-tier-budget.svg` và `strategies-grid.svg`. Số lượng mà các trình tạo này rút ra (tổng số nhà cung cấp, công cụ MCP, chiến lược định tuyến, nhà cung cấp miễn phí mãi mãi, …) đến từ ảnh chụp nhanh sự kiện `docs/reference/derived-facts.json` đến `scripts/docs/readmeFacts.mjs`, không phải từ nghĩa đen, do đó, việc tạo lại sơ đồ trên bất kỳ nhánh nào sẽ tái tạo tệp đã cam kết. `free-tier-budget.svg` vẽ các hàng của nó từ cùng một ảnh chụp nhanh (`code.freeTierBudget`, danh mục tóm tắt các bản ghi thăm dò sự kiện), do đó, thay đổi đối với `FREE_MODEL_BUDGETS` sẽ đến thẻ ở lần làm mới tiếp theo thay vì chuyển sang màu đỏ CI.
+| Script                       | Xác thực                                                                                                                                                                               | Chặn                    |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| `quality:collect`            | Phát ra `quality-metrics.json` (số lượng cảnh báo/lỗi ESLint từ báo cáo của tác vụ lint, độ bao phủ OpenAPI và i18n UI; không có báo cáo độ bao phủ trong tác vụ này)                  | Có (phía trước ratchet) |
+| `quality:ratchet`            | Mỗi chỉ số trong `quality-baseline.json` ngoại trừ `coverage.*` không bị suy giảm (`--allow-missing --except coverage.`; số cảnh báo ESLint ≤ baseline)                                | Có                      |
+| `check:duplication`          | Mức độ trùng lặp mã (jscpd@4) không vượt quá baseline trong `quality-baseline.json`                                                                                                    | Có                      |
+| `check:complexity`           | Độ phức tạp cyclomatic ở cấp tệp không vượt quá giới hạn (ESLint core `complexity` + `max-lines-per-function`)                                                                         | Có                      |
+| `check:cognitive-complexity` | Ratchet độ phức tạp nhận thức (`eslint-plugin-sonarjs`) — một lượt chạy ESLint riêng; CI chạy cả hai được hợp nhất thành một bước `check:complexity-ratchets` duy nhất                 | Có                      |
+| `check:dead-code`            | Ratchet các export / tệp không được sử dụng (knip) không suy giảm so với baseline                                                                                                      | Có                      |
+| `check:compression-budget`   | Ngân sách benchmark nén — mức sàn tiết kiệm token theo từng engine không được suy giảm                                                                                                 | Có                      |
+| `check:type-coverage`        | Ratchet phần trăm kiểu ( `type-coverage`) không suy giảm; phần lớn thay thế `typecheck:noimplicit:core`                                                                                | Có                      |
+| `check:codeql-ratchet`       | Số lượng cảnh báo CodeQL đang mở không suy giảm (đọc qua `gh api`; bỏ qua an toàn khi không có token) — chu kỳ làm mới và trình kích hoạt thủ công: xem phần "Ratchet CodeQL" bên dưới | Có                      |
+| `check:type-scale-ratchet`   | Thang tỷ lệ kiểu của Kit: chỉ các kích thước dưới 12 px và `font-bold` trong `src/` mới được giảm (`typeScaleSubFloorSizes`, `typeScaleFontBold`); cũng có trong hook pre-commit       | Có                      |
 
-### Giá trị dẫn xuất: chế độ cổng `pr` và `release`
+#### Ratchet độ bao phủ chạy trong `test-coverage`
 
-Một tính năng PR không bao giờ ghi một giá trị phụ thuộc vào trạng thái cơ sở của nó: nhà cung cấp, di chuyển, số lượng công cụ MCP và chiến lược, số README SVG, ảnh chụp nhanh sự kiện. Một bước sẽ tính toán lại tất cả chúng, `npm run release:refresh-derived`, được điều hành bởi bản phát hành và bởi PR làm mới hàng đêm. Vì thế** giữa các bản phát hành, cơ sở nằm đằng sau mã trực tiếp theo thiết kế** và một cổng hoặc bài kiểm tra so sánh cây với mã trực tiếp sẽ có màu đỏ trên mỗi PR sau khi anh chị em thêm nhà cung cấp. Do đó, các cổng đánh giá các giá trị dẫn xuất sẽ chạy theo một trong hai chế độ, được giải quyết bằng `scripts/check/lib/gateMode.mjs` (trận đầu tiên thắng):
+Các chỉ số `coverage.*` của `quality-baseline.json` không được đánh giá trong `quality-gate`. Tác vụ
+`test-coverage` ("Độ bao phủ") tự đánh giá chúng, ngay sau bước xây dựng báo cáo đã hợp nhất
+(`coverage/coverage-summary.json`):
+
+```bash
+node scripts/quality/collect-metrics.mjs --only coverage.
+node scripts/quality/check-quality-ratchet.mjs --only coverage. --summary coverage/coverage-ratchet.md
+node scripts/quality/check-quality-ratchet.mjs --only coverage. --require-tighten
+```
+
+- `--only <prefix>` giữ lại các chỉ số có tên bắt đầu bằng tiền tố, `--except <prefix>`
+  giữ lại mọi chỉ số khác (`scripts/quality/lib/metric-filter.mjs`). Với `--only coverage.`
+  bộ thu thập chỉ đọc bản tóm tắt độ bao phủ và không đọc gì khác: không duyệt ESLint và không có
+  tạo tác lint, vì vậy `test-coverage` không phụ thuộc vào `lint`.
+- Lần chạy trong `test-coverage` là nghiêm ngặt: không có `--allow-missing`, do đó nếu một chỉ số
+  `coverage.*` của baseline không có trong báo cáo thì tác vụ sẽ thất bại. Bộ lọc không chọn được chỉ số
+  baseline nào (tiền tố bị gõ sai) sẽ thoát với mã 2 thay vì vượt qua với không chỉ số nào.
+- Mọi chỉ số của baseline được đánh giá bởi chính xác một trong hai tác vụ;
+  `tests/unit/build/quality-ratchet-coverage-split.test.mjs` đọc baseline và `ci.yml`, sau đó
+  thất bại khi hai phần giao nhau hoặc bỏ sót một chỉ số.
+
+Lý do tách: trước đây `quality-gate` phải chờ `test-coverage` chỉ để đọc tóm tắt độ bao phủ, khiến
+toàn bộ tác vụ nằm ở cuối đường găng CI, và `--allow-missing` biến báo cáo độ bao phủ bị thiếu thành
+một ratchet độ bao phủ bị bỏ qua. Các ratchet xác định hiện chạy bất kể điều gì xảy ra với các shard
+unit hoặc tác vụ độ bao phủ. Một hồi quy về độ bao phủ sẽ làm tác vụ `test-coverage` thất bại (kiểm tra
+"Độ bao phủ"), không còn là "Ratchet chất lượng".
+
+#### Độ bao phủ unit: hợp nhất theo từng shard
+
+Mỗi shard `test-unit` gộp độ bao phủ V8 thô của riêng mình, còn `test-coverage` gộp 16
+kết quả thành báo cáo dùng để quyết định. Trên mọi sự kiện (pull request, push, ứng viên
+omni-queue, `merge_group`, dispatch):
+
+- mỗi shard chạy bộ kiểm thử với độ bao phủ V8 thô, niêm phong nó (`prepare-v8-coverage.mjs pack`),
+  gộp tạo tác đã niêm phong thành một bản tổng hợp từng phần (`prepare-v8-coverage.mjs merge-shard`,
+  với bước tiếp nhận, xác minh và gộp mà `prepare` sử dụng) rồi tải lên dưới tên
+  `coverage-partial-<attempt>-<shard>`. Phần này chứa manifest thô đã niêm phong mà nó được gộp từ đó
+  (`pack-manifest.json`, từng byte một). Shard thành công không tải lên gì khác; shard thất bại
+  vẫn tải các tệp thô của nó lên dưới tên `failed-unit-coverage-<attempt>-<shard>`;
+- `test-coverage` chọn trình tạo của từng shard bằng `select-v8-coverage.mjs <receipt> 16
+partial` (lần thử mới nhất của shard, đã thành công, với các bước đóng gói, gộp và tải lên hoàn tất:
+  quy tắc mà các tạo tác thô đã tuân theo, theo chính sách biên nhận riêng
+  `v8-shard-partial-provenance-v1`), tải xuống 16 phần này theo ID tạo tác, gộp chúng
+  (`prepare-v8-coverage.mjs combine`) và kết xuất báo cáo c8 với các ngưỡng cùng ratchet độ bao phủ
+  ở trên.
+
+Nó thất bại theo hướng đóng an toàn. `combine` dừng job trước khi c8 chạy khi một partial bị thiếu, thuộc về attempt, run hoặc candidate khác, đã bị thay đổi (hash đã đóng gói hoặc hash thô của nó), là một artifact thô dưới tên của partial, không phải partial được receipt chọn, được hợp nhất dưới một thư mục gốc checkout khác với các partial còn lại, hoặc khai báo các đầu vào thô, byte hay nguồn candidate khác với manifest đã niêm phong mà nó chứa. `prepare` và `merge-shard` từ chối một partial dưới tên của artifact thô, và mọi shard được kỳ vọng đều phải mang coverage đã instrument. Việc kiểm tra manifest đã niêm phong có tính khai báo: nó chứng minh rằng partial và manifest mà partial chứa khớp nhau, chứ không chứng minh partial được tạo từ các tệp thô đó, vì vậy một partial bị giả mạo rồi niêm phong lại với manifest khớp vẫn vượt qua, giống như một artifact thô bị giả mạo trước đây. `tests/unit/build/v8-shard-partials.test.mjs` và
+`tests/unit/build/v8-partial-selection.test.mjs` cố định các trường hợp từ chối;
+`tests/unit/build/ci-coverage-per-shard.test.mjs` cố định workflow và chạy các bước của nó từ đầu đến cuối.
+
+Đo trên các lần chạy thực tế (46251359087 và 46277472990): một partial có dung lượng 25–29 MB, trong khi artifact thô của shard có dung lượng 2.6–2.8 GB. Một shard chạy lâu hơn 40–70 giây: `merge-shard` mất 55–90 giây, còn thao tác tải lên dữ liệu thô mà nó thay thế mất 15–26 giây. Shard chậm nhất được đo khi có merge bên trong mất 27,8 phút, thấp hơn khoảng 7 phút so với giới hạn 35 phút của `test-unit` (trong mọi event). Bước merge có hai giới hạn, vì vậy một merge bị treo sẽ làm bước thất bại nhưng shard vẫn giữ các tệp thô: lệnh chạy dưới `timeout --kill-after=30s 300` bên trong shell của job, còn `timeout-minutes` 6 phút của bước vẫn là cơ chế dự phòng của agent runner. Chỉ riêng giới hạn của agent đã không kích hoạt khi shard 3 của candidate b156 bị treo (job 142010779551, bị hủy khi đạt giới hạn job 30 phút sau đó). Heap của nó là 2048 MB cho mỗi isolate V8: luồng chính và tối đa 4 luồng xác minh vẫn nằm trong mức 16 GB của runner, trong khi trước đây cho phép mỗi luồng 8192 MB, tương đương 40 GB. Thời gian được hoàn lại trong `test-coverage`: bước này không còn tải xuống các artifact thô (126–259 giây; 211 MB partial thay vì 21.8 GB), không còn giải phóng dung lượng đĩa của runner trước đó (52–147 giây; một runner được lưu trữ có 87 GB trống trước khi bước đó chạy), và không còn thực hiện phép gộp dữ liệu thô, vốn khiến Merge + report + gate mất 711–764 giây; `combine` mất 26–29 giây.
+
+**Một thay đổi trong các con số.** Phép gộp theo từng shard khớp với phép gộp đầy đủ của mọi đầu vào thô về số lần thực thi tại mọi offset của mọi hàm (đã so sánh 87.079 hàm trong lần chạy đó, không hàm nào có số đếm khác), và tương tự đối với statements, lines và functions, vốn giống hệt nhau. Nó không khớp về cách các range liền kề được lồng vào nhau: thư viện merge nối các range liền kề có cùng số đếm ở mỗi bước, vì vậy việc lồng phụ thuộc vào thứ tự các mẫu gặp nhau, còn c8 đếm một branch cho mỗi range. Trong lần chạy đó, phép gộp theo từng shard đếm nhiều hơn 1.360 branch được bao phủ và tổng cộng nhiều hơn 1.359 branch: 84,86% trở thành 84,93% (+0,07 điểm). Đây là một thay đổi một lần của phương pháp, không phải nhiễu: việc sắp xếp lại cùng các đầu vào của phép gộp đầy đủ làm số branch thay đổi tối đa 5 trên 10.838 trong một mẫu gồm 159 tệp thô. Coverage ratchet không thay đổi vì việc này: `coverage.branches` (baseline 65.08, hướng tăng) chỉ thất bại khi có sụt giảm, còn `--require-tighten` chỉ mang tính khuyến nghị trong khi `_policy.requireTighten` là `false` (giai đoạn velocity). Baseline được release đo lại, không phải thay đổi này.
+
+**Cách quyết định chuyển đổi.** Trước khi chuyển đổi, phép merge theo từng shard chạy ở chế độ shadow trên các pull request, song song với phép gộp đầy đủ, và `scripts/ci/compare-v8-coverage-shadow.mjs` so sánh hai kết quả (artifact `coverage-shadow-compare`, được giữ trong 14 ngày). Trường `acceptable` của nó cũng yêu cầu tổng branch nằm trong mức nhiễu do thứ tự đã đo (0,05% của giá trị tham chiếu), nhưng sự khác biệt về lồng range ở trên vượt quá mức đó theo cách tất yếu, nên tiêu chí để chuyển đổi là `equivalent`: cùng đầu vào, script, hàm và source map, cùng số đếm tại mọi offset, còn statements, lines và functions thì giống hệt nhau. Phép gộp đầy đủ
+(`prepare`, được `select-v8-coverage.mjs` tiếp tục phục vụ khi không chỉ rõ kind) và phép so sánh vẫn được giữ lại để dùng cục bộ: gộp cùng các artifact thô đã niêm phong theo cả hai cách rồi so sánh.
+
+**Giới hạn đã biết.** Một partial không chứa bằng chứng về transform, vì vậy `combine` không thể chiếu bố cục của một shard đối với một source sang shard khác: ngay từ đầu nó từ chối các partial được merge dưới các thư mục gốc checkout khác nhau (`partial-checkout-roots-differ`). Các runner được lưu trữ checkout dưới cùng một đường dẫn, nên các shard ở đó không bao giờ khác nhau. Biến repository gửi các shard test của một pull request đến các slot tự lưu trữ (đã tắt từ 2026-10-28) chạy chúng dưới các đường dẫn khác nhau: khi bật, job Coverage của mọi pull request như vậy sẽ thất bại với lỗi từ chối đó cho đến khi partial chứa bằng chứng này (`docs/ops/RUNNER_BOX.md`).
+
+Có một trường hợp được biết là làm thay đổi số lần thực thi: một mẫu ở cấp hàm (không có chi tiết block) chứa một số đếm. V8 chỉ báo cáo các hàm không có chi tiết block khi chúng chưa từng chạy, và không có mẫu nào trong 171 nghìn mẫu hàm thực tế chứa số đếm; phép merge tăng dần sẽ giữ số đếm của hai mẫu đầu tiên như vậy, vì thế kết quả sẽ phụ thuộc vào việc mẫu nào gặp nhau trước.
+
+### Job: `quality-extended`
+
+Job hỗn hợp, không có `continue-on-error` ở cấp job: một bước truyền `--ratchet` sẽ làm job thất bại khi có hồi quy được đo so với `quality-baseline.json`. Chỉ `check:circular-deps` và bước cài đặt scanner là mang tính khuyến nghị (`continue-on-error: true` ở cấp bước). Các scanner bên ngoài được cài đặt qua `gh release download`; `check:secrets` tự bỏ qua (exit 0) khi thiếu gitleaks, trong khi `check:vuln-ratchet`, `check:workflows` và `check:openapi-breaking` thất bại theo hướng đóng an toàn khi thiếu phép đo.
+
+| Script                   | Validates                                                                                                                                                                                                                                 | Blocking                                            |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `check:circular-deps`    | Không có dependency vòng (dpdm)                                                                                                                                                                                                           | **Khuyến nghị**                                     |
+| `check:bundle-size`      | Kích thước bundle không vượt quá giới hạn; kích thước không thể đo được cũng khiến kiểm tra thất bại                                                                                                                                      | **Chặn với --ratchet**                              |
+| `check:secrets`          | Quét secret (gitleaks) — bỏ qua nếu tệp nhị phân không tồn tại                                                                                                                                                                            | **Chặn với --ratchet**                              |
+| `check:vuln-ratchet`     | Các lỗ hổng dependency (osv-scanner) không bị thoái lui — `--ratchet` khiến kiểm tra thất bại với trạng thái INCOMPLETE (mã thoát 2) nếu chưa được đo                                                                                     | **Chặn với --ratchet**                              |
+| `check:workflows`        | Kiểm tra lint workflow (actionlint + zizmor); scanner bị thiếu/bị hỏng, báo cáo không hợp lệ hoặc thiếu baseline ratchet sẽ thất bại với trạng thái INCOMPLETE. Các phát hiện hợp lệ tuân theo chính sách strict/advisory/ratchet đã chọn | Bắt buộc thực thi; ratchet của zizmor chặn trong CI |
+| `check:openapi-breaking` | Contract API công khai dựa trên các commit sự kiện đã ghim (merge-base của PR, commit trước đó khi push, base của merge-group; checkout theo lịch/thủ công lấy parent đầu tiên); phép đo bắt buộc sẽ thất bại an toàn                     | **Chặn với --ratchet**                              |
+
+### Job: `docs-sync-strict`
+
+Chạy cho các thay đổi về tài liệu hoặc mã nguồn trong các PR được chấp nhận vào `main` hoặc `release/**`. Chặn việc merge khi thất bại.  
+Job `docs-gates` trong `quality.yml` cũng chạy `check:docs-all` cho các thay đổi đó.
+
+| Script                         | Validates                                                                                                                                                                              | Blocking                           |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| `check:docs-all`               | Meta-gate chạy tuần tự 6 sub-gate bên dưới                                                                                                                                             | Có                                 |
+| ↳ `check:docs-sync`            | Tính nhất quán phiên bản của CHANGELOG và OpenAPI, các bản mirror `llm.txt` strict khi PR chỉnh sửa thư mục gốc, và kiểm tra mirror đầy đủ trong chế độ release                        | Có                                 |
+| ↳ `check:docs-counts`          | Các số liệu trong phần văn bản (số lượng provider, số lượng migration, v.v.). Hai chế độ: `pr` trên các PR tính năng, `release` ở những nơi khác — xem "Giá trị dẫn xuất" bên dưới     | Có                                 |
+| ↳ `check:env-doc-sync`         | Mọi biến môi trường trong `.env.example` đều được ghi lại trong một bảng tài liệu và ngược lại                                                                                         | Có                                 |
+| ↳ `check:deprecated-versions`  | Gắn cờ các phiên bản được quy rõ là của OmniRoute (3.6.x và cũ hơn). Bỏ qua ngày tháng.                                                                                                | Chỉ với `--strict`                 |
+| ↳ `check:doc-links`            | Các liên kết markdown nội bộ trong tài liệu trỏ đến các tệp thực (`[text]`/`(path)`)                                                                                                   | Có                                 |
+| ↳ `check:fabricated-docs`      | Các route, biến môi trường, lệnh CLI, tên hook và đường dẫn tệp được trích dẫn trong tài liệu phải tồn tại trong codebase. Gate cứng với `--strict`; thất bại mềm nếu không có cờ này. | Có (thông qua `--strict` trong CI) |
+| `check:cli-i18n`               | Các key `t()` của CLI tồn tại trong `bin/cli/locales/en.json` (cả hai chế độ); tính tương đồng của pt-BR / zh-CN / zh-TW với `en.json` chỉ trong chế độ release                        | Có                                 |
+| `check:openapi-coverage`       | Đặc tả OpenAPI bao phủ ít nhất một ngưỡng sàn đã áp dụng ratchet của các route thực tế                                                                                                 | Có                                 |
+| `check:openapi-security-tiers` | Các chú thích security tier trong `openapi.yaml` nhất quán với các phân loại của `routeGuard.ts`                                                                                       | **Khuyến nghị**                    |
+| `check:openapi-routes`         | Mọi path trong `openapi.yaml` đều phân giải đến một `route.ts` thực (chống hallucination)                                                                                              | Có                                 |
+| `check:docs-symbols`           | Mọi tham chiếu `/api/...` trong `docs/**/*.md` đều phân giải đến một `route.ts` thực (chống hallucination)                                                                             | Có                                 |
+| `i18n translation drift`       | Các mirror trong `docs/i18n/**` so với `.i18n-state.json` — khuyến nghị trên PR (mirror được làm mới bởi translation wave), strict khi push và chạy hằng đêm                           | **Khuyến nghị** trên PRs           |
+
+#### Translation mirrors là các tệp dẫn xuất (chế độ PR so với chế độ release)
+
+Làn sóng dịch (`docs/i18n-*` / `chore/i18n-*`, bao gồm
+`i18n-mirror-refresh.yml` được lập lịch) và quá trình làm mới bản phát hành sẽ viết lại các bản
+sao đã dịch và `.i18n-state.json`.
+Các PR tính năng thay đổi `llm.txt` ở thư mục gốc cũng commit các bản sao cơ học của tệp này. Các cổng kiểm tra bản sao
+xác định chế độ thông qua `scripts/check/lib/gateMode.mjs` theo thứ tự: `--mode=pr|release`,
+`OMNIROUTE_GATE_MODE`, sau đó là sự kiện Actions. Các lần chạy cục bộ mặc định dùng `release`.
+
+- `check:docs-sync` chạy mọi kiểm tra ở chế độ release. Chế độ PR kiểm tra các phiên bản trong package.json/OpenAPI,
+  tiêu đề CHANGELOG ở thư mục gốc và các tài liệu đã bị thay thế. Một nhánh head được khai báo là người viết bản dịch trong `config/quality/derived-paths/*.json` sẽ chạy nghiêm ngặt cả hai kiểm tra bản sao. Một PR chỉnh sửa
+  `llm.txt` hoặc các bản sao của nó sẽ chạy kiểm tra nghiêm ngặt `llm.txt`, còn PR chỉnh sửa các bản sao CHANGELOG đã dịch sẽ chạy kiểm tra CHANGELOG nghiêm ngặt. Cả hai job tài liệu đều sử dụng parent đầu tiên của
+  merge commit PR trong Actions làm cơ sở khác biệt. Khi một PR thay đổi `llm.txt` ở thư mục gốc, hãy chạy
+  `node scripts/i18n/sync-llm-mirrors.mjs` và commit đầu ra cùng với thay đổi ở thư mục gốc. Với các
+  PR khác, kiểm tra tính nhất quán cho phép sai lệch `llm.txt` kế thừa khi mọi bản sao đều tồn tại,
+  vẫn giữ dấu phân cách `---` và chứa phần nội dung ở thư mục gốc hoặc phần nội dung được đa số bản sao chia sẻ.
+- `check:pr-derived-paths` cho phép các bản sao cơ học này cùng với thay đổi `llm.txt` ở thư mục gốc khi
+  các bản sao đã commit khớp với đầu ra của trình sao chép từ các phiên bản cơ sở, bao gồm cả tiêu đề locale
+  của chúng. Các bản dịch khác tuân theo các quy tắc nhóm dẫn xuất hiện có.
+- Hook pre-commit chạy `check-docs-sync.mjs --mode=pr` vì một lần chạy cục bộ thông thường mặc định dùng
+  chế độ release, trong đó một bản sao cũ kế thừa từ cơ sở có thể chặn mọi commit tiếp theo
+  cho đến khi làn sóng dịch chạy. Quy tắc tương tự áp dụng cho mọi cổng nhận biết chế độ được chạy bởi hook Husky,
+  trong đó hook truyền `--mode=pr` và các lần chạy ở chế độ release cung cấp kết quả nghiêm ngặt.
+- Các bài kiểm thử đơn vị nội dung bản sao (`tests/_helpers/mirrorFreshness.ts`: `cycle-docs-mirror-contract`,
+  `resilience-pre-dispatch-docs-mirrors`, `cli-env-quality-docs-mirrors`,
+  `docs/*-locales`) — chế độ release xác nhận mọi locale. Chế độ PR chỉ xác nhận các bản sao
+  hiện khớp với nguồn tiếng Anh theo `.i18n-state.json` (hash toàn tệp hoặc hash phần được ghi nhận
+  của phần mà bài kiểm thử cố định) và bỏ qua các bản sao cũ kèm lý do. Các kiểm tra nguồn gốc
+  `target_hash` chạy cho mọi locale ở cả hai chế độ. Tính mới được xác định theo từng phần `## `,
+  đơn vị `run-translation.mjs` tính hash; một phần dài (bản kiểm kê cổng của tệp này chiếm khoảng một nửa)
+  có nghĩa là bất kỳ chỉnh sửa nào trong phần đó cũng khiến các bản sao tương ứng trở nên cũ,
+  và các xác nhận ở chế độ PR sẽ bỏ qua chúng cho đến làn sóng tiếp theo. Một anchor mà nguồn tiếng Anh không còn chứa
+  sẽ quay về so sánh toàn tệp.
+- `i18n translation drift` — mang tính khuyến nghị trên PR, nghiêm ngặt khi push, chạy hằng đêm và khi cắt
+  bản phát hành, để một bản sao cũ không thể được phát hành.
+
+`scripts/i18n/sync-llm-mirrors.mjs` (cũng được export dưới dạng `syncLlmMirrors()`, với `--dry-run`)
+viết lại các bản sao `llm.txt` trong PR thay đổi nguồn của chúng. Quá trình làm mới bản phát hành,
+làn sóng dịch và `i18n-mirror-refresh.yml` được lập lịch cũng chạy lệnh này. Quá trình làm mới theo lịch
+phát hiện sai lệch kế thừa bằng một lần chạy thử và đồng bộ các bản sao trước `check:docs-all`.
+
+Mười hai SVG README bên dưới `docs/diagrams/` được tạo tự động (`scripts/docs/gen-readme-<name>.mjs`;
+`npm run docs:readme-diagrams` tạo lại toàn bộ). Mỗi tệp có một bài kiểm thử đơn vị so sánh từng byte
+(`tests/unit/docs/readme-*-svg.test.ts`, job `test-unit`) sẽ thất bại khi tệp đã commit cũ ở chế độ release;
+trong một PR, `check:generated-artifacts` đánh giá một SVG mà PR chỉnh sửa, còn sai lệch của cơ sở được để cho quá trình
+làm mới bản phát hành xử lý (xem [Các tệp được tạo và các đường cơ sở dẫn xuất được ghi tại thời điểm phát hành](#generated-files-and-derived-baselines-written-at-release)) — và `check:docs-counts` đọc các số chuẩn từ các nút `<text>` của chúng — đó là lý do bước
+chuyển sang outline giữ mọi chuỗi đã outline trong tệp dưới dạng `<text>` vô hình. Kiểm tra số chuẩn SVG đọc
+các tệp được liệt kê trong `SVG_DIAGRAM_FILES` (`scripts/check/check-docs-counts-sync.mjs`): `docs/diagrams/readme-hero.svg`,
+`free-tier-budget.svg`, `promise-pillars.svg`, `comparison-table.svg`, `cli-terminal.svg`,
+`tier-cascade.svg`, cùng với `public/images/tier-flow-dark.svg` và `tier-flow-light.svg`;
+các thông tin về free-forever, catalog-entry, recurring-pool và scoring-factors cũng đọc
+`promise-pillars.svg`, `free-tier-budget.svg` và `strategies-grid.svg`. Các số liệu mà những
+trình tạo này vẽ (tổng số provider, công cụ MCP, chiến lược định tuyến, provider free-forever, …) đến
+từ ảnh chụp dữ kiện `docs/reference/derived-facts.json` thông qua `scripts/docs/readmeFacts.mjs`,
+không phải từ các giá trị literal, vì vậy việc tạo lại một sơ đồ trên bất kỳ nhánh nào cũng tái tạo
+được tệp đã commit. `free-tier-budget.svg` lấy các hàng của nó từ cùng ảnh chụp (`code.freeTierBudget`, phần tóm tắt
+catalog mà bộ thăm dò dữ kiện ghi nhận), vì vậy thay đổi đối với `FREE_MODEL_BUDGETS` sẽ đến thẻ
+ở lần làm mới tiếp theo thay vì khiến CI chuyển sang đỏ.
+
+### Các giá trị dẫn xuất: chế độ cổng `pr` và `release`
+
+Một PR tính năng không bao giờ ghi một giá trị phụ thuộc vào trạng thái của cơ sở: số lượng provider, migration,
+công cụ MCP và chiến lược, các số liệu SVG README, ảnh chụp dữ kiện. Một bước sẽ tính toán lại toàn bộ
+chúng, `npm run release:refresh-derived`, được chạy bởi bản phát hành và PR làm mới dữ liệu dẫn xuất
+hằng đêm. Vì vậy, **giữa các bản phát hành, cơ sở chậm hơn mã đang hoạt động theo đúng thiết kế**,
+và một cổng hoặc bài kiểm thử so sánh cây mã với mã đang hoạt động sẽ đỏ trên mọi PR sau khi một nhánh
+anh em thêm một provider. Do đó, các cổng đánh giá giá trị dẫn xuất chạy ở một trong hai chế độ,
+được xác định bởi `scripts/check/lib/gateMode.mjs` (khớp đầu tiên được ưu tiên):
 
 1. `--mode=pr|release` trên dòng lệnh;
 2. biến môi trường `OMNIROUTE_GATE_MODE` (`pr` hoặc `release`);
-3. tự động, từ sự kiện Hành động GitHub : một `pull_request` có đầu không phải là `release/v*`, `merge_group` hoặc đẩy tới `omni-queue/**` → `pr`; mọi thứ khác (đẩy, lên lịch, điều phối, phát hành PR `release/v* → main`, bất kỳ hoạt động cục bộ nào) → `release`.
+3. tự động, từ sự kiện GitHub Actions: một `pull_request` có head không phải `release/v*`,
+   một `merge_group`, hoặc một lần push tới `omni-queue/**` → `pr`; mọi trường hợp khác (push, schedule,
+   dispatch, PR phát hành `release/v* → main`, mọi lần chạy cục bộ) → `release`.
 
-Những gì `check:docs-counts` (`scripts/check/check-docs-counts-sync.mjs`) thất bại ở mỗi chế độ:
+`check:docs-counts` (`scripts/check/check-docs-counts-sync.mjs`) thất bại như thế nào trong từng chế độ:
 
-| Cách thức | Thất bại                                                                                                                                                                                                                                                                                                                                                                                                                                       | Cần sự thật trực tiếp |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| `release` | Mọi kiểm tra, sự bình đẳng nghiêm ngặt đối với các dữ kiện được thu thập từ cây (hành vi mà cổng luôn có): số lượng cũ, phiên bản, tầng phủ sóng hoặc số SVG là STRICT drift                                                                                                                                                                                                                                                                   | Đúng                  |
-| `pr`      | Chỉ những gì thay đổi đã làm, khác với cơ sở PR có cùng trình trích xuất yêu cầu: (1) một giá trị được quản lý không tồn tại trong cơ sở cho kiểm tra và tệp đó ("PR đã chỉnh sửa một số được quản lý — khôi phục dòng về văn bản cơ sở"); (2) yêu cầu bồi thường bắt buộc về phần đế được mang theo và phần đầu bị mất. Bất biến nội dung không cần dữ kiện sẽ chạy như trong chế độ phát hành; kiểm tra chỉ phát hành được liệt kê và bỏ qua | KHÔNG                 |
+| Chế độ    | Thất bại                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Cần dữ kiện trực tiếp |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| `release` | Mọi kiểm tra, so sánh bằng tuyệt đối với các dữ kiện được thu thập từ cây thư mục (hành vi mà gate luôn có): số lượng, phiên bản, mức sàn độ bao phủ hoặc số SVG lỗi thời đều là sai lệch STRICT                                                                                                                                                                                                                                                                                | Có                    |
+| `pr`      | Chỉ những gì thay đổi đã thực hiện, được so sánh với base của PR bằng cùng các bộ trích xuất khai báo: (1) một giá trị được quản lý không tồn tại trong base đối với kiểm tra và tệp đó ("PR đã chỉnh sửa một số được quản lý — hãy khôi phục dòng này về văn bản trong base"); (2) một khai báo bắt buộc mà base có nhưng head đã làm mất. Các bất biến nội dung không cần dữ kiện vẫn chạy như trong chế độ release; các kiểm tra chỉ dành cho release được liệt kê và bỏ qua | Không                 |
 
-Các tập tin hướng dẫn tác nhân mang theo** KHÔNG** tổng số dẫn xuất: `AGENTS.md`, `llm.txt` (và các bản sao `docs/i18n/*/llm.txt` của nó), nhánh bs `AGENTS.md`, `open-sse/services/AGENTS.md`, `src/shared/constants/agentSkills.ts`, `skills/README.md` và mọi `skills/*/SKILL.md` đều trỏ đến nguồn (ví dụ `ROUTING_STRATEGY_VALUES` trong `src/shared/constants/routingStrategies.ts`) và thay vào đó là `npm run facts`. Bất biến "Không có số lượng dẫn xuất (tệp hướng dẫn tác nhân …)" không đếm được ở đó (nhà cung cấp, di chuyển, công cụ và phạm vi MCP, chiến lược định tuyến, hệ số tính điểm, gói chế độ) trong cả hai chế độ, do đó, việc làm mới bản phát hành không bao giờ phải viết lại tệp hướng dẫn.
+Các tệp hướng dẫn agent hoàn toàn **không** chứa bất kỳ số lượng dẫn xuất nào: `AGENTS.md`, `llm.txt` (và
+các bản sao `docs/i18n/*/llm.txt` của tệp này), bản fork `AGENTS.md` của bs,
+`open-sse/services/AGENTS.md`, `src/shared/constants/agentSkills.ts`,
+`skills/README.md` và mọi `skills/*/SKILL.md` đều trỏ tới nguồn (ví dụ `ROUTING_STRATEGY_VALUES` trong `src/shared/constants/routingStrategies.ts`) và tới `npm run facts` thay thế. Bất biến "Không có số lượng dẫn xuất (tệp hướng dẫn agent …)" sẽ thất bại nếu phát hiện một số lượng tại đó (providers, migrations, công cụ và phạm vi MCP, chiến lược định tuyến, yếu tố chấm điểm, các gói chế độ) trong cả hai chế độ, vì vậy quá trình làm mới release không bao giờ phải ghi lại một tệp hướng dẫn.
 
-Trong chế độ `pr` các nhánh nhà văn có thể chỉnh sửa các giá trị được quản lý: `chore/derived-*` (làm mới hàng đêm PR), `release/v*` và các sóng dịch `docs/i18n-*` và `chore/i18n-*` (`scripts/check/lib/derivedClaimsDiff.mjs`). Các lô hàng đợi (`merge_group`, Hợp nhất các bản nháp, `omni-queue/**`) không được đánh giá lại: chúng tính tổng PRs cổng đã được đánh giá từng cái một.
+Trong chế độ `pr`, các nhánh ghi có thể chỉnh sửa các giá trị được quản lý: `chore/derived-*` (PR làm mới hằng đêm), `release/v*`, và các đợt dịch `docs/i18n-*` và `chore/i18n-*`
+(`scripts/check/lib/derivedClaimsDiff.mjs`). Các lô hàng đợi (`merge_group`, bản nháp Mergify,
+`omni-queue/**`) không được đánh giá lại: chúng tổng hợp các PR mà gate đã đánh giá từng PR một.
 
-Mã thoát: `0` clean · `1` STRICT drift (hoặc soft drift với `--strict`) hoặc vi phạm giá trị được quản lý · cơ sở hạ tầng `2` — không thể thu thập thông tin thực tế về mã (thăm dò tsx không thành công hoặc đã hết thời gian chờ; thời gian chờ là `OMNIROUTE_FACTS_TIMEOUT_MS`, mặc định là 600000 ms) hoặc, trong CI, cơ sở khác biệt PR không thể giải quyết được. Lối ra 2 không bao giờ là sự phân kỳ tài liệu: chạy lại công việc hoặc sửa chữa môi trường.
+Mã thoát: `0` sạch · `1` sai lệch STRICT (hoặc sai lệch mềm với `--strict`) hoặc vi phạm giá trị được quản lý · `2` hạ tầng — không thể thu thập các dữ kiện mã (thăm dò tsx thất bại hoặc hết thời gian; thời gian chờ là `OMNIROUTE_FACTS_TIMEOUT_MS`, mặc định 600000 ms) hoặc, trong CI, không thể phân giải base của diff PR. Mã thoát 2 không bao giờ là sai lệch tài liệu: hãy chạy lại job hoặc khắc phục môi trường.
 
-Nơi mỗi chế độ chạy:
+Mỗi chế độ chạy ở đâu:
 
-| Ở đâu                                                                                                                        | Cách thức                                                                                                                                                                                                          |
-| ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Tính năng PR — `ci.yml` job `docs-sync-strict`, bước `quality.yml` "Độ chính xác của tài liệu"                               | `pr` (tự động); công việc chuyển cơ sở dưới dạng `BASE_SHA` và kiểm tra bằng `fetch-depth: 2`                                                                                                                      |
-| `merge_group`, `omni-queue/**` ứng cử viên, danh sách cổng đầy đủ của tàu hợp nhất                                           | `pr`                                                                                                                                                                                                               |
-| Phát hành PR (`release/v* → main`), đẩy, chạy theo lịch trình và thủ công                                                    | `release`                                                                                                                                                                                                          |
-| Phát hành-Xanh (`scripts/quality/validate-release-green.mjs`)                                                                | các mục HARD chạy với `OMNIROUTE_GATE_MODE=pr` ("cơ sở có bị hỏng không?"); mục DRIFT `derived-refresh` chạy `npm run release:refresh-derived -- --check` (chế độ xem nghiêm ngặt, không bao giờ mở màu đỏ cơ bản) |
-| Phát hành (`/generate-release` giai đoạn 0a và 1; hệ thống dây kỹ năng là một thay đổi riêng biệt được chủ sở hữu phê duyệt) | `npm run release:refresh-derived` ghi các tập tin dẫn xuất; bản phát hành PR sẽ tự kiểm tra sau đó chạy ở chế độ `release`                                                                                         |
-| `nightly-derived-refresh.yml` (hàng ngày, `release/vX.Y.Z` cao nhất, bị bỏ qua khi phát hành-đóng băng)                      | `npm run release:refresh-derived -- --profile=nightly`; về mặt khác, nó giữ ONE PR mở từ `chore/derived-refresh`; không bao giờ hợp nhất                                                                           |
+| Địa điểm                                                                                                                | Chế độ                                                                                                                                                                                                       |
+| ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| PR tính năng — job `ci.yml` `docs-sync-strict`, bước "Độ chính xác của tài liệu" trong `quality.yml`                    | `pr` (tự động); job truyền base dưới dạng `BASE_SHA` và checkout với `fetch-depth: 2`                                                                                                                        |
+| `merge_group`, các ứng viên `omni-queue/**`, toàn bộ danh sách cổng kiểm tra của merge train                            | `pr`                                                                                                                                                                                                         |
+| PR phát hành (`release/v* → main`), các lần push, các lần chạy theo lịch và thủ công                                    | `release`                                                                                                                                                                                                    |
+| Release-Green (`scripts/quality/validate-release-green.mjs`)                                                            | Các mục HARD chạy với `OMNIROUTE_GATE_MODE=pr` ("base có gây lỗi không?"); mục DRIFT `derived-refresh` chạy `npm run release:refresh-derived -- --check` (chế độ xem nghiêm ngặt, không bao giờ mở base-red) |
+| Release (các phase 0a và 1 của `/generate-release`; việc kết nối skill là một thay đổi riêng được chủ sở hữu phê duyệt) | `npm run release:refresh-derived` ghi các tệp dẫn xuất; các bước kiểm tra riêng của PR phát hành sau đó chạy ở chế độ `release`                                                                              |
+| `nightly-derived-refresh.yml` (hằng ngày, `release/vX.Y.Z` cao nhất, bị bỏ qua trong thời gian đóng băng phát hành)     | `npm run release:refresh-derived -- --profile=nightly`; khi có diff, giữ MỘT PR mở từ `chore/derived-refresh`; không bao giờ merge                                                                           |
 
-Các lệnh đằng sau nó:
+Các lệnh phía sau cơ chế này:
 
-- `npm run facts` in mọi số dẫn xuất dưới dạng JSON (`scripts/release/facts.mjs`). `--key=code.mcpTools` in một giá trị, `--snapshot` đọc ảnh chụp nhanh đã cam kết thay vì cây trực tiếp. Lối ra 2 khi không thể thu thập được dữ kiện.
-- `npm run release:refresh-derived` (`scripts/release/refresh-derived.mjs`) tính toán lại các tệp dẫn xuất trong một lần, theo thứ tự này (id bước cho `--only=`): `provider-reference` (`docs/reference/PROVIDER_REFERENCE.md`), `facts` (ảnh chụp nhanh), `numbers` (kế hoạch viết lại của cổng đếm được áp dụng cho tài liệu, sau đó được chuyển đến gương `docs/i18n/` của chúng), `readme-diagrams`, `skills` (được tạo `SKILL.md`), `e2e-timings` (bỏ qua cho đến khi cây xuất xưởng `syncE2eTimings`), `ui-keys` (phím cắt tỉa `en.json` bị loại bỏ và, với `--rewritten-since=<ref>` — mặc định, `origin/main` — xếp lại các giá trị tiếng Anh được viết lại kể từ lần phát hành cuối cùng), `llm-mirrors` và `verify-generated` (sau khi ghi, `check:generated-artifacts` và `check:agent-skills-sync` trong chế độ phát hành phải vượt qua; bỏ qua trong `--check` và khi `--only` bỏ nó; lỗi là thoát 2). Bước `changelog` được chọn tham gia (`--with-changelog`, chỉ phát hành hồ sơ). `--profile=nightly` không bao giờ chạm vào yêu cầu phiên bản. Với `-- --check` nó không ghi gì và thoát 1 khi bất kỳ tệp nào thay đổi hoặc giá trị được quản lý cần chỉnh sửa thủ công (liệt kê cả hai); lối ra 2 do lỗi cơ sở hạ tầng. `--json` in kết quả dưới dạng JSON.
-- `docs/reference/derived-facts.json` là ảnh chụp nhanh các dữ kiện được sử dụng trong lần làm mới gần đây nhất. Chỉ có làm mới viết nó. Trình tạo README SVG đọc nó và kiểm tra đơn vị thời gian PR so sánh các tài liệu đã cam kết và các tệp được tạo với nó — không bao giờ có mã trực tiếp. So sánh trực tiếp duy nhất của bộ phần mềm này là "việc làm mới bản phát hành sẽ kết thúc chu trình" trong `tests/unit/check-docs-counts-sync.test.ts`: với các sự kiện trực tiếp, kế hoạch viết lại của lần làm mới được áp dụng trong bộ nhớ không để lại sự trôi dạt STRICT mà nó không báo cáo và việc lập kế hoạch lại không thay đổi gì.
+- `npm run facts` in mọi số liệu dẫn xuất dưới dạng JSON (`scripts/release/facts.mjs`).
+  `--key=code.mcpTools` in một giá trị, `--snapshot` đọc snapshot đã commit thay vì cây
+  hiện tại. Thoát với mã 2 khi không thể thu thập các số liệu.
+- `npm run release:refresh-derived` (`scripts/release/refresh-derived.mjs`) tính toán lại các
+  tệp dẫn xuất trong một lượt, theo thứ tự này (ID bước cho `--only=`): `provider-reference`
+  (`docs/reference/PROVIDER_REFERENCE.md`), `facts` (snapshot), `docker-pulls`, `numbers`
+  (áp dụng kế hoạch ghi lại của cổng số lượng vào tài liệu, sau đó chuyển sang các bản sao
+  `docs/i18n/` tương ứng), `readme-diagrams`, `skills` (`SKILL.md` được tạo), `e2e-timings` (bị bỏ qua cho đến khi cây mã
+  cung cấp `syncE2eTimings`), `ui-keys` (loại bỏ các khóa đã bị xóa khỏi `en.json` và, với
+  `--rewritten-since=<ref>` — mặc định là `origin/main` — xếp lại các giá trị tiếng Anh đã được viết lại kể từ
+  bản phát hành gần nhất; các giá trị được dịch trong cùng lượt bằng backend được cấu hình
+  trong môi trường hoặc trong `.env` (`OMNIROUTE_TRANSLATION_*`, chỉ những khóa đó được đọc) hoặc
+  bằng công cụ Google. Khi không có backend, lệnh không bao giờ ghi các đánh dấu `__MISSING__`: profile phát hành
+  sẽ thất bại, nightly bỏ qua các khóa, còn `--allow-untranslated` sẽ cố ý ghi chúng), `llm-mirrors` và `verify-generated` (sau khi ghi, `check:generated-artifacts`
+  và `check:agent-skills-sync` ở chế độ release phải vượt qua; bị bỏ qua trong `--check` và khi `--only`
+  loại nó ra; lỗi sẽ thoát với mã 2). Bước
+  `changelog` là tùy chọn (`--with-changelog`, chỉ dành cho profile phát hành). `--profile=nightly`
+  không bao giờ chạm vào xác nhận phiên bản. Với `-- --check`, lệnh không ghi gì và thoát với mã 1 khi bất kỳ tệp nào
+  sẽ thay đổi hoặc một giá trị được quản lý cần chỉnh sửa thủ công (liệt kê cả hai); thoát với mã 2 khi
+  cơ sở hạ tầng gặp lỗi. `--json` in kết quả dưới dạng JSON. Bước `docker-pulls` cộng tổng số lượt
+  pull của `diegosouzapw/omniroute` và `cheaperinference/omniroute` trên Docker Hub rồi ghi
+  badge đã định dạng vào `docs/badges/docker-pulls.json`. Bước này bị bỏ qua trong `--check`, và
+  quá trình làm mới tiếp tục với tệp badge hiện có nguyên vẹn nếu một yêu cầu tới Docker Hub thất bại.
+- `docs/reference/derived-facts.json` là snapshot của các số liệu mà lần làm mới gần nhất đã sử dụng. Chỉ
+  quá trình làm mới mới ghi tệp này. Các trình tạo SVG của README đọc tệp này, còn các bài kiểm thử đơn vị
+  tại thời điểm PR sẽ so sánh tài liệu đã commit và các tệp được tạo với tệp này — không bao giờ với mã hiện tại.
+  So sánh trực tiếp duy nhất của bộ kiểm thử là "quá trình làm mới bản phát hành khép kín chu trình" trong
+  `tests/unit/check-docs-counts-sync.test.ts`: với các số liệu hiện tại, kế hoạch ghi lại của quá trình làm mới
+  được áp dụng trong bộ nhớ không còn drift STRICT nào mà nó không báo cáo, và việc lập kế hoạch lại không tạo ra thay đổi nào.
 
-Để sao chép cục bộ (chạy cục bộ mặc định là `release`):
+Để tái tạo cục bộ (lần chạy cục bộ mặc định là `release`):
 
 ```bash
-npm run check:docs-counts                                       # release: strict, live facts
-node scripts/check/check-docs-counts-sync.mjs --mode=pr          # what a feature PR is judged on
+npm run check:docs-counts                                       # release: nghiêm ngặt, số liệu hiện tại
+node scripts/check/check-docs-counts-sync.mjs --mode=pr          # những gì một PR tính năng được đánh giá
 OMNIROUTE_GATE_MODE=pr BASE_REF="origin/release/v$(node -p "require('./package.json').version")" npm run check:docs-counts
-npm run release:refresh-derived -- --check                       # what the release would rewrite
+npm run release:refresh-derived -- --check                       # những gì bản phát hành sẽ ghi lại
 ```
 
-Nếu không có cơ sở có thể phân giải được (không `BASE_SHA`/`BASE_REF`, không `origin/release/v<version>` cục bộ), chạy `pr` cục bộ sẽ in cảnh báo và bỏ qua khác biệt thay vì thất bại.
+Khi không có base có thể phân giải (không có `BASE_SHA`/`BASE_REF`, không có `origin/release/v<version>` cục bộ), lần chạy
+`pr` cục bộ sẽ in cảnh báo và bỏ qua diff thay vì thất bại.
 
-### Công việc: `i18n-ui-coverage`
+### Job: `i18n-ui-coverage`
 
-| Kịch bản                             | Xác thực                                                                                                                                                                                             | Chặn                      |
-| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| `check-ui-keys-coverage` (nội tuyến) | Độ bao phủ của khóa UI i18n là ≥ 65%                                                                                                                                                                 | Có (cả hai chế độ)        |
-| `check:ui-icu`                       | Mọi tin nhắn của mọi danh mục UI đều được biên dịch bằng `IntlMessageFormat`                                                                                                                         | Có (cả hai chế độ)        |
-| `check-ui-value-drift` (nội tuyến)   | Tiếng Anh được viết lại** giá trị** không để lại bản dịch cũ                                                                                                                                         | Có (chỉ chế độ phát hành) |
-| `check-new-key-coverage` (nội tuyến) | MỘT** mới** Khóa tiếng Anh được dịch sang mọi ngôn ngữ — điểm đánh dấu `__MISSING__:` bị từ chối                                                                                                     | Có (chỉ chế độ phát hành) |
-| `check-key-completeness` (nội tuyến) | Mọi danh mục UI (và, với `--catalog=cli`, mọi danh mục CLI ) đều mang chính xác bộ khóa của nó `en.json`; ở chế độ `pr`, mỗi danh mục PR đã thay đổi so với chính nó ở cơ sở hợp nhất                | Có (cả hai chế độ)        |
-| `check-translation-ratio`            | Tỷ lệ bản dịch thực trên mỗi ngôn ngữ (giống hệt tiếng Anh / phần giữ chỗ / các trang bị thiếu ngoài danh sách cho phép) không được vượt quá `config/quality/i18n-translation-baseline.json` + Slack | Có (chỉ chế độ phát hành) |
+| Script                            | Validates                                                                                                                                                                                | Blocking                |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| `check-ui-keys-coverage` (inline) | Độ bao phủ khóa i18n của UI ≥ 65%                                                                                                                                                        | Có (cả hai chế độ)      |
+| `check:ui-icu`                    | Mọi thông báo của mọi catalog UI đều biên dịch được bằng `IntlMessageFormat`                                                                                                             | Có (cả hai chế độ)      |
+| `check-ui-value-drift` (inline)   | Một **giá trị** tiếng Anh được viết lại không để lại bản dịch cũ                                                                                                                         | Có (chỉ chế độ release) |
+| `check-new-key-coverage` (inline) | Một khóa tiếng Anh **mới** được dịch trong mọi locale — marker `__MISSING__:` sẽ bị từ chối                                                                                              | Có (chỉ chế độ release) |
+| `check-key-completeness` (inline) | Mọi catalog UI (và, với `--catalog=cli`, mọi catalog CLI) chứa chính xác tập khóa của `en.json`; ở chế độ `pr`, mỗi catalog mà PR thay đổi sẽ được đối chiếu với chính nó tại merge base | Có (cả hai chế độ)      |
+| `check-translation-ratio`         | Tỷ lệ bản dịch thực theo locale (giống tiếng Anh / placeholder / thiếu, sau khi loại khỏi allowlist) không được vượt quá `config/quality/i18n-translation-baseline.json` + slack         | Có (chỉ chế độ release) |
 
-Cần `fetch-depth: 0` —, cổng trôi giá trị khác `en.json` so với cơ sở hợp nhất.
+Cần `fetch-depth: 0` — cổng kiểm tra value-drift so sánh `en.json` với merge base.
 
-**Hai chế độ (kể từ 2026-11-13).** Một tính năng PR thêm hoặc viết lại các khóa bằng `en.json` (và `bin/cli/locales/en.json`) và không chạm vào ngôn ngữ nào khác; `check:pr-derived-paths` (job `pr-test-policy`, family `config/quality/derived-paths/translation.json`) không đáp ứng được tính năng PR đó. Các ngôn ngữ khác được hoàn thành một lần cho mỗi bản phát hành bởi `release:refresh-derived`, gọi `syncUiKeys()` bằng `scripts/i18n/sync-ui-keys.mjs` (thêm các khóa bị thiếu, cắt bỏ các khóa bị bỏ, đánh dấu các bản dịch tiếng Anh được viết lại bằng `rewrittenSinceRef`, dịch) hoặc bằng một làn sóng dịch. Các cổng đọc chế độ từ `scripts/check/lib/gateMode.mjs`: ở chế độ `pr` (tính năng PRs, `merge_group`, `omni-queue/**`) các cổng chế độ giải phóng phía trên in `SKIP reason=pr-mode` và thoát 0; trong chế độ `release` (bản phát hành PR, đẩy tới `main`, `workflow_dispatch`, chạy cục bộ) chúng vẫn nghiêm ngặt như trước và trên bản phát hành PR những người nhận biết khác biệt nhận được `BASE_REF=origin/main`, vì vậy họ đánh giá mọi khóa trong chu trình được thêm hoặc viết lại. Xem trước phán quyết tính năng-PR cục bộ với `--mode=pr`.
+**Hai chế độ (kể từ 2026-11-13).** Một feature PR thêm hoặc viết lại các khóa trong `en.json` (và
+`bin/cli/locales/en.json`) nhưng không chạm đến locale nào khác; `check:pr-derived-paths` (job
+`pr-test-policy`, family `config/quality/derived-paths/translation.json`) sẽ đánh trượt một feature PR
+làm điều đó. Các locale khác được hoàn tất một lần trong mỗi bản phát hành bởi `release:refresh-derived`,
+gọi `syncUiKeys()` trong `scripts/i18n/sync-ui-keys.mjs` (thêm các khóa còn thiếu, loại bỏ các khóa đã
+xóa, đánh dấu các bản dịch của tiếng Anh được viết lại bằng `rewrittenSinceRef`, dịch), hoặc bởi một đợt
+dịch. Các cổng kiểm tra đọc chế độ từ `scripts/check/lib/gateMode.mjs`: ở chế độ `pr` (feature PR,
+`merge_group`, `omni-queue/**`), các cổng chế độ release ở trên sẽ in `SKIP reason=pr-mode` và thoát
+với mã 0; ở chế độ `release` (release PR, các lần push lên `main`, `workflow_dispatch`, các lần chạy
+cục bộ), chúng vẫn nghiêm ngặt như trước, và trên release PR, các cổng nhận biết diff sẽ được cung cấp
+`BASE_REF=origin/main`, để đánh giá mọi khóa mà chu kỳ đã thêm hoặc viết lại. Xem trước kết quả của
+feature PR cục bộ bằng `--mode=pr`.
 
-Một PR vẫn thay đổi danh mục ngôn ngữ ở chế độ `pr` (làn sóng dịch, làm mới bản phát hành, bản sửa lỗi chỉ dịch) không bị bỏ qua: `check-key-completeness` đánh giá từng danh mục mà nó đã thay đổi so với cùng một danh mục ở cơ sở hợp nhất (`scripts/i18n/lib/touched-catalogs.mjs`) và không tìm được khóa mà danh mục bị mất, thiếu khóa `en.json`, bản dịch thực sự biến thành điểm đánh dấu `__MISSING__:` hoặc thành văn bản tiếng Anh hoặc một giá trị không còn nội suy placeholders/tags của chuỗi tiếng Anh mà PR không chạm vào. Một danh mục mới trong PR phải mang toàn bộ bộ khóa `en.json`. Điều đó bao gồm, đối với các danh mục mà PR chạm vào, tỷ lệ và cổng chẵn lẻ CLI sẽ thấy như thế nào.
+Một PR vẫn thay đổi các catalog locale ở chế độ `pr` (một đợt dịch, lần refresh release, một bản sửa
+chỉ dành cho bản dịch) sẽ không bị bỏ qua: `check-key-completeness` đánh giá từng catalog mà PR đã
+thay đổi dựa trên chính catalog đó tại merge base (`scripts/i18n/lib/touched-catalogs.mjs`) và sẽ
+thất bại nếu catalog làm mất một khóa, nếu `en.json` không có một khóa, nếu một bản dịch thực bị
+chuyển thành marker `__MISSING__:` hoặc thành văn bản tiếng Anh, hoặc nếu một giá trị không còn nội
+suy các placeholder/tag của một chuỗi tiếng Anh mà PR không chạm đến. Một catalog mới trong PR phải
+chứa toàn bộ tập khóa của `en.json`. Điều đó bao quát, đối với các catalog mà PR chạm đến, những gì
+các cổng kiểm tra tỷ lệ và tính tương đương CLI sẽ thấy.
 
-Các thử nghiệm đơn vị chẵn lẻ miền địa phương (`cli-i18n-catalog`, `i18n-pt-br`, `i18n-vi-completeness`, `i18n-placeholder-parity`) tuân theo các chế độ tương tự thông qua `tests/_helpers/localeParityMode.ts`: trong chế độ `pr`, chúng bỏ qua các xác nhận chẵn lẻ khóa và để bản phát hành làm mới tính chẵn lẻ giữ chỗ của các khóa có tiếng Anh đã thay đổi kể từ cơ sở hợp nhất (mọi khóa khi quá trình kiểm tra nông của công việc kiểm tra đơn vị không thể đọc được). Người giúp đỡ đó chính là** chỉ một** chế độ bị xử phạt-bỏ qua có điều kiện: `check:test-masking` tính `.skip(` và `{ skip: true }` nhưng không trả về `{ skip: "<reason>" }` được tính toán, vì vậy `tests/unit/locale-parity-mode.test.ts` ghim danh sách các bài kiểm tra được phép sử dụng nó — thêm một bài kiểm tra là một chỉnh sửa được xem xét vào danh sách đó.
+Các bài kiểm thử đơn vị về tính tương đương locale (`cli-i18n-catalog`, `i18n-pt-br`, `i18n-vi-completeness`,
+`i18n-placeholder-parity`) tuân theo cùng các chế độ thông qua `tests/_helpers/localeParityMode.ts`: ở
+chế độ `pr`, chúng bỏ qua các assertion về tính tương đương khóa và để việc kiểm tra tính tương đương
+placeholder của các khóa có tiếng Anh thay đổi kể từ merge base cho lần refresh release (mọi khóa khi
+checkout nông của job kiểm thử đơn vị không thể đọc được merge base). Helper đó là lệnh bỏ qua có điều
+kiện theo chế độ **duy nhất được chấp thuận**: `check:test-masking` đếm `.skip(` và `{ skip: true }`
+nhưng không đếm `{ skip: "<reason>" }` đã tính toán mà nó trả về, vì vậy
+`tests/unit/locale-parity-mode.test.ts` khóa danh sách các bài kiểm thử được phép sử dụng helper này —
+việc thêm một bài là một chỉnh sửa danh sách cần được review.
 
-#### cổng dịch cũ `check-ui-value-drift` —
+#### `check-ui-value-drift` — cổng kiểm tra bản dịch cũ
 
-Nắm bắt được một hồi quy i18n mà các cổng khác về mặt cấu trúc không thể nhìn thấy: một giá trị tiếng Anh được viết lại và các bản dịch bắt nguồn từ tiếng Anh _previous_ được giữ lại, vì vậy những người dùng không phải tiếng Anh vẫn tiếp tục đọc bản sao có từ ngữ tự tin nhưng giờ đã sai.
+Phát hiện hồi quy i18n duy nhất mà các cổng kiểm tra khác về mặt cấu trúc không thể thấy: một giá trị
+tiếng Anh được viết lại nhưng các bản dịch bắt nguồn từ tiếng Anh _trước đó_ vẫn giữ nguyên, khiến
+người dùng không nói tiếng Anh tiếp tục đọc nội dung có cách diễn đạt chắc chắn nhưng nay đã sai.
 
-Điều này được vận chuyển thực sự. `oauthModal.googleOAuthWarning` được viết lại khi trình trợ giúp đăng nhập Antigravity hạ cánh (#5203);** 39 trên 43 địa phương** giữ văn bản yêu cầu người vận hành "sao chép toàn bộ URL và dán vào bên dưới" — một luồng không thể hoàn thành đối với nhà cung cấp đó. Nó không được chú ý cho đến khi #8463 vì:
+Tính năng này đã được triển khai thực tế. `oauthModal.googleOAuthWarning` được viết lại khi helper
+đăng nhập Antigravity được bổ sung (#5203); **39 trong số 43 locale** vẫn giữ văn bản yêu cầu người
+vận hành "sao chép URL đầy đủ và dán vào bên dưới" — một quy trình không thể hoàn tất đối với nhà
+cung cấp đó. Vấn đề không được phát hiện cho đến #8463 vì:
 
-- `sync-ui-keys` chỉ chèn lấp các khóa** vắng mặt** , không bao giờ là những cái đó** cũ kỹ** ;
-- `check-ui-keys-coverage` đếm khóa _hiện diện_, do đó, bản dịch cũ sẽ được coi là đã được che đậy;
-- `check-translation-drift` theo dõi tài liệu `docs/i18n/<locale>/**.md` phản ánh — nó không bao giờ đọc `src/i18n/messages/*.json`. Nó chạy trong công việc `docs-sync-strict`: tư vấn về PRs, nghiêm ngặt về việc thúc đẩy và hàng đêm; sóng dịch làm mới các gương chứ không phải tính năng PR.
+- `sync-ui-keys` chỉ bổ sung các khóa **không tồn tại**, không bao giờ xử lý các khóa **đã cũ**;
+- `check-ui-keys-coverage` đếm sự _hiện diện_ của khóa, vì vậy một bản dịch cũ vẫn được tính là đã bao phủ;
+- `check-translation-drift` theo dõi các bản sao tài liệu `docs/i18n/<locale>/**.md` —
+  nó không bao giờ đọc `src/i18n/messages/*.json`. Nó chạy trong job `docs-sync-strict`: mang tính
+  tham khảo trên các PR, nghiêm ngặt khi push và chạy hằng đêm; đợt dịch làm mới các bản sao, không
+  phải feature PR.
 
-**Nhận biết khác biệt, không được hỗ trợ cơ bản.** Nó so sánh `en.json` ở cơ sở hợp nhất với cây đang làm việc; đối với mọi khóa có giá trị tiếng Anh thay đổi, bất kỳ ngôn ngữ nào vẫn giữ bản dịch nguyên đều là cũ. Điều này cố tình** đóng băng khoản nợ hiện có** — a diff không thể tiết lộ bản dịch lâu đời đến từ tiếng Anh cổ nào, vì vậy cổng chỉ đánh giá những gì thay đổi hiện tại chạm đến. Giải pháp thay thế (đường cơ sở băm cho mỗi khóa) sẽ tiêu tốn một tệp được tạo ~ 600 KB, 3 × đường cơ sở lớn nhất hiện có, chạy trên mỗi i18n PR.
+**Nhận biết theo diff, không dựa trên baseline.** Nó so sánh `en.json` tại merge base với
+working tree; với mỗi key có giá trị tiếng Anh thay đổi, mọi locale vẫn giữ bản dịch chưa
+được chạm đến đều bị xem là cũ. Cách này cố ý **đóng băng phần nợ đã tồn tại** — một diff
+không thể cho biết bản dịch cũ bắt nguồn từ phiên bản tiếng Anh nào, nên gate chỉ đánh giá
+những gì thay đổi hiện tại tác động đến. Phương án thay thế (baseline hash theo từng key) sẽ
+tốn một file được tạo tự động khoảng 600 KB, lớn gấp 3 lần baseline lớn nhất hiện có, và
+bị thay đổi trong mỗi PR i18n.
 
-Hai cách để thỏa mãn nó:
+Có hai cách để đáp ứng yêu cầu này:
 
 1. cập nhật các bản dịch bị ảnh hưởng, hoặc
-2. đặt chúng thành `__MISSING__:<new english>` — trong thời gian chạy, sau đó phục vụ tiếng Anh đã sửa (`src/i18n/request.ts::deepMergeFallback`, #7258) và các hàng đợi chính để dịch.
+2. đặt chúng thành `__MISSING__:<new english>` — khi đó runtime sẽ cung cấp tiếng Anh đã
+   được sửa (`src/i18n/request.ts::deepMergeFallback`, #7258) và key sẽ được đưa vào hàng
+   đợi dịch.
 
-Nếu chuỗi của** nghĩa** đã thay đổi, thích hơn** đổi tên chìa khóa** : khóa mới không thể kế thừa bản dịch cũ. Đó là mẫu #8463 được sử dụng.
+Nếu **ý nghĩa** của chuỗi đã thay đổi, hãy ưu tiên **đổi tên key**: key mới không thể kế thừa
+một bản dịch cũ. Đó là mẫu mà #8463 đã sử dụng.
 
 ```bash
-npm run i18n:check-value-drift          # strict (what CI runs)
-npm run i18n:check-value-drift:warn     # report only
+npm run i18n:check-value-drift          # nghiêm ngặt (CI chạy chế độ này)
+npm run i18n:check-value-drift:warn     # chỉ báo cáo
 BASE_REF=origin/release/vX.Y.Z npm run i18n:check-value-drift
 ```
 
-Thoát 0 với `SKIP reason=base-unresolved` khi không thể đọc được danh mục cơ sở (bản sao nông không có tham chiếu cơ sở), phản chiếu `check-openapi-breaking`. Chỉ chế độ phát hành: một tính năng PR viết lại tiếng Anh và dừng ở đó; việc làm mới bản phát hành đánh dấu các bản dịch mà nó để lại (`node scripts/i18n/sync-ui-keys.mjs --rewritten-since=<ref>`, cùng `findStaleTranslations`).
+Thoát với mã 0 cùng `SKIP reason=base-unresolved` khi không thể đọc catalog cơ sở (bản sao
+shallow không có base ref), tương tự `check-openapi-breaking`. Chỉ ở chế độ release: một PR
+tính năng viết lại tiếng Anh rồi dừng ở đó; quá trình làm mới bản release sẽ đánh dấu các
+bản dịch bị bỏ lại phía sau
+(`node scripts/i18n/sync-ui-keys.mjs --rewritten-since=<ref>`, cùng
+`findStaleTranslations`).
 
 ### Công việc: `i18n`
 
-Ma trận xác thực i18n đầy đủ (một công việc cho mỗi ngôn ngữ). Toàn bộ công việc là tư vấn.
+Ma trận xác thực i18n đầy đủ (mỗi locale một job). Toàn bộ job chỉ mang tính tham khảo.
 
-| Kịch bản                        | Xác thực                               | Chặn                                                           |
-| ------------------------------- | -------------------------------------- | -------------------------------------------------------------- |
-| `validate_translation.py quick` | Tính đầy đủ của bản dịch theo ngôn ngữ | **tư vấn** (`continue-on-error: true` trong toàn bộ công việc) |
+| Script                          | Xác thực                             | Chặn                                                       |
+| ------------------------------- | ------------------------------------ | ---------------------------------------------------------- |
+| `validate_translation.py quick` | Tính đầy đủ của bản dịch theo locale | **Tham khảo** (`continue-on-error: true` trên toàn bộ job) |
 
 ### Công việc: `pr-test-policy`
 
-Chỉ chạy trên các yêu cầu kéo.
+Chỉ chạy trên các pull request.
 
-| Kịch bản               | Xác thực                                                                                                                                         | Chặn |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---- |
-| `check:pr-test-policy` | PRs thay đổi mã sản xuất trong `src/`, `open-sse/`, `electron/` hoặc `bin/` phải bao gồm hoặc cập nhật các thử nghiệm (Quy tắc cứng #8)          | Đúng |
-| `check:test-masking`   | Các tệp kiểm tra đã thay đổi không làm giảm số lượng xác nhận ròng hoặc thêm các tautology `assert.ok(true)`                                     | Đúng |
-| `check:pr-evidence`    | nội dung PR trích dẫn bằng chứng test/VPS cho sự thay đổi (cơ giới hóa #18 Quy tắc cứng bằng cách grepping PR văn xuôi — mong manh, xem Backlog) | Đúng |
+| Script                 | Xác thực                                                                                                                     | Chặn |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---- |
+| `check:pr-test-policy` | Các PR thay đổi mã production trong `src/`, `open-sse/`, `electron/` hoặc `bin/` phải thêm hoặc cập nhật test (Hard Rule #8) | Có   |
+| `check:test-masking`   | Các file test đã thay đổi không làm giảm tổng số assert hoặc thêm các tautology `assert.ok(true)`                            | Có   |
+| `check:pr-evidence`    | Nội dung PR dẫn chứng test/VPS cho thay đổi (cơ chế hóa Hard Rule #18 bằng cách grep phần mô tả PR — dễ lỗi, xem Backlog)    | Có   |
 
 ### Công việc: `test-vitest`
 
-Chạy theo `build`. Khối hợp nhất khi thất bại.
+Chạy sau `build`. Nếu thất bại sẽ chặn việc merge.
 
-| Suite            | Xác thực                                              | Chặn                                                                                                                    |
-| ---------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `test:vitest`    | máy chủ MCP (110 công cụ), autoCombo, bộ đệm — vitest | Đúng                                                                                                                    |
-| `test:vitest:ui` | kiểm tra thành phần UI — vitest Á hậu                 | **Chặn** Các lỗi tồn tại từ trước — được loại trừ rõ ràng trong `vitest.config.ts`; thất bại mới làm thất bại công việc |
+| Suite            | Xác thực                                                 | Chặn                                                                                                               |
+| ---------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `test:vitest`    | MCP server (110 tools), autoCombo, cache — vitest runner | Có                                                                                                                 |
+| `test:vitest:ui` | Test component UI — vitest runner                        | **Chặn** — các lỗi đã tồn tại trước đó được loại trừ rõ ràng trong `vitest.config.ts`; lỗi mới sẽ làm job thất bại |
 
-### Quy trình công việc hàng đêm (theo lịch trình, tư vấn)
+### Công việc: `test-doc-pinned`
 
-Chúng chạy theo lịch trình cron (và `workflow_dispatch`), không bao giờ chạy trên PRs. Tất cả đều mang tính chất tư vấn.
+Chạy trên pull request không có mã thay đổi tài liệu hoặc catalog thông báo
+(`code != 'true'` và `docs == 'true'` hoặc `i18n == 'true'`). Nếu thất bại sẽ chặn việc
+merge (điều kiện tiếp nhận `pr-without-code`, phản ánh `if` của job).
 
-| Quy trình làm việc     | Xác thực                                                                                                                                                                          | Chặn       |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| `nightly-property`     | kiểm tra nhanh thuộc tính với số lần chạy cao + hạt giống ngẫu nhiên                                                                                                              | **tư vấn** |
-| `nightly-resilience`   | cổng tăng trưởng đống, tiêm lỗi hỗn loạn, k6 load/soak                                                                                                                            | **tư vấn** |
-| `nightly-llm-security` | bộ bảo vệ tiêm nhắcfoo (chế độ chặn) đầu dò + garak (bỏ qua mà không có bí mật của nhà cung cấp)                                                                                  | **tư vấn** |
-| `nightly-schemathesis` | làm mờ hợp đồng OpenAPI (lược đồ) đối với OmniRoute trực tiếp bằng cách sử dụng `docs/openapi.yaml` — vi phạm thông số kỹ thuật bề mặt/500 giây chưa được xử lý (Giai đoạn 8 B.4) | **tư vấn** |
-| `nightly-mutation`     | Điểm kiểm tra đột biến của Stryker trên làn đường đơn vị nhanh — các đột biến sống sót trên bề mặt khẳng định yếu                                                                 | **tư vấn** |
-| `nightly-compat`       | Ma trận tương thích của công cụ nút trên các phạm vi `engines.node` được hỗ trợ                                                                                                   | **tư vấn** |
+PR như vậy bỏ qua các job unit, Vitest và integration, nhưng một số test đọc tài liệu hoặc
+catalog dưới dạng file (`AGENTS.md`, `docs/ops/OMNI_QUEUE.md`, `docs/openapi.yaml`,
+`src/i18n/messages/en.json`). Cho đến 2026-11-28, chúng chỉ chạy trong batch omni-queue,
+khi đó một PR tài liệu làm hỏng một test sẽ khiến toàn bộ batch chuyển sang trạng thái đỏ.
 
-Đường cơ sở hiệu suất (đống, TTFB, thời gian xây dựng) được ghi lại, không bị kiểm soát: xem [`PERF_BASELINE.md`](../ops/PERF_BASELINE.md) (`npm run perf:lts-baseline`).
+| Script                                        | Thực hiện                                                                                                                                      |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scripts/quality/select-doc-pinned-tests.mjs` | Liệt kê các file test được theo dõi có tên tài liệu hoặc catalog đã thay đổi, hoặc một thư mục chứa tài liệu hoặc catalog đó                   |
+| `scripts/quality/run-doc-pinned-tests.mjs`    | Chạy danh sách đó bằng các lệnh của `test:unit:ci:shard`, `test:integration:ci`, `test:vitest` và `test:vitest:ui`, được đọc từ `package.json` |
+
+Các file đã thay đổi được đọc từ merge commit của pull request, với parent đầu tiên được so
+sánh với merge (`git diff --name-only --no-renames HEAD^1 HEAD`): đó là những gì PR thay đổi
+trên phần tip của base, bao gồm cả hai path của một lần đổi tên. Job không sử dụng SHA của
+event và không fetch gì, đồng thời sẽ thất bại nếu checkout không phải là merge có hai parent.
+
+Một test được xem là gọi tên một file khi sử dụng literal path, một import (tương đối hoặc
+thông qua các alias `@/` và `@omniroute/open-sse/`), hoặc một template có interpolation,
+trong đó thư mục tĩnh được tính đến (`docs/i18n/${locale}/...` gọi tên `docs/i18n`). Một
+cấp helper được theo dõi: một module không phải test trong `tests/` hoặc `scripts/` gọi tên
+file đã thay đổi sẽ ghim mọi test import module đó hoặc gọi tên path của nó. Việc chọn test
+ưu tiên chạy thừa hơn là bỏ sót. Một file không được suite nào của job này thu thập (chẳng
+hạn một e2e spec hoặc test của một sub-package) sẽ được liệt kê trong phần tóm tắt của job
+nhưng không được chạy.
+
+Một lựa chọn trống sẽ kết thúc tác vụ trước khi cài đặt bất kỳ thứ gì. Khi có mã trong diff, tác vụ sẽ bỏ qua: các tác vụ
+unit, Vitest và integration chạy mọi bài kiểm thử.
+
+Những gì lựa chọn này vẫn chưa thể phát hiện, và do đó vẫn chỉ chạy trong batch:
+
+- một tài liệu được tiếp cận thông qua từ hai mô-đun trợ giúp trở lên (một trợ giúp của một trợ giúp);
+- một tài liệu được đọc bởi một script mà bài kiểm thử khởi chạy nhưng không chỉ định đường dẫn của script dưới dạng
+  literal, hoặc bởi một mô-đun nằm dưới `src/` hoặc `open-sse/` mà bài kiểm thử import.
+
+### Các workflow chạy hằng đêm (được lên lịch, mang tính khuyến nghị)
+
+Các workflow này chạy theo lịch cron (và `workflow_dispatch`), không bao giờ chạy trên PR. Tất cả đều mang tính khuyến nghị.
+
+| Workflow               | Xác thực                                                                                                                                                                         | Chặn            |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| `nightly-property`     | các bài kiểm thử thuộc tính fast-check với seed ngẫu nhiên + số lần chạy cao                                                                                                     | **Khuyến nghị** |
+| `nightly-resilience`   | ngưỡng tăng trưởng heap, tiêm lỗi hỗn loạn, tải/soak bằng k6                                                                                                                     | **Khuyến nghị** |
+| `nightly-llm-security` | bộ bảo vệ chống injection của promptfoo (chế độ chặn) + các probe của garak (bỏ qua nếu không có secret của provider)                                                            | **Khuyến nghị** |
+| `nightly-schemathesis` | fuzzing hợp đồng OpenAPI (schemathesis) đối với một OmniRoute đang hoạt động bằng `docs/openapi.yaml` — phát hiện các vi phạm đặc tả / lỗi 500 chưa được xử lý (Giai đoạn 8 B.4) | **Khuyến nghị** |
+| `nightly-mutation`     | điểm số mutation-testing của Stryker trên lane unit nhanh — các mutant còn tồn tại cho thấy các assert còn yếu                                                                   | **Khuyến nghị** |
+| `nightly-compat`       | ma trận tương thích engine Node trên các phạm vi `engines.node` được hỗ trợ                                                                                                      | **Khuyến nghị** |
+
+Các đường cơ sở hiệu năng (heap, TTFB, thời gian build) được ghi nhận chứ không dùng làm điều kiện chặn: xem [`PERF_BASELINE.md`](../ops/PERF_BASELINE.md) (`npm run perf:lts-baseline`).
 
 ---
 
@@ -363,54 +767,114 @@ Các lần chạy `workflow_dispatch`, quét màu xanh lá cây phát hành và 
 2. Xóa `_policy` khỏi `quality-baseline.json` (tái trang bị `--require-tighten` và ngân hàng hàng đêm), khôi phục `THRESHOLD = 36` (hoặc cao hơn) trong `check-openapi-coverage.mjs`.
 3. Thắt chặt hơn mức đo lường ở những nơi mà quá trình mô-đun hóa đã mang lại hiệu quả: kích thước tệp `cap` trở về 1000 (hoặc 800), mức phủ sóng + 5, xuất khẩu chết 0 cho các gói được mô-đun hóa.
 
-## Đường cơ sở Ratchet (`quality-baseline.json`)
+## Baseline Ratchet (`quality-baseline.json`)
 
-Công cụ bánh cóc (`scripts/quality/check-quality-ratchet.mjs`) đọc `quality-baseline.json` và so sánh nó với `quality-metrics.json` mới được thu thập. Bất kỳ số liệu nào vượt quá epsilon của nó đều không tạo được thành công.
+Công cụ ratchet (`scripts/quality/check-quality-ratchet.mjs`) đọc `quality-baseline.json`
+và so sánh tệp này với `quality-metrics.json` vừa được thu thập. Bất kỳ chỉ số nào bị suy giảm
+vượt quá epsilon của nó sẽ khiến bản dựng thất bại. Trong `ci.yml`, công cụ này chạy hai lần trên
+các phần không giao nhau của baseline: `--only coverage.` trong `test-coverage` và
+`--except coverage.` trong `quality-gate` (xem
+[Coverage ratchet chạy trong `test-coverage`](#the-coverage-ratchet-runs-in-test-coverage)).
 
-Số liệu được theo dõi hiện tại:
+Các chỉ số hiện được theo dõi:
 
-| Số liệu               | Phương hướng | Nghĩa                                         |
-| --------------------- | ------------ | --------------------------------------------- |
-| `eslintWarnings`      | `down`       | số lượng cảnh báo ESLint không được tăng      |
-| `coverage.statements` | `up`         | Phạm vi tuyên bố không được giảm              |
-| `coverage.lines`      | `up`         | Phạm vi phủ sóng của đường dây không được rơi |
-| `coverage.functions`  | `up`         | Phạm vi chức năng không được rơi              |
-| `coverage.branches`   | `up`         | Độ che phủ của chi nhánh không được rơi       |
+| Chỉ số                | Hướng  | Ý nghĩa                             |
+| --------------------- | ------ | ----------------------------------- |
+| `eslintWarnings`      | `down` | Số cảnh báo ESLint không được tăng  |
+| `coverage.statements` | `up`   | Độ bao phủ câu lệnh không được giảm |
+| `coverage.lines`      | `up`   | Độ bao phủ dòng không được giảm     |
+| `coverage.functions`  | `up`   | Độ bao phủ hàm không được giảm      |
+| `coverage.branches`   | `up`   | Độ bao phủ nhánh không được giảm    |
 
-Để cập nhật đường cơ sở sau khi có cải tiến thực sự:
+Để cập nhật baseline sau một cải thiện thực sự:
 
 ```bash
 npm run quality:ratchet -- --update
 git add quality-baseline.json
 ```
 
-Cờ `--update` ghi các giá trị đo hiện tại vào `quality-baseline.json`. Cải tiến ngân hàng là công việc release/nightly, không phải là một tính năng của PR: `--require-tighten` (Fase 6A.5) không thực hiện được cải tiến không được lưu trữ chỉ trong chế độ phát hành (đẩy, lên lịch, phát hành PR, chạy cục bộ). Trong tính năng PR ( chế độ cổng `pr` ), nó in cải tiến dưới dạng thông tin và chuyển đi; hồi quy không thành công ở cả hai chế độ. Trong giai đoạn vận tốc, đó là lời khuyên ở mọi nơi (`_policy.requireTighten: false`). Xem [Các tệp đã tạo và đường cơ sở dẫn xuất](#generated-files-and-derived-baselines-written-at-release).
+Cờ `--update` ghi các giá trị đo được hiện tại vào `quality-baseline.json`.
+Việc ghi nhận một cải thiện là công việc phát hành/hằng đêm, không phải công việc của một PR
+tính năng: `--require-tighten` (Giai đoạn 6A.5) chỉ khiến một cải thiện chưa được ghi nhận thất bại
+trong chế độ phát hành (push, schedule, PR phát hành, các lần chạy cục bộ). Trong một PR tính năng
+(chế độ cổng `pr`), nó in cải thiện dưới dạng thông tin và vẫn thành công; một sự suy giảm sẽ thất
+bại ở cả hai chế độ. Trong giai đoạn tăng tốc, nó chỉ mang tính khuyến nghị ở mọi nơi
+(`_policy.requireTighten: false`). Xem
+[Generated files and derived baselines](#generated-files-and-derived-baselines-written-at-release).
 
-### CodeQL ratchet: nhịp làm mới và kích hoạt thủ công
+### Ratchet CodeQL: chu kỳ làm mới và kích hoạt thủ công
 
-`check:codeql-ratchet` đọc** trạng thái repo, được làm mới theo lịch — không phải mỗi PR.** `gh api repos/diegosouzapw/OmniRoute/code-scanning/default-setup` báo cáo `state: configured`, `schedule: weekly`: GitHub quét thiết lập mặc định, không phải phân tích mỗi lần đẩy. Hậu quả: sau khi PR mà cảnh báo FIXES hợp nhất, bánh cóc tiếp tục đọc số lượng cũ, cao hơn cho đến khi lần quét theo lịch tiếp theo chạy — để nó báo cáo hồi quy trên mỗi PR mở, bao gồm cả việc sửa lỗi theo dõi của PR, cho đến khi quá trình quét bắt kịp.
+**Phạm vi.** Trên một pull request (`CODEQL_RATCHET_SCOPE: auto` trong `ci.yml` → `quality-gate` và
+`quality.yml` → `lint-guard`), cổng đánh giá những gì PR giới thiệu: các cảnh báo CodeQL đang mở từ
+lần phân tích riêng của PR (`refs/pull/N/head`, tại commit đầu), mà số cảnh báo của chúng không
+đang mở trên nhánh cơ sở. Nó chỉ thất bại khi PR giới thiệu ít nhất một cảnh báo và tổng số trên
+nhánh cơ sở cộng với các cảnh báo được giới thiệu vượt qua `metrics.codeqlAlerts.value`. Nó chờ tối
+đa `CODEQL_RATCHET_WAIT_SECONDS` (900 trong cả hai workflow; `--wait` được ưu tiên hơn giá trị này),
+thăm dò mỗi 60 giây để chờ kết quả phân tích của head. Lỗi 5xx sẽ được thử lại một lần. Khi không có
+kết quả phân tích hoặc gặp một lỗi API khác, nó chuyển sang phạm vi phát hành bên dưới và nêu rõ
+điều đó trong nhật ký. Khi số lượng trên nhánh cơ sở đã vượt ngưỡng, phạm vi PR in một chú thích
+`::warning` ("release over the CodeQL ceiling: N > M") trên bước kiểm tra PR nhưng không khiến PR
+thất bại. Tái hiện kết quả đánh giá PR cục bộ bằng
+`node scripts/check/check-codeql-ratchet.mjs --scope pr --pr <N> --head <sha> --base <branch>`.
 
-**Làm mới thủ công** : `gh workflow run codeql.yml --ref release/vX.Y.Z` chạy lại phân tích và xuất bản lại cảnh báo trong vòng vài phút. Đọc `.github/workflows/codeql.yml` trước — tiêu đề của nó giải thích đó là `workflow_dispatch` -only** vì nó xung đột với "thiết lập mặc định" của GitHub** (`CodeQL analyses from advanced configurations cannot be processed when the default setup is enabled`). Việc khôi phục trình kích hoạt `push`/`pull_request`/ `schedule` yêu cầu một** chủ sở hữu hành động đầu tiên** : Cài đặt → Mã bảo mật → CodeQL: Mặc định → Nâng cao. Không thêm trình kích hoạt `schedule:` mà không có công tắc — đó, nó sẽ chỉ tạo ra các lần chạy không thành công.
+**Phạm vi phát hành chặn ở đâu.** Phạm vi phát hành tính các cảnh báo đang mở của nhánh mặc định
+so với ngưỡng. Nó chỉ chặn các lần push lên `main`: `ci.yml` và `quality.yml` chỉ chạy khi push
+lên `main` và `omni-queue/**`, bước này là `continue-on-error` trên một ứng viên omni-queue,
+và Release-Green ghi nhận nó dưới dạng một mục DRIFT, mục này không bao giờ mở base-red. Vì vậy,
+trước `main`, một bản phát hành vượt ngưỡng không chặn điều gì: hai PR, mỗi PR thêm một cảnh báo
+vào baseline ở mức 5, đều thành công, và bản phát hành đạt 7 mà không có bước kiểm tra đỏ nào, chỉ
+có `::warning` trên các PR sau đó. Tùy chọn `validate-release-green.mjs --codeql-hard` (mặc định
+tắt; tùy quyết định của chủ sở hữu) khiến số lượng đo được vượt ngưỡng trở thành HARD, do đó mở
+issue base-red để giữ các lần merge. Một phép đo bị bỏ qua vẫn là DRIFT. Việc bật tùy chọn này
+trong `nightly-release-green.yml` cũng cần `security-events: read` và `GH_TOKEN` trên bước xác
+thực. Nếu thiếu chúng, ratchet sẽ bỏ qua và mục này báo cáo "not measured".
 
-**Siết chặt đường cơ sở sau khi số đếm giảm xuống** — `node scripts/check/check-codeql-ratchet.mjs --update` ghi số đếm mới được đo vào `quality-baseline.json` → `metrics.codeqlAlerts.value`, do đó bánh cóc không âm thầm cho phép hồi quy trở lại trần cũ. Ví dụ đã hoạt động (2026-09-02/03): PR #12502 đã sửa 7 cảnh báo thực (13 → 6 đo mở); PR #12530 thắt chặt đường cơ sở cố định 11 → 6 để phù hợp; 6 người còn lại sau đó đã bị loại bỏ với lý do cho mỗi cảnh báo giảm xuống 0 mở.
+Phạm vi phát hành đọc **trạng thái repo, được làm mới theo lịch — không phải theo từng PR.**
+`gh api repos/cheaper-inference/OmniRoute/code-scanning/default-setup` báo cáo
+`state: configured`, `schedule: weekly`: đây là quá trình quét default-setup của GitHub, không phải
+phân tích sau mỗi lần push. Hệ quả là sau khi một PR **SỬA** các cảnh báo được merge, phạm vi phát
+hành vẫn tiếp tục đọc số lượng cũ, cao hơn cho đến khi lần quét theo lịch tiếp theo chạy. Các PR
+đang mở được đánh giá trong phạm vi PR, vì vậy số lượng phát hành cũ không còn khiến chúng bị đỏ.
 
-**Việc sa thải là quyết định của nhà điều hành (Quy tắc cứng #14)** — không bao giờ loại bỏ cảnh báo CodeQL mà không ghi lại lý do kỹ thuật trong nhận xét loại bỏ: `won't fix` đối với yêu cầu giao thức ngược dòng, `used in tests` đối với thiết bị kiểm tra, `false positive` đối với chất khử trùng CodeQL không thể nhìn thấy (tiền lệ: `docs/security/ERROR_SANITIZATION.md`).
+**Làm mới thủ công**: `gh workflow run codeql.yml --ref release/vX.Y.Z` chạy lại quá trình phân tích
+và công bố lại các cảnh báo trong vài phút. Trước tiên hãy đọc `.github/workflows/codeql.yml`
+— phần đầu tệp giải thích rằng workflow này chỉ có `workflow_dispatch` **vì nó xung đột với
+"setup mặc định" của GitHub** (`CodeQL analyses from advanced configurations cannot be
+processed when the default setup is enabled`). Việc khôi phục các trigger `push`/`pull_request`/
+`schedule` trước hết cần **hành động của chủ sở hữu**: Settings → Code security →
+CodeQL: Default → Advanced. Không thêm trigger `schedule:` nếu chưa chuyển đổi đó — nó
+chỉ tạo ra các lần chạy thất bại.
+
+**Siết chặt baseline sau khi số lượng giảm** — `node scripts/check/check-codeql-ratchet.mjs
+--update` ghi số lượng mới được đo vào `quality-baseline.json` →
+`metrics.codeqlAlerts.value`, để ratchet không âm thầm cho phép số lượng tăng trở lại đến ngưỡng
+cũ. Ví dụ thực tế (2026-09-02/03): PR #12502 đã sửa 7 cảnh báo thực tế
+(13 → 6 cảnh báo mở được đo); PR #12530 siết chặt baseline cố định từ 11 → 6 để khớp; sau đó
+6 cảnh báo còn lại được loại bỏ với phần giải thích riêng cho từng cảnh báo, giảm xuống còn 0
+cảnh báo mở.
+
+**Việc loại bỏ cảnh báo là quyết định của người vận hành (Quy tắc cứng #14)** — không bao giờ
+loại bỏ cảnh báo CodeQL mà không ghi lại phần giải thích kỹ thuật trong bình luận loại bỏ:
+`won't fix` cho yêu cầu từ giao thức upstream, `used in tests` cho fixture kiểm thử, `false positive`
+cho dương tính giả mà CodeQL không thể nhận diện (tiền lệ:
+`docs/security/ERROR_SANITIZATION.md`).
 
 ---
 
 ## Chính sách thử lại kiểm thử (WS5.4, v3.8.49)
 
-Việc thử lại được áp dụng theo từng runner, tuyệt đối không áp dụng đại trà trên toàn cục — thử lại đại trà sẽ biến các hồi quy thực sự thành những lỗi chập chờn vô hình:
+Thử lại được áp dụng theo từng runner, không bao giờ áp dụng đại trà trên toàn cục — thử lại đại trà sẽ biến các hồi quy thực sự
+thành các lỗi chập chờn vô hình:
 
-| Runner           | Chính sách                                                                                                                                                     | Lý do                                                                                                                                             |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Playwright (e2e) | `retries: 1` chỉ trong CI, với `trace: on-first-retry`                                                                                                         | Thời gian của trình duyệt/mạng thực sự không mang tính tất định; một lần thử lại kèm trace biến lỗi chập chờn thành một artifact có thể chẩn đoán |
-| Vitest           | KHÔNG thử lại toàn cục. Một kiểm thử đã được xác nhận là chập chờn sẽ có cấu hình thử lại riêng cho từng kiểm thử (hiển thị trong diff, được xem xét trong PR) | Giữ danh sách cách ly trong repo, không bao giờ thiếu minh bạch                                                                                   |
-| node:test (unit) | KHÔNG BAO GIỜ thử lại                                                                                                                                          | Một kiểm thử đơn vị chập chờn là lỗi trong chính kiểm thử đó — hãy sửa nó, đừng chạy lại để cầu may                                               |
+| Runner           | Chính sách                                                                                                                                                | Lý do                                                                                                                                   |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Playwright (e2e) | `retries: 2` chỉ trong CI, với `trace: on-first-retry`                                                                                                    | Thời gian trình duyệt/mạng thực sự không xác định; mọi lần thử lại kèm trace đều biến lỗi chập chờn thành một hiện vật có thể chẩn đoán |
+| Vitest           | KHÔNG thử lại trên toàn cục. Kiểm thử được chứng minh là chập chờn sẽ có lần thử lại riêng cho từng kiểm thử (hiển thị trong diff, được xem xét trong PR) | Giữ danh sách cách ly trong repository, không bao giờ bị che giấu                                                                       |
+| node:test (unit) | KHÔNG thử lại, trong bất kỳ trường hợp nào                                                                                                                | Kiểm thử đơn vị chập chờn là lỗi trong chính kiểm thử đó — hãy sửa, đừng chạy lại nó                                                    |
 
-Các SLO mục tiêu sau khi có dữ liệu đo từ xa về lỗi chập chờn (WS5.2/5.3): tỷ lệ lỗi chập chờn <1% trên mỗi kiểm thử
-(ngưỡng "sửa ngay"), tỷ lệ thành công ≥95% trên mỗi pipeline. Đây là các giá trị tham chiếu trong ngành —
-hãy hiệu chỉnh lại dựa trên số liệu đo lường của chính chúng ta.
+Các SLO mục tiêu sau khi có dữ liệu đo lường lỗi chập chờn (WS5.2/5.3): tỷ lệ lỗi chập chờn <1% trên mỗi kiểm thử
+(ngưỡng “sửa ngay”), tỷ lệ đạt ≥95% trên mỗi pipeline. Các giá trị tham chiếu trong ngành —
+hiệu chỉnh lại dựa trên số liệu của chính chúng ta.
 
 ## Độ trôi ratchet ở cấp bản phát hành (WS5.5, v3.8.49)
 
@@ -422,32 +886,48 @@ nhánh phát hành**: ưu tiên trích xuất/tái cấu trúc; chỉ tái lập
 tái lập baseline theo từng PR (điều đó che giấu các hồi quy thực sự). Trước tiên phải phân biệt nguyên nhân: tái hiện
 trạng thái đỏ trên đầu mút thuần túy trong một worktree thăm dò trước khi cho rằng PR của bạn đã gây ra nó.
 
-## Các tệp được tạo và đường cơ sở dẫn xuất (được viết khi phát hành)
+## Các tệp được tạo và đường cơ sở dẫn xuất (được ghi khi phát hành)
 
-Kế hoạch 2026-11-13 ("các số và văn bản dẫn xuất chỉ được giải quyết khi phát hành"): một tính năng PR thay đổi** nguồn** — `src/shared/constants/providers.ts`, `docs/openapi.yaml`, danh mục kỹ năng, danh mục cấp độ miễn phí, thông số kỹ thuật e2e mới. Nó không tạo lại các tệp được tính toán từ nguồn đó và không lưu trữ sự cải thiện đo lường được vào đường cơ sở. Các tệp đó được viết lại một lần, bằng cách làm mới bản phát hành (`release:refresh-derived`) hoặc bằng cách làm mới hàng đêm PR. Trước đó, mỗi PR anh chị em đều mang bản sao được tái tạo của riêng mình và xung đột với lần hợp nhất tiếp theo (13-11-2026: 30 trên 321 PRs mở viết lại `PROVIDER_REFERENCE.md`, 26–28 viết lại sơ đồ README ).
+Kế hoạch 2026-11-13 ("các số liệu và văn bản dẫn xuất chỉ được phân giải khi phát hành"): một PR tính năng thay đổi
+**nguồn** — `src/shared/constants/providers.ts`, `docs/openapi.yaml`, danh mục skill, danh mục gói miễn phí, một đặc tả e2e mới. PR này không tạo lại các tệp được tính toán từ nguồn đó và cũng không ghi nhận một cải thiện đã đo được vào đường cơ sở. Các tệp đó được viết lại một lần bởi quá trình làm mới bản phát hành (`release:refresh-derived`) hoặc bởi một PR làm mới hằng đêm. Trước thay đổi này, mỗi PR cùng nhóm đều chứa bản sao đã tạo lại của riêng mình và xung đột với lần hợp nhất tiếp theo (2026-11-13: 30 trong số 321 PR đang mở đã viết lại `PROVIDER_REFERENCE.md`, 26–28 PR đã viết lại các sơ đồ README).
 
-**Người bảo vệ.** `check:pr-derived-paths` (job `pr-test-policy`) không thành công một tính năng PR chạm vào tệp của một họ trong `config/quality/derived-paths/`:
+**Bộ kiểm tra.** `check:pr-derived-paths` (job `pr-test-policy`) làm một PR tính năng thất bại nếu PR đó chạm đến một tệp thuộc một nhóm trong `config/quality/derived-paths/`:
 
-| Gia đình    | Tập tin                                                                                                                                                                             | Viết lại bởi                                                                                                               |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `generated` | `docs/reference/derived-facts.json`; `docs/reference/PROVIDER_REFERENCE.md`; mười hai README SVGs được tạo ra; `skills/*/references/**`; các tệp `SKILL.md` không có khối tùy chỉnh | `release:refresh-derived` (sự thật), `gen:provider-reference`, `docs:readme-diagrams`, `generate-agent-skills.mjs --apply` |
-| `baselines` | `config/quality/e2e-timings.json`                                                                                                                                                   | `balance-e2e-shards.mjs --sync` (`syncE2eTimings()`)                                                                       |
+| Nhóm        | Tệp                                                                                                                                                                                                                                                 | Được viết lại bởi                                                                                                                                                                         |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `generated` | `docs/reference/derived-facts.json`; `docs/reference/reach-facts.json`; `docs/badges/docker-pulls.json`; `docs/reference/PROVIDER_REFERENCE.md`; mười hai SVG README được tạo; `skills/*/references/**`; các tệp `SKILL.md` không có khối tùy chỉnh | `release:refresh-derived` (facts, docker-pulls), `node scripts/release/reach-facts.mjs` (hằng đêm), `gen:provider-reference`, `docs:readme-diagrams`, `generate-agent-skills.mjs --apply` |
+| `baselines` | `config/quality/e2e-timings.json`                                                                                                                                                                                                                   | `balance-e2e-shards.mjs --sync` (`syncE2eTimings()`)                                                                                                                                      |
 
-Người viết (`release/v*`, `chore/derived-*` và `chore/bank-ratchet-*` cho đường cơ sở) được miễn; PR cũng vậy chỉ thay đổi một họ cùng với các đồng hành của nó (đối với `generated`: tập lệnh tạo, kiểm tra của chúng, đầu vào kỹ năng tác nhân — `src/shared/constants/agentSkills.ts`, tài liệu `skills/**` viết tay, `docs/openapi.yaml` — và `changelog.d/**`), ví dụ: thay đổi bố cục anh hùng với SVG được tạo lại hoặc sửa lỗi kỹ năng có bài kiểm tra đọc các tệp `SKILL.md` được tạo lại. `SKILL.md` có khối `<!-- skill:custom-start -->` viết tay không nằm trong nhóm: khối tùy chỉnh của nó vẫn có thể chỉnh sửa bên cạnh một đối tượng địa lý.
+Các trình ghi (`release/v*`, `chore/derived-*` và `chore/bank-ratchet-*` đối với các đường cơ sở) được miễn kiểm tra; PR chỉ thay đổi một nhóm cùng với các thành phần đi kèm của nhóm đó cũng được miễn (đối với `generated`: các script tạo, các bài kiểm thử của chúng, các đầu vào agent-skill — `src/shared/constants/agentSkills.ts`, tài liệu `skills/**` viết thủ công, `docs/openapi.yaml` — và `changelog.d/**`), ví dụ như thay đổi bố cục hero cùng với SVG được tạo lại, hoặc bản sửa skill mà bài kiểm thử của nó đọc các tệp `SKILL.md` đã được tạo lại. Một `SKILL.md` có khối `<!-- skill:custom-start -->` viết thủ công không thuộc nhóm này: khối tùy chỉnh của nó vẫn có thể được chỉnh sửa cùng với một tính năng.
 
-**Việc kiểm tra, theo chế độ cổng** (`scripts/check/lib/gateMode.mjs`; người trợ giúp `scripts/check/lib/derivedArtifactScope.mjs`):
+Việc dọn dẹp phần mồ côi cũng không được đánh giá theo các nhóm: một PR có thể xóa `docs/i18n/<locale>/<doc>` khi merge base có bản sao đó và `<doc>` không còn tồn tại trong head của PR, đồng thời chỉ có thể chỉnh sửa `.i18n-state.json` để loại các tài liệu đó khỏi `sources`. Bộ kiểm tra liệt kê các tệp đó dưới `orphan-cleanup`. Việc xóa bản sao của một tài liệu vẫn còn tồn tại vẫn là vi phạm: không có pipeline nào khác theo dõi trạng thái đó, và các bản sao `llm.txt` và `CHANGELOG.md` có trình ghi riêng.
 
-| Kiểm tra                                                                      | `release` (đẩy, lên lịch, phát hành PR, cục bộ)                                    | `pr` (tính năng PR, lô hàng đợi)                                                                                                                                                                                      |
-| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `check:agent-skills-sync`                                                     | mọi kỹ năng phải bằng đầu ra của máy phát điện                                     | chỉ các kỹ năng có văn bản được tạo (bên ngoài khối tùy chỉnh) hoặc `references/` PR chỉnh sửa; nếu không thì `SKIP reason=pr-mode`                                                                                   |
-| `check:generated-artifacts` (README SVGs + e2e thời gian; cần lịch sử đầy đủ) | mọi SVG đều bằng trình tạo của nó; mọi thông số kỹ thuật đều có mục nhập thời gian | chỉ các hiện vật mà PR chỉnh sửa; `SKIP reason=pr-mode` còn lại; không có cơ sở khác biệt → mọi hiện vật được đánh giá (đóng không thành công)                                                                        |
-| kiểm tra so sánh byte README SVG (`tests/unit/docs/readme-*-svg.test.ts`)     | mỗi SVG                                                                            | chỉ một SVG mà PR chỉnh sửa khi cơ sở được giải quyết; Kiểm tra PR nông của `test-unit` không có cơ sở, do đó, bài kiểm tra bỏ qua với `SKIP reason=base-unresolved` và `check:generated-artifacts` sở hữu sự so sánh |
-| tính đầy đủ của thời gian e2e (`tests/unit/balance-e2e-shards.test.ts`)       | mọi thông số kỹ thuật đều có một mục                                               | quy tắc tương tự như các bài kiểm tra SVG (thông số kỹ thuật mới chạy với trọng số trung bình)                                                                                                                        |
-| `check-quality-ratchet.mjs --require-tighten`                                 | cải tiến không có ngân hàng không thành công (trừ khi `_policy`)                   | báo cáo cải tiến, không bao giờ thất bại; hồi quy vẫn thất bại                                                                                                                                                        |
+**Các bước kiểm tra, theo chế độ cổng** (`scripts/check/lib/gateMode.mjs`; helper
+`scripts/check/lib/derivedArtifactScope.mjs`):
 
-Chế độ phát hành giữ các phán quyết, mã thoát và thông báo mà các lần kiểm tra này có trước khi phân chia; nhiều nhất một dòng được thêm vào, đặt tên cho chế độ đã giải quyết (`[agent-skills-sync] mode=release (auto: local run)`). Các bài kiểm tra bỏ qua tùy chọn `{ skip: releaseOnlyUnlessTouched(...) }` của node:test, tùy chọn này `check:test-masking` liệt kê trong một khối chỉ báo cáo (nó không phải là `.skip(` hay `{ skip: true }`, vì vậy nó không được tính là một lần bỏ qua cứng). `check:generated-artifacts` chạy ở nơi cơ sở có thể phân giải được: job `lint` (`fetch-depth: 0`), ngay sau `check:agent-skills-sync`. Về mặt cục bộ, `npm run check:generated-artifacts -- --mode=pr` hiển thị những gì bước đó đánh giá trên PR. Kiểm tra chéo tổng số nhà cung cấp của `check:docs-counts` ("Tổng số tham chiếu của nhà cung cấp (tài liệu so với mô-đun trực tiếp)") là một phần của cổng đếm và tuân theo các chế độ riêng của cổng đó.
+| Kiểm tra                                                                              | `release` (push, schedule, release PR, local)                        | `pr` (feature PR, queue batch)                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `check:agent-skills-sync`                                                             | mọi skill phải bằng đầu ra của generator                             | chỉ các skill có văn bản được tạo (bên ngoài custom block) hoặc `references/` mà PR chỉnh sửa; nếu không thì `SKIP reason=pr-mode`                                                                                 |
+| `check:generated-artifacts` (README SVGs + e2e timings; needs full history)           | mọi SVG phải bằng generator của nó; mọi spec phải có một mục timings | chỉ các artifact mà PR chỉnh sửa; các artifact còn lại là `SKIP reason=pr-mode`; không có diff base → mọi artifact đều được đánh giá (fail-closed)                                                                 |
+| Các bài kiểm tra so sánh byte SVG của README (`tests/unit/docs/readme-*-svg.test.ts`) | mọi SVG                                                              | chỉ SVG mà PR chỉnh sửa, khi base được phân giải; `test-unit` checkout PR nông không có base, nên bài kiểm tra sẽ bỏ qua với `SKIP reason=base-unresolved` và `check:generated-artifacts` chịu trách nhiệm so sánh |
+| Tính đầy đủ của e2e timings (`tests/unit/balance-e2e-shards.test.ts`)                 | mọi spec phải có một mục                                             | cùng quy tắc như các bài kiểm tra SVG (spec mới chạy với trọng số median)                                                                                                                                          |
+| `check-quality-ratchet.mjs --require-tighten`                                         | cải thiện chưa được bank sẽ thất bại (trừ `_policy`)                 | cải thiện được báo cáo, không bao giờ là lỗi; hồi quy vẫn thất bại                                                                                                                                                 |
 
-Không phải trong một nhóm, nhằm mục đích: các tệp chính sách do mọi người quyết định (`gate-manifest.json`, danh sách cho phép, `admission-policy.json`, `provider-assets-provenance.jsonl`, `model-lifecycle.json`) và trần một tính năng mà PR có thể phải chỉnh sửa cùng với mã ( mục nhập số liệu `quality-baseline.json`, đường cơ sở typecheck/file-size/complexity, `eslint-suppressions.json` — được cắt bớt bởi ESLint cam kết trước khi PR khắc phục vi phạm bị đóng băng). `src/i18n/routeNamespaces.generated.json` cũng được tạo nhưng vẫn ở tính năng PRs: ứng dụng nhập nó vào thời gian chạy, vì vậy nó không thể chờ làm mới.
+Chế độ release giữ nguyên các kết luận, mã thoát và thông báo mà các kiểm tra này có trước khi tách; nhiều nhất
+một dòng được thêm vào, nêu tên chế độ đã phân giải (`[agent-skills-sync] mode=release (auto: local run)`).
+Các bài kiểm tra bỏ qua thông qua tùy chọn `{ skip: releaseOnlyUnlessTouched(...) }` của node:test, được
+`check:test-masking` liệt kê trong một khối chỉ báo cáo (đây không phải `.skip(` cũng không phải `{ skip: true }`, nên
+không được tính là một skip cứng). `check:generated-artifacts` chạy ở nơi base có thể được phân giải: job
+`lint` (`fetch-depth: 0`), ngay sau `check:agent-skills-sync`. Khi chạy cục bộ,
+`npm run check:generated-artifacts -- --mode=pr` cho biết bước đó đánh giá những gì trên một PR. Việc
+đối chiếu tổng số provider của `check:docs-counts` ("Provider reference total (doc vs live modules)") là một phần của
+counts gate và tuân theo các chế độ riêng của gate đó.
+
+Cố ý không thuộc một nhóm nào: các tệp chính sách do con người quyết định (`gate-manifest.json`, các allowlist,
+`admission-policy.json`, `provider-assets-provenance.jsonl`, `model-lifecycle.json`) và các giới hạn mà một
+feature PR có thể phải chỉnh sửa cùng với mã nguồn (`quality-baseline.json` metric entries, các baseline
+typecheck/file-size/complexity, `eslint-suppressions.json` — được loại bỏ bởi lần chạy ESLint pre-commit khi một PR sửa một vi phạm đã bị đóng băng). `src/i18n/routeNamespaces.generated.json` cũng được
+tạo tự động nhưng vẫn nằm trong các feature PR: ứng dụng import tệp này khi chạy, nên không thể chờ đến lần làm mới.
 
 ## Ghi nhận các mức giảm ratchet — chiều đi xuống (#8584)
 
@@ -546,34 +1026,53 @@ lỗi kết nối và không bao giờ làm gián đoạn các phiên làm việ
 
 ---
 
-## Hợp lý hóa tồn đọng (ROI review — Fase 9 Onda 3)
+## Backlog hợp lý hóa (đánh giá ROI — Giai đoạn 9 Đợt 3)
 
-Khoảng không quảng cáo này đã được đối chiếu với `ci.yml` vào ngày 17 tháng 6 năm 2026 (phiên bản trước đã bỏ qua `audit:deps`, `check:tracked-artifacts`, `check:lockfile`, `check:licenses`, `check:dead-code`, `check:cognitive-complexity`, `check:type-coverage`, `check:codeql-ratchet`, `check:pr-evidence`). Một bản xem xét ROI của tập hợp đã được điều chỉnh đã xác định các ứng cử viên hợp lý hóa sau đây.** Việc hợp nhất là những thay đổi CI cơ học; flips/drops là các quyết định chính sách dành riêng cho nhà điều hành.** Chưa có nội dung nào dưới đây được áp dụng.
+Bản kiểm kê này đã được đối soát với `ci.yml` vào ngày 2026-06-17 (phiên bản trước đã bỏ sót
+`audit:deps`, `check:tracked-artifacts`, `check:lockfile`, `check:licenses`,
+`check:dead-code`, `check:cognitive-complexity`, `check:type-coverage`,
+`check:codeql-ratchet`, `check:pr-evidence`). Một cuộc đánh giá ROI trên tập hợp đã đối soát
+đã xác định các ứng viên hợp lý hóa sau đây. **Các phép gộp là những thay đổi CI mang tính cơ học; các thao tác bật/tắt/xóa là quyết định chính sách dành riêng cho người vận hành.** Chưa có nội dung nào dưới đây được áp dụng.
 
-**Cũng không có giấy tờ ở trên** (tư vấn, tín hiệu thấp): công việc `docs-lint` (markdownlint + Vale, toàn bộ công việc `continue-on-error`) và quy trình làm việc của máy quét độc lập `semgrep.yml` / `codeql.yml` / `scorecard.yml`. `semgrepFindings: 0` ở dạng `quality-baseline.json` nhưng không được nối với bánh cóc chặn trong `ci.yml` — số liệu hiện ở dạng mồ côi.
+**Cũng chưa được ghi nhận ở trên** (mang tính tư vấn, tín hiệu thấp): job `docs-lint`
+(markdownlint + Vale, toàn bộ job `continue-on-error`) và các workflow trình quét độc lập
+`semgrep.yml` / `codeql.yml` / `scorecard.yml`. `semgrepFindings: 0` có trong
+`quality-baseline.json` nhưng chưa được kết nối với một ratchet chặn trong `ci.yml` — chỉ số này hiện đang mồ côi.
 
-### Hợp nhất/loại bỏ (cơ học, rủi ro thấp hơn)
+### Gộp / loại trùng lặp (mang tính cơ học, rủi ro thấp hơn)
 
-Mỗi ứng cử viên đã được xác thực theo trạng thái cổng trực tiếp vào ngày 17 tháng 6 năm 2026 (tin cậy nhưng xác minh); một số vụ sáp nhập "rõ ràng" hóa ra là để che giấu nợ nần và** không** sạch sẽ thả vào.
+Mỗi ứng viên đã được xác thực với trạng thái gate đang hoạt động vào ngày 2026-06-17 (tin tưởng nhưng vẫn xác minh);
+một số phép gộp "hiển nhiên" hóa ra che giấu nợ kỹ thuật và **không phải là các thay đổi có thể áp dụng trực tiếp**.
 
-- **`check:docs-sync` chạy hai lần** — độc lập trong công việc `lint` và một lần nữa bên trong `check:docs-all` (`docs-sync-strict`) và hook pre-commit khàn khàn. ✅**DONE** lệnh gọi `lint` độc lập — đã bị loại bỏ.
-- **CVE** — ❌**NOT một sự hợp nhất rõ ràng.** `audit:deps` chặn các tư vấn quan trọng và kiểm tra chưa đầy đủ trên tất cả năm tệp khóa, đồng thời báo cáo các tư vấn cấp cao dưới dạng cảnh báo theo chính sách hiện tại; `check:vuln-ratchet` (osv) chỉ thất bại trên _regression_ so với đường cơ sở đã đăng ký và từ chối các phép đo bị thiếu khi được yêu cầu. Các ngữ nghĩa khác nhau — loại bỏ `audit:deps` sẽ làm mất cổng quan trọng tuyệt đối và biên lai kiểm tra gói độc lập. Giữ cả hai.
-- **Phát hiện chu kỳ** — ✅**DONE** (#15159 G-01/G-02). Văn bản cũ ở đây gọi cổng `check:cycles` là "cổng xanh, được quản lý" và biện minh cho việc giữ nó chặn vì `check:circular-deps` (dpdm) đã báo cáo 91 chu kỳ. Màu xanh lá cây đó là một** màu xanh lá cây giả** : `check:cycles` đã quét 5 thư mục con (450 tệp), chỉ khớp với `import|export … from` tĩnh và loại bỏ mọi chỉ định `@/` và `@omniroute/open-sse/`, vì vậy nó không thể thấy các chu kỳ bí danh + nhập động thống trị repo. Đã sửa: cổng hiện đi `src` + `open-sse` (tệp 5023), thu thập các công cụ xác định từ TypeScript AST (vì vậy `import("…")` đếm và `typeof import("…")` vị trí loại không) và giải quyết tsconfig `paths`. Nó tìm thấy** 14** chu kỳ, không phải 0. Bởi vì 14 chu kỳ tồn tại từ trước không thể cố định trong một cổng PR, `check:cycles` bây giờ là một** bánh cóc** (`--ratchet`, trần `metrics.cycles.value = 14` trong `quality-baseline.json`, `direction: down`) — nó chặn bất kỳ _hồi quy_ nào và số lượng chỉ có thể giảm. CI chạy `npm run check:cycles:ratchet`. Chuyến đi đốt cháy với**A-01** . `check:circular-deps` (dpdm) vẫn mang tính tư vấn như ý kiến thứ hai rộng hơn.
-- **Độ phức tạp** — ✅**DONE** (`check:complexity-ratchets` / `eslint.complexity-ratchets.config.mjs`): một lần đi bộ ESLint, được tính bằng ruleId để các đường tối đa chu kỳ + và đường cơ sở nhận thức luôn độc lập; `check:complexity` / `check:cognitive-complexity` riêng lẻ vẫn dành cho `--update` cục bộ.
-- **`/api` chống ảo giác** — ✅**DONE** (`check:api-docs-refs` + `scripts/check/lib/apiRoutes.mjs`): một kho lưu trữ FS của `src/app/api`, openapi-routes + docs-symbols vẫn báo cáo độc lập; các cá nhân vẫn ở lại để chạy tại địa phương.
-- **`check:node-runtime` chạy trong 11 công việc** — ⚠️** ROI thấp.** Mỗi người là một người chạy riêng biệt và séc là < 1s; tổng số tiền tiết kiệm được ~ là 10 giây, chống lại việc mất đi một người bảo vệ giá rẻ cho mỗi công việc. Không có giá trị khuấy động.
-- **`typecheck:noimplicit:core` trên CI lint** — ✅** đã bị xóa khỏi công việc tìm lỗi mã nguồn** (là lời khuyên `continue-on-error`); bề mặt loại chặn là `typecheck:core` + `check:type-coverage`. Tập lệnh cục bộ được giữ lại.
+- **`check:docs-sync` chạy hai lần** — độc lập trong job `lint` và một lần nữa bên trong `check:docs-all` (`docs-sync-strict`) cùng hook pre-commit của husky. ✅ **ĐÃ HOÀN TẤT** — đã xóa lệnh gọi độc lập trong `lint`.
+- **Quét CVE** — ❌ **KHÔNG phải là phép gộp sạch.** `audit:deps` chặn các cảnh báo mức cao và nghiêm trọng (trong các lần chạy không phải PR và trên các pull request thay đổi manifest dependency) cũng như các lần audit không đầy đủ trên cả năm lockfile. `check:vuln-ratchet` (osv) thất bại khi có _hồi quy_ so với baseline đã commit và từ chối các phép đo bị thiếu khi được yêu cầu. Giữ cả hai để duy trì ngưỡng mức độ nghiêm trọng cố định của npm, các biên nhận audit độc lập theo package và kiểm tra baseline OSV.
 
-### Lật/quyết định (chính sách điều hành)
+### Ngoại lệ cảnh báo dependency
 
-- `check:openapi-security-tiers` (tư vấn) — ❌**NOT có thể lật được một cách dễ dàng.** Nó thoát 0 nhưng cảnh báo rằng một số tuyến `traffic-inspector` trong `LOCAL_ONLY_API_PREFIXES` thiếu chú thích `x-loopback-only: true`. Việc thực thi nó yêu cầu thêm các chú thích đó vào `openapi.yaml` trước.
-- `typecheck:noimplicit:core` (tư vấn) — phần lớn được bao gồm bởi bánh cóc `check:type-coverage` chặn. Lật sang bánh cóc hoặc thả đường chuyền `tsc` thứ hai dư thừa.
-- `test:vitest:ui` (bây giờ** chặn** ) các lỗi tồn tại từ trước — được loại trừ rõ ràng trong `vitest.config.ts` với các nhận xét theo dõi `// #8618` ; những thất bại mới làm thất bại công việc.
-- `check:secrets` (gileaks, chặn bánh cóc bị đóng băng ở 3 kết quả dương tính giả được ghi nhận) — cho phép đưa 3 về 0 hoặc hạ cấp xuống mức tư vấn. Chồng chéo GitHub quét bí mật gốc + `check:public-creds`.
-- `check:pr-evidence` (chặn, greps PR-body văn xuôi) — có nguy cơ dương tính giả cao; làm suy yếu việc thực thi #18 Quy tắc cứng nếu bị hủy bỏ, vì vậy đây là một lời kêu gọi chính sách thực sự.
-- `semgrep` (tư vấn độc lập) — chồng lên CodeQL cho các họ OWASP ; nối đường cơ sở của nó vào bánh cóc hoặc thả.
+`config/quality/dependency-audit-exceptions.json` chứa các cảnh báo mà `audit:deps` và
+`check:vuln-ratchet` tạm bỏ qua trong thời gian chưa thể đưa bản sửa vào (`scripts/lib/dependency-audit-exceptions.mjs`).
+Một mục nêu rõ một package dưới một phiên bản nhất định, các ID GHSA mà mục đó bao phủ, các dev parent được phép yêu cầu package đó, một `expiresAt`, issue theo dõi và lý do. Một mục chỉ được áp dụng khi:
 
----
+- mọi bản sao của package thấp hơn bản sửa trong lockfile đó đều là `dev: true` và chỉ được yêu cầu bởi các dev parent được liệt kê (một đường dẫn production sẽ khiến gate thất bại);
+- cảnh báo đã được liệt kê và không ở mức nghiêm trọng (một cảnh báo mới hoặc nghiêm trọng vẫn chặn);
+- mục đó chưa hết hạn và các bản phát hành mới nhất trong `retireWhenLatest` vẫn chưa phụ thuộc vào major đã được sửa.
+
+Việc thêm hoặc gia hạn một mục là quyết định của chủ sở hữu. Mục hiện tại: `tar` dưới 8.0.0 (#21921).
+
+- **Phát hiện chu trình** — ✅ **ĐÃ HOÀN TẤT** (#15159 G-01/G-02). Nội dung cũ ở đây gọi `check:cycles` là gate "xanh, được chọn lọc" và biện minh cho việc giữ ở trạng thái chặn vì `check:circular-deps` (dpdm) báo cáo 91 chu trình. Màu xanh đó là **màu xanh giả**: `check:cycles` chỉ quét 5 thư mục con (450 tệp), chỉ khớp `import|export … from` tĩnh và loại bỏ mọi chỉ định `@/` và `@omniroute/open-sse/`, nên không thể phát hiện các chu trình dynamic-import + alias chiếm phần lớn repo. Đã sửa: gate hiện duyệt qua `src` + `open-sse` (5023 tệp), thu thập các chỉ định từ TypeScript AST (do đó `import("…")` được tính còn `typeof import("…")` ở vị trí type thì không) và phân giải `paths` của tsconfig. Nó phát hiện **14** chu trình, không phải 0. Vì không thể sửa 14 chu trình có sẵn trong một gate PR, `check:cycles` hiện là một **ratchet** (`--ratchet`, ngưỡng `metrics.cycles.value = 14` trong `quality-baseline.json`, `direction: down`) — chặn mọi _hồi quy_ và số lượng chỉ có thể giảm. CI chạy `npm run check:cycles:ratchet`. Việc giảm dần được thực hiện cùng **A-01**. `check:circular-deps` (dpdm) vẫn mang tính tư vấn như một ý kiến thứ hai rộng hơn.
+- **Độ phức tạp** — ✅ **ĐÃ HOÀN TẤT** (`check:complexity-ratchets` / `eslint.complexity-ratchets.config.mjs`): một lượt duyệt ESLint, đếm theo ruleId để các baseline cyclomatic+max-lines và cognitive vẫn độc lập; các `check:complexity` / `check:cognitive-complexity` riêng lẻ vẫn được giữ lại cho `--update` cục bộ.
+- **Chống ảo giác `/api`** — ✅ **ĐÃ HOÀN TẤT** (`check:api-docs-refs` + `scripts/check/lib/apiRoutes.mjs`): một bản kiểm kê FS duy nhất của `src/app/api`, openapi-routes + docs-symbols vẫn báo cáo độc lập; các lệnh riêng lẻ vẫn được giữ cho các lần chạy cục bộ.
+- **`check:node-runtime` chạy trong 11 job** — ⚠️ **ROI thấp.** Mỗi lần chạy là một runner riêng và việc kiểm tra mất <1 giây; tổng mức tiết kiệm khoảng 10 giây, đổi lại mất một guard rẻ tiền ở mỗi job. Không đáng để xáo trộn.
+- **`typecheck:noimplicit:core` trên CI lint** — ✅ **đã xóa khỏi job lint** (trước đây là advisory `continue-on-error`); bề mặt type bị chặn là `typecheck:core` + `check:type-coverage`. Script cục bộ vẫn được giữ lại.
+
+### Bật / quyết định (chính sách của người vận hành)
+
+- `check:openapi-security-tiers` (advisory) — ❌ **Không thể bật một cách sạch sẽ.** Lệnh này thoát với mã 0 nhưng cảnh báo rằng một số route `traffic-inspector` dưới `LOCAL_ONLY_API_PREFIXES` thiếu chú thích `x-loopback-only: true`. Để thực thi, trước tiên cần thêm các chú thích đó vào `openapi.yaml`.
+- `typecheck:noimplicit:core` (advisory) — phần lớn đã được ratchet `check:type-coverage` đang chặn thay thế. Hãy chuyển thành ratchet hoặc xóa lượt chạy `tsc` thứ hai dư thừa.
+- `test:vitest:ui` (hiện **đang chặn**) — các lỗi có sẵn được loại trừ rõ ràng trong `vitest.config.ts` bằng các chú thích theo dõi `// #8618`; lỗi mới sẽ khiến job thất bại.
+- `check:secrets` (gitleaks, ratchet chặn bị đóng băng ở 3 false-positive đã được ghi nhận) — cho phép 3 trường hợp này để đạt 0 hoặc hạ xuống advisory. Có phần trùng lặp với GitHub native secret-scanning + `check:public-creds`.
+- `check:pr-evidence` (đang chặn, grep nội dung dạng văn bản trong phần thân PR) — rủi ro false-positive cao; nếu xóa sẽ làm yếu việc thực thi Hard Rule #18, vì vậy đây thực sự là một quyết định chính sách.
+- `semgrep` (advisory độc lập) — trùng lặp với CodeQL đối với các nhóm OWASP; hãy kết nối baseline của nó với một ratchet hoặc xóa.
 
 ## Tài liệu liên quan
 

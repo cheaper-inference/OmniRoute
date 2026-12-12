@@ -25,36 +25,36 @@ export default definePlugin({
 });
 ```
 
-## Referencia API
+## API Referencia
 
 ### `definePlugin(def: PluginDefinition): Plugin`
 
-Továrenská funkcia, ktorá vytvorí objekt Plugin s predvolenými hodnotami.
+Továrenská funkcia, ktorá vytvára objekt Plugin s predvolenými hodnotami.
 
 **Parametre:**
 
-- `name` (string, povinné) — Názov pluginu vo formáte kebab-case
-- `priority` (number, voliteľné, predvolená hodnota: 100) — Nižšia hodnota sa spustí ako prvá
-- `enabled` (boolean, voliteľné, predvolená hodnota: true) — Má byť na začiatku povolený?
-- `onRequest` (function, voliteľné) — Spustí sa pred obslužnou rutinou chatu
-- `onResponse` (function, voliteľné) — Spustí sa po obslužnej rutine chatu
-- `onError` (function, voliteľné) — Spustí sa pri chybe obslužnej rutiny
+- `name` (reťazec, povinné) — Názov doplnku v kebab-case
+- `priority` (číslo, voliteľné, predvolená hodnota: 100) — Nižšia beží ako prvá
+- `enabled` (boolovská hodnota, voliteľné, predvolená hodnota: true) — Štart je povolený?
+- `onRequest` (funkcia, voliteľná) — Spustí sa pred obsluhou chatu
+- `onResponse` (funkcia, voliteľná) — Spustí sa po obsluhe chatu
+- `onError` (funkcia, voliteľná) — Spustí sa pri chybe obsluhy
 
 ### `blockRequest(response?): BlockingHookResult`
 
-Zablokuje požiadavku a voliteľne vráti vlastnú odpoveď.
+Zablokujte požiadavku a prípadne vráťte vlastnú odpoveď.
 
 ```ts
 onRequest: (ctx) => {
-  if (!ctx.headers["authorization"]) {
-    return blockRequest({ error: "Unauthorized", status: 401 });
+  if (!ctx.headers?.["x-client-team"]) {
+    return blockRequest({ error: "Missing x-client-team header", status: 400 });
   }
 };
 ```
 
 ### `modifyBody(body): PluginResult`
 
-Upraví telo požiadavky predtým, ako sa dostane k poskytovateľovi.
+Upravte telo žiadosti skôr, ako sa dostane k poskytovateľovi.
 
 ```ts
 onRequest: (ctx) => {
@@ -64,7 +64,7 @@ onRequest: (ctx) => {
 
 ### `addMetadata(metadata): PluginResult`
 
-Pripojí metadáta ku kontextu požiadavky.
+Pripojte metadáta ku kontextu požiadavky.
 
 ```ts
 onRequest: (ctx) => {
@@ -72,17 +72,20 @@ onRequest: (ctx) => {
 };
 ```
 
-## Kontext pluginu (`PluginContext`)
+## Kontext doplnku (`PluginContext`)
 
-| Pole        | Typ                       | Popis                              |
-| ----------- | ------------------------- | ---------------------------------- |
-| `requestId` | `string`                  | Jedinečný identifikátor požiadavky |
-| `model`     | `string`                  | Názov požadovaného modelu          |
-| `provider`  | `string`                  | ID cieľového poskytovateľa         |
-| `body`      | `Record<string, unknown>` | Telo požiadavky                    |
-| `headers`   | `Record<string, string>`  | Hlavičky požiadavky                |
-| `metadata`  | `Record<string, unknown>` | Meniteľné metadáta                 |
-| `timestamp` | `number`                  | Časová pečiatka požiadavky         |
+| Pole         | Typ                       | Popis                               |
+| ------------ | ------------------------- | ----------------------------------- |
+| `requestId`  | `string`                  | Jedinečný identifikátor požiadavky  |
+| `model`      | `string`                  | Požadovaný názov modelu             |
+| `provider`   | `string`                  | Cieľový poskytovateľ ID             |
+| `body`       | `Record<string, unknown>` | Telo žiadosti                       |
+| `headers`    | `Record<string, string>`  | Hlavičky žiadostí (pozri poznámku)  |
+| `metadata`   | `Record<string, unknown>` | Meniteľné metadáta                  |
+| `timestamp`  | `number`                  | Žiadosť o časovú pečiatku           |
+| `apiKeyInfo` | `object` (voliteľné)      | metadáta kľúča API (pozri poznámku) |
+
+Kontext nikdy nenesie prihlasovacie údaje klienta: hlavičky `authorization`, `x-api-key`, `proxy-authorization` a `cookie` sú odstránené (akékoľvek veľké a malé písmená) a `apiKeyInfo` uchováva metadáta kľúča (napríklad `id`, `name` a `scopes`), ale nie hodnotu kľúča ani jeho odtlačok (`redactPluginContext()` v `src/lib/plugins/hooks.ts`). Platí to pre `onRequest`, `onResponse` a `onError`.
 
 ## Manifest (`plugin.json`)
 
@@ -138,19 +141,28 @@ Alebo ako jednoduché booleovské hodnoty (predvolená priorita je 100):
 }
 ```
 
-## Systém oprávnení
+## Systém povolení
 
-Pluginy sa spúšťajú v kontexte izolovaného virtuálneho stroja. Prístup k externým zdrojom vyžaduje explicitné oprávnenia:
+V predvolenom nastavení sú pluginy** nie v pieskovisku** . Každý aktívny doplnok beží ako samostatný, obyčajný podradený proces Node.js (`loadPlugin()` v `src/lib/plugins/loader.ts`) pod tým istým používateľom operačného systému ako OmniRoute, bez kontextu VM a bez príznakov povolenia Node.js. Kód zásuvného modulu môže používať `node:fs`, `node:child_process`, `fetch` a každý iný Node.js API: môže čítať a zapisovať akýkoľvek súbor, ktorý môže používateľ OmniRoute (vrátane adresára s údajmi), spúšťať programy a dostať sa do siete.
 
-| Oprávnenie   | Udeľuje prístup                                              |
-| ------------ | ------------------------------------------------------------ |
-| `network`    | `fetch`, `AbortController`, `Headers`, `Request`, `Response` |
-| `file-read`  | `fs.readFile`, `fs.readdir`, `fs.stat`                       |
-| `file-write` | `fs.writeFile`, `fs.mkdir`, `fs.rm`                          |
-| `env`        | Proxy `process.env` iba na čítanie                           |
-| `exec`       | `child_process.exec`, `child_process.execSync`               |
+`requires.permissions` manifestu prijíma `network`, `file-read`, `file-write`, `env` a `exec`. Pri predvolených nastaveniach má za behu vplyv iba `env`.
 
-Bez príslušného oprávnenia zodpovedajúce globálne objekty jednoducho nie sú v izolovanom prostredí dostupné.
+### Model povolení na prihlásenie (`PLUGIN_PERMISSION_MODEL_ENABLED`)
+
+Príznak funkcie `PLUGIN_PERMISSION_MODEL_ENABLED` (kategória `security`,** predvolene vypnuté** ) spustí každý proces pluginu s [modelom povolení Node.js](https://nodejs.org/api/permissions.html) (`--permission`, akceptovaný každým podporovaným riadkom Node.js : 22,22 +, 24 a 26). Vlajky sú zostavené z manifestu pomocou `buildPermissionModelArgs()` v `src/lib/plugins/permissionModel.ts`. Príznak sa načíta pri aktivácii zásuvného modulu, takže sa vzťahuje na zásuvné moduly aktivované po zmene; deaktivujte a aktivujte spustený doplnok, aby ste ho mohli použiť.
+
+Adresár s údajmi doplnku je `plugin-data/<plugin-name>` vedľa koreňa doplnku ( predvolene `~/.omniroute/plugin-data/<plugin-name>`, `getPluginDataDir()`). So zapnutým príznakom sa jeho cesta odovzdá doplnku ako `PLUGIN_DATA_DIR`.
+
+| Povolenie    | Nahlásiť vypnuté (predvolené)                                                                                                                                                                                        | Vlajka zapnutá                                                                                                                                                                                                                                                 |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (žiadne)     | Úplné oprávnenia používateľa OmniRoute.                                                                                                                                                                              | Súbor sa číta iba v adresári pluginu. Žiadne zápisy súborov, žiadne podradené procesy, žiadne pracovné vlákna, žiadne natívne doplnky, žiadne WASI.                                                                                                            |
+| `env`        | Proces pluginu tiež prijíma `PORT`, `HOSTNAME`, `TZ` a `TMPDIR`. Bez nej dostane len `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` a `PLUGIN_NAME` (plus `SystemRoot` a `windir` na Windows). | Rovnako ako pri vypnutej vlajke.                                                                                                                                                                                                                               |
+| `file-read`  | Žiadne (iba vyhlásenie).                                                                                                                                                                                             | Adresár údajov doplnku sa tiež stane čitateľným (vytvorí sa, ak chýba).                                                                                                                                                                                        |
+| `file-write` | Žiadne (iba vyhlásenie).                                                                                                                                                                                             | Adresár s údajmi doplnku sa stane čitateľným a zapisovateľným (`--allow-fs-write`). Nič iné nie je zapisovateľné.                                                                                                                                              |
+| `exec`       | Žiadne (iba vyhlásenie).                                                                                                                                                                                             | Podradené procesy sú povolené (`--allow-child-process`). Node.js odovzdá príznaky oprávnenia podriadeným procesom Node.js prostredníctvom `NODE_OPTIONS`, ale akýkoľvek iný program beží bez obmedzení, takže `exec` efektívne ruší limity súborového systému. |
+| `network`    | Žiadne (iba vyhlásenie).                                                                                                                                                                                             | žiadne. Model povolení Node.js neobmedzuje výstupný prístup k sieti, takže `network` zostáva deklaráciou a nikdy sa nevynucuje.                                                                                                                                |
+
+Zapnutie príznaku preruší zásuvné moduly, ktoré čítajú súbory mimo svojho vlastného adresára (napríklad modul vyriešený z nadradeného `node_modules`), zapisujú kamkoľvek okrem svojho dátového adresára alebo vytvárajú procesy bez deklarovania `exec`. Dokonca aj s príznakom na doplnku si zachováva prístup k sieti a beží ako používateľ OmniRoute, takže inštalujte iba doplnky, ktorých zdroju dôverujete.
 
 ## Schéma konfigurácie
 
@@ -194,7 +206,7 @@ Hodnoty konfigurácie sa ukladajú v databáze a sú dostupné prostredníctvom 
 
 ## Príklady
 
-### Zaznamenávanie požiadaviek
+### Vyžiadajte si Logger
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";
@@ -207,7 +219,7 @@ export default definePlugin({
 });
 ```
 
-### Obmedzovanie počtu požiadaviek
+### Obmedzovač rýchlosti
 
 ```ts
 import { definePlugin, blockRequest } from "omniroute/plugins/sdk";
@@ -218,9 +230,9 @@ export default definePlugin({
   name: "rate-limiter",
   priority: 10,
   onRequest: async (ctx) => {
-    const key = ctx.headers["x-api-key"] || "anonymous";
+    const key = ctx.apiKeyInfo?.id || "anonymous";
     const now = Date.now();
-    const window = 60000; // 1 minúta
+    const window = 60000; // 1 minute
     const maxRequests = 100;
 
     const timestamps = (requests.get(key) || []).filter((t) => t > now - window);
@@ -234,7 +246,7 @@ export default definePlugin({
 });
 ```
 
-### Transformácia odpovede
+### Transformátor odozvy
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";

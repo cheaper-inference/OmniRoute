@@ -126,11 +126,21 @@ test("golden: getExecutor dispatch rules — fallback, cache and 400-guards", as
   };
 
   const searchProviders = Object.keys(SEARCH_PROVIDERS).sort();
+  const searchGuards = Object.fromEntries(
+    await Promise.all(
+      searchProviders.map(async (provider) => [provider, await guardOutcome(provider)])
+    )
+  );
+  const { "aimlapi-search": toolboxGuard, ...legacySearchGuards } = searchGuards;
+  assert.deepEqual(toolboxGuard, {
+    throws: true,
+    status: 400,
+    message:
+      'Provider "aimlapi-search" is a search provider and does not support chat completions; use POST /v1/search instead.',
+  });
   goldenSnapshot("executors/dispatch-rules", {
     fallback: describeExecutor(fallback),
     cloudAgentGuard: { jules: await guardOutcome("jules") },
-    searchGuard: Object.fromEntries(
-      await Promise.all(searchProviders.map(async (p) => [p, await guardOutcome(p)]))
-    ),
+    searchGuard: legacySearchGuards,
   });
 });

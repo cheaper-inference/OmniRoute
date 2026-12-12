@@ -4,18 +4,11 @@
 
 ---
 
-> **ସଂସ୍କରଣ:** v3.8.51
-> **ଶେଷ ଅଦ୍ୟତନ:** 2026-06-28
-> **ପାଠକବର୍ଗ:** OmniRouteରେ ଅବଦାନ ରଖୁଥିବା କିମ୍ବା ଏହା ଉପରେ ଇଣ୍ଟିଗ୍ରେସନ୍ ନିର୍ମାଣ କରୁଥିବା ଇଞ୍ଜିନିୟରମାନେ।
+> **ସଂସ୍କରଣ:** v3.8.51** ଦର୍ଶକ:** ଇଞ୍ଜିନିୟରମାନେ OmniRoute କିମ୍ବା ଏହା ଉପରେ ଏକୀକରଣ ନିର୍ମାଣରେ ସହଯୋଗ କରନ୍ତି।
 >
-> ଉଚ୍ଚ-ସ୍ତରୀୟ ଆର୍କିଟେକ୍ଚର୍ ଚିତ୍ର ଏବଂ ପ୍ରତ୍ୟେକ ସବ୍ସିଷ୍ଟମ୍ ପଛରେ ଥିବା ଯୁକ୍ତି ପାଇଁ,
-> [ARCHITECTURE.md](./ARCHITECTURE.md) ପଢ଼ନ୍ତୁ। ବ୍ୟକ୍ତିଗତ ସବ୍ସିଷ୍ଟମ୍ଗୁଡ଼ିକ
-> (Auto Combo, MCP ସର୍ଭର୍, A2A ସର୍ଭର୍, Skills, Memory, Cloud Agents, Resilience,
-> Compression ଇତ୍ୟାଦି) ବିଷୟରେ ଗଭୀର ତଥ୍ୟ ପାଇଁ ଏହି `docs/` ଡିରେକ୍ଟୋରିରେ ଥିବା ସେମାନଙ୍କର ଉତ୍ସର୍ଗୀକୃତ ଫାଇଲ୍ଗୁଡ଼ିକୁ ଦେଖନ୍ତୁ।
+> ଉଚ୍ଚ ସ୍ତରୀୟ ସ୍ଥାପତ୍ୟ ଚିତ୍ର ଏବଂ ପ୍ରତ୍ୟେକ ଉପତନ୍ତ୍ର ପଛରେ ଥିବା କାରଣ ପାଇଁ, [ARCHITECTURE.md](./ARCHITECTURE.md) ପ read ଼ନ୍ତୁ। ବ୍ୟକ୍ତିଗତ ସବ୍ ସିଷ୍ଟମ୍ ଉପରେ ଗଭୀର ଡାଇଭ୍ ପାଇଁ (ଅଟୋ କମ୍ବୋ, MCP ସର୍ଭର, A2A ସର୍ଭର, କ ills ଶଳ, ମେମୋରୀ, କ୍ଲାଉଡ୍ ଏଜେଣ୍ଟ, ସ୍ଥିରତା, ସଙ୍କୋଚନ ଇତ୍ୟାଦି) ଏହି ଉତ୍ସର୍ଗୀକୃତ ଫାଇଲଗୁଡ଼ିକୁ ଏହି `docs/` ଡିରେକ୍ଟୋରୀରେ ଦେଖନ୍ତୁ।
 
-ଏହି ଫାଇଲ୍ଟି **ଆଜି ରିପୋଜିଟୋରିରେ କ’ଣ ଅଛି** ତାହା ବର୍ଣ୍ଣନା କରେ, ଯାହାଦ୍ୱାରା ଜଣେ ନୂଆ ଇଞ୍ଜିନିୟର୍
-ଟ୍ରି ମଧ୍ୟରେ ଦିଗନିର୍ଣ୍ଣୟ କରିପାରିବେ, ରନ୍ଟାଇମ୍ ସ୍ତରୀକରଣକୁ ବୁଝିପାରିବେ ଏବଂ ନୂଆ ମଡ୍ୟୁଲ୍
-ଉଦ୍ଭାବନ ନକରି କେଉଁଠାରେ କୋଡ୍ ଯୋଡ଼ିବେ ତାହା ଜାଣିପାରିବେ।
+ଏହି ଫାଇଲ୍ ବର୍ଣ୍ଣନା କରେ।** ଆଜି ସଂଗ୍ରହାଳୟରେ ଯାହା ଅଛି।** ଯାହାଫଳରେ ଜଣେ ନୂତନ ଇଞ୍ଜିନିୟର ଗଛକୁ ନେଭିଗେଟ୍ କରିପାରିବେ, ଚାଲିବା ସମୟ ସ୍ତର ବୁ understand ିପାରିବେ ଏବଂ ନୂତନ ମଡ୍ୟୁଲ୍ ଉଦ୍ଭାବନ ନକରି କୋଡ୍ ଯୋଡିବାକୁ ଜାଣିପାରିବେ।
 
 ---
 
@@ -406,31 +399,31 @@ open-sse/
 
 ### 4.1 `open-sse/handlers/`
 
-| ନିୟନ୍ତ୍ରକ               | ଉଦ୍ଦେଶ୍ୟ                                                                     |
-| ----------------------- | ---------------------------------------------------------------------------- |
-| `chatCore.ts`           | ମୁଖ୍ୟ ଚାଟ୍ ପାଇପଲାଇନ (କ୍ୟାଚ୍, ରେଟ୍ ସୀମା, କମ୍ବୋ ରାଉଟିଙ୍ଗ୍, ଏକଜିକ୍ୟୁଟର୍ ପଠାଇବା) |
-| `responsesHandler.ts`   | OpenAI ପ୍ରତିକ୍ରିୟା API ପ୍ରବେଶ ବିନ୍ଦୁ।                                        |
-| `embeddings.ts`         | ଏମ୍ବେଡିଂ                                                                     |
-| `imageGeneration.ts`    | ପ୍ରତିଛବି ସୃଷ୍ଟି                                                              |
-| `audioSpeech.ts`        | ପାଠ୍ୟ-ରୁ-ବକ୍ତବ୍ୟ।                                                            |
-| `audioTranscription.ts` | ବାଣୀ-ଟୁ-ଟେକ୍ସଟ୍।                                                             |
-| `videoGeneration.ts`    | ଭିଡିଓ ଜେନେରେସନ୍                                                              |
-| `musicGeneration.ts`    | ସଂଗୀତ ଉତ୍ପାଦନ                                                                |
-| `rerank.ts`             | ରେରାନ୍କିଂ।                                                                   |
-| `moderations.ts`        | ମଧ୍ୟମତା                                                                      |
-| `search.ts`             | ୱେବ୍ ସନ୍ଧାନ।                                                                 |
-| `sseParser.ts`          | SSE ଇଭେଣ୍ଟ ପାର୍ସର୍।                                                          |
-| `usageExtractor.ts`     | ଟୋକେନ୍ ଗଣନାକୁ ଅପଷ୍ଟ୍ରିମ୍ ଷ୍ଟ୍ରିମ୍ ମଧ୍ୟରୁ ବାହାର କରନ୍ତୁ।                       |
-| `responseSanitizer.ts`  | ଷ୍ଟ୍ରିପ୍ ପ୍ରଦାନକାରୀ-ନିର୍ଦ୍ଦିଷ୍ଟ ଶବ୍ଦ।                                        |
-| `responseTranslator.ts` | ପ୍ରଦାନକାରୀ ପ୍ରତିକ୍ରିୟା ଏବଂ ଅନୁବାଦକ ସ୍ତର ମଧ୍ୟରେ ଗନ୍ଧ।                         |
+| ନିୟନ୍ତ୍ରକ               | ଉଦ୍ଦେଶ୍ୟ                                                                    |
+| ----------------------- | --------------------------------------------------------------------------- |
+| `chatCore.ts`           | ମୁଖ୍ୟ ଚାଟ୍ ପାଇପଲାଇନ (କ୍ୟାଚ୍, ରେଟ୍ ସୀମା, କମ୍ବୋ ରାଉଟିଙ୍ଗ୍, ଏକଜିକ୍ୟୁଟର ପଠାଇବା) |
+| `responsesHandler.ts`   | OpenAI ପ୍ରତିକ୍ରିୟା API ପ୍ରବେଶ ବିନ୍ଦୁ।                                       |
+| `embeddings.ts`         | ଏମ୍ବେଡିଂ                                                                    |
+| `imageGeneration.ts`    | ପ୍ରତିଛବି ସୃଷ୍ଟି                                                             |
+| `audioSpeech.ts`        | ପାଠ୍ୟ-ରୁ-ବକ୍ତବ୍ୟ।                                                           |
+| `audioTranscription.ts` | ବାଣୀ-ଟୁ-ଟେକ୍ସଟ୍।                                                            |
+| `videoGeneration.ts`    | ଭିଡିଓ ଜେନେରେସନ୍                                                             |
+| `musicGeneration.ts`    | ସଂଗୀତ ଉତ୍ପାଦନ                                                               |
+| `rerank.ts`             | ରେରାନ୍କିଂ।                                                                  |
+| `moderations.ts`        | ମଧ୍ୟମତା                                                                     |
+| `search.ts`             | ୱେବ୍ ସନ୍ଧାନ।                                                                |
+| `sseParser.ts`          | SSE ଇଭେଣ୍ଟ ପାର୍ସର୍।                                                         |
+| `usageExtractor.ts`     | ଟୋକେନ୍ ଗଣନାକୁ ଅପଷ୍ଟ୍ରିମ୍ ଷ୍ଟ୍ରିମ୍ ମଧ୍ୟରୁ ବାହାର କରନ୍ତୁ।                      |
+| `responseSanitizer.ts`  | ଷ୍ଟ୍ରିପ୍ ପ୍ରଦାନକାରୀ-ନିର୍ଦ୍ଦିଷ୍ଟ ଶବ୍ଦ।                                       |
+| `responseTranslator.ts` | ପ୍ରଦାନକାରୀ ପ୍ରତିକ୍ରିୟା ଏବଂ ଅନୁବାଦକ ସ୍ତର ମଧ୍ୟରେ ଗନ୍ଧ।                        |
 
 ### 4.2 `open-sse/executors/`
 
 170 ଟପ୍-ଲେଭଲ୍ ଏକଜେକ୍ୟୁଟର ମଡ୍ୟୁଲ୍ (`*.ts` ମାଇନସ୍ `base.ts`, `index.ts` ଏବଂ — ଗଣନା `npm run check:docs-counts` ମାପଗୁଡିକ ପରୀକ୍ଷା କରେ)। ପ୍ରତ୍ୟେକ ଏକଜେକ୍ୟୁଟର ଶ୍ରେଣୀ `BaseExecutor` (`base.ts`) କୁ ସିଧାସଳଖ କିମ୍ବା `DefaultExecutor` କିମ୍ବା ଅନ୍ୟ ଏକଜେକ୍ୟୁଟର ମାଧ୍ୟମରେ ବିସ୍ତାର କରେ। ଅବଶିଷ୍ଟ ମଡ୍ୟୁଲଗୁଡ଼ିକ ହେଉଛି ପ୍ରତି-ପ୍ରଦାନକାରୀ ସହାୟକକାରୀ (ଟୁଲ୍ ସ୍କିମା, fetch/TTS ଆଡାପ୍ଟର, କ୍ୱିକ୍ ହ୍ୟାଣ୍ଡେଲର୍)। କାର୍ଯ୍ୟନିର୍ବାହୀମାନେ ଅନ୍ତର୍ଭୁକ୍ତ:
 
-`antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex` `index.ts` `commandCode`, `cursor`, `default`, `devin-cli`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `muse-spark-web`, `devin-desktop`, Plus `claudeIdentity.ts`
+`antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `devin-desktop`, plus `claudeIdentity.ts` (ସହଭାଗୀ ପରିଚୟ ସହାୟକ) ଏବଂ `index.ts`
 
-> ଟିପନ୍ତୁ: ଏଠାରେ ତାଲିକାଭୁକ୍ତ ପ୍ରଦାନକାରୀମାନେ ଜେନେରିକ୍ OpenAI- ସୁସଙ୍ଗତ ନିର୍ବାହକ ବ୍ୟବହାର କରି `default.ts` ଦ୍ୱାରା ପରିବେଷଣ କରାଯାଏ। ପୂର୍ଣ୍ଣ ପ୍ରଦାନକାରୀ ତାଲିକା (394 ପ୍ରଦାନକାରୀ) `src/shared/constants/providers.ts` ରେ ରୁହନ୍ତି।
+> ଟିପନ୍ତୁ: ଏଠାରେ ତାଲିକାଭୁକ୍ତ ପ୍ରଦାନକାରୀମାନେ ଜେନେରିକ୍ OpenAI- ସୁସଙ୍ଗତ ନିର୍ବାହକ ବ୍ୟବହାର କରି `default.ts` ଦ୍ୱାରା ପରିବେଷଣ କରାଯାଏ। ପୂର୍ଣ୍ଣ ପ୍ରଦାନକାରୀ ତାଲିକା (477 ପ୍ରଦାନକାରୀ) `src/shared/constants/providers.ts` ରେ ରୁହନ୍ତି।
 
 ### 4.3 `open-sse/translator/`
 
@@ -481,7 +474,7 @@ Provider registries (`providerRegistry.ts`, `providerModels.ts`, `providerHeader
 
 ### 4.8 `open-sse/utils/`
 
-ଷ୍ଟ୍ରିମିଂ ପ୍ରାଥମିକତା ଏବଂ ପ୍ରଦାନକାରୀ ସହାୟକକାରୀ: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts` `sleep.ts` `cacheControlPolicy.ts` `ollamaTransform.ts` `cursorChecksum.ts`, `cursorAgentProtobuf.ts` `progressTracker.ts` `cursorVersionDetector.ts` `error.ts` `comfyuiClient.ts`, `kieTask.ts` `requestLogger.ts` `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts` `cors.ts` `logger.ts` `urlSanitize.ts`, `usageTracking.ts`
+ଷ୍ଟ୍ରିମିଂ ପ୍ରାଥମିକତା ଏବଂ `cacheControlPolicy.ts` ସହାୟକକାରୀ: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts` `ollamaTransform.ts` `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts` `logger.ts` `bypassHandler.ts`, `aiSdkCompat.ts` `progressTracker.ts` `thinkTagParser.ts` `cors.ts` `urlSanitize.ts` `error.ts` `usageTracking.ts` `sleep.ts`, `requestLogger.ts`
 
 ---
 
@@ -566,35 +559,14 @@ bin/
 
 ## 8. `scripts/`
 
-ଉଦ୍ଦେଶ୍ୟ ଅନୁଯାୟୀ 6ଟି ଉପଫୋଲ୍ଡର୍ରେ ସଂଗଠିତ।
+ଉଦ୍ଦେଶ୍ୟ ଅନୁଯାୟୀ sub ଟି ସବଫୋଲ୍ଡରରେ ସଂଗଠିତ।
 
-- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
-  `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
-  `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`,
-  `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`,
-  `native-binary-compat.mjs`।
-- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`,
-  `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`,
-  `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
-  `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
-  `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs`, ଏବଂ କେବଳ-ପଠନୀୟ PR ତଦାରଖ ସହାୟକଗୁଡ଼ିକ
-  `ci-discriminate.sh` (ଏକ ରେଫରେନ୍ସ PR କିମ୍ବା base-red ସମସ୍ୟା ସହ ତୁଳନା କରି ଏକ PRର ବିଫଳ-ଯାଞ୍ଚ ସ୍ୱାକ୍ଷରଗୁଡ଼ିକୁ ନିଜସ୍ୱ / ଉତ୍ତରାଧିକାରରେ ପ୍ରାପ୍ତ /
-  ଅଜଣା ଭାବେ ବର୍ଗୀକୃତ କରେ) ଏବଂ `audit-worktree.sh`
-  (ପରିବର୍ତ୍ତିତ ଫାଇଲ୍, ସୁରକ୍ଷିତ ପୃଷ୍ଠତଳ, ଅପସାରିତ ଆସର୍ଟ, ଦମନ ଗଣନା, ବଳକା
-  ଅସ୍ଥାୟୀ tsconfigଗୁଡ଼ିକ, ସ୍ଥାନୀୟ HEAD ସହ PR headର ତୁଳନା — ଜଣେ କର୍ମୀଙ୍କ PR ଗ୍ରହଣ କରାଯିବା ପୂର୍ବରୁ)।
-- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
-  `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
-  `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
-  `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
-  `check-supported-node-runtime.ts`, `test-report-summary.mjs`।
-- **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`।
-- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
-  `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`, `i18n_autotranslate.py`,
-  `untranslatable-keys.json`।
-- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `migrate-env.mjs`, `dbsetup.js`।
+- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`, `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`, `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`, `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`, `native-binary-compat.mjs`.
+- **`scripts/dev/`** — `v1-ws-bridge.mjs` `responses-ws-proxy.mjs` `run-next.mjs` `run-next-playwright.mjs` `healthcheck.mjs` `run-ecosystem-tests.mjs` `standalone-server-ws.mjs` ଅବଶିଷ୍ଟ PR `system-info.mjs` `run-standalone.mjs` `ci-discriminate.sh` `run-protocol-clients-tests.mjs` `run-playwright-tests.mjs` HEAD PR PR `sync-env.mjs` `audit-worktree.sh` — PR ପୂର୍ବରୁ PR `smoke-electron-packaged.mjs`
+- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`, `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`, `check-deprecated-versions.mjs`, `check-route-validation.mjs`, `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`, `check-supported-node-runtime.ts`, `test-report-summary.mjs` `check-deprecated-versions.mjs` ଫ୍ଲାଗ ସଂସ୍କରଣଗୁଡ଼ିକ ସ୍ପଷ୍ଟ ଭାବରେ OmniRoute (3.6.x ଏବଂ ଏହା ପୂର୍ବରୁ) କୁ ଦର୍ଶାଯାଇଛି। ଚେକ୍ ତାରିଖକୁ ଅଣଦେଖା କରେ।
+- **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
+- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`, `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`, `validate_translation.py`, `check_translations.py`, `untranslatable-keys.json`.
+- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`, `dbsetup.js`.
 
 ---
 

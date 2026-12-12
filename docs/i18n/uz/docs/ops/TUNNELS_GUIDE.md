@@ -4,20 +4,15 @@
 
 ---
 
-> **Haqiqiy manba:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
-> **Oxirgi yangilangan sana:** 2026-06-28 — v3.8.40
+> **Haqiqat manbai:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
 
-OmniRoute o‘zining lokal serverini (`http://localhost:20128`) uchta tunnel
-bekendi orqali ochiq internetga taqdim etishi mumkin. Bu quyidagilar uchun foydali:
+OmniRoute o'zining mahalliy serverini (`http://localhost:20128`) uchta tunnel orqa tomoni orqali umumiy Internetga chiqarishi mumkin. Bu quyidagilar uchun foydalidir:
 
-- Ochiq internetdan kirish mumkin bo‘lgan qayta yo‘naltirish URL manzilini talab
-  qiladigan bulut provayderlarining (Antigravity, Gemini, Cursor) OAuth chaqiruvlari.
-- VM joylashtirmasdan lokal instansiyangizni jamoadoshlaringiz bilan ulashish.
-- Mobil, masofaviy yoki turli tarmoqlar orasidagi sinovlar.
+- bulutli provayderlardan (Antigravity, Gemini, Cursor)OAuth qayta qo'ng'iroqlari, ular ommaga ochiq URL qayta yo'naltirishga muhtoj.
+- VM ishlatmasdan mahalliy namunangizni jamoadoshlaringiz bilan baham ko'ring.
+- Mobil, masofaviy yoki tarmoqlararo sinov.
 
-Har uchala bekend jarayon ichida boshqariladi — OmniRoute asosiy binar fayl yoki
-SDK’ni boshqaruv paneli yoxud REST API orqali ishga tushiradi/to‘xtatadi.
-Reverse-proxy yoki systemd sozlamalari talab qilinmaydi.
+Barcha uchta backend jarayon davomida boshqariladi — OmniRoute starts/stops asosiy ikkilik yoki SDK asboblar panelidan yoki REST API. Teskari proksi yoki tizimni sozlash talab qilinmaydi.
 
 ## Bekendlar haqida qisqacha
 

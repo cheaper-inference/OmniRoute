@@ -18,6 +18,8 @@ import {
   comboWithCapabilityRouteSteps,
   normalizeComboCapabilityRoutes,
 } from "@/lib/combos/capabilityRoutes";
+import { withBatchOnlyComboMembers } from "@/lib/combos/batchOnlyComboMembers";
+import { withHiddenComboMembers } from "@/lib/combos/hiddenComboMembers";
 
 // GET /api/combos - Get all combos
 export async function GET(request: Request) {
@@ -38,10 +40,15 @@ export async function GET(request: Request) {
     const range = validation.data;
     const total = getCombosCount();
     const rawCombos = await getCombos(range.limit, range.offset);
+    const [hiddenCombos, batchOnlyCombos] = await Promise.all([
+      withHiddenComboMembers(rawCombos),
+      withBatchOnlyComboMembers(rawCombos),
+    ]);
     const resolution = createComboContextResolution();
-    const combos = rawCombos.map((combo) => ({
+    const combos = hiddenCombos.map((combo, index) => ({
       ...combo,
-      computed_context_length: computeComboContextLength(combo, rawCombos, resolution),
+      batchOnlyMembers: batchOnlyCombos[index].batchOnlyMembers,
+      computed_context_length: computeComboContextLength(rawCombos[index], rawCombos, resolution),
     }));
     return NextResponse.json({ combos, total });
   } catch (error) {

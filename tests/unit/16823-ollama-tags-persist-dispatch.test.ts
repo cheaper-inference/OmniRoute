@@ -73,10 +73,19 @@ async function dispatch(
 ): Promise<{ response: Response; bodies: Record<string, unknown>[] }> {
   const bodies: Record<string, unknown>[] = [];
   globalThis.fetch = async (url, init) => {
-    assert.equal(String(url), "https://ollama.com/v1/chat/completions");
     const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
     bodies.push(body);
-    return buildOpenAIResponse("pong", String(body.model));
+    // The discovered ID must survive dispatch through either Ollama Cloud transport.
+    if (String(url) === "https://ollama.com/v1/chat/completions") {
+      return buildOpenAIResponse("pong", String(body.model));
+    }
+    assert.equal(String(url), "https://ollama.com/api/chat");
+    return Response.json({
+      model: body.model,
+      message: { role: "assistant", content: "pong" },
+      done: true,
+      done_reason: "stop",
+    });
   };
   const response = await handleChat(
     buildRequest({
@@ -125,7 +134,8 @@ test("control: disabling cross-proxy compatibility restores native gpt-oss dispa
 
 test("control: the active catalog still rejects an unavailable native ID before dispatch", async () => {
   const { response, bodies } = await dispatch("ollama-cloud/unavailable-fixture:999b");
-  assert.equal(response.status, 400);
+  assert.equal(response.status, 404);
+  assert.equal((await response.json()).error?.code, "model_not_found");
   assert.equal(bodies.length, 0);
 });
 

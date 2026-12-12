@@ -65,6 +65,7 @@ import {
 import {
   applyZenResponsesAuth,
   attemptFor,
+  credentialBaseUrlOverride,
   isGatedFreeTierRequest,
   isGoGeminiWire,
   isPremiumOpencodeModel,
@@ -74,7 +75,7 @@ import {
   rebuildJsonFromForcedStream,
   resolveFreeTierCredential,
   resolveGatedCredential,
-  surfaceFromBaseUrl,
+  surfaceForBaseUrls,
 } from "./opencodeFreeTierContract.ts";
 import {
   applyOpencodeOutputBudgetFloors,
@@ -97,11 +98,13 @@ import {
 } from "./opencodeFreeTierRetry.ts";
 import { withRequestShapeRetry } from "./opencodeRequestShape.ts";
 import {
+  MAX_TOOL_NAME_LEN,
   clampResponsesCallId,
   coerceResponsesArguments,
   coerceResponsesOutput,
   normalizeResponsesReasoningField,
   normalizeResponsesTokenFields,
+  normalizeResponsesTools,
 } from "./opencodeResponsesFields.ts";
 import { probeFreeTierRefusalEgress } from "./opencodeFreeTierEgressProbe.ts";
 import { trimOversizedToolEnums } from "./opencodeEnumTrim.ts";
@@ -171,66 +174,9 @@ export type { ScopedAccount as OpencodeAccountState };
 
 const EFFORT_LEVELS = ["none", "low", "high", "max"] as const;
 
-const MAX_TOOL_NAME_LEN = 128;
-
 /** Whether `value` is a non-array, non-null object. */
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
-/**
- * A string field on `toolObj`, falling back to the same field on a nested
- * Chat-Completions `function` object when `toolObj` itself does not have it.
- */
-function pickToolStringField(
-  toolObj: Record<string, unknown>,
-  fn: Record<string, unknown> | null,
-  key: "name" | "description"
-): string {
-  if (typeof toolObj[key] === "string") return toolObj[key] as string;
-  const nested = fn?.[key];
-  return typeof nested === "string" ? nested : "";
-}
-
-/**
- * The tool's JSON-schema parameters object, from `toolObj` or a nested
- * `function` object, defaulting to an empty object schema and always
- * carrying a `properties` map (the Responses API rejects one without it).
- */
-function resolveToolParameters(
-  toolObj: Record<string, unknown>,
-  fn: Record<string, unknown> | null
-): Record<string, unknown> {
-  const parameters = (isPlainRecord(toolObj.parameters) ? toolObj.parameters : null) ??
-    (isPlainRecord(fn?.parameters) ? (fn!.parameters as Record<string, unknown>) : null) ?? {
-      type: "object",
-      properties: {},
-    };
-  return parameters.type === "object" && !parameters.properties
-    ? { ...parameters, properties: {} }
-    : parameters;
-}
-
-/**
- * Normalize one Responses-API tool entry to the flat `{type, name, description,
- * parameters}` shape (accepting either that shape or a nested Chat-Completions
- * `{function: {...}}` shape as input), mutating it in place. Returns `null` for
- * an entry with no resolvable name, which the caller drops.
- */
-function normalizeResponsesToolEntry(t: unknown): Record<string, unknown> | null {
-  if (!isPlainRecord(t)) return null;
-  const toolObj = t;
-  const fn = isPlainRecord(toolObj.function) ? toolObj.function : null;
-  const name = pickToolStringField(toolObj, fn, "name").trim();
-  if (!name) return null;
-  const description = pickToolStringField(toolObj, fn, "description");
-  const parameters = resolveToolParameters(toolObj, fn);
-  for (const k of Object.keys(toolObj)) delete toolObj[k];
-  toolObj.type = "function";
-  toolObj.name = name.slice(0, MAX_TOOL_NAME_LEN);
-  if (description) toolObj.description = description;
-  toolObj.parameters = parameters;
-  return toolObj;
 }
 
 /** Whether a Responses-API reasoning item carries plaintext in `content` or `summary`. */
@@ -278,12 +224,7 @@ export function sanitizeResponsesBody(body: Record<string, unknown>): void {
 
   normalizeResponsesTokenFields(body);
   normalizeResponsesReasoningField(body);
-
-  if (Array.isArray(body.tools)) {
-    body.tools = body.tools
-      .map((t: unknown) => normalizeResponsesToolEntry(t))
-      .filter((t: Record<string, unknown> | null): t is Record<string, unknown> => t !== null);
-  }
+  normalizeResponsesTools(body);
 
   if (Array.isArray(body.input)) {
     body.input = body.input.filter(shouldKeepResponsesInputItem);
@@ -426,7 +367,8 @@ export class OpencodeExecutor extends BaseExecutor {
     if (context) context.session = value;
     else this._sessionFallback = value;
   }
-  private _surface = () => surfaceFromBaseUrl(this.config?.baseUrl);
+  private _surface = (credentials?: ProviderCredentials | null) =>
+    surfaceForBaseUrls(credentials?.providerSpecificData?.baseUrl, this.config?.baseUrl);
 
   /** Free-tier retry context: the request-scoped contract state the retry helper needs. */
   private freeTierRetryCtx(input: ExecuteInput) {
@@ -434,7 +376,7 @@ export class OpencodeExecutor extends BaseExecutor {
     // request body, so read it back from there instead of a shared field.
     const attempt = attemptFor(input.body);
     return {
-      surface: this._surface(),
+      surface: this._surface(input.credentials),
       provider: this.provider,
       requestFormat: this._requestFormat,
       clientSession: this._clientSession,
@@ -1557,15 +1499,16 @@ export class OpencodeExecutor extends BaseExecutor {
     credentials: ProviderCredentials | null = null
   ) {
     void urlIndex;
-    void credentials;
-
-    // Off, unpublished or invalid: the registered base URL. A gated free-tier request keeps
-    // the inference contract's constant and never consults the catalog.
+    const surface = this._surface(credentials);
+    const customBase = credentialBaseUrlOverride(credentials?.providerSpecificData?.baseUrl);
+    // Off, unpublished or invalid: the registered base URL (or operator override).
+    // A gated free-tier request keeps the inference contract's constant and never consults the catalog.
     const base =
-      Boolean(model) && isGatedFreeTierRequest(this._surface(), this.provider, model)
+      Boolean(model) && isGatedFreeTierRequest(surface, this.provider, model)
         ? freeTierDispatchBase()
-        : (getPublishedBaseUrl(this.provider) ?? this.config.baseUrl);
-    return opencodeEndpointUrl(this._requestFormat, this._surface(), base, model, stream);
+        : (customBase ?? getPublishedBaseUrl(this.provider, model) ?? this.config.baseUrl);
+    const requestFormat = this._requestFormat ?? resolveOpencodeTargetFormat(this.provider, model);
+    return opencodeEndpointUrl(requestFormat, surface, base, model, stream);
   }
 
   /**
@@ -1593,8 +1536,8 @@ export class OpencodeExecutor extends BaseExecutor {
     // A gated request rides buildUrl() to the anonymous /inference lane, which since
     // 2026-10-21 answers 403 "Model access is disabled" to a real API key while serving
     // `Bearer public` — the credential flips with the lane; see opencodeFreeTierContract.ts.
-    const gatedScope =
-      Boolean(model) && isGatedFreeTierRequest(this._surface(), this.provider, model);
+    const surface = this._surface(credentials);
+    const gatedScope = Boolean(model) && isGatedFreeTierRequest(surface, this.provider, model);
     const freeTier = gatedScope ? resolveFreeTierCredential() : null;
     // #8467: honor Extra API Keys rotation via BaseExecutor.resolveEffectiveKey.
     // Fall back to accessToken only when no apiKey/extras resolve to a key.
@@ -1607,7 +1550,7 @@ export class OpencodeExecutor extends BaseExecutor {
         headers["x-api-key"] = key;
       } else if (this.usesZenApiKeyAuth()) {
         applyZenResponsesAuth(headers, key, gatedScope);
-      } else if (isGoGeminiWire(this._requestFormat, this._surface())) {
+      } else if (isGoGeminiWire(this._requestFormat, surface)) {
         headers["x-goog-api-key"] = key;
       } else {
         headers["Authorization"] = `Bearer ${key}`;
@@ -1645,7 +1588,7 @@ export class OpencodeExecutor extends BaseExecutor {
       forwardOpencodeClientHeaders(headers, clientHeaders ?? {}, {
         synthesizeRequestId: true,
         cliDefaults,
-        keepAgentUserAgent: this._surface() === "go" && !gatedScope, // #15311
+        keepAgentUserAgent: surface === "go" && !gatedScope, // #15311
         sessionBody: projectOpencodeSessionBody(body),
         reencodeSession: gatedScope,
         v2Fingerprint,
@@ -1745,7 +1688,7 @@ export class OpencodeExecutor extends BaseExecutor {
     const prepared = prepareFreeTierRequest(
       modifiedBody,
       this._requestFormat ?? resolveOpencodeTargetFormat(this.provider, model),
-      this._surface(),
+      this._surface(credentials),
       this.provider,
       model,
       this._clientSession,

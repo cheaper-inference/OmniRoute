@@ -53,51 +53,51 @@ export function parseProxyFamily(value: unknown): ProxyFamily {
 
 ---
 
-## Zašto postoji
+## Зашто постоји
 
-Uvedeno u PR-u [#3777](https://github.com/diegosouzapw/OmniRoute/pull/3777). Problemi koji su motivisali ovu funkcionalnost:
+Уведено у PR [#3777](https://github.com/cheaper-inference/OmniRoute/pull/3777). Проблеми мотивације:
 
-| Problem                                             | Šta direktiva rešava                                                                                                                                                                                                                                                                                                                                                                       |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Curenje izlaza koji podržava samo IPv6 ka IPv4**  | Kada host proksija ima i A i AAAA zapise (ili operativni sistem daje prednost IPv4 protokolu), Happy Eyeballs može uspostaviti izlaznu vezu preko IPv4 čak i kada nameravate da koristite putanju isključivo preko IPv6. Vezivanje za `ipv6` uklanja to curenje.                                                                                                                           |
-| **Opozivanje zbog anomalije deljenog izlaza**       | Provajderi sa rotacijom (codex/openai) opozivaju tokene kada veliki broj naloga izlazi preko **iste** IP adrese pri velikom obimu saobraćaja. Kontrola familije izlaza doprinosi zadržavanju naloga na zasebnim, predvidljivim izlaznim putanjama (pogledajte [`src/lib/proxyEgress.ts`](../../src/lib/proxyEgress.ts) za dijagnostiku izlazne IP adrese koja se koristi zajedno sa ovim). |
-| **Deterministički izlaz za usklađenost/testiranje** | Kada morate da garantujete da saobraćaj izlazi preko određene familije, `auto` nije dovoljan.                                                                                                                                                                                                                                                                                              |
+| Проблем                                         | Шта директива поправља                                                                                                                                                                                                                                                                                                                           |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **IPv6-only излаз цури у IPv4**                 | Када прокси хост има и А и AAAA записе (или OS преферира IPv4), Хаппи Еиебаллс може бирати преко IPv4 чак и када намеравате IPv6-only путању. Качењем `ipv6` уклања се то цурење.                                                                                                                                                                |
+| **Опозив аномалије заједничког излаза**         | Ротирајући провајдери (codex/openai) опозивају токене када многи налози излазе кроз** исто** IP при великој јачини звука. Контрола излазне породице је део вођења налога на различитим, предвидљивим излазним путањама (погледајте [`src/lib/proxyEgress.ts`](../../src/lib/proxyEgress.ts) за излазну ИП дијагностику која се упарује са овим). |
+| **Детерминистички излаз за compliance/testing** | Када морате да гарантујете саобраћај на одређеној породици, `auto` није довољна.                                                                                                                                                                                                                                                                 |
 
-Direktiva je namerno definisana **po proksiju**, a ne globalno — različiti proksiji u vašem skupu mogu imati različite politike.
+Директива је намерно** по пуномоћнику** , а не глобални — различити проксији у вашем базену могу имати различите смернице.
 
 ---
 
 ## Три вредности
 
-| Вредност | Ознака у корисничком интерфејсу | Понашање                                                                                                                                                                   |
-| -------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auto`   | `Аутоматски (двоструки стек)`   | ОС бира фамилију. За хост проксија задат IP литералом, фамилија је својствена самом литералу; за име хоста, обе фамилије испуњавају услове. Ово је подразумевана вредност. |
-| `ipv4`   | `Само IPv4`                     | Ограничава везу на IPv4. Безбедно одбија повезивање ако хост проксија нема IPv4 (A) запис.                                                                                 |
-| `ipv6`   | `Само IPv6`                     | Ограничава везу на IPv6. Безбедно одбија повезивање ако хост проксија нема IPv6 (AAAA) запис.                                                                              |
+| Валуе  | UI лабел            | Понашање                                                                                                                                                      |
+| ------ | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto` | `Auto (dual-stack)` | OS бира породицу. За хост прокси сервера ИП-литерала, породица је суштинска за литерал; за име домаћина, обе породице су квалификоване. Ово је подразумевано. |
+| `ipv4` | `IPv4 only`         | Закачи везу на IPv4. Неуспешно затварање ако прокси хост нема IPv4 (А) запис.                                                                                 |
+| `ipv6` | `IPv6 only`         | Закачи везу на IPv6. Неуспешно затварање ако прокси хост нема IPv6 (AAAA) запис.                                                                              |
 
-Ниске корисничког интерфејса налазе се у `src/i18n/messages/en.json` (`labelFamily`, `familyAuto`, `familyIpv4`, `familyIpv6`, `familyHint`).
+UI стрингови живе у `src/i18n/messages/en.json` (`labelFamily`, `familyAuto`, `familyIpv4`, `familyIpv6`, `familyHint`).
 
 ---
 
-## Како се конфигурише
+## Како да га конфигуришете
 
-### Контролна табла
+### Дасхбоард
 
-Селектор се налази у обрасцу за прокси на картици **Скуп проксија**:
+Селектор је у прокси облику** Проки Поол** картица:
 
-1. Отворите **Контролна табла → Подешавања → Прокси → Скуп проксија**
+1. Отвори** Дасхбоард → Сеттингс → проки → проки поол**
 2. Додајте или измените прокси
-3. Подесите падајућу листу **IP фамилија** на `Аутоматски (двоструки стек)`, `Само IPv4` или `Само IPv6`
-4. Сачувајте
+3. Подесите**IP фамили** падајући мени на `Auto (dual-stack)`, `IPv4 only` или `IPv6 only`
+4. Сачувај
 
 Контролу приказује `ProxyRegistryManager.tsx` (монтиран у `proxy/ProxyPoolTab.tsx`).
 
 ### API
 
-Поље `family` део је корисног садржаја за креирање/ажурирање регистра проксија, а валидирају га `createProxyRegistrySchema` / `updateProxyRegistrySchema` (`src/shared/validation/schemas.ts`) и обрађују `POST` / `PATCH /api/v1/management/proxies`:
+Поље `family` је део корисних оптерећења create/update регистра проксија, које потврђује `createProxyRegistrySchema` / `updateProxyRegistrySchema` (`src/shared/validation/schemas.ts`) и њиме рукује `POST` / `PATCH /api/v1/management/proxies`:
 
 ```bash
-# Креирај прокси који користи само IPv6
+# Create an IPv6-only proxy
 curl -X POST http://localhost:20128/api/v1/management/proxies \
   -H "Content-Type: application/json" \
   -d '{
@@ -108,15 +108,15 @@ curl -X POST http://localhost:20128/api/v1/management/proxies \
     "family": "ipv6"
   }'
 
-# Промени постојећи прокси тако да користи само IPv4
+# Change an existing proxy to IPv4-only
 curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   -H "Content-Type: application/json" \
   -d '{ "id": "proxy-uuid-here", "family": "ipv4" }'
 ```
 
-Исто поље прихвата и угнежђени објекат конфигурације проксија који се користи за уносе узводног проксија (`upstream_proxy_config.family`, погледајте [Модел података](#data-model)).
+Исто поље прихвата и инлине проки цонфиг објекат који се користи за упстреам-проки уносе (`upstream_proxy_config.family`, погледајте [модел података](#data-model) ).
 
-За остатак API-ја за CRUD операције и доделу проксија погледајте [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md).
+За остатак проксија CRUD/assignment API погледајте [PROXY_GUIDE.мд](../ops/PROXY_GUIDE.md).
 
 ---
 

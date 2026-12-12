@@ -29,32 +29,32 @@ export default definePlugin({
 
 ### `definePlugin(def: PluginDefinition): Plugin`
 
-ડિફૉલ્ટ મૂલ્યો સાથે Plugin ઑબ્જેક્ટ બનાવતું ફૅક્ટરી ફંક્શન.
+ફેક્ટરી ફંક્શન કે જે ડિફોલ્ટ સાથે પ્લગઇન ઑબ્જેક્ટ બનાવે છે.
 
-**પેરામીટર્સ:**
+**પરિમાણો:**
 
-- `name` (string, આવશ્યક) — kebab-caseમાં Pluginનું નામ
-- `priority` (number, વૈકલ્પિક, ડિફૉલ્ટ: 100) — ઓછું મૂલ્ય ધરાવતું પહેલાં ચાલે છે
-- `enabled` (boolean, વૈકલ્પિક, ડિફૉલ્ટ: true) — સક્ષમ સ્થિતિમાં શરૂ કરવું?
-- `onRequest` (function, વૈકલ્પિક) — chat handler પહેલાં ચાલે છે
-- `onResponse` (function, વૈકલ્પિક) — chat handler પછી ચાલે છે
-- `onError` (function, વૈકલ્પિક) — handlerમાં ભૂલ થાય ત્યારે ચાલે છે
+- કબાબ-કેસમાં`name` (સ્ટ્રિંગ, જરૂરી) — પ્લગઇન નામ
+- `priority` (નંબર, વૈકલ્પિક, ડિફોલ્ટ: 100) — લોઅર પ્રથમ ચાલે છે
+- `enabled` (બુલિયન, વૈકલ્પિક, ડિફોલ્ટ: સાચું) — પ્રારંભ સક્ષમ છે?
+- `onRequest` (કાર્ય, વૈકલ્પિક) — ચેટ હેન્ડલર પહેલાં ચાલે છે
+- `onResponse` (ફંક્શન, વૈકલ્પિક) — ચેટ હેન્ડલર પછી ચાલે છે
+- `onError` (કાર્ય, વૈકલ્પિક) — હેન્ડલર ભૂલ પર ચાલે છે
 
 ### `blockRequest(response?): BlockingHookResult`
 
-વિનંતીને અવરોધો અને વૈકલ્પિક રીતે કસ્ટમ પ્રતિસાદ પરત કરો.
+વિનંતીને અવરોધિત કરો અને વૈકલ્પિક રીતે કસ્ટમ પ્રતિસાદ પરત કરો.
 
 ```ts
 onRequest: (ctx) => {
-  if (!ctx.headers["authorization"]) {
-    return blockRequest({ error: "Unauthorized", status: 401 });
+  if (!ctx.headers?.["x-client-team"]) {
+    return blockRequest({ error: "Missing x-client-team header", status: 400 });
   }
 };
 ```
 
 ### `modifyBody(body): PluginResult`
 
-વિનંતી provider સુધી પહોંચે તે પહેલાં તેની bodyમાં ફેરફાર કરો.
+પ્રદાતા સુધી પહોંચે તે પહેલાં વિનંતીના મુખ્ય ભાગમાં ફેરફાર કરો.
 
 ```ts
 onRequest: (ctx) => {
@@ -64,7 +64,7 @@ onRequest: (ctx) => {
 
 ### `addMetadata(metadata): PluginResult`
 
-વિનંતીના context સાથે metadata જોડો.
+વિનંતી સંદર્ભમાં મેટાડેટા જોડો.
 
 ```ts
 onRequest: (ctx) => {
@@ -72,17 +72,20 @@ onRequest: (ctx) => {
 };
 ```
 
-## Plugin Context (`PluginContext`)
+## પ્લગઇન સંદર્ભ (`PluginContext`)
 
-| ફીલ્ડ       | પ્રકાર                    | વર્ણન                          |
-| ----------- | ------------------------- | ------------------------------ |
-| `requestId` | `string`                  | વિનંતીનું અનન્ય ઓળખચિહ્ન       |
-| `model`     | `string`                  | વિનંતી કરાયેલા modelનું નામ    |
-| `provider`  | `string`                  | લક્ષ્ય provider ID             |
-| `body`      | `Record<string, unknown>` | વિનંતીની body                  |
-| `headers`   | `Record<string, string>`  | વિનંતીના headers               |
-| `metadata`  | `Record<string, unknown>` | ફેરફાર કરી શકાય તેવું metadata |
-| `timestamp` | `number`                  | વિનંતીનો timestamp             |
+| ક્ષેત્ર      | પ્રકાર                    | વર્ણન                         |
+| ------------ | ------------------------- | ----------------------------- |
+| `requestId`  | `string`                  | અનન્ય વિનંતી ઓળખકર્તા         |
+| `model`      | `string`                  | મોડેલ નામની વિનંતી કરી        |
+| `provider`   | `string`                  | લક્ષ્ય પ્રદાતા ID             |
+| `body`       | `Record<string, unknown>` | શરીરની વિનંતી કરો             |
+| `headers`    | `Record<string, string>`  | મથાળાની વિનંતી કરો (નોંધ જુઓ) |
+| `metadata`   | `Record<string, unknown>` | પરિવર્તનશીલ મેટાડેટા          |
+| `timestamp`  | `number`                  | ટાઇમસ્ટેમ્પની વિનંતી કરો      |
+| `apiKeyInfo` | `object` (વૈકલ્પિક)       | API કી મેટાડેટા (નોંધ જુઓ)    |
+
+સંદર્ભ ક્યારેય ક્લાયંટના ઓળખપત્રોને વહન કરતું નથી: `authorization`, `x-api-key`, `proxy-authorization` અને `cookie` હેડરો દૂર કરવામાં આવે છે (કોઈપણ કેસીંગ), અને `apiKeyInfo` કીના મેટાડેટા (જેમ કે `id`, `name` અને `scopes`) રાખે છે પરંતુ કી મૂલ્ય અથવા તેની ફિંગરપ્રિન્ટ `src/lib/plugins/hooks.ts` `redactPluginContext()` માં નહીં. આ `onRequest`, `onResponse` અને `onError` પર લાગુ થાય છે.
 
 ## Manifest (`plugin.json`)
 
@@ -140,17 +143,26 @@ Hooksને પ્રાથમિકતા સાથે ગોઠવી શક�
 
 ## પરવાનગી સિસ્ટમ
 
-પ્લગિન્સ સેન્ડબોક્સ કરેલા VM સંદર્ભમાં ચાલે છે. બાહ્ય સંસાધનોની ઍક્સેસ માટે સ્પષ્ટ પરવાનગીઓ જરૂરી છે:
+મૂળભૂત રીતે પ્લગઈનો છે** સેન્ડબોક્સ નથી** . દરેક સક્રિય પ્લગઇન એક અલગ, સામાન્ય Node.js ચાઇલ્ડ પ્રોસેસ ( `src/lib/plugins/loader.ts` માં`loadPlugin()` ) તરીકે OmniRoute તરીકે સમાન ઓપરેટિંગ-સિસ્ટમ વપરાશકર્તા હેઠળ ચાલે છે, જેમાં કોઈ VM સંદર્ભ અને કોઈ Node.js પરવાનગી ફ્લેગ નથી. પ્લગઇન કોડ `node:fs`, `node:child_process`, `fetch` અને દરેક અન્ય Node.js API ઉપયોગ કરી શકે છે: તે OmniRoute વપરાશકર્તા (ડેટા ડિરેક્ટરી સહિત) કોઈપણ ફાઇલ વાંચી અને લખી શકે છે, પ્રોગ્રામ ચલાવી શકે છે અને નેટવર્ક સુધી પહોંચી શકે છે.
 
-| પરવાનગી      | જેની મંજૂરી આપે છે                                           |
-| ------------ | ------------------------------------------------------------ |
-| `network`    | `fetch`, `AbortController`, `Headers`, `Request`, `Response` |
-| `file-read`  | `fs.readFile`, `fs.readdir`, `fs.stat`                       |
-| `file-write` | `fs.writeFile`, `fs.mkdir`, `fs.rm`                          |
-| `env`        | માત્ર-વાંચન માટેનો `process.env` પ્રોક્સી                    |
-| `exec`       | `child_process.exec`, `child_process.execSync`               |
+મેનિફેસ્ટનો `requires.permissions` `network`, `file-read`, `file-write`, `env` અને `exec` સ્વીકારે છે. ડિફૉલ્ટ સેટિંગ્સ સાથે માત્ર `env` રનટાઇમ પર અસર કરે છે.
 
-પરવાનગી વિના, સંબંધિત ગ્લોબલ્સ સેન્ડબોક્સમાં ઉપલબ્ધ હોતા જ નથી.
+### ઑપ્ટ-ઇન પરવાનગી મોડલ (`PLUGIN_PERMISSION_MODEL_ENABLED`)
+
+`PLUGIN_PERMISSION_MODEL_ENABLED` લક્ષણ ધ્વજ (શ્રેણી `security`,** મૂળભૂત રીતે બંધ** ) દરેક પ્લગઇન પ્રક્રિયાને [Node.js પરવાનગી મોડલ](https://nodejs.org/api/permissions.html) સાથે શરૂ કરે છે (`--permission`, દરેક સપોર્ટેડ Node.js લાઇન દ્વારા સ્વીકારવામાં આવે છે: 22.22 +, 24 અને 26). ફ્લેગ્સ મેનિફેસ્ટમાંથી `src/lib/plugins/permissionModel.ts` માં `buildPermissionModelArgs()` દ્વારા બનાવવામાં આવે છે. જ્યારે પ્લગઇન સક્રિય થાય છે ત્યારે ધ્વજ વાંચવામાં આવે છે, તેથી તે ફેરફાર પછી સક્રિય થયેલા પ્લગિન્સને લાગુ પડે છે; તેને લાગુ કરવા માટે ચાલી રહેલ પ્લગઇનને નિષ્ક્રિય અને સક્રિય કરો.
+
+પ્લગઇન ડેટા ડિરેક્ટરી પ્લગઇન રૂટની બાજુમાં `plugin-data/<plugin-name>` છે (`~/.omniroute/plugin-data/<plugin-name>` બાય ડિફોલ્ટ, `getPluginDataDir()`). ધ્વજ ચાલુ રાખીને, તેનો પાથ પ્લગઇનને `PLUGIN_DATA_DIR` તરીકે પસાર થાય છે.
+
+| પરવાનગી      | ફ્લેગ ઓફ (ડિફોલ્ટ)                                                                                                                                                                                                                     | ધ્વજ ચાલુ કરો                                                                                                                                                                                                                                           |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (કોઈ નહીં)   | OmniRoute વપરાશકર્તાના સંપૂર્ણ વિશેષાધિકારો.                                                                                                                                                                                           | ફાઇલ ફક્ત પ્લગઇન ડિરેક્ટરીમાં જ વાંચે છે. કોઈ ફાઈલ લખતી નથી, કોઈ ચાઈલ્ડ પ્રોસેસ નથી, કોઈ વર્કર થ્રેડ નથી, કોઈ મૂળ એડઓન્સ નથી, WASI નથી.                                                                                                                 |
+| `env`        | પ્લગઇન પ્રક્રિયા `PORT`, `HOSTNAME`, `TZ` અને `TMPDIR` પણ મેળવે છે. તેના વિના, તે માત્ર `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` અને `PLUGIN_NAME` (વત્તા Windows પર `SystemRoot` અને `windir` ) મેળવે છે. | ધ્વજવંદન સાથે સમાન.                                                                                                                                                                                                                                     |
+| `file-read`  | કોઈ નહીં (ફક્ત ઘોષણા).                                                                                                                                                                                                                 | પ્લગઇન ડેટા ડિરેક્ટરી પણ વાંચી શકાય તેવી બની જાય છે (જો ખૂટે છે તો તે બનાવવામાં આવે છે).                                                                                                                                                                |
+| `file-write` | કોઈ નહીં (ફક્ત ઘોષણા).                                                                                                                                                                                                                 | પ્લગઇન ડેટા ડાયરેક્ટરી વાંચી શકાય તેવી અને લખી શકાય તેવી બને છે (`--allow-fs-write`). બીજું કંઈ લખી શકાય એવું નથી.                                                                                                                                      |
+| `exec`       | કોઈ નહીં (ફક્ત ઘોષણા).                                                                                                                                                                                                                 | બાળ પ્રક્રિયાઓને મંજૂરી છે (`--allow-child-process`). Node.js `NODE_OPTIONS` દ્વારા ચાઈલ્ડ Node.js પ્રક્રિયાઓને પરવાનગી ફ્લેગ્સ પસાર કરે છે, પરંતુ અન્ય કોઈપણ પ્રોગ્રામ પ્રતિબંધો વિના ચાલે છે, તેથી `exec` અસરકારક રીતે ફાઈલ-સિસ્ટમ મર્યાદાઓ ઉઠાવે છે. |
+| `network`    | કોઈ નહીં (ફક્ત ઘોષણા).                                                                                                                                                                                                                 | કોઈ નહિ. Node.js પરવાનગી મોડલ આઉટબાઉન્ડ નેટવર્ક ઍક્સેસને પ્રતિબંધિત કરતું નથી, તેથી `network` એક ઘોષણા તરીકે રહે છે અને તેને ક્યારેય લાગુ કરવામાં આવતું નથી.                                                                                            |
+
+ધ્વજને બ્રેક્સ પ્લગઇન્સ પર ચાલુ કરવાથી જે ફાઇલો તેમની પોતાની ડાયરેક્ટરી બહાર વાંચે છે (ઉદાહરણ તરીકે પેરેન્ટ `node_modules` માંથી ઉકેલાયેલ મોડ્યુલ), તેમની ડેટા ડાયરેક્ટરી સિવાય ગમે ત્યાં લખો, અથવા `exec` જાહેર કર્યા વિના પ્રક્રિયાઓ ફેલાવો. પ્લગઇન પરના ધ્વજ સાથે પણ નેટવર્ક એક્સેસ રાખે છે અને OmniRoute વપરાશકર્તા તરીકે ચાલે છે, તેથી ફક્ત તે જ પ્લગઇન્સ ઇન્સ્ટોલ કરો જેના સ્ત્રોત પર તમે વિશ્વાસ કરો છો.
 
 ## કૉન્ફિગ સ્કીમા
 
@@ -194,7 +206,7 @@ Hooksને પ્રાથમિકતા સાથે ગોઠવી શક�
 
 ## ઉદાહરણો
 
-### વિનંતી લૉગર
+### લોગરની વિનંતી કરો
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";
@@ -218,9 +230,9 @@ export default definePlugin({
   name: "rate-limiter",
   priority: 10,
   onRequest: async (ctx) => {
-    const key = ctx.headers["x-api-key"] || "anonymous";
+    const key = ctx.apiKeyInfo?.id || "anonymous";
     const now = Date.now();
-    const window = 60000; // 1 મિનિટ
+    const window = 60000; // 1 minute
     const maxRequests = 100;
 
     const timestamps = (requests.get(key) || []).filter((t) => t > now - window);
@@ -234,7 +246,7 @@ export default definePlugin({
 });
 ```
 
-### પ્રતિસાદ ટ્રાન્સફોર્મર
+### પ્રતિભાવ ટ્રાન્સફોર્મર
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";

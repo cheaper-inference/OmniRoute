@@ -17,7 +17,10 @@
  * `open-sse/translator/request/gemini-to-openai.ts`.
  */
 
-import { createGeminiToolCallIdPairing } from "@omniroute/open-sse/translator/helpers/geminiToolCallIds.ts";
+import {
+  createGeminiToolCallIdPairing,
+  createStableGeminiCallIdFactory,
+} from "@omniroute/open-sse/translator/helpers/geminiToolCallIds.ts";
 import { geminiFunctionParameters } from "@omniroute/open-sse/translator/helpers/geminiFunctionParameters.ts";
 
 interface GeminiFunctionCall {
@@ -93,13 +96,6 @@ export interface InternalChatBody {
   tools?: InternalTool[];
 }
 
-let toolCallSeq = 0;
-
-function newToolCallId(): string {
-  toolCallSeq += 1;
-  return `call_${Date.now()}_${toolCallSeq}_${Math.random().toString(36).slice(2, 8)}`;
-}
-
 /**
  * Convert a single Gemini `content` entry into internal messages.
  *
@@ -122,7 +118,7 @@ function convertContent(
     if (part.functionResponse) {
       const fr = part.functionResponse;
       const payload =
-        fr.response && "result" in fr.response ? fr.response.result : fr.response ?? {};
+        fr.response && "result" in fr.response ? fr.response.result : (fr.response ?? {});
       toolMessages.push({
         role: "tool",
         tool_call_id: toolCallIds.responseId(fr),
@@ -228,7 +224,9 @@ export function convertGeminiToInternal(
 
   // Convert contents to messages (text + tool calls + tool responses)
   if (geminiBody.contents) {
-    const toolCallIds = createGeminiToolCallIdPairing(newToolCallId);
+    const toolCallIds = createGeminiToolCallIdPairing(
+      createStableGeminiCallIdFactory(geminiBody.contents)
+    );
     for (const original of geminiBody.contents) {
       for (const { content, coLocated } of splitFunctionResponses(original)) {
         toolCallIds.beginContent(content);

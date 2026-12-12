@@ -5,17 +5,16 @@
 ---
 
 > **Leagan:** v3.8.51
-> **Nuashonraithe go deireanach:** 2026-06-28
-> **Lucht léitheoireachta:** Innealtóirí atá ag cur le OmniRoute nó ag tógáil comhtháthuithe air.
+> **Lucht léitheoireachta:** Innealtóirí a chuireann le OmniRoute nó a chruthaíonn comhtháthuithe anuas air.
 >
-> Le haghaidh léaráidí ardleibhéil den ailtireacht agus an réasúnaíocht taobh thiar de gach fochóras, léigh
-> [ARCHITECTURE.md](./ARCHITECTURE.md). Le haghaidh mionléargais ar fhochórais aonair
+> Chun léaráidí ailtireachta ardleibhéil agus an réasúnaíocht taobh thiar de gach fochóras a léamh,
+> féach ar [ARCHITECTURE.md](./ARCHITECTURE.md). Chun mionanailísí ar fhochórais aonair
 > (Auto Combo, freastalaí MCP, freastalaí A2A, Skills, Memory, Cloud Agents, Resilience,
-> Compression, etc.) féach ar a gcomhaid thiomnaithe sa chomhadlann `docs/` seo.
+> Compression, srl.) a léamh, féach ar na comhaid thiomnaithe sa chomhadlann `docs/`.
 
 Déanann an comhad seo cur síos ar **a bhfuil sa stór inniu** ionas gur féidir le hinnealtóir nua
-an crann a nascleanúint, srathú an ama rite a thuiscint, agus fios a bheith aige cá háit le cód a chur
-gan modúil nua a cheapadh.
+crann na gcomhad a nascleanúint, na sraitheanna rite a thuiscint, agus fios a bheith aige cá háit le cód a chur leis
+gan modúil nua a chumadh.
 
 ---
 
@@ -454,66 +453,67 @@ Roinn i bhfochomhadlanna dírithe:
   `Header.tsx`; téann deilbhíní trí `Icon.tsx` agus `constants/iconMap.ts`. Féach
   `docs/architecture/DESIGN_SYSTEM.md`.
 
-## 4. `open-sse/` — spás oibre an innill sruthaithe
+## 4. `open-sse/` — Spás oibre an innill sruthaithe
 
-Spás oibre npm ar leith a fhoilsítear mar `@omniroute/open-sse`. Tá sé freagrach as
-próiseáil iarratas, forghníomhaitheoirí, aistritheoirí, seirbhísí, an trasfhoirmeoir agus an freastalaí MCP.
+Spás oibre npm ar leith a fhoilsítear mar `@omniroute/open-sse`. Is leis a bhaineann próiseáil
+iarratas, forghníomhaitheoirí, aistritheoirí, seirbhísí, an trasfhoirmeoir agus an freastalaí MCP.
 
 ```
 open-sse/
 ├── index.ts                Easpórtálacha poiblí
-├── package.json            Manifest spás oibre
+├── package.json            Léiriú an spáis oibre
 ├── tsconfig.json
 ├── types.d.ts
-├── config/                  Cláir soláthraithe, próifílí ceanntásca, céannacht, …
-├── handlers/               Láimhseálaithe iarratas (comhrá, leabuithe, fuaim, íomhá, …)
-├── executors/              170 modúl forghníomhaitheora soláthraithe (aicmí forghníomhaitheora + cúntóirí in aghaidh an tsoláthraí)
+├── config/                 Cláir soláthraithe, próifílí ceanntásca, aitheantas, …
+├── handlers/               Láimhseálaithe iarratas (comhrá, leabaithe, fuaim, íomhá, …)
+├── executors/              170 modúl forghníomhaitheora soláthraithe (ranganna forghníomhaitheora + cúntóirí in aghaidh an tsoláthraí)
 ├── translator/             Tiontú formáide (OpenAI ↔ Claude ↔ Gemini ↔ Cursor ↔ Kiro)
 ├── transformer/            Trasfhoirmeoir srutha Responses API ↔ Chat Completions
-├── services/               80+ modúl seirbhíse (teaglamaí, cúltaca, cuótaí, céannacht, …)
+├── services/               80+ modúl seirbhíse (teaglamaí, cúltaca, cuótaí, aitheantas, …)
 ├── utils/                  Cúntóirí sruthaithe, cliant TLS, AWS SigV4, fáil trí sheachfhreastalaí, …
-└── mcp-server/             Freastalaí MCP (3 iompar, 33 scóip, 110 uirlis)
+└── mcp-server/             Freastalaí MCP (3 iompar, 33 raon feidhme, 110 uirlis)
 ```
 
 ### 4.1 `open-sse/handlers/`
 
-| Láimhseálaí             | Cuspóir                                                                                              |
-| ----------------------- | ---------------------------------------------------------------------------------------------------- |
-| `chatCore.ts`           | Príomhphíblíne comhrá (taisce, teorainn ráta, ródú teaglamaí, seoladh chuig an bhforghníomhaitheoir) |
-| `responsesHandler.ts`   | Pointe iontrála OpenAI Responses API                                                                 |
-| `embeddings.ts`         | Leabuithe                                                                                            |
-| `imageGeneration.ts`    | Giniúint íomhánna                                                                                    |
-| `audioSpeech.ts`        | Téacs-go-hurlabhra                                                                                   |
-| `audioTranscription.ts` | Urlabhra-go-théacs                                                                                   |
-| `videoGeneration.ts`    | Giniúint físeáin                                                                                     |
-| `musicGeneration.ts`    | Giniúint ceoil                                                                                       |
-| `rerank.ts`             | Athrangú                                                                                             |
-| `moderations.ts`        | Modhnóireacht                                                                                        |
-| `search.ts`             | Cuardach gréasáin                                                                                    |
-| `sseParser.ts`          | Parsálaí imeachtaí SSE                                                                               |
-| `usageExtractor.ts`     | Comhairimh chomharthaí a bhaint as sruthanna réamhtheachtacha                                        |
-| `responseSanitizer.ts`  | Torann sonrach don soláthraí a bhaint                                                                |
-| `responseTranslator.ts` | Nasc idir freagra an tsoláthraí agus an tsraith aistritheoirí                                        |
+| Láimhseálaí             | Cuspóir                                                                                             |
+| ----------------------- | --------------------------------------------------------------------------------------------------- |
+| `chatCore.ts`           | Príomhphíblíne comhrá (taisce, teorainn ráta, ródú teaglama, seoladh chuig an bhforghníomhaitheoir) |
+| `responsesHandler.ts`   | Pointe iontrála OpenAI Responses API                                                                |
+| `embeddings.ts`         | Leabaithe                                                                                           |
+| `imageGeneration.ts`    | Giniúint íomhánna                                                                                   |
+| `audioSpeech.ts`        | Téacs-go-hurlabhra                                                                                  |
+| `audioTranscription.ts` | Urlabhra-go-téacs                                                                                   |
+| `videoGeneration.ts`    | Giniúint físeáin                                                                                    |
+| `musicGeneration.ts`    | Giniúint ceoil                                                                                      |
+| `rerank.ts`             | Athrangú                                                                                            |
+| `moderations.ts`        | Modhnóireacht                                                                                       |
+| `search.ts`             | Cuardach gréasáin                                                                                   |
+| `sseParser.ts`          | Parsálaí imeachtaí SSE                                                                              |
+| `usageExtractor.ts`     | Comhair na dcomharthaí a bhaint as sruthanna réamhtheachtacha                                       |
+| `responseSanitizer.ts`  | Torann a bhaineann go sonrach leis an soláthraí a bhaint                                            |
+| `responseTranslator.ts` | Nasc idir freagra an tsoláthraí agus an tsraith aistritheoirí                                       |
 
 ### 4.2 `open-sse/executors/`
 
-170 modúl forghníomhaitheora barrleibhéil (`*.ts` lúide `base.ts`, `index.ts` agus tástálacha — is é `npm run check:docs-counts` a thomhaiseann an comhaireamh). Síneann gach aicme forghníomhaitheora `BaseExecutor` (`base.ts`),
-go díreach nó trí `DefaultExecutor` nó trí fhorghníomhaitheoir eile; is cúntóirí in aghaidh an tsoláthraí iad na modúil atá fágtha
-(scéimeanna uirlisí, cuibheoirí fetch/TTS, láimhseálaithe saincheisteanna). Áirítear ar na forghníomhaitheoirí:
+170 modúl forghníomhaitheora ardleibhéil (`*.ts` lúide `base.ts`, `index.ts` agus tástálacha — tomhaiseann
+`npm run check:docs-counts` an comhaireamh). Síneann gach rang forghníomhaitheora ó `BaseExecutor` (`base.ts`),
+go díreach nó trí `DefaultExecutor` nó trí fhorghníomhaitheoir eile; is cúntóirí in aghaidh an tsoláthraí iad na modúil
+atá fágtha (scéimeanna uirlisí, cuibheoirí fetch/TTS, láimhseálaithe corraitheachta). I measc na bhforghníomhaitheoirí tá:
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`,
 `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`,
 `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`,
 `pollinations`, `qoder`, `vertex`, `devin-desktop`, chomh maith le
-`claudeIdentity.ts`
-(cúntóir céannachta comhroinnte) agus `index.ts` (clár).
+`claudeIdentity.ts` (cúntóir comhroinnte aitheantais) agus `index.ts` (clár).
 
-> Nóta: Freastalaíonn `default.ts` ar sholáthraithe nach bhfuil liostaithe anseo agus úsáideann sé an forghníomhaitheoir cineálach atá comhoiriúnach le OpenAI. Tá catalóg iomlán na soláthraithe (394 soláthraí) lonnaithe in
+> Nóta: freastalaíonn `default.ts` ar sholáthraithe nach bhfuil liostaithe anseo, agus úsáideann sé an forghníomhaitheoir cineálach
+> atá comhoiriúnach le OpenAI. Tá catalóg iomlán na soláthraithe (477 soláthraí) in
 > `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
-Aistriúchán mol-agus-spóca (is é OpenAI an mol).
+Aistriú mol-agus-cainteoir (is é OpenAI an mol).
 
 - **9 n-aistritheoir iarratas** (`translator/request/`):
   `antigravity-to-openai`, `claude-to-gemini`, `claude-to-openai`,
@@ -521,35 +521,34 @@ Aistriúchán mol-agus-spóca (is é OpenAI an mol).
   `openai-to-cursor`, `openai-to-gemini`, `openai-to-kiro`.
 - **9 n-aistritheoir freagartha** (`translator/response/`):
   `claude-to-openai`, `cursor-to-openai`, `gemini-to-claude`, `gemini-to-openai`,
-  `kiro-to-openai`, `openai-responses`, `openai-to-antigravity`,
-  `openai-to-claude`.
+  `kiro-to-openai`, `openai-responses`, `openai-to-antigravity`, `openai-to-claude`.
 - **9 gcúntóir** (`translator/helpers/`):
   `claudeHelper`, `geminiHelper`, `geminiToolsSanitizer`, `maxTokensHelper`,
-  `openaiHelper`, `responsesApiHelper`, `schemaCoercion`, `toolCallHelper`, chomh maith le
-  tástálacha cúntóirí.
+  `openaiHelper`, `responsesApiHelper`, `schemaCoercion`, `toolCallHelper`, chomh maith
+  le tástálacha cúntóirí.
 - **Cúntóirí íomhánna** (`translator/image/sizeMapper.ts`).
-- Barrleibhéal: `bootstrap.ts`, `formats.ts`, `registry.ts`, `index.ts`.
+- Ardleibhéal: `bootstrap.ts`, `formats.ts`, `registry.ts`, `index.ts`.
 
 ### 4.4 `open-sse/transformer/`
 
 - `responsesTransformer.ts` — Tiontaire bunaithe ar `TransformStream` idir Responses API agus Chat
-  Completions (a úsáideann an catch-all don bhealach `responses/`).
+  Completions (a úsáideann an bealach catch-all `responses/`).
 
 ### 4.5 `open-sse/services/`
 
-Buaicphointí (an liosta iomlán faoi `open-sse/services/`):
+Buaicphointí (tá an liosta iomlán faoi `open-sse/services/`):
 
 | Ábhar                | Comhaid                                                                                                                                                                                                                                                  |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Ródú Combo           | `combo.ts` (22 straitéis), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                     |
 | Inneall Auto Combo   | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
-| Athléimneacht        | `accountFallback.ts` (fuarú + glasáil amach), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                                      |
+| Athléimneacht        | `accountFallback.ts` (tréimhse fhuaraithe + glasáil), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                              |
 | Cuótaí               | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
-| Taisce               | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
+| Taisceadh            | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
 | Faisnéis ródaithe    | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
 | Láimhseáil samhlacha | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
 | Comhbhrú             | `compression/` — sreangú iomlán an innill chomhbhrúite                                                                                                                                                                                                   |
-| Tocaine + seisiún    | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
+| Tócaine + seisiún    | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
 | Sraith / manifest    | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
 | IP / líonra          | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
 | Baisceanna           | `batchProcessor.ts`                                                                                                                                                                                                                                      |
@@ -557,17 +556,16 @@ Buaicphointí (an liosta iomlán faoi `open-sse/services/`):
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 n-uirlis uathúla** comhtháite i `server.ts` (45 uirlis chanónach i `schemas/tools.ts` +
-  modúil chuimhne, scileanna, scileanna GitHub, linnte, cearrbhachais,
-  breiseán, Notion, Obsidian, corpas áitiúil agus comhbhrú — an t-aontas
-  arna chomhaireamh ag `countUniqueMcpTools`).
-- **3 mhodh iompair**: stdio, HTTP Streamable, SSE.
-- **33 scóip** curtha i bhfeidhm ag am rite — an liosta bunúsach i `src/shared/constants/mcpScopes.ts`, is éard atá sa tacar iomlán aontas na scóipeanna a dhearbhaíonn gach modúl uirlise.
+- **110 uirlis uathúla** sreangaithe in `server.ts` (45 uirlis chanónacha in `schemas/tools.ts` +
+  modúil chuimhne, scileanna, scileanna GitHub, linnte, gamaithe, breiseán, Notion, Obsidian,
+  corpas áitiúil agus comhbhrú — comhaontar an t-aontas le `countUniqueMcpTools`).
+- **3 iompar**: stdio, HTTP Streamable, SSE.
+- **33 raon feidhme** curtha i bhfeidhm ag am rite — an bhunliosta in `src/shared/constants/mcpScopes.ts`, is é an tacar iomlán aontas na raonta feidhme a dhearbhaíonn gach modúl uirlise.
 - Tábla iniúchta: `mcp_tool_audit` (líonta ag `audit.ts`).
 - Comhaid: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`,
   `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`,
   `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`,
-  móide tástálacha faoi `__tests__/`.
+  chomh maith le tástálacha faoi `__tests__/`.
 - Féach ar [MCP-SERVER.md](../frameworks/MCP-SERVER.md) don chatalóg iomlán uirlisí.
 
 ### 4.7 `open-sse/config/`
@@ -579,18 +577,18 @@ Clárlanna soláthraithe (`providerRegistry.ts`, `providerModels.ts`,
 cúntóirí aitheantais (`codexIdentity.ts`, `codexInstructions.ts`,
 `anthropicHeaders.ts`, `antigravityUpstream.ts`, `antigravityModelAliases.ts`,
 `cliFingerprints.ts`, `toolCloaking.ts`, `defaultThinkingSignature.ts`),
-cúntóirí dintiúr (`credentialLoader.ts`, `codexClient.ts`), agus oiriúnóirí néil
-(`azureAi.ts`, `bedrock.ts`, `datarobot.ts`, `glmProvider.ts`,
+cúntóirí dintiúr (`credentialLoader.ts`, `codexClient.ts`), agus oiriúnóirí
+néil (`azureAi.ts`, `bedrock.ts`, `datarobot.ts`, `glmProvider.ts`,
 `maritalk.ts`, `oci.ts`, `petals.ts`, `runway.ts`, `sap.ts`, `watsonx.ts`,
 `ollamaModels.ts`, `errorConfig.ts`, `constants.ts`, `registryUtils.ts`).
 
 ### 4.8 `open-sse/utils/`
 
-Primitíbí sruthaithe agus cúntóirí soláthraithe: `stream.ts`, `streamHandler.ts`,
+Primitíveacha sruthaithe agus cúntóirí soláthraithe: `stream.ts`, `streamHandler.ts`,
 `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`,
 `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`,
 `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`,
-`cursorChecksum.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`,
+`cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`,
 `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`,
 `thinkTagParser.ts`, `urlSanitize.ts`, `usageTracking.ts`, `requestLogger.ts`,
 `progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`,
@@ -691,23 +689,28 @@ Eagraithe i 6 fhofhillteán de réir cuspóra.
   `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
   `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
   `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs`, chomh maith leis na huirlisí cúnta inléite amháin chun súil a choinneáil ar PRanna:
-  `ci-discriminate.sh` (a dhéanann sínithe seiceálacha teipthe PR a rangú mar chinn dá chuid féin / mar chinn
-  oidhreachtúla / mar chinn anaithnide i gcomparáid le PR tagartha nó leis an tsaincheist base-red) agus `audit-worktree.sh`
-  (comhaid shalacha, dromchlaí cosanta, dearbhuithe bainte, comhairimh choiscthe, tsconfiganna tmp
-  atá fágtha, ceann PR i gcomparáid leis an HEAD áitiúil — sula nglactar le PR oibrí).
+  `system-info.mjs`, chomh maith leis na cúntóirí inléite amháin chun PRanna a
+  mhaoirsiú, `ci-discriminate.sh` (síníonna seiceálacha teipthe PR a shórtáil
+  ina gcuid féin / oidhrithe / anaithnid i gcoinne PR tagartha nó na saincheiste
+  bonn-deirge) agus `audit-worktree.sh`
+  (comhaid athraithe, dromchlaí cosanta, dearbhuithe bainte, líon na
+  sochtuithe, comhaid chumraíochta sealadacha ts fágtha, ceann an PR i
+  gcomparáid le HEAD áitiúil — sula nglactar le PR oibrí).
 - **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
   `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
   `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
   `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
   `check-supported-node-runtime.ts`, `test-report-summary.mjs`.
+  Aimsíonn `check-deprecated-versions.mjs` leaganacha a chuirtear i leith
+  OmniRoute go sainráite (3.6.x agus níos luaithe). Déanann an seiceáil neamhaird
+  de dhátaí.
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
 - **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
   `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`, `i18n_autotranslate.py`,
+  `validate_translation.py`, `check_translations.py`,
   `untranslatable-keys.json`.
 - **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `migrate-env.mjs`, `dbsetup.js`.
+  `dbsetup.js`.
 
 ---
 

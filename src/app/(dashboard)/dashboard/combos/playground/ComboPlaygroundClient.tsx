@@ -11,6 +11,7 @@ import Badge from "@/shared/components/Badge";
 import Icon from "@/shared/components/Icon";
 import Select from "@/shared/components/Select";
 import { cn } from "@/shared/utils/cn";
+import { formatComboOptionLabel } from "./comboOptionLabel";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -42,7 +43,7 @@ interface Combo {
   name: string;
   strategy: string;
   targets: string;
-  isActive: boolean;
+  isActive?: boolean;
 }
 
 const formatTokens = (value: number) =>
@@ -140,7 +141,9 @@ export default function ComboPlaygroundClient() {
       {/* Configuration Panel */}
       <Card>
         <div className="p-4 space-y-4">
-          <h2 className="text-sm">{t("playgroundConfiguration")}</h2>
+          <h2 className="ci-heading" data-size="sm">
+            {t("playgroundConfiguration")}
+          </h2>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Combo Selector */}
@@ -152,7 +155,7 @@ export default function ComboPlaygroundClient() {
               placeholder={combos.length === 0 ? t("playgroundNoCombosConfigured") : undefined}
               options={combos.map((c) => ({
                 value: c.id,
-                label: `${c.name} (${c.strategy}, ${c.isActive ? t("active") : t("inactive")})`,
+                label: formatComboOptionLabel(c, { active: t("active"), inactive: t("inactive") }),
               }))}
             />
 
@@ -187,7 +190,9 @@ export default function ComboPlaygroundClient() {
           <Card>
             <div className="p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm">{t("playgroundRoutingPath")}</h2>
+                <h2 className="ci-heading" data-size="sm">
+                  {t("playgroundRoutingPath")}
+                </h2>
                 <div className="flex flex-wrap items-center gap-3 text-sm">
                   <span className="text-text-muted">
                     {t("playgroundStrategy")}: <strong>{result.strategy}</strong>
@@ -267,7 +272,7 @@ export default function ComboPlaygroundClient() {
           {result.warnings.length > 0 && (
             <Card>
               <div className="p-4 space-y-2">
-                <h3 className="text-sm text-warning">
+                <h3 className="ci-heading text-warning" data-size="sm">
                   {t("playgroundWarningCount", { count: result.warnings.length })}
                 </h3>
                 {result.warnings.map((w, i) => (
@@ -283,7 +288,7 @@ export default function ComboPlaygroundClient() {
           {result.errors.length > 0 && (
             <Card>
               <div className="p-4 space-y-2">
-                <h3 className="text-sm text-error">
+                <h3 className="ci-heading text-error" data-size="sm">
                   {t("playgroundErrorCount", { count: result.errors.length })}
                 </h3>
                 {result.errors.map((e, i) => (

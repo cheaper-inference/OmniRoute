@@ -12,7 +12,9 @@
     "dryRun": "[mô phỏng] sẽ: {action}",
     "cancelled": "Đã hủy.",
     "jsonOpt": "Xuất dưới dạng JSON",
-    "yesOpt": "Bỏ qua xác nhận"
+    "yesOpt": "Bỏ qua xác nhận",
+    "positiveIntegerRequired": "Giới hạn phải là số nguyên dương.",
+    "starHint": "★ OmniRoute là miễn phí. Nếu nó hữu ích, một ngôi sao sẽ giúp người khác tìm thấy nó: {url}"
   },
   "setup": {
     "title": "Thiết lập OmniRoute",
@@ -184,6 +186,18 @@
       "provider": "Lọc theo ID nhà cung cấp",
       "check": "Hiển thị hạn ngạch có khả dụng cho yêu cầu mới hay không"
     },
+    "agy": {
+      "description": "Hiển thị hạn ngạch cho tài khoản CLI AntiGraviity đã đăng nhập cục bộ",
+      "json": "Viết phản hồi hạn ngạch gốc dưới dạng JSON",
+      "error": {
+        "output": "Việc sử dụng phản trọng lực hỗ trợ văn bản và JSON. Sử dụng --output json cho JSON.",
+        "timeout_value": "Việc sử dụng phản trọng lực yêu cầu --timeout dương tính bằng mili giây.",
+        "not_found": "Phản lực hấp dẫn CLI (agy) không được tìm thấy trên PATH. Cài đặt nó tại https://antigravity.google/docs/cli/tutorial",
+        "timeout": "Đã hết thời gian tra cứu hạn ngạch phản trọng lực.",
+        "execution": "Không thể chạy cách sử dụng agy. {message}",
+        "signal": "Việc sử dụng agy đã bị gián đoạn bởi {signal}."
+      }
+    },
     "logs": {
       "description": "Hiển thị nhật ký các lệnh gọi yêu cầu",
       "limit": "Số mục nhật ký cần trả về (mặc định: 100)",
@@ -286,6 +300,7 @@
     "retentionOpt": "Chỉ giữ lại N bản sao lưu gần nhất",
     "passphrasePrompt": "Mật khẩu mã hóa:",
     "noPassphrase": "Cần có mật khẩu cho bản sao lưu được mã hóa.",
+    "restoreDecryptFailed": "Không thể giải mã {name} sao lưu (cụm mật khẩu sai hoặc tệp bị hỏng); không có gì thay đổi.",
     "cloudFailed": "Cảnh báo: tải lên đám mây không thành công. Bản sao lưu cục bộ đã được lưu.",
     "cloudUploaded": "Đã tải bản sao lưu lên đám mây: {url}",
     "auto": {
@@ -938,7 +953,31 @@
   "radar": {
     "description": "Kiểm tra và đồng bộ hóa các nguồn cấp danh mục Radar cục bộ",
     "status": "Hiển thị cài đặt Radar cục bộ và trạng thái bộ nhớ đệm nguồn cấp",
-    "sync": "Đồng bộ hóa danh mục, giới thiệu, ưu đãi và Intel thông qua máy chủ cục bộ"
+    "sync": "Đồng bộ hóa danh mục, giới thiệu, ưu đãi và Intel thông qua máy chủ cục bộ",
+    "star": {
+      "description": "Mở khóa bằng GitHub",
+      "statusOption": "Hiển thị trạng thái sao Radar địa phương",
+      "forgetOption": "Xóa ủy quyền sao Radar đã lưu",
+      "recheckOption": "Kiểm tra ngôi sao bằng thông tin đăng nhập GitHub đã lưu",
+      "jsonOption": "In kết quả dưới dạng JSON",
+      "prompt": "Mở khóa bằng GitHub. Nhập {userCode} tại {verificationUri}.",
+      "unlocked": "Đã mở khóa dưới dạng @{login}. Cảm ơn bạn vì ngôi sao.",
+      "unlockedStatus": "Radar đã được mở khóa.",
+      "locked": "Radar đã bị khóa. Chạy ngôi sao radar đa tuyến để mở khóa nó.",
+      "announced": "Radar sẽ yêu cầu một ngôi sao GitHub từ {enforceAfter}.",
+      "notRequired": "Radar hiện không yêu cầu ngôi sao GitHub.",
+      "forgotten": "Đã xóa ủy quyền sao radar.",
+      "not_starred": "Chúng tôi chưa thể tìm thấy ngôi sao của bạn. Gắn dấu sao cho kho lưu trữ, sau đó kiểm tra lại.",
+      "recheckHint": "Truy cập https://github.com/cheaper-inference/OmniRoute, sau đó chạy radar star --recheck đa tuyến.",
+      "expired": "ủy quyền GitHub đã hết hạn. Chạy lại lệnh.",
+      "denied": "ủy quyền GitHub đã bị từ chối.",
+      "tryLater": "Xác minh sao radar tạm thời không khả dụng. Hãy thử lại sau.",
+      "tokenInvalid": "Cho phép GitHub một lần nữa với ngôi sao radar đa hướng.",
+      "notConfigured": "đăng nhập GitHub không được định cấu hình trên máy chủ cục bộ.",
+      "loginRequired": "Chạy ngôi sao radar đa tuyến để ủy quyền cho GitHub.",
+      "conflictingOptions": "Chỉ chọn một trong số --status, --forget hoặc --recheck.",
+      "error": "Không thể hoàn tất việc mở khóa ngôi sao Radar."
+    }
   },
   "resilience": {
     "description": "Kiểm tra và quản lý các cơ chế phục hồi",
@@ -972,7 +1011,8 @@
       "description": "Quản lý cấu hình phục hồi",
       "threshold": "Ngưỡng lỗi",
       "resetTimeout": "Thời gian chờ đặt lại tính bằng ms",
-      "baseCooldown": "Thời gian chờ cơ sở tính bằng ms"
+      "baseCooldown": "Thời gian chờ cơ sở tính bằng ms",
+      "p2cLatencyWeight": "trọng số độ trễ p2c, 0 (tắt) đến 20"
     }
   },
   "nodes": {
@@ -1197,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "Viết cấu hình ngay cả khi OmniRoute chạy trong vùng chứa và mục tiêu không được gắn kết từ máy chủ",
+      "unknownTool": "Công cụ không xác định: {tool}. Được hỗ trợ: {tools}.",
+      "unreadable": "Không thể đọc {path}: {reason}. Không có gì được thay đổi. Sửa tập tin hoặc chỉnh sửa nó bằng tay.",
+      "failed": "Không thể cập nhật cấu hình máy khách: {reason}"
+    },
     "contexts": {
       "description": "Quản lý ngữ cảnh/hồ sơ máy chủ (add, use, list, show, remove, rename, export, import)"
+    },
+    "disconnect": {
+      "description": "Hướng khách hàng quay lại nhà cung cấp của chính nó mà không chạy OmniRoute (Claude Code, Codex)",
+      "alreadyDisconnected": "{tool} không được kết nối với OmniRoute. Không có gì để thay đổi.",
+      "done": "Đã ngắt kết nối {tool} khỏi OmniRoute. Đã cập nhật: {files}",
+      "noBaseline": "Không tìm thấy bản sao lưu nào từ trước khi OmniRoute được tìm thấy, vì vậy cài đặt OmniRoute đã bị xóa thay vì được khôi phục.",
+      "direct": "{tool} hiện sử dụng trực tiếp khóa đăng nhập hoặc khóa nhà cung cấp của riêng bạn. Các yêu cầu của nó bỏ qua ngân sách, chính sách chính và nhật ký yêu cầu của OmniRoute và được tính phí vào tài khoản nhà cung cấp của bạn.",
+      "reconnectHint": "Để chuyển trở lại, hãy chạy: omniroute config kết nối lại {tool}"
     },
     "lang": {
       "description": "Quản lý ngôn ngữ hiển thị của CLI",
@@ -1212,6 +1266,14 @@
       "unknown": "Mã ngôn ngữ không xác định: {code}. Chạy 'omniroute config lang list' để xem các mã có sẵn.",
       "alreadySet": "Ngôn ngữ đã được đặt thành {code}.",
       "envHint": "Mẹo: bạn cũng có thể đặt OMNIROUTE_LANG={code} trong môi trường của mình."
+    },
+    "reconnect": {
+      "description": "Trỏ máy khách trở lại OmniRoute với các cài đặt được lưu trong khi nó được kết nối (hoạt động với OmniRoute đã dừng)",
+      "alreadyConnected": "{tool} đã được kết nối với OmniRoute. Không có gì để thay đổi.",
+      "noSnapshot": "Không tìm thấy bản sao lưu {tool} kết nối với OmniRoute. Kết nối lại từ bảng điều khiển (CLI Code) hoặc với: omniroute config set {toolId}",
+      "done": "Đã kết nối lại {tool} với OmniRoute với các cài đặt được lưu trên {createdAt}. Đã cập nhật: {files}",
+      "missingKey": "Không tìm thấy khóa OmniRoute đã lưu cho {tool}. Đặt OPENAI_API_KEY thành khóa OmniRoute API của bạn trước khi sử dụng.",
+      "startHint": "Bắt đầu OmniRoute trước khi sử dụng máy khách: các yêu cầu của nó không thành công cho đến khi có thể truy cập được cổng."
     }
   },
   "completion": {
@@ -1259,7 +1321,15 @@
     "repair": "Cài đặt lại các phần phụ thuộc gốc trong thư mục runtime",
     "repair_force": "Buộc cài đặt lại ngay cả khi vẫn hợp lệ",
     "clean": "Xóa thư mục runtime (giải phóng dung lượng ổ đĩa)",
-    "clean_yes": "Bỏ qua bước xác nhận"
+    "clean_yes": "Bỏ qua bước xác nhận",
+    "agy": {
+      "description": "Cập nhật CLI AntiGravity đã cài đặt bằng trình cập nhật chính thức của nó",
+      "error": {
+        "not_found": "Phản lực hấp dẫn CLI (agy) không được tìm thấy trên PATH. Cài đặt nó trước: https://antigravity.google/docs/cli/tutorial",
+        "execution": "Không thể chạy bản cập nhật agy: {message}",
+        "signal": "cập nhật agy bị gián đoạn bởi {signal}."
+      }
+    }
   },
   "repl": {
     "description": "REPL tương tác nhiều lượt với LLM",
@@ -1279,10 +1349,12 @@
     "scaffold": "Tạo khung mã mẫu cho plugin mới"
   },
   "launch": {
-    "description": "Khởi chạy Claude Code trỏ đến OmniRoute (cục bộ hoặc từ xa, với --profile)",
+    "description": "Khởi chạy một công cụ lập trình AI trỏ đến OmniRoute: omniroute launch <tool> (Claude Code khi không chỉ định công cụ)",
     "token": "Token mà ứng dụng Claude cần gửi (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "Không thể truy cập OmniRoute tại {port}. Hãy khởi động bằng 'omniroute serve'.",
-    "notFound": "Không tìm thấy CLI 'claude' trong PATH."
+    "notFound": "Không tìm thấy CLI 'claude' trong PATH.",
+    "toolsHelp": "Khởi chạy một công cụ mã hóa (tự động khởi động cổng, danh sách mô hình từ các nhà cung cấp được kết nối của bạn): khởi chạy đa hướng <tool> [options] [-- toolArgs...] khởi chạy đa hướng danh sách --list các công cụ có thể khởi chạy omniroute khởi chạy <tool> --help các tùy chọn để khởi chạy công cụ (--model, --all-models, ...) Không có tên công cụ, khởi chạy sẽ bắt đầu Mã Claude với các tùy chọn ở trên (không dùng nữa).",
+    "gatewayDescription": "Kiểm tra hoặc kiểm soát cổng khởi chạy đa hướng đã bắt đầu"
   },
   "run": {
     "description": "Khởi chạy một CLI được hỗ trợ thông qua OmniRoute"

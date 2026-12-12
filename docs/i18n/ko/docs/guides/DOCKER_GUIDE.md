@@ -9,31 +9,28 @@
 ## 목차
 
 - [빠른 실행](#quick-run)
-- [환경 파일 사용](#with-environment-file)
-- [Docker Compose](#docker-compose)
+- [환경 파일 포함](#with-environment-file)
+- [Docker 작성](#docker-compose)
 - [사용 가능한 프로필](#available-profiles)
-- [OmniRoute가 Docker에서 실행될 때 호스트 CLI 도구 구성](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
+- [용기 경화](#container-hardening)
+- [OmniRoute Docker 에서 실행될 때 호스트 CLI 도구 구성](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis 사이드카](#redis-sidecar)
-- [프로덕션 Compose](#production-compose)
-- [Dockerfile 스테이지](#dockerfile-stages)
-- [중요 환경 변수](#critical-environment-variables)
-- [Caddy를 사용하는 Docker Compose(HTTPS)](#docker-compose-with-caddy-https-auto-tls)
-- [Cloudflare Quick Tunnel](#cloudflare-quick-tunnel)
+- [프로덕션 작성](#production-compose)
+- [Dockerfile 단계](#dockerfile-stages)
+- [중요한 환경 변수](#critical-environment-variables)
+- [Docker 캐디로 작성(HTTPS)](#docker-compose-with-caddy-https-auto-tls)
+- [Cloudflare 빠른 터널](#cloudflare-quick-tunnel)
 - [이미지 태그](#image-tags)
-- [Docker에서 대시보드 업데이트](#dashboard-updates-in-docker)
-- [가용성: 기본 SQLite는 단일 복제본](#availability-default-sqlite-is-single-replica)
+- [Docker 의 대시보드 업데이트](#dashboard-updates-in-docker)
+- [가용성: 기본 SQLite 는 단일 복제본입니다.](#availability-default-sqlite-is-single-replica)
 - [Docker 내부의 Gemini 지역 오류](#gemini-regional-errors-inside-docker)
-- [중요 참고 사항](#important-notes)
+- [중요 사항](#important-notes)
 
 ---
 
 ## 빠른 실행
 
-> **명령 하나로 셀프 호스팅하시겠습니까?**  
-> [셀프 호스팅 가이드](../getting-started/SELF_HOST_GUIDE.md)를 참조하세요 —
-> `docker compose -f docker-compose.selfhost.yml up -d`(게시된 이미지 +
-> Redis, 루프백 전용, 프로필 선택 불필요). 아래의 빠른 실행 방법은
-> 이미 다른 곳에서 Redis를 실행 중인 사용자를 위한 단일 컨테이너 방식입니다.
+> **하나의 명령으로 자체 호스트를 하시겠습니까?** [셀프 호스트 가이드](../getting-started/SELF_HOST_GUIDE.md) — `docker compose -f docker-compose.selfhost.yml up -d` (게시된 이미지 + Redis, 루프백 전용, 프로필 선택 없음)를 참조하세요. 아래 Quick Run은 이미 다른 곳에서 Redis 실행한 사용자를 위한 단일 컨테이너 경로입니다.
 
 ```bash
 docker run -d \
@@ -42,13 +39,13 @@ docker run -d \
   --stop-timeout 40 \
   -p 20128:20128 \
   -v omniroute-data:/app/data \
-  diegosouzapw/omniroute:latest
+  cheaperinference/omniroute:latest
 ```
 
-## 환경 파일 사용
+## 환경 파일 포함
 
 ```bash
-# 먼저 .env를 복사하고 편집합니다
+# Copy and edit .env first
 cp .env.example .env
 
 docker run -d \
@@ -58,7 +55,7 @@ docker run -d \
   --env-file .env \
   -p 20128:20128 \
   -v omniroute-data:/app/data \
-  diegosouzapw/omniroute:latest
+  cheaperinference/omniroute:latest
 ```
 
 ## Docker Compose
@@ -93,6 +90,30 @@ OmniRoute는 주요 배포 형태를 위한 Compose 프로필을 제공합니다
 | `web`          | `omniroute-web`  | 브라우저가 필요한 웹 세션 공급자(`gemini-web`, `claude-web`, `claude-turnstile`)를 사용하는 경우(`runner-web` 빌드, Chromium 포함)          | `docker compose --profile web up -d`         |
 
 > 여러 프로필을 조합할 수 있습니다: `docker compose --profile cli --profile cliproxyapi up -d`.
+
+## 용기 경화
+
+`docker-compose.yml` 의 `base`, `web`, `cli` 및 `host` 앱 서비스는 `cap_drop: [ALL]` 및 `no-new-privileges:true` 보안 옵션을 사용합니다. 이미지는 루트가 아닌 사용자 `node` 로 실행되고 높은 포트에서 수신 대기하므로 Linux 기능이 필요하지 않습니다. 보안 옵션은 프로세스가 setuid 바이너리를 통해 권한을 얻는 것을 방지합니다.
+
+`cli` 프로파일만 자동 업데이트용 Docker 소켓을 마운트합니다. 보안에 대한 내용은 [이스케이프 해치: 컨테이너 자체 CLIs 구성을](#escape-hatch-configure-the-containers-own-clis-use-sparingly) 참조하세요.
+
+루트 파일 시스템은 기본적으로 쓰기 가능한 상태로 유지됩니다. `cli` 프로필은 CLI 구성을 작성하고 컨테이너의 홈 디렉터리에 캐시하며, `web` 프로필은 Chromium 세션 상태를 저장하고, Next.js 런타임은 `/app/data` 외부에 캐시를 작성할 수 있습니다.
+
+`base` 프로필을 사용하여 읽기 전용 루트 파일 시스템을 사용해 보려면 이를 `docker-compose.yml` 옆에 `docker-compose.override.yml` 로 저장하세요. Compose는 재정의를 자동으로 읽습니다.
+
+```yaml
+services:
+  omniroute-base:
+    read_only: true
+    tmpfs:
+      - /tmp
+```
+
+```bash
+docker compose --profile base up -d
+```
+
+기존 `/app/data` 마운트는 쓰기 가능한 상태로 유지됩니다. 다른 경로에 써야 할 수도 있으므로 프로덕션에서 이 재정의를 사용하기 전에 워크로드를 테스트하세요.
 
 ## OmniRoute가 Docker에서 실행될 때 호스트 CLI 도구 구성하기
 
@@ -237,18 +258,18 @@ docker compose -f docker-compose.prod.yml down
 
 프로덕션 스택은 개발용 compose와 병렬로 실행됩니다(컨테이너 이름, 포트 및 볼륨이 서로 다름). 따라서 프로덕션을 계속 실행한 상태로 로컬에서 작업을 이어갈 수 있습니다.
 
-## Dockerfile 스테이지
+## Dockerfile 단계
 
-이 저장소는 멀티 스테이지 Dockerfile(`Dockerfile`)을 제공합니다. 네 개의 스테이지가 노출되어 있으므로 사용 사례에 적합한 `target`을 선택하세요.
+저장소는 다단계 Dockerfile(`Dockerfile`)을 제공합니다. 4단계가 노출됩니다. 귀하의 사용 사례에 적합한 `target` 선택하십시오.
 
-| 스테이지      | 베이스 이미지         | 용도                                                                                                                                                                                                                                                                                    |
-| ------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `builder`     | `node:26-trixie-slim` | 의존성을 설치하고(`npm ci --legacy-peer-deps`) `npm run build`를 실행합니다(기본적으로 Turbopack 사용 — 아래의 빌드 시점 리소스 참조).                                                                                                                                                  |
-| `runner-base` | `node:26-trixie-slim` | Next.js 독립 실행형 출력이 포함된 프로덕션 런타임입니다. **프로바이더 CLI는 포함되지 않습니다.**                                                                                                                                                                                        |
-| `runner-cli`  | `runner-base`         | `git`, `docker.io`, `docker-compose` 및 전역 CLI인 `@openai/codex`, `@anthropic-ai/claude-code`, `droid`, `openclaw`을 추가합니다. **에이전트형 워크플로에는 이것을 선택하세요.**                                                                                                       |
-| `runner-web`  | `runner-base`         | 웹 세션 프로바이더인 `gemini-web`, `claude-web`, `claude-turnstile`을 위해 Playwright와 Chromium 브라우저(`--with-deps`)를 추가합니다. **이 프로바이더들을 사용할 때 이것을 선택하세요.** 일반 이미지는 이것이 없으면 요청 시점에 실패합니다(릴리스 채널 아래의 `-web` 참고 사항 참조). |
+| 단계          | 기본 이미지           | 목적                                                                                                                                                                                                                                                                         |
+| ------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `builder`     | `node:26-trixie-slim` | deps(`npm ci --legacy-peer-deps`)를 설치하고 `npm run build` 실행합니다( 기본적으로 Turbopack — 아래 빌드 시간 리소스 참조).                                                                                                                                                 |
+| `runner-base` | `node:26-trixie-slim` | Next.js 독립형 출력을 사용한 프로덕션 런타임.** 제공업체 CLIs 가 번들로 제공되지 않습니다.**                                                                                                                                                                                 |
+| `runner-cli`  | `runner-base`         | `git`, `docker.io`, `docker-compose` 및 전역 CLIs: `@openai/codex`, `@anthropic-ai/claude-code`, `droid`, `openclaw` 를 추가합니다.** 에이전트 워크플로의 경우 이 옵션을 선택하세요.**                                                                                       |
+| `runner-web`  | `runner-base`         | 웹 세션 제공자용 Playwright + a Chromium 브라우저(`--with-deps`)를 추가합니다: `gemini-web`, `claude-web`, `claude-turnstile`.** 해당 공급자를 사용할 때 이것을 선택하십시오** — 일반 이미지가 없으면 요청 시 일반 이미지가 실패합니다(릴리스 채널 아래의 `-web` 참고 참조). |
 
-특정 대상을 수동으로 빌드하려면 다음을 실행하세요.
+특정 대상을 수동으로 빌드합니다.
 
 ```bash
 docker build --target runner-base -t omniroute:base .
@@ -256,41 +277,19 @@ docker build --target runner-cli  -t omniroute:cli  .
 docker build --target runner-web  -t omniroute:web  .
 ```
 
-### 빌드 시점 리소스
+### 빌드타임 리소스
 
-세 가지 빌드 인수가 `builder` 스테이지의 리소스 비용을 제어합니다. 이 인수들은 빌드 시점에만 사용되며,
-`OMNIROUTE_MEMORY_MB`(아래 참조)는 별도의 런타임 조정 옵션입니다.
+세 개의 빌드 인수가 `builder` 단계 비용을 제어합니다. 이는 빌드 타임에만 해당됩니다. — `OMNIROUTE_MEMORY_MB` (아래)는 별도의 런타임 손잡이입니다.
 
-| 빌드 인수                   | 기본값 | 효과                                                                                                      |
-| --------------------------- | ------ | --------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_USE_TURBOPACK`   | `0`    | `0`은 webpack으로 빌드합니다. 최대 메모리 사용량은 더 낮지만 느립니다. `1`은 Turbopack을 사용합니다.      |
-| `OMNIROUTE_BUILD_MEMORY_MB` | `6144` | 생성된 `next build`에 적용되는 V8 힙 상한(`--max-old-space-size`)입니다.                                  |
-| `OMNIROUTE_BUILD_WORKERS`   | `2`    | `CIRCLE_NODE_TOTAL`에 값을 전달합니다. Next는 페이지 데이터 수집에 사용할 `workers = N - 1`을 도출합니다. |
+| 빌드 인수                   | 기본   | 효과                                                                                         |
+| --------------------------- | ------ | -------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_USE_TURBOPACK`   | `0`    | `0` webpack으로 빌드됩니다. 최대 메모리가 낮고 속도가 느립니다. `1` Turbopack 를 선택합니다. |
+| `OMNIROUTE_BUILD_MEMORY_MB` | `6144` | 생성된 `next build` 에 대한 V8 힙 한도(`--max-old-space-size`)입니다.                        |
+| `OMNIROUTE_BUILD_WORKERS`   | `2`    | `CIRCLE_NODE_TOTAL` 피드; 다음으로 페이지 데이터 수집을 위해 `workers = N - 1` 파생합니다.   |
 
-`OMNIROUTE_BUILD_WORKERS`는 사양이 높은 빌더에서 늘려야 하는 값이자, 리소스가 제한된 빌드가
-`✓ Compiled successfully` **이후** 종료될 때 의심해야 하는 값입니다. 각
-페이지 데이터 워커는 별도의 프로세스이며, 상위 `next build` 자체도 별도의 프로세스입니다.
-실제 VPS에서 재현한 결과(이슈 #7518), `NODE_OPTIONS` 힙 플래그와 무관하게 각 프로세스의 최대 RSS가
-약 4.5 GB로 측정되었습니다(Turbopack은 V8 힙 외부의 네이티브/Rust 메모리에서 컴파일합니다).
-기본값 `2`(→ 워커 1개, 총 프로세스 2개)는 게시 파이프라인에서 사용하는
-16 GB / 4 vCPU GitHub 호스팅 러너에 맞춰 설정되었습니다. `8`(→ 워커 7개)에서는 해당 러너의
-메모리가 부족해졌고 buildkit은 `ResourceExhausted: ... cannot allocate memory` 오류와 함께
-해당 단계를 실패 처리했습니다. 추정 대신 프로세스별 RSS를 직접 측정했을 때
-`3`(→ 워커 2개)도 여전히 메모리 한도에 맞지 않았습니다.
-`tests/unit/docker-build-memory-budget.test.ts`는 측정값을 기준으로 계산을 수행하며,
-어느 조정값이든 러너의 용량을 초과하면 실패합니다.
+`OMNIROUTE_BUILD_WORKERS` 큰 빌더에 대해 레이즈하는 것이고 제한된 빌드가 죽을 때 의심하는 것입니다.** ~ 후에** `✓ Compiled successfully`. 각 페이지 데이터 작업자는 자체 프로세스이며 상위 `next build` 자체도 마찬가지입니다. 라이브 VPS 재현(문제 #7518)은 `NODE_OPTIONS` 힙 플래그(Turbopack V8 힙 외부의 native/Rust 메모리에서 컴파일)와 관계없이 ~ 4.5 GB 에서 각 프로세스의 피크 RSS 측정했습니다. `2` 의 기본값(→ 1 작업자, 총 2 프로세스)은 게시 파이프라인이 사용하는 16 GB / 4 vCPU GitHub 호스팅 실행기에 맞게 크기가 지정됩니다. `8` (→ 7 작업자)에서 러너의 메모리가 부족하고 빌드킷이 `ResourceExhausted: ... cannot allocate memory` 단계에 실패했습니다. 프로세스 RSS 추론하는 대신 직접 측정한 후에도 `3` (→ 2 작업자)는 여전히 적합하지 않습니다. `tests/unit/docker-build-memory-budget.test.ts` 측정된 수치에 대해 산술을 수행하고 손잡이 중 하나가 러너보다 커지면 실패합니다.
 
-Turbopack은 V8 힙 **외부**에 존재하는 네이티브 Rust 메모리에서 컴파일하므로
-`OMNIROUTE_BUILD_MEMORY_MB`로 사용량을 제한할 수 없습니다. 메모리 상한이 있는 호스트에서는
-오류 메시지 없이 OOM 킬러가 빌드를 SIGKILL합니다. 즉, 빌드가
-`Creating an optimized production build` 도중에 그냥 멈추므로 메모리 부족이 아니라
-중단된 것처럼 보입니다. 이러한 이유로 `Dockerfile`은 webpack
-(`OMNIROUTE_USE_TURBOPACK=0`)을 기본값으로 사용합니다. 이는 Turbopack이 코드상 기본값인
-`npm run dev` / `npm run build`와 다릅니다. Railway 및 기타 원클릭 호스트가 실행하는 것처럼
-빌드 인수 없이 단순히 `docker build .`을 실행해도 메모리가 제한된 빌더에서 아무 메시지 없이
-종료되어서는 안 되기 때문입니다. 게시된 이미지에서는 이미 `docker-publish.yml`에서
-`OMNIROUTE_USE_TURBOPACK=0`을 명시적으로 전달합니다. RAM이 충분한 빌더에서는 더 빠른 빌드를 위해
-Turbopack을 사용하도록 설정하세요.
+Turbopack 살아있는 기본 Rust 메모리에서 컴파일됩니다.** 밖의** V8 힙이므로 `OMNIROUTE_BUILD_MEMORY_MB` 이를 바인딩하지 않습니다. 메모리 한도가 있는 호스트에서 빌드는 오류 텍스트가 전혀 없는 OOM 킬러에 의해 SIGKILLed 됩니다. — 는 단순히 `Creating an optimized production build` 중간에 중지됩니다. 이는 메모리 부족이 아닌 정지처럼 읽혀집니다. 이것이 바로 `Dockerfile` 기본 코드인 `npm run dev` / `npm run build` 와 달리 웹팩(`OMNIROUTE_USE_TURBOPACK=0`)을 기본값으로 사용하는 이유입니다. 여기서 Turbopack 코드 기본값입니다. 빌드 인수(철도 및 기타 원클릭 호스트가 실행하는 것)가 없는 베어 `docker build .` 메모리가 제한된 빌더에서 자동으로 종료되어서는 안 됩니다. 게시된 이미지는 이미 `docker-publish.yml` 에서 명시적으로 `OMNIROUTE_USE_TURBOPACK=0` 전달합니다. RAM 가 많은 빌더에서는 더 빠른 빌드를 위해 Turbopack 선택하세요.
 
 ```bash
 docker build --target runner-base \
@@ -298,48 +297,46 @@ docker build --target runner-base \
   -t omniroute:base .
 ```
 
-`webpackBuildWorker`가 활성화되어 있으므로 `next build`는 상위 프로세스와 **별도의** 워커
-프로세스를 실행하며, 각 프로세스에 `OMNIROUTE_BUILD_MEMORY_MB`가 개별적으로 적용됩니다. 컨테이너의
-메모리 상한은 이 값의 한 배가 아니라 대략 두 배보다 높게 설정하세요.
+`webpackBuildWorker` 활성화되었으므로 `next build` 상위를 실행합니다.** 그리고** 작업자 프로세스이며 각각은 `OMNIROUTE_BUILD_MEMORY_MB` 개별적으로 존중합니다. 컨테이너 한도 크기를 한 번이 아니라 대략 해당 값의 두 배 이상으로 조정합니다.
 
-이 트리에서 측정한 결과(`--target runner-base`, `OMNIROUTE_BUILD_MEMORY_MB=6144`)는 다음과 같습니다.
+이 트리에서 측정됨(`--target runner-base`, `OMNIROUTE_BUILD_MEMORY_MB=6144`):
 
-| 번들러    | 컨테이너 상한  | 결과                              |
-| --------- | -------------- | --------------------------------- |
-| Turbopack | 8 GiB / 16 GiB | 두 경우 모두 메시지 없이 OOM 종료 |
-| webpack   | 8 GiB          | 빌드 워커가 SIGKILL됨             |
-| webpack   | 12 GiB         | 성공, 최대 11.1 GiB 사용          |
+| 번들러    | 컨테이너 천장  | 결과                             |
+| --------- | -------------- | -------------------------------- |
+| Turbopack | 8 GiB / 16 GiB | 조용히 둘 다 OOM으로 죽임을 당함 |
+| 웹팩      | 8 GiB          | 워커 SIGKILLed 빌드              |
+| 웹팩      | 12 GiB         | 성공, 최고 11.1 GiB              |
 
 ### 런타임 기본값
 
-`runner-base`가 내보내는 기본값은 `PORT=20128`, `HOSTNAME=0.0.0.0`, `OMNIROUTE_MEMORY_MB=1024`, `NODE_OPTIONS=--max-old-space-size=1024`, `DATA_DIR=/app/data`, `OMNIROUTE_MIGRATIONS_DIR=/app/migrations`입니다.
+`runner-base` 에서 내보낸 기본값: `PORT=20128`, `HOSTNAME=0.0.0.0`, `OMNIROUTE_MEMORY_MB=1024`, `NODE_OPTIONS=--max-old-space-size=1024`, `DATA_DIR=/app/data`, `OMNIROUTE_MIGRATIONS_DIR=/app/migrations`.
 
-Docker에서의 메모리 동작:
+Docker 의 메모리 동작:
 
-- 이미지는 `OMNIROUTE_MEMORY_MB=1024`를 설정하고 이 값에서 `NODE_OPTIONS=--max-old-space-size=1024`를 도출합니다.
-- 실제 서버 프로세스는 독립 실행형 런처에 의해 시작되며, 이 런처는 `OMNIROUTE_MEMORY_MB`를 읽고 `--max-old-space-size=<OMNIROUTE_MEMORY_MB>`를 추가합니다.
-- Node는 반복해서 지정된 `--max-old-space-size` 값 중 마지막 값을 사용하므로, `OMNIROUTE_MEMORY_MB`를 설정하면 Docker의 실질적인 힙 제한을 제어할 수 있습니다.
-- 이미지에서 이 값을 항상 설정하므로 Docker에서는 런처 자체의 RAM 기반 보정 폴백이 적용되지 않습니다. 워크로드에 맞게 이 값을 명시적으로 높이세요(아래 표 참조). 코딩 에이전트의 `/v1/responses`에는 `2048`도 여전히 너무 작습니다.
+- 이미지는 `OMNIROUTE_MEMORY_MB=1024` 설정하고 여기에서 `NODE_OPTIONS=--max-old-space-size=1024` 파생시킵니다.
+- 실제 서버 프로세스는 `OMNIROUTE_MEMORY_MB` 읽고 `--max-old-space-size=<OMNIROUTE_MEMORY_MB>` 추가하는 독립 실행형 실행 프로그램에 의해 시작됩니다.
+- 노드는 마지막으로 반복된 `--max-old-space-size` 값을 사용하므로 `OMNIROUTE_MEMORY_MB` 설정하면 효과적인 Docker 힙 제한이 제어됩니다.
+- 이미지가 항상 설정하기 때문에 런처의 자체 RAM 보정 폴백은 Docker 아래에는 적용되지 않습니다. 워크로드에 대해 명시적으로 올립니다(아래 표). `2048` 는 코딩 에이전트 `/v1/responses` 에 비해 여전히 너무 작습니다.
 
-### 코딩 에이전트용 런타임 RAM
+### 코딩 에이전트를 위한 런타임 RAM
 
-Docker 기본값인 1 GiB는 대시보드/가벼운 채팅을 위한 최저 기준이지, 프로덕션용 크기가 아닙니다. 긴 `POST /v1/responses` 본문(수백 개의 메시지, 수십 개의 도구)은 압축 중에 여러 인메모리 그래프를 유지합니다. 서로 겹치는 약 3 MiB/약 750k 토큰 요청 두 건은 **12 GiB** old-space에서 V8을 중단시켰고(`FATAL ERROR: Reached heap limit`), 16 GiB cgroup OOM도 유발했습니다. [#7849](https://github.com/diegosouzapw/OmniRoute/issues/7849)를 참조하세요.
+1 GiB Docker 기본값은 생산 규모가 아닌 dashboard/light-chat 층입니다. 긴 `POST /v1/responses` 본문(수백 개의 메시지, 수십 개의 도구)은 압축 중에 여러 개의 인메모리 그래프를 유지합니다. 두 개의 중복되는 ~ 3 MiB / ~ 750k-token 요청으로 인해 V8이 중단되었습니다.** GiB** old-space (`FATAL ERROR: Reached heap limit`) 또한 16 GiB cgroup OOM 에 도달했습니다. [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849) 참조하세요.
 
-**cgroup `--memory`는 힙보다 크게 설정하세요** — 네이티브 버퍼, SQLite 및 압축 중간 데이터는 V8 외부에 위치합니다.
+크기** 힙 위의 cgroup `--memory`** — 기본 버퍼, SQLite 및 압축 중간 버퍼는 V8 외부에 있습니다.
 
-| 워크로드                                 | `OMNIROUTE_MEMORY_MB`             | 컨테이너/cgroup    | 참고                                                                                                      |
-| ---------------------------------------- | --------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------------- |
-| 대시보드, 가벼운 채팅 하나               | `1024` (이미지 기본값)            | ≥2 GiB             |                                                                                                           |
-| 코딩 에이전트 하나(Claude/Codex/Grok)    | `8192`                            | ≥10 GiB            | 일반적인 단일 세션 `/v1/responses`                                                                        |
-| 동시에 실행되는 긴 `/v1/responses` 두 건 | `10240`–`12288`                   | ≥12–16 GiB         | 약 12 GiB 힙에서 V8 중단 측정                                                                             |
-| 동시에 실행되는 긴 컨텍스트 세 개 이상   | 단일 프로세스에서 실행하지 마세요 | 직렬화/더 많은 RAM | 기본적으로 헤비급 요청은 1개만 실행이 허용되며, RAM을 늘리지 않고 이 제한을 높이면 중단이 다시 발생합니다 |
+| 작업량                               | `OMNIROUTE_MEMORY_MB`               | 컨테이너/cgroup   | 메모                                                                       |
+| ------------------------------------ | ----------------------------------- | ----------------- | -------------------------------------------------------------------------- |
+| 대시보드, 가벼운 채팅 하나로         | `1024` (이미지 기본값)              | ≥2 GiB            |                                                                            |
+| 코딩 에이전트 1개(Claude/Codex/Grok) | `8192`                              | ≥10 GiB           | 일반적인 단일 세션 `/v1/responses`                                         |
+| 두 개의 동시 긴 `/v1/responses`      | `10240`–`12288`                     | ≥12–16 GiB        | ~ 12 GiB 힙에서 측정된 V8 중단                                             |
+| 3개의 + 동시 긴 컨텍스트             | 하나의 프로세스를 사용하지 마십시오 | 직렬화 / more RAM | 기본 헤비급 입장은 기내 1회입니다. RAM 없이 올리면 중단이 다시 발생합니다. |
 
-베어 메탈에서 `omniroute serve`는 `OMNIROUTE_MEMORY_MB`가 **설정되지 않은** 경우 RAM의 약 35%로 보정합니다(`[512, 4096]` 범위로 제한). Docker는 항상 `1024`를 설정하므로 공식 이미지에서는 이 보정이 실행되지 않습니다.
+`omniroute serve` on bare metal calibrates ~35% of RAM (clamped `[512, 4096]`) when `OMNIROUTE_MEMORY_MB` is **unset**. Docker always sets `1024`, so that calibration never runs in the official image.
 
 ```bash
 docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
   -e OMNIROUTE_MEMORY_MB=8192 --memory=10g \
-  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data diegosouzapw/omniroute:latest
+  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
 
 ## 중요한 환경 변수
@@ -363,21 +360,13 @@ docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
 | `PROD_DASHBOARD_PORT`         | `docker-compose.prod.yml`의 호스트 측 대시보드 포트                                                                                                                                                                                                              | `20130`                  |
 | `CLIPROXYAPI_PORT`            | `cliproxyapi` 사이드카의 호스트 측 포트                                                                                                                                                                                                                          | `8317`                   |
 
-## 하위 경로에서의 리버스 프록시 (Traefik / nginx)
+## 하위 경로의 역방향 프록시(Trafik / nginx)
 
-Next.js `basePath`는 standalone 번들에 컴파일됩니다. OmniRoute는 앱 루트의 센티널 파일에 빌드 시점의
-값을 기록하고(`npm run build` 중에 작성되고
-`scripts/docker/ensure-docker-base-path.mjs`에서 읽음), 컨테이너가 시작될 때
-`OMNIROUTE_BASE_PATH`와 비교합니다. 값이 서로 다르고 이미지가 도메인 루트용으로
-빌드된 경우, 엔트리포인트는 `node dev/run-standalone.mjs`가 실행되기 전에 standalone 매니페스트,
-포함된 `basePath`/`assetPrefix` 리터럴(Next 16은 `assetPrefix`만으로 SSR 애셋 URL을
-렌더링하므로 패처가 하위 경로를 해당 값에도 반영함), 빌드 시 포함된
-`/_next/static` 애셋 URL(클라이언트 참조 매니페스트, 미디어 가져오기, 사전 렌더링된
-오류 페이지), 그리고 클라이언트 `process.env` shim을 다시 작성합니다.
+Next.js `basePath` 는 독립형 번들로 컴파일됩니다. OmniRoute 앱 루트( `npm run build` 중에 작성되고 `scripts/docker/ensure-docker-base-path.mjs` 에서 읽음)의 센티넬 파일에 구운 값을 기록하고 컨테이너가 시작될 때 이를 `OMNIROUTE_BASE_PATH` 와 비교합니다. 서로 다르고 도메인 루트에 대해 이미지가 빌드되면 진입점은 독립 실행형 매니페스트, 내장된 `basePath`/`assetPrefix` 리터럴(다음 16은 `assetPrefix` 에서 SSR 자산 URLs 렌더링합니다 — 패치 프로그램은 하위 경로를 미러링합니다), 구운 `/_next/static` 자산 URLs (클라이언트 참조 매니페스트, 미디어 가져오기, 사전 렌더링된 오류 페이지) 및 클라이언트 `process.env` shim을 `node dev/run-standalone.mjs` 실행되기 전에 다시 작성합니다.
 
 ### Compose 빌드(권장)
 
-`.env`에 두 변수를 모두 설정한 다음, 이미지와 런타임 설정이 일치하도록 다시 빌드합니다.
+`.env` 에서 두 변수를 모두 설정한 다음 이미지와 런타임이 일치하도록 다시 빌드합니다.
 
 ```bash
 # .env
@@ -389,71 +378,52 @@ NEXT_PUBLIC_BASE_URL=https://myhostname.example.com/omniroute
 docker compose --profile base up -d --build
 ```
 
-`docker-compose.yml`은 `OMNIROUTE_BASE_PATH`를 Docker 빌드 인수 및
-런타임 환경 변수로 전달합니다.
+`docker-compose.yml` `OMNIROUTE_BASE_PATH` Docker 빌드 인수 및 런타임 환경 변수로 전달합니다.
 
 ### 사전 빌드된 루트 이미지 + 런타임 하위 경로
 
-게시된 `diegosouzapw/omniroute:*` 이미지는 도메인 루트용으로 빌드됩니다. 런타임에
-`OMNIROUTE_BASE_PATH`를 설정할 수도 있으며, 컨테이너는 시작 시 번들을 한 번 패치합니다.
-이에 맞는 공개 오리진을 함께 설정하세요.
+게시된 `cheaperinference/omniroute:*` 이미지는 도메인 루트용으로 구축되었습니다. 런타임에 `OMNIROUTE_BASE_PATH` 설정할 수 있습니다. 컨테이너는 시작 시 번들을 한 번 패치합니다. 일치하는 공개 원본과 페어링합니다.
 
 ```yaml
 services:
   omniroute:
-    image: diegosouzapw/omniroute:latest
+    image: cheaperinference/omniroute:latest
     environment:
       OMNIROUTE_BASE_PATH: /omniroute
       NEXT_PUBLIC_BASE_URL: https://myhostname.example.com/omniroute
 ```
 
-리버스 프록시가 **전체** 외부 경로를 전달하도록 구성하세요(접두사를 제거하지 마세요).
-Traefik은 `StripPrefix` 없이 `PathPrefix(`/omniroute`)`를 컨테이너로 라우팅해야 하며,
-그래야 Next.js가 `/omniroute/...`를 수신하고 `/omniroute/_next/...`에서
-애셋을 제공합니다.
+다음을 전달하도록 역방향 프록시를 구성합니다.** 가득한** 외부 경로(접두사를 제거하지 않음) Traefik은 `PathPrefix(`/omniroute `)` `StripPrefix` 없이 컨테이너로 라우팅해야 하므로 Next.js `/omniroute/...` 수신하고 `/omniroute/_next/...` 에서 자산을 제공합니다.
 
-Docker 헬스 체크는 활성 `OMNIROUTE_BASE_PATH`가 접두사로 붙은 경량
-`/healthz` 수명 주기 엔드포인트를 점검합니다. `/api/monitoring/health`는 사용자/대시보드
-진단용으로 계속 사용할 수 있습니다. 컨테이너 HEALTHCHECK가 다시 이 엔드포인트를
-사용하도록 하려면(예: 심층 상태 검사를 적용하려는 경우)
-`OMNIROUTE_HEALTHCHECK_PATH=/api/monitoring/health`를 설정하세요.
-이 경로는 **심층** 검사(DB + 모니터링 요약)입니다. 다시 사용하도록 선택했다면
-실행 빈도가 낮은 Docker `HEALTHCHECK`에는 적합하지만, Kubernetes `livenessProbe`
-주기에는 **적합하지 않습니다**.
+Docker 상태 확인은 활성 `/healthz` 접두사가 붙은 경량 `OMNIROUTE_BASE_PATH` 수명 주기 엔드포인트를 조사합니다. `/api/monitoring/health` human/dashboard 진단에 계속 사용할 수 있습니다. 컨테이너 HEALTHCHECK 다시 이를 가리키도록 하려면(예를 들어 심층 건강 강화를 위해) `OMNIROUTE_HEALTHCHECK_PATH=/api/monitoring/health` 설정하세요. 그 길은** 깊은** (DB + 모니터링 요약) 다시 선택하면 Docker 의 드물게 발생하는 `HEALTHCHECK` 에 적합한 — 확인하세요. 하지만** ~ 아니다** Kubernetes `livenessProbe` 간격의 경우.
 
 오케스트레이터(Kubernetes, Nomad 등)의 경우:
 
-| 프로브          | 권장                                                           | 피해야 할 항목                                                     |
-| --------------- | -------------------------------------------------------------- | ------------------------------------------------------------------ |
-| 라이브니스      | HTTP `GET /livez` 또는 기본 포트(`PORT`, 기본값 `20128`)의 TCP | 라이브니스 검사에 `/api/monitoring/health` 사용                    |
-| 레디니스        | HTTP `GET /healthz`                                            | 이벤트 루프가 바쁜 상태를 프로세스 중단으로 간주하는 짧은 타임아웃 |
-| 심층 / 블랙박스 | `/api/monitoring/health`                                       | —                                                                  |
+| 조사        | 선호하다                                                        | 피하다                                                   |
+| ----------- | --------------------------------------------------------------- | -------------------------------------------------------- |
+| 활성        | HTTP `GET /livez` 또는 기본 포트의 TCP (`PORT`, 기본값 `20128`) | 활성 상태로서의 `/api/monitoring/health`                 |
+| 준비        | HTTP `GET /healthz`                                             | 바쁜 이벤트 루프를 죽은 것으로 처리하는 엄격한 시간 초과 |
+| 딥/블랙박스 | `/api/monitoring/health`                                        | —                                                        |
 
-`/healthz`는 프로세스 수명 주기(`ok` / `starting` / `stopping`)를 보고합니다. `/livez`는
-프로세스의 생존 여부만 확인합니다(핸들러를 실행할 수 있으면 항상 200을 반환하며
-준비 상태를 기다리지 않음). 두 엔드포인트 모두 요청 처리와 동일한 Node 이벤트 루프에서
-실행되므로 CPU 집약적인 카탈로그 또는 압축 작업으로 응답이 지연될 수 있습니다.
-바쁨 ≠ 중단입니다. HTTP 프로브 시간이 초과되면 TCP 라이브니스를 우선 사용하세요.
-전체 프로브 지침:
-[모니터링 가이드 — Kubernetes 프로브 권장 사항](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+`/healthz` 프로세스 수명주기(`ok` / `starting` / `stopping`)를 보고합니다. `/livez` 는 프로세스 활성 상태입니다(핸들러가 실행될 수 있을 때마다 200개, 준비 상태를 기다리지 않음). 둘 다 여전히 요청 처리와 동일한 노드 이벤트 루프에서 실행되므로 CPU 바인딩 카탈로그 또는 압축 작업으로 인해 — busy ≠ dead가 지연될 수 있습니다. HTTP 프로브가 시간 초과되면 TCP 활성을 선호합니다. 전체 프로브 지침: [모니터링 가이드 — Kubernetes 프로브 권장 사항](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations).
 
-## Caddy를 사용한 Docker Compose (HTTPS Auto-TLS)
+## 캐디를 사용한 Docker Compose(HTTPS Auto-TLS)
 
-Caddy의 자동 SSL 프로비저닝을 사용하여 OmniRoute를 안전하게 외부에 공개할 수 있습니다. 도메인의 DNS A 레코드가 서버의 IP를 가리키는지 확인하세요.
+OmniRoute Caddy의 자동 SSL 프로비저닝을 사용하여 안전하게 노출될 수 있습니다. 도메인의 DNS A 레코드가 서버의 IP 가리키는지 확인하세요.
 
 ```yaml
 services:
   omniroute:
-    image: diegosouzapw/omniroute:latest
+    image: cheaperinference/omniroute:latest
     container_name: omniroute
     restart: unless-stopped
     volumes:
       - omniroute-data:/app/data
     environment:
       - PORT=20128
-      # OAuth 콜백, 대시보드 링크 및 생성된 공개 URL에 사용되는 브라우저 측 오리진입니다.
+      # Browser-facing origin for OAuth callbacks, dashboard links, and generated public URLs.
       - NEXT_PUBLIC_BASE_URL=https://your-domain.com
-      # 예약 작업 및 자체 요청에 사용되는 내부 서버 간 URL입니다.
+      # Internal server-to-server URL for scheduled jobs / self-fetches.
       - BASE_URL=http://omniroute:20128
       - AUTH_COOKIE_SECURE=true
 
@@ -470,11 +440,7 @@ volumes:
   omniroute-data:
 ```
 
-Caddy는 업스트림 컨테이너에 표준 전달 헤더를 설정합니다. OmniRoute는
-OAuth 콜백 및 생성된 공개 링크의 정식 공개 오리진으로 `NEXT_PUBLIC_BASE_URL`을
-사용하며, 인증된 대시보드 쓰기 작업에는 동일 오리진 요청과 세션 기반 CSRF
-보호를 사용합니다. 명시적 구성 대신 신뢰할 수 있는 전달 헤더에서 공개 오리진을
-파생하도록 OmniRoute를 의도적으로 설정하는 고급 배포에서만 `OMNIROUTE_TRUST_PROXY`를 활성화하세요.
+캐디는 업스트림 컨테이너에 대한 표준 전달 헤더를 설정합니다. OmniRoute OAuth 콜백 및 생성된 공개 링크에 대한 정식 공개 출처로 `NEXT_PUBLIC_BASE_URL` 사용합니다. 인증된 대시보드 쓰기는 동일 출처 요청과 세션 바인딩 CSRF 보호를 사용합니다. OmniRoute 명시적인 구성 대신 신뢰할 수 있는 전달 헤더에서 공개 원본을 의도적으로 파생시키도록 하려는 고급 배포에 대해서만 `OMNIROUTE_TRUST_PROXY` 활성화하십시오.
 
 ## Cloudflare Quick Tunnel
 
@@ -493,47 +459,49 @@ Docker 배포용 대시보드는 `Dashboard → Endpoints`에서 한 번의 클�
 
 ## 이미지 태그
 
-| 이미지                   | 태그     | 크기   | 설명                                                 |
-| ------------------------ | -------- | ------ | ---------------------------------------------------- |
-| `diegosouzapw/omniroute` | `latest` | ~250MB | 가장 높은 **게시된** 안정 SemVer (git `main`이 아님) |
-| `diegosouzapw/omniroute` | `3.8.0`  | ~250MB | GitOps에서는 이 유형의 태그를 고정하여 사용          |
+| 영상                         | 꼬리표   | 크기    | 설명                                                    |
+| ---------------------------- | -------- | ------- | ------------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 250MB | 제일 높은** 출판됨** 안정적인 SemVer ( git `main` 아님) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 250MB | GitOps 에 대해 이 태그 클래스를 고정하세요.             |
 
-다중 플랫폼 매니페스트: `linux/amd64` + `linux/arm64` 네이티브(Apple Silicon, AWS Graviton, Raspberry Pi). Docker는 일치하는 아키텍처를 자동으로 선택합니다. ARM 호스트에서 AMD64 에뮬레이션을 강제해야 하는 경우 `--platform linux/amd64`를 전달하세요.
+동일한 이미지가 동일한 아키텍처별 다이제스트를 사용하여 3개의 저장소에 게시됩니다. `cheaperinference/omniroute` (3.8.53부터 더 저렴한 추론 조직인 Docker Hub), `ghcr.io/cheaper-inference/omniroute` 및 레거시 `diegosouzapw/omniroute` 는 풀 기록을 유지하고 여전히 모든 릴리스를 수신합니다. 기존 `diegosouzapw/omniroute` 배포는 계속 업데이트됩니다. 이미지 이름을 전환하는 것은 선택 사항입니다. 아래 `:next` / `:next-web` 사전 출시 채널은 `diegosouzapw/omniroute` 및 GHCR 에만 게시됩니다.
 
-### 릴리스 채널
+다중 플랫폼 매니페스트: `linux/amd64` + `linux/arm64` 기본(Apple Silicon, AWS Graviton, Raspberry Pi). Docker 일치하는 아키텍처를 자동으로 선택합니다. ARM 호스트에서 AMD64 에뮬레이션을 강제해야 하는 경우 `--platform linux/amd64` 전달하십시오.
 
-OmniRoute는 안정 릴리스, 활성 릴리스 브랜치 테스트 및 개발 빌드를 위해 별도의 Docker 채널을 게시합니다.
+### 출시 채널
 
-| 채널                            | 소스                             | 변경 가능 여부                 | 권장 용도                                                                                                      |
-| ------------------------------- | -------------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| `:<version>` / `:<version>-web` | 서명되고 버전이 지정된 릴리스    | 변경 불가                      | 정확한 릴리스를 고정하는 프로덕션 배포                                                                         |
-| `:latest` / `:latest-web`       | 가장 높은 **게시된** 안정 SemVer | 변경 가능한 안정 포인터        | SemVer 게시 작업 **후** 안정 릴리스를 따름 — `main` 또는 릴리스되지 않은 `release/v*` 커밋은 추적하지 **않음** |
-| `:next` / `:next-web`           | 현재 기본 `release/v*` 브랜치    | 변경 가능한 사전 릴리스 포인터 | 활성 릴리스 브랜치에 반영되었지만 아직 안정 릴리스에는 포함되지 않은 수정 사항 테스트                          |
-| `:main` / `:main-web`           | `main` 브랜치                    | 변경 가능한 개발 포인터        | 개발 및 통합 테스트 전용                                                                                       |
+OmniRoute 안정적인 릴리스, 활성 릴리스 브랜치 테스트 및 개발 빌드를 위해 별도의 Docker 채널을 게시합니다.
+
+| 채널                            | 원천                               | 가변성                         | 권장 용도                                                                                                                                      |
+| ------------------------------- | ---------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `:<version>` / `:<version>-web` | Signed/versioned 릴리스            | 불변                           | 정확한 릴리스를 고정하는 프로덕션 배포                                                                                                         |
+| `:latest` / `:latest-web`       | 제일 높은** 출판됨** 안정된 SemVer | 가변 안정 포인터               | 안정적인 릴리스를 따릅니다.** ~ 후에** SemVer 게시 작업 — 수행하는 작업** ~ 아니다** `main` 또는 출시되지 않은 `release/v*` 커밋을 추적합니다. |
+| `:next` / `:next-web`           | 현재 기본 `release/v*` 분기        | 변경 가능한 사전 릴리스 포인터 | 활성 릴리스 브랜치에 도착했지만 아직 안정적인 릴리스에 포함되지 않은 수정 사항 테스트                                                          |
+| `:main` / `:main-web`           | `main` 지점                        | 가변 개발 포인터               | 개발 및 통합 테스트만 해당                                                                                                                     |
 
 #### 웹 세션 제공자: `-web` 이미지
 
-위의 모든 채널은 `runner-web` 단계에서 빌드된 `-web` 태그(`:latest-web`, `:<version>-web`, `:next-web`, `:main-web`)로도 제공됩니다. 이는 동일한 이미지에 Playwright와 Chromium 브라우저가 추가된 것입니다. 일반 이미지에는 Chromium이 **포함되지 않으며**, `gemini-web`, `claude-web`, `claude-turnstile`에는 Chromium이 필요합니다.
+위의 모든 채널은 `runner-web` 단계 — 에서 동일한 이미지와 Playwright 및 Chromium 브라우저로 구축된 `-web` 태그(`:latest-web`, `:<version>-web`, `:next-web`, `:main-web`)로도 두 배가 됩니다. 일반 이미지 배송** 없이** 크롬; `gemini-web`, `claude-web` 및 `claude-turnstile` 필요합니다.
 
-오류는 시작 시점이 아니라 나중에 발생합니다. 이러한 제공자는 모델 목록을 표시하고 대시보드에서 연결된 것으로 나타나지만, 첫 번째 요청에서만 다음 오류가 발생합니다.
+실패는 시작 시간이 아닌 지연됩니다. 해당 공급자는 모델을 나열하고 대시보드에 연결된 것으로 표시하며 첫 번째 요청만 실패합니다.
 
 ```
 [500]: Failed to load external module playwright: Error: Cannot find module
 '/app/node_modules/playwright/node_modules/playwright-core/browsers.json'
 ```
 
-이러한 제공자를 사용하는 경우 현재 사용 중인 채널의 `-web` 태그를 가져오세요. 그 외에는 아무것도 변경되지 않습니다. npm/CLI 설치(Docker 이미지 미사용)에서 이에 해당하는 누락 항목은 브라우저 바이너리입니다. 호스트에서 `npx playwright install chromium`을 실행하세요.
+해당 공급자를 사용하는 경우 이미 — 에 있는 채널의 `-web` 태그를 가져오면 다른 변경 사항은 없습니다. npm/CLI 설치( Docker 이미지 없음)에서 누락된 해당 부분은 브라우저 바이너리입니다. 호스트에서 `npx playwright install chromium` 실행하세요.
 
-#### 사전 릴리스 채널 사용하기
+#### 시험판 채널 사용
 
-`next` 채널은 현재 기본 `release/v*` 브랜치에 푸시될 때마다 다시 빌드되며, AMD64와 ARM64 모두에 대해 게시됩니다. 이전 유지보수 브랜치는 이 채널을 덮어쓸 수 없습니다. 이 채널은 다음 안정 태그가 생성되기 전에 활성 릴리스 브랜치에 병합된 수정 사항을 가져올 수 있는 이미지를 제공합니다.
+`next` 채널은 현재 기본 `release/v*` 분기에 푸시할 때마다 재구축되며 AMD64 및 ARM64 모두에 대해 게시됩니다. 이전 유지 관리 분기에서는 덮어쓸 수 없습니다. 채널은 다음 안정 태그가 절단되기 전에 활성 릴리스 분기에 병합된 수정 사항에 대해 풀 가능한 이미지를 제공합니다.
 
 ```bash
 docker pull diegosouzapw/omniroute:next
 docker pull diegosouzapw/omniroute:next-web
 ```
 
-Docker Compose에서는 선택한 프로필이 사용하는 이미지 태그를 재정의한 다음, 서비스를 가져와 다시 생성합니다.
+Docker Compose의 경우 선택한 프로필에서 사용되는 이미지 태그를 재정의한 다음 서비스를 가져와서 다시 만듭니다.
 
 ```yaml
 services:
@@ -548,30 +516,30 @@ docker compose up -d
 
 #### 안전 및 롤백
 
-`next`는 유동적인 사전 릴리스 채널입니다. 활성 릴리스 브랜치에 푸시될 때마다 변경될 수 있으며 **프로덕션 용도로는 지원되지 않습니다**. 특정 빌드를 평가하는 동안에는 이미지 다이제스트를 고정하세요.
+`next` 는 플로팅 사전 출시 채널입니다. 활성 릴리스 분기에 푸시할 때 변경될 수 있으며** 프로덕션 용도로는 지원되지 않습니다.** . 특정 빌드를 평가하는 동안 이미지 다이제스트를 고정합니다.
 
 ```bash
 docker pull diegosouzapw/omniroute:next
 docker image inspect diegosouzapw/omniroute:next --format '{{index .RepoDigests 0}}'
 ```
 
-테스트하기 전에 OmniRoute 데이터 볼륨이나 바인드 마운트된 데이터 디렉터리를 백업하세요. 롤백하려면 이전에 사용하던 안정 버전 또는 다이제스트를 복원하고 컨테이너를 다시 생성합니다.
+테스트하기 전에 OmniRoute 데이터 볼륨이나 바인드 마운트된 데이터 디렉터리를 백업하세요. 롤백하려면 이전에 사용된 안정적인 버전이나 다이제스트를 복원하고 컨테이너를 다시 생성하세요.
 
 ```bash
-docker pull diegosouzapw/omniroute:<stable-version>
+docker pull cheaperinference/omniroute:<stable-version>
 docker compose up -d
 ```
 
-릴리스 브랜치 빌드는 절대로 `latest`를 이동시킬 수 없습니다. 적격한 안정 시맨틱 버전만 안정 포인터를 승격할 수 있습니다. `next` 이미지는 릴리스 이미지 검사와 CRITICAL 취약점 차단 게이트를 그대로 유지합니다.
+릴리스 브랜치 빌드는 절대 `latest` 이동할 수 없습니다. 적합한 안정 의미 체계 버전만이 안정 포인터를 승격할 수 있습니다. `next` 이미지는 릴리스 이미지 검사 및 CRITICAL-취약성 게이트 차단 기능을 유지합니다.
 
-**`latest`는 git의 최신 상태를 보장하지 않습니다.** `main` 또는 활성 `release/v*` 브랜치에 병합된 수정 사항은 안정 SemVer 이미지가 게시되고 게시 작업이 `:latest`를 승격할 때까지 **`:latest`에 포함되지 않습니다**. 이때 `:latest`는 해당 SemVer와 동일한 다이제스트를 가집니다. GitHub에는 이미 수정 사항이 표시되는데 `latest`가 변경되지 않은 것처럼 보이면, `:next`를 가져와 릴리스 브랜치를 테스트하거나 SemVer 태그를 기다리세요.
+**`latest` git에 대한 통화 보장이 아닙니다.** `main` 또는 활성 `release/v*` 분기의 병합된 수정 사항은 다음과 같습니다.** ~ 아니다** 안정적인 SemVer 이미지가 게시되고 게시 작업이 `:latest` ( SemVer 와 동일한 다이제스트)를 승격할 때까지 `:latest` 에서. GitHub 이미 수정 사항을 표시하는 동안 `latest` 정지된 것처럼 보이면 `:next` 당겨 릴리스 분기를 테스트하거나 SemVer 태그를 기다리세요.
 
-| 원하는 작업                                             | 사용할 항목                          |
-| ------------------------------------------------------- | ------------------------------------ |
-| 변경되어서는 안 되는 GitOps / 프로덕션                  | `:X.Y.Z` 또는 이미지 다이제스트 고정 |
-| 게시된 안정 릴리스를 따르고 각 릴리스마다 재생성을 허용 | `:latest`                            |
-| 미출시 `release/v*` 커밋 테스트                         | `:next` (프로덕션용 아님)            |
-| `main` 테스트                                           | `:main` (프로덕션용 아님)            |
+| 당신이 원하는                                                | 사용                                  |
+| ------------------------------------------------------------ | ------------------------------------- |
+| GitOps / 드리프트해서는 안되는 프로덕션                      | `:X.Y.Z` 고정(또는 이미지 다이제스트) |
+| 게시된 마구간을 따르고 각 릴리스에 대한 재생성을 허용합니다. | `:latest`                             |
+| 출시되지 않은 `release/v*` 커밋 테스트                       | `:next` (프로덕션 아님)               |
+| `main` 테스트                                                | `:main` (프로덕션 아님)               |
 
 ## Docker의 대시보드 업데이트
 
@@ -639,7 +607,7 @@ sudo systemctl enable --now omniroute-update.path
 | 강제                               | 결과                                                                                                                                                                                                                                                                                     |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 단일 작가                          | 하다** ~ 아니다** 동일한 SQLite 파일에 대해 여러 복제본을 실행합니다. 이는 DB 를 손상시킵니다.                                                                                                                                                                                           |
-| 재생성/다시 시작/ HEALTHCHECK 종료 | **전체 중단** 진행 중인 SSE, 대시보드 세션 및 메모리 내 상태. 연결된 모든 클라이언트가 삭제됩니다. 빈 엔드포인트 기간 동안의 새 요청은 역방향 프록시를 얻습니다.**`502 Bad Gateway: Unknown error`** , OmniRoute JSON 아님 — 클라이언트는 이를 공급자 오류와 구별할 수 없습니다(#11015). |
+| 재생성/다시 시작/ HEALTHCHECK 종료 | **전체 중단** 진행 중인 SSE, 대시보드 세션 및 메모리 내 상태. 연결된 모든 클라이언트가 삭제됩니다. 빈 엔드포인트 기간 동안의 새 요청은 역방향 프록시를 얻습니다.**`502 Bad Gateway: Unknown error`** , OmniRoute 아님 JSON — 클라이언트는 이를 공급자 오류(#11015)와 구별할 수 없습니다. |
 | `/healthz` 와 동일한 이벤트 루프   | 바쁜 카탈로그 또는 압축 틱으로 인해 프로브가 지연될 수 있습니다. 짧은 시간 초과 후 다시 시작됩니다.** 오직** 레플리카.                                                                                                                                                                   |
 
 **프로브 매트릭스** ( [Kubernetes 프로브 권장 사항](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations) 참조):
@@ -650,9 +618,9 @@ sudo systemctl enable --now omniroute-update.path
 | 준비    | HTTP `GET /healthz`                                        | 바쁜 이벤트 루프를 죽은 것으로 처리하는 엄격한 시간 제한 |
 | 딥/인간 | `/api/monitoring/health`                                   | 자동화된 kubelet 활성                                    |
 
-**업그레이드:** 모든 세션이 중단될 것으로 예상합니다. 가능하다면 고객을 배출하십시오. 기본 SQLite 에는 롤링 업데이트가 없습니다. Compose `restart: unless-stopped` 와 Docker `HEALTHCHECK` 컨테이너가 비정상일 때(동일한 폭발 반경) 유일한 프로세스를 대체합니다.
+**업그레이드:** 모든 세션이 중단될 것으로 예상합니다. 가능하다면 고객을 배출하십시오. 기본 SQLite 에는 롤링 업데이트가 없습니다. Compose `restart: unless-stopped` 와 Docker `HEALTHCHECK` 컨테이너가 비정상 — 동일한 폭발 반경일 때 유일한 프로세스를 대체합니다.
 
-기성 매니페스트와 Helm 차트가 `deploy/kubernetes/` 및 `deploy/helm/omniroute/` 에 있습니다. [Kubernetes 배포 가이드를](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md) 참조하세요.
+기성 매니페스트와 Helm 차트는 `deploy/kubernetes/` 및 `deploy/helm/omniroute/` — 에 라이브로 제공되며 [Kubernetes 배포 가이드를](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md) 참조하세요.
 
 Kubernetes 스니펫** 단일 복제본** (재생성이 필요합니다. 하나의 SQLite 파일에 대해 `replicas` 발생시키지 마십시오):
 
@@ -681,9 +649,9 @@ spec:
             periodSeconds: 20
 ```
 
-`preStop` sleep을 사용하면 kube가 SIGTERM 전에 서비스 엔드포인트를 삭제할 수 있습니다.** 새로운** 트래픽이 죽어가는 과정을 멈춥니다. 비행 중 `/v1/responses` SSE 는 헤비급 허용 임대(#11015)를 통해 최대 `SHUTDOWN_TIMEOUT_MS` (기본값 30초)까지 소모됩니다. 여전히 프로세스에 도달하는 새 요청은 `503` + `Retry-After: 5` 얻습니다. 교체가 준비될 때까지 빈 엔드포인트 간격을 다시 생성하면 하드 중단이 유지됩니다. 이는 프로브 구성 오류가 아닌 SQLite 토폴로지입니다.
+`preStop` sleep을 사용하면 kube가 SIGTERM 전에 서비스 엔드포인트를 삭제할 수 있습니다.** 새로운** 트래픽이 죽어가는 과정을 멈춥니다. 비행 중 `/v1/responses` SSE 는 중량 승인 임대(#11015)를 통해 최대 `SHUTDOWN_TIMEOUT_MS` (기본값 30초)까지 소모됩니다. 여전히 프로세스에 도달하는 새로운 요청은 `503` + `Retry-After: 5` 얻습니다. 교체가 준비될 때까지 빈 엔드포인트 간격을 다시 생성하는 것은 프로브 구성 오류가 아닌 SQLite 토폴로지인 하드 중단 — 로 유지됩니다.
 
-외부 Postgres /멀티라이터 HA 는** ~ 아니다** 문서화된 재고 경로. HA 필요한 경우 단일 복제본을 유지하거나 프로젝트에서 별도로 테스트하고 문서화한 토폴로지를 실행하세요. Postgres/MySQL 작업은 [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075) 에 있습니다. 그것이 출시될 때까지, 곱셈을 지원하는 유일한 방법은** 크기가 큰** `/v1/responses` 용량은 하나의 볼륨에 있는 `replicas > 1` 아니라 N개의 독립적인 프로세스(다음 섹션)입니다.
+외부 Postgres /멀티라이터 HA 는** ~ 아니다** 문서화된 재고 경로. HA 필요한 경우 단일 복제본을 유지하거나 프로젝트에서 별도로 테스트하고 문서화한 토폴로지를 실행하세요. Postgres/MySQL 작업은 [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075) 에 있습니다. 그것이 출시될 때까지, 곱셈을 지원하는 유일한 방법은** 크기가 큰** `/v1/responses` 용량은 하나의 볼륨에 있는 `replicas > 1` 아닌 N개의 독립적인 프로세스(다음 섹션)입니다.
 
 ## 확장: N개의 독립적인 프로세스
 
@@ -693,11 +661,11 @@ spec:
 
 패시브 인스턴스는 새로 고침이 필요할 때 연결을 다시 읽고 만료되지 않은 다른 액세스 토큰만 채택합니다. 그렇지 않으면 연결이 만료되거나 비활성화되거나 새로 고침 차단 실패가 계산되지 않고 새로 고침이 비활성화됩니다. 실제 업스트림 인증 실패는 여전히 일반 실패 계산, 지수 쿨다운 및 일반 클라이언트 오류를 사용합니다. 계정 비활성화는 영구적으로 유지됩니다. 액세스 토큰이 만료되기 전에 소유자의 순환된 토큰을 동기화하거나(기본 사전 새로 고침 리드는 5분) Codex 인증 파일을 다시 가져옵니다. 수동 가져오기는 제공된 토큰을 토큰 엔드포인트에서 검증하지 않고 저장합니다. 수동 dashboard/API 새로 고침은 `409 refresh_disabled` 를 반환합니다. 새로운 OAuth 로그인은 변경되지 않습니다. [환경 참조 를](../reference/ENVIRONMENT.md#passive-codex-token-refresh) 참조하세요.
 
-원노드 프로세스는** V8 힙 1개** . 두 개의 겹치는 ~ 3 MiB / ~ 750k 토큰 코딩 에이전트 `POST /v1/responses` (RTK + Caveman)는 ~ 12 Gi (`FATAL ERROR: Reached heap limit`)에서 해당 힙을 중단하고 16 Gi cgroup을 OOM 할 수 있습니다. [#7849를](https://github.com/diegosouzapw/OmniRoute/issues/7849) 참조하세요. 해당 측정값은** 메모리 예산** 경고, 두 개의 동시 long `/v1/responses` 제품의 hard-max가 아닙니다. 헤비급 채팅 허용은 동일한 V8/cgroup 한도 — 에서 크기가 지정된 자동 파생 수집 바이트 예산(`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`, `src/shared/middleware/admissionBudget.ts`)에 의해 제어됩니다. 이미 크기가 지정된 프로세스에서 이를 상향 조정하거나 기존 `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` 요청 수 한도를 설정하면 중단이 다시 발생합니다. 소규모 채팅인 `/healthz`, `/v1/models` 및 MCP 은** ~ 아니다** 그 모자에.
+원노드 프로세스는** V8 힙 1개** . 두 개의 겹치는 ~ 3 MiB / ~ 750k 토큰 코딩 에이전트 `POST /v1/responses` (RTK + Caveman)는 ~ 12 Gi (`FATAL ERROR: Reached heap limit`)에서 해당 힙을 중단하고 16 Gi cgroup을 OOM 할 수 있습니다. [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849) 참조하세요. 해당 측정값은** 메모리 예산** 경고, 두 개의 동시 long `/v1/responses` 제품의 hard-max가 아닙니다. 헤비급 채팅 허용은 동일한 V8/cgroup 상한 — 에서 크기가 지정된 자동 파생 수집 바이트 예산(`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`, `src/shared/middleware/admissionBudget.ts`)에 의해 제어됩니다. 이미 크기가 지정된 프로세스에서 이를 상향 조정하거나 기존 `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` 요청 수 한도를 설정하면 중단이 다시 발생합니다. 소규모 채팅인 `/healthz`, `/v1/models` 및 MCP 는** ~ 아니다** 그 모자에.
 
 ### 단일 프로세스: 두 개 이상의 긴 `/v1/responses`
 
-에이** 건강한** 프로세스( `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO` 아래의 힙, 기본값 `0.75`)** 5월** 프로세스 전체의 인플라이트 바이트 예산(`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110)에 아직 공간이 있는 경우 두 개 이상의 동시 긴 `POST /v1/responses` 실행합니다. `OMNIROUTE_CHAT_LARGE_BODY_BYTES` 이상의 본문(기본값 256 KiB)은 구조가 많은 요청과 동일한 중량 임대를 사용하고 동일한 [#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) `tryAcquireHealthyHeadroom` 이스케이프(`OMNIROUTE_CHAT_ADMISSION_HEALTHY_HEADROOM`)를 사용합니다. 수십 개의 동시 긴 SSE 클라이언트(운영자는 종종 40~50개가 필요함)는** 메모리 예산** 질문 — 크기 힙 + primary/headroom 슬롯 + `OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` — 엄격한 "최대 2" 제품 제한이 아닙니다. 압력이 가해진 힙은 여전히 재시도 가능한 `503` 로 인해 발생하므로 #7849가 반환되지 않습니다.
+에이** 건강한** 프로세스( `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO` 아래의 힙, 기본값 `0.75`)** 5월** 프로세스 전체의 인플라이트 바이트 예산(`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110)에 아직 공간이 있는 경우 두 개 이상의 동시 긴 `POST /v1/responses` 실행합니다. `OMNIROUTE_CHAT_LARGE_BODY_BYTES` 이상의 본문(기본값 256 KiB)은 구조가 많은 요청과 동일한 중량급 임대를 취하고 동일한 [#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) `tryAcquireHealthyHeadroom` 이스케이프(`OMNIROUTE_CHAT_ADMISSION_HEALTHY_HEADROOM`)를 사용합니다. 수십 개의 동시 긴 SSE 클라이언트(운영자에게는 종종 40-50이 필요함)는** 메모리 예산** 질문 — 크기 힙 + primary/headroom 슬롯 + `OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` — 엄격한 "최대 2" 제품 제한이 아닙니다. 압력이 가해진 힙은 여전히 재시도 가능한 `503` 로 인해 발생하므로 #7849 반환되지 않습니다.
 
 에게** 힙을 곱하다** (독립적인 V8 Old-Spaces)** 오늘** :
 
@@ -711,7 +679,7 @@ spec:
 
 세션-계정 친화성은 Redis 통해 공유될 수도 있습니다. 각 프로세스에 `OMNIROUTE_SESSION_AFFINITY_STORE=redis` 및 `REDIS_URL` 동일한 `REDIS_KEY_PREFIX` 및 양수 `sessionAffinityTtlMs` 설정으로 설정합니다. 핀은 해시된 사용 계정 ID를 각 프로세스의 적합한 로컬 연결로 확인하므로 ID 메타데이터가 일치하는 OAuth 계정에는 IDs 연결이 일치할 필요가 없습니다. 알려진 계정 ID는 핀 확인 및 보호 퇴거에서 모순되는 로컬 IDs 보다 우선합니다. 신원이 없는 기록(또는 신원이 없는 퇴거 호출자)은 기존 ID 가드를 유지합니다. 안정적인 사용 ID가 없는 계정에는 여전히 IDs 일치가 필요합니다. Redis 오류 또는 100ms를 초과하는 호출은 로컬 SQLite 로 대체됩니다. 각 Redis 친화성 저장소는 미해결 작업을 8로 제한하고, 가득 차면 즉시 Redis 우회하며, 호출자 최종 기한이 아닌 기본 작업이 안정될 때만 슬롯을 해제합니다. Redis 가동 중단 중에는 공유된 진실이 없습니다. 각 인스턴스는 자체 로컬 선호도로 돌아가고, 세션은 인스턴스당 한 번씩 다시 고정될 수 있으며, 인스턴스가 분기될 수 있습니다. 끈적임은 회복되면 Redis 통해 다시 수렴됩니다. 대기 시간은 폴백 이후에 도착할 수 있는 EVAL 전송이 아닌 대기 시간입니다. 라우팅 쓰기는 새로운 변이 시간 읽기가 아닌 라우팅 결정에 의해 관찰된 정확한 값을 비교합니다. 관찰된 누락 또는 SQLite 폴백 관찰은 Redis 키가 없는 것으로 비교됩니다. 사용되지 않는 핀은 하나의 CAS 에서 교체되므로 늦은 명령으로 새로운 다른 핀을 교체하거나 삭제할 수 없습니다. Redis 읽기는 원자적으로 값과 나머지 서버 TTL 반환합니다. 양수 PTTL (또는 만료 없음)는 작성자의 JSON 타임스탬프나 독자의 시계가 아닌 활성 상태를 결정합니다. 로컬 스냅샷은 남은 TTL 로컬 최종 기한에 매핑합니다. 기존 JSON 키는 읽기 가능한 상태로 유지되며 해당 원시 바이트는 CAS 에 대해 유지됩니다. Redis 응답하는 동안 유일한 진실 소스입니다. 확인된 공유 upsert, 터치 및 삭제는 로컬 항목을 제거하고 절대 설치하거나 새로 고치지 마십시오. Redis 경로의 SQLite Redis 오류, 시간 초과 또는 승인 포화, 이전과 같이 TTL 제한으로 인한 이 인스턴스 자체 폴백 결정만 보유합니다. 나중에 중단될 때 로컬 핀이 누락되면 계정이 잘못되거나 제거되는 것이 아니라 새로운 선택(프롬프트 캐시 누락 1회)이 발생합니다. 거부된 upsert는 공유 우승자와 나머지 TTL 원자적으로 반환합니다. 일반 선택은 매핑된 로컬 기한을 다시 확인하고 아직 유효한 적격 우승자를 사용하여 다른 공유 쓰기 없이 해당 계정에 대한 사용 및 로깅을 터치합니다. 사용할 수 없는 경우 선택하면 로컬 후보가 유지되고 공유 핀은 변경되지 않은 채로 유지되며 하나의 디버그 메시지가 표시됩니다. 거부된 CAS SQLite 쓰지 않습니다. Redis 오류, 시간 초과 또는 승인 포화는 대신 기존 로컬 작업을 적용합니다. 전송된 변형의 응답이 시간 초과(수락, 거부 또는 오류) 후에 도착하는 경우 동기식 정확한 직렬 값 비교 및 삭제는 바이트와 동일한 시간 초과 대체 행만 제거합니다. 비교와 삭제 사이에는 대기가 없습니다. 최신 중단 쓰기가 보존됩니다. 보호된 제거는 Redis 작동 중지된 상태에서도 실패한 계정의 자체 로컬 핀을 제거하고 공유 제거가 확인된 후 다시 정리합니다. 공유 성공은 SQLite 쓰지 않기 때문에 보류 중인 이전 공유 응답은 제거된 로컬 핀을 복원할 수 없습니다. 추후 중단 대체를 통해 계정을 다시 고정할 수 있습니다. 나중에 허용되는 공유 쓰기는 Redis 에만 존재합니다. Redis 누락은 로컬 폴백 상태를 참조하지 않습니다. 드라이버를 끈 상태에서 새로 선택한 핀은 기존의 4필드 SQLite JSON 모양을 유지합니다. Redis 라우팅만이 해시된 계정 ID를 추가합니다. 프리페치된 핀은 만료 경계에서 다시 확인됩니다. Redis 비임대 선택은 매장을 다시 읽지만 동기식 임대 계획은 여전히 프리페치와 계획(허용되는 최선의 노력 기간) 사이에 제거된 핀을 사용할 수 있습니다. 임대 커밋은 지속형 청구 후에 계정을 전환할 수 없습니다. upsert가 거부되면 해당 요청에 대해 청구된 후보만 유지하고 공유 승자는 그대로 유지되므로 인스턴스 간 합의는 해당 경로로 제한됩니다. 표의 나머지 부분은 여전히 적용됩니다. 이는 콤보 세션 고정성, 기본 Codex 턴 핀, 계정 세마포어, 잠금, 지출 한도, 구성 또는 통화 기록을 공유하지 않습니다.
 
-하드웨어: 인스턴스당 동시 long `/v1/responses` 는** 메모리 예산** 질문(힙 + inflight-byte / #10110). `N` 독립 `DATA_DIR` s는 여전히 힙을 곱합니다. 호스트 RAM "N = 8이 있는 하나의 16 Gi 포드"가 아니라 `N × cgroup` 커버해야 합니다. 하나의 SQLite 파일에 `replicas > 1` 사용하지 마십시오.
+하드웨어: 인스턴스당 동시 long `/v1/responses` 는** 메모리 예산** 질문(힙 + inflight-byte / #10110). `N` 독립 `DATA_DIR` 는 여전히 힙을 곱합니다. 호스트 RAM "N = 8이 있는 하나의 16 Gi 포드"가 아니라 `N × cgroup` 커버해야 합니다. 하나의 SQLite 파일에 `replicas > 1` 사용하지 마십시오.
 
 스케치 작성(힙 2개, 볼륨 — 아님 `deploy.replicas: 2`):
 
@@ -740,58 +708,32 @@ volumes:
   omniroute-b-data:
 ```
 
-공정 중 밀도( HTTP 분리물 압축)는 [#11023](https://github.com/diegosouzapw/OmniRoute/issues/11023) 입니다. 공유 내구성 상태의 논리적 클러스터 중 하나는 [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075) 입니다.
+공정 내 밀도( HTTP 분리물 압축)는 [#11023](https://github.com/cheaper-inference/OmniRoute/issues/11023) 입니다. 공유 내구성 상태의 논리적 클러스터 중 하나는 [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075) 입니다.
 
 ## Docker 내부의 Gemini 지역 오류
 
-Google AI Studio / Gemini API는 HTTP 400과 FAILED_PRECONDITION을 반환하면서
-`사용자 위치에서는 API 사용이 지원되지 않습니다.`라고 표시할 수 있습니다. 호스트에서 요청이 성공하더라도
-컨테이너가 동일한 아웃바운드 경로를 사용한다는 의미는 아닙니다. DNS 순서,
-IPv4/IPv6 연결, VPN 라우팅 및 구성된 프록시는 서로 다를 수 있습니다.
-[Google의 지원 지역](https://ai.google.dev/gemini-api/docs/available-regions)과
-실제 연결 경로를 모두 확인하세요. 이 오류만으로는 API 키가 잘못되었다고 판단할 수 없습니다.
+Google AI Studio / Gemini API FAILED_PRECONDITION 및 `User location is not supported for the API use.` 사용하여 HTTP 400을 반환할 수 있습니다. 호스트에서 성공적인 요청이 컨테이너가 동일한 아웃바운드 경로를 사용한다는 것을 증명하지는 않습니다. DNS 순서, IPv4/IPv6 연결, VPN 라우팅 및 구성된 프록시는 다를 수 있습니다. [Google 가 지원하는 지역](https://ai.google.dev/gemini-api/docs/available-regions) 과 실제 연결 경로를 확인하세요. 이 오류만으로는 잘못된 API 키를 식별할 수 없습니다.
 
-### 연결별 프록시 우선 사용
+### 연결별 프록시를 선호하세요
 
-문제가 발생한 Gemini 연결에 OmniRoute의 [연결별 프록시 구성](../ops/PROXY_GUIDE.md#4-level-proxy-system)을
-사용한 다음, 동일한 모델로 **연결 테스트**와 간단한 요청을 다시 실행하세요.
-이렇게 하면 라우팅 변경의 범위가 해당 연결로 제한됩니다. 컨테이너에서 프록시에
-접근할 수 있는지, 그리고 연결이 실제로 해당 프록시를 선택하는지 확인하세요.
-경로를 변경하더라도 업스트림의 지역별 사용 자격이 보장되는 것은 아닙니다.
+영향을 받은 Gemini 연결에 대해 OmniRoute 의 [연결별 프록시 구성을](../ops/PROXY_GUIDE.md#4-level-proxy-system) 사용한 다음 반복하십시오.** 연결 테스트** 동일한 모델에 대한 작은 요청입니다. 이렇게 하면 라우팅 변경 범위가 해당 연결로 유지됩니다. 컨테이너에서 프록시에 연결할 수 있는지, 연결이 실제로 프록시를 선택하는지 확인하세요. 경로를 변경한다고 해서 업스트림 지역 자격이 보장되는 것은 아닙니다.
 
-### 호스트와 컨테이너 네트워킹 비교
+### 호스트 및 컨테이너 네트워킹 비교
 
-인증된 결과를 비교할 때는 키, 모델 및 요청을 동일하게 유지하세요. 자격 증명,
-프록시 비밀번호 또는 전체 인증 헤더를 이슈에 붙여 넣지 마세요.
-먼저 호스트와 컨테이너 내부에서 동일한 명령을 사용해 OS 리졸버가 제공하는
-주소 패밀리를 확인하세요.
+인증된 결과를 비교할 때 키, 모델 및 요청을 동일하게 유지하십시오. 자격 증명, 프록시 비밀번호 또는 전체 인증 헤더를 이슈에 붙여넣지 마세요. 먼저 호스트와 컨테이너 내부에서 동일한 명령을 사용하여 OS 확인자가 제공하는 주소 계열을 검사합니다.
 
 ```bash
 node -e 'require("node:dns").lookup("generativelanguage.googleapis.com", {all: true}, (error, addresses) => { if (error) { console.error(error.code); process.exitCode = 1; return; } console.log(addresses.map(({family}) => family)); })'
 docker compose exec omniroute node -e 'require("node:dns").lookup("generativelanguage.googleapis.com", {all: true}, (error, addresses) => { if (error) { console.error(error.code); process.exitCode = 1; return; } console.log(addresses.map(({family}) => family)); })'
 ```
 
-`omniroute`를 실행 중인 서비스(예: `omniroute-web`)로 바꾸세요. 이 명령은
-자격 증명이나 IP 주소 없이 주소 패밀리를 출력합니다. `6`이 반환되었다는 것은
-IPv6 DNS 결과가 있다는 의미일 뿐이며, 사용 가능한 IPv6 경로나 API 접근을
-입증하지는 **않습니다**. `curl`이 설치되어 있다면 두 환경 모두에서
-`curl -4 -I https://generativelanguage.googleapis.com`과
-`curl -6 -I https://generativelanguage.googleapis.com`을 비교하세요.
-인증되지 않은 오류 응답이더라도 HTTP 응답이 반환되면 해당 프로브의 연결성은
-입증됩니다. Gemini 사용 자격은 인증된 모델 요청으로만 테스트할 수 있습니다.
+`omniroute` 실행하는 서비스(예: `omniroute-web`)로 바꿉니다. 이 명령은 자격 증명이나 IP 주소 없이 주소 계열을 인쇄합니다. 반환된 `6` IPv6 DNS 결과만 표시합니다.** ~ 아니다** 사용 가능한 IPv6 경로 또는 API 액세스를 증명합니다. `curl` 설치된 경우 두 환경 모두에서 `curl -4 -I https://generativelanguage.googleapis.com` 와 `curl -6 -I https://generativelanguage.googleapis.com` 비교하십시오. HTTP 응답은 인증되지 않은 오류인 경우에도 해당 프로브에 대한 연결을 증명합니다. 인증된 모델 요청만이 Gemini 적격성을 테스트합니다.
 
-### 호스트 수준 대안: 정상적으로 작동하는 IPv6 및 리졸버 정책
+### 호스트 수준 대안: IPv6 및 확인자 정책 작동
 
-[#12762](https://github.com/diegosouzapw/OmniRoute/issues/12762)의 보고자는
-컨테이너 IPv6를 활성화하고 glibc 주소 선택을 변경하여 자신의 환경에서
-접근을 복구했습니다. 이는 환경별 대안으로 간주하세요. 리졸버 기본 설정을
-조정하기 전에 호스트 IPv6가 정상적으로 작동하는지, 컨테이너 이그레스/라우팅 및
-방화벽 규칙이 올바른지 확인하세요. 비공개 ULA 주소만으로는 공용 IPv6 연결이
-확립되지 않습니다.
+[#12762](https://github.com/cheaper-inference/OmniRoute/issues/12762) 의 보고자는 컨테이너 IPv6 활성화하고 glibc 주소 선택을 변경하여 해당 환경에서 액세스를 복원했습니다. 이를 환경별 대안으로 취급하십시오. 확인자 기본 설정을 조정하기 전에 작업 호스트 IPv6, 컨테이너 egress/routing 및 방화벽 규칙을 확인하세요. 비공개 ULA 주소 자체로는 공개 IPv6 연결을 설정하지 않습니다.
 
-이미 Compose의 기본 네트워크에 연결된 서비스의 경우 다음 구성 조각을 사용하면
-해당 네트워크에서 IPv6가 활성화됩니다. 나머지 서비스, 포트, 볼륨 및 구성은
-그대로 유지하세요.
+Compose의 기본 네트워크에 이미 연결된 서비스의 경우 이 조각은 해당 네트워크에서 IPv6 활성화합니다. 나머지 서비스, 포트, 볼륨 및 구성을 유지합니다.
 
 ```yaml
 networks:
@@ -799,34 +741,13 @@ networks:
     enable_ipv6: true
 ```
 
-명명된 네트워크의 경우 서비스가 실제로 연결되는 네트워크에서 활성화하세요.
-Docker는 ULA 서브넷을 할당할 수 있습니다. 네트워크에서 필요한 경우에만
-명시적이면서 중복되지 않는 서브넷을 선택하세요.
-[Docker IPv6 네트워킹](https://docs.docker.com/engine/daemon/ipv6/) 및
-[Compose 네트워크 옵션](https://docs.docker.com/reference/compose-file/networks/#enable_ipv6)을 참조하세요.
+명명된 네트워크의 경우 서비스가 실제로 참여하는 네트워크에서 이를 활성화합니다. Docker ULA 서브넷을 할당할 수 있습니다. 네트워크에서 요구하는 경우에만 명시적이고 겹치지 않는 서브넷을 선택하십시오. [Docker IPv6 네트워킹](https://docs.docker.com/engine/daemon/ipv6/) 및 [네트워크 옵션 작성을](https://docs.docker.com/reference/compose-file/networks/#enable_ipv6) 참조하세요.
 
-**glibc 기반 이미지**에서는 `/etc/gai.conf`를 통해 주소 선택을 변경할 수 있습니다.
-현재 저장소의 Dockerfile은 Debian을 사용하며, 사용자 지정 musl 기반 이미지는
-이 메커니즘을 공유하지 않습니다. 보고된 조정에서는 ULA 레이블을
-`label fc00::/7 6`에서 `label fc00::/7 1`로 변경합니다. 이미지의 전체 정책
-테이블을 기준으로 시작하고 다른 항목은 그대로 유지하세요. `label` 또는
-`precedence` 항목을 추가하면 해당 기본 테이블이 대체되므로, 변경된 줄만
-포함하는 파일로는 충분하지 않습니다.
-[glibc 구성 참조](https://github.com/bminor/glibc/blob/master/posix/gai.conf)에
-이러한 동작 방식이 설명되어 있습니다. 검토한 파일을 `/etc/gai.conf`에 읽기 전용으로
-바인드 마운트하고 서비스를 다시 생성하여 적용하세요.
+에** glibc 기반 이미지** , `/etc/gai.conf` 주소 선택을 변경할 수 있습니다. 현재 저장소 Dockerfile은 Debian을 사용합니다. 사용자 정의 musl 기반 이미지는 이 메커니즘을 공유하지 않습니다. 보고된 조정은 ULA 레이블을 `label fc00::/7 6` 에서 `label fc00::/7 1` 로 변경합니다. 이미지의 전체 정책 테이블에서 시작하여 다른 항목을 보존합니다. `label` 또는 `precedence` 항목을 추가하면 해당 기본 테이블이 대체되므로 변경된 줄만 포함하는 파일로는 충분하지 않습니다. [glibc 구성 참조에는](https://github.com/bminor/glibc/blob/master/posix/gai.conf) 이러한 의미가 문서화되어 있습니다. 검토된 파일을 `/etc/gai.conf` 에서 읽기 전용으로 바인드 마운트하고 서비스를 다시 생성하여 적용합니다.
 
-이 변경은 **해당 컨테이너의 모든 아웃바운드 트래픽**에 대한 OS 주소 선택을
-변경합니다. 모든 애플리케이션이 IPv6를 선택하도록 강제하지는 않습니다.
-Node의 DNS 순서와 연결 선택도 영향을 미칩니다. 특히
-`--dns-result-order=ipv4first`는 IPv4를 우선하므로 IPv4 전용 실패에 대한
-해결책이 아닙니다. [Node DNS 순서](https://nodejs.org/api/dns.html#dnssetdefaultresultorderorder)를 참조하세요.
+이는 다음에 대한 OS 주소 선택을 변경합니다.** 해당 컨테이너의 모든 아웃바운드 트래픽** . 모든 애플리케이션이 IPv6 선택하도록 강요하지는 않습니다. 노드의 DNS 순서와 연결 선택도 중요합니다. 특히, `--dns-result-order=ipv4first` IPv4 선호하며 IPv4-only 실패에 대한 해결책은 아닙니다. [노드 DNS 순서를](https://nodejs.org/api/dns.html#dnssetdefaultresultorderorder) 참조하세요.
 
-호스트 수준 변경 후에는 Gemini와 다른 공급자를 다시 테스트하세요.
-롤백하려면 사용자 지정 `gai.conf` 마운트를 제거하고 이전 네트워크 구성을
-복원한 다음, 유지보수 시간 중에 영향을 받는 서비스/네트워크를 다시 생성하세요.
-네트워크를 다시 생성하면 해당 네트워크에 연결된 다른 컨테이너가 중단될 수
-있습니다. 영구 데이터 볼륨은 삭제하지 마세요.
+호스트 수준 변경 후 Gemini 및 기타 공급자를 다시 테스트하십시오. 롤백하려면 사용자 정의 `gai.conf` 마운트를 제거하고 이전 네트워크 구성을 복원한 후 유지 관리 기간 동안 영향을 받은 service/network 다시 생성하세요. 네트워크를 다시 생성하면 네트워크에 연결된 다른 컨테이너가 중단될 수 있습니다. 영구 데이터 볼륨을 삭제하지 마십시오.
 
 ## 중요 참고 사항
 

@@ -4,9 +4,9 @@
 
 ---
 
-- **Ọnọdụ:** Atụpụtara — ọ chọrọ nkwado onye na-elekọta tupu ọrụ runtime amalite
-- **Okwu nleba anya:** [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075)
-- **Oke:** Naanị nhazi persistence; mkpebi a anaghị atụkwasị ma ọ bụ họrọ database mpụga
+- **Ọnọdụ:** — tụrụ aro chọrọ nnabata onye na-elekọta ya tupu ọrụ oge agbagoro amalite
+- **Okwu nsochi:** [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075)
+- **Oke:** naanị ụkpụrụ ụlọ na-adịgide adịgide; mkpebi a anaghị agbakwunye ma ọ bụ họrọ nchekwa data mpụga
 
 ## Ọnọdụ gbara ya gburugburu
 

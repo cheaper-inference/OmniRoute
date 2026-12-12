@@ -96,52 +96,47 @@ Brīdinājumus rada novecojuši vienādranga atkarību diapazoni trešo pušu pa
 
 ---
 
-## Brīdinājums par bloķētiem npm instalēšanas skriptiem (globāla instalēšana)
+## npm instalācijas skripti Brīdinājums par bloķēšanu (globālā instalēšana)
 
 <a name="npm-install-scripts-blocked-warning-global-install"></a>
 
-Palaižot `npm install -g omniroute`, jaunākās npm versijas (v11+ un v12+) pēc noklusējuma bloķē pakotņu dzīves cikla skriptus un parāda brīdinājumu par instalēšanas skriptiem:
-
-```
-npm warn install-scripts 7 packages had install scripts blocked because they are not covered by allowScripts:
-  omniroute@<version> (postinstall: node scripts/build/postinstall.mjs)
-  keytar, @parcel/watcher, @swc/core, protobufjs, esbuild, onnxruntime-node
-```
-
-### Vai šo brīdinājumu var ignorēt?
-
-**Daļēji, taču palaišana bez skriptiem nav ieteicama.** OmniRoute ietver drošus rezerves risinājumus: ja savrupajā komplektā nevar ielādēt vietējos `better-sqlite3` saistījumus, lietojumprogramma pārslēdzas uz alternatīviem draiveriem, piemēram, `node:sqlite` vai `sql.js` (skatiet [SQLite izpildlaika noteikšana](../ops/SQLITE_RUNTIME.md)). Serveris joprojām tiks palaists, taču WASM rezerves risinājumu, piemēram, `sql.js`, izmantošana atspējo SQLite WAL (Write-Ahead Logging — priekšrakstīšanas žurnalēšana) režīmu un palielina atmiņas patēriņu un diska sinhronizācijas slodzi.
-
-### Kuri skripti patiešām ir nepieciešami?
-
-Ne visi bloķētie skripti ir būtiski OmniRoute darbībai:
-
-- **Būtiski (`omniroute`, `better-sqlite3`):** OmniRoute darbojas no Next.js savrupās lietojumprogrammas komplekta (`dist/`). Instalēšanas laikā npm lejupielādē vai kompilē resursdatora videi paredzēto vietējo SQLite draiveri augstākā līmeņa direktorijā `node_modules/better-sqlite3/`. Pēc tam OmniRoute `postinstall` skripts (`scripts/build/postinstall.mjs`) pārbauda šos resursdatora videi paredzētos bināros failus un kopē tos uz `dist/node_modules/`, lai savrupais serveris varētu tiem piekļūt. Ja `omniroute` postinstall skripts ir bloķēts, šī kopēšanas darbība tiek izlaista.
-- **Neobligāti/tranzitīvi (`keytar`, `@parcel/watcher`, `@swc/core`, `protobufjs`, `esbuild`):** Tie ir būvēšanas palīgrīki, izmaiņu uzraudzības rīki vai sistēmas atslēgu saišķa utilītas. To atļaušana novērš būvēšanas brīdinājumus, taču tie nav nepieciešami maršrutēšanas pamatfunkcionalitātei.
-- **Izslēgts (`onnxruntime-node`):** Neobligāta atkarība lokāliem MI iegulumiem, kas **nav** nepieciešama OmniRoute darbībai. Tās postinstall skripts no NuGet lejupielādē aptuveni 300 MB CUDA resursu; neiekļaujiet to atļauto vienumu sarakstā, ja vien skaidri neplānojat izmantot lokālu ONNX paātrinājumu atbalstītā aparatūrā.
-
-### Ieteicamais risinājums
-
-Lai globālas instalēšanas laikā atļautu nepieciešamos instalēšanas skriptus un novērstu brīdinājumus, norādiet `--allow-scripts` OmniRoute un tā vietējām atkarībām:
+Jaunākās npm versijas var brīdināt par bloķētiem atkarības āķiem. Instalējiet ar iespējotu platformu un bloķētiem dzīves cikla āķiem.
 
 ```bash
-npm install -g omniroute --allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-Vai arī, lai to pastāvīgi konfigurētu visām globālajām instalācijām savā lietotāja kontā:
+`better-sqlite3.serverReady` diagnostikas izvadē ziņo, vai serveris var ielādēt `better-sqlite3` no npm instalēšanas, atvērt `:memory:` un pabeigt vaicājumu. Publicētā pakotne atrisina atkarības no patērētāja `node_modules`. Atbilstošā wreq saite tiek piegādāta kā platforma pēc izvēles.
+
+### Esošie akreditācijas dati sistēmas atslēgu ķēdē
+
+Ja jau izmantojat atslēgu piekariņu CLI akreditācijas datiem, pirms šo kontekstu izmantošanas sagatavojiet instalēto `keytar@7.9.0` saiti:
 
 ```bash
-npm config set allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-npm install -g omniroute
+omniroute runtime repair --keytar
 ```
 
-### Pārbaudiet instalāciju
-
-Pēc instalēšanas palaidiet iebūvēto diagnostikas rīku, lai pārliecinātos, ka vietējie saistījumi un izpildlaika vide darbojas pareizi:
+Šī skaidrā saderības darbība var iegūt Keytar priekšbūvi no GitHub ārpus npm pakotnes integritātes pārbaudes. Ja priekšbūve nav pieejama, atslēgas āķis var izmantot vietējo rīku ķēdi. Vietnē npm 12 globālās instalēšanas laikā varat izvēlēties tikai pārskatīto versiju.
 
 ```bash
-omniroute doctor
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
 ```
+
+### Izvēles ONNX CPU izpildlaiks
+
+ONNX pakotnē ir iekļauti tās CPU binārie faili. Vecākos npm laidienos ar iespējotiem dzīves cikliem Linux x64 ONNX āķis var mēģināt lejupielādēt CUDA no NuGet. npm var pārtraukt šo izvēles atkarības ķēdi, ja āķis neizdodas. Atkārtoti instalējiet ar `--ignore-scripts --include=optional`, lai izmantotu iepakoto CPU izpildlaiku. Ja nepieciešams testēt ar aktīviem mantotajiem dzīves cikliem, pirms npm palaišanas iestatiet vides mainīgo `ONNXRUNTIME_NODE_INSTALL=skip`.
+
+Programmai ONNX Runtime 1.30.0 ir CPU iesējumi Linux glibc un Windows ierīcēm x64 un arm64, kā arī macOS arm64. Intel macOS, Linux musl un Android/Termux ir ārpus šīs CPU binārās kopas. LLMLingua saspiešana neizdodas atvērt, ja tās izvēles izpildlaiks nav pieejams. Pamatserveris un wreq var darboties neatkarīgi.
+
+### No avota kases
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+Kase pēc noklusējuma bloķē dzīves cikla āķus. `setup:dev` sagatavo pārskatītos izstrādātāju rīkus, apstiprina vietējās atkarības, sinhronizē `.env` no `.env.example` un instalē Git āķus.
 
 ---
 
@@ -185,88 +180,49 @@ nav.
 
 ---
 
-## Antivīrusa kļūdaini pozitīvie rezultāti
+## Pretvīrusu viltus pozitīvi
 
 <a name="antivirus-false-positives"></a>
 
-### Avast/AVG ievieto `README.md` karantīnā ar `MD:HttpRequest-inf[Susp]`
+### Avast/AVG karantīna `README.md` ar `MD:HttpRequest-inf[Susp]`
 
-**Tas ir kļūdaini pozitīvs rezultāts. Nekas nav inficēts, un nekāda rīcība nav nepieciešama.**
+**Tas ir viltus pozitīvs rādītājs. Nekas nav inficēts, un nav jāveic nekādas darbības.**
 
-Avast un AVG izmanto heiristisku pārbaudi, kas atzīmē vienkārša teksta/Markdown failus, kuros ir daudz
-HTTP pieprasījumiem līdzīgu saišu. OmniRoute `README.md` tiek iekļauts npm pakotnē (tas ir
-norādīts `package.json` → `files`), tādēļ globālas instalēšanas laikā tas nonāk
-`node_modules/omniroute/README.md` — un tajā ir aptuveni 15 `http://localhost:20128/...`
-piemēri (MCP HTTP/SSE galapunkti, A2A `.well-known` URL un `curl` fragmenti). Šāds saišu
-blīvums ir pietiekams, lai aktivizētu heiristisko pārbaudi.
+Avast and AVG run a heuristic that flags plain-text/Markdown files containing many HTTP-request-looking links. OmniRoute's `README.md` ships inside the npm package (it is listed in `package.json` → `files`), so it lands at `node_modules/omniroute/README.md` on a global install — and it contains ~15 `http://localhost:20128/...` examples (the MCP HTTP/SSE endpoints, the A2A `.well-known` URL, and `curl` snippets). That link density is enough to trip the heuristic.
 
-Ja tas sākās tikai nesen: faila veids nav mainījies. README galapunktu tabula tika
-paplašināta (tika pievienoti MCP HTTP + SSE + A2A), kā arī tika pievienots vairāk `curl`
-piemēru, tādējādi pārsniedzot slieksni.
+Ja tas sākās tikai nesen: fails nav mainījies natūrā. README palielināja savu beigu punktu tabulu (tika pievienota MCP HTTP + SSE + A2A ) un vairāk `curl` piemēru, kas to pārsniedza slieksni.
 
-Fails ir neaktīva dokumentācija bez jebkāda izpildāma satura. Varat to droši atjaunot
-no karantīnas.
+Fails ir inerta dokumentācija ar nulli izpildāmā satura. Jūs varat to droši atjaunot no karantīnas.
 
-**Ko darīt:**
+**Kā rīkoties:**
 
-1. **Apturiet paziņojumus** — pievienojiet instalēšanas direktoriju sava antivīrusa
-   izņēmumiem (Avast: Settings → Exceptions), norādot globālo `node_modules` ceļu un/vai
-   OmniRoute datu direktoriju (`~/.omniroute/`).
-2. **Ziņojiet par kļūdaini pozitīvo rezultātu** — <https://www.avast.com/false-positive-file-form.php>,
-   pievienojot karantīnā ievietoto `README.md`. Šis ir risinājums, kas palīdz ikvienam, jo
-   piegādātāja heiristika pārmērīgi reaģē uz teksta failu.
+1. **Apturiet paziņojumus** — izslēdziet instalēšanas direktoriju savā pretvīrusu programmā (Avast: Settings → Exceptions), pievienojot savu globālo `node_modules` ceļu and/or OmniRoute datu direktorijā (`~/.omniroute/`).
+2. **Ziņojiet par viltus pozitīvu rezultātu** — <https://www.avast.com/false-positive-file-form.php>, pievienojot karantīnā esošo `README.md`. Šis ir labojums, kas palīdz ikvienam, jo tā ir pārdevēja heiristiska pārmērīga reakcija uz teksta failu.
 
-**Kāpēc mēs to „nelabojam” savā pusē:** visi piemēri izmanto `http://localhost`, un
-localhost nevar izmantot `https` bez sarežģījumiem, ko rada pašparakstīti sertifikāti. Dokumentācijas
-sagrozīšana, lai apietu viena piegādātāja heiristiku, kaitētu visiem lasītājiem, lai tikai
-pielāgotos skenera kļūdai.
+**Kāpēc mēs to "nelabojam" savā pusē:** visi piemēri ir `http://localhost`, un localhost nevar būt `https` bez pašparakstīta sertifikāta berzes. Dokumentu sagrozīšana, lai izvairītos no viena pārdevēja heiristikas, kaitētu ikvienam lasītājam, lai apmierinātu skenera kļūdu.
 
 ### Kaspersky atzīmē darbvirsmas lietotni kā `PDM:Trojan.Win32.Generic`
 
-**Tas ir uzvedības heiristikas izraisīts kļūdaini pozitīvs rezultāts. Nekas nav inficēts.**
-Kaspersky prefikss `PDM:` nozīmē, ka spriedumu ir izveidojis tā Proactive Defense Module
-(System Watcher), kas vērtē instalētāja _darbības_, nevis salīdzina to ar zināmu ļaunprogrammatūru.
-Kad pārbaude nostrādā, Kaspersky „atritina” visu instalāciju — dzēšot jau ierakstītos
-failus — tādēļ lietotne beigās ir bojāta vai tās nav vispār.
+**Tas ir kļūdaini pozitīvs no uzvedības heiristikas. Nekas nav inficēts.** Kaspersky `PDM:` prefikss nozīmē, ka spriedums nāk no tā proaktīvās aizsardzības moduļa (System Watcher), kas vērtē, ko instalēšanas programma _dara_, nevis salīdzina to ar zināmu ļaunprātīgu programmatūru. Kad tā tiek aktivizēta, Kaspersky "atgriež" visu instalāciju —, dzēšot failus, kas jau bija ierakstīti — tāpēc lietotne tiek sabojāta vai trūkst.
 
-Atzīmētie faili ir standarta sastāvdaļas deklarētās atvērtā pirmkoda atkarībās, kas iekļautas
-darbvirsmas lietotnē, piemēram:
+Faili, kurus tas atzīmē, ir deklarēto atvērtā koda atkarību krājumi, kas ir komplektēti ar darbvirsmas lietotni, piemēram:
 
-- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` un
-  `workerProcessEntry.js` — [Playwright](https://playwright.dev), pārlūkprogrammas automatizācijas
-  bibliotēka, ko izmanto pakalpojumu sniedzēju pieteikšanās procesam lietotnē un pārlūkprogrammas
-  nodrošinātai tērzēšanai.
-- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node`
-  — fiksētās versijas `wreq-js` natīvais saistījums, ko izmanto pārlūkprogrammas nospiedumam
-  atbilstošiem HTTP pieprasījumiem tīmekļa sīkfailus izmantojošiem pakalpojumu sniedzējiem
-  (`<arch>` ir `x64` vai `arm64`).
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` un `workerProcessEntry.js` — [Playwright](https://playwright.dev) — pārlūkprogrammas automatizācijas bibliotēka, ko izmanto pakalpojumu sniedzēja pieteikšanās lietotnē un pārlūkprogrammas atbalstīta tērzēšana.
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — piespraustā `wreq-js` sākotnējā saite, ko izmanto pārlūkprogrammas pirkstu nospiedumu HTTP tīmekļa sīkfailu nodrošinātājos (`<arch>` ir `x64` vai `arm64`).
 
-**Kāpēc tas nostrādā:** Windows instalētājs **vēl nav parakstīts ar kodu**, tādēļ neparakstītam
-NSIS instalētājam nav nekādas reputācijas un uzvedības heiristika darbojas ar maksimālu
-agresivitāti. Kopā ar komplektā iekļauto natīvo DLL un simtiem `.js` failu, kas tiek ierakstīti
-zem `%LOCALAPPDATA%\Programs\OmniRoute` (tostarp pakotņu direktorijiem ar jaucējvērtības
-sufiksiem no Next.js savrupā būvējuma), ar to pietiek, lai aktivizētu heiristisko pārbaudi.
-Koda parakstīšana ir plānota; līdz tās ieviešanai tas var atkārtoties jaunajos laidienos.
+**Kāpēc tas aizdegas:** Windows uzstādītājs ir** vēl nav parakstīts kods** , tāpēc neparakstītam NSIS instalētājam ir nulle reputācija, un uzvedības heiristika darbojas ar maksimālu agresiju. Apvienojumā ar komplektā iekļauto DLL un simtiem `.js` failu, kas rakstīti zem `%LOCALAPPDATA%\Programs\OmniRoute` (tostarp pakešu direktorijus ar hash sufiksu no Next.js atsevišķas versijas), ar to pietiek, lai izjauktu heiristiku. Plānota koda parakstīšana; līdz tas nokļūst, jaunie izlaidumi to var atkārtot.
 
-**Ko darīt:**
+**Kā rīkoties:**
 
-1. **Vispirms pārbaudiet lejupielādēto failu** (tas ļauj izslēgt faila manipulācijas iespēju).
-   Katram laidienam tiek publicēts `latest.yml`, kura lauks `sha512` (base64) attiecas uz
-   instalētāju `OmniRoute.Setup.<version>.exe`. PowerShell logā no mapes, kurā atrodas
-   instalētājs:
+1. **Vispirms pārbaudiet savu lejupielādi** (izslēdz bojātu failu). Katrā laidienā tiek publicēts `latest.yml`, kura lauks `sha512` (base64) aptver `OmniRoute.Setup.<version>.exe` instalētāju. Programmā PowerShell no mapes, kurā ir instalētājs:
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   Izvadei jāsakrīt ar `latest.yml` → `sha512`. Ja tā nesakrīt, izdzēsiet failu un
-   atkārtoti lejupielādējiet to tikai no [GitHub laidienu lapas](https://github.com/diegosouzapw/OmniRoute/releases).
-2. **Atjaunojiet un pievienojiet izņēmumu** — atjaunojiet atsauktos vienumus no karantīnas un
-   pievienojiet izņēmumu `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Settings → Threats and Exclusions),
-   pēc tam instalējiet vēlreiz.
-3. **Ziņojiet par kļūdaini pozitīvo rezultātu** — <https://opentip.kaspersky.com/>. Lietotāju
-   iesniegtie ziņojumi par kļūdaini pozitīviem rezultātiem patiešām paātrina pievienošanu
-   atļauto vienumu sarakstam.
+   Izvadei ir jāatbilst `latest.yml` → `sha512`. Ja tā nav, izdzēsiet failu un atkārtoti lejupielādējiet tikai no [GitHub izlaidumu lapas](https://github.com/cheaper-inference/OmniRoute/releases).
+2. **Atjaunot + izslēgt** — atjaunojiet atsauktos vienumus no karantīnas un pievienojiet `%LOCALAPPDATA%\Programs\OmniRoute` izņēmumu (Kaspersky → Settings → Threats and Exclusions), pēc tam instalējiet atkārtoti.
+3. **Ziņojiet par viltus pozitīvu rezultātu** — <https://opentip.kaspersky.com/>. Lietotāju iesniegtie FP pārskati patiesi paātrina iekļaušanu atļauto sarakstā.
 
 ---
 
@@ -274,84 +230,57 @@ Koda parakstīšana ir plānota; līdz tās ieviešanai tas var atkārtoties jau
 
 <a name="nodejs-compatibility"></a>
 
-### Pieteikšanās lapa avarē vai parāda kļūdu "Module self-registration"
+### Pieteikšanās lapa avarē vai parāda kļūdu “Moduļa pašreģistrācija”.
 
-**Cēlonis:** Jūs izmantojat Node.js versiju, kas neatbilst OmniRoute apstiprinātajam drošās izpildvides minimumam. Visbiežāk tiek izmantots vecāks Node 22 vai 24 ielāpa līmenis, kas ir zemāks par OmniRoute pieprasīto drošības labojumu minimumu.
+**Iemesls:** Jūs izmantojat Node.js versiju ārpus OmniRoute apstiprinātās drošā izpildlaika līmeņa. Visizplatītākais gadījums ir vecāka 22. vai 24. Node 24 ielāpu līmeņa palaišana, kas ir zemāka par OmniRoute noteikto drošības līmeni.
 
 **Simptomi:**
 
-- Pieteikšanās lapā tiek parādīts tukšs ekrāns vai servera kļūda
-- Konsolē tiek parādīts `Error: Module did not self-register` vai līdzīgas vietējās piesaistes kļūdas
-- Ja izpildvide neatbilst atbalstītajai drošības politikai, pieteikšanās lapā tiek parādīts **oranžs brīdinājuma reklāmkarogs** ar jūsu Node versiju
+- Pieteikšanās lapā ir redzams tukšs ekrāns vai servera kļūda
+- Konsole parāda `Error: Module did not self-register` vai līdzīgas vietējās saistīšanas kļūdas
+- Pieteikšanās lapā tiek parādīts** oranžs brīdinājuma reklāmkarogs** ar jūsu Node versiju, ja izpildlaiks ir ārpus atbalstītās drošās politikas
 
-**Risinājums:**
+**Labot:**
 
 1. Instalējiet atbalstītu Node.js LTS laidienu (ieteicams: Node.js 24.x):
    ```bash
    nvm install 24
    nvm use 24
    ```
-2. Pārbaudiet savu versiju: `node --version` jāparāda `v24.0.0` vai jaunāka 24.x LTS līnijas versija
+2. Pārbaudiet savu versiju: `node --version` ir jāparāda `v24.0.0` vai jaunāka versija 24.x LTS rindā
 3. Pārinstalējiet OmniRoute: `npm install -g omniroute`
-4. Restartējiet: `omniroute`
+4. Restartēt: `omniroute`
 
-> **Atbalstītās drošās versijas:** `>=22.22.2 <23` vai `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) un Node.js 26 tiek pilnībā atbalstītas.
+> **Atbalstītās drošās versijas:** `>=22.22.2 <23` vai `>=24.0.0 <27`. Node.js 24.x LTS (kriptonauda) un Node.js 26 tiek pilnībā atbalstīti.
 
-### npm v11+: `better-sqlite3` nav instalēts (Cannot find module)
+### npm v11 +: `better-sqlite3` nav instalēts (nevar atrast moduli)
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-**Cēlonis:** npm v11 (iekļauts Node.js 24+) pēc noklusējuma bloķē neobligāto
-atkarību instalēšanas skriptus. Tā kā `better-sqlite3` ir norādīts sadaļā `optionalDependencies`
-un tam nepieciešama vietējā kompilēšana (`node-gyp rebuild`), npm to klusējot izlaiž.
+Papildu pakotnes var nebūt, ja instalēšanas laikā ir izlaistas izvēles atkarības. Izmantojama priekšbūve ir iekļauta `better-sqlite3` pakotnē atbalstītajai platformai un arhitektūrai.
 
-**Simptomi:**
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
 
-- Serveris startēšanas laikā avarē ar kļūdu `Cannot find module 'better-sqlite3'`
-- `ls node_modules/better-sqlite3` parāda "No such file or directory"
-- `npm ls better-sqlite3` parāda `(empty)`
+Ja paredzētā pakotne ir instalēta un tās vietējais vaicājums neizdodas, apturiet serveri un palaidiet `omniroute runtime repair`. Tas palaiž pārskatīto avota būvējumu instalētajā SQLite pakotnē un pārbauda iegūto saistīšanu. Avota versijai ir nepieciešama rakstīšanas piekļuve šai pakotnei, C ++ rīkķēdei un Node.js galvenes. Termux ierīcē pirms remonta pieprasīšanas instalējiet vietējos veidošanas rīkus (`pkg install python clang make`).
 
-**Risinājums:**
+OmniRoute var atgriezties pie citiem pieejamajiem SQLite draiveriem. Atkāpšanās pasūtījumu skatiet sadaļā [SQLite Runtime Resolution](../ops/SQLITE_RUNTIME.md).
 
-1. Apstipriniet instalēšanas skriptus un pārinstalējiet:
-   ```bash
-   npm approve-scripts better-sqlite3
-   npm install
-   ```
-2. Vai arī manuāli instalējiet iepriekš kompilēto pakotni:
-   ```bash
-   npm pack better-sqlite3@13.0.1
-   tar -xzf better-sqlite3-*.tgz -C node_modules
-   mv node_modules/package node_modules/better-sqlite3
-   rm better-sqlite3-*.tgz
-   ```
-3. Pārbaudiet, vai tā darbojas: `node -e "require('better-sqlite3')(':memory:').close(); console.log('OK')"`
-
-### macOS: `dlopen` / "slice is not valid mach-o file"
+### macOS: `dlopen` / "slice nav derīgs mach-o fails"
 
 <a name="macos-native-module-rebuild"></a>
 
-**Cēlonis:** Pēc globālas `npm install -g omniroute` instalēšanas pakotnē esošais `better-sqlite3` vietējais binārais fails var būt kompilēts citai arhitektūrai vai Node.js ABI, nevis lokāli izmantotajai. Tas ir bieži sastopams macOS vidē (gan Apple Silicon, gan Intel), ja iepriekš kompilētais binārais fails neatbilst jūsu videi.
-
-**Simptomi:**
-
-- Serveris startēšanas laikā nekavējoties avarē ar `dlopen` kļūdu
-- Kļūda satur `slice is not valid mach-o file`
-- Pilns piemērs:
-
-```
-dlopen(/Users/<user>/.nvm/versions/node/v24.14.1/lib/node_modules/omniroute/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node, 0x0001): tried: '...' (slice is not valid mach-o file)
-```
-
-**Risinājums — pārkompilējiet savai lokālajai videi (Node.js versijas pazemināšana nav nepieciešama):**
+Saistīšana no citas CPU arhitektūras var neizdoties ar `slice is not valid mach-o file`. Instalēšanai un apkalpošanai izmantojiet to pašu Node.js arhitektūru. Apple Silicon pārbaudiet `process.arch` pirms atkārtotas instalēšanas.
 
 ```bash
-cd $(npm root -g)/omniroute/app
-npm rebuild better-sqlite3
-omniroute
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-> **Piezīme:** Tas pārkompilē vietējo piesaisti atbilstoši jūsu lokālajai Node.js versijai un procesora arhitektūrai, novēršot bināro failu neatbilstību. Oficiāli atbalstītais izpildvides diapazons ir **`>=22.22.2 <23` vai `>=24.0.0 <27`** (`SUPPORTED_NODE_RANGE` failā `src/shared/utils/nodeRuntimeSupport.ts`, saskaņots ar `package.json` lauku `engines`). Node.js 24.x LTS (Krypton) un Node.js 26 tiek pilnībā atbalstītas ar `better-sqlite3` v12.x.
+Ja ir paredzēta paredzētā SQLite pakotne un saistīšana joprojām neizdodas izpildīt vaicājumu, instalējiet Xcode komandrindas rīkus un palaidiet `omniroute runtime repair`.
 
 ---
 
@@ -475,7 +404,7 @@ skatiet failā [`docs/guides/KIRO_SETUP.md`](./KIRO_SETUP.md).
 2. **Pastāvīgs risinājums:** Veiciet tiešu piesaisti IPv4, savā `docker run` komandā izmantojot `-p 127.0.0.1:20128:20128`:
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
-     -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data diegosouzapw/omniroute:latest
+     -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
    Tas piespiedu kārtā izmanto IPv4 piesaisti un arī novērš starpniekservera pieejamību visās resursdatora saskarnēs.
 
@@ -878,10 +807,10 @@ Vairāk simptomu:
 
 ---
 
-## Joprojām neizdodas?
+## Joprojām iestrēdzis?
 
-- **GitHub problēmas**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
-- **Arhitektūra**: Iekšējo informāciju skatiet [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md)
-- **API atsauce**: Visus galapunktus skatiet [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md)
-- **Darbspējas informācijas panelis**: Sistēmas statusu reāllaikā skatiet sadaļā **Informācijas panelis → Darbspēja**
-- **Tulkotājs**: Izmantojiet **Informācijas panelis → Tulkotājs**, lai atkļūdotu formāta problēmas
+- **GitHub problēmas** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
+- **Arhitektūra** : Skatiet [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) iekšējo informāciju
+- **API atsauce** : skatiet [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) par visiem galapunktiem
+- **Veselības informācijas panelis** : Pārbaudiet** Informācijas panelis → Health** reāllaika sistēmas statusam
+- **Tulkotājs** : Izmantojiet** Informācijas paneļa → tulkotājs** lai atkļūdotu formāta problēmas

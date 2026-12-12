@@ -15,6 +15,8 @@
  *     fragment) is a refresh/translation PR → allowed (a community fix to ko.json is fine);
  *   - a PR whose head branch matches one of the family's `writers` globs → allowed
  *     (release/v*, translation waves, derived-refresh branches);
+ *   - the mechanical llm.txt copies may accompany a root llm.txt change when they match the
+ *     copier output from the base mirrors;
  *   - any other PR that touches a family file → FAIL: those edits ride along with a feature
  *     and belong to the refresh that owns them.
  *
@@ -33,10 +35,13 @@
  * origin/release/v<package.json version> — first that resolves. No resolvable base → SKIP.
  */
 
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
+import { LLM_MIRROR_PATH, renderLlmMirror } from "../i18n/sync-llm-mirrors.mjs";
+import { isMainModule } from "../lib/is-main-module.mjs";
 
 import {
   describeGateMode,
@@ -212,6 +217,123 @@ export function evaluateDerivedPaths({ files, branch, families }) {
   return { violations, allowed };
 }
 
+/** Exact bytes of `file` at `ref` (null when it does not exist there). */
+function gitShow(cwd, ref, file) {
+  try {
+    return execFileSync("git", ["show", `${ref}:${file}`], {
+      cwd,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+      maxBuffer: 256 << 20,
+    });
+  } catch {
+    return null;
+  }
+}
+
+function readWorktreeFile(cwd, file) {
+  try {
+    return fs.readFileSync(path.join(cwd, file), "utf8");
+  } catch {
+    return null;
+  }
+}
+
+function llmMirrorLocales(cwd, committed) {
+  try {
+    if (committed) {
+      return execFileSync("git", ["ls-tree", "-z", "-d", "--name-only", "HEAD:docs/i18n"], {
+        cwd,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+      })
+        .split("\0")
+        .filter(Boolean);
+    }
+    return fs
+      .readdirSync(path.join(cwd, "docs/i18n"), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name);
+  } catch {
+    return null;
+  }
+}
+
+function syncedLlmMirrorEdits({ files, base, cwd, committed }) {
+  const mirrors = files.filter((file) => LLM_MIRROR_PATH.test(file));
+  if (!base || !files.includes("llm.txt") || mirrors.length === 0) return [];
+
+  const readHead = (file) => (committed ? gitShow(cwd, "HEAD", file) : readWorktreeFile(cwd, file));
+  const root = readHead("llm.txt");
+  if (root === null || root === gitShow(cwd, base, "llm.txt")) return [];
+
+  const locales = llmMirrorLocales(cwd, committed);
+  if (!locales?.length) return [];
+  const localePaths = locales.map((locale) => `docs/i18n/${locale}/llm.txt`);
+  const changedMirrors = new Set(mirrors);
+  // Check every current locale for drift and compare each changed mirror to the copier applied
+  // to its base version. The copier preserves headers, so a dry run alone misses header edits.
+  const synced = [...new Set([...localePaths, ...mirrors])].every((file) => {
+    const head = readHead(file);
+    const original = changedMirrors.has(file) ? gitShow(cwd, base, file) : head;
+    return head !== null && original !== null && renderLlmMirror(original, root) === head;
+  });
+  return synced ? mirrors : [];
+}
+
+// --- Orphan cleanup ----------------------------------------------------------------------------
+// Deleting a translation of a document that no longer exists is cleanup, not a derived copy:
+// keeping the mirror would leave a translation with no source, and nothing ever regenerates it.
+// So a PR may, on any branch:
+//   - delete docs/i18n/<locale>/<doc> when <doc> does not exist in the PR's head;
+//   - edit .i18n-state.json only to drop the `sources` entries of such documents.
+// Any other change to those files is judged by the families as usual (2026-11-18, #20144).
+export const ORPHAN_MIRROR = /^docs\/i18n\/[^/]+\/(.+)$/;
+export const I18N_STATE = ".i18n-state.json";
+
+/**
+ * Files of `files` that are pure orphan cleanup (see above).
+ * A file counts only when the merge base had it and the head does not, so it needs a resolved
+ * diff base (an explicit --files list never qualifies).
+ * @param {{ files: string[], existsAtHead: (path: string) => boolean,
+ *   readBase: (path: string) => string | null, readHead: (path: string) => string | null }} io
+ * @returns {Set<string>}
+ */
+export function orphanCleanupFiles({ files, existsAtHead, readBase, readHead }) {
+  const out = new Set();
+  for (const file of files) {
+    const m = ORPHAN_MIRROR.exec(file);
+    if (m && readBase(file) !== null && !existsAtHead(file) && !existsAtHead(m[1])) out.add(file);
+  }
+  if (files.includes(I18N_STATE)) {
+    let base = null;
+    let head = null;
+    try {
+      base = JSON.parse(readBase(I18N_STATE) ?? "null");
+      head = JSON.parse(readHead(I18N_STATE) ?? "null");
+    } catch {
+      base = null;
+    }
+    const sourcesOf = (state) =>
+      state && typeof state.sources === "object" ? state.sources : null;
+    const b = sourcesOf(base);
+    const h = sourcesOf(head);
+    const sameOutside =
+      base &&
+      head &&
+      JSON.stringify({ ...base, sources: null }) === JSON.stringify({ ...head, sources: null });
+    if (b && h && sameOutside) {
+      const onlyDrops =
+        Object.keys(h).every((k) => k in b && JSON.stringify(h[k]) === JSON.stringify(b[k])) &&
+        Object.keys(b)
+          .filter((k) => !(k in h))
+          .every((k) => !existsAtHead(k));
+      if (onlyDrops && Object.keys(b).length > Object.keys(h).length) out.add(I18N_STATE);
+    }
+  }
+  return out;
+}
+
 function parseArgs(argv) {
   const value = (name) => {
     const hit = argv.find((arg) => arg.startsWith(`--${name}=`));
@@ -238,6 +360,12 @@ function emit(opts, payload, lines, stream = "log") {
   else for (const line of lines) console[stream](line);
 }
 
+/** Code-unit order, the same under every locale: the order a bare `sort()` gives strings. */
+function byCodeUnit(a, b) {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+}
+
 export function main(argv = process.argv.slice(2), env = process.env, cwd = ROOT) {
   const opts = parseArgs(argv);
   const info = resolveGateModeInfo({ argv, env });
@@ -260,11 +388,12 @@ export function main(argv = process.argv.slice(2), env = process.env, cwd = ROOT
 
   let files;
   let baseLabel;
+  let diffBase = null;
   if (opts.files) {
     files = readFileList(opts.files);
     baseLabel = `--files=${opts.files}`;
   } else {
-    const base = resolvePrDiffBase({ env, cwd });
+    const base = resolvePrDiffBase({ env, cwd, usePrMergeParent: true });
     if (!base) {
       emit(opts, { ok: true, skipped: true, reason: "base-unresolved", mode: info }, [
         `${TAG} SKIP reason=base-unresolved — no merge base (shallow clone or unknown base ref); set BASE_SHA or fetch the base branch.`,
@@ -273,9 +402,34 @@ export function main(argv = process.argv.slice(2), env = process.env, cwd = ROOT
     }
     files = listChangedFiles(base.sha, { cwd, includeWorktree: !env.CI });
     baseLabel = `${base.ref} @ ${base.sha.slice(0, 10)}`;
+    diffBase = base.sha;
   }
 
-  const { violations, allowed } = evaluateDerivedPaths({ files, branch, families });
+  const orphans = orphanCleanupFiles({
+    files,
+    existsAtHead: (p) => fs.existsSync(path.join(cwd, p)),
+    readBase: (p) => (diffBase ? gitShow(cwd, diffBase, p) : null),
+    readHead: (p) => readWorktreeFile(cwd, p),
+  });
+  const syncedMirrors = syncedLlmMirrorEdits({
+    files,
+    base: diffBase,
+    cwd,
+    committed: Boolean(env.CI),
+  });
+  const exempt = new Set([...orphans, ...syncedMirrors]);
+  const judged = files.filter((f) => !exempt.has(f));
+  const { violations, allowed } = evaluateDerivedPaths({ files: judged, branch, families });
+  if (syncedMirrors.length) {
+    allowed.push({ family: "translation", reason: "llm-mirror-sync", files: syncedMirrors });
+  }
+  if (orphans.size) {
+    allowed.push({
+      family: "orphan-cleanup",
+      reason: "orphan-cleanup",
+      files: [...orphans].sort(byCodeUnit),
+    });
+  }
   const payload = {
     ok: violations.length === 0,
     mode: info,
@@ -286,9 +440,14 @@ export function main(argv = process.argv.slice(2), env = process.env, cwd = ROOT
   };
 
   if (violations.length === 0) {
+    const reasons = {
+      writer: `writer branch ${branch}`,
+      "orphan-cleanup": "mirrors and state entries of documents this PR's head no longer has",
+      "family-only": "derived-only PR",
+      "llm-mirror-sync": "copier output for the root llm.txt change",
+    };
     const notes = allowed.map(
-      (a) =>
-        `${TAG}   allowed ${a.family}: ${a.files.length} file(s) (${a.reason === "writer" ? `writer branch ${branch}` : "derived-only PR"})`
+      (a) => `${TAG}   allowed ${a.family}: ${a.files.length} file(s) (${reasons[a.reason]})`
     );
     emit(opts, payload, [
       `${TAG} PASS — ${describeGateMode(info)}; ${files.length} changed file(s) vs ${baseLabel}; ${families.length} famil${families.length === 1 ? "y" : "ies"} checked.`,
@@ -329,7 +488,7 @@ export function main(argv = process.argv.slice(2), env = process.env, cwd = ROOT
   return opts.warn ? 0 : 1;
 }
 
-const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+const isDirectRun = isMainModule(import.meta.url);
 if (isDirectRun) {
   try {
     process.exitCode = main();

@@ -4,82 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
+🌐 **ენები:** 🇺🇸 [ინგლისური](./ARCHITECTURE.md) | 🇪🇹 [ამჰარული](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [არაბული](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [აზერბაიჯანული](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [ბულგარული](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [ბენგალური](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [ბოსნიური](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [ჩეხური](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [დანიური](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [გერმანული](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [ბერძნული](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [ესპანური](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [ესტონური](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [სპარსული](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [ფინური](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [ფრანგული](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [ირლანდიური](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [გუჯარათული](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [ჰაუსა](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [ებრაული](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ჰინდი](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [ხორვატული](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [უნგრული](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [სომხური](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [ინდონეზიური](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [იგბო](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [იტალიური](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [იაპონური](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ქართული](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ქმერული](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [კანადა](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [კორეული](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [ლიტვური](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [ლატვიური](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [მალაიალამური](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [მარათჰი](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [მალაიური](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [მალტური](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [ბირმული](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [ნეპალური](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [ნიდერლანდური](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [ნორვეგიული](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ოდიიური](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [პენჯაბური](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [ფილიპინური](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [პოლონური](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [პორტუგალიური (პორტუგალია)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [პორტუგალიური (ბრაზილია)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [რუმინული](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [რუსული](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [სინჰალური](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [სლოვაკური](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [სლოვენური](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [სერბული](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [შვედური](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [სუაჰილი](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ტამილური](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ტელუგუ](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [ტაილანდური](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [თურქული](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [უკრაინული](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [ურდუ](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [უზბეკური](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [ვიეტნამური](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [იორუბა](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [ჩინური (გამარტივებული)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [ჩინური (ტრადიციული)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)
 
-_ბოლოს განახლდა: 2026-06-28_
+## აღმასრულებელი შეჯამება
 
-## აღმასრულებელი რეზიუმე
-
-OmniRoute არის ადგილობრივი AI მარშრუტიზაციის კარიბჭე და დაფა, რომელიც აგებულია Next.js ზე. ის უზრუნველყოფს ერთ OpenAI-თან თავსებადი საბოლოო წერტილს (`/v1/*`) და მარშრუტებს ტრაფიკს რამდენიმე ზედა დინებაში პროვაიდერში თარგმანით, სარეზერვო, ტოკენის განახლებით და გამოყენების თვალთვალით.
+OmniRoute არის Next.js-ზე აგებული ლოკალური AI-რაუტინგის gateway და dashboard.
+ის უზრუნველყოფს OpenAI-სთან თავსებად ერთიან endpoint-ს (`/v1/*`) და ტრაფიკს ანაწილებს მრავალ upstream პროვაიდერს შორის თარგმნის, fallback-ის, ტოკენების განახლებისა და გამოყენების აღრიცხვის მეშვეობით.
 
 ძირითადი შესაძლებლობები:
 
-- OpenAI-თან თავსებადი API ზედაპირი CLI/tools სთვის (394 პროვაიდერი, 159 შემსრულებელი მოდული)
-- Request/response თარგმანი პროვაიდერის ფორმატებში
-- მოდელის კომბინირებული სარეზერვო (მრავალმოდელური თანმიმდევრობა)
-- სტრუქტურირებული კომბინირებული საფეხურები (`provider + model + connection`) გაშვების დროის შეკვეთით `compositeTiers` ით
-- ანგარიშის დონის სარეზერვო (მრავალი ანგარიში თითო პროვაიდერზე)
-- კვოტის წინასწარი ფრენა და კვოტირებადი P2C ანგარიშის შერჩევა ჩეთის მთავარ გზაზე
-- OAuth + API-გასაღების პროვაიდერის კავშირის მართვა (27 OAuth პროვაიდერის მოდული)
-- ჩაშენებული გენერაცია `/v1/embeddings` მეშვეობით (18 პროვაიდერი)
-- გამოსახულების გენერაცია `/v1/images/generations` მეშვეობით (10 + პროვაიდერი, 20 + მოდელი)
-- აუდიო ტრანსკრიფცია `/v1/audio/transcriptions` მეშვეობით (18 პროვაიდერი)
-- ტექსტის გამოსვლა `/v1/audio/speech` მეშვეობით (24 ჩაშენებული პროვაიდერი)
-- ვიდეო გენერაცია `/v1/videos/generations` მეშვეობით (ComfyUI + SD WebUI)
-- მუსიკის გენერაცია `/v1/music/generations` მეშვეობით (ComfyUI)
-- ვებ ძიება `/v1/search` მეშვეობით (20 პროვაიდერი)
-- მოდერაცია `/v1/moderations` მეშვეობით
-- გადაადგილება `/v1/rerank` მეშვეობით
-- იფიქრეთ თეგების ანალიზზე (`<think>...</think>`) მსჯელობის მოდელებისთვის
-- საპასუხო გაჯანსაღება მკაცრი OpenAI SDK თავსებადობისთვის
-- როლების ნორმალიზება (დეველოპერი → სისტემა, სისტემის → მომხმარებელი) ჯვარედინი პროვაიდერის თავსებადობისთვის
-- სტრუქტურირებული გამომავალი კონვერტაცია (json_schema → Gemini responseSchema)
-- ადგილობრივი მდგრადობა პროვაიდერებისთვის, გასაღებები, მეტსახელები, კომბინაციები, პარამეტრები, ფასები (122 DB მოდული)
-- Usage/cost თვალყურის დევნება და მოთხოვნის აღრიცხვა
-- სურვილისამებრ ღრუბლოვანი სინქრონიზაცია multi-device/state სინქრონიზაციისთვის
+- OpenAI-სთან თავსებადი API ზედაპირი CLI-სთვის/ინსტრუმენტებისთვის (477 პროვაიდერი, 159 executor მოდული)
+- მოთხოვნებისა და პასუხების თარგმნა პროვაიდერების ფორმატებს შორის
+- მოდელების combo fallback (მრავალმოდელური მიმდევრობა)
+- სტრუქტურირებული combo ნაბიჯები (`provider + model + connection`) runtime-ის დროს `compositeTiers`-ის მიხედვით დალაგებით
+- ანგარიშის დონის fallback (მრავალი ანგარიში თითოეული პროვაიდერისთვის)
+- Quota-ის preflight და quota-ზე დაფუძნებული P2C ანგარიშის არჩევა მთავარ chat გზაზე
+- OAuth და API-key პროვაიდერის connection-ების მართვა (27 OAuth პროვაიდერის მოდული)
+- Embedding-ების გენერაცია `/v1/embeddings`-ის მეშვეობით (18 პროვაიდერი)
+- სურათების გენერაცია `/v1/images/generations`-ის მეშვეობით (10+ პროვაიდერი, 20+ მოდელი)
+- აუდიოს ტრანსკრიფცია `/v1/audio/transcriptions`-ის მეშვეობით (18 პროვაიდერი)
+- ტექსტიდან მეტყველების გენერაცია `/v1/audio/speech`-ის მეშვეობით (24 ჩაშენებული პროვაიდერი)
+- ვიდეოს გენერაცია `/v1/videos/generations`-ის მეშვეობით (ComfyUI + SD WebUI)
+- მუსიკის გენერაცია `/v1/music/generations`-ის მეშვეობით (ComfyUI)
+- ვებში ძიება `/v1/search`-ის მეშვეობით (20 პროვაიდერი)
+- მოდერაციები `/v1/moderations`-ის მეშვეობით
+- რერენკინგი `/v1/rerank`-ის მეშვეობით
+- Think ტეგების გარჩევა (`<think>...</think>`) reasoning მოდელებისთვის
+- პასუხების გასუფთავება OpenAI SDK-თან მკაცრი თავსებადობისთვის
+- როლების ნორმალიზაცია (developer→system, system→user) სხვადასხვა პროვაიდერთან თავსებადობისთვის
+- სტრუქტურირებული output-ის კონვერტაცია (json_schema → Gemini responseSchema)
+- პროვაიდერების, გასაღებების, alias-ების, combo-ების, პარამეტრებისა და ფასების ლოკალური persistence (122 DB მოდული)
+- გამოყენებისა და ღირებულების აღრიცხვა და მოთხოვნების ლოგირება
+- cloud sync-ის არჩევითი მხარდაჭერა მრავალმოწყობილობიანი/state sync-ისთვის
 - IP allowlist/blocklist API წვდომის კონტროლისთვის
-- ბიუჯეტის აზროვნების მართვა (passthrough/auto/custom/adaptive)
-- გლობალური სისტემის სწრაფი ინექცია
-- სესიის თვალყურის დევნება და თითის ანაბეჭდი
-- თითო ანგარიშზე გაუმჯობესებული ტარიფის შეზღუდვა პროვაიდერის სპეციფიკური პროფილებით
-- ამომრთველის ნიმუში პროვაიდერის გამძლეობისთვის
-- ჭექა-ქუხილის საწინააღმდეგო ნახირის დაცვა mutex ჩაკეტვით
-- ხელმოწერებზე დაფუძნებული მოთხოვნის დედუპლიკაციის ქეში
-- დომენის ფენა: ხარჯების წესები, სარეზერვო პოლიტიკა, დაბლოკვის პოლიტიკა
-- კონტექსტური რელე: სესიის გადაცემის შეჯამებები ანგარიშის ბრუნვის უწყვეტობისთვის
-- დომენის მდგომარეობის მდგრადობა (SQLite ჩაწერის ქეში ჩანაცვლებისთვის, ბიუჯეტებისთვის, ჩამკეტებისთვის, ამომრთველებისთვის)
-- პოლიტიკის ძრავა მოთხოვნის ცენტრალიზებული შეფასებისთვის (ლოკაუტ → ბიუჯეტი → სარეზერვო)
-- მოითხოვეთ ტელემეტრია p50/p95/p99 ლატენტური აგრეგაციით
-- კომბინირებული სამიზნე ტელემეტრია და ისტორიული კომბინირებული სამიზნე ჯანმრთელობა `combo_execution_key` / `combo_step_id` საშუალებით
-- კორელაცია ID (X-Request-Id) ბოლოდან ბოლომდე მიკვლევისთვის
-- შესაბამისობის აუდიტის შესვლა თითო API კლავიშზე უარის თქმით
-- Eval ჩარჩო LLM ხარისხის უზრუნველყოფისთვის
-- ჯანმრთელობის დაფა რეალურ დროში პროვაიდერის ამომრთველის სტატუსით
-- MCP სერვერი (110 ინსტრუმენტი) 3 ტრანსპორტით (stdio/SSE/Streamable HTTP)
-- A2A სერვერი (JSON-RPC 2.0 + SSE) უნარებითა და დავალების სასიცოცხლო ციკლით
-- მეხსიერების სისტემა (ამოღება, ინექცია, მოძიება, შეჯამება)
-- უნარების სისტემა (რეგისტრი, შემსრულებელი, სავარჯიშო ყუთი, ჩაშენებული უნარები)
-- MITM პროქსი სერტიფიკატის მენეჯმენტით და DNS დამუშავებით
-- სწრაფი ინექციის მცველი შუა პროგრამა
-- სწრაფი შეკუმშვის მილსადენი Caveman-ით, RTK, დაწყობილი მილსადენებით, შეკუმშვის კომბინაციებით, ენის პაკეტებით და ანალიტიკით
-- ACP (აგენტის საკომუნიკაციო პროტოკოლი) რეესტრი
-- მოდულური OAuth პროვაიდერები (22 ინდივიდუალური მოდული `src/lib/oauth/providers/` ქვეშ)
+- Thinking budget-ის მართვა (passthrough/auto/custom/adaptive)
+- გლობალური system prompt-ის ინექცია
+- სესიების აღრიცხვა და fingerprinting
+- თითოეული ანგარიშისთვის გაუმჯობესებული rate limiting პროვაიდერზე მორგებული პროფილებით
+- Circuit breaker-ის პატერნი პროვაიდერების მდგრადობისთვის
+- Anti-thundering herd დაცვა mutex locking-ის მეშვეობით
+- ხელმოწერაზე დაფუძნებული მოთხოვნების deduplication cache
+- Domain layer: ღირებულების წესები, fallback-ის პოლიტიკა, lockout-ის პოლიტიკა
+- Context Relay: session handoff-ის შეჯამებები ანგარიშების როტაციის უწყვეტობისთვის
+- Domain state persistence (SQLite write-through cache fallback-ებისთვის, budget-ებისთვის, lockout-ებისთვის, circuit breaker-ებისთვის)
+- Policy engine მოთხოვნების ცენტრალიზებული შეფასებისთვის (lockout → budget → fallback)
+- მოთხოვნების telemetry p50/p95/p99 latency aggregation-ით
+- Combo target telemetry და ისტორიული combo target health `combo_execution_key` / `combo_step_id`-ის მეშვეობით
+- Correlation ID (X-Request-Id) end-to-end tracing-ისთვის
+- Compliance audit logging API key-ის მიხედვით opt-out შესაძლებლობით
+- Eval framework LLM-ის ხარისხის უზრუნველყოფისთვის
+- Health dashboard პროვაიდერის circuit breaker-ის რეალურ დროში სტატუსით
+- MCP Server (110 ინსტრუმენტი) 3 transport-ით (stdio/SSE/Streamable HTTP)
+- A2A Server (JSON-RPC 2.0 + SSE) skills-ითა და task lifecycle-ით
+- Memory system (ამოღება, ინექცია, მოძიება, შეჯამება)
+- Skills system (registry, executor, sandbox, ჩაშენებული skills)
+- MITM proxy სერტიფიკატების მართვითა და DNS-ის დამუშავებით
+- Prompt injection guard middleware
+- Prompt compression pipeline Caveman-ით, RTK-ით, stacked pipeline-ებით, compression combo-ებით, language pack-ებითა და analytics-ით
+- ACP (Agent Communication Protocol) registry
+- მოდულური OAuth პროვაიდერები (22 ინდივიდუალური მოდული `src/lib/oauth/providers/`-ში)
 - Uninstall/full-uninstall სკრიპტები
-- OAuth გარემოს სარემონტო მოქმედება
-- WebSocket ხიდი OpenAI-თან თავსებადი WS კლიენტებისთვის (`/v1/ws`)
-- ტოკენის მართვის სინქრონიზაცია (issue/revoke, ETag-ვერსიის კონფიგურაციის პაკეტის ჩამოტვირთვა)
-- GLM Thinking (`glmt`) პირველი კლასის პროვაიდერის წინასწარ დაყენება
-- ჰიბრიდული ჟეტონების დათვლა (პროვაიდერის მხრიდან `/messages/count_tokens` შეფასებით)
-- მოდელის მეტსახელი auto-seeding (30 + ჯვარედინი პროქსი დიალექტის ნორმალიზება გაშვებისას)
-- უსაფრთხო გამავალი მიღება SSRF მცველით, პირადი URL დაბლოკვით და კონფიგურირებადი ხელახალი ცდით
-- Cooldown-ის შესახებ ჩატი ხელახლა ცდილობს კონფიგურირებადი `requestRetry` და `maxRetryIntervalSec`
-- გაშვების გარემოს ვალიდაცია Zod ით გაშვებისას
-- შესაბამისობის აუდიტი v2 პაგინაციასთან, პროვაიდერის CRUD მოვლენებთან და SSRF-ით დაბლოკილი ვალიდაციის აღრიცხვასთან
+- OAuth environment repair action
+- WebSocket bridge OpenAI-სთან თავსებადი WS კლიენტებისთვის (`/v1/ws`)
+- Sync token-ების მართვა (გაცემა/გაუქმება, ETag-ვერსიონირებული config bundle-ის ჩამოტვირთვა)
+- GLM Thinking (`glmt`) first-class provider preset
+- ჰიბრიდული token counting (პროვაიდერის მხარეს `/messages/count_tokens` შეფასებაზე დაფუძნებული fallback-ით)
+- Model alias-ების ავტომატური seed-ინგი (30+ cross-proxy dialect ნორმალიზაცია startup-ისას)
+- უსაფრთხო outbound fetch SSRF guard-ით, private URL-ების დაბლოკვითა და კონფიგურირებადი retry-ით
+- Cooldown-ზე მორგებული chat retry-ები კონფიგურირებადი `requestRetry`-ითა და `maxRetryIntervalSec`-ით
+- Runtime environment-ის ვალიდაცია Zod-ით startup-ისას
+- Compliance audit v2 pagination-ით, provider CRUD event-ებითა და SSRF-blocked validation logging-ით
 
-ძირითადი გაშვების მოდელი:
+ძირითადი runtime მოდელი:
 
-- Next.js აპლიკაციის მარშრუტები `src/app/api/*` ქვეშ ახორციელებს როგორც APIs დაფის, ასევე APIs თავსებადობას
-- `src/sse/*` + `open-sse/*` ში გაზიარებული SSE/routing ბირთვი ამუშავებს პროვაიდერის შესრულებას, თარგმნას, სტრიმინგს, სარეზერვო და გამოყენებას
+- Next.js app routes `src/app/api/*`-ში ახორციელებს როგორც dashboard API-ებს, ისე compatibility API-ებს
+- გაზიარებული SSE/routing core `src/sse/*` + `open-sse/*`-ში მართავს პროვაიდერის შესრულებას, თარგმნას, streaming-ს, fallback-სა და გამოყენებას
 
 ## საცნობარო დიაგრამები
 
@@ -515,9 +514,10 @@ FSM გადასვლები იკვებება Auto Combo-ის �
 ## 5) ღრუბლოვანი სინქრონიზაცია
 
 - დამგეგმავის ინიციალიზაცია: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
-- პერიოდული დავალება: `src/shared/services/cloudSyncScheduler.ts`
-- პერიოდული დავალება: `src/shared/services/modelSyncScheduler.ts`
-- მართვის მარშრუტი: `src/app/api/sync/cloud/route.ts`
+- პერიოდული ამოცანა: `src/shared/services/cloudSyncScheduler.ts`
+- პერიოდული ამოცანა: `src/shared/services/modelSyncScheduler.ts`
+- პერიოდული ამოცანა (თითოეული კავშირისთვის არჩევითად ჩასართავი): `src/shared/services/modelHealthCheckScheduler.ts` — ამოწმებს კავშირის მოდელებს, ავტომატურად მალავს ხარვეზებს და აღადგენს მხოლოდ იმას, რაც თავად დამალა (`src/lib/db/modelHealthAutoHidden.ts`)
+- საკონტროლო მარშრუტი: `src/app/api/sync/cloud/route.ts`
 
 ## მოთხოვნის სასიცოცხლო ციკლი (`/v1/chat/completions`)
 

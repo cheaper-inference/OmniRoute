@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import Button from "@/shared/components/Button";
 import Card from "@/shared/components/Card";
 import Icon from "@/shared/components/Icon";
+import { useStoreEdition } from "@/shared/hooks/useStoreEdition";
 import { KIMI_BRAND_COLOR } from "../providers/featuredProviders";
 
 /**
@@ -28,8 +29,9 @@ export default function KimiComboPresetCard({
   onCreate,
 }: KimiComboPresetCardProps) {
   const t = useTranslations("combos");
+  const storeEdition = useStoreEdition();
 
-  if (alreadyCreated) return null;
+  if (storeEdition || alreadyCreated) return null;
 
   // Kimi partner-brand blue on purpose: a brand tint, not a semantic colour. The kit derives the
   // border and the bolt's ink, which hold AA on the tint in every look.

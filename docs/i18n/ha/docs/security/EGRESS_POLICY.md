@@ -53,51 +53,51 @@ export function parseProxyFamily(value: unknown): ProxyFamily {
 
 ---
 
-## Dalilin Samuwarsa
+## Me Yasa Yake
 
-An gabatar da shi a cikin PR [#3777](https://github.com/diegosouzapw/OmniRoute/pull/3777). Matsalolin da suka sa aka ƙirƙire shi:
+Gabatarwa a cikin PR [#3777](https://github.com/cheaper-inference/OmniRoute/pull/3777). Matsalolin motsa jiki:
 
-| Matsala                                                | Abin da umarnin yake gyarawa                                                                                                                                                                                                                                                                                                                                                                          |
-| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Hanyar fita ta IPv6-kawai tana zubewa zuwa IPv4**    | Lokacin da host na proxy yake da dukansu A da AAAA records (ko kuma OS ya fi son IPv4), Happy Eyeballs na iya yin haɗin fita ta IPv4 ko da kuwa kana nufin hanyar IPv6-kawai. Ƙayyade `ipv6` yana kawar da wannan zubewar.                                                                                                                                                                            |
-| **Soke izini saboda matsalar hanyar fita da aka raba** | Masu samarwa masu juyawa (codex/openai) suna soke tokens lokacin da asusu da yawa suke fita ta **IP iri ɗaya** da babban adadin zirga-zirga. Sarrafa dangin hanyar fita wani ɓangare ne na tabbatar da cewa asusu suna amfani da hanyoyin fita daban-daban kuma masu tabbas (duba [`src/lib/proxyEgress.ts`](../../src/lib/proxyEgress.ts) don binciken IP na hanyar fita da ke aiki tare da wannan). |
-| **Tabbatacciyar hanyar fita don bin ƙa'ida/gwaji**     | Lokacin da dole ne ka tabbatar cewa zirga-zirga tana fita ta wani takamaiman dangi, `auto` bai isa ba.                                                                                                                                                                                                                                                                                                |
+| Matsala                              | Abin da umarnin ya gyara                                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **IPv6-only egress yoyo zuwa IPv4**  | Lokacin da mai masaukin baki yana da duka bayanan A da AAAA (ko OS ya fi son IPv4), Happy Eyeballs na iya bugawa akan IPv4 koda lokacin da kuka yi niyyar hanyar IPv6-only. Pinning `ipv6` yana kawar da ɗigon.                                                                                                                                                 |
+| **Shared-egress anomaly sokewa**     | Masu ba da jujjuyawa (codex/openai) suna soke alamu lokacin da asusu da yawa ke fita ta hanyar** iri daya** IP a babban girma. Sarrafa dangin egress wani bangare ne na adana asusu akan kebantattun hanyoyi, hanyoyin egress masu iya tsinkaya (duba [`src/lib/proxyEgress.ts`](../../src/lib/proxyEgress.ts) don binciken egress-IP wanda ya haɗa da wannan). |
+| **Ƙaddamarwa ga compliance/testing** | Lokacin da dole ne ku ba da garantin zirga-zirga akan takamaiman iyali, `auto` bai isa ba.                                                                                                                                                                                                                                                                      |
 
-Da gangan aka tsara umarnin ya kasance **ga kowane proxy**, ba na gaba ɗaya ba — proxies daban-daban a cikin tarinka na iya samun manufofi daban-daban.
-
----
-
-## Ƙimomi Uku
-
-| Ƙima   | Lakabin UI                 | Halayya                                                                                                                                                                                               |
-| ------ | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auto` | `Na atomatik (dual-stack)` | OS ne ke zaɓar iyalin. Ga mai masaukin proxy da aka rubuta kai tsaye a matsayin IP, iyalin yana cikin wannan rubutun; ga sunan mai masauki, ana iya amfani da iyalan biyu. Wannan shi ne tsohon zaɓi. |
-| `ipv4` | `IPv4 kawai`               | Yana kayyade haɗin zuwa IPv4. Haɗin zai kasa idan mai masaukin proxy ba shi da rikodin IPv4 (A).                                                                                                      |
-| `ipv6` | `IPv6 kawai`               | Yana kayyade haɗin zuwa IPv6. Haɗin zai kasa idan mai masaukin proxy ba shi da rikodin IPv6 (AAAA).                                                                                                   |
-
-Kalmomin UI suna cikin `src/i18n/messages/en.json` (`labelFamily`, `familyAuto`, `familyIpv4`, `familyIpv6`, `familyHint`).
+Umarnin da gangan ne** per-proxy** , ba duniya — daban-daban proxies a cikin pool iya samun daban-daban manufofin.
 
 ---
 
-## Yadda Ake Saita Shi
+## Dabi'u Uku
+
+| Daraja | UI label            | Hali                                                                                                                                                              |
+| ------ | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto` | `Auto (dual-stack)` | OS ta ɗauki iyali. Ga mai masaukin baki na zahiri na IP, dangi yana da mahimmanci ga zahiri; don sunan mai masauki, iyalai biyu sun cancanci. Wannan shine tsoho. |
+| `ipv4` | `IPv4 only`         | Sanya haɗi zuwa IPv4. Ya kasa rufe idan mai watsa shiri ba shi da rikodin IPv4 (A).                                                                               |
+| `ipv6` | `IPv6 only`         | Sanya haɗi zuwa IPv6. Ya kasa rufe idan mai watsa shiri ba shi da rikodin IPv6 (AAAA).                                                                            |
+
+igiyoyin UI suna rayuwa a cikin `src/i18n/messages/en.json` (`labelFamily`, `familyAuto`, `familyIpv4`, `familyIpv6`, `familyHint`).
+
+---
+
+## Yadda Ake Daidaita Shi
 
 ### Dashboard
 
-Mai zaɓin yana cikin fom ɗin proxy na shafin **Proxy Pool**:
+Mai zaɓi yana cikin sigar wakili na** Wakilin Pool** tab:
 
-1. Buɗe **Dashboard → Settings → Proxy → Proxy Pool**
-2. Ƙara ko gyara proxy
-3. Saita jerin zaɓin **Iyalin IP** zuwa `Na atomatik (dual-stack)`, `IPv4 kawai`, ko `IPv6 kawai`
+1. Bude** Dashboard → Saitunan → Proxy → Wakilin Pool**
+2. Ƙara ko gyara wakili
+3. Saita** iyali IP** sauke zuwa `Auto (dual-stack)`, `IPv4 only`, ko `IPv6 only`
 4. Ajiye
 
-`ProxyRegistryManager.tsx` ne ke nuna wannan maɓallin sarrafawa (wanda aka ɗora a cikin `proxy/ProxyPoolTab.tsx`).
+Ana sarrafa sarrafawa ta hanyar `ProxyRegistryManager.tsx` (wanda aka saka a `proxy/ProxyPoolTab.tsx`).
 
 ### API
 
-Filin `family` yana cikin bayanan da ake aikawa don ƙirƙira/sabunta rajistar proxy, waɗanda `createProxyRegistrySchema` / `updateProxyRegistrySchema` (`src/shared/validation/schemas.ts`) ke tantancewa, sannan `POST` / `PATCH /api/v1/management/proxies` ke sarrafa su:
+Filin `family` wani ɓangare ne na abubuwan da ake biya na rajista na create/update, wanda `createProxyRegistrySchema` / `updateProxyRegistrySchema` (`src/shared/validation/schemas.ts`) ya inganta kuma `POST` / `PATCH /api/v1/management/proxies` ke sarrafa shi:
 
 ```bash
-# Ƙirƙiri proxy mai amfani da IPv6 kawai
+# Create an IPv6-only proxy
 curl -X POST http://localhost:20128/api/v1/management/proxies \
   -H "Content-Type: application/json" \
   -d '{
@@ -108,15 +108,15 @@ curl -X POST http://localhost:20128/api/v1/management/proxies \
     "family": "ipv6"
   }'
 
-# Canja proxy da ke akwai zuwa mai amfani da IPv4 kawai
+# Change an existing proxy to IPv4-only
 curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   -H "Content-Type: application/json" \
   -d '{ "id": "proxy-uuid-here", "family": "ipv4" }'
 ```
 
-Haka kuma, ana karɓar wannan filin a cikin abin saitin proxy na kai-tsaye da ake amfani da shi don shigarwar upstream-proxy (`upstream_proxy_config.family`, duba [Tsarin Bayanai](#data-model)).
+Hakanan ana karɓar filin iri ɗaya ta hanyar saitin wakili na layi da ake amfani dashi don shigarwar wakili na sama (`upstream_proxy_config.family`, duba [Model Data](#data-model) ).
 
-Don sauran API na CRUD/ƙayyade proxy, duba [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md).
+Domin sauran wakilin CRUD/assignment API, duba [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md).
 
 ---
 

@@ -4,9 +4,9 @@
 
 ---
 
-> **Sors tal-verità:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`** Aġġornata l-aħħar:** 2026-06-28 — v3.8.40
+> **Sors tal-verità:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`
 
-OmniRoute jaqbad l-assistent `reasoning_content` prodott minn mudelli tal-modalità ta' ħsieb u jerġa' jġibu b'mod trasparenti fuq talbiet b'ħafna dawriet meta l-fornitur upstream jeħtieġha. Dan jelimina l-iżbalji HTTP 400 li l-fornituri stretti jqajmu meta l-istorja tal-konversazzjoni ta 'klijent tkun nieqsa mir-raġunament tal-dawran ta' qabel.
+OmniRoute jaqbad l-assistent `reasoning_content` prodott minn mudelli tal-modalità ta' ħsieb u jerġa' jġibu b'mod trasparenti fuq talbiet b'ħafna dawriet meta l-fornitur upstream ikun jeħtieġha. Dan jelimina l-iżbalji HTTP 400 li l-fornituri stretti jqajmu meta l-istorja tal-konversazzjoni tal-klijent tkun nieqsa mir-raġunament tad-dawran ta 'qabel.
 
 ## Għaliex Dan Jeżisti
 
@@ -177,6 +177,22 @@ Muse (`muse-code`) jirritorna raġunament opak marbut ma’ min iċempel (`encry
 - It-talbiet kollha `muse-code` ta' bypass semantic-cache jaqra u jikteb, inkluż streaming jikteb, sabiex l-output opak fil-cache ma jistax jakkwista sid ta 'sessjoni differenti.
 
 Gwardji tar-rigressjoni: `tests/unit/muse-session-ownership.test.ts`, `tests/unit/muse-session-ownership-retention.test.ts`, `tests/unit/muse-empty-response-retry.test.ts`, u `tests/unit/chatcore-semantic-cache.test.ts`.
+
+## It-tkomplija ta' Cut Stream fil-Mira Li jmiss (opt-in)
+
+Combo jimpenja mira ta 'streaming malli tkun ipproduċiet output, għalhekk qatgħa li tiġi aktar tard użata biex tilħaq il-klijent bħala falliment. Għal combos li jagħżlu, il-combo innifsu jista 'jerġa' jibda t-tweġiba fil-mira li jmiss tiegħu. Dan huwa separat mill-cache tar-raġunament ta 'hawn fuq (qatt ma jikteb għaliha) u mill-irkupru tal-istess mira `open-sse/services/streamRecovery.ts`.
+
+- **Ippermetti:** il-bandiera tal-karatteristika `COMBO_STREAM_CHECKPOINT_ENABLED` (default** mitfi** ) u, fil-combo's** stess** config, `resumeStreamFromCheckpoint: true` flimkien ma' `reasoningCheckpointProviders` mhux vojt . Settings → defaults Combo qatt ma jagħtu l-ebda waħda.
+- **Skop:** Streaming, talba għal Tlestija ta' Chat b'għażla waħda bi storja b'test sempliċi (l-ebda għodda, riżultati ta' għodda jew midja), l-ebda sessjoni marbuta jew mudell ippinjat, dispaċċ sekwenzjali (l-ebda hedging, l-ebda mira ta' prijorità protetta), u mira aktar tard li l-fornitur tagħha huwa elenkat. Xi ħaġa oħra żżomm l-imġieba tal-lum. Risposti, Messaġġi u Gemini native streams ma jerġgħux jitkomplew.
+- **Punt ta' kontroll:** waqt li n-nixxiegħa tgħaddi, kull avveniment komplut jintbagħat mhux mibdul u t-test u r-raġunament sempliċi tiegħu jinżammu fil-memorja (l-aktar** 64 KiB** , qatt ma illoggjat). Raġunar iffirmat, encrypted jew moħbi jimmarka l-punt ta’ kontroll mhux komplut u punt ta’ kontroll mhux komplut qatt ma jintbagħat.
+- **Il-qatgħa:** il-qafas `stream_error` tal-gateway, żball tat-trasport, jew korp li jispiċċa mingħajr terminal. Dak in-nuqqas jinżamm lura sakemm il-combo ikun jaf jekk it-tkomplija ħadmitx. Sejħa ta 'għodda, rifjut, diversi għażliet, terminal leġittimu, skonnettjar tal-klijent jew kwalunkwe qafas li l-combo ma jirrikonoxxix jispiċċa t-talba: il-fluss ikompli mhux mimsus.
+- **Is-sostituzzjoni:** dispaċċ wieħed, għall-mira elenkata li jmiss li l-gradi normali tal-combo jammettu, bl-użu ta 'slot wieħed tal-baġit ta' tentattiv kondiviż u l-ebda combo, familja jew retry tat-trasport. Jirċievi t-test ikkunsinnat u r-raġunament bħala dejta kwotata mhux fdata f'messaġġ ewlieni tas-sistema (kordi f'forma ta' kredenzjali miktuba) u eżatt** ankra** : l-aħħar 64 punt tal-kodiċi tat-test imwassal. Jekk ma kien ingħata l-ebda test, is-sostitut sempliċement iwieġeb mir-raġunament.
+- **Il-ħjata:** is-sostituzzjoni kollha tinqara l-ewwel (l-iktar** 64 KiB** u** 30 s** mill-qatgħa) u għandu jkollu terminal magħruf (`stop` jew `length`), l-ebda sejħa ta 'għodda u għażla waħda. Meta t-test ikun ġie kkunsinnat, l-ewwel karattri tiegħu għandhom ikunu daqs l-ankra eżattament (l-ebda normalizzazzjoni Unicode jew whitespace); l-eku jitneħħa darba. Il-klijent imbagħad jirċievi biss il-kliem wara l-ankra, fl-identità (`id`, `model`, `created`) tal-fluss li kien diġà qed jaqra, biċċa terminal waħda, it-trejler tal-użu tas-sostituzzjoni jekk bagħat wieħed, u `[DONE]` wieħed. Ir-raġunament tas-sostitut stess ma jintbagħatx.
+- **Meta ma taħdimx:** l-ebda mira elenkata, ankra nieqsa, sostituzzjoni falluta jew ta 'daqs kbir, jew punt ta' kontroll mhux komplut. Il-klijent iżomm il-prefiss li diġà għandu u jirċievi l-falliment oriġinali, diġà sanitizzat.
+- **Preċedenza:** jekk l-irkupru ta 'l-istess mira diġà solviet il-qatgħa, il-combo ma jara l-ebda qtugħ u ma jagħmel xejn. Għal qtugħ il-combo jista 'jerġa' jibda, it-tkomplija tal-combo tieħu preċedenza fuq il-kontinwazzjoni tan-nofs tan-nixxiegħa bl-istess mira (`STREAM_RECOVERY_MIDSTREAM_ENABLED`): il-combo jimmarka d-dispaċċ b'qasam tal-ġisem intern li jiġi mqaxxar qabel it-talba upstream, u l-handler upstream jaqbeż dik il-kontinwazzjoni (prova mill-ġdid qabel ma kwalunkwe output ma jiġix affettwat).
+- **Kontabilità:** kull tentattiv reali, inkluż sostituzzjoni li ma tagħti xejn għall-klijent, jintbagħat permezz tal-mogħdija normali ta 'mudell wieħed u rreġistrat bħala talba combo.
+
+Gwardja tar-rigressjoni: `tests/unit/combo-stream-checkpoint.test.ts`.
 
 ## Ara wkoll
 

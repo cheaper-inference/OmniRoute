@@ -46,6 +46,7 @@ const scheduledGuard = findScheduledJobsWithoutGuard as (
 // ─────────────────────────────────────────────────────────────────────────────
 
 const EXPECTED_SCHEDULED_WORKFLOWS = [
+  "catalog-drift.yml",
   "docker-publish.yml",
   "nightly-basepath-build.yml",
   "nightly-compat.yml",
@@ -56,6 +57,7 @@ const EXPECTED_SCHEDULED_WORKFLOWS = [
   "nightly-resilience.yml",
   "nightly-schemathesis.yml",
   "radar-export.yml",
+  "radar-monitor.yml",
   "scorecard.yml",
   "test-quarantine.yml",
 ];

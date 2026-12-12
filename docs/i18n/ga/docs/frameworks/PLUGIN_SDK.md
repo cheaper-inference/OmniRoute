@@ -29,32 +29,32 @@ export default definePlugin({
 
 ### `definePlugin(def: PluginDefinition): Plugin`
 
-Feidhm monarchan a chruthaíonn réad Plugin le luachanna réamhshocraithe.
+Feidhm mhonarcha a chruthaíonn réad Breiseán le réamhshocruithe.
 
 **Paraiméadair:**
 
-- `name` (string, riachtanach) — Ainm an bhreiseáin i kebab-case
-- `priority` (number, roghnach, réamhshocrú: 100) — Ritheann luach níos ísle ar dtús
-- `enabled` (boolean, roghnach, réamhshocrú: true) — An dtosófar cumasaithe?
-- `onRequest` (function, roghnach) — Ritheann sé roimh an láimhseálaí comhrá
-- `onResponse` (function, roghnach) — Ritheann sé tar éis an láimhseálaí comhrá
-- `onError` (function, roghnach) — Ritheann sé nuair a tharlaíonn earráid sa láimhseálaí
+- `name` (teaghrán, riachtanach) — Ainm an bhreiseáin sa chás ceibeab
+- `priority` (uimhir, roghnach, réamhshocraithe: 100) — Ritheann níos ísle ar dtús
+- `enabled` (boolean, roghnach, réamhshocraithe: fíor) — Tosaigh cumasaithe?
+- `onRequest` (feidhm, roghnach) — Ritheann sé roimh an láimhseálaí comhrá
+- `onResponse` (feidhm, roghnach) — Ritheann tar éis an láimhseálaí comhrá
+- `onError` (feidhm, roghnach) — Ritheann sé ar earráid láimhseálaí
 
 ### `blockRequest(response?): BlockingHookResult`
 
-Cuir bac ar an iarratas agus, más mian leat, seol freagra saincheaptha ar ais.
+Cuir bac ar an iarratas agus seol freagra saincheaptha ar ais go roghnach.
 
 ```ts
 onRequest: (ctx) => {
-  if (!ctx.headers["authorization"]) {
-    return blockRequest({ error: "Unauthorized", status: 401 });
+  if (!ctx.headers?.["x-client-team"]) {
+    return blockRequest({ error: "Missing x-client-team header", status: 400 });
   }
 };
 ```
 
 ### `modifyBody(body): PluginResult`
 
-Athraigh corp an iarratais sula sroicheann sé an soláthraí.
+Déan an comhlacht iarratais a mhodhnú sula sroicheann sé an soláthraí.
 
 ```ts
 onRequest: (ctx) => {
@@ -74,15 +74,18 @@ onRequest: (ctx) => {
 
 ## Comhthéacs an Bhreiseáin (`PluginContext`)
 
-| Réimse      | Cineál                    | Cur Síos                      |
-| ----------- | ------------------------- | ----------------------------- |
-| `requestId` | `string`                  | Aitheantóir uathúil iarratais |
-| `model`     | `string`                  | Ainm na samhla iarrtha        |
-| `provider`  | `string`                  | ID an tsoláthraí sprice       |
-| `body`      | `Record<string, unknown>` | Corp an iarratais             |
-| `headers`   | `Record<string, string>`  | Ceanntásca an iarratais       |
-| `metadata`  | `Record<string, unknown>` | Meiteashonraí inathraithe     |
-| `timestamp` | `number`                  | Stampa ama an iarratais       |
+| Réimse       | Cineál                    | Cur síos                               |
+| ------------ | ------------------------- | -------------------------------------- |
+| `requestId`  | `string`                  | Aitheantóir iarratais uathúil          |
+| `model`      | `string`                  | Ainm múnla iarrtha                     |
+| `provider`   | `string`                  | Soláthraí sprice ID                    |
+| `body`       | `Record<string, unknown>` | Comhlacht iarratais                    |
+| `headers`    | `Record<string, string>`  | Ceanntásca iarratais (féach nóta)      |
+| `metadata`   | `Record<string, unknown>` | Meiteashonraí mutable                  |
+| `timestamp`  | `number`                  | Stampa ama iarratais                   |
+| `apiKeyInfo` | `object` (roghnach)       | meiteashonraí eochair API (féach nóta) |
+
+Ní iompraíonn an comhthéacs dintiúir an chliaint riamh: baintear na ceanntásca `authorization`, `x-api-key`, `proxy-authorization` agus `cookie` (aon chásáil), agus coinníonn `apiKeyInfo` meiteashonraí na heochrach (ar nós `id`, `name` agus `scopes`) ach ní an eochairluach ná a méarlorg (`redactPluginContext()` in `src/lib/plugins/hooks.ts`). Baineann sé seo le `onRequest`, `onResponse` agus `onError`.
 
 ## Lastliosta (`plugin.json`)
 
@@ -138,19 +141,28 @@ Nó mar luachanna simplí boolean (tosaíocht réamhshocraithe 100):
 }
 ```
 
-## Córas Ceadanna
+## Córas Ceada
 
-Ritheann breiseáin i gcomhthéacs VM bosca gainimh. Teastaíonn ceadanna sainráite chun rochtain a fháil ar acmhainní seachtracha:
+De réir réamhshocraithe tá forlíontáin** ní sandboxed** . Ritheann gach breiseán gníomhach mar ghnáthphróiseas linbh Node.js ar leith (`loadPlugin()` in `src/lib/plugins/loader.ts`) faoin úsáideoir córais oibriúcháin céanna le OmniRoute, gan comhthéacs VM agus gan aon bhratacha cead Node.js. Is féidir le cód breiseán `node:fs`, `node:child_process`, `fetch` agus gach ceann eile Node.js API a úsáid : is féidir leis aon chomhad a léamh agus a scríobh is féidir leis an úsáideoir OmniRoute (lena n-áirítear an t-eolaire sonraí), cláir a reáchtáil agus an líonra a bhaint amach.
 
-| Cead         | Rochtain a dheonaítear                                       |
-| ------------ | ------------------------------------------------------------ |
-| `network`    | `fetch`, `AbortController`, `Headers`, `Request`, `Response` |
-| `file-read`  | `fs.readFile`, `fs.readdir`, `fs.stat`                       |
-| `file-write` | `fs.writeFile`, `fs.mkdir`, `fs.rm`                          |
-| `env`        | Seachfhreastalaí inléite amháin `process.env`                |
-| `exec`       | `child_process.exec`, `child_process.execSync`               |
+Glacann `requires.permissions` an fhorógra `network`, `file-read`, `file-write`, `env` agus `exec`. Leis na socruithe réamhshocraithe, ní bhíonn éifeacht ag `env` ach ag am rite.
 
-Gan cead, níl na hathróga domhanda comhfhreagracha ar fáil sa bhosca gainimh.
+### Múnla cead liostála (`PLUGIN_PERMISSION_MODEL_ENABLED`)
+
+Bratach na gné `PLUGIN_PERMISSION_MODEL_ENABLED` (catagóir `security`,** as de réir réamhshocraithe** ) a thosaíonn gach próiseas breiseán leis an [múnla cead Node.js](https://nodejs.org/api/permissions.html) (`--permission`, glactha ag gach líne Node.js tacaithe: 22.22 +, 24 agus 26). Tógtar na bratacha ón léiriú ag `buildPermissionModelArgs()` in `src/lib/plugins/permissionModel.ts`. Léitear an bhratach nuair a ghníomhaítear breiseán, mar sin baineann sé le forlíontáin a ghníomhaítear tar éis an athraithe; díghníomhachtaigh agus gníomhachtaigh breiseán reatha chun é a chur i bhfeidhm.
+
+Tá an t-eolaire sonraí breiseán `plugin-data/<plugin-name>` in aice le fréamh an bhreiseáin (`~/.omniroute/plugin-data/<plugin-name>` de réir réamhshocraithe, `getPluginDataDir()`). Agus an bhratach ar siúl, cuirtear a chonair ar aghaidh chuig an mbreiseán mar `PLUGIN_DATA_DIR`.
+
+| Cead         | Bratach as (réamhshocraithe)                                                                                                                                                                                                                       | Bratach ar                                                                                                                                                                                                                                                          |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (aon cheann) | Pribhléidí iomlána an úsáideora OmniRoute.                                                                                                                                                                                                         | Ní léann an comhad ach taobh istigh den eolaire breiseán. Ní scríobhann aon chomhad, níl aon phróiseáil ag leanaí, níl aon snáitheanna oibrí, gan aon bhreiseáin dhúchasacha, gan aon WASI.                                                                         |
+| `env`        | Faigheann an próiseas breiseán freisin `PORT`, `HOSTNAME`, `TZ` agus `TMPDIR`. Gan é, ní fhaigheann sé ach `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` agus `PLUGIN_NAME` ( móide `SystemRoot` agus `windir` ar Windows). | Mar an gcéanna leis an mbratach as.                                                                                                                                                                                                                                 |
+| `file-read`  | Ceann ar bith (dearbhú amháin).                                                                                                                                                                                                                    | Éiríonn an t-eolaire sonraí breiseán inléite freisin (cruthaítear é má tá sé in easnamh).                                                                                                                                                                           |
+| `file-write` | Ceann ar bith (dearbhú amháin).                                                                                                                                                                                                                    | Éiríonn an t-eolaire sonraí breiseán inléite agus inscríofa (`--allow-fs-write`). Níl aon rud eile inscríofa.                                                                                                                                                       |
+| `exec`       | Ceann ar bith (dearbhú amháin).                                                                                                                                                                                                                    | Ceadaítear próisis linbh (`--allow-child-process`). Cuireann Node.js na bratacha ceada ar aghaidh chuig próisis Node.js linbh trí `NODE_OPTIONS`, ach ritheann aon chlár eile gan srianta, mar sin ardaíonn `exec` teorainneacha an chórais comhad go héifeachtach. |
+| `network`    | Ceann ar bith (dearbhú amháin).                                                                                                                                                                                                                    | Dada. Ní chuireann an tsamhail cead Node.js srian ar rochtain líonra amach, mar sin fanann `network` dearbhú agus ní chuirtear i bhfeidhm riamh é.                                                                                                                  |
+
+Ag casadh an bhratach ar breiseán sosanna a léann comhaid lasmuigh dá eolaire féin (mar shampla modúl a réitíodh ó thuismitheoir `node_modules`), scríobh áit ar bith ach a eolaire sonraí, nó próisis sceite gan `exec` a dhearbhú . Fiú agus an bhratach ar an mbreiseán coinníonn rochtain líonra agus ritheann sé mar an t-úsáideoir OmniRoute, mar sin suiteáil ach forlíontáin a bhfuil muinín agat a foinse.
 
 ## Scéimre Cumraíochta
 
@@ -207,7 +219,7 @@ export default definePlugin({
 });
 ```
 
-### Teorantóir Ráta
+### Teorantóir Rátaí
 
 ```ts
 import { definePlugin, blockRequest } from "omniroute/plugins/sdk";
@@ -218,9 +230,9 @@ export default definePlugin({
   name: "rate-limiter",
   priority: 10,
   onRequest: async (ctx) => {
-    const key = ctx.headers["x-api-key"] || "anonymous";
+    const key = ctx.apiKeyInfo?.id || "anonymous";
     const now = Date.now();
-    const window = 60000; // 1 nóiméad
+    const window = 60000; // 1 minute
     const maxRequests = 100;
 
     const timestamps = (requests.get(key) || []).filter((t) => t > now - window);
@@ -234,7 +246,7 @@ export default definePlugin({
 });
 ```
 
-### Claochladán Freagraí
+### Trasfhoirmeoir Freagra
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";

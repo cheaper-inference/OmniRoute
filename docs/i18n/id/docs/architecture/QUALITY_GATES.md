@@ -15,304 +15,709 @@ yang tidak bergantung pada alat untuk sistem yang sama, lihat
 
 ---
 
-## Inventaris gerbang dan profil eksekusi
+## Inventaris gate dan profil eksekusi
 
 ### Penerimaan kandidat
 
-Alur kerja CI dan Quality Gates masing-masing mengeluarkan keputusan yang stabil: `Gate / CI` dan `Gate / Quality`. Kebijakan penerimaan berversi mereka menyebutkan setiap pekerjaan hulu sesuai kebutuhan atau saran. Pekerjaan wajib yang berlaku harus berhasil: hasil yang hilang, dibatalkan, dilewati, tertunda, dan tidak diketahui tidak dapat ditetapkan PASS. Klasifikasi hanya dokumen atau hanya katalog yang valid dapat membuat jalur kode tidak dapat diterapkan; rancangan PR bukanlah kandidat yang diterima. Label `hotfix` tidak mengesampingkan bukti.
+Workflow CI dan Quality Gates masing-masing menghasilkan hasil keputusan yang stabil: `Gate / CI` dan
+`Gate / Quality`. Kebijakan penerimaan berversi mereka mencantumkan setiap job upstream sebagai wajib atau
+advisori. Job wajib yang berlaku harus berhasil: hasil yang tidak ada, dibatalkan, dilewati, tertunda, dan
+tidak dikenal tidak dapat menetapkan PASS. Klasifikasi khusus docs-only atau catalog-only yang valid dapat
+membuat lane kode tidak berlaku; PR tanpa kode kemudian harus menjalankan job `test-doc-pinned` (kondisi
+`pr-without-code`); PR draft bukan kandidat yang diterima. Label `hotfix` tidak membebaskan kewajiban bukti.
 
-Kedua alur kerja mencakup PRs ke cabang main/release, mendorong ke `main`, pengiriman manual, dan acara penggabungan grup. Dorong, kirim, dan gabungkan grup, jalankan pilihan penuh. Dorongan ke `release/**` tidak memulainya (18-10-2026): setiap perubahan sudah menjalankan matriks pada PR -nya dan kombinasi gabungan adalah tugas Rilis-Hijau (`docs/ops/RUNNER_BOX.md` → Jalur yang dihosting). Garpu dan grup gabungan menggunakan pelari yang dihosting untuk pekerjaan yang sebaliknya memilih pelari yang dihosting sendiri; kapasitas host yang memadai harus diverifikasi sebelum peluncuran.
+Kedua workflow mencakup PR ke branch main/release, push ke `main`, dispatch manual, dan event merge-group.
+Push, dispatch, dan merge-group menjalankan seleksi penuh. Push ke `release/**` tidak memulainya
+(2026-10-18): setiap perubahan sudah menjalankan matrix pada PR-nya dan kombinasi yang telah digabungkan
+merupakan tugas Release-Green (`docs/ops/RUNNER_BOX.md` → lane Hosted).
+Fork dan merge group menggunakan runner hosted untuk job yang seharusnya memilih runner self-hosted;
+kapasitas hosted yang memadai harus diverifikasi sebelum peluncuran.
 
-PR biasa menjalankan seleksi cepat. Jalur `full-code` dan `full-code-e2e` dari kebijakan penerimaan (E2E, integrasi, artefak paket, Electron smoke, Bun SQLite, klien ekosistem dan protokol) hanya dijalankan pada draf antrean Mergify atau dijalankan penuh: `gh workflow run ci.yml --ref <branch>`.
+PR biasa menjalankan seleksi cepat. Lane `full-code` dari kebijakan penerimaan (artefak package, smoke
+Electron, Bun SQLite, klien ekosistem dan protokol) hanya berjalan pada draft antrean Mergify atau pada
+proses penuh:
+`gh workflow run ci.yml --ref <branch>`. Suite integrasi (`test-integration`, dua shard) keluar dari
+lane tersebut pada 2026-11-28 dan berjalan pada setiap PR kode yang siap: ketika hanya berjalan dalam batch
+omni-queue, PR yang merusak pengujian integrasi akan berstatus hijau sendiri dan merah dalam batch.
 
-Setiap tanda terima JSON mengidentifikasi SHA yang diperiksa, alur kerja yang dijalankan, dan upaya. CLI menolak ketidakcocokan checkout/event SHA. Tes alur kerja mengikat keanggotaan kebijakan ke daftar `needs` tugas putusan sehingga jalur baru atau jalur yang dihapus tidak bisa hilang secara diam-diam. Tanda terima mencakup alur kerjanya sendiri, bukan publikasi, penerapan, atau bagian internal pemindai penasihat yang ada. Mengaktifkan kedua nama cek dalam aturan cabang merupakan perubahan administratif yang terpisah; menambahkan pekerjaan ini tidak dengan sendirinya melindungi cabang.
+Browser E2E (`test-e2e`, sembilan shard, kondisi `e2e-surface`) keluar dari lane tersebut pada 2026-11-29
+karena alasan yang sama: #21442 mengubah modal dasbor, melewati E2E pada CI-nya sendiri dan gagal pada
+sebuah spesifikasi dalam batch omni-queue. Proses penuh tetap menjalankannya untuk setiap diff dengan kode
+yang bukan hanya pengujian. PR yang siap menjalankannya, dan `Gate / CI` mewajibkannya, ketika diff
+menyentuh permukaan E2E; PR lainnya melewatinya. Permukaan tersebut adalah satu output classifier,
+`e2eSurface` (`touchesE2eSurface()` dalam `scripts/quality/classify-pr-changes.mjs`), yang dibaca oleh
+`if` job dan kondisi penerimaan. Classifier ini membaca perubahan PR di atas tip base: file-file dari
+merge commit yang di-checkout oleh run, dibandingkan dengan parent pertamanya
+(`scripts/quality/pr-merge-files.mjs`, diteruskan dengan `--e2e-surface-from`). Flag lainnya membaca
+`base.sha..head.sha`, dan pada PR yang tertinggal dari base, diff tersebut juga mencantumkan, secara
+terbalik, perubahan base sejak branch point (#21344, tertinggal 103 commit: 333 file dibandingkan dengan
+8). Jika daftar merge commit tidak dapat dibaca, `e2eSurface` bernilai `true`. Permukaannya:
 
-### Gabungkan antrian
+- antarmuka: domain perubahan `ui` (`src/app/(dashboard)/**` dan
+  `src/shared/components/**`), bagian lain dari `src/app/**` tanpa `src/app/api/**` dan tanpa route handler
+  (halaman di luar dasbor, layout, `globals.css`, halaman error), serta kit vendored
+  `packages/ui-kit/**`, dalam setiap kasus tanpa pengujian dan dokumennya;
+- entri yang dilalui setiap halaman: `src/proxy.ts` dan `src/server/authz/**` (pipeline authz menentukan
+  akses ke setiap halaman, termasuk cara menuju `/login`), `next.config.*`,
+  `postcss.config.*`, `package-lock.json` (peningkatan `next`, `react`, atau `@playwright/test`
+  mengubah aplikasi atau runner suite itu sendiri), `src/i18n/request.ts` dan
+  `src/i18n/routeNamespaces.generated.json`, tanpa pengujian dan dokumennya;
+- file milik suite itu sendiri: `tests/e2e/**` tanpa file `*.test.*` di dalamnya (`ecosystem`,
+  `protocol-clients`, dan `system-failover` termasuk job lain; `testMatch` Playwright adalah
+  `**/*.spec.ts`, sehingga yang diperhitungkan adalah spec dan modul di sebelahnya yang diimpor),
+  `playwright.config.*`, `scripts/quality/balance-e2e-shards.mjs`,
+  `config/quality/e2e-timings.json`, dan `scripts/dev/run-next-playwright.mjs` (server yang
+  dijalankan Playwright).
 
-Label `queue` mengirimkan PR ke antrian Mergify (`.mergify.yml`). Mergify membuka draf PR di cabang `mergify/merge-queue/`, CI menjalankan pilihan penuh di sana, dan PR asli digabungkan ketika `Gate / CI`, `Gate / Quality` dan `Merge integrity (changelog + generated skills)` lolos.
+Sengaja tidak disertakan, sehingga PR semacam itu tetap memenuhi spec E2E terlebih dahulu dalam batch
+omni-queue:
 
-Mergify menulis ringkasan antreannya ke dalam deskripsi draf, dan aplikasi lain juga dapat mengeditnya. Peristiwa `pull_request` `edited` pada draf tersebut mengambil grup konkurensinya sendiri (`-queue-edit-<run_id>`) sehingga tidak dapat membatalkan proses draf yang sebenarnya, dan melewati gerbang dan matriks. Hanya `Merge integrity` yang masih berjalan. Pekerjaan gerbang yang dilewati memiliki nama pemeriksaan yang berbeda, karena Mergify membaca `Gate / CI` yang dilewati sebagai pemeriksaan yang gagal dan menghapus antrean PR.
+- `package.json` saja: script-nya sering berubah dan tidak mengubah aplikasi (peningkatan dependency
+  juga mengubah `package-lock.json`, yang diperhitungkan);
+- `public/**`: file statis yang disajikan server apa adanya;
+- `src/i18n/messages/**`: diff catalog-only bukan kode, sehingga build yang diperlukan job E2E tidak
+  berjalan untuknya, dan gelombang terjemahan menjadi bagian dari rilis;
+- shared hook dan store di luar path tersebut: tidak ada prefix path yang dapat membatasi keduanya tanpa
+  graph impor;
+- kode backend: `src/app/api/**` dan setiap Next route handler
+  (`route.ts`, `.tsx`, `.js`, `.mjs`) di tempat lain di bawah `src/app/**`, seperti
+  `src/app/a2a/route.ts` dan `src/app/healthz/route.ts`. Handler di bawah `src/app/(dashboard)/**`
+  tetap termasuk dalam domain `ui`.
 
-Setelah dequeue, push tidak selalu mengantri ulang PR. Komentari `@mergifyio queue` di atasnya.
+PR yang harus menjalankan sembilan shard sebelum `Gate / CI` karena kondisi ini, selain PR fitur pada
+permukaan tersebut:
 
-### Bukti yang disimpan di peredam penerimaan
+- PR rilis ke `main`, setelah keluar dari status draft: merge commit-nya membawa seluruh siklus;
+- PR sinkronisasi balik (`main` ke `release/vX.Y.Z` berikutnya) yang merge-nya membawa file antarmuka
+  atau salah satu entri di atas;
+- PR robot dari `chore/derived-refresh` ketika mengubah `config/quality/e2e-timings.json`.
 
-`scripts/quality/validate-release-acceptance.mjs` mengurangi rencana yang disediakan dan manifesnya; hal ini tidak menetapkan bahwa rencana tersebut mencakup seluruh jalur pelepasan. Laporannya secara eksplisit menetapkan `releaseAcceptance: false`, meskipun rencananya adalah `VERIFIED`. Alur kerja `release-acceptance.yml` masih menggunakan perlengkapan bayangan, bukan tanda terima pembuatan, paket, boot, atau promosi yang sebenarnya.
+Setiap receipt JSON mengidentifikasi SHA yang di-checkout, workflow run, dan attempt.
+CLI menolak ketidaksesuaian SHA checkout/event. Pengujian workflow mengikat keanggotaan kebijakan
+pada daftar `needs` job hasil keputusan, sehingga lane baru atau yang dihapus tidak dapat menghilang
+secara diam-diam. Receipt tersebut mencakup workflow-nya sendiri, bukan publikasi, deployment, atau
+internal scanner advisori yang sudah ada. Mengaktifkan kedua nama pemeriksaan dalam aturan branch
+merupakan perubahan administratif terpisah; menambahkan job ini tidak dengan sendirinya melindungi
+sebuah branch.
 
-CLI membutuhkan `--evidence-root` untuk memverifikasi bukti yang disimpan. File diselesaikan sebagai `<evidence-root>/<artifact_id>/<member>` dan di-hash sebagai SHA-256. Catatan PASS tanpa bukti, file yang hilang atau diubah, jalur yang tidak aman, atau symlink mencegah verifikasi. File yang hilang tidak sama dengan log sukses yang kosong. Pemeriksaan SHA/run/attempt yang ada tetap independen: byte yang cocok tidak dapat menyelamatkan tanda terima yang sudah basi. Integritas file bukan bukti keaslian eksekusi atau promosi artefak.
+### Antrean merge
+
+> **2026-11-19: antrean merge Mergify dihentikan** (keputusan pemilik). `.mergify.yml` tidak
+> lagi mendefinisikan antrean dan menolak perintah Mergify yang melakukan merge atau menulis ulang pull request.
+> PR rilis di-merge secara manual berdasarkan ruleset repositori "Require green gates on the active
+> release" (`Gate / CI` + `Gate / Quality`) hingga omni-queue berjalan dalam mode live, dan setelah itu
+> melalui omni-queue ([OMNI_QUEUE.md](../ops/OMNI_QUEUE.md)). Penanganan workflow terhadap draft Mergify yang dijelaskan di bawah ini masih ada di `ci.yml` dan `quality.yml`, tetapi tidak ada draft Mergify yang dibuka lagi.
+
+Label `queue` mengirim PR ke antrean Mergify (`.mergify.yml`). Mergify membuka PR draft pada
+branch `mergify/merge-queue/`, CI menjalankan seluruh seleksi di sana, dan PR asli di-merge
+ketika `Gate / CI`, `Gate / Quality`, serta `Merge integrity (changelog + generated skills)` berhasil.
+
+Setelah dikeluarkan dari antrean, push tidak selalu memasukkan kembali PR ke antrean. Berikan komentar `@mergifyio queue` pada PR tersebut.
+
+### Pengeditan judul/body PR dan perubahan target
+
+`ci.yml`, `quality.yml`, dan `api-route-typecheck.yml` mendengarkan event `edited` dari
+`pull_request`, yang dikirim GitHub untuk dua hal berbeda:
+
+- **Perubahan base** (retarget, seperti pada setiap pembekuan rilis). Event tersebut membawa
+  `changes.base`. Eksekusi memvalidasi head pada base barunya persis seperti `synchronize`, dalam
+  grup konkurensi bersama, sehingga eksekusi lama pada base sebelumnya dibatalkan.
+- **Pengeditan judul atau body** (`changes.title` atau `changes.body`, tanpa `changes.base`). Bot
+  dapat membuat beberapa pengeditan per pull request: Mergify menulis ringkasan antreannya ke dalam
+  draft, CodeRabbit menulis ringkasannya, dan aplikasi Blacksmith menulis footer-nya. Eksekusi
+  tersebut menggunakan grup konkurensinya sendiri (`-metadata-edit-<run_id>`), sehingga tidak dapat
+  membatalkan eksekusi sebenarnya pada head yang sama, dan setiap job dilewati, termasuk `Merge integrity`.
+  Eksekusi tersebut berakhir dengan status `skipped`.
+
+Event `edited` yang tidak menyebutkan perubahan apa pun akan menjalankan semuanya.
+
+Job yang dilewati diberi nama berdasarkan ekspresi `name:` yang belum dievaluasi, sehingga setiap job
+yang pemeriksaannya dibaca konsumen berdasarkan nama (`Gate / CI`, `Gate / Quality`, `Merge integrity (changelog + generated
+skills)`, `API Route Typecheck`) memiliki nama ekspresi. Job yang dilewati dari eksekusi pengeditan
+kemudian tidak pernah memperoleh nama yang diperlukan, dan pemeriksaan dari eksekusi sebenarnya tetap
+menjadi yang terbaru dengan nama tersebut untuk aturan branch, Mergify, dan omni-queue. Pemeriksaan
+yang dilewati dengan nama yang diperlukan akan dibaca sebagai berhasil oleh aturan branch dan sebagai
+gagal oleh Mergify, yang mengeluarkan #18961 dari antrean pada satu kesempatan (2026-11-04).
+omni-queue tidak mengizinkan eksekusi yang berakhir dengan status `skipped` menggantikan eksekusi sebenarnya
+pada head tersebut ([`docs/ops/OMNI_QUEUE.md`](../ops/OMNI_QUEUE.md#the-prs-own-gates-prchecksrequired)).
+Kontrak ini ditetapkan oleh `tests/unit/ci-mergify-candidate.test.mjs` dan
+`tests/unit/merge-queue/workflows.test.mjs`.
+
+### Bukti yang dipertahankan dalam reducer penerimaan
+
+`scripts/quality/validate-release-acceptance.mjs` mereduksi plan dan manifest yang diberikan; skrip ini
+tidak menetapkan bahwa plan tersebut mencakup seluruh pipeline rilis. Laporannya secara eksplisit
+menetapkan `releaseAcceptance: false`, bahkan ketika plan tersebut berstatus `VERIFIED`. Workflow
+`release-acceptance.yml` masih menggunakan fixture bayangan, bukan receipt build, package, boot, atau
+promosi yang sebenarnya.
+
+CLI memerlukan `--evidence-root` untuk memverifikasi bukti yang dipertahankan. File diselesaikan sebagai
+`<evidence-root>/<artifact_id>/<member>` dan di-hash sebagai SHA-256. Record PASS tanpa bukti, file
+yang hilang atau berubah, path yang tidak aman, atau symlink akan mencegah verifikasi. File yang hilang
+tidak sama dengan log sukses yang kosong. Pemeriksaan SHA/run/attempt yang sudah ada tetap independen:
+byte yang cocok tidak dapat menyelamatkan receipt yang kedaluwarsa. Integritas file bukan bukti
+keaslian eksekusi atau promosi artifact.
 
 ### Inventaris pemindaian statis
 
-Inventaris npm-alias berversi dan keanggotaan pemindaian statis ada di `config/quality/gate-manifest.json`. Jalankan `npm run check:gate-manifest` untuk memvalidasi nama skrip dan perintah yang tepat terhadap `package.json`; penambahan, penghapusan, dan penyimpangan perintah menggagalkan pekerjaan kait lokal dan klasifikasi perubahan di CI. Alias bukanlah tugas alur kerja, contoh matriks, atau kasus uji: penghitungan ini tidak boleh disajikan sebagai sesuatu yang dapat dipertukarkan.
+Inventaris alias npm berversi dan keanggotaan pemindaian statis berada di
+`config/quality/gate-manifest.json`. Jalankan `npm run check:gate-manifest` untuk memvalidasi nama
+skrip dan perintah yang persis terhadap `package.json`; penambahan, penghapusan, dan perubahan perintah
+akan menggagalkan baik hook lokal maupun job klasifikasi perubahan di CI. Alias bukan job workflow,
+instance matrix, atau kasus pengujian: jumlah-jumlah ini tidak boleh disajikan sebagai hal yang dapat
+saling dipertukarkan.
 
-Gunakan `npm run quality:scan -- --list` atau `npm run quality:scan:fast -- --list` untuk memeriksa alias yang dipilih tanpa menjalankannya. Pelari memanggil titik masuk npm, sehingga waktu prosesnya (termasuk Bun jika dikonfigurasi) dipertahankan. Manifes mencatat alias di luar profil tersebut seperti yang dipanggil secara terpisah, dan perintah pemeliharaan dilarang di profil pemindaian hanya-baca.
+Gunakan `npm run quality:scan -- --list` atau `npm run quality:scan:fast -- --list`
+untuk memeriksa alias yang dipilih tanpa menjalankannya. Runner memanggil entrypoint npm, sehingga
+runtime-nya (termasuk Bun jika dikonfigurasi) tetap dipertahankan. Manifest mencatat alias di luar
+profil tersebut sebagai alias yang dipanggil secara terpisah, dan perintah pemeliharaan dilarang dalam
+profil pemindaian read-only.
 
-Profil ini hanya mencakup pemindaian statis. Mereka tidak mengesahkan pengujian produk, cakupan, pengemasan, pemeriksaan eksternal, atau penerimaan pelepasan penuh kandidat. Penerimaan alur kerja menggunakan `config/quality/admission-policy.json` dan `scripts/quality/admission-verdict.mjs` yang tertaut. Profil pengamat rilis tetap terpisah; memeriksa cek dan kuitansi yang berlaku secara mandiri. Perintah statis pengamat lengkap dideklarasikan dalam `config/quality/release-green-static-profile.json`, termasuk `audit:deps`, pemilihan uji mutasi, dan pemeriksaan terjemahan. Loader memvalidasi perintah npm terhadap package.json dan deklarasi CI/Quality yang dimodelkan; itu menolak penyimpangan alih-alih mengeksekusi token shell sebagai argumen. Keluaran SKIP/INCOMPLETE pemindai yang diperlukan tidak dapat membuat PASS. Profil mencatat pengecualian eksternal dan tidak menggantikan cakupan yang dihosting, matriks pengujian, paket, atau bukti penerapan. Inventarisasi prosa di bawah ini adalah referensi, bukan bukti bahwa sebuah gerbang benar-benar berfungsi.
+Profil ini hanya mencakup pemindaian statis. Profil ini tidak mensertifikasi pengujian produk,
+coverage, packaging, pemeriksaan eksternal, atau penerimaan rilis lengkap suatu kandidat. Penerimaan
+workflow menggunakan `config/quality/admission-policy.json` yang ditautkan dan
+`scripts/quality/admission-verdict.mjs`. Profil release-observer tetap terpisah; periksa pemeriksaan
+dan receipt yang berlaku secara independen. Perintah statis observer lengkap dideklarasikan dalam
+`config/quality/release-green-static-profile.json`, termasuk `audit:deps`, pemilihan mutation-test,
+dan pemeriksaan terjemahan. Loader memvalidasi perintah npm terhadap package.json dan deklarasi
+CI/Quality yang dimodelkan; loader menolak drift alih-alih mengeksekusi token shell sebagai argumen.
+Output SKIP/INCOMPLETE dari scanner yang diwajibkan tidak dapat menetapkan PASS. Profil mencatat
+pengecualian eksternalnya dan tidak menggantikan coverage yang di-host, matrix pengujian, bukti
+package, atau deployment. Inventaris dalam prosa di bawah ini adalah referensi, bukan bukti bahwa
+suatu gate benar-benar dijalankan.
 
-Skrip berada di bawah `scripts/check/` (gerbang kebijakan) dan `scripts/quality/` (mesin ratchet). Sumber kebenaran CI adalah `.github/workflows/ci.yml`.
+Skrip berada di bawah `scripts/check/` (gate kebijakan) dan `scripts/quality/` (mesin ratchet).
+Sumber kebenaran CI adalah `.github/workflows/ci.yml`.
 
-### Lepaskan PR jalur cepat (`quality.yml`)
+### Jalur cepat PR rilis (`quality.yml`)
 
-`.github/workflows/quality.yml` melengkapi CI pada main/release PRs, mendorong ke `main`, mengirim dan menggabungkan grup. PRs menggunakan pemeriksaan cepat yang difilter jalur. Duplikat build yang dinonaktifkan secara permanen telah dihapus; pemeriksaan build/package/boot yang sebenarnya tetap ada di CI. Unit suite dan vitest hanya dijalankan di CI (`Unit Tests (N/8)` dan `Vitest`).
+`.github/workflows/quality.yml` melengkapi CI pada PR dan push ke `main`/release,
+dispatch, serta grup merge. PR menggunakan pemeriksaan cepat yang difilter berdasarkan path. Build duplikat yang
+dinonaktifkan secara permanen telah dihapus; pemeriksaan build/package/boot yang sebenarnya tetap berada di CI.
+Suite unit dan vitest hanya berjalan di CI (`Unit Tests (N/16)` dan `Vitest`).
 
-| Pekerjaan                                        | Cakupan                                                                                                                                                      | Pemblokiran        |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------ |
-| `Docs Gates (fast-path)`                         | Docs/code PRs; referensi dokumen API dan dokumen-semua                                                                                                       | Ya                 |
-| `Fast Quality Gates`                             | Kode PRs; pemeriksaan statis, pemeriksaan ketik, pemeriksaan ketik dasbor, pengujian unit yang terkena dampak, pengujian saudara yang terlupakan (penasihat) |
-| `No new ESLint warnings`                         | Kode PRs; pelindung serat yang sadar akan penindasan                                                                                                         | Ya, termasuk garpu |
-| `Merge integrity (changelog + generated skills)` | PRs non-draft ; changelog dan sinkronisasi keterampilan yang dihasilkan                                                                                      | Ya, termasuk garpu |
+| Job                                              | Cakupan                                                                                                                                         | Memblokir         |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| `Docs Gates (fast-path)`                         | PR docs/code; referensi docs API dan docs-all                                                                                                   | Ya                |
+| `Fast Quality Gates`                             | PR code; pemeriksaan statis yang tidak dijalankan oleh job ci.yml, ratchet kode baru, ratchet TS7, pengujian saudara yang terlupakan (advisory) | Ya                |
+| `Impacted unit tests (TIA shadow)`               | PR code; pengujian unit yang terdampak perubahan, sebagai bukti untuk #8084 (di luar `Gate / Quality`)                                          | Tidak             |
+| `Merge integrity (changelog + generated skills)` | PR non-draft; sinkronisasi changelog dan skill yang dihasilkan                                                                                  | Ya, termasuk fork |
 
-#### Laporan tes saudara yang terlupakan
+#### Laporan pengujian saudara yang terlupakan
 
-`npm run check:forgotten-sibling-tests` berjalan sebagai langkah penasehat `Fast Quality Gates` dan menggunakan kembali pemecah masalah impor di belakang peta uji dampak. Untuk setiap modul produksi yang diubah, modul ini melaporkan rantai `changed module/symbol -> static consumer -> candidate sibling test` deterministik ketika pengujian kandidat tidak ada dalam perbedaan permintaan tarik. Ringkasan penurunan harga dan hasil JSON dipertahankan sebagai artefak alur kerja `forgotten-sibling-tests` untuk kalibrasi sebelum peluncuran pemblokiran apa pun.
+`npm run check:forgotten-sibling-tests` berjalan sebagai langkah advisory dari `Fast Quality Gates` dan menggunakan kembali
+resolver impor yang berada di balik peta dampak pengujian.
+Untuk setiap modul produksi yang diubah, perintah ini melaporkan rantai deterministik
+`changed module/symbol -> static consumer -> candidate sibling test` ketika pengujian
+kandidat tidak ada dalam diff pull request. Ringkasan Markdown dan hasil JSON disimpan sebagai
+artefak workflow `forgotten-sibling-tests` untuk kalibrasi sebelum penerapan yang memblokir.
 
-Ekspor ulang barel dan impor dinamis hanya merupakan diagnostik penyelesaian; mereka tidak pernah membuat temuan pemblokiran. Pengecualian yang ditinjau ada di `config/quality/forgotten-sibling-allowlist.json`. Setiap entri harus menyebutkan nama konsumen dan kandidat pengujian, memberikan alasan spesifik, dan menghubungkan masalah GitHub atau permintaan penarikan. Entri yang salah format gagal ditutup. Pengecualian tidak dapat menyembunyikan pengujian kandidat yang dihapus atau perbedaan yang menambahkan `.skip`/`.todo`; penegasan pelemahan dan penyembunyian lainnya tetap dimiliki oleh gerbang `check:test-masking` yang memblokir secara independen.
+Re-export barrel dan impor dinamis hanya merupakan diagnostik resolusi; keduanya tidak pernah membuat
+temuan yang memblokir. Pengecualian yang telah ditinjau berada di
+`config/quality/forgotten-sibling-allowlist.json`. Setiap entri harus menyebutkan consumer dan pengujian kandidat,
+memberikan alasan yang spesifik, serta menautkan issue atau pull request GitHub. Entri yang tidak valid gagal secara tertutup. Pengecualian tidak dapat menekan pengujian kandidat yang dihapus atau diff yang menambahkan `.skip`/`.todo`;
+pelemahan assertion dan penyamaran lainnya tetap ditangani oleh gate
+`check:test-masking` yang memblokir secara independen.
 
-### Pekerjaan: `lint`
+### Job: `lint`
 
-Berjalan di setiap PR hingga `main`. Blok bergabung jika gagal.
+Berjalan untuk perubahan kode dalam PR yang memenuhi syarat ke `main` atau `release/**`. Memblokir merge jika gagal.
 
-| Skrip (`npm run ...`)             | Memvalidasi                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Pemblokiran                               |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
-| `check:node-runtime`              | versi Node.js berada dalam kisaran yang didukung                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Ya                                        |
-| `check:cycles`                    | Impor melingkar di seluruh `src/` + `open-sse/` (berbasis AST, tsconfig `paths` diselesaikan). Bare keluar 1 setiap kali ada siklus (ditutup gagal sejak #15281) dan mencantumkan SCCs. `check:cycles:ratchet` (apa yang CI berjalan) memblokir ketika hitungan melebihi batas atas `metrics.cycles` di `quality-baseline.json` — saat ini 14, `direction: down`, sehingga hanya bisa jatuh (#15159 G-01/G-02)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Ya (roda gigi)                            |
-| `check:boundary`                  | kopling `open-sse → src` : impor file-ke-file unik dari mesin ke dalam aplikasi (`scripts/quality/measure-boundary.mjs`; daftar tepinya adalah simpanan remediasi v4 core/module-split ). Laporan penasihat = kosong (sama seperti `quality:boundary`). `check:boundary:ratchet` (apa yang CI jalankan, juga di loop ratchet gerbang cepat `quality.yml` ) diblokir ketika hitungannya melebihi batas atas `metrics.boundaryOpenSseToSrc` di `quality-baseline.json` — yang diunggulkan pada 771 yang diukur, `direction: down`; `--update` hanya menurunkannya; basis-relatif pada PRs (`--base-ref`, lihat di bawah)                                                                                                                                                                                                                                                                                                                                                                                                   | Ya (roda gigi)                            |
-| `check:route-validation:t06`      | skema Zod ada di semua rute (kebijakan Tingkat 6)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Ya                                        |
-| `check:any-budget:t11`            | jumlah `@ts-expect-error // any` tidak melebihi anggaran (catraca Tingkat 11)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Ya                                        |
-| `check:provider-consistency`      | Setiap penyedia di `providers.ts` memiliki entri yang cocok di `providerRegistry.ts` (dan sebaliknya, dalam daftar yang diizinkan)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Ya                                        |
-| `check:model-lifecycle`           | Tiga tabel perutean yang dikelola secara manual tetap konsisten dengan snapshot siklus hidup yang dicentang (#11503): `FITNESS_TABLE` (`taskFitness.ts`) tidak memberi skor pada id yang dihentikan yang dapat dirutekan `REGISTRY` ; setiap target `BUILT_IN_ALIASES` ada di `REGISTRY` dan tidak ada dalam snapshot id yang dihentikan; setiap id pensiun yang masih di `REGISTRY` diteruskan atau dicantumkan di `allowedRetiredInCatalog`; dan tidak ada sumber atau target `DEFAULT_DEGRADATION_MAP` yang tampak dihentikan dalam snapshot itu. Hal ini tidak membuktikan bahwa model saat ini dilayani oleh live upstream. — offline dibandingkan dengan `config/quality/model-lifecycle.json`, disegarkan secara manual dengan `npm run quality:refresh-model-lifecycle` (jaringan; tidak dihubungkan ke CI). `allowedRetiredInCatalog` adalah ratchet yang terbakar: tambahkan entri hanya dengan masalah pelacakan.                                                                                             | Ya                                        |
-| `check:fetch-targets`             | Setiap `fetch("/api/...")` di `src/` sisi klien menghasilkan `route.ts` nyata                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Ya                                        |
-| `check:deps`                      | Semua deps `npm install` -able di setiap `package.json` di repo ada di `dependency-allowlist.json`; paket baru yang tidak dipasangi pin atau slopsquat ditandai                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Ya                                        |
-| `audit:deps`                      | npm audit dari kelima lockfile independen (root, Electron, OpenCode plugins v1/v2 dan penyedia). Blok penasehat kritis; peringatan tinggi tetap menjadi peringatan yang terlihat. audit Missing/failed adalah INCOMPLETE dan blok; hash dan laporan kunci per cakupan dipertahankan.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Ya                                        |
-| `check:lockfile`                  | `package-lock.json` integritas — https registri, hash integritas, tidak ada penggantian host                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Ya                                        |
-| `check:licenses`                  | daftar lisensi SPDX yang diizinkan untuk dependensi produksi                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Ya                                        |
-| `check:tracked-artifacts`         | Tidak ada artefak build/simlink `node_modules` yang dikomit (juga berjalan di pra-komit husky; pra-push sengaja dibuat ringan — #6716)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Ya                                        |
-| `check:ai-attribution`            | Tidak ada cuplikan AI/bot `Co-Authored-By` atau footer generasi AI di PR commit, judul atau isi — Aturan Keras #16 (di loop gerbang cepat `quality.yml` untuk PR→ `release/**` — membaca payload peristiwa, no-op off PRs — dan langkah khusus PR di `ci.yml` lint untuk PR→ `main`; juga hook husky `commit-msg` ; rekan penulis manusia diperbolehkan; #14436)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `check:vitest-exclusions`         | Setiap pengecualian Vitest menyebutkan masalah pelacakan dan muncul di `config/quality/vitest-exclusions.json` (#13204)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Ya                                        |
-| `check:file-size`                 | File sumber (`.ts`/`.tsx` dalam `src/`, `open-sse/`, `electron/`, `bin/`) tetap berada dalam `cap` dan file uji (`*.test.ts(x)`) dalam `testCap`; file yang dibekukan di `file-size-baseline.json` (`frozen` / `testFrozen`) tidak boleh melebihi ukuran rekamannya                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Ya                                        |
-| `check:error-helper`              | Respons kesalahan di executors/handlers menggunakan `buildErrorBody()` / `sanitizeErrorMessage()` (Aturan Keras #12)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Ya                                        |
-| `check:migration-numbering`       | File SQL migrasi diberi nomor urut, tidak ada celah atau duplikat                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Ya                                        |
-| `check:public-creds`              | Tidak ada OAuth `client_id`/`client_secret` atau kunci Web Firebase literal di luar `publicCreds.ts` (Aturan Keras #11)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Ya                                        |
-| `check:db-rules`                  | Tidak ada SQL mentah di luar modul `src/lib/db/` ; tidak ada impor barel dari `localDb.ts` (Aturan Keras #2/#5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Ya                                        |
-| `check:known-symbols`             | Pelaksana penyedia, strategi perutean, dan penerjemah yang terdaftar di tabel pengiriman mereka cocok dengan file di disk — tidak ada simbol yatim piatu atau tidak dideklarasikan                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Ya                                        |
-| `check:route-guard-membership`    | Setiap rute yang memunculkan proses anak diklasifikasikan berdasarkan `isLocalOnlyPath()` (Aturan Keras #15/#17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Ya                                        |
-| `check:test-discovery`            | Setiap file `*.test.ts` / `*.spec.ts` di repo dikumpulkan oleh setidaknya satu test runner (ratchet: daftar yatim piatu di `test-discovery-baseline.json` hanya dapat menyusut)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Ya                                        |
-| `check:test-tla-order`            | Tidak ada file `node:test` di bawah `tests/unit` yang mendaftarkan pengujian, mencapai `await` tingkat atas, lalu mendaftarkan lebih banyak (#18045; ratchet: `test-tla-order-allowlist.json` hanya dapat menyusut)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Ya                                        |
-| `check:agent-skills-sync`         | Artefak keterampilan agen yang dihasilkan cocok dengan katalog sumbernya (tidak ada penyimpangan). Mode rilis memeriksa setiap keterampilan; fitur PR (mode `pr` ) hanya memeriksa keterampilan yang teks yang dihasilkannya diedit — lihat [File yang dihasilkan dan garis dasar turunan](#generated-files-and-derived-baselines-written-at-release)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `check:provider-asset-provenance` | Penyedia logos/assets membawa entri asal yang tercatat                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `lint:json`                       | file konfigurasi JSON mengurai dan memenuhi aturan lint repo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `typecheck:core`                  | kompilasi TypeScript tanpa kesalahan (hanya peringatan nasihat)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Ya                                        |
-| `typecheck:noimplicit:core`       | Ketat `noImplicitAny` — berwawasan ke depan; banyak situs panggilan yang sudah ada sebelumnya masih memerlukan anotasi                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | **Penasihat** (`continue-on-error: true`) |
-| `check:dashboard-typecheck`       | `tsc` dicakup ke `src/app/(dashboard)/**` (#7033) daftar 27 file yang dikurasi — `typecheck:core` tidak menyertakan dasbor apa pun TSX, dan `next build` juga tidak pernah memeriksanya (`next.config.mjs` menyetel `ignoreBuildErrors: true`), jadi regresi pengidentifikasi yatim piatu di sana (#6625/#6909) tidak terlihat oleh CI. Perbedaan dengan garis dasar penghitungan per-file/per-TS-code yang dibekukan (`config/quality/dashboard-typecheck-baseline.json`, pola penerapan basi yang sama seperti `check:known-symbols`) — hanya kesalahan NEW di luar penghitungan dasar yang gagal dalam gerbang; turunkan dengan `--update` ketika kesalahan yang sudah ada telah diperbaiki.                                                                                                                                                                                                                                                                                                                          | Ya                                        |
-| `check:build-typecheck`           | Pemeriksaan jenis produksi seluruh aplikasi atas `tsconfig.build.json` (`src`, `open-sse`, `packages`, `bin`, `scripts`, `electron/**/*.d.ts`), daftar 27 file `typecheck:core` yang diizinkan dan gerbang dasbor tidak tercakup. Berbeda dengan `config/quality/build-typecheck-baseline.json`; hitungan per (file, kode) yang baru atau yang dinaikkan gagal, hitungan yang lebih rendah meminta Anda untuk melakukan ratchet. `--update` menolak ketika proses berisi pasangan baru atau yang dimunculkan kecuali `--force-regressions` diteruskan, dan menolak file yang baru dibungkam kecuali `--force-nocheck` dilewati, jadi memperluas garis dasar menjadi hijau dan memberikan keheningan permanen adalah dua tindakan disengaja yang terpisah. `--force` kosong ditolak. Juga memindai cakupan build untuk `@ts-nocheck` terhadap `config/quality/ts-nocheck-baseline.json`, karena file yang menggunakannya tidak melaporkan diagnostik sama sekali dan jika tidak, tidak akan terlihat oleh setiap gerbang. | Ya                                        |
+| Skrip (`npm run ...`)             | Memvalidasi                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Memblokir                                |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| `check:node-runtime`              | Versi Node.js berada dalam rentang yang didukung                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Ya                                       |
+| `check:cycles`                    | Impor melingkar di seluruh `src/` + `open-sse/` (berbasis AST, `paths` pada tsconfig diselesaikan). Mode biasa selalu keluar dengan status 1 setiap kali ada siklus (fail-closed sejak #15281) dan mencantumkan SCC. `check:cycles:ratchet` (yang dijalankan CI) memblokir ketika jumlahnya melebihi batas `metrics.cycles` dalam `quality-baseline.json` — saat ini 14, `direction: down`, sehingga hanya dapat berkurang (#15159 G-01/G-02)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Ya (ratchet)                             |
+| `check:boundary`                  | Coupling `open-sse → src`: impor unik antarkas dari engine ke aplikasi (`scripts/quality/measure-boundary.mjs`; daftar edge tersebut merupakan backlog remediasi v4 core/module-split). Mode biasa menghasilkan laporan advisory (sama seperti `quality:boundary`). `check:boundary:ratchet` (yang dijalankan CI, juga dalam loop ratchet fast-gates `quality.yml`) memblokir ketika jumlahnya melebihi batas `metrics.boundaryOpenSseToSrc` dalam `quality-baseline.json` — diinisialisasi pada nilai terukur 771, `direction: down`; `--update` hanya dapat menurunkannya; relatif terhadap base pada PR (`--base-ref`, lihat di bawah)                                                                                                                                                                                                                                                                                                                                                                                                                                     | Ya (ratchet)                             |
+| `check:route-validation:t06`      | Skema Zod tersedia pada semua rute (kebijakan Tier 6)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Ya                                       |
+| `check:any-budget:t11`            | Jumlah `@ts-expect-error // any` tidak melebihi anggaran (Tier 11 catraca)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Ya                                       |
+| `check:provider-consistency`      | Setiap provider di `providers.ts` memiliki entri yang cocok di `providerRegistry.ts` (dan sebaliknya, dalam daftar yang diizinkan)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Ya                                       |
+| `check:model-lifecycle`           | Ketiga tabel perutean yang dikelola secara manual tetap konsisten dengan snapshot siklus hidup yang telah di-commit (#11503): `FITNESS_TABLE` (`taskFitness.ts`) tidak memberi skor pada id yang sudah dihentikan yang dapat dirutekan oleh `REGISTRY`; setiap target `BUILT_IN_ALIASES` terdapat di `REGISTRY` dan tidak terdapat dalam snapshot id yang sudah dihentikan; setiap id yang sudah dihentikan tetapi masih berada di `REGISTRY` diteruskan atau dicantumkan di `allowedRetiredInCatalog`; dan tidak ada sumber atau target `DEFAULT_DEGRADATION_MAP` yang muncul sebagai sudah dihentikan dalam snapshot tersebut. Ini tidak membuktikan bahwa suatu model saat ini dilayani oleh upstream yang aktif. Offline — membandingkan dengan `config/quality/model-lifecycle.json`, yang diperbarui secara manual dengan `npm run quality:refresh-model-lifecycle` (memerlukan jaringan; tidak diintegrasikan ke CI). `allowedRetiredInCatalog` adalah ratchet pengurangan: tambahkan entri hanya jika disertai issue pelacakan.                                       | Ya                                       |
+| `check:fetch-targets`             | Setiap `fetch("/api/...")` di sisi klien `src/` mengarah ke `route.ts` yang benar-benar ada                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Ya                                       |
+| `check:deps`                      | Semua dependensi yang dapat diinstal dengan `npm install` di setiap `package.json` dalam repositori tercantum di `dependency-allowlist.json`; paket baru yang tidak dipatok versinya atau merupakan slopsquatting ditandai                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Ya                                       |
+| `audit:deps`                      | Audit npm terhadap kelima lockfile independen (root, Electron, plugin OpenCode v1/v2, dan provider). Peringatan tingkat tinggi dan kritis memblokir pull request yang mengubah `package.json` atau `package-lock.json` dari root tersebut, serta setiap proses yang bukan PR (Release-Green yang berjalan setiap malam membuka base-red); pull request lainnya menerima peringatan. Pengecualian yang telah ditinjau dan memiliki masa berlaku di `config/quality/dependency-audit-exceptions.json` (digunakan bersama `check:vuln-ratchet`) dapat mencakup peringatan yang tercantum dan tidak kritis dari paket yang hanya digunakan untuk pengembangan; lihat "Pengecualian peringatan dependensi" di bawah. Audit yang hilang atau gagal berstatus INCOMPLETE dan memblokir. Hash lock per cakupan dan laporan dipertahankan.                                                                                                                                                                                                                                             | Ya                                       |
+| `check:lockfile`                  | Integritas `package-lock.json` — registri https, hash integritas, tanpa penggantian host                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Ya                                       |
+| `check:licenses`                  | Daftar izin lisensi SPDX yang diizinkan untuk dependensi produksi                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Ya                                       |
+| `check:tracked-artifacts`         | Tidak ada artefak build / symlink `node_modules` yang di-commit (juga dijalankan dalam pre-commit husky; pre-push sengaja dibuat ringan — #6716)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Ya                                       |
+| `check:ai-attribution`            | Tidak ada trailer `Co-Authored-By` dari AI/bot atau footer pembuatan AI dalam commit PR, judul, atau isi — Aturan Keras #16 (dalam loop fast-gates `quality.yml` untuk PR→`release/**` — membaca payload peristiwa, tidak melakukan apa pun di luar PR — dan langkah khusus PR dalam lint `ci.yml` untuk PR→`main`; juga hook `commit-msg` husky; rekan penulis manusia diperbolehkan; #14436)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `check:vitest-exclusions`         | Setiap pengecualian Vitest mencantumkan issue pelacakan dan muncul dalam `config/quality/vitest-exclusions.json` (#13204)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Ya                                       |
+| `check:file-size`                 | File sumber (`.ts`/`.tsx` dalam `src/`, `open-sse/`, `electron/`, `bin/`) tetap dalam batas `cap` dan file pengujian (`*.test.ts(x)`) dalam batas `testCap`; file yang dibekukan dalam `file-size-baseline.json` (`frozen` / `testFrozen`) tidak boleh bertambah melebihi ukuran yang tercatat                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Ya                                       |
+| `check:error-helper`              | Respons error pada executor/handler menggunakan `buildErrorBody()` / `sanitizeErrorMessage()` (Aturan Keras #12)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Ya                                       |
+| `check:migration-numbering`       | Nama file migrasi: seri lama `001`–`241` dibekukan dan file baru menggunakan format `YYYYMMDDHHMMSS_<description>.sql`. Terhadap basis PR, pemeriksaan ini menolak migrasi yang dihapus, migrasi yang diubah namanya tanpa entri kompatibilitas, serta migrasi yang urutannya tidak sesuai atau diedit sehingga skema akhirnya tidak komutatif. Pemeriksaan ini juga dijalankan dalam hook pre-commit husky ketika commit men-stage file di bawah `src/lib/db/migrations/` (hanya nama, duplikat, dan seri yang dibekukan; perbandingan dengan basis tetap dilakukan di CI — #20578)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `check:public-creds`              | Tidak ada `client_id`/`client_secret` OAuth literal atau Web Key Firebase di luar `publicCreds.ts` (Aturan Keras #11)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Ya                                       |
+| `check:db-rules`                  | Tidak ada SQL mentah di luar modul `src/lib/db/`; tidak ada barrel import dari `localDb.ts` (Aturan Keras #2/#5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Ya                                       |
+| `check:known-symbols`             | Executor provider, strategi routing, dan translator yang terdaftar dalam tabel dispatch harus sesuai dengan file di disk — tidak ada simbol yatim atau yang tidak dideklarasikan                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Ya                                       |
+| `check:route-guard-membership`    | Setiap route yang menjalankan proses turunan diklasifikasikan oleh `isLocalOnlyPath()` (Aturan Keras #15/#17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Ya                                       |
+| `check:test-discovery`            | Setiap file `*.test.ts` / `*.spec.ts` di repositori dikumpulkan oleh setidaknya satu test runner (ratchet: daftar orphan di `test-discovery-baseline.json` hanya boleh berkurang)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Ya                                       |
+| `check:test-tla-order`            | Tidak ada file `node:test` di bawah `tests/unit` yang mendaftarkan test, mencapai `await` tingkat teratas, lalu mendaftarkan test lainnya (#18045; ratchet: `test-tla-order-allowlist.json` hanya boleh berkurang)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Ya                                       |
+| `check:agent-skills-sync`         | Artefak agent-skills yang dihasilkan cocok dengan katalog sumbernya (tidak ada perbedaan). Mode rilis memeriksa setiap skill; PR fitur (mode `pr`) hanya memeriksa skill yang teks hasil pembuatannya diedit — lihat [File yang dihasilkan dan baseline turunan](#generated-files-and-derived-baselines-written-at-release)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `check:provider-asset-provenance` | Logo/aset provider memiliki entri provenance yang tercatat                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `lint:json`                       | File konfigurasi JSON dapat di-parse dan memenuhi aturan lint repositori                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `typecheck:core`                  | Kompilasi TypeScript tanpa error (hanya peringatan informatif)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Ya                                       |
+| `typecheck:noimplicit:core`       | `noImplicitAny` yang ketat — berorientasi ke masa depan; banyak call site yang sudah ada masih memerlukan anotasi                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | **Advisory** (`continue-on-error: true`) |
+| `check:dashboard-typecheck`       | `tsc` yang dibatasi pada `src/app/(dashboard)/**` (#7033) — allowlist terkurasi yang terdiri dari 27 file milik `typecheck:core` tidak mencakup TSX dashboard apa pun, dan `next build` juga tidak pernah melakukan pemeriksaan tipe terhadapnya (`next.config.mjs` menetapkan `ignoreBuildErrors: true`), sehingga regresi pengenal yatim di sana (#6625/#6909) tidak terlihat oleh CI. Membandingkan diff dengan baseline jumlah per file/kode TS yang dibekukan (`config/quality/dashboard-typecheck-baseline.json`, menggunakan pola penegakan stale yang sama seperti `check:known-symbols`) — hanya error BARU yang melampaui jumlah dalam baseline yang menggagalkan gate; turunkan ambang dengan `--update` ketika error yang sudah ada diperbaiki.                                                                                                                                                                                                                                                                                                                   | Ya                                       |
+| `check:build-typecheck`           | Pemeriksaan tipe produksi seluruh aplikasi terhadap `tsconfig.build.json` (`src`, `open-sse`, `packages`, `bin`, `scripts`, `electron/**/*.d.ts`), yang tidak dicakup oleh allowlist 27 file milik `typecheck:core` maupun gate dashboard. Membandingkan diff dengan `config/quality/build-typecheck-baseline.json`; jumlah per (file, kode) yang baru atau meningkat akan menggagalkan pemeriksaan, sedangkan jumlah yang menurun meminta Anda menurunkan baseline. `--update` menolak saat proses berjalan dengan pasangan baru atau meningkat, kecuali `--force-regressions` diberikan, dan menolak file yang baru dibungkam kecuali `--force-nocheck` diberikan, sehingga memperluas baseline agar berhasil dan memberikan pembungkaman permanen merupakan dua tindakan sengaja yang terpisah. `--force` tanpa argumen ditolak. Juga memindai cakupan build untuk `@ts-nocheck` terhadap `config/quality/ts-nocheck-baseline.json`, karena file yang menggunakannya tidak melaporkan diagnostik sama sekali dan jika tidak demikian akan tidak terlihat oleh setiap gate. | Ya                                       |
 
-#### Dua program pengetikan menjawab secara berbeda
+#### Dua program pemeriksaan tipe memberikan jawaban yang berbeda
 
-`typecheck:core` dan `check:build-typecheck` mengkompilasi program yang berbeda dengan opsi yang berbeda, dan file yang sama dapat bersih di satu program dan penuh kesalahan di program lainnya.
+`typecheck:core` dan `check:build-typecheck` mengompilasi program yang berbeda dengan opsi
+yang berbeda, dan file yang sama dapat bersih di salah satunya serta penuh dengan error di
+yang lain.
 
-`tsconfig.build.json` menyetel `"strict": false`, jadi `noImplicitAny` tidak aktif. Konfigurasi inti mengkompilasi daftar 27 file yang diizinkan dengan opsi yang lebih ketat dan mengikuti grafik impor setiap entri, sehingga file yang tidak pernah muncul dalam program build masih diperiksa di sana.
+`tsconfig.build.json` menetapkan `"strict": false`, sehingga `noImplicitAny` nonaktif. Konfigurasi
+core mengompilasi allowlist terkurasi yang terdiri dari 27 file dengan opsi yang lebih ketat dan
+mengikuti graf impor setiap entri, sehingga file yang tidak pernah muncul dalam program build
+tetap diperiksa di sana.
 
-Konsekuensinya penting ketika menilai apakah suatu file diketik:** nol diagnostik di bawah `check:build-typecheck` tidak berarti nol** . Menghapus `@ts-nocheck` dari 26 file menunjukkan 23 di antaranya bersih dalam program build; enam belas di antaranya memunculkan sekitar 120 kesalahan implisit-apa pun dalam kesalahan ketat. Periksa keduanya sebelum memanggil file bersih.
+Konsekuensinya penting ketika menilai apakah suatu file sudah diketik: **nol diagnostik
+di bawah `check:build-typecheck` tidak berarti nol**. Menghapus `@ts-nocheck` dari 26
+file menunjukkan bahwa 23 di antaranya bersih dalam program build; enam belas di antaranya
+memunculkan sekitar 120 error implicit-any dalam program yang ketat. Periksa keduanya
+sebelum menyatakan suatu file bersih.
 
-### Pekerjaan: `quality-gate`
+### Job: `quality-gate`
 
-Berjalan setelah `test-coverage`. Blok bergabung jika gagal.
+Berjalan setelah `lint` (membaca laporan ESLint dari job lint), secara paralel dengan shard unit dan
+`test-coverage`: job ini tidak menunggu coverage. Memblokir merge jika gagal.
 
-| Naskah                       | Memvalidasi                                                                                                                                                                                   | Pemblokiran       |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| `quality:collect`            | Memancarkan `quality-metrics.json` (jumlah peringatan ESLint, cakupan dari laporan pecahan gabungan)                                                                                          | Ya (hulu ratchet) |
-| `quality:ratchet`            | Setiap metrik di `quality-baseline.json` belum mengalami kemunduran (ESLint memperingatkan garis dasar ≤ ; cakupan garis dasar ≥ )                                                            | Ya                |
-| `check:duplication`          | Duplikasi kode (jscpd@4) tidak melebihi garis dasar di `quality-baseline.json`                                                                                                                | Ya                |
-| `check:complexity`           | Kompleksitas siklomatik tingkat file tidak melebihi batas (inti ESLint `complexity` + `max-lines-per-function`)                                                                               | Ya                |
-| `check:cognitive-complexity` | Ratchet kompleksitas kognitif (`eslint-plugin-sonarjs`) — memisahkan ESLint pass; CI menjalankan keduanya digabungkan sebagai langkah `check:complexity-ratchets` tunggal                     | Ya                |
-| `check:dead-code`            | Ekspor/file ratchet (knip) yang tidak digunakan tidak mengalami kemunduran vs baseline                                                                                                        | Ya                |
-| `check:compression-budget`   | Anggaran tolok ukur kompresi — per mesin token-hemat tidak boleh mengalami kemunduran                                                                                                         | Ya                |
-| `check:type-coverage`        | Ratchet yang diketik persen (`type-coverage`) tidak mengalami kemunduran; sebagian besar mencakup `typecheck:noimplicit:core`                                                                 | Ya                |
-| `check:codeql-ratchet`       | Jumlah peringatan CodeQL terbuka tidak mengalami kemunduran (dibaca melalui `gh api`; lewati dengan anggun tanpa token) irama penyegaran — dan pemicu manual: lihat "CodeQL ratchet" di bawah | Ya                |
-| `check:type-scale-ratchet`   | Skala jenis kit: ukuran di bawah 12 px dan `font-bold` di `src/` hanya turun (`typeScaleSubFloorSizes`, `typeScaleFontBold`); juga di hook pra-komit                                          | Ya                |
+| Skrip                        | Memvalidasi                                                                                                                                                                                      | Memblokir              |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------- |
+| `quality:collect`            | Menghasilkan `quality-metrics.json` (jumlah peringatan/error ESLint dari laporan tugas lint, cakupan UI OpenAPI dan i18n; tidak ada laporan cakupan dalam tugas ini)                             | Ya (hulu dari ratchet) |
+| `quality:ratchet`            | Setiap metrik dalam `quality-baseline.json` kecuali `coverage.*` tidak mengalami regresi (`--allow-missing --except coverage.`; peringatan ESLint ≤ baseline)                                    | Ya                     |
+| `check:duplication`          | Duplikasi kode (jscpd@4) tidak melebihi baseline dalam `quality-baseline.json`                                                                                                                   | Ya                     |
+| `check:complexity`           | Kompleksitas siklomatik tingkat berkas tidak melebihi batas (ESLint inti `complexity` + `max-lines-per-function`)                                                                                | Ya                     |
+| `check:cognitive-complexity` | Ratchet kompleksitas kognitif (`eslint-plugin-sonarjs`) — lint terpisah; CI menjalankan keduanya yang digabung sebagai satu langkah `check:complexity-ratchets`                                  | Ya                     |
+| `check:dead-code`            | Ratchet ekspor / berkas yang tidak digunakan (knip) tidak mengalami regresi dibandingkan baseline                                                                                                | Ya                     |
+| `check:compression-budget`   | Anggaran tolok ukur kompresi — batas bawah penghematan token per mesin tidak boleh mengalami regresi                                                                                             | Ya                     |
+| `check:type-coverage`        | Ratchet persentase bertipe (`type-coverage`) tidak mengalami regresi; sebagian besar menggantikan `typecheck:noimplicit:core`                                                                    | Ya                     |
+| `check:codeql-ratchet`       | Jumlah peringatan CodeQL yang terbuka tidak mengalami regresi (dibaca melalui `gh api`; melewati dengan aman tanpa token) — jadwal penyegaran dan pemicu manual: lihat "Ratchet CodeQL" di bawah | Ya                     |
+| `check:type-scale-ratchet`   | Skala tipe Kit: ukuran di bawah 12 px dan `font-bold` hanya di `src/` berkurang (`typeScaleSubFloorSizes`, `typeScaleFontBold`); juga dalam hook pra-commit                                      | Ya                     |
 
-### Pekerjaan: `quality-extended`
+#### Ratchet cakupan dijalankan dalam `test-coverage`
 
-Pekerjaan campuran, tanpa `continue-on-error` tingkat pekerjaan : langkah yang melewati `--ratchet` menggagalkan pekerjaan pada regresi terukur vs `quality-baseline.json`. Hanya `check:circular-deps` dan langkah pemasangan pemindai yang bersifat penasehat (tingkat langkah `continue-on-error: true`). Pemindai eksternal dipasang melalui `gh release download`; `check:secrets` melompati sendiri (keluar 0) ketika gitleaks tidak ada, sementara `check:vuln-ratchet`, `check:workflows` dan `check:openapi-breaking` gagal ditutup ketika pengukurannya hilang.
+Metrik `coverage.*` dari `quality-baseline.json` tidak dinilai dalam `quality-gate`. Tugas
+`test-coverage` ("Cakupan") menilainya sendiri, tepat setelah langkah yang membangun laporan gabungan
+(`coverage/coverage-summary.json`):
 
-| Naskah                   | Memvalidasi                                                                                                                                                                                                                    | Pemblokiran                                           |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------- |
-| `check:circular-deps`    | Tidak ada ketergantungan melingkar (dpdm)                                                                                                                                                                                      | **Penasihat**                                         |
-| `check:bundle-size`      | Ukuran bundel tidak melebihi batas; ukuran yang tidak terukur juga gagal                                                                                                                                                       | **Memblokir dengan --ratchet**                        |
-| `check:secrets`          | Pemindaian rahasia (gitleaks) — dilewati jika biner tidak ada                                                                                                                                                                  | **Memblokir dengan --ratchet**                        |
-| `check:vuln-ratchet`     | Kerentanan ketergantungan (osv-scanner) tidak mengalami kemunduran — `--ratchet` gagal sebagai INCOMPLETE (keluar 2) jika tidak diukur                                                                                         | **Memblokir dengan --ratchet**                        |
-| `check:workflows`        | Serat alur kerja (actionlint + zizmor); pemindai missing/broken, laporan tidak valid, atau garis dasar ratchet yang hilang gagal karena INCOMPLETE. Temuan yang valid mengikuti kebijakan strict/advisory/ratchet yang dipilih | Diperlukan eksekusi; zizmor pemblokiran ratchet di CI |
-| `check:openapi-breaking` | Kontrak API publik terhadap penerapan peristiwa yang disematkan (PR merge-base, push before, merge-group base; scheduled/manual checkout first parent); pengukuran yang diperlukan gagal ditutup                               | **Memblokir dengan --ratchet**                        |
+```bash
+node scripts/quality/collect-metrics.mjs --only coverage.
+node scripts/quality/check-quality-ratchet.mjs --only coverage. --summary coverage/coverage-ratchet.md
+node scripts/quality/check-quality-ratchet.mjs --only coverage. --require-tighten
+```
 
-### Pekerjaan: `docs-sync-strict`
+- `--only <prefix>` mempertahankan metrik yang namanya dimulai dengan prefix tersebut, `--except <prefix>`
+  mempertahankan setiap metrik lainnya (`scripts/quality/lib/metric-filter.mjs`). Dengan `--only coverage.`
+  kolektor membaca ringkasan cakupan dan tidak membaca hal lain: tidak ada penelusuran ESLint dan tidak ada
+  artefak lint, sehingga `test-coverage` tidak bergantung pada `lint`.
+- Eksekusi dalam `test-coverage` bersifat ketat: tidak memiliki `--allow-missing`, sehingga metrik
+  `coverage.*` dari baseline yang tidak dibawa oleh laporan akan menggagalkan tugas. Filter yang tidak
+  memilih metrik baseline apa pun (kesalahan ketik pada prefix) keluar dengan kode 2, bukan berhasil
+  dengan nol metrik.
+- Setiap metrik baseline dinilai tepat oleh salah satu dari dua tugas;
+  `tests/unit/build/quality-ratchet-coverage-split.test.mjs` membaca baseline dan `ci.yml` lalu
+  gagal ketika kedua irisan saling tumpang tindih atau meninggalkan suatu metrik.
 
-Berjalan di setiap PR hingga `main`. Blok bergabung jika gagal.
+Alasan pemisahan: `quality-gate` sebelumnya menunggu `test-coverage` hanya untuk membaca ringkasan
+cakupan, yang menempatkan seluruh tugas di akhir jalur kritis CI, dan `--allow-missing` mengubah laporan
+cakupan yang tidak ada menjadi ratchet cakupan yang dilewati. Ratchet deterministik kini dijalankan
+apa pun yang terjadi pada shard unit atau tugas cakupan. Regresi cakupan menggagalkan tugas
+`test-coverage` (pemeriksaan "Cakupan"), bukan lagi "Ratchet Kualitas".
 
-| Naskah                         | Memvalidasi                                                                                                                                                       | Pemblokiran                   |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| `check:docs-all`               | Meta-gate yang menjalankan 6 sub-gate di bawah ini secara berurutan                                                                                               | Ya                            |
-| ↳ `check:docs-sync`            | konsistensi versi CHANGELOG / OpenAPI ; mode rilis juga 66 cermin `llm.txt` dan bagian CHANGELOG yang diterjemahkan (mode PR : mirror setuju)                     | Ya                            |
-| ↳ `check:docs-counts`          | Hitungan dalam bentuk prosa (hitungan penyedia, hitungan migrasi, dll.). Dua mode: `pr` pada fitur PRs, `release` di tempat lain — lihat "Nilai turunan" di bawah | Ya                            |
-| ↳ `check:env-doc-sync`         | Setiap env var di `.env.example` didokumentasikan dalam tabel dokumen, dan sebaliknya                                                                             | Ya                            |
-| ↳ `check:deprecated-versions`  | Tidak ada string versi yang tidak digunakan lagi di dokumen                                                                                                       | Ya                            |
-| ↳ `check:doc-links`            | Tautan penurunan harga internal di dokumen memutuskan ke file nyata (bentuk `[text]`/`(path)` )                                                                   | Ya                            |
-| ↳ `check:fabricated-docs`      | Rute, env vars, perintah CLI, nama kait, dan jalur file yang dikutip dalam dokumen ada di basis kode. Gerbang keras melalui `--strict`; soft-fail tanpa bendera.  | Ya (melalui `--strict` di CI) |
-| `check:cli-i18n`               | kunci CLI `t()` ada di `bin/cli/locales/en.json` (kedua mode); Paritas pt-BR / zh-CN / zh-TW dengan `en.json` hanya dalam mode rilis                              | Ya                            |
-| `check:openapi-coverage`       | OpenAPI spec mencakup setidaknya sebagian besar rute nyata                                                                                                        | Ya                            |
-| `check:openapi-security-tiers` | Anotasi tingkat keamanan di `openapi.yaml` konsisten dengan klasifikasi `routeGuard.ts`                                                                           | **Penasihat**                 |
-| `check:openapi-routes`         | Setiap jalur di `openapi.yaml` menghasilkan `route.ts` yang nyata (anti-halusinasi)                                                                               | Ya                            |
-| `check:docs-symbols`           | Setiap referensi `/api/...` di `docs/**/*.md` menghasilkan `route.ts` yang nyata (anti-halusinasi)                                                                | Ya                            |
-| `i18n translation drift`       | `docs/i18n/**` mirrors vs `.i18n-state.json` — penasehat di PRs (mirror disegarkan oleh gelombang terjemahan), ketat pada push dan nightly                        | **Penasihat** di PRs          |
+#### Cakupan unit: digabung per shard
 
-#### Cermin terjemahan adalah file turunan (mode PR vs mode rilis)
+Setiap shard `test-unit` melipat cakupan V8 mentahnya sendiri, dan `test-coverage` melipat 16
+hasil tersebut ke dalam laporan penentu. Pada setiap peristiwa (pull request, push, kandidat
+omni-queue, `merge_group`, dispatch):
 
-Sebuah fitur PR hanya mengedit sumber berbahasa Inggris. Cermin `docs/i18n/<locale>/**` (termasuk 66 salinan `llm.txt` dan file `CHANGELOG.md` yang diterjemahkan) dan `.i18n-state.json` ditulis ulang dalam satu langkah dengan gelombang terjemahan ( cabang `docs/i18n-*` / `chore/i18n-*`, `i18n-mirror-refresh.yml` terjadwal ) dan dengan rilis (`npm run release:sync-changelog-i18n`). Oleh karena itu, gerbang cermin dijalankan dalam dua mode, diselesaikan dengan `scripts/check/lib/gateMode.mjs` (`--mode=pr|release`, lalu `OMNIROUTE_GATE_MODE`, lalu acara Actions; proses lokalnya adalah `release`):
+- setiap shard menjalankan suite dengan cakupan V8 mentah, menyegelnya (`prepare-v8-coverage.mjs pack`),
+  melipat artefak yang disegel menjadi satu agregat parsial (`prepare-v8-coverage.mjs merge-shard`,
+  dengan admission, verifikasi, dan fold yang digunakan `prepare`) dan mengunggahnya sebagai
+  `coverage-partial-<attempt>-<shard>`. Parsial tersebut membawa manifes mentah yang disegel
+  sebagai sumber pelipatannya (`pack-manifest.json`, byte demi byte). Shard yang berhasil tidak
+  mengunggah apa pun selain itu; shard yang gagal tetap mengunggah berkas mentahnya sebagai
+  `failed-unit-coverage-<attempt>-<shard>`;
+- `test-coverage` memilih produsen setiap shard dengan `select-v8-coverage.mjs <receipt> 16
+partial` (percobaan terbaru shard tersebut, berhasil, dengan langkah pengemasan, penggabungan,
+  dan pengunggahannya selesai: aturan yang diikuti artefak mentah, berdasarkan kebijakan receipt-nya
+  sendiri `v8-shard-partial-provenance-v1`), mengunduh 16 parsial tersebut berdasarkan ID artefak,
+  melipatnya (`prepare-v8-coverage.mjs combine`) dan merender laporan c8 dengan ambang batas serta
+  ratchet cakupan di atas.
 
-- mode rilis `check:docs-sync` — berjalan setiap pemeriksaan. mode PR menyimpan versi package.json/OpenAPI, judul root CHANGELOG dan penjaga dokumen yang digantikan, dan mencetak `SKIP reason=pr-mode` untuk salinan cermin `llm.txt` dan bagian CHANGELOG yang diterjemahkan — kecuali PR menulis cermin: cabang kepala yang dinyatakan sebagai penulis keluarga `docs/i18n/**` di `config/quality/derived-paths/*.json` menjalankan kedua pemeriksaan secara ketat, dan, ketika basis diff diselesaikan, perubahan yang diffnya sendiri mengedit `docs/i18n/<locale>/llm.txt` atau `CHANGELOG.md` menjalankan pemeriksaan itu dengan ketat. Basis diff tidak terselesaikan dalam checkout depth-1 (pekerjaan `docs-sync-strict` ), jadi mode PR juga menjalankan satu pemeriksaan yang tidak memerlukan basis: setiap mirror `llm.txt` harus ada, pertahankan pemisah `---` dan bawa badan akar atau badan yang dimiliki sebagian besar cermin. Basis yang dipindahkan membuat semua cermin sama-sama basi dan lewat; edit tangan ke satu cermin gagal. File `CHANGELOG.md` yang diterjemahkan tidak memiliki pemeriksaan seperti itu di checkout depth-1 PR.
-- Kait pra-komit menjalankan `check-docs-sync.mjs --mode=pr`: sebuah komit dinilai berdasarkan apa yang dilakukannya. Tanpa bendera, eksekusi lokal adalah mode rilis, dan PR gabungan yang mengedit root `llm.txt` akan memblokir setiap komit selanjutnya pada basis tersebut hingga gelombang berjalan. Aturan yang sama berlaku untuk gerbang sadar mode apa pun yang dijalankan oleh kait Husky: kait tersebut lolos `--mode=pr`, dan keputusan ketat tetap berlaku saat mode rilis dijalankan (rilis PR, didorong ke `main`, proses lokal biasa).
-- Tes unit konten cermin (`tests/_helpers/mirrorFreshness.ts`: `cycle-docs-mirror-contract`, `resilience-pre-dispatch-docs-mirrors`, `cli-env-quality-docs-mirrors`, `docs/*-locales`) mode rilis — menegaskan setiap lokal. mode PR hanya menegaskan mirror yang terkini dengan sumber bahasa Inggris menurut `.i18n-state.json` (hash seluruh file, atau hash bagian yang direkam dari bagian pin pengujian) dan melewatkan yang basi dengan suatu alasan. Pemeriksaan asal `target_hash` dijalankan untuk setiap lokal di kedua mode. Kesegaran adalah per bagian `## `, unit `run-translation.mjs` hash; bagian yang panjang (inventaris gerbang file ini sekitar setengahnya) berarti setiap pengeditan di dalamnya akan membuat mirror tersebut basi, dan pernyataan mode PR-nya dilewati hingga gelombang berikutnya. Jangkar yang tidak lagi terdapat dalam sumber bahasa Inggris akan kembali ke perbandingan seluruh file.
-- `i18n translation drift` — nasihat tentang PRs, ketat pada push, nightly dan pemotongan rilis, sehingga cermin basi tidak dapat dikirimkan dalam rilis.
+Proses ini gagal secara tertutup. `combine` menghentikan job sebelum c8 berjalan ketika sebuah partial hilang, berasal dari attempt, run, atau kandidat lain, telah diubah (hash packed atau raw-nya), merupakan artefak raw dengan nama partial, bukan partial yang dipilih oleh receipt, digabungkan di bawah root checkout yang berbeda dari yang lain, atau menyatakan input raw, byte, atau sumber kandidat yang berbeda dari manifest tersegel yang dibawanya. `prepare` dan `merge-shard` menolak partial dengan nama artefak raw, dan setiap shard yang diharapkan harus membawa coverage terinstrumentasi. Pemeriksaan terhadap manifest tersegel bersifat deklaratif: pemeriksaan ini membuktikan bahwa partial dan manifest yang dibawanya sesuai, bukan bahwa partial tersebut dibuat dari file raw itu, sehingga partial yang dipalsukan lalu disegel ulang dengan manifest yang cocok akan lolos, sebagaimana artefak raw palsu sebelumnya juga lolos. `tests/unit/build/v8-shard-partials.test.mjs` dan
+`tests/unit/build/v8-partial-selection.test.mjs` menetapkan penolakan tersebut;
+`tests/unit/build/ci-coverage-per-shard.test.mjs` menetapkan workflow dan menjalankan langkah-langkahnya dari awal hingga akhir.
 
-`scripts/i18n/sync-llm-mirrors.mjs` (juga diekspor sebagai `syncLlmMirrors()`, dengan `--dry-run`) menulis ulang mirror `llm.txt` ; penyegaran rilis, gelombang terjemahan, dan `i18n-mirror-refresh.yml` terjadwal menjalankannya (penyegaran mendeteksi cermin `llm.txt` basi dengan proses kering, karena laporan penyimpangan tidak mencantumkannya, dan menyinkronkannya sebelum `check:docs-all`).
+Diukur pada run nyata (46251359087 dan 46277472990): sebuah partial berukuran 25–29 MB, sedangkan artefak raw shard tersebut berukuran 2,6–2,8 GB. Sebuah shard berjalan 40–70 detik lebih lama: `merge-shard` memerlukan 55–90 detik, sedangkan unggahan raw yang digantikannya memerlukan 15–26 detik. Shard paling lambat yang diukur dengan merge di dalamnya memerlukan 27,8 menit, sekitar 7 menit di bawah batas `test-unit` sebesar 35 menit (pada setiap event). Langkah merge memiliki dua batas waktu, sehingga merge yang macet akan menggagalkan langkah tersebut dan shard tetap menyimpan file raw-nya: perintah berjalan di bawah `timeout --kill-after=30s 300` di dalam shell job, dan `timeout-minutes` selama 6 menit pada langkah tersebut tetap menjadi perlindungan cadangan dari agen runner. Batas waktu agen saja tidak terpicu ketika shard 3 dari kandidat b156 macet (job 142010779551, dibatalkan 30 menit kemudian saat batas job tercapai). Heap-nya sebesar 2048 MB per isolate V8: thread utama dan hingga 4 thread verifikasi tetap berada di dalam runner berkapasitas 16 GB, sedangkan 8192 MB untuk masing-masingnya memerlukan 40 GB. Waktu tersebut kembali diperoleh di `test-coverage`: proses ini tidak lagi mengunduh artefak raw (126–259 detik; 211 MB partial, bukan 21,8 GB), tidak lagi lebih dahulu mengosongkan disk runner (52–147 detik; runner hosted memiliki ruang kosong 87 GB sebelum langkah tersebut berjalan), dan tidak lagi menjalankan pelipatan raw, yang membuat Merge + report + gate memerlukan 711–764 detik; `combine` memerlukan 26–29 detik.
 
-Dua belas README SVGs di bawah `docs/diagrams/` dihasilkan (`scripts/docs/gen-readme-<name>.mjs`; `npm run docs:readme-diagrams` membuat ulang semuanya). Masing-masing memiliki pengujian unit perbandingan byte (`tests/unit/docs/readme-*-svg.test.ts`, pekerjaan `test-unit`) yang gagal ketika file yang dikomit sudah basi dalam mode rilis; dalam PR, `check:generated-artifacts` menilai sebuah SVG PR suntingan dan penyimpangan basis diserahkan ke penyegaran rilis (lihat [File yang dihasilkan dan garis dasar turunan](#generated-files-and-derived-baselines-written-at-release) ) — dan `check:docs-counts` membaca nomor kanonik dari node `<text>` — itulah sebabnya langkah penguraian membuat setiap string yang digariskan dalam file sebagai `<text>` tidak terlihat. Pemeriksaan SVG canonical-numbers membaca file yang terdaftar di `SVG_DIAGRAM_FILES` (`scripts/check/check-docs-counts-sync.mjs`): `docs/diagrams/readme-hero.svg`, `free-tier-budget.svg`, `promise-pillars.svg`, `comparison-table.svg`, `cli-terminal.svg`, `tier-cascade.svg`, plus `public/images/tier-flow-dark.svg` dan `tier-flow-light.svg`; klaim gratis selamanya, entri katalog, kumpulan berulang, dan faktor penilaian juga dibaca `promise-pillars.svg`, `free-tier-budget.svg` dan `strategies-grid.svg`. Jumlah yang diambil oleh generator ini (total penyedia, alat MCP, strategi perutean, penyedia gratis selamanya,…) berasal dari cuplikan fakta `docs/reference/derived-facts.json` hingga `scripts/docs/readmeFacts.mjs`, bukan dari literal, jadi membuat ulang diagram di cabang mana pun akan mereproduksi file yang dikomit. `free-tier-budget.svg` mengambil baris-barisnya dari snapshot yang sama (`code.freeTierBudget`, ringkasan katalog dari catatan penyelidikan fakta), sehingga perubahan pada `FREE_MODEL_BUDGETS` mencapai kartu pada penyegaran berikutnya alih-alih mengubah CI menjadi merah.
+**Satu perubahan pada angka.** Pelipatan per-shard sesuai dengan pelipatan penuh dari setiap input raw dalam hal jumlah eksekusi pada setiap offset dari setiap fungsi (87.079 fungsi dibandingkan pada run tersebut, tidak ada yang memiliki jumlah berbeda), demikian pula pada statement, baris, dan fungsi, yang semuanya identik. Namun, pelipatan ini tidak sesuai dalam hal bagaimana rentang yang bersebelahan dinest: pustaka merge menggabungkan rentang bersebelahan dengan jumlah yang sama pada setiap langkah, sehingga nesting bergantung pada urutan sampel bertemu, dan c8 menghitung satu branch per rentang. Pada run tersebut, pelipatan per-shard menghitung 1.360 branch ter-cover lebih banyak dan total 1.359 branch lebih banyak: 84,86% menjadi 84,93% (+0,07 poin). Ini merupakan pergeseran metode satu kali, bukan noise: pengurutan ulang input yang sama pada pelipatan penuh mengubah jumlah branch paling banyak 5 dari 10.838 pada sampel yang terdiri dari 159 file raw. Ratchet coverage tidak berubah karenanya:
+`coverage.branches` (baseline 65,08, arah naik) hanya gagal jika terjadi penurunan, dan `--require-tighten` bersifat advisory sementara `_policy.requireTighten` bernilai `false` (fase velocity). Baseline diukur ulang oleh release, tidak pernah oleh perubahan ini.
 
-### Nilai turunan: mode gerbang `pr` dan `release`
+**Bagaimana pengalihan ini diputuskan.** Hingga pengalihan dilakukan, merge per-shard berjalan dalam mode shadow pada pull request, berdampingan dengan pelipatan penuh, dan `scripts/ci/compare-v8-coverage-shadow.mjs` membandingkan keduanya (artefak `coverage-shadow-compare`, disimpan selama 14 hari). Properti `acceptable` miliknya juga mengharuskan total branch tetap berada dalam batas noise urutan yang terukur (0,05% dari referensi), yang secara konstruksi dilampaui oleh perbedaan nesting di atas, sehingga kriteria pengalihan adalah `equivalent`: input, script, fungsi, dan source map yang sama, jumlah yang sama pada setiap offset, serta statement, baris, dan fungsi yang identik. Pelipatan penuh
+(`prepare`, yang masih dilayani oleh `select-v8-coverage.mjs` ketika tidak ada kind yang disebutkan) dan perbandingan tetap tersedia untuk penggunaan lokal: lipat artefak raw tersegel yang sama dengan kedua cara lalu bandingkan.
 
-Fitur PR tidak pernah menulis nilai yang bergantung pada status basisnya: penyedia, migrasi, alat MCP dan jumlah strategi, angka README SVG, cuplikan fakta. Satu langkah menghitung ulang semuanya, `npm run release:refresh-derived`, dijalankan oleh rilis dan penyegaran turunan setiap malam PR. Jadi** di antara rilis, basisnya berada di belakang kode langsung berdasarkan desain** , dan gerbang atau pengujian yang membandingkan pohon dengan kode langsung akan berwarna merah di setiap PR setelah saudara kandung menambahkan penyedia. Oleh karena itu, gerbang yang menilai nilai turunan berjalan dalam salah satu dari dua mode, diselesaikan dengan `scripts/check/lib/gateMode.mjs` (kemenangan pertandingan pertama):
+**Batasan yang diketahui.** Partial tidak membawa bukti transformasi, sehingga `combine` tidak dapat memproyeksikan tata letak sebuah shard dari suatu source ke shard lain: proses ini langsung menolak partial yang digabungkan di bawah root checkout yang berbeda (`partial-checkout-roots-differ`) (`partial-checkout-roots-differ`). Runner hosted melakukan checkout di bawah satu path, sehingga shard di sana tidak pernah berbeda. Variabel repository yang mengirim shard test dari sebuah pull request ke slot self-hosted (nonaktif sejak 2026-10-28) menjalankannya di bawah path yang berbeda: jika diaktifkan, job Coverage dari setiap pull request tersebut akan gagal dengan penolakan itu sampai partial membawa bukti tersebut (`docs/ops/RUNNER_BOX.md`).
 
-1. `--mode=pr|release` di baris perintah;
+Satu kasus diketahui dapat mengubah jumlah eksekusi: sampel tingkat fungsi (tanpa detail blok) yang membawa sebuah jumlah. V8 hanya melaporkan fungsi tanpa detail blok ketika fungsi tersebut tidak pernah berjalan, dan tidak ada sampel dengan jumlah yang muncul dalam 171 ribu sampel fungsi nyata; merge inkremental akan mempertahankan jumlah dari dua sampel pertama tersebut, sehingga hasilnya akan bergantung pada sampel mana yang bertemu lebih dahulu.
+
+### Job: `quality-extended`
+
+Job campuran, tanpa `continue-on-error` tingkat job: langkah yang meneruskan `--ratchet` akan menggagalkan job jika terjadi regresi terukur dibandingkan `quality-baseline.json`. Hanya `check:circular-deps` dan langkah instalasi scanner yang bersifat advisory (`continue-on-error: true` pada tingkat langkah). Scanner eksternal diinstal melalui `gh release download`; `check:secrets` melewati dirinya sendiri (exit 0) ketika gitleaks tidak tersedia, sedangkan `check:vuln-ratchet`, `check:workflows`, dan `check:openapi-breaking` gagal secara tertutup ketika pengukurannya tidak tersedia.
+
+| Script                   | Validates                                                                                                                                                                                                                                   | Blocking                                         |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `check:circular-deps`    | Tidak ada dependensi melingkar (dpdm)                                                                                                                                                                                                       | **Advisory**                                     |
+| `check:bundle-size`      | Ukuran bundle tidak melebihi batas; ukuran yang tidak dapat diukur juga menyebabkan kegagalan                                                                                                                                               | **Blocking with --ratchet**                      |
+| `check:secrets`          | Pemindaian secret (gitleaks) — dilewati jika biner tidak tersedia                                                                                                                                                                           | **Blocking with --ratchet**                      |
+| `check:vuln-ratchet`     | Kerentanan dependensi (osv-scanner) tidak mengalami regresi — `--ratchet` gagal sebagai INCOMPLETE (keluar dengan kode 2) jika belum diukur                                                                                                 | **Blocking with --ratchet**                      |
+| `check:workflows`        | Lint workflow (actionlint + zizmor); scanner yang hilang/rusak, laporan tidak valid, atau baseline ratchet yang hilang menyebabkan kegagalan sebagai INCOMPLETE. Temuan yang valid mengikuti kebijakan strict/advisory/ratchet yang dipilih | Wajib dijalankan; ratchet zizmor memblokir di CI |
+| `check:openapi-breaking` | Kontrak API publik terhadap commit event yang dipatok (merge-base PR, sebelum push, base merge-group; checkout terjadwal/manual menggunakan parent pertama); pengukuran yang diperlukan gagal secara tertutup                               | **Blocking with --ratchet**                      |
+
+### Job: `docs-sync-strict`
+
+Berjalan untuk perubahan dokumentasi atau kode dalam PR yang diterima ke `main` atau `release/**`. Memblokir merge jika gagal.
+Job `docs-gates` dalam `quality.yml` juga menjalankan `check:docs-all` untuk perubahan tersebut.
+
+| Script                         | Validates                                                                                                                                                          | Blocking                      |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------- |
+| `check:docs-all`               | Meta-gate yang menjalankan 6 sub-gate di bawah ini secara berurutan                                                                                                | Ya                            |
+| ↳ `check:docs-sync`            | Konsistensi versi CHANGELOG dan OpenAPI, mirror `llm.txt` yang strict saat PR mengubah root, serta pemeriksaan mirror lengkap dalam mode release                   | Ya                            |
+| ↳ `check:docs-counts`          | Jumlah dalam teks (jumlah provider, jumlah migrasi, dan sebagainya). Dua mode: `pr` pada PR fitur, `release` di tempat lain — lihat "Nilai turunan" di bawah       | Ya                            |
+| ↳ `check:env-doc-sync`         | Setiap variabel env dalam `.env.example` didokumentasikan dalam tabel dokumentasi, dan sebaliknya                                                                  | Ya                            |
+| ↳ `check:deprecated-versions`  | Menandai versi yang secara eksplisit dikaitkan dengan OmniRoute (3.6.x dan sebelumnya). Mengabaikan tanggal.                                                       | Hanya dengan `--strict`       |
+| ↳ `check:doc-links`            | Link markdown internal dalam dokumentasi mengarah ke file nyata (format `[text]`/`(path)`)                                                                         | Ya                            |
+| ↳ `check:fabricated-docs`      | Route, variabel env, perintah CLI, nama hook, dan path file yang disebut dalam dokumentasi ada di codebase. Gate ketat melalui `--strict`; gagal lunak tanpa flag. | Ya (melalui `--strict` di CI) |
+| `check:cli-i18n`               | Key `t()` CLI ada dalam `bin/cli/locales/en.json` (kedua mode); kesetaraan pt-BR / zh-CN / zh-TW dengan `en.json` hanya dalam mode release                         | Ya                            |
+| `check:openapi-coverage`       | Spesifikasi OpenAPI mencakup setidaknya batas minimum yang diratchet dari route nyata                                                                              | Ya                            |
+| `check:openapi-security-tiers` | Anotasi tingkat keamanan dalam `openapi.yaml` konsisten dengan klasifikasi `routeGuard.ts`                                                                         | **Advisory**                  |
+| `check:openapi-routes`         | Setiap path dalam `openapi.yaml` mengarah ke `route.ts` nyata (anti-halusinasi)                                                                                    | Ya                            |
+| `check:docs-symbols`           | Setiap referensi `/api/...` dalam `docs/**/*.md` mengarah ke `route.ts` nyata (anti-halusinasi)                                                                    | Ya                            |
+| `i18n translation drift`       | Mirror `docs/i18n/**` dibandingkan dengan `.i18n-state.json` — advisory pada PR (mirror diperbarui oleh gelombang penerjemahan), strict saat push dan nightly      | **Advisory** pada PR          |
+
+#### Mirror terjemahan adalah file turunan (mode PR vs mode release)
+
+Gelombang terjemahan (`docs/i18n-*` / `chore/i18n-*`, termasuk
+`i18n-mirror-refresh.yml` yang dijadwalkan) dan penulisan ulang refresh rilis menulis ulang mirror
+terjemahan dan `.i18n-state.json`.
+PR fitur yang mengubah `llm.txt` root juga meng-commit salinan mekanisnya. Gate mirror
+menentukan modenya melalui `scripts/check/lib/gateMode.mjs` dalam urutan berikut: `--mode=pr|release`,
+`OMNIROUTE_GATE_MODE`, lalu event Actions. Eksekusi lokal secara default menggunakan `release`.
+
+- `check:docs-sync` menjalankan setiap pemeriksaan dalam mode release. Mode PR memeriksa versi
+  package.json/OpenAPI, heading CHANGELOG root, dan dokumentasi yang telah digantikan. Branch head
+  yang dideklarasikan sebagai penulis terjemahan dalam `config/quality/derived-paths/*.json`
+  menjalankan kedua pemeriksaan mirror secara ketat. PR yang mengedit `llm.txt` atau salinannya
+  menjalankan pemeriksaan `llm.txt` yang ketat, dan PR yang mengedit mirror CHANGELOG terjemahan
+  menjalankan pemeriksaan CHANGELOG yang ketat. Kedua job dokumentasi menggunakan parent pertama
+  dari merge commit PR Actions sebagai basis diff. Saat PR mengubah `llm.txt` root, jalankan
+  `node scripts/i18n/sync-llm-mirrors.mjs` dan commit output-nya bersama perubahan root. Untuk PR
+  lainnya, pemeriksaan konsistensi menoleransi drift `llm.txt` yang diwarisi jika setiap mirror ada,
+  mempertahankan pemisah `---` dan memuat body root atau body yang dipakai bersama oleh sebagian
+  besar mirror.
+- `check:pr-derived-paths` mengizinkan salinan mekanis ini di samping perubahan `llm.txt` root jika
+  salinan yang di-commit cocok dengan output copier dari versi basis, termasuk header locale-nya.
+  Terjemahan lain mengikuti aturan derived-family yang sudah ada.
+- Hook pre-commit menjalankan `check-docs-sync.mjs --mode=pr` karena eksekusi lokal biasa secara
+  default menggunakan mode release, yang menyebabkan mirror basi yang diwarisi dari basis
+  memblokir setiap commit berikutnya sampai gelombang terjemahan dijalankan. Aturan yang sama
+  berlaku untuk gate sadar-mode apa pun yang dijalankan oleh hook Husky, dengan hook meneruskan
+  `--mode=pr` dan eksekusi mode release memberikan hasil yang ketat.
+- Unit test konten mirror (`tests/_helpers/mirrorFreshness.ts`: `cycle-docs-mirror-contract`,
+  `resilience-pre-dispatch-docs-mirrors`, `cli-env-quality-docs-mirrors`,
+  `docs/*-locales`) — mode release menegaskan setiap locale. Mode PR hanya menegaskan mirror yang
+  masih mutakhir dengan sumber bahasa Inggris menurut `.i18n-state.json` (hash seluruh file, atau
+  hash bagian yang dicatat dari bagian yang dipatok oleh test) dan melewati mirror basi dengan
+  alasan. Pemeriksaan provenance `target_hash` berjalan untuk setiap locale dalam kedua mode.
+  Kesegaran berlaku per bagian `## `, unit `run-translation.mjs` menghitung hash; bagian yang
+  panjang (inventaris gate file ini mencakup sekitar setengahnya) berarti pengeditan apa pun di
+  dalamnya membuat mirror terkait menjadi basi, dan penegasan mode PR untuk mirror tersebut
+  dilewati sampai gelombang berikutnya. Anchor yang tidak lagi terdapat dalam sumber bahasa Inggris
+  kembali menggunakan perbandingan seluruh file.
+- `i18n translation drift` — bersifat informatif pada PR, ketat pada push, nightly, dan pemotongan
+  rilis, sehingga mirror basi tidak dapat dikirim dalam sebuah rilis.
+
+`scripts/i18n/sync-llm-mirrors.mjs` (juga diekspor sebagai `syncLlmMirrors()`, dengan
+`--dry-run`) menulis ulang mirror `llm.txt` dalam PR yang mengubah sumbernya. Refresh rilis,
+gelombang terjemahan, dan `i18n-mirror-refresh.yml` yang dijadwalkan juga menjalankannya. Refresh
+terjadwal mendeteksi drift yang diwarisi dengan dry run dan menyinkronkan salinan sebelum
+`check:docs-all`.
+
+Dua belas SVG README di bawah `docs/diagrams/` dibuat secara otomatis
+(`scripts/docs/gen-readme-<name>.mjs`; `npm run docs:readme-diagrams` membuat ulang semuanya).
+Masing-masing memiliki unit test perbandingan byte
+(`tests/unit/docs/readme-*-svg.test.ts`, job `test-unit`) yang gagal jika file yang di-commit basi
+dalam mode release; dalam PR, `check:generated-artifacts` menilai SVG yang diedit PR dan drift
+basis diserahkan kepada refresh rilis (lihat [File yang dibuat dan baseline turunan yang ditulis saat rilis](#generated-files-and-derived-baselines-written-at-release)) — dan `check:docs-counts` membaca angka kanonis dari node `<text>`-nya — sehingga langkah outlining mempertahankan setiap string yang di-outline dalam file sebagai `<text>` tak terlihat. Pemeriksaan angka kanonis SVG membaca file yang tercantum dalam
+`SVG_DIAGRAM_FILES` (`scripts/check/check-docs-counts-sync.mjs`): `docs/diagrams/readme-hero.svg`,
+`free-tier-budget.svg`, `promise-pillars.svg`, `comparison-table.svg`, `cli-terminal.svg`,
+`tier-cascade.svg`, serta `public/images/tier-flow-dark.svg` dan `tier-flow-light.svg`;
+klaim free-forever, catalog-entry, recurring-pool, dan scoring-factors juga membaca
+`promise-pillars.svg`, `free-tier-budget.svg`, dan `strategies-grid.svg`. Jumlah yang digambar
+generator ini (total provider, tool MCP, strategi routing, provider free-forever, …) berasal dari
+snapshot fakta `docs/reference/derived-facts.json` melalui `scripts/docs/readmeFacts.mjs`,
+bukan dari literal, sehingga pembuatan ulang diagram di branch mana pun menghasilkan kembali file
+yang di-commit. `free-tier-budget.svg` menggambar barisnya dari snapshot yang sama
+(`code.freeTierBudget`, ringkasan katalog yang dicatat probe fakta), sehingga perubahan pada
+`FREE_MODEL_BUDGETS` mencapai kartu tersebut pada refresh berikutnya, alih-alih membuat CI merah.
+
+### Nilai turunan: mode gate `pr` dan `release`
+
+PR fitur tidak pernah menulis nilai yang bergantung pada keadaan basis: jumlah provider, migrasi,
+tool MCP, dan strategi, angka SVG README, serta snapshot fakta. Satu langkah menghitung ulang
+semuanya, `npm run release:refresh-derived`, dijalankan oleh rilis dan oleh PR refresh turunan
+nightly. Jadi **di antara rilis, basis memang tertinggal dari kode aktif secara sengaja**, dan gate
+atau test yang membandingkan tree dengan kode aktif akan merah pada setiap PR setelah sibling
+menambahkan provider. Karena itu, gate yang menilai nilai turunan berjalan dalam salah satu dari
+dua mode, yang ditentukan oleh `scripts/check/lib/gateMode.mjs` (kecocokan pertama yang berlaku):
+
+1. `--mode=pr|release` pada baris perintah;
 2. variabel lingkungan `OMNIROUTE_GATE_MODE` (`pr` atau `release`);
-3. otomatis, dari acara GitHub Actions: `pull_request` yang kepalanya bukan `release/v*`, `merge_group`, atau dorongan ke `omni-queue/**` → `pr`; yang lainnya (push, jadwalkan, kirim, rilis PR `release/v* → main`, proses lokal apa pun) → `release`.
+3. secara otomatis, dari peristiwa GitHub Actions: `pull_request` yang head-nya bukan `release/v*`,
+   `merge_group`, atau push ke `omni-queue/**` → `pr`; semua yang lainnya (push, schedule,
+   dispatch, PR rilis `release/v* → main`, eksekusi lokal apa pun) → `release`.
 
-Apa yang `check:docs-counts` (`scripts/check/check-docs-counts-sync.mjs`) gagal di setiap mode:
+Yang akan membuat `check:docs-counts` (`scripts/check/check-docs-counts-sync.mjs`) gagal dalam setiap mode:
 
 | Mode      | Gagal                                                                                                                                                                                                                                                                                                                                                                                                                                             | Membutuhkan fakta langsung |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| `release` | Setiap pemeriksaan, persamaan ketat terhadap fakta yang dikumpulkan dari pohon (perilaku yang selalu dimiliki gerbang): hitungan basi, versi, cakupan lantai, atau nomor SVG adalah penyimpangan STRICT                                                                                                                                                                                                                                           | Ya                         |
-| `pr`      | Hanya perubahan yang dilakukan, berbeda dengan basis PR dengan ekstraktor klaim yang sama: (1) nilai terkelola yang tidak ada dalam basis untuk pemeriksaan dan file tersebut ("PR mengedit nomor terkelola — mengembalikan baris ke teks dasar"); (2) Klaim wajib yang dibawa pangkalan dan kepalanya hilang. Invarian konten yang tidak memerlukan fakta dijalankan seperti dalam mode rilis; pemeriksaan khusus rilis dicantumkan dan dilewati | TIDAK                      |
+| `release` | Setiap pemeriksaan, dengan kesetaraan ketat terhadap fakta yang dikumpulkan dari tree (perilaku yang selalu dimiliki gate): jumlah, versi, batas minimum cakupan, atau angka SVG yang kedaluwarsa merupakan penyimpangan STRICT                                                                                                                                                                                                                   | Ya                         |
+| `pr`      | Hanya perubahan yang dilakukan, dibandingkan dengan basis PR menggunakan claim extractor yang sama: (1) nilai terkelola yang tidak ada di basis untuk pemeriksaan dan file tersebut ("PR mengedit angka terkelola — pulihkan baris ke teks basis"); (2) klaim wajib yang ada di basis tetapi hilang di head. Invarian konten yang tidak memerlukan fakta berjalan seperti dalam mode release; pemeriksaan khusus release dicantumkan dan dilewati | Tidak                      |
 
-File instruksi agen dibawa** TIDAK** jumlah turunan sama sekali: `AGENTS.md`, `llm.txt` (dan salinan `docs/i18n/*/llm.txt` -nya), garpu bs `AGENTS.md`, `open-sse/services/AGENTS.md`, `src/shared/constants/agentSkills.ts`, `skills/README.md` dan setiap `skills/*/SKILL.md` menunjuk ke sumber (misalnya `ROUTING_STRATEGY_VALUES` di `src/shared/constants/routingStrategies.ts`) dan ke `npm run facts` sebagai gantinya. Invarian "Tidak ada jumlah turunan (file instruksi agen ...)" gagal dalam penghitungan di sana (penyedia, migrasi, alat dan cakupan MCP, strategi perutean, faktor penilaian, paket mode) di kedua mode, sehingga penyegaran rilis tidak perlu menulis ulang file instruksi.
+File instruksi agen sama sekali tidak memuat jumlah turunan: `AGENTS.md`, `llm.txt` (beserta
+salinannya di `docs/i18n/*/llm.txt`), fork `AGENTS.md` bs,
+`open-sse/services/AGENTS.md`, `src/shared/constants/agentSkills.ts`,
+`skills/README.md`, dan setiap `skills/*/SKILL.md` merujuk ke sumbernya (misalnya
+`ROUTING_STRATEGY_VALUES` di `src/shared/constants/routingStrategies.ts`) dan ke
+`npm run facts`. Invarian "No derived counts (agent-instruction file …)" akan gagal jika terdapat
+jumlah di sana (provider, migrasi, alat dan cakupan MCP, strategi routing, faktor penilaian, paket
+mode) dalam kedua mode, sehingga penyegaran release tidak perlu menulis ulang file instruksi.
 
-Dalam mode `pr` cabang penulis dapat mengedit nilai yang dikelola: `chore/derived-*` (penyegaran malam hari PR), `release/v*`, dan gelombang terjemahan `docs/i18n-*` dan `chore/i18n-*` (`scripts/check/lib/derivedClaimsDiff.mjs`). Kumpulan antrian (`merge_group`, Mergify draft, `omni-queue/**`) tidak dinilai lagi: mereka menjumlahkan PRs gerbang yang sudah dinilai satu per satu.
+Dalam mode `pr`, cabang penulis boleh mengedit nilai terkelola: `chore/derived-*` (PR penyegaran
+malam), `release/v*`, serta gelombang terjemahan `docs/i18n-*` dan `chore/i18n-*`
+(`scripts/check/lib/derivedClaimsDiff.mjs`). Batch antrean (`merge_group`, draf Mergify,
+`omni-queue/**`) tidak dinilai lagi: batch tersebut menjumlahkan PR yang sudah dinilai gate satu
+per satu.
 
-Kode keluar: `0` clean · `1` STRICT drift (atau soft drift dengan `--strict`) atau pelanggaran nilai terkelola · infrastruktur `2` — fakta kode tidak dapat dikumpulkan (probe tsx gagal atau habis waktunya; batas waktunya adalah `OMNIROUTE_FACTS_TIMEOUT_MS`, default 600000 ms) atau, dalam CI, basis diff PR tidak dapat diselesaikan. Jalan keluar 2 tidak pernah merupakan perbedaan dokumentasi: jalankan kembali pekerjaan atau perbaiki lingkungan.
+Kode keluar: `0` bersih · `1` penyimpangan STRICT (atau penyimpangan lunak dengan `--strict`) atau
+pelanggaran nilai terkelola · `2` infrastruktur — fakta kode tidak dapat dikumpulkan (probe tsx
+gagal atau habis waktu; batas waktunya adalah `OMNIROUTE_FACTS_TIMEOUT_MS`, default 600000 ms) atau,
+di CI, basis diff PR tidak dapat diselesaikan. Kode keluar 2 tidak pernah merupakan perbedaan
+dokumentasi: jalankan ulang tugas atau perbaiki lingkungan.
 
-Dimana setiap mode berjalan:
+Tempat setiap mode dijalankan:
 
-| Di mana                                                                                                              | Mode                                                                                                                                                                                                                          |
-| -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Fitur PR — `ci.yml` pekerjaan `docs-sync-strict`, langkah `quality.yml` "Akurasi dokumen"                            | `pr` (otomatis); pekerjaan melewati basis sebagai `BASE_SHA` dan diperiksa dengan `fetch-depth: 2`                                                                                                                            |
-| `merge_group`, kandidat `omni-queue/**`, daftar gerbang lengkap kereta gabungan                                      | `pr`                                                                                                                                                                                                                          |
-| Rilis PR (`release/v* → main`), dorongan, proses terjadwal dan manual                                                | `release`                                                                                                                                                                                                                     |
-| Rilis-Hijau (`scripts/quality/validate-release-green.mjs`)                                                           | item HARD dijalankan dengan `OMNIROUTE_GATE_MODE=pr` ("apakah pangkalannya rusak?"); item DRIFT `derived-refresh` menjalankan `npm run release:refresh-derived -- --check` (tampilan ketat, tidak pernah membuka basis-merah) |
-| Rilis (`/generate-release` fase 0a dan 1; pengkabelan keterampilan adalah perubahan terpisah yang disetujui pemilik) | `npm run release:refresh-derived` menulis file turunan; rilis PR memeriksa sendiri kemudian dijalankan dalam mode `release`                                                                                                   |
-| `nightly-derived-refresh.yml` (harian, `release/vX.Y.Z` tertinggi, dilewati dalam pembekuan rilis)                   | `npm run release:refresh-derived -- --profile=nightly`; di diff itu membuat ONE PR terbuka dari `chore/derived-refresh`; tidak pernah menyatu                                                                                 |
+| Di mana                                                                                                     | Mode                                                                                                                                                                                                                    |
+| ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PR Fitur — tugas `ci.yml` `docs-sync-strict`, langkah "Akurasi docs" di `quality.yml`                       | `pr` (otomatis); tugas ini meneruskan base sebagai `BASE_SHA` dan melakukan checkout dengan `fetch-depth: 2`                                                                                                            |
+| Kandidat `merge_group`, `omni-queue/**`, seluruh daftar gate merge train                                    | `pr`                                                                                                                                                                                                                    |
+| PR Rilis (`release/v* → main`), push, proses terjadwal, dan proses manual                                   | `release`                                                                                                                                                                                                               |
+| Release-Green (`scripts/quality/validate-release-green.mjs`)                                                | Item HARD dijalankan dengan `OMNIROUTE_GATE_MODE=pr` ("apakah base yang rusak?"); item DRIFT `derived-refresh` menjalankan `npm run release:refresh-derived -- --check` (tampilan ketat, tidak pernah membuka base-red) |
+| Rilis (`/generate-release` fase 0a dan 1; wiring skill merupakan perubahan terpisah yang disetujui pemilik) | `npm run release:refresh-derived` menulis file turunan; pemeriksaan milik PR rilis kemudian berjalan dalam mode `release`                                                                                               |
+| `nightly-derived-refresh.yml` (setiap hari, `release/vX.Y.Z` tertinggi, dilewati selama release-freeze)     | `npm run release:refresh-derived -- --profile=nightly`; jika ada perbedaan, proses ini mempertahankan SATU PR terbuka dari `chore/derived-refresh`; tidak pernah melakukan merge                                        |
 
-Perintah di baliknya:
+Perintah yang mendasarinya:
 
-- `npm run facts` mencetak setiap angka turunan sebagai JSON (`scripts/release/facts.mjs`). `--key=code.mcpTools` mencetak satu nilai, `--snapshot` membaca snapshot yang dikomit alih-alih pohon langsung. Keluar 2 ketika fakta tidak dapat dikumpulkan.
-- `npm run release:refresh-derived` (`scripts/release/refresh-derived.mjs`) menghitung ulang file turunan dalam sekali jalan, dalam urutan ini (langkah id untuk `--only=`): `provider-reference` (`docs/reference/PROVIDER_REFERENCE.md`), `facts` (snapshot), `numbers` (rencana penulisan ulang gerbang penghitungan diterapkan ke dokumen, kemudian dibawa ke cermin `docs/i18n/` mereka), `readme-diagrams`, `skills` (dihasilkan `SKILL.md`), `e2e-timings` (dilewati hingga pohon mengirimkan `syncE2eTimings`), `ui-keys` (kunci prunes `en.json` dijatuhkan dan, dengan `--rewritten-since=<ref>` — default `origin/main` — mengantri ulang nilai-nilai bahasa Inggris yang ditulis ulang sejak rilis terakhir), `llm-mirrors` dan `verify-generated` (setelah penulisan, `check:generated-artifacts` dan `check:agent-skills-sync` dalam mode rilis harus lulus; dilewati di `--check` dan ketika `--only` meninggalkannya; kegagalan adalah pintu keluar 2). Langkah `changelog` adalah ikut serta (`--with-changelog`, profil rilis saja). `--profile=nightly` tidak pernah menyentuh klaim versi. Dengan `-- --check` ia tidak menulis apa pun dan keluar 1 ketika file apa pun akan berubah atau nilai yang dikelola memerlukan pengeditan manual (cantumkan keduanya); pintu keluar 2 pada kegagalan infrastruktur. `--json` mencetak hasilnya sebagai JSON.
-- `docs/reference/derived-facts.json` adalah cuplikan fakta penyegaran terakhir yang digunakan. Hanya penyegaran yang menulisnya. Generator README SVG membacanya, dan pengujian unit waktu PR membandingkan dokumen yang dikomit dan file yang dihasilkan dengannya — tidak pernah dengan kode langsung. Perbandingan langsung tunggal rangkaian ini adalah "penyegaran rilis menutup siklus" di `tests/unit/check-docs-counts-sync.test.ts`: dengan fakta langsung, rencana penulisan ulang penyegaran yang diterapkan di memori tidak meninggalkan penyimpangan STRICT yang tidak dilaporkan, dan perencanaan ulang tidak mengubah apa pun.
+- `npm run facts` mencetak setiap angka turunan sebagai JSON (`scripts/release/facts.mjs`).
+  `--key=code.mcpTools` mencetak satu nilai, `--snapshot` membaca snapshot yang di-commit, bukan tree live. Keluar dengan kode 2 jika fakta tidak dapat dikumpulkan.
+- `npm run release:refresh-derived` (`scripts/release/refresh-derived.mjs`) menghitung ulang file turunan dalam satu kali proses, dengan urutan berikut (ID langkah untuk `--only=`): `provider-reference`
+  (`docs/reference/PROVIDER_REFERENCE.md`), `facts` (snapshot), `docker-pulls`, `numbers`
+  (rencana penulisan ulang gate jumlah yang diterapkan ke docs, lalu diteruskan ke mirror `docs/i18n/`), `readme-diagrams`,
+  `skills` (`SKILL.md` yang dihasilkan), `e2e-timings` (dilewati hingga tree menyediakan
+  `syncE2eTimings`), `ui-keys` (menghapus key yang dihapus dari `en.json` dan, dengan
+  `--rewritten-since=<ref>` — default `origin/main` — memasukkan kembali nilai bahasa Inggris yang ditulis ulang sejak rilis terakhir; nilai tersebut diterjemahkan dalam proses yang sama oleh backend yang dikonfigurasi di environment atau di `.env` (`OMNIROUTE_TRANSLATION_*`, hanya key tersebut yang dibaca) atau oleh engine Google. Tanpa backend, proses ini tidak pernah menulis penanda `__MISSING__`: profil rilis gagal, proses nightly melewati key tersebut, dan `--allow-untranslated` menulisnya dengan sengaja), `llm-mirrors` dan `verify-generated` (setelah penulisan, `check:generated-artifacts`
+  dan `check:agent-skills-sync` dalam mode rilis harus berhasil; dilewati dalam `--check` dan ketika `--only`
+  tidak menyertakannya; kegagalan menghasilkan kode keluar 2). Langkah
+  `changelog` bersifat opt-in (`--with-changelog`, hanya profil rilis). `--profile=nightly`
+  tidak pernah menyentuh klaim versi. Dengan `-- --check`, proses ini tidak menulis apa pun dan keluar dengan kode 1 jika ada file yang akan berubah atau nilai terkelola memerlukan pengeditan manual (keduanya dicantumkan); keluar dengan kode 2 jika terjadi kegagalan infrastruktur. `--json` mencetak hasil sebagai JSON. Langkah `docker-pulls` menjumlahkan jumlah pull dari `diegosouzapw/omniroute` dan `cheaperinference/omniroute` di Docker Hub dan menulis badge berformat ke `docs/badges/docker-pulls.json`. Langkah tersebut dilewati dalam `--check`, dan proses refresh tetap berlanjut dengan file badge yang ada jika permintaan ke Docker Hub gagal.
+- `docs/reference/derived-facts.json` adalah snapshot fakta yang digunakan refresh terakhir. Hanya proses refresh yang menulisnya. Generator SVG README membacanya, dan pengujian unit pada waktu PR membandingkan docs yang di-commit serta file yang dihasilkan dengannya — tidak pernah dengan kode live. Satu-satunya perbandingan live dalam rangkaian pengujian adalah "refresh rilis menutup siklus" di
+  `tests/unit/check-docs-counts-sync.test.ts`: dengan fakta live, rencana penulisan ulang refresh yang diterapkan dalam memori tidak menyisakan drift STRICT yang tidak dilaporkan, dan perencanaan ulang tidak mengubah apa pun.
 
-Untuk mereproduksi secara lokal (pengaturan lokal defaultnya adalah `release`):
+Untuk mereproduksinya secara lokal (proses lokal secara default menggunakan `release`):
 
 ```bash
-npm run check:docs-counts                                       # release: strict, live facts
-node scripts/check/check-docs-counts-sync.mjs --mode=pr          # what a feature PR is judged on
+npm run check:docs-counts                                       # rilis: ketat, fakta live
+node scripts/check/check-docs-counts-sync.mjs --mode=pr          # apa yang menjadi penilaian PR fitur
 OMNIROUTE_GATE_MODE=pr BASE_REF="origin/release/v$(node -p "require('./package.json').version")" npm run check:docs-counts
-npm run release:refresh-derived -- --check                       # what the release would rewrite
+npm run release:refresh-derived -- --check                       # apa yang akan ditulis ulang oleh rilis
 ```
 
-Tanpa basis yang dapat diselesaikan (tidak ada `BASE_SHA`/`BASE_REF`, tidak ada `origin/release/v<version>` lokal) proses `pr` lokal mencetak peringatan dan melewatkan diff alih-alih gagal.
+Tanpa base yang dapat diselesaikan (tidak ada `BASE_SHA`/`BASE_REF`, dan tidak ada `origin/release/v<version>` lokal), proses lokal
+`pr` mencetak peringatan dan melewati diff, bukan gagal.
 
-### Pekerjaan: `i18n-ui-coverage`
+### Tugas: `i18n-ui-coverage`
 
-| Naskah                             | Memvalidasi                                                                                                                                                                                                  | Pemblokiran           |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------- |
-| `check-ui-keys-coverage` (sebaris) | cakupan kunci UI i18n adalah ≥ 65%                                                                                                                                                                           | Ya (kedua mode)       |
-| `check:ui-icu`                     | Setiap pesan dari setiap katalog UI dikompilasi dengan `IntlMessageFormat`                                                                                                                                   | Ya (kedua mode)       |
-| `check-ui-value-drift` (sebaris)   | Bahasa Inggris yang ditulis ulang** nilai** tidak meninggalkan terjemahan basi                                                                                                                               | Ya (hanya mode rilis) |
-| `check-new-key-coverage` (sebaris) | A** baru** Kunci bahasa Inggris diterjemahkan di setiap lokal — penanda `__MISSING__:` ditolak                                                                                                               | Ya (hanya mode rilis) |
-| `check-key-completeness` (sebaris) | Setiap katalog UI (dan, dengan `--catalog=cli`, setiap katalog CLI ) membawa set kunci `en.json` nya; dalam mode `pr`, setiap katalog PR berubah terhadap dirinya sendiri di basis penggabungan              | Ya (kedua mode)       |
-| `check-translation-ratio`          | Rasio terjemahan nyata per lokal (identik dengan bahasa Inggris / placeholder / daun yang hilang di luar daftar yang diizinkan) tidak boleh melebihi `config/quality/i18n-translation-baseline.json` + slack | Ya (hanya mode rilis) |
+| Skrip                             | Memvalidasi                                                                                                                                                                                                                       | Memblokir            |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| `check-ui-keys-coverage` (inline) | Cakupan kunci i18n UI ≥ 65%                                                                                                                                                                                                       | Ya (kedua mode)      |
+| `check:ui-icu`                    | Setiap pesan dari setiap katalog UI berhasil dikompilasi dengan `IntlMessageFormat`                                                                                                                                               | Ya (kedua mode)      |
+| `check-ui-value-drift` (inline)   | **Nilai** bahasa Inggris yang ditulis ulang tidak meninggalkan terjemahan lama                                                                                                                                                    | Ya (mode rilis saja) |
+| `check-new-key-coverage` (inline) | Kunci bahasa Inggris **baru** diterjemahkan di setiap locale — penanda `__MISSING__:` ditolak                                                                                                                                     | Ya (mode rilis saja) |
+| `check-key-completeness` (inline) | Setiap katalog UI (dan, dengan `--catalog=cli`, setiap katalog CLI) memiliki kumpulan kunci yang sama persis dengan `en.json`; dalam mode `pr`, setiap katalog yang diubah PR dibandingkan dengan dirinya sendiri pada merge base | Ya (kedua mode)      |
+| `check-translation-ratio`         | Rasio terjemahan nyata per locale (identik dengan bahasa Inggris / placeholder / yang hilang di luar allowlist) tidak boleh melebihi `config/quality/i18n-translation-baseline.json` + kelonggaran                                | Ya (mode rilis saja) |
 
-Membutuhkan `fetch-depth: 0` — gerbang penyimpangan nilai berbeda `en.json` dengan basis penggabungan.
+Memerlukan `fetch-depth: 0` — gate value-drift membandingkan `en.json` dengan merge base.
 
-**Dua mode (sejak 13-11-2026).** Sebuah fitur PR menambahkan atau menulis ulang kunci di `en.json` (dan `bin/cli/locales/en.json`) dan tidak menyentuh lokal lain; `check:pr-derived-paths` (pekerjaan `pr-test-policy`, keluarga `config/quality/derived-paths/translation.json`) gagal dalam fitur PR yang gagal. Lokal lainnya diselesaikan satu kali per rilis oleh `release:refresh-derived`, yang memanggil `syncUiKeys()` di `scripts/i18n/sync-ui-keys.mjs` (tambahkan kunci yang hilang, pangkas kunci yang hilang, tandai terjemahan bahasa Inggris yang ditulis ulang dengan `rewrittenSinceRef`, terjemahkan), atau dengan gelombang terjemahan. Gerbang membaca mode dari `scripts/check/lib/gateMode.mjs`: dalam mode `pr` (fitur PRs, `merge_group`, `omni-queue/**`) gerbang mode rilis di atas mencetak `SKIP reason=pr-mode` dan keluar 0; dalam mode `release` (rilis PR, mendorong ke `main`, `workflow_dispatch`, eksekusi lokal) mereka ketat seperti sebelumnya, dan pada rilis PR yang sadar akan perbedaan mendapatkan `BASE_REF=origin/main`, sehingga mereka menilai setiap kunci yang ditambahkan atau ditulis ulang oleh siklus. Pratinjau putusan fitur-PR secara lokal dengan `--mode=pr`.
+**Dua mode (sejak 2026-11-13).** PR fitur menambahkan atau menulis ulang kunci di `en.json` (dan
+`bin/cli/locales/en.json`) serta tidak mengubah locale lain; `check:pr-derived-paths` (job
+`pr-test-policy`, family `config/quality/derived-paths/translation.json`) gagal jika PR fitur
+melakukannya. Locale lain diselesaikan sekali per rilis oleh `release:refresh-derived`, yang
+memanggil `syncUiKeys()` di `scripts/i18n/sync-ui-keys.mjs` (menambahkan kunci yang hilang,
+menghapus kunci yang dihapus, menandai terjemahan bahasa Inggris yang ditulis ulang dengan
+`rewrittenSinceRef`, menerjemahkan), atau melalui gelombang penerjemahan. Gate membaca mode dari
+`scripts/check/lib/gateMode.mjs`: dalam mode `pr` (PR fitur,
+`merge_group`, `omni-queue/**`) gate mode rilis di atas mencetak `SKIP reason=pr-mode` dan keluar
+dengan kode 0; dalam mode `release` (PR rilis, push ke `main`, `workflow_dispatch`, proses lokal)
+gate tersebut tetap ketat seperti sebelumnya, dan pada PR rilis gate yang memperhatikan diff
+mendapatkan `BASE_REF=origin/main`, sehingga menilai setiap kunci yang ditambahkan atau ditulis
+ulang oleh siklus tersebut. Pratinjau hasil PR fitur secara lokal dengan
+`--mode=pr`.
 
-PR yang masih mengubah katalog lokal dalam mode `pr` (gelombang terjemahan, penyegaran rilis, perbaikan hanya terjemahan) tidak dilewati: `check-key-completeness` menilai setiap katalog yang diubahnya terhadap katalog yang sama di basis penggabungan (`scripts/i18n/lib/touched-catalogs.mjs`) dan gagal pada kunci yang hilang dari katalog, kunci yang `en.json` tidak miliki, terjemahan nyata berubah menjadi penanda `__MISSING__:` atau ke dalam teks bahasa Inggris, atau nilai yang tidak lagi menginterpolasi placeholders/tags dari string bahasa Inggris yang tidak disentuh PR. Katalog baru di PR harus memuat seluruh set kunci `en.json`. Itu mencakup, untuk katalog yang disentuh PR, rasio dan gerbang paritas CLI yang akan dilihat.
+PR yang masih mengubah katalog locale dalam mode `pr` (gelombang penerjemahan, refresh rilis,
+perbaikan khusus terjemahan) tidak dilewati: `check-key-completeness` menilai setiap katalog yang
+diubah terhadap katalog yang sama pada merge base (`scripts/i18n/lib/touched-catalogs.mjs`) dan
+gagal jika ada kunci yang hilang dari katalog, kunci yang tidak ada di `en.json`, terjemahan nyata
+yang berubah menjadi penanda `__MISSING__:` atau menjadi teks bahasa Inggris, atau nilai yang tidak
+lagi menginterpolasikan placeholder/tag dari string bahasa Inggris yang tidak diubah oleh PR.
+Katalog baru dalam PR harus memiliki seluruh kumpulan kunci `en.json`. Ini mencakup, untuk
+katalog yang diubah PR, hal-hal yang akan dilihat oleh gate rasio dan paritas CLI.
 
-Pengujian unit paritas lokal (`cli-i18n-catalog`, `i18n-pt-br`, `i18n-vi-completeness`, `i18n-placeholder-parity`) mengikuti mode yang sama melalui `tests/_helpers/localeParityMode.ts`: dalam mode `pr` mereka melewatkan pernyataan paritas kunci dan membiarkan rilis menyegarkan paritas placeholder kunci yang bahasa Inggrisnya berubah sejak basis penggabungan (setiap kunci ketika checkout dangkal tugas pengujian unit tidak dapat membacanya). Penolong itu adalah** hanya** mode sanksi-lompatan bersyarat: `check:test-masking` menghitung `.skip(` dan `{ skip: true }` tetapi bukan `{ skip: "<reason>" }` yang dihitung yang dikembalikannya, jadi `tests/unit/locale-parity-mode.test.ts` menyematkan daftar tes yang diizinkan untuk menggunakannya — menambahkan satu adalah edit yang ditinjau ke daftar itu.
+Pengujian unit paritas locale (`cli-i18n-catalog`, `i18n-pt-br`, `i18n-vi-completeness`,
+`i18n-placeholder-parity`) mengikuti mode yang sama melalui `tests/_helpers/localeParityMode.ts`: dalam
+mode `pr`, pengujian tersebut melewati assertion paritas kunci dan menyerahkan kepada refresh rilis
+paritas placeholder untuk kunci yang bahasa Inggrisnya berubah sejak merge base (setiap kunci ketika
+checkout dangkal job pengujian unit tidak dapat membacanya). Helper tersebut adalah satu-satunya
+skip bersyarat mode yang disahkan:
+`check:test-masking` menghitung `.skip(` dan `{ skip: true }` tetapi tidak menghitung
+`{ skip: "<reason>" }` yang dikembalikannya, sehingga `tests/unit/locale-parity-mode.test.ts` menetapkan daftar
+pengujian yang diizinkan untuk menggunakannya — penambahan satu pengujian merupakan perubahan yang
+harus ditinjau pada daftar tersebut.
 
-#### `check-ui-value-drift` — gerbang terjemahan basi
+#### `check-ui-value-drift` — gate terjemahan lama
 
-Menangkap regresi i18n yang secara struktural tidak dapat dilihat oleh gerbang lain: nilai bahasa Inggris ditulis ulang dan terjemahan yang berasal dari bahasa Inggris _sebelumnya_ tetap tertinggal, sehingga pengguna non-Inggris terus membaca salinan dengan kata-kata percaya diri, yang sekarang salah.
+Menangkap satu regresi i18n yang secara struktural tidak dapat dilihat oleh gate lainnya: nilai bahasa
+Inggris ditulis ulang dan terjemahan yang berasal dari bahasa Inggris _sebelumnya_ tetap tertinggal,
+sehingga pengguna non-Inggris terus membaca teks yang terdengar meyakinkan tetapi kini keliru.
 
-Ini dikirimkan secara nyata. `oauthModal.googleOAuthWarning` ditulis ulang ketika pembantu login Antigravity mendarat (#5203);** 39 dari 43 lokal** terus mengirim pesan teks kepada operator untuk "menyalin URL lengkap dan menempelkannya di bawah" — alur yang tidak dapat diselesaikan untuk penyedia itu. Itu luput dari perhatian sampai #8463 karena:
+Fitur ini benar-benar telah dirilis. `oauthModal.googleOAuthWarning` ditulis ulang ketika helper
+login Antigravity diperkenalkan (#5203); **39 dari 43 locale** tetap menampilkan teks yang memberi tahu
+operator untuk "menyalin URL lengkap dan menempelkannya di bawah" — alur yang tidak dapat diselesaikan
+untuk penyedia tersebut. Masalah ini tidak diketahui hingga #8463 karena:
 
-- `sync-ui-keys` hanya mengisi ulang kunci yang ada** absen** , tidak pernah seperti itu** basi** ;
-- `check-ui-keys-coverage` menghitung kunci _presence_, jadi skor terjemahan basi sudah tercakup;
-- `check-translation-drift` melacak cermin dokumentasi `docs/i18n/<locale>/**.md` — tidak pernah terbaca `src/i18n/messages/*.json`. Ini berjalan dalam pekerjaan `docs-sync-strict`: penasehat tentang PRs, ketat pada push dan setiap malam; gelombang terjemahan menyegarkan cermin, bukan fitur PR.
+- `sync-ui-keys` hanya mengisi kunci yang **tidak ada**, tidak pernah kunci yang **sudah lama**;
+- `check-ui-keys-coverage` menghitung _keberadaan_ kunci, sehingga terjemahan lama tetap dianggap tercakup;
+- `check-translation-drift` melacak cerminan dokumentasi `docs/i18n/<locale>/**.md` —
+  skrip tersebut tidak pernah membaca `src/i18n/messages/*.json`. Skrip ini berjalan dalam job
+  `docs-sync-strict`: bersifat informatif pada PR, ketat pada push dan proses nightly; gelombang
+  penerjemahan menyegarkan cerminan tersebut, bukan PR fitur.
 
-**Sadar akan perbedaan, tidak didukung oleh baseline.** Ini membandingkan `en.json` di basis penggabungan dengan pohon kerja; untuk setiap kunci yang nilai bahasa Inggrisnya berubah, lokal mana pun yang masih memiliki terjemahan yang belum tersentuh akan menjadi basi. Ini dengan sengaja** membekukan utang yang sudah ada sebelumnya** — a diff tidak dapat mengungkapkan dari bahasa Inggris kuno mana terjemahan lama itu berasal, jadi gerbang hanya menilai apa yang disentuh oleh perubahan saat ini. Alternatifnya (garis dasar hash per kunci) akan memakan biaya file yang dihasilkan ~ 600 KB, 3 × garis dasar terbesar yang ada, berputar pada setiap i18n PR.
+**Sadar-diff, bukan berbasis baseline.** Ini membandingkan `en.json` pada merge base dengan
+working tree; untuk setiap kunci yang nilai bahasa Inggrisnya berubah, locale apa pun yang masih
+memiliki terjemahan yang belum disentuh dianggap usang. Ini sengaja **membekukan utang yang sudah
+ada sebelumnya** — diff tidak dapat mengungkap dari bahasa Inggris lama mana terjemahan yang telah
+lama ada berasal, sehingga gate hanya menilai hal-hal yang disentuh oleh perubahan saat ini.
+Alternatifnya (baseline hash per kunci) akan memerlukan file hasil generate sekitar 600 KB, 3×
+baseline terbesar yang ada, dan berubah-ubah pada setiap PR i18n.
 
-Dua cara untuk memuaskannya:
+Dua cara untuk memenuhinya:
 
-1. memperbarui terjemahan yang terpengaruh, atau
-2. atur ke `__MISSING__:<new english>` — runtime lalu sajikan bahasa Inggris yang dikoreksi (`src/i18n/request.ts::deepMergeFallback`, #7258) dan antrean kunci untuk terjemahan.
+1. perbarui terjemahan yang terdampak, atau
+2. tetapkan nilainya ke `__MISSING__:<new english>` — runtime kemudian menyajikan bahasa Inggris
+   yang telah diperbaiki (`src/i18n/request.ts::deepMergeFallback`, #7258) dan kunci tersebut
+   masuk antrean untuk diterjemahkan.
 
-Jika stringnya** arti** berubah, lebih suka** mengganti nama kunci** : kunci baru tidak dapat mewarisi terjemahan lama. Itulah pola #8463 yang digunakan.
+Jika **makna** string berubah, utamakan **mengganti nama kunci**: kunci baru tidak dapat mewarisi
+terjemahan yang sudah usang. Itulah pola yang digunakan #8463.
 
 ```bash
-npm run i18n:check-value-drift          # strict (what CI runs)
-npm run i18n:check-value-drift:warn     # report only
+npm run i18n:check-value-drift          # ketat (yang dijalankan CI)
+npm run i18n:check-value-drift:warn     # hanya melaporkan
 BASE_REF=origin/release/vX.Y.Z npm run i18n:check-value-drift
 ```
 
-Keluar dari 0 dengan `SKIP reason=base-unresolved` ketika katalog dasar tidak dapat dibaca (klon dangkal tanpa referensi dasar), mencerminkan `check-openapi-breaking`. Hanya mode rilis: fitur PR menulis ulang bahasa Inggris dan berhenti di situ; penyegaran rilis menandai terjemahan yang ditinggalkannya (`node scripts/i18n/sync-ui-keys.mjs --rewritten-since=<ref>`, sama `findStaleTranslations`).
+Keluar dengan kode 0 dan `SKIP reason=base-unresolved` ketika katalog base tidak dapat dibaca
+(clone dangkal tanpa base ref), sama seperti `check-openapi-breaking`. Hanya mode rilis: PR fitur
+menulis ulang bahasa Inggris lalu berhenti; penyegaran rilis menandai terjemahan yang ditinggalkan
+(`node scripts/i18n/sync-ui-keys.mjs --rewritten-since=<ref>`, menggunakan
+`findStaleTranslations` yang sama).
 
 ### Pekerjaan: `i18n`
 
-Matriks validasi i18n lengkap (satu pekerjaan per lokal). Seluruh pekerjaan bersifat penasehat.
+Matriks validasi i18n lengkap (satu pekerjaan per locale). Seluruh pekerjaan bersifat informatif.
 
-| Naskah                          | Memvalidasi                      | Pemblokiran                                                    |
-| ------------------------------- | -------------------------------- | -------------------------------------------------------------- |
-| `validate_translation.py quick` | Kelengkapan terjemahan per lokal | **Penasihat** (`continue-on-error: true` di seluruh pekerjaan) |
+| Skrip                           | Memvalidasi                       | Memblokir                                                         |
+| ------------------------------- | --------------------------------- | ----------------------------------------------------------------- |
+| `validate_translation.py quick` | Kelengkapan terjemahan per locale | **Informatif** (`continue-on-error: true` pada seluruh pekerjaan) |
 
 ### Pekerjaan: `pr-test-policy`
 
-Hanya berjalan pada permintaan tarik.
+Berjalan hanya pada pull request.
 
-| Naskah                 | Memvalidasi                                                                                                                                     | Pemblokiran |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| `check:pr-test-policy` | PRs yang mengubah kode produksi di `src/`, `open-sse/`, `electron/`, atau `bin/` harus menyertakan atau memperbarui pengujian (Aturan Keras #8) | Ya          |
-| `check:test-masking`   | File pengujian yang diubah tidak mengurangi jumlah pernyataan bersih atau menambahkan tautologi `assert.ok(true)`                               | Ya          |
-| `check:pr-evidence`    | PR body mengutip bukti test/VPS untuk perubahan tersebut (mekanisasi Aturan Keras #18 dengan mengambil prosa PR — rapuh, lihat Backlog)         | Ya          |
+| Skrip                  | Memvalidasi                                                                                                                                             | Memblokir |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| `check:pr-test-policy` | PR yang mengubah kode produksi di `src/`, `open-sse/`, `electron/`, atau `bin/` harus menyertakan atau memperbarui pengujian (Aturan Keras #8)          | Ya        |
+| `check:test-masking`   | File pengujian yang diubah tidak mengurangi jumlah assert bersih atau menambahkan tautologi `assert.ok(true)`                                           | Ya        |
+| `check:pr-evidence`    | Isi PR mencantumkan bukti pengujian/VPS untuk perubahan tersebut (menerapkan Aturan Keras #18 dengan mencari teks pada prosa PR — rapuh, lihat Backlog) | Ya        |
 
 ### Pekerjaan: `test-vitest`
 
-Berjalan setelah `build`. Blok bergabung jika gagal.
+Berjalan setelah `build`. Memblokir merge jika gagal.
 
-| Rangkaian        | Memvalidasi                                             | Pemblokiran                                                                                                                                      |
-| ---------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `test:vitest`    | server MCP (110 alat), autoCombo, cache — vitest runner | Ya                                                                                                                                               |
-| `test:vitest:ui` | komponen UI menguji — vitest runner                     | **Pemblokiran** — kegagalan yang sudah ada sebelumnya secara eksplisit dikecualikan di `vitest.config.ts`; kegagalan baru menggagalkan pekerjaan |
+| Suite            | Memvalidasi                                             | Memblokir                                                                                                                                          |
+| ---------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `test:vitest`    | Server MCP (110 alat), autoCombo, cache — runner vitest | Ya                                                                                                                                                 |
+| `test:vitest:ui` | Pengujian komponen UI — runner vitest                   | **Memblokir** — kegagalan yang sudah ada sebelumnya secara eksplisit dikecualikan dalam `vitest.config.ts`; kegagalan baru membuat pekerjaan gagal |
 
-### Alur kerja malam (dijadwalkan, disarankan)
+### Pekerjaan: `test-doc-pinned`
 
-Ini berjalan pada jadwal cron (dan `workflow_dispatch`), tidak pernah pada PRs. Semuanya bersifat penasehat.
+Berjalan pada pull request tanpa kode yang mengubah dokumen atau katalog pesan
+(`code != 'true'` dan `docs == 'true'` atau `i18n == 'true'`). Memblokir merge jika gagal
+(kondisi penerimaan `pr-without-code`, yang mencerminkan `if` pekerjaan tersebut).
 
-| Alur kerja             | Memvalidasi                                                                                                                                                                   | Pemblokiran   |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| `nightly-property`     | tes properti pemeriksaan cepat dengan seed acak + jumlah run yang tinggi                                                                                                      | **Penasihat** |
-| `nightly-resilience`   | gerbang pertumbuhan tumpukan, injeksi kesalahan kekacauan, k6 load/soak                                                                                                       | **Penasihat** |
-| `nightly-llm-security` | promptfoo injection guard (mode blok) probe + garak (dilewati tanpa rahasia penyedia)                                                                                         | **Penasihat** |
-| `nightly-schemathesis` | kontrak OpenAPI fuzzing (skematesis) terhadap OmniRoute langsung menggunakan pelanggaran spesifikasi permukaan `docs/openapi.yaml` — / 500 yang tidak tertangani (Fase 8 B.4) | **Penasihat** |
-| `nightly-mutation`     | Skor pengujian mutasi Stryker pada jalur unit cepat — yang bertahan dari mutan menunjukkan pernyataan yang lemah                                                              | **Penasihat** |
-| `nightly-compat`       | Matriks kompatibilitas mesin node di seluruh rentang `engines.node` yang didukung                                                                                             | **Penasihat** |
+PR semacam itu melewati pekerjaan unit, Vitest, dan integrasi, tetapi beberapa pengujian membaca
+dokumen atau katalog sebagai file (`AGENTS.md`, `docs/ops/OMNI_QUEUE.md`, `docs/openapi.yaml`,
+`src/i18n/messages/en.json`). Hingga 2026-11-28, pengujian tersebut hanya berjalan dalam batch
+omni-queue, sehingga PR dokumen yang merusak salah satunya membuat seluruh batch berstatus merah.
 
-Garis dasar kinerja (heap, TTFB, build time) dicatat, bukan dibatasi: lihat [`PERF_BASELINE.md`](../ops/PERF_BASELINE.md) (`npm run perf:lts-baseline`).
+| Skrip                                         | Fungsinya                                                                                                                                                          |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `scripts/quality/select-doc-pinned-tests.mjs` | Mencantumkan file pengujian terlacak yang menyebut dokumen atau katalog yang diubah, atau direktori yang memuatnya                                                 |
+| `scripts/quality/run-doc-pinned-tests.mjs`    | Menjalankan daftar tersebut dengan perintah dari `test:unit:ci:shard`, `test:integration:ci`, `test:vitest`, dan `test:vitest:ui`, yang dibaca dari `package.json` |
+
+File yang diubah dibaca dari merge commit pull request, parent pertama terhadap merge
+(`git diff --name-only --no-renames HEAD^1 HEAD`): hal-hal yang diubah PR di atas tip base,
+dengan kedua path untuk sebuah rename. Pekerjaan ini tidak memberi nama SHA event dan tidak
+melakukan fetch apa pun, serta gagal jika checkout bukan merge dua-parent.
+
+Sebuah pengujian menyebut file melalui literal path, melalui import (relatif, atau melalui alias
+`@/` dan `@omniroute/open-sse/`), atau melalui template dengan interpolasi, yang direktori
+statisnya dihitung (`docs/i18n/${locale}/...` menyebut `docs/i18n`). Satu tingkat helper diikuti:
+modul non-pengujian di bawah `tests/` atau `scripts/` yang menyebut file yang diubah akan
+mem-pin setiap pengujian yang mengimpornya atau menyebut path-nya. Seleksi ini memilih untuk
+menjalankan pengujian bila ada keraguan. File yang tidak dikumpulkan oleh suite mana pun dalam
+pekerjaan ini (spesifikasi e2e, pengujian subpaket) dicantumkan dalam ringkasan pekerjaan dan
+tidak dijalankan.
+
+Pilihan kosong mengakhiri pekerjaan sebelum instalasi apa pun. Dengan kode di diff, pekerjaan akan melewati: pekerjaan
+unit, Vitest, dan integrasi menjalankan semua pengujian.
+
+Hal-hal yang masih tidak dapat dilihat oleh pilihan tersebut, sehingga tetap hanya dijalankan dalam batch:
+
+- dokumen yang dicapai melalui dua modul pembantu atau lebih (pembantu dari pembantu);
+- dokumen yang dibaca oleh skrip yang dijalankan oleh pengujian tanpa menyebutkan jalur skrip tersebut sebagai literal,
+  atau oleh modul di bawah `src/` atau `open-sse/` yang diimpor oleh pengujian.
+
+### Alur kerja malam hari (terjadwal, bersifat advisori)
+
+Ini dijalankan berdasarkan jadwal cron (dan `workflow_dispatch`), tidak pernah pada PR. Semuanya bersifat advisori.
+
+| Alur kerja             | Memvalidasi                                                                                                                                                                    | Pemblokiran  |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------ |
+| `nightly-property`     | pengujian properti fast-check dengan seed acak + jumlah eksekusi tinggi                                                                                                        | **Advisori** |
+| `nightly-resilience`   | gate pertumbuhan heap, injeksi kesalahan chaos, pemuatan/soak k6                                                                                                               | **Advisori** |
+| `nightly-llm-security` | guard injeksi promptfoo (mode blokir) + probe garak (dilewati tanpa secret penyedia)                                                                                           | **Advisori** |
+| `nightly-schemathesis` | fuzzing kontrak OpenAPI (schemathesis) terhadap OmniRoute aktif menggunakan `docs/openapi.yaml` — menampilkan pelanggaran spesifikasi / 500 yang tidak ditangani (Tahap 8 B.4) | **Advisori** |
+| `nightly-mutation`     | skor pengujian mutasi Stryker pada lane unit cepat — mutan yang bertahan menampilkan assert yang lemah                                                                         | **Advisori** |
+| `nightly-compat`       | matriks kompatibilitas engine Node pada rentang `engines.node` yang didukung                                                                                                   | **Advisori** |
+
+Baseline performa (heap, TTFB, waktu build) dicatat, bukan dijadikan gate: lihat [`PERF_BASELINE.md`](../ops/PERF_BASELINE.md) (`npm run perf:lts-baseline`).
 
 ---
 
@@ -363,55 +768,109 @@ Kandidat omni-antrean (dorongan ke `omni-queue/**`, lihat [OMNI_QUEUE.md](../ops
 2. Hapus `_policy` dari `quality-baseline.json` (persenjatai kembali `--require-tighten` dan nightly banking), pulihkan `THRESHOLD = 36` (atau lebih tinggi) di `check-openapi-coverage.mjs`.
 3. Kencangkan melebihi ukuran ketika modularisasi membuahkan hasil: ukuran file `cap` kembali ke 1000 (atau 800), cakupan minimum + 5, ekspor mati 0 untuk paket termodulasi.
 
-## Garis Dasar Ratchet (`quality-baseline.json`)
+## Baseline Ratchet (`quality-baseline.json`)
 
-Mesin ratchet (`scripts/quality/check-quality-ratchet.mjs`) membaca `quality-baseline.json` dan membandingkannya dengan `quality-metrics.json` yang baru dikumpulkan. Metrik apa pun yang mengalami kemunduran melampaui epsilonnya akan gagal dalam pembuatan.
+Mesin ratchet (`scripts/quality/check-quality-ratchet.mjs`) membaca `quality-baseline.json`
+dan membandingkannya dengan `quality-metrics.json` yang baru dikumpulkan. Metrik apa pun yang mengalami regresi
+melampaui epsilon-nya akan menggagalkan build. Di `ci.yml`, mesin ini berjalan dua kali, pada irisan baseline yang
+saling terpisah: `--only coverage.` di `test-coverage` dan `--except coverage.` di `quality-gate` (lihat
+[Ratchet coverage berjalan di `test-coverage`](#the-coverage-ratchet-runs-in-test-coverage)).
 
-Metrik yang dilacak saat ini:
+Metrik yang saat ini dilacak:
 
-| Metrik                | Arah   | Arti                                           |
+| Metrik                | Arah   | Makna                                          |
 | --------------------- | ------ | ---------------------------------------------- |
-| `eslintWarnings`      | `down` | jumlah peringatan ESLint tidak boleh bertambah |
-| `coverage.statements` | `up`   | Cakupan pernyataan tidak boleh jatuh           |
-| `coverage.lines`      | `up`   | Cakupan jalur tidak boleh jatuh                |
-| `coverage.functions`  | `up`   | Cakupan fungsi tidak boleh turun               |
-| `coverage.branches`   | `up`   | Cakupan cabang tidak boleh turun               |
+| `eslintWarnings`      | `down` | Jumlah peringatan ESLint tidak boleh bertambah |
+| `coverage.statements` | `up`   | Coverage statement tidak boleh turun           |
+| `coverage.lines`      | `up`   | Coverage baris tidak boleh turun               |
+| `coverage.functions`  | `up`   | Coverage fungsi tidak boleh turun              |
+| `coverage.branches`   | `up`   | Coverage cabang tidak boleh turun              |
 
-Untuk memperbarui garis dasar setelah perbaikan nyata:
+Untuk memperbarui baseline setelah ada peningkatan yang nyata:
 
 ```bash
 npm run quality:ratchet -- --update
 git add quality-baseline.json
 ```
 
-Bendera `--update` menulis nilai terukur saat ini ke dalam `quality-baseline.json`. Perbankan peningkatan adalah pekerjaan release/nightly, bukan fitur PR: `--require-tighten` (Fase 6A.5) gagal dalam perbaikan yang tidak memiliki rekening bank hanya dalam mode rilis (push, jadwal, rilis PR, proses lokal). Dalam fitur PR (mode gerbang `pr` ) ia mencetak peningkatan sebagai informasi dan meneruskan; regresi gagal di kedua mode. Selama fase kecepatan, ini merupakan peringatan di mana-mana (`_policy.requireTighten: false`). Lihat [File yang dihasilkan dan garis dasar turunan](#generated-files-and-derived-baselines-written-at-release).
+Flag `--update` menulis nilai yang diukur saat ini ke dalam `quality-baseline.json`.
+Membukukan peningkatan adalah pekerjaan rilis/nightly, bukan pekerjaan PR fitur: `--require-tighten`
+(Fase 6A.5) hanya menggagalkan peningkatan yang belum dibukukan dalam mode rilis (push, schedule, PR rilis,
+atau proses lokal). Dalam PR fitur (mode gate `pr`), flag ini menampilkan peningkatan sebagai informasi
+dan tetap berhasil; regresi akan gagal dalam kedua mode tersebut. Selama fase velocity, flag ini bersifat
+advisory di semua tempat (`_policy.requireTighten: false`). Lihat
+[File yang dihasilkan dan baseline turunan](#generated-files-and-derived-baselines-written-at-release).
 
-### CodeQL ratchet: menyegarkan irama dan pemicu manual
+### Ratchet CodeQL: frekuensi penyegaran dan pemicu manual
 
-`check:codeql-ratchet` membaca** status repo, disegarkan sesuai jadwal — bukan per PR.** `gh api repos/diegosouzapw/OmniRoute/code-scanning/default-setup` melaporkan `state: configured`, `schedule: weekly`: pemindaian pengaturan default GitHub, bukan analisis per-push. Konsekuensi: setelah PR yang peringatan FIXES digabungkan, ratchet terus membaca hitungan lama yang lebih tinggi hingga pemindaian terjadwal berikutnya berjalan — sehingga ia melaporkan regresi pada setiap PR terbuka, termasuk tindak lanjut perbaikan PR sendiri, hingga pemindaian berhasil.
+**Cakupan.** Pada pull request (`CODEQL_RATCHET_SCOPE: auto` di `ci.yml` → `quality-gate` dan
+`quality.yml` → `lint-guard`), gate menilai hal yang diperkenalkan oleh PR: alert CodeQL terbuka dari analisis
+PR itu sendiri (`refs/pull/N/head`, pada commit head) yang nomor alert-nya tidak terbuka pada branch dasar.
+Gate hanya gagal ketika PR memperkenalkan setidaknya satu alert dan jumlah dasar ditambah alert yang diperkenalkan
+melewati `metrics.codeqlAlerts.value`. Gate menunggu hingga `CODEQL_RATCHET_WAIT_SECONDS` (900 di kedua workflow;
+`--wait` mengungguli nilai tersebut), dengan polling setiap 60 detik, untuk analisis head. Kesalahan 5xx dicoba
+kembali satu kali. Jika tidak ada analisis, atau terjadi kesalahan API lainnya, gate kembali ke cakupan rilis
+di bawah ini dan menyatakannya di log. Ketika jumlah dasar sudah melewati batas, cakupan PR menampilkan anotasi
+`::warning` ("release over the CodeQL ceiling: N > M") pada pemeriksaan PR tanpa menggagalkan PR. Reproduksi
+hasil PR secara lokal dengan
+`node scripts/check/check-codeql-ratchet.mjs --scope pr --pr <N> --head <sha> --base <branch>`.
 
-**Penyegaran manual** : `gh workflow run codeql.yml --ref release/vX.Y.Z` menjalankan kembali analisis dan menerbitkan ulang peringatan dalam beberapa menit. Baca `.github/workflows/codeql.yml` dulu — headernya menjelaskan itu adalah `workflow_dispatch` -only** karena bertentangan dengan "pengaturan default" GitHub** (`CodeQL analyses from advanced configurations cannot be processed when the default setup is enabled`). Memulihkan pemicu `push`/`pull_request`/ `schedule` memerlukan** tindakan pemilik terlebih dahulu** : Pengaturan → Kode keamanan → CodeQL: Default → Lanjutan. Jangan menambahkan pemicu `schedule:` tanpa sakelar — itu hanya akan menghasilkan proses yang gagal.
+**Tempat cakupan rilis memblokir.** Cakupan rilis menghitung alert terbuka pada branch default terhadap batas.
+Cakupan ini hanya memblokir push ke `main`: `ci.yml` dan `quality.yml` hanya berjalan saat push ke `main` dan
+`omni-queue/**`, langkah tersebut menggunakan `continue-on-error` pada kandidat omni-queue, dan Release-Green
+mencatatnya sebagai item DRIFT, yang tidak pernah membuka base-red. Jadi sebelum `main`, rilis yang melewati batas
+tidak memblokir apa pun: dua PR yang masing-masing menambahkan satu alert ke dasar berjumlah 5 sama-sama berhasil,
+dan rilis mencapai 7 tanpa pemeriksaan merah, hanya anotasi `::warning` pada PR berikutnya. Opsi opt-in
+`validate-release-green.mjs --codeql-hard` (secara default nonaktif; bergantung pada keputusan pemilik) membuat
+jumlah terukur yang melewati batas menjadi HARD, sehingga membuka issue base-red yang menahan merge. Pengukuran
+yang dilewati tetap menjadi DRIFT. Mengaktifkannya di `nightly-release-green.yml` juga memerlukan
+`security-events: read` dan `GH_TOKEN` pada langkah validasi. Tanpa keduanya, ratchet dilewati dan item melaporkan
+"tidak diukur".
 
-**Kencangkan garis dasar setelah hitungan turun** — `node scripts/check/check-codeql-ratchet.mjs --update` menulis penghitungan terukur baru ke dalam `quality-baseline.json` → `metrics.codeqlAlerts.value`, sehingga ratchet tidak secara diam-diam mengizinkan regresi kembali ke batas atas yang lama. Contoh yang berhasil (2026-09-02/03): PR #12502 memperbaiki 7 peringatan nyata (13 → 6 diukur terbuka); PR #12530 mengencangkan baseline beku 11 → 6 agar sesuai; 6 sisanya kemudian dibubarkan dengan justifikasi per peringatan turun menjadi 0 terbuka.
+Cakupan rilis membaca **keadaan repo, yang disegarkan berdasarkan jadwal — bukan per PR.**
+`gh api repos/cheaper-inference/OmniRoute/code-scanning/default-setup` melaporkan
+`state: configured`, `schedule: weekly`: pemindaian default-setup GitHub, bukan analisis per push.
+Konsekuensinya: setelah PR yang MEMPERBAIKI alert di-merge, cakupan rilis terus membaca jumlah lama yang lebih tinggi
+hingga pemindaian terjadwal berikutnya berjalan. PR yang terbuka dinilai dalam cakupan PR, sehingga jumlah rilis
+yang kedaluwarsa tidak lagi membuatnya berstatus merah.
 
-**Pemberhentian adalah panggilan operator (Hard Rule #14)** — jangan pernah mengabaikan peringatan CodeQL tanpa mencatat pembenaran teknis dalam komentar pemberhentian: `won't fix` untuk persyaratan protokol hulu, `used in tests` untuk perlengkapan pengujian, `false positive` untuk pembersih CodeQL tidak dapat melihat (preseden: `docs/security/ERROR_SANITIZATION.md`).
+**Penyegaran manual**: `gh workflow run codeql.yml --ref release/vX.Y.Z` menjalankan ulang
+analisis dan memublikasikan ulang alert dalam hitungan menit. Baca `.github/workflows/codeql.yml`
+terlebih dahulu — header-nya menjelaskan bahwa workflow tersebut hanya menggunakan `workflow_dispatch`
+**karena berkonflik dengan "default setup" GitHub** (`CodeQL analyses from advanced configurations cannot be
+processed when the default setup is enabled`). Memulihkan pemicu `push`/`pull_request`/
+`schedule` memerlukan **tindakan pemilik terlebih dahulu**: Settings → Code security →
+CodeQL: Default → Advanced. Jangan menambahkan pemicu `schedule:` tanpa pengalihan tersebut — pemicu itu
+hanya akan menghasilkan proses yang gagal.
+
+**Perketat baseline setelah jumlahnya turun** — `node scripts/check/check-codeql-ratchet.mjs
+--update` menulis jumlah terukur baru ke dalam `quality-baseline.json` →
+`metrics.codeqlAlerts.value`, sehingga ratchet tidak diam-diam mengizinkan regresi kembali
+ke batas lama. Contoh yang sudah dikerjakan (2026-09-02/03): PR #12502 memperbaiki 7 alert nyata
+(13 → 6 yang terukur dan terbuka); PR #12530 memperketat baseline beku dari 11 → 6 agar sesuai; 6 yang tersisa
+kemudian ditutup dengan justifikasi per-alert hingga jumlah yang terbuka menjadi 0.
+
+**Penutupan alert adalah keputusan operator (Aturan Keras #14)** — jangan pernah menutup alert CodeQL
+tanpa mencatat justifikasi teknis dalam komentar penutupan: `won't fix` untuk persyaratan protokol upstream,
+`used in tests` untuk fixture pengujian, `false positive` untuk sanitizer yang tidak dapat dilihat CodeQL
+(contoh sebelumnya: `docs/security/ERROR_SANITIZATION.md`).
 
 ---
 
 ## Kebijakan Percobaan Ulang Pengujian (WS5.4, v3.8.49)
 
-Percobaan ulang ditetapkan per runner, bukan sebagai kebijakan menyeluruh global — percobaan ulang menyeluruh mengubah regresi nyata
-menjadi kegagalan sesaat yang tidak terlihat:
+Percobaan ulang berlaku per runner, tidak pernah sebagai percobaan ulang global — percobaan ulang menyeluruh mengubah regresi nyata
+menjadi flake yang tidak terlihat:
 
-| Runner           | Kebijakan                                                                                                                                                 | Alasan                                                                                                                                                      |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Playwright (e2e) | `retries: 1` hanya di CI, dengan `trace: on-first-retry`                                                                                                  | Waktu browser/jaringan memang bersifat nondeterministik; satu percobaan ulang dengan trace mengubah kegagalan sesaat menjadi artefak yang dapat didiagnosis |
-| Vitest           | TANPA percobaan ulang global. Pengujian yang terbukti tidak stabil mendapat percobaan ulang eksplisit per pengujian (terlihat di diff, ditinjau dalam PR) | Menjaga daftar karantina tetap berada di repo dan tidak pernah tersembunyi                                                                                  |
-| node:test (unit) | TANPA percobaan ulang, dalam kondisi apa pun                                                                                                              | Pengujian unit yang tidak stabil adalah bug dalam pengujian — perbaiki, jangan sekadar menjalankannya ulang                                                 |
+| Runner           | Kebijakan                                                                                                                                             | Alasan                                                                                                                                     |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Playwright (e2e) | `retries: 2` di CI saja, dengan `trace: on-first-retry`                                                                                               | Waktu browser/jaringan memang nondeterministik; percobaan ulang apa pun dengan trace mengubah flake menjadi artefak yang dapat didiagnosis |
+| Vitest           | TANPA percobaan ulang global. Pengujian yang terbukti flake mendapat percobaan ulang eksplisit per pengujian (terlihat dalam diff, ditinjau dalam PR) | Menjaga daftar karantina di repositori, tidak pernah tersembunyi                                                                           |
+| node:test (unit) | TANPA percobaan ulang, selamanya                                                                                                                      | Pengujian unit yang flake adalah bug dalam pengujian — perbaiki, jangan jalankan ulang secara acak                                         |
 
-Target SLO setelah telemetri kegagalan sesaat tersedia (WS5.2/5.3): tingkat kegagalan sesaat <1% per pengujian
-(ambang "perbaiki sekarang"), tingkat keberhasilan ≥95% per pipeline. Nilai referensi industri —
-kalibrasi ulang berdasarkan pengukuran kita sendiri.
+SLO target setelah telemetri flake tersedia (WS5.2/5.3): tingkat flake <1% per pengujian
+(ambang "perbaiki sekarang"), tingkat kelulusan ≥95% per pipeline. Nilai referensi industri —
+kalibrasikan ulang berdasarkan pengukuran kita sendiri.
 
 ## Penyimpangan Ratchet pada Tingkat Rilis (WS5.5, v3.8.49)
 
@@ -423,32 +882,66 @@ terdokumentasi. Jangan pernah membebankan penyimpangan kombinasi kepada PR kontr
 melakukan rebaseline per PR (hal itu menyembunyikan regresi nyata). Bedakan penyebabnya terlebih dahulu: reproduksi
 status merah terhadap tip murni dalam probe worktree sebelum menganggap PR Anda sebagai penyebabnya.
 
-## File yang dihasilkan dan garis dasar turunan (ditulis saat rilis)
+## File yang dibuat dan baseline turunan (ditulis saat rilis)
 
-Paket 13-11-2026 ("angka dan teks turunan diselesaikan hanya saat rilis"): fitur PR mengubah** sumber** — `src/shared/constants/providers.ts`, `docs/openapi.yaml`, katalog keterampilan, katalog tingkat gratis, spesifikasi e2e baru. Ini tidak membuat ulang file yang dihitung dari sumber tersebut, dan tidak memasukkan peningkatan terukur ke dalam baseline. File-file tersebut ditulis ulang satu kali, dengan penyegaran rilis (`release:refresh-derived`) atau dengan penyegaran malam hari PR. Sebelumnya, setiap saudara kandung PR membawa salinannya yang dibuat ulang dan mengalami konflik dengan penggabungan berikutnya (13-11-2026: 30 dari 321 open PRs menulis ulang `PROVIDER_REFERENCE.md`, 26–28 menulis ulang diagram README ).
+Rencana 2026-11-13 ("angka dan teks turunan hanya diselesaikan saat rilis"): sebuah PR fitur mengubah
+**sumber** — `src/shared/constants/providers.ts`, `docs/openapi.yaml`, katalog skill, katalog free-tier, serta
+spesifikasi e2e baru. PR tersebut tidak membuat ulang file yang dihitung dari sumber itu, dan tidak
+memasukkan peningkatan terukur ke dalam baseline. File-file tersebut ditulis ulang sekali, oleh
+refresh rilis (`release:refresh-derived`) atau oleh PR refresh malam. Sebelumnya, setiap PR saudara
+membawa salinan hasil regenerasinya sendiri dan berkonflik dengan merge berikutnya (2026-11-13: 30 dari 321
+PR terbuka menulis ulang `PROVIDER_REFERENCE.md`, 26–28 menulis ulang diagram README).
 
-**Penjaga.** `check:pr-derived-paths` (pekerjaan `pr-test-policy`) menggagalkan fitur PR yang menyentuh file keluarga di `config/quality/derived-paths/`:
+**Guard.** `check:pr-derived-paths` (job `pr-test-policy`) menggagalkan PR fitur yang menyentuh
+file dari suatu keluarga di `config/quality/derived-paths/`:
 
-| Keluarga    | File                                                                                                                                                                                     | Ditulis ulang oleh                                                                                                       |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `generated` | `docs/reference/derived-facts.json`; `docs/reference/PROVIDER_REFERENCE.md`; dua belas dihasilkan README SVGs; `skills/*/references/**`; file `SKILL.md` yang tidak memiliki blok khusus | `release:refresh-derived` (fakta), `gen:provider-reference`, `docs:readme-diagrams`, `generate-agent-skills.mjs --apply` |
-| `baselines` | `config/quality/e2e-timings.json`                                                                                                                                                        | `balance-e2e-shards.mjs --sync` (`syncE2eTimings()`)                                                                     |
+| Keluarga    | File                                                                                                                                                                                                                                                         | Ditulis ulang oleh                                                                                                                                                                     |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `generated` | `docs/reference/derived-facts.json`; `docs/reference/reach-facts.json`; `docs/badges/docker-pulls.json`; `docs/reference/PROVIDER_REFERENCE.md`; dua belas SVG README yang dibuat; `skills/*/references/**`; file `SKILL.md` yang tidak memiliki blok kustom | `release:refresh-derived` (facts, docker-pulls), `node scripts/release/reach-facts.mjs` (malam), `gen:provider-reference`, `docs:readme-diagrams`, `generate-agent-skills.mjs --apply` |
+| `baselines` | `config/quality/e2e-timings.json`                                                                                                                                                                                                                            | `balance-e2e-shards.mjs --sync` (`syncE2eTimings()`)                                                                                                                                   |
 
-Penulis (`release/v*`, `chore/derived-*`, dan `chore/bank-ratchet-*` untuk garis dasar) dikecualikan; begitu pula PR yang hanya mengubah satu keluarga ditambah pengiringnya (untuk `generated`: skrip generator, pengujiannya, input keterampilan agen — `src/shared/constants/agentSkills.ts`, dokumen `skills/**` tulisan tangan, `docs/openapi.yaml` — dan `changelog.d/**`), misalnya perubahan tata letak pahlawan dengan SVG yang dibuat ulang, atau perbaikan keterampilan yang pengujiannya membaca file `SKILL.md` yang dibuat ulang. `SKILL.md` dengan blok `<!-- skill:custom-start -->` tulisan tangan tidak termasuk dalam kelompok: blok kustomnya tetap dapat diedit di samping fitur.
+Writer (`release/v*`, `chore/derived-*`, dan `chore/bank-ratchet-*` untuk baseline) dikecualikan; demikian pula
+PR yang hanya mengubah satu keluarga beserta pendampingnya (untuk `generated`: skrip generator, pengujiannya,
+input agent-skill — `src/shared/constants/agentSkills.ts`, dokumentasi `skills/**` yang ditulis tangan,
+`docs/openapi.yaml` — dan `changelog.d/**`), misalnya perubahan tata letak hero beserta SVG hasil regenerasinya,
+atau perbaikan skill yang pengujiannya membaca file `SKILL.md` hasil regenerasi. `SKILL.md` dengan blok
+`<!-- skill:custom-start -->` yang ditulis tangan tidak termasuk dalam keluarga tersebut: blok kustomnya tetap
+dapat diedit di samping fitur.
 
-**Pengecekannya, mode per gerbang** (`scripts/check/lib/gateMode.mjs`; pembantu `scripts/check/lib/derivedArtifactScope.mjs`):
+Pembersihan orphan juga tidak dinilai berdasarkan keluarga: PR dapat menghapus
+`docs/i18n/<locale>/<doc>` ketika merge base memiliki mirror tersebut dan `<doc>` sudah tidak ada di head PR,
+serta dapat mengedit `.i18n-state.json` hanya untuk menghapus dokumen tersebut dari `sources`. Guard mencantumkan
+file-file tersebut di bawah `orphan-cleanup`. Menghapus mirror dokumen yang masih ada tetap merupakan pelanggaran:
+tidak ada pipeline lain yang melacak status tersebut, dan mirror `llm.txt` serta `CHANGELOG.md` memiliki writer
+masing-masing.
 
-| Memeriksa                                                                          | `release` (push, jadwalkan, rilis PR, lokal)                                            | `pr` (fitur PR, kumpulan antrian)                                                                                                                                                                                         |
-| ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `check:agent-skills-sync`                                                          | setiap skill harus sama dengan output generator                                         | hanya keterampilan yang menghasilkan teks (di luar blok khusus) atau `references/` yang PR edit; jika tidak `SKIP reason=pr-mode`                                                                                         |
-| `check:generated-artifacts` (waktu README SVGs + e2e; membutuhkan riwayat lengkap) | setiap SVG sama dengan generatornya; setiap spesifikasi memiliki entri pengaturan waktu | hanya artefak yang diedit PR ; sisanya `SKIP reason=pr-mode`; tidak ada perbedaan dasar → setiap artefak dinilai (gagal-ditutup)                                                                                          |
-| README SVG tes perbandingan byte (`tests/unit/docs/readme-*-svg.test.ts`)          | setiap SVG                                                                              | hanya SVG yang PR edit, ketika basisnya terselesaikan; checkout PR dangkal `test-unit` tidak memiliki dasar, jadi tes dilewati dengan `SKIP reason=base-unresolved` dan `check:generated-artifacts` memiliki perbandingan |
-| kelengkapan pengaturan waktu e2e (`tests/unit/balance-e2e-shards.test.ts`)         | setiap spesifikasi memiliki entri                                                       | aturan yang sama dengan tes SVG (spesifikasi baru berjalan dengan bobot median)                                                                                                                                           |
-| `check-quality-ratchet.mjs --require-tighten`                                      | perbaikan yang tidak memiliki rekening bank gagal (kecuali `_policy`)                   | perbaikan dilaporkan, tidak pernah gagal; regresi masih gagal                                                                                                                                                             |
+**Pemeriksaan, berdasarkan mode gate** (`scripts/check/lib/gateMode.mjs`; helper
+`scripts/check/lib/derivedArtifactScope.mjs`):
 
-Mode rilis menyimpan putusan, kode keluar, dan pesan yang dimiliki pemeriksaan ini sebelum pemisahan; paling banyak satu baris ditambahkan, memberi nama mode terselesaikan (`[agent-skills-sync] mode=release (auto: local run)`). Pengujian melewati opsi `{ skip: releaseOnlyUnlessTouched(...) }` node:test, yang dicantumkan `check:test-masking` dalam blok khusus laporan (bukan `.skip(` atau `{ skip: true }`, jadi tidak dihitung sebagai lompatan sulit). `check:generated-artifacts` berjalan di mana basis dapat diselesaikan: pekerjaan `lint` (`fetch-depth: 0`), tepat setelah `check:agent-skills-sync`. Secara lokal, `npm run check:generated-artifacts -- --mode=pr` menunjukkan apa yang dinilai oleh langkah tersebut pada PR. Pemeriksaan silang total penyedia `check:docs-counts` ("Total referensi penyedia (dokumen vs modul langsung)") adalah bagian dari gerbang penghitungan dan mengikuti mode gerbang itu sendiri.
+| Check                                                                       | `release` (push, schedule, release PR, local)                                              | `pr` (feature PR, queue batch)                                                                                                                                                                                                                            |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `check:agent-skills-sync`                                                   | setiap skill harus sama dengan output generator                                            | hanya skill yang teks hasil generate-nya (di luar blok khusus) atau `references/`-nya diedit oleh PR; selain itu `SKIP reason=pr-mode`                                                                                                                    |
+| `check:generated-artifacts` (README SVGs + e2e timings; needs full history) | setiap SVG harus sama dengan generator-nya; setiap spesifikasi harus memiliki entri timing | hanya artefak yang diedit PR; sisanya `SKIP reason=pr-mode`; tanpa basis diff → setiap artefak dinilai (fail-closed)                                                                                                                                      |
+| README SVG byte-compare tests (`tests/unit/docs/readme-*-svg.test.ts`)      | setiap SVG                                                                                 | hanya SVG yang diedit PR, saat basis berhasil di-resolve; checkout PR dangkal milik `test-unit` tidak memiliki basis, sehingga pengujian tersebut dilewati dengan `SKIP reason=base-unresolved` dan `check:generated-artifacts` menangani perbandingannya |
+| e2e timings completeness (`tests/unit/balance-e2e-shards.test.ts`)          | setiap spesifikasi harus memiliki entri                                                    | aturan yang sama seperti pengujian SVG (spesifikasi baru berjalan dengan bobot median)                                                                                                                                                                    |
+| `check-quality-ratchet.mjs --require-tighten`                               | peningkatan yang belum dibank gagal (kecuali `_policy`)                                    | peningkatan dilaporkan, tidak pernah menjadi kegagalan; regresi tetap gagal                                                                                                                                                                               |
 
-Bukan dalam satu keluarga, dengan sengaja: file kebijakan diputuskan oleh orang (`gate-manifest.json`, daftar yang diizinkan, `admission-policy.json`, `provider-assets-provenance.jsonl`, `model-lifecycle.json`) dan batas atas fitur yang PR mungkin harus edit bersama dengan kode ( entri metrik `quality-baseline.json`, garis dasar typecheck/file-size/complexity, `eslint-suppressions.json` — dipangkas oleh proses pra-komit ESLint ketika PR memperbaiki pelanggaran yang dibekukan). `src/i18n/routeNamespaces.generated.json` juga dibuat tetapi tetap dalam fitur PRs: aplikasi mengimpornya pada waktu proses, sehingga tidak dapat menunggu penyegaran.
+Mode release mempertahankan hasil, kode keluar, dan pesan yang dimiliki pemeriksaan ini sebelum pemisahan; paling banyak
+satu baris ditambahkan, yang menyebutkan mode yang telah di-resolve (`[agent-skills-sync] mode=release (auto: local run)`).
+Pengujian dilewati melalui opsi `{ skip: releaseOnlyUnlessTouched(...) }` milik node:test, yang
+dicantumkan `check:test-masking` dalam blok hanya-laporan (ini bukan `.skip(` maupun `{ skip: true }`, sehingga
+tidak dihitung sebagai skip keras). `check:generated-artifacts` berjalan saat basis dapat di-resolve: job
+`lint` (`fetch-depth: 0`), tepat setelah `check:agent-skills-sync`. Secara lokal,
+`npm run check:generated-artifacts -- --mode=pr` menampilkan apa yang dinilai langkah tersebut pada PR. Pemeriksaan silang
+total provider pada `check:docs-counts` ("Total referensi provider (doc vs modul live)") merupakan bagian dari
+gate penghitungan dan mengikuti mode milik gate tersebut.
+
+Sengaja tidak termasuk dalam suatu keluarga: file kebijakan yang ditentukan oleh manusia (`gate-manifest.json`, daftar yang diizinkan,
+`admission-policy.json`, `provider-assets-provenance.jsonl`, `model-lifecycle.json`) dan batas maksimum yang
+mungkin harus diedit bersama kode oleh feature PR (`quality-baseline.json` entri metrik, baseline
+typecheck/ukuran file/kompleksitas, `eslint-suppressions.json` — dipangkas oleh proses ESLint
+pre-commit ketika PR memperbaiki pelanggaran yang dibekukan). `src/i18n/routeNamespaces.generated.json` juga dibuat secara otomatis
+tetapi tetap berada dalam feature PR: aplikasi mengimpornya saat runtime, sehingga tidak dapat menunggu penyegaran.
 
 ## Menyimpan Penurunan Ratchet — arah menurun (#8584)
 
@@ -546,34 +1039,55 @@ kesalahan koneksi dan tidak pernah mengganggu sesi.
 
 ---
 
-## Backlog Rasionalisasi (ROI review — Fase 9 Onda 3)
+## Backlog Rasionalisasi (Tinjauan ROI — Fase 9 Gelombang 3)
 
-Inventaris ini direkonsiliasi dengan `ci.yml` pada 17-06-2026 (versi sebelumnya menghilangkan `audit:deps`, `check:tracked-artifacts`, `check:lockfile`, `check:licenses`, `check:dead-code`, `check:cognitive-complexity`, `check:type-coverage`, `check:codeql-ratchet`, `check:pr-evidence`). Tinjauan ROI terhadap kumpulan yang direkonsiliasi mengidentifikasi kandidat rasionalisasi berikut.** Penggabungannya adalah perubahan CI mekanis; flips/drops adalah keputusan kebijakan yang diperuntukkan bagi operator.** Belum ada yang diterapkan di bawah ini.
+Inventaris ini direkonsiliasi dengan `ci.yml` pada 2026-06-17 (versi sebelumnya tidak mencantumkan
+`audit:deps`, `check:tracked-artifacts`, `check:lockfile`, `check:licenses`,
+`check:dead-code`, `check:cognitive-complexity`, `check:type-coverage`,
+`check:codeql-ratchet`, `check:pr-evidence`). Tinjauan ROI atas kumpulan yang telah direkonsiliasi
+mengidentifikasi kandidat rasionalisasi berikut. **Penggabungan adalah perubahan CI mekanis; pembalikan/penghapusan adalah keputusan kebijakan yang diserahkan kepada operator.** Belum ada hal di bawah ini yang diterapkan.
 
-**Juga tidak berdokumen di atas** (nasihat, sinyal rendah): pekerjaan `docs-lint` (markdownlint + Vale, seluruh pekerjaan `continue-on-error`) dan alur kerja pemindai mandiri `semgrep.yml` / `codeql.yml` / `scorecard.yml`. `semgrepFindings: 0` ada di `quality-baseline.json` tetapi tidak dihubungkan ke ratchet pemblokiran di `ci.yml` — metriknya saat ini tidak ada lagi.
+**Juga belum didokumentasikan di atas** (advisori, sinyal rendah): job `docs-lint`
+(markdownlint + Vale, seluruh job `continue-on-error`) dan workflow pemindai mandiri
+`semgrep.yml` / `codeql.yml` / `scorecard.yml`. `semgrepFindings: 0` ada di
+`quality-baseline.json` tetapi tidak terhubung ke ratchet pemblokiran di `ci.yml` — metrik tersebut
+saat ini tidak digunakan.
 
-### Gabung / dedup (mekanis, risiko lebih rendah)
+### Penggabungan / deduplikasi (mekanis, risiko lebih rendah)
 
-Setiap kandidat divalidasi berdasarkan status gerbang langsung pada 17-06-2026 (percaya-tapi-verifikasi); beberapa penggabungan yang "jelas" ternyata menyembunyikan utang dan memang demikian** bukan** drop-in yang bersih.
+Setiap kandidat divalidasi terhadap status gate aktif pada 2026-06-17 (percaya tetapi tetap verifikasi);
+beberapa penggabungan yang tampak "jelas" ternyata menyembunyikan utang teknis dan **bukan** penggantian langsung yang bersih.
 
-- **`check:docs-sync` berjalan dua kali** — berdiri sendiri dalam pekerjaan `lint` dan lagi di dalam `check:docs-all` (`docs-sync-strict`) dan kait pra-komit husky. ✅**DONE** — doa `lint` mandiri dihapus.
-- **pemindaian CVE** — ❌**NOT penggabungan yang bersih.** `audit:deps` memblokir saran penting dan audit yang tidak lengkap di kelima file kunci, sambil melaporkan saran penting sebagai peringatan berdasarkan kebijakan saat ini; `check:vuln-ratchet` (osv) hanya gagal pada _regression_ vs garis dasar yang diperiksa dan menolak pengukuran yang hilang bila diperlukan. Semantik yang berbeda — menjatuhkan `audit:deps` akan kehilangan gerbang kritis absolut dan penerimaan audit paket independen. Pertahankan keduanya.
-- **Deteksi siklus** — ✅**DONE** (#15159 G-01/G-02). Teks lama di sini menyebut gerbang `check:cycles` "hijau, dikurasi" dan membenarkan pemblokirannya karena `check:circular-deps` (dpdm) melaporkan 91 siklus. Hijau itu adalah a** hijau palsu** : `check:cycles` memindai 5 subdirektori (450 file), hanya mencocokkan `import|export … from` statis, dan menghapus setiap penentu `@/` dan `@omniroute/open-sse/`, sehingga tidak dapat melihat siklus alias + impor dinamis yang mendominasi repo. Memperbaiki: gerbang sekarang berjalan `src` + `open-sse` (file 5023), mengumpulkan penentu dari TypeScript AST (jadi `import("…")` dihitung dan posisi tipe `typeof import("…")` tidak), dan menyelesaikan tsconfig `paths`. Ia menemukan** 14** siklus, bukan 0. Karena 14 siklus yang sudah ada sebelumnya tidak dapat diperbaiki di gerbang PR, `check:cycles` sekarang menjadi** roda bergigi searah** (`--ratchet`, plafon `metrics.cycles.value = 14` di `quality-baseline.json`, `direction: down`) — memblokir _regresi_ apa pun dan hitungannya hanya bisa turun. CI menjalankan `npm run check:cycles:ratchet`. Wahana pembakaran dengan**A-01** . `check:circular-deps` (dpdm) tetap bersifat penasehat sebagai opini kedua yang lebih luas.
-- **Kompleksitas** — ✅**DONE** (`check:complexity-ratchets` / `eslint.complexity-ratchets.config.mjs`): satu ESLint berjalan, dihitung dengan ruleId sehingga garis maks + siklomatik dan garis dasar kognitif tetap independen; `check:complexity` / `check:cognitive-complexity` individu tetap untuk `--update` lokal.
-- **`/api` anti-halusinasi** — ✅**DONE** (`check:api-docs-refs` + `scripts/check/lib/apiRoutes.mjs`): satu inventaris FS dari `src/app/api`, openapi-routes + docs-symbols masih melaporkan secara independen; individu tetap untuk menjalankan lokal.
-- **`check:node-runtime` berjalan di 11 pekerjaan** — ⚠️** ROI rendah.** Masing-masing adalah pelari terpisah dan ceknya adalah < 1s; penghematan total ~ 10s, dibandingkan kehilangan perlindungan per pekerjaan yang murah. Tidak sebanding dengan churnnya.
-- **`typecheck:noimplicit:core` pada serat CI** — ✅** dihapus dari pekerjaan lint** (adalah penasehat `continue-on-error`); permukaan tipe pemblokiran adalah `typecheck:core` + `check:type-coverage`. Skrip lokal dipertahankan.
+- **`check:docs-sync` berjalan dua kali** — secara mandiri di job `lint` dan lagi di dalam `check:docs-all` (`docs-sync-strict`) serta hook pre-commit husky. ✅ **SELESAI** — pemanggilan pada `lint` mandiri dihapus.
+- **Pemindaian CVE** — ❌ **BUKAN penggabungan yang bersih.** `audit:deps` memblokir advisori berkeparahan tinggi dan kritis (pada proses yang bukan PR dan pada pull request yang mengubah manifes dependensi) serta audit yang tidak lengkap di kelima lockfile. `check:vuln-ratchet` (osv) gagal pada _regresi_ dibandingkan baseline yang disimpan di repositori dan menolak pengukuran yang hilang jika diwajibkan. Pertahankan keduanya untuk mempertahankan ambang keparahan npm yang tetap, tanda terima audit paket yang independen, dan pemeriksaan baseline OSV.
 
-### Balik/putuskan (kebijakan operator)
+### Pengecualian advisori dependensi
 
-- `check:openapi-security-tiers` (nasihat) — ❌**NOT dapat dibalik dengan rapi.** Ini keluar dari 0 tetapi memperingatkan bahwa beberapa rute `traffic-inspector` di bawah `LOCAL_ONLY_API_PREFIXES` tidak memiliki anotasi `x-loopback-only: true`. Untuk menerapkannya, perlu menambahkan anotasi tersebut ke `openapi.yaml` terlebih dahulu.
-- `typecheck:noimplicit:core` (penasihat) — sebagian besar dimasukkan oleh ratchet `check:type-coverage` pemblokiran. Balik ke ratchet atau jatuhkan pass `tsc` kedua yang berlebihan.
-- `test:vitest:ui` (sekarang** pemblokiran** ) kegagalan — yang sudah ada sebelumnya secara eksplisit dikecualikan di `vitest.config.ts` dengan komentar pelacakan `// #8618` ; kegagalan baru menggagalkan pekerjaan.
-- `check:secrets` (gitleaks, pemblokiran ratchet dibekukan pada 3 positif palsu yang terdokumentasi) — mengizinkan 3 mencapai 0, atau menurunkannya menjadi penasehat. Tumpang tindih GitHub pemindaian rahasia asli + `check:public-creds`.
-- `check:pr-evidence` (memblokir, memahami prosa badan PR) — risiko positif palsu yang tinggi; melemahkan penegakan Aturan Keras #18 jika dibatalkan, jadi ini adalah seruan kebijakan yang sebenarnya.
-- `semgrep` (penasihat mandiri) — tumpang tindih CodeQL untuk keluarga OWASP ; kawatkan garis dasarnya ke ratchet atau drop.
+`config/quality/dependency-audit-exceptions.json` menyimpan advisori yang dikesampingkan oleh `audit:deps` dan
+`check:vuln-ratchet` selama perbaikan belum dapat diterapkan (`scripts/lib/dependency-audit-exceptions.mjs`).
+Sebuah entri menyebut satu paket di bawah satu versi, ID GHSA yang dicakupnya, induk dev yang diizinkan
+untuk memerlukannya, `expiresAt`, issue pelacakan, dan alasannya. Sebuah entri hanya berlaku selama:
 
----
+- setiap salinan paket di bawah versi perbaikan dalam lockfile tersebut adalah `dev: true` dan hanya diperlukan oleh induk dev yang tercantum (jalur produksi menyebabkan gate gagal);
+- advisori tercantum dan tidak kritis (advisori baru atau kritis tetap memblokir);
+- entri belum kedaluwarsa, dan rilis terbaru dalam `retireWhenLatest` belum bergantung pada major yang telah diperbaiki.
+
+Menambahkan atau memperpanjang entri adalah keputusan pemilik. Entri saat ini: `tar` di bawah 8.0.0 (#21921).
+
+- **Deteksi siklus** — ✅ **SELESAI** (#15159 G-01/G-02). Teks lama di sini menyebut `check:cycles` sebagai gate "green, curated" dan membenarkan untuk mempertahankannya sebagai pemblokir karena `check:circular-deps` (dpdm) melaporkan 91 siklus. Status hijau tersebut adalah **status hijau palsu**: `check:cycles` memindai 5 subdirektori (450 file), hanya mencocokkan `import|export … from` statis, dan menghapus setiap penentu `@/` serta `@omniroute/open-sse/`, sehingga tidak dapat melihat siklus dynamic-import + alias yang mendominasi repositori. Telah diperbaiki: gate kini menelusuri `src` + `open-sse` (5023 file), mengumpulkan penentu dari AST TypeScript (sehingga `import("…")` dihitung dan `typeof import("…")` pada posisi tipe tidak dihitung), serta menyelesaikan `paths` tsconfig. Gate ini menemukan **14** siklus, bukan 0. Karena 14 siklus yang sudah ada sebelumnya tidak dapat diperbaiki dalam PR gate, `check:cycles` kini menjadi **ratchet** (`--ratchet`, batas `metrics.cycles.value = 14` di `quality-baseline.json`, `direction: down`) — gate memblokir setiap _regresi_ dan jumlahnya hanya boleh berkurang. CI menjalankan `npm run check:cycles:ratchet`. Pengurangan bertahap mengikuti **A-01**. `check:circular-deps` (dpdm) tetap bersifat advisori sebagai opini kedua yang lebih luas.
+- **Kompleksitas** — ✅ **SELESAI** (`check:complexity-ratchets` / `eslint.complexity-ratchets.config.mjs`): satu penelusuran ESLint, menghitung berdasarkan ruleId sehingga baseline cyclomatic+max-lines dan cognitive tetap independen; `check:complexity` / `check:cognitive-complexity` individual tetap tersedia untuk `--update` lokal.
+- **Anti-halusinasi `/api`** — ✅ **SELESAI** (`check:api-docs-refs` + `scripts/check/lib/apiRoutes.mjs`): satu inventaris FS untuk `src/app/api`, openapi-routes + docs-symbols tetap melaporkan secara independen; perintah individual tetap tersedia untuk proses lokal.
+- **`check:node-runtime` berjalan di 11 job** — ⚠️ **ROI rendah.** Masing-masing menggunakan runner terpisah dan pemeriksaannya berdurasi <1 dtk; total penghematan ~10 dtk, dengan konsekuensi hilangnya guard murah per job. Tidak sepadan dengan perubahan yang ditimbulkan.
+- **`typecheck:noimplicit:core` pada lint CI** — ✅ **dihapus dari job lint** (sebelumnya advisori `continue-on-error`); permukaan tipe yang memblokir adalah `typecheck:core` + `check:type-coverage`. Skrip lokal tetap dipertahankan.
+
+### Pembalikan / keputusan (kebijakan operator)
+
+- `check:openapi-security-tiers` (advisori) — ❌ **Tidak dapat dibalik secara bersih.** Perintah ini keluar dengan kode 0 tetapi memperingatkan bahwa beberapa rute `traffic-inspector` di bawah `LOCAL_ONLY_API_PREFIXES` tidak memiliki anotasi `x-loopback-only: true`. Penegakannya memerlukan penambahan anotasi tersebut terlebih dahulu ke `openapi.yaml`.
+- `typecheck:noimplicit:core` (advisori) — sebagian besar sudah tercakup oleh ratchet `check:type-coverage` yang memblokir. Balikkan menjadi ratchet atau hapus proses `tsc` kedua yang redundan.
+- `test:vitest:ui` (kini **memblokir**) — kegagalan yang sudah ada sebelumnya secara eksplisit dikecualikan di `vitest.config.ts` dengan komentar pelacakan `// #8618`; kegagalan baru membuat job gagal.
+- `check:secrets` (gitleaks, ratchet pemblokir dibekukan pada 3 positif palsu yang terdokumentasi) — masukkan 3 tersebut ke allowlist agar mencapai 0, atau turunkan menjadi advisori. Tumpang tindih dengan secret-scanning native GitHub + `check:public-creds`.
+- `check:pr-evidence` (memblokir, melakukan grep pada prosa isi PR) — risiko positif palsu tinggi; jika dihapus, penegakan Hard Rule #18 menjadi lebih lemah, sehingga ini benar-benar merupakan keputusan kebijakan.
+- `semgrep` (advisori mandiri) — tumpang tindih dengan CodeQL untuk keluarga OWASP; hubungkan baseline-nya ke ratchet atau hapus.
 
 ## Dokumentasi Terkait
 

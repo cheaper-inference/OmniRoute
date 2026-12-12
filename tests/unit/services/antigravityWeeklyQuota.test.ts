@@ -171,6 +171,9 @@ test("detectAntigravityArgonEligibility returns true for Argon-entitled accounts
 
   assert.equal(detectAntigravityArgonEligibility(summaryWithArgonGroup), true);
   assert.equal(detectAntigravityArgonEligibility(summaryWithArgonBucket), true);
+  assert.equal(detectAntigravityArgonEligibility(null, "GoogleAIPro"), true);
+  assert.equal(detectAntigravityArgonEligibility({}, "GoogleAIPro"), true);
+  assert.equal(detectAntigravityArgonEligibility(null, "Ultra"), true);
 });
 
 test("detectAntigravityArgonEligibility returns false for non-Argon accounts or when Argon bucket is disabled", () => {

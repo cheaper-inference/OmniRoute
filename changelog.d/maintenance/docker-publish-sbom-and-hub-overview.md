@@ -1,0 +1,1 @@
+- **ci(docker):** Keep the CycloneDX image SBOM as a workflow run artifact and use a dedicated overview that fits Docker Hub's description limit.
