@@ -10,6 +10,7 @@
  * Opt-in via PRICING_SYNC_ENABLED=true (default: false).
  */
 
+import { MAX_TIMER_TIMEOUT_MS } from "@/shared/utils/runtimeTimeouts";
 import type { SyncedPricingRepository } from "@/domain/persistence/syncedPricingRepository";
 import { invalidateDbCache, getModelCatalogCacheVersion } from "./db/readCache";
 import { backupDbFile } from "./db/backup";
@@ -92,8 +93,11 @@ const SUPPORTED_SOURCES = ["litellm"] as const;
 type SupportedSource = (typeof SUPPORTED_SOURCES)[number];
 
 const parsedInterval = parseInt(process.env.PRICING_SYNC_INTERVAL || "86400", 10);
+// Node arms a delay above MAX_TIMER_TIMEOUT_MS as 1ms, which would sync every millisecond.
 const SYNC_INTERVAL_MS =
-  Number.isFinite(parsedInterval) && parsedInterval > 0 ? parsedInterval * 1000 : 86400 * 1000;
+  Number.isFinite(parsedInterval) && parsedInterval > 0
+    ? Math.min(parsedInterval * 1000, MAX_TIMER_TIMEOUT_MS)
+    : 86400 * 1000;
 const SYNC_SOURCES = (process.env.PRICING_SYNC_SOURCES || "litellm")
   .split(",")
   .map((s) => s.trim())

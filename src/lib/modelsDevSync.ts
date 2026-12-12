@@ -21,6 +21,7 @@
  * honor settings. `1|true|on|yes` forces sync on even if the setting is off.
  */
 
+import { MAX_TIMER_TIMEOUT_MS } from "@/shared/utils/runtimeTimeouts";
 import { getDbInstance } from "./db/core";
 import { invalidateDbCache, getModelCatalogCacheVersion } from "./db/readCache";
 import { backupDbFile } from "./db/backup";
@@ -78,8 +79,11 @@ interface SyncResult {
 const MODELS_DEV_API_URL = "https://models.dev/api.json";
 
 const parsedInterval = parseInt(process.env.MODELS_DEV_SYNC_INTERVAL || "86400", 10);
+// Node arms a delay above MAX_TIMER_TIMEOUT_MS as 1ms, which would sync every millisecond.
 const SYNC_INTERVAL_MS =
-  Number.isFinite(parsedInterval) && parsedInterval > 0 ? parsedInterval * 1000 : 86400 * 1000;
+  Number.isFinite(parsedInterval) && parsedInterval > 0
+    ? Math.min(parsedInterval * 1000, MAX_TIMER_TIMEOUT_MS)
+    : 86400 * 1000;
 
 /** Parse MODELS_DEV_SYNC_ENABLED. Invalid / empty → unset (honor DB settings). */
 export function readModelsDevSyncEnvFlag(

@@ -15,6 +15,7 @@ import { resolveScoresAs } from "@omniroute/open-sse/services/autoCombo/scoresAs
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 
 import { isArenaEloSyncEnabled } from "@/shared/utils/featureFlags";
+import { MAX_TIMER_TIMEOUT_MS } from "@/shared/utils/runtimeTimeouts";
 
 import { getDbInstance } from "./db/core";
 import { backupDbFile } from "./db/backup";
@@ -165,8 +166,11 @@ const MEDIUM_CONFIDENCE_VOTES = 1000;
 const EXPIRY_DAYS = 7;
 
 const parsedInterval = parseInt(process.env.ARENA_ELO_SYNC_INTERVAL || "86400", 10);
+// Node arms a delay above MAX_TIMER_TIMEOUT_MS as 1ms, which would sync every millisecond.
 const SYNC_INTERVAL_MS =
-  Number.isFinite(parsedInterval) && parsedInterval > 0 ? parsedInterval * 1000 : 86400 * 1000;
+  Number.isFinite(parsedInterval) && parsedInterval > 0
+    ? Math.min(parsedInterval * 1000, MAX_TIMER_TIMEOUT_MS)
+    : 86400 * 1000;
 
 // ─── Periodic sync state ─────────────────────────────────
 
