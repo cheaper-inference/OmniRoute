@@ -34,6 +34,10 @@ import {
   SUBQ_SYSTEMONE_PROVIDER_ID,
 } from "@omniroute/open-sse/config/providers/registry/subq/index.ts";
 import {
+  NACE_SYSTEMONE_MODELS,
+  NACE_SYSTEMONE_PROVIDER_ID,
+} from "@omniroute/open-sse/config/providers/registry/nace/index.ts";
+import {
   getRegistryModelThinkingEfforts,
   getRegistryThinkingEfforts,
   providerUsesAuthoritativeLiveCatalog,
@@ -2010,22 +2014,21 @@ async function prepareCatalogBuild(
     });
   }
 
-  const { id: subqModel, name: subqModelName } = SUBQ_SYSTEMONE_MODEL;
-  const subqProvider = SUBQ_SYSTEMONE_PROVIDER_ID;
-  if (
-    isProviderActive(subqProvider) &&
-    providerSupportsModel(subqProvider, subqModel) &&
-    !isModelHiddenBulk(subqProvider, subqModel, null, "decisions") &&
-    !shouldHidePaid(subqProvider, subqModel) &&
-    !shouldHideByExposure(subqProvider, subqModel)
-  ) {
+  const nativeDecisionsModels = [
+    { provider: SUBQ_SYSTEMONE_PROVIDER_ID, ...SUBQ_SYSTEMONE_MODEL },
+    ...NACE_SYSTEMONE_MODELS.map((model) => ({ provider: NACE_SYSTEMONE_PROVIDER_ID, ...model })),
+  ];
+  for (const { provider, id: model, name } of nativeDecisionsModels) {
+    if (!isProviderActive(provider) || !providerSupportsModel(provider, model)) continue;
+    if (isModelHiddenBulk(provider, model, null, "decisions")) continue;
+    if (shouldHidePaid(provider, model) || shouldHideByExposure(provider, model)) continue;
     models.push({
-      id: `${subqProvider}/${subqModel}`,
+      id: `${provider}/${model}`,
       object: "model",
       created: timestamp,
-      owned_by: subqProvider,
-      root: subqModel,
-      name: subqModelName,
+      owned_by: provider,
+      root: model,
+      name,
       type: "decisions",
       api_format: "systemone",
       supported_endpoints: ["decisions"],

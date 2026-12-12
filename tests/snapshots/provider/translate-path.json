@@ -5758,6 +5758,29 @@
       "stream": "https://api.nabh.cloud/v1/chat/completions"
     }
   },
+  "nace": {
+    "format": "systemone",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://console.nace.ai/v1/systemone",
+      "stream": "https://console.nace.ai/v1/systemone"
+    }
+  },
   "naga-ac": {
     "format": "openai",
     "headers": {
@@ -7482,6 +7505,29 @@
     "url": {
       "nonStream": "https://api.sarvam.ai/v1/chat/completions",
       "stream": "https://api.sarvam.ai/v1/chat/completions"
+    }
+  },
+  "scaledown": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Content-Type": "application/json",
+        "x-api-key": "<CRED>"
+      },
+      "nonStream": {
+        "Content-Type": "application/json",
+        "x-api-key": "<CRED>"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Content-Type": "application/json",
+        "x-api-key": "<CRED>"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.scaledown.ai/v1/chat/completions",
+      "stream": "https://api.scaledown.ai/v1/chat/completions"
     }
   },
   "scaleway": {

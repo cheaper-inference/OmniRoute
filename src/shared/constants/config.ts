@@ -75,6 +75,7 @@ export const PROVIDER_ENDPOINTS = {
   packycode: "https://cf.api.fan/v1/chat/completions",
   "closeai-proxy": "https://api.openai-proxy.org/v1/chat/completions",
   dmxapi: "https://www.dmxapi.cn/v1/chat/completions",
+  scaledown: "https://api.scaledown.ai/v1/chat/completions",
   seekai: "https://seekai.cc/v1/chat/completions",
   agentrouter: "https://agentrouter.org/v1/chat/completions",
   openrouter: "https://openrouter.ai/api/v1/chat/completions",
