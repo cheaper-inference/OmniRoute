@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Slider } from "@omniroute/ui-kit/slider";
 import {
@@ -101,6 +101,7 @@ export default function CacheSettingsTab() {
   const [embeddingOptions, setEmbeddingOptions] = useState<EmbeddingProviderOption[]>([]);
 
   // Test Connection State
+  const testRequestIdRef = useRef(0);
   const [testingConnection, setTestingConnection] = useState(false);
   const [testResult, setTestResult] = useState<{
     ok: boolean;
@@ -244,25 +245,31 @@ export default function CacheSettingsTab() {
 
   // Sync dimensions when model selection changes
   const handleModelChange = (modelIdOrRaw: string) => {
+    testRequestIdRef.current += 1;
+    setTestingConnection(false);
     setSemModel(modelIdOrRaw);
     const m = availableModelsForProvider.find(
       (item) => item.rawId === modelIdOrRaw || item.id === modelIdOrRaw
     );
-    if (m?.dimensions) {
-      setSemDimension(m.dimensions);
-    }
+    setSemDimension(m?.dimensions);
     setTestResult(null);
   };
 
   const handleProviderChange = (newProvider: string) => {
+    testRequestIdRef.current += 1;
+    setTestingConnection(false);
     setSemProvider(newProvider);
+    setSemBaseUrl("");
+    if (semApiKey === "********") {
+      setSemApiKey("");
+    }
     const provider = embeddingOptions.find((p) => p.id === newProvider);
     if (provider && provider.models.length > 0) {
       const firstModel = provider.models[0];
       setSemModel(firstModel.rawId || firstModel.id);
-      if (firstModel.dimensions) {
-        setSemDimension(firstModel.dimensions);
-      }
+      setSemDimension(firstModel.dimensions);
+    } else {
+      setSemDimension(undefined);
     }
     setTestResult(null);
   };
@@ -296,7 +303,15 @@ export default function CacheSettingsTab() {
         body: JSON.stringify(payload),
       });
 
-      if (!res.ok) throw new Error(`Save failed with status ${res.status}`);
+      if (!res.ok) {
+        const errBody = (await res.json().catch(() => null)) as { error?: unknown } | null;
+        const errText =
+          typeof errBody?.error === "string" && errBody.error.trim().length > 0
+            ? errBody.error.trim()
+            : null;
+        setSemMessage({ type: "error", text: errText || t("semanticCacheSaveFailed") });
+        return;
+      }
 
       setSemMessage({ type: "success", text: t("semanticCacheSaveSuccess") });
     } catch (err) {
@@ -309,6 +324,7 @@ export default function CacheSettingsTab() {
 
   // Test embedding connection
   const handleTestConnection = async () => {
+    const reqId = ++testRequestIdRef.current;
     setTestingConnection(true);
     setTestResult(null);
 
@@ -326,11 +342,18 @@ export default function CacheSettingsTab() {
       });
 
       const data = await res.json();
+      if (testRequestIdRef.current !== reqId) return;
+      if (data?.ok && typeof data.dimensions === "number" && data.dimensions > 0) {
+        setSemDimension(data.dimensions);
+      }
       setTestResult(data);
     } catch {
+      if (testRequestIdRef.current !== reqId) return;
       setTestResult({ ok: false, error: t("semanticCacheConnectionError") });
     } finally {
-      setTestingConnection(false);
+      if (testRequestIdRef.current === reqId) {
+        setTestingConnection(false);
+      }
     }
   };
 
