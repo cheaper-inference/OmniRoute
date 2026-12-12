@@ -186,6 +186,18 @@
       "provider": "Suodata palveluntarjoajan tunnuksen mukaan",
       "check": "Näytä, onko kiintiötä käytettävissä uudelle pyynnölle"
     },
+    "agy": {
+      "description": "Näytä kiintiö paikallisesti sisäänkirjautuneelle Antigravity CLI -tilille",
+      "json": "Kirjoita alkuperäisen kiintiön vastaukseksi JSON",
+      "error": {
+        "output": "Antigravitaatio tukee tekstiä ja JSON. Käytä --output json -tiedostoa JSON lle.",
+        "timeout_value": "Antigravitaatio vaatii positiivisen --timeout n millisekunneissa.",
+        "not_found": "Antigravitaatiota CLI (agy) ei löytynyt PATH. Asenna se https://antigravity.google/docs/cli/tutorial",
+        "timeout": "Antigravitaatiokiintiön haku aikakatkaistiin.",
+        "execution": "Ei voitu käynnistää agy käyttöä. {message}",
+        "signal": "agy käytön keskeytti {signal}."
+      }
+    },
     "logs": {
       "description": "Näytä pyyntökutsujen lokit",
       "limit": "Palautettavien lokimerkintöjen määrä (oletus: 100)",
@@ -1225,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "Kirjoita asetus vaikka OmniRoute toimii säilössä ja kohdetta ei ole asennettu isännästä",
+      "unknownTool": "Tuntematon työkalu: {tool}. Tuettu: {tools}.",
+      "unreadable": "Ei voitu lukea {path}: {reason}. Mitään ei muutettu. Korjaa tiedosto tai muokkaa sitä käsin.",
+      "failed": "Asiakaskokoonpanoa ei voitu päivittää: {reason}"
+    },
     "contexts": {
       "description": "Hallitse palvelinkonteksteja/profiileja (add, use, list, show, remove, rename, export, import)"
+    },
+    "disconnect": {
+      "description": "Osoita asiakas takaisin omalle palveluntarjoajalle ilman OmniRoute suorittamista (Claude Code, Codex)",
+      "alreadyDisconnected": "{tool} ei ole yhdistetty OmniRoute. Ei mitään muutettavaa.",
+      "done": "{tool} irrotettu OmniRoute:stä. Päivitetty: {files}",
+      "noBaseline": "Varmuuskopiota ennen OmniRoute ei löytynyt, joten OmniRoute asetukset poistettiin mieluummin kuin palautettiin.",
+      "direct": "{tool} käyttää nyt suoraan omaa kirjautumis- tai palveluntarjoajaavaimesi. Sen pyynnöt ohittavat OmniRoute:n budjetit, keskeiset käytännöt ja pyyntölokit, ja ne laskutetaan palveluntarjoajaltasi.",
+      "reconnectHint": "Vaihda takaisin suorittamalla: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "Hallitse CLI:n näyttökieltä",
@@ -1240,6 +1266,14 @@
       "unknown": "Tuntematon kielikoodi: {code}. Näet saatavilla olevat koodit suorittamalla komennon 'omniroute config lang list'.",
       "alreadySet": "Kieleksi on jo asetettu {code}.",
       "envHint": "Vinkki: voit myös asettaa ympäristössäsi muuttujan OMNIROUTE_LANG={code}."
+    },
+    "reconnect": {
+      "description": "Osoita asiakas takaisin OmniRoute asetuksilla, jotka on tallennettu sen ollessa yhteydessä (toimii OmniRoute pysäytettynä)",
+      "alreadyConnected": "{tool} on jo yhdistetty OmniRoute:hen. Ei mitään muutettavaa.",
+      "noSnapshot": "OmniRoute :hen yhdistetyn {tool} varmuuskopiota ei löytynyt. Yhdistä se uudelleen kojelaudasta (CLI Code) tai käyttämällä: omniroute config set {toolId}",
+      "done": "Yhdistetty {tool} uudelleen OmniRoute :hen {createdAt}:hen tallennetuilla asetuksilla. Päivitetty: {files}",
+      "missingKey": "{tool} lle ei löytynyt tallennettua OmniRoute avainta. Aseta OPENAI_API_KEY OmniRoute API -näppäimeen ennen sen käyttöä.",
+      "startHint": "Käynnistä OmniRoute ennen asiakkaan käyttöä: sen pyynnöt epäonnistuvat, kunnes yhdyskäytävä on tavoitettavissa."
     }
   },
   "completion": {
@@ -1287,7 +1321,15 @@
     "repair": "Asenna natiivit riippuvuudet uudelleen ajonaikaisen ympäristön hakemistoon",
     "repair_force": "Pakota uudelleenasennus, vaikka riippuvuudet olisivat kelvollisia",
     "clean": "Poista ajonaikaisen ympäristön hakemisto (vapauttaa levytilaa)",
-    "clean_yes": "Ohita vahvistus"
+    "clean_yes": "Ohita vahvistus",
+    "agy": {
+      "description": "Päivitä asennettu Antigravity CLI sen virallisella päivitysohjelmalla",
+      "error": {
+        "not_found": "Antigravitaatiota CLI (agy) ei löytynyt PATH. Asenna se ensin: https://antigravity.google/docs/cli/tutorial",
+        "execution": "Ei voitu suorittaa agy päivitystä: {message}",
+        "signal": "agy päivityksen keskeytti {signal}."
+      }
+    }
   },
   "repl": {
     "description": "Interaktiivinen monivaiheinen REPL LLM:n kanssa",

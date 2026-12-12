@@ -8,6 +8,7 @@ const BLOCKED_MUTATION_PREFIXES = [
   "/api/tunnels/cloudflared",
   "/api/tunnels/tailscale/install",
   "/api/local",
+  "/api/plugins/marketplace/install",
   "/api/vnc-session",
   "/api/system/version",
   "/api/version-manager/install",
@@ -17,7 +18,9 @@ const BLOCKED_MUTATION_PREFIXES = [
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
-const SERVICES_PREFIX = "/api/services";
+// Embedded service reads can invoke npm or persist data. The CLIProxyAPI
+// version check can contact GitHub even on a read.
+const BLOCKED_ALL_METHOD_PREFIXES = ["/api/services", "/api/version-manager/check-update"];
 
 function decodeStoreEditionPath(path: string): string | null {
   try {
@@ -52,22 +55,17 @@ function matchesSegmentPrefix(path: string, prefix: string): boolean {
   return path === prefix || path.startsWith(`${prefix}/`);
 }
 
-function isBlockedServicesPath(path: string): boolean {
-  return matchesSegmentPrefix(path, SERVICES_PREFIX);
-}
-
-function isBlockedMutationPath(path: string): boolean {
-  for (const prefix of BLOCKED_MUTATION_PREFIXES) {
+function matchesBlockedPrefix(path: string, prefixes: readonly string[]): boolean {
+  for (const prefix of prefixes) {
     if (matchesSegmentPrefix(path, prefix)) return true;
   }
   return false;
 }
 
 function isBlockedReading(path: string, methodIsSafe: boolean): boolean {
-  // Embedded service reads can invoke npm or create credentials and persist refreshed models.
-  if (isBlockedServicesPath(path)) return true;
+  if (matchesBlockedPrefix(path, BLOCKED_ALL_METHOD_PREFIXES)) return true;
   if (methodIsSafe) return false;
-  return isBlockedMutationPath(path);
+  return matchesBlockedPrefix(path, BLOCKED_MUTATION_PREFIXES);
 }
 
 export function isStoreEditionBlocked(path: string, method: string): boolean {

@@ -212,6 +212,9 @@ const nextConfig = {
     // macOS development only: avoid the EBADF spawn failures of Next's TypeScript
     // CLI and static-path worker (see scripts/build/macosDevWorkaround.mjs).
     ...macosDevExperimentalOverrides(),
+    // Load each route module on its first request instead of compiling all
+    // ~1,000 route entries on the main thread at server start (BOOT-CPU).
+    preloadEntriesOnStart: false,
     serverActions: {
       bodySizeLimit: process.env.OMNIROUTE_SERVER_ACTIONS_BODY_LIMIT || "50mb",
     },

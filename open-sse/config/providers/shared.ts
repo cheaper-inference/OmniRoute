@@ -497,11 +497,8 @@ export const CHAT_OPENAI_COMPAT_MODELS: Record<string, RegistryModel[]> = {
     "meta-llama/Llama-4-Scout-17B-16E-Instruct",
     "meta-llama/Llama-3.3-70B-Instruct",
   ]),
-  ovhcloud: buildModels([
-    "Meta-Llama-3_3-70B-Instruct",
-    "Qwen2.5-Coder-32B-Instruct",
-    "Mistral-Small-3.2-24B-Instruct-2506",
-  ]),
+  // https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/models (2026-12-10) omits Qwen2.5-Coder-32B-Instruct.
+  ovhcloud: buildModels(["Meta-Llama-3_3-70B-Instruct", "Mistral-Small-3.2-24B-Instruct-2506"]),
   // Offline seed from Baseten's supported-models table; live discovery is authoritative.
   baseten: [
     { id: "zai-org/GLM-5.3", name: "GLM 5.3", contextLength: 1048576 },

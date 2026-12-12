@@ -296,7 +296,7 @@ export const WEB_COOKIE_PROVIDERS = {
   "poe-web": {
     id: "poe-web",
     serviceKinds: ["llm"],
-    alias: "poe",
+    alias: "poe-web",
     name: "Poe Web (Subscription)",
     icon: "auto_awesome",
     color: "#6C3AED",

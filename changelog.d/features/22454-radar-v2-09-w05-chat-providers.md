@@ -1,0 +1,1 @@
+- **feat(providers):** add six OpenAI-compatible chat aggregators for manual API-key setup, with usage-risk notices.

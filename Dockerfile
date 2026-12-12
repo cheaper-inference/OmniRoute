@@ -282,9 +282,18 @@ WORKDIR /app
 # glibc 2.44-r25 and openssl 4.0.3-r8 from the pinned base. The Debian base stage does the same
 # with apt-get upgrade. apko writes every base package into /etc/apk/world with its exact version
 # (openssl-4.0-libcrypto=4.0.3-r8), and apk upgrade honours those pins, so they are dropped first.
+# apk.cgr.dev refused every package download for about two minutes on 2026-12-09 ("Permission
+# denied", an HTTP 403, with the index already loaded; Publish to Docker Hub run 48321531517), so
+# the upgrade and the install retry up to three times before the build fails.
 RUN sed -i 's/[=<>~].*$//' /etc/apk/world \
-  && apk upgrade --no-cache \
-  && apk add --no-cache nodejs-26 npm-12 libsecret libstdc++ ca-certificates-bundle tzdata \
+  && for attempt in 1 2 3; do \
+       apk upgrade --no-cache \
+         && apk add --no-cache nodejs-26 npm-12 libsecret libstdc++ ca-certificates-bundle tzdata \
+         && break; \
+       if [ "$attempt" = 3 ]; then exit 1; fi; \
+       echo "apk could not fetch packages (attempt $attempt of 3); retrying in 45 s" >&2; \
+       sleep 45; \
+     done \
   && addgroup -g 1000 node \
   && adduser -u 1000 -G node -h /home/node -s /bin/sh -D node \
   && node -e "const [a,b,c]=process.versions.node.split('.').map(Number); if (a<26 || (a===26 && (b<12 || (b===12 && c<1)))) { console.error('node ' + process.version + ' is below the 26.12.1 floor'); process.exit(1); } console.log('node', process.version);" \

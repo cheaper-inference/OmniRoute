@@ -82,8 +82,17 @@ const P = await import("../../src/shared/constants/providers.ts");
 // MartLLM adds one apikey/gateways entry (289 → 290).
 // W11 adds JamAI Base in apikey/coverage-jamaibase.ts (290 → 291).
 // Radar v2 plan 09 W01 adds seven API-key providers (291 → 298).
-// Radar v2 plan 09 W03 and W04 add four API-key providers (298 → 302).
-const APIKEY_PROVIDER_COUNT = 302;
+// Plan 05 W16 adds nine API-key providers (298 → 307).
+// Radar v2 plan 09 W02 adds eight API-key providers (307 → 315).
+// Plan 05 W17 adds nine API-key providers (315 → 324).
+// Plan 05 W18 adds four API-key providers; Bilibili uses the unauthenticated registry (324 → 328).
+// Plan 05 W19 adds nine registry-only API-key providers (328 → 337).
+// Plan 05 W20b adds Nace (337 → 338).
+// Plan 05 W20c adds ScaleDown in apikey/coverage-w20c.ts (338 → 339).
+// W15 (C2) adds six API-key providers (339 → 345).
+// Radar v2 plan 09 W05 adds six API-key providers (345 → 351).
+// Radar v2 plan 09 W03 and W04 add four API-key providers (351 → 355).
+const APIKEY_PROVIDER_COUNT = 355;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
@@ -125,10 +134,18 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
     ["specialty-media", "APIKEY_PROVIDERS_SPECIALTY"],
     ["coverage-n1", "APIKEY_PROVIDERS_COVERAGE_N1"],
     ["coverage-c1", "APIKEY_PROVIDERS_COVERAGE_C1"],
+    ["coverage-c2", "APIKEY_PROVIDERS_COVERAGE_C2"],
     ["coverage-n2", "APIKEY_PROVIDERS_COVERAGE_N2"],
+    ["coverage-n3", "APIKEY_PROVIDERS_COVERAGE_N3"],
+    ["coverage-c3", "APIKEY_PROVIDERS_COVERAGE_C3"],
+    ["coverage-n5", "APIKEY_PROVIDERS_COVERAGE_N5"],
     ["coverage-inferbase", "APIKEY_PROVIDERS_COVERAGE_INFERBASE"],
     ["coverage-jamaibase", "APIKEY_PROVIDERS_COVERAGE_JAMAIBASE"],
+    ["coverage-c4", "APIKEY_PROVIDERS_COVERAGE_C4"],
     ["radar-v2-09-w01", "APIKEY_PROVIDERS_RADAR_V2_09_W01"],
+    ["radar-v2-09-w02", "APIKEY_PROVIDERS_RADAR_V2_09_W02"],
+    ["coverage-w20c", "APIKEY_PROVIDERS_COVERAGE_W20C"],
+    ["radar-v2-09-w05", "APIKEY_PROVIDERS_RADAR_V2_09_W05"],
     ["radar-v2-09-w03", "APIKEY_PROVIDERS_RADAR_V2_09_W03"],
   ];
   let famTotal = 0;

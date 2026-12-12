@@ -22,6 +22,7 @@ import {
 } from "../../utils/emptyTurnRetry.ts";
 import { noteBufferedVerdictOutcome } from "./emptyTurnResilienceNotes.ts";
 import { hasTrustedEmptyTurn } from "../../utils/emptyTurnPolicy.ts";
+import { recordEmptyTurn } from "../../utils/emptyTurnStats.ts";
 import { STREAM_RECOVERY } from "../../config/constants.ts";
 
 type LoggerLike = {
@@ -101,6 +102,8 @@ export async function runEmptyTurnRetryLoop(
       notePass(deps, note, verdict);
       break;
     }
+    // Use the model ID threaded into the SSE transform for both counters.
+    recordEmptyTurn({ model: deps.model, source: "buffered_retry" });
     if (attempt >= maxRetries) {
       noteBudgetExhausted(deps, note, verdict);
       break;

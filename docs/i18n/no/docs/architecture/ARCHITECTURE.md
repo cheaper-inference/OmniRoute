@@ -13,7 +13,7 @@ Den tilbyr ett OpenAI-kompatibelt endepunkt (`/v1/*`) og ruter trafikk på tvers
 
 Kjernefunksjoner:
 
-- OpenAI-kompatibelt API-grensesnitt for CLI-verktøy (423 leverandører, 159 kjøringsmoduler)
+- OpenAI-kompatibelt API-grensesnitt for CLI-verktøy (477 leverandører, 159 kjøringsmoduler)
 - Oversettelse av forespørsler og svar på tvers av leverandørformater
 - Fallback for modellkombinasjoner (sekvens med flere modeller)
 - Strukturerte kombinasjonstrinn (`provider + model + connection`) med kjøretidsrekkefølge styrt av `compositeTiers`

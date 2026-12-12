@@ -85,6 +85,7 @@ This also applies to `/v1/messages` and `/v1/responses`.
 | `Idempotency-Key`        | Request   | Dedup key (5s window)                                                                                                                                                                                                                                                                                                                              |
 | `X-Request-Id`           | Request   | Alternative dedup key                                                                                                                                                                                                                                                                                                                              |
 | `x-omniroute-connection` | Request   | Pin a single-model request to one provider connection (account) by its id — see [Account pinning per request](#account-pinning-per-request)                                                                                                                                                                                                        |
+| `x-omniroute-priority`   | Request   | Set to `background` (case-insensitive) for work that can be deferred under local resource pressure. An omitted header or any other value uses interactive priority.                                                                                                                                                                                |
 | `X-OmniRoute-Cache`      | Response  | `HIT` or `MISS` (non-streaming)                                                                                                                                                                                                                                                                                                                    |
 | `X-OmniRoute-Idempotent` | Response  | `true` if deduplicated                                                                                                                                                                                                                                                                                                                             |
 | `X-OmniRoute-Progress`   | Response  | `enabled` if progress tracking on                                                                                                                                                                                                                                                                                                                  |
@@ -95,6 +96,12 @@ This also applies to `/v1/messages` and `/v1/responses`.
 | `X-OmniRoute-Decision`   | Response  | Routing trace: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` is the combo strategy, or `single` for a non-combo request) — always present on completion responses                                                                                                                                                                  |
 
 > Nginx note: if you rely on underscore headers (for example `x_session_id`), enable `underscores_in_headers on;`.
+
+Under high resource pressure, the gateway sheds background requests and interactive
+requests follow the usual admission rules. Under critical pressure, background
+requests are rejected without waiting for capacity. Background pressure responses
+return HTTP `503` with `error.code` set to `resource_pressure`, `error.reason` set to
+`background_shed`, and a `Retry-After` header.
 
 #### Account pinning per request
 
@@ -565,7 +572,10 @@ GET /v1/models?prefix=canonical    # only the full provider-id prefix
 | `canonical` | `claude/claude-sonnet-4-6`                                | One entry per model under the full provider-id prefix. Providers without a distinct alias (e.g. `antigravity/…`, `agy/…`) emit their single id here too, so nothing is lost. |
 
 A `dual`-mode mirror can also be recognised without the query parameter: it carries a `parent`
-field pointing at the primary id.
+field pointing at the primary id. Operator-defined metadata on an existing model (for example, its
+display name or token limits) applies to both rows when both forms are advertised. It does not
+change the published ids or the catalog's visibility rules. The response can still prefix duplicate
+display names to tell the rows apart.
 
 Clients that render a model picker should request `?prefix=alias` — this is what the
 [OmniCopilot VS Code extension](../guides/VSCODE-COPILOT.md) does.
@@ -1628,6 +1638,9 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 | `/api/modality-bridge/stats`         | GET        | In-memory `attempts`, successes/`bridged`, failures, cache hits, `totalLatencyMs`, `latencySamples`, sample-denominated `averageLatencyMs`, and last-use time (reset on restart; management auth)                                                                                                                                                                                            |
 | `/api/modality-bridge/video/runtime` | GET        | Strict trusted-loopback check before management auth/probe; sanitized FFmpeg/ffprobe availability and versions (no-store)                                                                                                                                                                                                                                                                    |
 | `/api/modality-bridge/video/extract` | POST       | Internal authenticated trusted-loopback byte broker; 50 MiB input, bounded queue/32 MiB output, `503` capacity, `499` disconnect, `504` deadline; not a public upload API                                                                                                                                                                                                                    |
+
+The management health response includes `resourcePressure` with the guard's severity and reason,
+the latest sampled memory ratios and PSI `avg10` values, sustained-sample counts, and effective thresholds.
 
 ### Video frame drill-down
 

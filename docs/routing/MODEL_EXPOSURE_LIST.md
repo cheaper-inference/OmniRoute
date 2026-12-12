@@ -86,7 +86,7 @@ Like the lists above, it only changes advertisement:
 
 ## Lean catalog (`leanCatalog`)
 
-A third opt-in boolean, `false` by default, for clients that choke on a long `/v1/models` list full
+An opt-in boolean, `false` by default, for clients that choke on a long `/v1/models` list full
 of synthetic variants (#9418, #13562). One switch applies, to the public listing only:
 
 - `hideAutoCombos` — the built-in `auto/*` combos are not advertised;
@@ -101,3 +101,18 @@ Your own combos stay in the list. Toggle it in **Settings → Routing → Models
 
 Like the other lists on this page it only changes advertisement: every hidden id still routes when
 sent explicitly, and the dashboard catalog (`GET /api/models/catalog`) is not narrowed.
+
+## Provider in model names (`catalogProviderInName`)
+
+An opt-in boolean, `false` by default, for clients that only show a model's `name` and so cannot
+tell which provider a row routes to (#20369, #4516). When it is `true`, every provider row's `name`
+in the public listing ends with ` · <Provider>`, for example `Claude Haiku 5.5 · OpenRouter`.
+This label needs the `MODEL_CATALOG_INCLUDE_NAMES` flag to be enabled, which is its default.
+When that flag is disabled, the listing removes `name` from every row, so the suffix does not
+appear even when `catalogProviderInName` is true.
+
+Toggle it in **Settings → Routing → Models API listing**, or with
+`PATCH /api/settings {"catalogProviderInName": true}`.
+
+The setting changes display names while preserving model IDs, routing and catalog filters.
+It can be enabled independently of `leanCatalog`.

@@ -2,10 +2,12 @@
 // Rebuild checks and submission for the OmniRoute DigitalOcean Marketplace 1-Click image.
 //
 // Env:
-//   VERSION                stable release (X.Y.Z or vX.Y.Z) for guard and submit
+//   VERSION                stable release (X.Y.Z or vX.Y.Z) for guard, snapshots, submit and verify
 //   IMAGE                  Docker repository for guard (default cheaperinference/omniroute)
 //   MANIFEST_PATH          Packer manifest file for manifest
-//   DIGITALOCEAN_API_TOKEN team API token for smoke and submit
+//   DIGITALOCEAN_API_TOKEN team API token for snapshots, smoke and submit
+//   SKIP_EXISTING          "true" skips building a version with an existing snapshot
+//   KEEP                   number of newest snapshots to keep off the review list (default 3)
 //   IMAGE_ID               numeric snapshot ID for smoke and submit
 //   REGION                 smoke Droplet region (default nyc3)
 //   SIZE                   smoke Droplet size (default s-2vcpu-4gb)
@@ -15,7 +17,7 @@
 //   REASON                 update reason for submit (default OmniRoute <version>)
 //   OS_VERSION             optional OS version for submit
 //   DRY_RUN                "true" prints the submit body without sending it
-//   GITHUB_OUTPUT          optional file for guard, manifest and submit outputs
+//   GITHUB_OUTPUT          optional file for command outputs
 //   GITHUB_STEP_SUMMARY    optional file for command results
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -25,7 +27,10 @@ import { fileURLToPath } from "node:url";
 
 const DEFAULT_IMAGE = "cheaperinference/omniroute";
 const DROPLETS_URL = "https://api.digitalocean.com/v2/droplets";
+const SNAPSHOTS_URL = "https://api.digitalocean.com/v2/snapshots?";
+const SNAPSHOT_PAGE_LIMIT = 10;
 const APPS_URL = "https://api.digitalocean.com/api/v1/vendor-portal/apps";
+const LISTING_URL = "https://marketplace.digitalocean.com/apps/omniroute";
 const REQUEST_TIMEOUT_MS = 15_000;
 const POLL_INTERVAL_MS = 5_000;
 const REVIEW_BLOCK_PATTERNS = [
@@ -157,6 +162,105 @@ function apiOptions(token, method, body) {
 function httpError(response, body, token) {
   const detail = shortDetail(body, token);
   return `HTTP ${response.status}${detail ? `: ${detail}` : ""}`;
+}
+
+export async function snapshots(env, { fetch = globalThis.fetch, log = console.log } = {}) {
+  const token = env.DIGITALOCEAN_API_TOKEN;
+  const version = normalizeVersion(env.VERSION);
+  const keepValue = env.KEEP ?? "3";
+  const keep = Number(keepValue);
+  try {
+    if (!token) throw new Error("DIGITALOCEAN_API_TOKEN is required for snapshots.");
+    if (!version) throw new Error("VERSION must be a stable X.Y.Z release.");
+    if (!/^\d+$/.test(keepValue) || !Number.isSafeInteger(keep) || keep < 1) {
+      throw new Error("KEEP must be an integer of at least 1.");
+    }
+
+    const teamSnapshots = [];
+    let url = `${SNAPSHOTS_URL}resource_type=droplet&per_page=200`;
+    for (let page = 0; page < SNAPSHOT_PAGE_LIMIT; page++) {
+      const response = await request(fetch, url, apiOptions(token, "GET"));
+      if (response.status !== 200) {
+        throw new Error(httpError(response, await response.text(), token));
+      }
+      const listing = await response.json();
+      if (!Array.isArray(listing?.snapshots)) throw new Error("Response has no snapshots array.");
+      for (const snapshot of listing.snapshots) {
+        if (typeof snapshot?.name === "string" && snapshot.name.startsWith("omniroute-")) {
+          teamSnapshots.push(snapshot);
+        }
+      }
+      const next = listing.links?.pages?.next;
+      if (typeof next !== "string" || !next.startsWith(SNAPSHOTS_URL)) break;
+      url = next;
+    }
+
+    teamSnapshots.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+    const found = teamSnapshots.find(({ name }) => name.startsWith(`omniroute-${version}-`));
+    const existing = shortDetail(found?.name, token);
+    const proceed = !(env.SKIP_EXISTING === "true" && found);
+    const older = teamSnapshots.slice(keep);
+    const overview =
+      `Found ${teamSnapshots.length} omniroute-* snapshots. Keeping the ${Math.min(keep, teamSnapshots.length)} newest (KEEP=${keep}). ` +
+      "Older snapshots are listed for manual review. This workflow never deletes snapshots.";
+    const result = report(
+      env,
+      log,
+      proceed ? "" : "notice",
+      proceed
+        ? overview
+        : `OmniRoute ${version} already has snapshot ${existing}. Skipping the build.`,
+      { proceed, existing, older_count: older.length }
+    );
+    const olderLines = older.map(
+      ({ name, id, created_at }) =>
+        `- ${shortDetail(name, token)} (ID ${shortDetail(id, token)}, created ${shortDetail(created_at, token)})`
+    );
+    return { ...result, summary: [overview, ...olderLines] };
+  } catch (error) {
+    return report(
+      env,
+      log,
+      "error",
+      `Could not list DigitalOcean snapshots. ${errorDetail(error, token)}`
+    );
+  }
+}
+
+export async function verify(env, { fetch = globalThis.fetch, log = console.log } = {}) {
+  const version = normalizeVersion(env.VERSION);
+  if (!version) return report(env, log, "error", "VERSION must be a stable X.Y.Z release.");
+  const token = env.DIGITALOCEAN_API_TOKEN;
+  try {
+    const response = await request(fetch, LISTING_URL);
+    const html = await response.text();
+    if (response.status !== 200) throw new Error(httpError(response, html, token));
+    const listedVersion =
+      /"custom_data":\{"version":"(\d+\.\d+\.\d+)"/.exec(html)?.[1] ??
+      /<strong>Version<\/strong>\s{0,20}(?:<!-- -->\s{0,20})?(\d+\.\d+\.\d+)/.exec(html)?.[1];
+    if (!listedVersion) throw new Error("Version not found in the listing.");
+
+    const current = listedVersion === version;
+    const message = `Marketplace listing shows OmniRoute ${listedVersion}`;
+    return report(
+      env,
+      log,
+      current ? "" : "warning",
+      current ? `${message}.` : `${message}, expected ${version}.`,
+      {
+        listed_version: listedVersion,
+        current,
+      }
+    );
+  } catch (error) {
+    return report(
+      env,
+      log,
+      "warning",
+      `Could not read the Marketplace listing version. ${errorDetail(error, token)}`,
+      { listed_version: "", current: false }
+    );
+  }
 }
 
 function smokeConfiguration(env) {
@@ -341,14 +445,19 @@ export async function submit(env, { fetch = globalThis.fetch, log = console.log 
   }
 }
 
-const commands = new Map(Object.entries({ guard, manifest, smoke, submit }));
+const commands = new Map(Object.entries({ guard, manifest, smoke, submit, snapshots, verify }));
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const env = process.env;
   const command = commands.get(process.argv[2]);
   const result = command
     ? await command(env)
-    : report(env, console.log, "error", "Expected a command: guard, manifest, smoke or submit.");
+    : report(
+        env,
+        console.log,
+        "error",
+        "Expected a command: guard, manifest, smoke, submit, snapshots or verify."
+      );
   if (env.GITHUB_OUTPUT) {
     const outputs = Object.entries(result.outputs).map(([key, value]) => `${key}=${value}\n`);
     fs.appendFileSync(env.GITHUB_OUTPUT, outputs.join(""));

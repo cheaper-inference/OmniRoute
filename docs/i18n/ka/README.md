@@ -1408,7 +1408,7 @@ Linux/systemd Quadlet-ის დაყენება.
   <tr><td nowrap><b>გაშვების გარემო</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x — 22.22.2-დან, ხოლო 24.x — 26.x-მდე). Bun 1.4.2 ფიქსირებულია მხოლოდ რამდენიმე build-სკრიპტისა და მაქსიმალურად თავსებადი გზის გასაშვებად; ის მხარდაჭერილი გაშვების გარემო არ არის</td></tr>
   <tr><td nowrap><b>ენა</b></td><td>TypeScript 6 აპლიკაციისა და სტრიმინგის ძრავისთვის (<code>src/</code> და <code>open-sse/</code>); <code>omniroute</code> CLI <code>bin/</code>-ში არის ES-მოდულის JavaScript</td></tr>
   <tr><td nowrap><b>ფრეიმვორკი</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, ვენდორირებული Keak CI UI Kit-ით (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>მონაცემთა ბაზა</b></td><td>SQLite WAL-ჟურნალირებით better-sqlite3-ის მეშვეობით, დრაივერის სარეზერვო ჯაჭვით — 178 მოდული <code>src/lib/db/</code>-ში, 269 მიგრაცია</td></tr>
+  <tr><td nowrap><b>მონაცემთა ბაზა</b></td><td>SQLite WAL-ჟურნალირებით better-sqlite3-ის მეშვეობით, დრაივერის სარეზერვო ჯაჭვით — 178 მოდული <code>src/lib/db/</code>-ში, 271 მიგრაცია</td></tr>
   <tr><td nowrap><b>მეხსიერება</b></td><td>SQLite FTS5 სრული ტექსტის ძიება + int8-კვანტიზებული ვექტორული ემბედინგები ტიპიზებული დეგრადაციით; Qdrant — არასავალდებულო</td></tr>
   <tr><td nowrap><b>სქემები</b></td><td>Zod 4 — API-ის კონტრაქტები და MCP ხელსაწყოების შემავალი/გამომავალი მონაცემების ვალიდაცია</td></tr>
   <tr><td nowrap><b>პროტოკოლები</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 ხელსაწყო) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 კლიენტთან თავსებადობით</td></tr>

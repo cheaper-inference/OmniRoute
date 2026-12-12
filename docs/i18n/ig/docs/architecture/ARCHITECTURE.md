@@ -13,7 +13,7 @@ OmniRoute bụ ọnụ ụzọ ntụgharị AI mpaghara na dashboard e wuru na N
 
 Ikike ndị bụ isi:
 
-- API dakọtara na OpenAI maka CLI/ngwaọrụ (423 ndị na-eweta ọrụ, 159 modul executor)
+- API dakọtara na OpenAI maka CLI/ngwaọrụ (477 ndị na-eweta ọrụ, 159 modul executor)
 - Ntụgharị arịrịọ/nzaghachi n’etiti usoro ndị na-eweta ọrụ
 - Fallback ngwakọta model (usoro ọtụtụ model)
 - Nzọụkwụ ngwakọta ahaziri ahazi (`provider + model + connection`) na nhazi oge n’oge ọsọ site na `compositeTiers`

@@ -89,6 +89,11 @@ import { isM365TierCapableProvider, normalizeM365TierValue, type M365TierValue }
 import ProviderTierField from "./ProviderTierField";
 import AgentrouterConsoleFields from "./AgentrouterConsoleFields";
 import CommandCodeZdrToggle from "./CommandCodeZdrToggle";
+import CacheControlPassthroughField from "./CacheControlPassthroughField";
+import {
+  hasOpenAIFormatCacheControl,
+  withConnectionCacheControlPassthrough,
+} from "./connectionCacheControlPassthrough";
 import { buildProviderValidateRequestBody } from "./providerValidateRequestBody";
 import { getVertexCredentialCopy } from "./vertexCredentialCopy";
 import QuotaScrapingFields, {
@@ -210,6 +215,7 @@ export default function EditConnectionModal({
     keepMidConversationSystem: connectionProviderSpecificData?.keepMidConversationSystem === true,
     strictChatHistory: connectionProviderSpecificData?.strictChatHistory === true,
     importFreeModelsOnly: connectionProviderSpecificData?.importFreeModelsOnly === true,
+    cacheControlPassthroughEnabled: hasOpenAIFormatCacheControl(connectionProviderSpecificData),
     commandCodeZdrEnabled: connectionProviderSpecificData?.zdrEnabled === true,
     tunnelId: stringField(connectionProviderSpecificData?.tunnelId),
     runtimeKey: "",
@@ -468,6 +474,9 @@ export default function EditConnectionModal({
           connection?.providerSpecificData?.keepMidConversationSystem === true,
         strictChatHistory: connection?.providerSpecificData?.strictChatHistory === true,
         importFreeModelsOnly: connection?.providerSpecificData?.importFreeModelsOnly === true,
+        cacheControlPassthroughEnabled: hasOpenAIFormatCacheControl(
+          connection.providerSpecificData
+        ),
         commandCodeZdrEnabled: connection.providerSpecificData?.zdrEnabled === true,
         tunnelId: stringField(connection.providerSpecificData?.tunnelId),
         runtimeKey: "",
@@ -847,6 +856,12 @@ export default function EditConnectionModal({
       }
       testModel.applyTo(updates.providerSpecificData);
       if (!credits.applyTo(updates.providerSpecificData)) return setSaveError(credits.error);
+      updates.providerSpecificData = withConnectionCacheControlPassthrough(
+        provider,
+        updates.providerSpecificData,
+        formData.cacheControlPassthroughEnabled,
+        connectionProviderSpecificData?.cache
+      );
       const error = (await onSave(updates)) as void | unknown;
       if (error) {
         setSaveError(typeof error === "string" ? error : t("failedSaveConnection"));
@@ -1010,6 +1025,13 @@ export default function EditConnectionModal({
           {requireUserLastMessageToggle}
           {keepMidConversationSystemToggle}
           {strictChatHistoryToggle}
+          <CacheControlPassthroughField
+            provider={provider}
+            enabled={formData.cacheControlPassthroughEnabled}
+            onChange={(enabled) =>
+              setFormData({ ...formData, cacheControlPassthroughEnabled: enabled })
+            }
+          />
           <CommandCodeZdrToggle
             provider={provider}
             checked={formData.commandCodeZdrEnabled}

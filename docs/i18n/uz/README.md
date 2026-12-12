@@ -1406,7 +1406,7 @@ OmniRoute [`package.json`](package.json) faylida `release/v3.8.55` uchun e’lon
   <tr><td nowrap><b>Ishlash muhiti</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x — 22.22.2 dan boshlab, 24.x — 26.x gacha). Bun 1.4.2 faqat ayrim build skriptlarini ishga tushirish va imkon qadar moslik yo‘lini ta’minlash uchun mahkamlangan; u qo‘llab-quvvatlanadigan ishlash muhiti emas</td></tr>
   <tr><td nowrap><b>Til</b></td><td>Ilova va oqimlash dvigateli uchun TypeScript 6 (<code>src/</code> va <code>open-sse/</code>); <code>omniroute</code> CLI dasturi <code>bin/</code> ichida ES-modul JavaScript tilida yozilgan</td></tr>
   <tr><td nowrap><b>Freymvork</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, vendorga kiritilgan Keak CI UI Kit (<code>packages/ui-kit</code>) bilan</td></tr>
-  <tr><td nowrap><b>Ma’lumotlar bazasi</b></td><td>better-sqlite3 orqali WAL jurnallashdan foydalanadigan SQLite, drayverlarning zaxira ketma-ketligi bilan — <code>src/lib/db/</code> ichida 178 ta modul, 269 ta migratsiya</td></tr>
+  <tr><td nowrap><b>Ma’lumotlar bazasi</b></td><td>better-sqlite3 orqali WAL jurnallashdan foydalanadigan SQLite, drayverlarning zaxira ketma-ketligi bilan — <code>src/lib/db/</code> ichida 178 ta modul, 271 ta migratsiya</td></tr>
   <tr><td nowrap><b>Xotira</b></td><td>SQLite FTS5 to‘liq matnli qidiruvi + tiplangan so‘nishga ega int8-kvantlangan vektorli embeddinglar; ixtiyoriy Qdrant</td></tr>
   <tr><td nowrap><b>Sxemalar</b></td><td>Zod 4 — API shartnomalari hamda MCP vositalari kirish/chiqishini tekshirish</td></tr>
   <tr><td nowrap><b>Protokollar</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 ta vosita) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 mijoz mosligi bilan</td></tr>

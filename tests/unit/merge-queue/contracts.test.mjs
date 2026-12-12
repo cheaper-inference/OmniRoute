@@ -531,7 +531,6 @@ test("protected-surface globs match instruction files at any depth only", () => 
     ".agents/skills/x/SKILL.md",
     ".claude/settings.json",
     "skills/omniroute/SKILL.md",
-    "config/quality/skill-templates/a.md",
     "llm.txt",
     "docs/i18n/ar/llm.txt",
     ".github/copilot-instructions.md",
@@ -542,6 +541,7 @@ test("protected-surface globs match instruction files at any depth only", () => 
     "src/app/page.tsx",
     "docs/AGENTS.md.bak",
     "skills/omniroute/README.md",
+    "config/quality/skill-templates/a.md",
     "notes/llm.txt.old",
     "MYAGENTS.md",
   ]) {
