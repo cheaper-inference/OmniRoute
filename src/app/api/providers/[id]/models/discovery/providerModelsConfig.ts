@@ -1,3 +1,4 @@
+import type { DiscoveryReconciliationRecorder } from "@/lib/providerModels/discoveryReconciliation";
 import { z } from "zod";
 import { getAntigravityModelsDiscoveryUrls } from "@omniroute/open-sse/config/antigravityUpstream.ts";
 import { isCheaperInferenceBatchVariant } from "@omniroute/open-sse/config/providers/registry/cheaperinference/modelPolicy.ts";
@@ -192,15 +193,20 @@ function parseLlmtrChatModels(data: unknown): Record<string, unknown>[] {
   });
 }
 
-export function parseRegistryModelsResponse(data: unknown): unknown[] {
+export function parseRegistryModelsResponse(
+  data: unknown,
+  reconciliation?: DiscoveryReconciliationRecorder
+): unknown[] {
   const response = data as { data?: unknown; models?: unknown } | null;
-  return Array.isArray(data)
+  const rows = Array.isArray(data)
     ? data
     : Array.isArray(response?.data)
       ? response.data
       : Array.isArray(response?.models)
         ? response.models
-        : [];
+        : null;
+  reconciliation?.reportPage(rows?.length ?? null);
+  return rows ?? [];
 }
 
 const CHEAPER_INFERENCE_SYNC_ENDPOINTS = new Set([
@@ -212,11 +218,19 @@ const cheaperInferenceModelsRowSchema = z.looseObject({
   supported_endpoints: z.array(z.unknown()).optional(),
 });
 
-export function parseCheaperInferenceModels(data: unknown): unknown[] {
-  return parseRegistryModelsResponse(data).flatMap((model) => {
+export function parseCheaperInferenceModels(
+  data: unknown,
+  reconciliation?: DiscoveryReconciliationRecorder
+): unknown[] {
+  const models = parseRegistryModelsResponse(data, reconciliation);
+  return models.flatMap((model) => {
     const parsed = cheaperInferenceModelsRowSchema.safeParse(model);
     if (!parsed.success) return [];
     const row = parsed.data;
+    const id =
+      toNonEmptyString(row.id) || toNonEmptyString(row.name) || toNonEmptyString(row.model);
+    if (!id) return [];
+    const batchVariant = isCheaperInferenceBatchVariant("cheaperinference", id);
     if (
       row.supported_endpoints &&
       !row.supported_endpoints.some(
@@ -225,13 +239,20 @@ export function parseCheaperInferenceModels(data: unknown): unknown[] {
           CHEAPER_INFERENCE_SYNC_ENDPOINTS.has(endpoint.trim().replace(/^[A-Za-z]+\s+/, ""))
       )
     ) {
+      const batchOnly =
+        batchVariant ||
+        (row.supported_endpoints.length > 0 &&
+          row.supported_endpoints.every(
+            (endpoint) =>
+              typeof endpoint === "string" && /\/(?:batch|batches)(?:\/|$)/i.test(endpoint)
+          ));
+      reconciliation?.exclude(
+        batchOnly ? "batch-api" : "unsupported-api-surface",
+        toNonEmptyString(row.id)
+      );
       return [];
     }
-    const id =
-      toNonEmptyString(row.id) || toNonEmptyString(row.name) || toNonEmptyString(row.model);
-    return id && isCheaperInferenceBatchVariant("cheaperinference", id)
-      ? [{ ...row, supportedInApi: true }]
-      : [model];
+    return batchVariant ? [{ ...row, supportedInApi: true }] : [model];
   });
 }
 
@@ -256,7 +277,8 @@ export type ProviderModelsConfigEntry = {
     token: string,
     connection?: ProviderModelsHeaderContext
   ) => Record<string, string>;
-  parseResponse: (data: any) => any;
+  parseResponse: (data: any, reconciliation?: DiscoveryReconciliationRecorder) => any;
+  reconcilesUpstreamRows?: boolean;
   /**
    * Page-numbered pagination: returns the next page URL derived from the current
    * one, or null on the last page. Without it only `nextPageToken` is followed.

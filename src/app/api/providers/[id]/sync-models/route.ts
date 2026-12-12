@@ -1,3 +1,4 @@
+import { readDiscoveryReconciliation } from "@/lib/providerModels/discoveryReconciliation";
 import { NextResponse } from "next/server";
 import { defaultLogger as log } from "@omniroute/open-sse/utils/logger";
 import { getCachedProviderConnectionById } from "@/lib/db/readCache";
@@ -636,6 +637,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
     const modelSource = toNonEmptyString(modelsData.source)?.toLowerCase() || "unknown";
     const modelWarning = toNonEmptyString(modelsData.warning);
+    const reconciliation = readDiscoveryReconciliation(modelsData.discoveryReconciliation);
+    const diagnostics = reconciliation ? { discoveryReconciliation: reconciliation } : {};
     // The reason of the failed discovery travels with the refusal: the operator
     // sees WHY the catalog could not be synced, not only that it was not.
     const modelCause = toNonEmptyString(modelsData.error);
@@ -668,6 +671,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         {
           error: responseError,
           source: modelSource,
+          ...diagnostics,
           ...(modelWarning ? { warning: modelWarning } : {}),
           ...(hasDiscoveryFailure ? { discoveryFailure } : {}),
         },
@@ -881,6 +885,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       provider: logProvider,
       mode,
       source: modelSource,
+      ...diagnostics,
       ...(modelsData.intentional === true ? { intentional: true } : {}),
       ...(modelWarning ? { warning: modelWarning } : {}),
       addedModelIds: modelIdsMissingFrom(catalogBefore, catalogAfter),

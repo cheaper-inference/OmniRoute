@@ -37,6 +37,56 @@ test("Cheaper Inference discovery keeps synchronous and legacy rows with their u
   );
 });
 
+test("Cheaper Inference explains excluded rows and exposes model IDs only when enabled", async () => {
+  const { createDiscoveryReconciliation } =
+    await import("../../src/lib/providerModels/discoveryReconciliation.ts");
+  const { parseCheaperInferenceModels } =
+    await import("../../src/app/api/providers/[id]/models/discovery/providerModelsConfig.ts");
+  const summary = createDiscoveryReconciliation(false);
+  const supportSummary = createDiscoveryReconciliation(true);
+  const rows = [
+    chat,
+    batch,
+    null,
+    { id: "fixture-image", supported_endpoints: ["POST /v1/images/generations"] },
+    { id: "https://example.invalid/?token=fixture", supported_endpoints: [] },
+  ];
+
+  for (const counter of [summary, supportSummary]) {
+    assert.deepEqual(parseCheaperInferenceModels({ data: rows }, counter), [chat]);
+    assert.deepEqual(parseCheaperInferenceModels({ data: [legacy] }, counter), [legacy]);
+  }
+
+  const expected = {
+    providerModelCount: 6,
+    discoveredModelCount: 2,
+    excludedByPolicy: { "batch-api": 1, "unsupported-api-surface": 2 },
+    unusableModelCount: 1,
+  };
+  assert.deepEqual(summary.result(2), expected);
+  assert.deepEqual(supportSummary.result(2), {
+    ...expected,
+    excludedModelIds: ["fixture-chat-batch", "fixture-image"],
+  });
+});
+
+test("generic discovery only reconciles arrays observed in upstream pages", async () => {
+  const { createDiscoveryReconciliation } =
+    await import("../../src/lib/providerModels/discoveryReconciliation.ts");
+  const { parseRegistryModelsResponse } =
+    await import("../../src/app/api/providers/[id]/models/discovery/providerModelsConfig.ts");
+  const counter = createDiscoveryReconciliation(false);
+  assert.deepEqual(parseRegistryModelsResponse({ models: [chat, null] }, counter), [chat, null]);
+  assert.deepEqual(counter.result(1), {
+    providerModelCount: 2,
+    discoveredModelCount: 1,
+    excludedByPolicy: {},
+    unusableModelCount: 1,
+  });
+  assert.deepEqual(parseRegistryModelsResponse({ unusualEnvelope: [] }, counter), []);
+  assert.equal(counter.result(1), null);
+});
+
 test("Cheaper Inference keeps a batch-suffixed id when fresh discovery allows it", async () => {
   const config = deriveConfigFromRegistryModelsUrl("cinf");
   assert.ok(config);
