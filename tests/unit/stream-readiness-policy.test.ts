@@ -460,3 +460,80 @@ test("does NOT bump small Codex GPT-6.x requests without a high effort tier", ()
   assert.equal(result.timeoutMs, 80_000);
   assert.deepEqual(result.reasons, ["base"]);
 });
+
+// #21744: a connection's declared `timeoutMs` is a promise about how long the target may take.
+// It raises the adaptive budget (floor); it never lowers it.
+test("raises the adaptive budget to a connection-declared timeout (#21744)", () => {
+  // Stock env: 25s base + 20s large_payload bump = 45s, clamped by the 180s max.
+  const input = {
+    baseTimeoutMs: 25_000,
+    maxTimeoutMs: 180_000,
+    provider: "openai-compatible-oMLX",
+    model: "local-model",
+    body: { messages: items(3), padding: "x".repeat(300_000) },
+  };
+
+  const undeclared = resolveStreamReadinessTimeout(input);
+  assert.equal(undeclared.timeoutMs, 45_000);
+  assert.ok(undeclared.reasons.includes("large_payload"));
+
+  const declared = resolveStreamReadinessTimeout({ ...input, declaredTimeoutMs: 120_000 });
+  assert.equal(declared.timeoutMs, 120_000);
+  assert.ok(declared.reasons.includes("declared_target_timeout"));
+  assert.ok(declared.reasons.includes("large_payload"));
+});
+
+test("a declared timeout above the max clamp also raises the clamp (#21744)", () => {
+  const result = resolveStreamReadinessTimeout({
+    baseTimeoutMs: 25_000,
+    maxTimeoutMs: 180_000,
+    provider: "openai",
+    model: "gpt-4.1",
+    body: { messages: items(3) },
+    declaredTimeoutMs: 600_000,
+  });
+
+  assert.equal(result.timeoutMs, 600_000);
+  assert.equal(result.maxTimeoutMs, 600_000);
+});
+
+test("a declared timeout below the adaptive budget never lowers it (#21744)", () => {
+  const result = resolveStreamReadinessTimeout({
+    baseTimeoutMs: 25_000,
+    provider: "openai",
+    model: "gpt-4.1",
+    body: { messages: items(401) },
+    declaredTimeoutMs: 10_000,
+  });
+
+  assert.equal(result.timeoutMs, 70_000);
+  assert.ok(!result.reasons.includes("declared_target_timeout"));
+});
+
+test("ignores an invalid declared timeout and keeps the readiness check disabled at zero (#21744)", () => {
+  const baseline = resolveStreamReadinessTimeout({
+    baseTimeoutMs: 25_000,
+    provider: "openai",
+    model: "gpt-4.1",
+    body: { messages: items(3) },
+  });
+  for (const declaredTimeoutMs of [undefined, 0, -5, Number.NaN, Number.POSITIVE_INFINITY]) {
+    const result = resolveStreamReadinessTimeout({
+      baseTimeoutMs: 25_000,
+      provider: "openai",
+      model: "gpt-4.1",
+      body: { messages: items(3) },
+      declaredTimeoutMs,
+    });
+    assert.deepEqual(result, baseline);
+  }
+
+  const disabled = resolveStreamReadinessTimeout({
+    baseTimeoutMs: 0,
+    provider: "openai",
+    model: "gpt-4.1",
+    declaredTimeoutMs: 180_000,
+  });
+  assert.equal(disabled.timeoutMs, 0);
+  assert.deepEqual(disabled.reasons, ["disabled"]);
+});
