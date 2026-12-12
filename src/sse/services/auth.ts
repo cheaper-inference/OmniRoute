@@ -1082,6 +1082,22 @@ function pickLowestPriority<T extends { priority?: number | null }>(connections:
  * @param {string} provider - Provider name
  * @param {string|null} excludeConnectionId - Connection ID to exclude (for retry with next account)
  */
+/**
+ * Whether a model lock keeps this connection out of selection. A short lock (remaining
+ * time within `bypassCeilingMs`) is passable when the caller allows it; 0 = never.
+ */
+function isModelLockBlocking(
+  provider: string,
+  connectionId: string,
+  model: string,
+  bypassCeilingMs: number
+): boolean {
+  if (!isModelLocked(provider, connectionId, model)) return false;
+  if (bypassCeilingMs <= 0) return true;
+  const remainingMs = getModelLockoutInfo(provider, connectionId, model)?.remainingMs ?? Infinity;
+  return remainingMs > bypassCeilingMs;
+}
+
 export async function getProviderCredentials(
   provider: string,
   excludeConnectionId: string | null = null,
@@ -1175,6 +1191,13 @@ export async function getProviderCredentials(
     }
 
     const allowSuppressedConnections = options.allowSuppressedConnections === true;
+    // A combo's same-model retry on its last target may pass only a SHORT model lock
+    // (the one its own transient failure just created). A longer declared reset (e.g. a
+    // 160h quota window) keeps blocking: the extra upstream call could not succeed.
+    const modelLockBypassCeilingMs =
+      options.allowModelLockedConnections === true
+        ? ((await getRuntimeProviderProfile(provider))?.baseCooldownMs ?? 0)
+        : 0;
     const allowRateLimitedConnections =
       allowSuppressedConnections || options.allowRateLimitedConnections === true;
     const bypassQuotaPolicy = options.bypassQuotaPolicy === true;
@@ -1593,7 +1616,7 @@ export async function getProviderCredentials(
         // Per-model lockout: if this specific model/family is locked on this connection, skip it
         if (
           requestedModel &&
-          (isModelLocked(provider, c.id, requestedModel) ||
+          (isModelLockBlocking(provider, c.id, requestedModel, modelLockBypassCeilingMs) ||
             isAlibabaModelFreeDrained(
               provider,
               c.providerSpecificData as Record<string, unknown>,

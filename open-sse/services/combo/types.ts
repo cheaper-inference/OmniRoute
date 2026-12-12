@@ -62,6 +62,11 @@ export type ComboLogger = {
 export type SingleModelTarget =
   | (ResolvedComboTarget & {
       allowRateLimitedConnection?: boolean;
+      /**
+       * Same-model retry on the LAST combo target: credential selection must not
+       * refuse the connection because the first failure locked this model.
+       */
+      allowModelLockedConnection?: boolean;
       effectiveComboStrategy?: string | null;
       modelAbortSignal?: AbortSignal | null;
       /** True when this target was selected via context-cache session pinning. */
