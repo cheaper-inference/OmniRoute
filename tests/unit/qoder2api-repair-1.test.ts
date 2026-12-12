@@ -32,13 +32,53 @@ const { shouldTripProviderBreakerForResult } =
 const { projectPublicErrorIdentifier } =
   await import("../../open-sse/utils/publicErrorIdentifiers.ts");
 const { translateRequest } = await import("../../open-sse/translator/index.ts");
-const { requiresQoderHttpTransport } = await import("../../open-sse/services/qoderCapabilities.ts");
+const { requiresQoderHttpTransport, hasQoderLegacyFunctions } =
+  await import("../../open-sse/services/qoderCapabilities.ts");
 const { validateProviderApiKey } = await import("../../src/lib/providers/validation.ts");
 const { getProviderRuntimeStatus } = await import("../../src/app/api/providers/[id]/test/route.ts");
 
 const PAT = "pt-qoder2api-repair-fixture";
 const ON = { qoder2apiMode: "passthrough" };
 const CONFIG_INVALID = "qoder2api_config_invalid";
+const GATEWAY_HOST = "gateway.qoder2api.test";
+const METADATA = { address: "169.254.169.254", family: 4 };
+
+/**
+ * Answer the metadata address for GATEWAY_HOST only, on both the callback lookup a socket makes
+ * and the promise lookup safeOutboundFetch makes; every other name keeps the real resolver, so
+ * unrelated background connections in this process are unaffected. Returns a restore function.
+ */
+function stubGatewayDns() {
+  const originalLookup = dns.lookup;
+  const originalPromiseLookup = dns.promises.lookup;
+  let lookups = 0;
+  (dns as { lookup: unknown }).lookup = (
+    hostname: string,
+    options: unknown,
+    callback: (err: null, address: unknown, family?: number) => void
+  ) => {
+    if (hostname !== GATEWAY_HOST) {
+      return (originalLookup as (...args: unknown[]) => void)(hostname, options, callback);
+    }
+    lookups++;
+    if ((options as { all?: boolean } | null)?.all) callback(null, [METADATA]);
+    else callback(null, METADATA.address, METADATA.family);
+  };
+  (dns.promises as { lookup: unknown }).lookup = async (hostname: string, options?: unknown) => {
+    if (hostname !== GATEWAY_HOST) {
+      return (originalPromiseLookup as (...args: unknown[]) => unknown)(hostname, options);
+    }
+    lookups++;
+    return [METADATA];
+  };
+  return {
+    lookups: () => lookups,
+    restore: () => {
+      (dns as { lookup: unknown }).lookup = originalLookup;
+      (dns.promises as { lookup: unknown }).lookup = originalPromiseLookup;
+    },
+  };
+}
 
 const sockets = new Set<import("node:net").Socket>();
 type Handler = (req: http.IncomingMessage, res: http.ServerResponse, body: string) => void;
@@ -124,19 +164,8 @@ test("the fetch-start budget still aborts a gateway that never sends headers", a
 
 test("a gateway name that resolves to a cloud-metadata address is refused at connect time", async () => {
   // The name passes the literal-host check; only its DNS answer is the metadata address.
-  process.env.QODER2API_URL = `http://gateway.qoder2api.test:${port}`;
-  const original = dns.lookup;
-  let lookups = 0;
-  (dns as { lookup: unknown }).lookup = (
-    _hostname: string,
-    options: unknown,
-    callback: (err: null, address: unknown, family?: number) => void
-  ) => {
-    lookups++;
-    const record = { address: "169.254.169.254", family: 4 };
-    if ((options as { all?: boolean } | null)?.all) callback(null, [record]);
-    else callback(null, record.address, record.family);
-  };
+  process.env.QODER2API_URL = `http://${GATEWAY_HOST}:${port}`;
+  const stub = stubGatewayDns();
   try {
     await assert.rejects(
       new Qoder2apiExecutor().execute({
@@ -151,9 +180,9 @@ test("a gateway name that resolves to a cloud-metadata address is refused at con
         /cloud-metadata/.test(String(err?.message))
     );
   } finally {
-    (dns as { lookup: unknown }).lookup = original;
+    stub.restore();
   }
-  assert.ok(lookups > 0, "the connection made its own lookup");
+  assert.ok(stub.lookups() > 0, "the connection made its own lookup");
   assert.equal(seen.length, 0, "nothing reached a listener");
 });
 
@@ -269,8 +298,8 @@ test("a legacy `functions` request skips an opted-in PAT and lands on a DashScop
   const forBody = (body: Record<string, unknown>) =>
     getProviderCredentials("qoder", null, both, "kimi-k3", {
       requireToolCalling: requiresQoderHttpTransport(body),
-      requireLegacyFunctions: Array.isArray(body.functions) && body.functions.length > 0,
-    } as never);
+      requireLegacyFunctions: hasQoderLegacyFunctions(body),
+    });
   assert.equal((await forBody(legacyBody))?.connectionId, dashscope.id);
   assert.equal((await forBody(toolBody))?.connectionId, opted.id);
 });
@@ -335,5 +364,92 @@ test("PAT validation for an opted-in connection asks the gateway, not qodercli",
     else process.env.QODER2API_KEY = previousKey;
     if (previousBin === undefined) delete process.env.CLI_QODER_BIN;
     else process.env.CLI_QODER_BIN = previousBin;
+  }
+});
+
+test("a legacy `functions` request with only opted-in connections still reaches the executor's 400", async () => {
+  await deleteProviderConnectionsByProvider("qoder");
+  const opted = await createProviderConnection({
+    provider: "qoder",
+    authType: "apikey",
+    name: "PAT via qoder2api",
+    apiKey: PAT,
+    isActive: true,
+    providerSpecificData: { authMode: "pat", transport: "qodercli", ...ON },
+  });
+  const dashscope = await createProviderConnection({
+    provider: "qoder",
+    authType: "apikey",
+    name: "DashScope key",
+    apiKey: "sk-dashscope-repair-fixture",
+    isActive: true,
+    providerSpecificData: {},
+  });
+  const options = { requireToolCalling: true, requireLegacyFunctions: true };
+  // Pool of only opted-in connections, and a request forced onto the opted-in one in a mixed pool.
+  const only = await getProviderCredentials("qoder", null, [opted.id], "kimi-k3", options);
+  assert.equal(only?.connectionId, opted.id);
+  const forced = await getProviderCredentials("qoder", null, null, "kimi-k3", {
+    ...options,
+    forcedConnectionId: opted.id,
+  });
+  assert.equal(forced?.connectionId, opted.id);
+  const unpinned = await getProviderCredentials("qoder", null, null, "kimi-k3", options);
+  assert.equal(unpinned?.connectionId, dashscope.id);
+
+  const { handleChat } = await import("../../src/sse/handlers/chat.ts");
+  const { flushProxyLogsSync } = await import("../../src/lib/proxyLogger.ts");
+  await deleteProviderConnectionsByProvider("qoder");
+  await createProviderConnection({
+    provider: "qoder",
+    authType: "apikey",
+    name: "PAT via qoder2api",
+    apiKey: PAT,
+    isActive: true,
+    providerSpecificData: { authMode: "pat", transport: "qodercli", ...ON },
+  });
+  process.env.QODER2API_URL = origin;
+  try {
+    const response = await handleChat(
+      new Request("http://localhost/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "qoder/kimi-k3",
+          stream: false,
+          messages: [{ role: "user", content: "Call lookup" }],
+          functions: [{ name: "lookup", parameters: { type: "object" } }],
+        }),
+      })
+    );
+    const text = await response.text();
+    assert.equal(response.status, 400, text);
+    assert.match(text, /tools/);
+    assert.equal(seen.length, 0, "nothing was sent to the gateway");
+  } finally {
+    flushProxyLogsSync();
+  }
+});
+
+test("the gateway health check refuses a name that resolves to a cloud-metadata address", async () => {
+  // safeOutboundFetch resolves the name first (dns.promises) and the connection re-checks its own
+  // lookup (dns.lookup); both answer the metadata address, so the key never leaves the process.
+  process.env.QODER2API_URL = `http://${GATEWAY_HOST}:${port}`;
+  const previousKey = process.env.QODER2API_KEY;
+  process.env.QODER2API_KEY = "gateway-key-fixture";
+  const stub = stubGatewayDns();
+  try {
+    const result = (await validateProviderApiKey({
+      provider: "qoder",
+      apiKey: PAT,
+      providerSpecificData: ON,
+    })) as { valid: boolean; securityBlocked?: boolean };
+    assert.equal(result.valid, false);
+    assert.equal(result.securityBlocked, true);
+    assert.equal(seen.length, 0, "the gateway key was never sent");
+  } finally {
+    stub.restore();
+    if (previousKey === undefined) delete process.env.QODER2API_KEY;
+    else process.env.QODER2API_KEY = previousKey;
   }
 });

@@ -345,8 +345,8 @@ cooldown. An unusable `QODER2API_URL` is reported as `qoder2api_config_invalid` 
 treated as local configuration: no cooldown and no circuit-breaker count. If a connection
 also sets `cliproxyapiMode` or `darioMode`, those routes take precedence. Requests that
 still use the legacy `functions` field skip opted-in connections and go to a DashScope key
-when the pool has one; a request pinned to an opted-in connection gets a 400 that asks for
-`tools` instead. A gateway host whose DNS answer is a cloud-metadata address is refused
+when the pool has one; when only opted-in connections are available (or the request is
+pinned to one), it gets a 400 that asks for `tools` instead. A gateway host whose DNS answer is a cloud-metadata address is refused
 when the connection is made.
 
 qoder2api is not an official Qoder client: it re-implements Qoder's request signing and

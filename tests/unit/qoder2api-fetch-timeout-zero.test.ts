@@ -4,9 +4,14 @@
 // once when open-sse/config/constants.ts loads.
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "qoder2api-timeout-zero-"));
+process.env.DATA_DIR = dataDir;
 process.env.FETCH_TIMEOUT_MS = "0";
 const { Qoder2apiExecutor } = await import("../../open-sse/executors/qoder2api.ts");
 
@@ -20,6 +25,7 @@ await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 test.after(() => {
   server.close();
   server.closeAllConnections();
+  fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
 test("FETCH_TIMEOUT_MS=0 means no fetch-start deadline, not an immediate abort", async () => {

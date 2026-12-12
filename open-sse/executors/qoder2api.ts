@@ -32,6 +32,7 @@ import { stripInternalBodyFields } from "../config/cliFingerprints.ts";
 import { QODER2API_CONFIG_INVALID_CODE } from "../config/constants.ts";
 import { isCloudMetadataHost } from "@/shared/network/outboundUrlGuard";
 import { getGuardedDispatcher } from "../utils/connectGuardDispatcher.ts";
+import { resolveFetchStartTimeout } from "../utils/fetchStartTimeoutPolicy.ts";
 import { canGuardDirectConnection } from "./dispatchPin.ts";
 import { hasQoderLegacyFunctions, liftLegacyHistory } from "../services/qoderCapabilities.ts";
 
@@ -247,7 +248,12 @@ export class Qoder2apiExecutor extends BaseExecutor {
     input.log?.info?.("QODER2API", `qoder2api → ${url} (model: ${String(wireModel)})`);
 
     const init = { method: "POST", headers, body: JSON.stringify(transformedBody) };
-    const response = await withFetchStartTimeout(this.getTimeoutMs(), url, input.signal, (signal) =>
+    // Same budget as BaseExecutor: FETCH_TIMEOUT_MS, capped for streaming requests.
+    const { timeoutMs } = resolveFetchStartTimeout({
+      baseTimeoutMs: this.getTimeoutMs(),
+      stream: input.stream,
+    });
+    const response = await withFetchStartTimeout(timeoutMs, url, input.signal, (signal) =>
       this.dispatchRequest(url, { ...init, signal }, input.credentials)
     );
     return { response, url, headers, transformedBody };
