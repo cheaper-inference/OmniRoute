@@ -41,6 +41,7 @@ import * as anysearchSearch from "./search/anysearchSearch.ts";
 import * as kimiSearch from "./search/kimiSearch.ts";
 import * as parallelSearch from "./search/parallelSearch.ts";
 import * as keenableSearch from "./search/keenableSearch.ts";
+import * as tinyfishSearch from "./search/tinyfishSearch.ts";
 import { AIMLAPI_SEARCH_PROVIDER_ID } from "../config/aimlapiToolbox.ts";
 import {
   buildAimlapiSearchRequest,
@@ -803,6 +804,7 @@ const requestBuilders: Record<string, SearchRequestBuilder> = {
   "anysearch-search": anysearchSearch.buildAnysearchSearchRequest,
   "parallel-search": parallelSearch.buildParallelSearchRequest,
   "keenable-search": keenableSearch.buildKeenableSearchRequest,
+  tinyfish: tinyfishSearch.buildTinyFishSearchRequest,
   [AIMLAPI_SEARCH_PROVIDER_ID]: buildAimlapiSearchRequest,
 };
 
@@ -1442,6 +1444,7 @@ const responseNormalizers: Record<string, SearchResponseNormalizer> = {
   // Keenable cannot express exclusions or several includes upstream; it filters its results.
   "keenable-search": (data, _query, _searchType, domainFilter) =>
     keenableSearch.normalizeKeenableSearchResponse(data, makeResult, domainFilter),
+  tinyfish: (data) => tinyfishSearch.normalizeTinyFishSearchResponse(data, makeResult),
   [AIMLAPI_SEARCH_PROVIDER_ID]: (data) => normalizeAimlapiSearchResponse(data, makeResult),
 };
 
