@@ -103,3 +103,22 @@ test("#5332 nvidia response includes document text when return_documents is omit
   );
   assert.equal(out.results[0].document.text, "a");
 });
+
+test("nvidia response rebuilds document text from the caller's documents", () => {
+  const cfg = getRerankProvider("nvidia");
+  // NVIDIA's ranking API answers `rankings: [{ index, logit }]`: no passage text comes back.
+  const data = {
+    id: "r1",
+    rankings: [
+      { index: 1, logit: -1.2 },
+      { index: 0, logit: -8 },
+    ],
+  };
+  const documents = ["a", { text: "b" }];
+
+  const out = transformResponseFromProvider(cfg, data, { documents });
+  assert.deepEqual(out.results.map((r) => r.document?.text), ["b", "a"]);
+
+  const bare = transformResponseFromProvider(cfg, data, { documents, return_documents: false });
+  assert.deepEqual(bare.results.map((r) => r.document), [undefined, undefined]);
+});
