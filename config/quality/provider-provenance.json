@@ -1384,7 +1384,8 @@
     "subq",
     "dothoosh",
     "llmtr",
-    "martllm"
+    "martllm",
+    "azure-speech"
   ],
   "factsByProvider": {
     "jan": {
