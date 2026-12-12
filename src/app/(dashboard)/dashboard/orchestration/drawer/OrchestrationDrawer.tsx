@@ -6,6 +6,8 @@ import Button from "@/shared/components/Button";
 import GuardedAction from "@/shared/components/GuardedAction";
 import { StatusDot } from "@/shared/components/flow/StatusDot";
 import { orchStateColor, type OrchNode, type OrchState } from "../model/orchestrationTypes";
+import type { ActivityItem } from "../model/activityInbox";
+import { ActivityDetails } from "./ActivityDetails";
 import { useDrawerDetail } from "./useDrawerDetail";
 import type { DrawerError, RepeatOutcome } from "./useDrawerDetail";
 import type { CloudAgentTask } from "@/lib/cloudAgent/types";
@@ -489,10 +491,16 @@ function useDrawerToast() {
 
 export function OrchestrationDrawer({
   node,
+  item,
+  stale,
+  onCancellationRequested,
   onClose,
   onActionDone,
 }: {
   node: OrchNode | null;
+  item?: ActivityItem;
+  stale?: boolean;
+  onCancellationRequested?: (key: string) => void;
   onClose: () => void;
   onActionDone: (newNodeId?: string) => void;
 }) {
@@ -515,6 +523,19 @@ export function OrchestrationDrawer({
   if (!node) return null;
   const state = node.state ?? "queued";
   const { ca, a2a } = narrowDetail(node, detail);
+  const readOnly =
+    stale ||
+    (item &&
+      (["cancel_requested", "blocked", "interrupted", "waiting_input"].includes(item.status) ||
+        (item.status === "cancelled" && state !== "cancelled") ||
+        isLoading ||
+        errorKind === "detail"));
+  const remoteCloud = !!(item && ca?.externalId);
+  const cancelAndTrack = async () => {
+    const accepted = await cancel();
+    if (accepted) onCancellationRequested?.(node.id);
+    return accepted;
+  };
   const showRepeat =
     node.source === "cloud-agent" || node.source === "a2a" || node.source === "conductor";
 
@@ -550,6 +571,11 @@ export function OrchestrationDrawer({
           t={t}
         />
 
+        {item && <ActivityDetails item={item} />}
+        {readOnly && <p className="text-sm text-text-muted">{t("inbox.readOnly")}</p>}
+        {canCancel && remoteCloud && (
+          <p className="text-sm text-text-muted">{t("inbox.remoteCancel")}</p>
+        )}
         <DrawerObjective node={node} ca={ca} a2a={a2a} t={t} />
         <Section title={t("drawerTimeline")}>
           <Timeline node={node} detail={detail} />
@@ -558,13 +584,19 @@ export function OrchestrationDrawer({
         <DrawerResult ca={ca} a2a={a2a} t={t} />
         <DrawerMemory a2a={a2a} t={t} />
         <DrawerActions
-          canApprove={canApprove}
-          canCancel={canCancel}
+          canApprove={
+            canApprove &&
+            (!item ||
+              (item.status === "waiting_approval" &&
+                ca?.status === "awaiting_approval" &&
+                remoteCloud))
+          }
+          canCancel={canCancel && !remoteCloud}
           showRepeat={showRepeat}
-          canRepeat={canRepeat}
-          busy={busy}
+          canRepeat={canRepeat && !readOnly}
+          busy={busy || !!readOnly}
           approve={approve}
-          cancel={cancel}
+          cancel={cancelAndTrack}
           repeat={repeat}
           onActionDone={onActionDone}
           onToast={showToast}

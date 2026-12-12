@@ -9,6 +9,8 @@ import { useLiveDashboard } from "@/hooks/useLiveDashboard";
 import type { CloudAgentTask } from "@/lib/cloudAgent/types";
 import type { A2ATask } from "@/lib/a2a/taskManager";
 import type { FleetSnapshot } from "@/lib/conductor/hubProxy";
+import { sourceActivities } from "../model/activityInbox";
+import { useActivityInbox } from "./useActivityInbox";
 import { fromCloudAgent } from "../model/fromCloudAgent";
 import { fromA2A } from "../model/fromA2A";
 import { fromConductor } from "../model/fromConductor";
@@ -116,6 +118,8 @@ export function useOrchestrationSnapshot() {
   // factory trips `react-hooks/purity`. Sampling `Date.now()` once per poll (inside
   // the effect, not during render) keeps `mergeSnapshot`'s staleness math correct
   // without either violation.
+  const activity = useActivityInbox();
+  const { ingest } = activity;
   const [raw, setRaw] = useState<Raw>(EMPTY_RAW);
   const [statuses, setStatuses] = useState<SourceStatus[]>([]);
   // Lazy initializer (not a literal 0) so the pre-first-poll render already has a
@@ -135,13 +139,29 @@ export function useOrchestrationSnapshot() {
   useEffect(() => {
     const controller = new AbortController();
 
+    let sequence = 0;
+    let applied = 0;
     const poll = async () => {
+      const request = ++sequence;
       const [ca, a2a, cond] = await Promise.allSettled([
         fetchJson<{ data: CloudAgentTask[] }>("/api/v1/agents/tasks?limit=100", controller.signal),
-        fetchJson<{ tasks: A2ATask[] }>("/api/a2a/tasks?limit=200", controller.signal),
+        fetchJson<{ tasks: A2ATask[]; inbox?: unknown }>(
+          "/api/a2a/tasks?limit=200&inbox=1",
+          controller.signal
+        ),
         fetchJson<FleetSnapshot>("/api/conductor/fleet", controller.signal),
       ]);
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted || request < applied) return;
+      applied = request;
+      // Never copy a previous user's stale slices into a new owner's inbox.
+      ingest(
+        a2a.status === "fulfilled" ? a2a.value.inbox : null,
+        sourceActivities({
+          cloudAgent: ca.status === "fulfilled" ? ca.value.data : [],
+          a2a: a2a.status === "fulfilled" ? a2a.value.tasks : [],
+          conductor: cond.status === "fulfilled" ? cond.value : EMPTY_RAW.conductor,
+        })
+      );
       const nowMs = Date.now();
       const nowIso = new Date(nowMs).toISOString();
 
@@ -169,7 +189,7 @@ export function useOrchestrationSnapshot() {
         debounceRef.current = null;
       }
     };
-  }, []);
+  }, [ingest]);
 
   const refetch = useCallback(() => {
     pollRef.current();
@@ -226,5 +246,22 @@ export function useOrchestrationSnapshot() {
     setStableSnapshot(snapshot);
   }
 
-  return { snapshot: stableSnapshot, isLoading, showCompleted, setShowCompleted, refetch };
+  // Inbox details remain reachable when the live graph caps or hides finished tasks.
+  const activityNodes = useMemo(
+    () => [
+      ...fromA2A(raw.a2a).nodes,
+      ...fromCloudAgent(raw.cloudAgent).nodes,
+      ...fromConductor(raw.conductor).nodes,
+    ],
+    [raw]
+  );
+  return {
+    snapshot: stableSnapshot,
+    isLoading,
+    showCompleted,
+    setShowCompleted,
+    refetch,
+    activity,
+    activityNodes,
+  };
 }

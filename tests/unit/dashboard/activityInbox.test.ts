@@ -1,0 +1,253 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { A2ATaskManager } from "../../../src/lib/a2a/taskManager.ts";
+import { on } from "../../../src/lib/events/eventBus.ts";
+import {
+  publishLauncherActivity,
+  readLauncherActivity,
+} from "../../../src/lib/orchestration/launcherActivity.ts";
+import { activitySchema, type Activity } from "../../../src/shared/orchestration/activity.ts";
+import {
+  activityGroups,
+  applyActivities,
+  blankInbox,
+  parseInbox,
+  sourceActivities,
+} from "../../../src/app/(dashboard)/dashboard/orchestration/model/activityInbox.ts";
+
+const owner = "a".repeat(32);
+const other = "b".repeat(32);
+const base = {
+  runId: "r1",
+  revision: 1,
+  project: "نمونه پروژه",
+  scheduled: false,
+  updatedAt: "2026-12-12T20:29:59.000Z",
+  status: "running",
+} as const;
+const event: Activity = { ...base, source: "launcher" };
+
+test("the A2A channel and poll share monotonically increasing revisions even in one tick", () => {
+  const manager = new A2ATaskManager(5, {
+    upsert: () => {},
+    appendEvent: () => {},
+    purge: () => 0,
+  });
+  const seen: number[] = [];
+  const off = on("agent.task.updated", (row) => seen.push(row.revision!));
+  try {
+    const task = manager.createTask(
+      { skill: "s", messages: [], metadata: { status: "blocked", reason: "denied" } },
+      owner
+    );
+    manager.updateTask(task.id, "working");
+    manager.cancelTask(task.id, owner);
+    assert.deepEqual(seen, [1, 2, 3]);
+    const rows = sourceActivities({
+      cloudAgent: [],
+      a2a: manager.listTasks({}, owner),
+      conductor: { offline: true, tasks: [], runners: [] },
+    });
+    assert.equal(rows[0].revision, 3);
+    assert.equal(rows[0].status, "cancelled");
+    assert.equal(rows[0].reason, undefined);
+    assert.throws(() => manager.updateTask(task.id, "completed"), /cancelled/);
+  } finally {
+    off();
+    manager.destroy();
+  }
+});
+
+test("one entry per source and run, one alert per meaningful change, late packets cannot revive cancellations", () => {
+  const start = applyActivities(blankInbox(owner), [event, event]);
+  assert.equal(start.items.length, 1);
+  assert.equal(start.notices, 0);
+  const denied = {
+    ...event,
+    revision: 2,
+    status: "blocked",
+    reason: "denied",
+    action: "read",
+    completedSteps: 2,
+  } as const;
+  const blocked = applyActivities(start, [denied, denied, { ...denied, revision: 3 }, event]);
+  assert.equal(blocked.notices, 1);
+  assert.equal(blocked.items[0].revision, 3);
+  assert.equal(blocked.items[0].denials, 2);
+  const changed = applyActivities(blocked, [{ ...denied, action: "write", revision: 4 }]);
+  assert.equal(changed.notices, 1);
+  assert.equal(changed.items[0].action, "write");
+  assert.equal(changed.items[0].completedSteps, 2);
+  const cancel = applyActivities(changed, [
+    { ...event, status: "cancel_requested", revision: 5 },
+    { ...event, status: "completed", revision: 6 },
+  ]);
+  assert.equal(cancel.items[0].status, "cancel_requested");
+  const done = applyActivities(cancel, [
+    { ...event, status: "cancelled", revision: 7 },
+    { ...event, status: "completed", revision: 8 },
+  ]);
+  assert.equal(done.items[0].status, "cancelled");
+  assert.equal(done.items[0].revision, 7);
+  assert.equal(applyActivities(done, [{ ...event, source: "a2a" }]).items.length, 2);
+  assert.doesNotMatch(JSON.stringify(done.audit), /نمونه|r1/);
+});
+
+test("day follows the last update in the chosen zone, filters combine without modifying work", () => {
+  const before = applyActivities(blankInbox(owner), [event]);
+  const after = applyActivities(before, [
+    { ...event, revision: 2, updatedAt: "2026-12-12T20:30:00.000Z" },
+    { ...event, runId: "next", scheduled: true },
+  ]);
+  const groups = activityGroups(after.items, {}, "Asia/Tehran");
+  assert.deepEqual(
+    groups.map((g) => g.day),
+    ["2026-12-13", "2026-12-12"]
+  );
+  assert.equal(activityGroups(after.items, {}, "UTC").length, 1);
+  assert.deepEqual(
+    activityGroups(
+      after.items,
+      { project: event.project, source: "launcher", status: "running", schedule: "scheduled" },
+      "UTC"
+    )[0].items.map((i) => i.runId),
+    ["next"]
+  );
+  assert.equal(after.items.length, 2);
+});
+
+test("no-change watches stay silent, failures remain visible and quiet mode suppresses notifications", () => {
+  const result = { ...event, status: "completed", scheduled: true, noChange: true } as const;
+  const clean = applyActivities(blankInbox(owner), [result]);
+  assert.equal(clean.notices, 0);
+  assert.equal(clean.items[0].unread, false);
+  const failed = applyActivities(clean, [{ ...result, runId: "other", status: "failed" }]);
+  assert.equal(failed.notices, 1);
+  const waiting = applyActivities({ ...failed, quiet: true }, [
+    { ...event, runId: "question", status: "waiting_input" },
+  ]);
+  assert.equal(waiting.notices, 0);
+  assert.equal(waiting.items.find((i) => i.runId === "question")?.unread, true);
+});
+
+test("owners never share marks even with matching project and run IDs, unknown content is excluded", () => {
+  const inbox = applyActivities(blankInbox(owner), [event]);
+  inbox.items[0].pinned = true;
+  inbox.items[0].unread = false;
+  const serialized = JSON.stringify(inbox);
+  assert.equal(parseInbox(owner, serialized).items[0].pinned, true);
+  assert.equal(parseInbox(owner, serialized).items[0].unread, false);
+  assert.equal(parseInbox(other, serialized).items.length, 0);
+  assert.equal(parseInbox(owner, "{").items.length, 0);
+  assert.equal(activitySchema.safeParse({ ...event, reason: "raw question" }).success, false);
+  assert.equal(activitySchema.safeParse({ ...event, project: "C:\\private" }).success, false);
+});
+
+test("only validated, owner-matched private launcher snapshots reach the UI", () => {
+  const dir = mkdtempSync(join(tmpdir(), "inbox-"));
+  try {
+    publishLauncherActivity(dir, owner, { ...base, status: "waiting_input" });
+    publishLauncherActivity(dir, owner, base);
+    assert.equal(readLauncherActivity(dir, owner)[0].status, "waiting_input");
+    assert.deepEqual(readLauncherActivity(dir, other), []);
+    assert.throws(() => publishLauncherActivity(dir, owner, { ...base, question: "private" }));
+    assert.throws(() => publishLauncherActivity(dir, "../other", base));
+    const file = join(dir, "launch", "activity", owner + ".json");
+    const raw = JSON.parse(readFileSync(file, "utf8"));
+    assert.equal(raw.events.length, 1);
+    writeFileSync(file, JSON.stringify({ ...raw, owner: other }), "utf8");
+    assert.throws(() => readLauncherActivity(dir, owner));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("an unconfirmed remote stop stays pending and unknown transport errors carry no invented explanation", () => {
+  const rows = sourceActivities({
+    a2a: [],
+    cloudAgent: [
+      {
+        id: "remote",
+        externalId: "worker",
+        providerId: "devin",
+        status: "cancelled",
+        prompt: "private prompt",
+        activities: [],
+        source: { repoName: "service", repoUrl: "https://example.invalid/service" },
+        options: {},
+        updatedAt: base.updatedAt,
+        createdAt: base.updatedAt,
+      },
+    ],
+    conductor: {
+      offline: false,
+      runners: [],
+      tasks: [
+        {
+          id: "stream",
+          status: "stopped",
+          mode: "agent",
+          runner: null,
+          repo: "https://example.invalid/org/service.git",
+          branch: null,
+          summary: null,
+          error: "private error",
+          updated_at: base.updatedAt,
+        },
+      ],
+    },
+  });
+  assert.deepEqual(
+    rows.map((row) => row.status),
+    ["cancel_requested", "interrupted"]
+  );
+  assert.deepEqual(
+    rows.map((row) => row.project),
+    ["service", "service"]
+  );
+  assert.doesNotMatch(JSON.stringify(rows), /private|denied|https/);
+});
+
+test("a standalone launcher can publish privately from outside the checkout and retain repeated denials", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const dir = mkdtempSync(join(tmpdir(), "standalone-inbox-"));
+  try {
+    const moduleUrl = new URL("../../../src/lib/orchestration/launcherActivity.ts", import.meta.url)
+      .href;
+    const run = spawnSync(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        [
+          "const {publishLauncherActivity}=await import(process.env.ACTIVITY_MODULE)",
+          "const base=JSON.parse(process.env.FIXTURE)",
+          'for(const revision of [1,2]) publishLauncherActivity(process.cwd(),process.env.OWNER,{...base,status:"blocked",reason:"denied",action:"read",revision})',
+        ].join("\n"),
+      ],
+      {
+        cwd: dir,
+        env: {
+          ...process.env,
+          PATH: "",
+          OWNER: owner,
+          FIXTURE: JSON.stringify(base),
+          ACTIVITY_MODULE: moduleUrl,
+        },
+        encoding: "utf8",
+        timeout: 10000,
+      }
+    );
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(run.stdout, "");
+    const events = readLauncherActivity(dir, owner);
+    assert.equal(events.length, 1);
+    assert.equal(events[0].denials, 2);
+    assert.equal(events[0].revision, 2);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

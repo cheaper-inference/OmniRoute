@@ -1,0 +1,1 @@
+- **feat(dashboard):** The Activity tab groups tasks by project and day, explains interruptions and keeps read state private to the signed-in user. ([#22731](https://github.com/cheaper-inference/OmniRoute/pull/22731) — thanks @KiaroSama)

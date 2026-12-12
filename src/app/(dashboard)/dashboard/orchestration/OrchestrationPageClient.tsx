@@ -4,9 +4,12 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { PageHeader } from "@omniroute/ui-kit/page-header";
 import { Tabs, TabsList, TabsTrigger } from "@omniroute/ui-kit/tabs";
+import { isOutstanding } from "@/shared/orchestration/activity";
 import { useLiveComboStatus } from "@/hooks/useLiveDashboard";
 import { useProviderBreakerHealth } from "@/hooks/useProviderBreakerHealth";
 import { useOrchestrationSnapshot } from "./hooks/useOrchestrationSnapshot";
+import { activityKey } from "./model/activityInbox";
+import { ActivityTab } from "./tabs/ActivityTab";
 import { AgentsTab } from "./tabs/AgentsTab";
 import { RoutingTab } from "./tabs/RoutingTab";
 import { OverviewTab } from "./tabs/OverviewTab";
@@ -19,7 +22,7 @@ import type { OrchFilter } from "./model/filterSnapshot";
 import { ORCH_STATES } from "./model/orchestrationTypes";
 import type { OrchSource, OrchState } from "./model/orchestrationTypes";
 
-const TABS = ["agents", "routing", "overview", "history"] as const;
+const TABS = ["agents", "routing", "overview", "history", "activity"] as const;
 type Tab = (typeof TABS)[number];
 
 const VALID_STATES: ReadonlySet<OrchState> = new Set(ORCH_STATES);
@@ -30,6 +33,7 @@ const TAB_KEY: Record<Tab, string> = {
   routing: "tabRouting",
   overview: "tabOverview",
   history: "tabHistory",
+  activity: "tabActivity",
 };
 
 /**
@@ -103,7 +107,14 @@ export default function OrchestrationPageClient() {
   const tSidebar = useTranslations("sidebar");
   const { tab, nodeId, filter, collapsed, setParams } = useOrchUrlState();
 
-  const { snapshot, showCompleted, setShowCompleted, refetch } = useOrchestrationSnapshot();
+  const {
+    snapshot,
+    showCompleted,
+    setShowCompleted,
+    refetch,
+    activity,
+    activityNodes = [],
+  } = useOrchestrationSnapshot();
   const { comboEvents, activeCombos, isConnected } = useLiveComboStatus();
   const { providerHealth, connectionHealth } = useProviderBreakerHealth();
 
@@ -127,7 +138,11 @@ export default function OrchestrationPageClient() {
     [setParams]
   );
 
-  const selectedNode = nodeId ? (snapshot.nodes.find((n) => n.id === nodeId) ?? null) : null;
+  const nodes = tab === "activity" ? activityNodes : snapshot.nodes;
+  const selectedNode = nodeId ? (nodes.find((n) => n.id === nodeId) ?? null) : null;
+  const current = activity?.inbox.items.find((item) => activityKey(item) === nodeId);
+  const busy = activity?.inbox.items.some((item) => isOutstanding(item.status));
+  const source = snapshot.sources.find((s) => s.source === selectedNode?.source);
   const onNodeClick = (id: string) =>
     id.startsWith("overflow:")
       ? setParams({ tab: "overview", node: null })
@@ -139,13 +154,20 @@ export default function OrchestrationPageClient() {
   // active (it is a fixed overlay with an `inset-0` backdrop that would otherwise sit on top of
   // the History grid, including on a deep link like `?tab=history&node=<id>`).
   const onSelectTab = useCallback(
-    (tb: Tab) => setParams(tb === "history" ? { tab: tb, node: null } : { tab: tb }),
+    (tb: Tab) =>
+      setParams(tb === "history" || tb === "activity" ? { tab: tb, node: null } : { tab: tb }),
     [setParams]
   );
 
   return (
-    <div className="flex flex-col h-[calc(100dvh-6rem)] min-h-[480px] p-4 gap-3">
+    <div
+      data-desktop-busy={busy ? "true" : undefined}
+      className="flex flex-col h-[calc(100dvh-6rem)] min-h-[480px] p-4 gap-3"
+    >
       <PageHeader compact title={tSidebar("orchestration")} />
+      <div role="status" className="text-xs text-text-muted empty:hidden">
+        {!!activity?.inbox.notices && t("inbox.notices", { count: activity.inbox.notices })}
+      </div>
       <TabList tab={tab} t={t} onSelect={onSelectTab} />
       <div className="flex-1 min-h-0 flex flex-col gap-2">
         {(tab === "agents" || tab === "overview") && (
@@ -182,6 +204,14 @@ export default function OrchestrationPageClient() {
             />
           )}
           {tab === "history" && <HistoryTab />}
+          {tab === "activity" && activity && (
+            <ActivityTab
+              key={activity.inbox.owner}
+              {...activity}
+              onOpen={onNodeClick}
+              available={new Set(activityNodes.map((node) => node.id))}
+            />
+          )}
         </div>
       </div>
       {/* A successful repeat hands back the CANVAS id of the task it created: refetch, then
@@ -192,6 +222,9 @@ export default function OrchestrationPageClient() {
       {tab !== "history" && (
         <OrchestrationDrawer
           node={selectedNode}
+          item={current}
+          stale={!!source && (!source.ok || source.offline)}
+          onCancellationRequested={activity?.requestCancellation}
           onClose={closeDrawer}
           onActionDone={onActionDone}
         />
