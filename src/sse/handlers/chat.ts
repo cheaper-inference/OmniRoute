@@ -28,6 +28,7 @@ import { resolveClientApiKey } from "../services/clientApiKeyResolver";
 import {
   getRuntimeProviderProfile,
   clearModelLock,
+  clearModelLockExemptingUpstreamResets,
   lockModel,
   recordModelLockoutFailure,
   isDailyQuotaExhausted,
@@ -1589,6 +1590,38 @@ function readEmptyStreamSiblingRecoveryFlag(): boolean {
   }
 }
 
+/** #21849: off by default; see settleLockoutsAfterSuccess. */
+const UPSTREAM_RESET_LOCKOUT_GUARD_FLAG = "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED";
+
+/**
+ * Success path for model lockouts and quota health. With UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED off (the
+ * default), every success clears the model lockout and marks quota healthy, as before. On, a
+ * success does not prove a rate/quota window reopened, since walls routinely let small or
+ * test-shaped requests through while still rejecting real traffic:
+ * (A) a lockout whose cooldown IS a verified upstream reset declaration (Retry-After /
+ *     X-RateLimit-Reset / RetryInfo) stays until its declared instant; every other lockout
+ *     clears exactly as before;
+ * (B) an internal live-test probe (the model/combo/connection test routes self-loop through
+ *     this handler with the self-hop-vouched internal-test mark) proves the credential
+ *     answers, not that quota is healthy: it clears no lockout and never marks quota healthy,
+ *     the same ruling the test routes apply to a future rate_limited_until.
+ */
+function settleLockoutsAfterSuccess(
+  provider: string,
+  connectionId: string,
+  model: string | null | undefined,
+  headers: Parameters<typeof trustedInternalTestMark>[0] | undefined
+): void {
+  if (!isFeatureFlagEnabled(UPSTREAM_RESET_LOCKOUT_GUARD_FLAG)) {
+    clearModelLock(provider, connectionId, model);
+    markQuotaHealthy(connectionId);
+    return;
+  }
+  if (trustedInternalTestMark(headers) !== null) return;
+  clearModelLockExemptingUpstreamResets(provider, connectionId, model);
+  markQuotaHealthy(connectionId);
+}
+
 /** Handle one resolved model through gates, credentials, and retry/fallback. */
 async function handleSingleModelChat(
   body: any,
@@ -2574,8 +2607,7 @@ async function handleSingleModelChat(
       const servedConnectionId = refreshedCredentials?.connectionId || credentials.connectionId;
       if (result.success) {
         if (isCodexResponseCurrent(result.response, true)) {
-          clearModelLock(provider, servedConnectionId, model);
-          markQuotaHealthy(servedConnectionId);
+          settleLockoutsAfterSuccess(provider, servedConnectionId, model, request?.headers);
         }
         // Acquired probes were settled inside execute(); other successes settle here or in combo.
         if (
