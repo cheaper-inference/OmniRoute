@@ -391,6 +391,36 @@ export function getCodexClientVersionFromHeaders(
 }
 
 /**
+ * `minimal_client_version` per Codex model, from openai/codex
+ * codex-rs/models-manager/models.json. The backend answers a request whose
+ * `Version` header is below the requested model's floor with
+ * `400 model_not_in_accessible_catalog` — the same body it returns when the
+ * account cannot use the model — so announcing too low reads as an entitlement
+ * problem (#22287).
+ *
+ * Entries below the current pin are inert (the floor never lowers a version), so
+ * this list only needs the models the shipped pin does not already clear; it is
+ * a lower bound, never a replacement for keeping the pin current.
+ */
+export const CODEX_MODEL_MIN_CLIENT_VERSIONS: Readonly<Record<string, string>> = {
+  "gpt-6.2-sol": "0.166.0",
+  "gpt-6.2-astra": "0.166.0",
+};
+
+/** The floor a Codex model declares, or null when nothing is known about it. */
+export function getCodexModelMinClientVersion(model?: string | null): string | null {
+  if (typeof model !== "string") return null;
+  return CODEX_MODEL_MIN_CLIENT_VERSIONS[model.trim().toLowerCase()] ?? null;
+}
+
+/** Raise a version OmniRoute chose for itself to the model floor, never lower it. */
+function raiseToModelFloor(version: string, model?: string | null): string {
+  const floor = getCodexModelMinClientVersion(model);
+  if (!floor || !CODEX_DOTTED_TRIPLE_PATTERN.test(version)) return version;
+  return compareDottedTriple(version, floor) < 0 ? floor : version;
+}
+
+/**
  * The version to advertise on the chatgpt.com/backend-api inference face.
  *
  * Precedence, highest first:
@@ -406,15 +436,21 @@ export function getCodexClientVersionFromHeaders(
  * locking operators out of a model their own CLI supports. Step 1 was added
  * later so an operator can force one advertised version regardless of what the
  * caller sends.
+ *
+ * Layers 1 and 3-5 are versions OmniRoute picks on its own, so each is floored
+ * by the requested model's `minimal_client_version`: advertising a lower one is
+ * a guaranteed 400. A caller-supplied version is evidence of the client actually
+ * running and is forwarded verbatim.
  */
 export function resolveCodexAdvertisedVersion(
-  clientHeaders?: Record<string, string> | null
+  clientHeaders?: Record<string, string> | null,
+  model?: string | null
 ): string {
-  return (
-    getCliVersionOverride("codex") ||
-    getCodexClientVersionFromHeaders(clientHeaders) ||
-    getCodexClientVersion()
-  );
+  const settingsVersion = getCliVersionOverride("codex");
+  if (settingsVersion) return raiseToModelFloor(settingsVersion, model);
+  const callerVersion = getCodexClientVersionFromHeaders(clientHeaders);
+  if (callerVersion) return callerVersion;
+  return raiseToModelFloor(getCodexClientVersion(), model);
 }
 
 export function getCodexUserAgent(versionOverride?: string | null): string {

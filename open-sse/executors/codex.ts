@@ -1287,7 +1287,10 @@ export class CodexExecutor extends BaseExecutor {
     // version (e.g. "The 'gpt-6-astra' model requires a newer version of Codex"),
     // so a hardcoded value silently rots whenever the user upgrades their CLI.
     // Falls back to the configured/default version when the caller sends none.
-    const clientVersion = resolveCodexAdvertisedVersion(clientHeaders);
+    const clientVersion = resolveCodexAdvertisedVersion(
+      clientHeaders,
+      getCodexUpstreamModel(model)
+    );
     headers.Version = clientVersion;
     setUserAgentHeader(headers, getCodexUserAgent(clientVersion));
 
