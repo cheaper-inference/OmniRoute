@@ -111,3 +111,83 @@ test("parseUpstreamError still surfaces OpenAI-shaped error.message", async () =
   assert.equal(parsed.errorCode, "insufficient_quota");
   assert.equal(parsed.errorType, "insufficient_quota");
 });
+
+test("extractJsonErrorFields summarizes a FastAPI/Pydantic array detail as msg (loc)", () => {
+  const fields = extractJsonErrorFields({
+    detail: [
+      {
+        loc: ["body", "messages", 0, "role"],
+        msg: "Input should be 'user' or 'assistant'",
+        type: "literal_error",
+      },
+      {
+        loc: ["body", "temperature"],
+        msg: "Input should be less than or equal to 2",
+        type: "less_than_equal",
+      },
+    ],
+  });
+  assert.equal(
+    fields.message,
+    "Input should be 'user' or 'assistant' (body.messages.0.role); " +
+      "Input should be less than or equal to 2 (body.temperature)"
+  );
+});
+
+test("extractJsonErrorFields reads an array detail entry without loc", () => {
+  const fields = extractJsonErrorFields({ detail: [{ msg: "Request body is invalid" }] });
+  assert.equal(fields.message, "Request body is invalid");
+});
+
+test("extractJsonErrorFields falls back to a Pydantic type when the entry has no msg", () => {
+  const fields = extractJsonErrorFields({ detail: [{ loc: ["query", "limit"], type: "missing" }] });
+  assert.equal(fields.message, "missing (query.limit)");
+});
+
+test("extractJsonErrorFields caps the array detail summary at five entries", () => {
+  const detail = Array.from({ length: 8 }, (_, index) => ({
+    loc: ["body", index],
+    msg: `bad field ${index}`,
+  }));
+  const fields = extractJsonErrorFields({ detail });
+  assert.equal(
+    fields.message,
+    "bad field 0 (body.0); bad field 1 (body.1); bad field 2 (body.2); " +
+      "bad field 3 (body.3); bad field 4 (body.4)"
+  );
+});
+
+test("extractJsonErrorFields ignores an empty or unreadable array detail", () => {
+  assert.equal(extractJsonErrorFields({ detail: [] }).message, null);
+  assert.equal(extractJsonErrorFields({ detail: [{}, 1, null, "skip"] }).message, null);
+  assert.equal(extractJsonErrorFields({ detail: { loc: ["body"], msg: "object" } }).message, null);
+});
+
+test("extractJsonErrorFields leaves a string detail unchanged", () => {
+  assert.equal(extractJsonErrorFields({ detail: "invalid model id" }).message, "invalid model id");
+});
+
+test("parseUpstreamError returns the extracted array detail instead of 'Upstream error: 422'", async () => {
+  const body = JSON.stringify({
+    detail: [
+      {
+        loc: ["body", "messages", 1, "content"],
+        msg: "Input should be a valid string",
+        type: "string_type",
+      },
+    ],
+  });
+  const res = new Response(body, { status: 422, headers: { "content-type": "application/json" } });
+  const parsed = await parseUpstreamError(res, "openai");
+  assert.equal(parsed.statusCode, 422);
+  assert.equal(parsed.message, "Input should be a valid string (body.messages.1.content)");
+  assert.notEqual(parsed.message, "Upstream error: 422");
+});
+
+test("parseUpstreamError keeps 'Upstream error: 422' when the detail array is unreadable", async () => {
+  const body = JSON.stringify({ detail: [] });
+  const res = new Response(body, { status: 422, headers: { "content-type": "application/json" } });
+  const parsed = await parseUpstreamError(res, "openai");
+  assert.equal(parsed.statusCode, 422);
+  assert.equal(parsed.message, "Upstream error: 422");
+});

@@ -54,6 +54,31 @@ export function unwrapTencentEnvelope(json: unknown): TencentEnvelopeFields {
   return { message: null, errorCode: undefined };
 }
 
+// FastAPI/Pydantic validation errors carry the reason in `detail` as an array:
+// `detail: [{loc, msg, type}]`. A string-only `detail` read drops it, so the
+// caller flattens the whole upstream 422 body to "Upstream error: 422".
+// Bounded so a wide validation failure cannot balloon the client-facing message.
+const DETAIL_ARRAY_MAX_ENTRIES = 5;
+
+function summarizeDetailArray(detail: unknown): string | null {
+  if (!Array.isArray(detail)) return null;
+  const parts: string[] = [];
+  for (const entry of detail.slice(0, DETAIL_ARRAY_MAX_ENTRIES)) {
+    const record = asRecord(entry);
+    if (!record) continue;
+    const msg =
+      typeof record.msg === "string"
+        ? record.msg
+        : typeof record.type === "string"
+          ? record.type
+          : null;
+    if (!msg) continue;
+    const loc = Array.isArray(record.loc) ? record.loc.join(".") : null;
+    parts.push(loc ? `${msg} (${loc})` : msg);
+  }
+  return parts.length > 0 ? parts.join("; ") : null;
+}
+
 /**
  * JSON error-field reader for parseUpstreamError: OpenAI-shaped fields first,
  * then Tencent/CodeBuddy envelope fallbacks. Lives here so frozen error.ts
@@ -76,7 +101,7 @@ export function extractJsonErrorFields(
       envelopeMessage ||
       errorObj?.message ||
       record.message ||
-      (typeof record.detail === "string" ? record.detail : null) ||
+      (typeof record.detail === "string" ? record.detail : summarizeDetailArray(record.detail)) ||
       tencent.message ||
       (typeof record.error === "string" ? record.error : null),
     errorCode: errorObj?.code || record.code || tencent.errorCode,
