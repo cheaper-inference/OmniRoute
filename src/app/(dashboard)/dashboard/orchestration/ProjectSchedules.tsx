@@ -14,22 +14,30 @@ function reference(row?: Schedule) {
   return row ? { id: row.id, revision: row.revision } : {};
 }
 
-function useSchedules() {
-  const [open, setOpen] = useState(false);
+function needsAttention(row: Schedule) {
+  return !!row.lease || row.unreported || (row.paused && row.last?.status === "waiting_approval");
+}
+
+// A dismissed dialog must not signal that a pending run is idle. Retain
+// only the busy flag while closed and stop polling after the run settles.
+function useScheduleFeed(open: boolean, paused: boolean) {
   const [data, setData] = useState<Snapshot>();
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
-  const [edit, setEdit] = useState<Schedule | "new">();
-  const [confirm, setConfirm] = useState<Confirmation>();
+  const [outstanding, setOutstanding] = useState(false);
   const sequence = useRef(0);
   const reload = useCallback(async () => {
     const request = ++sequence.current;
     try {
       const response = await fetch(endpoint, { cache: "no-store" });
-      if (!response.ok) throw new Error("Local session required");
+      if (!response.ok) {
+        if (request === sequence.current && (response.status === 401 || response.status === 403))
+          setOutstanding(false);
+        throw new Error("Local session required");
+      }
       const next: Snapshot = await response.json();
       if (request === sequence.current) {
-        setData(next);
+        setOutstanding(next.schedules.some(needsAttention));
+        setData(open ? next : undefined);
         setError(false);
       }
     } catch {
@@ -38,9 +46,10 @@ function useSchedules() {
         setError(true);
       }
     }
-  }, []);
+  }, [open]);
+  const watching = !paused && (open || outstanding);
   useEffect(() => {
-    if (!open || edit || busy || confirm) return;
+    if (!watching) return;
     const active = sequence;
     void Promise.resolve().then(reload);
     const interval = setInterval(() => void reload(), 10000);
@@ -48,7 +57,19 @@ function useSchedules() {
       clearInterval(interval);
       active.current++;
     };
-  }, [open, busy, edit, confirm, reload]);
+  }, [watching, reload]);
+  return { data, setData, error, setError, reload, outstanding, setOutstanding };
+}
+
+function useSchedules() {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [edit, setEdit] = useState<Schedule | "new">();
+  const [confirm, setConfirm] = useState<Confirmation>();
+  const { data, setData, error, setError, reload, outstanding, setOutstanding } = useScheduleFeed(
+    open,
+    !!edit || busy || !!confirm
+  );
   const close = () => {
     setOpen(false);
     setEdit(undefined);
@@ -56,7 +77,7 @@ function useSchedules() {
     setData(undefined);
     setError(false);
   };
-  const mutate = async (input: object) => {
+  const mutate = async (input: { action: string; [key: string]: unknown }) => {
     setBusy(true);
     setError(false);
     try {
@@ -66,6 +87,7 @@ function useSchedules() {
         body: JSON.stringify(input),
       });
       if (!response.ok) throw new Error("Schedule unavailable");
+      if (input.action === "test") setOutstanding(true);
       setEdit(undefined);
     } catch {
       setError(true);
@@ -76,6 +98,7 @@ function useSchedules() {
   };
   return {
     open,
+    outstanding,
     setOpen,
     data,
     busy,
@@ -179,7 +202,7 @@ function ScheduleDetails({
   const state = paused ? "paused" : lease ? "running" : online ? "online" : "offline";
   return (
     <section key={id} className="space-y-2 border-t border-border pt-4 text-sm">
-      <h3 className="font-semibold break-words">
+      <h3 className="ci-heading break-words" data-size="sm">
         {project} · {t(state)} · {t("revision", { revision })}
       </h3>
       <p className="break-words whitespace-pre-wrap">{plan.task}</p>
@@ -281,8 +304,7 @@ export function ProjectSchedules() {
   const { open, setOpen, busy, data, error, edit, setEdit, close, mutate } = controls;
   const t = useLabels();
   const row = edit === "new" ? undefined : edit;
-  const outstanding =
-    busy || data?.schedules.some((s) => s.lease || s.last?.status === "waiting_approval");
+  const outstanding = busy || controls.outstanding;
   return (
     <>
       <Button

@@ -396,3 +396,82 @@ test("failed checks are visible even with an unchanged fingerprint", () => {
   }
   assert.equal(current().last?.noChange, false);
 });
+
+test("the project registry clock starts once, issues a lease and stops after removal", async (t) => {
+  const { registerProjectClock } = await import("../../../../src/lib/jobs/projectClock.ts");
+  const prior = process.env.OMNIROUTE_DISABLE_BACKGROUND_SERVICES;
+  const registry = getJobRegistry();
+  t.after(() => {
+    registry.stopAll();
+    if (prior === undefined) delete process.env.OMNIROUTE_DISABLE_BACKGROUND_SERVICES;
+    else process.env.OMNIROUTE_DISABLE_BACKGROUND_SERVICES = prior;
+  });
+  t.mock.timers.enable({ apis: ["setInterval", "Date"], now });
+  const stopped = t.mock.method(registry, "stop");
+  const settle = () => new Promise<void>((resolve) => setImmediate(resolve));
+  delete process.env.OMNIROUTE_DISABLE_BACKGROUND_SERVICES;
+  registerProjectClock(registry, true);
+  assert.equal(getRuns("project:clock").length, 0);
+  const row = create();
+  process.env.OMNIROUTE_DISABLE_BACKGROUND_SERVICES = "true";
+  registerProjectClock(registry, true);
+  assert.equal(getRuns("project:clock").length, 0);
+  delete process.env.OMNIROUTE_DISABLE_BACKGROUND_SERVICES;
+  registerProjectClock(registry, true);
+  registerProjectClock(registry, true);
+  await settle();
+  assert.equal(getRuns("project:clock").length, 1);
+  for (let tick = 0; tick < 6; tick++) {
+    live(Date.now());
+    t.mock.timers.tick(10000);
+    await settle();
+  }
+  assert.equal(getRuns("project:clock").length, 7);
+  assert.equal(current().lease?.phase, "pending");
+  changeSchedule(
+    db,
+    data,
+    owner,
+    { action: "pause", id: row.id, revision: row.revision },
+    Date.now()
+  );
+  changeSchedule(
+    db,
+    data,
+    owner,
+    { action: "remove", id: row.id, revision: row.revision, approved: true },
+    Date.now()
+  );
+  t.mock.timers.tick(10000);
+  await settle();
+  assert.equal(stopped.mock.calls[0]?.arguments[0], "project:clock");
+  const count = getRuns("project:clock").length;
+  t.mock.timers.tick(10000);
+  await settle();
+  assert.equal(getRuns("project:clock").length, count);
+});
+
+test("a stale inbox claim is recovered after restart without replacing a live claim", async () => {
+  const { existsSync } = await import("node:fs");
+  const { publishReport } = await import("../../../../src/lib/jobRegistry/projectInbox.ts");
+  create();
+  sweepProjects(db, data, now + 61000);
+  const row = current();
+  assert.equal(row.last?.reason, "offline");
+  const lock = join(data, "launch", "activity", owner + ".json.lock");
+  const claim = (pid: number) => {
+    mkdirSync(lock, { mode: 0o700 });
+    const file = join(lock, pid + "-" + crypto.randomUUID());
+    writeFileSync(file, "", { mode: 0o600 });
+    return file;
+  };
+  const active = claim(process.pid);
+  assert.throws(() => publishReport(data, row));
+  assert.ok(existsSync(active));
+  rmSync(lock, { recursive: true });
+  const child = spawnSync(process.execPath, ["-e", "process.exit(0)"]);
+  assert.equal(child.status, 0);
+  claim(child.pid);
+  publishReport(data, row);
+  assert.equal(existsSync(lock), false);
+});

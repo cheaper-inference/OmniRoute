@@ -51,9 +51,84 @@ it("opens on demand, previews a project and requires approval before saving", as
     expect(String(mock.mock.calls[1][1]?.body)).toContain("preview");
     expect(button("Save schedule").disabled).toBe(true);
     expect(document.querySelector('option[value="current"]')).toBeNull();
+    expect(document.querySelectorAll("input.ci-number-input")).toHaveLength(2);
+    expect(document.querySelector<HTMLInputElement>('input[inputmode="numeric"]')?.value).toBe(
+      "120"
+    );
+    expect(document.querySelector<HTMLInputElement>('input[inputmode="decimal"]')?.disabled).toBe(
+      true
+    );
   } finally {
     act(() => root.unmount());
     host.remove();
     vi.unstubAllGlobals();
+  }
+});
+
+it("keeps the desktop busy after closing a pending run and clears it on completion", async () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  vi.useFakeTimers();
+  const grant = {
+    project: "a".repeat(32),
+    runner: "git",
+    current: false,
+    model: null,
+    connection: null,
+    limit: 0,
+  };
+  const plan = {
+    ...grant,
+    task: "Check whitespace",
+    timezone: "UTC",
+    cron: "0 9 * * *",
+    deadline: 60,
+    credits: 0,
+    workspace: "worktree",
+    notify: "all",
+    destination: "inbox",
+    missed: "skip",
+  };
+  const row = { id: "s1", project: "Sample", plan, revision: 1, next: Date.now(), paused: false };
+  let completed = false;
+  const mock = vi.fn(async () =>
+    Response.json({
+      owner: "b".repeat(32),
+      grants: [grant],
+      schedules: [{ ...row, lease: completed ? null : { phase: "pending" } }],
+    })
+  );
+  vi.stubGlobal("fetch", mock);
+  try {
+    await act(async () =>
+      root.render(
+        <NextIntlClientProvider locale="en" timeZone="UTC" messages={messages}>
+          <ProjectSchedules />
+        </NextIntlClientProvider>
+      )
+    );
+    const opener = host.querySelector("button")!;
+    await act(async () => opener.click());
+    expect(opener.dataset.desktopBusy).toBe("true");
+    const close = document.querySelector<HTMLButtonElement>("button.ci-dialog__close")!;
+    expect(close).toBeTruthy();
+    await act(async () => close.click());
+    expect(opener.dataset.desktopBusy).toBe("true");
+    completed = true;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10100);
+    });
+    expect(opener.dataset.desktopBusy).toBeUndefined();
+    const calls = mock.mock.calls.length;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10100);
+    });
+    expect(mock).toHaveBeenCalledTimes(calls);
+  } finally {
+    act(() => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
   }
 });

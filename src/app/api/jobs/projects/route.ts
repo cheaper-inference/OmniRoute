@@ -31,25 +31,31 @@ const preview = z
 
 // Derive exactly the same private audience as the version 1 activity inbox.
 // Management keys and a client-supplied owner never authorize project access.
+function activityOwner(session: Awaited<ReturnType<typeof verifyDashboardSessionToken>>) {
+  if (!session) return null;
+  const scope =
+    typeof session.inboxScope === "string" && session.inboxScope ? session.inboxScope : session.jti;
+  const subject =
+    typeof session.passkeyId === "string" && session.passkeyId
+      ? ["passkey", session.passkeyId]
+      : session.sub
+        ? ["subject", session.iss, session.sub]
+        : scope
+          ? ["session", scope]
+          : null;
+  if (!subject) return null;
+  return createHash("sha256")
+    .update(JSON.stringify(["inbox-v1", ...subject]))
+    .digest("hex")
+    .slice(0, 32);
+}
+
 async function audience(request: NextRequest) {
   if (!isLoopbackRequest(request)) return null;
   const session = await verifyDashboardSessionToken(
     request.cookies.get(DASHBOARD_SESSION_COOKIE)?.value
   );
-  const subject =
-    typeof session?.passkeyId === "string" && session.passkeyId
-      ? ["passkey", session.passkeyId]
-      : session?.sub
-        ? ["subject", session.iss, session.sub]
-        : session?.jti
-          ? ["session", session.jti]
-          : null;
-  return subject
-    ? createHash("sha256")
-        .update(JSON.stringify(["inbox-v1", ...subject]))
-        .digest("hex")
-        .slice(0, 32)
-    : null;
+  return activityOwner(session);
 }
 
 export async function GET(request: NextRequest) {

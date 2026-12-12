@@ -93,7 +93,6 @@ const report = resultSchema.omit({ fingerprint: true }).extend({
   dry: z.boolean(),
   noChange: z.boolean(),
 });
-export type ProjectReport = z.infer<typeof report>;
 export const stateSchema = z
   .object({
     id: z.string().regex(/^project:[0-9a-f]{32}:[0-9a-f]{32}$/),

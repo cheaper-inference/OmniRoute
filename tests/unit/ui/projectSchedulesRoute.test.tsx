@@ -6,7 +6,10 @@ const state = vi.hoisted(() => ({ local: false, user: "", rows: [] as unknown[] 
 vi.mock("@/shared/utils/apiAuth", () => ({ isLoopbackRequest: () => state.local }));
 vi.mock("@/shared/utils/dashboardSessionToken", () => ({
   DASHBOARD_SESSION_COOKIE: "fixture",
-  verifyDashboardSessionToken: async () => (state.user ? { jti: state.user } : null),
+  verifyDashboardSessionToken: async () =>
+    state.user
+      ? { jti: state.user, ...(state.user === "renewed" ? { inboxScope: "one" } : {}) }
+      : null,
 }));
 vi.mock("@/lib/db/core", () => ({ getDbInstance: () => ({}) }));
 vi.mock("@/lib/db/projectSchedules", () => ({
@@ -32,6 +35,9 @@ it("denies remote or unsigned sessions, ignores supplied owners and scopes safe 
   const id = "a".repeat(32);
   state.rows = [{ owner, history: [{ id, changedFiles: 2 }], plan: { task: "private" } }];
   expect(await (await GET(req("?evidence=" + id))).json()).toEqual({ id, changedFiles: 2 });
+  state.user = "renewed";
+  expect((await (await GET(req())).json()).owner).toBe(owner);
+  expect((await GET(req("?evidence=" + id))).status).toBe(200);
   state.user = "two";
   expect((await GET(req("?owner=" + owner + "&evidence=" + id))).status).toBe(404);
   const preview = await POST(

@@ -1,16 +1,19 @@
 import {
-  closeSync,
   lstatSync,
   mkdirSync,
-  openSync,
   readFileSync,
   readdirSync,
   unlinkSync,
+  writeFileSync,
+  renameSync,
+  rmdirSync,
 } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 import { writePrivateFileAtomic } from "../../../bin/cli/private-file.mjs";
 import { grantSchema, scopeId, type RunnerGrant, type Schedule } from "./projectPlan.ts";
+
+const MAX_RECORD_BYTES = 512 * 1024;
 
 function privateDir(data: string, area: string, owner?: string) {
   let dir = data;
@@ -31,7 +34,7 @@ function readRecord(path: string) {
   if (!stat) return null;
   if (
     !stat.isFile() ||
-    stat.size > 512 * 1024 ||
+    stat.size > MAX_RECORD_BYTES ||
     stat.nlink !== 1 ||
     (process.platform !== "win32" && (stat.mode & 0o077) !== 0)
   ) {
@@ -63,6 +66,58 @@ export function readGrants(data: string, owner: string, now: number) {
       grants.push(parsed.data);
   }
   return grants;
+}
+
+// The marker's unique name is the ownership check. A competing recovery
+// cannot unlink a newer writer's marker, even if it observed the same dead PID.
+function releaseClaim(dir: string, marker: string) {
+  unlinkSync(join(dir, marker));
+  try {
+    rmdirSync(dir);
+  } catch (error) {
+    // An atomic rename may already have replaced our empty directory.
+    if (!["ENOTEMPTY", "EEXIST", "ENOENT"].includes((error as NodeJS.ErrnoException).code ?? ""))
+      throw error;
+  }
+}
+
+function recoverAbandonedClaim(dir: string) {
+  if (!lstatSync(dir, { throwIfNoEntry: false })?.isDirectory()) return false;
+  const files = readdirSync(dir);
+  if (files.length !== 1) return false;
+  const match = /^([1-9]\d{0,9})-[a-f0-9-]{36}$/.exec(files[0]);
+  if (!match) return false;
+  const pid = Number(match[1]);
+  try {
+    process.kill(pid, 0);
+    return false;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ESRCH") return false;
+  }
+  releaseClaim(dir, files[0]);
+  return true;
+}
+
+// Publish a populated directory in one rename. A crash can leave an
+// unpublished temporary claim, but never an unidentifiable active owner.
+function acquireClaim(dir: string) {
+  const marker = process.pid + "-" + crypto.randomUUID();
+  const temp = dir + "." + marker;
+  mkdirSync(temp, { mode: 0o700 });
+  try {
+    writeFileSync(join(temp, marker), "", { flag: "wx", mode: 0o600 });
+    try {
+      renameSync(temp, dir);
+    } catch (error) {
+      if (!recoverAbandonedClaim(dir)) throw error;
+      renameSync(temp, dir);
+    }
+  } catch (error) {
+    if (lstatSync(join(temp, marker), { throwIfNoEntry: false })) unlinkSync(join(temp, marker));
+    rmdirSync(temp);
+    throw error;
+  }
+  return () => releaseClaim(dir, marker);
 }
 
 // Preserve other authorized producers' rows in the version 1 private inbox.
@@ -107,8 +162,7 @@ export function publishReport(data: string, row: Schedule) {
     result,
   };
   const file = join(privateDir(data, "activity"), row.owner + ".json");
-  const lock = file + ".lock";
-  const fd = openSync(lock, "wx", 0o600);
+  const release = acquireClaim(file + ".lock");
   try {
     const saved = envelope.parse(readRecord(file) ?? { version: 1, owner: row.owner, events: [] });
     if (saved.owner !== row.owner) throw new Error("Wrong activity owner");
@@ -128,9 +182,11 @@ export function publishReport(data: string, row: Schedule) {
       if (index <= 0) throw new Error("Activity inbox is full");
       events.splice(index, 1);
     }
-    writePrivateFileAtomic(file, JSON.stringify({ ...saved, events }));
+    const serialized = JSON.stringify({ ...saved, events });
+    if (Buffer.byteLength(serialized, "utf8") > MAX_RECORD_BYTES)
+      throw new Error("Activity record is too large");
+    writePrivateFileAtomic(file, serialized);
   } finally {
-    closeSync(fd);
-    unlinkSync(lock);
+    release();
   }
 }

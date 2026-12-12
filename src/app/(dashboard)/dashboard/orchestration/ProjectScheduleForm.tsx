@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Button from "@/shared/components/Button";
 import Input from "@/shared/components/Input";
+import NumberInput from "@/shared/components/NumberInput";
 import Select from "@/shared/components/Select";
 import Textarea from "@/shared/components/Textarea";
 import Toggle from "@/shared/components/Toggle";
@@ -46,7 +47,6 @@ function TaskFields({ grants, grant, plan, update }: Fields) {
   const choices = (...items: string[]) => items.map((value) => ({ value, label: t(value) }));
   return (
     <>
-      {" "}
       <Select
         className="sm:col-span-2"
         native
@@ -96,7 +96,6 @@ function RunFields({ grant, plan, update }: Fields) {
   const choices = (...items: string[]) => items.map((value) => ({ value, label: t(value) }));
   return (
     <>
-      {" "}
       <Input
         label={t("cron")}
         value={plan.cron}
@@ -112,25 +111,24 @@ function RunFields({ grant, plan, update }: Fields) {
         maxLength={64}
         onChange={(e) => update({ timezone: e.target.value })}
       />
-      <Input
+      <NumberInput
         label={t("deadline")}
-        type="number"
         required
         min={10}
         max={3600}
         value={plan.deadline}
-        onChange={(e) => update({ deadline: Number(e.target.value) })}
+        onValueChange={(value) => update({ deadline: value ?? Number.NaN })}
       />
-      <Input
+      <NumberInput
         label={t("credits")}
-        type="number"
         min={plan.runner === "git" ? 0 : 0.000001}
         max={grant?.limit}
-        step="any"
+        precision={6}
+        step={0.01}
         required
         disabled={plan.runner === "git"}
         value={plan.credits}
-        onChange={(e) => update({ credits: Number(e.target.value) })}
+        onValueChange={(value) => update({ credits: value ?? Number.NaN })}
       />
       <Select
         native
@@ -191,22 +189,31 @@ function usePlan({ grants, row }: Props) {
   };
   return { plan, grant, approved, setApproved, times, checking, invalid, update, preview };
 }
+function validLimits(plan: ProjectPlan, grant?: RunnerGrant) {
+  if (!grant || !Number.isInteger(plan.deadline) || plan.deadline < 10 || plan.deadline > 3600)
+    return false;
+  return plan.runner === "git"
+    ? plan.credits === 0
+    : plan.credits > 0 && plan.credits <= grant.limit;
+}
+
 export function ProjectScheduleForm(props: Props) {
   const { grants, busy, cancel, save } = props;
   const t = useTranslations("orchestration.schedules");
   const { plan, grant, approved, setApproved, times, checking, invalid, update, preview } =
     usePlan(props);
   const fields = { plan, grant, grants, update };
+  const ready = validLimits(plan, grant) && !!times.length && !!plan.task.trim();
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        if (approved && grant && times.length && !busy) save(plan);
+        if (approved && ready && !busy) save(plan);
       }}
     >
       <fieldset disabled={busy || checking} className="grid min-w-0 gap-4 sm:grid-cols-2">
         <TaskFields {...fields} />
-        <RunFields {...fields} />{" "}
+        <RunFields {...fields} />
         <div className="sm:col-span-2 flex flex-wrap gap-3 items-center">
           <Button variant="outline" loading={checking} onClick={preview}>
             {t("preview")}
@@ -227,14 +234,14 @@ export function ProjectScheduleForm(props: Props) {
           className="sm:col-span-2"
           checked={approved}
           onChange={setApproved}
-          disabled={!times.length || !grant || !plan.task.trim()}
+          disabled={!ready}
           label={t(plan.workspace === "current" ? "approveCurrent" : "approve")}
         />
         <div className="sm:col-span-2 flex gap-2 justify-end">
           <Button variant="ghost" onClick={cancel}>
             {t("cancel")}
           </Button>
-          <Button type="submit" loading={busy} disabled={!grant || !approved || !times.length}>
+          <Button type="submit" loading={busy} disabled={!approved || !ready}>
             {t("save")}
           </Button>
         </div>
