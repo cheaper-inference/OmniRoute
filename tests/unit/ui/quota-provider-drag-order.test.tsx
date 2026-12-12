@@ -270,4 +270,23 @@ describe("useProviderOrder server persistence (settings.quotaProviderOrder)", ()
       "claude",
     ]);
   });
+
+  it("canonicalizes legacy kimi-coding-apikey entries from server and local orders", async () => {
+    mockFetch.mockImplementation(
+      settingsGet(["kimi-coding-apikey", "codex", "kimi-coding", "claude"])
+    );
+    const useProviderOrder = await loadHook();
+    const { result } = renderHook(() => useProviderOrder(["codex", "kimi-coding"]));
+    await flush();
+    expect(result.current.order).toEqual(["kimi-coding", "codex"]);
+    expect(JSON.parse(localStorage.getItem(ORDER_KEY)!)).toEqual([
+      "kimi-coding",
+      "codex",
+      "claude",
+    ]);
+    act(() => result.current.reorder(["codex", "kimi-coding"]));
+    await flush();
+    expect(result.current.order).toEqual(["codex", "kimi-coding"]);
+    expect(patchBodies()).toEqual([["codex", "kimi-coding", "claude"]]);
+  });
 });

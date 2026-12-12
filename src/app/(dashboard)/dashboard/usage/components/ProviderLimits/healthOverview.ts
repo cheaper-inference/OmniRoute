@@ -3,6 +3,7 @@ import { parseRuntimeTimestamp, runtimeCooldownEvidence } from "./runtimeCooldow
 import type { CodexPaidCredits } from "@/lib/providers/codexPaidCredits";
 import { quotaPercentage, type QuotaBypass } from "./quotaEligibility";
 import type { ConnectionQuotaAvailability } from "@/lib/usage/availabilityTypes";
+import { canonicalQuotaProviderGroup } from "./constants";
 
 // Retain persisted filter identifiers; every layout uses the same account projection.
 export type HealthStatus = "critical" | "alert" | "ok" | "paused" | "empty";
@@ -588,8 +589,10 @@ export function buildHealthGroups(
   providerOrder: string[] | Record<string, number> = {}
 ) {
   const providers = new Map<string, HealthAccount[]>();
-  for (const a of accounts)
-    providers.set(a.connection.provider, [...(providers.get(a.connection.provider) || []), a]);
+  for (const a of accounts) {
+    const provider = canonicalQuotaProviderGroup(a.connection.provider);
+    providers.set(provider, [...(providers.get(provider) || []), a]);
+  }
   const rank = (id: string) => {
     const n = Array.isArray(providerOrder) ? providerOrder.indexOf(id) : providerOrder[id];
     return n === undefined || n < 0 ? Infinity : n;

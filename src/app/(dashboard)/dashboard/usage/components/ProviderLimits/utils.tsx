@@ -1,5 +1,6 @@
 export { parseQuotaData } from "./quotaParsing";
 import { hasFixedQuotaOrder, hasCanonicalWindowOrder, sortQuotasByWindow } from "./quotaParsing";
+import { canonicalQuotaProviderGroup } from "./constants";
 
 const PROVIDER_PLAN_FALLBACKS = new Set([
   "claude code",
@@ -37,6 +38,8 @@ const QUOTA_LABEL_MAP: Record<string, string> = {
   banked_reset_credits: "Banked Reset Credits",
   gemini_weekly: "Gemini Weekly",
   claude_gpt_weekly: "Claude Weekly",
+  code_5h: "Code · 5h",
+  code_7d: "Code · 7d",
 };
 
 function toRecord(value: unknown): Record<string, unknown> {
@@ -743,7 +746,10 @@ export function matchesProviderFilter(
 ): boolean {
   if (!providerFilter || providerFilter === "all") return true;
   if (!connection || typeof connection.provider !== "string") return false;
-  return connection.provider === providerFilter;
+  return (
+    connection.provider === providerFilter ||
+    canonicalQuotaProviderGroup(connection.provider) === canonicalQuotaProviderGroup(providerFilter)
+  );
 }
 
 /**
@@ -759,7 +765,7 @@ export function buildProviderOptions(
   const seen = new Set<string>();
   for (const conn of connections) {
     if (conn && typeof conn.provider === "string" && conn.provider) {
-      seen.add(conn.provider);
+      seen.add(canonicalQuotaProviderGroup(conn.provider));
     }
   }
   return Array.from(seen).sort(compare);

@@ -26,6 +26,10 @@ import {
 } from "../../../src/lib/resilience/settings";
 import { fetchResetAwareQuotaWithCache } from "./quotaStrategies.ts";
 import type { ResetWindowConfig } from "./quotaScoring.ts";
+import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
+
+// Off by default: kimi-coding-apikey uses only its own window thresholds (#22007).
+const APIKEY_QUOTA_REFRESH_FLAG = "APIKEY_QUOTA_REFRESH_ENABLED";
 
 function asThresholdMap(value: unknown): Record<string, number> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
@@ -35,6 +39,21 @@ function asThresholdMap(value: unknown): Record<string, number> {
     if (key && Number.isFinite(numeric)) result[key] = numeric;
   }
   return result;
+}
+
+/** kimi-coding-apikey inherits kimi-coding's window thresholds only with the flag on (#22007). */
+function providerWindowThresholds(
+  provider: string,
+  defaults: Record<string, unknown> | null | undefined
+): Record<string, number> {
+  const own = asThresholdMap(defaults?.[provider]);
+  if (
+    provider !== "kimi-coding-apikey" ||
+    !isRegisteredFeatureFlagEnabled(APIKEY_QUOTA_REFRESH_FLAG)
+  ) {
+    return own;
+  }
+  return { ...asThresholdMap(defaults?.["kimi-coding"]), ...own };
 }
 
 function quotaWindowLookupNames(provider: string, windowName: string): string[] {
@@ -57,7 +76,10 @@ export function buildAutoQuotaThresholds(
   const quotaPreflight = (resilienceSettings ?? resolveResilienceSettings(null))?.quotaPreflight;
   const defaultThresholdPercent = quotaPreflight?.defaultThresholdPercent ?? 2;
   const warnThresholdPercent = quotaPreflight?.warnThresholdPercent ?? 20;
-  const providerWindowMap = asThresholdMap(quotaPreflight?.providerWindowDefaults?.[provider]);
+  const providerWindowMap = providerWindowThresholds(
+    provider,
+    quotaPreflight?.providerWindowDefaults as Record<string, unknown> | null | undefined
+  );
   const perConnectionWindowOverrides = asThresholdMap(connection?.quotaWindowThresholds);
 
   return {

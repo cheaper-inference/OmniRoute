@@ -13,6 +13,7 @@ export const PROVIDER_LABEL: Record<string, string> = {
   "ollama-cloud": "Ollama Cloud",
   moonshot: "Kimi",
   "kimi-coding": "Kimi Coding",
+  "kimi-coding-apikey": "Kimi Coding",
   minimax: "MiniMax",
   "minimax-cn": "MiniMax CN",
   nanogpt: "NanoGPT",
@@ -38,6 +39,7 @@ export const PROVIDER_ORDER: Record<string, number> = {
   "opencode-go": 10,
   "ollama-cloud": 11,
   "kimi-coding": 12,
+  "kimi-coding-apikey": 12,
   minimax: 13,
   "minimax-cn": 14,
   nanogpt: 15,
@@ -60,3 +62,12 @@ export const TIER_FILTERS = [
   { key: "free", labelKey: "tierFree" },
   { key: "unknown", labelKey: "tierUnknown" },
 ];
+
+/** Fold family API-key alias ids into their canonical dashboard quota group. */
+const QUOTA_PROVIDER_GROUP_ALIASES: Readonly<Record<string, string>> = {
+  "kimi-coding-apikey": "kimi-coding",
+};
+
+export function canonicalQuotaProviderGroup(provider: string): string {
+  return QUOTA_PROVIDER_GROUP_ALIASES[provider] ?? provider;
+}

@@ -4,6 +4,7 @@ import { sanitizeQuotaProviderOrder } from "@/shared/utils/quotaProviderOrder";
 import { PROVIDER_ORDER } from "./constants";
 import {
   applyProviderOrder,
+  canonicalizeProviderOrder,
   mergeVisibleProviderOrder,
   PROVIDER_ORDER_KEY,
   readProviderOrder,
@@ -72,7 +73,9 @@ function hydrateFromServer() {
   fetch("/api/settings", { cache: "no-store" })
     .then((response) => (response.ok ? response.json() : null))
     .then((settings: { quotaProviderOrder?: unknown } | null) => {
-      const remote = sanitizeQuotaProviderOrder(settings?.quotaProviderOrder);
+      const remote = canonicalizeProviderOrder(
+        sanitizeQuotaProviderOrder(settings?.quotaProviderOrder)
+      );
       // A drag or reset made while the request was in flight is newer than the response.
       if (!remote.length || changedLocally) return;
       store(remote);
@@ -104,17 +107,19 @@ async function flushServerOrder() {
   }
 }
 function update(next: string[]) {
+  const canonical = canonicalizeProviderOrder(next);
   changedLocally = true;
-  store(next);
+  store(canonical);
   if (typeof fetch === "function") {
-    pendingServerOrder = sanitizeQuotaProviderOrder(next);
+    pendingServerOrder = sanitizeQuotaProviderOrder(canonical);
     void flushServerOrder();
   }
 }
 function store(next: string[]) {
-  replace(next);
+  const canonical = canonicalizeProviderOrder(next);
+  replace(canonical);
   try {
-    if (next.length) localStorage.setItem(PROVIDER_ORDER_KEY, JSON.stringify(next));
+    if (canonical.length) localStorage.setItem(PROVIDER_ORDER_KEY, JSON.stringify(canonical));
     else localStorage.removeItem(PROVIDER_ORDER_KEY);
     volatile = false;
   } catch {
