@@ -47,6 +47,7 @@ export const command_codeProvider: RegistryEntry = {
       id: "claude-fable-5",
       name: "Claude Fable 5 (CC)",
       targetFormat: "claude",
+      supportsVision: true,
     },
     {
       id: "claude-opus-4-6",
@@ -62,6 +63,7 @@ export const command_codeProvider: RegistryEntry = {
       id: "claude-sonnet-5-5",
       name: "Claude Sonnet 5.5 (CC)",
       targetFormat: "claude",
+      supportsVision: true,
     },
     {
       id: "claude-sonnet-4-6",
@@ -124,6 +126,7 @@ export const command_codeProvider: RegistryEntry = {
       name: "DeepSeek V4 Pro (CC)",
       supportsReasoning: true,
       supportedThinkingEfforts: COMMAND_CODE_REASONING_EFFORTS,
+      supportsVision: false,
       contextLength: 1000000,
       maxOutputTokens: 131072,
     },
@@ -132,6 +135,7 @@ export const command_codeProvider: RegistryEntry = {
       name: "DeepSeek V4 Flash (CC)",
       supportsReasoning: true,
       supportedThinkingEfforts: COMMAND_CODE_REASONING_EFFORTS,
+      supportsVision: false,
       contextLength: 1000000,
       maxOutputTokens: 131072,
     },
@@ -146,12 +150,13 @@ export const command_codeProvider: RegistryEntry = {
       maxOutputTokens: 131072,
     },
     // Id kept verbatim (capitalized) as advertised by /provider/v1/models; the
-    // gateway matches it case-sensitively. Vision left undeclared until probed.
+    // gateway matches it case-sensitively.
     {
       id: "moonshotai/Kimi-K3.1-Pro",
       name: "Kimi K3.1 Pro (CC)",
       supportsReasoning: true,
       supportedThinkingEfforts: COMMAND_CODE_REASONING_EFFORTS,
+      supportsVision: true,
       contextLength: 1048576,
       maxOutputTokens: COMMAND_CODE_MAX_OUTPUT_TOKENS,
     },
@@ -178,6 +183,7 @@ export const command_codeProvider: RegistryEntry = {
       name: "GLM-5.1 (CC)",
       supportsReasoning: true,
       supportedThinkingEfforts: COMMAND_CODE_REASONING_EFFORTS,
+      supportsVision: false,
       contextLength: 200000,
       maxOutputTokens: 32768,
     },
@@ -186,6 +192,7 @@ export const command_codeProvider: RegistryEntry = {
       name: "GLM-5 (CC)",
       supportsReasoning: true,
       supportedThinkingEfforts: COMMAND_CODE_REASONING_EFFORTS,
+      supportsVision: false,
       contextLength: 200000,
       maxOutputTokens: 32768,
     },
@@ -194,6 +201,7 @@ export const command_codeProvider: RegistryEntry = {
       name: "MiniMax M2.7 (CC)",
       supportsReasoning: true,
       supportedThinkingEfforts: COMMAND_CODE_REASONING_EFFORTS,
+      supportsVision: false,
       contextLength: 1048576,
       maxOutputTokens: 65536,
     },
@@ -202,6 +210,7 @@ export const command_codeProvider: RegistryEntry = {
       name: "MiniMax M2.5 (CC)",
       supportsReasoning: true,
       supportedThinkingEfforts: COMMAND_CODE_REASONING_EFFORTS,
+      supportsVision: false,
       contextLength: 1048576,
       maxOutputTokens: 65536,
     },
@@ -210,6 +219,7 @@ export const command_codeProvider: RegistryEntry = {
       name: "Qwen 3.6 Max (CC)",
       supportsReasoning: true,
       supportedThinkingEfforts: COMMAND_CODE_REASONING_EFFORTS,
+      supportsVision: false,
       contextLength: 1000000,
       maxOutputTokens: 32768,
     },
@@ -222,51 +232,59 @@ export const command_codeProvider: RegistryEntry = {
       contextLength: 1000000,
       maxOutputTokens: 32768,
     },
-    // ── Models published by /provider/v1/models but missing from the bundled catalog (#21978).
-    // Only ids, names, provider-reported context and the Claude wire format are set here:
-    // vision/reasoning/output metadata is left to the live catalog/capability sync.
+    // ── Models published by /provider/v1/models (#21978).
+    // Vision flags reflect Command Code's official model matrix
+    // (https://commandcode.ai/docs/reference/cli/models) because /provider/v1/models
+    // omits modality metadata (#22620); reasoning/output metadata stays with sync.
 
-    // Claude models route to the Messages wire format (#15543); only the wire format is set here.
+    // Claude models route to the Messages wire format (#15543).
     {
       id: "claude-sonnet-5",
       name: "Claude Sonnet 5 (CC)",
       targetFormat: "claude",
+      supportsVision: true,
       contextLength: 1000000,
     },
     {
       id: "claude-fable-5-2",
       name: "Claude Fable 5.2 (CC)",
       targetFormat: "claude",
+      supportsVision: true,
       contextLength: 1000000,
     },
     {
       id: "claude-fable-5-1",
       name: "Claude Fable 5.1 (CC)",
       targetFormat: "claude",
+      supportsVision: true,
       contextLength: 1000000,
     },
     {
       id: "claude-opus-5-5",
       name: "Claude Opus 5.5 (CC)",
       targetFormat: "claude",
+      supportsVision: true,
       contextLength: 1000000,
     },
     {
       id: "claude-opus-5",
       name: "Claude Opus 5 (CC)",
       targetFormat: "claude",
+      supportsVision: true,
       contextLength: 1000000,
     },
     {
       id: "claude-opus-4-8",
       name: "Claude Opus 4.8 (CC)",
       targetFormat: "claude",
+      supportsVision: true,
       contextLength: 1000000,
     },
     {
       id: "claude-haiku-5-5",
       name: "Claude Haiku 5.5 (CC)",
       targetFormat: "claude",
+      supportsVision: true,
       contextLength: 1000000,
     },
 
@@ -274,51 +292,61 @@ export const command_codeProvider: RegistryEntry = {
     {
       id: "gpt-6-astra",
       name: "GPT-6 Astra (CC)",
+      supportsVision: true,
       contextLength: 1050000,
     },
     {
       id: "gpt-6.2-astra",
       name: "GPT-6.2 Astra (CC)",
+      supportsVision: true,
       contextLength: 1050000,
     },
     {
       id: "gpt-6.2-sol",
       name: "GPT-6.2 Sol (CC)",
+      supportsVision: true,
       contextLength: 1050000,
     },
     {
       id: "gpt-6.1-sol",
       name: "GPT-6.1 Sol (CC)",
+      supportsVision: true,
       contextLength: 1050000,
     },
     {
       id: "gpt-6.1-terra",
       name: "GPT-6.1 Terra (CC)",
+      supportsVision: true,
       contextLength: 1050000,
     },
     {
       id: "gpt-6-sol",
       name: "GPT-6 Sol (CC)",
+      supportsVision: true,
       contextLength: 1050000,
     },
     {
       id: "gpt-6-luna",
       name: "GPT-6 Luna (CC)",
+      supportsVision: true,
       contextLength: 1050000,
     },
     {
       id: "gpt-5.6-sol",
       name: "GPT-5.6 Sol (CC)",
+      supportsVision: true,
       contextLength: 1050000,
     },
     {
       id: "gpt-5.6-terra",
       name: "GPT-5.6 Terra (CC)",
+      supportsVision: true,
       contextLength: 1050000,
     },
     {
       id: "gpt-5.6-luna",
       name: "GPT-5.6 Luna (CC)",
+      supportsVision: true,
       contextLength: 1050000,
     },
 
@@ -326,21 +354,25 @@ export const command_codeProvider: RegistryEntry = {
     {
       id: "deepseek/deepseek-v4-flash-fast",
       name: "DeepSeek V4 Flash Fast (CC)",
+      supportsVision: false,
       contextLength: 1000000,
     },
     {
       id: "deepseek/deepseek-v4.1-flash",
       name: "DeepSeek V4.1 Flash (latest) (CC)",
+      supportsVision: true,
       contextLength: 1000000,
     },
     {
       id: "deepseek/deepseek-v4.1-flash-fast",
       name: "DeepSeek V4.1 Flash Fast (latest) (CC)",
+      supportsVision: true,
       contextLength: 1000000,
     },
     {
       id: "deepseek/deepseek-v4.1-flash-ultrafast",
       name: "DeepSeek V4.1 Flash Ultrafast (CC)",
+      supportsVision: true,
       contextLength: 1048576,
     },
 
@@ -348,16 +380,19 @@ export const command_codeProvider: RegistryEntry = {
     {
       id: "moonshotai/Kimi-K3",
       name: "Kimi K3 (CC)",
+      supportsVision: true,
       contextLength: 1000000,
     },
     {
       id: "moonshotai/Kimi-K2.7-Code",
       name: "Kimi K2.7 Code (CC)",
+      supportsVision: true,
       contextLength: 256000,
     },
     {
       id: "moonshotai/Kimi-K2.7-Code-Highspeed",
       name: "Kimi K2.7 Code HighSpeed (CC)",
+      supportsVision: true,
       contextLength: 262000,
     },
 
@@ -365,11 +400,13 @@ export const command_codeProvider: RegistryEntry = {
     {
       id: "z-ai/glm-5.3-flash",
       name: "GLM-5.3 Flash (CC)",
+      supportsVision: true,
       contextLength: 1048576,
     },
     {
       id: "z-ai/glm-5.3-flashx",
       name: "GLM-5.3 FlashX (CC)",
+      supportsVision: true,
       contextLength: 1000000,
     },
 
@@ -377,21 +414,25 @@ export const command_codeProvider: RegistryEntry = {
     {
       id: "zai-org/GLM-5.4",
       name: "GLM-5.4 (CC)",
+      supportsVision: true,
       contextLength: 1000000,
     },
     {
       id: "zai-org/GLM-5.3",
       name: "GLM-5.3 (CC)",
+      supportsVision: false,
       contextLength: 1000000,
     },
     {
       id: "zai-org/GLM-5.2",
       name: "GLM-5.2 (CC)",
+      supportsVision: false,
       contextLength: 1000000,
     },
     {
       id: "zai-org/GLM-5.2-Fast",
       name: "GLM-5.2 Fast (CC)",
+      supportsVision: false,
       contextLength: 1000000,
     },
 
@@ -399,6 +440,7 @@ export const command_codeProvider: RegistryEntry = {
     {
       id: "minimax/minimax-m4",
       name: "MiniMax M4 (CC)",
+      supportsVision: true,
       contextLength: 1000000,
     },
     {
@@ -420,51 +462,61 @@ export const command_codeProvider: RegistryEntry = {
     {
       id: "Qwen/Qwen4-Max",
       name: "Qwen 4 Max (CC)",
+      supportsVision: true,
       contextLength: 1000000,
     },
     {
       id: "Qwen/Qwen3.8-Omni-Flash",
       name: "Qwen 3.8 Omni Flash (CC)",
+      supportsVision: true,
       contextLength: 1000000,
     },
     {
       id: "Qwen/Qwen3.8-Max-Prime",
       name: "Qwen 3.8 Max Prime (CC)",
+      supportsVision: true,
       contextLength: 1000000,
     },
     {
       id: "Qwen/Qwen3.8-Max-0902",
       name: "Qwen 3.8 Max 0902 (CC)",
+      supportsVision: true,
       contextLength: 1000000,
     },
     {
       id: "Qwen/Qwen3.8-Max",
       name: "Qwen 3.8 Max (CC)",
+      supportsVision: true,
       contextLength: 1000000,
     },
     {
       id: "Qwen/Qwen3.8-27B",
       name: "Qwen 3.8 27B (CC)",
+      supportsVision: true,
       contextLength: 262144,
     },
     {
       id: "Qwen/Qwen3.8-Flash",
       name: "Qwen 3.8 Flash (CC)",
+      supportsVision: true,
       contextLength: 1000000,
     },
     {
       id: "Qwen/Qwen3.7-Max",
       name: "Qwen 3.7 Max (CC)",
+      supportsVision: false,
       contextLength: 1000000,
     },
     {
       id: "Qwen/Qwen3.7-Plus",
       name: "Qwen 3.7 Plus (CC)",
+      supportsVision: true,
       contextLength: 1000000,
     },
     {
       id: "Qwen/Qwen3.7-Flash",
       name: "Qwen 3.7 Flash (CC)",
+      supportsVision: true,
       contextLength: 1000000,
     },
 
@@ -472,46 +524,55 @@ export const command_codeProvider: RegistryEntry = {
     {
       id: "google/gemini-4-carbon",
       name: "Gemini 4 Carbon (CC)",
+      supportsVision: true,
       contextLength: 1000000,
     },
     {
       id: "google/gemini-4-neon",
       name: "Gemini 4 Neon (CC)",
+      supportsVision: true,
       contextLength: 1000000,
     },
     {
       id: "google/gemini-4-argon",
       name: "Gemini 4 Argon (CC)",
+      supportsVision: true,
       contextLength: 1000000,
     },
     {
       id: "google/gemini-3.8-flash",
       name: "Gemini 3.8 Flash (CC)",
+      supportsVision: true,
       contextLength: 1000000,
     },
     {
       id: "google/gemini-3.7-flash",
       name: "Gemini 3.7 Flash (CC)",
+      supportsVision: true,
       contextLength: 1048576,
     },
     {
       id: "google/gemini-3.6-flash",
       name: "Gemini 3.6 Flash (CC)",
+      supportsVision: true,
       contextLength: 1000000,
     },
     {
       id: "google/gemini-3.5-flash",
       name: "Gemini 3.5 Flash (CC)",
+      supportsVision: true,
       contextLength: 1000000,
     },
     {
       id: "google/gemini-3.5-flash-lite",
       name: "Gemini 3.5 Flash Lite (CC)",
+      supportsVision: true,
       contextLength: 1000000,
     },
     {
       id: "google/gemini-3.1-flash-lite",
       name: "Gemini 3.1 Flash Lite (CC)",
+      supportsVision: true,
       contextLength: 1000000,
     },
 
@@ -519,16 +580,19 @@ export const command_codeProvider: RegistryEntry = {
     {
       id: "xai/grok-4.5",
       name: "Grok 4.5 (CC)",
+      supportsVision: true,
       contextLength: 500000,
     },
     {
       id: "xai/grok-4.6",
       name: "Grok 4.6 (CC)",
+      supportsVision: true,
       contextLength: 500000,
     },
     {
       id: "xai/grok-4.7",
       name: "Grok 4.7 (CC)",
+      supportsVision: true,
       contextLength: 500000,
     },
 
@@ -536,41 +600,49 @@ export const command_codeProvider: RegistryEntry = {
     {
       id: "meta/muse-spark-1.1",
       name: "Muse Spark 1.1 (CC)",
+      supportsVision: true,
       contextLength: 1048576,
     },
     {
       id: "meta/muse-spark-1.2",
       name: "Muse Spark 1.2 (CC)",
+      supportsVision: true,
       contextLength: 1048576,
     },
     {
       id: "meta/muse-spark-1.2-contributor",
       name: "Muse Spark 1.2 Contributor (CC)",
+      supportsVision: true,
       contextLength: 1048576,
     },
     {
       id: "meta/muse-spark-1.3",
       name: "Muse Spark 1.3 (CC)",
+      supportsVision: true,
       contextLength: 1048576,
     },
     {
       id: "meta/muse-spark-1.3-contributor",
       name: "Muse Spark 1.3 Contributor (CC)",
+      supportsVision: true,
       contextLength: 1048576,
     },
     {
       id: "meta/muse-spark-open",
       name: "Muse Spark Open (CC)",
+      supportsVision: true,
       contextLength: 1048576,
     },
     {
       id: "meta/muse-wonder-1.0",
       name: "Muse Wonder (CC)",
+      supportsVision: true,
       contextLength: 1048576,
     },
     {
       id: "meta/muse-ember",
       name: "Muse Ember (CC)",
+      supportsVision: true,
       contextLength: 1048576,
     },
 
@@ -578,6 +650,7 @@ export const command_codeProvider: RegistryEntry = {
     {
       id: "amazon/ergo-1.0",
       name: "Ergo 1.0 (CC)",
+      supportsVision: false,
       contextLength: 1048576,
     },
 
@@ -585,11 +658,13 @@ export const command_codeProvider: RegistryEntry = {
     {
       id: "inclusionai/ling-3.1-flash",
       name: "Ling 3.1 Flash (CC)",
+      supportsVision: false,
       contextLength: 262144,
     },
     {
       id: "inclusionai/ling-3.1-flash-1019",
       name: "Ling 3.1 Flash 1019 (CC)",
+      supportsVision: false,
       contextLength: 1000000,
     },
 
@@ -597,6 +672,7 @@ export const command_codeProvider: RegistryEntry = {
     {
       id: "meituan/LongCat-2.0",
       name: "LongCat 2.0 (CC)",
+      supportsVision: false,
       contextLength: 1048576,
     },
 
@@ -604,6 +680,7 @@ export const command_codeProvider: RegistryEntry = {
     {
       id: "mistral/mistral-large-4",
       name: "Mistral Large 4 (CC)",
+      supportsVision: true,
       contextLength: 524288,
     },
 
@@ -611,11 +688,13 @@ export const command_codeProvider: RegistryEntry = {
     {
       id: "nvidia/nemotron-3-ultra-550b-a55b",
       name: "Nemotron 3 Ultra (CC)",
+      supportsVision: false,
       contextLength: 1000000,
     },
     {
       id: "nvidia/nemotron-3.5-super-vl",
       name: "Nemotron 3.5 Super VL (CC)",
+      supportsVision: true,
       contextLength: 262144,
     },
 
@@ -623,6 +702,7 @@ export const command_codeProvider: RegistryEntry = {
     {
       id: "ornith/ornith-1.5-122b",
       name: "Ornith 1.5 122B (CC)",
+      supportsVision: true,
       contextLength: 262144,
     },
 
@@ -630,6 +710,7 @@ export const command_codeProvider: RegistryEntry = {
     {
       id: "recursive/flint-v1.1:free",
       name: "Flint 1.1 (CC)",
+      supportsVision: false,
       contextLength: 262144,
     },
 
@@ -637,6 +718,7 @@ export const command_codeProvider: RegistryEntry = {
     {
       id: "reflection/beam-contributor:free",
       name: "Beam 1.0 Contributor (CC)",
+      supportsVision: false,
       contextLength: 1048576,
     },
 
@@ -644,6 +726,7 @@ export const command_codeProvider: RegistryEntry = {
     {
       id: "sakana/fugu-ultra",
       name: "Fugu Ultra (CC)",
+      supportsVision: true,
       contextLength: 1000000,
     },
 
@@ -651,6 +734,7 @@ export const command_codeProvider: RegistryEntry = {
     {
       id: "stealth/glyph-cluster:free",
       name: "Glyph Cluster (CC)",
+      supportsVision: false,
       contextLength: 256000,
     },
     {
@@ -663,16 +747,19 @@ export const command_codeProvider: RegistryEntry = {
     {
       id: "stepfun/Step-5",
       name: "Step 5 (CC)",
+      supportsVision: true,
       contextLength: 1000000,
     },
     {
       id: "stepfun/Step-3.7-Flash",
       name: "Step 3.7 Flash (CC)",
+      supportsVision: true,
       contextLength: 256000,
     },
     {
       id: "stepfun/Step-3.5-Flash",
       name: "Step 3.5 Flash (CC)",
+      supportsVision: false,
       contextLength: 262144,
     },
 
@@ -680,6 +767,7 @@ export const command_codeProvider: RegistryEntry = {
     {
       id: "subquadratic/subq-savant-1.4",
       name: "SubQ Savant 1.4 (CC)",
+      supportsVision: true,
       contextLength: 4194304,
     },
 
@@ -687,21 +775,25 @@ export const command_codeProvider: RegistryEntry = {
     {
       id: "tencent/hy3-paid",
       name: "Tencent Hy3 (CC)",
+      supportsVision: false,
       contextLength: 262144,
     },
     {
       id: "tencent/hy4",
       name: "Tencent Hy4 (CC)",
+      supportsVision: true,
       contextLength: 1024000,
     },
     {
       id: "tencent/hy4-flash",
       name: "Tencent Hy4 Flash (CC)",
+      supportsVision: true,
       contextLength: 1024000,
     },
     {
       id: "tencent/hy4-preview",
       name: "Tencent Hy4 Preview (CC)",
+      supportsVision: false,
       contextLength: 1048576,
     },
 
@@ -709,21 +801,25 @@ export const command_codeProvider: RegistryEntry = {
     {
       id: "thinkingmachines/inkling",
       name: "Inkling (CC)",
+      supportsVision: true,
       contextLength: 256000,
     },
     {
       id: "thinkingmachines/inkling-small",
       name: "Inkling Small (CC)",
+      supportsVision: true,
       contextLength: 1000000,
     },
     {
       id: "thinkingmachines/inkling-2-mini",
       name: "Inkling 2 Mini (CC)",
+      supportsVision: true,
       contextLength: 1048576,
     },
     {
       id: "thinkingmachines/inkling-2-small",
       name: "Inkling 2 Small (CC)",
+      supportsVision: true,
       contextLength: 1000000,
     },
 
@@ -731,16 +827,19 @@ export const command_codeProvider: RegistryEntry = {
     {
       id: "xiaomi/mimo-v2.6-pro",
       name: "MiMo V2.6 Pro (CC)",
+      supportsVision: true,
       contextLength: 1048576,
     },
     {
       id: "xiaomi/mimo-v2.6-pro-ultraspeed",
       name: "MiMo V2.6 Pro UltraSpeed (CC)",
+      supportsVision: true,
       contextLength: 1048576,
     },
     {
       id: "xiaomi/mimo-v2.6-flash",
       name: "MiMo V2.6 Flash (CC)",
+      supportsVision: true,
       contextLength: 1048576,
     },
   ],

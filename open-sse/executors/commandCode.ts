@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 
-import { isVisionModelId } from "@/shared/constants/visionModels";
 import { MUSE_SPARK_PATTERN } from "./base/reasoningEffort.ts";
 import { ANTHROPIC_VERSION_HEADER } from "../config/anthropicHeaders.ts";
 import { REGISTRY } from "../config/providerRegistry.ts";
@@ -10,6 +9,12 @@ import {
   isResponsesShapedBody,
   projectResponsesForCli,
 } from "./commandCode/responsesProjection.ts";
+import {
+  convertUserContentParts,
+  isCommandCodeVisionModel,
+  normalizeCommandCodeWireModel,
+  normalizeContentText,
+} from "./commandCode/vision.ts";
 import { applyCommandCodeZdrHeader } from "./commandCode/zdr.ts";
 import {
   BaseExecutor,
@@ -124,31 +129,9 @@ const COMMAND_CODE_PASSTHROUGH_FIELDS = [
   "extra_body",
 ] as const;
 
-/**
- * Command Code serves most models under a vendor-prefixed wire id (e.g.
- * `xiaomi/mimo-v2.5`, `deepseek/deepseek-v4-pro`, `moonshotai/Kimi-K2.6`).
- * The command-code registry ids already carry the vendor prefix, so a bare id
- * reaching the executor is an operator-set custom model (e.g. the Vision Bridge
- * picker, #10809). Map the small set of documented bare ids to their
- * vendor-prefixed wire form; anything with an explicit `/` (or already wired)
- * passes through untouched. Kept minimal and doc-backed.
- */
-const COMMAND_CODE_BARE_MODEL_VENDOR_PREFIX: Readonly<Record<string, string>> = {
-  "mimo-v2.5": "xiaomi/mimo-v2.5",
-  "mimo-v2.5-pro": "xiaomi/mimo-v2.5-pro",
-};
-
-function normalizeCommandCodeWireModel(model: string): string {
-  const trimmed = String(model || "").trim();
-  if (!trimmed) return trimmed;
-  const bare = trimmed.replace(/^(?:command-code|cmd)\//, "");
-  if (bare.includes("/")) return bare;
-  return COMMAND_CODE_BARE_MODEL_VENDOR_PREFIX[bare] ?? bare;
-}
-
-// Responses-shape detection and Responses -> Chat projection live in
-// ./commandCode/responsesProjection.ts (kept out of this file for the 1200-line
-// file-size gate).
+// Wire-model normalization, vision detection and CLI content conversion live
+// in ./commandCode/vision.ts; Responses -> Chat projection lives in
+// ./commandCode/responsesProjection.ts.
 
 // ── OpenAi Flat Body Builder (/provider/v1/chat/completions) ─────────────────
 
@@ -223,81 +206,6 @@ function wireToolName(clientName: string, toolNameMap: Map<string, string>): str
 
 function clientToolName(wireName: string, toolNameMap: Map<string, string>): string {
   return toolNameMap.get(wireName) ?? wireName;
-}
-
-function normalizeContentText(content: unknown): string {
-  if (typeof content === "string") return content;
-  return asRecordArray(content)
-    .filter((part) => part.type === "text")
-    .map((part) => stringValue(part.text) || "")
-    .join("\n");
-}
-
-const CC_VISION_MODEL_PATTERNS: readonly RegExp[] = [
-  /kimi-k2/i,
-  /qwen3\.\d/i,
-  /step-?3/i,
-  /claude-fable/i,
-  /gpt-5/i,
-  /fugu/i,
-];
-
-function isCommandCodeVisionModel(model?: string | null): boolean {
-  if (!model) return false;
-  if (/(?:^|\/)mimo-v2\.5-pro$/i.test(model)) return false;
-  if (/(?:^|\/)mimo-v2\.5$/i.test(model)) return true;
-  if (/(?:^|\/)mimo-v2-omni$/i.test(model)) return true;
-  if (CC_VISION_MODEL_PATTERNS.some((pattern) => pattern.test(model))) return true;
-  return isVisionModelId(model);
-}
-
-function extractImageUrl(part: JsonRecord): string | undefined {
-  if (part.type === "image") {
-    const direct = stringValue(part.image);
-    if (direct) return direct;
-
-    const source = isRecord(part.source) ? part.source : null;
-    if (source) {
-      if (source.type === "base64") {
-        const mediaType = stringValue(source.media_type) || "image/png";
-        const data = stringValue(source.data);
-        if (data) return `data:${mediaType};base64,${data}`;
-      }
-      if (source.type === "url") {
-        const url = stringValue(source.url);
-        if (url) return url;
-      }
-    }
-    return undefined;
-  }
-  if (part.type === "image_url") {
-    if (isRecord(part.image_url)) return stringValue(part.image_url.url);
-    return stringValue(part.image_url);
-  }
-  return undefined;
-}
-
-function convertUserContentParts(content: unknown, isVisionModel: boolean): string | unknown[] {
-  if (!isVisionModel || typeof content === "string") {
-    return normalizeContentText(content);
-  }
-
-  const parts: unknown[] = [];
-  for (const part of asRecordArray(content)) {
-    if (part.type === "text") {
-      const text = stringValue(part.text);
-      if (text) parts.push({ type: "text", text });
-      continue;
-    }
-    const imgUrl = extractImageUrl(part);
-    if (imgUrl) {
-      parts.push({ type: "image", image: imgUrl });
-      continue;
-    }
-  }
-
-  if (parts.length === 0) parts.push({ type: "text", text: "" });
-  return parts;
 }
 
 function convertTools(tools: unknown, toolNameMap: Map<string, string>): unknown[] {
@@ -1025,7 +933,8 @@ export class CommandCodeExecutor extends BaseExecutor {
 
   buildUrl(model?: string) {
     const baseUrl = (this.config.baseUrl || "https://api.commandcode.ai").replace(/\/$/, "");
-    if (model && getModelTargetFormat("command-code", model) === "claude") {
+    const normalizedModel = model ? normalizeCommandCodeWireModel(model) : "";
+    if (normalizedModel && getModelTargetFormat("command-code", normalizedModel) === "claude") {
       return `${baseUrl}/provider/v1/messages`;
     }
     return `${baseUrl}${this.config.chatPath || "/provider/v1/chat/completions"}`;
@@ -1141,7 +1050,9 @@ export class CommandCodeExecutor extends BaseExecutor {
       Authorization: `Bearer ${input.apiKey}`,
       Accept: input.stream ? "text/event-stream" : "application/json",
     };
-    if (getModelTargetFormat("command-code", input.model) === "claude") {
+    if (
+      getModelTargetFormat("command-code", normalizeCommandCodeWireModel(input.model)) === "claude"
+    ) {
       headers["anthropic-version"] = ANTHROPIC_VERSION_HEADER;
     }
     mergeUpstreamExtraHeaders(headers, input.upstreamExtraHeaders);

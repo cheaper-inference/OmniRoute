@@ -258,6 +258,16 @@ function getRegistryModel(providerIdOrAlias: string | null, modelId: string | nu
     (model) => model?.id === normalizedModelId || model?.aliases?.includes(normalizedModelId)
   );
   if (exact) return exact;
+  // Command Code's live catalog publishes `:free` variants (e.g.
+  // `subquadratic/subq-savant-1.4:free`) for models registered without the
+  // tier suffix; fall back to the base Command Code registry row (#22620).
+  if (providerAlias === "cmd" && /:free$/i.test(normalizedModelId)) {
+    const baseFreeId = normalizedModelId.slice(0, -5);
+    const freeBase = models.find(
+      (model) => model?.id === baseFreeId || model?.aliases?.includes(baseFreeId)
+    );
+    if (freeBase) return freeBase;
+  }
   const selector = splitGpt62ReasoningSelector(normalizedModelId);
   return selector ? (models.find((model) => model.id === selector.baseModel) ?? null) : null;
 }
@@ -276,18 +286,23 @@ function isCustomNodePrefix(provider: string, prefix: string): boolean {
 }
 
 function stripOwnProviderPrefix(provider: string, model: string | null): string | null {
-  const slash = model ? model.indexOf("/") : -1;
-  if (!model || slash <= 0) return model;
-  const scopedModel = model.slice(slash + 1).trim();
-  // `oc` stops at the registered `opencode` id (#2901) while `opencode` itself
-  // resolves further, so compare against both forms of the step provider.
-  const prefixProvider = resolveProviderAlias(model.slice(0, slash).trim());
-  const ownPrefix =
-    prefixProvider === provider ||
-    prefixProvider === resolveProviderAlias(provider) ||
-    isCustomNodePrefix(provider, model.slice(0, slash));
-  if (!scopedModel || !ownPrefix || hasKnownProviderModel(provider, model)) return model;
-  return scopedModel;
+  let current = model;
+  while (current) {
+    const slash = current.indexOf("/");
+    if (slash <= 0) break;
+    const prefix = current.slice(0, slash).trim();
+    const scopedModel = current.slice(slash + 1).trim();
+    // `oc` stops at the registered `opencode` id (#2901) while `opencode` itself
+    // resolves further, so compare against both forms of the step provider.
+    const prefixProvider = resolveProviderAlias(prefix);
+    const ownPrefix =
+      prefixProvider === provider ||
+      prefixProvider === resolveProviderAlias(provider) ||
+      isCustomNodePrefix(provider, prefix);
+    if (!scopedModel || !ownPrefix || hasKnownProviderModel(provider, current)) break;
+    current = scopedModel;
+  }
+  return current;
 }
 
 function resolveCapabilityInput(input: CapabilityInput) {
@@ -296,7 +311,10 @@ function resolveCapabilityInput(input: CapabilityInput) {
     const rawModel = toNonEmptyString(parsed.model);
     const rawProvider = toNonEmptyString(parsed.providerAlias || parsed.provider);
     if (parsed.provider) {
-      const canonical = resolveCanonicalProviderModel(parsed.provider, rawModel);
+      const canonical = resolveCanonicalProviderModel(
+        parsed.provider,
+        stripOwnProviderPrefix(parsed.provider, rawModel)
+      );
       return {
         provider: canonical.provider,
         model: toNonEmptyString(canonical.model),
