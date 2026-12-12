@@ -5,6 +5,7 @@ import test, { type TestContext } from "node:test";
 import { existsSync, readFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { nativeCoverageArgs } from "../../_helpers/nativeCoverageArgs.ts";
 import { openReview } from "../../../bin/cli/review/client.ts";
 import { localPanel, present } from "../../../bin/cli/review/panel.ts";
 import { type Request } from "../../../bin/cli/review/github.ts";
@@ -329,7 +330,16 @@ test("the installed command opens a local patch with a private fresh home and no
   const launch = (separator: string[] = []) =>
     execFileSync(
       process.execPath,
-      [executable, "--output", "json", ...separator, "review", "local", patchFile],
+      [
+        ...nativeCoverageArgs(),
+        executable,
+        "--output",
+        "json",
+        ...separator,
+        "review",
+        "local",
+        patchFile,
+      ],
       {
         stdio: "pipe",
         encoding: "utf8",
