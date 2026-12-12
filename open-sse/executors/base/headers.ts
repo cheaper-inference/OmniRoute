@@ -3,6 +3,33 @@
 
 type JsonRecord = Record<string, unknown>;
 
+export function isClaudeCodeRequestClient(
+  headers: Record<string, string> | null | undefined
+): boolean {
+  if (headers?.["x-app"] === "cli") return true;
+  const userAgent = headers?.["user-agent"]?.toLowerCase();
+  return userAgent?.includes("claude-code") === true || userAgent?.includes("claude-cli") === true;
+}
+
+export function hasClaudeCodeOAuthToken(credentials: JsonRecord | null | undefined): boolean {
+  return (
+    typeof credentials?.accessToken === "string" &&
+    credentials.accessToken.startsWith("sk-ant-oat") &&
+    !credentials.apiKey
+  );
+}
+
+export function readClaudeCodeThinkingHeaders(headers: Record<string, string> | null | undefined) {
+  return {
+    headerEffort: (headers?.["x-omniroute-effort"] ?? headers?.["X-OmniRoute-Effort"])
+      ?.trim()
+      .toLowerCase(),
+    headerThinking: (headers?.["x-omniroute-thinking"] ?? headers?.["X-OmniRoute-Thinking"])
+      ?.trim()
+      .toLowerCase(),
+  };
+}
+
 /** Apply model-level extra upstream headers (e.g. Authentication, X-Custom-Auth). */
 export function mergeUpstreamExtraHeaders(
   headers: Record<string, string>,

@@ -53,6 +53,7 @@ import {
   foldReasoningForOpenAIChat,
 } from "../../services/gpt5SamplingGuard.ts";
 import { wireAdaptiveEffort } from "./adaptiveEffortWiring.ts";
+import { applyNativeClaudeEffort } from "./claudeEffortVariant.ts";
 import { stripClientTierFields } from "./clientTierFieldStrip.ts";
 import { applyModelRequestDefaults } from "../../services/modelRequestDefaults.ts";
 import type { ModelRequestDefaults } from "../../config/modelRequestDefaults.ts";
@@ -400,6 +401,7 @@ type PrepareUpstreamBodyOptions = {
   originModel?: string | null;
   resolvedThinkingEffort?: string | null;
   defaultThinkingEffort?: string | null;
+  nativeClaudeEffort?: { model: string; effort: string };
   modelServiceTier?: ModelServiceTierSelection;
   bypassDefaultToolLimit?: boolean;
   isOpencodeClient?: boolean;
@@ -514,8 +516,12 @@ function maybeApplyCheaperInferenceDefaultThinking(
 }
 
 function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
-  const { modelToCall, provider, targetFormat, log } = opts;
-  const translatedBody = applySavedModelRequestDefaults(opts, applyAttemptModelModifiers(opts));
+  const { modelToCall, provider, targetFormat, log, nativeClaudeEffort } = opts;
+  const attemptBody = applyAttemptModelModifiers(opts);
+  const translatedBody = applySavedModelRequestDefaults(
+    opts,
+    applyNativeClaudeEffort(attemptBody, modelToCall, nativeClaudeEffort)
+  );
   // Capture intent before constraints remove unsupported fields. Removed explicit
   // choices must not turn into permission to inject automatic defaults.
   const templateKwargs =

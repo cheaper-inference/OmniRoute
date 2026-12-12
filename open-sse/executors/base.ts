@@ -130,6 +130,9 @@ import {
   setUserAgentHeader,
   applyConfiguredUserAgent,
   applyHuggingFaceBillToHeader,
+  hasClaudeCodeOAuthToken,
+  isClaudeCodeRequestClient,
+  readClaudeCodeThinkingHeaders,
   stripStainlessHeadersForOpenAICompat,
 } from "./base/headers.ts";
 import { applyPeerTraceHeader } from "@/shared/resilience/peerRouting";
@@ -1108,20 +1111,12 @@ export class BaseExecutor {
           }
         };
 
-        const isClaudeCodeClient =
-          clientHeaders?.["x-app"] === "cli" ||
-          (clientHeaders?.["user-agent"] &&
-            clientHeaders["user-agent"].toLowerCase().includes("claude-code")) ||
-          (clientHeaders?.["user-agent"] &&
-            clientHeaders["user-agent"].toLowerCase().includes("claude-cli"));
+        const isClaudeCodeClient = isClaudeCodeRequestClient(clientHeaders);
 
         // Anthropic's user:sessions:claude_code OAuth scope expects CLI-shaped
         // traffic. Apply the cloak whenever we have an OAuth token, regardless
         // of upstream client.
-        const hasClaudeOAuthToken =
-          typeof activeCredentials?.accessToken === "string" &&
-          activeCredentials.accessToken.startsWith("sk-ant-oat") &&
-          !activeCredentials?.apiKey;
+        const hasClaudeOAuthToken = hasClaudeCodeOAuthToken(activeCredentials);
 
         if (
           ((this.provider === "claude" && (isClaudeCodeClient || hasClaudeOAuthToken)) ||
@@ -1166,16 +1161,7 @@ export class BaseExecutor {
           //   x-omniroute-thinking: adaptive | off
           // A header value applies only when the corresponding body field is
           // not already set; "off" force-strips the field.
-          const headerEffort = (
-            clientHeaders?.["x-omniroute-effort"] ?? clientHeaders?.["X-OmniRoute-Effort"]
-          )
-            ?.trim()
-            .toLowerCase();
-          const headerThinking = (
-            clientHeaders?.["x-omniroute-thinking"] ?? clientHeaders?.["X-OmniRoute-Thinking"]
-          )
-            ?.trim()
-            .toLowerCase();
+          const { headerEffort, headerThinking } = readClaudeCodeThinkingHeaders(clientHeaders);
           let appliedEffort: string | null = null;
           let appliedThinking: string | null = null;
 

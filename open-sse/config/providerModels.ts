@@ -492,6 +492,18 @@ export function supportsClaudeMaxEffort(modelId: string | null | undefined): boo
   return version >= minVersion;
 }
 
+/** Native max requires a provider-local declaration, not just a Claude-family match. */
+export function supportsDeclaredClaudeMaxEffort(provider: string, model: string): boolean {
+  if (!supportsClaudeMaxEffort(model)) return false;
+  const normalize = (id: string) => id.toLowerCase().replace(/\.(?=\d)/g, "-");
+  const id = normalize(model);
+  return getProviderModels(provider).some(
+    (entry) =>
+      entry.supportedThinkingEfforts?.includes("max") &&
+      (normalize(entry.id) === id || entry.aliases?.some((alias) => normalize(alias) === id))
+  );
+}
+
 // Reasoning-effort suffixes the Claude/Claude-Code model picker appends to a base
 // model id (an "Effort" slider: Low/Medium/High/Extra-High/Max). Longest/most
 // specific token first so the `-${level}` match below picks "xhigh" before "high".

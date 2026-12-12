@@ -181,6 +181,7 @@ export function computeRequestHash(
     originModel?: string | null;
     resolvedThinkingEffort?: string | null;
     defaultThinkingEffort?: string | null;
+    nativeClaudeEffort?: { model: string; effort: string };
     modelServiceTier?: ModelServiceTierSelection;
   }
 ): string {
@@ -213,6 +214,7 @@ export function computeRequestHash(
             originModel: trustedContext.originModel ?? null,
             resolvedThinkingEffort: trustedContext.resolvedThinkingEffort ?? null,
             defaultThinkingEffort: trustedContext.defaultThinkingEffort ?? null,
+            nativeClaudeEffort: trustedContext.nativeClaudeEffort,
             modelServiceTier: trustedContext.modelServiceTier,
           },
         }),

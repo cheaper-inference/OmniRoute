@@ -23,6 +23,7 @@ import {
 } from "@omniroute/open-sse/services/model.ts";
 import { getLearnedReasoningEffortForModel } from "@omniroute/open-sse/services/learnedReasoningEffortCaps.ts";
 import { REGISTRY } from "@omniroute/open-sse/config/providerRegistry.ts";
+import { splitClaudeEffortSuffix } from "@omniroute/open-sse/config/providerModels.ts";
 import { splitGpt62ReasoningSelector } from "@omniroute/open-sse/config/gpt62Models.ts";
 import { isUnverifiedCheaperInferenceBatchVariant } from "@omniroute/open-sse/config/providers/registry/cheaperinference/modelPolicy.ts";
 import {
@@ -133,6 +134,7 @@ type RuntimeModelMeta = {
   // Threaded through to `handleChatCore` -> `applyDefaultReasoningEffort` so the suffix
   // becomes `reasoning_effort` only when the request itself carries no reasoning field.
   resolvedThinkingEffort?: string;
+  literalClaudeEffortModel?: string;
 };
 
 // Providers that already own a native `-{effort}` suffix mechanism — never
@@ -388,11 +390,22 @@ function buildRuntimeModelMeta(
   customMatch: any,
   syncedMatch: any,
   registryMatch: any,
-  compatOverrideMatch: any
+  compatOverrideMatch: any,
+  resolved: { providerId: string; modelId: string; resolvedModelId: string; effort: string | null }
 ): RuntimeModelMeta {
+  const { providerId, modelId, resolvedModelId, effort } = resolved;
   const metadata = resolveRuntimeFormats(customMatch, syncedMatch, compatOverrideMatch);
   copyRegistryThinkingMetadata(metadata, registryMatch);
   copySyncedThinkingMetadata(metadata, syncedMatch);
+  if (effort) metadata.resolvedThinkingEffort = effort;
+  else if (
+    (providerId === "claude" || providerId === "anthropic") &&
+    resolvedModelId === modelId &&
+    (customMatch || syncedMatch?.id === modelId || registryMatch) &&
+    splitClaudeEffortSuffix(modelId).effort
+  ) {
+    metadata.literalClaudeEffortModel = `${providerId}/${modelId}`;
+  }
   return metadata;
 }
 
@@ -568,9 +581,9 @@ async function lookupModelMeta(
       customMatch,
       syncedMatch,
       registryMatch,
-      compatOverrideMatch
+      compatOverrideMatch,
+      { providerId, modelId, resolvedModelId, effort }
     );
-    if (effort) metadata.resolvedThinkingEffort = effort;
     applyInferredTargetFormat(metadata, syncedMatch, registryMatch, providerId, resolvedModelId);
 
     const chatAvailable = isChatAvailable(available, providerId, resolvedModelId, syncedMatch);

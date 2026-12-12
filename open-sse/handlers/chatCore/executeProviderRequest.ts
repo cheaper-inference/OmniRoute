@@ -123,6 +123,7 @@ export type TrustedEffortContext = {
   originModel?: string;
   resolvedThinkingEffort?: string | null;
   defaultThinkingEffort?: string | null;
+  nativeClaudeEffort?: Parameters<typeof prepareUpstreamBody>[0]["nativeClaudeEffort"];
   modelServiceTier?: ModelServiceTierSelection;
 };
 

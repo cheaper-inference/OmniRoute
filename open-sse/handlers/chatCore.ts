@@ -146,7 +146,10 @@ import { wasRefreshTokenRotated } from "../services/refreshSerializer.ts";
 import { createRequestLogger } from "../utils/requestLogger.ts";
 import { createPreparedRequestLogger } from "../utils/providerRequestLogging.ts";
 import { summarizeToolSources } from "../utils/toolSources.ts";
-import { applyClaudeEffortVariant } from "./chatCore/claudeEffortVariant.ts";
+import {
+  applyClaudeEffortVariant,
+  selectNativeClaudeEffort,
+} from "./chatCore/claudeEffortVariant.ts";
 import { applyKimiCodingEffortVariant } from "./chatCore/kimiCodingEffortVariant.ts";
 import {
   getStripTypesForProviderModel,
@@ -592,10 +595,12 @@ async function handleChatCoreInner({
   const {
     model: originModel,
     resolvedThinkingEffort,
+    literalClaudeEffortModel,
     defaultThinkingEffort,
     modelServiceTier: requestedModelServiceTier,
   } = modelInfo as typeof modelInfo & {
     resolvedThinkingEffort?: string | null;
+    literalClaudeEffortModel?: string;
     defaultThinkingEffort?: string | null;
     modelServiceTier?: ModelServiceTierSelection;
   };
@@ -938,26 +943,23 @@ async function handleChatCoreInner({
   // no such model, so the suffixed id 404s upstream. Strip it back to the real base id
   // (forwarded as the upstream model via finalModelToUpstream below) and surface the
   // level as reasoning_effort so the OpenAI→Claude translator / Claude-Code bridge turn
-  // it into Claude thinking/effort config. An explicit client-supplied effort always
-  // wins; native Claude passthrough is left untouched (it carries its own `thinking`),
-  // and non-thinking base models are cleaned up later by normalizeThinkingForModel().
+  // it into Claude thinking/effort config. Native passthrough uses the selected tier
+  // separately so it doesn't go through the OpenAI reasoning_effort carrier.
   // Extracted to chatCore/claudeEffortVariant.ts (#3501); mutates body in place and returns the
   // stripped model + an optional log line. The strip is unconditional (byte-identical to the
   // original behavior) for the claude/Claude-Code-compatible lane; for any other provider it
   // additionally requires isKnownClaudeEffortBaseModel(baseModel) to verify the base id is a
   // real, effort-capable Claude model before stripping (vertex-claude-catalog-dispatch fix).
-  {
-    const effortVariant = applyClaudeEffortVariant({
-      provider,
-      effectiveModel,
-      body,
-      sourceFormat,
-    });
-    effectiveModel = effortVariant.effectiveModel;
-    if (effortVariant.log) {
-      log?.info?.("PARAMS", effortVariant.log);
-    }
-  }
+  const normalizeClaudeEffortVariant = () => {
+    const variant = applyClaudeEffortVariant({ provider, effectiveModel, body, sourceFormat });
+    effectiveModel = variant.effectiveModel;
+    if (variant.log) log?.info?.("PARAMS", variant.log);
+    return variant;
+  };
+  // Only native passthrough honors an exact, literal catalog ID here.
+  const checkLiteralClaudeModel =
+    sourceFormat === FORMATS.CLAUDE && literalClaudeEffortModel === `${provider}/${effectiveModel}`;
+  let effortVariant = checkLiteralClaudeModel ? null : normalizeClaudeEffortVariant();
   // Kimi Coding serves bare ids and takes effort in the body: `kimi-k3-high` → `k3` +
   // reasoning_effort=high (#16985). Scoped to kimi-coding/kimi-coding-apikey registry ids.
   {
@@ -982,6 +984,9 @@ async function handleChatCoreInner({
     nativeXaiResponsesPassthrough,
     nativeOpenAICompatibleResponsesPassthrough,
   });
+  if (checkLiteralClaudeModel && targetFormat !== FORMATS.CLAUDE) {
+    effortVariant = normalizeClaudeEffortVariant();
+  }
   const nativeResponsesPassthrough =
     nativeCodexPassthrough ||
     nativeXaiResponsesPassthrough ||
@@ -2432,18 +2437,6 @@ async function handleChatCoreInner({
     );
   }
   body = outputBudget.body;
-  const trustedEffortContext = Object.freeze({
-    originModel,
-    resolvedThinkingEffort,
-    defaultThinkingEffort,
-    modelServiceTier,
-    modelRequestDefaultsById,
-    modelRequestDefaultsOutputLimit: Math.min(
-      modelOutputCap ?? Infinity,
-      outputBudget.availableOutputTokens
-    ),
-  });
-
   let translatedBody = body;
 
   // Per-provider system transforms for providers whose executor does not run the
@@ -2949,6 +2942,29 @@ async function handleChatCoreInner({
     allowCompletedToolHandoffGrace: isCodexResponsesEcho,
   });
 
+  const nativeClaudeEffort = isClaudePassthrough && !isClaudeCodeCompatible
+    ? selectNativeClaudeEffort({
+        provider,
+        model: effectiveModel,
+        effort: effortVariant?.effort ?? (model === originModel ? resolvedThinkingEffort : null),
+        body,
+        translatedBody,
+        headers: getExecutorClientHeaders(),
+        credentials,
+      })
+    : undefined;
+  const trustedEffortContext = Object.freeze({
+    originModel,
+    resolvedThinkingEffort,
+    defaultThinkingEffort,
+    nativeClaudeEffort,
+    modelServiceTier,
+    modelRequestDefaultsById,
+    modelRequestDefaultsOutputLimit: Math.min(
+      modelOutputCap ?? Infinity,
+      outputBudget.availableOutputTokens
+    ),
+  });
   const dedupRequestBody: Record<string, unknown> = {
     ...translatedBody,
     model: `${provider}/${model}`,
