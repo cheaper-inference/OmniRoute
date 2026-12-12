@@ -3492,8 +3492,8 @@
     "piOmnirouteConfigured": "OmniRoute is configured as a Pi custom provider",
     "piModelHelp": "Pi does not auto-discover models for custom endpoints — the model you pick is written into models.json explicitly.",
     "piManualConfigTitle": "Or edit ~/.pi/agent/models.json manually",
-    "piManualConfigSample": "'{\n  \"providers\": {\n    \"omniroute\": {\n      \"baseUrl\": \"http://127.0.0.1:20128/v1\",\n      \"api\": \"openai-completions\",\n      \"apiKey\": \"sk_omniroute\",\n      \"models\": [\n        { \"id\": \"auto/best-coding\", \"name\": \"OmniRoute best-coding\" }\n      ]\n    }\n  }\n}'",
-    "piManualConfigHint": "Then start Pi and select the omniroute provider. Set PI_CODING_AGENT_DIR to move the whole agent directory.",
+    "piManualConfigSample": "'{\n  \"providers\": {\n    \"omniroute\": {\n      \"baseUrl\": \"http://127.0.0.1:20128/v1\",\n      \"api\": \"openai-completions\",\n      \"apiKey\": \"sk_omniroute\",\n      \"compat\": {\n        \"promptCacheKeyMode\": \"enabled\",\n        \"sendSessionAffinityHeaders\": true,\n        \"sessionAffinityFormat\": \"openrouter\"\n      },\n      \"models\": [\n        { \"id\": \"auto/best-coding\", \"name\": \"OmniRoute best-coding\" }\n      ]\n    }\n  }\n}'",
+    "piManualConfigHint": "Then start Pi and select the omniroute provider. The compat block makes Pi send prompt_cache_key (the session id) and an x-session-id header on every request. OmniRoute reads both as the session key for cache-aware combo routing, and Session affinity (Settings, Combo Defaults) pins one session to one account when its TTL is above 0. Set PI_CODING_AGENT_DIR to move the whole agent directory.",
     "piUnownedNote": "This entry was added outside OmniRoute (e.g. pi-gui's Custom endpoints). Applying will adopt it; Reset only removes entries OmniRoute wrote.",
     "whenToUseLabel": "When to use",
     "openToolDocs": "Open tool docs",
@@ -3560,6 +3560,14 @@
       "zed": "Zed code editor — built-in agent through an OpenAI-compatible provider"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: set the provider with its own command",
+            "desc": "Cline CLI 3.x keeps its provider in data/settings/providers.json (under ~/.cline by default). At start-up it imports the older globalState.json and secrets.json only for providers that providers.json does not have yet, so the settings above may not change the provider it uses. To set the provider in Cline's own file, run this command once. Set OMNIROUTE_API_KEY to your OmniRoute API key and replace MODEL_ID with a model id from OmniRoute."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "Requires Cursor Pro account to use this feature.",
@@ -3614,21 +3622,21 @@
         "steps": {
           "1": {
             "title": "Install OpenCode",
-            "desc": "Install via npm: npm install -g opencode-ai"
+            "desc": "Install via npm: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API Key"
           },
           "3": {
             "title": "Set Base URL",
-            "desc": "opencode config set baseUrl {baseUrl}"
+            "desc": "Set provider.omniroute.options.baseURL to {baseUrl} in your OpenCode config file (the config below does this)"
           },
           "4": {
             "title": "Select Model"
           },
           "5": {
             "title": "Use Thinking Variant",
-            "desc": "For thinking models, run with --variant high/low/max (example command below)."
+            "desc": "For thinking models, add #high (or another variant) to the model name in OpenCode 2.x; OpenCode 1.x uses --variant high (example command below)."
           }
         },
         "notes": {
@@ -3655,6 +3663,29 @@
         },
         "notes": {
           "0": "Kiro requires Amazon account."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Install Crush",
+            "desc": "brew install charmbracelet/tap/crush, or npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "API Key",
+            "desc": "Export the key as OMNIROUTE_API_KEY. The provider block refers to it as $OMNIROUTE_API_KEY, so the key stays out of crush.json."
+          },
+          "3": {
+            "title": "Base URL",
+            "desc": "The openai-compat provider uses this URL with /v1."
+          },
+          "4": {
+            "title": "Write the provider",
+            "desc": "Run omniroute setup-crush. It adds an openai-compat provider named omniroute to ~/.config/crush/crush.json and keeps the rest of the file. Then start crush and pick an OmniRoute model."
+          }
+        },
+        "notes": {
+          "0": "A Crush provider of type anthropic (or messages) appends /v1/messages to its base_url, so give it the OmniRoute root URL without /v1. A base_url that ends in /v1 makes Crush request /v1/v1/messages, which OmniRoute also serves. The openai-compat provider that setup-crush writes keeps /v1."
         }
       },
       "windsurf": {

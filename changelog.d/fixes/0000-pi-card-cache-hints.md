@@ -1,0 +1,1 @@
+- **fix(cli-tools):** The Pi setup card's manual `models.json` sample now sets `compat` `promptCacheKeyMode: "enabled"`, `sendSessionAffinityHeaders: true` and `sessionAffinityFormat: "openrouter"`. With these keys Pi sends `prompt_cache_key` (the session id) and an `x-session-id` header, which OmniRoute reads as the session key for cache-aware routing and account pinning.

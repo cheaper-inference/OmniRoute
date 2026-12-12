@@ -310,6 +310,7 @@ tool expects (verified in the command source):
 | `setup-goose` (`OPENAI_HOST`)                                              | root             | No — Goose appends the path                 |
 | `setup-aider` (`OPENAI_API_BASE`)                                          | root             | No — LiteLLM appends `/v1/chat/completions` |
 | `setup-kilo`, `setup-roo`, `setup-continue`, `setup-crush`, `setup-cursor` | with `/v1`       | Yes                                         |
+| Crush, hand-made `anthropic` provider (`base_url`)                         | root             | No — Crush appends `/v1/messages`           |
 | `setup-zed` (`language_models.openai_compatible.omniroute.api_url`)        | with `/v1`       | Yes                                         |
 | `setup-claude` (`ANTHROPIC_BASE_URL`), `launch`                            | root             | No — Claude Code appends `/v1/messages`     |
 | `setup-codex`, `launch-codex` (`model_providers.omniroute.base_url`)       | with `/v1`       | Yes                                         |
@@ -317,6 +318,11 @@ tool expects (verified in the command source):
 | `run gemini` (`GOOGLE_GEMINI_BASE_URL`)                                    | root             | No — the SDK appends `/v1beta/models/…`     |
 | `setup-5dive` (`ANTHROPIC_BASE_URL` in the auth profile)                   | root             | No — Claude Code appends `/v1/messages`     |
 | `setup-whycodes` (`[providers.omniroute].base_url`)                        | with `/v1`       | Yes — WhyCodes posts `/chat/completions`    |
+
+Crush note: a Crush provider of type `anthropic` (or `messages`) does not strip `/v1` from its
+`base_url`, so a base URL that ends in `/v1` makes Crush post `/v1/v1/messages`. OmniRoute serves
+that doubled path too (it is rewritten to `/v1/messages`), but the root URL is the clean form. The
+`openai-compat` provider that `setup-crush` writes is a different type and keeps `/v1`.
 
 ---
 
