@@ -30,11 +30,11 @@ describe("MiniMax M3.1 Flash registry entries", () => {
       assert.deepEqual(flash.supportedThinkingEfforts, ["low", "medium", "high", "xhigh", "max"]);
     });
 
-    it(`${providerId} leaves the existing MiniMax-M3 entry untouched`, () => {
+    it(`${providerId} declares the MiniMax-M3 capabilities`, () => {
       const m3 = REGISTRY[providerId].models.find((m) => m.id === "MiniMax-M3");
       assert.ok(m3);
-      assert.equal(m3.contextLength, 1_048_576);
-      assert.equal(m3.supportsVideo, undefined);
+      assert.equal(m3.contextLength, 1_000_000);
+      assert.equal(m3.supportsVideo, true);
       assert.equal(m3.supportedThinkingEfforts, undefined);
     });
   }
