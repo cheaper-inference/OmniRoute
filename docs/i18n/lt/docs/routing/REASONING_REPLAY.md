@@ -4,9 +4,9 @@
 
 ---
 
-> **Tiesos šaltinis:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`** Paskutinį kartą atnaujinta:** 2026-06-28 — v3.8.40
+> **Tiesos šaltinis:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`
 
-OmniRoute užfiksuoja pagalbinį `reasoning_content` sukurtą mąstymo režimo modelių, ir skaidriai atkuria jį kelių posūkių užklausose, kai to reikalauja tiekėjas. Tai pašalina HTTP 400 klaidas, kurias iškelia griežti paslaugų teikėjai, kai kliento pokalbių istorijoje trūksta ankstesnio posūkio motyvų.
+OmniRoute fiksuoja pagalbinį `reasoning_content` sukurtą mąstymo režimo modelių, ir skaidriai atkuria jį pateikus kelių posūkių užklausas, kai to reikalauja tiekėjas. Tai pašalina HTTP 400 klaidas, kurias iškelia griežti paslaugų teikėjai, kai kliento pokalbių istorijoje trūksta ankstesnio posūkio motyvų.
 
 ## Kodėl Tai Egzistuoja
 
@@ -177,6 +177,22 @@ Muse (`muse-code`) grąžina skambinančiojo nepermatomą samprotavimą (`encryp
 - Visos `muse-code` užklausos apeina semantinės talpyklos nuskaitymą ir rašymą, įskaitant srautinį rašymą, todėl talpykloje saugoma nepermatoma išvestis negali įgyti kito seanso savininko.
 
 Regresijos apsaugos priemonės: `tests/unit/muse-session-ownership.test.ts`, `tests/unit/muse-session-ownership-retention.test.ts`, `tests/unit/muse-empty-response-retry.test.ts` ir `tests/unit/chatcore-semantic-cache.test.ts`.
+
+## Atnaujinimo srauto atnaujinimas kitame taikinyje (pasirinkite)
+
+Kombinacija perduoda srautinio perdavimo tikslą iš karto, kai tik sukuria išvestį, todėl vėliau gaunamas iškirpimas naudojamas klientui pasiekti kaip nesėkmė. Pasirinkus derinius, pati kombinacija gali atnaujinti atsakymą į kitą tikslą. Tai yra atskira nuo anksčiau pateiktos samprotavimo talpyklos (į ją niekada neįrašo) ir nuo to paties tikslo atkūrimo `open-sse/services/streamRecovery.ts`.
+
+- **Įgalinti:** funkcijos vėliavėlė `COMBO_STREAM_CHECKPOINT_ENABLED` (numatytasis** išjungti** ) ir derinyje** savo** config, `resumeStreamFromCheckpoint: true` plius netuščias `reasoningCheckpointProviders`. Nustatymai → Combo numatytieji niekada nesuteikia nė vieno.
+- **Taikymo sritis:** srautinio perdavimo, vieno pasirinkimo pokalbių užbaigimo užklausa su paprasto teksto istorija (be įrankių, įrankių rezultatų ar medijos), be susieto seanso ar prisegto modelio, nuosekliu siuntimu (be apsidraudimo, be apsaugoto prioriteto tikslo) ir vėlesniu tikslu, kurio teikėjas yra įtrauktas į sąrašą. Visa kita išlaiko šiandieninį elgesį. Atsakymai, pranešimai ir Gemini vietiniai srautai neatnaujinami.
+- **Patikrinimo taškas:** kol srautas teka, kiekvienas pilnas įvykis persiunčiamas nepakeistas, o jo tekstas ir paprasti samprotavimai išsaugomi atmintyje (daugiausia** 64 KiB** , niekada neprisijungė). Pasirašytas, užšifruotas arba paslėptas samprotavimas pažymi, kad kontrolinis taškas yra neužbaigtas, o neužbaigtas kontrolinis taškas niekada nepersiunčiamas.
+- **Pjūvis:** šliuzo `stream_error` rėmas, transportavimo klaida arba korpusas, kuris baigiasi be terminalo. Tas gedimas sulaikomas tol, kol derinys sužinos, ar atnaujinimas suveikė. Įrankio iškvietimas, atsisakymas, keli pasirinkimai, teisėtas terminalas, kliento atjungimas arba bet koks kadras, kurio kombinacija neatpažįsta, baigia pretenziją: srautas tęsiasi nepaliestas.
+- **Pakaitalas:** vienas išsiuntimas, į kitą išvardintą tikslą, kurį priima įprasti kombinacijos vartai, naudojant vieną bendro bandymo biudžeto lizdą ir be kombinacijos, šeimos ar transporto pakartotinio bandymo. Jis gauna pateiktą tekstą ir motyvus kaip cituotus nepatikimus duomenis pagrindiniame sistemos pranešime (redencialų formos eilutės pašalintos) ir tikslią** inkaras** : paskutiniai 64 pateikto teksto kodo taškai. Jei tekstas nebuvo pristatytas, pakeitimas tiesiog atsako iš samprotavimo.
+- **Siūlė:** pirmiausia skaitomas visas pakaitalas (daugiausia** 64 KiB** ir** 30 s** nuo pjūvio) ir turi turėti žinomą gnybtą (`stop` arba `length`), jokio įrankio iškvietimo ir vieną pasirinkimą. Kai tekstas buvo pristatytas, pirmieji jo simboliai turi tiksliai atitikti inkarą (jokio unikodo ar tarpų normalizavimo); aidas pašalinamas vieną kartą. Tada klientas gauna tik žodžius po inkaro, srauto, kurį jis jau skaitė, tapatybėje (`id`, `model`, `created`), vieną terminalo fragmentą, pakeitimo naudojimo anonsą, jei jis tokį atsiuntė, ir vieną `[DONE]`. Paties pakeitimo motyvai nepersiunčiami.
+- **Kai neveikia:** nenurodytas taikinys, trūkstamas inkaras, sugedęs arba per didelis pakaitalas arba neužbaigtas patikros punktas. Klientas pasilieka priešdėlį, kurį jau turi, ir gauna originalų, jau pašalintą gedimą.
+- **Pirmenybė:** jei to paties tikslo atkūrimas jau išsprendė pjūvį, kombinacija nemato pjūvio ir nieko nedaro. Atliekant pjūvį, derinys gali būti atnaujintas, kombinacijos atnaujinimas turi viršenybę prieš tą patį tikslinį vidurio srauto tęsinį (`STREAM_RECOVERY_MIDSTREAM_ENABLED`): kombinacija pažymi išsiuntimą vidiniu korpuso lauku, kuris pašalinamas prieš užklausą prieš srovę, o prieš srovę esantis tvarkytuvas praleidžia tą tęsinį (pakartotinis bandymas, kol jokia išvestis nepaveikiama).
+- **Apskaita:** kiekvienas tikras bandymas, įskaitant pakeitimą, kuris klientui nieko neduoda, siunčiamas įprastu vieno modelio keliu ir įrašomas kaip kombinuota užklausa.
+
+Regreso apsauga: `tests/unit/combo-stream-checkpoint.test.ts`.
 
 ## Taip pat žr
 

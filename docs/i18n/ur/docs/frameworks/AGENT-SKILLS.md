@@ -4,21 +4,20 @@
 
 ---
 
-> **مستند ماخذ:** `src/lib/agentSkills/` (کیٹلاگ، جنریٹر، پارسرز) + `skills/` ڈائریکٹری (SKILL.md فائلیں)
-> **آخری بار اپ ڈیٹ کیا گیا:** 2026-08-02 — v3.8.50
+> **سچائی کا ماخذ:** `src/lib/agentSkills/` (کیٹلاگ، جنریٹر، پارسر) + `skills/` ڈائریکٹری (SKILL.md فائلیں)
 
-Agent Skills منظم SKILL.md فائلیں ہیں جو بیرونی ایجنٹس، MCP کلائنٹس، اور A2A آرکیسٹریٹرز کو OmniRoute کی REST API اور CLI استعمال کرنے کا طریقہ سکھاتی ہیں۔ [Omni Skills](./SKILLS.md) (جو OmniRoute کے اندر چلائی جانے والی LLM ٹول تعریفیں ہیں) کے برعکس، Agent Skills ایک _دستاویزی کیٹلاگ_ ہیں — جامد مارک ڈاؤن جسے براہِ راست ایجنٹ کے سیاق و سباق میں شامل کیا جا سکتا ہے۔
+ایجنٹ کی مہارتیں SKILL.md فائلوں کی ساخت ہیں جو بیرونی ایجنٹوں، MCP کلائنٹس، اور A2A آرکیسٹریٹرز کو OmniRoute's REST API اور CLI استعمال کرنے کا طریقہ سکھاتی ہیں۔ [Omni Skills](./SKILLS.md) کے برعکس (جو OmniRoute کے اندر LLM ٹول کی تعریفیں ہیں)، ایجنٹ کی مہارت ایک _documentation catalog_ — سٹیٹک مارک ڈاؤن ہے جسے براہ راست ایجنٹ کے تناظر میں فیڈ کیا جا سکتا ہے۔
 
 ---
 
 ## جائزہ
 
-کیٹلاگ میں **45 Agent Skills** شامل ہیں (23 REST API + 21 CLI + 1 کنفیگریشن ورک فلو)۔ ہر اسکل میں یہ چیزیں ہوتی ہیں:
+کیٹلاگ پر مشتمل ہے۔** 45 ایجنٹ کی مہارتیں** (23 REST API + 21 CLI + 1 کنفیگریشن ورک فلو)۔ ہر ایک مہارت ہے:
 
-- ایک **کینونیکل ID** (`omni-auth`، `cli-serve`، وغیرہ)
-- `skills/{id}/SKILL.md` میں ایک **SKILL.md** فائل، جس میں YAML فرنٹ میٹر (`name`، `description`) + تفصیلی مارک ڈاؤن باڈی ہوتی ہے
-- OpenAPI اسپیک اور CLI رجسٹری سے اخذ کردہ **REST اینڈ پوائنٹس** (API اسکلز) یا **CLI ذیلی کمانڈز** (CLI اسکلز)
-- براہِ راست حاصل کرنے کے لیے ایک **GitHub خام URL**: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- اے** کیننیکل ID** (`omni-auth`، `cli-serve`، وغیرہ)
+- اے**SKILL.md** `skills/{id}/SKILL.md` میں فائل YAML فرنٹ میٹر (`name`, `description`) + امیر مارک ڈاؤن باڈی کے ساتھ
+- **REST اختتامی نکات** (API مہارت) یا**CLI ذیلی کمانڈز** (CLI مہارت) OpenAPI spec اور CLI رجسٹری سے ماخوذ
+- اے**GitHub خام URL** لائیو بازیافت کے لیے: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -207,26 +206,24 @@ A2A اسکل `list-capabilities` تمام 45 اسکلز کا کیٹلاگ ایک
 
 ---
 
-## بیرونی ایجنٹس اسکلز کو کیسے استعمال کرتے ہیں
+## بیرونی ایجنٹ کس طرح مہارتوں کو استعمال کرتے ہیں۔
 
 ### 1. REST کے ذریعے دریافت
 
 ```bash
-# مکمل کیٹلاگ حاصل کریں
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# سیاق و سباق شامل کرنے کے لیے SKILL.md حاصل کریں
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. MCP کے ذریعے دریافت
 
 ```typescript
-// ایک Claude Desktop / Cursor MCP کلائنٹ میں:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → AgentSkill کی صف، جس میں ہر ایک کے لیے rawUrl موجود ہے
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
 ### 3. A2A کے ذریعے دریافت
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table ایک markdown جدول ہے جس میں تمام 45 اسکل IDs اور rawUrl کالم موجود ہیں
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. GitHub سے براہ راست raw حصول (سرور درکار نہیں)
+### 4. براہ راست GitHub خام بازیافت (کوئی سرور درکار نہیں)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 

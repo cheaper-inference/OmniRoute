@@ -4,34 +4,33 @@
 
 ---
 
-> **Fonte primaria:** `src/lib/skills/` e `src/app/api/skills/`
-> **Ultimo aggiornamento:** 2026-06-28 — v3.8.40
+> **Fonte della verità:** `src/lib/skills/` e `src/app/api/skills/`
 
-OmniRoute espone un framework di Skill estensibile che consente ai modelli linguistici (e agli operatori) di comporre funzionalità riutilizzabili — dalla lettura del filesystem e dalle richieste HTTP fino all'esecuzione di codice in sandbox e alle skill selezionate del marketplace.
+OmniRoute espone un framework di competenze estensibile che consente ai modelli linguistici (e agli operatori) di comporre funzionalità riutilizzabili — da letture di file system e richieste HTTP all'esecuzione di codice in modalità sandbox e competenze di mercato curate.
 
-Una skill è un'unità di lavoro versionata e definita da uno schema. OmniRoute può inserire le skill come definizioni di strumenti nelle richieste in uscita, intercettare le chiamate agli strumenti restituite dal modello, eseguire l'handler corrispondente e fornire nuovamente il risultato al modello affinché la conversazione possa continuare. Il modello non vede mai l'implementazione, ma solo l'interfaccia dello strumento.
+Una competenza è un'unità di lavoro con versione e definita da uno schema. OmniRoute può inserire competenze come definizioni di strumenti nelle richieste in uscita, intercettare le chiamate di strumenti in ritorno dal modello, eseguire il gestore corrispondente e restituire il risultato al modello in modo che la conversazione possa continuare. Il modello non vede mai l'implementazione — ma solo l'interfaccia dello strumento.
 
 ---
 
-## Agent Skills e Omni Skills
+## Abilità dell'agente vs Abilità Omni
 
-OmniRoute dispone di due sistemi di skill distinti ma complementari:
+OmniRoute ha due sistemi di competenze distinti ma complementari:
 
-| Dimensione       | **Omni Skills** (questo documento)                                              | **Agent Skills**                                                                                |
-| :--------------- | :------------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------- |
-| Scopo            | Inserimento di strumenti LLM + esecuzione in sandbox                            | Catalogo SKILL.md che gli agenti esterni possono individuare e utilizzare                       |
-| Fonte primaria   | `src/lib/skills/` + marketplace                                                 | `src/lib/agentSkills/` + directory `skills/`                                                    |
-| Modalità runtime | Inserite nelle richieste in uscita, eseguite in caso di chiamate agli strumenti | Catalogo markdown statico + endpoint di individuazione REST/MCP/A2A                             |
-| Chi le utilizza  | OmniRoute stesso (routing combinato, chiamate LLM in ingresso)                  | Agenti esterni, client MCP, orchestratori A2A                                                   |
-| Numero           | Variabile (determinato dal marketplace)                                         | 45 voci di catalogo (23 API + 21 CLI + 1 configurazione)                                        |
-| Formato          | `SkillDefinition` con schema dello strumento + handler                          | Frontmatter `SKILL.md` + corpo markdown                                                         |
-| Individuazione   | REST `/api/skills/*` + strumenti MCP `omniroute_skills_*`                       | REST `/api/agent-skills/*` + strumenti MCP `omniroute_agent_skills_*` + `list-capabilities` A2A |
+| Dimensione             | **Abilità Omni** (questo documento)                                                | **Competenze dell'agente**                                                                      |
+| :--------------------- | :--------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------- |
+| Scopo                  | LLM tool injection + esecuzione sandbox                                            | Catalogo SKILL.md che gli agenti esterni possono scoprire e consumare                           |
+| Fonte della verità     | mercato `src/lib/skills/` +                                                        | `src/lib/agentSkills/` + `skills/` directory                                                    |
+| Modalità di esecuzione | Inserito nelle richieste in uscita, eseguito su eventi di chiamata dello strumento | Endpoint di rilevamento + REST/MCP/A2A del catalogo di ribasso statico                          |
+| Chi lo usa             | OmniRoute stesso (routing combinato, chiamate LLM in entrata)                      | Agenti esterni, client MCP, orchestratori A2A                                                   |
+| Contare                | Variabile (orientato al mercato)                                                   | 45 voci di catalogo (23 API + 21 CLI + 1 config)                                                |
+| Formato                | `SkillDefinition` con il gestore dello schema + dello strumento                    | `SKILL.md` frontmatter + corpo del ribasso                                                      |
+| Scoperta               | `/api/skills/*` REST + `omniroute_skills_*` MCP                                    | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP strumenti + A2A `list-capabilities` |
 
-Le **Omni Skills** costituiscono il motore di esecuzione: definiscono ciò che OmniRoute _può fare_ quando un LLM invoca uno strumento.
+**Abilità Omni** sono il motore di esecuzione — e definiscono cosa OmniRoute _può fare_ quando LLM invoca uno strumento.
 
-Le **Agent Skills** costituiscono il catalogo della documentazione: spiegano agli agenti esterni _come utilizzare_ l'API REST e la CLI di OmniRoute, tramite file SKILL.md strutturati che possono essere inseriti direttamente nei prompt degli agenti.
+**Agent Skills** are the documentation catalog — they explain to external agents _how to use_ OmniRoute's REST API and CLI, with structured SKILL.md files that can be fed directly into agent prompts.
 
-Per il catalogo Agent Skills, il generatore, gli strumenti MCP e la skill A2A, consulta [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
+Per il catalogo delle competenze dell'agente, il generatore, gli strumenti MCP e la competenza A2A, vedere [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
 
 ---
 
@@ -201,26 +200,26 @@ Lo schema è definito in due migrazioni:
 
 ---
 
-## API REST
+## REST API
 
-Tutti gli endpoint si trovano in `src/app/api/skills/`. Gli endpoint di gestione (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) richiedono l'**autenticazione di gestione** tramite `requireManagementAuth()`. I flussi del marketplace e di installazione utilizzano il più leggero `isAuthenticated()` (sessione o chiave API).
+Tutti gli endpoint risiedono sotto `src/app/api/skills/`. Gli endpoint di gestione (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) richiedono** autorizzazione gestione** tramite `requireManagementAuth()`. I flussi marketplace/install utilizzano il più leggero `isAuthenticated()` (chiave di sessione o API ).
 
-| Endpoint | Metodo | Scopo |
+| Punto finale | Metodo | Scopo |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills` | GET | Elenca le skill registrate. Supporta `?q=`, `?mode=on                    | off | auto`, `?source=skillsmp | skillssh | local`, paginazione |
+| `/api/skills` | GET | Elenca le competenze registrate. Supporta `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, impaginazione |
 | `/api/skills/[id]` | PUT | Aggiorna `enabled` o `mode` |
-| `/api/skills/[id]` | DELETE | Annulla la registrazione in base all'ID |
-| `/api/skills/install` | POST | Installa una skill personalizzata (codice dell'handler + schema) |
-| `/api/skills/marketplace` | GET | Cerca nel catalogo SkillsMP (restituisce le opzioni predefinite più popolari quando `q` è vuoto) |
-| `/api/skills/marketplace/install` | POST | Installa una skill SkillsMP (richiede il provider attivo = `skillsmp`) |
-| `/api/skills/skillssh` | GET | Cerca nel catalogo skills.sh (`?q=&limit=`, con limite massimo di 100) |
-| `/api/skills/skillssh/install` | POST | Installa una skill skills.sh (richiede il provider attivo = `skillssh`) |
-| `/api/skills/executions` | GET | Cronologia delle esecuzioni impaginata (`?apiKeyId=`) |
-| `/api/skills/executions` | POST | Esegue ad hoc una skill registrata |
+| `/api/skills/[id]` | DELETE | Annulla registrazione tramite ID |
+| `/api/skills/install` | POST | Installa una competenza personalizzata (codice gestore schema + ) |
+| `/api/skills/marketplace` | GET | Cerca nel catalogo SkillsMP (restituisce i valori predefiniti più diffusi quando `q` è vuoto) |
+| `/api/skills/marketplace/install` | POST | Installa una competenza SkillsMP (richiede il provider attivo = `skillsmp`) |
+| `/api/skills/skillssh` | GET | Cerca nel catalogo skills.sh (`?q=&limit=`, limitato a 100) |
+| `/api/skills/skillssh/install` | POST | Installa una competenza skills.sh (richiede il provider attivo = `skillssh`) |
+| `/api/skills/executions` | GET | Cronologia delle esecuzioni impaginate (`?apiKeyId=`) |
+| `/api/skills/executions` | POST | Esegui una competenza registrata ad hoc |
 
-L'endpoint `POST /api/skills/executions` restituisce HTTP `503` con `{ error: "Skills execution is disabled..." }` quando `settings.skillsEnabled === false` (`executor.ts:42-45`). Gli operatori possono attivare o disattivare l'interruttore principale da **Impostazioni → IA**.
+L'endpoint `POST /api/skills/executions` restituisce HTTP `503` con `{ error: "Skills execution is disabled..." }` quando `settings.skillsEnabled === false` (`executor.ts:42-45`). Gli operatori possono girare l'interruttore principale da** Impostazioni → AI** .
 
-### Esempio: installare una skill personalizzata
+### Esempio: installa una competenza personalizzata
 
 ```bash
 curl -X POST http://localhost:20128/api/skills/install \
@@ -239,7 +238,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-La stringa `handlerCode` è una **ricerca del nome dell'handler**, non codice eseguibile. L'esecutore la associa tramite `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Le installazioni dal marketplace archiviano il testo di SKILL.md in questo campo come documentazione e instradano l'esecuzione attraverso chiamate agli strumenti generate dal modello. Il codice sorgente arbitrario fornito dall'utente non viene valutato tramite eval.
+La stringa `handlerCode` è a** ricerca del nome del gestore** — codice non eseguibile. L'esecutore lo mappa tramite `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Le installazioni del Marketplace memorizzano il testo SKILL.md in questo campo come documentazione e instradano l'esecuzione tramite chiamate agli strumenti generati dal modello. La fonte arbitraria fornita dall'utente non viene valutata.
 
 ---
 

@@ -129,89 +129,50 @@ Maxsus filtrlar, ishonch, tekshirish va xom chiqishni tiklash boʻyicha operatsi
 RTK upstream hisobotlariga koʻra, buyruq chiqishini siqishda `60-90%` tejaladi. Uning README misolida
 30 daqiqalik Claude Code seansi `~118,000` tokendan `~23,900` tokengacha qisqargani, yaʼni `79.7%` tejalishi koʻrsatilgan.
 
-## LLMLingua-2 (Semantik kesish)
+## LLMLingua-2 (semantik kesish)
 
-LLMLingua-2 rejimi kichik ONNX token klassifikatoridan foydalanib, nasriy matnda **semantik tokenlarni kesish**ni
-amalga oshiradi va qoidalarga asoslangan Caveman hamda RTK dvigatellarini toʻldiradi:
+LLMLingua-2 rejimi ishlaydi** semantik tokenni kesish** qoidaga asoslangan Caveman va RTK dvigatellarini to'ldiruvchi kichik ONNX token klassifikatoridan foydalangan holda nasrda:
 
-- faqat tizimga oid boʻlmagan xabarlardagi nasriy matnni siqadi; chegaralangan kod bloklari va boshqa saqlanadigan
-  tuzilmalar hech qachon oʻzgartirilmaydi
-- `@atjsh/llmlingua-2` backendini (ONNX `@huggingface/transformers` orqali) ishchi
-  oqimda ishga tushiradi, shuning uchun model inferensi soʻrov hodisalari siklini hech qachon bloklamaydi
-- **ustma-ust qoʻllanishi mumkin** (`stackPriority` 35): ustma-ust konveyerda u
-  tuzilmaviy dvigatellardan (CCR, session-dedup, headroom, Caveman) keyin, ammo `ultra`dan oldin ishlaydi, chunki
-  semantik kesish avvaldan tuzilmaviy tarzda siqilgan matnda eng samarali — masalan,
-  `rtk -> caveman -> llmlingua`
-- **har qanday xatoda ishni toʻxtatmaydi** (yetishmayotgan ixtiyoriy bogʻliqliklar, ishchi oqimni yaratish, modelni yuklash, inferens
-  yoki vaqt tugashi) → xato oʻrniga asl matn oʻzgartirilmasdan qaytariladi
+- faqat tizimdan tashqari xabarlardagi nasrni siqadi; o'ralgan kod bloklari va boshqa saqlanib qolgan konstruktsiyalar hech qachon o'zgartirilmaydi
+- ishchi ish zarrachasida `@atjsh/llmlingua-2` backend (ONNX via `@huggingface/transformers`) ni ishga tushiradi, shuning uchun model xulosasi hech qachon so'rov hodisasini bloklamaydi
+- hisoblanadi** yig'iladigan** (`stackPriority` 35): stacked quvur liniyasida u strukturaviy dvigatellardan keyin ishlaydi (CCR, session-dedup, headroom, Caveman) lekin `ultra` dan oldin, chunki semantik kesish allaqachon tizimli siqilgan — matnida eng samarali hisoblanadi, masalan `rtk -> caveman -> llmlingua`
+- **har qanday xatoda muvaffaqiyatsiz ochiladi** (ixtiyoriy deps, ishchi paydo bo'lishi, model yuki, xulosa yoki vaqt tugashi yo'q) → asl matn o'zgarmagan holda qaytariladi, hech qachon xatolik yuz bermaydi
 
-Dvigatel joylashuvi: `open-sse/services/compression/engines/llmlingua/`. Boshqaruv panelidagi joylashuvi:
-`Dashboard -> Context & Cache -> LLMLingua`.
+Dvigatel joylashuvi: `open-sse/services/compression/engines/llmlingua/`. Boshqaruv paneli yuzasi `Dashboard -> Context & Cache -> LLMLingua`.
 
 ### Modellar
 
-Standart model — **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-tezkor). Aniqligi yuqoriroq **BERT-base** modeli (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) dvigatel konfiguratsiyasidagi `model` maydoni orqali mavjud. Birinchi chaqiruvda (`modelStore.ts`)
-`@huggingface/transformers` tanlangan modelni HuggingFace Hubʼdan
-`${DATA_DIR}/models/llmlingua` ichiga kechiktirib yuklab oladi; `modelPath` konfiguratsiya
-almashtirishi esa uni mahalliy nusxaga yoʻnaltiradi (oflayn / tarmoqdan ajratilgan oʻrnatishlar).
+Standart model**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, tez). Yuqori aniqlik** BERT bazasi** model (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) dvigatel konfiguratsiyasi `model` maydoni orqali mavjud. `@huggingface/transformers` tanlangan modelni dangasalik bilan HuggingFace Hub dan birinchi qo‘ng‘iroqda `${DATA_DIR}/models/llmlingua` ga yuklaydi (`modelStore.ts`); `modelPath` konfiguratsiyasini bekor qilish uning o'rniga mahalliy nusxaga ishora qiladi (oflayn / havo o'tkazmaydigan o'rnatishlar).
 
-### Ixtiyoriy bogʻliqliklar va talab boʻyicha oʻrnatish
+### Ixtiyoriy bog'liqliklar va talab bo'yicha o'rnatish
 
-Kesilishi mumkin boʻlgan LLMLingua ish vaqti peer steki **ixtiyoriy**. Ikki paket
-`package.json` ichida `optionalDependencies` sifatida eʼlon qilingan va ishlab chiqarish buildida
-**tashqi** holatda saqlanadi (`scripts/build/prepublish.ts` ularni paketga qoʻshmaydi):
+Prunable LLMLingua runtime peer stack hisoblanadi** ixtiyoriy** . Ikkita paket `package.json` da `optionalDependencies` deb e'lon qilinadi va saqlanadi** tashqi** ishlab chiqarish qurilishi bo'yicha (`scripts/build/prepublish.ts` ularni birlashtirmaydi):
 
-| Paket                | Versiya (qatʼiy) | Izohlar                                                |
-| -------------------- | ---------------- | ------------------------------------------------------ |
-| `@atjsh/llmlingua-2` | `2.0.5`          | Kirish paketi; boshqalarini peer sifatida eʼlon qiladi |
-| `js-tiktoken`        | `^1.0.20`        | Tokenizator                                            |
+| Paket                | Versiya (pin) | Eslatmalar                                           |
+| -------------------- | ------------- | ---------------------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`       | Kirish paketi; boshqalarni tengdosh deb e'lon qiladi |
+| `js-tiktoken`        | `^1.0.20`     | Tokenizer                                            |
 
-`@huggingface/transformers` `^4.2.0` versiyasiga mahkamlangan (mahalliy embedding yoʻli bilan umumiy ishlatiladi va
-mustaqil paketga ham kiritiladi); `@atjsh/llmlingua-2@2.0.5` u bilan
-`"^3.5.2 || ^4.0.0"` orqali peer bogʻliqlikka ega, shu sababli Transformers.js v3 va v4ʼning ikkalasi ham qoʻllab-quvvatlanadi. 2.0.4 versiyasidan boshlab,
-`@atjsh/llmlingua-2` endi `@tensorflow/tfjs`ni talab qilmaydi, bu SLM stekidagi eng katta
-alohida komponentni (TensorFlow.js) olib tashladi. Faqat yuqoridagi ikki paket kesilishi mumkin boʻlgan SLM
-peer paketlaridir. Oddiy `npm install` (dev), agar ixtiyoriy bogʻliqliklar chiqarib tashlanmasa, ixtiyoriy
-stekni avtomatik ravishda oʻrnatadi.
+`@huggingface/transformers` `^4.2.0` -ga mahkamlanadi (mahalliy o'rnatish yo'li bilan baham ko'riladi va shuningdek, mustaqil to'plamda kuzatiladi); `@atjsh/llmlingua-2@2.0.5` tengdoshlari `"^3.5.2 || ^4.0.0"` bilan ishlaydi, shuning uchun ham Transformers.js v3 va v4 qo'llab-quvvatlanadi. 2.0.4 dan boshlab, `@atjsh/llmlingua-2` endi `@tensorflow/tfjs` talab qilmaydi, bu esa SLM stekidan eng katta yagona hissa qo'shuvchini (TensorFlow.js) olib tashladi. Faqat yuqoridagi ikkita paket SLM tengdoshlari hisoblanadi. Standart `npm install` (dev) ixtiyoriy bog'liqliklar o'tkazib yuborilmasa, ixtiyoriy stekni avtomatik ravishda o'rnatadi.
 
-**Nima uchun talab boʻyicha:** npm orqali chop etilgan paket, mustaqil paket va Docker tasviri
-ixcham qolishi uchun bu bogʻliqliklarsiz **tarqatiladi**. Ular mavjud boʻlmaganda, ishchi oqimning bogʻliqlik
-tekshiruvi (`worker.ts` ichidagi `@atjsh/llmlingua-2` resolve tekshiruvi) muvaffaqiyatsiz tugaydi va dvigatel
-**xatoni bildirmasdan ishni davom ettiradi** — LLMLinguaʼni tanlash hech qanday amal bajarmaydi (matn oʻzgartirilmasdan qaytariladi,
-xato jurnalga yozilmaydi). Uni qisqartirilgan muhitda faollashtirish uchun ixtiyoriy stekni oʻrnating:
+**Nima uchun talab bo'yicha:** npm tomonidan nashr etilgan to'plam, mustaqil to'plam va Docker tasvir kemasi** holda** bu deps nozik bo'lib qolish uchun. Ular yo'q bo'lganda, ishchining qaramlik eshigi ( `worker.ts` dagi `@atjsh/llmlingua-2` hal tekshiruvi) ishlamay qoladi va dvigatel ishlamay qoladi.** muvaffaqiyatsiz - jimgina ochiladi** — LLMLingua tanlash no-opga aylanadi (matn o'zgarmagan holda qaytariladi, hech qanday xato qayd etilmaydi). Uni kesilgan muhitda faollashtirish uchun ixtiyoriy stekni o'rnating:
 
 ```bash
-# package.json optionalDependencies ichida eʼlon qilingan versiyalarga mahkamlang
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-`@tensorflow/tfjs`ning olib tashlanishi (2.0.4+) avval ustun boʻlgan ~800 MB hajmdagi
-komponentni yoʻq qiladi — qolgan hajm transformers.js + onnxruntime-node ish vaqtlaridan,
-shuningdek, birinchi foydalanishda yuklab olinadigan (npm orqali emas) TinyBERT modelidan (~57 MB) iborat.
+`@tensorflow/tfjs` olib tashlash (2.0.4 +) avval ustun bo'lgan ~ 800 MB hissa qo'shuvchi — yo'q qiladi, qolgan iz transformers.js + onnxruntime-tugun ish vaqtlari, shuningdek, TinyBERT modeli (~ 57 MB) birinchi marta yuklab olinmagan.
 
-Har bir muhit uchun:
+Atrof-muhit bo'yicha:
 
-- **Dev / `npm install`** — agar `--omit=optional` (yoki `--no-optional`) parametrini
-  bermagan boʻlsangiz, avtomatik ravishda oʻrnatiladi. Hech qanday amal talab qilinmaydi.
-- **Global npm (`npm i -g omniroute`) / mustaqil** — yuqoridagi oʻrnatish buyrugʻini
-  oʻrnatilgan paket katalogida ishga tushiring yoki ixtiyoriy bogʻliqliklarni chiqarib tashlamasdan qayta oʻrnating.
-- **Docker** — oʻrnatish buyrugʻini hosilaviy tasvir qatlamiga qoʻshing; eʼlon qilingan tasvir
-  ataylab ixcham qilib yetkaziladi.
-- **VPS (PM2)** — ilovaning `node_modules` katalogiga oʻrnating, soʻng worker gateʼni
-  qayta tekshirishi uchun jarayonni qayta ishga tushiring.
-- **Raw Next mustaqil (`npm run build` → `.build/next/standalone/server.js`)** — mustaqil
-  trace na workerʼni, na ixtiyoriy bogʻliqliklarni oʻz ichiga oladi, shu sababli engine indamasdan
-  fail-open rejimiga oʻtadi. `scripts/build/colocate-standalone.mjs` ikkalasini ham qayta qoʻllaydi (worker esbuild +
-  ixtiyoriy bogʻliqliklar closureʼini mustaqil daraxtga joylaydi); u har bir buildʼdan keyin
-  `postbuild` npm hookʼi orqali avtomatik ishga tushadi. Idempotent, bogʻliqliklar mavjud boʻlmaganda fail-soft ishlaydi.
+- **Dev / `npm install`** `--omit=optional` (yoki `--no-optional`) dan o'tmasangiz, — avtomatik ravishda o'rnatiladi. Harakat kerak emas.
+- **Global npm (`npm i -g omniroute`) / mustaqil** — o'rnatilgan paketlar katalogida yuqoridagi o'rnatish buyrug'ini ishga tushiring yoki ixtiyoriy depslarni qoldirmasdan qayta o'rnating.
+- **Docker** — olingan tasvir qatlamiga o'rnatish buyrug'ini qo'shing; nashr etilgan tasvir dizayni bo'yicha nozik tarzda jo'natiladi.
+- **VPS (PM2)** — ilovasining `node_modules` ga o'rnating, so'ngra jarayonni qayta ishga tushiring, shunda ishchi eshikni qayta tekshiradi.
+- **Next.js mustaqil (`npm run build` → `.build/next/standalone/server.js`)** . Buyruq mahalliy bog'liqliklarni tekshiradi, Next.js yaratadi, so'ngra qurish muvaffaqiyatli bo'lgandan keyin `scripts/build/colocate-standalone.mjs` ishga tushiradi. Kolokatsiya skripti ishchini esbuild bilan birlashtiradi va uning ixtiyoriy bog'liqliklarini mustaqil daraxtga ko'chiradi, chunki Next.js izi ularni o'tkazib yuboradi. Colocation idempotent va uning bog'liqliklari yo'q bo'lganda vosita ochilmaydi.
 
-**Faolligini tekshirish:** LLMLingua tanlanganda, haqiqiy nasriy matn amalda qisqaradi (engine
-fail-open rejimiga oʻtishni toʻxtatadi) va birinchi soʻrov modelni
-`${DATA_DIR}/models/llmlingua` katalogiga yuklab olishni boshlaydi. Gate ataylab faqat `@atjsh/llmlingua-2` paketini tekshiradi —
-boshqa peerʼlar faqat ESMʼga moʻljallangan va ular mavjud boʻlsa ham `require.resolve` xatolik chiqaradi — shu sababli
-`import()` vaqtida biror peer haqiqatan mavjud boʻlmasa, worker baribir fail-open rejimiga oʻtadi.
+**Uning faolligini tekshiring:** tanlangan LLMLingua bilan haqiqiy nasr aslida qisqaradi (dvigatel muvaffaqiyatsiz ochilishni to'xtatadi) va birinchi so'rov modelni `${DATA_DIR}/models/llmlingua` ga yuklab olishni boshlaydi. Darvoza qasddan faqat `@atjsh/llmlingua-2` — tekshiradi, boshqa tengdoshlar faqat ESM-dir va `require.resolve` — mavjud bo'lganda ham ularga tashlaydi, shuning uchun `import()` vaqtida biron bir tengdosh yo'qolgan bo'lsa ham, ishchi muvaffaqiyatsiz ochiladi.
 
 ## Ketma-ket ulangan konveyerlar
 

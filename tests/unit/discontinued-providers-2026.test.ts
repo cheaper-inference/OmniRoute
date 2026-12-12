@@ -77,8 +77,8 @@ describe("2026 discontinued free tiers — providers.ts hasFree reconciliation",
 
   it("intentionally-kept providers still advertise free (genuinely free / ToS-flagged, not flipped)", async () => {
     const { APIKEY_PROVIDERS } = await import("../../src/shared/constants/providers.ts");
-    // iflytek/sparkdesk stay hasFree:true but carry a ToS-caution freeNote (Spark Lite is free, the ToS
-    // restricts proxy/relay use). The ended offers are checked separately above.
+    // https://static.xfyun.cn/doc/policy/SparkInterfacePolicy.html (2026-12-04), §2.4(3),
+    // prohibits automated extraction of data or outputs from the service.
     const apikey = APIKEY_PROVIDERS as Record<string, { hasFree?: boolean; freeNote?: string }>;
     assert.strictEqual(apikey["iflytek"]?.hasFree, true, "iflytek kept free with ToS-caution note");
     assert.match(
@@ -86,5 +86,6 @@ describe("2026 discontinued free tiers — providers.ts hasFree reconciliation",
       /caution/i,
       "iflytek freeNote should carry a caution"
     );
+    assert.match(apikey["iflytek"]?.freeNote ?? "", /prohibit.*automated extraction/i);
   });
 });

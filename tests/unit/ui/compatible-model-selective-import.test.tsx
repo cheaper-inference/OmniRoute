@@ -1,6 +1,7 @@
+import { setImmediate } from "node:timers/promises";
 import React, { act } from "react";
-import { createRoot } from "react-dom/client";
-import { afterEach, expect, it, vi } from "vitest";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import CompatibleModelsSection from "@/app/(dashboard)/dashboard/providers/[id]/components/CompatibleModelsSection";
 
@@ -26,11 +27,16 @@ vi.mock("@/app/(dashboard)/dashboard/providers/[id]/components/PassthroughModelR
 }));
 
 const container = document.createElement("div");
-const root = createRoot(container);
+let root: Root;
 const provider = "openai-compatible-selective-import";
+
+beforeEach(() => {
+  root = createRoot(container);
+});
 
 afterEach(() => {
   act(() => root.unmount());
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -51,7 +57,7 @@ function checkbox(label: string) {
   return input!;
 }
 
-it("previews new and registered models and writes only the checked IDs on confirmation", async () => {
+it.each([false, true])("imports checked models (refresh rejects: %s)", async (refreshRejects) => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const onFullImport = vi.fn();
   const onModelsChanged = vi.fn();
@@ -96,7 +102,11 @@ it("previews new and registered models and writes only the checked IDs on confir
         isModelHidden={() => false}
         onToggleHidden={vi.fn()}
         onBulkToggleHidden={vi.fn()}
-        onModelsChanged={onModelsChanged}
+        onModelsChanged={() => {
+          onModelsChanged();
+          // Vitest tracks rejected promises returned by mocks.
+          if (refreshRejects) return Promise.reject(new TypeError("Refresh failed"));
+        }}
       />
     );
   });
@@ -114,7 +124,19 @@ it("previews new and registered models and writes only the checked IDs on confir
 
   await click("deselectAllModels");
   await act(async () => checkbox("Chosenvendor/chosen").click());
-  await click("importSelectedModels");
+  const onUnhandled = vi.fn<(reason: unknown) => void>();
+  const logError = vi.spyOn(console, "error").mockImplementation(() => {});
+  process.on("unhandledRejection", onUnhandled);
+  try {
+    await click("importSelectedModels");
+    await setImmediate();
+    expect(onUnhandled).not.toHaveBeenCalled();
+    if (refreshRejects) {
+      expect(logError).toHaveBeenCalledWith("Failed to refresh imported models", "TypeError");
+    }
+  } finally {
+    process.off("unhandledRejection", onUnhandled);
+  }
 
   const writes = fetchMock.mock.calls.filter(([, init]) => init?.method === "POST");
   expect(writes).toHaveLength(1);

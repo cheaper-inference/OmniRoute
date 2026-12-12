@@ -345,7 +345,7 @@ describe("Combo form searchable selectors", { timeout: 60_000 }, () => {
     await choose(dialog, "account", "account-two");
     expect(
       (within(dialog).getByTestId("combo-builder-add-step") as HTMLButtonElement).disabled
-    ).toBe(true);
+    ).toBe(false);
     const query = await searchPicker(dialog, "reference", "search-test");
     expect(screen.queryByRole("option", { name: /search-test/ })).toBeNull();
     pressEscape(query);

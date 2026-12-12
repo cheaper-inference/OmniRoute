@@ -4,11 +4,9 @@
 
 ---
 
-> **Статус:** Прихваћено · **Контекст:** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670),
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **Уговор:** `domain/routing/routerBackends.ts`
-> (типизирани регистар — код стиже са [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868))
+> **Статус:** Прихваћено ·** Контекст:** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670), [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) ·** Уговор:** `domain/routing/routerBackends.ts` (укуцани — код регистра долази са [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) )
 
-Овај ADR прецизно дефинише међусобни однос између механизама `ts` (изворни), `bifrost`, `cliproxy`, `9router` и механизама компатибилних са VibeProxy-јем, како сарадници више не би мешали две архитектонски различите ствари. Он документује типизирани регистар, уведен кроз рад на регистру позадинских система рутера, као једини извор истине за тај модел.
+Овај ADR показује како су `ts` (нативни), `bifrost`, `cliproxy`, `9router` и ВибеПроки компатибилни мотори повезани једни са другима, тако да сарадници престају да мешају две ствари које су архитектонски различите. Документује откуцани регистар уведен радом рутер-бацкенд-регистри као једини извор истине за тај модел.
 
 ## Кључна разлика — две ортогоналне осе
 
@@ -29,25 +27,19 @@
 
 ## Регистар — једини извор истине
 
-Уговор `domain/routing/routerBackends.ts` (код стиже са
-[#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868)) декларише сваки механизам једном, заједно са његовим животним циклусом, могућностима, идентитетом услуге, подразумеваним портом, конфигурацијом провере стања и подршком за телеметрију. Потрошачи проналазе механизме помоћу `getRouterBackend(id)`, `listRouterBackends()` и `listRouterBackendsByCapability(cap)`, уместо да засебно обрађују сваки пратећи процес.
+`domain/routing/routerBackends.ts` уговор (код долази са [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ) декларише сваки мотор једном, са његовим животним циклусом, могућностима, идентитетом услуге, подразумеваним портом, здравственом конфигурацијом и подршком за телеметрију. Потрошачи траже моторе преко `getRouterBackend(id)`, `listRouterBackends()` и `listRouterBackendsByCapability(cap)` уместо посебним кућиштем сваке приколице.
 
-| Позадински систем | Животни циклус | Услуга (оса A) | Позадински систем релеја (оса B) | Провера стања | Подразумевани порт |
-| ----------------- | -------------- | -------------- | -------------------------------- | ------------- | ------------------ |
-| `ts`              | `in-process`   | —              | `ts` (изворни)                   | —             | —                  |
-| `bifrost`         | `external`¹    | —¹             | `bifrost` / `auto`               | `/health`     | —                  |
-| `cliproxy`        | `supervised`   | `cliproxy`     | — (провајдер)                    | `/v1/models`  | 8317               |
-| `9router`         | `supervised`   | `9router`      | — (провајдер)                    | `/api/health` | 20130              |
-| `vibeproxy`       | `external`     | —              | — (адаптер провајдера)           | `/v1/models`  | —                  |
+| Бацкенд     | Животни циклус | Услуга (оса А) | Позадина релеја (оса Б) | Здравље       | Подразумевани порт |
+| ----------- | -------------- | -------------- | ----------------------- | ------------- | ------------------ |
+| `ts`        | `in-process`   | —              | `ts` (домаћи)           | —             | —                  |
+| `bifrost`   | `external`¹    | —¹             | `bifrost` / `auto`      | `/health`     | —                  |
+| `cliproxy`  | `supervised`   | `cliproxy`     | — (провајдер)           | `/v1/models`  | 8317               |
+| `9router`   | `supervised`   | `9router`      | — (провајдер)           | `/api/health` | 20130              |
+| `vibeproxy` | `external`     | —              | — (адаптер добављача)   | `/v1/models`  | —                  |
 
-¹ Унапређење Bifrost-а у уграђену услугу типа `supervised` (која се може инсталирати/покренути
-из `/api/services/bifrost/`) прати се у
-[#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817); док се то не споји,
-Bifrost је искључиво типа `external` (доступан само преко `BIFROST_BASE_URL`).
+¹ Бифрост-ова промоција у `supervised` уграђену услугу (installable/startable из `/api/services/bifrost/`) се прати у [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) ; док се не споји, Бифрост је `external` -only (доступан искључиво преко `BIFROST_BASE_URL`).
 
-`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`,
-`oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) омогућавају позиваоцима да
-филтрирају механизме према ономе што заиста могу да раде, уместо да чврсто кодирају гране за сваки идентификатор.
+`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) дозвољава позиваоцима да филтрирају према ономе што машина заправо може да уради, а не по тврдом кодирању грана по ИД-у.
 
 ## Оса A — уграђени сервиси (страна надгледаних процеса)
 
@@ -92,27 +84,18 @@ Bifrost је искључиво типа `external` (доступан само �
 private-LAN мреже **пре аутентификације**, јер ове руте покрећу подређене процесе (Строга правила 15
 и 17). Приступ преко јавног тунела намерно даје `403`.
 
-## Оса B — позадински систем за усмеравање релеја (страна отпремања)
+## Осовина Б — позадинско рутирање релеја (отпремна страна)
 
-Само путања релејног проксија `/api/v1/relay/chat/completions` бира позадински систем
-за отпремање; главна површина `/api/v1/chat/completions` никада не користи
-`routingBackend.ts`.
+Само релејна проки путања `/api/v1/relay/chat/completions` бира позадину за отпрему; главна `/api/v1/chat/completions` површина никада не консултује `routingBackend.ts`.
 
-- **Избор** (`resolveRelayRoutingBackend`): један глобални прекидач окружења —
-  `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}.
-  Ако није постављен, користи се `auto` када је Bifrost конфигурисан+омогућен, иначе `ts`.
-- **Понашање:**
-  - `bifrost` (принудно): неуспех Bifrost-а → тврди `502`, без резервне опције.
-  - `auto`: покушава Bifrost, а при неуспеху/периоду мировања неприметно прелази на изворни систем.
-  - `ts` / након преласка на резервну опцију: изворни `open-sse` ток преводиоца/извршиоца.
-- **Период мировања:** период мировања након неуспеха за сваки `baseUrl` у `bifrostCooldown.ts`.
+- **Избор** (`resolveRelayRoutingBackend`): један глобални енв прекидач — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Ако није подешено, `auto` када је Бифрост конфигурисан + омогућен, иначе `ts`.
+- **понашање:**
+  - `bifrost` (присилно): Бифрост неуспех → хард `502`, без резервног.
+  - `auto`: испробајте Бифрост, на failure/cooldown у нечујно се пребаците на нативе.
+  - `ts` / пост-фаллбацк: изворни `open-sse` translator/executor цевовод.
+- **Хлађење:** пер-`baseUrl` хлађење отказа у `bifrostCooldown.ts`.
 
-Избор је **тренутно све-или-ништа на нивоу релеја** — у издању `release/v3.8.43`
-не постоји промена механизма по добављачу или по захтеву. Услов по захтеву додаје се
-кроз рад на манифесту помоћног сервиса
-([#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) манифест +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`),
-што омогућава да `auto` кроз Bifrost усмерава само добављаче који испуњавају услове манифеста.
+Селекција је** све или ништа на нивоу штафете данас** — не постоји замена мотора по провајдеру или захтеву на `release/v3.8.43`. Капија по захтеву се додаје радом манифеста сидецар-а ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) манифест + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), који омогућава `auto` да усмерава само провајдере који испуњавају услове за манифест кроз Бифрост.
 
 ## Интеграција контролне табле
 

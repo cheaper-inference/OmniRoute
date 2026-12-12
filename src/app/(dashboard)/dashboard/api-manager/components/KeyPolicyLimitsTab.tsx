@@ -1,11 +1,13 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import Card from "@/shared/components/Card";
 import Button from "@/shared/components/Button";
 import Icon from "@/shared/components/Icon";
 import Input from "@/shared/components/Input";
 import Select from "@/shared/components/Select";
 import Toggle from "@/shared/components/Toggle";
+import { TOKEN_LIMIT_METRICS, type TokenLimitMetric } from "@/shared/constants/tokenLimitMetrics";
 import { KeyTemplateTokenLimitTiming } from "./KeyTemplatePolicyDetails";
 import { UsageLimitSettings } from "./UsageLimitSettings";
 import {
@@ -505,7 +507,7 @@ function TokenLimitAmount({
     <Input
       label={t("templateTokenMaxTokens")}
       type="number"
-      min={1}
+      min={tl.metric === "input" || tl.metric === "output" ? 0 : 1}
       value={String(tl.tokenLimit)}
       onChange={(e) =>
         updateState((p) => {
@@ -521,6 +523,30 @@ function TokenLimitAmount({
   );
 }
 
+function TokenMetricSelect({ tl, idx }: { tl: KeyTemplateTokenLimit; idx: number }) {
+  const { updateState } = useKeyPolicyEditor();
+  const usage = useTranslations("usage");
+  return (
+    <Select
+      label={usage("keyTokenMetric")}
+      value={tl.metric ?? "total"}
+      onChange={(e) => {
+        const metric = e.target.value as TokenLimitMetric;
+        updateState((p) => ({
+          ...p,
+          tokenLimits: p.tokenLimits.map((limit, i) => (i === idx ? { ...limit, metric } : limit)),
+        }));
+      }}
+    >
+      {TOKEN_LIMIT_METRICS.map((metric) => (
+        <option key={metric} value={metric}>
+          {usage(`tokenLimitMetrics.${metric}`)}
+        </option>
+      ))}
+    </Select>
+  );
+}
+
 function TokenLimits() {
   const { t, tc, formState, updateState } = useKeyPolicyEditor();
   return (
@@ -529,7 +555,7 @@ function TokenLimits() {
       {formState.tokenLimits.map((tl, idx) => (
         <div
           key={idx}
-          className="grid grid-cols-1 sm:grid-cols-5 gap-2 items-end pt-2 border-t border-border/40"
+          className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end pt-2 border-t border-border/40"
         >
           <TokenScopeSelect tl={tl} idx={idx} />
           <Input
@@ -545,6 +571,7 @@ function TokenLimits() {
             }
             placeholder={tl.scopeType === "global" ? "All" : "openai"}
           />
+          <TokenMetricSelect tl={tl} idx={idx} />
           <TokenLimitAmount tl={tl} idx={idx} />
           <TokenResetInterval tl={tl} idx={idx} />
           <KeyTemplateTokenLimitTiming

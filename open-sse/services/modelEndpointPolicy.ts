@@ -8,6 +8,7 @@
  */
 
 import { isDecisionsOnlyProvider } from "../config/decisionsProviders.ts";
+import { MARTLLM_IMAGE_PROVIDER } from "../config/providers/registry/martllm/imageModels.ts";
 
 export type ModelEndpointKind =
   "chat" | "image" | "video" | "embedding" | "rerank" | "non-chat" | "unknown";
@@ -120,18 +121,27 @@ function isDecisionsOnlyModel(provider: string | null | undefined, modelId: stri
       GEMINI_DECISION_IDS.has(modelId.trim().toLowerCase()));
 }
 
+function isMartllmImageModel(provider: string | undefined, modelId: string): boolean {
+  const { id, alias, models } = MARTLLM_IMAGE_PROVIDER;
+  return (provider === id || provider === alias) && models.some((model) => model.id === modelId);
+}
+
 export function getModelEndpointDecision(
   provider: string | null | undefined,
   modelId: string,
   supportedEndpoints?: readonly string[]
 ): ModelEndpointDecision {
   const explicit = classifyExplicitEndpoints(supportedEndpoints);
+  const providerId = provider?.trim().toLowerCase();
   // Decisions-only providers and Gemini Decision 1 are never chat models,
   // including when a stored row has a synthetic ["chat"] endpoint.
   if (isDecisionsOnlyModel(provider, modelId)) {
     return { kind: "non-chat", chatSelectable: false, reason: "provider-policy" };
   }
-  if (provider?.trim().toLowerCase() === "openrouter") {
+  if (isMartllmImageModel(providerId, modelId)) {
+    return { kind: "image", chatSelectable: false, reason: "provider-policy" };
+  }
+  if (providerId === "openrouter") {
     // Unconditional, unlike the OpenAI branch below: there is no "batch"
     // endpoint name an upstream could declare alongside a chat one, and the
     // rows already stored for these carry the synthetic `["chat"]` default --
@@ -139,7 +149,7 @@ export function getModelEndpointDecision(
     const openRouterDecision = classifyOpenRouterModel(modelId);
     if (openRouterDecision) return openRouterDecision;
   }
-  if (provider?.trim().toLowerCase() === "openai") {
+  if (providerId === "openai") {
     const openAiDecision = classifyOpenAiModel(modelId);
     if (openAiDecision) {
       // Old imported rows were persisted with `["chat"]` as a synthetic default
@@ -157,8 +167,7 @@ export function getModelEndpointDecision(
     }
   }
 
-  if (explicit) return explicit;
-  return { kind: "unknown", chatSelectable: true, reason: "unclassified" };
+  return explicit ?? { kind: "unknown", chatSelectable: true, reason: "unclassified" };
 }
 
 /**

@@ -96,52 +96,47 @@ Ogohlantirishlar OmniRoute nazorat qilmaydigan uchinchi tomon paketlaridagi eski
 
 ---
 
-## npm install-scripts bloklangani haqidagi ogohlantirish (global o‘rnatish)
+## npm install-skriptlari bloklangan ogohlantirish (global o'rnatish)
 
 <a name="npm-install-scripts-blocked-warning-global-install"></a>
 
-`npm install -g omniroute` buyrug‘i ishga tushirilganda, npm’ning yangi versiyalari (v11+ va v12+) paketning hayot sikli skriptlarini sukut bo‘yicha bloklaydi va install-scripts ogohlantirishini ko‘rsatadi:
-
-```
-npm warn install-scripts 7 ta paketning o‘rnatish skriptlari allowScripts tomonidan qamrab olinmagani sababli bloklandi:
-  omniroute@<version> (postinstall: node scripts/build/postinstall.mjs)
-  keytar, @parcel/watcher, @swc/core, protobufjs, esbuild, onnxruntime-node
-```
-
-### Bu ogohlantirishni e’tiborsiz qoldirish mumkinmi?
-
-**Qisman, ammo skriptlarsiz ishga tushirish tavsiya etilmaydi.** OmniRoute muqobil yechimlarga silliq o‘tishni qo‘llab-quvvatlaydi: agar mustaqil to‘plamdan mahalliy `better-sqlite3` bog‘lanishlarini yuklab bo‘lmasa, ilova `node:sqlite` yoki `sql.js` kabi muqobil drayverlarga o‘tadi ([SQLite Runtime Resolution](../ops/SQLITE_RUNTIME.md) bo‘limiga qarang). Server baribir ishga tushadi, ammo `sql.js` kabi WASM muqobil yechimlaridan foydalanish SQLite WAL (oldindan yozib borish jurnali) rejimini o‘chiradi hamda xotira sarfi va disk bilan sinxronlash yuklamasini oshiradi.
-
-### Qaysi skriptlar amalda talab qilinadi?
-
-Bloklangan skriptlarning barchasi ham OmniRoute’ni ishga tushirish uchun zarur emas:
-
-- **Zarur (`omniroute`, `better-sqlite3`):** OmniRoute Next.js’ning mustaqil ilova to‘plamidan (`dist/`) ishlaydi. O‘rnatish vaqtida npm xostga xos mahalliy SQLite drayverini yuqori darajadagi `node_modules/better-sqlite3/` ichiga yuklab oladi yoki kompilyatsiya qiladi. Shundan so‘ng OmniRoute’ning `postinstall` skripti (`scripts/build/postinstall.mjs`) ushbu xostga xos ikkilik fayllarni tekshiradi va mustaqil server ulardan foydalana olishi uchun `dist/node_modules/` ichiga nusxalaydi. Agar `omniroute` paketining postinstall skripti bloklansa, ushbu nusxalash bosqichi bajarilmaydi.
-- **Ixtiyoriy/tranzitiv (`keytar`, `@parcel/watcher`, `@swc/core`, `protobufjs`, `esbuild`):** Bular yig‘ish yordamchilari, kuzatuv vositalari yoki tizim kalitlar zanjiri yordamchi dasturlaridir. Ularga ruxsat berish yig‘ish ogohlantirishlarining oldini oladi, ammo ular asosiy marshrutlash funksiyasi uchun talab qilinmaydi.
-- **Istisno qilingan (`onnxruntime-node`):** Mahalliy AI embeddinglari uchun ixtiyoriy bog‘liqlik bo‘lib, OmniRoute ishlashi uchun **talab qilinmaydi**. Uning postinstall skripti NuGet’dan taxminan 300 MB hajmdagi CUDA resurslarini yuklab oladi; qo‘llab-quvvatlanadigan qurilmada mahalliy ONNX tezlashtirishidan foydalanishni aniq rejalashtirmagan bo‘lsangiz, uni ruxsat etilganlar ro‘yxatiga kiritmang.
-
-### Tavsiya etilgan yechim
-
-Global o‘rnatish vaqtida kerakli o‘rnatish skriptlariga ruxsat berish va ogohlantirishlarni o‘chirish uchun OmniRoute hamda uning mahalliy bog‘liqliklari uchun `--allow-scripts` parametrini kiriting:
+Yangi npm versiyalari bloklangan qaramlik ilgaklari haqida ogohlantirishi mumkin. Platformaning ixtiyoriy imkoniyatlari yoqilgan va hayot aylanish ilgaklari bloklangan holda oʻrnating.
 
 ```bash
-npm install -g omniroute --allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-Shu bilan bir qatorda, buni foydalanuvchi hisobingizdagi barcha global o‘rnatishlar uchun doimiy ravishda sozlashingiz mumkin:
+diagnostika chiqishidagi `better-sqlite3.serverReady` server npm o'rnatishdan `better-sqlite3` yuklashi, `:memory:` ochishi va so'rovni bajarishi mumkinligi haqida xabar beradi. Nashr qilingan paket iste'molchining `node_modules` bog'liqligini hal qiladi. Mos keladigan wreq bog'lanishi ixtiyoriy platforma sifatida keladi.
+
+### Tizim kalitlari zanjiridagi mavjud hisob ma'lumotlari
+
+Agar siz allaqachon CLI hisob ma'lumotlari uchun kalit zanjiridan foydalansangiz, ushbu kontekstlarni ishlatishdan oldin o'rnatilgan `keytar@7.9.0` ulanishini tayyorlang:
 
 ```bash
-npm config set allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-npm install -g omniroute
+omniroute runtime repair --keytar
 ```
 
-### O‘rnatishni tekshirish
-
-O‘rnatishdan so‘ng mahalliy bog‘lanishlar va bajarilish muhiti to‘g‘ri ishlayotganiga ishonch hosil qilish uchun ichki diagnostika vositasini ishga tushiring:
+Ushbu aniq muvofiqlik operatsiyasi npm paketining yaxlitligini tekshirishdan tashqari GitHub dan keytar-ning oldindan tuzilganini olishi mumkin. Agar oldindan o'rnatish mavjud bo'lmasa, keytar ilgagi mahalliy asboblar zanjiridan foydalanishi mumkin. npm 12 da siz global oʻrnatish vaqtida faqat koʻrib chiqilgan versiyani tanlashingiz mumkin.
 
 ```bash
-omniroute doctor
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
 ```
+
+### Ixtiyoriy ONNX CPU ish vaqti
+
+ONNX paketi o'zining CPU ikkiliklarini o'z ichiga oladi. Hayotiy davrlar yoqilgan eski npm relizlarida Linux x64 ONNX kancasi NuGet dan CUDA yuklab olishga urinishi mumkin. Agar ilgak ishlamay qolsa, npm ushbu ixtiyoriy bog'liqlik zanjirini tashlab yuborishi mumkin. Paketli CPU ish vaqtini ishlatish uchun `--ignore-scripts --include=optional` bilan qayta o'rnating. Agar siz faol eski hayot tsikllari bilan sinab ko'rishingiz kerak bo'lsa, npm ni ishga tushirishdan oldin `ONNXRUNTIME_NODE_INSTALL=skip` muhit o'zgaruvchisini o'rnating.
+
+ONNX Runtime 1.30.0 da x64 va arm64 da Linux glibc va Windows, arm64 da macOS uchun CPU ulanishlari mavjud. Intel macOS, Linux musl va Android/Termux bu CPU ikkilik to'plamidan tashqarida. Agar ixtiyoriy ish vaqti mavjud bo'lmasa, LLMLingua siqish ochilmaydi. Asosiy server va wreq mustaqil ishlashi mumkin.
+
+### Manba tekshiruvidan
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+To'lov sukut bo'yicha hayot aylanish ilgaklarini bloklaydi. `setup:dev` ko'rib chiqilgan ishlab chiquvchi vositalarni tayyorlaydi, mahalliy bog'liqliklarni tasdiqlaydi, `.env.example` dan `.env` sinxronlashtiradi va Git ilgaklarini o'rnatadi.
 
 ---
 
@@ -185,155 +180,107 @@ ular mavjud emas.
 
 ---
 
-## Antivirusning notoʻgʻri ijobiy aniqlashlari
+## Antivirus noto'g'ri ijobiy
 
 <a name="antivirus-false-positives"></a>
 
-### Avast/AVG `README.md` faylini `MD:HttpRequest-inf[Susp]` sifatida karantinga oladi
+### Avast/AVG karantin `README.md` `MD:HttpRequest-inf[Susp]` bilan
 
-**Bu notoʻgʻri ijobiy aniqlash. Hech narsa zararlanmagan va hech qanday chora koʻrish talab etilmaydi.**
+**Bu noto'g'ri ijobiy. Hech narsa yuqmaydi va hech qanday harakat talab etilmaydi.**
 
-Avast va AVG koʻplab HTTP soʻroviga oʻxshash havolalarni oʻz ichiga olgan oddiy matnli/Markdown fayllarni belgilaydigan evristik tekshiruvni ishga tushiradi. OmniRoute’ning `README.md` fayli npm paketi tarkibida yetkaziladi (u `package.json` → `files` roʻyxatida mavjud), shu sababli global oʻrnatishda `node_modules/omniroute/README.md` manziliga joylashadi — va u taxminan 15 ta `http://localhost:20128/...` misolini oʻz ichiga oladi (MCP HTTP/SSE endpointlari, A2A `.well-known` URL manzili va `curl` parchalari). Bunday havolalar zichligi evristikani ishga tushirish uchun yetarli.
+Avast and AVG run a heuristic that flags plain-text/Markdown files containing many HTTP-request-looking links. OmniRoute's `README.md` ships inside the npm package (it is listed in `package.json` → `files`), so it lands at `node_modules/omniroute/README.md` on a global install — and it contains ~15 `http://localhost:20128/...` examples (the MCP HTTP/SSE endpoints, the A2A `.well-known` URL, and `curl` snippets). That link density is enough to trip the heuristic.
 
-Agar bu holat yaqindagina boshlangan boʻlsa: faylning turi oʻzgarmagan. README ichidagi endpointlar jadvali kengaytirildi (MCP HTTP + SSE + A2A qoʻshildi) va koʻproq `curl` misollari kiritildi, natijada u chegara qiymatidan oshdi.
+Agar bu yaqinda boshlangan bo'lsa: fayl o'zgarmagan. README o'zining so'nggi nuqtalari jadvalini (MCP HTTP + SSE + A2A qo'shildi) va ko'proq `curl` misollarini o'stirdi, bu esa uni chegaradan oshib ketdi.
 
-Bu bajariladigan tarkibga ega boʻlmagan, faol boʻlmagan hujjat faylidir. Uni karantindan xavfsiz tiklashingiz mumkin.
+Fayl nol bajariladigan tarkibga ega inert hujjatdir. Siz uni karantindan xavfsiz tiklashingiz mumkin.
 
-**Nima qilish kerak:**
+**Nima qilsa bo'ladi:**
 
-1. **Bildirishnomalarni toʻxtating** — antivirus dasturingizda oʻrnatish katalogini istisnolar roʻyxatiga qoʻshing
-   (Avast: Settings → Exceptions), global `node_modules` yoʻlingizni va/yoki
-   OmniRoute maʼlumotlar katalogini (`~/.omniroute/`) kiriting.
-2. **Notoʻgʻri ijobiy aniqlash haqida xabar bering** — <https://www.avast.com/false-positive-file-form.php>,
-   karantinga olingan `README.md` faylini ilova qiling. Bu hammaga yordam beradigan yechimdir, chunki
-   muammo ishlab chiqaruvchining matn fayliga haddan tashqari keskin munosabat bildirayotgan evristikasidadir.
+1. **Bildirishnomalarni to'xtating** — antivirusingizdagi o'rnatish katalogini istisno qiling (Avast: Sozlamalar → Istisnolar), global `node_modules` yo'lingizni and/or OmniRoute ma'lumotlar direktoriga (`~/.omniroute/`) qo'shing.
+2. **Noto'g'ri pozitiv haqida xabar bering** — <https://www.avast.com/false-positive-file-form.php>, karantindagi `README.md` biriktirish. Bu hammaga yordam beradigan tuzatish, chunki bu sotuvchining matnli faylga haddan tashqari evristik munosabati.
 
-**Nega biz buni oʻz tomonimizda “tuzatmaymiz”:** barcha misollar `http://localhost` manzilidan foydalanadi,
-localhost esa oʻzi imzolagan sertifikatlar bilan bogʻliq noqulayliklarsiz `https` boʻla olmaydi. Bitta ishlab
-chiqaruvchining evristikasini chetlab oʻtish uchun hujjatlarni buzib oʻzgartirish skaner xatosini qondirish evaziga
-barcha oʻquvchilarga zarar yetkazadi.
+**Nega biz buni o'z tomonimizdan "tuzatmayapmiz":** misollar hammasi `http://localhost`, va localhost o'z-o'zidan imzolangan sertifikat ishqalanishisiz `https` bo'lishi mumkin emas. Bitta sotuvchining evristikasidan qochish uchun hujjatlarni o'zgartirish skaner xatosini qondirish uchun har bir o'quvchiga zarar etkazadi.
 
-### Kaspersky Desktop ilovasini `PDM:Trojan.Win32.Generic` sifatida belgilaydi
+### Kasperskiy ish stoli ilovasini `PDM:Trojan.Win32.Generic` deb belgilaydi
 
-**Bu xulq-atvor evristikasi sababli yuzaga keladigan notoʻgʻri ijobiy aniqlashdir. Hech narsa zararlanmagan.** Kaspersky’dagi
-`PDM:` prefiksi xulosa maʼlum zararli dastur bilan moslikni aniqlashdan emas, balki oʻrnatuvchi _nima qilishini_ baholaydigan Proactive Defense Module (System Watcher) modulidan kelganini anglatadi. U ishga tushganda, Kaspersky butun oʻrnatishni “orqaga qaytaradi” — avval yozib boʻlingan fayllarni oʻchiradi — natijada ilova buzilgan yoki yoʻq holatda qoladi.
+**Bu xatti-harakat evristikasidan noto'g'ri ijobiydir. Hech narsa yuqmagan.** Kasperskiyning `PDM:` prefiksi hukm uning proaktiv mudofaa modulidan (tizim kuzatuvchisi) olinganligini bildiradi, u o'rnatuvchining ma'lum zararli dasturlarga mos kelishidan ko'ra, nima qilayotganini baholaydi. U ishga tushganda, Kasperskiy butun o'rnatishni "orqaga qaytaradi" — allaqachon yozgan — fayllarini o'chirib tashlaydi, shuning uchun dastur buziladi yoki yo'qoladi.
 
-U belgilaydigan fayllar Desktop ilovasi bilan birga toʻplangan, eʼlon qilingan ochiq manbali bogʻliqliklarning standart qismlaridir, masalan:
+U belgilagan fayllar ish stoli ilovasi bilan birlashtirilgan e'lon qilingan, ochiq manbali bog'liqliklarning bir qismidir, masalan:
 
-- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` va
-  `workerProcessEntry.js` — ilova ichida provayder hisobiga kirish va brauzer asosidagi chat uchun ishlatiladigan brauzerni avtomatlashtirish kutubxonasi [Playwright](https://playwright.dev).
-- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node`
-  — veb-kuki provayderlarida brauzerga xos raqamli iz bilan HTTP soʻrovlarini yuborish uchun ishlatiladigan, versiyasi qatʼiy belgilangan `wreq-js` mahalliy bogʻlanmasi
-  (`<arch>` — `x64` yoki `arm64`).
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` va `workerProcessEntry.js` — [Playwright](https://playwright.dev), ilova ichidagi provayderga kirish va brauzer tomonidan qo‘llab-quvvatlanadigan chat uchun foydalaniladigan brauzer-avtomatlashtirish kutubxonasi.
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — veb-cookie provayderlarida brauzer barmoq izi bilan HTTP uchun ishlatiladigan `wreq-js` mahalliy bog‘lanishi (`<arch>` `x64` yoki `arm64`).
 
-**Nega u ishga tushadi:** Windows oʻrnatuvchisi **hali kod imzosi bilan imzolanmagan**, shuning uchun imzolanmagan NSIS
-oʻrnatuvchisi hech qanday obroʻga ega emas va xulq-atvor evristikalari maksimal tajovuzkorlik bilan ishlaydi. Bunga toʻplam tarkibidagi mahalliy DLL hamda
-`%LOCALAPPDATA%\Programs\OmniRoute` ichiga yoziladigan yuzlab `.js` fayllari (jumladan,
-Next.js mustaqil yigʻmasidagi hash qoʻshimchali paket kataloglari) qoʻshilsa, bu evristikani ishga tushirish uchun yetarli boʻladi. Kodni imzolash rejalashtirilgan;
-u joriy etilguniga qadar yangi relizlarda bu holat takrorlanishi mumkin.
+**Nima uchun u yonadi:** Windows o'rnatuvchisi** hali kod imzolanmagan** , shuning uchun imzosiz NSIS o'rnatuvchisi nol obro'ga ega va xatti-harakat evristikasi maksimal tajovuzkorlikda ishlaydi. To'plamli mahalliy DLL va `%LOCALAPPDATA%\Programs\OmniRoute` ostida yozilgan yuzlab `.js` fayllari (jumladan, Next.js mustaqil tuzilmasidan xesh-suffiksli paket kataloglari) bilan birgalikda bu evristik jarayonni o'zgartirish uchun etarli. Kodni imzolash rejalashtirilgan; u erga tushmaguncha, yangi nashrlar buni takrorlashi mumkin.
 
-**Nima qilish kerak:**
+**Nima qilsa bo'ladi:**
 
-1. **Avval yuklab olingan faylingizni tekshiring** (bu fayl oʻzgartirilgan boʻlishi ehtimolini istisno qiladi). Har bir reliz
-   `latest.yml` faylini eʼlon qiladi, undagi `sha512` maydoni (base64) `OmniRoute.Setup.<version>.exe`
-   oʻrnatuvchisini qamrab oladi. PowerShell’da oʻrnatuvchi joylashgan jilddan:
+1. **Avval yuklab olishingizni tasdiqlang** (buzilgan faylni istisno qiladi). Har bir nashr `latest.yml` nashr etadi, uning `sha512` maydoni (base64) `OmniRoute.Setup.<version>.exe` o'rnatuvchisini qamrab oladi. PowerShell da, o'rnatuvchini o'z ichiga olgan papkadan:
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   Natija `latest.yml` → `sha512` qiymatiga mos kelishi kerak. Agar mos kelmasa, faylni oʻchiring va
-   faqat [GitHub relizlar sahifasi](https://github.com/diegosouzapw/OmniRoute/releases) orqali qayta yuklab oling.
-2. **Tiklang + istisnoga qoʻshing** — orqaga qaytarish jarayonida oʻchirilgan elementlarni karantindan tiklang va
-   `%LOCALAPPDATA%\Programs\OmniRoute` uchun istisno qoʻshing (Kaspersky → Settings → Threats and Exclusions),
-   soʻng qayta oʻrnating.
-3. **Notoʻgʻri ijobiy aniqlash haqida xabar bering** — <https://opentip.kaspersky.com/>. Foydalanuvchilar yuborgan notoʻgʻri ijobiy aniqlash haqidagi
-   hisobotlar ruxsat etilganlar roʻyxatiga qoʻshish jarayonini haqiqatan ham tezlashtiradi.
+   Chiqish `latest.yml` → `sha512` mos kelishi kerak. Agar shunday bo'lmasa, faylni o'chiring va faqat [GitHub relizlar sahifasidan](https://github.com/cheaper-inference/OmniRoute/releases) qayta yuklab oling.
+2. **Qayta tiklash + istisno** — qaytarib olingan narsalarni karantindan tiklang va `%LOCALAPPDATA%\Programs\OmniRoute` uchun istisno qo‘shing (Kaspersky → Settings → Threats and Exclusions), so‘ng qayta o‘rnating.
+3. **Noto'g'ri pozitiv haqida xabar bering** — <https://opentip.kaspersky.com/>. Foydalanuvchi tomonidan taqdim etilgan FP hisobotlari ruxsat etilgan ro'yxatni tezlashtiradi.
 
 ---
 
-## Node.js mosligi
+## Node.js muvofiqligi
 
 <a name="nodejs-compatibility"></a>
 
-### Kirish sahifasi ishlamay qoladi yoki "Module self-registration" xatosini ko‘rsatadi
+### Kirish sahifasi ishdan chiqadi yoki "Modulni o'z-o'zini ro'yxatdan o'tkazish" xatosini ko'rsatadi
 
-**Sabab:** Siz OmniRoute tasdiqlagan xavfsiz bajarish muhiti talablariga kirmaydigan Node.js versiyasidan foydalanmoqdasiz. Eng ko‘p uchraydigan holat — OmniRoute talab qiladigan tuzatilgan xavfsizlik chegarasidan past bo‘lgan eski Node 22 yoki 24 tuzatish versiyasidan foydalanish.
+**Sabab:** Siz OmniRoute ning tasdiqlangan xavfsiz ish vaqti bazasidan tashqari Node.js versiyasini ishga tushiryapsiz. Eng keng tarqalgan holat OmniRoute talab qiladigan yamalgan xavfsizlik qavatidan pastroq bo'lgan eski tugun 22 yoki 24 yamoq darajasini ishlatishdir.
 
 **Alomatlar:**
 
-- Kirish sahifasida bo‘sh ekran yoki server xatosi ko‘rinadi
-- Konsolda `Error: Module did not self-register` yoki shunga o‘xshash mahalliy bog‘lama xatolari ko‘rinadi
-- Agar bajarish muhiti qo‘llab-quvvatlanadigan xavfsizlik siyosatiga mos kelmasa, kirish sahifasida Node versiyangiz ko‘rsatilgan **to‘q sariq ogohlantirish banneri** paydo bo‘ladi
+- Kirish sahifasi bo'sh ekran yoki server xatosini ko'rsatadi
+- Konsol `Error: Module did not self-register` yoki shunga o'xshash mahalliy bog'lash xatolarini ko'rsatadi
+- Kirish sahifasida a ko'rsatiladi** apelsin ogohlantirish banneri** Agar ish vaqti qo'llab-quvvatlanadigan xavfsiz siyosatdan tashqarida bo'lsa, tugun versiyangiz bilan
 
 **Tuzatish:**
 
-1. Qo‘llab-quvvatlanadigan Node.js LTS versiyasini o‘rnating (tavsiya etiladi: Node.js 24.x):
+1. Qo'llab-quvvatlanadigan Node.js LTS versiyasini o'rnating (tavsiya etiladi: Node.js 24.x):
    ```bash
    nvm install 24
    nvm use 24
    ```
-2. Versiyangizni tekshiring: `node --version` 24.x LTS tarmog‘idagi `v24.0.0` yoki undan yangi versiyani ko‘rsatishi kerak
-3. OmniRoute’ni qayta o‘rnating: `npm install -g omniroute`
-4. Qayta ishga tushiring: `omniroute`
+2. Versiyangizni tasdiqlang: `node --version` 24.x LTS qatorida `v24.0.0` yoki undan yangiroq ko‘rinishi kerak
+3. OmniRoute qayta o'rnating: `npm install -g omniroute`
+4. Qayta ishga tushirish: `omniroute`
 
-> **Qo‘llab-quvvatlanadigan xavfsiz versiyalar:** `>=22.22.2 <23` yoki `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) va Node.js 26 to‘liq qo‘llab-quvvatlanadi.
+> **Qo'llab-quvvatlanadigan xavfsiz versiyalar:** `>=22.22.2 <23` yoki `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) va Node.js 26 to'liq qo'llab-quvvatlanadi.
 
-### npm v11+: `better-sqlite3` o‘rnatilmagan (modul topilmadi)
+### npm v11 +: `better-sqlite3` o'rnatilmagan (modul topilmadi)
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-**Sabab:** npm v11 (Node.js 24+ bilan birga taqdim etiladi) odatiy holda ixtiyoriy
-bog‘liqliklar uchun o‘rnatish skriptlarini bloklaydi. `better-sqlite3` `optionalDependencies`
-ro‘yxatiga kiritilgani va mahalliy kompilyatsiyani (`node-gyp rebuild`) talab qilgani sababli, npm uni hech qanday xabarsiz o‘tkazib yuboradi.
+Agar o'rnatish ixtiyoriy bog'liqliklar o'tkazib yuborilgan bo'lsa, ixtiyoriy paket etishmayotgan bo'lishi mumkin. Qo'llab-quvvatlanadigan platforma va arxitektura uchun `better-sqlite3` to'plamida foydalanish mumkin bo'lgan oldindan tuzilgan.
 
-**Alomatlar:**
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
 
-- Server ishga tushish vaqtida `Cannot find module 'better-sqlite3'` xatosi bilan to‘xtaydi
-- `ls node_modules/better-sqlite3` "Bunday fayl yoki katalog mavjud emas" degan xabarni ko‘rsatadi
-- `npm ls better-sqlite3` `(empty)` natijasini ko‘rsatadi
+Agar kutilgan paket o'rnatilgan bo'lsa va uning mahalliy so'rovi bajarilmasa, serverni to'xtating va `omniroute runtime repair` ishga tushiring. Bu o'rnatilgan SQLite to'plami ichida ko'rib chiqilgan manba tuzilishini ishga tushiradi va natijada bog'lanishni tekshiradi. Manba tuzilmasi ushbu paketga, C ++ asboblar zanjiriga va Node.js sarlavhalariga yozish huquqini talab qiladi. Termux-da ta'mirlashni so'rashdan oldin mahalliy qurish vositalarini (`pkg install python clang make`) o'rnating.
 
-**Tuzatish:**
+OmniRoute boshqa mavjud SQLite drayverlariga qaytishi mumkin. Qayta tiklash tartibi uchun [SQLite Runtime Resolution-ga](../ops/SQLITE_RUNTIME.md) qarang.
 
-1. O‘rnatish skriptlarini tasdiqlang va qayta o‘rnating:
-   ```bash
-   npm approve-scripts better-sqlite3
-   npm install
-   ```
-2. Yoki oldindan yig‘ilgan paketni qo‘lda o‘rnating:
-   ```bash
-   npm pack better-sqlite3@13.0.1
-   tar -xzf better-sqlite3-*.tgz -C node_modules
-   mv node_modules/package node_modules/better-sqlite3
-   rm better-sqlite3-*.tgz
-   ```
-3. Ishlashini tekshiring: `node -e "require('better-sqlite3')(':memory:').close(); console.log('OK')"`
-
-### macOS: `dlopen` / "slice is not valid mach-o file"
+### macOS: `dlopen` / "bo'lak noto'g'ri mach-o fayli"
 
 <a name="macos-native-module-rebuild"></a>
 
-**Sabab:** Global `npm install -g omniroute` buyrug‘i bajarilgandan so‘ng, paket ichidagi `better-sqlite3` mahalliy ikkilik fayli lokal tizimda ishlayotgan arxitektura yoki Node.js ABI’dan farqli muhit uchun kompilyatsiya qilingan bo‘lishi mumkin. Bu holat oldindan yig‘ilgan ikkilik fayl muhitingizga mos kelmaganda macOS’da (Apple Silicon va Intel tizimlarida) tez-tez uchraydi.
-
-**Alomatlar:**
-
-- Server ishga tushishi bilanoq `dlopen` xatosi bilan to‘xtaydi
-- Xatoda `slice is not valid mach-o file` matni mavjud bo‘ladi
-- To‘liq misol:
-
-```
-dlopen(/Users/<user>/.nvm/versions/node/v24.14.1/lib/node_modules/omniroute/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node, 0x0001): tried: '...' (slice is not valid mach-o file)
-```
-
-**Tuzatish — lokal muhitingiz uchun qayta yig‘ing (Node.js versiyasini pasaytirish talab qilinmaydi):**
+Boshqa CPU arxitekturasidan ulanish `slice is not valid mach-o file` bilan ishlamay qolishi mumkin. O'rnatish va xizmat ko'rsatish uchun bir xil Node.js arxitekturasidan foydalaning. Apple Silicon-da qayta o'rnatishdan oldin `process.arch` tekshiring.
 
 ```bash
-cd $(npm root -g)/omniroute/app
-npm rebuild better-sqlite3
-omniroute
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-> **Eslatma:** Bu mahalliy bog‘lamani lokal Node.js versiyangiz va protsessor arxitekturangiz uchun qayta kompilyatsiya qilib, ikkilik fayl nomuvofiqligini bartaraf etadi. Rasmiy qo‘llab-quvvatlanadigan bajarish muhiti oralig‘i — **`>=22.22.2 <23` yoki `>=24.0.0 <27`** (`src/shared/utils/nodeRuntimeSupport.ts` faylidagi `SUPPORTED_NODE_RANGE`, `package.json` faylining `engines` maydoniga moslangan). Node.js 24.x LTS (Krypton) va Node.js 26 `better-sqlite3` v12.x bilan to‘liq qo‘llab-quvvatlanadi.
+Agar kutilgan SQLite paketi mavjud bo'lsa va ulanish hali ham so'rovini bajarmasa, Xcode Buyruqlar qatori vositalarini o'rnating va `omniroute runtime repair` ishga tushiring.
 
 ---
 
@@ -860,10 +807,10 @@ Ko'proq alomatlar:
 
 ---
 
-## Hali ham muammo hal boʻlmadimi?
+## Hali ham qotib qoldingizmi?
 
-- **GitHub muammolari**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
-- **Arxitektura**: Ichki tafsilotlar uchun [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) fayliga qarang
-- **API maʼlumotnomasi**: Barcha endpointlar uchun [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) fayliga qarang
-- **Holat boshqaruv paneli**: Tizim holatini real vaqtda koʻrish uchun **Boshqaruv paneli → Holat** boʻlimini tekshiring
-- **Tarjimon**: Format bilan bogʻliq muammolarni tuzatish uchun **Boshqaruv paneli → Tarjimon** boʻlimidan foydalaning
+- **GitHub muammolari** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
+- **Arxitektura** : Ichki tafsilotlar uchun [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) qarang
+- **API havolasi** : Barcha oxirgi nuqtalar uchun [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) qarang
+- **Salomatlik boshqaruv paneli** : Tekshiring** Boshqarish paneli → Health** real vaqtda tizim holati uchun
+- **Tarjimon** : Foydalanish** Boshqaruv paneli → tarjimon** formatlash muammolarini tuzatish uchun

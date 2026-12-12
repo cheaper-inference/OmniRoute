@@ -1,0 +1,1 @@
+- **fix(routing):** The global-fallback retry no longer retries a 503 that this process shed under its own resource pressure. It returns that 503 at once instead of waiting and shedding twice more. ([#22232](https://github.com/cheaper-inference/OmniRoute/pull/22232))

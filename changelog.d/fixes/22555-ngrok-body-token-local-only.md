@@ -1,0 +1,1 @@
+- **tunnels:** `POST /api/tunnels/ngrok` accepts an `authToken` in the body only from this machine or its local network (loopback or private LAN, never through a reverse proxy). A remote dashboard still enables and disables the tunnel, using the server's `NGROK_AUTHTOKEN`.

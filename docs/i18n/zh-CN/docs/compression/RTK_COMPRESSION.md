@@ -145,6 +145,67 @@ RTK 在两个相互独立的层级合并重复行：
 分组处理“结构相同但存在细微差异”的项。这两个标志均属于持久化在 `key_value` 表中的 `rtkConfig` JSON
 的一部分（请参阅上面的“配置”），因此设置在重启后仍会保留。
 
+## 结构渲染器（选择加入）
+
+工具结果可以通过其格式进行总结，而不是通过过滤器进行切割。默认情况下此功能处于关闭状态，并且需要以下所有功能：功能标志`OMNIROUTE_RTK_STRUCTURAL_RENDERERS_ENABLED` （请参阅[功能标志](../reference/FEATURE_FLAGS.md)）、 `rtkConfig.enableRenderers: true`、 `rtkConfig.applyToToolResults: true`以及压缩策略允许RTK的请求（ `safe`请求从不运行RTK，因此它永远不会到达此路径）。关闭其中任何一个后，输出的字节与传统管道相同。每个请求在压缩入口点读取一次该标志，并与请求一起传送到记忆密钥和压缩工作器；无法从`stepConfig`设置。
+
+第一种格式是统一的`git diff` (`engines/rtk/renderers/gitDiff.ts`, `renderUnifiedDiff`)。它保留每个文件头、重要元数据（创建、删除、重命名、复制和模式更改的文件）、每个大块头和每个更改的行，添加根据整个输入计算的每个文件的`# +N -M`计数，并删除 blob id 和未更改的上下文。 Dispatch 位于`engines/rtk/renderers/structural.ts`中：
+
+- 它在任何过滤器、重复数据删除或截断之前在原始输出上运行。接受的摘要直接进入代币会计和原始输出保留。
+- 如果有的话，格式来自相关的 shell 命令 (`git diff` / `git show`)，否则来自第一行的 diff 签名。非 shell 工具、辅助文本和代码块永远不会路由到这里，但有一个例外：本机`Grep`工具（请参阅下面的“搜索匹配项”），按工具名称选择；在响应正文中，只有符合条件的`local_shell_call_output`才是。与以前一样，标记为`is_error: true`或携带`cache_control` Anthropic `tool_result`块将原封不动地返回。
+- 返回无法忠实总结的已识别差异**不变**：组合（合并）差异、冲突标记、二进制部分（`Binary files … differ`、 `GIT binary patch`）、声明行数不匹配的块、字差异输出（`--word-diff`、 `--color-words`或没有更改行的块）、截断的部分或尾随文本。当摘要超过`maxLinesPerResult` / `maxCharsPerResult` （在`effectiveMaxLines`的强度缩放之后，其永远不会低于一行，因此`0`的`maxLinesPerResult`在这里是一行预算，与传统路径上完全相同）或在令牌中不小于时，同样适用。
+- 分析上限：一行输入超过 512 个KiB、8,192 行或 16 KiB （UTF-8字节）会跳过解析器并使用旧版RTK；记录规则`rtk:structural:over-budget` ，以便可以测量发生率。
+- 与命令匹配的项目或全局过滤器、任何显式启用的过滤器或显式禁用的匹配过滤器都会保留旧路径。 `rtkConfig.renderers`允许列表与格式名称（`git-diff`、 `shell-grep`、 `git-status`、 `docker-logs`、 `json-output`、 `aws`、测试输出的运行程序名称以及下面的列表格式）进行匹配。
+
+### 文件清单
+
+`engines/rtk/renderers/fileListing.ts`总结目录和文件列表。每个名字和路径都被保留；仅删除不携带路径信息的列。将名称列入白名单。
+
+| 来源（`rtkConfig.renderers`名称）       | 认可者                                                                                                                                                                | 概括                                                                                                                                                                                    |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ls -l` (`shell-ls`)                    | 与包含`l`的短选项簇相关的命令                                                                                                                                         | `total`行，然后每个条目`mode size name` （符号链接保留`name -> target`）。链接计数和日期被删除；每行上相同的owner/group都会成为一个`owner:group`行，否则它会保留在每个条目中。          |
+| `find` (`shell-find`)                   | 相关命令                                                                                                                                                              | 按目录分组的路径为`dir/ (N)`加上 N 个缩进名称（按首次出现的顺序）。条目少于 3 个的目录保留其完整路径。                                                                                  |
+| `tree` (`shell-tree`)                   | 相关命令，或（无命令）根行、第 2 行上的连接器以及计数匹配的页脚                                                                                                       | 每层两个空格而不是绘制字符（Unicode、 ASCII和不间断空格布局）， `/`在有子目录之后，页脚逐字保留。                                                                                       |
+| 本机`Glob`和目录列表 (`native-listing`) | 工具名称`glob`、 `glob_file_search`、 `ls`、 `list`、 `list_dir`、 `list_directory`、 `listfiles`、 `list_files`、 `find_files`、 `file_search`或`dir` （任意大小写） | 每行一个路径，可选择位于计数必须匹配的`Found N files`标头后面。与`find`一样分组，但当目录更改时，路径运行结束，因为 Glob 结果的顺序是有意义的。 `tool_result` /工具消息信封从未被触及。 |
+
+返回列表**不变**当任何行未分类时：诊断（`find: …: Permission denied`、 `ls: cannot open …`）、截断注释、搜索匹配（`path:12:text`）、错误的`Found N`或树页脚计数、混合CRLF/LF结尾（单独的CR可能是名称的一部分）或更改布局的选项（`ls -i`/`-R`/`--full-time`、 `find -exec` /`-printf`/`-print0`/`-ls`、 `tree -f`/`-F`/`-s`/`-J`）。 CRLF列表是用LF读取和总结的。没有`-l`的`ls` 、除`head`/`tail`/`sort`/`uniq`/`cat`之外的任何内容的管道以及没有相关命令的`find`或`ls`结果保留在旧路径上。如果没有保存令牌，或者超出RTK行和字符限制，则也会保留原始内容。
+
+### 搜索匹配项（`rg`、 `grep`、 `ag`、本机`Grep`）
+
+`renderSearchMatches` （`renderers/searchMatches.ts`，格式`shell-grep`）总结内容模式搜索输出，其中每一行都是`path:line:text` （`rg -n`， `grep -rn`）。每个文件，按照首次看到的顺序，它保留路径、匹配总数、前五个匹配逐字记录（包括行号）和`(+N omitted)`计数；一行`N matches in M files`标题打开摘要。该命令是从相关的 shell 调用（`rg`、 `grep`、 `ag`）中识别的，并且输出也必须像匹配列表一样打开，否则将运行旧路径。对于`rg`和`grep`该命令还必须要求提供行号（`-n`、 `--line-number`、 `--vimgrep`；最后一个`-n` / `-N` / `--no-line-number`获胜）：如果没有它们，数字前缀就是文件内容，而不是位置，因此输出返回不变。
+
+本机`Grep`工具按其工具名称（不区分大小写）通过`structural.ts`中的`NATIVE_TOOL_ROUTES`进行路由，因为RTK从不在非 shell 工具上运行 shell 过滤器。内容模式输出以同样的方式总结；可选的`Found N matches`标头和`[Showing results with pagination = …]`页脚被逐字保留，因此信封得以保留。 `files_with_matches`、 count 和“无匹配项”输出不会像匹配列表一样打开并保留在旧路径上。
+
+渲染器验证整个列表并拒绝不适合的第一行：上下文行（`path-12-text`）或`--`分隔符、 `Binary file … matches`通知、 I/O错误（例如`rg: … No such file or directory`、空行、非数字行字段或带有不明确冒号的路径（ Windows驱动器路径）。因此，以有效行开始并以未知行结束的列表会完整返回，而不会返回部分计数。
+
+### Git 状态（`git status --porcelain`、 `--short`）
+
+`renderGitStatus` （`renderers/gitStatus.ts`，格式`git-status`）仅接受文本 v1 形状：可选的`## branch`行，然后是`XY path`条目。它逐字保留分支行并将条目分为`staged`、 `unstaged`、 `unmerged`、 `untracked`和`ignored`，每个条目都有其总数。在两个轴 (`MM`) 上更改的文件出现在两个轴下方，并带有每个轴的字母；重命名和复制保留双方（`R old.ts -> new.ts`）。完整列出已暂存、未暂存和未合并的条目；未跟踪和忽略的文件按目录分组，包含总数及其前三个名称。引用的路径（带有空格或特殊字节的名称）按书面形式列出，从不重新分组。
+
+该命令必须要求这种格式（`--porcelain`、 `--porcelain=v1`、 `-s`、 `--short`）；人类可读的`git status`保留在遗留路径上。 `-z`输出（NUL分隔）、瓷器 v2、颜色代码、未知状态字母、无双方的重命名、第一行后的`##`行或任何杂散行均完整返回： `-z`和 v2 单独从命令中识别，因此它们永远不会到达截断过滤器。
+
+### 测试运行器输出（Vitest、 Jest 、 pytest ）
+
+`renderTestSummary` (`engines/rtk/renderers/testGreen.ts`) 总结了已证明通过的测试运行。格式由相关命令命名（`vitest`、 `jest`、 `pytest`，也位于`npx`、 `pnpm exec`、 `yarn`、 `python -m`和`uv run`后面）；像`npm test`这样的包脚本仅在输出本身识别运行器时进行路由。没有命令就无法猜测。 `rtkConfig.renderers`白名单名称为`test-vitest`、 `test-jest`和`test-pytest`，接受的摘要标记为`rtk-render:test-summary`。
+
+- **保留：**跑步者自己的总成绩（Vitest `Test Files` / `Tests` / `Snapshots` / `Start at` / `Duration`; Jest `Test Suites` / `Tests` / `Snapshots` / `Time` / `Ran all test suites`; pytest `collected N items`和最后的`N passed, M skipped in Xs`行），在一行注释后面注明省略的进度行数。通过每个文件、每个测试和进度点行都会被删除。
+- **分类严格。**读取输出时删除了ANSI代码（摘要中不包含任何内容），并且每个非空行都必须是跑步者为通过跑步打印的行。跑步者的计数必须彼此一致（声明的总数等于结果）并与进度线一致（pytest 点和`PASSED`行与最终计数相对应， Vitest和 Jest 每个文件行与文件和套件计数一致），并且必须提供最终摘要。接受`failed: 0` / `0 failed` ；任何大于零的失败或错误计数都不是。 `renderTestGreen` (`hasFailureSignal`) 的故障防护会在保留的线路上运行。
+- **其他任何内容都会完整返回**，不交给遗留过滤器：失败、快照差异或堆栈跟踪、控制台或`stdout |`块、pytest 警告、覆盖率表、丢失或截断的摘要、详细的 Jest 标题、xdist 或监视模式输出、终端重画代码（光标移动、擦除行）、混合运行程序格式或不相加的计数。
+- 上面分析上限的输入仍然使用旧版RTK （上限记录`rtk:structural:over-budget`的测试命令）。
+
+**Repeated logs** （`docker logs`、 `docker compose logs`； `engines/rtk/renderers/repeatedLogs.ts`，格式名称`docker-logs`）。格式仅来自相关命令。渲染器将一系列字节相同、连续且常规的`>= 3`行（级别`TRACE`、 `DEBUG`、 `INFO`、 `NOTICE`，带有可选的 compose 前缀和时间戳）折叠到第一行加上`[N repetições omitidas]`，其中`N`是删除的行数。它使用旧版重复数据删除器使用的相同帮助器 (`identicalRunLength`) 来计算运行，其输出未更改。其他所有内容都按顺序逐字复制：诊断级别（`WARN`、 `ERROR`、 `FATAL`等）（即使重复）、例行行，从共享严重性词汇中提到故障词或携带结果（`started`、 `finished`、 `listening`等）、连续行（堆栈帧、有效负载、空行）以及拥有连续行的例行记录。由任何其他线分隔的两个突发将单独计数。已包含形状类似于省略标记的线条的输入是不明确的，并且会原封不动地返回，任何没有运行折叠的文本也是如此。
+
+### JSON (`json-output`, `aws`)
+
+`engines/rtk/renderers/jsonOutput.ts` (`renderJsonOutput`) 压缩一份缩进的JSON文档。它使用`JSON.parse`验证整个文本，然后通过线性字符串感知扫描仅删除标记（空格、制表符、 CR、 LF）之间的空格，因此输出不是重新序列化：键顺序、重复键、数字词素（`9007199254740993`、 `1.50`、 `1E+400`）和字符串转义符在输入时逐字节输出，并且保留字符串内的空格。
+
+- 路由：相关命令必须是`jq`、 `cat <file>.json`或`aws`没有`--output`标志或`--output json` （任何其他`--output`保留在旧路径上）。文本必须以`{`或`[`开头。没有命令的呼叫永远不会路由到JSON。 `rtkConfig.renderers`允许列表与`jq`/`cat`的`json-output`和`aws`的`aws`匹配，与旧检测器使用的名称相同。
+- 返回已经紧凑的JSON或没有要删除的空格的文档**不变**。没有采样或遗漏模式。
+- 不完全是一个有效文档的文本（截断的、尾随逗号、多个串联文档、尾随单词）将原样返回。
+- 与任何其他格式一样，不适合`maxCharsPerResult`压缩文档将原样返回。
+- 超过分析上限（512 KiB、8,192 行、一行 16 KiB ）的输入将转到旧版RTK而不调用解析器 (`rtk:structural:over-budget`)。
+- 启用结构路径后，路由到JSON调用将不再到达旧版`structured-table`渲染器： JSON对象数组会与每一行和每一列进行压缩，或保持完整，而不是剪切到表中。表渲染器未更改，仍然服务于所有其他情况（标记关闭、超出预算输入、不同的命令）。
+
 ## 代码注释移除（`stripCodeComments` / `preserveDocstrings`）
 
 启用 `rtkConfig.applyToCodeBlocks` 后，RTK 还可以从围栏代码块中移除注释：
@@ -300,15 +361,15 @@ DATA_DIR/rtk/raw-output/
 AWS 访问密钥，以及赋值形式的 `token=...`、`secret=...`、`password=...` 值。分析数据
 仅存储指针 ID、大小和哈希元数据。
 
-## 验证门禁
+## 验证门
 
-聚焦的验证门禁运行内置的内联过滤器测试，无需调用外部命令：
+集中验证门运行内置的内联过滤器测试，而无需使用外部命令：
 
 ```bash
 node --import tsx/esm --test tests/unit/compression/rtk-verify.test.ts
 ```
 
-更广泛的 RTK 门禁为：
+更广泛的RTK门是：
 
 ```bash
 node --import tsx/esm --test \
@@ -317,7 +378,7 @@ node --import tsx/esm --test \
   tests/unit/compression/context-compression-api.test.ts
 ```
 
-在发布前运行完整的压缩门禁：
+释放前运行宽压缩门：
 
 ```bash
 node --import tsx/esm --test \
