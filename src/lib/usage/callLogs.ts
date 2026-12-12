@@ -614,9 +614,13 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
   // nor block the request-scoped context.
   const apiKeyId = entry.apiKeyId || apiKeyContext?.apiKeyId || null;
   const apiKeyName = entry.apiKeyName || apiKeyContext?.apiKeyName || null;
+  const contextConnectionId =
+    metadataOnly && entry.requestType === UPSTREAM_HTTP_ATTEMPT
+      ? null
+      : apiKeyContext?.connectionId;
   const connectionId = metadataOnly
-    ? (entry.connectionId ?? null)
-    : entry.connectionId || apiKeyContext?.connectionId || null;
+    ? (entry.connectionId ?? contextConnectionId ?? null)
+    : entry.connectionId || contextConnectionId || null;
   const noLogEnabled = Boolean(entry.noLog) || (apiKeyId ? isNoLog(apiKeyId) : false);
 
   const protectedRequestBody = noLogEnabled ? null : protectRequestBodyForLog(entry.requestBody);
@@ -1004,11 +1008,12 @@ async function publishCallLogDetail(prepared: PreparedCallLogRow): Promise<void>
   scheduleCallLogRotation();
 }
 
-function observeMediaCallLog(entry: { path?: string; status: number }, metadataOnly: boolean) {
+function observeMediaCallLog(entry: { path?: string; status: number; requestType?: string }) {
   const mediaWrites = getCallLogApiKeyContext()?.mediaWrites;
+  // A primary media row can be metadata-only. Upstream HTTP traces are separate.
   if (
     mediaWrites &&
-    !metadataOnly &&
+    entry.requestType !== UPSTREAM_HTTP_ATTEMPT &&
     entry.path === mediaWrites.endpoint &&
     entry.status >= 200 &&
     entry.status < 300
@@ -1032,7 +1037,7 @@ export function saveCallLog(entry: any, metadataOnly = false): Promise<void> {
   }
   if (!shouldPersistToDisk || callLogSavesClosing) return Promise.resolve();
 
-  observeMediaCallLog(entry, metadataOnly);
+  observeMediaCallLog(entry);
   const operation = saveCallLogOperation(entry, metadataOnly);
   pendingCallLogSaves.add(operation);
   void operation.then(
