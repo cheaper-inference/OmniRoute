@@ -69,6 +69,7 @@ import { normalizePoolConfig, rejectStrictPool } from "./default/poolConfig.ts";
 import { isForceStreamProvider } from "./default/forceStreamBody.ts";
 import { acquireNvidiaConcurrencySlot } from "./default/nvidiaConcurrencyGate.ts";
 import { applyNvidiaNimChatContract } from "./default/nvidiaNimChatContract.ts";
+import { hoistOpenAIResponsesInstructionsToInput } from "./default/openaiResponsesInstructions.ts";
 import { normalizeOpenAIToolCallIds } from "./default/openaiToolCallIds.ts";
 import { applyCustomHeaders } from "./default/customHeaders.ts";
 import { executeCustomJson } from "./customJson.ts";
@@ -174,7 +175,10 @@ function normalizeNvidiaToolCallIds(body: unknown): void {
 
 export class DefaultExecutor extends BaseExecutor {
   constructor(provider) {
-    super(provider, PROVIDERS[provider] || PROVIDERS.openai);
+    super(
+      provider,
+      Object.hasOwn(PROVIDERS, provider) ? PROVIDERS[provider] : { format: "openai" }
+    );
     const registryEntry = getRegistryEntry(provider);
     if (registryEntry?.poolConfig) {
       this.poolConfig = normalizePoolConfig(registryEntry.poolConfig) ?? undefined;
@@ -360,12 +364,13 @@ export class DefaultExecutor extends BaseExecutor {
       case "triton":
       case "docker-model-runner":
       case "xinference":
+      case "jan":
+      case "koboldcpp":
+      case "gpt4all":
+      case "sglang":
+      case "tabbyapi":
       case "oobabooga": {
-        // #3197 (residual of #3136): for self-hosted/local providers, prefer the
-        // catalog's localDefault when no explicit baseUrl is set. `this.config`
-        // falls back to PROVIDERS.openai for providers not in the open-sse
-        // registry (llama-cpp, etc.), so without this guard an empty baseUrl
-        // silently hits OpenAI's API. Fall back to localDefault BEFORE config.
+        // Prefer the catalog's local default when the connection has no URL.
         const localDefault = LOCAL_PROVIDERS[this.provider]?.localDefault;
         const baseUrl =
           credentials?.providerSpecificData?.baseUrl || localDefault || this.config.baseUrl;
@@ -439,7 +444,7 @@ export class DefaultExecutor extends BaseExecutor {
         if (this.provider === "byteplus") {
           return `${getByteplusBaseUrl(credentials?.providerSpecificData?.endpointMode)}/chat/completions`;
         }
-        const url = this.config.baseUrl;
+        const url = this.config.baseUrl ?? "";
         const entry = getRegistryEntry(this.provider);
         return entry?.urlSuffix ? `${url}${entry.urlSuffix}` : url;
       }
@@ -830,7 +835,10 @@ export class DefaultExecutor extends BaseExecutor {
     if (this.provider === "muse-code") withDefaults = floorMuseOutputTokens(withDefaults);
 
     if (this.provider === "nvidia") normalizeNvidiaToolCallIds(withDefaults);
-    if (this.provider === "openai") withDefaults = normalizeOpenAIToolCallIds(withDefaults);
+    if (this.provider === "openai") {
+      withDefaults = normalizeOpenAIToolCallIds(withDefaults);
+      withDefaults = hoistOpenAIResponsesInstructionsToInput(withDefaults);
+    }
 
     // Port of decolua/9router commit d652300e:
     // Cerebras returns 400 (wrong_api_format), Mistral returns 422
@@ -1171,7 +1179,24 @@ export class DefaultExecutor extends BaseExecutor {
     return super.needsRefresh(credentials);
   }
 
+  private hasUpstreamUrl({ body, credentials, model, stream }: ExecuteInput): boolean {
+    if (Object.hasOwn(PROVIDERS, this.provider)) return true;
+    if (this.provider.startsWith("openai-compatible-")) return true;
+    if (this.provider.startsWith("anthropic-compatible-")) return true;
+    const baseUrl = this.resolveBaseUrl(credentials, LOCAL_PROVIDERS[this.provider]?.localDefault);
+    if (baseUrl.trim()) return true;
+
+    // A specialized executor can supply its own endpoint, such as a deployment URL.
+    return (
+      this.buildUrl !== DefaultExecutor.prototype.buildUrl &&
+      URL.canParse(this.buildUrlForBody(model, body, stream, 0, credentials))
+    );
+  }
+
   async execute(input: ExecuteInput) {
+    if (!this.hasUpstreamUrl(input)) {
+      return { response: errorResponse(400, `No upstream URL configured for ${this.provider}`) };
+    }
     if (this.provider === "openrouter") {
       const body = input.body as Record<string, unknown>;
       const preset =

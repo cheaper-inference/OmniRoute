@@ -70,9 +70,11 @@ const OPTIONAL_CONFIG_KEYS = [
   "inFlightSnapshot",
   "localConflictCheck",
   "preflight",
+  "approvalClasses",
 ];
 /** Keys of `reuse` (validation reuse, tick reuseValidation): both required when it is present. */
 const REUSE_KEYS = ["enabled", "maxAgeMinutes"];
+const APPROVAL_CLASS_KEYS = ["enabled", "classes", "maxPerRun"];
 /** Longest age of a green verdict that `reuse.maxAgeMinutes` accepts: one day. */
 export const REUSE_MAX_AGE_LIMIT_MINUTES = 24 * 60;
 /**
@@ -111,6 +113,7 @@ const PARALLEL_KEYS = [
   "secondSignal",
   "elimination",
   "suspectFirst",
+  "rootHint",
   "stackReadMinutes",
 ];
 /** Most candidates one chain of stacked batches holds (tick MAX_STACK_DEPTH). */
@@ -364,7 +367,7 @@ function validateLanes(raw, errors) {
  *                                             (state.laneStreak) a FIFO batch that can start goes
  *                                             before the next hotfix (tick startBatch); a base
  *                                             repair is neither held nor promoted
- * @property {{prefixes: number, stacked?: number, secondSignal?: boolean, elimination?: boolean, suspectFirst?: boolean, stackReadMinutes?: number}} [parallel] optional, absent by default (= prefixes 1): how
+ * @property {{prefixes: number, stacked?: number, secondSignal?: boolean, elimination?: boolean, suspectFirst?: boolean, rootHint?: false|"shadow"|true, stackReadMinutes?: number}} [parallel] optional, absent by default (= prefixes 1): how
  *                                             many cumulative prefixes of a known-red segment
  *                                             one bisection round tests at the same time (tick
  *                                             startRound), 1 to 4; 1 = serial halves.
@@ -384,6 +387,8 @@ function validateLanes(raw, errors) {
  *                                             that many minutes passed since the last full
  *                                             read (tick leanSnapshot), at least 1
  * @property {"shadow"|"live"} mode
+ * @property {{enabled: boolean, classes: ("L0"|"L1")[], maxPerRun: number}} [approvalClasses]
+ *                                             opt-in policy for CLI approve --class
  * @property {number} [snapshotConcurrency]    optional, default 4 (pool.mjs), at most 10: labeled
  *                                             PRs the tick reads at once (1 = one at a time)
  * @property {"full"|"batch"} [inFlightSnapshot] optional, default "full": with a candidate in
@@ -448,6 +453,28 @@ function validateReuse(raw, errors) {
   positiveInt(raw.reuse.maxAgeMinutes, "reuse.maxAgeMinutes", errors, {
     max: REUSE_MAX_AGE_LIMIT_MINUTES,
   });
+}
+
+/** Optional CLI policy. An older engine must reject the unknown key, even when disabled. */
+function validateApprovalClasses(raw, errors) {
+  const block = raw.approvalClasses;
+  if (block === undefined) return;
+  if (!isRecord(block)) {
+    errors.push("approvalClasses: expected object");
+    return;
+  }
+  for (const key of Object.keys(block)) {
+    if (!APPROVAL_CLASS_KEYS.includes(key)) errors.push(`approvalClasses.${key}: unknown key`);
+  }
+  if (typeof block.enabled !== "boolean") errors.push("approvalClasses.enabled: expected boolean");
+  if (
+    !Array.isArray(block.classes) ||
+    block.classes.length === 0 ||
+    [...block.classes].some((tier) => tier !== "L0" && tier !== "L1")
+  ) {
+    errors.push("approvalClasses.classes: expected a non-empty list of L0 or L1");
+  }
+  positiveInt(block.maxPerRun, "approvalClasses.maxPerRun", errors, { max: 50 });
 }
 
 /**
@@ -542,6 +569,8 @@ function validatePreflight(raw, errors) {
  * deterministic and whose other PRs all landed green on that chain is dequeued without a run of
  * its own (bisect.eliminates). `suspectFirst` (optional boolean, default false) = a known-red
  * range of 2 or 3 PRs with one PR named by the suspects (M14) tests the other PRs first.
+ * `rootHint` (optional, default false) records deterministic root attribution in shadow,
+ * and with true tests the named PRs last. Both enabled values need rounds.
  * `stackReadMinutes` (optional integer of at least 1, no default) = with inFlightSnapshot "batch",
  * the minutes after a full read at which a tick whose chain can take one more link reads every
  * labeled PR again (tick leanSnapshot). Left out, the key stays absent and no tick does.
@@ -567,6 +596,12 @@ function validateParallel(raw, errors) {
     if (parallel[key] !== undefined && typeof parallel[key] !== "boolean") {
       errors.push(`parallel.${key}: expected boolean`);
     }
+  }
+  const { rootHint } = parallel;
+  if (rootHint !== undefined && ![false, "shadow", true].includes(rootHint)) {
+    errors.push('parallel.rootHint: expected false, "shadow" or true');
+  } else if (rootHint && !(parallel.prefixes > 1)) {
+    errors.push("parallel.rootHint: requires parallel.prefixes above 1");
   }
 }
 
@@ -718,6 +753,9 @@ export function validateConfig(raw) {
     errors.push("landingProtectedCheck: expected boolean");
   const lanes = validateLanes(raw, errors);
   validateParallel(raw, errors);
+  if (raw.parallel?.elimination === true && landing?.mode !== "merge-ff") {
+    errors.push('parallel.elimination: needs landing.mode "merge-ff"');
+  }
   const parkedLabel = raw.parkedLabel === undefined ? "omni-queue-parked" : raw.parkedLabel;
   if (typeof parkedLabel !== "string" || !LABEL_RE.test(parkedLabel)) {
     errors.push("parkedLabel: invalid");
@@ -742,6 +780,7 @@ export function validateConfig(raw) {
   if (!QUEUE_MODES.includes(raw.mode))
     errors.push(`mode: expected one of ${QUEUE_MODES.join(", ")}`);
   validateReuse(raw, errors);
+  validateApprovalClasses(raw, errors);
   const preflight = validatePreflight(raw, errors);
   if (Object.hasOwn(raw, "dependsOn") && typeof raw.dependsOn !== "boolean") {
     errors.push("dependsOn: expected boolean");

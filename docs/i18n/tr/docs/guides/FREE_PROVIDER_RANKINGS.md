@@ -14,7 +14,7 @@
 
 ## Nedir
 
-OmniRoute, 423 sağlayıcıyı kaydeder; bunların 50'si ücretsiz erişime sahiptir (kimlik doğrulamasız, ücretsiz katmanlı OAuth veya ücretsiz katmanlı API anahtarı — [Ücretsiz Katmanlar Kılavuzu'na](../getting-started/FREE-TIERS-GUIDE.md) ve [Ücretsiz Katmanlar dizininin](../reference/FREE_TIERS.md) tamamına bakın). İşin püf noktası: ücretsiz sağlayıcıların model kalitesi açısından büyük farklılıklar göstermesi. Sınır modeline hizmet veren, kimlik doğrulaması olmayan bir sağlayıcı, küçük eski bir modele hizmet veren sağlayıcıdan çok daha faydalıdır.
+OmniRoute, 477 sağlayıcıyı kaydeder; bunların 50'si ücretsiz erişime sahiptir (kimlik doğrulamasız, ücretsiz katmanlı OAuth veya ücretsiz katmanlı API anahtarı — [Ücretsiz Katmanlar Kılavuzu'na](../getting-started/FREE-TIERS-GUIDE.md) ve [Ücretsiz Katmanlar dizininin](../reference/FREE_TIERS.md) tamamına bakın). İşin püf noktası: ücretsiz sağlayıcıların model kalitesi açısından büyük farklılıklar göstermesi. Sınır modeline hizmet veren, kimlik doğrulaması olmayan bir sağlayıcı, küçük eski bir modele hizmet veren sağlayıcıdan çok daha faydalıdır.
 
 **Ücretsiz Sağlayıcı Sıralaması** cevaplar "** hangi ücretsiz sağlayıcı bana en iyi modeli veriyor?** " her ücretsiz sağlayıcının kataloğuna katılarak** Kitle kaynaklı kalite puanları** itibaren** Arena AI liderlik tablosu** (insan tercihi ELO, LMArena chatbot arenasının ardındaki aynı fikir). Sağlayıcılar daha sonra güçlerine göre sıralanır.** en iyi ücretsiz model** .
 

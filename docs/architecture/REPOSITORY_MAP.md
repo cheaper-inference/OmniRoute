@@ -506,7 +506,6 @@ Gate inventory and policies: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | Frozen ESLint suppressions applied by `npm run lint`                                                            |
 | `quality/gate-manifest.json`             | Gate manifest checked by `scripts/quality/gate-manifest.mjs`                                                    |
 | `quality/vitest-exclusions.json`         | Quarantine inventory for `vitest.quarantine.config.ts`                                                          |
-| `quality/skill-templates/`               | Canonical SKILL.md templates checked by `scripts/quality/check-skill-contract.mjs`                              |
 | `quality/release-acceptance.schema.json` | Release-acceptance evidence schema — see [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)           |
 | `release/`                               | Changelog reconciliations and the wreq-js native manifest, license inventory and notices                        |
 

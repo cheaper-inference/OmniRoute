@@ -140,7 +140,12 @@ describe("#7645 — CLIProxyAPI fallback leg authenticates with the dedicated ke
         model: "claude-3-opus",
         body: { model: "claude-3-opus", messages: [{ role: "user", content: "hi" }] },
         stream: false,
-        credentials: { apiKey: NATIVE_KEY },
+        // The synthetic provider has no registry entry, so the connection supplies the
+        // native URL; the stubbed fetch fails it and the CLIProxyAPI leg takes over.
+        credentials: {
+          apiKey: NATIVE_KEY,
+          providerSpecificData: { baseUrl: "https://native.example.invalid/v1" },
+        },
       })
     );
 
@@ -163,7 +168,12 @@ describe("#7645 — CLIProxyAPI fallback leg authenticates with the dedicated ke
         model: "gpt-4",
         body: { model: "gpt-4", messages: [{ role: "user", content: "hi" }] },
         stream: false,
-        credentials: { apiKey: NATIVE_KEY },
+        // The synthetic provider has no registry entry, so the connection supplies the
+        // native URL; the stubbed fetch fails it and the CLIProxyAPI leg takes over.
+        credentials: {
+          apiKey: NATIVE_KEY,
+          providerSpecificData: { baseUrl: "https://native.example.invalid/v1" },
+        },
       })
     );
 
@@ -195,7 +205,12 @@ describe("#7645 — CLIProxyAPI fallback leg authenticates with the dedicated ke
         model: "claude-3-opus",
         body: { model: "claude-3-opus", messages: [{ role: "user", content: "hi" }] },
         stream: false,
-        credentials: { apiKey: NATIVE_KEY },
+        // The synthetic provider has no registry entry, so the connection supplies the
+        // native URL; the stubbed fetch fails it and the CLIProxyAPI leg takes over.
+        credentials: {
+          apiKey: NATIVE_KEY,
+          providerSpecificData: { baseUrl: "https://native.example.invalid/v1" },
+        },
       })
     );
 
@@ -228,7 +243,12 @@ describe("#7645 — CLIProxyAPI fallback leg authenticates with the dedicated ke
         model: sourceModel,
         body: { model: sourceModel, messages: [{ role: "user", content: "hi" }] },
         stream: false,
-        credentials: { apiKey: NATIVE_KEY },
+        // The synthetic provider has no registry entry, so the connection supplies the
+        // native URL; the stubbed fetch fails it and the CLIProxyAPI leg takes over.
+        credentials: {
+          apiKey: NATIVE_KEY,
+          providerSpecificData: { baseUrl: "https://native.example.invalid/v1" },
+        },
       })
     );
 
@@ -266,7 +286,12 @@ describe("#7645 — CLIProxyAPI fallback leg authenticates with the dedicated ke
         model: "claude-3-opus",
         body: { model: "claude-3-opus", messages: [{ role: "user", content: "hi" }] },
         stream: false,
-        credentials: { apiKey: NATIVE_KEY },
+        // The synthetic provider has no registry entry, so the connection supplies the
+        // native URL; the stubbed fetch fails it and the CLIProxyAPI leg takes over.
+        credentials: {
+          apiKey: NATIVE_KEY,
+          providerSpecificData: { baseUrl: "https://native.example.invalid/v1" },
+        },
       })
     );
 

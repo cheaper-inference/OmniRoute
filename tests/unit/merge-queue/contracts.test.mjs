@@ -531,7 +531,6 @@ test("protected-surface globs match instruction files at any depth only", () => 
     ".agents/skills/x/SKILL.md",
     ".claude/settings.json",
     "skills/omniroute/SKILL.md",
-    "config/quality/skill-templates/a.md",
     "llm.txt",
     "docs/i18n/ar/llm.txt",
     ".github/copilot-instructions.md",
@@ -542,6 +541,7 @@ test("protected-surface globs match instruction files at any depth only", () => 
     "src/app/page.tsx",
     "docs/AGENTS.md.bak",
     "skills/omniroute/README.md",
+    "config/quality/skill-templates/a.md",
     "notes/llm.txt.old",
     "MYAGENTS.md",
   ]) {
@@ -731,5 +731,104 @@ test("workflowRunIdOfJobUrl reads the run id of a job's html_url, and nothing el
     42,
   ]) {
     assert.equal(workflowRunIdOfJobUrl(url), null, String(url));
+  }
+});
+
+test("root-hint event and optional state fields validate by shape", () => {
+  const base = "release/v3.8.56";
+  const state = initialState(base, NOW);
+  state.rootHintStats = {
+    since: NOW,
+    reds: 0,
+    hinted: 2,
+    culpritNamed: 0,
+    culpritUnnamed: 0,
+    namedLanded: 0,
+  };
+  const fields = {
+    batchId: "b1",
+    prs: [1, 2],
+    named: [3],
+    checks: ["Static"],
+    paths: ["src/a.ts"],
+  };
+  state.history.push({ type: "root-hint", at: NOW, ...fields });
+  // Validation does not prove attribution, correlate counters, or require a new field on old states.
+  assert.deepEqual(validateState(initialState(base, NOW)), []);
+  assert.deepEqual(validateState(state), []);
+  const bad = structuredClone(state);
+  bad.history[0].paths = [42];
+  bad.rootHintStats.culpritNamed = -1;
+  assert.deepEqual(validateState(bad).sort(), ["history[]", "rootHintStats.culpritNamed"]);
+});
+
+test("root hint statistics accept only true and shadow as explicit modes", () => {
+  const state = initialState("release/v3.8.56", NOW);
+  const stats = {
+    since: NOW,
+    reds: 0,
+    hinted: 0,
+    culpritNamed: 0,
+    culpritUnnamed: 0,
+    namedLanded: 0,
+  };
+  for (const mode of [true, "shadow"]) {
+    state.rootHintStats = { ...stats, mode };
+    assert.deepEqual(validateState(state), []);
+  }
+  for (const mode of [false, "typo", null, 1]) {
+    state.rootHintStats = { ...stats, mode };
+    assert.deepEqual(validateState(state), ["rootHintStats.mode"]);
+  }
+});
+
+test("parked root hint evidence is either an overflow marker or up to 50 full paths of 1024 characters", () => {
+  const base = "release/v3.8.56";
+  const state = initialState(base, NOW);
+  const baseSha = "a".repeat(40);
+  const evidence = {
+    checks: ["Static"],
+    annotations: Array.from({ length: 50 }, (_, i) => ({
+      check: "Static",
+      path: String(i).padStart(1024, "a"),
+    })),
+  };
+  const parked = {
+    batchId: "b1",
+    candidateSha: "b".repeat(40),
+    prs: [],
+    signatures: [],
+    bisect: null,
+    rootHintEvidence: evidence,
+  };
+  state.inFlight = {
+    batchId: "basecheck-aaaaaaaaaaaa",
+    kind: "base-check",
+    candidateRef: baseCheckRef(base, baseSha),
+    candidateSha: baseSha,
+    baseSha,
+    treeSha: null,
+    prs: [],
+    stage: "testing",
+    startedAt: NOW,
+    attempts: 0,
+    bisect: null,
+    pendingRed: parked,
+  };
+  assert.deepEqual(validateState(state), []);
+  parked.rootHintEvidence = { overflow: true };
+  assert.deepEqual(validateState(state), []);
+  for (const invalid of [
+    null,
+    { overflow: false },
+    { overflow: true, ...evidence },
+    { ...evidence, checks: [] },
+    { ...evidence, annotations: [...evidence.annotations, evidence.annotations[0]] },
+    { ...evidence, annotations: [{ check: "Static", path: "x".repeat(1025) }] },
+    { ...evidence, annotations: [{ check: "Other", path: "src/a.ts" }] },
+    { ...evidence, annotations: [{ check: "Static", path: "" }] },
+  ]) {
+    parked.rootHintEvidence = invalid;
+    assert.deepEqual(validateState(state), ["inFlight.pendingRed.rootHintEvidence"]);
   }
 });

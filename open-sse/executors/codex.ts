@@ -23,6 +23,7 @@ import { CODEX_CHAT_DEFAULT_INSTRUCTIONS } from "../config/codexInstructions.ts"
 import { FETCH_BODY_TIMEOUT_MS, HTTP_STATUS, PROVIDERS } from "../config/constants.ts";
 import { readCodexPeekChunk, buildCodexTimeoutSafePassthroughBody } from "./codex/bodyTimeout.ts";
 import { stripCodexPassthroughRejectedParams } from "./codex/stripPassthroughRejectedParams.ts";
+import { isSynthesizedSessionPromptCacheKey } from "../handlers/chatCore/sessionPromptCacheKey.ts";
 import {
   CODEX_TRANSIENT_CACHE_SESSION_KEY,
   readCodexCacheSessionHeader,
@@ -1342,6 +1343,9 @@ export class CodexExecutor extends BaseExecutor {
     const fromHeaders = getCodexClientSessionId(clientHeaders);
     if (fromHeaders) return fromHeaders;
     const record = body && typeof body === "object" ? (body as Record<string, unknown>) : null;
+    // OmniRoute's synthesized authenticated-session key is not the client's session:
+    // only a client-presented session may become the upstream session_id (#21317).
+    if (isSynthesizedSessionPromptCacheKey(record?.prompt_cache_key)) return null;
     const cacheKey = normalizeCodexSessionId(record?.prompt_cache_key);
     const workspace = normalizeCodexSessionId(credentials?.providerSpecificData?.workspaceId);
     return cacheKey && cacheKey !== workspace ? cacheKey : null;

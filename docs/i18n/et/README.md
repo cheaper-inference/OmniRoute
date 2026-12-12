@@ -1409,7 +1409,7 @@ Millele OmniRoute on üles ehitatud, nagu on deklareeritud [`package.json`](pack
   <tr><td nowrap><b>Käituskeskkond</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x alates versioonist 22.22.2 ning 24.x kuni 26.x). Bun 1.4.2 on fikseeritud ainult mõne ehitusskripti käitamiseks ja parima võimaliku ühilduvuse teena; see ei ole toetatud käituskeskkond</td></tr>
   <tr><td nowrap><b>Keel</b></td><td>TypeScript 6 rakenduse ja voogedastusmootori jaoks (<code>src/</code> ja <code>open-sse/</code>); <code>omniroute</code> CLI kataloogis <code>bin/</code> on ES-mooduli JavaScript</td></tr>
   <tr><td nowrap><b>Raamistik</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 koos tarnitud Keak CI UI Kitiga (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Andmebaas</b></td><td>SQLite WAL-päevikupidamisega better-sqlite3 kaudu ning draiveri varuahelaga — 178 moodulit kataloogis <code>src/lib/db/</code>, 269 migratsiooni</td></tr>
+  <tr><td nowrap><b>Andmebaas</b></td><td>SQLite WAL-päevikupidamisega better-sqlite3 kaudu ning draiveri varuahelaga — 178 moodulit kataloogis <code>src/lib/db/</code>, 271 migratsiooni</td></tr>
   <tr><td nowrap><b>Mälu</b></td><td>SQLite FTS5 täistekstiotsing + int8-kvantiseeritud vektorimanused tüübipõhise aegumisega; valikuline Qdrant</td></tr>
   <tr><td nowrap><b>Skeemid</b></td><td>Zod 4 — API lepingud ning MCP tööriistade sisendi/väljundi valideerimine</td></tr>
   <tr><td nowrap><b>Protokollid</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 tööriista) + A2A v0.3 (JSON-RPC 2.0 + SSE) koos A2A v1.0 kliendi ühilduvusega</td></tr>

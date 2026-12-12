@@ -1409,7 +1409,7 @@ Hvad OmniRoute er bygget med, som angivet i [`package.json`](package.json) på `
   <tr><td nowrap><b>Kørselstid</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x fra 22.22.2 og 24.x til 26.x). Bun 1.4.2 er kun fastlåst til at køre nogle få build-scripts og en kompatibilitetssti, der fungerer efter bedste evne; det er ikke en understøttet kørselstid</td></tr>
   <tr><td nowrap><b>Sprog</b></td><td>TypeScript 6 til appen og streamingmotoren (<code>src/</code> og <code>open-sse/</code>); <code>omniroute</code>-CLI'en i <code>bin/</code> er ES-modul-JavaScript</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 med det leverandørbundtede Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>SQLite med WAL-journalføring via better-sqlite3 og en fallback-kæde for drivere — 178 moduler i <code>src/lib/db/</code>, 269 migreringer</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>SQLite med WAL-journalføring via better-sqlite3 og en fallback-kæde for drivere — 178 moduler i <code>src/lib/db/</code>, 271 migreringer</td></tr>
   <tr><td nowrap><b>Hukommelse</b></td><td>SQLite FTS5-fuldtekstsøgning + int8-kvantificerede vektorembeddings med typet henfald; valgfri Qdrant</td></tr>
   <tr><td nowrap><b>Skemaer</b></td><td>Zod 4 — API-kontrakter og validering af input/output for MCP-værktøjer</td></tr>
   <tr><td nowrap><b>Protokoller</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 værktøjer) + A2A v0.3 (JSON-RPC 2.0 + SSE) med klientkompatibilitet med A2A v1.0</td></tr>

@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
+import { Skeleton } from "@omniroute/ui-kit/skeleton";
 import {
   buildCompanionCommands,
   companionStatus,
@@ -23,7 +24,7 @@ function CompanionHostStatus({ state }: { state: ReturnType<typeof companionStat
   const cli = useTranslations("cliCommon");
   const common = useTranslations("common");
   function label(value: string) {
-    if (value === "loading" || value === "error") return common(value);
+    if (value === "error") return common("error");
     if (["detected", "notDetected", "configured", "notConfigured"].includes(value))
       return cli(`card.${value}`);
     return t(value);
@@ -40,7 +41,9 @@ function CompanionHostStatus({ state }: { state: ReturnType<typeof companionStat
       ].map(([name, value]) => (
         <div key={name} className="flex flex-col gap-0.5">
           <dt className="text-text-muted">{name}</dt>
-          <dd className="font-medium text-text-main">{label(value)}</dd>
+          <dd className="flex min-h-5 items-center font-medium text-text-main">
+            {value === "loading" ? <Skeleton variant="text" className="w-20" /> : label(value)}
+          </dd>
         </div>
       ))}
     </dl>

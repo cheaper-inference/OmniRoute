@@ -39,6 +39,7 @@ export interface EmbeddingModel {
 export interface EmbeddingProvider {
   id: string;
   baseUrl: string;
+  localDefault?: string;
   authType: string;
   authHeader: string;
   models: EmbeddingModel[];
@@ -555,6 +556,17 @@ export const EMBEDDING_PROVIDERS: Record<string, EmbeddingProvider> = {
       { id: "nomic-embed-text", name: "Nomic Embed Text" },
       { id: "bge-m3", name: "BGE M3" },
     ],
+  },
+
+  // Infinity V3 CLI default port (0.0.0.0:3000). Kept equal to LOCAL_PROVIDERS.infinity.localDefault
+  // by tests/unit/local-runtimes-l1.test.ts; a literal avoids a new open-sse → src import.
+  infinity: {
+    id: "infinity",
+    baseUrl: "http://localhost:3000/v1/embeddings",
+    localDefault: "http://localhost:3000/v1",
+    authType: "none",
+    authHeader: "bearer",
+    models: [],
   },
 
   // Issue #6660: Mixedbread AI — OpenAI-compatible /v1/embeddings, free tier

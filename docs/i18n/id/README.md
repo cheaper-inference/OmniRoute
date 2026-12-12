@@ -1409,7 +1409,7 @@ Teknologi yang digunakan untuk membangun OmniRoute, sebagaimana dideklarasikan d
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x mulai dari 22.22.2, dan 24.x hingga 26.x). Bun 1.4.2 dikunci versinya hanya untuk menjalankan beberapa skrip build dan jalur kompatibilitas dengan upaya terbaik; bukan runtime yang didukung</td></tr>
   <tr><td nowrap><b>Bahasa</b></td><td>TypeScript 6 untuk aplikasi dan mesin streaming (<code>src/</code> dan <code>open-sse/</code>); CLI <code>omniroute</code> di <code>bin/</code> adalah JavaScript modul ES</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, dengan Keak CI UI Kit yang disertakan vendornya (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Basis data</b></td><td>SQLite dengan journaling WAL melalui better-sqlite3, dengan rantai fallback driver — 178 modul di <code>src/lib/db/</code>, 269 migrasi</td></tr>
+  <tr><td nowrap><b>Basis data</b></td><td>SQLite dengan journaling WAL melalui better-sqlite3, dengan rantai fallback driver — 178 modul di <code>src/lib/db/</code>, 271 migrasi</td></tr>
   <tr><td nowrap><b>Memori</b></td><td>Pencarian teks lengkap SQLite FTS5 + embedding vektor terkuantisasi int8 dengan peluruhan bertipe; Qdrant opsional</td></tr>
   <tr><td nowrap><b>Skema</b></td><td>Zod 4 — kontrak API dan validasi input/output alat MCP</td></tr>
   <tr><td nowrap><b>Protokol</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 alat) + A2A v0.3 (JSON-RPC 2.0 + SSE) dengan kompatibilitas klien A2A v1.0</td></tr>

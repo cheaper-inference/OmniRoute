@@ -136,6 +136,7 @@ export interface CodexResponsesConfig {
 
 export interface RelevanceConfig {
   enabled: boolean;
+  compressToolResults: boolean;
   overlapThreshold: number;
   budgetPercent: number;
   boilerplateWeight: number;

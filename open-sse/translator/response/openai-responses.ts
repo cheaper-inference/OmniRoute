@@ -47,7 +47,7 @@ import {
 import { logger } from "../../utils/logger.ts";
 import { plaintextCollaborationFields } from "./openai-responses/collaborationPlaintextMarker.ts";
 import { resolveLocalToolCallIndex } from "./openai-responses/toolCallLocalIndex.ts";
-import { firstReportedCounter } from "../../utils/reportedCounter.ts";
+import { firstReportedCounter, positiveReportedTotal } from "../../utils/reportedCounter.ts";
 import {
   drainOpenToolCallArgs,
   synthesizeCompletedToolItem,
@@ -253,7 +253,11 @@ export function openaiToOpenAIResponsesResponse(chunk, state) {
         output_tokens_details: {
           reasoning_tokens: reasoningTokens,
         },
-        total_tokens: u.total_tokens ?? input_tokens + output_tokens,
+        // A zero or negative upstream total cannot be right when the counts add up to more.
+        total_tokens:
+          typeof u.total_tokens === "number" && u.total_tokens > 0
+            ? u.total_tokens
+            : input_tokens + output_tokens,
       };
       if (ownsSharedUsage) state.usage = state.responsesUsage;
     }
@@ -283,7 +287,8 @@ export function openaiToOpenAIResponsesResponse(chunk, state) {
     // the trailing usage-only chunk (choices: [], usage: {...}) is what real
     // stream_options.include_usage=true upstreams send after finish_reason (see the
     // "READ THIS" block in stream.ts); state.responsesUsage was already captured above.
-    if (state.awaitingTrailingUsage && !state.completedSent) {
+    // A chunk with no usable usage (a zero placeholder) keeps waiting for the real one.
+    if (state.awaitingTrailingUsage && state.responsesUsage && !state.completedSent) {
       const { events, emit } = createEventEmitter(state);
       sendCompleted(state, emit);
       return events;
@@ -1017,6 +1022,10 @@ function sendCompleted(state, emit) {
     }
 
     const eventType = finalizeResponsesTerminalStatus(response, state.finishReason, !!upstreamErr);
+    // Carry the synthesized terminal error into stream completion accounting.
+    if (eventType === "response.failed" && !upstreamErr) {
+      state.upstreamError = normalizeUpstreamFailure({ response });
+    }
     emit(eventType, { type: eventType, response });
   }
 }
@@ -1614,7 +1623,8 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
         }),
         prompt_tokens: promptTokens,
         completion_tokens: outputTokens,
-        total_tokens: promptTokens + outputTokens,
+        total_tokens:
+          positiveReportedTotal(responseUsage.total_tokens) ?? promptTokens + outputTokens,
       };
 
       // Add prompt_tokens_details if cache tokens exist

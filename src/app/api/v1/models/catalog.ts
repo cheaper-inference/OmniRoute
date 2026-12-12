@@ -34,6 +34,10 @@ import {
   SUBQ_SYSTEMONE_PROVIDER_ID,
 } from "@omniroute/open-sse/config/providers/registry/subq/index.ts";
 import {
+  NACE_SYSTEMONE_MODELS,
+  NACE_SYSTEMONE_PROVIDER_ID,
+} from "@omniroute/open-sse/config/providers/registry/nace/index.ts";
+import {
   getRegistryModelThinkingEfforts,
   getRegistryThinkingEfforts,
   providerUsesAuthoritativeLiveCatalog,
@@ -254,6 +258,7 @@ function resolveCatalogCacheVisibility(settings: Record<string, unknown> | null 
     hideAutoCombos: settings?.hideAutoCombos === true || settings?.autoRoutingEnabled === false,
     hideNoThinkVariants: settings?.hideNoThinkVariants === true,
     leanCatalog: settings?.leanCatalog === true,
+    providerInName: settings?.catalogProviderInName === true,
   };
 }
 
@@ -1314,7 +1319,13 @@ async function prepareCatalogBuild(
       blockedProviders.has(canonicalProviderId)
     )
       continue;
-    if (isNoAuthRawProviderPrefix(canonicalProviderId, alias)) continue;
+    // A no-auth display alias can differ from the routable chat registry prefix (AI Horde).
+    if (
+      isNoAuthRawProviderPrefix(canonicalProviderId, alias) &&
+      (PROVIDER_ID_TO_ALIAS[canonicalProviderId] !== alias ||
+        !prefixRoutesToProvider(alias, canonicalProviderId))
+    )
+      continue;
 
     if (!activeAliases.has(alias) && !activeAliases.has(canonicalProviderId)) {
       continue;
@@ -2003,22 +2014,21 @@ async function prepareCatalogBuild(
     });
   }
 
-  const { id: subqModel, name: subqModelName } = SUBQ_SYSTEMONE_MODEL;
-  const subqProvider = SUBQ_SYSTEMONE_PROVIDER_ID;
-  if (
-    isProviderActive(subqProvider) &&
-    providerSupportsModel(subqProvider, subqModel) &&
-    !isModelHiddenBulk(subqProvider, subqModel, null, "decisions") &&
-    !shouldHidePaid(subqProvider, subqModel) &&
-    !shouldHideByExposure(subqProvider, subqModel)
-  ) {
+  const nativeDecisionsModels = [
+    { provider: SUBQ_SYSTEMONE_PROVIDER_ID, ...SUBQ_SYSTEMONE_MODEL },
+    ...NACE_SYSTEMONE_MODELS.map((model) => ({ provider: NACE_SYSTEMONE_PROVIDER_ID, ...model })),
+  ];
+  for (const { provider, id: model, name } of nativeDecisionsModels) {
+    if (!isProviderActive(provider) || !providerSupportsModel(provider, model)) continue;
+    if (isModelHiddenBulk(provider, model, null, "decisions")) continue;
+    if (shouldHidePaid(provider, model) || shouldHideByExposure(provider, model)) continue;
     models.push({
-      id: `${subqProvider}/${subqModel}`,
+      id: `${provider}/${model}`,
       object: "model",
       created: timestamp,
-      owned_by: subqProvider,
-      root: subqModel,
-      name: subqModelName,
+      owned_by: provider,
+      root: model,
+      name,
       type: "decisions",
       api_format: "systemone",
       supported_endpoints: ["decisions"],
@@ -2162,14 +2172,24 @@ async function prepareCatalogBuild(
         // Preserve catalog identity and discovered metadata, but let every field
         // explicitly stored on the custom row determine the effective metadata.
         const aliasId = `${alias}/${bareModelId}`;
-        // In canonical mode (incl. lean) the alias row may be suppressed, so the surviving
-        // row is the canonical one; look it up too so the overlay is not skipped.
         const canonicalRowId = `${canonicalProviderId}/${bareModelId}`;
-        let existingIndex = models.findIndex((m) => m.id === aliasId);
-        if (existingIndex === -1 && !includeAlias && canonicalRowId !== aliasId) {
-          existingIndex = models.findIndex((m) => m.id === canonicalRowId);
-        }
-        if (existingIndex !== -1) {
+        const aliasIndex = models.findIndex((m) => m.id === aliasId);
+        // Preserve the existing canonical-only fallback when the alias row is suppressed.
+        const canonicalOnlyFallback = !includeAlias && aliasIndex === -1;
+        // In dual mode, update only an existing canonical mirror with the expected owner.
+        const canOverlayDualMirror =
+          includeAlias && includeCanonical && !prefix && !isNoAuthProvider;
+        const canonicalIndex =
+          canonicalRowId !== aliasId && (canonicalOnlyFallback || canOverlayDualMirror)
+            ? models.findIndex(
+                (m) =>
+                  m.id === canonicalRowId &&
+                  (canonicalOnlyFallback ||
+                    m.owned_by === resolvePublicOwnerId(providerId, canonicalProviderId))
+              )
+            : -1;
+        for (const existingIndex of [aliasIndex, canonicalIndex]) {
+          if (existingIndex === -1) continue;
           const existing = models[existingIndex] as Record<string, unknown> & { id: string };
           const { endpoints, apiFormat } = customOverlayEndpointFields(model, existing);
           const visionFields =
@@ -2199,8 +2219,9 @@ async function prepareCatalogBuild(
             ...(visionFields || {}),
             custom: true,
           });
-          continue;
         }
+        // A mirror match does not suppress the existing missing-alias emission path.
+        if (aliasIndex !== -1 || (!includeAlias && canonicalIndex !== -1)) continue;
 
         const endpoints = nodeModelEndpoints(model.supportedEndpoints, nodeApiTypes[providerId]);
         const apiFormat =
@@ -2759,6 +2780,7 @@ async function buildUnifiedModelsResponseCore(request: Request, flags: CatalogBu
 
     const { apiKey, apiKeyPermissions, earlyKeyMeta, keyPostFilters } =
       await resolveCatalogKeyScope(request);
+    const responseOptions = { providerInName: settings.catalogProviderInName === true };
 
     // #8770: quota keys only list their pool's hidden qtSd/* combos. Resolve
     // their combo metadata without starting or waiting on the full catalog.
@@ -2770,7 +2792,14 @@ async function buildUnifiedModelsResponseCore(request: Request, flags: CatalogBu
         earlyKeyMeta.allowedQuotas,
         keyPostFilters
       );
-      return finalizeCatalogResponse(request, quotaFinal, () => undefined, diagnosticHeaders);
+      return finalizeCatalogResponse(
+        request,
+        quotaFinal,
+        () => undefined,
+        diagnosticHeaders,
+        undefined,
+        responseOptions
+      );
     }
 
     const base = await getCatalogBaseForRequest(
@@ -2806,7 +2835,8 @@ async function buildUnifiedModelsResponseCore(request: Request, flags: CatalogBu
       finalModels,
       getDefaultContextFallback,
       diagnosticHeaders,
-      enrichmentSnapshot
+      enrichmentSnapshot,
+      responseOptions
     );
   } catch (error) {
     console.log("Error fetching models:", error);
