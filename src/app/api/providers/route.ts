@@ -541,6 +541,30 @@ export async function POST(request: Request) {
   }
 }
 
+async function applyBatchActivation(ids: string[], isActive: boolean) {
+  const updatedIds: string[] = [];
+  const notFoundIds: string[] = [];
+  const blockedIds: string[] = [];
+  for (const id of ids) {
+    // Record the operator's on/off intent next to isActive, so the connection
+    // test does not re-enable a connection that was switched off on purpose.
+    const existing = (await getProviderConnectionById(id)) as Record<string, unknown> | null;
+    const updated = existing
+      ? await updateProviderConnection(id, {
+          isActive,
+          providerSpecificData: applyOperatorActivationIntent(
+            existing.providerSpecificData,
+            isActive
+          ),
+        })
+      : null;
+    if (!updated) notFoundIds.push(id);
+    else if (updated.isActive === isActive) updatedIds.push(id);
+    else blockedIds.push(id);
+  }
+  return { updatedIds, notFoundIds, blockedIds };
+}
+
 // PATCH /api/providers - Bulk activate/deactivate connections
 export async function PATCH(request: Request) {
   const authError = await requireManagementAuth(request);
@@ -573,27 +597,7 @@ export async function PATCH(request: Request) {
       }
     }
 
-    // Partition the stored outcomes, not the requested activation intent.
-    const updatedIds: string[] = [];
-    const notFoundIds: string[] = [];
-    const blockedIds: string[] = [];
-    for (const id of ids) {
-      // Record the operator's on/off intent next to isActive, so the connection
-      // test does not re-enable a connection that was switched off on purpose.
-      const existing = (await getProviderConnectionById(id)) as Record<string, unknown> | null;
-      const updated = existing
-        ? await updateProviderConnection(id, {
-            isActive,
-            providerSpecificData: applyOperatorActivationIntent(
-              existing.providerSpecificData,
-              isActive
-            ),
-          })
-        : null;
-      if (!updated) notFoundIds.push(id);
-      else if (updated.isActive === isActive) updatedIds.push(id);
-      else blockedIds.push(id);
-    }
+    const { updatedIds, notFoundIds, blockedIds } = await applyBatchActivation(ids, isActive);
 
     await syncToCloudIfEnabled();
 
