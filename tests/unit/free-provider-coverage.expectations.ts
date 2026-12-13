@@ -1037,6 +1037,38 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     }),
     lastWave: "Radar v2 09 W05",
   },
+  teamorouter: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /prior written consent for resale.*"Free".*billed/,
+    }),
+    lastWave: "Radar v2 09 W03",
+  },
+  "uncensored-chat": {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /only on paid plans.*Resale requires express written permission/,
+    }),
+    lastWave: "Radar v2 09 W03",
+  },
+  "lightning-ai": {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /5 signup credits.*compute, storage, and tokens/,
+    }),
+    lastWave: "Radar v2 09 W03",
+  },
+  apito: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /prohibit packaging.*external API relay.*promotional credit only/,
+    }),
+    lastWave: "Radar v2 09 W04",
+  },
   iflytek: {
     ...w05([[["generalv3.5"], "id-retired"]], {
       live: [

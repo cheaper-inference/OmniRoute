@@ -756,6 +756,32 @@
       "stream": "https://api.apimart.ai/v1/chat/completions"
     }
   },
+  "apito": {
+    "format": "claude",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Anthropic-Version": "2023-06-01",
+        "Content-Type": "application/json",
+        "x-api-key": "<CRED>"
+      },
+      "nonStream": {
+        "Anthropic-Version": "2023-06-01",
+        "Content-Type": "application/json",
+        "x-api-key": "<CRED>"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Anthropic-Version": "2023-06-01",
+        "Content-Type": "application/json",
+        "x-api-key": "<CRED>"
+      }
+    },
+    "url": {
+      "nonStream": "https://gw.apito.ai/v1/messages",
+      "stream": "https://gw.apito.ai/v1/messages"
+    }
+  },
   "apmix": {
     "format": "openai",
     "headers": {
@@ -5030,6 +5056,29 @@
       "stream": "https://api.libertai.io/v1/chat/completions"
     }
   },
+  "lightning-ai": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://lightning.ai/api/v1/chat/completions",
+      "stream": "https://lightning.ai/api/v1/chat/completions"
+    }
+  },
   "liquid": {
     "format": "openai",
     "headers": {
@@ -8177,6 +8226,29 @@
       "stream": "https://tabitoken.com/v1/messages"
     }
   },
+  "teamorouter": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.teamorouter.com/v1/chat/completions",
+      "stream": "https://api.teamorouter.com/v1/chat/completions"
+    }
+  },
   "tencent": {
     "format": "openai",
     "headers": {
@@ -8612,6 +8684,29 @@
     "url": {
       "nonStream": "https://www.udio.com/api/generate-proxy",
       "stream": "https://www.udio.com/api/generate-proxy"
+    }
+  },
+  "uncensored-chat": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://uncensored.chat/api/v1/chat/completions",
+      "stream": "https://uncensored.chat/api/v1/chat/completions"
     }
   },
   "uncloseai": {
