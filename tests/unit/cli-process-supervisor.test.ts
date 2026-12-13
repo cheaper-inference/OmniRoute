@@ -338,7 +338,7 @@ test("buildServerSpawnArgs under Node keeps the runtime args and never passes --
   assert.ok(!args.includes("--preload"));
 });
 
-test("every Bun server spawn (supervisor, --daemon, --no-recovery) uses the shared package-root preload (#11980)", () => {
+test("every server launch mode uses the shared Node and Bun argument builder", () => {
   const supervisorSrc = fs.readFileSync(
     path.join(REPO_ROOT, "bin/cli/runtime/processSupervisor.mjs"),
     "utf8"
@@ -347,9 +347,13 @@ test("every Bun server spawn (supervisor, --daemon, --no-recovery) uses the shar
 
   assert.match(supervisorSrc, /spawn\(\s*process\.execPath,\s*buildServerSpawnArgs\(/);
   assert.equal(
-    (serveSrc.match(/"--preload",\s*BUN_PRELOAD_PATH\b/g) ?? []).length,
+    (
+      serveSrc.match(
+        /spawn\(\s*process\.execPath,\s*buildServerSpawnArgs\(serverJs, memoryLimit\)/g
+      ) ?? []
+    ).length,
     2,
-    "serve.mjs --daemon and --no-recovery must both preload BUN_PRELOAD_PATH"
+    "serve --daemon and --no-recovery must use the same arguments as the supervisor"
   );
   assert.doesNotMatch(serveSrc, /join\(APP_DIR,\s*"open-sse/);
 });
