@@ -61,6 +61,11 @@ import { parasailProvider } from "./registry/parasail/index.ts";
 import { prismInferenceProvider } from "./registry/prisminference/index.ts";
 import { openInferProvider } from "./registry/openinfer/index.ts";
 import { scxProvider } from "./registry/scx/index.ts";
+import { merkiumProvider } from "./registry/merkium/index.ts";
+import { gonkaBrokerProvider } from "./registry/gonka-broker/index.ts";
+import { moarkProvider } from "./registry/moark/index.ts";
+import { munitoProvider } from "./registry/munito/index.ts";
+import { experientialLabsProvider } from "./registry/experiential-labs/index.ts";
 import { crazyrouterProvider } from "./registry/crazyrouter/index.ts";
 import { dreampromptingProvider } from "./registry/dreamprompting/index.ts";
 import { rewindProvider } from "./registry/rewind/index.ts";
@@ -692,6 +697,11 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   prisminference: prismInferenceProvider,
   openinfer: openInferProvider,
   scx: scxProvider,
+  merkium: merkiumProvider,
+  "gonka-broker": gonkaBrokerProvider,
+  moark: moarkProvider,
+  munito: munitoProvider,
+  "experiential-labs": experientialLabsProvider,
   crazyrouter: crazyrouterProvider,
   dreamprompting: dreampromptingProvider,
   rewind: rewindProvider,

@@ -170,6 +170,8 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "therouter",
   "hostinger",
   "inferenceapis",
+  "moark",
+  "experiential-labs",
   "crazyrouter",
   "dreamprompting",
   "rewind",

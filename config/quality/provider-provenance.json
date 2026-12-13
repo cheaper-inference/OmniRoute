@@ -1580,6 +1580,71 @@
         "url": "https://apito.ai/en/terms/",
         "checkedAt": "2026-12-07"
       }
+    },
+    {
+      "providerId": "merkium",
+      "addedOn": "2026-12-13",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.merkium.nl/docs/pricing",
+      "checkedAt": "2026-12-13",
+      "checkedExcerpt": "The current models are free permanently, with no credit card and no billing step.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://www.merkium.nl/legal",
+        "checkedAt": "2026-12-13"
+      }
+    },
+    {
+      "providerId": "gonka-broker",
+      "addedOn": "2026-12-13",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://gonkabroker.com/free-llm-api/",
+      "checkedAt": "2026-12-13",
+      "checkedExcerpt": "Every Gonka Broker account includes a monthly free tier: at least 1M tokens of any model in the catalog.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://app.gonkabroker.com/terms-of-service",
+        "checkedAt": "2026-12-13"
+      }
+    },
+    {
+      "providerId": "moark",
+      "addedOn": "2026-12-13",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://moark.com/docs/FAQ",
+      "checkedAt": "2026-12-13",
+      "checkedExcerpt": "每位用户每日拥有 100 次免费调用次数",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://www.moark.com/docs/appendix/terms",
+        "checkedAt": "2026-12-13"
+      }
+    },
+    {
+      "providerId": "munito",
+      "addedOn": "2026-12-13",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://docs.munito.ai/rate-limits",
+      "checkedAt": "2026-12-13",
+      "checkedExcerpt": "The Free tier runs on spare capacity, at a lower priority than paid traffic.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://legal.munito.ai/terms",
+        "checkedAt": "2026-12-13"
+      }
+    },
+    {
+      "providerId": "experiential-labs",
+      "addedOn": "2026-12-13",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.experientiallabs.ai/pricing",
+      "checkedAt": "2026-12-13",
+      "checkedExcerpt": "1M free tokens a day",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://www.experientiallabs.ai/terms",
+        "checkedAt": "2026-12-13"
+      }
     }
   ],
   "contributorPending": [
@@ -8955,6 +9020,406 @@
         }
       ],
       "historicalGaps": []
+    },
+    "merkium": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.merkium.nl/legal",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.merkium.nl/docs/authentication",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://chat.merkium.nl/api/v1/models",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.merkium.nl/docs/authentication",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "ganymede-1.1",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.merkium.nl/docs/models",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "ganymede-1.1",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.merkium.nl/docs/pricing",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "pluto-1.2-flash",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.merkium.nl/docs/models",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "pluto-1.2-flash",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.merkium.nl/docs/pricing",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "pluto-1.2-pro",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.merkium.nl/docs/models",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "pluto-1.2-pro",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.merkium.nl/docs/pricing",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "ceres-1.0",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.merkium.nl/docs/models",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "ceres-1.0",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.merkium.nl/docs/pricing",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "ceres-1.0-pro",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.merkium.nl/docs/models",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "ceres-1.0-pro",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.merkium.nl/docs/pricing",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "pluto-1.1-flash",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.merkium.nl/docs/models",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "pluto-1.1-flash",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.merkium.nl/docs/pricing",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "pluto-1.1-pro",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.merkium.nl/docs/models",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "pluto-1.1-pro",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.merkium.nl/docs/pricing",
+          "checkedAt": "2026-12-13"
+        }
+      ]
+    },
+    "gonka-broker": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://app.gonkabroker.com/terms-of-service",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.gonkabroker.com/reference/api-compatibility/",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://proxy.gonkabroker.com/v1/models",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.gonkabroker.com/reference/api-compatibility/",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "MiniMaxAI/MiniMax-M2.7",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://proxy.gonkabroker.com/v1/models",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "MiniMaxAI/MiniMax-M2.7",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://gonkabroker.com/free-llm-api/",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-ai/DeepSeek-V4-Flash-0731",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://proxy.gonkabroker.com/v1/models",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-ai/DeepSeek-V4-Flash-0731",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://gonkabroker.com/free-llm-api/",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "zai-org/GLM-5.3-Flash",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://proxy.gonkabroker.com/v1/models",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "zai-org/GLM-5.3-Flash",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://gonkabroker.com/free-llm-api/",
+          "checkedAt": "2026-12-13"
+        }
+      ]
+    },
+    "moark": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.moark.com/docs/appendix/terms",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://moark.com/docs/getting-started",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.moark.com/v1/models",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://moark.com/docs/getting-started",
+          "checkedAt": "2026-12-13"
+        }
+      ]
+    },
+    "munito": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://legal.munito.ai/terms",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.munito.ai/api/createChatCompletion",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.munito.ai/inference/v1/models",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.munito.ai/api/createChatCompletion",
+          "checkedAt": "2026-12-13"
+        }
+      ]
+    },
+    "experiential-labs": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.experientiallabs.ai/terms",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.experientiallabs.ai/reference/list-models",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.experientiallabs.ai/v1/models",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.experientiallabs.ai/reference/list-models",
+          "checkedAt": "2026-12-13"
+        }
+      ]
     }
   }
 }

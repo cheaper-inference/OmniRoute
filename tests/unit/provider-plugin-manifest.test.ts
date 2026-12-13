@@ -421,6 +421,20 @@ test("C4 registry-only providers do not advertise a free tier", () => {
   }
 });
 
+test("N4 advertises free-tier capability only for Merkium and Gonka Broker", () => {
+  for (const [id, freeTier] of [
+    ["merkium", true],
+    ["gonka-broker", true],
+    ["moark", false],
+    ["munito", false],
+    ["experiential-labs", false],
+  ] as const) {
+    const entry = getProviderPluginManifestEntryFromRegistry(REGISTRY, id);
+    assert.ok(entry, id);
+    assert.equal(entry.capabilities.includes("free-tier"), freeTier, id);
+  }
+});
+
 test("free-tier capability keeps capabilities sorted", () => {
   const entry = getProviderPluginManifestEntryFromRegistry(
     {
