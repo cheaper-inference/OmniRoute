@@ -1,0 +1,1 @@
+- **feat(providers):** Add Jan, KoboldCpp, GPT4All, SGLang and TabbyAPI as local chat runtimes and Infinity as a local embedding runtime, each with its default local URL; TabbyAPI's hint points to the key its server generates in api_tokens.yml ([#22465](https://github.com/cheaper-inference/OmniRoute/pull/22465))

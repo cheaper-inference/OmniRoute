@@ -1,0 +1,80 @@
+{
+  "$comment": "This additive registry declares repository paths read by tests, never triggers __RUN_ALL__, and is checked by tests/unit/select-impacted-tests-tree-readers.test.ts.",
+  "tests": {
+    "tests/unit/pack-artifact-entrypoint-closures.test.ts": {
+      "reads": [
+        "bin/**",
+        "scripts/build/assembleStandalone.mjs",
+        "scripts/build/backendOnlyPages.mjs",
+        "scripts/build/betterSqlitePrebuildTarget.mjs",
+        "scripts/build/build-next-isolated.mjs",
+        "scripts/build/build-tproxy-native.mjs",
+        "scripts/build/buildToolRunner.mjs",
+        "scripts/build/colocate-standalone.mjs",
+        "scripts/build/colocateOptionals.mjs",
+        "scripts/build/fixPlaywrightAndroid.mjs",
+        "scripts/build/native-binary-compat.mjs",
+        "scripts/build/postinstall.mjs",
+        "scripts/build/postinstallSupport.mjs",
+        "scripts/build/publicOpenApi.mjs",
+        "scripts/build/runtime-env.mjs",
+        "scripts/build/sqliteRebuildPlan.mjs",
+        "scripts/build/sync-env.mjs",
+        "scripts/build/wreqJsNative.mjs",
+        "scripts/dev/peer-stamp.mjs",
+        "scripts/dev/responses-ws-proxy.mjs",
+        "scripts/dev/sync-env.mjs",
+        "scripts/dev/tls-options.mjs",
+        "scripts/i18n/generate-global-error-messages.mjs",
+        "scripts/packs/optionalPackInstaller.mjs",
+        "scripts/packs/optionalPackManifest.mjs",
+        "scripts/postinstall.mjs",
+        "{src,open-sse}/**/*.{mjs,cjs}"
+      ],
+      "why": "The test checks the CLI entrypoint and walks the package.json files entries to inspect published .mjs and .cjs scripts and their local imports."
+    },
+    "tests/unit/hard-session-lease-bypass-inventory.test.ts": {
+      "reads": ["{src,open-sse,bin}/**/*.{cjs,js,mjs,ts,tsx}"],
+      "why": "sourceFiles() walks src/, open-sse/, and bin/ to inventory call sites."
+    },
+    "tests/unit/fal-boundary.test.ts": {
+      "reads": [
+        "open-sse/handlers/fal/client.ts",
+        "open-sse/handlers/imageGeneration/providers/fal.ts",
+        "open-sse/handlers/mediaGeneration/fal.ts",
+        "open-sse/handlers/imageGeneration.ts",
+        "src/app/api/v1/images/generations/route.ts",
+        "src/app/api/v1/images/edits/route.ts",
+        "src/app/api/v1/providers/[provider]/images/generations/route.ts",
+        "src/app/api/v1/videos/generations/route.ts",
+        "src/app/api/v1/music/generations/route.ts",
+        "open-sse/services/imageCombo.ts",
+        "open-sse/services/videoCombo.ts"
+      ],
+      "why": "The boundary checks call readFileSync() on engine modules, compatibility routes, and combo strategies at lines 14, 34, 46, and 48."
+    },
+    "tests/unit/error-public-boundaries-hardening.test.ts": {
+      "reads": [
+        "tests/unit/fixtures/error-public-boundaries-hardening.fixture.ts",
+        "{src,open-sse}/**/*.{ts,tsx}"
+      ],
+      "why": "The test launches the fixture in a child process outside the import map to scan TypeScript files in open-sse/ and src/."
+    },
+    "tests/unit/podman-machine-guidance-8497.test.ts": {
+      "reads": [
+        "docs/i18n/zh-CN/README.md",
+        "docs/i18n/zh-TW/README.md",
+        "docs/i18n/pl/README.md",
+        "docs/i18n/zh-CN/docs/reference/ENVIRONMENT.md"
+      ],
+      "why": "read() loads localized quick-start guides and the Chinese environment reference at lines 124 and 131."
+    },
+    "tests/unit/cycle-docs-mirror-contract.test.ts": {
+      "reads": [
+        "docs/i18n/*/docs/architecture/QUALITY_GATES.md",
+        "docs/i18n/*/docs/ops/RELEASE_CHECKLIST.md"
+      ],
+      "why": "read() loads the quality-gates and release-checklist mirrors at lines 48 and 54 for the applicable locales from config/i18n.json."
+    }
+  }
+}

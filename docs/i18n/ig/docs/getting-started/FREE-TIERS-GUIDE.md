@@ -16,42 +16,42 @@ OmniRoute na-**achịkọta** njikọ ndị ahaziri ka ha bụrụ otu endpoint.
 
 ---
 
-## Ndị Na-enye Ọrụ Nnweta N'efu A Họpụtara
+## Ndị nnọchite anya ndị na-enye ohere ohere efu
 
-### Nnweta Na-eme Ugboro Ugboro, Na-achọghị Igodo, ma ọ bụ Na-enweghị Oke
+### Nweta ugboro ugboro, enweghị igodo ma ọ bụ enweghị mkpuchi
 
-Ndị na-enye ọrụ ndị a nwere ụzọ nnweta n'efu nke na-eme ugboro ugboro, na-achọghị igodo, ma ọ bụ na-enweghị oke n'ime katalọgụ a nyochara. “Na-enweghị oke” pụtara na e bipụtaghị oke token ọ bụla; oke ọnụego, ọrụ ndị na-aga n'otu oge, akaụntụ, mpaghara, na amụma ka nwere ike ịdị:
+Ndị na-enye ndị a nwere ụzọ nnweta ugboro ugboro, enweghị isi, ma ọ bụ enweghị mkpuchi n'ime katalọgụ nyochara. "Enweghị mkpuchi" pụtara enweghị okpu akara ebipụtara; ọnụego, concurrency, akaụntụ, mpaghara, na oke amụma ka nwere ike itinye:
 
-| Onye Na-enye Ọrụ  | Model Ndị Dịnụ                                                                          | Oke                                                                                                                               | Otu E Si Jikọọ                                                                               |
-| ----------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2, na ndị ọzọ                                 | Katalọgụ a nyochara na-eme atụmatụ ọdọ mmiri token 25K nke a na-ekekọrịta kwa ọnwa                                                | Usoro OAuth/akaụntụ; akara ToS dị ka `avoid` n'ime katalọgụ ahụ                              |
-| **Pollinations**  | Otu model na-achọghị igodo dị ugbu a; akwụsịla ụfọdụ model ochie ma ọ bụ ha chọrọ igodo | Achọghị igodo; e bipụtaghị oke token ọ bụla                                                                                       | Achọghị nzere onye na-enye ọrụ maka model ndị na-achọghị igodo                               |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3, na ndị ọzọ                 | Igodo API n'efu (enweghị oke ọnụego, enweghị kaadị); **a na-edekọ arịrịọ ọ bụla** maka nchọpụta (jụ isonye na logfare.ai/consent) | Nweta igodo ozugbo na logfare.ai/register; ToS/nzuzo na logfare.ai/tos na logfare.ai/privacy |
-| **Cloudflare AI** | Katalọgụ Workers AI                                                                     | Ọdọ mmiri a nyochara na-eme atụmatụ ~30M token/ọnwa site na nkeji ojiji ndị e bipụtara                                            | Akaụntụ Cloudflare na nzere API                                                              |
-| **Gemini**        | Ezinaụlọ Gemini Flash                                                                   | Oke ọnụego ọrụ/model na-agbanwe agbanwe; enyeghị onyinye token kwa ọnwa a kapịrị ọnụ n'isiokwu ahụ                                | Igodo API Google AI Studio; lelee oke ndị na-arụ ọrụ ugbu a nke ọrụ ahụ                      |
-| **Groq**          | Model Llama, GPT-OSS, na Qwen                                                           | Ọdọ mmiri a nyochara na-eme atụmatụ ~15M token/ọnwa                                                                               | Igodo API Groq; oke ọnụego dị irè                                                            |
+| Onye na-enye      | Ụdị                                                                                | Oke                                                                                                                    | Otu esi jikọọ                                                                               |
+| ----------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2, na ndị ọzọ                            | Katalọgụ edeziri ahazi na-eme atụmatụ ọdọ mmiri na-ekekọrịta 25K kwa ọnwa                                              | OAuth/account eruba; ToS nwere akara `avoid` na katalọgụ                                    |
+| **Mgbasa ozi**    | Ihe nlereanya enweghị igodo dị ugbu a; Akwụsịla ma ọ bụ igodo achọrọ ụfọdụ ụdị mbụ | Enweghị igodo; enweghị okpu akara ebipụtara                                                                            | Enweghị nzere onye na-eweta maka ụdị enweghị igodo                                          |
+| **Logfere**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3, na ndị ọzọ            | Igodo API efu (enweghị oke ọnụego, enweghị kaadị);** abanyela arịrịọ ọ bụla** maka nyocha (wepụ na logfare.ai/consent) | igodo ngwa ngwa na logfare.ai/register; ToS/privacy na logfare.ai/tos na logfare.ai/privacy |
+| **Cloudflare AI** | Ndị ọrụ AI katalọgụ                                                                | Ọdọ mmiri agbadoro atụmatụ ~ 23M tokens/month sitere na nkeji ojiji ebipụtara (katalọgụ nyochara 2026-11-23)           | akaụntụ Cloudflare na nzere API                                                             |
+| **Gemini**        | Gemini Flash ezinụlọ                                                               | Oke ọnụego project/model mgbanwe; ọnweghị ego akara ngosi ọnwa ọ bụla etinyere na isi okwu                             | Google AI Studio API igodo; lelee oke ọrụ nke oru ngo                                       |
+| **Groq**          | Llama, GPT-OSS, na ụdị Qwen                                                        | Atụmatụ ọdọ mmiri agbadoro ~ 24M tokens/month (okpu 4 kwa ụdị, katalọgụ nyochara 2026-11-23)                           | API Groq emetụta oke ọnụego                                                                 |
 
-### Onyinye Mgbe E Debanyere Aha na Kredit Pụrụ Iche Nye Onye Na-enye Ọrụ
+### Onyinye ndebanye aha na kredit akọwapụtara nke onye na-eweta ya
 
-Ndị na-enye ọrụ ndị a na-enye onyinye mgbe e debanyere aha ma ọ bụ kredit nkwado, dabere n'iwu ntozu ha. Dịka e kwadoro na 2026-10-08, [ọnụahịa Cerebras](https://www.cerebras.ai/pricing) chọrọ usoro ịkwụ ụgwọ iji nweta kredit $5 otu ugboro nke ga-agwụ mgbe ụbọchị 30 gasịrị; ọ bụghị oke token na-eme ugboro ugboro. [Oke ọnụego Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) na-agbanwe dabere na ọrụ, model, na ọkwa, ya mere, a naghị atụgharị ha ka ha bụrụ onyinye token kwa ọnwa e kwere nkwa.
+Ndị na-enye ndị a na-enye onyinye ndebanye aha ma ọ bụ kredit nkwado, dabere na iwu ntozu ha. Dịka akwadoro na 2026-10-08, [ọnụahịa Cerebras](https://www.cerebras.ai/pricing) chọrọ usoro ịkwụ ụgwọ maka kredit $5 otu oge ga-agwụ mgbe ụbọchị 30 gachara; ọ bụghị oke akara ngosi ugboro ugboro. [Oke ọnụego Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) dịgasị iche site na oru ngo, ihe nlere na ọkwa, yabụ na agbanweghị ha ka ọ bụrụ onyinye akara ngosi kwa ọnwa ekwenyere.
 
-| Onye Na-enye Ọrụ | Kredit N'efu                                                               | Model Ndị Dịnụ               | Otu E Si Nweta                                             |
-| ---------------- | -------------------------------------------------------------------------- | ---------------------------- | ---------------------------------------------------------- |
-| **Cerebras**     | Kredit nkwado $5 otu ugboro; ọ ga-agwụ mgbe ụbọchị 30 gasịrị               | Katalọgụ inference dị ugbu a | Akaụntụ na usoro ịkwụ ụgwọ ziri ezi                        |
-| **DeepSeek**     | Token 5M n'efu                                                             | DeepSeek V4                  | Debanye aha na platform.deepseek.com                       |
-| **LongCat**      | Onyinye token 10M otu ugboro                                               | LongCat 2.0                  | Igodo API + KYC; kwụọ ka ị na-eji mgbe onyinye ahụ gwụsịrị |
-| **Vertex AI**    | Kredit ndebanye aha $300 nke e gosipụtara dịka ~300M token n'ụdị mmefu ego | Gemini na model ndị mmekọ    | Akaụntụ Google Cloud; iwu ịgba ụgwọ na ntozu dị irè        |
+| Onye na-enye  | Ebe E Si Nweta efu                                                   | Ụdị                        | Otu esi enweta                                                    |
+| ------------- | -------------------------------------------------------------------- | -------------------------- | ----------------------------------------------------------------- |
+| **Cerebras**  | Otu oge $5 kredit nkwado; kubie ume mgbe ụbọchị iri atọ gachara      | Katalọgụ ntinye aka ugbu a | Akaụntụ na ụzọ ịkwụ ụgwọ dị irè                                   |
+| **DeepSeek**  | 5M akara ngosi efu                                                   | DeepSeek V4                | Debanye aha na platform.deepseek.com                              |
+| **LongCat**   | Onyinye otu oge 10M-token                                            | LongCat 2.0                | API igodo + KYC; kwụọ ụgwọ-dị ka ị na-aga mgbe onyinye ahụ gasịrị |
+| **Vertex AI** | $300 ndebanye aha na-anọchi anya dị ka ~ 300M token na ụdị mmefu ego | Gemini na ụdị mmekọ        | Google Cloud akaụntụ; iwu ịgba ụgwọ na ntozu dị                   |
 
-### Nnweta Ndị Ọzọ Nwere Oke
+### Nweta ndị ọzọ nwere oke
 
-Ndị na-enye ọrụ ndị a nwere **ọkwa n'efu** nwere oke ndị akọwapụtara:
+Ndị na-enye ndị a nwere** ọkwa efu** nwere oke oke:
 
-| Onye Na-enye Ọrụ           | Oke N'efu                                                                                                           | Model Ndị Dịnụ                        | Nke Ọ Kachasị Mma Maka |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | ---------------------- |
-| **GitHub Models**          | Ọdọ mmiri a na-ekekọrịta nke a nyochara na-eme atụmatụ ~18M token/ọnwa                                              | Ntụle model dịgasị iche iche          |
-| **Hugging Face**           | Obere ọdọ mmiri kwa ọnwa nke na-eme ugboro ugboro                                                                   | Nnwale na ụdị model dịgasị iche iche  |
-| **OpenRouter free models** | Ọdọ mmiri a na-ekekọrịta nwere oke arịrịọ; ịgbakwunye ego otu ugboro nke nhọrọ na-abawanye oke na-eme ugboro ugboro | Katalọgụ ndabere dịgasị iche iche     |
-| **AI Horde**               | Ikike obodo na-achọghị igodo; ịdị adị na-agbanwe                                                                    | Inference ekesara nke na-eji ohere dị |
+| Onye na-enye            | Oke efu                                                                                              | Ụdị                             | Kachasị mma maka |
+| ----------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------- | ---------------- |
+| **GitHub Model**        | Atụmatụ ọdọ mmiri ekekọrịtara audited ~ 18M tokens/month                                             | Nlele ihe nlereanya sara mbara  |
+| **Ihu ịmakụ**           | Obere ọdọ mmiri na-emegharị kwa ọnwa                                                                 | Nlele na ụdị dị iche iche       |
+| **OpenRouter free ụdị** | ọdọ mmiri nwere oke arịrịọ nkekọrịta; Nhọrọ nke otu oge na-ebuli elu na-abawanye ohere ugboro ugboro | Katalọgụ ọdịda ọdịda sara mbara |
+| **AI Horde**            | Ike obodo enweghị igodo; nnweta dịgasị iche iche                                                     | Ntụnye aka kesara ohere         |
 
 ---
 
@@ -79,34 +79,33 @@ Mgbe ahụ, jiri `model: "auto"` mee ihe, OmniRoute ga-eme ihe ndị a:
 
 ---
 
-## Otu esi Jikọọ Ndị Na-enye Ọrụ n’efu
+## Otu esi jikọọ ndị na-enye ihe n'efu
 
-### Nzọụkwụ 1: Mepee Dashboard
+### Kwụpụ 1: Mepee Dashboard
 
-Gaa na `http://localhost:20128` na ihe nchọgharị gị.
+Gaa `http://localhost:20128` na ihe nchọgharị gị.
 
-### Nzọụkwụ 2: Gaa na Ndị Na-enye Ọrụ
+### Nzọụkwụ 2: Gaa na-enye
 
-Pịa **Providers** n’akụkụ ihuenyo.
+Pịa** Ndị na-enye ihe** na sidebar.
 
-### Nzọụkwụ 3: Pịa Tinye Onye Na-enye Ọrụ
+### Nzọụkwụ 3: Pịa Tinye Provider
 
-Pịa bọtịnụ **+ Add Provider**.
+Pịa**+ Tinye Onye na-enye** bọtịnụ.
 
-### Nzọụkwụ 4: Họrọ Onye Na-enye Ọrụ n’efu
+### Nzọụkwụ 4: Họrọ onye na-enye n'efu
 
-Chọgharịa katalọgụ ahụ ma nyochaa metadata `hasFree`, auth, quota, privacy,
-na ToS nke onye na-enye ọrụ ọ bụla ugbu a. Kaadị onye na-enye ọrụ na
-[Etụaka Ọkwa Ọrụ n’efu](../reference/FREE_TIERS.md) na-ekewa ọdọ akụ ndị a na-emegharị ugboro ugboro,
-ohere ojiji na-enweghị oke/na-enweghị igodo, kredit ndebanye aha, ndenye ndị a kwụsịrị, na isi mmalite ndị nwere nnukwu ihe ize ndụ.
+Chọgharịa katalọgụ wee lelee `hasFree`, auth, oke, nzuzo na ToS metadata nke onye na-eweta ọ bụla ugbu a. Kaadị ndị na-eweta ya na [ntụaka Tiers efu](../reference/FREE_TIERS.md) na-ekewa ọdọ mmiri ndị na-emegharị ugboro ugboro, ohere uncapped/keyless, kredit ndebanye aha, ndenye kwụsịrị, na isi mmalite nwere ihe egwu dị elu.
 
 ### Nzọụkwụ 5: Pịa Jikọọ
 
-Maka onye na-enye ọrụ `NOAUTH`, OmniRoute anaghị arịọ nzere nnweta nke ọrụ dị n’elu. Nke a anaghị ekwe nkwa na ọrụ dị n’elu ga-anabata ndị ahịa sitere n’aka ndị ọzọ ma ọ bụ nwee ikike dịnụ. A ga-ejikọta ndị na-enye ọrụ OAuth na API-key site n’usoro akaụntụ ha depụtara. Ngwa ahịa gị ka na-eji igodo API OmniRoute egosiri na **Dashboard → Endpoints** mgbe agbanyere njirimara rawụta.
+Maka onye na-eweta `NOAUTH`, OmniRoute anaghị arịọ nzere mgbago elu. Nke a anaghị ekwe nkwa na mgbago elu na-anabata ndị ahịa nke atọ ma ọ bụ nwee ikike dị. OAuth na ndị na-eweta igodo API ga-ejikọrịrị site na ntinye akaụntụ ha edepụtara. Onye ahịa gị ka na-eji igodo OmniRoute API emebere na ya** Dashboard → API igodo** (gosiri naanị otu ugboro, na okike) mgbe agbanyere njirimara rawụta.
 
 ### Nzọụkwụ 6: Tinyegharịa
 
-Jikọọ ọtụtụ ndị na-enye ọrụ ndị usoro ojiji na ụdị nzuzo ha dabara n’ojiji ị chọrọ.
+Jikọọ ọtụtụ ndị na-eweta usoro ha na ụdị nzuzo ha dabara n'okwu ojiji gị.
+
+---
 
 ## Ịgụ Katalọgụ ahụ nke Ọma
 
@@ -151,18 +150,16 @@ oke ojiji ma ọ bụ iwu nnweta nke onye na-eweta ọrụ.
 
 ---
 
-## Mgbakọ Ọkwa N’efu
+## Math Tier efu
 
-Katalọgụ dị ndụ, nke e wepụrụ ihe ndị megharịrị n’otu ọdọ mmiri, na-akọ ugbu a:
+Katalọgụ dị ndụ, ọdọ mmiri ewepụtara na-akọ ugbu a:
 
-| Ihe atụ                                          | Uru a nyochara ugbu a | Nkọwa                                                                                                         |
-| ------------------------------------------------ | --------------------: | ------------------------------------------------------------------------------------------------------------- |
-| Onyinye a tụrụ ọnụ nke na-emegharị ugboro ugboro | **~1.62B token/ọnwa** | A gụrụ ọdọ mmiri ndị a na-ekekọrịta naanị otu ugboro; ewepụrụ ndị na-eweta ọrụ na-enweghị oke na mkpokọta ahụ |
-| Ọnwa mbụ nwere onyinye ndebanye aha              |      **~2.22B token** | Mkpokọta na-emegharị ugboro ugboro tinyere kredit otu oge na kredit ndị na-emegharị ugboro ugboro             |
+| Metric                            |    Ọnụ ahịa nyochara ugbu a | Nkọwa                                                                                          |
+| --------------------------------- | --------------------------: | ---------------------------------------------------------------------------------------------- |
+| Enyemaka ọnụọgụgụ ugboro ugboro   | **~ 111M tokens/month efu** | Ọdọ mmiri ndị e kekọrịtara agụta otu ugboro; na-ewepu ndị na-eweta enweghị mkpuchi na nchikota |
+| Ọnwa mbụ nwere onyinye ntinye aka |    **~ 111M n'ọnwa mbụ gị** | Ngụkọta ugboro ugboro gbakwunyere otu oge na kredit ugboro ugboro                              |
 
-Ndị a bụ atụmatụ metụtara katalọgụ niile n’ofe akaụntụ dị iche iche tozuru oke, ọ bụghị oke ojiji OmniRoute nyere ma ọ bụ amụma maka nrụnye ọhụrụ. Ikike ị nwere ike iji dabere na ndị na-eweta ọrụ ị jikọtara na ọnọdụ ha dị ugbu a. A na-agbakọ uru ndị a site na `open-sse/config/freeModelCatalog.ts`; lee
-[Ntụaka Ọkwa N’efu](../reference/FREE_TIERS.md) maka iwepụ mmegharị n’ọdọ mmiri, ọkọlọtọ ToS,
-ndekọ ndị a kwụsịrị, na usoro mgbakọ kredit ndebanye aha.
+Ndị a bụ atụmatụ katalọgụ zuru oke n'ofe akaụntụ ntozu dị iche iche, ọbụghị ikike nke OmniRoute wetara ma ọ bụ amụma maka nrụnye ọhụrụ. Ikike eji arụ ọrụ dabere na ndị na-eweta ndị ị jikọtara yana ọnọdụ ha ugbu a. A na-agbakọ ụkpụrụ ndị ahụ site na `open-sse/config/freeModelCatalog.ts`; lee [ntụaka Tiers efu](../reference/FREE_TIERS.md) maka mwepu ọdọ mmiri, ọkọlọtọ ToS, ndenye kwụsịrị, yana usoro ndebanye aha-kredit.
 
 ---
 

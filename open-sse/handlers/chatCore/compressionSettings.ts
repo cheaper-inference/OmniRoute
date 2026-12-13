@@ -8,7 +8,10 @@
  * inline try/catch. Behaviour is byte-identical.
  */
 
-import type { CompressionConfig } from "../../services/compression/types.ts";
+import type { CompressionConfig, CompressionEngineId } from "../../services/compression/types.ts";
+import type { DerivedPlan } from "../../services/compression/deriveDefaultPlan.ts";
+import { engineMeta, isSafeDefault } from "../../services/compression/engineCatalog.ts";
+import { applyLossyRequestPolicy } from "../../services/compression/lossyRequestPolicy.ts";
 
 type LoggerLike = { warn?: (...args: unknown[]) => void } | null | undefined;
 
@@ -23,6 +26,35 @@ export function createDisabledCompressionConfig(): CompressionConfig {
     engines: {},
     activeComboId: null,
   };
+}
+
+/** A key selection replaces prompt engines while retaining their shared settings. */
+export function resolveKeyCompressionPlan(
+  config: CompressionConfig,
+  engines: readonly CompressionEngineId[] | null | undefined,
+  header: string | null
+): DerivedPlan | null {
+  if (engines == null || !config.enabled) return null;
+  const directive = header?.trim().toLowerCase();
+  if (directive === "off") return { mode: "off", stackedPipeline: [], source: "request-header" };
+
+  // Keep the request's lossy opt-in. The default safety fallback would otherwise
+  // add engines outside the key selection when every selected engine is lossy.
+  const engineId = directive?.startsWith("engine:")
+    ? directive.slice("engine:".length).trim()
+    : null;
+  const requested = engines.find((engine) => engine === engineId);
+  const allowLossy = directive === "allow-lossy" || Boolean(requested);
+  const stackedPipeline = (requested ? [requested] : engines)
+    .filter((engine) => allowLossy || isSafeDefault(engine))
+    .sort((a, b) => engineMeta(a).stackPriority - engineMeta(b).stackPriority)
+    .map((engine) => ({ engine, intensity: config.engines?.[engine]?.level }));
+  const plan: DerivedPlan = {
+    mode: stackedPipeline.length > 0 ? "stacked" : "off",
+    stackedPipeline,
+    source: requested ? "request-header" : "api-key",
+  };
+  return applyLossyRequestPolicy(plan, header);
 }
 
 export async function resolveCompressionSettings(log?: LoggerLike): Promise<{

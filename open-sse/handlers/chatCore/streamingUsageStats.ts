@@ -11,7 +11,7 @@
  * (it is a handler-bound closure).
  */
 
-import { saveRequestUsage } from "@/lib/usageDb";
+import { recordMissingUsageMetrics, saveRequestUsage } from "@/lib/usageDb";
 import { recordKeyQuotaUsage } from "@/domain/keyQuota";
 import { recordTokenUsage } from "../../services/tokenLimitCounter.ts";
 import { computeBillableTokens } from "./upstreamTimeouts.ts";
@@ -23,6 +23,7 @@ export type RecordStreamingUsageStatsContext = {
   provider: string | null | undefined;
   model: string | null | undefined;
   streamStatus: number;
+  billFailedModelUsage?: boolean;
   startTime: number;
   ttft: number;
   streamErrorCode: string | null | undefined;
@@ -82,7 +83,7 @@ function recordStreamingBillableTokens(
     // provider already generated the partial tokens, and the apiKeyPolicy gate
     // must see the request, or a key that aborts after the first token is never counted.
     recordKeyQuotaUsage(ctx.apiKeyInfo.id, billable);
-    if (ctx.streamStatus === 200 && billable > 0)
+    if ((ctx.streamStatus === 200 || ctx.billFailedModelUsage) && billable > 0)
       recordTokenUsage(
         ctx.apiKeyInfo.id,
         ctx.provider || "unknown",
@@ -103,6 +104,7 @@ export function recordStreamingUsageStats(
   // The failure finalizer already writes the 499/5xx usage row from partialUsage,
   // so only a real `usage` persists a row here; the counters take either.
   if (isObject(usage)) persistStreamingUsageRow(usage, ctx);
+  else if (ctx.streamStatus === 200) recordMissingUsageMetrics(ctx, ctx.apiKeyInfo);
   // A combo reads each target's stream and fails over from a rejected one, and that attempt
   // ends here too. With no usage and no output it may be one: the target that answers counts
   // the client's request, so counting this attempt as well would use up the key's rpm early.

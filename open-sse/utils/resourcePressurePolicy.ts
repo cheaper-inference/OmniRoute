@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 const MB = 1024 * 1024;
 const MAX_SUSTAINED_SAMPLES = 10_000;
 
@@ -160,6 +162,37 @@ export function resolveResourcePressureThresholds(
   return resolved;
 }
 
+const envNumber = z.string().trim().min(1).transform(Number).pipe(z.number());
+const envRatio = envNumber.pipe(z.number().gt(0).max(1));
+
+const thresholdEnvVars = [
+  ["highRatio", "OMNIROUTE_PRESSURE_HIGH_RATIO", envRatio],
+  ["criticalRatio", "OMNIROUTE_PRESSURE_CRITICAL_RATIO", envRatio],
+  ["recoveryRatio", "OMNIROUTE_PRESSURE_RECOVERY_RATIO", envRatio],
+  ["highPsiAvg10", "OMNIROUTE_PRESSURE_PSI_HIGH_AVG10"],
+  ["criticalPsiAvg10", "OMNIROUTE_PRESSURE_PSI_CRITICAL_AVG10"],
+  ["recoveryPsiAvg10", "OMNIROUTE_PRESSURE_PSI_RECOVERY_AVG10"],
+  ["sustainedSamplesHigh", "OMNIROUTE_PRESSURE_SUSTAINED_SAMPLES_HIGH"],
+  ["sustainedSamplesCritical", "OMNIROUTE_PRESSURE_SUSTAINED_SAMPLES_CRITICAL"],
+  ["sustainedSamplesRecovery", "OMNIROUTE_PRESSURE_SUSTAINED_SAMPLES_RECOVERY"],
+] as const;
+
+/** Reads only explicit overrides and validates the resulting policy against its defaults. */
+export function readResourcePressureThresholdsFromEnv(
+  env: NodeJS.ProcessEnv
+): Partial<ResourcePressureThresholds> {
+  const overrides: Partial<ResourcePressureThresholds> = {};
+  for (const [field, name, schema = envNumber] of thresholdEnvVars) {
+    const raw = env[name];
+    if (raw === undefined) continue;
+    const parsed = schema.safeParse(raw);
+    if (!parsed.success) throw new RangeError(`Invalid numeric threshold for ${name}`);
+    overrides[field] = parsed.data;
+  }
+  resolveResourcePressureThresholds(overrides);
+  return overrides;
+}
+
 function severityRank(severity: PressureSeverity): number {
   return severity === "critical" ? 2 : severity === "high" ? 1 : 0;
 }
@@ -171,14 +204,19 @@ function maxLevel(current: RawLevel, candidate: RawLevel | null): RawLevel {
   return candidate;
 }
 
+function pressureRatio(used: number | null, limit: number | null): number | null {
+  if (used == null || limit == null || used < 0 || limit <= 0) return null;
+  return used / limit;
+}
+
 function ratioLevel(
   used: number | null,
   limit: number | null,
   thresholds: ResourcePressureThresholds,
   reason: PressureReason
 ): RawLevel | null {
-  if (used == null || limit == null || used < 0 || limit <= 0) return null;
-  const ratio = used / limit;
+  const ratio = pressureRatio(used, limit);
+  if (ratio === null) return null;
   if (ratio >= thresholds.criticalRatio) return { severity: "critical", reason };
   if (ratio >= thresholds.highRatio) return { severity: "high", reason };
   return null;
@@ -371,6 +409,18 @@ function workingSetBytes(cgroup: ResourceSignals["cgroup"]): number | null {
   // read as zero pressure and could force a premature recovery.
   if (cgroup.fileBytes > cgroup.currentBytes) return cgroup.currentBytes;
   return cgroup.currentBytes - cgroup.fileBytes;
+}
+
+/** Sampled usage relative to the V8 heap limit, memory.max and memory.high, respectively. */
+export function getResourcePressureMemoryRatios(signals: ResourceSignals | null) {
+  if (!signals) return { v8Heap: null, cgroupWorkingSet: null, cgroupHigh: null };
+
+  const { v8, cgroup } = signals;
+  return {
+    v8Heap: pressureRatio(v8.heapUsedBytes, v8.heapLimitBytes),
+    cgroupWorkingSet: pressureRatio(workingSetBytes(cgroup), cgroup.maxBytes),
+    cgroupHigh: pressureRatio(cgroup.currentBytes, cgroup.highBytes),
+  };
 }
 
 type UsableCacheCgroup = ResourceSignals["cgroup"] & {
