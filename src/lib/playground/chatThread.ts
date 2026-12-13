@@ -147,7 +147,8 @@ function initialState(initial?: Partial<ChatSnapshot>) {
 
 export class ChatThread {
   private state: ChatSnapshot;
-  private active: { id: string; controller: AbortController } | null = null;
+  private active: { id: string; controller: AbortController; prior: ChatSnapshot } | null = null;
+  private draftRevision = 0;
   private revision = "";
   private configuration = "";
   private restored?: { configuration: string; revision: string };
@@ -164,9 +165,18 @@ export class ChatThread {
     };
   };
   update = (changes: Partial<ChatSnapshot>) => {
+    if (changes.draft !== undefined && changes.draft !== this.state.draft) this.draftRevision++;
     this.state = { ...this.state, ...changes };
     for (const listener of this.listeners) listener();
   };
+  takeDraft(requested: string) {
+    if (requested !== this.state.draft) return;
+    this.update({ draft: "" });
+    const revision = this.draftRevision;
+    return () => {
+      if (revision === this.draftRevision) this.update({ draft: requested });
+    };
+  }
   mark = (id: string, status: Delivery) => {
     if (this.active?.id !== id) return;
     this.update({
@@ -176,6 +186,7 @@ export class ChatThread {
   };
   finish(id: string, status: Delivery) {
     if (this.active?.id !== id) return;
+    const { prior } = this.active;
     this.active = null;
     const complete = status === "applied";
     const remove = complete || status === "stopped";
@@ -193,11 +204,19 @@ export class ChatThread {
           : m
       );
     this.update({
-      messages,
+      // A local rejection can follow an optimistic placeholder, including on
+      // regeneration. Keep edits, later queue entries and their grants intact.
+      ...(status === "unsent"
+        ? {
+            messages: prior.messages,
+            pendingReply: prior.pendingReply,
+            responseStatus: prior.responseStatus,
+            responseDuration: prior.responseDuration,
+          }
+        : { messages, pendingReply: undefined }),
       queue: remove
         ? this.state.queue.filter((item) => item.id !== id)
         : this.state.queue.map((item) => (item.id === id ? { ...item, status } : item)),
-      pendingReply: undefined,
       suspended: !complete || this.state.suspended,
       loading: false,
     });
@@ -267,7 +286,7 @@ export class ChatThread {
     if (head && (head.id !== id || head.status !== "unsent" || head.threadId !== this.state.id))
       return null;
     const controller = new AbortController();
-    this.active = { id, controller };
+    this.active = { id, controller, prior: this.state };
     this.update({
       loading: true,
       error: null,

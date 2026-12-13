@@ -137,11 +137,7 @@ export default function ChatTab({ configState, onMetricsUpdate, thread: provided
     const user = chatMessages.at(-1);
     const targetIndex = appendIndex ?? chatMessages.length;
     const assistantId = crypto.randomUUID();
-    streamMetrics.start();
-    thread.update({
-      pendingReply: assistantId,
-      messages: [...chatMessages, { id: assistantId, role: "assistant", content: "" }],
-    });
+    const revision = thread.context();
 
     try {
       const fetchHeaders: Record<string, string> = { "Content-Type": "application/json" };
@@ -172,6 +168,21 @@ export default function ChatTab({ configState, onMetricsUpdate, thread: provided
               configState.model
             );
 
+      // Admission can await multiple checks. Never publish a turn for a
+      // different account or configuration while those checks are pending.
+      if (
+        controller.signal.aborted ||
+        thread.getSnapshot().selection !== selection ||
+        thread.context() !== revision
+      ) {
+        setError(t("followUps.review"));
+        return "unsent";
+      }
+      streamMetrics.start();
+      thread.update({
+        pendingReply: assistantId,
+        messages: [...chatMessages, { id: assistantId, role: "assistant", content: "" }],
+      });
       let res = await fetch(
         nativeCodex ? "/api/v1/responses" : resolveChatTabRequestPath(configState.endpoint),
         {

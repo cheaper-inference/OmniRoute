@@ -20,6 +20,17 @@ export function useChatLibrary(defaults: ConfigState) {
     },
     [activeId, host]
   );
-  return { host, ...state, setConfigState };
+  // The preview must see the same pin as dispatch, without persisting a
+  // second copy in presets or reusing a stale binding after unpinning.
+  const { active } = state;
+  const selection = active.thread.getSnapshot().selection;
+  const config = selection
+    ? {
+        ...active.config,
+        chatConnectionId: selection.connectionId,
+        chatAccountId: selection.accountId,
+      }
+    : active.config;
+  return { host, ...state, active: { ...active, config }, setConfigState };
 }
 export type ChatLibrary = ReturnType<typeof useChatLibrary>;

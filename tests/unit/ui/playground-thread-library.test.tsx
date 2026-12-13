@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from "react";
 import { it, expect, afterEach, vi } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { act, render, renderHook, screen, fireEvent, cleanup } from "@testing-library/react";
 import { DEFAULT_PARAMS } from "@/app/(dashboard)/dashboard/playground/components/ParamSliders";
 import ThreadLibrary from "@/app/(dashboard)/dashboard/playground/components/ThreadLibrary";
 import { useChatLibrary } from "@/app/(dashboard)/dashboard/playground/hooks/useChatLibrary";
@@ -64,4 +64,36 @@ it("keeps distinct projects with the same name and recovers an archived chat", a
   fireEvent.click(screen.getByText("Restore"));
   fireEvent.click(screen.getByText("Chat 2"));
   expect((screen.getByLabelText("Draft") as HTMLTextAreaElement).value).toBe("Second draft");
+});
+
+it("offers an earlier Playground excerpt for a new Claude session and keeps fork histories separate", async () => {
+  const { result } = renderHook(() => useChatLibrary(config));
+  const parent = result.current.active.thread;
+  const messages = [
+    { id: "a", role: "user" as const, content: "شروع" },
+    { id: "b", role: "assistant" as const, content: "Earlier reply" },
+    { id: "c", role: "user" as const, content: "Excluded later request" },
+  ];
+  act(() => parent.update({ messages, draft: "Parent draft" }));
+  render(<ThreadLibrary host={result.current} />);
+  fireEvent.click(screen.getByText("Chats"));
+  const through = (await screen.findByLabelText("Include messages through")) as HTMLSelectElement;
+  act(() =>
+    parent.update({
+      messages: [...messages, { id: "d", role: "assistant", content: "Arrived during review" }],
+    })
+  );
+  expect(through.value).toBe("c");
+  fireEvent.change(through, { target: { value: "b" } });
+  fireEvent.click(screen.getByText("Review an excerpt for Claude Code"));
+  expect(screen.getByText(/new Claude Code session/)).toBeTruthy();
+  expect(screen.getByText("Earlier reply")).toBeTruthy();
+  expect(screen.queryByText("Excluded later request")).toBeNull();
+  fireEvent.click(screen.getByText("Fork chat"));
+  const child = result.current.active.thread;
+  expect(child).not.toBe(parent);
+  expect(child.getSnapshot().messages.map((m) => m.content)).toEqual(["شروع", "Earlier reply"]);
+  act(() => child.update({ draft: "Child draft" }));
+  expect(parent.getSnapshot().draft).toBe("Parent draft");
+  expect(parent.getSnapshot().messages.at(-1)?.content).toBe("Arrived during review");
 });

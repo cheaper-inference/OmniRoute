@@ -13309,7 +13309,7 @@
       "fork": "Fork chat",
       "forkName": "Fork of {name}",
       "handoff": "Review an excerpt for Claude Code",
-      "handoffHelp": "Download only the text below. The file starts a new conversation through the local launcher. Review it for private content and delete it after use.",
+      "handoffHelp": "Review the text below for private content. Use the downloaded excerpt with the local launcher to start a new Claude Code session. Playground cannot resume a Claude session. Delete the file after use.",
       "download": "Download approved excerpt",
       "tooLarge": "The selected excerpt exceeds the launcher limit. Choose an earlier turn.",
       "memory": "In memory · lost on reload",

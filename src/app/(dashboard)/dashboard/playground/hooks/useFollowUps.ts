@@ -63,11 +63,6 @@ function requestMessages(
       ]
     : current.messages.slice(0, regenerate);
 }
-function assignDraft(thread: ChatThread, requested: string, restore = false) {
-  const { draft } = thread.getSnapshot();
-  if (restore && !draft) thread.update({ draft: requested });
-  if (!restore && draft === requested) thread.update({ draft: "" });
-}
 async function dispatch(
   { thread, config, selected, send, review, unknown }: RequestContext,
   item?: FollowUp,
@@ -89,9 +84,9 @@ async function dispatch(
     }
     const messages = requestMessages(current, id, item, regenerate);
     const direct = !item && regenerate === undefined;
-    if (direct) assignDraft(thread, current.draft);
+    const restore = direct ? thread.takeDraft(current.draft) : undefined;
     outcome = await send(messages, controller, selected, regenerate);
-    if (direct && outcome === "failed") assignDraft(thread, current.draft, true);
+    if (outcome === "failed" || outcome === "unsent") restore?.();
   } catch {
     thread.update({ error: unknown });
   } finally {

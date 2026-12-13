@@ -193,28 +193,35 @@ function getTerminalResponseEvent(rawData) {
 
   const type = toStringOrNull(message.type) || "";
   const response = isRecord(message.response) ? message.response : {};
-  const statusText = toStringOrNull(response.status) || "";
+  const statusText = response.status;
 
-  // This segment owns usage even when no visible text preceded the handoff.
-  if (type === "response.incomplete" && response.incomplete_details?.reason === "steered") {
+  // A generic terminal name never overrides a failed status. Count each
+  // segment's usage, including incomplete output and a steering handoff.
+  const steered =
+    type === "response.incomplete" &&
+    (statusText === undefined || statusText === "incomplete") &&
+    response.incomplete_details?.reason === "steered";
+  const completed =
+    (type === "response.completed" ||
+      type === "response.done" ||
+      (!type && statusText === "completed")) &&
+    (statusText === undefined || statusText === "completed") &&
+    !response.incomplete_details;
+  const stopped = [
+    "response.failed",
+    "response.error",
+    "response.cancelled",
+    "response.canceled",
+  ].includes(type);
+  if ((completed || steered) && !stopped && !response.error && !message.error)
     return { status: 200, success: true, terminalMessage: message, responseBody: response };
-  }
 
-  if (type === "response.completed" || type === "response.done" || statusText === "completed") {
-    return {
-      status: 200,
-      success: true,
-      terminalMessage: message,
-      responseBody: response,
-    };
-  }
-
-  if (type === "response.failed" || type === "response.error" || statusText === "failed") {
-    const error = isRecord(response.error)
-      ? response.error
-      : isRecord(message.error)
-        ? message.error
-        : null;
+  if (
+    stopped ||
+    ["response.completed", "response.done", "response.incomplete"].includes(type) ||
+    ["failed", "incomplete", "cancelled", "canceled"].includes(statusText)
+  ) {
+    const error = isRecord(response.error) ? response.error : message.error;
     return {
       status: getResponseErrorStatus(error) || 500,
       success: false,
@@ -817,7 +824,9 @@ class ResponsesWsSession {
         if (this.canSteer) this.observeSteering(data);
         const terminalEvent = getTerminalResponseEvent(data);
         if (terminalEvent && !this.loggedTurnIds.has(terminalEvent.responseBody?.id)) {
-          if (terminalEvent.responseBody?.id === this.liveId) this.liveId = null;
+          const id = terminalEvent.responseBody?.id;
+          if (id === this.liveId) this.liveId = null;
+          if (!terminalEvent.success && id === this.steer?.original) this.steer = null;
           // persistHistory reads the turn timing synchronously before its first await.
           void this.persistHistory(terminalEvent);
           // The turn is over; a later session-level failure row must not reuse its timing.
@@ -867,21 +876,46 @@ class ResponsesWsSession {
     if (!data.includes("response.created") && !data.includes("response.steer.")) return;
     const event = parseJsonRecord(data);
     const id = toStringOrNull(event?.response?.id);
+    const pending = this.steer;
     if (event?.type === "response.created" && id && !this.loggedTurnIds.has(id)) {
-      this.liveId = id;
-      if (
-        this.steer &&
-        id !== this.steer.original &&
-        event.response.previous_response_id === this.steer.original
-      ) {
+      if (pending && id !== pending.original) {
+        const parent = event.response.previous_response_id;
+        if (
+          parent !== pending.original &&
+          id !== pending.next &&
+          !(pending.id && event.response.steer_id === pending.id)
+        )
+          return;
+        if (
+          (parent !== undefined && parent !== pending.original) ||
+          (pending.next && pending.next !== id) ||
+          (pending.id && event.response.steer_id && event.response.steer_id !== pending.id)
+        )
+          return;
         this.steer = null;
         this.turnStartedAt ??= Date.now();
       }
+      this.liveId = id;
+      return;
     }
     const steerId = toStringOrNull(event?.steer?.id);
-    if (!this.steer || !steerId || (this.steer.id && steerId !== this.steer.id)) return;
+    if (!pending || !steerId || (pending.id && steerId !== pending.id)) return;
+    const parent = [
+      event.previous_response_id,
+      event.response_id,
+      event.steer.previous_response_id,
+      event.steer.response_id,
+    ];
+    if (parent.some((value) => value !== undefined && value !== pending.original)) return;
+    const next =
+      event.continuation_response_id ??
+      event.steer.continuation_response_id ??
+      event.continuation_id ??
+      event.steer.continuation_id;
+    if (next && (next === pending.original || (pending.next && pending.next !== next))) return;
     if (event.type === "response.steer.accepted" || event.type === "response.steer.pending") {
-      this.steer.id = steerId;
+      pending.id = steerId;
+      pending.next ??= next;
     } else if (event.type === "response.steer.failed") {
       this.steer = null;
     }

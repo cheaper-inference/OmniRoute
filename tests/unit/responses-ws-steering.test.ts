@@ -69,6 +69,7 @@ async function fixture(verified = true) {
   const logs: Array<{
     responseBody?: { id?: string; usage?: { total_tokens: number } };
     logicalTurnId: string;
+    success: boolean;
   }> = [];
   upstream.on("connection", (peer) => {
     peers.push(peer);
@@ -262,3 +263,280 @@ test("matching words in user output never suppress unrelated retries", () => {
   );
   assert.notEqual("why" in result ? result.why : "", "steering continuation owns the next segment");
 });
+
+const nextResponse = {
+  type: "response.created",
+  response: { id: "successor", previous_response_id: "original" },
+};
+
+for (const [type, status] of [
+  ["response.failed", undefined],
+  ["response.done", "failed"],
+  ["response.incomplete", "incomplete"],
+  ["response.completed", "cancelled"],
+  ["response.done", "incomplete"],
+] as const) {
+  test(`steering releases a ${type} ${status ?? "successor"} without replay and counts its usage once`, async (t) => {
+    const server = await fixture();
+    t.after(server.close);
+    const { thread, steer, deliver } = await server.tab();
+    thread.update({ messages: [{ id: "r0", role: "assistant", content: "Original answer" }] });
+    await steer();
+    thread.enqueue("Later request", scope);
+    await deliver(accepted);
+    await deliver(cut);
+    await deliver(nextResponse);
+    const end = {
+      type,
+      response: { id: "successor", ...(status ? { status } : {}), usage: { total_tokens: 7 } },
+    };
+    await deliver(end);
+    assert.equal(thread.getSnapshot().loading, false);
+    await deliver(end);
+    await deliver(terminal("successor", 8));
+    await deliver(accepted);
+    const snapshot = thread.getSnapshot();
+    assert.equal(snapshot.loading, false);
+    assert.equal(snapshot.suspended, true);
+    assert.deepEqual(
+      snapshot.queue.map((item) => [item.text, item.status]),
+      [
+        [correction, "unknown"],
+        ["Later request", "unsent"],
+      ]
+    );
+    assert.deepEqual(
+      snapshot.messages.map((m) => m.content),
+      ["Original answer"]
+    );
+    assert.equal(server.sent.filter((frame) => frame.input === correction).length, 1);
+    assert.deepEqual(
+      server.logs.map((row) => [row.responseBody?.usage?.total_tokens, row.success]),
+      [
+        [3, true],
+        [7, false],
+      ]
+    );
+  });
+}
+
+for (const mismatch of [
+  { previous_response_id: "r999", steer: { id: "correction1" } },
+  { steer: { id: "correction1", response_id: "r999" } },
+  { steer: { id: "correction1", previous_response_id: "r999" } },
+  { steer: { id: "correction1", continuation_response_id: "r999" } },
+]) {
+  test(
+    "steering ignores unrelated explicit acknowledgement " + Object.keys(mismatch.steer).at(-1),
+    async (t) => {
+      const server = await fixture();
+      t.after(server.close);
+      const { thread, steer, deliver, adapter } = await server.tab();
+      await steer();
+      await deliver({ ...accepted, ...mismatch });
+      await deliver(cut);
+      await deliver(nextResponse);
+      await deliver(terminal("successor", 7));
+      adapter.stop();
+      assert.equal(thread.getSnapshot().loading, false);
+      assert.equal(thread.getSnapshot().queue[0]?.status, "unknown");
+      assert.deepEqual(thread.getSnapshot().messages, []);
+    }
+  );
+}
+
+test("a pending tool does not prove acceptance, and a late matching acknowledgement applies once", async (t) => {
+  const server = await fixture();
+  t.after(server.close);
+  const { thread, steer, deliver, client, peer } = await server.tab();
+  await steer();
+  await deliver(terminal("original", 3));
+  await deliver(pending);
+  const read = once(peer, "message");
+  client.send(JSON.stringify(tool));
+  await read;
+  await deliver(nextResponse);
+  await deliver(terminal("successor", 7));
+  assert.equal(thread.getSnapshot().queue[0]?.status, "waiting");
+  await deliver({ ...accepted, steer: { id: "foreign" } });
+  assert.equal(thread.getSnapshot().messages.length, 0);
+  await deliver(accepted);
+  await deliver(accepted);
+  assert.equal(thread.getSnapshot().loading, false);
+  assert.deepEqual(
+    thread.getSnapshot().messages.map((m) => m.content),
+    [correction]
+  );
+});
+
+test("an explicit successor mismatch cannot consume the accepted steer", async (t) => {
+  const server = await fixture();
+  t.after(server.close);
+  const { thread, steer, deliver, adapter } = await server.tab();
+  await steer();
+  await deliver(accepted);
+  await deliver(cut);
+  await deliver(nextResponse);
+  await deliver({
+    type: "response.done",
+    response: {
+      id: "successor",
+      previous_response_id: "foreign",
+      status: "completed",
+      steer_id: "wrong",
+    },
+  });
+  adapter.stop();
+  assert.equal(thread.getSnapshot().queue[0]?.status, "unknown");
+  assert.equal(thread.getSnapshot().messages.length, 0);
+});
+
+test("an acknowledged steer without a successor times out once and stays suspended", async (t) => {
+  const server = await fixture();
+  t.after(server.close);
+  const { thread, steer, deliver } = await server.tab();
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  await steer();
+  await deliver(accepted);
+  await deliver(terminal("original", 3));
+  t.mock.timers.tick(5 * 60_000);
+  t.mock.timers.reset();
+  assert.equal(thread.getSnapshot().loading, false);
+  assert.equal(thread.getSnapshot().suspended, true);
+  assert.equal(thread.getSnapshot().queue[0].status, "unknown");
+  await deliver(nextResponse);
+  await deliver(terminal("successor", 7));
+  assert.equal(thread.getSnapshot().messages.length, 0);
+});
+
+test("stopping an active steer detaches its late frames and preserves the pending text", async (t) => {
+  const server = await fixture();
+  t.after(server.close);
+  const { thread, steer, deliver } = await server.tab();
+  await steer();
+  await deliver(accepted);
+  thread.stop();
+  await deliver(cut);
+  await deliver(nextResponse);
+  await deliver(terminal("successor", 7));
+  assert.equal(thread.getSnapshot().loading, false);
+  assert.equal(thread.getSnapshot().queue[0]?.status, "unknown");
+  assert.equal(thread.getSnapshot().messages.length, 0);
+});
+
+test("a matching continuation id correlates a successor without a redundant parent field", async (t) => {
+  const server = await fixture();
+  t.after(server.close);
+  const { thread, steer, deliver } = await server.tab();
+  await steer();
+  await deliver({
+    ...accepted,
+    steer: {
+      id: "correction1",
+      previous_response_id: "original",
+      continuation_response_id: "successor",
+    },
+  });
+  await deliver(cut);
+  await deliver({ type: "response.created", response: { id: "successor" } });
+  await deliver(terminal("successor", 7));
+  assert.equal(thread.getSnapshot().loading, false);
+  assert.deepEqual(
+    thread.getSnapshot().messages.map((m) => m.content),
+    [correction]
+  );
+});
+
+test("a failed original stops the wait without inventing a successor", async (t) => {
+  const server = await fixture();
+  t.after(server.close);
+  const { thread, steer, deliver } = await server.tab();
+  await steer();
+  await deliver(accepted);
+  await deliver({ type: "response.failed", response: { id: "original" } });
+  assert.equal(thread.getSnapshot().loading, false);
+  assert.equal(thread.getSnapshot().queue[0]?.status, "unknown");
+});
+
+test("only the verified owner can steer an active socket", async (t) => {
+  const server = await fixture();
+  t.after(server.close);
+  const { client, steer, deliver } = await server.tab();
+  const second = createChatThread();
+  const other = observeSteering(client, second, {
+    scope,
+    model,
+    supported: true,
+    transport: "responses-websocket",
+  });
+  const retry = second.enqueue("Other tab", scope);
+  await deliver({ type: "response.created", response: { id: "original" } });
+  assert.equal(other.steer(retry, scope), false);
+  await steer();
+  await deliver(accepted);
+  await deliver(cut);
+  await deliver(nextResponse);
+  await deliver(terminal("successor", 7));
+  assert.equal(server.sent.length, 2);
+  assert.equal(second.getSnapshot().queue[0].status, "unsent");
+});
+
+test("an acknowledgement carrying a different continuation cannot cover an unrelated child", async (t) => {
+  const server = await fixture();
+  t.after(server.close);
+  const { thread, steer, deliver, adapter } = await server.tab();
+  await steer();
+  await deliver({
+    ...accepted,
+    steer: { id: "correction1", continuation_response_id: "successor" },
+  });
+  await deliver(cut);
+  await deliver({
+    type: "response.created",
+    response: { id: "successor", previous_response_id: "other" },
+  });
+  await deliver(terminal("successor", 7));
+  adapter.stop();
+  assert.equal(thread.getSnapshot().queue[0]?.status, "unknown");
+});
+
+test("a socket cannot apply a late correction after the thread changed owners", async (t) => {
+  const server = await fixture();
+  t.after(server.close);
+  const { thread, steer, deliver } = await server.tab();
+  thread.update({ selection: scope });
+  await steer();
+  await deliver(accepted);
+  thread.update({ selection: { ...scope, ownerId: "changed" } });
+  await deliver(cut);
+  await deliver(nextResponse);
+  await deliver(terminal("successor", 7));
+  assert.equal(thread.getSnapshot().loading, false);
+  assert.equal(thread.getSnapshot().queue[0]?.status, "unknown");
+  assert.deepEqual(thread.getSnapshot().messages, []);
+});
+
+for (const ending of ["failed original", "linked continuation"]) {
+  test("a verified socket remains usable after a " + ending, async (t) => {
+    const server = await fixture();
+    t.after(server.close);
+    const { client, steer, deliver } = await server.tab();
+    await steer();
+    if (ending === "failed original") {
+      await deliver(accepted);
+      await deliver({ type: "response.failed", response: { id: "original" } });
+    } else {
+      await deliver({
+        ...accepted,
+        steer: { id: "correction1", continuation_response_id: "next" },
+      });
+      await deliver(cut);
+      await deliver({ type: "response.created", response: { id: "next" } });
+      await deliver(terminal("next", 7));
+    }
+    const reply = once(client, "message");
+    client.send(JSON.stringify({ type: "response.create", ...settings, input: "Fresh turn" }));
+    assert.equal(JSON.parse((await reply)[0].data).type, "response.created");
+    assert.equal(server.sent.length, 3);
+  });
+}

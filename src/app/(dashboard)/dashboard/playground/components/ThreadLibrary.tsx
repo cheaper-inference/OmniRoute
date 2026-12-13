@@ -16,6 +16,16 @@ import type { ChatLibrary } from "../hooks/useChatLibrary";
 
 type Props = { host: ChatLibrary };
 
+function downloadExcerpt(active: Entry, selected: string) {
+  const text = exportHandoff(active, selected);
+  const url = URL.createObjectURL(new Blob([text], { type: "application/json;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "approved.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 function BranchPicker({ host, close }: Props & { close: () => void }) {
   const { active } = host;
   const t = useTranslations("playground.threads");
@@ -24,20 +34,16 @@ function BranchPicker({ host, close }: Props & { close: () => void }) {
     active.thread.getSnapshot,
     active.thread.getSnapshot
   );
-  const [anchor, setAnchor] = useState("");
+  // A reply can finish during review. Do not extend the excerpt until
+  // the user selects a later message.
+  const [anchor, setAnchor] = useState(() => visibleTurns(active).at(-1)?.id ?? "");
   const [failure, setFailure] = useState(false);
   const turns = visibleTurns(active);
   if (!turns.length) return null;
-  const selected = turns.some((turn) => turn.id === anchor) ? anchor : turns.at(-1)!.id;
+  const selected = turns.some((turn) => turn.id === anchor) ? anchor : "";
   const download = () => {
     try {
-      const text = exportHandoff(active, selected);
-      const url = URL.createObjectURL(new Blob([text], { type: "application/json;charset=utf-8" }));
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "approved.json";
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      downloadExcerpt(active, selected);
     } catch {
       setFailure(true);
     }
@@ -46,6 +52,7 @@ function BranchPicker({ host, close }: Props & { close: () => void }) {
     <section className="space-y-2 border-t border-border pt-3">
       <Select
         label={t("through")}
+        placeholder={t("through")}
         native
         options={turns.map((m, i) => ({
           value: m.id,
@@ -63,36 +70,40 @@ function BranchPicker({ host, close }: Props & { close: () => void }) {
           setFailure(false);
         }}
       />
-      <p className="text-xs text-text-muted">{t("independent")}</p>
-      <Button
-        size="sm"
-        onClick={() => {
-          host.host.fork(selected, t("forkName", { name: active.title.slice(0, 90) }));
-          close();
-        }}
-      >
-        {t("fork")}
-      </Button>
-      <details>
-        <summary className="cursor-pointer py-1 text-sm font-medium text-primary focus-visible:outline-2">
-          {t("handoff")}
-        </summary>
-        <p className="text-xs">{t("handoffHelp")}</p>
-        <ol className="my-2 max-h-44 space-y-2 overflow-y-auto text-sm">
-          {approvedPrefix(active, selected).turns.map((turn) => (
-            <li key={turn.id}>
-              <strong>{t(turn.role)}</strong>
-              <p dir="auto" className="whitespace-pre-wrap [overflow-wrap:anywhere]">
-                {turn.text}
-              </p>
-            </li>
-          ))}
-        </ol>
-        <Button variant="outline" size="sm" onClick={download}>
-          {t("download")}
-        </Button>
-        {failure && <div role="alert">{t("tooLarge")}</div>}
-      </details>
+      {!!selected && (
+        <>
+          <p className="text-xs text-text-muted">{t("independent")}</p>
+          <Button
+            size="sm"
+            onClick={() => {
+              host.host.fork(selected, t("forkName", { name: active.title.slice(0, 90) }));
+              close();
+            }}
+          >
+            {t("fork")}
+          </Button>
+          <details>
+            <summary className="cursor-pointer py-1 text-sm font-medium text-primary focus-visible:outline-2">
+              {t("handoff")}
+            </summary>
+            <p className="text-xs">{t("handoffHelp")}</p>
+            <ol className="my-2 max-h-44 space-y-2 overflow-y-auto text-sm">
+              {approvedPrefix(active, selected).turns.map((turn) => (
+                <li key={turn.id}>
+                  <strong>{t(turn.role)}</strong>
+                  <p dir="auto" className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+                    {turn.text}
+                  </p>
+                </li>
+              ))}
+            </ol>
+            <Button variant="outline" size="sm" onClick={download}>
+              {t("download")}
+            </Button>
+            {failure && <div role="alert">{t("tooLarge")}</div>}
+          </details>
+        </>
+      )}
     </section>
   );
 }
@@ -357,7 +368,7 @@ function LibraryContents({ host, close }: Props & { close: () => void }) {
           </section>
         );
       })}
-      <BranchPicker host={host} close={close} />
+      <BranchPicker key={active.id} host={host} close={close} />
       <SaveSection host={host} />
       {host.issue && <p role="alert">{t(host.issue)}</p>}
     </div>
