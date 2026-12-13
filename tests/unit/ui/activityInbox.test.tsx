@@ -124,3 +124,174 @@ it("restores marks after reconnect and isolates owner changes even on identical 
     localStorage.clear();
   }
 });
+
+const review = {
+  runId: "c".repeat(32),
+  revision: 3,
+  updatedAt: "2026-12-12T00:00:00Z",
+  scheduled: true,
+  project: "shared",
+  status: "waiting_approval",
+  reason: "review",
+  review: true,
+  result: { evidenceId: "c".repeat(32) },
+} as const;
+const source = { owner: "d".repeat(32), local: true, unavailable: false };
+const snapshot = (generation: number, events: unknown[]) => ({
+  ...source,
+  events,
+  snapshot: { version: 1, generation, count: events.length },
+});
+
+it("refreshes two tabs after a review, rejects delayed polls and restores the same owner's marks", async () => {
+  const tabs = [
+    createRoot(document.createElement("div")),
+    createRoot(document.createElement("div")),
+  ];
+  const views: ReturnType<typeof useActivityInbox>[] = [];
+  function Probe({ index }: { index: number }) {
+    views[index] = useActivityInbox();
+    return null;
+  }
+  const pending = snapshot(1, [review]);
+  const resolved = snapshot(2, [{ ...review, revision: 4, resolved: true }]);
+  const key = "omniroute:activity:v1:local:" + source.owner;
+  try {
+    await act(async () => tabs.forEach((tab, index) => tab.render(<Probe index={index} />)));
+    act(() => views[0].ingest(pending, []));
+    expect(views[0].inbox.items).toHaveLength(1);
+    act(() =>
+      views[0].onChange({
+        ...views[0].inbox,
+        quiet: true,
+        items: views[0].inbox.items.map((row) => ({ ...row, pinned: true })),
+      })
+    );
+    act(() => views[1].ingest(pending, []));
+    expect(views[1].inbox.items[0].pinned).toBe(true);
+    for (const partial of [
+      undefined,
+      { ...source, events: [] },
+      { ...source, unavailable: true, events: [] },
+      { ...resolved, events: [] },
+    ]) {
+      act(() => views[0].ingest(partial, []));
+      expect(views[0].inbox.items[0]?.resolved).toBeUndefined();
+      expect(views[0].inbox.items).toHaveLength(1);
+    }
+    act(() => views[0].ingest(resolved, []));
+    expect(views[0].inbox.items[0].resolved).toBe(true);
+    const stored = localStorage.getItem(key);
+    act(() => window.dispatchEvent(new StorageEvent("storage", { key, newValue: stored })));
+    act(() => views[1].ingest(pending, []));
+    expect(views[1].inbox.items[0].resolved).toBe(true);
+    expect(views[1].inbox.notices).toBe(0);
+    act(() => views[1].ingest({ ...resolved, owner: "e".repeat(32), events: [] }, []));
+    expect(views[1].inbox.items).toHaveLength(0);
+    act(() => views[1].ingest({ ...pending, owner: "e".repeat(32) }, []));
+    expect(views[1].inbox.items[0].resolved).toBeUndefined();
+    expect(views[1].inbox.items[0].pinned).toBe(false);
+    act(() => views[1].ingest(pending, []));
+    expect(views[1].inbox.items[0].resolved).toBe(true);
+    expect(views[1].inbox.items[0].pinned).toBe(true);
+  } finally {
+    act(() => tabs.forEach((tab) => tab.unmount()));
+    localStorage.clear();
+  }
+});
+
+it("resets only local active rows missing from a newer complete snapshot after offline eviction", async () => {
+  const root = createRoot(document.createElement("div"));
+  let hook: ReturnType<typeof useActivityInbox>;
+  function Probe() {
+    hook = useActivityInbox();
+    return null;
+  }
+  const remote = { ...review, source: "conductor" as const };
+  try {
+    await act(async () => root.render(<Probe />));
+    act(() => hook.ingest(snapshot(1, [review]), [remote]));
+    expect(hook!.inbox.items).toHaveLength(2);
+    act(() => hook.ingest(snapshot(400, [{ ...review, runId: "other" }]), []));
+    act(() => hook.ingest(snapshot(1, [review]), []));
+    const archived = hook!.inbox.items.find(
+      (row) => row.source === "launcher" && row.runId === review.runId
+    );
+    expect(archived?.archived).toBe(true);
+    expect(archived?.status).toBe("waiting_approval");
+    expect(hook!.inbox.items.find((row) => row.source === "conductor")?.archived).toBeUndefined();
+  } finally {
+    act(() => root.unmount());
+    localStorage.clear();
+  }
+});
+
+it("loads approved evidence on demand and hides actions for a closed review", async () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  const detail = {
+    id: review.runId,
+    at: 1800000000000,
+    started: 1799999998000,
+    status: "waiting_approval",
+    reason: "review",
+    dry: false,
+    noChange: false,
+    changedFiles: 3,
+    tests: "passed",
+    tokens: 17,
+    credits: 0.25,
+  };
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json(detail))
+    .mockResolvedValueOnce(new Response(null, { status: 404 }))
+    .mockResolvedValueOnce(Response.json({ ...detail, id: "b".repeat(32), tokens: 999 }));
+  vi.stubGlobal("fetch", fetchMock);
+  const inbox = applyActivities(blankInbox(source.owner), [
+    { ...review, source: "launcher", revision: 4, resolved: true },
+  ]);
+  try {
+    await act(async () =>
+      root.render(
+        <NextIntlClientProvider locale="en" timeZone="UTC" messages={messages}>
+          <ActivityTab inbox={inbox} onChange={vi.fn()} onOpen={vi.fn()} local />
+        </NextIntlClientProvider>
+      )
+    );
+    expect(host.textContent).toContain("Review closed");
+    expect(host.textContent).not.toContain("Review the pending approval");
+    expect(fetchMock).not.toHaveBeenCalled();
+    const show = () =>
+      Array.from(host.querySelectorAll("button")).find(
+        (button) => button.textContent === "View evidence"
+      );
+    expect(show()).toBeDefined();
+    await act(async () => show()!.click());
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/jobs/projects?evidence=" + review.runId,
+      expect.objectContaining({ cache: "no-store" })
+    );
+    for (const field of [
+      "3 files changed",
+      "Tests passed",
+      "17 tokens used",
+      "0.25 credits reported",
+    ])
+      expect(host.textContent).toContain(field);
+    const hide = Array.from(host.querySelectorAll("button")).find(
+      (button) => button.textContent === "Hide evidence"
+    );
+    await act(async () => hide!.click());
+    await act(async () => show()!.click());
+    expect(host.textContent).toContain("no longer available");
+    await act(async () => show()!.click());
+    expect(host.textContent).toContain("Could not load");
+    expect(host.textContent).not.toContain("999");
+  } finally {
+    act(() => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});

@@ -8,7 +8,7 @@ import {
   DASHBOARD_SESSION_COOKIE,
   verifyDashboardSessionToken,
 } from "@/shared/utils/dashboardSessionToken";
-import { readLauncherActivity } from "./launcherActivity";
+import { readLauncherSnapshot } from "./launcherActivity";
 
 const log = logger("ACTIVITY_INBOX");
 
@@ -41,7 +41,10 @@ export async function dashboardActivity(request: Request): Promise<ActivityRespo
   const response: ActivityResponse = { owner, local, events: [], unavailable: false };
   if (local && owner) {
     try {
-      response.events = readLauncherActivity(resolveDataDir(), owner);
+      const { events, generation } = readLauncherSnapshot(resolveDataDir(), owner);
+      response.events = events;
+      if (generation !== undefined)
+        response.snapshot = { version: 1, generation, count: events.length };
     } catch {
       log.warn("Local activity is unavailable", { at: new Date().toISOString() });
       response.unavailable = true;

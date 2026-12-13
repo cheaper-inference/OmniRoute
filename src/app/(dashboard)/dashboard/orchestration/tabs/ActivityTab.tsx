@@ -37,7 +37,7 @@ function ActivityFilters({
   const selectors = {
     project: [...new Set(items.map((row) => row.project))].sort(),
     source: sources,
-    status: statuses,
+    status: [...statuses, "resolved", "archived"],
     schedule: ["scheduled", "manual"],
   };
   return (
@@ -72,6 +72,7 @@ type UpdateItem = (
 ) => void;
 function ActivityRow({
   item,
+  localOwner,
   available,
   onOpen,
   clock,
@@ -79,6 +80,7 @@ function ActivityRow({
 }: Pick<Props, "available" | "onOpen"> & {
   item: ActivityItem;
   clock: Intl.DateTimeFormat;
+  localOwner?: string;
   update: UpdateItem;
 }) {
   const t = useTranslations("orchestration.inbox");
@@ -93,7 +95,7 @@ function ActivityRow({
           </time>
           {item.unread && <span className="text-xs text-primary">{t("unread")}</span>}
         </div>
-        <ActivityDetails item={item} />
+        <ActivityDetails item={item} localOwner={localOwner} />
         <code className="break-all text-xs text-text-muted" dir="ltr">
           {item.runId}
         </code>
@@ -191,6 +193,7 @@ export function ActivityTab({
                   <ActivityRow
                     key={activityKey(item)}
                     item={item}
+                    localOwner={local ? inbox.owner : undefined}
                     clock={clock}
                     update={update}
                     onOpen={onOpen}

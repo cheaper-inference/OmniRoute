@@ -13,7 +13,8 @@ import {
   type Activity,
 } from "@/shared/orchestration/activity";
 
-const itemSchema = activitySchema.extend({
+const itemSchema = activitySchema.safeExtend({
+  archived: z.literal(true).optional(),
   pinned: z.boolean(),
   unread: z.boolean(),
   denials: z.number().int().nonnegative(),
@@ -32,7 +33,8 @@ const savedSchema = z
     owner: ownerSchema,
     quiet: z.boolean(),
     notices: z.number().int().nonnegative().optional(),
-    items: z.array(itemSchema).max(768),
+    generation: z.number().int().positive().safe().optional(),
+    items: z.array(itemSchema),
     audit: z.array(auditSchema).max(256),
   })
   .strict();
@@ -46,10 +48,36 @@ export const blankInbox = (owner: string): Inbox => ({
   notices: 0,
 });
 
+const PAGE_SIZE = 256;
+const HISTORY_LIMIT = 768;
+const MAX_CACHE_CHARS = 5_000_000;
+const pagedSchema = savedSchema.omit({ items: true }).extend({
+  version: z.literal(2),
+  pages: z.array(z.array(itemSchema).max(PAGE_SIZE)),
+});
+
+// Commit all pages in a single storage operation. A failed write leaves the
+// previous owner snapshot intact and the hook warns that updates are temporary.
+export function serializeInbox({ items, ...state }: Inbox) {
+  const pages: ActivityItem[][] = [];
+  for (let start = 0; start < items.length; start += PAGE_SIZE)
+    pages.push(items.slice(start, start + PAGE_SIZE));
+  const serialized = JSON.stringify({ ...state, notices: 0, version: 2, pages });
+  if (serialized.length > MAX_CACHE_CHARS) throw new Error("Activity cache is full");
+  return serialized;
+}
+
 export function parseInbox(owner: string, value: string | null): Inbox {
   try {
-    if (value && value.length < 1_500_000) {
-      const saved = savedSchema.safeParse(JSON.parse(value));
+    if (value && value.length <= MAX_CACHE_CHARS) {
+      const raw: unknown = JSON.parse(value);
+      if (raw && typeof raw === "object" && "version" in raw) {
+        const { pages, version, ...saved } = pagedSchema.parse(raw);
+        if (version === 2 && owner === saved.owner)
+          return { ...saved, items: pages.flat(), notices: 0 };
+        return blankInbox(owner);
+      }
+      const saved = savedSchema.safeParse(raw);
       if (saved.success && owner === saved.data.owner) return { ...saved.data, notices: 0 };
     }
   } catch {
@@ -153,6 +181,9 @@ function changed(prior: ActivityItem | undefined, next: Activity) {
   if (!prior) return !["running", "queued"].includes(next.status);
   return (
     prior.status !== next.status ||
+    prior.resolved !== next.resolved ||
+    prior.review !== next.review ||
+    (next.denials !== undefined && prior.denials !== next.denials) ||
     prior.action !== next.action ||
     prior.reason !== next.reason ||
     prior.completedSteps !== next.completedSteps ||
@@ -184,17 +215,41 @@ function mergeItem(
   return item;
 }
 
-// A WS signal invalidates the authorized snapshot. Only the subsequent poll
-// can add an item. Its source revision also fences delayed reconnect responses.
-export function applyActivities(inbox: Inbox, events: Activity[]): Inbox {
+// Drop the oldest read history first. Pins and unanswered questions can span
+// additional pages until their owner unpins or resolves them.
+function retainHistory(items: ActivityItem[]) {
+  if (items.length <= HISTORY_LIMIT) return items;
+  const evicted = new Set<ActivityItem>();
+  for (const unread of [false, true]) {
+    for (let i = items.length - 1; i >= 0 && items.length - evicted.size > HISTORY_LIMIT; i--) {
+      const row = items[i];
+      if (row.unread === unread && !row.pinned && !isOutstanding(row)) evicted.add(row);
+    }
+  }
+  return items.filter((row) => !evicted.has(row));
+}
+
+// A websocket message requests a poll. Only a newer complete private snapshot
+// can retire an entry whose resolution has already aged out of the source.
+export function applyActivities(inbox: Inbox, events: Activity[], generation?: number): Inbox {
   const entries = new Map(inbox.items.map((row) => [activityKey(row), row]));
   const audit = [...inbox.audit];
+  const fresh = generation !== undefined && generation > (inbox.generation ?? 0);
+  if (fresh) {
+    const present = new Set(events.map(activityKey));
+    for (const [key, row] of entries) {
+      if (row.source === "launcher" && !present.has(key) && isOutstanding(row))
+        entries.set(key, { ...row, archived: true });
+    }
+  }
   let notices = 0;
   for (const next of events) {
+    if (next.source === "launcher" && inbox.generation !== undefined && !fresh) continue;
     const key = activityKey(next);
     const prior = entries.get(key);
     if (prior && !canAdvance(prior, next)) continue;
-    const meaningful = changed(prior, next) && !(next.noChange && next.status === "completed");
+    const meaningful =
+      changed(prior, next) && !(next.noChange && next.status === "completed" && !next.review);
     if (meaningful && !inbox.quiet && !next.quiet) notices++;
     entries.set(key, mergeItem(prior, next, meaningful));
     audit.push({
@@ -205,16 +260,21 @@ export function applyActivities(inbox: Inbox, events: Activity[]): Inbox {
       level: auditLevel(next, meaningful),
     });
   }
-  if (audit.length === inbox.audit.length) return inbox;
+  if (!fresh && audit.length === inbox.audit.length) return inbox;
   const items = [...entries.values()].sort(
     (a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt)
   );
-  if (items.length > 768) {
-    const protectedItem = (row: ActivityItem) => row.pinned || isOutstanding(row.status);
-    items.sort((a, b) => Number(protectedItem(b)) - Number(protectedItem(a)));
-    items.length = 768;
-  }
-  return { ...inbox, items, audit: audit.slice(-256), notices };
+  return {
+    ...inbox,
+    generation: fresh ? generation : inbox.generation,
+    items: retainHistory(items),
+    audit: audit.slice(-256),
+    notices,
+  };
+}
+
+export function displayStatus(item: ActivityItem) {
+  return item.resolved ? "resolved" : item.archived ? "archived" : item.status;
 }
 
 export interface ActivityFilter {
@@ -250,7 +310,7 @@ export function activityGroups(items: ActivityItem[], filters: ActivityFilter, t
   for (const item of items) {
     if (filters.project && filters.project !== item.project) continue;
     if (filters.source && filters.source !== item.source) continue;
-    if (filters.status && filters.status !== item.status) continue;
+    if (filters.status && filters.status !== displayStatus(item)) continue;
     if (filters.schedule && item.scheduled !== (filters.schedule === "scheduled")) continue;
     const day = format.format(new Date(item.updatedAt));
     if (!groups.has(day)) groups.set(day, []);

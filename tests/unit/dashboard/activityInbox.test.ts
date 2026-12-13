@@ -9,12 +9,17 @@ import {
   publishLauncherActivity,
   readLauncherActivity,
 } from "../../../src/lib/orchestration/launcherActivity.ts";
-import { activitySchema, type Activity } from "../../../src/shared/orchestration/activity.ts";
+import {
+  activitySchema,
+  isOutstanding,
+  type Activity,
+} from "../../../src/shared/orchestration/activity.ts";
 import {
   activityGroups,
   applyActivities,
   blankInbox,
   parseInbox,
+  serializeInbox,
   sourceActivities,
 } from "../../../src/app/(dashboard)/dashboard/orchestration/model/activityInbox.ts";
 
@@ -76,10 +81,11 @@ test("one entry per source and run, one alert per meaningful change, late packet
   const blocked = applyActivities(start, [denied, denied, { ...denied, revision: 3 }, event]);
   assert.equal(blocked.notices, 1);
   assert.equal(blocked.items[0].revision, 3);
-  assert.equal(blocked.items[0].denials, 2);
+  assert.equal(blocked.items[0].denials, 1);
   const changed = applyActivities(blocked, [{ ...denied, action: "write", revision: 4 }]);
   assert.equal(changed.notices, 1);
   assert.equal(changed.items[0].action, "write");
+  assert.equal(changed.items[0].denials, 2);
   assert.equal(changed.items[0].completedSteps, 2);
   const cancel = applyActivities(changed, [
     { ...event, status: "cancel_requested", revision: 5 },
@@ -229,7 +235,7 @@ test("a standalone launcher can publish privately from outside the checkout and 
         [
           "const {publishLauncherActivity}=await import(process.env.ACTIVITY_MODULE)",
           "const base=JSON.parse(process.env.FIXTURE)",
-          'for(const revision of [1,2]) publishLauncherActivity(process.cwd(),process.env.OWNER,{...base,status:"blocked",reason:"denied",action:"read",revision})',
+          'for(const revision of [1,2]) publishLauncherActivity(process.cwd(),process.env.OWNER,{...base,status:"blocked",reason:"denied",action:"read",revision,denials:revision})',
         ].join("\n"),
       ],
       {
@@ -364,6 +370,165 @@ test("a dead publisher releases its claim on recovery while a live publisher kee
     publishLauncherActivity(dir, owner, { ...base, revision: 2 });
     assert.equal(readLauncherActivity(dir, owner)[0].revision, 2);
     assert.equal(existsSync(lock), false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a scheduled review resolves once and keeps the original outcome across reload and replay", () => {
+  const review = {
+    ...event,
+    scheduled: true,
+    status: "waiting_approval",
+    revision: 3,
+    reason: "review",
+    review: true,
+    result: { evidenceId: "r1", changedFiles: 2 },
+  } as const;
+  const start = applyActivities(blankInbox(owner), [review, { ...review, runId: "r2" }]);
+  start.items[0].pinned = true;
+  const receipt = { ...review, resolved: true, revision: 4 } as const;
+  const closed = applyActivities(start, [receipt]);
+  assert.equal(closed.notices, 1);
+  const replay = applyActivities(parseInbox(owner, JSON.stringify(closed)), [
+    review,
+    receipt,
+    { ...review, revision: 5 },
+  ]);
+  const first = replay.items.find((item) => item.runId === "r1");
+  assert.equal(first?.resolved, true);
+  assert.deepEqual(
+    replay.items.filter(isOutstanding).map((row) => row.runId),
+    ["r2"]
+  );
+  assert.equal(first?.revision, 4);
+  assert.equal(first?.pinned, true);
+  assert.equal(first?.status, "waiting_approval");
+  assert.deepEqual(first?.result, review.result);
+  assert.equal(replay.items.find((item) => item.runId === "r2")?.resolved, undefined);
+  assert.equal(replay.notices, 0);
+  const retained = { ...review, status: "completed", quiet: true } as const;
+  const historical = applyActivities(blankInbox(owner), [
+    retained,
+    { ...retained, revision: 4, resolved: true },
+  ]);
+  assert.equal(historical.items[0].resolved, true);
+  assert.equal(historical.items.some(isOutstanding), false);
+  assert.equal(historical.notices, 0);
+});
+
+test("769 pending questions survive cumulative ingestion, history eviction and cache restoration", () => {
+  const outstanding = Array.from({ length: 769 }, (_, index) => ({
+    ...event,
+    status: "waiting_input" as const,
+    runId: "question-" + index,
+    updatedAt: new Date(Date.parse(event.updatedAt) + index).toISOString(),
+  }));
+  let inbox = applyActivities(blankInbox(owner), [
+    { ...event, runId: "pinned", status: "completed" },
+  ]);
+  inbox.items[0].pinned = true;
+  for (let index = 0; index < outstanding.length; index += 128) {
+    inbox = applyActivities(inbox, outstanding.slice(index, index + 128));
+  }
+  assert.equal(inbox.items.filter((item) => item.status === "waiting_input").length, 769);
+  const saved = parseInbox(owner, serializeInbox(inbox));
+  assert.equal(parseInbox(other, serializeInbox(inbox)).items.length, 0);
+  assert.equal(saved.items.length, 770);
+  assert.equal(saved.items.find((item) => item.runId === "question-0")?.unread, true);
+  assert.equal(saved.items.find((item) => item.runId === "pinned")?.pinned, true);
+  const ended = applyActivities(
+    saved,
+    outstanding.map((item) => ({ ...item, status: "completed" as const, revision: 2 }))
+  );
+  assert.ok(ended.items.length <= 768);
+  assert.equal(ended.items.find((item) => item.runId === "pinned")?.pinned, true);
+});
+
+test("the launcher refuses a 257th pending review and accepts its retry after a resolution", () => {
+  const dir = mkdtempSync(join(tmpdir(), "launcher-limit-"));
+  try {
+    const pending = {
+      ...base,
+      scheduled: true,
+      status: "waiting_approval",
+      review: true,
+      revision: 3,
+    } as const;
+    const file = join(dir, "launch", "activity", owner + ".json");
+    publishLauncherActivity(dir, owner, base);
+    const events = Array.from({ length: 256 }, (_, i) => ({ ...pending, runId: "r" + i }));
+    writeFileSync(file, JSON.stringify({ version: 1, owner, generation: 256, events }), "utf8");
+    const missing = { ...pending, runId: "new" };
+    assert.throws(() => publishLauncherActivity(dir, owner, missing), /inbox is full/);
+    assert.equal(readLauncherActivity(dir, owner).length, 256);
+    publishLauncherActivity(dir, owner, { ...pending, revision: 4, resolved: true });
+    publishLauncherActivity(dir, owner, missing);
+    const latest = readLauncherActivity(dir, owner);
+    assert.equal(latest.length, 256);
+    assert.ok(latest.some((row) => row.runId === "new"));
+    assert.ok(latest.some((row) => row.runId === "r0"));
+    assert.equal(
+      latest.some((row) => row.runId === "r1"),
+      false
+    );
+    assert.equal(JSON.parse(readFileSync(file, "utf8")).generation, 258);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("client and launcher respect cumulative denial counts through progress, correction and saturation", () => {
+  const dir = mkdtempSync(join(tmpdir(), "launcher-count-"));
+  try {
+    const denied = { ...base, status: "blocked", reason: "denied", action: "read" } as const;
+    let browser = blankInbox(owner);
+    const transitions: [Omit<Activity, "source">, number][] = [
+      [{ ...denied, denials: 1 }, 1],
+      [{ ...denied, revision: 2, denials: 1, completedSteps: 1 }, 1],
+      [{ ...denied, revision: 3, completedSteps: 2 }, 1],
+      [{ ...denied, revision: 4, action: "write" }, 2],
+      [{ ...denied, revision: 4, denials: 8 }, 2],
+      [{ ...denied, revision: 5, denials: 0 }, 0],
+      [{ ...base, revision: 6 }, 0],
+      [{ ...denied, revision: 7 }, 1],
+      [{ ...denied, revision: 8, denials: Number.MAX_SAFE_INTEGER }, Number.MAX_SAFE_INTEGER],
+      [{ ...denied, revision: 9, action: "write" }, Number.MAX_SAFE_INTEGER],
+    ];
+    for (const [row, expected] of transitions) {
+      publishLauncherActivity(dir, owner, row);
+      browser = applyActivities(browser, [{ ...row, source: "launcher" }]);
+      assert.deepEqual(
+        [readLauncherActivity(dir, owner)[0].denials ?? 0, browser.items[0].denials],
+        [expected, expected],
+        "revision " + row.revision
+      );
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("manual activity cannot bypass a pending question with a scheduled resolution", () => {
+  const dir = mkdtempSync(join(tmpdir(), "inbox-authority-"));
+  try {
+    publishLauncherActivity(dir, owner, { ...base, status: "waiting_input" });
+    assert.throws(
+      () => publishLauncherActivity(dir, owner, { ...base, revision: 2, resolved: true }),
+      /Invalid activity summary/
+    );
+    assert.throws(
+      () =>
+        publishLauncherActivity(dir, owner, {
+          ...base,
+          revision: 3,
+          scheduled: true,
+          review: true,
+          status: "waiting_approval",
+        }),
+      /Conflicting activity source/
+    );
+    assert.equal(readLauncherActivity(dir, owner)[0].status, "waiting_input");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

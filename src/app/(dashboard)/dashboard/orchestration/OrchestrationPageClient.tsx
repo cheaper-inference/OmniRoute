@@ -113,7 +113,7 @@ function useOrchestrationPage() {
   const nodes = tab === "activity" ? activityNodes : snapshot.nodes;
   const selectedNode = nodeId ? (nodes.find((n) => n.id === nodeId) ?? null) : null;
   const current = activity?.inbox.items.find((item) => activityKey(item) === nodeId);
-  const busy = activity?.inbox.items.some((item) => isOutstanding(item.status));
+  const busy = activity?.inbox.items.some(isOutstanding);
   const source = snapshot.sources.find((s) => s.source === selectedNode?.source);
   const onNodeClick = (id: string) =>
     id.startsWith("overflow:")

@@ -29,6 +29,7 @@ const documentSchema = z
   .object({
     version: z.literal(1),
     owner: ownerSchema,
+    generation: z.number().int().positive().safe().optional(),
     events: z.array(launcherActivitySchema).max(256),
   })
   .strict();
@@ -47,10 +48,13 @@ function activityFile(dataDir: string, owner: string, create: boolean) {
   return join(dir, owner + ".json");
 }
 
-export function readLauncherActivity(dataDir: string, owner: string): LauncherActivity[] {
+export function readLauncherSnapshot(
+  dataDir: string,
+  owner: string
+): Pick<z.infer<typeof documentSchema>, "events" | "generation"> {
   const path = activityFile(dataDir, owner, false);
   const info = lstatSync(path, { throwIfNoEntry: false });
-  if (!info) return [];
+  if (!info) return { events: [] };
   if (!info.isFile()) throw new Error("Invalid activity file");
   const fd = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
   try {
@@ -65,10 +69,14 @@ export function readLauncherActivity(dataDir: string, owner: string): LauncherAc
     }
     const parsed = documentSchema.safeParse(JSON.parse(readFileSync(fd, "utf8")));
     if (!parsed.success || parsed.data.owner !== owner) throw new Error("Invalid activity record");
-    return parsed.data.events;
+    return { events: parsed.data.events, generation: parsed.data.generation };
   } finally {
     closeSync(fd);
   }
+}
+
+export function readLauncherActivity(dataDir: string, owner: string): LauncherActivity[] {
+  return readLauncherSnapshot(dataDir, owner).events;
 }
 
 // The marker's unique name is the ownership check. A competing recovery
@@ -132,22 +140,24 @@ export function publishLauncherActivity(dataDir: string, owner: string, input: u
   const file = activityFile(dataDir, owner, true);
   const release = acquireClaim(file + ".lock");
   try {
-    const events = readLauncherActivity(dataDir, owner);
+    const { events, generation = 0 } = readLauncherSnapshot(dataDir, owner);
     const prior = events.find((row) => row.runId === next.runId);
+    if (prior && prior.scheduled !== next.scheduled) throw new Error("Conflicting activity source");
     if (prior && !canAdvance(prior, next)) return;
-    const denials = denialCount(prior, next);
-    if (denials) next.denials = denials;
+    next.denials = denialCount(prior, next);
     if (next.status === "blocked" && next.reason === "denied") {
       next.action ??= prior?.action;
       next.completedSteps ??= prior?.completedSteps;
     }
     const updated = [next, ...events.filter((row) => row.runId !== next.runId)];
     if (updated.length > 256) {
-      const index = updated.findLastIndex((row) => !isOutstanding(row.status));
+      const index = updated.findLastIndex((row) => !isOutstanding(row));
       if (index < 1) throw new Error("Activity inbox is full");
       updated.splice(index, 1);
     }
-    const serialized = JSON.stringify(documentSchema.parse({ version: 1, owner, events: updated }));
+    const serialized = JSON.stringify(
+      documentSchema.parse({ version: 1, owner, generation: generation + 1, events: updated })
+    );
     if (Buffer.byteLength(serialized, "utf8") > MAX_RECORD_BYTES)
       throw new Error("Activity record is too large");
     writePrivateFileAtomic(file, serialized);

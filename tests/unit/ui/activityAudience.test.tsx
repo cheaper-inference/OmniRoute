@@ -48,3 +48,33 @@ describe("local activity audience", () => {
     expect((await audience(true, "b")).events).toEqual([]);
   });
 });
+
+it("versioned snapshots cover the entire local inbox and never signal removal after read failures", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "local-audience-"));
+  const { writeFileSync } = await import("node:fs");
+  vi.stubEnv("DATA_DIR", dir);
+  try {
+    const local = await audience(true, "owner");
+    publishLauncherActivity(resolveDataDir(), local.owner!, {
+      runId: "review",
+      scheduled: true,
+      project: "sample",
+      updatedAt: "2026-12-12T00:00:00Z",
+      status: "waiting_approval",
+      revision: 3,
+    });
+    expect((await audience(true, "owner")).snapshot).toEqual({
+      version: 1,
+      generation: 1,
+      count: 1,
+    });
+    expect((await audience(false, "owner")).snapshot).toBeUndefined();
+    writeFileSync(join(resolveDataDir(), "launch", "activity", local.owner + ".json"), "{", "utf8");
+    const failed = await audience(true, "owner");
+    expect(failed.unavailable).toBe(true);
+    expect(failed.snapshot).toBeUndefined();
+  } finally {
+    vi.unstubAllEnvs();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
