@@ -1,4 +1,4 @@
-import { relative, resolve } from "node:path";
+import { resolve } from "node:path";
 import { z } from "zod";
 import { launchedReader } from "./nativeReturn.ts";
 import { checkResult } from "./checkResult.ts";
@@ -6,6 +6,7 @@ import {
   checkScope,
   dependenciesMet,
   digest,
+  pathKey,
   proofContext,
   reconcile,
   revision,
@@ -92,6 +93,12 @@ function record(run: Run, id: string, e: Event, outcome: string, ref = "") {
 function object(v: unknown): Record<string, unknown> {
   return v && typeof v === "object" ? (v as Record<string, unknown>) : {};
 }
+function mutationPath(root: string, e: Event) {
+  const file = e.tool_input?.file_path;
+  if (typeof file === "string" && ["Write", "Edit", "MultiEdit"].includes(e.tool_name ?? ""))
+    return pathKey(root, file);
+}
+
 function target(run: Run, root: string, e: Event) {
   const input = e.tool_input ?? {};
   if (
@@ -101,16 +108,10 @@ function target(run: Run, root: string, e: Event) {
     const hash = digest(input.command.trim());
     return run.items.find((i) => i.command === hash);
   }
-  if (
-    ["Write", "Edit", "MultiEdit"].includes(e.tool_name ?? "") &&
-    typeof input.file_path === "string"
-  ) {
-    const path = relative(root, resolve(root, input.file_path));
+  const path = mutationPath(root, e);
+  if (path) {
     return run.items.find(
-      (i) =>
-        i.kind === "write" &&
-        relative(root, resolve(root, i.files[0])) === path &&
-        actionable(run, i)
+      (i) => i.kind === "write" && pathKey(root, i.files[0]) === path && actionable(run, i)
     );
   }
 }
@@ -133,12 +134,22 @@ export function tracksTool(e: Event) {
   return !["TaskUpdate", "TaskCreate", "TaskList", "TaskGet"].includes(e.tool_name ?? "");
 }
 
+const writePrefix = "write:";
+const writeRef = (path: string) => writePrefix + digest(path);
+
+function unboundTool(root: string, e: Event) {
+  if (e.tool_name === "AskUserQuestion") return "question";
+  if (e.tool_name === "Agent") return "agent";
+  // An edit can change a checked input even if the plan has no matching write.
+  const path = mutationPath(root, e);
+  return path ? writeRef(path) : "";
+}
+
 function beginTool(run: Run, root: string, e: Event, id: string, item?: Item) {
   if (!tracksTool(e)) return;
   if (id in run.pending) return;
   if (!item) {
-    run.pending[id] =
-      e.tool_name === "AskUserQuestion" ? "question" : e.tool_name === "Agent" ? "agent" : "";
+    run.pending[id] = unboundTool(root, e);
     return;
   }
   run.pending[id] = {
@@ -159,10 +170,41 @@ function beginTool(run: Run, root: string, e: Event, id: string, item?: Item) {
   item.status = "pending";
   item.blocker = "check_pending";
   delete item.evidence;
-  if (reconcile(run, root)) delete run.reservation;
+  reconcileTools(run, root);
 }
 
 type Pending = Run["pending"][string] | undefined;
+
+function pendingWrite(run: Run, root: string, info: Pending) {
+  if (!info) return;
+  if (typeof info === "string") return info.startsWith(writePrefix) ? info : undefined;
+  const item = run.items.find((i) => i.id === info.id);
+  if (item?.kind === "write") return writeRef(pathKey(root, item.files[0]));
+}
+
+// Dependencies point backward. One forward pass covers every proof that
+// could change when a writer returns, including ordered edits of the same file.
+function pendingProofs(run: Run, root: string) {
+  const writes = new Set<string>();
+  for (const info of Object.values(run.pending)) {
+    const ref = pendingWrite(run, root, info);
+    if (ref) writes.add(ref);
+  }
+  const deferred = new Set<string>();
+  if (!writes.size) return deferred;
+  for (const item of run.items) {
+    if (
+      item.files.some((file) => writes.has(writeRef(pathKey(root, file)))) ||
+      item.depends.some((id) => deferred.has(id))
+    )
+      deferred.add(item.id);
+  }
+  return deferred;
+}
+
+function reconcileTools(run: Run, root: string) {
+  if (reconcile(run, root, pendingProofs(run, root))) delete run.reservation;
+}
 
 function receiptId(run: Run, e: Event) {
   const current = digest(JSON.stringify([run.session, e.agent_id, e.tool_use_id]));
@@ -211,7 +253,7 @@ function observe(run: Run, root: string, e: Event) {
   delete run.pending[id];
   run.seen.push(id);
   finishTool(run, root, e, id, info, item);
-  if (!Object.keys(run.pending).length && reconcile(run, root)) delete run.reservation;
+  if (!Object.keys(run.pending).length || pendingWrite(run, root, info)) reconcileTools(run, root);
 }
 
 function restricted(run: Run, id: string, e: Event, data: Record<string, unknown>, started?: Item) {
@@ -401,8 +443,8 @@ function nextStep(run: Run, task?: Item) {
   return run.items.find((item) => required.has(item.id) && actionable(run, item));
 }
 
-function keepOpen(task?: Item): Reply {
-  if (!task || task.status === "verified") return {};
+function keepOpen(task?: Item, deferred?: ReadonlySet<string>): Reply {
+  if (!task || (task.status === "verified" && !deferred?.has(task.id))) return {};
   // This veto does not reserve another turn or authorize pending work.
   return {
     decision: "block",
@@ -415,7 +457,7 @@ function decide(run: Run, root: string, e: Event, now: number): Reply {
   const mapped = e.hook_event_name === "TaskCompleted";
   const task = mappedTask(e, run, mapped);
   if (mapped && !task) return {};
-  if (!ready(run, root, e, now, mapped)) return keepOpen(task);
+  if (!ready(run, root, e, now, mapped)) return keepOpen(task, pendingProofs(run, root));
   if (task?.status === "verified") return {};
   const next = nextStep(run, task);
   if (!next) {
@@ -443,7 +485,7 @@ function ready(run: Run, root: string, e: Event, now: number, mapped: boolean) {
     return false;
   }
   if (run.children.length || e.background_tasks?.length || Object.keys(run.pending).length) {
-    checkpoint(run, "pending_work", "waiting");
+    if (!mapped) checkpoint(run, "pending_work", "waiting");
     return false;
   }
   if (reconcile(run, root)) delete run.reservation;

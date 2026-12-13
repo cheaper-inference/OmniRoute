@@ -319,7 +319,7 @@ export function checkScope(run: Run, root: string) {
   }
 }
 
-function pathKey(root: string, file: string) {
+export function pathKey(root: string, file: string) {
   const path = resolve(root, file);
   return process.platform === "win32" ? path.toLowerCase() : path;
 }
@@ -397,11 +397,11 @@ function writeChains(root: string, run: Run) {
   return intact;
 }
 
-export function reconcile(run: Run, root: string) {
+export function reconcile(run: Run, root: string, deferred?: ReadonlySet<string>) {
   let changed = false;
   const chains = writeChains(root, run);
   for (const item of run.items) {
-    if (!item.evidence) continue;
+    if (!item.evidence || deferred?.has(item.id)) continue;
     const current = chains.get(item) ?? item.evidence.revision === revision(root, item);
     const bound = item.evidence.context
       ? item.evidence.context === proofContext(run, item)

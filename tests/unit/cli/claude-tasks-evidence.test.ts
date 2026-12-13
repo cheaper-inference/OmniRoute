@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { Reply } from "../../../bin/cli/claude-tasks/events.ts";
 import { fixture, nodeSummary } from "./_helpers/claudeTaskFixture.ts";
 
 const focused = "node --test spec.js";
@@ -34,17 +35,21 @@ function scenario(t: TestContext, plan = criterion) {
     });
   };
   const shared = join(f.project, "shared.md");
-  const edit = (id: string, content: string) => {
-    const event = {
-      tool_name: "Write",
-      tool_use_id: id,
-      tool_input: { file_path: shared, content },
-    };
+  const beginWrite = (id: string, file: string, content: string, tool_name = "Write") => {
+    const file_path = join(f.project, file);
+    const event = { tool_name, tool_use_id: id, tool_input: { file_path, content } };
     f.event("PreToolUse", event);
-    writeFileSync(shared, content, "utf8");
-    f.event("PostToolUse", { ...event, tool_response: { filePath: shared } });
+    writeFileSync(file_path, content, "utf8");
+    return { ...event, tool_response: { filePath: file_path } };
   };
-  return { ...f, run, tool, shared, edit };
+  const edit = (id: string, content: string) =>
+    f.event("PostToolUse", beginWrite(id, "shared.md", content));
+  const mapTask = (id: string) => {
+    const task = { task_id: "task-" + id, task_subject: "[" + id + "] mapped" };
+    f.event("TaskCreated", task);
+    return () => f.event("TaskCompleted", task);
+  };
+  return { ...f, run, tool, shared, edit, beginWrite, mapTask };
 }
 
 test("A1 a later failure overrides a pass at Stop until a fresh complete pass", (t) => {
@@ -215,6 +220,115 @@ test("A2 a premature mapped task names its prerequisite and reserves only one co
   f.act("cancel");
   assert.equal(f.local().state, "cancelled");
   assert.deepEqual(f.event("Stop"), {});
+});
+
+const overlapping = "Check | check=node --test spec.js | files=spec.js\nUpdate | wrote=spec.js";
+
+function expectVeto(complete: () => Reply) {
+  const veto = complete();
+  assert.equal(veto.decision, "block");
+  assert.equal(veto.continue, false);
+  assert.deepEqual(complete(), veto);
+}
+
+for (const receipt of ["PostToolUse", "PostToolUseFailure"]) {
+  test("A2 a changed check needs a fresh pass after " + receipt, (t) => {
+    const f = scenario(t, overlapping);
+    const complete = f.mapTask("R1");
+    f.run("initial");
+    const before = f.local().items[0];
+    const write = f.beginWrite("update", "spec.js", "changed");
+    expectVeto(complete);
+    assert.deepEqual(f.local().items[0], before);
+    assert.equal(f.local().followUps, 0);
+
+    f.event(receipt, write);
+    const [check, update] = f.local().items;
+    assert.equal(check.status, "stale");
+    assert.equal(update.status, receipt === "PostToolUse" ? "verified" : "blocked");
+    assert.match(f.event("Stop").reason ?? "", /Continue R1/);
+    expectVeto(complete);
+    assert.deepEqual(f.event("Stop"), {});
+    assert.equal(f.local().followUps, 1);
+    f.run("fresh");
+    assert.deepEqual(complete(), {});
+    f.event("Stop");
+    assert.equal(f.local().state, receipt === "PostToolUse" ? "verified" : "blocked");
+    assert.equal(f.local().followUps, 1);
+  });
+}
+
+test("A2 a missing write receipt holds only tasks that depend on the edited file", (t) => {
+  const f = scenario(
+    t,
+    `${overlapping}
+Independent | check=node --test | files=source.ts
+Review | after=R1
+Sign off | after=R4`
+  );
+  const independent = f.mapTask("R3");
+  const signOff = f.mapTask("R5");
+  f.run("focused");
+  f.run("other", nodeSummary(), 0, "node --test");
+  f.act("resume", "--accept=R4");
+  f.act("resume", "--accept=R5");
+  assert.equal(f.local().verified, 4);
+  f.beginWrite("pending", "spec.js", "new contents");
+  f.event("SessionStart", { source: "compact" });
+  expectVeto(signOff);
+  assert.deepEqual(independent(), {});
+  assert.deepEqual(f.event("Stop"), {});
+  assert.equal(f.local().state, "waiting");
+  assert.equal(f.local().pendingTools, 1);
+  assert.equal(f.local().followUps, 0);
+  assert.equal(f.local().verified, 4);
+});
+
+test("A2 a failed write that left the file intact releases the original proof", (t) => {
+  const f = scenario(t, overlapping);
+  const complete = f.mapTask("R1");
+  f.run("initial");
+  const write = { tool_use_id: "same", tool_name: "Edit", tool_input: { file_path: "./spec.js" } };
+  f.event("PreToolUse", write);
+  expectVeto(complete);
+  f.event("PostToolUseFailure", { ...write, error: "Edit failed" });
+  assert.deepEqual(complete(), {});
+  assert.equal(f.local().verified, 1);
+  assert.equal(f.local().followUps, 0);
+});
+
+test("A2 an edit without a write criterion settles before unrelated work finishes", (t) => {
+  const f = scenario(t);
+  const complete = f.mapTask("R1");
+  f.run("initial");
+  const unrelated = f.beginWrite("other", "other.txt", "independent");
+  assert.deepEqual(complete(), {});
+  assert.equal(f.local().state, "active");
+  const edit = f.beginWrite("edit", "source.ts", "new source", "MultiEdit");
+  expectVeto(complete);
+  f.event("PostToolUse", edit);
+  expectVeto(complete);
+  assert.equal(f.local().items[0].status, "stale");
+  assert.equal(f.local().followUps, 0);
+  f.event("PostToolUse", unrelated);
+  assert.match(f.event("Stop").reason ?? "", /Continue R1/);
+  assert.equal(f.local().followUps, 1);
+});
+
+test("A2 a pending ordered edit preserves its predecessor through an unrelated check", (t) => {
+  const f = scenario(t, chain + "\n" + criterion);
+  const complete = f.mapTask("R1");
+  f.edit("create", "draft");
+  const original = f.local().items[0];
+  const update = f.beginWrite("update", "shared.md", "draft and changes");
+  expectVeto(complete);
+  f.run("independent");
+  assert.deepEqual(f.local().items[0], original);
+  f.event("PostToolUse", update);
+  assert.deepEqual(complete(), {});
+  f.event("Stop");
+  assert.equal(f.local().state, "verified");
+  assert.equal(f.local().followUps, 0);
 });
 
 test("A2 ordered writes preserve earlier evidence only for a continuous chain", (t) => {
