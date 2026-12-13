@@ -223,9 +223,6 @@ async function loadFileBackups(backups, toolId, file) {
   return loaded;
 }
 
-// Backups that belong to one saved state are taken one right after the other; an auth.json
-// backup is matched to the config backup nearest in time, within this window.
-const PAIR_WINDOW_MS = 60_000;
 /**
  * The kind of a saved file: for the main file, whether it is connected to OmniRoute; for
  * auth.json, whether it holds an API key. Repeated runs compare against the newest backup
@@ -265,19 +262,16 @@ async function backupState(backups, toolId, profile, docs, current, existing) {
   for (const file of files) await backups.createBackup(toolId, file.path, { at });
 }
 
-/** True when `accepts` holds for the main-file backup taken together with `entry`. */
+/**
+ * True when `accepts` holds for the main-file backup saved together with `entry`, that is,
+ * with the same timestamp (backupState gives one to every file of a state). Without that
+ * backup, for example after rotation removed it, nothing proves which state `entry` came
+ * from, and it is not used.
+ */
 function pairedWith(entry, primaryEntries, accepts) {
   const at = Date.parse(entry.createdAt);
-  let nearest = null;
-  let gap = Infinity;
-  for (const candidate of primaryEntries) {
-    const distance = Math.abs(Date.parse(candidate.createdAt) - at);
-    if (distance < gap) {
-      gap = distance;
-      nearest = candidate;
-    }
-  }
-  return nearest !== null && gap <= PAIR_WINDOW_MS && accepts(nearest.doc);
+  const pair = primaryEntries.find((candidate) => Date.parse(candidate.createdAt) === at);
+  return pair !== undefined && accepts(pair.doc);
 }
 
 /** Writes the other files first and the main file last; see the callers. */

@@ -504,3 +504,48 @@ test("Codex reconnect never takes the user's own key from a desktop-mode backup"
   assert.equal(back.result.missingKey, true);
   assert.equal(fs.existsSync(authPath), false, "the user's own key is not sent to OmniRoute");
 });
+
+test("Codex reconnect ignores a desktop-mode auth backup whose config backup was rotated away", async () => {
+  const home = useTempHome();
+  const configPath = path.join(home, ".codex", "config.toml");
+  const authPath = path.join(home, ".codex", "auth.json");
+  fs.mkdirSync(path.dirname(configPath), { recursive: true });
+  const baseUrl = "http://localhost:20128/v1";
+  fs.writeFileSync(
+    configPath,
+    stringifyToml({
+      model: "gpt-5",
+      model_providers: {
+        omniroute: {
+          name: "OmniRoute",
+          base_url: baseUrl,
+          wire_api: "responses",
+          env_key: "OMNIROUTE_API_KEY",
+          model_catalog_url: `${baseUrl}/models?catalog=codex`,
+        },
+      },
+    })
+  );
+  fs.writeFileSync(authPath, JSON.stringify({ OPENAI_API_KEY: "sk-user-own" }, null, 2));
+  assert.equal((await run("disconnect", "codex")).exitCode, 0);
+  // Five CLI-mode connections without auth.json, each disconnected: backupService keeps five
+  // backups per file, so the desktop config backup is rotated away and its auth.json stays.
+  fs.rmSync(authPath);
+  for (let i = 0; i < 5; i++) {
+    fs.writeFileSync(
+      configPath,
+      stringifyToml({
+        model: `cx/model-${i}`,
+        model_provider: "omniroute",
+        model_providers: { omniroute: CODEX_PROVIDER },
+      })
+    );
+    assert.equal((await run("disconnect", "codex")).exitCode, 0);
+  }
+
+  const back = await run("reconnect", "codex");
+
+  assert.equal(back.exitCode, 0);
+  assert.equal(back.result.missingKey, true);
+  assert.equal(fs.existsSync(authPath), false, "the user's own key is not sent to OmniRoute");
+});
