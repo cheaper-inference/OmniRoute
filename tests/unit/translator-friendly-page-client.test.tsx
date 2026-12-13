@@ -148,6 +148,7 @@ vi.mock("@/app/(dashboard)/dashboard/translator/components/TranslateTab", () => 
     forceOpenAdvancedSlug,
     onAdvancedSlugChange,
     onSeeTranslatedJson,
+    onInputChange,
   }: {
     forceOpenAdvancedSlug?: string | null;
     onAdvancedSlugChange?: (slug: string | null) => void;
@@ -164,6 +165,11 @@ vi.mock("@/app/(dashboard)/dashboard/translator/components/TranslateTab", () => 
         type="button"
         data-testid="see-translated-json"
         onClick={() => onSeeTranslatedJson?.()}
+      />
+      <button
+        type="button"
+        data-testid="edit-draft"
+        onClick={() => onInputChange?.("edited after the run")}
       />
     </div>
   ),
@@ -195,12 +201,14 @@ vi.mock("@/app/(dashboard)/dashboard/translator/components/advanced/RawJsonPanel
     seed,
   }: {
     forceOpen?: boolean;
-    seed?: { input: string; output: string } | null;
+    seed?: { input: string; output: string; sourceFormat: string } | null;
   }) => (
     <div
       data-testid="raw-json-panel"
       data-force-open={String(forceOpen ?? false)}
+      data-seed-input={seed?.input ?? ""}
       data-seed-output={seed?.output ?? ""}
+      data-seed-source={seed?.sourceFormat ?? ""}
     />
   ),
 }));
@@ -282,14 +290,19 @@ describe("TranslatorPageClient", () => {
 
   it("KEA-10222: see translated JSON hands the kept translation to the Raw JSON panel", async () => {
     // A send that failed keeps the translated request; the panel must open on it, not empty.
+    // Detection failed (detected: null) and the draft was edited after the run: the panel still
+    // gets the request the run translated, with the source the user selected.
+    const request =
+      '{\n  "messages": [\n    {\n      "role": "user",\n      "content": "hi"\n    }\n  ]\n}';
     sessionMock.result = {
       ...sessionMock.idle,
-      detected: "openai",
+      detected: null,
       target: "openai",
       status: "error",
       translatedJson: '{"messages":[]}',
       pipelinePath: "passthrough",
       errorMessage: "No active connection found for provider: openai. Available connections: 0",
+      request: { source: "openai", json: request },
     };
     const container = makeContainer();
     await mount(<TranslatorPageClient />, container);
@@ -297,10 +310,15 @@ describe("TranslatorPageClient", () => {
     expect(panel()?.getAttribute("data-seed-output")).toBe("");
 
     await act(async () => {
+      (container.querySelector('[data-testid="edit-draft"]') as HTMLElement).click();
+    });
+    await act(async () => {
       (container.querySelector('[data-testid="see-translated-json"]') as HTMLElement).click();
     });
 
     expect(panel()?.getAttribute("data-seed-output")).toBe('{"messages":[]}');
+    expect(panel()?.getAttribute("data-seed-input")).toBe(request);
+    expect(panel()?.getAttribute("data-seed-source")).toBe("openai");
   });
 
   it("renders smoke — default tab=translate shows TranslateTab and AdvancedSection", async () => {
