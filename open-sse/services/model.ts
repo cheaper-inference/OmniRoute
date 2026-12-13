@@ -1,5 +1,6 @@
 import { hasUnsafeModelIdSyntax } from "../utils/modelIdSafety.ts";
 import { PROVIDER_ID_TO_ALIAS, PROVIDER_MODELS } from "../config/providerModels.ts";
+import { getRegistryEntry } from "../config/providerRegistry.ts";
 import { GPT_6_2_MODEL_IDS, splitGpt62ReasoningSelector } from "../config/gpt62Models.ts";
 import { ALIAS_TO_PROVIDER_ID, resolveProviderAlias } from "./providerAlias.ts";
 import { resolveWildcardAlias } from "./wildcardRouter.ts";
@@ -793,24 +794,22 @@ async function resolveModelByProviderInference(modelId: string, extendedContext:
     };
   }
 
-  // Canonicalize candidates (deduplicate alias providers pointing to the same provider ID).
-  // agy-acp is a distinct provider that serves the same family catalog, so it counts as
-  // antigravity for the ambiguity answer but stays its own id when it is the active one.
-  const canonicalCandidateId = (p: string) => {
-    const resolved = resolveProviderAlias(p);
-    return resolved === "agy-acp" ? "antigravity" : resolved;
-  };
-  const AGY_FAMILY_RANK: Record<string, number> = { antigravity: 0, agy: 1, "agy-acp": 2 };
-  const canonicalCandidates = Array.from(
-    new Set(candidatesToUse.map(canonicalCandidateId).filter((p): p is string => p !== null))
+  // Canonicalize candidates (deduplicate alias providers pointing to the same provider ID)
+  const eligible = new Set(
+    candidatesToUse.map((p) => resolveProviderAlias(p)).filter((p): p is string => p !== null)
   );
+
+  // An inactive alternate transport must not turn an otherwise unambiguous
+  // bare model into a tie. Keep active transports in registry order for failover.
+  const canonicalCandidates = [...eligible].filter((provider) => {
+    const sibling = getRegistryEntry(provider)?.inactiveCatalogSibling;
+    return !sibling || !eligible.has(sibling) || activeProviders?.has(provider);
+  });
 
   // Filter candidates by active connections configured in the database
   let activeCandidates: string[] = [];
   if (activeProviders && activeProviders.size > 0) {
-    activeCandidates = Array.from(new Set(candidatesToUse.map((p) => resolveProviderAlias(p) ?? p)))
-      .filter((p) => activeProviders.has(p))
-      .sort((a, b) => (AGY_FAMILY_RANK[a] ?? 9) - (AGY_FAMILY_RANK[b] ?? 9));
+    activeCandidates = canonicalCandidates.filter((p) => activeProviders.has(p));
   }
 
   // An authoritative active live catalog excluded at least one static

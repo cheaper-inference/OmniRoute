@@ -17,6 +17,7 @@ import {
 export const agyAcpProvider: RegistryEntry = {
   id: "agy-acp",
   alias: "agy-acp",
+  inactiveCatalogSibling: "antigravity",
   format: "antigravity",
   executor: "antigravity",
   baseUrls: [...ANTIGRAVITY_GENERATION_BASE_URLS],
