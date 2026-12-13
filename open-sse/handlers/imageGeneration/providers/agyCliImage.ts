@@ -35,11 +35,24 @@ export function buildAgyImagePrompt(userPrompt: string, outPath: string, size?: 
   ].join(" ");
 }
 
-export function isAgyRasterImageBuffer(buf: Buffer): boolean {
+function hasRasterSignature(buf: Buffer): boolean {
   return (
     (buf.length >= 8 && buf.subarray(0, 8).equals(PNG_MAGIC)) ||
     (buf.length >= 3 && buf.subarray(0, 3).equals(JPEG_MAGIC))
   );
+}
+
+export async function isAgyRasterImageBuffer(buf: Buffer): Promise<boolean> {
+  if (!hasRasterSignature(buf) || buf.length > MAX_IMAGE_BYTES) return false;
+  try {
+    const { default: sharp } = await import("sharp");
+    // Metadata alone can succeed for a truncated file. Decode all pixels before
+    // returning the original bytes, bounded even for a highly compressed image.
+    await sharp(buf, { limitInputPixels: 16_777_216, failOn: "warning" }).stats();
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 async function readImageOutput(workspace: string): Promise<Buffer> {
@@ -55,7 +68,7 @@ async function readImageOutput(workspace: string): Promise<Buffer> {
     }
     const bytes = Buffer.alloc(stat.size);
     const { bytesRead } = await file.read(bytes);
-    if (bytesRead !== stat.size || !isAgyRasterImageBuffer(bytes))
+    if (bytesRead !== stat.size || !(await isAgyRasterImageBuffer(bytes)))
       throw new Error("Invalid raster");
     return bytes;
   } finally {
@@ -73,7 +86,7 @@ function normalizePositiveInt(value: unknown, fallback: number, max?: number): n
 function resolveTimeoutMs(rawTimeout: unknown): number {
   return normalizePositiveInt(
     rawTimeout,
-    normalizePositiveInt(process.env.AGY_IMG_TIMEOUT_MS, DEFAULT_TIMEOUT_MS),
+    normalizePositiveInt(process.env.AGY_IMG_TIMEOUT_MS, DEFAULT_TIMEOUT_MS, MAX_TIMEOUT_MS),
     MAX_TIMEOUT_MS
   );
 }
