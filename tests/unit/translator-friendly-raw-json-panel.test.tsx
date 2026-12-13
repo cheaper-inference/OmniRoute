@@ -454,6 +454,50 @@ describe("RawJsonPanel", () => {
     }
   });
 
+  it("KEA-10222: restoring the seeded input after an edit detects again", async () => {
+    // Once edited, the input is the user's again: going back to the exact seed text must not keep
+    // the format detected for the edit (Gemini here) on an OpenAI-shaped request.
+    const mockFetch = vi.fn(async (_url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? "{}")) as { body?: Record<string, unknown> };
+      return Response.json({ success: true, format: body.body?.contents ? "gemini" : "openai" });
+    });
+    vi.stubGlobal("fetch", mockFetch);
+    try {
+      const { default: RawJsonPanel } =
+        await import("@/app/(dashboard)/dashboard/translator/components/advanced/RawJsonPanel");
+      const container = makeContainer();
+      const root = mountRoot(container);
+      await act(async () => {
+        root.render(<RawJsonPanel defaultOpen={true} seed={claudeRunSeed} />);
+      });
+      const inputEditor = Array.from(
+        container.querySelectorAll<HTMLTextAreaElement>("[data-testid='monaco-editor']")
+      ).find((e) => e.getAttribute("data-readonly") === "false") as HTMLTextAreaElement;
+      const typeInput = (text: string) =>
+        act(async () => {
+          const setValue = Object.getOwnPropertyDescriptor(
+            window.HTMLTextAreaElement.prototype,
+            "value"
+          )?.set;
+          setValue?.call(inputEditor, text);
+          inputEditor.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+      const sourceSelect = () =>
+        container.querySelectorAll<HTMLSelectElement>("[data-testid='select']")[0];
+
+      await typeInput('{"contents":[{"role":"user","parts":[{"text":"hi"}]}]}');
+      await pastDetectDebounce();
+      expect(sourceSelect()?.value).toBe("gemini");
+
+      await typeInput(claudeRunSeed.input);
+      await pastDetectDebounce();
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+      expect(sourceSelect()?.value).toBe("openai");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("swap formats button is rendered", async () => {
     const { default: RawJsonPanel } =
       await import("@/app/(dashboard)/dashboard/translator/components/advanced/RawJsonPanel");

@@ -7,7 +7,7 @@ import Notice from "@/shared/components/Notice";
 import { Spinner } from "@/shared/components/Loading";
 import { cn } from "@/shared/utils/cn";
 
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Card, Button, Select, Badge } from "@/shared/components";
 import Collapsible from "@/shared/components/Collapsible";
@@ -101,6 +101,8 @@ export default function RawJsonPanel({
   const [detecting, setDetecting] = useState(false);
   const [activeTemplate, setActiveTemplate] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // KEA-10222: true while the input is still the untouched seeded request (see auto-detect below).
+  const seedUntouched = useRef(seed != null);
 
   const templates = useMemo(() => getExampleTemplates(t), [t]);
 
@@ -132,8 +134,12 @@ export default function RawJsonPanel({
 
   useEffect(() => {
     // KEA-10222: the seeded request keeps the source format of the run that translated it (wrapped
-    // free text would detect as OpenAI). Detection resumes once the user edits the input.
-    if (seed && inputContent === seed.input) return;
+    // free text would detect as OpenAI). Detection resumes once the user edits the input, and stays
+    // on even if the edit later returns to the seed text.
+    if (seedUntouched.current) {
+      if (seed && inputContent === seed.input) return;
+      seedUntouched.current = false;
+    }
     const timer = setTimeout(() => {
       detectFormatFromInput(inputContent);
     }, 600);
