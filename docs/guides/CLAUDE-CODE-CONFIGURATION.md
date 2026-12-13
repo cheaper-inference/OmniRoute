@@ -321,11 +321,15 @@ v2.1.219+ and `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Only `claude*` /
 model IDs (e.g. `claude-opus-4-8`), so when both the Claude Code (`cc/…`) and
 Claude (`claude/…`) providers are connected the bare id matches two routes and
 OmniRoute refuses to guess. Fix it either way: pin a prefixed id with
-`ANTHROPIC_MODEL=cc/claude-opus-4-8`, or enable **Prefer Claude Code for
-unprefixed Claude models** — the toggle on the Claude provider page, or
+`ANTHROPIC_MODEL=cc/claude-opus-4-8`, or turn on **Claude Code default** — the
+toggle on the Claude Code provider page, or
 `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (default off;
 see [Environment](../reference/ENVIRONMENT.md)) — which routes bare `claude-*`
-IDs to Claude Code instead. Explicit provider prefixes always win.
+IDs to Claude Code instead. Explicit provider prefixes always win. With neither
+connected, a hyphenated id such as `claude-sonnet-4-6` also matches the dotted
+form other providers list (`claude-sonnet-4.6`): one active provider serving it
+gets the request, and when several do, Anthropic gets it if it is one of them
+([how a bare model id picks its provider](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider)).
 
 **"auto mode … this session isn't eligible" (classifier requests billed)** — in
 auto mode Claude Code asks the server to review actions inside its own model

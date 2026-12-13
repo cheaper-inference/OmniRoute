@@ -38,7 +38,7 @@ Comparáid oibiachtúil gné vs ródairí foinse oscailte AI coitianta.
 
 ## Nuair a roghnú OmniRoute
 
-- Tá tú féin-óstach agus ba mhaith leat** clúdach soláthraí uasta** (423 soláthraí, 50 le rochtain saor in aisce)
+- Tá tú féin-óstach agus ba mhaith leat** clúdach soláthraí uasta** (477 soláthraí, 50 le rochtain saor in aisce)
 - Ní mór duit a** freastalaí MCP ionsuite** ( uirlisí LLM, cuimhne, scileanna nochta mar uirlisí)
 - Ní mór duit** prótacal A2A** le haghaidh sreafaí oibre gníomhaire-go-ghníomhaire
 - Ba mhaith leat** stealth méarloirg** (JA3/JA4) chun braite trí CAPTCHAs in aghaidh an tsrutha a sheachaint

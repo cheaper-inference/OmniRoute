@@ -13,7 +13,7 @@ Den tillhandahåller en enda OpenAI-kompatibel slutpunkt (`/v1/*`) och dirigerar
 
 Huvudfunktioner:
 
-- OpenAI-kompatibelt API för CLI/verktyg (423 leverantörer, 159 exekveringsmoduler)
+- OpenAI-kompatibelt API för CLI/verktyg (477 leverantörer, 159 exekveringsmoduler)
 - Översättning av förfrågningar/svar mellan leverantörsformat
 - Reservlösning med modellkombinationer (sekvens med flera modeller)
 - Strukturerade kombinationssteg (`provider + model + connection`) med körningsordning vid runtime via `compositeTiers`

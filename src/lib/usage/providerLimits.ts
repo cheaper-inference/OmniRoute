@@ -5,6 +5,7 @@ import {
 import { syncCodexWorkspaceInfoIfNeeded } from "@/lib/usage/codexWorkspaceSync";
 import { syncCodexPlanFromUsage } from "@/lib/usage/codexPlanSync";
 import { isCompleteUsageReading } from "@/lib/usage/usageReading";
+import { normalizeBankedResetExpirations } from "@/shared/utils/bankedResetExpirations";
 import {
   captureCodexConnectionFence,
   runWithCodexConnectionFence,
@@ -45,6 +46,11 @@ import {
 import { getMachineId } from "@/shared/utils/machine";
 import { supportsProviderQuota } from "@/shared/utils/providerQuotaVisibility";
 import { mergeProviderLimitsCacheEntry, toProviderLimitsCacheEntry } from "./providerLimitsCache";
+import {
+  buildCodexResetCreditHeaders,
+  fetchCodexResetCreditList,
+  parseAvailableResetCredits,
+} from "./codexResetCreditList";
 import { getCredentialRefreshExecutor } from "@omniroute/open-sse/executors/credential.ts";
 import { getUsageForProvider } from "@omniroute/open-sse/services/usage.ts";
 import {
@@ -62,6 +68,7 @@ import {
   extractAntigravityProjectIdFromPayload,
   getStoredAntigravityProjectId,
 } from "@omniroute/open-sse/services/antigravityProjectPersist.ts";
+import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
 import { onUsageRecorded } from "./usageEvents";
 import { getProviderLimitsDisplayMap } from "./quotaDisplay";
@@ -1000,6 +1007,37 @@ async function apiKeyUnchangedSinceRead(connection: ProviderConnectionLike): Pro
   return stored?.apiKey === (connection as { apiKey?: string }).apiKey;
 }
 
+async function addCodexResetCreditExpirations(
+  connection: ProviderConnectionLike,
+  usage: JsonRecord,
+  proxyConfig: unknown
+): Promise<void> {
+  const { accessToken, providerSpecificData } = connection;
+  const count = usage.bankedResetCredits;
+  if (!accessToken || typeof count !== "number" || !(count > 0)) return;
+
+  try {
+    const headers = buildCodexResetCreditHeaders(accessToken, providerSpecificData);
+    const response: Response = await runWithProxyContext(proxyConfig, () =>
+      fetchCodexResetCreditList(headers)
+    );
+    if (!response.ok) {
+      await response.body?.cancel();
+      console.warn("[ProviderLimits] Codex reset-credit list returned HTTP %d", response.status);
+      return;
+    }
+
+    const { credits } = parseAvailableResetCredits(await response.json());
+    const expirations = normalizeBankedResetExpirations(credits.map((credit) => credit.expiresAt));
+    if (expirations) usage.bankedResetExpirations = expirations;
+  } catch (error) {
+    console.warn(
+      "[ProviderLimits] Codex reset-credit list failed: %s",
+      sanitizeErrorMessage(error)
+    );
+  }
+}
+
 export async function fetchLiveProviderLimits(connectionId: string): Promise<{
   connection: ProviderConnectionLike;
   usage: JsonRecord;
@@ -1035,13 +1073,17 @@ async function fetchLiveProviderLimitsWithOptions(
     // mirroring the OAuth branch below (proxyInfo?.proxy ?? null). Without this, API-key
     // usage egresses on the host IP, ignoring the connection's assigned proxy.
     const apiKeyProxy = await resolveProxyForConnection(connectionId);
+    const proxyConfig = apiKeyProxy?.proxy ?? null;
     const usage = sanitizeUsageQuotasForProvider(
       connection.provider,
-      (await runWithProxyContext(apiKeyProxy?.proxy ?? null, () =>
+      (await runWithProxyContext(proxyConfig, () =>
         getUsageForProvider(connection as unknown as JsonRecord, { ...options, includePlan: true })
       )) as JsonRecord,
       await refreshLiveModelIds(connection.provider)
     );
+    if (options.includeResetCredits && connection.provider === "codex") {
+      await addCodexResetCreditExpirations(connection, usage, proxyConfig);
+    }
     // A key edit during the fetch makes this reading the old key's: it must not refill the quota
     // cache or write a snapshot for the new key. The write follows the check with no I/O between.
     const keyUnchanged = await apiKeyUnchangedSinceRead(connection);
@@ -1136,10 +1178,10 @@ async function fetchLiveProviderLimitsWithOptions(
         await fetchAndSeedClaudeResetCreditUsage(conn.id, conn.accessToken);
       }
       connection = conn;
-      return { usage: usageData };
+      return { usage: usageData, proxyConfig };
     });
 
-  let result: { usage: JsonRecord };
+  let result: { usage: JsonRecord; proxyConfig: unknown };
   const proxyConfig = proxyInfo?.proxy || null;
   const failClosedOnProxyFailure = shouldFailClosedForProviderLimitsProxy(connection, proxyInfo);
 
@@ -1195,6 +1237,11 @@ async function fetchLiveProviderLimitsWithOptions(
       result.usage.message
     );
     result = await fetchUsageWithContext(null);
+  }
+
+  // Keep proxy failures on the optional list separate from the finished usage request.
+  if (options.includeResetCredits && connection.provider === "codex") {
+    await addCodexResetCreditExpirations(connection, result.usage, result.proxyConfig);
   }
 
   return runWithCodexConnectionFence(codexFence, async () => {

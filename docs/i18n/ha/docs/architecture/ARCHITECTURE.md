@@ -13,7 +13,7 @@ Yana samar da endpoint guda ɗaya mai dacewa da OpenAI (`/v1/*`), kuma yana rarr
 
 Manyan abubuwan da yake iya yi:
 
-- Fannin API mai dacewa da OpenAI don CLI/kayan aiki (masu samarwa 423, ƙwayoyin executor 159)
+- Fannin API mai dacewa da OpenAI don CLI/kayan aiki (masu samarwa 477, ƙwayoyin executor 159)
 - Fassara buƙatu/amsa tsakanin tsarin masu samarwa daban-daban
 - Madadin haɗin model (jerin model da yawa)
 - Matakan haɗi tsararru (`provider + model + connection`) tare da tsara su a lokacin aiki ta `compositeTiers`

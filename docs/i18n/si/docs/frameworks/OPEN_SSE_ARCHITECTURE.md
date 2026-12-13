@@ -490,7 +490,7 @@ createResponsesApiTransformStream(): TransformStream
 
 | ගොනුව                         | අරමුණ                                                  |
 | ----------------------------- | ------------------------------------------------------ |
-| `providerRegistry.ts`         | 423 සපයන්නන්ගේ නාමාවලිය හරහා කතාබස්-ආකෘති රෙජිස්ට්‍රිය |
+| `providerRegistry.ts`         | 477 සපයන්නන්ගේ නාමාවලිය හරහා කතාබස්-ආකෘති රෙජිස්ට්‍රිය |
 | `providerModels.ts`           | ආකෘති අන්වර්ථ, ආකෘති සිතියම්කරණය                       |
 | `constants.ts`                | කල් ඉකුත්වීම්, සීමාවන්, තත්ව කේත                       |
 | `defaultThinkingSignature.ts` | පෙරනිමි Claude චින්තන අත්සන                            |

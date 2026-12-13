@@ -490,7 +490,7 @@ createResponsesApiTransformStream(): TransformStream
 
 | 文件                          | 目的                           |
 | ----------------------------- | ------------------------------ |
-| `providerRegistry.ts`         | 423 提供者目錄上的聊天模型註冊 |
+| `providerRegistry.ts`         | 477 提供者目錄上的聊天模型註冊 |
 | `providerModels.ts`           | 模型別名、格式映射             |
 | `constants.ts`                | 逾時、限制、狀態代碼           |
 | `defaultThinkingSignature.ts` | 預設Claude思維簽名             |

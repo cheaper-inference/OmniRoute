@@ -38,7 +38,7 @@ Ntụle ebumnuche vs ndị na-anya ụzọ AI mepere emepe ama ama.
 
 ## Mgbe ịhọrọ OmniRoute
 
-- Ị na-elekọta onwe gị ma chọọ** mkpuchi onye na-eweta kacha** (ndị na-enye 423, 50 nwere ohere efu)
+- Ị na-elekọta onwe gị ma chọọ** mkpuchi onye na-eweta kacha** (ndị na-enye 477, 50 nwere ohere efu)
 - Ị chọrọ a** ihe nkesa MCP arụnyere n'ime ya** (ngwaọrụ LLM, ebe nchekwa, nka ekpughere dị ka ngwaọrụ)
 - Ị chọrọ**A2A protocol** maka ndị nnọchi anya ọrụ na-arụ ọrụ
 - Ị chọrọ** stealth mkpịsị aka mkpịsị aka** (JA3/JA4) iji zere nchọta site n'elu CAPTCHAs

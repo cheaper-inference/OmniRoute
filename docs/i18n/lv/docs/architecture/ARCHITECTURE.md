@@ -13,7 +13,7 @@ Tas nodrošina vienu ar OpenAI saderīgu galapunktu (`/v1/*`) un maršrutē datp
 
 Galvenās iespējas:
 
-- Ar OpenAI saderīga API virsma CLI/rīkiem (423 pakalpojumu sniedzēji, 159 izpildītāja moduļi)
+- Ar OpenAI saderīga API virsma CLI/rīkiem (477 pakalpojumu sniedzēji, 159 izpildītāja moduļi)
 - Pieprasījumu/atbilžu tulkošana starp pakalpojumu sniedzēju formātiem
 - Modeļu kombinācijas atkāpšanās (vairāku modeļu secība)
 - Strukturēti kombinācijas soļi (`provider + model + connection`) ar izpildlaika secības noteikšanu, izmantojot `compositeTiers`

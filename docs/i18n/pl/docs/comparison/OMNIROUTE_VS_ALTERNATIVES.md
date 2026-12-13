@@ -38,7 +38,7 @@ Obiektywne porównanie funkcji z popularnymi routerami AI typu open source.
 
 ## Kiedy wybrać OmniRoute
 
-- Jesteś gospodarzem i chcesz** maksymalny zasięg dostawcy** (423 dostawców, 50 z bezpłatnym dostępem)
+- Jesteś gospodarzem i chcesz** maksymalny zasięg dostawcy** (477 dostawców, 50 z bezpłatnym dostępem)
 - Potrzebujesz** wbudowany serwer MCP** (narzędzia LLM, pamięć, umiejętności eksponowane jako narzędzia)
 - Potrzebujesz** protokół A2A** dla przepływów pracy między agentami
 - Chcesz** ukrywanie odcisków palców** (JA3/JA4), aby uniknąć wykrycia przez nadrzędny CAPTCHAs
