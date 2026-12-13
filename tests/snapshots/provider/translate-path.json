@@ -527,8 +527,8 @@
       }
     },
     "url": {
-      "nonStream": "https://api.alltokens.cc/v1/chat/completions",
-      "stream": "https://api.alltokens.cc/v1/chat/completions"
+      "nonStream": "https://alltokens.cc/v1/chat/completions",
+      "stream": "https://alltokens.cc/v1/chat/completions"
     }
   },
   "amazon-nova": {
