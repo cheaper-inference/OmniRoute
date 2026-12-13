@@ -4,9 +4,7 @@
 
 ---
 
-Овај документ бележи одлуку о имплементацији за
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854). Јавни производи су
-представљени као четири породице провајдера. Регион је податак о вези, а не засебан производ.
+Овај документ бележи одлуку о примени за [издање #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854). Јавни производи су представљени као четири породице добављача. Регион су подаци о вези, а не посебан производ.
 
 ## Одлука
 
@@ -28,15 +26,14 @@ DashScope-ом током извршавања, али остају засебн
 
 ## Матрица крајњих тачака
 
-| Породица провајдера     | `global-sg`                                                              | `china-beijing`                                                      | Формат протокола |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ---------------- |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI           |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic        |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI           |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI           |
+| Породица провајдера     | `global-sg`                                                              | `china-beijing`                                                      | Формат жице |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ----------- |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic   |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI      |
 
-API кључ и крајња тачка морају припадати истом производу и региону. Избор региона мења
-унапред подешену крајњу тачку која се користи за валидацију и уобичајене захтеве.
+Кључ API и крајња тачка морају припадати истом производу и региону. Избор региона мења унапред подешену крајњу тачку коју користе валидација и нормални захтеви.
 
 ## Уговор везе
 

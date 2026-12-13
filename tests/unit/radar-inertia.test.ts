@@ -1,30 +1,4 @@
-/**
- * tests/unit/radar-inertia.test.ts
- *
- * THE canonical "flag off ⇒ zero behavioral delta" regression guard for Radar.
- *
- * Radar (docs/frameworks/RADAR.md) is an optional add-on gated by the
- * `RADAR_ENABLED` feature flag (default off). This file is the single place
- * that asserts, end to end, that a vanilla install with the flag off is
- * byte-identical to an install that never heard of Radar:
- *
- *   1. The three `/api/radar/*` routes return 404 (surface doesn't exist).
- *   2. The flag's resolved value is "false" with no DB override present.
- *   3. `getRadarCatalog()` returns exactly the static baseline — same count,
- *      same entries, every entry tagged `origin: "baseline"` — and never
- *      reads the feed cache.
- *   4. `computeFreeModelTotals()` (the pre-existing, Radar-unaware free-tier
- *      aggregator) returns the exact same numbers with the Radar module
- *      imported alongside it, proving Radar does not mutate the shared
- *      `FREE_MODEL_BUDGETS` baseline or its derived totals.
- *
- * Individual behaviors already have narrower coverage elsewhere (Tasks
- * 2.1–2.5: radar-flag-default, radar-db, radar-sync, radar-apply-feed,
- * radar-api-routes, radar-page-state). This file does not re-derive those —
- * it is the ONE place that asserts the combined "zero delta" claim, with
- * concrete hardcoded totals so a future accidental baseline mutation (in
- * this branch or a later one) fails loudly here even if nothing else does.
- */
+/** Radar screens default on. Feed downloads and overlays require opt-in. */
 
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -41,15 +15,19 @@ import path from "node:path";
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-radar-inertia-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
 process.env.STORAGE_ENCRYPTION_KEY = "test-encryption-key-for-radar-inertia-tests-32b!";
+process.env.INITIAL_PASSWORD = "radar-inertia-auth-required";
 delete process.env.RADAR_ENABLED;
 
 const core = await import("../../src/lib/db/core.ts");
 const { clearAllFeatureFlagOverrides } = await import("../../src/lib/db/featureFlags.ts");
 const { isFeatureFlagEnabled, resolveAllFeatureFlags } =
   await import("../../src/shared/utils/featureFlags.ts");
-const { FREE_MODEL_BUDGETS, computeFreeModelTotals } =
+const { FREE_MODEL_BUDGETS, computeFreeModelTotals, computePublicFreeHeadline } =
   await import("../../open-sse/config/freeModelCatalog.ts");
+const headlineBeforeRadar = computePublicFreeHeadline();
 const { getRadarCatalog, baselineToMergedEntries } = await import("../../src/lib/radar/index.ts");
+const { syncRadar } = await import("../../src/lib/radar/sync.ts");
+const { initRadarSyncScheduler } = await import("../../src/lib/radar/scheduler.ts");
 
 function resetState() {
   core.resetDbInstance();
@@ -77,9 +55,10 @@ function mockPostRequest(url: string, body?: unknown): Request {
   });
 }
 
-test("Radar inertia — flag off means zero behavioral delta", async (t) => {
-  await t.test("all three /api/radar/* routes return 404 when the flag is off", async () => {
+test("Radar inertia with and without access to the screens", async (t) => {
+  await t.test("Radar routes return 404 when the flag is off", async () => {
     resetState();
+    process.env.RADAR_ENABLED = "false";
 
     const { GET: catalogGet } = await import("../../src/app/api/radar/catalog/route.ts");
     const { POST: syncPost } = await import("../../src/app/api/radar/sync/route.ts");
@@ -95,6 +74,37 @@ test("Radar inertia — flag off means zero behavioral delta", async (t) => {
       mockPostRequest("http://localhost:20128/api/radar/settings", { optIn: true })
     );
     assert.equal(settingsRes.status, 404, "POST /api/radar/settings must 404 when disabled");
+
+    const { GET: promotionsGet } = await import("../../src/app/api/radar/promotions/route.ts");
+    const { POST: promotionsSync } =
+      await import("../../src/app/api/radar/promotions/sync/route.ts");
+    const promotionsRes = await promotionsGet(
+      mockGetRequest("http://localhost:20128/api/radar/promotions")
+    );
+    assert.equal(promotionsRes.status, 404, "GET /api/radar/promotions must 404 when disabled");
+
+    const promotionsSyncRes = await promotionsSync(
+      mockPostRequest("http://localhost:20128/api/radar/promotions/sync")
+    );
+    assert.equal(
+      promotionsSyncRes.status,
+      404,
+      "POST /api/radar/promotions/sync must 404 when disabled"
+    );
+
+    const { POST: starStart } = await import("../../src/app/api/radar/star/start/route.ts");
+    const { POST: starPoll } = await import("../../src/app/api/radar/star/poll/route.ts");
+    const { POST: starRecheck } = await import("../../src/app/api/radar/star/recheck/route.ts");
+    const { DELETE: starDelete } = await import("../../src/app/api/radar/star/route.ts");
+    const starUrl = "http://localhost:20128/api/radar/star";
+    for (const [handler, request] of [
+      [starStart, mockPostRequest(starUrl + "/start")],
+      [starPoll, mockPostRequest(starUrl + "/poll")],
+      [starRecheck, mockPostRequest(starUrl + "/recheck")],
+      [starDelete, new Request(starUrl, { method: "DELETE" })],
+    ] as const) {
+      assert.equal((await handler(request)).status, 404, request.url);
+    }
 
     // Paste-key activation UI: the new page.tsx form submits optIn+supporterKey
     // together in one POST. Same 404-before-anything-else gate must apply to
@@ -113,21 +123,21 @@ test("Radar inertia — flag off means zero behavioral delta", async (t) => {
     );
   });
 
-  await t.test("RADAR_ENABLED resolves to 'false' with no DB override", () => {
+  await t.test("RADAR_ENABLED resolves to 'true' with no override", () => {
     resetState();
 
     assert.equal(
       isFeatureFlagEnabled("RADAR_ENABLED"),
-      false,
-      "RADAR_ENABLED must resolve to disabled by default"
+      true,
+      "RADAR_ENABLED must resolve to enabled by default"
     );
 
     const resolved = resolveAllFeatureFlags().find((f) => f.key === "RADAR_ENABLED");
     assert.ok(resolved, "RADAR_ENABLED must be a registered feature flag definition");
     assert.equal(
       resolved!.effectiveValue,
-      "false",
-      "RADAR_ENABLED effective value must be 'false' with no override present"
+      "true",
+      "RADAR_ENABLED effective value must be 'true' with no override present"
     );
     assert.equal(
       resolved!.source,
@@ -136,8 +146,24 @@ test("Radar inertia — flag off means zero behavioral delta", async (t) => {
     );
   });
 
+  await t.test("without opt-in, sync makes no fetch and boot creates no timer", async () => {
+    resetState();
+
+    let fetchCalls = 0;
+    const result = await syncRadar({
+      fetch: async () => {
+        fetchCalls += 1;
+        return new Response("");
+      },
+    });
+
+    assert.deepEqual(result, { status: "opt_out" });
+    assert.equal(fetchCalls, 0);
+    assert.equal(initRadarSyncScheduler(), false);
+  });
+
   await t.test(
-    "getRadarCatalog() returns exactly the baseline — same count, all origin:baseline, cache never read",
+    "without opt-in, getRadarCatalog() returns exactly the baseline and skips the cache",
     () => {
       resetState();
 
@@ -145,7 +171,7 @@ test("Radar inertia — flag off means zero behavioral delta", async (t) => {
       const result = getRadarCatalog({
         getCache: () => {
           cacheReadCount += 1;
-          throw new Error("cache must not be read when the flag is off");
+          throw new Error("cache must not be read without opt-in");
         },
       });
 
@@ -234,7 +260,7 @@ test("Radar inertia — flag off means zero behavioral delta", async (t) => {
         "headline deve descrever a capacidade mensal"
       );
 
-      // Re-running getRadarCatalog() (flag off) must not perturb the totals either.
+      // Reading the catalog before opt-in leaves both headline calculations unchanged.
       getRadarCatalog();
       const totalsAfter = computeFreeModelTotals();
       assert.deepEqual(
@@ -242,6 +268,7 @@ test("Radar inertia — flag off means zero behavioral delta", async (t) => {
         totals,
         "computeFreeModelTotals() must be idempotent across a getRadarCatalog() call"
       );
+      assert.deepEqual(computePublicFreeHeadline(), headlineBeforeRadar);
     }
   );
 });

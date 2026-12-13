@@ -150,6 +150,32 @@ function emptyTreeCommit() {
   return commit.stdout.trim();
 }
 
+function detachedSnapshotCommit() {
+  const result = spawnSync(
+    "git",
+    [
+      "-C",
+      REPO_ROOT,
+      "commit-tree",
+      gitObjectId("HEAD^{tree}"),
+      "-m",
+      "provenance fixture: matching snapshot without candidate ancestry",
+    ],
+    {
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        GIT_AUTHOR_NAME: "provenance-fixture",
+        GIT_AUTHOR_EMAIL: "provenance-fixture@example.invalid",
+        GIT_COMMITTER_NAME: "provenance-fixture",
+        GIT_COMMITTER_EMAIL: "provenance-fixture@example.invalid",
+      },
+    }
+  );
+  assert.equal(result.status, 0, result.stderr);
+  return result.stdout.trim();
+}
+
 function workflowJob(source: string, name: string) {
   const lines = source.split("\n");
   const start = lines.indexOf(`  ${name}:`);
@@ -513,6 +539,40 @@ test("provider asset provenance gate rejects a missing or non-commit auditedComm
   }
 });
 
+test("provider asset provenance rejects a matching snapshot outside candidate ancestry", () => {
+  const fixture = makeFixture();
+  try {
+    const records = readFileSync(
+      join(REPO_ROOT, "config/quality/provider-assets-provenance.jsonl"),
+      "utf8"
+    )
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line));
+    records[0] = { ...records[0], auditedCommit: detachedSnapshotCommit() };
+    writeFileSync(
+      fixture.manifestPath,
+      `${records.map((record) => JSON.stringify(record)).join("\n")}\n`
+    );
+
+    const result = runGate(join(REPO_ROOT, "public/providers"), fixture.manifestPath);
+
+    assert.equal(result.status, 1, `${result.stdout}\n${result.stderr}`);
+    assert.match(`${result.stdout}\n${result.stderr}`, /auditedCommit must be an ancestor of HEAD/);
+
+    // Matching bytes on the actual candidate remain a valid positive control.
+    records[0] = { ...records[0], auditedCommit: gitObjectId("HEAD") };
+    writeFileSync(
+      fixture.manifestPath,
+      `${records.map((record) => JSON.stringify(record)).join("\n")}\n`
+    );
+    const accepted = runGate(join(REPO_ROOT, "public/providers"), fixture.manifestPath);
+    assert.equal(accepted.status, 0, `${accepted.stdout}\n${accepted.stderr}`);
+  } finally {
+    rmSync(fixture.root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+});
+
 test("provider asset provenance gate binds auditedCommit to the physical provider snapshot", () => {
   const fixture = makeFixture();
   try {
@@ -563,15 +623,21 @@ test("repository provider asset manifest covers the audited 146-file snapshot", 
   );
 });
 
-test("provider asset provenance gate stays on both blocking CI rails", () => {
+test("provider asset provenance gate runs once, in the blocking ci.yml Lint job", () => {
   const ci = readFileSync(join(REPO_ROOT, ".github/workflows/ci.yml"), "utf8");
   const ciLintJob = workflowJob(ci, "lint");
   assert.match(ciLintJob, /^\s*- run: npm run check:provider-asset-provenance\s*$/m);
   assert.match(ciLintJob, /fetch-depth: 0/);
 
+  // ci.yml runs on pull requests to release/** too (#14420), so the copy quality.yml's
+  // fast-gates loop carried judged the same commit twice (C7): Lint, under Gate / CI, is its one
+  // site, on every event both workflows share.
+  assert.match(ci, /pull_request:\s*\n\s*branches: \[main, "release\/\*\*"\]/);
   const quality = readFileSync(join(REPO_ROOT, ".github/workflows/quality.yml"), "utf8");
-  const qualityFastGatesJob = workflowJob(quality, "fast-gates");
-  assert.match(qualityFastGatesJob, /gates=\([\s\S]*?\bprovider-asset-provenance\b[\s\S]*?\)/);
-  assert.match(qualityFastGatesJob, /npm run "check:\$g"/);
-  assert.match(qualityFastGatesJob, /fetch-depth: 0/);
+  assert.doesNotMatch(quality, /\bprovider-asset-provenance\b/);
+  // Lint is non-fail-fast since C7: an earlier red Lint step does not skip this gate.
+  assert.match(
+    ciLintJob,
+    /- run: npm run check:provider-asset-provenance\n\s+if: \$\{\{ !cancelled\(\) \}\}/
+  );
 });

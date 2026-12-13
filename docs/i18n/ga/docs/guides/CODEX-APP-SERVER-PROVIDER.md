@@ -4,41 +4,35 @@
 
 ---
 
-Nochtann OmniRoute **dhá** bhealach chun OpenAI Codex a úsáid:
+nochtann OmniRoute** dhá** bealaí chun OpenAI Codex a úsáid :
 
-| Soláthraí              | Conas a dhéanann sé cumarsáid le OpenAI                                                                                                                                                                                               | Foráil úsáide                                                                        |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| **`codex`**            | Athsheinneann sé do chomhartha ChatGPT/OpenAI OAuth go díreach chuig Responses API                                                                                                                                                    | **Tá** — níl an seisiún oifigiúil údaraithe lena úsáid trí sheachfhreastalaí/ródaire |
-| **`codex-app-server`** | Tiomáineann sé **`codex app-server` de chuid Codex CLI féin** thar JSON-RPC/WebSocket; is leis an CLI a OAuth agus déanann sé é a athnuachan go huathoibríoch (`~/.codex/auth.json`) díreach cosúil le seisiún idirghníomhach `codex` | **Níl** — ní athsheinneann OmniRoute comhartha chuig an API riamh                    |
+| Soláthraí              | Conas a labhraíonn sé le OpenAI                                                                                                                                                                                 | Uaimh úsáide                                                       |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| **`codex`**            | Athsheinntear do chomhartha ChatGPT/OpenAI OAuth go díreach chuig Freagraí API                                                                                                                                  | **Tá** — níl an seisiún oifigiúil údaraithe le húsáid proxy/router |
+| **`codex-app-server`** | Tiomáineann an**Codex CLI's `codex app-server` féin** thar JSON-RPC/WebSocket; is leis an CLI a OAuth (`~/.codex/auth.json`) go díreach mar sheisiún idirghníomhach `codex` agus déanann sé féin athnuachan air | **Níl** Ní athsheinntear — OmniRoute comhartha chuig an API riamh  |
 
-Ós rud é nach n-athsheinneann `codex-app-server` comhartha riamh, ní bhaineann an
-fhoráil úsáide maidir le hathsheinm seisiúin leis. Éilíonn sé, áfach, go mbeidh
-**Codex CLI inrochtana ag URL cumraithe an fhreastalaí feidhmchláir**, agus ní mór
-don CLI sin a bheith **sínithe isteach**.
+Toisc nach n-athsheinníonn `codex-app-server` chomhartha riamh, ní bhíonn an caveat úsáide seisiúin-athimirt ag gabháil leis. Éilíonn sé a**Codex CLI inrochtana ag an aip-freastalaí cumraithe URL** , agus go gcaithfidh CLI a bheith** sínithe isteach** .
 
 ---
 
 ## 1. Ailtireacht
 
 ```
-┌─ Aip OmniRoute ─────────────────┐        ┌─ Taobhcharr codex-app-server ────────┐
+┌─ OmniRoute app ─────────────────┐        ┌─ codex-app-server sidecar ─────────┐
 │  CodexAppServerExecutor          │  WS    │  codex app-server                   │
 │  ws://codex-app-server:1456 ─────┼───────▶│  --listen ws://0.0.0.0:1456         │
-│  (+ comhartha cumais)            │  JSON  │  --ws-auth capability-token         │
-│                                  │  RPC   │  bainistíonn sé OpenAI OAuth féin   │
-└──────────────────────────────────┘        │  (~/.codex/auth.json, uath-athnuachan)│
-        │ comhroinneann (imleabhair compose) └─────────────────────────────────────┘
+│  (+ capability token)            │  JSON  │  --ws-auth capability-token         │
+│                                  │  RPC   │  self-manages OpenAI OAuth          │
+└──────────────────────────────────┘        │  (~/.codex/auth.json, auto-refresh) │
+        │ shares (compose volumes)           └─────────────────────────────────────┘
         ▼
-  codex-appserver-token   → comhartha cumais WS (gléasann an dá cheann é)
-  codex-appserver-home    → ~/.codex (scríobhann an painéal auth.json,
-                             léann codex app-server an taobhchairr é)
+  codex-appserver-token   → the WS capability token (both mount it)
+  codex-appserver-home    → ~/.codex (auth.json written by the dashboard,
+                             read by the sidecar's codex app-server)
 ```
 
-- Éisteann an taobhcharr **amháin** ar an líonra inmheánach compose
-  (`ws://codex-app-server:1456`) taobh thiar de chomhartha cumais. **Ní**
-  fhoilsítear riamh é chuig an óstríomhaire ná chuig an idirlíon.
-- Tá Codex CLI ionsuite in `omniroute:base`, mar sin ní gá codex a shuiteáil ar
-  an óstríomhaire ná ar ríomhaire an úsáideora nuair a ritheann tú an taobhcharr.
+- Éisteann an taobhcharr** amháin** ar an ngréasán cumadóireachta inmheánach (`ws://codex-app-server:1456`) taobh thiar de chomhartha cumais. Tá sé** riamh** foilsithe don óstach nó don idirlíon.
+- Úsáideann an taobhcharr `omniroute:cli-no-docker`, tógtha ón sprioc `runner-cli-no-docker`, lena n-áirítear an Codex CLI.
 
 ## 2. Cuir ar bun é
 
@@ -52,25 +46,13 @@ Cruthaíonn an taobhcharr a chomhartha cumais WS ar an gcéad tosú (san imleabh
 comhroinnte `codex-appserver-token`) agus léann an aip an comhartha céanna trí
 `OMNIROUTE_CODEX_APPSERVER_WS_TOKEN_FILE`. Ní gá aon chumrú comhartha de láimh.
 
-## 3. Ceangail + sínigh isteach
+## 3. Ceangail + síniú isteach
 
-1. Sa phainéal, cuir nasc leis le haghaidh **OpenAI Codex (App-Server)**. Ní
-   theastaíonn eochair API ná comhartha (is soláthraí gan fíordheimhniú é —
-   is leis an taobhcharr an fíordheimhniú).
-2. Mura bhfuil Codex CLI an taobhchairr **sínithe isteach fós**, tuairiscíonn
-   seiceáil sláinte an naisc _"ag rith ach gan a bheith sínithe isteach"_ (ní
-   earráid dhearg fíordheimhnithe í). Úsáid **Sínigh isteach le ChatGPT**:
-   ritheann sé seo gnáthphróiseas gléis-OAuth Codex i do bhrabhsálaí agus ansin
-   scríobhann sé `~/.codex/auth.json` san imleabhar comhroinnte trí
-   **Cuir fíordheimhniú i bhfeidhm** (freastalaíonn an logáil isteach chéanna ar
-   na soláthraithe `codex` agus `codex-app-server` araon).
-3. Nuair a bheidh tú sínithe isteach, casann an tseiceáil sláinte glas
-   (fíoraíonn sí `/readyz` **agus** `account/read` araon — is é sin, go bhfuil sé
-   ar bun _agus_ fíordheimhnithe) agus tosaíonn sé ag obair.
+1. Sa deais, cuir nasc le haghaidh**OpenAI Codex (App-Freastalaí)** . Níl aon eochair nó comhartha API ag teastáil (is soláthraí gan údarás é — is leis an taobhcharr é).
+2. Má tá Codex CLI an sidecar** gan síniú isteach fós** , tuairiscíonn an tseiceáil sláinte nasctha _"ag rith ach níl sé sínithe isteach"_ (ní earráid dhearg údar). Úsáid** Sínigh isteach le ChatGPT** : ritheann sé seo an gléas caighdeánach Codex -OAuth i do bhrabhsálaí agus ansin scríobhann sé `~/.codex/auth.json` isteach san imleabhar roinnte trí** Cuir iarratas isteach údar** (Freastalaíonn an logáil isteach céanna ar na soláthraithe `codex` agus `codex-app-server` araon).
+3. Nuair a bheidh sé sínithe isteach, téann an tseiceáil sláinte glas (deimhníonn sé an dá `/readyz`** agus** `account/read` — ie suas _and_ fíordheimhnithe) agus casadh ag obair.
 
-Ní fhorscríobhann an painéal `~/.codex/auth.json` sláintiúil atá ann cheana —
-ní scríobhann sé ach nuair atá an comhad ar iarraidh nó nuair atá a chomhartha
-as dáta (déantar cóip chúltaca i gcónaí).
+Ní chlobbann an deais riamh `~/.codex/auth.json` — sláintiúil atá ann cheana féin a scríobhann sé ach amháin nuair a bhíonn an comhad as láthair nó nuair a bhíonn an comhartha sean (tógtar cúltaca i gcónaí).
 
 ## 4. Cásanna imlonnaithe
 

@@ -50,6 +50,7 @@ import { orderTargetsByEvalScores } from "../evalRouting.ts";
 import {
   applyPromptCacheAffinity,
   expandPromptCacheAffinityTargets,
+  findSameStepIndex,
   resolvePromptCacheAffinityKey,
 } from "./promptCacheAffinity.ts";
 import {
@@ -65,7 +66,7 @@ import {
   resolveResilienceSettings,
   type ResilienceSettings,
 } from "../../../src/lib/resilience/settings";
-import { resolveReasoningBufferedMaxTokens, toPositiveInteger } from "../reasoningTokenBuffer.ts";
+import { applyReasoningBufferToBody } from "../reasoningTokenBuffer.ts";
 import type {
   ComboLike,
   ComboRetryAfter,
@@ -148,10 +149,11 @@ import {
   computeCompatRejectedTargets,
   deriveRequestCompatibilityRequirements,
   describeCapabilityFilterExhaustion,
-  filterTargetsByRequestCompatibility,
+  resolveTargetRequestCompatibility,
   partitionConfirmedVisionTargets,
   resolveComboTargets,
 } from "./comboStructure.ts";
+import { resolveOutputLimitPolicy } from "./outputLimitPolicy.ts";
 import { releaseStickyPinOnFailure, clearStaleLKGP } from "../combo.ts";
 import { resolveComboDailyReset } from "./comboDailyResetClock.ts";
 import { resolveTargetTokenLimit } from "./targetTokenLimit.ts";
@@ -184,13 +186,14 @@ export async function handleRoundRobinCombo({
   clientManagedResponsesContext: _clientManagedResponsesContext,
   deferContextOverflowWhenCompressible: _deferContextOverflowWhenCompressible = false,
   compressionExclusions: _compressionExclusions,
-  sourceFormat: _sourceFormat = null,
+  sourceFormat = null,
   endpointPath: _endpointPath = null,
   requestHeaders: _requestHeaders = null,
   relayOptions,
   perTargetAdmission = null,
   heldAttempt = {},
-}: HandleRoundRobinOptions): Promise<Response> {
+  scheduleTime = Date.now(),
+}: HandleRoundRobinOptions & { scheduleTime?: number }): Promise<Response> {
   const config = settings
     ? resolveComboConfig(combo, settings)
     : {
@@ -270,17 +273,14 @@ export async function handleRoundRobinCombo({
     (config as { compatFilterFailOpen?: unknown }).compatFilterFailOpen === true ||
     (settings as { compatFilterFailOpen?: unknown } | null | undefined)?.compatFilterFailOpen ===
       true;
-  let filteredTargets = filterTargetsByRequestCompatibility(
+  const compatibility = resolveTargetRequestCompatibility(
     evalRankedTargets,
     body,
     log,
     "Context-aware round-robin fallback",
     {
       failOpen: rrCompatFailOpen,
-      outputLimitAdvisory:
-        (config as { outputLimitAdvisory?: unknown }).outputLimitAdvisory === true ||
-        (settings as { outputLimitAdvisory?: unknown } | null | undefined)?.outputLimitAdvisory ===
-          true,
+      ...resolveOutputLimitPolicy(config, settings, sourceFormat),
     }
   );
   // #6238: keep the targets the compat pre-filter rejected so they can serve as a
@@ -288,11 +288,11 @@ export async function handleRoundRobinCombo({
   // BEFORE availability is known; if every compat-kept target then turns out to be
   // runtime-unavailable, we must reconsider these before returning 503, instead of
   // permanently dropping a compat-rejected-but-healthy provider.
-  const compatRejectedTargets = computeCompatRejectedTargets(
-    evalRankedTargets,
-    filteredTargets,
-    body
-  );
+  // Automatic cap fallback is intentionally restricted to its safe subset.
+  let filteredTargets = compatibility.targets;
+  const compatRejectedTargets = compatibility.usedAutomaticOutputCapFallback
+    ? []
+    : computeCompatRejectedTargets(evalRankedTargets, filteredTargets, body);
   let modelCount = filteredTargets.length;
   if (modelCount === 0) {
     const exhaustion = describeCapabilityFilterExhaustion(
@@ -321,7 +321,7 @@ export async function handleRoundRobinCombo({
     combo,
     config,
     body,
-    resolveShadowTargets(combo, config, allCombos, hiddenModelsByProvider),
+    resolveShadowTargets(combo, config, allCombos, hiddenModelsByProvider, scheduleTime),
     handleSingleModel,
     isModelAvailable,
     "round-robin",
@@ -399,9 +399,10 @@ export async function handleRoundRobinCombo({
   if (!rrCounters.has(combo.name)) {
     rrCounters.set(combo.name, 0);
   }
+  const initialTargets = [...filteredTargets];
   const { startIndex, counter } = getStickyRoundRobinStartIndex(
     combo.name,
-    filteredTargets,
+    initialTargets,
     stickyLimit
   );
   if (!stickyRoundRobinEnabled) {
@@ -441,7 +442,7 @@ export async function handleRoundRobinCombo({
     filteredTargets,
     body,
     rrAffinityEnabled,
-    "global",
+    "model",
     relayOptions?.sessionId
   );
   if (rrAffinity.applied) {
@@ -455,9 +456,12 @@ export async function handleRoundRobinCombo({
       targetCount: filteredTargets.length,
     });
   }
-  let rrStartIndex = startIndex;
-  if (rrAffinity.applied) {
-    rrStartIndex = 0;
+  const scheduledTarget = initialTargets[startIndex % initialTargets.length];
+  let rrStartIndex = scheduledTarget
+    ? findSameStepIndex(filteredTargets, scheduledTarget)
+    : startIndex % filteredTargets.length;
+  if (rrStartIndex < 0) {
+    rrStartIndex = startIndex % filteredTargets.length;
   }
   if (_rrSessionSticky.stuck) {
     const stickyIdx = filteredTargets.findIndex(
@@ -810,22 +814,14 @@ export async function handleRoundRobinCombo({
           let attemptBody = { ...(body as Record<string, unknown>) } as typeof body;
           {
             const bodyRecord = attemptBody as Record<string, unknown>;
-            const currentMaxTokens = toPositiveInteger(bodyRecord.max_tokens);
-            const bufferedMaxTokens = resolveReasoningBufferedMaxTokens(
-              modelStr,
-              bodyRecord.max_tokens,
-              { enabled: reasoningTokenBufferEnabled }
-            );
-            if (
-              currentMaxTokens !== null &&
-              bufferedMaxTokens !== null &&
-              bufferedMaxTokens !== currentMaxTokens
-            ) {
-              // Safe to write in place: bodyRecord is the per-attempt copy above, not the caller's.
-              bodyRecord.max_tokens = bufferedMaxTokens;
+            const buffered = applyReasoningBufferToBody(bodyRecord, modelStr, {
+              enabled: reasoningTokenBufferEnabled,
+            });
+            if (buffered && buffered.buffered !== buffered.current) {
+              // Safe to have written in place: bodyRecord is the per-attempt copy above.
               log.info(
                 "COMBO-RR",
-                `Reasoning model ${modelStr}: adjusted max_tokens ${currentMaxTokens} -> ${bufferedMaxTokens}`
+                `Reasoning model ${modelStr}: adjusted ${buffered.field} ${buffered.current} -> ${buffered.buffered}`
               );
             }
           }
@@ -1051,17 +1047,18 @@ export async function handleRoundRobinCombo({
               );
             }
 
+            // #948, #20191: advance past the target that ACTUALLY served, in initialTargets space
+            // (exact entry first; only an affinity-expanded step@account maps back to its step).
+            // Read side applies `% initialTargets.length`, so servedIndex + 1 is correct.
+            const servedIndex = findSameStepIndex(initialTargets, target);
             if (stickyRoundRobinEnabled) {
-              recordStickyRoundRobinSuccess(combo.name, target, stickyLimit, filteredTargets);
-            } else {
-              // #948: true round-robin (stickyLimit <= 1). The counter was advanced
-              // eagerly (+1 from the scheduled start index) before this loop ran, so
-              // when the scheduled model failed and a *different* model served via
-              // fallback, the next request reused the fallback-served model. Advance
-              // the pointer past the model that ACTUALLY served (modelIndex) instead,
-              // mirroring recordStickyRoundRobinSuccess's served-index logic. Read
-              // side applies `% modelCount`, so storing modelIndex + 1 is correct.
-              rrCounters.set(combo.name, modelIndex + 1);
+              const servedStep = initialTargets[servedIndex] ?? target;
+              recordStickyRoundRobinSuccess(combo.name, servedStep, stickyLimit, initialTargets);
+            } else if (offset > 0) {
+              // Only a fallback needs the correction. A first-try success was already counted
+              // by the increment at request start, and writing an absolute index here would
+              // rewind the pointer past any request that started and finished meanwhile.
+              rrCounters.set(combo.name, servedIndex >= 0 ? servedIndex + 1 : counter + 1);
             }
 
             // #3825: (re)record the sticky binding so the next turn re-pins (prompt-cache).
