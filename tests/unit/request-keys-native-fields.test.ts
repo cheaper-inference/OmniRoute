@@ -86,3 +86,15 @@ test("dedup hashes differ for translated Claude bodies that differ only in their
   assert.equal(left.stop, undefined);
   assert.notEqual(computeRequestHash(left), computeRequestHash(right));
 });
+
+test("an absent output limit keeps hashing as null, in every wire name", () => {
+  const base = { model: "m", messages: [{ role: "user", content: "hi" }], temperature: 0 };
+  for (const field of ["max_tokens", "max_completion_tokens", "max_output_tokens"]) {
+    assert.equal(
+      computeRequestHash(base),
+      computeRequestHash({ ...base, [field]: null }),
+      `${field}: absent and null must share a digest`
+    );
+    assert.notEqual(computeRequestHash(base), computeRequestHash({ ...base, [field]: 10 }), field);
+  }
+});
