@@ -9,12 +9,12 @@ const RADAR_UNLOCK_COPY = {
   en: {
     title: "Unlock the live catalog with a GitHub star",
     message:
-      "Radar keeps the free-tier catalog current between releases. The live Radar catalog and the offers club are free. We ask one thing in return: a star on GitHub. Sync is opt-in. GitHub sign-in requests no permissions. Radar never receives your prompts, responses, model traffic or provider settings.",
+      "Radar keeps the free-tier catalog current between releases. The live Radar catalog and the offers club are free. In return, we ask for a star on GitHub. Sync is opt-in. GitHub sign-in requests no permissions. Radar never receives your prompts, responses, model traffic or provider settings.",
   },
   "pt-BR": {
     title: "Desbloqueie o catálogo ao vivo com uma estrela no GitHub",
     message:
-      "O Radar mantém o catálogo de cotas grátis atualizado entre as versões. O catálogo ao vivo do Radar e o clube de ofertas são grátis. Pedimos uma coisa em troca: uma estrela no GitHub. A sincronização é opcional (opt-in). O login com o GitHub não pede nenhuma permissão. O Radar nunca recebe seus prompts, suas respostas, seu tráfego de modelos nem a configuração dos provedores.",
+      "O Radar mantém o catálogo de cotas grátis atualizado entre as versões. O catálogo ao vivo do Radar e o clube de ofertas são grátis. Em troca, pedimos uma estrela no GitHub. A sincronização é opcional (opt-in). O login com o GitHub não pede nenhuma permissão. O Radar nunca recebe seus prompts, suas respostas, seu tráfego de modelos nem a configuração dos provedores.",
   },
 } as const;
 

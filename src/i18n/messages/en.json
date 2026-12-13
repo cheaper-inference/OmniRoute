@@ -16448,7 +16448,7 @@
     "feedVersion": "Feed version",
     "feedFetched": "Last fetched",
     "activateTitle": "Activate Radar",
-    "activateDescription": "The live Radar catalog and the offers club are free. We ask one thing in return: a star on GitHub. Radar checks for signed catalog, offers and Intel updates about once a day and checks for referral links every few hours.",
+    "activateDescription": "The live Radar catalog and the offers club are free. In return, we ask for a star on GitHub. Radar checks for signed catalog, offers and Intel updates about once a day and checks for referral links every few hours.",
     "accessScaleTitle": "What Radar gives you",
     "accessScaleIntro": "Radar makes no network calls until you turn it on. A GitHub star unlocks live updates. The catalog shipped with your release remains available.",
     "accessEveryoneRule": "A GitHub star unlocks the signed live catalog, promotions, offers and Intel. There is no charge or waiting period. Referral links remain open.",
@@ -16504,14 +16504,14 @@
   },
   "starInvite": {
     "title": "Unlock the live catalog with a GitHub star",
-    "body": "The live Radar catalog and the offers club are free. We ask one thing in return: a star on GitHub. We request no permissions and store nothing on our servers.",
+    "body": "The live Radar catalog and the offers club are free. In return, we ask for a star on GitHub. We request no permissions and keep neither the token nor the pass on our servers.",
     "button": "Unlock with GitHub",
     "reportChange": "Found a free tier that changed? Tell us",
     "dismiss": "Dismiss"
   },
   "starUnlock": {
     "title": "Unlock the live catalog with a GitHub star",
-    "body": "The live Radar catalog and the offers club are free. We ask one thing in return: a star on GitHub. We request no permissions and store nothing on our servers.",
+    "body": "The live Radar catalog and the offers club are free. In return, we ask for a star on GitHub. We request no permissions and keep neither the token nor the pass on our servers.",
     "button": "Unlock with GitHub",
     "announced": "From {date}, live Radar updates will ask for a GitHub star. Unlock now to keep them.",
     "deviceCode": "Enter this code on GitHub:",

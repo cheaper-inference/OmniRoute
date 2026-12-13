@@ -480,7 +480,7 @@ Found a bug or have feedback? Open a [Discussion](https://github.com/cheaper-inf
 
 ## OmniRoute Radar
 
-Radar keeps the signed free-tier catalog current between releases. The live Radar catalog and the offers club are free. We ask one thing in return: a star on GitHub. Sync is opt-in. Once it is on, OmniRoute downloads the signed feeds and the feed service sees your IP address. OmniRoute sends your GitHub token once to verify your star, then a pass with your GitHub user ID and login on each sync. Voting on a promotion sends a random installation ID. Radar never receives prompts, responses, model traffic, provider credentials or provider configuration ([what Radar receives](docs/frameworks/RADAR.md#data-sync-is-a-separate-opt-in--the-privacy-promise)).
+Radar keeps the signed free-tier catalog current between releases. The live Radar catalog and the offers club are free. In return, we ask for a star on GitHub. Sync is opt-in. Once it is on, OmniRoute downloads the signed feeds and the feed service sees your IP address. OmniRoute sends your GitHub token once to verify your star, then a pass with your GitHub user ID and login on each sync. Voting on a promotion sends a random installation ID. Radar never receives prompts, responses, model traffic, provider credentials or provider configuration ([what Radar receives](docs/frameworks/RADAR.md#data-sync-is-a-separate-opt-in--the-privacy-promise)).
 
 The numbers above come from the catalog shipped with this release. Radar can show newer data between releases. New free offers and promotions are added every week. Watch the real number grow on the Radar.
 

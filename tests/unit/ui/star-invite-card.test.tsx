@@ -31,7 +31,7 @@ it("links directly to the repository and remembers dismissal", async () => {
   expect(screen.getByText("Unlock the live catalog with a GitHub star")).toBeTruthy();
   expect(
     screen.getByText(
-      "The live Radar catalog and the offers club are free. We ask one thing in return: a star on GitHub. We request no permissions and store nothing on our servers."
+      "The live Radar catalog and the offers club are free. In return, we ask for a star on GitHub. We request no permissions and keep neither the token nor the pass on our servers."
     )
   ).toBeTruthy();
   expect(screen.queryByText("Optional. Nothing in OmniRoute depends on it.")).toBeNull();

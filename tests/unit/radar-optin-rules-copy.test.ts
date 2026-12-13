@@ -5,7 +5,7 @@ import en from "../../src/i18n/messages/en.json" with { type: "json" };
 
 const RADAR_COPY = {
   activateDescription:
-    "The live Radar catalog and the offers club are free. We ask one thing in return: a star on GitHub. Radar checks for signed catalog, offers and Intel updates about once a day and checks for referral links every few hours.",
+    "The live Radar catalog and the offers club are free. In return, we ask for a star on GitHub. Radar checks for signed catalog, offers and Intel updates about once a day and checks for referral links every few hours.",
   accessScaleTitle: "What Radar gives you",
   accessScaleIntro:
     "Radar makes no network calls until you turn it on. A GitHub star unlocks live updates. The catalog shipped with your release remains available.",
