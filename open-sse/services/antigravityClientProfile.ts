@@ -49,7 +49,7 @@ export function resolveAntigravityClientVersion(
   return profile === "cli" ? resolveAntigravityCliVersion() : resolveAntigravityIdeVersion();
 }
 
-function removeHeaderCaseInsensitive(headers: Record<string, string>, name: string): void {
+export function removeHeaderCaseInsensitive(headers: Record<string, string>, name: string): void {
   const lowerName = name.toLowerCase();
   for (const key of Object.keys(headers)) {
     if (key.toLowerCase() === lowerName) {
@@ -76,7 +76,8 @@ function setHeaderCaseInsensitive(
 /** Apply the selected official client identity to a Cloud Code content request. */
 export function applyAntigravityClientProfileHeaders(
   headers: Record<string, string>,
-  credentials: AntigravityProfileCredentials | null | undefined
+  credentials: AntigravityProfileCredentials | null | undefined,
+  _body?: unknown
 ): AntigravityClientProfile {
   const profile = getAntigravityClientProfile(credentials);
   const identityHeaders = getAntigravityContentHeaders(profile);

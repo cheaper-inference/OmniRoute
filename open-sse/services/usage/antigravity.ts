@@ -49,6 +49,7 @@ import {
   type AntigravityQuotaGroup,
 } from "./antigravityWeeklyQuota.ts";
 import { getAntigravityQuotaFamily } from "../antigravityQuotaFamily.ts";
+import { createAntigravityCliFetch } from "../../utils/antigravityGoFetch.ts";
 
 type JsonRecord = Record<string, unknown>;
 type SubscriptionCacheEntry = {
@@ -118,7 +119,7 @@ const ANTIGRAVITY_LOCAL_USAGE_TOKENS_PER_UNIT = 1000;
 // with the provider-limits cache sanitizer. (#3821-review LEDGER-5)
 
 function getAntigravityLocalUsageUnits(
-  provider: "antigravity" | "agy",
+  provider: "antigravity" | "agy" | "agy-acp",
   connectionId: string | undefined,
   modelId: string,
   resetAt: string | null
@@ -161,7 +162,7 @@ function getAntigravityLocalUsageUnits(
 
 function applyLocalUsageFallback(
   quota: UsageQuota,
-  provider: "antigravity" | "agy",
+  provider: "antigravity" | "agy" | "agy-acp",
   connectionId: string | undefined,
   modelId: string
 ): UsageQuota {
@@ -211,12 +212,13 @@ async function fetchAntigravityAvailableModelsCached(
   if (inflight) return inflight;
 
   const promise = (async () => {
+    const cliFetch = createAntigravityCliFetch(clientProfile, { provider: "antigravity" });
     let response: Response | null = null;
     let lastError: Error | null = null;
 
     for (const quotaApiUrl of ANTIGRAVITY_CONFIG.quotaApiUrls) {
       try {
-        response = await fetch(quotaApiUrl, {
+        response = await cliFetch(quotaApiUrl, {
           method: "POST",
           headers: getAntigravityContentHeaders(clientProfile, accessToken),
           body: JSON.stringify(projectId ? { project: projectId } : {}),
@@ -277,8 +279,9 @@ async function fetchAntigravityUserQuotaCached(
 
   const promise = (async () => {
     try {
+      const cliFetch = createAntigravityCliFetch(clientProfile, { provider: "antigravity" });
       for (const baseUrl of ANTIGRAVITY_RUNTIME_BASE_URLS) {
-        const response = await fetch(`${baseUrl}/v1internal:retrieveUserQuota`, {
+        const response = await cliFetch(`${baseUrl}/v1internal:retrieveUserQuota`, {
           method: "POST",
           headers: getAntigravityContentHeaders(clientProfile, accessToken),
           body: JSON.stringify({ project: projectId }),
@@ -466,6 +469,17 @@ async function probeAntigravityCreditBalance(
   return promise;
 }
 
+/** Stamp the probe identity and pick the matching transport for it. */
+function applyProbeIdentity(
+  headers: Record<string, string>,
+  credentials: Parameters<typeof applyAntigravityClientProfileHeaders>[1],
+  body: unknown
+) {
+  const profile = applyAntigravityClientProfileHeaders(headers, credentials, body);
+  if (profile === "cli") delete headers.Accept;
+  return createAntigravityCliFetch(profile, { provider: "antigravity" });
+}
+
 async function probeAntigravityCreditBalanceUncached(
   accessToken: string,
   accountId: string,
@@ -499,14 +513,14 @@ async function probeAntigravityCreditBalanceUncached(
         "Content-Type": "application/json",
         Authorization: `Bearer ${accessToken}`,
       };
-      applyAntigravityClientProfileHeaders(headers, {
-        connectionId: accountId,
-        projectId,
-        providerSpecificData,
-      });
+      const cliFetch = applyProbeIdentity(
+        headers,
+        { connectionId: accountId, projectId, providerSpecificData },
+        body
+      );
 
       try {
-        const res = await fetch(url, {
+        const res = await cliFetch(url, {
           method: "POST",
           headers,
           body: JSON.stringify(body),
@@ -571,7 +585,7 @@ function antigravityHasArgonField(
 }
 
 export async function getAntigravityUsage(
-  provider: "antigravity" | "agy",
+  provider: "antigravity" | "agy" | "agy-acp",
   accessToken?: string,
   providerSpecificData?: JsonRecord,
   connectionProjectId?: string,
@@ -836,7 +850,8 @@ async function getAntigravitySubscriptionInfo(
 ): Promise<unknown | null> {
   try {
     const profile = getAntigravityClientProfile({ providerSpecificData });
-    const response = await fetch(ANTIGRAVITY_CONFIG.loadProjectApiUrl, {
+    const cliFetch = createAntigravityCliFetch(profile, { provider: "antigravity" });
+    const response = await cliFetch(ANTIGRAVITY_CONFIG.loadProjectApiUrl, {
       method: "POST",
       headers: getAntigravityContentHeaders(profile, accessToken),
       body: JSON.stringify({ metadata: getAntigravityLoadCodeAssistMetadata(profile) }),

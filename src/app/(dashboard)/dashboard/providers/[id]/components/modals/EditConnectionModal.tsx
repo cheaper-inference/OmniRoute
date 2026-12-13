@@ -276,7 +276,8 @@ export default function EditConnectionModal({
         formData.targetFormat === "openai-responses"));
   const isCustomResponsesConnection = isResponsesConnection && !isCodex && provider !== "openai";
   const isClaude = provider === "claude";
-  const isAntigravityFamily = provider === "antigravity" || provider === "agy";
+  const isAntigravityFamily =
+    provider === "antigravity" || provider === "agy" || provider === "agy-acp";
   const localProviderMetadata = getLocalProviderMetadata(provider);
   const isLocalSelfHostedProvider = !!localProviderMetadata;
   const isGooglePse = provider === "google-pse-search";

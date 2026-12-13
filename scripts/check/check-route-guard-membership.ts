@@ -257,6 +257,8 @@ export const TRANSITIVE_SPAWN_INFRA_MODULES: Record<string, string> = {
     "worker_threads Worker for the in-repo LLMLingua ONNX worker; fixed script.",
   "src/lib/services/portProbe.ts":
     "spawn() of fixed listener lookups (lsof -nP -t -iTCP:<port> -sTCP:LISTEN, ss -tlnp, netstat), no shell; the only input is a numeric port; reached by /api/headroom/status through headroom/process.ts (#21630, owner-approved 2026-12-02).",
+  "open-sse/utils/antigravityGoTlsClient.ts":
+    "spawn()s the fixed in-repo antigravity-go-tls loopback sidecar binary with fixed empty argv; token passed on stdin, no shell, no request-controlled binary/args.",
 };
 
 const G09_BASELINE =
@@ -279,6 +281,21 @@ export const KNOWN_TRANSITIVE_SPAWN_SINKS: Record<string, string> = {
   "open-sse/lib/deepseek-pow.ts": `${G09_BASELINE} (worker_threads)`,
   "open-sse/services/adobeFireflyBrowserLogin.ts": `${G09_BASELINE} (child_process)`,
   "open-sse/services/obscura.ts": `${G09_BASELINE} (child_process)`,
+  // Same design as the qoder CLI sinks below: the agy ACP transport is opt-in per
+  // connection (`providerSpecificData.transport === "acp"`) or per deployment
+  // (`AGY_CLI_TRANSPORT=acp`), and HTTP stays the default for every request that has
+  // not opted in. The spawn is a local CLI the operator installed and signed in, not
+  // a request-driven installer — so the route-level loopback tier would lock the whole
+  // Antigravity provider (chat, quotas, model discovery) for a path most installations
+  // never take. Reviewed under Hard Rules #15/#17 with the same reasoning as #20315.
+  "open-sse/services/agyCliAcp.ts":
+    "G-09: opt-in `acp` transport for the agy/antigravity provider (spawns the operator's own agy CLI). " +
+    "Off unless the connection or the deployment opts in; HTTP is the default and untouched. " +
+    "Same freeze rationale as open-sse/services/qoderCliAcp.ts.",
+  "open-sse/services/usage/agyCli.ts":
+    "G-09: reads `agy usage` / `agy models` for a connection whose transport is `acp` (fixed argv, no request input; " +
+    "the operator's own installed and signed-in CLI). Reached from the quota and catalog paths only for those opt-in " +
+    "connections — HTTP connections never spawn. Same rationale as open-sse/services/agyCliAcp.ts.",
   "open-sse/services/qoderCliAcp.ts": `${G09_BASELINE} (child_process)`,
   "open-sse/services/qoderCliSpawn.ts": `${G09_BASELINE} (child_process)`,
   "open-sse/services/virtualDisplay.ts": `${G09_BASELINE} (child_process)`,

@@ -21,6 +21,7 @@
 export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   "antigravity",
   "agy",
+  "agy-acp",
   "kiro",
   "amazon-q",
   "github",

@@ -1,0 +1,1 @@
+- Retain isolated native ACP workers per trusted conversation, with bounded idle reuse, continuation and replay guards, cancellation, and optional reported token usage.
