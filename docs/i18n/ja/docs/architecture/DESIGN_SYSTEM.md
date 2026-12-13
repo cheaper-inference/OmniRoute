@@ -16,68 +16,112 @@
 > キリル文字、ギリシャ文字、ベトナム語には Inter が使用され、アラビア文字には `html[dir="rtl"]` の場合に限り Vazirmatn が使用されます。
 > すべてのアイコンは Lucide のグリフです。
 
-## 1. 各要素の配置場所
+## 1. 各要素の場所
 
-- **キット。** `packages/ui-kit/src` は、`packages/ui-kit/UPSTREAM.md` に記録されたコミット時点の upstream `src/` のバイト単位の完全なコピーです（同ファイルにはライセンス認可も記録されています）。`PATCHES.md` にはローカルパッチが一覧化されています（なし）。ビルドは行わずソースとして使用されます。`next.config.mjs` がこれをトランスパイルし、`tsconfig.json` は `@omniroute/ui-kit` → `packages/ui-kit/src`、`@omniroute/ui-kit/*` → `packages/ui-kit/src/*` のマッピングを定義しています（`vitest.config.ts` と `vitest.mcp.config.ts` にも同じエイリアスがあります）。キットのコンポーネントはサブパス（`@omniroute/ui-kit/table`、`@omniroute/ui-kit/page-header` …）からインポートし、`@omniroute/ui-kit` のバレル経由では絶対にインポートしないでください。バレルは各インポーターにすべてのコンポーネント（date picker を含む）を取り込みます。キットのスタイルシートは `src/app/globals.css`（`@import "../../packages/ui-kit/src/ci-styles.css"`）から読み込まれます。これは完全なスタイルシートであり、コアの `ci-ui.css` とすべてのパターンファミリーを含みます。
-- **トークン。** `packages/ui-kit/src/ci-tokens.css` は `--ci-*` トークンを宣言します。`src/app/globals.css` はそれらを従来の OmniRoute 名（`--color-*`、`--radius-*`、`--font-sans`/`--font-mono`、`--table-*`、`--orch-status-*`、`--color-fd-*`）に橋渡しするため、既存の `var(--color-*)` による参照と Tailwind ユーティリティは引き続き機能します。新しいコードでは Tailwind ユーティリティ（`bg-surface`、`text-text-muted`、`border-border`、`text-success`、`bg-success-bg`、`bg-chart-1` …）またはキットのクラスを使用し、16進数値は決して使用しないでください（`tests/unit/design-kit-bridge.test.ts` がこのブリッジを強制します）。`text-primary` は `--text-color-primary` を通じて `--color-primary-ink` に解決されるため、プライマリテキストは読みやすいままです。一方、`bg-primary`/`border-primary` はアクセントサーフェスを維持します。Editions ではキットの `--ci-color-accent-active`（ライトでは深い銅色の `#99562f`、ダークでは銅色のアクセント）、Classic ではライトの lime-800、ダークの lime アクセントになります。チャート系列では `--color-chart-1` … `--color-chart-8` を使用します。各系列にはテキストに安全な `--color-chart-N-ink` と、不透明な `--color-chart-N-subtle` チップ色があり、キットの系列順（`ciChartSeriesOrder`）に従って割り当てられます。
-- **テーマ。** `<html className="ci-theme">`（`src/app/layout.tsx`）はドキュメントをキットテーマに切り替えます。設定値は `light`、`dark`、`system` のいずれかです（`src/shared/constants/appConfig.ts` の `THEME_CONFIG.defaultTheme = "system"`。`system` は `prefers-color-scheme` に従います）。`src/store/themeStore.ts` の `applyTheme()`（`src/app/layout.tsx` にインライン化された `THEME_BOOT_SCRIPT` も同様に動作し、ハイドレーション前に実行されます）は、`data-theme="dark"|"light"` を設定し、`<html>` の `.dark` クラスを同時に切り替えます。キットのダークトークンセットは `data-theme="dark"`（`packages/ui-kit/src/ci-tokens.css`）をキーにします。OmniRoute 独自のダーク上書き（`globals.css` の `.dark` ブロック）と、従来の Tailwind `dark:` ユーティリティは `.dark` クラスをキーにします。アクセントカラーのプリセットはありません。アクセントは常にキットから取得され、以前のビルドで保存されたプリセットはストアの読み込み時に破棄されます。
-- **パレット。** 2種類あり、どちらもキット由来です（`src/shared/constants/appearancePalette.ts`）。デフォルトは `editions`、もう一方は `classic` です。Editions は `<html>` に設定されるキットの `data-ci-appearance="editions"` 属性であり、`ci-ui.css` がインポートする `ci-editions.css` によって `data-theme` と組み合わされます。Classic はこの属性がない状態です。ルートレイアウトはこの属性をサーバーレンダリングするため、保存された設定がない訪問者（または JavaScript が無効な訪問者）は、ダッシュボード、ログイン、`/status`、エラーページ、`/docs`、PWA のすべてのサーフェスで Editions を取得します。選択内容はテーマと同じ `theme` ストア（`src/store/themeStore.ts` の `palette`、`setPalette()`、`applyPalette()`）に保存され、`THEME_BOOT_SCRIPT`（`src/shared/utils/themeBootScript.ts`。レイアウトの `<head>` にインライン化）によって描画前に適用されます。このスクリプトは、保存されたパレットが `"classic"` の場合にのみ属性を削除します。ルートレイアウトの外部にある `src/app/global-error.tsx` は、同じストアからこの属性を適用します。`data-ci-appearance` を他の要素に設定しないでください。キットは `html:root:has([data-ci-appearance="editions"])` でこの属性を照合するため、子孫要素が1つあるだけでドキュメント全体が切り替わります。Editions の `data-ci-editions-variant="landing"` バリアントはマーケティングページ用であり、ダッシュボード用ではありません。ブラウザの外観については、サーバーがデフォルトの Editions を `viewport.themeColor`（`prefers-color-scheme` ごとに1つのタグ）とウェブマニフェストに出力します。`src/shared/constants/pwaThemeColors.ts` の `PWA_THEME_COLORS` は、Editions の `--ci-color-background`（`#f3f1e9` / `#11120f`）を唯一ミラーするもので、`tests/unit/pwa-theme-colors.test.ts` によって `ci-editions.css` に固定されています。その後、実際の `<meta name="theme-color">` は保存されたパレットとモードに従います。`THEME_BOOT_SCRIPT` は描画前にタグを書き換え、テーマストアのアクションは変更のたびにこれを実行します（`src/shared/utils/themeColorMeta.ts` の `resolveThemeColor()` / `applyThemeColor()`。`CLASSIC_PAGE_BACKGROUND` はキットの `ciTokens` から読み取られます）。明示的な light/dark テーマでは、すべてのタグがそのモードに設定されます。`system` ではスキームごとに1つの色が維持されます。マニフェストは Editions のままです。インストールごとに一度取得され、設定は反映されません。Monaco はプローブ（`monacoKitTheme.ts`）から色を読み取ります。Editions では、キットがルートの `data-theme` から Editions のライト/ダークを解決するため、プローブの読み取り時に1回の同期処理の間だけルートの `data-theme` を切り替えます。
-- **コンポーネント（アダプター）。** `src/shared/components/index.tsx` は OmniRoute のコンポーネント API（同じ名前、デフォルトエクスポート、props）を維持し、その内部のプリミティブはキット上のアダプターです。フォーム（`Button`、`Input`、`Textarea`、`Checkbox`、`Select`、`Toggle`、`Badge`、`Card`）、オーバーレイとフィードバック（`Modal`/`ConfirmModal`、`Tooltip`/`InfoTooltip`、`NotificationToast`、`EmptyState`、`Loading`）、構造（`Collapsible`、`CollapsibleSection`、`SegmentedControl`、`Breadcrumbs`、`Avatar`）、テーブル（`DataTable`、`FilterBar`、`ColumnToggle`、`FilterPills`、`PresetSlider`）が該当します。アダプターはキットコンポーネントをサブパスからインポートし、従来の props を対応付けます。たとえば `Button variant="primary"` はキットの `default` ボタン（`--ci-button-primary-*`：ライトでは反転サーフェス、ダークでは `--ci-color-accent-foreground` のインクを持つアクセント）に対応し、`danger` は `destructive`、`warning` はキットの `warning` ボタンに対応します。`Badge` のステータスバリアントはキットのトーンであり、`<option>` の子要素を持つ `Select` はキットの `NativeSelect` をレンダリングします。
-  2つのアダプターは index からではなくパスでインポートされます。`InteractiveTableRow`（`src/shared/components/InteractiveTableRow.tsx`）は、`onActivate` と `selected` を受け取り、Tab、Enter、Space に応答するキットの `TableRow` です。`CodePreview`（`src/shared/components/CodePreview.tsx`）はキットのコードブロックで、コピー用ラベルが翻訳されています。
+- **キット。** `packages/ui-kit/src` は、`packages/ui-kit/UPSTREAM.md` で固定されたコミット時点の upstream `src/` をバイト単位で複製したものであり（同ファイルにはライセンス承認も記録されています）、`PATCHES.md` にはローカルパッチ（なし）が一覧されています。ビルドなしでソースとして使用されます。`next.config.mjs` がこれをトランスパイルし、`tsconfig.json` は `@omniroute/ui-kit` → `packages/ui-kit/src` および `@omniroute/ui-kit/*` → `packages/ui-kit/src/*` にマッピングします（`vitest.config.ts` と `vitest.mcp.config.ts` にも同じエイリアスがあります）。キットのコンポーネントはサブパス（`@omniroute/ui-kit/table`、`@omniroute/ui-kit/page-header`…）からインポートし、`@omniroute/ui-kit` のバレル経由では決してインポートしないでください。バレルは日付ピッカーを含むすべてのコンポーネントを各インポーターに取り込みます。キットのスタイルシートは `src/app/globals.css`（`@import "../../packages/ui-kit/src/ci-styles.css"`、コアの `ci-ui.css` とすべてのパターンファミリーを含む完全なシート）から読み込まれます。
+- **トークン。** `packages/ui-kit/src/ci-tokens.css` は `--ci-*` トークンを宣言します。`src/app/globals.css` はそれらを従来の OmniRoute 名（`--color-*`、`--radius-*`、`--font-sans`/`--font-mono`、`--table-*`、`--orch-status-*`、`--color-fd-*`）にブリッジするため、既存の `var(--color-*)` の参照と Tailwind ユーティリティは引き続き機能します。新しいコードでは Tailwind ユーティリティ（`bg-surface`、`text-text-muted`、`border-border`、`text-success`、`bg-success-bg`、`bg-chart-1`…）またはキットのクラスを使用し、16進数値は決して使用しないでください（`tests/unit/design-kit-bridge.test.ts` がブリッジを強制します）。`text-primary` は `--text-color-primary` を通じて `--color-primary-ink` に解決されるため、プライマリテキストは読みやすいままになります。一方、`bg-primary`/`border-primary` はアクセントのサーフェスを維持します。Editions ではキットの `--ci-color-accent-active`（ライトでは濃い銅色の `#99562f`、ダークでは銅色のアクセント）、Classic ではライトの lime-800、ダークの lime アクセントです。チャート系列では `--color-chart-1` … `--color-chart-8` を使用します。それぞれにテキストセーフな `--color-chart-N-ink` と、不透明な `--color-chart-N-subtle` のチップ色があり、キットの系列順（`ciChartSeriesOrder`）で割り当てられます。
+- **テーマ。** `<html className="ci-theme ci-scrollbars">`（`src/app/layout.tsx`）は、ドキュメントをキットのテーマおよびキットのスクロールバー（`--ci-scrollbar-*` トークン）に対応させます。`globals.css` 自体にはスクロールバーのルールがなく、要素で `scrollbar-width` や `scrollbar-color` を設定してはいけません。設定すると Chromium と Safari でキットのスタイルが失われます（`tests/unit/design-kit-bridge.test.ts` が両方を検査します）。設定値は `light`、`dark`、`system` のいずれかです（`src/shared/constants/appConfig.ts` の `THEME_CONFIG.defaultTheme = "system"`）。`system` は `prefers-color-scheme` に従います。`src/store/themeStore.ts` の `applyTheme()`（`src/app/layout.tsx` にインライン化された `THEME_BOOT_SCRIPT` にも反映され、ハイドレーション前に実行されます）は、`data-theme="dark"|"light"` を設定し、同時に `<html>` の `.dark` クラスを切り替えます。キットのダークトークンセットは `data-theme="dark"`（`packages/ui-kit/src/ci-tokens.css`）をキーにします。OmniRoute 独自のダーク上書き（`globals.css` の `.dark` ブロック）と従来の Tailwind `dark:` ユーティリティは `.dark` クラスをキーにします。アクセントカラーのプリセットはありません。アクセントは常にキットから提供され、以前のビルドで保存されたプリセットはストアの読み込み時に破棄されます。
+- **パレット。** 2種類あり、どちらもキット由来です（`src/shared/constants/appearancePalette.ts`）。デフォルトは `editions`、もう1つは `classic` です。Editions は `<html>` に設定されるキットの `data-ci-appearance="editions"` 属性であり、`ci-ui.css` からインポートされる `ci-editions.css` が `data-theme` と組み合わせて適用します。Classic はこの属性がない状態です。ルートレイアウトはこの属性をサーバーレンダリングするため、保存済みの設定がない訪問者（または JavaScript が無効な訪問者）には、ダッシュボード、ログイン、`/status`、エラーページ、`/docs`、PWA のすべての画面で Editions が適用されます。選択内容はテーマと同じ `theme` ストア（`palette`、`setPalette()`、`src/store/themeStore.ts` の `applyPalette()`）に保存され、`THEME_BOOT_SCRIPT`（`src/shared/utils/themeBootScript.ts`、レイアウトの `<head>` にインライン化）によって描画前に適用されます。このスクリプトは、保存されたパレットが `"classic"` の場合にのみ属性を削除します。ルートレイアウトの外部にある `src/app/global-error.tsx` では、同じストアから属性を適用します。`data-ci-appearance` を他の要素に設定してはいけません。キットは `html:root:has([data-ci-appearance="editions"])` でこれを照合するため、子孫要素が1つあるだけでドキュメント全体が切り替わります。Editions の `data-ci-editions-variant="landing"` バリアントはマーケティングページ用であり、ダッシュボードでは使用しません。ブラウザの表示領域については、サーバーがデフォルトの Editions を `viewport.themeColor`（`prefers-color-scheme` ごとに1つのタグ）と Web マニフェストにレンダリングします。`src/shared/constants/pwaThemeColors.ts` の `PWA_THEME_COLORS` は、Editions の `--ci-color-background`（`#f3f1e9` / `#11120f`）を唯一ミラーするものであり、`tests/unit/pwa-theme-colors.test.ts` によって `ci-editions.css` に固定されています。その後、実際の `<meta name="theme-color">` は保存されたパレットとモードに従います。`THEME_BOOT_SCRIPT` は描画前にタグを書き換え、テーマストアのアクションは変更のたびにタグを書き換えます（`src/shared/utils/themeColorMeta.ts` の `resolveThemeColor()` / `applyThemeColor()`。`CLASSIC_PAGE_BACKGROUND` はキットの `ciTokens` から読み取られます）。明示的な light/dark テーマでは、すべてのタグがそのモードに設定されます。`system` では、スキームごとに1色が維持されます。マニフェストは Editions のままです。インストールごとに1回取得され、設定は反映されません。Monaco はプローブ（`monacoKitTheme.ts`）から色を読み取ります。Editions では、キットがルートから Editions のライト/ダークを解決するため、プローブの読み取り時にルートの `data-theme` を1回の同期処理中だけ反転させます。
+- **コンポーネント（アダプター）。** `src/shared/components/index.tsx` は OmniRoute のコンポーネント API（同じ名前、デフォルトエクスポート、props）を維持し、その背後のプリミティブはキット上のアダプターです。フォーム（`Button`、`Input`、`Textarea`、`Checkbox`、`Select`、`Toggle`、`Badge`、`Card`）、オーバーレイとフィードバック（`Modal`/`ConfirmModal`、`Tooltip`/`InfoTooltip`、`NotificationToast`、`EmptyState`、`Loading`）、構造（`Collapsible`、`CollapsibleSection`、`SegmentedControl`、`Breadcrumbs`、`Avatar`）、テーブル（`DataTable`、`FilterBar`、`ColumnToggle`、`FilterPills`、`PresetSlider`）が該当します。アダプターはキットのコンポーネントをサブパスからインポートし、従来の props を対応付けます。たとえば `Button variant="primary"` はキットの `default` ボタン（`--ci-button-primary-*`：ライトでは反転サーフェス、ダークでは `--ci-color-accent-foreground` のインクを持つアクセント）に対応し、`danger` は `destructive`、`warning` はキットの `warning` ボタンに対応します。`Badge` のステータスバリアントはキットのトーンであり、`<option>` の子要素を持つ `Select` はキットの `NativeSelect` をレンダリングします。
+  インデックスからではなくパスでインポートするアダプターが1つあります。`CodePreview`（`src/shared/components/CodePreview.tsx`）は、コピー用ラベルを翻訳したキットのコードブロックです。
+  クリック可能なテーブル行にはアダプターがありません。`onActivate` と `selected` を指定したキットの `TableRow` を使用します。
   `tests/unit/ui/adapters/*.test.tsx` が各アダプターを固定します。
-- **シェル。** `src/app/(dashboard)/layout.tsx` は `DashboardLayout` をレンダリングし、`DashboardLayout` は
+- **シェル。** `src/app/(dashboard)/layout.tsx` は `DashboardLayout` をレンダリングし、シェルを
+  `KitLabelsProvider`（すべての画面で一度設定されるキットテキスト：テーブルの永続スクロールバーを示す翻訳済みの文）でラップして、
   `src/shared/components/layouts/DashboardShell.tsx` をレンダリングします。そこではキットの
   `SidebarProvider` / `Sidebar` / `SidebarInset`（`packages/ui-kit/src/sidebar.tsx`）と、
-  `src/shared/components/Sidebar.tsx` にある OmniRoute のナビゲーションロジックが使用されます。「コンテンツへスキップ」リンク（`#main-content` へのリンク）が最初のフォーカス可能な
-  要素です。`src/shared/components/Header.tsx` には、シェル唯一のサイドバー切り替え機能であるキットの
-  `SidebarTrigger`、Keak の `ProductSwitcher`、コマンドパレットのオープナーが含まれています。また、
-  `#main-content` 内にキットの `PageHeader`（`.ci-page-header`）がマウントされていない場合にのみ
-  ルートタイトルを表示するため、独自の `PageHeader` を持つページでは `h1` が1つになります。
-  `src/shared/components/CommandPalette.tsx` はキットの `Dialog` です。
+  `src/shared/components/Sidebar.tsx` にある OmniRoute のナビゲーションロジックを使用します。「コンテンツへスキップ」リンク（`#main-content` へのリンク）が最初のフォーカス可能な
+  要素です。`src/shared/components/Header.tsx` にはキットの `SidebarTrigger`（シェルにある唯一の
+  サイドバー切り替え）、Keak の `ProductSwitcher`、コマンドパレットの起動ボタンがあります。`#main-content` 内にキットの `PageHeader`（`.ci-page-header`）がマウントされていない場合にのみルートタイトルを表示するため、独自の
+  `PageHeader` を持つページでは `h1` が 1 つになります。`src/shared/components/CommandPalette.tsx` はキットの
+  `Dialog` です。
 - **アイコン。** `<Icon name="material_name">`（`src/shared/components/Icon.tsx`）は、画面で使用される
-  Material Symbols の語彙に基づく名前を、`ICON_MAP`（`src/shared/constants/iconMap.ts`）経由で
-  Lucide のグリフに解決します。Material Symbols のフォントとパッケージは削除されています。マップにない名前は
-  ニュートラルなプレースホルダーグリフ（`data-icon-missing="true"`）をレンダリングし、本番環境以外では
-  コンソール警告を記録します。`npm run gen:icon-map` は、使用中でマップに存在しない名前を出力します
-  （`tests/unit/icon-map-coverage.test.ts` は Lucide アイコンのない名前があると失敗し、
+  Material Symbols の語彙である名前を、`ICON_MAP`（`src/shared/constants/iconMap.ts`）を通じて Lucide のグリフに解決します。Material Symbols のフォントとパッケージは削除されました。マップにない名前は
+  ニュートラルなプレースホルダーグリフ（`data-icon-missing="true"`）をレンダリングし、本番環境以外ではコンソール警告を記録します。
+  `npm run gen:icon-map` は、使用中でマップにない名前を出力します
+  （`tests/unit/icon-map-coverage.test.ts` は Lucide アイコンのない名前が 1 つでもあると失敗し、
   `tests/unit/icon-map-object-values.test.ts` はルックアップオブジェクトに格納された名前を対象とします）。
   `scripts/dev/codemod-material-icons.mjs <dir|file>... [--write]` は、リテラルの
   `<span className="material-symbols-outlined">` スパンを `<Icon>` に書き換えます。
-- **ブランド。** `src/shared/components/OmniRouteLogo.tsx` はキットをラップします。デフォルトエクスポートの
-  `OmniRouteLogo` は `ProductIcon product="omniroute" variant="glyph"`（インライン SVG、`basePath` 対応）を
-  レンダリングし、`OmniRouteLockup` は `ProductLockup product="omniroute"`（アクセシブル名は
-  "Keak OmniRoute"）をレンダリングします。または、ホワイトラベルの運営者の場合は独自の `name`/`logoSrc` を
-  レンダリングします。プロダクトスイッチャーの移動先は `src/shared/constants/keakProducts.ts`
-  （`KEAK_PRODUCT_LINKS`、`KEAK_ACTIVE_PRODUCT`）にあります。スタンドアロン画面 —
+- **ブランド。** `src/shared/components/OmniRouteLogo.tsx` はキットをラップします。デフォルトエクスポートの `OmniRouteLogo` は
+  `ProductIcon product="omniroute" variant="glyph"`（`basePath` に安全なインライン SVG）をレンダリングし、
+  `OmniRouteLockup` は `ProductLockup product="omniroute"`（アクセシブル名「Keak OmniRoute」）をレンダリングします。ホワイトラベルの事業者の場合は、独自の
+  `name` / `logoSrc` をレンダリングします。プロダクトスイッチャーの遷移先は
+  `src/shared/constants/keakProducts.ts`（`KEAK_PRODUCT_LINKS`、`KEAK_ACTIVE_PRODUCT`）にあります。スタンドアロン画面 —
   `src/app/login/page.tsx`、`src/app/status/page.tsx`、`src/app/maintenance/page.tsx`、
   `src/app/offline/page.tsx`、`src/app/not-found.tsx`、`src/shared/components/ErrorPageScaffold.tsx`
   — にはロックアップが表示されます。`tests/unit/brand-pages-static.test.ts` がこれを保証します。
 
 ## 2. ルール
 
-1. リテラルではなくトークンを使用する。意図的に残された例外は、常にダークなコンソールターミナルと
-   `STATUS_HEX`（`src/shared/constants/statusColors.ts`）である。これは、リテラルの16進数を必要とする呼び出し元向けの、キットのステータスパレットを解決した16進数ミラーである。カテゴリパレットはもはや例外ではない。
-   `src/shared/utils/categoricalPalette.ts` を通じて、キットの8つのチャートトークン（`--color-chart-1..8`、および `-ink`/`-subtle`）をキットのシリーズ順で使用し、ルーティング戦略では
-   `src/app/(dashboard)/dashboard/combos/strategyPalette.ts` を使用する。ReactFlowのエッジとオーケストレーションキャンバスは、テーマに対応した `--orch-status-*` 変数（`src/shared/components/flow/edgeStyles.ts`）を読み取る。
-2. `packages/ui-kit/src` を手作業で変更しない。`scripts/dev/sync-ui-kit.sh <commit>` と同期する。コミット前ゲートの `npm run check:ui-kit-snapshot`（`.husky/pre-commit`）は、固定された上流コミットと異なるバイトが1つでもあると失敗する（上流クローンである `UI_KIT_CLONE` または `_references/cheaper-inference-ui-kit` が存在しない場合は、警告を出してスキップする）。キットに不足しているものがある場合は、アダプターまたは画面側で回避し、上流に追加を依頼する。
-3. キットのテキストのデフォルト値は英語（`label = "Loading"`、`loadingLabel = "Loading table"`…）であるため、キットコンポーネントがテキストを表示する場合は常に `useTranslations(...)` から翻訳済みの文字列を渡す。
-4. Tailwindユーティリティはキットコンポーネントのクラスより優先される（キットは `@layer theme, base, components, utilities` を宣言し、そのルールは `components` に配置される）。そのため、キットコンポーネントの色を再設定するのではなく、スペーシングとレイアウトにはユーティリティを使用する。タイポグラフィは例外である。
-   `packages/ui-kit/src/ci-typography.css` はどのレイヤーの外側でもインポートされるため、そのタグルールがユーティリティより優先される。`h1`–`h6` ではウェイト、`tracking-*`、`leading-*` クラスは効果がなく、テーブルセルではウェイトと `tracking-*` が効果を持たず、ボタンではウェイトが効果を持たない
-   （`tests/unit/dead-typography-classes.test.ts` がこれらを拒否する）。`th`、`td`、`button`、`input`、`textarea` では `font-mono` は効果を持たない。サイズ、色、`uppercase` ユーティリティは引き続き適用される。
-5. 見出し: ページタイトルとセクションタイトルには `.ci-heading` を使用し、大きく余白の多い表示テキスト（エラーページのステータスコードなど）にのみ `.ci-dashboard-display` を使用する。どちらもSwitzerを使用する。
-6. `tests/unit/dashboard-kit-sweep.test.ts` はキットの採用状況を検査する。`src/app` または `src/shared/components` 配下にMaterialのリガチャ用spanがないこと、ダッシュボードツリー（`src/app/(dashboard)` および `src/shared/components`）内に生の `<select>`、`<textarea>`、`<table>` がなく、列挙された例外（`Select` アダプターのネイティブ分岐、`RequestLoggerDetail`）以外に手作りの `role="dialog"` がないことを検査する。そこにあるすべての生の `<button>` または `<input>` には、直前3行以内で終わる、理由を含む `kit-exception:` コメントが必要である。また、パレットの色相と `dark:` バリアントは、テストが列挙するファイル内でのみ使用する。
-7. PRの前に、両方のテーマと390 pxのビューポートを確認する（スクリーンショット）。`tests/e2e/a11y.spec.ts` はaxeを実行する。
-8. 色ユーティリティは、`src/app/globals.css` の `@theme` ブロックにあるトークン名を指定しなければならない。そこにない名前（`text-text`、`bg-bg-muted`、`text-danger` など）はCSSを生成せず、要素は継承した色のままとなる（`tests/unit/theme-color-classes.test.ts`）。`card` クラスは存在しないため、`Card` アダプターを使用する（`tests/unit/no-bare-card-class.test.ts`）。チャートの色でテキストを表示する場合は `text-chart-N-ink` を使用し、`text-chart-N` はアイコンとストローク用である（`tests/unit/chart-ink-for-text.test.ts`）。半透明の色は `color-mix` で構築し、`var()` になる可能性がある値に16進数のアルファ値を連結してはならない
+1. リテラルではなく、常にトークンを使用する。意図的に維持されている例外は、常にダークなコンソールターミナルと
+   `STATUS_HEX`（`src/shared/constants/statusColors.ts`）である。後者は、リテラルの 16 進数値を必要とする呼び出し元向けの、
+   キットのステータスパレットを解決した 16 進数ミラーである。カテゴリパレットも、もはや例外ではない。
+   キットの 8 つのチャートトークン（`--color-chart-1..8` と `-ink`/`-subtle`）を、キットのシリーズ順に、
+   `src/shared/utils/categoricalPalette.ts` 経由で使用する。ルーティング戦略については
+   `src/app/(dashboard)/dashboard/combos/strategyPalette.ts` を使用する。ReactFlow のエッジとオーケストレーション
+   キャンバスは、テーマ対応の `--orch-status-*` 変数を読み取る（`src/shared/components/flow/edgeStyles.ts`）。
+2. `packages/ui-kit/src` を手作業で修正してはならない。`scripts/dev/sync-ui-kit.sh <commit>` で同期する。
+   pre-commit ゲートの `npm run check:ui-kit-snapshot`（`.husky/pre-commit`）は、固定された upstream
+   commit と 1 バイトでも異なる場合に失敗する（upstream の clone、
+   `UI_KIT_CLONE` または `_references/cheaper-inference-ui-kit` が存在しない場合は、警告を出してスキップする）。
+   キットに不足しているものがある場合は、アダプターまたは画面側で回避し、upstream に追加を依頼する。
+3. キットのテキストのデフォルト値は英語である（`label = "Loading"`、`loadingLabel = "Loading table"` …）。
+   キットコンポーネントがテキストを描画する場合は、必ず `useTranslations(...)` から翻訳済み文字列を渡す。
+4. Tailwind ユーティリティはキットコンポーネントのクラスより優先される（キットは
+   `@layer theme, base, components, utilities` を宣言し、そのルールは `components` に存在する）。
+   そのため、スペーシングとレイアウトにはユーティリティを使用し、キットコンポーネントの色を変えるためには使用しない。
+   タイポグラフィは例外である。`packages/ui-kit/src/ci-typography.css` はどのレイヤーの外でもインポートされるため、
+   そのタグのデフォルトがユーティリティより優先される。`h1`～`h6` では weight、`tracking-*`、`leading-*` クラスは
+   効果がなく、テーブルセルでは weight と `tracking-*` が効果を持たず、ボタンでは weight が効果を持たない
+   （`tests/unit/dead-typography-classes.test.ts` がこれらを拒否する）。`font-mono` は `th`、`td`、`button`、
+   `input`、`textarea` に効果がない。サイズ、色、`uppercase` のユーティリティは引き続き適用される。
+   タグのデフォルトには 2 つの回避策があり、どちらも weight や tracking の設定にユーティリティを使う方法にはならない。
+   - キットの type class を持つ要素はタグのデフォルトから除外されるため、そのクラスはどのタグでも同じように解釈される。
+     ロールクラス（`type-heading`、`type-body`、`type-reading`、`type-control`、`type-data`、`type-caption`）も
+     レイヤー化されていないため、ユーティリティはそれらに対しても優先されない。
+     `ci-eyebrow` は `components` ルールである。`<h3 className="ci-eyebrow">` は現在 eyebrow type を取得し、
+     その上のユーティリティは適用される（ガードも警告しない）が、eyebrow 固有の `data-size` と `data-weight` を
+     優先すること。`ci-heading` は回避策ではなく、heading のデフォルトが引き続き適用される。
+   - コンテナ上の `data-ci-type-roles="layered"` は、その配下にあるすべての要素のタグデフォルトを
+     `@layer utilities.ci-type-roles` に移動し、ホストのユーティリティより下位に置く。dashboard ではこれを設定しない。
+     設定すると、その配下にあるすべての weight、tracking、leading ユーティリティが一度に有効になるため、
+     同じ変更内でこのルールとガードを確認する必要がある（`src/` 配下にこの属性が現れるとガードが失敗する）。
+5. 見出しには、ページタイトルとセクションタイトルに `.ci-heading` を使用する。大きく、余白の多い表示テキスト
+   （エラーページのステータスコードなど）にのみ `.ci-dashboard-display` を使用する。どちらも Switzer を使用する。
+6. `tests/unit/dashboard-kit-sweep.test.ts` はキットの採用状況を監視する。`src/app` または
+   `src/shared/components` 配下に Material ligature の span がないこと、dashboard ツリー（`src/app/(dashboard)` と
+   `src/shared/components`）に生の `<select>`、`<textarea>`、`<table>` がないこと、また記載された例外
+   （`Select` アダプターの native ブランチ、`RequestLoggerDetail`）以外に手作業で作成した
+   `role="dialog"` がないことを確認する。そこにあるすべての生の `<button>` または `<input>` には、
+   その直前 3 行以内で `kit-exception:` を含むコメント（理由付き）が必要である。パレットの色相と
+   `dark:` バリアントは、テストが列挙するファイルでのみ使用する。
+7. PR の前に、両方のテーマと 390 px のビューポートを確認する（スクリーンショット）。`tests/e2e/a11y.spec.ts` は
+   axe を実行する。
+8. 色のユーティリティは、`src/app/globals.css` の `@theme` ブロックにあるトークン名を指定しなければならない。
+   そこにない名前（`text-text`、`bg-bg-muted`、`text-danger` …）は CSS を生成せず、要素は継承した色のままになる
+   （`tests/unit/theme-color-classes.test.ts`）。`card` クラスは存在しない。`Card` アダプターを使用する
+   （`tests/unit/no-bare-card-class.test.ts`）。チャートカラー上のテキストには `text-chart-N-ink` を使用し、
+   `text-chart-N` はアイコンとストローク用である（`tests/unit/chart-ink-for-text.test.ts`）。半透明色は
+   `color-mix` で作成し、`var()` の可能性がある値に 16 進数のアルファ値を付加してはならない
    （`tests/unit/color-alpha-concatenation.test.ts`）。
-9. テーブル: すべてのキット `Table` では、スクロール領域の名前である `scrollLabel` と、永続スクロールバーを描画する場合は `scrollbarLabel` を渡す
-   （`tests/unit/kit-tables-have-accessible-name.test.ts`）。クリック可能な行には `onActivate` を持つ `InteractiveTableRow` を使用し、決して `<TableRow onClick>` を使用しない
-   （`tests/unit/table-row-click-needs-keyboard.test.ts`）。カード内、または枠線付きのボックス内にあるテーブルは、`containerClassName="rounded-none border-0"` によって自身のフレームを外す
+9. テーブルでは、すべてのキット `Table` にスクロール領域の名前である `scrollLabel` を渡し、
+   永続スクロールバーを描画する場合は `scrollbarLabel` も渡す
+   （`tests/unit/kit-tables-have-accessible-name.test.ts`）。クリック可能な行にはキットの
+   `<TableRow onActivate>` を使用する（タブストップ、クリック、Enter、Space に対応する。行内のコントロール、
+   そこから開かれたポータル、テキスト選択を終了させるクリックでは行をアクティブ化しない）。
+   選択された行には `selected` を指定し、ポインター操作だけの `<TableRow onClick>` は決して使用しない
+   （`tests/unit/table-row-click-needs-keyboard.test.ts`）。カード内、または枠線付きボックス内のテーブルは
+   自身のフレームを外す。キットの `Table` または `DataTableShell` では `variant="plain"`、
+   `DataTable` アダプターでは `framed={false}` を使用する
+   （`containerClassName="rounded-none border-0"` は古い表記だが、引き続き使用できる）
    （`tests/unit/datatable-not-framed-inside-card.test.ts`）。
-10. 数値を表示するバーにはキットの `Progress` を使用する。キットのバーで表示できない場合は、名前と値を持つ `role="progressbar"` を付与する
-    （`tests/unit/progress-bars-have-semantics.test.ts`）。メニュー、ポップオーバー、ツールチップは、ローカル状態で開く絶対配置パネルではなく、キット（`Popover`、`SearchableSelect`、`Tooltip` アダプター）から提供する
-    （`tests/unit/hand-positioned-overlays.test.ts`）。
-11. `Input` アダプターでは、`className` はフィールドのラッパーをスタイルする。コントロール向けのクラスは `inputClassName` に指定する
-    （`tests/unit/input-adapter-classname-destination.test.ts`）。
+10. 数量を表示するバーにはキットの `Progress` を使用する。キットのバーで表示できない場合は、
+    名前と値を持つ `role="progressbar"` を付与する
+    （`tests/unit/progress-bars-have-semantics.test.ts`）。メニュー、ポップオーバー、ツールチップは、
+    ローカル状態で開く絶対配置のパネルではなく、キットのもの（`Popover`、`SearchableSelect`、
+    `Tooltip` アダプター）を使用する（`tests/unit/hand-positioned-overlays.test.ts`）。
+11. `Input` アダプターでは、`className` はフィールドのラッパーをスタイルします。コントロール用のクラスは `inputClassName` に指定します（`tests/unit/input-adapter-classname-destination.test.ts`）。
 
 ## 3. 画面の追加
 

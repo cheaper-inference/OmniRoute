@@ -24,14 +24,14 @@ cd omniroute-cmd-myplugin
 omniroute plugin install .
 ```
 
-## Anatomija ta’ plugin
+## Plugin anatomija
 
-Plugin huwa pakkett npm bl-isem `omniroute-cmd-<name>` (jew `@scope/omniroute-cmd-<name>`).
+Plugin huwa pakkett npm jismu `omniroute-cmd-<name>` (jew `@scope/omniroute-cmd-<name>`).
 
 ```
 omniroute-cmd-myplugin/
-├── package.json     # irid ikollu "type": "module" u "main": "index.mjs"
-├── index.mjs        # jesporta register(program, ctx) + meta fakultattiva
+├── package.json     # must have "type": "module" and "main": "index.mjs"
+├── index.mjs        # exports register(program, ctx) + optional meta
 └── README.md
 ```
 
@@ -43,7 +43,7 @@ omniroute-cmd-myplugin/
   "version": "0.1.0",
   "type": "module",
   "main": "index.mjs",
-  "engines": { "omniroute": ">=4.0.0" },
+  "engines": { "omniroute": ">=3.8.0" },
   "keywords": ["omniroute-plugin", "omniroute-cmd"]
 }
 ```
@@ -54,8 +54,8 @@ omniroute-cmd-myplugin/
 export const meta = {
   name: "myplugin",
   version: "0.1.0",
-  description: "Il-plugin tiegħi għal OmniRoute",
-  omnirouteApi: ">=4.0.0",
+  description: "My plugin for OmniRoute",
+  omnirouteApi: ">=3.8.0",
 };
 
 export function register(program, ctx) {
@@ -90,18 +90,17 @@ L-oġġett `ctx` mgħoddi lil `register(program, ctx)`:
 
 ## Skoperta
 
-Il-plugins jiġu skoperti minn:
+Il-plugins huma skoperti minn:
 
-1. `~/.omniroute/plugins/<name>/` — installazzjonijiet lokali tal-utent
-2. Il-varjabbli tal-ambjent `OMNIROUTE_PLUGIN_PATH` — direttorju personalizzat
+1. `~/.omniroute/plugins/node_modules/<name>/` — fejn `omniroute plugin install` ipoġġi pakketti (an npm `--prefix`, mhux `npm -g`)
+2. `~/.omniroute/plugins/<name>/` — direttorji tal-plugin ikkupjati bl-idejn
+3. `OMNIROUTE_PLUGIN_PATH` env var — direttorju tad-dwana
 
-It-tnejn huma **għas-CLI biss**. Ir-runtime tal-plugins fuq in-naħa tas-server (il-plugins tal-marketplace/`plugin.json`
-li jaħdmu ġewwa l-proxy) għandu l-iskaner tiegħu stess bl-override tiegħu,
-`OMNIROUTE_PLUGINS_DIR` — ara
-[PLUGIN_MARKETPLACE.md → Direttorju tal-plugins](./PLUGIN_MARKETPLACE.md#plugin-directory).
-L-issettjar ta’ wieħed ma jaffettwax lill-ieħor.
+Direttorji symlinked (dak li npm joħloq għal `plugin install ./dir`) huma segwiti.
 
-L-iżbalji tat-tagħbija jinqabdu u jintwerew bħala twissijiet — plugin difettuż qatt ma jwaqqa’ s-CLI.
+It-tnejn huma** CLI biss** . Ir-runtime tal-plugin tan-naħa tas-server (is-suq/plugins `plugin.json` li jaħdmu ġewwa l-prokura) għandu l-iskaner tiegħu stess bl-override tiegħu stess, `OMNIROUTE_PLUGINS_DIR` — ara [PLUGIN_MARKETPLACE.md → Plugin directory](./PLUGIN_MARKETPLACE.md#plugin-directory). Issettjar wieħed ma jaffettwax l-ieħor.
+
+L-iżbalji tat-tagħbija jinqabdu u jiġu stampati bħala twissijiet — plugin miksur qatt ma jikkraxxja l- CLI.
 
 ## Sigurtà
 
