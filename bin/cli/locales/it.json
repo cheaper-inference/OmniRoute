@@ -186,6 +186,18 @@
       "provider": "Filtra per ID provider",
       "check": "Mostra se la quota è disponibile per una nuova richiesta"
     },
+    "agy": {
+      "description": "Mostra la quota per l'account Antigravity CLI con accesso locale",
+      "json": "Scrivi la risposta della quota nativa come JSON",
+      "error": {
+        "output": "L'utilizzo dell'antigravità supporta testo e JSON. Utilizzare --output json per JSON.",
+        "timeout_value": "L'utilizzo antigravità richiede uno --timeout positivo in millisecondi.",
+        "not_found": "L'antigravità CLI (agy) non è stata trovata su PATH. Installalo su https://antigravity.google/docs/cli/tutorial",
+        "timeout": "La ricerca della quota antigravità è scaduta.",
+        "execution": "Impossibile eseguire un utilizzo anomalo. {message}",
+        "signal": "l'utilizzo agy è stato interrotto da {signal}."
+      }
+    },
     "logs": {
       "description": "Mostra i log delle chiamate delle richieste",
       "limit": "Numero di voci di log da restituire (predefinito: 100)",
@@ -1225,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "Scrivi la configurazione anche quando OmniRoute viene eseguito in un contenitore e la destinazione non è montata dall'host",
+      "unknownTool": "Strumento sconosciuto: {tool}. Supportato: {tools}.",
+      "unreadable": "Impossibile leggere {path}: {reason}. Niente è stato cambiato. Correggi il file o modificalo manualmente.",
+      "failed": "Impossibile aggiornare la configurazione del client: {reason}"
+    },
     "contexts": {
       "description": "Gestisci i contesti/profili del server (aggiungi, usa, elenca, mostra, rimuovi, rinomina, esporta, importa)"
+    },
+    "disconnect": {
+      "description": "Riporta un cliente al proprio fornitore senza OmniRoute in esecuzione (Codice Claude, Codex)",
+      "alreadyDisconnected": "{tool} non è connesso a OmniRoute. Niente da cambiare.",
+      "done": "Disconnesso {tool} da OmniRoute. Aggiornato: {files}",
+      "noBaseline": "Non è stato trovato alcun backup precedente OmniRoute, quindi le impostazioni OmniRoute sono state rimosse anziché ripristinate.",
+      "direct": "{tool} ora utilizza direttamente la tua chiave di accesso o fornitore. Le sue richieste saltano i budget, le policy chiave e i log delle richieste di OmniRoute e vengono fatturate sull'account del tuo fornitore.",
+      "reconnectHint": "Per tornare indietro, esegui: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "Gestisci la lingua di visualizzazione della CLI",
@@ -1240,6 +1266,14 @@
       "unknown": "Codice lingua sconosciuto: {code}. Esegui 'omniroute config lang list' per visualizzare i codici disponibili.",
       "alreadySet": "La lingua è già impostata su {code}.",
       "envHint": "Suggerimento: puoi anche impostare OMNIROUTE_LANG={code} nel tuo ambiente."
+    },
+    "reconnect": {
+      "description": "Riporta un client a OmniRoute con le impostazioni salvate mentre era connesso (funziona con OmniRoute interrotto)",
+      "alreadyConnected": "{tool} è già connesso a OmniRoute. Niente da cambiare.",
+      "noSnapshot": "Non è stato trovato alcun backup di {tool} connesso a OmniRoute. Collegalo nuovamente dalla dashboard (codice CLI ) o con: omniroute config set {toolId}",
+      "done": "Ricollegato {tool} a OmniRoute con le impostazioni salvate su {createdAt}. Aggiornato: {files}",
+      "missingKey": "Nessuna chiave OmniRoute salvata è stata trovata per {tool}. Imposta OPENAI_API_KEY sulla chiave OmniRoute API prima di utilizzarlo.",
+      "startHint": "Avvia OmniRoute prima di utilizzare il client: le sue richieste falliscono finché il gateway non è raggiungibile."
     }
   },
   "completion": {
@@ -1287,7 +1321,15 @@
     "repair": "Reinstalla le dipendenze native nella directory del runtime",
     "repair_force": "Forza la reinstallazione anche se valide",
     "clean": "Rimuovi la directory del runtime (libera spazio su disco)",
-    "clean_yes": "Salta la conferma"
+    "clean_yes": "Salta la conferma",
+    "agy": {
+      "description": "Aggiorna Antigravity CLI installato utilizzando il suo programma di aggiornamento ufficiale",
+      "error": {
+        "not_found": "L'antigravità CLI (agy) non è stata trovata su PATH. Installalo prima: https://antigravity.google/docs/cli/tutorial",
+        "execution": "Impossibile eseguire un aggiornamento agy: {message}",
+        "signal": "l'aggiornamento agy è stato interrotto da {signal}."
+      }
+    }
   },
   "repl": {
     "description": "REPL interattivo multi-turn con LLM",
