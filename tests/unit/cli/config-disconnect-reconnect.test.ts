@@ -4,11 +4,10 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-// The commands write backups under <DATA_DIR>/backups. tests/_setup/isolateDataDir.ts points
-// DATA_DIR at a temporary directory; without it, never fall back to the real ~/.omniroute.
-if (!process.env.DATA_DIR) {
-  process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-connection-data-"));
-}
+// The commands write backups under <DATA_DIR>/backups, and backupService rotates them by file
+// name across every original path. Always use a fresh directory, even when the caller exported
+// a DATA_DIR, so these fixtures can never rotate real client backups away.
+process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-connection-data-"));
 // No gateway runs here: a gateway URL nobody listens on, and fetch fails if anything calls it.
 process.env.OMNIROUTE_BASE_URL = "http://127.0.0.1:9";
 delete process.env.CLI_CONFIG_HOME;
@@ -26,14 +25,19 @@ const { runConfigDisconnectCommand, runConfigReconnectCommand } =
 const backups = await import("../../../src/shared/services/backupService.ts");
 const { parse: parseToml, stringify: stringifyToml } = await import("smol-toml");
 
+// os.homedir() reads HOME on POSIX and USERPROFILE on Windows: point both at the temporary home.
 const originalHome = process.env.HOME;
+const originalUserProfile = process.env.USERPROFILE;
 test.after(() => {
   process.env.HOME = originalHome;
+  if (originalUserProfile === undefined) delete process.env.USERPROFILE;
+  else process.env.USERPROFILE = originalUserProfile;
 });
 
 function useTempHome() {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-connection-home-"));
   process.env.HOME = home;
+  process.env.USERPROFILE = home;
   return home;
 }
 
@@ -64,6 +68,8 @@ const backupsOf = async (toolId: string, file: string) =>
 
 /** What the dashboard's Apply does: back up the file, then write the connected settings. */
 async function applyLikeDashboard(toolId: string, file: string, content: string) {
+  // Backup names carry a millisecond timestamp: keep two applies from sharing one.
+  await new Promise((resolve) => setTimeout(resolve, 5));
   await backups.createBackup(toolId, file);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, content);
@@ -141,7 +147,7 @@ test("Claude Code: disconnect and reconnect work with no gateway and touch only 
   assert.equal(fs.readFileSync(settingsPath, "utf8"), reconnectedBytes);
 
   // Cycles end where they started, and once both states are saved a cycle adds no backups:
-  // a state identical to a kept backup is not backed up again.
+  // a state identical to the newest backup of its kind is not backed up again.
   for (let cycle = 0; cycle < 2; cycle += 1) {
     assert.equal((await run("disconnect", "claude")).exitCode, 0);
     assert.equal(readJson(settingsPath).env.ANTHROPIC_API_KEY, "sk-user-own");
@@ -296,4 +302,159 @@ test("omniroute config registers disconnect and reconnect", async () => {
   const names = config?.commands.map((command) => command.name()) ?? [];
   assert.ok(names.includes("disconnect"), names.join(", "));
   assert.ok(names.includes("reconnect"), names.join(", "));
+});
+
+const CODEX_PROVIDER = {
+  name: "OmniRoute",
+  base_url: "http://localhost:20128/v1",
+  wire_api: "responses",
+  env_key: "OPENAI_API_KEY",
+};
+const asRoot = typeof process.getuid === "function" && process.getuid() === 0;
+const skipPermissions =
+  process.platform === "win32" || asRoot
+    ? "needs POSIX permission bits that apply to the user"
+    : false;
+
+/** A Codex install connected in CLI mode, with a backup of the connected pair to reconnect from. */
+async function connectedCodexHome() {
+  const home = useTempHome();
+  const configPath = path.join(home, ".codex", "config.toml");
+  const authPath = path.join(home, ".codex", "auth.json");
+  fs.mkdirSync(path.dirname(configPath), { recursive: true });
+  const tokens = { id_token: "chatgpt-id", refresh_token: "chatgpt-refresh" };
+  fs.writeFileSync(configPath, stringifyToml({ model: "gpt-5" }));
+  fs.writeFileSync(authPath, JSON.stringify({ tokens }, null, 2));
+  await backups.createMultiBackup("codex", [configPath, authPath]);
+  fs.writeFileSync(
+    configPath,
+    stringifyToml({
+      model: "cx/gpt-5.1-codex",
+      model_provider: "omniroute",
+      model_providers: { omniroute: CODEX_PROVIDER },
+    })
+  );
+  fs.writeFileSync(
+    authPath,
+    JSON.stringify({ tokens, OPENAI_API_KEY: "sk-omniroute-key" }, null, 2)
+  );
+  return { home, configPath, authPath, tokens };
+}
+
+test("reconnect returns to the configuration that was active at disconnect, not an older one", async () => {
+  const home = useTempHome();
+  const settingsPath = path.join(home, ".claude", "settings.json");
+  fs.mkdirSync(path.dirname(settingsPath), { recursive: true });
+  const connectedTo = (url: string) =>
+    JSON.stringify(
+      { env: { ANTHROPIC_BASE_URL: url, ANTHROPIC_AUTH_TOKEN: "sk-omniroute" } },
+      null,
+      2
+    );
+  fs.writeFileSync(settingsPath, JSON.stringify({ env: {} }, null, 2));
+  await applyLikeDashboard("claude", settingsPath, connectedTo("http://gateway-a:20128"));
+  await applyLikeDashboard("claude", settingsPath, connectedTo("http://gateway-b:20128"));
+  await applyLikeDashboard("claude", settingsPath, connectedTo("http://gateway-a:20128"));
+
+  assert.equal((await run("disconnect", "claude")).exitCode, 0);
+  assert.equal((await run("reconnect", "claude")).exitCode, 0);
+
+  assert.equal(readJson(settingsPath).env.ANTHROPIC_BASE_URL, "http://gateway-a:20128");
+});
+
+test(
+  "a backup timestamp ahead of the clock does not make the command wait for it",
+  { timeout: 10_000 },
+  async () => {
+    const home = useTempHome();
+    const settingsPath = path.join(home, ".claude", "settings.json");
+    fs.mkdirSync(path.dirname(settingsPath), { recursive: true });
+    fs.writeFileSync(settingsPath, JSON.stringify({ env: { ...GATEWAY_ENV } }, null, 2));
+    // A backup stamped 20 s in the future, as after the system clock was set back.
+    const createdAt = new Date(Date.now() + 20_000).toISOString();
+    const backupName = `settings_${createdAt.replace(/[:.]/g, "-")}.json`;
+    const dir = path.join(process.env.DATA_DIR ?? "", "backups", "claude");
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, backupName),
+      JSON.stringify({ env: { ...GATEWAY_ENV } }, null, 2)
+    );
+    fs.writeFileSync(
+      path.join(dir, `${backupName}.meta.json`),
+      JSON.stringify({ originalPath: settingsPath, backupName, toolId: "claude", createdAt })
+    );
+    fs.writeFileSync(
+      settingsPath,
+      JSON.stringify({ env: { ...GATEWAY_ENV, API_TIMEOUT_MS: "1" } }, null, 2)
+    );
+
+    const started = Date.now();
+    const result = await run("disconnect", "claude");
+
+    assert.equal(result.exitCode, 0);
+    assert.ok(Date.now() - started < 5_000, `took ${Date.now() - started} ms`);
+  }
+);
+
+for (const verb of ["disconnect", "reconnect"] as const) {
+  test(
+    `Codex ${verb}: a failed auth.json write leaves config.toml unchanged, so a retry completes`,
+    { skip: skipPermissions },
+    async () => {
+      const { configPath, authPath, tokens } = await connectedCodexHome();
+      if (verb === "reconnect") assert.equal((await run("disconnect", "codex")).exitCode, 0);
+      const configBefore = fs.readFileSync(configPath, "utf8");
+      fs.chmodSync(authPath, 0o400);
+      let failed;
+      try {
+        failed = await run(verb, "codex");
+      } finally {
+        fs.chmodSync(authPath, 0o600);
+      }
+
+      assert.equal(failed.exitCode, 1);
+      assert.equal(
+        fs.readFileSync(configPath, "utf8"),
+        configBefore,
+        "config.toml is written last"
+      );
+
+      assert.equal((await run(verb, "codex")).exitCode, 0);
+      const auth = readJson(authPath);
+      const connected = readToml(configPath).model_provider === "omniroute";
+      assert.equal(connected, verb === "reconnect");
+      assert.deepEqual(
+        auth,
+        verb === "reconnect" ? { tokens, OPENAI_API_KEY: "sk-omniroute-key" } : { tokens }
+      );
+    }
+  );
+}
+
+test("Codex reconnect never copies back a key saved before OmniRoute was connected", async () => {
+  const home = useTempHome();
+  const configPath = path.join(home, ".codex", "config.toml");
+  const authPath = path.join(home, ".codex", "auth.json");
+  fs.mkdirSync(path.dirname(configPath), { recursive: true });
+  // The user's own OpenAI key, backed up by the dashboard Apply together with config.toml.
+  fs.writeFileSync(configPath, stringifyToml({ model: "gpt-5" }));
+  fs.writeFileSync(authPath, JSON.stringify({ OPENAI_API_KEY: "sk-user-own" }, null, 2));
+  await backups.createMultiBackup("codex", [configPath, authPath]);
+  fs.writeFileSync(
+    configPath,
+    stringifyToml({
+      model: "cx/gpt-5.1-codex",
+      model_provider: "omniroute",
+      model_providers: { omniroute: CODEX_PROVIDER },
+    })
+  );
+  // auth.json was deleted while connected, so no backup holds OmniRoute's key.
+  fs.rmSync(authPath);
+
+  assert.equal((await run("disconnect", "codex")).exitCode, 0);
+  const back = await run("reconnect", "codex");
+
+  assert.equal(back.exitCode, 0);
+  assert.equal(back.result.missingKey, true);
+  assert.equal(fs.existsSync(authPath), false, "the user's own key is not sent to OmniRoute");
 });
