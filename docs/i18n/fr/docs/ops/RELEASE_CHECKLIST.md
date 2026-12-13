@@ -4,12 +4,9 @@
 
 ---
 
-> **Dernière mise à jour :** 2026-08-28 — v3.8.51
-> Processus de publication simplifié qui exploite les compétences de Claude Code pour l’automatisation.
+> Flux de publication rationalisé qui exploite les compétences Claude Code pour l'automatisation.
 >
-> **Maintenez la file d’attente/branche au vert entre les publications :** consultez [RELEASE_GREEN.md](./RELEASE_GREEN.md)
-> (famille `/green-prs` + `npm run check:release-green` + `/babysit` + exécution nocturne). L’exécuter
-> périodiquement — et en particulier **avant** cette liste de contrôle — permet à la PR de publication de démarrer au vert.
+> **Gardez le queue/branch vert entre les versions :** voir [RELEASE_GREEN.md](./RELEASE_GREEN.md) (famille `/green-prs` + `npm run check:release-green` + `/babysit` + tous les soirs). Exécuter ceci périodiquement — et surtout** avant** cette liste de contrôle — rend la version PR start verte.
 
 ## En bref
 
@@ -41,6 +38,8 @@ npm run test:e2e           # facultatif, mais recommandé
 
 **Configuration unique (propriétaire) :** npmjs.com → package `omniroute` → Paramètres → _Trusted Publisher_ → GitHub: propriétaire `diegosouzapw`, repo `OmniRoute`, workflow `npm-publish.yml` (environnement : aucun). Jusqu'à ce que cela existe, l'étape automatique échoue avec `ENEEDAUTH`: re-dispatch avec `publish_mode=staged` (ci-dessous) ou `direct`.
 
+Envoyez `npm-publish.yml` sur la référence candidate avec `dry_run=true` pour valider son archive tar et installer la matrice sans publication. Le résumé de l'exécution enregistre le SHA-256.
+
 ### Publication par étapes (sur demande — `publish_mode=staged`)
 
 Le workflow npm-publish ne publie plus directement : il démarre l'archive tar compressée (`check:pack-boot`) puis exécute `npm stage publish` — les octets exacts sont garés dans le registre,** non installable** jusqu'à ce que le propriétaire l'approuve. La porte humaine 2FA s'est déplacée vers AFTER la preuve, pas avant.
@@ -58,9 +57,11 @@ Le workflow npm-publish ne publie plus directement : il démarre l'archive tar 
 
 **Playbook des artefacts brisés (inchangé) :** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` comme réflexe par défaut (minutes, réversible) ; `npm unpublish` uniquement à l'intérieur de la fenêtre 72h/no-dependents et jamais au premier mouvement. Docker: ne réécrivez jamais une balise de version. La restauration — renvoie `latest` au dernier bon résumé.
 
-**Docker Hub `latest` (obligatoire pour chaque publication SemVer stable) :** le workflow `docker-publish` doit baliser** les deux** `X.Y.Z` et, lorsque `should-promote-latest.sh` est d'accord, c'est le SemVer stable le plus élevé, `:latest` avec le** même résumé** . Après le travail : Hub `latest` digest est égal au nouveau SemVer digest et `last_updated` déplacé. Ne laissez pas `:latest` sur une ancienne version pendant que les notes de version parlent de correctifs qui n'existent que sur git. Composer des démarrages rapides, utilisez `:latest`; GitOps devrait continuer à épingler `X.Y.Z`. Voir [les canaux de version Docker](../guides/DOCKER_GUIDE.md#release-channels) et #10317.
+**Docker Hub `latest` (required on every stable SemVer publish):** le workflow `docker-publish` doit baliser** les deux** `X.Y.Z` and, when `should-promote-latest.sh` agrees this is the highest stable SemVer, `:latest` with the** même résumé** . After the job: Hub `latest` digest equals the new SemVer digest and `last_updated` moved. Do not leave `:latest` on an older build while release notes talk about fixes that only exist on git. Composer des démarrages rapides, utilisez `:latest`; GitOps devrait continuer à épingler `X.Y.Z`. Voir [les canaux de version Docker](../guides/DOCKER_GUIDE.md#release-channels) et #10317.
 
-**Référentiel d'organisation Docker Hub (`cheaperinference/omniroute`) :** Docker Hub ne peut pas déplacer un référentiel entre les espaces de noms, donc `diegosouzapw/omniroute` conserve son historique d'extraction et chaque version, et le travail `mirror-org-dockerhub` de `docker-publish` copie chaque version publiée (et `:latest` lorsqu'il est promu) de `ghcr.io/cheaper-inference/omniroute` vers le référentiel de l'organisation. Il a besoin des secrets `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; sans eux, le travail reste vert avec un avertissement « miroir d'organisation Docker Hub ignoré » et les autres registres publient normalement. Pour y publier une version publiée ultérieurement, exécutez** Actions → Mettre en miroir l'image Docker sur l'organisation Docker Hub → Exécuter le workflow** avec `version=X.Y.Z` (et `promote_latest` pour la version stable la plus élevée) : il copie les images existantes, pas de reconstruction.
+**Référentiel d'organisation Docker Hub (`cheaperinference/omniroute`) :** Docker Hub ne peut pas déplacer un référentiel entre les espaces de noms, donc `diegosouzapw/omniroute` conserve son historique d'extraction et chaque version, et le travail `mirror-org-dockerhub` de `docker-publish` copie chaque version publiée (et `:latest` lorsqu'il est promu) de `ghcr.io/cheaper-inference/omniroute` vers le référentiel de l'organisation. Il a besoin des secrets `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; without them the job stays green with a "Docker Hub org mirror skipped" warning and the other registries publish normally. Pour y publier une version publiée ultérieurement, exécutez** Actions → Mirror Docker image to the Docker Hub org → Run workflow** with `version=X.Y.Z` (and `promote_latest` for the highest stable version): it copies the existing images, no rebuild. That repository's Docker Hub overview is set by hand: the API that edits it rejects Organization Access Tokens.
+
+Le même flux de travail copie également chaque version dans l'ancien package GHCR `ghcr.io/diegosouzapw/omniroute` jusqu'au 30/06/2027, de sorte que les installations toujours épinglées y continuent à être mises à jour ; son index porte une description "déplacé vers `ghcr.io/cheaper-inference/omniroute`". It needs the `GHCR_LEGACY_TOKEN` secret (a classic personal access token of `diegosouzapw` with `write:packages`); sans cela, ce travail est sauté avec un avertissement « Miroir GHCR hérité ignoré ».
 
 ## Voie rapide pour les correctifs urgents (label `hotfix`)
 
@@ -151,7 +152,7 @@ Modifications majeures : ajoutez un pied de page `BREAKING CHANGE:` ou `!` apr�
 ### Documentation
 
 - [ ] `npm run check:docs-sync` passe (auto-exécuté par pré-commit)
-- [ ] `npm run check:docs-all` passes (parapluie : docs-sync + docs-counts + env-doc-sync + versions obsolètes + doc-links)
+- [ ] `npm run check:docs-all` passe. Son avis `check:deprecated-versions` signale les versions explicitement attribuées à OmniRoute (3.6.x et versions antérieures) et ignore les dates.
 - [ ] `npm run check:env-doc-sync` quitte 0 code — ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env le contrat est intact
 - [ ] `npm run check:doc-links` quitte 0 — aucune référence de démarque interne cassée après restructuration
 - [ ] `docs/architecture/ARCHITECTURE.md` examiné pour storage/runtime drift
@@ -276,7 +277,7 @@ Les compétences de déploiement utilisent le flux rsync léger — no `npm pack
 L'annonce Radar est intentionnellement engagée avec `active: false`. L'activation est un changement distinct une fois que chaque élément ci-dessous est mis en évidence :
 
 - [ ] Tous les Radar PRs empilés sont fusionnés et la pointe de sortie CI est verte
-- [ ] Déployer et fumer les routes OSS Radar avec `RADAR_ENABLED` toujours désactivé par défaut
+- [ ] Déployez et confirmez que les écrans Radar sont visibles par défaut et que la synchronisation des flux reste inactive jusqu'à l'adhésion.
 - [ ] Fumez `GET /planos`, `/termos`, `/privacidade` et `/reembolso` sur l'hôte radar nommé
 - [ ] Opérateur de disques identity/contact/address et examen juridique approuvé par le propriétaire dans le service privé
 - [ ] Exercez Stripe Checkout et le webhook signé en mode test uniquement
@@ -398,7 +399,7 @@ Le commit de développement est construit avec git plumbing (aucun arbre de trav
 gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
 gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
 cd preview && sha256sum -c SHA256SUMS
-gh attestation verify omniroute-*.tgz --repo diegosouzapw/OmniRoute
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
@@ -408,7 +409,7 @@ L'exécution effectue `npm ci`, `npm run build:release`, `npm run check:pack-art
 
 1. GO enregistré dans [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md).
 2. `npm run release:dry-run-lts-cut -- --from v3.9.0` imprime `RESULT: READY`.
-3. Créez les branches sur `origin` à la main avec les commandes, l'exécution à sec imprime — le script refuse de pousser vers `origin`. Pour réutiliser un commit de développement révisé, exécutez d'abord la répétition `--execute` sur la pointe 3.9.0 contre votre fork ; il imprime les deux SHAs, et les mêmes commits peuvent être poussés :
+3. Créez les branches sur `origin` à la main avec les commandes, l'exécution à sec imprime — le script refuse de pousser vers `origin`. Pour réutiliser un commit de développement révisé, exécutez d'abord la répétition `--execute` sur l'astuce 3.9.0 contre votre fork ; il imprime les deux SHAs, et les mêmes commits peuvent être poussés :
 
    ```bash
    git push origin <stable-sha>:refs/heads/stable/v3 <develop-sha>:refs/heads/develop

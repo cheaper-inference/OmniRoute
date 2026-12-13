@@ -4,12 +4,13 @@ import { decodePublicCred, resolvePublicCred } from "@omniroute/open-sse/utils/p
 import { readResponseTextWithinCap } from "@omniroute/open-sse/utils/responseBodyCap.ts";
 import { beginRadarStarVerification, getRadarStarState } from "@/lib/db/radarStar";
 
+import { getRadarFeedBaseUrl } from "./feedBaseUrl";
+
 export const GITHUB_DEVICE_CODE_URL = "https://github.com/login/device/code";
 export const GITHUB_DEVICE_TOKEN_URL = "https://github.com/login/oauth/access_token";
 export const STAR_PASS_RENEW_BEFORE_MS = 7 * 24 * 60 * 60 * 1000;
 export const STAR_DEVICE_FLOW_SCOPE = "";
 
-const DEFAULT_FEED_BASE_URL = "https://radar.omniroute.online";
 const REQUEST_TIMEOUT_MS = 30_000;
 const MAX_RESPONSE_BYTES = 4 * 1024;
 
@@ -185,7 +186,7 @@ export async function verifyStarWithRadar(
   deps: StarDeps = {}
 ): Promise<StarVerify> {
   if (!OAuthValue.safeParse(githubToken).success) return { state: "unavailable" };
-  const baseUrl = (process.env.RADAR_FEED_URL || DEFAULT_FEED_BASE_URL).replace(/\/+$/, "");
+  const baseUrl = getRadarFeedBaseUrl();
   const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
 
   try {

@@ -186,6 +186,18 @@
       "provider": "Szűrés szolgáltatóazonosító alapján",
       "check": "Annak megjelenítése, hogy rendelkezésre áll-e kvóta egy új kéréshez"
     },
+    "agy": {
+      "description": "Kvóta megjelenítése a helyileg bejelentkezett Antigravity CLI fiókhoz",
+      "json": "A natív kvótaválaszt JSON ként írja be",
+      "error": {
+        "output": "Az antigravitációs használat támogatja a szöveget és JSON. Használja --output json fájlt JSON.",
+        "timeout_value": "Az antigravitáció használatához pozitív --timeout szükséges ezredmásodpercben.",
+        "not_found": "Antigravitációs CLI (agy) nem található a PATH. Telepítse a https://antigravity.google/docs/cli/tutorial",
+        "timeout": "Az antigravitációs kvóta keresése időtúllépést szenvedett.",
+        "execution": "Nem sikerült futtatni az agy használatot. {message}",
+        "signal": "agy használatot megszakította a {signal}."
+      }
+    },
     "logs": {
       "description": "Kéréshívási naplók megjelenítése",
       "limit": "Visszaadandó naplóbejegyzések száma (alapértelmezett: 100)",
@@ -1225,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "Akkor is írja meg a konfigurációt, ha OmniRoute egy konténerben fut, és a cél nincs csatlakoztatva a gazdagépről",
+      "unknownTool": "Ismeretlen eszköz: {tool}. Támogatott: {tools}.",
+      "unreadable": "{path}: {reason} nem olvasható. Semmi sem változott. Javítsa ki a fájlt, vagy szerkessze kézzel.",
+      "failed": "Nem sikerült frissíteni a kliens konfigurációját: {reason}"
+    },
     "contexts": {
       "description": "Szerverkörnyezetek/-profilok kezelése (hozzáadás, használat, listázás, megjelenítés, eltávolítás, átnevezés, exportálás, importálás)"
+    },
+    "disconnect": {
+      "description": "Mutasson vissza egy klienst a saját szolgáltatójához anélkül, hogy OmniRoute futna (Claude Code, Codex)",
+      "alreadyDisconnected": "{tool} nincs csatlakoztatva OmniRoute. Nincs mit változtatni.",
+      "done": "{tool} leválasztva OmniRoute ről. Frissítve: {files}",
+      "noBaseline": "OmniRoute előtti biztonsági mentés nem található, ezért a OmniRoute beállításait eltávolították, nem pedig visszaállították.",
+      "direct": "{tool} mostantól közvetlenül a saját bejelentkezési vagy szolgáltatói kulcsát használja. A kérelmei kihagyják OmniRoute költségvetését, a kulcsfontosságú irányelveket és a kérésnaplókat, és a szolgáltató fiókjába kerülnek kiszámlázásra.",
+      "reconnectHint": "A visszaváltáshoz futtassa: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "A CLI megjelenítési nyelvének kezelése",
@@ -1240,6 +1266,14 @@
       "unknown": "Ismeretlen nyelvi kód: {code}. Az elérhető kódok megtekintéséhez futtasd az „omniroute config lang list” parancsot.",
       "alreadySet": "A nyelv már erre van beállítva: {code}.",
       "envHint": "Tipp: az OMNIROUTE_LANG={code} környezeti változót is beállíthatod."
+    },
+    "reconnect": {
+      "description": "Mutasson vissza egy klienst OmniRoute a csatlakozás közben mentett beállításokkal ( OmniRoute leállított állapotában működik)",
+      "alreadyConnected": "{tool} már csatlakozik a OmniRoute. Nincs mit változtatni.",
+      "noSnapshot": "Nem található OmniRoute csatlakoztatott {tool} biztonsági másolata. Csatlakoztassa újra a műszerfalról (CLI Code) vagy a következővel: omniroute config set {toolId}",
+      "done": "{tool} újracsatlakoztatása a OmniRoute a {createdAt} n mentett beállításokkal. Frissítve: {files}",
+      "missingKey": "Nem található mentett OmniRoute kulcs {tool} számára. Használat előtt állítsa be OPENAI_API_KEY OmniRoute API kulcsra.",
+      "startHint": "Indítsa el OmniRoute a kliens használata előtt: kérései mindaddig sikertelenek, amíg az átjáró nem érhető el."
     }
   },
   "completion": {
@@ -1287,7 +1321,15 @@
     "repair": "A natív függőségek újratelepítése a futtatókörnyezet könyvtárában",
     "repair_force": "Kényszerített újratelepítés akkor is, ha érvényesek",
     "clean": "A futtatókörnyezet könyvtárának eltávolítása (lemezterületet szabadít fel)",
-    "clean_yes": "Megerősítés kihagyása"
+    "clean_yes": "Megerősítés kihagyása",
+    "agy": {
+      "description": "Frissítse a telepített Antigravity CLI a hivatalos frissítő segítségével",
+      "error": {
+        "not_found": "Antigravitációs CLI (agy) nem található a PATH. Először telepítse: https://antigravity.google/docs/cli/tutorial",
+        "execution": "Nem sikerült futtatni az agy frissítést: {message}",
+        "signal": "agy frissítést megszakította a {signal}."
+      }
+    }
   },
   "repl": {
     "description": "Interaktív, többfordulós REPL LLM-mel",

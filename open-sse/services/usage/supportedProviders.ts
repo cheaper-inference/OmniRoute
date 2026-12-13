@@ -29,6 +29,8 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   "anthropic",
   "cursor",
   "qoder",
+  "qwenwork",
+  "qwenwork-enterprise",
   "kimi-coding",
   "kimi-coding-apikey",
   "glm",

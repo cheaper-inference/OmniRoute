@@ -1,1 +1,0 @@
-- **feat(radar):** Update the Works/Ended count in the dashboard as soon as a vote is saved.

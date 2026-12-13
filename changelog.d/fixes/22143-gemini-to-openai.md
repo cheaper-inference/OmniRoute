@@ -1,2 +1,0 @@
-- **fix(translator):** a Gemini stream that is cut before `finishReason` now ends with an error (502 `stream_early_eof`) for Chat Completions clients, instead of a clean `[DONE]` with no `finish_reason`; the call is recorded as a failure and can fail over.
-- **fix(translator):** Gemini thinking-only turns no longer report double `completion_tokens` / `output_tokens` when a later usage snapshot omits `candidatesTokenCount`; the thought tokens are counted once. ([#22143](https://github.com/cheaper-inference/OmniRoute/pull/22143))

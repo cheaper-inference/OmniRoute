@@ -33,6 +33,8 @@ export const USAGE_FETCHER_PROVIDERS = [
   "kimi-coding",
   "kimi-coding-apikey",
   "qoder",
+  "qwenwork",
+  "qwenwork-enterprise",
   "glm",
   "glm-cn",
   "zai",

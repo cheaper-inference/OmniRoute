@@ -113,10 +113,10 @@ for (const modelOnly of [false, true]) {
     assert.equal(pings.length, 1, "one generation request per reset");
     assert.deepEqual(new Set(quotaReads), new Set(["token-enabled"]));
     assert.equal(pings[0].credentials.connectionId, "enabled");
-    assert.equal(pings[0].model, "gemini-3.8-flash-low");
+    assert.equal(pings[0].model, "gemini-4-hydrogen-low");
     assert.equal(pings[0].quotaAutoPing, true);
     assert.deepEqual(pings[0].body, {
-      model: "gemini-3.8-flash-low",
+      model: "gemini-4-hydrogen-low",
       request: {
         contents: [{ role: "user", parts: [{ text: "hi" }] }],
         generationConfig: { maxOutputTokens: 1 },

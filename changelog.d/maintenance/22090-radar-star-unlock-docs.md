@@ -1,1 +1,0 @@
-- **docs(radar):** document the star unlock: the `starGate` switch, the GitHub device flow, what is stored and sent, removal, the `omniroute radar star` options and `RADAR_STAR_GITHUB_CLIENT_ID` ([#22090](https://github.com/cheaper-inference/OmniRoute/pull/22090))
