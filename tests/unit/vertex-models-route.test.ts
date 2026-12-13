@@ -5,6 +5,9 @@ import os from "node:os";
 import path from "node:path";
 import { isUrlHost } from "../../open-sse/utils/urlHost.ts";
 
+// ADC discovery is opt-in on the server; the ADC case below needs it enabled.
+process.env.OMNIROUTE_VERTEX_ADC = "true";
+
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-vertex-model-routes-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
 
@@ -380,4 +383,46 @@ test("Vertex Service Account discovery keeps the global host for single-region c
   assert.equal(response.status, 200);
   assert.ok(publisherUrls.length > 0);
   assert.ok(publisherUrls.every((url) => url.startsWith("https://aiplatform.googleapis.com/")));
+});
+
+test("Vertex discovers publishers with server ADC on a keyless connection", async (t) => {
+  const connection = await seedVertexConnection({ region: "eu", projectId: "adc-project" });
+  const file = path.join(TEST_DATA_DIR, "application-default.json");
+  fs.writeFileSync(
+    file,
+    JSON.stringify({
+      type: "authorized_user",
+      client_id: "test-client",
+      client_secret: "test-secret",
+      refresh_token: "test-refresh",
+      quota_project_id: "billing-project",
+    })
+  );
+  const previousPath = process.env.GOOGLE_APPLICATION_CREDENTIALS;
+  process.env.GOOGLE_APPLICATION_CREDENTIALS = file;
+  t.after(() => {
+    if (previousPath === undefined) delete process.env.GOOGLE_APPLICATION_CREDENTIALS;
+    else process.env.GOOGLE_APPLICATION_CREDENTIALS = previousPath;
+  });
+
+  const publisherRequests: Array<{ url: URL; headers: Headers }> = [];
+  globalThis.fetch = async (input, init) => {
+    const url = new URL(String(input));
+    if (url.hostname === "oauth2.googleapis.com") {
+      return Response.json({ access_token: "adc-token", expires_in: 3600 });
+    }
+    if (url.pathname.startsWith("/v1beta1/publishers/")) {
+      publisherRequests.push({ url, headers: new Headers(init?.headers) });
+    }
+    return Response.json({}, { status: 403 });
+  };
+
+  const response = await callRoute(connection.id);
+  assert.equal(response.status, 200);
+  assert.ok(publisherRequests.length > 0);
+  for (const { url, headers } of publisherRequests) {
+    assert.equal(url.hostname, "aiplatform.eu.rep.googleapis.com");
+    assert.equal(headers.get("Authorization"), "Bearer adc-token");
+    assert.equal(headers.get("x-goog-user-project"), "billing-project");
+  }
 });

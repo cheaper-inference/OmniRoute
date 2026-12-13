@@ -5,6 +5,7 @@ import { logAdmissionRejection } from "@/sse/handlers/admissionRejectionLog";
 import { generateRequestId } from "@/shared/utils/requestId";
 import { resolveIncomingCorrelationId } from "@/shared/utils/correlationPreserve.ts";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
+import { resolveRequestAutoControls } from "@omniroute/open-sse/services/autoCombo/requestControls.ts";
 import {
   handleSelfHostedCompletions,
   isSelfHostedEntryConfigured,
@@ -16,7 +17,6 @@ import {
   OPENAI_CHAT_ERROR_FRAME,
   OPENAI_KEEPALIVE_FRAME,
   OPENAI_STARTUP_FRAME,
-  withEarlyStreamKeepalive,
 } from "@omniroute/open-sse/utils/earlyStreamKeepalive";
 import { createStreamDeadlineSignal } from "@omniroute/open-sse/utils/streamDeadlineSignal";
 import { resolveKeepaliveThreshold } from "@omniroute/open-sse/utils/keepaliveThreshold";
@@ -33,6 +33,11 @@ import {
   withCompressionHeaderEcho,
 } from "@/shared/utils/compressionHeaderEcho";
 import { resolveModelAliasWithSeedFallbackOnBody } from "@/lib/modelAliasResolver";
+import { usesNativeRequiredApiKeyTransport } from "@/shared/utils/requiredApiKeyContext";
+import {
+  dispatchWithRequiredApiKeyAuthorization,
+  withRequiredApiKeyKeepalive,
+} from "@/shared/utils/requiredApiKeyTransport";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
 import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
 import {
@@ -58,10 +63,13 @@ import {
 import { dispatchToBifrost } from "@/shared/services/bifrost/bifrostClient";
 import { gateBifrostFastPath } from "@/shared/services/bifrost/bifrostFastPathGate";
 
+import { buildInjectionBlockedBody } from "@/lib/guardrails/injectionBlockedResponse";
+
 let initPromise = null;
 
-// Singleton injection guard instance. `logger: null` — the guardrail registry
-// re-evaluates this request inside handleChat with the pino logger (#11936 dedupe).
+// Singleton injection guard instance. `logger: null` — warn/log-mode flags are re-evaluated by the
+// guardrail registry inside handleChat (#11936 dedupe), but BLOCKED requests return here before it
+// runs, so the block itself is logged via buildInjectionBlockedBody (#20526).
 const injectionGuard = createInjectionGuard({ logger: null });
 
 /**
@@ -79,6 +87,12 @@ function ensureInitialized() {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function hasStrictChaosBudget(model: unknown, headers: Headers): boolean {
+  if (typeof model !== "string" || model.toLowerCase() !== "auto/chaos") return false;
+  const { budgetCap, budgetFallback } = resolveRequestAutoControls(headers);
+  return budgetCap !== undefined && budgetFallback === "strict";
 }
 
 // Minimal request-shape validation (Rule #7 / T06 gate). This is the hottest path in the
@@ -117,6 +131,7 @@ export async function POST(request) {
   // its matcher can miss path variants (e.g. uppercase /V1/ aliases), so the
   // handler enforces authentication independently. Without this, a proxy
   // bypass means unauthenticated upstream dispatch.
+  const nativeOnly = usesNativeRequiredApiKeyTransport(request);
   const authRejection = await enforceClientApiRouteAuth(request);
   if (authRejection) return authRejection;
 
@@ -213,16 +228,25 @@ export async function POST(request) {
           // every request): the cloud path already runs it once in handleChat(),
           // and a second run would consume the rate-limit window twice, apply
           // throttleDelayMs twice and check allowedModels before alias resolution.
-          if (isSelfHostedEntryConfigured()) {
+          if (!nativeOnly && isSelfHostedEntryConfigured()) {
             const keyPolicy = await enforceApiKeyPolicy(
               request,
-              typeof parsedBody.model === "string" ? parsedBody.model : null
+              typeof parsedBody.model === "string" ? parsedBody.model : null,
+              { directModelDispatch: true }
             );
             if (keyPolicy.rejection) {
               return finishAdmission(keyPolicy.rejection);
             }
 
-            const selfHostedResponse = await handleSelfHostedCompletions(request, parsedBody);
+            // Fail closed: a throw here must never fall through to the cloud
+            // pipeline below (the surrounding catch only logs and continues).
+            let selfHostedResponse: Response | null;
+            try {
+              selfHostedResponse = await handleSelfHostedCompletions(request, parsedBody);
+            } catch (error) {
+              console.error("[SELF-HOSTED] Unified entry failed:", error);
+              return finishAdmission(errorResponse(500, "Self-hosted provider entry failed"));
+            }
             if (selfHostedResponse) {
               return finishAdmission(selfHostedResponse);
             }
@@ -291,14 +315,7 @@ export async function POST(request) {
         if (blocked) {
           return finishAdmission(
             new Response(
-              JSON.stringify({
-                error: {
-                  message: "Request blocked: potential prompt injection detected",
-                  type: "injection_detected",
-                  code: "SECURITY_001",
-                  detections: result.detections.length,
-                },
-              }),
+              JSON.stringify(buildInjectionBlockedBody(result.detections, parsedBody?.model)),
               { status: 400, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } }
             )
           );
@@ -331,8 +348,8 @@ export async function POST(request) {
     const reqId = callerCorrelationId ?? generateRequestId();
 
     // Bifrost Go sidecar fast-path routing check
-    const relayBackend = resolveRelayRoutingBackend();
-    const bifrostConfig = getBifrostRoutingConfig();
+    const relayBackend = nativeOnly ? "ts" : resolveRelayRoutingBackend();
+    const bifrostConfig = nativeOnly ? null : getBifrostRoutingConfig();
     let fallbackHeaderValue: string | undefined = undefined;
 
     if (parsedBodyIsRecord && bifrostConfig) {
@@ -401,21 +418,29 @@ export async function POST(request) {
       // Wrap the real handler response, not the synthetic early-keepalive response. If the
       // client cancels while handleChat is still pending, earlyStreamKeepalive will cancel the
       // eventual handler body; only that confirmed cleanup releases heavyweight capacity.
-      const handlerResponse = releaseChatAdmissionAfterHandler(
-        handleChat(request, null, parsedBody, reqId, routeDeadlineSignal),
-        admission.lease,
-        { signal: routeDeadlineSignal }
-      );
-      const streamedResponse = await withEarlyStreamKeepalive(handlerResponse, {
-        signal: routeDeadlineSignal,
-        thresholdMs: resolveKeepaliveThreshold(parsedBody?.model),
-        keepaliveFrame: OPENAI_KEEPALIVE_FRAME,
-        startupFrame: OPENAI_STARTUP_FRAME,
-        errorFrame: OPENAI_CHAT_ERROR_FRAME,
-        correlationId: reqId,
-        extraHeaders: { "X-Correlation-Id": reqId },
-        deadlineController: routeDeadlineController,
-      });
+      const dispatch = () =>
+        releaseChatAdmissionAfterHandler(
+          handleChat(request, null, parsedBody, reqId, routeDeadlineSignal),
+          admission.lease,
+          { signal: routeDeadlineSignal }
+        );
+      // Let the chaos budget check finish before committing HTTP 200 to a keepalive stream.
+      const streamedResponse = hasStrictChaosBudget(parsedBody?.model, request.headers)
+        ? await dispatchWithRequiredApiKeyAuthorization(
+            dispatch,
+            routeDeadlineSignal,
+            routeDeadlineController
+          )
+        : await withRequiredApiKeyKeepalive(dispatch, {
+            signal: routeDeadlineSignal,
+            thresholdMs: resolveKeepaliveThreshold(parsedBody?.model),
+            keepaliveFrame: OPENAI_KEEPALIVE_FRAME,
+            startupFrame: OPENAI_STARTUP_FRAME,
+            errorFrame: OPENAI_CHAT_ERROR_FRAME,
+            correlationId: reqId,
+            extraHeaders: { "X-Correlation-Id": reqId },
+            deadlineController: routeDeadlineController,
+          });
       return withCompressionHeaderEcho(
         applyFallbackHeaders(streamedResponse),
         compressionRequestHeader
