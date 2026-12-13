@@ -186,6 +186,18 @@
       "provider": "סינון לפי מזהה ספק",
       "check": "הצגה אם המכסה זמינה לבקשה חדשה"
     },
+    "agy": {
+      "description": "הצג מכסה עבור חשבון Antigravity CLI עם כניסה מקומית",
+      "json": "כתוב את תגובת המכסה הילידים כ- JSON",
+      "error": {
+        "output": "שימוש נגד כבידה תומך בטקסט וב- JSON. השתמש ב- --output json עבור JSON.",
+        "timeout_value": "שימוש נגד כבידה דורש --timeout חיובי באלפיות שניות.",
+        "not_found": "Anti-gravity CLI (agy) לא נמצא ב- PATH. תתקין את זה ב- https://antigravity.google/docs/cli/tutorial",
+        "timeout": "הזמן הקצוב לבדיקת מכסת אנטי כבידה.",
+        "execution": "לא ניתן להפעיל שימוש מיושן. {message}",
+        "signal": "השימוש ב-agy הופסק על ידי {signal}."
+      }
+    },
     "logs": {
       "description": "הצגת יומני קריאות בקשות",
       "limit": "מספר רשומות היומן שיוחזרו (ברירת מחדל: 100)",
@@ -1225,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "כתוב את התצורה גם כאשר OmniRoute פועל בקונטיינר והיעד אינו מותקן מהמארח",
+      "unknownTool": "כלי לא ידוע: {tool}. נתמך: {tools}.",
+      "unreadable": "לא יכול היה לקרוא {path}: {reason}. שום דבר לא השתנה. תקן את הקובץ או ערוך אותו ביד.",
+      "failed": "לא ניתן לעדכן את תצורת הלקוח: {reason}"
+    },
     "contexts": {
       "description": "ניהול הקשרים/פרופילים של שרת (הוספה, שימוש, הצגת רשימה, הצגת פרטים, הסרה, שינוי שם, ייצוא, ייבוא)"
+    },
+    "disconnect": {
+      "description": "הפנה לקוח חזרה לספק שלו מבלי OmniRoute פועל (קוד קלוד, Codex)",
+      "alreadyDisconnected": "{tool} אינו מחובר ל- OmniRoute. אין מה לשנות.",
+      "done": "ניתק {tool} OmniRoute. עודכן: {files}",
+      "noBaseline": "לא נמצא גיבוי מלפני OmniRoute, אז הגדרות OmniRoute הוסרו במקום שוחזרו.",
+      "direct": "{tool} משתמש כעת ישירות במפתח הכניסה או הספק שלך. הבקשות שלה מדלגות על התקציבים של OmniRoute, מדיניות מפתח ויומני בקשות, ומחויבות לחשבון הספק שלך.",
+      "reconnectHint": "כדי לעבור חזרה, הפעל: omniroute config connect reconnect {tool}"
     },
     "lang": {
       "description": "ניהול שפת התצוגה של ממשק שורת הפקודה",
@@ -1240,6 +1266,14 @@
       "unknown": "קוד שפה לא מוכר: {code}. יש להריץ 'omniroute config lang list' כדי לראות את הקודים הזמינים.",
       "alreadySet": "השפה כבר מוגדרת ל-{code}.",
       "envHint": "טיפ: ניתן גם להגדיר OMNIROUTE_LANG={code} בסביבה שלך."
+    },
+    "reconnect": {
+      "description": "כוון לקוח בחזרה ל- OmniRoute עם ההגדרות שנשמרו בזמן שהוא היה מחובר (עובד עם OmniRoute הופסק)",
+      "alreadyConnected": "{tool} כבר מחובר ל- OmniRoute. אין מה לשנות.",
+      "noSnapshot": "לא נמצא גיבוי של {tool} המחובר ל- OmniRoute. חבר אותו שוב מלוח המחוונים (קוד CLI ) או עם: omniroute config set {toolId}",
+      "done": "חיבר מחדש {tool} ל- OmniRoute עם ההגדרות שנשמרו ב- {createdAt}. עודכן: {files}",
+      "missingKey": "לא נמצא מפתח OmniRoute שמור עבור {tool}. הגדר OPENAI_API_KEY למפתח OmniRoute API שלך לפני השימוש בו.",
+      "startHint": "הפעל OmniRoute לפני השימוש בלקוח: הבקשות שלו נכשלות עד שניתן להגיע אל השער."
     }
   },
   "completion": {
@@ -1287,7 +1321,15 @@
     "repair": "התקנה מחדש של התלויות המקוריות בספריית זמן הריצה",
     "repair_force": "אילוץ התקנה מחדש גם אם הן תקינות",
     "clean": "הסרת ספריית זמן הריצה (מפנה שטח בדיסק)",
-    "clean_yes": "דילוג על האישור"
+    "clean_yes": "דילוג על האישור",
+    "agy": {
+      "description": "עדכן את Antigravity CLI המותקן באמצעות המעדכן הרשמי שלו",
+      "error": {
+        "not_found": "Anti-gravity CLI (agy) לא נמצא ב- PATH. התקן אותו קודם: https://antigravity.google/docs/cli/tutorial",
+        "execution": "לא ניתן היה להריץ את עדכון Agy: {message}",
+        "signal": "עדכון agy הופסק על ידי {signal}."
+      }
+    }
   },
   "repl": {
     "description": "REPL אינטראקטיבי רב-שלבי עם LLM",
