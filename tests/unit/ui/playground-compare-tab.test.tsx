@@ -337,4 +337,20 @@ describe("CompareTab", () => {
     }
     expect(el.textContent).toContain("No active credentials for provider: demo");
   });
+
+  it("flows at natural height without internal scrollbars", () => {
+    const el = renderCompareTab();
+    const rootClasses = (el.firstElementChild?.className ?? "").split(/\s+/);
+    expect(rootClasses).toContain("flex-1");
+    expect(rootClasses).toContain("flex-col");
+    expect(rootClasses).not.toContain("h-full");
+    expect(el.querySelector(".overflow-y-auto")).toBeNull();
+
+    const grid = el.querySelector(".grid");
+    const gridClasses = (grid?.className ?? "").split(/\s+/);
+    expect(gridClasses).toContain("overflow-x-clip");
+    expect(gridClasses).not.toContain("overflow-x-hidden");
+    expect(gridClasses).not.toContain("overflow-hidden");
+    expect(gridClasses).not.toContain("min-h-0");
+  });
 });

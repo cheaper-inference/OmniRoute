@@ -36,20 +36,13 @@ function makeConfig() {
 
 function renderPane(
   configState: ReturnType<typeof makeConfig>,
-  setConfigState: ConfigStateSetter,
-  flowScroll = false
+  setConfigState: ConfigStateSetter
 ): HTMLDivElement {
   const el = document.createElement("div");
   document.body.appendChild(el);
   const root = createRoot(el);
   act(() => {
-    root.render(
-      <StudioConfigPane
-        configState={configState}
-        setConfigState={setConfigState}
-        flowScroll={flowScroll}
-      />
-    );
+    root.render(<StudioConfigPane configState={configState} setConfigState={setConfigState} />);
   });
   containers.push({ root, el });
   return el;
@@ -142,36 +135,19 @@ describe("StudioConfigPane", () => {
 
   // #18071: at 390 px the fixed `w-72` side pane left the chat ~100 px. Below `md` the pane
   // stacks under the tab content at full width; the side column only starts at `md`.
-  it("stacks full-width below md and becomes the w-72 side column from md (#18071)", () => {
+  it("stacks full-width below md and becomes the w-72 side column from md without inner scroll (#18071)", () => {
     const el = renderPane(makeConfig(), vi.fn());
-    const aside = el.querySelector("aside");
-    expect(aside).toBeTruthy();
-    const classes = (aside?.className ?? "").split(/\s+/);
-    expect(classes).toContain("w-full");
-    expect(classes).toContain("md:w-72");
-    expect(classes).not.toContain("w-72");
-    expect(classes).toContain("border-t");
-    expect(classes).toContain("md:border-t-0");
-    expect(classes).toContain("md:border-l");
-    // Stacked, the pane must not take the whole viewport from the chat above it: it is capped
-    // and may shrink (and scroll) so the tab content keeps its minimum height.
-    expect(classes).toContain("max-h-[45vh]");
-    expect(classes).toContain("md:max-h-none");
-    expect(classes).toContain("min-h-0");
-    expect(classes).toContain("shrink");
-    expect(classes).not.toContain("shrink-0");
-    expect(classes).toContain("md:shrink-0");
-  });
-
-  it("omits internal scroll and max-height cap when flowScroll is enabled", () => {
-    const el = renderPane(makeConfig(), vi.fn(), true);
     const aside = el.querySelector("aside");
     expect(aside).toBeTruthy();
     const classes = (aside?.className ?? "").split(/\s+/);
     expect(classes).toContain("flex-col");
     expect(classes).toContain("w-full");
     expect(classes).toContain("md:w-72");
+    expect(classes).not.toContain("w-72");
+    expect(classes).toContain("border-t");
+    expect(classes).toContain("md:border-t-0");
     expect(classes).toContain("md:border-l");
+    expect(classes).toContain("shrink-0");
     expect(classes).not.toContain("overflow-y-auto");
     expect(classes).not.toContain("max-h-[45vh]");
   });

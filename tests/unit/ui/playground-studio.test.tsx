@@ -203,14 +203,16 @@ describe("PlaygroundStudio", () => {
     const classes = (main?.className ?? "").split(/\s+/);
     expect(classes).toContain("flex-col");
     expect(classes).toContain("md:flex-row");
-    // Stacked on the bounded Compare tab, the tab content keeps a usable minimum height on
-    // short screens and scrolls; from md it is the clipped flex column it was before.
+    expect(classes).not.toContain("overflow-hidden");
+
     const content = main?.firstElementChild;
     const contentClasses = (content?.className ?? "").split(/\s+/);
-    expect(contentClasses).toContain("min-h-40");
-    expect(contentClasses).toContain("overflow-y-auto");
-    expect(contentClasses).toContain("md:min-h-0");
-    expect(contentClasses).toContain("md:overflow-hidden");
+    expect(contentClasses).toContain("flex");
+    expect(contentClasses).toContain("min-w-0");
+    expect(contentClasses).toContain("flex-1");
+    expect(contentClasses).toContain("flex-col");
+    expect(contentClasses).not.toContain("overflow-y-auto");
+    expect(contentClasses).not.toContain("md:overflow-hidden");
   });
 
   it("defaults to Chat tab as active", () => {
@@ -234,7 +236,7 @@ describe("PlaygroundStudio", () => {
     expect(activeTab?.textContent?.trim()).toContain("tabApi");
   });
 
-  it("removes inner scroll and height locks on Chat, API, and Build so the outer shell scrolls", () => {
+  it("removes inner scroll and height locks across all tabs so the outer shell scrolls", () => {
     const el = renderStudio();
     const tabButtons = el.querySelectorAll("[role='tab']");
     const findTab = (name: string) =>
@@ -273,6 +275,12 @@ describe("PlaygroundStudio", () => {
     assertFlowLayout();
 
     act(() => {
+      findTab("tabCompare")?.click();
+    });
+    assertFlowLayout();
+    expect(el.querySelector(".overflow-y-auto")).toBeNull();
+
+    act(() => {
       findTab("tabApi")?.click();
     });
     assertFlowLayout();
@@ -281,13 +289,6 @@ describe("PlaygroundStudio", () => {
       findTab("tabBuild")?.click();
     });
     assertFlowLayout();
-
-    act(() => {
-      findTab("tabCompare")?.click();
-    });
-    const boundedRootClasses = (el.firstElementChild?.className ?? "").split(/\s+/);
-    expect(boundedRootClasses).toContain("overflow-hidden");
-    expect((el.querySelector("aside")?.className ?? "").split(/\s+/)).toContain("overflow-y-auto");
   });
 
   it("switches to Compare tab and marks it active", () => {

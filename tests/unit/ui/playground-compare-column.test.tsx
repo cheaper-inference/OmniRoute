@@ -188,4 +188,14 @@ describe("CompareColumn", () => {
     );
     expect(el.textContent).toContain("187ms");
   });
+
+  it("flows without internal scroll or height-clipping traps", () => {
+    const el = renderColumn(makeColumn({ status: "done", response: "Line 1\n\nLine 2" }));
+    const rootClasses = (el.firstElementChild?.className ?? "").split(/\s+/);
+    expect(rootClasses).toContain("min-w-0");
+    expect(rootClasses).not.toContain("h-full");
+    expect(rootClasses).not.toContain("min-h-0");
+    expect(rootClasses).not.toContain("overflow-hidden");
+    expect(el.querySelector(".overflow-y-auto")).toBeNull();
+  });
 });

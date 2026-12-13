@@ -26,7 +26,7 @@ async function scrollOuterContainer(
     const scroller =
       shellScroller && shellScroller.scrollHeight > shellScroller.clientHeight
         ? shellScroller
-        : (document.scrollingElement as HTMLElement | null) ?? document.documentElement;
+        : ((document.scrollingElement as HTMLElement | null) ?? document.documentElement);
 
     scroller.scrollTop = targetPosition === "bottom" ? scroller.scrollHeight : 0;
 
@@ -47,24 +47,51 @@ async function scrollOuterContainer(
 
 async function expectNoInnerFlowScroller(page: Page) {
   const overflowStates = await page.evaluate(() => {
+    const studioRoot = document.querySelector<HTMLElement>('[data-slot="tabs"]');
     const panel = document.querySelector<HTMLElement>('[role="tabpanel"]');
     const panelRoot = panel?.firstElementChild as HTMLElement | null;
     const aside = document.querySelector<HTMLElement>('aside[aria-label="Config"]');
     const readOverflowY = (el: HTMLElement | null) =>
       el ? window.getComputedStyle(el).overflowY : null;
     return {
+      studioOverflowY: readOverflowY(studioRoot),
       panelOverflowY: readOverflowY(panel),
       panelRootOverflowY: readOverflowY(panelRoot),
       asideOverflowY: readOverflowY(aside),
     };
   });
 
+  expect(overflowStates.studioOverflowY).not.toBeNull();
   expect(overflowStates.panelOverflowY).not.toBeNull();
   expect(overflowStates.panelRootOverflowY).not.toBeNull();
   expect(overflowStates.asideOverflowY).not.toBeNull();
-  expect(overflowStates.panelOverflowY).not.toMatch(/^(auto|scroll)$/);
-  expect(overflowStates.panelRootOverflowY).not.toMatch(/^(auto|scroll)$/);
-  expect(overflowStates.asideOverflowY).not.toMatch(/^(auto|scroll)$/);
+  expect(overflowStates.studioOverflowY).not.toMatch(/^(auto|scroll|hidden)$/);
+  expect(overflowStates.panelOverflowY).not.toMatch(/^(auto|scroll|hidden)$/);
+  expect(overflowStates.panelRootOverflowY).not.toMatch(/^(auto|scroll|hidden)$/);
+  expect(overflowStates.asideOverflowY).not.toMatch(/^(auto|scroll|hidden)$/);
+}
+
+async function expectNoCompareColumnScroller(page: Page) {
+  const columnOverflowStates = await page.evaluate(() => {
+    const panel = document.querySelector<HTMLElement>('[role="tabpanel"]');
+    const grid = panel?.querySelector<HTMLElement>(".grid") ?? null;
+    const targets = grid
+      ? [
+          grid,
+          ...Array.from(grid.children).filter((el): el is HTMLElement => el instanceof HTMLElement),
+          ...Array.from(grid.querySelectorAll<HTMLElement>(":scope > div > div")),
+        ]
+      : [];
+    return {
+      hasGrid: Boolean(grid),
+      overflowValues: targets.map((el) => window.getComputedStyle(el).overflowY),
+    };
+  });
+
+  expect(columnOverflowStates.hasGrid).toBe(true);
+  for (const overflowY of columnOverflowStates.overflowValues) {
+    expect(overflowY).not.toMatch(/^(auto|scroll|hidden)$/);
+  }
 }
 
 async function expectVisibleInBounds(
@@ -201,14 +228,11 @@ test.describe("Playground Studio", () => {
     await expect(chatTab).toBeVisible({ timeout: 15000 });
 
     // Chat tab should have a message input / send area
-    const textarea = page
-      .locator("textarea")
-      .filter({ hasText: "" })
-      .first();
+    const textarea = page.locator("textarea").filter({ hasText: "" }).first();
     await expect(textarea).toBeVisible({ timeout: 10000 });
   });
 
-  test("scrolls Chat, API, and Build via the outer container in a constrained viewport while keeping Compare column scroll", async ({
+  test("scrolls Chat, API, Build, and Compare via the outer container in a constrained viewport", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 600 });
@@ -364,7 +388,7 @@ test.describe("Playground Studio", () => {
     await buildPrompt.fill("Test structured output");
     await expect(buildRunButton).toBeEnabled();
 
-    // 4. Compare tab: stays viewport-bounded so each column scrolls its own response independently.
+    // 4. Compare tab: flows with Config via the outer container without internal column or pane scrollbars.
     await scrollOuterContainer(page, "top");
     await compareTab.click();
     await expect(compareTab).toHaveAttribute("aria-selected", "true");
@@ -373,43 +397,26 @@ test.describe("Playground Studio", () => {
     const comparePrompt = comparePanel.locator('textarea[aria-label="User prompt"]');
     const runAllButton = comparePanel.getByRole("button", { name: /run all/i });
     await expect(comparePrompt).toBeVisible({ timeout: 15000 });
+    await expectNoInnerFlowScroller(page);
+    await expectNoCompareColumnScroller(page);
 
-    await comparePrompt.fill("Write a long response to verify column scrolling");
+    // Even before running a prompt, a tall Config pane scrolls via the outer container.
+    const compareInitialScroll = await scrollOuterContainer(page, "bottom");
+    expect(compareInitialScroll.scrollHeight).toBeGreaterThan(compareInitialScroll.clientHeight);
+    expect(compareInitialScroll.scrollTop).toBeGreaterThan(0);
+
+    await scrollOuterContainer(page, "top");
+    await comparePrompt.fill("Write a long response to verify outer scrolling");
     await expect(runAllButton).toBeEnabled();
     await runAllButton.click();
 
     await expect(comparePanel.getByText(/Paragraph 40:/i)).toBeVisible({ timeout: 15000 });
+    await expectNoInnerFlowScroller(page);
+    await expectNoCompareColumnScroller(page);
 
-    const compareScrollState = await page.evaluate(() => {
-      const studioRoot = document.querySelector<HTMLElement>('[data-slot="tabs"]');
-      const panel = document.querySelector<HTMLElement>('[role="tabpanel"]');
-      const columnScroller = panel
-        ? Array.from(panel.querySelectorAll<HTMLElement>("div")).find((el) => {
-            const { overflowY } = window.getComputedStyle(el);
-            return (
-              (overflowY === "auto" || overflowY === "scroll") &&
-              el.textContent?.includes("Paragraph 40:")
-            );
-          })
-        : undefined;
-
-      if (columnScroller) {
-        columnScroller.scrollTop = columnScroller.scrollHeight;
-      }
-
-      return {
-        studioOverflowY: studioRoot ? window.getComputedStyle(studioRoot).overflowY : null,
-        hasColumnScroller: Boolean(columnScroller),
-        scrollHeight: columnScroller?.scrollHeight ?? 0,
-        clientHeight: columnScroller?.clientHeight ?? 0,
-        scrollTop: columnScroller?.scrollTop ?? 0,
-      };
-    });
-
-    expect(compareScrollState.studioOverflowY).toBe("hidden");
-    expect(compareScrollState.hasColumnScroller).toBe(true);
-    expect(compareScrollState.scrollHeight).toBeGreaterThan(compareScrollState.clientHeight);
-    expect(compareScrollState.scrollTop).toBeGreaterThan(0);
-    await expect(comparePanel.getByText(/Paragraph 40:/i)).toBeInViewport();
+    const compareScroll = await scrollOuterContainer(page, "bottom");
+    expect(compareScroll.scrollHeight).toBeGreaterThan(compareScroll.clientHeight);
+    expect(compareScroll.scrollTop).toBeGreaterThan(0);
+    await expectVisibleInBounds(page, comparePanel.getByText(/Paragraph 40:/i), compareScroll);
   });
 });

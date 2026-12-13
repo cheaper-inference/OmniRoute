@@ -363,7 +363,7 @@ export default function CompareTab({ configState }: CompareTabProps) {
   }));
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-1 flex-col">
       {/* Prompt input area */}
       <div className="px-4 pt-3 pb-2 border-b border-border bg-bg-alt shrink-0">
         <Textarea
@@ -440,7 +440,7 @@ export default function CompareTab({ configState }: CompareTabProps) {
 
       {/* Columns area */}
       <div
-        className="flex-1 grid overflow-x-hidden min-h-0"
+        className="flex-1 grid overflow-x-clip"
         style={{
           gridTemplateColumns: `repeat(${Math.max(columns.length, 1)}, minmax(0, 1fr))`,
         }}
