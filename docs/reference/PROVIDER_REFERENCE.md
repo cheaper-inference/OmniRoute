@@ -1,16 +1,16 @@
 ---
 title: "Provider Reference"
 version: 3.8.56
-lastUpdated: 2026-12-11
+lastUpdated: 2026-12-13
 ---
 
 # Provider Reference
 
 > **Auto-generated** from `src/shared/constants/providers.ts` — do not edit by hand.
 > Regenerate with: `npm run gen:provider-reference`
-> **Last generated:** 2026-12-11
+> **Last generated:** 2026-12-13
 
-Total providers: **477**. See category breakdown below.
+Total providers: **491**. See category breakdown below.
 
 ## Categories
 
@@ -129,16 +129,21 @@ Use the dashboard at `/dashboard/providers` to enable, configure, and test each 
 | `zai-web` | `zw` | Z.ai Web | Web cookie | [link](https://chat.z.ai) | Copy the "token" value from chat.z.ai → DevTools → Application → Local Storage. Do not copy cookies; OmniRoute handles the per-request CAPTCHA through its browser transport. | — |
 | `zenmux-free` | `zmf` | ZenMux Free (Web) | Web cookie | [link](https://zenmux.ai) | Login at zenmux.ai, then export all cookies using EditThisCookie or Cookie-Editor and paste the full Cookie header string here. Refresh every ~30 days. | — |
 
-## API Key Providers (paid / paid-with-free-credits) (337)
+## API Key Providers (paid / paid-with-free-credits) (351)
 
 | ID | Alias | Name | Tags | Website | Notes | Tool calling |
 |----|-------|------|------|---------|-------|--------------|
 | `360ai` | `360ai` | 360 AI | API key | [link](https://ai.360.cn) | Get API key at ai.360.cn | — |
+| `88api` | `88api` | 88API | API key, aggregator | [link](https://88api.ai/en/) | Resale requires a partner agreement. | — |
 | `agentrouter` | `agentrouter` | AgentRouter | API key, aggregator | [link](https://agentrouter.org) | Daily $25 check-in credit; sign-ups with an invite code get $50 more (checked 2026-11-28). | — |
 | `agnes` | `agnes` | Agnes AI | API key, video | [link](https://agnes-ai.com) | Get API key at agnes-ai.com | — |
 | `agnes-cn` | `agnescn` | Agnes AI (China) | API key | [link](https://api.agnes-ai.cn) | Get API key from the Agnes CN site. | — |
 | `ai21` | `ai21` | AI21 Labs | API key | [link](https://www.ai21.com) | Eligible new AI21 Studio accounts get $10 in trial credits for 7 days with no credit card. Review the AI21 model terms before routing trial traffic. | — |
 | `aiand` | `aiand` | ai& | API key | [link](https://www.aiand.com/inference) | Credits only through the selective startup program. | — |
+| `aicodewith` | `aicodewith` | AI Code With | API key, aggregator | [link](https://aicodewith.ai/en) | AI Code With forwards requests to upstream providers. Its terms prohibit sharing API keys with unauthorized third parties. | — |
+| `aicoming-top` | `aicoming-top` | AIComing | API key, aggregator | [link](https://aicoming.top/) | AIComing advertises reseller sites with configurable markups. Its public terms could not be verified. | — |
+| `aigc2d` | `aigc2d` | AIGC2D | API key, aggregator | [link](https://www.aigc2d.com/) | The documentation limits API use to prototyping, proofs of concept, personal testing, and experimental learning. | — |
+| `aigocode` | `aigocode` | AIGoCode | API key, aggregator | [link](https://www.aigocode.net/en) | AIGoCode requires prior written authorization to proxy or aggregate the service for third parties. | — |
 | `aihubmix` | `aihubmix` | AIHubMix | API key, aggregator | [link](https://aihubmix.com) | Accounts start with 10 trial calls across free models. A top-up of at least $1 unlocks up to 100 requests and 1,000,000 tokens per day across the free catalog. Some models count as multiple requests per call. | — |
 | `aimlapi` | `aiml` | AI/ML API | API key, aggregator | [link](https://aimlapi.com) | Free tier paused (2026) — AI/ML API is now pay-as-you-go only (min $20 top-up); no recurring free credits. | — |
 | `ainative` | `ainative` | AINative Studio | API key | [link](https://ainative.studio) | Create an API key at ainative.studio, then paste it here as a Bearer token. | — |
@@ -146,16 +151,19 @@ Use the dashboard at `/dashboard/providers` to enable, configure, and test each 
 | `aion` | `aion` | Aion Labs | API key | [link](https://www.aionlabs.ai) | Create an API key at aionlabs.ai and verify a payment card on the Billing page to activate the free tier (the card is never charged), then paste it here as a Bearer token. | — |
 | `alibaba` | `ali` | Alibaba Cloud Model Studio | API key | [link](https://bailian.console.alibabacloud.com/) | First-time Model Studio activation in Singapore grants 1 million tokens per eligible model for 90 days. Complete signup with a phone number and a payment method (card or PayPal, depending on country). Enable Free Quota Only to stop when the grant runs out. | — |
 | `alibaba-cn` | `ali-cn` | Alibaba (China) | API key | [link](https://dashscope.console.aliyun.com/) | First-time Model Studio activation in Beijing grants 1 million tokens per eligible model for 90 days. Real-name verification is required. Enable Free Quota Only where supported to stop when the grant runs out. | — |
+| `alltokens` | `alltokens` | AllTokens | API key, aggregator | [link](https://alltokens.cc/) | The site advertises automatic routing across multiple upstream accounts. Public terms could not be verified. | — |
 | `amazon-nova` | `amazon-nova` | Amazon Nova | API key | [link](https://nova.amazon.com/dev) | Amazon offers free developer access and describes this API as unsuitable for production use. | — |
 | `amux` | `amux` | Amux | API key, aggregator | [link](https://amux.ai) | The amux-free channel lists deepseek/deepseek-v4.1-flash-free at US$0 with no published quota. The terms (§6) require prior written consent for resale. | — |
 | `ant-ling` | `ling` | Ant Ling / Ring (inclusionAI) | API key | [link](https://developer.ant-ling.com/en/docs/) | Register and create an API key at the Ant Ling API console (https://chat.ant-ling.com/open), then paste it here. OmniRoute routes chat traffic to https://api.ant-ling.com/v1/chat/completions; the provider is OpenAI-compatible and also exposes an Anthropic-compatible surface. | — |
 | `anthropic` | `anthropic` | Anthropic | API key | [link](https://platform.claude.com) | — | — |
 | `anyapi` | `anyapi` | AnyAPI AI | API key, aggregator | [link](https://anyapi.ai) | Select models cost zero anyTokens, with no card required. API calls are limited, and prompts go to undisclosed inference providers. | — |
+| `apertis` | `apertis` | Apertis | API key, aggregator | [link](https://apertis.ai/) | Free models are included in paid plans. API keys require a plan or pay-as-you-go balance. | — |
 | `api-airforce` | `af` | Api.airforce | API key | [link](https://api.airforce) | The Free plan is still advertised. Both advertised free models returned HTTP 402 paid_model_required with a Free key (tested 2026-12-03). | — |
 | `apimart` | `apimart` | APIMart | API key, aggregator | [link](https://apimart.ai) | This is a paid API. The terms (§4) prohibit reselling the API without explicit authorization. | — |
 | `apmix` | `apmix` | Apmix | API key | [link](https://apmix.ai) | — | — |
 | `arcee-ai` | `arcee` | Arcee AI | API key | [link](https://arcee.ai) | Get API key at arcee.ai | — |
 | `atlascloud` | `ac` | Atlas Cloud | API key, aggregator | [link](https://www.atlascloud.ai) | — | — |
+| `atria-asi` | `atria-asi` | Atria Dawn | API key | [link](https://atria-asi.ai/) | A monthly free token allowance was announced for the test period. The amount was not published. | — |
 | `auriko` | `auriko` | Auriko | API key, aggregator | [link](https://www.auriko.ai) | The Free plan waives the platform fee. Hosted inference requires prepaid credits, and BYOK uses your own upstream account. | — |
 | `azure-ai` | `azure-ai` | Azure AI Foundry | API key, enterprise | [link](https://learn.microsoft.com/azure/ai-foundry) | Use your Azure AI Foundry key. Base URL can be https://<resource>.services.ai.azure.com/openai/v1/ or https://<resource>.openai.azure.com/openai/v1/. | — |
 | `azure-openai` | `azure` | Azure OpenAI | API key, enterprise | [link](https://azure.microsoft.com/products/ai-services/openai-service) | Use your Azure OpenAI API key. Base URL should be your resource endpoint, for example https://my-resource.openai.azure.com. | — |
@@ -294,9 +302,11 @@ Use the dashboard at `/dashboard/providers` to enable, configure, and test each 
 | `kimi` | `kimi` | Kimi (Legacy Moonshot API) | API key | [link](https://platform.kimi.ai?aff=omniroute) | — | — |
 | `kimi-coding-apikey` | `kmca` | Kimi Code API Key | API key | [link](https://www.kimi.ai/code?aff=omniroute) | — | — |
 | `kiosapi` | `kiosapi` | Kiosapi | API key, aggregator | [link](https://kiosapi.id) | Free models share 50 requests a day per account with a verified email. Fair-use rules apply, and the free models require no top-up. | — |
+| `kymaapi` | `kymaapi` | Kyma API | API key, aggregator | [link](https://www.kymaapi.com/) | $0.50 one-time free credit after email verification for eligible free-tier models. No card required. | — |
 | `lambda-ai` | `lambda` | Lambda AI | API key | [link](https://lambda.ai) | ⚠️ **DEPRECATED.** Lambda sunset its Inference API on 2025-09-25 (deeptalk.lambda.ai forum notice); api.lambda.ai no longer resolves (checked 2026-12-07). | — |
 | `laozhang` | `lz` | LaoZhang AI | API key, aggregator | [link](https://api.laozhang.ai) | — | — |
 | `leonardo` | `leo` | Leonardo AI | API key, video | [link](https://leonardo.ai) | Get API key at leonardo.ai/developer | — |
+| `libertai` | `libertai` | LibertAI | API key | [link](https://libertai.io/) | The API uses prepaid credits. The terms prohibit relay without prior written consent. | — |
 | `liquid` | `liquid` | Liquid AI | API key | [link](https://liquid.ai) | Create an API key at console.liquid.ai. | — |
 | `literouter` | `literouter` | LiteRouter | API key, aggregator | [link](https://literouter.com) | LiteRouter reserves free and credit-based models for interactive personal use. Eqlyx may limit accounts to pay-as-you-go models if they run scripted pipelines or share access. | — |
 | `llamagate` | `llamagate` | LlamaGate | API key | [link](https://llamagate.ai) | — | — |
@@ -323,9 +333,12 @@ Use the dashboard at `/dashboard/providers` to enable, configure, and test each 
 | `mnn-ai` | `mnn-ai` | MNN AI | API key, aggregator | [link](https://mnnai.ru) | Free plan: $1 monthly credits, 10 RPM and access only to models marked Free. | — |
 | `modal` | `mdl` | Modal | API key, enterprise | [link](https://modal.com/docs) | Use the bearer token that protects your Modal deployment, if enabled. Base URL should point to your OpenAI-compatible Modal app, for example https://<workspace>--<app>.modal.run/v1. | — |
 | `modelscope` | `ms` | ModelScope | API key | [link](https://modelscope.cn) | Free tier via ModelScope API-Inference — Alibaba account required. | — |
+| `modelverse` | `modelverse` | ModelVerse | API key, aggregator | [link](https://www.compshare.cn/) | No free text quota. Image models list 5 free images per model. | — |
 | `monsterapi` | `monster` | MonsterAPI | API key | [link](https://monsterapi.ai) | ⚠️ **DEPRECATED.** Monster API shuttered operations on 2026-06-30. Use alternative OpenAI-compatible providers. | — |
 | `moonshot` | `moonshot` | Kimi | API key | [link](https://platform.kimi.ai?aff=omniroute) | — | — |
 | `morph` | `morph` | Morph | API key | [link](https://morphllm.com) | Free tier: 250K credits/month, $0 | — |
+| `nabh-cloud` | `nabh-cloud` | Nabh Cloud | API key, aggregator | [link](https://nabh.cloud/) | Get 50 free credits at signup and 50 more each month, with limits of 500 requests per day and 5 requests per minute. No card required. | — |
+| `nace` | `nace` | Nace (Drex Decisions API) | API key | [link](https://www.nace.ai) | $5 signup credit valid for 3 months, plus $5 every month. Requires sign-in with Google, a GitHub account at least 30 days old, or a card check. Drex decisions API. | — |
 | `naga-ac` | `naga` | Naga.ac | API key, aggregator | [link](https://naga.ac) | Get API key at naga.ac — Google/GitHub/Discord signup available. | — |
 | `naga-ai` | `naga-ai` | Naga AI | API key, aggregator | [link](https://naga.ac) | ⚠️ **DEPRECATED.** Duplicate of naga-ac (same api.naga.ac endpoint) | — |
 | `nan` | `nan` | NaN.Builders | API key | [link](https://nan.builders) | — | — |
@@ -396,6 +409,7 @@ Use the dashboard at `/dashboard/providers` to enable, configure, and test each 
 | `sambanova` | `samba` | SambaNova | API key | [link](https://sambanova.ai) | $5 free credits on signup (30-day validity), no credit card required | — |
 | `sap` | `sap` | SAP Generative AI Hub | API key, enterprise | [link](https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/generative-ai-hub-in-sap-ai-core) | Use your SAP AI Core bearer token. Base URL can be your AI_API_URL root or a deploymentUrl from Generative AI Hub. | — |
 | `sarvam` | `sarvam` | Sarvam AI | API key | [link](https://docs.sarvam.ai) | Verified users get ₹100 in one-time signup credits that never expire (https://docs.sarvam.ai/api/getting-started/pricing, checked 2026-12-07). | — |
+| `scaledown` | `scaledown` | ScaleDown | API key | [link](https://scaledown.ai/) | Free starter tokens with no credit card. Summarization and extraction task models. | — |
 | `scaleway` | `scw` | Scaleway AI | API key | [link](https://www.scaleway.com/en/docs/ai-data/generative-apis/) | New Serverless customers receive 1 million tokens per organization. A payment method is required, and usage beyond the allowance is billed. | — |
 | `scx` | `scx` | SCX.ai | API key | [link](https://scx.ai) | Billed per token by model and volume. No free usage is published (checked 2026-12-07) | — |
 | `sealion` | `sealion` | SEA-LION | API key | [link](https://sea-lion.ai) | Sign in at sea-lion.ai with Google (no card, no region wall), create an API key, then paste it here. | — |

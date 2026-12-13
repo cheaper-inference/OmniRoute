@@ -1,4 +1,27 @@
 {
+  "88api": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.88api.ai/v1/chat/completions",
+      "stream": "https://api.88api.ai/v1/chat/completions"
+    }
+  },
   "adapta-web": {
     "format": "openai",
     "headers": {
@@ -209,6 +232,98 @@
       "stream": "https://api.aiand.com/v1/chat/completions"
     }
   },
+  "aicodewith": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.aicodewith.ai/v1/chat/completions",
+      "stream": "https://api.aicodewith.ai/v1/chat/completions"
+    }
+  },
+  "aicoming-top": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.gptcoming.cn/v1/chat/completions",
+      "stream": "https://api.gptcoming.cn/v1/chat/completions"
+    }
+  },
+  "aigc2d": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.aigc2d.com/v1/chat/completions",
+      "stream": "https://api.aigc2d.com/v1/chat/completions"
+    }
+  },
+  "aigocode": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.aigocode.dev/v1/chat/completions",
+      "stream": "https://api.aigocode.dev/v1/chat/completions"
+    }
+  },
   "aihorde": {
     "format": "openai",
     "headers": {
@@ -393,6 +508,29 @@
       "stream": "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions"
     }
   },
+  "alltokens": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.alltokens.cc/v1/chat/completions",
+      "stream": "https://api.alltokens.cc/v1/chat/completions"
+    }
+  },
   "amazon-nova": {
     "format": "openai",
     "headers": {
@@ -543,6 +681,29 @@
       "stream": "https://api.anyapi.ai/v1/chat/completions"
     }
   },
+  "apertis": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.apertis.ai/v1/chat/completions",
+      "stream": "https://api.apertis.ai/v1/chat/completions"
+    }
+  },
   "api-airforce": {
     "format": "openai",
     "headers": {
@@ -662,6 +823,29 @@
     "url": {
       "nonStream": "https://api.atlascloud.ai/v1/chat/completions",
       "stream": "https://api.atlascloud.ai/v1/chat/completions"
+    }
+  },
+  "atria-asi": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://discovery-api.intern-ai.org.cn/v1/chat/completions",
+      "stream": "https://discovery-api.intern-ai.org.cn/v1/chat/completions"
     }
   },
   "auggie": {
@@ -4754,6 +4938,29 @@
       "stream": "https://codewhisperer.us-east-1.amazonaws.com/generateAssistantResponse"
     }
   },
+  "kymaapi": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://kymaapi.com/v1/chat/completions",
+      "stream": "https://kymaapi.com/v1/chat/completions"
+    }
+  },
   "lambda-ai": {
     "format": "openai",
     "headers": {
@@ -4821,6 +5028,29 @@
     "url": {
       "nonStream": "https://cloud.leonardo.ai/api/rest/v1",
       "stream": "https://cloud.leonardo.ai/api/rest/v1"
+    }
+  },
+  "libertai": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.libertai.io/v1/chat/completions",
+      "stream": "https://api.libertai.io/v1/chat/completions"
     }
   },
   "liquid": {
@@ -5522,6 +5752,29 @@
       "stream": "https://api-inference.modelscope.cn/v1/chat/completions"
     }
   },
+  "modelverse": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.umodelverse.ai/v1/chat/completions",
+      "stream": "https://api.umodelverse.ai/v1/chat/completions"
+    }
+  },
   "monsterapi": {
     "format": "openai",
     "headers": {
@@ -5641,6 +5894,29 @@
     "url": {
       "nonStream": "https://www.meta.ai/api/graphql",
       "stream": "https://www.meta.ai/api/graphql"
+    }
+  },
+  "nabh-cloud": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.nabh.cloud/v1/chat/completions",
+      "stream": "https://api.nabh.cloud/v1/chat/completions"
     }
   },
   "nace": {
@@ -7390,6 +7666,29 @@
     "url": {
       "nonStream": "https://api.sarvam.ai/v1/chat/completions",
       "stream": "https://api.sarvam.ai/v1/chat/completions"
+    }
+  },
+  "scaledown": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Content-Type": "application/json",
+        "x-api-key": "<CRED>"
+      },
+      "nonStream": {
+        "Content-Type": "application/json",
+        "x-api-key": "<CRED>"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Content-Type": "application/json",
+        "x-api-key": "<CRED>"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.scaledown.ai/v1/chat/completions",
+      "stream": "https://api.scaledown.ai/v1/chat/completions"
     }
   },
   "scaleway": {

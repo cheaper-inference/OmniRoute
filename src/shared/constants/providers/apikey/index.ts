@@ -14,6 +14,7 @@ import { APIKEY_PROVIDERS_REGIONAL } from "./regional";
 import { APIKEY_PROVIDERS_SPECIALTY } from "./specialty-media";
 import { APIKEY_PROVIDERS_COVERAGE_N1 } from "./coverage-n1";
 import { APIKEY_PROVIDERS_COVERAGE_C1 } from "./coverage-c1";
+import { APIKEY_PROVIDERS_COVERAGE_C2 } from "./coverage-c2";
 import { APIKEY_PROVIDERS_COVERAGE_N2 } from "./coverage-n2";
 import { APIKEY_PROVIDERS_COVERAGE_N3 } from "./coverage-n3";
 import { APIKEY_PROVIDERS_COVERAGE_C3 } from "./coverage-c3";
@@ -23,6 +24,8 @@ import { APIKEY_PROVIDERS_COVERAGE_JAMAIBASE } from "./coverage-jamaibase";
 import { APIKEY_PROVIDERS_COVERAGE_C4 } from "./coverage-c4";
 import { APIKEY_PROVIDERS_RADAR_V2_09_W01 } from "./radar-v2-09-w01";
 import { APIKEY_PROVIDERS_RADAR_V2_09_W02 } from "./radar-v2-09-w02";
+import { APIKEY_PROVIDERS_COVERAGE_W20C } from "./coverage-w20c";
+import { APIKEY_PROVIDERS_RADAR_V2_09_W05 } from "./radar-v2-09-w05";
 
 export const APIKEY_PROVIDERS = {
   ...APIKEY_PROVIDERS_GATEWAYS,
@@ -35,6 +38,7 @@ export const APIKEY_PROVIDERS = {
   ...APIKEY_PROVIDERS_SPECIALTY,
   ...APIKEY_PROVIDERS_COVERAGE_N1,
   ...APIKEY_PROVIDERS_COVERAGE_C1,
+  ...APIKEY_PROVIDERS_COVERAGE_C2,
   ...APIKEY_PROVIDERS_COVERAGE_N2,
   ...APIKEY_PROVIDERS_COVERAGE_N3,
   ...APIKEY_PROVIDERS_COVERAGE_C3,
@@ -44,4 +48,6 @@ export const APIKEY_PROVIDERS = {
   ...APIKEY_PROVIDERS_COVERAGE_C4,
   ...APIKEY_PROVIDERS_RADAR_V2_09_W01,
   ...APIKEY_PROVIDERS_RADAR_V2_09_W02,
+  ...APIKEY_PROVIDERS_COVERAGE_W20C,
+  ...APIKEY_PROVIDERS_RADAR_V2_09_W05,
 };
