@@ -1409,7 +1409,7 @@ Technológie, s ktorými je OmniRoute vytvorený, podľa deklarácie v [`package
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x od 22.22.2 a 24.x až 26.x). Bun 1.4.2 je pripnutý iba na spúšťanie niekoľkých buildovacích skriptov a pre režim kompatibility typu best-effort; nejde o podporovaný runtime</td></tr>
   <tr><td nowrap><b>Jazyk</b></td><td>TypeScript 6 pre aplikáciu a streamovací engine (<code>src/</code> a <code>open-sse/</code>); CLI <code>omniroute</code> v <code>bin/</code> je JavaScript v ES moduloch</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 s pribaleným Keak CI UI Kitom (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Databáza</b></td><td>SQLite s WAL žurnálovaním prostredníctvom better-sqlite3, s reťazcom záložných ovládačov — 178 modulov v <code>src/lib/db/</code>, 269 migrácií</td></tr>
+  <tr><td nowrap><b>Databáza</b></td><td>SQLite s WAL žurnálovaním prostredníctvom better-sqlite3, s reťazcom záložných ovládačov — 178 modulov v <code>src/lib/db/</code>, 271 migrácií</td></tr>
   <tr><td nowrap><b>Pamäť</b></td><td>Fulltextové vyhľadávanie SQLite FTS5 + vektorové embeddingy kvantizované na int8 s typovaným úpadkom; voliteľný Qdrant</td></tr>
   <tr><td nowrap><b>Schémy</b></td><td>Zod 4 — validačné kontrakty API a vstupov/výstupov nástrojov MCP</td></tr>
   <tr><td nowrap><b>Protokoly</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 nástrojov) + A2A v0.3 (JSON-RPC 2.0 + SSE) s kompatibilitou klienta A2A v1.0</td></tr>
