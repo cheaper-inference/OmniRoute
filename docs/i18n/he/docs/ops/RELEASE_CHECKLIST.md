@@ -4,12 +4,9 @@
 
 ---
 
-> **עודכן לאחרונה:** 2026-08-28 — v3.8.51
-> תהליך הפצה יעיל הממנף את היכולות של Claude Code לצורך אוטומציה.
+> זרימת שחרור יעילה הממנפת את כישורי Claude Code לאוטומציה.
 >
-> **שמרו על התור/הענף ירוקים בין הפצות:** ראו [RELEASE_GREEN.md](./RELEASE_GREEN.md)
-> (משפחת `/green-prs` +‏ `npm run check:release-green` +‏ `/babysit` + הרצה לילית). הרצה
-> תקופתית של התהליך הזה — ובמיוחד **לפני** רשימת הבדיקה הזו — מבטיחה שה-PR של ההפצה יתחיל במצב ירוק.
+> **השאר את ה- queue/branch ירוק בין מהדורות:** ראה [RELEASE_GREEN.md](./RELEASE_GREEN.md) (משפחת `/green-prs` + `npm run check:release-green` + `/babysit` + ללילה). מפעיל את זה מעת לעת — ובמיוחד** לִפנֵי** רשימת הבדיקה הזו — הופכת את השחרור PR להתחיל ירוק.
 
 ## בקצרה
 
@@ -41,6 +38,8 @@ npm run test:e2e           # אופציונלי אך מומלץ
 
 **הגדרה חד פעמית (בעלים):** חבילת npmjs.com → `omniroute` → הגדרות → _Trusted Publisher_ → GitHub: בעל `diegosouzapw`, repo `OmniRoute`, זרימת עבודה `npm-publish.yml` (סביבה: אין). עד שזה קיים, השלב האוטומטי נכשל עם `ENEEDAUTH`: שליחה מחדש עם `publish_mode=staged` (למטה) או `direct`.
 
+שלח `npm-publish.yml` על השופט המועמד עם `dry_run=true` כדי לאמת את ה-tarball שלו ולהתקין מטריצה מבלי לפרסם. סיכום הריצה מתעד את ה- SHA-256.
+
 ### פרסום מבוים (על פי בקשה — `publish_mode=staged`)
 
 זרימת העבודה של npm-publish כבר לא מפרסמת ישירות: היא מאתחלת את ה-tarball (`check:pack-boot`) ואז מריץ `npm stage publish` — שהבתים המדויקים חונים ברישום,** לא ניתן להתקנה** עד שהבעלים יאשר. שער ה-2FA האנושי עבר ל- AFTER את ההוכחה, לא לפניה.
@@ -60,7 +59,9 @@ npm run test:e2e           # אופציונלי אך מומלץ
 
 **Docker Hub `latest` (נדרש בכל פרסום SemVer יציב):** זרימת העבודה `docker-publish` חייבת לתייג** שְׁנֵיהֶם** `X.Y.Z` וכאשר `should-promote-latest.sh` מסכים זהו SemVer היציב הגבוה ביותר, `:latest` עם ה** אותו עיכול** . לאחר העבודה: Hub `latest` digest שווה ל- SemVer digest החדש ו- `last_updated` עבר. אל תשאיר `:latest` במבנה ישן יותר בזמן שהערות שחרור מדברות על תיקונים שקיימים רק ב-git. חיבור התחלה מהירה השתמש `:latest`; GitOps צריך להמשיך להצמיד `X.Y.Z`. ראה [ערוצי שחרור Docker](../guides/DOCKER_GUIDE.md#release-channels) ו- #10317.
 
-**מאגר ארגוני Docker Hub (`cheaperinference/omniroute`):** Docker Hub לא יכול להעביר מאגר בין מרחבי שמות, אז `diegosouzapw/omniroute` שומר על היסטוריית המשיכה שלו וכל מהדורה, ועבודת `mirror-org-dockerhub` של `docker-publish` מעתיקה כל גרסה שפורסמה (ו- `:latest` כאשר היא מקודמת) מ- `ghcr.io/cheaper-inference/omniroute` למאגר הארגון. זה צריך את סודות `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; בלעדיהם העבודה נשארת ירוקה עם אזהרת "Docker Hub org mirror dispeded" והרישום האחרים מתפרסמים כרגיל. כדי לפרסם שם גרסה שפורסמה מאוחר יותר, הפעל** פעולות → שיקוף תמונת Docker ל- Docker Hub org → הפעל את זרימת העבודה** עם `version=X.Y.Z` (ו- `promote_latest` לגרסה היציבה הגבוהה ביותר): הוא מעתיק את התמונות הקיימות, ללא בנייה מחדש.
+**מאגר ארגוני Docker Hub (`cheaperinference/omniroute`):** Docker Hub לא יכול להעביר מאגר בין מרחבי שמות, אז `diegosouzapw/omniroute` שומר על היסטוריית המשיכה שלו וכל מהדורה, ועבודת `mirror-org-dockerhub` של `docker-publish` מעתיקה כל גרסה שפורסמה (ו- `:latest` כאשר היא מקודמת) מ- `ghcr.io/cheaper-inference/omniroute` למאגר הארגון. זה צריך את סודות `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; בלעדיהם העבודה נשארת ירוקה עם אזהרת "Docker Hub org mirror dispeded" והרישום האחרים מתפרסמים כרגיל. כדי לפרסם שם גרסה שפורסמה מאוחר יותר, הפעל** פעולות → שיקוף תמונת Docker ל- Docker Hub org → הפעל את זרימת העבודה** עם `version=X.Y.Z` (ו- `promote_latest` לגרסה היציבה הגבוהה ביותר): הוא מעתיק את התמונות הקיימות, ללא בנייה מחדש. סקירת Docker Hub של המאגר הזה מוגדרת באופן ידני: ה- API שעורכים אותו דוחים את אסימוני הגישה של הארגון.
+
+אותו זרימת עבודה גם מעתיקה כל מהדורה לחבילת GHCR הוותיקה `ghcr.io/diegosouzapw/omniroute` עד 2027-06-30, כך שהתקנות שעדיין מוצמדות אליה ממשיכות להתעדכן; האינדקס שלו נושא תיאור "הועבר ל- `ghcr.io/cheaper-inference/omniroute`". הוא צריך את סוד `GHCR_LEGACY_TOKEN` (אסימון גישה אישי קלאסי של `diegosouzapw` עם `write:packages`); בלעדיו, העבודה מדלגת עם אזהרת "Legacy GHCR mirror disped".
 
 ## מסלול מהיר לתיקון חם (התווית `hotfix`)
 
@@ -133,8 +134,8 @@ quality-gate, quality-extended) ומשאיר את שערי הבדיקה המהי
 האסקי הוקס חיים ב- `.husky/` ופועלים אוטומטית בפעולות Git.
 
 - **התחייבות מראש:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
-- **דחיפה מראש:** שערים דטרמיניסטיים מהירים — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (הופעל 2026-06-13). מוציא בכוונה `test:unit` (איטי; מכוסה על ידי עבודת CI `test-unit` ).
-  - הפעל `npm run test:unit` באופן ידני לפני דחיפת ענפי שחרור.
+- **דחיפה מראש:** שערים דטרמיניסטיים מהירים — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (הופעל 2026-06-13). מוציא בכוונה `test:unit` (איטי; מכוסה בעבודת CI `test-unit` ).
+  - הפעל `npm run test:unit` ידנית לפני דחיפת ענפי שחרור.
 
 אם הוק נכשל: תקן את הבעיה הבסיסית, אל תעקוף עם `--no-verify`.
 
@@ -142,7 +143,7 @@ quality-gate, quality-extended) ומשאיר את שערי הבדיקה המהי
 
 כל ההתחייבויות הקשורות לשחרור חייבות להיות בפורמט `type(scope): subject`.
 
-**סוגים תקפים:** `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `style`, `ci`
+**סוגים חוקיים:** `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `style`, `ci`
 
 **היקפים תקפים:** `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, `mcp`, `a2a`, `memory`, `skills`, `cloud-agent`, `guardrails`, `compression`, `auto-combo`, `resilience`, `providers`, `executors`, `translator`, `domain` `authz`
 
@@ -151,7 +152,7 @@ quality-gate, quality-extended) ומשאיר את שערי הבדיקה המהי
 ### תיעוד
 
 - [ ] אישורי `npm run check:docs-sync` (הפעלה אוטומטית על ידי התחייבות מראש)
-- [ ] `npm run check:docs-all` passers (מטריה: docs-sync + docs-counts + env-doc-sync + הוצא משימוש-גרסאות + doc-links)
+- [ ] `npm run check:docs-all` עובר. `check:deprecated-versions` המייעצת שלו מסמן גרסאות המיוחסות במפורש ל- OmniRoute (3.6.x ומעלה) ומתעלם מתאריכים.
 - [ ] `npm run check:env-doc-sync` exits 0 — code ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env חוזה שלם
 - [ ] `npm run check:doc-links` יוצא מ-0 — ללא הפניות פנימיות שבורות לאחר ארגון מחדש
 - [ ] `docs/architecture/ARCHITECTURE.md` נבדק עבור storage/runtime drift
@@ -276,13 +277,13 @@ npm run build:release
 הודעת הרדאר בוצעה בכוונה עם `active: false`. ההפעלה היא שינוי נפרד לאחר שהוכחה כל פריט למטה:
 
 - [ ] כל ה-Radar PRs המוערמים מתמזגים וה- CI עם קצה השחרור ירוק
-- [ ] פרוס ועשן את מסלולי OSS Radar כאשר `RADAR_ENABLED` עדיין כבוי כברירת מחדל
+- [ ] פרוס ואשר שמסכי רדאר גלויים כברירת מחדל וסנכרון העדכונים נשאר פעיל עד להצטרפות
 - [ ] עשן `GET /planos`, `/termos`, `/privacidade` ו- `/reembolso` על מארח הרדאר הנקרא
 - [ ] מפעיל תקליטים identity/contact/address וביקורת משפטית באישור הבעלים בשירות הפרטי
 - [ ] תרגיל Stripe Checkout וה-webhook החתום במצב בדיקה בלבד
 - [ ] הפעל מסירה אחת מוצפנת של עסקאות דואר אלקטרוני עם ה- sender/domain המאושר
 - [ ] הוכח שחזור גיבוי והרצת מחקר אחת מפוקחת ומוגבלת בתקציב
-- [ ] אשר את מדיניות הסקירה BRL/PIX לפני קבלת ראיות לתרומה
+- [ ] אשר את מדיניות הביקורת BRL/PIX לפני קבלת ראיות לתרומה
 - [ ] אפשר Checkout ציבורי רק לאחר השערים הקודמים, ולאחר מכן הפעל את ה- `news.json` ID החדש
 - [ ] ודא שבאנר הבית משתמש בעותק מקומי ו- ID חדש מופיע שוב לאחר סגירת ID ישן יותר
 
@@ -354,111 +355,70 @@ npm run build:release
 
 ---
 
-## חיתוך 3.9.0 LTS (תורגל ב-3.8.58)
+## 3.9.0 חתך LTS (בחזרות ב-3.8.58)
 
-לאחר v3.8.59 הגרסה הבאה היא 3.9.0, והקצה שלה הופך לשני ענפים ארוכי-חיים:
-`stable/v3` (קו ה-LTS של v3, ‏npm `latest`) ו-`develop` (‏v4, מוקפץ ל-4.0.0, ‏npm
-`nightly`). מודל הענפים/ערוצים, ההעברה קדימה והתוויות מתוארים ב-
-[RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md); התוכנית נמצאת ב-[מפת הדרכים](../../ROADMAP.md) (שלב 3). החיתוך מתבצע פעם אחת;
-3.8.58 מתרגל אותו מקצה לקצה על fork, ו-3.8.59 נסגרת עם
-[רשימת הבדיקה GO/NO-GO](./LTS_GO_NO_GO.md).
+אחרי v3.8.59 הגרסה הבאה היא 3.9.0, והקצה שלה הופך לשני ענפים ארוכים: `stable/v3` (קו v3 LTS, npm `latest`) ו- `develop` (v4, חבוט ל-4.0.0, npm `nightly`). דגם branch/channel, יציאה קדימה והתוויות נמצאים ב- [RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md) ; התוכנית נמצאת ב- [ROADMAP](../../ROADMAP.md) (שלב 3). החתך פועל פעם אחת; 3.8.58 מתאמן עליו מקצה לקצה על מזלג, ו-3.8.59 נסגר עם [רשימת ה-GO/NO-GO](./LTS_GO_NO_GO.md).
 
-### הרצה יבשה (קריאה בלבד, בטוחה בכל עת)
+### ריצה יבשה (לקריאה בלבד, בטוח בכל עת)
 
 ```bash
-npm run release:dry-run-lts-cut                       # החיתוך האמיתי: 3.9.0 מתוך HEAD, התג הקודם v3.8.59
-npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # קיבוע commit המקור
+npm run release:dry-run-lts-cut                       # the real cut: 3.9.0 from HEAD, previous tag v3.8.59
+npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # pin the source commit
 ```
 
-`scripts/release/dry-run-lts-cut.mjs` אינו מבצע דבר: הוא קורא את git ואת `gh` ומדפיס את
-הרצף המלא — תנאים מקדימים (המקור מזוהה, למאגר המקור יש היסטוריה מלאה —
-עותק משוכפל רדוד אינו יכול לדחוף את `stable/v3`, הצד המקבל דוחה את החבילה בהורה
-המורכב הראשון, לכן יש לבצע את החיתוך מעותק משוכפל מלא או להריץ תחילה `git fetch --unshallow origin` —
-התג הקודם קיים, `package.json` נמצא בגרסת היעד, קיימת סוגיה פתוחה עם `release-freeze`, אין
-סוגיה פתוחה מסוג `Release branch not green`
-בענף גרסה קיים — ענף שאינו קיים מדווח כ-`?` לא ידוע, ולעולם לא
-כירוק — תור `release` של Mergify מוגדר (G11: ‏`queue_rules`, ‏`checks_timeout`,
-התווית `queue`), מערכת הכללים `release/*` עדיין חוסמת מחיקה ודחיפה כפויה, ו-
-`stable/v3` ו-`develop` עדיין אינם קיימים), שני שלבי הענפים, אילו טריגרים של תהליכי עבודה
-רדומים ואילו תנאי `if:` הופכים לאמת (ואילו נשארים חסומים באמצעות משתנה מאגר או
-מקובעים למאגר הקנוני), תגי ההפצה הצפויים (`latest` ← 3.9.0, ‏`next` ו-
-`nightly` ריקים) והחזרה לאחור. יציאה עם `0` = ‏`RESULT: READY`, עם `1` = תנאי מקדים חוסם
-נכשל (`✗`), עם `2` = שגיאת שימוש. `--advisory <id,...>` מוריד בדיקה לרמת אזהרה (`!`)
-מבלי להסתיר אותה.
+`scripts/release/dry-run-lts-cut.mjs` executes nothing: it reads git and `gh` and prints the whole sequence — preconditions (source resolves, the source repository has full history — a shallow clone cannot push `stable/v3`, the receiving side rejects the pack at the first grafted parent, so cut from a full clone or `git fetch --unshallow origin` first — previous tag exists, `package.json` is the target version, a `release-freeze` issue is open, no open `Release branch not green` issue on an existing release branch — a branch that does not exist reports `?` unknown, never green — omni-queue lands the release PRs (G11: `config/merge-queue/config.json` valid, its `bases` manage the release branch, `mode` `live`, its label exists), the `release/*` ruleset still blocks deletion and force-push, and `stable/v3` and `develop` do not exist yet), the two branch steps, which dormant-workflow triggers and `if:` conditions turn true (and which stay gated by a repository variable or pinned to the canonical repository), the expected dist-tags (`latest` → 3.9.0, `next` and `nightly` empty) and the rollback. Exit `0` = `RESULT: READY`, `1` = a blocking precondition failed (`✗`), `2` = usage error. `--advisory <id,...>` downgrades a check to a warning (`!`) without hiding it.
 
-הריצו את ההרצה היבשה של החיתוך האמיתי בזמן שהקפאת הגרסה 3.9.0 עדיין פתוחה — הענפים
-נוצרים לאחר התג ולפני ששלב 12c מסיר את ההקפאה.
+הפעל את ה-dry-run של החתך האמיתי בזמן שהקפאת השחרור של 3.9.0 עדיין פתוחה — הענפים נוצרים לאחר התג ולפני ששלב 12c מרים את ההקפאה.
 
-### תרגול 3.8.58 (ב-fork בלבד)
+### 3.8.58 חזרה (מזלג בלבד)
 
 ```bash
-# 1. הרצה יבשה בקצה הנוכחי עם פרמטרי התרגול
+# 1. Dry-run on the current tip with rehearsal parameters
 npm run release:dry-run-lts-cut -- --target-version 3.8.58 --previous-tag v3.8.57 \
   --advisory freeze,base-green
 
-# 2. ביצוע מול remote של FORK (הפקודה מסרבת להשתמש ב-origin, או בכל remote שכתובת ה-URL שלו היא של המאגר
-#    הקנוני; בכל שלב מתבקש אישור במסוף)
+# 2. Execute against a FORK remote (origin, or any remote whose URL is the canonical
+#    repository, is refused; every step asks for confirmation on the terminal)
 git remote add rehearsal https://github.com/<you>/OmniRoute.git
 node scripts/release/dry-run-lts-cut.mjs --execute --remote rehearsal \
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 
-# 3. הפעלת תהליכי העבודה הרדומים ב-fork (באמצעות workflow_dispatch כאשר ההרצה היבשה
-#    מדווחת על קיבוע למאגר הקנוני), ולאחר מכן חזרה לאחור
+# 3. Exercise the dormant workflows in the fork (workflow_dispatch where the dry-run
+#    reports a canonical-repository pin), then roll back
 node scripts/release/dry-run-lts-cut.mjs --execute --rollback --remote rehearsal \
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 ```
 
-ה-commit שמקפיץ את develop נבנה באמצעות מנגנוני התשתית של git (ללא נגיעה בעץ העבודה) ומקפיץ
-את אותם חמישה קבצים כמו commit של פתיחת מחזור: `package.json`, ‏`open-sse/package.json`,
-‏`electron/package.json`, ‏`package-lock.json` ו-`docs/openapi.yaml`. המקטע `[4.0.0]`
-של CHANGELOG והגרסאות המקבילות שלו בשפות i18n נפתחים לאחר מכן ב-`develop`, לפני ה-PR
-הראשון שלו. הסקריפט לעולם אינו משנה תגי הפצה של npm — תרגלו אותם על חבילת ניסוי.
+ה-Develop Bump commit נבנה עם git plumbing (לא נוגעים בעץ עובד) ונוגע באותם חמישה קבצים כמו commit של מחזור פתוח: `package.json`, `open-sse/package.json`, `electron/package.json`, `package-lock.json` ו- `docs/openapi.yaml`. קטע `[4.0.0]` CHANGELOG ומראות ה-i18n שלו נפתחים ב- `develop` לאחר מכן, לפני PR הראשון שלו. הסקריפט אף פעם לא משתנה npm dist-tags — חזרו על אלה על חבילת שריטה.
 
-### פריט תצוגה מקדימה של PR (בנייה פעם אחת, קידום של אותם בתים)
+### חפץ תצוגה מקדימה PR (בנה פעם אחת, קדם את אותם בתים)
 
-`.github/workflows/preview-artifact.yml` בונה חבילת tar אחת לייצור מראש PR
-ומאמת את אותה בנייה בדיוק (מקטע (a) של #8084). רק PR-ים מאותו מאגר; דבר אינו מתפרסם.
+`.github/workflows/preview-artifact.yml` בונה טרבול ייצור אחד מראש PR ומאמת את המבנה המדויק (#8084 slice (א)). אותו מאגר PRs בלבד; שום דבר לא מתפרסם.
 
 ```bash
-gh workflow run preview-artifact.yml -f pr_number=<N>   # או הוסיפו את התווית `preview-artifact`
+gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
 gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
 cd preview && sha256sum -c SHA256SUMS
-gh attestation verify omniroute-*.tgz --repo diegosouzapw/OmniRoute
-npm install -g ./omniroute-*.tgz                          # התקנת תצוגה מקדימה
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
+npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-ההרצה מבצעת `npm ci`, ‏`npm run build:release`, ‏`npm run check:pack-artifact`, אורזת את
-חבילת ה-tar, מריצה `npm run check:pack-boot` (סודות מזויפים, ספריית נתונים זמנית), אורזת מחדש
-ונכשלת אלא אם התקציר זהה, ולאחר מכן מתעדת את `artifact-identity.json` (‏SHA של הראש, ‏SHA של
-הבסיס, גיבוב קובץ הנעילה, פלטפורמה, ארכיטקטורה, ABI של node, מאגד, מדיניות בנייה —
-`scripts/release/artifact-identity.mjs`) ומאמתת את חבילת ה-tar במשימה נפרדת. קידום
-תצוגה מקדימה פירושו התקנת חבילת ה-tar הזו: לעולם אין לבנות מחדש מקוד המקור.
+הריצה עושה `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, אורזת את ה-tarball, מפעילה `npm run check:pack-boot` (סודות מזויפים, ארעיית נתונים dir), אורזת מחדש ונכשלת אלא אם הדיג'סט זהה, ואז מתעדת `artifact-identity.json` (head SHA, base SHA, lockfile hash, platform, arch, node ABI ו-bundi attler the — מדיניות `scripts/release/artifact-identity.mjs` עבודה נפרדת. קידום תצוגה מקדימה פירושו התקנת הטרבול הזה: לעולם אל תבנה מחדש מהמקור.
 
-### החיתוך (3.9.0, לאחר GO)
+### החתך (3.9.0, אחרי GO)
 
-1. ‏GO תועד ב-[LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md).
+1. GO נרשם ב- [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md).
 2. `npm run release:dry-run-lts-cut -- --from v3.9.0` מדפיס `RESULT: READY`.
-3. צרו את הענפים ב-`origin` ידנית באמצעות הפקודות שההרצה היבשה מדפיסה —
-   הסקריפט מסרב לדחוף ל-`origin`. כדי להשתמש מחדש ב-commit של develop שעבר סקירה, הריצו תחילה את
-   תרגול `--execute` על קצה 3.9.0 מול ה-fork שלכם; הוא מדפיס את שני ערכי ה-SHA, וניתן
-   לדחוף את אותם commits:
+3. צור את הענפים ב- `origin` ביד עם הפקודות ה-dry-run מדפיס — הסקריפט מסרב לדחוף ל- `origin`. כדי לעשות שימוש חוזר ב-Develop commit שנבדק, הפעל תחילה את חזרת `--execute` על קצה 3.9.0 כנגד המזלג שלך; זה מדפיס גם SHAs, וניתן לדחוף את אותם commits:
 
    ```bash
    git push origin <stable-sha>:refs/heads/stable/v3 <develop-sha>:refs/heads/develop
    ```
 
-4. הגנו על `stable/v3` ועל `develop` (ערכות כללים + תור מיזוג) לפני שה-PR הראשון מתקבל.
-5. תהליכי העבודה הרדומים מופעלים עם קיום הענף: `forward-port.yml` (דחיפה אל
-   `stable/v3`),‏ `validate-stable-pr.yml` (בקשות משיכה אל `stable/v3`) ו-`nightly-v4-build.yml`
-   (בונה את `develop`). לפני ההשקה, הגדירו את סוד המאגר `secrets.FORWARD_PORT_TOKEN` (כדי שה-CI ירוץ על
-   בקשות משיכה של העברה קדימה); הפרסום הלילי נשאר כבוי עד שהבעלים מגדיר את משתנה המאגר
-   `vars.NIGHTLY_PUBLISH` לערך `true` ו-npm Trusted Publishing מאשר את
-   `nightly-v4-build.yml`. זיהוי הערוץ מתבצע באמצעות `scripts/release/dist-tag.mjs`, אותו
-   מנגנון זיהוי שבו משתמש `npm-publish.yml`.
-6. אמתו את הערוצים: `npm view omniroute dist-tags --json` מציג `latest` = 3.9.0 וללא
-   `next` / `nightly` עד לפרסום v4.
-7. חזרה לאחור, במקרה הצורך: `git push origin --delete refs/heads/stable/v3 refs/heads/develop`
-   ו-`npm dist-tag add omniroute@3.8.59 latest`.
+4. הגן על `stable/v3` ו- `develop` (תור המיזוג של ערכות + ) לפני שה- PR הראשון נוחת.
+5. זרימות העבודה הרדומות מופעלות לפי קיום ענף: `forward-port.yml` (דחיפה ל- `stable/v3`), `validate-stable-pr.yml` (PRs to `stable/v3`) ו- `nightly-v4-build.yml` (בונה `develop`). לפני ההפעלה, הגדר את סוד מאגר `secrets.FORWARD_PORT_TOKEN` (כך CI רץ על PRs-forward-port); פרסום לילי נשאר כבוי עד שהבעלים מגדיר את משתנה המאגר `vars.NIGHTLY_PUBLISH` ל- `true` ו-npm Trusted Publishing מקבל `nightly-v4-build.yml`. רזולוציית הערוץ היא `scripts/release/dist-tag.mjs`, אותו רזולובר `npm-publish.yml` משתמש בו.
+6. אמת את הערוצים: `npm view omniroute dist-tags --json` מציג את `latest` = 3.9.0 וללא `next` / `nightly` עד לפרסום v4.
+7. החזרה, אם צריך: `git push origin --delete refs/heads/stable/v3 refs/heads/develop` ו- `npm dist-tag add omniroute@3.8.59 latest`.
 
 ---
 

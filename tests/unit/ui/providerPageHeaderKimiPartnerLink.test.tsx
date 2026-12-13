@@ -6,7 +6,7 @@
  * featuredProviders.ts (isKimiPartnerProviderId) and the aff-link URLs
  * asserted in tests/unit/kimi-partner-aff-links.test.ts.
  */
-import React from "react";
+import React, { type ComponentProps } from "react";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
@@ -30,7 +30,12 @@ describe("ProviderPageHeader — Kimi partner-link note", () => {
     }
   });
 
-  function renderHeader(id: string, name: string, website: string) {
+  function renderHeader(
+    id: string,
+    name: string,
+    website: string,
+    referral?: ComponentProps<typeof ProviderPageHeader>["referral"]
+  ) {
     container = document.createElement("div");
     document.body.appendChild(container);
     const root = createRoot(container);
@@ -45,6 +50,7 @@ describe("ProviderPageHeader — Kimi partner-link note", () => {
           isAnthropicProtocolCompatible={false}
           onOpenTutorial={() => {}}
           t={t}
+          referral={referral}
         />
       );
     });
@@ -77,6 +83,28 @@ describe("ProviderPageHeader — Kimi partner-link note", () => {
     expect(link).not.toBeNull();
     expect(link?.getAttribute("title")).toBeNull();
     expect(link?.getAttribute("aria-label")).toBeNull();
+    expect(el.textContent).not.toContain("Partner link");
+  });
+
+  it("links the provider name to the official page and shows a labeled referral beside it (C17)", () => {
+    const website = "https://provider.example/";
+    const referralUrl = "https://provider.example/?ref=radar";
+    const termsUrl = "https://provider.example/terms";
+    const el = renderHeader("example", "Example Provider", website, {
+      url: referralUrl,
+      termsUrl,
+    });
+    const heading = el.querySelector("h1");
+    const signup = el.querySelector(`a[href="${referralUrl}"]`);
+    const labelId = signup?.getAttribute("aria-describedby");
+    const label = labelId ? document.getElementById(labelId) : null;
+
+    expect(heading?.querySelector("a")?.getAttribute("href")).toBe(website);
+    expect(heading?.querySelector("a")?.textContent).toContain("Example Provider");
+    expect(signup?.textContent).toBe("Sign up");
+    expect(label?.textContent).toBe("Referral link");
+    expect(label?.parentElement).toBe(signup?.parentElement);
+    expect(el.querySelector(`a[href="${termsUrl}"]`)?.textContent).toBe("Program terms");
     expect(el.textContent).not.toContain("Partner link");
   });
 });

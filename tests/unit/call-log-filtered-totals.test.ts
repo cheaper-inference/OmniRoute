@@ -1,0 +1,111 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, test } from "node:test";
+
+const testDataDir = mkdtempSync(join(tmpdir(), "omniroute-log-totals-"));
+process.env.DATA_DIR = testDataDir;
+
+const { resetDbInstance, getDbInstance } = await import("../../src/lib/db/core.ts");
+const { updateSettings } = await import("../../src/lib/db/settings.ts");
+const { GET } = await import("../../src/app/api/usage/call-logs/route.ts");
+const { GET: getOptions } = await import("../../src/app/api/usage/call-logs/filters/route.ts");
+
+before(async () => {
+  await updateSettings({ requireLogin: false });
+  const db = getDbInstance();
+  const insertConnection = db.prepare(
+    `INSERT INTO provider_connections
+      (id, provider, auth_type, name, is_active, created_at, updated_at)
+      VALUES (?, 'codex', 'oauth', ?, ?, '2026-11-01', '2026-11-01')`
+  );
+  insertConnection.run("conn-a", "Same account", 1);
+  insertConnection.run("conn-a-longer", "Same account", 1);
+  insertConnection.run("conn-unused", "Unused account", 1);
+  insertConnection.run("conn-inactive", "Inactive account", 0);
+  const insertLog = db.prepare(
+    `INSERT INTO call_logs (id, timestamp, provider, account, connection_id, model,
+       status, tokens_in, tokens_out, tokens_cache_read, tokens_cache_creation,
+       duration, ttft_ms, buyer_cost_micro)
+     VALUES (?, ?, 'codex', 'Same account', ?, 'model-a', ?, ?, ?, ?, ?, ?, ?, ?)`
+  );
+  const now = Date.now();
+  const timestamp = (secondsAgo: number) => new Date(now - secondsAgo * 1_000).toISOString();
+  insertLog.run("first", timestamp(0), "conn-a", 200, 10, 20, 3, 2, 120, null, 125000);
+  insertLog.run("second", timestamp(1), "conn-a", 200, 30, 40, 5, null, 240, 80, 250000);
+  insertLog.run("unpriced", timestamp(2), "conn-a", 200, 60, 70, null, 4, 360, 100, null);
+  insertLog.run("homonym", timestamp(3), "conn-a-longer", 200, 100, 200, 30, 20, 400, 90, 900000);
+  insertLog.run("failed", timestamp(4), "conn-a", 500, 150, 200, 30, 20, 400, 90, 900000);
+});
+
+after(() => {
+  resetDbInstance();
+  rmSync(testDataDir, { recursive: true, force: true });
+});
+
+function list(query: string) {
+  return GET(new Request(`http://localhost/api/usage/call-logs?${query}`));
+}
+
+test("connectionId selects exactly one connection without changing the array response", async () => {
+  const response = await list("connectionId=conn-a&status=ok");
+  assert.equal(response.status, 200);
+  const rows = await response.json();
+  assert.deepEqual(
+    rows.map((row: { id: string }) => row.id),
+    ["first", "second", "unpriced"]
+  );
+});
+
+test("filtered totals cover every matching row on every page", async () => {
+  const query = "connectionId=conn-a&provider=codex&status=ok&search=model-a&includeTotals=1";
+  const pageOne = await (await list(`${query}&limit=1`)).json();
+  const pageTwo = await (await list(`${query}&limit=1&offset=1`)).json();
+  const expected = {
+    count: 3,
+    inputTokens: 100,
+    outputTokens: 130,
+    cacheReadTokens: 8,
+    cacheWriteTokens: 6,
+    durationMs: 720,
+    averageDurationMs: 240,
+    averageTtftMs: 90,
+    buyerCostMicro: 375000,
+    buyerCostCount: 2,
+  };
+  assert.deepEqual(pageOne.totals, expected);
+  assert.deepEqual(pageTwo.totals, expected);
+  assert.equal(pageOne.rows[0].id, "first");
+  assert.equal(pageTwo.rows[0].id, "second");
+});
+
+test("an empty filter result has zero totals and no latency averages", async () => {
+  const result = await (await list("connectionId=conn-unused&includeTotals=1")).json();
+  assert.deepEqual(result, {
+    rows: [],
+    totals: {
+      count: 0,
+      inputTokens: 0,
+      outputTokens: 0,
+      cacheReadTokens: 0,
+      cacheWriteTokens: 0,
+      durationMs: 0,
+      averageDurationMs: null,
+      averageTtftMs: null,
+      buyerCostMicro: 0,
+      buyerCostCount: 0,
+    },
+  });
+});
+
+test("the filters endpoint exposes separate metadata-only options for homonyms", async () => {
+  const response = await getOptions(new Request("http://localhost/api/usage/call-logs/filters"));
+  assert.equal(response.status, 200);
+  const options = await response.json();
+  assert.deepEqual(options.accountConnections, [
+    { id: "conn-a", provider: "codex", name: "Same account" },
+    { id: "conn-a-longer", provider: "codex", name: "Same account" },
+    { id: "conn-unused", provider: "codex", name: "Unused account" },
+  ]);
+});

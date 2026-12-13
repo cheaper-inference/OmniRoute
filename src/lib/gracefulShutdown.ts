@@ -12,6 +12,8 @@
  * @module lib/gracefulShutdown
  */
 
+import { setTimeout as delay } from "node:timers/promises";
+
 import { markServerStopping } from "@/lib/serverLifecycle";
 
 /** Grace period before forced exit (default 30s, configurable) */
@@ -119,6 +121,14 @@ async function waitForConnectionFollowUpsBefore(deadline: number): Promise<void>
   }
 }
 
+async function stopWebhookDeliveriesBefore(deadline: number): Promise<void> {
+  const { stopWebhookDeliveryWorker } = await import("@/lib/webhooks/webhookQueue");
+  await Promise.race([
+    stopWebhookDeliveryWorker(),
+    delay(Math.max(0, deadline - Date.now()), undefined, { ref: false }),
+  ]).catch(() => console.warn("[Shutdown] Webhook delivery worker could not finish"));
+}
+
 /**
  * Perform cleanup: close DB connections, flush logs.
  */
@@ -206,7 +216,10 @@ export function requestGracefulShutdown(signal: string): Promise<void> {
 
     const deadline = Date.now() + SHUTDOWN_TIMEOUT_MS;
     await waitForDrain();
-    await waitForConnectionFollowUpsBefore(deadline);
+    await Promise.all([
+      waitForConnectionFollowUpsBefore(deadline),
+      stopWebhookDeliveriesBefore(deadline),
+    ]);
     await cleanup();
 
     console.log("[Shutdown] Bye.");
