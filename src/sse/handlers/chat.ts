@@ -61,7 +61,10 @@ import "./chat/syncedModelsReader";
 import type { ComboLike, SingleModelTarget } from "@omniroute/open-sse/services/combo/types.ts";
 import { mergeAbortSignals } from "@omniroute/open-sse/executors/base.ts";
 import { resolveRequestAutoControls } from "@omniroute/open-sse/services/autoCombo/requestControls.ts";
-import { isVerifiedNativeCodexRequest } from "@omniroute/open-sse/config/codexIdentity.ts";
+import {
+  isVerifiedNativeCodexRequest,
+  projectCodexRequestTraceMetadata,
+} from "@omniroute/open-sse/config/codexIdentity.ts";
 import { runWithTurnExecutionOwnership } from "@omniroute/open-sse/handlers/chatCore/turnExecutionContext.ts";
 import { resolveComboCompressionOptions } from "./chat/comboCompressionOptions.ts";
 import { resolveComboConfig } from "@omniroute/open-sse/services/comboConfig.ts";
@@ -457,6 +460,13 @@ async function handleAdmittedChat(
   // Only the server's policy resolver may attach execution directives or route traces.
   // Discard lookalike JSON fields supplied by callers before evaluating any rule.
   body = discardServerOnlyBodyFields(body);
+  const codexRequestTrace = projectCodexRequestTraceMetadata(body, request.headers);
+  if (codexRequestTrace) {
+    log.info(
+      "CODEX_REQUEST_TRACE",
+      `phase=received request=${reqId} kind=${codexRequestTrace.requestKind} thread=${codexRequestTrace.threadTag} turn=${codexRequestTrace.turnTag} session=${codexRequestTrace.sessionTag ?? "none"} tools=${codexRequestTrace.toolCount} strict_json=${codexRequestTrace.strictJson}`
+    );
+  }
 
   const sourceFormat = detectFormatFromUrl(body, request.url);
 
@@ -1684,6 +1694,16 @@ async function handleSingleModelChat(
     clientRawRequest?.headers
   );
   if (resolved.error) return resolved.error;
+  const codexRequestTrace = projectCodexRequestTraceMetadata(
+    body,
+    clientRawRequest?.headers ?? request?.headers
+  );
+  if (codexRequestTrace && !("combo" in resolved && resolved.combo)) {
+    log.info(
+      "CODEX_REQUEST_TRACE",
+      `phase=route_selected request=${runtimeOptions.correlationId ?? "none"} kind=${codexRequestTrace.requestKind} thread=${codexRequestTrace.threadTag} turn=${codexRequestTrace.turnTag} provider=${resolved.provider} model=${resolved.model}`
+    );
+  }
 
   // Safety net: if auto-combo resolution returned a combo object, redirect
   // to combo flow. This handles the case where the auto-fuzzy match in
@@ -2208,6 +2228,25 @@ async function handleSingleModelChat(
         // operator's node was shadowed by the reserved-prefix guard, not broken.
         const shadowedNode =
           excludedConnectionIds.size === 0 ? await findShadowedCompatibleNode(provider) : null;
+        const noCredentialTrace = projectCodexRequestTraceMetadata(
+          body,
+          clientRawRequest?.headers ?? request?.headers
+        );
+        if (noCredentialTrace) {
+          const credentialState = credentials?.allExpired
+            ? "expired"
+            : credentials?.blockedByKeyPolicy
+              ? "restricted"
+              : credentials?.allRateLimited
+                ? "rate_limited"
+                : credentials?.connectionId
+                  ? "connection_unavailable"
+                  : "no_active_connection";
+          log.warn(
+            "CODEX_REQUEST_TRACE",
+            `phase=credentials_unavailable request=${runtimeOptions?.correlationId ?? "none"} kind=${noCredentialTrace.requestKind} thread=${noCredentialTrace.threadTag} turn=${noCredentialTrace.turnTag} provider=${provider} model=${model} state=${credentialState}`
+          );
+        }
         const noCredsRes = handleNoCredentials(
           credentials,
           excludedConnectionIds.size > 0 ? Array.from(excludedConnectionIds)[0] : null,

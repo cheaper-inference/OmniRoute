@@ -14,6 +14,7 @@ import {
   hasNativeCodexTurnBinding,
   isCodexOriginatedHeaders,
   isVerifiedNativeCodexRequest,
+  projectCodexRequestTraceMetadata,
 } from "../../open-sse/config/codexIdentity.ts";
 import { chatgpt_web_codexProvider } from "../../open-sse/config/providers/registry/chatgpt-web-codex/index.ts";
 import {
@@ -63,6 +64,8 @@ import {
   CHATGPT_BIGGER_CONTEXT_PARTS,
   compileChatGptWebPrompt,
 } from "../../open-sse/vendor/codex-chatgpt-web/adapters/chatgpt-web/prompt.ts";
+import { bridgeToResponsesSSE } from "../../open-sse/vendor/codex-chatgpt-web/bridge.ts";
+import { AsyncEventQueue } from "../../open-sse/vendor/codex-chatgpt-web/event-queue.ts";
 import { parseRequest } from "../../open-sse/vendor/codex-chatgpt-web/responses/parser.ts";
 import {
   CHATGPT_EFFORT_SLIDER_SELECTOR,
@@ -74,7 +77,10 @@ import {
   rememberResponseState,
   resetResponseStateForTests,
 } from "../../open-sse/vendor/codex-chatgpt-web/responses/state.ts";
-import type { CodexParsedRequest } from "../../open-sse/vendor/codex-chatgpt-web/types.ts";
+import type {
+  AdapterEvent,
+  CodexParsedRequest,
+} from "../../open-sse/vendor/codex-chatgpt-web/types.ts";
 import {
   ChatGptWebCodexExecutor,
   inputHasSelfContainedCodexContinuation,
@@ -498,18 +504,65 @@ test("title generation stays browser-only while an actual Codex tool turn requir
   assert.equal(toolModeRequired(userTurn), true);
 });
 
-test("an actual tool turn reports missing tunnel credentials instead of succeeding like a title request", async () => {
+test("a completed title request cannot mask failure of its separately correlated user turn", async () => {
+  const headers = { originator: "codex_cli_rs" };
+  const titleBody = {
+    model: "chatgpt-web-codex/think",
+    input: [{ role: "user", content: "title-only synthetic instruction" }],
+    client_metadata: {
+      thread_source: "thread_title",
+      session_id: "synthetic-session",
+      "x-codex-turn-metadata": { thread_id: "synthetic-thread", turn_id: "synthetic-turn" },
+    },
+    text: {
+      format: {
+        type: "json_schema",
+        name: "thread_title",
+        strict: true,
+        schema: { type: "object", properties: { title: { type: "string" } }, required: ["title"] },
+      },
+    },
+    tools: [],
+  };
+  const userBody = {
+    model: "chatgpt-web-codex/think",
+    input: [{ type: "message", role: "user", content: [{ type: "input_text", text: "hello" }] }],
+    client_metadata: {
+      thread_source: "user",
+      session_id: "synthetic-session",
+      "x-codex-turn-metadata": { thread_id: "synthetic-thread", turn_id: "synthetic-turn" },
+    },
+    tools: [{ type: "function", name: "read_file", parameters: { type: "object" } }],
+  };
+  const titleTrace = projectCodexRequestTraceMetadata(titleBody, headers);
+  const userTrace = projectCodexRequestTraceMetadata(userBody, headers);
+  assert.ok(titleTrace && userTrace);
+  assert.equal(titleTrace.requestKind, "thread_title");
+  assert.equal(titleTrace.toolCount, 0);
+  assert.equal(titleTrace.strictJson, true);
+  assert.equal(userTrace.requestKind, "user_turn");
+  assert.equal(userTrace.toolCount, 1);
+  assert.equal(titleTrace.threadTag, userTrace.threadTag);
+  assert.equal(titleTrace.turnTag, userTrace.turnTag);
+  assert.equal(titleTrace.sessionTag, userTrace.sessionTag);
+
+  const titleEvents = new AsyncEventQueue<AdapterEvent>();
+  titleEvents.push({ type: "text_delta", text: '{"title":"synthetic title"}' });
+  titleEvents.push({ type: "done" });
+  titleEvents.close();
+  const titleSse = await new Response(
+    bridgeToResponsesSSE(titleEvents, "chatgpt-web-codex/think")
+  ).text();
+  assert.match(titleSse, /event: response\.completed/);
+  assert.doesNotMatch(titleSse, /response\.failed/);
+
   const result = await new ChatGptWebCodexExecutor().execute({
     model: "chatgpt-web-codex/think",
     clientResponseFormat: "openai-responses",
     body: {
       _nativeCodexPassthrough: true,
       model: "gpt-5.6-sol",
-      input: [{ type: "message", role: "user", content: [{ type: "input_text", text: "hello" }] }],
-      tools: [{ type: "function", name: "read_file", parameters: { type: "object" } }],
-      client_metadata: {
-        "x-codex-turn-metadata": { thread_id: "thread-test", turn_id: "turn-test" },
-      },
+      ...userBody,
     },
     stream: false,
     credentials: {
@@ -517,13 +570,14 @@ test("an actual tool turn reports missing tunnel credentials instead of succeedi
       apiKey: encodeChatGptWebCodexSecrets({ storageState: { cookies: [], origins: [] } }),
       providerSpecificData: { tunnelId: `tunnel_${"a".repeat(32)}` },
     },
-    clientHeaders: { originator: "codex_cli_rs" },
+    clientHeaders: headers,
+    correlationId: "synthetic-user-request",
   } as never);
   const response = result instanceof Response ? result : result.response;
   assert.equal(response.status, 400);
   const body = await response.text();
   assert.match(body, /Tool-enabled ChatGPT Web \(Codex\) turns require a saved Tunnel ID and matching runtime key/);
-  assert.doesNotMatch(body, /hello|read_file/);
+  assert.doesNotMatch(body, /hello|read_file|synthetic title|response\.completed/);
 });
 
 test("tunnel status is ready only when the process is running and healthy", () => {

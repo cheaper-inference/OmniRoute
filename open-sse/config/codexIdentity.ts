@@ -682,6 +682,55 @@ export function hasNativeCodexTurnBinding(body: unknown): boolean {
   );
 }
 
+export type CodexRequestTraceMetadata = {
+  requestKind: "thread_title" | "user_turn" | "other";
+  threadTag: string;
+  turnTag: string;
+  sessionTag?: string;
+  toolCount: number;
+  strictJson: boolean;
+};
+
+/** Safe request-correlation fields for diagnostics; never returns prompts or raw IDs. */
+export function projectCodexRequestTraceMetadata(
+  body: unknown,
+  headers?: Headers | Record<string, unknown> | null
+): CodexRequestTraceMetadata | null {
+  if (!isCodexOriginatedHeaders(headers)) return null;
+  const bodyRecord = asRecord(body);
+  const clientMetadata = asRecord(bodyRecord?.client_metadata);
+  const rawTurn = clientMetadata?.["x-codex-turn-metadata"];
+  let turn = asRecord(rawTurn);
+  if (typeof rawTurn === "string") {
+    try {
+      turn = asRecord(JSON.parse(rawTurn));
+    } catch {
+      return null;
+    }
+  }
+  const threadId = typeof turn?.thread_id === "string" ? turn.thread_id.trim() : "";
+  const turnId = typeof turn?.turn_id === "string" ? turn.turn_id.trim() : "";
+  if (!threadId || !turnId) return null;
+  const tag = (value: string) => createHash("sha256").update(value).digest("hex").slice(0, 12);
+  const source = clientMetadata?.thread_source;
+  const requestKind =
+    source === "thread_title" ? "thread_title" : source === "user" ? "user_turn" : "other";
+  const headerSessionId = readNamedHeader(headers, "x-codex-session-id");
+  const bodySessionId =
+    typeof clientMetadata?.session_id === "string" ? clientMetadata.session_id.trim() : "";
+  const format = asRecord(asRecord(bodyRecord?.text)?.format);
+  return {
+    requestKind,
+    threadTag: tag(threadId),
+    turnTag: tag(turnId),
+    ...(headerSessionId || bodySessionId
+      ? { sessionTag: tag(headerSessionId || bodySessionId) }
+      : {}),
+    toolCount: Array.isArray(bodyRecord?.tools) ? bodyRecord.tools.length : 0,
+    strictJson: format?.type === "json_schema" && format.strict === true,
+  };
+}
+
 export function isVerifiedNativeCodexRequest(
   body: unknown,
   headers: Headers | Record<string, unknown> | null | undefined

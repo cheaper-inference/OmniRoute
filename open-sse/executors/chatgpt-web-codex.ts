@@ -6,7 +6,10 @@ import {
   CHATGPT_WEB_CODEX_RUNTIME_HEADED,
 } from "@/shared/constants/chatgptWebCodex";
 
-import { isVerifiedNativeCodexRequest } from "../config/codexIdentity.ts";
+import {
+  isVerifiedNativeCodexRequest,
+  projectCodexRequestTraceMetadata,
+} from "../config/codexIdentity.ts";
 import { FORMATS } from "../translator/formats.ts";
 import {
   buildErrorBody,
@@ -349,7 +352,12 @@ export class ChatGptWebCodexExecutor extends BaseExecutor {
   }
 
   override async execute(input: ExecuteInput): Promise<ExecutorExecuteResult> {
+    const requestTrace = projectCodexRequestTraceMetadata(input.body, input.clientHeaders);
+    const traceFields = requestTrace
+      ? `request=${input.correlationId ?? "none"} kind=${requestTrace.requestKind} thread=${requestTrace.threadTag} turn=${requestTrace.turnTag} session=${requestTrace.sessionTag ?? "none"} tools=${requestTrace.toolCount}`
+      : `request=${input.correlationId ?? "none"}`;
     try {
+      input.log?.info?.("CODEX_REQUEST_TRACE", `phase=executor_entered ${traceFields}`);
       const body = record(input.body);
       if (
         input.clientResponseFormat !== FORMATS.OPENAI_RESPONSES ||
@@ -404,6 +412,10 @@ export class ChatGptWebCodexExecutor extends BaseExecutor {
       responseStateNamespace(connectionId, parsed);
 
       const route = requireChatGptWebCodexRoute(input.model);
+      input.log?.info?.(
+        "CODEX_REQUEST_TRACE",
+        `phase=route_validated ${traceFields} model=${route.id}`
+      );
       const explicitEffort = reasoningEffortOf(initialBody);
       const normalizedEffort = explicitEffort === "ultra" ? "max" : explicitEffort;
       if (normalizedEffort && normalizedEffort !== route.effort) {
@@ -426,6 +438,10 @@ export class ChatGptWebCodexExecutor extends BaseExecutor {
         process.env.CHATGPT_WEB_CODEX_TUNNEL_ID?.trim();
       const runtimeKey = secrets.runtimeKey ?? process.env.CHATGPT_WEB_CODEX_RUNTIME_KEY?.trim();
       if (routeUsesTools && (!tunnelId || !runtimeKey?.trim())) {
+        input.log?.warn?.(
+          "CODEX_REQUEST_TRACE",
+          `phase=tunnel_configuration_missing ${traceFields} tunnel_id_present=${Boolean(tunnelId)} runtime_key_present=${Boolean(runtimeKey?.trim())}`
+        );
         throw new Error(
           "Tool-enabled ChatGPT Web (Codex) turns require a saved Tunnel ID and matching runtime key. Update the connection with both values."
         );
@@ -474,11 +490,29 @@ export class ChatGptWebCodexExecutor extends BaseExecutor {
         });
       }
       if (routeUsesTools) {
-        await ensureTunnelRuntimeReady({
-          tunnelId: tunnelId!,
-          runtimeKey: runtimeKey!,
-          brokerSocketPath: connectionRuntimePaths(connectionId).brokerSocketPath,
-        });
+        input.log?.info?.("CODEX_REQUEST_TRACE", `phase=tunnel_starting ${traceFields}`);
+        try {
+          await ensureTunnelRuntimeReady({
+            tunnelId: tunnelId!,
+            runtimeKey: runtimeKey!,
+            brokerSocketPath: connectionRuntimePaths(connectionId).brokerSocketPath,
+          });
+          input.log?.info?.("CODEX_REQUEST_TRACE", `phase=tunnel_ready ${traceFields}`);
+        } catch (error) {
+          const errorText = sanitizeErrorMessage(error instanceof Error ? error.message : error);
+          const failure = /timed out/i.test(errorText)
+            ? "timeout"
+            : /runtime key|tunnel id/i.test(errorText)
+              ? "configuration"
+              : /could not launch|startup failed|not become ready/i.test(errorText)
+                ? "tunnel_client"
+                : "unknown";
+          input.log?.warn?.(
+            "CODEX_REQUEST_TRACE",
+            `phase=tunnel_failed ${traceFields} cause=${failure}`
+          );
+          throw error;
+        }
       }
       const provider = buildProviderConfig(
         {
@@ -499,11 +533,17 @@ export class ChatGptWebCodexExecutor extends BaseExecutor {
         abortSignal: input.signal ?? undefined,
       };
       const run = async () => {
+        input.log?.info?.("CODEX_REQUEST_TRACE", `phase=browser_turn_started ${traceFields}`);
         try {
           await adapter.runTurn(parsed, incoming, (event) => events.push(event));
+          input.log?.info?.("CODEX_REQUEST_TRACE", `phase=browser_turn_returned ${traceFields}`);
         } catch (error) {
           const message = sanitizeErrorMessage(error instanceof Error ? error.message : error);
           const status = drainAwareFailureStatus(502);
+          input.log?.warn?.(
+            "CODEX_REQUEST_TRACE",
+            `phase=browser_turn_failed ${traceFields} status=${status}`
+          );
           events.push({
             type: "error",
             message,
@@ -574,6 +614,11 @@ export class ChatGptWebCodexExecutor extends BaseExecutor {
         {
           hideThinkingSummary: parsed.options.hideThinkingSummary,
           compaction: parsed._compactionRequest,
+          onTerminal: (status) =>
+            input.log?.info?.(
+              "CODEX_REQUEST_TRACE",
+              `phase=response_terminal ${traceFields} status=${status}`
+            ),
           onCompletedResponse: (response) =>
             rememberResponseState(expandedBody, response, { force: true, namespace }),
         }
