@@ -119,6 +119,33 @@ export function resolveConnectionTimeoutMs(psd: unknown): number | undefined {
   return floored;
 }
 
+function boundedTimeoutMs(value: unknown): number | undefined {
+  if (typeof value !== "number" || !Number.isInteger(value)) return undefined;
+  if (value < 1 || value > MAX_PROVIDER_SPECIFIC_TIMEOUT_MS) return undefined;
+  return value;
+}
+
+/** Per-connection first-event (readiness) window: reads
+ *  `providerSpecificData.streamReadinessTimeoutMs`, either one integer for every
+ *  model on the connection or a map keyed by `provider/model`, `model` or `*`
+ *  (checked in that order). Undefined when absent, unmatched or out of range, so
+ *  the adaptive policy keeps its STREAM_READINESS_TIMEOUT_MS base. */
+export function resolveConnectionStreamReadinessTimeoutMs(
+  psd: unknown,
+  provider?: string | null,
+  model?: string | null
+): number | undefined {
+  const value = (psd as Record<string, unknown> | null | undefined)?.streamReadinessTimeoutMs;
+  if (typeof value === "number") return boundedTimeoutMs(value);
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const byModel = value as Record<string, unknown>;
+  const keys = [provider && model ? `${provider}/${model}` : null, model || null, "*"];
+  for (const key of keys) {
+    if (key && Object.hasOwn(byModel, key)) return boundedTimeoutMs(byModel[key]);
+  }
+  return undefined;
+}
+
 /**
  * Resolves the upstream header-response timeout in precedence order:
  * connection-level override (`providerSpecificData.timeoutMs`) →

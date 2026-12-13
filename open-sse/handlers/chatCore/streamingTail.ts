@@ -71,6 +71,7 @@ import { resolveSessionTurn } from "./agentContext.ts";
 import { maybeSyncClaudeExtraUsageState } from "./telemetryHelpers.ts";
 import {
   getExecutorTimeoutMs,
+  resolveConnectionStreamReadinessTimeoutMs,
   resolveConnectionTimeoutMs,
   resolveTargetStreamActiveTimeoutMs,
 } from "./upstreamTimeouts.ts";
@@ -217,6 +218,11 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       provider,
       model,
       resolveConnectionTimeoutMs(credentials?.providerSpecificData)
+    ),
+    overrideTimeoutMs: resolveConnectionStreamReadinessTimeoutMs(
+      credentials?.providerSpecificData,
+      provider,
+      model
     ),
   });
   if (streamReadinessPolicy.timeoutMs !== streamReadinessPolicy.baseTimeoutMs) {
