@@ -53,3 +53,31 @@ test("unchanged legacy placement for unmarked blocks, unknown markers and disabl
     assert.deepEqual(place("anthropic", "blue", body)[0], expected);
   }
 });
+
+test("a marked system prompt stays untouched when retrieval returns no usable text", () => {
+  const saved = structuredClone(request);
+  for (const memories of [[], [{ content: "  \n\t" } as Memory]]) {
+    const result = injectMemory(request, memories, "anthropic", { cacheSafe: true });
+    assert.deepEqual(result, saved);
+  }
+});
+
+test("providers without a system role keep memory in a user turn and preserve tool pairs", () => {
+  const saved = structuredClone(request);
+  const history = [{ role: "user" as const, content: "Earlier" }, ...messages];
+  for (const provider of ["glm", "o1-mini", "qianfan"]) {
+    const result = injectMemory(
+      { ...request, messages: history },
+      [{ content: "blue" } as Memory, { content: "gold" } as Memory],
+      provider,
+      { cacheSafe: true }
+    );
+    assert.deepEqual(result.system, saved.system);
+    assert.deepEqual(result.messages, [
+      { role: "user", content: "Earlier" },
+      { role: "user", content: "Memory context: blue\ngold" },
+      ...saved.messages,
+    ]);
+  }
+  assert.deepEqual(request, saved);
+});
