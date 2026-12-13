@@ -13,6 +13,9 @@ import {
   buildProviderHealthAutopilotReport,
   executeProviderHealthAutopilotAction,
 } from "../../src/lib/monitoring/providerHealthAutopilot.ts";
+import { settleConnectionFollowUpsAfterEachTest } from "../helpers/connectionFollowUps.ts";
+
+settleConnectionFollowUpsAfterEachTest();
 
 beforeEach(() => {
   resetDbInstance();
