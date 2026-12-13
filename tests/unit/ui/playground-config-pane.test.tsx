@@ -139,6 +139,7 @@ describe("StudioConfigPane", () => {
     const el = renderPane(makeConfig(), vi.fn());
     const aside = el.querySelector("aside");
     expect(aside).toBeTruthy();
+    expect(aside?.getAttribute("aria-label")).toBe("Config");
     const classes = (aside?.className ?? "").split(/\s+/);
     expect(classes).toContain("flex-col");
     expect(classes).toContain("w-full");
@@ -148,8 +149,12 @@ describe("StudioConfigPane", () => {
     expect(classes).toContain("md:border-t-0");
     expect(classes).toContain("md:border-l");
     expect(classes).toContain("shrink-0");
+    expect(classes).not.toContain("shrink");
+    expect(classes).not.toContain("min-h-0");
     expect(classes).not.toContain("overflow-y-auto");
     expect(classes).not.toContain("max-h-[45vh]");
+    expect(classes).not.toContain("md:max-h-none");
+    expect(el.querySelector(".overflow-y-auto")).toBeNull();
   });
 
   it("keeps the collapsed rail as a full-width strip below md (#18071)", () => {
@@ -164,6 +169,9 @@ describe("StudioConfigPane", () => {
     expect(classes).toContain("md:w-8");
     expect(classes).not.toContain("w-8");
     expect(classes).toContain("md:flex-col");
+    expect(classes).toContain("shrink-0");
+    expect(classes).not.toContain("overflow-y-auto");
+    expect(classes).not.toContain("max-h-[45vh]");
   });
 
   it("expands when expand button is clicked after collapse", () => {
