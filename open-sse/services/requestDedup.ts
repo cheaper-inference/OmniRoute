@@ -203,7 +203,6 @@ export function computeRequestHash(
     // chatCore hashes the translated body: the Claude translator carries `stop` as stop_sequences.
     stop_sequences: body.stop_sequences,
     seed: body.seed,
-    max_completion_tokens: body.max_completion_tokens,
     logprobs: body.logprobs,
     top_logprobs: body.top_logprobs,
     ...(trustedContext === undefined
