@@ -207,7 +207,8 @@ function rethrowIfOwnedByCaller(error: unknown): void {
     code === "SEMAPHORE_TIMEOUT" ||
     code === "SEMAPHORE_QUEUE_FULL" ||
     code === "QUEUED_ACCOUNT_UNAVAILABLE" ||
-    code === "MUSE_OWNERSHIP_REJECTED"
+    code === "MUSE_OWNERSHIP_REJECTED" ||
+    (typeof code === "string" && code.startsWith("LEASE_"))
   ) {
     throw error;
   }
