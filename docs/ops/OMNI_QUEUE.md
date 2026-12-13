@@ -679,7 +679,9 @@ writes a commit status on the head SHA that was current when an approver applied
 new push creates a new SHA without that status, so the PR silently stops being eligible until an
 approver labels it again. In live mode, removing the label writes `failure` on the same context
 (approval withdrawn); in shadow mode a removal writes nothing (see
-[Shadow mode and live mode](#shadow-mode-and-live-mode)). A label applied by anyone else gets no
+[Shadow mode and live mode](#shadow-mode-and-live-mode)). A class-token rejection is the one
+path that removes the queue label while the queue is in shadow; that `unlabeled` follow-up
+still writes no status. A label applied by anyone else gets no
 status and, in live mode, one comment (in shadow mode it is only logged).
 
 - **The status goes on the head of the event**, not on the head the job finds when it runs: a push
@@ -1414,9 +1416,20 @@ deterministic failure.
   step of a listed job runs tests (the node test runner, vitest, playwright or an npm test script,
   also through an `npm run` script).
 - The shipped list: `Lint`, `Quality Ratchet`, `Docs Sync (Strict)`, `i18n UI Coverage`,
-  `i18n Glossary (zh-CN, ko)`, `Docs Gates (fast-path)` and `Candidate Pre-flight (static)`.
-  (`No new ESLint warnings` left with its job in C7: its ESLint verdict is a step of `Lint`.) The
-  last one (`ci.yml` → `candidate-preflight`) also runs on pre-admission refs
+  `i18n Glossary (zh-CN, ko)`, `Docs Gates (fast-path)`, `Candidate Pre-flight (static)` and
+  `Install-scripts policy`.
+  (`No new ESLint warnings` left with its job in C7: its ESLint verdict is a step of `Lint`.)
+  The check step of `Install-scripts policy` (`ci.yml` → `install-scripts-policy`) reads only
+  the tracked lockfiles and `config/quality/npm-install-scripts.json`, without `npm ci`.
+  In a root batch or an ordinary bisection segment, the queue skips an otherwise eligible re-run
+  when this check concludes `failure`, the job listing reports at least one failed step, and none
+  of the reported failed steps is a preparation step. The classifier must also find neither an
+  infrastructure failure nor a step-timeout signature. This includes transient failures that pass
+  those filters, as with the other listed jobs. For a parallel round prefix, `probeRerunRefused`
+  already refuses a re-run when `Install-scripts policy` fails. The function ignores aggregate
+  checks and requires every remaining failure to have conclusion `failure` and belong to
+  `confirmedRetryChecks` before a re-run can be considered.
+  `Candidate Pre-flight (static)` (`ci.yml` → `candidate-preflight`) also runs on pre-admission refs
   (`omni-queue/<base>/pf<N>-<sha12>`). It runs seven static gates of `Lint` after `npm ci`.
   The three cross-file gates are `typecheck:core`, `check:migration-numbering` and
   `check:known-symbols`. The three whole-tree gates are `check:boundary:ratchet`,
@@ -2375,7 +2388,7 @@ probes' `deterministic`.
 
 ## Root hint (`parallel.rootHint`)
 
-The shipped value is `false`. Omitting the key also leaves the hint off. Both enabled values
+The shipped value is `"shadow"`. Omitting the key leaves the hint off. Both enabled values
 require `parallel.prefixes` above 1. With `"shadow"`, the queue records the hint and its
 outcome counters and uses the ordinary bisection order. With `true`, it tests the unnamed
 PRs together first, then the named PRs individually in batch order.
@@ -2819,7 +2832,7 @@ false red, at least one caught. Turning it on is the owner's decision.
 The workflow reads the copy on the default branch. Every key without a default is required, except
 `landing.identity`, which is required or refused depending on `landing.actor` (see its row), and
 `landing.signing: "ssh"`, which needs `landing.actor: "owner"`. An unknown key, top-level or in
-`batch`, `landing`, `landing.identity` or `lanes`, is refused. Rolling the engine back past the change that
+`batch`, `landing`, `landing.identity`, `lanes` or `approvalClasses`, is refused. Rolling the engine back past the change that
 added `reuse` and `dependsOn` reverts `config.json` with it: the older `validateConfig` refuses both
 as unknown keys.
 "Shipped" is the value in the config file of this repository.
@@ -2879,13 +2892,16 @@ differ.
 | `parallel.secondSignal`       | boolean                                                               | `false`; shipped `true`                                                    | With rounds (`parallel.prefixes` above 1): a decided round also reads its larger red prefixes, and a check one of them failed that the first red prefix passed marks the range between them as a second culprit's (see [Second culprit signal](#second-culprit-signal-parallelsecondsignal)). `false` reads only the first red prefix.                                                                                                                                                                                                                                                                                                                                        |
 | `parallel.elimination`        | boolean                                                               | `false`; shipped `false`                                                   | Requires `landing.mode: "merge-ff"`. The queue can skip the remaining PR's run when the proof's checks, landing order and tip match, with one read of the base tip and the pull request before the live label removal. See [Culprit by elimination](#culprit-by-elimination-parallelelimination).                                                                                                                                                                                                                                                                                                                                                                             |
 | `parallel.suspectFirst`       | boolean                                                               | `false`; shipped `true`                                                    | With rounds (`parallel.prefixes` above 1): a known-red range of 2 or 3 PRs with one PR named by the suspects tests the other PRs first, the suspect last (see [Suspect-first order](#suspect-first-order-parallelsuspectfirst)). `false` keeps the order of the batch.                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `parallel.rootHint`           | `false`, `shadow` or `true`                                           | `false`, also when omitted. Shipped `false`.                               | With `parallel.prefixes` above 1, shadow records attribution and true tests named PRs last. See [Root hint](#root-hint-parallelroothint).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `parallel.rootHint`           | `false`, `shadow` or `true`                                           | `false`, also when omitted. Shipped `shadow`.                              | With `parallel.prefixes` above 1, shadow records attribution and true tests named PRs last. See [Root hint](#root-hint-parallelroothint).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `parallel.stackReadMinutes`   | integer, at least 1                                                   | none (no periodic full read); shipped `5`                                  | With `parallel.stacked` above 1 and `inFlightSnapshot` `batch`: a tick whose chain can take one more link reads every labeled PR once this many minutes have passed since the last full read, so a PR labeled during the flight is stacked without waiting for a promotion or a landing (see [A PR labeled during the flight](#a-pr-labeled-during-the-flight-parallelstackreadminutes)). A tick that met a rate limit stays lean. Left out: the chain grows only on the tick that opens the root batch or on a promotion.                                                                                                                                                    |
 | `preflight.enabled`           | `false`, `shadow` or `true`                                           | none (required with `preflight`); no `preflight` = off; shipped `false`    | The pre-admission (see [Preflight](#preflight-preflight)): one PR composed alone on the base tip and tested by the jobs of `preflight.checks` before it may enter a batch. `false` is off: no run, no request, no state field. `shadow` runs and records, and changes no eligibility. `true` holds a PR in no lane until its verdict and removes the queue label of a red one. `shadow` and `true` are refused while `dependsOn` is `true`: a preflight tests a PR alone, without the PRs it depends on.                                                                                                                                                                      |
 | `preflight.checks`            | distinct check names, at least one, each one of `deterministicChecks` | `Lint`, `Candidate Pre-flight (static)`; shipped the same                  | The jobs whose verdict a preflight reads. Only a deterministic failure of one of them is a red. The rule holds with `enabled: false` too: a config whose `deterministicChecks` loses one of these names is refused.                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `preflight.maxAgeMinutes`     | integer 5 to 1440                                                     | `60`; shipped `60`                                                         | How long a green verdict still admits a PR once the base tip has moved, counted from when the base it ran on was read; after it the PR gets a new run. On the tip it ran on a green has no time limit.                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `preflight.maxPendingMinutes` | integer 10 to 240                                                     | `30`; shipped `30`                                                         | The longest a PR waits for a verdict, the wait for a free slot and the one repeat included. After it the PR is admitted without one (`preflight-infra`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `preflight.concurrency`       | integer 1 to 16                                                       | `4`; shipped `4`                                                           | Preflight runs at the same time. On a tick that reads only the batch in flight (`inFlightSnapshot` `batch`), also the most labeled PRs read for a free slot.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `approvalClasses.enabled`     | boolean                                                               | required with `approvalClasses`; absent block = off; shipped `true`        | Enables [approval by class](#approval-by-class). A write of `approve --class` uses this flag from the default branch (one contents read, before any write) and refuses when that block is off, absent or unreadable. The local file must be on too, or the CLI refuses before the read. The approval job, which loads the default branch, checks a class token only when this is true. A dry run uses the local file and does not read the default branch.                                                                                                                                                                                                                    |
+| `approvalClasses.classes`     | non-empty list of `L0` or `L1`                                        | required with `approvalClasses`; shipped `["L0"]`                          | Which classes a write of `approve --class` may approve. The write uses the default branch's list. A dry run uses the local file's list, or L0 and L1 when the block is absent.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `approvalClasses.maxPerRun`   | integer, 1 to 50                                                      | required with `approvalClasses`; shipped `10`                              | The most label attempts in one write of `approve --class`. The write uses the default branch's cap. A dry run uses the local file's cap, or 10 when the block is absent.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
 ## CLI
 
@@ -2905,6 +2921,7 @@ npm run queue -- history [--base <branch>] [--limit <n>]
 npm run queue -- history --archive --since <YYYY-MM-DD> [--until <YYYY-MM-DD>] [--base <branch>] [--bisections] [--max-snapshots <n>]
 npm run queue -- ready [--base <branch>] [--out <dir>] [--external] [--plans <dir>] [--holds <file>]
 npm run queue -- approve --list <file.json> [--only 1,3,5] [--dry-run] [--include-agent-surface] [--holds <file>]
+npm run queue -- approve --list <file.json> --class [--only 1,3,5] [--dry-run] [--holds <file>]
 npm run queue -- approval-shadow --since <YYYY-MM-DD> [--until <YYYY-MM-DD>] [--base <branch>] [--summary] [--max-snapshots <n>]
 ```
 
@@ -3044,17 +3061,35 @@ refs/pull/<N>/head`, no destination, `--no-write-fetch-head`), and a head counts
    (`chain-conflict`); anything else, including the exit 1 git gives for an unknown commit, is
    `chain-error`, never a conflict.
 2. Scope. By default only our own PRs: the author is in `approvers`, or the head is a branch of
-   this repository (not a fork) and the author is not a bot (dependabot is never ours). `--external` lists the others, and only those whose review plan
-   `_tasks/pipeline/prs/1-analyzed/<N>-*.plan.md` (`--plans` elsewhere; read-only) says
-   `verdict: merge-ready`, with the verdict and stars on the line. A plan with any other verdict
+   this repository (not a fork) and the author is not a bot (dependabot is never ours).
+   `--external` lists the others, and only those whose review plan says `verdict: merge-ready`,
+   with the verdict and stars on the line. When the chosen plan is marked `unanalyzed` or has
+   no verdict, the PR counts as unreviewed, as described below.
+   With `--external` and no `--plans`, the command fetches `refs/heads/main` from `origin` in the
+   main checkout's `_tasks` repository with a 60-second timeout. It reads
+   `pipeline/prs/1-analyzed/<N>-*.plan.md` from `origin/main`. Local files and commits count only
+   once they are in that ref.
+   If the fetch fails and the plan tree is readable, the command uses the existing ref and
+   warns once with its 12-character SHA and commit date (`YYYY-MM-DD`).
+   If `_tasks` is missing or is not a Git repository, `origin/main` is missing or symbolic,
+   or the commit or plan tree is unreadable, the command warns once and counts external PRs
+   under `Without a review`.
+   Pass `--plans <dir>` to read an explicit directory on disk and skip the fetch.
+   A plan with any other real verdict
    (`fix-in-place`, `close-recommended`, `defer` and the rest) puts the PR under `Not ready`
    with the reason `review-verdict: review <verdict>`, before any REST request is spent on it.
    So does a `merge-ready` plan written for an older head, with the reason
    `review-older-head: review at <sha>, head is <sha>`: the reviewed head is the first of
    `fixed_head`, `head` and `head_sha` whose value is a commit sha (7 to 40 hex digits, so a
    branch name there is skipped), and an abbreviated sha is current while the PR's head starts
-   with it. A plan that records no such sha keeps the PR in the list, with `head not recorded`
-   on its line.
+   with it. If the chosen plan records no SHA and every SHA recorded by tied plans prefixes the PR's current head, an otherwise eligible PR appears with `head not recorded`.
+   When a PR has several plans, only the date of `analyzed_at` counts: the latest date decides,
+   the time is ignored, and a plan without a readable date is older than any dated plan. In a
+   tie, a real verdict other than `merge-ready` wins over `unanalyzed` or a missing verdict,
+   and `unanalyzed` or a missing verdict wins over `merge-ready`.
+   A tied plan makes the review older if it records a SHA that does not prefix the PR's current head.
+   A PR with an unreadable plan file is left out and included in the `Without a review` count.
+   The warning names the file.
    No plan, a plan without a `verdict` field and a plan marked `unanalyzed` are no review: those
    PRs are left out and counted on one line. Without `--external` the plans are not read.
 3. Held. A PR with a label of `blockLabels`, or with a line `#<N> <reason>` in the holds file
@@ -3358,30 +3393,189 @@ limits of `approve`:
 - A head that goes from one SHA to another and back between two reads is not seen.
 - A retarget after the pin read that keeps the same head is not seen.
 
+### Approval by class
+
+The preceding approval procedure covers `approve` without `--class`. Class approval reads all
+open pull requests for its chain and follows the reassessment and cleanup steps below.
+Both paths stop on a repeated page or cursor, refuse an item whose chain depends on a labeled
+pull request with an unfetched head, and return a usage error when a list's `items` is not an array.
+
+Approval by class ships enabled for L0 only, with at most 10 label attempts per run.
+The schema still accepts L1.
+Use a `ready` list with `npm run queue -- approve --list <file.json> --class`.
+A dry run reads `approvalClasses` from the local
+`config/merge-queue/config.json`, or the file selected by `OMNI_QUEUE_CONFIG`, and writes
+nothing. A write reads `enabled`, `classes` and `maxPerRun` from
+`config/merge-queue/config.json` on the repository's default branch, once, through the contents
+API with the ref omitted, after the local preflight and before any comment, label or audit
+line. The local block still has to have `enabled: true`, and the run still uses the local mode,
+protection flags and approvers. The run refuses, with nothing written, when the default-branch
+block is off or absent, or when that read fails (the file is missing, it is not JSON, or
+`validateConfig` refuses it, including for a key outside the block). When the local block
+differs in `enabled`, `classes` (order counts) or `maxPerRun`, the output says so in one line
+and the run uses the default branch's values. Applying the `omni-queue` label in live mode
+admits a PR to the queue for landing. Queue startup validates the block. The approval job
+checks out the default branch and is the only other runtime consumer of the block.
+
+Both commands use `classifyPull`, defined in
+[`scripts/merge-queue/approval-shadow.mjs`](../../scripts/merge-queue/approval-shadow.mjs).
+The classes available for automatic approval are:
+
+- **L0** covers changes confined to eligible documentation, changelog fragments or translated
+  mirrors, as defined by `L0_CLASSES`. The classifier considers mechanical L0 before the L2
+  reasons. A change confined to a translated mirror in `bin/cli/locales/**` remains L0 even
+  though `bin/**` is a medium-risk path.
+- **L1** covers low-risk changes of at most 1,000 added and deleted lines combined. For changes
+  that do not qualify for L0, edits to existing tests or allowlists and medium-risk core paths
+  are L2 reasons. Sensitive paths can place a PR in L3. L2 and L3 stay with the owner.
+
+`ready` shows the class in Markdown and writes `class` and `classReasons` for each ready item
+in JSON. It uses file metadata from its existing reads. A legacy cache that stores only paths
+can use metadata from the already-read GraphQL page. If that metadata fails to cover the file
+list, the item is classified L3 with `file-list-incomplete`. Its placement in the ready list
+follows the usual rules.
+
+A write invocation requires live mode, an authenticated login in `approvers`, both
+`protectedSurfaceFromBase: true` and `landingProtectedCheck: true`, the local block
+`enabled: true`, and `enabled: true` on the default branch. An unmet prerequisite
+stops the run before the CLI writes any comments, labels or audit records.
+`--include-agent-surface` and `--allow-codeql-red` are usage errors with `--class`.
+
+For each selected list entry, in order, the CLI:
+
+1. Reads the PR and its file manifest. It requires the same head and base as the list, the same
+   repository for the head branch, the ownership rule from [`ready`](#block-approval-ready-and-approve),
+   and a fresh class in the configured set. A class in the list that differs from the fresh one
+   stops the item. The CLI checks the PR gates, CodeQL, SonarCloud, mergeability, draft status,
+   labels, holds, base blockers, chain, and the protected and agent surfaces. SonarCloud must
+   report zero open issues, and the landing diff must be readable.
+2. Posts the class approval comment. `commentOnce` appends the marker
+   `<!-- omni-queue:class-approved:<head12>:<UTC timestamp> -->` with the time in compact
+   `YYYYMMDDTHHMMSSZ` format. Each attempt requires a fresh comment. An existing marker for
+   the same head and second stops the attempt.
+3. Appends an `attempt` record to `class-approvals.jsonl` in the default ready directory
+   (`_artifacts/omni-queue/ready/` in the main checkout). The record includes the time, PR number,
+   full head SHA, class and reasons, absolute list path, authenticated login and comment key.
+   A failure to append stops the item.
+4. Repeats the evaluation with fresh data. The last network reads are the base tip and the
+   landing diff pinned to it. The final check reloads the holds file from disk. A failed check,
+   a base tip that moved during chain preparation, or a classification that differs from the
+   comment stops the item.
+5. Creates the repository label `omni-queue-class-<number>-<head12>`, reusing it if GitHub reports
+   that it already exists. The pull number keeps two pull requests that share a head from sharing
+   a token. The CLI then attaches the queue label and the token to the PR in one request
+   and verifies the head with up to three reads. If the head changed, is unreadable, or the
+   attachment result is ambiguous, the CLI tries to remove the queue label first. After
+   confirmed removal it tries to remove the token from the PR. An unconfirmed removal leaves
+   the token available to the approval job. The cap `maxPerRun` counts attachment requests,
+   including failed or rolled-back requests.
+6. Appends an `outcome` record. The values are `labeled`, `not-labeled` for a stop before attaching
+   or a confirmed removal, and `label-state-unknown` for an unconfirmed removal. An unknown state
+   gives the invocation a nonzero exit code and the CLI reports that the approval job decides
+   by the token. The CLI keeps the comment as a record once it attempts attachment. If it stops
+   earlier, it tries to delete its comment and any token it prepared before attachment, and
+   reports cleanup failures. A failed outcome append after labeling triggers a removal attempt.
+
+The CLI reports skipped items as `left for the owner` with the reason. A failure after posting a
+comment gives the invocation a nonzero exit code. With the local policy off, a write invocation
+exits nonzero without applying labels and without reading the default branch. `--dry-run`
+previews with the local classes and cap, or with L0, L1 and a cap of 10 when the block is
+absent. It does not read the default branch, writes nothing to GitHub and appends no audit
+line, so the preview can describe a local policy the write will not use. Like `ready`, it may
+fetch git objects into the local repository. The chain checker may also create local objects
+or remove legacy `refs/omni-queue-ready/` refs.
+
+A PR carrying a token for another head, for another pull request number, or of the earlier
+shape `omni-queue-class-<head12>`, is left for the owner (`stale class token <name>: remove it`)
+before any comment. The owner removes that token and tries again. The comment of a successful
+attempt records the evaluation. The attached token names this pull request and the evaluated head.
+
+With `approvalClasses.enabled: true` on the default branch, the approval job looks at the PR
+labels it already re-reads before recording a queue-label approval by an approver. It accepts
+one token `omni-queue-class-<number>-<head12>` only when `<number>` is this pull request and
+`<head12>` is the event head. That approval is `success` with `(class)` in the description,
+and the job then deletes the token from the repository. It does not remove the queue label.
+Any other token of that shape, including one whose number is another pull request, or more
+than one, is a rejection. The job comments that the queue label was removed and the pull
+request has to be approved again, then removes `config.label` with the App token
+(`permission-issues: write` in `.github/workflows/omni-queue.yml`, which covers deleting an
+issue label). Only after that removal succeeds, or GitHub reports the label already absent
+(404), does it delete the token labels. A failed removal is logged, the tokens stay, and the
+result is still `rejected-class-head`, so the next delivery rejects again. The comment is
+posted before the removal, so a failed removal leaves a comment that already says the label
+was removed. An event with no token of the current shape follows the ordinary approval path.
+The earlier shape `omni-queue-class-<head12>` is not a token to the job. With the block absent
+or disabled, the job uses the ordinary path even when a token is attached.
+
+Removing `config.label` starts an `unlabeled` delivery of this same approval job
+(`pull_request_target`). The concurrency group
+`omni-queue-approval-<number>-<label>` has `cancel-in-progress: false`, so the delivery waits
+behind the labeled run that is already in progress and then re-reads the labels. In live mode,
+while the label is still absent, the job writes commit status `failure`, description
+`approval withdrawn by <sender>`, on the event head. The sender is the App bot. That status is
+not an approval: eligibility accepts only a `success` from the App, and a pull request without
+the queue label is `no-label` before the status is consulted. The job does not put the label
+back and does not write `success`. In shadow mode the unlabeled delivery writes nothing. A
+later `success` on the same context replaces the failure, because GitHub keeps the newest
+status per context.
+
+Limits of the class approval:
+
+- A condition may change after its own read during the second evaluation. At admission the
+  tick rechecks that the PR is open on the managed base, draft status, blocking labels,
+  release-freeze, approval of the current head by an approver, required PR gates (with the
+  base-repair exception), conflicts and protected paths. It checks protected paths again at
+  landing. The class CLI checks repository and author ownership, class and list membership,
+  computed mergeability, CodeQL holds, SonarCloud, the local holds file, the open `base-red`
+  issue and agent paths outside the configured protected surface. The tick uses its own
+  base-red pause and recomposes the candidate from current inputs. The list's chain and cap
+  apply to the CLI invocation.
+- Someone with write access can remove the token before the approval job reads the PR. The
+  job then treats the event as an ordinary approval of its head, with the same exposure as
+  a hand-applied queue label. A rejection removes the queue label before it consumes the
+  token, so a second delivery of that same event finds the label gone and records no status.
+  A later hand-applied queue label, with no token of the current shape, is an ordinary
+  approval of that new event's head. The default branch must have the policy enabled for the
+  job to check the token. A leftover label of the earlier shape `omni-queue-class-<head12>`
+  is not a token to the job, so a hand-applied queue label next to one is an ordinary approval.
+- The token takes one repository label for the time it takes the job to consume it, typically
+  a few seconds when the job runs promptly. A rollback before the job reads the PR or a
+  deletion failure can leave the repository label behind. The name includes the pull request
+  number, so two pull requests that share a head do not share a token, and deleting one does
+  not remove the other.
+
+To disable class approval, set `enabled: false` on the default branch: the job then ignores
+tokens, and a write of `approve --class` refuses before it writes. The local file has to be
+on as well, or the CLI refuses even earlier, without reading the default branch. To take a
+queued PR out of the queue, remove its `omni-queue` label.
+
 ## Shadow mode and live mode
 
 - **`shadow`**: the queue composes candidates, runs the full CI on them, bisects and
-  classifies exactly as in live mode, but never lands and never changes a pull request. A green
-  candidate produces a `would-land` event; each PR head settled that way is skipped until it
-  changes. Use it to compare the batches the queue would land with the merges Mergify actually
-  performs.
+  classifies exactly as in live mode, but never lands. It does not change a pull request,
+  except a class-token rejection while `approvalClasses.enabled` is true: the approval job
+  comments and removes the queue label (the `unlabeled` follow-up still writes no status).
+  A green candidate produces a `would-land` event; each PR head settled that way is skipped
+  until it changes. Use it to compare the batches the queue would land with the merges Mergify
+  actually performs.
 - **`live`** (the shipped mode): green candidates land through `landing.mode`.
 - During shadow, the queue label is `omni-queue`, distinct from Mergify's `queue`, so the two
   never act on the same PR by accident.
 
 ### What shadow mode writes, and what it does not
 
-Shadow mode observes. The PRs it reads are the ones Mergify still lands, so it leaves them alone.
+Shadow mode observes. The PRs it reads are the ones Mergify still lands, so it leaves them alone,
+apart from the class-token rejection named in the table.
 
-| Shadow mode writes                                                                     | Shadow mode never writes                                                                                    |
-| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| candidate branches `omni-queue/<base>/…` (pushed, then deleted)                        | a label removal, on any path (culprit, conflict, head changed after the label, head already in the base)    |
-| the state file on `omni-queue-state`                                                   | a comment on a pull request from the tick (culprit, conflict, not eligible, protected surface, frozen base) |
-| the dashboard issue: its body, and one comment per stalled episode ([Health](#health)) | a `failure` status when a label is removed: the `approval` job writes nothing for `unlabeled`               |
-| a comment on the `base-red` issue when it pauses a base as `base-red`                  | the `repair-not-fixing` and `landed` comments                                                               |
-| the `success` approval status when an approver applies a label (the `approval` job)    | a landing, a merge, or any push to a base                                                                   |
-| a `failure` land status, only as a withdrawal (below the table)                        | a `success` land status of its own (a `bless` an approver dispatches still writes one)                      |
-| a re-run of the failed jobs of its own candidate (`flaky-rerun`)                       | the "not an approver" comment of the `approval` job: a label from a non-approver is only logged             |
+| Shadow mode writes                                                                     | Shadow mode never writes                                                                                                                                                                                                                                                                             |
+| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| candidate branches `omni-queue/<base>/…` (pushed, then deleted)                        | a label removal from the tick (culprit, conflict, head changed after the label, head already in the base). The exception is a class-token rejection while `approvalClasses.enabled` is true: the approval job removes the queue label, in shadow too; the `unlabeled` follow-up still writes nothing |
+| the state file on `omni-queue-state`                                                   | a comment on a pull request from the tick (culprit, conflict, not eligible, protected surface, frozen base)                                                                                                                                                                                          |
+| the dashboard issue: its body, and one comment per stalled episode ([Health](#health)) | a `failure` status when a label is removed: the `approval` job writes nothing for `unlabeled`                                                                                                                                                                                                        |
+| a comment on the `base-red` issue when it pauses a base as `base-red`                  | the `repair-not-fixing` and `landed` comments                                                                                                                                                                                                                                                        |
+| the `success` approval status when an approver applies a label (the `approval` job)    | a landing, a merge, or any push to a base                                                                                                                                                                                                                                                            |
+| a `failure` land status, only as a withdrawal (below the table)                        | a `success` land status of its own (a `bless` an approver dispatches still writes one)                                                                                                                                                                                                               |
+| a re-run of the failed jobs of its own candidate (`flaky-rerun`)                       | the "not an approver" comment of the `approval` job: a label from a non-approver is only logged                                                                                                                                                                                                      |
 
 Shadow mode writes a `failure` land status only to withdraw one: on the commits of a batch stored at
 the landing stage whose land status is `success` by the rule of [Who lands](#who-lands-landingactor)
@@ -4876,7 +5070,8 @@ configuration always go back together. The keys the latest series of pull reques
 `deterministicChecks`, `batch.windowFloor`, `lanes.maxConsecutive`, `batch.onRed`,
 `protectedSurfaceFromBase`, `confirmedRetryChecks`, `confirmedRetryProof`, `reuse`, `dependsOn`,
 `parallel`, `snapshotConcurrency`, `inFlightSnapshot`, `localConflictCheck`,
-`landingProtectedCheck` and `preflight`: the code from before the series refuses each of them.
+`landingProtectedCheck`, `preflight` and `approvalClasses`: the code from before the series
+refuses each of them.
 `snapshotConcurrency` is shipped at its default (4), `inFlightSnapshot` at `batch`,
 `localConflictCheck` at `true`, `landingProtectedCheck` at `true` and `confirmedRetryProof` at
 `false`: to go back to the code before them, delete the five from the config with the rollback
@@ -5029,8 +5224,7 @@ Rolling forward again goes the same way: the release rulesets absent (re-apply t
 [Cut-over and rollback](#cut-over-and-rollback), step 6) or the head blessed while a queue runs,
 and the state edited first, by the column "Before rolling forward again".
 
-What the re-runs, the adaptive batch, the lanes, the health checks and the final fix wave added to
-the state, and what the code before them does with each:
+State and configuration additions and what the code before each addition does with them:
 
 | Added                                                                  | The code before it                                                                                | Before rolling back                                                                                                                                                                                                                                    | Before rolling forward again                                                                                                                                                  |
 | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -5056,6 +5250,7 @@ the state, and what the code before them does with each:
 | `root-hint` events                                                     | refuses the document                                                                              | wait until they leave the history window or remove them                                                                                                                                                                                                | nothing                                                                                                                                                                       |
 | `inFlight.bisect.rootHint`, `rootHintStats`                            | carries them along unread                                                                         | nothing                                                                                                                                                                                                                                                | nothing                                                                                                                                                                       |
 | `inFlight.pendingRed.rootHintEvidence`                                 | carries it along unread                                                                           | nothing                                                                                                                                                                                                                                                | nothing                                                                                                                                                                       |
+| `approvalClasses` config block                                         | refuses the config because the key is unknown, even when disabled                                 | remove the block with the code rollback                                                                                                                                                                                                                | restore the block with `enabled: false`                                                                                                                                       |
 
 `pr-checks-not-green` is never stored, so it needs nothing; nor are `preflight-pending` and
 `preflight-red` (the reasons: the `preflight-red` event is the row above).

@@ -1,0 +1,1 @@
+- **fix(quality):** add GHSA-343g-5v7x-x325 and GHSA-5qxq-cgm8-6j7r (tar < 8.0.0, uncapped symlink linkpath drives quadratic `getDirs` in async extraction and exhausts the heap; published 2026-12-07) to the reviewed dev-only `tar` exception (#21921), so `audit:deps` stops failing outside pull requests on the same dev-tooling paths (node-gyp, pacote, libxmljs2, app-builder-lib)
