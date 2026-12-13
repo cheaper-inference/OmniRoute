@@ -257,8 +257,12 @@ export function computeCostFromPricing(
   if (!tokens) return 0;
   // Trust an exact, provider-reported cost over the token × pricing estimate
   // when one is present — works even when no local pricing row exists yet.
-  const exactCostUsd = extractExactCostUsd(tokens);
-  if (exactCostUsd !== null) return exactCostUsd;
+  // Flat-rate subscription providers (e.g. opencode-go) report cost=0 on every
+  // response; ignore their reported cost so they can be priced from tokens (#22760).
+  if (!isFlatRateProvider(options.provider)) {
+    const exactCostUsd = extractExactCostUsd(tokens);
+    if (exactCostUsd !== null) return exactCostUsd;
+  }
   if (!pricing) return 0;
   // Flat-rate (subscription / cookie-web) providers don't bill per token — their
   // per-token pricing rows exist only for estimation, so display surfaces opt in

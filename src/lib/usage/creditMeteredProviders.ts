@@ -23,6 +23,8 @@
  * @module lib/usage/creditMeteredProviders
  */
 
+import { isFlatRateProvider } from "./flatRateProviders";
+
 /**
  * Provider ids billed by credit rather than by token. Kept explicit (not derived)
  * because these providers sit in the oauth category next to genuinely
@@ -67,8 +69,10 @@ export function readReportedCost(
   const ticks = usage?.cost_in_usd_ticks;
   const costUsd = usage?.cost_usd;
   let providerCostUsd: number | null = null;
-  if (isNonNegativeNumber(ticks)) providerCostUsd = ticks / 1e10;
-  else if (isNonNegativeNumber(costUsd)) providerCostUsd = costUsd;
+  if (!isFlatRateProvider(providerId)) {
+    if (isNonNegativeNumber(ticks)) providerCostUsd = ticks / 1e10;
+    else if (isNonNegativeNumber(costUsd)) providerCostUsd = costUsd;
+  }
   return {
     providerCredits:
       isCreditMeteredProvider(providerId) && isNonNegativeNumber(credits) ? credits : null,
