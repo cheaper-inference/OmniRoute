@@ -43,6 +43,20 @@ test("a stream recorded just before rollover keeps its full counts in the fixtur
   assert.deepEqual([recorded.rpmUsed, recorded.tpmUsed], [1, 5020]);
 });
 
+test("recorded counters include both sides of a rollover and exclude older usage", () => {
+  const keyId = "key-adjacent-minutes";
+  const boundary = Date.UTC(2026, 0, 1, 0, 2);
+  recordKeyQuotaUsage(keyId, 101, boundary - 1);
+  recordKeyQuotaUsage(keyId, 5020, boundary + 1);
+  // Write the oldest event last so pruning cannot hide it from this read.
+  recordKeyQuotaUsage(keyId, 7000, boundary - KEY_QUOTA_WINDOW_MS - 1);
+
+  const both = recordedCounters(keyId, boundary + 5020);
+  assert.deepEqual([both.rpmUsed, both.tpmUsed], [2, 5121]);
+  const next = recordedCounters(keyId, boundary + KEY_QUOTA_WINDOW_MS);
+  assert.deepEqual([next.rpmUsed, next.tpmUsed], [1, 5020]);
+});
+
 test("aborted stream (status 499, partial usage) still advances rpm/tpm counters", () => {
   // Real shape from streamFailureFinalization: usage null, tokens in partialUsage.
   recordStreamingUsageStats(null, {
