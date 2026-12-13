@@ -9,7 +9,7 @@
  */
 import { errorResponse } from "../utils/error.ts";
 import { compactAgenticBody, type AgenticCompactionConfig } from "./agenticCompaction.ts";
-import { stalledToolLoopReason } from "./agenticLoopGuard.ts";
+import { countCompletedToolRounds, stalledToolLoopReason } from "./agenticLoopGuard.ts";
 import type { ComboLogger, HandleSingleModel, ResolvedComboTarget } from "./combo/types.ts";
 import { extractPanelText, isToolBearingRequest } from "./fusion.ts";
 import { prependSystemInstruction, type PipelineStep } from "./pipeline.ts";
@@ -91,9 +91,13 @@ export function hasTrailingToolResult(body: Body): boolean {
     const last = asRecord(input[input.length - 1]);
     if (
       typeof last?.type === "string" &&
-      new Set(["function_call_output", "computer_call_output", "local_shell_call_output"]).has(
-        last.type
-      )
+      new Set([
+        "function_call_output",
+        "computer_call_output",
+        "local_shell_call_output",
+        "shell_call_output",
+        "custom_tool_call_output",
+      ]).has(last.type)
     ) {
       return true;
     }
@@ -110,60 +114,9 @@ export function hasTrailingToolResult(body: Body): boolean {
   return false;
 }
 
-/** Count completed tool-result turns to bound client-driven sequential loops. */
+/** Count only complete tool call/result batches in the current client turn. */
 export function countToolResultTurns(body: Body): number {
-  let count = 0;
-  const messages = Array.isArray(body.messages) ? body.messages : [];
-  let messageBoundary = 0;
-  for (let index = messages.length - 1; index >= 0; index--) {
-    const record = asRecord(messages[index]);
-    if (
-      record?.role === "user" &&
-      !contentHasType(record.content, new Set(["tool_result", "function_call_output"]))
-    ) {
-      messageBoundary = index + 1;
-      break;
-    }
-  }
-  for (const message of messages.slice(messageBoundary)) {
-    const record = asRecord(message);
-    if (record?.role === "tool") count++;
-    else if (contentHasType(record?.content, new Set(["tool_result"]))) count++;
-  }
-
-  const input = Array.isArray(body.input) ? body.input : [];
-  let inputBoundary = 0;
-  for (let index = input.length - 1; index >= 0; index--) {
-    const record = asRecord(input[index]);
-    if (record?.role === "user" && record?.type !== "function_call_output") {
-      inputBoundary = index + 1;
-      break;
-    }
-  }
-  for (const item of input.slice(inputBoundary)) {
-    const record = asRecord(item);
-    if (
-      typeof record?.type === "string" &&
-      new Set(["function_call_output", "computer_call_output", "local_shell_call_output"]).has(
-        record.type
-      )
-    ) {
-      count++;
-    }
-  }
-  const contents = Array.isArray(body.contents) ? body.contents : [];
-  let contentsBoundary = 0;
-  for (let index = contents.length - 1; index >= 0; index--) {
-    const record = asRecord(contents[index]);
-    if (record?.role === "user" && !geminiPartsHaveFunctionResponse(record.parts)) {
-      contentsBoundary = index + 1;
-      break;
-    }
-  }
-  for (const content of contents.slice(contentsBoundary)) {
-    if (geminiPartsHaveFunctionResponse(asRecord(content)?.parts)) count++;
-  }
-  return count;
+  return countCompletedToolRounds(body);
 }
 
 function availableToolsPrompt(body: Body): string {

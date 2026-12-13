@@ -463,3 +463,24 @@ test("pruning never leaves an assistant turn as the first non-system message", (
   assert.deepEqual(input.slice(2), [{ role: "user", content: "current task" }]);
   assert.match(String(input[0].content), /4 entries omitted/);
 });
+
+test("Responses reasoning between calls cannot orphan a result when the batch exceeds the budget", () => {
+  const batch = [
+    { type: "function_call", call_id: "a", name: "read", arguments: large },
+    { type: "reasoning", summary: [{ type: "summary_text", text: "Read both items." }] },
+    { type: "custom_tool_call", call_id: "b", name: "search", input: "second" },
+    { type: "custom_tool_call_output", call_id: "b", output: "found" },
+    { type: "function_call_output", call_id: "a", output: "loaded" },
+  ];
+  const result = compactAgenticBody({ input: batch }, "p/small", config, true);
+  assert.equal(result.overLimit, true);
+  assert.deepEqual(result.body.input, batch);
+
+  const current = batch.map((item) =>
+    item.type === "function_call" ? { ...item, arguments: "{}" } : item
+  );
+  const input = [...batch, { role: "user", content: "Check again." }, ...current];
+  const pruned = compactAgenticBody({ input }, "p/small", config, true);
+  assert.equal(pruned.overLimit, false);
+  assert.deepEqual((pruned.body.input as unknown[]).slice(1), input.slice(batch.length));
+});

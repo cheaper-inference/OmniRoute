@@ -33,7 +33,7 @@ const toolChunk = (calls: Delta[], finish: string | null = null) => ({
   ],
 });
 
-type Part = { functionCall?: { name: string; args: unknown } };
+type Part = { functionCall?: { id?: string; name: string; args: unknown } };
 type Candidates = { candidates: Array<{ content: { parts: Part[] } }> };
 
 const callsOf = (parts: Part[]) => parts.filter((p) => p.functionCall).map((p) => p.functionCall);
@@ -64,9 +64,13 @@ const EXPECTED = [
   { name: "read", args: { p: "a" } },
   { name: "write", args: { q: "b" } },
 ];
+const EXPECTED_GEMINI = [
+  { id: "call_a", ...EXPECTED[0] },
+  { id: "call_b", ...EXPECTED[1] },
+];
 
 test("Gemini SSE: parallel tool calls without an index stay separate", () => {
-  assert.deepEqual(geminiCalls(PARALLEL_WITHOUT_INDEX), EXPECTED);
+  assert.deepEqual(geminiCalls(PARALLEL_WITHOUT_INDEX), EXPECTED_GEMINI);
 });
 
 test("Antigravity: parallel tool calls without an index stay separate", () => {
@@ -78,7 +82,7 @@ test("an id repeated on every index-less chunk is still one call", () => {
     toolChunk([{ id: "call_a", name: "read", arguments: '{"p":' }]),
     toolChunk([{ id: "call_a", arguments: '"a"}' }], "tool_calls"),
   ];
-  assert.deepEqual(geminiCalls(chunks), [{ name: "read", args: { p: "a" } }]);
+  assert.deepEqual(geminiCalls(chunks), [EXPECTED_GEMINI[0]]);
   assert.deepEqual(antigravityCalls(chunks), [{ name: "read", args: { p: "a" } }]);
 });
 
@@ -87,7 +91,7 @@ test("an id that arrives after the first index-less fragment joins the same call
     toolChunk([{ name: "read", arguments: '{"p":' }]),
     toolChunk([{ id: "call_a", arguments: '"a"}' }], "tool_calls"),
   ];
-  assert.deepEqual(geminiCalls(chunks), [{ name: "read", args: { p: "a" } }]);
+  assert.deepEqual(geminiCalls(chunks), [EXPECTED_GEMINI[0]]);
   assert.deepEqual(antigravityCalls(chunks), [{ name: "read", args: { p: "a" } }]);
 });
 
@@ -100,6 +104,6 @@ test("explicit indexes are used as sent", () => {
     toolChunk([{ index: 0, arguments: '"a"}' }]),
     toolChunk([{ index: 1, arguments: '"b"}' }], "tool_calls"),
   ];
-  assert.deepEqual(geminiCalls(chunks), EXPECTED);
+  assert.deepEqual(geminiCalls(chunks), EXPECTED_GEMINI);
   assert.deepEqual(antigravityCalls(chunks), EXPECTED);
 });

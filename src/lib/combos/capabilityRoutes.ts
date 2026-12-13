@@ -1,6 +1,7 @@
 import { COMBO_ENDPOINTS, type ComboEndpoint } from "@omniroute/open-sse/config/comboEndpoints.ts";
 import { normalizeComboModels, type ComboStep } from "./steps";
 import { stripDeadComboConfigKeys } from "./deadConfigKeys";
+import { hasExplicitOrchestration } from "@omniroute/open-sse/services/combo/orchestrationRoles.ts";
 
 export type ComboCapabilityRoute = {
   models: ComboStep[];
@@ -17,7 +18,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 /** Normalize persisted endpoint plans into the same model-step shape as Chat. */
 export function normalizeComboCapabilityRoutes(
   routes: unknown,
-  options: { comboName: string; allCombos: never }
+  options: {
+    comboName: string;
+    allCombos: NonNullable<Parameters<typeof normalizeComboModels>[1]>["allCombos"];
+  }
 ): ComboCapabilityRoutes | undefined {
   if (!isRecord(routes)) return undefined;
   const normalized: ComboCapabilityRoutes = {};
@@ -47,4 +51,59 @@ export function comboWithCapabilityRouteSteps<T extends Record<string, unknown>>
     ...combo,
     models: [...(Array.isArray(combo.models) ? combo.models : []), ...routeSteps],
   };
+}
+
+type ChatPlanFields = { models?: unknown; strategy?: unknown; config?: unknown; routes?: unknown };
+
+export function explicitChatRoute(routes: unknown): Record<string, unknown> | undefined {
+  return isRecord(routes) && isRecord(routes.chat) ? routes.chat : undefined;
+}
+
+/** An explicit incoming Chat route wins; top-level fields remain the persisted plan. */
+export function synchronizeComboChatPlan<T extends ChatPlanFields>(
+  update: T,
+  current?: ChatPlanFields
+): T {
+  const explicitChat = explicitChatRoute(update.routes);
+  if (explicitChat) {
+    return {
+      ...update,
+      models: explicitChat.models,
+      strategy: explicitChat.strategy,
+      config: explicitChat.config ?? {},
+    };
+  }
+  const storedChat = explicitChatRoute(current?.routes);
+  if (
+    !storedChat ||
+    (update.models === undefined && update.strategy === undefined && update.config === undefined)
+  ) {
+    return update;
+  }
+  return {
+    ...update,
+    routes: {
+      ...(isRecord(current?.routes) ? current.routes : {}),
+      ...(isRecord(update.routes) ? update.routes : {}),
+      chat: {
+        ...storedChat,
+        ...(update.models !== undefined ? { models: update.models } : {}),
+        ...(update.strategy !== undefined ? { strategy: update.strategy } : {}),
+        ...(update.config !== undefined ? { config: update.config } : {}),
+      },
+    },
+  };
+}
+
+/** Keep legacy non-orchestrator storage behavior on entry points other than PUT. */
+export function synchronizeOrchestrationChatPlan<T extends ChatPlanFields>(
+  update: T,
+  current?: ChatPlanFields
+): T {
+  const hasExplicitPlan = [update, current].some(
+    (record) =>
+      hasExplicitOrchestration(record?.config) ||
+      hasExplicitOrchestration(explicitChatRoute(record?.routes)?.config)
+  );
+  return hasExplicitPlan ? synchronizeComboChatPlan(update, current) : update;
 }

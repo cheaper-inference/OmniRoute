@@ -9,6 +9,18 @@ import {
   __resetReactiveModelSyncForTests,
   __setReactiveSyncFnForTests,
 } from "../../src/lib/providerModels/reactiveModelSync.ts";
+import { setMitmAliasAll } from "../../src/lib/db/models.ts";
+import { AntigravityExecutor } from "../../open-sse/executors/antigravity.ts";
+import {
+  clearAntigravityVersionCaches,
+  seedAntigravityIdeVersionCache,
+} from "../../open-sse/services/antigravityVersion.ts";
+import { dispatchOrchestrationProvider } from "../../open-sse/handlers/chatCore/orchestrationDispatch.ts";
+import {
+  OrchestrationLimitError,
+  runWithOrchestrationPhase,
+  runWithOrchestrationRequest,
+} from "../../open-sse/services/orchestrationRequest.ts";
 
 // The Antigravity request payload is finite JSON even when the response is streamed, so every
 // physical send (first attempt, 404 discovery-sync retry, Google One AI credits retry) must carry
@@ -176,5 +188,82 @@ test("Antigravity 404 reactive-sync retry (#13739) also sends a replayable fixed
     globalThis.fetch = originalFetch;
     __setReactiveSyncFnForTests(null);
     __resetReactiveModelSyncForTests();
+  }
+});
+
+test("Antigravity reactive re-resolution refuses an expensive actual retry before transport", async () => {
+  const originalFetch = globalThis.fetch;
+  const models: string[] = [];
+  const priced: Array<{ model: string; output: number | null }> = [];
+  const executor = new AntigravityExecutor();
+  const initial = "fixture-initial";
+  const remapped = "fixture-remapped";
+  seedAntigravityIdeVersionCache("2.1.1");
+  __resetReactiveModelSyncForTests();
+  __setReactiveSyncFnForTests(async () => {
+    await setMitmAliasAll("antigravity", { [initial]: remapped });
+    return true;
+  });
+  globalThis.fetch = async (url, init) => {
+    assert.match(String(url), /v1internal:streamGenerateContent/);
+    const { model } = JSON.parse(String(init?.body));
+    models.push(model);
+    return models.length === 1
+      ? new Response('{"error":{"code":404}}', { status: 404 })
+      : new Response(
+          'data: {"response":{"candidates":[{"content":{"parts":[{"text":"ok"}]},"finishReason":"STOP"}]}}\n\n',
+          { headers: { "content-type": "text/event-stream" } }
+        );
+  };
+  try {
+    await setMitmAliasAll("antigravity", {});
+    const outcome = await runWithOrchestrationRequest({ maxEstimatedCostUsd: 0.1 }, null, () =>
+      runWithOrchestrationPhase({ role: "planner", phase: "plan", target: initial }, async () => {
+        return dispatchOrchestrationProvider(
+          {
+            provider: "antigravity",
+            model: initial,
+            body: { max_tokens: 40 },
+          },
+          {
+            estimate: async (_provider, model, _body, output) => {
+              priced.push({ model, output });
+              return model === initial ? 0.02 : 0.2;
+            },
+            reconcile: async () => null,
+          },
+          async () =>
+            executor.execute({
+              model: initial,
+              body: {
+                request: {
+                  contents: [{ role: "user", parts: [{ text: "hello" }] }],
+                  generationConfig: { maxOutputTokens: 80 },
+                },
+              },
+              credentials: {
+                accessToken: "fixture-token",
+                projectId: "fixture-project",
+                connectionId: "r01",
+              },
+              stream: true,
+              log: { debug() {}, info() {}, warn() {}, error() {} },
+            })
+        ).then(
+          () => null,
+          (error: unknown) => error
+        );
+      })
+    );
+    assert.deepEqual(models, [initial]);
+    assert.ok(outcome instanceof OrchestrationLimitError);
+    assert.equal(outcome.code, "orchestration_cost_limit");
+    assert.deepEqual(priced.at(-1), { model: remapped, output: 80 });
+  } finally {
+    globalThis.fetch = originalFetch;
+    clearAntigravityVersionCaches();
+    __setReactiveSyncFnForTests(null);
+    __resetReactiveModelSyncForTests();
+    await setMitmAliasAll("antigravity", {});
   }
 });
