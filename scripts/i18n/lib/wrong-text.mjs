@@ -74,7 +74,12 @@ function rearrangesEnglish(value, enValue) {
   const words = lowerWords(value);
   const enWords = lowerWords(enValue);
   if (words.length !== enWords.length || words.join(" ") === enWords.join(" ")) return false;
-  return [...words].sort().join(" ") === [...enWords].sort().join(" ");
+  return sortedWords(words) === sortedWords(enWords);
+}
+
+/** The words in code-unit order, joined: equal for two lists with the same words. */
+function sortedWords(words) {
+  return [...words].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).join(" ");
 }
 
 /**
