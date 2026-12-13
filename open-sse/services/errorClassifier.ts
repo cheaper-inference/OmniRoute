@@ -268,6 +268,18 @@ function isFreeTierClientRefusal(bodyStr: string): boolean {
   return FREE_TIER_REFUSAL_SIGNALS.some((signal) => lower.includes(signal));
 }
 
+const CLIENT_ALLOWLIST_REFUSAL_SIGNALS = [
+  "client_not_allowed",
+  "official client",
+  "官方编程客户端",
+  "官方客户端",
+];
+
+function isClientAllowlistRefusal(bodyStr: string): boolean {
+  const lower = bodyStr.toLowerCase();
+  return CLIENT_ALLOWLIST_REFUSAL_SIGNALS.some((signal) => lower.includes(signal));
+}
+
 function isGeoBlockEligibleProvider(provider?: string | null): boolean {
   const p = (provider || "").toLowerCase();
   if (
@@ -678,6 +690,15 @@ export function classifyProviderError(
     // project-config 403 is handled above. Must precede the apikey short-circuit
     // below, which would otherwise drop this refusal as unclassified.
     if (isOpencodeFreeTierProvider(provider) && isFreeTierClientRefusal(bodyStr)) {
+      return PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR;
+    }
+
+    // Relay providers that only accept official coding CLI clients return 403
+    // even when the account is healthy (#22785). Classify as PROJECT_ROUTE_ERROR
+    // so the refusal is recorded without banning the account, matching the
+    // free-tier branch above. Must precede the apikey short-circuit below,
+    // which would otherwise return null.
+    if (isClientAllowlistRefusal(bodyStr)) {
       return PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR;
     }
 

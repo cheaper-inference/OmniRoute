@@ -590,3 +590,38 @@ test("#17043: Claude native weekly 429 is quota exhaustion, not an RPM throttle"
     PROVIDER_ERROR_TYPES.RATE_LIMITED
   );
 });
+
+test("#22785: relay 'official clients only' 403 classifies as PROJECT_ROUTE_ERROR without banning apikey providers", () => {
+  const codedBody = JSON.stringify({
+    error: {
+      code: "client_not_allowed",
+      message: "本站仅支持最新版官方编程客户端使用（Codex、Claude Code、OpenCode 1.x/2.x）",
+    },
+  });
+  const messageOnlyBody = JSON.stringify({
+    error: {
+      message: "本站 OpenAI 模型仅支持最新交互式官方编程客户端使用（Codex CLI >=0.150）",
+    },
+  });
+  const englishBody = JSON.stringify({
+    error: { message: "Only official clients are allowed to access this endpoint." },
+  });
+
+  assert.equal(
+    classifyProviderError(403, codedBody, "openai-compatible"),
+    PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR
+  );
+  assert.equal(
+    classifyProviderError(403, messageOnlyBody, "openai-compatible"),
+    PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR
+  );
+  assert.equal(
+    classifyProviderError(403, englishBody, "openai-compatible"),
+    PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR
+  );
+  assert.equal(
+    classifyProviderError(403, JSON.stringify({ error: { message: "Forbidden" } }), "openai-compatible"),
+    null,
+    "plain upstream 403 on apikey providers must still return null"
+  );
+});
