@@ -21,6 +21,7 @@ type EventPrefixBuffer = {
 };
 
 export type PassthroughTailProcessorContext = {
+  codexUsage?: boolean;
   getSkipPassthroughEvent: () => boolean;
   setSkipPassthroughEvent: (value: boolean) => void;
   clearPendingPassthroughEvent: () => void;
@@ -322,7 +323,7 @@ export function processBufferedPassthroughLine(
       context.updateClaudeEmptyResponseLifecycle(parsedPassthroughData);
     }
 
-    const projectedFailure = projectStreamFailureEvent(parsedPassthroughData);
+    const projectedFailure = projectStreamFailureEvent(parsedPassthroughData, context.codexUsage);
     const parsed = projectedFailure
       ? projectedFailure.publicPayload
       : (parsedPassthroughData as JsonRecord);

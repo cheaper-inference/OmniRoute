@@ -51,6 +51,10 @@ interface ChatTabProps {
   onMetricsUpdate?: (metrics: StreamMetrics) => void;
 }
 
+function chatPricing(model: string) {
+  return readProfile(model) ? undefined : (getModelPricing(model) ?? undefined);
+}
+
 /**
  * ChatTab — refactor of ChatPlayground.tsx with:
  * - System prompt from the config pane (configState.systemPrompt)
@@ -61,8 +65,7 @@ interface ChatTabProps {
 export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) {
   const t = useTranslations("playground");
   const powerText = useTranslations("codexPower");
-  const pricing = readProfile(configState.model) ? null : getModelPricing(configState.model);
-  const streamMetrics = useStreamMetrics(pricing ?? undefined);
+  const streamMetrics = useStreamMetrics(chatPricing(configState.model));
 
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");

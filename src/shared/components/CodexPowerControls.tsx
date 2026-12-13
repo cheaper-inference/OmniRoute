@@ -49,6 +49,9 @@ interface Props {
   speed?: string;
   onSettings?: (effort: string, speed: string) => void;
 }
+function unsupportedSelection(caps: ReturnType<typeof selectPower>, effort: string, speed: string) {
+  return (!!effort && !caps.efforts.includes(effort)) || (!!speed && !caps.speeds.includes(speed));
+}
 function selection(
   choice: NonNullable<ReturnType<typeof readProfile>>,
   caps: ReturnType<typeof selectPower>,
@@ -63,8 +66,7 @@ function selection(
   const enforced = locked !== "inherit";
   const currentTier = enforced ? locked : selected || data?.policyTier;
   const level = fixed || data?.policyEffort || data?.defaultEffort;
-  const invalid =
-    (fixed && !caps.efforts.includes(fixed)) || (selected && !caps.speeds.includes(selected));
+  const invalid = unsupportedSelection(caps, fixed, selected);
   return { fixed, selected, locked, enforced, currentTier, level, invalid };
 }
 function usePreview(

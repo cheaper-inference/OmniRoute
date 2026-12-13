@@ -139,7 +139,16 @@ function projectResponsesFailureUsage(value: unknown): JsonRecord | null {
   return Object.keys(projected).length > 0 ? projected : null;
 }
 
-function projectResponsesFailureObject(response: JsonRecord, publicError: JsonRecord): JsonRecord {
+function observedCharge(input: unknown) {
+  const cost = asRecord(input).cost_usd;
+  return typeof cost === "number" && Number.isFinite(cost) && cost >= 0 ? cost : undefined;
+}
+
+function projectResponsesFailureObject(
+  response: JsonRecord,
+  publicError: JsonRecord,
+  codexUsage = false
+): JsonRecord {
   const projected: JsonRecord = { status: "failed", error: publicError };
 
   // A failed Responses event is an error boundary, so copy only documented protocol
@@ -158,7 +167,9 @@ function projectResponsesFailureObject(response: JsonRecord, publicError: JsonRe
     );
   }
   const usage = projectResponsesFailureUsage(response.usage);
-  if (usage) projected.usage = usage;
+  const charge = codexUsage ? observedCharge(response.usage) : undefined;
+  if (usage || charge !== undefined)
+    projected.usage = charge === undefined ? usage : { ...usage, cost_usd: charge };
   if ("last_error" in response) projected.last_error = publicError;
   return projected;
 }
@@ -308,7 +319,10 @@ export function prepareTranslatedStreamFailure(
  * `publicPayload` is a separate protocol-preserving object whose failure subtrees are rebuilt by
  * the canonical public boundary. Callers must never forward the raw payload for these events.
  */
-export function projectStreamFailureEvent(payload: unknown): ProjectedStreamFailureEvent | null {
+export function projectStreamFailureEvent(
+  payload: unknown,
+  codexUsage = false
+): ProjectedStreamFailureEvent | null {
   const record = asRecord(payload);
   const response = asRecord(record.response);
   const hasRootError =
@@ -331,7 +345,7 @@ export function projectStreamFailureEvent(payload: unknown): ProjectedStreamFail
   if (isResponsesFailure) {
     // Preserve protocol metadata and partial `output[].content[]` without passing output
     // through a bounded-depth details sanitizer, while excluding arbitrary diagnostic siblings.
-    const publicResponse = projectResponsesFailureObject(response, publicError);
+    const publicResponse = projectResponsesFailureObject(response, publicError, codexUsage);
     publicPayload = {
       type: record.type,
       response: publicResponse,
@@ -383,10 +397,32 @@ function toAnthropicErrorType(type: unknown, status: number): string {
   return "api_error";
 }
 
+// Translate only the public accounting fields. The upstream error and
+// arbitrary usage metadata are never forwarded to the Chat client.
+function codexFailureReceipt(payload: unknown) {
+  const event = projectStreamFailureEvent(payload, true);
+  const response = asRecord(event?.publicPayload.response);
+  const usage = asRecord(response.usage);
+  if (!Object.keys(usage).length) return {};
+  return {
+    provider_model:
+      typeof response.model === "string" && response.model !== "[REDACTED]" ? response.model : null,
+    service_tier: typeof response.service_tier === "string" ? response.service_tier : undefined,
+    usage: {
+      prompt_tokens: usage.input_tokens,
+      completion_tokens: usage.output_tokens,
+      total_tokens: usage.total_tokens,
+      prompt_tokens_details: usage.input_tokens_details,
+      completion_tokens_details: usage.output_tokens_details,
+      cost_usd: usage.cost_usd,
+    },
+  };
+}
 export function formatTranslatedStreamError(
   payload: unknown,
   sourceFormat?: string,
-  responsesContext?: ResponsesStreamContext
+  responsesContext?: ResponsesStreamContext,
+  codexUsage = false
 ): string {
   const failure = normalizeStreamFailurePayload(payload) ?? {
     status: 502,
@@ -423,7 +459,11 @@ export function formatTranslatedStreamError(
     return `event: error\ndata: ${JSON.stringify({ type: "error", error })}\n\n`;
   }
 
-  return `data: ${JSON.stringify(errorBody)}\n\ndata: [DONE]\n\n`;
+  const body =
+    codexUsage && sourceFormat === FORMATS.OPENAI
+      ? { ...errorBody, ...codexFailureReceipt(payload) }
+      : errorBody;
+  return `data: ${JSON.stringify(body)}\n\ndata: [DONE]\n\n`;
 }
 
 function readStartupFrameContext(frame: Uint8Array): ResponsesStreamContext | undefined {

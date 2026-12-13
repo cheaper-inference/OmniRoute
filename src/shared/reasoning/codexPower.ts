@@ -225,6 +225,17 @@ function estimate(
   return { credits, apiEquivalent, rateVersion: "2026-12-12" };
 }
 
+function tierMismatch(requested: string, sent: string, reported: string | null) {
+  return (
+    (!!requested && !!sent && reportedTier(requested) !== reportedTier(sent)) ||
+    (!!reported && !!(sent || requested) && reported !== reportedTier(sent || requested))
+  );
+}
+
+function readObservedCost(cost: unknown, previous: number | null) {
+  return typeof cost === "number" && Number.isFinite(cost) && cost >= 0 ? cost : previous;
+}
+
 /** One tracker per send. Keep provider observations separate from client configuration. */
 export function trackCodexUsage(
   model: string,
@@ -257,6 +268,12 @@ export function trackCodexUsage(
       if (tier) reported = tier;
     }
   }
+  function identifyResponse(root: RecordData, response: RecordData) {
+    if (typeof response.id === "string" && (root.type === "response.created" || response.usage)) {
+      if (responseId && responseId !== response.id) modelConflict = true;
+      responseId = response.id;
+    }
+  }
   function ingest(event: unknown) {
     const root = record(event);
     const response = record(root.response ?? root);
@@ -265,34 +282,26 @@ export function trackCodexUsage(
     // its own upstream identity, even if the client-facing model was rewritten.
     if (Object.hasOwn(response, "provider_model")) {
       identify({ ...response, model: response.provider_model });
-      if (!response.provider_model) modelConflict = true;
+      // Early deltas can carry just the request label. Wait for the actual terminal.
+      if (!response.provider_model && response.usage) modelConflict = true;
     } else {
       identify(response);
       if (response !== root) identify(root);
     }
-    if (typeof response.id === "string" && (root.type === "response.created" || response.usage)) {
-      if (responseId && responseId !== response.id) modelConflict = true;
-      responseId = response.id;
-    }
+    identifyResponse(root, response);
     if (!response.usage || typeof response.usage !== "object") return;
     // Terminal usage is a snapshot, not an increment. Repeated done frames
     // cannot charge the same response twice or erase an observed provider cost.
     const snapshot = record(response.usage);
     if (!usage || inclusiveCounts(snapshot)) usage = snapshot;
-    if (
-      typeof snapshot.cost_usd === "number" &&
-      Number.isFinite(snapshot.cost_usd) &&
-      snapshot.cost_usd >= 0
-    )
-      observed = snapshot.cost_usd;
+    observed = readObservedCost(snapshot.cost_usd, observed);
   }
   function result() {
     const mismatch =
       modelConflict ||
       tierConflict ||
-      (!!requested && !!sent && reportedTier(requested) !== reportedTier(sent)) ||
       (!!reportedModel && reportedModel !== resolvedModel) ||
-      (!!reported && !!(sent || requested) && reported !== reportedTier(sent || requested));
+      tierMismatch(requested, sent, reported);
     const effective = configured && !modelConflict ? reportedModel : null;
     return {
       requestedModel: model,

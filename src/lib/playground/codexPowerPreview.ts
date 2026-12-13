@@ -107,6 +107,36 @@ function permits(connectionId: string, pin: string | null, allowed: string[] | n
   return (!pin || connectionId === pin) && (!allowed || allowed.includes(connectionId));
 }
 
+function activeCodexConnections() {
+  return getRawProviderConnections(
+    { provider: "codex", authType: "oauth", isActive: true },
+    undefined,
+    undefined,
+    [
+      "id",
+      "provider_specific_data",
+      "synced_models_at",
+      "project_id",
+      "test_status",
+      "rate_limited_until",
+    ]
+  );
+}
+
+async function previewSession(request: Request): Promise<Session | null> {
+  const cookie = request.headers
+    .get("cookie")
+    ?.split(";")
+    .map((s) => s.trim())
+    .find((s) => s.startsWith(DASHBOARD_SESSION_COOKIE + "="));
+  const secret = getDashboardJwtSecret();
+  const session = await verifyDashboardSessionToken(
+    cookie?.slice(DASHBOARD_SESSION_COOKIE.length + 1),
+    secret
+  );
+  return secret && session?.jti ? { secret, jti: session.jti } : null;
+}
+
 /** Read local policy only. A pinned preview never borrows a sibling's offer. */
 export async function resolvePowerPreview(request: Request, requested: string, session: Session) {
   const choice = readProfile(requested);
@@ -121,19 +151,7 @@ export async function resolvePowerPreview(request: Request, requested: string, s
   });
   if (!scope.permitted) return null;
   const settings = await getSettings();
-  const rows = await getRawProviderConnections(
-    { provider: "codex", authType: "oauth", isActive: true },
-    undefined,
-    undefined,
-    [
-      "id",
-      "provider_specific_data",
-      "synced_models_at",
-      "project_id",
-      "test_status",
-      "rate_limited_until",
-    ]
-  );
+  const rows = await activeCodexConnections();
   const connections = rows.filter((row) => permits(String(row.id), pin, scope.allowedConnections));
   const version = clientVersion(request);
   const catalogs = await Promise.all(
@@ -206,18 +224,9 @@ export async function powerTurnCurrent(
   try {
     const revision = request.headers.get("x-omniroute-power-revision");
     if (!revision || provider !== "codex") return false;
-    const cookie = request.headers
-      .get("cookie")
-      ?.split(";")
-      .map((s) => s.trim())
-      .find((s) => s.startsWith(DASHBOARD_SESSION_COOKIE + "="));
-    const secret = getDashboardJwtSecret();
-    const session = await verifyDashboardSessionToken(
-      cookie?.slice(DASHBOARD_SESSION_COOKIE.length + 1),
-      secret
-    );
-    if (!secret || !session?.jti) return false;
-    const result = await resolvePowerPreview(request, requested, { secret, jti: session.jti });
+    const session = await previewSession(request);
+    if (!session) return false;
+    const result = await resolvePowerPreview(request, requested, session);
     if (
       !result ||
       !result.connections.includes(connectionId) ||
