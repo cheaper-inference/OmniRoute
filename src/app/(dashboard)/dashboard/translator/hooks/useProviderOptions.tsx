@@ -10,7 +10,8 @@ import {
 } from "@/shared/constants/providers";
 import { compareTr } from "@/shared/utils/turkishText";
 
-type ProviderNodeList = { nodes?: Array<{ id: string; name?: string; prefix?: string }> };
+type ProviderNode = { id: string; name?: string; prefix?: string };
+type ProviderNodeList = { nodes?: ProviderNode[] };
 
 /**
  * KEA-10222: node names only refine the labels. A failed node lookup yields no nodes instead of
@@ -59,7 +60,7 @@ export function useProviderOptions(initialProvider = "openai") {
         const options = [...activeProviders]
           .map((pid) => {
             const info = (AI_PROVIDERS as any)[pid as string];
-            const node: any = nodeMap.get(pid);
+            const node: any = nodeMap.get(pid as string);
             let label = info?.name || node?.name || pid;
             if (!info && (pid as string).startsWith(CLAUDE_CODE_COMPATIBLE_PREFIX))
               label = node?.name || "CC Compatible";
