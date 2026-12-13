@@ -265,7 +265,7 @@ const OPENCODE_MUSE_SPARK_ALIASES = new Set([
   "ocg",
   "ocz",
 ]);
-const MUSE_SPARK_MODEL_PATTERN = /^muse-spark(?:-|$)/i;
+const MUSE_SPARK_MODEL_PATTERN = /^muse-(?:spark|ember)(?:-|$)/i;
 
 const OPENCODE_MODEL_PREFIXES = ["opencode/", "opencode-zen/", "opencode-go/"] as const;
 
