@@ -1,0 +1,1 @@
+Local administrators can generate images through the installed Antigravity CLI at `POST /api/providers/agy-acp/images`. The action uses the host's signed-in CLI account and can consume its quota. Public image and video routes do not launch this command.

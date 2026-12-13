@@ -2745,6 +2745,86 @@ paths:
         "404":
           description: No local agy login found
 
+  /api/providers/agy-acp/images:
+    post:
+      tags: [Providers]
+      summary: Generate images with the local Antigravity CLI
+      description: >-
+        Requires management access from the host running OmniRoute. Uses the
+        account already signed in to the host's agy CLI. Both model aliases
+        select the CLI's built-in image action. The request cannot select an
+        account or provide credentials. Each image uses a separate CLI turn.
+      x-loopback-only: true
+      x-always-protected: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [prompt]
+              properties:
+                prompt:
+                  type: string
+                  minLength: 1
+                  maxLength: 8192
+                model:
+                  type: string
+                  enum: [gemini-3.1-flash-image, gemini-nano-banana-3]
+                  default: gemini-3.1-flash-image
+                size:
+                  type: string
+                  description: Optional dimensions or aspect ratio hint, such as 1024x1024 or 16:9
+                  pattern: "^[1-9][0-9]{0,4}[x:][1-9][0-9]{0,4}$"
+                n:
+                  type: integer
+                  default: 1
+                  minimum: 1
+                  maximum: 4
+                timeout_ms:
+                  type: integer
+                  description: Per-image time limit in milliseconds
+                  minimum: 1
+                  maximum: 300000
+      responses:
+        "200":
+          description: Images encoded as base64
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [created, data]
+                properties:
+                  created:
+                    type: integer
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [b64_json]
+                      properties:
+                        b64_json:
+                          type: string
+                        revised_prompt:
+                          type: string
+        "400":
+          description: Invalid image request
+        "401":
+          description: Management authentication required
+        "403":
+          description: Host access and management privileges required
+        "413":
+          description: Request body exceeds 64 KiB
+        "429":
+          description: The local image queue is full
+        "501":
+          description: The local CLI is unavailable
+        "502":
+          description: The local CLI could not generate the image
+        "504":
+          description: The image generation time limit expired
+
   /api/provider-nodes:
     get:
       tags: [Provider Nodes]
