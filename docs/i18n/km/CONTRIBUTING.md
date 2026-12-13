@@ -13,122 +13,109 @@ UI/UX, i18n, CLI, មូលដ្ឋានទិន្នន័យ និង bui
 
 ---
 
-## ការរៀបចំបរិស្ថានអភិវឌ្ឍន៍
+## ការរៀបចំការអភិវឌ្ឍន៍
 
 ### តម្រូវការជាមុន
 
-- **Node.js** `>=22.22.2 <23`, ឬ `>=24.0.0 <27` (ណែនាំ៖ 24 LTS)
-- **npm** 10+
+- **Node.js** `>=22.22.2 <23` ឬ `>=24.0.0 <27` (បានណែនាំ៖ 24 LTS)
+- **npm** 10 +
 
-> **Windows ជាមួយ Node 24៖** ប្រើ patch release បច្ចុប្បន្នរបស់ 24 LTS (យ៉ាងហោចណាស់ 24.20.0)។
-> Release ចាស់ៗអាចបញ្ឈប់ដំណើរការបន្ទាប់ពីការធ្វើតេស្តជោគជ័យ នៅពេល `--test-force-exit` បិទ
-> process។ [Windows libuv fix](https://github.com/nodejs/node/pull/61999) របស់ Node ដោះស្រាយ
-> runtime crash នេះ។ សូមរក្សាការអះអាងក្នុងការធ្វើតេស្ត និងការត្រួតពិនិត្យការចាកចេញរបស់ runner ឱ្យបានបើកដំណើរការ។
+> **Windows ជាមួយ Node 24:** ប្រើការចេញផ្សាយបំណះ 24 LTS បច្ចុប្បន្ន (យ៉ាងហោចណាស់ 24.20.0) ។ ការចេញផ្សាយមុននេះអាចបោះបង់បន្ទាប់ពីការធ្វើតេស្តជោគជ័យនៅពេលដែល `--test-force-exit` បិទដំណើរការ។ [Windows libuv fix](https://github.com/nodejs/node/pull/61999) របស់ Node ដោះស្រាយការគាំងដំណើរការនេះ; រក្សាការអះអាងសាកល្បង និងការត្រួតពិនិត្យការចាកចេញរបស់អ្នករត់ត្រូវបានបើក។
 
-> **អ្នកប្រើប្រាស់ npm v11+ (Node 24+)៖** បន្ទាប់ពី `npm install` សូមផ្ទៀងផ្ទាត់ថា native modules ត្រូវបានដំឡើង៖
-> `node -e "require('better-sqlite3')"`. ប្រសិនបើវាបរាជ័យដោយមាន `MODULE_NOT_FOUND`,
-> ដំណើរការ `npm approve-scripts better-sqlite3 && npm install`។ សូមមើល
-> [ការដោះស្រាយបញ្ហា](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module)។
-
-- **Git**
+- **ហ្គីត**
 
 ### ក្លូន និងដំឡើង
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+ប្រើការដកប្រាក់ជាមួយនឹងមែកធាងអាស្រ័យរបស់ខ្លួនសម្រាប់ការដំឡើង។ ដើម្បីផ្គូផ្គងកំណែ npm របស់ CI សូមប្រើម្ជុលក្នុង [config/ci/toolchain.json](config/ci/toolchain.json) ។
+
+`setup:dev` រៀបចំ Bun ដែលអាចប្រតិបត្តិបានចាក់សោ ផ្ទៀងផ្ទាត់ពេលវេលាដំណើរការដើមដែលបានដំឡើង ធ្វើសមកាលកម្ម `.env` និងដំឡើងទំពក់ Husky ។ រៀបចំ OpenCode ដែលអាចប្រតិបត្តិបានមុនពេលដំណើរការឈុតរួមបញ្ចូលនៅក្នុងមូលដ្ឋាន។
+
+```bash
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
 ### អថេរបរិស្ថាន
 
-```bash
-# បង្កើត .env របស់អ្នកពីគំរូ
-cp .env.example .env
-
-# បង្កើត secrets ដែលត្រូវការ
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
-```
+ដំណើរការ `npm run env:sync` ដើម្បីបង្កើត `.env` ពីគំរូ ឬបន្ថែមធាតុដែលបាត់។ វាបង្កើតអំបិល ID ម៉ាស៊ីនសម្រាប់បរិស្ថានថ្មី និងរក្សាតម្លៃដែលមានស្រាប់។ ម៉ាស៊ីនមេផ្តល់អាថ៌កំបាំងគន្លឹះ JWT និង API នៅពេលចាប់ផ្តើមដំបូង។
 
 អថេរសំខាន់ៗសម្រាប់ការអភិវឌ្ឍន៍៖
 
-| អថេរ                   | តម្លៃលំនាំដើមសម្រាប់ការអភិវឌ្ឍន៍ | សេចក្ដីពិពណ៌នា                 |
-| ---------------------- | -------------------------------- | ------------------------------ |
-| `PORT`                 | `20128`                          | ច្រក server                    |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`         | URL មូលដ្ឋានសម្រាប់ frontend   |
-| `JWT_SECRET`           | (បង្កើតខាងលើ)                    | secret សម្រាប់ចុះហត្ថលេខា JWT  |
-| `INITIAL_PASSWORD`     | `CHANGEME`                       | ពាក្យសម្ងាត់សម្រាប់ការចូលដំបូង |
-| `APP_LOG_LEVEL`        | `info`                           | កម្រិតលម្អិតនៃ log             |
+| អថេរ                   | លំនាំដើមនៃការអភិវឌ្ឍន៍   | ការពិពណ៌នា                      |
+| ---------------------- | ------------------------ | ------------------------------- |
+| `PORT`                 | `20128`                  | ច្រកម៉ាស៊ីនមេ                   |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | មូលដ្ឋាន URL សម្រាប់ផ្នែកខាងមុខ |
+| `JWT_SECRET`           | (បង្កើតនៅពេលចាប់ផ្តើម)   | JWT ចុះហត្ថលេខាសម្ងាត់          |
+| `INITIAL_PASSWORD`     | `CHANGEME`               | ពាក្យសម្ងាត់ចូលដំបូង            |
+| `APP_LOG_LEVEL`        | `info`                   | កំណត់ហេតុកម្រិតពាក្យសំដី        |
 
 ### ការកំណត់ផ្ទាំងគ្រប់គ្រង
 
-ផ្ទាំងគ្រប់គ្រងផ្ដល់ toggle ក្នុង UI សម្រាប់មុខងារដែលអាចកំណត់តាមរយៈអថេរបរិស្ថានផងដែរ៖
+ផ្ទាំងគ្រប់គ្រងផ្តល់នូវការបិទបើក UI សម្រាប់លក្ខណៈពិសេសដែលអាចត្រូវបានកំណត់រចនាសម្ព័ន្ធតាមរយៈអថេរបរិស្ថានផងដែរ៖
 
-| ទីតាំងការកំណត់      | Toggle             | សេចក្ដីពិពណ៌នា              |
-| ------------------- | ------------------ | --------------------------- |
-| Settings → Advanced | Debug Mode         | បើក debug request logs (UI) |
-| Settings → General  | Sidebar Visibility | បង្ហាញ/លាក់ផ្នែក sidebar    |
+| ការកំណត់ទីតាំង | បិទបើក             | ការពិពណ៌នា                               |
+| -------------- | ------------------ | ---------------------------------------- |
+| ការកំណត់ →     | របៀបបំបាត់កំហុស    | បើកដំណើរការកំណត់ហេតុសំណើបំបាត់កំហុស (UI) |
+| ការកំណត់ →     | ភាពមើលឃើញរបារចំហៀង | ផ្នែករបារចំហៀង Show/hide                 |
 
-ការកំណត់ទាំងនេះត្រូវបានរក្សាទុកក្នុង database ហើយនៅតែមានបន្ទាប់ពីចាប់ផ្ដើមឡើងវិញ ដោយបដិសេធតម្លៃលំនាំដើមរបស់ env var នៅពេលបានកំណត់។
+ការកំណត់ទាំងនេះត្រូវបានរក្សាទុកក្នុងមូលដ្ឋានទិន្នន័យ ហើយបន្តនៅទូទាំងការចាប់ផ្តើមឡើងវិញ ដោយបដិសេធ env var defaults នៅពេលកំណត់។
 
-### ដំណើរការក្នុងមូលដ្ឋាន
+### ដំណើរការក្នុងស្រុក
 
 ```bash
-# របៀបអភិវឌ្ឍន៍ (ផ្ទុកឡើងវិញដោយស្វ័យប្រវត្តិ)
+# Development mode (hot reload)
 npm run dev
 
-# បង្កើត production
-npm run build    # next build → .build/next/ បន្ទាប់មក assembleStandalone → dist/
+# Production build
+npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# Compile លឿនសម្រាប់ backend/API តែប៉ុណ្ណោះ សម្រាប់ការផ្លាស់ប្ដូររបស់អ្នកចូលរួម
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# បង្កើត release (បង្កើតឡើងវិញស្អាត + HEAD sentinel — តម្រូវសម្រាប់ deploy)
-npm run build:release   # rm -rf .build dist ហើយ build + សរសេរ dist/BUILD_SHA
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
+npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# ការកំណត់ច្រកទូទៅ
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-Contributor build ធ្វើការផ្ទៀងផ្ទាត់តែការចងក្រងប៉ុណ្ណោះ៖ វាមិន assemble standalone
-distribution ឬ build optional native packaging assets ទេ។ ប្រើ production build ធម្មតា នៅពេលអ្នក
-ត្រូវការផ្ទៀងផ្ទាត់ shippable bundle។
+ការស្ថាបនាអ្នករួមចំណែកអនុវត្តការបញ្ជាក់តែការចងក្រងប៉ុណ្ណោះ៖ វាមិនប្រមូលផ្តុំការចែកចាយដាច់ដោយឡែក ឬបង្កើតទ្រព្យសម្បត្តិវេចខ្ចប់ដើមជាជម្រើសទេ។ ប្រើការបង្កើតផលិតកម្មធម្មតានៅពេលដែលអ្នកត្រូវការធ្វើឱ្យមានសុពលភាពនៃកញ្ចប់ដែលអាចបញ្ជូនបាន។
 
-### ប្លង់លទ្ធផល Build
+### បង្កើតប្លង់លទ្ធផល
 
-| ថត        | មាតិកា                                                                     | បានតាមដាន |
-| --------- | -------------------------------------------------------------------------- | --------- |
-| `src/`    | ប្រភពកម្មវិធី (TypeScript / TSX)                                           | បាទ/ចាស   |
-| `.build/` | ឯកសារកណ្ដាល — លទ្ធផល `next build` (gitignored, `distDir = .build/next`)    | ទេ        |
-| `dist/`   | bundle ដែលអាចដឹកជញ្ជូនបាន — assemble ដោយ `assembleStandalone` (gitignored) | ទេ        |
+| ថតឯកសារ   | មាតិកា                                                                      | បានតាមដាន |
+| --------- | --------------------------------------------------------------------------- | --------- |
+| `src/`    | ប្រភពកម្មវិធី (TypeScript / TSX)                                            | បាទ       |
+| `.build/` | កម្រិតមធ្យមទិន្នផល — `next build` (gitignored, `distDir = .build/next`)     | ទេ        |
+| `dist/`   | បណ្តុំ — ដែលអាចដឹកជញ្ជូនបានប្រមូលផ្តុំដោយ `assembleStandalone` (gitignored) | ទេ        |
 
-បំពង់ Build ដំណើរការតែមួយជំហាន៖
+ការសាងសង់បំពង់គឺជាច្រកតែមួយ៖
 
 ```
 npm run build
-  └─ next build → .build/next/standalone  (លទ្ធផល Next.js)
-  └─ assembleStandalone()                 (ចម្លង standalone + static + public + native assets)
-       └─ លទ្ធផល៖ dist/                   (server.js, .next/static/, public/, node_modules/)
+  └─ next build → .build/next/standalone  (Next.js output)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
+       └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-`npm run build:release` នឹងសម្អាតថតទាំងពីរជាមុនសិន ហើយសរសេរ
-`dist/BUILD_SHA` (= `git rev-parse --short HEAD`) ជា deploy integrity sentinel។
+`npm run build:release` បន្ថែមទៀតសម្អាតថតទាំងពីរជាមុនហើយសរសេរ `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) ជាការដាក់ពង្រាយបញ្ជូនភាពសុចរិត។
 
-`npm run build:contributor` ប្រើ backend-only build profile។ វាប្ដូរ dashboard UI files ជាបណ្ដោះអាសន្ន
-ខណៈពេលកំពុង build រក្សាទុក API route handlers ហើយស្ដារឯកសារដើមឡើងវិញបន្ទាប់ពី build។ ប្រើ `npm run build`
-សម្រាប់ការផ្លាស់ប្ដូរដែលប៉ះពាល់ដល់ dashboard UI ឬសម្រាប់ full release validation; contributor profile
-មិនមែនជាការជំនួស release build ទេ។
+`npm run build:contributor` ប្រើទម្រង់ស្ថាបនាសម្រាប់តែផ្នែកខាងក្រោយប៉ុណ្ណោះ។ វារារាំងឯកសារ UI ផ្ទាំងគ្រប់គ្រងជាបណ្ដោះអាសន្ន ខណៈពេលកំពុងសាងសង់ រក្សាឧបករណ៍ដោះស្រាយផ្លូវ API និងស្ដារឯកសារដើមឡើងវិញបន្ទាប់ពីការស្ថាបនា។ ប្រើ `npm run build` សម្រាប់ការផ្លាស់ប្តូរដែលប៉ះពាល់ដល់ផ្ទាំងគ្រប់គ្រង UI ឬសម្រាប់សុពលភាពនៃការចេញផ្សាយពេញលេញ។ កម្រងព័ត៌មានអ្នករួមចំណែកមិនមែនជាការជំនួសសម្រាប់ការបង្កើតការចេញផ្សាយនោះទេ។
 
-> **ចំណាំអំពី VPS deploy៖** remote image directory `/usr/lib/node_modules/omniroute/app/`
-> មិនត្រូវបានផ្លាស់ប្ដូរទេ។ deploy skills ធ្វើ rsync មាតិកានៃ `dist/` ទៅក្នុងវា។
-> មានតែ build output path ក្នុង repository ប៉ុណ្ណោះដែលបានផ្លាស់ទី (`app/` → `dist/`)។
+> **VPS ដាក់ពង្រាយចំណាំ៖** ថតរូបភាពពីចម្ងាយ `/usr/lib/node_modules/omniroute/app/` មិនផ្លាស់ប្តូរទេ។ ជំនាញដាក់ពង្រាយ rsync មាតិកានៃ `dist/` ចូលទៅក្នុងវា។ មានតែផ្លូវលទ្ធផលបង្កើត in-repo ប៉ុណ្ណោះដែលត្រូវបានផ្លាស់ប្តូរ (`app/` → `dist/`) ។
 
-URL លំនាំដើម៖
+URLs លំនាំដើម៖
 
-- **ផ្ទាំងគ្រប់គ្រង**៖ `http://localhost:20128/dashboard`
-- **API**៖ `http://localhost:20128/v1`
+- **ផ្ទាំងគ្រប់គ្រង** : `http://localhost:20128/dashboard`
+- **API**: `http://localhost:20128/v1`
 
 ---
 
@@ -177,89 +164,85 @@ Scopes (v3.8)៖ `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`
 
 ---
 
-## ការដំណើរការតេស្ត
+## ដំណើរការសាកល្បង
 
 ```bash
-# តេស្តទាំងអស់ (unit + vitest + ecosystem + e2e)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# ឯកសារតេស្តតែមួយ (កម្មវិធីដំណើរការតេស្តដើមរបស់ Node.js — តេស្តភាគច្រើនប្រើវា)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# ដំណើរការតែ unit tests ដែលរងផលប៉ះពាល់ពីការផ្លាស់ប្តូររបស់អ្នក (ប្រើកម្មវិធីជ្រើសរើស TIA ដូចគ្នានឹងច្រកត្រួតពិនិត្យ CI, #8084)
-npm run test:scoped            # ការផ្លាស់ប្តូរនៅក្នុង commit ចុងក្រោយ (ឬ working tree)
-npm run test:scoped:staged     # តែការផ្លាស់ប្តូរដែលបាន staged ប៉ុណ្ណោះ — សមស្របសម្រាប់ប្រើជាមួយការដំណើរការ pre-commit
-npm run test:scoped:full       # បង្កើតផែនទី import-graph ឡើងវិញជាមុន (បន្ទាប់ពីបន្ថែម/ផ្លាស់ទីឯកសារ)
-# Exit 1 + "ដំណើរការ suite ពេញលេញ" មានន័យថាឯកសារមជ្ឈមណ្ឌលមួយ (tsconfig, package.json, …) ឬប្រភព
-# ដែលមិនទាន់បានផ្គូផ្គងបានផ្លាស់ប្តូរ — កម្មវិធីជ្រើសរើសបរាជ័យដោយសុវត្ថិភាព ហើយវាមិនដែលរំលងដោយស្ងាត់ៗទេ។
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
-# Vitest (ម៉ាស៊ីនមេ MCP, autoCombo, cache)
+# Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# តេស្ត E2E (តម្រូវឱ្យមាន Playwright)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
-# តេស្ត E2E សម្រាប់ protocol clients (MCP transports, A2A)
+# Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# តេស្តភាពឆបគ្នានៃ ecosystem
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# ច្រកត្រួតពិនិត្យ coverage៖ 60% សម្រាប់ statements/lines/functions/branches
+# Coverage gate: 60% statements/lines/functions/branches
 npm run test:coverage
 npm run coverage:report
 
-# ពិនិត្យ lint + format
+# Lint + format check
 npm run lint
 npm run check
 
-# តេស្ត smoke សម្រាប់ combo ជាមួយ upstream ពិតដែលមានច្រកត្រួតពិនិត្យ (តម្រូវឱ្យមានសិទ្ធិចូលប្រើ VPS + credits ពិតរបស់ provider)
-# ភ្ជាប់ទៅ provider ពិត — មានការចំណាយបន្តិចបន្តួច។ មិនដំណើរការក្នុង CI ជាដាច់ខាត។ រំលងដោយគ្មានបញ្ហា ប្រសិនបើគ្មានច្រកត្រួតពិនិត្យ។
-# តម្រូវឱ្យ៖ មានសិទ្ធិចូលប្រើ ssh root@192.168.0.15 (ទាញយក snapshot នៃ DB ដែលបានតែអានពី VPS)។
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# តេស្ត smoke ផ្ទាល់លើ VPS ដំណាក់កាលទី 3 — ស្គ្រីប Node ESM ធម្មតា ដែលភ្ជាប់ដោយផ្ទាល់ទៅម៉ាស៊ីនមេ .15 ដែលកំពុងដំណើរការ។
-# តម្រូវឱ្យ៖ មានសិទ្ធិចូលប្រើ ssh root@192.168.0.15 (combo ត្រូវបានបង្កើត/លុបចោលតាមរយៈ SSH sqlite)។
-# ភ្ជាប់ទៅ provider ពិត (ចំណាយតិចតួច)។ បង្កើត/លុបតែ combo ដែលមានឈ្មោះ __live_test__* ប៉ុណ្ណោះ។ មិនដំណើរការក្នុង CI ជាដាច់ខាត។
-# REQUIRE_API_KEY=false នៅលើ .15 ដូច្នេះមិនត្រូវការ API key ទេ ប៉ុន្តែគោរពតាម COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY ប្រសិនបើបានកំណត់។
-npm run test:combo:live:vps              # សេណារីយ៉ូ HTTP ចំនួន 7 (អាទិភាព/ប្តូរវេន/ទម្ងន់/តម្លៃ/បញ្ចូលគ្នា/ស្វ័យប្រវត្តិ + ស្ថានភាព)
-npm run test:combo:live:vps:failover     # បន្ថែមសេណារីយ៉ូ failover ឆ្លង provider ពិតមួយ (សរុប 8)
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
-កំណត់សម្គាល់អំពី coverage៖
+កំណត់ចំណាំគ្របដណ្តប់៖
 
-- `npm run test:coverage` វាស់ source coverage សម្រាប់ suite នៃ unit test ចម្បង ដោយមិនរាប់បញ្ចូល `tests/**` និងរាប់បញ្ចូល `open-sse/**`
-- Pull request ត្រូវតែរក្សាច្រកត្រួតពិនិត្យ coverage ឱ្យបាន **60%+** សម្រាប់ statements/lines/functions/branches
-- ប្រសិនបើ PR ផ្លាស់ប្តូរកូដ production ក្នុង `src/`, `open-sse/`, `electron/`, ឬ `bin/` វាត្រូវតែបន្ថែម ឬធ្វើបច្ចុប្បន្នភាពតេស្តស្វ័យប្រវត្តិនៅក្នុង PR ដូចគ្នា
-- `npm run coverage:report` បង្ហាញរបាយការណ៍លម្អិតតាមឯកសារនីមួយៗពីការដំណើរការ coverage ចុងក្រោយ
-- `npm run test:coverage:legacy` រក្សាទុកមាត្រដ្ឋានចាស់សម្រាប់ការប្រៀបធៀបជាប្រវត្តិសាស្ត្រ
-- សូមមើល `docs/ops/COVERAGE_PLAN.md` សម្រាប់ផែនការអភិវឌ្ឍការកែលម្អ coverage ជាដំណាក់កាល
+- `npm run test:coverage` ជម្រះ `coverage/` មុនពេលដំណើរការ `c8`។ វាវាស់វែងការគ្របដណ្តប់ប្រភពសម្រាប់ឈុតតេស្តឯកតាសំខាន់ មិនរាប់បញ្ចូល `tests/**` និងរួមបញ្ចូល `open-sse/**`។
+- សំណើទាញត្រូវតែរក្សាច្រកទ្វារគ្របដណ្តប់** 60%+** statements/lines/functions/branches
+- ប្រសិនបើ PR ផ្លាស់ប្តូរលេខកូដផលិតកម្មនៅក្នុង `src/`, `open-sse/`, `electron/`, ឬ `bin/` នោះវាត្រូវតែបន្ថែម ឬធ្វើបច្ចុប្បន្នភាពការធ្វើតេស្តស្វ័យប្រវត្តិនៅក្នុង PR ដូចគ្នា
+- `npm run coverage:report` បោះពុម្ពរបាយការណ៍លម្អិតដោយឯកសារពីដំណើរការគ្របដណ្តប់ចុងក្រោយបំផុត។
+- `npm run test:coverage:legacy` រក្សារង្វាស់ចាស់សម្រាប់ការប្រៀបធៀបជាប្រវត្តិសាស្ត្រ
+- សូមមើល `docs/ops/COVERAGE_PLAN.md` សម្រាប់ផែនទីផ្លូវកែលម្អការគ្របដណ្តប់ជាដំណាក់កាល
 
-### តម្រូវការសម្រាប់ Pull Request
+### ទាញតម្រូវការសំណើ
 
-មុនពេលបើក PR សូមប្រើ
-[មាគ៌ាស្តង់ដារសម្រាប់ការរួមចំណែក](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) ដើម្បីដំណើរការវដ្តដែលផ្តោតលើ
-អ្វីដែលអ្នកបានផ្លាស់ប្តូរ។ unit suite ពេញលេញ (CI ចំនួន 4 shards), Vitest, ច្រកត្រួតពិនិត្យ coverage **60%+** និង
-production build គឺជាការទទួលខុសត្រូវរបស់ CI — ការដំណើរការពួកវានៅមូលដ្ឋានមិនផ្តល់ព័ត៌មានបន្ថែមដែលការត្រួតពិនិត្យ PR
-មិនបានផ្តល់ឱ្យរួចហើយទេ ហើយនៅលើម៉ាស៊ីនតូចៗ វាអាចប្រើប្រាស់ធនធានម៉ាស៊ីនរហូតដល់ពេញ (#8084)៖
+មុនពេលបើក PR សូមប្រើ [ផ្លូវមាសការរួមចំណែក](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) ដើម្បីដំណើរការរង្វិលជុំដែលផ្តោតអារម្មណ៍សម្រាប់អ្វីដែលអ្នកបានផ្លាស់ប្តូរ។ ឈុតឯកតាពេញលេញ (4 CI shards), Vitest, the** 60%+** ច្រកទ្វារគ្របដណ្តប់ ហើយការកសាងផលិតកម្មគឺជាការទទួលខុសត្រូវរបស់ CI— ដំណើរការពួកវាក្នុងមូលដ្ឋានមិនបន្ថែមសញ្ញាដែលការត្រួតពិនិត្យ PR នឹងមិនផ្តល់ឱ្យអ្នកទេ ហើយនៅលើម៉ាស៊ីនតូចៗ វាអាចឆ្អែតម៉ាស៊ីន (#8084):
 
-- ដំណើរការឯកសារតេស្តដែលគ្របដណ្តប់ការផ្លាស់ប្តូររបស់អ្នក៖ `node --import tsx/esm --test tests/unit/<file>.test.ts`
-- ដំណើរការ `npm run lint`
-- បន្ថែម ឬធ្វើបច្ចុប្បន្នភាពតេស្តស្វ័យប្រវត្តិនៅក្នុង PR ដូចគ្នា រាល់ពេលដែលកូដ production ផ្លាស់ប្តូរ
-- ក្នុងឯកសារ `node:test` ដាក់ `await` កម្រិតកំពូលទាំងអស់ (ដូចជា `await import(...)`) មុន `test()` / `describe()` ដំបូង៖ នៅក្រោម `--test-force-exit` តេស្តដែលបានចុះឈ្មោះបន្ទាប់ពីវា អាចមិនដំណើរការដោយស្ងាត់ៗ (#18045; អនុវត្តដោយ `npm run check:test-tla-order`)
-- បញ្ចូលឯកសារតេស្តដែលបានផ្លាស់ប្តូរ ឬបន្ថែមទៅក្នុងសេចក្តីពិពណ៌នា PR នៅពេលកូដ production បានផ្លាស់ប្តូរ
-- ពិនិត្យលទ្ធផល SonarQube នៅលើ PR នៅពេលដែល project secrets ត្រូវបានកំណត់រចនាសម្ព័ន្ធក្នុង CI
+- ដំណើរការឯកសារសាកល្បងដែលគ្របដណ្តប់ការផ្លាស់ប្តូររបស់អ្នក៖ `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- រត់ `npm run lint`
+- រួមបញ្ចូល ឬធ្វើបច្ចុប្បន្នភាពការធ្វើតេស្តស្វ័យប្រវត្តិនៅក្នុង PR ដូចគ្នា នៅពេលណាដែលលេខកូដផលិតកម្មផ្លាស់ប្តូរ
+- នៅក្នុងឯកសារ `node:test` ដាក់រាល់ `await` កម្រិតកំពូល (ដូចជា `await import(...)`) មុនពេល `test()` / `describe()` ដំបូង : នៅក្រោម `--test-force-exit` ការធ្វើតេស្តដែលបានចុះឈ្មោះបន្ទាប់ពីវាមិនដំណើរការដោយស្ងៀមស្ងាត់ (#18045; អនុវត្តដោយ `npm run check:test-tla-order`)
+- រួមបញ្ចូលឯកសារសាកល្បងដែលបានផ្លាស់ប្តូរ ឬបន្ថែមនៅក្នុងការពិពណ៌នា PR នៅពេលដែលលេខកូដផលិតកម្មបានផ្លាស់ប្តូរ
+- ពិនិត្យមើលលទ្ធផល SonarQube នៅលើ PR នៅពេលដែលអាថ៌កំបាំងគម្រោងត្រូវបានកំណត់រចនាសម្ព័ន្ធនៅក្នុង CI
 
-ស្ថានភាពតេស្តបច្ចុប្បន្ន៖ **ឯកសារ unit test ចំនួន 122** ដែលគ្របដណ្តប់លើ៖
+ស្ថានភាពសាកល្បងបច្ចុប្បន្ន៖** ឯកសារសាកល្បងចំនួន ១២២ ឯកតា** គ្របដណ្តប់៖
 
-- កម្មវិធីបកប្រែរបស់ provider និងការបម្លែង format
-- ការកំណត់អត្រា circuit breaker និងភាពធន់
-- Semantic cache, idempotency និងការតាមដានវឌ្ឍនភាព
-- ប្រតិបត្តិការ database និង schema (ម៉ូឌុល DB ចំនួន 21)
-- លំហូរ OAuth និងការផ្ទៀងផ្ទាត់អត្តសញ្ញាណ
-- ការផ្ទៀងផ្ទាត់ API endpoint (Zod v4)
-- ឧបករណ៍ម៉ាស៊ីនមេ MCP និងការអនុវត្តដែនសិទ្ធិ
-- ប្រព័ន្ធ Memory និង Skills
+- អ្នកបកប្រែអ្នកផ្តល់សេវា និងការបំប្លែងទម្រង់
+- ការកំណត់អត្រា ការបំបែកសៀគ្វី និងភាពធន់
+- ឃ្លាំងសម្ងាត់ semantic, ភាពទន់ខ្សោយ, ការតាមដានវឌ្ឍនភាព
+- ប្រតិបត្តិការមូលដ្ឋានទិន្នន័យ និងគ្រោងការណ៍ (21 ម៉ូឌុល DB )
+- OAuth លំហូរ និងការផ្ទៀងផ្ទាត់
+- ការផ្ទៀងផ្ទាត់ចំណុចបញ្ចប់API (Zod v4)
+- ឧបករណ៍ម៉ាស៊ីនមេMCP និងការអនុវត្តវិសាលភាព
+- ប្រព័ន្ធចងចាំ និងជំនាញ
 
 ---
 
@@ -405,6 +388,32 @@ docs/
 
 ---
 
+## ជួសជុលគម្រោងឥតគិតថ្លៃក្នុងរយៈពេល 10 នាទី។
+
+1. បើកទំព័រផ្លូវការរបស់អ្នកផ្តល់សេវា។ ចម្លងប្រយោគ ឬវាល JSON ដែលបង្ហាញការផ្លាស់ប្តូរ។
+2. ស្វែងរកជួរនៅក្នុង `open-sse/config/freeModelCatalog.data.ts`។ ធ្វើបច្ចុប្បន្នភាព `monthlyTokens`, `freeType` ឬ IDs តាមតម្រូវការ។ ធ្វើបច្ចុប្បន្នភាពមតិយោបល់ `// evidence:` ជាមួយ URL កាលបរិច្ឆេទ និងសម្រង់។ កំណត់ `FREE_CATALOG_CURATED_AT` ទៅកាលបរិច្ឆេទដែលអ្នកបានពិនិត្យប្រភព។
+3. សម្រាប់ជួរដែលនៅតែផ្តល់សិទ្ធិចូលប្រើដោយឥតគិតថ្លៃ ដំណើរការជំនួយជាមួយអ្នកផ្តល់សេវា និងម៉ូដែល IDs ដែលបានធ្វើបច្ចុប្បន្នភាព និងប្រភពផ្លូវការ URL។
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   បន្ថែម JSON ទៅអារេ `evidence` ក្នុង `config/quality/free-catalog-evidence.json` ដោយជំនួសធាតុណាមួយសម្រាប់ជួរនោះ។ បំពេញរាល់ `TODO` ជាមួយនឹងការដកស្រង់ប្រភពប្រសិនបើមានការស្នើសុំ សេចក្តីសង្ខេប ដែនកំណត់ និងឈ្មោះរបស់អ្នក ឬចំណុចទាញ GitHub ។ ដកសោចាស់របស់ជួរដេកចេញពី `debt` ប្រសិនបើមាន។ លុបកំណត់ត្រាចាស់សម្រាប់ម៉ូដែល IDs ដែលត្រូវបានដកចេញ ប្តូរឈ្មោះ ឬសម្គាល់ `discontinued`។
+
+4. នៅក្នុង PR ដូចគ្នា ធ្វើបច្ចុប្បន្នភាពការស៊ើបអង្កេតរបស់អ្នកផ្តល់សេវានៅក្នុង `scripts/quality/catalog-drift/manifest.json`។ ធ្វើបច្ចុប្បន្នភាពឃ្លាដែលរំពឹងទុក ឬការអះអាង JSON `excerpt.sha256_16` និង `backs` តាមដែលអាចអនុវត្តបាន។ បន្ថែមការស៊ើបអង្កេតប្រសិនបើអ្នកផ្តល់សេវាមិនមាន។ ប្រើ GET សាធារណៈទៅកាន់ទំព័រ ឬ API នៅលើដែនផ្ទាល់ខ្លួនរបស់អ្នកផ្តល់សេវា។ ប្រសិនបើប្រភពថ្ងៃនេះផ្ទុយពីកាតាឡុក ហើយការជួសជុលត្រូវរង់ចាំ កុំប្តូរ `backs` ដើម្បីលាក់វា។ និយាយដូច្នេះនៅក្នុងបញ្ហានិងនៅក្នុងការពិពណ៌នា PR ។ ប្រសិនបើការស៊ើបអង្កេតនៅតែរកឃើញការផ្លាស់ប្តូរដដែល បន្ទាប់ពីបញ្ហាត្រូវបានបិទដូចដែលបានបញ្ចប់ អ្នករាវរកបានបញ្ចេញយោបល់ថាការស៊ើបអង្កេតនៅតែឃើញបន្ទាត់មូលដ្ឋានចាស់។
+5. ដំណើរការការត្រួតពិនិត្យទាំងពីរ។
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. បើក PR ហើយបន្ថែម `Closes #<issue>` ទៅការពិពណ៌នារបស់វា។
+
+[រាយការណ៍ពីការផ្លាស់ប្តូរទៅគម្រោងឥតគិតថ្លៃ](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml) ។ នៅពេលដែលការសរសេរបញ្ហាត្រូវបានបើក ឧបករណ៍រាវរកប្រចាំថ្ងៃបើកបញ្ហា `catalog-drift` ដែលនរណាម្នាក់អាចយកបាន។
+
+---
+
 ## បញ្ជីត្រួតពិនិត្យ Pull Request
 
 - [ ] ការធ្វើតេស្តជោគជ័យ (`npm test`)
@@ -433,10 +442,10 @@ docs/
 
 ---
 
-## ការទទួលជំនួយ
+## ការទទួលបានជំនួយ
 
-- **ស្ថាបត្យកម្ម**៖ សូមមើល [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
-- **ឯកសារយោង API**៖ សូមមើល [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
-- **ឯកសារសុវត្ថិភាព**៖ [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **ឯកសារប្រតិបត្តិការ**៖ [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **បញ្ហា**៖ [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **ស្ថាបត្យកម្ម** ៖ សូមមើល [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
+- **API ឯកសារយោង** ៖ សូមមើល [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
+- **ឯកសារសុវត្ថិភាព** ៖ [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **ឯកសារ Ops** : [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **បញ្ហា** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

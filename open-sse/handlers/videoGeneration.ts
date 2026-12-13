@@ -1,3 +1,4 @@
+import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
 /**
  * Video Generation Handler
  *
@@ -30,11 +31,11 @@ import {
 } from "./videoGeneration/job.ts";
 import { abortedVideoResult, POLL_ABORTED, pollJsonAfter } from "./videoGeneration/abort.ts";
 import { sleep } from "../utils/sleep.ts";
+import { clampVideoPollIntervalMs, clampPollTimeoutMs } from "../utils/pollBounds.ts";
 import {
   downloadResultVideo,
   extractRunwayFailureMessage,
   normalizeRunwayVideoResult,
-  resolvePositiveInteger,
   resultVideoErrorText,
   resolveRunwayDuration,
   resolveRunwayPromptImage,
@@ -57,6 +58,10 @@ import {
 import { saveCallLog, saveRequestUsage } from "@/lib/usageDb";
 import { getAllCustomModels } from "@/lib/db/models";
 import { sanitizeErrorMessage } from "../utils/error.ts";
+import {
+  ASSIGNED_PROXY_UNAVAILABLE,
+  runWithAssignedConnectionProxy,
+} from "../utils/assignedConnectionProxy.ts";
 import {
   FetchTimeoutError,
   fetchWithTimeout,
@@ -135,12 +140,11 @@ function resolveVideoJobPollingOverrides(body: Record<string, unknown>): {
   pollIntervalMs?: number;
 } {
   const maxPolls = Number(body.max_polls);
-  const pollIntervalMs = Number(body.poll_interval_ms);
+  // 0 marks "not sent": the preset's own interval (2-5 s) then applies.
+  const pollIntervalMs = clampVideoPollIntervalMs(body.poll_interval_ms, 0);
   return {
     ...(Number.isFinite(maxPolls) && maxPolls > 0 ? { maxPolls: Math.floor(maxPolls) } : {}),
-    ...(Number.isFinite(pollIntervalMs) && pollIntervalMs > 0
-      ? { pollIntervalMs: Math.floor(pollIntervalMs) }
-      : {}),
+    ...(pollIntervalMs > 0 ? { pollIntervalMs } : {}),
   };
 }
 
@@ -183,10 +187,23 @@ export async function recordVideoJobCall({
   ]);
 }
 
+async function handleVideoGenerationWithProxy(
+  options: Parameters<typeof handleVideoGeneration>[0]
+) {
+  if (options.signal?.aborted) return abortedVideoResult();
+  return runWithAssignedConnectionProxy(
+    options.credentials?.connectionId,
+    () => handleVideoGeneration(options),
+    () => ASSIGNED_PROXY_UNAVAILABLE
+  );
+}
+
+export { handleVideoGenerationWithProxy as handleVideoGeneration };
+
 /**
  * Handle video generation request
  */
-export async function handleVideoGeneration({
+async function handleVideoGeneration({
   body,
   credentials,
   log,
@@ -213,6 +230,10 @@ export async function handleVideoGeneration({
     };
   }
 
+  if (provider === "openrouter") {
+    const routing = await applyOpenRouterRouting(body, "video");
+    if ("error" in routing) return { success: false, ...routing };
+  }
   const providerConfig = getVideoProvider(provider);
   if (!providerConfig) {
     if (!resolvedProvider) {
@@ -867,8 +888,8 @@ async function handleKieVideoGeneration({
   } | null;
 }) {
   const startTime = Date.now();
-  const timeoutMs = Number(body.timeout_ms) > 0 ? Number(body.timeout_ms) : 300000;
-  const pollIntervalMs = Number(body.poll_interval_ms) > 0 ? Number(body.poll_interval_ms) : 2500;
+  const timeoutMs = clampPollTimeoutMs(body.timeout_ms, 300000);
+  const pollIntervalMs = clampVideoPollIntervalMs(body.poll_interval_ms, 2500);
   const token = credentials?.apiKey || credentials?.accessToken;
   const baseUrl = providerConfig.baseUrl.replace(/\/$/, "");
   const prompt = typeof body.prompt === "string" ? body.prompt : String(body.prompt ?? "");
@@ -977,8 +998,8 @@ async function handleRunwayVideoGeneration({
 
   const ratio = resolveRunwayRatio(body);
   const duration = resolveRunwayDuration(body);
-  const timeoutMs = resolvePositiveInteger(body.timeout_ms, 300000);
-  const pollIntervalMs = resolvePositiveInteger(body.poll_interval_ms, 5000);
+  const timeoutMs = clampPollTimeoutMs(body.timeout_ms, 300000);
+  const pollIntervalMs = clampVideoPollIntervalMs(body.poll_interval_ms, 5000);
   const submitUrl = buildRunwayApiUrl(
     useImageToVideo ? "/image_to_video" : "/text_to_video",
     providerConfig.baseUrl

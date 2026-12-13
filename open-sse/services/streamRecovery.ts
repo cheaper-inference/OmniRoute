@@ -12,11 +12,13 @@
  */
 import { STREAM_RECOVERY } from "../config/constants.ts";
 import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
+import { pickResponsesTextPart, type ResponsesTextPart } from "../utils/responsesTextPart.ts";
 import {
   createThroughputWatchdog,
   ThroughputWatchdogError,
   type ThroughputWatchdogOptions,
 } from "./throughputWatchdog.ts";
+import { onStreamHoldRelease } from "./streamHoldSignal.ts";
 
 export { ThroughputWatchdogError } from "./throughputWatchdog.ts";
 
@@ -37,7 +39,7 @@ function isToolcallOrderFixEnabled(): boolean {
 export const EMPTY_STREAM_SIBLING_RECOVERY_FLAG = "EMPTY_STREAM_SIBLING_RECOVERY_ENABLED";
 
 /**
- * #16438 opt-in: Claude/Codex empty-stream content probe plus a bounded retry on a
+ * #16438 opt-in: empty-stream content probe plus a bounded retry on a
  * sibling connection. Fail-closed: any resolution failure keeps the release behavior.
  */
 export function isEmptyStreamSiblingRecoveryEnabled(): boolean {
@@ -46,6 +48,24 @@ export function isEmptyStreamSiblingRecoveryEnabled(): boolean {
   } catch {
     return false;
   }
+}
+
+// Providers covered by the #16438 probe, including OpenRouter's native chat stream (#20092).
+const EMPTY_STREAM_CONTENT_PROBE_PROVIDERS: ReadonlySet<string> = new Set([
+  "claude",
+  "codex",
+  "openrouter",
+]);
+
+export function shouldArmEmptyStreamContentProbe(
+  provider: string | null | undefined,
+  flagEnabled?: boolean
+): boolean {
+  return (
+    provider != null &&
+    EMPTY_STREAM_CONTENT_PROBE_PROVIDERS.has(provider) &&
+    (flagEnabled ?? isEmptyStreamSiblingRecoveryEnabled())
+  );
 }
 
 /** Raised internally when an upstream stream ends without a terminal SSE marker. */
@@ -268,6 +288,8 @@ export interface OpenAiSseScan {
    * signals, or a terminal lifecycle event.
    */
   parsedResponses: boolean;
+  /** Identity of the last Responses text delta, or null if none was seen (#20257). */
+  textPart: ResponsesTextPart | null;
 }
 
 /** Responses-API `type` values the scanner understands. Anything else is ignored. */
@@ -297,6 +319,7 @@ export function scanOpenAiSseText(sse: string): OpenAiSseScan {
     finishReason: null,
     parsedOpenAi: false,
     parsedResponses: false,
+    textPart: null,
   };
   if (typeof sse !== "string" || sse.length === 0) {
     return {
@@ -308,6 +331,7 @@ export function scanOpenAiSseText(sse: string): OpenAiSseScan {
       finishReason: fold.finishReason,
       parsedOpenAi: fold.parsedOpenAi,
       parsedResponses: fold.parsedResponses,
+      textPart: fold.textPart,
     };
   }
   for (const line of sse.split("\n")) {
@@ -323,6 +347,7 @@ export function scanOpenAiSseText(sse: string): OpenAiSseScan {
     finishReason: fold.finishReason,
     parsedOpenAi: fold.parsedOpenAi,
     parsedResponses: fold.parsedResponses,
+    textPart: fold.textPart,
   };
 }
 
@@ -335,6 +360,7 @@ interface SseScanFold {
   finishReason: string | null;
   parsedOpenAi: boolean;
   parsedResponses: boolean;
+  textPart: ResponsesTextPart | null;
 }
 
 /** Parse one raw SSE line into the running scan fold. */
@@ -365,6 +391,9 @@ function scanSseLine(line: string, fold: SseScanFold): void {
   scanResponsesEvent(json as Record<string, unknown>, {
     addText: (delta) => {
       fold.text += delta;
+    },
+    setTextPart: (part) => {
+      fold.textPart = part;
     },
     addReasoning: (delta) => {
       fold.reasoningText += delta;
@@ -415,6 +444,7 @@ function scanChatFinishReason(rawFinishReason: unknown, fold: SseScanFold): void
 
 interface ResponsesScanSink {
   addText: (delta: string) => void;
+  setTextPart: (part: ResponsesTextPart) => void;
   addReasoning: (delta: string) => void;
   markToolCall: () => void;
   markToolCallFinished: () => void;
@@ -468,6 +498,7 @@ function scanResponsesTextDelta(
   eventType: string,
   sink: ResponsesScanSink
 ): void {
+  if (eventType === RESPONSES_TEXT_DELTA) sink.setTextPart(pickResponsesTextPart(json));
   const delta = (json as { delta?: unknown }).delta;
   if (typeof delta !== "string" || delta.length === 0) {
     sink.markParsed();
@@ -625,6 +656,11 @@ export function createRecoverableStream(
   let finalized = false;
   let cancelled = false;
   let throughputWatchdog = createThroughputWatchdog(options.throughputWatchdog);
+  // A source that holds frames on purpose (length continuation) must not have that interval
+  // judged as upstream silence once it releases them.
+  const watchHeldRelease = (source: ReadableStream<Uint8Array>) =>
+    onStreamHoldRelease(source, () => throughputWatchdog.restartWindow());
+  watchHeldRelease(initialStream);
 
   const runFinalize = () => {
     if (finalized) return;
@@ -653,6 +689,7 @@ export function createRecoverableStream(
     // Only drop the held window once we actually have a replacement. If reopen
     // fails/exhausts, the caller falls back to flushing those held bytes.
     if (!next) return false;
+    watchHeldRelease(next);
     reader = next.getReader();
     holdback.discard(); // reuse the (still-uncommitted) buffer for the new attempt
     throughputWatchdog = createThroughputWatchdog(options.throughputWatchdog);
@@ -677,6 +714,7 @@ export function createRecoverableStream(
   let emittedToolCallFinish = false; // any finish_reason "tool_calls" seen
   let emittedParsedOpenAi = false;
   let emittedParsedResponses = false;
+  let emittedTextPart: ResponsesTextPart = {}; // open Responses text part a suffix extends
   // STREAM_RECOVERY_TOOLCALL_ORDER_FIX, resolved lazily at most once per stream and only
   // on a recovery decision, so the flag costs nothing on streams that end cleanly.
   let toolCallOrderFix: boolean | undefined;
@@ -705,6 +743,7 @@ export function createRecoverableStream(
     if (scan.finishReason === "tool_calls") emittedToolCallFinish = true;
     if (scan.parsedOpenAi) emittedParsedOpenAi = true;
     if (scan.parsedResponses) emittedParsedResponses = true;
+    if (scan.textPart) emittedTextPart = scan.textPart;
   };
 
   const flushHeld = (controller: ReadableStreamDefaultController<Uint8Array>) => {
@@ -963,7 +1002,7 @@ export function createRecoverableStream(
         emit(
           controller,
           encoder.encode(
-            `data: ${JSON.stringify({ type: "response.output_text.delta", output_index: 0, content_index: 0, delta: suffix })}\n\n`
+            `data: ${JSON.stringify({ type: "response.output_text.delta", item_id: "msg_0", output_index: 0, content_index: 0, ...emittedTextPart, delta: suffix })}\n\n`
           )
         );
       } else {

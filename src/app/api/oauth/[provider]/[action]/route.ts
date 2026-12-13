@@ -31,6 +31,7 @@ import {
   antigravityPersistStatus,
 } from "@/lib/oauth/antigravityProjectGate";
 import { syncToCloud } from "@/lib/cloudSync";
+import { triggerAutoModelSync } from "@/lib/providerModels/autoModelSyncTrigger";
 import { startLocalServer } from "@/lib/oauth/utils/server";
 import { runWithProxyContextOrDirect } from "@omniroute/open-sse/utils/proxyFetch.ts";
 import {
@@ -42,7 +43,11 @@ import {
 } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
+import {
+  isQwenworkProvider,
+  qwenworkEnterpriseDomainSchema,
+} from "@omniroute/open-sse/services/qwenwork.ts";
+import { errorResponse, sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { GITLAB_DUO_OAUTH_SETUP_MESSAGE } from "@/shared/constants/gitlabDuoSetupMessage";
 import { keychainImportOnlyGuard } from "./keychainImportOnly";
 import { buildRemoteOAuthHint } from "./remoteOAuthHint";
@@ -232,6 +237,15 @@ export async function GET(
           { error: "Provider does not support device code flow" },
           { status: 400 }
         );
+      }
+
+      if (isQwenworkProvider(provider)) {
+        const domain = qwenworkEnterpriseDomainSchema.safeParse(searchParams.get("domain"));
+        if (provider === "qwenwork-enterprise" && !domain.success) {
+          return errorResponse(400, "Enter a valid HTTPS enterprise hostname.");
+        }
+        const device = await requestDeviceCode(provider, null, { enterpriseDomain: domain.data });
+        return NextResponse.json(device);
       }
 
       const authData = generateAuthData(provider, null);
@@ -594,8 +608,8 @@ export async function POST(
         const matchId = typeof match?.id === "string" ? match.id : null;
         if (matchId) {
           connection = await updateProviderConnection(matchId, {
-            ...buildOAuthTokenUpdate(tokenData, expiresAt),
-            ...antigravityPersistStatus(degradedProject),
+            ...buildOAuthTokenUpdate(tokenData, expiresAt, match),
+            ...(degradedProject ? antigravityPersistStatus(degradedProject) : {}),
             isActive: true,
           });
         }
@@ -607,6 +621,9 @@ export async function POST(
       }
 
       // Auto sync to Cloud if enabled
+      // A connection added here has no catalog until its first sync; the
+      // scheduler only reaches it on the next six-hour tick.
+      triggerAutoModelSync(connection);
       await syncToCloudIfEnabled();
 
       return NextResponse.json({
@@ -686,7 +703,7 @@ export async function POST(
           const matchId = typeof match?.id === "string" ? match.id : null;
           if (matchId) {
             connection = await updateProviderConnection(matchId, {
-              ...buildOAuthTokenUpdate(result.tokens, expiresAt),
+              ...buildOAuthTokenUpdate(result.tokens, expiresAt, match),
               testStatus: "active",
               isActive: true,
             });
@@ -699,6 +716,9 @@ export async function POST(
         }
 
         // Auto sync to Cloud if enabled
+        // A connection added here has no catalog until its first sync; the
+        // scheduler only reaches it on the next six-hour tick.
+        triggerAutoModelSync(connection);
         await syncToCloudIfEnabled();
 
         return NextResponse.json({
@@ -824,8 +844,8 @@ export async function POST(
           const matchId = typeof match?.id === "string" ? match.id : null;
           if (matchId) {
             connection = await updateProviderConnection(matchId, {
-              ...buildOAuthTokenUpdate(tokenData, expiresAt),
-              ...antigravityPersistStatus(degradedProject),
+              ...buildOAuthTokenUpdate(tokenData, expiresAt, match),
+              ...(degradedProject ? antigravityPersistStatus(degradedProject) : {}),
               isActive: true,
             });
           }
@@ -836,6 +856,9 @@ export async function POST(
           );
         }
 
+        // A connection added here has no catalog until its first sync; the
+        // scheduler only reaches it on the next six-hour tick.
+        triggerAutoModelSync(connection);
         await syncToCloudIfEnabled();
 
         return NextResponse.json({
@@ -909,8 +932,8 @@ export async function POST(
         const matchId = typeof match?.id === "string" ? match.id : null;
         if (matchId) {
           connection = await updateProviderConnection(matchId, {
-            ...buildOAuthTokenUpdate(keepDeviceIdentity(tokenData, match), expiresAt),
-            ...antigravityPersistStatus(degradedProject),
+            ...buildOAuthTokenUpdate(keepDeviceIdentity(tokenData, match), expiresAt, match),
+            ...(degradedProject ? antigravityPersistStatus(degradedProject) : {}),
             isActive: true,
           });
         }
@@ -920,6 +943,9 @@ export async function POST(
           );
         }
 
+        // A connection added here has no catalog until its first sync; the
+        // scheduler only reaches it on the next six-hour tick.
+        triggerAutoModelSync(connection);
         await syncToCloudIfEnabled();
 
         return NextResponse.json({

@@ -6,7 +6,7 @@ import {
   isPrivateHost,
   type OutboundUrlGuardMode,
 } from "@/shared/network/outboundUrlGuard";
-import { getDispatcherOptions } from "./proxyDispatcher.ts";
+import { getDispatcherOptions, isUpstreamHttp1Only } from "./proxyDispatcher.ts";
 
 /**
  * Connect-time outbound guard (DNS-rebinding, GHSA-cmhj-wh2f-9cgx).
@@ -91,18 +91,19 @@ function compatibleGuardedDispatcher(agent: Dispatcher): Dispatcher {
   })(agent);
 }
 
-const guardedDispatchers = new Map<ConnectGuardMode, Dispatcher>();
+const guardedDispatchers = new Map<string, Dispatcher>();
 
 /**
  * Shared direct-egress dispatcher whose connections are validated by {@link createGuardedLookup}.
- * One instance per guard mode (the validation is per connect, so hosts can share it). Sockets are
- * not kept alive: this dispatcher bypasses the patched fetch's stale-socket retry, and a socket
- * that is never reused cannot be stale.
+ * Hosts with the same guard mode and protocol policy can share the dispatcher. Sockets are not
+ * kept alive because this dispatcher can bypass the patched fetch's stale-socket retry.
  */
-export function getGuardedDispatcher(guard: ConnectGuardMode): Dispatcher {
-  let dispatcher = guardedDispatchers.get(guard);
+export function getGuardedDispatcher(guard: ConnectGuardMode, hostname?: string): Dispatcher {
+  const http1Only = isUpstreamHttp1Only(hostname);
+  const key = `${guard}:${http1Only}`;
+  let dispatcher = guardedDispatchers.get(key);
   if (!dispatcher) {
-    const options = getDispatcherOptions();
+    const options = getDispatcherOptions(undefined, process.env, http1Only);
     dispatcher = new Agent({
       ...options,
       keepAliveTimeout: 1,
@@ -114,7 +115,7 @@ export function getGuardedDispatcher(guard: ConnectGuardMode): Dispatcher {
       } as never,
     });
     dispatcher = compatibleGuardedDispatcher(dispatcher);
-    guardedDispatchers.set(guard, dispatcher);
+    guardedDispatchers.set(key, dispatcher);
   }
   return dispatcher;
 }
