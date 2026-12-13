@@ -1404,7 +1404,7 @@ Linux/systemd Quadlet のセットアップ。
   <tr><td nowrap><b>ランタイム</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code>（22.x は 22.22.2 以降、24.x から 26.x まで）。Bun 1.4.2 は一部のビルドスクリプトの実行と、ベストエフォートの互換性パス専用に固定されており、サポート対象のランタイムではありません</td></tr>
   <tr><td nowrap><b>言語</b></td><td>アプリとストリーミングエンジン（<code>src/</code> および <code>open-sse/</code>）には TypeScript 6、<code>bin/</code> の <code>omniroute</code> CLI には ES モジュール JavaScript を使用</td></tr>
   <tr><td nowrap><b>フレームワーク</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4、およびベンダー提供の Keak CI UI Kit（<code>packages/ui-kit</code>）</td></tr>
-  <tr><td nowrap><b>データベース</b></td><td>better-sqlite3 を通じた WAL ジャーナリング対応 SQLite。ドライバーのフォールバックチェーンを備えます — <code>src/lib/db/</code> に 178 モジュール、269 件のマイグレーションを含む</td></tr>
+  <tr><td nowrap><b>データベース</b></td><td>better-sqlite3 を通じた WAL ジャーナリング対応 SQLite。ドライバーのフォールバックチェーンを備えます — <code>src/lib/db/</code> に 178 モジュール、271 件のマイグレーションを含む</td></tr>
   <tr><td nowrap><b>メモリ</b></td><td>SQLite FTS5 の全文検索 + 型付き減衰に対応した int8 量子化ベクトル埋め込み。Qdrant はオプション</td></tr>
   <tr><td nowrap><b>スキーマ</b></td><td>Zod 4 — API コントラクトおよび MCP ツールの入出力検証</td></tr>
   <tr><td nowrap><b>プロトコル</b></td><td>MCP（stdio / SSE / Streamable HTTP、110 ツール）+ A2A v0.3（JSON-RPC 2.0 + SSE）。A2A v1.0 クライアント互換性にも対応</td></tr>
