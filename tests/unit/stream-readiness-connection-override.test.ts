@@ -186,3 +186,105 @@ test("the streaming tail feeds the connection override into the readiness policy
     /overrideTimeoutMs:\s*resolveConnectionStreamReadinessTimeoutMs\(\s*credentials\?\.providerSpecificData,\s*provider,\s*model\s*\)/
   );
 });
+
+// Retries adopt another connection, so the window must follow the live credentials.
+const { runEmptyTurnRetryLoop } =
+  await import("../../open-sse/handlers/chatCore/emptyTurnRetryLoop.ts");
+const { runReadinessFallback } =
+  await import("../../open-sse/handlers/chatCore/streamReadinessFallback.ts");
+
+const frame = (delta: Record<string, unknown>) =>
+  `data: ${JSON.stringify({ id: "c", object: "chat.completion.chunk", model: "m", choices: [{ delta, finish_reason: "stop" }] })}\n\n`;
+const sseHeaders = { status: 200, headers: { "content-type": "text/event-stream" } };
+const emptyTurn = () => new Response(`${frame({ content: "" })}data: [DONE]\n\n`, sseHeaders);
+const slowTurn = (delayMs: number) =>
+  new Response(
+    new ReadableStream({
+      async start(controller) {
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+        controller.enqueue(
+          new TextEncoder().encode(`${frame({ content: "served" })}data: [DONE]\n\n`)
+        );
+        controller.close();
+      },
+    }),
+    sseHeaders
+  );
+const windowFor = (credentials: Record<string, unknown>) => () => {
+  const ms = credentials.connectionId === "conn-B" ? 5_000 : 40;
+  return { timeoutMs: ms, maxTimeoutMs: ms };
+};
+
+test("an empty-turn retry is judged with the adopted connection's window", async () => {
+  const credentials: Record<string, unknown> = { connectionId: "conn-A" };
+  const result = await runEmptyTurnRetryLoop({
+    providerResponse: emptyTurn(),
+    credentials,
+    provider: "openai",
+    currentModel: "gpt-4.1",
+    model: "gpt-4.1",
+    targetFormat: "openai",
+    clientResponseFormat: "openai",
+    isAborted: () => false,
+    timeoutMs: 40,
+    maxTimeoutMs: 40,
+    resolveTimeouts: windowFor(credentials),
+    maxRetries: 1,
+    translatedBody: {},
+    finalBody: {},
+    providerUrl: "https://example.test",
+    providerHeaders: {},
+    correlationId: "c",
+    traceId: "t",
+    log: null,
+    getProviderCredentials: (async () => ({ connectionId: "conn-B" })) as never,
+    executeProviderRequest: async () => ({ response: slowTurn(200) }),
+    noteOutcome: () => {},
+    logTargetRequest: () => {},
+    captureBody: (body: unknown) => body,
+  });
+  assert.equal(result.adopted, true);
+  assert.match(await result.providerResponse.text(), /served/);
+});
+
+test("the stall retry is judged with the window of the connection that serves it", async () => {
+  const credentials: Record<string, unknown> = { connectionId: "conn-A" };
+  const outcome = await runReadinessFallback({
+    failedReadiness: {
+      ok: false,
+      response: new Response(null, { status: 504 }),
+      reason: "stall",
+      code: "STREAM_READINESS_TIMEOUT",
+      type: "stream_timeout",
+      classificationReason: "stall",
+    } as never,
+    failedConnectionId: "conn-A",
+    failedBody: new Response("x"),
+    currentModel: "gpt-4.1",
+    streamReadinessPolicy: { timeoutMs: 40, maxTimeoutMs: 40 },
+    resolveReadinessPolicy: windowFor(credentials),
+    provider: "openai",
+    model: "gpt-4.1",
+    reqLogger: { logTargetRequest: () => {} },
+    providerUrl: "https://example.test",
+    providerHeaders: {},
+    finalBody: {},
+    translatedBody: {},
+    executeProviderRequest: async () => {
+      credentials.connectionId = "conn-B";
+      return { response: slowTurn(200) };
+    },
+    providerRequestCapture: { body: (body: unknown) => body },
+  });
+  assert.equal(outcome.ok, true);
+});
+
+test("the streaming tail resolves the window from the live credentials at every use", () => {
+  const source = readFileSync(
+    path.join(ROOT, "open-sse/handlers/chatCore/streamingTail.ts"),
+    "utf8"
+  );
+  assert.match(source, /resolveTimeouts:\s*resolveReadinessPolicy,/);
+  assert.match(source, /resolveReadinessPolicy,\s*\n/);
+  assert.match(source, /contentStallTimeoutMs:\s*resolveReadinessPolicy\(\)\.timeoutMs/);
+});
