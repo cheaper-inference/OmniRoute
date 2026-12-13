@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync, readFileSync, mkdirSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync, readFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve, join } from "node:path";
 import test from "node:test";
@@ -9,9 +9,15 @@ import {
   type ProjectPlan,
   type RunnerGrant,
 } from "../../../../src/lib/jobRegistry/projectPlan.ts";
-import { readSchedules } from "../../../../src/lib/db/projectSchedules.ts";
+import { pendingDeliveries, readSchedules } from "../../../../src/lib/db/projectSchedules.ts";
+import { installController } from "../../../helpers/scheduledClaude.ts";
 import { workerGrant } from "../../../../src/lib/jobRegistry/projectWorker.ts";
-import { writeRunnerGrant, readGrants } from "../../../../src/lib/jobRegistry/projectInbox.ts";
+import {
+  publishReport,
+  writeRunnerGrant,
+  readGrants,
+} from "../../../../src/lib/jobRegistry/projectInbox.ts";
+import { checklistRows, pausedReview, seedActivityInbox } from "../../../fixtures/activityInbox.ts";
 
 if (!process.execArgv.includes("--test-isolation=none")) {
   const data = mkdtempSync(join(tmpdir(), "project-schedules-"));
@@ -269,6 +275,52 @@ if (!process.execArgv.includes("--test-isolation=none")) {
     assert.equal(current().last?.changedFiles, 1);
   });
 
+  test("the worker starts an installed adapter without loader flags and stops at the next charge", async () => {
+    const { workerTick } = await import("../../../../src/lib/jobRegistry/projectWorker.ts");
+    const repo = join(data, "Local پروژه");
+    mkdirSync(repo);
+    assert.equal(spawnSync("git", ["init", "-q"], { cwd: repo }).status, 0);
+    const options = {
+      controller: await installController(join(data, "Approved launcher فارسی")),
+      allowCurrent: true,
+      model: "cx/example",
+      connection: "fixture",
+      creditLimit: 1,
+    };
+    const at = Date.now();
+    const grant = workerGrant(repo, owner, options, at);
+    writeRunnerGrant(data, grant);
+    const row = changeSchedule(
+      db,
+      data,
+      owner,
+      {
+        action: "save",
+        approved: true,
+        plan: {
+          ...plan,
+          project: grant.project,
+          runner: "controller",
+          model: options.model,
+          connection: options.connection,
+          credits: options.creditLimit,
+          task: "local check",
+        },
+      },
+      at
+    )!;
+    writeRunnerGrant(data, { ...grant, seenAt: row.next });
+    sweepProjects(db, data, row.next);
+    assert.equal(await workerTick(db, data, repo, grant, options), 1);
+    const result = current();
+    assert.equal(result.lease, null);
+    assert.equal(result.last?.status, "blocked");
+    assert.equal(result.last?.reason, "budget");
+    assert.equal(result.last?.credits, 0.6);
+    assert.equal(result.last?.tokens, 3);
+    assert.equal(readFileSync(join(repo, "events"), "utf8"), "reserve 0.7\nstep\nsettled 0.6\n");
+  });
+
   test("controller preflight blocks other accounts and exhausted budgets and holds external work", async () => {
     const { workerTick } = await import("../../../../src/lib/jobRegistry/projectWorker.ts");
     const repo = join(data, "controller");
@@ -442,9 +494,76 @@ if (!process.execArgv.includes("--test-isolation=none")) {
     assert.equal(getRuns("project:clock").length, count);
   });
 
+  function finishReport(status: "completed" | "waiting_approval", projectId = project) {
+    const runner = { ...grant, project: projectId };
+    writeRunnerGrant(data, runner);
+    const { id, revision } = create({ project: projectId });
+    const queued = changeSchedule(db, data, owner, { action: "test", id, revision }, now)!;
+    const running = claimLease(db, queued, runner, now)!;
+    const finished = finishLease(db, running, { status }, now + 1)!;
+    sweepProjects(db, data, now + 2);
+    return finished;
+  }
+
+  const held = (id: string) =>
+    existsSync(join(data, "desktop-activity", "schedule-" + owner + "-" + id));
+
+  for (const paused of [1, 256]) {
+    test(`a completed report replaces the oldest of ${paused} paused checklists once`, () => {
+      const events = checklistRows(paused);
+      const file = seedActivityInbox(data, owner, events);
+      const report = finishReport("completed");
+      const id = report.last!.id;
+      assert.deepEqual(pendingDeliveries(db), []);
+      assert.equal(held(id), false);
+      publishReport(data, report);
+      const saved = JSON.parse(readFileSync(file, "utf8"));
+      assert.equal(saved.generation, 257);
+      assert.equal(saved.events[0].runId, id);
+      assert.deepEqual(saved.events.slice(1), events.toSpliced(paused - 1, 1));
+    });
+  }
+
+  test("a full inbox keeps the report and desktop hold until a verified resolution frees space", () => {
+    const waiting = [pausedReview, ...checklistRows(0).slice(2)];
+    const file = seedActivityInbox(data, owner, waiting);
+    const review = finishReport("waiting_approval");
+    const before = readFileSync(file, "utf8");
+    const report = finishReport("completed", "f".repeat(32));
+    const id = report.last!.id;
+    sweepProjects(db, data, now + 3);
+    assert.equal(readFileSync(file, "utf8"), before);
+    assert.deepEqual(
+      pendingDeliveries(db).map((entry) => entry.key),
+      [owner + ":" + id]
+    );
+    assert.ok(held(id));
+
+    changeSchedule(
+      db,
+      data,
+      owner,
+      {
+        action: "resume",
+        approved: true,
+        id: review.id,
+        revision: review.revision,
+        reviewId: review.last!.id,
+      },
+      now + 4
+    );
+    sweepProjects(db, data, now + 5);
+    sweepProjects(db, data, now + 6);
+    const saved = JSON.parse(readFileSync(file, "utf8"));
+    assert.equal(saved.generation, 258);
+    assert.equal(saved.events[0].runId, id);
+    assert.deepEqual(saved.events.slice(1), waiting);
+    assert.deepEqual(pendingDeliveries(db), []);
+    assert.equal(held(id), false);
+    assert.equal(held(review.last!.id), false);
+  });
+
   test("a stale inbox claim is recovered after restart without replacing a live claim", async () => {
-    const { existsSync } = await import("node:fs");
-    const { publishReport } = await import("../../../../src/lib/jobRegistry/projectInbox.ts");
     create();
     sweepProjects(db, data, now + 61000);
     const row = current();

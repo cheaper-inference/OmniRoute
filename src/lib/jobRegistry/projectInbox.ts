@@ -11,6 +11,10 @@ import {
 import { join } from "node:path";
 import { z } from "zod";
 import { writePrivateFileAtomic } from "../../../bin/cli/private-file.mjs";
+import {
+  MAX_ACTIVITY_EVENTS,
+  prependActivity,
+} from "../../shared/orchestration/activityRetention.ts";
 import { grantSchema, scopeId, type RunnerGrant, type Schedule } from "./projectPlan.ts";
 
 const MAX_RECORD_BYTES = 512 * 1024;
@@ -150,7 +154,7 @@ const envelope = z
           })
           .passthrough()
       )
-      .max(256),
+      .max(MAX_ACTIVITY_EVENTS),
   })
   .strict();
 type Delivery = Pick<Schedule, "owner" | "project" | "last"> & {
@@ -204,19 +208,7 @@ export function publishReport(data: string, row: Delivery) {
       throw new Error("Conflicting activity source");
     if (saved.events.some((prior) => prior.runId === last.id && prior.revision >= event.revision))
       return;
-    const events = [event, ...saved.events.filter((prior) => prior.runId !== last.id)];
-    if (events.length > 256) {
-      const index = events.findLastIndex(
-        (item) =>
-          item.resolved === true ||
-          (item.review !== true &&
-            ["completed", "failed", "cancelled", "skipped", "verified", "handed_back"].includes(
-              item.status
-            ))
-      );
-      if (index <= 0) throw new Error("Activity inbox is full");
-      events.splice(index, 1);
-    }
+    const events = prependActivity(saved.events, event);
     const generation = newGeneration(saved.generation);
     const serialized = JSON.stringify({ ...saved, generation, events });
     if (Buffer.byteLength(serialized, "utf8") > MAX_RECORD_BYTES)

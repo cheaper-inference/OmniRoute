@@ -44,9 +44,18 @@ OmniRoute never picks a replacement account or a cloud runner. The worker sends 
 
 ### Connect a local Claude launcher
 
-The packaged adapter in `bin/cli/launch/scheduledClaude.ts` builds a Claude launch plan with the existing local session and the single approved model. An ordinary interactive Claude install cannot prove a hard per-call credit ceiling. Scheduled inference stays unavailable on that runner. Git checks need no model or controller.
+The packaged adapter in `dist/scheduled-claude.mjs` builds a Claude launch plan with the existing local session and the single approved model. An ordinary interactive Claude install cannot prove a hard per-call credit ceiling. Scheduled inference stays unavailable on that runner. Git checks need no model or controller.
 
-If your trusted launcher implements `ScheduledClaudeHost`, put a small entry point outside the project and pass its absolute path to `--controller`. On Node 24 it can import `serveScheduledClaude` directly from the installed adapter and call `await serveScheduledClaude(host)`. The host belongs to the local operator. Never load it from a dashboard field or a checked-out project.
+Install OmniRoute as a dependency in a directory you control outside the checkout. Put your trusted `ScheduledClaudeHost` implementation in `host.mjs` and save the following as `controller.mjs` alongside it.
+
+```js
+import { serveScheduledClaude } from "omniroute/dist/scheduled-claude.mjs";
+import { host } from "./host.mjs";
+
+await serveScheduledClaude(host);
+```
+
+Pass the absolute path of `controller.mjs` to `--controller`. The worker runs `node -- <controller>` from the selected workspace. The release build bundles the adapter and its local imports into JavaScript. No TypeScript loader is needed. A source checkout needs `npm run build:cli` after the application build to produce this entry point. Never load the host from a dashboard field or a checked-out project.
 
 - `inspect` must read the active occurrence and revision, workspace, owner, pinned account, model, deadline, shared balance and worst-case charge from the local launcher. Preflight has no prompt. Refuse the request if the launcher cannot contain the process tree or hold external actions.
 - `reserve` must recheck that scope and reserve the maximum against the shared balance atomically. Reject duplicate keys, pauses and expired leases. A key covers exactly one potential charge.

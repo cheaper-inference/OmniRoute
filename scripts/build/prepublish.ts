@@ -27,6 +27,7 @@ import { join, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { assembleStandalone } from "./assembleStandalone.mjs";
+import { buildScheduledClaude } from "./scheduledClaude.ts";
 import { buildMitmUtilities } from "./buildMitm.mjs";
 import { isNativeExecutable, resolveLocalBinEntry } from "./buildToolRunner.mjs";
 import { resolveBundledNpmEntry } from "./resolveNpmEntry.ts";
@@ -446,6 +447,8 @@ runBuildTool(
 );
 
 // ── Step 8.7: Bundle CLI Entrypoint ──────────────────────────
+await buildScheduledClaude(ROOT, DIST_DIR);
+
 const cliSrcFile = join(ROOT, "bin", "omniroute.ts");
 const cliDestFile = join(ROOT, "bin", "omniroute.mjs");
 
