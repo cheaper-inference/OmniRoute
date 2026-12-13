@@ -29,7 +29,8 @@ function requestedModel(payload: Buffer, framed = false) {
 
 test("explicit OpenAI reasoning_effort uses Cursor ModelParameter for the model family", () => {
   for (const [modelId, effort, parameterId] of [
-    ["grok-4.7", "low", "effort"],
+    ["grok-4.7", "low", "reasoning_effort"],
+    ["claude-sonnet-5-5", "high", "reasoning_effort"],
     ["claude-opus-5", "xhigh", "effort"],
     ["gpt-5.6-sol", "high", "reasoning"],
   ]) {
@@ -80,7 +81,7 @@ test("executor forwards Chat Completions and Responses effort to the agent wire"
     const payload = executor.transformRequest("grok-4.7", requestBody, true, null);
     assert.deepEqual(requestedModel(Buffer.from(payload), true), {
       modelId: "grok-4.7",
-      parameters: [{ id: "effort", value: "medium" }],
+      parameters: [{ id: "reasoning_effort", value: "medium" }],
     });
   }
 });
@@ -100,7 +101,7 @@ test("OpenAI-to-Cursor translation preserves explicit reasoning_effort through t
   const payload = new CursorExecutor("cursor").transformRequest("grok-4.7", body, true, null);
   assert.deepEqual(requestedModel(Buffer.from(payload), true), {
     modelId: "grok-4.7",
-    parameters: [{ id: "effort", value: "low" }],
+    parameters: [{ id: "reasoning_effort", value: "low" }],
   });
 });
 
