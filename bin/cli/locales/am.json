@@ -186,6 +186,18 @@
       "provider": "በአቅራቢ መታወቂያ አጣራ",
       "check": "ለአዲስ ጥያቄ ኮታ መኖሩን አሳይ"
     },
+    "agy": {
+      "description": "በአገር ውስጥ የገባው Antigravity CLI መለያ ኮታ አሳይ",
+      "json": "የቤተኛ ኮታ ምላሽ እንደ JSON ይፃፉ",
+      "error": {
+        "output": "አንቲስበት አጠቃቀም ጽሑፍን እና JSON ን ይደግፋል። ለ JSON--output json ይጠቀሙ።",
+        "timeout_value": "Antigravity አጠቃቀም በሚሊሰከንዶች አዎንታዊ --timeout ያስፈልገዋል።",
+        "not_found": "Antigravity CLI (agy) PATH ላይ አልተገኘም። በ https://antigravity.google/docs/cli/tutorial ላይ ይጫኑት።",
+        "timeout": "የአንቲግራቪቲ ኮታ ፍለጋ ጊዜ አልቋል።",
+        "execution": "የተዛባ አጠቃቀምን ማስኬድ አልተቻለም። {message}",
+        "signal": "የ agy አጠቃቀም በ {signal} ተቋርጧል።"
+      }
+    },
     "logs": {
       "description": "የጥያቄ ጥሪ ምዝግቦችን አሳይ",
       "limit": "የሚመለሱ የምዝግብ ግቤቶች ብዛት (ነባሪ፦ 100)",
@@ -1225,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "OmniRoute በኮንቴይነር ውስጥ ሲሰራ እና ኢላማው ከአስተናጋጁ ላይ ባይሰቀልም ውቅሩን ይፃፉ",
+      "unknownTool": "ያልታወቀ መሳሪያ {tool}. የሚደገፍ {tools}.",
+      "unreadable": "{path}: {reason} ማንበብ አልተቻለም። ምንም አልተለወጠም። ፋይሉን ያስተካክሉት ወይም በእጅ ያርትዑት።",
+      "failed": "የደንበኛ ውቅር ማዘመን አልተቻለም {reason}"
+    },
     "contexts": {
       "description": "የአገልጋይ አውዶችን/መገለጫዎችን አስተዳድር (ጨምር፣ ተጠቀም፣ ዘርዝር፣ አሳይ፣ አስወግድ፣ ዳግም ሰይም፣ ላክ፣ አስመጣ)"
+    },
+    "disconnect": {
+      "description": "OmniRoute ሳይሮጥ ደንበኛን ወደ ራሱ አቅራቢ ይመልሱ (Claude Code፣ Codex)",
+      "alreadyDisconnected": "{tool} ከ OmniRoute ጋር አልተገናኘም። ምንም የሚቀየር ነገር የለም።",
+      "done": "{tool} ከ OmniRoute ተቋርጧል። የዘመነ {files}",
+      "noBaseline": "ከ OmniRoute በፊት ምንም ምትኬ አልተገኘም ስለዚህ የ OmniRoute ቅንጅቶች ወደነበሩበት ከመመለስ ይልቅ ተወግደዋል።",
+      "direct": "{tool} አሁን የራስዎን የመግቢያ ወይም የአቅራቢ ቁልፍ በቀጥታ ይጠቀማል። ጥያቄዎቹ የ OmniRoute በጀቶችን፣ ቁልፍ ፖሊሲዎችን እና የጥያቄ ምዝግብ ማስታወሻዎችን ዘለሉ፣ እና ወደ አቅራቢዎ መለያ ይከፈላሉ።",
+      "reconnectHint": "ወደ ኋላ ለመቀየር፣ አሂድ፡ omniroute config {tool} ዳግም ያገናኙት።"
     },
     "lang": {
       "description": "የCLI ማሳያ ቋንቋን አስተዳድር",
@@ -1240,6 +1266,14 @@
       "unknown": "ያልታወቀ የቋንቋ ኮድ፦ {code}። የሚገኙ ኮዶችን ለማየት 'omniroute config lang list' ያሂዱ።",
       "alreadySet": "ቋንቋው ቀድሞውኑ ወደ {code} ተዘጋጅቷል።",
       "envHint": "ጠቃሚ ምክር፦ በአካባቢዎ ውስጥ OMNIROUTE_LANG={code} ማዘጋጀትም ይችላሉ።"
+    },
+    "reconnect": {
+      "description": "ሲገናኝ በተቀመጡት ቅንጅቶች ደንበኛን ወደ OmniRoute ይመልሱ (በ OmniRoute በቆመ ይሰራል)",
+      "alreadyConnected": "{tool} አስቀድሞ ከ OmniRoute ጋር ተገናኝቷል። ምንም የሚቀየር ነገር የለም።",
+      "noSnapshot": "ከ OmniRoute ጋር የተገናኘ ምንም {tool} ምትኬ አልተገኘም። ከዳሽቦርዱ (CLI ኮድ) ወይም በ: omniroute config set {toolId} እንደገና ያገናኙት",
+      "done": "በ {createdAt} ላይ በተቀመጡት ቅንብሮች {tool} ከ OmniRoute ጋር እንደገና ተገናኝቷል። የዘመነ {files}",
+      "missingKey": "ለ {tool} ምንም የተቀመጠ OmniRoute ቁልፍ አልተገኘም። ከመጠቀምዎ በፊት OPENAI_API_KEY ወደ የእርስዎ OmniRoute API ቁልፍ ያዘጋጁ።",
+      "startHint": "ደንበኛውን ከመጠቀምዎ በፊት OmniRoute ይጀምሩ፡ የመግቢያ መንገዱ እስኪደረስ ድረስ ጥያቄዎቹ አይሳኩም።"
     }
   },
   "completion": {
@@ -1287,7 +1321,15 @@
     "repair": "በruntime ማውጫ ውስጥ ያሉ የአገርኛ ጥገኞችን እንደገና ጫን",
     "repair_force": "ትክክለኛ ቢሆኑም እንኳ እንደገና በግድ ጫን",
     "clean": "የruntime ማውጫውን አስወግድ (የዲስክ ቦታ ያስለቅቃል)",
-    "clean_yes": "ማረጋገጫን ዝለል"
+    "clean_yes": "ማረጋገጫን ዝለል",
+    "agy": {
+      "description": "የተጫነውን Antigravity CLI ኦፊሴላዊውን ማዘመኛ በመጠቀም ያዘምኑ",
+      "error": {
+        "not_found": "Antigravity CLI (agy) PATH ላይ አልተገኘም። መጀመሪያ ይጫኑት: https://antigravity.google/docs/cli/tutorial",
+        "execution": "agy ዝማኔን ማስኬድ አልተቻለም {message}",
+        "signal": "agy ዝማኔ በ {signal} ተቋርጧል።"
+      }
+    }
   },
   "repl": {
     "description": "ከLLM ጋር በይነተገናኝ ባለብዙ-ዙር REPL",
