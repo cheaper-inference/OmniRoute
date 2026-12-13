@@ -141,10 +141,11 @@ export default function StudioConfigPane({ configState, setConfigState }: Studio
   // the first available model once the list resolves (mirrors the provider-detail chat).
   useEffect(() => {
     setConfigState((current) => {
+      if (current.pinned) return current;
       const next = pickDefaultModel(current.model, availableModels);
       return next === null ? current : { ...current, model: next };
     });
-  }, [availableModels, configState.model, setConfigState]);
+  }, [availableModels, configState.model, configState.pinned, setConfigState]);
 
   // #6241: keep the resolved reasoning spec on configState so the tabs (ChatTab) can gate the
   // `effort`/`thinking` request fields on models that support thinking. Sync only when it changes.
