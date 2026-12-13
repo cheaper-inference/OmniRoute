@@ -67,9 +67,9 @@
       {
         "path": "node_modules/fsevents",
         "name": "fsevents",
-        "version": "2.3.2",
-        "integrity": "sha512-xiqMQR4xAeHTuB9uWm+fFRcIOgKBMiOBP+eXiyT7jsgVCq1bkVygt00oASowB7EdtpOHaaPgKt812P9ab+DDKA==",
-        "resolved": "https://registry.npmjs.org/fsevents/-/fsevents-2.3.2.tgz",
+        "version": "2.3.3",
+        "integrity": "sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==",
+        "resolved": "https://registry.npmjs.org/fsevents/-/fsevents-2.3.3.tgz",
         "decision": "deny",
         "profiles": ["all"],
         "platforms": ["darwin"],
@@ -122,23 +122,12 @@
       {
         "path": "node_modules/protobufjs",
         "name": "protobufjs",
-        "version": "7.6.5",
-        "integrity": "sha512-/FPD0nUc9jH6rfFjji9IBqOz4pcSE3CsT1m7Ep6Mdb0LxSUMj8hgl6GomOvZzpNpAqqGaXA0P3VSrZLFzIhQrw==",
-        "resolved": "https://registry.npmjs.org/protobufjs/-/protobufjs-7.6.5.tgz",
+        "version": "7.6.6",
+        "integrity": "sha512-dYDWdjSl5RNb7SgPxGQcRU+GtvP7s2fpkrY0r432PcOIaZ0/rBcxEZnQN67iJhFuQiVw754JDoPruPCNdGsbjg==",
+        "resolved": "https://registry.npmjs.org/protobufjs/-/protobufjs-7.6.6.tgz",
         "decision": "deny",
         "profiles": ["all"],
         "reason": "The hook checks the consumer's version declaration and only emits a warning."
-      },
-      {
-        "path": "node_modules/tsx/node_modules/fsevents",
-        "name": "fsevents",
-        "version": "2.3.3",
-        "integrity": "sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==",
-        "resolved": "https://registry.npmjs.org/fsevents/-/fsevents-2.3.3.tgz",
-        "decision": "deny",
-        "profiles": ["all"],
-        "platforms": ["darwin"],
-        "reason": "The integrity-checked tarball ships fsevents.node and omits install hooks and binding.gyp. Validate loading on macOS."
       },
       {
         "path": "node_modules/unrs-resolver",
@@ -149,17 +138,6 @@
         "decision": "deny",
         "profiles": ["all"],
         "reason": "Use the packaged optional native binding for ESLint resolution."
-      },
-      {
-        "path": "node_modules/vite/node_modules/fsevents",
-        "name": "fsevents",
-        "version": "2.3.3",
-        "integrity": "sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==",
-        "resolved": "https://registry.npmjs.org/fsevents/-/fsevents-2.3.3.tgz",
-        "decision": "deny",
-        "profiles": ["all"],
-        "platforms": ["darwin"],
-        "reason": "The integrity-checked tarball ships fsevents.node and omits install hooks and binding.gyp. Validate loading on macOS."
       }
     ],
     "@omniroute/opencode-plugin-v2/package-lock.json": [
