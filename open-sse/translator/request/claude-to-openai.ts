@@ -173,6 +173,7 @@ export function claudeToOpenAIRequest(model, body, stream, credentials: unknown 
   // OpenRouter documents `cache_control` on tool objects and on a lone text part. The other
   // preserve providers (DashScope, Xiaomi) keep their existing shape: no change for them here.
   const openRouterMarkers = routedProvider === "openrouter";
+  const keepLoneMarkedPart = keepsLoneMarkedTextPart(routedProvider);
   // #2069 — when the routed provider honors OpenAI-format cache_control breakpoints
   // (DashScope/alibaba, etc.) and the upstream caller requested preservation, keep
   // the client's cache_control markers on system + message text blocks instead of
@@ -292,7 +293,7 @@ export function claudeToOpenAIRequest(model, body, stream, credentials: unknown 
         msg,
         preserveCacheControl,
         preserveDocumentUrls,
-        openRouterMarkers
+        keepLoneMarkedPart
       );
       if (converted) {
         // Claude Code hook contexts (SessionStart/PreToolUse) arrive as
@@ -612,6 +613,19 @@ function buildOmittedBlocksNotice(types: string[]): string {
   return [...safe].map((t) => `[${t} block omitted: not supported on this route]`).join("\n");
 }
 
+/**
+ * Whether a lone text part that carries a cache_control marker keeps its array form.
+ * OpenRouter documents that shape. A custom `openai-compatible-*` connection reaches the
+ * preserve path only when its operator set `cache.cacheControlPassthrough: "openai-format"`
+ * (#6880), so the marker it asked for must reach the wire too (KEA-10332).
+ */
+function keepsLoneMarkedTextPart(routedProvider: unknown): boolean {
+  return (
+    routedProvider === "openrouter" ||
+    (typeof routedProvider === "string" && routedProvider.startsWith("openai-compatible-"))
+  );
+}
+
 // One plain text part collapses to a string. With `keepMarked`, a part that carries a cache_control
 // marker keeps its array form, or the breakpoint is lost (the last user turn of a Claude Code
 // request is one).
@@ -626,7 +640,7 @@ function convertClaudeMessage(
   msg,
   preserveCacheControl = false,
   preserveDocumentUrls = false,
-  openRouterMarkers = false
+  keepLoneMarkedPart = false
 ) {
   // Preserve system role for mid-conversation system turns (#6954).
   // Previously any role that wasn't "user" or "tool" was mapped to "assistant",
@@ -795,7 +809,7 @@ function convertClaudeMessage(
     // If has tool results, return array of tool messages
     if (toolResults.length > 0) {
       if (parts.length > 0) {
-        return [...toolResults, { role: "user", content: textOrParts(parts, openRouterMarkers) }];
+        return [...toolResults, { role: "user", content: textOrParts(parts, keepLoneMarkedPart) }];
       }
       return toolResults;
     }
@@ -804,7 +818,7 @@ function convertClaudeMessage(
     if (toolCalls.length > 0) {
       const result: JsonRecord = { role: "assistant" };
       if (parts.length > 0) {
-        result.content = textOrParts(parts, openRouterMarkers);
+        result.content = textOrParts(parts, keepLoneMarkedPart);
       }
       result.tool_calls = toolCalls;
       if (reasoningContent !== null) {
@@ -817,7 +831,7 @@ function convertClaudeMessage(
     if (parts.length > 0) {
       const result: JsonRecord = {
         role,
-        content: textOrParts(parts, openRouterMarkers),
+        content: textOrParts(parts, keepLoneMarkedPart),
       };
       if (reasoningContent !== null && role === "assistant") {
         result.reasoning_content = reasoningContent;

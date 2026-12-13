@@ -1409,7 +1409,7 @@ OmniRoute imejengwa kwa kutumia teknolojia zifuatazo, kama ilivyotangazwa katika
   <tr><td nowrap><b>Mazingira ya uendeshaji</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x kuanzia 22.22.2, na 24.x hadi 26.x). Bun 1.4.2 imewekwa maalum kwa ajili ya kuendesha hati chache za ujenzi na njia ya uoanifu ya juhudi bora; si mazingira yanayoungwa mkono ya uendeshaji</td></tr>
   <tr><td nowrap><b>Lugha</b></td><td>TypeScript 6 kwa programu na injini ya utiririshaji (<code>src/</code> na <code>open-sse/</code>); CLI ya <code>omniroute</code> iliyo katika <code>bin/</code> ni JavaScript ya ES-module</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, pamoja na Keak CI UI Kit iliyojumuishwa (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Hifadhidata</b></td><td>SQLite yenye uandishi wa kumbukumbu wa WAL kupitia better-sqlite3, pamoja na mnyororo wa akiba wa viendeshi — moduli 178 katika <code>src/lib/db/</code>, uhamishaji 269</td></tr>
+  <tr><td nowrap><b>Hifadhidata</b></td><td>SQLite yenye uandishi wa kumbukumbu wa WAL kupitia better-sqlite3, pamoja na mnyororo wa akiba wa viendeshi — moduli 178 katika <code>src/lib/db/</code>, uhamishaji 271</td></tr>
   <tr><td nowrap><b>Kumbukumbu</b></td><td>Utafutaji wa maandishi kamili wa SQLite FTS5 + embeddings za vekta zilizopunguzwa kwa int8 zenye upunguzaji wa aina; Qdrant ni ya hiari</td></tr>
   <tr><td nowrap><b>Schema</b></td><td>Zod 4 — mikataba ya API na uthibitishaji wa ingizo/tokeo wa zana za MCP</td></tr>
   <tr><td nowrap><b>Itifaki</b></td><td>MCP (stdio / SSE / Streamable HTTP, zana 110) + A2A v0.3 (JSON-RPC 2.0 + SSE) yenye uoanifu wa mteja wa A2A v1.0</td></tr>
