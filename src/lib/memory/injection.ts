@@ -288,6 +288,22 @@ export function injectMemory(
 
   const supportsSystem = providerSupportsSystemMessage(provider);
 
+  // A system breakpoint covers every block before it. Keep dynamic memory
+  // outside that prefix without moving the marker or inserting a chat turn.
+  if (
+    options.cacheSafe &&
+    supportsSystem &&
+    Array.isArray(request.system) &&
+    request.system.some((block) => {
+      const marker = block?.cache_control;
+      return (
+        marker && typeof marker === "object" && "type" in marker && marker.type === "ephemeral"
+      );
+    })
+  ) {
+    return { ...request, system: [...request.system, { type: "text", text: memoryText }] };
+  }
+
   // #6135: strict providers reject a system message at a non-zero index. Never
   // apply the cache-safe mid-array splice for these — keep the system message
   // first (extracted to injectSystemFirst to keep this function flat).
