@@ -13,8 +13,7 @@
 //
 // buildBudgetCardCopy() returns every string the card draws, formatted exactly as drawn: it is
 // both the drawn text and what the outlining step shapes (or, for the code roles, subsets).
-import fs from "node:fs";
-import { fileURLToPath } from "node:url";
+import fs, { realpathSync } from "node:fs";
 import {
   computePublicFreeHeadline,
   FREE_MODEL_BUDGETS,
@@ -26,7 +25,6 @@ import { computeFreeCatalogCounts } from "../../open-sse/config/freeModelCatalog
 import { membershipFromProviderConstants } from "../../tests/unit/_helpers/providerAccessMembership.ts";
 import { svgOpen, gridDefs, esc } from "../docs/readme-diagram-theme.mjs";
 import { outlineSvg } from "../docs/readme-outline.mjs";
-import { realpathSync } from "node:fs";
 
 const W = 1200;
 const STEADY_TYPES = freeTypesInBucket("steady-monthly");
@@ -42,6 +40,9 @@ const cleanName = (r) =>
     .replace(/\s*\(.*$/, "")
     .replace(/ —.*$/, "")
     .slice(0, 24);
+
+// Gated rows (identity, payment or social) are absent from the real figure, so the card skips them.
+const isGatedRow = (r) => isCountingGated(r) || isSocialGated(r);
 
 /** @param {{ perModel?: Parameters<typeof computePublicFreeHeadline>[0]["entries"] }} [input] catalog rows to draw */
 export function buildBudgetCardModel({ perModel = FREE_MODEL_BUDGETS } = {}) {
