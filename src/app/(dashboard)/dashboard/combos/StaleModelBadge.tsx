@@ -1,5 +1,6 @@
 "use client";
 
+import { buildHiddenModelSet, isHiddenComboStep } from "@/lib/combos/hiddenComboMemberMark";
 import { getComboModelString } from "@/lib/combos/steps";
 import Badge from "@/shared/components/Badge";
 
@@ -33,3 +34,27 @@ export function StaleModelBadge({ label }: { label: string }) {
     </Badge>
   );
 }
+
+export function HiddenModelBadge({ label }: { label: string }) {
+  return (
+    <Badge variant="info" size="sm" icon="visibility_off" title={label} className="shrink-0">
+      {label}
+    </Badge>
+  );
+}
+
+/** Per-step mark for a member the operator hid. Absent when the step is visible. */
+export function HiddenComboStepBadge({
+  entry,
+  hiddenModels,
+  label,
+}: {
+  entry: unknown;
+  hiddenModels: Set<string>;
+  label: string;
+}) {
+  if (!isHiddenComboStep(entry, hiddenModels)) return null;
+  return <HiddenModelBadge label={label} />;
+}
+
+export { buildHiddenModelSet };

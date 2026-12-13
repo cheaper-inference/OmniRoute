@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { seedDataDirFromTemplate } from "../_setup/dbTemplate.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-combo-routing-"));
 const ORIGINAL_DATA_DIR = process.env.DATA_DIR;
@@ -146,6 +147,7 @@ async function cleanupTestDataDir() {
 async function resetStorage() {
   await cleanupTestDataDir();
   fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
+  seedDataDirFromTemplate(core, TEST_DATA_DIR);
   await settingsDb.resetAllPricing();
   settingsDb.clearAllLKGP();
   clearModelsDevCapabilities();

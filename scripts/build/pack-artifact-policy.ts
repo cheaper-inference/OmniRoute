@@ -6,6 +6,8 @@
  * directories out of the staged dist/ tree and out of the final tarball.
  */
 
+import { compareStringsByCodeUnit } from "../lib/compare-strings-by-code-unit.mjs";
+
 const STAGING_FORBIDDEN_DIRECTORIES = [
   "app.__qa_backup",
   "coverage",
@@ -200,6 +202,8 @@ export const PACK_ARTIFACT_ROOT_ALLOWED_EXACT_PATHS: string[] = [
   "scripts/build/backendOnlyPages.mjs",
   "scripts/build/build-tproxy-native.mjs",
   "scripts/build/build-next-isolated.mjs",
+  "scripts/build/colocate-standalone.mjs",
+  "scripts/build/buildToolRunner.mjs",
   "scripts/i18n/generate-global-error-messages.mjs",
   "scripts/check/check-supported-node-runtime.ts",
   "scripts/build/native-binary-compat.mjs",
@@ -208,8 +212,7 @@ export const PACK_ARTIFACT_ROOT_ALLOWED_EXACT_PATHS: string[] = [
   // Imported by scripts/build/postinstall.mjs to pick the better-sqlite3 prebuild target.
   "scripts/build/betterSqlitePrebuildTarget.mjs",
   "scripts/build/postinstallSupport.mjs",
-  // #20998 / #21001: imported by scripts/build/postinstall.mjs to plan the locked
-  // better-sqlite3 rebuild (install layout resolution + local-only npm env).
+  // Used by the explicit consumer SQLite repair to scope the source build.
   "scripts/build/sqliteRebuildPlan.mjs",
   "scripts/build/colocateOptionals.mjs",
   // #8859: imported by scripts/build/postinstall.mjs to repair playwright-core's
@@ -287,6 +290,11 @@ export const PACK_ARTIFACT_REQUIRED_PATHS: string[] = [
   // required entries make its absence loud (#7065 class; derived + enforced by
   // tests/unit/pack-artifact-entrypoint-closures.test.ts).
   "bin/cli/data-dir.mjs",
+  "bin/cli/launch-env.mjs",
+  "bin/cli/npm-exec.mjs",
+  "bin/cli/runtime/nativeDeps.mjs",
+  "bin/cli/runtime/sqliteRuntime.mjs",
+  "scripts/build/fixPlaywrightAndroid.mjs",
   // GHSA-2pg2-xm9r-8544: private-by-default DATA_DIR / .env modes, called on every boot.
   "bin/cli/privateDataDir.mjs",
   "bin/cli/utils/ensureAndroidCacheDir.mjs",
@@ -294,6 +302,8 @@ export const PACK_ARTIFACT_REQUIRED_PATHS: string[] = [
   "bin/cli/utils/formatCliError.mjs",
   "bin/cli/utils/parseEnvValue.mjs",
   "bin/cli/utils/storageKeyProvision.mjs",
+  // `isStdoutData` — decides the stderr console redirect on every CLI boot.
+  "bin/cli/utils/stdoutIsData.mjs",
   // The allowlist of keys a working-directory .env may set; read on every CLI boot.
   "bin/cli/utils/untrustedCwdEnv.mjs",
   "bin/cli/utils/versionFastPath.mjs",
@@ -324,8 +334,7 @@ export const PACK_ARTIFACT_REQUIRED_PATHS: string[] = [
   "scripts/build/native-binary-compat.mjs",
   "scripts/build/postinstall.mjs",
   "scripts/build/postinstallSupport.mjs",
-  // #20998 / #21001: postinstall.mjs imports this at module scope — its absence
-  // from the tarball breaks every published install with ERR_MODULE_NOT_FOUND.
+  // Imported by the consumer CLI at startup for explicit native preparation.
   "scripts/build/sqliteRebuildPlan.mjs",
   "scripts/build/colocateOptionals.mjs",
   "scripts/build/runtime-env.mjs",
@@ -493,5 +502,5 @@ export function findDuplicatedLocaleCatalogChunks(filePaths: string[]): string[]
   return [...byLocale.values()]
     .filter((paths) => paths.length > 1)
     .flat()
-    .sort();
+    .sort(compareStringsByCodeUnit);
 }

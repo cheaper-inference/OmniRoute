@@ -4,18 +4,11 @@
 
 ---
 
-> **Версія:** v3.8.51
-> **Останнє оновлення:** 2026-06-28
-> **Аудиторія:** Інженери, які роблять внесок в OmniRoute або створюють інтеграції на його основі.
+> **Версія:** v3.8.51** аудиторія:** Інженери, які вносять свій внесок у OmniRoute або будують інтеграцію на його основі.
 >
-> Високорівневі архітектурні діаграми та обґрунтування кожної підсистеми наведено у
-> [ARCHITECTURE.md](./ARCHITECTURE.md). Докладний опис окремих підсистем
-> (Auto Combo, сервер MCP, сервер A2A, навички, пам’ять, хмарні агенти, відмовостійкість,
-> стиснення тощо) наведено у відповідних файлах у цьому каталозі `docs/`.
+> Для діаграм архітектури високого рівня та міркувань, що стоять за кожною підсистемою, прочитайте [ARCHITECTURE.md](./ARCHITECTURE.md). Для детального вивчення окремих підсистем (Auto Combo, сервер MCP, сервер A2A, навички, пам’ять, хмарні агенти, стійкість, стиснення тощо) перегляньте їх спеціальні файли в цьому каталозі `docs/`.
 
-У цьому файлі описано **те, що наразі існує в репозиторії**, щоб новий інженер
-міг орієнтуватися в дереві, розуміти рівні середовища виконання та знати, куди додавати код,
-не створюючи нових модулів.
+Цей файл описує** що існує в сховищі сьогодні** щоб новий інженер міг орієнтуватися в дереві, розуміти шари виконання та знати, куди додати код, не винаходячи нових модулів.
 
 ---
 
@@ -426,11 +419,11 @@ open-sse/
 
 ### 4.2 `open-sse/executors/`
 
-170 модулів виконавців верхнього рівня (`*.ts` мінус `base.ts`, `index.ts` і тести — кількість вимірів `npm run check:docs-counts` ). Кожен клас виконавця розширює `BaseExecutor` (`base.ts`) безпосередньо або через `DefaultExecutor` або інший виконавець; решта модулів є допоміжними для кожного постачальника (схеми інструментів, адаптери fetch/TTS, обробники особливостей). До виконавців належать:
+170 модулів-виконавців верхнього рівня (`*.ts` мінус `base.ts`, `index.ts` і тести — кількість вимірювань `npm run check:docs-counts` ). Кожен клас виконавця розширює `BaseExecutor` (`base.ts`) безпосередньо або через `DefaultExecutor` або інший виконавець; решта модулів є допоміжними для кожного постачальника (схеми інструментів, адаптери fetch/TTS, обробники особливостей). До виконавців належать:
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `devin-desktop`, а також `claudeIdentity.ts` (помічник спільної ідентифікації) та `index.ts` (реєстр).
 
-> Примітка: постачальники, яких тут немає в списку, обслуговуються `default.ts` за допомогою загального OpenAI-сумісного виконавця. Повний каталог постачальників (394 постачальники) знаходиться в `src/shared/constants/providers.ts`.
+> Примітка: постачальники, яких тут немає в списку, обслуговуються `default.ts` за допомогою загального OpenAI-сумісного виконавця. Повний каталог постачальників (423 постачальників) знаходиться в `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
@@ -566,35 +559,14 @@ bin/
 
 ## 8. `scripts/`
 
-Організовано в 6 підпапок за призначенням.
+Організовано в 6 вкладених папок за призначенням.
 
-- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
-  `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
-  `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`,
-  `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`,
-  `native-binary-compat.mjs`.
-- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`,
-  `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`,
-  `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
-  `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
-  `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs`, а також допоміжні засоби лише для читання для нагляду за PR:
-  `ci-discriminate.sh` (сортує сигнатури невдалих перевірок PR на власні / успадковані /
-  невідомі шляхом порівняння з еталонним PR або задачею щодо помилок у базовій гілці) і `audit-worktree.sh`
-  (змінені файли, захищені компоненти, видалені твердження, кількість придушень, залишкові
-  тимчасові tsconfig-файли, голова PR порівняно з локальним HEAD — перед прийняттям PR виконавця).
-- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
-  `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
-  `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
-  `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
-  `check-supported-node-runtime.ts`, `test-report-summary.mjs`.
+- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`, `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`, `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`, `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`, `native-binary-compat.mjs`.
+- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`, `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`, `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`, `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`, `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`, `system-info.mjs`, а також помічники няні PR лише для читання `ci-discriminate.sh` (сортує підписи PR, що не перевіряються, на власні/успадковані/невідомі за посиланням PR або базово-червона проблема) і `audit-worktree.sh` (брудні файли, захищені поверхні, видалені твердження, підрахунки придушення, залишкові tmp tsconfigs, PR голова проти локального HEAD — перед тим, як робочий PR буде прийнятий).
+- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`, `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`, `check-deprecated-versions.mjs`, `check-route-validation.mjs`, `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`, `check-supported-node-runtime.ts`, `test-report-summary.mjs`. `check-deprecated-versions.mjs` позначає версії, явно віднесені до OmniRoute (3.6.x і раніше). Чек ігнорує дати.
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
-- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
-  `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`,
-  `untranslatable-keys.json`.
-- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `dbsetup.js`.
+- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`, `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`, `validate_translation.py`, `check_translations.py`, `untranslatable-keys.json`.
+- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`, `dbsetup.js`.
 
 ---
 

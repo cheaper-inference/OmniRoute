@@ -13,7 +13,7 @@
 
 ## Co to je
 
-OmniRoute registruje 394 poskytovatelů, včetně 155 katalogových záznamů označených**free/no-auth** (no-auth, free-tier OAuth nebo free-tier API key — viz [Průvodce Free Tiers Guide](../getting-started/FREE-TIERS-GUIDE.md) a úplný [adresář Free Tiers](../reference/FREE_TIERS.md) ). Háček: bezplatní poskytovatelé se velmi liší v kvalitě modelu. Poskytovatel bez autorizace obsluhující hraniční model je mnohem užitečnější než poskytovatel obsluhující malý starší model.
+OmniRoute registruje 423 poskytovatelů, z nichž 50 má volný přístup (bez autorizace, OAuth na volné úrovni nebo klíč API na volné úrovni — viz [Průvodce bezplatnými úrovněmi](../getting-started/FREE-TIERS-GUIDE.md) a úplný [adresář bezplatných úrovní](../reference/FREE_TIERS.md) ). Háček: bezplatní poskytovatelé se velmi liší v kvalitě modelu. Poskytovatel bez autorizace obsluhující hraniční model je mnohem užitečnější než poskytovatel obsluhující malý starší model.
 
 **Bezplatné hodnocení poskytovatelů** odpovědi"** který bezplatný poskytovatel mi nabízí nejlepší model?** “ tím, že se připojíte ke každému bezplatnému katalogu poskytovatele** davové skóre kvality** z** Žebříček Arena AI** (lidská preference ELO, stejná myšlenka stojí za LMArena chatbot arénou). Poskytovatelé jsou pak seřazeni podle síly jejich** nejlepší bezplatný model** .
 
@@ -21,7 +21,7 @@ Hodnocení je vypočítáno ze tří skutečných zdrojů:
 
 1. Bezplatný poskytovatel uvádí — `NOAUTH_PROVIDERS` plus `OAUTH_PROVIDERS` / `APIKEY_PROVIDERS` položky označené `hasFree` (`src/shared/constants/providers.ts`).
 2. Katalog modelů každého poskytovatele z registru poskytovatelů (`open-sse/config/providerRegistry.ts`).
-3. Skóre přizpůsobení úloh odvozené z ELO uložené v tabulce `model_intelligence` DB synchronizačním enginem Arena ELO (`src/lib/arenaEloSync.ts`).
+3. Skóre přizpůsobení úloh odvozené od ELO uložené v tabulce `model_intelligence` DB synchronizačním enginem Arena ELO (`src/lib/arenaEloSync.ts`).
 
 Logika spojení žije v `src/lib/freeProviderRankings.ts`.
 

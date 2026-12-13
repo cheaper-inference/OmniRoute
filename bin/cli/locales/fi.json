@@ -13,7 +13,8 @@
     "cancelled": "Peruutettu.",
     "jsonOpt": "Tulosta JSON-muodossa",
     "yesOpt": "Ohita vahvistuspyyntö",
-    "positiveIntegerRequired": "Rajan on oltava positiivinen kokonaisluku."
+    "positiveIntegerRequired": "Rajan on oltava positiivinen kokonaisluku.",
+    "starHint": "★ OmniRoute on ilmainen. Jos se auttoi, tähti auttaa muita löytämään sen: {url}"
   },
   "setup": {
     "title": "OmniRoute-asennus",
@@ -287,6 +288,7 @@
     "retentionOpt": "Säilytä vain viimeisimmät N varmuuskopiota",
     "passphrasePrompt": "Salauslause:",
     "noPassphrase": "Salauslause vaaditaan salattua varmuuskopiota varten.",
+    "restoreDecryptFailed": "Varmuuskopion {name} salausta ei voitu purkaa (väärä tunnuslause tai vahingoittunut tiedosto); mikään ei muuttunut.",
     "cloudFailed": "Varoitus: lataus pilveen epäonnistui. Paikallinen varmuuskopio tallennettiin.",
     "cloudUploaded": "Varmuuskopio ladattu pilveen: {url}",
     "auto": {
@@ -939,7 +941,31 @@
   "radar": {
     "description": "Tarkastele ja synkronoi paikallisia Radar-luettelosyötteitä",
     "status": "Näytä paikalliset Radar-asetukset ja syötevälimuistin tila",
-    "sync": "Synkronoi luettelo, suosittelut, tarjoukset ja Intel paikallisen palvelimen kautta"
+    "sync": "Synkronoi luettelo, suosittelut, tarjoukset ja Intel paikallisen palvelimen kautta",
+    "star": {
+      "description": "Avaa lukitus GitHub",
+      "statusOption": "Näytä paikallisen tutkan tähden tila",
+      "forgetOption": "Tyhjennä tallennettu tutkatähtivaltuutus",
+      "recheckOption": "Tarkista tähti käyttämällä tallennettua GitHub -kirjautumista",
+      "jsonOption": "Tulosta tulos muodossa JSON",
+      "prompt": "Avaa lukitus GitHub:lla. Kirjoita {userCode} kohtaan {verificationUri}.",
+      "unlocked": "Avattu nimellä @{login}. Kiitos tähdestä.",
+      "unlockedStatus": "Tutka on auki.",
+      "locked": "Tutka on lukittu. Suorita omniroute tutkatähti avataksesi sen.",
+      "announced": "Tutka vaatii GitHub tähden {enforceAfter} ltä.",
+      "notRequired": "Tutka ei tällä hetkellä vaadi GitHub -tähteä.",
+      "forgotten": "Tutkatähtien valtuutus poistettu.",
+      "not_starred": "Emme löytäneet tähteäsi vielä. Merkitse arkisto tähdellä ja tarkista sitten uudelleen.",
+      "recheckHint": "Vieraile https://github.com/cheaper-inference/OmniRoute, ja suorita sitten omniroute radar star --recheck.",
+      "expired": "GitHub -valtuutus vanhentunut. Suorita komento uudelleen.",
+      "denied": "GitHub -lupa evättiin.",
+      "tryLater": "Tutkatähtivahvistus ei ole tilapäisesti käytettävissä. Yritä myöhemmin uudelleen.",
+      "tokenInvalid": "Valtuuta GitHub uudelleen omniroute-tutkatähdellä.",
+      "notConfigured": "GitHub -kirjautumista ei ole määritetty paikallisessa palvelimessa.",
+      "loginRequired": "Suorita omniroute radar star valtuuttamaan GitHub.",
+      "conflictingOptions": "Valitse vain yksi seuraavista: --status, --forget tai --recheck.",
+      "error": "Tutka-tähtilukituksen avausta ei voitu suorittaa loppuun."
+    }
   },
   "resilience": {
     "description": "Tarkastele ja hallitse vikasietoisuusmekanismeja",
@@ -973,7 +999,8 @@
       "description": "Hallitse vikasietoisuusmäärityksiä",
       "threshold": "Vikakynnys",
       "resetTimeout": "Nollauksen aikakatkaisu millisekunteina",
-      "baseCooldown": "Perusjäähdytysaika millisekunteina"
+      "baseCooldown": "Perusjäähdytysaika millisekunteina",
+      "p2cLatencyWeight": "p2c-viivepaino, 0 (pois) - 20"
     }
   },
   "nodes": {
@@ -1280,10 +1307,12 @@
     "scaffold": "Luo uuden liitännäisen perusrakenne"
   },
   "launch": {
-    "description": "Käynnistä Claude Code OmniRouteen yhdistettynä (paikallinen tai etäyhteys, --profile-valinnalla)",
+    "description": "Käynnistä OmniRouteen kohdistettu tekoälykoodaustyökalu: omniroute launch <tool> (Claude Code, kun työkalua ei ole määritetty)",
     "token": "Tunnus, joka Claude-asiakasohjelman tulee lähettää (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute ei ole tavoitettavissa portissa {port}. Käynnistä se komennolla 'omniroute serve'.",
-    "notFound": "'claude'-CLI:tä ei löytynyt PATH-ympäristömuuttujasta."
+    "notFound": "'claude'-CLI:tä ei löytynyt PATH-ympäristömuuttujasta.",
+    "toolsHelp": "Käynnistä koodaustyökalu (käynnistää yhdyskäytävän automaattisesti, malliluettelo liitetyiltä palveluntarjoajilta): omniroute launch <tool> [valinnat] [-- toolArgs...] omniroute launch --list luettelo käynnistettävät työkalut omniroute launch <tool> --help asetukset työkalun käynnistykselle (--model, --all-models asetukset edellä olevan työkalun kanssa, aloita koodi , ...) (poistettu käytöstä).",
+    "gatewayDescription": "Tarkasta tai ohjaa yhdyskäytävää, jonka omniroute-käynnistys aloitti"
   },
   "run": {
     "description": "Käynnistä tuettu CLI-kohde OmniRouten kautta"

@@ -4,82 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
-
-_최종 업데이트: 2026-06-28_
+🌐 **언어:** 🇺🇸 [영어](./ARCHITECTURE.md) | 🇪🇹 [암하라어](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [아랍어](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [아제르바이잔어](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [불가리아어](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [벵골어](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [보스니아어](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [체코어](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [덴마크어](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [독일어](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [그리스어](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [스페인어](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [에스토니아어](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [페르시아어](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [핀란드어](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [프랑스어](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [아일랜드어](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [구자라트어](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [하우사어](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [히브리어](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [힌디어](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [크로아티아어](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [헝가리어](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [아르메니아어](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [인도네시아어](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [이그보어](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [이탈리아어](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [일본어](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [조지아어](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [크메르어](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [칸나다어](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [한국어](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [리투아니아어](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [라트비아어](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [말라얄람어](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [마라티어](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [말레이어](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [몰타어](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [버마어](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [네팔어](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [네덜란드어](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [노르웨이어](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [오디아어](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [펀자브어](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [필리핀어](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [폴란드어](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [포르투갈어 (포르투갈)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [포르투갈어 (브라질)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [루마니아어](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [러시아어](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [싱할라어](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [슬로바키아어](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [슬로베니아어](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [세르비아어](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [스웨덴어](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [스와힐리어](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [타밀어](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [텔루구어](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [태국어](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [튀르키예어](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [우크라이나어](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [우르두어](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [우즈베크어](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [베트남어](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [요루바어](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [중국어 (간체)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [중국어 (번체)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)】【。
 
 ## 요약
 
-OmniRoute 는 Next.js 기반으로 구축된 로컬 AI 라우팅 게이트웨이이자 대시보드입니다. 단일 OpenAI 호환 엔드포인트(`/v1/*`)를 제공하고 변환, 폴백, 토큰 새로 고침 및 사용량 추적을 통해 여러 업스트림 공급자 간에 트래픽을 라우팅합니다.
+OmniRoute는 Next.js를 기반으로 구축된 로컬 AI 라우팅 게이트웨이이자 대시보드입니다.  
+단일 OpenAI 호환 엔드포인트(`/v1/*`)를 제공하며, 변환, 대체(fallback), 토큰 갱신, 사용량 추적 기능을 통해 여러 업스트림 프로바이더로 트래픽을 라우팅합니다.
 
 핵심 기능:
 
-- CLI/tools 용 OpenAI 호환 API 표면(공급자 394개, 실행기 모듈 159개)
-- 공급자 형식에 따른 Request/response 번역
+- CLI/도구를 위한 OpenAI 호환 API 표면(프로바이더 423개, 실행기 모듈 159개)
+- 프로바이더 형식 간 요청/응답 변환
 - 모델 콤보 대체(다중 모델 시퀀스)
-- `compositeTiers` 를 기준으로 런타임 순서를 지정하는 구조화된 콤보 단계(`provider + model + connection`)
-- 계정 수준 대체(공급업체당 다중 계정)
-- 기본 채팅 경로에서 할당량 프리플라이트 및 할당량 인식 P2C 계정 선택
-- OAuth + API 키 공급자 연결 관리(27 OAuth 공급자 모듈)
-- `/v1/embeddings` 통한 임베딩 생성(18개 제공자)
-- `/v1/images/generations` 통한 이미지 생성(+ 공급자 10개,+ 모델 20개)
-- `/v1/audio/transcriptions` 통한 오디오 전사(18개 제공자)
-- `/v1/audio/speech` 통한 텍스트 음성 변환(24개 내장 제공업체)
-- `/v1/videos/generations` 통한 비디오 생성(ComfyUI + SD WebUI)
-- `/v1/music/generations` (ComfyUI)를 통한 음악 생성
-- `/v1/search` 통한 웹 검색(공급자 20개)
-- `/v1/moderations` 통한 중재
-- `/v1/rerank` 통해 순위 재지정
-- 추론 모델을 위한 태그 구문 분석(`<think>...</think>`) 생각하기
-- 엄격한 OpenAI SDK 호환성을 위한 응답 삭제
-- 공급자 간 호환성을 위한 역할 정규화(개발자 → 시스템, 시스템 → 사용자)
+- 구조화된 콤보 단계(`provider + model + connection`) 및 `compositeTiers`를 사용한 런타임 순서 지정
+- 계정 수준 대체(프로바이더당 여러 계정)
+- 기본 채팅 경로에서 쿼터 사전 확인 및 쿼터 인식 P2C 계정 선택
+- OAuth 및 API 키 프로바이더 연결 관리(OAuth 프로바이더 모듈 27개)
+- `/v1/embeddings`를 통한 임베딩 생성(프로바이더 18개)
+- `/v1/images/generations`를 통한 이미지 생성(프로바이더 10개 이상, 모델 20개 이상)
+- `/v1/audio/transcriptions`를 통한 오디오 전사(프로바이더 18개)
+- `/v1/audio/speech`를 통한 텍스트 음성 변환(기본 제공 프로바이더 24개)
+- `/v1/videos/generations`를 통한 동영상 생성(ComfyUI + SD WebUI)
+- `/v1/music/generations`를 통한 음악 생성(ComfyUI)
+- `/v1/search`를 통한 웹 검색(프로바이더 20개)
+- `/v1/moderations`를 통한 모더레이션
+- `/v1/rerank`를 통한 재순위 지정
+- 추론 모델을 위한 사고 태그 파싱(`<think>...</think>`)
+- 엄격한 OpenAI SDK 호환성을 위한 응답 정제
+- 프로바이더 간 호환성을 위한 역할 정규화(developer→system, system→user)
 - 구조화된 출력 변환(json_schema → Gemini responseSchema)
-- 공급자, 키, 별칭, 콤보, 설정, 가격 책정에 대한 로컬 지속성(122 DB 모듈)
-- Usage/cost 추적 및 요청 로깅
-- multi-device/state 동기화를 위한 선택적 클라우드 동기화
-- API 액세스 제어를 위한 IP allowlist/blocklist
-- 생각하는 예산 관리(passthrough/auto/custom/adaptive)
-- 글로벌 시스템 프롬프트 주입
-- 세션 추적 및 지문 채취
-- 공급자별 프로필을 통한 계정별 강화된 비율 제한
-- 공급자 복원력을 위한 회로 차단기 패턴
-- 뮤텍스 잠금을 통한 천둥 방지 무리 보호
+- 프로바이더, 키, 별칭, 콤보, 설정, 가격의 로컬 영속성(DB 모듈 122개)
+- 사용량/비용 추적 및 요청 로깅
+- 다중 디바이스/상태 동기화를 위한 선택적 클라우드 동기화
+- API 액세스 제어를 위한 IP 허용 목록/차단 목록
+- 사고 예산 관리(passthrough/auto/custom/adaptive)
+- 전역 시스템 프롬프트 주입
+- 세션 추적 및 핑거프린팅
+- 프로바이더별 프로필을 적용한 계정별 향상된 속도 제한
+- 프로바이더 복원력을 위한 회로 차단기 패턴
+- 뮤텍스 잠금을 통한 동시 폭주(thundering herd) 방지
 - 서명 기반 요청 중복 제거 캐시
-- 도메인 레이어: 비용 규칙, 대체 정책, 잠금 정책
-- 컨텍스트 릴레이: 계정 순환 연속성을 위한 세션 핸드오프 요약
-- 도메인 상태 지속성(폴백, 예산, 잠금, 회로 차단기를 위한 SQLite 연속 쓰기 캐시)
+- 도메인 계층: 비용 규칙, 대체 정책, 잠금 정책
+- Context Relay: 계정 순환 연속성을 위한 세션 인계 요약
+- 도메인 상태 영속성(대체, 예산, 잠금, 회로 차단기를 위한 SQLite 쓰기 관통 캐시)
 - 중앙 집중식 요청 평가를 위한 정책 엔진(잠금 → 예산 → 대체)
-- p50/p95/p99 대기 시간 집계를 통한 원격 분석 요청
-- `combo_execution_key` / `combo_step_id` 를 통한 콤보 대상 원격 측정 및 기록 콤보 대상 건강
-- 엔드투엔드 추적을 위한 상관관계 ID (X-Request-Id)
-- API 키당 옵트아웃 기능을 갖춘 규정 준수 감사 로깅
+- p50/p95/p99 지연 시간 집계를 포함한 요청 텔레메트리
+- `combo_execution_key` / `combo_step_id`를 통한 콤보 대상 텔레메트리 및 과거 콤보 대상 상태
+- 엔드투엔드 추적을 위한 상관관계 ID(X-Request-Id)
+- API 키별 옵트아웃을 지원하는 컴플라이언스 감사 로깅
 - LLM 품질 보증을 위한 평가 프레임워크
-- 실시간 공급자 회로 차단기 상태가 포함된 상태 대시보드
-- 3개의 전송 기능이 있는 MCP 서버(110개 도구)(stdio/SSE/Streamable HTTP)
-- 기술과 작업 수명주기를 갖춘 A2A 서버(JSON-RPC 2.0 + SSE)
-- 기억 시스템(추출, 주입, 검색, 요약)
-- 스킬 시스템(레지스트리, 실행자, 샌드박스, 내장 스킬)
-- 인증서 관리 및 DNS 처리 기능을 갖춘 MITM 프록시
-- 프롬프트 주입 가드 미들웨어
-- Caveman, RTK, 스택 파이프라인, 압축 콤보, 언어 팩 및 분석을 포함한 신속한 압축 파이프라인
-- ACP (에이전트 통신 프로토콜) 레지스트리
-- 모듈 OAuth 공급자( `src/lib/oauth/providers/` 아래의 개별 모듈 22개)
-- Uninstall/full-uninstall 스크립트
-- OAuth 환경 복구 조치
-- OpenAI 호환 WS 클라이언트용 WebSocket 브리지(`/v1/ws`)
-- 동기화 토큰 관리(issue/revoke, ETag 버전 구성 번들 다운로드)
-- GLM Thinking(`glmt`) 일류 공급자 사전 설정
-- 하이브리드 토큰 계산(추정 대체 기능이 있는 제공자 측 `/messages/count_tokens` )
-- 모델 별칭 자동 시드(시작 시 30개의 + 교차 프록시 방언 정규화)
-- SSRF 가드, 비공개 URL 차단 및 구성 가능한 재시도를 통한 안전한 아웃바운드 가져오기
-- 구성 가능한 `requestRetry` 및 `maxRetryIntervalSec` 사용한 쿨다운 인식 채팅 재시도
-- 시작 시 Zod 사용한 런타임 환경 검증
-- 페이지 매김, 공급자 CRUD 이벤트 및 SSRF 차단 유효성 검사 로깅을 포함한 규정 준수 감사 v2
+- 실시간 프로바이더 회로 차단기 상태를 제공하는 상태 대시보드
+- 3개 전송 방식을 지원하는 MCP 서버(110개 도구)(stdio/SSE/Streamable HTTP)
+- 스킬 및 작업 수명 주기를 지원하는 A2A 서버(JSON-RPC 2.0 + SSE)
+- 메모리 시스템(추출, 주입, 검색, 요약)
+- 스킬 시스템(레지스트리, 실행기, 샌드박스, 기본 제공 스킬)
+- 인증서 관리 및 DNS 처리를 지원하는 MITM 프록시
+- 프롬프트 인젝션 방어 미들웨어
+- Caveman, RTK, 스택형 파이프라인, 압축 콤보, 언어 팩, 분석 기능을 포함한 프롬프트 압축 파이프라인
+- ACP(Agent Communication Protocol) 레지스트리
+- 모듈식 OAuth 프로바이더(`src/lib/oauth/providers/` 아래의 개별 모듈 22개)
+- 제거/전체 제거 스크립트
+- OAuth 환경 복구 작업
+- OpenAI 호환 WS 클라이언트를 위한 WebSocket 브리지(`/v1/ws`)
+- 동기화 토큰 관리(발급/취소, ETag 버전 관리 구성 번들 다운로드)
+- GLM Thinking(`glmt`)을 기본 제공하는 일급 프로바이더 프리셋
+- 하이브리드 토큰 계산(프로바이더 측 `/messages/count_tokens` 및 추정 기반 대체)
+- 모델 별칭 자동 시딩(시작 시 프록시 간 방언 정규화 30개 이상)
+- SSRF 방어, 비공개 URL 차단, 구성 가능한 재시도를 지원하는 안전한 아웃바운드 fetch
+- 구성 가능한 `requestRetry` 및 `maxRetryIntervalSec`을 지원하는 쿨다운 인식 채팅 재시도
+- 시작 시 Zod를 사용한 런타임 환경 검증
+- 페이지 매김, 프로바이더 CRUD 이벤트, SSRF 차단 검증 로깅을 지원하는 컴플라이언스 감사 v2
 
-기본 런타임 모델:
+주요 런타임 모델:
 
-- `src/app/api/*` 아래의 Next.js 앱 경로는 대시보드 APIs 와 호환성 APIs 모두 구현합니다.
-- `src/sse/*` + `open-sse/*` 의 공유 SSE/routing 코어는 공급자 실행, 변환, 스트리밍, 대체 및 사용을 처리합니다.
+- `src/app/api/*` 아래의 Next.js 앱 라우트가 대시보드 API와 호환성 API를 모두 구현
+- `src/sse/*` + `open-sse/*`의 공유 SSE/라우팅 코어가 프로바이더 실행, 변환, 스트리밍, 대체, 사용량 처리를 담당
 
 ## 참조 다이어그램
 
@@ -507,6 +506,7 @@ FSM 전환은 Auto Combo의 채점에 반영되어 background/automation 작업�
 - 스케줄러 초기화: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
 - 주기적 작업: `src/shared/services/cloudSyncScheduler.ts`
 - 주기적 작업: `src/shared/services/modelSyncScheduler.ts`
+- 주기적 작업 (연결별 옵트인): `src/shared/services/modelHealthCheckScheduler.ts` — 연결의 모델을 테스트하고, 실패한 항목을 자동으로 숨기며, 자체적으로 숨긴 항목만 복원합니다 (`src/lib/db/modelHealthAutoHidden.ts`)
 - 제어 라우트: `src/app/api/sync/cloud/route.ts`
 
 ## 요청 수명 주기 (`/v1/chat/completions`)

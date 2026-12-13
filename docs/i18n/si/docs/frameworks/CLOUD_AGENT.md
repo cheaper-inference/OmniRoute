@@ -4,18 +4,13 @@
 
 ---
 
-> **සත්යයේ මූලාශ්රය:** `src/lib/cloudAgent/` සහ `src/app/api/v1/agents/tasks/`
-> **අවසන් වරට යාවත්කාලීන කළේ:** 2026-06-28 — v3.8.40 (frontmatter නැවුම් කිරීම; cursor-cloud ඇතුළුව agents 4ක්)
+> **සත්‍ය මූලාශ්‍රය:** `src/lib/cloudAgent/` සහ `src/app/api/v1/agents/tasks/`
 
-OmniRoute විසින් තෙවන පාර්ශ්වීය cloud-hosted coding agents (Codex Cloud, Cursor,
-Devin, Jules) දිගු කාලයක් ක්රියාත්මක වන tasks ලෙස සම්බන්ධීකරණය කරයි. එක් එක් agent එක ඒකාකාර interface එකක් පසුපස ආවරණය කර ඇති බැවින්,
-සේවාලාභීන්ට provider-විශේෂිත APIs සමඟ සෘජුව කටයුතු නොකර prompt එකක් + repo URL එකක් ඉදිරිපත් කර ප්රතිඵල ලබාගත හැක.
+OmniRoute තෙවන පාර්ශවීය ක්ලවුඩ් සත්කාරක කේතීකරණ නියෝජිතයන් (Codex Cloud, Cursor, Devin, Jules) දිගුකාලීන කාර්යයන් ලෙස සංවිධානය කරයි. සෑම නියෝජිතයෙක්ම ඒකාකාරී අතුරු මුහුණතක් පිටුපසින් ඔතා ඇති බැවින් සේවාලාභීන්ට කඩිනම් + repo URL ඉදිරිපත් කළ හැකි අතර සැපයුම්කරු-විශේෂිත APIs සමඟ ගනුදෙනු නොකර ප්‍රතිඵල ලබා ගත හැක.
 
-Cloud Agent task එකක් සාමාන්ය chat completion එකක් **නොවේ**. එය මිනිත්තු සිට පැය ගණනක් ගත විය හැකි,
-එහි artifact එක ලෙස Pull Request එකක් නිපදවිය හැකි, සහ පසු විපරම් පණිවිඩ මෙන්ම (සමහර providers තුළ) සැලසුම් අනුමත කිරීමේ ද්වාර සඳහා සහාය දක්වන, කල්පවත්නා බහු-පියවර
-වැඩ ඒකකයකි.
+Cloud Agent කාර්යයක් වේ** නැත** නිතිපතා කතාබස් අවසන් කිරීම. එය කල් පවතින, බහු-පියවර වැඩ ඒකකයක් වන අතර එය මිනිත්තු සිට පැය ගණනක් ගත විය හැක, එහි කෞතුක වස්තුව ලෙස ඇදීමේ ඉල්ලීමක් නිෂ්පාදනය කළ හැකි අතර පසු විපරම් පණිවිඩ සහ (සමහර සපයන්නන් තුළ) අනුමත දොරටු සැලසුම් කිරීමට සහාය වේ.
 
-![Cloud Agent task එකක ජීවන චක්රය](../diagrams/exported/cloud-agent-flow.svg)
+![Cloud Agent task lifecycle](../diagrams/exported/cloud-agent-flow.svg)
 
 > මූලාශ්රය: [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
 

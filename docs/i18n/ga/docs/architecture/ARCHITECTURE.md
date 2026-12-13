@@ -4,82 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
+🌐 **Teangacha:** 🇺🇸 [Béarla](./ARCHITECTURE.md) | 🇪🇹 [Amáiris](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [Araibis](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Asarbaiseáinis](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Bulgáiris](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [Beangáilis](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Boisnis](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Seicis](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Danmhairgis](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Gearmáinis](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Gréigis](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Spáinnis](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Eastóinis](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [Peirsis](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Fionlainnis](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Fraincis](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Gúisearáitis](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hása](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [Eabhrais](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Hiondúis](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Cróitis](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Ungáiris](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Airméinis](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Indinéisis](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Iodáilis](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [Seapáinis](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [Seoirsis](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [Ciméiris](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Cannadais](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [Cóiréis](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Liotuáinis](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Laitvis](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Mailéalaimis](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Maraitis](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Malaeis](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Máltais](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [Burmais](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [Neipeáilis](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Ollainnis](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Ioruais](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Oidia](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Puinseáibis](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipínis](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Polainnis](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Portaingéilis (an Phortaingéil)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Portaingéilis (an Bhrasaíl)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Rómáinis](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Rúisis](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [Siolainnis](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slóvaicis](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Slóivéinis](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Seirbis](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Sualainnis](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Svahaílis](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Tamailis](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Teileagúis](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [Téalainnis](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Tuircis](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Úcráinis](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [Urdais](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Úisbéicis](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Vítneaimis](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Iarúibis](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [Sínis (Shimplithe)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [Sínis (Thraidisiúnta)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
-_Nuashonraithe an uair dheireanach: 2026-06-28_
+## Achoimre Feidhmiúcháin
 
-## Achoimre Fheidhmeach
+Is geata ródaithe agus painéal AI áitiúil é OmniRoute atá tógtha ar Next.js.
+Soláthraíonn sé pointe deiridh aonair atá comhoiriúnach le OpenAI (`/v1/*`) agus rianaíonn sé trácht thar ilsholáthraithe réamhtheachtacha le haistriúchán, aischur, athnuachan comharthaí agus rianú úsáide.
 
-Is geata ródaithe áitiúil AI agus painéal é OmniRoute tógtha ar Next.js. Soláthraíonn sé críochphointe singil OpenAI-comhoiriúnach (`/v1/*`) agus stiúrann sé trácht ar sholáthróirí iolracha in aghaidh an tsrutha le haistriúchán, cúltaca, athnuachan comharthaí agus rianú úsáide.
+Príomhchumais:
 
-Cumais lárnacha:
-
-- Dromchla API -comhoiriúnach le OpenAI do CLI/tools (394 soláthraí, 159 modúl seiceadóir)
-- Request/response aistriúchán thar formáidí soláthraí
-- Cúltaca teaglama samhail (seicheamh ilmhúnlaí)
-- Céimeanna teaglama struchtúrtha (`provider + model + connection`) le hordú ama rite ag `compositeTiers`
-- aisíocaíocht ar leibhéal cuntais (ilchuntas in aghaidh an tsoláthraí)
-- Réamheitilt cuóta agus roghnú cuntais P2C atá feasach ar chuóta sa phríomhchonair chomhrá
-- OAuth + Bainistíocht nasc soláthraí API-eochair (27 modúl soláthraí OAuth )
-- Giniúint leabú trí `/v1/embeddings` (18 soláthraí)
-- Giniúint íomhá trí `/v1/images/generations` (10 soláthraí +, 20 samhail + )
-- Trascríobh fuaime trí `/v1/audio/transcriptions` (18 soláthraí)
+- Dromchla API atá comhoiriúnach le OpenAI do CLI/uirlisí (423 soláthraí, 159 modúl forghníomhaithe)
+- Aistriú iarratas/freagraí idir formáidí soláthraithe
+- Aischur teaglaim samhlacha (seicheamh ilshamhail)
+- Céimeanna struchtúrtha teaglaim (`provider + model + connection`) le hordú rite ama ag `compositeTiers`
+- Aischur ar leibhéal cuntais (ilchuntais in aghaidh an tsoláthraí)
+- Réamhsheiceáil cuóta agus roghnú cuntais P2C a chuireann cuóta san áireamh sa phríomhchosán comhrá
+- Bainistiú nasc soláthraithe OAuth + eochracha API (27 modúl soláthraithe OAuth)
+- Giniúint leabaithe trí `/v1/embeddings` (18 soláthraí)
+- Giniúint íomhánna trí `/v1/images/generations` (10+ soláthraí, 20+ samhail)
+- Tras-scríobh fuaime trí `/v1/audio/transcriptions` (18 soláthraí)
 - Téacs-go-hurlabhra trí `/v1/audio/speech` (24 soláthraí ionsuite)
-- Giniúint físeáin trí `/v1/videos/generations` (ComfyUI + SD WebUI)
+- Giniúint físe trí `/v1/videos/generations` (ComfyUI + SD WebUI)
 - Giniúint ceoil trí `/v1/music/generations` (ComfyUI)
-- Cuardach Gréasáin trí `/v1/search` (20 soláthraí)
+- Cuardach gréasáin trí `/v1/search` (20 soláthraí)
 - Modhnuithe trí `/v1/moderations`
 - Athrangú trí `/v1/rerank`
-- Smaoinigh ar pharsáil chlib (`<think>...</think>`) le haghaidh samhlacha réasúnaíochta
-- Sanitization freagartha le haghaidh comhoiriúnacht dhian OpenAI SDK
-- Normalú róil (córas → forbróir, úsáideoir córas →) le haghaidh comhoiriúnacht tras-soláthraí
-- Comhshó aschuir struchtúrtha ( json_schema → Gemini responseSchema)
-- Marthanacht áitiúil do sholáthraithe, eochracha, ailiasanna, combos, socruithe, praghsáil (modúil 122 DB )
-- Usage/cost rianú agus logáil iarratais
-- Sioncronú scamall roghnach le haghaidh multi-device/state sync
-- IP allowlist/blocklist le haghaidh rialú rochtana API
-- Bainistiú buiséid smaointeoireachta (passthrough/auto/custom/adaptive)
-- Córas domhanda instealladh pras
-- Rianú seisiúin agus méarlorgaireacht
-- Teorainniú ráta feabhsaithe in aghaidh an chuntais le próifílí a bhaineann go sonrach le soláthraí
-- Patrún scoradáin chiorcaid le haghaidh athléimneacht an tsoláthraí
-- Cosaint tréada frith-thundering le glasáil mutex
-- Taisce dídhublála iarratais bunaithe ar shíniú
-- Ciseal an fhearainn: rialacha costais, beartas cúltaca, beartas frithdhúnadh
-- Leaschraolacháin Comhthéacs: achoimrí aistrithe seisiúin le haghaidh leanúnachas uainíochta cuntas
-- Seasmhacht staid an fhearainn ( taisce scríobh-trí SQLite le haghaidh aisíocaíochtaí, buiséid, frithdhúnadh, scoradáin chiorcaid)
-- Inneall beartais le haghaidh meastóireachta ar iarratais láraithe (frithdhúnadh frithdhúnadh → budget → )
-- Iarr teiliméadracht le comhiomlánú latency p50/p95/p99
-- Teiliméadracht sprice teaglama agus spriocshláinte teaglama stairiúil via `combo_execution_key` / `combo_step_id`
-- Comhghaol ID (X-Iarratas-Id) le haghaidh rianú ceann go ceann
-- Logánú iniúchta comhlíonta le díliostáil de réir eochair API
-- Creatlach eval le haghaidh dearbhú cáilíochta LLM
-- Painéal na nIonstraimí sláinte le stádas scoradáin chiorcaid soláthraí fíor-ama
+- Parsáil clibeanna smaointeoireachta (`<think>...</think>`) do shamhlacha réasúnaíochta
+- Sláintíocht freagraí le haghaidh comhoiriúnacht dhian le SDK OpenAI
+- Normalú róil (developer→system, system→user) le haghaidh comhoiriúnacht idir soláthraithe
+- Tiontú aschuir struchtúrtha (json_schema → Gemini responseSchema)
+- Stóráil áitiúil do sholáthraithe, eochracha, ailiasanna, teaglamaí, socruithe agus praghsáil (122 modúl DB)
+- Rianú úsáide/costais agus logáil iarratas
+- Sioncronú roghnach scamall le haghaidh sioncronú ilfheistí/stáit
+- Liosta ceadaithe/liosta blocáilte IP le haghaidh rialú rochtana API
+- Bainistiú buiséid smaointeoireachta (passthrough/uathoibríoch/saincheaptha/oiriúnaitheach)
+- Instealladh leid chórais dhomhanda
+- Rianú seisiún agus méarlorgaireacht
+- Teorannú feabhsaithe ráta in aghaidh an chuntais le próifílí a bhaineann go sonrach le soláthraithe
+- Patrún scoradáin chiorcaid le haghaidh athléimneacht soláthraithe
+- Cosaint ar thaisce iomarcach iarratas le glasáil mutex
+- Taisce dídhúblála iarratas bunaithe ar shíniú
+- Ciseal fearainn: rialacha costais, beartas aischuir, beartas glasála amach
+- Relay Comhthéacs: achoimrí ar aistriú seisiúin le haghaidh leanúnachas rothlú cuntas
+- Buanseasmhacht staid an fhearainn (taisce SQLite write-through le haghaidh aischuir, buiséid, glasálacha amach agus scoradáin chiorcaid)
+- Inneall beartais le haghaidh meastóireacht láraithe iarratas (glasáil amach → buiséad → aischur)
+- Teiliméadracht iarratas le comhiomlánú latency p50/p95/p99
+- Teiliméadracht spriocanna teaglaim agus sláinte stairiúil spriocanna teaglaim trí `combo_execution_key` / `combo_step_id`
+- Aitheantas comhghaolaithe (X-Request-Id) le haghaidh rianú ceann go ceann
+- Logáil iniúchta comhlíonta le rogha an diúltaithe in aghaidh na heochrach API
+- Creat meastóireachta le haghaidh dearbhú cáilíochta LLM
+- Painéal sláinte le stádas fíorama scoradáin chiorcaid na soláthraithe
 - Freastalaí MCP (110 uirlis) le 3 iompar (stdio/SSE/Streamable HTTP)
 - Freastalaí A2A (JSON-RPC 2.0 + SSE) le scileanna agus saolré tascanna
 - Córas cuimhne (eastóscadh, instealladh, aisghabháil, achoimriú)
-- Córas scileanna (clárlann, seiceadóir, bosca gainimh, scileanna ionsuite)
-- MITM seachfhreastalaí le bainistíocht deimhnithe agus láimhseáil DNS
-- Meán-earraí garda instealladh pras
-- Píblíne pras comhbhrú le Caveman, RTK, píblínte cruachta, teaglama comhbhrú, pacáistí teanga, agus anailísíocht
-- ACP (Prótacal Cumarsáide Gníomhaire) clárlann
-- Soláthróirí modúlach OAuth (22 modúl aonair faoi `src/lib/oauth/providers/`)
-- scripteanna Uninstall/full-uninstall
-- gníomh deisiúcháin timpeallacht OAuth
-- droichead WebSocket do chliaint WS atá comhoiriúnach le OpenAI (`/v1/ws`)
-- Bainistíocht comhartha sioncronaithe (issue/revoke, íoslódáil bundle cumraíochta le leagan ETag)
-- GLM Smaointeoireacht (`glmt`) soláthraí den chéad scoth réamhshocraithe
-- Comhaireamh dearbhán hibrideach ( `/messages/count_tokens` taobh an tsoláthraí le haisíoc meastacháin)
-- Uathshíolú ailias samhail (30 + normalú canúint tras-seachfhreastalaí ag am tosaithe)
-- Gabh amach sábháilte le garda SSRF, blocáil príobháideach URL, agus atriail inchumraithe
-- Iarrann comhrá ar an eolas faoi fhuarú arís le `requestRetry` agus `maxRetryIntervalSec` inchumraithe
-- Bailíochtú timpeallacht ama rite le Zod ag am tosaithe
-- Iniúchadh comhlíonta v2 le huimhrigh, imeachtaí an tsoláthraí CRUD, agus logáil bailíochtaithe bactha ag SSRF
+- Córas scileanna (clárlann, forghníomhaí, bosca gainimh, scileanna ionsuite)
+- Seachfhreastalaí MITM le bainistiú deimhnithe agus láimhseáil DNS
+- Meán-earraí cosanta ar instealladh leideanna
+- Píblíne chomhbhrú leideanna le Caveman, RTK, píblínte cruachta, teaglamaí comhbhrúite, pacáistí teanga agus anailísíocht
+- Clárlann ACP (Agent Communication Protocol)
+- Soláthraithe OAuth modúlacha (22 modúl aonair faoi `src/lib/oauth/providers/`)
+- Scripteanna díshuiteála/díshuiteála iomláine
+- Gníomh deisithe timpeallachta OAuth
+- Droichead WebSocket do chliaint WS atá comhoiriúnach le OpenAI (`/v1/ws`)
+- Bainistiú comharthaí sioncronaithe (eisiúint/cúlghairm, íoslódáil beart cumraíochta le leaganú ETag)
+- Réamhshocrú soláthraí GLM Thinking (`glmt`) mar shaoránach den chéad scoth
+- Comhaireamh hibrideach comharthaí (`/messages/count_tokens` ar thaobh an tsoláthraí le haischur meastacháin)
+- Síolú uathoibríoch ailiasanna samhlacha (30+ normalú canúna tras-seachfhreastalaí ag am tosaithe)
+- Fetch sábháilte amach le garda SSRF, blocáil URLanna príobháideacha agus athiarracht inchumraithe
+- Athiarrachtaí comhrá a chuireann tréimhse fhuaraithe san áireamh le `requestRetry` agus `maxRetryIntervalSec` inchumraithe
+- Bailíochtú timpeallachta rite le Zod ag am tosaithe
+- Iniúchadh comhlíonta v2 le leathanachú, imeachtaí CRUD soláthraithe agus logáil bhailíochtaithe blocáilte ag SSRF
 
-Múnla príomhama rite:
+Príomhshamhail rite:
 
-- Cuireann bealaí app Next.js faoi `src/app/api/*` an dá painéal APIs agus comhoiriúnacht APIs i bhfeidhm
-- Láimhseálann croí SSE/routing roinnte i `src/sse/*` + `open-sse/*` feidhmiú, aistriúchán, sruthú, cúl-ais agus úsáid soláthraí
+- Cuireann bealaí aipe Next.js faoi `src/app/api/*` APIanna an phainéil agus APIanna comhoiriúnachta araon i bhfeidhm
+- Láimhseálann croí comhroinnte SSE/ródaithe in `src/sse/*` + `open-sse/*` forghníomhú soláthraithe, aistriúchán, sruthú, aischur agus úsáid
 
 ## Léaráidí Tagartha
 
@@ -511,11 +510,12 @@ Bunachar Sonraí Staide Fearainn (SQLite):
 - Fíordheimhniú croitheadh láimhe WebSocket: `src/lib/ws/handshake.ts` — bailíochtaíonn sé iarratais uasghrádaithe WS trí eochair API nó fianán seisiúin
 - Fíordheimhniú WebSocket beo na deaise: `src/server/ws/liveServer.ts` — glacann an taobhcharr (port `LIVE_WS_PORT`) le fianán seisiúin deaise nó le heochair API Bearer a bhfuil raon feidhme bainistíochta (`manage`/`admin`) aici; diúltaítear d’eochracha tátail amháin. Ní ghlacann a chríochphointe inmheánach foilsitheora `POST /__omniroute_event` ach le piaraí aisbhacála nuair nach bhfuil aon cheanntásc leannlus seachfhreastalaí (`x-forwarded-*`, `x-real-ip`, `forwarded`, `via`) i láthair
 
-## 5) Sioncronú Néalríomhaireachta
+## 5) Sioncronú néil
 
-- Túsú sceidealóra: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
+- Túsú an sceidealóra: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
 - Tasc tréimhsiúil: `src/shared/services/cloudSyncScheduler.ts`
 - Tasc tréimhsiúil: `src/shared/services/modelSyncScheduler.ts`
+- Tasc tréimhsiúil (roghnach in aghaidh na nasc): `src/shared/services/modelHealthCheckScheduler.ts` — déanann sé samhail naisc a thástáil, cuireann sé teipeanna i bhfolach go huathoibríoch agus ní athbhunaíonn sé ach na cinn a chuir sé féin i bhfolach (`src/lib/db/modelHealthAutoHidden.ts`)
 - Bealach rialaithe: `src/app/api/sync/cloud/route.ts`
 
 ## Saolré Iarratais (`/v1/chat/completions`)

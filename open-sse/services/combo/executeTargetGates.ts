@@ -29,7 +29,7 @@ import { evaluateCliproxyPreflightGate } from "../../../src/lib/services/cliprox
 import { lookupPositiveCap } from "./concurrencyCaps.ts";
 import { recordComboDecision } from "./decisionTrace.ts";
 import { recordPersistedSkipBypass } from "../comboMetrics.ts";
-import { getExhaustedTargetSkipReason } from "./comboPredicates.ts";
+import { getRepeatAwareExhaustedSkipReason } from "./comboPredicates.ts";
 import { resolveAndRecordPersistedCooldown } from "./persistedConnectionCooldown.ts";
 import { resolveQuotaExhaustionCutoffForTarget } from "./quotaExhaustionCutoff.ts";
 import type { ProtectedPriorityStopCause } from "./protectedPriorityStopStatus.ts";
@@ -261,8 +261,10 @@ export async function evaluateExecuteTargetGates(opts: {
     }
   }
 
-  const exhaustedSkip = getExhaustedTargetSkipReason(
+  const exhaustedSkip = getRepeatAwareExhaustedSkipReason(
     target,
+    i,
+    state.orderedTargets,
     state.exhaustedProviders,
     state.exhaustedConnections
   );
@@ -372,14 +374,9 @@ export async function evaluateExecuteTargetGates(opts: {
 
   // #21507: Pre-dispatch skip gate when estimated request input tokens exceed target's effective input limit
   if (provider && rawModel && deps.body && typeof deps.body === "object") {
-    const inputCap = resolveInputTokenCapForGate(
-      { provider, model: rawModel },
-      { isCombo: true }
-    );
+    const inputCap = resolveInputTokenCapForGate({ provider, model: rawModel }, { isCombo: true });
     if (typeof inputCap === "number" && inputCap > 0) {
-      const estimatedInputTokens = estimateRequestInputTokens(
-        deps.body as Record<string, unknown>
-      );
+      const estimatedInputTokens = estimateRequestInputTokens(deps.body as Record<string, unknown>);
       if (estimatedInputTokens > inputCap) {
         deps.log.info(
           "COMBO",

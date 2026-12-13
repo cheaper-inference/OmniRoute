@@ -8,6 +8,9 @@
  *   T-011 bypass kill-switch + per-prefix list. Operator must re-confirm
  *   before broadening the LOCAL_ONLY carve-out.
  * - `requireLogin`: dashboard login enforcement toggle.
+ * - `passkeyMode`: `off` (default) / `on` / `only`. `only` disables remote password
+ *   login, so changing it needs the same re-auth. JSON import strips it, which
+ *   keeps a backup from locking the operator into passkey-only.
  * - `newPassword`: password rotation (existing). Handled by the same gate so
  *   the password-verify only fires ONCE per PATCH.
  * - `oidcEnabled` / `oidcDisablePasswordLogin` / `oidcClientSecret`: who may log
@@ -42,6 +45,7 @@ export const SECURITY_IMPACTING_SETTINGS_KEYS = [
   "localOnlyManageScopeBypassEnabled",
   "localOnlyManageScopeBypassPrefixes",
   "requireLogin",
+  "passkeyMode",
   "newPassword",
   "oidcEnabled",
   "oidcDisablePasswordLogin",

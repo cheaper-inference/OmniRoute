@@ -10,7 +10,131 @@
 // hasFreeProviders / freeSearchProviders / freeAudioProviders count PROVIDERS with hasFree, not
 // quota.
 
-import { summarizeFreeTierBudget } from "../../docs/readmeFactsFreeTier.mjs";
+import { formatFreeTierTokens, summarizeFreeTierBudget } from "../../docs/readmeFactsFreeTier.mjs";
+
+// Order follows FreeGate, with the legacy regional eligibility check first.
+const GATE_LABELS = [
+  ["regional-identity", "regional identity"],
+  ["card", "card"],
+  ["deposit", "deposit"],
+  ["kyc", "KYC"],
+  ["phone", "phone"],
+  ["telegram", "Telegram"],
+  ["discord", "Discord"],
+  ["region", "region"],
+  ["invite", "invite"],
+  ["waitlist", "waitlist"],
+];
+const TOS_PRECEDENCE = ["avoid", "caution", "ambiguous", "unknown", "ok"];
+const NO_MONTHLY_TOTAL_ORDER = [
+  "uncapped",
+  "recurring",
+  "credit (rec.)",
+  "signup credit",
+  "keyless",
+];
+
+function monthlyCell({ freeType, records, openRecords, recurringTypes, tokens, caps }) {
+  const recurring = freeType === "recurring";
+  const uncapped = freeType === "uncapped";
+  if ((recurring || uncapped || freeType === "credit (rec.)") && openRecords.length === 0) {
+    const gate = GATE_LABELS.find(([key]) =>
+      records.some(({ eligibilityGate, gates }) => eligibilityGate === key || gates?.includes(key))
+    );
+    if (gate) return `behind a ${gate[1]} check`;
+  }
+  const recurringRecords = openRecords.filter((row) => recurringTypes.has(row.freeType));
+  if (
+    recurring &&
+    recurringRecords.length &&
+    recurringRecords.every(({ tos }) => tos === "avoid")
+  ) {
+    return "not counted (`avoid`)";
+  }
+  if (tokens > 0) {
+    return `~${formatFreeTierTokens(tokens)}${caps ? ` (${caps} per-model caps)` : ""}`;
+  }
+  if (uncapped) return "uncapped\\*";
+  return recurring ? "not counted" : "—";
+}
+
+/** One display row per provider, using the same public pools and credits as the budget card. */
+export function buildFreeTierProviderRows({ catalog, entries, budget }) {
+  const {
+    FREE_MODEL_BUDGETS,
+    grantsFreeAccess,
+    freeTypesInBucket,
+    isCountingGated,
+    isSocialGated,
+  } = catalog;
+  const active = (entries ?? FREE_MODEL_BUDGETS).filter(
+    (row) => row.enabled !== false && grantsFreeAccess(row.freeType)
+  );
+  const byProvider = (row) => row.provider;
+  const pools = Map.groupBy(budget.pools, byProvider);
+  const credits = Map.groupBy(budget.oneTime, byProvider);
+  const recurringTypes = freeTypesInBucket("steady-monthly");
+  recurringTypes.delete("keyless");
+  const displayTypes = [
+    ["recurring", recurringTypes],
+    ["uncapped", freeTypesInBucket("uncapped")],
+    ["credit (rec.)", freeTypesInBucket("recurring-credit")],
+    ["keyless", new Set(["keyless"])],
+    ["signup credit", freeTypesInBucket("one-time-credit")],
+  ];
+
+  const ranked = [];
+  for (const [provider, records] of Map.groupBy(active, byProvider)) {
+    const displayType = displayTypes.find(([, types]) =>
+      records.some((r) => types.has(r.freeType))
+    );
+    if (!displayType) throw new Error(`No free-tier table type for ${provider}`);
+    const [freeType] = displayType;
+    const openRecords = records.filter((row) => !isCountingGated(row) && !isSocialGated(row));
+    const providerPools = pools.get(provider) ?? [];
+    const tokens = providerPools.reduce((sum, pool) => sum + pool.tokens, 0);
+    const caps = providerPools.reduce((sum, pool) => sum + pool.caps, 0);
+    const credit = (credits.get(provider) ?? []).reduce((sum, pool) => sum + pool.v, 0);
+    const realTokensPerMonth = monthlyCell({
+      freeType,
+      records,
+      openRecords,
+      recurringTypes,
+      tokens,
+      caps,
+    });
+    const hasTilde = realTokensPerMonth.startsWith("~");
+    const group = hasTilde ? 0 : NO_MONTHLY_TOTAL_ORDER.indexOf(freeType) + 1;
+    const balance = hasTilde
+      ? tokens
+      : freeType === "uncapped" || freeType === "signup credit"
+        ? credit
+        : 0;
+    ranked.push({
+      group,
+      balance,
+      row: {
+        provider,
+        freeType,
+        realTokensPerMonth,
+        firstMonthCredit: credit > 0 ? formatFreeTierTokens(credit) : "—",
+        tos: TOS_PRECEDENCE.find((verdict) => records.some((row) => row.tos === verdict)),
+        models: String(records.length),
+      },
+    });
+  }
+  return ranked
+    .sort(
+      (a, b) =>
+        a.group - b.group || b.balance - a.balance || compareIds(a.row.provider, b.row.provider)
+    )
+    .map(({ row }) => row);
+}
+
+function compareIds(a, b) {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+}
 
 /**
  * @param {object} o

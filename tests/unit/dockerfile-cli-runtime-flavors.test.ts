@@ -27,10 +27,10 @@ test("Docker-client-free CLI target retains every supported AI CLI", () => {
   for (const cli of ["@openai/codex@", "@anthropic-ai/claude-code@", "droid@", "openclaw@"]) {
     assert.match(core, new RegExp(cli.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   }
-  assert.doesNotMatch(
-    core,
-    /--ignore-scripts/,
-    "native CLI lifecycle scripts must run so Claude Code and OpenClaw are runnable"
+  assert.match(
+    core.replace(/[ \t]*\\\r?\n[ \t]*/g, " "),
+    /^RUN --network=none codex --version && claude --version && droid --version && openclaw --version && qodercli --version$/m,
+    "the common CLI layer must execute every installed launcher offline"
   );
 });
 
