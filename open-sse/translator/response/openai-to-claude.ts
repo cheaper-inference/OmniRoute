@@ -305,10 +305,7 @@ const EARLY_EOF_MESSAGE = "Upstream stream ended without a terminal marker";
 // open blocks and end with an Anthropic `error` event instead of fabricating an
 // `end_turn`. state.upstreamError makes stream.ts record the failure (same
 // contract as the openai→responses flush, #15309).
-function flushTruncatedClaudeStream(state) {
-  if (!state.messageStartSent || state.claudeFinishEmitted || state.upstreamError) return null;
-  state.claudeFinishEmitted = true;
-  const results = [];
+function closeClaudeBlocksForError(state, results) {
   stopThinkingBlock(state, results);
   stopTextBlock(state, results);
   for (const [, toolInfo] of state.toolCalls) {
@@ -316,6 +313,13 @@ function flushTruncatedClaudeStream(state) {
     results.push({ type: "content_block_stop", index: toolInfo.blockIndex });
   }
   flushDeferredThinking(state, results);
+}
+
+function flushTruncatedClaudeStream(state) {
+  if (!state.messageStartSent || state.claudeFinishEmitted || state.upstreamError) return null;
+  state.claudeFinishEmitted = true;
+  const results = [];
+  closeClaudeBlocksForError(state, results);
   state.upstreamError = {
     status: 502,
     type: "server_error",
@@ -811,6 +815,14 @@ export function openaiToClaudeResponse(chunk, state) {
   // for Responses→Claude streams (#5828 regression).
   if (choice.finish_reason && !state.claudeFinishEmitted) {
     if (!hasChunkUsage && !flushingPendingFinish) {
+      if (state.upstreamError && state.deferredClaudeThinking) {
+        // An upstream translator already failed the stream (Responses EOF without a
+        // terminal), so no usage follows and stream.ts aborts after this pass. Release the
+        // held thinking now and leave the terminal to that error.
+        state.claudeFinishEmitted = true;
+        closeClaudeBlocksForError(state, results);
+        return results;
+      }
       state.pendingClaudeFinishChoice = choice;
       return results.length > 0 ? results : null;
     }

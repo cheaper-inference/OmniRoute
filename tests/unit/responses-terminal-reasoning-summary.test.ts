@@ -3,6 +3,7 @@ import test from "node:test";
 import { FORMATS } from "@omniroute/open-sse/translator/formats.ts";
 import { initState, translateResponse } from "@omniroute/open-sse/translator/index.ts";
 import { NON_ANTHROPIC_THINKING_PLACEHOLDER } from "@omniroute/open-sse/utils/reasoningPlaceholder.ts";
+import { isRetainedBudgetExceeded } from "@omniroute/open-sse/utils/streamRetainedBudget.ts";
 import { resetDbInstance } from "@/lib/db/core.ts";
 
 const RECOVERY_FLAG = "TERMINAL_REASONING_RECOVERY_ENABLED";
@@ -412,3 +413,104 @@ for (const tool of [
     assert.equal(events.at(-1)?.type, "message_stop");
   });
 }
+
+const RETAINED_CAP_ENV = "OMNIROUTE_MAX_STREAM_RETAINED_BYTES";
+
+function translateReasoningWithCap(cap: number, events: unknown[]) {
+  const previous = process.env[RETAINED_CAP_ENV];
+  process.env[RETAINED_CAP_ENV] = String(cap);
+  try {
+    const state = initState(FORMATS.OPENAI);
+    const reasoning = events
+      .flatMap((event) => translateResponse(FORMATS.OPENAI_RESPONSES, FORMATS.OPENAI, event, state))
+      .flatMap((chunk) => chunk.choices ?? [])
+      .flatMap((choice) => choice.delta?.reasoning_content ?? []);
+    return { reasoning, exceeded: isRetainedBudgetExceeded(state) };
+  } finally {
+    if (previous === undefined) delete process.env[RETAINED_CAP_ENV];
+    else process.env[RETAINED_CAP_ENV] = previous;
+  }
+}
+
+test("anonymous reasoning past the retained budget does not fail the stream", () => {
+  const parts = ["a", "b", "c"].map((letter) => letter.repeat(1500));
+  assert.deepEqual(
+    translateReasoningWithCap(4096, [
+      ...parts.map((part) => reasoningDelta(part)),
+      reasoningDone(summaryItem(undefined, parts.join(""))),
+    ]),
+    { reasoning: parts, exceeded: false }
+  );
+});
+
+test("an anonymous snapshot is not replayed after its tracking copy was dropped", () => {
+  const first = "a".repeat(3000);
+  const second = "b".repeat(1500);
+  assert.deepEqual(
+    translateReasoningWithCap(4096, [
+      reasoningDelta(first),
+      reasoningDone(summaryItem(undefined, first)),
+      reasoningDelta(second),
+      reasoningDone(summaryItem(undefined, second)),
+      completed(summaryItem("rs_a", first), summaryItem("rs_b", second)),
+    ]),
+    { reasoning: [first, second], exceeded: false }
+  );
+});
+
+test("a named snapshot claims the anonymous run its item started", () => {
+  const events = [
+    reasoningDelta("A"),
+    reasoningDelta("B", "rs_a", 0),
+    reasoningDone(summaryItem("rs_a", "AB"), 0),
+    reasoningDone(summaryItem("rs_b", "A"), 1),
+  ];
+  assert.deepEqual(translateReasoning(events), ["A", "B", "A"]);
+  assert.deepEqual(
+    withRecoveryOff(() => translateReasoning(events)),
+    ["A", "B", "A"]
+  );
+});
+
+test("Claude releases held thinking before an early-EOF error", () => {
+  const state = { ...initState(FORMATS.CLAUDE), requestedThinking: true };
+  const toolItem = {
+    type: "function_call",
+    id: "fc_fixture",
+    call_id: "call_fixture",
+    name: "weather",
+    arguments: "",
+  };
+  const events = [
+    { type: "response.created", response: { id: "resp_fixture", model: "test-model" } },
+    { type: "response.output_item.added", output_index: 0, item: toolItem },
+    {
+      type: "response.function_call_arguments.delta",
+      output_index: 0,
+      item_id: toolItem.id,
+      delta: '{"city":"Paris"}',
+    },
+    reasoningDelta(summaryText, "rs_fixture", 1),
+    null,
+  ].flatMap((event) => translateResponse(FORMATS.OPENAI_RESPONSES, FORMATS.CLAUDE, event, state));
+
+  const blocks = events.filter((event) => event.type.startsWith("content_block_"));
+  assert.deepEqual(
+    blocks.map((event) => [event.type, event.index]),
+    [
+      ["content_block_start", 0],
+      ["content_block_delta", 0],
+      ["content_block_stop", 0],
+      ["content_block_start", 1],
+      ["content_block_delta", 1],
+      ["content_block_stop", 1],
+    ]
+  );
+  assert.equal(blocks[0].content_block.type, "tool_use");
+  assert.deepEqual(blocks[4].delta, { type: "thinking_delta", thinking: summaryText });
+  // The truncated turn stays an error: no successful terminal is fabricated.
+  assert.equal(state.upstreamError?.code, "stream_early_eof");
+  assert.ok(
+    !events.some((event) => event.type === "message_delta" || event.type === "message_stop")
+  );
+});

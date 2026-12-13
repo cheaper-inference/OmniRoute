@@ -1077,8 +1077,11 @@ function recordResponsesReasoningDelta(state, data, text: string) {
   if (itemId || typeof data.output_index === "number") {
     closeAnonymousReasoningRun(state);
     markResponsesReasoningIdentity(state, itemId, data.output_index);
-  } else if (chargeRetained(state, text.length)) {
+  } else if (chargeRetained(state, text.length, { optional: true })) {
     state.anonymousReasoningDelta = (state.anonymousReasoningDelta ?? "") + text;
+  } else {
+    // The delta still reaches the client; only its tracking copy is dropped.
+    state.anonymousReasoningUntracked = true;
   }
 }
 
@@ -1178,7 +1181,11 @@ function recordAnonymousReasoningSnapshot(state, text: string) {
   // completion so identical text can still belong to two different items.
   const snapshots: Map<string, number> = (state.anonymousReasoningSnapshots ??= new Map());
   const count = snapshots.get(text) ?? 0;
-  if (count > 0 || chargeRetained(state, text.length)) snapshots.set(text, count + 1);
+  if (count > 0 || chargeRetained(state, text.length, { optional: true })) {
+    snapshots.set(text, count + 1);
+  } else {
+    state.anonymousReasoningUntracked = true;
+  }
 }
 
 function synthesizeResponsesReasoningSnapshot(
@@ -1198,13 +1205,33 @@ function synthesizeResponsesReasoningSnapshot(
     (itemId && emittedIds?.has(itemId)) ||
     (typeof outputIndex === "number" && emittedIndexes?.has(outputIndex))
   ) {
-    // Learn the other identity now in case a later snapshot rotates or omits one.
-    markResponsesReasoningIdentity(state, itemId, outputIndex);
-    return null;
+    return reconcileStreamedReasoningItem(state, item, itemId, outputIndex, replayableReasoning);
   }
 
   const text = replayableReasoning || getVisibleResponsesReasoningSummaryText(item);
   return recoverUnseenReasoningSnapshot(state, itemId, outputIndex, text, fromCompleted);
+}
+
+// The item already streamed under a known identity.
+function reconcileStreamedReasoningItem(
+  state,
+  item: unknown,
+  itemId: string,
+  outputIndex: unknown,
+  replayableReasoning?: string
+) {
+  // Learn the other identity now in case a later snapshot rotates or omits one.
+  markResponsesReasoningIdentity(state, itemId, outputIndex);
+  // An anonymous delta may have started this item; claim it so another item does not.
+  const text = replayableReasoning || getVisibleResponsesReasoningSummaryText(item);
+  if (text) consumeAnonymousReasoningRun(state, text);
+  return null;
+}
+
+// Untracked anonymous text cannot be matched, so an anonymous snapshot, or any terminal
+// snapshot, may repeat text the client already has.
+function mayRepeatUntrackedReasoning(state, identified: boolean, fromCompleted?: boolean) {
+  return state.anonymousReasoningUntracked === true && (fromCompleted || !identified);
 }
 
 function recoverUnseenReasoningSnapshot(
@@ -1223,11 +1250,10 @@ function recoverUnseenReasoningSnapshot(
   // Without an ID or index, only claim an item whose text matches the streamed
   // prefix. Consume it once without suppressing other items in the same turn.
   const alreadyStreamed = consumeAnonymousReasoningRun(state, text);
-  if (itemId || typeof outputIndex === "number") {
-    markResponsesReasoningIdentity(state, itemId, outputIndex);
-  } else {
-    recordAnonymousReasoningSnapshot(state, text);
-  }
+  const identified = Boolean(itemId) || typeof outputIndex === "number";
+  if (identified) markResponsesReasoningIdentity(state, itemId, outputIndex);
+  if (mayRepeatUntrackedReasoning(state, identified, fromCompleted)) return null;
+  if (!identified) recordAnonymousReasoningSnapshot(state, text);
   return alreadyStreamed ? null : buildResponsesReasoningDeltaChunk(state, text);
 }
 
