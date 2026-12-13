@@ -62,6 +62,7 @@ export function createInitialAddApiKeyFormData({
     ccCompatibleSummarizeThinking: false,
     passthroughModels: false,
     importFreeModelsOnly: false,
+    cacheControlPassthroughEnabled: false,
     commandCodeZdrEnabled: false,
     tunnelId: "",
     runtimeKey: "",
