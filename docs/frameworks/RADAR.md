@@ -11,6 +11,11 @@ lastUpdated: 2026-09-01
 > 2026-09-01 against the intentionally private Radar server at exact revision
 > `main@dce70f004364912f3f144cdb69f4cbcde16093ed`. That implementation is not distributed in
 > this OSS repository; hosted availability remains a separate operational state.
+>
+> **Public page:** [radar.omniroute.online](https://radar.omniroute.online/) shows the live
+> catalog in English, with the full table at
+> [radar.omniroute.online/catalogo](https://radar.omniroute.online/catalogo). The Portuguese
+> page is [radar.omniroute.online/pt-br/](https://radar.omniroute.online/pt-br/).
 
 Radar is an **optional add-on** that overlays a signed, freshly-curated free-model
 catalog on top of the release baseline (`FREE_MODEL_BUDGETS` in

@@ -1,8 +1,11 @@
 import { spawnSync as nodeSpawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { resolveLocalBinEntry } from "./buildToolRunner.mjs";
+import { trimStoreBundle } from "./electronStoreBundleTrim.mjs";
 
 const ELECTRON_DIR = fileURLToPath(new URL("../../electron/", import.meta.url));
+const STAGING_DIR = fileURLToPath(new URL("../../.build/electron-standalone", import.meta.url));
+const STORE_TARGET = Object.freeze({ platform: "win32", arch: "x64" });
 const STORE_IDENTITY_OPTIONS = [
   ["MSSTORE_IDENTITY_NAME", "identityName"],
   ["MSSTORE_PUBLISHER", "publisher"],
@@ -20,10 +23,12 @@ export function buildStoreArgs(env = process.env) {
   return [
     "--win",
     "appx",
-    "--x64",
+    `--${STORE_TARGET.arch}`,
     "--publish",
     "never",
     "-c.directories.output=../.build/electron-store",
+    "-c.electronLanguages=en-US",
+    "-c.electronLanguages=pt-BR",
     ...STORE_IDENTITY_OPTIONS.map(([name, option]) => `-c.appx.${option}=${env[name].trim()}`),
   ];
 }
@@ -34,7 +39,7 @@ export function buildStorePackage(deps = {}) {
   const spawnSync = deps.spawnSync ?? nodeSpawnSync;
   const execPath = deps.execPath ?? process.execPath;
   const args = buildStoreArgs(env);
-  if (platform !== "win32") {
+  if (platform !== STORE_TARGET.platform) {
     throw new Error("Microsoft Store packages must be built on Windows.");
   }
   const resolveBuilder = deps.resolveBuilder ?? resolveLocalBinEntry;
@@ -47,10 +52,21 @@ export function buildStorePackage(deps = {}) {
   const options = { cwd: ELECTRON_DIR, stdio: "inherit" };
   const prepared = spawnSync(execPath, [prepareBundle], {
     ...options,
-    env: { ...env, ELECTRON_TARGET_PLATFORM: "win32", ELECTRON_TARGET_ARCHS: "x64" },
+    env: {
+      ...env,
+      ELECTRON_TARGET_PLATFORM: STORE_TARGET.platform,
+      ELECTRON_TARGET_ARCHS: STORE_TARGET.arch,
+    },
   });
   if (prepared.error) throw prepared.error;
   if (prepared.status !== 0) return prepared.status ?? 1;
+
+  const trimBundle = deps.trimBundle ?? trimStoreBundle;
+  for (const [group, { removedFiles, removedBytes }] of Object.entries(
+    trimBundle(STAGING_DIR, STORE_TARGET)
+  )) {
+    console.log(`[electron-store] ${group}: removed ${removedFiles} files (${removedBytes} bytes)`);
+  }
 
   const packaged = spawnSync(execPath, [builder, ...args], options);
   if (packaged.error) throw packaged.error;
