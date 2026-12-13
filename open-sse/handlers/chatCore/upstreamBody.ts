@@ -461,7 +461,7 @@ function hasClaudeOutputEffort(body?: Body): boolean {
   return (body?.output_config as Body | undefined)?.effort !== undefined;
 }
 
-function applyClaudeDefaultThinking(body: Body, effortBody: Body, model: string): void {
+function applyClaudeEffortThinking(body: Body, effortBody: Body, model: string): void {
   const toolChoice = body.tool_choice;
   const choiceType = (toolChoice as Body | undefined)?.type;
   if (toolChoice === "any" || choiceType === "any" || choiceType === "tool") return;
@@ -481,7 +481,7 @@ function applyClaudeDefaultThinking(body: Body, effortBody: Body, model: string)
   delete body.temperature;
 }
 
-function canDefaultCheaperInferenceThinking(
+function canApplyCheaperInferenceVariantThinking(
   { provider, targetFormat, translatedBody, rawBody }: PrepareUpstreamBodyOptions,
   hadExplicitReasoning: boolean
 ): boolean {
@@ -495,22 +495,19 @@ function canDefaultCheaperInferenceThinking(
   );
 }
 
-function maybeApplyCheaperInferenceDefaultThinking(
+function maybeApplyCheaperInferenceVariantThinking(
   body: Body,
   opts: PrepareUpstreamBodyOptions,
-  shouldDefaultThinking: boolean
+  canApplyVariantThinking: boolean
 ): void {
-  if (!shouldDefaultThinking) return;
+  if (!canApplyVariantThinking) return;
 
-  const { modelToCall } = opts;
-  const isOriginModel = modelToCall === opts.originModel;
-  const effortBody = applyDefaultReasoningEffort<Body>(
-    {},
-    modelToCall,
-    isOriginModel ? opts.resolvedThinkingEffort : undefined,
-    isOriginModel ? opts.defaultThinkingEffort : undefined
-  );
-  applyClaudeDefaultThinking(body, effortBody, modelToCall);
+  // Only the effort an effort-variant id (`<model>-high`) resolved to becomes thinking: it
+  // is the client's explicit choice. Catalog and model-spec default efforts add no thinking,
+  // as for every other provider that receives Claude-format requests.
+  const { modelToCall, resolvedThinkingEffort } = opts;
+  if (modelToCall !== opts.originModel || !resolvedThinkingEffort) return;
+  applyClaudeEffortThinking(body, { reasoning_effort: resolvedThinkingEffort }, modelToCall);
 }
 
 function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
@@ -533,7 +530,10 @@ function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
       typeof templateKwargs?.enable_thinking === "boolean");
   const hadExplicitReasoning =
     hasExplicitReasoningField(translatedBody) || hasExplicitTemplateReasoning;
-  const shouldDefaultThinking = canDefaultCheaperInferenceThinking(opts, hadExplicitReasoning);
+  const canApplyVariantThinking = canApplyCheaperInferenceVariantThinking(
+    opts,
+    hadExplicitReasoning
+  );
   // Codex's Responses transform normalizes input into new item records before
   // mutation and independently copies its mutable tools/reasoning fields.
   // Keep the potentially huge input history shared until that boundary: the
@@ -545,7 +545,7 @@ function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
       : structuredClone(translatedBody);
   let bodyToSend: Body = { ...attemptSource, model: modelToCall };
   bodyToSend = normalizeThinkingForModel(bodyToSend, modelToCall);
-  maybeApplyCheaperInferenceDefaultThinking(bodyToSend, opts, shouldDefaultThinking);
+  maybeApplyCheaperInferenceVariantThinking(bodyToSend, opts, canApplyVariantThinking);
   bodyToSend = normalizeClaudeAdaptiveThinking(bodyToSend, modelToCall);
   bodyToSend = normalizeClaudeDisabledThinkingEffort(bodyToSend, modelToCall, provider);
   bodyToSend = normalizeClaudeHaikuConstraints(bodyToSend, modelToCall);

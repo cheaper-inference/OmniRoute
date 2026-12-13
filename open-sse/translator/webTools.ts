@@ -6,13 +6,14 @@
 // contract on the request side, and (b) parse the upstream `<tool>{...}</tool>` text
 // back into OpenAI `tool_calls` on the response side. (#2820)
 
+import { randomBytes } from "node:crypto";
+import { findTagBlocks } from "../utils/tagBlocks.ts";
+
 export interface OpenAIToolCall {
   id: string;
   type: "function";
   function: { name: string; arguments: string };
 }
-
-import { findTagBlocks } from "../utils/tagBlocks.ts";
 
 interface OpenAIToolDef {
   type?: string;
@@ -44,20 +45,34 @@ const TOOL_CALL_CLOSE_RE = /<\/tool_call>/g;
 const DSML_INVOKE_RE =
   /<(?<dsml>｜｜DSML｜｜|\|DSML\|)\s*invoke\s+name=["']([^"']+)["']\s*>([\s\S]*?)<\/\k<dsml>\s*invoke\s*>/g;
 
-function normalizeDsmlToolCalls(text: string): string {
+// A DSML `<parameter>` marked `string="true"` (any case, either quote style) carries a literal
+// string, so its value must not go through JSON.parse; the streaming reader
+// (open-sse/utils/deepseekDsmlStream.ts) already reads it this way.
+const DSML_STRING_ATTRIBUTE_RE = /(?:^|[\s"'])string\s*=\s*(["'])true\1/i;
+
+export function isDsmlStringParameter(attributes: string): boolean {
+  return DSML_STRING_ATTRIBUTE_RE.test(attributes);
+}
+
+export function normalizeDsmlToolCalls(text: string): string {
   DSML_INVOKE_RE.lastIndex = 0;
   return text
     .replace(DSML_INVOKE_RE, (_match, _dsml: string, name: string, body: string) => {
       const parameters: Record<string, unknown> = {};
       const parameterRe =
-        /<(?:｜｜DSML｜｜|\|DSML\|)\s*parameter\s+name=["']([^"']+)["'][^>]*>([\s\S]*?)(?:<\/?(?:｜｜DSML｜｜|\|DSML\|)\s*parameter\s*>|(?=<(?:｜｜DSML｜｜|\|DSML\|)\s*parameter\s+name=|<\/(?:｜｜DSML｜｜|\|DSML\|)\s*invoke\s*>))/g;
+        /<(?:｜｜DSML｜｜|\|DSML\|)\s*parameter\s+name=["']([^"']+)["']([^>]*)>([\s\S]*?)(?:<\/?(?:｜｜DSML｜｜|\|DSML\|)\s*parameter\s*>|(?=<(?:｜｜DSML｜｜|\|DSML\|)\s*parameter\s+name=|<\/(?:｜｜DSML｜｜|\|DSML\|)\s*invoke\s*>))/g;
       let parameter: RegExpExecArray | null;
       while ((parameter = parameterRe.exec(body)) !== null) {
-        const raw = parameter[2].trim();
+        const [, parameterName, attributes, value] = parameter;
+        const raw = value.trim();
+        if (isDsmlStringParameter(attributes)) {
+          parameters[parameterName] = raw;
+          continue;
+        }
         try {
-          parameters[parameter[1]] = JSON.parse(raw);
+          parameters[parameterName] = JSON.parse(raw);
         } catch {
-          parameters[parameter[1]] = raw;
+          parameters[parameterName] = raw;
         }
       }
       if (Object.keys(parameters).length === 0) {
@@ -95,7 +110,7 @@ export function getToolNonce(tools: unknown): string {
   if (!Array.isArray(tools) || tools.length === 0) return "";
   let nonce = toolNonceMap.get(tools);
   if (!nonce) {
-    nonce = Math.random().toString(36).slice(2, 10);
+    nonce = `n${randomBytes(6).toString("hex")}`;
     toolNonceMap.set(tools, nonce);
     recentToolNonces.push(nonce);
     if (recentToolNonces.length > RECENT_TOOL_NONCE_LIMIT) recentToolNonces.shift();

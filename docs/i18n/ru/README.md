@@ -1408,7 +1408,7 @@ podman compose --profile base up -d --build
   <tr><td nowrap><b>Среда выполнения</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x начиная с 22.22.2 и 24.x–26.x). Bun 1.4.2 закреплён только для запуска нескольких скриптов сборки и резервного пути совместимости; это неподдерживаемая среда выполнения</td></tr>
   <tr><td nowrap><b>Язык</b></td><td>TypeScript 6 для приложения и потокового движка (<code>src/</code> и <code>open-sse/</code>); CLI <code>omniroute</code> в <code>bin/</code> — JavaScript в формате ES-модулей</td></tr>
   <tr><td nowrap><b>Фреймворк</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 с вендорной версией Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>База данных</b></td><td>SQLite с журналированием WAL через better-sqlite3 и цепочкой резервного выбора драйверов — 178 модулей в <code>src/lib/db/</code>, 269 миграций</td></tr>
+  <tr><td nowrap><b>База данных</b></td><td>SQLite с журналированием WAL через better-sqlite3 и цепочкой резервного выбора драйверов — 178 модулей в <code>src/lib/db/</code>, 271 миграций</td></tr>
   <tr><td nowrap><b>Память</b></td><td>Полнотекстовый поиск SQLite FTS5 + векторные эмбеддинги с квантованием int8 и типизированным затуханием; опционально Qdrant</td></tr>
   <tr><td nowrap><b>Схемы</b></td><td>Zod 4 — контракты API и валидация входных и выходных данных инструментов MCP</td></tr>
   <tr><td nowrap><b>Протоколы</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 инструментов) + A2A v0.3 (JSON-RPC 2.0 + SSE) с совместимостью клиента с A2A v1.0</td></tr>
