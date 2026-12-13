@@ -7,7 +7,6 @@ lastUpdated: 2026-06-28
 # Webhooks
 
 > **Source of truth:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
-> **Last updated:** 2026-06-28 — v3.8.40
 
 OmniRoute can fire HTTP webhooks on platform events. Use them to integrate with
 Slack, PagerDuty, Datadog, internal alerting services, or any HTTP receiver.
@@ -18,7 +17,7 @@ keep failing.
 
 ## Supported Events
 
-The `WebhookEvent` type (`src/lib/webhooks/eventDescriptions.ts`, consumed by `src/lib/webhookDispatcher.ts`) currently models eight events:
+The `WebhookEvent` type (`src/lib/webhooks/eventDescriptions.ts`) defines the supported events:
 
 | Event                     | Fires when                                                                               |
 | ------------------------- | ---------------------------------------------------------------------------------------- |
@@ -29,10 +28,13 @@ The `WebhookEvent` type (`src/lib/webhooks/eventDescriptions.ts`, consumed by `s
 | `proxy.pool.exhausted`    | Every member of a proxy pool scope is set aside                                          |
 | `provider.reset_redeemed` | Auto-apply banked resets redeemed a reset credit or the Claude weekly session reset      |
 | `provider.exhausted`      | Every account of a provider is cooling down (at most once per provider every 10 minutes) |
+| `token.refresh_failed`    | An OAuth token refresh fails for a provider connection (explicit subscription required)  |
 | `test.ping`               | Synthetic event used by the test endpoint                                                |
 
-Subscriptions accept the literal `"*"` to receive every event. Unknown event
-names in `events` are ignored at dispatch time.
+Subscriptions accept `"*"` for standard events. Add `"token.refresh_failed"`
+explicitly to receive OAuth refresh alerts, including when subscribing with `"*"`.
+Refresh alerts carry the provider, connection ID and fixed `refresh_failed`
+classification. Credentials and upstream error details are excluded.
 
 > Note: the dispatcher API is wired, but production call sites for some of the
 > non-`test.ping` events are still landing. Check `grep dispatchEvent` to see
@@ -42,21 +44,17 @@ names in `events` are ignored at dispatch time.
 
 ```
 Caller (handler, service, monitor)
-  dispatchEvent(event, data)            [src/lib/webhookDispatcher.ts]
-    -> getEnabledWebhooks()             [src/lib/db/webhooks.ts]
-    -> filter by webhook.events
-    -> for each match (in parallel):
-       deliverWebhook(url, payload, secret)
-         build payload { event, timestamp, data }
-         sign body with HMAC-SHA256 (if secret present)
-         POST with 10s timeout
-         retry up to 3 times on 5xx / network error
-       recordWebhookDelivery(id, status, success)
-    -> disableWebhooksWithHighFailures(10)
+  notifyWebhookEvent(event, data)       [src/lib/webhookDispatcher.ts]
+    -> enqueue matching enabled subscriptions in SQLite
+    -> worker claims due deliveries     [src/lib/webhooks/webhookQueue.ts]
+    -> POST with 10s timeout, signing custom payloads as configured
+    -> schedule retry or record final result and update failure count
 ```
 
-Dispatch is fire-and-forget for the caller: `Promise.allSettled` swallows
-per-webhook errors so one bad receiver cannot block the others.
+The worker starts with the Node.js server and resumes pending deliveries after
+restart. Each queued delivery carries the same `X-Webhook-Id` on all attempts.
+A restart after the receiver accepts the request and before SQLite records the
+result can cause a duplicate. Receivers can use the ID to deduplicate.
 
 ## HMAC Signing
 
@@ -93,19 +91,18 @@ Always verify against the **raw** request body, before any JSON parsing.
 
 ## Retry & Failure Policy
 
-`deliverWebhook(url, payload, secret, maxRetries = 3)`:
+Queued deliveries use the following policy:
 
 - 10 second timeout per attempt (`AbortController`).
 - HTTP 2xx counts as success.
-- HTTP 3xx/4xx counts as a non-retryable final status — recorded as delivered
-  with `success = res.ok`.
+- HTTP 4xx and blocked destinations fail without retry. Redirects are checked
+  by the outbound URL guard at each hop.
 - HTTP 5xx and network errors are retried with exponential backoff:
   `2^attempt * 1000 ms` (1s, 2s, 4s).
-- After `maxRetries`, the delivery is recorded as failed.
+- After four attempts, the delivery is recorded as failed.
 - Each delivery updates `last_triggered_at`, `last_status`, and either resets
   or increments `failure_count`.
-- The dispatcher calls `disableWebhooksWithHighFailures(10)` after each fan-out,
-  so any webhook with `failure_count >= 10` is automatically disabled.
+- A webhook with `failure_count >= 10` is automatically disabled.
 
 ## Database
 
@@ -125,10 +122,11 @@ Table `webhooks` (migration `011_webhooks.sql`):
 | `failure_count`     | INT     | Resets to 0 on success, +1 on failure         |
 
 Delivery history is persisted in the dedicated `webhook_deliveries` table
-(migration `069_webhook_deliveries.sql`, written via
-`src/lib/db/webhookDeliveries.ts::insertDelivery` on every attempt), in addition
-to the aggregate counters on the `webhooks` row. Kind metadata (Slack / Discord /
-Telegram / custom payload transformers) was added by `070_webhooks_kind_metadata.sql`.
+(migration `069_webhook_deliveries.sql`) when a delivery reaches a final
+outcome, in addition to the aggregate counters on the `webhooks` row. The
+`webhook_delivery_queue` table stores pending payloads, attempt counts and
+retry schedules until completion. Kind metadata (Slack / Discord / Telegram /
+custom payload transformers) was added by `070_webhooks_kind_metadata.sql`.
 
 ## REST API
 
