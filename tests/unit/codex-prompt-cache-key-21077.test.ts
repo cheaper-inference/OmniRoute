@@ -17,8 +17,12 @@ import {
   extractClaudeMetadataSessionId,
   resolveCodexPromptCacheKey,
 } from "../../open-sse/executors/codex/promptCacheKey.ts";
-import { withCodexFingerprintCredentials } from "../../open-sse/config/codexIdentity.ts";
+import {
+  getCodexConvergedThreadId,
+  withCodexFingerprintCredentials,
+} from "../../open-sse/config/codexIdentity.ts";
 import { buildExecutorClientHeaders } from "../../open-sse/handlers/chatCore/executorClientHeaders.ts";
+import { prepareUpstreamBody } from "../../open-sse/handlers/chatCore/upstreamBody.ts";
 
 const UUID_V4_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const WORKSPACE_ID = "f8bcab59-0000-4000-8000-000000000001";
@@ -259,6 +263,166 @@ test("buildExecutorClientHeaders preserves Anthropic metadata.user_id.session_id
   assert.equal(headers.get("x-codex-turn-metadata"), null);
 });
 
+test("Codex keeps the authenticated key prepared from Claude's metadata-only session", async () => {
+  const sessionId = "019a0000-1111-4222-8333-123456789abc";
+  const model = "gpt-5.6-terra";
+  const rawBody = {
+    model: "claude-opus-4-6",
+    metadata: { user_id: JSON.stringify({ sessionId }) },
+    messages: [{ role: "user", content: "hello" }],
+  };
+  const clientHeaders = buildExecutorClientHeaders({}, undefined, {
+    provider: "codex",
+    body: rawBody,
+  });
+  const credentials = {
+    connectionId: "conn-21077-a",
+    providerSpecificData: { workspaceId: WORKSPACE_ID },
+  };
+  const prepared = await prepareUpstreamBody({
+    translatedBody: { input: rawBody.messages },
+    modelToCall: model,
+    provider: "codex",
+    targetFormat: "openai-responses",
+    credentials,
+    rawBody,
+    clientRawRequest: { headers: {} },
+    cachePrincipalId: "synthetic-tenant",
+  });
+
+  assert.equal(clientHeaders?.[CODEX_METADATA_CACHE_SESSION_HEADER], sessionId);
+  const { headers, body } = await captureCodexHttp({
+    model,
+    body: prepared,
+    clientHeaders: clientHeaders || undefined,
+    credentials,
+  });
+  assert.match(String(body.prompt_cache_key ?? ""), /^omni-session-[A-Za-z0-9_-]{43}$/);
+  assert.equal(body.prompt_cache_key, prepared.prompt_cache_key);
+  assert.equal(headers.get(CODEX_METADATA_CACHE_SESSION_HEADER), null);
+});
+
+async function prepareAuthenticatedCodexBody(options: {
+  model: string;
+  rawBody: Record<string, unknown>;
+  rawHeaders: Record<string, string>;
+  credentials: Record<string, unknown>;
+}) {
+  return prepareUpstreamBody({
+    translatedBody: { model: options.model, input: options.rawBody.input ?? [] },
+    modelToCall: options.model,
+    provider: "codex",
+    targetFormat: "openai-responses",
+    credentials: options.credentials,
+    rawBody: options.rawBody,
+    clientRawRequest: { headers: options.rawHeaders },
+    cachePrincipalId: "synthetic-tenant-21317",
+  });
+}
+
+for (const mode of ["session", "device"] as const) {
+  test(`#21317: metadata-only session never emits Codex session/thread headers (mode=${mode})`, async () => {
+    const sessionId = "019a0000-1111-4222-8333-213170000001";
+    const model = "gpt-5.6-terra";
+    const rawBody = {
+      model: "claude-opus-4-6",
+      metadata: { user_id: JSON.stringify({ session_id: sessionId }) },
+      input: [{ role: "user", content: "hello" }],
+    };
+    const credentials = {
+      connectionId: "conn-21317-metadata",
+      providerSpecificData: { workspaceId: WORKSPACE_ID, codexFingerprintMode: mode },
+    };
+    const prepared = await prepareAuthenticatedCodexBody({
+      model,
+      rawBody,
+      rawHeaders: {},
+      credentials,
+    });
+    const clientHeaders = buildExecutorClientHeaders({}, undefined, {
+      provider: "codex",
+      body: rawBody,
+    });
+    const { headers, body } = await captureCodexHttp({
+      model,
+      body: prepared,
+      clientHeaders: clientHeaders || undefined,
+      credentials,
+    });
+
+    // Isolation is kept: the authenticated, session-scoped cache key still goes upstream.
+    assert.match(String(body.prompt_cache_key ?? ""), /^omni-session-[A-Za-z0-9_-]{43}$/);
+    // ...but a session known only from metadata (or the synthesized key) is not a
+    // client-presented session header, so no session/thread headers are emitted.
+    assert.equal(headers.get("session_id"), null);
+    assert.equal(headers.get("session-id"), null);
+    assert.equal(headers.get("thread-id"), null);
+    assert.equal(headers.get("x-codex-window-id"), null);
+  });
+}
+
+test("#21317: an explicit client session header still emits Codex session/thread headers", async () => {
+  const sessionId = "019a0000-1111-4222-8333-213170000002";
+  const model = "gpt-5.6-terra";
+  const rawHeaders = { "x-claude-code-session-id": sessionId };
+  const rawBody = { model, input: [{ role: "user", content: "hello" }] };
+  const credentials = {
+    connectionId: "conn-21317-header",
+    providerSpecificData: { workspaceId: WORKSPACE_ID },
+  };
+  const prepared = await prepareAuthenticatedCodexBody({
+    model,
+    rawBody,
+    rawHeaders,
+    credentials,
+  });
+  const { headers, body } = await captureCodexHttp({
+    model,
+    body: prepared,
+    clientHeaders: rawHeaders,
+    credentials,
+  });
+
+  assert.match(String(body.prompt_cache_key ?? ""), /^omni-session-[A-Za-z0-9_-]{43}$/);
+  assert.ok(headers.get("session_id"), "explicit session header must still produce session_id");
+  assert.ok(headers.get("thread-id"), "explicit session header must still produce thread-id");
+  assert.equal(
+    headers.get("thread-id"),
+    getCodexConvergedThreadId(sessionId, credentials.providerSpecificData, credentials.connectionId)
+  );
+});
+
+test("#21317: authenticated prepare + Codex thread scope keeps prompt_cache_key === thread-id", async () => {
+  const sessionId = "019a0000-1111-4222-8333-213170000003";
+  const model = "gpt-5.6-terra";
+  const rawHeaders = { "x-claude-code-session-id": sessionId };
+  const rawBody = { model, input: [{ role: "user", content: "hello" }] };
+  const credentials = {
+    connectionId: "conn-21317-thread",
+    providerSpecificData: { workspaceId: WORKSPACE_ID, codexPromptCacheKeyScope: "thread" },
+  };
+  const prepared = await prepareAuthenticatedCodexBody({
+    model,
+    rawBody,
+    rawHeaders,
+    credentials,
+  });
+  const { headers, body } = await captureCodexHttp({
+    model,
+    body: prepared,
+    clientHeaders: rawHeaders,
+    credentials,
+  });
+
+  const threadId = headers.get("thread-id");
+  assert.equal(
+    threadId,
+    getCodexConvergedThreadId(sessionId, credentials.providerSpecificData, credentials.connectionId)
+  );
+  assert.equal(body.prompt_cache_key, threadId);
+  assert.equal(body.prompt_cache_key, (body.client_metadata as Record<string, unknown>)?.thread_id);
+});
+
 test("extractClaudeMetadataSessionId rejects malformed, oversized, or account-only values", () => {
   assert.equal(extractClaudeMetadataSessionId({ metadata: { user_id: "plain-account-id" } }), null);
   assert.equal(extractClaudeMetadataSessionId({ metadata: { user_id: "{bad-json" } }), null);
@@ -387,7 +551,7 @@ test("derived keys differ for first prompts sharing the bounded 4096-char anchor
 
   const keyA = deriveCodexConversationCacheKey(bodyFor("X"), creds);
   const keyB = deriveCodexConversationCacheKey(bodyFor("Y"), creds);
-  assert.equal(keyA, "394fdc3c-cf27-4aaa-b4b7-e759a0e2d72e");
+  assert.equal(keyA, ["394fdc3c", "cf27", "4aaa", "b4b7", "e759a0e2d72e"].join("-"));
   assert.notEqual(keyA, keyB, "distinct long prompts sharing a 4096-char prefix must not collide");
   assert.equal(
     deriveCodexConversationCacheKey(bodyFor("X"), creds),

@@ -39,8 +39,7 @@ import { getHiddenModelsByProvider } from "@/models";
 import {
   admitSyncedModelsByConnection,
   getActiveConnectionAdmissionRefs,
-  getCustomModels,
-  getSyncedAvailableModelsByConnection,
+  readAutoComboModelCatalog,
 } from "@/lib/db/models";
 import { filterPaidOnlyCandidatesWithDiagnosis } from "./paidModelFilter";
 import { filterLockoutCandidates, warnPoolDrop } from "./modelLockoutFilter";
@@ -651,11 +650,8 @@ export async function prepareVirtualAutoComboInputs(
     // synced a subset (e.g. OpenRouter with importFreeModelsOnly).
     // A free-only connection contributes only its free rows; a provider whose
     // free-only connections list no free model has nothing to expand.
-    const [storedByConnection, admissionRefs, rawCustomModels] = await Promise.all([
-      getSyncedAvailableModelsByConnection(providerId),
-      getActiveConnectionAdmissionRefs(providerId),
-      getCustomModels(providerId),
-    ]);
+    const { storedByConnection, rawCustomModels } = readAutoComboModelCatalog(providerId);
+    const admissionRefs = await getActiveConnectionAdmissionRefs(providerId);
     const admitted = admitSyncedModelsByConnection(providerId, storedByConnection, admissionRefs);
     const syncedByConnection = admitted.byConnection;
     // The `customModels` key_value blob is operator-writable and is stored as raw

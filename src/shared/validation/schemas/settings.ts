@@ -289,6 +289,7 @@ export const updateResilienceSchema = z
             providerConcurrency: z.number().int().min(0).max(100_000).optional(),
             defaultConnectionConcurrency: z.number().int().min(1).max(10_000).optional(),
             rateLimitCooldownSeconds: z.number().int().min(1).max(21_600).optional(),
+            retryAfterHeaderMaxSeconds: z.number().int().min(1).max(2_592_000).optional(),
           })
           .strict()
       )

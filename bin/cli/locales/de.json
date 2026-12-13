@@ -13,7 +13,8 @@
     "cancelled": "Abgebrochen.",
     "jsonOpt": "Ausgabe als JSON",
     "yesOpt": "Bestätigung überspringen",
-    "positiveIntegerRequired": "Der Grenzwert muss eine positive ganze Zahl sein."
+    "positiveIntegerRequired": "Der Grenzwert muss eine positive ganze Zahl sein.",
+    "starHint": "★ OmniRoute ist kostenlos. Wenn es geholfen hat, hilft ein Stern anderen, es zu finden: {url}"
   },
   "setup": {
     "title": "OmniRoute-Einrichtung",
@@ -185,6 +186,18 @@
       "provider": "Nach Anbieter-ID filtern",
       "check": "Anzeigen, ob Kontingent für eine neue Anfrage verfügbar ist"
     },
+    "agy": {
+      "description": "Kontingent für das lokal angemeldete Antigravity- CLI Konto anzeigen",
+      "json": "Schreiben Sie die native Quotenantwort als JSON",
+      "error": {
+        "output": "Die Verwendung von Antigravity unterstützt Text und JSON. Verwenden Sie --output json für JSON.",
+        "timeout_value": "Für die Nutzung der Antigravitation ist ein positiver --timeout in Millisekunden erforderlich.",
+        "not_found": "Antigravity CLI (agy) wurde auf PATH nicht gefunden. Installieren Sie es bei https://antigravity.google/docs/cli/tutorial",
+        "timeout": "Zeitüberschreitung bei der Antigravitationskontingentsuche.",
+        "execution": "AGY-Nutzung konnte nicht ausgeführt werden. {message}",
+        "signal": "Die Nutzung von agy wurde durch {signal} unterbrochen."
+      }
+    },
     "logs": {
       "description": "Protokolle der Anfrageaufrufe anzeigen",
       "limit": "Anzahl der zurückzugebenden Protokolleinträge (Standard: 100)",
@@ -287,6 +300,7 @@
     "retentionOpt": "Nur die letzten N Sicherungen aufbewahren",
     "passphrasePrompt": "Verschlüsselungspassphrase:",
     "noPassphrase": "Für eine verschlüsselte Sicherung ist eine Passphrase erforderlich.",
+    "restoreDecryptFailed": "Backup {name} konnte nicht entschlüsselt werden (falsche Passphrase oder beschädigte Datei); nichts wurde geändert.",
     "cloudFailed": "Warnung: Cloud-Upload fehlgeschlagen. Die lokale Sicherung wurde gespeichert.",
     "cloudUploaded": "Cloud-Sicherung hochgeladen: {url}",
     "auto": {
@@ -939,7 +953,31 @@
   "radar": {
     "description": "Lokale Radar-Katalog-Feeds prüfen und synchronisieren",
     "status": "Lokale Radar-Einstellungen und Feed-Cache-Status anzeigen",
-    "sync": "Katalog, Empfehlungen, Angebote und Intel über den lokalen Server synchronisieren"
+    "sync": "Katalog, Empfehlungen, Angebote und Intel über den lokalen Server synchronisieren",
+    "star": {
+      "description": "Mit GitHub freischalten",
+      "statusOption": "Zeigen Sie den Status des lokalen Radarsterns an",
+      "forgetOption": "Löschen Sie die gespeicherte Radarstern-Autorisierung",
+      "recheckOption": "Suchen Sie mit dem gespeicherten GitHub -Login nach dem Stern",
+      "jsonOption": "Drucken Sie das Ergebnis als JSON aus",
+      "prompt": "Mit GitHub freischalten. Geben Sie {userCode} bei {verificationUri} ein.",
+      "unlocked": "Freigeschaltet als {login}. Danke für den Stern.",
+      "unlockedStatus": "Radar ist freigeschaltet.",
+      "locked": "Radar ist gesperrt. Führen Sie Omniroute Radar Star aus, um es freizuschalten.",
+      "announced": "Für das Radar ist ein GitHub Stern von {enforceAfter} erforderlich.",
+      "notRequired": "Für Radar ist derzeit kein GitHub Stern erforderlich.",
+      "forgotten": "Radarstern-Autorisierung freigegeben.",
+      "not_starred": "Wir konnten Ihren Stern noch nicht finden. Starten Sie das Repository und überprüfen Sie es erneut.",
+      "recheckHint": "Besuchen Sie https://github.com/cheaper-inference/OmniRoute, und führen Sie dann Omniroute Radar Star --recheck aus.",
+      "expired": "GitHub -Autorisierung abgelaufen. Führen Sie den Befehl erneut aus.",
+      "denied": "GitHub Autorisierung wurde verweigert.",
+      "tryLater": "Die Radarsternüberprüfung ist vorübergehend nicht verfügbar. Versuchen Sie es später noch einmal.",
+      "tokenInvalid": "Autorisieren Sie GitHub erneut mit Omniroute Radar Star.",
+      "notConfigured": "GitHub -Anmeldung ist auf dem lokalen Server nicht konfiguriert.",
+      "loginRequired": "Führen Sie Omniroute Radar Star aus, um GitHub zu autorisieren.",
+      "conflictingOptions": "Wählen Sie nur --status, --forget oder --recheck.",
+      "error": "Die Freischaltung des Radarsterns konnte nicht abgeschlossen werden."
+    }
   },
   "resilience": {
     "description": "Resilienzmechanismen prüfen und verwalten",
@@ -973,7 +1011,8 @@
       "description": "Resilienzkonfiguration verwalten",
       "threshold": "Fehlerschwellenwert",
       "resetTimeout": "Zeitüberschreitung für Zurücksetzung in ms",
-      "baseCooldown": "Basisabklingzeit in ms"
+      "baseCooldown": "Basisabklingzeit in ms",
+      "p2cLatencyWeight": "p2c-Latenzgewichtung, 0 (aus) bis 20"
     }
   },
   "nodes": {
@@ -1198,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "Schreiben Sie die Konfiguration auch dann, wenn OmniRoute in einem Container ausgeführt wird und das Ziel nicht vom Host aus gemountet ist",
+      "unknownTool": "Unbekanntes Tool: {tool}. Unterstützt: {tools}.",
+      "unreadable": "Konnte {path}: {reason} nicht lesen. Es wurde nichts geändert. Korrigieren Sie die Datei oder bearbeiten Sie sie manuell.",
+      "failed": "Die Clientkonfiguration konnte nicht aktualisiert werden: {reason}"
+    },
     "contexts": {
       "description": "Serverkontexte/-profile verwalten (add, use, list, show, remove, rename, export, import)"
+    },
+    "disconnect": {
+      "description": "Verweisen Sie einen Client zurück auf seinen eigenen Anbieter, ohne dass OmniRoute ausgeführt wird (Claude Code, Codex)",
+      "alreadyDisconnected": "{tool} ist nicht mit OmniRoute verbunden. Nichts zu ändern.",
+      "done": "{tool} von OmniRoute getrennt. Aktualisiert: {files}",
+      "noBaseline": "Es wurde kein Backup von vor OmniRoute gefunden, daher wurden die OmniRoute Einstellungen entfernt und nicht wiederhergestellt.",
+      "direct": "{tool} verwendet jetzt direkt Ihren eigenen Anmelde- oder Anbieterschlüssel. Seine Anfragen überspringen die Budgets, Schlüsselrichtlinien und Anfrageprotokolle von OmniRoute und werden Ihrem Anbieterkonto in Rechnung gestellt.",
+      "reconnectHint": "Um zurück zu wechseln, führen Sie Folgendes aus: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "Anzeigesprache der CLI verwalten",
@@ -1213,6 +1266,14 @@
       "unknown": "Unbekannter Sprachcode: {code}. Führen Sie „omniroute config lang list“ aus, um die verfügbaren Codes anzuzeigen.",
       "alreadySet": "Die Sprache ist bereits auf {code} festgelegt.",
       "envHint": "Tipp: Sie können auch OMNIROUTE_LANG={code} in Ihrer Umgebung festlegen."
+    },
+    "reconnect": {
+      "description": "Leiten Sie einen Client mit den während der Verbindung gespeicherten Einstellungen zurück zu OmniRoute (funktioniert, wenn OmniRoute gestoppt ist).",
+      "alreadyConnected": "{tool} ist bereits mit OmniRoute verbunden. Nichts zu ändern.",
+      "noSnapshot": "Es wurde kein Backup von {tool} gefunden, das mit OmniRoute verbunden ist. Verbinden Sie es erneut über das Dashboard (CLI -Code) oder mit: omniroute config set {toolId}",
+      "done": "{tool} wurde mit den auf {createdAt} gespeicherten Einstellungen erneut mit OmniRoute verbunden. Aktualisiert: {files}",
+      "missingKey": "Für {tool} wurde kein gespeicherter OmniRoute -Schlüssel gefunden. Stellen Sie OPENAI_API_KEY auf Ihren OmniRoute API Schlüssel ein, bevor Sie es verwenden.",
+      "startHint": "Starten Sie OmniRoute bevor Sie den Client verwenden: Seine Anfragen schlagen fehl, bis das Gateway erreichbar ist."
     }
   },
   "completion": {
@@ -1260,7 +1321,15 @@
     "repair": "Native Abhängigkeiten im Laufzeitverzeichnis neu installieren",
     "repair_force": "Neuinstallation erzwingen, auch wenn sie gültig sind",
     "clean": "Laufzeitverzeichnis entfernen (gibt Speicherplatz frei)",
-    "clean_yes": "Bestätigung überspringen"
+    "clean_yes": "Bestätigung überspringen",
+    "agy": {
+      "description": "Aktualisieren Sie das installierte Antigravity CLI mit seinem offiziellen Updater",
+      "error": {
+        "not_found": "Antigravity CLI (agy) wurde auf PATH nicht gefunden. Installieren Sie es zuerst: https://antigravity.google/docs/cli/tutorial",
+        "execution": "agy update: {message} konnte nicht ausgeführt werden",
+        "signal": "Das agy-Update wurde durch {signal} unterbrochen."
+      }
+    }
   },
   "repl": {
     "description": "Interaktive mehrstufige REPL mit LLM",
@@ -1280,10 +1349,12 @@
     "scaffold": "Grundgerüst für ein neues Plugin erstellen"
   },
   "launch": {
-    "description": "Claude Code mit OmniRoute als Ziel starten (lokal oder remote, mit --profile)",
+    "description": "Starte ein KI-Coding-Tool für OmniRoute: omniroute launch <tool> (Claude Code, wenn kein Tool angegeben ist)",
     "token": "Token, das der Claude-Client senden soll (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute ist unter {port} nicht erreichbar. Starten Sie es mit 'omniroute serve'.",
-    "notFound": "Die 'claude'-CLI wurde in PATH nicht gefunden."
+    "notFound": "Die 'claude'-CLI wurde in PATH nicht gefunden.",
+    "toolsHelp": "Starten Sie ein Codierungstool (startet automatisch das Gateway, Modellliste von Ihren verbundenen Anbietern): omniroute launch <tool> [Optionen] [-- toolArgs...] omniroute launch --list list startbare Tools omniroute launch <tool> --help -Optionen für einen Tool-Start (--model, --all-models, ...) Ohne einen Toolnamen startet launch Claude Code mit den oben genannten Optionen (veraltet).",
+    "gatewayDescription": "Überprüfen oder steuern Sie das Gateway, das durch den Omniroute-Start gestartet wurde"
   },
   "run": {
     "description": "Ein unterstütztes CLI-Ziel über OmniRoute starten"
