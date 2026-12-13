@@ -43,6 +43,9 @@ function fixture(t: TestContext) {
     fail: false,
     lose: false,
     outdated: false,
+    startLine: 8,
+    diffHunk: patch,
+    patch,
     changed: false,
     prefix: "PR",
     onWrite: undefined as (() => void) | undefined,
@@ -93,7 +96,7 @@ function fixture(t: TestContext) {
             isResolved: false,
             isOutdated: state.outdated,
             line: 9,
-            startLine: 8,
+            startLine: state.startLine,
             diffSide: "RIGHT",
             comments: {
               pageInfo: { hasNextPage: false },
@@ -103,7 +106,7 @@ function fixture(t: TestContext) {
                   author: { login: "author" },
                   body: state.comment,
                   commit: { oid: head },
-                  diffHunk: patch,
+                  diffHunk: state.diffHunk,
                 },
               ],
             },
@@ -137,7 +140,7 @@ function fixture(t: TestContext) {
     }
     if (q.path.includes("/files?")) {
       if (state.changed) state.head = "c".repeat(40);
-      return files;
+      return [{ ...files[0], patch: state.patch }, ...files.slice(1)];
     }
     if (q.method === "GET" && q.path.includes("/labels?"))
       return [
@@ -592,4 +595,98 @@ test("an old confirmation cannot remove a replacement receipt", (t) => {
   assert.throws(() => a.label(5, "remove", "bug", next.confirmation));
   assert.throws(() => a.resolve(5, plan.confirmation, "applied"));
   assert.equal(a.pending(5)?.confirmation, next.confirmation);
+});
+
+function suggestionBlock(text: string, end = "\n") {
+  const fence = "\x60".repeat(3);
+  return fence + "suggestion" + end + (text ? text + end : "") + fence;
+}
+
+test("each suggestion has a stable copy ID even for identical replacements and deletion", (t) => {
+  const f = fixture(t);
+  f.state.permission = "READ";
+  const replacements = ["one", "two", "one", ""];
+  f.state.comment = replacements.map((text) => suggestionBlock(text)).join("\n");
+  const view = f.connect().show(5);
+  const ids = view.suggestions.map((row) => row.id);
+  const fresh = f.connect();
+  assert.deepEqual(
+    ids.map((id) => fresh.copy(5, id, head).replacement),
+    replacements
+  );
+  assert.equal(new Set(ids).size, replacements.length);
+  for (const row of view.suggestions) {
+    assert.match(row.id, /^suggestion:v1:[a-f0-9]{32}$/);
+    assert.equal(row.commentId, "comment");
+    assert.ok(present(view, false).includes(row.id));
+  }
+  assert.deepEqual(fresh.show(5).suggestions, view.suggestions);
+  assert.throws(() => fresh.copy(5, "comment", head));
+  assert.throws(() => fresh.copy(5, ids[0].replace("v1", "v2"), head));
+  assert.throws(() => fresh.copy(6, ids[0], head));
+  assert.equal(f.writes.length, 0);
+});
+
+test("copy preserves CRLF, mixed separators, trailing blanks and Unicode exactly", (t) => {
+  const f = fixture(t);
+  const exact = "  سلام\r\n世界\nthree  \r\n";
+  f.state.comment = suggestionBlock(exact, "\r\n");
+  const client = f.connect();
+  const [row] = client.show(5).suggestions;
+  assert.equal(row.replacement, exact);
+  assert.equal(client.copy(5, row.id, head).replacement, exact);
+  assert.equal(client.copy(5, "comment", head).replacement, exact);
+  assert.deepEqual(f.writes, []);
+});
+
+test("copy rejects edited or reordered suggestions at the same head", (t) => {
+  const f = fixture(t);
+  const client = f.connect();
+  const one = suggestionBlock("one"),
+    two = suggestionBlock("two");
+  f.state.comment = one + "\n" + two;
+  const [first, second] = client.show(5).suggestions;
+  for (const edited of [two + "\n" + one, "Edited description\n" + one + "\n" + two, one]) {
+    f.state.comment = edited;
+    assert.throws(() => client.copy(5, first.id, head));
+    assert.throws(() => client.copy(5, second.id, head));
+    assert.throws(() => client.copy(5, "comment", head));
+  }
+  assert.deepEqual(f.writes, []);
+});
+
+for (const [name, change] of Object.entries({
+  "moved anchor": { startLine: 9 },
+  "changed hunk": { diffHunk: patch + "\n context" },
+  "changed original lines": { patch: patch.replace("+new", "+changed") },
+  "changed base": { base: "d".repeat(40) },
+  "edited comment": { comment: "Revised explanation\n" + suggestionBlock("") },
+  "changed replacement": { comment: suggestionBlock("changed") },
+  "stale view": { fail: true },
+})) {
+  test("copy revalidates both block and legacy IDs against " + name, (t) => {
+    const f = fixture(t);
+    const client = f.connect();
+    const [row] = client.show(5).suggestions;
+    assert.equal(client.copy(5, "comment", head).replacement, "");
+    Object.assign(f.state, change);
+    assert.throws(() => client.copy(5, row.id, head));
+    assert.throws(() => client.copy(5, "comment", head));
+    assert.deepEqual(f.writes, []);
+  });
+}
+
+test("copy performs only fresh queries and leaves local review storage untouched", (t) => {
+  const f = fixture(t);
+  const client = f.connect();
+  assert.equal(client.copy(5, "comment", head).replacement, "");
+  assert.ok(f.requests.some((q) => q.path.includes("/files?")));
+  assert.ok(
+    f.requests.every(
+      (q) =>
+        q.method === "GET" || (q.path === "graphql" && String(q.body?.query).startsWith("query "))
+    )
+  );
+  assert.equal(existsSync(join(f.dataDir, "review")), false);
+  assert.deepEqual(f.writes, []);
 });

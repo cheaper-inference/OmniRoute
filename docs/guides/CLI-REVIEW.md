@@ -44,14 +44,16 @@ If a refresh fails after the account is verified, the panel shows the previous v
 
 ## Inspect suggestions and save drafts
 
-For a current suggestion, compare the displayed lines with the replacement. An empty replacement means deletion. To print the replacement, use the comment ID and full head SHA from the panel. The command verifies the current commit and the exact line range in a single hunk. It refuses outdated or ambiguous suggestions. You decide whether to edit the file.
+Compare the current lines with the proposed replacement. An empty replacement means deletion. Use the suggestion ID shown beside the replacement and the full head SHA from the panel. Each block has its own ID, even when two replacements in the same comment are identical. In JSON, `id` selects the block, `commentId` identifies the GitHub comment and `block` counts from one within that comment.
 
 ```sh
-omniroute review copy owner/repository 123 COMMENT_ID --revision HEAD_SHA
-omniroute review copy owner/repository 123 COMMENT_ID --revision HEAD_SHA > "../replacement.txt"
+omniroute review copy owner/repository 123 SUGGESTION_ID --revision HEAD_SHA
+omniroute review copy owner/repository 123 SUGGESTION_ID --revision HEAD_SHA > "../replacement.txt"
 ```
 
-The terminal view escapes directional control characters and removes terminal escape sequences. Redirecting the default output writes the exact replacement in UTF-8, including those characters, without adding a newline. Treat the file as untrusted text. The JSON form includes the same text in `replacement`. Suggestions inside a fenced example are ignored.
+Copy fetches the current review and checks the comment, block position, replacement, revisions and selected lines. If a block moves or the comment changes, run `review show` again and choose the new ID. Older comment IDs work only for a single current suggestion that still matches any previously displayed suggestion. Copy leaves the review, local cache and working files untouched.
+
+The terminal view escapes directional control characters and removes terminal escape sequences. Redirecting the default output writes the exact replacement in UTF-8, including those characters and the original line endings, without adding a newline. Treat the file as untrusted text. The JSON form includes the same text in `replacement`. Suggestions inside a fenced example are ignored.
 
 Write a draft in a private UTF-8 file. Use a general draft for a review summary. For an inline comment, choose the current path, including on a rename, and select lines in the displayed patch. `RIGHT` selects current lines. `LEFT` selects previous lines, including deletions. For a suggestion, use `RIGHT` and supply only replacement text. An empty input file proposes deleting the selected range.
 

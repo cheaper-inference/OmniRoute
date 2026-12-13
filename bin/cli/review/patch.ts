@@ -61,10 +61,13 @@ export function anchor(files: FileChange[], location: Location, suggestion: bool
 }
 
 export function suggestions(text: string) {
-  const rows = text.split(/\r?\n/);
+  let offset = 0;
   const result: string[] = [];
   let open: { marker: string; first: number; suggestion: boolean } | undefined;
-  for (const [i, row] of rows.entries()) {
+  for (const raw of text.split("\n")) {
+    const start = offset;
+    offset += raw.length + 1;
+    const row = raw.endsWith("\r") ? raw.slice(0, -1) : raw;
     const match = /^ {0,3}(\x60{3,}|~{3,})(.*)$/.exec(row);
     if (!match) continue;
     const [, marker, info] = match;
@@ -73,11 +76,13 @@ export function suggestions(text: string) {
       if (marker[0] === "\x60" && info.includes("\x60")) continue;
       open = {
         marker,
-        first: i + 1,
+        first: offset,
         suggestion: marker[0] === "\x60" && info.trim() === "suggestion",
       };
     } else if (marker.startsWith(open.marker) && !info.trim()) {
-      if (open.suggestion) result.push(rows.slice(open.first, i).join("\n"));
+      // Remove only the separator before the closing fence. The remaining
+      // text, including mixed line endings, belongs to the replacement.
+      if (open.suggestion) result.push(text.slice(open.first, start).replace(/\r?\n$/, ""));
       open = undefined;
     }
   }

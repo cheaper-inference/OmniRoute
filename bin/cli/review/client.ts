@@ -211,10 +211,23 @@ class ReviewClient {
     return this.change(view, { action, label: name, request }, confirmation);
   }
   copy(number: number, id: string, revision: string) {
-    const view = this.fresh(number);
+    // Read the current PR without replacing the last panel the user saw.
+    this.hub.assertUser();
+    const view = remotePanel(this.hub.read(number));
     ensure(view.head === revision, "changed");
-    const matches = view.suggestions.filter((row) => row.id === id);
+    const legacy = !id.startsWith("suggestion:");
+    const matches = view.suggestions.filter((row) => (legacy ? row.commentId : row.id) === id);
     ensure(matches.length === 1 && !matches[0].outdated, "anchor");
+    if (legacy) {
+      const snapshot = this.store.previous(number);
+      const prior =
+        snapshot && remotePanel(snapshot).suggestions.filter((row) => row.commentId === id);
+      if (prior?.length)
+        ensure(
+          prior.length === 1 && !prior[0].outdated && prior[0].id === matches[0].id,
+          "changed"
+        );
+    }
     return matches[0];
   }
   pending(number: number) {

@@ -1,7 +1,7 @@
 import { stripVTControlCharacters } from "node:util";
 import type { Snapshot } from "./github.ts";
 import { anchor, readPatch, suggestions } from "./patch.ts";
-import type { FileChange } from "./schema.ts";
+import { hash, type FileChange } from "./schema.ts";
 import { t } from "../i18n.mjs";
 
 export function localPanel(file: string) {
@@ -10,7 +10,7 @@ export function localPanel(file: string) {
 function extractSuggestions(
   threads: Snapshot["pullRequest"]["reviewThreads"]["nodes"],
   files: FileChange[],
-  head: string
+  pr: Snapshot["pullRequest"]
 ) {
   return threads.flatMap((thread) =>
     thread.comments.nodes.flatMap((comment) => {
@@ -18,24 +18,47 @@ function extractSuggestions(
       if (!replacements.length) return [];
       const { path, line, startLine, diffSide } = thread;
       let original: string[] = [];
+      let anchorRevision: string | undefined;
       let outdated =
-        thread.isOutdated || !line || diffSide !== "RIGHT" || comment.commit?.oid !== head;
+        thread.isOutdated || !line || diffSide !== "RIGHT" || comment.commit?.oid !== pr.headRefOid;
       if (!outdated && line) {
         try {
-          original = anchor(
+          const selected = anchor(
             files,
             { path, line, start: startLine ?? line, side: diffSide },
             true
-          ).original;
+          );
+          original = selected.original;
+          anchorRevision = selected.anchor;
         } catch {
           outdated = true;
         }
       }
-      return replacements.map((replacement) => ({
+      // Editing a comment can change the meaning of a block without
+      // changing its text or the PR head. Bind the whole comment once.
+      const revision = hash([
+        pr.repository.id,
+        pr.id,
+        pr.headRefOid,
+        pr.baseRefOid,
+        thread.id,
+        path,
+        startLine ?? line,
+        line,
+        diffSide,
+        anchorRevision,
+        comment.id,
+        comment.commit?.oid,
+        comment.diffHunk,
+        comment.body,
+      ]);
+      return replacements.map((replacement, index) => ({
         path,
         line,
         start: startLine ?? line,
-        id: comment.id,
+        id: "suggestion:v1:" + hash([revision, index, replacement]).slice(0, 32),
+        commentId: comment.id,
+        block: index + 1,
         replacement,
         original,
         outdated,
@@ -96,7 +119,7 @@ export function remotePanel(snapshot: Snapshot, stale = false) {
       outdated: t.isOutdated,
       comments: t.comments.nodes.map((c) => ({ id: c.id, author: c.author?.login, body: c.body })),
     })),
-    suggestions: extractSuggestions(threads, files, pr.headRefOid),
+    suggestions: extractSuggestions(threads, files, pr),
   };
 }
 
