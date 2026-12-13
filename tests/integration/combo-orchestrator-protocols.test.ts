@@ -728,3 +728,51 @@ for (const mode of ["ANY", "AUTO", "NONE"]) {
     }
   });
 }
+
+for (const scenario of ["limit", "stall", "fresh"]) {
+  test(`Gemini tool image retains the native round boundary for ${scenario}`, async () => {
+    const key = await seedCombo(PLAN_MODEL, scenario === "stall" ? 3 : 1);
+    assert.ok(setModelCapabilityOverride(PLAN_MODEL, "vision", true));
+    assert.ok(setModelCapabilityOverride(EXECUTE_MODEL, "vision", true));
+    const round = [
+      { role: "model", parts: [{ functionCall: { name: TOOL_NAME, args: CALLS[0].args } }] },
+      {
+        role: "user",
+        parts: [
+          { functionResponse: { name: TOOL_NAME, response: { available: true } } },
+          { inlineData: { mimeType: "image/png", data: "iVBORw0KGgo=" } },
+        ],
+      },
+    ];
+    const calls = trackUpstream((model) => {
+      if (scenario !== "fresh") return completion(model, "Checked.");
+      return model === "o3-mini"
+        ? completion(model, planningResponse("execute"))
+        : completion(model, null, FOLLOW_UP);
+    });
+    const result = await json(
+      await sendGemini(key, [
+        { role: "user", parts: [{ text: REQUEST }] },
+        ...round,
+        ...(scenario === "stall" ? round : []),
+        ...(scenario === "fresh"
+          ? [{ role: "user", parts: [{ text: "Check another item." }] }]
+          : []),
+      ])
+    );
+    if (scenario === "fresh") {
+      assert.deepEqual(clients.gemini.readTools(result), FOLLOW_UP);
+      assert.deepEqual(
+        calls.map(({ body }) => body.model),
+        ["o3-mini", "o4-mini"]
+      );
+    } else {
+      assert.deepEqual(geminiParts(result), [{ text: "Checked." }]);
+      assert.equal(calls.length, 1);
+      assert.match(
+        JSON.stringify(calls[0].body.messages),
+        scenario === "stall" ? /same tool calls/ : /limit on observed completed tool rounds/
+      );
+    }
+  });
+}

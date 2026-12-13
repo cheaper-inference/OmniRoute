@@ -59,8 +59,11 @@ export function dispatchOrchestrationProvider<T extends Response | { response: R
   const orchestration = orchestrationRequestActive();
   const shared = signal && currentAgentRequestContext();
   if (!orchestration && !shared) return execute(signal);
-  const { provider, model, connectionId } = target;
+  const { provider, connectionId } = target;
   const body = record(target.body);
+  // Payload rules can change the model before the adapter starts. A later
+  // observed send still reprices the reservation if the adapter rewrites it.
+  const model = typeof body.model === "string" && body.model.trim() ? body.model : target.model;
   const initialAttempt = { provider, model, connectionId, effectiveEffort: reasoningEffort(body) };
   const serviceTierFor = (destination: Pick<typeof target, "provider" | "model">) => {
     const sameProvider = destination.provider === provider;

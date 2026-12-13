@@ -15,6 +15,12 @@ import { getComboTrace, startComboTrace } from "../../open-sse/services/combo/de
 import { dispatchOrchestrationProvider } from "../../open-sse/handlers/chatCore/orchestrationDispatch.ts";
 import { resolveReportedServiceTier } from "../../open-sse/handlers/chatCore/serviceTier.ts";
 import { retainHttpResponse } from "../../open-sse/utils/providerHttpAttempts.ts";
+import { createStreamFailureFinalizers } from "../../open-sse/utils/streamFailureFinalization.ts";
+import { isEstimatedUsage } from "../../open-sse/utils/usageTracking.ts";
+import {
+  reportedFailureUsage,
+  toFailureUsageAggregate,
+} from "../../open-sse/handlers/chatCore/failureUsage.ts";
 import { updatePricing } from "../../src/lib/db/settings/pricing.ts";
 import { calculateCostDetailed, orchestrationPricing } from "../../src/lib/usage/costCalculator.ts";
 
@@ -454,3 +460,117 @@ test("parallel first-send repricing shares one local cost allowance", async () =
   });
   assert.equal(sends, 1);
 });
+
+test("prepared model rewrites govern admission and reconciliation before any observed HTTP send", async () => {
+  const invocationId = "combo-rewritten-codex";
+  startComboTrace(invocationId, { strategy: "pipeline" });
+  const events: string[] = [];
+  const dispatch = (requested: string, prepared: string) =>
+    runWithOrchestrationPhase(phase, () =>
+      runWithOrchestrationCall(async () => {
+        const usage = captureOrchestrationUsage();
+        await dispatchOrchestrationProvider(
+          {
+            provider: "codex",
+            model: requested,
+            body: { model: prepared, service_tier: "priority" },
+          },
+          {
+            estimate: async (_provider, model, _body, _bound, tier) => {
+              events.push("estimate " + model + " " + tier);
+              return model === "expensive" ? 1.2 : 0.1;
+            },
+            reconcile: async (_provider, model, _usage, tier) => {
+              events.push("reconcile " + model + " " + tier);
+              return { costUsd: 0.05, source: "catalog-usage" };
+            },
+          },
+          async () => {
+            events.push("sent");
+            return new Response(null);
+          }
+        );
+        usage({ input_tokens: 12, output_tokens: 3 }, 200);
+      })
+    );
+  await runWithOrchestrationRequest(
+    { maxEstimatedCostUsd: 1 },
+    null,
+    async () => {
+      await assert.rejects(dispatch("cheap", "expensive"), hasLimit("orchestration_cost_limit"));
+      await dispatch("expensive", "cheap");
+    },
+    { invocationId }
+  );
+  assert.deepEqual(events, [
+    "estimate expensive priority",
+    "estimate cheap priority",
+    "sent",
+    "reconcile cheap priority",
+  ]);
+  assert.deepEqual(
+    getComboTrace(invocationId)?.orchestrationAttempts?.map((a) => a.model),
+    ["cheap"]
+  );
+});
+
+for (const source of ["legacy", "mixed", "reported"] as const) {
+  test(`failed stream with ${source} counters keeps history separate from provider usage`, async () => {
+    const invocationId = "failed-role-" + source;
+    startComboTrace(invocationId, { strategy: "pipeline" });
+    const partial = {
+      prompt_tokens: 12,
+      completion_tokens: 4,
+      total_tokens: 16,
+      ...(source === "legacy"
+        ? { estimated: true as const }
+        : {
+            usage_evidence: {
+              input: { source: "reported" },
+              output: { source: source === "mixed" ? "estimated" : "reported" },
+              cacheRead: { source: "unknown" },
+              cacheCreation: { source: "unknown" },
+            } as const,
+          }),
+    };
+    let persisted = 0;
+    await runWithOrchestrationRequest(
+      { maxEstimatedCostUsd: 1 },
+      null,
+      async () => {
+        await runWithOrchestrationPhase(phase, () =>
+          runWithOrchestrationCall(async () => {
+            const record = captureOrchestrationUsage();
+            await runWithOrchestrationProvider(
+              metadata,
+              async () => 0.8,
+              async () => ({ costUsd: 0.1, source: "catalog-usage" }),
+              async () => new Response(null)
+            );
+            createStreamFailureFinalizers({
+              isFailureCompletionRecorded: () => false,
+              readPartialUsage: () => partial,
+              onStreamComplete: ({ partialUsage, status }) =>
+                record(isEstimatedUsage(partialUsage) ? null : partialUsage, status),
+              persistFailureUsage: (status, _code, aggregate) => {
+                persisted++;
+                assert.equal(aggregate?.completion_tokens, 4);
+                record(reportedFailureUsage(aggregate), status);
+              },
+            }).onPipelineStreamError({ message: "terminated", statusCode: 502 });
+          })
+        );
+        const retry = () => perform(async () => new Response(null), 0.5);
+        if (source === "reported") await retry();
+        else await assert.rejects(retry, hasLimit("orchestration_cost_limit"));
+      },
+      { invocationId }
+    );
+    assert.equal(persisted, 1);
+    const attempt = getComboTrace(invocationId)?.orchestrationAttempts?.[0];
+    assert.equal(attempt?.status, 502);
+    assert.equal(attempt?.costUsd, source === "reported" ? 0.1 : null);
+    assert.equal(attempt?.reportedUsage?.completion_tokens, source === "reported" ? 4 : undefined);
+    assert.equal(isEstimatedUsage(toFailureUsageAggregate(partial)), source !== "reported");
+  });
+}

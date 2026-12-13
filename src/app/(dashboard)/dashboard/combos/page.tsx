@@ -51,7 +51,6 @@ import {
   type AgenticOrchestrationConfig,
 } from "@omniroute/open-sse/services/combo/orchestrationRoles.ts";
 import type { ComboBuilderOptionsPayload } from "@/lib/combos/builderOptions";
-import { isHiddenComboStep } from "@/lib/combos/hiddenComboMemberMark";
 import Textarea from "@/shared/components/Textarea";
 import Toggle from "@/shared/components/Toggle";
 import Tooltip from "@/shared/components/Tooltip";

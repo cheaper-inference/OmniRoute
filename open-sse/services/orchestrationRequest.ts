@@ -376,6 +376,15 @@ const USAGE_FIELDS = [
   "reasoning_tokens",
 ] as const;
 
+function readReportedCounts(usage: Record<string, unknown>): Record<string, number> | null {
+  const counts: Record<string, number> = {};
+  for (const key of USAGE_FIELDS) {
+    const field = usage[key];
+    if (typeof field === "number" && Number.isFinite(field) && field >= 0) counts[key] = field;
+  }
+  return Object.keys(counts).length ? counts : null;
+}
+
 /** Terminal success and failure callbacks see the loop total, even when the last leg was unmetered. */
 export function markToolLoopUsageRecorded(): void {
   const call = requests.getStore()?.call;
@@ -401,12 +410,8 @@ export function captureOrchestrationUsage(
     attempt.outcome = attemptOutcome(budget.signal, status);
     if (!value || typeof value !== "object") return;
     const usage = value as Record<string, unknown>;
-    const counts: Record<string, number> = {};
-    for (const key of USAGE_FIELDS) {
-      const field = usage[key];
-      if (typeof field === "number" && Number.isFinite(field) && field >= 0) counts[key] = field;
-    }
-    if (!Object.keys(counts).length) return;
+    const counts = readReportedCounts(usage);
+    if (!counts) return;
     attempt.reportedUsage = counts;
     const pending = priceUsage(destination, usage, reportedServiceTier)
       .then((price) => {

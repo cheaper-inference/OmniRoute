@@ -254,7 +254,12 @@ function readToolNames(body: OrchestrationBody): string[] {
   ];
 }
 
-function assertSuccessfulBody(body: OrchestrationBody): void {
+function assertSuccessfulBody(
+  body: OrchestrationBody,
+  format: string,
+  frames: OrchestrationBody[] | undefined,
+  review: boolean
+): void {
   if (Object.keys(body).length === 0) {
     throw new OrchestrationOutputError(
       "orchestration_invalid_response",
@@ -265,6 +270,12 @@ function assertSuccessfulBody(body: OrchestrationBody): void {
     throw new OrchestrationOutputError(
       "orchestration_upstream_failed",
       "The upstream reported a failed response"
+    );
+  }
+  if (review && !isCompletedReviewCandidate(body, format, frames)) {
+    throw new OrchestrationOutputError(
+      "orchestration_invalid_response",
+      "The upstream returned an invalid or incomplete review candidate"
     );
   }
 }
@@ -385,13 +396,7 @@ export async function captureOrchestrationResponse(
     contentType.includes("text/event-stream") || contentType.includes("application/x-ndjson");
   const stream = streamed ? decodeStream(text, contentType, format, model) : undefined;
   const body = stream?.body ?? asRecord(readDecisionJson(text));
-  assertSuccessfulBody(body);
-  if (review && !isCompletedReviewCandidate(body, format, stream?.frames)) {
-    throw new OrchestrationOutputError(
-      "orchestration_invalid_response",
-      "The upstream returned an invalid or incomplete review candidate"
-    );
-  }
+  assertSuccessfulBody(body, format, stream?.frames, review);
   const toolNames = stream ? streamToolNames(body, stream.frames, format) : readToolNames(body);
   return {
     body,

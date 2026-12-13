@@ -12,13 +12,7 @@ import type { StreamFailurePayload } from "./streamErrorFormat.ts";
 import type { PartialStreamUsage } from "./streamPartialUsage.ts";
 
 /** Token aggregate accepted by the failure usage row (chatCore/failureUsage.ts shape). */
-export type PartialFailureUsageAggregate = {
-  prompt_tokens: number;
-  completion_tokens: number;
-  cache_read_input_tokens?: number;
-  cache_creation_input_tokens?: number;
-  reasoning_tokens?: number;
-};
+export type PartialFailureUsageAggregate = Omit<PartialStreamUsage, "total_tokens">;
 
 function toPartialFailureAggregate(usage: PartialStreamUsage): PartialFailureUsageAggregate {
   return {
@@ -27,6 +21,8 @@ function toPartialFailureAggregate(usage: PartialStreamUsage): PartialFailureUsa
     cache_read_input_tokens: usage.cache_read_input_tokens,
     cache_creation_input_tokens: usage.cache_creation_input_tokens,
     reasoning_tokens: usage.reasoning_tokens,
+    ...(usage.estimated && { estimated: true }),
+    ...(usage.usage_evidence && { usage_evidence: usage.usage_evidence }),
   };
 }
 export type { StreamFailurePayload } from "./streamErrorFormat.ts";
