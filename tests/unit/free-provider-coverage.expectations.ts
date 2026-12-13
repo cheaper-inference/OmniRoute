@@ -996,6 +996,47 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     }),
     lastWave: "Radar v2 09 W02",
   },
+  "88api": {
+    ...e2({ live: [], hasFree: false, freeNote: /Resale requires a partner agreement/ }),
+    lastWave: "Radar v2 09 W05",
+  },
+  aicodewith: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote:
+        /forwards requests to upstream providers.*prohibit sharing API keys with unauthorized third parties/,
+    }),
+    lastWave: "Radar v2 09 W05",
+  },
+  aigocode: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /prior written authorization to proxy or aggregate/,
+    }),
+    lastWave: "Radar v2 09 W05",
+  },
+  aigc2d: {
+    ...e2({ live: [], hasFree: false, freeNote: /documentation limits API use to prototyping/ }),
+    lastWave: "Radar v2 09 W05",
+  },
+  "aicoming-top": {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /reseller sites with configurable markups.*public terms could not be verified/,
+    }),
+    lastWave: "Radar v2 09 W05",
+  },
+  alltokens: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /routing across multiple upstream accounts.*Public terms could not be verified/,
+    }),
+    lastWave: "Radar v2 09 W05",
+  },
   iflytek: {
     ...w05([[["generalv3.5"], "id-retired"]], {
       live: [

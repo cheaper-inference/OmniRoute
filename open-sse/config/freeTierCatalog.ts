@@ -127,6 +127,8 @@ export const FREE_TIER_TOS: Record<string, TosVerdict> = {
   cortecs: "ok",
   tensormesh: "caution",
   runanywhere: "caution",
+  // https://www.aigocode.com/en/terms-of-service (2026-12-07): resale, aggregation, and proxying require authorization.
+  aigocode: "avoid",
 };
 
 export interface FreeTierTotals {

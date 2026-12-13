@@ -217,7 +217,7 @@ function bootHarness({
   });
   add("@/lib/compliance/index", { initAuditLog: noop, cleanupExpiredLogs: () => ({}) });
   add("@omniroute/open-sse/services/autoRefreshDaemon", { autoRefreshDaemon: { start: noop } });
-  add("@/app/api/v1/models/catalog", { getUnifiedModelsResponse: noop });
+  add("@/app/api/v1/models/catalog", { warmUnifiedModelsCatalogBase: noop });
   add("@/lib/catalog/openrouterCatalog", { getOpenRouterCatalog: noop });
   add("@omniroute/open-sse/executors/grok-bot.ts", { getTransport: noop });
   add("@omniroute/open-sse/executors/grok-bot-cleanup-sweeper.ts", {

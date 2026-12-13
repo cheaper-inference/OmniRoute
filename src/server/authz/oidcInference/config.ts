@@ -15,6 +15,7 @@
  * engine unchanged — same design as Entra shadow keys.
  */
 
+import { stripTrailingSlashes } from "@omniroute/open-sse/utils/urlSanitize.ts";
 import { getCachedSettings } from "@/lib/db/readCache";
 
 export interface OidcInferenceRoleMapping {
@@ -115,7 +116,7 @@ export async function discoverOidcEndpoints(issuer: string): Promise<OidcDiscove
   // Never discover signing keys over cleartext or through a redirected endpoint.
   // The issuer claim itself is compared byte-for-byte, including a trailing slash.
   if (!issuer.startsWith("https://")) return null;
-  const url = `${issuer.replace(/\/+$/, "")}/.well-known/openid-configuration`;
+  const url = `${stripTrailingSlashes(issuer)}/.well-known/openid-configuration`;
   try {
     const response = await fetch(url, {
       signal: AbortSignal.timeout(DISCOVERY_TIMEOUT_MS),
