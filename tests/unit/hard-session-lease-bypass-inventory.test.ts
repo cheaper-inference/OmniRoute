@@ -343,7 +343,7 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "src/lib/monitoring/providerHealthMatrix.ts": 1,
     "src/lib/oauth/connectionPersistence.ts": 1,
     "src/lib/oauth/services/persistCursorConnection.ts": 1,
-    "src/lib/oauth/utils/agyAuthImport.ts": 1,
+    "src/lib/oauth/utils/agyAuthImport.ts": 2,
     "src/lib/oauth/utils/claudeAuthImport.ts": 1,
     "src/lib/oauth/utils/codexAuthImport.ts": 1,
     "src/lib/providerModels/managedModelImport.ts": 1,

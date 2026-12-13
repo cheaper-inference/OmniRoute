@@ -17,6 +17,7 @@ import path from "path";
 import { retryProbeIfTransient } from "./probeUtils";
 import fs from "fs";
 import { resolveWritableDataDir, getLegacyDotDataDir } from "../dataPaths";
+import { registerDataDir } from "@omniroute/open-sse/utils/registeredDataDir.ts";
 import { isNextBuildPhase } from "../buildPhase";
 import {
   getApiKeyImportColumns,
@@ -123,6 +124,10 @@ export const isBuildPhase = isNextBuildPhase();
 // ──────────────── Paths ────────────────
 
 export const DATA_DIR = resolveWritableDataDir({ isCloud });
+// The engine resolves the same directory for the files it owns (agy account
+// homes); it cannot import src/ (boundary ratchet), so the value is published
+// here. This is the resolved — possibly fallback — directory, not a re-derivation.
+registerDataDir(DATA_DIR);
 const LEGACY_DATA_DIR = isCloud ? null : getLegacyDotDataDir();
 export const SQLITE_FILE = isCloud ? null : path.join(DATA_DIR, "storage.sqlite");
 const JSON_DB_FILE = isCloud ? null : path.join(DATA_DIR, "db.json");

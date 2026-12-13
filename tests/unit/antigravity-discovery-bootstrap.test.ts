@@ -26,6 +26,10 @@ import {
   getAntigravityLoadCodeAssistUrls,
   ANTIGRAVITY_REQUIRES_MANUAL_PROJECT,
 } from "../../open-sse/services/antigravityProjectBootstrap.ts";
+import {
+  ANTIGRAVITY_BOOTSTRAP_BASE_URLS,
+  getAntigravityOnboardUrls,
+} from "../../open-sse/config/antigravityUpstream.ts";
 
 // Reset the module-level memoization cache between tests.
 beforeEach(() => {
@@ -176,11 +180,18 @@ describe("ensureAntigravityProjectAssigned", () => {
 
     const projectId = await ensureAntigravityProjectAssigned("bootstrap-404-token", mockFetch);
 
-    // loadCodeAssist returns no project on 404, so the fallback calls
-    // onboardUser (also 404). Total: 2 URLs (loadCodeAssist + onboardUser).
-    assert.equal(hitUrls.length, 2, "must try loadCodeAssist then onboardUser");
+    // loadCodeAssist tries every bootstrap host first, then the onboard
+    // fallback does the same: 2 hosts × (loadCodeAssist + onboardUser).
+    assert.equal(
+      hitUrls.length,
+      ANTIGRAVITY_BOOTSTRAP_BASE_URLS.length * 2,
+      "must try loadCodeAssist then onboardUser on every bootstrap host"
+    );
     for (const url of hitUrls) {
-      assert.equal(new URL(url).hostname, "cloudcode-pa.googleapis.com");
+      assert.ok(
+        ANTIGRAVITY_BOOTSTRAP_BASE_URLS.some((base) => url.startsWith(base)),
+        `unexpected bootstrap host in ${url}`
+      );
     }
     assert.equal(projectId, undefined, "a 404 bootstrap is non-fatal and returns undefined");
   });
@@ -192,6 +203,23 @@ describe("ensureAntigravityProjectAssigned", () => {
       assert.ok(url.endsWith(":loadCodeAssist"), `URL must end with :loadCodeAssist, got: ${url}`);
       assert.ok(url.startsWith("https://"), `URL must be HTTPS, got: ${url}`);
     }
+  });
+
+  // Gemini CLI's OAuth client is a different Google client from Antigravity's,
+  // but it is provisioned against the SAME Cloud Code Assist backend. The
+  // native Gemini CLI probes the `daily-` staging host before production, so a
+  // bootstrap that only knows the production host silently drops a
+  // requirement the upstream client has always had.
+  test("bootstrap probes the daily staging host before the production host", () => {
+    const hosts = getAntigravityLoadCodeAssistUrls().map((url) => new URL(url).hostname);
+    assert.deepEqual(hosts, ["daily-cloudcode-pa.googleapis.com", "cloudcode-pa.googleapis.com"]);
+
+    const onboardHosts = getAntigravityOnboardUrls().map((url) => new URL(url).hostname);
+    assert.deepEqual(
+      onboardHosts,
+      hosts,
+      "onboardUser must be reachable on the same hosts as loadCodeAssist"
+    );
   });
 });
 
@@ -252,8 +280,9 @@ describe("onboardUser fallback", () => {
     const mockFetch = async (url: string, _init?: RequestInit): Promise<Response> => {
       if (url.endsWith(":loadCodeAssist")) {
         loadCalls++;
-        // First call returns empty, second returns project after onboarding.
-        if (loadCalls >= 2) {
+        // Both bootstrap hosts answer empty on the first pass; only the retry
+        // AFTER onboarding yields a project on the first host it is asked.
+        if (onboardCalls >= 1) {
           return new Response(JSON.stringify({ cloudaicompanionProject: "proj-after-onboard" }), {
             status: 200,
             headers: { "Content-Type": "application/json" },
@@ -316,8 +345,8 @@ describe("onboardUser fallback", () => {
       }
       if (url.endsWith(":onboardUser")) {
         onboardCalls++;
-        // Transient upstream failure (500) — NOT the BYOP signal, so the
-        // failure-backoff semantics are what is under test here.
+        // Transient upstream failure (500) on EVERY host — NOT the BYOP
+        // signal, so the failure-backoff semantics are what is under test.
         return new Response("Upstream error", {
           status: 500,
           headers: { "Content-Type": "application/json" },
@@ -329,16 +358,96 @@ describe("onboardUser fallback", () => {
     await ensureAntigravityProjectAssigned("dedup-token", mockFetch);
     await ensureAntigravityProjectAssigned("dedup-token", mockFetch);
 
-    assert.equal(onboardCalls, 1, "onboardUser must be attempted once within the backoff window");
+    // One onboard round per host on the first call; the backoff window then
+    // suppresses the second call entirely.
+    assert.equal(
+      onboardCalls,
+      ANTIGRAVITY_BOOTSTRAP_BASE_URLS.length,
+      "onboardUser must be attempted once per host within the backoff window"
+    );
   });
 
-  test("retries onboardUser after the failure backoff expires (account heals itself)", async () => {
+  // A settled verdict from the first host must not be re-litigated on the
+  // second: BYOP (done:true with no project) is a decision about the account,
+  // not about the host that answered.
+  test("does not repeat onboardUser on the next host once Google settled the operation", async () => {
     let onboardCalls = 0;
 
     const mockFetch = async (url: string, _init?: RequestInit): Promise<Response> => {
       if (url.endsWith(":loadCodeAssist")) {
-        // Only the retry AFTER the second (healed) onboard attempt yields a project.
-        if (onboardCalls >= 2) {
+        return new Response(JSON.stringify({}), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      if (url.endsWith(":onboardUser")) {
+        onboardCalls++;
+        // Settled, no project -> BYOP. Returning "onboarded" here would be a
+        // lie, so this must stop the host loop after the first answer.
+        return new Response(JSON.stringify({ done: true }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      return new Response("Not Found", { status: 404 });
+    };
+
+    const projectId = await ensureAntigravityProjectAssigned("settled-token", mockFetch);
+
+    assert.equal(projectId, ANTIGRAVITY_REQUIRES_MANUAL_PROJECT);
+    assert.equal(onboardCalls, 1, "a settled onboardUser verdict must be final");
+  });
+
+  // The inverse contract: an UNsettled failure (transport / 5xx) carries no
+  // verdict, so the next host must still get a chance.
+  test("falls through to the next host when the first one only failed transiently", async () => {
+    const onboardHosts: string[] = [];
+    let onboardedHost: string | null = null;
+
+    const mockFetch = async (url: string, _init?: RequestInit): Promise<Response> => {
+      const host = new URL(url).hostname;
+      // The project exists only after a host actually onboarded the account.
+      if (url.endsWith(":loadCodeAssist")) {
+        return new Response(
+          JSON.stringify(onboardedHost ? { cloudaicompanionProject: "proj-failover" } : {}),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      if (url.endsWith(":onboardUser")) {
+        onboardHosts.push(host);
+        const isFirstHost = host === new URL(ANTIGRAVITY_BOOTSTRAP_BASE_URLS[0]).hostname;
+        if (isFirstHost && onboardedHost === null) {
+          // Transient, unsettled: no verdict about the account.
+          return new Response("Upstream error", { status: 500 });
+        }
+        // The healthier host settles the account: done:true WITH a project.
+        onboardedHost = host;
+        return new Response(
+          JSON.stringify({ done: true, cloudaicompanionProject: "proj-failover" }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      return new Response("Not Found", { status: 404 });
+    };
+
+    const projectId = await ensureAntigravityProjectAssigned("failover-token", mockFetch);
+
+    assert.deepEqual(
+      onboardHosts,
+      ANTIGRAVITY_BOOTSTRAP_BASE_URLS.map((base) => new URL(base).hostname),
+      "a transient failure on the first host must fall through to the next one"
+    );
+    assert.equal(projectId, "proj-failover", "the healthy host's onboarding must be used");
+  });
+
+  test("retries onboardUser after the failure backoff expires (account heals itself)", async () => {
+    let onboardCalls = 0;
+    let onboardSucceeded = false;
+
+    const mockFetch = async (url: string, _init?: RequestInit): Promise<Response> => {
+      if (url.endsWith(":loadCodeAssist")) {
+        // Every host answers empty until onboarding has actually completed.
+        if (onboardSucceeded) {
           return new Response(JSON.stringify({ cloudaicompanionProject: "proj-healed" }), {
             status: 200,
             headers: { "Content-Type": "application/json" },
@@ -351,14 +460,15 @@ describe("onboardUser fallback", () => {
       }
       if (url.endsWith(":onboardUser")) {
         onboardCalls++;
-        if (onboardCalls === 1) {
-          // First attempt: transient upstream failure -> failure backoff.
+        if (onboardCalls <= ANTIGRAVITY_BOOTSTRAP_BASE_URLS.length) {
+          // First pass: transient upstream failure on every host -> failure backoff.
           return new Response("Upstream error", {
             status: 500,
             headers: { "Content-Type": "application/json" },
           });
         }
         // Second (healed) attempt: Google returns the created project.
+        onboardSucceeded = true;
         return new Response(
           JSON.stringify({ done: true, cloudaicompanionProject: "proj-healed-onboard" }),
           {
@@ -370,21 +480,29 @@ describe("onboardUser fallback", () => {
       return new Response("Not Found", { status: 404 });
     };
 
-    // First attempt: onboard fails transiently -> failure recorded.
+    // First attempt: onboard fails transiently on every host -> failure recorded.
     const first = await ensureAntigravityProjectAssigned("heal-token", mockFetch);
     assert.equal(first, undefined);
-    assert.equal(onboardCalls, 1);
+    assert.equal(onboardCalls, ANTIGRAVITY_BOOTSTRAP_BASE_URLS.length);
 
     // Immediately after: backoff blocks a re-attempt.
     const second = await ensureAntigravityProjectAssigned("heal-token", mockFetch);
     assert.equal(second, undefined);
-    assert.equal(onboardCalls, 1, "no re-attempt inside the backoff window");
+    assert.equal(
+      onboardCalls,
+      ANTIGRAVITY_BOOTSTRAP_BASE_URLS.length,
+      "no re-attempt inside the backoff window"
+    );
 
     // Simulate the backoff expiring: the next request heals the account.
     clearAntigravityOnboardBackoff();
     const healed = await ensureAntigravityProjectAssigned("heal-token", mockFetch);
     assert.equal(healed, "proj-healed");
-    assert.equal(onboardCalls, 2, "onboardUser must be retried after backoff expiry");
+    assert.equal(
+      onboardCalls,
+      ANTIGRAVITY_BOOTSTRAP_BASE_URLS.length + 1,
+      "onboardUser must be retried after backoff expiry"
+    );
   });
 
   test("returns the BYOP sentinel when onboardUser completes without a project (Google #8491)", async () => {

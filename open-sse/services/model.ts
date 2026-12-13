@@ -797,11 +797,16 @@ async function resolveModelByProviderInference(modelId: string, extendedContext:
   }
 
   // Canonicalize candidates (deduplicate alias providers pointing to the same provider ID)
-  const canonicalCandidates = Array.from(
-    new Set(
-      candidatesToUse.map((p) => resolveProviderAlias(p)).filter((p): p is string => p !== null)
-    )
+  const eligible = new Set(
+    candidatesToUse.map((p) => resolveProviderAlias(p)).filter((p): p is string => p !== null)
   );
+
+  // An inactive alternate transport must not turn an otherwise unambiguous
+  // bare model into a tie. Keep active transports in registry order for failover.
+  const canonicalCandidates = [...eligible].filter((provider) => {
+    const sibling = getRegistryEntry(provider)?.inactiveCatalogSibling;
+    return !sibling || !eligible.has(sibling) || activeProviders?.has(provider);
+  });
 
   // Filter candidates by active connections configured in the database
   let activeCandidates: string[] = [];

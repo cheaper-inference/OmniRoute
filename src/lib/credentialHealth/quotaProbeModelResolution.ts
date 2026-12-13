@@ -52,7 +52,7 @@ export type QuotaProbeModelResolverDeps = {
 };
 
 const ANTIGRAVITY_FAMILY_PREFIX = "family:";
-const ANTIGRAVITY_PROVIDERS = new Set(["antigravity", "agy"]);
+const ANTIGRAVITY_PROVIDERS = new Set(["antigravity", "agy", "agy-acp"]);
 
 /**
  * Non-chat surfaces that still carry chat-adjacent names: the Antigravity catalog

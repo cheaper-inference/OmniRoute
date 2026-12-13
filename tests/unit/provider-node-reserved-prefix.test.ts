@@ -258,7 +258,9 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // W15 (C2) adds six API-key providers (543 → 549).
   // Radar v2 plan 09 W05 adds six API-key providers (549 → 555).
   // Radar v2 plan 09 W03 and W04 add four API-key providers (555 → 559).
-  assert.equal(RESERVED_PREFIX_COUNT, 559);
+  // ACP shares its provider ID with the alias, so it adds one reserved prefix.
+  assert.equal(RESERVED_PREFIX_COUNT, 560);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("agy-acp"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("scaledown"), true);
   for (const id of ["bilibili-index-translate", "hanzo", "unisound", "infini-ai", "router9"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
@@ -276,7 +278,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   ]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
-  for (const id of ["gizmo", "kiosapi", "plugsky", "septor"]) {
+  for (const id of ["gizmo", "kiosapi", "plugsky", "septor", "agy-acp"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("atlascloud"), true);

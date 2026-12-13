@@ -568,11 +568,13 @@ function looksLikeMoonshotBalance(data: any): boolean {
   return "available" in quotas && "voucher" in quotas && "cash" in quotas;
 }
 
+const ANTIGRAVITY_FAMILY_PROVIDERS = new Set(["antigravity", "agy", "agy-acp"]);
+
 function parseProviderQuotas(providerId: string, data: any) {
   if (looksLikeMoonshotBalance(data)) return parseMoonshotBalance(data);
   if (providerId === "github") return parseGithub(data);
   if (GLM_FAMILY_PROVIDERS.includes(providerId)) return parseGlmFamily(data);
-  if (providerId === "antigravity" || providerId === "agy") return parseAntigravity(data);
+  if (ANTIGRAVITY_FAMILY_PROVIDERS.has(providerId)) return parseAntigravity(data);
   if (providerId === "codex") return parseCodex(data);
   if (providerId === "claude") return parseClaude(data);
   if (providerId === "deepseek") return parseDeepseek(data);
@@ -588,7 +590,7 @@ function parseProviderQuotas(providerId: string, data: any) {
 function sortProviderModelOrder(provider: string, quotas: any[]) {
   // Antigravity/AGY model IDs are discovered live. Static ordering would rank a model
   // Google ships tomorrow at 999 and bury it below the collapsed three-row cutoff.
-  if (provider === "antigravity" || provider === "agy") return;
+  if (ANTIGRAVITY_FAMILY_PROVIDERS.has(provider)) return;
   const modelOrder = getModelsByProviderId(provider);
   if (modelOrder.length === 0) return;
   const orderMap = new Map(modelOrder.map((m, i) => [m.id, i]));

@@ -30,6 +30,11 @@
       "configSource": "antigravity",
       "provider": "antigravity"
     },
+    "agy-acp": {
+      "className": "AntigravityExecutor",
+      "configSource": "antigravity",
+      "provider": "agy-acp"
+    },
     "amazon-q": {
       "className": "KiroExecutor",
       "configSource": "kiro",
@@ -751,6 +756,6 @@
       "provider": "zai-web"
     }
   },
-  "keyCount": 150,
+  "keyCount": 151,
   "sharedInstances": []
 }
