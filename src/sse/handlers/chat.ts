@@ -1698,13 +1698,6 @@ async function handleSingleModelChat(
     body,
     clientRawRequest?.headers ?? request?.headers
   );
-  if (codexRequestTrace && !("combo" in resolved && resolved.combo)) {
-    log.info(
-      "CODEX_REQUEST_TRACE",
-      `phase=route_selected request=${runtimeOptions.correlationId ?? "none"} kind=${codexRequestTrace.requestKind} thread=${codexRequestTrace.threadTag} turn=${codexRequestTrace.turnTag} provider=${resolved.provider} model=${resolved.model}`
-    );
-  }
-
   // Safety net: if auto-combo resolution returned a combo object, redirect
   // to combo flow. This handles the case where the auto-fuzzy match in
   // resolveModelOrError found a combo but the main handler's combo lookup missed it.
@@ -1831,6 +1824,12 @@ async function handleSingleModelChat(
     if (modelStr.startsWith(runtimeOptions.providerId + "/")) return resolvedProvider;
     return runtimeOptions.providerId;
   })();
+  if (codexRequestTrace) {
+    log.info(
+      "CODEX_REQUEST_TRACE",
+      `phase=route_selected request=${runtimeOptions.correlationId ?? "none"} kind=${codexRequestTrace.requestKind} thread=${codexRequestTrace.threadTag} turn=${codexRequestTrace.turnTag} provider=${provider} model=${resolved.model}`
+    );
+  }
   // Custom OpenAI-compatible node: a POST with an ambiguous outcome is never replayed
   // (see chat/customNodeReplayPolicy.ts); definite rejections keep normal fallback.
   const customProviderNoReplay = isCustomOpenAICompatibleProvider(provider);

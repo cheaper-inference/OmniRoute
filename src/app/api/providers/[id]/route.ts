@@ -224,14 +224,24 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
         : undefined;
     if (existing.provider === "chatgpt-web-codex" && incomingPsd) {
       try {
+        const incomingSecrets = apiKey
+          ? chatGptWebCodexCredentialHelpers!.decodeChatGptWebCodexSecrets(apiKey)
+          : undefined;
+        const incomingRuntimeKey =
+          (typeof incomingPsd.runtimeKey === "string" && incomingPsd.runtimeKey.trim()) ||
+          incomingSecrets?.runtimeKey;
         chatGptWebCodexCredentialHelpers!.requireRuntimeKeyForTunnelChange(
           existing.providerSpecificData?.tunnelId,
           incomingPsd.tunnelId ?? existing.providerSpecificData?.tunnelId,
-          incomingPsd.runtimeKey
+          incomingRuntimeKey
         );
       } catch (error) {
         return NextResponse.json(
-          { error: error instanceof Error ? error.message : "Tunnel credentials are incomplete." },
+          {
+            error: sanitizeErrorMessage(
+              error instanceof Error ? error.message : "Tunnel credentials are incomplete."
+            ),
+          },
           { status: 400 }
         );
       }
@@ -276,10 +286,11 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
         } catch (error) {
           return NextResponse.json(
             {
-              error:
+              error: sanitizeErrorMessage(
                 error instanceof Error
                   ? error.message
-                  : "The ChatGPT browser validation could not be completed.",
+                  : "The ChatGPT browser validation could not be completed."
+              ),
             },
             { status: 400 }
           );

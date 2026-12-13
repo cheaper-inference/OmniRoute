@@ -7,6 +7,10 @@ import { registerCredentialRefresher } from "@omniroute/open-sse/utils/registere
 import { registerCodexRefreshPersistence } from "@omniroute/open-sse/services/codexAccount/refreshPersistence.ts";
 import { updateProviderConnection } from "@/lib/db/providers";
 import {
+  decodeChatGptWebCodexSecrets,
+  encodeChatGptWebCodexSecrets,
+} from "@omniroute/open-sse/executors/chatgpt-web-codex/credentials.ts";
+import {
   captureCodexConnectionFence,
   captureCodexConnectionOwnerFence,
   adoptCodexConnectionFence,
@@ -272,7 +276,8 @@ function applyRefreshedExpiry(updates: Record<string, any>, newCredentials: any)
 export async function updateProviderCredentials(
   connectionId: string,
   newCredentials: any,
-  onCodexFenceCommitted?: (fence: CodexConnectionFence) => void
+  onCodexFenceCommitted?: (fence: CodexConnectionFence) => void,
+  provider?: string
 ) {
   try {
     const updates: Record<string, any> = {};
@@ -330,6 +335,19 @@ export async function updateProviderCredentials(
     preserveNewerRefreshFailure(updates, fence);
     const result = await updateProviderConnection(connectionId, updates, {
       ...(catalogRelevant ? {} : { skipModelCatalog: true }),
+      ...(newCredentials.apiKey && provider === "chatgpt-web-codex"
+        ? {
+            mergeApiKey: (currentApiKey, incomingApiKey) => {
+              const current = currentApiKey ? decodeChatGptWebCodexSecrets(currentApiKey) : {};
+              const incoming = decodeChatGptWebCodexSecrets(incomingApiKey);
+              return encodeChatGptWebCodexSecrets({
+                ...(incoming.cookie ? { cookie: incoming.cookie } : {}),
+                ...(incoming.storageState ? { storageState: incoming.storageState } : {}),
+                ...(current.runtimeKey ? { runtimeKey: current.runtimeKey } : {}),
+              });
+            },
+          }
+        : {}),
       ...(fence ? { expectedCodexFence: fence, onCodexFenceCommitted } : {}),
     });
     log.info("TOKEN_REFRESH", "Credentials updated in localDb", {

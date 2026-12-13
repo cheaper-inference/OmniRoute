@@ -556,28 +556,38 @@ test("a completed title request cannot mask failure of its separately correlated
   assert.match(titleSse, /event: response\.completed/);
   assert.doesNotMatch(titleSse, /response\.failed/);
 
-  const result = await new ChatGptWebCodexExecutor().execute({
-    model: "chatgpt-web-codex/think",
-    clientResponseFormat: "openai-responses",
-    body: {
-      _nativeCodexPassthrough: true,
-      model: "gpt-5.6-sol",
-      ...userBody,
-    },
-    stream: false,
-    credentials: {
-      connectionId: "test-missing-tunnel-key",
-      apiKey: encodeChatGptWebCodexSecrets({ storageState: { cookies: [], origins: [] } }),
-      providerSpecificData: { tunnelId: `tunnel_${"a".repeat(32)}` },
-    },
-    clientHeaders: headers,
-    correlationId: "synthetic-user-request",
-  } as never);
-  const response = result instanceof Response ? result : result.response;
-  assert.equal(response.status, 400);
-  const body = await response.text();
-  assert.match(body, /Tool-enabled ChatGPT Web \(Codex\) turns require a saved Tunnel ID and matching runtime key/);
-  assert.doesNotMatch(body, /hello|read_file|synthetic title|response\.completed/);
+  const previousRuntimeKey = process.env.CHATGPT_WEB_CODEX_RUNTIME_KEY;
+  delete process.env.CHATGPT_WEB_CODEX_RUNTIME_KEY;
+  try {
+    const result = await new ChatGptWebCodexExecutor().execute({
+      model: "chatgpt-web-codex/think",
+      clientResponseFormat: "openai-responses",
+      body: {
+        _nativeCodexPassthrough: true,
+        model: "gpt-5.6-sol",
+        ...userBody,
+      },
+      stream: false,
+      credentials: {
+        connectionId: "test-missing-tunnel-key",
+        apiKey: encodeChatGptWebCodexSecrets({ storageState: { cookies: [], origins: [] } }),
+        providerSpecificData: { tunnelId: `tunnel_${"a".repeat(32)}` },
+      },
+      clientHeaders: headers,
+      correlationId: "synthetic-user-request",
+    } as never);
+    const response = result instanceof Response ? result : result.response;
+    assert.equal(response.status, 400);
+    const body = await response.text();
+    assert.match(
+      body,
+      /Tool-enabled ChatGPT Web \(Codex\) turns require a saved Tunnel ID and matching runtime key/
+    );
+    assert.doesNotMatch(body, /hello|read_file|synthetic title|response\.completed/);
+  } finally {
+    if (previousRuntimeKey === undefined) delete process.env.CHATGPT_WEB_CODEX_RUNTIME_KEY;
+    else process.env.CHATGPT_WEB_CODEX_RUNTIME_KEY = previousRuntimeKey;
+  }
 });
 
 test("tunnel status is ready only when the process is running and healthy", () => {

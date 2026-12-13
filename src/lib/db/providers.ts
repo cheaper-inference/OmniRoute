@@ -1056,6 +1056,7 @@ export type ProviderConnectionUpdateOpts = UpdateOpts & {
   expectedProviderSpecificData?: Record<string, unknown>;
   /** Internal token rotation: the exact version committed by this write, never a later reread. */
   onCodexFenceCommitted?: (fence: CodexConnectionFence) => void;
+  mergeApiKey?: (currentApiKey: string | null, incomingApiKey: string) => string;
 };
 
 function preserveCodexFailureState(merged: JsonRecord, existing: JsonRecord): void {
@@ -1167,7 +1168,19 @@ export async function updateProviderConnection(
     if (!existing) return null;
 
     const existingCamel = toRecord(rowToCamel(existing));
-    const merged = buildMergedConnectionUpdate(data, existingCamel, opts);
+    const currentApiKey =
+      opts?.mergeApiKey && typeof existingCamel.apiKey === "string"
+        ? (decryptConnectionFields({ apiKey: existingCamel.apiKey }).apiKey ?? null)
+        : null;
+    const incomingApiKey = data.apiKey;
+    const updateData =
+      typeof incomingApiKey === "string" && opts?.mergeApiKey
+        ? {
+            ...data,
+            apiKey: opts.mergeApiKey(currentApiKey, incomingApiKey),
+          }
+        : data;
+    const merged = buildMergedConnectionUpdate(updateData, existingCamel, opts);
     const existingRecord = toRecord(existing);
 
     if (!canApplyCodexConnectionUpdate(id, merged, existingCamel, opts?.expectedCodexFence)) {

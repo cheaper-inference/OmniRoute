@@ -620,18 +620,23 @@ export async function executeChatWithBreaker({
             allowedConnections,
             skipResourcePressureGuard: true,
             onCredentialsRefreshed: async (newCreds: any) => {
-              await updateProviderCredentials(credentials.connectionId, {
-                accessToken: newCreds.accessToken,
-                refreshToken: newCreds.refreshToken,
-                expiresIn: newCreds.expiresIn,
-                expiresAt: newCreds.expiresAt,
-                providerSpecificData: newCreds.providerSpecificData,
-                // Cookie/session providers may rotate apiKey mid-request; forward it so the DB
-                // credential doesn't go stale after Set-Cookie rotation.
-                apiKey: newCreds.apiKey,
-                testStatus: newCreds.testStatus ?? "active",
-                isActive: newCreds.isActive,
-              });
+              await updateProviderCredentials(
+                credentials.connectionId,
+                {
+                  accessToken: newCreds.accessToken,
+                  refreshToken: newCreds.refreshToken,
+                  expiresIn: newCreds.expiresIn,
+                  expiresAt: newCreds.expiresAt,
+                  providerSpecificData: newCreds.providerSpecificData,
+                  // Cookie/session providers may rotate apiKey mid-request; forward it so the DB
+                  // credential doesn't go stale after Set-Cookie rotation.
+                  apiKey: newCreds.apiKey,
+                  testStatus: newCreds.testStatus ?? "active",
+                  isActive: newCreds.isActive,
+                },
+                undefined,
+                provider
+              );
             },
             onRequestSuccess: async () => {
               if (isShadowTraffic) return;
