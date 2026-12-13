@@ -423,7 +423,10 @@ export async function handleRoundRobinCombo({
   );
   const rrAffinityEnabled = settings?.promptCacheAffinityEnabled !== false;
   if (rrAffinityEnabled && resolvePromptCacheAffinityKey(body)) {
-    filteredTargets = await expandPromptCacheAffinityTargets(filteredTargets);
+    filteredTargets = await expandPromptCacheAffinityTargets(
+      filteredTargets,
+      apiKeyAllowedConnections
+    );
     modelCount = filteredTargets.length;
   }
   if (disableSessionStickiness) {
