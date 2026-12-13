@@ -67,6 +67,7 @@ import {
 import {
   applyPromptCacheAffinity,
   expandPromptCacheAffinityTargets,
+  resolveOccupancySessionKey,
   resolvePromptCacheAffinityKey,
   shouldProtectOriginalFirst,
 } from "./promptCacheAffinity.ts";
@@ -536,7 +537,7 @@ async function orderByStrategy(
       body,
       log,
       apiKeyAllowedConnections: deps.apiKeyAllowedConnections,
-      sessionKey: deps.relayOptions?.sessionId,
+      sessionKey: resolveOccupancySessionKey(deps.relayOptions),
       exclusions,
     }
   );
@@ -861,7 +862,7 @@ async function applyPromptCacheStage(
     body,
     promptCacheAffinityEnabled,
     getStrategyTraits(strategy).promptCacheAffinityScope,
-    deps.relayOptions?.sessionId
+    resolveOccupancySessionKey(deps.relayOptions)
   );
   // Account expansion is meaningful even when affinity did not reorder targets
   // (e.g. one eligible account). Returning the unbound originals here lets the

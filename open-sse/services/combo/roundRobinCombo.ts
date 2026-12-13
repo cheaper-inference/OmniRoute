@@ -51,6 +51,7 @@ import {
   applyPromptCacheAffinity,
   expandPromptCacheAffinityTargets,
   findSameStepIndex,
+  resolveOccupancySessionKey,
   resolvePromptCacheAffinityKey,
 } from "./promptCacheAffinity.ts";
 import {
@@ -443,7 +444,7 @@ export async function handleRoundRobinCombo({
     body,
     rrAffinityEnabled,
     "model",
-    relayOptions?.sessionId
+    resolveOccupancySessionKey(relayOptions)
   );
   if (rrAffinity.applied) {
     const stickyFirst = _rrSessionSticky.stuck ? _rrSessionSticky.targets[0] : null;

@@ -38,6 +38,7 @@ import { hasMediaRequirements } from "./mediaCompatibility.ts";
 import {
   calculatePromptCacheAffinityScores,
   promptCacheTargetIdentity,
+  resolveOccupancySessionKey,
 } from "./promptCacheAffinity.ts";
 import type { ResetWindowConfig } from "./quotaScoring.ts";
 import {
@@ -68,7 +69,8 @@ type BuildAutoCandidates = (
   sessionId?: string | null,
   resetWindowConfig?: ResetWindowConfig,
   resilienceSettings?: ResilienceSettings | null,
-  apiKeyAllowedConnections?: string[] | null
+  apiKeyAllowedConnections?: string[] | null,
+  occupancySessionKey?: string | null
 ) => Promise<AutoProviderCandidate[]>;
 
 export interface ResolveAutoStrategyDeps {
@@ -85,6 +87,7 @@ export interface ResolveAutoStrategyDeps {
   relayOptions?: {
     bypassProviderQuotaPolicy?: boolean;
     sessionId?: string | null;
+    occupancySessionKey?: string | null;
     /** Per-request X-OmniRoute-Mode value (#6024/#6025). */
     mode?: string | null;
     /** Per-request X-OmniRoute-Budget value in USD (#6023). */
@@ -111,6 +114,7 @@ export interface EvaluateAutoCandidatesOptions {
   taskType: string;
   weights: ScoringWeights;
   sessionId?: string | null;
+  occupancySessionKey?: string | null;
   resetWindowConfig?: ResetWindowConfig;
   resilienceSettings?: ResilienceSettings | null;
   manifestHint?: RoutingHint | null;
@@ -119,18 +123,20 @@ export interface EvaluateAutoCandidatesOptions {
 }
 
 export async function evaluateAutoCandidates(options: EvaluateAutoCandidatesOptions) {
+  const occupancySessionKey = resolveOccupancySessionKey(options);
   const builtCandidates = await options.buildAutoCandidates(
     options.targets,
     options.comboName,
     options.sessionId,
     options.resetWindowConfig,
     options.resilienceSettings,
-    options.apiKeyAllowedConnections
+    options.apiKeyAllowedConnections,
+    occupancySessionKey
   );
   const cacheAffinityScores = calculatePromptCacheAffinityScores(
     builtCandidates,
     options.body,
-    options.sessionId
+    occupancySessionKey
   );
   const candidates = builtCandidates.map((candidate) => ({
     ...candidate,
@@ -431,6 +437,7 @@ export async function resolveAutoStrategyOrder(
     taskType,
     weights,
     sessionId: relayOptions?.sessionId,
+    occupancySessionKey: relayOptions?.occupancySessionKey,
     resetWindowConfig,
     resilienceSettings: autoCandidateResilienceSettings,
     manifestHint: autoManifestHint,

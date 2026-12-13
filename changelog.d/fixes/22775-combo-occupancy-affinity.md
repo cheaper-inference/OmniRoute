@@ -1,0 +1,1 @@
+- Overlapping requests from one conversation can reuse the same OAuth account and its prompt cache. Other conversations still favor less busy accounts.

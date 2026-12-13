@@ -2,7 +2,7 @@ import { opaqueTokenFingerprint } from "../../utils/opaqueTokenFingerprint.ts";
 import { analyzePrefix } from "../../../src/lib/promptCache/prefixAnalyzer.ts";
 import { getCachedProviderPoolConnections } from "../providerConnectionPool.ts";
 import { parseModel } from "../model.ts";
-import type { ResolvedComboTarget } from "./types.ts";
+import type { ComboRelayOptions, ResolvedComboTarget } from "./types.ts";
 import { getStrategyTraits } from "./strategyRegistry.ts";
 import { getOAuthSessionAvailability } from "../oauthSessionOccupancy.ts";
 
@@ -132,6 +132,13 @@ const MAX_RENDEZVOUS_HIGH_BITS = (1n << 64n) - 1n;
 
 function normalizedRendezvousScore(key: string, identity: string): number {
   return Number(rendezvousScore(key, identity) >> 64n) / Number(MAX_RENDEZVOUS_HIGH_BITS);
+}
+
+/** Direct combo callers may only supply the legacy conversation ID. */
+export function resolveOccupancySessionKey(
+  options?: Pick<ComboRelayOptions, "occupancySessionKey" | "sessionId"> | null
+): string | null | undefined {
+  return options?.occupancySessionKey ?? options?.sessionId;
 }
 
 function combinedAffinityScore(
