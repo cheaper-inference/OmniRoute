@@ -10,6 +10,21 @@ import {
 } from "@/shared/constants/providers";
 import { compareTr } from "@/shared/utils/turkishText";
 
+type ProviderNodeList = { nodes?: Array<{ id: string; name?: string; prefix?: string }> };
+
+/**
+ * KEA-10222: node names only refine the labels. A failed node lookup yields no nodes instead of
+ * failing the whole fetch, so a connection list that was read still decides `hasConnections`.
+ */
+async function fetchProviderNodes(): Promise<ProviderNodeList> {
+  try {
+    const res = await fetch("/api/provider-nodes");
+    return await res.json();
+  } catch {
+    return {};
+  }
+}
+
 /**
  * Hook to fetch and manage provider options for the Translator tools.
  * Fetches active providers from the API and builds a sorted list of options.
@@ -32,11 +47,11 @@ export function useProviderOptions(initialProvider = "openai") {
   useEffect(() => {
     const fetchProviders = async () => {
       try {
-        const [connRes, nodesRes] = await Promise.all([
+        const [connRes, nodesData] = await Promise.all([
           fetch("/api/providers"),
-          fetch("/api/provider-nodes"),
+          fetchProviderNodes(),
         ]);
-        const [connData, nodesData] = await Promise.all([connRes.json(), nodesRes.json()]);
+        const connData = await connRes.json();
         const nodeMap = new Map((nodesData.nodes || []).map((n) => [n.id, n]));
         const activeProviders = new Set(
           (connData.connections || []).filter((c) => c.isActive !== false).map((c) => c.provider)

@@ -1,13 +1,7 @@
 // Identificador estável dos formatos suportados (1:1 com FORMAT_META em exampleTemplates.tsx).
 // Mantém compatibilidade com strings já no backend (open-sse/translator/formats.ts).
 export type FormatId =
-  | "openai"
-  | "openai-responses"
-  | "claude"
-  | "gemini"
-  | "antigravity"
-  | "kiro"
-  | "cursor";
+  "openai" | "openai-responses" | "claude" | "gemini" | "antigravity" | "kiro" | "cursor";
 
 // Tabs no shell de 2 abas.
 export type TranslatorTab = "translate" | "monitor";
@@ -16,12 +10,7 @@ export type TranslatorTab = "translate" | "monitor";
 export type TranslateMode = "preview" | "send";
 
 // Slugs canônicos dos accordions Advanced (deep-link).
-export type AdvancedSlug =
-  | "rawjson"
-  | "pipeline"
-  | "streamtransform"
-  | "testbench"
-  | "compression";
+export type AdvancedSlug = "rawjson" | "pipeline" | "streamtransform" | "testbench" | "compression";
 
 // Estado do deep-link parseado a partir da querystring (hook useTranslateDeepLink).
 export interface TranslateDeepLink {
@@ -42,6 +31,17 @@ export interface TranslateNarratedResult {
   intermediateJson: string | null; // OpenAI intermediário quando hub-and-spoke
   errorMessage: string | null; // sanitized error (sem stack)
   latencyMs: number | null;
+}
+
+// KEA-10222: what "see translated JSON" hands to the Raw JSON panel, so its editors open on the
+// request the simple tab translated (kept even when the send failed) instead of empty.
+export interface RawJsonSeed {
+  input: string;
+  output: string;
+  intermediate: string | null;
+  sourceFormat: FormatId | null;
+  targetFormat: FormatId;
+  path: TranslateNarratedResult["pipelinePath"];
 }
 
 // Props compartilhados entre os accordion children.

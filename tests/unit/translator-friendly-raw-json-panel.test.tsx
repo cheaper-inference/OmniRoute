@@ -355,6 +355,37 @@ describe("RawJsonPanel", () => {
     vi.unstubAllGlobals();
   });
 
+  it("KEA-10222: opens on the translation the simple tab handed over", async () => {
+    const { default: RawJsonPanel } =
+      await import("@/app/(dashboard)/dashboard/translator/components/advanced/RawJsonPanel");
+    const container = makeContainer();
+    const root = mountRoot(container);
+    await act(async () => {
+      root.render(
+        <RawJsonPanel
+          defaultOpen={true}
+          seed={{
+            input: '{"messages":[{"role":"user","content":"hi"}]}',
+            output: '{"contents":[{"role":"user","parts":[{"text":"hi"}]}]}',
+            intermediate: null,
+            sourceFormat: "openai",
+            targetFormat: "gemini",
+            path: "direct",
+          }}
+        />
+      );
+    });
+    const editors = Array.from(
+      container.querySelectorAll<HTMLTextAreaElement>("[data-testid='monaco-editor']")
+    );
+    const input = editors.find((e) => e.getAttribute("data-readonly") === "false");
+    const output = editors.filter((e) => e.getAttribute("data-readonly") === "true").at(-1);
+    expect(input?.value).toBe('{"messages":[{"role":"user","content":"hi"}]}');
+    expect(output?.value).toBe('{"contents":[{"role":"user","parts":[{"text":"hi"}]}]}');
+    const selects = container.querySelectorAll<HTMLSelectElement>("[data-testid='select']");
+    expect(selects[1]?.value).toBe("gemini");
+  });
+
   it("swap formats button is rendered", async () => {
     const { default: RawJsonPanel } =
       await import("@/app/(dashboard)/dashboard/translator/components/advanced/RawJsonPanel");
