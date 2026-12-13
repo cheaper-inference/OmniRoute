@@ -380,34 +380,85 @@ describe("ChatTab", () => {
     expect(el.textContent).not.toContain("$0.0392");
   });
 
-  it("preserves the previous answer if a Codex preset is stale on regeneration", async () => {
+  it.each(["stale preview", "marked rejection"])(
+    "preserves the previous answer on regeneration after %s",
+    async (reason) => {
+      const model = "cx/gpt-6.3-astra";
+      const preview = { model, revision: "one", efforts: ["max"], speeds: [] };
+      const config = {
+        ...makeConfig(),
+        model,
+        power: preview,
+        params: { ...DEFAULT_PARAMS, effort: "max" },
+      };
+      const spy = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValueOnce(Response.json(preview))
+        .mockResolvedValueOnce(buildSseResponse("Prior answer"))
+        .mockResolvedValueOnce(
+          Response.json(reason === "stale preview" ? { ...preview, revision: "two" } : preview)
+        )
+        .mockResolvedValueOnce(
+          new Response(null, { status: 409, headers: { "X-OmniRoute-Power-Rejected": "1" } })
+        );
+      const el = renderChatTab(config);
+      await sendMessage(el, "Check status");
+      await waitFor(() => !!el.textContent?.includes("Prior answer"));
+      const regenerate = Array.from(el.querySelectorAll("button")).find(
+        (b) =>
+          b.getAttribute("aria-label")?.includes("Regenerate") ||
+          b.textContent?.includes("Regenerate") ||
+          b.title.includes("Regenerate")
+      );
+      expect(regenerate).toBeTruthy();
+      await act(async () => regenerate?.click());
+      expect(spy).toHaveBeenCalledTimes(reason === "stale preview" ? 3 : 4);
+      expect(el.textContent).toContain("Prior answer");
+      spy.mockRestore();
+    }
+  );
+
+  it("publishes one Sol receipt when the requested model was Astra", async () => {
+    const receive = vi.fn();
     const model = "cx/gpt-6.3-astra";
-    const preview = { model, revision: "one", efforts: ["max"], speeds: [] };
+    const power = { model, revision: "one", live: true, efforts: ["max"], speeds: ["default"] };
     const config = {
       ...makeConfig(),
       model,
-      power: preview,
+      power,
+      chatConnectionId: "choice",
       params: { ...DEFAULT_PARAMS, effort: "max" },
     };
-    const spy = vi
+    const fetch = vi
       .spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce(Response.json(preview))
-      .mockResolvedValueOnce(buildSseResponse("Prior answer"))
-      .mockResolvedValueOnce(Response.json({ ...preview, revision: "two" }));
-    const el = renderChatTab(config);
+      .mockResolvedValueOnce(Response.json(power))
+      .mockResolvedValueOnce(
+        buildRawSseResponse([
+          'data: {"choices":[{"delta":{"content":"Applied"},"finish_reason":"stop"}],"model":"gpt-6.2-sol","service_tier":"default","usage":{"prompt_tokens":10000,"prompt_tokens_details":{"cached_tokens":8000},"completion_tokens":500}}\n\n',
+          "data: [DONE]\n\n",
+        ])
+      );
+    const el = renderChatTab(config, receive);
     await sendMessage(el, "Check status");
-    await waitFor(() => !!el.textContent?.includes("Prior answer"));
-    const regenerate = Array.from(el.querySelectorAll("button")).find(
-      (b) =>
-        b.getAttribute("aria-label")?.includes("Regenerate") ||
-        b.textContent?.includes("Regenerate") ||
-        b.title.includes("Regenerate")
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(new Headers(fetch.mock.calls[1][1]?.headers).get("X-OmniRoute-Power-Revision")).toBe(
+      "one"
     );
-    expect(regenerate).toBeTruthy();
-    await act(async () => regenerate?.click());
-    expect(spy).toHaveBeenCalledTimes(3);
-    expect(el.textContent).toContain("Prior answer");
-    spy.mockRestore();
+    expect(receive).toHaveBeenCalledOnce();
+    expect(receive).toHaveBeenCalledWith(
+      expect.objectContaining({
+        costUsd: null,
+        codexUsage: expect.objectContaining({
+          reportedModel: "gpt-6.2-sol",
+          credits: 0.245,
+          mismatch: true,
+          apiEquivalent: null,
+        }),
+      })
+    );
+    const answers = el.querySelectorAll("[data-testid='markdown-content']");
+    expect(answers).toHaveLength(1);
+    expect(answers[0].textContent).toBe("Applied");
   });
 
   it("keeps the actual reported tier and estimate with the Codex Responses answer", async () => {
