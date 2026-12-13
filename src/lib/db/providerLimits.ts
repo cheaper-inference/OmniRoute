@@ -95,13 +95,17 @@ function sanitizeCacheEntryForStorage(entry: ProviderLimitsCacheEntry): Provider
   return billing ? { ...rest, billing } : rest;
 }
 
+function cachedResetCredits(record: JsonRecord): Partial<ProviderLimitsCacheEntry> {
+  if (record.resetCreditRedemptionPending === true) return { resetCreditRedemptionPending: true };
+  const bankedResetCredits = Number(record.bankedResetCredits);
+  const bankedResetExpirations = normalizeBankedResetExpirations(record.bankedResetExpirations);
+  return {
+    ...(Number.isFinite(bankedResetCredits) ? { bankedResetCredits } : {}),
+    ...(bankedResetExpirations ? { bankedResetExpirations } : {}),
+  };
+}
+
 function normalizeOptionalCacheFields(record: JsonRecord): Partial<ProviderLimitsCacheEntry> {
-  const bankedResetCredits =
-    record.resetCreditRedemptionPending === true ? NaN : Number(record.bankedResetCredits);
-  const bankedResetExpirations =
-    record.resetCreditRedemptionPending === true
-      ? undefined
-      : normalizeBankedResetExpirations(record.bankedResetExpirations);
   const paidCredits = parseCodexPaidCredits(record.paidCredits);
   const billing = sanitizeProviderBillingStatus(record.billing);
   const modelQuotas = toRecord(record.modelQuotas);
@@ -114,15 +118,13 @@ function normalizeOptionalCacheFields(record: JsonRecord): Partial<ProviderLimit
     ...(typeof record.rateLimitReachedType === "string"
       ? { rateLimitReachedType: record.rateLimitReachedType }
       : {}),
-    ...(Number.isFinite(bankedResetCredits) ? { bankedResetCredits } : {}),
-    ...(record.resetCreditRedemptionPending === true ? { resetCreditRedemptionPending: true } : {}),
+    ...cachedResetCredits(record),
     ...(typeof record.resetCreditRedemptionAvailable === "boolean"
       ? { resetCreditRedemptionAvailable: record.resetCreditRedemptionAvailable }
       : {}),
     ...(typeof record.oauthUsageFetchedAt === "string"
       ? { oauthUsageFetchedAt: record.oauthUsageFetchedAt }
       : {}),
-    ...(bankedResetExpirations ? { bankedResetExpirations } : {}),
     ...(paidCredits ? { paidCredits } : {}),
     ...(billing ? { billing } : {}),
     ...(Array.isArray(record.quotaGroups)

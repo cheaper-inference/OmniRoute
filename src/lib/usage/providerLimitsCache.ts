@@ -54,14 +54,18 @@ function hasUsableCachedData(
   );
 }
 
+function quotaReadTime(usage: JsonRecord): string {
+  // A fetcher that serves its last known quota (e.g. Claude during a 429 cooldown) flags it
+  // `_stale` with the original read time — keep that time instead of stamping it as fresh.
+  return usage._stale === true && typeof usage._staleSince === "string"
+    ? usage._staleSince
+    : new Date().toISOString();
+}
+
 export function toProviderLimitsCacheEntry(
   usage: JsonRecord,
   source: string,
-  // A fetcher that serves its last known quota (e.g. Claude during a 429 cooldown) flags it
-  // `_stale` with the original read time — keep that time instead of stamping it as fresh.
-  fetchedAt = usage._stale === true && typeof usage._staleSince === "string"
-    ? usage._staleSince
-    : new Date().toISOString()
+  fetchedAt = quotaReadTime(usage)
 ): ProviderLimitsCacheEntry {
   const bankedResetCredits = Number(usage.bankedResetCredits);
   const bankedResetExpirations = normalizeBankedResetExpirations(usage.bankedResetExpirations);
