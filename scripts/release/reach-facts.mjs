@@ -41,6 +41,10 @@ const REQUIRED_KEYS = [
   "npmDownloads30d",
   "dockerPulls",
   "releaseDownloads",
+  // The README shows these counts in the distribution table.
+  "discordMembers",
+  "telegramMembers",
+  "whatsappFollowers",
 ];
 const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
@@ -108,17 +112,19 @@ export function validateReach(source, { now, previous, allowDrop = [] }) {
   const newest = { ...current, time: current.time + HOUR_MS };
   const allowedDrops = new Set(allowDrop);
   const metrics = new Map();
+  const skipped = new Set();
   let collectedOn = "";
 
   for (const metric of source.metrics) {
     if (!isRecord(metric) || !isMetricKey(metric.key)) return failure("malformed-metrics");
     const { key, value, collectedAt } = metric;
-    if (metrics.has(key)) return failure(`duplicate-key:${key}`);
+    if (metrics.has(key) || skipped.has(key)) return failure(`duplicate-key:${key}`);
     if (!isCount(value)) return failure(`invalid-value:${key}`);
 
     const instant = parseUtc(collectedAt);
     if (!instant) return failure(`invalid-date:${key}`);
-    if (compareInstants(instant, oldest) < 0) return failure(`stale:${key}`);
+    const stale = compareInstants(instant, oldest) < 0;
+    if (stale && REQUIRED_KEYS.includes(key)) return failure(`stale:${key}`);
     if (compareInstants(instant, newest) > 0) return failure(`future-date:${key}`);
 
     if (
@@ -131,6 +137,11 @@ export function validateReach(source, { now, previous, allowDrop = [] }) {
       return failure(`drop:${key}`);
     }
 
+    if (stale) {
+      skipped.add(key);
+      continue;
+    }
+
     const day = collectedAt.slice(0, 10);
     if (day > collectedOn) collectedOn = day;
     metrics.set(key, { value, collectedAt });
@@ -140,7 +151,11 @@ export function validateReach(source, { now, previous, allowDrop = [] }) {
     if (!metrics.has(key)) return failure(`missing-key:${key}`);
   }
 
-  return { ok: true, snapshot: { schema: 1, collectedOn, metrics: Object.fromEntries(metrics) } };
+  return {
+    ok: true,
+    snapshot: { schema: 1, collectedOn, metrics: Object.fromEntries(metrics) },
+    skipped: [...skipped],
+  };
 }
 
 export function renderSnapshot({ schema, collectedOn, metrics }) {
@@ -335,8 +350,8 @@ function writeSnapshot(out, bytes) {
   }
 }
 
-function unchanged(reason) {
-  console.log(`reach-facts: unchanged (${reason})`);
+function unchanged(reason, skippedNotice = "") {
+  console.log(`reach-facts: unchanged (${reason})${skippedNotice}`);
   return 0;
 }
 
@@ -407,9 +422,10 @@ async function main() {
   });
   if (!result.ok) return unchanged(result.reason);
 
-  const { snapshot } = result;
+  const { snapshot, skipped } = result;
+  const skippedNotice = skipped.length ? ` (skipped stale optional: ${skipped.join(", ")})` : "";
   const bytes = Buffer.from(renderSnapshot(snapshot));
-  if (previous.bytes?.equals(bytes)) return unchanged("same-values");
+  if (previous.bytes?.equals(bytes)) return unchanged("same-values", skippedNotice);
 
   if (!options["dry-run"]) {
     try {
@@ -423,7 +439,9 @@ async function main() {
     ([key, { value }]) => previous.snapshot?.metrics[key]?.value !== value
   ).length;
   const action = options["dry-run"] ? "would update" : "updated";
-  console.log(`reach-facts: ${action} ${count} metric(s), collected on ${snapshot.collectedOn}`);
+  console.log(
+    `reach-facts: ${action} ${count} metric(s), collected on ${snapshot.collectedOn}${skippedNotice}`
+  );
   return 0;
 }
 
