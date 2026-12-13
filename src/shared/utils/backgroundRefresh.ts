@@ -1,3 +1,5 @@
+import { isStoreEdition } from "@/lib/env/storeEdition";
+
 /**
  * How long a sync getter waits before re-trying a background version lookup that failed
  * (network error, non-2xx, unparseable payload). A failure caches nothing, and the getters
@@ -20,4 +22,26 @@ export const BACKGROUND_REFRESH_RETRY_AFTER_FAILURE_MS = 15 * 60 * 1000;
 export function canStartBackgroundRefresh(): boolean {
   if (typeof window !== "undefined") return false;
   return typeof process !== "undefined";
+}
+
+export type ClientVersionLookup = "claude-code" | "copilot-cli" | "codex-cli";
+type ClientVersionLookupGate = (lookup: ClientVersionLookup) => boolean;
+
+// Separate Next.js bundles in the same process share the server's registration.
+const CLIENT_VERSION_LOOKUP_GATE = Symbol.for("omniroute.storeEdition.clientVersionLookupGate");
+const lookupGateScope: typeof globalThis & {
+  [CLIENT_VERSION_LOOKUP_GATE]?: ClientVersionLookupGate | null;
+} = globalThis;
+
+export function setClientVersionLookupGate(gate: ClientVersionLookupGate | null): void {
+  lookupGateScope[CLIENT_VERSION_LOOKUP_GATE] = gate;
+}
+
+export function canStartClientVersionLookup(lookup: ClientVersionLookup): boolean {
+  if (typeof process === "undefined" || !isStoreEdition()) return true;
+  try {
+    return lookupGateScope[CLIENT_VERSION_LOOKUP_GATE]?.(lookup) ?? false;
+  } catch {
+    return false;
+  }
 }

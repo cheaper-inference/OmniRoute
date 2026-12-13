@@ -1406,7 +1406,7 @@ Linux/systemd Quadlet સેટઅપ.
   <tr><td nowrap><b>રનટાઇમ</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x, 22.22.2થી અને 24.xથી 26.x સુધી). Bun 1.4.2ને માત્ર કેટલીક બિલ્ડ સ્ક્રિપ્ટ ચલાવવા અને શ્રેષ્ઠ-પ્રયાસ સુસંગતતા માર્ગ માટે પિન કરવામાં આવ્યું છે; તે સપોર્ટેડ રનટાઇમ નથી</td></tr>
   <tr><td nowrap><b>ભાષા</b></td><td>ઍપ અને સ્ટ્રીમિંગ એન્જિન (<code>src/</code> અને <code>open-sse/</code>) માટે TypeScript 6; <code>omniroute</code> CLI <code>bin/</code>માં ES-module JavaScript છે</td></tr>
   <tr><td nowrap><b>ફ્રેમવર્ક</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, vendored Keak CI UI Kit (<code>packages/ui-kit</code>) સાથે</td></tr>
-  <tr><td nowrap><b>ડેટાબેઝ</b></td><td>better-sqlite3 મારફતે WAL જર્નલિંગ સાથે SQLite, ડ્રાઇવર fallback chain સાથે — <code>src/lib/db/</code>માં 178 મોડ્યુલ, 269 migrations</td></tr>
+  <tr><td nowrap><b>ડેટાબેઝ</b></td><td>better-sqlite3 મારફતે WAL જર્નલિંગ સાથે SQLite, ડ્રાઇવર fallback chain સાથે — <code>src/lib/db/</code>માં 178 મોડ્યુલ, 271 migrations</td></tr>
   <tr><td nowrap><b>મેમરી</b></td><td>SQLite FTS5 full-text search + typed decay સાથે int8-quantized vector embeddings; વૈકલ્પિક Qdrant</td></tr>
   <tr><td nowrap><b>સ્કીમા</b></td><td>Zod 4 — API contracts અને MCP tool input/output validation</td></tr>
   <tr><td nowrap><b>પ્રોટોકોલ્સ</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 tools) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 client compatibility સાથે</td></tr>
