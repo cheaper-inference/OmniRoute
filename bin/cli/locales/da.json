@@ -186,6 +186,18 @@
       "provider": "Filtrer efter udbyder-id",
       "check": "Vis, om der er tilgængelig kvote til en ny anmodning"
     },
+    "agy": {
+      "description": "Vis kvote for den lokalt loggede Antigravity CLI konto",
+      "json": "Skriv det oprindelige kvotesvar som JSON",
+      "error": {
+        "output": "Antigravity-brug understøtter tekst og JSON. Brug --output json til JSON.",
+        "timeout_value": "Brug af antityngdekraft kræver en positiv --timeout i millisekunder.",
+        "not_found": "Antigravity CLI (agy) blev ikke fundet på PATH. Installer det på https://antigravity.google/docs/cli/tutorial",
+        "timeout": "Antityngdekraftskvoteopslag fik timeout.",
+        "execution": "Kunne ikke køre ældre brug. {message}",
+        "signal": "agy-brug blev afbrudt af {signal}."
+      }
+    },
     "logs": {
       "description": "Vis logfiler for anmodningskald",
       "limit": "Antal logposter, der skal returneres (standard: 100)",
@@ -1225,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "Skriv konfigurationen, selvom OmniRoute kører i en container, og målet ikke er monteret fra værten",
+      "unknownTool": "Ukendt værktøj: {tool}. Understøttet: {tools}.",
+      "unreadable": "Kunne ikke læse {path}: {reason}. Intet blev ændret. Ret filen eller rediger den manuelt.",
+      "failed": "Kunde ikke opdatere klientkonfigurationen: {reason}"
+    },
     "contexts": {
       "description": "Administrer serverkontekster/-profiler (tilføj, brug, vis liste, vis, fjern, omdøb, eksportér, importér)"
+    },
+    "disconnect": {
+      "description": "Ret en klient tilbage til sin egen udbyder uden at OmniRoute kører (Claude Code, Codex)",
+      "alreadyDisconnected": "{tool} er ikke forbundet til OmniRoute. Intet at ændre.",
+      "done": "Frakoblet {tool} fra OmniRoute. Opdateret: {files}",
+      "noBaseline": "Ingen backup fra før OmniRoute blev fundet, så OmniRoute -indstillingerne blev fjernet i stedet for at blive gendannet.",
+      "direct": "{tool} bruger nu din egen login- eller udbydernøgle direkte. Dens anmodninger springer over OmniRoute budgetter, nøglepolitikker og anmodningslogfiler og faktureres til din udbyderkonto.",
+      "reconnectHint": "For at skifte tilbage, kør: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "Administrer CLI-visningssprog",
@@ -1240,6 +1266,14 @@
       "unknown": "Ukendt sprogkode: {code}. Kør 'omniroute config lang list' for at se tilgængelige koder.",
       "alreadySet": "Sproget er allerede indstillet til {code}.",
       "envHint": "Tip: Du kan også indstille OMNIROUTE_LANG={code} i dit miljø."
+    },
+    "reconnect": {
+      "description": "Ret en klient tilbage til OmniRoute med indstillingerne gemt, mens den var tilsluttet (fungerer med OmniRoute stoppet)",
+      "alreadyConnected": "{tool} er allerede forbundet til OmniRoute. Intet at ændre.",
+      "noSnapshot": "Der blev ikke fundet nogen backup af {tool} forbundet til OmniRoute. Tilslut den igen fra dashboardet (CLI Code) eller med: omniroute config set {toolId}",
+      "done": "Gentilsluttede {tool} til OmniRoute med indstillingerne gemt på {createdAt}. Opdateret: {files}",
+      "missingKey": "Der blev ikke fundet nogen gemt OmniRoute nøgle til {tool}. Indstil OPENAI_API_KEY til din OmniRoute API nøgle, før du bruger den.",
+      "startHint": "Start OmniRoute før du bruger klienten: dens anmodninger mislykkes, indtil gatewayen er tilgængelig."
     }
   },
   "completion": {
@@ -1287,7 +1321,15 @@
     "repair": "Geninstaller native afhængigheder i runtime-mappen",
     "repair_force": "Gennemtving geninstallation, selv hvis de er gyldige",
     "clean": "Fjern runtime-mappen (frigør diskplads)",
-    "clean_yes": "Spring bekræftelse over"
+    "clean_yes": "Spring bekræftelse over",
+    "agy": {
+      "description": "Opdater den installerede Antigravity CLI ved hjælp af dens officielle opdatering",
+      "error": {
+        "not_found": "Antigravity CLI (agy) blev ikke fundet på PATH. Installer det først: https://antigravity.google/docs/cli/tutorial",
+        "execution": "Kunne ikke køre agy update: {message}",
+        "signal": "agy-opdateringen blev afbrudt af {signal}."
+      }
+    }
   },
   "repl": {
     "description": "Interaktiv REPL med flere samtalerunder og LLM",

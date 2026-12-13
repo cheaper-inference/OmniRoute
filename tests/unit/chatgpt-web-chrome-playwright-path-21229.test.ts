@@ -51,6 +51,17 @@ test("picks the newest revision's full Chromium build", () => {
   );
 });
 
+test("finds Chromium in the Playwright Linux arm64 layout", (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pw-browsers-arm64-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const binary = path.join(dir, "chromium-1200", "chrome-linux-arm64", "chrome");
+  fs.mkdirSync(path.dirname(binary), { recursive: true });
+  fs.writeFileSync(binary, "#!/bin/sh\n");
+
+  const found = pickPlaywrightChromium(dir, { readdir: fs.readdirSync, exists: fs.existsSync });
+  assert.equal(found, binary);
+});
+
 test("skips headless_shell-only installs, which lack the features the executor needs", () => {
   const deps = fakeBrowsers({ [ROOT]: ["chromium_headless_shell-1200"] }, [
     `${ROOT}/chromium_headless_shell-1200/chrome-linux/headless_shell`,
