@@ -46,7 +46,10 @@ test("the local Claude controller checks without a task, rebinds every step and 
     const input = JSON.stringify(
       run ? { ...request, kind: "run", task: "local check" } : { ...request, kind: "preflight" }
     );
-    const result = spawnSync(process.execPath, [script, mode], {
+    // Resolve from the checkout so the child uses the same TypeScript loader
+    // as the test runner even when its working directory is outside the repo.
+    const args = ["--import", import.meta.resolve("tsx/esm"), script, mode];
+    const result = spawnSync(process.execPath, args, {
       cwd: folder,
       encoding: "utf8",
       input,
