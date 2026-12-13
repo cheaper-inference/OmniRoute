@@ -55,10 +55,7 @@ function gateway(options: LaunchOptions) {
   checkGateway(baseUrl);
   return { contextName, baseUrl, authToken };
 }
-function resolveSession(options: LaunchOptions, probe?: ClientProbe) {
-  const profile = safeName(options.profile);
-  const { model } = options;
-  check(/^[a-z0-9_][a-z0-9_.:+/-]{0,127}$/i.test(model), "model");
+function resolveWorkspace(options: LaunchOptions) {
   check(
     options.name || options.handoff || options.resume || options.resumeSessionAt,
     "offerHandoff"
@@ -67,6 +64,13 @@ function resolveSession(options: LaunchOptions, probe?: ClientProbe) {
   const status = worktree ? readWorktree(worktree) : null;
   check(!status || status.state === "ready", "incomplete");
   const cwd = status?.destination ?? realpathSync(options.cwd);
+  return { worktree, status, cwd };
+}
+function resolveSession(options: LaunchOptions, probe?: ClientProbe) {
+  const profile = safeName(options.profile);
+  const { model } = options;
+  check(/^[a-z0-9_][a-z0-9_.:+/-]{0,127}$/i.test(model), "model");
+  const { worktree, status, cwd } = resolveWorkspace(options);
   const configDir = join(homedir(), ".claude", "profiles", profile);
   const native = nativeSession(options, configDir, probe);
   const input = options.handoff ? handoff(options.handoff) : null;

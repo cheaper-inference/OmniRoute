@@ -127,6 +127,29 @@ function readSelected(configDir: string, cwd: string, session: string) {
   }
 }
 
+function registerParent(
+  raw: unknown,
+  session: string,
+  cwd: string,
+  parents: Map<string, string | null>
+) {
+  const row = event.parse(raw);
+  check(row.sessionId === session && row.cwd === cwd && !parents.has(row.uuid), fallback);
+  check(
+    row.parentUuid === null
+      ? parents.size === 0 && row.type === "user"
+      : parents.has(row.parentUuid),
+    fallback
+  );
+  parents.set(row.uuid, row.parentUuid);
+  return row;
+}
+
+function completedAssistantTurn(message: unknown) {
+  const end = terminal.safeParse(message);
+  return end.success && end.data.content.every((block) => block.type !== "tool_use");
+}
+
 function selectedPoint(text: string, session: string, cwd: string, at?: string) {
   const parents = new Map<string, string | null>();
   const complete = new Set<string>();
@@ -135,19 +158,11 @@ function selectedPoint(text: string, session: string, cwd: string, at?: string) 
     const raw: unknown = JSON.parse(line);
     const { uuid, type } = envelope.parse(raw);
     if (!uuid && type !== "user" && type !== "assistant") continue;
-    const row = event.parse(raw);
-    check(row.sessionId === session && row.cwd === cwd && !parents.has(row.uuid), fallback);
-    check(
-      row.parentUuid === null ? parents.size === 0 && type === "user" : parents.has(row.parentUuid),
-      fallback
-    );
-    parents.set(row.uuid, row.parentUuid);
+    const row = registerParent(raw, session, cwd, parents);
     if (type !== "assistant" && type !== "user") continue;
     tip = row.uuid;
     if (type === "assistant") {
-      const end = terminal.safeParse(row.message);
-      if (end.success && end.data.content.every((block) => block.type !== "tool_use"))
-        complete.add(row.uuid);
+      if (completedAssistantTurn(row.message)) complete.add(row.uuid);
     } else check(z.object({ role: z.literal("user") }).safeParse(row.message).success, fallback);
   }
   const boundary = at ?? tip;
