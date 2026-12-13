@@ -2,6 +2,7 @@
   "title": "Security",
   "pages": [
     "GUARDRAILS",
+    "INBOUND_TOOL_CALL_GUARD",
     "ERROR_SANITIZATION",
     "ENTRA_SSO",
     "INFERENCE_AUTH_POSTURE",
