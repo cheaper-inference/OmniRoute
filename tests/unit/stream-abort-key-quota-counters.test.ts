@@ -14,11 +14,34 @@ process.env.STREAM_DISCONNECT_GRACE_PERIOD_MS = "0";
 const { createChatPipelineHarness } = await import("../integration/_chatPipelineHarness.ts");
 const { recordStreamingUsageStats } =
   await import("../../open-sse/handlers/chatCore/streamingUsageStats.ts");
-const { getKeyQuotaCounters } = await import("../../src/lib/db/keyQuota.ts");
+const { getKeyQuotaCounters, KEY_QUOTA_WINDOW_MS, recordKeyQuotaUsage } =
+  await import("../../src/lib/db/keyQuota.ts");
 
 type QuotaCounters = ReturnType<typeof getKeyQuotaCounters>;
 
 const h = await createChatPipelineHarness("stream-abort-quota");
+
+// Each case uses a fresh key. Read at the start of this minute so the previous
+// bucket still has full weight if the stream finished just before rollover.
+function recordedCounters(keyId: string, nowMs = Date.now()) {
+  const boundary = Math.floor(nowMs / KEY_QUOTA_WINDOW_MS) * KEY_QUOTA_WINDOW_MS;
+  return getKeyQuotaCounters(keyId, { now: () => boundary });
+}
+
+test("a stream recorded just before rollover keeps its full counts in the fixture", () => {
+  const keyId = "key-minute-boundary";
+  const boundary = Date.UTC(2026, 0, 1, 0, 1);
+  const readAt = boundary + 5020;
+  recordKeyQuotaUsage(keyId, 5020, boundary - 1);
+
+  const weighted = getKeyQuotaCounters(keyId, { now: () => readAt });
+  const weight = 1 - 5020 / KEY_QUOTA_WINDOW_MS;
+  assert.equal(weighted.rpmUsed, weight);
+  assert.equal(weighted.tpmUsed, 5020 * weight);
+
+  const recorded = recordedCounters(keyId, readAt);
+  assert.deepEqual([recorded.rpmUsed, recorded.tpmUsed], [1, 5020]);
+});
 
 test("aborted stream (status 499, partial usage) still advances rpm/tpm counters", () => {
   // Real shape from streamFailureFinalization: usage null, tokens in partialUsage.
@@ -37,7 +60,7 @@ test("aborted stream (status 499, partial usage) still advances rpm/tpm counters
     comboStrategy: null,
     endpoint: "/v1/chat/completions",
   });
-  const c = getKeyQuotaCounters("key-abort");
+  const c = recordedCounters("key-abort");
   assert.equal(c.rpmUsed, 1, `rpmUsed=${c.rpmUsed}`);
   assert.equal(c.tpmUsed, 101, `tpmUsed=${c.tpmUsed}`);
 });
@@ -56,7 +79,7 @@ test("failed stream with no usage object at all: rpm still advances", () => {
     isCombo: false,
     comboStrategy: null,
   });
-  const c = getKeyQuotaCounters("key-no-usage");
+  const c = recordedCounters("key-no-usage");
   assert.equal(c.rpmUsed, 1, `rpmUsed=${c.rpmUsed}`);
   assert.equal(c.tpmUsed, 0);
 });
@@ -78,7 +101,7 @@ test("200 stream with real usage is unchanged", () => {
       comboStrategy: null,
     }
   );
-  const c = getKeyQuotaCounters("key-ok");
+  const c = recordedCounters("key-ok");
   assert.equal(c.rpmUsed, 1);
   assert.equal(c.tpmUsed, 5020);
 });
@@ -103,7 +126,7 @@ function recordComboAttempt(
     comboStrategy: "priority",
     ...attempt,
   });
-  return getKeyQuotaCounters(keyId);
+  return recordedCounters(keyId);
 }
 
 test("combo attempt rejected before any output is not a request", () => {
@@ -191,8 +214,8 @@ async function seedKey(...providers: string[]) {
 
 /** Polls until the counters pass `ready`, then returns them either way. */
 async function settledCounters(keyId: string, ready: (c: QuotaCounters) => boolean) {
-  await h.waitFor(() => ready(getKeyQuotaCounters(keyId)), 5000);
-  return getKeyQuotaCounters(keyId);
+  await h.waitFor(() => ready(recordedCounters(keyId)), 5000);
+  return recordedCounters(keyId);
 }
 
 async function runPipeline(
