@@ -44,7 +44,10 @@ function safePathname(url: string): string {
  * Pure w.r.t. the request (only side effect is `verifyAccessToken` stamping
  * `last_used_at`). Never throws — DB failures surface as `{ kind: "error" }`.
  */
-export function evaluateAccessTokenAuth(request: Request): AccessTokenVerdict {
+export function evaluateAccessTokenAuth(
+  request: Request,
+  requiredScope?: AccessScope
+): AccessTokenVerdict {
   const bearer = extractBearer(request);
   if (!bearer || !bearer.startsWith(ACCESS_TOKEN_PREFIX)) {
     return { kind: "absent" };
@@ -58,7 +61,7 @@ export function evaluateAccessTokenAuth(request: Request): AccessTokenVerdict {
   }
   if (!verified) return { kind: "invalid" };
 
-  const need = inferRequiredScope(request.method, safePathname(request.url));
+  const need = requiredScope ?? inferRequiredScope(request.method, safePathname(request.url));
   if (!scopeSatisfies(verified.scope, need)) {
     return { kind: "insufficient", have: verified.scope, need };
   }

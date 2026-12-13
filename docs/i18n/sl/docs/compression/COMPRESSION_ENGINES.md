@@ -138,89 +138,50 @@ Operativne podrobnosti o filtrih po meri, zaupanju, preverjanju in obnovitvi neo
 Izvorni projekt RTK poroča o `60-90%` prihranku pri stiskanju izhoda ukazov. Primer v njegovi datoteki README prikazuje,
 da se je 30-minutna seja Claude Code zmanjšala s `~118,000` žetonov na `~23,900`, kar pomeni `79.7%` prihranka.
 
-## LLMLingua-2 (Semantično obrezovanje)
+## LLMLingua-2 (semantično obrezovanje)
 
-Način LLMLingua-2 izvaja **semantično obrezovanje žetonov** v besedilu z uporabo majhnega klasifikatorja žetonov
-ONNX ter dopolnjuje mehanizma Caveman in RTK, ki temeljita na pravilih:
+način LLMLingua-2 deluje** pomenski žeton obrezovanje** o prozi z uporabo majhnega klasifikatorja žetonov ONNX, ki dopolnjuje motorja Caveman in RTK, ki temeljita na pravilih:
 
-- stiska besedilo samo v nesistemskih sporočilih; ograjeni bloki kode in drugi ohranjeni
-  konstrukti se nikoli ne spremenijo
-- izvaja zaledje `@atjsh/llmlingua-2` (ONNX prek `@huggingface/transformers`) v
-  delovni niti, zato sklepanje modela nikoli ne blokira dogodkovne zanke zahteve
-- je **združljiv v sklad** (`stackPriority` 35): v sestavljenem cevovodu se izvede za
-  strukturnimi mehanizmi (CCR, session-dedup, headroom, Caveman), vendar pred `ultra`, saj je
-  semantično obrezovanje najučinkovitejše pri že strukturno stisnjenem besedilu — npr.
-  `rtk -> caveman -> llmlingua`
-- se ob **kakršni koli napaki varno izklopi** (manjkajoče izbirne odvisnosti, zagon delovne niti, nalaganje modela, sklepanje
-  ali časovna omejitev) → izvirno besedilo se vrne nespremenjeno, nikoli pa napaka
+- stisne prozo samo v nesistemskih sporočilih; ograjeni kodni bloki in drugi ohranjeni konstrukti niso nikoli spremenjeni
+- zažene zaledje `@atjsh/llmlingua-2` (ONNX prek `@huggingface/transformers`) v delovni niti, tako da sklepanje modela nikoli ne blokira zanke dogodka zahteve
+- je** zložljiv** (`stackPriority` 35): v zloženem cevovodu teče za strukturnimi motorji (CCR, session-dedup, headroom, Caveman), vendar pred `ultra`, saj je semantično obrezovanje najučinkovitejše pri že strukturno stisnjenem besedilu — npr. `rtk -> caveman -> llmlingua`
+- **fail-odpre se ob kakršni koli napaki** (manjkajo izbirni deps, ustvarjanje delavca, nalaganje modela, sklepanje ali časovna omejitev) → izvirno besedilo je vrnjeno nespremenjeno, nikoli napaka
 
-Lokacija mehanizma: `open-sse/services/compression/engines/llmlingua/`. V nadzorni plošči je na voljo
-pod `Dashboard -> Context & Cache -> LLMLingua`.
+Lokacija motorja: `open-sse/services/compression/engines/llmlingua/`. Površina armaturne plošče je `Dashboard -> Context & Cache -> LLMLingua`.
 
 ### Modeli
 
-Privzeti model je **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-hiter). Natančnejši model **BERT-base** (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) je na voljo prek polja `model` v konfiguraciji mehanizma. `@huggingface/transformers`
-ob prvem klicu leno prenese izbrani model iz HuggingFace Hub v
-`${DATA_DIR}/models/llmlingua` (`modelStore.ts`); preglasitev konfiguracije `modelPath`
-ga namesto tega usmeri na lokalno kopijo (za namestitve brez povezave/v izoliranem omrežju).
+Privzeti model je**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, hitro). Večja natančnost** BERT-osnova** model (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) je na voljo prek polja `model` konfiguracije motorja. `@huggingface/transformers` ob prvem klicu leno prenese izbrani model iz zvezdišča HuggingFace v `${DATA_DIR}/models/llmlingua` (`modelStore.ts`); preglasitev konfiguracije `modelPath` namesto tega usmeri na lokalno kopijo (namestitve brez povezave/z zračno vrzeljo).
 
 ### Izbirne odvisnosti in namestitev na zahtevo
 
-Odstranljiv sklad enakovrednih odvisnosti izvajalnega okolja LLMLingua je **izbiren**. Dva paketa sta navedena kot
-`optionalDependencies` v `package.json` in v produkcijski gradnji ostajata **zunanja**
-(`scripts/build/prepublish.ts` ju ne vključi v paket):
+Vrstni sklad izvajalnega okolja LLMLingua ki ga je mogoče obrezati, je** izbirno** . Dva paketa sta deklarirana kot `optionalDependencies` v `package.json` in ohranjena** zunanji** glede na proizvodno zgradbo (`scripts/build/prepublish.ts` jih ne združuje):
 
-| Paket                | Različica (pripeta) | Opombe                                                        |
-| -------------------- | ------------------- | ------------------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`             | Vstopni paket; druge pakete navede kot enakovredne odvisnosti |
-| `js-tiktoken`        | `^1.0.20`           | Razčlenjevalnik žetonov                                       |
+| Paket                | Različica (pin) | Opombe                                    |
+| -------------------- | --------------- | ----------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`         | Vstopni paket; druge razglasi za vrstnike |
+| `js-tiktoken`        | `^1.0.20`       | Tokenizer                                 |
 
-`@huggingface/transformers` je pripet na `^4.2.0` (v skupni rabi z lokalno potjo vdelav in
-vključen tudi v samostojni paket); `@atjsh/llmlingua-2@2.0.5` ga uporablja kot enakovredno odvisnost z
-`"^3.5.2 || ^4.0.0"`, zato sta podprti različici Transformers.js v3 in v4. Od različice 2.0.4
-`@atjsh/llmlingua-2` ne potrebuje več paketa `@tensorflow/tfjs`, s čimer je bil iz sklada SLM odstranjen največji posamezni
-porabnik prostora (TensorFlow.js). Odstranljiva enakovredna paketa SLM sta samo zgornja dva.
-Običajni `npm install` (razvoj) samodejno namesti izbirni sklad, razen če so izbirne
-odvisnosti izpuščene.
+`@huggingface/transformers` je pripet na `^4.2.0` (v skupni rabi z lokalno potjo vdelave in tudi sleden v samostojni sveženj); `@atjsh/llmlingua-2@2.0.5` je enak z `"^3.5.2 || ^4.0.0"`, tako da sta podprta tako Transformers.js v3 kot v4. Od različice 2.0.4 `@atjsh/llmlingua-2` ne potrebuje več `@tensorflow/tfjs`, ki je odstranil največjega posameznega prispevajočega (TensorFlow.js) iz sklada SLM. Samo zgornja dva paketa sta vrstnika SLM ki jih je mogoče obrezati. Standardni `npm install` (dev) samodejno namesti izbirni sklad, razen če so izbirne odvisnosti izpuščene.
 
-**Zakaj na zahtevo:** paket, objavljen v npm, samostojni paket in slika Docker so dobavljeni
-**brez** teh odvisnosti, da ostanejo majhni. Če odvisnosti manjkajo, preverjanje odvisnosti delovne niti
-(poskus razrešitve `@atjsh/llmlingua-2` v `worker.ts`) spodleti in mehanizem se
-**tiho varno izklopi** — izbira LLMLingua ne izvede ničesar (besedilo se vrne nespremenjeno, brez
-zabeležene napake). Če ga želite aktivirati v okolju z odstranjenimi odvisnostmi, namestite izbirni sklad:
+**Zakaj na zahtevo:** paket, ki ga je objavil npm, samostojni paket in slika Docker** brez** te deps, da ostanejo vitki. Ko so odsotni, delavčeva vrata odvisnosti (sonda razrešitve `@atjsh/llmlingua-2` v `worker.ts`) odpovejo in motor** fail-odpre tiho** — izbira LLMLingua postane brez operacije (besedilo se vrne nespremenjeno, napaka ni zabeležena). Če ga želite aktivirati v skrajšanem okolju, namestite izbirni sklad:
 
 ```bash
-# pripnite na različice, navedene v optionalDependencies datoteke package.json
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-Odstranitev paketa `@tensorflow/tfjs` (2.0.4+) odpravi prej prevladujočega porabnika velikosti ~800 MB
-— preostali obseg sestavljajo izvajalna okolja transformers.js + onnxruntime-node
-in model TinyBERT (~57 MB), ki se prenese ob prvi uporabi (ne prek npm).
+Odstranitev `@tensorflow/tfjs` (2.0.4 +) odpravi prej prevladujočega ~ 800 MB prispevka — preostali odtis pa je izvajalni čas vozlišča transformers.js + onnxruntime in model TinyBERT (~ 57 MB), prenesen ob prvi uporabi (ne prek npm).
 
-Za posamezna okolja:
+Po okolju:
 
-- **Razvoj / `npm install`** — samodejno nameščeno, razen če ste podali `--omit=optional`
-  (ali `--no-optional`). Ukrepanje ni potrebno.
-- **Globalni npm (`npm i -g omniroute`) / samostojna namestitev** — zaženite zgornji namestitveni ukaz v
-  imeniku nameščenega paketa ali pa ga znova namestite, ne da bi izpustili izbirne odvisnosti.
-- **Docker** — dodajte namestitveni ukaz v plast izpeljane slike; objavljena slika
-  je namenoma okrnjena.
-- **VPS (PM2)** — namestite v `node_modules` aplikacije, nato znova zaženite proces, da
-  delovni proces ponovno preveri varovalo.
-- **Neobdelana samostojna različica Next (`npm run build` → `.build/next/standalone/server.js`)** — samostojna
-  sled NE vključuje niti delovnega procesa niti izbirnih odvisnosti, zato se mehanizem ob napaki neopazno
-  odpre. `scripts/build/colocate-standalone.mjs` znova uporabi oboje (delovni proces esbuild +
-  zaprtje izbirnih odvisnosti v samostojnem drevesu); po vsaki gradnji se samodejno zažene prek
-  npm-kavlja `postbuild`. Idempotentno; če odvisnosti manjkajo, se napaka obravnava brez prekinitve.
+- **Dev / `npm install`** — nameščen samodejno, razen če ste posredovali `--omit=optional` (ali `--no-optional`). Ukrepanje ni potrebno.
+- **Globalni npm (`npm i -g omniroute`) / samostojno** — zaženite zgornji ukaz za namestitev v imeniku nameščenega paketa ali znova namestite, ne da bi izpustili izbirne deps.
+- **Docker** — dodajte ukaz za namestitev v sloj izpeljane slike; objavljena slika je po zasnovi vitka.
+- **VPS (PM2)** — namestite v `node_modules` aplikacije, nato znova zaženite postopek, tako da delavec ponovno preizkusi vrata.
+- **Next.js samostojno (`npm run build` → `.build/next/standalone/server.js`)** . Ukaz preveri izvorne odvisnosti, zgradi Next.js in nato zažene `scripts/build/colocate-standalone.mjs` po uspehu gradnje. Skript kolokacije poveže delavca z esbuild in kopira njegove neobvezne odvisnosti v samostojno drevo, ker jih sled Next.js izpusti. Kolokacija je idempotentna in motor se ne odpre, če ni njegovih odvisnosti.
 
-**Preverite, ali je aktivno:** ko je izbran LLMLingua, se dejansko besedilo resnično skrči (mehanizem
-se ob napaki ne odpira več), prva zahteva pa sproži prenos modela v
-`${DATA_DIR}/models/llmlingua`. Varovalo namenoma preverja samo `@atjsh/llmlingua-2` —
-drugi enakovredni paketi podpirajo samo ESM in `require.resolve` pri njih sproži izjemo, tudi ko so prisotni — zato
-se delovni proces ob napaki še vedno odpre, če ob času `import()` dejansko manjka kateri koli enakovredni paket.
+**Verify it is active:** with LLMLingua selected, real prose actually shrinks (the engine stops fail-opening), and the first request triggers the model download into `${DATA_DIR}/models/llmlingua`. The gate intentionally probes only `@atjsh/llmlingua-2` — the other peers are ESM-only and `require.resolve` throws on them even when present — so the worker still fail-opens if any peer is genuinely missing at `import()` time.
 
 ## Zloženi cevovodi
 
