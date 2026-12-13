@@ -3,9 +3,20 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const root = new URL("../../", import.meta.url);
-const RADAR_UNLOCK_TITLE = "Unlock the live catalog with a GitHub star";
-const RADAR_UNLOCK_MESSAGE =
-  "Radar keeps the free-tier catalog current between releases. The live Radar catalog and the offers club are free. We ask one thing in return: a star on GitHub. Sync is opt-in. GitHub sign-in requests no permissions. Radar never receives your prompts, responses, model traffic or provider settings.";
+// The app picks the exact locale entry (src/shared/utils/releaseNotes.ts resolveLocalizedText), so
+// every locale carries its own copy: a pt-BR reader must not get the English text.
+const RADAR_UNLOCK_COPY = {
+  en: {
+    title: "Unlock the live catalog with a GitHub star",
+    message:
+      "Radar keeps the free-tier catalog current between releases. The live Radar catalog and the offers club are free. We ask one thing in return: a star on GitHub. Sync is opt-in. GitHub sign-in requests no permissions. Radar never receives your prompts, responses, model traffic or provider settings.",
+  },
+  "pt-BR": {
+    title: "Desbloqueie o catálogo ao vivo com uma estrela no GitHub",
+    message:
+      "O Radar mantém o catálogo de cotas grátis atualizado entre as versões. O catálogo ao vivo do Radar e o clube de ofertas são grátis. Pedimos uma coisa em troca: uma estrela no GitHub. A sincronização é opcional (opt-in). O login com o GitHub não pede nenhuma permissão. O Radar nunca recebe seus prompts, suas respostas, seu tráfego de modelos nem a configuração dos provedores.",
+  },
+} as const;
 
 test("news.json ships Radar inactive in the localized v2 feed without commercial details", async () => {
   const source = await readFile(new URL("news.json", root), "utf8");
@@ -30,10 +41,14 @@ test("news.json ships the active Radar unlock announcement linking the Radar hom
   assert.equal(item.active, true);
   assert.equal(item.icon, "radar");
   assert.equal(item.link, "https://radar.omniroute.online/");
-  for (const locale of ["en", "pt-BR"]) {
-    assert.equal(item.text[locale]?.title, RADAR_UNLOCK_TITLE, `${locale} title`);
-    assert.equal(item.text[locale]?.message, RADAR_UNLOCK_MESSAGE, `${locale} message`);
+  for (const [locale, copy] of Object.entries(RADAR_UNLOCK_COPY)) {
+    assert.equal(item.text[locale]?.title, copy.title, `${locale} title`);
+    assert.equal(item.text[locale]?.message, copy.message, `${locale} message`);
   }
+  assert.notEqual(item.text["pt-BR"].title, item.text.en.title, "pt-BR title is translated");
+  assert.notEqual(item.text["pt-BR"].message, item.text.en.message, "pt-BR message is translated");
+  assert.match(item.text["pt-BR"].message, /opcional \(opt-in\)/);
+  assert.match(item.text["pt-BR"].message, /nunca recebe seus prompts/);
 
   const en = item.text.en;
   assert.match(en.message, /free/i);
