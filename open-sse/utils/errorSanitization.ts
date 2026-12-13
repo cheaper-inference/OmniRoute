@@ -4,6 +4,7 @@ import {
   stripRecognizedErrorStackTail,
 } from "./errorPathRedaction.ts";
 import { CREDENTIAL_PATTERNS } from "./credentialPatterns.ts";
+import { redactGoogleMyAccountUrls } from "./googleMyAccountRedaction.ts";
 import { isPublicProviderSafetyCode } from "./providerSafety.ts";
 
 // Length cap protects against pathological inputs even before tokenization.
@@ -644,7 +645,9 @@ export function redactSensitiveErrorText(value: string): string {
     false,
     MAX_ERROR_LEN + MAX_ERROR_SCAN_HEADROOM
   );
-  const catalogRedacted = redactKnownCredentialPatterns(redactSensitiveUrlCredentials(normalized));
+  const catalogRedacted = redactKnownCredentialPatterns(
+    redactSensitiveUrlCredentials(redactGoogleMyAccountUrls(normalized))
+  );
   const commonCredentialsRedacted = redactBase64DataUrls(redactPrivateKeyPemBlocks(catalogRedacted))
     .replace(/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/gi, "$1 [REDACTED]")
     .replace(STRONG_CREDENTIAL_TOKEN_GLOBAL, "[REDACTED]");

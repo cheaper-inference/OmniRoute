@@ -186,11 +186,9 @@ export function useTranslateSession(): UseTranslateSessionReturn {
                 /* ignore */
               }
             } finally {
-              try {
-                reader.cancel();
-              } catch {
-                /* swallow — connection might already be closed */
-              }
+              void reader.cancel().catch(() => {
+                // The connection may already be closed.
+              });
               try {
                 (reader as { releaseLock?: () => void }).releaseLock?.();
               } catch {

@@ -1,1 +1,0 @@
-- **chore(quality):** first monthly accuracy scoreboard for the free-tier catalog (December 2026), published with its targets ([#21886](https://github.com/cheaper-inference/OmniRoute/pull/21886))

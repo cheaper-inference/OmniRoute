@@ -15,341 +15,694 @@ työkaluista riippumaton toisintamissuunnitelma ovat
 
 ---
 
-## Porttien inventaario ja toteutusprofiilit
+## Gate-luettelo ja suoritusprofiilit
 
-### Ehdokas pääsy
+### Ehdokkaiden hyväksyntä
 
-Kumpikin CI ja Quality Gates -työnkulku antaa vakaan tuloksen: `Gate / CI` ja `Gate / Quality`. Heidän versioidussaan sisäänpääsykäytännössä luetellaan kaikki alkupään työt tarpeen tai neuvoa-antavan mukaan. Soveltuvan vaaditun työn on onnistuttava: puuttuvat, peruutetut, ohitetut, odottavat ja tuntemattomat tulokset eivät voi määrittää PASS. Kelvollinen vain asiakirjoja tai luetteloita koskeva luokitus voi tehdä koodikaistan käyttökelvottomaksi. luonnos PR ei ole hyväksytty ehdokas. `hotfix` -merkintä ei luovu todisteista.
+CI- ja Quality Gates -työnkulut tuottavat kumpikin vakaan tuloksen: `Gate / CI` ja
+`Gate / Quality`. Niiden versioitu hyväksymiskäytäntö luettelee jokaisen ylemmän tason työn
+pakollisena tai ohjeellisena. Sovellettavan pakollisen työn on onnistuttava: puuttuvat,
+peruutetut, ohitetut, odottavat ja tuntemattomat tulokset eivät voi vahvistaa PASS-tilaa. Kelvollinen
+vain dokumentteja tai vain luetteloa koskeva luokittelu voi tehdä koodikaistasta soveltumattoman;
+kooditon PR joutuu sen sijaan suorittamaan `test-doc-pinned`-työn (ehto `pr-without-code`);
+luonnos-PR ei ole hyväksytty ehdokas. `hotfix`-tunniste ei vapauta näyttövaatimuksesta.
 
-Molemmat työnkulut kattavat PRs main/release -haaroihin, työnnät `main` hen, manuaaliset lähetykset ja yhdistämisryhmätapahtumat. Push, lähetä ja yhdistä ryhmä suorittaa koko valikoiman. Työnnät `release/**` hen eivät käynnistä niitä (18.10.2026): jokainen muutos suoritti jo matriisin PR ssä ja yhdistetty yhdistelmä on Release-Greenin työ (`docs/ops/RUNNER_BOX.md` → Hosted lane). Haarukat ja yhdistämisryhmät käyttävät isännöityjä juoksijoita töihin, jotka muutoin valitsevat itseisännöidyt juoksijat; riittävä isännöity kapasiteetti on varmistettava ennen käyttöönottoa.
+Molemmat työnkulut kattavat PR:t main-/release-haaroihin, työnnöt haaraan `main`, manuaalisen käynnistyksen
+ja merge-group-tapahtumat. Push-, dispatch- ja merge-group-ajot suorittavat täyden valinnan. Työnnöt
+haaroihin `release/**` eivät käynnistä niitä (2026-10-18): jokainen muutos suoritti matriisin jo
+omassa PR:ssään, ja yhdistetty yhdistelmä kuuluu Release-Greenin tehtäväksi
+(`docs/ops/RUNNER_BOX.md` → Hosted-kaista). Forkit ja merge groupit käyttävät hostattuja suorittimia
+töissä, jotka muuten valitsisivat itse isännöidyt suorittimet; riittävä hostattu kapasiteetti on
+varmistettava ennen käyttöönottoa.
 
-Tavallinen PR suorittaa nopean valinnan. Pääsykäytännön `full-code` ja `full-code-e2e` kaistat (E2E, integraatio, pakettiartefaktti, Electron smoke, Bun SQLite, ekosysteemi- ja protokollaasiakkaat) toimivat vain Mergify-jonon luonnoksessa tai täydessä ajossa: `gh workflow run ci.yml --ref <branch>`.
+Tavallinen PR suorittaa nopean valinnan. Hyväksymiskäytännön `full-code`-kaistat
+(package-artifact, Electron smoke, Bun SQLite, ecosystem ja protocol clients) suoritetaan vain
+Mergifyn jonoluonnoksessa tai täydellä ajolla:
+`gh workflow run ci.yml --ref <branch>`. Integraatiotestipaketti (`test-integration`, kaksi
+sirpaletta) poistui näiltä kaistoilta 2026-11-28 ja suoritetaan jokaisessa valmiissa koodia
+muuttavassa PR:ssä: kun se suoritettiin vain omni-queue-erässä, integraatiotestin rikkonut PR oli
+itsenäisesti vihreä ja erässä punainen.
 
-Jokainen JSON -kuitti tunnistaa uloskirjatun SHA, työnkulun suorituksen ja yrityksen. CLI hylkää checkout/event SHA -epäsopivuuden. Työnkulkutestit sitovat käytäntöjäsenyyden tuomiotyön `needs` luetteloon, joten uusi tai poistettu kaista ei voi kadota hiljaa. Kuitit kattavat heidän oman työnkulkunsa, eivät julkaisua, käyttöönottoa tai olemassa olevan neuvontaskannerin sisäisiä osia. Molempien tarkistusnimien aktivointi haarasäännöissä on erillinen hallinnollinen muutos; näiden töiden lisääminen ei sinänsä suojaa haaraa.
+Selaimen E2E-testit (`test-e2e`, yhdeksän sirpaletta, ehto `e2e-surface`) poistui niiltä 2026-11-29
+samasta syystä: #21442 muutti koontinäytön modaalin, ohitti E2E-testit omassa CI-ajossaan ja epäonnistui
+omni-queue-erän testissä. Täysi ajo suorittaa sen edelleen jokaiselle koodia sisältävälle diffille,
+joka ei ole vain testejä. Valmis PR suorittaa sen, ja `Gate / CI` edellyttää sitä, kun diff koskettaa
+E2E-pintaa; muut PR:t ohittavat sen. Pinta on yhden luokittelijan tulos, `e2eSurface`
+(`touchesE2eSurface()` tiedostossa `scripts/quality/classify-pr-changes.mjs`), jota sekä työn
+`if`-ehto että hyväksymisehto käyttävät. Se lukee, mitä PR muuttaa peruskärjen päällä: uloskirjautuvan
+merge-commitin tiedostot verrattuna sen ensimmäiseen vanhempaan
+(`scripts/quality/pr-merge-files.mjs`, välitetään parametrilla `--e2e-surface-from`). Muut liput
+lukevat diffiä `base.sha..head.sha`, ja pohjastaan jäljessä olevassa PR:ssä kyseinen diff luettelee
+myös käänteisesti sen, mitä pohja muutti haarautumiskohdan jälkeen (#21344, 103 committia jäljessä:
+333 tiedostoa verrattuna 8:aan). Kun merge-commitin luetteloa ei voida lukea, `e2eSurface` on
+`true`. Pinta:
 
-### Yhdistä jono
+- käyttöliittymä: `ui`-muutosalue (`src/app/(dashboard)/**` ja
+  `src/shared/components/**`), muu `src/app/**` ilman `src/app/api/**`-polkua ja ilman
+  reitinkäsittelijöitä (koontinäytön ulkopuoliset sivut, asettelut, `globals.css`, virhesivut) sekä
+  vendoroitu työkalupaketti `packages/ui-kit/**`, kaikissa tapauksissa ilman niiden testejä ja
+  dokumentteja;
+- kaikkien sivujen läpikulkuun käytettävät kohteet: `src/proxy.ts` ja `src/server/authz/**`
+  (authz-putki päättää jokaisen sivun käyttöoikeudesta, mukaan lukien `/login`-sivulle johtavan
+  reitin), `next.config.*`, `postcss.config.*`, `package-lock.json` (`next`-, `react`- tai
+  `@playwright/test`-paketin päivitys muuttaa sovellusta tai testipaketin omaa suorittajaa),
+  `src/i18n/request.ts` ja `src/i18n/routeNamespaces.generated.json`, ilman niiden testejä ja
+  dokumentteja;
+- testipaketin omat tiedostot: `tests/e2e/**` ilman siellä olevia `*.test.*`-tiedostoja
+  (`ecosystem`, `protocol-clients` ja `system-failover` kuuluvat muille töille; Playwrightin
+  `testMatch` on `**/*.spec.ts`, joten mukaan lasketaan speksit ja niiden vieressä olevat moduulit,
+  jotka ne tuovat), `playwright.config.*`, `scripts/quality/balance-e2e-shards.mjs`,
+  `config/quality/e2e-timings.json` ja `scripts/dev/run-next-playwright.mjs` (palvelin, jonka
+  Playwright käynnistää).
 
-> **2026-11-19: Mergify-yhdistämisjono on poistettu käytöstä** (omistajan päätös). `.mergify.yml` ei enää määritä jonoa ja hylkää Mergify-komennot, jotka yhdistävät tai kirjoittavat uudelleen vetopyynnön. Julkaisuhaaran vetopyynnöt yhdistetään manuaalisesti arkiston sääntöjoukon "Require green gates on the active release" (`Gate / CI` + `Gate / Quality`) alla, kunnes omni-queue toimii live-tilassa ja sen jälkeen omni-queue kautta ([OMNI_QUEUE.md](../ops/OMNI_QUEUE.md)). Alla kuvattu Mergify luonnosten työnkulku on edelleen `ci.yml` ja `quality.yml` muodossa, mutta Mergify-luonnoksia ei enää avata.
+Tarkoituksella pois jätetyt muutokset, jotta tällainen PR täyttää E2E-speksit edelleen ensin
+omassa omni-queue-erässään:
 
-`queue` -tunniste lähettää PR n yhdistämisjonoon (`.mergify.yml`). Mergify avaa PR -luonnoksen `mergify/merge-queue/` -haarassa, CI suorittaa siellä täyden valikoiman ja alkuperäinen PR sulautuu, kun `Gate / CI`, `Gate / Quality` ja `Merge integrity (changelog + generated skills)` kulkevat.
+- pelkkä `package.json`: sen skriptit muuttuvat usein eivätkä muuta sovellusta (riippuvuuden päivitys
+  muuttaa myös `package-lock.json`-tiedostoa, joka lasketaan mukaan);
+- `public/**`: staattiset tiedostot, jotka palvelin tarjoaa sellaisinaan;
+- `src/i18n/messages/**`: vain luetteloa koskeva diff ei ole koodia, joten sen tarvitsemaa
+  koontia E2E-työ ei suorita, ja käännösaalto kuuluu julkaisuun;
+- jaetut hookit ja tallennukset näiden polkujen ulkopuolella: niitä ei voi rajata millään
+  polkuliitteellä ilman tuontikaaviota;
+- palvelinkoodi: `src/app/api/**` ja kaikki Next-reitinkäsittelijät
+  (`route.ts`, `.tsx`, `.js`, `.mjs`) muualla `src/app/**`-hakemistossa, kuten
+  `src/app/a2a/route.ts` ja `src/app/healthz/route.ts`. `src/app/(dashboard)/**`-hakemistossa
+  oleva käsittelijä kuuluu edelleen `ui`-alueeseen.
 
-Mergify kirjoittaa jonon yhteenvedon luonnoksen kuvaukseen, ja myös muut sovellukset voivat muokata sitä. Tällaisen luonnoksen `pull_request` `edited` -tapahtuma ottaa oman samanaikaisuusryhmänsä (`-queue-edit-<run_id>`), joten se ei voi peruuttaa luonnoksen todellista ajoa ja se ohittaa portin ja matriisin. Vain `Merge integrity` toimii edelleen. Ohitetulla porttityöllä on eri tarkistusnimi, koska Mergify lukee ohitetun `Gate / CI` epäonnistuneena tarkistuksena ja poistaa PR n jonosta.
+PR:t, joiden on tämän ehdon vuoksi suoritettava yhdeksän sirpaletta ennen `Gate / CI` -tulosta,
+pinnan ominaisuus-PR:ien lisäksi:
 
-Jonon poistamisen jälkeen push ei aina lisää PR uudelleen jonoon. Kommentoi `@mergifyio queue` sitä.
+- julkaisu-PR haaraan `main`, kun se poistuu luonnostilasta: sen merge-commit sisältää koko syklin;
+- synkronointi-PR:t (`main` seuraavaan `release/vX.Y.Z`-haaraan), joiden merge tuo käyttöliittymätiedoston
+  tai jonkin edellä mainituista kohteista;
+- robotin PR haarasta `chore/derived-refresh`, kun se muuttaa tiedostoa
+  `config/quality/e2e-timings.json`.
 
-### Säilytetty todisteet hyväksymisvähentimessä
+Jokainen JSON-kuitti yksilöi uloskirjautuneen SHA:n, työnkulun ajon ja yrityksen.
+CLI hylkää uloskirjautumis-/tapahtuma-SHA:n ristiriidan. Työnkulkujen testit sitovat käytäntöön
+kuulumisen tulostyön `needs`-luetteloon, joten uusi tai poistettu kaista ei voi kadota
+huomaamatta. Kuitit kattavat oman työnkulkunsa, eivät julkaisua, käyttöönottoa tai olemassa olevan
+ohjeellisen skannerin sisäistä toimintaa. Molempien tarkistusnimien aktivointi haarasäännöissä on
+erillinen hallinnollinen muutos; näiden töiden lisääminen ei itsessään suojaa haaraa.
 
-`scripts/quality/validate-release-acceptance.mjs` vähentää toimitettua suunnitelmaa ja sen manifesteja; se ei osoita, että suunnitelma kattaisi koko päästöputken. Sen raporteissa on nimenomaisesti asetettu `releaseAcceptance: false`, vaikka suunnitelma olisi `VERIFIED`. `release-acceptance.yml` -työnkulku käyttää edelleen varjolaitteita, ei todellisia koonti-, paketti-, käynnistys- tai promootiokuittauksia.
+### Yhdistämisjono
 
-CLI edellyttää, että `--evidence-root` tarkistaa säilytetyt todisteet. Tiedostot ratkaistaan muodossa `<evidence-root>/<artifact_id>/<member>` ja tiivistetään muodossa SHA-256. PASS -tietue ilman todisteita, puuttuva tai muutettu tiedosto, vaarallinen polku tai symbolilinkki estää vahvistamisen. Puuttuvat tiedostot eivät vastaa tyhjiä onnistuneita lokeja. Nykyiset SHA/run/attempt tarkistukset pysyvät itsenäisinä: vastaavat tavut eivät voi pelastaa vanhentunutta kuittia. Tiedoston eheys ei ole todiste suorituksen aitoudesta tai artefaktien mainostamisesta.
+> **2026-11-19: Mergifyn yhdistämisjono on poistettu käytöstä** (omistajan päätös). `.mergify.yml` ei
+> enää määritä jonoa ja hylkää Mergify-komennot, jotka yhdistävät pull requestin tai kirjoittavat sen uudelleen.
+> Julkaisu-PR:t yhdistetään käsin repositorion sääntöjoukon "Require green gates on the active
+> release" (`Gate / CI` + `Gate / Quality`) mukaisesti, kunnes omni-queue suoritetaan tuotantotilassa, ja
+> sen jälkeen omni-queuen kautta ([OMNI_QUEUE.md](../ops/OMNI_QUEUE.md)). Alla kuvattu Mergify-luonnosten
+> käsittely työnkuluissa on edelleen tiedostoissa `ci.yml` ja `quality.yml`, mutta Mergify-luonnoksia ei enää avata.
 
-### Staattinen skannausinventaari
+`queue`-tunniste lähettää PR:n Mergifyn jonoon (`.mergify.yml`). Mergify avaa luonnos-PR:n
+`mergify/merge-queue/`-haarassa, CI suorittaa siellä koko valinnan, ja alkuperäinen PR yhdistetään,
+kun `Gate / CI`, `Gate / Quality` ja `Merge integrity (changelog + generated skills)` läpäistään.
 
-Versioitu npm-alias-inventaari ja staattisen skannauksen jäsenyys ovat `config/quality/gate-manifest.json`. Suorita `npm run check:gate-manifest` tarkistaaksesi skriptien nimet ja tarkat komennot `package.json` vastaan; lisäykset, poistot ja komentojen siirtyminen epäonnistuvat sekä paikallisessa koukussa että muutoksen luokittelussa CI ssä. Alias ei ole työnkulkutyö, matriisi-ilmentymä tai testitapaus: näitä lukuja ei saa esittää keskenään vaihdettavissa olevina.
+Jonosta poistamisen jälkeen push ei aina lisää PR:ää takaisin jonoon. Kommentoi siihen `@mergifyio queue`.
 
-Käytä `npm run quality:scan -- --list` tai `npm run quality:scan:fast -- --list` komentoa tarkistaaksesi valitut aliakset suorittamatta niitä. Runner kutsuu npm-alkupisteen, joten sen ajonaika (mukaan lukien Bun jos se on määritetty) säilyy. Luettelotietueet kirjaavat näiden profiilien ulkopuoliset aliakset erikseen kutsutuina, ja ylläpitokomennot ovat kiellettyjä vain luku -tarkistusprofiileissa.
+### PR:n otsikon/tekstin muokkaukset ja kohdistukset
 
-Nämä profiilit kattavat vain staattisen skannauksen. Ne eivät sertifioi tuotetestejä, kattavuutta, pakkaamista, ulkoisia tarkastuksia tai ehdokkaan täydellistä julkaisun hyväksyntää. Työnkulun sisäänpääsy käyttää linkitettyjä `config/quality/admission-policy.json` ja `scripts/quality/admission-verdict.mjs`. Release-tarkkailijaprofiilit pysyvät erillisinä; tarkastaa sovellettavat sekit ja kuitit itsenäisesti. Täydelliset tarkkailijan staattiset komennot ilmoitetaan `config/quality/release-green-static-profile.json` ssä, mukaan lukien `audit:deps`, mutaatiotestin valinta ja translaatiotarkistukset. Latausohjelma vahvistaa npm-komennot package.json ja mallinnettujen CI/Quality -määrityksiä vastaan; se hylkää driftin sen sijaan, että suorittaisi komentotulkkimerkkejä argumentteina. Vaadittu skannerin SKIP/INCOMPLETE -lähtö ei voi muodostaa PASS. Profiili tallentaa ulkoiset poissulkemisensa, eikä se korvaa isännöityä kattavuutta, testimatriiseja, paketti- tai käyttöönottotodisteita. Alla oleva proosaluettelo on viite, ei todiste siitä, että portti todella juoksi.
+`ci.yml`, `quality.yml` ja `api-route-typecheck.yml` kuuntelevat `pull_request`-tapahtuman `edited`
+tapahtumaa, jonka GitHub lähettää kahdesta eri syystä:
 
-Käsikirjoitukset elävät `scripts/check/` (policy Gates) ja `scripts/quality/` (racket engine) alla. CI totuuden lähde on `.github/workflows/ci.yml`.
+- **Kohteen muutos** (uudelleenkohdistus, kuten jokaisen julkaisu-umpijakson aikana). Tapahtuma sisältää
+  `changes.base`. Suoritus vahvistaa headin uudella kohteellaan täsmälleen kuten `synchronize`-tapahtumassa,
+  jaetussa samanaikaisuusryhmässä, joten se peruuttaa vanhaan kohteeseen liittyvän vanhentuneen suorituksen.
+- **Otsikon tai tekstin muokkaus** (`changes.title` tai `changes.body`, ei `changes.base`). Botit tekevät
+  pull requestia kohden useita tällaisia: Mergify kirjoittaa jononsa yhteenvedon luonnoksiinsa, CodeRabbit
+  oman yhteenvetonsa ja Blacksmith-sovellus alatunnisteensa. Tällainen suoritus käyttää omaa
+  samanaikaisuusryhmäänsä (`-metadata-edit-<run_id>`), joten se ei voi peruuttaa saman headin oikeaa
+  suoritusta, ja jokainen työ ohitetaan, myös `Merge integrity`. Suoritus päättyy tilaan `skipped`.
 
-### Vapauta PR pikapolku (`quality.yml`)
+`edited`-tapahtuma, joka ei ilmoita kumpaakaan muutosta, suorittaa kaiken.
 
-`.github/workflows/quality.yml` täydentää CI:tä main/release-PR:issä, työnnöissä haaraan `main`,
-dispatch- ja merge group -tapahtumissa. PR:t käyttävät polkusuodatettuja nopeita tarkistuksia.
-Pysyvästi käytöstä poistettu päällekkäinen koonti poistettiin; todelliset koonti-, paketointi- ja
-käynnistystarkistukset pysyvät CI:ssä. Yksikkötestisarja ja vitest suoritetaan vain CI:ssä
-(`Unit Tests (N/8)` ja `Vitest`).
+Ohitetun työn nimi muodostetaan sen arvioimattomasta `name:`-lausekkeesta, joten jokaisella työllä,
+jonka tarkistuksen kuluttaja lukee nimen perusteella (`Gate / CI`, `Gate / Quality`,
+`Merge integrity (changelog + generated skills)`, `API Route Typecheck`), on lausekkeen muodostama nimi.
+Muokkaussuorituksen ohitettu työ ei tällöin koskaan saa vaadittua nimeä, ja oikean suorituksen tarkistus
+säilyy uusimpana kyseisellä nimellä haaran säännöille, Mergifylle ja omni-queuelle. Vaaditun nimen
+omaava ohitettu tarkistus tulkittaisiin haaran sääntöjen kannalta läpäistyksi ja Mergifyn kannalta
+epäonnistuneeksi, mikä poisti PR:n #18961 jonosta kerran (2026-11-04).
+omni-queue ei salli tilaan `skipped` päättyneen suorituksen syrjäyttää saman headin oikeita suorituksia
+([`docs/ops/OMNI_QUEUE.md`](../ops/OMNI_QUEUE.md#the-prs-own-gates-prchecksrequired)).
+Sopimus on kiinnitetty tiedostoihin `tests/unit/ci-mergify-candidate.test.mjs` ja
+`tests/unit/merge-queue/workflows.test.mjs`.
 
-| Job                                              | Laajuus                                                                                                                                            | Estäminen                     |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| `Docs Gates (fast-path)`                         | Docs/code PRs; API docs refs ja docs-all                                                                                                           | Kyllä                         |
-| `Fast Quality Gates`                             | Koodi PRs; staattiset tarkastukset, tyyppitarkistus, kojelaudan tyyppitarkistus, vaikuttaneiden yksiköiden testit, unohdettu sisarustesti (neuvoa) |
-| `No new ESLint warnings`                         | Koodi PRs; vaimennustietoinen nukkasuoja                                                                                                           | Kyllä, mukaan lukien haarukat |
-| `Merge integrity (changelog + generated skills)` | Ei-luonnos PRs; muutosloki ja luotu taitojen synkronointi                                                                                          | Kyllä, mukaan lukien haarukat |
+### Säilytetyt todisteet hyväksyntäreducerissa
 
-#### Unohtunut sisarusten testiraportti
+`scripts/quality/validate-release-acceptance.mjs` supistaa annetun suunnitelman ja sen
+manifestit; se ei osoita, että suunnitelma kattaa koko julkaisuprosessin.
+Sen raporteissa asetetaan nimenomaisesti `releaseAcceptance: false`, vaikka kyseinen suunnitelma olisi
+`VERIFIED`. Työnkulku `release-acceptance.yml` käyttää edelleen varjofixtureja, ei todellisia build-,
+paketointi-, käynnistys- tai promootiotositteita.
 
-`npm run check:forgotten-sibling-tests` toimii `Fast Quality Gates` :n neuvoa-antavana vaiheena ja käyttää uudelleen tuontiselvitystä testi-vaikutuskartan takana. Jokaisen muuttuneen tuotantomoduulin kohdalla se raportoi deterministiset `changed module/symbol -> static consumer -> candidate sibling test` ketjut, kun ehdokastesti puuttuu pull-request diff:stä. Markdown-yhteenveto ja JSON -tulos säilytetään `forgotten-sibling-tests` -työnkulun artefaktina kalibrointia varten ennen estävien käyttöönottoa.
+CLI vaatii `--evidence-root`-argumentin säilytettyjen todisteiden vahvistamiseen. Tiedostot ratkaistaan
+muodossa `<evidence-root>/<artifact_id>/<member>` ja niistä lasketaan SHA-256-tiiviste.
+PASS-tietue ilman todisteita, puuttuva tai muuttunut tiedosto, vaarallinen polku tai symbolinen linkki
+estää vahvistamisen. Puuttuvat tiedostot eivät vastaa tyhjiä onnistuneita lokeja. Olemassa olevat
+SHA-/suoritus-/yritystarkistukset pysyvät toisistaan riippumattomina: täsmäävät tavut eivät voi
+pelastaa vanhentunutta tositetta. Tiedoston eheys ei todista suorituksen aitoutta tai artefaktin
+promootiota.
 
-Tynnyrijälleenvienti ja dynaaminen tuonti ovat vain resoluutiodiagnostiikkaa; ne eivät koskaan luo estävää löytöä. Arvostellut poikkeukset elävät paikassa `config/quality/forgotten-sibling-allowlist.json`. Jokaisessa merkinnässä on nimettävä kuluttaja- ja ehdokastesti, annettava erityinen perustelu ja linkitettävä GitHub ongelma tai vetopyyntö. Väärin muotoiltujen merkintöjen sulkeminen epäonnistuu. Poikkeukset eivät voi estää poistettua ehdokastestiä tai erotusta, joka lisää `.skip`/`.todo`; väitteen heikennys ja muu peitto jäävät itsenäisesti estävän `check:test-masking` portin omistukseen.
+### Staattisen tarkistuksen inventaario
+
+Versioitu npm-aliasinventaario ja staattisen tarkistuksen jäsenyys sijaitsevat tiedostossa
+`config/quality/gate-manifest.json`. Suorita `npm run check:gate-manifest` vahvistaaksesi komennon nimet
+ja täsmälliset komennot suhteessa tiedostoon `package.json`; lisäykset, poistot ja komentojen muuttuminen
+aiheuttavat virheen sekä paikallisessa hookissa että CI:n muutosten luokittelutöissä.
+Alias ei ole työnkulun työ, matriisi-instanssi tai testitapaus: näitä määriä ei saa esittää keskenään
+vaihdettavina.
+
+Käytä komentoja `npm run quality:scan -- --list` tai `npm run quality:scan:fast -- --list`
+tarkastellaksesi valittuja aliaksia suorittamatta niitä. Suoritin kutsuu npm-aloituskohtaa, joten sen
+suoritusaikainen ympäristö (mukaan lukien Bun, jos se on määritetty) säilytetään.
+Manifesti kirjaa kyseisten profiilien ulkopuoliset aliakset erikseen kutsuttaviksi, ja
+ylläpitokomennot ovat kiellettyjä vain luku -tarkistusprofiileissa.
+
+Nämä profiilit kattavat vain staattisen tarkistuksen. Ne eivät varmista tuotteen testejä,
+kattavuutta, paketointia, ulkoisia tarkistuksia tai ehdokkaan täydellistä julkaisuhyväksyntää.
+Työnkulkuun hyväksyminen käyttää linkitettyjä tiedostoja `config/quality/admission-policy.json` ja
+`scripts/quality/admission-verdict.mjs`. Julkaisun tarkkailijaprofiilit pysyvät erillisinä;
+tarkasta niiden soveltuvat tarkistukset ja tositteet erikseen. Täyden tarkkailijan staattiset
+komennot määritetään tiedostossa `config/quality/release-green-static-profile.json`, mukaan lukien
+`audit:deps`, mutaatiotestien valinta ja käännöstarkistukset. Lataaja vahvistaa npm-komennot
+package.json-tiedostoa ja mallinnettuja CI/Quality-määrityksiä vasten; se hylkää muutokset
+sen sijaan, että suorittaisi shell-tunnisteita argumentteina. Vaadittu skannerin SKIP/INCOMPLETE-tuloste
+ei voi osoittaa PASS-tilaa. Profiili kirjaa ulkoiset poissulkemisensa, eikä se korvaa isännöityä
+kattavuutta, testimatriiseja, paketti- tai käyttöönottotodisteita. Alla oleva tekstimuotoinen inventaario
+on viite, ei todiste siitä, että gate olisi todella suoritettu.
+
+Skriptit sijaitsevat hakemistoissa `scripts/check/` (käytäntö-gatet) ja `scripts/quality/`
+(ratchettimoottori). CI:n totuuden lähde on `.github/workflows/ci.yml`.
+
+### Julkaisu-PR:n nopea polku (`quality.yml`)
+
+`.github/workflows/quality.yml` täydentää `main`/`release`-PR:ien CI:tä, `main`-haaraan tehtäviä pusheja,
+dispatch- ja merge group -tapahtumia. PR:t käyttävät polkusuodatettuja nopeita tarkistuksia. Pysyvästi
+poistettu käytöstä ollut kaksoisbuild poistettiin; todelliset build-, package- ja boot-tarkistukset säilyvät CI:ssä.
+Yksikkötestit ja vitest suoritetaan vain CI:ssä (`Unit Tests (N/16)` ja `Vitest`).
+
+| Työ                                              | Laajuus                                                                                                                                                                  | Estävä                     |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
+| `Docs Gates (fast-path)`                         | Docs/code-PR:t; API-dokumentaation viitteet ja docs-all                                                                                                                  | Kyllä                      |
+| `Fast Quality Gates`                             | Code-PR:t; staattiset tarkistukset, joita mikään ci.yml-työ ei suorita, uuden koodin ratchet-tarkistukset, TS7-ratchet-tarkistus, unohtuneet sisartestit (neuvoa-antava) | Kyllä                      |
+| `Impacted unit tests (TIA shadow)`               | Code-PR:t; muutoksen vaikutuspiiriin kuuluvat yksikkötestit todisteena numerolle #8084 (`Gate / Quality` -työn ulkopuolella)                                             | Ei                         |
+| `Merge integrity (changelog + generated skills)` | Ei-luonnos-PR:t; muutosloki ja generoitujen taitojen synkronointi                                                                                                        | Kyllä, myös fork-haaroissa |
+
+#### Unohtuneiden sisartestien raportti
+
+`npm run check:forgotten-sibling-tests` suoritetaan `Fast Quality Gates` -työn neuvoa-antavana vaiheena, ja se käyttää
+testivaikutuskartan taustalla olevaa tuontien selvittäjää uudelleen.
+Jokaisesta muuttuneesta tuotantomoduulista se raportoi deterministiset
+`changed module/symbol -> static consumer -> candidate sibling test` -ketjut, kun ehdokastesti
+puuttuu pull requestin diffistä. Markdown-yhteenveto ja JSON-tulos säilytetään
+`forgotten-sibling-tests`-työnkulun artefaktina kalibrointia varten ennen estävän käyttöönoton aloittamista.
+
+Barrel-uudelleenviennit ja dynaamiset tuonnit ovat vain resoluution diagnostiikkaa; ne eivät koskaan luo
+estävää havaintoa. Tarkistetut poikkeukset sijaitsevat tiedostossa
+`config/quality/forgotten-sibling-allowlist.json`. Jokaisessa merkinnässä on nimettävä kuluttaja ja ehdokastesti,
+annettava erityinen perustelu sekä linkitettävä GitHub-ongelma tai pull request. Virheelliset merkinnät
+estävät läpimenon. Poikkeuksilla ei voi vaimentaa poistettua ehdokastestiä tai diffiä, joka lisää `.skip`-/`.todo`-merkinnän;
+assertioiden heikentäminen ja muu peittely kuuluvat erikseen estävän
+`check:test-masking`-portin vastuulle.
 
 ### Työ: `lint`
 
-Toimii jokaisessa PR - `main`. Lohkot sulautuvat epäonnistuessa.
+Suoritetaan koodimuutoksille hyväksytyissä PR:issä, jotka kohdistuvat haaraan `main` tai polkuun `release/**`. Epäonnistuminen estää yhdistämisen.
 
-| Käsikirjoitus (`npm run ...`)     | Vahvistaa                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Estäminen                                   |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------- |
-| `check:node-runtime`              | Node.js-versio kuuluu tuettuun alueeseen                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Kyllä                                       |
-| `check:cycles`                    | Kaikki `src/` + `open-sse/` -hakemistojen väliset sykliset tuonnit (AST-pohjainen, tsconfigin `paths`-määritykset ratkaistu). Pelkkä suoritus palauttaa aina arvon 1, kun syklejä on olemassa (epäonnistuu suljetusti julkaisun #15281 jälkeen), ja luettelee SCC:t. `check:cycles:ratchet` (CI:n käyttämä) estää suorituksen, kun määrä ylittää `quality-baseline.json`-tiedoston `metrics.cycles`-ylärajan — tällä hetkellä 14, `direction: down`, joten se voi vain pienentyä (#15159 G-01/G-02)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Kyllä (ratchet)                             |
-| `check:boundary`                  | `open-sse → src` -kytkentä: yksilölliset tiedostosta tiedostoon tapahtuvat tuonnit moottorista sovellukseen (`scripts/quality/measure-boundary.mjs`; reunaluettelo on v4-ytimen/moduulijaon korjausvelkalista). Pelkkä suoritus tuottaa ohjeellisen raportin (sama kuin `quality:boundary`). `check:boundary:ratchet` (CI:n käyttämä, myös `quality.yml`-tiedoston fast-gates-ratchet-silmukassa) estää suorituksen, kun määrä ylittää `quality-baseline.json`-tiedoston `metrics.boundaryOpenSseToSrc`-ylärajan — alustettu mitattuun arvoon 771, `direction: down`; `--update` vain pienentää sitä; PR:issä pohjaan suhteutettu (`--base-ref`, katso alta)                                                                                                                                                                                                                                                                                                                                                                                                                                     | Kyllä (ratchet)                             |
-| `check:route-validation:t06`      | Zod-skeemat ovat käytössä kaikilla reiteillä (tason 6 käytäntö)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Kyllä                                       |
-| `check:any-budget:t11`            | `@ts-expect-error // any` -määrä ei ylitä budjettia (Tier 11 catraca)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Kyllä                                       |
-| `check:provider-consistency`      | Jokaisella `providers.ts`-tiedoston palveluntarjoajalla on vastaava merkintä `providerRegistry.ts`-tiedostossa (ja päinvastoin sallittujen luettelon puitteissa)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Kyllä                                       |
-| `check:model-lifecycle`           | Kolme manuaalisesti ylläpidettävää reititystaulukkoa pysyvät yhdenmukaisina versionhallintaan kirjatun elinkaarivedoksen (#11503) kanssa: `FITNESS_TABLE` (`taskFitness.ts`) ei pisteytä käytöstä poistettua tunnistetta, jonka `REGISTRY` voi reitittää; jokainen `BUILT_IN_ALIASES`-kohde on `REGISTRY`-rekisterissä eikä käytöstä poistettujen tunnisteiden vedoksessa; jokainen `REGISTRY`-rekisterissä edelleen oleva käytöstä poistettu tunniste välitetään eteenpäin tai on lueteltu kohteessa `allowedRetiredInCatalog`; eikä yksikään `DEFAULT_DEGRADATION_MAP`-lähde tai -kohde esiinny käytöstä poistettuna kyseisessä vedoksessa. Tämä ei todista, että jokin malli olisi tällä hetkellä aktiivisen upstream-palvelun käytettävissä. Offline-tilassa — vertaa tiedostoon `config/quality/model-lifecycle.json`, joka päivitetään manuaalisesti komennolla `npm run quality:refresh-model-lifecycle` (verkko; ei ole kytketty CI:hin). `allowedRetiredInCatalog` on käytöstäpoiston vähentämiseen tarkoitettu asteittainen rajoitin: lisää merkintä vain seurantatehtävän yhteydessä. | Kyllä                                       |
-| `check:fetch-targets`             | Jokainen asiakaspuolen `src/`-hakemistossa oleva `fetch("/api/...")` ratkaisee todellisen `route.ts`-tiedoston                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Kyllä                                       |
-| `check:deps`                      | Kaikki repositorion jokaisessa `package.json`-tiedostossa olevat `npm install` -asennettavat riippuvuudet ovat tiedostossa `dependency-allowlist.json`; uudet lukitsemattomat tai slopsquatting-paketit merkitään                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Kyllä                                       |
-| `audit:deps`                      | Kaikkien viiden erillisen lukitustiedoston `npm audit` (juuri, Electron, OpenCode-laajennukset v1/v2 ja palveluntarjoaja). Kriittiset ilmoitukset estävät etenemisen; korkean vakavuuden ilmoitukset jäävät näkyviksi varoituksiksi. Puuttuvat tai epäonnistuneet auditoinnit ovat PUUTTEELLISIA ja estävät etenemisen; laajuuskohtaiset lukitustiedostojen tiivisteet ja raportit säilytetään.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Kyllä                                       |
-| `check:lockfile`                  | `package-lock.json` -eheys — https-rekisteri, eheystiivisteet, ei isäntäohituksia                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Kyllä                                       |
-| `check:licenses`                  | SPDX-lisenssien sallittujen luettelo tuotantoriippuvuuksille                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Kyllä                                       |
-| `check:tracked-artifacts`         | Ei koontiversion artefakteja / commitoituja `node_modules`-symbolisia linkkejä (suoritetaan myös husky pre-commit -vaiheessa; pre-push on tarkoituksella kevyt — #6716)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Kyllä                                       |
-| `check:ai-attribution`            | Ei tekoälyn/botin `Co-Authored-By`-loppumerkintää tai tekoälyn tuottamaa alatunnistetta PR-commiteissa, otsikossa tai leipätekstissä — Kova sääntö #16 (`quality.yml`-tiedoston fast-gates-silmukassa PR→`release/**`-kohteille — lukee tapahtumahyötykuorman, ei tee mitään PR:ien ulkopuolella — sekä vain PR:ille tarkoitetussa vaiheessa `ci.yml`-lintissä PR→`main`-kohteille; lisäksi huskyn `commit-msg`-koukku; ihmiskanssakirjoittajat sallitaan; #14436)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `check:vitest-exclusions`         | Jokainen Vitest-poissulkeminen nimeää seurantatehtävän ja esiintyy tiedostossa `config/quality/vitest-exclusions.json` (#13204)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Kyllä                                       |
-| `check:file-size`                 | Lähdetiedostojen (`.ts`/`.tsx` hakemistoissa `src/`, `open-sse/`, `electron/`, `bin/`) on pysyttävä `cap`-rajan sisällä ja testitiedostojen (`*.test.ts(x)`) `testCap`-rajan sisällä; tiedostot, jotka on jäädytetty tiedostossa `file-size-baseline.json` (`frozen` / `testFrozen`), eivät saa kasvaa tallennettua kokoa suuremmiksi                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Kyllä                                       |
-| `check:error-helper`              | Virhevastauksissa suorittimissa/käsittelijöissä käytetään `buildErrorBody()` / `sanitizeErrorMessage()` -funktioita (Hard Rule #12)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Kyllä                                       |
-| `check:migration-numbering`       | Siirtotiedostojen nimet: vanha `001`–`241` -sarja on jäädytetty ja uudet tiedostot ovat `YYYYMMDDHHMMSS_<description>.sql`. PR -pohjaa vastaan se hylkää poistetun siirron, uudelleennimetyn siirron ilman yhteensopivuusmerkintää ja epäjärjestyksessä tai muokatun, jonka lopullinen skeema ei siirry.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `check:public-creds`              | Kirjaimellisia OAuth:n `client_id`-/`client_secret`-arvoja tai Firebase Web -avaimia ei ole `publicCreds.ts`-tiedoston ulkopuolella (Hard Rule #11)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Kyllä                                       |
-| `check:db-rules`                  | Raakaa SQL:ää ei ole `src/lib/db/`-moduulien ulkopuolella; `localDb.ts`-tiedostosta ei tehdä koontituonteja (Hard Rules #2/#5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Kyllä                                       |
-| `check:known-symbols`             | Lähetyksen taulukoihin rekisteröidyt palveluntarjoajien suorittimet, reititysstrategiat ja kääntäjät vastaavat levyllä olevia tiedostoja — irrallisia tai määrittelemättömiä symboleja ei ole                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Kyllä                                       |
-| `check:route-guard-membership`    | Jokainen aliprosessin käynnistävä reitti luokitellaan `isLocalOnlyPath()`-funktion avulla (Hard Rules #15/#17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Kyllä                                       |
-| `check:test-discovery`            | Jokainen repositorion `*.test.ts`- tai `*.spec.ts`-tiedosto kerätään vähintään yhdellä testiajorilla (kiristyssääntö: `test-discovery-baseline.json`-tiedostossa oleva orpojen tiedostojen luettelo voi vain lyhentyä)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Kyllä                                       |
-| `check:test-tla-order`            | Yksikään `tests/unit`-hakemiston `node:test`-tiedosto ei rekisteröi testiä, suorita ylimmän tason `await`-kutsua ja rekisteröi sen jälkeen lisää testejä (#18045; kiristyssääntö: `test-tla-order-allowlist.json`-tiedosto voi vain lyhentyä)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Kyllä                                       |
-| `check:agent-skills-sync`         | Luodut agenttitaitojen artefaktit vastaavat niiden lähdeluetteloa (ei ajautumista). Vapautustila tarkistaa jokaisen taidon; ominaisuus PR (`pr` -tila) tarkistaa vain ne taidot, joiden luomaa tekstiä se muokkaa — Katso [Luodut tiedostot ja johdetut perusviivat](#generated-files-and-derived-baselines-written-at-release)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `check:provider-asset-provenance` | Palveluntarjoajien logoilla/resursseilla on tallennettu alkuperätietomerkintä                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `lint:json`                       | JSON-määritystiedostot jäsentyvät ja täyttävät repositorion lint-säännöt                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `typecheck:core`                  | TypeScript-käännös ilman virheitä (vain ohjeellisia varoituksia)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Kyllä                                       |
-| `typecheck:noimplicit:core`       | Tiukka `noImplicitAny` — ennakoiva tarkistus; monet aiemmin olemassa olevat kutsukohdat tarvitsevat vielä tyyppimääritykset                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | **Ohjeellinen** (`continue-on-error: true`) |
-| `check:dashboard-typecheck`       | `tsc`, jonka laajuus on rajattu kohteeseen `src/app/(dashboard)/**` (#7033) — `typecheck:core`-tarkistuksen kuratoitu 27 tiedoston sallittujen tiedostojen luettelo ei sisällä yhtäkään dashboardin TSX-tiedostoa, eikä `next build` tarkista niiden tyyppejä lainkaan (`next.config.mjs` määrittää asetuksen `ignoreBuildErrors: true`), joten irrallisten tunnisteiden regressiot siellä (#6625/#6909) jäivät CI:ssä huomaamatta. Vertaa tuloksia jäädytettyyn tiedosto-/TS-koodikohtaiseen lukumääräperustaan (`config/quality/dashboard-typecheck-baseline.json`, sama vanhentuneen tilan valvontamalli kuin `check:known-symbols`) — vain perustason ylittävät UUDET virheet epäonnistavat tarkistuksen; vähennä perustasoa komennolla `--update`, kun aiemmin olemassa oleva virhe korjataan.                                                                                                                                                                                                                                                                                              | Kyllä                                       |
-| `check:build-typecheck`           | Koko sovelluksen tuotannon tyyppitarkistus `tsconfig.build.json` (`src`, `open-sse`, `packages`, `bin`, `scripts`, `electron/**/*.d.ts`), pinnan `typecheck:core`:n 27 tiedoston sallittujen luettelon ja kojelaudan portti ei kata. Erot `config/quality/build-typecheck-baseline.json` tä vastaan; uusi tai korotettu (tiedosto, koodi) -määrä epäonnistuu, pienempi määrä pyytää sinua räikkäämään. `--update` kieltäytyy, kun ajo sisältää uuden tai korotetun parin, ellei `--force-regressions` ole hyväksytty, ja hylkää hiljattain hiljennetyn tiedoston, ellei `--force-nocheck` ole hyväksytty, joten perusviivan laajentaminen vihreäksi ja pysyvän hiljaisuuden myöntäminen ovat kaksi erillistä tarkoituksellista tekoa. Paljas `--force` hylätään. Tarkistaa myös `@ts-nocheck` :n koontilaajuuden `config/quality/ts-nocheck-baseline.json` vastaan, koska sitä käyttävä tiedosto ei raportoi lainkaan diagnostiikkaa ja olisi muuten näkymätön jokaiselle portille.                                                                                                              | Kyllä                                       |
+| Skripti (`npm run ...`)           | Vahvistaa                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Estävä                                      |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `check:node-runtime`              | Node.js-versio on tuettujen versioiden alueella                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Kyllä                                       |
+| `check:cycles`                    | Kaikkien `src/`- ja `open-sse/`-hakemistojen väliset kehäriippuvuudet (AST-pohjainen, tsconfigin `paths`-määritykset ratkaistu). Pelkkä komento päättyy aina koodiin 1, kun yksikin kehä on olemassa (oletuksena epäonnistuminen muutoksen #15281 jälkeen), ja luettelee SCC:t. `check:cycles:ratchet` (CI:n suorittama komento) estää suorituksen, kun määrä ylittää `quality-baseline.json`-tiedoston `metrics.cycles`-enimmäisarvon — tällä hetkellä 14, `direction: down`, joten arvo voi vain pienentyä (#15159 G-01/G-02)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Kyllä (ratchet)                             |
+| `check:boundary`                  | `open-sse → src` -kytkentä: yksilölliset tiedostosta tiedostoon -tuonnit moottorista sovellukseen (`scripts/quality/measure-boundary.mjs`; reunaluettelo on v4:n ytimen/moduulijaon korjausjono). Pelkkä komento tuottaa neuvoa-antavan raportin (sama kuin `quality:boundary`). `check:boundary:ratchet` (CI:n suorittama komento, myös `quality.yml`-tiedoston fast-gates-ratcheting-silmukassa) estää suorituksen, kun määrä ylittää `quality-baseline.json`-tiedoston `metrics.boundaryOpenSseToSrc`-enimmäisarvon — lähtöarvoksi asetettiin mitattu 771, `direction: down`; `--update` voi vain pienentää sitä; PR-pyynnöissä vertailu tehdään perushaaraan (`--base-ref`, katso alta)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Kyllä (ratchet)                             |
+| `check:route-validation:t06`      | Zod-skeemat ovat käytettävissä kaikilla reiteillä (tason 6 käytäntö)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Kyllä                                       |
+| `check:any-budget:t11`            | `@ts-expect-error // any` -määrä ei ylitä budjettia (Tier 11 -salpa)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Kyllä                                       |
+| `check:provider-consistency`      | Jokaisella tiedoston `providers.ts` palveluntarjoajalla on vastaava merkintä tiedostossa `providerRegistry.ts` (ja päinvastoin sallittujen luettelon puitteissa)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Kyllä                                       |
+| `check:model-lifecycle`           | Kolme manuaalisesti ylläpidettävää reititystaulukkoa pysyvät yhdenmukaisina versionhallintaan tallennetun elinkaarivedoksen (#11503) kanssa: `FITNESS_TABLE` (`taskFitness.ts`) ei pisteytä käytöstä poistettua tunnistetta, jonka `REGISTRY` voi reitittää; jokainen `BUILT_IN_ALIASES`-kohde on `REGISTRY`-rekisterissä eikä käytöstä poistettujen tunnisteiden vedoksessa; jokainen `REGISTRY`-rekisterissä edelleen oleva käytöstä poistettu tunniste välitetään eteenpäin tai luetellaan kohteessa `allowedRetiredInCatalog`; eikä yksikään `DEFAULT_DEGRADATION_MAP`-lähde tai -kohde esiinny käytöstä poistettuna kyseisessä vedoksessa. Tämä ei todista, että jokin malli olisi parhaillaan aktiivisen upstream-palvelun tarjoama. Offline — vertaa tiedostoon `config/quality/model-lifecycle.json`, joka päivitetään manuaalisesti komennolla `npm run quality:refresh-model-lifecycle` (verkko; ei ole kytketty CI:hin). `allowedRetiredInCatalog` on käytöstä poistamisen vähentämiseen tarkoitettu asteittainen rajoitin: lisää merkintä vain seurantatehtävän yhteydessä.                                                                                                                                                | Kyllä                                       |
+| `check:fetch-targets`             | Jokainen asiakaspuolen `src/`-hakemistossa oleva `fetch("/api/...")` ratkaisee todellisen `route.ts`-tiedoston                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Kyllä                                       |
+| `check:deps`                      | Kaikki repositorion kunkin `package.json`-tiedoston kautta `npm install`-asennettavat riippuvuudet ovat tiedostossa `dependency-allowlist.json`; uudet lukitsemattomat tai slopsquatting-paketit merkitään                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Kyllä                                       |
+| `audit:deps`                      | Kaikkien viiden erillisen lukitustiedoston (juuri, Electron, OpenCode-laajennukset v1/v2 ja palveluntarjoaja) npm audit. Korkean ja kriittisen vakavuuden ilmoitukset estävät pull requestin, joka muuttaa jonkin näiden juurien `package.json`- tai `package-lock.json`-tiedostoa, sekä jokaisen muun kuin pull request -ajon (öinen Release-Green avaa base-red-tilan); muut pull requestit saavat varoituksen. Tiedostossa `config/quality/dependency-audit-exceptions.json` olevat tarkistetut, vanhenevat poikkeukset (jaetut kohteen `check:vuln-ratchet` kanssa) voivat kattaa luetellut, ei-kriittiset ilmoitukset vain kehityskäyttöön tarkoitetusta paketista; katso kohta ”Riippuvuusilmoitusten poikkeukset” alta. Puuttuvat tai epäonnistuneet auditoinnit ovat PUUTTEELLISIA ja estävät etenemisen. Kunkin rajauksen lukitushajautukset ja raportit säilytetään.                                                                                                                                                                                                                                                                                                                                                         | Kyllä                                       |
+| `check:lockfile`                  | `package-lock.json`-eheys — https-rekisteri, eheystiivisteet, ei isännän ohituksia                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Kyllä                                       |
+| `check:licenses`                  | SPDX-käyttöoikeuksien sallittujen luettelo tuotantoriippuvuuksille                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Kyllä                                       |
+| `check:tracked-artifacts`         | Ei koontiversion artefakteja / commitoituja `node_modules`-symbolisia linkkejä (suoritetaan myös huskyn pre-commit-vaiheessa; pre-push on tarkoituksella kevyt — #6716)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Kyllä                                       |
+| `check:ai-attribution`            | Ei tekoäly-/botti-`Co-Authored-By`-loppumerkintää tai tekoälyn tuottamaa alatunnistetta PR-commiteissa, otsikossa tai leipätekstissä — kova sääntö #16 (`quality.yml`-tiedoston fast-gates-silmukassa PR→`release/**`-siirtymille — lukee tapahtumahyötykuorman, ei tee mitään PR:ien ulkopuolella — sekä vain PR:ille tarkoitetussa vaiheessa `ci.yml`-tiedoston lintissä PR→`main`-siirtymille; lisäksi huskyn `commit-msg`-koukussa; ihmiskanssakirjoittajat sallitaan; #14436)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `check:vitest-exclusions`         | Jokaisessa Vitest-poissulkemisessa nimetään seurantatehtävä, ja se näkyy tiedostossa `config/quality/vitest-exclusions.json` (#13204)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Kyllä                                       |
+| `check:file-size`                 | Lähdetiedostot (`.ts`/`.tsx` hakemistoissa `src/`, `open-sse/`, `electron/`, `bin/`) pysyvät `cap`-rajan sisällä ja testitiedostot (`*.test.ts(x)`) `testCap`-rajan sisällä; tiedostot, jotka on jäädytetty tiedostossa `file-size-baseline.json` (`frozen` / `testFrozen`), eivät saa kasvaa niille tallennettua kokoa suuremmiksi                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Kyllä                                       |
+| `check:error-helper`              | Executorien/käsittelijöiden virhevastauksissa käytetään `buildErrorBody()`- ja `sanitizeErrorMessage()`-funktioita (tiukka sääntö #12)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Kyllä                                       |
+| `check:migration-numbering`       | Migraatiotiedostojen nimet: vanha `001`–`241`-sarja on jäädytetty, ja uusien tiedostojen nimet ovat `YYYYMMDDHHMMSS_<description>.sql`. PR:n perustaan verrattuna tarkistus hylkää poistetun migraation, uudelleennimetyn migraation ilman yhteensopivuusmerkintää sekä väärässä järjestyksessä olevan tai muokatun migraation, jonka lopullinen skeema ei ole yhteensopiva. Tarkistus suoritetaan myös huskyn pre-commit-koukussa, kun commit sisältää tiedoston hakemistosta `src/lib/db/migrations/` (vain nimet, kaksoiskappaleet ja jäädytetty sarja; vertailu perustaan tehdään edelleen CI:ssä — #20578)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `check:public-creds`              | Ei kirjaimellisia OAuth-`client_id`-/`client_secret`-arvoja tai Firebase Web -avaimia `publicCreds.ts`-tiedoston ulkopuolella (tiukka sääntö #11)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Kyllä                                       |
+| `check:db-rules`                  | Ei raakaa SQL:ää `src/lib/db/`-moduulien ulkopuolella; ei barrel-tuonteja `localDb.ts`-tiedostosta (tiukat säännöt #2/#5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Kyllä                                       |
+| `check:known-symbols`             | Dispatch-tauluihin rekisteröidyt palveluntarjoajien executorien, reititysstrategioiden ja kääntäjien symbolit vastaavat levyllä olevia tiedostoja — irrallisia tai ilmoittamattomia symboleja ei ole                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Kyllä                                       |
+| `check:route-guard-membership`    | Jokainen aliprocessin käynnistävä reitti luokitellaan `isLocalOnlyPath()`-funktion avulla (tiukat säännöt #15/#17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Kyllä                                       |
+| `check:test-discovery`            | Jokainen repon `*.test.ts`- ja `*.spec.ts`-tiedosto kerätään vähintään yhden testiajon toimesta (ratchet: `test-discovery-baseline.json`-tiedostossa oleva orpoluettelo voi vain lyhentyä)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Kyllä                                       |
+| `check:test-tla-order`            | Mikään `tests/unit`-hakemiston `node:test`-tiedosto ei rekisteröi testiä, suorita ylimmän tason `await`-kutsua ja rekisteröi sen jälkeen lisää testejä (#18045; ratchet: `test-tla-order-allowlist.json` voi vain lyhentyä)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Kyllä                                       |
+| `check:agent-skills-sync`         | Luodut agenttitaitojen artefaktit vastaavat niiden lähdeluetteloa (ei poikkeamia). Julkaisutilassa tarkistetaan jokainen taito; ominaisuus-Pull Request (`pr`-tila) tarkistaa vain ne taidot, joiden luotua tekstiä se muokkaa — katso [Luodut tiedostot ja johdetut perustasot](#generated-files-and-derived-baselines-written-at-release)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `check:provider-asset-provenance` | Palveluntarjoajien logoilla ja resursseilla on kirjattu alkuperätietomerkintä                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `lint:json`                       | JSON-määritystiedostot jäsennetään ja ne täyttävät repon lint-säännöt                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `typecheck:core`                  | TypeScript-käännös ilman virheitä (vain huomautukset ovat informatiivisia)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Kyllä                                       |
+| `typecheck:noimplicit:core`       | Tiukka `noImplicitAny` — tulevaisuuteen suuntautuva; moniin ennestään olemassa oleviin kutsukohtiin tarvitaan edelleen tyyppimääritykset                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | **Ohjeellinen** (`continue-on-error: true`) |
+| `check:dashboard-typecheck`       | `tsc`, joka kohdistuu polkuun `src/app/(dashboard)/**` (#7033) — `typecheck:core`-tarkistuksen kuratoitu 27 tiedoston sallittujen tiedostojen luettelo ei sisällä yhtäkään dashboardin TSX-tiedostoa, eikä `next build` tarkista niiden tyyppejä lainkaan (`next.config.mjs` asettaa asetuksen `ignoreBuildErrors: true`), joten irrallisiin tunnisteisiin liittyvät regressiot siellä (#6625/#6909) jäivät CI:ssä huomaamatta. Vertaa tuloksia jäädytettyyn tiedosto- ja TS-koodikohtaiseen määrälähtötilanteeseen (`config/quality/dashboard-typecheck-baseline.json`, sama vanhentuneen valvonnan malli kuin `check:known-symbols`-tarkistuksessa) — vain lähtötilanteessa määritettyä määrää ylittävät UUDET virheet rikkovat tarkistuksen; pienennä lähtötilannetta komennolla `--update`, kun ennestään olemassa oleva virhe korjataan.                                                                                                                                                                                                                                                                                                                                                                                          | Kyllä                                       |
+| `check:build-typecheck`           | Koko sovelluksen tuotantotason tyyppitarkistus `tsconfig.build.json`-tiedoston yli (`src`, `open-sse`, `packages`, `bin`, `scripts`, `electron/**/*.d.ts`), joita `typecheck:core`-tarkistuksen 27 tiedoston sallittujen tiedostojen luettelo ja dashboard-tarkistus eivät kata. Vertaa tuloksia tiedostossa `config/quality/build-typecheck-baseline.json` olevaan lähtötilanteeseen; uusi tai tiedosto- ja koodikohtaisesti kasvanut määrä rikkoo tarkistuksen, pienempi määrä pyytää päivittämään lähtötilannetta. `--update` kieltäytyy toimimasta, jos ajossa on uusi tai kasvanut pari, ellei sille anneta valitsinta `--force-regressions`, ja kieltäytyy myös uudesta vaimennetusta tiedostosta, ellei sille anneta valitsinta `--force-nocheck`, joten lähtötilanteen laajentaminen onnistuneen tuloksen saamiseksi ja pysyvän vaimennuksen myöntäminen ovat kaksi erillistä harkittua toimenpidettä. Pelkkä `--force` hylätään. Tarkistus etsii myös koontiversion piiriin kuuluvista tiedostoista `@ts-nocheck`-merkintää verraten tuloksia tiedostoon `config/quality/ts-nocheck-baseline.json`, koska sitä käyttävä tiedosto ei ilmoita lainkaan diagnostiikkatietoja ja jäisi muuten kaikkien tarkistusten ulkopuolelle. | Kyllä                                       |
 
-#### Kaksi tyyppitarkistusohjelmaa vastaavat eri tavalla
+#### Kaksi tyyppitarkistusohjelmaa vastaavat eri tavoin
 
-`typecheck:core` ja `check:build-typecheck` kääntävät eri ohjelmia eri vaihtoehdoilla, ja sama tiedosto voi olla toisessa puhdas ja toisessa täynnä virheitä.
+`typecheck:core` ja `check:build-typecheck` kääntävät eri ohjelmat eri asetuksilla, joten
+sama tiedosto voi olla toisessa virheetön ja toisessa täynnä virheitä.
 
-`tsconfig.build.json` asettaa `"strict": false`, joten `noImplicitAny` on pois päältä. Ydinkokoonpano kokoaa kuratoidun 27 tiedoston sallittuluettelon, jossa on tiukemmat vaihtoehdot, ja seuraa kunkin merkinnän tuontikaaviota, joten tiedostot, jotka eivät koskaan näy koontiohjelmassa, tarkistetaan edelleen siellä.
+`tsconfig.build.json` asettaa asetuksen `"strict": false`, joten `noImplicitAny` ei ole
+käytössä. Core-määrityksessä käännetään kuratoitu 27 tiedoston sallittujen tiedostojen
+luettelo tiukemmilla asetuksilla ja seurataan kunkin kohteen tuontikaaviota, joten tiedostot,
+jotka eivät koskaan esiinny koontiversion ohjelmassa, tarkistetaan silti siellä.
 
-Seurauksella on merkitystä arvioitaessa, onko tiedosto kirjoitettu:** nolladiagnostiikka `check:build-typecheck` n alla ei tarkoita nollaa** . `@ts-nocheck` poistaminen 26 tiedostosta osoitti, että 23 niistä oli puhtaita rakennusohjelmassa; kuusitoista niistä toi esiin noin 120 implisiittistä virhettä tiukassa virheessä. Tarkista molemmat ennen kuin kutsut tiedoston puhtaiksi.
+Tällä on merkitystä arvioitaessa, onko tiedosto tyypitetty: **nolla diagnostiikkaa
+tarkistuksessa `check:build-typecheck` ei tarkoita nollaa**. Kun 26 tiedostosta poistettiin
+`@ts-nocheck`, koontiversion ohjelmassa 23 niistä oli virheettömiä; kuudestatoista näistä
+paljastui tiukemmassa ohjelmassa noin 120 implisiittisen any-tyypin virhettä. Tarkista
+molemmat, ennen kuin toteat tiedoston virheettömäksi.
 
 ### Työ: `quality-gate`
 
-Juokse `test-coverage` jälkeen. Lohkot sulautuvat epäonnistuessa.
+Suoritetaan `lint`-työn jälkeen (se lukee lint-työn ESLint-raportin) rinnakkain
+yksikkötestijaksojen ja `test-coverage`-työn kanssa: se ei odota kattavuustuloksia.
+Estää yhdistämisen, jos suoritus epäonnistuu.
 
-| Käsikirjoitus                | Vahvistaa                                                                                                                                                                     | Estäminen                 |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| `quality:collect`            | Lähettää `quality-metrics.json` (ESLint varoitusten määrä, kattavuus yhdistetystä sirpaleraportista)                                                                          | Kyllä (räikkä ylävirtaan) |
-| `quality:ratchet`            | Jokainen `quality-baseline.json` :n mittari ei ole taantunut (ESLint -varoitukset ≤ -perusviiva; kattavuus ≥ perusviiva)                                                      | Kyllä                     |
-| `check:duplication`          | Koodin kopiointi (jscpd@4) ei ylitä `quality-baseline.json` n perusviivaa                                                                                                     | Kyllä                     |
-| `check:complexity`           | Tiedostotason syklomaattinen monimutkaisuus ei ylitä ylärajaa (ydin ESLint `complexity` + `max-lines-per-function`)                                                           | Kyllä                     |
-| `check:cognitive-complexity` | Kognitiivinen monimutkaisuus räikkä (`eslint-plugin-sonarjs`) — erillinen ESLint pass; CI ajaa molemmat yhdistettynä yhdeksi `check:complexity-ratchets` -vaiheeksi           | Kyllä                     |
-| `check:dead-code`            | Käyttämättömät viennit / tiedostot räikkä (knip) ei regressio verrattuna perusviivaan                                                                                         | Kyllä                     |
-| `check:compression-budget`   | Puristusvertailubudjetti — moottorikohtaisesti merkkien säästöjen lattiat eivät saa heiketä                                                                                   | Kyllä                     |
-| `check:type-coverage`        | Prosenttityyppinen räikkä (`type-coverage`) ei regressio; kattaa suurelta osin `typecheck:noimplicit:core`                                                                    | Kyllä                     |
-| `check:codeql-ratchet`       | Avoimen CodeQL -hälytysten määrä ei regressio (lukee `gh api` kautta; siro ohitus ilman merkkiä) — päivityspoljinnopeus ja manuaalinen liipaisin: katso "CodeQL ratchet" alla | Kyllä                     |
-| `check:type-scale-ratchet`   | Kitin tyypin asteikko: alle 12 px koot ja `font-bold` `src/` :ssä vain pienenevät (`typeScaleSubFloorSizes`, `typeScaleFontBold`); myös pre-commit-koukussa                   | Kyllä                     |
+| Komentosarja                 | Vahvistaa                                                                                                                                                                                           | Estää                              |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| `quality:collect`            | Tuottaa tiedoston `quality-metrics.json` (ESLint-varoitusten ja -virheiden määrät lint-tehtävän raportista, OpenAPI- ja i18n-käyttöliittymän kattavuus; tässä tehtävässä ei ole kattavuusraporttia) | Kyllä (ratchet-toiminnon edeltäjä) |
+| `quality:ratchet`            | Mikään `quality-baseline.json`-tiedoston mittari `coverage.*`-mittareita lukuun ottamatta ei ole heikentynyt (`--allow-missing --except coverage.`; ESLint-varoituksia ≤ perustaso)                 | Kyllä                              |
+| `check:duplication`          | Koodin päällekkäisyys (jscpd@4) ei ylitä `quality-baseline.json`-tiedoston perustasoa                                                                                                               | Kyllä                              |
+| `check:complexity`           | Tiedostotason syklomaattinen kompleksisuus ei ylitä ylärajaa (Eslintin ydinmoduulin `complexity` + `max-lines-per-function`)                                                                        | Kyllä                              |
+| `check:cognitive-complexity` | Kognitiivisen kompleksisuuden ratchet (`eslint-plugin-sonarjs`) — erillinen ESLint-ajokerta; CI suorittaa molemmat yhdistettynä yhtenä `check:complexity-ratchets`-vaiheena                         | Kyllä                              |
+| `check:dead-code`            | Käyttämättömien vientien ja tiedostojen ratchet (knip) ei heikkene perustasoon nähden                                                                                                               | Kyllä                              |
+| `check:compression-budget`   | Pakkausvertailun budjetti — moottorikohtaiset token-säästöjen vähimmäistasot eivät saa heikentyä                                                                                                    | Kyllä                              |
+| `check:type-coverage`        | Tyypitetyn koodin prosenttiosuuden ratchet (`type-coverage`) ei heikkene; korvaa suurelta osin `typecheck:noimplicit:core`-tarkistuksen                                                             | Kyllä                              |
+| `check:codeql-ratchet`       | Avoimien CodeQL-hälytysten määrä ei heikkene (luetaan `gh api`:n kautta; ohitetaan hallitusti ilman tunnusta) — päivitystiheys ja manuaalinen käynnistys: katso alta kohta ”CodeQL-ratchet”         | Kyllä                              |
+| `check:type-scale-ratchet`   | Kitin tyyppiasteikko: alle 12 px:n koot ja `font-bold`-esiintymät vain `src/`-hakemistossa vähenevät (`typeScaleSubFloorSizes`, `typeScaleFontBold`); myös pre-commit-hookissa                      | Kyllä                              |
+
+#### Kattavuuden ratchet suoritetaan tehtävässä `test-coverage`
+
+`quality-baseline.json`-tiedoston `coverage.*`-mittareita ei arvioida tehtävässä `quality-gate`. Tehtävä
+`test-coverage` (”Kattavuus”) arvioi ne itse heti yhdistetyn raportin
+(`coverage/coverage-summary.json`) muodostavan vaiheen jälkeen:
+
+```bash
+node scripts/quality/collect-metrics.mjs --only coverage.
+node scripts/quality/check-quality-ratchet.mjs --only coverage. --summary coverage/coverage-ratchet.md
+node scripts/quality/check-quality-ratchet.mjs --only coverage. --require-tighten
+```
+
+- `--only <prefix>` säilyttää mittarit, joiden nimi alkaa annetulla etuliitteellä, ja `--except <prefix>`
+  säilyttää kaikki muut mittarit (`scripts/quality/lib/metric-filter.mjs`). Kun käytössä on `--only coverage.`
+  kerääjä lukee vain kattavuusyhteenvedon eikä mitään muuta: ei ESLint-hakua eikä lint-tulosta, joten `test-coverage` ei riipu tehtävästä `lint`.
+- Tehtävän `test-coverage` ajo on tiukka: siinä ei ole `--allow-missing`-valitsinta, joten jos raportti ei sisällä jotakin perustason `coverage.*`-mittaria,
+  tehtävä epäonnistuu. Jos suodatin ei valitse yhtään perustason mittaria (etuliitteen kirjoitusvirheen vuoksi), prosessi päättyy koodiin 2 sen sijaan, että se onnistuisi nollalla mittarilla.
+- Jokainen perustason mittari arvioidaan täsmälleen yhdessä kahdesta tehtävästä;
+  `tests/unit/build/quality-ratchet-coverage-split.test.mjs` lukee perustason ja `ci.yml`-tiedoston
+  ja epäonnistuu, jos osiot menevät päällekkäin tai jokin mittari jää niiden ulkopuolelle.
+
+Miksi jako tehtiin: aiemmin `quality-gate` odotti tehtävää `test-coverage` vain lukeakseen kattavuusyhteenvedon,
+mikä siirsi koko tehtävän CI:n kriittisen polun loppuun, ja sen `--allow-missing`-valitsin muutti puuttuvan
+kattavuusraportin ohitetuksi kattavuuden ratchet-tarkistukseksi. Deterministiset ratchet-tarkistukset
+suoritetaan nyt riippumatta siitä, mitä yksikkötestien osiot tai kattavuustehtävä sattuvat tekemään. Kattavuuden
+heikkeneminen epäonnistuttaa tehtävän `test-coverage` (tarkistus ”Kattavuus”), ei enää tarkistusta ”Quality Ratchet”.
+
+#### Yksikkötestien kattavuus: yhdistetty osioittain
+
+Jokainen `test-unit`-osio yhdistää oman V8:n raakakattavuutensa, ja `test-coverage` yhdistää 16
+tulosta päätöksen tekeväksi raportiksi. Jokaisessa tapahtumassa (pull requestissa, push-tapahtumassa,
+omni-queue-ehdokkaassa, `merge_group`-tapahtumassa tai dispatch-tapahtumassa):
+
+- jokainen osio suorittaa testikokoelman V8:n raakakattavuudella, sinetöi sen (`prepare-v8-coverage.mjs pack`),
+  yhdistää sinetöidyn artefaktin yhdeksi osittaiseksi aggregaatiksi (`prepare-v8-coverage.mjs merge-shard`,
+  käyttäen sisäänottomenettelyä, vahvistusta ja yhdistämistä, joita `prepare` käyttää) ja lataa sen nimellä
+  `coverage-partial-<attempt>-<shard>`. Osittainen artefakti sisältää sinetöidyn raakamanifestin, josta se
+  yhdistettiin (`pack-manifest.json`, tavu tavulta). Onnistunut osio ei lataa mitään muuta; epäonnistunut osio
+  lataa silti raakatiedostonsa nimellä `failed-unit-coverage-<attempt>-<shard>`;
+- `test-coverage` valitsee kunkin osion tuottajan komennolla `select-v8-coverage.mjs <receipt> 16
+partial` (osion viimeisin onnistunut suoritus, jonka paketointi-, yhdistämis- ja latausvaiheet on suoritettu:
+  sääntö, jota raaka-artefaktit noudattivat, oman vastaanottokäytäntönsä
+  `v8-shard-partial-provenance-v1` mukaisesti), lataa nämä 16 osittaista artefaktia artefaktitunnisteen perusteella,
+  yhdistää ne (`prepare-v8-coverage.mjs combine`) ja muodostaa c8-raportin yllä mainituilla kynnysarvoilla ja kattavuuden ratchet-tarkistuksella.
+
+Se epäonnistuu suljetusti. `combine` pysäyttää työn ennen c8:n suorittamista, kun osittainen
+tulos puuttuu, kuuluu toiseen yritykseen, ajoon tai ehdokkaaseen, sitä on muutettu (sen pakattu
+tai raaka tiiviste), se on raaka artefakti osittaisen tuloksen nimellä, se ei ole kuitin
+valitsema, se yhdistettiin eri checkout-juuren alla kuin muut tai se ilmoittaa raaka-aineistoja,
+tavuja tai ehdokaslähteitä, jotka poikkeavat sen sisältämästä sinetöidystä manifestista.
+`prepare` ja `merge-shard` kieltäytyvät osittaisesta tuloksesta raaka artefaktin nimellä, ja
+jokaisen odotetun shardin on tuotava instrumentoitua kattavuutta. Sinetöityä manifestia koskeva
+tarkistus on deklaratiivinen: se todistaa, että osittainen tulos ja sen sisältämä manifesti
+täsmäävät, ei sitä, että osittainen tulos muodostettiin kyseisistä raakatiedostoista. Siksi
+osittainen tulos, joka on väärennetty ja sinetöity uudelleen täsmäävän manifestin kanssa,
+läpäisee tarkistuksen, kuten väärennetty raaka artefakti läpäisi aiemmin.
+`tests/unit/build/v8-shard-partials.test.mjs` ja
+`tests/unit/build/v8-partial-selection.test.mjs` lukitsevat nämä estot;
+`tests/unit/build/ci-coverage-per-shard.test.mjs` lukitsee työnkulun ja suorittaa sen vaiheet
+alusta loppuun.
+
+Todellisissa ajoissa mitattuna (46251359087 ja 46277472990): osittainen tulos vie 25–29 Mt,
+kun shardin raaka artefakti vei 2,6–2,8 Gt. Shardin suoritus kestää 40–70 s kauemmin:
+`merge-shard` kestää 55–90 s, kun taas sen korvaama raakalataus kesti 15–26 s. Hitaimman
+shardin, jonka sisällä yhdistäminen mitattiin, suoritusaika oli 27,8 minuuttia, eli noin
+7 minuuttia alle `test-unit`-rajan, joka on 35 minuuttia (jokaisessa tapahtumassa).
+Yhdistämisvaiheella on kaksi aikarajaa, joten juuttunut yhdistäminen epäonnistuu vaiheessa ja
+shard säilyttää silti raakatiedostonsa: komento suoritetaan työn shellissä komennolla
+`timeout --kill-after=30s 300`, ja vaiheen 6 minuutin `timeout-minutes` jää runner-agentin
+varmistavaksi takarajaksi. Pelkkä agentin aikaraja ei lauennut, kun ehdokkaan b156 shard 3
+juuttui (työ 142010779551, joka peruutettiin työn aikarajassa 30 minuuttia myöhemmin). Sen
+kasa on 2048 Mt jokaista V8-eristettä kohti: pääsäie ja enintään 4 tarkistussäiettä pysyvät
+runnerin 16 Gt:n sisällä, kun 8192 Mt kutakin kohti olisi sallinut 40 Gt. Aika säästyy
+`test-coverage`-vaiheessa: se ei enää lataa raaka artefakteja (126–259 s; 211 Mt osittaisia
+tuloksia 21,8 Gt:n sijaan), vapauta ensin runnerin levytilaa (52–147 s; hallinnoidulla
+runnerilla oli ennen kyseisen vaiheen suorittamista vapaana 87 Gt) eikä suorita enää raakaa
+yhdistämistä, jonka vuoksi yhdistäminen + raportti + portti kesti 711–764 s; `combine` kesti
+26–29 s.
+
+**Yksi muutos luvuissa.** Shardikohtainen yhdistäminen vastaa kaikkien raakatulojen täyttä
+yhdistämistä suorituskertojen määrässä jokaisessa funktion jokaisessa siirtymäkohdassa
+(87 079 funktiota verrattiin kyseisessä ajossa, eikä yhdenkään määrä poikennut), ja sama pätee
+lauseisiin, riveihin ja funktioihin, jotka olivat identtiset. Se ei kuitenkaan vastaa sitä,
+miten vierekkäiset alueet sisäkkäistyvät: yhdistämiskirjasto liittää jokaisessa vaiheessa
+saman määrän sisältävät vierekkäiset alueet yhteen, joten sisäkkäisyys riippuu järjestyksestä,
+jossa näytteet kohtaavat, ja c8 laskee yhden haaran aluetta kohti. Kyseisessä ajossa
+shardikohtainen yhdistäminen laski 1 360 katettua haaraa enemmän ja yhteensä 1 359 haaraa
+enemmän: 84,86 prosentista tuli 84,93 prosenttia (+0,07 prosenttiyksikköä). Kyse on
+menetelmän kertaluonteisesta siirtymästä, ei kohinasta: samojen syötteiden järjestyksen
+muuttaminen täydessä yhdistämisessä muutti haarojen määrää enintään 5:llä 10 838:sta
+159 raakatiedoston otoksessa. Kattavuuden kiristys ei muutu tämän vuoksi:
+`coverage.branches` (perustaso 65,08, suunta ylöspäin) epäonnistuu vain pudotuksesta, ja
+`--require-tighten` on neuvoa-antava, kun taas `_policy.requireTighten` on `false`
+(nopeusvaihe). Julkaisu mittaa perustason uudelleen, ei tämä muutos.
+
+**Miten vaihdosta päätettiin.** Vaihtoon asti shardikohtainen yhdistäminen suoritettiin
+vetopyynnöissä varjona täyden yhdistämisen rinnalla, ja
+`scripts/ci/compare-v8-coverage-shadow.mjs` vertasi niitä (artefakti
+`coverage-shadow-compare`, säilytys 14 päivää). Sen `acceptable` edellytti myös, että
+haarojen kokonaismäärät pysyvät mitatun järjestyskohinan sisällä (0,05 % vertailuarvosta).
+Edellä kuvattu sisäkkäisyysero ylittää tämän rakenteellisesti, joten vaihdon kriteeri on
+`equivalent`: samat syötteet, skriptit, funktiot ja lähdekartat, sama määrä jokaisessa
+siirtymäkohdassa sekä identtiset lauseet, rivit ja funktiot. Täysi yhdistäminen
+(`prepare`, jota `select-v8-coverage.mjs` käyttää edelleen, kun tyyppiä ei nimetä) ja
+vertailu säilyvät paikallista käyttöä varten: yhdistä samat sinetöidyt raakatiedostot
+molemmilla tavoilla ja vertaa tuloksia.
+
+**Tunnettu rajoitus.** Osittainen tulos ei sisällä muunnoksen todisteita, joten `combine` ei
+voi kuvata lähteen yhden shardin asettelua toisen shardin päälle: se kieltäytyy heti
+osittaisista tuloksista, jotka on yhdistetty eri checkout-juurten alla
+(`partial-checkout-roots-differ`). Hallinnoidut runnerit tekevät checkoutin yhden polun
+alle, joten niiden shardit eivät koskaan poikkea toisistaan. Repositorion muuttuja, joka
+ohjaa vetopyynnön testishardit itse ylläpidettyihin paikkoihin (poissa käytöstä 2026-10-28),
+suorittaa ne eri polkujen alla: käytössä ollessaan jokaisen tällaisen vetopyynnön Coverage-työ
+epäonnistuu kyseisellä estolla, kunnes osittaiset tulokset sisältävät kyseiset todisteet
+(`docs/ops/RUNNER_BOX.md`).
+
+Yhden tapauksen tiedetään muuttavan suorituskertojen määriä: funktiotason näyte
+(ilman lohkotietoja), joka sisältää määrän. V8 ilmoittaa funktiot ilman lohkotietoja vain,
+kun niitä ei ole koskaan suoritettu, eikä 171 tuhannessa todellisessa funktio-otoksessa
+esiintynyt yhtäkään, joka olisi sisältänyt määrän. Kasvava yhdistäminen säilyttäisi kahden
+ensimmäisen tällaisen näytteen määrän, joten tulos riippuisi siitä, mitkä näytteet kohtaavat
+ensin.
 
 ### Työ: `quality-extended`
 
-Yhdistelmätyö ilman työkohtaisen tason `continue-on-error`-asetusta: `--ratchet`-valitsimen välittävä vaihe
-epäonnistuttaa työn, jos mitattu tulos on heikentynyt verrattuna tiedostoon `quality-baseline.json`. Vain `check:circular-deps` ja skannerien
-asennusvaihe ovat ohjeellisia (vaihekohtainen `continue-on-error: true`). Ulkoiset skannerit asennetaan
-komennolla `gh release download`; `check:secrets` ohittaa itsensä (poistumiskoodi 0), jos gitleaks puuttuu, kun taas
-`check:vuln-ratchet`, `check:workflows` ja `check:openapi-breaking` epäonnistuvat suljetusti, jos niiden
-mittaustulos puuttuu.
+Sekoitettu työ ilman työkohtaisen tason `continue-on-error`-asetusta: vaihe, joka välittää
+`--ratchet`-valitsimen, epäonnistuttaa työn, jos mitattu tulos heikkenee tiedostoon
+`quality-baseline.json` verrattuna. Vain `check:circular-deps` ja tarkistimen
+asennusvaihe ovat neuvoa-antavia (vaihekohtainen `continue-on-error: true`). Ulkoiset
+tarkistimet asennetaan komennolla `gh release download`; `check:secrets` ohittaa itsensä
+(poistumiskoodi 0), kun gitleaks puuttuu, kun taas `check:vuln-ratchet`, `check:workflows`
+ja `check:openapi-breaking` epäonnistuvat suljetusti, jos niiden mittaustulos puuttuu.
 
-| Käsikirjoitus            | Vahvistaa                                                                                                                                                                                                                         | Estäminen                                 |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| `check:circular-deps`    | Ei pyöreitä riippuvuuksia (dpdm)                                                                                                                                                                                                  | **neuvoa-antava**                         |
-| `check:bundle-size`      | Nipun koko ei ylitä korkkia; myös mittaamaton koko epäonnistuu                                                                                                                                                                    | **Esto --ratchet:lla**                    |
-| `check:secrets`          | Salainen skannaus (gitleaks) — ohittaa, jos binääri puuttuu                                                                                                                                                                       | **Esto --ratchet:lla**                    |
-| `check:vuln-ratchet`     | Dependency vulnerabilities (osv-scanner) do not regress — `--ratchet` fails as INCOMPLETE (exit 2) if unmeasured                                                                                                                  | **Esto --ratchet:lla**                    |
-| `check:workflows`        | työnkulun nukka (actionlint + zizmor); missing/broken skannerit, virheelliset raportit tai puuttuva räikkäperusviiva epäonnistuvat kuin INCOMPLETE. Kelvolliset havainnot noudattavat valittua strict/advisory/ratchet -käytäntöä | Toteutus vaaditaan; zizmor-räikkä esto CI |
-| `check:openapi-breaking` | Julkinen API sopimus kiinnitettyjen tapahtumien sitoumuksia vastaan (PR merge-base, push before, merge-group base; scheduled/manual checkout ensimmäinen vanhempi); vaadittu mittaus epäonnistuu suljettu                         | **Esto --ratchet:lla**                    |
+| Skripti                  | Vahvistaa                                                                                                                                                                                                                                                     | Estävyys                                   |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `check:circular-deps`    | Ei kehäriippuvuuksia (dpdm)                                                                                                                                                                                                                                   | **Ohjeellinen**                            |
+| `check:bundle-size`      | Bundlen koko ei ylitä ylärajaa; myös mittaamaton koko aiheuttaa virheen                                                                                                                                                                                       | **Estävä `--ratchet`-asetuksella**         |
+| `check:secrets`          | Salaisuuksien tarkistus (gitleaks) — ohitetaan, jos binääri puuttuu                                                                                                                                                                                           | **Estävä `--ratchet`-asetuksella**         |
+| `check:vuln-ratchet`     | Riippuvuuksien haavoittuvuudet (osv-scanner) eivät heikkene — `--ratchet` aiheuttaa tilan INCOMPLETE (poistumiskoodi 2), jos mittausta ei ole tehty                                                                                                           | **Estävä `--ratchet`-asetuksella**         |
+| `check:workflows`        | Workflown linttaus (actionlint + zizmor); puuttuvat tai rikkinäiset tarkistimet, virheelliset raportit tai puuttuva ratchet-vertailukohta aiheuttavat tilan INCOMPLETE. Kelvolliset löydökset noudattavat valittua tiukkaa, ohjeellista tai ratchet-käytäntöä | Suoritettava; zizmor-ratchet estävä CI:ssä |
+| `check:openapi-breaking` | Julkinen API-sopimus kiinnitettyjä tapahtumacommitteja vastaan (PR:n merge-base, pushia edeltävä commit, merge-groupin base; ajastettu/manuaalinen checkout käyttää ensimmäistä vanhempaa); pakollinen mittaus epäonnistuu suljetusti                         | **Estävä `--ratchet`-asetuksella**         |
 
 ### Työ: `docs-sync-strict`
 
-Toimii jokaisessa PR - `main`. Lohkot sulautuvat epäonnistuessa.
+Suoritetaan dokumentaatio- tai koodimuutoksille, jotka ovat hyväksytyissä PR:issä kohteena `main` tai `release/**`. Estää yhdistämisen virheen sattuessa.
+Myös `quality.yml`-tiedoston `docs-gates`-työ suorittaa `check:docs-all`-tarkistuksen näille muutoksille.
 
-| Käsikirjoitus                  | Vahvistaa                                                                                                                                                                              | Estäminen                         |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
-| `check:docs-all`               | Meta-portti, joka käyttää alla olevia 6 aliporttia peräkkäin                                                                                                                           | Kyllä                             |
-| ↳ `check:docs-sync`            | CHANGELOG / OpenAPI version johdonmukaisuus; vapauttaa myös 66 `llm.txt` -peilit ja käännetyt CHANGELOG -osat (PR -tila: peilit ovat samaa mieltä)                                     | Kyllä                             |
-| ↳ `check:docs-counts`          | Laskut proosassa (tarjoajien määrä, siirtolaisuus jne.). Kaksi tilaa: `pr` ominaisuudessa PRs, `release` muualla — katso "Johdetut arvot" alla                                         | Kyllä                             |
-| ↳ `check:env-doc-sync`         | Jokainen env var `.env.example` :ssa dokumentoidaan docs-taulukkoon ja päinvastoin                                                                                                     | Kyllä                             |
-| ↳ `check:deprecated-versions`  | Asiakirjoissa ei ole vanhentuneiden versioiden merkkijonoja                                                                                                                            | Kyllä                             |
-| ↳ `check:doc-links`            | Dokumenttien sisäiset merkintälinkit ratkaisevat oikeita tiedostoja (`[text]`/`(path)` -lomake)                                                                                        | Kyllä                             |
-| ↳ `check:fabricated-docs`      | Docsissa mainitut reitit, env vars, CLI -komennot, koukkujen nimet ja tiedostopolut ovat olemassa koodikannassa. Kova portti `--strict` n kautta; pehmeä epäonnistuminen ilman lippua. | Kyllä ( `--strict` kautta CI:ssä) |
-| `check:cli-i18n`               | CLI `t()` -näppäimet ovat olemassa `bin/cli/locales/en.json` :ssä (molemmat tilat); pt-BR / zh-CN / zh-TW pariteetti `en.json` kanssa vain vapautustilassa                             | Kyllä                             |
-| `check:openapi-coverage`       | OpenAPI spec kattaa ainakin räikkäkerroksen todellisia reittejä                                                                                                                        | Kyllä                             |
-| `check:openapi-security-tiers` | Suojaustason merkinnät `openapi.yaml` ssa ovat yhdenmukaisia `routeGuard.ts` -luokituksen kanssa                                                                                       | **neuvoa-antava**                 |
-| `check:openapi-routes`         | Jokainen polku `openapi.yaml` päättyy todelliseen `route.ts` :hen (anti-hallusinaatioihin)                                                                                             | Kyllä                             |
-| `check:docs-symbols`           | Jokainen `/api/...` -viittaus `docs/**/*.md` :ssä ratkaisee todellisen `route.ts` (anti-hallusinaatiot)                                                                                | Kyllä                             |
-| `i18n translation drift`       | `docs/i18n/**` peilit vs `.i18n-state.json` — -neuvonta PRs ssä (käännösaalto virkistää peilit), tiukka työntössä ja öisin                                                             | **neuvoa-antava** PRs             |
+| Skripti                        | Vahvistaa                                                                                                                                                                                                     | Estävyys                              |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `check:docs-all`               | Metatarkistus, joka suorittaa alla olevat 6 alitarkistusta peräkkäin                                                                                                                                          | Kyllä                                 |
+| ↳ `check:docs-sync`            | CHANGELOG- ja OpenAPI-versioiden yhdenmukaisuuden, tiukat `llm.txt`-peilit, kun PR muokkaa juuritiedostoa, sekä täydet peilitarkistukset julkaisutilassa                                                      | Kyllä                                 |
+| ↳ `check:docs-counts`          | Proosassa olevat määrät (palveluntarjoajien määrä, migraatioiden määrä jne.). Kaksi tilaa: `pr` ominaisuus-PR:issä, `release` muualla — katso kohta ”Johdetut arvot” jäljempänä                               | Kyllä                                 |
+| ↳ `check:env-doc-sync`         | Jokainen `.env.example`-tiedoston ympäristömuuttuja on dokumentoitu dokumentaation taulukossa ja päinvastoin                                                                                                  | Kyllä                                 |
+| ↳ `check:deprecated-versions`  | Ilmoittaa versiot, jotka on nimenomaisesti liitetty OmniRouteen (3.6.x ja aiemmat). Ohittaa päivämäärät.                                                                                                      | Vain `--strict`-asetuksella           |
+| ↳ `check:doc-links`            | Dokumentaation sisäiset markdown-linkit viittaavat olemassa oleviin tiedostoihin (`[text]`/`(path)`-muoto)                                                                                                    | Kyllä                                 |
+| ↳ `check:fabricated-docs`      | Dokumentaatiossa mainitut reitit, ympäristömuuttujat, CLI-komennot, hook-nimet ja tiedostopolut ovat olemassa koodikannassa. Tiukka tarkistus `--strict`-asetuksella; ilman lippua epäonnistuminen sallitaan. | Kyllä (`--strict`-asetuksella CI:ssä) |
+| `check:cli-i18n`               | CLI:n `t()`-avaimet ovat olemassa tiedostossa `bin/cli/locales/en.json` (molemmissa tiloissa); pt-BR / zh-CN / zh-TW vastaavat `en.json`-tiedostoa vain julkaisutilassa                                       | Kyllä                                 |
+| `check:openapi-coverage`       | OpenAPI-määritys kattaa vähintään todellisten reittien ratchetilla määritetyn vähimmäismäärän                                                                                                                 | Kyllä                                 |
+| `check:openapi-security-tiers` | Tiedoston `openapi.yaml` suojaustasomerkinnät ovat yhdenmukaisia `routeGuard.ts`-luokitusten kanssa                                                                                                           | **Ohjeellinen**                       |
+| `check:openapi-routes`         | Jokainen tiedoston `openapi.yaml` polku viittaa todelliseen `route.ts`-tiedostoon (hallusinaatioiden estäminen)                                                                                               | Kyllä                                 |
+| `check:docs-symbols`           | Jokainen `docs/**/*.md`-tiedostojen `/api/...`-viittaus viittaa todelliseen `route.ts`-tiedostoon (hallusinaatioiden estäminen)                                                                               | Kyllä                                 |
+| `i18n translation drift`       | `docs/i18n/**`-peilit verrattuna tiedostoon `.i18n-state.json` — ohjeellinen PR:issä (peilit päivitetään käännösaallon yhteydessä), tiukka push-tapahtumissa ja öisin                                         | **Ohjeellinen** PR:issä               |
 
-#### Käännöspeilit ovat johdettuja tiedostoja (PR -tila vs. vapautustila)
+#### Käännöspeilit ovat johdettuja tiedostoja (PR-tila vs. julkaisutila)
 
-Ominaisuus PR muokkaa vain englanninkielisiä lähteitä. `docs/i18n/<locale>/**` -peilit (mukaan lukien 66 `llm.txt` kopiota ja käännetyt `CHANGELOG.md` tiedostot) ja `.i18n-state.json` kirjoitetaan uudelleen yhdessä vaiheessa käännösaalto (`docs/i18n-*` / `chore/i18n-*` haarat, ajoitettu `i18n-mirror-refresh.yml`) ja julkaisu (`npm run release:sync-changelog-i18n`). Peiliportit toimivat siksi kahdessa tilassa, jotka ratkaistaan `scripts/check/lib/gateMode.mjs` (`--mode=pr|release`, sitten `OMNIROUTE_GATE_MODE`, sitten Actions -tapahtuma; paikallinen ajo on `release`):
+Käännösaalto (`docs/i18n-*` / `chore/i18n-*`, mukaan lukien ajoitettu
+`i18n-mirror-refresh.yml`) ja julkaisun päivitys kirjoittavat uudelleen käännetyt peilit ja `.i18n-state.json`-tiedoston.
+Ominaisuus-PR:t, jotka muuttavat juuren `llm.txt`-tiedostoa, sisältävät myös sen mekaaniset kopiot. Peilien portit
+ratkaisevat tilansa `scripts/check/lib/gateMode.mjs`-tiedoston kautta tässä järjestyksessä: `--mode=pr|release`,
+`OMNIROUTE_GATE_MODE` ja sitten Actions-tapahtuma. Paikalliset ajot käyttävät oletuksena `release`-tilaa.
 
-- `check:docs-sync` — julkaisutila suorittaa kaikki tarkistukset. PR-tila säilyttää package.json/OpenAPI-version,
-  juuren CHANGELOG-otsikot ja vanhentuneiden dokumenttien suojauksen sekä tulostaa
-  `SKIP reason=pr-mode` kohteille `llm.txt`-peilikopiot ja käännetyt CHANGELOG-osat —
-  paitsi jos PR kirjoittaa peilikopioita: haara, joka on määritetty `docs/i18n/**`-perheen kirjoittajaksi
-  tiedostoissa `config/quality/derived-paths/*.json`, suorittaa molemmat tarkistukset tiukasti, ja kun
-  diff-pohja voidaan ratkaista, muutos, jonka oma diff muokkaa tiedostoa `docs/i18n/<locale>/llm.txt`
-  tai `CHANGELOG.md`, suorittaa kyseisen tarkistuksen tiukasti. Diff-pohjaa ei voida ratkaista syvyys-1-kloonauksessa
-  (`docs-sync-strict`-työ), joten PR-tila suorittaa myös yhden tarkistuksen, joka ei tarvitse pohjaa:
-  jokaisen `llm.txt`-peilikopion on oltava olemassa, säilytettävä `---`-erotin ja sisällettävä joko juuren runko
-  tai runko, jonka useimmat peilikopiot jakavat. Siirtynyt pohja jättää kaikki peilikopiot yhtä lailla vanhentuneiksi
-  ja tarkistus läpäistään; yhden peilikopion manuaalinen muokkaus aiheuttaa epäonnistumisen. Käännetyillä
-  `CHANGELOG.md`-tiedostoilla ei ole tällaista tarkistusta syvyys-1-PR-kloonauksessa.
+- `check:docs-sync` suorittaa kaikki tarkistukset release-tilassa. PR-tila tarkistaa package.json/OpenAPI-
+  versiot, juuren CHANGELOG-otsikot ja vanhentuneet dokumentit. `config/quality/derived-paths/*.json`-tiedostossa
+  käännöskirjoittajaksi määritetty head-haara suorittaa molemmat peilitarkistukset tiukasti. PR, joka muokkaa
+  `llm.txt`-tiedostoa tai sen kopioita, suorittaa tiukan `llm.txt`-tarkistuksen, ja PR, joka muokkaa käännettyjä
+  CHANGELOG-peilejä, suorittaa tiukan CHANGELOG-tarkistuksen. Molemmat dokumenttityöt käyttävät Actionsin PR:n
+  yhdistämissitoumuksen ensimmäistä vanhempaa diff-pohjana. Kun PR muuttaa juuren `llm.txt`-tiedostoa, suorita
+  `node scripts/i18n/sync-llm-mirrors.mjs` ja commitoi sen tulos juurimuutoksen mukana. Muiden PR:ien
+  yhdenmukaisuustarkistus sallii perityn `llm.txt`-poikkeaman, kun jokainen peili on olemassa, säilyttää
+  `---`-erottimen ja sisältää joko juuren rungon tai rungon, jonka useimmat peilit jakavat.
+- `check:pr-derived-paths` sallii nämä mekaaniset kopiot juuren `llm.txt`-muutoksen rinnalla, kun commitoidut
+  kopiot vastaavat perusversioista tuotettua kopioijan tulostetta, mukaan lukien niiden kielikohtaiset otsakkeet.
+  Muut käännökset noudattavat nykyisiä johdettujen perheiden sääntöjä.
+- Esikäsittelykomento suorittaa `check-docs-sync.mjs --mode=pr`, koska tavallinen paikallinen ajo käyttää oletuksena
+  release-tilaa, jossa pohjasta peritty vanhentunut peili estäisi kaikki seuraavat commitit, kunnes käännösaalto
+  suoritetaan. Sama sääntö koskee kaikkia Husky-hookin suorittamia tilatietoisia portteja: hook välittää
+  `--mode=pr`-parametrin, ja release-tilan ajot tuottavat tiukan tuloksen.
+- Peilisisällön yksikkötestit (`tests/_helpers/mirrorFreshness.ts`: `cycle-docs-mirror-contract`,
+  `resilience-pre-dispatch-docs-mirrors`, `cli-env-quality-docs-mirrors`,
+  `docs/*-locales`) — release-tila varmistaa jokaisen kieliversion. PR-tila varmistaa vain peilit, jotka ovat
+  ajan tasalla englanninkielisen lähteen kanssa `.i18n-state.json`-tiedoston mukaan (koko tiedoston tiiviste
+  tai testin kiinnittämän osion tallennettu osion tiiviste), ja ohittaa vanhentuneet perustelun kera.
+  `target_hash`-alkuperätarkistukset suoritetaan jokaiselle kieliversiolle molemmissa tiloissa. Ajantasaisuus
+  määritetään kunkin `## `-osion perusteella, yksikkö `run-translation.mjs` laskee tiivisteet; pitkä osio
+  (tämän tiedoston porttiluettelo muodostaa siitä noin puolet) tarkoittaa, että mikä tahansa siinä tehty muutos
+  vanhentaa kyseiset peilit, ja niiden PR-tilan varmennukset ohitetaan seuraavaan aaltoon asti. Jos englanninkielinen
+  lähde ei enää sisällä ankkuria, käytetään koko tiedoston vertailua.
+- `i18n translation drift` — informatiivinen PR:issä, tiukka push-tapahtumissa, öisin ja julkaisun luonnissa,
+  jotta vanhentunutta peiliä ei voida toimittaa julkaisuun.
 
-- Esikäsittelytoiminto suorittaa `check-docs-sync.mjs --mode=pr`: commit arvioidaan sen perusteella, mitä se tekee.
-  Ilman lippua paikallinen suoritus on julkaisutila, ja yksi yhdistetty PR, joka muokkaa juuren `llm.txt`-tiedostoa,
-  estäisi kaikki myöhemmät commitit kyseisessä pohjassa, kunnes päivitysaalto olisi suoritettu. Sama sääntö koskee
-  kaikkia Husky-toiminnon suorittamia tilatietoisia tarkistuksia: toiminto välittää `--mode=pr`, ja tiukka tulos
-  säilyy julkaisutilan suorituksissa (julkaisu-PR, työnnöt haaraan `main`, tavallinen paikallinen suoritus).
-- Peilisisällön yksikkötestit (`tests/_helpers/mirrorFreshness.ts`: `cycle-docs-mirror-contract`, `resilience-pre-dispatch-docs-mirrors`, `cli-env-quality-docs-mirrors`, `docs/*-locales`) — julkaisutila vahvistaa jokaisen kieli-asetuksen. PR tila vahvistaa vain ne peilit, jotka ovat ajan tasalla englanninkielisestä lähteestä `.i18n-state.json` mukaan (koko tiedoston tiiviste tai osion tallennetut osiot testinastat) ja ohittaa vanhentuneet perustelut. `target_hash` -alkuperätarkistukset suoritetaan jokaiselle maa-alueelle molemmissa tiloissa. Tuoreus on `## ` osuutta kohti, yksikkö `run-translation.mjs` tiivistää; pitkä osa (tämän tiedoston porttivarasto on noin puolet siitä) tarkoittaa, että kaikki siinä olevat muokkaukset jättävät peilit vanhentuneiksi ja niiden PR-tilan väitteet hyppäävät seuraavaan aaltoon. Ankkuri, jota englanninkielinen lähde ei enää sisällä, palaa koko tiedoston vertailuun.
-- `i18n translation drift` — neuvoo PRs ssä, tiukka työntö-, yö- ja irrotusleikkauksessa, joten vanhentunutta peiliä ei voi toimittaa irrotuksessa.
+`scripts/i18n/sync-llm-mirrors.mjs` (viedään myös muodossa `syncLlmMirrors()`, parametrilla `--dry-run`)
+kirjoittaa `llm.txt`-peilit uudelleen PR:ssä, joka muuttaa niiden lähdettä. Julkaisun päivitys, käännösaalto
+ja ajoitettu `i18n-mirror-refresh.yml` suorittavat sen myös. Ajoitettu päivitys havaitsee perityn poikkeaman
+kuiva-ajolla ja synkronoi kopiot ennen `check:docs-all`-tarkistusta.
 
-`scripts/i18n/sync-llm-mirrors.mjs` (viedään myös muodossa `syncLlmMirrors()`, valitsimella `--dry-run`)
-kirjoittaa `llm.txt`-peilikopiot uudelleen; julkaisun päivitys, käännösaalto ja ajastettu
-`i18n-mirror-refresh.yml` suorittavat sen (päivitys tunnistaa vanhentuneet `llm.txt`-peilikopiot kuivalla
-ajolla, koska drift-raportti ei luettele niitä, ja synkronoi ne ennen `check:docs-all`-tarkistusta).
+`docs/diagrams/`-hakemiston kaksitoista README-SVG:tä luodaan automaattisesti
+(`scripts/docs/gen-readme-<name>.mjs`; `npm run docs:readme-diagrams` luo ne kaikki uudelleen). Jokaisella on
+tavuvertailuun perustuva yksikkötesti (`tests/unit/docs/readme-*-svg.test.ts`, työ `test-unit`), joka epäonnistuu,
+kun commitoitu tiedosto on vanhentunut release-tilassa; PR:ssä `check:generated-artifacts` arvioi SVG:n, jota PR
+muokkaa, ja pohjan poikkeama jätetään julkaisun päivityksen tehtäväksi (katso [Luodut tiedostot ja julkaisun yhteydessä
+kirjoitetut johdetut perustasot](#generated-files-and-derived-baselines-written-at-release)) — ja
+`check:docs-counts` lukee kanoniset luvut niiden `<text>`-solmuista — minkä vuoksi ääriviivojen luontivaihe
+säilyttää jokaisen ääriviivaksi muutetun merkkijonon tiedostossa näkymättömänä `<text>`-elementtinä. SVG:n
+kanonisten lukujen tarkistus lukee tiedostot, jotka on lueteltu muuttujassa
+`SVG_DIAGRAM_FILES` (`scripts/check/check-docs-counts-sync.mjs`): `docs/diagrams/readme-hero.svg`,
+`free-tier-budget.svg`, `promise-pillars.svg`, `comparison-table.svg`, `cli-terminal.svg`,
+`tier-cascade.svg` sekä `public/images/tier-flow-dark.svg` ja `tier-flow-light.svg`;
+free-forever-, catalog-entry-, recurring-pool- ja scoring-factors-väitteet lukevat lisäksi
+`promise-pillars.svg`-, `free-tier-budget.svg`- ja `strategies-grid.svg`-tiedostoja. Näiden
+generaattoreiden piirtämät luvut (palveluntarjoajien kokonaismäärä, MCP-työkalut, reititysstrategiat,
+free-forever-palveluntarjoajat jne.) tulevat faktatilannekuvasta `docs/reference/derived-facts.json`
+tiedoston `scripts/docs/readmeFacts.mjs` kautta, eivät literaaleista, joten kaavion luominen uudelleen
+millä tahansa haaralla tuottaa saman kuin commitoidun tiedoston. `free-tier-budget.svg` piirtää rivinsä
+samasta tilannekuvasta (`code.freeTierBudget`, faktaluotaimen tallentama katalogin yhteenveto), joten
+`FREE_MODEL_BUDGETS`-muutos päätyy korttiin seuraavan päivityksen yhteydessä sen sijaan, että CI muuttuisi
+punaiseksi.
 
-Kaksitoista README-SVG:tä hakemistossa `docs/diagrams/` luodaan automaattisesti
-(`scripts/docs/gen-readme-<name>.mjs`; `npm run docs:readme-diagrams` luo ne kaikki uudelleen). Jokaisella
-on tavuihin perustuva vertailuyksikkötesti (`tests/unit/docs/readme-*-svg.test.ts`, työ `test-unit`), joka
-epäonnistuu, kun commit-oitu tiedosto on julkaisutilassa vanhentunut; PR:ssä
-`check:generated-artifacts` arvioi PR:n muokkaamaa SVG:tä, ja pohjan drift jätetään julkaisun päivityksen
-hoidettavaksi (katso [Luodut tiedostot ja julkaisun yhteydessä kirjoitettavat johdetut perustasot](#generated-files-and-derived-baselines-written-at-release)) — ja `check:docs-counts` lukee kanoniset luvut niiden
-`<text>`-solmuista — minkä vuoksi ääriviivojen muodostusvaihe säilyttää jokaisen ääriviivaksi muunnetun
-merkkijonon tiedostossa näkymättömänä `<text>`-elementtinä. SVG:n kanonisten lukujen tarkistus lukee
-`SVG_DIAGRAM_FILES`-muuttujassa (`scripts/check/check-docs-counts-sync.mjs`) luetellut tiedostot:
-`docs/diagrams/readme-hero.svg`, `free-tier-budget.svg`, `promise-pillars.svg`, `comparison-table.svg`,
-`cli-terminal.svg`, `tier-cascade.svg` sekä `public/images/tier-flow-dark.svg` ja `tier-flow-light.svg`;
-myös väitteet free-forever-, catalog-entry-, recurring-pool- ja scoring-factors-kohteista lukevat tiedostot
-`promise-pillars.svg`, `free-tier-budget.svg` ja `strategies-grid.svg`. Näiden luontiohjelmien piirtämät luvut
-(tarjoajien kokonaismäärä, MCP-työkalut, reititysstrategiat, free-forever-tarjoajat, …) tulevat faktatilannekuvasta
-`docs/reference/derived-facts.json` ohjelman `scripts/docs/readmeFacts.mjs` kautta, eivät literaaleista, joten
-kaavion luominen uudelleen millä tahansa haaralla tuottaa commit-oidun tiedoston uudelleen. `free-tier-budget.svg`
-piirtää rivinsä samasta tilannekuvasta (`code.freeTierBudget`, faktaluotaimen tallentama katalogin yhteenveto),
-joten muutos kohteessa `FREE_MODEL_BUDGETS` saavuttaa kortin seuraavan päivityksen yhteydessä sen sijaan, että
-CI muuttuisi punaiseksi.
+### Johdetut arvot: `pr`- ja `release`-porttitilat
 
-### Johdetut arvot: `pr` ja `release` -porttimoodit
-
-Ominaisuus PR ei koskaan kirjoita arvoa, joka riippuu sen perustan tilasta: toimittaja, siirto, MCP-työkalu ja strategiamäärät, README SVG -luvut, tosiasioiden tilannekuva. Yksi vaihe laskee ne kaikki uudelleen, `npm run release:refresh-derived`, jotka suoritetaan julkaisun ja öisin derived-refresh PR avulla. Niin** julkaisujen välillä pohja on suunnittelultaan live-koodin takana** , ja portti tai testi, joka vertasi puuta live-koodiin, olisi punainen jokaisessa PR ssä, kun sisarus on lisännyt palveluntarjoajan. Portit, jotka arvioivat johdettuja arvoja, toimivat siten toisessa kahdesta moodista, jotka ratkaistaan `scripts/check/lib/gateMode.mjs` llä (ensimmäisen ottelun voitot):
+Ominaisuus-PR ei koskaan kirjoita arvoa, joka riippuu sen pohjan tilasta: palveluntarjoaja-, migraatio-,
+MCP-työkalu- ja strategiamäärät, README-SVG:iden luvut tai faktatilannekuva. Yksi vaihe laskee ne kaikki
+uudelleen: `npm run release:refresh-derived`, jonka suorittavat julkaisu ja öinen johdettujen arvojen
+päivitys-PR. Siksi **julkaisujen välillä pohja on tarkoituksella jäljessä reaaliaikaisesta koodista**, ja
+portti tai testi, joka vertaisi puuta reaaliaikaiseen koodiin, olisi punainen jokaisessa PR:ssä sen jälkeen,
+kun sisarhaara on lisännyt palveluntarjoajan. Johdettuja arvoja arvioivat portit suoritetaan siksi toisessa
+kahdesta tilasta, jotka ratkaistaan `scripts/check/lib/gateMode.mjs`-tiedoston avulla (ensimmäinen osuma
+voittaa):
 
 1. `--mode=pr|release` komentorivillä;
-2. `OMNIROUTE_GATE_MODE` -ympäristömuuttuja (`pr` tai `release`);
-3. automaattinen, GitHub Actions -tapahtumasta: `pull_request`, jonka pää ei ole `release/v*`, a `merge_group` tai työntö `omni-queue/**` → `pr`; kaikki muu (push, aikataulu, lähetys, julkaisu PR `release/v* → main`, mikä tahansa paikallinen ajo) → `release`.
+2. `OMNIROUTE_GATE_MODE`-ympäristömuuttuja (`pr` tai `release`);
+3. automaattisesti GitHub Actions -tapahtumasta: `pull_request`, jonka head ei ole `release/v*`,
+   `merge_group` tai push kohteeseen `omni-queue/**` → `pr`; kaikki muu (push, schedule,
+   dispatch, julkaisu-PR `release/v* → main`, mikä tahansa paikallinen suoritus) → `release`.
 
-Mikä `check:docs-counts` (`scripts/check/check-docs-counts-sync.mjs`) epäonnistuu kussakin tilassa:
+Mitä `check:docs-counts` (`scripts/check/check-docs-counts-sync.mjs`) epäonnistuessaan ilmoittaa kussakin tilassa:
 
-| tila      | Epäonnistui                                                                                                                                                                                                                                                                                                                                                                                                                          | Tarvitsee eläviä faktoja |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------ |
-| `release` | Jokainen tarkistus, tiukka tasa-arvo puusta kerättyjen tosiseikkojen suhteen (käyttäytyminen, jolla portilla aina oli): vanhentunut määrä, versio, peittokerros tai SVG luku on STRICT poikkeama                                                                                                                                                                                                                                     | Kyllä                    |
-| `pr`      | Ainoastaan se, mitä muutos teki, erosi PR perustasta samoilla vaatimuksen poimijoilla: (1) hallittu arvo, jota ei ollut kyseisen shekin ja tiedoston pohjassa ("PR muokkasi hallittua numeroa — palauta rivi perustekstiin"); (2) vaadittu vaatimus, jonka kantaja kantaa ja pää kadonnut. Sisältöinvariantit, jotka eivät tarvitse faktoja, toimivat kuten julkaisutilassa; vain vapautettavat tarkastukset luetellaan ja ohitetaan | Ei                       |
+| Tila      | Epäonnistuu                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Tarvitsee reaaliaikaiset faktat |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| `release` | Jokainen tarkistus, tiukka yhtäsuuruus puusta kerättyihin faktoihin nähden (portin aina käyttämä toiminta): vanhentunut lukumäärä, versio, kattavuuden alaraja tai SVG-numero on STRICT-poikkeama                                                                                                                                                                                                                                                                      | Kyllä                           |
+| `pr`      | Vain muutoksen aiheuttama, PR:n base-haaraan verrattuna samoilla väitepoimijoilla tarkistettu sisältö: (1) tämän tarkistuksen ja tiedoston hallittu arvo, jota ei ollut basessa ("PR muokkasi hallittua numeroa — palauta rivi basen tekstiksi"); (2) vaadittu väite, joka oli basessa mutta jonka head-haara menetti. Faktoja tarvitsemattomat sisältöinvariantit suoritetaan kuten release-tilassa; vain releaselle tarkoitetut tarkistukset luetellaan ja ohitetaan | Ei                              |
 
-Agentti-ohjetiedostot kuljettavat** ei** johdettu määrä ollenkaan: `AGENTS.md`, `llm.txt` (ja sen `docs/i18n/*/llm.txt` kopiot), bs `AGENTS.md` fork, `open-sse/services/AGENTS.md`, `src/shared/constants/agentSkills.ts`, `skills/README.md` ja jokainen `skills/*/SKILL.md` osoittavat lähteeseen (esim. `ROUTING_STRATEGY_VALUES` `src/shared/constants/routingStrategies.ts`:ssa) ja sen sijaan `npm run facts`. Invariantti "Ei johdettua määrää (agentin ohjetiedosto…)" epäonnistuu laskennassa (palveluntarjoajat, siirrot, MCP työkalut ja -alueet, reititysstrategiat, pisteytystekijät, tilapaketit) molemmissa tiloissa, joten julkaisun päivityksen ei tarvitse koskaan kirjoittaa ohjetiedostoa uudelleen.
+Agentin ohjetiedostot eivät sisällä lainkaan johdettuja lukumääriä: `AGENTS.md`, `llm.txt` (ja sen
+`docs/i18n/*/llm.txt`-kopiot), bs:n `AGENTS.md`-haara, `open-sse/services/AGENTS.md`,
+`src/shared/constants/agentSkills.ts`, `skills/README.md` ja kaikki `skills/*/SKILL.md`-tiedostot
+viittaavat lähteeseen (esimerkiksi `ROUTING_STRATEGY_VALUES` tiedostossa
+`src/shared/constants/routingStrategies.ts`) ja sen sijaan `npm run facts` -komentoon. Invariantti
+"Ei johdettuja lukumääriä (agentin ohjetiedosto …)" epäonnistuu, jos siellä on jokin lukumäärä
+(providerit, migraatiot, MCP-työkalut ja scopet, reititysstrategiat, pisteytystekijät, tilapaketit)
+molemmissa tiloissa, joten releasen päivitys ei koskaan joudu kirjoittamaan ohjetiedostoa uudelleen.
 
-`pr` -tilassa kirjoitushaarat voivat muokata hallittuja arvoja: `chore/derived-*` (yöpäivitys PR), `release/v*` ja käännösaaltoja `docs/i18n-*` ja `chore/i18n-*` (`scripts/check/lib/derivedClaimsDiff.mjs`). Jonoeriä (`merge_group`, Yhdistä luonnoksia, `omni-queue/**`) ei tuomita uudelleen: ne summaavat PRs jo tuomitun portin yksitellen.
+`pr`-tilassa kirjoittajahaara voi muokata hallittuja arvoja: `chore/derived-*` (öinen
+päivitys-PR), `release/v*` sekä käännösaallot `docs/i18n-*` ja `chore/i18n-*`
+(`scripts/check/lib/derivedClaimsDiff.mjs`). Jonoprosesseja (`merge_group`, Mergify-luonnokset,
+`omni-queue/**`) ei arvioida uudelleen: niissä yhdistetään PR:t, jotka portti on jo arvioinut
+yksitellen.
 
-Poistumiskoodit: `0` clean · `1` STRICT drift (tai pehmeä drift `--strict` kanssa) tai hallitun arvon rikkomus · `2` infrastruktuuri — kooditietoja ei voitu kerätä (tsx-anturi epäonnistui tai aikakatkaistiin; aikakatkaisu on `OMNIROUTE_FACTS_TIMEOUT_MS`, oletusarvo 600000 CI tai di, PR base ei voisi olla ratkaistu. Poistuminen 2 ei ole koskaan dokumentaatioero: suorita työ uudelleen tai korjaa ympäristö.
+Palautuskoodit: `0` puhdas · `1` STRICT-poikkeama (tai `--strict`-valitsimella pehmeä poikkeama) tai
+hallittujen arvojen rikkomus · `2` infrastruktuuri — koodifaktoja ei voitu kerätä (tsx-luotain
+epäonnistui tai aikakatkaistiin; aikakatkaisu on `OMNIROUTE_FACTS_TIMEOUT_MS`, oletusarvo 600000 ms)
+tai PR:n diff-baseta ei voitu ratkaista CI:ssä. Palautuskoodi 2 ei koskaan tarkoita dokumentaation
+poikkeamaa: suorita työ uudelleen tai korjaa ympäristö.
 
-Missä kukin tila toimii:
+Missä kukin tila suoritetaan:
 
-| Jossa                                                                                                             | tila                                                                                                                                                                                                                |
-| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ominaisuus PR — `ci.yml` työ `docs-sync-strict`, `quality.yml` step "Dokumenttien tarkkuus"                       | `pr` (automaattinen); työ läpäisee tukikohdan `BASE_SHA` nä ja kirjautuu ulos `fetch-depth: 2` llä                                                                                                                  |
-| `merge_group`, `omni-queue/**` ehdokkaat, yhdistämisjunan täydellinen porttilista                                 | `pr`                                                                                                                                                                                                                |
-| Vapauta PR (`release/v* → main`), työnnät, ajoitetut ja manuaaliset ajot                                          | `release`                                                                                                                                                                                                           |
-| Release-Green (`scripts/quality/validate-release-green.mjs`)                                                      | HARD kohteet suoritetaan `OMNIROUTE_GATE_MODE=pr` :llä ("rikkoutuiko pohja?"); DRIFT kohde `derived-refresh` suorittaa `npm run release:refresh-derived -- --check` (tiukka näkymä, ei koskaan avaa kanta-punaista) |
-| Vapautus (`/generate-release` -vaiheet 0a ja 1; taitojohdotus on erillinen omistajan hyväksymä muutos)            | `npm run release:refresh-derived` kirjoittaa johdetut tiedostot; julkaisun PR omat tarkistukset suoritetaan sitten `release` -tilassa                                                                               |
-| `nightly-derived-refresh.yml` (päivittäin, korkein `release/vX.Y.Z`, ohitetaan vapautuksen ja jäädytyksen aikana) | `npm run release:refresh-derived -- --profile=nightly`; diffissä se pitää ONE PR auki `chore/derived-refresh` stä; ei koskaan sulaudu yhteen                                                                        |
+| Missä                                                                                                  | Tila                                                                                                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ominaisuus-PR — `ci.yml`-työ `docs-sync-strict`, `quality.yml`-vaihe "Docs accuracy"                   | `pr` (automaattinen); työ välittää perustan muodossa `BASE_SHA` ja tekee checkoutin arvolla `fetch-depth: 2`                                                                                                                       |
+| `merge_group`, `omni-queue/**`-ehdokkaat, yhdistämisjunan koko porttiluettelo                          | `pr`                                                                                                                                                                                                                               |
+| Julkaisu-PR (`release/v* → main`), pushit, ajastetut ja manuaaliset ajot                               | `release`                                                                                                                                                                                                                          |
+| Release-Green (`scripts/quality/validate-release-green.mjs`)                                           | HARD-kohteet suoritetaan arvolla `OMNIROUTE_GATE_MODE=pr` ("rikkoiko kanta tämän?"); DRIFT-kohde `derived-refresh` suorittaa komennon `npm run release:refresh-derived -- --check` (tiukka näkymä, ei koskaan avaa base-red-tilaa) |
+| Release (`/generate-release`-vaiheet 0a ja 1; taidon kytkentä on erillinen omistajan hyväksymä muutos) | `npm run release:refresh-derived` kirjoittaa johdetut tiedostot; julkaisu-PR:n omat tarkistukset suoritetaan sen jälkeen `release`-tilassa                                                                                         |
+| `nightly-derived-refresh.yml` (päivittäin, korkein `release/vX.Y.Z`, ohitetaan release-freezen aikana) | `npm run release:refresh-derived -- --profile=nightly`; muutosten ilmetessä se pitää yhden PR:n avoinna haarasta `chore/derived-refresh`; ei koskaan yhdistä sitä                                                                  |
 
-Sen takana olevat komennot:
+Sen taustalla olevat komennot:
 
-- `npm run facts` tulostaa jokaisen johdetun numeron JSON-muodossa (`scripts/release/facts.mjs`).
-  `--key=code.mcpTools` tulostaa yhden arvon, `--snapshot` lukee versionhallintaan tallennetun tilannevedoksen
-  aktiivisen puun sijaan. Poistuu koodilla 2, jos faktoja ei voida kerätä.
-
+- `npm run facts` tulostaa jokaisen johdetun luvun JSON-muodossa (`scripts/release/facts.mjs`).
+  `--key=code.mcpTools` tulostaa yhden arvon, `--snapshot` lukee commitoidun tilannevedoksen elävän puun sijaan. Palautuskoodi on 2, kun tietoja ei voida kerätä.
 - `npm run release:refresh-derived` (`scripts/release/refresh-derived.mjs`) laskee johdetut
-  tiedostot uudelleen yhdellä kertaa tässä järjestyksessä (vaiheiden tunnisteet valitsimelle `--only=`):
-  `provider-reference`
-  (`docs/reference/PROVIDER_REFERENCE.md`), `facts` (tilannevedos), `numbers` (counts-portin
-  uudelleenkirjoitussuunnitelma sovelletaan dokumentaatioon ja viedään sen jälkeen niiden
-  `docs/i18n/`-peileihin), `readme-diagrams`, `skills` (luotu `SKILL.md`), `e2e-timings` (ohitetaan,
-  kunnes puu sisältää `syncE2eTimings`-toiminnon), `ui-keys` (poistaa avaimet, jotka `en.json` hylkäsi,
-  ja asettaa valitsimella `--rewritten-since=<ref>` — oletuksena `origin/main` — uudelleen jonoon
-  englanninkieliset arvot, jotka on kirjoitettu uudelleen viimeisimmän julkaisun jälkeen),
-  `llm-mirrors` ja `verify-generated` (kirjoituksen jälkeen `check:generated-artifacts`
-  ja `check:agent-skills-sync` on läpäistävä julkaisutilassa; ohitetaan valitsimella `--check` ja,
-  kun `--only` jättää sen pois; virhe palauttaa poistumiskoodin 2). `changelog`-vaihe otetaan
-  käyttöön erikseen (`--with-changelog`, vain julkaisuprofiilissa). `--profile=nightly`
-  ei koskaan muuta versioväitettä. Yhdessä valitsimen `-- --check` kanssa komento ei kirjoita mitään
-  ja palauttaa poistumiskoodin 1, jos jokin tiedosto muuttuisi tai hallinnoitu arvo vaatisi manuaalisen
-  muokkauksen (molemmat luetellaan); infrastruktuurivirhe palauttaa poistumiskoodin 2. `--json` tulostaa
-  tuloksen JSON-muodossa.
+  tiedostot uudelleen yhdellä suorituksella tässä järjestyksessä (`--only=`-asetuksen vaiheiden tunnisteet): `provider-reference`
+  (`docs/reference/PROVIDER_REFERENCE.md`), `facts` (tilannevedos), `docker-pulls`, `numbers`
+  (määräportin uudelleenkirjoitussuunnitelma sovellettuna dokumentaatioon ja sen jälkeen vietyinä dokumentaation
+  `docs/i18n/`-peileihin), `readme-diagrams`, `skills` (luotu `SKILL.md`), `e2e-timings` (ohitetaan, kunnes puu
+  sisältää `syncE2eTimings`-toiminnon), `ui-keys` (poistaa avaimet, jotka `en.json` pudotti, ja asetuksella
+  `--rewritten-since=<ref>` — oletuksena `origin/main` — lisää uudelleen jonoon englanninkieliset arvot, jotka on
+  kirjoitettu uudelleen viimeisimmän julkaisun jälkeen; arvot käännetään samalla suorituksella ympäristössä tai
+  `.env`-tiedostossa määritetyllä taustapalvelulla (`OMNIROUTE_TRANSLATION_*`, vain nämä avaimet luetaan) tai
+  Google-moottorilla. Ilman taustapalvelua se ei koskaan kirjoita `__MISSING__`-merkintöjä: release-profiili
+  epäonnistuu, nightly ohittaa avaimet ja `--allow-untranslated` kirjoittaa ne tarkoituksella), `llm-mirrors`
+  ja `verify-generated` (kirjoituksen jälkeen `check:generated-artifacts`- ja `check:agent-skills-sync`-tarkistusten
+  on läpäistävä release-tilassa; ohitetaan asetuksella `--check` ja kun `--only` jättää sen pois; virhe
+  palauttaa koodin 2). `changelog`-vaihe otetaan käyttöön erikseen (`--with-changelog`, vain release-profiilissa). `--profile=nightly`
+  ei koskaan muuta versioväittämää. Asetuksella `-- --check` se ei kirjoita mitään ja palauttaa koodin 1,
+  kun jokin tiedosto muuttuisi tai hallinnoitu arvo vaatisi manuaalisen muokkauksen (molemmat luetellaan);
+  infrastruktuurivirhe palauttaa koodin 2. `--json` tulostaa tuloksen JSON-muodossa. `docker-pulls`-vaihe laskee
+  `diegosouzapw/omniroute`- ja `cheaperinference/omniroute`-kuvien latausmäärät Docker Hubissa ja kirjoittaa
+  muotoillun tunnuksen tiedostoon `docs/badges/docker-pulls.json`. Vaihe ohitetaan asetuksella `--check`, ja
+  päivitys jatkuu olemassa oleva tunnistetiedosto ennallaan, jos Docker Hub -pyyntö epäonnistuu.
+- `docs/reference/derived-facts.json` on viimeisimmän päivityksen käyttämien tietojen tilannevedos. Vain
+  päivitys kirjoittaa siihen. README SVG -generaattorit lukevat sitä, ja PR-aikaiset yksikkötestit vertaavat
+  commitoitua dokumentaatiota ja luotuja tiedostoja siihen — eivät elävään koodiin. Testijoukon ainoa elävä
+  vertailu on "julkaisupäivitys sulkee kierroksen" tiedostossa
+  `tests/unit/check-docs-counts-sync.test.ts`: elävien tietojen avulla muistiin sovellettu päivityksen
+  uudelleenkirjoitussuunnitelma ei jätä raportoimatta mitään STRICT-poikkeamaa, ja uudelleensuunnittelu ei muuta mitään.
 
-  Samalla ajokerralla arvot kääntää ympäristössä tai `.env`-tiedostossa määritetty taustapalvelu (vain `OMNIROUTE_TRANSLATION_*`-avaimet luetaan) tai Google-moottori. Jos taustapalvelua ei ole, `__MISSING__`-merkintöjä ei kirjoiteta oletuksena. Release-profiili epäonnistuu ja nightly ohittaa avaimet. `--allow-untranslated` kirjoittaa merkinnät vain pyydettäessä.
-
-- `docs/reference/derived-facts.json` on tilannekuva viimeisimmän päivityksen aikana käytetyistä tosiseikoista. Vain päivitys kirjoittaa sen. README SVG -generaattorit lukevat sen, ja PR-aikayksikkötestit vertaavat sitoutuneita asiakirjoja ja sen kanssa luotuja tiedostoja — ei koskaan live-koodiin. Sarjan yksittäinen live-vertailu on "julkaisun päivitys sulkee syklin" `tests/unit/check-docs-counts-sync.test.ts`:ssä: live-faktien kanssa päivityksen muistiin sovellettu uudelleenkirjoitussuunnitelma ei jätä STRICT -ajattelua, jota se ei raportoi, eikä uudelleensuunnittelu muuta mitään.
-
-Toistaaksesi paikallisesti (paikallinen ajo on oletuksena `release`):
+Toista paikallisesti (paikallinen ajo käyttää oletusarvoisesti `release`-tilaa):
 
 ```bash
-npm run check:docs-counts                                       # release: strict, live facts
-node scripts/check/check-docs-counts-sync.mjs --mode=pr          # what a feature PR is judged on
+npm run check:docs-counts                                       # release: tiukka, elävät tiedot
+node scripts/check/check-docs-counts-sync.mjs --mode=pr          # se, minkä perusteella ominaisuus-PR arvioidaan
 OMNIROUTE_GATE_MODE=pr BASE_REF="origin/release/v$(node -p "require('./package.json').version")" npm run check:docs-counts
-npm run release:refresh-derived -- --check                       # what the release would rewrite
+npm run release:refresh-derived -- --check                       # se, mitä julkaisu kirjoittaisi uudelleen
 ```
 
-Ilman selvitettävää kantaa (ei `BASE_SHA`/`BASE_REF`, ei paikallista `origin/release/v<version>`) paikallinen `pr` -ajo tulostaa varoituksen ja ohittaa eron epäonnistumisen sijaan.
+Jos ratkaistavaa perustaa ei ole (ei `BASE_SHA`-/`BASE_REF`-arvoa eikä paikallista
+`origin/release/v<version>`-haaraa), paikallinen
+`pr`-ajo tulostaa varoituksen ja ohittaa eron tarkistamisen epäonnistumisen sijaan.
 
 ### Työ: `i18n-ui-coverage`
 
-| Käsikirjoitus                     | Vahvistaa                                                                                                                                                                                                     | Estäminen                 |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| `check-ui-keys-coverage` (inline) | UI i18n avaimen kattavuus on ≥ 65 %                                                                                                                                                                           | Kyllä (molemmat tilat)    |
-| `check:ui-icu`                    | Jokaisen UI -luettelon jokainen viesti koostuu `IntlMessageFormat`                                                                                                                                            | Kyllä (molemmat tilat)    |
-| `check-ui-value-drift` (inline)   | Uudelleen kirjoitettu englanti** arvo** ei jätä vanhentunutta käännöstä taakseen                                                                                                                              | Kyllä (vain julkaisutila) |
-| `check-new-key-coverage` (inline) | A** uusi** Englanninkielinen avain käännetään jokaisessa — -kielessä `__MISSING__:` -merkki hylätään                                                                                                          | Kyllä (vain julkaisutila) |
-| `check-key-completeness` (inline) | Jokaisessa UI -luettelossa (ja `--catalog=cli` kanssa jokainen CLI -luettelossa) on täsmälleen `en.json`-avainsarja; `pr` tilassa jokainen luettelo PR muuttui itseään vastaan yhdistämispohjassa             | Kyllä (molemmat tilat)    |
-| `check-translation-ratio`         | Todellinen käännössuhde kielikohtaisesti (identtinen englanniksi / paikkamerkki / puuttuvat lehdet sallittujen luettelon ulkopuolella) ei saa ylittää `config/quality/i18n-translation-baseline.json` + slack | Kyllä (vain julkaisutila) |
+| Komentosarja                      | Vahvistaa                                                                                                                                                                                                                                            | Estävä                       |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `check-ui-keys-coverage` (inline) | Käyttöliittymän i18n-avainten kattavuus on ≥ 65 %                                                                                                                                                                                                    | Kyllä (molemmat tilat)       |
+| `check:ui-icu`                    | Jokainen jokaisen käyttöliittymäluettelon viesti kääntyy `IntlMessageFormat`-muotoon                                                                                                                                                                 | Kyllä (molemmat tilat)       |
+| `check-ui-value-drift` (inline)   | Uudelleenkirjoitettu englanninkielinen **arvo** ei jätä jälkeensä vanhentunutta käännöstä                                                                                                                                                            | Kyllä (vain release-tilassa) |
+| `check-new-key-coverage` (inline) | **Uusi** englanninkielinen avain on käännetty jokaiselle kielialueelle — `__MISSING__:`-merkintä hylätään                                                                                                                                            | Kyllä (vain release-tilassa) |
+| `check-key-completeness` (inline) | Jokainen käyttöliittymäluettelo (ja `--catalog=cli`-valitsimella jokainen CLI-luettelo) sisältää täsmälleen `en.json`-tiedoston avainjoukon; `pr`-tilassa jokainen PR:n muuttama luettelo tarkistetaan merge-basessa olevaan vastaavaan luetteloon   | Kyllä (molemmat tilat)       |
+| `check-translation-ratio`         | Kielialuekohtainen oikeiden käännösten suhde (englannin kanssa identtiset / paikkamerkki- / puuttuvat merkkijonot sallittujen poikkeusten ulkopuolella) ei saa ylittää tiedoston `config/quality/i18n-translation-baseline.json` arvoa + joustovaraa | Kyllä (vain release-tilassa) |
 
-Tarvitsee `fetch-depth: 0` — arvon ajautumisen portti eroaa `en.json` yhdistämispohjaa vastaan.
+Vaatii asetuksen `fetch-depth: 0` — arvojen muuttumisen tarkistus vertaa `en.json`-tiedostoa merge-basessa olevaan versioon.
 
-**Kaksi tilaa (13.11.2026 alkaen).** Feature-PR lisää tai kirjoittaa uudelleen avaimia tiedostossa
-`en.json` (sekä tiedostossa `bin/cli/locales/en.json`) eikä koske mihinkään muuhun kielialueeseen;
-`check:pr-derived-paths` (`pr-test-policy`-työ, perhe `config/quality/derived-paths/translation.json`)
-epäonnistuu, jos feature-PR tekee näin. Muut kielialueet viimeistellään kerran julkaisua kohden
-komennolla `release:refresh-derived`, joka kutsuu toimintoa `syncUiKeys()` tiedostossa
-`scripts/i18n/sync-ui-keys.mjs` (lisää puuttuvat avaimet, poistaa hylätyt avaimet, merkitsee
-uudelleenkirjoitettujen englanninkielisten tekstien käännökset arvolla `rewrittenSinceRef`, kääntää),
-tai käännösaallon avulla. Portit lukevat tilan tiedostosta `scripts/check/lib/gateMode.mjs`: `pr`-tilassa
-(feature-PR:t, `merge_group`, `omni-queue/**`) yllä olevat julkaisutilan portit tulostavat
-`SKIP reason=pr-mode` ja poistuvat koodilla 0; `release`-tilassa (julkaisu-PR, työnnöt haaraan `main`,
-`workflow_dispatch`, paikalliset ajot) ne ovat entiseen tapaan tiukkoja, ja julkaisu-PR:ssä
-eroa hyödyntävät portit saavat arvon `BASE_REF=origin/main`, joten ne tarkistavat jokaisen kierroksen
-lisäämän tai uudelleenkirjoittaman avaimen. Esikatsele feature-PR:n tulosta paikallisesti valitsimella
-`--mode=pr`.
+**Kaksi tilaa (13.11.2026 alkaen).** Ominaisuus-PR lisää tai kirjoittaa uudelleen avaimia tiedostoissa `en.json` (ja
+`bin/cli/locales/en.json`) eikä koske mihinkään muuhun kielialueeseen; `check:pr-derived-paths` (työ `pr-test-policy`,
+perhe `config/quality/derived-paths/translation.json`) epäonnistuu, jos ominaisuus-PR tekee näin. Muut kielialueet
+saatetaan ajan tasalle kerran julkaisua kohden komennolla `release:refresh-derived`, joka kutsuu funktiota
+`syncUiKeys()` tiedostossa `scripts/i18n/sync-ui-keys.mjs` (lisää puuttuvat avaimet, poistaa pudotetut avaimet, merkitsee
+uudelleenkirjoitettujen englanninkielisten tekstien käännökset `rewrittenSinceRef`-merkinnällä ja kääntää ne), tai
+käännösaallon avulla. Tarkistukset lukevat tilan tiedostosta `scripts/check/lib/gateMode.mjs`: `pr`-tilassa (ominaisuus-PR:t,
+`merge_group`, `omni-queue/**`) yllä mainitut release-tilan tarkistukset tulostavat `SKIP reason=pr-mode` ja päättyvät
+paluuarvoon 0; `release`-tilassa (julkaisu-PR, `main`-haaraan tehdyt pushit, `workflow_dispatch`, paikalliset ajot) ne
+ovat edelleen tiukkoja, ja julkaisu-PR:ssä diff-tietoiset tarkistukset saavat arvon `BASE_REF=origin/main`, jolloin ne
+arvioivat kaikki syklin lisäämät tai uudelleenkirjoittamat avaimet. Ominaisuus-PR:n tuloksen voi esikatsella paikallisesti
+asetuksella `--mode=pr`.
 
-PR:ää, joka muuttaa edelleen kieliluetteloita `pr`-tilassa (käännösaalto, julkaisuun liittyvä päivitys tai pelkkä käännöskorjaus), ei ohiteta: `check-key-completeness` vertaa jokaista sen muuttamaa luetteloa samaan luetteloon yhdistämiskannassa (`scripts/i18n/lib/touched-catalogs.mjs`) ja epäonnistuu, jos luettelosta puuttuu avain, jota se aiemmin sisälsi, `en.json`-tiedostosta puuttuu avain, oikea käännös on muuttunut `__MISSING__:`-merkinnäksi tai englanninkieliseksi tekstiksi tai arvo ei enää sisällä kaikkia sellaisen englanninkielisen merkkijonon paikkamerkkejä/tageja, jota PR ei muuttanut. PR:ssä uutena lisätyn luettelon on sisällettävä koko `en.json`-avaimisto. Tämä kattaa PR:n koskemien luetteloiden osalta sen, mitä suhde- ja CLI-yhtenevyystarkistukset näkisivät.
+PR:ää, joka muuttaa edelleen kielialueluetteloita `pr`-tilassa (käännösaalto, julkaisun päivitys tai pelkkä käännöskorjaus),
+ei ohiteta: `check-key-completeness` arvioi jokaisen muutetun luettelon suhteessa saman luettelon merge-basessa olevaan
+versioon (`scripts/i18n/lib/touched-catalogs.mjs`) ja epäonnistuu, jos luettelosta puuttuu avain, jota `en.json` ei sisällä,
+oikea käännös muuttuu `__MISSING__:`-merkinnäksi tai englanninkieliseksi tekstiksi tai arvo ei enää käsittele
+englanninkielisen merkkijonon paikkamerkkejä/tageja, joita PR ei muuttanut. PR:ssä uusi luettelo sisältää koko `en.json`-tiedoston
+avainjoukon. Tämä kattaa niiden PR:n muuttamien luetteloiden osalta sen, mitä suhde- ja CLI-vastaavuustarkistukset näkisivät.
 
-Kieli-pariteettiyksikkötestit (`cli-i18n-catalog`, `i18n-pt-br`, `i18n-vi-completeness`, `i18n-placeholder-parity`) noudattavat samoja tiloja `tests/_helpers/localeParityMode.ts` kautta: `pr` tilassa ne ohittavat avainpariteettivahvistukset ja jättävät julkaisuun päivittämään niiden avainten paikkamerkkipariteetin, joiden englannin kieli on muuttunut yhdistämispohjan jälkeen (jokainen avain, kun yksikkötestityö ei voi lukea). Tuo auttaja on** vain** sanctioned mode-conditional skip: `check:test-masking` laskee `.skip(` ja `{ skip: true }`, mutta ei laskettua `{ skip: "<reason>" }` jonka se palauttaa, joten `tests/unit/locale-parity-mode.test.ts` kiinnittää luettelon testeistä, jotka saavat käyttää sitä. — n lisääminen on tarkistettu muokkaus luetteloon.
+Kielialueiden vastaavuuden yksikkötestit (`cli-i18n-catalog`, `i18n-pt-br`, `i18n-vi-completeness`,
+`i18n-placeholder-parity`) noudattavat samoja tiloja tiedoston `tests/_helpers/localeParityMode.ts` kautta: `pr`-tilassa
+ne ohittavat avainvastaavuuden väitteet ja jättävät julkaisupäivityksen vastuulle niiden avainten paikkamerkkien vastaavuuden,
+joiden englanninkielinen teksti muuttui merge-basesta lähtien (kaikki avaimet, jos yksikkötestityön matala kloonaus ei pysty
+lukemaan sitä). Tämä apufunktio on **ainoa** sallittu tilariippuvainen ohitus:
+`check:test-masking` laskee `.skip(`-kutsut ja `{ skip: true }` -rakenteet, mutta ei sen palauttamaa laskettua rakennetta
+`{ skip: "<reason>" }`, joten `tests/unit/locale-parity-mode.test.ts` vahvistaa luettelon testeistä, jotka saavat käyttää sitä —
+yhden lisääminen on luetteloon tehtävä tarkistettu muutos.
 
-#### `check-ui-value-drift` — vanhentunut käännösportti
+#### `check-ui-value-drift` — vanhentuneiden käännösten tarkistus
 
-Saa kiinni yhden i18n-regression, jota muut portit eivät rakenteellisesti näe: englanninkielinen arvo kirjoitetaan uudelleen ja _aiemmasta_ englannin kielestä johdetut käännökset jäävät jäljelle, joten muut kuin englanninkieliset käyttäjät lukevat edelleen luottavaisesti muotoiltua, nyt väärää kopiota.
+Havaitsee yhden i18n-regression, jota muut tarkistukset eivät rakenteellisesti pysty näkemään: englanninkielinen arvo
+kirjoitetaan uudelleen ja aiemmasta englanninkielisestä tekstistä johdetut käännökset jäävät ennalleen, jolloin
+muunkieliset käyttäjät näkevät edelleen vakuuttavasti muotoiltua mutta nyt virheellistä tekstiä.
 
-Tämä toimitettiin todella. `oauthModal.googleOAuthWarning` kirjoitettiin uudelleen, kun Antigravity-kirjautumisapuohjelma laskeutui (#5203);** 39/43 aluetta** piti tekstiä, jossa operaattoreita kehotettiin "kopioimaan koko URL ja liittämään se alle" — kulku, jota ei voida suorittaa kyseiselle tarjoajalle. Se jäi huomaamatta #8463 asti, koska:
+Tämä otettiin oikeasti käyttöön. `oauthModal.googleOAuthWarning` kirjoitettiin uudelleen, kun Antigravityn
+kirjautumisapuohjelma otettiin käyttöön (#5203); **39 kaikkiaan 43 kielialueesta** säilytti tekstin, jossa käyttäjiä kehotettiin
+"kopioimaan koko URL-osoite ja liittämään se tähän" — toimintoon, jota kyseinen palveluntarjoaja ei pysty suorittamaan. Tämä
+jäi huomaamatta tapaukseen #8463 asti, koska:
 
-- `sync-ui-keys` täydentää vain **puuttuvia** avaimia, ei vanhentuneita;
+- `sync-ui-keys` täydentää vain **puuttuvia** avaimia, ei koskaan vanhentuneita;
+- `check-ui-keys-coverage` laskee avaimen _olemassaolon_, joten vanhentunut käännös katsotaan kattavuudeksi;
+- `check-translation-drift` seuraa dokumentaation peilejä polussa `docs/i18n/<locale>/**.md` —
+  se ei koskaan lue tiedostoja `src/i18n/messages/*.json`. Se suoritetaan työssä `docs-sync-strict`: PR:issä ohjeellisena,
+  pushien ja yöajojen yhteydessä tiukkana; käännösaalto päivittää peilit, ei ominaisuus-PR:ää.
 
-- `check-ui-keys-coverage` laskee avaimen _presence_, joten vanhentunut käännös lasketaan katetuksi;
+**Diff-tietoinen, ei baselineen perustuva.** Se vertaa merge-basessa olevaa `en.json`-tiedostoa
+työpuuhun; jokaisen muuttuneen englanninkielisen arvon kohdalla lokalisaatio, jossa on edelleen
+muuttumaton käännös, on vanhentunut. Tämä **jäädyttää aiemmin olemassa olevan velan** tarkoituksella —
+diffistä ei voi selvittää, mistä vanhasta englanninkielisestä tekstistä pitkään käytössä ollut käännös
+on peräisin, joten tarkistus arvioi vain nykyisen muutoksen koskemia kohtia. Vaihtoehto (avainkohtainen
+hash-baseline) tuottaisi noin 600 kt:n kokoisen generoidun tiedoston, joka olisi kolme kertaa suurin
+olemassa oleva baseline ja muuttuisi jokaisen i18n-PR:n yhteydessä.
 
-- `check-translation-drift` seuraa dokumentaation peilejä `docs/i18n/<locale>/**.md` —
-  se ei koskaan lue tiedostoja `src/i18n/messages/*.json`. Se suoritetaan työssä `docs-sync-strict`: ohjeellisena PR:issä ja pakottavana push-tapahtumissa sekä öisin; käännösaalto päivittää peilit, ei ominaisuus-PR:ää.
+Sen voi täyttää kahdella tavalla:
 
-**Muutoksiin perustuva, ei lähtötilaan perustuva.** Se vertaa yhdistämiskannan `en.json`-tiedostoa työpuuhun; jokaisen avaimen osalta, jonka englanninkielinen arvo muuttui, locale, jossa on edelleen muuttamaton käännös, katsotaan vanhentuneeksi. Tämä jäädyttää tarkoituksella aiemman velan — diffistä ei voi päätellä, mihin vanhaan englanninkieliseen tekstiin pitkään olemassa ollut käännös perustui, joten tarkistus arvioi vain sitä, mihin nykyinen muutos vaikuttaa. Vaihtoehtoinen ratkaisu (avainkohtainen tiivisteiden lähtötilanne) vaatisi noin 600 kilotavun kokoisen generoidun tiedoston, joka olisi kolme kertaa suurinta nykyistä lähtötiedostoa suurempi ja muuttuisi jokaisessa i18n-PR:ssä.
+1. päivitä kyseiset käännökset tai
+2. aseta niiden arvoksi `__MISSING__:<new english>` — runtime tarjoaa tällöin korjatun englanninkielisen
+   tekstin (`src/i18n/request.ts::deepMergeFallback`, #7258), ja avain lisätään käännösjonoon.
 
-Kaksi tapaa tyydyttää se:
-
-1. päivittää käännökset, joihin vaikuttaa, tai
-
-2. aseta niiden arvoksi `__MISSING__:<new english>` — ajonaikainen ympäristö tarjoaa tällöin korjatun englanninkielisen tekstin (`src/i18n/request.ts::deepMergeFallback`, #7258), ja avain lisätään käännösjonoon.
-
-Jos merkkijono on** merkitys** muuttunut, mieluummin** avaimen uudelleennimeäminen** : uusi avain ei voi periä vanhentunutta käännöstä. Tätä mallia #8463 käytettiin.
+Jos merkkijonon **merkitys** muuttui, suosi **avaimen uudelleennimeämistä**: uusi avain ei voi periä
+vanhentunutta käännöstä. Tätä mallia käytettiin tapauksessa #8463.
 
 ```bash
 npm run i18n:check-value-drift          # strict (what CI runs)
@@ -357,49 +710,89 @@ npm run i18n:check-value-drift:warn     # report only
 BASE_REF=origin/release/vX.Y.Z npm run i18n:check-value-drift
 ```
 
-Poistuu 0:sta `SKIP reason=base-unresolved`, kun perusluetteloa ei voida lukea (matala klooni ilman perusviitettä), peilataan `check-openapi-breaking`. Vain julkaisutila: ominaisuus PR kirjoittaa englannin uudelleen ja pysähtyy siihen; julkaisun päivitys merkitsee sen jättämät käännökset (`node scripts/i18n/sync-ui-keys.mjs --rewritten-since=<ref>`, sama `findStaleTranslations`).
+Poistuu koodilla 0 ja tulostaa `SKIP reason=base-unresolved`, kun base-katalogia ei voi lukea
+(shallow clone ilman base-refiä), samalla tavoin kuin `check-openapi-breaking`. Vain release-tilassa:
+feature-PR kirjoittaa englanninkielisen tekstin uusiksi ja lopettaa siihen; release-päivitys merkitsee
+sen jälkeensä jättämät käännökset (`node scripts/i18n/sync-ui-keys.mjs --rewritten-since=<ref>`,
+sama `findStaleTranslations`).
 
-### Työ: `i18n`
+### Job: `i18n`
 
-Täysi i18n-vahvistusmatriisi (yksi työ maa-asetusta kohden). Koko työ on neuvoa-antavaa.
+Täysi i18n-validointimatriisi (yksi job lokalisaatiota kohden). Koko job on ohjeellinen.
 
-| Käsikirjoitus                   | Vahvistaa                                | Estäminen                                                 |
-| ------------------------------- | ---------------------------------------- | --------------------------------------------------------- |
-| `validate_translation.py quick` | Käännösten täydellisyys kielikohtaisesti | **neuvoa-antava** (`continue-on-error: true` koko työssä) |
+| Skripti                         | Vahvistaa                                      | Estää yhdistämisen                                       |
+| ------------------------------- | ---------------------------------------------- | -------------------------------------------------------- |
+| `validate_translation.py quick` | Käännösten kattavuuden lokalisaatiokohtaisesti | **Ohjeellinen** (`continue-on-error: true` koko jobissa) |
 
-### Työ: `pr-test-policy`
+### Job: `pr-test-policy`
 
-Toimii vain vetopyyntöjen yhteydessä.
+Suoritetaan vain pull requesteille.
 
-| Käsikirjoitus          | Vahvistaa                                                                                                                                   | Estäminen |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| `check:pr-test-policy` | PRs, joka muuttaa tuotantokoodia `src/` ssä, `open-sse/`, `electron/` tai `bin/`, on sisällettävä tai päivitettävä testejä (kova sääntö #8) | Kyllä     |
-| `check:test-masking`   | Muutetut testitiedostot eivät vähennä väitteiden nettomäärää tai lisää `assert.ok(true)` tautilogioita                                      | Kyllä     |
-| `check:pr-evidence`    | PR body lainaa test/VPS todisteita muutoksesta (mekanisoi Hard Rule #18 n greppingillä PR prose — fragile, katso Backlog)                   | Kyllä     |
+| Skripti                | Vahvistaa                                                                                                                                                       | Estää yhdistämisen |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| `check:pr-test-policy` | PR:ien, jotka muuttavat tuotantokoodia hakemistoissa `src/`, `open-sse/`, `electron/` tai `bin/`, on sisällettävä testejä tai päivitettävä niitä (Hard Rule #8) | Kyllä              |
+| `check:test-masking`   | Muutetut testitiedostot eivät vähennä assertien nettomäärää eivätkä lisää `assert.ok(true)` -tautologioita                                                      | Kyllä              |
+| `check:pr-evidence`    | PR:n kuvauksessa viitataan muutoksen testi-/VPS-näyttöön (toteuttaa Hard Rule #18:n etsimällä PR-tekstistä — hauras, katso Backlog)                             | Kyllä              |
 
-### Työ: `test-vitest`
+### Job: `test-vitest`
 
-Juokse `build` jälkeen. Lohkot sulautuvat epäonnistuessa.
+Suoritetaan `build`-jobin jälkeen. Epäonnistuminen estää yhdistämisen.
 
-| Sviitti          | Vahvistaa                                                          | Estäminen                                                                                                                        |
-| ---------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `test:vitest`    | MCP palvelin (110 työkalua), autoCombo, välimuisti — vitest runner | Kyllä                                                                                                                            |
-| `test:vitest:ui` | UI komponentti testaa — vitest runneria                            | **Estäminen** — olemassa olevat viat on nimenomaisesti suljettu pois `vitest.config.ts`:ssä; uudet epäonnistumiset epäonnistuvat |
+| Testikokonaisuus | Vahvistaa                                                               | Estää yhdistämisen                                                                                                                                                   |
+| ---------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `test:vitest`    | MCP-palvelimen (110 työkalua), autoCombon ja välimuistin — vitest-ajuri | Kyllä                                                                                                                                                                |
+| `test:vitest:ui` | UI-komponenttien testit — vitest-ajuri                                  | **Estää yhdistämisen** — aiemmin olemassa olevat epäonnistumiset on nimenomaisesti rajattu pois tiedostossa `vitest.config.ts`; uudet epäonnistumiset kaatavat jobin |
 
-### Yötyönkulku (aikataulutettu, neuvoa-antava)
+### Job: `test-doc-pinned`
 
-Nämä toimivat cron-aikataululla (ja `workflow_dispatch`), eivät koskaan PRs llä. Kaikki ovat neuvoa-antavia.
+Suoritetaan pull requestille, joka ei sisällä dokumentteja tai viestikatalogeja muuttavaa koodia
+(`code != 'true'` ja `docs == 'true'` tai `i18n == 'true'`). Epäonnistuminen estää yhdistämisen
+(ehto `pr-without-code`, joka vastaa jobin `if`-ehtoa).
 
-| Työnkulku              | Vahvistaa                                                                                                                                                          | Estäminen         |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- |
-| `nightly-property`     | pikatarkista ominaisuustestit satunnaisella siemenmäärällä + korkea ajomäärä                                                                                       | **neuvoa-antava** |
-| `nightly-resilience`   | kasan kasvuportti, kaaosvika-injektio, k6 load/soak                                                                                                                | **neuvoa-antava** |
-| `nightly-llm-security` | promptfoo-ruiskutussuoja (estotila) + garak -anturit (ohitettu ilman palveluntarjoajan salaisuutta)                                                                | **neuvoa-antava** |
-| `nightly-schemathesis` | OpenAPI -sopimus sumea (skeema) elävää OmniRoute vastaan käyttämällä `docs/openapi.yaml` — pintojen spesifikaatiorikkomuksia / käsittelemättömät 500s (Fase 8 B.4) | **neuvoa-antava** |
-| `nightly-mutation`     | Stryker-mutaatiotestauksen pisteet nopealla yksikkökaistalla — selviytyneet mutantit pinnalla heikot väitteet                                                      | **neuvoa-antava** |
-| `nightly-compat`       | Solmumoottorin yhteensopivuusmatriisi tuetuilla `engines.node` -alueilla                                                                                           | **neuvoa-antava** |
+Tällainen PR ohittaa yksikkö-, Vitest- ja integraatiojobit, mutta jotkin testit lukevat dokumentin tai
+katalogin tiedostona (`AGENTS.md`, `docs/ops/OMNI_QUEUE.md`, `docs/openapi.yaml`,
+`src/i18n/messages/en.json`). 2026-11-28 asti ne suoritettiin vain omni-queue-eräajossa, jossa yhden
+rikkoneen docs-PR:n vuoksi koko erä muuttui punaiseksi.
 
-Suorituskyvyn perusviivat (keko, TTFB, rakennusaika) tallennetaan, ei portitettuja: katso [`PERF_BASELINE.md`](../ops/PERF_BASELINE.md) (`npm run perf:lts-baseline`).
+| Skripti                                       | Tekee                                                                                                                                                             |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scripts/quality/select-doc-pinned-tests.mjs` | Listaa seurantaan kuuluvat testitiedostot, joissa nimetään muuttunut dokumentti tai katalogi tai hakemisto, joka sisältää sen                                     |
+| `scripts/quality/run-doc-pinned-tests.mjs`    | Suorittaa kyseisen listan `test:unit:ci:shard`-, `test:integration:ci`-, `test:vitest`- ja `test:vitest:ui`-komennoilla, jotka luetaan tiedostosta `package.json` |
+
+Muutetut tiedostot luetaan pull requestin merge-commitista, ensimmäistä vanhempaa verraten mergeen
+(`git diff --name-only --no-renames HEAD^1 HEAD`): mitä PR muuttaa basen kärjen päällä, uudelleennimeämisen
+molemmat polut mukaan lukien. Job ei nimeä tapahtuman SHA:ta eikä hae mitään, ja se epäonnistuu, jos
+checkout ei ole kahden vanhemman merge.
+
+Testi nimeää tiedoston polkuliteraalilla, importilla (suhteellisella tai aliasien `@/` ja
+`@omniroute/open-sse/` kautta) tai interpoloinnin sisältävällä templatella, jonka staattinen hakemisto
+lasketaan mukaan (`docs/i18n/${locale}/...` nimeää `docs/i18n`). Yksi auttajataso seurataan:
+`tests/`- tai `scripts/`-hakemistossa oleva ei-testimoduuli, joka nimeää muuttuneen tiedoston, kiinnittää
+jokaisen sitä importoivan testin tai sen polun nimeävän testin. Valinta tehdään mieluummin liian laajana
+kuin liian suppeana. Tiedosto, josta mikään tämän jobin testisarja ei kerää testejä (e2e-määrittely tai
+alipaketin testi), listataan jobin yhteenvedossa eikä sitä suoriteta.
+
+Tyhjä valinta päättää työn ennen yhtäkään asennusta. Kun diffissä on koodia, työ ohitetaan: yksikkötesti-, Vitest- ja integraatioajot suorittavat kaikki testit.
+
+Mitä valinta ei edelleenkään pysty näkemään ja mikä suoritetaan siksi edelleen vain eräajossa:
+
+- dokumentti, joka saavutetaan kahden tai useamman apumoduulin kautta (apuohjelman apuohjelma);
+- dokumentti, jonka testin käynnistämä skripti lukee nimeämättä skriptin polkua literaalina, tai jonka `src/`- tai `open-sse/`-hakemiston moduuli lukee ja jonka testi tuo sisään.
+
+### Yöaikaiset työnkulut (ajastettu, neuvoa-antava)
+
+Nämä suoritetaan cron-ajastuksella (ja `workflow_dispatch`-tapahtumalla), eivät koskaan PR:issä. Kaikki ovat neuvoa-antavia.
+
+| Työnkulku              | Vahvistaa                                                                                                                                                                                              | Estävyys          |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- |
+| `nightly-property`     | fast-check-ominaisuustestit satunnaisella siemenellä ja suurella suorituskertojen määrällä                                                                                                             | **Neuvoa-antava** |
+| `nightly-resilience`   | keon kasvun raja, kaaosvikojen injektointi sekä k6-kuormitus- ja kestotesti                                                                                                                            | **Neuvoa-antava** |
+| `nightly-llm-security` | promptfoo-injektiosuoja (estotila) ja garak-luotaukset (ohitetaan ilman palveluntarjoajan salaista avainta)                                                                                            | **Neuvoa-antava** |
+| `nightly-schemathesis` | OpenAPI-sopimuksen fuzz-testaus (schemathesis) käynnissä olevaa OmniRoutea vasten käyttäen tiedostoa `docs/openapi.yaml` — tuo esiin määritysrikkomukset / käsittelemättömät 500-virheet (Vaihe 8 B.4) | **Neuvoa-antava** |
+| `nightly-mutation`     | Stryker-mutaatiotestauksen pistemäärä nopeassa yksikkötestiväylässä — eloon jäävät mutantit tuovat esiin heikot assertit                                                                               | **Neuvoa-antava** |
+| `nightly-compat`       | Node-moottorin yhteensopivuusmatriisi tuettujen `engines.node`-alueiden välillä                                                                                                                        | **Neuvoa-antava** |
+
+Suorituskyvyn lähtötasot (keko, TTFB, koontiaika) tallennetaan, mutta niitä ei käytetä portinvartijoina: katso [`PERF_BASELINE.md`](../ops/PERF_BASELINE.md) (`npm run perf:lts-baseline`).
 
 ---
 
@@ -500,12 +893,15 @@ diffiä edullisesti) — ehdokkaita samaan käsittelyyn.
 ## Ratchet-perustaso (`quality-baseline.json`)
 
 Ratchet-moottori (`scripts/quality/check-quality-ratchet.mjs`) lukee tiedoston `quality-baseline.json`
-ja vertaa sitä juuri kerättyyn tiedostoon `quality-metrics.json`. Mikä tahansa metriikka, joka heikkenee
-epsilon-arvoaan enemmän, aiheuttaa koontiversion epäonnistumisen.
+ja vertaa sitä juuri kerättyyn tiedostoon `quality-metrics.json`. Mikä tahansa epsilon-arvon
+ylittävässä määrin heikentyvä mittari epäonnistuttaa koontiversion. Tiedostossa `ci.yml` moottori
+suoritetaan kahdesti perustason erillisillä osilla: `--only coverage.` kohdassa `test-coverage` ja
+`--except coverage.` kohdassa `quality-gate` (katso
+[Coverage-ratchet suoritetaan kohdassa `test-coverage`](#the-coverage-ratchet-runs-in-test-coverage)).
 
-Seurattavat metriikat:
+Tällä hetkellä seurattavat mittarit:
 
-| Metriikka             | Suunta | Merkitys                               |
+| Mittari               | Suunta | Merkitys                               |
 | --------------------- | ------ | -------------------------------------- |
 | `eslintWarnings`      | `down` | ESLint-varoitusten määrä ei saa kasvaa |
 | `coverage.statements` | `up`   | Lausekattavuus ei saa laskea           |
@@ -513,67 +909,94 @@ Seurattavat metriikat:
 | `coverage.functions`  | `up`   | Funktiokattavuus ei saa laskea         |
 | `coverage.branches`   | `up`   | Haarakattavuus ei saa laskea           |
 
-Päivitä perustaso aidon parannuksen jälkeen:
+Perustason päivittäminen aidon parannuksen jälkeen:
 
 ```bash
 npm run quality:ratchet -- --update
 git add quality-baseline.json
 ```
 
-Lippu `--update` kirjoittaa nykyiset mitatut arvot tiedostoon `quality-baseline.json`.
-Parannuksen kirjaaminen perustasoon kuuluu julkaisu-/yöajotöihin, ei ominaisuus-PR:ään: `--require-tighten`
-(Vaihe 6A.5) aiheuttaa kirjaamattoman parannuksen epäonnistumisen vain julkaisutilassa (push, ajoitettu ajo, julkaisu-PR,
-paikalliset ajot). Ominaisuus-PR:ssä (`pr`-porttitila) se näyttää parannuksen tiedoksi ja jatkaa onnistuneena;
-regressio aiheuttaa epäonnistumisen molemmissa tiloissa. Nopeusvaiheen aikana se on kaikkialla vain ohjeellinen
-(`_policy.requireTighten: false`). Lisätietoja on kohdassa
-[Luodut tiedostot ja julkaisun yhteydessä kirjoitettavat johdetut perustasot](#generated-files-and-derived-baselines-written-at-release).
+Valitsin `--update` kirjoittaa mitatut nykyarvot tiedostoon `quality-baseline.json`.
+Parannuksen kirjaaminen on julkaisu-/yöajotyötä, ei ominaisuus-PR:n työtä: `--require-tighten`
+(Fase 6A.5) epäonnistuttaa kirjaamattoman parannuksen vain julkaisutavassa (push, ajoitus,
+julkaisu-PR ja paikalliset ajot). Ominaisuus-PR:ssä (`pr`-porttitila) se tulostaa parannuksen
+tietona ja onnistuu; regressio epäonnistuu molemmissa tiloissa. Nopeusvaiheen aikana se on
+kaikkialla ohjeellinen (`_policy.requireTighten: false`). Katso
+[Luodut tiedostot ja johdetut perustasot, jotka kirjoitetaan julkaisun yhteydessä](#generated-files-and-derived-baselines-written-at-release).
 
 ### CodeQL-ratchet: päivitystiheys ja manuaalinen käynnistys
 
-`check:codeql-ratchet` lukee **repositorion tilan, joka päivitetään aikataulun mukaan — ei PR-kohtaisesti.**
-`gh api repos/diegosouzapw/OmniRoute/code-scanning/default-setup` ilmoittaa
-`state: configured`, `schedule: weekly`: kyseessä on GitHubin oletusasetusten mukainen tarkistus, ei push-kohtainen
-analyysi. Seurauksena on, että alertteja KORJAAVAN PR:n yhdistämisen jälkeen ratchet lukee edelleen vanhempaa,
-suurempaa määrää, kunnes seuraava ajoitettu tarkistus suoritetaan — joten se ilmoittaa regressiosta jokaisessa avoimessa
-PR:ssä, myös korjaavan PR:n omissa jatkopäivityksissä, kunnes tarkistus saavuttaa ajan tasalle.
+**Laajuus.** Pull requestin yhteydessä (`CODEQL_RATCHET_SCOPE: auto` tiedoston `ci.yml` → `quality-gate` ja
+tiedoston `quality.yml` → `lint-guard` kohdalla) portti arvioi, mitä PR lisää: PR:n oman analyysin avoimet
+CodeQL-hälytykset (`refs/pull/N/head`, HEAD-commitissa), joiden hälytysnumero ei ole avoinna
+perushaarassa. Se epäonnistuu vain, kun PR lisää vähintään yhden hälytyksen ja perushaaran määrä
+sekä lisätyt hälytykset ylittävät `metrics.codeqlAlerts.value`-arvon. Se odottaa HEADin analyysiä
+enintään ajan `CODEQL_RATCHET_WAIT_SECONDS` verran (900 molemmissa työnkuluissa;
+`--wait` ohittaa sen) ja tekee kyselyn 60 sekunnin välein. 5xx-virhe yritetään uudelleen kerran.
+Jos analyysiä ei ole tai tapahtuu jokin muu API-virhe, se käyttää alla kuvattua julkaisulaajuutta
+ja ilmoittaa siitä lokissa. Kun perushaara on jo rajan yläpuolella, PR-laajuus tulostaa
+`::warning`-merkinnän ("release over the CodeQL ceiling: N > M") PR-tarkistukseen mutta ei
+epäonnistuta PR:ää. PR:n tuloksen voi toistaa paikallisesti komennolla
+`node scripts/check/check-codeql-ratchet.mjs --scope pr --pr <N> --head <sha> --base <branch>`.
+
+**Missä julkaisulaajuus estää.** Julkaisulaajuus vertaa oletushaaran avoimien hälytysten määrää
+raja-arvoon. Se estää vain `main`-haaraan tehdyissä pusheissa: `ci.yml` ja `quality.yml`
+suoritetaan push-tapahtumassa vain haaroille `main` ja `omni-queue/**`, vaihe käyttää
+`continue-on-error`-asetusta omni-queue-ehdokkaalla, ja Release-Green kirjaa sen DRIFT-kohteeksi,
+joka ei koskaan avaa base-red-tilaa. Siksi ennen `main`-haaraa julkaisun rajan ylitys ei estä
+mitään: kaksi PR:ää, jotka kumpikin lisäävät yhden hälytyksen perustasoon 5, onnistuvat molemmat,
+ja julkaisu saavuttaa arvon 7 ilman punaista tarkistusta; myöhemmissä PR:issä näkyy vain
+`::warning`. Valinnainen `validate-release-green.mjs --codeql-hard` (oletusarvoisesti pois
+käytöstä; omistaja päättää) tekee rajan ylittävästä mitatusta määrästä HARD-tilan, jolloin se
+avaa base-red-ongelman, joka estää yhdistämiset. Ohitettu mittaus pysyy DRIFT-tilassa. Sen
+käyttöönotto tiedostossa `nightly-release-green.yml` edellyttää lisäksi oikeutta
+`security-events: read` ja muuttujaa `GH_TOKEN` validointivaiheessa. Ilman niitä ratchet ohittaa
+mittauksen ja kohteen ilmoituksena on "not measured".
+
+Julkaisulaajuus lukee **säilön tilan, joka päivitetään aikataulun mukaan — ei PR-kohtaisesti.**
+`gh api repos/cheaper-inference/OmniRoute/code-scanning/default-setup` ilmoittaa
+`state: configured`, `schedule: weekly`: kyseessä on GitHubin oletusasetusten mukainen
+skannaus, ei joka push-tapahtumassa tehtävä analyysi. Seurauksena on, että alertteja
+KORJAAVAN PR:n yhdistämisen jälkeen julkaisulaajuus lukee edelleen vanhaa, suurempaa määrää,
+kunnes seuraava ajoitettu skannaus suoritetaan. Avoimet PR:t arvioidaan PR-laajuudessa, joten
+vanhentunut julkaisumäärä ei enää muuta niitä punaisiksi.
 
 **Manuaalinen päivitys**: `gh workflow run codeql.yml --ref release/vX.Y.Z` suorittaa
-analyysin uudelleen ja julkaisee alertit uudelleen muutamassa minuutissa. Lue ensin `.github/workflows/codeql.yml` —
-sen otsakkeessa selitetään, että se on vain `workflow_dispatch`-käytössä, **koska se on ristiriidassa
-GitHubin ”default setup” -asetuksen kanssa** (`CodeQL analyses from advanced configurations cannot be
-processed when the default setup is enabled`). `push`/`pull_request`-/
-`schedule`-laukaisinten palauttaminen edellyttää ensin **omistajan toimenpidettä**: Settings → Code security →
-CodeQL: Default → Advanced. Älä lisää `schedule:`-laukaisinta ilman tätä asetuksen vaihtamista — se
-tuottaa vain epäonnistuvia ajoja.
+analyysin uudelleen ja julkaisee hälytykset uudelleen muutamassa minuutissa. Lue ensin
+`.github/workflows/codeql.yml` — sen otsakkeessa selitetään, että se on vain
+`workflow_dispatch`-käytössä, **koska se on ristiriidassa GitHubin "default setup" -asetuksen
+kanssa** (`CodeQL analyses from advanced configurations cannot be processed when the default setup is enabled`).
+`push`-/`pull_request`-/`schedule`-laukaisinten palauttaminen edellyttää ensin **omistajan
+toimenpidettä**: Settings → Code security → CodeQL: Default → Advanced. Älä lisää
+`schedule:`-laukaisinta ilman tätä vaihtoa — se tuottaa vain epäonnistuvia ajoja.
 
-**Tiukennetaan perustasoa määrän pienennyttyä** — `node scripts/check/check-codeql-ratchet.mjs
+**Tiukenna perustaso määrän pienennyttyä** — `node scripts/check/check-codeql-ratchet.mjs
 --update` kirjoittaa uuden mitatun määrän tiedostoon `quality-baseline.json` →
-`metrics.codeqlAlerts.value`, jotta ratchet ei salli huomaamatta regressiota takaisin vanhaan ylärajaan.
-Esimerkki (2026-09-02/03): PR #12502 korjasi 7 todellista alerttia
-(mitattu avoimien alerttien määrä 13 → 6); PR #12530 tiukensi jäädytetyn perustason arvosta 11 arvoon 6 vastaamaan
-tätä; jäljellä olleet 6 alerttia hylättiin sen jälkeen alerttikohtaisilla perusteluilla, jolloin avoimia jäi 0.
+`metrics.codeqlAlerts.value`, jotta ratchet ei hiljaisesti salli regressiota takaisin vanhaan
+raja-arvoon. Esimerkki (2026-09-02/03): PR #12502 korjasi 7 todellista hälytystä
+(mitattujen avoimien hälytysten määrä 13 → 6); PR #12530 tiukensi jäädytetyn perustason
+arvosta 11 arvoon 6 vastaamaan tätä; jäljelle jääneet 6 hälytystä hylättiin tämän jälkeen
+hälytyskohtaisilla perusteluilla, jolloin avoimia jäi 0.
 
-**Hylkäykset ovat operaattorin vastuulla (Kova sääntö #14)** — älä koskaan hylkää CodeQL-alerttia
-ilman teknisen perustelun kirjaamista hylkäyskommenttiin: `won't fix` upstream-protokollan vaatimukselle,
-`used in tests` testidatalle, `false positive` sanitointikoodille, jota CodeQL ei pysty havaitsemaan
+**Hälytysten hylkäämisestä päättää ylläpitäjä (Hard Rule #14)** — älä koskaan hylkää CodeQL-hälytystä
+tallentamatta teknistä perustelua hylkäyskommenttiin: `won't fix` upstream-protokollan vaatimukselle,
+`used in tests` testivakioille, `false positive` puhdistimelle, jota CodeQL ei pysty havaitsemaan
 (ennakkotapaus: `docs/security/ERROR_SANITIZATION.md`).
 
----
+## Testien uudelleenyritysperiaate (WS5.4, v3.8.49)
 
-## Testien uudelleenyrityskäytäntö (WS5.4, v3.8.49)
+Uudelleenyritys koskee jokaista suorittajaa erikseen, ei koskaan maailmanlaajuisena oletuksena — yleinen uudelleenyritys muuttaa todelliset regressiot
+näkymättömiksi satunnaisiksi virheiksi:
 
-Uudelleenyritykset määritetään suorittajakohtaisesti, eivät koskaan yleisenä käytäntönä — yleinen uudelleenyritys muuttaa todelliset regressiot
-näkymättömiksi satunnaisiksi häiriöiksi:
+| Suorittaja       | Käytäntö                                                                                                                                                                          | Syy                                                                                                                                                 |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Playwright (e2e) | `retries: 2` vain CI:ssä, yhdessä asetuksen `trace: on-first-retry` kanssa                                                                                                        | Selaimen/verkon ajoitus on aidosti epädeterminististä; uudelleenyritys jäljityksen kanssa muuttaa satunnaisen virheen diagnosoitavaksi artefaktiksi |
+| Vitest           | Ei maailmanlaajuista uudelleenyritystä. Todistetusti satunnaisesti virheilevä testi saa eksplisiittisen testikohtaisen uudelleenyrityksen (näkyy diffissä ja tarkistetaan PR:ssä) | Karanteenilista säilyy repositoriossa eikä koskaan ole läpinäkymätön                                                                                |
+| node:test (unit) | Ei uudelleenyrityksiä koskaan                                                                                                                                                     | Satunnaisesti virheilevä yksikkötesti on testiinsä liittyvä virhe — korjaa se, älä aja sitä uudelleen                                               |
 
-| Suorittaja               | Käytäntö                                                                                                                                                           | Miksi                                                                                                                                             |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Playwright (e2e)         | `retries: 1` vain CI:ssä sekä `trace: on-first-retry`                                                                                                              | Selaimen/verkon ajoitus on aidosti epädeterministinen; yksi uudelleenyritys ja jäljitys tekevät satunnaisesta häiriöstä diagnosoitavan artefaktin |
-| Vitest                   | EI yleistä uudelleenyritystä. Todistetusti epävakaalle testille määritetään eksplisiittinen testikohtainen uudelleenyritys (näkyy diffissä ja tarkastetaan PR:ssä) | Pitää karanteeniluettelon repossa eikä koskaan läpinäkymättömänä                                                                                  |
-| node:test (yksikkötesti) | EI uudelleenyrityksiä koskaan                                                                                                                                      | Epävakaa yksikkötesti on testissä oleva virhe — korjaa se, älä vain suorita sitä uudelleen                                                        |
-
-Tavoiteltavat SLO:t, kun epävakaustelemtria on käytössä (WS5.2/5.3): <1 %:n epävakausaste testiä kohden
-(”korjaa nyt” -kynnys), ≥95 %:n läpäisyaste putkea kohden. Toimialan viitearvoja —
-kalibroi ne uudelleen omien mittaustemme perusteella.
+Tavoitellut SLO-arvot, kun satunnaisten virheiden telemetria on käytettävissä (WS5.2/5.3): <1 % satunnaisten virheiden osuus testiä kohden
+("korjaa nyt" -kynnys), ≥95 % läpäisyaste putkea kohden. Alan viitearvot —
+kalibroi ne omien mittaustemme perusteella.
 
 ## Julkaisutason räikän poikkeama (WS5.5, v3.8.49)
 
@@ -585,39 +1008,67 @@ perustelumerkinnän kanssa. Älä koskaan siirrä yhdistelmäpoikkeamaa osallist
 määritä perustasoa uudelleen PR-kohtaisesti (se piilottaa todelliset regressiot). Tee ensin ero:
 toista virhe puhdasta kärkeä vasten erillisessä worktree-työpuussa, ennen kuin oletat PR:si aiheuttaneen sen.
 
-## Luodut tiedostot ja johdetut perusviivat (kirjoitettu julkaisun yhteydessä)
+## Julkaisun yhteydessä kirjoitettavat generoidut tiedostot ja johdetut vertailuarvot
 
-Suunnitelma 2026-11-13 ("johdannaiset numerot ja tekstit ratkaistaan vain julkaisun yhteydessä"): ominaisuus PR muuttaa** lähde** — `src/shared/constants/providers.ts`, `docs/openapi.yaml`, taitoluettelo, vapaan tason luettelo, uusi e2e-spesifikaatio. Se ei luo uudelleen tästä lähteestä laskettuja tiedostoja, eikä se tallenna mitattua parannusta lähtötasolle. Nämä tiedostot kirjoitetaan uudelleen kerran, julkaisun päivityksellä (`release:refresh-derived`) tai öisellä päivityksellä PR. Ennen tätä jokainen sisarus PR kantoi oman uudelleen luodun kopionsa ja oli ristiriidassa seuraavan yhdistämisen kanssa (2026-11-13: 30/321 open PRs kirjoiti uudelleen `PROVIDER_REFERENCE.md`, 26-28 kirjoitti README -kaaviot uudelleen).
+Suunnitelma 2026-11-13 (”johdetut numerot ja tekstit ratkaistaan vasta julkaisun yhteydessä”): ominaisuus-PR muuttaa
+**lähdettä** — `src/shared/constants/providers.ts`, `docs/openapi.yaml`, taitoluetteloa,
+ilmaistason luetteloa ja uutta e2e-määritystä. Se ei generoi tästä lähteestä laskettuja tiedostoja uudelleen
+eikä kirjaa mitattua parannusta vertailuarvoon. Nämä tiedostot kirjoitetaan uudelleen kerran julkaisuvirkistyksellä
+(`release:refresh-derived`) tai öisellä virkistys-PR:llä. Aiemmin jokainen rinnakkainen
+PR sisälsi oman uudelleengeneroidun kopionsa, joka joutui ristiriitaan seuraavan yhdistämisen yhteydessä (2026-11-13:
+30 avointa PR:ää 321:stä kirjoitti `PROVIDER_REFERENCE.md`:n uudelleen, 26–28 kirjoitti README-kaaviot uudelleen).
 
-**Vartija.** `check:pr-derived-paths` (työ `pr-test-policy`) epäonnistuu PR ssä, joka koskettaa perheen tiedostoa `config/quality/derived-paths/` ssä:
+**Vartija.** `check:pr-derived-paths` (työ `pr-test-policy`) epäonnistuu ominaisuus-PR:ssä, joka koskee
+tiedostoa, joka kuuluu hakemiston `config/quality/derived-paths/` perheeseen:
 
-| Perhe       | Tiedostot                                                                                                                                                                                           | Kirjoittaja                                                                                                               |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `generated` | `docs/reference/derived-facts.json`; `docs/reference/PROVIDER_REFERENCE.md`; kaksitoista generoitua README SVG:tä; `skills/*/references/**`; `SKILL.md`-tiedostot, joissa ei ole mukautettua lohkoa | `release:refresh-derived` (faktat), `gen:provider-reference`, `docs:readme-diagrams`, `generate-agent-skills.mjs --apply` |
-| `baselines` | `config/quality/e2e-timings.json`                                                                                                                                                                   | `balance-e2e-shards.mjs --sync` (`syncE2eTimings()`)                                                                      |
+| Perhe       | Tiedostot                                                                                                                                                                                                                                                               | Uudelleenkirjoittaja                                                                                                                                                                   |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `generated` | `docs/reference/derived-facts.json`; `docs/reference/reach-facts.json`; `docs/badges/docker-pulls.json`; `docs/reference/PROVIDER_REFERENCE.md`; kaksitoista generoitua README SVG:tä; `skills/*/references/**`; `SKILL.md`-tiedostot, joissa ei ole mukautettua lohkoa | `release:refresh-derived` (facts, docker-pulls), `node scripts/release/reach-facts.mjs` (öisin), `gen:provider-reference`, `docs:readme-diagrams`, `generate-agent-skills.mjs --apply` |
+| `baselines` | `config/quality/e2e-timings.json`                                                                                                                                                                                                                                       | `balance-e2e-shards.mjs --sync` (`syncE2eTimings()`)                                                                                                                                   |
 
-Kirjoittajat (`release/v*`, `chore/derived-*` ja `chore/bank-ratchet-*` perusviivat) ovat vapautettuja; niin on myös PR, joka muuttaa vain yhtä perhettä ja sen kumppaneita ( `generated`:lle: generaattoriskriptit, niiden testit, agenttitaitojen syötteet — `src/shared/constants/agentSkills.ts`, käsin kirjoitetut `skills/**` -dokumentit, `docs/openapi.yaml` — ja `changelog.d/**`), esim. sankarin asettelun muutos sen uudelleen luodulla, tai SVG:llä, jonka uudelleen luodut, tai `SKILL.md` tiedostot. `SKILL.md`, jossa on käsin kirjoitettu `<!-- skill:custom-start -->` lohko, ei kuulu perheeseen: sen mukautettu lohko pysyy muokattavissa ominaisuuden vieressä.
+Kirjoittajat (`release/v*`, `chore/derived-*` ja vertailuarvojen tapauksessa `chore/bank-ratchet-*`) on vapautettu tästä
+säännöstä. Samoin on PR, joka muuttaa vain yhtä perhettä ja sen oheistiedostoja (perheelle `generated`: generaattoriskriptit,
+niiden testit, agenttitaitojen syötteet — `src/shared/constants/agentSkills.ts`, käsin kirjoitetut `skills/**`-dokumentit,
+`docs/openapi.yaml` — sekä `changelog.d/**`), esimerkiksi hero-asettelun muutos yhdessä uudelleengeneroidun SVG:n kanssa
+tai taitojen korjaus, jonka testi lukee uudelleengeneroidut `SKILL.md`-tiedostot. `SKILL.md`, jossa on
+käsin kirjoitettu `<!-- skill:custom-start -->` -lohko, ei kuulu perheeseen: sen mukautettua lohkoa voi edelleen
+muokata ominaisuuden vieressä.
 
-Perheet eivät myöskään arvioi orpojen siivoamista: PR voi poistaa `docs/i18n/<locale>/<doc>`, kun yhdistämiskannassa oli tuo peili, eikä `<doc>` ole enää PR:n päässä, ja voi muokata `.i18n-state.json` vain pudottaakseen tällaiset asiakirjat `sources`-tiedostosta. Vartija luettelee tiedostot `orphan-cleanup` n alla. Edelleen olemassa olevan asiakirjan peilin poistaminen pysyy rikkomuksena: mitään muuta liukuhihnaa ei seuraa, ja `llm.txt` ja `CHANGELOG.md` -peileillä on omat kirjoittajansa.
+Orpojen puhdistusta ei myöskään arvioida perheiden perusteella: PR voi poistaa tiedoston
+`docs/i18n/<locale>/<doc>`, kun yhdistämiskannassa oli kyseinen peilaus ja `<doc>`-tiedostoa ei enää ole PR:n
+lopputilassa, ja se voi muokata `.i18n-state.json`-tiedostoa vain poistaakseen tällaiset dokumentit `sources`-luettelosta.
+Vartija luettelee nämä tiedostot kohdassa `orphan-cleanup`. Sellaisen dokumentin peilauksen poistaminen, joka on
+edelleen olemassa, on edelleen rikkomus: mikään muu putki ei seuraa tätä tilaa, ja `llm.txt`- ja `CHANGELOG.md`-peilauksilla
+on omat kirjoittajansa.
 
-**Tarkistukset porttikohtaisesti** (`scripts/check/lib/gateMode.mjs`; apulainen `scripts/check/lib/derivedArtifactScope.mjs`):
+**Tarkistukset porttitilan mukaan** (`scripts/check/lib/gateMode.mjs`; apuohjelma
+`scripts/check/lib/derivedArtifactScope.mjs`):
 
-| Tarkista                                                                               | `release` (push, aikataulu, julkaisu PR, paikallinen)                                            | `pr` (ominaisuus PR, jonoerä)                                                                                                                                                                                |
-| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `check:agent-skills-sync`                                                              | jokaisen taidon on oltava yhtä suuri kuin generaattorin teho                                     | vain taidot, joiden luomaa tekstiä (muokatun lohkon ulkopuolella) tai `references/` PR muokkaa; muuten `SKIP reason=pr-mode`                                                                                 |
-| `check:generated-artifacts` (README SVGs + e2e ajoitukset; tarvitsee täyden historian) | jokainen SVG on yhtä suuri kuin sen generaattori; jokaisessa spesifikaatiossa on ajoitusmerkintä | vain artefaktit, joita PR muokkaa; loput `SKIP reason=pr-mode`; ei eroa pohjaa → jokainen artefakti arvioitu (epäonnistunut suljettu)                                                                        |
-| README SVG tavuvertailutestit (`tests/unit/docs/readme-*-svg.test.ts`)                 | jokainen SVG                                                                                     | vain SVG PR muokkaa, kun kanta ratkaisee; `test-unit`:n matalalla PR kassalla ei ole perustaa, joten siellä testi ohittaa `SKIP reason=base-unresolved` llä ja `check:generated-artifacts` omistaa vertailun |
-| e2e ajoituksen täydellisyys (`tests/unit/balance-e2e-shards.test.ts`)                  | jokaisessa spesifikaatiossa on merkintä                                                          | sama sääntö kuin SVG -testeissä (uusi spesifikaatio suoritetaan mediaanipainolla)                                                                                                                            |
-| `check-quality-ratchet.mjs --require-tighten`                                          | Pankkiton parannus epäonnistuu (ellei `_policy`)                                                 | raportoitu parannus, ei koskaan epäonnistunut; regressio epäonnistuu silti                                                                                                                                   |
+| Check                                                                       | `release` (push, schedule, release PR, local)                                            | `pr` (feature PR, queue batch)                                                                                                                                                                                                            |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `check:agent-skills-sync`                                                   | jokaisen taidon on vastattava generaattorin tulostetta                                   | vain taidot, joiden generoimaa tekstiä (mukautetun lohkon ulkopuolella) tai `references/`-hakemistoa PR muokkaa; muussa tapauksessa `SKIP reason=pr-mode`                                                                                 |
+| `check:generated-artifacts` (README SVGs + e2e timings; needs full history) | jokaisen SVG:n on vastattava generaattoria; jokaisella speksillä on oltava ajoitustietue | vain PR:n muokkaamat artefaktit; muut `SKIP reason=pr-mode`; ilman vertailupohjaa → jokainen artefakti arvioidaan (fail-closed)                                                                                                           |
+| README SVG byte-compare tests (`tests/unit/docs/readme-*-svg.test.ts`)      | jokainen SVG                                                                             | vain PR:n muokkaama SVG, kun pohja voidaan ratkaista; `test-unit`-testin pinnallisella PR-checkoutilla ei ole pohjaa, joten testi ohitetaan siellä syyllä `SKIP reason=base-unresolved` ja `check:generated-artifacts` vastaa vertailusta |
+| e2e timings completeness (`tests/unit/balance-e2e-shards.test.ts`)          | jokaisella speksillä on oltava tietue                                                    | sama sääntö kuin SVG-testeillä (uusi speksi suoritetaan mediaanipainolla)                                                                                                                                                                 |
+| `check-quality-ratchet.mjs --require-tighten`                               | pankittamaton parannus epäonnistuu (ellei kyseessä ole `_policy`)                        | parannus raportoidaan, mutta se ei koskaan aiheuta epäonnistumista; regressio aiheuttaa edelleen epäonnistumisen                                                                                                                          |
 
-Vapautustila säilyttää tuomiot, poistumiskoodit ja viestit, jotka näillä tarkasteilla oli ennen jakoa; lisätään enintään yksi rivi, joka nimeää ratkaistun tilan (`[agent-skills-sync] mode=release (auto: local run)`). Testit ohittavat node:testin `{ skip: releaseOnlyUnlessTouched(...) }` vaihtoehdon, jonka `check:test-masking` listaa vain raportointilohkoon (se ei ole `.skip(` eikä `{ skip: true }`, joten sitä ei lasketa kovaksi ohitukseksi). `check:generated-artifacts` toimii siellä, missä kanta on ratkaistavissa: työ `lint` (`fetch-depth: 0`), heti `check:agent-skills-sync` jälkeen. Paikallisesti `npm run check:generated-artifacts -- --mode=pr` näyttää, mitä tämä askel tuomitsee PR ssä. Palveluntarjoajan kokonaismäärän ristiintarkistus `check:docs-counts` ("Provider reference total (doc vs live moduulit)") on osa laskentaporttia ja seuraa kyseisen portin omia tiloja.
+Julkaisutila säilyttää näiden tarkistusten ennen jakoa käyttämät tulokset, poistumiskoodit ja viestit; enintään
+yksi rivi lisätään, ja siinä nimetään ratkaistu tila (`[agent-skills-sync] mode=release (auto: local run)`).
+Testit ohitetaan node:testin `{ skip: releaseOnlyUnlessTouched(...) }`-valinnalla, jonka
+`check:test-masking` luettelee vain raportointiin tarkoitetussa lohkossa (se ei ole `.skip(` eikä `{ skip: true }`, joten
+sitä ei lasketa kovaksi ohitukseksi). `check:generated-artifacts` suoritetaan, kun pohja voidaan ratkaista: työssä
+`lint` (`fetch-depth: 0`), heti `check:agent-skills-sync`-tarkistuksen jälkeen. Paikallisesti
+`npm run check:generated-artifacts -- --mode=pr` näyttää, mitä tämä vaihe arvioi PR:ssä. `check:docs-counts`-tarkistuksen
+tarjoajien kokonaismäärien ristiintarkistus ("Provider reference total (doc vs live modules)") kuuluu
+määrälaskentaporttiin ja noudattaa kyseisen portin omia tiloja.
 
-Ei kuulu tarkoituksella mihinkään perheeseen: ihmisten päättämät käytäntötiedostot (`gate-manifest.json`, sallitut luettelot,
-`admission-policy.json`, `provider-assets-provenance.jsonl`, `model-lifecycle.json`) sekä ylärajat, joita ominaisuus-PR:n
-on ehkä muokattava yhdessä koodin kanssa (`quality-baseline.json` -tietueet, tyyppitarkistuksen, tiedostokoon ja
-monimutkaisuuden lähtötasot, `eslint-suppressions.json` — joita karsitaan pre-commit-
-ESLint-ajossa, kun PR korjaa jäädytetyn rikkomuksen). `src/i18n/routeNamespaces.generated.json` on myös
-generoitu, mutta se säilyy ominaisuus-PR:issä: sovellus tuo sen ajonaikaisesti, joten se ei voi odottaa päivitystä.
+Ei tarkoituksella kuulu mihinkään ryhmään: ihmisten päättämät käytäntötiedostot
+(`gate-manifest.json`, sallittujen luettelot,
+`admission-policy.json`, `provider-assets-provenance.jsonl`, `model-lifecycle.json`) sekä raja-arvot, joita
+feature PR saattaa joutua muokkaamaan yhdessä koodin kanssa (`quality-baseline.json`-mittarimerkinnät,
+typecheck-, tiedostokoko- ja monimutkaisuusperustat, `eslint-suppressions.json` — joita pre-commit
+ESLint-ajon aikana karsitaan, kun PR korjaa jäädytetyn rikkomuksen). `src/i18n/routeNamespaces.generated.json` on myös
+generoitu, mutta se säilyy feature PR:issä: sovellus tuo sen ajonaikaisesti, joten se ei voi odottaa päivitystä.
 
 ## Räikkärajojen pienennysten tallettaminen — alaspäin suuntautuva liike (#8584)
 
@@ -728,38 +1179,56 @@ yhteysvirheen lokiin eikä koskaan riko istuntoja.
 
 ## Rationalisointijono (ROI-arvio — vaihe 9, aalto 3)
 
-Tämä luettelo täsmäytettiin tiedostoon `ci.yml` 2026-06-17 (aiemmasta versiosta puuttuivat
+Tämä luettelo täsmäytettiin tiedostoa `ci.yml` vasten 17.6.2026 (aiemmasta versiosta puuttuivat
 `audit:deps`, `check:tracked-artifacts`, `check:lockfile`, `check:licenses`,
 `check:dead-code`, `check:cognitive-complexity`, `check:type-coverage`,
-`check:codeql-ratchet`, `check:pr-evidence`). Täsmäytetyn joukon ROI-arviossa
-tunnistettiin seuraavat rationalisointiehdokkaat. **Yhdistämiset ovat mekaanisia CI-muutoksia; vaihtamiset ja poistot ovat operaattorille varattuja käytäntöp päätöksiä.** Mitään alla mainittua ei ole vielä otettu käyttöön.
+`check:codeql-ratchet` ja `check:pr-evidence`). Täsmäytetyn joukon ROI-arviossa
+tunnistettiin seuraavat rationalisointiehdokkaat. **Yhdistämiset ovat mekaanisia CI-muutoksia; vaihdot ja poistot ovat käyttäjälle varattuja linjapäätöksiä.** Mitään alla olevista ei ole vielä otettu käyttöön.
 
-**Myös edellä dokumentoimatta jääneet** (neuvovia, heikon signaalin): `docs-lint`-työ
-(markdownlint + Vale, koko työ `continue-on-error`) sekä erilliset skannerien työnkulut
-`semgrep.yml` / `codeql.yml` / `scorecard.yml`. `semgrepFindings: 0` on
-tiedostossa `quality-baseline.json`, mutta sitä ei ole kytketty estävään ratchetiin tiedostossa `ci.yml` — mittari on tällä hetkellä irrallinen.
+**Myös edellä dokumentoimatta** (ohjeellinen, vähäinen signaali): `docs-lint`-työ
+(markdownlint + Vale, koko työ `continue-on-error`) sekä erilliset tarkistustyönkulut
+`semgrep.yml` / `codeql.yml` / `scorecard.yml`. `semgrepFindings: 0` on tiedostossa
+`quality-baseline.json`, mutta sitä ei ole kytketty estävään ratchetiin tiedostossa `ci.yml` — mittari
+on tällä hetkellä irrallinen.
 
-### Yhdistäminen / deduplikointi (mekaaninen, pienempi riski)
+### Yhdistäminen / duplikaattien poistaminen (mekaaninen, pienempi riski)
 
-Jokainen ehdokas validoitiin aktiivista gate-tilaa vasten 2026-06-17 (luota mutta varmista);
-useiden ”ilmeisten” yhdistämisten taustalta paljastui velkaa, eivätkä ne ole **suoraan käyttöön otettavia**.
+Jokainen ehdokas validoitiin aktiivista gate-tilaa vasten 17.6.2026 (luota mutta varmista);
+useat ”ilmeiset” yhdistämiset paljastuivat velkaa peittäviksi, eivätkä ole **suoraan käyttöön otettavia**.
 
-- **`check:docs-sync` suoritetaan kahdesti** — itsenäisesti `lint`-työssä ja uudelleen `check:docs-all`-työn sisällä (`docs-sync-strict`) sekä huskyn pre-commit-hookissa. ✅ **VALMIS** — itsenäinen `lint`-kutsu poistettu.
-- **CVE-skannaus** — ❌ **EI suoraan yhdistettävissä.** `audit:deps` estää kriittiset huomautukset ja puutteelliset auditoinnit kaikissa viidessä lock-tiedostossa, kun taas korkeat huomautukset raportoidaan varoituksina nykyisen käytännön mukaisesti; `check:vuln-ratchet` (osv) epäonnistuu vain tarkistettuun baselineen nähden tapahtuvasta _regressiosta_ ja hylkää puuttuvat mittaukset, kun niitä vaaditaan. Semantiikat ovat erilaiset — `audit:deps`-tarkistuksen poistaminen hävittäisi absoluuttisen kriittisten ongelmien eston ja erilliset pakettiauditointien tositteet. Pidä molemmat.
-- **Syklien tunnistus** — ✅ **VALMIS** (#15159 G-01/G-02). Vanha teksti kutsui `check:cycles`-tarkistusta ”vihreäksi, kuratoiduksi” gateksi ja perusteli sen estävänä pitämistä, koska `check:circular-deps` (dpdm) raportoi 91 sykliä. Tuo vihreä oli **virheellinen vihreä**: `check:cycles` skannasi 5 alihakemistoa (450 tiedostoa), täsmäsi vain staattisiin `import|export … from` -lausekkeisiin ja ohitti kaikki `@/`- ja `@omniroute/open-sse/`-spesifioijat, joten se ei voinut havaita repositorion dynaamisia tuonti- ja alias-syklejä. Korjattu: gate käy nyt läpi `src`- ja `open-sse`-hakemistot (5023 tiedostoa), kerää spesifioijat TypeScript- AST:stä (joten `import("…")` lasketaan mukaan, mutta tyyppisijainnin `typeof import("…")` ei) ja ratkaisee tsconfigin `paths`-määritykset. Se löytää **14** sykliä, ei nollaa. Koska 14 ennestään olevaa sykliä ei voida korjata gate-PR:ssä, `check:cycles` on nyt **ratchet** (`--ratchet`, raja `metrics.cycles.value = 14` tiedostossa `quality-baseline.json`, `direction: down`) — se estää kaikki _regressiot_, ja määrä voi vain pienentyä. CI suorittaa komennon `npm run check:cycles:ratchet`. Alasajo etenee yhdessä **A-01**:n kanssa. `check:circular-deps` (dpdm) säilyy neuvoa-antavana laajempana toisena mielipiteenä.
-- **Monimutkaisuus** — ✅ **VALMIS** (`check:complexity-ratchets` / `eslint.complexity-ratchets.config.mjs`): yksi ESLint-kierros, laskenta `ruleId`-tunnisteen mukaan, jotta syklomaattiset ja enimmäisrivimäärän sekä kognitiivisen monimutkaisuuden baselinet säilyvät itsenäisinä; yksittäiset `check:complexity`- ja `check:cognitive-complexity`-tarkistukset säilyvät paikallista `--update`-ajoa varten.
-- **`/api`-hallusinaation esto** — ✅ **VALMIS** (`check:api-docs-refs` + `scripts/check/lib/apiRoutes.mjs`): yksi FS-inventaario hakemistosta `src/app/api`, openapi-reitit ja docs-symbolit raportoivat edelleen itsenäisesti; yksittäiset tarkistukset säilyvät paikallisia ajoja varten.
-- **`check:node-runtime` suoritetaan 11 työssä** — ⚠️ **heikko ROI.** Jokainen suoritetaan erillisessä runnerissa ja tarkistus kestää alle sekunnin; kokonaissäästö on noin 10 sekuntia, mutta samalla menetettäisiin halpa työkohtainen suojaus. Muutoksen aiheuttama työ ei ole sen arvoista.
-- **`typecheck:noimplicit:core` CI:n lintissä** — ✅ **poistettu lint-työstä** (oli neuvoa-antava `continue-on-error`); estävä tyyppipinta on `typecheck:core` + `check:type-coverage`. Paikallinen skripti säilytetään.
+- **`check:docs-sync` suoritetaan kahdesti** — erillisenä `lint`-työssä ja uudelleen `check:docs-all`-työn (`docs-sync-strict`) sisällä sekä husky-esikäsittelykomennossa. ✅ **TEHTY** — erillinen `lint`-kutsu poistettu.
+- **CVE-tarkistus** — ❌ **EI ole siististi yhdistettävissä.** `audit:deps` estää vakavat ja kriittiset huomautukset (muilla kuin PR-suorituksilla sekä pull requesteilla, joissa muutetaan riippuvuusmanifesteja) sekä puutteelliset tarkistukset kaikissa viidessä lukitustiedostossa. `check:vuln-ratchet` (osv) epäonnistuu tarkistettuun baselineen verrattuna havaitusta _regressiosta_ ja hylkää puuttuvat mittaukset, kun niitä edellytetään. Pidä molemmat, jotta kiinteä npm-vakavuuskynnys, erilliset pakettitarkistusten kuitit ja OSV-baselinetarkistus säilyvät.
 
-### Vaihda / päätä (operaattorin käytäntö)
+### Riippuvuuksien huomautusten poikkeukset
 
-- `check:openapi-security-tiers` (neuvoa-antava) — ❌ **ei voida vaihtaa suoraan estäväksi.** Se päättyy koodilla 0, mutta varoittaa, että useilta `traffic-inspector`-reiteiltä `LOCAL_ONLY_API_PREFIXES`-joukossa puuttuu `x-loopback-only: true` -annotaatio. Käytännön valvominen edellyttää, että kyseiset annotaatiot lisätään ensin tiedostoon `openapi.yaml`.
-- `typecheck:noimplicit:core` (neuvoa-antava) — estävä `check:type-coverage`-ratchet kattaa sen suurelta osin. Muuta se ratche-tarkistukseksi tai poista ylimääräinen toinen `tsc`-ajo.
-- `test:vitest:ui` (nyt **estävä**) — ennestään olevat virheet on nimenomaisesti rajattu pois tiedostossa `vitest.config.ts` kommenteilla `// #8618`, joissa seuranta on merkitty; uudet virheet kaatavat työn.
-- `check:secrets` (gitleaks, estävä ratchet jäädytettynä kolmeen dokumentoituun väärään positiiviseen) — salli nämä kolme, jotta määrä saadaan nollaan, tai muuta tarkistus neuvoa-antavaksi. Päällekkäinen GitHubin natiivin secrets-skannauksen ja `check:public-creds`-tarkistuksen kanssa.
-- `check:pr-evidence` (estävä, haravoi PR-tekstin proosaa) — suuri väärien positiivisten riski; sen poistaminen heikentäisi Hard Rule #18:n valvontaa, joten kyseessä on aidosti käytäntöä koskeva päätös.
-- `semgrep` (itsenäinen, neuvoa-antava) — päällekkäinen CodeQL:n kanssa OWASP-perheiden osalta; kytke sen baseline ratchetiin tai poista se.
+`config/quality/dependency-audit-exceptions.json` sisältää huomautukset, jotka `audit:deps` ja
+`check:vuln-ratchet` jättävät sivuun, kun korjausta ei voida vielä ottaa käyttöön
+(`scripts/lib/dependency-audit-exceptions.mjs`).
+Tietue nimeää yhden paketin alle tietyn version, sen kattamat GHSA-tunnisteet, kehitysaikaiset
+isäntäpaketit, jotka saavat vaatia sitä, kentän `expiresAt`, seurantavian sekä perustelun. Tietue
+on voimassa vain, kun:
+
+- kyseisen lukitustiedoston jokainen korjausversiota vanhempi paketin kopio on `dev: true` ja sitä vaativat vain luetellut kehitysaikaiset isäntäpaketit (tuotantopolku aiheuttaa gaten epäonnistumisen);
+- huomautus on lueteltu eikä ole kriittinen (uusi tai kriittinen huomautus estää edelleen);
+- se ei ole vanhentunut eivätkä `retireWhenLatest`-kohdan uusimmat julkaisut vielä riipu
+  korjatusta pääversiosta.
+
+Tietueen lisääminen tai laajentaminen on omistajan päätös. Nykyinen tietue: `tar` alle 8.0.0 (#21921).
+
+- **Syklien tunnistus** — ✅ **TEHTY** (#15159 G-01/G-02). Vanha teksti kutsui tässä `check:cycles`-tarkistusta ”vihreäksi, kuratoiduksi” gateksi ja perusteli sen pitämistä estävänä, koska `check:circular-deps` (dpdm) raportoi 91 sykliä. Tuo vihreä oli **virheellinen**: `check:cycles` tarkisti 5 alihakemistoa (450 tiedostoa), tunnisti vain staattiset `import|export … from` -lausekkeet ja pudotti kaikki `@/`- ja `@omniroute/open-sse/`-spesifikaattorit, joten se ei voinut havaita repositorion dynaamisen tuonnin ja aliasten muodostamia syklejä. Korjattu: gate käy nyt läpi `src`- ja `open-sse`-hakemistot (5023 tiedostoa), kerää spesifikaattorit TypeScript-AST:stä (joten `import("…")` lasketaan mukaan, mutta tyyppisijainnin `typeof import("…")` ei) ja ratkaisee tsconfigin `paths`-määritykset. Se löytää **14** sykliä, ei nollaa. Koska 14 aiemmin ollutta sykliä ei voida korjata gate-PR:ssä, `check:cycles` on nyt **ratchet** (`--ratchet`, yläraja `metrics.cycles.value = 14` tiedostossa `quality-baseline.json`, `direction: down`) — se estää kaikki _regressiot_, ja määrä voi vain pienentyä. CI suorittaa komennon `npm run check:cycles:ratchet`. Vähentäminen etenee **A-01**-kohdan yhteydessä. `check:circular-deps` (dpdm) säilyy ohjeellisena toisena mielipiteenä.
+- **Monimutkaisuus** — ✅ **TEHTY** (`check:complexity-ratchets` / `eslint.complexity-ratchets.config.mjs`): yksi ESLint-kierros, laskenta ruleId-tunnisteen mukaan, jotta syklomaattisen monimutkaisuuden ja enimmäisrivimäärän sekä kognitiivisen baseline-tason perustasot pysyvät erillisinä; yksittäiset `check:complexity`- ja `check:cognitive-complexity`-tarkistukset säilyvät paikallista `--update`-päivitystä varten.
+- **`/api`-hallusinaation esto** — ✅ **TEHTY** (`check:api-docs-refs` + `scripts/check/lib/apiRoutes.mjs`): yksi `src/app/api`-hakemiston FS-inventaario, openapi-reitit ja docs-symbolit raportoivat edelleen itsenäisesti; yksittäiset tarkistukset säilyvät paikallisia ajoja varten.
+- **`check:node-runtime` suoritetaan 11 työssä** — ⚠️ **vähäinen ROI.** Jokainen suoritetaan erillisellä runnerilla ja tarkistus kestää alle sekunnin; kokonaissäästö on noin 10 sekuntia, mutta samalla menetetään halpa työkohtainen suojaus. Muutoksesta ei ole riittävästi hyötyä.
+- **`typecheck:noimplicit:core` CI:n lintissä** — ✅ **poistettu lint-työstä** (oli ohjeellinen `continue-on-error`); estävä tyyppipinta on `typecheck:core` + `check:type-coverage`. Paikallinen skripti säilytetty.
+
+### Vaihda / päätä (käyttäjän linjaus)
+
+- `check:openapi-security-tiers` (ohjeellinen) — ❌ **Ei voida vaihtaa siististi.** Se päättyy koodiin 0, mutta varoittaa, että useilta `traffic-inspector`-reiteiltä `LOCAL_ONLY_API_PREFIXES`-määrityksen alla puuttuu `x-loopback-only: true` -annotaatio. Sen pakottaminen edellyttää ensin näiden annotaatioiden lisäämistä tiedostoon `openapi.yaml`.
+- `typecheck:noimplicit:core` (ohjeellinen) — estävä `check:type-coverage`-ratchet kattaa sen suurelta osin. Vaihda se ratchetiin tai poista tarpeeton toinen `tsc`-ajo.
+- `test:vitest:ui` (nyt **estävä**) — aiemmin ilmenneet virheet on nimenomaisesti rajattu pois tiedostossa `vitest.config.ts` käyttäen seurantakommentteja `// #8618`; uudet virheet epäonnistuttavat työn.
+- `check:secrets` (gitleaks, estävä ratchet, joka on jäädytetty kolmeen dokumentoituun väärään positiiviseen) — salli nämä kolme, jotta määrä saadaan nollaan, tai muuta tarkistus ohjeelliseksi. Päällekkäinen GitHubin natiivin salaisuuksien tarkistuksen + `check:public-creds` kanssa.
+- `check:pr-evidence` (estävä, hakee PR-tekstistä sanoja) — suuri väärien positiivisten riski; sen poistaminen heikentää Hard Rule #18:n toimeenpanoa, joten tämä on todellinen linjapäätös.
+- `semgrep` (erillinen ohjeellinen tarkistus) — päällekkäinen CodeQL:n kanssa OWASP-perheiden osalta; kytke sen baseline ratchetiin tai poista se.
 
 ## Aiheeseen liittyvä dokumentaatio
 

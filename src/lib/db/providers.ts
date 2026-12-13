@@ -51,6 +51,7 @@ import { isMicrosoftDesignerWebRetiredProviderId } from "@/shared/constants/desi
 import { reconcileCodexUsageHistory } from "./providers/usageIdentityReconciliation";
 import { isRuntimeRetiredProviderId } from "@/shared/constants/providerRetirement";
 import { applyCodexChildCooldownClearOnUpdate } from "./providers/codexAccountState";
+import { sameQwenworkEnterpriseIdentity } from "@/lib/providers/qwenworkIdentity";
 import { sameM365Account } from "@/lib/providers/m365Identity";
 
 import {
@@ -533,6 +534,17 @@ export async function createProviderConnection(data: JsonRecord) {
           data
         )
       ) || null;
+  } else if (data.authType === "oauth" && data.provider === "qwenwork-enterprise") {
+    const candidates = db
+      .prepare("SELECT * FROM provider_connections WHERE provider = ? AND auth_type = 'oauth'")
+      .all(data.provider) as JsonRecord[];
+    existing =
+      candidates.find((row) =>
+        sameQwenworkEnterpriseIdentity(
+          parseProviderSpecificData(row.provider_specific_data),
+          providerSpecificData
+        )
+      ) || null;
   } else if (data.authType === "oauth" && data.provider === "codex" && chatgptUserId) {
     const strongSql = workspaceId
       ? "SELECT * FROM provider_connections WHERE provider = ? AND auth_type = 'oauth' AND json_extract(provider_specific_data, '$.workspaceId') = ? AND json_extract(provider_specific_data, '$.chatgptUserId') = ?"
@@ -656,6 +668,20 @@ export async function createProviderConnection(data: JsonRecord) {
     // and no stable long-lived identity to safely dedup against — matching
     // on email alone here would risk silently overwriting an existing full
     // oauth connection for the same account.
+  }
+
+  // Opt-in: only an explicit `allowOverwrite: false` refuses to replace a stored connection.
+  // Omitted keeps the upsert. The flag is a request switch, never persisted.
+  if (data.allowOverwrite !== undefined) {
+    const { allowOverwrite, ...rest } = data;
+    data = rest;
+    if (allowOverwrite === false && existing) {
+      throw Object.assign(new Error("A connection with this name or key already exists"), {
+        code: "PROVIDER_NAME_CONFLICT",
+        existingId: toStringOrNull(existing.id),
+        existingName: toStringOrNull(existing.name),
+      });
+    }
   }
 
   if (existing) {
@@ -819,11 +845,12 @@ export async function createProviderConnection(data: JsonRecord) {
     connection.rateLimitOverrides = result.sanitized;
   }
 
-  _insertConnectionRow(db, encryptConnectionFields({ ...connection }));
   const providerId = toStringOrNull(data.provider);
-  if (providerId) {
-    reorderConnections(db, providerId);
-  }
+  // One transaction: a failed renumber must not leave a half-renumbered pool behind the new row.
+  db.transaction(() => {
+    _insertConnectionRow(db, encryptConnectionFields({ ...connection }));
+    if (providerId) reorderConnections(db, providerId);
+  })();
   backupDbFile("pre-write");
   invalidateDbCache("connections"); // Bust connections read cache
 
@@ -1020,6 +1047,13 @@ export type ProviderConnectionUpdateOpts = UpdateOpts & {
   /** #16190: this isActive:false write is the permanent-ban auto-disable (never retested). */
   permanentBan?: boolean;
   expectedCodexFence?: CodexConnectionFence;
+  /**
+   * Apply the write only while providerSpecificData still holds this exact
+   * (decrypted) value. The comparison runs inside the same transaction as the
+   * write, so a rotation that finishes after the caller read the row cannot
+   * overwrite a credential an operator replaced in the meantime.
+   */
+  expectedProviderSpecificData?: Record<string, unknown>;
   /** Internal token rotation: the exact version committed by this write, never a later reread. */
   onCodexFenceCommitted?: (fence: CodexConnectionFence) => void;
 };
@@ -1139,6 +1173,17 @@ export async function updateProviderConnection(
     if (!canApplyCodexConnectionUpdate(id, merged, existingCamel, opts?.expectedCodexFence)) {
       return null;
     }
+    if (opts?.expectedProviderSpecificData) {
+      const currentProviderSpecificData = toRecord(
+        decryptConnectionFields({ ...existingCamel }).providerSpecificData
+      );
+      if (
+        JSON.stringify(currentProviderSpecificData) !==
+        JSON.stringify(opts.expectedProviderSpecificData)
+      ) {
+        return null;
+      }
+    }
     reconcileCodexUsageHistory(db, {
       connectionId: id,
       existing: existingRecord,
@@ -1195,7 +1240,10 @@ export async function updateProviderConnection(
   return returnedConnection;
 }
 
-export { mergeConnectionProviderSpecificData } from "./providers/providerSpecificDataMerge";
+export {
+  mergeConnectionProviderSpecificData,
+  persistConnectionProjectId,
+} from "./providers/providerSpecificDataMerge";
 
 // open-sse may not import this module (boundary ratchet). Code there that reads
 // one connection by id and patches its providerSpecificData gets both functions

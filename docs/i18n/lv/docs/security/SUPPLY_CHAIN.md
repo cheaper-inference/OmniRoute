@@ -4,26 +4,36 @@
 
 ---
 
-OmniRoute publicē npm + Docker artefaktus. Šie vārti nodrošina izcelsmi (provenance),
-inventāru (SBOM) un CVE skenēšanu, viss ir atvērtā koda (OSS), integrēts izlaišanas darbplūsmās.
-**Konsultatīvā pieeja vispirms** — tie ziņo tagad, bet paaugstina līdz bloķējošam pēc pirmās
-veiksmīgās (zaļās) izlaišanas.
+OmniRoute publicē npm + Docker artefaktus. Šie vārti nodrošina izcelsmi, inventarizāciju (SBOM) un CVE skenēšanu, visas OSS, pievienotas izlaišanas darbplūsmām.** Konsultatīvie-vispirms** poza — viņi ziņo tagad, veiciniet bloķēšanu pēc 1. zaļās izlaišanas.
 
-| Vārti                 | Rīks                                           | Kur                           | Bloķē?                          | Izvade                                           |
-| --------------------- | ---------------------------------------------- | ----------------------------- | ------------------------------- | ------------------------------------------------ |
-| SLSA provenance (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | tikai, ja publicēšana neizdodas | emblēma npmjs / `npm audit signatures`           |
-| SBOM npm              | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | tikai, ja ģenerēšana neizdodas  | Izlaišanas resurss + artefakts                   |
-| SBOM image            | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | konsultatīvs                    | CycloneDX artefakts                              |
-| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | konsultatīvs                    | SARIF (AUGSTS+KRITISKS) → Drošības cilne         |
-| Trivy CRITICAL gate   | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **bloķējošs**                   | `exit-code: '1'` pie labojama KRITISKA           |
-| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **bloķējošs**                   | palielina `metrics.vulnCount` (virziens:uz leju) |
-| OpenSSF Scorecard     | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | konsultatīvs                    | SARIF → Drošība + emblēma                        |
+| Vārti                          | Rīks                                                                                            | Kur                                           | Bloki?                              | Izvade                                            |
+| ------------------------------ | ----------------------------------------------------------------------------------------------- | --------------------------------------------- | ----------------------------------- | ------------------------------------------------- |
+| SLSA izcelsme (npm)            | `npm --provenance` (OIDC)                                                                       | `npm-publish.yml`                             | tikai tad, ja publicēšana neizdodas | emblēma npmjs / `npm audit signatures`            |
+| SBOM npm                       | `@cyclonedx/cyclonedx-npm`                                                                      | `npm-publish.yml`                             | tikai tad, ja ģenerēšana neizdodas  | Atbrīvojiet īpašuma + artefaktu                   |
+| SBOM attēls                    | `anchore/sbom-action` (syft)                                                                    | `docker-publish.yml` (apvienot)               | padomdevēja                         | CycloneDX artefakts                               |
+| SBOM attēla apliecinājums      | BuildKit izmantojot `docker/build-push-action` (`sbom: generator=…`, piesprausts Syft skeneris) | `docker-publish.yml` (būvēt, visi 4 varianti) | tikai tad, ja izveidošana neizdodas | SPDX SBOM pievienots attēla indeksam reģistrā     |
+| Izcelsmes attēla apliecinājums | BuildKit izmantojot `docker/build-push-action` (`provenance: mode=max`)                         | `docker-publish.yml` (būvēt, visi 4 varianti) | tikai tad, ja izveidošana neizdodas | SLSA izcelsme pievienota attēla indeksam reģistrā |
+| Trivy CVE (SARIF)              | `aquasecurity/trivy-action`                                                                     | `docker-publish.yml` (apvienot)               | padomdevēja                         | SARIF (HIGH+CRITICAL) → Drošība cilne             |
+| Sīki CRITICAL vārti            | `aquasecurity/trivy-action`                                                                     | `docker-publish.yml` (apvienot)               | **bloķēšana**                       | `exit-code: '1'` uz labojama CRITICAL             |
+| osv vulnCount                  | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                                  | `ci.yml` (`quality-extended`)                 | **bloķēšana**                       | sprūdrati `metrics.vulnCount` (virziens: uz leju) |
+| OpenSSF rezultātu karte        | `ossf/scorecard-action`                                                                         | `scorecard.yml` (krons)                       | padomdevēja                         | SARIF → Drošības + emblēma                        |
 
-Attēla CVE ierobežotājs izmanto **divus soļus** failā `docker-publish.yml`: SARIF solis
-(`HIGH,CRITICAL`, `exit-code: 0`) saglabā AUGSTU+KRITISKU redzamību Drošības cilnē,
-nebloķējot; _KRITISKO vārtu_ solis (`severity: CRITICAL`, `ignore-unfixed: true`,
-`exit-code: 1`) aptur izlaišanu, ja ir KRITISKS CVE **ar pieejamu labojumu**. `ignore-unfixed`
-novērš izlaišanas bloķēšanu bāzes attēla CVE gadījumā bez augšupējā labojuma.
+Gan `audit:deps`, gan `check:vuln-ratchet` izlaiž ieteikumus, uz kuriem attiecas pārskatīts ieraksts, kura derīguma termiņš beidzas `config/quality/dependency-audit-exceptions.json` (tikai izstrādātāju ceļi, tikai uzskaitītie un nekritiskie padomi). Skatiet `docs/architecture/QUALITY_GATES.md` → "Atkarības ieteikuma izņēmumi".
+
+Attēls CVE sprūdrata izmanto** divi soļi** `docker-publish.yml`: SARIF solis (`HIGH,CRITICAL`, `exit-code: 0`) saglabā HIGH+CRITICAL redzamu cilnē Drošība bez bloķēšanas; _CRITICAL gate_ solis (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) neizdodas atbrīvot CRITICAL CVE** ar pieejamu labojumu** . `ignore-unfixed` neļauj bloķēt atbrīvošanu bāzes attēlam CVE bez augšpus ielāpa.
+
+## Attēlu apliecinājumu pārbaude
+
+Apliecinātais SPDX SBOM aptver pēdējo attēla posmu, kas ir BuildKit noklusējuma vērtība. `merge` uzdevums joprojām izmanto `anchore/sbom-action`, lai publicētu papildu CycloneDX SBOM kā darbplūsmas palaišanas artefaktu versijām, kas nav `main`.
+
+Aizstājiet `<version>` ar publicētu versiju, kurā ir iekļauti apliecinājumi, un palaidiet šīs komandas.
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+Tās pašas komandas darbojas ar `-web`, `-bun` un `-web-bun` tagu sufiksiem un `diegosouzapw/omniroute` attēlu Docker Hub.
 
 ## ⚠️ CVE Novirze (bloķējošie osv/Trivy vārti)
 

@@ -23,10 +23,19 @@ test("defaultUseUpstream429BreakerHints: self-hosted chat providers default fals
     "llamafile",
     "triton",
     "xinference",
+    "jan",
+    "koboldcpp",
+    "gpt4all",
+    "sglang",
+    "tabbyapi",
     "oobabooga",
   ]) {
     assert.equal(defaultUseUpstream429BreakerHints(id), false, `expected false for ${id}`);
   }
+});
+
+test("defaultUseUpstream429BreakerHints: local Infinity embeddings default false", () => {
+  assert.equal(defaultUseUpstream429BreakerHints("infinity"), false);
 });
 
 test("defaultUseUpstream429BreakerHints: claude-code-* prefix defaults false", () => {

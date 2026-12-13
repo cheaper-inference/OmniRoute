@@ -1,1 +1,0 @@
-- **fix(dashboard):** The Thinking budget card title in Settings → AI uses the 16px heading step instead of 18px, so it is no longer larger than the section heading above it (KEA-9945)

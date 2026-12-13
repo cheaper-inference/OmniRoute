@@ -93,71 +93,69 @@ signaal van overeenstemming (we hebben geen checklist gekopieerd; we zijn zelfst
 
 ---
 
-## Deel 3 — Volledige catalogus van kwaliteitscontrolepunten (overdraagbaar)
+## Deel 3 — Volledige catalogus van kwaliteitscontrolepunten (draagbaar)
 
-De 12 onderstaande categorieën vormen het ‘kwaliteitssysteem’ in herbruikbare vorm. Elke categorie vermeldt de
-**doelstelling** (wat moet worden beschermd), de **tools die we gebruiken** en het **toolonafhankelijke equivalent**
-om dit op elke stack te reproduceren.
+De 12 onderstaande categorieën vormen het ‘kwaliteitssysteem’ in herbruikbare vorm. Elke lijst bevat de** objectief** (wat te beschermen), de** instrumenten die we gebruiken** en de** gereedschap-agnostisch equivalent** om op elke stapel te repliceren.
 
 ### 1. Stijl en opmaak (deterministisch, snel)
 
-- **OmniRoute:** Prettier + ESLint via lint-staged (pre-commit), 2 spaties/dubbele aanhalingstekens/100 kolommen.
-- **Generiek:** één automatisch corrigeerbare formatter + één linter, uitgevoerd tijdens pre-commit op staged bestanden.
+- **OmniRoute:** Prettier + ESLint via lint-staged (pre-commit), 2-spaces/double-quotes/100col.
+- **Algemeen:** één automatisch repareerbare formatter + één linter, uitgevoerd in pre-commit op geënsceneerde bestanden.
 
-### 2. Typen
+### 2. Soorten
 
-- **OmniRoute:** `typecheck:core` (blokkerend) + `typecheck:noimplicit:core` (adviserend) + `type-coverage`-ratchet van 92.17% + `any`-budget per bestand.
-- **Generiek:** strikte typecontrole in CI + stapsgewijs aangescherpte metriek voor typedekking + budget per bestand voor `any`/ontsnappingsmechanismen.
+- **OmniRoute:** `typecheck:core` (blokkeren) + `typecheck:noimplicit:core` (advies) + `type-coverage` ratel 92,17% + per bestand voor elk budget.
+- **Algemeen:** strikte typecheck in CI + ratcheted type-coverage metric + per bestand `any`/escape-hatch budget.
 
-### 3. Tests (intensiteit)
+### 3. Testen (intensiteit)
 
-- **OmniRoute:** 2 niet-overlappende runners (native Node + vitest), 8 shards, globale dekking van 60/60/60/60 + ratchet van ~76% + **8 minimumdrempels per module voor kritieke modules** + nachtelijke property-tests + nachtelijke **mutatietests**.
-- **Generiek:** testrunner(s) + **absolute** minimumdrempel voor dekking (tegen nuldekking) + **ratchet** voor dekking (tegen regressie) + **minimumdrempels per module voor code met een hoog risico** (tegen Goodhart) + property-based tests voor zuivere logica + nachtelijke **mutatietests** als de werkelijke maatstaf voor testkwaliteit.
+- **OmniRoute:** 2 niet-overlappende runners (Node native + vitest), 16 unit shards, wereldwijde dekking 60/60/60/60 + ratchet ~ 76% +** 8 per modulevloeren voor kritische modules** + nachtelijke eigendomstests +** mutatie testen** nachtelijk.
+- **Algemeen:** testloper(s) +** absoluut** dekkingsvloer (anti-nul) + -dekking** ratel** (anti-regressie) +** verdiepingen per module voor code met hoog risico** (anti-Goodhart) + eigendom gebaseerd voor pure logica +** mutatie testen** nightly als de echte maatstaf voor de testkwaliteit.
 
-### 4. Testbeleid (tegen manipulatie)
+### 4. Testbeleid (anti-gaming)
 
-- **OmniRoute:** `pr-test-policy` (productiecode vereist een test), `check-test-masking` (blokkeert afgezwakte assertions), `pr-evidence` (succesclaim vereist een bewijsblok), `test-discovery` (elke test wordt door een runner verzameld).
-- **Generiek:** ‘nieuwe code ⇒ nieuwe test’-gate + detector voor verwijderde assertions/tautologieën + bewijsvereiste (TDD of actuele test) + garantie dat geen enkele test buiten de globs verweesd raakt.
+- **OmniRoute:** `pr-test-policy` (prod-code vereist een test), `check-test-masking` (blokkeert verzwakte beweringen), `pr-evidence` (succesclaim vereist bewijsblok), `test-discovery` (elke test verzameld door een hardloper).
+- **Algemeen:** "nieuwe code ⇒ nieuwe test" poort + assert-removed/tautology detector + bewijsvereiste (TDD of levende test) + garandeert dat geen enkele test verweesd is buiten de klodders.
 
-### 5. Complexiteit en codegezondheid (ratchets)
+### 5. Complexiteit en codestatus (ratels)
 
-- **OmniRoute:** ESLint-waarschuwingen (3769↓), jscpd-duplicatie (5.72%↓), cyclomatische complexiteit + maximaal aantal regels (1800↓), cognitieve complexiteit met sonarjs (753↓), dode code/ongebruikte exports met knip (339↓), bestandsgrootte per bestand (bevroren, mag alleen afnemen), circulaire afhankelijkheden (aangepast Tarjan-algoritme, blokkerend).
-- **Generiek:** pas op elke gezondheidsmetriek een ratchet toe (waarschuwingen, duplicatie, cyclomatische **en** cognitieve complexiteit, dode code, bestandsgrootte, importcycli). De richting is altijd: ‘geen regressie’.
+- **OmniRoute:** ESLint-waarschuwingen (3769 ↓), jscpd-duplicatie (5,72%↓), cyclomatische + max-lines complexiteit (1800 ↓), cognitieve complexiteit sonarjs (753 ↓), dead-code/unused-exports knip (339 ↓), bestandsgrootte per bestand (bevroren, alleen verkleinen), circular-deps (aangepaste Tarjan, blokkeren).
+- **Algemeen:** ratel elke gezondheidsstatistiek (waarschuwingen, duplicatie, cyclomatisch** En** cognitieve complexiteit, dode code, bestandsgrootte, importcycli). Richting altijd "niet achteruit".
 
 ### 6. Statische beveiliging (SAST + geheimen)
 
-- **OmniRoute:** CodeQL (ratchet voor waarschuwingen = 0), gitleaks (`[extend] useDefault=true` — cruciaal!), SonarQube, aangepaste beveiligingsregels (public-creds, error-helper, route-guard-membership, route-validation).
-- **Generiek:** SAST (CodeQL/Sonar/semgrep) met een ratchet voor waarschuwingen + scanner voor geheimen met **overgenomen standaardregelset** (een aangepaste configuratie die de standaard overschrijft = blind) + projectspecifieke Hard Rule-beveiligingsgates.
+- **OmniRoute:** CodeQL (ratelwaarschuwingen = 0), gitleaks (`[extend] useDefault=true` — kritisch!), SonarQube, aangepaste beveiligingsregels (openbare creds, fouthelper, route-guard-lidmaatschap, route-validatie).
+- **Algemeen:** SAST (CodeQL/Sonar/semgrep) met waarschuwingsratel + geheimenscanner met** geërfde standaardregelset** (aangepaste configuratie die de standaard = blind overschrijft) + projectspecifieke Hard Rule-beveiligingspoorten.
 
-### 7. Softwaretoeleveringsketen (afhankelijkheden)
+### 7. Supply chain (afhankelijkheden)
 
-- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), license-checker (SPDX-toegestane lijst), lockfile-lint (HTTPS+sha512+registry), `check-deps` tegen slopsquatting (toegestane lijst + leeftijd ≥72 uur).
-- **Generiek:** SCA uit meerdere bronnen + toegestane lijst voor licenties + integriteitscontrole van het lockbestand + toegestane lijst voor afhankelijkheden met controle op leeftijd/typosquatting + updatebot met gegroepeerde updates.
+- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), licentiecontrole (SPDX toelatingslijst), lockfile-lint (HTTPS+ sha512 + register), `check-deps` anti-slopsquatting (allowlist + leeftijd ≥ 72h).
+- **Algemeen:** multi-source SCA + licentie toelatingslijst + lockfile integriteitscontrole + afhankelijkheid toelatingslijst met age/typosquatting check + gegroepeerde update bot.
 
-### 8. Softwaretoeleveringsketen (build en release)
+### 8. Supplychain (opbouw en release)
 
-- **OmniRoute:** SBOM (CycloneDX + syft), SLSA-herkomst (`--provenance`), OpenSSF Scorecard (wekelijks), workflowversteviging (zizmor: artipacked→`persist-credentials:false`, cache-poisoning, tokenmachtigingen).
-- **Generiek:** genereer een SBOM bij publicatie + ondertekende herkomst (SLSA L2+) + geplande Scorecard + verstevig alle workflows (tokens met minimale bevoegdheden, geen opgeslagen inloggegevens bij een checkout zonder pushrechten, actions vastgezet op SHA).
+- **OmniRoute:** SBOM (CycloneDX + syft), SLSA herkomst (`--provenance`), OpenSSF Scorecard (wekelijks), workflowverharding (zizmor: artipacked → `persist-credentials:false`, cache-vergiftiging, token-machtigingen).
+- **Algemeen:** SBOM genereren bij publiceren + ondertekende herkomst (SLSA L2 +) + geplande scorekaart + alle workflows versterken (tokens met minimale privileges, geen persistente inloggegevens bij niet-pusher checkout, acties vastgezet door SHA).
 
-### 9. Contracten en API
+### 9. Contracten & API
 
-- **OmniRoute:** oasdiff (breaking changes in OpenAPI), schemathesis (nachtelijke contractfuzzing), openapi-coverage (% gedocumenteerde routes, ratchet van 38.3%), openapi-security-tiers (specificatie versus route-guard).
-- **Generiek:** contractdiff voor breaking changes (oasdiff/buf) + property-based fuzzing tegen de specificatie (schemathesis) + stapsgewijs aangescherpte documentatiedekking + consistentie tussen specificatie en code.
+- **OmniRoute:** oasdiff (breaking-change OpenAPI), schemathese (contract fuzz elke nacht), openapi-dekking (% gedocumenteerde routes, ratchet 38,3%), openapi-security-tiers (spec vs route-guard).
+- **Algemeen:** break-change contract diff (oasdiff/buf) + op eigendom gebaseerde fuzz tegen de specificatie (schemathese) + ratcheted documentatiedekking + spec ↔ codeconsistentie.
 
-### 10. Documentatie en i18n (tegen veroudering)
+### 10. Documenten & i18n (antirot)
 
-- **OmniRoute:** docs-sync (gespiegelde versies), docs-counts-sync (aantallen in documentatie versus code), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ratchet van 80.1%).
-- **Generiek:** synchroniseer versies/aantallen/omgevingsvariabelen tussen documentatie en code (gate, niet vertrouwen) + valideer interne links + stapsgewijs aangescherpte i18n-dekking.
+- **OmniRoute:** docs-sync (gespiegelde versies), docs-counts-sync (nummers in documenten versus code), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ratchet 80,1%).
+- **Algemeen:** synchroniseer versions/counts/env-vars tussen documenten en code (poort, niet vertrouwen) + valideer interne links + verhoogde i18n-dekking.
 
-### 11. Anti-hallucinatie/consistentie (de zeldzame categorie)
+### 11. Anti-hallucinatie / consistentie (de zeldzame categorie)
 
-- **OmniRoute:** known-symbols (stringdispatch ⇒ bestaand symbool), provider-consistency, fetch-targets (fetch vanuit client ⇒ bestaande route), docs-symbols, db-rules (Hard Rules #2/#5), migration-numbering.
-- **Generiek:** maak voor elke ‘gedupliceerde bron van waarheid’ (register, stringdispatch, verwijzingen tussen lagen) een gate die bewijst dat beide kanten overeenkomen. Dit detecteert het verval dat typecontrole/tests niet vinden.
+- **OmniRoute:** bekende symbolen (tekenreeksverzending ⇒ levend symbool), consistentie van de provider, ophaaldoelen (client haalt ⇒ echte route op), docs-symbolen, db-regels (harde regels #2/#5), migratienummering.
+- **Algemeen:** voor elke "gedupliceerde bron van waarheid" (register, stringverzending, cross-layer referenties), een poort die bewijst dat beide kanten overeenkomen. Vangt de rotting op die typecheck/test niet doet.
 
-### 12. Veerkracht en domein (productspecifiek)
+### 12. Veerkracht & domein (productspecifiek)
 
-- **OmniRoute:** chaos (foutinjectie), heap-growth (lekken), k6 (duurtests), promptfoo+garak (LLM-red-teaming volgens de OWASP LLM Top 10), de 3 veerkrachtwetten (circuit-breaker/cooldown/lockout).
-- **Generiek:** identificeer de faalmodi van **jouw** domein en maak voor elke faalmodus een gate (zelfs als die alleen ’s nachts wordt uitgevoerd). Voor AI-apps: red-teaming tegen injecties. Voor gedistribueerde systemen: chaos- + lek- + duurtests.
+- **OmniRoute:** chaos (foutinjectie), heap-groei (lek), k6 (soak), promptfoo + garak (LLM red-team OWASP LLM Top 10), de 3 veerkrachtwetten (circuit-breaker/cooldown/lockout).
+- **Algemeen:** identificeer de faalwijzen van** jouw** domein en zorg voor elk een poort (ook al is het 's nachts). Voor AI apps: injectie rood-team. Voor gedistribueerde systemen: chaos + lek + soak.
 
 ---
 
