@@ -25,6 +25,8 @@ const { invalidateCacheControlSettingsCache } =
 const { clearCache, getCachedResponse, generateSignature } =
   await import("../../src/lib/semanticCache.ts");
 const { clearIdempotency } = await import("../../src/lib/idempotencyLayer.ts");
+const { resetCacheControlDropWarnings } =
+  await import("../../open-sse/utils/cacheControlPolicy.ts");
 const { getPendingRequests, clearPendingRequests } =
   await import("../../src/lib/usage/usageHistory.ts");
 const { clearInflight } = await import("../../open-sse/services/requestDedup.ts");
@@ -375,6 +377,7 @@ async function invokeChatCore({
   isCombo = false,
   comboStrategy = null,
   requestHeaders = {},
+  clientHeaders = new Headers({ accept, ...requestHeaders }),
   connectionId = null,
   onCredentialsRefreshed = null,
   onRequestSuccess = null,
@@ -383,6 +386,7 @@ async function invokeChatCore({
   managedLease = null,
   cachedSettings = null,
   modelTargetFormat = undefined,
+  log = noopLog(),
 }: any = {}) {
   const calls: any[] = [];
 
@@ -426,11 +430,11 @@ async function invokeChatCore({
           ? { baseUrl: "https://compatible.example/v1" }
           : {},
       },
-      log: noopLog(),
+      log,
       clientRawRequest: {
         endpoint,
         body: structuredClone(body),
-        headers: new Headers({ accept, ...requestHeaders }),
+        headers: clientHeaders,
       },
       connectionId,
       apiKeyInfo,
@@ -1920,6 +1924,81 @@ test("chatCore default translation converts Claude requests to OpenAI and strips
   assert.equal(call.body.messages[0].role, "system");
   assert.equal(JSON.stringify(call.body).includes("cache_control"), false);
 });
+for (const scenario of [
+  { name: "warns once when two client markers are dropped", markers: true, dropped: 2 },
+  {
+    name: "stays silent when the connection preserves the markers",
+    markers: true,
+    passthrough: true,
+  },
+  { name: "stays silent when the client sent no markers", markers: false },
+  {
+    name: "warns only once for repeated requests to the same provider and model",
+    markers: true,
+    dropped: 2,
+    retry: true,
+  },
+]) {
+  test(`KEA-10332: chatCore ${scenario.name}`, async () => {
+    const provider = "openai-compatible-chat-kea-10332";
+    const model = "test-model";
+    const promptText = "private fixture prompt";
+    const marker = scenario.markers ? { cache_control: { type: "ephemeral" } } : {};
+    const warnings: string[] = [];
+    const log = {
+      ...noopLog(),
+      warn(category: string, message: string) {
+        if (category === "CACHE") warnings.push(message);
+      },
+    };
+
+    resetCacheControlDropWarnings();
+    if (scenario.passthrough || scenario.retry) {
+      // With preservation enabled, the connection's format support controls what reaches upstream.
+      await settingsDb.updateSettings({ alwaysPreserveClientCache: "always" });
+    }
+
+    const options = {
+      provider,
+      model,
+      log,
+      clientHeaders: new Headers({ accept: "application/json" }),
+      credentials: {
+        apiKey: "sk-test",
+        providerSpecificData: {
+          baseUrl: "https://compatible.example/v1",
+          ...(scenario.passthrough && { cache: { cacheControlPassthrough: "openai-format" } }),
+        },
+      },
+      body: {
+        model,
+        messages: [
+          { role: "system", content: [{ type: "text", text: "prefix", ...marker }] },
+          { role: "user", content: [{ type: "text", text: promptText, ...marker }] },
+        ],
+      },
+    };
+
+    const { call, result } = await invokeChatCore(options);
+    assert.equal(result.response.status, 200);
+    assert.equal(hasCacheControl(call.body), Boolean(scenario.passthrough));
+    if (scenario.retry) {
+      const retry = await invokeChatCore(options);
+      assert.equal(retry.result.response.status, 200);
+      assert.equal(hasCacheControl(retry.call.body), false);
+    }
+    if (scenario.dropped) {
+      assert.equal(warnings.length, 1, "expected one CACHE warning per provider/model window");
+      assert.match(warnings[0], /Stripped 2 client cache_control markers/);
+      assert.ok(warnings[0].includes(`${provider}/${model}`));
+      assert.match(warnings[0], /providerSpecificData\.cache\.cacheControlPassthrough/);
+      assert.ok(!warnings[0].includes(promptText));
+    } else {
+      assert.deepEqual(warnings, []);
+    }
+  });
+}
+
 test("chatCore sets Claude tool prefix disabling, strips empty Anthropic text blocks, and cleans helper flags", async () => {
   const { call } = await invokeChatCore({
     provider: "claude",
