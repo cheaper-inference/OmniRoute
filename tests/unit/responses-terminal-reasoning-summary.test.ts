@@ -472,6 +472,19 @@ test("a named snapshot claims the anonymous run its item started", () => {
   );
 });
 
+test("a named item does not claim an anonymous run that started after its own deltas", () => {
+  // rs_a streams under its ID, then rs_b streams anonymously with the same text. The
+  // anonymous run belongs to rs_b, so the terminal snapshot must not repeat it.
+  assert.deepEqual(
+    translateReasoning([
+      reasoningDelta("A", "rs_a", 0),
+      reasoningDelta("A"),
+      completed(summaryItem("rs_a", "A"), summaryItem("rs_b", "A")),
+    ]),
+    ["A", "A"]
+  );
+});
+
 test("Claude releases held thinking before an early-EOF error", () => {
   const state = { ...initState(FORMATS.CLAUDE), requestedThinking: true };
   const toolItem = {

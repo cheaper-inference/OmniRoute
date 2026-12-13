@@ -1075,7 +1075,7 @@ function markResponsesReasoningIdentity(state, itemId: string, outputIndex: unkn
 function recordResponsesReasoningDelta(state, data, text: string) {
   const itemId = data.item_id != null ? String(data.item_id) : "";
   if (itemId || typeof data.output_index === "number") {
-    closeAnonymousReasoningRun(state);
+    closeAnonymousReasoningRun(state, { itemId, outputIndex: data.output_index });
     markResponsesReasoningIdentity(state, itemId, data.output_index);
   } else if (chargeRetained(state, text.length, { optional: true })) {
     state.anonymousReasoningDelta = (state.anonymousReasoningDelta ?? "") + text;
@@ -1085,22 +1085,40 @@ function recordResponsesReasoningDelta(state, data, text: string) {
   }
 }
 
+interface ReasoningIdentity {
+  itemId: string;
+  outputIndex: unknown;
+}
+
 interface AnonymousReasoningRuns {
   texts: string[];
+  // The named delta that closed each run, if any: only that item can start with the run.
+  owners: (ReasoningIdentity | null)[];
   next: number;
   offset: number;
 }
 
-function closeAnonymousReasoningRun(state) {
+function closeAnonymousReasoningRun(state, owner: ReasoningIdentity | null = null) {
   const text: string | undefined = state.anonymousReasoningDelta;
   if (!text) return;
   const runs: AnonymousReasoningRuns = (state.anonymousReasoningRuns ??= {
     texts: [],
+    owners: [],
     next: 0,
     offset: 0,
   });
   runs.texts.push(text);
+  runs.owners.push(owner);
   state.anonymousReasoningDelta = undefined;
+}
+
+// True when the pending run ended at a named delta of this item, so it may be the item's prefix.
+function anonymousRunStartedItem(state, itemId: string, outputIndex: unknown): boolean {
+  const runs: AnonymousReasoningRuns | undefined = state.anonymousReasoningRuns;
+  const owner = runs?.owners[runs.next];
+  if (!owner) return false;
+  if (itemId && owner.itemId === itemId) return true;
+  return typeof outputIndex === "number" && owner.outputIndex === outputIndex;
 }
 
 function consumeAnonymousReasoningRun(state, text: string): boolean {
@@ -1222,9 +1240,12 @@ function reconcileStreamedReasoningItem(
 ) {
   // Learn the other identity now in case a later snapshot rotates or omits one.
   markResponsesReasoningIdentity(state, itemId, outputIndex);
-  // An anonymous delta may have started this item; claim it so another item does not.
+  // An anonymous run that ended at this item's first named delta may be its prefix; claim
+  // it so another item does not. A run that started after that belongs to a later item.
   const text = replayableReasoning || getVisibleResponsesReasoningSummaryText(item);
-  if (text) consumeAnonymousReasoningRun(state, text);
+  if (text && anonymousRunStartedItem(state, itemId, outputIndex)) {
+    consumeAnonymousReasoningRun(state, text);
+  }
   return null;
 }
 
