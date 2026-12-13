@@ -5,8 +5,17 @@
 // came from the pinned base, not from `apk add`. apko pins every base package in /etc/apk/world
 // (openssl-4.0-libcrypto=4.0.3-r8) and `apk upgrade` honours those pins, so the stage drops them
 // first; an upgrade without that step leaves the image unchanged.
+//
+// apk.cgr.dev refused every package download for about two minutes on 2026-12-09 (Publish to
+// Docker Hub run 48321531517, both architectures; apk prints "Permission denied" for an HTTP 403)
+// although the index had loaded. The same files downloaded fine before and after, so the stage
+// retries the upgrade and the install a bounded number of times instead of failing the whole
+// publish, and still fails the build when the last attempt fails.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 
 const read = (rel) => readFileSync(new URL(`../../../${rel}`, import.meta.url), "utf8");
@@ -47,7 +56,63 @@ for (const file of ["Dockerfile", "Dockerfile.bun"]) {
     assert.ok(firstAdd > upgrade, "apk upgrade must run before the first apk add");
     assert.match(
       body,
-      /^RUN sed -i '[^']+' \/etc\/apk\/world && apk upgrade --no-cache && apk add --no-cache /m
+      /^RUN sed -i '[^']+' \/etc\/apk\/world && for attempt in 1 2 3; do apk upgrade --no-cache && apk add --no-cache [^;&|]+ && break; if \[ "\$attempt" = 3 \]; then exit 1; fi; echo "[^"]*" >&2; sleep \d+; done && /m
     );
+  });
+
+  test(`${file}: runtime-os retries apk three times and fails the build on the last failure`, (t) => {
+    const loop = /for attempt in 1 2 3; do .*?; done/.exec(stage(read(file), "runtime-os"))?.[0];
+    assert.ok(loop, "runtime-os must wrap apk upgrade and apk add in a bounded retry loop");
+    assert.match(loop, /\bsleep ([3-9]\d|[1-9]\d{2,})\b/, "wait at least 30 s between attempts");
+
+    const directory = mkdtempSync(join(tmpdir(), "omniroute-apk-retry-"));
+    t.after(() => rmSync(directory, { recursive: true, force: true }));
+    const log = join(directory, "calls.log");
+    const fake = (name, body) => {
+      writeFileSync(join(directory, name), `#!/bin/sh\n${body}\n`);
+      chmodSync(join(directory, name), 0o755);
+    };
+    // apk fails its first FAIL_TIMES calls; sleep only records that it was called.
+    fake(
+      "apk",
+      'n=$(grep -c "^apk" "$CALL_LOG" 2>/dev/null); echo "apk $1" >> "$CALL_LOG"; [ "$n" -ge "$FAIL_TIMES" ]'
+    );
+    fake("sleep", 'echo "sleep $1" >> "$CALL_LOG"');
+    const run = (failTimes) => {
+      rmSync(log, { force: true });
+      const result = spawnSync("/bin/sh", ["-c", loop], {
+        encoding: "utf8",
+        env: {
+          PATH: `${directory}:${process.env.PATH}`,
+          CALL_LOG: log,
+          FAIL_TIMES: String(failTimes),
+        },
+      });
+      const calls = readFileSync(log, "utf8").trim().split("\n");
+      return { status: result.status, calls };
+    };
+
+    const recovered = run(2);
+    assert.equal(recovered.status, 0);
+    assert.deepEqual(
+      recovered.calls.map((call) => call.split(" ")[0] + " " + call.split(" ")[1]),
+      [
+        "apk upgrade",
+        "sleep " + /sleep (\d+)/.exec(loop)[1],
+        "apk upgrade",
+        "sleep " + /sleep (\d+)/.exec(loop)[1],
+        "apk upgrade",
+        "apk add",
+      ]
+    );
+
+    const exhausted = run(99);
+    assert.equal(exhausted.status, 1);
+    assert.deepEqual(
+      exhausted.calls.filter((call) => call.startsWith("apk")),
+      ["apk upgrade", "apk upgrade", "apk upgrade"]
+    );
+    assert.equal(exhausted.calls.filter((call) => call.startsWith("sleep")).length, 2);
+    assert.ok(!exhausted.calls.at(-1).startsWith("sleep"), "no wait after the last attempt");
   });
 }

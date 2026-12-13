@@ -133,6 +133,20 @@ for (const [name, provider, userAgent, model, fields, mode] of [
   ["Claude Code on Haiku 4.5", "claude", claudeCode, haiku, { output_config: { format } }],
   ["Anthropic API key", "anthropic", "unit-test", haiku, { output_format: format }],
   [
+    "Cheaper Inference on Haiku 4.5",
+    "cheaperinference",
+    "unit-test",
+    "claude-haiku-4.5",
+    { output_config: { format } },
+  ],
+  [
+    "Cheaper Inference with the legacy output_format",
+    "cheaperinference",
+    "unit-test",
+    "claude-haiku-4.5",
+    { output_format: format },
+  ],
+  [
     "Claude Code with automatic thinking",
     "claude",
     claudeCode,
