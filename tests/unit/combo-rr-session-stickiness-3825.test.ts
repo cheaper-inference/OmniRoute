@@ -175,3 +175,17 @@ test("opting out of stickiness immediately clears a new round-robin binding", as
   assert.equal(binding().connectionId, null);
   assert.deepEqual(served, ["codex/m-a", "codex/m-b"]);
 });
+
+test("one prompt can keep different models on the same account in two combos", async () => {
+  const alpha = sharedConnectionCombo("rr-shared-alpha");
+  const beta = sharedConnectionCombo("rr-shared-beta");
+  await dispatchConnection(beta, "warm up");
+  const served: string[] = [];
+  for (const combo of [alpha, beta, beta, alpha]) {
+    assert.equal(await dispatchConnection(combo, "same prompt", served), "conn-A");
+  }
+  const prompt = [{ role: "user", content: "same prompt" }];
+  assert.equal(stick.peekSessionStickinessBinding(prompt, alpha.name).modelStr, "codex/m-a");
+  assert.equal(stick.peekSessionStickinessBinding(prompt, beta.name).modelStr, "codex/m-b");
+  assert.deepEqual(served, ["codex/m-a", "codex/m-b", "codex/m-b", "codex/m-a"]);
+});
