@@ -1,6 +1,6 @@
 import { admitProject } from "./projectActivity.ts";
 import { workspaceFingerprint } from "./projectFingerprint.ts";
-import { checkoutRoot, git, run } from "./projectProcess.ts";
+import { assertCheckoutRoot, git, run } from "./projectProcess.ts";
 import { createHash } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { basename, isAbsolute, join } from "node:path";
@@ -51,8 +51,7 @@ export function workerGrant(
   now: number
 ): RunnerGrant {
   const root = realpathSync(directory);
-  const repo = checkoutRoot(root);
-  if (realpathSync(repo) !== root) throw new Error("Start at the project root");
+  assertCheckoutRoot(root);
   checkOptions(options);
   const controller = options.controller;
   return grantSchema.parse({

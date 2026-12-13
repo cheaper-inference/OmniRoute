@@ -7,6 +7,24 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { buildSafeCliLaunchEnv } from "../../../../bin/cli/launch-env.mjs";
 import { run } from "../../../../src/lib/jobRegistry/projectProcess.ts";
+import { workerGrant } from "../../../../src/lib/jobRegistry/projectWorker.ts";
+
+test("the worker grants only the checkout root even when its path has spaces or Unicode", (t) => {
+  const folder = mkdtempSync(join(tmpdir(), "worker root "));
+  t.after(() => rmSync(folder, { force: true, recursive: true }));
+  // A trailing space is part of a legal POSIX directory name.
+  const repo = join(folder, process.platform === "win32" ? "Local پروژه" : "Local پروژه ");
+  const nested = join(repo, "nested");
+  mkdirSync(nested, { recursive: true });
+  assert.equal(spawnSync("git", ["init", "-q"], { cwd: repo }).status, 0);
+  const grant = (path: string) => workerGrant(path, "a".repeat(32), {}, Date.now());
+  assert.equal(grant(repo).label, "Local پروژه");
+  assert.throws(() => grant(nested), /Start at the project root/);
+  assert.throws(() => grant(join(repo, ".git")), /Invalid Git checkout/);
+  const bare = join(folder, "bare");
+  assert.equal(spawnSync("git", ["init", "--bare", "-q", bare]).status, 0);
+  assert.throws(() => grant(bare), /Invalid Git checkout/);
+});
 
 test("the local Claude controller checks without a task, rebinds every step and blocks an over-cap follow-up", async (t) => {
   const folder = mkdtempSync(join(tmpdir(), "controller فارسی "));

@@ -13,17 +13,24 @@ const gitArgs = (args: string[]) => [
   ...args,
 ];
 
-export function checkoutRoot(cwd: string) {
-  const result = spawnSync("git", gitArgs(["rev-parse", "--show-toplevel"]), {
-    cwd,
-    env: env(),
-    windowsHide: true,
-    encoding: "utf8",
-    timeout: 5000,
-    killSignal: "SIGKILL",
-  });
-  if (result.status !== 0) throw new Error("Invalid Git checkout");
-  return result.stdout.trim();
+export function assertCheckoutRoot(cwd: string) {
+  const result = spawnSync(
+    "git",
+    gitArgs(["rev-parse", "--is-inside-work-tree", "--show-prefix"]),
+    {
+      cwd,
+      env: env(),
+      windowsHide: true,
+      encoding: "utf8",
+      timeout: 5000,
+      killSignal: "SIGKILL",
+    }
+  );
+  // Git and Node can spell the same Windows path differently. Only a worktree
+  // root has both a positive membership check and an empty relative prefix.
+  const output = result.stdout?.replace(/\r\n/g, "\n");
+  if (result.status !== 0 || !output?.startsWith("true\n")) throw new Error("Invalid Git checkout");
+  if (output !== "true\n\n") throw new Error("Start at the project root");
 }
 
 function stop(child: ChildProcess) {
