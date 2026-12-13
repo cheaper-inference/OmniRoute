@@ -14,26 +14,13 @@
  * default cost cap / sample. There is NO safe default that calls a real model — the CLI errors
  * if --answer-model / --judge-model / --provider are missing, so a bare run never spends money.
  */
-import { z } from "zod";
 import { runEval } from "../../open-sse/services/compression/eval/runner.ts";
 import { createExecutorModelClient } from "../../open-sse/services/compression/eval/executorModelClient.ts";
 import { formatReport } from "../../open-sse/services/compression/eval/report.ts";
 import { SEED_CORPUS } from "../../open-sse/services/compression/eval/seedCorpus.ts";
 import { getDefaultCompressionConfig } from "../../open-sse/services/compression/stats.ts";
-import {
-  ENGINE_IDS,
-  type CompressionConfig,
-  type CompressionPipelineStep,
-} from "../../open-sse/services/compression/types.ts";
-
-const stackedPipelineSchema = z.array(
-  z.strictObject({
-    engine: z.custom<CompressionPipelineStep["engine"]>(
-      (value) => typeof value === "string" && ENGINE_IDS.includes(value)
-    ),
-    config: z.record(z.string(), z.unknown()).optional(),
-  })
-);
+import type { CompressionConfig } from "../../open-sse/services/compression/types.ts";
+import { parseStackedPipelineArg } from "./stackedPipelineArg.ts";
 
 function flag(name: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`);
@@ -55,8 +42,7 @@ async function main(): Promise<void> {
   const explicitPipeline = process.argv.includes("--stacked-pipeline");
   if (explicitPipeline) {
     try {
-      const rawPipeline: unknown = JSON.parse(flag("stacked-pipeline") ?? "");
-      const pipeline = stackedPipelineSchema.parse(rawPipeline);
+      const pipeline = parseStackedPipelineArg(flag("stacked-pipeline") ?? "");
       config.defaultMode = "stacked";
       config.stackedPipeline = pipeline;
       // The selector requires at least one enabled engine for a legacy stacked plan.
@@ -65,8 +51,8 @@ async function main(): Promise<void> {
       );
     } catch {
       console.error(
-        "eval:compression --stacked-pipeline requires a JSON array of steps with a known engine " +
-          "and an optional config object."
+        "eval:compression --stacked-pipeline requires a JSON array of steps with a known engine, " +
+          "an optional intensity and an optional config object."
       );
       process.exitCode = 2;
       return;
