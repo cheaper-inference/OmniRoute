@@ -23,6 +23,7 @@ import {
   requireChatGptWebCodexRoute,
 } from "../../open-sse/executors/chatgpt-web-codex/models.ts";
 import {
+  connectionRuntimePaths,
   ensureConnectionStorageState,
   readConnectionStorageState,
 } from "../../open-sse/executors/chatgpt-web-codex/storageState.ts";
@@ -468,6 +469,12 @@ test("tunnel status is ready only when the process is running and healthy", () =
       .ok,
     false
   );
+});
+
+test("tool broker uses a Windows named pipe endpoint on Windows", () => {
+  const paths = connectionRuntimePaths("synthetic-connection", "win32");
+  assert.match(paths.brokerSocketPath, /^\\\\\\.\\pipe\\codex-chatgpt-web-[a-f0-9]{20}$/);
+  assert.doesNotMatch(paths.brokerSocketPath, /turn-broker\\.sock$/);
 });
 
 test("tunnel runtime status and stop use only flags accepted by alias commands", () => {
