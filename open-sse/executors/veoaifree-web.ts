@@ -299,11 +299,31 @@ async function fetchSession(
   return response;
 }
 
+/**
+ * Fetch and read the whole text body under one timeout and the caller's abort signal.
+ * fetchWithTimeout stops guarding once the headers arrive, so a body that stalls after
+ * that would hang on res.text() with nothing left to abort it.
+ */
+async function fetchSessionText(
+  context: VeoSessionContext,
+  url: string,
+  init: RequestInit = {}
+): Promise<{ status: number; ok: boolean; text: string }> {
+  throwIfAborted(context.signal);
+  const timeout = withTimeout(context.signal);
+  try {
+    const res = await fetch(url, { ...init, signal: timeout.signal });
+    updateSessionCookies(context, res);
+    return { status: res.status, ok: res.ok, text: await res.text() };
+  } finally {
+    timeout.cleanup();
+  }
+}
+
 async function fetchNonce(context: VeoSessionContext): Promise<string> {
-  const res = await fetchSession(context, BASE_URL, {
+  const { text: html } = await fetchSessionText(context, BASE_URL, {
     headers: buildRequestHeaders(context),
   });
-  const html = await res.text();
   const match = html.match(/nonce":"([a-f0-9]+)"/);
   if (!match) throw new Error("Failed to extract CSRF nonce from veoaifree.com");
   return match[1];
@@ -321,7 +341,7 @@ async function postAjax(
   params: Record<string, string>
 ): Promise<AjaxResponse> {
   const body = new URLSearchParams({ action: "veo_video_generator", nonce, ...params });
-  const res = await fetchSession(context, AJAX_URL, {
+  return fetchSessionText(context, AJAX_URL, {
     method: "POST",
     headers: buildRequestHeaders(context, {
       contentType: "application/x-www-form-urlencoded",
@@ -329,13 +349,9 @@ async function postAjax(
     }),
     body: body.toString(),
   });
-  return { status: res.status, ok: res.ok, text: await res.text() };
 }
 
-function classifyAjaxFailure(
-  ajax: AjaxResponse,
-  actionLabel: string
-): Response | null {
+function classifyAjaxFailure(ajax: AjaxResponse, actionLabel: string): Response | null {
   const trimmed = ajax.text.trim();
   if (ajax.status === 401 || ajax.status === 403 || trimmed === "-1") {
     return errResp(
