@@ -34,11 +34,12 @@ export function registerFork(program) {
     cmd
       .requiredOption("--profile <name>", t("fork.profile"))
       .requiredOption("--model <id>", t("fork.model"))
+      .option("--resume <uuid>", t("fork.resume"))
+      .option("--resume-session-at <uuid>", t("fork.resumeAt"))
+      .option("--handoff <path>", t("fork.handoff"))
       .option("--confirm <code>", t("fork.confirm"));
-  launchOptions(fork.command("chat").description(t("fork.chat")))
-    .requiredOption("--handoff <path>", t("fork.handoff"))
-    .action((_opts, cmd) => run(cmd));
-  launchOptions(fork.command("launch <name>").description(t("fork.launch")))
-    .option("--handoff <path>", t("fork.handoff"))
-    .action((name, _opts, cmd) => run(cmd, name));
+  launchOptions(fork.command("chat").description(t("fork.chat"))).action((_opts, cmd) => run(cmd));
+  launchOptions(fork.command("launch <name>").description(t("fork.launch"))).action(
+    (name, _opts, cmd) => run(cmd, name)
+  );
 }

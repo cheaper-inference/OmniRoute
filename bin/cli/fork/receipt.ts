@@ -1,11 +1,11 @@
-import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 import { resolveDataDir } from "../data-dir.mjs";
 import { writePrivateFileAtomic } from "../private-file.mjs";
 import { canonicalPath, check, digest, repository, safeName, under } from "./git.ts";
-import { selection } from "./transfer.ts";
+import { withClaim, type Phase } from "./claim.ts";
+import { selection, publication } from "./transfer.ts";
 
 export type Options = {
   cwd: string;
@@ -29,6 +29,7 @@ const schema = z.strictObject({
     .optional(),
   phase: z.enum(["checkout", "transfer", "ready"]),
   items: selection,
+  publishing: publication.optional(),
   lastVerified: snapshot.nullable(),
 });
 export type Receipt = z.infer<typeof schema>;
@@ -39,8 +40,8 @@ export function context(options: Options) {
   const dataDir = canonicalPath(options.dataDir ?? resolveDataDir());
   check(!under(source.root, dataDir), "storage");
   const owner = digest([source.root, source.identity]);
-  const folder = canonicalPath(join(dataDir, "worktree-forks", owner));
-  const activity = canonicalPath(join(dataDir, "desktop-activity"));
+  const folder = join(dataDir, "worktree-forks", owner);
+  const activity = join(dataDir, "desktop-activity");
   const file = join(folder, name + ".json");
   function verifyStorage() {
     for (const path of [folder, activity, file]) {
@@ -72,23 +73,12 @@ export function context(options: Options) {
       verifyStorage();
       writePrivateFileAtomic(file, JSON.stringify(schema.parse(receipt)) + "\n");
     },
-    transition<T>(operation: () => T): T {
+    transition<T>(operation: (mark: (phase: Phase) => void) => T): T {
       verifyStorage();
       mkdirSync(activity, { recursive: true, mode: 0o700 });
       mkdirSync(folder, { recursive: true, mode: 0o700 });
-      const marker = join(activity, randomUUID() + ".worktree");
-      writeFileSync(marker, "", { flag: "wx", mode: 0o600 });
-      try {
-        const lease = file + ".lock";
-        writeFileSync(lease, String(process.pid), { flag: "wx", mode: 0o600 });
-        try {
-          return operation();
-        } finally {
-          unlinkSync(lease);
-        }
-      } finally {
-        unlinkSync(marker);
-      }
+      verifyStorage();
+      return withClaim({ folder, activity, dataDir, file, owner, name }, operation);
     },
   };
 }

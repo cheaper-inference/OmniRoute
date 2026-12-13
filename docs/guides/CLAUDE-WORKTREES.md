@@ -4,7 +4,7 @@ title: "Fork a chat or start a separate Git worktree"
 
 # Fork a chat or start a separate Git worktree
 
-Use `omniroute fork chat` to open a **new Claude Code session** with an excerpt you approved. This works in any folder. Choose `omniroute fork worktree` when you also want a separate Git checkout. Both commands run on the computer where you start them. A remote gateway has no control over local Git operations.
+Use `omniroute fork chat` to fork a verified local Claude Code conversation or start a new session from an excerpt you approved. This works in any folder. Choose `omniroute fork worktree` when you also want a separate Git checkout. Both commands run on the computer where you start them. A remote gateway has no control over local Git operations.
 
 ## Install and check
 
@@ -53,6 +53,19 @@ omniroute fork launch notes --profile review --model cx/your-enabled-model --con
 
 The launcher checks the saved checkout again and starts Claude Code there. It uses a new session ID and the selected profile. Project and local settings are excluded via `--setting-sources user`. No second worktree is created. A checkout you later edit or commit in will show `changed`. Inspect it yourself before opening it through your usual launcher.
 
+## Fork a verified local Claude session
+
+Run the preview from the original workspace with the same Claude profile. Use the Claude session UUID and, for an earlier point, the UUID of a completed assistant message on that conversation’s current branch. Omitting `--resume-session-at` selects the latest turn, which must be complete.
+
+```sh
+omniroute fork chat --profile review --model cx/your-enabled-model --resume SESSION_UUID --resume-session-at MESSAGE_UUID
+omniroute fork chat --profile review --model cx/your-enabled-model --resume SESSION_UUID --resume-session-at MESSAGE_UUID --confirm CHAT_CODE
+```
+
+Review the parent ID, message boundary, model, gateway and working directory before confirming. You can use the same options with `fork launch notes` to open the child in the verified checkout. Claude Code receives `--resume`, `--fork-session` and a fresh session ID. The launcher opens the selected local transcript read-only under the profile’s `projects` directory. It verifies the workspace, message ancestry, file identity and contents again at launch. It never rewrites Claude history.
+
+The earlier-point check used Claude Code 2.1.346 with a synthetic conversation and a loopback provider. Other versions must advertise the point selector to use it. A client with only the basic fork options can fork a complete current turn. If the launcher cannot verify a local transcript, a completed turn or client support, it stops. Unfamiliar history formats, linked files and transcripts over 32 MiB require an approved excerpt. Use the new-session handoff below for those cases and for Playground conversations. A Playground thread ID cannot select a Claude session.
+
 ## Fork chat with an approved excerpt
 
 Create a private UTF-8 JSON file outside the repository. Include only visible user and assistant text through the chosen turn. The last turn ID must match `anchorId`. Keep each ID unique using letters, numbers, underscores and hyphens. Review the actual text before confirming. Leave out credentials, hidden reasoning and anything you would not send to the selected model.
@@ -89,6 +102,6 @@ omniroute fork restore notes
 
 An interrupted checkout stays `incomplete` with the last verified snapshot where available. Close any program holding a file lock and retry restore from the same source. Restore checks the reserved directory and Git registration before filling missing tracked files and retrying the approved transfer. If setup stops before registration, the saved directory identity must still match. During registration Git temporarily locks the worktree with an ownership marker. Leave this Git lock in place for restore. If the source moved, use the branch and commit from status to return to the approved revision first. A missing ownership record, changed HEAD, conflicting edit or changed selected file stops recovery. Inspect the files with Git. No launch occurs during recovery.
 
-Private receipts live under `DATA_DIR/worktree-forks/<source-id>/` in the OmniRoute data directory. They contain local paths, revision and file fingerprints. The launcher keeps no copy of the excerpt. During setup and recovery, a per-name lock records the process ID and an empty `DATA_DIR/desktop-activity/*.worktree` file signals active work. After a hard crash, verify that no matching operation is running before removing an orphaned receipt lock or activity marker. Leave Git's locks to Git.
+Private receipts live under `DATA_DIR/worktree-forks/<source-id>/` in the OmniRoute data directory. They contain local paths, revision and file fingerprints. The launcher keeps no copy of the excerpt. During setup and recovery, a private record under `DATA_DIR/desktop-activity/worktree-<operation>/` identifies the owner, generation and current phase. A retry reclaims only the matching record of a confirmed dead owner. If setup stopped before reserving a destination, preview the worktree again. Otherwise run `fork status` and use `fork restore` for an incomplete checkout. A changed staging file stays in the checkout for review. For an unreadable record, a reused process ID, an older receipt lock or an empty `*.worktree` marker, verify the owner has stopped, review permissions and compare `git worktree list` with the receipt before moving any obsolete marker aside. Leave Git's locks to Git.
 
 To stop using this feature, use your normal launcher. Check `git worktree list` and `git -C "../your checkout" status` before cleanup. Save your work. Remove only a clean, owned checkout with `git worktree remove "../your checkout"` from the source. Keep the branch if it contains work you need. Once removal succeeds you may remove its matching receipt to reuse the name. OmniRoute never removes the worktree for you.

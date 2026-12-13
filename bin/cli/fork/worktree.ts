@@ -11,13 +11,12 @@ import {
   under,
 } from "./git.ts";
 import { context, type Context, type Options, type Receipt } from "./receipt.ts";
-import { changes, transfer, verifyFiles } from "./transfer.ts";
+import { changes, recoverPublication, transfer, verifyFiles } from "./transfer.ts";
 
-import { fingerprint, reserve, registerCheckout, type RegistrationPhase } from "./reservation.ts";
+import type { Phase } from "./claim.ts";
+import { fingerprint, reserve, registerCheckout } from "./reservation.ts";
 
-type Progress = (
-  phase: RegistrationPhase | "publish" | "setup" | "checkout" | "transfer" | "verify" | "restore"
-) => void;
+type Progress = (phase: Phase) => void;
 
 function plan(options: Options, ctx: Context) {
   const { source, name } = ctx;
@@ -93,7 +92,14 @@ function finish(ctx: Context, receipt: Receipt, progress?: Progress) {
   if (receipt.items.length) {
     progress?.("transfer");
     verifyIndex(ctx, receipt);
-    transfer(ctx.source.root, receipt.destination, receipt.items, () => progress?.("publish"));
+    if (receipt.publishing)
+      recoverPublication(receipt.destination, receipt.items, receipt.publishing);
+    transfer(ctx.source.root, receipt.destination, receipt.items, (publishing) => {
+      receipt.publishing = publishing;
+      ctx.save(receipt);
+      progress?.("publish");
+    });
+    delete receipt.publishing;
   }
   progress?.("verify");
   const snapshot = verifyIndex(ctx, receipt);
@@ -104,9 +110,13 @@ function finish(ctx: Context, receipt: Receipt, progress?: Progress) {
   return summary(receipt, "ready");
 }
 
-export function createWorktree(options: Options, confirmation: string, progress?: Progress) {
+export function createWorktree(options: Options, confirmation: string, report?: Progress) {
   const initial = context(options);
-  return initial.transition(() => {
+  return initial.transition((mark) => {
+    const progress: Progress = (phase) => {
+      mark(phase);
+      report?.(phase);
+    };
     progress?.("setup");
     const ctx = context(options);
     const { preview, items, parent } = plan(options, ctx);
@@ -130,9 +140,13 @@ export function createWorktree(options: Options, confirmation: string, progress?
   });
 }
 
-export function restoreWorktree(options: Options, progress?: Progress) {
+export function restoreWorktree(options: Options, report?: Progress) {
   const ctx = context(options);
-  return ctx.transition(() => {
+  return ctx.transition((mark) => {
+    const progress: Progress = (phase) => {
+      mark(phase);
+      report?.(phase);
+    };
     progress?.("restore");
     const receipt = ctx.load();
     check(receipt.phase !== "ready" && (receipt.targetOwner || receipt.reservation), "receipt");

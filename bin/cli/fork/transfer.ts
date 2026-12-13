@@ -16,7 +16,7 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { z } from "zod";
-import { check, diffOptions, git, gitBytes, rows, stats, type Stats } from "./git.ts";
+import { check, diffOptions, digest, git, gitBytes, rows, stats, type Stats } from "./git.ts";
 
 const MAX_BYTES = 16 * 1024 * 1024;
 const blocked =
@@ -38,7 +38,15 @@ export const selection = z
   .max(32);
 type Selected = z.infer<typeof selection>[number];
 
-function inspectedPath(root: string, path: string) {
+export const publication = z.strictObject({
+  index: z.int().min(0).max(31),
+  generation: z.uuidv4(),
+  identity: z.string().regex(/^[0-9a-f]{64}$/),
+});
+type Publication = z.infer<typeof publication>;
+type Ready = (publication: Publication) => void;
+
+function inspectedPath(root: string, path: string, publishing = false) {
   const parts = path.split("/");
   check(
     parts.every(
@@ -52,7 +60,7 @@ function inspectedPath(root: string, path: string) {
     const info = lstatSync(current, { throwIfNoEntry: false });
     if (!info) continue;
     if (i === parts.length - 1)
-      check(info.isFile() && info.nlink === 1 && info.size <= MAX_BYTES, "file");
+      check(info.isFile() && info.nlink <= (publishing ? 2 : 1) && info.size <= MAX_BYTES, "file");
     else
       check(
         info.isDirectory() && !lstatSync(join(current, ".git"), { throwIfNoEntry: false }),
@@ -189,18 +197,67 @@ function snapshot(root: string, path: string) {
   return data ? data.hash + ":" + data.executable : null;
 }
 
+function fileIdentity(info: { dev: bigint; ino: bigint; birthtimeNs: bigint }) {
+  return digest([String(info.dev), String(info.ino), String(info.birthtimeNs)]);
+}
+
+// Only the exact staging file recorded before publication is disposable. A
+// crash after link() may leave a second name for the newly published file.
+export function recoverPublication(target: string, items: Selected[], pending: Publication) {
+  const item = items[pending.index];
+  check(item?.hash, "receipt");
+  const file = inspectedPath(target, item.path, true);
+  const temporary = join(dirname(file), ".omni-" + pending.generation + ".tmp");
+  const info = lstatSync(temporary, { bigint: true, throwIfNoEntry: false });
+  if (!info) return;
+  check(info.isFile() && fileIdentity(info) === pending.identity, "review");
+  if (info.nlink !== 1n) {
+    const published = lstatSync(file, { bigint: true, throwIfNoEntry: false });
+    check(
+      item.kind === "new" &&
+        info.nlink === 2n &&
+        published &&
+        fileIdentity(published) === pending.identity,
+      "review"
+    );
+  }
+  const fd = openSync(temporary, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const current = fstatSync(fd, { bigint: true });
+    check(
+      fileIdentity(current) === pending.identity && current.size === BigInt(item.bytes),
+      "review"
+    );
+    check(createHash("sha256").update(readFileSync(fd)).digest("hex") === item.hash, "review");
+  } finally {
+    closeSync(fd);
+  }
+  const final = lstatSync(temporary, { bigint: true });
+  check(
+    fileIdentity(final) === pending.identity &&
+      final.mtimeNs === info.mtimeNs &&
+      final.ctimeNs === info.ctimeNs &&
+      final.nlink === info.nlink &&
+      final.size === info.size,
+    "review"
+  );
+  unlinkSync(temporary);
+}
+
 function publish(
   target: string,
   item: Selected,
   buffer: Buffer,
   expected: string | null,
-  ready?: () => void
+  index: number,
+  ready?: Ready
 ) {
   const file = inspectedPath(target, item.path);
   const create = item.kind === "new";
   check(create === (expected === null), "changed");
   if (create) mkdirSync(dirname(file), { recursive: true });
-  const temporary = join(dirname(file), ".omni-" + randomUUID() + ".tmp");
+  const generation = randomUUID();
+  const temporary = join(dirname(file), ".omni-" + generation + ".tmp");
   const fd = openSync(temporary, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL, 0o600);
   const owned = fstatSync(fd, { bigint: true });
   try {
@@ -211,7 +268,7 @@ function publish(
     } finally {
       closeSync(fd);
     }
-    ready?.();
+    ready?.({ index, generation, identity: fileIdentity(owned) });
     const prepared = lstatSync(temporary, { bigint: true });
     check(
       prepared.dev === owned.dev &&
@@ -230,7 +287,7 @@ function publish(
   }
 }
 
-export function transfer(source: string, target: string, items: Selected[], ready?: () => void) {
+export function transfer(source: string, target: string, items: Selected[], ready?: Ready) {
   const previous = items.map((item) => snapshot(target, item.path));
   verifyFiles(target, items, true);
   for (const [index, item] of items.entries()) {
@@ -244,7 +301,7 @@ export function transfer(source: string, target: string, items: Selected[], read
         "changed"
       );
       unlinkSync(inspectedPath(target, item.path));
-    } else publish(target, item, data.buffer, previous[index], ready);
+    } else publish(target, item, data.buffer, previous[index], index, ready);
   }
   verifyFiles(target, items);
 }
