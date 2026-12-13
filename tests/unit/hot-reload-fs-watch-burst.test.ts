@@ -55,7 +55,8 @@ test("a burst of watcher events causes only a few settings reads", async () => {
   let settingsReads = 0;
   const realPrepare = db.prepare.bind(db);
   db.prepare = ((sql: string) => {
-    if (sql.startsWith("SELECT key, value FROM key_value WHERE namespace = 'settings'")) {
+    // getSettings reads the settings and databaseSettings namespaces in one query.
+    if (/FROM key_value WHERE namespace (= 'settings'|IN \('settings')/.test(sql)) {
       settingsReads += 1;
     }
     return realPrepare(sql);
