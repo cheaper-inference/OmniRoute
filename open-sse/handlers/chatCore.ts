@@ -27,6 +27,7 @@ import {
 } from "./chatCore/openAICompatibleTools.ts";
 import {
   buildFailureUsageRecord,
+  reportedFailureUsage,
   readCpaAuthIndex,
   type FailureUsageAggregate,
 } from "./chatCore/failureUsage.ts";
@@ -742,7 +743,7 @@ async function handleChatCoreInner({
     aggregate?: FailureUsageAggregate | null,
     servedModel?: string
   ) => {
-    recordFailedRoleUsage(aggregate, statusCode);
+    recordFailedRoleUsage(reportedFailureUsage(aggregate), statusCode);
     saveRequestUsage(
       buildFailureUsageRecord({
         provider,

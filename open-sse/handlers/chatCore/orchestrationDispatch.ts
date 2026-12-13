@@ -51,8 +51,11 @@ export function dispatchOrchestrationProvider<T>(
   execute: () => Promise<T>
 ): Promise<T> {
   if (!orchestrationRequestActive()) return execute();
-  const { provider, model, connectionId } = target;
+  const { provider, connectionId } = target;
   const body = record(target.body);
+  // Payload rules can change the model before the adapter starts. A later
+  // observed send still reprices the reservation if the adapter rewrites it.
+  const model = typeof body.model === "string" && body.model.trim() ? body.model : target.model;
   const serviceTierFor = (destination: Pick<typeof target, "provider" | "model">) => {
     const sameProvider = destination.provider === provider;
     return (
