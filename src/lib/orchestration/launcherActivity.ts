@@ -131,6 +131,14 @@ function acquireClaim(dir: string) {
   return () => releaseClaim(dir, marker);
 }
 
+function mergeDenials(prior: LauncherActivity | undefined, next: LauncherActivity) {
+  next.denials = denialCount(prior, next);
+  if (next.status === "blocked" && next.reason === "denied") {
+    next.action ??= prior?.action;
+    next.completedSteps ??= prior?.completedSteps;
+  }
+}
+
 // The launcher supplies the owner only after the operator has linked a local
 // inbox. Contention fails explicitly so a producer can retain pending results.
 export function publishLauncherActivity(dataDir: string, owner: string, input: unknown): void {
@@ -144,11 +152,7 @@ export function publishLauncherActivity(dataDir: string, owner: string, input: u
     const prior = events.find((row) => row.runId === next.runId);
     if (prior && prior.scheduled !== next.scheduled) throw new Error("Conflicting activity source");
     if (prior && !canAdvance(prior, next)) return;
-    next.denials = denialCount(prior, next);
-    if (next.status === "blocked" && next.reason === "denied") {
-      next.action ??= prior?.action;
-      next.completedSteps ??= prior?.completedSteps;
-    }
+    mergeDenials(prior, next);
     const updated = [next, ...events.filter((row) => row.runId !== next.runId)];
     if (updated.length > 256) {
       const index = updated.findLastIndex((row) => !isOutstanding(row));

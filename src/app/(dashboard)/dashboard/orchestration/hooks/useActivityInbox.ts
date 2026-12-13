@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import {
   activityAudienceSchema,
   activityResponseSchema,
@@ -33,14 +33,70 @@ interface Feed {
   unavailable: boolean;
 }
 
-export function useActivityInbox() {
-  const [feed, setFeed] = useState<Feed>(() => ({
-    inbox: blankInbox(""),
-    local: false,
-    unavailable: false,
-  }));
-  const { inbox, local } = feed;
+function useInboxStorage(inbox: Inbox, local: boolean, setFeed: Dispatch<SetStateAction<Feed>>) {
   const [storageError, setStorageError] = useState(false);
+
+  // A second tab may already have seen the resolution. Never overwrite its
+  // newer local generation with an earlier poll or a stale mark-read click.
+  const syncNewer = useCallback(
+    (saved: Inbox) => {
+      setFeed((previous) => {
+        const current = previous.inbox;
+        if (
+          !previous.local ||
+          current.owner !== saved.owner ||
+          (saved.generation ?? 0) <= (current.generation ?? 0)
+        )
+          return previous;
+        const merged = applyActivities(
+          saved,
+          current.items.filter((row) => row.source !== "launcher")
+        );
+        return { ...previous, inbox: { ...merged, notices: 0 } };
+      });
+    },
+    [setFeed]
+  );
+
+  useEffect(() => {
+    if (!local || !inbox.owner) return;
+    function receive(event: StorageEvent) {
+      if (event.key === storageKey(inbox.owner, local) && event.newValue)
+        syncNewer(parseInbox(inbox.owner, event.newValue));
+    }
+    window.addEventListener("storage", receive);
+    return () => window.removeEventListener("storage", receive);
+  }, [inbox.owner, local, syncNewer]);
+
+  useEffect(() => {
+    if (!inbox.owner) return;
+    try {
+      const key = storageKey(inbox.owner, local);
+      if (local) {
+        const saved = restore(inbox.owner, local);
+        if ((saved.generation ?? 0) > (inbox.generation ?? 0)) {
+          queueMicrotask(() => syncNewer(saved));
+          return;
+        }
+      }
+      window.localStorage.setItem(key, serializeInbox(inbox));
+    } catch {
+      // Quota and restricted storage leave the current session fully usable.
+      queueMicrotask(() => setStorageError(true));
+    }
+  }, [inbox, local, syncNewer]);
+
+  return storageError;
+}
+
+function initialFeed(): Feed {
+  return { inbox: blankInbox(""), local: false, unavailable: false };
+}
+
+export function useActivityInbox() {
+  const [feed, setFeed] = useState<Feed>(initialFeed);
+  const { inbox, local } = feed;
+  const storageError = useInboxStorage(inbox, local, setFeed);
 
   useEffect(() => {
     if (!inbox.notices) return;
@@ -87,53 +143,6 @@ export function useActivityInbox() {
       return { inbox: next, local, unavailable };
     });
   }, []);
-
-  // A second tab may already have seen the resolution. Never overwrite its
-  // newer local generation with an earlier poll or a stale mark-read click.
-  const syncNewer = useCallback((saved: Inbox) => {
-    setFeed((previous) => {
-      const current = previous.inbox;
-      if (
-        !previous.local ||
-        current.owner !== saved.owner ||
-        (saved.generation ?? 0) <= (current.generation ?? 0)
-      )
-        return previous;
-      const merged = applyActivities(
-        saved,
-        current.items.filter((row) => row.source !== "launcher")
-      );
-      return { ...previous, inbox: { ...merged, notices: 0 } };
-    });
-  }, []);
-
-  useEffect(() => {
-    if (!local || !inbox.owner) return;
-    function receive(event: StorageEvent) {
-      if (event.key === storageKey(inbox.owner, local) && event.newValue)
-        syncNewer(parseInbox(inbox.owner, event.newValue));
-    }
-    window.addEventListener("storage", receive);
-    return () => window.removeEventListener("storage", receive);
-  }, [inbox.owner, local, syncNewer]);
-
-  useEffect(() => {
-    if (!inbox.owner) return;
-    try {
-      const key = storageKey(inbox.owner, local);
-      if (local) {
-        const saved = restore(inbox.owner, local);
-        if ((saved.generation ?? 0) > (inbox.generation ?? 0)) {
-          queueMicrotask(() => syncNewer(saved));
-          return;
-        }
-      }
-      window.localStorage.setItem(key, serializeInbox(inbox));
-    } catch {
-      // Quota and restricted storage leave the current session fully usable.
-      queueMicrotask(() => setStorageError(true));
-    }
-  }, [inbox, local, syncNewer]);
 
   const onChange = useCallback(
     (next: Inbox) => {

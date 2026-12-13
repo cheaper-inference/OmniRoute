@@ -127,16 +127,25 @@ function RunEvidence({ item }: { item: ActivityItem }) {
   );
 }
 
-export function ActivityDetails({ item, localOwner }: { item: ActivityItem; localOwner?: string }) {
-  const t = useTranslations("orchestration.inbox");
-  const { status, reason, action, completedSteps, denials, source, result } = item;
-  const stopped = ["blocked", "interrupted", "failed", "skipped"].includes(displayStatus(item));
+type DetailProps = { item: ActivityItem; localOwner?: string };
+
+function ActivityEvidence({ item, localOwner }: DetailProps) {
+  const { source, result } = item;
   const canInspect =
     localOwner &&
     source === "launcher" &&
     item.scheduled &&
     result?.evidenceId === item.runId &&
     evidenceId.safeParse(item.runId).success;
+  if (canInspect)
+    return <RunEvidence key={[localOwner, item.runId, item.revision].join(":")} item={item} />;
+  return result ? <ResultDetails result={result} /> : null;
+}
+
+export function ActivityDetails({ item, localOwner }: DetailProps) {
+  const t = useTranslations("orchestration.inbox");
+  const { status, reason, action, completedSteps, denials, source } = item;
+  const stopped = ["blocked", "interrupted", "failed", "skipped"].includes(displayStatus(item));
   return (
     <div className="space-y-1 break-words text-sm">
       <div className="flex flex-wrap items-baseline gap-2">
@@ -153,11 +162,7 @@ export function ActivityDetails({ item, localOwner }: { item: ActivityItem; loca
       {denials > 1 && <p>{t("denials", { count: denials })}</p>}
       {completedSteps !== undefined && <p>{t("steps", { count: completedSteps })}</p>}
       <NextSteps item={item} />
-      {canInspect ? (
-        <RunEvidence key={[localOwner, item.runId, item.revision].join(":")} item={item} />
-      ) : (
-        result && <ResultDetails result={result} />
-      )}
+      <ActivityEvidence item={item} localOwner={localOwner} />
       {status === "completed" && item.noChange && <p>{t("unchanged")}</p>}
     </div>
   );

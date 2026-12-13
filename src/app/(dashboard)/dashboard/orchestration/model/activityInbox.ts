@@ -229,28 +229,39 @@ function retainHistory(items: ActivityItem[]) {
   return items.filter((row) => !evicted.has(row));
 }
 
+function archiveMissing(entries: Map<string, ActivityItem>, events: Activity[]) {
+  const present = new Set(events.map(activityKey));
+  for (const [key, row] of entries) {
+    if (row.source === "launcher" && !present.has(key) && isOutstanding(row))
+      entries.set(key, { ...row, archived: true });
+  }
+}
+
+function shouldNotify(inbox: Inbox, next: Activity, meaningful: boolean) {
+  return meaningful && !inbox.quiet && !next.quiet;
+}
+
+function isMeaningful(prior: ActivityItem | undefined, next: Activity) {
+  if (next.noChange && next.status === "completed" && !next.review) return false;
+  return changed(prior, next);
+}
+
 // A websocket message requests a poll. Only a newer complete private snapshot
 // can retire an entry whose resolution has already aged out of the source.
 export function applyActivities(inbox: Inbox, events: Activity[], generation?: number): Inbox {
   const entries = new Map(inbox.items.map((row) => [activityKey(row), row]));
   const audit = [...inbox.audit];
   const fresh = generation !== undefined && generation > (inbox.generation ?? 0);
-  if (fresh) {
-    const present = new Set(events.map(activityKey));
-    for (const [key, row] of entries) {
-      if (row.source === "launcher" && !present.has(key) && isOutstanding(row))
-        entries.set(key, { ...row, archived: true });
-    }
-  }
+  if (fresh) archiveMissing(entries, events);
+  const ignoreLauncher = inbox.generation !== undefined && !fresh;
   let notices = 0;
   for (const next of events) {
-    if (next.source === "launcher" && inbox.generation !== undefined && !fresh) continue;
+    if (ignoreLauncher && next.source === "launcher") continue;
     const key = activityKey(next);
     const prior = entries.get(key);
     if (prior && !canAdvance(prior, next)) continue;
-    const meaningful =
-      changed(prior, next) && !(next.noChange && next.status === "completed" && !next.review);
-    if (meaningful && !inbox.quiet && !next.quiet) notices++;
+    const meaningful = isMeaningful(prior, next);
+    if (shouldNotify(inbox, next, meaningful)) notices++;
     entries.set(key, mergeItem(prior, next, meaningful));
     audit.push({
       updatedAt: next.updatedAt,
