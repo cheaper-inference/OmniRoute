@@ -36,7 +36,7 @@ test("the only embedded font is the mono subset for the commands and URLs, and n
   assert.ok(svg.includes('font-family:"CI Mono"'));
   const style = svg.slice(svg.indexOf("<style>"), svg.indexOf("</style>"));
   assert.doesNotMatch(style, /Switzer|CI Serif|CI Sans/, "the mono subset is the only face");
-  assert.match(svg, /<use href="#g[0-9a-z]+"/, "the Switzer text is drawn as outlines");
+  assert.match(svg, /<use href="#g[0-9a-z]+"/, "the Inter text is drawn as outlines");
   assert.doesNotMatch(
     svg,
     /https?:\/\/(?!www\.w3\.org\/2000\/svg|localhost:20128\/v1(?=[\s<]))|@import|<script|<foreignObject/

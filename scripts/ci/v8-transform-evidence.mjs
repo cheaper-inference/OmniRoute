@@ -318,10 +318,30 @@ export async function readTransformEvidence({
   return index;
 }
 
-export function matchingTransformProofs(index, cache, sourcePath, originUrl) {
+/**
+ * mapDigest with one remembered map per key. Deep-equal maps have the same digest, so a map
+ * that did not change since the previous sample is compared instead of serialized and hashed.
+ */
+export function createMapDigestMemo() {
+  const seen = new Map();
+  return (key, map) => {
+    if (!map || typeof map !== "object" || Array.isArray(map)) return mapDigest(map);
+    const prior = seen.get(key);
+    if (prior && isDeepStrictEqual(prior.map, map)) return prior.digest;
+    const digest = mapDigest(map);
+    // A shallow copy is a snapshot: relocation replaces fields of the sample's map by
+    // assignment (sources, sourceRoot) and nothing mutates a nested value in place.
+    seen.set(key, { map: { ...map }, digest });
+    return digest;
+  };
+}
+
+export function matchingTransformProofs(index, cache, sourcePath, originUrl, digestOf = mapDigest) {
   if (!cache?.data || !Array.isArray(cache.lineLengths)) return [];
-  const digest = mapDigest(cache.data);
-  const matches = (index.get(sourcePath) || []).flatMap(({ layouts, ...entry }) => {
+  const descriptors = index.get(sourcePath) || [];
+  if (!descriptors.length) return [];
+  const digest = digestOf(cache.data);
+  const matches = descriptors.flatMap(({ layouts, ...entry }) => {
     if (entry.sourceUrl !== originUrl || entry.normalizedMapSha256 !== digest) return [];
     return layouts
       .filter((layout) => isDeepStrictEqual(layout.lineLengths, cache.lineLengths))

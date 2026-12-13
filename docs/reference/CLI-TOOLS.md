@@ -778,6 +778,8 @@ These assume a running OmniRoute server, unless noted otherwise:
 omniroute status                       # Comprehensive runtime status
 omniroute logs                         # Stream request logs (--json, --search, --follow)
 omniroute config list                  # Display configured CLI tools
+omniroute config disconnect claude     # Point Claude Code (or codex) back to its own provider; works with OmniRoute stopped
+omniroute config reconnect claude      # Point it back to OmniRoute from the saved settings; works with OmniRoute stopped
 
 omniroute provider list                # List available providers (alias of providers list)
 omniroute provider add                 # Register OmniRoute as a provider on a tool
