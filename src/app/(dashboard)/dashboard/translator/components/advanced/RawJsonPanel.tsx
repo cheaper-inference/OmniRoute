@@ -131,11 +131,14 @@ export default function RawJsonPanel({
   }, []);
 
   useEffect(() => {
+    // KEA-10222: the seeded request keeps the source format of the run that translated it (wrapped
+    // free text would detect as OpenAI). Detection resumes once the user edits the input.
+    if (seed && inputContent === seed.input) return;
     const timer = setTimeout(() => {
       detectFormatFromInput(inputContent);
     }, 600);
     return () => clearTimeout(timer);
-  }, [inputContent, detectFormatFromInput]);
+  }, [inputContent, detectFormatFromInput, seed]);
 
   // ── Translate handler ──────────────────────────────────────────────────────
   const handleTranslate = async () => {

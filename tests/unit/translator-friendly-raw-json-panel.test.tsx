@@ -386,6 +386,74 @@ describe("RawJsonPanel", () => {
     expect(selects[1]?.value).toBe("gemini");
   });
 
+  // KEA-10222: wrapped free text detects as OpenAI, but the run translated it as Claude. Detecting
+  // the seeded request would flip the source and turn the panel's Translate into a passthrough.
+  const claudeRunSeed = {
+    input: '{"messages":[{"role":"user","content":"hello"}]}',
+    output: '{"messages":[{"role":"user","content":"hello"}]}',
+    intermediate: null,
+    sourceFormat: "claude",
+    targetFormat: "openai",
+    path: "direct",
+  } as const;
+  const pastDetectDebounce = () =>
+    act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 700));
+    });
+
+  it("KEA-10222: opening on a seeded request keeps its source format", async () => {
+    const mockFetch = vi.fn(async () => Response.json({ success: true, format: "openai" }));
+    vi.stubGlobal("fetch", mockFetch);
+    try {
+      const { default: RawJsonPanel } =
+        await import("@/app/(dashboard)/dashboard/translator/components/advanced/RawJsonPanel");
+      const container = makeContainer();
+      const root = mountRoot(container);
+      await act(async () => {
+        root.render(<RawJsonPanel defaultOpen={true} seed={claudeRunSeed} />);
+      });
+      await pastDetectDebounce();
+
+      expect(mockFetch).not.toHaveBeenCalled();
+      const selects = container.querySelectorAll<HTMLSelectElement>("[data-testid='select']");
+      expect(selects[0]?.value).toBe("claude");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("KEA-10222: editing the seeded input detects the format again", async () => {
+    const mockFetch = vi.fn(async () => Response.json({ success: true, format: "openai" }));
+    vi.stubGlobal("fetch", mockFetch);
+    try {
+      const { default: RawJsonPanel } =
+        await import("@/app/(dashboard)/dashboard/translator/components/advanced/RawJsonPanel");
+      const container = makeContainer();
+      const root = mountRoot(container);
+      await act(async () => {
+        root.render(<RawJsonPanel defaultOpen={true} seed={claudeRunSeed} />);
+      });
+      const inputEditor = Array.from(
+        container.querySelectorAll<HTMLTextAreaElement>("[data-testid='monaco-editor']")
+      ).find((e) => e.getAttribute("data-readonly") === "false") as HTMLTextAreaElement;
+      await act(async () => {
+        const setValue = Object.getOwnPropertyDescriptor(
+          window.HTMLTextAreaElement.prototype,
+          "value"
+        )?.set;
+        setValue?.call(inputEditor, '{"messages":[{"role":"user","content":"hello again"}]}');
+        inputEditor.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      await pastDetectDebounce();
+
+      expect(mockFetch).toHaveBeenCalledWith("/api/translator/detect", expect.anything());
+      const selects = container.querySelectorAll<HTMLSelectElement>("[data-testid='select']");
+      expect(selects[0]?.value).toBe("openai");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("swap formats button is rendered", async () => {
     const { default: RawJsonPanel } =
       await import("@/app/(dashboard)/dashboard/translator/components/advanced/RawJsonPanel");
