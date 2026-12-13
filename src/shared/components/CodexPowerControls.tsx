@@ -16,14 +16,19 @@ import Select from "./Select";
 import Toggle from "./Toggle";
 import Button from "./Button";
 
-export async function readPower(model: string, signal?: AbortSignal): Promise<Preview | null> {
+export async function readPower(
+  model: string,
+  signal?: AbortSignal,
+  connectionId?: string
+): Promise<Preview | null> {
   const response = await fetch("/api/playground/codex-power?model=" + encodeURIComponent(model), {
     cache: "no-store",
+    headers: connectionId ? { "X-OmniRoute-Connection": connectionId } : undefined,
     signal,
   });
   if (!response.ok) return null;
   const data: Preview = await response.json();
-  return data.model === model &&
+  return data.model === readProfile(model)?.model &&
     data.revision &&
     Array.isArray(data.efforts) &&
     Array.isArray(data.speeds)
@@ -32,6 +37,8 @@ export async function readPower(model: string, signal?: AbortSignal): Promise<Pr
 }
 interface Props {
   value: string;
+  connectionId?: string;
+  accountId?: string;
   keyMode?: unknown;
   reserve?: number;
   pinned: boolean;
@@ -50,7 +57,7 @@ function selection(
   speed: string | undefined,
   keyMode: unknown
 ) {
-  const fixed = choice.effort || effort || "";
+  const fixed = (!data?.literal && choice.effort) || effort || "";
   const selected = choice.speed || speed || "";
   const locked = parseApiKeyCodexServiceMode(keyMode);
   const enforced = locked !== "inherit";
@@ -60,8 +67,15 @@ function selection(
     (fixed && !caps.efforts.includes(fixed)) || (selected && !caps.speeds.includes(selected));
   return { fixed, selected, locked, enforced, currentTier, level, invalid };
 }
-function usePreview(value: string, onPreview: Props["onPreview"]) {
-  const [preview, setPreview] = useState<Preview | null>(null);
+function usePreview(
+  value: string,
+  onPreview: Props["onPreview"],
+  connectionId?: string,
+  accountId?: string
+) {
+  const scope = JSON.stringify([value, connectionId, accountId]);
+  const [resolved, setResolved] = useState<{ scope: string; preview: Preview | null } | null>(null);
+  const preview = resolved?.scope === scope ? resolved.preview : null;
   const [at, setAt] = useState(Date.now);
   const [cycle, setCycle] = useState(0);
   const choice = readProfile(value);
@@ -74,11 +88,11 @@ function usePreview(value: string, onPreview: Props["onPreview"]) {
       const controller = new AbortController();
       pending = controller;
       setAt(Date.now());
-      readPower(model, controller.signal)
+      readPower(value, controller.signal, connectionId)
         .catch(() => null)
         .then((result) => {
           if (controller.signal.aborted) return;
-          setPreview(result);
+          setResolved({ scope, preview: result });
           onPreview?.(result);
         });
     };
@@ -90,7 +104,7 @@ function usePreview(value: string, onPreview: Props["onPreview"]) {
       window.clearInterval(timer);
       window.removeEventListener("focus", refresh);
     };
-  }, [model, cycle, onPreview]);
+  }, [model, value, scope, connectionId, cycle, onPreview]);
   return { choice, model, preview, at, setCycle };
 }
 export function CodexPowerControls({
@@ -104,8 +118,15 @@ export function CodexPowerControls({
   onPin,
   onSettings,
   onPreview,
+  connectionId,
+  accountId,
 }: Props) {
-  const { choice, model, preview, at, setCycle } = usePreview(value, onPreview);
+  const { choice, model, preview, at, setCycle } = usePreview(
+    value,
+    onPreview,
+    connectionId,
+    accountId
+  );
   if (!choice || !model) return null;
   const data = preview?.model === model ? preview : null;
   const caps = data ?? selectPower(model, []);
@@ -120,7 +141,7 @@ export function CodexPowerControls({
   const change = (e: string, s: string) => {
     dispatchPower(caps, e, s);
     if (onSettings) {
-      if (choice.effort || choice.speed) onChange(model);
+      if (!data?.literal && (choice.effort || choice.speed)) onChange(model);
       onSettings(e, s);
     } else onChange(composeProfile(model, e, s));
   };
@@ -335,6 +356,15 @@ export function CodexUsageLine({
   return (
     <div role="status" className="text-xs text-text-muted">
       <p>
+        {t("models", {
+          requested: usage.requestedModel,
+          resolved: usage.resolvedModel ?? unknown,
+          sent: usage.sentModel,
+          reported: usage.reportedModel ?? unknown,
+        })}
+      </p>
+      {usage.mismatch && <p>{t("mismatch")}</p>}
+      <p>
         {t("tiers", {
           requested: usage.requested ?? unknown,
           sent: usage.sent ?? unknown,
@@ -348,6 +378,8 @@ export function CodexUsageLine({
           usd: dollars(usage.apiEquivalent),
         })}
       </p>
+      {usage.observedSource && <p>{t("chargeSource", { source: usage.observedSource })}</p>}
+      {usage.rateVersion && <p>{t("rates", { version: usage.rateVersion })}</p>}
     </div>
   );
 }

@@ -190,11 +190,11 @@ export default function ClaudeToolCard({
     for (const row of tool.defaultModels) {
       const mapping = readProfile(modelMappings[row.alias] || "");
       if (!mapping || (!mapping.effort && !mapping.speed)) continue;
-      const caps = await readPower(mapping.model);
+      const caps = await readPower(modelMappings[row.alias]);
       if (!caps || caps.revision !== previews.current[row.alias]?.revision)
         throw Error(powerText("stale"));
       try {
-        dispatchPower(caps, mapping.effort, mapping.speed);
+        dispatchPower(caps, caps.literal ? "" : mapping.effort, mapping.speed);
       } catch {
         throw Error(powerText("stale"));
       }

@@ -78,10 +78,15 @@ function contextLimits(
   };
 }
 
-// For a rotating route offer only the intersection. An unreported or stale connection
-// removes optional settings rather than granting them from another account.
-export function selectPower(model: string, rows: unknown[], clientLimit?: number, reserve = 0) {
-  const id = readProfile(model)?.model.split("/")[1];
+// Intersect only eligible offers. Raw restricted rows cannot grant a picker option.
+export function selectPower(
+  model: string,
+  rows: unknown[],
+  clientLimit?: number,
+  reserve = 0,
+  exactId?: string
+) {
+  const id = exactId ?? readProfile(model)?.model.split("/")[1];
   const data = rows.map(record);
   const live = Boolean(
     id &&
@@ -91,6 +96,9 @@ export function selectPower(model: string, rows: unknown[], clientLimit?: number
         r.id === id &&
         r.discoverySource === "live" &&
         r.supportedInApi !== false &&
+        r.catalogOrigin !== "registry" &&
+        r.availableInPlans === undefined &&
+        r.visibility !== "hide" &&
         r.visibility !== "hidden"
     )
   );
@@ -107,7 +115,9 @@ export function selectPower(model: string, rows: unknown[], clientLimit?: number
     ? [
         "default",
         ...(speedOn("priority") ? ["priority"] : []),
-        ...(id !== astra && speedOn("ultrafast") ? ["ultrafast"] : []),
+        ...(readProfile(model)?.model.split("/")[1] !== astra && speedOn("ultrafast")
+          ? ["ultrafast"]
+          : []),
       ]
     : [];
   const windows = contextLimits(data, live, clientLimit, reserve);
@@ -125,6 +135,8 @@ export function selectPower(model: string, rows: unknown[], clientLimit?: number
 export type Power = ReturnType<typeof selectPower>;
 export type Preview = Power & {
   revision: string;
+  resolvedModel?: string;
+  literal?: boolean;
   policyTier: string | null;
   policyEffort: string | null;
   plan: string | null;
@@ -141,8 +153,8 @@ export function dispatchPower(power: Power, effort: string, speed: string) {
 // Snapshot 2026-12-12. https://learn.chatgpt.com/docs/pricing
 export function creditFactor(id: string, tier: string, plan: string | null, at: number) {
   if (![astra, "gpt-6.2-astra", "gpt-6.2-sol"].includes(id)) return null;
-  if (tier === "default" || tier === "standard") return 1;
   if (!Number.isFinite(at) || at < Date.parse("2026-12-11T00:00Z")) return null;
+  if (tier === "default" || tier === "standard") return 1;
   if (tier === "priority" || tier === "fast") {
     if (
       !plan ||
@@ -161,24 +173,44 @@ function ultraFactor(id: string, tier: string, plan: string | null, at: number) 
   return null;
 }
 
-export function codexUsage(
-  model: string,
-  event: unknown,
-  requested: string,
-  sent: string,
-  at: number,
-  plan: string | null = null
+type UsageRoute = {
+  resolvedModel?: string;
+  sentModel?: string;
+};
+
+function reportedId(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const match = /^(?:(?:codex|cx)\/)?(gpt-(?:6\.3-astra|6\.2-(?:sol|astra)))$/.exec(value.trim());
+  return match?.[1] ?? null;
+}
+function reportedTier(value: unknown) {
+  if (value === "standard") return "default";
+  if (value === "fast") return "priority";
+  return typeof value === "string" && ["default", "priority", "ultrafast", "flex"].includes(value)
+    ? value
+    : null;
+}
+function inclusiveCounts(usage: RecordData) {
+  const input = usage.input_tokens ?? usage.prompt_tokens;
+  const output = usage.output_tokens ?? usage.completion_tokens;
+  const cached =
+    record(usage.input_tokens_details ?? usage.prompt_tokens_details).cached_tokens ??
+    usage.cached_tokens;
+  if (!count(input) || !count(cached) || cached > input || !count(output)) return null;
+  return { input, cached, output };
+}
+function estimate(
+  id: string | null,
+  tier: string | null,
+  usage: RecordData,
+  plan: string | null,
+  at: number
 ) {
-  const root = record(event);
-  const response = record(root.response ?? root);
-  const usage = record(response.usage);
-  const id = readProfile(model)?.model.split("/")[1];
-  const { reported, observed } = observations(response, usage, id);
-  const summary = { reported, requested: requested || null, sent: sent || null, observed };
   const counts = inclusiveCounts(usage);
-  if (!id || !counts) return { ...summary, credits: null, apiEquivalent: null };
+  if (!id || !counts || !Number.isFinite(at) || at < Date.parse("2026-12-11T00:00Z"))
+    return { credits: null, apiEquivalent: null, rateVersion: null };
   const { input, output, cached } = counts;
-  const factor = creditFactor(id, reported ?? "", plan, at);
+  const factor = creditFactor(id, tier ?? "", plan, at);
   const rate = id === "gpt-6.2-sol" ? 50 : 200;
   const credits =
     factor === null
@@ -190,27 +222,105 @@ export function codexUsage(
     id === astra
       ? ((input - cached) * rates.input + cached * rates.cached + output * rates.output) / 1e6
       : null;
-  return { ...summary, credits, apiEquivalent };
+  return { credits, apiEquivalent, rateVersion: "2026-12-12" };
 }
 
-function observations(response: RecordData, usage: RecordData, id: string | undefined) {
-  const raw = response.service_tier;
-  const reported =
-    typeof raw === "string" &&
-    ["default", "standard", "priority", "fast", "ultrafast", "flex"].includes(raw)
-      ? raw
-      : null;
-  const exact = usage.cost_usd;
-  const observed =
-    id && typeof exact === "number" && Number.isFinite(exact) && exact >= 0 ? exact : null;
-  return { reported, observed };
+/** One tracker per send. Keep provider observations separate from client configuration. */
+export function trackCodexUsage(
+  model: string,
+  requested: string,
+  sent: string,
+  at: number,
+  plan: string | null = null,
+  route: UsageRoute = {}
+) {
+  const configured = readProfile(model)?.model.split("/")[1] ?? null;
+  const resolvedModel = route.resolvedModel ?? configured;
+  const sentModel = route.sentModel ?? model;
+  let reportedModel: string | null = null;
+  let reported: string | null = null;
+  let modelConflict = false;
+  let tierConflict = false;
+  let usage: RecordData | null = null;
+  let responseId: string | null = null;
+  let observed: number | null = null;
+
+  function identify(row: RecordData) {
+    if (row.model != null && row.model !== "unknown") {
+      const id = reportedId(row.model);
+      if (!id || (reportedModel && reportedModel !== id)) modelConflict = true;
+      if (id) reportedModel = id;
+    }
+    if (row.service_tier != null) {
+      const tier = reportedTier(row.service_tier);
+      if (!tier || (reported && reported !== tier)) tierConflict = true;
+      if (tier) reported = tier;
+    }
+  }
+  function ingest(event: unknown) {
+    const root = record(event);
+    const response = record(root.response ?? root);
+    if (response.model === "keepalive" || response.id === "chatcmpl-keepalive") return;
+    // A gateway echo is not provider evidence. A translated terminal carries
+    // its own upstream identity, even if the client-facing model was rewritten.
+    if (Object.hasOwn(response, "provider_model")) {
+      identify({ ...response, model: response.provider_model });
+      if (!response.provider_model) modelConflict = true;
+    } else {
+      identify(response);
+      if (response !== root) identify(root);
+    }
+    if (typeof response.id === "string" && (root.type === "response.created" || response.usage)) {
+      if (responseId && responseId !== response.id) modelConflict = true;
+      responseId = response.id;
+    }
+    if (!response.usage || typeof response.usage !== "object") return;
+    // Terminal usage is a snapshot, not an increment. Repeated done frames
+    // cannot charge the same response twice or erase an observed provider cost.
+    const snapshot = record(response.usage);
+    if (!usage || inclusiveCounts(snapshot)) usage = snapshot;
+    if (
+      typeof snapshot.cost_usd === "number" &&
+      Number.isFinite(snapshot.cost_usd) &&
+      snapshot.cost_usd >= 0
+    )
+      observed = snapshot.cost_usd;
+  }
+  function result() {
+    const mismatch =
+      modelConflict ||
+      tierConflict ||
+      (!!requested && !!sent && reportedTier(requested) !== reportedTier(sent)) ||
+      (!!reportedModel && reportedModel !== resolvedModel) ||
+      (!!reported && !!(sent || requested) && reported !== reportedTier(sent || requested));
+    const effective = configured && !modelConflict ? reportedModel : null;
+    return {
+      requestedModel: model,
+      resolvedModel,
+      sentModel,
+      reportedModel,
+      mismatch,
+      reported: tierConflict ? null : reported,
+      requested: requested || null,
+      sent: sent || null,
+      observed,
+      observedSource: observed === null ? null : "usage.cost_usd",
+      ...estimate(effective, tierConflict ? null : reported, usage ?? {}, plan, at),
+    };
+  }
+  return { ingest, result, hasUsage: () => usage !== null };
 }
-function inclusiveCounts(usage: RecordData) {
-  const input = usage.input_tokens ?? usage.prompt_tokens;
-  const output = usage.output_tokens ?? usage.completion_tokens;
-  const cached =
-    record(usage.input_tokens_details ?? usage.prompt_tokens_details).cached_tokens ??
-    usage.cached_tokens;
-  if (!count(input) || !count(cached) || cached > input || !count(output)) return null;
-  return { input, cached, output };
+
+export function codexUsage(
+  model: string,
+  event: unknown,
+  requested: string,
+  sent: string,
+  at: number,
+  plan: string | null = null,
+  route: UsageRoute = {}
+) {
+  const tracker = trackCodexUsage(model, requested, sent, at, plan, route);
+  tracker.ingest(event);
+  return tracker.result();
 }

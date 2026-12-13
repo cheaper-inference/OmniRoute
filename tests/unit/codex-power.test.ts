@@ -5,6 +5,7 @@ import { computeCostFromPricing } from "../../src/lib/usage/costCalculator.ts";
 import { parseModelServiceTier } from "../../open-sse/utils/modelServiceTier.ts";
 import {
   codexUsage,
+  trackCodexUsage,
   selectPower,
   composeProfile,
   readProfile,
@@ -74,7 +75,7 @@ test("preserve exact model and speed/effort pair through the gateway parser", ()
 test("subscription credits count cached input once and distinguish missing usage and speed", () => {
   const usage = codexUsage(
     model,
-    { usage: sample, service_tier: "default" },
+    { model: id, usage: sample, service_tier: "default" },
     "priority",
     "default",
     at
@@ -93,21 +94,28 @@ test("subscription credits count cached input once and distinguish missing usage
     { ...sample, input_tokens: 100 },
   ]) {
     assert.equal(
-      codexUsage(model, { usage: bad, service_tier: "default" }, "", "", at).credits,
+      codexUsage(model, { model: id, usage: bad, service_tier: "default" }, "", "", at).credits,
       null
     );
   }
   assert.equal(codexUsage(model, { usage: sample }, "default", "default", at).credits, null);
   assert.equal(
-    codexUsage("vertex/" + id, { usage: sample, service_tier: "default" }, "", "", at).credits,
+    codexUsage("vertex/" + id, { model: id, usage: sample, service_tier: "default" }, "", "", at)
+      .credits,
     null
   );
   assert.equal(
-    codexUsage(model, { usage: sample, service_tier: "priority" }, "", "", at).credits,
+    codexUsage(model, { model: id, usage: sample, service_tier: "priority" }, "", "", at).credits,
     null
   );
   assert.equal(
-    codexUsage(model, { response: { usage: sample, service_tier: "default" } }, "", "", at).credits,
+    codexUsage(
+      model,
+      { response: { model: id, usage: sample, service_tier: "default" } },
+      "",
+      "",
+      at
+    ).credits,
     0.98
   );
 });
@@ -198,4 +206,98 @@ test("Codex answer keys distinguish connection, configured effort and speed with
   ])
     assert.notEqual(reference, changed);
   assert.equal(outputContractOf(body), null);
+});
+
+test("the picker cannot grant restricted or hidden Power options from a row alone", () => {
+  for (const changed of [
+    { availableInPlans: ["pro"] },
+    { visibility: "hide" },
+    { catalogOrigin: "registry" },
+  ]) {
+    assert.equal(selectPower(model, [{ ...row, ...changed }]).live, false);
+  }
+});
+
+test("terminal model and tier evidence controls the rate and preserves the reported charge", () => {
+  const event = {
+    model: "gpt-6.2-sol",
+    service_tier: "default",
+    usage: { ...sample, cost_usd: 0.004 },
+  };
+  const result = codexUsage(
+    model,
+    { type: "response.failed", response: event },
+    "priority",
+    "priority",
+    at
+  );
+  assert.equal(result.credits, 0.245);
+  assert.equal(result.apiEquivalent, null);
+  assert.equal(result.observed, 0.004);
+  assert.equal(result.reported, "default");
+  assert.equal(result.reportedModel, "gpt-6.2-sol");
+  assert.equal(result.mismatch, true);
+  const unknown = codexUsage(model, { ...event, model: "other" }, "", "", at);
+  assert.equal(unknown.credits, null);
+  assert.equal(unknown.observed, 0.004);
+  assert.equal(unknown.apiEquivalent, null);
+  assert.equal(codexUsage(model, { ...event, model: "codex/" + id }, "", "", at).credits, 0.98);
+  assert.equal(codexUsage(model, { ...event, model: undefined }, "", "", at).credits, null);
+});
+
+test("stream evidence is isolated across sends, partial frames and duplicate terminals", () => {
+  const first = trackCodexUsage(model, "priority", "default", at, "pro", {
+    resolvedModel: id,
+    sentModel: model,
+  });
+  const next = trackCodexUsage("codex/gpt-6.2-sol", "", "", at);
+  first.ingest({ type: "response.created", response: { id: "r1", model: id } });
+  next.ingest({ id: "r2", model: "gpt-6.2-sol", service_tier: "default", usage: sample });
+  const terminal = {
+    type: "response.completed",
+    response: {
+      id: "r1",
+      model: id,
+      service_tier: "default",
+      usage: { ...sample, cost_usd: 0.003 },
+    },
+  };
+  first.ingest(terminal);
+  first.ingest(terminal);
+  assert.equal(first.result().observed, 0.003);
+  assert.equal(first.result().observedSource, "usage.cost_usd");
+  assert.equal(first.result().credits, 0.98);
+  assert.equal(next.result().credits, 0.245);
+  first.ingest({ model: "gpt-6.2-sol", usage: sample });
+  assert.equal(first.result().mismatch, true);
+  assert.equal(first.result().credits, null);
+  assert.equal(first.result().apiEquivalent, null);
+  assert.equal(first.result().observed, 0.003);
+  assert.equal(next.result().credits, 0.245);
+  assert.equal(codexUsage(model, terminal, "", "", 0).rateVersion, null);
+});
+
+test("Codex terminal translations do not price an echoed request as a provider observation", async () => {
+  const { openaiResponsesToOpenAIResponse } =
+    await import("../../open-sse/translator/response/openai-responses.ts");
+  const translate = (providerModel?: string) =>
+    openaiResponsesToOpenAIResponse(
+      {
+        type: "response.completed",
+        response: {
+          status: "completed",
+          model: providerModel,
+          service_tier: "default",
+          usage: { ...sample, cost_usd: 0.03 },
+        },
+      },
+      { provider: "codex", requestModel: id }
+    );
+  const absent = codexUsage(model, translate(), "", "", at);
+  assert.equal(absent.credits, null);
+  assert.equal(absent.apiEquivalent, null);
+  assert.equal(absent.observed, 0.03);
+  const sol = codexUsage(model, translate("gpt-6.2-sol"), "", "", at);
+  assert.equal(sol.credits, 0.245);
+  assert.equal(sol.apiEquivalent, null);
 });

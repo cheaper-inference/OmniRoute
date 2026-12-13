@@ -1666,6 +1666,25 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
       ...synthesizeCompletedToolItem(state, item),
     ]);
     const finalChunk = buildFinalChunk(state);
+    const providerModel = data.response?.model;
+    if (state.provider === "codex") {
+      // An echo of requestModel is suitable for display, not for pricing.
+      finalChunk.provider_model =
+        typeof providerModel === "string" && providerModel.trim()
+          ? providerModel.trim()
+          : state.modelIsFallback
+            ? null
+            : state.model;
+    }
+    const reportedCharge = state.provider === "codex" ? responseUsage?.cost_usd : undefined;
+    if (
+      typeof reportedCharge === "number" &&
+      Number.isFinite(reportedCharge) &&
+      reportedCharge >= 0 &&
+      finalChunk.usage &&
+      typeof finalChunk.usage === "object"
+    )
+      finalChunk.usage = { ...finalChunk.usage, cost_usd: reportedCharge };
     const reportedTier = data.response?.service_tier;
     if (typeof reportedTier === "string" && reportedTier.trim())
       finalChunk.service_tier = reportedTier;

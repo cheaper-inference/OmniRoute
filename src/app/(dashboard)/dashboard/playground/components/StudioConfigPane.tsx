@@ -48,6 +48,8 @@ export interface ConfigState {
   // body to models that actually support thinking.
   reasoning?: ReasoningControlSpec;
   power?: Preview | null;
+  chatConnectionId?: string;
+  chatAccountId?: string;
   pinned?: boolean;
 }
 
@@ -340,6 +342,8 @@ export default function StudioConfigPane({ configState, setConfigState }: Studio
         {showPower || configState.pinned ? (
           <CodexPowerControls
             value={configState.model}
+            connectionId={configState.chatConnectionId}
+            accountId={configState.chatAccountId}
             reserve={configState.params.max_tokens}
             pinned={!!configState.pinned}
             onPin={(pinned) => update("pinned", pinned)}

@@ -103,3 +103,44 @@ it("keeps the newest preview when a previous focus request finishes later", asyn
     await act(async () => root.unmount());
   }
 });
+
+it("refreshes a selected connection and drops the previous account's options", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const model = "cx/gpt-6.3-astra";
+  const fetchPreview = vi.fn(async (_url: string, init: RequestInit) => {
+    const pin = new Headers(init.headers).get("x-omniroute-connection");
+    const row = {
+      id: "gpt-6.3-astra",
+      discoverySource: "live",
+      supportedThinkingEfforts: pin === "a" ? ["max"] : ["low"],
+    };
+    return Response.json({ ...selectPower(model, [row]), revision: pin });
+  });
+  vi.stubGlobal("fetch", fetchPreview);
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const render = (connectionId: string, accountId: string) =>
+    act(async () => {
+      root.render(
+        <CodexPowerControls
+          value={model}
+          pinned={false}
+          connectionId={connectionId}
+          accountId={accountId}
+          onPin={() => {}}
+          onChange={() => {}}
+        />
+      );
+    });
+  try {
+    await render("a", "one");
+    expect(host.querySelector('option[value="max"]')).toBeTruthy();
+    await render("b", "two");
+    expect(host.querySelector('option[value="max"]')).toBeNull();
+    expect(host.querySelector('option[value="low"]')).toBeTruthy();
+    await render("b", "replacement");
+    expect(fetchPreview).toHaveBeenCalledTimes(3);
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
