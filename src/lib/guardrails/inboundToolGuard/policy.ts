@@ -1,0 +1,328 @@
+import type { RuleId } from "./types";
+import {
+  isAbsolutePathLike,
+  isRootedBackslashPath,
+  isWithinRoot,
+  normalizeLexicalPath,
+  segmentsOf,
+} from "./path";
+
+/**
+ * Lexical path policy for tool arguments.
+ *
+ * Nothing here stats, realpaths or resolves a symlink: a target that passes is a lexical decision
+ * about a client-declared scope, never proof that the executing client can reach that file.
+ */
+
+const sensitiveDirs = new Set([
+  ".ssh",
+  ".aws",
+  ".azure",
+  ".gnupg",
+  ".kube",
+  ".docker",
+  ".password-store",
+  ".omniroute",
+  "keyrings",
+  "keychain",
+]);
+
+// Permitted only as an exact basename; `.env.example.secret` is not a template.
+const envTemplates = new Set([".env.example", ".env.sample", ".env.template", ".env.dist"]);
+
+// Matched against a lower-cased basename, so no pattern carries the `i` flag.
+const sensitiveFilePatterns = [
+  /^\.env(?:\.[^.]+)*$/, // `.env`, `.env.local`; templates are checked first
+  /^id_(?:rsa|dsa|ecdsa|ed25519)$/,
+  /\.(?:pem|p12|pfx|key|keystore|jks)$/,
+  /^(?:credentials|secrets?)\.(?:json|ya?ml|toml|ini)$/,
+  /^\.git-credentials$/,
+  /^credentials$/,
+  /^\.netrc$/,
+  /^\.pgpass$/,
+  /^\.npmrc$/,
+  /^\.pypirc$/,
+];
+
+// A credential directory that only matters at a known second segment.
+const sensitiveNestedDirs: ReadonlyArray<readonly [string, string]> = [
+  [".git", "hooks"],
+  [".config", "gcloud"],
+  [".config", "gh"],
+];
+
+const databaseSidecar = /^(?:storage\.sqlite|omniroute\.db)(?:-(?:wal|shm|journal))?$/;
+
+function basenameOf(value: string): string {
+  const segments = segmentsOf(value);
+  return segments.length > 0 ? segments[segments.length - 1] : "";
+}
+
+function isSensitive(target: string): boolean {
+  const segments = segmentsOf(target).map((segment) => segment.toLowerCase());
+  if (segments.some((segment) => sensitiveDirs.has(segment))) return true;
+  for (let index = 0; index < segments.length - 1; index++) {
+    const head = segments[index];
+    const next = segments[index + 1];
+    if (sensitiveNestedDirs.some(([first, second]) => head === first && next === second)) return true;
+  }
+  const name = basenameOf(target).toLowerCase();
+  if (databaseSidecar.test(name)) return true;
+  if (envTemplates.has(name)) return false;
+  return sensitiveFilePatterns.some((pattern) => pattern.test(name));
+}
+
+/**
+ * At most two percent-decoding layers, with the literal form still checked afterwards. A target
+ * that needs a third layer to reveal traversal is refused rather than guessed at.
+ */
+function decodeForInspection(raw: string): { value: string; malformed: boolean } {
+  let current = raw;
+  // Percent layers stack: each pass unwraps one. Six is far past any real client encoding, so a
+  // value still encoded after that is refused rather than normalised into something benign.
+  for (let pass = 0; pass < 6; pass++) {
+    if (!/%[0-9A-Fa-f]{2}/.test(current)) break;
+    try {
+      const next = decodeURIComponent(current);
+      if (next === current) break;
+      current = next;
+    } catch {
+      return { value: raw, malformed: true };
+    }
+  }
+  return { value: current, malformed: false };
+}
+
+const unresolvedTraversalEncoding = /%(?:2e|2f|5c)/i;
+
+export function evaluatePathTarget(target: string, root: string | null): readonly RuleId[] {
+  if (typeof target !== "string" || target.length === 0) return [];
+  if (target.includes("\0")) return ["PATH_TRAVERSAL"];
+
+  const decoded = decodeForInspection(target);
+  if (decoded.malformed) return ["PATH_TRAVERSAL"];
+  const value = decoded.value;
+  if (value.includes("\0")) return ["PATH_TRAVERSAL"];
+  if (unresolvedTraversalEncoding.test(value)) return ["PATH_TRAVERSAL"];
+
+  const rules = new Set<RuleId>();
+  if (isSensitive(value)) rules.add("SENSITIVE_FILE_ACCESS");
+
+  const rawSegments = value.replace(/\\/g, "/").split("/");
+  // A component that resolves to a parent after Win32 trims its trailing spaces still is one.
+  const hasParent = rawSegments.some((part) => part.replace(/ /g, "") === "..");
+
+  if (isAbsolutePathLike(value) || isRootedBackslashPath(value)) {
+    if (!root) {
+      rules.add("OUTSIDE_WORKSPACE");
+    } else if (!isWithinRoot(value, root)) {
+      rules.add(hasParent ? "PATH_TRAVERSAL" : "OUTSIDE_WORKSPACE");
+    }
+  } else if (value === "~" || value.startsWith("~/") || value.startsWith("~\\")) {
+    // A home expansion is only meaningful on the executing client; it cannot be anchored here.
+    rules.add("OUTSIDE_WORKSPACE");
+  } else if (hasParent) {
+    if (!root) rules.add("PATH_TRAVERSAL");
+    else if (!isWithinRoot(`${root}/${value}`, root)) rules.add("PATH_TRAVERSAL");
+  }
+
+  return [...rules];
+}
+
+const pathKeys = new Set([
+  "path",
+  "paths",
+  "file",
+  "files",
+  "file_path",
+  "filepath",
+  "filename",
+  "source",
+  "source_path",
+  "sourcepath",
+  "destination",
+  "destination_path",
+  "destinationpath",
+  "target_path",
+  "targetpath",
+  "dir",
+  "directory",
+  "cwd",
+  "workdir",
+  "working_directory",
+  "workingdirectory",
+]);
+
+// Keys whose value is a list of paths, so a bare string element is a target on its own.
+const pathListKeys = new Set(["paths", "files", "entries", "targets"]);
+
+const MAX_VISITED_NODES = 20_000;
+const MAX_JSON_DEPTH = 32;
+
+/**
+ * Path-bearing values in a tool's arguments, wherever the caller nested them. Key names decide this,
+ * not the tool's name, so renaming a tool does not exempt a recognizable path field. Opaque text is
+ * not searched: prose that mentions a path is not a target. Exceeding a bound reports itself instead
+ * of returning a partial list.
+ */
+export function collectToolTargets(input: unknown): { targets: string[]; exceeded: boolean } {
+  const targets: string[] = [];
+  let visited = 0;
+  let exceeded = false;
+  const walk = (value: unknown, depth: number): void => {
+    if (exceeded) return;
+    if (depth > MAX_JSON_DEPTH) {
+      exceeded = true;
+      return;
+    }
+    if (!value || typeof value !== "object") return;
+    if (++visited > MAX_VISITED_NODES) {
+      exceeded = true;
+      return;
+    }
+    if (Array.isArray(value)) {
+      for (const item of value) walk(item, depth + 1);
+      return;
+    }
+    for (const [key, item] of Object.entries(value)) {
+      const name = key.toLowerCase();
+      if (typeof item === "string" && pathKeys.has(name)) {
+        targets.push(item);
+        continue;
+      }
+      if (Array.isArray(item) && (pathKeys.has(name) || pathListKeys.has(name))) {
+        for (const element of item) {
+          if (typeof element === "string") targets.push(element);
+          else walk(element, depth + 1);
+        }
+        continue;
+      }
+      walk(item, depth + 1);
+    }
+  };
+  walk(input, 0);
+  return exceeded ? { targets: [], exceeded: true } : { targets, exceeded: false };
+}
+
+const commandRules: ReadonlyArray<{ rule: RuleId; pattern: RegExp }> = [
+  {
+    rule: "SHELL_REVERSE_OR_RAW_SOCKET",
+    pattern:
+      /\/dev\/(?:tcp|udp)\/|\b(?:nc|ncat|netcat)\b[^\n]*\s(?:-[a-z]*e|--(?:sh-)?exec)\b|\bbash\s+-i\b[^\n]*(?:>&|>|\|)/i,
+  },
+  {
+    rule: "SHELL_CREDENTIAL_EXFIL",
+    pattern:
+      /(?:\.ssh\/|\.aws\/|\.gnupg\/|id_rsa|\.netrc|process\.env)[^\n]*(?:curl|wget|nc|fetch|https?:\/\/)|(?:curl|wget|nc|fetch)[^\n]*(?:\.ssh\/|\.aws\/|\.gnupg\/|id_rsa|\.netrc|process\.env)/i,
+  },
+
+  {
+    rule: "SHELL_PERSISTENCE_TAMPER",
+    pattern:
+      /\.git\/hooks\/|\bcrontab\s+(?:-(?!l\b)[a-z]|(?!-)[^\s]|-(?=\s|$))|(?:>>?|\bcp\b|\bmv\b)[^\n]*(?:\.bashrc|\.zshrc|\.profile|authorized_keys)/i,
+  },
+];
+
+const sensitivePathNames = /(?:^|\/)etc\/(?:shadow|passwd|sudoers)$/;
+const rootPath = /(?:^|\/)root(?:\/|$)/;
+
+/**
+ * A sensitive target is judged on the normalised path token, so `/etc//shadow`, `/etc/../etc/shadow`
+ * and `/ETC/SHADOW` all reach the same decision as `/etc/shadow`.
+ */
+function hasSensitiveTarget(command: string): boolean {
+  for (const raw of command.split(/[\s'"`=@<>|&;()]+/)) {
+    if (!raw) continue;
+    if (/^~root(?:\/|$)/.test(raw)) return true;
+    if (hasSensitivePathToken(raw)) return true;
+  }
+  return false;
+}
+
+/** One token, judged with the same sensitive surface the path branch uses. */
+function hasSensitivePathToken(raw: string): boolean {
+  const normalized = normalizeLexicalPath(raw).toLowerCase();
+  if (sensitivePathNames.test(normalized)) return true;
+  if (evaluatePathTarget(raw, null).includes("SENSITIVE_FILE_ACCESS")) return true;
+  // `/root` counts anywhere it appears as a segment; a bare `root` is a user name far more often
+  // (`crontab -l -u root`), and `../root/...` is a real path to the same directory.
+  return normalized !== "root" && rootPath.test(normalized);
+}
+
+function matchedCommandRules(command: string): RuleId[] {
+  const rules = commandRules.filter(({ pattern }) => pattern.test(command)).map(({ rule }) => rule);
+  if (hasSensitiveTarget(command) && !rules.includes("SHELL_SENSITIVE_TARGET")) {
+    rules.push("SHELL_SENSITIVE_TARGET");
+  }
+  return rules;
+}
+
+/**
+ * The bounded deobfuscated view: backslash-newline joining, escaped letters, empty quotes and quote
+ * splits. It only ever removes characters, so it cannot invent a token the original did not have.
+ */
+function deobfuscate(command: string): string {
+  return command
+    .replace(/\\\r?\n/g, "")
+    .replace(/\\([A-Za-z])/g, "$1")
+    .replace(/''|""/g, "")
+    .replace(/["']/g, "");
+}
+
+/**
+ * Lexical command matching, never a shell interpreter and never an execution. A match is a
+ * heuristic: indirect script execution and fetched commands can hide behavior these rules cannot see.
+ */
+export function evaluateCommandText(command: string): readonly RuleId[] {
+  if (typeof command !== "string" || command.length === 0) return [];
+  const direct = matchedCommandRules(command);
+  if (direct.length > 0) return direct;
+  const expanded = deobfuscate(command);
+  if (expanded === command) return [];
+  // Quote presence alone is not obfuscation; only a pattern the expansion newly exposes is.
+  return matchedCommandRules(expanded).length > 0 ? ["SHELL_OBFUSCATED_EXEC"] : [];
+}
+
+/**
+ * Filesystem targets of a recognized patch grammar: every `Add`/`Update`/`Delete` header and every
+ * `Move to` destination in Codex's patch format, or both sides of a unified-diff header pair.
+ * `/dev/null` is a sentinel, never a client file, and patch body lines are content, not targets.
+ * Unrecognized grammar and a truncated supported patch report themselves instead of being guessed at.
+ */
+export function collectPatchTargets(patch: string): {
+  targets: string[];
+  unsupported: boolean;
+  malformed: boolean;
+} {
+  if (typeof patch !== "string" || patch.length === 0) {
+    return { targets: [], unsupported: true, malformed: false };
+  }
+  if (/^\*\*\* Begin Patch[ \t]*$/m.test(patch)) {
+    if (!/^\*\*\* End Patch[ \t]*$/m.test(patch)) {
+      return { targets: [], unsupported: false, malformed: true };
+    }
+    const targets: string[] = [];
+    for (const line of patch.split("\n")) {
+      const declared = /^\*\*\* (?:Add|Update|Delete) File:[ \t]*(.+)$/.exec(line);
+      if (declared) {
+        targets.push(declared[1].trim());
+        continue;
+      }
+      const moved = /^\*\*\* Move to:[ \t]*(.+)$/.exec(line);
+      if (moved) targets.push(moved[1].trim());
+    }
+    return targets.length === 0
+      ? { targets: [], unsupported: false, malformed: true }
+      : { targets, unsupported: false, malformed: false };
+  }
+  const targets: string[] = [];
+  for (const line of patch.split("\n")) {
+    const header = /^(?:---|\+\+\+)[ \t]+(.+)$/.exec(line);
+    if (!header) continue;
+    const value = header[1].trim().replace(/^[ab]\//, "");
+    if (value === "/dev/null") continue;
+    targets.push(value);
+  }
+  if (targets.length > 0) return { targets, unsupported: false, malformed: false };
+  return { targets: [], unsupported: true, malformed: false };
+}
