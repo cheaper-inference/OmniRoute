@@ -270,6 +270,7 @@ async function rebuildHealthPayload(generation: number): Promise<unknown> {
     localHealthModule,
     adaptiveAdmissionModule,
     chatAdmissionModule,
+    emptyTurnStatsModule,
     settingsResult,
     connectionsResult,
   ] = await Promise.allSettled([
@@ -283,6 +284,7 @@ async function rebuildHealthPayload(generation: number): Promise<unknown> {
     import("@/lib/localHealthCheck"),
     import("@omniroute/open-sse/services/admission/runtime.ts"),
     import("@/shared/middleware/chatBodyAdmission"),
+    import("@omniroute/open-sse/utils/emptyTurnStats.ts"),
     getCachedSettings(),
     getProviderConnections(),
   ]);
@@ -382,6 +384,10 @@ async function rebuildHealthPayload(generation: number): Promise<unknown> {
     count: 0,
     maxMs: 0,
   });
+  const emptyTurnsByModel =
+    emptyTurnStatsModule.status === "fulfilled"
+      ? readHealthValue("empty turns", () => emptyTurnStatsModule.value.getEmptyTurnsByModel(), {})
+      : {};
 
   const payload = buildHealthPayload({
     appVersion: APP_CONFIG.version,
@@ -409,6 +415,7 @@ async function rebuildHealthPayload(generation: number): Promise<unknown> {
     chatAdmission,
     walMaintenance,
     eventLoopStall,
+    emptyTurnsByModel,
   });
 
   if (generation === healthPayloadCacheGeneration) {

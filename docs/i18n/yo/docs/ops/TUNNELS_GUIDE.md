@@ -4,20 +4,15 @@
 
 ---
 
-> **Orísun òtítọ́:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
-> **Ìmúdójúìwọ̀n tó kẹ́yìn:** 2026-06-28 — v3.8.40
+> **Orisun otitọ:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
 
-OmniRoute lè ṣí olupèsè agbègbè rẹ̀ (`http://localhost:20128`) sí íńtánẹ́ẹ̀tì
-gbangba nípasẹ̀ àwọn ẹ̀yìn-ọ̀nà tunnel mẹ́ta. Èyí wúlò fún:
+OmniRoute le ṣe afihan olupin agbegbe rẹ (`http://localhost:20128`) si intanẹẹti ti gbogbo eniyan nipasẹ awọn ẹhin eefin mẹta. Eyi wulo fun:
 
-- Àwọn ìpèpadà OAuth láti ọ̀dọ̀ àwọn olupèsè cloud (Antigravity, Gemini, Cursor) tí wọ́n nílò
-  URL àtúndarí tí gbogbo ènìyàn lè dé sí.
-- Pípín instance agbègbè rẹ pẹ̀lú àwọn alábàáṣiṣẹ́ láìsí fífi VM kan ránṣẹ́ síṣẹ́.
-- Ìdánwò lórí ẹ̀rọ alágbèéká, láti ọ̀nà jíjìn, tàbí láàárín àwọn nẹ́tíwọ́ọ̀kì.
+- OAuth callbacks lati awọn olupese awọsanma (Antigravity, Gemini, Cursor) ti o nilo URL àtúnjúwe ti o le de ọdọ ni gbangba.
+- Pinpin apẹẹrẹ agbegbe rẹ pẹlu awọn ẹlẹgbẹ laisi gbigbe VM kan.
+- Mobile, latọna jijin, tabi agbelebu-nẹtiwọki igbeyewo.
 
-Gbogbo àwọn ẹ̀yìn-ọ̀nà mẹ́tẹ̀ẹ̀ta ni a ń ṣàkóso láàrín process — OmniRoute ń bẹ̀rẹ̀/dá
-binary tàbí SDK tó wà lẹ́yìn dúró láti dashboard tàbí REST API. Kò nílò ìṣètò
-reverse-proxy tàbí systemd.
+Gbogbo awọn ẹhin ẹhin mẹta ni a ṣakoso ni ilana — OmniRoute starts/stops alakomeji abẹlẹ tabi SDK lati dasibodu tabi REST API. Ko si aṣoju-pada tabi eto eto ti a beere.
 
 ## Àkópọ̀ àwọn ẹ̀yìn-ọ̀nà
 

@@ -5,15 +5,16 @@
  * request: shutdown models are rejected, deprecated models remain callable until
  * their shutdown date, and untracked models pass through unchanged.
  *
- * Dated OpenAI rows in MODEL_LIFECYCLE_RECORDS stay provider-scoped (a warn-before-
- * shutdown date on `openai` must not leak onto an aggregator that still serves the
- * id). Snapshot `status: "retired"` ids from config/quality/model-lifecycle.json
+ * Dated vendor rows in MODEL_LIFECYCLE_RECORDS (OpenAI, Mistral) stay provider-scoped
+ * (a warn-before-shutdown date on `openai` must not leak onto an aggregator that still
+ * serves the id). Snapshot `status: "retired"` ids from config/quality/model-lifecycle.json
  * are id-scoped and prefix-stripped (#11625): `openai/gpt-5.2-codex` on openrouter
  * is the same retired vendor id as `gpt-5.2-codex`.
  */
 import { readFileSync } from "node:fs";
 
 export const OPENAI_MODEL_DEPRECATIONS_URL = "https://developers.openai.com/api/docs/deprecations";
+export const MISTRAL_MODEL_DEPRECATIONS_URL = "https://docs.mistral.ai/getting-started/models/";
 
 export type ModelLifecycleStatus = "untracked" | "deprecated" | "shutdown";
 export type ModelLifecycleAction = "allow" | "warn" | "reject";
@@ -71,6 +72,28 @@ function openAiRecord(
 }
 
 /**
+ * A Mistral retirement, scoped to the provider ids that call Mistral's own API
+ * (`mistral` = api.mistral.ai, `codestral` = codestral.mistral.ai). Resellers that
+ * serve the same id keep their own lifecycle.
+ */
+function mistralRecord(
+  provider: "mistral" | "codestral",
+  model: string,
+  shutdownAt: string,
+  replacement: string | null,
+  kind: ModelLifecycleKind
+): ModelLifecycleRecord {
+  return {
+    provider,
+    model,
+    shutdownAt,
+    replacement: replacement ? { provider: "mistral", model: replacement } : null,
+    kind,
+    source: MISTRAL_MODEL_DEPRECATIONS_URL,
+  };
+}
+
+/**
  * Unambiguous shutdowns from the official OpenAI deprecations page, verified
  * 2026-07-26. The page lists gpt-4-1106-preview with conflicting shutdown dates,
  * so that model is intentionally omitted until the upstream conflict is resolved.
@@ -100,6 +123,13 @@ export const MODEL_LIFECYCLE_RECORDS: readonly ModelLifecycleRecord[] = Object.f
   openAiRecord("gpt-4-0314", "2026-03-26", null, "text"),
   openAiRecord("gpt-4-0125-preview", "2026-03-26", null, "text"),
   openAiRecord("gpt-4-turbo-preview", "2026-03-26", null, "text"),
+  // #21894: Mistral retires Codestral 25.08 (codestral-2508, alias codestral-latest) on
+  // 2026-12-31 with no replacement ("Deprecated & retired models" table, verified
+  // 2026-12-01). Requests warn until then and are rejected with 410 from that date.
+  mistralRecord("mistral", "codestral-latest", "2026-12-31", null, "text"),
+  mistralRecord("mistral", "codestral-2508", "2026-12-31", null, "text"),
+  mistralRecord("codestral", "codestral-2508", "2026-12-31", null, "text"),
+  mistralRecord("codestral", "codestral-latest", "2026-12-31", null, "text"),
 ]);
 
 const RECORDS_BY_KEY = new Map<string, ModelLifecycleRecord>();

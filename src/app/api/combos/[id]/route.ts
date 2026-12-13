@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { getComboById, updateCombo, deleteCombo, getComboByName, getCombos } from "@/lib/db/combos";
 import { isCloudEnabled } from "@/lib/db/settings";
 import { getConsistentMachineId } from "@/shared/utils/machineId";
@@ -8,7 +9,7 @@ import { isReservedComboName } from "@/lib/combos/autoNames";
 import { normalizeComboModels } from "@/lib/combos/steps";
 import { buildComboConnectionLabels } from "@/lib/combos/controlCenterAccountLabels";
 import { validateComboDAG, clampComboDepth } from "@omniroute/open-sse/services/combo.ts";
-import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
+import { buildErrorBody, sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 import { resolveCanonicalProviderModel } from "@omniroute/open-sse/services/model.ts";
 import { updateComboSchema } from "@/shared/validation/schemas";
 import {
@@ -19,13 +20,15 @@ import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { QUOTA_MODEL_PREFIX } from "@/lib/quota/quotaModelNaming";
 import { comboErrorResponse } from "@/lib/api/comboErrorResponse";
-import { ComboInvariantError } from "@/lib/combos/invariants";
+import { ComboInvariantError, ComboReferencedError } from "@/lib/combos/invariants";
 import { buildComboNameCollisionWarning } from "@/lib/combos/modelNameCollision";
 import { stripDeadComboConfigKeys } from "@/lib/combos/deadConfigKeys";
 import {
   comboWithCapabilityRouteSteps,
   normalizeComboCapabilityRoutes,
 } from "@/lib/combos/capabilityRoutes";
+import { withBatchOnlyComboMembers } from "@/lib/combos/batchOnlyComboMembers";
+import { withHiddenComboMembers } from "@/lib/combos/hiddenComboMembers";
 
 // Minimal shape for the fields we read off a combo row in this route.
 // `getComboById` returns a structurally `JsonRecord`-typed object, so we
@@ -71,7 +74,15 @@ export async function GET(request, { params }) {
       console.warn("Failed to resolve combo connection labels:", error);
     }
 
-    return NextResponse.json({ ...combo, connectionLabels });
+    const [[annotated], [batchOnlyCombo]] = await Promise.all([
+      withHiddenComboMembers([combo]),
+      withBatchOnlyComboMembers([combo]),
+    ]);
+    return NextResponse.json({
+      ...(annotated ?? combo),
+      batchOnlyMembers: batchOnlyCombo.batchOnlyMembers,
+      connectionLabels,
+    });
   } catch (error) {
     console.log("Error fetching combo:", error);
     return comboErrorResponse("INTERNAL_001", 500, undefined, request);
@@ -125,8 +136,13 @@ export async function PUT(request, { params }) {
         request
       );
     }
-    const comboName = validation.data.name ?? currentCombo.name;
-    if (isReservedComboName(comboName.trim())) {
+    const requestedName = validation.data.name;
+    const comboName = requestedName ?? currentCombo.name;
+    if (
+      requestedName !== undefined &&
+      requestedName !== currentCombo.name.trim() &&
+      isReservedComboName(requestedName)
+    ) {
       return comboErrorResponse(
         "COMBO_002",
         400,
@@ -365,6 +381,16 @@ export async function DELETE(request, { params }) {
   if (authError) return authError;
 
   try {
+    const query = request?.url ? new URL(request.url).searchParams : null;
+    const guard = z
+      .enum(["true", "false"])
+      .nullable()
+      .safeParse(query?.get("preserveReferences") ?? null);
+    if (!guard.success) {
+      return NextResponse.json(buildErrorBody(400, "Invalid preserveReferences value"), {
+        status: 400,
+      });
+    }
     const { id } = await params;
     const existingCombo = (await getComboById(id)) as ComboRowShape | null;
     if (!existingCombo) {
@@ -378,7 +404,7 @@ export async function DELETE(request, { params }) {
         request
       );
     }
-    const success = await deleteCombo(id);
+    const success = await deleteCombo(id, { preserveReferences: guard.data === "true" });
 
     if (!success) {
       return comboErrorResponse("COMBO_007", 404, { id }, request);
@@ -389,6 +415,14 @@ export async function DELETE(request, { params }) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
+    if (error instanceof ComboReferencedError) {
+      return comboErrorResponse(
+        "COMBO_009",
+        409,
+        { firstMessage: sanitizeErrorMessage(error.message) },
+        request
+      );
+    }
     console.log("Error deleting combo:", error);
     return comboErrorResponse("INTERNAL_001", 500, undefined, request);
   }
