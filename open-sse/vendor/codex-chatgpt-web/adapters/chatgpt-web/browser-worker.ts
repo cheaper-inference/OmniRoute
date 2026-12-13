@@ -33,6 +33,7 @@ import {
 import {
   CHATGPT_WEB_LUNA_MODEL_ID,
   CHATGPT_WEB_MODEL_ID,
+  fallbackUnavailableLunaThinkMode,
   resolveChatGptWebModelMode,
   type ChatGptWebCapabilities,
   type ChatGptWebModelMode,
@@ -1049,16 +1050,14 @@ export async function setChatGptThinkMode(
   composerForm: Locator,
   enabled: boolean,
   captureDiagnostic?: (checkpoint: string) => Promise<void>
-): Promise<void> {
+): Promise<boolean> {
   const controls = composerForm
     .getByRole("button", { name: "Think", exact: true })
     .filter({ visible: true });
   const count = await controls.count();
   if (count === 0) {
-    if (enabled)
-      throw new Error("ChatGPT Think control is not available on this Luna-only account");
-    await captureDiagnostic?.("luna-default-confirmed");
-    return;
+    await captureDiagnostic?.(enabled ? "think-control-unavailable" : "luna-default-confirmed");
+    return false;
   }
   if (count !== 1) throw new Error(`ChatGPT exposed ${count} visible Think controls`);
   const control = controls.first();
@@ -1083,6 +1082,7 @@ export async function setChatGptThinkMode(
     }
   }
   await captureDiagnostic?.(enabled ? "think-enabled" : "think-disabled");
+  return true;
 }
 
 export function chatGptTurnIdentitySelector(identity: string): string {
@@ -1987,8 +1987,19 @@ export class ChatGptBrowserWorker {
           "ChatGPT Luna was selected from a Luna-only capability probe, but the account now exposes a model selector; rerun setup"
         );
       }
-      await setChatGptThinkMode(composerForm, mode.thinkEnabled, captureDiagnostic);
-      return mode;
+      const thinkControlAvailable = await setChatGptThinkMode(
+        composerForm,
+        mode.thinkEnabled,
+        captureDiagnostic
+      );
+      const effectiveMode = fallbackUnavailableLunaThinkMode(mode, thinkControlAvailable);
+      if (effectiveMode !== mode) {
+        console.warn(
+          "[chatgpt-web] Think is unavailable on this Luna-only account; continuing in Luna mode"
+        );
+        await captureDiagnostic?.("think-unavailable-fell-back-to-luna");
+      }
+      return effectiveMode;
     }
     const currentEffort = composerForm.locator(CHATGPT_EFFORT_CONTROL_SELECTOR).last();
     const effortWaitAbort = new AbortController();
