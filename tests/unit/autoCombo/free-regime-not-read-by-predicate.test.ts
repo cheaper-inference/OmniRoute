@@ -34,12 +34,8 @@ const DISCONTINUED = [
   "claude-large",
 ];
 
-// https://oai.aihorde.net/v1/models (2026-12-02) lists these anonymous routes.
-const STILL_FREE = [
-  "koboldcpp/Apertus-v1.5-8B",
-  "koboldcpp/Llama-3.2-3B-Instruct-Q4_K_M",
-  "Qwen/Qwen3.8-Flash-Next",
-];
+// https://aihorde.net/api/v2/status/models?type=text (2026-12-10) lists workers for these two routes.
+const STILL_FREE = ["koboldcpp/Apertus-v1.5-8B", "koboldcpp/Llama-3.2-3B-Instruct"];
 
 test("a model the catalog marks discontinued is not free", () => {
   for (const id of DISCONTINUED) {
@@ -49,6 +45,8 @@ test("a model the catalog marks discontinued is not free", () => {
       `pollinations/${id} is catalogued discontinued and must not qualify as free`
     );
   }
+  assert.equal(isFreeModel("aihorde", { id: "Qwen/Qwen3.8-Flash-Next" }), false);
+  assert.equal(isFreeModel("ovhcloud", { id: "Qwen3.6-27B" }), false);
 });
 
 test("models still offered without a key remain free", () => {
@@ -64,6 +62,7 @@ test("models still offered without a key remain free", () => {
 test("free-model provider status follows the remaining live offers", () => {
   // https://gen.pollinations.ai/docs (2026-12-02): generation needs a secret key.
   assert.equal(providerHasFreeModels("pollinations"), false);
+  assert.equal(providerHasFreeModels("ovhcloud"), false);
   assert.equal(providerHasFreeModels("aihorde"), true);
 });
 
@@ -105,6 +104,8 @@ test("no provider loses its free status without a recorded decision", () => {
       // On 2026-12-03, both advertised models returned 402 paid_model_required with a Free key.
       "api-airforce",
       "arcee-ai",
+      // W12, 2026-12-07: the price list bills Baichuan4 and shows no current free credit.
+      "baichuan",
       "baidu",
       "blackbox",
       "bluesminds",
@@ -116,6 +117,8 @@ test("no provider loses its free status without a recorded decision", () => {
       "fireworks",
       "friendliai",
       // https://docs.bigmodel.cn/cn/coding-plan/overview.md (2026-11-27).
+      // W12, 2026-12-07: the zero-priced Flash routes live on the BigModel standard API (bigmodel).
+      "glm",
       "glm-cn",
       "huggingchat",
       "huggingface",
@@ -130,6 +133,8 @@ test("no provider loses its free status without a recorded decision", () => {
       "nebius",
       // https://docs.nscale.com/docs/manage/credit.md (2026-11-27).
       "nscale",
+      // 2026-12-10: anonymous requests are capped at one per model, IP and year.
+      "ovhcloud",
       "pollinations",
       "predibase",
       "reka",

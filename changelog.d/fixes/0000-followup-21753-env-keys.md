@@ -1,1 +1,0 @@
-- Hide environment-key models from the catalog when every dashboard connection for their provider is terminal, and honor model lockouts when selecting environment keys (#21753).

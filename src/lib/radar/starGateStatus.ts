@@ -3,7 +3,8 @@ import { z } from "zod";
 import { readResponseTextWithinCap } from "@omniroute/open-sse/utils/responseBodyCap.ts";
 import type { RadarStarGateState } from "@/lib/db/radar";
 
-const DEFAULT_FEED_BASE_URL = "https://radar.omniroute.online";
+import { getRadarFeedBaseUrl } from "./feedBaseUrl";
+
 const REQUEST_TIMEOUT_MS = 30_000;
 const MAX_HEALTH_BYTES = 64 * 1024;
 
@@ -17,7 +18,7 @@ const RadarHealth = z.object({ starGate: z.unknown().optional() });
 export async function fetchRadarStarGateFromHealth({
   fetchImpl = fetch,
 }: { fetchImpl?: typeof fetch } = {}): Promise<z.infer<typeof StarGate> | null | undefined> {
-  const baseUrl = (process.env.RADAR_FEED_URL || DEFAULT_FEED_BASE_URL).replace(/\/+$/, "");
+  const baseUrl = getRadarFeedBaseUrl();
   const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
 
   try {

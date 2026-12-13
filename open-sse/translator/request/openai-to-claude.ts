@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { register } from "../registry.ts";
 import { FORMATS } from "../formats.ts";
 // CLAUDE_SYSTEM_PROMPT import removed — no longer injected unconditionally (#1966/#2130)
@@ -23,6 +24,23 @@ import {
 // Prefix for Claude OAuth tool names to avoid conflicts
 // Can be disabled per-request via body._disableToolPrefix = true
 export const CLAUDE_OAUTH_TOOL_PREFIX = "proxy_";
+// Claude accepts tool names matching ^[a-zA-Z0-9_-]{1,64}$ (prefix included).
+const CLAUDE_TOOL_NAME_MAX = 64;
+
+/**
+ * The name sent to Claude for a client tool: `proxy_<name>` when that is already a legal
+ * Claude name, else a deterministic `proxy_<safe prefix>_<sha256>` one (the same name always
+ * gives the same wire name, so tool turns in the history keep matching their declaration).
+ * The response side restores the original through the `_toolNameMap` entry made for it.
+ */
+function claudeToolName(name: string, disablePrefix: boolean): string {
+  if (disablePrefix) return name;
+  const prefixed = CLAUDE_OAUTH_TOOL_PREFIX + name;
+  if (prefixed.length <= CLAUDE_TOOL_NAME_MAX && /^[a-zA-Z0-9_-]+$/.test(prefixed)) return prefixed;
+  const hash = createHash("sha256").update(name).digest("hex").slice(0, 12);
+  const room = CLAUDE_TOOL_NAME_MAX - CLAUDE_OAUTH_TOOL_PREFIX.length - hash.length - 1;
+  return `${CLAUDE_OAUTH_TOOL_PREFIX}${name.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, room)}_${hash}`;
+}
 const CLAUDE_TOOL_CHOICE_REQUIRED = "an" + "y";
 const COPILOT_REASONING_SUMMARY_MARKER = "_omnirouteCopilotReasoningSummary";
 
@@ -450,7 +468,7 @@ export function openaiToClaudeRequest(
 
         // Claude OAuth requires prefixed tool names to avoid conflicts
         // When prefix is disabled (non-Claude backends), use original name
-        const toolName = disableToolPrefix ? originalName : CLAUDE_OAUTH_TOOL_PREFIX + originalName;
+        const toolName = claudeToolName(originalName, disableToolPrefix);
 
         // Store mapping for response translation (prefixed → original)
         if (!disableToolPrefix) {
@@ -516,7 +534,7 @@ export function openaiToClaudeRequest(
   }
   // A forced tool must use the prefixed name `tools` declares, or Claude rejects the request.
   const forced = result.tool_choice;
-  const prefixedForced = typeof forced === "object" && CLAUDE_OAUTH_TOOL_PREFIX + forced.name;
+  const prefixedForced = typeof forced === "object" && claudeToolName(String(forced.name), false);
   if (prefixedForced && forced.type === "tool" && toolNameMap.has(prefixedForced)) {
     result.tool_choice = { ...forced, name: prefixedForced };
   }
@@ -818,7 +836,7 @@ function getContentBlocksFromMessage(
           if (!fnName || !fnName.trim()) continue;
 
           // Apply prefix to tool name (skip if disabled)
-          const toolName = disableToolPrefix ? fnName : CLAUDE_OAUTH_TOOL_PREFIX + fnName;
+          const toolName = claudeToolName(fnName, disableToolPrefix);
           blocks.push({
             type: "tool_use",
             id: sanitizeToolId(tc.id),
@@ -1014,18 +1032,21 @@ function stripCacheControl(value: unknown): unknown {
 
 // OpenAI -> Claude format for Antigravity (without system prompt modifications)
 function openaiToClaudeRequestForAntigravity(model, body, stream) {
-  const result = stripCacheControl(openaiToClaudeRequest(model, body, stream)) as ReturnType<
-    typeof openaiToClaudeRequest
-  >;
+  const translated = openaiToClaudeRequest(model, body, stream);
+  // stripCacheControl copies a Map as `{}`, so read the wire -> original names first.
+  const wireNames = translated._toolNameMap;
+  const result = stripCacheControl(translated) as ReturnType<typeof openaiToClaudeRequest>;
+  const unprefixed = (name: string) =>
+    wireNames?.get(name) ??
+    (name.startsWith(CLAUDE_OAUTH_TOOL_PREFIX)
+      ? name.slice(CLAUDE_OAUTH_TOOL_PREFIX.length)
+      : name);
 
   // Strip prefix from tool names for Antigravity (doesn't use Claude OAuth)
   if (result.tools && Array.isArray(result.tools)) {
     result.tools = result.tools.map((tool) => {
       if (tool.name && tool.name.startsWith(CLAUDE_OAUTH_TOOL_PREFIX)) {
-        return {
-          ...tool,
-          name: tool.name.slice(CLAUDE_OAUTH_TOOL_PREFIX.length),
-        };
+        return { ...tool, name: unprefixed(tool.name) };
       }
       return tool;
     });
@@ -1036,10 +1057,7 @@ function openaiToClaudeRequestForAntigravity(model, body, stream) {
     forced.type === "tool" &&
     String(forced.name).startsWith(CLAUDE_OAUTH_TOOL_PREFIX)
   ) {
-    result.tool_choice = {
-      ...forced,
-      name: String(forced.name).slice(CLAUDE_OAUTH_TOOL_PREFIX.length),
-    };
+    result.tool_choice = { ...forced, name: unprefixed(String(forced.name)) };
   }
 
   // Strip prefix from tool_use in messages
@@ -1057,10 +1075,7 @@ function openaiToClaudeRequestForAntigravity(model, body, stream) {
           blockName &&
           blockName.startsWith(CLAUDE_OAUTH_TOOL_PREFIX)
         ) {
-          return {
-            ...block,
-            name: blockName.slice(CLAUDE_OAUTH_TOOL_PREFIX.length),
-          };
+          return { ...block, name: unprefixed(blockName) };
         }
         return block;
       });

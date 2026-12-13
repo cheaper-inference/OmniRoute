@@ -1,1 +1,0 @@
-- **fix(sse):** cancelling a request now stops upstream retry backoff right away instead of firing another fetch. (thanks @Fz772)

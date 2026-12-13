@@ -280,7 +280,7 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
     id: "gladia",
     // POST https://api.gladia.io/v2/pre-recorded — async workflow: upload → submit → poll
     // Auth: x-gladia-key: <API_KEY> (custom header, not a standard Bearer/Token scheme)
-    // Free tier: 10 hours/month, no credit card required
+    // One-time €50 signup credit, valid for one year. No card required.
     baseUrl: "https://api.gladia.io/v2/pre-recorded",
     authType: "apikey",
     authHeader: "x-gladia-key",
@@ -311,7 +311,7 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
     // POST https://asr.api.speechmatics.com/v2/jobs — async batch workflow:
     // submit multipart job (audio + JSON config) → poll → fetch transcript.
     // Auth: Authorization: Bearer <api-key>
-    // Free tier: 8 hours/month, no credit card required.
+    // One-time $100 signup credit. No card required.
     // Streaming (WebSocket real-time) mode is out of scope for v1 — batch only.
     baseUrl: "https://asr.api.speechmatics.com/v2/jobs",
     authType: "apikey",
@@ -564,6 +564,20 @@ export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
     authHeader: "none",
     format: "tortoise",
     models: [{ id: "tortoise-v2", name: "Tortoise v2" }],
+  },
+
+  // Ollama 0.40.9+ speech (docs.ollama.com/capabilities/speech): OpenAI-compatible
+  // /v1/audio/speech, keyless on the default host. Only wav and pcm, and only the default
+  // voice unless /api/show lists more, so the handler sends a minimal body (no speed).
+  "ollama-local": {
+    id: "ollama-local",
+    baseUrl: "http://localhost:11434/v1/audio/speech",
+    authType: "none",
+    authHeader: "none",
+    format: "ollama-tts",
+    defaultVoice: "default",
+    supportedFormats: ["wav", "pcm"],
+    models: [{ id: "phonon", name: "Phonon" }],
   },
 
   qwen: {
