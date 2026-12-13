@@ -1,1 +1,1 @@
-- Overlapping requests from one conversation can reuse the same OAuth account and its prompt cache. Other conversations still favor less busy accounts.
+- Overlapping requests with the same explicit session ID can reuse an OAuth account and its prompt cache. Auto routing keeps its usual load balancing when cache affinity is off or only the opening text matches.

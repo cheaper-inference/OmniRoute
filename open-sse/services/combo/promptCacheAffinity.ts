@@ -134,11 +134,16 @@ function normalizedRendezvousScore(key: string, identity: string): number {
   return Number(rendezvousScore(key, identity) >> 64n) / Number(MAX_RENDEZVOUS_HIGH_BITS);
 }
 
-/** Direct combo callers may only supply the legacy conversation ID. */
+/**
+ * A first-input hash can match several conversations. Keep the conversation ID for
+ * occupancy scoring in that case and for callers that supply no reservation key.
+ */
 export function resolveOccupancySessionKey(
   options?: Pick<ComboRelayOptions, "occupancySessionKey" | "sessionId"> | null
 ): string | null | undefined {
-  return options?.occupancySessionKey ?? options?.sessionId;
+  const key = options?.occupancySessionKey;
+  if (key?.startsWith("input:sha256:")) return options?.sessionId;
+  return key ?? options?.sessionId;
 }
 
 function combinedAffinityScore(

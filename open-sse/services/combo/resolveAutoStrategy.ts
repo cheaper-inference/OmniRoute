@@ -437,7 +437,11 @@ export async function resolveAutoStrategyOrder(
     taskType,
     weights,
     sessionId: relayOptions?.sessionId,
-    occupancySessionKey: relayOptions?.occupancySessionKey,
+    // Auto scores account load before the final affinity stage checks this setting.
+    occupancySessionKey:
+      settings?.promptCacheAffinityEnabled === false
+        ? undefined
+        : relayOptions?.occupancySessionKey,
     resetWindowConfig,
     resilienceSettings: autoCandidateResilienceSettings,
     manifestHint: autoManifestHint,
