@@ -13,7 +13,7 @@ const { invalidateMemorySettingsCache } = await import("../../src/lib/memory/set
 const { createMemory } = await import("../../src/lib/memory/store.ts");
 const { MemoryType } = await import("../../src/lib/memory/types.ts");
 const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
-const { DefaultExecutor } = await import("../../open-sse/executors/default.ts");
+const { getExecutor } = await import("../../open-sse/executors/index.ts");
 
 test.before(async () => {
   await ensureDbInitialized();
@@ -38,7 +38,7 @@ test("native Anthropic sends the existing system breakpoint before changing memo
   const network = t.mock.method(globalThis, "fetch", async () => {
     throw new Error("Unexpected network access");
   });
-  const transport = DefaultExecutor.prototype as unknown as {
+  const transport = (await getExecutor("anthropic")) as unknown as {
     dispatchRequest(url: string, init: RequestInit): Promise<Response>;
   };
   t.mock.method(transport, "dispatchRequest", async (_url: string, init: RequestInit) => {
@@ -78,6 +78,11 @@ test("native Anthropic sends the existing system breakpoint before changing memo
       },
     } as Parameters<typeof handleChatCore>[0]);
     await result.response.text();
+    assert.equal(
+      captured.length,
+      color === "blue" ? 1 : 2,
+      `Missing Anthropic dispatch (HTTP ${result.response.status})`
+    );
   }
   assert.equal(network.mock.callCount(), 0);
   assert.equal(captured.length, 2);

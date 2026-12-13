@@ -262,6 +262,35 @@ function placeMessage(
   return { ...request, messages: [msg, ...messages] };
 }
 
+function needsLeadingSystem(
+  provider: string | null | undefined,
+  messages: ChatMessage[],
+  cacheSafeIndex: number
+): boolean {
+  // Strict providers require the system message first (#6135). Claude also rejects
+  // mid-turn placement unless it follows a server tool result (#11290).
+  if (systemMessageMustBeFirst(provider)) return true;
+  return (
+    cacheSafeIndex >= 0 &&
+    isClaudeFamilyProvider(provider) &&
+    !endsWithServerToolResult(messages[cacheSafeIndex - 1])
+  );
+}
+
+function hasSystemBreakpoint(
+  system: ChatRequest["system"]
+): system is Extract<ChatRequest["system"], unknown[]> {
+  return (
+    Array.isArray(system) &&
+    system.some((block) => {
+      const marker = block?.cache_control;
+      return (
+        marker && typeof marker === "object" && "type" in marker && marker.type === "ephemeral"
+      );
+    })
+  );
+}
+
 export function injectMemory(
   request: ChatRequest,
   memories: Memory[],
@@ -290,42 +319,11 @@ export function injectMemory(
 
   // A system breakpoint covers every block before it. Keep dynamic memory
   // outside that prefix without moving the marker or inserting a chat turn.
-  if (
-    options.cacheSafe &&
-    supportsSystem &&
-    Array.isArray(request.system) &&
-    request.system.some((block) => {
-      const marker = block?.cache_control;
-      return (
-        marker && typeof marker === "object" && "type" in marker && marker.type === "ephemeral"
-      );
-    })
-  ) {
+  if (options.cacheSafe && supportsSystem && hasSystemBreakpoint(request.system)) {
     return { ...request, system: [...request.system, { type: "text", text: memoryText }] };
   }
 
-  // #6135: strict providers reject a system message at a non-zero index. Never
-  // apply the cache-safe mid-array splice for these — keep the system message
-  // first (extracted to injectSystemFirst to keep this function flat).
-  if (supportsSystem && systemMessageMustBeFirst(provider)) {
-    return injectSystemFirst(request, messages, memoryText, memories.length);
-  }
-
-  // #11290: Claude Opus 5 tightened server-side validation of the cache-safe
-  // mid-array splice — a system message spliced right after a plain-text assistant
-  // turn is rejected with HTTP 400 (the immediately preceding message must end in a
-  // server-side tool result for a following system message to be accepted). Rather
-  // than adding "claude"/"anthropic" outright to `systemMessageMustBeFirst()` (which
-  // would revert the #3890 cache-hit optimization for every Claude request, including
-  // the ones that work fine today), only fall back to the leading-system-message
-  // placement for the specific requests where the turn right before the splice point
-  // isn't a server tool result.
-  if (
-    supportsSystem &&
-    cacheSafeIndex >= 0 &&
-    isClaudeFamilyProvider(provider) &&
-    !endsWithServerToolResult(messages[cacheSafeIndex - 1])
-  ) {
+  if (supportsSystem && needsLeadingSystem(provider, messages, cacheSafeIndex)) {
     return injectSystemFirst(request, messages, memoryText, memories.length);
   }
 
