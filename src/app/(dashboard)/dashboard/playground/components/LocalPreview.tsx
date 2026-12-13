@@ -12,6 +12,8 @@ import Textarea from "@/shared/components/Textarea";
 import {
   ALLOWED_PREVIEWS,
   MAX_FILE,
+  MAX_MARKDOWN,
+  editorText,
   inspectLocalFile,
   previewLog,
   saveMarkdown,
@@ -59,7 +61,7 @@ function usePreview() {
   >(null);
   const generation = useRef(0);
   const file = stack.at(-1);
-  const dirty = file?.kind === "markdown" && draft !== file.source;
+  const dirty = file?.kind === "markdown" && editorText(draft) !== editorText(file.source);
 
   useUnsavedWarning(dirty);
 
@@ -147,11 +149,12 @@ function markdownActions(state: PreviewState) {
     setNotice(null);
     try {
       let saved = false;
-      await saveMarkdown(file, draft, async (name, content) => {
+      const copy = await saveMarkdown(file, draft, async (name, content) => {
         saved = (await writeSelectedCopy(name, content)) === "saved";
       });
       if (saved) {
-        setStack((previous) => [...previous.slice(0, -1), { ...file, source: draft }]);
+        setStack((previous) => [...previous.slice(0, -1), copy]);
+        state.setDraft(copy.source);
         setEditing(false);
         previewLog("INFO", "saved");
       }
@@ -216,8 +219,8 @@ function MarkdownView({ state }: { state: PreviewState }) {
         (editing ? (
           <Textarea
             rows={14}
-            value={draft}
-            maxLength={262144}
+            value={editorText(draft)}
+            maxLength={MAX_MARKDOWN}
             aria-label={t("edit")}
             disabled={saving}
             onChange={(event) => setDraft(event.target.value)}

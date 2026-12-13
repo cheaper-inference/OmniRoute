@@ -1,4 +1,9 @@
 const MAX_TEXT = 2 * 1024 * 1024;
+const LINE_BREAK = /\r\n?|\n/g;
+
+export function editorText(source: string) {
+  return source.replace(/\r\n?/g, "\n");
+}
 
 export function decodeText(bytes: Uint8Array) {
   if (bytes.length > MAX_TEXT) throw new Error("Text preview is too large");
@@ -15,10 +20,57 @@ export function decodeText(bytes: Uint8Array) {
   return { source, encoding, bom, newline };
 }
 
+// Textareas expose every line break as LF. Match surviving lines in order so
+// inserting one line doesn't shift every later separator in a mixed file.
+function restoreEndings({ source, newline }: ReturnType<typeof decodeText>, draft: string) {
+  const endings = source.match(LINE_BREAK) ?? [];
+  if (endings.every((ending) => ending === newline)) return draft.replace(LINE_BREAK, newline);
+
+  const before = source.split(LINE_BREAK);
+  const after = draft.split(LINE_BREAK);
+  // Reserve both unchanged ends first. An inserted copy of an existing line
+  // must not take the separator from the original occurrence.
+  let start = 0;
+  let oldEnd = endings.length;
+  let newEnd = after.length - 1;
+  while (start < oldEnd && start < newEnd && before[start] === after[start]) {
+    after[start] += endings[start];
+    start++;
+  }
+  while (oldEnd > start && newEnd > start && before[oldEnd - 1] === after[newEnd - 1]) {
+    after[--newEnd] += endings[--oldEnd];
+  }
+
+  const positions = new Map<string, number[]>();
+  for (let i = oldEnd - 1; i >= start; i--) {
+    const indices = positions.get(before[i]);
+    if (indices) indices.push(i);
+    else positions.set(before[i], [i]);
+  }
+
+  let oldIndex = start;
+  let nextIndex = start;
+  for (let i = start; i <= newEnd; i++) {
+    const candidates = positions.get(after[i]);
+    while (candidates?.length && candidates.at(-1)! < oldIndex) candidates.pop();
+    const match = i === newEnd ? oldEnd : candidates?.pop();
+    if (match === undefined) continue;
+    // Replacements keep their previous separators. Only added lines inherit
+    // the document's preferred ending.
+    while (nextIndex < i) {
+      after[nextIndex++] += oldIndex < match ? endings[oldIndex++] : newline;
+    }
+    if (match < oldEnd) after[i] += endings[match];
+    nextIndex = i + 1;
+    oldIndex = match + 1;
+  }
+  return after.join("");
+}
+
 export function encodeText(original: ReturnType<typeof decodeText>, draft: string) {
   if (draft.length > MAX_TEXT) throw new Error("Text preview is too large");
-  const { newline } = original;
-  const text = (original.bom ? "\ufeff" : "") + draft.replace(/\r\n?|\n/g, newline);
+  const source = restoreEndings(original, draft);
+  const text = (original.bom ? "\ufeff" : "") + source;
   if (original.encoding === "utf-8") return new TextEncoder().encode(text);
   const bytes = new Uint8Array(text.length * 2);
   const view = new DataView(bytes.buffer);

@@ -1,8 +1,9 @@
 import { listArchive, MAX_FILE } from "./previewArchive";
-import { decodeText, encodeText, parseCsv, renderStaticText } from "./previewText";
+import { decodeText, editorText, encodeText, parseCsv, renderStaticText } from "./previewText";
 import { readPdfText } from "./previewPdf";
 
-export { parseCsv, renderStaticText, MAX_FILE };
+export { editorText, parseCsv, renderStaticText, MAX_FILE };
+export const MAX_MARKDOWN = 256 * 1024;
 export const ALLOWED_PREVIEWS = ".zip,.csv,.tsv,.md,.markdown,.txt,.pdf,.html,.htm";
 export type MarkdownFile = { name: string; kind: "markdown" } & ReturnType<typeof decodeText>;
 export type ArchiveFile = {
@@ -41,6 +42,12 @@ function archive(name: string, bytes: Uint8Array, depth: number): ArchiveFile {
   };
 }
 
+function readMarkdown(name: string, bytes: Uint8Array): MarkdownFile {
+  const text = decodeText(bytes);
+  if (text.source.length > MAX_MARKDOWN) throw new Error("Markdown is too long");
+  return { name, kind: "markdown", ...text };
+}
+
 export async function inspectLocalFile(
   name: string,
   bytes: Uint8Array,
@@ -52,6 +59,7 @@ export async function inspectLocalFile(
     return archive(name, bytes, depth);
   }
   if (extension === "pdf") return { name, kind: "pdf", source: await readPdfText(bytes) };
+  if (extension === "md" || extension === "markdown") return readMarkdown(name, bytes);
   const text = decodeText(bytes);
   if (extension === "csv" || extension === "tsv")
     return {
@@ -60,10 +68,6 @@ export async function inspectLocalFile(
       ...text,
       ...parseCsv(text.source, extension === "tsv" ? "\t" : undefined),
     };
-  if (extension === "md" || extension === "markdown") {
-    if (text.source.length > 256 * 1024) throw new Error("Markdown is too long");
-    return { name, kind: "markdown", ...text };
-  }
   if (["html", "htm"].includes(extension))
     return { name, kind: "html", source: await renderStaticText(text.source) };
   if (extension === "txt") return { name, kind: "text", source: text.source };
@@ -107,11 +111,18 @@ export async function downloadApprovedCopy(file: ApprovedCopy, write: WriteCopy 
 }
 
 export async function saveMarkdown(file: MarkdownFile, draft: string, write: WriteCopy) {
+  if (draft.length > MAX_MARKDOWN) throw new Error("Markdown is too long");
   const bytes = encodeText(file, draft);
+  // Reopen the exact bytes before asking for a destination. The encoder may
+  // expand newlines or replace an unpaired surrogate.
+  const copy = readMarkdown(file.name, bytes);
+  if (file.bom !== copy.bom || editorText(copy.source) !== editorText(draft))
+    throw new Error("Markdown cannot be saved without changing the text");
   await write(
     safeCopyName(file.name),
     new Blob([bytes], { type: "text/markdown;charset=" + file.encoding })
   );
+  return copy;
 }
 
 type SaveWindow = Window & {

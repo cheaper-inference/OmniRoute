@@ -155,8 +155,9 @@ test("repeated saves preserve the selected Markdown file's original line endings
   const write = async (_name: string, blob: Blob) => {
     copies.push(await blob.text());
   };
-  await saveMarkdown(file, "First\n", write);
-  await saveMarkdown({ ...file, source: "First\n" }, "Second\nThird\n", write);
+  const saved = await saveMarkdown(file, "First\n", write);
+  assert.equal(saved.source, "First\r\n");
+  await saveMarkdown(saved, "Second\nThird\n", write);
   assert.deepEqual(copies, ["First\r\n", "Second\r\nThird\r\n"]);
 });
 
@@ -175,4 +176,84 @@ test("a PDF deadline rejects even when both loading and cleanup stay pending", a
   t.mock.timers.tick(10000);
   await assert.rejects(result, /timed out/);
   assert.equal(destroyed, 1);
+});
+
+const markdownFormats = {
+  utf8: (source: string) => Buffer.from(source),
+  utf8Bom: (source: string) => Buffer.from("\ufeff" + source),
+  utf16le: (source: string) => Buffer.from("\ufeff" + source, "utf16le"),
+  utf16be: (source: string) => Buffer.from("\ufeff" + source, "utf16le").swap16(),
+};
+
+for (const [format, encode] of Object.entries(markdownFormats)) {
+  test("Markdown retains untouched separators and Unicode after reopening " + format, async () => {
+    const file = await inspectLocalFile("نامه.markdown", encode("# First\r\nKeep\nLast"));
+    if (file.kind !== "markdown") assert.fail("expected Markdown");
+    const expected = "# First\r\nKeep\nسلام 日本語 🎵";
+    const saved = await saveMarkdown(file, "# First\nKeep\nسلام 日本語 🎵", async (name, blob) => {
+      assert.equal(name, file.name);
+      assert.deepEqual(Buffer.from(await blob.arrayBuffer()), encode(expected));
+    });
+    assert.deepEqual(saved, await inspectLocalFile(file.name, encode(expected)));
+    assert.equal(file.source, "# First\r\nKeep\nLast");
+  });
+}
+
+test("inserting and deleting Markdown lines preserves mixed endings on either side", async () => {
+  const file = await inspectLocalFile("notes.md", strToU8("A\r\nB\nC\rD\r\nE"));
+  if (file.kind !== "markdown") assert.fail("expected Markdown");
+  const inserted = await saveMarkdown(file, "A\nnew\nB\nC\nD\nE", async (_name, blob) => {
+    assert.equal(await blob.text(), "A\r\nnew\r\nB\nC\rD\r\nE");
+  });
+  await saveMarkdown(inserted, "A\nB\nC\nD\nE", async (_name, blob) => {
+    assert.equal(await blob.text(), file.source);
+  });
+});
+
+test("Markdown at the serialized character limit reopens with the same baseline", async () => {
+  for (const encode of Object.values(markdownFormats)) {
+    const file = await inspectLocalFile("notes.md", encode("# Title\r\n"));
+    if (file.kind !== "markdown") assert.fail("expected Markdown");
+    const draft = "a\n".repeat(87381) + "z";
+    const saved = await saveMarkdown(file, draft, async (name, blob) => {
+      const contents = new Uint8Array(await blob.arrayBuffer());
+      const reopened = await inspectLocalFile(name, contents);
+      if (reopened.kind !== "markdown") assert.fail("expected Markdown");
+      assert.equal(reopened.source.length, 262144);
+      assert.equal(reopened.source, "a\r\n".repeat(87381) + "z");
+      assert.equal(reopened.encoding, file.encoding);
+      assert.equal(reopened.bom, file.bom);
+    });
+    assert.equal(saved.source.length, 262144);
+    await assert.rejects(
+      saveMarkdown(saved, draft + "z", () => assert.fail("unexpected write")),
+      /too long/
+    );
+  }
+});
+
+test("oversized or lossy Markdown never reaches the writer", async () => {
+  const file = await inspectLocalFile("notes.md", strToU8("# Title\r\n"));
+  if (file.kind !== "markdown") assert.fail("expected Markdown");
+  let writes = 0;
+  for (const draft of ["a\n".repeat(100000), "bad\0data", "\ud800", "\ufeffunexpected BOM"]) {
+    await assert.rejects(
+      saveMarkdown(file, draft, () => {
+        writes++;
+      })
+    );
+  }
+  assert.equal(writes, 0);
+  assert.equal(file.source, "# Title\r\n");
+});
+
+test("a new copy of an existing line cannot steal the untouched line's separator", async () => {
+  const file = await inspectLocalFile("notes.md", strToU8("A\r\nB\nC\rD\r\nE"));
+  if (file.kind !== "markdown") assert.fail("expected Markdown");
+  await saveMarkdown(file, "A\nC\nC\nD\nE", async (_name, blob) => {
+    assert.equal(await blob.text(), "A\r\nC\nC\rD\r\nE");
+  });
+  await saveMarkdown(file, "A\nC\nB\nC\nD\nE", async (_name, blob) => {
+    assert.equal(await blob.text(), "A\r\nC\r\nB\nC\rD\r\nE");
+  });
 });

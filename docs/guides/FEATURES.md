@@ -121,11 +121,14 @@ or attaches it to a request. No extra service or local directory access is neede
   8 MiB per archive, 256 entries, 2 MiB per member, 16 MiB total declared expansion
   and a maximum 100-fold compression ratio. One nested archive can be opened.
   Encrypted, split, ZIP64, corrupt or unsafe archives are unsupported.
-- Switch between **Table** and **Source** for CSV and TSV files. Values stay literal.
-  Text files must use UTF-8 or UTF-16 with a byte order mark for UTF-16.
-- For Markdown, use **Edit**, then **Save a copy**. Select the destination yourself.
+- Switch between **Table** and **Source** for CSV and TSV files. Both views are
+  read-only. Text files must use UTF-8 or UTF-16 with a byte order mark for UTF-16.
+- For Markdown, use **Edit**, then **Save a copy**. The copy keeps the original
+  encoding, byte order mark and existing line endings. New lines use the first
+  line ending in the file. The preview checks the copy before you choose a
+  destination. The limit is 262,144 UTF-16 code units, counting CRLF as two.
   If the browser starts a download, check the downloaded copy before discarding the
-  draft. A failed save leaves the original and the edit intact. Only the Markdown
+  draft. A cancelled or failed save leaves the original and your edit intact. Only the Markdown
   viewing preference persists. Clear the site's local storage key
   `omniroute.playground.markdown-view` to reset that preference.
 - PDF and HTML show searchable, selectable text. The viewer skips active content
