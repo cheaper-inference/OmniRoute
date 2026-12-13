@@ -838,18 +838,19 @@ test("skips stale optional metrics and derives the snapshot date from accepted m
   assert.deepEqual(result.skipped, ["youtubeSubscribers"]);
 });
 
-test("still rejects a cumulative drop over 20 percent for a stale optional metric", async () => {
+test("skips a stale optional metric even when it fell more than 20 percent", async () => {
   const { validateReach } = await import("../../scripts/release/reach-facts.mjs");
   const input = source();
   const previous = {
     ...baseline,
     metrics: { ...baseline.metrics, youtubeSubscribers: { value: 150, collectedAt } },
   };
-  assert.deepEqual(
-    validateReach(
-      { ...input, metrics: [...input.metrics, staleOptionalMetric] },
-      { now, previous }
-    ),
-    { ok: false, reason: "drop:youtubeSubscribers" }
+  const result = validateReach(
+    { ...input, metrics: [...input.metrics, staleOptionalMetric] },
+    { now, previous }
   );
+  // The snapshot leaves the metric out, so its drop must not freeze the update.
+  assert.equal(result.ok, true);
+  assert.equal(Object.hasOwn(result.snapshot.metrics, "youtubeSubscribers"), false);
+  assert.deepEqual(result.skipped, ["youtubeSubscribers"]);
 });

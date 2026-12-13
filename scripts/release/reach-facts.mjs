@@ -123,8 +123,12 @@ export function validateReach(source, { now, previous, allowDrop = [] }) {
 
     const instant = parseUtc(collectedAt);
     if (!instant) return failure(`invalid-date:${key}`);
-    const stale = compareInstants(instant, oldest) < 0;
-    if (stale && REQUIRED_KEYS.includes(key)) return failure(`stale:${key}`);
+    if (compareInstants(instant, oldest) < 0) {
+      if (REQUIRED_KEYS.includes(key)) return failure(`stale:${key}`);
+      // The snapshot leaves out a stale optional metric, so its value cannot freeze the update.
+      skipped.add(key);
+      continue;
+    }
     if (compareInstants(instant, newest) > 0) return failure(`future-date:${key}`);
 
     if (
@@ -135,11 +139,6 @@ export function validateReach(source, { now, previous, allowDrop = [] }) {
       BigInt(value) * 5n < BigInt(previous.metrics[key].value) * 4n
     ) {
       return failure(`drop:${key}`);
-    }
-
-    if (stale) {
-      skipped.add(key);
-      continue;
     }
 
     const day = collectedAt.slice(0, 10);
