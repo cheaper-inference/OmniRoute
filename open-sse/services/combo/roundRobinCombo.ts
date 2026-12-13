@@ -464,9 +464,8 @@ export async function handleRoundRobinCombo({
     rrStartIndex = startIndex % filteredTargets.length;
   }
   if (_rrSessionSticky.stuck) {
-    const stickyIdx = filteredTargets.findIndex(
-      (t) => t.connectionId === _rrSessionSticky.targets[0]?.connectionId
-    );
+    // Several models can share an account. Start at the exact eligible target.
+    const stickyIdx = filteredTargets.indexOf(_rrSessionSticky.targets[0]);
     if (stickyIdx >= 0) rrStartIndex = stickyIdx;
   }
 
@@ -1062,9 +1061,9 @@ export async function handleRoundRobinCombo({
             }
 
             // #3825: (re)record the sticky binding so the next turn re-pins (prompt-cache).
-            if (_rrSessionSticky.messageHash) {
-              const stickyConn = effectiveConnectionId || target.connectionId;
-              if (stickyConn) recordStickyBinding(_rrSessionSticky.messageHash, stickyConn);
+            const { messageHash } = _rrSessionSticky;
+            if (messageHash && effectiveConnectionId) {
+              recordStickyBinding(messageHash, effectiveConnectionId, combo.name, modelStr);
             }
 
             if (provider) {
