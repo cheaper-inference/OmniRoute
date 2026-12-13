@@ -70,7 +70,9 @@ export class WebSearchExecutionError extends Error {
 }
 
 async function resolveSearchCredentials(providerId: string) {
-  const creds = await getProviderCredentials(providerId).catch(() => null);
+  const creds = await getProviderCredentials(providerId, null, null, null, {
+    serviceKind: "webSearch",
+  }).catch(() => null);
   if (creds && !isCredentialDiagnosticSentinel(creds)) {
     if (
       providerId === "codex-search" &&
@@ -86,7 +88,8 @@ async function resolveSearchCredentials(providerId: string) {
       fallbackId,
       null,
       null,
-      searchKeyLockModel(providerId)
+      searchKeyLockModel(providerId),
+      { serviceKind: "webSearch" }
     ).catch(() => null);
     if (fallback && !isCredentialDiagnosticSentinel(fallback)) {
       if (
@@ -211,14 +214,13 @@ export async function executeWebSearch(
       typeof input.provider_options?.baseUrl === "string" &&
       input.provider_options.baseUrl.trim().length > 0
     ) {
-      credentials = {
-        providerSpecificData: { baseUrl: input.provider_options.baseUrl.trim() },
-      };
+      // The caller URL stays caller input (public hosts only), not operator config.
+      credentials = {};
     }
     if (!credentials) {
       throw new WebSearchExecutionError(
         providerConfig.authType === "none"
-          ? `Search provider ${providerConfig.id} is not configured. Set its base URL in the dashboard or pass provider_options.baseUrl.`
+          ? `Search provider ${providerConfig.id} is not configured. Set its base URL in the dashboard, or pass a public provider_options.baseUrl.`
           : `No credentials configured for search provider: ${providerConfig.id}. Add an API key for "${providerConfig.id}" in the dashboard.`,
         400
       );

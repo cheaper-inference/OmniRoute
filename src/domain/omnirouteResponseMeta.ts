@@ -116,8 +116,15 @@ export function buildOmniRouteDecisionHeaderValue({
   return toHeaderValue(parts.join("; "));
 }
 
+function addContextWindowHeader(headers: Record<string, string>, contextWindow?: number): void {
+  if (contextWindow !== undefined && Number.isSafeInteger(contextWindow) && contextWindow > 0) {
+    headers[OMNIROUTE_RESPONSE_HEADERS.contextWindow] = String(contextWindow);
+  }
+}
+
 export function buildOmniRouteResponseMetaHeaders({
   cacheHit = false,
+  contextWindow,
   costUsd = 0,
   costSavedUsd = undefined,
   fallbackAttempts = 0,
@@ -130,6 +137,8 @@ export function buildOmniRouteResponseMetaHeaders({
   ttftMs = null,
 }: {
   cacheHit?: boolean;
+  /** Context window in tokens for the model that served the response, when known. */
+  contextWindow?: number;
   costUsd?: unknown;
   /**
    * Cost the cache AVOIDED. A semantic-cache HIT serves at ≈0 incremental cost
@@ -170,6 +179,8 @@ export function buildOmniRouteResponseMetaHeaders({
   if (typeof model === "string" && model.trim().length > 0) {
     headers[OMNIROUTE_RESPONSE_HEADERS.model] = toHeaderValue(model);
   }
+
+  addContextWindowHeader(headers, contextWindow);
 
   if (typeof requestId === "string" && requestId.trim().length > 0) {
     headers[OMNIROUTE_RESPONSE_HEADERS.requestId] = toHeaderValue(requestId);

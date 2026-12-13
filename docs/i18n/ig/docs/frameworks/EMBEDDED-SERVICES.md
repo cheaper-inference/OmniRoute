@@ -4,7 +4,7 @@
 
 ---
 
-> **Ụdị:** v3.8.44** Emelitere ikpeazụ:** 2026-10-28** Ndị na-ege ntị:** Ndị injinia na-agbakwunye, na-edobe ma ọ bụ na-emezigharị ọrụ agbakwunyere (9Router, CLIProxyAPI, Mux, Bifrost, open-wa, LLMLingua, sing-box).
+> **Ụdị:** v3.8.44** Ndị na-ege ntị:** Ndị injinia na-agbakwunye, na-edobe ma ọ bụ na-emezigharị ọrụ agbakwunyere (9Router, CLIProxyAPI, Mux, Bifrost, open-wa, LLMLingua, sing-box).
 
 Ọrụ agbakwunyere bụ ngwa ọrụ akụkụ ụgbọ ala arụnyere na mpaghara nke OmniRoute na-etinye, na-ahụ maka ma na-ekpughere dị ka ebumnuche mbugharị klaasị mbụ. N'adịghị ka ndị na-eweta mpụga (nke a na-enweta na ịntanetị site na igodo API ), ọrụ agbakwunyere na-arụ n'otu igwe dị ka OmniRoute ma na-ekwurịta okwu na loopback.
 
@@ -556,6 +556,8 @@ Nke a proxy:
 - Na-edegharị nzaghachi HTML iji gbaa `<base href>` wee hazie ụzọ zuru oke (`/foo` → `/dashboard/.../embed/foo`)
 
 WebSocket nkwalite maka dashboard agbakwunyere na-ejikwa ihe nkesa ibe na ọdụ ụgbọ mmiri raara onwe ya nye (lee `src/lib/services/embedWsProxy.ts`).
+
+Enyere ikike nkwalite ọ bụla tupu ọwara emeghe, yana otu iwu dị ka ụzọ HTTP agbakwunyere: onye ọgbọ ga-adịghachi azụ na-enweghị isi ihe ntụgharị proxy, ihe nchọgharị `Origin` ga-abụrịrị mmalite dashboard (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` ịgbatị ndabara loopback), onye na-akpọ oku chọrọ nnọkọ dashboard ma ọ bụ igodo njikwa API ọ gwụla ma ọ bụrụ nbanye dashboard.
 
 **Nchekwa:** Ụzọ proxy agbakwunyere bụ nkewa n'okpuru `LOCAL_ONLY_API_PREFIXES` na enwere ike ịnweta ya site na loopback. Onye mwakpo nke nwetara JWT site na ọwara Cloudflare/Ngrok enweghị ike onye nnọchi anya ọrụ agbakwunyere.
 
