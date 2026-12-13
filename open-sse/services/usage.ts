@@ -52,6 +52,8 @@ export { buildKiroUsageResult, discoverKiroProfileArn } from "./usage/kiro.ts";
 import { getAdobeFireflyUsage } from "./usage/adobeFirefly.ts";
 import { getOpenrouterUsage } from "./usage/openrouter.ts";
 import { getOpenAiCompatibleUsage } from "./usage/openaiCompatible.ts";
+import { getSensenovaUsage } from "./sensenovaQuotaFetcher.ts";
+import { isSensenovaQuotaConnection } from "./usage/sensenovaTokenPlan.ts";
 import { getLlmgatewayUsage } from "./usage/llmgateway.ts";
 import { getLyceumUsage } from "./usage/lyceum.ts";
 import { getOllamaCloudUsage } from "./opencodeOllamaUsage.ts";
@@ -66,6 +68,7 @@ import { getClinepassUsage } from "./usage/clinepass.ts";
 import { getNanoGptUsage } from "./usage/nanogpt.ts";
 import { getNanUsage } from "./usage/nan.ts";
 import { getApmixUsage } from "./usage/apmix.ts";
+import { getQwenworkUsage } from "./usage/qwenwork.ts";
 import { getQoderUsage, parseQoderUserStatusUsage } from "./usage/qoder.ts";
 // Re-exported para o teste qoder-usage-quota (importa parseQoderUserStatusUsage de services/usage).
 export { parseQoderUserStatusUsage } from "./usage/qoder.ts";
@@ -150,6 +153,22 @@ export async function getUsageForProvider(
     return await getMoonshotOpenPlatformUsage(connection);
   }
 
+  // A SenseNova custom node keeps a console session instead of a declared
+  // endpoint, so it is read by its own fetcher before the generic path below.
+  if (
+    typeof provider === "string" &&
+    (provider === "sensenova" ||
+      provider.startsWith("openai-compatible-") ||
+      provider.startsWith("anthropic-compatible-")) &&
+    isSensenovaQuotaConnection({ provider, providerSpecificData })
+  ) {
+    return await getSensenovaUsage({
+      id,
+      provider,
+      providerSpecificData,
+    });
+  }
+
   // openai-/anthropic-compatible-* ids are generated per connection, so they can never
   // appear in the switch below or in USAGE_FETCHER_PROVIDERS. The connection
   // itself declares where its quota lives (#13616); without that declaration
@@ -194,6 +213,9 @@ export async function getUsageForProvider(
     case "kimi-coding":
     case "kimi-coding-apikey":
       return await getKimiUsage(accessToken, apiKey, providerSpecificData, options);
+    case "qwenwork":
+    case "qwenwork-enterprise":
+      return await getQwenworkUsage(provider, accessToken, providerSpecificData?.enterpriseHost);
     case "qoder":
       // Qoder PATs live in `apiKey` (decrypted) or `providerSpecificData.qoderPat`,
       // never in `accessToken`.

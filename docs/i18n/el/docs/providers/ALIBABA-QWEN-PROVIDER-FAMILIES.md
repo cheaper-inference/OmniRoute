@@ -4,9 +4,7 @@
 
 ---
 
-Το παρόν έγγραφο καταγράφει την απόφαση υλοποίησης για το
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854). Τα δημόσια προϊόντα
-αναπαρίστανται ως τέσσερις οικογένειες παρόχων. Η περιοχή αποτελεί δεδομένο σύνδεσης και όχι ξεχωριστό προϊόν.
+Αυτό το έγγραφο καταγράφει την απόφαση εφαρμογής για [το Issue #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854). Τα δημόσια προϊόντα αντιπροσωπεύονται ως τέσσερις οικογένειες παρόχων. Η περιοχή είναι δεδομένα σύνδεσης, όχι ξεχωριστό προϊόν.
 
 ## Απόφαση
 
@@ -26,17 +24,16 @@
 λογαριασμούς μέσω διαφορετικών διεπαφών προϊόντων. Τα προϊόντα Alibaba και Qwen Cloud Token Plan χρησιμοποιούν
 διαφορετικές οικογένειες τελικών σημείων, επομένως και τα τέσσερα προϊόντα παραμένουν ξεχωριστά ID παρόχων.
 
-## Πίνακας τελικών σημείων
+## Πίνακας τελικού σημείου
 
-| Οικογένεια παρόχου      | `global-sg`                                                              | `china-beijing`                                                      | Μορφή πρωτοκόλλου |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ----------------- |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI            |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic         |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI            |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI            |
+| Οικογένεια παρόχου      | `global-sg`                                                              | `china-beijing`                                                      | Μορφή καλωδίου |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | -------------- |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI         |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic      |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI         |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI         |
 
-Το κλειδί API και το τελικό σημείο πρέπει να ανήκουν στο ίδιο προϊόν και στην ίδια περιοχή. Η επιλογή μιας περιοχής αλλάζει
-το προκαθορισμένο τελικό σημείο που χρησιμοποιείται από την επικύρωση και τα κανονικά αιτήματα.
+Το κλειδί API και το τελικό σημείο πρέπει να ανήκουν στο ίδιο προϊόν και περιοχή. Η επιλογή μιας περιοχής αλλάζει το προκαθορισμένο τελικό σημείο που χρησιμοποιείται από την επικύρωση και τα κανονικά αιτήματα.
 
 ## Σύμβαση σύνδεσης
 

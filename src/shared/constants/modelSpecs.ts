@@ -408,6 +408,19 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
     defaultGeminiThinkingLevel: "high",
   },
 
+  // ── Gemini 4 Neon ───────────────────────────────────────────────
+  // Thinking levels low/medium/high/xhigh, default high:
+  // https://aistudio.google.com/docs/models/gemini-4-neon
+  "gemini-4-neon": {
+    maxOutputTokens: 65536,
+    contextWindow: 1048576,
+    supportsThinking: true,
+    supportsTools: true,
+    supportsVision: true,
+    geminiThinkingLevels: ["low", "medium", "high", "xhigh"],
+    defaultGeminiThinkingLevel: "high",
+  },
+
   // Provider-neutral compatibility for providers that still serve Gemini 3.6.
   // Antigravity/AGY availability is governed by their own provider catalogs and
   // retirement filters; these shared specs must not be treated as an allowlist.

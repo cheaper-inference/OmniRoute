@@ -1,1 +1,0 @@
-- **refactor(radar):** The Radar GET routes for promotions, offers, Intel, and referrals and the sync handler now share a single feature-flag and authentication check while preserving their responses.

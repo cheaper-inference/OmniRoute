@@ -41,6 +41,12 @@ export type TranslateFlushTailContext = {
   isDuplicateSequence: (value: unknown) => boolean;
   shouldDropCommentary: (parsed: JsonRecord) => boolean;
   pushProviderPayload: (payload: unknown) => void;
+  /**
+   * Fold the held delta into the call-log snapshot. The transform loop does this before
+   * translation; a held tail line reaches the translator only here, so without this the
+   * final delta reached the client but not the call log (#21339).
+   */
+  accumulateContent: (parsed: unknown) => void;
   emitFailureAndAbort: (controller: unknown, parsed: unknown) => boolean;
   translateAndEmit: (controller: unknown, parsed: unknown) => void;
 };
@@ -100,6 +106,7 @@ function drainOneTailLine(
   context.pushProviderPayload(parsed);
   sanitizeUsagePayloadForRequest(parsed, context.body, context.targetFormat, context.usageBasis);
   trackTailToolTiming(parsed as JsonRecord, context);
+  context.accumulateContent(parsed);
   mergeUsage(context.state, extractUsage(parsed));
   context.translateAndEmit(controller, parsed);
   return false;

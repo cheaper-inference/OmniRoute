@@ -31,7 +31,7 @@ test("firecrawl is registered and selects cleanly", () => {
   assert.equal(cfg!.authHeader, "bearer");
   assert.equal(cfg!.baseUrl, "https://api.firecrawl.dev/v2/search");
   assert.equal(cfg!.costPerQuery, 0.002);
-  assert.equal(cfg!.freeMonthlyQuota, 1000);
+  assert.equal(cfg!.freeMonthlyQuota, 500); // https://www.firecrawl.dev/pricing
   assert.deepEqual(cfg!.searchTypes, ["web", "news"]);
   assert.equal(SEARCH_CREDENTIAL_FALLBACKS["firecrawl"], undefined);
 

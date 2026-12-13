@@ -1,1 +1,0 @@
-- **fix(radar):** Send the star pass with promotion votes so the Radar accepts them from the dashboard.

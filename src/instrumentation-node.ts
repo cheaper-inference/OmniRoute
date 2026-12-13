@@ -8,6 +8,7 @@
 
 import { markServerReady, markServerStarting } from "@/lib/serverLifecycle";
 import { isBackgroundServicesDisabled } from "@/lib/env/backgroundServices";
+import { isStoreEdition } from "@/lib/env/storeEdition";
 import { normalizeBootError } from "@/lib/instrumentationBootError";
 import { isHeadless, skipInHeadless } from "@/lib/system/headless";
 
@@ -171,34 +172,17 @@ async function ensureSecrets(): Promise<void> {
 }
 
 /**
- * Warm the model catalog's durable, apiKey-independent sub-caches at startup
- * so real /v1/models traffic (any client, any API key) avoids paying their
- * cold-build cost on first use. Fire-and-forget from the caller, non-fatal.
+ * Build and cache the default /v1/models base at startup so callers with new
+ * API keys can reuse it. The internal warmup skips request authentication
+ * and works on password-protected installs. The OpenRouter disk cache is
+ * also warmed when an active OpenRouter connection exists.
  *
- * getUnifiedModelsResponse()'s own top-level Response cache (`catalogCache`
- * in catalog.ts) is keyed by prefix/isCodex/apiKey AND has only a 1.5s TTL
- * (CATALOG_CACHE_TTL_MS — a burst-dedup window added for #6408 to coalesce
- * concurrent SDK/dashboard requests, not a startup-warm cache). Warming that
- * cache with an unauthenticated dummy request has essentially no lasting
- * effect: real traffic almost never arrives within 1.5s of this warmup
- * completing, regardless of whether its cache key happens to match a real
- * client's apiKey. The one genuinely durable, apiKey-independent cost in the
- * catalog build is getOpenRouterCatalog()'s 24h disk-cached network fetch
- * (src/lib/catalog/openrouterCatalog.ts) — buildUnifiedModelsResponseCore()
- * calls it unconditionally whenever an OpenRouter connection is configured,
- * decoupled from the per-key Response cache entirely, so warming it directly
- * here benefits every subsequent /v1/models request regardless of that
- * request's own apiKey. Only fetched when an OpenRouter connection actually
- * exists, so deployments that never use OpenRouter don't pay an unconditional
- * third-party network call at every boot.
- *
- * Exported (rather than left inline in registerNodejs()) so it can be unit
- * tested directly without exercising the rest of the startup sequence.
+ * Called without awaiting it at startup; failures are non-fatal.
  */
 export async function warmModelCatalogCache(): Promise<void> {
   try {
-    const { getUnifiedModelsResponse } = await import("@/app/api/v1/models/catalog");
-    await getUnifiedModelsResponse(new Request("http://127.0.0.1/v1/models"));
+    const { warmUnifiedModelsCatalogBase } = await import("@/app/api/v1/models/catalog");
+    await warmUnifiedModelsCatalogBase({ refreshAiHorde: !isStoreEdition() });
     console.log("[STARTUP] Model catalog cache warmed");
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
@@ -306,6 +290,7 @@ export async function registerQuotaFetchers(): Promise<void> {
     { registerCrofUsageFetcher },
     { registerDeepseekQuotaFetcher },
     { registerMoonshotQuotaFetcher, registerMoonshotFetchersForNodes },
+    { registerSensenovaQuotaFetcher, registerSensenovaFetchersForNodes },
     { registerOpenrouterQuotaFetcher },
     { registerOpencodeQuotaFetcher },
     { registerGrokWebQuotaFetcher },
@@ -317,6 +302,7 @@ export async function registerQuotaFetchers(): Promise<void> {
     import("@omniroute/open-sse/services/crofUsageFetcher"),
     import("@omniroute/open-sse/services/deepseekQuotaFetcher"),
     import("@omniroute/open-sse/services/moonshotQuotaFetcher"),
+    import("@omniroute/open-sse/services/sensenovaQuotaFetcher"),
     import("@omniroute/open-sse/services/openrouterQuotaFetcher"),
     import("@omniroute/open-sse/services/opencodeQuotaFetcher"),
     import("@omniroute/open-sse/services/grokQuotaFetcher"),
@@ -329,18 +315,19 @@ export async function registerQuotaFetchers(): Promise<void> {
   registerCrofUsageFetcher();
   registerDeepseekQuotaFetcher();
   registerMoonshotQuotaFetcher();
+  registerSensenovaQuotaFetcher();
   try {
     const { getProviderNodes } = await import("@/lib/db/providers");
     const nodes = await getProviderNodes();
-    registerMoonshotFetchersForNodes(
-      (Array.isArray(nodes) ? nodes : []).map((node) => ({
-        id: typeof node.id === "string" ? node.id : null,
-        prefix: typeof node.prefix === "string" ? node.prefix : null,
-        baseUrl: typeof node.baseUrl === "string" ? node.baseUrl : null,
-      }))
-    );
+    const nodeList = (Array.isArray(nodes) ? nodes : []).map((node) => ({
+      id: typeof node.id === "string" ? node.id : null,
+      prefix: typeof node.prefix === "string" ? node.prefix : null,
+      baseUrl: typeof node.baseUrl === "string" ? node.baseUrl : null,
+    }));
+    registerMoonshotFetchersForNodes(nodeList);
+    registerSensenovaFetchersForNodes(nodeList);
   } catch (error) {
-    console.warn("[STARTUP] Moonshot custom-node fetcher scan skipped:", error);
+    console.warn("[STARTUP] Custom-node quota fetcher scan skipped:", error);
   }
   registerOpenrouterQuotaFetcher();
   registerOpencodeQuotaFetcher();
@@ -452,8 +439,8 @@ export const OPTIONAL_BOOT_SUBSYSTEMS: ReadonlyArray<OptionalBootSubsystem> = [
         }),
   },
   // OpenRouter provider stats sync: provider directory + popularity enrichment
-  // for the dashboard Providers page. On by default; opt out with
-  // OPENROUTER_PROVIDER_STATS_ENABLED=false. Non-blocking, never fatal.
+  // for the dashboard Providers page. On by default outside the Store edition;
+  // opt out with OPENROUTER_PROVIDER_STATS_ENABLED=false. Non-blocking, never fatal.
   {
     name: "openrouter-provider-stats",
     start: () =>
@@ -629,6 +616,20 @@ export async function registerNodejs(): Promise<void> {
   // caches the singleton, so every later getDbInstance() call below is a
   // free no-op re-read of the same connection — no double-init cost.
   await ensureDbReadyForBoot();
+
+  if (isStoreEdition()) {
+    try {
+      const { registerStoreEditionClientVersionLookupGate } =
+        await import("@/lib/storeEdition/clientVersionLookupGate");
+      registerStoreEditionClientVersionLookupGate();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn(
+        "[STARTUP] Could not register the Store client version lookup gate (non-fatal):",
+        msg
+      );
+    }
+  }
 
   await ensureSecrets();
   await Promise.all([
@@ -871,6 +872,8 @@ export async function registerNodejs(): Promise<void> {
   // open-sse handlers renew OAuth tokens through a registered refresher (the Grok media
   // routes load no other src/sse module), so it must be in place before the first request.
   await import("@/sse/services/tokenRefresh");
+  // open-sse makes SSRF-guarded calls (QwenWork) through the registered safe outbound fetch.
+  await import("@/shared/network/safeOutboundFetch");
   // chatCore resolves DotHoosh model formats and limits through a registered lookup.
   await import("@/lib/providerModels/dothoosh");
 
@@ -942,9 +945,8 @@ export async function registerNodejs(): Promise<void> {
   }
 
   if (!isBackgroundServicesDisabled()) {
-    // Warm the model catalog's durable, apiKey-independent sub-caches at
-    // startup — see warmModelCatalogCache() for why the top-level Response
-    // cache alone doesn't deliver this. Fire-and-forget, non-fatal.
+    // Warm the catalog base shared by API keys and the OpenRouter disk cache.
+    // Fire-and-forget, non-fatal.
     void warmModelCatalogCache();
 
     // All services are independent — run in parallel for faster cold start.

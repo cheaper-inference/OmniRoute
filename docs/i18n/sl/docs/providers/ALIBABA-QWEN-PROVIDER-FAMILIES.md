@@ -4,9 +4,7 @@
 
 ---
 
-Ta dokument beleži odločitev o implementaciji za
-[težavo #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854). Javni izdelki so
-predstavljeni kot štiri družine ponudnikov. Regija je podatek o povezavi in ne ločen izdelek.
+Ta dokument beleži odločitev o izvajanju za [izdajo #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854). Javni izdelki so predstavljeni kot štiri družine ponudnikov. Regija so podatki o povezavi in ne ločen izdelek.
 
 ## Odločitev
 
@@ -27,17 +25,16 @@ pridobivajo ključe in upravljajo račune prek različnih vmesnikov izdelkov. Iz
 Cloud Token Plan uporabljata različne družine končnih točk, zato vsi štirje izdelki ostajajo ločeni
 ID-ji ponudnikov.
 
-## Matrika končnih točk
+## Matrika končne točke
 
-| Družina ponudnika       | `global-sg`                                                              | `china-beijing`                                                      | Žični format |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------------ |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI       |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic    |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI       |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI       |
+| Družina ponudnika       | `global-sg`                                                              | `china-beijing`                                                      | Oblika žice |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ----------- |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic   |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI      |
 
-Ključ API in končna točka morata pripadati istemu izdelku in regiji. Izbira regije spremeni
-prednastavljeno končno točko, ki se uporablja za preverjanje veljavnosti in običajne zahteve.
+Ključ API in končna točka morata pripadati istemu izdelku in regiji. Izbira regije spremeni prednastavljeno končno točko, ki jo uporabljajo preverjanje in običajne zahteve.
 
 ## Pogodba povezave
 

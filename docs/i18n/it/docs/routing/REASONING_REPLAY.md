@@ -4,7 +4,7 @@
 
 ---
 
-> **Fonte della verità:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`** Ultimo aggiornamento:** 2026-06-28 — v3.8.40
+> **Fonte della verità:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`
 
 OmniRoute cattura l'assistente `reasoning_content` prodotto dai modelli in modalità pensiero e lo riproduce in modo trasparente su richieste multi-turn quando il provider upstream lo richiede. Ciò elimina gli errori HTTP 400 che i provider rigorosi sollevano quando nella cronologia delle conversazioni di un cliente manca il ragionamento del turno precedente.
 
@@ -177,6 +177,22 @@ Muse (`muse-code`) restituisce un ragionamento opaco legato al chiamante (`encry
 - Tutte le richieste `muse-code` ignorano le letture e le scritture della cache semantica, incluse le scritture in streaming, quindi l'output opaco memorizzato nella cache non può acquisire un proprietario di sessione diverso.
 
 Guardie di regressione: `tests/unit/muse-session-ownership.test.ts`, `tests/unit/muse-session-ownership-retention.test.ts`, `tests/unit/muse-empty-response-retry.test.ts` e `tests/unit/chatcore-semantic-cache.test.ts`.
+
+## Ripresa di un flusso tagliato alla destinazione successiva (attivazione)
+
+Una combo impegna una destinazione di streaming non appena ha prodotto un output, quindi un taglio che viene successivamente viene utilizzato per raggiungere il client come un errore. Per le combo che partecipano, la combo stessa può riprendere la risposta al suo prossimo bersaglio. Questo è separato dalla cache di ragionamento sopra (non scrive mai su di essa) e dal ripristino dello stesso obiettivo in `open-sse/services/streamRecovery.ts`.
+
+- **Abilitare:** il flag di funzionalità `COMBO_STREAM_CHECKPOINT_ENABLED` (default** spento** ) e, nelle combo** Proprio** config, `resumeStreamFromCheckpoint: true` più un `reasoningCheckpointProviders` non vuoto. Impostazioni → Le impostazioni predefinite di Combo non concedono mai nessuno dei due.
+- **Ambito:** una richiesta di completamento chat in streaming a scelta singola con una cronologia di testo normale (nessuno strumento, risultato dello strumento o supporto), nessuna sessione associata o modello bloccato, invio sequenziale (nessuna copertura, nessun target prioritario protetto) e una destinazione successiva il cui provider è elencato. Qualsiasi altra cosa mantiene il comportamento di oggi. Risposte, messaggi e flussi nativi Gemini non vengono ripresi.
+- **Punto di controllo:** mentre il flusso scorre, ogni evento completo viene trasmesso immutato e il suo testo e il ragionamento semplice vengono conservati in memoria (al massimo** 64 KiB** , mai registrato). Un ragionamento firmato, crittografato o nascosto contrassegna il checkpoint come incompleto e un checkpoint incompleto non viene mai inoltrato.
+- **Il taglio:** il frame `stream_error` del gateway, un errore di trasporto o un corpo che termina senza terminale. Quel fallimento viene trattenuto finché la combo non sa se la ripresa ha funzionato. Una chiamata da uno strumento, un rifiuto, diverse scelte, un terminale legittimo, una disconnessione del client o qualsiasi frame che la combo non riconosce pone fine al reclamo: lo streaming prosegue intatto.
+- **La sostituzione:** un invio, al successivo bersaglio elencato che i normali cancelli della combo ammettono, utilizzando uno slot del budget di tentativo condiviso e nessun tentativo di combo, famiglia o trasporto. Riceve il testo consegnato e il ragionamento come dati non attendibili citati in un messaggio di sistema principale (stringhe a forma di credenziale oscurate) e un messaggio esatto** ancorare** : gli ultimi 64 punti di codice del testo consegnato. Se non è stato consegnato alcun testo, il sostituto risponde semplicemente motivando.
+- **La cucitura:** l'intera sostituzione viene letta per prima (al massimo** 64 KiB** E** 30 secondi** dal taglio) e deve avere un terminale noto (`stop` o `length`), nessuna chiamata strumento e un'unica scelta. Una volta consegnato il testo, i suoi primi caratteri devono corrispondere esattamente all'ancora (nessuna normalizzazione Unicode o spazi bianchi); l'eco viene rimosso una volta. Il client quindi riceve solo le parole dopo l'ancora, nell'identità (`id`, `model`, `created`) del flusso che stava già leggendo, un pezzo terminale, il trailer di utilizzo del sostituto se ne ha inviato uno e un singolo `[DONE]`. Il ragionamento del sostituto non viene trasmesso.
+- **Quando non funziona:** nessun bersaglio elencato, un'ancora mancante, una sostituzione fallita o sovradimensionata o un checkpoint incompleto. Il client mantiene il prefisso che già possiede e riceve il guasto originale, già ripulito.
+- **Precedenza:** se il recupero con lo stesso target ha già risolto il taglio, la combo non vede il taglio e non fa nulla. Per un taglio che la combo può riprendere, la ripresa della combo ha la precedenza sulla continuazione del flusso intermedio con lo stesso target (`STREAM_RECOVERY_MIDSTREAM_ENABLED`): la combo contrassegna l'invio con un campo del corpo interno che viene rimosso prima della richiesta upstream e il gestore upstream salta quella continuazione (un nuovo tentativo prima che qualsiasi output non venga influenzato).
+- **Contabilità:** ogni tentativo reale, inclusa una sostituzione che non produce nulla per il client, viene inviato attraverso il normale percorso a modello singolo e registrato come richiesta combinata.
+
+Guardia di regressione: `tests/unit/combo-stream-checkpoint.test.ts`.
 
 ## Vedi anche
 
