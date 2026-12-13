@@ -1,0 +1,1 @@
+- **fix(providers):** ship a 200 ms silent WAV in the audio self-test and the provider-node transcription probe, so strict STT providers (Groq) stop rejecting the 0-second clip with `400 Audio file is too short` ([#22761](https://github.com/cheaper-inference/OmniRoute/pull/22761))
