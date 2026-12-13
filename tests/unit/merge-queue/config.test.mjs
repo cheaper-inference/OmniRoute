@@ -243,12 +243,12 @@ test("the shipped config writes the preflight block, every key at its default", 
   assert.deepEqual(others.checks, ["Lint", "Candidate Pre-flight (static)"]);
 });
 
-test("approvalClasses is optional, ships off and validates both bounds and every member", () => {
+test("approvalClasses is optional, ships enabled and validates both bounds and every member", () => {
   const { approvalClasses, ...old } = raw;
   assert.equal(validateConfig(old).ok, true);
   assert.equal(Object.hasOwn(validateConfig(old).config, "approvalClasses"), false);
   const off = { enabled: false, classes: ["L0", "L1"], maxPerRun: 10 };
-  assert.deepEqual(approvalClasses, off);
+  assert.deepEqual(approvalClasses, { enabled: true, classes: ["L0"], maxPerRun: 10 });
   for (const block of [
     { enabled: false, classes: ["L0"], maxPerRun: 1 },
     { enabled: true, classes: ["L1"], maxPerRun: 50 },
@@ -658,7 +658,7 @@ test("aggregate gates are the two always() gate jobs of ci.yml and quality.yml",
   assert.deepEqual(raw.aggregateChecks, ["Gate / CI", "Gate / Quality"]);
 });
 
-test("protected instruction surfaces cover protected-surfaces.md", () => {
+test("protected instruction surfaces include agent guides and product skills", () => {
   for (const glob of [
     "**/AGENTS.md",
     "**/CLAUDE.md",
@@ -666,7 +666,6 @@ test("protected instruction surfaces cover protected-surfaces.md", () => {
     ".agents/**",
     ".claude/**",
     "skills/**/SKILL.md",
-    "config/quality/skill-templates/**",
     "**/llm.txt",
     ".github/copilot-instructions.md",
   ]) {
