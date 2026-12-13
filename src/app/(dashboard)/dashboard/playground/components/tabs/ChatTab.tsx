@@ -49,6 +49,52 @@ interface ChatTabProps {
   onMetricsUpdate?: (metrics: StreamMetrics) => void;
 }
 
+const AUTO_SCROLL_FOLLOW_THRESHOLD_PX = 48;
+
+type SentinelPosition = "in-view" | "above" | "below";
+
+function findScrollParent(el: HTMLElement | null): HTMLElement | null {
+  let current = el?.parentElement ?? null;
+  while (current && current !== document.body && current !== document.documentElement) {
+    const { overflowY } = window.getComputedStyle(current);
+    if (overflowY === "auto" || overflowY === "scroll" || overflowY === "overlay") {
+      return current;
+    }
+    current = current.parentElement;
+  }
+  return null;
+}
+
+function getScrollTop(scrollParent: HTMLElement | null): number {
+  return scrollParent ? scrollParent.scrollTop : window.scrollY;
+}
+
+function getSentinelPosition(
+  sentinel: HTMLElement,
+  scrollParent: HTMLElement | null
+): SentinelPosition {
+  const rect = sentinel.getBoundingClientRect();
+  const bounds = scrollParent
+    ? scrollParent.getBoundingClientRect()
+    : { top: 0, bottom: window.innerHeight };
+
+  if (rect.bottom < bounds.top) {
+    return "above";
+  }
+  if (rect.top > bounds.bottom + AUTO_SCROLL_FOLLOW_THRESHOLD_PX) {
+    return "below";
+  }
+  return "in-view";
+}
+
+function isFocusOutsideChat(chatRoot: HTMLElement | null): boolean {
+  const active = document.activeElement;
+  if (!active || active === document.body || active === document.documentElement) {
+    return false;
+  }
+  return chatRoot ? !chatRoot.contains(active) : false;
+}
+
 /**
  * ChatTab — refactor of ChatPlayground.tsx with:
  * - System prompt from the config pane (configState.systemPrompt)
@@ -67,13 +113,58 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
   const [error, setError] = useState<string | null>(null);
   const [responseStatus, setResponseStatus] = useState<number | null>(null);
   const [responseDuration, setResponseDuration] = useState<number | null>(null);
+  const chatRootRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const scrollParentRef = useRef<HTMLElement | null>(null);
+  const isFollowingRef = useRef(true);
   const abortRef = useRef<AbortController | null>(null);
   const nativeCodexThreadRef = useRef<string>(crypto.randomUUID());
 
-  // Scroll to bottom on new messages
+  // Track whether the user is still following the bottom of the conversation in the
+  // outer scroll container (pausing auto-scroll when scrolled up or into the config pane).
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    const sentinel = messagesEndRef.current;
+    if (!sentinel) return;
+    const scrollParent = findScrollParent(sentinel);
+    scrollParentRef.current = scrollParent;
+    let lastScrollTop = getScrollTop(scrollParent);
+
+    const handleScroll = () => {
+      const currentScrollTop = getScrollTop(scrollParent);
+      const delta = currentScrollTop - lastScrollTop;
+      lastScrollTop = currentScrollTop;
+
+      const currentSentinel = messagesEndRef.current;
+      if (!currentSentinel) return;
+      const position = getSentinelPosition(currentSentinel, scrollParent);
+      if (position === "in-view") {
+        isFollowingRef.current = true;
+      } else if (position === "above" || delta <= 0) {
+        isFollowingRef.current = false;
+      }
+    };
+
+    const target: EventTarget = scrollParent ?? window;
+    target.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      target.removeEventListener("scroll", handleScroll);
+    };
+  }, []);
+
+  // Scroll to bottom on new messages only while the user is following the conversation.
+  useEffect(() => {
+    if (messages.length === 0) return;
+    const sentinel = messagesEndRef.current;
+    if (!sentinel) return;
+    const scrollParent = scrollParentRef.current ?? findScrollParent(sentinel);
+    if (isFocusOutsideChat(chatRootRef.current)) {
+      if (getSentinelPosition(sentinel, scrollParent) !== "in-view") {
+        isFollowingRef.current = false;
+      }
+      return;
+    }
+    if (!isFollowingRef.current) return;
+    sentinel.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [messages]);
 
   // Build the messages array for the API, prepending system prompt
@@ -348,6 +439,7 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
 
   const handleSend = async () => {
     if (!input.trim() || loading) return;
+    isFollowingRef.current = true;
     const userMessage: Message = { role: "user", content: input };
     const newMessages = [...messages, userMessage];
     setMessages(newMessages);
@@ -367,6 +459,7 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
     }
     if (lastAssistantIdx === -1) return;
 
+    isFollowingRef.current = true;
     // Messages up to (not including) the last assistant message
     const contextMessages = messages.slice(0, lastAssistantIdx);
     await doSend(contextMessages, lastAssistantIdx);
@@ -378,6 +471,7 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
 
   const handleClear = () => {
     nativeCodexThreadRef.current = crypto.randomUUID();
+    isFollowingRef.current = true;
     setMessages([]);
     setError(null);
     setResponseStatus(null);
@@ -395,7 +489,7 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
   const hasAssistantMessage = messages.some((m) => m.role === "assistant");
 
   return (
-    <div className="flex flex-1 flex-col">
+    <div ref={chatRootRef} className="flex flex-1 flex-col">
       {/* Status bar */}
       <div className="flex items-center justify-between px-4 py-2 border-b border-border bg-bg-alt text-xs text-text-muted">
         <div className="flex items-center gap-2">

@@ -612,4 +612,192 @@ describe("ChatTab", () => {
     expect(rootClasses).toContain("flex-col");
     expect(el.querySelector(".overflow-y-auto")).toBeNull();
   });
+
+  it("auto-scrolls with block: nearest only while following and preserves config-pane position during streaming", async () => {
+    const encoder = new TextEncoder();
+    let streamController!: ReadableStreamDefaultController<Uint8Array>;
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        streamController = controller;
+      },
+    });
+    const pushDelta = (content: string) => {
+      streamController.enqueue(
+        encoder.encode(`data: ${JSON.stringify({ choices: [{ delta: { content } }] })}\n\n`)
+      );
+    };
+    const closeStream = () => {
+      streamController.enqueue(encoder.encode("data: [DONE]\n\n"));
+      streamController.close();
+    };
+
+    const scrollIntoViewSpy = vi
+      .spyOn(Element.prototype, "scrollIntoView")
+      .mockImplementation(() => {});
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(stream, {
+        status: 200,
+        headers: { "content-type": "text/event-stream" },
+      })
+    );
+
+    const shell = document.createElement("div");
+    shell.style.overflowY = "auto";
+    document.body.appendChild(shell);
+    const root = createRoot(shell);
+    act(() => {
+      root.render(
+        <div>
+          <ChatTab configState={makeConfig()} />
+          <aside aria-label="Config">
+            <textarea aria-label="System prompt" defaultValue="" />
+          </aside>
+        </div>
+      );
+    });
+    containers.push({ root, el: shell });
+
+    // Initial mount with no messages should not trigger scrollIntoView.
+    expect(scrollIntoViewSpy).not.toHaveBeenCalled();
+
+    const makeRect = (top: number, bottom: number): DOMRect =>
+      ({
+        top,
+        bottom,
+        left: 0,
+        right: 400,
+        width: 400,
+        height: bottom - top,
+        x: 0,
+        y: top,
+        toJSON: () => ({}),
+      }) as DOMRect;
+
+    vi.spyOn(shell, "getBoundingClientRect").mockReturnValue(makeRect(0, 500));
+
+    // Locate the sentinel div at the end of the messages container.
+    const messagesArea = shell.querySelector(".flex-1.p-4.flex.flex-col.gap-4") as HTMLDivElement;
+    expect(messagesArea).toBeTruthy();
+    const sentinel = messagesArea.lastElementChild as HTMLDivElement;
+    expect(sentinel).toBeTruthy();
+
+    let sentinelRect = makeRect(420, 420);
+    vi.spyOn(sentinel, "getBoundingClientRect").mockImplementation(() => sentinelRect);
+
+    const flushEffects = async () => {
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 0));
+      });
+    };
+
+    // Send a message while following: should auto-scroll with block: "nearest".
+    const chatTextarea = shell.querySelector(
+      "textarea[aria-label]:not([aria-label='System prompt'])"
+    ) as HTMLTextAreaElement;
+    act(() => {
+      setInputValue(chatTextarea, "Stream a reply");
+    });
+    const sendBtn = Array.from(shell.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes("Send")
+    ) as HTMLButtonElement | undefined;
+    act(() => {
+      sendBtn?.click();
+    });
+
+    await act(async () => {
+      pushDelta("First chunk. ");
+    });
+    await waitFor(
+      () => shell.querySelector("[data-testid='markdown-content']")?.textContent === "First chunk. "
+    );
+    await flushEffects();
+
+    expect(scrollIntoViewSpy).toHaveBeenCalled();
+    for (const [options] of scrollIntoViewSpy.mock.calls) {
+      expect(options).toEqual({ behavior: "smooth", block: "nearest" });
+    }
+
+    // 1. User scrolls down into the config pane (sentinel moves above the viewport).
+    scrollIntoViewSpy.mockClear();
+    shell.scrollTop = 450;
+    sentinelRect = makeRect(-120, -120);
+    act(() => {
+      shell.dispatchEvent(new Event("scroll"));
+    });
+
+    await act(async () => {
+      pushDelta("Second chunk. ");
+    });
+    await waitFor(
+      () =>
+        shell.querySelector("[data-testid='markdown-content']")?.textContent ===
+        "First chunk. Second chunk. "
+    );
+    await flushEffects();
+    expect(scrollIntoViewSpy).not.toHaveBeenCalled();
+
+    // 2. User scrolls back so the conversation bottom is in view: auto-scroll resumes.
+    shell.scrollTop = 250;
+    sentinelRect = makeRect(440, 440);
+    act(() => {
+      shell.dispatchEvent(new Event("scroll"));
+    });
+
+    await act(async () => {
+      pushDelta("Third chunk. ");
+    });
+    await waitFor(
+      () =>
+        shell.querySelector("[data-testid='markdown-content']")?.textContent ===
+        "First chunk. Second chunk. Third chunk. "
+    );
+    await flushEffects();
+    expect(scrollIntoViewSpy).toHaveBeenCalledWith({ behavior: "smooth", block: "nearest" });
+
+    // 3. User scrolls up to read earlier messages (sentinel falls below viewport + threshold).
+    scrollIntoViewSpy.mockClear();
+    shell.scrollTop = 50;
+    sentinelRect = makeRect(620, 620);
+    act(() => {
+      shell.dispatchEvent(new Event("scroll"));
+    });
+
+    await act(async () => {
+      pushDelta("Fourth chunk. ");
+    });
+    await waitFor(
+      () =>
+        shell.querySelector("[data-testid='markdown-content']")?.textContent ===
+        "First chunk. Second chunk. Third chunk. Fourth chunk. "
+    );
+    await flushEffects();
+    expect(scrollIntoViewSpy).not.toHaveBeenCalled();
+
+    // 4. User returns to in-view position, then focuses the config pane during streaming.
+    scrollIntoViewSpy.mockClear();
+    shell.scrollTop = 250;
+    sentinelRect = makeRect(440, 440);
+    act(() => {
+      shell.dispatchEvent(new Event("scroll"));
+    });
+    const configTextarea = shell.querySelector(
+      "textarea[aria-label='System prompt']"
+    ) as HTMLTextAreaElement;
+    act(() => {
+      configTextarea.focus();
+    });
+
+    await act(async () => {
+      pushDelta("Fifth chunk.");
+      closeStream();
+    });
+    await waitFor(
+      () =>
+        shell.querySelector("[data-testid='markdown-content']")?.textContent ===
+        "First chunk. Second chunk. Third chunk. Fourth chunk. Fifth chunk."
+    );
+    await waitFor(() => !shell.textContent?.includes("Stop"));
+    await flushEffects();
+    expect(scrollIntoViewSpy).not.toHaveBeenCalled();
+  });
 });

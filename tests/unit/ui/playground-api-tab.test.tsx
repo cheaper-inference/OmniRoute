@@ -420,6 +420,9 @@ describe("ApiTab", () => {
     expect(el.textContent).toContain("description");
   });
 
+  // Supplemented by the constrained-viewport browser regression in
+  // tests/e2e/playground-studio.spec.ts, which scrolls the outer container to the bottom and
+  // verifies bottom controls and 400px editors are reachable.
   it("lets the root flow without an inner scrollbar while keeping 400px editors", async () => {
     const el = renderApiTab();
     await waitFor(() => el.querySelectorAll("[data-testid='monaco-editor']").length >= 2);
