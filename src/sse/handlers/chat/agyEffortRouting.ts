@@ -49,13 +49,10 @@ export async function resolveAgyEffortFamily(
   const tiers = (await getAgyEffortInventory()).get(family);
   if (!tiers) return unchanged;
   const reject = (error: Response) => ({ resolved: { ...normal, error }, agyConnectionIds: null });
-  const gate = createVisibleResolvedModelGate({
-    ...options,
-    provider: "agy",
-    model: family,
-    modelStr,
-  });
-  const baseRejection = await gate([modelStr]);
+  // A stored-combo grant covers the dispatched target, so each tier gets its own gate.
+  const gateFor = (model: string) =>
+    createVisibleResolvedModelGate({ ...options, provider: "agy", model, modelStr });
+  const baseRejection = await gateFor(family)([modelStr]);
   if (baseRejection) return reject(baseRejection);
 
   const nested = body.reasoning as { effort?: unknown } | undefined;
@@ -79,7 +76,7 @@ export async function resolveAgyEffortFamily(
     );
     if (ids.length === 0) continue;
     const target = `agy/${model}`;
-    const denied = await gate([target]);
+    const denied = await gateFor(model)([target]);
     if (denied) {
       if (effort.data || denied.status >= 500) return reject(denied);
       continue;

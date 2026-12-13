@@ -15,6 +15,18 @@ export type AgyEffortKeyContext = {
   deps: Parameters<typeof filterCatalogModelsForKey>[3];
 };
 
+// Virtual rows whose `effort_tiers` must survive metadata enrichment: routing only honours these.
+const virtualFamilyRows = new WeakSet<Row>();
+
+/** Restore the discovered tier list after enrichment may have replaced it with an override. */
+export function keepAgyEffortFamilyTiers<T extends Row>(source: Row, listed: T): T {
+  if (!virtualFamilyRows.has(source)) return listed;
+  return {
+    ...listed,
+    capabilities: { ...listed.capabilities, effort_tiers: source.capabilities.effort_tiers },
+  };
+}
+
 /**
  * Publish `agy/<family>` once per AGY effort family. Its `effort_tiers` are the exact tier
  * rows that survived every catalog filter, restricted to tiers some active AGY CLI account
@@ -57,6 +69,7 @@ export async function appendAgyEffortFamilies(
       parent: null,
       capabilities: { ...template.capabilities, effort_tiers: tiers },
     };
+    virtualFamilyRows.add(base);
     const visible = opts.key
       ? await filterCatalogModelsForKey(
           opts.key.apiKey,

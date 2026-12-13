@@ -54,6 +54,7 @@ process.env.OMNIROUTE_PLUGINS_DIR = path.join(harness.TEST_DATA_DIR, "plugins");
 const { createApiKey } = await import("../../src/lib/db/apiKeys.ts");
 const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
 const { replaceSyncedAvailableModelsForConnection } = await import("../../src/lib/db/models.ts");
+const { createCombo } = await import("../../src/lib/db/combos.ts");
 const { seedAntigravityCliVersionCache, seedAntigravityIdeVersionCache } =
   await import("../../open-sse/services/antigravityVersion.ts");
 const { POST: chat } = await import("../../src/app/api/v1/chat/completions/route.ts");
@@ -230,4 +231,30 @@ test("a key scoped to one AGY account cannot reach another account's tier", asyn
   assert.equal(blocked.status, 400, await blocked.text());
   assert.deepEqual(outbound, []);
   await assertDispatch(await call("low"), `${NEON}-low`, "neon-low-medium");
+});
+
+test("a stored combo granted to the key authorizes the tier it routes its family target to", async () => {
+  await createCombo({
+    name: "agy-neon-combo",
+    strategy: "priority",
+    config: { maxRetries: 0, retryDelayMs: 0 },
+    models: [`agy/${NEON}`],
+  });
+  const key = await createApiKey("agy combo", "agy-effort-tests", [], {
+    modelAccessMode: "restricted",
+    allowedModels: [],
+    allowedCombos: ["agy-neon-combo"],
+  });
+  const response = await chat(
+    harness.buildRequest({
+      authKey: key.key,
+      body: {
+        model: "agy-neon-combo",
+        reasoning_effort: "high",
+        messages: [{ role: "user", content: "Hello" }],
+        stream: false,
+      },
+    })
+  );
+  await assertDispatch(response, `${NEON}-high`, "neon-high-carbon");
 });

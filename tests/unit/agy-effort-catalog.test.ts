@@ -30,6 +30,10 @@ const { __resetCatalogBuilderRunsForTest } =
   await import("../../src/app/api/v1/models/catalogCache.ts");
 const { GET } = await import("../../src/app/api/v1/models/route.ts");
 const { findPublishedModel } = await import("../../src/lib/db/apiKeys/publishedModelLookup.ts");
+const { setModelCapabilityOverride, removeModelCapabilityOverride } =
+  await import("../../src/lib/db/modelCapabilityOverrides.ts");
+const { appendAgyEffortFamilies } = await import("../../src/app/api/v1/models/catalogAgyEffort.ts");
+const { finalizeCatalogResponse } = await import("../../src/app/api/v1/models/catalogResponse.ts");
 
 const FAMILY_FLAG = "ANTIGRAVITY_EFFORT_FAMILY_ROUTING";
 const NEON = "gemini-4-neon";
@@ -139,6 +143,36 @@ test("only AGY discovery supplies virtual families and existing exact rows keep 
   assert.equal(entry(rows, `${neon}-low`).name, "Gemini 4 Neon (Low)");
   assert.equal(entry(rows, `${neon}-low`).context_length, 24000);
   assert.ok(!rows.some((row) => [`antigravity/${NEON}`, `antigravity/${CARBON}`].includes(row.id)));
+});
+
+test("an operator reasoning_efforts override cannot advertise undiscovered tiers", async () => {
+  assert.ok(
+    setModelCapabilityOverride(`antigravity/${NEON}`, "reasoning_efforts", [
+      "low",
+      "medium",
+      "high",
+    ])
+  );
+  try {
+    const exact = ["low", "high"].map((tier) => ({
+      id: `${neon}-${tier}`,
+      object: "model",
+      owned_by: "agy",
+      root: `${NEON}-${tier}`,
+      capabilities: {},
+    }));
+    const rows = await appendAgyEffortFamilies([], exact, { isBaseHidden: () => false, key: null });
+    const response = await finalizeCatalogResponse(
+      new Request("http://localhost/v1/models"),
+      rows,
+      () => undefined,
+      {}
+    );
+    const listed: Row[] = (await response.json()).data;
+    assert.deepEqual(entry(listed, neon).capabilities?.effort_tiers, ["low", "high"]);
+  } finally {
+    removeModelCapabilityOverride(`antigravity/${NEON}`, "reasoning_efforts");
+  }
 });
 
 test("unset and off keep the upstream catalog and published-model lookup", async (t) => {
