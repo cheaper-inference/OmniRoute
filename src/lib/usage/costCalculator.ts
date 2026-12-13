@@ -128,7 +128,7 @@ function stripCodexEffortSuffix(model: string): string {
 function getCodexEffortlessPricingKeys(model: string): string[] {
   const lowered = model.toLowerCase();
   const { baseModel, effort } = splitCodexReasoningSuffix(lowered);
-  if (effort && lowered === `${baseModel}(${effort})`) {
+  if (effort && lowered.endsWith(`(${effort})`)) {
     return [`${baseModel}-${effort}`, baseModel];
   }
   const stripped = stripCodexEffortSuffix(model);

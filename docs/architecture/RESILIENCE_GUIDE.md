@@ -117,6 +117,21 @@ first: upstream retry hint, then per-connection `providerSpecificData.rotationOv
 then the per-provider retry delay, then env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`, then the
 scaled backoff. Auto removes the field. It only affects the rate-limit reason, never terminal states.
 
+**Internal `Retry-After` ceiling per provider.** An optional
+`resilienceSettings.providerQuotaOverrides[<providerId>].retryAfterHeaderMaxSeconds` (integer,
+1–2592000, `PATCH /api/resilience`, empty by default) bounds a NEW internal wait that comes from
+the upstream `Retry-After` header: the connection/model cooldown in `checkFallbackError()`, the
+internal wait read by the streaming and non-streaming error paths (`internalRetryAfterMs`), the
+key-health pause and the Codex rotation cooldown.
+It resolves into the effective profile as `retryAfterHeaderMaxMs`
+(`open-sse/services/upstreamRetryAfter.ts`). Rules:
+
+- Only waits created after the setting is saved are capped; cooldowns already stored expire at their original time.
+- With the ceiling set, `Retry-After` is read strictly: positive whole seconds or a future HTTP date. `60junk`, `-1`, `0`, `1.5` and expired dates are discarded, and a valid `X-RateLimit-Reset` then still applies with its original duration (it is never capped).
+- Explicit rule cooldowns, the daily (TPD), weekly and session quota paths, body/`RetryInfo` hints and the synthetic gateway restatement keep their own deadlines.
+- The `Retry-After` sent back to clients is not capped by this setting, with or without a value, in streaming and non-streaming errors alike: it stays as upstream sent it, subject only to `CLIENT_RETRY_AFTER_MAX_SECONDS`.
+- A provider with no value keeps the previous behavior exactly. There is no feature flag.
+
 **Anti-thundering-herd guard:** prevents concurrent failures from over-extending cooldown or double-incrementing `backoffLevel`.
 
 **Concurrency-limit 429s do not climb the backoff ladder.** A `429` whose body reports a
@@ -308,6 +323,7 @@ Regression guards: `tests/unit/banked-reset-policy.test.ts`,
 
 - TTL resolution: `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
 - Pin selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
+- New pins: `fill-first`, `priority` and `cost-optimized` pin a new session to the first eligible account in priority order (skipping accounts at their concurrency cap), so lower priorities stay failover-only. The other account strategies pin it to the least recently used account (`startsNewSessionsOnLru()`).
 - Header extraction (generic, any provider): `src/sse/services/auth.ts::extractSessionAffinityKey()`
 - Persisted pin table: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
 - Setting: `sessionAffinityTtlMs` (global TTL in ms, `0` disables) — `src/lib/db/settings.ts`. Renamed from the Codex-only `codexSessionAffinityTtlMs` by migration `124_generic_session_affinity_ttl.sql`, which carries over any previously-configured Codex TTL as the new default.
@@ -1031,8 +1047,16 @@ The provider circuit breaker, connection cooldown, and model lockout all run ins
 gateway. If the client cannot reach the gateway, it gets a connection error. OmniRoute cannot
 intercept that failure. The client decides whether to retry and what message to show.
 
-OmniRoute currently provides no client-side fallback and defines no policy for it. Configure
-any alternate route in the client or in front of the gateway.
+OmniRoute fails fast and ships no automatic client-side fallback. Sending requests straight to a
+provider while the gateway is down would skip budgets, key policies, guardrails and request
+logs, and would bill the user's own provider account without notice. To use a client without
+OmniRoute, switch it explicitly:
+
+- `omniroute config disconnect claude` (or `codex`) points the client back to its own provider.
+  It works with the gateway stopped: it edits only the client's configuration file and reuses
+  the backups in `<DATA_DIR>/backups/<tool>/`.
+- `omniroute config reconnect claude` (or `codex`) points the client back to OmniRoute with the
+  settings saved while it was connected.
 
 - `GET /api/health` checks liveness without authentication.
 - `GET /api/health/ping` checks readiness, including whether the database responds.
@@ -1055,6 +1079,22 @@ To disconnect a client from OmniRoute, follow [Revert client configuration](../g
 - State should self-recover but doesn't → check for future timestamp + read path that refreshes expired state. Permanent statuses require manual changes.
 
 ---
+
+## Confirmed model unavailability
+
+`MODEL_AVAILABILITY_EVIDENCE_ENABLED` is off by default and can be enabled without a restart.
+It applies to persisted, single-key OpenAI connections and compatible connections with a
+verifiable upstream chat-completions or Responses endpoint. An explicit HTTP 404 must identify
+the exact model sent to the upstream. Two independent requests within 24 hours confirm absence
+for that connection, revision, endpoint and model. Confirmation expires 30 days after the
+second observation. A successful response accepted for the same scope clears it, and credential
+or endpoint changes give the updated connection a fresh revision. Probes can still check the
+model, and their failures do not contribute to confirmation.
+
+Routing skips confirmed targets and can still select another connection or combo target.
+If no target remains eligible because of confirmed absence, direct chat returns
+`404 model_not_found`. The expiry never supplies a client-facing `Retry-After`.
+Catalog visibility and ordinary cooldowns are managed separately.
 
 ## Runtime state — agent quick reference
 

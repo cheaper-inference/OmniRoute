@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
 import {
   TYPE_COLORS,
   LEVEL_COLORS,
@@ -160,11 +161,12 @@ function TlsBadge({ log, t }) {
 }
 
 function ObservedMetadataGrid({ log, t, emailsVisible }) {
+  const timeZone = useDisplayTimeZone();
   return (
     <div className="grid grid-cols-2 md:grid-cols-3 gap-4 p-4 bg-bg-subtle rounded-xl border border-border">
       <div>
         <div className="text-3xs text-text-muted uppercase tracking-wider mb-1">{t("time")}</div>
-        <div className="text-sm font-medium">{formatDateValue(log.timestamp)}</div>
+        <div className="text-sm font-medium">{formatDateValue(log.timestamp, timeZone)}</div>
       </div>
       <div>
         <div className="text-3xs text-text-muted uppercase tracking-wider mb-1">{t("latency")}</div>
@@ -218,10 +220,14 @@ function ObservedMetadataGrid({ log, t, emailsVisible }) {
   );
 }
 
-function formatDateValue(iso) {
+function formatDateValue(iso, timeZone: string) {
   try {
     const d = new Date(iso);
-    return d.toLocaleDateString("pt-BR") + ", " + d.toLocaleTimeString("en-US", { hour12: false });
+    return (
+      d.toLocaleDateString("pt-BR", { timeZone }) +
+      ", " +
+      d.toLocaleTimeString("en-US", { hour12: false, timeZone })
+    );
   } catch {
     return iso;
   }

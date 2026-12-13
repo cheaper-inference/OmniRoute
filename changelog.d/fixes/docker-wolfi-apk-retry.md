@@ -1,0 +1,1 @@
+- **fix(docker):** the Wolfi `runtime-os` stage of `Dockerfile` and `Dockerfile.bun` retries `apk upgrade` and `apk add` up to three times, 45 s apart, so a short refusal from the Chainguard package server (HTTP 403 shown as "Permission denied", as in Publish to Docker Hub run 48321531517) no longer fails the image publish; the build still fails after the third attempt

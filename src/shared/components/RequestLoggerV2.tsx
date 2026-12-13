@@ -17,6 +17,7 @@ import {
 import { z } from "zod";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
+import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
 import {
   Table,
   TableBody,
@@ -33,10 +34,12 @@ import Badge from "./Badge";
 import Button from "./Button";
 import ColumnToggle from "./ColumnToggle";
 import EmptyState from "./EmptyState";
+import RequestLogLoadError from "./RequestLogLoadError";
 import Input from "./Input";
 import Select from "./Select";
 import RequestLoggerDetail from "./RequestLoggerDetail";
 import RequestLogTokens from "./RequestLogTokens";
+import RequestLogTotals from "./RequestLogTotals";
 import RequestLogThroughput from "./RequestLogThroughput";
 import { copyToClipboard } from "@/shared/utils/clipboard";
 import { PROVIDER_COLORS, getProtocolColor, neutralBadge } from "@/shared/constants/colors";
@@ -49,7 +52,8 @@ import {
   formatApiKeyLabel,
 } from "@/shared/utils/formatting";
 import { getProviderDisplayLabel } from "@/shared/utils/providerDisplayLabel";
-import { mergeLogFilterOptions } from "@/shared/utils/logFilterOptions";
+import { getLogAccountOptions, mergeLogFilterOptions } from "@/shared/utils/logFilterOptions";
+import type { CallLogTotals } from "@/lib/usage/callLogQuery";
 import { computeLogTps } from "@/shared/utils/logTps";
 import useEmailPrivacyStore from "@/store/emailPrivacyStore";
 import {
@@ -101,7 +105,13 @@ function getLogTotalTokens(log) {
 
 // #13130: generation-time TPS (duration - TTFT, reasoning-aware); see logTps.ts.
 function getLogTps(log): number {
-  return computeLogTps(log?.tokens?.out, log?.tokens?.reasoning, log?.duration, log?.ttft);
+  return computeLogTps(
+    log?.tokens?.out,
+    log?.tokens?.reasoning,
+    log?.duration,
+    log?.ttft,
+    log?.generationMs
+  );
 }
 
 function getCacheSourceMeta(cacheSource: unknown) {
@@ -136,6 +146,7 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
     const tEvidence = useTranslations("common.usageEvidence");
     const tCommon = useTranslations("common");
     const locale = useLocale();
+    const timeZone = useDisplayTimeZone();
     const { emailsVisible } = useEmailPrivacyStore();
 
     // Get translated status filters
@@ -173,6 +184,11 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
     );
 
     const [logs, setLogs] = useState([]);
+    const [logTotals, setLogTotals] = useState<{
+      query: string;
+      signature: string;
+      totals: CallLogTotals;
+    } | null>(null);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState(false);
     const [recording, setRecording] = useState(true);
@@ -210,6 +226,7 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
     const intervalRef = useRef(null);
     const refreshIntervalSecRef = useRef(DEFAULT_REFRESH_INTERVAL_SEC);
     const detailRequestRef = useRef("");
+    const listRequestRef = useRef(0);
     const hasLoadedRef = useRef(false);
     const logsSignatureRef = useRef("");
     // The kit Table's container (the table element's parent) is the scroll viewport; it only exists
@@ -277,55 +294,71 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
       []
     );
 
+    const selectProvider = (provider: string) => {
+      setSelectedProvider(provider);
+      setSelectedAccount("");
+    };
+    const filterQuery = useMemo(() => {
+      const params = new URLSearchParams();
+      if (search) params.set("search", search);
+      if (activeFilter === "error" || activeFilter === "ok") params.set("status", activeFilter);
+      if (activeFilter === "combo") params.set("combo", "1");
+      if (selectedModel) params.set("model", selectedModel);
+      if (selectedProvider) params.set("provider", selectedProvider);
+      if (selectedAccount.startsWith("id:")) params.set("connectionId", selectedAccount.slice(3));
+      if (selectedAccount.startsWith("name:")) params.set("account", selectedAccount.slice(5));
+      if (selectedApiKey) params.set("apiKey", selectedApiKey);
+      if (correlationIdFilter) params.set("correlationId", correlationIdFilter);
+      return params.toString();
+    }, [
+      search,
+      activeFilter,
+      selectedModel,
+      selectedAccount,
+      selectedProvider,
+      selectedApiKey,
+      correlationIdFilter,
+    ]);
+
     const fetchLogs = useCallback(
       async (showLoading = false) => {
+        const requestId = ++listRequestRef.current;
         if (showLoading) setLoading(true);
         try {
-          const params = new URLSearchParams();
-          if (search) params.set("search", search);
-          if (activeFilter === "error") params.set("status", "error");
-          if (activeFilter === "ok") params.set("status", "ok");
-          if (activeFilter === "combo") params.set("combo", "1");
-          if (selectedModel) params.set("model", selectedModel);
-          if (selectedProvider) params.set("provider", selectedProvider);
-          if (selectedAccount) params.set("account", selectedAccount);
-          if (selectedApiKey) params.set("apiKey", selectedApiKey);
-          if (correlationIdFilter) params.set("correlationId", correlationIdFilter);
+          const params = new URLSearchParams(filterQuery);
           params.set("limit", String(limit));
+          params.set("includeTotals", "1");
 
           const res = await fetch(`/api/usage/call-logs?${params}`);
           if (!res.ok) throw new Error("Unable to load usage logs");
-          if (res.ok) {
-            setLoadError(false);
-            const data = await res.json();
-            // If the server returned a full window, more rows may exist beyond it.
-            setHasMore(Array.isArray(data) && data.length >= limit);
-            // Skip re-render if data hasn't changed (#1369 GPU perf). The signature
-            // captures id + status + duration + tokens_out so in-progress updates
-            // still re-render while identical snapshots are skipped.
-            const sig = computeLogsSignature(data);
-            if (sig !== logsSignatureRef.current) {
-              logsSignatureRef.current = sig;
-              setLogs(data);
-            }
+          const data = await res.json();
+          if (requestId !== listRequestRef.current) return;
+          const rows = Array.isArray(data) ? data : data?.rows;
+          if (!Array.isArray(rows)) throw new Error("Invalid call log response");
+          setLoadError(false);
+          setLogTotals((previous) => {
+            if (!data.totals) return null;
+            const signature = JSON.stringify([filterQuery, data.totals]);
+            return previous?.signature === signature
+              ? previous
+              : { query: filterQuery, signature, totals: data.totals };
+          });
+          setHasMore(rows.length >= limit);
+          const sig = computeLogsSignature(rows);
+          if (sig !== logsSignatureRef.current) {
+            logsSignatureRef.current = sig;
+            setLogs(rows);
           }
         } catch (error) {
+          if (requestId !== listRequestRef.current) return;
           setLoadError(true);
+          setLogTotals(null);
           console.error("Failed to fetch call logs:", error);
         } finally {
-          if (showLoading) setLoading(false);
+          if (requestId === listRequestRef.current) setLoading(false);
         }
       },
-      [
-        search,
-        activeFilter,
-        selectedModel,
-        selectedAccount,
-        selectedProvider,
-        selectedApiKey,
-        correlationIdFilter,
-        limit,
-      ]
+      [filterQuery, limit]
     );
 
     useEffect(() => {
@@ -478,30 +511,15 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
       return () => observer.disconnect();
     }, [hasMore, loading, loadMore, scrollContainer]);
 
-    const filteredLogs = useMemo(() => {
-      let arr = logs;
-
-      // Status filter
-      if (activeFilter === "error") {
-        arr = arr.filter(isHttpLogError);
-      } else if (activeFilter === "ok") {
-        arr = arr.filter((l) => l.status >= 200 && l.status < 300);
-      } else if (activeFilter === "combo") {
-        arr = arr.filter((l) => l.comboName);
-      }
-
-      return arr;
-    }, [logs, activeFilter]);
-
-    const correlationGroups = useMemo(() => requestGroupMetadata(filteredLogs), [filteredLogs]);
+    const correlationGroups = useMemo(() => requestGroupMetadata(logs), [logs]);
 
     // Grouped view: deduplicate by correlationId, keeping only the latest per group.
     // Rows without a correlationId are always shown.
     const dedupedLogs = useMemo(() => {
-      if (!groupedView) return filteredLogs;
-      const byCid = new Map<string, (typeof filteredLogs)[0]>();
-      const noCid: typeof filteredLogs = [];
-      for (const log of filteredLogs) {
+      if (!groupedView) return logs;
+      const byCid = new Map<string, (typeof logs)[0]>();
+      const noCid: typeof logs = [];
+      for (const log of logs) {
         const cid = log.correlationId;
         if (!cid) {
           noCid.push(log);
@@ -519,7 +537,7 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
         }
       }
       return [...noCid, ...byCid.values()];
-    }, [filteredLogs, groupedView]);
+    }, [logs, groupedView]);
 
     const sortedLogs = useMemo(() => {
       const arr = [...dedupedLogs];
@@ -918,7 +936,10 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
       () => mergeLogFilterOptions(serverFilterOptions, serverFilterOptions?.configuredKeys, logs),
       [serverFilterOptions, logs]
     );
-    const uniqueAccounts = filterOptions.accounts;
+    const accountOptions = useMemo(
+      () => getLogAccountOptions(serverFilterOptions, logs, selectedProvider),
+      [serverFilterOptions, logs, selectedProvider]
+    );
     const uniqueModels = filterOptions.models;
     const uniqueProviders = filterOptions.providers;
     // Quick-filter chips stay on the loaded rows: one chip per provider ever logged
@@ -937,14 +958,14 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
     // Stats (memoized to avoid re-computation on every render)
     const { totalCount, okCount, errorCount, comboCount, apiKeyCount, runningCount } = useMemo(
       () => ({
-        totalCount: filteredLogs.length,
-        okCount: filteredLogs.filter((l) => l.status >= 200 && l.status < 300).length,
-        errorCount: filteredLogs.filter(isHttpLogError).length,
+        totalCount: logs.length,
+        okCount: logs.filter((l) => l.status >= 200 && l.status < 300).length,
+        errorCount: logs.filter(isHttpLogError).length,
         comboCount: logs.filter((l) => l.comboName).length,
         apiKeyCount: uniqueApiKeys.length,
-        runningCount: filteredLogs.filter((l) => l.active === true).length,
+        runningCount: logs.filter((l) => l.active === true).length,
       }),
-      [filteredLogs, logs, uniqueApiKeys]
+      [logs, uniqueApiKeys]
     );
 
     const sortDirection = (column: string): "asc" | "desc" | undefined => {
@@ -1145,7 +1166,7 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
               <Select
                 className="w-auto"
                 value={selectedProvider}
-                onChange={(e) => setSelectedProvider(e.target.value)}
+                onChange={(e) => selectProvider(e.target.value)}
                 aria-label={t("columns.provider")}
                 selectClassName="min-w-[140px]"
               >
@@ -1186,9 +1207,10 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
                 selectClassName="min-w-[140px]"
               >
                 <option value="">{t("allAccounts")}</option>
-                {uniqueAccounts.map((a) => (
-                  <option key={a} value={a}>
-                    {emailsVisible ? a : `${maskAccount(a, false)} · #${stableAccountSuffix(a)}`}
+                {accountOptions.map(({ value, id, name }) => (
+                  <option key={value} value={value}>
+                    {maskAccount(name, emailsVisible)}
+                    {(id || !emailsVisible) && ` · #${stableAccountSuffix(id || name)}`}
                   </option>
                 ))}
               </Select>
@@ -1231,7 +1253,12 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
               </Select>
 
               {/* Column visibility — kit DropdownMenu checkbox items via the adapter. */}
-              <ColumnToggle columns={columns} visible={visibleColumns} onToggle={toggleColumn} />
+              <ColumnToggle
+                columns={columns}
+                visible={visibleColumns}
+                onToggle={toggleColumn}
+                size="default"
+              />
             </>
           }
         >
@@ -1285,7 +1312,7 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
                   variant="ghost"
                   size="sm"
                   aria-pressed={isActive}
-                  onClick={() => setSelectedProvider(isActive ? "" : p)}
+                  onClick={() => selectProvider(isActive ? "" : p)}
                   className={cn(
                     "h-7 min-h-7 rounded-full border px-3 text-xs uppercase",
                     isActive
@@ -1305,10 +1332,25 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
             })}
           </div>
 
-          {loadError && <p role="alert">{tEvidence("loadError")}</p>}
+          {/* A failed refresh keeps the rows already shown, under the alert. */}
+          {loadError && logs.length > 0 && (
+            <RequestLogLoadError
+              className="px-4 pt-4"
+              message={tEvidence("loadError")}
+              retryLabel={tCommon("retry")}
+              onRetry={() => fetchLogs(true)}
+            />
+          )}
           {/* Table */}
           {loading && logs.length === 0 ? (
             <TableLoadingState label={t("loadingLogs")} className="min-h-[460px]" />
+          ) : loadError && logs.length === 0 ? (
+            <RequestLogLoadError
+              className="min-h-[460px] p-4"
+              message={tEvidence("loadError")}
+              retryLabel={tCommon("retry")}
+              onRetry={() => fetchLogs(true)}
+            />
           ) : logs.length === 0 ? (
             <EmptyState icon="receipt_long" title={t("noLogs")} className="min-h-[460px]" />
           ) : sortedLogs.length === 0 ? (
@@ -1691,9 +1733,9 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
                       {visibleColumns.time && (
                         <TableCell
                           className="px-3 py-2 text-right text-text-muted"
-                          title={formatLogTimestampTitle(log.timestamp, locale)}
+                          title={formatLogTimestampTitle(log.timestamp, locale, timeZone)}
                         >
-                          {formatLogTimestamp(log.timestamp, new Date(), locale)}
+                          {formatLogTimestamp(log.timestamp, new Date(), locale, timeZone)}
                         </TableCell>
                       )}
                       {visibleColumns.conversation && (
@@ -1722,6 +1764,7 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
               )}
             </Table>
           )}
+          {logTotals?.query === filterQuery && <RequestLogTotals totals={logTotals.totals} />}
         </DataTableShell>
         {sortedLogs.length > 0 && (
           <p id={rowKeysHintId} className="text-xs text-text-muted">
