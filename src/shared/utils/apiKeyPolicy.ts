@@ -32,7 +32,12 @@ import {
 } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import * as log from "@/sse/utils/logger";
-import { getSsoShadowSecret } from "@/lib/db/ssoIdentities";
+import {
+  getSsoShadowSecret,
+  hasOidcGroupBinding,
+  oidcIdentityForApiKeyId,
+  ssoOidForApiKeyId,
+} from "@/lib/db/ssoIdentities";
 import { AUTHZ_HEADER_AUTH_ID, AUTHZ_HEADER_AUTH_KIND } from "@/server/authz/headers";
 import { checkRateLimit, RateLimitRule } from "./rateLimiter";
 import {
@@ -413,7 +418,7 @@ async function validateStandardRoutingTarget(
     }
   }
 
-  const hasModelRestrictions = hasApiKeyModelRestrictions(apiKeyInfo);
+  const hasModelRestrictions = requiresModelPermissionCheck(apiKeyInfo);
   if (!requestedComboName && hasModelRestrictions) {
     try {
       requestedComboName = await resolveRequestedComboName(modelStr);
@@ -746,6 +751,27 @@ function shouldDeferAutoComboModelCheck(context: PolicyContext, modelStr: string
   );
 }
 
+function isOidcShadowRequest(request: Request): boolean {
+  return (
+    request.headers.get(AUTHZ_HEADER_AUTH_KIND) === "sso_user" &&
+    request.headers.get(AUTHZ_HEADER_AUTH_ID)?.startsWith("oidc:") === true
+  );
+}
+
+function requiresModelPermissionCheck(info: ApiKeyMetadata): boolean {
+  // Shadow keys can carry model rules only through their groups. The batch
+  // worker presents these keys directly, so the request may have no SSO stamp.
+  return hasApiKeyModelRestrictions(info) || ssoOidForApiKeyId(info.id) !== null;
+}
+
+function oidcGroupBindingRejection(request: Request, apiKeyInfo?: ApiKeyMetadata): Response | null {
+  const oid = isOidcShadowRequest(request)
+    ? request.headers.get(AUTHZ_HEADER_AUTH_ID)?.trim()
+    : apiKeyInfo && oidcIdentityForApiKeyId(apiKeyInfo.id);
+  if (!oid || hasOidcGroupBinding(oid)) return null;
+  return errorResponse(HTTP_STATUS.FORBIDDEN, "SSO group binding is unavailable");
+}
+
 async function validateModelAccess(context: PolicyContext): Promise<Response | null> {
   const { request, apiKey, apiKeyInfo, modelStr } = context;
   if (!modelStr || apiKeyInfo.allowedQuotas?.length) return null;
@@ -758,7 +784,7 @@ async function validateModelAccess(context: PolicyContext): Promise<Response | n
   if (shouldDeferAutoComboModelCheck(context, modelStr)) return null;
   let requestedComboName = comboAccess.comboName;
 
-  const hasModelRestrictions = hasApiKeyModelRestrictions(apiKeyInfo);
+  const hasModelRestrictions = requiresModelPermissionCheck(apiKeyInfo);
   if (!requestedComboName && hasModelRestrictions) {
     if (isQuotaVirtualComboModel(modelStr)) {
       requestedComboName = modelStr;
@@ -1217,7 +1243,7 @@ async function validateFalReceiptPolicy(context: PolicyContext) {
   );
 }
 
-export async function enforceApiKeyPolicy(
+async function enforceResolvedApiKeyPolicy(
   request: Request,
   modelStr: string | null,
   options?: EnforceApiKeyPolicyOptions
@@ -1268,11 +1294,25 @@ export async function enforceApiKeyPolicy(
   }
   const scheduleRejection = await validateKeyScheduleAndUsage(context);
   if (scheduleRejection) return { apiKey, apiKeyInfo, rejection: scheduleRejection };
-  const accessRejection = await runAccessValidators(context, options);
+  // The validators await combo/model resolution. Recheck the binding after
+  // that work so a deleted or changed group cannot turn the key unrestricted.
+  const accessRejection =
+    (await runAccessValidators(context, options)) ?? oidcGroupBindingRejection(request, apiKeyInfo);
   if (accessRejection) return { apiKey, apiKeyInfo, rejection: accessRejection };
 
   const limitRejection = await runLimitValidators(context, options);
   if (limitRejection) return { apiKey, apiKeyInfo, rejection: limitRejection };
 
   return { apiKey, apiKeyInfo, rejection: null };
+}
+
+export async function enforceApiKeyPolicy(
+  request: Request,
+  modelStr: string | null,
+  options?: EnforceApiKeyPolicyOptions
+): Promise<ApiKeyPolicyResult> {
+  // OIDC groups are a security boundary. Never fall back to an unscoped raw JWT.
+  const rejection = oidcGroupBindingRejection(request);
+  if (rejection) return { apiKey: null, apiKeyInfo: null, rejection };
+  return enforceResolvedApiKeyPolicy(request, modelStr, options);
 }

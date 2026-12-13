@@ -26,9 +26,9 @@ export const RECOUNT_KEYS = [
   "code.hasFreeProviders",
   "code.freeForever",
   "code.catalogDate",
-  "code.freeSearchProviders",
+  "code.freeSearchProviders.providers",
   "code.freeFetchProviders",
-  "code.freeAudioProviders",
+  "code.freeAudioProviders.providers",
   "code.freeMediaProviders",
 ];
 
@@ -54,9 +54,9 @@ export const RECOUNT_CONTEXT = {
     /free offer|free[-\s]+(?:provider[-\s]+)?tiers?|marked[-\s]+free|hasFree|with a free/i,
   "code.freeForever": /free[-\s]+forever|permanently[-\s]+free/i,
   "code.catalogDate": /catalog|last (?:checked|updated)|as of/i,
-  "code.freeSearchProviders": /search/i,
+  "code.freeSearchProviders.providers": /search/i,
   "code.freeFetchProviders": /fetch/i,
-  "code.freeAudioProviders": /audio|voice|speech|transcri(?:be|ption)/i,
+  "code.freeAudioProviders.providers": /audio|voice|speech|transcri(?:be|ption)/i,
   "code.freeMediaProviders": /media|images?|video/i,
 };
 
@@ -103,11 +103,22 @@ function sortedJson(value) {
   });
 }
 
+function getRecountFact(snapshot, key) {
+  const value = getFactAt(snapshot, key);
+  if (value !== undefined) return value;
+
+  // Older snapshots stored the search and audio provider counts directly.
+  const legacyKey = key.replace(/\.providers$/, "");
+  if (legacyKey === key) return undefined;
+  const legacyValue = getFactAt(snapshot, legacyKey);
+  return typeof legacyValue === "number" ? legacyValue : undefined;
+}
+
 export function diffFacts(before, after) {
   const changes = [];
   for (const key of RECOUNT_KEYS) {
-    const oldValue = getFactAt(before, key);
-    const newValue = getFactAt(after, key);
+    const oldValue = getRecountFact(before, key);
+    const newValue = getRecountFact(after, key);
     if (sortedJson(oldValue) !== sortedJson(newValue)) {
       changes.push({ key, before: oldValue, after: newValue });
     }
