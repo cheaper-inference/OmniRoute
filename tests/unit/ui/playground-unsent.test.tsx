@@ -242,3 +242,48 @@ it("does not overwrite a newer edit that was deliberately cleared during preflig
   expect(thread.getSnapshot().draft).toBe("");
   expect(thread.getSnapshot().messages).toEqual(prior);
 });
+
+it("keeps the queued text and a newer edit if a Power revision changes during admission", async () => {
+  const thread = conversation();
+  const current = {
+    ...config,
+    power: {
+      model: config.model,
+      live: true,
+      efforts: ["max"],
+      defaultEffort: null,
+      speeds: ["default"],
+      configured: null,
+      ceiling: null,
+      effective: null,
+      reserve: 0,
+      inputLimit: null,
+      policyTier: null,
+      policyEffort: null,
+      plan: null,
+      revision: "first",
+    },
+  };
+  const pending = Promise.withResolvers<Response>();
+  const requests = vi.fn(() => pending.promise);
+  vi.stubGlobal("fetch", requests);
+  const view = render(<ChatTab thread={thread} configState={current} />);
+  act(() => {
+    thread.enqueue("My follow-up", { ...selection, context: thread.context() });
+  });
+  await waitFor(() => expect(requests).toHaveBeenCalledOnce());
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "New draft" } });
+  const updated = { ...current, power: { ...current.power, revision: "second" } };
+  view.rerender(<ChatTab thread={thread} configState={updated} />);
+  pending.resolve(accounts());
+  await waitFor(() => expect(thread.getSnapshot().loading).toBe(false));
+  expect(requests).toHaveBeenCalledOnce();
+  expect(thread.getSnapshot()).toMatchObject({
+    draft: "New draft",
+    messages: prior,
+    suspended: true,
+    queue: [{ text: "My follow-up", status: "unsent" }],
+  });
+  fireEvent.click(screen.getByText("Edit"));
+  expect((screen.getByLabelText("Follow-up 1") as HTMLTextAreaElement).value).toBe("My follow-up");
+});
