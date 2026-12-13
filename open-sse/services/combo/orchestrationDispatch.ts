@@ -233,13 +233,14 @@ async function runLegacyAgenticPipeline(
       )
     );
 
-  const planner = (await resolve(binding.planner.targets))[0];
+  // A legacy reference expands to a sequence. Only its first leaf is the planner.
+  const [planner, ...remaining] = await resolve(binding.planner.targets);
   const executors = await resolve(binding.executor.targets);
   // A filtered planner cannot promote an executor to the planning role.
   if (!planner) return errorResponse(503, "The configured agentic planner is unavailable");
   return handleAgenticPipelineChat({
     body: args.body,
-    steps: [planner, ...executors],
+    steps: [planner, ...remaining, ...executors],
     handleSingleModel: args.handleSingleModelWithTimeout,
     log: args.log,
     comboName: args.combo.name,

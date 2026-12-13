@@ -1,4 +1,3 @@
-import { markSharedAttemptUsageAmbiguous } from "../../services/sharedOrchestrationDispatch.ts";
 import { captureOrchestrationUsage } from "../../services/orchestrationRequest.ts";
 import type { HttpAttemptSelection } from "../../utils/providerHttpAttempts.ts";
 /**
@@ -757,7 +756,6 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     // so no cast is involved.
     let okLeg: NonStreamingProviderLegResult & { kind: "ok" } = legResult;
     if (loopApply.kind === "ok") {
-      markSharedAttemptUsageAmbiguous();
       toolLoopRan = true;
       toolLoopUsage = loopApply.usage;
       okLeg = loopApply.leg;
@@ -877,7 +875,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       skillRequestId,
       log,
     });
-    const recordRoleUsage = captureOrchestrationUsage(okLeg.upstreamResponse);
+    const recordRoleUsage = toolLoopRan ? null : captureOrchestrationUsage(okLeg.upstreamResponse);
     const recordSuccessUsage = () => {
       appendRequestLog({
         model: billingModel,
@@ -886,7 +884,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         tokens: usage,
         status: "200 OK",
       }).catch(() => {});
-      recordRoleUsage(isEstimatedUsage(usage) ? null : usage, 200, reportedServiceTier);
+      recordRoleUsage?.(isEstimatedUsage(usage) ? null : usage, 200, reportedServiceTier);
       recordNonStreamingUsageStats(usage, {
         traceEnabled,
         provider,

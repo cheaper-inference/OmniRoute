@@ -1,9 +1,10 @@
-import { getAntigravityContentHeaders } from "../services/antigravityHeaders.ts";
 import type { AntigravityClientProfile } from "@/shared/constants/antigravityClientProfile";
 import {
   BACKGROUND_REFRESH_RETRY_AFTER_FAILURE_MS,
   canStartBackgroundRefresh,
+  canStartClientVersionLookup,
 } from "@/shared/utils/backgroundRefresh";
+import { getAntigravityContentHeaders } from "../services/antigravityHeaders.ts";
 
 // GitHub Copilot request identity. Ported to match the GitHub Copilot CLI
 // (`copilot` npm package) wire identity that Hermes captured live, NOT the
@@ -141,7 +142,8 @@ export function getGitHubCopilotCliVersion(): string {
     !process.env.NODE_TEST_CONTEXT &&
     !readFreshCopilotVersionCache() &&
     !copilotVersionInFlight &&
-    Date.now() >= copilotNextRefreshAt
+    Date.now() >= copilotNextRefreshAt &&
+    canStartClientVersionLookup("copilot-cli")
   )
     void resolveGitHubCopilotCliVersion();
   return pickCopilotVersionAtLeastPin(readFreshCopilotVersionCache());

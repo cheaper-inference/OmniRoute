@@ -4,7 +4,10 @@ import { createHash, randomUUID } from "node:crypto";
 import { recordOrchestrationAttempt } from "./combo/decisionTrace.ts";
 import type { OrchestrationReasoning } from "./combo/orchestrationRoles.ts";
 import { OrchestrationLimitError } from "./orchestrationLimitError.ts";
-import { captureSharedAttemptUsage } from "./sharedOrchestrationDispatch.ts";
+import {
+  captureSharedAttemptUsage,
+  markSharedAttemptUsageAmbiguous,
+} from "./sharedOrchestrationDispatch.ts";
 import { withinUniversalOrchestration } from "./universalOrchestrationScope.ts";
 
 export { OrchestrationLimitError };
@@ -83,7 +86,7 @@ type ProviderAttempt = {
 type Scope = {
   budget: RequestBudget;
   phase?: OrchestrationPhase;
-  call?: { selected?: ProviderAttempt };
+  call?: { selected?: ProviderAttempt; toolLoopUsageRecorded?: boolean };
 };
 
 type ProviderScope = {
@@ -373,6 +376,13 @@ const USAGE_FIELDS = [
   "reasoning_tokens",
 ] as const;
 
+/** Terminal success and failure callbacks see the loop total, even when the last leg was unmetered. */
+export function markToolLoopUsageRecorded(): void {
+  const call = requests.getStore()?.call;
+  if (call) call.toolLoopUsageRecorded = true;
+  markSharedAttemptUsageAmbiguous();
+}
+
 /** Capture within the logical call so delayed stream callbacks update its selected send. */
 export function captureOrchestrationUsage(
   response?: Response | null
@@ -381,6 +391,7 @@ export function captureOrchestrationUsage(
   let selected = scope && responseAttempt(response, scope.budget);
   const recordSharedUsage = captureSharedAttemptUsage();
   return (value, status, reportedServiceTier) => {
+    if (scope?.call?.toolLoopUsageRecorded) return;
     recordSharedUsage(value, status, reportedServiceTier);
     selected ??= scope?.call?.selected;
     if (!selected || selected.attempt.reportedUsage !== null) return;

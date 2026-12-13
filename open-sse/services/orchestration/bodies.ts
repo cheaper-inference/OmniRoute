@@ -59,6 +59,35 @@ export function readToolRequirement(body: OrchestrationBody): ToolRequirement {
   return { kind: required ? "required" : "optional", names };
 }
 
+/** Restore native Gemini selection after /v1beta converts declarations to Chat tools. */
+export function resolveToolSelection(
+  body: OrchestrationBody,
+  native?: OrchestrationBody
+): { body: OrchestrationBody; requirement: ToolRequirement } {
+  if (!native?.toolConfig) return { body, requirement: readToolRequirement(body) };
+  const requirement = readToolRequirement(native);
+  const { kind, names } = requirement;
+  if (kind !== "required" && !names.length) return { body, requirement };
+  const tools = asArray(body.tools).filter(
+    (tool) => !names.length || names.includes(toolName(tool) ?? "")
+  );
+  // A single named choice translates across more providers than allowed_tools.
+  // For multiple names narrow the declarations and validate the returned subset.
+  const choice =
+    kind === "required" && names.length === 1
+      ? { type: "function", function: { name: names[0] } }
+      : kind === "required"
+        ? "required"
+        : "auto";
+  return {
+    body: { ...body, tools, tool_choice: choice },
+    requirement: {
+      kind,
+      names: tools.map(toolName).filter((name): name is string => Boolean(name)),
+    },
+  };
+}
+
 function withoutTools(body: OrchestrationBody): OrchestrationBody {
   const next = { ...body };
   for (const key of [

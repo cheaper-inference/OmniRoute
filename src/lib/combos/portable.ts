@@ -11,7 +11,7 @@
 import { v4 as uuidv4 } from "uuid";
 import { z } from "zod";
 import { COMBO_ENDPOINTS } from "@omniroute/open-sse/config/comboEndpoints.ts";
-import { validateComboDAG } from "@omniroute/open-sse/services/combo/comboStructure.ts";
+import { createComboDagValidator } from "@omniroute/open-sse/services/combo/comboStructure.ts";
 import { clampComboDepth } from "@omniroute/open-sse/services/combo/comboPredicates.ts";
 import { resolveProviderAlias } from "@omniroute/open-sse/services/providerAlias.ts";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
@@ -363,17 +363,13 @@ function findImportDagFailure(
   retained: JsonRecord[],
   toCreate: JsonRecord[]
 ): ComboImportFailure | null {
-  const finalSet = [...retained, ...toCreate].map(comboWithCapabilityRouteSteps);
+  const validate = createComboDagValidator(
+    [...retained, ...toCreate].map(comboWithCapabilityRouteSteps)
+  );
   for (const combo of toCreate) {
     const config = isRecord(combo.config) ? combo.config : {};
     try {
-      validateComboDAG(
-        String(combo.name),
-        finalSet as never,
-        new Set(),
-        0,
-        clampComboDepth(config.maxComboDepth)
-      );
+      validate(String(combo.name), clampComboDepth(config.maxComboDepth));
     } catch (dagError) {
       return {
         ok: false,

@@ -23,7 +23,7 @@ import {
 import {
   buildOrchestrationBody,
   inferOrchestrationFormat,
-  readToolRequirement,
+  resolveToolSelection,
   type OrchestrationBody,
   type Phase,
   type ToolRequirement,
@@ -325,12 +325,19 @@ async function dispatchRoleCandidate(
   }
 }
 
-async function runRole(ctx: RuntimeOptions, pass: Pass): Promise<Response> {
+type RoleCursor = { index: number; reason?: string };
+
+async function runRole(
+  ctx: RuntimeOptions,
+  pass: Pass,
+  cursor: RoleCursor = { index: 0 }
+): Promise<Response> {
   const route = ctx.roles[pass.role];
   if (!route) return roleFailure(pass.role);
-  let fallbackReason: string | undefined;
+  let fallbackReason = cursor.reason;
   let lastError: Response | undefined;
-  for (const [index, target] of route.targets.entries()) {
+  for (; cursor.index < route.targets.length; cursor.index++) {
+    const target = route.targets[cursor.index];
     ctx.signal.throwIfAborted();
     const eligibility = assessCandidate(
       target,
@@ -345,7 +352,9 @@ async function runRole(ctx: RuntimeOptions, pass: Pass): Promise<Response> {
     }
     const prepared = prepareCandidate(
       ctx,
-      pass,
+      fallbackReason === "plan_repair"
+        ? { ...pass, instruction: `${PLAN} Follow the JSON format exactly.` }
+        : pass,
       eligibility.target,
       route.reasoning,
       eligibility.structured
@@ -367,7 +376,7 @@ async function runRole(ctx: RuntimeOptions, pass: Pass): Promise<Response> {
       prepared.body,
       phaseReceipt(pass, target, route.reasoning, fallbackReason)
     );
-    if (response.ok || index === route.targets.length - 1) return response;
+    if (response.ok || cursor.index === route.targets.length - 1) return response;
     fallbackReason = await roleFallbackReason(response, target, pass, ctx.signal);
     if (!fallbackReason) return response;
     lastError = response;
@@ -385,13 +394,14 @@ async function runRole(ctx: RuntimeOptions, pass: Pass): Promise<Response> {
   );
 }
 
-async function collectPass(
+async function collectCandidate(
   ctx: RuntimeOptions,
   pass: Pass,
   limit: number,
-  review = false
+  review: boolean,
+  cursor: RoleCursor
 ): Promise<CapturedOrchestrationResponse | Response> {
-  const response = await runRole(ctx, pass);
+  const response = await runRole(ctx, pass, cursor);
   if (!response.ok) return response;
   const captured = await captureOrchestrationResponse(response, {
     limit,
@@ -410,10 +420,48 @@ async function collectPass(
     : captured;
 }
 
+function invalidOutputReason(
+  pass: Pass,
+  result: CapturedOrchestrationResponse,
+  toolRequired: boolean
+): string | undefined {
+  if (!result.retryableText) return;
+  if (pass.phase === "plan" && !parsePlannerDecision(result.body)) return "invalid_plan";
+  if (pass.phase === "review" && !parseReviewerDecision(result.body)) return "invalid_review";
+  if (pass.phase === "execute" && toolRequired) return "missing_tool_call";
+}
+
+async function collectPass(
+  ctx: RuntimeOptions,
+  pass: Pass,
+  limit: number,
+  review = false,
+  toolRequired = false
+): Promise<CapturedOrchestrationResponse | Response> {
+  const cursor: RoleCursor = { index: 0 };
+  const count = ctx.roles[pass.role]?.targets.length ?? 0;
+  let repairIndex = -1;
+  while (true) {
+    const result = await collectCandidate(ctx, pass, limit, review, cursor);
+    if (result instanceof Response) return result;
+    const reason = invalidOutputReason(pass, result, toolRequired);
+    if (!reason) return result;
+    // A repair belongs to this candidate. Never restart earlier targets or
+    // apply the repair instruction to a different target after an HTTP error.
+    if (reason === "invalid_plan" && cursor.index !== repairIndex) {
+      repairIndex = cursor.index;
+      cursor.reason = "plan_repair";
+      continue;
+    }
+    if (cursor.index + 1 >= count) return result;
+    cursor.index++;
+    cursor.reason = reason;
+  }
+}
+
 async function plan(
   ctx: RuntimeOptions,
-  requirement: ToolRequirement,
-  repair = false
+  requirement: ToolRequirement
 ): Promise<ReturnType<typeof parsePlannerDecision> | Response> {
   const result = await collectPass(
     ctx,
@@ -421,11 +469,11 @@ async function plan(
       role: "planner",
       phase: "plan",
       evidence: {
-        toolCatalog: ctx.body.tools,
+        toolCatalog: ctx.body.tools ?? ctx.body.functions,
         requiredToolNames: requirement.names,
         toolRequired: requirement.kind === "required",
       },
-      instruction: repair ? `${PLAN} Follow the JSON format exactly.` : PLAN,
+      instruction: PLAN,
     },
     INTERNAL_RESPONSE_BYTES
   );
@@ -510,7 +558,8 @@ async function execute(
       evidence: { plan: decision.instructions },
     },
     FINAL_RESPONSE_BYTES,
-    Boolean(ctx.roles.reviewer)
+    Boolean(ctx.roles.reviewer),
+    requirement.kind === "required"
   );
   if (result instanceof Response) return result;
   if (toolSatisfied(result, requirement)) return result.replay();
@@ -521,30 +570,30 @@ async function execute(
   });
 }
 
-function toolLoopStop(ctx: RuntimeOptions): string | null {
-  const history = ctx.orchestrationToolHistory?.() ?? ctx.body;
+function toolLoopStop(ctx: RuntimeOptions, history: OrchestrationBody): string | null {
   const observedRounds = countCompletedToolRounds(history);
   return observedRounds >= (ctx.config.maxToolRounds ?? 8)
     ? "The configured limit on observed completed tool rounds was reached."
     : stalledToolLoopReason(history);
 }
 
-async function orchestrate(ctx: RuntimeOptions): Promise<Response> {
-  ctx.signal.throwIfAborted();
-  const requirement = readToolRequirement(ctx.body);
+async function orchestrate(options: RuntimeOptions): Promise<Response> {
+  options.signal.throwIfAborted();
+  const native = options.orchestrationToolHistory?.();
+  const { body, requirement } = resolveToolSelection(options.body, native);
+  const ctx = { ...options, body };
   const tools = ctx.body.tools ?? ctx.body.functions;
   const hasTools = Array.isArray(tools) && tools.length > 0;
   if (requirement.kind === "required" && !hasTools) return requiredToolFailure();
   if (requirement.kind === "none" || !hasTools) return finalize(ctx);
 
-  const stopped = toolLoopStop(ctx);
+  const stopped = toolLoopStop(ctx, native ?? ctx.body);
   if (stopped) {
     if (requirement.kind === "required") return requiredToolFailure();
     return finalize(ctx, { limitation: stopped });
   }
 
-  let decision = await plan(ctx, requirement);
-  if (decision === null) decision = await plan(ctx, requirement, true);
+  const decision = await plan(ctx, requirement);
   if (decision instanceof Response) return decision;
   if (!decision)
     return invalid(

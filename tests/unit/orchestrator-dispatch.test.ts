@@ -20,7 +20,8 @@ function combo(
   models: ComboLike["models"],
   plannerIds: string[],
   executorIds = [executor.id],
-  reasoning?: { mode: "explicit"; effort: string }
+  reasoning?: { mode: "explicit"; effort: string },
+  reviewerIds?: string[]
 ): ComboLike {
   return {
     name,
@@ -34,6 +35,7 @@ function combo(
         roles: {
           planner: { targetStepIds: plannerIds, ...(reasoning && { reasoning }) },
           executor: { targetStepIds: executorIds },
+          ...(reviewerIds && { reviewer: { targetStepIds: reviewerIds } }),
         },
       },
     },
@@ -120,7 +122,7 @@ test("a fallback without compatible explicit reasoning effort is skipped before 
       log: {
         ...log,
         warn: (_tag, message) => {
-          warnings.push(message);
+          warnings.push(String(message));
         },
       },
     }
@@ -420,4 +422,225 @@ test("an opaque choice skips an incompatible multi-member child without invoking
   assert.equal(response.status, 200);
   assert.deepEqual(calls, [visionB]);
   await response.body?.cancel();
+});
+
+test("legacy planning keeps the remaining reference leaves ahead of later executors", async () => {
+  const child: ComboLike = {
+    name: "legacy-planner-chain",
+    strategy: "priority",
+    models: [planner, executor],
+  };
+  const last = "openai/gpt-4o-mini";
+  const route: ComboLike = {
+    name: "legacy-agentic",
+    strategy: "pipeline",
+    models: [roleReference(child), last],
+    config: { agenticOrchestration: { enabled: true } },
+  };
+  const calls: string[] = [];
+  const result = await dispatch(
+    route,
+    async (_body, model) => {
+      calls.push(model);
+      if (model === planner.model) return answer("OMNIROUTE_ROUTE: TOOLS\nCheck the inventory.");
+      return model === executor.model ? new Response("Busy", { status: 503 }) : answer("Done.");
+    },
+    { body: callerTools, allCombos: [route, child] }
+  );
+  assert.equal(result.status, 200);
+  assert.deepEqual(calls, [planner.model, executor.model, last]);
+  await result.body?.cancel();
+});
+
+const backupPlanner = { kind: "model", id: "plan-backup", model: "openai/gpt-4o-mini" };
+const backupExecutor = { kind: "model", id: "run-backup", model: "openai/gpt-5-mini" };
+const requiredBody = {
+  ...callerTools,
+  tool_choice: { type: "function", function: { name: "lookup_inventory" } },
+};
+const executePlan = JSON.stringify({ action: "execute", instructions: "Check inventory." });
+
+function inventoryTurn(name = "lookup_inventory") {
+  const call = { type: "function", id: "call_inventory", function: { name, arguments: "{}" } };
+  return Response.json({
+    choices: [{ message: { tool_calls: [call] }, finish_reason: "tool_calls" }],
+  });
+}
+
+test("repair the planner once, then validate each backup without replaying failed roles", async () => {
+  assert.ok(setModelCapabilityOverride(backupExecutor.model, "tool_calling", true));
+  const route = combo(
+    "orchestration-repair-and-fallback",
+    [planner, backupPlanner, executor, backupExecutor],
+    [planner.id, backupPlanner.id],
+    [executor.id, backupExecutor.id]
+  );
+  const calls: string[] = [];
+  const response = await dispatch(
+    route,
+    async (body, model) => {
+      calls.push(model);
+      if (model === planner.model) return answer("Not a plan.");
+      if (model === backupPlanner.model) {
+        assert.doesNotMatch(JSON.stringify(body.messages), /Follow the JSON format exactly/);
+        return answer(executePlan);
+      }
+      assert.deepEqual(body.tool_choice, requiredBody.tool_choice);
+      return model === executor.model ? answer("No call.") : inventoryTurn();
+    },
+    { body: requiredBody }
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(calls, [
+    planner.model,
+    planner.model,
+    backupPlanner.model,
+    executor.model,
+    backupExecutor.model,
+  ]);
+  assert.match(await response.text(), /call_inventory/);
+});
+
+test("an invalid planner backup repairs in place without retrying the unavailable primary", async () => {
+  const route = combo(
+    "orchestration-repair-backup",
+    [planner, backupPlanner, executor],
+    [planner.id, backupPlanner.id]
+  );
+  const calls: string[] = [];
+  const response = await dispatch(
+    route,
+    async (_body, model) => {
+      calls.push(model);
+      if (model === planner.model) return new Response("Busy", { status: 503 });
+      if (model === backupPlanner.model)
+        return answer(calls.length === 2 ? "No decision." : executePlan);
+      return inventoryTurn();
+    },
+    { body: requiredBody }
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(calls, [
+    planner.model,
+    backupPlanner.model,
+    backupPlanner.model,
+    executor.model,
+  ]);
+  await response.body?.cancel();
+});
+
+test("an invalid verdict can use another reviewer without rebuilding the candidate", async () => {
+  const route = combo(
+    "orchestration-review-backup",
+    [planner, executor, backupPlanner, backupExecutor],
+    [planner.id],
+    [executor.id],
+    undefined,
+    [backupPlanner.id, backupExecutor.id]
+  );
+  const calls: string[] = [];
+  const response = await dispatch(route, async (body, model) => {
+    calls.push(model);
+    if (model === planner.model) return answer("Inventory checked.");
+    assert.match(JSON.stringify(body.messages), /Inventory checked/);
+    return answer(
+      model === backupPlanner.model
+        ? "Looks fine"
+        : JSON.stringify({ verdict: "approve", reason: "" })
+    );
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(calls, [planner.model, backupPlanner.model, backupExecutor.model]);
+  assert.match(await response.text(), /Inventory checked/);
+});
+
+test("required-tool fallback stops on refusals, truncated output, and wrong actions", async () => {
+  const route = combo(
+    "orchestration-no-replay",
+    [planner, executor, backupExecutor],
+    [planner.id],
+    [executor.id, backupExecutor.id]
+  );
+  for (const result of [
+    inventoryTurn("wrong_tool"),
+    Response.json({
+      choices: [{ message: { content: "Blocked", refusal: "Denied" }, finish_reason: "stop" }],
+    }),
+    Response.json({
+      choices: [{ message: { content: "Blocked" }, finish_reason: "content_filter" }],
+    }),
+    Response.json({ choices: [{ message: { content: "Partial" }, finish_reason: "length" }] }),
+    Response.json({
+      choices: [
+        { message: { content: "Action", function_call: { name: "wrong_tool", arguments: "{}" } } },
+      ],
+    }),
+  ]) {
+    const calls: string[] = [];
+    const response = await dispatch(
+      route,
+      async (_body, model) => {
+        calls.push(model);
+        if (model === planner.model) return answer(executePlan);
+        return model === executor.model ? result : inventoryTurn();
+      },
+      { body: requiredBody }
+    );
+    assert.equal(response.status, 422);
+    assert.deepEqual(calls, [planner.model, executor.model]);
+    await response.body?.cancel();
+  }
+});
+
+test("Gemini ANY restricts executor declarations and rejects calls outside the allowed set", async () => {
+  const route = combo("orchestration-gemini-subset", [planner, executor], [planner.id]);
+  const tools = ["read", "count", "other"].map((name) => ({
+    type: "function",
+    function: { name },
+  }));
+  const calls: string[] = [];
+  const response = await dispatch(
+    route,
+    async (body, model) => {
+      calls.push(model);
+      if (model === planner.model) return answer(executePlan);
+      assert.deepEqual(body.tools, tools.slice(0, 2));
+      assert.equal(body.tool_choice, "required");
+      return inventoryTurn("other");
+    },
+    {
+      body: { ...request, tools },
+      orchestrationToolHistory: () => ({
+        contents: [],
+        toolConfig: {
+          functionCallingConfig: { mode: "ANY", allowedFunctionNames: ["read", "count"] },
+        },
+      }),
+    }
+  );
+  assert.equal(response.status, 422);
+  assert.deepEqual(calls, [planner.model, executor.model]);
+  await response.body?.cancel();
+});
+
+test("named legacy and custom Chat actions remain native on successful dispatch", async () => {
+  const route = combo("orchestration-native-actions", [planner, executor], [planner.id]);
+  for (const message of [
+    { function_call: { name: "lookup_inventory", arguments: "{}" } },
+    {
+      tool_calls: [
+        { id: "custom", type: "custom", custom: { name: "lookup_inventory", input: "blue" } },
+      ],
+    },
+  ]) {
+    const reply = { choices: [{ message }] };
+    const result = await dispatch(
+      route,
+      async (_body, model) =>
+        model === planner.model ? answer(executePlan) : Response.json(reply),
+      { body: requiredBody }
+    );
+    assert.equal(result.status, 200);
+    assert.deepEqual(await result.json(), reply);
+  }
 });

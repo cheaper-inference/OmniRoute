@@ -112,7 +112,10 @@ export async function POST(request, { params }) {
     const response = await handleChat(newRequest, () => ({
       ...buildClientRawRequest(request, rawBody),
       // A transport-generated call ID cannot prove a native Gemini pairing.
-      orchestrationToolHistory: () => ({ contents: body.contents }),
+      orchestrationToolHistory: () => ({
+        contents: body.contents,
+        toolConfig: body.toolConfig ?? body.tool_config,
+      }),
     }));
 
     if (stream) {

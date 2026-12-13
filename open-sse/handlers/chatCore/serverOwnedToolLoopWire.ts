@@ -1,3 +1,9 @@
+import {
+  captureOrchestrationUsage,
+  markToolLoopUsageRecorded,
+} from "../../services/orchestrationRequest.ts";
+import { isEstimatedUsage } from "../../utils/usageTracking.ts";
+import { resolveReportedServiceTier } from "./serviceTier.ts";
 import { sumBuyerCostMicro } from "../../utils/buyerCostMicro.ts";
 import type {
   ExecutionContext,
@@ -148,6 +154,25 @@ export type ToolLoopApplyResult =
     }
   | { kind: "error"; loop: ServerOwnedToolLoopResult };
 
+function recordLoopLeg(leg: NonStreamingProviderLegResult): void {
+  if (leg.kind === "error") {
+    if (leg.usage && !isEstimatedUsage(leg.usage)) {
+      captureOrchestrationUsage(leg.result.response)(
+        leg.usage,
+        leg.result.status,
+        leg.receipt.serviceTier
+      );
+    }
+    return;
+  }
+  const usage = leg.billingUsage === undefined ? leg.usage : leg.billingUsage;
+  captureOrchestrationUsage(leg.upstreamResponse)(
+    isEstimatedUsage(usage) ? null : usage,
+    200,
+    resolveReportedServiceTier(leg.receipt.provider, leg.providerBody)
+  );
+}
+
 export async function applyServerOwnedToolLoopIfNeeded(input: {
   enabled: boolean;
   stream: boolean;
@@ -177,6 +202,8 @@ export async function applyServerOwnedToolLoopIfNeeded(input: {
   ) {
     return { kind: "skip" };
   }
+  // The next dispatch needs the cost of the previous leg before reserving its budget.
+  recordLoopLeg(input.initialLeg);
   const loop = await continueServerOwnedToolLoop({
     initialLeg: input.initialLeg,
     sourceBody: input.sourceBody,
@@ -186,9 +213,14 @@ export async function applyServerOwnedToolLoopIfNeeded(input: {
     abortSignal: input.abortSignal,
     deadlineAtMs: Date.now() + LOOP_BUDGET_MS,
     expectedConnectionId: input.expectedConnectionId,
-    followUpLeg: input.followUpLeg,
+    followUpLeg: async (nextSourceBody) => {
+      const leg = await input.followUpLeg(nextSourceBody);
+      recordLoopLeg(leg);
+      return leg;
+    },
     executeServerOwned: input.executeServerOwned,
   });
+  markToolLoopUsageRecorded();
   for (const receipt of loop.receipts) input.logReceipt(receipt);
   if (loop.kind === "error") return { kind: "error", loop };
   return {

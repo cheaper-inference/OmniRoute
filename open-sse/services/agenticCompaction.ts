@@ -149,16 +149,39 @@ function prepareHistory(
   return { key, trimmed, groups };
 }
 
-function groupHistory(trimmed: Body[]): Body[][] {
-  // Group calls and their parallel results atomically; never orphan a tool boundary.
-  const groups: Body[][] = [];
-  for (const item of trimmed) {
-    const previous = groups.at(-1);
-    if (previous && (isResult(item) || (isCall(item) && previous.every(isCall))))
-      previous.push(item);
-    else groups.push([item]);
+// Responses may interleave reasoning or messages with parallel calls. Match each
+// output to its own call and keep overlapping spans together in the original order.
+function responseSpans(entries: Body[]): Map<number, number> {
+  const starts = new Map<string, number>();
+  const ends = new Map<number, number>();
+  for (const [index, item] of entries.entries()) {
+    if (typeof item.call_id !== "string" || !item.call_id) continue;
+    if (isCall(item)) starts.set(item.call_id, index);
+    else if (isResult(item)) {
+      const start = starts.get(item.call_id);
+      if (start !== undefined) ends.set(start, index);
+    }
   }
+  return ends;
+}
 
+function groupHistory(trimmed: Body[]): Body[][] {
+  const ends = responseSpans(trimmed);
+  const groups: Body[][] = [];
+  let through = -1;
+  let callsOnly = false;
+  for (const [index, item] of trimmed.entries()) {
+    const previous = groups.at(-1);
+    const call = isCall(item);
+    if (previous && (index <= through || isResult(item) || (call && callsOnly))) {
+      previous.push(item);
+      callsOnly = callsOnly && call;
+    } else {
+      groups.push([item]);
+      callsOnly = call;
+    }
+    through = Math.max(through, ends.get(index) ?? -1);
+  }
   return groups;
 }
 

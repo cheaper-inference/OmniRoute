@@ -232,15 +232,18 @@ function readGeminiToolNames(value: OrchestrationBody): string[] {
 
 function nameFromTool(value: unknown): string {
   const row = asRecord(value);
-  const name = row.name ?? asRecord(row.function).name;
+  const name = row.name ?? asRecord(row.function ?? row.custom).name;
   return typeof name === "string" ? name : "";
 }
 
 function readToolNames(body: OrchestrationBody): string[] {
   return [
-    ...asArray(body.choices).flatMap((choice) =>
-      asArray(asRecord(asRecord(choice).message).tool_calls).map(nameFromTool)
-    ),
+    ...asArray(body.choices).flatMap((choice) => {
+      const message = asRecord(asRecord(choice).message);
+      const names = asArray(message.tool_calls).map(nameFromTool);
+      if (message.function_call) names.push(nameFromTool(message.function_call));
+      return names;
+    }),
     ...asArray(body.content)
       .filter((part) => asRecord(part).type === "tool_use")
       .map(nameFromTool),
@@ -300,7 +303,56 @@ function streamToolNames(
   return names;
 }
 
+// Only plain, complete answers may advance to another role target after HTTP 200.
+// A native refusal, partial answer, or provider-side action must never be replayed.
+function plainAnswer(body: OrchestrationBody, format: string): boolean {
+  if (!isCompletedReviewCandidate(body, format) || body.refusal) return false;
+  if (format === FORMATS.OPENAI_RESPONSES) {
+    return asArray(body.output).every((item) => {
+      const row = asRecord(item);
+      return (
+        row.type === "reasoning" ||
+        (row.type === "message" &&
+          asArray(row.content).every((part) => asRecord(part).type === "output_text"))
+      );
+    });
+  }
+  if (format === FORMATS.CLAUDE) {
+    return (
+      (body.stop_reason == null || body.stop_reason === "end_turn") &&
+      asArray(body.content).every((item) =>
+        ["text", "thinking", "redacted_thinking"].includes(String(asRecord(item).type))
+      )
+    );
+  }
+  if (format === FORMATS.GEMINI || format === FORMATS.ANTIGRAVITY) {
+    return (
+      !hasGeminiPromptBlock(body) &&
+      asArray(body.candidates ?? asRecord(body.response).candidates).every((item) => {
+        const row = asRecord(item);
+        return (
+          (row.finishReason == null || row.finishReason === "STOP") &&
+          asArray(asRecord(row.content).parts).every(
+            (part) => typeof asRecord(part).text === "string"
+          )
+        );
+      })
+    );
+  }
+  return asArray(body.choices).every((item) => {
+    const row = asRecord(item);
+    const message = asRecord(row.message);
+    return (
+      (row.finish_reason == null || row.finish_reason === "stop") &&
+      typeof message.content === "string" &&
+      !message.refusal &&
+      !message.audio
+    );
+  });
+}
+
 export type CapturedOrchestrationResponse = {
+  retryableText: boolean;
   body: OrchestrationBody;
   toolNames: string[];
   reviewable: unknown;
@@ -340,9 +392,11 @@ export async function captureOrchestrationResponse(
       "The upstream returned an invalid or incomplete review candidate"
     );
   }
+  const toolNames = stream ? streamToolNames(body, stream.frames, format) : readToolNames(body);
   return {
     body,
-    toolNames: stream ? streamToolNames(body, stream.frames, format) : readToolNames(body),
+    toolNames,
+    retryableText: !stream && !toolNames.length && plainAnswer(body, format),
     reviewable:
       review || includeEvidence ? collectVisibleEvidence(body, stream?.frames, review) : undefined,
     replay: () => new Response(bytes, { status: response.status, headers: response.headers }),
