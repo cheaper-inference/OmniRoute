@@ -2,13 +2,16 @@ import type { ChatSnapshot } from "./chatThread";
 
 function inCode(text: string, index: number) {
   const prefix = text.slice(0, index);
+  // A selection can include the indentation or part of a closing marker.
+  const lineStart = prefix.lastIndexOf("\n") + 1;
+  if (/^ {0,3}(?:\t|`{3,}|~{3,})|^ {4}/.test(text.slice(lineStart))) return true;
   let fence = "";
   let inline = "";
   for (const line of prefix.split("\n")) {
     const marker = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
     if (marker) {
       if (!fence) fence = marker;
-      else if (marker.startsWith(fence)) fence = "";
+      else if (marker.startsWith(fence) && line.trim() === marker) fence = "";
       continue;
     }
     if (fence) continue;
@@ -17,7 +20,7 @@ function inCode(text: string, index: number) {
       else if (inline === match[0]) inline = "";
     }
   }
-  return !!fence || !!inline || /^(?: {4}|\t)/.test(prefix.split("\n").at(-1) ?? "");
+  return !!fence || !!inline;
 }
 
 export function webLink(value: string, start: number, end: number, pasted: string) {

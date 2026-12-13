@@ -267,3 +267,21 @@ it("numbered tab shortcuts are opt-in and leave editors alone", () => {
   fireEvent.keyDown(window, keys);
   expect(change).toHaveBeenCalledWith("compare");
 });
+
+it.each([
+  "    label",
+  "\tlabel",
+  "  \tlabel",
+  "~~~\n~~~js\nlabel",
+  "~~~~\n~~~\nlabel",
+  "~~~\n~~~label",
+])("keeps pasted URLs literal in code %j", (text) => {
+  const start = text.startsWith("~") ? text.indexOf("label") : 0;
+  expect(webLink(text, start, text.length, "https://example.org")).toBeUndefined();
+});
+it("allows a link after a longer closing fence with trailing whitespace", () => {
+  const text = "~~~md\nexample\n~~~~  \nlabel";
+  expect(webLink(text, text.indexOf("label"), text.length, "https://example.org")).toBe(
+    "[label](https://example.org/)"
+  );
+});

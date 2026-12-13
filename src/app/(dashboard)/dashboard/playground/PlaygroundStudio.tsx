@@ -7,7 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useChatLibrary } from "./hooks/useChatLibrary";
 import ThreadLibrary from "./components/ThreadLibrary";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { PageHeader } from "@omniroute/ui-kit/page-header";
 import type { StreamMetrics } from "@/shared/schemas/playground";
 import { SegmentedPanel, SegmentedTabs } from "@/shared/components/SegmentedControl";
@@ -71,7 +71,12 @@ export function PlaygroundStudio() {
     setConfigState,
     busy: desktopBusy,
   } = library;
-  const [metrics, setMetrics] = useState<StreamMetrics>(INITIAL_METRICS);
+  // A background reply can finish after the user has switched chats.
+  const metrics = useSyncExternalStore(
+    thread.subscribe,
+    () => thread.getSnapshot().messages.at(-1)?.metrics ?? INITIAL_METRICS,
+    () => INITIAL_METRICS
+  );
 
   return (
     <SegmentedTabs
@@ -112,12 +117,7 @@ export function PlaygroundStudio() {
             <div className="flex h-full min-h-0 flex-col">
               <ThreadLibrary host={library} />
               <div className="min-h-0 flex-1">
-                <ChatTab
-                  key={library.active.id}
-                  thread={thread}
-                  configState={configState}
-                  onMetricsUpdate={setMetrics}
-                />
+                <ChatTab key={library.active.id} thread={thread} configState={configState} />
               </div>
             </div>
           </SegmentedPanel>

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect } from "react";
 import { useTranslations } from "next-intl";
+import { resolveProviderId } from "@/shared/constants/providers";
 import {
   canDispatch,
   queueConfiguration,
@@ -102,8 +103,7 @@ export function useFollowUps(
 ) {
   const t = useTranslations("playground.followUps");
   const { loading, queue, selection, suspended } = state;
-  const alias = config.model.split("/")[0];
-  const provider = alias === "cx" ? "codex" : alias;
+  const provider = resolveProviderId(config.model.split("/")[0]);
   const supported =
     isChatCompletionsEndpoint(config.endpoint) &&
     config.model.includes("/") &&

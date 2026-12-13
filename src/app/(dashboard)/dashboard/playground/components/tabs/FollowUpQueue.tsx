@@ -51,8 +51,12 @@ function AccountPicker(props: Props) {
     setPending(true);
     try {
       const data = await queueAccounts(provider);
+      if (data.provider !== provider || !data.accounts.some((row) => row.available)) {
+        setUnavailable(true);
+        return;
+      }
       setOptions(data);
-      setUnavailable(!data.accounts.some((row) => row.available));
+      setUnavailable(false);
     } catch {
       setUnavailable(true);
     } finally {
@@ -61,7 +65,7 @@ function AccountPicker(props: Props) {
   };
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {options?.provider === provider && options.accounts.length > 0 ? (
+      {options?.provider === provider ? (
         <Select
           native
           compact

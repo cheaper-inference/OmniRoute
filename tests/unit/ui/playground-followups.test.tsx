@@ -258,3 +258,39 @@ it.each([false, true])(
     expect(JSON.parse(String(calls[0].body)).messages.at(-1).content).toBe("next turn");
   }
 );
+
+it("pins a canonical provider after looking up a model using its short alias", async () => {
+  const thread = createChatThread();
+  const request = vi.fn(async () =>
+    Response.json({ ownerId: "owner", provider: "github", accounts: [account] })
+  );
+  vi.stubGlobal("fetch", request);
+  render(<ChatTab thread={thread} configState={{ ...config, model: "gh/example" }} />);
+  fireEvent.click(screen.getByText("Choose account"));
+  fireEvent.change(await screen.findByRole("combobox"), { target: { value: "choice" } });
+  expect(thread.getSnapshot().selection).toMatchObject({
+    provider: "github",
+    connectionId: "choice",
+    accountId: "epoch",
+  });
+  expect(request).toHaveBeenCalledOnce();
+});
+
+it("lets the user refresh account availability after a cooldown", async () => {
+  const thread = createChatThread();
+  let available = false;
+  const request = vi.fn(async () =>
+    Response.json({ ownerId: "owner", provider: "codex", accounts: [{ ...account, available }] })
+  );
+  vi.stubGlobal("fetch", request);
+  render(<ChatTab thread={thread} configState={config} />);
+  const choose = () => fireEvent.click(screen.getByRole("button", { name: "Choose account" }));
+  choose();
+  await screen.findByRole("alert");
+  expect(thread.getSnapshot().selection).toBeUndefined();
+  available = true;
+  choose();
+  fireEvent.change(await screen.findByRole("combobox"), { target: { value: "choice" } });
+  expect(thread.getSnapshot().selection?.accountId).toBe("epoch");
+  expect(request).toHaveBeenCalledTimes(2);
+});
