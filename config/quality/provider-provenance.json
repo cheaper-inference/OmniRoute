@@ -8982,8 +8982,8 @@
             "field": "baseUrl"
           },
           "source": "official-doc",
-          "sourceUrl": "https://alltokens.cc/",
-          "checkedAt": "2026-12-07"
+          "sourceUrl": "https://alltokens.cc/docs/README.md",
+          "checkedAt": "2026-12-13"
         },
         {
           "fact": {
@@ -8991,9 +8991,8 @@
             "field": "modelsUrl"
           },
           "source": "official-doc",
-          "sourceUrl": "https://alltokens.cc/",
-          "checkedAt": "2026-12-07",
-          "evidenceRef": "plano09-fontes-W05-2026-12-07.md"
+          "sourceUrl": "https://alltokens.cc/docs/README.md",
+          "checkedAt": "2026-12-13"
         },
         {
           "fact": {
