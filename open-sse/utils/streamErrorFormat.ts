@@ -31,6 +31,8 @@ export type StreamFailurePayload = {
   type?: string;
   /** The stream had already forwarded text/reasoning/tool output to the client. */
   outputEmitted?: boolean;
+  /** Detected only after the stream had already been recorded as completed (#22014). */
+  afterCompletion?: boolean;
   streamSnapshot?: StreamFailureSnapshot;
 };
 
