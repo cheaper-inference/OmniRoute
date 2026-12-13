@@ -211,6 +211,15 @@ function e5(
 }
 
 export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
+  scaledown: {
+    ...e2({
+      live: [],
+      hasFree: true,
+      freeNote:
+        /^Free starter tokens with no credit card\. Summarization and extraction task models\.$/,
+    }),
+    lastWave: "W20c",
+  },
   "ant-ling": e5({ live: [], hasFree: true, freeNote: /¥10.*month.*Alipay/i }),
   alibaba: e5({
     live: signup("alibaba", ["qwen3.8-max", "qwen3.7-plus"], "caution", 1_000_000, [
@@ -550,6 +559,108 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     ...e2({ live: [], hasFree: false, freeNote: /available account balance/i }),
     lastWave: "C1",
   },
+  "nabh-cloud": {
+    ...e2({
+      live: [
+        {
+          modelId: "gpt-oss-20b",
+          monthlyTokens: 0,
+          freeType: "recurring-daily",
+          poolKey: "nabh-cloud-free",
+          tos: "caution",
+        },
+      ],
+      hasFree: true,
+      freeNote:
+        /50 free credits at signup.*50 more each month.*500 requests per day.*5 requests per minute.*no card/i,
+    }),
+    lastWave: "C2",
+  },
+  libertai: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /prepaid credits.*prohibit relay without prior written consent/i,
+    }),
+    lastWave: "C2",
+  },
+  apertis: {
+    ...e2({ live: [], hasFree: false, freeNote: /paid plans.*plan or pay-as-you-go balance/i }),
+    lastWave: "C2",
+  },
+  modelverse: {
+    ...e2({ live: [], hasFree: false, freeNote: /no free text quota.*5 free images per model/i }),
+    lastWave: "C2",
+  },
+  kymaapi: {
+    ...e2({
+      live: [],
+      hasFree: true,
+      freeNote:
+        /\$0\.50 one-time free credit after email verification.*eligible free-tier models.*no card/i,
+    }),
+    lastWave: "C2",
+  },
+  "atria-asi": {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /monthly free token allowance.*test period.*amount was not published/i,
+    }),
+    lastWave: "C2",
+  },
+  compactif: {
+    ...e2({ live: [], hasFree: false, freeNote: /\$10 bonus after their first \$10 top-up/i }),
+    lastWave: "C4",
+  },
+  helicone: {
+    ...e2({ live: [], hasFree: false, freeNote: /sign-ups are closed.*Existing keys still work/i }),
+    lastWave: "C4",
+  },
+  therouter: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /waives the routing fee.*\$1,000 a month of BYOK spend/i,
+    }),
+    lastWave: "C4",
+  },
+  hostinger: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /250 to 1,000 Hostinger Credits.*Trial credits cannot be spent/i,
+    }),
+    lastWave: "C4",
+  },
+  inferenceapis: {
+    ...e2({ live: [], hasFree: false, freeNote: /prepaid credits.*no free usage is published/i }),
+    lastWave: "C4",
+  },
+  parasail: {
+    ...e2({ live: [], hasFree: false, freeNote: /prepay \$25 by card.*Approved AI startups/i }),
+    lastWave: "C4",
+  },
+  prisminference: {
+    ...e2({ live: [], hasFree: false, freeNote: /billed per token.*no free usage is published/i }),
+    lastWave: "C4",
+  },
+  openinfer: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /free private beta by invitation, with no published cap/i,
+    }),
+    lastWave: "C4",
+  },
+  scx: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /Billed per token by model and volume.*no free usage is published/i,
+    }),
+    lastWave: "C4",
+  },
   synap: daily(
     1_500_000,
     "tokens",
@@ -884,6 +995,47 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
       freeNote: /model accounts are shared among all users/,
     }),
     lastWave: "Radar v2 09 W02",
+  },
+  "88api": {
+    ...e2({ live: [], hasFree: false, freeNote: /Resale requires a partner agreement/ }),
+    lastWave: "Radar v2 09 W05",
+  },
+  aicodewith: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote:
+        /forwards requests to upstream providers.*prohibit sharing API keys with unauthorized third parties/,
+    }),
+    lastWave: "Radar v2 09 W05",
+  },
+  aigocode: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /prior written authorization to proxy or aggregate/,
+    }),
+    lastWave: "Radar v2 09 W05",
+  },
+  aigc2d: {
+    ...e2({ live: [], hasFree: false, freeNote: /documentation limits API use to prototyping/ }),
+    lastWave: "Radar v2 09 W05",
+  },
+  "aicoming-top": {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /reseller sites with configurable markups.*public terms could not be verified/,
+    }),
+    lastWave: "Radar v2 09 W05",
+  },
+  alltokens: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /routing across multiple upstream accounts.*Public terms could not be verified/,
+    }),
+    lastWave: "Radar v2 09 W05",
   },
   iflytek: {
     ...w05([[["generalv3.5"], "id-retired"]], {
@@ -1873,11 +2025,8 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     ],
     {
       hasFree: true,
-      live: [
-        "koboldcpp/Apertus-v1.5-8B",
-        "koboldcpp/Llama-3.2-3B-Instruct-Q4_K_M",
-        "Qwen/Qwen3.8-Flash-Next",
-      ].map((modelId) => ({
+      absent: ["koboldcpp/Llama-3.2-3B-Instruct-Q4_K_M"],
+      live: ["koboldcpp/Apertus-v1.5-8B", "koboldcpp/Llama-3.2-3B-Instruct"].map((modelId) => ({
         modelId,
         monthlyTokens: 0,
         poolKey: "aihorde-anon",

@@ -31,8 +31,14 @@ import { resolveChatCoreTargetFormat } from "@omniroute/open-sse/handlers/chatCo
 import { handleChatCore } from "@omniroute/open-sse/handlers/chatCore.ts";
 import {
   checkResourcePressureGuard,
+  recordBackgroundPressureShed,
   type ResourcePressureGuardResult,
 } from "@omniroute/open-sse/utils/resourcePressure.ts";
+import {
+  resolveRequestPriorityClass,
+  type RequestPriorityClass,
+} from "@omniroute/open-sse/utils/requestPriority.ts";
+import { isInternalAdmissionBypass } from "@/shared/middleware/chatAdmissionIdentity.ts";
 import {
   errorResponse,
   providerCircuitOpenResponse,
@@ -44,6 +50,7 @@ import { evictAffinityAfterStreamFailure } from "./chat/streamFailureAffinity";
 import { isCodexNativeResponsesRequest } from "./requestShapeGuards";
 import { resolveClaudeCodeAutoCombo } from "./claudeCodeAuto";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
+import { isDecisionsOnlyProvider } from "@omniroute/open-sse/config/decisionsProviders.ts";
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
 import { isReservedComboName } from "@/lib/combos/autoNames";
 import { resolveStoredAutoCombo } from "@/lib/combos/storedAutoCombo";
@@ -110,6 +117,8 @@ const CODEX_NATIVE_RESPONSES_MODELS = new Set(["gpt-5.5"]);
 type TrafficType = "production" | "shadow";
 
 type ExecuteChatWithBreakerOptions = {
+  request?: Request | null;
+  requestPriority?: RequestPriorityClass;
   trafficType?: TrafficType;
   [key: string]: any;
 };
@@ -339,6 +348,14 @@ export async function resolveModelOrError(
   }
 
   const { provider, model, extendedContext } = modelInfo;
+  if (isDecisionsOnlyProvider(provider)) {
+    return {
+      error: errorResponse(
+        HTTP_STATUS.BAD_REQUEST,
+        `Provider "${provider}" is a System One decisions provider. Use POST /v1/systemone.`
+      ),
+    };
+  }
   // apiFormat: optional custom-model marker — see chatCore.ts for shape narrowing rationale.
   const apiFormat: string | undefined =
     modelInfo && typeof modelInfo === "object" && "apiFormat" in modelInfo
@@ -453,9 +470,16 @@ export async function checkPipelineGates(
   return null;
 }
 
-export function checkResourcePressureBeforeProviderWork(): ResourcePressureGuardResult | null {
+export function checkResourcePressureBeforeProviderWork(
+  request?: Request | null,
+  requestPriority?: RequestPriorityClass
+): ResourcePressureGuardResult | null {
+  if (request && isInternalAdmissionBypass(request)) return null;
   try {
-    return checkResourcePressureGuard();
+    const priority = requestPriority ?? resolveRequestPriorityClass(request);
+    const guard = checkResourcePressureGuard(priority);
+    if (guard && priority === "background") recordBackgroundPressureShed();
+    return guard;
   } catch {
     return null;
   }
@@ -474,6 +498,8 @@ export async function executeChatWithBreaker({
   appliedProxySink,
   log: handlerLog,
   clientRawRequest,
+  request,
+  requestPriority,
   credentials,
   apiKeyInfo,
   userAgent,
@@ -538,7 +564,10 @@ export async function executeChatWithBreaker({
     return runWithAppliedProxyCapture(appliedProxySink, fn);
   };
 
-  const pressureGuard = checkResourcePressureBeforeProviderWork();
+  const pressureGuard = checkResourcePressureBeforeProviderWork(
+    request,
+    requestPriority ?? resolveRequestPriorityClass(request, { trafficType: normalizedTrafficType })
+  );
   if (pressureGuard) {
     return { localResourcePressureResult: pressureGuard, tlsFingerprintUsed: false };
   }

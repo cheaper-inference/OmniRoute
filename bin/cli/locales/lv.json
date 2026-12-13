@@ -186,6 +186,18 @@
       "provider": "Filtrēt pēc pakalpojuma sniedzēja ID",
       "check": "Rādīt, vai kvota ir pieejama jaunam pieprasījumam"
     },
+    "agy": {
+      "description": "Rādīt kvotu lokāli pierakstītam Antigravity CLI kontam",
+      "json": "Ierakstiet vietējās kvotas atbildi kā JSON",
+      "error": {
+        "output": "Antigravitācijas izmantošana atbalsta tekstu un JSON. JSON izmantojiet --output json.",
+        "timeout_value": "Antigravitācijas izmantošanai ir nepieciešams pozitīvs --timeout milisekundēs.",
+        "not_found": "Antigravitācijas CLI (agy) netika atrasta uz PATH. Instalējiet to vietnē https://antigravity.google/docs/cli/tutorial",
+        "timeout": "Antigravitācijas kvotas uzmeklēšanas noildze.",
+        "execution": "Nevarēja palaist agy lietojumu. {message}",
+        "signal": "agy lietošanu pārtrauca {signal}."
+      }
+    },
     "logs": {
       "description": "Rādīt pieprasījumu zvanu žurnālus",
       "limit": "Žurnāla ierakstu skaits, ko atgriezt (noklusējums: 100)",
@@ -1225,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "Rakstiet konfigurāciju pat tad, ja OmniRoute darbojas konteinerā un mērķis nav uzstādīts no resursdatora",
+      "unknownTool": "Nezināms rīks: {tool}. Atbalstīts: {tools}.",
+      "unreadable": "Nevarēja nolasīt {path}: {reason}. Nekas netika mainīts. Labojiet failu vai rediģējiet to ar roku.",
+      "failed": "Nevarēja atjaunināt klienta konfigurāciju: {reason}"
+    },
     "contexts": {
       "description": "Pārvaldīt servera kontekstus/profilus (pievienot, izmantot, sarakstīt, parādīt, noņemt, pārdēvēt, eksportēt, importēt)"
+    },
+    "disconnect": {
+      "description": "Novirziet klientu atpakaļ uz tā pakalpojumu sniedzēju bez OmniRoute palaišanas (Claude Code, Codex)",
+      "alreadyDisconnected": "{tool} nav savienots ar OmniRoute. Nav ko mainīt.",
+      "done": "Atvienots {tool} no OmniRoute. Atjaunināts: {files}",
+      "noBaseline": "Netika atrasts dublējums no pirms OmniRoute, tāpēc OmniRoute iestatījumi tika noņemti, nevis atjaunoti.",
+      "direct": "{tool} tagad tieši izmanto jūsu pierakstīšanās vai pakalpojumu sniedzēja atslēgu. Tās pieprasījumos tiek izlaists OmniRoute budžets, galvenās politikas un pieprasījumu žurnāli, un rēķini tiek iekasēti no jūsu pakalpojumu sniedzēja konta.",
+      "reconnectHint": "Lai pārslēgtos atpakaļ, palaidiet: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "Pārvaldīt CLI displeja valodu",
@@ -1240,6 +1266,14 @@
       "unknown": "Nezināms valodas kods: {code}. Izpildiet 'omniroute config lang list', lai redzētu pieejamos kodus.",
       "alreadySet": "Valoda jau ir iestatīta uz {code}.",
       "envHint": "Padoms: jūs varat arī iestatīt OMNIROUTE_LANG={code} savā vidē."
+    },
+    "reconnect": {
+      "description": "Novirziet klientu atpakaļ uz OmniRoute ar iestatījumiem, kas saglabāti, kamēr tas bija savienots (darbojas ar apturētu OmniRoute )",
+      "alreadyConnected": "{tool} jau ir savienots ar OmniRoute. Nav ko mainīt.",
+      "noSnapshot": "Ar OmniRoute savienotā {tool} dublējums netika atrasts. Pievienojiet to vēlreiz no informācijas paneļa (CLI Code) vai ar: omniroute config set {toolId}",
+      "done": "Atkārtoti savienots {tool} ar OmniRoute ar {createdAt} saglabātajiem iestatījumiem. Atjaunināts: {files}",
+      "missingKey": "{tool} saglabāta OmniRoute atslēga netika atrasta. Pirms lietošanas iestatiet OPENAI_API_KEY uz OmniRoute API taustiņu.",
+      "startHint": "Sāciet OmniRoute pirms klienta izmantošanas: tā pieprasījumi neizdodas, līdz vārteja ir sasniedzama."
     }
   },
   "completion": {
@@ -1287,7 +1321,15 @@
     "repair": "Pārinstalēt natīvās atkarības runtime direktorijā",
     "repair_force": "Piespiedu pārinstalēšana pat ja derīgs",
     "clean": "Izņemt runtime direktoriju (atbrīvo diska vietu)",
-    "clean_yes": "Izlaidīt apstiprināšanu"
+    "clean_yes": "Izlaidīt apstiprināšanu",
+    "agy": {
+      "description": "Atjauniniet instalēto Antigravity CLI, izmantojot tā oficiālo atjauninātāju",
+      "error": {
+        "not_found": "Antigravitācijas CLI (agy) netika atrasta uz PATH. Vispirms instalējiet to: https://antigravity.google/docs/cli/tutorial",
+        "execution": "Nevarēja palaist agy atjauninājumu: {message}",
+        "signal": "agy atjaunināšanu pārtrauca {signal}."
+      }
+    }
   },
   "repl": {
     "description": "Interaktīva daudzposmu REPL ar LLM",
