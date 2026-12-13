@@ -43,6 +43,49 @@ export const dynamic = "force-dynamic";
 import { providerModelMutationSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { normalizeNodeModelId } from "@/lib/providerModels/modelIdNormalization";
+import { getCachedProviderNodes } from "@/lib/db/readCache";
+import { resolveChatCoreTargetFormat } from "@omniroute/open-sse/handlers/chatCore/targetFormat";
+import { describeModelRequestDefaults } from "@omniroute/open-sse/services/modelRequestDefaults";
+import { getOpenAICompatibleType } from "@omniroute/open-sse/services/provider";
+import { getModelSpec } from "@/shared/constants/modelSpecs";
+
+async function readModelRequestDefaultsProfile(provider: string, modelId: string) {
+  const storedId = await normalizeNodeModelId(provider, modelId);
+  const [models, nodes] = await Promise.all([getCustomModels(provider), getCachedProviderNodes()]);
+  const custom = Array.isArray(models) ? models.find((row) => row.id === storedId) : undefined;
+  const override = getModelCompatOverrides(provider).find((row) => row.id === storedId);
+  const providerNode = nodes.find((node) => node?.id === provider);
+  const apiFormat = custom?.apiFormat ?? override?.apiFormat;
+  const nodeApiType = isOpenAICompatibleProvider(provider)
+    ? getOpenAICompatibleType(provider, providerNode)
+    : null;
+  if (
+    (apiFormat && !["chat-completions", "responses"].includes(apiFormat)) ||
+    (nodeApiType && !["chat", "responses"].includes(nodeApiType))
+  ) {
+    return describeModelRequestDefaults(
+      provider,
+      storedId,
+      "",
+      undefined,
+      override?.requestDefaults
+    );
+  }
+  const { targetFormat } = resolveChatCoreTargetFormat({
+    provider,
+    resolvedModel: storedId,
+    apiFormat,
+    customModelTargetFormat: custom?.targetFormat ?? override?.targetFormat,
+    providerSpecificData: providerNode,
+  });
+  return describeModelRequestDefaults(
+    provider,
+    storedId,
+    targetFormat,
+    getModelSpec(storedId),
+    override?.requestDefaults
+  );
+}
 
 function normalizeRequestedModelIds(
   searchParams: URLSearchParams,
@@ -133,6 +176,17 @@ export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
     const provider = searchParams.get("provider");
+    const requestDefaultsFor = searchParams.get("requestDefaultsFor");
+    if (requestDefaultsFor !== null) {
+      const query = validateBody(
+        providerModelMutationSchema.pick({ provider: true, modelId: true }),
+        { provider, modelId: requestDefaultsFor }
+      );
+      if (isValidationFailure(query)) return Response.json({ error: query.error }, { status: 400 });
+      return Response.json(
+        await readModelRequestDefaultsProfile(query.data.provider, query.data.modelId)
+      );
+    }
 
     const models = provider ? await getCustomModels(provider) : await getAllCustomModels();
     const modelCompatOverrides = provider ? getModelCompatOverrides(provider) : [];
@@ -355,6 +409,7 @@ export async function PUT(request) {
       maxOutputTokenOverride,
       supportsVision,
       thinkingReplay,
+      requestDefaults,
       generationConfig,
       isFree,
     } = validation.data;
@@ -404,16 +459,27 @@ export async function PUT(request) {
       }
     }
 
-    // A body whose only mutable keys are `contextWindowOverride` and/or
-    // `thinkingReplay` edits overlay records alone (`model_context_overrides`,
+    // A body with only context or model request settings edits overlay records
+    // alone (`model_context_overrides`,
     // the modelCompatOverrides entry). It must not upsert a customModels row:
     // that would turn a native/synced catalog model into a "custom" one
     // (/v1/models overlay, apiFormat flip, availability under a live catalog).
     const contextOnly =
-      ("contextWindowOverride" in raw || "thinkingReplay" in raw || "noLog" in raw) &&
+      ["contextWindowOverride", "thinkingReplay", "requestDefaults", "noLog"].some(
+        (key) => key in raw
+      ) &&
       Object.keys(raw).every((k) =>
-        ["provider", "modelId", "contextWindowOverride", "thinkingReplay", "noLog"].includes(k)
+        [
+          "provider",
+          "modelId",
+          "contextWindowOverride",
+          "thinkingReplay",
+          "requestDefaults",
+          "noLog",
+        ].includes(k)
       );
+    const requestSettings = { thinkingReplay, requestDefaults };
+    const hasRequestSettings = Object.values(requestSettings).some((value) => value !== undefined);
 
     const model = await updateCustomModel(provider, storedModelId, updates, {
       createIfMissing:
@@ -444,6 +510,7 @@ export async function PUT(request) {
             "targetFormat",
             "supportsVision",
             "thinkingReplay",
+            "requestDefaults",
           ].includes(k)
         ) &&
         ("normalizeToolCallId" in raw ||
@@ -456,7 +523,7 @@ export async function PUT(request) {
           "apiFormat" in raw ||
           "targetFormat" in raw ||
           "supportsVision" in raw ||
-          "thinkingReplay" in raw);
+          hasRequestSettings);
       if (compatOnly) {
         const knownProvider =
           !!provider &&
@@ -472,7 +539,7 @@ export async function PUT(request) {
             { status: 400 }
           );
         }
-        const patch: ModelCompatPatch = {};
+        const patch: ModelCompatPatch = hasRequestSettings ? requestSettings : {};
         if ("normalizeToolCallId" in raw && typeof normalizeToolCallId === "boolean") {
           patch.normalizeToolCallId = normalizeToolCallId;
         }
@@ -506,9 +573,6 @@ export async function PUT(request) {
         if ("noLog" in raw) {
           patch.noLog = noLog === null || typeof noLog === "boolean" ? noLog : undefined;
         }
-        if ("thinkingReplay" in raw && thinkingReplay !== undefined) {
-          patch.thinkingReplay = thinkingReplay;
-        }
         if (Object.keys(patch).length > 0) {
           mergeModelCompatOverride(provider, storedModelId, patch);
         }
@@ -527,10 +591,9 @@ export async function PUT(request) {
       );
     }
 
-    // thinkingReplay has no customModels home: the translator reads it from the
-    // modelCompatOverrides entry only, so persist it there for custom rows too.
-    if ("thinkingReplay" in raw && thinkingReplay !== undefined) {
-      mergeModelCompatOverride(provider, storedModelId, { thinkingReplay });
+    // Model request settings live in the compat overlay for custom rows too.
+    if (hasRequestSettings) {
+      mergeModelCompatOverride(provider, storedModelId, requestSettings);
     }
 
     return Response.json({

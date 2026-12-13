@@ -7,10 +7,11 @@ lastUpdated: 2026-10-05
 # Feature Flags
 
 > Runtime toggles that change OmniRoute's behavior **without a redeploy**.
-> Every flag listed here is defined in
-> [`src/shared/constants/featureFlagDefinitions.ts`](../../src/shared/constants/featureFlagDefinitions.ts)
-> — the single source of truth. The dashboard and the REST API both read from
-> that file, so the table below is generated to match it 1:1.
+> Every flag listed here is defined in its own file, `src/shared/constants/featureFlags/<KEY>.ts`
+> — the single source of truth. The generated
+> [`featureFlags/index.ts`](../../src/shared/constants/featureFlags/index.ts) lists them and
+> `src/shared/constants/featureFlagDefinitions.ts` re-exports that list. The dashboard and the
+> REST API both read it, so the table below is generated to match it 1:1.
 
 ---
 
@@ -30,7 +31,8 @@ precedence (highest wins):
 1. **DB override** — a value stored in the `key_value` table under the
    `feature_flags` namespace (set via the dashboard or the REST API).
 2. **Environment variable** — `process.env[<KEY>]`, if set and non-empty.
-3. **Definition default** — the `defaultValue` from `featureFlagDefinitions.ts`.
+3. **Definition default** — the `defaultValue` in the flag's file,
+   `src/shared/constants/featureFlags/<KEY>.ts`.
 
 A boolean flag is considered **enabled** when its effective value is `"true"`,
 `"1"`, or `"yes"` (see `isFeatureFlagEnabled()`).
@@ -46,10 +48,10 @@ A boolean flag is considered **enabled** when its effective value is `"true"`,
 
 ## Flag Catalog
 
-154 flags across 6 categories. **Default** is the definition default — the value
+The catalog is grouped into 6 categories. **Default** is the definition default — the value
 used when neither a DB override nor an environment variable is present.
 
-### Security (17)
+### Security
 
 | Key                                     | Type    | Default  | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | --------------------------------------- | ------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -71,7 +73,7 @@ used when neither a DB override nor an environment variable is present.
 | `PLUGIN_MARKETPLACE_INTEGRITY_ENABLED`  | boolean | `false`  | Install marketplace plugins only from the official signed index: Ed25519 signature over the exact index bytes from a trusted marketplace key, a valid `issuedAt`/`expiresAt` window, the SHA-256 listed in the index for the downloaded package, and a `plugin.json` that carries the signed name and version. The request must name an explicit version. Any failed step refuses the install; signed mode never falls back to an unsigned install and ignores the custom registry URL. Needs the official trust key and index URL configured in the build, otherwise every install is refused. Off by default: the marketplace install contract, including a custom registry, is unchanged. See [`PLUGIN_MARKETPLACE.md`](../frameworks/PLUGIN_MARKETPLACE.md#signed-install-opt-in). |
 | `QUOTA_SELF_PANEL`                      | boolean | `false`  | Let an API key holder see the key's own quota-share position and usage: enables the public `/quota/{provider}` page, `GET /v1/me/quota/{provider}` and `GET /v1/me/usage` for keys with the `self:usage` scope. Pool names and schedule labels are shown to those keys as written. Off by default: the page and those routes answer 404.                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
-### Network (33)
+### Network
 
 | Key                                             | Type    | Default | Restart | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | ----------------------------------------------- | ------- | ------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -110,7 +112,7 @@ used when neither a DB override nor an environment variable is present.
 | ----------------------------------------------- | ------- | ------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------                                                             |
 | `OPENCODE_V2_CLIENT_FINGERPRINT_ENABLED`        | boolean | `false` |         | OpenCode Zen/Go: send the OpenCode v2 CLI client fingerprint (#16571) — User-Agent `opencode/latest/<2.x>/cli`, `x-opencode-client: cli`, a client User-Agent kept only when it is a 2.x OpenCode client; on gated free-tier requests no `x-opencode-request`, the session mirrored onto `x-opencode-session-id`/`x-session-affinity`/`x-session-id`, the v2 CLI `read`/`shell` schemas on injected placeholder tools and a `tool_choice` of `"none"` dropped. Off by default: identity, headers and body unchanged.                                                             |
 
-### Policies (9)
+### Policies
 
 | Key                                      | Type    | Default       | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | ---------------------------------------- | ------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -120,7 +122,7 @@ used when neither a DB override nor an environment variable is present.
 | `DISABLE_CONTEXT_WINDOW_CHECKS`          | boolean | `false`       | Skip OmniRoute's local context-window / max-input-token check for direct single-model requests. Upstream limits still apply.                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `CAPABILITY_FILTER_ENABLED`              | boolean | `false`       | Reject requests before dispatch when the target model lacks required capabilities (vision, tools, structured output, context window). Protects direct single-provider requests that bypass the combo-layer compatibility filter.                                                                                                                                                                                                                                                                                                                                                            |
 | `USAGE_LIMIT_IGNORE_UNPRICED`            | boolean | `false`       | Count usage of models that have no price as $0 in per-key USD usage quotas instead of treating the quota as exceeded. Off by default: an unpriced model or routing alias can hide real spend, so the quota fails closed.                                                                                                                                                                                                                                                                                                                                                                    |
-| `RADAR_ENABLED`                          | boolean | `false`       | Enable the OmniRoute Radar module (catalog feed screens and sync). Off by default; enabling only unlocks the UI — data sync remains a separate opt-in.                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `RADAR_ENABLED`                          | boolean | `true`        | Shows the Radar screens. Downloading data still needs a separate one-click opt-in.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `MODEL_ENDPOINT_CAPABILITY_GATE_ENABLED` | boolean | `false`       | Enforce trusted model endpoint tags (provider-declared, inferred from a specialty model id, or operator-set): reject a request sent to an endpoint the model does not serve with HTTP 400 before dispatch on `/v1/chat/completions`, `/v1/embeddings`, `/v1/rerank`, `/v1/images/generations`, `/v1/videos/generations`, `/v1/music/generations` and `/v1/audio/*`; hide models whose tagged endpoints have no OmniRoute adapter from `/v1/models`; answer the dashboard model test with 422 for them (#16929). Off by default: endpoint tags stay informational and dispatch is unchanged. |
 | `AGENT_SESSION_MESSAGES_ENABLED`         | boolean | `false`       | Capture simplified conversation turns (user prompt, assistant reply, tool names) for coding-agent sessions and expose them to the session owner through `GET /v1/me/sessions/{id}/messages`. Off by default; never captured for `noLog` keys.                                                                                                                                                                                                                                                                                                                                               |
 
@@ -131,7 +133,7 @@ Invalid enum values and unreadable feature-flag storage fail closed. Neither opt
 priced spend or a failed pricing lookup. Enforcement and the administrator report resolve the
 same effective policy.
 
-### Runtime (79)
+### Runtime
 
 | Key                                                       | Type    | Default | Restart | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | --------------------------------------------------------- | ------- | ------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -217,7 +219,7 @@ same effective policy.
 | `COMBO_REASONING_HOLDBACK_ENABLED`                        | boolean | `false` |         | Let a sequential combo hold a streaming Chat Completions target's reasoning back until its first answer token, instead of committing the stream when reasoning starts. Only combos that set `retainReasoningBeforeAnswer: true` in their own config opt in; global combo defaults never do. Holds at most 64 KiB, within the target's first-output budget. On a cut or timeout during reasoning the combo moves on, and forwards the draft (quoted, untrusted) only to providers listed in `reasoningCheckpointProviders`; signed or encrypted reasoning is never forwarded. Off by default.                                                    |
 | `COMBO_STREAM_CHECKPOINT_ENABLED`                         | boolean | `false` |         | Let a sequential combo resume a streaming Chat Completions answer at its next target when the stream is cut after output reached the client. Only combos that set `resumeStreamFromCheckpoint: true` in their own config opt in, and only providers listed in `reasoningCheckpointProviders` can take over; global combo defaults never do. The replacement is given the delivered text, quoted, with an exact anchor, read whole (64 KiB, 30 s) and checked before the client sees its suffix; otherwise the client keeps its prefix and gets the original failure. Off by default.                                                            |
 
-### CLI (8)
+### CLI
 
 | Key                                        | Type    | Default | Restart | Description                                                                                                                                                                                                                                                                                                            |
 | ------------------------------------------ | ------- | ------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -230,7 +232,7 @@ same effective policy.
 | `CLAUDE_CODE_LOCAL_SUGGESTION_ENABLED`     | boolean | `false` |         | Answer Claude Code's next-prompt suggestion request (last user message opens a text block with `[SUGGESTION MODE:`) locally with an empty reply. `claude-cli` client only. Off by default: the live client request format is not yet confirmed.                                                                        |
 | `CLAUDE_CODE_LOCAL_FILEPATHS_ENABLED`      | boolean | `false` |         | Answer Claude Code's file-path extraction request (single user turn `Command:` / `Output:` asking for `<filepaths>`, no tools) locally for plain readers, listings and simple `grep` only. `claude-cli` client only. Off by default: the live client request format is not yet confirmed.                              |
 
-### Health (8)
+### Health
 
 | Key                                       | Type    | Default | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | ----------------------------------------- | ------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -317,14 +319,10 @@ Returns every flag with its effective value, source, and a summary.
       "requiresRestart": false,
       "warningLevel": "caution",
     },
-    // ... all 139 flags
+    // ... one entry per flag
   ],
   "summary": {
-    "total": 139,
-    // ... all 140 flags
-  ],
-  "summary": {
-    "total": 140,
+    "total": 0, // flags.length
     "active": 0,
     "inactive": 0,
     "overriddenByDb": 0,
@@ -384,13 +382,49 @@ request. The header is absent on every other response.
 
 ---
 
+## Adding a Flag
+
+1. Create one file in `src/shared/constants/featureFlags/`, named after the key (`<KEY>.ts`),
+   with a single default export: `export default { key: "<KEY>", … } satisfies FeatureFlagDefinition;`.
+   Copy a flag of the same category for the fields.
+2. Run `npm run gen:feature-flags`. It rewrites `src/shared/constants/featureFlags/index.ts`,
+   which lists the flags by category, then key. `npm run check:feature-flags-index` fails when
+   that index is stale; it runs in the CI lint job and in the pre-commit hook when a commit
+   touches the folder.
+3. Add the flag's row to the table of its category in the [Flag Catalog](#flag-catalog). Do not
+   write a flag total anywhere.
+4. For dashboard text that can be translated, set `descriptionI18nKey` to
+   `featureFlags.definitions.<KEY>.description` and add `featureFlags.definitions.<KEY>.label`
+   and `.description` to `src/i18n/messages/en.json` only. The other locales come from the
+   translation wave.
+
+### Migrating an open pull request
+
+A pull request opened before the one-file-per-flag layout adds its flag to
+`featureFlagDefinitionsExtras.ts`, to another `featureFlagDefinitions*.ts` module or to the
+list in `featureFlagDefinitions.ts`. Those modules no longer exist, so merging the release
+conflicts there (modified on the branch, deleted on the release). Resolving the conflict by
+deleting the module drops the flag. For each flag the pull request adds:
+
+1. Create `src/shared/constants/featureFlags/<KEY>.ts` with the same object as its default export
+   (`export default { … } satisfies FeatureFlagDefinition;`), properties in the same order.
+2. Delete `featureFlagDefinitionsExtras.ts` and any other old flag module, and take the release
+   version of `featureFlagDefinitions.ts`.
+3. Run `npm run gen:feature-flags` and commit the flag file with the regenerated `index.ts`.
+
+`tests/unit/feature-flags-read-keys-registered.test.ts` fails when the code reads a flag key that
+is not registered, which is how a flag lost in that conflict usually shows up.
+
+---
+
 ## See Also
 
 - [Environment Variables Reference](./ENVIRONMENT.md) — most flags have a
   same-named environment variable documented there (the DB override takes
   precedence over it).
-- [`src/shared/constants/featureFlagDefinitions.ts`](../../src/shared/constants/featureFlagDefinitions.ts)
-  — source of truth for every flag.
+- [`src/shared/constants/featureFlags/index.ts`](../../src/shared/constants/featureFlags/index.ts)
+  — the generated list of the flag files (`<KEY>.ts` in the same folder), the source of truth
+  for every flag.
 - [`src/shared/utils/featureFlags.ts`](../../src/shared/utils/featureFlags.ts)
   — resolution logic (`resolveFeatureFlag`, `isFeatureFlagEnabled`,
   `resolveAllFeatureFlags`).

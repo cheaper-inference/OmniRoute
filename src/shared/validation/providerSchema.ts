@@ -11,6 +11,14 @@
 import { z } from "zod";
 import { SERVICE_KIND_VALUES } from "@/shared/constants/serviceKinds";
 
+const ProviderReferralLinkSchema = z.strictObject({
+  url: z.url({ protocol: /^https$/ }),
+  userBenefitKey: z.string().min(1).nullable(),
+  termsUrl: z.url({ protocol: /^https$/ }),
+});
+
+export type ProviderReferralLink = z.infer<typeof ProviderReferralLinkSchema>;
+
 export const ProviderSchema = z.object({
   id: z.string().min(1),
   alias: z.string().min(1).optional(),
@@ -19,6 +27,7 @@ export const ProviderSchema = z.object({
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Must be a valid hex color (#RRGGBB)"),
   textIcon: z.string().optional(),
   website: z.string().url().optional(),
+  referral: ProviderReferralLinkSchema.optional(),
   passthroughModels: z.boolean().optional(),
   subscriptionRisk: z.boolean().optional(),
   riskNoticeVariant: z

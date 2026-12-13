@@ -33,6 +33,8 @@ import { getAzureDeployments, isAzureOpenAIProvider } from "@/domain/azureDeploy
 import { formatApiKeyLast4, looksLikeMaskedApiKey } from "@/shared/utils/apiKeyMask";
 import { freeOnlyImportHintKey, providerSupportsFreeOnlyImport } from "@/shared/utils/freeModels";
 import { useNotificationStore } from "@/store/notificationStore";
+import { resolveByteplusEndpointMode } from "@omniroute/open-sse/config/byteplus.ts";
+import { ByteplusEndpointModeField } from "./ByteplusEndpointModeField";
 import { type CodexServiceTier } from "@/lib/providers/requestDefaults";
 import type { ConnectionRateLimitOverrides } from "@/lib/db/providers/columns";
 import ModelConcurrencyField from "./ModelConcurrencyField";
@@ -88,6 +90,11 @@ import ProviderTierField from "./ProviderTierField";
 import AgentrouterConsoleFields from "./AgentrouterConsoleFields";
 import CommandCodeZdrToggle from "./CommandCodeZdrToggle";
 import ConnectionLoggingToggle from "./ConnectionLoggingToggle";
+import CacheControlPassthroughField from "./CacheControlPassthroughField";
+import {
+  hasOpenAIFormatCacheControl,
+  withConnectionCacheControlPassthrough,
+} from "./connectionCacheControlPassthrough";
 import { buildProviderValidateRequestBody } from "./providerValidateRequestBody";
 import { getVertexCredentialCopy } from "./vertexCredentialCopy";
 import QuotaScrapingFields, {
@@ -152,6 +159,7 @@ export default function EditConnectionModal({
     name: "",
     priority: 1,
     maxConcurrent: "",
+    newSessionMaxConcurrent: "",
     rpm: "",
     rpd: "",
     tpm: "",
@@ -167,9 +175,12 @@ export default function EditConnectionModal({
     targetFormat: "",
     cx: "",
     region: "",
+    vertexProjectId: "",
+    jamaibaseProjectId: "",
     awsAccessKeyId: "",
     awsSessionToken: "",
     apiRegion: "international",
+    endpointMode: resolveByteplusEndpointMode(undefined),
     validationModelId: "",
     defaultModel: "",
     tag: "",
@@ -205,6 +216,7 @@ export default function EditConnectionModal({
     keepMidConversationSystem: connectionProviderSpecificData?.keepMidConversationSystem === true,
     strictChatHistory: connectionProviderSpecificData?.strictChatHistory === true,
     importFreeModelsOnly: connectionProviderSpecificData?.importFreeModelsOnly === true,
+    cacheControlPassthroughEnabled: hasOpenAIFormatCacheControl(connectionProviderSpecificData),
     commandCodeZdrEnabled: connectionProviderSpecificData?.zdrEnabled === true,
     loggingEnabled: connectionProviderSpecificData?.noLog !== true,
     tunnelId: stringField(connectionProviderSpecificData?.tunnelId),
@@ -219,6 +231,7 @@ export default function EditConnectionModal({
   const [testResult, setTestResult] = useState(null);
   const [validating, setValidating] = useState(false);
   const [validationResult, setValidationResult] = useState(null);
+  const [validationWarning, setValidationWarning] = useState<string | null>(null);
   const [validatedProviderSpecificData, setValidatedProviderSpecificData] = useState<
     Record<string, unknown> | undefined
   >();
@@ -249,6 +262,7 @@ export default function EditConnectionModal({
   const showProtocolSelector = alternateFormats.length > 0;
   const defaultBaseUrl = getProviderBaseUrlDefault(provider);
   const isVertex = provider === "vertex" || provider === "vertex-partner";
+  const isJamaiBase = provider === "jamaibase";
   const { defaultRegion, showsRegion } = getProviderRegionConfig(provider);
   const isGlm = isGlmProvider(provider);
   const isCloudflare = provider === "cloudflare-ai";
@@ -303,9 +317,11 @@ export default function EditConnectionModal({
   const apiCredentialPlaceholder = isWebSessionCredential
     ? webSessionCredential.placeholder
     : (vertexCopy?.placeholder ?? (maskedSavedKey || t("enterNewApiKey")));
+  const vertexCredentialHint =
+    vertexCopy && (maskedSavedKey ? t("leaveBlankKeepCurrentApiKey") : vertexCopy.hint);
   const apiCredentialHint = isWebSessionCredential
     ? getWebSessionCredentialHint(t, webSessionCredential, providerDisplayName, true)
-    : (vertexCopy?.hint ??
+    : (vertexCredentialHint ??
       (isLocalSelfHostedProvider
         ? t("localProviderApiKeyOptionalHint", {
             provider: localProviderMetadata?.name || provider || "",
@@ -392,6 +408,10 @@ export default function EditConnectionModal({
             ? String(connection.rateLimitOverrides.maxConcurrent)
             : "",
         modelConcurrency: modelConcurrencyFormValue(connection.rateLimitOverrides),
+        newSessionMaxConcurrent:
+          connection.rateLimitOverrides?.newSessionMaxConcurrent != null
+            ? String(connection.rateLimitOverrides.newSessionMaxConcurrent)
+            : "",
         apiKey: "",
         // Unset per-connection override means "follow the global default" —
         // surface that as an empty field (0 renders as an explicit opt-out).
@@ -402,9 +422,15 @@ export default function EditConnectionModal({
         region:
           existingRegion ||
           (effectiveProvider === "aws-polly" ? "us-east-1" : showsRegion ? defaultRegion : ""),
+        vertexProjectId:
+          stringField(connection.projectId) ||
+          stringField(connection.providerSpecificData?.projectId) ||
+          stringField(connection.providerSpecificData?.project),
+        jamaibaseProjectId: stringField(connection.providerSpecificData?.projectId),
         awsAccessKeyId: existingAwsAccessKeyId,
         awsSessionToken: "",
         apiRegion: (connection.providerSpecificData?.apiRegion as string) || "international",
+        endpointMode: resolveByteplusEndpointMode(connection.providerSpecificData?.endpointMode),
         validationModelId: (connection.providerSpecificData?.validationModelId as string) || "",
         defaultModel: (connection.defaultModel as string) || "",
         tag: (connection.providerSpecificData?.tag as string) || "",
@@ -450,6 +476,9 @@ export default function EditConnectionModal({
           connection?.providerSpecificData?.keepMidConversationSystem === true,
         strictChatHistory: connection?.providerSpecificData?.strictChatHistory === true,
         importFreeModelsOnly: connection?.providerSpecificData?.importFreeModelsOnly === true,
+        cacheControlPassthroughEnabled: hasOpenAIFormatCacheControl(
+          connection.providerSpecificData
+        ),
         commandCodeZdrEnabled: connection.providerSpecificData?.zdrEnabled === true,
         loggingEnabled: connection.providerSpecificData?.noLog !== true,
         tunnelId: stringField(connection.providerSpecificData?.tunnelId),
@@ -489,6 +518,7 @@ export default function EditConnectionModal({
       );
       setTestResult(null);
       setValidationResult(null);
+      setValidationWarning(null);
       setValidatedProviderSpecificData(undefined);
       setSaveError(null);
     }
@@ -512,6 +542,7 @@ export default function EditConnectionModal({
         valid: !!data.valid,
         diagnosis: data.diagnosis || null,
         message: validationErrorMessage(data.error),
+        warning: provider === "byteplus" ? validationErrorMessage(data.warning) : null,
       });
     } catch {
       setTestResult({
@@ -535,17 +566,31 @@ export default function EditConnectionModal({
         isChatGptWebCodex,
       })
     );
+  const needsNewCredentialForCheck =
+    (!isCompatible && !apiKeyOptional) || (isVertex && Boolean(connection?.apiKey));
+  // Provider-specific feedback from /api/providers/validate: BytePlus reports a plan warning
+  // even on success, Vertex surfaces the failure reason next to the Save button.
+  const applyValidationFeedback = (data: {
+    valid?: boolean;
+    warning?: unknown;
+    error?: unknown;
+  }) => {
+    if (provider === "byteplus") setValidationWarning(validationErrorMessage(data.warning));
+    if (isVertex && !data.valid) setSaveError(validationErrorMessage(data.error));
+  };
   const handleValidate = async () => {
     if (
       !provider ||
       isNoAuthWebSessionCredential ||
-      (!isCompatible && !apiKeyOptional && !formData.apiKey) ||
+      (needsNewCredentialForCheck && !formData.apiKey) ||
       (isAwsPolly && !formData.awsAccessKeyId.trim())
     ) {
       return;
     }
+    if (isVertex) setSaveError(null);
     setValidating(true);
     setValidationResult(null);
+    setValidationWarning(null);
     try {
       const res = await fetch("/api/providers/validate", {
         method: "POST",
@@ -554,6 +599,7 @@ export default function EditConnectionModal({
       });
       const data = await res.json();
       setValidationResult(data.valid ? "success" : "failed");
+      applyValidationFeedback(data);
       if (
         data.valid &&
         data.providerSpecificData &&
@@ -604,6 +650,8 @@ export default function EditConnectionModal({
       const rateLimit = buildRateLimitOverridesFromForm(formData, connection?.rateLimitOverrides);
       const invalid = rateLimit.invalidModelConcurrency;
       if (invalid) return setSaveError(t("rateLimitOverridesModelConcurrencyInvalid", invalid));
+      const invalidFresh = rateLimit.invalidNewSessionMaxConcurrent;
+      if (invalidFresh) return setSaveError(t("newSessionMaxConcurrentInvalid", invalidFresh));
       updates.rateLimitOverrides = rateLimit.overrides;
       if (isAntigravityFamily) {
         updates.projectId = trimmedCloudCodeProjectId || null;
@@ -614,6 +662,7 @@ export default function EditConnectionModal({
       }
       let validatedBaseUrl = null;
       let validationPsd = validatedProviderSpecificData;
+      let warning = validationWarning;
       if (usesBaseUrl) {
         // #6147 — an opt-in override left blank clears it (no default to fall
         // back to). Configurable providers keep their existing default-fallback.
@@ -641,6 +690,7 @@ export default function EditConnectionModal({
             });
             const data = await res.json();
             isValid = !!data.valid;
+            warning = provider === "byteplus" ? validationErrorMessage(data.warning) : null;
             setValidationResult(isValid ? "success" : "failed");
             if (
               isValid &&
@@ -688,6 +738,15 @@ export default function EditConnectionModal({
               }
             : {}),
         };
+        if (isVertex) {
+          const projectId = formData.vertexProjectId.trim() || null;
+          updates.projectId = projectId;
+          updates.providerSpecificData.projectId = projectId;
+          updates.providerSpecificData.project = null;
+        }
+        if (isJamaiBase) {
+          updates.providerSpecificData.projectId = formData.jamaibaseProjectId.trim() || null;
+        }
         assignEditApiKeyProviderSpecificData({
           provider,
           formData,
@@ -752,6 +811,7 @@ export default function EditConnectionModal({
         };
       }
       if (updates.providerSpecificData) {
+        delete updates.providerSpecificData.disabledKinds;
         updates.providerSpecificData.disableCooling = formData.disableCooling ? true : undefined;
         updates.providerSpecificData.noLog = formData.loggingEnabled === false;
         if (isPlainAnthropicCompatible) {
@@ -800,11 +860,18 @@ export default function EditConnectionModal({
       }
       testModel.applyTo(updates.providerSpecificData);
       if (!credits.applyTo(updates.providerSpecificData)) return setSaveError(credits.error);
+      updates.providerSpecificData = withConnectionCacheControlPassthrough(
+        provider,
+        updates.providerSpecificData,
+        formData.cacheControlPassthroughEnabled,
+        connectionProviderSpecificData?.cache
+      );
       const error = (await onSave(updates)) as void | unknown;
       if (error) {
         setSaveError(typeof error === "string" ? error : t("failedSaveConnection"));
         return;
       }
+      if (warning) notify.warning(warning);
       // Re-sync so the available model list reflects the new free-only choice.
       if (freeOnlyChanged && onResyncModels && connection.id) {
         await onResyncModels(connection.id);
@@ -962,6 +1029,13 @@ export default function EditConnectionModal({
           {requireUserLastMessageToggle}
           {keepMidConversationSystemToggle}
           {strictChatHistoryToggle}
+          <CacheControlPassthroughField
+            provider={provider}
+            enabled={formData.cacheControlPassthroughEnabled}
+            onChange={(enabled) =>
+              setFormData({ ...formData, cacheControlPassthroughEnabled: enabled })
+            }
+          />
           <CommandCodeZdrToggle
             provider={provider}
             checked={formData.commandCodeZdrEnabled}
@@ -1007,7 +1081,11 @@ export default function EditConnectionModal({
               onChange={(e) =>
                 setFormData({ ...formData, antigravityClientProfile: e.target.value })
               }
-              hint={t("antigravityClientProfileHint")}
+              hint={t(
+                formData.antigravityClientProfile === "ide"
+                  ? "antigravityIdeModelAvailabilityHint"
+                  : "antigravityClientProfileHint"
+              )}
             />
             <Input
               label={t("antigravityProjectIdLabel")}
@@ -1057,8 +1135,21 @@ export default function EditConnectionModal({
             placeholder="0"
             hint={t("adaptiveConnectionConcurrencyHint")}
           />
+          <NumberInput
+            label={t("newSessionMaxConcurrentLabel")}
+            aria-label={t("newSessionMaxConcurrentLabel")}
+            min={0}
+            max={10000}
+            step={1}
+            value={textToNumber(formData.newSessionMaxConcurrent)}
+            onValueChange={(value) =>
+              setFormData({ ...formData, newSessionMaxConcurrent: numberToText(value) })
+            }
+            placeholder="0"
+          />
         </div>
         {saveError && <Notice variant="critical">{saveError}</Notice>}
+        {validationWarning && <Notice variant="warning">{validationWarning}</Notice>}
         {!isOAuth && (
           <>
             {webSessionCredential && (
@@ -1093,7 +1184,7 @@ export default function EditConnectionModal({
                   <Button
                     onClick={handleValidate}
                     disabled={
-                      (!isCompatible && !apiKeyOptional && !formData.apiKey) ||
+                      (needsNewCredentialForCheck && !formData.apiKey) ||
                       (isAwsPolly && !formData.awsAccessKeyId.trim()) ||
                       (isGooglePse && !formData.cx.trim()) ||
                       validating ||
@@ -1441,6 +1532,17 @@ export default function EditConnectionModal({
                 data-testid="compat-default-model-input"
               />
             )}
+            {provider === "byteplus" && (
+              <ByteplusEndpointModeField
+                value={formData.endpointMode}
+                onChange={(endpointMode) => {
+                  setFormData({ ...formData, endpointMode });
+                  setTestResult(null);
+                  setValidationResult(null);
+                  setValidationWarning(null);
+                }}
+              />
+            )}
             <Input
               label={t("validationModelIdLabel")}
               placeholder={t("validationModelIdPlaceholder")}
@@ -1503,6 +1605,33 @@ export default function EditConnectionModal({
               t,
               "apiProtocolHint",
               "Some providers publish the same models over more than one protocol. Leave the default unless you need the alternative."
+            )}
+          />
+        )}
+        {isJamaiBase && (
+          <Input
+            label={providerText(t, "jamaibaseProjectIdLabel", "JamAI Base project ID")}
+            value={formData.jamaibaseProjectId}
+            onChange={(e) => {
+              setFormData({ ...formData, jamaibaseProjectId: e.target.value });
+              setValidationResult(null);
+            }}
+            hint={providerText(
+              t,
+              "jamaibaseProjectIdHint",
+              "Leave blank if the PAT is linked to the project."
+            )}
+          />
+        )}
+        {isVertex && (
+          <Input
+            label={providerText(t, "vertexProjectIdLabel", "Google Cloud project ID")}
+            value={formData.vertexProjectId}
+            onChange={(e) => setFormData({ ...formData, vertexProjectId: e.target.value })}
+            hint={providerText(
+              t,
+              "vertexProjectIdHint",
+              "For ADC, leave blank to use the server's configured project or the project provided by Google Cloud."
             )}
           />
         )}
@@ -1726,6 +1855,7 @@ export default function EditConnectionModal({
             )}
           </div>
         )}
+        {testResult?.warning && <Notice variant="warning">{testResult.warning}</Notice>}
 
         <div className="flex gap-2">
           <Button

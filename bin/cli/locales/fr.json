@@ -186,6 +186,18 @@
       "provider": "Filtrer par ID de fournisseur",
       "check": "Indiquer si le quota est disponible pour une nouvelle requête"
     },
+    "agy": {
+      "description": "Afficher le quota pour le compte Antigravity CLI connecté localement",
+      "json": "Écrivez la réponse du quota natif sous la forme JSON",
+      "error": {
+        "output": "L'utilisation de l'antigravité prend en charge le texte et JSON. Utilisez --output json pour JSON.",
+        "timeout_value": "L'utilisation de l'antigravité nécessite un --timeout positif en millisecondes.",
+        "not_found": "L'antigravité CLI (agy) n'a pas été trouvée sur PATH. Installez-le sur https://antigravity.google/docs/cli/tutorial",
+        "timeout": "La recherche du quota antigravité a expiré.",
+        "execution": "Impossible d'exécuter une utilisation agy. {message}",
+        "signal": "l'utilisation d'agy a été interrompue par {signal}."
+      }
+    },
     "logs": {
       "description": "Afficher les journaux des appels de requêtes",
       "limit": "Nombre d’entrées de journal à renvoyer (par défaut : 100)",
@@ -941,7 +953,31 @@
   "radar": {
     "description": "Inspecter et synchroniser les flux du catalogue Radar local",
     "status": "Afficher les paramètres Radar locaux et l’état du cache des flux",
-    "sync": "Synchroniser le catalogue, les parrainages, les offres et Intel via le serveur local"
+    "sync": "Synchroniser le catalogue, les parrainages, les offres et Intel via le serveur local",
+    "star": {
+      "description": "Débloquer avec GitHub",
+      "statusOption": "Afficher l'état des étoiles radar locales",
+      "forgetOption": "Effacer l'autorisation d'étoile radar enregistrée",
+      "recheckOption": "Recherchez l'étoile en utilisant la connexion GitHub enregistrée",
+      "jsonOption": "Imprimer le résultat sous forme JSON",
+      "prompt": "Débloquez avec GitHub. Entrez {userCode} à {verificationUri}.",
+      "unlocked": "Débloqué en tant que {login}. Merci pour l'étoile.",
+      "unlockedStatus": "Le radar est déverrouillé.",
+      "locked": "Le radar est verrouillé. Exécutez l'étoile radar omniroute pour la déverrouiller.",
+      "announced": "Le radar nécessitera une étoile GitHub de {enforceAfter}.",
+      "notRequired": "Le radar ne nécessite actuellement pas d'étoile GitHub.",
+      "forgotten": "Autorisation d'étoile radar autorisée.",
+      "not_starred": "Nous n'avons pas encore trouvé votre étoile. Lancez le référentiel, puis vérifiez à nouveau.",
+      "recheckHint": "Visitez https://github.com/cheaper-inference/OmniRoute, puis exécutez omniroute radar star --recheck.",
+      "expired": "L'autorisation GitHub a expiré. Exécutez à nouveau la commande.",
+      "denied": "l'autorisation GitHub a été refusée.",
+      "tryLater": "La vérification des étoiles radar est temporairement indisponible. Réessayez plus tard.",
+      "tokenInvalid": "Autorisez à nouveau GitHub avec l'étoile radar omniroute.",
+      "notConfigured": "La connexion GitHub n'est pas configurée sur le serveur local.",
+      "loginRequired": "Exécutez l'étoile radar omniroute pour autoriser GitHub.",
+      "conflictingOptions": "Choisissez un seul parmi --status, --forget ou --recheck.",
+      "error": "Impossible de terminer le déverrouillage de l'étoile radar."
+    }
   },
   "resilience": {
     "description": "Inspecter et gérer les mécanismes de résilience",
@@ -1201,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "Écrivez la configuration même lorsque OmniRoute s'exécute dans un conteneur et que la cible n'est pas montée depuis l'hôte",
+      "unknownTool": "Outil inconnu : {tool}. Pris en charge : {tools}.",
+      "unreadable": "Impossible de lire {path}: {reason}. Rien n'a été changé. Corrigez le fichier ou modifiez-le à la main.",
+      "failed": "Impossible de mettre à jour la configuration du client : {reason}"
+    },
     "contexts": {
       "description": "Gérer les contextes/profils de serveur (ajouter, utiliser, répertorier, afficher, supprimer, renommer, exporter, importer)"
+    },
+    "disconnect": {
+      "description": "Rediriger un client vers son propre fournisseur sans que OmniRoute ne soit exécuté (Claude Code, Codex)",
+      "alreadyDisconnected": "{tool} n'est pas connecté à OmniRoute. Rien à changer.",
+      "done": "{tool} déconnecté de OmniRoute. Mise à jour : {files}",
+      "noBaseline": "Aucune sauvegarde antérieure OmniRoute n'a été trouvée, les paramètres OmniRoute ont donc été supprimés plutôt que restaurés.",
+      "direct": "{tool} utilise désormais directement votre propre clé de connexion ou de fournisseur. Ses requêtes ignorent les budgets, les politiques clés et les journaux de requêtes de OmniRoute, et sont facturées sur votre compte fournisseur.",
+      "reconnectHint": "Pour revenir en arrière, exécutez : omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "Gérer la langue d’affichage de la CLI",
@@ -1216,6 +1266,14 @@
       "unknown": "Code de langue inconnu : {code}. Exécutez « omniroute config lang list » pour afficher les codes disponibles.",
       "alreadySet": "La langue est déjà définie sur {code}.",
       "envHint": "Conseil : vous pouvez également définir OMNIROUTE_LANG={code} dans votre environnement."
+    },
+    "reconnect": {
+      "description": "Redirigez un client vers OmniRoute avec les paramètres enregistrés alors qu'il était connecté (fonctionne avec OmniRoute arrêté)",
+      "alreadyConnected": "{tool} est déjà connecté à OmniRoute. Rien à changer.",
+      "noSnapshot": "Aucune sauvegarde de {tool} connecté à OmniRoute n'a été trouvée. Connectez-le à nouveau depuis le tableau de bord (code CLI ) ou avec : omniroute config set {toolId}",
+      "done": "{tool} reconnecté à OmniRoute avec les paramètres enregistrés sur {createdAt}. Mise à jour : {files}",
+      "missingKey": "Aucune clé OmniRoute enregistrée n'a été trouvée pour {tool}. Définissez OPENAI_API_KEY sur votre clé OmniRoute API avant de l'utiliser.",
+      "startHint": "Démarrez OmniRoute avant d'utiliser le client : ses requêtes échouent jusqu'à ce que la passerelle soit accessible."
     }
   },
   "completion": {
@@ -1263,7 +1321,15 @@
     "repair": "Réinstaller les dépendances natives dans le répertoire d’exécution",
     "repair_force": "Forcer la réinstallation même si elles sont valides",
     "clean": "Supprimer le répertoire d’exécution (libère de l’espace disque)",
-    "clean_yes": "Ignorer la confirmation"
+    "clean_yes": "Ignorer la confirmation",
+    "agy": {
+      "description": "Mettez à jour l'Antigravity CLI installé à l'aide de son programme de mise à jour officiel",
+      "error": {
+        "not_found": "L'antigravité CLI (agy) n'a pas été trouvée sur PATH. Installez-le d'abord : https://antigravity.google/docs/cli/tutorial",
+        "execution": "Impossible d'exécuter la mise à jour agy : {message}",
+        "signal": "La mise à jour agy a été interrompue par {signal}."
+      }
+    }
   },
   "repl": {
     "description": "REPL interactif multi-tour avec un LLM",
@@ -1283,7 +1349,7 @@
     "scaffold": "Générer la structure de base d’un nouveau plugin"
   },
   "launch": {
-    "description": "Lancer Claude Code en le connectant à OmniRoute (local ou distant, avec --profile)",
+    "description": "Lancez un outil de programmation IA configuré pour OmniRoute : omniroute launch <tool> (Claude Code lorsqu’aucun outil n’est indiqué)",
     "token": "Jeton que le client Claude doit envoyer (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute n’est pas accessible sur {port}. Démarrez-le avec 'omniroute serve'.",
     "notFound": "La CLI 'claude' est introuvable dans PATH.",

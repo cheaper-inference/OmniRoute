@@ -186,6 +186,18 @@
       "provider": "Filtrera efter leverantörs-ID",
       "check": "Visa om kvoten är tillgänglig för en ny begäran"
     },
+    "agy": {
+      "description": "Visa kvot för det lokalt inloggade Antigravity CLI kontot",
+      "json": "Skriv det ursprungliga kvotsvaret som JSON",
+      "error": {
+        "output": "Antigravitationsanvändning stöder text och JSON. Använd --output json för JSON.",
+        "timeout_value": "Antigravitationsanvändning kräver en positiv --timeout i millisekunder.",
+        "not_found": "Antigravity CLI (agy) hittades inte på PATH. Installera den på https://antigravity.google/docs/cli/tutorial",
+        "timeout": "Tidsgräns för sökning av antigravitationskvot togs.",
+        "execution": "Kunde inte köra äldre användning. {message}",
+        "signal": "agy-användning avbröts av {signal}."
+      }
+    },
     "logs": {
       "description": "Visa anropsloggar för begäranden",
       "limit": "Antal loggposter som ska returneras (standard: 100)",
@@ -941,7 +953,31 @@
   "radar": {
     "description": "Inspektera och synkronisera de lokala Radar-katalogflödena",
     "status": "Visa lokala Radar-inställningar och status för flödescachen",
-    "sync": "Synkronisera katalog, hänvisningar, erbjudanden och Intel via den lokala servern"
+    "sync": "Synkronisera katalog, hänvisningar, erbjudanden och Intel via den lokala servern",
+    "star": {
+      "description": "Lås upp med GitHub",
+      "statusOption": "Visa lokal radarstjärnastatus",
+      "forgetOption": "Rensa sparad radarstjärna auktorisering",
+      "recheckOption": "Sök efter stjärnan med hjälp av den sparade GitHub -inloggningen",
+      "jsonOption": "Skriv ut resultatet som JSON",
+      "prompt": "Lås upp med GitHub. Ange {userCode} vid {verificationUri}.",
+      "unlocked": "Upplåst som @{login}. Tack för stjärnan.",
+      "unlockedStatus": "Radarn är upplåst.",
+      "locked": "Radarn är låst. Kör omniroute radarstjärna för att låsa upp den.",
+      "announced": "Radar kommer att kräva en GitHub stjärna från {enforceAfter}.",
+      "notRequired": "Radar kräver för närvarande ingen GitHub stjärna.",
+      "forgotten": "Radarstjärna auktorisering rensad.",
+      "not_starred": "Vi kunde inte hitta din stjärna ännu. Stjärnmärk arkivet och kontrollera sedan igen.",
+      "recheckHint": "Besök https://github.com/cheaper-inference/OmniRoute, och kör sedan omniroute radar star --recheck.",
+      "expired": "GitHub -auktorisering har löpt ut. Kör kommandot igen.",
+      "denied": "GitHub -tillstånd nekades.",
+      "tryLater": "Radarstjärneverifiering är för tillfället inte tillgänglig. Försök igen senare.",
+      "tokenInvalid": "Auktorisera GitHub igen med omniroute radarstjärna.",
+      "notConfigured": "GitHub inloggningen är inte konfigurerad på den lokala servern.",
+      "loginRequired": "Kör omniroute radar star för att auktorisera GitHub.",
+      "conflictingOptions": "Välj bara en av --status, --forget eller --recheck.",
+      "error": "Det gick inte att slutföra upplåsningen av radarstjärnan."
+    }
   },
   "resilience": {
     "description": "Inspektera och hantera resiliensmekanismer",
@@ -1201,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "Skriv konfigurationen även när OmniRoute körs i en behållare och målet inte är monterat från värden",
+      "unknownTool": "Okänt verktyg: {tool}. Stöds: {tools}.",
+      "unreadable": "Kunde inte läsa {path}: {reason}. Ingenting ändrades. Fixa filen eller redigera den för hand.",
+      "failed": "Kunde inte uppdatera klientkonfigurationen: {reason}"
+    },
     "contexts": {
       "description": "Hantera serverkontexter/profiler (lägg till, använd, lista, visa, ta bort, byt namn, exportera, importera)"
+    },
+    "disconnect": {
+      "description": "Rikta en klient tillbaka till sin egen leverantör utan OmniRoute körs (Claude Code, Codex)",
+      "alreadyDisconnected": "{tool} är inte ansluten till OmniRoute. Inget att ändra på.",
+      "done": "Kopplad från {tool} från OmniRoute. Uppdaterad: {files}",
+      "noBaseline": "Ingen säkerhetskopia från innan OmniRoute hittades, så OmniRoute inställningarna togs bort istället för att återställas.",
+      "direct": "{tool} använder nu din egen inloggnings- eller leverantörsnyckel direkt. Dess förfrågningar hoppar över OmniRoute budgetar, nyckelpolicyer och förfrågningsloggar och faktureras ditt leverantörskonto.",
+      "reconnectHint": "För att byta tillbaka, kör: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "Hantera CLI-visningsspråk",
@@ -1216,6 +1266,14 @@
       "unknown": "Okänd språkkod: {code}. Kör 'omniroute config lang list' för att visa tillgängliga koder.",
       "alreadySet": "Språket är redan inställt på {code}.",
       "envHint": "Tips: du kan även ställa in OMNIROUTE_LANG={code} i din miljö."
+    },
+    "reconnect": {
+      "description": "Peka en klient tillbaka till OmniRoute med inställningarna sparade medan den var ansluten (fungerar med OmniRoute stoppad)",
+      "alreadyConnected": "{tool} är redan ansluten till OmniRoute. Inget att ändra på.",
+      "noSnapshot": "Ingen säkerhetskopia av {tool} ansluten till OmniRoute hittades. Anslut den igen från instrumentpanelen (CLI -kod) eller med: omniroute config set {toolId}",
+      "done": "Återanslutit {tool} till OmniRoute med inställningarna sparade på {createdAt}. Uppdaterad: {files}",
+      "missingKey": "Ingen sparad OmniRoute nyckel hittades för {tool}. Ställ in OPENAI_API_KEY på din OmniRoute API nyckel innan du använder den.",
+      "startHint": "Starta OmniRoute innan du använder klienten: dess förfrågningar misslyckas tills gatewayen kan nås."
     }
   },
   "completion": {
@@ -1263,7 +1321,15 @@
     "repair": "Installera om inbyggda beroenden i körningskatalogen",
     "repair_force": "Tvinga ominstallation även om de är giltiga",
     "clean": "Ta bort körningskatalogen (frigör diskutrymme)",
-    "clean_yes": "Hoppa över bekräftelse"
+    "clean_yes": "Hoppa över bekräftelse",
+    "agy": {
+      "description": "Uppdatera den installerade Antigravity CLI med dess officiella uppdatering",
+      "error": {
+        "not_found": "Antigravity CLI (agy) hittades inte på PATH. Installera det först: https://antigravity.google/docs/cli/tutorial",
+        "execution": "Kunde inte köra agy update: {message}",
+        "signal": "agy-uppdateringen avbröts av {signal}."
+      }
+    }
   },
   "repl": {
     "description": "Interaktiv REPL med flera turer och LLM",
@@ -1283,7 +1349,7 @@
     "scaffold": "Skapa en grundstruktur för ett nytt insticksprogram"
   },
   "launch": {
-    "description": "Starta Claude Code ansluten till OmniRoute (lokalt eller på distans, med --profile)",
+    "description": "Starta ett AI-kodningsverktyg riktat mot OmniRoute: omniroute launch <tool> (Claude Code när inget verktyg anges)",
     "token": "Token som Claude-klienten ska skicka (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute kan inte nås på {port}. Starta det med 'omniroute serve'.",
     "notFound": "CLI-verktyget 'claude' hittades inte i PATH.",

@@ -186,6 +186,18 @@
       "provider": "በአቅራቢ መታወቂያ አጣራ",
       "check": "ለአዲስ ጥያቄ ኮታ መኖሩን አሳይ"
     },
+    "agy": {
+      "description": "በአገር ውስጥ የገባው Antigravity CLI መለያ ኮታ አሳይ",
+      "json": "የቤተኛ ኮታ ምላሽ እንደ JSON ይፃፉ",
+      "error": {
+        "output": "አንቲስበት አጠቃቀም ጽሑፍን እና JSON ን ይደግፋል። ለ JSON--output json ይጠቀሙ።",
+        "timeout_value": "Antigravity አጠቃቀም በሚሊሰከንዶች አዎንታዊ --timeout ያስፈልገዋል።",
+        "not_found": "Antigravity CLI (agy) PATH ላይ አልተገኘም። በ https://antigravity.google/docs/cli/tutorial ላይ ይጫኑት።",
+        "timeout": "የአንቲግራቪቲ ኮታ ፍለጋ ጊዜ አልቋል።",
+        "execution": "የተዛባ አጠቃቀምን ማስኬድ አልተቻለም። {message}",
+        "signal": "የ agy አጠቃቀም በ {signal} ተቋርጧል።"
+      }
+    },
     "logs": {
       "description": "የጥያቄ ጥሪ ምዝግቦችን አሳይ",
       "limit": "የሚመለሱ የምዝግብ ግቤቶች ብዛት (ነባሪ፦ 100)",
@@ -941,7 +953,31 @@
   "radar": {
     "description": "የአካባቢያዊ Radar ካታሎግ ምግቦችን መርምርና አመሳስል",
     "status": "የአካባቢያዊ Radar ቅንብሮችን እና የምግብ መሸጎጫ ሁኔታን አሳይ",
-    "sync": "ካታሎግን፣ ሪፈራሎችን፣ ቅናሾችን እና Intelን በአካባቢያዊ አገልጋዩ በኩል አመሳስል"
+    "sync": "ካታሎግን፣ ሪፈራሎችን፣ ቅናሾችን እና Intelን በአካባቢያዊ አገልጋዩ በኩል አመሳስል",
+    "star": {
+      "description": "በ GitHub ይክፈቱ",
+      "statusOption": "የአካባቢያዊ ራዳር ኮከብ ሁኔታን አሳይ",
+      "forgetOption": "የተቀመጠ የራዳር ኮከብ ፍቃድ አጽዳ",
+      "recheckOption": "የተቀመጠውን GitHub መግቢያን በመጠቀም ኮከቡን ያረጋግጡ",
+      "jsonOption": "ውጤቱን እንደ JSON ያትሙ",
+      "prompt": "በ GitHub ይክፈቱ። {userCode} በ {verificationUri} ያስገቡ።",
+      "unlocked": "እንደ @{login} ተከፍቷል። ስለ ኮከቡ አመሰግናለሁ።",
+      "unlockedStatus": "ራዳር ተከፍቷል።",
+      "locked": "ራዳር ተቆልፏል። እሱን ለመክፈት ሁለንተናዊ የራዳር ኮከብን ያሂዱ።",
+      "announced": "ራዳር ከ {enforceAfter}GitHub ኮከብ ያስፈልገዋል።",
+      "notRequired": "ራዳር በአሁኑ ጊዜ GitHub ኮከብ አያስፈልገውም።",
+      "forgotten": "የራዳር ኮከብ ፍቃድ ጸድቷል።",
+      "not_starred": "ኮከብህን እስካሁን ማግኘት አልቻልንም። ማከማቻውን ኮከብ ያድርጉ፣ ከዚያ እንደገና ያረጋግጡ።",
+      "recheckHint": "https://github.com/cheaper-inference/OmniRoute, ን ይጎብኙ ከዚያ የ omniroute ራዳር ኮከብ --recheck ያሂዱ።",
+      "expired": "GitHub ፍቃድ ጊዜው አልፎበታል። ትዕዛዙን እንደገና ያሂዱ.",
+      "denied": "GitHub ፍቃድ ተከልክሏል።",
+      "tryLater": "የራዳር ኮከብ ማረጋገጫ ለጊዜው አይገኝም። ቆይተው እንደገና ይሞክሩ።",
+      "tokenInvalid": "በሁሉን አቀፍ ራዳር ኮከብ እንደገና GitHub ፍቀድ።",
+      "notConfigured": "GitHub መግቢያ በአካባቢው አገልጋይ ላይ አልተዋቀረም።",
+      "loginRequired": "GitHub ን ለመፍቀድ ሁለንተናዊ ራዳር ኮከብን ያሂዱ።",
+      "conflictingOptions": "ከ --status፣ --forget ወይም --recheck አንዱን ብቻ ይምረጡ።",
+      "error": "የራዳር ኮከብ መክፈቻን ማጠናቀቅ አልተቻለም።"
+    }
   },
   "resilience": {
     "description": "የጽናት ስልቶችን መርምርና አስተዳድር",
@@ -1201,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "OmniRoute በኮንቴይነር ውስጥ ሲሰራ እና ኢላማው ከአስተናጋጁ ላይ ባይሰቀልም ውቅሩን ይፃፉ",
+      "unknownTool": "ያልታወቀ መሳሪያ {tool}. የሚደገፍ {tools}.",
+      "unreadable": "{path}: {reason} ማንበብ አልተቻለም። ምንም አልተለወጠም። ፋይሉን ያስተካክሉት ወይም በእጅ ያርትዑት።",
+      "failed": "የደንበኛ ውቅር ማዘመን አልተቻለም {reason}"
+    },
     "contexts": {
       "description": "የአገልጋይ አውዶችን/መገለጫዎችን አስተዳድር (ጨምር፣ ተጠቀም፣ ዘርዝር፣ አሳይ፣ አስወግድ፣ ዳግም ሰይም፣ ላክ፣ አስመጣ)"
+    },
+    "disconnect": {
+      "description": "OmniRoute ሳይሮጥ ደንበኛን ወደ ራሱ አቅራቢ ይመልሱ (Claude Code፣ Codex)",
+      "alreadyDisconnected": "{tool} ከ OmniRoute ጋር አልተገናኘም። ምንም የሚቀየር ነገር የለም።",
+      "done": "{tool} ከ OmniRoute ተቋርጧል። የዘመነ {files}",
+      "noBaseline": "ከ OmniRoute በፊት ምንም ምትኬ አልተገኘም ስለዚህ የ OmniRoute ቅንጅቶች ወደነበሩበት ከመመለስ ይልቅ ተወግደዋል።",
+      "direct": "{tool} አሁን የራስዎን የመግቢያ ወይም የአቅራቢ ቁልፍ በቀጥታ ይጠቀማል። ጥያቄዎቹ የ OmniRoute በጀቶችን፣ ቁልፍ ፖሊሲዎችን እና የጥያቄ ምዝግብ ማስታወሻዎችን ዘለሉ፣ እና ወደ አቅራቢዎ መለያ ይከፈላሉ።",
+      "reconnectHint": "ወደ ኋላ ለመቀየር፣ አሂድ፡ omniroute config {tool} ዳግም ያገናኙት።"
     },
     "lang": {
       "description": "የCLI ማሳያ ቋንቋን አስተዳድር",
@@ -1216,6 +1266,14 @@
       "unknown": "ያልታወቀ የቋንቋ ኮድ፦ {code}። የሚገኙ ኮዶችን ለማየት 'omniroute config lang list' ያሂዱ።",
       "alreadySet": "ቋንቋው ቀድሞውኑ ወደ {code} ተዘጋጅቷል።",
       "envHint": "ጠቃሚ ምክር፦ በአካባቢዎ ውስጥ OMNIROUTE_LANG={code} ማዘጋጀትም ይችላሉ።"
+    },
+    "reconnect": {
+      "description": "ሲገናኝ በተቀመጡት ቅንጅቶች ደንበኛን ወደ OmniRoute ይመልሱ (በ OmniRoute በቆመ ይሰራል)",
+      "alreadyConnected": "{tool} አስቀድሞ ከ OmniRoute ጋር ተገናኝቷል። ምንም የሚቀየር ነገር የለም።",
+      "noSnapshot": "ከ OmniRoute ጋር የተገናኘ ምንም {tool} ምትኬ አልተገኘም። ከዳሽቦርዱ (CLI ኮድ) ወይም በ: omniroute config set {toolId} እንደገና ያገናኙት",
+      "done": "በ {createdAt} ላይ በተቀመጡት ቅንብሮች {tool} ከ OmniRoute ጋር እንደገና ተገናኝቷል። የዘመነ {files}",
+      "missingKey": "ለ {tool} ምንም የተቀመጠ OmniRoute ቁልፍ አልተገኘም። ከመጠቀምዎ በፊት OPENAI_API_KEY ወደ የእርስዎ OmniRoute API ቁልፍ ያዘጋጁ።",
+      "startHint": "ደንበኛውን ከመጠቀምዎ በፊት OmniRoute ይጀምሩ፡ የመግቢያ መንገዱ እስኪደረስ ድረስ ጥያቄዎቹ አይሳኩም።"
     }
   },
   "completion": {
@@ -1263,7 +1321,15 @@
     "repair": "በruntime ማውጫ ውስጥ ያሉ የአገርኛ ጥገኞችን እንደገና ጫን",
     "repair_force": "ትክክለኛ ቢሆኑም እንኳ እንደገና በግድ ጫን",
     "clean": "የruntime ማውጫውን አስወግድ (የዲስክ ቦታ ያስለቅቃል)",
-    "clean_yes": "ማረጋገጫን ዝለል"
+    "clean_yes": "ማረጋገጫን ዝለል",
+    "agy": {
+      "description": "የተጫነውን Antigravity CLI ኦፊሴላዊውን ማዘመኛ በመጠቀም ያዘምኑ",
+      "error": {
+        "not_found": "Antigravity CLI (agy) PATH ላይ አልተገኘም። መጀመሪያ ይጫኑት: https://antigravity.google/docs/cli/tutorial",
+        "execution": "agy ዝማኔን ማስኬድ አልተቻለም {message}",
+        "signal": "agy ዝማኔ በ {signal} ተቋርጧል።"
+      }
+    }
   },
   "repl": {
     "description": "ከLLM ጋር በይነተገናኝ ባለብዙ-ዙር REPL",
@@ -1283,7 +1349,7 @@
     "scaffold": "ለአዲስ ተሰኪ መነሻ መዋቅር ፍጠር"
   },
   "launch": {
-    "description": "ወደ OmniRoute የተጠቆመ Claude Codeን አስጀምር (አካባቢያዊ ወይም የርቀት፣ በ--profile)",
+    "description": "OmniRouteን እንዲጠቀም የተዋቀረ AI የኮድ መጻፊያ መሣሪያ ያስጀምሩ፦ omniroute launch <tool> (መሣሪያ ካልተጠቀሰ Claude Code)",
     "token": "የClaude ደንበኛው መላክ ያለበት ቶከን (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute በ{port} ላይ ሊደረስበት አልቻለም። በ'omniroute serve' ያስጀምሩት።",
     "notFound": "'claude' CLI በPATH ውስጥ አልተገኘም።",

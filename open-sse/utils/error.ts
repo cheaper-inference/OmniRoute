@@ -4,12 +4,14 @@ import { extractJsonErrorFields } from "./tencentEnvelope.ts";
 import { readDigitalOceanError } from "./digitaloceanError.ts";
 import { readDigitalOceanResetAt } from "../services/rateLimitManager/headers.ts";
 import { classifyProviderSafetyError } from "./providerSafety.ts";
+import { classifyCopilotContextError } from "../executors/github/contextError.ts";
 import {
   redactSensitiveErrorText,
   sanitizeErrorMessage,
   sanitizeUpstreamDetails,
 } from "./errorSanitization.ts";
 import { getDefaultErrorMessage, getErrorInfo } from "../config/errorConfig.ts";
+import { normalizeCodeBuddyErrorCode } from "../config/providerErrorRules.ts";
 import { normalizePayloadForLog } from "@/lib/logPayloads";
 import type { ModelCooldownErrorPayload } from "@/types";
 import { buildPassthroughErrorResponse } from "./upstreamErrorPassthrough.ts";
@@ -648,7 +650,7 @@ export async function parseUpstreamError(
       const json = (Array.isArray(parsed) && parsed.length > 0 ? parsed[0] : parsed) || {};
       const fields = readJsonUpstreamErrorFields(json, response, provider);
       message = fields.message;
-      errorCode = fields.errorCode;
+      errorCode = normalizeCodeBuddyErrorCode(provider, fields.errorCode);
       errorType = fields.errorType;
     } catch {
       message = text;
@@ -663,15 +665,16 @@ export async function parseUpstreamError(
     responseBody = { _rawText: message };
   }
 
-  // Code-only Responses failures still belong to the request, not account health.
-  const safety = classifyProviderSafetyError({
-    status: response.status,
-    code: errorCode,
-    type: errorType,
-    message,
-  });
-  if (safety) {
-    errorCode = safety.code;
+  // Structured refusals belong to the request, independent of account health.
+  const requestFailure =
+    classifyProviderSafetyError({
+      status: response.status,
+      code: errorCode,
+      type: errorType,
+      message,
+    }) ?? classifyCopilotContextError(provider, response.status, errorCode, message);
+  if (requestFailure) {
+    errorCode = requestFailure.code;
     errorType = "invalid_request_error";
   }
   const messageStr = message;

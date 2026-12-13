@@ -186,6 +186,18 @@
       "provider": "제공자 ID로 필터링",
       "check": "새 요청에 할당량을 사용할 수 있는지 표시"
     },
+    "agy": {
+      "description": "로컬로 로그인한 Antigravity CLI 계정의 할당량 표시",
+      "json": "기본 할당량 응답을 JSON 로 작성합니다.",
+      "error": {
+        "output": "Antigravity 사용은 text 및 JSON 지원합니다. JSON 에는 --output json을 사용하세요.",
+        "timeout_value": "Antigravity을 사용하려면 밀리초 단위의 양수 --timeout 필요합니다.",
+        "not_found": "PATH 에서 Antigravity CLI (agy)를 찾을 수 없습니다. https://antigravity.google/docs/cli/tutorial 에 설치하세요",
+        "timeout": "Antigravity 할당량 조회 시간이 초과되었습니다.",
+        "execution": "agy 사용을 실행할 수 없습니다. {message}",
+        "signal": "agy 사용이 {signal} 에 의해 중단되었습니다."
+      }
+    },
     "logs": {
       "description": "요청 호출 로그 표시",
       "limit": "반환할 로그 항목 수(기본값: 100)",
@@ -941,7 +953,31 @@
   "radar": {
     "description": "로컬 Radar 카탈로그 피드 검사 및 동기화",
     "status": "로컬 Radar 설정 및 피드 캐시 상태 표시",
-    "sync": "로컬 서버를 통해 카탈로그, 추천, 혜택 및 Intel 동기화"
+    "sync": "로컬 서버를 통해 카탈로그, 추천, 혜택 및 Intel 동기화",
+    "star": {
+      "description": "GitHub 로 잠금 해제",
+      "statusOption": "지역 레이더 스타 상태 표시",
+      "forgetOption": "저장된 Radar Star 인증 지우기",
+      "recheckOption": "저장된 GitHub 로그인을 사용하여 별표를 확인하세요.",
+      "jsonOption": "결과를 JSON 로 인쇄",
+      "prompt": "GitHub 로 잠금을 해제하세요. {verificationUri} 에 {userCode} 입력하세요.",
+      "unlocked": "{login} 로 잠금 해제되었습니다. 별을 주셔서 감사합니다.",
+      "unlockedStatus": "레이더가 잠금 해제되었습니다.",
+      "locked": "레이더가 잠겨 있습니다. 잠금을 해제하려면 전방향 레이더 스타를 실행하세요.",
+      "announced": "레이더에는 {enforceAfter} 의 GitHub 별이 필요합니다.",
+      "notRequired": "레이더에는 현재 GitHub star가 필요하지 않습니다.",
+      "forgotten": "레이더 스타 승인이 취소되었습니다.",
+      "not_starred": "아직 귀하의 별을 찾을 수 없습니다. 저장소에 별표를 표시한 다음 다시 확인하세요.",
+      "recheckHint": "https://github.com/cheaper-inference/OmniRoute, 방문한 다음 omniroute Radar Star --recheck 실행하세요.",
+      "expired": "GitHub 인증이 만료되었습니다. 명령을 다시 실행하십시오.",
+      "denied": "GitHub 인증이 거부되었습니다.",
+      "tryLater": "레이더 스타 인증을 일시적으로 사용할 수 없습니다. 나중에 다시 시도하세요.",
+      "tokenInvalid": "OmniRoute 레이더 스타를 사용하여 GitHub 다시 인증합니다.",
+      "notConfigured": "GitHub 로그인이 로컬 서버에 구성되어 있지 않습니다.",
+      "loginRequired": "GitHub 승인하려면 omniroute Radar Star를 실행하세요.",
+      "conflictingOptions": "--status, --forget 또는 --recheck 중 하나만 선택하십시오.",
+      "error": "레이더 스타 잠금 해제를 완료할 수 없습니다."
+    }
   },
   "resilience": {
     "description": "복원력 메커니즘 검사 및 관리",
@@ -1201,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "OmniRoute 컨테이너에서 실행되고 대상이 호스트에서 마운트되지 않은 경우에도 구성을 작성합니다.",
+      "unknownTool": "알 수 없는 도구: {tool}. 지원됨: {tools}.",
+      "unreadable": "{path}: {reason} 를 읽을 수 없습니다. 아무것도 변경되지 않았습니다. 파일을 수정하거나 직접 편집하십시오.",
+      "failed": "클라이언트 구성을 업데이트할 수 없습니다: {reason}"
+    },
     "contexts": {
       "description": "서버 컨텍스트/프로필 관리 (추가, 사용, 목록 표시, 상세 표시, 제거, 이름 변경, 내보내기, 가져오기)"
+    },
+    "disconnect": {
+      "description": "OmniRoute 실행하지 않고 클라이언트가 자체 공급자를 다시 가리키도록 합니다(Claude Code, Codex).",
+      "alreadyDisconnected": "{tool} OmniRoute 에 연결되어 있지 않습니다. 변경할 사항이 없습니다.",
+      "done": "OmniRoute 에서 {tool} 연결을 끊었습니다. 업데이트됨: {files}",
+      "noBaseline": "OmniRoute 이전의 백업이 없으므로 OmniRoute 설정이 복원되지 않고 제거되었습니다.",
+      "direct": "{tool} 이제 귀하의 로그인 또는 공급자 키를 직접 사용합니다. 해당 요청은 OmniRoute 의 예산, 주요 정책 및 요청 로그를 건너뛰고 귀하의 공급자 계정으로 요금이 청구됩니다.",
+      "reconnectHint": "다시 전환하려면 다음을 실행하세요: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "CLI 표시 언어 관리",
@@ -1216,6 +1266,14 @@
       "unknown": "알 수 없는 언어 코드: {code}. 사용 가능한 코드를 확인하려면 'omniroute config lang list'를 실행하세요.",
       "alreadySet": "언어가 이미 {code}(으)로 설정되어 있습니다.",
       "envHint": "팁: 환경에서 OMNIROUTE_LANG={code}로 설정할 수도 있습니다."
+    },
+    "reconnect": {
+      "description": "연결된 동안 저장된 설정을 사용하여 클라이언트를 다시 OmniRoute 로 지정합니다( OmniRoute 가 중지된 상태에서 작동).",
+      "alreadyConnected": "{tool} 이미 OmniRoute 에 연결되어 있습니다. 변경할 사항이 없습니다.",
+      "noSnapshot": "OmniRoute 에 연결된 {tool} 의 백업을 찾을 수 없습니다. 대시보드(CLI 코드)에서 또는 다음을 사용하여 다시 연결하세요: omniroute config set {toolId}",
+      "done": "{createdAt} 에 저장된 설정을 사용하여 {tool} OmniRoute 에 다시 연결했습니다. 업데이트됨: {files}",
+      "missingKey": "{tool} 에 대해 저장된 OmniRoute 키를 찾을 수 없습니다. 사용하기 전에 OPENAI_API_KEY OmniRoute API 키로 설정하세요.",
+      "startHint": "클라이언트를 사용하기 전에 OmniRoute 시작하십시오. 게이트웨이에 도달할 수 있을 때까지 요청이 실패합니다."
     }
   },
   "completion": {
@@ -1263,7 +1321,15 @@
     "repair": "런타임 디렉터리에 네이티브 종속성 재설치",
     "repair_force": "유효한 경우에도 강제로 재설치",
     "clean": "런타임 디렉터리 제거(디스크 공간 확보)",
-    "clean_yes": "확인 건너뛰기"
+    "clean_yes": "확인 건너뛰기",
+    "agy": {
+      "description": "공식 업데이트 프로그램을 사용하여 설치된 Antigravity CLI 업데이트하세요.",
+      "error": {
+        "not_found": "PATH 에서 Antigravity CLI (agy)를 찾을 수 없습니다. 먼저 설치하세요: https://antigravity.google/docs/cli/tutorial",
+        "execution": "agy 업데이트를 실행할 수 없습니다: {message}",
+        "signal": "agy 업데이트가 {signal} 에 의해 중단되었습니다."
+      }
+    }
   },
   "repl": {
     "description": "LLM을 사용하는 대화형 멀티턴 REPL",
@@ -1283,7 +1349,7 @@
     "scaffold": "새 플러그인 보일러플레이트 생성"
   },
   "launch": {
-    "description": "OmniRoute를 가리키도록 Claude Code 실행(로컬 또는 원격, --profile 사용)",
+    "description": "OmniRoute를 대상으로 AI 코딩 도구 실행: omniroute launch <tool> (도구를 지정하지 않으면 Claude Code)",
     "token": "Claude 클라이언트가 전송해야 하는 토큰(ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "{port}에서 OmniRoute에 연결할 수 없습니다. 'omniroute serve'로 시작하세요.",
     "notFound": "PATH에서 'claude' CLI를 찾을 수 없습니다.",

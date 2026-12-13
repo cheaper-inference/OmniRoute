@@ -1,5 +1,9 @@
+import { getCodeBuddyApiKey } from "@omniroute/open-sse/executors/codebuddy/credentials.ts";
+import { probeCodeBuddyApiKey } from "@omniroute/open-sse/services/usage/codebuddyConfig.ts";
 import { getEmbeddingProvider } from "@omniroute/open-sse/config/embeddingRegistry.ts";
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
+import { buildJamaiBaseProjectHeaders } from "@omniroute/open-sse/config/providers/registry/jamaibase/index.ts";
+import { MARTLLM_API_BASE_URL } from "@omniroute/open-sse/config/providers/registry/martllm/index.ts";
 import {
   GITLAWB_CHAT_URL,
   GITLAWB_MIMO_PRO_ID,
@@ -30,7 +34,7 @@ import {
   addModelsSuffix,
   resolveBaseUrl,
 } from "./validation/urlHelpers";
-import { toValidationErrorResult } from "./validation/transport";
+import { toValidationErrorResult, validationRead } from "./validation/transport";
 import { isCustomJsonProviderData, validateCustomJsonConnection } from "./validation/customJson";
 import { validateOpencodeProvider } from "./validation/opencode";
 import { validateCloudflareAiProvider } from "./validation/cloudflareAi";
@@ -117,11 +121,15 @@ import {
 import { validateAiHordeProvider } from "./validation/aihorde";
 import { validateDifyProvider } from "./validation/dify";
 import { validateZyloApiProvider } from "./validation/zylo";
+import { validateDotHooshProvider } from "./validation/dothoosh";
 import { validateInceptionProvider } from "./validation/inception";
+import { validateLlmtrProvider } from "./validation/llmtr";
 import { validateClineProvider } from "./validation/cline";
 import { validateKilocodeProvider } from "./validation/kilocode";
 import { validateMegabrainProvider } from "./validation/megabrain";
+import { validateCloudgpuProvider } from "./validation/cloudgpu";
 import { validateAdobeFireflyProvider } from "./validation/adobeFirefly";
+import { validateByteplusProvider } from "./validation/byteplus";
 import {
   validateV0VercelProvider,
   validateAuggieProvider,
@@ -189,6 +197,19 @@ export async function validateFreebuffProvider({ apiKey }: { apiKey: string }) {
   }
 }
 
+async function validateMartllmProvider({ apiKey }: { apiKey: string }) {
+  // The public catalog returns 200 for invalid keys too. Only probe the authenticated balance.
+  const response = await validationRead(`${MARTLLM_API_BASE_URL}/balance`, {
+    method: "GET",
+    headers: { Authorization: `Bearer ${apiKey}` },
+  });
+  if (response.ok) return { valid: true, error: null };
+  if (response.status === 401 || response.status === 403) {
+    return { valid: false, error: "Invalid API key" };
+  }
+  return { valid: false, error: `Validation failed: ${response.status}` };
+}
+
 export async function validateProviderApiKey({
   provider,
   apiKey,
@@ -209,6 +230,15 @@ export async function validateProviderApiKey({
 
   if (!provider || (requiresApiKey && !apiKey)) {
     return { valid: false, error: "Provider and API key required", unsupported: false };
+  }
+
+  const codeBuddyKey = getCodeBuddyApiKey(apiKey);
+  if (codeBuddyKey && (provider === "codebuddy-cn" || provider === "codebuddy-intl")) {
+    try {
+      return await probeCodeBuddyApiKey(provider, codeBuddyKey);
+    } catch (error) {
+      return toValidationErrorResult(error);
+    }
   }
 
   if (isOpenAICompatibleProvider(provider) && isCustomJsonProviderData(providerSpecificData)) {
@@ -276,6 +306,7 @@ export async function validateProviderApiKey({
     // #5422: auth-only probe — Bytez 404s on every chat model until the account adds it to
     // its catalog, so the generic chat probe can't validate a fresh key.
     bytez: validateBytezProvider,
+    byteplus: validateByteplusProvider,
     // #13828: Zylo serves GET /v1/models WITHOUT authentication — 200 with no Authorization
     // header, and 200 for a bogus key. The generic OpenAI-like probe returns on the first 2xx
     // from that route, so the setup dialog greened any string and the user only discovered the
@@ -289,6 +320,8 @@ export async function validateProviderApiKey({
     // Inception Labs serves GET /v1/models without authentication (200 for any key), so the
     // generic OpenAI-like probe greened bogus keys. Probe the authenticated chat route instead.
     inception: validateInceptionProvider,
+    dothoosh: validateDotHooshProvider,
+    llmtr: validateLlmtrProvider,
     // Cline and ClinePass serve unauthenticated GET /v1/models (open catalog returning 200 for any key)
     // and require streaming + Cline client headers on /chat/completions. Probe the authenticated route.
     cline: validateClineProvider,
@@ -303,6 +336,8 @@ export async function validateProviderApiKey({
     // MegaBrain's /api/openrouter/models is public too; its validator probes the
     // authenticated /api/profile/limits instead.
     megabrain: validateMegabrainProvider,
+    cloudgpu: validateCloudgpuProvider,
+    martllm: validateMartllmProvider,
     deepgram: validateDeepgramProvider,
     assemblyai: validateAssemblyAIProvider,
     "rev-ai": validateRevAiProvider,
@@ -507,7 +542,12 @@ export async function validateProviderApiKey({
       return await validateOpenAILikeProvider({
         apiKey,
         baseUrl,
-        headers: entry.headers || {},
+        headers: {
+          ...entry.headers,
+          ...(provider === "jamaibase"
+            ? buildJamaiBaseProjectHeaders(providerSpecificData?.projectId)
+            : {}),
+        },
         providerSpecificData,
         modelId,
         modelsUrl: usesAlibabaRegionalEndpoint ? "" : entry.testKeyModelsUrl || entry.modelsUrl,

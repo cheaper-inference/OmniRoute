@@ -186,6 +186,18 @@
       "provider": "Chuja kwa kitambulisho cha mtoa huduma",
       "check": "Onyesha ikiwa kiwango kinapatikana kwa ombi jipya"
     },
+    "agy": {
+      "description": "Onyesha kiasi cha akaunti ya Antigravity CLI iliyoingia ndani ya nchi",
+      "json": "Andika jibu asilia la mgao kama JSON",
+      "error": {
+        "output": "Matumizi ya Antigravity inasaidia maandishi na JSON. Tumia --output json kwa JSON.",
+        "timeout_value": "Matumizi ya antigravity yanahitaji --timeout chanya katika milisekunde.",
+        "not_found": "Antigravity CLI (agy) haikupatikana kwenye PATH. Isakinishe kwa https://antigravity.google/docs/cli/tutorial",
+        "timeout": "Utafutaji wa mgawo wa Antigravity umekwisha.",
+        "execution": "Haikuweza kuendesha matumizi ya agy. {message}",
+        "signal": "matumizi ya agy yalikatizwa na {signal}."
+      }
+    },
     "logs": {
       "description": "Onyesha kumbukumbu za miito ya maombi",
       "limit": "Idadi ya maingizo ya kumbukumbu ya kurejesha (chaguo-msingi: 100)",
@@ -941,7 +953,31 @@
   "radar": {
     "description": "Kagua na usawazishe milisho ya katalogi ya Radar ya ndani",
     "status": "Onyesha mipangilio ya Radar ya ndani na hali ya akiba ya milisho",
-    "sync": "Sawazisha katalogi, marejeleo, ofa na Intel kupitia seva ya ndani"
+    "sync": "Sawazisha katalogi, marejeleo, ofa na Intel kupitia seva ya ndani",
+    "star": {
+      "description": "Fungua kwa GitHub",
+      "statusOption": "Onyesha hali ya nyota ya eneo la Rada",
+      "forgetOption": "Futa uidhinishaji wa nyota ya Rada uliohifadhiwa",
+      "recheckOption": "Angalia nyota kwa kutumia kuingia kwa GitHub iliyohifadhiwa",
+      "jsonOption": "Chapisha matokeo kama JSON",
+      "prompt": "Fungua kwa GitHub. Ingiza {userCode} kwa {verificationUri}.",
+      "unlocked": "Imefunguliwa kama @{login}. Asante kwa nyota.",
+      "unlockedStatus": "Rada imefunguliwa.",
+      "locked": "Rada imefungwa. Endesha nyota ya rada ya kila njia ili kuifungua.",
+      "announced": "Rada itahitaji nyota GitHub kutoka {enforceAfter}.",
+      "notRequired": "Rada kwa sasa haihitaji nyota GitHub.",
+      "forgotten": "Uidhinishaji wa nyota ya rada umefutwa.",
+      "not_starred": "Hatukuweza kupata nyota yako bado. Weka nyota kwenye hazina, kisha uangalie tena.",
+      "recheckHint": "Tembelea https://github.com/cheaper-inference/OmniRoute, kisha endesha nyota ya rada ya omniroute --recheck.",
+      "expired": "uidhinishaji wa GitHub umekwisha. Endesha amri tena.",
+      "denied": "idhini ya GitHub ilikataliwa.",
+      "tryLater": "Uthibitishaji wa nyota ya rada haupatikani kwa sasa. Jaribu tena baadaye.",
+      "tokenInvalid": "Idhinisha GitHub tena kwa nyota ya rada ya omniroute.",
+      "notConfigured": "GitHub kuingia haijasanidiwa kwenye seva ya ndani.",
+      "loginRequired": "Endesha nyota ya rada ya kila njia ili kuidhinisha GitHub.",
+      "conflictingOptions": "Chagua moja tu kati ya --status, --forget, au --recheck.",
+      "error": "Haikuweza kukamilisha kufungua kwa nyota ya Rada."
+    }
   },
   "resilience": {
     "description": "Kagua na udhibiti mbinu za ustahimilivu",
@@ -1201,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "Andika usanidi hata wakati OmniRoute inaendeshwa kwenye chombo na lengo halijawekwa kutoka kwa seva pangishi",
+      "unknownTool": "Chombo kisichojulikana: {tool}. Inatumika: {tools}.",
+      "unreadable": "Haikuweza kusoma {path}: {reason}. Hakuna kilichobadilishwa. Rekebisha faili au uihariri kwa mkono.",
+      "failed": "Haikuweza kusasisha usanidi wa mteja: {reason}"
+    },
     "contexts": {
       "description": "Dhibiti miktadha/wasifu wa seva (ongeza, tumia, orodhesha, onyesha, ondoa, badilisha jina, hamisha, leta)"
+    },
+    "disconnect": {
+      "description": "Mwelekeze mteja nyuma kwa mtoaji wake mwenyewe bila OmniRoute kuendesha ( Nambari ya Claude, Codex)",
+      "alreadyDisconnected": "{tool} haijaunganishwa na OmniRoute. Hakuna cha kubadilisha.",
+      "done": "{tool} imetenganishwa na OmniRoute. Imesasishwa: {files}",
+      "noBaseline": "Hakuna chelezo kutoka kabla ya OmniRoute kupatikana, kwa hivyo mipangilio OmniRoute iliondolewa badala ya kurejeshwa.",
+      "direct": "{tool} sasa inatumia ufunguo wako wa kuingia au mtoa huduma moja kwa moja. Maombi yake yanaruka bajeti za OmniRoute, sera muhimu na kumbukumbu za maombi, na hutozwa kwa akaunti ya mtoa huduma wako.",
+      "reconnectHint": "Ili kubadilisha nyuma, endesha: usanidi wa omniroute unganisha tena {tool}"
     },
     "lang": {
       "description": "Dhibiti lugha ya kuonyesha ya CLI",
@@ -1216,6 +1266,14 @@
       "unknown": "Msimbo wa lugha hautambuliki: {code}. Endesha 'omniroute config lang list' ili kuona misimbo inayopatikana.",
       "alreadySet": "Lugha tayari imewekwa kuwa {code}.",
       "envHint": "Kidokezo: unaweza pia kuweka OMNIROUTE_LANG={code} katika mazingira yako."
+    },
+    "reconnect": {
+      "description": "Elekeza mteja nyuma kwa OmniRoute na mipangilio iliyohifadhiwa wakati imeunganishwa (inafanya kazi na OmniRoute imesimamishwa)",
+      "alreadyConnected": "{tool} tayari imeunganishwa kwa OmniRoute. Hakuna cha kubadilisha.",
+      "noSnapshot": "Hakuna nakala rudufu ya {tool} iliyounganishwa na OmniRoute iliyopatikana. Iunganishe tena kutoka kwa dashibodi ( Msimbo wa CLI ) au na: seti ya usanidi wa omniroute {toolId}",
+      "done": "Imeunganisha tena {tool} hadi OmniRoute na mipangilio iliyohifadhiwa kwenye {createdAt}. Imesasishwa: {files}",
+      "missingKey": "Hakuna ufunguo OmniRoute uliohifadhiwa uliopatikana kwa {tool}. Weka OPENAI_API_KEY kwa ufunguo wako OmniRoute API kabla ya kuitumia.",
+      "startHint": "Anza OmniRoute kabla ya kutumia mteja: maombi yake yanashindwa hadi lango linapatikana."
     }
   },
   "completion": {
@@ -1263,7 +1321,15 @@
     "repair": "Sakinisha upya vitegemezi asilia katika saraka ya mazingira ya utekelezaji",
     "repair_force": "Lazimisha usakinishaji upya hata kama ni halali",
     "clean": "Ondoa saraka ya mazingira ya utekelezaji (huongeza nafasi huru ya diski)",
-    "clean_yes": "Ruka uthibitisho"
+    "clean_yes": "Ruka uthibitisho",
+    "agy": {
+      "description": "Sasisha Antigravity CLI iliyosakinishwa kwa kutumia kiboreshaji chake rasmi",
+      "error": {
+        "not_found": "Antigravity CLI (agy) haikupatikana kwenye PATH. Isakinishe kwanza: https://antigravity.google/docs/cli/tutorial",
+        "execution": "Haikuweza kutekeleza sasisho la agy: {message}",
+        "signal": "sasisho la agy lilikatizwa na {signal}."
+      }
+    }
   },
   "repl": {
     "description": "REPL shirikishi ya hatua nyingi kwa kutumia LLM",
@@ -1283,7 +1349,7 @@
     "scaffold": "Unda kiolezo cha msingi cha programu-jalizi mpya"
   },
   "launch": {
-    "description": "Zindua Claude Code ikielekezwa kwenye OmniRoute (ya ndani au ya mbali, kwa kutumia --profile)",
+    "description": "Zindua zana ya uandishi wa msimbo kwa AI iliyoelekezwa kwenye OmniRoute: omniroute launch <tool> (Claude Code ikiwa hakuna zana iliyotajwa)",
     "token": "Tokeni ambayo kiteja cha Claude kinapaswa kutuma (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute haipatikani kwenye {port}. Iwashe kwa kutumia 'omniroute serve'.",
     "notFound": "CLI ya 'claude' haikupatikana katika PATH.",

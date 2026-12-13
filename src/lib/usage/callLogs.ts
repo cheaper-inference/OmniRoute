@@ -34,7 +34,11 @@ import { dashboardDetailIo, resolveCallLogDetail } from "./callLogDetailResolver
 import { shouldPersistToDisk } from "./migrations";
 import { markRequestPersistedById, updateRequestTokensById } from "./usageHistory";
 import { getCallLogApiKeyContext } from "./callLogApiKeyContext";
-import { serializeResilienceActions, resetResilienceActions } from "./resilienceActionsContext";
+import {
+  serializeResilienceActions,
+  resetResilienceActions,
+  readQuotaMetadata,
+} from "./resilienceActionsContext";
 import { parseResilienceActions } from "./resilienceActionsParse";
 import {
   seedPendingContinuationState,
@@ -124,6 +128,8 @@ type CallLogSummaryRow = {
   connection_id: string | null;
   duration: number | null;
   ttft_ms: number | null;
+  generation_ms: number | null;
+  max_output_gap_ms: number | null;
   tokens_in: number | null;
   tokens_out: number | null;
   tokens_cache_read: number | null;
@@ -163,6 +169,10 @@ type CallLogSummaryRow = {
   session_tag?: string | null;
   client_session_id?: string | null;
   resilience_actions?: string | null;
+  quota_id?: string | null;
+  quota_window?: string | null;
+  retry_delay_ms?: number | null;
+  reset_at?: number | null;
   has_content?: number | null;
   usage_provenance?: string | null;
   usage_evidence?: string | null;
@@ -184,11 +194,9 @@ function isCallLogIdCollision(error: unknown): boolean {
   return /UNIQUE constraint failed: call_logs\.id/i.test(msg);
 }
 
-// TTFT is only meaningful when measured and non-negative; normalize anything
-// else (undefined/NaN/negative) to the column's "not tracked" state.
-function toNullableTtftMs(value: unknown): number | null {
+function toNullableTimingMs(value: unknown): number | null {
   const n = Number(value);
-  return Number.isFinite(n) && n >= 0 ? Math.round(n) : null;
+  return value != null && Number.isFinite(n) && n >= 0 ? Math.round(n) : null;
 }
 
 async function resolveAccountName(connectionId: string | null | undefined) {
@@ -433,6 +441,17 @@ export function invalidateCallLogsColumnCache(): void {
 
 export { parseResilienceActions };
 
+/** #21831: the structured quota metadata of a rate-limited attempt, when one was recorded. */
+function mapQuotaMetadata(row: CallLogSummaryRow) {
+  if (!row.quota_id) return null;
+  return {
+    id: row.quota_id,
+    window: row.quota_window ?? "unknown",
+    retryDelayMs: row.retry_delay_ms != null ? toNumber(row.retry_delay_ms) : null,
+    resetAtMs: row.reset_at != null ? toNumber(row.reset_at) : null,
+  };
+}
+
 function mapSummaryRow(row: CallLogSummaryRow) {
   const detailState = normalizeDetailState(row.detail_state);
   const provider = row.provider;
@@ -458,6 +477,8 @@ function mapSummaryRow(row: CallLogSummaryRow) {
     connectionId: row.connection_id,
     duration: toNumber(row.duration),
     ttft: row.ttft_ms != null ? toNumber(row.ttft_ms) : null,
+    generationMs: row.generation_ms ?? null,
+    maxOutputGapMs: row.max_output_gap_ms ?? null,
     tokens: {
       in: toNumber(row.tokens_in),
       out: toNumber(row.tokens_out),
@@ -507,6 +528,8 @@ function mapSummaryRow(row: CallLogSummaryRow) {
     sessionTag: row.session_tag || null,
     clientSessionId: row.client_session_id || null,
     resilienceActions: parseResilienceActions(row.resilience_actions ?? null),
+    // #21831: the structured quota metadata of a rate-limited attempt, when one was recorded.
+    quota: mapQuotaMetadata(row),
   };
 }
 
@@ -565,6 +588,8 @@ type PreparedCallLogRow = {
   logEntry: Record<string, unknown>;
   insertParams: Record<string, unknown>;
   hasResilienceColumn: boolean;
+  /** All four #21831 quota columns are present (they ship in one migration). */
+  hasQuotaColumns: boolean;
   /** Builds the artifact from the row's FINAL id; null when no detail is expected. */
   buildDetailArtifact: (() => ReturnType<typeof buildArtifact>) | null;
 };
@@ -636,6 +661,15 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
   // (resolveAccountName, artifact write) may cross async boundaries.
   const resilienceActions = metadataOnly ? null : serializeResilienceActions();
   const hasResilienceColumn = hasCallLogsColumn("resilience_actions");
+  // #21831: the attempt's structured quota metadata (429 quotaId / window / delay / ETA),
+  // read here for the same reason as the counters above.
+  const quotaMetadata = metadataOnly ? null : readQuotaMetadata();
+  const hasQuotaColumns =
+    quotaMetadata !== null &&
+    hasCallLogsColumn("quota_id") &&
+    hasCallLogsColumn("quota_window") &&
+    hasCallLogsColumn("retry_delay_ms") &&
+    hasCallLogsColumn("reset_at");
 
   const account = await resolveAccountName(connectionId);
   const rawProvider: string = entry.provider || "-";
@@ -743,11 +777,9 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
     account,
     connectionId,
     duration: entry.duration || 0,
-    // #13130: TTFT (ms to first forwarded stream chunk) when the streaming
-    // pipeline measured it; null for non-streaming rows. The dashboard TPS
-    // divides by duration - ttft so queueing/prefill wait does not drag the
-    // reported generation rate down.
-    ttftMs: toNullableTtftMs(entry.ttftMs ?? entry.ttft),
+    ttftMs: toNullableTimingMs(entry.ttftMs ?? entry.ttft),
+    generationMs: toNullableTimingMs(entry.generationMs),
+    maxOutputGapMs: toNullableTimingMs(entry.maxOutputGapMs),
     tokensIn: toNumber(getLoggedInputTokens(entry.tokens)),
     tokensOut: toNumber(getLoggedOutputTokens(entry.tokens)),
     tokensCacheRead: getPromptCacheReadTokensOrNull(entry.tokens),
@@ -836,6 +868,10 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
   const insertParams = {
     ...logEntry,
     usageEvidence: metadataOnly ? null : usageEvidence.serializeUsageEvidence(entry.tokens),
+    contextTokenCounts:
+      !metadataOnly && isSuccess && entry.contextTokenCounts
+        ? JSON.stringify(entry.contextTokenCounts)
+        : null,
     errorSummary: toStoredErrorSummary(protectedError),
     detailState,
     detailPendingUntil,
@@ -845,6 +881,14 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
     hasRequestBody: protectedRequestBody !== null ? 1 : 0,
     hasResponseBody: protectedResponseBody !== null ? 1 : 0,
     resilienceActions,
+    ...(hasQuotaColumns
+      ? {
+          quotaId: quotaMetadata?.quotaId ?? null,
+          quotaWindow: quotaMetadata?.quotaWindow ?? null,
+          retryDelayMs: quotaMetadata?.retryDelayMs ?? null,
+          resetAt: quotaMetadata?.resetAtMs ?? null,
+        }
+      : {}),
     hasPipelineDetails: protectedPipelinePayloads ? 1 : 0,
     requestSummary,
   };
@@ -854,6 +898,7 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
     logEntry,
     insertParams,
     hasResilienceColumn,
+    hasQuotaColumns,
     buildDetailArtifact: detailExpected
       ? () =>
           buildArtifact(
@@ -872,11 +917,19 @@ function insertCallLogRow(prepared: PreparedCallLogRow): void {
   // Optional column (migration 191) — only fixed identifiers are spliced in.
   const resilienceCol = hasResilienceColumn ? ", resilience_actions" : "";
   const resilienceParam = hasResilienceColumn ? ", @resilienceActions" : "";
+  // Optional columns (#21831, one migration) — reset_at is epoch ms like detail_pending_until.
+  const quotaCol = prepared.hasQuotaColumns
+    ? ", quota_id, quota_window, retry_delay_ms, reset_at"
+    : "";
+  const quotaParam = prepared.hasQuotaColumns
+    ? ", @quotaId, @quotaWindow, @retryDelayMs, @resetAt"
+    : "";
   const insertStmt = db.prepare(
     `
       INSERT INTO call_logs (
         id, timestamp, method, path, status, model, requested_model, provider,
-        account, connection_id, duration, ttft_ms, tokens_in, tokens_out,
+        account, connection_id, duration, ttft_ms, generation_ms, max_output_gap_ms,
+        tokens_in, tokens_out,
         tokens_cache_read, tokens_cache_creation, tokens_reasoning, tokens_compressed,
         tokens_cache_creation_5m, tokens_cache_creation_1h, cache_creation_tier_status,
         cache_write_cost_usd, cache_write_priced_tokens,
@@ -889,11 +942,12 @@ function insertCallLogRow(prepared: PreparedCallLogRow): void {
         has_request_body, has_response_body, has_pipeline_details, request_summary,
         correlation_id, model_pinned, session_tag, client_session_id, response_id, error_type,
         video_content_removed, has_content, usage_provenance, usage_evidence,
-        added_wait_ms, added_wait_cause, queue_wait_ms, buyer_cost_micro${resilienceCol}
+        added_wait_ms, added_wait_cause, queue_wait_ms, buyer_cost_micro, context_token_counts${resilienceCol}${quotaCol}
       )
       VALUES (
         @id, @timestamp, @method, @path, @status, @model, @requestedModel, @provider,
-        @account, @connectionId, @duration, @ttftMs, @tokensIn, @tokensOut,
+        @account, @connectionId, @duration, @ttftMs, @generationMs, @maxOutputGapMs,
+        @tokensIn, @tokensOut,
         @tokensCacheRead, @tokensCacheCreation, @tokensReasoning, @tokensCompressed,
         @tokensCacheCreation5m, @tokensCacheCreation1h, @cacheCreationTierStatus,
         @cacheWriteCostUsd, @cacheWritePricedTokens,
@@ -906,7 +960,7 @@ function insertCallLogRow(prepared: PreparedCallLogRow): void {
         @hasRequestBody, @hasResponseBody, @hasPipelineDetails, @requestSummary,
         @correlationId, @modelPinned, @sessionTag, @clientSessionId, @responseId, @errorType,
         @videoContentRemoved, @hasContent, @usageProvenance, @usageEvidence,
-        @addedWaitMs, @addedWaitCause, @queueWaitMs, @buyerCostMicro${resilienceParam}
+        @addedWaitMs, @addedWaitCause, @queueWaitMs, @buyerCostMicro, @contextTokenCounts${resilienceParam}${quotaParam}
       )
     `
   );

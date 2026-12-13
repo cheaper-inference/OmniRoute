@@ -186,6 +186,18 @@
       "provider": "I-filter ayon sa provider ID",
       "check": "Ipakita kung may available na quota para sa bagong request"
     },
+    "agy": {
+      "description": "Ipakita ang quota para sa lokal na naka-sign in na Antigravity CLI account",
+      "json": "Isulat ang katutubong tugon sa quota bilang JSON",
+      "error": {
+        "output": "Sinusuportahan ng paggamit ng antigravity ang text at JSON. Gamitin --output json para sa JSON.",
+        "timeout_value": "Ang paggamit ng antigravity ay nangangailangan ng positibong --timeout sa millisecond.",
+        "not_found": "Hindi nakita ang antigravity CLI (agy) sa PATH. I-install ito sa https://antigravity.google/docs/cli/tutorial",
+        "timeout": "Nag-time out ang antigravity quota lookup.",
+        "execution": "Hindi mapatakbo ang agy na paggamit. {message}",
+        "signal": "agy ang paggamit ay naantala ng {signal}."
+      }
+    },
     "logs": {
       "description": "Ipakita ang mga log ng request call",
       "limit": "Bilang ng mga entry sa log na ibabalik (default: 100)",
@@ -941,7 +953,31 @@
   "radar": {
     "description": "Suriin at i-synchronize ang mga lokal na feed ng catalog ng Radar",
     "status": "Ipakita ang mga lokal na setting ng Radar at status ng feed cache",
-    "sync": "I-synchronize ang catalog, mga referral, mga alok, at Intel sa pamamagitan ng lokal na server"
+    "sync": "I-synchronize ang catalog, mga referral, mga alok, at Intel sa pamamagitan ng lokal na server",
+    "star": {
+      "description": "I-unlock gamit ang GitHub",
+      "statusOption": "Ipakita ang lokal na Radar star status",
+      "forgetOption": "I-clear ang na-save na Radar star authorization",
+      "recheckOption": "Suriin ang bituin gamit ang naka-save GitHub login",
+      "jsonOption": "I-print ang resulta bilang JSON",
+      "prompt": "I-unlock gamit ang GitHub. Ipasok {userCode} sa {verificationUri}.",
+      "unlocked": "Na-unlock bilang @{login}. Salamat sa bituin.",
+      "unlockedStatus": "Naka-unlock ang radar.",
+      "locked": "Naka-lock ang radar. Patakbuhin ang omniroute radar star upang i-unlock ito.",
+      "announced": "Mangangailangan ang radar ng GitHub star mula sa {enforceAfter}.",
+      "notRequired": "Kasalukuyang hindi nangangailangan ng GitHub star ang radar.",
+      "forgotten": "Na-clear ang awtorisasyon ng radar star.",
+      "not_starred": "Hindi pa namin mahanap ang iyong bituin. Lagyan ng star ang repository, pagkatapos ay suriin muli.",
+      "recheckHint": "Bisitahin ang https://github.com/cheaper-inference/OmniRoute, pagkatapos ay patakbuhin ang omniroute radar star --recheck.",
+      "expired": "Nag-expire ang pahintulot GitHub. Patakbuhin muli ang utos.",
+      "denied": "tinanggihan ang pahintulot GitHub.",
+      "tryLater": "Pansamantalang hindi available ang radar star verification. Subukan ulit mamaya.",
+      "tokenInvalid": "Pahintulutan muli GitHub gamit ang omniroute radar star.",
+      "notConfigured": "GitHub login ay hindi naka-configure sa lokal na server.",
+      "loginRequired": "Patakbuhin ang omniroute radar star upang pahintulutan ang GitHub.",
+      "conflictingOptions": "Pumili lamang ng isa sa --status, --forget, o --recheck.",
+      "error": "Hindi makumpleto ang Radar star unlock."
+    }
   },
   "resilience": {
     "description": "Suriin at pamahalaan ang mga mekanismo ng resilience",
@@ -1201,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "Isulat ang config kahit na OmniRoute ay tumatakbo sa isang lalagyan at ang target ay hindi naka-mount mula sa host",
+      "unknownTool": "Hindi kilalang tool: {tool}. Sinusuportahan: {tools}.",
+      "unreadable": "Hindi mabasa {path}: {reason}. Walang pinagbago. Ayusin ang file o i-edit ito sa pamamagitan ng kamay.",
+      "failed": "Hindi ma-update ang configuration ng kliyente: {reason}"
+    },
     "contexts": {
       "description": "Pamahalaan ang mga server context/profile (add, use, list, show, remove, rename, export, import)"
+    },
+    "disconnect": {
+      "description": "Ituro ang isang kliyente pabalik sa sarili nitong provider nang hindi tumatakbo ang OmniRoute (Claude Code, Codex)",
+      "alreadyDisconnected": "{tool} ay hindi konektado sa OmniRoute. Walang mababago.",
+      "done": "Nadiskonekta {tool} mula sa OmniRoute. Na-update: {files}",
+      "noBaseline": "Walang nahanap na backup bago OmniRoute, kaya inalis ang mga setting OmniRoute sa halip na ibalik.",
+      "direct": "Ginagamit na ngayon {tool} ang sarili mong sign-in o provider key nang direkta. Nilaktawan ng mga kahilingan nito ang mga badyet, pangunahing patakaran at mga log ng kahilingan ng OmniRoute, at sinisingil sa iyong provider account.",
+      "reconnectHint": "Upang bumalik, patakbuhin ang: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "Pamahalaan ang wika ng display ng CLI",
@@ -1216,6 +1266,14 @@
       "unknown": "Hindi kilalang code ng wika: {code}. Patakbuhin ang 'omniroute config lang list' upang makita ang mga available na code.",
       "alreadySet": "Nakatakda na ang wika sa {code}.",
       "envHint": "Tip: maaari mo ring itakda ang OMNIROUTE_LANG={code} sa iyong environment."
+    },
+    "reconnect": {
+      "description": "Ituro ang isang kliyente pabalik sa OmniRoute na may mga setting na naka-save habang ito ay konektado (gumagana sa OmniRoute na huminto)",
+      "alreadyConnected": "Nakakonekta na {tool} sa OmniRoute. Walang mababago.",
+      "noSnapshot": "Walang nahanap na backup ng {tool} na konektado sa OmniRoute. Ikonekta itong muli mula sa dashboard (CLI Code) o gamit ang: omniroute config set {toolId}",
+      "done": "Muling ikinonekta {tool} sa OmniRoute gamit ang mga setting na naka-save sa {createdAt}. Na-update: {files}",
+      "missingKey": "Walang nahanap na naka-save na OmniRoute key para sa {tool}. Itakda ang OPENAI_API_KEY sa iyong OmniRoute API key bago ito gamitin.",
+      "startHint": "Simulan ang OmniRoute bago gamitin ang kliyente: nabigo ang mga kahilingan nito hanggang sa maabot ang gateway."
     }
   },
   "completion": {
@@ -1263,7 +1321,15 @@
     "repair": "Muling i-install ang mga native dependency sa runtime directory",
     "repair_force": "Pilitin ang muling pag-install kahit valid",
     "clean": "Alisin ang runtime directory (nagpapalaya ng espasyo sa disk)",
-    "clean_yes": "Laktawan ang kumpirmasyon"
+    "clean_yes": "Laktawan ang kumpirmasyon",
+    "agy": {
+      "description": "I-update ang naka-install na Antigravity CLI gamit ang opisyal na updater nito",
+      "error": {
+        "not_found": "Hindi nakita ang antigravity CLI (agy) sa PATH. I-install muna ito: https://antigravity.google/docs/cli/tutorial",
+        "execution": "Hindi mapatakbo ang agy update: {message}",
+        "signal": "agy update ay nagambala ni {signal}."
+      }
+    }
   },
   "repl": {
     "description": "Interaktibong multi-turn REPL gamit ang LLM",
@@ -1283,7 +1349,7 @@
     "scaffold": "Bumuo ng boilerplate para sa bagong plugin"
   },
   "launch": {
-    "description": "Ilunsad ang Claude Code na nakaturo sa OmniRoute (lokal o remote, gamit ang --profile)",
+    "description": "Maglunsad ng AI coding tool na nakaturo sa OmniRoute: omniroute launch <tool> (Claude Code kapag walang tinukoy na tool)",
     "token": "Token na dapat ipadala ng Claude client (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "Hindi maabot ang OmniRoute sa {port}. Simulan ito gamit ang 'omniroute serve'.",
     "notFound": "Hindi natagpuan sa PATH ang 'claude' CLI.",

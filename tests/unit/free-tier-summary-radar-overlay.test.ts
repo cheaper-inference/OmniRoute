@@ -177,6 +177,8 @@ async function getBody(authenticated = false): Promise<Record<string, unknown>> 
 
 test("flag off => the baseline answers, unchanged contract, honest source tag", async () => {
   resetState();
+  process.env.RADAR_ENABLED = "false";
+  seedCache("community");
   const body = await getBody();
 
   const expected = computeFreeModelTotals();
@@ -251,9 +253,12 @@ test("rate-only overlay entries preserve shared signup credits in the summary", 
   assert.equal(baseline.catalogSource, "baseline");
 
   const payload = feedPayload("community");
+  // Plan 05 W03 (2026-11-27) ended DeepInfra's signup credit ("To get started, add a card or
+  // pre-pay." https://deepinfra.com/pricing), so the shared-credit fixture now uses Scaleway's
+  // live one-time pool ("Every new customer gets 1,000,000 free tokens").
   const credits = FREE_MODEL_BUDGETS.filter(
     (entry) =>
-      entry.poolKey === "deepinfra" &&
+      entry.poolKey === "scaleway" &&
       entry.freeType === "one-time-initial" &&
       entry.creditTokens > 0
   ).slice(0, 2);
@@ -276,7 +281,7 @@ test("rate-only overlay entries preserve shared signup credits in the summary", 
     payload: JSON.stringify({
       ...payload,
       schemaVersion: 2,
-      providers: [{ id: "deepinfra", name: "DeepInfra" }],
+      providers: [{ id: "scaleway", name: "Scaleway" }],
       models,
       counts: { providers: 1, models: models.length },
       totals: { dedupedTokensPerMonth: 0, modelCount: models.length, poolCount: 0 },
@@ -463,5 +468,29 @@ test("a gated overlay entry lands in gatedRecurringTokens, never in the steady h
     body.steadyRecurringTokens,
     (computeFreeModelTotals().steadyRecurringTokens as number) + OVERLAY_TOKENS,
     "the gated pool must not move the steady headline"
+  );
+});
+
+// --- catalog rows with eligibility gates keep them on the overlay path -------
+
+test("a catalog row gated behind a card stays out of the steady headline when the overlay answers", async () => {
+  // Aion's daily allowance needs card verification (plan 05, W02): the catalog row carries
+  // gates: ["card"], which the Radar feed does not repeat. The overlay must keep it gated.
+  const gatedRows = FREE_MODEL_BUDGETS.filter(
+    (m) => (m.gates?.length ?? 0) > 0 && m.monthlyTokens > 0 && m.freeType !== "discontinued"
+  );
+  assert.ok(gatedRows.length > 0, "the shipped catalog has at least one gated recurring row");
+  resetState();
+  setFeatureFlagOverride("RADAR_ENABLED", "true");
+  seedCache("community");
+
+  const body = await getBody(false);
+  const baseline = computeFreeModelTotals();
+
+  assert.equal(body.catalogSource, "radar-overlay");
+  assert.equal(body.gatedRecurringTokens, baseline.gatedRecurringTokens);
+  assert.equal(
+    body.steadyRecurringTokens,
+    (baseline.steadyRecurringTokens as number) + OVERLAY_TOKENS
   );
 });

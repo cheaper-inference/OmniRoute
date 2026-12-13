@@ -17,6 +17,7 @@ import { secureRandomFloat } from "../../../src/shared/utils/secureRandom";
 import { recordComboShadowRequest } from "../comboMetrics.ts";
 import { isRecord } from "./comboData.ts";
 import { filterVisibleComboTargets, resolveNestedComboTargets } from "./comboStructure.ts";
+import { projectComboForEndpoint } from "./endpointCapabilities.ts";
 import { toRecordedTarget } from "./comboPredicates.ts";
 import type {
   ComboLike,
@@ -49,7 +50,8 @@ export function resolveShadowTargets(
   combo: ComboLike,
   config: Record<string, unknown>,
   allCombos: ComboCollectionLike,
-  hiddenModelsByProvider?: HiddenModelsByProvider
+  hiddenModelsByProvider?: HiddenModelsByProvider,
+  scheduleTime = Date.now()
 ): ResolvedComboTarget[] {
   const shadowConfig = normalizeShadowRoutingConfig(config);
   if (!shadowConfig.enabled || shadowConfig.targets.length === 0) return [];
@@ -60,8 +62,11 @@ export function resolveShadowTargets(
     name: `${combo.name}:shadow`,
     models: shadowConfig.targets,
   };
+  const projected = projectComboForEndpoint(shadowCombo, allCombos, null, scheduleTime);
   return filterVisibleComboTargets(
-    resolveNestedComboTargets(shadowCombo, allCombos, new Set([combo.name]), 0, ["shadow"]),
+    resolveNestedComboTargets(projected.combo, projected.allCombos, new Set([combo.name]), 0, [
+      "shadow",
+    ]),
     hiddenModelsByProvider
   )
     .slice(0, shadowConfig.maxTargets)

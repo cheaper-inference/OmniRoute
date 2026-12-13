@@ -186,6 +186,18 @@
       "provider": "Tapis mengikut ID penyedia",
       "check": "Tunjukkan sama ada kuota tersedia untuk permintaan baharu"
     },
+    "agy": {
+      "description": "Tunjukkan kuota untuk akaun CLI Antigraviti yang dilog masuk secara tempatan",
+      "json": "Tulis respons kuota asli sebagai JSON",
+      "error": {
+        "output": "Penggunaan antigraviti menyokong teks dan JSON. Gunakan --output json untuk JSON.",
+        "timeout_value": "Penggunaan antigraviti memerlukan --timeout positif dalam milisaat.",
+        "not_found": "Antigraviti CLI (agy) tidak ditemui pada PATH. Pasang di https://antigravity.google/docs/cli/tutorial",
+        "timeout": "Pencarian kuota antigraviti tamat masa.",
+        "execution": "Tidak dapat menjalankan penggunaan agy. {message}",
+        "signal": "penggunaan agy telah diganggu oleh {signal}."
+      }
+    },
     "logs": {
       "description": "Tunjukkan log panggilan permintaan",
       "limit": "Bilangan entri log untuk dikembalikan (lalai: 100)",
@@ -941,7 +953,31 @@
   "radar": {
     "description": "Periksa dan segerakkan suapan katalog Radar setempat",
     "status": "Tunjukkan tetapan Radar setempat dan status cache suapan",
-    "sync": "Segerakkan katalog, rujukan, tawaran dan Intel melalui pelayan setempat"
+    "sync": "Segerakkan katalog, rujukan, tawaran dan Intel melalui pelayan setempat",
+    "star": {
+      "description": "Buka kunci dengan GitHub",
+      "statusOption": "Tunjukkan status bintang Radar tempatan",
+      "forgetOption": "Kosongkan kebenaran bintang Radar yang disimpan",
+      "recheckOption": "Semak bintang menggunakan log masuk GitHub yang disimpan",
+      "jsonOption": "Cetak hasilnya sebagai JSON",
+      "prompt": "Buka kunci dengan GitHub. Masukkan {userCode} pada {verificationUri}.",
+      "unlocked": "Dibuka kunci sebagai @{login}. Terima kasih atas bintang itu.",
+      "unlockedStatus": "Radar tidak berkunci.",
+      "locked": "Radar dikunci. Jalankan bintang radar omniroute untuk membuka kuncinya.",
+      "announced": "Radar akan memerlukan bintang GitHub daripada {enforceAfter}.",
+      "notRequired": "Radar pada masa ini tidak memerlukan bintang GitHub.",
+      "forgotten": "Keizinan bintang radar dibersihkan.",
+      "not_starred": "Kami belum dapat mencari bintang anda. Bintangkan repositori, kemudian semak semula.",
+      "recheckHint": "Lawati https://github.com/cheaper-inference/OmniRoute, kemudian jalankan omniroute radar star --recheck.",
+      "expired": "kebenaran GitHub tamat tempoh. Jalankan arahan sekali lagi.",
+      "denied": "kebenaran GitHub telah dinafikan.",
+      "tryLater": "Pengesahan bintang radar tidak tersedia buat sementara waktu. Cuba lagi nanti.",
+      "tokenInvalid": "Benarkan GitHub sekali lagi dengan bintang radar omniroute.",
+      "notConfigured": "log masuk GitHub tidak dikonfigurasikan pada pelayan tempatan.",
+      "loginRequired": "Jalankan bintang radar omniroute untuk membenarkan GitHub.",
+      "conflictingOptions": "Pilih satu sahaja daripada --status, --forget atau --recheck.",
+      "error": "Tidak dapat menyelesaikan buka kunci bintang Radar."
+    }
   },
   "resilience": {
     "description": "Periksa dan urus mekanisme daya tahan",
@@ -1201,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "Tulis konfigurasi walaupun OmniRoute berjalan dalam bekas dan sasaran tidak dipasang dari hos",
+      "unknownTool": "Alat tidak diketahui: {tool}. Disokong: {tools}.",
+      "unreadable": "Tidak boleh membaca {path}: {reason}. Tiada apa yang diubah. Betulkan fail atau edit dengan tangan.",
+      "failed": "Tidak dapat mengemas kini konfigurasi klien: {reason}"
+    },
     "contexts": {
       "description": "Urus konteks/profil pelayan (tambah, guna, senarai, papar, alih keluar, namakan semula, eksport, import)"
+    },
+    "disconnect": {
+      "description": "Arahkan pelanggan kembali ke pembekalnya sendiri tanpa OmniRoute berjalan (Claude Code, Codex)",
+      "alreadyDisconnected": "{tool} tidak disambungkan ke OmniRoute. Tiada apa yang perlu diubah.",
+      "done": "{tool} terputus dari OmniRoute. Dikemas kini: {files}",
+      "noBaseline": "Tiada sandaran dari sebelum OmniRoute ditemui, jadi tetapan OmniRoute telah dialih keluar dan bukannya dipulihkan.",
+      "direct": "{tool} kini menggunakan log masuk atau kunci pembekal anda sendiri secara langsung. Permintaannya melangkau belanjawan OmniRoute, dasar utama dan log permintaan dan dibilkan ke akaun pembekal anda.",
+      "reconnectHint": "Untuk bertukar kembali, jalankan: omniroute config sambung semula {tool}"
     },
     "lang": {
       "description": "Urus bahasa paparan CLI",
@@ -1216,6 +1266,14 @@
       "unknown": "Kod bahasa tidak diketahui: {code}. Jalankan 'omniroute config lang list' untuk melihat kod yang tersedia.",
       "alreadySet": "Bahasa telah pun ditetapkan kepada {code}.",
       "envHint": "Petua: anda juga boleh menetapkan OMNIROUTE_LANG={code} dalam persekitaran anda."
+    },
+    "reconnect": {
+      "description": "Arahkan pelanggan kembali ke OmniRoute dengan tetapan disimpan semasa ia disambungkan (berfungsi dengan OmniRoute dihentikan)",
+      "alreadyConnected": "{tool} sudah bersambung dengan OmniRoute. Tiada apa yang perlu diubah.",
+      "noSnapshot": "Tiada sandaran {tool} yang disambungkan ke OmniRoute ditemui. Sambungkannya semula dari papan pemuka ( Kod CLI ) atau dengan: omniroute config set {toolId}",
+      "done": "Menyambung semula {tool} kepada OmniRoute dengan tetapan yang disimpan pada {createdAt}. Dikemas kini: {files}",
+      "missingKey": "Tiada kunci OmniRoute yang disimpan ditemui untuk {tool}. Tetapkan OPENAI_API_KEY kepada kunci API OmniRoute sebelum menggunakannya.",
+      "startHint": "Mulakan OmniRoute sebelum menggunakan klien: permintaannya gagal sehingga gerbang dapat dicapai."
     }
   },
   "completion": {
@@ -1263,7 +1321,15 @@
     "repair": "Pasang semula kebergantungan natif dalam direktori masa jalan",
     "repair_force": "Paksa pemasangan semula walaupun sah",
     "clean": "Alih keluar direktori masa jalan (mengosongkan ruang cakera)",
-    "clean_yes": "Langkau pengesahan"
+    "clean_yes": "Langkau pengesahan",
+    "agy": {
+      "description": "Kemas kini CLI Antigraviti yang dipasang menggunakan pengemas kini rasminya",
+      "error": {
+        "not_found": "Antigraviti CLI (agy) tidak ditemui pada PATH. Pasang dahulu: https://antigravity.google/docs/cli/tutorial",
+        "execution": "Tidak dapat menjalankan kemas kini agy: {message}",
+        "signal": "kemas kini agy telah diganggu oleh {signal}."
+      }
+    }
   },
   "repl": {
     "description": "REPL berbilang giliran interaktif dengan LLM",
@@ -1283,7 +1349,7 @@
     "scaffold": "Jana rangka asas pemalam baharu"
   },
   "launch": {
-    "description": "Lancarkan Claude Code yang diarahkan ke OmniRoute (setempat atau jauh, dengan --profile)",
+    "description": "Lancarkan alat pengekodan AI yang diarahkan kepada OmniRoute: omniroute launch <tool> (Claude Code apabila tiada alat dinyatakan)",
     "token": "Token yang perlu dihantar oleh klien Claude (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute tidak dapat dicapai pada {port}. Mulakannya dengan 'omniroute serve'.",
     "notFound": "CLI 'claude' tidak ditemukan dalam PATH.",

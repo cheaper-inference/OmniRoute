@@ -1,1 +1,0 @@
-- **feat(kiro):** Kiro offers Claude Sonnet 5.5 with thinking. (thanks @NightOnee)
