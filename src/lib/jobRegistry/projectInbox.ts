@@ -139,6 +139,7 @@ const envelope = z
   .object({
     version: z.literal(1),
     owner: scopeId,
+    generation: z.number().int().nonnegative().optional(),
     events: z
       .array(
         z
@@ -157,6 +158,11 @@ type Delivery = Pick<Schedule, "owner" | "project" | "last"> & {
   resolved?: boolean;
 };
 
+function newGeneration(value?: number) {
+  const generation = (value ?? 0) + 1;
+  if (!Number.isSafeInteger(generation)) throw new Error("Activity version exhausted");
+  return generation;
+}
 export function publishReport(data: string, row: Delivery) {
   const last = row.last;
   if (!last) return;
@@ -169,7 +175,11 @@ export function publishReport(data: string, row: Delivery) {
   };
   const event = {
     runId: last.id,
-    revision: 3,
+    revision: row.resolved ? 4 : 3,
+    ...(row.resolved ? { resolved: true } : {}),
+    ...(last.retained || ["waiting_approval", "interrupted", "blocked"].includes(last.status)
+      ? { review: true }
+      : {}),
     updatedAt: new Date(last.at).toISOString(),
     project: row.project,
     scheduled: true,
@@ -190,25 +200,25 @@ export function publishReport(data: string, row: Delivery) {
         JSON.stringify(last)
       );
     }
-    if (row.resolved) {
-      const events = saved.events.filter(
-        (prior) => prior.runId !== last.id || prior.scheduled !== true
-      );
-      if (events.length !== saved.events.length)
-        writePrivateFileAtomic(file, JSON.stringify({ ...saved, events }));
-      return;
-    }
+    if (saved.events.some((prior) => prior.runId === last.id && prior.scheduled !== true))
+      throw new Error("Conflicting activity source");
     if (saved.events.some((prior) => prior.runId === last.id && prior.revision >= event.revision))
       return;
     const events = [event, ...saved.events.filter((prior) => prior.runId !== last.id)];
     if (events.length > 256) {
-      const index = events.findLastIndex((item) =>
-        ["completed", "failed", "cancelled", "skipped"].includes(item.status)
+      const index = events.findLastIndex(
+        (item) =>
+          item.resolved === true ||
+          (item.review !== true &&
+            ["completed", "failed", "cancelled", "skipped", "verified", "handed_back"].includes(
+              item.status
+            ))
       );
       if (index <= 0) throw new Error("Activity inbox is full");
       events.splice(index, 1);
     }
-    const serialized = JSON.stringify({ ...saved, events });
+    const generation = newGeneration(saved.generation);
+    const serialized = JSON.stringify({ ...saved, generation, events });
     if (Buffer.byteLength(serialized, "utf8") > MAX_RECORD_BYTES)
       throw new Error("Activity record is too large");
     writePrivateFileAtomic(file, serialized);

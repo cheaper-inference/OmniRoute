@@ -42,6 +42,18 @@ The launcher starts the script directly in the approved workspace. Each invocati
 
 OmniRoute never picks a replacement account or a cloud runner. The worker sends the approved instructions only after a successful preflight. The controller owns provider integration and spend enforcement. The dashboard cannot install a script or send a shell command.
 
+### Connect a local Claude launcher
+
+The packaged adapter in `bin/cli/launch/scheduledClaude.ts` builds a Claude launch plan with the existing local session and the single approved model. An ordinary interactive Claude install cannot prove a hard per-call credit ceiling. Scheduled inference stays unavailable on that runner. Git checks need no model or controller.
+
+If your trusted launcher implements `ScheduledClaudeHost`, put a small entry point outside the project and pass its absolute path to `--controller`. On Node 24 it can import `serveScheduledClaude` directly from the installed adapter and call `await serveScheduledClaude(host)`. The host belongs to the local operator. Never load it from a dashboard field or a checked-out project.
+
+- `inspect` must read the active occurrence and revision, workspace, owner, pinned account, model, deadline, shared balance and worst-case charge from the local launcher. Preflight has no prompt. Refuse the request if the launcher cannot contain the process tree or hold external actions.
+- `reserve` must recheck that scope and reserve the maximum against the shared balance atomically. Reject duplicate keys, pauses and expired leases. A key covers exactly one potential charge.
+- `execute` runs that one authorized step through the supplied Claude plan. Send the first task through standard input. Keep subsequent steps in the same session. The adapter checks every follow-up independently and calls `reconcile` once per observed charge. Leave an uncertain reservation for review. Never retry it automatically.
+
+The synthetic launcher test exercises this contract without provider traffic. A stock CLI flag or an account balance by itself cannot establish these guarantees.
+
 ## Review and recovery
 
 Pause cancels unclaimed work and prevents new runs. A controller already executing may finish. A blocked, timed-out or interrupted run requires review before resuming. Review the latest result and any charges, stop the old launcher and confirm its controller and subprocesses have exited before choosing **Resume** or **Remove**.
@@ -50,6 +62,6 @@ The launcher records its controller before sending work and checks the process g
 
 Only one worker can claim a run and only one writer may hold a checkout at a time. Inspect retained work with `git worktree list`. Separate worktrees are under `DATA_DIR/launch/project-worktrees/<run-id>`. The worker removes a successful worktree only when its commit is unchanged and Git reports no changes, including ignored and untracked files. It never removes the current working directory.
 
-The private activity inbox receives summaries without prompts, paths or command output. The schedules panel keeps the last 20 summaries per schedule. If the inbox is full, the server queues delivery and continues scheduling. Reviewing a hold through **Resume** clears its inbox entry and keeps its result in the schedule history.
+The private activity inbox receives summaries without prompts, paths or command output. The schedules panel keeps the last 20 summaries per schedule. If the inbox is full, the server queues delivery and continues scheduling. Both **Resume** and **Remove** publish a newer resolution with the original outcome. Resume preserves the history. A local desktop hold covers admission, the pending run, worktree cleanup, undelivered results and unresolved reviews, even with the panel closed. The launcher rebuilds those holds from the local database.
 
-To keep a separate copy, choose the private file destination. Results go to `DATA_DIR/launch/project-results/<owner>/<run-id>.json`. Removing a schedule leaves exported files and retained worktrees intact. Change-only alerts compare successful runs. A failed check always remains visible.
+To keep a separate copy, choose the private file destination. Results go to `DATA_DIR/launch/project-results/<owner>/<run-id>.json`. Removing a schedule leaves exported files and retained worktrees intact. Change-only alerts compare successful runs. A failed check always remains visible. Git checks fingerprint staged and unstaged diffs and up to 256 regular untracked files, at most 1 MiB each and 16 MiB total. Git exclusions still apply. A link, unreadable file, oversized sample or change detected during the read makes equality unknown and keeps the report visible.

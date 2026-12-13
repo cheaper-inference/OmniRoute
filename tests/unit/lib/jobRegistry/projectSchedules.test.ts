@@ -613,7 +613,7 @@ if (!process.execArgv.includes("--test-isolation=none")) {
     assert.equal(getRuns(row.id).length, 1);
   });
 
-  test("approved review removes the unresolved inbox summary and keeps schedule evidence", () => {
+  test("approved review supersedes the unresolved inbox summary and keeps schedule evidence", () => {
     const row = create();
     live(row.next);
     sweepProjects(db, data, row.next);
@@ -653,7 +653,9 @@ if (!process.execArgv.includes("--test-isolation=none")) {
       row.next + 100
     );
     sweepProjects(db, data, row.next + 200);
-    assert.equal(events().length, 0);
+    assert.equal(events().length, 1);
+    assert.equal(events()[0].revision, 4);
+    assert.equal(events()[0].resolved, true);
     assert.equal(current().history[0].reason, "budget");
     assert.equal(current().review, null);
   });
@@ -859,6 +861,93 @@ if (!process.execArgv.includes("--test-isolation=none")) {
     assert.equal(current().review, null);
     assert.equal(current().lease, null);
     assert.ok(current().next > later);
+  });
+
+  test("Remove publishes a durable quiet resolution even if the first delivery fails", () => {
+    const row = create({ notify: "quiet" });
+    live(row.next);
+    sweepProjects(db, data, row.next);
+    const run = claimLease(db, current(), { ...grant, seenAt: row.next }, row.next)!;
+    finishLease(
+      db,
+      run,
+      { status: "waiting_approval", reason: "review", tokens: 14 },
+      row.next + 1
+    );
+    sweepProjects(db, data, row.next + 2);
+    const file = join(data, "launch", "activity", owner + ".json");
+    const read = () => JSON.parse(readFileSync(file, "utf8"));
+    const saved = read();
+    mkdirSync(file + ".lock");
+    writeFileSync(join(file + ".lock", process.pid + "-" + crypto.randomUUID()), "");
+    changeSchedule(
+      db,
+      data,
+      owner,
+      {
+        id: row.id,
+        action: "remove",
+        revision: row.revision,
+        approved: true,
+        reviewId: run.lease!.id,
+      },
+      row.next + 3
+    );
+    assert.deepEqual(read(), saved);
+    rmSync(file + ".lock", { recursive: true, force: true });
+    sweepProjects(db, data, row.next + 4);
+    const fresh = read();
+    assert.equal(fresh.events.length, 1);
+    assert.equal(fresh.generation, saved.generation + 1);
+    assert.deepEqual(fresh.events[0], { ...saved.events[0], resolved: true, revision: 4 });
+    assert.equal(fresh.events[0].result.tokens, 14);
+    assert.equal(fresh.events[0].quiet, true);
+    assert.equal(readSchedules(db, owner).length, 0);
+  });
+
+  test("a pending launch and subsequent review hold the desktop without an open page", async () => {
+    const { existsSync } = await import("node:fs");
+    const row = create();
+    const marker = (id: string) => join(data, "desktop-activity", "schedule-" + owner + "-" + id);
+    const restart = join(data, "desktop-restart");
+    mkdirSync(restart, { recursive: true });
+    const pending = join(restart, process.pid + "-" + crypto.randomUUID());
+    writeFileSync(pending, "");
+    live(row.next);
+    sweepProjects(db, data, row.next);
+    assert.equal(current().lease, null);
+    rmSync(pending);
+    sweepProjects(db, data, row.next + 1);
+    const id = current().lease!.id;
+    assert.ok(existsSync(marker(id)));
+    const running = claimLease(db, current(), { ...grant, seenAt: row.next }, row.next + 1)!;
+    finishLease(db, running, { status: "waiting_approval", reason: "review" }, row.next + 2);
+    sweepProjects(db, data, row.next + 3);
+    assert.ok(existsSync(marker(id)));
+    changeSchedule(
+      db,
+      data,
+      owner,
+      { id: row.id, revision: row.revision, action: "resume", approved: true, reviewId: id },
+      row.next + 4
+    );
+    assert.ok(!existsSync(marker(id)));
+    const dry = changeSchedule(
+      db,
+      data,
+      owner,
+      { id: row.id, revision: row.revision, action: "test" },
+      row.next + 5
+    )!;
+    assert.ok(existsSync(marker(dry.lease!.id)));
+    changeSchedule(
+      db,
+      data,
+      owner,
+      { id: row.id, revision: row.revision, action: "pause" },
+      row.next + 6
+    );
+    assert.ok(!existsSync(marker(dry.lease!.id)));
   });
 
   test("a live restore starts the clock when the restored backup contains schedules", async (t) => {

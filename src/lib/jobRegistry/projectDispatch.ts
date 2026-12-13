@@ -20,6 +20,7 @@ import {
   scopeId,
   type Schedule,
 } from "./projectPlan";
+import { admitProject, syncProjectActivity } from "./projectActivity";
 import { publishReport, readGrants } from "./projectInbox";
 export { claimLease, finishLease } from "../db/projectSchedules";
 
@@ -157,13 +158,15 @@ export function changeSchedule(
     });
   }
   if (action.action === "pause") {
-    return requireChange(
+    const paused = requireChange(
       saveSchedule(db, row, {
         ...row,
         paused: true,
         lease: row.lease?.phase === "pending" ? null : row.lease,
       })
     );
+    syncProjectActivity(db, data);
+    return paused;
   }
   return activateSchedule(db, data, row, now, action.action);
 }
@@ -194,7 +197,9 @@ function activateSchedule(
     );
   }
   if (row.paused) throw new Error("Schedule paused");
-  return requireChange(saveSchedule(db, row, prepare(row, now, true)));
+  return requireChange(
+    admitProject(db, data, () => saveSchedule(db, row, prepare(row, now, true)))
+  );
 }
 
 // The history insert and pending notification commit with the acknowledgement.
@@ -227,6 +232,7 @@ function flushDeliveries(db: ProjectDb, data: string) {
       console.warn(new Date().toISOString(), "WARNING", "Project result delivery deferred");
     }
   }
+  syncProjectActivity(db, data);
 }
 
 function expireLease(db: ProjectDb, row: Schedule, now: number) {
@@ -259,14 +265,16 @@ function dispatch(db: ProjectDb, data: string, row: Schedule, now: number) {
     const catchup = row.plan.missed === "once";
     // Keep the missed occurrence distinct from a deferred single catch-up.
     if (catchup) candidate.lease!.id = randomUUID().replaceAll("-", "");
-    return finishLease(
-      db,
-      { ...candidate, catchup, next: catchup ? row.next : candidate.next },
-      { status: "skipped", reason: online ? "missed" : "offline" },
-      now
+    return admitProject(db, data, () =>
+      finishLease(
+        db,
+        { ...candidate, catchup, next: catchup ? row.next : candidate.next },
+        { status: "skipped", reason: online ? "missed" : "offline" },
+        now
+      )
     );
   }
-  return saveSchedule(db, row, prepare(row, now, false));
+  return admitProject(db, data, () => saveSchedule(db, row, prepare(row, now, false)));
 }
 
 export function sweepProjects(db: ProjectDb, data: string, now: number) {

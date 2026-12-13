@@ -1,6 +1,7 @@
 import { resolveDataDir } from "@/lib/dataPaths";
 import { getDbInstance } from "@/lib/db/core";
 import { readSchedules, pendingDeliveries } from "@/lib/db/projectSchedules";
+import { syncProjectActivity } from "@/lib/jobRegistry/projectActivity";
 import { sweepProjects } from "@/lib/jobRegistry/projectDispatch";
 import type { JobRegistry } from "@/lib/jobRegistry/registry";
 
@@ -15,7 +16,9 @@ export function registerProjectClock(registry: JobRegistry, start = false) {
   if (/^(1|true|yes|on)$/i.test(process.env.OMNIROUTE_DISABLE_BACKGROUND_SERVICES?.trim() ?? ""))
     return;
   try {
-    if (!hasWork(getDbInstance())) {
+    const db = getDbInstance();
+    syncProjectActivity(db, resolveDataDir());
+    if (!hasWork(db)) {
       registry.stop(CLOCK);
       return;
     }

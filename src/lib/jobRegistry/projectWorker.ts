@@ -1,3 +1,5 @@
+import { admitProject } from "./projectActivity.ts";
+import { workspaceFingerprint } from "./projectFingerprint.ts";
 import { checkoutRoot, git, run } from "./projectProcess.ts";
 import { createHash } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
@@ -114,15 +116,23 @@ async function executeController(
     until,
     workspace: row.plan.workspace,
   };
-  const proof = preflight.safeParse(
-    await localController(
-      controller,
-      workspace,
-      until,
-      { ...request, kind: "preflight" },
-      permitted
-    )
+  const response = await localController(
+    controller,
+    workspace,
+    until,
+    { ...request, kind: "preflight" },
+    permitted
   );
+  const refusal = z
+    .object({
+      version: z.literal(1),
+      approved: z.literal(false),
+      reason: z.enum(["budget", "unsupported", "permission", "timeout", "paused"]),
+    })
+    .strict()
+    .safeParse(response);
+  if (refusal.success) return { status: "blocked", reason: refusal.data.reason };
+  const proof = preflight.safeParse(response);
   if (!proof.success || proof.data.model !== model || proof.data.connection !== connection) {
     return { status: "blocked", reason: "permission" };
   }
@@ -158,7 +168,7 @@ async function executeController(
   };
 }
 
-async function gitCheck(workspace: string, until: number): Promise<ProjectResult> {
+export async function gitCheck(workspace: string, until: number): Promise<ProjectResult> {
   const status = await git(workspace, until, [
     "status",
     "--porcelain=v1",
@@ -167,8 +177,8 @@ async function gitCheck(workspace: string, until: number): Promise<ProjectResult
     "--no-renames",
   ]);
   const diff = ["diff", "--no-ext-diff", "--no-textconv"];
-  const unstaged = await git(workspace, until, diff);
-  const staged = await git(workspace, until, [...diff, "--cached"]);
+  const unstaged = await git(workspace, until, [...diff, "--full-index", "--binary"]);
+  const staged = await git(workspace, until, [...diff, "--cached", "--full-index", "--binary"]);
   const checks = [];
   for (const flags of [[], ["--cached"]])
     checks.push(
@@ -184,7 +194,7 @@ async function gitCheck(workspace: string, until: number): Promise<ProjectResult
     status: passed ? "completed" : "failed",
     tests: passed ? "passed" : "failed",
     changedFiles: status.split("\0").filter(Boolean).length,
-    fingerprint: hash(JSON.stringify([status, unstaged, staged])),
+    fingerprint: workspaceFingerprint(workspace, status, unstaged, staged, until),
   };
 }
 
@@ -373,7 +383,7 @@ export async function workerTick(
     try {
       const renewed = { ...fresh, seenAt: Date.now() };
       writeRunnerGrant(data, renewed);
-      const row = claimLease(db, pending, renewed, Date.now());
+      const row = admitProject(db, data, () => claimLease(db, pending, renewed, Date.now()));
       if (!row) continue;
       if (await runClaim(db, row, data, root, options, renewed)) processed++;
       else console.warn(new Date().toISOString(), "WARNING", "Project result requires review");
