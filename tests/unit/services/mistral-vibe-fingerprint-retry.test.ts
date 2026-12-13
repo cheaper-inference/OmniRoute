@@ -129,7 +129,10 @@ async function withMistralCompatEnv<T>(
 }
 
 /** Real executor dispatch through the mistral fingerprint wiring. */
-async function executeMistralChat(connectionId: string): Promise<{ response: Response }> {
+async function executeMistralChat(connectionId: string): Promise<{
+  response: Response;
+  transformedBody?: unknown;
+}> {
   const executor = new DefaultExecutor("mistral");
   return (await executor.execute({
     model: "mistral-large-latest",
@@ -144,7 +147,7 @@ async function executeMistralChat(connectionId: string): Promise<{ response: Res
       connectionId,
       providerSpecificData: { baseUrl: "https://relay.example.com/v1" },
     },
-  })) as { response: Response };
+  })) as { response: Response; transformedBody?: unknown };
 }
 
 function recordedBody(index: number): Record<string, unknown> {
@@ -169,22 +172,44 @@ test.after(async () => {
 test("an upstream-rejected metadata is stripped on the retry without the orphaned x-affinity header", async () => {
   // Auto-learn on: the 400's "Unsupported parameter: metadata" is persisted to
   // the provider's blocklist, the field is stripped from the live body, and
-  // the recovery retries the same URL through serializeRetryBody.
+  // the recovery retries the same URL through serializeRetryBody. The body
+  // also declares a tool name over the mistral registry's 64-char
+  // toolNameMaxLength, so transformRequest attaches the request-scoped
+  // `_toolNameMap` ledger (wire alias -> original) non-enumerably on the live
+  // transformed body — the side channel the retry snapshot must preserve.
+  const OVER_LIMIT_TOOL_NAME = `read_file_from_disk${"x".repeat(48)}`;
   setParamFilterConfig("mistral", { block: [], allow: [], autoLearn: true });
   try {
     responseScript = [unsupportedMetadataResponse, chatCompletionResponse];
     stubAmbientFetch();
-
-    const result = await withMistralCompatEnv({}, () =>
-      executeMistralChat("conn-rejected-metadata")
-    );
+    const executor = new DefaultExecutor("mistral");
+    const result = (await withMistralCompatEnv({}, () =>
+      executor.execute({
+        model: "mistral-large-latest",
+        body: {
+          model: "mistral-large-latest",
+          messages: [{ role: "user", content: "hello" }],
+          tools: [
+            { type: "function", function: { name: OVER_LIMIT_TOOL_NAME, description: "read" } },
+          ],
+          stream: false,
+        },
+        stream: false,
+        credentials: {
+          apiKey: "relay-key",
+          connectionId: "conn-rejected-metadata",
+          providerSpecificData: { baseUrl: "https://relay.example.com/v1" },
+        },
+      })
+    )) as { response: Response; transformedBody?: unknown };
 
     assert.equal(result.response.status, 200, "the recovery retry must succeed");
     assert.equal(requests.length, 2, "exactly one strip-and-retry dispatch");
 
     // First attempt: the fingerprint injected the metadata block and mirrored
     // its session id in x-affinity.
-    const firstMetadata = recordedMetadata(0);
+    const firstBody = recordedBody(0);
+    const firstMetadata = firstBody.metadata as Record<string, unknown>;
     assert.ok(firstMetadata, "the first attempt carries the injected metadata");
     assert.equal(requests[0].headers["x-affinity"], firstMetadata.session_id);
 
@@ -194,6 +219,44 @@ test("an upstream-rejected metadata is stripped on the retry without the orphane
     // without a metadata block.
     assert.equal("metadata" in recordedBody(1), false);
     assert.equal("x-affinity" in requests[1].headers, false);
+
+    // The execute() result's body snapshot must follow the RETRY (the
+    // serializedBody update in serializeRetryBody), not the first attempt:
+    // with the CLI fingerprint active the wire is not the live JSON object,
+    // so the snapshot is a fresh parse of the retry wire string — which by
+    // construction can carry neither metadata nor any non-enumerable side
+    // channel. Without the update it would still be the first attempt's
+    // parse, metadata included.
+    const snapshot = result.transformedBody as Record<string, unknown>;
+    assert.equal(
+      "metadata" in snapshot,
+      false,
+      "the result snapshot must reflect the retry, not the first attempt"
+    );
+    assert.equal(snapshot.model, "mistral-large-latest");
+    assert.equal(
+      JSON.stringify(snapshot),
+      requests[1].body,
+      "the snapshot must equal a fresh parse of the retry wire string"
+    );
+
+    // The tool-name ledger: the over-limit wire alias was applied on the
+    // first attempt, and the snapshot — a FRESH PARSE — carries the same
+    // live Map instance re-attached by the fix (a JSON parse cannot produce
+    // a non-enumerable Map, so its presence on the snapshot proves the
+    // re-attach ran with the live transformedBody's map).
+    const firstWireTool = (firstBody.tools as Array<{ function?: { name?: string } }>)[0];
+    const wireAlias = firstWireTool?.function?.name;
+    assert.ok(wireAlias, "the tool declaration reached the wire");
+    assert.notEqual(wireAlias, OVER_LIMIT_TOOL_NAME, "the over-limit name was aliased");
+    const ledger = (snapshot as { _toolNameMap?: Map<string, string> })._toolNameMap;
+    assert.ok(ledger instanceof Map, "the fresh-parsed snapshot carries the re-attached ledger");
+    assert.equal(ledger.get(wireAlias), OVER_LIMIT_TOOL_NAME);
+    assert.equal(
+      Object.getOwnPropertyDescriptor(snapshot, "_toolNameMap")?.enumerable,
+      false,
+      "the ledger stays non-enumerable so it never re-serializes upstream"
+    );
   } finally {
     deleteParamFilterConfig("mistral");
   }
