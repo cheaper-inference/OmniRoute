@@ -2,7 +2,34 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b305",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b305-ad7384a8207a",
+    "candidateSha": "ad7384a8207ad14ddf35e2f30d52d8a0f7f53f01",
+    "baseSha": "9a00b7035317afc51eea6d4d127b18cb1256b639",
+    "treeSha": "d58f78297cc81effd429cf652ccd37dd35924810",
+    "prs": [
+      {
+        "n": 22801,
+        "head": "c395ec7530f22bf6f4842bcc60320faf02b82e5d",
+        "title": "fix(cli): keep the data directory when uninstall --full cannot read a client backup",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-13T21:47:02Z"
+      },
+      {
+        "n": 22800,
+        "head": "996c8fec1afe69bfbf52ecc18dddab34fe48849b",
+        "title": "fix(i18n): close the review follow-ups of the wrong-text detector (KEA-10562)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-13T21:48:07Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-13T21:57:12.941Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "9a00b7035317afc51eea6d4d127b18cb1256b639",
@@ -79,8 +106,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 304,
-    "ciRuns": 181,
+    "batchSeq": 305,
+    "ciRuns": 182,
     "landedPrs": 331,
     "landedBatches": 167,
     "redBatches": 19,
@@ -88,22 +115,6 @@
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-09T22:38:32.884Z",
-      "type": "batch-started",
-      "batchId": "b133",
-      "prs": [
-        22570
-      ],
-      "sha": "223f0f50384c08b62274271e84737772d3d4e846",
-      "detail": "1 PR(s) on 9eaaf067b1a4; window 9",
-      "labeledAt": {
-        "22570": "2026-12-09T22:32:13Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48422248563"
-    },
     {
       "at": "2026-12-09T23:00:13.215Z",
       "type": "checks-green",
@@ -2827,9 +2838,27 @@
       ],
       "sha": "9a00b7035317afc51eea6d4d127b18cb1256b639",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49166607371"
+    },
+    {
+      "at": "2026-12-13T21:57:16.003Z",
+      "type": "batch-started",
+      "batchId": "b305",
+      "prs": [
+        22801,
+        22800
+      ],
+      "sha": "ad7384a8207ad14ddf35e2f30d52d8a0f7f53f01",
+      "detail": "2 PR(s) on 9a00b7035317; window 9",
+      "labeledAt": {
+        "22800": "2026-12-13T21:48:07Z",
+        "22801": "2026-12-13T21:47:02Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49169197212"
     }
   ],
-  "updatedAt": "2026-12-13T21:32:48.050Z",
+  "updatedAt": "2026-12-13T21:57:17.665Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
