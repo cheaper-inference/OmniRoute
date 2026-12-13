@@ -13,7 +13,8 @@
     "cancelled": "අවලංගු කරන ලදී.",
     "jsonOpt": "JSON ලෙස ප්රතිදානය කරන්න",
     "yesOpt": "තහවුරු කිරීමේ විමසුම මඟ හරින්න",
-    "positiveIntegerRequired": "සීමාව ධන නිඛිලයක් විය යුතුය."
+    "positiveIntegerRequired": "සීමාව ධන නිඛිලයක් විය යුතුය.",
+    "starHint": "★ OmniRoute නොමිලේ. එය උදව් කළේ නම්, තරුවක් අන් අයට එය සොයා ගැනීමට උපකාර කරයි: {url}"
   },
   "setup": {
     "title": "OmniRoute පිහිටුවීම",
@@ -185,6 +186,18 @@
       "provider": "සපයන්නාගේ ID අනුව පෙරහන් කරන්න",
       "check": "නව ඉල්ලීමක් සඳහා කෝටාව තිබේදැයි පෙන්වන්න"
     },
+    "agy": {
+      "description": "දේශීයව පුරනය වී ඇති Antigravity CLI ගිණුම සඳහා කෝටාව පෙන්වන්න",
+      "json": "ස්වදේශීය කෝටා ප්‍රතිචාරය JSON ලෙස ලියන්න",
+      "error": {
+        "output": "Antigravity භාවිතය පෙළ සහ JSON සඳහා සහය දක්වයි. JSON සඳහා --output json භාවිතා කරන්න.",
+        "timeout_value": "Antigravity භාවිතය සඳහා මිලි තත්පර වලින් ධන --timeout අවශ්‍ය වේ.",
+        "not_found": "Antigravity CLI (agy) PATH හි හමු නොවීය. එය https://antigravity.google/docs/cli/tutorial හි ස්ථාපනය කරන්න",
+        "timeout": "ප්‍රති-ගුරුත්වාකර්ෂණ කෝටා සෙවීමේ කාලය නිමා විය.",
+        "execution": "agy භාවිතය ධාවනය කළ නොහැක. {message}",
+        "signal": "agy භාවිතය {signal} විසින් බාධා කරන ලදී."
+      }
+    },
     "logs": {
       "description": "ඉල්ලීම් ඇමතුම් ලොග් පෙන්වන්න",
       "limit": "ආපසු ලබාදිය යුතු ලොග් ඇතුළත් කිරීම් ගණන (පෙරනිමිය: 100)",
@@ -287,6 +300,7 @@
     "retentionOpt": "අවසන් උපස්ථ පිටපත් N පමණක් තබා ගන්න",
     "passphrasePrompt": "සංකේතන මුරවැකිය:",
     "noPassphrase": "සංකේතනය කළ උපස්ථයක් සඳහා මුරවැකියක් අවශ්ය වේ.",
+    "restoreDecryptFailed": "උපස්ථ {name} විකේතනය කළ නොහැක (වැරදි මුර-වැකිකඩ හෝ හානි වූ ගොනුව); කිසිවක් වෙනස් නොවීය.",
     "cloudFailed": "අවවාදයයි: ක්ලවුඩ් උඩුගත කිරීම අසාර්ථක විය. දේශීය උපස්ථ පිටපත සුරකින ලදී.",
     "cloudUploaded": "ක්ලවුඩ් උපස්ථ පිටපත උඩුගත කරන ලදී: {url}",
     "auto": {
@@ -939,7 +953,31 @@
   "radar": {
     "description": "දේශීය Radar නාමාවලි සංග්රහ පරීක්ෂා කර සමමුහුර්ත කරන්න",
     "status": "දේශීය Radar සැකසුම් සහ සංග්රහ හැඹිලියේ තත්ත්වය පෙන්වන්න",
-    "sync": "දේශීය සේවාදායකය හරහා නාමාවලිය, යොමු කිරීම්, දීමනා සහ Intel සමමුහුර්ත කරන්න"
+    "sync": "දේශීය සේවාදායකය හරහා නාමාවලිය, යොමු කිරීම්, දීමනා සහ Intel සමමුහුර්ත කරන්න",
+    "star": {
+      "description": "GitHub සමඟ අගුළු හරින්න",
+      "statusOption": "දේශීය රේඩාර් තරු තත්ත්වය පෙන්වන්න",
+      "forgetOption": "සුරකින ලද රේඩාර් තරු අවසරය ඉවත් කරන්න",
+      "recheckOption": "සුරකින ලද GitHub පිවිසුම භාවිතයෙන් තරුව සඳහා පරීක්ෂා කරන්න",
+      "jsonOption": "ප්රතිඵලය JSON ලෙස මුද්රණය කරන්න",
+      "prompt": "GitHub සමඟ අගුළු හරින්න. {verificationUri} හිදී {userCode} ඇතුලත් කරන්න.",
+      "unlocked": "@{login} ලෙස අගුලු හරින ලදී. තරුවට ස්තූතියි.",
+      "unlockedStatus": "රේඩාර් අගුලු හැර ඇත.",
+      "locked": "රේඩාර් අගුලු දමා ඇත. එය අගුලු හැරීමට omniroute රේඩාර් තරුව ධාවනය කරන්න.",
+      "announced": "රේඩාර් සඳහා {enforceAfter} වෙතින් GitHub තරුවක් අවශ්‍ය වේ.",
+      "notRequired": "රේඩාර් සඳහා දැනට GitHub තරුවක් අවශ්‍ය නොවේ.",
+      "forgotten": "රේඩාර් තරු අවසරය ඉවත් කර ඇත.",
+      "not_starred": "අපට තවමත් ඔබේ තරුව සොයා ගැනීමට නොහැකි විය. ගබඩාව තරු කරන්න, ඉන්පසු නැවත පරීක්ෂා කරන්න.",
+      "recheckHint": "https://github.com/cheaper-inference/OmniRoute, වෙත පිවිස පසුව omniroute radar star --recheck ධාවනය කරන්න.",
+      "expired": "GitHub අවසරය කල් ඉකුත් විය. විධානය නැවත ක්‍රියාත්මක කරන්න.",
+      "denied": "GitHub අවසරය ප්‍රතික්ෂේප කරන ලදී.",
+      "tryLater": "රේඩාර් තරු සත්‍යාපනය තාවකාලිකව නොමැත. පසුව නැවත උත්සාහ කරන්න.",
+      "tokenInvalid": "omniroute රේඩාර් තරුව සමඟින් GitHub නැවත අවසර දෙන්න.",
+      "notConfigured": "GitHub පිවිසුම දේශීය සේවාදායකයේ වින්‍යාස කර නොමැත.",
+      "loginRequired": "GitHub අනුමත කිරීමට omniroute රේඩාර් තරුව ධාවනය කරන්න.",
+      "conflictingOptions": "--status, --forget, හෝ --recheck වලින් එකක් පමණක් තෝරන්න.",
+      "error": "රේඩාර් තරු අගුළු හැරීම සම්පූර්ණ කළ නොහැකි විය."
+    }
   },
   "resilience": {
     "description": "ඔරොත්තු දීමේ යාන්ත්රණ පරීක්ෂා කර කළමනාකරණය කරන්න",
@@ -973,7 +1011,8 @@
       "description": "ඔරොත්තු දීමේ වින්යාසය කළමනාකරණය කරන්න",
       "threshold": "අසාර්ථකත්ව සීමාව",
       "resetTimeout": "යළි පිහිටුවීමේ කල් ඉකුත්වීම ms වලින්",
-      "baseCooldown": "මූලික සිසිලන කාලය ms වලින්"
+      "baseCooldown": "මූලික සිසිලන කාලය ms වලින්",
+      "p2cLatencyWeight": "p2c ප්‍රමාද බර, 0 (ඕෆ්) සිට 20 දක්වා"
     }
   },
   "nodes": {
@@ -1198,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "OmniRoute කන්ටේනරයක ධාවනය වන විට සහ ධාරකයෙන් ඉලක්කය සවි කර නොමැති විට පවා වින්‍යාසය ලියන්න.",
+      "unknownTool": "නොදන්නා මෙවලම: {tool}. සහාය දක්වන: {tools}.",
+      "unreadable": "{path}: {reason} කියවිය නොහැකි විය . කිසිවක් වෙනස් කළේ නැත. ගොනුව නිවැරදි කරන්න හෝ අතින් එය සංස්කරණය කරන්න.",
+      "failed": "සේවාදායක වින්‍යාසය යාවත්කාලීන කළ නොහැක: {reason}"
+    },
     "contexts": {
       "description": "සේවාදායක සන්දර්භ/පැතිකඩ කළමනාකරණය කරන්න (එක් කරන්න, භාවිත කරන්න, ලැයිස්තුගත කරන්න, පෙන්වන්න, ඉවත් කරන්න, නැවත නම් කරන්න, නිර්යාත කරන්න, ආයාත කරන්න)"
+    },
+    "disconnect": {
+      "description": "OmniRoute ධාවනයකින් තොරව සේවාලාභියෙකු නැවත එහි සැපයුම්කරු වෙත යොමු කරන්න (Claude Code, Codex)",
+      "alreadyDisconnected": "{tool} OmniRoute හා සම්බන්ධ නොවේ. වෙනස් කිරීමට කිසිවක් නැත.",
+      "done": "OmniRoute වෙතින් {tool} විසන්ධි විය. යාවත්කාලීන: {files}",
+      "noBaseline": "OmniRoute පෙර උපස්ථයක් සොයා නොගත් නිසා OmniRoute සැකසුම් ප්‍රතිසාධනය කරනවා වෙනුවට ඉවත් කරන ලදී.",
+      "direct": "{tool} දැන් ඔබේම පුරනය වීම හෝ සපයන්නාගේ යතුර කෙලින්ම භාවිතා කරයි. එහි ඉල්ලීම් OmniRoute හි අයවැය, ප්‍රධාන ප්‍රතිපත්ති සහ ඉල්ලීම් ලොග් මඟහරින අතර, ඔබේ සැපයුම්කරුගේ ගිණුමට බිල් කරනු ලැබේ.",
+      "reconnectHint": "ආපසු මාරු වීමට, ධාවනය කරන්න: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "CLI දර්ශන භාෂාව කළමනාකරණය කරන්න",
@@ -1213,6 +1266,14 @@
       "unknown": "නොදන්නා භාෂා කේතය: {code}. ලබා ගත හැකි කේත බැලීමට 'omniroute config lang list' ධාවනය කරන්න.",
       "alreadySet": "භාෂාව දැනටමත් {code} ලෙස සකසා ඇත.",
       "envHint": "ඉඟිය: ඔබගේ පරිසරය තුළ OMNIROUTE_LANG={code} ලෙසද සැකසිය හැක."
+    },
+    "reconnect": {
+      "description": "සේවාලාභියෙකු සම්බන්ධ වූ විට සුරැකි සැකසුම් සමඟින් OmniRoute වෙත ආපසු යොමු කරන්න ( OmniRoute සමඟ ක්‍රියා කිරීම නතර කර ඇත)",
+      "alreadyConnected": "{tool} දැනටමත් OmniRoute වෙත සම්බන්ධ වී ඇත. වෙනස් කිරීමට කිසිවක් නැත.",
+      "noSnapshot": "OmniRoute වෙත සම්බන්ධිත {tool} හි උපස්ථයක් හමු නොවීය. එය නැවත උපකරණ පුවරුවෙන් (CLI කේතය) හෝ සමඟ සම්බන්ධ කරන්න: omniroute config set {toolId}",
+      "done": "{createdAt} හි සුරැකි සැකසුම් සමඟ {tool} OmniRoute වෙත නැවත සම්බන්ධ කරන ලදී. යාවත්කාලීන: {files}",
+      "missingKey": "{tool} සඳහා සුරකින ලද OmniRoute යතුරක් හමු නොවීය. එය භාවිතා කිරීමට පෙර ඔබේ OmniRoute API යතුරට OPENAI_API_KEY සකසන්න.",
+      "startHint": "සේවාලාභියා භාවිතා කිරීමට පෙර OmniRoute ආරම්භ කරන්න: ද්වාරය වෙත ළඟා වන තෙක් එහි ඉල්ලීම් අසාර්ථක වේ."
     }
   },
   "completion": {
@@ -1260,7 +1321,15 @@
     "repair": "ධාවනකාල නාමාවලියේ ස්වදේශීය පරායත්තතා නැවත ස්ථාපනය කරන්න",
     "repair_force": "වලංගු වුවද බලහත්කාරයෙන් නැවත ස්ථාපනය කරන්න",
     "clean": "ධාවනකාල නාමාවලිය ඉවත් කරන්න (තැටි ඉඩ නිදහස් කරයි)",
-    "clean_yes": "තහවුරු කිරීම මඟ හරින්න"
+    "clean_yes": "තහවුරු කිරීම මඟ හරින්න",
+    "agy": {
+      "description": "ස්ථාපිත Antigravity CLI එහි නිල යාවත්කාලීනය භාවිතයෙන් යාවත්කාලීන කරන්න",
+      "error": {
+        "not_found": "Antigravity CLI (agy) PATH හි හමු නොවීය. මුලින්ම එය ස්ථාපනය කරන්න: https://antigravity.google/docs/cli/tutorial",
+        "execution": "agy යාවත්කාලීන ධාවනය කළ නොහැක: {message}",
+        "signal": "agy යාවත්කාලීන කිරීම {signal} විසින් බාධා කරන ලදී."
+      }
+    }
   },
   "repl": {
     "description": "LLM සමඟ අන්තර්ක්රියාකාරී බහු-වාර REPL",
@@ -1280,10 +1349,12 @@
     "scaffold": "නව ප්ලගිනයක් සඳහා මූලික සැකිල්ලක් සාදන්න"
   },
   "launch": {
-    "description": "OmniRoute වෙත යොමු කළ Claude Code දියත් කරන්න (දේශීය හෝ දුරස්ථ, --profile සමඟ)",
+    "description": "OmniRoute වෙත යොමු කළ AI කේතකරණ මෙවලමක් දියත් කරන්න: omniroute launch <tool> (මෙවලමක් නම් කර නොමැති විට Claude Code)",
     "token": "Claude සේවාලාභියා යැවිය යුතු ටෝකනය (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "{port} හි OmniRoute වෙත ළඟා විය නොහැක. එය 'omniroute serve' සමඟ ආරම්භ කරන්න.",
-    "notFound": "PATH තුළ 'claude' CLI හමු නොවීය."
+    "notFound": "PATH තුළ 'claude' CLI හමු නොවීය.",
+    "toolsHelp": "කේතීකරණ මෙවලමක් දියත් කරන්න (ද්වාරය ස්වයංක්‍රීයව ආරම්භ කරයි, ඔබේ සම්බන්ධිත සැපයුම්කරුවන්ගෙන් ආකෘති ලැයිස්තුව):\n  omniroute දියත් <tool> [විකල්ප] [-- toolArgs...]\n  omniroute දියත් --list ලැයිස්තුව දියත් කළ හැකි මෙවලම්\n  මෙවලම් දියත් කිරීමක් සඳහා omniroute දියත් <tool> --help විකල්ප (--model, --all-models, ...)\n\nමෙවලම් නාමයක් නොමැතිව, දියත් කිරීම ක්ලෝඩ් කේතය ඉහත විකල්ප සමඟ ආරම්භ කරයි (අත් හරින ලදි).",
+    "gatewayDescription": "omniroute දියත් කිරීම ආරම්භ කළ ද්වාරය පරීක්ෂා කරන්න හෝ පාලනය කරන්න"
   },
   "run": {
     "description": "OmniRoute හරහා සහාය දක්වන CLI ඉලක්කයක් දියත් කරන්න"

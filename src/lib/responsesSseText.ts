@@ -1,4 +1,5 @@
 import { IN_PLACE_METADATA_KEYS } from "./sseMetadataKeys";
+import type { EnvelopeLocation } from "./sseTextTransform";
 import { escapePathSegment, type FieldCategory } from "./sseTextFields";
 
 type JsonObject = Record<string, unknown>;
@@ -21,7 +22,13 @@ export interface ResponsesSseTextOptions {
    * Category of a non-payload string by its key (`null` = protocol metadata, left as is).
    * Without it, non-payload strings are not redacted.
    */
-  classify?: (key: string) => FieldCategory | null;
+  classify?: (key: string, parentKey?: string, location?: EnvelopeLocation) => FieldCategory | null;
+  isMetadataSubtree?: (key: string, location: EnvelopeLocation) => boolean;
+  nextEnvelopeLocation?: (
+    location: EnvelopeLocation,
+    key: string,
+    isArray: boolean
+  ) => EnvelopeLocation;
   /**
    * Windowed redaction, in place, for the metadata keys that can carry a credential, keyed by
    * path, so a value split across frames still redacts. Absent, those keys are masked per frame.
@@ -109,7 +116,10 @@ class ResponsesLaneRouter {
     // Item-scoped metadata keeps a window per item: the learned identity is stable whether a
     // later event names the item by item_id or by output_index.
     const identity = this.identities.get(this.identityKeys(event)[0] ?? "");
-    this.redactMetadata(event, identity === undefined ? "" : `item/${escapePathSegment(String(identity))}`);
+    this.redactMetadata(
+      event,
+      identity === undefined ? "" : `item/${escapePathSegment(String(identity))}`
+    );
     this.payload = [];
     return flushed;
   }
@@ -258,34 +268,43 @@ class ResponsesLaneRouter {
    * results, annotations, instructions…), as a standalone value. A metadata key skips a
    * string value only; any object or array under it is still walked.
    */
-  private redactMetadata(value: unknown, path = "", inMetadata = false): void {
+  private redactMetadata(
+    value: unknown,
+    path = "",
+    inMetadata = false,
+    parentKey = "",
+    location: EnvelopeLocation = "root"
+  ): void {
     const classify = this.options.classify;
     if (!classify || !value || typeof value !== "object") return;
     const obj = value as JsonObject;
+    const isArray = Array.isArray(value);
     for (const key of Object.keys(obj)) {
       if (RESPONSES_OPAQUE_KEYS.has(key) || this.isPayload(obj, key)) continue;
       const field = obj[key];
       const childPath = path ? `${path}/${escapePathSegment(key)}` : escapePathSegment(key);
       const metadata = inMetadata || IN_PLACE_METADATA_KEYS.has(key);
-      if (typeof field !== "string") this.redactMetadata(field, childPath, metadata);
-      else if (metadata && this.options.metadata) this.options.metadata(obj, key, childPath);
-      else obj[key] = this.redactMetadataString(field, key, metadata, classify);
-    }
-  }
+      if (typeof field === "string") {
+        if (metadata && this.options.metadata) this.options.metadata(obj, key, childPath);
+        else if (
+          classify(key, parentKey, location) !== null ||
+          (metadata && IN_PLACE_METADATA_KEYS.has(key))
+        ) {
+          obj[key] = this.processor(field, "content", false, "responses:snapshot", true);
+        }
+        continue;
+      }
 
-  /**
-   * Without a metadata window a string is masked in place, except a label `classify` excludes
-   * (provider, model, id), which passes through untouched as it did before the window existed.
-   */
-  private redactMetadataString(
-    field: string,
-    key: string,
-    metadata: boolean,
-    classify: (key: string) => FieldCategory | null
-  ): string {
-    if (classify(key) !== null || (metadata && IN_PLACE_METADATA_KEYS.has(key)))
-      return this.processor(field, "content", false, "responses:snapshot", true);
-    return field;
+      const metering = this.options.isMetadataSubtree?.(key, location);
+      if (metering && (!this.options.metadata || (!metadata && key !== "usage"))) continue;
+      this.redactMetadata(
+        field,
+        childPath,
+        metadata || Boolean(metering),
+        isArray ? parentKey : key,
+        this.options.nextEnvelopeLocation?.(location, key, isArray) ?? "payload"
+      );
+    }
   }
 
   private isPayload(holder: JsonObject, key: string): boolean {

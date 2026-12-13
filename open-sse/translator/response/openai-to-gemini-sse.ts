@@ -27,7 +27,14 @@
  * Ported from upstream decolua/9router#225 by @SteelMorgan.
  */
 
-import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
+import { buildErrorBody, sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
+import {
+  chargeRetained,
+  isRetainedBudgetExceeded,
+  RETAINED_BUDGET_EXCEEDED_MESSAGE,
+} from "../../utils/streamRetainedBudget.ts";
+import { getReadableReasoningValue } from "../../utils/reasoningFields.ts";
+import { resolveStreamErrorFrameStatus } from "../../utils/streamErrorFormat.ts";
 import {
   buildGeminiUsageMetadata,
   convertChunkWithUsage,
@@ -42,6 +49,8 @@ export const OPENAI_TO_GEMINI_FINISH_REASON: Record<string, string> = {
   length: "MAX_TOKENS",
   tool_calls: "STOP",
   content_filter: "SAFETY",
+  // The stream pipeline's own failure marker: a failed turn is not a clean STOP.
+  error: "OTHER",
 };
 
 interface OpenAIToolCallDelta {
@@ -67,6 +76,32 @@ interface OpenAIStreamChunk {
   choices?: OpenAIChoice[];
   usage?: OpenAIUsage | null;
   model?: string;
+  error?: { message?: unknown; code?: unknown } | null;
+}
+
+/** Google RPC status names for the HTTP codes an in-band error frame carries. */
+const RPC_STATUS_BY_CODE: Record<number, string> = {
+  400: "INVALID_ARGUMENT",
+  401: "UNAUTHENTICATED",
+  403: "PERMISSION_DENIED",
+  404: "NOT_FOUND",
+  429: "RESOURCE_EXHAUSTED",
+  500: "INTERNAL",
+  503: "UNAVAILABLE",
+  504: "DEADLINE_EXCEEDED",
+};
+
+/** An in-band OpenAI error frame as the Google RPC error body a Gemini SDK reads. */
+function openAIErrorToGeminiError(error: NonNullable<OpenAIStreamChunk["error"]>) {
+  // The pipeline writes textual codes ("rate_limit_exceeded"), not only numeric ones.
+  const httpCode = resolveStreamErrorFrameStatus(error);
+  return {
+    error: {
+      code: httpCode,
+      message: sanitizeErrorMessage(error.message) || "Upstream failure",
+      status: RPC_STATUS_BY_CODE[httpCode] ?? (httpCode >= 500 ? "UNAVAILABLE" : "UNKNOWN"),
+    },
+  };
 }
 
 interface GeminiFunctionCall {
@@ -119,6 +154,8 @@ interface GeminiCandidate {
   finishReason?: string;
 }
 
+type GeminiErrorChunk = ReturnType<typeof openAIErrorToGeminiError> & { usageMetadata?: undefined };
+
 interface GeminiStreamChunk {
   candidates: GeminiCandidate[];
   usageMetadata?: GeminiUsageMetadata;
@@ -137,7 +174,9 @@ export function openAIChunkToGeminiChunk(
   parsed: OpenAIStreamChunk,
   fallbackModel: string,
   state?: GeminiToolCallState
-): GeminiStreamChunk | null {
+): GeminiStreamChunk | GeminiErrorChunk | null {
+  if (parsed.error && typeof parsed.error === "object")
+    return openAIErrorToGeminiError(parsed.error);
   const choice = parsed.choices?.[0];
   if (!choice) {
     // Transport heartbeat (`choices: []`, no usage): forward an empty Gemini chunk so a client
@@ -151,8 +190,10 @@ export function openAIChunkToGeminiChunk(
   const delta: OpenAIChoiceDelta = choice.delta || {};
 
   const parts: GeminiPart[] = [];
-  if (delta.reasoning_content) {
-    parts.push({ text: String(delta.reasoning_content), thought: true });
+  // `reasoning` is the OpenRouter/Groq name; reasoning_content wins, and a non-string is skipped.
+  const reasoningText = getReadableReasoningValue(delta);
+  if (reasoningText) {
+    parts.push({ text: reasoningText, thought: true });
   }
   if (delta.content) {
     parts.push({ text: String(delta.content) });
@@ -167,6 +208,8 @@ export function openAIChunkToGeminiChunk(
       const idx = resolveToolCallIndex(accum, tc);
       const entry = (accum[idx] ??= { id: "", name: "", arguments: "" });
       if (tc.id) entry.id = tc.id;
+      const grown = (tc.function?.name?.length ?? 0) + (tc.function?.arguments?.length ?? 0);
+      if (!chargeRetained(state, grown)) continue;
       if (tc.function?.name) entry.name += tc.function.name;
       if (tc.function?.arguments) entry.arguments += tc.function.arguments;
     }
@@ -237,6 +280,13 @@ export function transformOpenAISSEToGeminiSSE(upstreamResponse: Response, model:
 
   // Per-stream tool-call accumulator (shared across transform + flush).
   const toolCallState: GeminiToolCallState = {};
+  const budgetErrorFrame = () => {
+    const errorBody = buildErrorBody(502, RETAINED_BUDGET_EXCEEDED_MESSAGE, undefined, {
+      type: "server_error",
+      code: "invalid_sse_payload",
+    });
+    return encoder.encode("data: " + JSON.stringify(errorBody) + "\r\n\r\n");
+  };
 
   const transform = new TransformStream<Uint8Array, Uint8Array>({
     transform(chunk, controller) {
@@ -268,6 +318,12 @@ export function transformOpenAISSEToGeminiSSE(upstreamResponse: Response, model:
           toolCallState,
           openAIChunkToGeminiChunk
         );
+        if (isRetainedBudgetExceeded(toolCallState)) {
+          // One error frame, then end the stream (terminate also cancels the upstream body).
+          controller.enqueue(budgetErrorFrame());
+          controller.terminate();
+          return;
+        }
         if (!geminiChunk) continue;
 
         controller.enqueue(encoder.encode("data: " + JSON.stringify(geminiChunk) + "\r\n\r\n"));
@@ -293,6 +349,7 @@ export function transformOpenAISSEToGeminiSSE(upstreamResponse: Response, model:
         toolCallState,
         openAIChunkToGeminiChunk
       );
+      if (isRetainedBudgetExceeded(toolCallState)) return controller.enqueue(budgetErrorFrame());
       if (!geminiChunk) return;
       controller.enqueue(encoder.encode("data: " + JSON.stringify(geminiChunk) + "\r\n\r\n"));
     },
@@ -394,8 +451,9 @@ export async function convertOpenAIResponseToGemini(
   const { message, finish_reason } = choice;
 
   const parts: GeminiPart[] = [];
-  if (message.reasoning_content) {
-    parts.push({ text: String(message.reasoning_content), thought: true });
+  const reasoningText = getReadableReasoningValue(message);
+  if (reasoningText) {
+    parts.push({ text: reasoningText, thought: true });
   }
   // Text content — only emit a text part when there is actual text, so a
   // pure tool-call response isn't padded with an empty-string part.

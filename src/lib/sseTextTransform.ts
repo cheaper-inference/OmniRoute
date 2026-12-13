@@ -78,6 +78,57 @@ export const METADATA_KEYS = new Set([
   "p",
 ]);
 
+/**
+ * Envelope traversal context relative to the JSON SSE event root:
+ * - `"root"`: top-level SSE JSON event object (or elements of a root JSON array).
+ * - `"message"` | `"response"` | `"x_groq"`: direct top-level envelope containers that
+ *   legitimately own a metering `usage` object (Claude `message_start.message`, Responses
+ *   `response.completed.response`, Groq `x_groq`).
+ * - `"payload"`: anywhere deeper (e.g. `choices[]`, Claude `content_block.input`,
+ *   Gemini `candidates[].content.parts[].functionCall.args`, tool outputs, user data).
+ */
+export type EnvelopeLocation = "root" | "message" | "response" | "x_groq" | "payload";
+
+const ENVELOPE_USAGE_CONTAINERS = new Set<EnvelopeLocation>(["message", "response", "x_groq"]);
+
+/** Advance envelope location when stepping from `location` into property `key`. */
+export function nextEnvelopeLocation(
+  location: EnvelopeLocation,
+  key: string,
+  isArray = false
+): EnvelopeLocation {
+  if (isArray) return location;
+  if (location === "root" && (key === "message" || key === "response" || key === "x_groq")) {
+    return key;
+  }
+  return "payload";
+}
+
+/**
+ * True when an object/array property at `location` is a real envelope metering/telemetry
+ * subtree rather than model-generated or tool-input payload (#22303).
+ *
+ * Scoped strictly by path from the event root so nested tool inputs (e.g.
+ * `tool_use.input.usage_evidence`, `tool_use.input.message.usage`) stay traversed and
+ * redacted while envelope `usage` / `usageMetadata` / `timings` / `usage_evidence`
+ * subtrees are never buffered into `delta.content`.
+ */
+export function isMetadataSubtree(key: string, location: EnvelopeLocation = "payload"): boolean {
+  if (location === "root") {
+    return (
+      key === "usage" ||
+      key === "usageMetadata" ||
+      key === "timings" ||
+      key === "usage_evidence" ||
+      key === "usageEvidence"
+    );
+  }
+  if (ENVELOPE_USAGE_CONTAINERS.has(location)) {
+    return key === "usage" || key === "usage_evidence" || key === "usageEvidence";
+  }
+  return false;
+}
+
 // Anthropic Messages SSE frames. Their streamed text lives at fixed paths (block text,
 // thinking summary, tool-input JSON) and only those paths enter the rolling buffers. The
 // generic walker buffered every unknown string as content and spliced it into the next
@@ -136,10 +187,14 @@ function redactClaudeFrameStrings(
   obj: any,
   streamed: ClaudeStreamedPath[],
   redact: (holder: any, key: string, path: string, metadata: boolean) => void,
+  hasMetadataWindow: boolean,
   path = "",
-  inMetadata = false
+  inMetadata = false,
+  parentKey = "",
+  location: EnvelopeLocation = "root"
 ): void {
   if (!obj || typeof obj !== "object" || obj.type === "redacted_thinking") return;
+  const isArray = Array.isArray(obj);
   for (const key of Object.keys(obj)) {
     if (CLAUDE_OPAQUE_KEYS.has(key)) continue;
     if (streamed.some((entry) => entry.holder === obj && entry.field === key)) continue;
@@ -147,9 +202,22 @@ function redactClaudeFrameStrings(
     // Only the keys that can carry a credential take the window. Other metadata (id, signature,
     // request_id) passes through verbatim: holding it would delay a protocol field.
     const metadata = inMetadata || IN_PLACE_METADATA_KEYS.has(key);
-    if (typeof obj[key] !== "string")
-      redactClaudeFrameStrings(obj[key], streamed, redact, childPath, metadata);
-    else if (metadata || classifyField(key) !== null) redact(obj, key, childPath, metadata);
+    if (typeof obj[key] !== "string") {
+      const metering = isMetadataSubtree(key, location);
+      if (metering && (!hasMetadataWindow || (!metadata && key !== "usage"))) continue;
+      redactClaudeFrameStrings(
+        obj[key],
+        streamed,
+        redact,
+        hasMetadataWindow,
+        childPath,
+        metadata || metering,
+        isArray ? parentKey : key,
+        nextEnvelopeLocation(location, key, isArray)
+      );
+    } else if (metadata || classifyField(key, parentKey, location) !== null) {
+      redact(obj, key, childPath, metadata);
+    }
   }
 }
 
@@ -173,7 +241,11 @@ export function isResponsesToolArgsDelta(json: any): boolean {
  * "content" — this keeps non-standard/unrecognized stream shapes (arbitrary JSON keys that
  * match none of the known provider formats) from silently losing their text.
  */
-export function classifyField(key: string, parentKey = ""): FieldCategory | null {
+export function classifyField(
+  key: string,
+  parentKey = "",
+  location: EnvelopeLocation = "payload"
+): FieldCategory | null {
   if (FIXED_CATEGORY_MAP[key]) {
     return FIXED_CATEGORY_MAP[key];
   }
@@ -182,6 +254,12 @@ export function classifyField(key: string, parentKey = ""): FieldCategory | null
   }
   if (key === "data" && parentKey === "reasoning_details") {
     return null; // Opaque encrypted reasoning payload — pass through untouched.
+  }
+  if (
+    key === "usage_provenance" &&
+    (location === "root" || ENVELOPE_USAGE_CONTAINERS.has(location))
+  ) {
+    return null;
   }
   if (METADATA_KEYS.has(key)) {
     return null;
@@ -292,8 +370,10 @@ type SanitizeDeps = {
     key: string,
     childPath: string,
     parentKey: string,
-    compositeKey: string
+    compositeKey: string,
+    location: EnvelopeLocation
   ) => void;
+  hasMetadataWindow: boolean;
 };
 
 type SanitizeDescend = (
@@ -302,7 +382,8 @@ type SanitizeDescend = (
   currentToolIdx: number,
   parentKey: string,
   inMetadata: boolean,
-  path: string
+  path: string,
+  location: EnvelopeLocation
 ) => void;
 
 /** Metadata subtree: strings take the path-keyed window, objects keep descending. */
@@ -315,11 +396,24 @@ function sanitizeMetadataChild(
   compositeKey: string,
   choiceIdx: number,
   toolIdx: number,
+  isArray: boolean,
+  location: EnvelopeLocation,
   descend: SanitizeDescend
 ): void {
   const value = obj[key];
-  if (typeof value === "string") deps.redact(obj, key, childPath, parentKey, compositeKey);
-  else if (typeof value === "object") descend(value, choiceIdx, toolIdx, key, true, childPath);
+  if (typeof value === "string")
+    deps.redact(obj, key, childPath, parentKey, compositeKey, location);
+  else if (typeof value === "object") {
+    descend(
+      value,
+      choiceIdx,
+      toolIdx,
+      isArray ? parentKey : key,
+      true,
+      childPath,
+      nextEnvelopeLocation(location, key, isArray)
+    );
+  }
 }
 
 /**
@@ -342,18 +436,20 @@ function sanitizeAnswerString(
   key: string,
   parentKey: string,
   childPath: string,
-  compositeKey: string
+  compositeKey: string,
+  location: EnvelopeLocation
 ): boolean {
   const value = obj[key];
   const field =
     key === "delta" && obj === deps.root && isResponsesToolArgsDelta(deps.root)
       ? "toolArgs"
-      : classifyField(key, parentKey);
+      : classifyField(key, parentKey, location);
   if (field === null) {
     // A metadata key normally passes through untouched, but the usage provenance and cost
     // keys can carry a credential. They take their own window, keyed by path, so a value
     // split across frames still redacts without joining the reply.
-    if (IN_PLACE_METADATA_KEYS.has(key)) deps.redact(obj, key, childPath, parentKey, compositeKey);
+    if (IN_PLACE_METADATA_KEYS.has(key))
+      deps.redact(obj, key, childPath, parentKey, compositeKey, location);
     return false;
   }
   const fieldName = answerFieldAlias(deps.root, key);
@@ -387,14 +483,24 @@ function descendAnswerChild(
   choiceIdx: number,
   toolIdx: number,
   isArray: boolean,
+  location: EnvelopeLocation,
+  hasMetadataWindow: boolean,
   descend: SanitizeDescend
 ): void {
-  const opaque = key === "data" && parentKey === "reasoning_details";
-  if (!opaque && IN_PLACE_METADATA_KEYS.has(key)) {
-    descend(obj[key], choiceIdx, toolIdx, key, true, childPath);
-    return;
-  }
-  descend(obj[key], choiceIdx, toolIdx, isArray ? parentKey : key, false, childPath);
+  const metadata = IN_PLACE_METADATA_KEYS.has(key);
+  const metering = isMetadataSubtree(key, location);
+  // Metering must never enter the answer lane. The optional credential window
+  // can redact supported metadata in place without changing the PII path.
+  if (metering && (!hasMetadataWindow || (!metadata && key !== "usage"))) return;
+  descend(
+    obj[key],
+    choiceIdx,
+    toolIdx,
+    isArray ? parentKey : key,
+    metadata || metering,
+    childPath,
+    nextEnvelopeLocation(location, key, isArray)
+  );
 }
 
 /**
@@ -445,6 +551,8 @@ export function createSseTextTransform(
     processToolArgs: opts?.processToolArgs,
     release: opts?.releaseResponsesLane,
     classify: classifyField,
+    isMetadataSubtree,
+    nextEnvelopeLocation,
     metadata: hold
       ? (holder, key, path) => hold.redact(holder, key, path, frame.json!, frame)
       : undefined,
@@ -566,11 +674,15 @@ export function createSseTextTransform(
             key: string,
             childPath: string,
             parentKey: string,
-            compositeKey: string
+            compositeKey: string,
+            location: EnvelopeLocation
           ): void => {
             metadataTouched = true;
             if (hold) hold.redact(holder, key, childPath, json, frame);
-            else if (IN_PLACE_METADATA_KEYS.has(key) || classifyField(key, parentKey) !== null)
+            else if (
+              IN_PLACE_METADATA_KEYS.has(key) ||
+              classifyField(key, parentKey, location) !== null
+            )
               holder[key] = processor(holder[key], "content", false, compositeKey, true);
           };
 
@@ -580,7 +692,8 @@ export function createSseTextTransform(
             currentToolIdx = 0,
             parentKey = "",
             inMetadata = false,
-            path = ""
+            path = "",
+            location: EnvelopeLocation = "root"
           ) => {
             if (!obj || typeof obj !== "object") return;
             if (isOpaqueReasoningDetail(obj, parentKey)) return;
@@ -601,6 +714,7 @@ export function createSseTextTransform(
               isSnapshot,
               processToolArgs: opts?.processToolArgs === true,
               redact: redactMetadataString,
+              hasMetadataWindow: Boolean(hold),
             };
 
             for (const key of Object.keys(obj)) {
@@ -617,12 +731,16 @@ export function createSseTextTransform(
                   compositeKey,
                   choiceIdx,
                   toolIdx,
+                  isArray,
+                  location,
                   sanitizeObject
                 );
                 continue;
               }
               if (typeof obj[key] === "string") {
-                if (sanitizeAnswerString(deps, obj, key, parentKey, childPath, compositeKey))
+                if (
+                  sanitizeAnswerString(deps, obj, key, parentKey, childPath, compositeKey, location)
+                )
                   matched = true;
               } else if (typeof obj[key] === "object") {
                 descendAnswerChild(
@@ -633,6 +751,8 @@ export function createSseTextTransform(
                   choiceIdx,
                   toolIdx,
                   isArray,
+                  location,
+                  deps.hasMetadataWindow,
                   sanitizeObject
                 );
               }
@@ -666,9 +786,11 @@ export function createSseTextTransform(
               json,
               streamed,
               (holder, key, childPath, metadata) => {
-                if (metadata) redactMetadataString(holder, key, childPath, "", compositeKey);
+                if (metadata)
+                  redactMetadataString(holder, key, childPath, "", compositeKey, "payload");
                 else holder[key] = processor(holder[key], "content", false, compositeKey, true);
               },
+              Boolean(hold),
               typeof json.index === "number" ? `block/${json.index}` : ""
             );
             return touched;
