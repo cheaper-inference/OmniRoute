@@ -3,9 +3,9 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b304",
+    "batchId": "b304-r1",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b304-9a00b7035317",
+    "candidateRef": "omni-queue/release-v3.8.56/b304-r1-9a00b7035317",
     "candidateSha": "9a00b7035317afc51eea6d4d127b18cb1256b639",
     "baseSha": "a81becaaddde374d56e5a65bbd4383c30a57a8d3",
     "treeSha": "533b27fb632edbfb9aa36d83c513748c728448e8",
@@ -19,8 +19,8 @@
       }
     ],
     "stage": "testing",
-    "startedAt": "2026-12-13T20:28:09.644Z",
-    "attempts": 0,
+    "startedAt": "2026-12-13T21:10:15.993Z",
+    "attempts": 1,
     "bisect": null,
     "stackBase": "7ee32f198c8c5ace2530564f9adcc6bad2e2a41d",
     "chainPrs": [
@@ -31,7 +31,8 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-13T20:10:31Z"
       }
-    ]
+    ],
+    "timedOutRuns": 1
   },
   "baseChecks": [
     {
@@ -110,40 +111,14 @@
   },
   "counters": {
     "batchSeq": 304,
-    "ciRuns": 180,
+    "ciRuns": 181,
     "landedPrs": 330,
     "landedBatches": 166,
-    "redBatches": 18,
+    "redBatches": 19,
     "bisections": 3,
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-09T19:21:25.335Z",
-      "type": "landed",
-      "batchId": "b131",
-      "prs": [
-        22571
-      ],
-      "sha": "a2a3d739c0b03855529740003608ba0921b6b3aa",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48384761619"
-    },
-    {
-      "at": "2026-12-09T21:14:09.384Z",
-      "type": "batch-started",
-      "batchId": "b132",
-      "prs": [
-        22555
-      ],
-      "sha": "9eaaf067b1a4df53f20e7deabf730b7b300306bb",
-      "detail": "1 PR(s) on a2a3d739c0b0; window 9",
-      "labeledAt": {
-        "22555": "2026-12-09T20:56:34Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48406623208"
-    },
     {
       "at": "2026-12-09T21:35:30.207Z",
       "type": "checks-green",
@@ -2850,9 +2825,42 @@
       ],
       "sha": "a81becaaddde374d56e5a65bbd4383c30a57a8d3",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49160716459"
+    },
+    {
+      "at": "2026-12-13T21:10:15.657Z",
+      "type": "checks-red",
+      "batchId": "b304",
+      "prs": [
+        22790
+      ],
+      "sha": "9a00b7035317afc51eea6d4d127b18cb1256b639",
+      "detail": "Gate / CI, Unit Tests (8/16)",
+      "failedChecks": [
+        {
+          "name": "Gate / CI",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Unit Tests",
+          "conclusion": "cancelled"
+        }
+      ],
+      "rerun": "none",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49164216572"
+    },
+    {
+      "at": "2026-12-13T21:10:30.585Z",
+      "type": "infra-retry",
+      "batchId": "b304-r1",
+      "prs": [
+        22790
+      ],
+      "sha": "9a00b7035317afc51eea6d4d127b18cb1256b639",
+      "detail": "retry 1/1: all 1 failure(s) are infrastructure (1 aggregate gate failure(s) ignored)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49164216572"
     }
   ],
-  "updatedAt": "2026-12-13T20:56:24.637Z",
+  "updatedAt": "2026-12-13T21:10:42.105Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2863,5 +2871,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-13T20:56:20.070Z"
+  "lastFullReadAt": "2026-12-13T21:10:36.785Z"
 }
