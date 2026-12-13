@@ -303,6 +303,7 @@ import {
   claimCacheControlDropWarning,
   countCacheControlMarkers,
   providerHonorsOpenAIFormatCacheControl,
+  allowsAutomaticPrefixCaching,
   resolveConnectionCacheOverride,
 } from "../utils/cacheControlPolicy.ts";
 import { getCachedSettings } from "@/lib/db/readCache";
@@ -1456,6 +1457,9 @@ async function handleChatCoreInner({
     sourceFormat,
     targetFormat,
     backgroundReason,
+    allowAutomaticPrefixCaching: allowsAutomaticPrefixCaching(
+      resolveConnectionCacheOverride(credentials?.providerSpecificData)
+    ),
     log,
   });
   body = injectionResult.body;

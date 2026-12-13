@@ -94,6 +94,7 @@ export async function injectMemoryAndSkills({
   sourceFormat,
   targetFormat,
   backgroundReason,
+  allowAutomaticPrefixCaching = true,
   log,
 }: {
   body: Record<string, unknown>;
@@ -103,6 +104,7 @@ export async function injectMemoryAndSkills({
   sourceFormat: string;
   targetFormat: string;
   backgroundReason: string | null;
+  allowAutomaticPrefixCaching?: boolean;
   log: MemorySkillsLogger;
 }): Promise<MemorySkillsInjectionResult> {
   const memorySettings = memoryOwnerId
@@ -209,7 +211,8 @@ export async function injectMemoryAndSkills({
         // like explicit cache_control markers do, so it also keeps memory off the head of the prompt.
         const cachingContext = detectCachingContext(body, { provider, targetFormat });
         const cacheSafe =
-          cachingContext.hasCacheControl || cachingContext.usesAutomaticPrefixCaching;
+          cachingContext.hasCacheControl ||
+          (allowAutomaticPrefixCaching && cachingContext.usesAutomaticPrefixCaching);
         const injected = injectMemory(
           body as Parameters<typeof injectMemory>[0],
           memories,
