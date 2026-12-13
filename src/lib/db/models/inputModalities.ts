@@ -31,6 +31,12 @@ export function listInputModalities(): InputModalityMap {
       if (!model.supportedInputTypes) continue;
       add(key, model.id, model.supportedInputTypes);
       add(provider, model.id, model.supportedInputTypes);
+      const alias = provider === "agy" ? "antigravity" : provider === "antigravity" ? "agy" : null;
+      if (alias) {
+        const suffix = key.includes(":") ? key.slice(key.indexOf(":")) : "";
+        if (suffix) add(`${alias}${suffix}`, model.id, model.supportedInputTypes);
+        add(alias, model.id, model.supportedInputTypes);
+      }
     }
   }
   return values;
