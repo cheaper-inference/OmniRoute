@@ -92,7 +92,8 @@ const P = await import("../../src/shared/constants/providers.ts");
 // W15 (C2) adds six API-key providers (339 → 345).
 // Radar v2 plan 09 W05 adds six API-key providers (345 → 351).
 // Radar v2 plan 09 W03 and W04 add four API-key providers (351 → 355).
-const APIKEY_PROVIDER_COUNT = 355;
+// Lunomi adds one apikey/gateways entry (355 → 356).
+const APIKEY_PROVIDER_COUNT = 356;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [

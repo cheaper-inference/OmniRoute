@@ -1592,7 +1592,8 @@
     "subq",
     "dothoosh",
     "llmtr",
-    "martllm"
+    "martllm",
+    "lunomi"
   ],
   "factsByProvider": {
     "jan": {
