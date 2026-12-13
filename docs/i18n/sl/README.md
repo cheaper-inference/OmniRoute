@@ -1406,7 +1406,7 @@ S čim je zgrajen OmniRoute, kot je navedeno v [`package.json`](package.json) na
   <tr><td nowrap><b>Izvajalno okolje</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x od 22.22.2 naprej in 24.x do 26.x). Bun 1.4.2 je zaklenjen samo za izvajanje nekaj gradbenih skript in pot združljivosti z najboljšim možnim prizadevanjem; ni podprto izvajalno okolje</td></tr>
   <tr><td nowrap><b>Jezik</b></td><td>TypeScript 6 za aplikacijo in pretočni mehanizem (<code>src/</code> in <code>open-sse/</code>); CLI <code>omniroute</code> v <code>bin/</code> je JavaScript z moduli ES</td></tr>
   <tr><td nowrap><b>Ogrodje</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 z vključenim Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Podatkovna zbirka</b></td><td>SQLite z beleženjem WAL prek better-sqlite3 in verigo nadomestnih gonilnikov — 178 modulov v <code>src/lib/db/</code>, 269 migracij</td></tr>
+  <tr><td nowrap><b>Podatkovna zbirka</b></td><td>SQLite z beleženjem WAL prek better-sqlite3 in verigo nadomestnih gonilnikov — 178 modulov v <code>src/lib/db/</code>, 271 migracij</td></tr>
   <tr><td nowrap><b>Pomnilnik</b></td><td>SQLite FTS5 za iskanje po celotnem besedilu + vektorske vstavitve s kvantizacijo int8 in tipiziranim upadanjem; izbirni Qdrant</td></tr>
   <tr><td nowrap><b>Sheme</b></td><td>Zod 4 — pogodbe API in preverjanje vhodnih/izhodnih podatkov orodij MCP</td></tr>
   <tr><td nowrap><b>Protokoli</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 orodij) + A2A v0.3 (JSON-RPC 2.0 + SSE) z združljivostjo odjemalca A2A v1.0</td></tr>

@@ -186,6 +186,18 @@
       "provider": "Filtrirajte po ID-ju ponudnika",
       "check": "Prikažite, ali je kvota na voljo za novo zahtevo"
     },
+    "agy": {
+      "description": "Pokaži kvoto za lokalno prijavljen račun Antigravity CLI",
+      "json": "Izvorni odgovor kvote zapišite kot JSON",
+      "error": {
+        "output": "Uporaba antigravitacije podpira besedilo in JSON. Za JSON uporabite --output json.",
+        "timeout_value": "Uporaba antigravitacije zahteva pozitiven --timeout v milisekundah.",
+        "not_found": "Antigravitacije CLI (agy) ni bilo mogoče najti na PATH. Namestite ga na https://antigravity.google/docs/cli/tutorial",
+        "timeout": "Časovna omejitev iskanja antigravitacijske kvote je potekla.",
+        "execution": "Ni bilo mogoče zagnati agy use. {message}",
+        "signal": "uporabo agy je prekinil {signal}."
+      }
+    },
     "logs": {
       "description": "Prikažite dnevnike klicev zahtev",
       "limit": "Število vrnjenih vnosov dnevnika (privzeto: 100)",
@@ -1225,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "Napišite konfiguracijo, tudi če se OmniRoute izvaja v vsebniku in cilj ni nameščen iz gostitelja",
+      "unknownTool": "Neznano orodje: {tool}. Podprto: {tools}.",
+      "unreadable": "Ni bilo mogoče prebrati {path}: {reason}. Nič se ni spremenilo. Popravite datoteko ali jo uredite ročno.",
+      "failed": "Ni bilo mogoče posodobiti konfiguracije odjemalca: {reason}"
+    },
     "contexts": {
       "description": "Upravljaj kontekste/profile strežnika (dodaj, uporabi, prikaži seznam, prikaži, odstrani, preimenuj, izvozi, uvozi)"
+    },
+    "disconnect": {
+      "description": "Usmeri odjemalca nazaj na njegovega lastnega ponudnika brez izvajanja OmniRoute (Claude Code, Codex)",
+      "alreadyDisconnected": "{tool} ni povezan z OmniRoute. Nič za spremeniti.",
+      "done": "Povezava med {tool} in OmniRoute je bila prekinjena. Posodobljeno: {files}",
+      "noBaseline": "Ni bilo mogoče najti varnostne kopije pred OmniRoute, zato so bile nastavitve OmniRoute odstranjene in ne obnovljene.",
+      "direct": "{tool} zdaj neposredno uporablja vaš lasten ključ za prijavo ali ponudnika. Njegove zahteve preskočijo OmniRoute-jeve proračune, ključne politike in dnevnike zahtev ter se zaračunajo vašemu ponudnikovemu računu.",
+      "reconnectHint": "Za preklop nazaj zaženite: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "Upravljaj jezik prikaza CLI-ja",
@@ -1240,6 +1266,14 @@
       "unknown": "Neznana koda jezika: {code}. Za ogled razpoložljivih kod zaženite 'omniroute config lang list'.",
       "alreadySet": "Jezik je že nastavljen na {code}.",
       "envHint": "Namig: v svojem okolju lahko nastavite tudi OMNIROUTE_LANG={code}."
+    },
+    "reconnect": {
+      "description": "Odjemalca usmerite nazaj na OmniRoute s shranjenimi nastavitvami, ko je bil povezan (deluje z OmniRoute ustavljeno)",
+      "alreadyConnected": "{tool} je že povezan z OmniRoute. Nič za spremeniti.",
+      "noSnapshot": "Najdena ni bila nobena varnostna kopija {tool}, povezanega z OmniRoute. Ponovno ga povežite z nadzorne plošče (koda CLI ) ali z: omniroute config set {toolId}",
+      "done": "Ponovno povezal {tool} z OmniRoute z nastavitvami, shranjenimi na {createdAt}. Posodobljeno: {files}",
+      "missingKey": "Za {tool} ni bilo mogoče najti nobenega shranjenega ključa OmniRoute. Pred uporabo nastavite OPENAI_API_KEY na ključ OmniRoute API.",
+      "startHint": "Zaženite OmniRoute pred uporabo odjemalca: njegove zahteve ne uspejo, dokler prehod ni dosegljiv."
     }
   },
   "completion": {
@@ -1287,7 +1321,15 @@
     "repair": "Znova namesti izvorne odvisnosti v imenik izvajalnega okolja",
     "repair_force": "Vsili ponovno namestitev, tudi če so odvisnosti veljavne",
     "clean": "Odstrani imenik izvajalnega okolja (sprosti prostor na disku)",
-    "clean_yes": "Preskoči potrditev"
+    "clean_yes": "Preskoči potrditev",
+    "agy": {
+      "description": "Posodobite nameščeno Antigravity CLI z uradnim programom za posodobitev",
+      "error": {
+        "not_found": "Antigravitacije CLI (agy) ni bilo mogoče najti na PATH. Najprej ga namestite: https://antigravity.google/docs/cli/tutorial",
+        "execution": "Posodobitve agy ni bilo mogoče zagnati: {message}",
+        "signal": "Posodobitev agy je prekinil {signal}."
+      }
+    }
   },
   "repl": {
     "description": "Interaktivni večkrožni REPL z LLM",

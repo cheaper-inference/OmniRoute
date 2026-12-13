@@ -186,6 +186,18 @@
       "provider": "Filteren op provider-ID",
       "check": "Weergeven of quota beschikbaar is voor een nieuwe aanvraag"
     },
+    "agy": {
+      "description": "Quota weergeven voor het lokaal aangemelde Antigravity CLI account",
+      "json": "Schrijf het systeemeigen quotumantwoord als JSON",
+      "error": {
+        "output": "Antigravity-gebruik ondersteunt tekst en JSON. Gebruik --output json voor JSON.",
+        "timeout_value": "Antizwaartekrachtgebruik vereist een positieve --timeout in milliseconden.",
+        "not_found": "Antizwaartekracht CLI (agy) werd niet gevonden op PATH. Installeer het op https://antigravity.google/docs/cli/tutorial",
+        "timeout": "Er is een time-out opgetreden bij het opzoeken van anti-zwaartekrachtquota.",
+        "execution": "Kan agy-gebruik niet uitvoeren. {message}",
+        "signal": "agy-gebruik werd onderbroken door {signal}."
+      }
+    },
     "logs": {
       "description": "Logboeken van aanvraagaanroepen weergeven",
       "limit": "Aantal te retourneren logboekvermeldingen (standaard: 100)",
@@ -1225,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "Schrijf de configuratie zelfs als OmniRoute in een container draait en het doel niet vanaf de host is aangekoppeld",
+      "unknownTool": "Onbekend hulpmiddel: {tool}. Ondersteund: {tools}.",
+      "unreadable": "Kon {path}: {reason} niet lezen. Er werd niets veranderd. Corrigeer het bestand of bewerk het handmatig.",
+      "failed": "Kon de clientconfiguratie niet bijwerken: {reason}"
+    },
     "contexts": {
       "description": "Servercontexten/-profielen beheren (toevoegen, gebruiken, weergeven, tonen, verwijderen, hernoemen, exporteren, importeren)"
+    },
+    "disconnect": {
+      "description": "Wijs een client terug naar zijn eigen provider zonder dat OmniRoute actief is (Claude Code, Codex)",
+      "alreadyDisconnected": "{tool} is niet verbonden met OmniRoute. Er valt niets te veranderen.",
+      "done": "Verbinding tussen {tool} en OmniRoute verbroken. Bijgewerkt: {files}",
+      "noBaseline": "Er is geen back-up van vóór OmniRoute gevonden, dus de OmniRoute -instellingen zijn verwijderd in plaats van hersteld.",
+      "direct": "{tool} gebruikt nu rechtstreeks uw eigen inlog- of providersleutel. De verzoeken slaan de budgetten, het belangrijkste beleid en de verzoeklogboeken van OmniRoute over en worden gefactureerd aan uw provideraccount.",
+      "reconnectHint": "Om terug te schakelen, voer je het volgende uit: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "Weergavetaal van CLI beheren",
@@ -1240,6 +1266,14 @@
       "unknown": "Onbekende taalcode: {code}. Voer 'omniroute config lang list' uit om de beschikbare codes te bekijken.",
       "alreadySet": "De taal is al ingesteld op {code}.",
       "envHint": "Tip: je kunt ook OMNIROUTE_LANG={code} instellen in je omgeving."
+    },
+    "reconnect": {
+      "description": "Wijs een client terug naar OmniRoute met de instellingen die zijn opgeslagen terwijl deze was verbonden (werkt als OmniRoute gestopt is)",
+      "alreadyConnected": "{tool} is al verbonden met OmniRoute. Er valt niets te veranderen.",
+      "noSnapshot": "Er is geen back-up gevonden van {tool} verbonden met OmniRoute. Verbind het opnieuw vanaf het dashboard (CLI -code) of met: omniroute config set {toolId}",
+      "done": "{tool} opnieuw verbonden met OmniRoute met de instellingen opgeslagen op {createdAt}. Bijgewerkt: {files}",
+      "missingKey": "Er is geen opgeslagen OmniRoute sleutel gevonden voor {tool}. Stel OPENAI_API_KEY in op uw OmniRoute API sleutel voordat u deze gebruikt.",
+      "startHint": "Start OmniRoute voordat u de client gebruikt: de verzoeken mislukken totdat de gateway bereikbaar is."
     }
   },
   "completion": {
@@ -1287,7 +1321,15 @@
     "repair": "Installeer systeemeigen afhankelijkheden opnieuw in de runtime-map",
     "repair_force": "Forceer herinstallatie, zelfs als ze geldig zijn",
     "clean": "Verwijder de runtime-map (maakt schijfruimte vrij)",
-    "clean_yes": "Sla bevestiging over"
+    "clean_yes": "Sla bevestiging over",
+    "agy": {
+      "description": "Update de geïnstalleerde Antigravity CLI met behulp van de officiële updater",
+      "error": {
+        "not_found": "Antizwaartekracht CLI (agy) werd niet gevonden op PATH. Installeer het eerst: https://antigravity.google/docs/cli/tutorial",
+        "execution": "Kan agy-update niet uitvoeren: {message}",
+        "signal": "agy-update werd onderbroken door {signal}."
+      }
+    }
   },
   "repl": {
     "description": "Interactieve REPL met meerdere beurten en een LLM",
