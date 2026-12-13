@@ -1865,6 +1865,36 @@ export class BaseExecutor {
           if (usesClaudeCodeProtocol || this.provider === "claude") {
             retryBody = await signRequestBody(retryBody);
           }
+          // Keep the execute() result's body snapshot in lockstep with the
+          // wire: every recovery retry below re-fetches with this
+          // serialization, so the returned `transformedBody` must reflect the
+          // last request actually sent, not the first attempt's — e.g. after
+          // fieldDowngradeRecovery strips a rejected Vibe `metadata` block,
+          // the successful retry carries none of it. Same update shape as the
+          // azure token-limit retry below.
+          const retrySnapshot: unknown = wireIsLiveJson ? b : parseSerializedBody(retryBody);
+          // Preserve the non-enumerable tool-name cloak reverse map (#4307):
+          // chatCore's un-cloak reads it off result.transformedBody
+          // (requestToolIdentity/passthroughToolNames); a fresh parse of the
+          // retry string would drop it, and a recovery's rebuilt body copy
+          // never carried it.
+          if (
+            retrySnapshot &&
+            typeof retrySnapshot === "object" &&
+            transformedBody &&
+            typeof transformedBody === "object"
+          ) {
+            const liveToolNameMap = (transformedBody as Record<string, unknown>)._toolNameMap;
+            if (liveToolNameMap instanceof Map) {
+              Object.defineProperty(retrySnapshot, "_toolNameMap", {
+                value: liveToolNameMap,
+                enumerable: false,
+                configurable: true,
+                writable: true,
+              });
+            }
+          }
+          serializedBody = retrySnapshot;
           return retryBody;
         };
 
