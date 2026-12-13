@@ -1528,6 +1528,71 @@
         "url": "https://alltokens.cc/",
         "checkedAt": "2026-12-07"
       }
+    },
+    {
+      "providerId": "getnadir",
+      "addedOn": "2026-12-13",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://getnadir.com/pricing/",
+      "checkedAt": "2026-12-13",
+      "checkedExcerpt": "A flat $0.002 per request on your own provider keys",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://getnadir.com/terms/",
+        "checkedAt": "2026-12-13"
+      }
+    },
+    {
+      "providerId": "vispark-in",
+      "addedOn": "2026-12-13",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://blog.vispark.in/vision-ai/",
+      "checkedAt": "2026-12-13",
+      "checkedExcerpt": "It is available in three sizes: small, medium, and large.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://vispark.in/terms",
+        "checkedAt": "2026-12-13"
+      }
+    },
+    {
+      "providerId": "zerogpu",
+      "addedOn": "2026-12-13",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://agents.zerogpu.ai/",
+      "checkedAt": "2026-12-13",
+      "checkedExcerpt": "Buy a credit balance, then draw it down.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://herogpu.com/terms",
+        "checkedAt": "2026-12-13"
+      }
+    },
+    {
+      "providerId": "darkbloom",
+      "addedOn": "2026-12-13",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.darkbloom.ai/pricing",
+      "checkedAt": "2026-12-13",
+      "checkedExcerpt": "Paid fleet inference requires a funded account.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://www.darkbloom.ai/terms",
+        "checkedAt": "2026-12-13"
+      }
+    },
+    {
+      "providerId": "clfaigateway",
+      "addedOn": "2026-12-13",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://clfaigateway.dev/docs",
+      "checkedAt": "2026-12-13",
+      "checkedExcerpt": "The gateway is prepaid: requests draw from a credit balance.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://clfaigateway.dev/terms",
+        "checkedAt": "2026-12-13"
+      }
     }
   ],
   "contributorPending": [
@@ -8738,6 +8803,206 @@
         }
       ],
       "historicalGaps": []
+    },
+    "getnadir": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://getnadir.com/terms/",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://getnadir.com/docs/gateway-openai-compatible/",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.getnadir.com/v1/models",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://getnadir.com/docs/gateway-openai-compatible/",
+          "checkedAt": "2026-12-13"
+        }
+      ]
+    },
+    "vispark-in": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://vispark.in/terms",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://lab.vispark.in/",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.lab.vispark.in/v1/models",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://lab.vispark.in/",
+          "checkedAt": "2026-12-13"
+        }
+      ]
+    },
+    "zerogpu": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://herogpu.com/terms",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.herogpu.com/api-reference/chat-completions.md",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.herogpu.com/v1/models",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.herogpu.com/api-reference/chat-completions.md",
+          "checkedAt": "2026-12-13"
+        }
+      ]
+    },
+    "darkbloom": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.darkbloom.ai/terms",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://console.darkbloom.dev/api-console",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.darkbloom.dev/v1/models",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://console.darkbloom.dev/api-console",
+          "checkedAt": "2026-12-13"
+        }
+      ]
+    },
+    "clfaigateway": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://clfaigateway.dev/terms",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://clfaigateway.dev/docs",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.clfaigateway.dev/v1/models",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://clfaigateway.dev/docs",
+          "checkedAt": "2026-12-13"
+        }
+      ]
     }
   }
 }
