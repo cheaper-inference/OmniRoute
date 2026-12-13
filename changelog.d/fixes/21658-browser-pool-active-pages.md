@@ -1,1 +1,0 @@
-- **fix(browser-pool):** Pages that are still serving a request are no longer closed by the pool's sweeps. (thanks @mj10612)

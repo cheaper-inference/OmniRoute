@@ -195,12 +195,12 @@ dispatch and merge groups. PRs use path-filtered fast checks. The permanently
 disabled duplicate build was removed; the real build/package/boot checks remain in CI.
 The unit suite and vitest run only in CI (`Unit Tests (N/16)` and `Vitest`).
 
-| Job                                              | Scope                                                                                                            | Blocking             |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | -------------------- |
-| `Docs Gates (fast-path)`                         | Docs/code PRs; API docs refs and docs-all                                                                        | Yes                  |
-| `Fast Quality Gates`                             | Code PRs; static checks, typecheck, dashboard typecheck, impacted unit tests, forgotten sibling tests (advisory) |
-| `No new ESLint warnings`                         | Code PRs; suppressions-aware lint guard                                                                          | Yes, including forks |
-| `Merge integrity (changelog + generated skills)` | Non-draft PRs; changelog and generated skill sync                                                                | Yes, including forks |
+| Job                                              | Scope                                                                                                              | Blocking             |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ | -------------------- |
+| `Docs Gates (fast-path)`                         | Docs/code PRs; API docs refs and docs-all                                                                          | Yes                  |
+| `Fast Quality Gates`                             | Code PRs; the static checks no ci.yml job runs, new-code ratchets, TS7 ratchet, forgotten sibling tests (advisory) | Yes                  |
+| `Impacted unit tests (TIA shadow)`               | Code PRs; the unit tests the change impacts, as evidence for #8084 (outside `Gate / Quality`)                      | No                   |
+| `Merge integrity (changelog + generated skills)` | Non-draft PRs; changelog and generated skill sync                                                                  | Yes, including forks |
 
 #### Forgotten sibling tests report
 
@@ -353,9 +353,13 @@ passes, as a forged raw artifact passed before. `tests/unit/build/v8-shard-parti
 Measured on the real runs (46251359087 and 46277472990): a partial weighs 25–29 MB where the raw
 artifact of the shard weighed 2.6–2.8 GB. A shard runs 40–70 s longer: `merge-shard` takes
 55–90 s and the raw upload it replaces took 15–26 s. The slowest shard measured with the merge
-inside took 27.8 minutes, about 7 under the `test-unit` limit of 35 (on every event); the merge
-step has its own 6-minute ceiling, so a hung merge fails the step and the shard still keeps its
-raw files. The time comes back in `test-coverage`: it no longer downloads the raw artifacts
+inside took 27.8 minutes, about 7 under the `test-unit` limit of 35 (on every event). The merge
+step has two ceilings, so a hung merge fails the step and the shard still keeps its raw files: the
+command runs under `timeout --kill-after=30s 300` inside the job's shell, and the step's 6-minute
+`timeout-minutes` stays as the runner agent's backstop. The agent's ceiling alone did not fire
+when shard 3 of candidate b156 hung (job 142010779551, cancelled at the job limit 30 minutes
+later). Its heap is 2048 MB per V8 isolate: the main thread and up to 4 verification threads stay
+inside the runner's 16 GB, where 8192 MB each allowed 40 GB. The time comes back in `test-coverage`: it no longer downloads the raw artifacts
 (126–259 s; 211 MB of partials instead of 21.8 GB), no longer frees runner disk first (52–147 s;
 a hosted runner had 87 GB free before that step ran), and no longer runs the raw fold, which made
 Merge + report + gate take 711–764 s; `combine` took 26–29 s.
@@ -826,6 +830,10 @@ measured from a `git archive` export, and the PR fails only when its `open-sse �
 count exceeds the larger of `metrics.boundaryOpenSseToSrc` and the count on the base. Base drift
 above the ceiling is reported (`base drift herdado`) but never reds an innocent PR; push → main
 keeps the absolute ceiling, and an unresolvable base SHA falls back to it with a warning.
+On a relative failure, the gate lists up to ten import edges that are absent from the base as
+`[boundary] new edge: <from> → <to>` before the verdict and reports how many it omitted. In
+GitHub Actions, each listed edge also produces an error annotation, linked to the importing
+file when its path fits within the 200-character display limit and contains no legacy `##[` workflow-command marker.
 
 An omni-queue candidate (a push to `omni-queue/**`, see [OMNI_QUEUE.md](../ops/OMNI_QUEUE.md))
 gets the same treatment as a pull request: both workflows pass the candidate base
@@ -883,12 +891,36 @@ passes; a regression fails in both modes. During the velocity phase it is adviso
 
 ### CodeQL ratchet: refresh cadence and manual trigger
 
-`check:codeql-ratchet` reads **repo state, refreshed on a schedule — not per PR.**
+**Scope.** On a pull request (`CODEQL_RATCHET_SCOPE: auto` in `ci.yml` → `quality-gate` and
+`quality.yml` → `lint-guard`) the gate judges what the PR introduces: the open CodeQL alerts of the
+PR's own analysis (`refs/pull/N/head`, at the head commit) whose alert number is not open on the
+base branch. It fails only when the PR introduces at least one alert and the base count plus the
+introduced ones passes `metrics.codeqlAlerts.value`. It waits up to
+`CODEQL_RATCHET_WAIT_SECONDS` (900 in both workflows; `--wait` wins over it), polling every 60 s,
+for the head's analysis. A 5xx is retried once. With no analysis, or another API error, it falls
+back to the release scope below and says so in the log. When the base is already over the
+ceiling, the PR scope prints a `::warning` annotation ("release over the CodeQL ceiling: N > M")
+on the PR check without failing the PR. Reproduce a PR verdict locally with
+`node scripts/check/check-codeql-ratchet.mjs --scope pr --pr <N> --head <sha> --base <branch>`.
+
+**Where the release scope blocks.** The release scope counts the open alerts of the default branch
+against the ceiling. It blocks on pushes to `main` only: `ci.yml` and `quality.yml` run on push
+only for `main` and `omni-queue/**`, the step is `continue-on-error` on an omni-queue candidate,
+and Release-Green records it as a DRIFT item, which never opens a base-red. So before `main`, a
+release over the ceiling blocks nothing: two PRs that each add one alert to a base at 5 both pass,
+and the release reaches 7 with no red check, only the `::warning` on later PRs. The opt-in
+`validate-release-green.mjs --codeql-hard` (off by default; the owner's call) makes a measured count
+over the ceiling HARD, so it opens the base-red issue that holds merges. A skipped measurement stays
+DRIFT. Turning it on in `nightly-release-green.yml` also needs `security-events: read` and
+`GH_TOKEN` on the validation step. Without them the ratchet skips and the item reports "not
+measured".
+
+The release scope reads **repo state, refreshed on a schedule — not per PR.**
 `gh api repos/cheaper-inference/OmniRoute/code-scanning/default-setup` reports
 `state: configured`, `schedule: weekly`: GitHub's default-setup scan, not a per-push
-analysis. Consequence: after a PR that FIXES alerts merges, the ratchet keeps reading
-the old, higher count until the next scheduled scan runs — so it reports a regression
-on every open PR, including the fixing PR's own follow-ups, until the scan catches up.
+analysis. Consequence: after a PR that FIXES alerts merges, the release scope keeps reading
+the old, higher count until the next scheduled scan runs. Open PRs are judged in the PR
+scope, so the stale release count no longer reds them.
 
 **Manual refresh**: `gh workflow run codeql.yml --ref release/vX.Y.Z` re-runs the
 analysis and republishes alerts within minutes. Read `.github/workflows/codeql.yml`

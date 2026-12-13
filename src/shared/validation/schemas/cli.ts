@@ -92,10 +92,31 @@ export const codexContextWindowSchema = z.number().int().positive().max(100_000_
  * OmniRoute `model_catalog_json` so Codex's `/model` picker lists routable ids.
  * A custom context window also needs a catalog entry for the selected model.
  */
-export const codexSettingsConfigSchema = cliModelConfigSchema.extend({
-  modelCatalog: z.boolean().optional(),
-  contextWindow: codexContextWindowSchema.optional(),
-});
+export const codexSettingsConfigSchema = z.discriminatedUnion("mode", [
+  z.object({
+    mode: z.literal("desktop"),
+    baseUrl: z
+      .string()
+      .trim()
+      .pipe(z.url({ protocol: /^https?$/ }))
+      .refine((url) => {
+        const { username, password } = new URL(url);
+        return !username && !password;
+      }, "Use OMNIROUTE_API_KEY for gateway credentials"),
+  }),
+  cliModelConfigSchema.extend({
+    mode: z.literal("cli").default("cli"),
+    modelCatalog: z.boolean().optional(),
+    contextWindow: codexContextWindowSchema.optional(),
+    /**
+     * When true, bare GPT Image ids that Codex also serves are dispatched through
+     * the ChatGPT OAuth image route, and Codex subprocesses receive the gateway
+     * image env. Omitted leaves the current switch untouched. Qualified ids
+     * (`openai/gpt-image-2`, `cx/gpt-image-2`) are never rewritten.
+     */
+    nativeImages: z.boolean().optional(),
+  }),
+]);
 
 /**
  * Multi-model variant of `cliModelConfigSchema`. Adds optional `models`

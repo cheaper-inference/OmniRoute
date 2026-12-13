@@ -2,7 +2,7 @@ import { extractXmlInvokeBlocks } from "../helpers/xmlToolCalls.ts";
 import { register } from "../registry.ts";
 import { mergeCacheCreationFields, readCacheWriteUsage } from "../../utils/cacheWriteUsage.ts";
 import { isTopLevelCacheWriteOnly } from "../../utils/pickCacheCreationTokens.ts";
-import { usableTokenCounter } from "../../utils/usageEvidence.ts";
+import { readChatCacheReadCounter } from "../helpers/chatCacheRead.ts";
 import { FORMATS } from "../formats.ts";
 import { CLAUDE_OAUTH_TOOL_PREFIX } from "../request/openai-to-claude.ts";
 import {
@@ -319,11 +319,7 @@ function readUsageCounters(usage) {
   return {
     promptTokens: firstNumber(usage.prompt_tokens, usage.input_tokens),
     outputTokens: firstNumber(usage.completion_tokens, usage.output_tokens),
-    reportedCacheReadTokens: [
-      promptDetails?.cached_tokens,
-      inputDetails?.cached_tokens,
-      usage.cache_read_input_tokens,
-    ].find(usableTokenCounter),
+    reportedCacheReadTokens: readChatCacheReadCounter(usage),
     cacheCreateTokens: isTopLevelCacheWriteOnly(usage) ? null : readCacheWriteUsage(usage).total,
     writeInPrompt:
       (promptDetails?.cache_creation_in_prompt ?? inputDetails?.cache_creation_in_prompt) !== false,

@@ -188,6 +188,12 @@ ENV OMNIROUTE_BASE_PATH=$OMNIROUTE_BASE_PATH
 ARG DASHBOARD_ALLOW_EMBED=""
 ENV DASHBOARD_ALLOW_EMBED=$DASHBOARD_ALLOW_EMBED
 
+# Quota-tracker iframe (/embed/quota only). Empty keeps that path unframable.
+# The value is compiled into the CSP at build and read again by the route, so
+# the runner stage repeats it. Dashboard and API framing stay denied.
+ARG QUOTA_WIDGET_EMBED_ORIGINS=""
+ENV QUOTA_WIDGET_EMBED_ORIGINS=$QUOTA_WIDGET_EMBED_ORIGINS
+
 # Docker containers cannot run the MITM/Agent-Bridge stack (no host DNS/cert
 # access), so keep @/mitm/manager on the graceful stub (#3390). This flag is
 # Docker-only: npm/Electron/VPS builds must bundle the REAL manager (#6344).
@@ -265,12 +271,29 @@ RUN --mount=type=cache,id=s/92ca8a61-c1ba-421f-a389-d48ac7258c2d-next-cache,targ
 # entrypoint script, child_process.exec() and the npm-based installers need; unlike Alpine it
 # is glibc, which onnxruntime-node requires. Pinned by digest (Dependabot docker bumps it);
 # `apk add` then pulls the current, patched package set at build time.
-FROM cgr.dev/chainguard/wolfi-base:latest@sha256:7974283557d272e72834dfae1a9a5b98b6bdfc90ecf88b352cf2778f15c5481d AS runtime-os
+FROM cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709 AS runtime-os
 WORKDIR /app
 # Same `node` user and UID/GID 1000 as the Debian image, so an existing /app/data volume keeps
 # working after an upgrade. The Node floor (26.12.1) is the eMudhra root-store rule that
 # tests/unit/build/docker-ca-baseline.test.mjs enforces for the Debian base.
-RUN apk add --no-cache nodejs-26 npm-12 libsecret libstdc++ ca-certificates-bundle tzdata \
+# The pinned digest is only the starting point: `apk upgrade` brings the base's own packages
+# (glibc, openssl, ...) to the same index `apk add` reads at build time, so a fix published in
+# Wolfi reaches the image before the next digest bump. Code scanning alerts #1454-#1487 sat on
+# glibc 2.44-r25 and openssl 4.0.3-r8 from the pinned base. The Debian base stage does the same
+# with apt-get upgrade. apko writes every base package into /etc/apk/world with its exact version
+# (openssl-4.0-libcrypto=4.0.3-r8), and apk upgrade honours those pins, so they are dropped first.
+# apk.cgr.dev refused every package download for about two minutes on 2026-12-09 ("Permission
+# denied", an HTTP 403, with the index already loaded; Publish to Docker Hub run 48321531517), so
+# the upgrade and the install retry up to three times before the build fails.
+RUN sed -i 's/[=<>~].*$//' /etc/apk/world \
+  && for attempt in 1 2 3; do \
+       apk upgrade --no-cache \
+         && apk add --no-cache nodejs-26 npm-12 libsecret libstdc++ ca-certificates-bundle tzdata \
+         && break; \
+       if [ "$attempt" = 3 ]; then exit 1; fi; \
+       echo "apk could not fetch packages (attempt $attempt of 3); retrying in 45 s" >&2; \
+       sleep 45; \
+     done \
   && addgroup -g 1000 node \
   && adduser -u 1000 -G node -h /home/node -s /bin/sh -D node \
   && node -e "const [a,b,c]=process.versions.node.split('.').map(Number); if (a<26 || (a===26 && (b<12 || (b===12 && c<1)))) { console.error('node ' + process.version + ' is below the 26.12.1 floor'); process.exit(1); } console.log('node', process.version);" \
@@ -314,12 +337,17 @@ RUN mkdir -p /app/data /run/codex-appserver /home/node/.codex \
 # one-liners) does not pass `--env-file .env`, so without this default the
 # anonymous /v1 LLM proxy would be both keyless AND world-reachable on the
 # published container. This does NOT change the npm/CLI local-dev default
-# (`REQUIRE_API_KEY` stays `"false"` in featureFlagDefinitions.ts) — only the
+# (`REQUIRE_API_KEY` stays `"false"` in featureFlags/REQUIRE_API_KEY.ts) — only the
 # shipped deployment artifact's posture. docker-compose.yml is unaffected: it
 # loads the operator's own `.env` (env_file:) which overrides this ENV, and
 # already binds loopback-only by default (#12568). Override with
 # `-e REQUIRE_API_KEY=false` for an intentionally keyless deployment.
 ENV REQUIRE_API_KEY=true
+
+# Same allowlist the builder compiled into /embed/quota's CSP. Override with -e
+# only to narrow it; a runtime value cannot add ancestors the build did not allow.
+ARG QUOTA_WIDGET_EMBED_ORIGINS=""
+ENV QUOTA_WIDGET_EMBED_ORIGINS=$QUOTA_WIDGET_EMBED_ORIGINS
 
 # `npm run build` (build-next-isolated → assembleStandalone) bundles ALL runtime
 # files into .build/next/standalone/ — .next, node_modules, migrations, scripts,
@@ -362,7 +390,11 @@ USER node
 COPY --chmod=755 scripts/check-permissions.sh /app/check-permissions.sh
 ENTRYPOINT ["/app/check-permissions.sh"]
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+# The first boot runs every database migration before the app answers: measured
+# 64 s (Node) and 103 s (Bun) on a busy host. Probe failures inside the start
+# period are not counted, and the first passing probe marks the container healthy
+# at once, so a long period only delays the unhealthy verdict of a failed boot.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=180s --retries=3 \
   CMD ["node", "healthcheck.mjs"]
 
 CMD ["node", "dev/run-standalone.mjs"]

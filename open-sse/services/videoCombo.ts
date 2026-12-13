@@ -184,7 +184,9 @@ export async function executeVideoCombo(
           credentials = await getProviderCredentialsWithQuotaPreflight(
             resolveVideoCredentialProvider(targetProvider),
             null,
-            allowedConnections
+            allowedConnections,
+            null,
+            { serviceKind: "video" }
           );
         } catch {
           lastError = { status: 502, error: `Failed to resolve credentials for ${targetProvider}` };
@@ -221,7 +223,8 @@ export async function executeVideoCombo(
             targetProvider,
             null,
             allowedConnections,
-            targetModel
+            targetModel,
+            { serviceKind: "video" }
           );
         } catch {
           lastError = { status: 502, error: `Failed to resolve credentials for ${targetProvider}` };
@@ -253,7 +256,11 @@ export async function executeVideoCombo(
           return;
         }
       } else if (providerConfig?.authType === "none") {
-        const local = await resolveLocalOverrideCredentials(targetProvider, allowedConnections);
+        const local = await resolveLocalOverrideCredentials(
+          targetProvider,
+          allowedConnections,
+          "video"
+        );
         if (local.rejection) {
           lastError = {
             status: local.rejection.status,

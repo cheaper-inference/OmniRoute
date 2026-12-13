@@ -6,144 +6,132 @@
 
 <div align="center">
 
-<img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute-dashboard" width="820"/>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/MainOmniRoute-dark.png">
+  <img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute-dashboard" width="820"/>
+</picture>
 
 <br/>
 <br/>
 
-# 🚀 OmniRoute — De gratis AI-gateway
+# OmniRoute — De gratis AI-gateway
 
 **Gemaakt door [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Stop nooit met coderen. Elke AI-tool → 394 providers — 150+ gratis — via één endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity naar GRATIS Claude / GPT / Gemini met automatische fallback. RTK + Caveman gestapelde compressie bespaart 15–95% tokens (~89% gemiddeld) — bereik nooit limieten. 394 AI-providers · 150+ gratis tiers · ~1.62B gratis tokens/maand · 22 routeringsstrategieën · $0 om te beginnen."/>
+<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Stop nooit met coderen. Elke AI-tool → 412 providers — 130+ met een gratis aanbod — via één endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity naar GRATIS Claude / GPT / Gemini met automatische fallback. RTK + Caveman gestapelde compressie bespaart 15–95% tokens (~89% gemiddeld) — bereik nooit limieten. 412 AI-providers · 130+ met een gratis aanbod · 22 routeringsstrategieën · $0 om te beginnen. ~11,7B gratis tokens per maand wanneer elke catalogusrij wordt opgeteld, inclusief beëindigde aanbiedingen; ~111M per maand wanneer elk gedeeld quotum één keer wordt geteld."/>
 
 </div>
 
+<a id="free-tokens"></a>
 <div align="center">
 
-## 💰 ~1,62 miljard tokens / maand via gratis tiers van derden
+## ~11,7B\* gratis tokens / maand via gratis tiers van derden
 
 </div>
 
-> **Gebruik je eigen provideraccounts.** Dit is een geschat totaal van afzonderlijk in aanmerking komende gratis tiers van derden, geen tokenverstrekking van OmniRoute. Meld je aan, verkrijg waar nodig inloggegevens en koppel de providers die je kunt gebruiken; elke provider bepaalt zijn eigen limieten, beschikbaarheid en voorwaarden.
->
-> Gratis tiers handmatig stapelen is lastig — tientallen SDK's, tientallen snelheidslimieten en geen idee hoeveel je daadwerkelijk hebt. OmniRoute catalogiseert **465 gratis-tiervermeldingen verdeeld over 34 terugkerende pool-sleutels** en berekent de tokenkopregel op basis van de **17 pools met een gepubliceerd positief maandelijks budget plus vijf modelgebonden Groq-limieten**, ontdubbeld op basis van gedeelde pools. Quota's die pas beschikbaar komen na een regionale identiteitscontrole (vandaag: ModelScope) worden apart weergegeven, +~6 miljoen na regionale identiteitsverificatie, en worden nooit bij de kopregel opgeteld. Het resultaat blijft zichtbaar op het dashboard (`/dashboard/free-tiers`).
+> **Alles hier is gratis. Geen betaalmuur.**<br/>
+> ★ [Vind je het leuk? Geef ons een ster op GitHub](https://github.com/cheaper-inference/OmniRoute)
 
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute-kaart voor gratis-tierbudget: ~1,62 miljard gratis tokens per maand, stabiel, tot ~2,22 miljard in de eerste maand met aanmeldingscredits, afkomstig uit 34 gedocumenteerde terugkerende pool-sleutels die 465 gecatalogiseerde gratis-tiervermeldingen achter één endpoint omvatten. Eerlijke, op pools ontdubbelde berekening — elke gedeelde pool wordt één keer geteld, waaronder 17 terugkerende pools met een gepubliceerd positief maandelijks tokenbudget plus vijf modelgebonden Groq-limieten; 12 providers zijn in de catalogus met risico's voor de voorwaarden gemarkeerd als vermijden, zodat jij kunt beslissen. De budgetbalk omvat Mistral 1 miljard, Nara 210 miljoen, LLM7 150 miljoen, xKiro 150 miljoen, Groq 30 miljoen (vijf modelgebonden limieten) en kleinere pools, plus aanmeldingscredits voor de eerste maand en providers die permanent gratis zijn zonder tokenlimiet, afzonderlijk weergegeven zodat ze de kopregel nooit kunstmatig verhogen. Actueel gebruik/resterend op /dashboard/free-tiers."/>
+Andere catalogi rekenen US$ 19 per jaar tot US$ 49 voor levenslange toegang tot livegegevens. Hier is alles gratis. <sub>Prijzen gecontroleerd op 2026-11-18.</sub>
 
-> Geanimeerde samenvatting van de live-pagina `/dashboard/free-tiers`. Volledige methodologie (pool-ontdubbeling, credittiers, providervoorwaarden): **[docs/reference/FREE_TIERS.md](docs/reference/FREE_TIERS.md)**.
+> **Gebruik je eigen provideraccounts.** Dit zijn gratis tiers van derden, geen token-tegoed van OmniRoute. Meld je aan, verkrijg referenties waar een provider daarom vraagt en verbind de providers die je kunt gebruiken. Elke provider bepaalt zijn eigen limieten, beschikbaarheid en voorwaarden.
 >
-> <sub>Deze cijfers worden elke twee weken opnieuw gecontroleerd aan de hand van de livecatalogus en **bewegen in beide richtingen** — een provider beëindigt een gratis tier en het aantal daalt; er komt een nieuwe bij en het stijgt. We publiceren wat de catalogus daadwerkelijk berekent, nooit een naar boven afgerond best-case-scenario.</sub>
+> Gratis tiers handmatig stapelen betekent tientallen SDK's, tientallen snelheidslimieten en geen duidelijk beeld van wat je nog over hebt. OmniRoute houdt 296 catalogusrijen met gratis toegang bij en berekent het werkelijke cijfer op basis van 26 pools met een gepubliceerd quotum, waarbij elke gedeelde pool één keer wordt geteld. Quota die pas beschikbaar worden na een regionale identiteitscontrole (vandaag ModelScope) worden afzonderlijk weergegeven, +~7M achter regionale identiteitsverificatie, en nooit aan het werkelijke cijfer toegevoegd. Wat overblijft, verschijnt op het dashboard (`/dashboard/free-tiers`).
+
+<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute-kaart met budget voor gratis tiers. ~11,7B gratis tokens per maand wanneer elke catalogusrij wordt opgeteld, inclusief beëindigde aanbiedingen; ~111M per maand wanneer elk gedeeld quotum één keer wordt geteld. 26 pools met een gepubliceerd quotum en 296 catalogusrijen met gratis toegang via één endpoint, catalogus gecontroleerd op 2026-12-04. De balk laat zien waar het werkelijke cijfer vandaan komt, één segment per pool. Aanmeldingscredits en gratis providers zonder tokenlimiet worden afzonderlijk vermeld en nooit meegerekend. Live gebruikte en resterende tokens op /dashboard/free-tiers."/>
+
+<sub>\* Som van elke rij in de catalogus, inclusief beëindigde aanbiedingen, zoals catalogi voor gratis tiers tellen. Wanneer elk gedeeld quotum één keer wordt geteld, bereikt één account per provider vandaag ongeveer ~111M per maand. [Hoe we tellen →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+
+> Geanimeerde samenvatting van de live-pagina `/dashboard/free-tiers`. Hoe elk cijfer wordt geteld: **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**.
+>
+> <sub>Catalogus voor het laatst gecontroleerd op 2026-12-04. De cijfers bewegen beide kanten op. Een provider beëindigt een gratis tier en het werkelijke aantal daalt. Er komt een nieuwe bij en het stijgt. We publiceren wat de catalogus berekent, nooit een naar boven afgerond best-case-scenario.</sub>
 
 <br/>
 
 <div align="center">
 
-<h3>
+### Word lid van de community
 
-⭐ Geef de repository een ster als OMNIROUTE je heeft geholpen geld te besparen en je werk eenvoudiger te maken.
+**👋 Volg de maintainer — ontvang nieuwe providers, releases & tips als eerste:**
 
-</h3>
-
-[![Stars](https://img.shields.io/github/stars/diegosouzapw/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/diegosouzapw/OmniRoute)
-<a href="https://trendshift.io/repositories/23589" target="_blank"><img src="https://trendshift.io/api/badge/repositories/23589" alt="diegosouzapw%2FOmniRoute | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
-[![Star History Rank](https://api.star-history.com/badge?repo=diegosouzapw/OmniRoute&theme=dark)](https://www.star-history.com/diegosouzapw/omniroute)
-[![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute)](https://olud.ai/project/diegosouzapw-omniroute.html)
-
-### 💬 Word lid van de community
-
-**👋 Volg de maintainer — ontvang als eerste nieuwe providers, releases en tips:**
-
-[![Follow Diego on LinkedIn](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.linkedin.com/in/diegosouzapw/)
-[![Follow @diegosouzapw on GitHub](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c)](https://github.com/diegosouzapw)
+[![Volg Diego op LinkedIn](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.linkedin.com/in/diegosouzapw/)
+[![Volg @diegosouzapw op GitHub](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c)](https://github.com/diegosouzapw)
 
 [![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white&color=e5ac82&labelColor=20211c)](https://discord.gg/U47eFqAXCn)
 [![Telegram](https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&color=e5ac82&labelColor=20211c)](https://t.me/omnirouteOficial)
 [![WhatsApp Global](https://img.shields.io/badge/WhatsApp_Global-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)
-[![WhatsApp Brasil](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)
+[![WhatsApp Brazilië](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)
 [![Website](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white&color=e5ac82&labelColor=20211c)](https://omniroute.online)
 
-**Vragen, tips over providers, roadmap en ondersteuning → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 Globaal](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Brazilië](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 Officieel kanaal](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [Portal](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
+**Vragen, tips over providers, roadmap & ondersteuning → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 Global](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Brazilië](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 Officieel kanaal](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [Portaal](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
 
-<br/>
+[![Sterren](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute)
+<a href="https://trendshift.io/repositories/23589" target="_blank"><img src="https://trendshift.io/api/badge/repositories/23589" alt="cheaper-inference%2FOmniRoute | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
+[![Ranglijst stergeschiedenis](https://api.star-history.com/badge?repo=cheaper-inference/OmniRoute&theme=dark)](https://www.star-history.com/cheaper-inference/omniroute)
+[![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute)](https://olud.ai/project/diegosouzapw-omniroute.html)
+[![GitHub-ranglijst](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.globalRank&label=GitHub%20rank&logo=github&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
+[![Open-source LLM-gateways](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.nichePosition&label=Open-source%20LLM%20gateways&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
 
-## 📈 De Gateway blijft groeien
-
-<div align="center">
-
-|                           |         v3.8.50          | **v3.8.51** |      `v3.8.55+`       |
-| ------------------------- | :----------------------: | :---------: | :-------------------: |
-| 🌐 Providers              |           352            |   **358**   |          394          |
-| 🧠 Unieke chatmodel-ID's  |           1320           |  **1374**   |         1491          |
-| 🖼️ Modaliteitsbrug        | 🆕 visie + audio + video |      ✓      |           ✓           |
-| 📡 Gratis Radar-catalogus |        🆕 opt-in         |      ✓      |           ✓           |
-| ⚖️ Quota-bewuste planning |      🆕 Quota-Share      |      ✓      |           ✓           |
-| 📊 Quota-telemetrie       |         🆕 live          |      ✓      |           ✓           |
-| 🧰 Headless-modus         |            —             |      —      | 🆕 `serve --headless` |
-| 🛤️ LTS-railinfrastructuur |            —             |      —      |   🆕 releasekanalen   |
-| 🔎 API voor modeldetectie |            —             |      —      | 🆕 `/v1/models/query` |
-
-**→ [Roadmap](ROADMAP.md) — op weg naar `v3.9.0 LTS` via het spoor**
+<a href="https://www.omniroute.online/community/#ranking"><img src="https://www.omniroute.online/data/ranking-card.svg" width="100%" alt="Sterrenranglijst van OmniRoute: de vijf beste open-source LLM-gateways op basis van GitHub-sterren, waarbij alleen OmniRoute bij naam wordt genoemd. Dagelijks bijgewerkt via de GitHub API."/></a>
 
 </div>
 
 <br/>
 
-## 🧩 Beschikbaar
+## De gateway blijft groeien
 
-[![npm version](https://img.shields.io/npm/v/omniroute?color=cb3837&logo=npm)](https://www.npmjs.com/package/omniroute)
-![NPM Monthly](https://img.shields.io/npm/dm/omniroute?label=npm/month&color=cb3837&logo=npm)
-[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=2496ED)](https://hub.docker.com/r/cheaperinference/omniroute)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
-![Docker Pulls](https://img.shields.io/docker/pulls/diegosouzapw/omniroute?label=docker%20pulls&logo=docker&color=2496ED)
-![Electron Downloads](https://img.shields.io/github/downloads/diegosouzapw/omniroute/total?style=flat&label=electron%20downloads&logo=electron&color=47848F)
+<img src="./docs/diagrams/readme-lts-rail.svg" width="100%" alt="De OmniRoute-releaseplanning. Voorbereidingsvenster: v3.8.50 tot v3.8.53 (register, decompositie, headless-modus) en v3.8.54 (release-infrastructuur, laatste voorbereidingsrelease). Alleen het validatievenster, fixes, documentatie, vertalingen en providerupdates: v3.8.55 karakteriseringstests en grenzen, v3.8.56 canary en prestatie-baseline, v3.8.57 beveiligings- en compliancecontrole, v3.8.58 dry run van de 3.9.0-cut, v3.8.59 definitieve freeze en GO/NO-GO. Daarna v3.9.0 LTS: de stabiele/v3-lijn, met v4 die op develop begint. Er is geen v3.8.60."/>
 
 <table>
   <tr>
-    <td align="right"><b>🚀 Start</b></td>
-    <td align="center"><a href="#-quick-start">🚀 Snel starten</a></td>
-    <td align="center"><a href="#-more-install-methods--docker-source-pnpm-arch">📦 Installeren</a></td>
-    <td align="center"><a href="#first-run">🆓 Een provider verbinden</a></td>
+    <td align="center" width="25%"><b>412</b><br/><sub>providers</sub></td>
+    <td align="center" width="25%"><b>1,614</b><br/><sub>unieke chatmodel-ID's</sub></td>
+    <td align="center" width="25%"><b>130+</b><br/><sub>providers gemarkeerd met een gratis aanbod</sub></td>
+    <td align="center" width="25%"><b>22</b><br/><sub>openbare routeringsstrategieën</sub></td>
   </tr>
   <tr>
-    <td align="right"><b>💡 Ontdek</b></td>
-    <td align="center"><a href="#-the-promise">💥 De belofte</a></td>
-    <td align="center"><a href="#-why-omniroute">🤔 Waarom OmniRoute</a></td>
-    <td align="center"><a href="#-what-sets-omniroute-apart">🏆 Wat maakt het bijzonder</a></td>
-  </tr>
-  <tr>
-    <td align="right"><b>⚙️ Functies</b></td>
-    <td align="center"><a href="#-combos--the-flagship">🎯 Combinaties</a></td>
-    <td align="center"><a href="#-394-ai-providers--153-catalog-marked-free">🌐 Providers</a></td>
-    <td align="center"><a href="#-full-cli--a2a--mcp">🔌 CLI &amp; MCP</a></td>
-  </tr>
-  <tr>
-    <td align="right"></td>
-    <td align="center"><a href="#%EF%B8%8F-save-1595-tokens--automatically">🗜️ Compressie</a></td>
-    <td align="center"><a href="#%EF%B8%8F-where-omniroute-runs--anywhere">🖥️ Waar het draait</a></td>
-    <td align="center"><a href="#-private--local-first">🔒 Privé</a></td>
-  </tr>
-  <tr>
-    <td align="right"><b>👀 Bekijk</b></td>
-    <td align="center"><a href="#-omniroute-in-action">🎬 In actie</a></td>
-    <td align="center"><a href="#-whats-new">✨ Wat is er nieuw</a></td>
-    <td align="center"><a href="#-compatible-clis--coding-agents">🤖 Compatibele CLI's</a></td>
-  </tr>
-  <tr>
-    <td align="right"><b>💚 Steun</b></td>
-    <td align="center"><a href="#-support-omniroute">💚 Steunen / Doneren</a></td>
-    <td align="center"><a href="#-community--help">💬 Community</a></td>
-    <td align="center"><a href="#-sponsors">💖 Sponsors</a></td>
-  </tr>
-  <tr>
-    <td align="right"><b>📦 Project</b></td>
-    <td align="center"><a href="#%EF%B8%8F-tech-stack">🛠️ Technologiestack</a></td>
-    <td align="center"><a href="#-documentation">📖 Documentatie</a></td>
-    <td align="center"><a href="#-1000-contributors">👥 Bijdragers</a></td>
+    <td colspan="4" align="center"><sub>Chat­aantallen gemeten in v3.8.55 (5 december 2026): 1,614 ID's verdeeld over 3,335 provider/model-paren. Het label voor gratis aanbod volgt de catalogusaudit hieronder.</sub></td>
   </tr>
 </table>
 
+Provider- en modeltotalen voor v3.8.55 tot en met v3.8.59 worden gemeten wanneer elke release wordt uitgebracht. Er zijn geen doelstellingen.
+
+<p align="center"><b><a href="ROADMAP.md">Roadmap</a></b> · <a href="docs/ops/RELEASE_STRATEGY.md">Releasestrategie</a> · <a href="docs/ops/LTS_GO_NO_GO.md">LTS GO/NO-GO-checklist</a> · <a href="SECURITY.md#lts-support-window-v39x">LTS-ondersteuningsvenster</a></p>
+
+<br/>
+
+## Beschikbaar
+
+<div align="center">
+
+[![npm-versie](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![npm-downloads per maand](https://img.shields.io/npm/dm/omniroute?label=npm%2Fmonth&logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![Laatste release](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases/latest)
+[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![Docker-pulls](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![Downloads van release-assets](https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?style=flat&label=release%20asset%20downloads&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases)
+[![Licentie: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c)](LICENSE)
+
 </div>
+
+Elke sectie van deze README, gegroepeerd op wat je wilt doen.
+
+| Doel                         | Secties                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Starten**                  | [Installeren, verbinden, een provider instellen en vervolgens via één endpoint routeren](#install-connect-a-provider-then-route-through-one-endpoint) · [Snel aan de slag](#quick-start) · [Meer installatiemethoden](#more-install-methods--docker-source-pnpm-arch) · [Tokenbudget voor de gratis laag](#free-tokens) · [Talen](#languages)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| **Begrijpen**                | [De belofte](#the-promise) · [Waarom OmniRoute?](#why-omniroute) · [Wat OmniRoute onderscheidt](#what-sets-omniroute-apart) · [De gateway blijft groeien](#the-gateway-keeps-growing) · [Wat is er nieuw](#whats-new)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| **Routeren**                 | [Combinaties](#combos-the-flagship) · [Zonder configuratie: gebruik gewoon `auto`](#zero-config-just-use-auto) · [22 routeringsstrategieën](#routing-strategies) · [Veerkracht is ingebouwd: 3 onafhankelijke lagen](#resilience-is-built-in-3-independent-layers) · [OmniRoute Radar](#omniroute-radar)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| **Providers en tools**       | [AI-providers](#ai-providers) · [Elk belangrijk lab](#every-major-lab--through-one-endpoint) · [Elke dag of maand gratis](#free-every-day-or-month) · [Proefversies en registratiecredits](#trial-and-signup-credits) · [Compatibele CLI's en codeeragents](#compatible-clis--coding-agents)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| **Voer het uit**             | [Waar OmniRoute wordt uitgevoerd](#where-omniroute-runs) · [OmniCopilot voor VS Code](#omnicopilot-omniroute-inside-vs-codes-native-copilot-chat) · [OmniRouteTray voor macOS](#omniroutetray-omniroute-in-the-macos-menu-bar) · [Privé en lokaal als uitgangspunt](#private--local-first)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| **CLI en protocollen**       | [Volledige CLI, MCP en A2A](#full-cli-mcp-and-a2a) · [De CLI](#a-real-cli-not-just-start) · [Externe modus](#remote-mode-the-cli-on-your-laptop-omniroute-on-a-server) · [Een agent verbinden](#connect-an-agent)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| **Tokens besparen**          | [Overzicht van compressie](#save-1595-tokens--automatically) · [Hoe het werkt](#how-it-works--pipeline-architecture--savings-math) · [De stack met 13 engines](#engine-stack) · [Uitvoerstijlen en beheer per verzoek](#beyond-the-engines--output-styles-the-adaptive-dial--per-request-control)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| **Bekijk het**               | [OmniRoute in actie](#omniroute-in-action) · [Videohandleidingen](#video-guides)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| **Naslaginformatie**         | [Techstack](#tech-stack) · [Documentatie](#documentation) · [Nieuwe gebruikers](#if-you-are-new-to-omniroute) · [Operators](#if-you-are-deploying-or-operating-a-server) · [Documentatie over routering](#if-you-want-to-control-how-requests-are-routed) · [Uitgaven en quota](#if-you-want-to-track-spend-and-quota) · [Handleidingen voor providers](#if-you-are-connecting-a-specific-provider) · [Tokens en context](#if-you-want-to-save-tokens-or-add-context) · [Codeertools en CLI](#if-you-use-a-coding-tool-or-the-omniroute-cli) · [API](#if-you-are-building-against-the-api) · [Extensies en verkeer](#if-you-want-to-extend-omniroute-or-watch-its-traffic) · [Upstream-proxy's](#if-you-route-upstream-traffic-through-proxies) · [Beveiligingsbeoordeling](#if-you-are-reviewing-security) · [Code](#if-you-want-to-understand-the-code) · [Bijdragen](#if-you-want-to-contribute) · [Notities over assets](#if-you-are-looking-for-asset-notes) |
+| **Community**                | [Community en hulp](#community--help) · [Word lid van de community](#join-the-community) · [Belangrijkste bijdragers](#top-contributors) · [Op basis van samengevoegde pull requests](#external-contributors-by-merged-pull-requests) · [Op GitHub toegeschreven commits](#github-attributed-commits) · [Alle bijdragers](#1200-contributors) · [Zo draag je bij](#how-to-contribute) · [Een nieuwe versie uitbrengen](#releasing-a-new-version) · [Stars](#stars) · [StarMapper](#starmapper)                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| **Ondersteuning en credits** | [OmniRoute ondersteunen](#support-omniroute) · [Sponsors](#sponsors) · [Open-sourcevrienden](#supported-by-our-open-source-friends) · [Licentie](#license)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| **Dankbetuigingen**          | [Overzicht](#acknowledgments) · [Afkomst en gateway](#lineage--gateway) · [Compressie-engines](#context--token-compression--engines) · [Compacte indelingen en codebewuste tooling](#compact-formats-token-research--code-aware-tooling) · [Geheugen en RAG](#memory--rag) · [Verkeersinspectie en MITM](#traffic-inspection-mitm--transparent-proxy) · [Modelgegevens, observeerbaarheid en UI](#model-data-observability--ui) · [Beveiliging](#security) · [Aanvullende tools](#complementary-tools)                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+
+<a id="languages"></a>
 
 <div align="center">
   <b>🌐 In 67 talen</b>
@@ -168,8 +156,8 @@
   <a href="docs/i18n/fi/README.md"><img src="docs/assets/flags/fi.svg" width="30" alt="Fins (fi)" title="Fins (fi)"></a>
   <a href="docs/i18n/no/README.md"><img src="docs/assets/flags/no.svg" width="30" alt="Noors (no)" title="Noors (no)"></a>
   <a href="docs/i18n/sv/README.md"><img src="docs/assets/flags/se.svg" width="30" alt="Zweeds (sv)" title="Zweeds (sv)"></a>
-  <a href="docs/i18n/zh-CN/README.md"><img src="docs/assets/flags/cn.svg" width="30" alt="Chinees — vereenvoudigd (zh-CN)" title="Chinees — vereenvoudigd (zh-CN)"></a>
-  <a href="docs/i18n/zh-TW/README.md"><img src="docs/assets/flags/tw.svg" width="30" alt="Chinees — traditioneel (zh-TW)" title="Chinees — traditioneel (zh-TW)"></a>
+  <a href="docs/i18n/zh-CN/README.md"><img src="docs/assets/flags/cn.svg" width="30" alt="Chinees — Vereenvoudigd (zh-CN)" title="Chinees — Vereenvoudigd (zh-CN)"></a>
+  <a href="docs/i18n/zh-TW/README.md"><img src="docs/assets/flags/tw.svg" width="30" alt="Chinees — Traditioneel (zh-TW)" title="Chinees — Traditioneel (zh-TW)"></a>
   <a href="docs/i18n/ja/README.md"><img src="docs/assets/flags/jp.svg" width="30" alt="Japans (ja)" title="Japans (ja)"></a>
   <a href="docs/i18n/ko/README.md"><img src="docs/assets/flags/kr.svg" width="30" alt="Koreaans (ko)" title="Koreaans (ko)"></a>
   <a href="docs/i18n/th/README.md"><img src="docs/assets/flags/th.svg" width="30" alt="Thais (th)" title="Thais (th)"></a>
@@ -194,7 +182,7 @@
   <a href="docs/i18n/hr/README.md"><img src="docs/assets/flags/hr.svg" width="30" alt="Kroatisch (hr)" title="Kroatisch (hr)"></a>
   <a href="docs/i18n/sr/README.md"><img src="docs/assets/flags/rs.svg" width="30" alt="Servisch (sr)" title="Servisch (sr)"></a>
   <a href="docs/i18n/lt/README.md"><img src="docs/assets/flags/lt.svg" width="30" alt="Litouws (lt)" title="Litouws (lt)"></a>
-  <a href="docs/i18n/et/README.md"><img src="docs/assets/flags/ee.svg" width="30" alt="Ests (et)" title="Ests (et)"></a>
+  <a href="docs/i18n/et/README.md"><img src="docs/assets/flags/ee.svg" width="30" alt="Estisch (et)" title="Estisch (et)"></a>
   <a href="docs/i18n/lv/README.md"><img src="docs/assets/flags/lv.svg" width="30" alt="Lets (lv)" title="Lets (lv)"></a>
   <a href="docs/i18n/sl/README.md"><img src="docs/assets/flags/si.svg" width="30" alt="Sloveens (sl)" title="Sloveens (sl)"></a>
   <a href="docs/i18n/mt/README.md"><img src="docs/assets/flags/mt.svg" width="30" alt="Maltees (mt)" title="Maltees (mt)"></a>
@@ -220,52 +208,42 @@
 <br/>
 <br/>
 
-<div align="center">
-
 <a id="first-run"></a>
 
-## 🆓 Installeer, verbind een provider en routeer vervolgens via één endpoint
+## Installeer, verbind een provider en routeer vervolgens via één endpoint
 
-</div>
-
-<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Drie stappen: installeer en start OmniRoute, verbind een geschikte provider met je eigen account of API-sleutel en laat je tool vervolgens verwijzen naar localhost:20128/v1 met een OmniRoute API-sleutel en model auto. Routing is afhankelijk van beschikbare geschikte verbindingen en providerlimieten."/>
+<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Vier stappen om OmniRoute te gebruiken. Installeer met npm install -g omniroute, voer omniroute uit, verbind een provider en maak een API-sleutel aan in het dashboard en roep vervolgens http://localhost:20128/v1 aan met model auto."/>
 
 ```bash
-# Kopieer na het verbinden van een provider je OmniRoute-sleutel uit Dashboard → Endpoints:
+# Maak na het verbinden van een provider je OmniRoute-sleutel aan in Dashboard → API Keys:
 curl http://localhost:20128/v1/chat/completions \
   -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
 ```
 
-<sub>`auto` heeft een geschikte route nodig. Een nieuwe installatie kan geen geschikte keyless-doelen hebben en een keyless-provider kan clients van derden weigeren. Providers die zijn gemarkeerd met `tos: avoid`, waaronder Kiro, worden standaard uitgesloten van automatische routing; het verbinden van een account overschrijft die instelling niet. Raadpleeg de [Free Tiers Guide](docs/getting-started/FREE-TIERS-GUIDE.md) voordat je een provider kiest.</sub>
+<sub>Voor `auto` is een geschikte route nodig. Een nieuwe installatie kan geen geschikte doelen zonder sleutel hebben en een provider zonder sleutel kan clients van derden weigeren. Providers met de markering `tos: avoid`, waaronder Kiro, worden standaard uitgesloten van automatische routering; het verbinden van een account overschrijft die instelling niet. Raadpleeg de [Handleiding voor gratis tiers](docs/getting-started/FREE-TIERS-GUIDE.md) voordat je een provider kiest.</sub>
 
-<sub>📦 Kopieer-en-plak-scripts voor een snelle start in **Python, Node.js, PHP en cURL** → [`examples/quickstart/`](examples/quickstart/)</sub>
+<sub>Quickstartscripts om te kopiëren en te plakken voor **Python, Node.js, PHP en cURL**: [`examples/quickstart/`](examples/quickstart/). Stapsgewijze versie: [Snel aan de slag](#quick-start).</sub>
 
 <br/>
 
-<div align="center">
+<br/>
 
-# 💥 De belofte
+# De belofte
 
-</div>
-
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="De belofte — Eén endpoint en 394 providers. Automatische fallback houdt de routing actief zolang er een ander gezond doel beschikbaar is. Zes pijlers: veerkrachtige fallback over 394 providers · tot 95% tokenbesparing voor geschikte workloads · $0 om te beginnen met 150+ gratis tiers en 40 terugkerende/keyless-providers die altijd gratis blijven · 39 CLI/agent-integraties via één configuratie · compatibiliteit met OpenAI-, Claude-, Gemini- en Responses API op /v1 · productiecontroles waaronder circuit breakers, TLS-stealth, MCP met 110 tools, A2A, geheugen, guardrails, evals en meer dan 56.000 statische testdeclaraties verspreid over meer dan 7.800 bijgehouden testbestanden."/>
+<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="De belofte — Eén endpoint en 412 providers. Automatische fallback houdt de routering actief zolang er een andere gezonde bestemming beschikbaar is. Zes pijlers: veerkrachtige fallback over 412 providers · tot 95% tokenbesparing bij geschikte workloads · $0 om te beginnen met 130+ providers met een gratis aanbod en 40 terugkerende/gratis providers zonder sleutel die voor altijd gratis zijn · 39 CLI/agentintegraties via één configuratie · compatibiliteit met OpenAI, Claude, Gemini en de Responses API op /v1 · productiecontroles waaronder circuit breakers, TLS-stealth, MCP met 110 tools, A2A, geheugen, guardrails, evals en meer dan 65.000 statische testdeclaraties in meer dan 9.500 bijgehouden testbestanden."/>
 
 <br/>
 <br/>
 
-<div align="center">
+# Waarom OmniRoute?
 
-# 🤔 Waarom OmniRoute?
-
-</div>
-
-<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Waarom OmniRoute — stop met het beheren van 10 dashboards, verlopen API-sleutels en onverwachte rekeningen. Tien dagelijkse problemen tegenover oplossingen: quota verloopt ongebruikt → maximaliseer abonnementen; rate limits tijdens het coderen → automatische fallback met 4 tiers (Abonnement → API → Goedkoop → Gratis); tooluitvoer verbruikt tokens → RTK + Caveman-compressie (15–95%); dure API's → kostengeoptimaliseerde routing; elke tool zijn eigen configuratie → één endpoint, één dashboard; AI geblokkeerd → proxy met 3 niveaus + TLS-stealth; verlopen sleutels → veerkracht met 3 lagen (circuit breakers, afkoeling van sleutels, modelblokkering); team deelt één abonnement → sleutelgroepen met quota op basis van een eerlijk aandeel; prompts via de cloud van iemand anders → lokaal eerst met AES-256-GCM-versleutelde sleutels; geen inzicht in uitgaven → live-analyses (gebruik, quota, besparingen, p95-latentie)."/>
+<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Waarom OmniRoute — stop met het beheren van 10 dashboards, verlopen API-sleutels en onverwachte rekeningen. Tien dagelijkse problemen tegenover oplossingen: quota verloopt ongebruikt → maximaliseer abonnementen; rate limits tijdens het coderen → automatische fallback met 4 niveaus (Abonnement → API → Goedkoop → Gratis); tooluitvoer verbruikt tokens → RTK + Caveman-compressie (15–95%); dure API's → kostengeoptimaliseerde routering die eerst lagere prijzen voor inputtokens probeert; elke tool heeft een eigen configuratie → één endpoint, één dashboard; AI geblokkeerd → proxy met 3 niveaus + TLS-stealth; verlopen sleutels → veerkracht met 3 lagen (circuit breakers, afkoeling van sleutels, modeluitsluiting); team deelt één abonnement → sleutelgroepen met quota voor een eerlijk aandeel; prompts via de cloud van iemand anders → lokaal als uitgangspunt met AES-256-GCM-versleutelde sleutels; geen zicht op uitgaven → live-analyses (gebruik, quota, besparingen, p95-latentie)."/>
 
 <div align="center">
 
-<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="OmniRoute-aanvraagstroom: je IDE of CLI (Claude Code, Cursor, Cline…) roept één lokaal endpoint aan (http://localhost:20128/v1); de OmniRoute Smart Router (RTK + Caveman-compressie, 22 routingstrategieën, circuit breakers, TLS-stealth, MCP, A2A, guardrails) kan terugvallen over 4 providertiers zolang er een geschikt gezond doel beschikbaar blijft — Tier 1 Abonnement, Tier 2 API-sleutel, Tier 3 Goedkoop en Tier 4 Gratis."/>
+<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="OmniRoute-aanvraagstroom: je IDE of CLI (Claude Code, Cursor, Cline…) roept één lokaal endpoint aan (http://localhost:20128/v1); de OmniRoute Smart Router (RTK + Caveman-compressie, 22 routeringsstrategieën, circuit breakers, TLS-stealth, MCP, A2A, guardrails) kan terugvallen op 4 providerlagen zolang er een geschikte gezonde bestemming beschikbaar blijft — Niveau 1 Abonnement, Niveau 2 API-sleutel, Niveau 3 Goedkoop en Niveau 4 Gratis."/>
 
 </div>
 
@@ -273,17 +251,17 @@ curl http://localhost:20128/v1/chat/completions \
 
 <div align="center">
 
-## 🤝 Ondersteund door onze Open Source Vrienden
+## Ondersteund door onze Open Source-vrienden
 
 </div>
 
 <p align="center">
   <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
-    <img src="public/sponsors/kimi-k3-banner.png" width="100%" alt="Kimi K3 — Open Frontier Intelligentie · 2.8T parameters · 1M-token context"/>
+    <img src="public/sponsors/kimi-k3-banner.png" width="100%" alt="Kimi K3 — Open Frontier Intelligence · 2.8T parameters · 1M-token context"/>
   </a>
 </p>
 
-> **Wil je meedoen als Open Source Vriend?** Dit zijn de bedrijven die open source ondersteunen en OmniRoute draaiende houden — en we vermelden publiekelijk waar elke token die ze ons geven naartoe gaat. Neem contact op: [diegosouza.pw@outlook.com](mailto:diegosouza.pw@outlook.com)
+> **Wil je lid worden als Open Source-vriend?** Dit zijn de bedrijven die open source steunen en helpen OmniRoute draaiende te houden — en we maken publiekelijk bekend waar elk token dat ze ons geven naartoe gaat. Neem contact op: [diegosouza.pw@outlook.com](mailto:diegosouza.pw@outlook.com)
 
 <table>
   <tr>
@@ -295,12 +273,12 @@ curl http://localhost:20128/v1/chat/completions \
         </picture>
       </a>
       <br/><b>Kimi</b><br/><sub>Moonshot AI</sub><br/><br/>
-      <img src="https://img.shields.io/badge/Founding_Friend-1783FF?style=flat-square" alt="Oprichter Open Source Vriend"/>
+      <img src="https://img.shields.io/badge/Founding_Friend-1783FF?style=flat-square" alt="Oorspronkelijke Open Source-vriend"/>
     </td>
     <td>
-      Dank aan <b>Kimi (Moonshot AI)</b>, onze oprichtende Open Source Vriend, voor het ondersteunen van dit project! Kimi is het AI-lab achter de open-weight K2 en K3 modelfamilies — <b>Kimi K3</b> levert een 1M-token contextvenster, native visie en grensverleggende codering tegen een fractie van de prijzen van gesloten modellen, en werkt direct met Claude Code, Codex en elke coderingstool die OmniRoute ondersteunt.
+      Dank aan <b>Kimi (Moonshot AI)</b>, onze oorspronkelijke Open Source-vriend, voor de steun aan dit project! Kimi is het AI-lab achter de open-weight-modelreeksen K2 en K3 — <b>Kimi K3</b> biedt een contextvenster van 1M tokens, native vision en programmeren op frontierniveau tegen een fractie van de prijzen van gesloten modellen, en werkt direct met Claude Code, Codex en elke programmeertool die OmniRoute ondersteunt.
       <br/><br/>
-      <b>Wat Kimi's ondersteuning mogelijk maakt:</b> Kimi's API-credits voeden OmniRoute's AI-gevalideerde release-pijplijn — de <i>samenvoegvalidatie aangedreven door Kimi K3</i>-fase die elke pull request beoordeelt voordat deze wordt verzonden — plus dagelijkse functieontwikkeling. Eersteklas Kimi-ondersteuning wordt op beide manieren geleverd: de directe <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">Kimi API</a> (<code>kimi-k3</code>) en het <a href="https://www.kimi.ai/code?aff=omniroute">Kimi Code coderingsplan</a> (OAuth en API-sleutel). OmniRoute is ook het eerste Braziliaanse open-source project in Kimi's ondersteuningsprogramma. <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute"><b>Ontvang een Kimi API-sleutel met 15% extra credits →</b></a>
+      <b>Waar Kimi's steun voor zorgt:</b> De API-credits van Kimi maken OmniRoute's door AI gevalideerde release-pipeline mogelijk — de fase <i>mergevalidatie mogelijk gemaakt door Kimi K3</i>, waarin elke pull request wordt beoordeeld voordat deze wordt uitgebracht — en ondersteunen daarnaast de dagelijkse featureontwikkeling. Eersteklas Kimi-ondersteuning is op beide manieren beschikbaar: via de directe <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">Kimi API</a> (<code>kimi-k3</code>) en via het <a href="https://www.kimi.ai/code?aff=omniroute">Kimi Code-programmeerplan</a> (OAuth en API-sleutel). OmniRoute is ook het eerste Braziliaanse open-sourceproject in Kimi's ondersteuningsprogramma. <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute"><b>Ontvang een Kimi API-sleutel met 15% extra credits →</b></a>
     </td>
   </tr>
   <tr>
@@ -309,24 +287,24 @@ curl http://localhost:20128/v1/chat/completions \
         <img src="./public/providers/cli-generic.svg" width="64" alt="Cheaper Inference"/>
       </a>
       <br/><b>Cheaper Inference</b><br/><sub>cheaperinference.com</sub><br/><br/>
-      <img src="https://img.shields.io/badge/Open_Source_Friend-31f889?style=flat-square&labelColor=04170d" alt="Open Source Vriend"/>
+      <img src="https://img.shields.io/badge/Open_Source_Friend-31f889?style=flat-square&labelColor=04170d" alt="Open Source-vriend"/>
     </td>
     <td>
-      Dank aan <b>Cheaper Inference</b>, een OmniRoute Open Source Vriend, voor het ondersteunen van dit project! Cheaper Inference is een op kosten gerangschikte gateway die 42 grensverleggende modellen — Claude, GPT-5.x, Gemini, Kimi K3, GLM, DeepSeek, Grok en MiniMax — doorverkoopt via één OpenAI-compatibel eindpunt, waarbij elke aanvraag naar de goedkoopste in aanmerking komende provider wordt gerouteerd zonder ooit meer te rekenen dan de catalogusprijs van de modelmaker.
+      Dank aan <b>Cheaper Inference</b>, een Open Source-vriend van OmniRoute, voor de steun aan dit project! Cheaper Inference is een op kosten gerangschikte gateway die 42 frontiermodellen doorverkoopt — Claude, GPT-5.x, Gemini, Kimi K3, GLM, DeepSeek, Grok en MiniMax — via één met OpenAI compatibel eindpunt, waarbij elk verzoek wordt doorgestuurd naar de goedkoopste geschikte provider zonder ooit meer in rekening te brengen dan de openbare prijs van de maker van het model.
       <br/><br/>
-      <b>Eersteklas ondersteuning in OmniRoute:</b> Chat Completions, het native <code>/v1/responses</code> eindpunt, visie, tool calling en 3 afbeeldingsmodellen (<code>grok-imagine</code>, <code>nano-banana-pro</code>, <code>nano-banana-2</code>, bereikbaar als <code>cheaperinference/&lt;model&gt;</code>). <a href="https://cheaperinference.com/?utm_source=omniroute"><b>Ontvang een API-sleutel →</b></a>
+      <b>Eersteklas ondersteuning in OmniRoute:</b> Chat Completions, het native <code>/v1/responses</code>-eindpunt, vision, toolaanroepen en 3 beeldmodellen (<code>grok-imagine</code>, <code>nano-banana-pro</code>, <code>nano-banana-2</code>, bereikbaar als <code>cheaperinference/&lt;model&gt;</code>). <a href="https://cheaperinference.com/?utm_source=omniroute"><b>Ontvang een API-sleutel →</b></a>
     </td>
   </tr>
 </table>
 
-<sub>Links getagd met <code>aff=omniroute</code> zijn partnerlinks. Ze financieren het project zonder extra kosten voor jou.</sub>
+<sub>Links met de tag <code>aff=omniroute</code> zijn partnerlinks. Ze financieren het project zonder extra kosten voor jou.</sub>
 
 <br/>
 
 <details open>
-<summary><sub><b>🎟️ Affiliates Promo</b> — gratis aanmeldingscoupons van providers die we niet sponsoren (klik om uit te vouwen)</sub></summary>
+<summary><sub><b>🎟️ Affiliates-promotie</b> — gratis aanmeldcoupons van providers die ons niet sponsoren (klik om uit te vouwen)</sub></summary>
 
-<sub><i>Deze sectie is alleen voor verwijzings-/couponcodes. Gesponsorde partnerschappen staan hierboven in <b>🤝 Ondersteund door onze Open Source Vrienden</b>. OmniRoute heeft geen sponsoring of partnerschap met de hier vermelde providers — dit zijn openbare coupons die iedereen kan gebruiken.</i></sub>
+<sub><i>Deze sectie is uitsluitend bedoeld voor verwijzings- en kortingscodes. Gesponsorde samenwerkingen staan hierboven bij <b>🤝 Ondersteund door onze Open Source-vrienden</b>. OmniRoute heeft geen sponsoring of samenwerking met de providers die hier worden vermeld — dit zijn openbare coupons die iedereen kan gebruiken.</i></sub>
 
 <table>
   <tr>
@@ -337,212 +315,156 @@ curl http://localhost:20128/v1/chat/completions \
       <br/><sub><b>AgentRouter</b></sub><br/><sub>agentrouter.org</sub>
     </td>
     <td>
-      <sub><b><a href="https://agentrouter.org/register?aff=70LM">AgentRouter</a></b> — affiliate aanmelding · <b>$100 gratis credits</b> bij aanmelding (gratis server, verwacht hogere latentie — het beste voor testen, niet voor productie). Eersteklas ondersteuning in OmniRoute sinds <b>v3.8.50</b>: Chat Completions, het Anthropic-compatibele wire format en het OpenAI-compatibele pad. Beschikbare modellen zijn onder andere <code>claude-opus-4-8</code>, <code>claude-opus-5</code>, <code>gpt-5.6-sol</code> en meer. <b><a href="https://agentrouter.org/register?aff=70LM">Pak je $100 →</a></b></sub>
+      <sub><b><a href="https://agentrouter.org/register?aff=70LM">AgentRouter</a></b> — Verwijzingslink (officiële site: <a href="https://agentrouter.org">agentrouter.org</a>) · <b>dagelijks $25 tegoed bij het inchecken</b>, en aanmeldingen met een uitnodigingscode ontvangen nog eens $50 (gecontroleerd op 2026-11-28; gratis server, verwacht een hogere latentie — het beste voor testen, niet voor productie). Eersteklas ondersteuning in OmniRoute sinds <b>v3.8.50</b>: Chat Completions, het met Anthropic compatibele wire-formaat en het met OpenAI compatibele pad. De openbare modellijst vermeldt momenteel <code>gpt-6.1-sol</code> en <code>gpt-5.6-sol</code>. <b><a href="https://agentrouter.org/register?aff=70LM">Aanmelden →</a></b></sub>
       <br/><br/>
-      <sub>⚠️ <i>Affiliate link — OmniRoute heeft geen sponsoring of partnerschap met deze provider.</i></sub>
+      <sub>⚠️ <i>Affiliate-link — OmniRoute heeft geen sponsoring of samenwerking met deze provider.</i></sub>
     </td>
   </tr>
 </table>
 
-<sub>Ken je een andere provider met een royale gratis aanmeldingscoupon die OmniRoute-gebruikers ten goede komt? Open een issue en we voegen het hier toe.</sub>
+<sub>Ken je nog een provider met een royale gratis aanmeldcoupon waar OmniRoute-gebruikers baat bij hebben? Open een issue en we voegen deze hier toe.</sub>
 
 </details>
 
 <br/>
 
-<div align="center">
+## Combo's: het paradepaardje
 
-## 🎯 Combinaties — Het vlaggenschip
+1. **Begin met `auto`.** Stel het model in je OpenAI-compatibele client in. OmniRoute bouwt een virtuele combo op basis van verbonden providers en beoordeelt kandidaten live.
+2. **Sla een combo op voor meer controle.** Kies een naam, doellijst en strategie en gebruik die naam vervolgens als model. De strategie bepaalt welk doel als eerste wordt gebruikt en hoe de overige doelen worden geprobeerd.
 
-</div>
+Een combo routeert automatisch over modellen. Bij uitgeputte quota, een providerfout of een modelblokkering probeert het volgende geschikte, gezonde doel.
 
-<img src="./docs/diagrams/strategies-grid.svg" width="100%" alt="Geanimeerde voorbeelden voor 18 van de 22 combo-routeringsstrategieën — één tegel per strategie: priority, fill-first, weighted, round-robin, p2c, least-used, random, strict-random, cost-optimized, headroom, reset-window, reset-aware, context-relay, context-optimized, lkgp, auto, fusion, pipeline. cache-optimized, quota-weighted, expiry-first en jev zijn niet geanimeerd; de onderstaande tabel beschrijft alle 22."/>
+### Zonder configuratie: gebruik gewoon `auto`
 
-> Een **combo** is een keten van modellen waar OmniRoute **automatisch** tussen routeert. Als het quotum op is, een provider uitvalt of de kosten stijgen, kan de combo doorgaan naar het volgende in aanmerking komende gezonde model. 🛡️
+```bash
+curl http://localhost:20128/v1/chat/completions \
+  -H "Authorization: Bearer <your-omniroute-key>" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "auto", "messages": [{"role": "user", "content": "Hello"}]}'
+```
 
-### ⚡ Geen configuratie nodig — gebruik gewoon `auto`
+Varianten passen de gewichten aan. Routing op basis van de laatst bekende goede provider blijft bij de laatst succesvolle provider totdat deze faalt; daarna worden de scores opnieuw berekend. `auto/fast` en `auto/cheap` drukken voorkeuren uit zonder het snelste of goedkoopste model te garanderen.
 
-Je hoeft geen combo te maken. Stel je model in op `auto` (of een variant) en OmniRoute bouwt een virtuele combo op basis van je verbonden providers, live beoordeeld:
+| Model-ID            | Gedrag                                                                                                                                                                                                                                                                                                                           |
+| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`              | Gebalanceerde standaardgewichten.                                                                                                                                                                                                                                                                                                |
+| `auto/fast`         | Geeft de voorkeur aan lage latentie en providergezondheid.                                                                                                                                                                                                                                                                       |
+| `auto/cheap`        | Geeft de voorkeur aan lagere catalogusprijzen.                                                                                                                                                                                                                                                                                   |
+| `auto/coding`       | Kwaliteitsgerichte gewichten voor codegeneratie.                                                                                                                                                                                                                                                                                 |
+| `auto/smart`        | Kwaliteitsgerichte gewichten met 10% exploratie (standaard 5%).                                                                                                                                                                                                                                                                  |
+| `auto/lkgp`         | Expliciete routing op basis van de laatst bekende goede provider, met dezelfde gewichten als `auto`.                                                                                                                                                                                                                             |
+| `auto/subscription` | Gebruikt alleen live geverifieerde abonnementsquota. Geeft HTTP 503 terug wanneer er geen beschikbaar is en voorkomt gefactureerde fallback.                                                                                                                                                                                     |
+| `auto/thrifty`      | Abonnement → sleutelloos → gratis → goedkoop → premium. Kan gefactureerde modellen bereiken en keert terug naar het abonnement wanneer quota en cooldown dit toestaan.                                                                                                                                                           |
+| `auto/offline`      | Geeft de voorkeur aan beschikbare quota en ruimte binnen snelheidslimieten. Verzoeken gaan nog steeds naar je providers.                                                                                                                                                                                                         |
+| `auto/chaos`        | Eén model per provider parallel, standaard maximaal vijf of tien wanneer dit is geconfigureerd. Eén upstream-aanroep per model. Geeft het hoogst gerangschikte antwoord terug, of het laatste succesvolle antwoord uit het panel wanneer het topmodel faalt. Gebruik `fusion` om antwoorden met een beoordelaar samen te voegen. |
 
-<table>
-  <tr><th align="left">Model-ID</th><th align="left">Waarvoor het optimaliseert</th></tr>
-  <tr><td align="left" nowrap><code>auto</code></td><td align="left">🎯 Gebalanceerde standaard (LKGP — blijft bij je laatst goed werkende provider)</td></tr>
-  <tr><td align="left" nowrap><code>auto/coding</code></td><td align="left">🧑💻 Kwaliteit eerst, met gewichten voor codegeneratie</td></tr>
-  <tr><td align="left" nowrap><code>auto/fast</code></td><td align="left">⚡ Laagste latentie eerst</td></tr>
-  <tr><td align="left" nowrap><code>auto/cheap</code></td><td align="left">💰 Laagste kosten per token eerst</td></tr>
-  <tr><td align="left" nowrap><code>auto/subscription</code></td><td align="left">🎟️ Alleen het abonnementsquotum waarvoor je al betaalt — stopt bij een fout en gebruikt nooit een factureerbare fallback (<a href="./docs/routing/SUBSCRIPTION_LADDER.md">handleiding</a>)</td></tr>
-  <tr><td align="left" nowrap><code>auto/thrifty</code></td><td align="left">🪜 Eerst het planquotum, daarna stap voor stap naar de goedkoopste betaalde opties — terug naar het plan zodra het wordt gereset (<a href="./docs/routing/SUBSCRIPTION_LADDER.md">handleiding</a>)</td></tr>
-  <tr><td align="left" nowrap><code>auto/offline</code></td><td align="left">🔋 Eerst de meeste ruimte binnen quotum en rate limit</td></tr>
-  <tr><td align="left" nowrap><code>auto/smart</code></td><td align="left">🔭 Kwaliteit eerst + 10% verkenning om betere modellen te ontdekken</td></tr>
-  <tr><td align="left" nowrap><code>auto/lkgp</code></td><td align="left">📌 Expliciet blijven bij de laatst bekende goed werkende provider</td></tr>
-  <tr><td align="left" nowrap><code>auto/chaos</code></td><td align="left">🧪 Parallelle fan-out naar een panel van modellen (standaard één per provider, 5 in totaal), waarbij één antwoord wordt geretourneerd; één upstream-aanroep per model in het panel, geen foutinjectie</td></tr>
-</table>
+Voorbeelden van categorieën en optionele niveaus zijn `auto/coding:fast`, `auto/coding:free`, `auto/reasoning:pro` en `auto/vision`. Als geen enkele verbonden kandidaat overeenkomt, geeft het verzoek HTTP 503 terug en blijft de pool beperkt. [Handleiding voor Auto-Combo's](./docs/routing/AUTO-COMBO.md) · [Routing met voorrang voor abonnementen](./docs/routing/SUBSCRIPTION_LADDER.md)
 
-##
+<a id="routing-strategies"></a>
 
-### 🔀 Of bouw je eigen — 22 routeringsstrategieën
+### Of bouw je eigen combo: 22 routingstrategieën
 
-Alle **22** strategieën — combineer ze per combostap:
+```bash
+omniroute combo create my-pool --strategy fill-first \
+  --models "provider-a/model-1,provider-b/model-2"
+```
 
-<table>
-  <tr>
-    <th>#</th>
-    <th align="left">Strategie</th>
-    <th align="left">Wat deze doet</th>
-  </tr>
-  <tr>
-    <td align="center">1</td>
-    <td nowrap><code>priority</code></td>
-    <td>Lijst op volgorde van eerste doel — verwerk elk doel volledig voordat je naar het volgende gaat 🥇</td>
-  </tr>
-  <tr>
-    <td align="center">2</td>
-    <td nowrap><code>fill-first</code></td>
-    <td>Vul het quotum van elk doel volledig voordat je verdergaat</td>
-  </tr>
-  <tr>
-    <td align="center">3</td>
-    <td nowrap><code>weighted</code></td>
-    <td>Gewogen willekeurige keuze op basis van het gewicht per doel</td>
-  </tr>
-  <tr>
-    <td align="center">4</td>
-    <td nowrap><code>round-robin</code></td>
-    <td>Doorloop de doelen in volgorde</td>
-  </tr>
-  <tr>
-    <td align="center">5</td>
-    <td nowrap><code>p2c</code></td>
-    <td>Willekeurige load balancing op basis van de keuze uit twee opties</td>
-  </tr>
-  <tr>
-    <td align="center">6</td>
-    <td nowrap><code>least-used</code></td>
-    <td>Kies het doel met de laagste huidige belasting</td>
-  </tr>
-  <tr>
-    <td align="center">7</td>
-    <td nowrap><code>random</code></td>
-    <td>Gelijkmatig willekeurige keuze (zonder duplicaten)</td>
-  </tr>
-  <tr>
-    <td align="center">8</td>
-    <td nowrap><code>strict-random</code></td>
-    <td>Willekeurig zonder herhalingen te dedupliceren 🎲</td>
-  </tr>
-  <tr>
-    <td align="center">9</td>
-    <td nowrap><code>cost-optimized</code></td>
-    <td>Minimaliseer $ per aanvraag op basis van live catalogusprijzen 💸</td>
-  </tr>
-  <tr>
-    <td align="center">10</td>
-    <td nowrap><code>headroom</code></td>
-    <td>Kies het doel met het grootste resterende quotum</td>
-  </tr>
-  <tr>
-    <td align="center">11</td>
-    <td nowrap><code>quota-weighted</code></td>
-    <td>Sla uitgeputte accounts over en kies vervolgens in verhouding tot het resterende quotum ÷ de belasting van lopende aanvragen — bestaande gesprekken blijven vastgezet ⚖️</td>
-  </tr>
-  <tr>
-    <td align="center">12</td>
-    <td nowrap><code>reset-window</code></td>
-    <td>Geef de voorkeur aan het doel waarvan het quotumvenster het eerst wordt gereset</td>
-  </tr>
-  <tr>
-    <td align="center">13</td>
-    <td nowrap><code>reset-aware</code></td>
-    <td>Rangschik op basis van de resetdatum van het quotum — korte vensters eerst 📊</td>
-  </tr>
-  <tr>
-    <td align="center">14</td>
-    <td nowrap><code>context-relay</code></td>
-    <td>Draag context over tussen doelen voor lange gesprekken 🧠</td>
-  </tr>
-  <tr>
-    <td align="center">15</td>
-    <td nowrap><code>context-optimized</code></td>
-    <td>Kies de beste optie voor de huidige contextgrootte</td>
-  </tr>
-  <tr>
-    <td align="center">16</td>
-    <td nowrap><code>cache-optimized</code></td>
-    <td>Zet elk herbruikbaar promptvoorvoegsel vast op hetzelfde account — maximaliseer treffers in de promptcache 🎯</td>
-  </tr>
-  <tr>
-    <td align="center">17</td>
-    <td nowrap><code>lkgp</code></td>
-    <td>Last-Known-Good Path — zet het laatst succesvolle provider vast en valt daarna terug op regels</td>
-  </tr>
-  <tr>
-    <td align="center">18</td>
-    <td nowrap><code>auto</code></td>
-    <td>Live scoring op basis van 16 factoren voor elke verbinding 🤖</td>
-  </tr>
-  <tr>
-    <td align="center">19</td>
-    <td nowrap><code>fusion</code></td>
-    <td>Stuur door naar een panel van modellen + een beoordelaar synthetiseert één antwoord 🧬</td>
-  </tr>
-  <tr>
-    <td align="center">20</td>
-    <td nowrap><code>pipeline</code></td>
-    <td>Koppel stappen aan elkaar — de uitvoer van elk doel wordt doorgegeven aan het volgende 🔗</td>
-  </tr>
-  <tr>
-    <td align="center">21</td>
-    <td nowrap><code>expiry-first</code></td>
-    <td>Gebruik eerst het account waarvan het quotum ongebruikt zou verlopen — het hoogste resterende quotum met de dichtstbijzijnde reset wint ⏳</td>
-  </tr>
-  <tr>
-    <td align="center">22</td>
-    <td nowrap><code>jev</code></td>
-    <td>Jouw gerangschikte lijst; TypeSafe Jev bepaalt welke items per aanvraag worden uitgevoerd en valt terug op jouw volgorde (optionele vlag) ⚖️</td>
-  </tr>
-</table>
+De CLI accepteert 15 van de 22 strategieën. Het dashboard en de combos-API accepteren alle 22.
 
-<sub>De Auto-Combo-engine beoordeelt elke kandidaat op **16 factoren** (status, quotum, kosten, latentie, geschiktheid voor de taak, kwaliteit, beschikbaarheid van de sessie…) — zie [`docs/routing/AUTO-COMBO.md`](docs/routing/AUTO-COMBO.md).</sub>
+| Strategie           | Gedrag                                                                                                                                                                                                                                                                    |
+| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `auto`              | Rangschik kandidaten live met de 16-factor Auto-Combo-scorer.                                                                                                                                                                                                             |
+| `cache-optimized`   | Geef de voorkeur aan het account dat waarschijnlijk de promptprefix in de cache heeft.                                                                                                                                                                                    |
+| `context-optimized` | Probeer eerst het grootst bekende contextvenster.                                                                                                                                                                                                                         |
+| `context-relay`     | Behoud je volgorde en geef een gesprekssamenvatting door wanneer je van account wisselt.                                                                                                                                                                                  |
+| `cost-optimized`    | Sorteer op de catalogusprijs per invoertoken, met onbekende waarden achteraan. De kosten van het uiteindelijke verzoek kunnen verschillen.                                                                                                                                |
+| `expiry-first`      | Verbruik quota dat waarschijnlijk verloopt: het hoogste resterende quotum per uur tot de reset komt eerst.                                                                                                                                                                |
+| `fill-first`        | Blijf bij het eerste beschikbare doel totdat het uitgeput raakt of mislukt en ga dan verder met het volgende.                                                                                                                                                             |
+| `fusion`            | Bevraag parallel een panel en laat een beoordelaar één antwoord samenstellen.                                                                                                                                                                                             |
+| `headroom`          | Kies de meeste vrije capaciteit over vensters van 5 uur en wekelijkse vensters.                                                                                                                                                                                           |
+| `jev`               | TypeSafe Jev bepaalt welke vermeldingen in je gerangschikte lijst worden uitgevoerd. Schakel `COMBO_JEV_STRATEGY_ENABLED` in om per verzoek een fragment te verzenden en betaalde TypeSafe-aanroepen te gebruiken. Als dit is uitgeschakeld, wordt je volgorde toegepast. |
+| `least-used`        | Kies het doel met de minste geregistreerde verzoeken in deze combinatie.                                                                                                                                                                                                  |
+| `lkgp`              | Probeer eerst de laatst succesvolle provider en behoud anders je volgorde.                                                                                                                                                                                                |
+| `p2c`               | Neem twee doelen en kies op basis van succespercentage en latentie.                                                                                                                                                                                                       |
+| `pipeline`          | Geef de uitvoer van elke stap door aan het volgende doel in de reeks en retourneer alleen het uiteindelijke antwoord.                                                                                                                                                     |
+| `priority`          | Probeer doelen in je volgorde. Sessievastheid behoudt deze volgorde.                                                                                                                                                                                                      |
+| `quota-weighted`    | Sla uitgeputte accounts over en verdeel op basis van resterend quota en belasting van lopende aanvragen.                                                                                                                                                                  |
+| `random`            | Schud voor elk verzoek. Hetzelfde eerste doel kan opnieuw worden gekozen.                                                                                                                                                                                                 |
+| `reset-aware`       | Beoordeel resterend quota en de tijd tot de reset over sessie- en wekelijkse vensters.                                                                                                                                                                                    |
+| `reset-window`      | Probeer het account waarvan het quotavenster het eerst wordt gereset.                                                                                                                                                                                                     |
+| `round-robin`       | Roteer in volgorde, standaard drie succesvolle verzoeken per doel.                                                                                                                                                                                                        |
+| `strict-random`     | Deel uit een geschud kaartspel, zodat elk doel één keer als eerste wordt gekozen voordat er herhalingen plaatsvinden.                                                                                                                                                     |
+| `weighted`          | Kies een eerste doel op basis van gewicht en behoud de rest als terugvalopties. De verdeling is statistisch. Gebruik `round-robin` voor strikte rotatie.                                                                                                                  |
 
-##
+Quotastrategieën gebruiken livegegevens wanneer providers die rapporteren, waaronder abonnementsvensters van 5 uur en wekelijkse abonnementsvensters. `fusion` en `pipeline` voeren meerdere upstream-aanroepen per verzoek uit.
 
-### 🧱 Ingebouwde veerkracht (3 onafhankelijke lagen)
+De 16-factor-scorer gebruikt quota, status, kosten, latentie, taakgeschiktheid, stabiliteit, tierprioriteit, tieraffiniteit, specificiteitsovereenkomst, contextaffiniteit, cacheaffiniteit, sessiebeschikbaarheid, resetvensteraffiniteit, verbindingsdichtheid, kwaliteit en betrouwbaarheid. Gewichten variëren per profiel. Cacheaffiniteit, resetvensteraffiniteit en betrouwbaarheid hebben standaard een gewicht van nul. [Scoringsfactoren](./docs/routing/AUTO-COMBO.md#how-it-works-persisted-auto-combos)
 
-<img src="./docs/diagrams/resilience-layers.svg" width="100%" alt="Veerkracht van OmniRoute — 3 onafhankelijke zelfherstellende lagen, de juiste laag voor elke storing. Laag 1: circuit breaker voor providers (volledige provider): wordt alleen geactiveerd bij 408/5xx, drempelwaarden OAuth 8× / API-key 12× / lokaal 2×, reset na 60s/30s/15s naar een HALF-OPEN-probe, lazy recovery; terwijl deze OPEN is, routeert de combo opnieuw naar de volgende provider. Laag 2: afkoelperiode voor verbindingen (één sleutel/account): basisduur 5s OAuth / 3s API-key, exponentiële ×2-back-off met bescherming tegen de thundering herd, 429 respecteert Retry-After, succes wist alle foutstatus; één afkoelende sleutel wordt overgeslagen terwijl andere sleutels blijven verwerken. Laag 3: modelblokkering (één model): een 429 per model, een lokale 404 of modusweigeringen blokkeren alleen dat model — nooit de volledige verbinding. Terminale statussen (verbannen, verlopen, tegoed uitgeput) zijn bedoeld voor de operator, niet voor afkoelperiodes."/>
+<img src="./docs/diagrams/strategies-grid.svg" width="100%" alt="Geanimeerd raster dat laat zien hoe alle 22 openbare OmniRoute-combinatierouteringsstrategieën doelen selecteren, ordenen of aan elkaar koppelen."/>
 
-<sub>📖 [Auto-Combo-engine](docs/routing/AUTO-COMBO.md) · [Handleiding voor veerkracht](docs/architecture/RESILIENCE_GUIDE.md)</sub>
+In een opgeslagen combo met `strategy: "auto"` selecteert `config.routerStrategy` `rules`, `score`, `cost` (`eco`), `latency` (`fast`), `sla-aware` (`sla`), `lkgp`, `nadir` of `decision`. [Automatische routerstrategieën](./docs/routing/AUTO-COMBO.md#auto-router-strategies)
+
+<img src="./docs/diagrams/auto-router-strategies.svg" width="100%" alt="Acht automatische routerstrategieën met voorbeeldkeuzes en gegroepeerde aliassen. Nadir en decision vallen terug op rules wanneer hun beslissers niet beschikbaar zijn."/>
+
+### Ingebouwde veerkracht: 3 onafhankelijke lagen
+
+Storingen worden op drie niveaus afgehandeld, zodat één defect model het account niet uitschakelt en één defect account de provider niet uitschakelt.
+
+<img src="./docs/diagrams/resilience-layers.svg" width="100%" alt="OmniRoute-veerkracht: 3 onafhankelijke zelfherstellende lagen, de juiste laag voor de juiste storing. Laag 1, provider-circuitbreaker (hele provider): wordt alleen geactiveerd bij 408/500/502/503/504, opent na 8 storingen voor OAuth-providers of 12 voor API-key-providers, wordt na 60 sec. of 30 sec. gereset naar een HALF-OPEN-probe, lui herstel; terwijl de status OPEN is, routeert de combo opnieuw naar de volgende provider. Laag 2, verbindingscooldown (één sleutel of account): basisduur 5 sec. voor OAuth of 3 sec. voor API-sleutels, exponentiële backoff met bescherming tegen een stormloop, bij succes wordt de foutstatus gewist; één afkoelende sleutel wordt overgeslagen terwijl de overige sleutels blijven serveren. Laag 3, modellockout (één model): per-model-429-, 404- of toegangsweigeringen vergrendelen alleen dat model, nooit de hele verbinding. Terminale statussen (verbannen, verlopen, credits uitgeput) wachten op de operator; het zijn geen cooldowns."/>
+
+#### Als een hele provider offline is
+
+De **provider-circuitbreaker** opent na 8 (OAuth) of 12 (API-sleutel) storingen met status 408, 500, 502, 503 of 504. Combo's slaan die provider over zolang deze open is. Na 60 sec. of 30 sec. bepaalt één probeverzoek of de verbinding wordt gesloten.
+
+#### Als één sleutel of account aan een snelheidslimiet zit
+
+De **verbindingscooldown** zet alleen die verbinding op de reservebank, met exponentiële backoff vanaf 5 sec. (OAuth) of 3 sec. (API-sleutel). Andere sleutels voor dezelfde provider blijven serveren.
+
+#### Als één model wordt geweigerd
+
+De **modellockout** blokkeert alleen dat model op die verbinding na een 429, 404 of toegangsweigering voor dat model. Andere modellen op dezelfde verbinding blijven serveren.
+
+Verbannen, verlopen en verbindingen zonder credits zijn terminale statussen, geen cooldowns: ze wachten totdat je ze herstelt.
+
+<sub>[Auto-Combo-engine](docs/routing/AUTO-COMBO.md) · [Gids voor veerkracht](docs/architecture/RESILIENCE_GUIDE.md)</sub>
 
 <br/>
 
-<div align="center">
+## Wat OmniRoute onderscheidt
 
-## 🏆 Wat OmniRoute onderscheidt
+<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="Wat OmniRoute onderscheidt — een momentopname van functies op een bepaalde datum versus 9router, OpenRouter, CLIProxyAPI en LiteLLM voor 13 mogelijkheden. OmniRoute: 412 providers, 130+ providers met een gratis aanbod, 22 routeringsstrategieën, tokencompressie via 13 engines, ingebouwde MCP-server met 110 tools, A2A-agentprotocol, permanente opslag van geheugen, guardrails, cloudagents, stealth voor TLS-fingerprints, Desktop/Termux/PWA en 67 i18n-UI-locales. OmniRoute heeft een MIT-licentie en kan zelf worden gehost. De mogelijkheden en aantallen van concurrenten kunnen veranderen; zie de gekoppelde methodologie."/>
 
-</div>
-
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="Wat OmniRoute onderscheidt — een momentopname van functies met datum versus 9router, OpenRouter, CLIProxyAPI en LiteLLM voor 13 mogelijkheden. OmniRoute: 394 providers, meer dan 150 ingebouwde gratis niveaus, 22 routeringsstrategieën, tokencompressie met 12 engines, een ingebouwde MCP-server met 110 tools, A2A-agentprotocol, persistent geheugen, beveiligingsmaatregelen, cloudagents, TLS-fingerprint-stealth, Desktop/Termux/PWA en 67 i18n-UI-lokalisaties. OmniRoute heeft een MIT-licentie en kan zelf worden gehost. De mogelijkheden en aantallen van concurrenten kunnen veranderen; zie de gekoppelde methodologie."/>
-
-<sub>📊 Volledige methodologie &amp; details per functie versus 9router, OpenRouter, CLIProxyAPI &amp; LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
+<sub>📊 Volledige methodologie en details per functie versus 9router, OpenRouter, CLIProxyAPI en LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
 <br/>
 
-## 💚 Steun OmniRoute
+<a id="-support-omniroute"></a>
+<a id="support"></a>
 
-OmniRoute heeft een MIT-licentie en wordt openbaar onderhouden. Als het je tijd of geld bespaart, kun je het zo onafhankelijk helpen houden — kies wat bij je past. Sponsoring heeft nooit invloed op de routeringsprioriteit; het zorgt voor zichtbaarheid, niet voor een hogere positie.
+## Steun OmniRoute
+
+OmniRoute heeft een MIT-licentie en wordt in alle openheid onderhouden. Als het je tijd of geld bespaart, zijn dit manieren om te helpen het onafhankelijk te houden. Sponsoring heeft nooit invloed op de routering: het koopt zichtbaarheid, geen rangschikking.
 
 <table>
-  <tr><td nowrap>⭐ <b>Geef de repository een ster</b></td><td>Gratis — helpt echt met de zichtbaarheid</td><td><a href="https://github.com/diegosouzapw/OmniRoute">Geef OmniRoute een ster</a></td></tr>
-  <tr><td nowrap>🐙 <b>GitHub Sponsors</b></td><td>Eenmalig of maandelijks · geen platformkosten</td><td><a href="https://github.com/sponsors/diegosouzapw">github.com/sponsors/diegosouzapw</a></td></tr>
-  <tr><td nowrap>☕ <b>Ko-fi</b></td><td>Snelle eenmalige fooi, geen registratie voor de donateur nodig</td><td><a href="https://ko-fi.com/diegosouzapw">ko-fi.com/diegosouzapw</a></td></tr>
-  <tr><td nowrap>🧋 <b>Buy Me a Coffee</b></td><td>Klein, informeel gebaar</td><td><a href="https://www.buymeacoffee.com/diegosouzapw">buymeacoffee.com/diegosouzapw</a></td></tr>
-  <tr><td nowrap>🖐 <b>Liberapay</b></td><td>Periodiek · non-profit · open source</td><td><a href="https://liberapay.com/diegosouzapw">liberapay.com/diegosouzapw</a></td></tr>
-  <tr><td nowrap>🇧🇷 <b>PIX</b> (Brazilië)</td><td>Direct, zonder kosten</td><td>sleutel &amp; QR-code hieronder</td></tr>
-  <tr><td nowrap>₿ <b>Crypto</b></td><td>BTC · ETH · USDT-TRC20 · USDC-Solana</td><td>adressen hieronder</td></tr>
+  <tr><th align="left">Methode</th><th align="left">Geschikt voor</th><th align="left">Link</th></tr>
+  <tr><td nowrap><b>Geef de repository een ster</b></td><td>Gratis en het vergroot de zichtbaarheid</td><td><a href="https://github.com/cheaper-inference/OmniRoute">Geef OmniRoute een ster</a></td></tr>
+  <tr><td nowrap><b>GitHub Sponsors</b></td><td>Eenmalig of maandelijks. Geen platformkosten voor sponsoring vanuit persoonlijke accounts</td><td><a href="https://github.com/sponsors/diegosouzapw">github.com/sponsors/diegosouzapw</a></td></tr>
+  <tr><td nowrap><b>Ko-fi</b></td><td>Snelle eenmalige bijdrage, de donateur hoeft zich niet te registreren</td><td><a href="https://ko-fi.com/diegosouzapw">ko-fi.com/diegosouzapw</a></td></tr>
+  <tr><td nowrap><b>Buy Me a Coffee</b></td><td>Klein, informeel gebaar</td><td><a href="https://www.buymeacoffee.com/diegosouzapw">buymeacoffee.com/diegosouzapw</a></td></tr>
+  <tr><td nowrap><b>Liberapay</b></td><td>Periodiek, beheerd door een non-profitorganisatie</td><td><a href="https://liberapay.com/diegosouzapw">liberapay.com/diegosouzapw</a></td></tr>
+  <tr><td nowrap><b>Open Collective</b><br/><sub>bedrijven, facturen</sub></td><td>Komt binnenkort: de collective wacht op goedkeuring van een fiscale host en accepteert nog geen bijdragen</td><td><a href="https://opencollective.com/omniroute">opencollective.com/omniroute</a></td></tr>
+  <tr><td nowrap><b>PIX</b> (Brazilië)</td><td>Direct, zonder kosten</td><td>Sleutel en QR hieronder</td></tr>
+  <tr><td nowrap><b>Crypto</b></td><td>BTC, ETH, USDT-TRC20, USDC-Solana (Monero volgt binnenkort)</td><td>Adressen hieronder</td></tr>
 </table>
 
-**🇧🇷 PIX** — direct, zonder kosten (Brazilië)
+### Sponsoring als bedrijf
 
-<img src="docs/assets/pix-qr.png" width="140" align="right" alt="QR-code voor OmniRoute PIX"/>
+Bedrijven kunnen vandaag sponsoren via een GitHub-organisatieaccount met GitHub Sponsors, dat facturering op rekening voor organisaties biedt. De [Open Collective-pagina](https://opencollective.com/omniroute) is ingericht voor bedrijven die facturen en openbare boekhouding nodig hebben, maar wordt pas geopend nadat een fiscale host goedkeuring heeft gegeven. De fiscale behandeling hangt af van die host en van je land. OmniRoute belooft niet dat een bijdrage fiscaal aftrekbaar is.
+
+### PIX (Brazilië)
+
+<img src="docs/assets/pix-qr.png" width="140" align="right" alt="OmniRoute PIX QR-code"/>
 
 Sleutel (willekeurig): `5d865059-bc44-483a-962d-43ceb80126eb`
 
@@ -554,160 +476,236 @@ Pix kopiëren en plakken:
 
 <br clear="right"/>
 
-<details>
-<summary><b>₿ Crypto</b> — BTC · ETH · USDT-TRC20 · USDC-Solana (klik om uit te vouwen)</summary>
+### Crypto
 
 <table>
-  <tr><td nowrap><b>₿ BTC</b></td><td nowrap>Bitcoin (SegWit)</td><td><code>bc1qh00smz004sy85wyl28v77tenkt3ckl6eaep7fd</code></td></tr>
-  <tr><td nowrap><b>Ξ ETH</b></td><td nowrap>Ethereum (ERC20)</td><td><code>0x64Cf6B68A6Ff34288e89172950a2d00102337a84</code></td></tr>
-  <tr><td nowrap><b>₮ USDT</b></td><td nowrap>Tron (TRC20)</td><td><code>TKAF41JpuQrHbKTnsQa9svJE2T192Hvsc2</code></td></tr>
-  <tr><td nowrap><b>$ USDC</b></td><td nowrap>Solana</td><td><code>2emNNZzVVWQc3FQ2wk9M6qXUQmW8AKdjjL174fXR28Tu</code></td></tr>
+  <tr><th align="left">Munt</th><th align="left">Netwerk</th><th align="left"><img width="2000" height="0" alt=""> Adres</th></tr>
+  <tr><td nowrap><b>BTC</b></td><td nowrap>Bitcoin (SegWit)</td><td><code>bc1qh00smz004sy85wyl28v77tenkt3ckl6eaep7fd</code></td></tr>
+  <tr><td nowrap><b>ETH</b></td><td nowrap>Ethereum (ERC20)</td><td><code>0x64Cf6B68A6Ff34288e89172950a2d00102337a84</code></td></tr>
+  <tr><td nowrap><b>USDT</b></td><td nowrap>Tron (TRC20)</td><td><code>TKAF41JpuQrHbKTnsQa9svJE2T192Hvsc2</code></td></tr>
+  <tr><td nowrap><b>USDC</b></td><td nowrap>Solana</td><td><code>2emNNZzVVWQc3FQ2wk9M6qXUQmW8AKdjjL174fXR28Tu</code></td></tr>
+  <tr><td nowrap><b>XMR</b></td><td nowrap>Monero</td><td>Adres volgt binnenkort</td></tr>
 </table>
 
-<sub>⚠️ Verzend elke munt alleen via het aangegeven netwerk — verzending via het verkeerde netwerk kan leiden tot verlies van het geld.</sub>
+> [!IMPORTANT]
+> Stuur elke munt uitsluitend via het weergegeven netwerk. Een transactie via het verkeerde netwerk kan ertoe leiden dat het geld verloren gaat.
 
-</details>
-
-🐛 Een bug gevonden of heb je feedback? Open een [Discussie](https://github.com/diegosouzapw/OmniRoute/discussions).
-
-<br/>
-
-<p><strong>Opmerkingen voor ontwikkelaars:</strong> Het project kan tijdens npm install/postinstall voor het gemak van ontwikkelaars een lokaal <code>.env</code>-bestand genereren. Dit bestand wordt bewust genegeerd via <code>.gitignore</code> (zie <code>.gitignore</code>) en mag nooit worden gecommit — als het per ongeluk toch is gecommit, roteer dan alle blootgestelde geheimen en verwijder het bestand uit de geschiedenis. Zie <a href="docs/DEVELOPER-ENVIRONMENT.md">docs/DEVELOPER-ENVIRONMENT.md</a> voor richtlijnen over het beheren van lokale omgevingsbestanden en geheimen.</p>
-
-## 📡 OmniRoute Radar
-
-De belangrijkste claim voor de gratis laag blijft **~1,62 mld. tokens/maand** uit de hierboven gedocumenteerde catalogus, waarbij dubbele vermeldingen in gedeelde pools zijn verwijderd. Tijdelijke aanmeldtegoeden van providers kunnen de eerste maand afzonderlijk verhogen tot **~2,22 mld.** Radar is een optionele, ondertekende catalogusoverlay voor mensen die tussen OmniRoute-releases door actuelere beschikbaarheidsinformatie over gratis modellen willen; de communitycatalogus en alle bestaande gratis functies blijven gratis.
-
-Supporters kunnen de livecatalogus en aanvullende mogelijkheden van providers ontvangen. Het afzonderlijke, veranderlijke maximum bedraagt **hooguit ongeveer 3 mld. tokens/maand**, afhankelijk van de beschikbaarheid bij providers. Dat maximum is geen garantie: providers kunnen quota, deelnamevoorwaarden, modellen of regio's op elk moment wijzigen.
-
-Radar is opt-in en gebruikt alleen GET. De OmniRoute-client uploadt geen prompts, verkeer, providerconfiguratie, gebruikstelemetrie of de lokaal opgeslagen status van weggeklikte meldingen. Lees meer over de deelnamevoorwaarden en de huidige catalogus op **[radar.omniroute.online/planos](https://radar.omniroute.online/planos)**.
+Een bug gevonden of feedback? Open een [Discussion](https://github.com/cheaper-inference/OmniRoute/discussions).
 
 <br/>
 
-<div align="center">
+<p><strong>Opmerkingen voor ontwikkelaars:</strong> Het project kan tijdens npm install/postinstall lokaal een <code>.env</code>-bestand genereren voor het gemak van ontwikkelaars. Dit bestand wordt bewust genegeerd via <code>.gitignore</code> en mag nooit worden gecommit. Als het per ongeluk wordt gecommit, roteer dan alle blootgestelde geheimen en verwijder het bestand uit de geschiedenis. Zie <a href="docs/DEVELOPER-ENVIRONMENT.md">docs/DEVELOPER-ENVIRONMENT.md</a> voor richtlijnen voor het beheren van lokale omgevingsbestanden en geheimen.</p>
 
-## ✨ Wat is er nieuw
+## OmniRoute Radar
 
-</div>
+Radar is de actuele, ondertekende kopie van de catalogus voor het gratis niveau hierboven en is gratis voor iedereen. Er is geen betaalmuur en geen wachttijd. Radar werkt op basis van opt-in en ondersteunt alleen GET. De OmniRoute-client stuurt niets naar Radar: geen prompts, verkeer, providerconfiguratie of gebruikstelemetrie.
 
-> Recente hoogtepunten van **v3.8.20 → v3.8.55**. Volledige geschiedenis in [`CHANGELOG.md`](CHANGELOG.md).
+De bovenstaande aantallen komen uit de catalogus die met deze release is meegeleverd. Radar kan tussen releases door nieuwere gegevens tonen. Elke week worden nieuwe gratis aanbiedingen en promoties toegevoegd. Bekijk het werkelijke aantal groeien op Radar.
 
-- **⚖️ `quota-weighted` routering** — de 20e combinatiestrategie slaat uitgeputte accounts over en kiest vervolgens uit de overige accounts in verhouding tot resterend quotum ÷ belasting door actieve aanvragen, waarbij bestaande gesprekken aan hun account gekoppeld blijven. → [Auto-Combo](docs/routing/AUTO-COMBO.md)
-- **🧰 Headless-modus** — `omniroute serve --headless` (of `OMNIROUTE_HEADLESS=1`) voert alleen de `/v1/*`-proxy-engine uit, waarbij het dashboard en dashboard-specifieke subsystemen zijn uitgeschakeld. → [Headless-modus](docs/guides/HEADLESS.md)
-- **🔎 Modeldetectie** — `/v1/models` filtert op mogelijkheden, context, type en tekst, en `POST /v1/models/query` retourneert een korte deterministische shortlist met dezelfde zichtbaarheid per sleutel. → [API-referentie](docs/reference/API_REFERENCE.md)
-- **🔑 Routeringsbeheer per sleutel** — koppel een API-sleutel met `forcedModel` aan één model of combinatie, en voeg de modellen en combinaties van een sleutel atomair toe of verwijder ze (`/api/keys/{id}/access`). → [API-referentie](docs/reference/API_REFERENCE.md) · [OpenAPI](docs/openapi.yaml)
-- **🛡️ Fijnmazigere PII-controles** — selectie per type, maximaal 20 gevalideerde aangepaste maskeerpatronen en detectietellers per type; maskering blijft opt-in. → [Guardrails](docs/security/GUARDRAILS.md)
-- **🌍 67 talen** — dashboard, documentatiespiegelingen en CLI, waarbij `npm run i18n:add-locale` in één opdracht overal een taal toevoegt. → [i18n-gids](docs/guides/I18N.md)
-- **🎛️ OmniConductor** — inkomende A2A-delegatie naar je agentenpark, Conductor-vaardigheden op de Agent Card en een dashboardpaneel met Faro push-to-talk-spraakchat. → [A2A-server](docs/frameworks/A2A-SERVER.md)
-- **🛂 Adaptieve toelating & bescherming tegen overbelasting** — zware chatverzoeken worden in de wachtrij geplaatst in plaats van met een 503-fout te eindigen, met atomische RPM-rolling leases per verbinding. → [Veerkrachtgids](docs/architecture/RESILIENCE_GUIDE.md)
-- **🗂️ Canonieke volgorde van `/v1/models`** — één aaneengesloten, per provider gegroepeerd blok per provider (combinaties eerst), stabiel voor elke catalogusbron. → [API-referentie](docs/reference/API_REFERENCE.md)
-- **🗜️ Versterkte compressie** — standaard ingeschakelde bescherming tegen expansie, Caveman-pakketten voor DE / FR / JA + Chinees (wényán), RTK-filters voor Gradle & .NET. → [Compressie](docs/compression/COMPRESSION_ENGINES.md)
-- **💸 Eerlijke kosten bij vaste tarieven** — providers met abonnementen / coding-plannen worden in kostenanalyses weergegeven als **$0**; budget, quotum & routering blijven schattingen maken. → [API-referentie](docs/reference/API_REFERENCE.md)
-- **⚖️ Quota-Share-routering** — verdeel het quotum van een gedeeld account eerlijk over gepoolde sleutels, waarbij ongebruikte delen worden uitgeleend zodat de capaciteit efficiënt wordt benut. → [Veerkrachtgids](docs/architecture/RESILIENCE_GUIDE.md)
-- **🤖 CLI/agent-instelling met één opdracht** — 15 geregistreerde `setup-*`-opdrachten; `omniroute run` start 7 CLI's (Claude Code, Codex, Aider, Goose, OpenCode, Qwen Code, Gemini CLI); `omniroute configure` ondersteunt 11 doelplatforms met een interactieve provider- en modelkiezer en favorieten per context. → [CLI-integraties](docs/guides/CLI-INTEGRATIONS.md)
-- **🛰️ Externe modus** — bedien een externe OmniRoute met tokens met beperkte scope (`connect` / `contexts` / `tokens`) + een `antigravity` OAuth-helper voor VPS-installaties. → [Externe modus](docs/guides/REMOTE-MODE.md)
-- **🧭 Slimmere automatische routering** — `auto/<category>:<tier>`-combinaties, **Fusion** (modelpanel + beoordelaar), taakbewuste routering en overschrijvingen per verzoek voor model / modus / USD-budget. → [Auto-Combo](docs/routing/AUTO-COMBO.md)
-- **🗜️ Inplugbare compressie** — 12 combineerbare engines + Compression Studios: LLMLingua-2, tweelaags Ultra, omniglyph, getrouwheidscontrole per stap, GCF v3.2 en een editor voor slepen en herschikken. → [Compressie](docs/compression/COMPRESSION_ENGINES.md)
-- **🕵️ Transparante MITM-ontsleuteling (TPROXY)** — capture-CLI's die proxy-omgevingsvariabelen negeren, met een CA per SNI + installer voor de truststore. → [MITM/TPROXY](docs/security/MITM-TPROXY-DECRYPT.md)
-- **💸 Kosten-telemetrie overal** — `X-OmniRoute-*`-kosten-/gebruikheaders op elk endpoint, een header voor besparingen door cache-HITs en USD-uitgavenquota per sleutel. → [API-referentie](docs/reference/API_REFERENCE.md)
-- **🧠 Geheugen onder jouw controle** — standaard uitgeschakeld, opt-in int8-vectorquantisatie + getypeerd verval, `x-omniroute-no-memory` per verzoek. → [Geheugen](docs/frameworks/MEMORY.md)
-- **🛡️ Beveiliging** — bescherming tegen promptinjectie op elke LLM-route (red-team-suite), opt-in guardrail voor het maskeren van inloggegevens (redigeert gelekte API-sleutels/geheimen in beide richtingen), gratis webzoekopdracht via DuckDuckGo als laatste redmiddel en een optionele OIDC-aanmeldingspoort voor het dashboard (aanmelden met een wachtwoord blijft altijd beschikbaar). → [Guardrails](docs/security/GUARDRAILS.md)
-- **🖼️ Nieuwe endpoints** — `/v1/ocr` (Mistral OCR) en `/v1/audio/translations` (in Whisper-stijl) completeren het media-aanbod. → [API-referentie](docs/reference/API_REFERENCE.md)
-- **🎨 Afbeelding-, video- en audiogeneratie** — één API voor media: xAI Grok Imagine & Novita AI-video, ComfyUI, Magnific, Adobe Firefly, Segmind en spraakproviders zoals ElevenLabs. → [API-referentie](docs/reference/API_REFERENCE.md)
-- **🌍 Implementatie & beheer** — reverse-proxy `basePath`, automatische detectie van browsertaal, apparaatregistratie per sleutel, MITM-vertrouwen zonder root en zh-TW-lokalisatie. → [Omgeving](docs/reference/ENVIRONMENT.md)
-- **🤝 Meer providers & agents** — cloudagents (Codex Cloud, Cursor, Devin, Jules), Grok Build (xAI) met browser- en OAuth-aanmelding, een volwaardige Ollama-kaart, Claude Opus 5 & Sonnet 5, officiële Kimi-partnerschappen (Code/Web/Moonshot), Zed, Requesty, SenseNova, Yuanbao, Agnes AI… en een vernieuwde **catalogus met 394 providers**. → [Providers](docs/reference/PROVIDER_REFERENCE.md)
-- **📡 Transparante routering** — elke respons bevat een `X-OmniRoute-Decision`-header met de strategie/provider/latentie die de respons heeft geleverd, een nieuwe `cache-optimized`-combinatiestrategie + de `cacheAffinity`-factor van Auto-Combo routeert herhaalde verzoeken terug naar de verbinding met het gecachte prefix, en een alleen-lezen endpoint `/v1/auto-combo/{channel}/candidates` maakt de actuele kandidaatpool van een `auto/*`-kanaal zichtbaar. → [Auto-Combo](docs/routing/AUTO-COMBO.md)
-- **⚡ Lokale prestaties & infrastructuur** — lokale Redis met één klik, relay-deployers voor Cloudflare Workers / Deno Deploy, Bifrost & Mux als beheerde ingesloten services. → [Ingesloten services](docs/frameworks/EMBEDDED-SERVICES.md)
-- **🧩 Ook inbegrepen** — pluginframework + marketplace, Omni/Agent/GitHub-skillsframeworks, Obsidian-kluisintegratie (22 MCP-tools), OpenAI-compatibele Batch- & Files-API's, semantische antwoordcache, gamification met ranglijsten, ACP-agentdetectie (15 ingebouwde agents), geplande logexport naar BigQuery, parallelle `auto/chaos` multi-model-fan-out, een Telegram-botbridge, een versiebeheerder in de app en LMArena-ELO-ranglijsten voor gratis providers. → [Documentatie](docs/README.md)
+**[OmniRoute Radar →](docs/frameworks/RADAR.md)**
 
 <br/>
 
-<div align="center">
+## Wat is er nieuw
 
-## 🤖 Compatibele CLI's & Codeeragenten
+<a id="v3854"></a>
 
-> Eén configuratie — `http://localhost:20128/v1` — en **elke** AI IDE of CLI draait op gratis & goedkope modellen.
+### v3.8.54 (2026-11-17)
 
-<div align="center">
+Laatste release. [Release-opmerkingen](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.54).
+
+- **Accountroutering.** Markeer Auto-combo-accounts als Voorkeur, Normaal, Reserve of Uitgesloten. Schakel failover naar een zusteraccount in wanneer het voorkeursaccount traag reageert. [Auto-Combo](docs/routing/AUTO-COMBO.md#account-preferences-for-saved-auto-combos) · [PR #19259](https://github.com/cheaper-inference/OmniRoute/pull/19259)
+- **Nieuwe combinatiestrategieën.** `expiry-first` geeft prioriteit aan quota die bijna verloopt. `jev` gebruikt System One om een doel en de terugvalopties daarvoor te kiezen. [Auto-Combo](docs/routing/AUTO-COMBO.md)
+- **Combinaties per endpoint.** Stel afzonderlijke doelen en strategieën in voor chat, zoeken en ophalen, embeddings, reranking, afbeeldingen, video, muziek, OCR en audio. [PR #18731](https://github.com/cheaper-inference/OmniRoute/pull/18731)
+- **Agentische pipelines.** Herhaalde toolrondes met ongewijzigde resultaten of opeenvolgende fouten geven de controle terug aan de planner. [PR #19318](https://github.com/cheaper-inference/OmniRoute/pull/19318)
+- **API-sleutelbeheer.** Sla herbruikbare beleidsregels zonder geheimen op en stel voortschrijdende bestedingslimieten van vijf uur per sleutel in. [Sleutelsjablonen](docs/guides/KEY-TEMPLATES.md) · [PR #18362](https://github.com/cheaper-inference/OmniRoute/pull/18362)
+- **Aanmelden bij providers.** Gebruik Sign in with ChatGPT voor de openbare Responses API of meld u aan bij Microsoft 365 Copilot met een werk- of schoolaccount. [PR #15201](https://github.com/cheaper-inference/OmniRoute/pull/15201) · [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)
+- **Nieuwe providers.** Replicate voegt chat toe, naast nieuwe connectors voor Cerebrium, Hetzner Inference en Grokified. [PR #19206](https://github.com/cheaper-inference/OmniRoute/pull/19206)
+
+<a id="v3853"></a>
+
+### v3.8.53 (2026-11-06)
+
+Vernieuwd dashboard, kostenplaatsen voor teams, Entra ID voor API-toegang, tweefactorauthenticatie voor dashboardaanmelding en Kubernetes-manifesten. [Release-opmerkingen](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.53).
+
+<a id="v3852"></a>
+
+### v3.8.52 (2026-10-19)
+
+Headlessmodus, filters voor modeldetectie, modelvastlegging per sleutel, de Nadir-router en de LLMLingua-compressiesidecar. [Release-opmerkingen](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.52).
+
+<a id="v3851"></a>
+
+### v3.8.51 (2026-09-30)
+
+Routering met abonnementen als eerste keuze, de strategie `quota-weighted`, het orkestratiedashboard, uitgebreide taalondersteuning en de OpenCode v2-plugin. [Release-opmerkingen](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.51).
+
+<a id="v3850"></a>
+
+### v3.8.50 (2026-08-26)
+
+Modality Bridge, de opt-in-Radarcatalogus, vlootdelegatie met OmniConductor en ondersteuning voor het verbinden van de desktopapp met een actieve server. [Release-opmerkingen](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.50).
+
+Bekijk [CHANGELOG.md](CHANGELOG.md) voor alle wijzigingen en [ROADMAP.md](ROADMAP.md) voor gepland werk.
+
+<br/>
+
+## Compatibele CLI's en codeeragents
+
+De dashboardcatalogus bevat **39 integraties** (28 codeertools en 11 agents). Het CLI-manifest voegt Gemini CLI toe, dat wordt gestart met `omniroute run`, en vier tools die alleen kunnen worden gedetecteerd. Van al deze tools kunnen er **8** worden gestart met `omniroute run`, kunnen **12** worden ingesteld met `omniroute configure` en hebben **16** een speciale opdracht `setup-*`. Kies het pad dat past bij wat u wilt doen.
+
+### Als u een tool met één opdracht wilt starten
+
+`omniroute run` start de tool met de URL en sleutel van OmniRoute in de omgeving. Er wordt niets naar schijf geschreven.
+
 <table>
   <tr>
-    <td align="center" width="76"><a href="https://github.com/anthropics/claude-code"><img src="./public/providers/claude.svg" width="40" alt="Claude Code"/><br/><sub><b>Claude Code</b></sub><br/><sub>                           </sub></a></td>
-    <td align="center" width="76"><a href="https://github.com/openai/codex"><img src="./public/providers/codex.svg" width="40" alt="Codex CLI"/><br/><sub><b>Codex CLI</b></sub><br/><sub>                           </sub></a></td>
-    <td align="center" width="76"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/cline.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cline.svg" width="40" alt="Cline"/></picture><br/><sub><b>Cline</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><a href="https://github.com/Kilo-Org/kilocode"><img src="./public/providers/cli-generic.svg" width="40" alt="Kilo Code"/><br/><sub><b>Kilo Code</b></sub><br/><sub>                           </sub></a></td>
-    <td align="center" width="76"><a href="https://github.com/Zoo-Code-Org/Zoo-Code"><img src="./public/providers/cli-generic.svg" width="40" alt="Zoo Code"/><br/><sub><b>Zoo Code</b></sub><br/><sub>                           </sub></a></td>
-    <td align="center" width="76"><img src="./public/providers/continue.svg" width="40" alt="Continue"/><br/><sub><b>Continue</b></sub><br/><sub>                           </sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="Aider"/><br/><sub><b>Aider</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="ForgeCode"/><br/><sub><b>ForgeCode</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="jcode"/><br/><sub><b>jcode</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/deepseek.svg" width="40" alt="DeepSeek TUI"/><br/><sub><b>DeepSeek TUI</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="CodeWhale"/><br/><sub><b>CodeWhale</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><a href="https://github.com/anomalyco/opencode"><img src="./public/providers/cli-generic.svg" width="40" alt="OpenCode"/><br/><sub><b>OpenCode</b></sub><br/><sub>                           </sub></a></td>
-  </tr>
-  <tr>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="Factory Droid"/><br/><sub><b>Factory Droid</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/copilot.svg" width="40" alt="GitHub Copilot CLI"/><br/><sub><b>Copilot CLI</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cursor.svg" width="40" alt="Cursor CLI"/><br/><sub><b>Cursor CLI</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="Smelt"/><br/><sub><b>Smelt</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="Pi (pi-coding-agent)"/><br/><sub><b>Pi</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/grok.svg" width="40" alt="Grok Build (xAI)"/><br/><sub><b>Grok Build</b></sub><br/><sub>                           </sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="76"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" alt="Hermes Agent (Nous Research)"/></picture><br/><sub><b>Hermes Agent</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/openclaw.svg" width="40" alt="OpenClaw"/><br/><sub><b>OpenClaw</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/goose.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/goose.svg" width="40" alt="Goose"/></picture><br/><sub><b>Goose</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="Open Interpreter"/><br/><sub><b>Open Interpreter</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><img src="./public/providers/cli-generic.svg" width="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub><br/><sub>                           </sub></td>
-    <td align="center" width="76"><a href="https://deyin.ai"><img src="./public/deyin.svg" width="40" alt="deyin.ai"/><br/><sub><b>deyin.ai</b></sub><br/><sub>                           </sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/anthropics/claude-code"><img src="./public/providers/claude.svg" width="40" height="40" alt="Claude Code"/><br/><sub><b>Claude Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/openai/codex"><img src="./public/providers/codex.svg" width="40" height="40" alt="Codex CLI"/><br/><sub><b>Codex CLI</b></sub></a></td>
+    <td align="center" width="96"><img src="./public/providers/gemini.svg" width="40" height="40" alt="Gemini CLI"/><br/><sub><b>Gemini CLI</b></sub></td>
+    <td align="center" width="96"><a href="https://qwenlm.github.io/qwen-code-docs/en/users/configuration/model-providers/"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qwen-color.svg" width="40" height="40" alt="Qwen Code"/><br/><sub><b>Qwen Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/anomalyco/opencode"><img src="./docs/assets/cli-icons/opencode-tile.svg" width="40" height="40" alt="OpenCode"/><br/><sub><b>OpenCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://aider.chat/docs/config/options.html"><img src="./docs/assets/cli-icons/aider-tile.svg" width="40" height="40" alt="Aider"/><br/><sub><b>Aider</b></sub></a></td>
+    <td align="center" width="96"><a href="https://block.github.io/goose/"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/goose.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/goose.svg" width="40" height="40" alt="Goose"/></picture><br/><sub><b>Goose</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/whycorporation/whycodes"><img src="./docs/assets/cli-icons/whycodes-tile.svg" width="40" height="40" alt="WhyCodes"/><br/><sub><b>WhyCodes</b></sub></a></td>
   </tr>
 </table>
-</div>
-
-<div align="center">
-<b>＋ werkt ook met</b> · Agent Deck · Kiro · Command Code · Antigravity · Windsurf · AMP · <b>elke OpenAI-compatibele tool</b>
-</div>
-
-<sub>📖 Per-tool setup voor alle 39 tools (28 CLI Code's + 11 CLI Agents) → [`docs/reference/CLI-TOOLS.md`](docs/reference/CLI-TOOLS.md) · 🧩 OpenCode plugin → [`@omniroute/opencode-provider`](https://www.npmjs.com/package/@omniroute/opencode-provider)</sub>
-
-</div>
-
-<br/>
-
-**Start elke ondersteunde CLI via OmniRoute met één commando** — geen configuratiebestanden geschreven,
-referenties per proces geïnjecteerd, Qwen/Gemini krijgen een tijdelijke geïsoleerde home:
 
 ```bash
 omniroute run claude   --model openai/gpt-5.4          # Claude Code
-omniroute run codex    --model glm/glm-5.2             # OpenAI Codex CLI
+omniroute run codex    --model glm/glm-5.2             # Codex CLI
 omniroute run aider    --model glm/glm-5.2 -- --message "reply OK"
 omniroute run goose    --model glm/glm-5.2
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 omniroute run qwen     --model glm/glm-5.2 -- -p "reply OK"
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "reply OK"
+omniroute setup-whycodes && omniroute run whycodes --model glm/glm-5.2
 
-# Of kies provider+model interactief en schrijf de eigen configuratie van de tool:
-omniroute configure codex          # ook: claude opencode qwen aider goose gemini cline continue kilo 5dive
+# Of kies interactief een provider en model en schrijf de eigen configuratie van de tool:
+omniroute configure codex   # ook: claude opencode qwen aider goose gemini whycodes cline continue kilo 5dive
 ```
 
-Elk commando respecteert de actieve remote context (`omniroute connect <host>`), `--dry-run`
-toont een voorbeeld van de exacte env/args zonder uit te voeren, en `--api-key-env NAME` houdt geheimen uit
-je shellgeschiedenis. → [CLI-integraties](docs/guides/CLI-INTEGRATIONS.md)
+Elke opdracht gebruikt de actieve externe context (`omniroute connect <host>`). Met `--dry-run` worden de exacte omgeving en argumenten weergegeven zonder iets uit te voeren, en met `--api-key-env NAME` blijft de sleutel uit uw shellgeschiedenis. Qwen Code en Gemini CLI worden uitgevoerd in een tijdelijke home-directory die bij het afsluiten wordt verwijderd. WhyCodes leest zijn provider uitsluitend uit `config.toml`, dus voer `setup-whycodes` één keer uit voordat u `run whycodes` gebruikt. → [CLI-integraties](docs/guides/CLI-INTEGRATIONS.md)
 
-<br/>
+### Als u wilt dat OmniRoute de configuratie van de tool schrijft
+
+Met `omniroute configure <tool>` kunt u een provider en model kiezen, waarna het configuratiebestand van de tool zelf wordt geschreven. Alle acht startdoelen ondersteunen dit, plus de vier onderstaande tools. Vier andere tools hebben in plaats daarvan een speciale opdracht `setup-*`.
+
+<table>
+  <tr>
+    <td align="center" width="96"><a href="https://docs.cline.bot/"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/cline.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cline.svg" width="40" height="40" alt="Cline"/></picture><br/><sub><b>Cline</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.continue.dev/"><img src="./public/providers/continue.svg" width="40" height="40" alt="Continue"/><br/><sub><b>Continue</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Kilo-Org/kilocode"><img src="./docs/assets/cli-icons/kilo-tile.svg" width="40" height="40" alt="Kilo Code"/><br/><sub><b>Kilo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://5dive.ai"><img src="./docs/assets/cli-icons/5dive-tile.svg" width="40" height="40" alt="5dive"/><br/><sub><b>5dive</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.cursor.com/settings/models"><img src="./public/providers/cursor.svg" width="40" height="40" alt="Cursor"/><br/><sub><b>Cursor</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.roocode.com/"><img src="./docs/assets/cli-icons/roocode-themed.svg" width="40" height="40" alt="Roo Code"/><br/><sub><b>Roo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/charmbracelet/crush"><img src="./docs/assets/cli-icons/crush-tile.svg" width="40" height="40" alt="Crush"/><br/><sub><b>Crush</b></sub></a></td>
+    <td align="center" width="96"><a href="https://zed.dev/docs/ai/llm-providers#openai-api-compatible"><img src="./public/providers/zed-hosted.svg" width="40" height="40" alt="Zed"/><br/><sub><b>Zed</b></sub></a></td>
+  </tr>
+</table>
+
+| <img width="2000" height="0" alt=""> Tool                                                    | Opdracht                       | Wat het schrijft                             |
+| -------------------------------------------------------------------------------------------- | ------------------------------ | -------------------------------------------- |
+| [Claude Code](https://github.com/anthropics/claude-code)                                     | `omniroute configure claude`   | ~/.claude/settings.json                      |
+| [Codex CLI](https://github.com/openai/codex)                                                 | `omniroute configure codex`    | ~/.codex/config.toml                         |
+| Gemini CLI                                                                                   | `omniroute configure gemini`   | ~/.gemini/settings.json                      |
+| [Qwen Code](https://qwenlm.github.io/qwen-code-docs/en/users/configuration/model-providers/) | `omniroute configure qwen`     | ~/.qwen/settings.json                        |
+| [OpenCode](https://github.com/anomalyco/opencode)                                            | `omniroute configure opencode` | ~/.config/opencode/opencode.json             |
+| [Aider](https://aider.chat/docs/config/options.html)                                         | `omniroute configure aider`    | ~/.aider.conf.yml                            |
+| [Goose](https://block.github.io/goose/)                                                      | `omniroute configure goose`    | ~/.config/goose/config.yaml                  |
+| [WhyCodes](https://github.com/whycorporation/whycodes)                                       | `omniroute configure whycodes` | ~/.whycodes/config.toml                      |
+| [Cline](https://docs.cline.bot/)                                                             | `omniroute configure cline`    | ~/.cline/data/globalState.json               |
+| [Continue](https://docs.continue.dev/)                                                       | `omniroute configure continue` | ~/.continue/config.yaml                      |
+| [Kilo Code](https://github.com/Kilo-Org/kilocode)                                            | `omniroute configure kilo`     | ~/.local/share/kilo/auth.json                |
+| [5dive](https://5dive.ai)                                                                    | `omniroute configure 5dive`    | 5dive-authenticatieprofiel                   |
+| [Cursor](https://docs.cursor.com/settings/models)                                            | `omniroute setup-cursor`       | Niets; drukt de Cursor-instellingsstappen af |
+| [Roo Code](https://docs.roocode.com/)                                                        | `omniroute setup-roo`          | Roo-import-JSON en autoImport-verwijzing     |
+| [Crush](https://github.com/charmbracelet/crush)                                              | `omniroute setup-crush`        | ~/.config/crush/crush.json                   |
+| [Zed](https://zed.dev/docs/ai/llm-providers#openai-api-compatible)                           | `omniroute setup-zed`          | Zed settings.json                            |
+
+### Als je hulpprogramma alleen een basis-URL accepteert
+
+Deze catalogusvermeldingen hebben een handleiding per hulpprogramma in het dashboard. Stel de OpenAI- of Anthropic-compatibele basis-URL van het hulpprogramma in op `http://localhost:20128/v1` en gebruik een OmniRoute API-sleutel. Drie daarvan (Factory Droid, Cursor Agent CLI en Warp AI) bieden slechts gedeeltelijke ondersteuning voor een aangepaste basis-URL.
+
+<table>
+  <tr>
+    <td align="center" width="96"><a href="https://github.com/Hmbown/CodeWhale"><img src="./docs/assets/cli-icons/codewhale-tile.svg" width="40" height="40" alt="CodeWhale"/><br/><sub><b>CodeWhale</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/hunterbown/deepseek-tui"><img src="./public/providers/deepseek.svg" width="40" height="40" alt="DeepSeek TUI"/><br/><sub><b>DeepSeek TUI</b></sub></a></td>
+    <td align="center" width="96"><img src="./public/providers/factory.svg" width="40" height="40" alt="Factory Droid"/><br/><sub><b>Factory Droid</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/antinomyhq/forge"><img src="./docs/assets/cli-icons/forge-tile.svg" width="40" height="40" alt="ForgeCode"/><br/><sub><b>ForgeCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://x.ai/cli"><img src="./public/providers/grok.svg" width="40" height="40" alt="Grok Build"/><br/><sub><b>Grok Build</b></sub></a></td>
+  </tr>
+  <tr>
+    <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" height="40" alt="Hermes Agent"/></picture><br/><sub><b>Hermes Agent</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/1jehuang/jcode"><img src="./docs/assets/cli-icons/jcode-tile.svg" width="40" height="40" alt="jcode"/><br/><sub><b>jcode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.letta.com"><img src="./docs/assets/cli-icons/letta-tile.svg" width="40" height="40" alt="Letta CLI"/><br/><sub><b>Letta CLI</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/can1357/oh-my-pi"><img src="./docs/assets/cli-icons/omp-tile.svg" width="40" height="40" alt="Oh My Pi"/><br/><sub><b>Oh My Pi</b></sub></a></td>
+    <td align="center" width="96"><img src="./public/providers/openclaw.svg" width="40" height="40" alt="OpenClaw"/><br/><sub><b>OpenClaw</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="96"><a href="https://github.com/badlogic/pi"><img src="./docs/assets/cli-icons/pi-tile.svg" width="40" height="40" alt="Pi"/><br/><sub><b>Pi</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/PrimeIntellect-ai/prime-agent"><img src="./docs/assets/cli-icons/prime-agent-tile.svg" width="40" height="40" alt="Prime Agent"/><br/><sub><b>Prime Agent</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/leonardcser/smelt"><img src="./docs/assets/cli-icons/smelt-tile.svg" width="40" height="40" alt="Smelt"/><br/><sub><b>Smelt</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/asheshgoplani/agent-deck"><img src="./docs/assets/cli-icons/agent-deck-tile.svg" width="40" height="40" alt="Agent Deck"/><br/><sub><b>Agent Deck</b></sub></a></td>
+    <td align="center" width="96"><a href="https://code.visualstudio.com/docs/copilot/overview"><img src="./public/providers/copilot.svg" width="40" height="40" alt="GitHub Copilot"/><br/><sub><b>GitHub Copilot</b></sub></a></td>
+  </tr>
+  <tr>
+    <td align="center" width="96"><a href="https://docs.cursor.com/advanced/api"><img src="./public/providers/cursor.svg" width="40" height="40" alt="Cursor Agent CLI"/><br/><sub><b>Cursor Agent CLI</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.openinterpreter.com/"><img src="./docs/assets/cli-icons/interpreter-tile.svg" width="40" height="40" alt="Open Interpreter"/><br/><sub><b>Open Interpreter</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Gitlawb/openclaude"><img src="./docs/assets/cli-icons/openclaude-tile.svg" width="40" height="40" alt="OpenClaude"/><br/><sub><b>OpenClaude</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.warp.dev/"><img src="./docs/assets/cli-icons/warp-tile.svg" width="40" height="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub></a></td>
+    <td align="center" width="96"><img src="./public/providers/cli-generic.svg" width="40" height="40" alt="Aangepaste CLI"/><br/><sub><b>Aangepaste CLI</b></sub></td>
+  </tr>
+</table>
+
+```bash
+export OPENAI_BASE_URL=http://localhost:20128/v1
+export OPENAI_API_KEY=<your OmniRoute API key>
+```
+
+### Als je tool geen instelling voor de base-URL heeft of alleen wordt gedetecteerd
+
+Deze tools accepteren geen aangepaste base-URL. ZCode maakt verbinding via de lokale appserver, Antigravity en Kiro via de MITM-doelen van OmniRoute, en Hermes heeft alleen een handleidingvermelding (gebruik Hermes Agent om de base-URL in te stellen). Amp, Devin CLI, Qoder CLI en Windsurf worden op je computer gedetecteerd, maar staan niet in de catalogus.
+
+<table>
+  <tr>
+    <td align="center" width="96"><a href="https://zcode.z.ai"><img src="./public/providers/zhipu.svg" width="40" height="40" alt="ZCode"/><br/><sub><b>ZCode</b></sub></a></td>
+    <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" height="40" alt="Hermes"/></picture><br/><sub><b>Hermes</b></sub></td>
+    <td align="center" width="96"><img src="./docs/assets/cli-icons/antigravity-tile.svg" width="40" height="40" alt="Antigravity"/><br/><sub><b>Antigravity</b></sub></td>
+    <td align="center" width="96"><img src="./public/providers/kiro.svg" width="40" height="40" alt="Kiro"/><br/><sub><b>Kiro</b></sub></td>
+    <td align="center" width="96"><img src="./docs/assets/cli-icons/amp-tile.svg" width="40" height="40" alt="Amp"/><br/><sub><b>Amp</b></sub></td>
+    <td align="center" width="96"><img src="./docs/assets/cli-icons/devin-tile.svg" width="40" height="40" alt="Devin CLI"/><br/><sub><b>Devin CLI</b></sub></td>
+    <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="40" height="40" alt="Qoder CLI"/></picture><br/><sub><b>Qoder CLI</b></sub></td>
+    <td align="center" width="96"><img src="./public/providers/windsurf.svg" width="40" height="40" alt="Windsurf"/><br/><sub><b>Windsurf</b></sub></td>
+  </tr>
+</table>
+
+### Ook werkend gemeld
+
+deyin.ai en Zoo Code staan niet in de catalogus of het CLI-manifest. Configureer ze als generieke OpenAI-compatibele clients.
+
+<table>
+  <tr>
+    <td align="center" width="96"><a href="https://deyin.ai"><img src="./public/deyin.svg" width="40" height="40" alt="deyin.ai"/><br/><sub><b>deyin.ai</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Zoo-Code-Org/Zoo-Code"><img src="./docs/assets/cli-icons/zoo-code-tile.svg" width="40" height="40" alt="Zoo Code"/><br/><sub><b>Zoo Code</b></sub></a></td>
+  </tr>
+</table>
+
+<sub>Grijze teksttegels verwijzen naar tools waarvan het pictogram niet in deze repository is opgeslagen; het zijn tijdelijke aanduidingen en niet de logo's van de projecten. Installatie per tool → [`docs/reference/CLI-TOOLS.md`](docs/reference/CLI-TOOLS.md) · OpenCode-pakketten: [`@omniroute/opencode-plugin`](https://www.npmjs.com/package/@omniroute/opencode-plugin) (OpenCode v1, geïnstalleerd met `omniroute setup opencode`) en [`@omniroute/opencode-plugin-v2`](https://www.npmjs.com/package/@omniroute/opencode-plugin-v2) (OpenCode v2). Het oudere `@omniroute/opencode-provider` is verouderd.</sub>
+
+<a id="ai-providers"></a>
+
+## 412 AI-providers, 50 met gratis toegang
+
+Elk getal telt iets anders. Geen enkel getal wordt bij een ander opgeteld.
+
+<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="Wat elk getal telt. 412 geregistreerde providers. 130+ gemarkeerd met een gratis aanbod. 50 met gratis toegang: 47 met een API-sleutel, 2 zonder sleutel, 1 via een toolaccount en 0 via een webchat. 296 catalogusregels met gratis toegang, 262 verschillende gratis modellen, 40 terugkerende of sleutelvrije providers en 26 pools met een gepubliceerde quota. ~11.7B gratis tokens per maand als elke catalogusregel wordt opgeteld, inclusief beëindigde aanbiedingen; ~111M per maand als elke gedeelde quota één keer wordt geteld."/>
+
+<sub>Chatcatalogus: statische modellijsten van 255 van de providers, 3,335 provider/model-paren, 1,614 verschillende onbewerkte model-ID's.</sub>
+
+### Elk belangrijk lab — via één endpoint
 
 <div align="center">
-
-## 🌐 394 AI-providers — 153 in de catalogus als gratis gemarkeerd
-
-</div>
-
-> **394 geregistreerde providers** verspreid over de canonieke chat-, media-, zoek-, lokale, cloud-agent- en systeemcollecties, waaronder **153 met `hasFree: true`-discoverymetadata**. Het chatmodelregister omvat **239 providers / 3.059 unieke provider-modelparen / 1.475 onbewerkte model-ID's**; de afzonderlijke catalogus voor gratis gebruik bevat **465 rijen per model**, **34 terugkerende pools** en **40 terugkerende providers die voor altijd gratis en zonder sleutel zijn**. Dit zijn bewust verschillende noemers; definities en berekeningen waarbij pools zijn ontdubbeld staan in de [Providerreferentie](docs/reference/PROVIDER_REFERENCE.md) en [Gratis niveaus](docs/reference/FREE_TIERS.md).
-
-<div align="center">
-
-### 🏢 Elk groot lab — via één endpoint
 
 <table>
   <tr>
@@ -736,214 +734,266 @@ je shellgeschiedenis. → [CLI-integraties](docs/guides/CLI-INTEGRATIONS.md)
   </tr>
 </table>
 
-<sub>…en nog 350+ meer — elk pictogram wordt live geladen uit de providercatalogus van het dashboard. 📖 [Providerreferentie](docs/reference/PROVIDER_REFERENCE.md)</sub>
+<sub>18 van de 412 geregistreerde providers worden weergegeven. Bekijk ze allemaal in de [Providerreferentie](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
-<br/>
+</div>
 
-### 🆓 Voor altijd gratis — $0, geen kaart nodig
+### Elke dag of maand gratis
+
+Deze providers bieden terugkerende of sleutelvrije gratis toegang.
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/cli-generic.svg" width="42" alt="OpenCode Zen"/><br/><b>OpenCode Zen</b><br/><sub>DeepSeek V4, Nemotron 3<br/>Geen tokenlimiet</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cli-generic.svg" width="42" alt="Kilo Code"/><br/><b>Kilo Code</b><br/><sub>Auto-router, Tencent Hy3<br/>Voor altijd gratis</sub></td>
-    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>GPT-OSS 120B, Nemotron<br/>Voor altijd gratis</sub></td>
-    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>DeepSeek V3.2 / R1<br/>Gratis versie</sub></td>
-    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>GLM-4.7 / 4.5-Flash<br/>Voor altijd gratis</sub></td>
-    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>ERNIE 4.0<br/>Voor altijd gratis</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>Terugkerend<br/>Kilo Auto Free, Tencent Hy3<br/>12 gratis modellen, geen gepubliceerde tokenlimiet</sub></td>
+    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>Terugkerend<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Ongeveer 200 verzoeken/dag</sub></td>
+    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Terugkerend<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>Geen gepubliceerde tokenlimiet</sub></td>
+    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Terugkerend<br/>ERNIE 4.0 8K<br/>Geen gepubliceerde tokenlimiet</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>Zonder sleutel<br/>24 modellen, geen sleutel<br/>Anonieme toegang wordt naar beste kunnen geleverd</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>Dagelijks<br/>9 modellen<br/>10K Neurons/dag</sub></td>
   </tr>
   <tr>
-    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder AI"/><br/><b>Qoder AI</b><br/><sub>Qwen3-Max, Kimi-K2<br/>Onbeperkt GRATIS</sub></td>
-    <td align="center" width="150"><img src="./public/providers/pollinations.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>GPT, Llama, Claude<br/>Geen sleutel nodig</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare AI"/><br/><b>Cloudflare AI</b><br/><sub>50+ modellen<br/>10K neuronen/dag</sub></td>
-    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>GLM, MiniMax<br/>~40 RPM gratis</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS<br/>Eenmalig tegoed van $5; kaart vereist</sub></td>
-    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>:gratis modellen<br/>+$10 → hogere RPM</sub></td>
+    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>Terugkerend<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>Ongeveer 40 RPM</sub></td>
+    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Dagelijks<br/><code>:free</code>-modellen<br/>Een eenmalige opwaardering van $10 verhoogt de limiet naar 1.000 verzoeken/dag</sub></td>
+    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Terugkerend<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>Beperkt door een snelheidslimiet, geen gepubliceerde tokenlimiet</sub></td>
+    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Dagelijks<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Dagelijkse limiet per model</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Maandelijks<br/>Command A-familie<br/>Ongeveer 800K tokens/maand</sub></td>
+    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>Maandelijks<br/>morph-v3-large, morph-v3-fast<br/>200 verzoeken/maand</sub></td>
   </tr>
 </table>
 
-📖 Volledige machineleesbare catalogus → [`docs/reference/PROVIDER_REFERENCE.md`](docs/reference/PROVIDER_REFERENCE.md)
+### Proefversies en aanmeldingscredits
 
-<br/>
-</div>
-
-<div align="center">
-
-## 🖥️ Waar OmniRoute draait — overal
-
-</div>
-
-> Dezelfde app, jouw machine, jouw regels. Van een globale npm-installatie tot **je telefoon** via Termux.
+Deze proefversies en aanmeldingscredits zijn eenmalige aanbiedingen die opraken of verlopen.
 
 <table>
-  <tr><th align="left">Platform</th><th align="left">Installatie</th><th align="left">Hoogtepunten</th></tr>
-  <tr><td align="left" nowrap>📦 <b>npm (globaal)</b></td><td align="left" nowrap><code>npm install -g omniroute</code></td><td align="left">Eén opdracht, elk besturingssysteem</td></tr>
-  <tr><td align="left" nowrap>⚡ <b>Bun (globaal)</b></td><td align="left" nowrap><code>bun add -g omniroute</code></td><td align="left">Dezelfde registry-tarball, snellere installaties</td></tr>
-  <tr><td align="left" nowrap>🐳 <b>Docker</b></td><td align="left" nowrap><code>docker run … cheaperinference/omniroute</code></td><td align="left">Multi-arch <b>AMD64 + ARM64</b></td></tr>
-  <tr><td align="left" nowrap>🖥️ <b>Desktop (Electron)</b></td><td align="left" nowrap><code>npm run electron:build</code></td><td align="left">Systeemeigen venster + systeemvak — <b>Windows / macOS / Linux</b></td></tr>
-  <tr><td align="left" nowrap>🎩 <b>Menubalk (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Bewaakt en werkt de server automatisch bij — <b>macOS</b></td></tr>
-  <tr><td align="left" nowrap>💪 <b>ARM</b></td><td align="left" nowrap>native <code>arm64</code></td><td align="left">Raspberry Pi, ARM-servers, Apple Silicon</td></tr>
-  <tr><td align="left" nowrap>📱 <b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs && npx -y omniroute</code></td><td align="left">Draait <b>op je telefoon</b>, 24/7, zonder root</td></tr>
-  <tr><td align="left" nowrap>📲 <b>PWA</b></td><td align="left" nowrap>"Toevoegen aan beginscherm"</td><td align="left">Volledig scherm, offline, te installeren vanuit de browser</td></tr>
-  <tr><td align="left" nowrap>🧩 <b>OpenCode-plug-in</b></td><td align="left" nowrap><code>@omniroute/opencode-provider</code></td><td align="left">Systeemeigen OpenCode-integratie</td></tr>
-  <tr><td align="left" nowrap>🤖 <b>VS Code Copilot Chat</b></td><td align="left" nowrap>installeer de extensie <b>OmniCopilot</b></td><td align="left">Elk OmniRoute-model in de systeemeigen Copilot Chat-modelkiezer — stabiele versie &amp; Insiders</td></tr>
-  <tr><td align="left" nowrap>🛠️ <b>Vanuit de broncode</b></td><td align="left" nowrap><code>npm install && npm run dev</code></td><td align="left">Pas het aan, draag bij</td></tr>
+  <tr>
+    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Eenmalig tegoed van $5, 30 dagen geldig. Kaart vereist.</sub></td>
+    <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>Aanmeldingscredits voor 9 modellen</sub></td>
+    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>$0-modellen vermeld door SiliconFlow<br/>$1 tegoed plus $0-modellen na identiteitsverificatie</sub></td>
+    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>5M tokens bij aanmelding, geen kaart vereist</sub></td>
+    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>$1 starttegoed</sub></td>
+    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>$1–5 proeftegoed</sub></td>
+  </tr>
 </table>
 
-<sub>📖 [Docker-handleiding](docs/guides/DOCKER_GUIDE.md) · [Desktop](electron/README.md) · [Menubalktray](https://github.com/zoispag/omniroute-tray) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md)</sub>
+Limieten en geschiktheidsvoorwaarden van providers veranderen; controleer de provider voordat je op een quotum vertrouwt. Volledige catalogus → [Providerreferentie](docs/reference/PROVIDER_REFERENCE.md) · Limieten, pools en de budgetberekening → [Gratis niveaus](docs/reference/FREE_TIERS.md) · Livegebruik → <code>/dashboard/free-tiers</code>
 
-<br/>
+## Waar OmniRoute draait
 
-<div align="center">
+> Eén server, overal beschikbaar: een globale npm-installatie, een container, een desktopapp, de macOS-menubalk of een Android-telefoon. Clients maken er vervolgens vanuit de browser, VS Code of OpenCode verbinding mee.
 
-### 🧩 Nieuw: OmniRoute in de systeemeigen Copilot Chat van VS Code
+<p align="center">
+  <a href="https://www.npmjs.com/package/omniroute"><img src="https://img.shields.io/npm/dm/omniroute?logo=npm&label=npm%20downloads&color=e5ac82&labelColor=20211c" alt="npm-downloads per maand"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c" alt="Docker-pulls van diegosouzapw/omniroute en cheaperinference/omniroute samen"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases"><img src="https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?logo=github&label=release%20asset%20downloads&color=e5ac82&labelColor=20211c" alt="Downloads van GitHub-release-assets"/></a>
+  <a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot"><img src="https://img.shields.io/open-vsx/v/diegosouzapw/omnicopilot?label=OmniCopilot%20on%20Open%20VSX&color=e5ac82&labelColor=20211c" alt="OmniCopilot-versie op Open VSX"/></a>
+  <a href="https://github.com/zoispag/omniroute-tray/releases"><img src="https://img.shields.io/github/downloads/zoispag/omniroute-tray/total?logo=apple&label=OmniRouteTray%20downloads&color=e5ac82&labelColor=20211c" alt="Downloads van OmniRouteTray-DMG's"/></a>
+</p>
 
-</div>
-
-> Geen nieuwe zijbalk, geen nieuwe chatinterface — elk model dat OmniRoute aanbiedt, verschijnt direct in de
-> **Copilot Chat-modelkiezer die je al gebruikt**. Sinds VS Code 1.122 werken providermodellen
-> zonder GitHub-aanmelding of Copilot-abonnement — agentmodus, toolaanroepen en vision, helemaal
-> gratis.
-
-Installeer de extensie **[OmniCopilot](https://github.com/diegosouzapw/OmniCopilot)**, laat deze
-naar je OmniRoute-server wijzen (standaard `localhost:20128`) en open Copilot Chat → modelkiezer
-→ **Modellen beheren…** → **OmniRoute**.
+### De server uitvoeren
 
 <table>
-  <tr><th align="left">Store</th><th align="left">Link</th><th align="left">Werkt met</th></tr>
-  <tr><td align="left" nowrap>🧩 <b>VS Code Marketplace</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">Installeren →</a></td><td align="left">VS Code — stabiele versie &amp; Insiders</td></tr>
-  <tr><td align="left" nowrap>🔓 <b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">Installeren →</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro…</td></tr>
+  <tr><th align="left">Platform</th><th align="left">Installatie</th><th align="left">Opmerkingen</th></tr>
+  <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS en Linux. Node.js <code>&gt;=22.22.2 &lt;23</code> of <code>&gt;=24 &lt;27</code></td></tr>
+  <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> en <code>linux/arm64</code>. Eerdere images en het <code>next</code>-kanaal blijven beschikbaar via <code>diegosouzapw/omniroute</code></td></tr>
+  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> of Quadlet</td><td align="left">Kant-en-klare units in <a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Headless server / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">Alleen API, dashboard uitgeschakeld. Versterkte Compose-bundel in <a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Desktopapp (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Downloaden via Releases</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel en Apple Silicon), Linux <code>.AppImage</code> en <code>.deb</code> (x64 en arm64)</td></tr>
+  <tr><td align="left" nowrap><b>Systeemvak vanuit de CLI</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows en grafisch Linux. Het systeemvakmenu opent het dashboard en de logboeken, schakelt automatisch starten in of uit en stopt de server</td></tr>
+  <tr><td align="left" nowrap><b>macOS-menubalk (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Community-app. Beheert de server en werkt deze automatisch bij. Apple Silicon, macOS 13+. <a href="#omniroutetray">Details hieronder</a></td></tr>
+  <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">Geen root nodig. Vereist Node 22.x of 24.x+ en buildtools voor native modules. Schakel batterijoptimalisatie uit om de server actief te houden</td></tr>
+  <tr><td align="left" nowrap><b>Vanuit de broncode</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">Werk eraan en draag bij</td></tr>
 </table>
 
-Open vanuit de editor de weergave **Extensies**, zoek naar **"OmniRoute"** en klik op **Installeren**
-— het werkt op beide stores op dezelfde manier. De broncode, issues en het publicatiedraaiboek staan op
-[diegosouzapw/OmniCopilot](https://github.com/diegosouzapw/OmniCopilot).
+> [!NOTE]
+> **Node.js is de ondersteunde runtime.** Dankzij een compatibiliteitspad dat zonder garanties wordt geleverd, kan `bun install -g omniroute` starten met `bun:sqlite`, maar dit biedt niet dezelfde ondersteuningsgarantie.
 
-<sub>📖 [Handleiding voor VS Code Copilot Chat](docs/guides/VSCODE-COPILOT.md) — installatie, wat de kiezer toont, dashboard in een tabblad, probleemoplossing</sub>
+### Verbinding maken met een actieve server
+
+<table>
+  <tr><th align="left">Client</th><th align="left">Methode</th><th align="left">Opmerkingen</th></tr>
+  <tr><td align="left" nowrap><b>Browser / PWA</b></td><td align="left" nowrap>Open het dashboard → "Aan startscherm toevoegen" / "App installeren"</td><td align="left">Android, iOS en desktopversies van Chrome/Edge. Draait in volledig scherm en slaat statische assets in de cache op; de server moet bereikbaar blijven voor routering</td></tr>
+  <tr><td align="left" nowrap><b>VS Code Copilot Chat</b></td><td align="left" nowrap>Installeer de extensie <b>OmniCopilot</b></td><td align="left">OmniRoute-modellen in de systeemeigen Copilot Chat-modelkiezer. <a href="#omnicopilot">Details hieronder</a></td></tr>
+  <tr><td align="left" nowrap><b>OpenCode</b></td><td align="left" nowrap><code>omniroute config opencode</code> of <code>@omniroute/opencode-provider</code></td><td align="left">Schrijft de OpenCode-providerconfiguratie voor je gateway</td></tr>
+</table>
+
+### Distributieoverzicht
+
+Verzameld op 2026-12-04.
+
+| Maatstaf                                    |     Aantal | Bereik                                                                                                   |
+| ------------------------------------------- | ---------: | -------------------------------------------------------------------------------------------------------- |
+| npm-downloads, afgelopen 30 dagen           |   312.000+ | `omniroute`, de 30 dagen vóór de verzamelingsdatum                                                       |
+| Docker-pulls, beide images                  | 2.284.000+ | `diegosouzapw/omniroute` en `cheaperinference/omniroute`, sinds februari 2026                            |
+| Alle downloads van GitHub-release-assets    |   668.000+ | Installatieprogramma's plus update-manifesten, bronarchieven, SBOM's en optionele pakketten              |
+| npm-downloads sinds eerste publicatie       | 1.450.000+ | `omniroute`, 14 februari – 15 november 2026                                                              |
+| Docker-pulls, historisch image              |  2.167.893 | `diegosouzapw/omniroute`, februari – 29 november 2026                                                    |
+| Docker-pulls, image van organisatie         |      7.906 | `cheaperinference/omniroute`, het officiële image, 16 – 29 november 2026                                 |
+| Downloads van desktopinstallatieprogramma's |   201.000+ | Release-assets die eindigen op `.exe`, `.dmg`, `.AppImage` of `.deb`, 283 releases, per 16 november 2026 |
+| OmniCopilot, VS Code Marketplace            |    54.400+ | Marketplace-statistiek `install`, per 2 december 2026                                                    |
+| OmniCopilot, Open VSX                       |    23.800+ | Open VSX `downloadCount`, per 2 december 2026                                                            |
+| OmniRouteTray DMG-downloads                 |     1.600+ | Alle releases van `zoispag/omniroute-tray`, per 16 november 2026                                         |
+
+<sub>De verzamelaar werkt de eerste drie rijen dagelijks bij en elke resterende rij is een handmatige inventarisatie met een datum in de cel Bereik. Downloads, installaties en pulls zijn geen unieke gebruikers en elke rij heeft zijn eigen bereik; daarom worden de rijen niet bij elkaar opgeteld. Bronnen: npm Downloads API, Docker Hub API, GitHub Releases API, Visual Studio Marketplace Gallery API, Open VSX API. De badges hierboven worden live bijgewerkt.</sub>
+
+<sub>Handleidingen: [Docker](docs/guides/DOCKER_GUIDE.md) · [Headless-modus](docs/guides/HEADLESS.md) · [Desktop](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Tray in de menubalk](https://github.com/zoispag/omniroute-tray)</sub>
 
 <br/>
 
-<div align="center">
+<a id="omnicopilot"></a>
 
-### 🎩 Nieuw: OmniRouteTray — je gateway in de menubalk
+### OmniCopilot: OmniRoute in de native Copilot Chat van VS Code
 
-</div>
+> Geen nieuwe zijbalk en geen nieuwe chatinterface. Elk chatmodel dat je OmniRoute aanbiedt, verschijnt in de **modelkiezer van Copilot Chat die je al gebruikt**, en de agentmodus, toolaanroepen, MCP-servers en aangepaste instructies van Copilot blijven werken voor het model dat je kiest.
 
-> `omniroute serve` werkt het best wanneer het altijd actief is. **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)**
-> maakt daarvan een menubalkapp voor macOS waar je niet meer naar hoeft om te kijken: de server wordt gestart, blijft actief
-> na herstarts, wordt ter plekke bijgewerkt en je actuele tokenbudget is met één klik beschikbaar — **geen
-> openstaand terminalvenster en geen `npm install -g omniroute` om te onderhouden.**
-
-Gebouwd met [Tauri v2](https://v2.tauri.app/) (een Rust-kern ter grootte van een afrondingsfout), wordt het geleverd
-met een eigen ondertekende Node 24-runtime en beheert het een OmniRoute-installatie die eigendom is van de app, zodat het nooit
-in conflict komt met je globale `node`/`bun`. Het **deelt je bestaande `~/.omniroute/`-configuratie en database** — dus het is dezelfde
-OmniRoute die je al gebruikt, maar dan met een hoedje op. 🎩
+Installeer **OmniCopilot**, start je OmniRoute-server (de extensie gebruikt standaard `http://localhost:20128`), open vervolgens Copilot Chat → modelkiezer → **Manage Models…** → **OmniRoute** en vink de gewenste modellen aan. In de editor kun je ook de weergave **Extensions** openen, zoeken naar **"OmniRoute"** en op **Install** klikken.
 
 <table>
-  <tr><th align="left">Wat het doet</th><th align="left">Hoe</th></tr>
-  <tr><td align="left" nowrap>🟢 <b>De server bewaakt</b></td><td align="left">Start <code>omniroute serve</code> en neemt een al actieve instantie over in plaats van een duplicaat te maken</td></tr>
-  <tr><td align="left" nowrap>📊 <b>Livegebruik in één oogopslag</b></td><td align="left">Quota-balken per provider, Claude-sessie-/wekelijkse limieten met afteltimers voor het resetten en een kostenoverzicht van 30 dagen</td></tr>
-  <tr><td align="left" nowrap>🔄 <b>Automatische updates op dezelfde locatie</b></td><td align="left">Gefaseerde installatie, atomische vervanging en terugdraaien bij fouten — altijd de nieuwste release</td></tr>
-  <tr><td align="left" nowrap>🚀 <b>Starten bij aanmelden</b></td><td align="left">Optioneel starten bij het aanmelden; alleen in het systeemvak, zonder dockpictogram</td></tr>
-  <tr><td align="left" nowrap>🩺 <b>Diagnose en logboeken</b></td><td align="left">Diagnostiek en toegang tot serverlogboeken met één klik</td></tr>
+  <tr><th align="left">Winkel</th><th align="left">Installatie</th><th align="left">Editors</th><th align="right">Momentopname, 2 dec 2026</th></tr>
+  <tr><td align="left" nowrap><b>VS Code Marketplace</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">diegosouzapw.omnicopilot</a></td><td align="left">VS Code stable en Insiders</td><td align="right">54.400+ installaties</td></tr>
+  <tr><td align="left" nowrap><b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">23.800+ downloads</td></tr>
+</table>
+
+<sub>Huidige release in beide stores: <b>1.5.3</b> (gepubliceerd op 29 november 2026). Marketplace-installaties en Open VSX-downloads zijn verschillende maatstaven en worden niet bij elkaar opgeteld. Een fork moet de chat-provider-API van VS Code implementeren om de modellen te laten verschijnen.</sub>
+
+<table>
+  <tr><th align="left">Mogelijkheid</th><th align="left">Wat je krijgt</th></tr>
+  <tr><td align="left" nowrap><b>Agentmodus en tool-aanroepen</b></td><td align="left">Werkt met de native API voor taalmodelproviders van VS Code, waardoor de agentmodus, tools, MCP-servers en instructies van Copilot ongewijzigd werken. MCP-toolnamen van meer dan 64 tekens worden tijdens verzending verkort en daarna hersteld</td></tr>
+  <tr><td align="left" nowrap><b>Visie</b></td><td align="left">Modellen die in de OmniRoute-catalogus als geschikt voor vision zijn gemarkeerd, accepteren afbeeldingsbijlagen in de chat</td></tr>
+  <tr><td align="left" nowrap><b>Streaming van redeneringen</b></td><td align="left">Denkmodellen tonen hun redenering boven het antwoord terwijl dit wordt gestreamd. In VS Code 1.120+ verstuurt een menu voor <b>Inspanningsniveau voor denken</b> <code>reasoning_effort</code></td></tr>
+  <tr><td align="left" nowrap><b>Prijzen en combinaties in de kiezer</b></td><td align="left">Elk model toont zijn prijs en contextvenster. OmniRoute-combinaties verschijnen als modellen, met hun strategie en stappen</td></tr>
+  <tr><td align="left" nowrap><b>Verbinding en gebruik</b></td><td align="left">Punt in de statusbalk, percentage van de dagelijkse limiet en een paneel in de activiteitenbalk met de uitgaven van je sleutel en provideroquota (hiervoor is een OmniRoute-server op v3.8.50 of nieuwer nodig)</td></tr>
+  <tr><td align="left" nowrap><b>Sleutels veilig bewaard</b></td><td align="left">API-sleutel in VS Code SecretStorage (OS-sleutelhanger), gekoppeld aan de server waarvoor deze is opgeslagen. Optionele sleutel per werkruimte</td></tr>
+  <tr><td align="left" nowrap><b>CLI's voor coderen</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code> schrijft OmniRoute-profielen voor Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode en meer</td></tr>
+  <tr><td align="left" nowrap><b>Dashboard in een tabblad</b></td><td align="left">Opent het OmniRoute-dashboard in een editor-tabblad wanneer de server is gebouwd met <code>DASHBOARD_ALLOW_EMBED=vscode</code>; anders wordt de browser gebruikt</td></tr>
+  <tr><td align="left" nowrap><b>42 talen</b></td><td align="left">De interface van de extensie volgt de weergavetaal van VS Code</td></tr>
+</table>
+
+> [!NOTE]
+> **Vereisten.** OmniCopilot heeft **VS Code 1.104+** nodig. Vanaf **VS Code 1.122** werken providermodellen zonder GitHub-aanmelding of Copilot-abonnement; oudere versies hebben ook een aangemeld Copilot-abonnement nodig. Inline-aanvullingen en functies op basis van embeddings vallen buiten de provider-API en hebben nog steeds GitHub Copilot nodig. Bij Copilot Business/Enterprise kunnen beheerders externe modelproviders uitschakelen. Gebruik bij upstream volgt de eigen prijzen en quota van elke provider.
+
+<sub>Bron, issues en releases: [cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT). Installatie, aantallen in de kiezer, dashboardtabblad en probleemoplossing: [VS Code Copilot Chat-handleiding](docs/guides/VSCODE-COPILOT.md).</sub>
+
+<br/>
+
+<a id="omniroutetray"></a>
+
+### OmniRouteTray: OmniRoute in de macOS-menubalk
+
+> **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)** houdt `omniroute serve` actief vanuit de menubalk: de server wordt gestart, blijft actief na herstarts en wordt ter plekke bijgewerkt, zonder dat er een terminal geopend hoeft te blijven. Gebouwd met [Tauri v2](https://v2.tauri.app/), met een eigen ondertekende Node 24-runtime en een installatie van OmniRoute die eigendom is van de app. De bestaande configuratie en database in `~/.omniroute/` worden gedeeld.
+
+<table>
+  <tr><th align="left">Functie</th><th align="left">Wat deze doet</th></tr>
+  <tr><td align="left" nowrap><b>Serverbewaking</b></td><td align="left">Start <code>omniroute serve</code> of neemt een al actieve instantie over; herstarten met één klik</td></tr>
+  <tr><td align="left" nowrap><b>Gatewaystatus</b></td><td align="left">Actieve providers, p95-latentie, prompt-cachepercentage en geopende circuitbreakers in één statusregel</td></tr>
+  <tr><td align="left" nowrap><b>Quota</b></td><td align="left">Balken voor provideroquota en Claude-sessie-/wekelijkse limieten met aftellende resets, weergegeven als % resterend of % gebruikt; verberg accounts die je niet nodig hebt</td></tr>
+  <tr><td align="left" nowrap><b>Kosten en trend</b></td><td align="left">Uitgaven voor Vandaag, Gisteren, 1D, 7D of 30D, in dollars of tokens, plus een sparkline voor 30 dagen gebruik</td></tr>
+  <tr><td align="left" nowrap><b>Automatisch bijwerken</b></td><td align="left">Installeert nieuwe OmniRoute-releases ter plekke: gefaseerde installatie, atomische wissel, terugdraaien bij fouten. Geeft ook een nieuwere tray-release aan</td></tr>
+  <tr><td align="left" nowrap><b>Diagnose, logs, dashboard</b></td><td align="left">Diagnostiek met één klik, serverlogs en het dashboard via de poortlink</td></tr>
+  <tr><td align="left" nowrap><b>Alleen tray, starten bij aanmelden</b></td><td align="left">Geen dockpictogram; volgt de actieve Space, inclusief schermvullende apps; optioneel starten bij aanmelden</td></tr>
 </table>
 
 ```sh
 brew install --cask zoispag/tap/omniroute-tray
 ```
 
-<sub>Liever downloaden? Haal de nieuwste <code>.dmg</code> op via
-<a href="https://github.com/zoispag/omniroute-tray/releases">Releases</a>. De broncode, problemen en bouwdocumentatie
-vind je op <a href="https://github.com/zoispag/omniroute-tray">zoispag/omniroute-tray</a>.
-<br/>💛 Een communityproject van <a href="https://github.com/zoispag">@zoispag</a> — geen officiële OmniRoute-release.</sub>
+<sub>Apple Silicon, macOS 13 Ventura of nieuwer. Nieuwste release <b>v0.1.22</b>; <b>meer dan 1.600 DMG-downloads</b> voor alle releases samen per 16 november 2026. Liever downloaden? Haal de <code>.dmg</code> op via <a href="https://github.com/zoispag/omniroute-tray/releases">Releases</a>; de build is ad-hoc ondertekend, dus voer eenmaal <code>xattr -dr com.apple.quarantine /Applications/OmniRouteTray.app</code> uit (Homebrew doet dit voor je).<br/>Een communityproject van <a href="https://github.com/zoispag">@zoispag</a> (MIT), geen officiële OmniRoute-release.</sub>
 
 <br/>
 
-<div align="center">
+## Privé en local-first
 
-## 🔒 Privé & lokaal-eerst
+<img src="./docs/diagrams/privacy-local.svg" width="100%" alt="Privé en local-first — de gateway en het control plane van OmniRoute draaien op je machine. Prompts worden naar de upstream-provider gestuurd die voor elk verzoek is geselecteerd; OmniRoute voegt geen gehoste hop voor promptverwerking toe en telemetrie is standaard uitgeschakeld. Inloggegevens worden at rest versleuteld met AES-256-GCM; de beveiligingsmaatregelen omvatten het beperken van API-sleutels, IP-filtering, snelheidslimieten, bescherming tegen promptinjectie, het opschonen van upstream-headers, optionele PII-redactie, geschoonde foutmeldingen en een lokaal SQLite-audittrail. OmniRoute heeft een MIT-licentie en kan zelf worden gehost."/>
 
-</div>
-
-<img src="./docs/diagrams/privacy-local.svg" width="100%" alt="Privé en lokaal-eerst — de gateway en het beheervlak van OmniRoute draaien op je eigen machine. Prompts worden verzonden naar de upstreamprovider die voor elke aanvraag is geselecteerd; OmniRoute voegt geen gehoste tussenstap voor promptverwerking toe en telemetrie is standaard uitgeschakeld. Inloggegevens worden in rust versleuteld met AES-256-GCM; beveiligingsmaatregelen omvatten beperking van API-sleutels, IP-filtering, frequentielimieten, bescherming tegen promptinjectie, opschoning van upstreamheaders, optionele redactie van persoonsgegevens, opgeschoonde fouten en een lokaal SQLite-auditlogboek. OmniRoute heeft een MIT-licentie en kan zelf worden gehost."/>
-
-<sub>📖 [Autorisatie](docs/architecture/AUTHZ_GUIDE.md) · [Beveiligingsmaatregelen](docs/security/GUARDRAILS.md) · [Naleving](docs/security/COMPLIANCE.md)</sub>
+<sub>📖 [Autorisatie](docs/architecture/AUTHZ_GUIDE.md) · [Beveiligingsmaatregelen](docs/security/GUARDRAILS.md) · [Compliance](docs/security/COMPLIANCE.md)</sub>
 
 <br/>
 
-<div align="center">
+<a id="-full-cli--a2a--mcp"></a>
+<a id="cli-protocols"></a>
 
-## 🔌 Volledige CLI + A2A & MCP
+## Volledige CLI, MCP en A2A
 
-</div>
+> OmniRoute wordt geleverd met een opdrachtregelclient met **91 opdrachten en opdrachtgroepen op het hoogste niveau** (754 opdrachten inclusief subopdrachten), een **MCP-server met 110 tools en 33 scopes**, en een **A2A-agent met 6 vaardigheden**. Scripts, terminals en AI-agents kunnen allemaal dezelfde gateway gebruiken.
 
-> Naast de server is OmniRoute een **volwaardige commandoregelcockpit** met **80+ opdrachten**, plus open agentprotocollen waarmee een AI-agent het **zelfstandig** kan bedienen.
-
-### ⌨️ Een echte CLI (niet alleen `start`)
-
-```bash
-omniroute               # gateway + dashboard aanbieden (poort 20128)
-omniroute chat          # interactieve TUI-chatclient (slash: /model /combo /skill /memory)
-omniroute setup         # begeleide wizard voor de eerste keer starten
-omniroute doctor        # providers, poorten en native afhankelijkheden diagnosticeren
-```
-
-### 🛰️ Modus op afstand — voer de CLI hier uit, OmniRoute op een VPS
-
-OmniRoute op een server? Bedien het vanaf je laptop met dezelfde **CLI**. Meld je één keer aan
-met een scoped toegangstoken; elke opdracht is daarna gericht op de externe server.
+### Een echte CLI, niet alleen `start`
 
 ```bash
-omniroute connect 192.168.0.15            # wachtwoord → scoped token, opgeslagen als context
-omniroute models                         # ← wordt uitgevoerd op de externe server
-omniroute configure codex                 # ← kiest een extern model en schrijft een lokaal Codex-profiel
-omniroute tokens create --name ci --scope read   # maak beperktere tokens aan voor andere machines
-omniroute contexts use default            # ← schakel terug naar de lokale server
+omniroute                 # start de gateway en het dashboard (poort 20128)
+omniroute setup           # begeleide wizard voor de eerste uitvoering
+omniroute repl            # interactieve chat in de terminal (/model /combo /skill /memory)
+omniroute chat "hello"    # eenmalige prompt; leest ook --file of --stdin
+omniroute doctor          # controleer configuratie, database, poorten, Node-runtime en native afhankelijkheden
 ```
 
-Tokens hebben de scopes `read` / `write` / `admin`; routes die processen starten blijven uitsluitend loopback.
-<sub>📖 [Modus op afstand](docs/guides/REMOTE-MODE.md)</sub>
+De globale vlag `--output table|json|jsonl|csv` maakt dezelfde opdrachten bruikbaar vanuit scripts en CI.
+
+### Modus op afstand: de CLI op je laptop, OmniRoute op een server
+
+Log één keer in op een externe server. De CLI slaat deze op als een **context**, waarna latere opdrachten tegen die server worden uitgevoerd totdat je terugschakelt.
+
+```bash
+omniroute connect omniroute.example.com          # vraagt om het wachtwoord en slaat een token met beperkte scope op als context
+omniroute models                                 # wordt uitgevoerd tegen de externe server
+omniroute configure codex                        # kiest een extern model en schrijft een lokaal Codex-profiel
+omniroute tokens create --name ci --scope read   # maakt een beperkter token aan voor een andere machine
+omniroute contexts use default                   # schakelt terug naar de lokale server
+```
+
+| Tokenscope | <img width="2000" height="0" alt=""> Wat het toestaat                             |
+| ---------- | --------------------------------------------------------------------------------- |
+| `read`     | Lijsten en inspecteren: modellen, status, logs, gebruik                           |
+| `write`    | `read` plus configureren en toepassen: clientinstellingen, sleutels, configuratie |
+| `admin`    | `write` plus beheren: tokens, providers, services, beleid                         |
+
+Bij een kale host worden `http://` en poort 20128 gebruikt; geef een volledige `https://`-URL door wanneer de server achter TLS staat. Routes die processen kunnen starten blijven uitsluitend aan loopback gebonden, ongeacht het token.
+<sub>[Handleiding voor de modus op afstand](docs/guides/REMOTE-MODE.md)</sub>
 
 <div align="left">
 
-<img src="./docs/diagrams/cli-terminal.svg" width="50%" alt="Geanimeerde terminal waarin de OmniRoute CLI wordt gedemonstreerd — omniroute providers list, omniroute combo list en omniroute health — die rouleren over het oppervlak met 89 opdrachten op hoofdniveau: providers · oauth · keys · combo · nodes · models · cache · compression · cost · usage · quota · health · resilience · telemetry · logs · audit · mcp · a2a · cloud · memory · skills · eval · tunnel · backup · sync · webhooks · policy · pricing · translator · simulate …"/>
+<img src="./docs/diagrams/cli-terminal.svg" width="50%" alt="Geanimeerde terminaldemo van de OmniRoute CLI waarop omniroute providers list, omniroute combo list en omniroute health met voorbeeldgegevens worden uitgevoerd, boven een ticker met de 91 opdrachten en groepen op het hoogste niveau: providers, oauth, keys, combo, nodes, models, cache, compression, cost, usage, quota, health, resilience, telemetry, logs, audit, mcp, a2a, cloud, memory, skills, eval, doctor, repl, tunnel, backup, sync, webhooks, policy, pricing, translator, simulate en meer."/>
 
 </div>
 
-### 🤝 Verbind een agent — en laat die OmniRoute zelf besturen
+### Een agent verbinden
 
-Stel OmniRoute beschikbaar via **MCP**, **A2A**, een **REST API**, **webhooks** of een **externe CLI** — elke capabele agent (of je eigen code) krijgt de sleutels tot de volledige gateway: routering, providers, combinaties, cache, compressie en geheugen — autonoom. De HTTP-eindpunten hieronder worden aangeboden onder `http://localhost:20128`.
+Een agent, of je eigen code, kan routing, providers, combo's, cache, compressie en geheugen aansturen via een van deze interfaces. HTTP-paden worden door de gateway aangeboden, standaard op `http://localhost:20128`.
 
-<table>
-  <tr><th align="left">Interface</th><th align="left">Eindpunt / opdracht</th><th align="left">Gebruik het voor</th></tr>
-  <tr><td align="left" nowrap>🧰 <b>MCP (stdio)</b></td><td align="left" nowrap><code>omniroute --mcp</code></td><td align="left">Koppel het aan Claude Desktop, Cursor of een willekeurige MCP-client</td></tr>
-  <tr><td align="left" nowrap>🌊 <b>MCP (HTTP)</b></td><td align="left" nowrap><code>/api/mcp/stream</code></td><td align="left">Externe MCP — <b>110 tools</b>, 33 scopes (handhaving optioneel), volledig auditspoor</td></tr>
-  <tr><td align="left" nowrap>📡 <b>MCP (SSE)</b></td><td align="left" nowrap><code>/api/mcp/sse</code></td><td align="left">Streaming-MCP-transport</td></tr>
-  <tr><td align="left" nowrap>🤝 <b>A2A</b></td><td align="left" nowrap><code>/.well-known/agent.json</code></td><td align="left">Agent-naar-agent, <b>JSON-RPC 2.0</b> + SSE, 6 vaardigheden</td></tr>
-  <tr><td align="left" nowrap>🌐 <b>REST API</b></td><td align="left" nowrap><code>/v1/*</code></td><td align="left">Compatibel met OpenAI — chat, embeddings, afbeeldingen, audio, OCR</td></tr>
-  <tr><td align="left" nowrap>🔔 <b>Webhooks</b></td><td align="left" nowrap><code>/api/webhooks</code></td><td align="left">Push verzoek- / quotagebeurtenissen naar Slack, Discord, Telegram of een willekeurige URL</td></tr>
-  <tr><td align="left" nowrap>🛰️ <b>Externe CLI</b></td><td align="left" nowrap><code>omniroute connect <host></code></td><td align="left">Bedien een externe instantie met scoped toegangstokens</td></tr>
-</table>
+| Interface               | Endpoint of opdracht       | Gebruik dit voor                                                                            |
+| ----------------------- | -------------------------- | ------------------------------------------------------------------------------------------- |
+| MCP via stdio           | `omniroute --mcp`          | Claude Desktop, Cursor en andere lokale MCP-clients                                         |
+| MCP via Streamable HTTP | `/api/mcp/stream`          | Externe MCP-clients: 110 tools, 33 scopes, elke aanroep wordt naar het auditlog geschreven  |
+| MCP via SSE             | `/api/mcp/sse`             | Clients die nog steeds het SSE-transport gebruiken                                          |
+| A2A-discovery           | `/.well-known/agent.json`  | Agent Card: vertelt andere agents wat OmniRoute kan doen                                    |
+| A2A-uitvoering          | `POST /a2a`                | JSON-RPC 2.0-taken, synchroon of gestreamd via SSE, voor alle 6 vaardigheden                |
+| REST API                | `/v1/*`                    | OpenAI-compatibele chat, Responses, embeddings, afbeeldingen, audio en OCR                  |
+| Webhooks                | `/api/webhooks`            | Gebeurtenissen naar Slack, Discord, Telegram of een willekeurige URL met HMAC-ondertekening |
+| Externe CLI             | `omniroute connect <host>` | Een externe instantie aansturen met tokens met beperkte scopes                              |
+
+De zes A2A-vaardigheden zijn `smart-routing`, `quota-management`, `provider-discovery`, `cost-analysis`, `health-report` en `list-capabilities`.
+
+**Voordat je verbinding maakt:**
+
+- **MCP via HTTP is standaard uitgeschakeld.** Schakel dit in met `omniroute mcp enable --transport streamable-http` of via de pagina Endpoints van het dashboard. Er is telkens één HTTP-transport actief: `streamable-http` biedt `/api/mcp/stream`, `sse` biedt `/api/mcp/sse`.
+- **A2A is standaard uitgeschakeld.** Schakel dit in op de pagina Endpoints van het dashboard. `POST /a2a` volgt daarna dezelfde API-sleutelregels als `/v1`.
+- **Voor externe MCP is een geschikte sleutel nodig.** `/api/mcp/*` accepteert standaard alleen aanvragen via loopback. Stuur vanaf een andere host een sleutel met `manage` of `admin` (alle tools), of met `mcp:connect` plus de scopes van de tools die je nodig hebt. Voor sleutels zonder `manage`/`admin` worden toolscopes altijd afgedwongen.
 
 ```bash
-# Geef Claude Code via MCP de volledige OmniRoute-toolset:
+# Geef Claude Code de OmniRoute-toolset via MCP:
 omniroute mcp enable --transport streamable-http
 claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream \
   --header "Authorization: Bearer <api-key-with-manage-scope>"
 ```
 
-<sub>📖 [MCP-server](docs/frameworks/MCP-SERVER.md) · [A2A-server](docs/frameworks/A2A-SERVER.md) · [Agentprotocollen](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md)</sub>
+<sub>[MCP-server](docs/frameworks/MCP-SERVER.md) · [A2A-server](docs/frameworks/A2A-SERVER.md) · [Agentprotocollen](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md) · [Webhooks](docs/frameworks/WEBHOOKS.md) · [Routeringsbeveiligingsniveaus](docs/security/ROUTE_GUARD_TIERS.md)</sub>
 
 <br/>
 
-<div align="center">
+## Bespaar 15–95% tokens — automatisch
 
-## 🗜️ Bespaar automatisch 15–95% tokens
+### Zo werkt het — pipeline, architectuur en berekening van besparingen
 
-</div>
-
-### 📖 Hoe het werkt — pipeline, architectuur en besparingsberekening
-
-<img src="./docs/diagrams/compression-pipeline.svg" width="100%" alt="OmniRoute-compressiepipeline: een illustratief clientverzoek van 10.000 tokens doorloopt 12 combineerbare engines — Session-Dedup, CCR, Lite, RTK, Responses Tool Output, Headroom, Relevance, Caveman, Aggressive, LLMLingua-2, Ultra en OmniGlyph — en de provider kan bereiken met ongeveer 1.080 tokens in het gedocumenteerde gestapelde voorbeeld. Gestructureerde inhoud wordt beschermd door behoudsgaranties en getrouwheidscontroles per stap; expliciete verliesgevende of experimentele modi kunnen in aanmerking komende inhoud transformeren."/>
+<img src="./docs/diagrams/compression-pipeline.svg" width="100%" alt="OmniRoute-compressiepipeline: een illustratief clientverzoek van 10.000 tokens doorloopt 13 combineerbare engines — Session-Dedup, CCR, Lite, RTK, Responses Tool Output, Headroom, Relevance, Caveman, Aggressive, LLMLingua-2, Ultra en OmniGlyph — en kan de provider bereiken met ongeveer 1.080 tokens in het gedocumenteerde gestapelde voorbeeld. Gestructureerde inhoud wordt beschermd door behoudscontroles en getrouwheidscontroles per stap; expliciet verliesgevende of experimentele modi kunnen daarvoor in aanmerking komende inhoud transformeren."/>
 
 De standaard gestapelde combinatie voert `RTK → Caveman` uit. Wanneer beide op dezelfde tool-/contextpayload werken, stapelen de besparingen zich op:
 
@@ -953,150 +1003,190 @@ average  = 1 − (1 − 0.80) × (1 − 0.46) = 89.2%
 range    = 78.4 – 94.6%
 ```
 
-Codeblokken, URL's, JSON en gestructureerde gegevens worden **altijd beschermd** door de behoud-engine.
+Codeblokken, URL's, JSON en gestructureerde gegevens worden **altijd beschermd** door de behoudsengine.
 
-> **Waarom veel tokens gebruiken als een paar tokens volstaan?** Elk verzoek gaat **transparant** door de compressiepipeline van OmniRoute — zonder wijzigingen aan de client. Het is nu een **stack van 12 combineerbare engines** die in volgorde worden uitgevoerd en per routeringscombinatie kunnen worden gecombineerd en afgestemd — voortbouwend op ideeën uit [RTK](https://github.com/rtk-ai/rtk), [Caveman](https://github.com/JuliusBrussee/caveman) (⭐ 90K+), [LLMLingua-2](https://github.com/microsoft/LLMLingua) en [Troglodita](https://github.com/leninejunior/troglodita) (PT-BR).
+> **Waarom veel tokens gebruiken als een paar tokens volstaan?** Elk verzoek doorloopt de compressiepipeline van OmniRoute **transparant** — zonder wijzigingen aan de client. Het is nu een **stack van 13 combineerbare engines** die in volgorde worden uitgevoerd en per routeringscombinatie kunnen worden gemengd en gecombineerd — voortbouwend op ideeën uit [RTK](https://github.com/rtk-ai/rtk), [Caveman](https://github.com/JuliusBrussee/caveman) (⭐ 90K+), [LLMLingua-2](https://github.com/microsoft/LLMLingua) en [Troglodita](https://github.com/leninejunior/troglodita) (PT-BR).
 
-### 🧱 De stack met 12 engines
+<a id="engine-stack"></a>
 
-Engines worden in pipelinevolgorde uitgevoerd; elke engine kan onafhankelijk worden in- en uitgeschakeld en per combinatie worden geconfigureerd:
+### De stack met 13 engines
+
+Engines worden uitgevoerd in pipelinevolgorde; elke engine kan onafhankelijk worden in- en uitgeschakeld en per combinatie worden geconfigureerd:
 
 <table>
   <tr><th align="center">#</th><th align="left">Engine</th><th align="left">Wat deze doet</th></tr>
   <tr><td align="center" nowrap>1</td><td align="left" nowrap><b>Session-Dedup</b></td><td align="left">Verwijdert inhoud die in meerdere beurten wordt herhaald (content-addressed, beurtoverschrijdend)</td></tr>
-  <tr><td align="center" nowrap>2</td><td align="left" nowrap><b>CCR</b></td><td align="left">Archiveert grote blokken achter ophaalmarkeringen, die op verzoek worden opgehaald</td></tr>
+  <tr><td align="center" nowrap>2</td><td align="left" nowrap><b>CCR</b></td><td align="left">Archiveert grote blokken achter ophaalmarkeringen, die op aanvraag worden opgehaald</td></tr>
   <tr><td align="center" nowrap>3</td><td align="left" nowrap><b>Lite</b></td><td align="left">Trimt witruimte en afbeeldings-URL's (latentiearme basislijn)</td></tr>
-  <tr><td align="center" nowrap>4</td><td align="left" nowrap><b>RTK</b></td><td align="left">Slim filteren, dedupliceren en afkappen van toolresultaten (op de opdracht afgestemd)</td></tr>
-  <tr><td align="center" nowrap>5</td><td align="left" nowrap><b>Responses Tool Output</b></td><td align="left">Lossless-first JSON + begrensde diagnostische compressie voor shell-/patch-/search-/builduitvoer (Responses API)</td></tr>
+  <tr><td align="center" nowrap>4</td><td align="left" nowrap><b>RTK</b></td><td align="left">Slim filteren, dedupliceren en afkappen van toolresultaten (opdrachtbewust)</td></tr>
+  <tr><td align="center" nowrap>5</td><td align="left" nowrap><b>Responses Tool Output</b></td><td align="left">Lossless-first JSON + begrensde diagnostische compressie voor shell-/patch-/zoek-/build-uitvoer (Responses API)</td></tr>
   <tr><td align="center" nowrap>6</td><td align="left" nowrap><b>Headroom</b></td><td align="left">Lossless tabulaire compactie van JSON-arrays (~30%) via een meegeleverde <b>GCF</b>-codec</td></tr>
-  <tr><td align="center" nowrap>7</td><td align="left" nowrap><b>Relevance</b></td><td align="left">Extractieve zinsbeoordeling op basis van de laatste gebruikersquery</td></tr>
+  <tr><td align="center" nowrap>7</td><td align="left" nowrap><b>Relevance</b></td><td align="left">Extractieve scores van zinnen op basis van de laatste gebruikersquery</td></tr>
   <tr><td align="center" nowrap>8</td><td align="left" nowrap><b>Caveman</b></td><td align="left">Regelgebaseerde compressie van proza (~65–75% op uitvoer)</td></tr>
   <tr><td align="center" nowrap>9</td><td align="left" nowrap><b>Aggressive</b></td><td align="left">Samenvatting + progressieve veroudering van oude beurten</td></tr>
-  <tr><td align="center" nowrap>10</td><td align="left" nowrap><b>LLMLingua-2</b></td><td align="left">ML-semantische snoeiing via MobileBERT ONNX — veilig voor code, asynchroon</td></tr>
-  <tr><td align="center" nowrap>11</td><td align="left" nowrap><b>Ultra</b></td><td align="left">Heuristische tokensnoeiing met een optionele small-model-tier (SLM)</td></tr>
-  <tr><td align="center" nowrap>12</td><td align="left" nowrap><b>OmniGlyph</b></td><td align="left">Experimentele context-als-afbeelding-codering voor gemeten Claude Fable 5 op de directe Anthropic-wire; GPT 5.6-transformers blijven fail-closed in afwachting van providerbevestigingen. Vier compressieprofielen (aggressive standaard, balanced, coding-safe, passthrough) (meest agressief; opt-in)</td></tr>
+  <tr><td align="center" nowrap>10</td><td align="left" nowrap><b>LLMLingua-2</b></td><td align="left">ML-semantische snoeiing via MobileBERT ONNX — codeveilig, asynchroon</td></tr>
+  <tr><td align="center" nowrap>11</td><td align="left" nowrap><b>Ultra</b></td><td align="left">Heuristische tokensnoeiing met een optionele small-model-laag (SLM)</td></tr>
+  <tr><td align="center" nowrap>12</td><td align="left" nowrap><b>OmniGlyph</b></td><td align="left">Experimentele context-als-afbeelding-codering voor gemeten Claude Fable 5 op de directe Anthropic-wire; GPT 5.6-transformers blijven fail-closed in afwachting van providerbevestigingen. Vier compressieprofielen (standaard agressief, gebalanceerd, codeveilig, passthrough) (meest agressief; opt-in)</td></tr>
 </table>
 
 Codeblokken, URL's en gestructureerde gegevens worden **altijd byte-perfect behouden**. **Voorinstellingen met één klik** combineren de engines:
 
 <table>
-  <tr><th align="left">Modus</th><th align="left">Besparing</th><th align="left">Het meest geschikt voor</th></tr>
-  <tr><td align="left" nowrap>🪶 <b>Lite</b></td><td align="left" nowrap>~15%</td><td align="left">Altijd ingeschakelde veilige standaard</td></tr>
+  <tr><th align="left">Modus</th><th align="left">Besparing</th><th align="left"><img width="2000" height="0" alt=""> Ideaal voor</th></tr>
+  <tr><td align="left" nowrap>🪶 <b>Lite</b></td><td align="left" nowrap>~15%</td><td align="left">Veilige standaard die altijd actief is</td></tr>
   <tr><td align="left" nowrap>🪨 <b>Standard (Caveman)</b></td><td align="left" nowrap>~30%</td><td align="left">Dagelijks programmeren</td></tr>
   <tr><td align="left" nowrap>⚡ <b>Aggressive</b></td><td align="left" nowrap>~50%</td><td align="left">Lange sessies met veel tools</td></tr>
   <tr><td align="left" nowrap>🔥 <b>Ultra</b></td><td align="left" nowrap>~75%</td><td align="left">Maximale besparing</td></tr>
-  <tr><td align="left" nowrap>🧰 <b>RTK</b></td><td align="left" nowrap>60–90%</td><td align="left">Shell-/test-/build-/gituitvoer</td></tr>
+  <tr><td align="left" nowrap>🧰 <b>RTK</b></td><td align="left" nowrap>60–90%</td><td align="left">Shell-/test-/build-/git-uitvoer</td></tr>
   <tr><td align="left" nowrap>🔗 <b>Stacked (RTK → Caveman)</b></td><td align="left" nowrap><b>78–95%</b></td><td align="left">Gemengde prompts + toollogs</td></tr>
 </table>
 
 **Praktijkvoorbeeld — Standard-modus:**
 
-> **Voor (69 tokens):** _"De reden dat je React-component opnieuw wordt gerenderd, is waarschijnlijk dat je bij elke rendercyclus een nieuwe objectreferentie aanmaakt. Wanneer je een inline-object als prop doorgeeft, ziet React's oppervlakkige vergelijking het elke keer als een ander object, waardoor een nieuwe render wordt geactiveerd. Ik raad aan useMemo te gebruiken om het object te memoizen."_
+> **Voor (69 tokens):** _"De reden dat je React-component opnieuw wordt gerenderd, is waarschijnlijk dat je bij elke rendercyclus een nieuwe objectreferentie aanmaakt. Wanneer je een inline-object als prop doorgeeft, ziet React's oppervlakkige vergelijking dit elke keer als een ander object, waardoor een nieuwe render wordt geactiveerd. Ik raad aan useMemo te gebruiken om het object te memoizen."_
 >
 > **Na (19 tokens):** _"Nieuwe objectref bij elke render. Inline-objectprop = nieuwe ref = opnieuw renderen. Verpak in useMemo."_
 >
-> **Hetzelfde antwoord. 72% minder tokens. Geen enkel verlies aan nauwkeurigheid.** ✅
+> **Hetzelfde antwoord. 72% minder tokens. Geen verlies aan nauwkeurigheid.** ✅
 
 **PT-BR-voorbeeld — [Troglodita](https://github.com/leninejunior/troglodita)-modus:**
 
-> **Voorheen (42 tokens):** _"Het probleem is dat de component opnieuw wordt gerenderd omdat er in elke rendercyclus een nieuwe objectreferentie wordt aangemaakt. Ik zou aanraden `useMemo` te gebruiken."_
+> **Eerder (42 tokens):** _"Het probleem is dat de component opnieuw wordt gerenderd omdat er in elke rendercyclus een nieuwe objectreferentie wordt aangemaakt. Ik zou aanraden `useMemo` te gebruiken."_
 >
-> **Daarna (12 tokens):** _"Opnieuw renderen: nieuwe ref per cyclus (inline-object opnieuw aangemaakt). `useMemo` gebruiken."_
+> **Daarna (12 tokens):** _"Opnieuw renderen: nieuwe ref elke cyclus (inline object opnieuw aangemaakt). `useMemo` gebruiken."_
 >
 > **Hetzelfde antwoord. ~70% minder tokens. Technische precisie intact.** ✅
 
 <br/>
 
-### 🎚️ Verder dan de engines — uitvoerstijlen, de adaptieve draaiknop en beheer per verzoek
+### Voorbij de engines — uitvoerstijlen, de adaptieve knop en controle per verzoek
 
-De 12 bovenstaande engines verkleinen wat erin gaat. Drie extra lagen bepalen **hoe**, **wanneer** en wat eruit komt:
+Vorm het antwoord, stem het af op het contextvenster van het model of kies per verzoek een compressieplan.
 
-- **🪄 Uitvoerstijlen** _(sturing op de uitvoeras)_ — voegen deterministische, cacheveilige instructies voor het vormgeven van antwoorden toe; combineerbaar, elk met intensiteit `lite` / `full` / `ultra`. Een stijl toevoegen is één regel in het register:
-  - **Beknopte tekst** — laat opvulling / lidwoorden / nuanceringen weg; houd de technische inhoud exact.
-  - **Minder code** — YAGNI van de "luie senior ontwikkelaar": de kleinst werkende wijziging, zonder niet-gevraagde steigers.
-  - **Ponytail (luie senior ontwikkelaar)** — beklim de YAGNI-ladder, verhelp de hoofdoorzaak, maak de kleinst werkende diff.
-  - **Ik heb ADHD (actie eerst)** — de volgende actie staat voorop, stappen zijn genummerd, één concrete volgende stap, geen inleiding.
-  - **Beknopt CJK (文言)** — ultrabeknopte stijl in klassiek Chinees (locale-beperkt tot `zh`).
-- **🎯 Adaptief contextbudget** _(de draaiknop)_ — in plaats van één aan/uit-tokenlimiet worden de goedkoopste engines met het minste verlies stapsgewijs opgeschaald, alleen zover als nodig is om binnen het contextvenster van het model te passen. Beleid: `reserve-output` (standaard, modelbewust) · `percentage` · `absolute`. Modus: `floor` (past gegarandeerd) · `replace-autotrigger` (jouw expliciete keuze wint) · `off` (verouderde drempel).
-- **🎛️ Waar compressie wordt bepaald** _(prioriteit, hoog → laag)_ — header `x-omniroute-compression` per verzoek › override van routing-combinatie › actief benoemd profiel › adaptief / automatisch triggeren › paneelstandaard › uit. Het toegepaste plan wordt teruggestuurd in de responsheader `X-OmniRoute-Compression: <mode>; source=<source>`.
+#### Uitvoerstijlen
 
-Trigger automatisch op basis van een tokendrempel, zet de adaptieve draaiknop aan, leg een benoemd profiel vast, stel dit eenmalig per verzoek in of wijs een pipeline toe per routing-combinatie — wat het beste bij de werklast past. Een opt-in offline **eval-harnas** (`npm run eval:compression`) beoordeelt getrouwheid versus besparing op een vastgezette corpus voordat je een wijziging promoveert.
+| Stijl                           | <img width="2000" height="0" alt=""> Wat het doet                                               |
+| ------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Beknopte proza                  | Verwijdert opvulling en voorbehoud, met behoud van technische details.                          |
+| Minder code                     | Vraagt om de kleinste werkende wijziging en hergebruikt bestaande code.                         |
+| Paardenstaart (luie senior-dev) | Controleert wat kan worden hergebruikt of verwijderd en vraagt om een oplossing bij de oorzaak. |
+| Ik heb ADHD (actie eerst)       | Begint met de actie, nummert de stappen en eindigt met één concrete volgende stap.              |
+| Beknopt CJK (文言)              | Gebruikt beknopt klassiek Chinees. Beschikbaar voor `zh`.                                       |
 
-📖 [`COMPRESSION_GUIDE.md`](docs/compression/COMPRESSION_GUIDE.md) · [`RTK_COMPRESSION.md`](docs/compression/RTK_COMPRESSION.md) · [`COMPRESSION_ENGINES.md`](docs/compression/COMPRESSION_ENGINES.md)
+Elke stijl heeft de intensiteiten `lite`, `full` en `ultra`. Voeg een stijl toe met een item in het register voor uitvoerstijlen.
+
+#### Adaptief contextbudget
+
+| Instelling | Opties                                                                                                                                                                                                                            |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Beleid     | `reserve-output` (standaard) reserveert ruimte voor het antwoord en een veiligheidsmarge. `percentage` gebruikt een deel van het contextvenster. `absolute` stelt een vast token-doel in.                                         |
+| Modus      | `floor` kan het geselecteerde plan opschalen zodat het binnen het contextvenster past. `replace-autotrigger` gebruikt het budget voor automatische opschaling. `off` behoudt de automatische trigger op basis van de tokenlimiet. |
+
+#### Waar compressie wordt bepaald
+
+| Volgorde | <img width="2000" height="0" alt=""> Bron                                  |
+| -------- | -------------------------------------------------------------------------- |
+| 1        | Herkende `x-omniroute-compression`-requestheader                           |
+| 2        | Overschrijving van de routeringscombinatie                                 |
+| 3        | Actief benoemd profiel                                                     |
+| 4        | Adaptief contextbudget of automatische trigger op basis van de tokenlimiet |
+| 5        | Standaardinstelling van het compressiepaneel                               |
+| 6        | Uit wanneer geen plan van toepassing is                                    |
+
+De globale compressieschakelaar heeft voorrang op deze tabel. De `X-OmniRoute-Compression`-responseheader rapporteert `<mode>; source=<source>`.
+
+[Compressiegids](docs/compression/COMPRESSION_GUIDE.md) · [RTK-compressie](docs/compression/RTK_COMPRESSION.md) · [Compressie-engines](docs/compression/COMPRESSION_ENGINES.md)
+
+De opt-in-evaluatieharnas (`npm run eval:compression`) vergelijkt responstrouw en tokenbesparing op een vaste corpus.
 
 <br/>
 
-<div align="center">
+<a id="quick-start"></a>
 
-# ⚡ Snel aan de slag
+# Snel aan de slag
 
-</div>
+<img src="./docs/diagrams/quick-start-steps.svg" width="100%" alt="Snel aan de slag met OmniRoute in zes stappen. Controleer met node --version of Node.js 22.22.2 of later in 22.x, of 24.x, 25.x of 26.x wordt gebruikt. Voer npm install -g omniroute uit en daarna omniroute. Open het dashboard op http://localhost:20128, stel een wachtwoord in en verbind een provider. Maak in API Keys een OmniRoute-sleutel aan en sla deze op wanneer die wordt weergegeven. Stuur een POST naar /v1/chat/completions met model auto. GET /v1/models toont waartoe je sleutel toegang heeft. Voer omniroute configure codex of omniroute run claude --model auto uit om je codeertool te verbinden.">
 
-**1) Installeren en uitvoeren**
+<sub>Node.js-bereik uit <code>engines.node</code> in <a href="package.json">package.json</a>. Zonder dashboardwachtwoord kun je tijdens de configuratie geen providers toevoegen. Toolconfiguratie met de hand: <a href="docs/guides/CLI-INTEGRATIONS.md">CLI-integraties</a>.</sub>
+
+**Eerste verzoek**
 
 ```bash
-npm install -g omniroute
-omniroute
+curl http://localhost:20128/v1/chat/completions \
+  -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
 ```
 
-> 💡 Zie je `npm warn ERESOLVE` of waarschuwingen over peer-dependencies? [Die zijn onschadelijk](docs/guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated).
-> **Gebruik je npm 11 of nieuwer?** npm kan scripts voor de levenscyclus van pakketten blokkeren, tenzij ze zijn toegestaan. De `postinstall` van OmniRoute (`node scripts/build/postinstall.mjs`) is vereist om de native runtimebestanden voor te bereiden. Sta bij een globale installatie de pakketten toe die in de waarschuwing van npm worden genoemd. Voor de pakketset die door OmniRoute 3.8.55 wordt gerapporteerd:
->
-> ```bash
-> npm install -g --allow-scripts=omniroute,keytar,onnxruntime-node,@parcel/watcher,@swc/core,protobufjs,esbuild omniroute
-> ```
->
-> Als je deze toestemmingslijst wilt hergebruiken voor toekomstige globale installaties, configureer je die één keer en installeer je daarna normaal:
->
-> ```bash
-> npm config set allow-scripts=omniroute,keytar,onnxruntime-node,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-> npm install -g omniroute
-> ```
->
-> De lijst met afhankelijkheden kan tussen releases veranderen; als npm een andere lijst rapporteert, gebruik je de pakketnamen uit die waarschuwing. Door een pakket toe te staan, mogen de installatiescripts ervan worden uitgevoerd.
-> **Gebruik je Gemini Web of een andere provider met webcookies?** Het npm-pakket bevat
-> Playwright, maar niet het Chromium-binaire bestand. Bekijk de
-> [Playwright Chromium-installatie](docs/guides/TROUBLESHOOTING.md#gemini-web-and-playwright-chromium)
-> voordat je voor het eerst een verzoek naar een webprovider verstuurt.
+**Controleer welke modellen je sleutel kan bereiken**
 
-Dashboard op `http://localhost:20128` · API op `http://localhost:20128/v1`.
+```bash
+curl http://localhost:20128/v1/models -H "Authorization: Bearer YOUR_OMNIROUTE_KEY"
+```
 
-**2) Verbind een geschikte provider met je eigen account**
-
-Dashboard → **Providers** → kies een provider waarvan de huidige voorwaarden en quota bij jouw gebruikssituatie passen → voeg de API-sleutel toe of doorloop de accountprocedure. Voor gratis niveaus kan registratie, goedkeuring of een betaalmethode vereist zijn. Bekijk de [Handleiding voor gratis niveaus](docs/getting-started/FREE-TIERS-GUIDE.md); beschikbaarheid zonder sleutel is niet gegarandeerd en providers met de markering `tos: avoid` worden standaard uitgesloten van `auto`.
-
-**3) Wijs je programmeertool naar OmniRoute**
+**Handmatige toolinstellingen**
 
 ```txt
 Base URL: http://localhost:20128/v1
-API Key:  [copy from Dashboard → Endpoints]
+API Key:  [the key from Dashboard → API Keys]
 Model:    auto            (routes among eligible connections — or choose provider/model)
 ```
 
-**4) Controleer of alles werkt**
+> [!IMPORTANT]
+> **Een provider kiezen.** Kies er een waarvan de huidige voorwaarden en quota passen bij jouw gebruikssituatie. Voor gratis abonnementen kan registratie, goedkeuring of een betaalmethode vereist zijn. Bekijk de [Handleiding voor gratis abonnementen](docs/getting-started/FREE-TIERS-GUIDE.md); beschikbaarheid zonder sleutel is niet gegarandeerd en providers met de markering `tos: avoid` worden standaard uitgesloten van `auto`.
 
-```bash
-curl http://localhost:20128/v1/models -H "Authorization: Bearer YOUR_KEY"
-```
+> [!TIP]
+> **Waarschuwingen bij installatie.** `npm warn ERESOLVE` en waarschuwingen over peer-afhankelijkheden [zijn onschadelijk](docs/guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated).
+>
+> **Installeren met geblokkeerde lifecycle-hooks.**
+>
+> ```bash
+> npm install -g --ignore-scripts --include=optional omniroute
+> omniroute
+> ```
+>
+> De npm-consumerboom levert de SQLite-prebuild, de platform-specifieke wreq-binding
+> en de optionele ONNX CPU-runtime. Als je al CLI-inloggegevens opslaat in de
+> systeem-sleutelhanger, voer je `omniroute runtime repair --keytar` uit om die binding
+> expliciet voor te bereiden. Zie [probleemoplossing voor npm-installatie](docs/guides/TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install).
+>
+> **Gemini Web en andere providers die webcookies gebruiken.** Het npm-pakket bevat Playwright, maar niet het Chromium-binary. Bekijk de notitie over de [Playwright Chromium-configuratie](docs/guides/TROUBLESHOOTING.md#gemini-web-and-playwright-chromium) voordat je voor het eerst een webprovider-aanvraag doet.
 
-Je zou je verbonden modellen moeten zien. 🎉 Dat is alles — ga coderen; OmniRoute routeert en schakelt automatisch voor je over.
+<table>
+  <tr>
+    <td valign="top" width="50%">
+      <b>Andere installatiemethoden</b><br/>
+      Docker, broncode, pnpm, Arch Linux en de desktopapp.<br/>
+      <sub><a href="docs/guides/SETUP_GUIDE.md#install-methods">Installatiehandleiding → Installatiemethoden</a> · <a href="docs/guides/DOCKER_GUIDE.md">Docker-handleiding</a></sub>
+    </td>
+    <td valign="top" width="50%">
+      <b>Werkt er iets niet?</b><br/>
+      <code>omniroute doctor</code> controleert de database en het health-endpoint van de server.<br/>
+      <sub><a href="docs/guides/TROUBLESHOOTING.md">Probleemoplossing</a></sub>
+    </td>
+  </tr>
+</table>
 
-Als je client geen aangepaste headers kan verzenden, biedt OmniRoute ook compatibiliteitsaliassen met tokens:
+**Clients die geen aangepaste headers kunnen verzenden**
+
+OmniRoute biedt ook compatibiliteitsaliassen met tokens:
 
 ```txt
-OpenAI catalog:   http://localhost:20128/vscode/YOUR_KEY/
-OpenAI models:    http://localhost:20128/vscode/YOUR_KEY/models
-OpenAI chat:      http://localhost:20128/vscode/YOUR_KEY/chat/completions
-OpenAI responses: http://localhost:20128/vscode/YOUR_KEY/responses
-Ollama chat:      http://localhost:20128/vscode/YOUR_KEY/api/chat
-Ollama tags:      http://localhost:20128/vscode/YOUR_KEY/api/tags
+OpenAI-catalogus:   http://localhost:20128/vscode/YOUR_KEY/
+OpenAI-modellen:    http://localhost:20128/vscode/YOUR_KEY/models
+OpenAI-chat:        http://localhost:20128/vscode/YOUR_KEY/chat/completions
+OpenAI-responses:   http://localhost:20128/vscode/YOUR_KEY/responses
+Ollama-chat:        http://localhost:20128/vscode/YOUR_KEY/api/chat
+Ollama-tags:        http://localhost:20128/vscode/YOUR_KEY/api/tags
 ```
 
-Gebruik deze alleen voor clients die geen `Authorization: Bearer ...` kunnen toevoegen. Authenticatie via headers blijft de aanbevolen modus.
+Gebruik deze alleen voor clients die geen `Authorization: Bearer ...` kunnen meesturen. Verificatie via headers blijft de voorkeursmethode.
 
 <br/>
 
-## 📦 Meer installatiemethoden — Docker, broncode, pnpm, Arch
+<br/>
+
+## Meer installatiemethoden — Docker, broncode, pnpm, Arch
 
 **🐳 Docker**
 
@@ -1105,13 +1195,13 @@ docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
   -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
 
-`:latest` volgt de hoogste **gepubliceerde** stabiele SemVer-versie. Deze volgt niet de git-`main`. Pin `:X.Y.Z` voor GitOps. Zie [Docker-releasekanalen](docs/guides/DOCKER_GUIDE.md#release-channels). De image gebruikt **`OMNIROUTE_MEMORY_MB=1024`**. Dat is voldoende voor het dashboard en lichte chats. **Codeeragents** (`POST /v1/responses` vanuit Claude Code, Codex, Grok, …) hebben een veel grotere V8-heap nodig, anders geeft het proces een `FATAL ERROR` bij ongeveer 12 GiB onder twee overlappende lange contexten. Stel de container groter in dan de heap (native buffers vallen buiten V8):
+`:latest` volgt de hoogste **gepubliceerde** stabiele SemVer. Het volgt git `main` niet. Gebruik `:X.Y.Z` voor GitOps. Zie [Docker-releasekanalen](docs/guides/DOCKER_GUIDE.md#release-channels).De image gebruikt **`OMNIROUTE_MEMORY_MB=1024`**. Dat is voldoende voor het dashboard en licht chatgebruik. **Codeeragents** (`POST /v1/responses` vanuit Claude Code, Codex, Grok, …) hebben een veel grotere V8-heap nodig, anders eindigt het proces met `FATAL ERROR` bij ongeveer 12 GiB onder twee overlappende lange contexten. Maak de container groter dan de heap (native buffers bevinden zich buiten V8):
 
-| Werklast                                 | Heap (`-e OMNIROUTE_MEMORY_MB`)       | Container (`--memory`) |
-| ---------------------------------------- | ------------------------------------- | ---------------------- |
-| Dashboard / lichte chat                  | `1024` (standaardwaarde van de image) | ≥2 g                   |
-| Eén codeeragent                          | `8192`                                | ≥10 g                  |
-| Twee gelijktijdige lange `/v1/responses` | `10240`–`12288`                       | ≥12–16 g               |
+| <img width="2000" height="0" alt=""> Werklast | Heap (`-e OMNIROUTE_MEMORY_MB`)       | Container (`--memory`) |
+| --------------------------------------------- | ------------------------------------- | ---------------------- |
+| Dashboard / licht chatgebruik                 | `1024` (standaardwaarde van de image) | ≥2 g                   |
+| Eén codeeragent                               | `8192`                                | ≥10 g                  |
+| Twee gelijktijdige lange `/v1/responses`      | `10240`–`12288`                       | ≥12–16 g               |
 
 ```bash
 docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
@@ -1121,19 +1211,19 @@ docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
 
 Volledige tabel: [Docker-handleiding — RAM tijdens runtime](docs/guides/DOCKER_GUIDE.md#runtime-ram-for-coding-agents).
 
-> **Docker-kanaal voor prereleases:** `diegosouzapw/omniroute:next` en
+> **Docker-kanaal voor pre-releases:** `diegosouzapw/omniroute:next` en
 > `diegosouzapw/omniroute:next-web` volgen de huidige standaardbranch `release/v*`.
-> Deze veranderlijke tags zijn uitsluitend bedoeld voor het testen van niet-uitgebrachte
-> fixes en worden **niet ondersteund voor productie**. Zie
+> Deze veranderlijke tags zijn uitsluitend bedoeld voor het testen van nog niet
+> uitgebrachte oplossingen en worden **niet ondersteund voor productiegebruik**. Zie
 > [Docker-releasekanalen](docs/guides/DOCKER_GUIDE.md#release-channels).
 
 **🥟 Bun**
 
-De standaardinstallatie met `bun install` en globale installatie (`bun install -g omniroute`) worden ondersteund via detectie van de Bun-runtime:
+Standaardinstallatie met `bun install` en globale installatie (`bun install -g omniroute`) worden ondersteund via detectie van de Bun-runtime:
 
 - **Ingebouwde `bun:sqlite`**: OmniRoute gebruikt de ingebouwde `bun:sqlite`-driver van Bun wanneer het onder Bun draait, en valt terug op `better-sqlite3` onder Node.js of `sql.js`.
-- **Automatische selectie van de Webpack-bundler in development**: Development (`bun run dev`) detecteert Bun automatisch en schakelt Turbopack uit ten gunste van Webpack, om incompatibiliteit met native V8-bindings te voorkomen. Productie-builds (`bun run build`) volgen `OMNIROUTE_USE_TURBOPACK` exact zoals onder Node: standaard Turbopack, `OMNIROUTE_USE_TURBOPACK=0` om met Webpack te bouwen (`Dockerfile.bun` stelt dit beschikbaar als een `--build-arg`).
-- **Speciale Bun-Dockerfile**: Meerstaps-`Dockerfile.bun` voor native Bun-productiedeployments (`docker build -f Dockerfile.bun -t omniroute:bun .`).
+- **Automatische selectie van de Webpack-bundler tijdens development**: Development (`bun run dev`) detecteert Bun automatisch en schakelt Turbopack uit ten gunste van Webpack om incompatibiliteit met native V8-bindings te voorkomen. Productieb builds (`bun run build`) volgen `OMNIROUTE_USE_TURBOPACK` precies zoals bij Node: standaard Turbopack, `OMNIROUTE_USE_TURBOPACK=0` om met Webpack te bouwen (`Dockerfile.bun` stelt dit beschikbaar als een `--build-arg`).
+- **Toegewijde Bun-Dockerfile**: Meerstaps-`Dockerfile.bun` voor native Bun-productiedeployments (`docker build -f Dockerfile.bun -t omniroute:bun .`).
 
 ```bash
 # Installeren en uitvoeren met Bun
@@ -1182,7 +1272,7 @@ mkdir -p data
 # 2. Alleen Linux + lokale rootless Podman (nooit een externe Podman Machine-client):
 podman unshare chown 1000:1000 ./data
 
-# 3. De runtimehint instellen, de lokale Compose-image bouwen en starten
+# 3. De runtime-aanwijzing instellen, de lokale Compose-image bouwen en starten
 echo "CONTAINER_HOST=podman" >> .env
 podman compose --profile base up -d --build
 ```
@@ -1191,266 +1281,556 @@ Op macOS of Windows gebruikt Podman een externe Podman Machine: sla `podman unsh
 volg de [topologiespecifieke richtlijnen voor gegevensmappen](contrib/podman/README.md#data-directory-permissions-by-topology).
 
 📖 [Podman-handleiding](contrib/podman/README.md) — Compose-builds, Podman Machine en
-Linux/systemd Quadlet-installatie.
+Linux/systemd Quadlet-configuratie.
 
-**⚡ Snellere / lichtere installatie (de native build overslaan)**
+**Lokale ontwikkeling**
 
-De native SQLite-engine (`better-sqlite3`) is een **optionele** afhankelijkheid, dus een globale
-installatie wordt nooit geblokkeerd door compilatie vanuit de broncode: er wordt een vooraf gebouwde
-binary gebruikt wanneer die overeenkomt met je platform/Node, en anders wordt transparant teruggevallen
-op een pure-JS-engine (`node:sqlite` op Node 22+, anders de meegeleverde `sql.js` WASM) — er zijn geen
-buildtools vereist.
+Voer `npm ci` en vervolgens `npm run setup:dev` uit in de checkout van de broncode. De setupopdracht
+bereidt de gecontroleerde ontwikkeltools voor, controleert native afhankelijkheden, maakt
+`.env` aan of werkt dit bij en installeert de Husky-hooks. Start de app met `npm run dev`.
 
-Sla de **native opwarming** na de installatie volledig over (CI, headless of trage machines).
-Let op: hiermee wordt alleen de native SQLite-opwarmingsstap (`scripts/postinstall.mjs`) overgeslagen; de
-binary-copy/repair-hook (`scripts/build/postinstall.mjs`) wordt nog steeds normaal uitgevoerd:
-
-```bash
-OMNIROUTE_SKIP_POSTINSTALL=1 npm install -g omniroute   # CI=1 slaat deze ook over
-```
-
-Gebruik voor de snelste installaties bij voorkeur **pnpm** (content-adresseerbare opslag + hard links — zie hierboven).
-Gebruik voor een headless runtime zonder dashboard het Docker-`base`-profiel (hierboven) of de
+Gebruik voor een runtime zonder dashboard het Docker-`base`-profiel (hierboven) of de
 [Termux-handleiding](docs/guides/TERMUX_GUIDE.md). De CLI en het webdashboard worden door hetzelfde
 proces op één poort aangeboden, dus er is momenteel geen afzonderlijk pakket dat alleen de CLI bevat.
 
 <br/>
 
-<div align="center">
+# OmniRoute in actie
 
-# 🎬 OmniRoute in actie
+## Videogidsen
 
-</div>
+Communitymakers hebben duizenden video's over OmniRoute gepubliceerd. Gebruik de lijst die aansluit bij wat je nodig hebt.
 
-## 📹 Videogidsen
+### Als je wilt zien hoe iemand het instelt
 
-<div align="center">
-
-<sub>Momentopname van het dashboard op 2026-10-18 · Ruwe catalogus: YT 1.352 | TT 334 | IG 290 · Actualiteit (dagen): YT 5 | TT 48 | IG 49</sub>
+Recente walkthroughs. Elke link is op 2026-11-16 gecontroleerd met het oEmbed-eindpunt van YouTube.
 
 <table>
   <tr>
-    <td align="center" width="320">
-      <a href="https://www.instagram.com/reel/Da8ZthUPK98/">
-        <img src="https://placehold.co/320x180/111827/FFFFFF?text=Instagram+Reel+%7C+nick_saraev&font=montserrat&bold=true" alt="Instagram Reel — nick_saraev" width="300"/>
-      </a><br/>
-      <b>🎬 #1 — Instagram</b><br/>
-      <sub>nick_saraev — 3,042,474 weergaven</sub>
-    </td>
-    <td align="center" width="320">
-      <a href="https://www.instagram.com/reel/Dbp7wv_CIO0/">
-        <img src="https://placehold.co/320x180/111827/FFFFFF?text=Instagram+Reel+%7C+nnapier7&font=montserrat&bold=true" alt="Instagram Reel — nnapier7" width="300"/>
-      </a><br/>
-      <b>🎬 #2 — Instagram</b><br/>
-      <sub>nnapier7 — 1,454,535 weergaven</sub>
-    </td>
-    <td align="center" width="320">
-      <a href="https://www.youtube.com/watch?v=NJ0TQ-pyMDY">
-        <img src="https://img.youtube.com/vi/NJ0TQ-pyMDY/maxresdefault.jpg" alt="YouTube — Amidia AI & Tech" width="300"/>
-      </a><br/>
-      <b>🎬 #3 — YouTube</b><br/>
-      <sub>Amidia AI & Tech — 794,974 weergaven</sub>
-    </td>
-    <td align="center" width="320">
-      <a href="https://www.instagram.com/reel/DaSs65mMrHk/">
-        <img src="https://placehold.co/320x180/111827/FFFFFF?text=Instagram+Reel+%7C+theopenstack&font=montserrat&bold=true" alt="Instagram Reel — theopenstack" width="300"/>
-      </a><br/>
-      <b>🎬 #4 — Instagram</b><br/>
-      <sub>theopenstack — 692,419 weergaven</sub>
-    </td>
-    <td align="center" width="320">
-      <a href="https://www.tiktok.com/@migue.baena/video/7670919268216622358">
-        <img src="https://placehold.co/320x180/111827/FFFFFF?text=TikTok+%7C+migue.baena&font=montserrat&bold=true" alt="TikTok — migue.baena" width="300"/>
-      </a><br/>
-      <b>🎬 #5 — TikTok</b><br/>
-      <sub>migue.baena — 685,788 weergaven</sub>
-    </td>
+    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=1GWGCjrgppI"><img src="https://i.ytimg.com/vi/1GWGCjrgppI/hqdefault.jpg" alt="YouTube — Remigiusz Zalewski" width="100%"/></a><br/><sub>Remigiusz Zalewski · 2026-11-04</sub></td>
+    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=Ib-boTvKCIY"><img src="https://i.ytimg.com/vi/Ib-boTvKCIY/hqdefault.jpg" alt="YouTube — Abi" width="100%"/></a><br/><sub>Abi · 2026-10-23</sub></td>
+    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=z5VAMUixQBc"><img src="https://i.ytimg.com/vi/z5VAMUixQBc/hqdefault.jpg" alt="YouTube — Mostafa-JoOo" width="100%"/></a><br/><sub>Mostafa-JoOo · 2026-11-05</sub></td>
   </tr>
 </table>
 
-</div>
+| Maker                                                             | Wat het behandelt                                                           | Gepubliceerd | Weergaven op momentopname |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------ | ------------------------: |
+| [Remigiusz Zalewski](https://www.youtube.com/watch?v=1GWGCjrgppI) | OmniRoute installeren en configureren met gratis LLM-API's voor Claude Code | 2026-11-04   |                    55,951 |
+| [Abi](https://www.youtube.com/watch?v=Ib-boTvKCIY)                | Claude, GPT en Gemini verbinden met OmniRoute                               | 2026-10-23   |                     1,873 |
+| [Mostafa-JoOo](https://www.youtube.com/watch?v=z5VAMUixQBc)       | Hermes Agent uitvoeren via OmniRoute (in het Arabisch)                      | 2026-11-05   |                    12,711 |
 
-**Volledige ranglijst (ontdubbelde canonieke URL's, `v > 0`, grootste bereik):**
+### Als je de meest bekeken video's wilt zien
 
-| #1                                                                                     | #2                                                                                  | #3                                                                                      | #4                                                                                    | #5                                                                                                  |
-| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| [nick_saraev — Instagram](https://www.instagram.com/reel/Da8ZthUPK98/) — **3,042,474** | [nnapier7 — Instagram](https://www.instagram.com/reel/Dbp7wv_CIO0/) — **1,454,535** | [Amidia AI & Tech — YouTube](https://www.youtube.com/watch?v=NJ0TQ-pyMDY) — **794,974** | [theopenstack — Instagram](https://www.instagram.com/reel/DaSs65mMrHk/) — **692,419** | [migue.baena — TikTok](https://www.tiktok.com/@migue.baena/video/7670919268216622358) — **685,788** |
+<table>
+  <tr>
+    <td align="center" width="20%"><a href="https://www.instagram.com/reel/Da8ZthUPK98/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+nick_saraev&font=montserrat&bold=true" alt="Instagram — nick_saraev" width="160"/></a><br/><sub>#1 · nick_saraev</sub></td>
+    <td align="center" width="20%"><a href="https://www.instagram.com/reel/Dbp7wv_CIO0/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+nnapier7&font=montserrat&bold=true" alt="Instagram — nnapier7" width="160"/></a><br/><sub>#2 · nnapier7</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=NJ0TQ-pyMDY"><img src="https://i.ytimg.com/vi/NJ0TQ-pyMDY/hqdefault.jpg" alt="YouTube — Amidia AI & Tech" width="160"/></a><br/><sub>#3 · Amidia AI & Tech</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=l3WLKr56gQQ"><img src="https://i.ytimg.com/vi/l3WLKr56gQQ/hqdefault.jpg" alt="YouTube — Umair Alam Chaudhry" width="160"/></a><br/><sub>#4 · Umair Alam Chaudhry</sub></td>
+    <td align="center" width="20%"><a href="https://www.instagram.com/reel/DaSs65mMrHk/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+theopenstack&font=montserrat&bold=true" alt="Instagram — theopenstack" width="160"/></a><br/><sub>#5 · theopenstack</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="20%"><a href="https://www.tiktok.com/@migue.baena/video/7670919268216622358"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+migue.baena&font=montserrat&bold=true" alt="TikTok — migue.baena" width="160"/></a><br/><sub>#6 · migue.baena</sub></td>
+    <td align="center" width="20%"><a href="https://www.tiktok.com/@milesreevesai/video/7667980059189366019"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+milesreevesai&font=montserrat&bold=true" alt="TikTok — milesreevesai" width="160"/></a><br/><sub>#7 · milesreevesai</sub></td>
+    <td align="center" width="20%"><a href="https://www.tiktok.com/@nikothetech/video/7671890769665477918"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+nikothetech&font=montserrat&bold=true" alt="TikTok — nikothetech" width="160"/></a><br/><sub>#8 · nikothetech</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=QucgvbO5gsM"><img src="https://i.ytimg.com/vi/QucgvbO5gsM/hqdefault.jpg" alt="YouTube — Vaibhav Sisinty" width="160"/></a><br/><sub>#9 · Vaibhav Sisinty</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/shorts/fZIBK_4fKq8"><img src="https://i.ytimg.com/vi/fZIBK_4fKq8/hqdefault.jpg" alt="YouTube Shorts — Nick Automates" width="160"/></a><br/><sub>#10 · Nick Automates</sub></td>
+  </tr>
+</table>
 
-| #6                                                                                                      | #7                                                                                                  | #8                                                                                     | #9                                                                                        | #10                                                                                 |
-| ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| [milesreevesai — TikTok](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) — **620,400** | [nikothetech — TikTok](https://www.tiktok.com/@nikothetech/video/7671890769665477918) — **610,803** | [Vaibhav Sisinty — YouTube](https://www.youtube.com/watch?v=QucgvbO5gsM) — **509,281** | [buildwithai.club — Instagram](https://www.instagram.com/reel/DbIt9AjK7-U/) — **347,652** | [nivedan.ai — Instagram](https://www.instagram.com/reel/DbIrCksJiqq/) — **331,973** |
+|   # | <img width="2000" height="0" alt=""> Maker                                       | Platform       | Gepubliceerd | Bekende weergaven |
+| --: | -------------------------------------------------------------------------------- | -------------- | ------------ | ----------------: |
+|   1 | [nick_saraev](https://www.instagram.com/reel/Da8ZthUPK98/)                       | Instagram      | 2026-07-18   |         3,042,474 |
+|   2 | [nnapier7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                          | Instagram      | 2026-08-05   |         1,454,535 |
+|   3 | [Amidia AI & Tech](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                  | YouTube        | 2026-08-21   |         1,073,166 |
+|   4 | [Umair Alam Chaudhry](https://www.youtube.com/watch?v=l3WLKr56gQQ)               | YouTube        | 2026-07-26   |           785,126 |
+|   5 | [theopenstack](https://www.instagram.com/reel/DaSs65mMrHk/)                      | Instagram      | 2026-07-02   |           692,419 |
+|   6 | [migue.baena](https://www.tiktok.com/@migue.baena/video/7670919268216622358)     | TikTok         | 2026-08-06   |           685,788 |
+|   7 | [milesreevesai](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok         | 2026-07-29   |           620,400 |
+|   8 | [nikothetech](https://www.tiktok.com/@nikothetech/video/7671890769665477918)     | TikTok         | 2026-08-09   |           610,803 |
+|   9 | [Vaibhav Sisinty](https://www.youtube.com/watch?v=QucgvbO5gsM)                   | YouTube        | 2026-07-22   |           547,609 |
+|  10 | [Nick Automates](https://www.youtube.com/shorts/fZIBK_4fKq8)                     | YouTube Shorts | 2026-07-18   |           426,596 |
 
-Canonieke statistieken op 2026-10-18: **1.976 unieke video's** · **20.220.289 bekende weergaven** (`v > 0`) · **1.210 kanalen/profielen per netwerk**. Het ruwe dashboard bevat 1.976 regels (YouTube 1.352 = 740 lange video's + 612 Shorts · TikTok 334 · Instagram 290); na normalisatie op basis van de canonieke URL zijn er geen duplicaten overgebleven, waarbij het hoogste aantal per video wordt behouden. De gegevensverzameling van YouTube is bevroren op 2026-10-13 (API-quotum uitgeput van 14 t/m 18/10) en die van TikTok/Instagram sinds 2026-09-02 (geen verzamelcredits); voor 76 video's ontbreekt nog steeds het aantal weergaven.
+Titels en bijschriften van makers zijn van henzelf. Sommige beloven meer dan OmniRoute garandeert; quota en voorwaarden van providers bepalen wat je daadwerkelijk krijgt.
 
-> 🎬 **Heb je een video over OmniRoute gemaakt?** Open een [issue](https://github.com/diegosouzapw/OmniRoute/issues/new) of [discussie](https://github.com/diegosouzapw/OmniRoute/discussions) met de link — dan nemen we deze hier op.
+### Als je de cijfers wilt
+
+| <img width="2000" height="0" alt=""> Platform |   Video's | Bekende weergaven |
+| --------------------------------------------- | --------: | ----------------: |
+| YouTube                                       |     2,221 |        15,629,909 |
+| Instagram                                     |       613 |        17,481,636 |
+| TikTok                                        |       687 |        11,554,438 |
+| **Totaal**                                    | **3,521** |    **44,665,983** |
+
+Momentopname van 2026-12-04: **3,521 unieke video's** (YouTube 2,221 · TikTok 687 · Instagram 613), **44,665,983 bekende weergaven**, **2,129 kanalen en profielen**. Duplicaten worden samengevoegd op basis van de canonieke URL, waarbij het hoogste aantal wordt behouden; video's waarvoor nog geen weergaveaantal beschikbaar is, worden niet meegeteld. De verzameltijden verschillen per platform.
+
+### Als je een video hebt gemaakt
+
+**Een video over OmniRoute gemaakt?** Open een [issue](https://github.com/cheaper-inference/OmniRoute/issues/new) of een [discussie](https://github.com/cheaper-inference/OmniRoute/discussions) met de link en we voegen hem hier toe.
+
+<br/>
 
 <br/>
 
 <div align="center">
 
-# 📧 Community & hulp
+# Community & Help
 
-> Alles op één plek — volg de beheerder, chat met de community of open een issue.
+> Alles op één plek — volg de maintainer, praat met de community of open een issue.
 
-| Kanaal                                      | Waar / hoe                                                                                                                |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| 💼 **LinkedIn** — volg de beheerder         | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                                 |
-| 🐙 **GitHub** — volg voor releases en tips  | [@diegosouzapw](https://github.com/diegosouzapw)                                                                          |
-| 💬 **Discord**                              | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                                    |
-| ✈️ **Telegram**                             | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                                    |
-| 🟢 **WhatsApp — 🌍 Wereldwijd**             | [word lid van de groep](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                  |
-| 🟢 **WhatsApp — 🇧🇷 Brazilië**               | [word lid van de groep](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                  |
-| 🌍 **Website**                              | [omniroute.online](https://omniroute.online)                                                                              |
-| 🌍 **🌍StHub OmniRoute-community (gratis)** | [StHub-portaal](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                    |
-| 📦 **Broncode**                             | [github.com/diegosouzapw/OmniRoute](https://github.com/diegosouzapw/OmniRoute)                                            |
-| 🐛 **Een bug melden**                       | [open een issue](https://github.com/diegosouzapw/OmniRoute/issues) — voeg de uitvoer van `npm run system-info` toe        |
-| 🤝 **Bijdragen**                            | [CONTRIBUTING.md](CONTRIBUTING.md) · [Branch- en releasemodel](docs/ops/BRANCHING_MODEL.md) · kies een `good first issue` |
-| 💚 **Steun het project**                    | [Manieren om te steunen ↑](#-support-omniroute) · [GitHub Sponsors](https://github.com/sponsors/diegosouzapw)             |
+| Kanaal                                      | Waar / hoe                                                                                                                   |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| 💼 **LinkedIn** — volg de maintainer        | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                                    |
+| 🐙 **GitHub** — volg voor releases en tips  | [@diegosouzapw](https://github.com/diegosouzapw)                                                                             |
+| 💬 **Discord**                              | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                                       |
+| ✈️ **Telegram**                             | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                                       |
+| 🟢 **WhatsApp — 🌍 wereldwijd**             | [deelnemen aan de groep](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                    |
+| 🟢 **WhatsApp — 🇧🇷 Brazilië**               | [deelnemen aan de groep](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                    |
+| 🌍 **Website**                              | [omniroute.online](https://omniroute.online)                                                                                 |
+| 🌍 **🌍StHub OmniRoute Community (gratis)** | [portal sthub](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                        |
+| 📦 **Broncode**                             | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                                     |
+| 🐛 **Een bug melden**                       | [een issue openen](https://github.com/cheaper-inference/OmniRoute/issues) — voeg de uitvoer van `npm run system-info` toe    |
+| 🤝 **Bijdragen**                            | [CONTRIBUTING.md](CONTRIBUTING.md) · [Branching- en releasemodel](docs/ops/BRANCHING_MODEL.md) · kies een `good first issue` |
+| 💚 **Het project steunen**                  | [Manieren om te steunen ↑](#-support-omniroute) · [GitHub Sponsors](https://github.com/sponsors/diegosouzapw)                |
 
 </div>
 
 ---
 
 <br/>
-<div align="center">
+<br/>
 
-## 🛠️ Technologiestack
+## Technologiestack
 
-</div>
+Waarmee OmniRoute is gebouwd, zoals gedeclareerd in [`package.json`](package.json) op `release/v3.8.55`.
 
 <table>
   <tr><th align="left">Laag</th><th align="left">Technologie</th></tr>
-  <tr><td nowrap><b>Runtime</b></td><td>Node.js 22.x / 24.x LTS — <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code></td></tr>
-  <tr><td nowrap><b>Taal</b></td><td>TypeScript 6.0 — <b>100% TypeScript</b> in <code>src/</code> en <code>open-sse/</code> (nul <code>any</code> in de core sinds v2.0)</td></tr>
-  <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>better-sqlite3 (SQLite, WAL-journaling) + LowDB (JSON legacy) — 147 domeinmodules, 259 migraties</td></tr>
-  <tr><td nowrap><b>Geheugen</b></td><td>SQLite FTS5-volledige tekst + int8-gekwantiseerde vectorrepresentaties, getypeerde vervaging</td></tr>
-  <tr><td nowrap><b>Schemata</b></td><td>Zod 4 — MCP-tool-I/O-validatie + API-contracten</td></tr>
-  <tr><td nowrap><b>Protocollen</b></td><td>MCP (stdio / HTTP / SSE) + A2A v0.3 (JSON-RPC 2.0 + SSE)</td></tr>
+  <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x vanaf 22.22.2 en 24.x tot en met 26.x). Bun 1.4.2 is uitsluitend vastgezet voor het uitvoeren van enkele buildscripts en een compatibiliteitspad met best effort; het is geen ondersteunde runtime</td></tr>
+  <tr><td nowrap><b>Taal</b></td><td>TypeScript 6 voor de app en de streamingengine (<code>src/</code> en <code>open-sse/</code>); de <code>omniroute</code>-CLI in <code>bin/</code> is ES-module-JavaScript</td></tr>
+  <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, met de meegeleverde Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>SQLite met WAL-journaling via better-sqlite3, met een terugvalketen voor drivers — 178 modules in <code>src/lib/db/</code>, 271 migraties</td></tr>
+  <tr><td nowrap><b>Geheugen</b></td><td>SQLite FTS5 full-text search + int8-gekwantiseerde vector-embeddings met getypeerd verval; optioneel Qdrant</td></tr>
+  <tr><td nowrap><b>Schemata</b></td><td>Zod 4 — API-contracten en validatie van MCP-toolinvoer en -uitvoer</td></tr>
+  <tr><td nowrap><b>Protocollen</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 tools) + A2A v0.3 (JSON-RPC 2.0 + SSE) met clientcompatibiliteit voor A2A v1.0</td></tr>
   <tr><td nowrap><b>Streaming</b></td><td>Server-Sent Events (SSE) + WebSocket-bridge (<code>/v1/ws</code>)</td></tr>
-  <tr><td nowrap><b>Compressie</b></td><td>Pipeline met 12 engines — RTK, Caveman, LLMLingua-2 (MobileBERT ONNX), GCF, OmniGlyph</td></tr>
-  <tr><td nowrap><b>Authenticatie &amp; beveiliging</b></td><td>OAuth 2.0 (PKCE) + JWT + API-sleutels + MCP-authenticatie met scopes · AES-256-GCM at rest · DOMPurify</td></tr>
-  <tr><td nowrap><b>Stealth</b></td><td>wreq-js — JA3 / JA4 TLS-fingerprint-imitatie, proxy met 3 niveaus</td></tr>
-  <tr><td nowrap><b>Veerkracht</b></td><td>Circuitbreaker, exponentiële backoff, anti-thundering-herd, automatische combo-zelfherstelling</td></tr>
-  <tr><td nowrap><b>Logging</b></td><td>pino — gestructureerde JSON-logs met requestcontext</td></tr>
-  <tr><td nowrap><b>Testen</b></td><td>Node.js-testloper + Vitest — <b>60.000+ statische testdeclaraties</b> in meer dan 8.400 bijgehouden testbestanden (unit, integratie, E2E, beveiliging, ecosysteem)</td></tr>
-  <tr><td nowrap><b>Platforms</b></td><td>Desktop (Electron) · Android (Termux) · PWA (elke browser)</td></tr>
-  <tr><td nowrap><b>CI/CD</b></td><td>GitHub Actions — automatisch publiceren naar npm + Docker Hub bij een release</td></tr>
+  <tr><td nowrap><b>Compressie</b></td><td>15 ingebouwde engines, waaronder RTK, Caveman, LLMLingua-2 (ONNX, standaard TinyBERT), headroom en OmniGlyph</td></tr>
+  <tr><td nowrap><b>Authenticatie &amp; beveiliging</b></td><td>OAuth 2.0 (PKCE) + JWT + API-sleutels + MCP-authenticatie met scope · optioneel aanmelden met Entra ID, OIDC en TOTP · AES-256-GCM voor gegevens in rust · DOMPurify</td></tr>
+  <tr><td nowrap><b>Stealth</b></td><td>wreq-js — JA3 / JA4 TLS-fingerprintimitatie, proxy met 3 niveaus</td></tr>
+  <tr><td nowrap><b>Veerkracht</b></td><td>Circuit breaker voor providers, afkoelperiode voor verbindingen, modelblokkering, exponentiële backoff, adaptieve toelating</td></tr>
+  <tr><td nowrap><b>Logboekregistratie</b></td><td>pino — gestructureerde JSON-logs met requestcontext</td></tr>
+  <tr><td nowrap><b>Testen</b></td><td>Node.js-testrunner + Vitest + Playwright — meer dan 9.500 testbestanden onder <code>tests/</code> (unit, integratie, E2E, beveiliging, ecosysteem)</td></tr>
+  <tr><td nowrap><b>Platforms</b></td><td>npm (Windows / macOS / Linux) · Docker (linux/amd64, linux/arm64) · Kubernetes (Kustomize + Helm) · Desktop (Electron) · Android (Termux) · PWA</td></tr>
+  <tr><td nowrap><b>CI/CD</b></td><td>GitHub Actions — publiceren naar npm via Trusted Publishing (OIDC) en Docker Hub-images bij releases</td></tr>
   <tr><td nowrap><b>Links</b></td><td><a href="https://omniroute.online">Website</a> · <a href="https://www.npmjs.com/package/omniroute">npm</a> · <a href="https://hub.docker.com/r/cheaperinference/omniroute">Docker Hub</a></td></tr>
 </table>
 
-<div align="center">
+<br/>
+
+## Documentatie
+
+Elk Markdown-bestand in [`docs/`](docs/) buiten de vertalingen staat hieronder vermeld, evenals de documenten die elders in de repository staan (bijdragershandleiding, changelog, package-README's en het OpenAPI-bestand). De doorzoekbare index is [`docs/README.md`](docs/README.md). Vertalingen in 66 talen staan in [`docs/i18n/`](docs/i18n/README.md).
+
+| Als je…                                                    | <img width="2000" height="0" alt=""> Eerst lezen               | Daarna bekijken                    |
+| ---------------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------- |
+| nieuw bent met OmniRoute                                   | [Documentatie-index](docs/README.md)                           | [13 documenten](#docs-start)       |
+| een server implementeert of beheert                        | [Docker-handleiding](docs/guides/DOCKER_GUIDE.md)              | [24 documenten](#docs-deploy)      |
+| wilt bepalen hoe aanvragen worden gerouteerd               | [Auto-Combo-engine](docs/routing/AUTO-COMBO.md)                | [20 documenten](#docs-routing)     |
+| uitgaven en quota wilt bijhouden                           | [Kosten- en uitgavenregistratie](docs/guides/COST_TRACKING.md) | [10 documenten](#docs-usage)       |
+| een specifieke provider wilt verbinden                     | [Providerreferentie](docs/reference/PROVIDER_REFERENCE.md)     | [33 documenten](#docs-providers)   |
+| tokens wilt besparen of context wilt toevoegen             | [Compressiehandleiding](docs/compression/COMPRESSION_GUIDE.md) | [11 documenten](#docs-compression) |
+| een codingtool of de omniroute CLI gebruikt                | [CLI-integraties](docs/guides/CLI-INTEGRATIONS.md)             | [17 documenten](#docs-cli)         |
+| tegen de API bouwt                                         | [API-referentie](docs/reference/API_REFERENCE.md)              | [17 documenten](#docs-api)         |
+| OmniRoute wilt uitbreiden of het verkeer ervan wilt volgen | [Plugin Marketplace](docs/frameworks/PLUGIN_MARKETPLACE.md)    | [16 documenten](#docs-extend)      |
+| upstreamverkeer via proxy's routeert                       | [Proxyhandleiding](docs/ops/PROXY_GUIDE.md)                    | [6 documenten](#docs-network)      |
+| de beveiliging beoordeelt                                  | [Beveiligingsbeleid](SECURITY.md)                              | [17 documenten](#docs-security)    |
+| de code wilt begrijpen                                     | [Architectuur](docs/architecture/ARCHITECTURE.md)              | [10 documenten](#docs-internals)   |
+| wilt bijdragen                                             | [Bijdragen](CONTRIBUTING.md)                                   | [25 documenten](#docs-project)     |
+| op zoek bent naar notities over assets                     | [Vlagpictogrammen](docs/assets/flags/README.md)                | [1 document](#docs-records)        |
+
+<a id="docs-start"></a>
+
+### Als je nieuw bent met OmniRoute
+
+Installeer OmniRoute, verbind een eerste provider en leer het dashboard kennen. Onderwerp: **Aan de slag**.
+
+| Document                                                                         | <img width="2000" height="0" alt=""> Welke vragen het beantwoordt                                     | Bestand                                    |
+| -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| [Documentatie-index](docs/README.md)                                             | Navigeerbare index van de volledige documentatieset, gegroepeerd op intentie                          | `docs/README.md`                           |
+| [Snelstartgids](docs/getting-started/QUICK-START.md)                             | Installeer, verbind een geschikte provider en richt je IDE op OmniRoute                               | `docs/getting-started/QUICK-START.md`      |
+| [Providershandleiding](docs/getting-started/PROVIDERS-GUIDE.md)                  | Wat een provider is en hoe je AI-modellen met OmniRoute verbindt                                      | `docs/getting-started/PROVIDERS-GUIDE.md`  |
+| [Handleiding voor gratis abonnementen](docs/getting-started/FREE-TIERS-GUIDE.md) | Hoe gratis toegang van providers werkt en hoe je die verantwoord combineert                           | `docs/getting-started/FREE-TIERS-GUIDE.md` |
+| [Auto-Combo-handleiding](docs/getting-started/AUTO-COMBO-GUIDE.md)               | Inleiding voor beginners tot het per aanvraag laten kiezen van het model door OmniRoute               | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
+| [Webcookie-providers](docs/getting-started/WEB-COOKIE-GUIDE.md)                  | Gebruik een AI-service via je bestaande browsersessie in plaats van een API-sleutel                   | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
+| [Handleiding voor zelf hosten](docs/getting-started/SELF_HOST_GUIDE.md)          | In vijf minuten zelf hosten met Docker Compose                                                        | `docs/getting-started/SELF_HOST_GUIDE.md`  |
+| [Gebruikershandleiding](docs/guides/USER_GUIDE.md)                               | Providers, combinaties, CLI-integratie en implementatie                                               | `docs/guides/USER_GUIDE.md`                |
+| [Installatiehandleiding](docs/guides/SETUP_GUIDE.md)                             | Elke installatiemethode, configuratie van CLI-tools, MCP/A2A-configuratie en afstelling van time-outs | `docs/guides/SETUP_GUIDE.md`               |
+| [Functieoverzicht](docs/guides/FEATURES.md)                                      | Visuele rondleiding door elk dashboardonderdeel                                                       | `docs/guides/FEATURES.md`                  |
+| [Niveaus](docs/guides/TIERS.md)                                                  | Hoe providers voor routering in drie economische niveaus worden gegroepeerd                           | `docs/guides/TIERS.md`                     |
+| [Probleemoplossing](docs/guides/TROUBLESHOOTING.md)                              | Veelvoorkomende problemen en hun oplossingen, inclusief waarschuwingen bij installatie                | `docs/guides/TROUBLESHOOTING.md`           |
+| [Verwijderingshandleiding](docs/guides/UNINSTALL.md)                             | Schone verwijdering voor elke installatiemethode                                                      | `docs/guides/UNINSTALL.md`                 |
+
+<a id="docs-deploy"></a>
+
+### Als je een server implementeert of beheert
+
+Voer OmniRoute uit op een laptop, VPS, containerplatform of telefoon en configureer het. Onderwerp: **Installeren, implementeren en configureren**.
+
+| <img width="2000" height="0" alt=""> Document                       | Wat het beantwoordt                                                                    | Bestand                                   |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------- |
+| [Docker-handleiding](docs/guides/DOCKER_GUIDE.md)                   | Docker uitvoeren, Compose-profielen, Caddy HTTPS, tunnels en imagetags                 | `docs/guides/DOCKER_GUIDE.md`             |
+| [Podman-handleiding](contrib/podman/README.md)                      | Podman Compose en Quadlet-systemd-integratie, SELinux-opmerkingen                      | `contrib/podman/README.md`                |
+| [Headless Linux VPS-bundel](contrib/vps/README.md)                  | De gepubliceerde serverimage uitvoeren op een Linux-VPS zonder desktop                 | `contrib/vps/README.md`                   |
+| [Windows-hulpprogramma's](contrib/windows/README.md)                | Scripts die met dubbelklikken OmniRoute uitvoeren vanuit een Windows-broncodecheckout  | `contrib/windows/README.md`               |
+| [VM-implementatie](docs/ops/VM_DEPLOYMENT_GUIDE.md)                 | VM + nginx + Cloudflare-implementatie, van begin tot eind                              | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
+| [Fly.io-implementatie](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)         | Implementeren op Fly.io met permanente opslag                                          | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
+| [Kubernetes-implementatie](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md) | Kustomize-overlays voor k3s en k8s, plus een Helm-chart                                | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
+| [Headless-modus](docs/guides/HEADLESS.md)                           | Alleen de `/v1/*`-proxy uitvoeren zonder dashboard                                     | `docs/guides/HEADLESS.md`                 |
+| [Electron-desktophandleiding](docs/guides/ELECTRON_GUIDE.md)        | Desktopapp voor Windows, macOS en Linux                                                | `docs/guides/ELECTRON_GUIDE.md`           |
+| [Broncode van de Electron-app](electron/README.md)                  | Hoe de desktopwrapper wordt gebouwd en verpakt                                         | `electron/README.md`                      |
+| [Termux-handleiding](docs/guides/TERMUX_GUIDE.md)                   | OmniRoute uitvoeren als headless server op Android                                     | `docs/guides/TERMUX_GUIDE.md`             |
+| [PWA-handleiding](docs/guides/PWA_GUIDE.md)                         | Het dashboard installeren als Progressive Web App                                      | `docs/guides/PWA_GUIDE.md`                |
+| [Lokale Ollama + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)        | OmniRoute in Docker met Ollama op de host                                              | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
+| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)           | Docker Model Runner gebruiken als lokale provider                                      | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
+| [Container voor browserlogin](docker/vnc-browser/README.md)         | Geïsoleerde browser voor providers die een interactieve weblogin nodig hebben          | `docker/vnc-browser/README.md`            |
+| [Externe modus](docs/guides/REMOTE-MODE.md)                         | Een externe OmniRoute vanaf de CLI op je laptop bedienen met tokens met beperkte scope | `docs/guides/REMOTE-MODE.md`              |
+| [Tunnels-handleiding](docs/ops/TUNNELS_GUIDE.md)                    | De lokale server openbaar beschikbaar maken via tunnels                                | `docs/ops/TUNNELS_GUIDE.md`               |
+| [Redis-productieconfiguratie](docs/ops/REDIS_PRODUCTION_CONFIG.md)  | Optionele Redis voor caches, affiniteit en configuraties met meerdere instanties       | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
+| [Databasehandleiding](docs/ops/DATABASE_GUIDE.md)                   | Schema, migraties en databasebewerkingen                                               | `docs/ops/DATABASE_GUIDE.md`              |
+| [SQLite-runtime](docs/ops/SQLITE_RUNTIME.md)                        | Hoe het SQLite-stuurprogramma bij het opstarten wordt gevonden                         | `docs/ops/SQLITE_RUNTIME.md`              |
+| [Omgevingsvariabelen](docs/reference/ENVIRONMENT.md)                | Elke `.env`-variabele en de standaardwaarde                                            | `docs/reference/ENVIRONMENT.md`           |
+| [Functievlaggen](docs/reference/FEATURE_FLAGS.md)                   | Runtime-schakelaars en hoe je ze wijzigt                                               | `docs/reference/FEATURE_FLAGS.md`         |
+| [Beheerauthenticatie](docs/guides/MANAGEMENT-AUTH.md)               | De vier groepen aanmeldgegevens die beheer-routes kunnen autoriseren                   | `docs/guides/MANAGEMENT-AUTH.md`          |
+| [i18n-handleiding](docs/guides/I18N.md)                             | Ondersteuning voor 67 talen, vertaalworkflow en RTL                                    | `docs/guides/I18N.md`                     |
+
+<a id="docs-routing"></a>
+
+### Als je wilt bepalen hoe verzoeken worden gerouteerd
+
+Combinaties, strategieën, fallbacks en de drie mechanismen voor veerkracht. Onderwerp: **Routing, combinaties en veerkracht**.
+
+| <img width="2000" height="0" alt=""> Document                                          | Waar het antwoord op geeft                                                                 | Bestand                                         |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------- |
+| [Auto-combinatie-engine](docs/routing/AUTO-COMBO.md)                                   | Scorefactoren, strategieën, modepakketten en zelfherstel                                   | `docs/routing/AUTO-COMBO.md`                    |
+| [Abonnement-eerst-routering](docs/routing/SUBSCRIPTION_LADDER.md)                      | Verbindingen die bij het abonnement inbegrepen zijn verkiezen boven betaalde               | `docs/routing/SUBSCRIPTION_LADDER.md`           |
+| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                                   | Elk doel weigeren dat niet aantoonbaar gratis is                                           | `docs/routing/STRICT_ZERO_COST.md`              |
+| [Quota Sharing Engine](docs/routing/QUOTA_SHARE.md)                                    | Het tijdgebaseerde quota van een gedeeld account over sleutels verdelen                    | `docs/routing/QUOTA_SHARE.md`                   |
+| [Voorkeur voor API-sleutelverbindingen](docs/routing/API_KEY_CONNECTION_PREFERENCE.md) | Elk project naar het eigen primaire account routeren, met fallback                         | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
+| [Allow-/deny-lijst voor modelblootstelling](docs/routing/MODEL_EXPOSURE_LIST.md)       | Bepalen welke modellen door `/v1/models` worden geadverteerd                               | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
+| [Modelintelligentie](docs/routing/MODEL_INTELLIGENCE.md)                               | Door de community verzameld ELO-kwaliteitssignaal dat door routering wordt gebruikt        | `docs/routing/MODEL_INTELLIGENCE.md`            |
+| [Routering op basis van redeneervermogen](docs/routing/REASONING_ROUTING.md)           | Regels die routeren op basis van redeneerbehoeften                                         | `docs/routing/REASONING_ROUTING.md`             |
+| [Redeneerreplay](docs/routing/REASONING_REPLAY.md)                                     | Redeneerinhoud opnieuw afspelen voor providers die dit bij vervolgrondes vereisen          | `docs/routing/REASONING_REPLAY.md`              |
+| [Deterministische routering](docs/routing/DETERMINISTIC_ROUTING.md)                    | Deterministische strategieën voor de self-hosted ingang                                    | `docs/routing/DETERMINISTIC_ROUTING.md`         |
+| [Self-hosted OpenAI-ingang](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md)                  | `/v1/chat/completions` routeren naar uw eigen OpenAI-compatibele servers                   | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
+| [Geldige lege beurten](docs/routing/EMPTY_TURNS.md)                                    | Hoe assistentbeurten zonder zichtbare tekst behouden blijven                               | `docs/routing/EMPTY_TURNS.md`                   |
+| [Chaotische modus](docs/guides/CHAOS-MODE.md)                                          | Eén taak tegelijk naar meerdere providers sturen                                           | `docs/guides/CHAOS-MODE.md`                     |
+| [Denkbudget](docs/guides/THINKING_BUDGET.md)                                           | Denk- en redeneerparameters van de client onderweg naar providers herschrijven             | `docs/guides/THINKING_BUDGET.md`                |
+| [Handleiding voor veerkracht](docs/architecture/RESILIENCE_GUIDE.md)                   | Circuit breaker, afkoelperiode voor verbindingen en modelblokkering                        | `docs/architecture/RESILIENCE_GUIDE.md`         |
+| [Adaptieve routering](docs/architecture/ADAPTIVE_ROUTING.md)                           | Routeringsgebeurtenissen, kwaliteitsfeedback en uitlegbaarheid                             | `docs/architecture/ADAPTIVE_ROUTING.md`         |
+| [Toelatingslanen](docs/architecture/admission-lanes.md)                                | De twee lanensystemen, wat elk systeem reguleert en waarover ze rapporteren                | `docs/architecture/admission-lanes.md`          |
+| [Routeringsbeleid](docs/OMNIROUTE_ROUTING_POLICY.md)                                   | De volgorde waarin allocatie-, gezondheids-, quota- en latentiteitsregels worden toegepast | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
+| [Provider-failover](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                               | Hoe fouten worden geclassificeerd vóór beslissingen over opnieuw proberen                  | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
+| [Overdracht van allocatie](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                       | Allocatie versus providerquota                                                             | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
+
+<a id="docs-usage"></a>
+
+### Als u uitgaven en quota wilt bijhouden
+
+Kostenraming, quotabijhouden, team- en gratis-tiergegevens. Onderwerp: **Gebruik, quota en kosten**.
+
+| <img width="2000" height="0" alt=""> Document                                   | Waar het antwoord op geeft                                                               | Bestand                                    |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------ |
+| [Kosten- en uitgaventracking](docs/guides/COST_TRACKING.md)                     | Hoe aanvraagkosten worden geschat, vastgelegd en gerapporteerd                           | `docs/guides/COST_TRACKING.md`             |
+| [Gebruik, quota en uitgaven](docs/guides/USAGE_QUOTA_GUIDE.md)                  | Gebruiksanalyses, quotakaarten en limieten per sleutel                                   | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
+| [Teamkostenplaatsen](docs/guides/TEAM_COST_CENTERS.md)                          | Sleutels groeperen onder één factureringseigenaar met gedeelde budgetten                 | `docs/guides/TEAM_COST_CENTERS.md`         |
+| [Sleutelsjablonen](docs/guides/KEY-TEMPLATES.md)                                | Herbruikbare, geheimvrije momentopnamen van API-sleutelinstellingen                      | `docs/guides/KEY-TEMPLATES.md`             |
+| [Rapportage van gecachte invoer](docs/ops/CACHED_INPUT_REPORTING.md)            | Hoe tokens voor het lezen uit de cache in analyses worden weergegeven                    | `docs/ops/CACHED_INPUT_REPORTING.md`       |
+| [Quotatelemetrie](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                            | Quotatelemetrie van providers versus boekhouding                                         | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
+| [Gratis niveaus en budget voor gratis tokens](docs/reference/FREE_TIERS.md)     | 26 pools met een gepubliceerd quota en 296 catalogusregels met gratis toegang            | `docs/reference/FREE_TIERS.md`             |
+| [Ranglijsten van gratis providers](docs/guides/FREE_PROVIDER_RANKINGS.md)       | Arena ELO-ranglijsten en betrouwbaarheid op basis van echt verkeer voor gratis providers | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
+| [Monitoring en observeerbaarheid](docs/ops/MONITORING_GUIDE.md)                 | Health-endpoints, metrieken en logs                                                      | `docs/ops/MONITORING_GUIDE.md`             |
+| [Navigatie voor monitoring en kosten](docs/architecture/MONITORING_SECTIONS.md) | Structuur van de monitoring- en kostenpagina's                                           | `docs/architecture/MONITORING_SECTIONS.md` |
+
+<a id="docs-providers"></a>
+
+### Als u verbinding maakt met een specifieke provider
+
+Providercatalogus plus handleidingen voor providers met een speciale configuratie. Onderwerp: **Providers**.
+
+| <img width="2000" height="0" alt=""> Document                                        | Wat het beantwoordt                                                            | Bestand                                            |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ | -------------------------------------------------- |
+| [Providerreferentie](docs/reference/PROVIDER_REFERENCE.md)                           | Gegenereerde catalogus van elke geregistreerde provider                        | `docs/reference/PROVIDER_REFERENCE.md`             |
+| [Verwijderde providers](docs/reference/REMOVED_PROVIDERS.md)                         | Providers die op verzoek van hun operator zijn verwijderd                      | `docs/reference/REMOVED_PROVIDERS.md`              |
+| [Provider-pluginmanifest](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)                | JSON-veilige manifest met providerfuncties                                     | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
+| [Claude Code (OAuth)](docs/providers/CLAUDE_CODE.md)                                 | Claude-modellen aanbieden via een Claude Code-account                          | `docs/providers/CLAUDE_CODE.md`                    |
+| [Claude Code-installatietoken](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)            | Verbinding maken met een `claude setup-token`-token                            | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
+| [Claude Web](docs/providers/CLAUDE_WEB.md)                                           | Aanvragen in OpenAI-indeling via een geauthenticeerde claude.ai-sessie         | `docs/providers/CLAUDE_WEB.md`                     |
+| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                                 | Codex Responses-beurten doorsturen via ChatGPT Web                             | `docs/providers/CHATGPT_WEB.md`                    |
+| [Persistent CDP-profiel voor ChatGPT Web](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md) | Een persistent Chrome DevTools-profiel hergebruiken                            | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
+| [Codex App-Server-provider](docs/guides/CODEX-APP-SERVER-PROVIDER.md)                | De twee manieren om OpenAI Codex via OmniRoute te gebruiken                    | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
+| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                                   | Experimentele Copilot-provider en de beleidsbeperkingen ervan                  | `docs/providers/GITHUB-COPILOT.md`                 |
+| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                              | Aanvragen in OpenAI-indeling via Microsoft 365 Copilot                         | `docs/providers/COPILOT-M365.md`                   |
+| [Cursor API-sleutel en CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)                | Cursor via OmniRoute aanbieden zonder IDE-sessie                               | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
+| [Cursor in Docker](docs/providers/CURSOR-DOCKER.md)                                  | Cursor-provider instellen wanneer OmniRoute in een container draait            | `docs/providers/CURSOR-DOCKER.md`                  |
+| [Afbeeldingen genereren met Cursor](docs/providers/CURSOR_IMAGE.md)                  | Cursor-planafbeeldingen op `/v1/images/generations`                            | `docs/providers/CURSOR_IMAGE.md`                   |
+| [Zed in Docker](docs/providers/ZED-DOCKER.md)                                        | Een Zed-account importeren wanneer OmniRoute in een container draait           | `docs/providers/ZED-DOCKER.md`                     |
+| [Antigravity-onboarding](docs/guides/ANTIGRAVITY-ONBOARDING.md)                      | Verbinding maken met Google One AI (Antigravity)-accounts                      | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
+| [Kiro instellen](docs/guides/KIRO_SETUP.md)                                          | Kiro-accounts toevoegen (door AWS gehoste codeerassistent)                     | `docs/guides/KIRO_SETUP.md`                        |
+| [AgentRouter](docs/providers/AGENTROUTER.md)                                         | De Anthropic-compatibele AgentRouter-relay instellen                           | `docs/providers/AGENTROUTER.md`                    |
+| [Alibaba- en Qwen-families](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)        | Hoe de Alibaba- en Qwen-providerfamilies zijn opgesplitst                      | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
+| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                                   | Routeren via de Azure-, LMSYS- en Perplexity-eindpunten van ChatPlayground     | `docs/providers/CHATPLAYGROUND.md`                 |
+| [Demon Route](docs/providers/DEMON_ROUTE.md)                                         | Extern gehoste OpenAI-compatibele gateway                                      | `docs/providers/DEMON_ROUTE.md`                    |
+| [MiniMax Code](docs/providers/MINIMAX_CODE.md)                                       | Chat routeren via de beheerde MiniMax-abonnementsgateway                       | `docs/providers/MINIMAX_CODE.md`                   |
+| [Replicate en Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)                      | Chatproviders die zijn toegevoegd vanuit de Free-LLM-directory                 | `docs/providers/REPLICATE-CEREBRIUM.md`            |
+| [Grok Build OAuth-media](docs/providers/grok-cli-media.md)                           | Afbeeldingen, video en spraak via een Grok Build-verbinding                    | `docs/providers/grok-cli-media.md`                 |
+| [Afbeeldingen genereren met Grok](docs/guides/GROK_IMAGES.md)                        | Grok-afbeeldingen op `/v1/images/generations`                                  | `docs/guides/GROK_IMAGES.md`                       |
+| [ZCode-afbeeldingsinvoer](docs/ops/ZCODE_IMAGES.md)                                  | Native afbeeldingsblokken voor de ZCode-executor                               | `docs/ops/ZCODE_IMAGES.md`                         |
+| [Devin Claude Bridge](docs/DEVIN_CLAUDE_BRIDGE.md)                                   | Voer de echte Claude Code-runtime uit via het Anthropic-eindpunt van OmniRoute | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
+| [fal native APIs](docs/integrations/FAL_NATIVE.md)                                   | Opt-in fal-multimodale model-API's                                             | `docs/integrations/FAL_NATIVE.md`                  |
+| [Aangepaste JSON API-nodes](docs/guides/CUSTOM_JSON_API.md)                          | Verbind JSON-eindpunten die niet het OpenAI-formaat gebruiken                  | `docs/guides/CUSTOM_JSON_API.md`                   |
+| [Providers importeren vanuit CSV of JSON](docs/providers/CSV-IMPORT.md)              | Maak meerdere API-sleutelverbindingen vanuit één bestand                       | `docs/providers/CSV-IMPORT.md`                     |
+| [Browser Session Sync-extensie](docs/guides/SESSION-SYNC-EXTENSION.md)               | Houd sessies van webproviders gesynchroniseerd                                 | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
+| [Broncode van de Session Sync-extensie](contrib/session-sync/README.md)              | Chrome-extensie en loopback-brug die sessiecookies synchroniseert              | `contrib/session-sync/README.md`                   |
+| [Een aangepast model valideren](docs/guides/MODEL-VALIDATION.md)                     | `omniroute models test-add` voordat je een model toevoegt                      | `docs/guides/MODEL-VALIDATION.md`                  |
+
+<a id="docs-compression"></a>
+
+### Als je tokens wilt besparen of context wilt toevoegen
+
+Promptcompressie-engines, contextbronnen en persistent geheugen. Onderwerp: **Compressie, context en geheugen**.
+
+| <img width="2000" height="0" alt=""> Document                             | Wat het beantwoordt                                                         | Bestand                                          |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------ |
+| [Compressiegids](docs/compression/COMPRESSION_GUIDE.md)                   | Modi, triggers en de proactieve compressiepijplijn                          | `docs/compression/COMPRESSION_GUIDE.md`          |
+| [Compressie-engines](docs/compression/COMPRESSION_ENGINES.md)             | Enginecontracten, gestapelde pijplijnen en dashboard-/API-/MCP-oppervlakken | `docs/compression/COMPRESSION_ENGINES.md`        |
+| [RTK-compressie](docs/compression/RTK_COMPRESSION.md)                     | Compressie van opdrachtuitvoer, filters en herstel van onbewerkte uitvoer   | `docs/compression/RTK_COMPRESSION.md`            |
+| [Compressieregelsindeling](docs/compression/COMPRESSION_RULES_FORMAT.md)  | JSON-regelpackschema's voor Caveman en RTK                                  | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
+| [Compressietaalpakketten](docs/compression/COMPRESSION_LANGUAGE_PACKS.md) | Taalherkenning en het schrijven van Caveman-regelpacks                      | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
+| [Compressie uitbreiden](docs/compression/EXTENDING_COMPRESSION.md)        | Voeg je eigen engine of stap aan de pijplijn toe                            | `docs/compression/EXTENDING_COMPRESSION.md`      |
+| [Gedelegeerd context bewerken](docs/compression/CONTEXT_EDITING.md)       | Claude-only contextbeheer dat is gedelegeerd aan Anthropic                  | `docs/compression/CONTEXT_EDITING.md`            |
+| [Geheugen](docs/frameworks/MEMORY.md)                                     | Persistent gespreksgeheugen met FTS5 en vectoren                            | `docs/frameworks/MEMORY.md`                      |
+| [Lokale corpuscontext](docs/frameworks/LOCAL_CORPUS_CONTEXT.md)           | Stel één goedgekeurde map met tekstbestanden beschikbaar als context        | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
+| [Notion-context](docs/frameworks/NOTION_CONTEXT.md)                       | Gebruik een Notion-werkruimte als contextbron                               | `docs/frameworks/NOTION_CONTEXT.md`              |
+| [Obsidian-context](docs/frameworks/OBSIDIAN_CONTEXT.md)                   | Gebruik een Obsidian-vault als contextbron                                  | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
+
+<a id="docs-cli"></a>
+
+### Als je een programmeertool of de omniroute CLI gebruikt
+
+Configureer programmeer-CLI's en editors en gebruik de opdracht `omniroute`. Onderwerp: **CLI-tools en programmeeragents**.
+
+| <img width="2000" height="0" alt=""> Document                            | Waar het antwoord op geeft                                             | Bestand                                       |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------------- | --------------------------------------------- |
+| [CLI Integrations](docs/guides/CLI-INTEGRATIONS.md)                      | `setup-*`, `configure` en `run` voor elke ondersteunde tool            | `docs/guides/CLI-INTEGRATIONS.md`             |
+| [CLI Tools reference](docs/reference/CLI-TOOLS.md)                       | Installatie-instructies per tool voor codeer-CLI's en editors          | `docs/reference/CLI-TOOLS.md`                 |
+| [Claude Code configuration](docs/guides/CLAUDE-CODE-CONFIGURATION.md)    | Claude Code verwijzen naar een lokale of externe OmniRoute             | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
+| [Codex CLI configuration](docs/guides/CODEX-CLI-CONFIGURATION.md)        | De Codex CLI gebruiken met OmniRoute als backend                       | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
+| [OpenCode integration](docs/frameworks/OPENCODE.md)                      | Hoe OpenCode de catalogus van OmniRoute leest                          | `docs/frameworks/OPENCODE.md`                 |
+| [OpenCode v2 plugin](docs/guides/OPENCODE-V2-PLUGIN.md)                  | `@omniroute/opencode-plugin-v2` installeren en configureren            | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
+| [opencode-plugin-v2 package](@omniroute/opencode-plugin-v2/README.md)    | README van het pakket voor de OpenCode v2-plugin                       | `@omniroute/opencode-plugin-v2/README.md`     |
+| [opencode-plugin package](@omniroute/opencode-plugin/README.md)          | README van het pakket voor de OpenCode v1-plugin                       | `@omniroute/opencode-plugin/README.md`        |
+| [opencode-provider package](@omniroute/opencode-provider/README.md)      | Verouderde configuratiegenerator voor OpenCode                         | `@omniroute/opencode-provider/README.md`      |
+| [OpenCode session identity](docs/reference/OPENCODE-SESSION-IDENTITY.md) | Hoe gespreks-id's van OpenCode tussen beurten worden behouden          | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
+| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)      | OmniRoute-modellen in de native Copilot Chat-kiezer van VS Code        | `docs/guides/VSCODE-COPILOT.md`               |
+| [CLI Companion](docs/guides/CLI-COMPANION.md)                            | Dashboardbegeleider voor de CLI die alleen kan kopiëren                | `docs/guides/CLI-COMPANION.md`                |
+| [CLI model catalog](docs/guides/CLI-MANUAL-MODELS.md)                    | De catalogus lezen en handmatige modelmetadata beheren vanuit de CLI   | `docs/guides/CLI-MANUAL-MODELS.md`            |
+| [CLI launch contracts](docs/guides/CLI-LAUNCH-CONTRACTS.md)              | Gedeeld manifest voor CLI-id's, starten en configuratie                | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
+| [CLI smoke tests](docs/guides/CLI-SMOKE-TESTS.md)                        | Geïsoleerde testomgeving voor geïnstalleerde codeer-CLI's              | `docs/guides/CLI-SMOKE-TESTS.md`              |
+| [CLI configuration previews](docs/security/CLI-CONFIGURATION.md)         | Hoe configuratievoorbeelden en schrijfbewerkingen worden geautoriseerd | `docs/security/CLI-CONFIGURATION.md`          |
+| [CLI machine-ID token](docs/security/CLI_TOKEN.md)                       | Hoe CLI-opdrachten zich authenticeren bij de lokale management-API     | `docs/security/CLI_TOKEN.md`                  |
+
+<a id="docs-api"></a>
+
+### Als je tegen de API bouwt
+
+HTTP API, OpenAPI, MCP, A2A, ACP en cloudagents. Onderwerp: **API's en agentprotocollen**.
+
+| <img width="2000" height="0" alt=""> Document                                 | Waar het antwoord op geeft                                                     | Bestand                                    |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------ |
+| [API-referentie](docs/reference/API_REFERENCE.md)                             | Publieke `/v1`-interface en de meest gebruikte beheereindpunten                | `docs/reference/API_REFERENCE.md`          |
+| [OpenAPI-specificatie](docs/openapi.yaml)                                     | Machineleesbare OpenAPI 3.1-specificatie                                       | `docs/openapi.yaml`                        |
+| [OpenAI-compatibiliteit](docs/reference/OPENAI_COMPATIBILITY.md)              | De OpenAI-vormgegeven client-API op `/v1`                                      | `docs/reference/OPENAI_COMPATIBILITY.md`   |
+| [Embeddings-runbook](docs/reference/EMBEDDINGS.md)                            | Operatornotities voor `POST /v1/embeddings`                                    | `docs/reference/EMBEDDINGS.md`             |
+| [Quickstart-codevoorbeelden](examples/quickstart/README.md)                   | Python-, Node.js-, PHP- en cURL-scripts om te kopiëren en plakken              | `examples/quickstart/README.md`            |
+| [Relay-backendstrategie](docs/reference/RELAY_BACKEND_STRATEGY.md)            | De drie relaymodi voor `/api/v1/relay/chat/completions`                        | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
+| [Probleemoplossing voor relay](docs/reference/RELAY_TROUBLESHOOTING.md)       | Vercel-, Deno- en Cloudflare-relayproblemen                                    | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
+| [MCP Server-handleiding](docs/frameworks/MCP-SERVER.md)                       | Installatie, transporten en de referentie voor 110 tools                       | `docs/frameworks/MCP-SERVER.md`            |
+| [MCP Server-README](open-sse/mcp-server/README.md)                            | 110 MCP-tools, IDE-configuraties, Python/TS/Go-clients                         | `open-sse/mcp-server/README.md`            |
+| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                         | Integratie van de MCP-server voor het converteren van documenten naar Markdown | `docs/integrations/MARKITDOWN_MCP.md`      |
+| [Index van integraties](docs/integrations/README.md)                          | Externe services en tools die met OmniRoute integreren                         | `docs/integrations/README.md`              |
+| [A2A Server-handleiding](docs/frameworks/A2A-SERVER.md)                       | Agentkaart, taken, vaardigheden en streaming                                   | `docs/frameworks/A2A-SERVER.md`            |
+| [A2A Server-README](src/lib/a2a/README.md)                                    | JSON-RPC 2.0-protocol, vaardigheden en taakbeheer                              | `src/lib/a2a/README.md`                    |
+| [Handleiding voor agentprotocollen](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md) | Wanneer A2A, ACP of cloudagents te gebruiken                                   | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
+| [ACP](docs/frameworks/ACP.md)                                                 | Agent Client Protocol-register en CLI-launchers                                | `docs/frameworks/ACP.md`                   |
+| [Cloud Agents](docs/frameworks/CLOUD_AGENT.md)                                | Codex Cloud, Cursor, Devin en Jules orkestreren                                | `docs/frameworks/CLOUD_AGENT.md`           |
+| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                                 | HTTPS-verkeer van IDE-agents via OmniRoute omleiden                            | `docs/frameworks/AGENTBRIDGE.md`           |
+
+<a id="docs-extend"></a>
+
+### Als je OmniRoute wilt uitbreiden of het verkeer ervan wilt volgen
+
+Plug-ins, vaardigheden, ingesloten services, webhooks, exports en studio's. Onderwerp: **Uitbreiden en observeren**.
+
+| <img width="2000" height="0" alt=""> Document                            | Wat het beantwoordt                                               | Bestand                                  |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------- | ---------------------------------------- |
+| [Pluginmarktplaats](docs/frameworks/PLUGIN_MARKETPLACE.md)               | Zelfstandige serverplug-ins en hoe je ze installeert              | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
+| [CLI-plug-insysteem](docs/frameworks/PLUGINS.md)                         | Breid de `omniroute` CLI uit met `omniroute-cmd-*`-plug-ins       | `docs/frameworks/PLUGINS.md`             |
+| [Plugin-SDK](docs/frameworks/PLUGIN_SDK.md)                              | Referentie voor de plugin-API                                     | `docs/frameworks/PLUGIN_SDK.md`          |
+| [Voorbeeld van een Langfuse-plugin](examples/plugins/langfuse/README.md) | Langfuse-traces registreren voor elke gerouteerde voltooiing      | `examples/plugins/langfuse/README.md`    |
+| [Skills-framework](docs/frameworks/SKILLS.md)                            | Herbruikbare mogelijkheden voor modellen en operators             | `docs/frameworks/SKILLS.md`              |
+| [Catalogus met agentskills](docs/frameworks/AGENT-SKILLS.md)             | SKILL.md-bestanden die agents leren OmniRoute te gebruiken        | `docs/frameworks/AGENT-SKILLS.md`        |
+| [Ingebedde services](docs/frameworks/EMBEDDED-SERVICES.md)               | Sidecartools die OmniRoute installeert en beheert                 | `docs/frameworks/EMBEDDED-SERVICES.md`   |
+| [Router-backends](docs/architecture/ROUTER_BACKENDS.md)                  | Contract voor native, Bifrost-, CLIProxy- en andere backends      | `docs/architecture/ROUTER_BACKENDS.md`   |
+| [Webhooks](docs/frameworks/WEBHOOKS.md)                                  | HTTP-webhooks voor platformgebeurtenissen                         | `docs/frameworks/WEBHOOKS.md`            |
+| [Logexport](docs/frameworks/LOG-EXPORT.md)                               | Continue export van aanroeplogboeken naar analyticsopslag         | `docs/frameworks/LOG-EXPORT.md`          |
+| [Evaluaties](docs/frameworks/EVALS.md)                                   | Routering en modelkwaliteit benchmarken                           | `docs/frameworks/EVALS.md`               |
+| [Verkeersinspectie](docs/frameworks/TRAFFIC_INSPECTOR.md)                | LLM-bewuste debugger voor HTTPS-verkeer                           | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
+| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)                | De playground van het dashboard                                   | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
+| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)            | Providers voor webzoekopdrachten en ophalen in één studio         | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
+| [Radar](docs/frameworks/RADAR.md)                                        | Opt-in-overlay met een ondertekende catalogus van gratis modellen | `docs/frameworks/RADAR.md`               |
+| [Gamificatie](docs/frameworks/GAMIFICATION.md)                           | Lokale XP, reeksen en klassementen                                | `docs/frameworks/GAMIFICATION.md`        |
+
+<a id="docs-network"></a>
+
+### Als je upstream-verkeer via proxy's routeert
+
+Uitgaande proxy's, proxypools en egress-beheer. Onderwerp: **Proxy's en netwerk**.
+
+| <img width="2000" height="0" alt=""> Document                      | Wat het beantwoordt                                             | Bestand                              |
+| ------------------------------------------------------------------ | --------------------------------------------------------------- | ------------------------------------ |
+| [Proxyhandleiding](docs/ops/PROXY_GUIDE.md)                        | HTTP-, HTTPS- en SOCKS5-proxy's voor upstream-verkeer           | `docs/ops/PROXY_GUIDE.md`            |
+| [Benoemde bulkimport van proxy's](docs/ops/PROXY_BULK_IMPORT.md)   | Veel benoemde proxy's tegelijk plakken                          | `docs/ops/PROXY_BULK_IMPORT.md`      |
+| [Proxy-payloadverkeer](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)          | Tellers voor upload- en downloadpayloads per proxy              | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
+| [Lokale proxy-coreconfiguratie](docs/routing/PROXY_CORE_CONFIG.md) | Een lokale coreconfiguratie genereren vanuit een abonnement     | `docs/routing/PROXY_CORE_CONFIG.md`  |
+| [API voor gratis proxy's](docs/reference/FREE_PROXIES_API.md)      | De samengestelde pool van gratis proxy's en de bijbehorende API | `docs/reference/FREE_PROXIES_API.md` |
+| [Beleid voor egress-IP-families](docs/security/EGRESS_POLICY.md)   | IPv4 of IPv6 per proxy afdwingen                                | `docs/security/EGRESS_POLICY.md`     |
+
+<a id="docs-security"></a>
+
+### Als je de beveiliging beoordeelt
+
+Authenticatie, beveiligingsmaatregelen, hardening en de toeleveringsketen. Onderwerp: **Beveiliging en compliance**.
+
+| <img width="2000" height="0" alt=""> Document                                   | Wat het beantwoordt                                                    | Bestand                                   |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ----------------------------------------- |
+| [Beveiligingsbeleid](SECURITY.md)                                               | Kwetsbaarheidsmeldingen en ondersteunde versies                        | `SECURITY.md`                             |
+| [Guardrails](docs/security/GUARDRAILS.md)                                       | Guardrails voor PII, promptinjectie en modaliteit                      | `docs/security/GUARDRAILS.md`             |
+| [Authenticatiepositie voor inferentie](docs/security/INFERENCE_AUTH_POSTURE.md) | Hoe `/v1/models` en inferentie-eindpunten worden afgeschermd           | `docs/security/INFERENCE_AUTH_POSTURE.md` |
+| [Autorisatiehandleiding](docs/architecture/AUTHZ_GUIDE.md)                      | Routebewuste, fail-closed-autorisatiepipeline                          | `docs/architecture/AUTHZ_GUIDE.md`        |
+| [Routeguard-niveaus](docs/security/ROUTE_GUARD_TIERS.md)                        | De drie beschermingsniveaus voor beheerroutes                          | `docs/security/ROUTE_GUARD_TIERS.md`      |
+| [Entra ID SSO](docs/security/ENTRA_SSO.md)                                      | Microsoft Entra ID-tokens voor de client-API                           | `docs/security/ENTRA_SSO.md`              |
+| [CORS](docs/security/CORS.md)                                                   | Welke browseroorsprongen responses mogen lezen                         | `docs/security/CORS.md`                   |
+| [Compliance en audit](docs/security/COMPLIANCE.md)                              | Auditrecords voor beheer- en provideracties                            | `docs/security/COMPLIANCE.md`             |
+| [Stealthhandleiding](docs/security/STEALTH_GUIDE.md)                            | Verwerking van TLS- en headerfingerprints                              | `docs/security/STEALTH_GUIDE.md`          |
+| [MITM TPROXY-decryptie](docs/security/MITM-TPROXY-DECRYPT.md)                   | Transparante vastlegging voor CLI's die proxy-instellingen negeren     | `docs/security/MITM-TPROXY-DECRYPT.md`    |
+| [Detectie van bans](docs/security/BAN_DETECTION.md)                             | Accountbans detecteren aan de hand van upstreamfouten                  | `docs/security/BAN_DETECTION.md`          |
+| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                             | Het op trefwoorden gebaseerde inhoudsfilter op de agentrouter-upstream | `docs/security/AGENTROUTER_WAF.md`        |
+| [Foutopschoning](docs/security/ERROR_SANITIZATION.md)                           | Stacktraces uit responses houden                                       | `docs/security/ERROR_SANITIZATION.md`     |
+| [Openbare inloggegevens](docs/security/PUBLIC_CREDS.md)                         | Hoe openbare upstream-OAuth-waarden worden ingebed                     | `docs/security/PUBLIC_CREDS.md`           |
+| [Softwaretoeleveringsketen](docs/security/SUPPLY_CHAIN.md)                      | Herkomst- en integriteitscontroles voor npm en Docker                  | `docs/security/SUPPLY_CHAIN.md`           |
+| [Bevindingen van Socket.dev](docs/security/SOCKET_DEV_FINDINGS.md)              | Bevestiging door maintainers van bevindingen in de toeleveringsketen   | `docs/security/SOCKET_DEV_FINDINGS.md`    |
+| [LTS-beveiligingsbaseline](docs/security/LTS_SECURITY_BASELINE.md)              | Beveiligingsvoorbereiding voor de v3.9.x LTS-lijn                      | `docs/security/LTS_SECURITY_BASELINE.md`  |
+
+<a id="docs-internals"></a>
+
+### Als je de code wilt begrijpen
+
+Hoe het systeem is opgebouwd en hoe je het kunt wijzigen. Onderwerp: **Architectuur en interne werking**.
+
+| <img width="2000" height="0" alt=""> Document                                      | Wat het beantwoordt                                    | Bestand                                             |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------ | --------------------------------------------------- |
+| [Architectuur](docs/architecture/ARCHITECTURE.md)                                  | Systeemarchitectuur, gegevensstroom en interne werking | `docs/architecture/ARCHITECTURE.md`                 |
+| [Documentatie van de codebase](docs/architecture/CODEBASE_DOCUMENTATION.md)        | Rondleiding door wat er in de repository aanwezig is   | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
+| [Repositoryoverzicht](docs/architecture/REPOSITORY_MAP.md)                         | Waar elk onderdeel van de code zich bevindt            | `docs/architecture/REPOSITORY_MAP.md`               |
+| [open-sse-architectuur](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)                  | De werkruimte van de streamingengine                   | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
+| [Wijzigingsscenario's](docs/architecture/MODIFICATION_SCENARIOS.md)                | Stapsgewijze recepten voor veelvoorkomende wijzigingen | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
+| [Designsysteem](docs/architecture/DESIGN_SYSTEM.md)                                | Visuele identiteit en de meegeleverde UI-kit           | `docs/architecture/DESIGN_SYSTEM.md`                |
+| [ADR voor de persistentiegrens](docs/architecture/persistence-backend-boundary.md) | Verwisselbare persistentie achter `src/lib/db/`        | `docs/architecture/persistence-backend-boundary.md` |
+| [Clusterbeslissingen](docs/architecture/cluster-decisions.md)                      | Voorstel voor optionele sidecarprofielen               | `docs/architecture/cluster-decisions.md`            |
+| [OmniRoute versus alternatieven](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)     | Functievergelijking met andere opensourcerouters       | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
+| [Diagrammen](docs/diagrams/README.md)                                              | Mermaid-bronnen en geëxporteerde SVG's                 | `docs/diagrams/README.md`                           |
+
+<a id="docs-project"></a>
+
+### Als je wilt bijdragen
+
+Hoe werk in het project terechtkomt en hoe releases worden samengesteld. Onderwerp: **Bijdragen, kwaliteit en releases**.
+
+| <img width="2000" height="0" alt=""> Document                                    | Wat het beantwoordt                                                   | Bestand                                          |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------ |
+| [Bijdragen](CONTRIBUTING.md)                                                     | Ontwikkelomgeving en richtlijnen                                      | `CONTRIBUTING.md`                                |
+| [Gedragscode](CODE_OF_CONDUCT.md)                                                | Contributor Covenant                                                  | `CODE_OF_CONDUCT.md`                             |
+| [Wijzigingslogboek](CHANGELOG.md)                                                | Releasegeschiedenis per versie                                        | `CHANGELOG.md`                                   |
+| [Roadmap](ROADMAP.md)                                                            | Geplande mijlpalen tot en met v3.9.0 LTS en daarna                    | `ROADMAP.md`                                     |
+| [Ontwikkelomgeving](docs/DEVELOPER-ENVIRONMENT.md)                               | Lokaal gedrag van `.env` en secrets tijdens ontwikkeling              | `docs/DEVELOPER-ENVIRONMENT.md`                  |
+| [Gouden pad voor bijdragen](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)                | De kleinst betrouwbare ontwikkellus voor een PR                       | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
+| [Branching- en releasemodel](docs/ops/BRANCHING_MODEL.md)                        | Waar PR's naartoe gaan en wat `main` en tags betekenen                | `docs/ops/BRANCHING_MODEL.md`                    |
+| [Worktree-isolatie](docs/ops/WORKTREE_ISOLATION.md)                              | Eén worktree en branch per taak                                       | `docs/ops/WORKTREE_ISOLATION.md`                 |
+| [Strikte regels](docs/ops/HARD_RULES_DETAIL.md)                                  | Volledige tekst en onderbouwing van de strikte regels van het project | `docs/ops/HARD_RULES_DETAIL.md`                  |
+| [Branchbeveiliging voor main](docs/ops/BRANCH_PROTECTION_MAIN.md)                | Vereiste beveiligingsinstellingen                                     | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
+| [Omni Queue](docs/ops/OMNI_QUEUE.md)                                             | De eigen merge queue van het project                                  | `docs/ops/OMNI_QUEUE.md`                         |
+| [Runbook voor de merge train](docs/ops/MERGE_TRAIN.md)                           | Procedure voor de merge queue en handmatige merge train               | `docs/ops/MERGE_TRAIN.md`                        |
+| [Relay-integratiequeue](docs/ops/RELAY_INTEGRATION_QUEUE.md)                     | Opt-in-queueregel voor vooraf samengestelde integraties               | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
+| [Kwaliteitscontroles](docs/architecture/QUALITY_GATES.md)                        | Elke kwaliteitscontrole in CI                                         | `docs/architecture/QUALITY_GATES.md`             |
+| [Draaiboek voor kwaliteitscontroles](docs/ops/QUALITY_GATE_PLAYBOOK.md)          | Gids voor beoordeling en reproductie van het controlesysteem          | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
+| [Contract voor kwaliteitsbewijs](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | Versiebeheerd formaat van het release-acceptatierapport               | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
+| [Dekkingsplan](docs/ops/COVERAGE_PLAN.md)                                        | Strategie voor testdekking                                            | `docs/ops/COVERAGE_PLAN.md`                      |
+| [Buildwaarschuwingen](docs/ops/BUILD_WARNINGS.md)                                | Verwachte buildwaarschuwingen en probleemoplossing voor Bun           | `docs/ops/BUILD_WARNINGS.md`                     |
+| [Releasechecklist](docs/ops/RELEASE_CHECKLIST.md)                                | Validatiestappen vóór de release                                      | `docs/ops/RELEASE_CHECKLIST.md`                  |
+| [Release-Green](docs/ops/RELEASE_GREEN.md)                                       | Houd de queue en releasebranch groen                                  | `docs/ops/RELEASE_GREEN.md`                      |
+| [Releasestrategie](docs/ops/RELEASE_STRATEGY.md)                                 | LTS-traject, kanalen en labels                                        | `docs/ops/RELEASE_STRATEGY.md`                   |
+| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                                   | De beslissingschecklist van de maintainer aan het einde van v3.8.59   | `docs/ops/LTS_GO_NO_GO.md`                       |
+| [Performancebaseline](docs/ops/PERF_BASELINE.md)                                 | Reproduceerbare performancebaseline voor het LTS-traject              | `docs/ops/PERF_BASELINE.md`                      |
+| [Homologatiesuite](docs/ops/HOMOLOGATION.md)                                     | E2E-validatie in een echte omgeving                                   | `docs/ops/HOMOLOGATION.md`                       |
+| [Runnerboxbewerkingen](docs/ops/RUNNER_BOX.md)                                   | Bewerkingen voor self-hosted CI-runners                               | `docs/ops/RUNNER_BOX.md`                         |
+
+<a id="docs-records"></a>
+
+### Als je op zoek bent naar assetnotities
+
+Notities over de afbeeldingsassets in `docs/`. Onderwerp: **Werkdocumentatie**.
+
+| Document                                        | <img width="2000" height="0" alt=""> Wat het beantwoordt | Bestand                       |
+| ----------------------------------------------- | -------------------------------------------------------- | ----------------------------- |
+| [Vlagpictogrammen](docs/assets/flags/README.md) | Landenvlaggen die door de taalkeuze worden gebruikt      | `docs/assets/flags/README.md` |
 
 <br/>
 
-## 📖 Documentatie
-
-</div>
-
-### 📘 Aan de slag
-
-<table>
-  <tr><th align="left">Document</th><th align="left">Beschrijving</th></tr>
-  <tr><td nowrap><b><a href="docs/guides/USER_GUIDE.md">Gebruikershandleiding</a></b></td><td>Providers, combinaties, CLI-integratie, implementatie</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/SETUP_GUIDE.md">Installatiehandleiding</a></b></td><td>Volledige installatiemethoden, configuraties van CLI-tools, protocolconfiguratie, afstemming van time-outs</td></tr>
-  <tr><td nowrap><b><a href="docs/reference/CLI-TOOLS.md">Handleiding voor CLI-tools</a></b></td><td>Installatie per tool voor Claude Code, Codex, Cursor, Cline, OpenClaw, Kilo, Copilot</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/REMOTE-MODE.md">Modus op afstand</a></b></td><td>Een externe OmniRoute (VPS) aansturen vanuit de CLI op je laptop via toegangs­tokens met beperkte scope</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/CLAUDE-CODE-CONFIGURATION.md">Claude Code-configuratie</a></b></td><td>Claude Code verwijzen naar OmniRoute (lokaal/op afstand) met <code>launch</code> + profielen per model</td></tr>
-  <tr><td nowrap><b><a href="README.md#-quick-start">Snel aan de slag</a></b></td><td>Installeren → verbinden → configureren in 3 stappen</td></tr>
-</table>
-
-### 🔧 Beheer en implementatie
-
-<table>
-  <tr><th align="left">Document</th><th align="left">Beschrijving</th></tr>
-  <tr><td nowrap><b><a href="docs/guides/DOCKER_GUIDE.md">Docker-handleiding</a></b></td><td>Docker uitvoeren, Compose-profielen, Caddy HTTPS, tunnels, imagetags</td></tr>
-  <tr><td nowrap><b><a href="contrib/podman/README.md">Podman-handleiding</a></b></td><td>Quadlet systemd-integratie, podman-compose, SELinux</td></tr>
-  <tr><td nowrap><b><a href="docs/ops/VM_DEPLOYMENT_GUIDE.md">VM-implementatie</a></b></td><td>Volledige handleiding: VM + nginx + Cloudflare instellen</td></tr>
-  <tr><td nowrap><b><a href="docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md">Fly.io-implementatie</a></b></td><td>Implementeren op Fly.io met permanente opslag</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/TERMUX_GUIDE.md">Termux-handleiding</a></b></td><td>OmniRoute uitvoeren op Android via Termux</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/PWA_GUIDE.md">PWA-handleiding</a></b></td><td>Installatie, caching en architectuur van Progressive Web Apps</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/UNINSTALL.md">Verwijderingshandleiding</a></b></td><td>Schone verwijdering voor alle installatiemethoden</td></tr>
-  <tr><td nowrap><b><a href="docs/reference/ENVIRONMENT.md">Omgevingsconfiguratie</a></b></td><td>Alle <code>.env</code>-variabelen en referenties</td></tr>
-</table>
-
-### 🧠 Functies en architectuur
-
-<table>
-  <tr><th align="left">Document</th><th align="left">Beschrijving</th></tr>
-  <tr><td nowrap><b><a href="docs/architecture/ARCHITECTURE.md">Architectuur</a></b></td><td>Systeemarchitectuur, gegevensstroom en interne werking</td></tr>
-  <tr><td nowrap><b><a href="docs/compression/COMPRESSION_GUIDE.md">Handleiding voor compressie</a></b></td><td>Pipeline met 7 opties: uit / lite / standaard / agressief / ultra / RTK / gestapeld</td></tr>
-  <tr><td nowrap><b><a href="docs/compression/RTK_COMPRESSION.md">RTK-compressie</a></b></td><td>Compressie van opdrachtuitvoer, filters, vertrouwen, verificatie, herstel van onbewerkte uitvoer</td></tr>
-  <tr><td nowrap><b><a href="docs/compression/COMPRESSION_ENGINES.md">Compressie-engines</a></b></td><td>Caveman-, RTK- en gestapelde pipelines, dashboard/API/MCP-oppervlakken</td></tr>
-  <tr><td nowrap><b><a href="docs/compression/COMPRESSION_RULES_FORMAT.md">Indeling van compressieregels</a></b></td><td>JSON-schema's voor regelpakketten voor Caveman- en RTK-filters</td></tr>
-  <tr><td nowrap><b><a href="docs/compression/COMPRESSION_LANGUAGE_PACKS.md">Compressietaalpakketten</a></b></td><td>Taaldetectie en het schrijven van Caveman-regelpakketten</td></tr>
-  <tr><td nowrap><b><a href="docs/architecture/RESILIENCE_GUIDE.md">Handleiding voor veerkracht</a></b></td><td>Circuit breakers, afkoelperioden, wachtrij, bescherming tegen stormloop, TLS-spoofing</td></tr>
-  <tr><td nowrap><b><a href="docs/routing/AUTO-COMBO.md">Auto-Combo-engine</a></b></td><td>Scoring met 16 factoren, modepakketten, zelfherstel</td></tr>
-  <tr><td nowrap><b><a href="docs/ops/PROXY_GUIDE.md">Proxy-handleiding</a></b></td><td>Proxysysteem met 3 niveaus, 1proxy-marktplaats, CRUD voor registers</td></tr>
-  <tr><td nowrap><b><a href="docs/reference/FREE_TIERS.md">Gratis niveaus</a></b></td><td>Geconsolideerde directory: 34 gedocumenteerde terugkerende pools / 465 gecatalogiseerde vermeldingen van gratis niveaus</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/FEATURES.md">Functiegalerij</a></b></td><td>Visuele rondleiding door het dashboard met schermafbeeldingen</td></tr>
-  <tr><td nowrap><b><a href="docs/architecture/CODEBASE_DOCUMENTATION.md">Documentatie van de codebase</a></b></td><td>Codebase-rondleiding voor beginners</td></tr>
-</table>
-
-### 🤖 Protocollen en API's
-
-<table>
-  <tr><th align="left">Document</th><th align="left">Beschrijving</th></tr>
-  <tr><td nowrap><b><a href="docs/reference/API_REFERENCE.md">API-referentie</a></b></td><td>Alle endpoints met voorbeelden</td></tr>
-  <tr><td nowrap><b><a href="docs/openapi.yaml">OpenAPI-specificatie</a></b></td><td>OpenAPI 3.0-specificatie</td></tr>
-  <tr><td nowrap><b><a href="open-sse/mcp-server/README.md">MCP-server</a></b></td><td>110 MCP-tools, IDE-configuraties, Python/TS/Go-clients</td></tr>
-  <tr><td nowrap><b><a href="docs/frameworks/MCP-SERVER.md">Handleiding voor MCP-server</a></b></td><td>MCP-installatie, transporten en toolreferentie</td></tr>
-  <tr><td nowrap><b><a href="src/lib/a2a/README.md">A2A-server</a></b></td><td>JSON-RPC 2.0-protocol, vaardigheden, streaming, taakbeheer</td></tr>
-  <tr><td nowrap><b><a href="docs/frameworks/A2A-SERVER.md">Handleiding voor A2A-server</a></b></td><td>A2A-agentkaart, taken, vaardigheden en streaming</td></tr>
-</table>
-
-### 📋 Project en kwaliteit
-
-<table>
-  <tr><th align="left">Document</th><th align="left">Beschrijving</th></tr>
-  <tr><td nowrap><b><a href="CONTRIBUTING.md">Bijdragen</a></b></td><td>Ontwikkelomgeving en richtlijnen</td></tr>
-  <tr><td nowrap><b><a href="docs/ops/BRANCHING_MODEL.md">Branch- en releasemodel</a></b></td><td>Waar PR's naartoe gaan (<code>release/*</code>), wat <code>main</code> en tags betekenen</td></tr>
-  <tr><td nowrap><b><a href="CHANGELOG.md">Wijzigingslogboek</a></b></td><td>Volledige releasegeschiedenis per versie</td></tr>
-  <tr><td nowrap><b><a href="SECURITY.md">Beveiligingsbeleid</a></b></td><td>Rapportage van kwetsbaarheden en beveiligingspraktijken</td></tr>
-  <tr><td nowrap><b><a href="docs/guides/I18N.md">i18n-handleiding</a></b></td><td>Ondersteuning voor 67 talen, vertaalworkflow, RTL</td></tr>
-  <tr><td nowrap><b><a href="docs/ops/RELEASE_CHECKLIST.md">Releasechecklist</a></b></td><td>Validatiestappen vóór een release</td></tr>
-  <tr><td nowrap><b><a href="docs/ops/COVERAGE_PLAN.md">Dekkingsplan</a></b></td><td>Strategie voor testdekking van meer dan 60.000 statische testdeclaraties verspreid over meer dan 8.400 bijgehouden testbestanden</td></tr>
-</table>
-
 <br/>
 
 <div align="center">
 
-# ⭐ Belangrijkste bijdragers
+# Belangrijkste bijdragers
 
-> OmniRoute wordt gevormd door een gepassioneerde open-sourcecommunity. Deze personen hebben uitzonderlijke bijdragen geleverd die rechtstreeks van invloed zijn op de kwaliteit, stabiliteit en het bereik van het project. **Bedankt.**
+> OmniRoute wordt gevormd door een gepassioneerde opensourcecommunity. Deze personen hebben uitzonderlijke bijdragen geleverd die rechtstreeks van invloed zijn op de kwaliteit, stabiliteit en het bereik van het project. **Bedankt.**
 
 ### Externe bijdragers op basis van samengevoegde pull requests
 
 <table>
   <tr><th align="center">Rang</th><th align="left">Bijdrager</th><th align="center">Samengevoegde PR's</th><th align="right">~Gewijzigde regels</th></tr>
-  <tr><td align="center">1</td><td align="left"><a href="https://github.com/maxmad64bis"><b>maxmad64bis</b></a></td><td align="center">418</td><td align="right">25,367,739</td></tr>
-  <tr><td align="center">2</td><td align="left"><a href="https://github.com/HouMinXi"><b>HouMinXi</b></a></td><td align="center">295</td><td align="right">13,557,796</td></tr>
+  <tr><td align="center">1</td><td align="left"><a href="https://github.com/maxmad64bis"><b>maxmad64bis</b></a></td><td align="center">429</td><td align="right">25,379,104</td></tr>
+  <tr><td align="center">2</td><td align="left"><a href="https://github.com/HouMinXi"><b>HouMinXi</b></a></td><td align="center">345</td><td align="right">13,590,900</td></tr>
   <tr><td align="center">3</td><td align="left"><a href="https://github.com/pacocartones"><b>pacocartones</b></a></td><td align="center">222</td><td align="right">81,551</td></tr>
   <tr><td align="center">4</td><td align="left"><a href="https://github.com/backryun"><b>backryun</b></a></td><td align="center">210</td><td align="right">270,562</td></tr>
-  <tr><td align="center">5</td><td align="left"><a href="https://github.com/JxnLexn"><b>JxnLexn</b></a></td><td align="center">198</td><td align="right">3,570,623</td></tr>
-  <tr><td align="center">6</td><td align="left"><a href="https://github.com/oyi77"><b>oyi77</b></a></td><td align="center">190</td><td align="right">411,243</td></tr>
+  <tr><td align="center">5</td><td align="left"><a href="https://github.com/JxnLexn"><b>JxnLexn</b></a></td><td align="center">201</td><td align="right">3,583,349</td></tr>
+  <tr><td align="center">6</td><td align="left"><a href="https://github.com/oyi77"><b>oyi77</b></a></td><td align="center">191</td><td align="right">412,053</td></tr>
   <tr><td align="center">7</td><td align="left"><a href="https://github.com/KooshaPari"><b>KooshaPari</b></a></td><td align="center">151</td><td align="right">5,972,314</td></tr>
   <tr><td align="center">8</td><td align="left"><a href="https://github.com/rdself"><b>rdself</b></a></td><td align="center">145</td><td align="right">80,663</td></tr>
-  <tr><td align="center">9</td><td align="left"><a href="https://github.com/RaviTharuma"><b>RaviTharuma</b></a></td><td align="center">123</td><td align="right">500,065</td></tr>
-  <tr><td align="center">10</td><td align="left"><a href="https://github.com/herjarsa"><b>herjarsa</b></a></td><td align="center">88</td><td align="right">230,872</td></tr>
-  <tr><td align="center">11</td><td align="left"><a href="https://github.com/hartmark"><b>hartmark</b></a></td><td align="center">85</td><td align="right">2,849,623</td></tr>
-  <tr><td align="center">12</td><td align="left"><a href="https://github.com/jonlwheat2-gif"><b>jonlwheat2-gif</b></a></td><td align="center">68</td><td align="right">69,097</td></tr>
-  <tr><td align="center">13</td><td align="left"><a href="https://github.com/artickc"><b>artickc</b></a></td><td align="center">62</td><td align="right">43,502</td></tr>
-  <tr><td align="center">14</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiaoyaner0201</b></a></td><td align="center">59</td><td align="right">126,220</td></tr>
-  <tr><td align="center">15</td><td align="left"><a href="https://github.com/chirag127"><b>chirag127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
-  <tr><td align="center">16</td><td align="left"><a href="https://github.com/xz-dev"><b>xz-dev</b></a></td><td align="center">50</td><td align="right">245,976</td></tr>
-  <tr><td align="center">17</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">48</td><td align="right">811,771</td></tr>
-  <tr><td align="center">18</td><td align="left"><a href="https://github.com/rqzbeh"><b>rqzbeh</b></a></td><td align="center">46</td><td align="right">151,229</td></tr>
-  <tr><td align="center">19</td><td align="left"><a href="https://github.com/MumuTW"><b>MumuTW</b></a></td><td align="center">43</td><td align="right">28,166</td></tr>
-  <tr><td align="center">19</td><td align="left"><a href="https://github.com/QuangBlue"><b>QuangBlue</b></a></td><td align="center">43</td><td align="right">13,112</td></tr>
+  <tr><td align="center">9</td><td align="left"><a href="https://github.com/RaviTharuma"><b>RaviTharuma</b></a></td><td align="center">125</td><td align="right">500,381</td></tr>
+  <tr><td align="center">10</td><td align="left"><a href="https://github.com/herjarsa"><b>herjarsa</b></a></td><td align="center">89</td><td align="right">231,099</td></tr>
+  <tr><td align="center">11</td><td align="left"><a href="https://github.com/hartmark"><b>hartmark</b></a></td><td align="center">87</td><td align="right">2,850,688</td></tr>
+  <tr><td align="center">12</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiaoyaner0201</b></a></td><td align="center">75</td><td align="right">153,717</td></tr>
+  <tr><td align="center">13</td><td align="left"><a href="https://github.com/serenity-X"><b>serenity-X</b></a></td><td align="center">69</td><td align="right">27,510</td></tr>
+  <tr><td align="center">14</td><td align="left"><a href="https://github.com/jonlwheat2-gif"><b>jonlwheat2-gif</b></a></td><td align="center">68</td><td align="right">69,097</td></tr>
+  <tr><td align="center">15</td><td align="left"><a href="https://github.com/artickc"><b>artickc</b></a></td><td align="center">62</td><td align="right">43,502</td></tr>
+  <tr><td align="center">16</td><td align="left"><a href="https://github.com/chirag127"><b>chirag127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
+  <tr><td align="center">17</td><td align="left"><a href="https://github.com/xz-dev"><b>xz-dev</b></a></td><td align="center">50</td><td align="right">245,976</td></tr>
+  <tr><td align="center">18</td><td align="left"><a href="https://github.com/Bl0ck154"><b>Bl0ck154</b></a></td><td align="center">49</td><td align="right">11,872</td></tr>
+  <tr><td align="center">18</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">49</td><td align="right">812,132</td></tr>
+  <tr><td align="center">20</td><td align="left"><a href="https://github.com/rqzbeh"><b>rqzbeh</b></a></td><td align="center">47</td><td align="right">152,462</td></tr>
 </table>
 
-<sub>Momentopname gemaakt op 2026-11-03 03:01:19 UTC met de actuele tip <code>release/v3.8.53</code> <code>05bc048d6c</code>. De gepagineerde GitHub GraphQL-momentopname bevat 9.947 samengevoegde PR's: 4.130 door de eigenaar van de repository, 240 door Dependabot, 6 door andere bots/apps en <b>5.571 externe PR's van 883 unieke bijdragers</b>. “Gewijzigde regels” zijn GitHub-toevoegingen + verwijderingen en omvatten gegenereerde bestanden, lockfiles, catalogi, vertalingen en documentatie; het gaat om wijzigingen, niet om door auteurs geschreven LOC. 53 PR's rapporteren GitHub-diffs van meer dan 500.000 regels (bijvoorbeeld #13399, één enkele provider-toevoeging, vermeldt 2.347 gewijzigde bestanden), waardoor verschillende bovenstaande totalen hoger uitvallen. Gelijke standen worden gezamenlijk gerangschikt.</sub>
+<sub>De telling is uitgevoerd op 2026-11-16 15:55:12 UTC op <code>release/v3.8.54</code> en opnieuw gecontroleerd op latere merges op 2026-11-17 00:12 UTC. De gepagineerde GitHub GraphQL-telling bevat 10,685 samengevoegde PR's: 4,399 door de eigenaar van de repository, 249 door Dependabot, 6 door andere bots/apps en <b>6,031 externe PR's van 922 verschillende bijdragers</b>. “Gewijzigde regels” zijn de GitHub-toevoegingen + verwijderingen, gelezen op 2026-11-17 voor elke PR die in deze tabel is meegeteld, en omvatten gegenereerde bestanden, lockfiles, catalogi, vertalingen en documentatie; het betreft churn, niet door auteurs geschreven LOC. 46 van de 2,716 PR's in deze tabel melden GitHub-diffs van meer dan 500,000 regels (bijvoorbeeld #13399, een enkele providertoevoeging, vermeldt 2,347 gewijzigde bestanden), waardoor verschillende totalen hierboven hoger uitvallen. Gelijke standen krijgen dezelfde rang.</sub>
 
 ### Aan GitHub toegeschreven commits
 
@@ -1461,42 +1841,42 @@ Canonieke statistieken op 2026-10-18: **1.976 unieke video's** · **20.220.289 b
         <img src="https://github.com/maxmad64bis.png" width="40" style="border-radius:50%" alt="Dizzle"/><br/>
         <b>Dizzle</b>
       </a><br/>
-      <sub>🥇 418 GitHub-toegeschreven commits</sub>
+      <sub>🥇 429 aan GitHub toegekende commits</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/HouMinXi">
-        <img src="https://github.com/HouMinXi.png" width="40" style="border-radius:50%" alt="Bob.Hou"/><br/>
-        <b>Bob.Hou</b>
+        <img src="https://github.com/HouMinXi.png" width="40" style="border-radius:50%" alt="Minxi Hou"/><br/>
+        <b>Minxi Hou</b>
       </a><br/>
-      <sub>🥈 294 GitHub-toegeschreven commits</sub>
+      <sub>🥈 345 aan GitHub toegekende commits</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/oyi77">
         <img src="https://github.com/oyi77.png" width="40" style="border-radius:50%" alt="Paijo"/><br/>
         <b>Paijo</b>
       </a><br/>
-      <sub>🥉 229 GitHub-toegeschreven commits</sub>
+      <sub>🥉 230 aan GitHub toegekende commits</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/pacocartones">
         <img src="https://github.com/pacocartones.png" width="40" style="border-radius:50%" alt="Paco Cartones"/><br/>
         <b>Paco Cartones</b>
       </a><br/>
-      <sub>🏅 222 GitHub-toegeschreven commits</sub>
+      <sub>🏅 222 aan GitHub toegekende commits</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/backryun">
         <img src="https://github.com/backryun.png" width="40" style="border-radius:50%" alt="backryun"/><br/>
         <b>backryun</b>
       </a><br/>
-      <sub>🏅 202 GitHub-toegeschreven commits</sub>
+      <sub>🏅 202 aan GitHub toegekende commits</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/JxnLexn">
         <img src="https://github.com/JxnLexn.png" width="40" style="border-radius:50%" alt="Jan Leon"/><br/>
         <b>Jan Leon</b>
       </a><br/>
-      <sub>🏅 134 GitHub-toegeschreven commits</sub>
+      <sub>🏅 137 aan GitHub toegekende commits</sub>
     </td>
   </tr>
   <tr>
@@ -1505,49 +1885,93 @@ Canonieke statistieken op 2026-10-18: **1.976 unieke video's** · **20.220.289 b
         <img src="https://github.com/RaviTharuma.png" width="40" style="border-radius:50%" alt="Ravi Tharuma"/><br/>
         <b>Ravi Tharuma</b>
       </a><br/>
-      <sub>🏅 126 GitHub-toegeschreven commits</sub>
+      <sub>🏅 128 aan GitHub toegekende commits</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/hartmark">
         <img src="https://github.com/hartmark.png" width="40" style="border-radius:50%" alt="Markus Hartung"/><br/>
         <b>Markus Hartung</b>
       </a><br/>
-      <sub>🏅 115 GitHub-toegeschreven commits</sub>
+      <sub>🏅 117 aan GitHub toegekende commits</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/rdself">
         <img src="https://github.com/rdself.png" width="40" style="border-radius:50%" alt="Randi"/><br/>
         <b>Randi</b>
       </a><br/>
-      <sub>🏅 108 GitHub-toegeschreven commits</sub>
+      <sub>🏅 108 aan GitHub toegekende commits</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/xiaoyaner0201">
+        <img src="https://github.com/xiaoyaner0201.png" width="40" style="border-radius:50%" alt="小妍儿"/><br/>
+        <b>小妍儿</b>
+      </a><br/>
+      <sub>🏅 75 aan GitHub toegekende commits</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/christopher-s">
         <img src="https://github.com/christopher-s.png" width="40" style="border-radius:50%" alt="Chris"/><br/>
         <b>Chris</b>
       </a><br/>
-      <sub>🏅 70 GitHub-toegeschreven commits</sub>
+      <sub>🏅 70 aan GitHub toegekende commits</sub>
     </td>
+    <td align="center" width="160">
+      <a href="https://github.com/serenity-X">
+        <img src="https://github.com/serenity-X.png" width="40" style="border-radius:50%" alt="serenity"/><br/>
+        <b>serenity</b>
+      </a><br/>
+      <sub>🏅 69 aan GitHub toegekende commits</sub>
+    </td>
+  </tr>
+  <tr>
     <td align="center" width="160">
       <a href="https://github.com/jonlwheat2-gif">
         <img src="https://github.com/jonlwheat2-gif.png" width="40" style="border-radius:50%" alt="WebPerson"/><br/>
         <b>WebPerson</b>
       </a><br/>
-      <sub>🏅 68 GitHub-toegeschreven commits</sub>
+      <sub>🏅 68 aan GitHub toegekende commits</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/KooshaPari">
         <img src="https://github.com/KooshaPari.png" width="40" style="border-radius:50%" alt="Koosha Paridehpour"/><br/>
         <b>Koosha Paridehpour</b>
       </a><br/>
-      <sub>🏅 68 GitHub-toegeschreven commits</sub>
+      <sub>🏅 68 aan GitHub toegekende commits</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/zen0bit">
+        <img src="https://github.com/zen0bit.png" width="40" style="border-radius:50%" alt="zenobit"/><br/>
+        <b>zenobit</b>
+      </a><br/>
+      <sub>🏅 62 aan GitHub toegekende commits</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/xz-dev">
+        <img src="https://github.com/xz-dev.png" width="40" style="border-radius:50%" alt="Xiangzhe"/><br/>
+        <b>Xiangzhe</b>
+      </a><br/>
+      <sub>🏅 51 aan GitHub toegekende commits</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/woodsonl">
+        <img src="https://github.com/woodsonl.png" width="40" style="border-radius:50%" alt="Lance Woodson"/><br/>
+        <b>Lance Woodson</b>
+      </a><br/>
+      <sub>🏅 49 aan GitHub toegekende commits</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/Bl0ck154">
+        <img src="https://github.com/Bl0ck154.png" width="40" style="border-radius:50%" alt="Bl0ck"/><br/>
+        <b>Bl0ck</b>
+      </a><br/>
+      <sub>🏅 49 aan GitHub toegekende commits</sub>
     </td>
   </tr>
 </table>
 
-<sub>Opnieuw gecontroleerd op 2026-11-03 02:09:16 UTC: GitHub-toegeschreven commits zoals gerapporteerd door de Contributors API van de repository voor de standaardbranch <code>release/v3.8.53</code>. De API retourneerde 903 identiteiten (429 gebruikers, 2 bots, 472 anonieme identiteiten); deze tabel sluit de maintainer, bots en anonieme identiteiten uit en behoudt gelijke standen. Deze rangschikking verschilt zowel van de bovenstaande rangschikking van gemergede PR's als van de onderstaande inventarisatie van Git-metadata.</sub>
+<sub>Opnieuw gecontroleerd op 2026-11-17 00:12:50 UTC: aan GitHub toegekende commits, gerapporteerd door de Contributors API van de repository voor de standaardbranch <code>release/v3.8.54</code>. De API retourneerde 944 identiteiten (430 gebruikers, 2 bots, 512 anonieme identiteiten); deze tabel sluit de maintainer, bots en anonieme identiteiten uit en behoudt gelijke standen. Deze tabel staat los van zowel de bovenstaande rangschikking van gemergede PR's als de onderstaande inventarisatie van Git-metadata.</sub>
 
-> 🙏 De functies, bugfixes en infrastructuurverbeteringen van deze bijdragers vormen een **essentieel onderdeel** van wat OmniRoute betrouwbaar en rijk aan functies maakt. Elk pullrequest, elke testcase en elk i18n-vertaalbestand is belangrijk. Open source wordt gebouwd door mensen zoals zij.
+> 🙏 De functies, bugfixes en infrastructuurverbeteringen van deze bijdragers vormen een **essentieel onderdeel** van wat OmniRoute betrouwbaar en veelzijdig maakt. Elke pull request, elke testcase en elk i18n-vertaalbestand is belangrijk. Open source wordt gebouwd door mensen zoals zij.
 
 </div>
 
@@ -1555,21 +1979,14 @@ Canonieke statistieken op 2026-10-18: **1.976 unieke video's** · **20.220.289 b
 
 <br/>
 
-## 💖 Sponsors
+## Sponsoren
 
 <div align="center">
 
-Een welgemeend dankjewel aan de mensen die OmniRoute uit eigen zak financieren — elke bijdrage houdt het project gratis, onafhankelijk en in beweging.
+Een hartelijke dank aan de mensen die OmniRoute uit eigen zak financieren — elke bijdrage houdt het project gratis, onafhankelijk en in beweging.
 
 <table>
   <tr>
-    <td align="center" width="160">
-      <a href="https://github.com/drewbitt">
-        <img src="https://github.com/drewbitt.png?size=140" width="72" style="border-radius:50%" alt="Andrew"/><br/>
-        <b>Andrew</b>
-      </a><br/>
-      <sub>💛 Actieve maandelijkse sponsor</sub>
-    </td>
     <td align="center" width="160">
       <a href="https://github.com/psylligent">
         <img src="https://github.com/psylligent.png?size=140" width="72" style="border-radius:50%" alt="Vlad I"/><br/>
@@ -1585,69 +2002,95 @@ Een welgemeend dankjewel aan de mensen die OmniRoute uit eigen zak financieren �
       <sub>💛 Actieve maandelijkse sponsor</sub>
     </td>
     <td align="center" width="160">
+      <a href="https://github.com/lak-is-law">
+        <img src="https://github.com/lak-is-law.png?size=140" width="72" style="border-radius:50%" alt="Lakshya Agarwal"/><br/>
+        <b>Lakshya Agarwal</b>
+      </a><br/>
+      <sub>💛 Actieve eenmalige sponsor</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/rafacpti23">
+        <img src="https://github.com/rafacpti23.png?size=140" width="72" style="border-radius:50%" alt="Rafa Martins"/><br/>
+        <b>Rafa Martins</b>
+      </a><br/>
+      <sub>💛 Actieve eenmalige sponsor</sub>
+    </td>
+    <td align="center" width="160">
+      <a href="https://github.com/drewbitt">
+        <img src="https://github.com/drewbitt.png?size=140" width="72" style="border-radius:50%" alt="Andrew"/><br/>
+        <b>Andrew</b>
+      </a><br/>
+      <sub>💛 Voormalige maandelijkse sponsor</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="160">
       <a href="https://github.com/Guilsc">
         <img src="https://github.com/Guilsc.png?size=140" width="72" style="border-radius:50%" alt="Guilherme Costa"/><br/>
         <b>Guilherme Costa</b>
       </a><br/>
-      <sub>💛 Actieve eenmalige sponsor</sub>
+      <sub>💛 Voormalige eenmalige sponsor</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/TheVingance">
         <img src="https://github.com/TheVingance.png?size=140" width="72" style="border-radius:50%" alt="Henrique Triches Iurkiv"/><br/>
         <b>Henrique Iurkiv</b>
       </a><br/>
-      <sub>💛 Actieve eenmalige sponsor</sub>
+      <sub>💛 Voormalige eenmalige sponsor</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/somesh-ghaturle">
         <img src="https://github.com/somesh-ghaturle.png?size=140" width="72" style="border-radius:50%" alt="Somesh Ghaturle"/><br/>
         <b>Somesh Ghaturle</b>
       </a><br/>
-      <sub>💛 Actieve eenmalige sponsor</sub>
+      <sub>💛 Voormalige eenmalige sponsor</sub>
     </td>
-  </tr>
-  <tr>
     <td align="center" width="160">
       <a href="https://github.com/Kolonie-AI">
         <img src="https://github.com/Kolonie-AI.png?size=140" width="72" style="border-radius:50%" alt="Kolonie AI"/><br/>
         <b>Kolonie AI</b>
       </a><br/>
-      <sub>💛 Voormalige eenmalige supporter</sub>
+      <sub>💛 Voormalige eenmalige sponsor</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/igormorais123">
         <img src="https://github.com/igormorais123.png?size=140" width="72" style="border-radius:50%" alt="Professor Igor Morais Vasconcelos"/><br/>
         <b>Prof. Igor Morais</b>
       </a><br/>
-      <sub>💛 Voormalige eenmalige supporter</sub>
+      <sub>💛 Voormalige eenmalige sponsor</sub>
     </td>
+  </tr>
+</table>
+
+<table>
+  <tr>
     <td align="center" width="160">
       <a href="https://github.com/PixmaNts">
         <img src="https://github.com/PixmaNts.png?size=140" width="72" style="border-radius:50%" alt="Pixma"/><br/>
         <b>Pixma</b>
       </a><br/>
-      <sub>💛 Voormalige eenmalige supporter</sub>
+      <sub>💛 Voormalige eenmalige sponsor</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/pacocartones">
         <img src="https://github.com/pacocartones.png?size=140" width="72" style="border-radius:50%" alt="Paco Cartones"/><br/>
         <b>Paco Cartones</b>
       </a><br/>
-      <sub>💛 Voormalige eenmalige supporter</sub>
+      <sub>💛 Voormalige eenmalige sponsor</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/longtao77">
         <img src="https://github.com/longtao77.png?size=140" width="72" style="border-radius:50%" alt="longtao"/><br/>
         <b>longtao</b>
       </a><br/>
-      <sub>💛 Voormalige eenmalige supporter</sub>
+      <sub>💛 Voormalige eenmalige sponsor</sub>
     </td>
   </tr>
 </table>
 
-<sub>… en anderen die liever privé blijven 💛</sub>
+<sub>… en anderen die liever anoniem blijven 💛</sub>
 
-<sub>Openbare GitHub Sponsors zijn op 2026-10-18 opnieuw gevalideerd via de GitHub Sponsors GraphQL API: 11 openbare sponsorbijdragen (6 actief, 5 voormalig) van in totaal 14. De <code>isActive</code>-status van GitHub bepaalt de actieve labels hierboven; voormalige openbare eenmalige supporters blijven vermeld als dank, en privésponsors blijven anoniem. Donaties via Ko-fi, Buy Me a Coffee, Liberapay, PIX en crypto worden niet vermeld, omdat daarvoor geen openbaar sponsorprofiel bestaat.</sub>
+<sub>Openbare GitHub Sponsors-sponsorschappen opnieuw gevalideerd op 2026-11-17 via de GitHub Sponsors GraphQL API: 13 openbare sponsorschappen (4 actief, 9 voormalig) van in totaal 17. De <code>isActive</code>-status van GitHub bepaalt de bovenstaande actieve labels; voormalige openbare eenmalige sponsors blijven bedankt worden en privésponsors blijven anoniem. Donaties via Ko-fi, Buy Me a Coffee, Liberapay, PIX en crypto worden niet vermeld, omdat hiervoor geen openbaar sponsorrecord bestaat.</sub>
 
 <b><a href="https://github.com/sponsors/diegosouzapw">💖 Word sponsor →</a></b> — elke dollar houdt OmniRoute gratis en onafhankelijk.
 
@@ -1657,29 +2100,29 @@ Een welgemeend dankjewel aan de mensen die OmniRoute uit eigen zak financieren �
 
 <div align="center">
 
-## 👥 1.000+ Bijdragers
+## 1.200+ bijdragers
 
 </div>
 
-[![Bijdragers](https://contrib.rocks/image?repo=diegosouzapw/OmniRoute&max=1074&columns=20&anon=1)](https://github.com/diegosouzapw/OmniRoute/graphs/contributors)
+[![Contributors](https://contrib.rocks/image?repo=cheaper-inference/OmniRoute&max=1317&columns=20&anon=1)](https://github.com/cheaper-inference/OmniRoute/graphs/contributors)
 
-<sub>Gecontroleerd op 2026-11-02 bij de live <code>release/v3.8.53</code>-tip <code>1c7135e0fb</code> (7.972 commits): <b>1.074 genormaliseerde menselijke Git-identiteiten</b> — 759 verschijnen als commit-auteurs (waaronder de maintainer) en 315 alleen in expliciete <code>Co-authored-by</code>-trailers. De telling past <code>.mailmap</code> toe, vergelijkt e-mailadressen hoofdletterongevoelig, voegt numerieke en gewone GitHub-noreply-adressen alleen samen wanneer ze dezelfde gebruikersnaam coderen, sluit 29 bot-/agent-/service-/placeholder-identiteiten uit en voegt gewone e-mailadressen niet samen enkel omdat hun weergavenamen overeenkomen. De audit van 2026-08-24 publiceerde 639; wanneer deze methode opnieuw wordt uitgevoerd op de basis van die audit, <code>ac02c5b42f</code>, levert dat 619 op. De toename komt dus door nieuwe bijdragers en niet door een soepelere methode.</sub>
+<sub>Gecontroleerd op 2026-11-17 bij commit <code>release/v3.8.54</code> <code>a9539085bd</code> (13.520 commits, volledige geschiedenis): <b>1.317 genormaliseerde menselijke Git-identiteiten</b> — 943 verschijnen als auteurs van commits (inclusief de beheerder) en 374 alleen in expliciete <code>Co-authored-by</code>-trailers. De telling past <code>.mailmap</code> toe, vergelijkt e-mailadressen hoofdletterongevoelig, voegt numerieke en gewone GitHub-noreplyadressen alleen samen wanneer ze dezelfde gebruikersnaam coderen, sluit 138 bot-/agent-/service-/placeholderidentiteiten en trailerwaarden die geen e-mailadressen zijn uit, en voegt gewone e-mailadressen niet samen alleen omdat hun weergavenamen overeenkomen. Het vorige aantal (1.074 bij <code>1c7135e0fb</code>) was gemeten op een geschiedenis die slechts 7.972 van de 12.041 commits van die commit bevatte; deze methode opnieuw uitgevoerd op de volledige geschiedenis van <code>1c7135e0fb</code> geeft 1.235, dus de toename sindsdien komt door nieuwe bijdragers en niet door een soepelere methode. De afbeelding hierboven is afkomstig van de GitHub Contributors API (944 identiteiten) en toont minder gezichten dan de Git-telling.</sub>
 
 ### Bijdragen
 
 1. Fork de repository
 2. Maak een branch vanaf de **actieve** `release/vX.Y.Z`-tip (niet `main`) — zie [Branching- en releasemodel](docs/ops/BRANCHING_MODEL.md)
-3. Maak je featurebranch (`git checkout -b feat/amazing-feature`)
+3. Maak je featurebranch aan (`git checkout -b feat/amazing-feature`)
 4. Commit je wijzigingen (`git commit -m 'feat: add amazing feature'`)
 5. Push naar de branch (`git push origin feat/amazing-feature`)
 6. Open een pullrequest met **base = die `release/vX.Y.Z`-branch**
 
 Zie [CONTRIBUTING.md](CONTRIBUTING.md) voor gedetailleerde richtlijnen.
 
-### Een nieuwe versie uitbrengen
+### Een nieuwe versie releasen
 
 ```bash
-# Een release maken — npm publish gebeurt automatisch
+# Een release aanmaken — npm publish wordt automatisch uitgevoerd
 VERSION=x.y.z
 gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 ```
@@ -1688,21 +2131,23 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 
 <div align="center">
 
-## 📊 Sterren
+## Sterren
 
-<a href="https://www.star-history.com/?repos=diegosouzapw%2FOmniRoute&type=date&legend=top-left">
+<a href="https://www.star-history.com/?repos=cheaper-inference%2FOmniRoute&type=date&legend=top-left">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=diegosouzapw/OmniRoute&type=date&theme=dark&legend=top-left&sealed_token=XP_ycEjv7s31p1edvhsMOXry51OWYsUjDRWjflSG7jQKRpO9hPGg7i_EHvwhI6QtrARTMH-YGjJhi8sumRYflEJD0DPlH_MMHjizhBYCX8fbHFrHEiNvVA" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=diegosouzapw/OmniRoute&type=date&legend=top-left&sealed_token=XP_ycEjv7s31p1edvhsMOXry51OWYsUjDRWjflSG7jQKRpO9hPGg7i_EHvwhI6QtrARTMH-YGjJhi8sumRYflEJD0DPlH_MMHjizhBYCX8fbHFrHEiNvVA" />
-   <img alt="Star History-grafiek" src="https://api.star-history.com/chart?repos=diegosouzapw/OmniRoute&type=date&legend=top-left&sealed_token=XP_ycEjv7s31p1edvhsMOXry51OWYsUjDRWjflSG7jQKRpO9hPGg7i_EHvwhI6QtrARTMH-YGjJhi8sumRYflEJD0DPlH_MMHjizhBYCX8fbHFrHEiNvVA" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=cheaper-inference/OmniRoute&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=cheaper-inference/OmniRoute&type=date&legend=top-left" />
+   <img alt="Stergeschiedenischart" src="https://api.star-history.com/chart?repos=cheaper-inference/OmniRoute&type=date&legend=top-left" />
  </picture>
 </a>
+
+</div>
 
 <br/>
 
 <div align="center">
 
-## 🌍 StarMapper
+## StarMapper
 
 <a href="https://starmapper.bruniaux.com/diegosouzapw/omniroute">
   <picture>
@@ -1715,118 +2160,114 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 
 <br/>
 
-<div align="center">
+## Dankbetuigingen
 
-## 🙏 Dankbetuigingen
+OmniRoute staat op de schouders van reuzen. Het begon als een fork van **[9router](https://github.com/decolua/9router)** en een TypeScript-port van het Go-project **[CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)** — en vanaf daar werd elk subsysteem hieronder geïnspireerd door een opensourceproject dat er als eerste was. Elk project heeft een concreet onderdeel van OmniRoute gevormd. Dit is onze dank aan al deze projecten. 🙏
 
-</div>
+> ⭐ aantallen sterren geverifieerd via de REST API van GitHub op 16 november 2026 — geef deze projecten vooral een ster. De aantallen zijn een exacte momentopname op die datum en zullen natuurlijk veranderen. GrokBridge gaf op die datum HTTP 404 terug; de bronvermelding is behouden.
 
-OmniRoute staat op de schouders van reuzen. Het begon als een fork van **[9router](https://github.com/decolua/9router)** en een TypeScript-port van het Go-project **[CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)** — en vanaf daar werd elk subsysteem hieronder geïnspireerd door een opensourceproject dat er eerder was. Elk project heeft een concreet onderdeel van OmniRoute gevormd. Dit is onze dank aan al deze projecten. 🙏
-
-> ⭐ aantallen sterren geverifieerd via de REST API van GitHub op 3 november 2026 — geef deze projecten een ster. De aantallen zijn een exacte momentopname op een bepaalde datum en zullen uiteraard veranderen.
-
-### 🧬 Afkomst & gateway
+### Afstamming & gateway
 
 <table>
   <tr><th align="left">Project</th><th align="center">⭐</th><th align="left">Hoe het OmniRoute heeft geïnspireerd</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/decolua/9router">9router</a></b></td><td align="center">31,861</td><td>Het oorspronkelijke project waarop deze fork is gebaseerd — hier uitgebreid met multimodale API's en een volledige TypeScript-herschrijving.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/router-for-me/CLIProxyAPI">CLIProxyAPI</a></b></td><td align="center">57,329</td><td>De Go-implementatie die deze JavaScript- / TypeScript-port heeft geïnspireerd.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/BerriAI/litellm">LiteLLM</a></b></td><td align="center">62,580</td><td>De AI-gateway waarvan de openbare prijsdataset onze synchronisatie voor kostenregistratie voedt en waarvan het model voor providernormalisatie onze routering heeft geïnformeerd.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/miuuyy/codex-chatgpt-web">codex-chatgpt-web</a></b></td><td align="center">15,435</td><td>MIT-broncode aangepast voor de meegeleverde ChatGPT Web → Codex Responses-bridge, inclusief adapters voor browsersessies, response-framing, gebruik en webzoeken.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/Alishahryar1/free-claude-code">free-claude-code</a></b></td><td align="center">65,966</td><td>Patronen overgezet naar streamherstel, aliassen zonder denkstappen, fallback-webzoeken, limieten met een schuivend venster, logredactie en geharde launcherflows.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/standardagents/composer-api">composer-api</a></b></td><td align="center">347</td><td>Patronen voor toolkeuze, uitvoerbeperkingen en tool-commit van Cursor Composer aangepast voor de native Cursor-executor.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/ndycode/codex-multi-auth">codex-multi-auth</a></b></td><td align="center">561</td><td>Patronen voor nieuwe aanmeldingen en rotatie van refreshtokens overgezet naar OAuth-herauthenticatie voor Codex.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/ex-machina-co/opencode-anthropic-auth">opencode-anthropic-auth</a></b></td><td align="center">562</td><td>Standaardinstellingen voor transformaties die compatibel zijn met Claude Code en gedrag rond billing-headers gegeneraliseerd naar OmniRoute's configuratiegestuurde bridge.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/520mmxx/grok2api-merged">grok2api-merged</a></b></td><td align="center">2</td><td>De modeltoewijzingen voor Grok, de fake-TypeError Statsig-generator, de aanvraag- en apparaatstandaarden en de NDJSON-responseprocessor ervan zijn inhoudelijk aangepast voor OmniRoute's Grok Web-executor.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/TQZHR/grok2api">TQZHR/grok2api</a></b></td><td align="center">707</td><td>De belangrijkste transitieve broncode achter grok2api-merged; de implementaties voor modellen, headers, payloads, Statsig en verwerking ervan zijn behouden in de Grok Web-afkomst.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/chenyme/grok2api">chenyme/grok2api</a></b></td><td align="center">7,874</td><td>De onderliggende MIT-broncode voor Grok-payloads en apparaatstandaarden, de Statsig-generator en de processor voor <code>result.response</code>, die via TQZHR en grok2api-merged zijn overgenomen.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/miuzhaii/grok2api-pro">grok2api-pro</a></b></td><td align="center">27</td><td>Een transitieve bron die door grok2api-merged wordt vermeld voor de proxy-poollaag; OmniRoute behoudt deze vermelding van de afkomst, maar claimt geen port van een proxy-pool in zijn begrensde Grok Web-executor.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/CNFlyCat/GrokProxy">GrokProxy</a></b></td><td align="center">52</td><td>De cookie-geauthenticeerde Grok-proxy en het streamingpatroon met <code>result.response.token</code> ervan hebben het Grok Web-transport van OmniRoute geïnformeerd.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/lianying1716/GrokBridge">GrokBridge</a></b></td><td align="center">5</td><td>De oorspronkelijke Grok Web-implementatie is geraadpleegd voor het ontwerp van de HTTP-/browser-upstream; het directe HTTP-pad is afgeleid van GrokProxy, dus er wordt geen onafhankelijke codeport geclaimd.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/decolua/9router">9router</a></b></td><td align="center">32,509</td><td>Het oorspronkelijke project waarop deze fork is gebouwd — hier uitgebreid met multimodale API's en een volledige herschrijving in TypeScript.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/router-for-me/CLIProxyAPI">CLIProxyAPI</a></b></td><td align="center">58,717</td><td>De Go-implementatie die deze JavaScript / TypeScript-port heeft geïnspireerd.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/BerriAI/litellm">LiteLLM</a></b></td><td align="center">63,346</td><td>De AI-gateway waarvan de openbare prijsgegevensset onze synchronisatie voor kostenregistratie voedt en waarvan het model voor provider-normalisatie onze routering heeft beïnvloed.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/miuuyy/codex-chatgpt-web">codex-chatgpt-web</a></b></td><td align="center">15,747</td><td>MIT-broncode aangepast voor de meegeleverde ChatGPT Web → Codex Responses-bridge, inclusief adapters voor browsersessies, response-framing, gebruik en webzoekopdrachten.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/Alishahryar1/free-claude-code">free-claude-code</a></b></td><td align="center">70,769</td><td>Patronen overgezet naar streamherstel, no-thinking-aliases, fallback-webzoekopdrachten, limieten met een schuivend venster, logredactie en geharde launcherflows.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/standardagents/composer-api">composer-api</a></b></td><td align="center">350</td><td>Patronen voor toolkeuze, outputbeperkingen en tool-commit in Cursor Composer aangepast voor de native Cursor-executor.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/ndycode/codex-multi-auth">codex-multi-auth</a></b></td><td align="center">565</td><td>Patronen voor nieuwe aanmeldingen en rotatie van refresh-tokens overgezet naar OAuth-herauthenticatie voor Codex.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/ex-machina-co/opencode-anthropic-auth">opencode-anthropic-auth</a></b></td><td align="center">563</td><td>Claude Code-compatibele standaardwaarden voor transformaties en gedrag rond factureringsheaders gegeneraliseerd naar OmniRoute's configuratiegestuurde bridge.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/520mmxx/grok2api-merged">grok2api-merged</a></b></td><td align="center">2</td><td>De modeltoewijzingen voor Grok, de fake-TypeError Statsig-generator, de aanvraag- en apparaatstandaardwaarden en de NDJSON-responseprocessor zijn wezenlijk aangepast voor OmniRoute's Grok Web-executor.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/TQZHR/grok2api">TQZHR/grok2api</a></b></td><td align="center">703</td><td>De voornaamste transitieve broncode achter grok2api-merged; de implementaties voor modellen, headers, payloads, Statsig en verwerking zijn behouden in de Grok Web-afstamming.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/chenyme/grok2api">chenyme/grok2api</a></b></td><td align="center">7,902</td><td>De onderliggende MIT-broncode voor Grok-payloads en apparaatstandaardwaarden, de Statsig-generator en de <code>result.response</code>-processor die via TQZHR en grok2api-merged zijn overgenomen.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/miuzhaii/grok2api-pro">grok2api-pro</a></b></td><td align="center">27</td><td>Een transitieve bron die door grok2api-merged wordt vermeld voor de proxy-poollaag; OmniRoute behoudt deze afstammingsvermelding, maar claimt geen port van een proxy-pool in zijn begrensde Grok Web-executor.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/CNFlyCat/GrokProxy">GrokProxy</a></b></td><td align="center">53</td><td>De cookie-geauthenticeerde Grok-proxy en het streamingpatroon voor <code>result.response.token</code> hebben het Grok Web-transport van OmniRoute beïnvloed.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/lianying1716/GrokBridge">GrokBridge</a></b></td><td align="center">—</td><td>De oorspronkelijke Grok Web-implementatie is geraadpleegd voor het ontwerp van de HTTP/browser-upstream; het directe HTTP-pad is afgeleid van GrokProxy, dus er wordt geen onafhankelijke port geclaimd.</td></tr>
 </table>
 
-### 🗜️ Context- & tokencompressie — engines
+### Context- & tokencompressie — engines
 
 <table>
   <tr><th align="left">Project</th><th align="center">⭐</th><th align="left">Hoe het OmniRoute inspireerde</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/JuliusBrussee/caveman">Caveman</a></b></td><td align="center">116,957</td><td>Het virale project "why use many token when few token do trick" — de filosofie in caveman-taal vormt de basis voor onze standaardcompressiemodus en meer dan 30 regels voor opvulling/verdichting.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/rtk-ai/rtk">RTK – Rust Token Killer</a></b></td><td align="center">85,350</td><td>Compressie van opdrachtuitvoer met hoge prestaties — inspireerde onze RTK-engine, JSON-filter-DSL, herstel van onbewerkte uitvoer en de gestapelde RTK → Caveman-pijplijn.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/headroomlabs-ai/headroom">headroom</a></b></td><td align="center">78,672</td><td>Omkeerbare contextcompressie (SmartCrusher) — inspireerde onze <code>headroom</code>-engine en het <code>ccr</code>-patroon met markers voor ophalen.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/microsoft/LLMLingua">LLMLingua</a></b></td><td align="center">6,797</td><td>Onderzoek naar promptcompressie (LLMLingua / LLMLingua-2) — inspireerde onze asynchrone, codeveilige, fail-open <code>llmlingua</code>-engine.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/atjsh/llmlingua-2-js">llmlingua-2-js</a></b></td><td align="center">33</td><td>De JS/ONNX-port (MobileBERT / XLM-RoBERTa) die als worker-thread-backend voor onze LLMLingua-engine wordt gebruikt.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/leninejunior/troglodita">Troglodita</a></b></td><td align="center">50</td><td>Tokencompressie voor PT-BR — vormt de basis voor ons pt-BR-taalpakket: vermindering van pleonasmen en verwijdering van opvulwoorden, afgestemd op de grammatica van het Braziliaans-Portugees.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/DietrichGebert/ponytail">ponytail</a></b></td><td align="center">182,929</td><td>De virale vaardigheid van de "luie senior developer" voor YAGNI-codering — inspireerde onze <b>less-code</b>-uitvoerstijl: aansturing op de kleinst mogelijke werkende wijziging die _gegenereerde_ code beperkt (de tegenhanger op de uitvoeras van Cavemans beknopte proza).</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/ayghri/i-have-adhd">i-have-adhd</a></b></td><td align="center">59,838</td><td>De actiegerichte, ADHD-vriendelijke antwoordstijl werd aangepast tot OmniRoutes beknopte uitvoerstijl in vijf talen.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/JuliusBrussee/caveman">Caveman</a></b></td><td align="center">120,680</td><td>Het virale project "waarom veel tokens gebruiken als weinig tokens het werk doen" — de filosofie van de holbewoner vormt de basis voor onze standaardcompressiemodus en meer dan 30 regels voor het verwijderen van opvulling en het condenseren.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/rtk-ai/rtk">RTK – Rust Token Killer</a></b></td><td align="center">86,744</td><td>Compressie van commandoutput met hoge prestaties — inspireerde onze RTK-engine, JSON-filter-DSL, herstel van onbewerkte uitvoer en de gestapelde RTK → Caveman-pipeline.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/headroomlabs-ai/headroom">headroom</a></b></td><td align="center">79,813</td><td>Omkeerbare contextcompressie (SmartCrusher) — inspireerde onze <code>headroom</code>-engine en het patroon met <code>ccr</code>-ophaalmarkeringen.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/microsoft/LLMLingua">LLMLingua</a></b></td><td align="center">6,823</td><td>Onderzoek naar promptcompressie (LLMLingua / LLMLingua-2) — inspireerde onze asynchrone, codeveilige, fail-open <code>llmlingua</code>-engine.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/atjsh/llmlingua-2-js">llmlingua-2-js</a></b></td><td align="center">33</td><td>De JS/ONNX-port (MobileBERT / XLM-RoBERTa) die als worker-threadbackend voor onze LLMLingua-engine wordt gebruikt.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/leninejunior/troglodita">Troglodita</a></b></td><td align="center">51</td><td>PT-BR-tokencompressie — vormt de basis voor ons pt-BR-taalpakket: vermindering van pleonasmen en verwijdering van opvulling, afgestemd op de Braziliaans-Portugese grammatica.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/DietrichGebert/ponytail">ponytail</a></b></td><td align="center">191,931</td><td>De virale YAGNI-coderingsvaardigheid van de "luie senior developer" — inspireerde onze <b>less-code</b>-uitvoerstijl: aansturing voor de kleinst mogelijke werkende wijziging die _gegenereerde_ code vermindert (de uitvoergerichte tegenhanger van Cavemans beknopte proza).</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/ayghri/i-have-adhd">i-have-adhd</a></b></td><td align="center">61,370</td><td>De actiegerichte, ADHD-vriendelijke antwoordstijl werd aangepast voor de beknopte uitvoerstijl van OmniRoute in vijf talen.</td></tr>
 </table>
 
-### 🧩 Compacte indelingen, tokenonderzoek & codebewuste hulpmiddelen
+### Compacte indelingen, tokenonderzoek en codebewuste tooling
 
 <table>
   <tr><th align="left">Project</th><th align="center">⭐</th><th align="left">Hoe het OmniRoute inspireerde</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/toon-format/toon">TOON</a></b></td><td align="center">25,602</td><td>Token-Oriented Object Notation — het model met kolommen en een kopregel plus rijen vormde onze fase voor tabelverdichting.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/blackwell-systems/gcf">GCF – Graph Compact Format</a></b></td><td align="center">61</td><td>De compacte graafindeling en het ontwerp met generieke profielen vormden de basis voor OmniRoutes tabelverdichting en de Headroom-codecindeling.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/blackwell-systems/gcf-typescript">gcf-typescript</a></b></td><td align="center">4</td><td>De MIT TypeScript-implementatie die rechtstreeks als vendored code is opgenomen en uitgebreid als codec voor generieke Headroom-profielen.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/ooples/token-optimizer-mcp">token-optimizer-mcp</a></b></td><td align="center">566</td><td>Brotli/SQLite-cache + contextdelta's per sessie — inspireerde onze <code>session-dedup</code>-engine.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/Mibayy/token-savior">token-savior</a></b></td><td align="center">1,203</td><td>Verdichting van Bash-uitvoer + MCP-profielen — inspireerde onze discipline voor het afbreken van compressie en de vermindering van MCP-toolmanifesten.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/ppgranger/token-saver">token-saver</a></b></td><td align="center">162</td><td>Inhoudsbewuste compressie van uitvoer per bestandstype met afbreken bij fouten — bevestigde onze dispatch per type en het overslaan bij minimale winst.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/alexgreensh/token-optimizer">token-optimizer</a></b></td><td align="center">2,853</td><td>"Vind de spooktokens" — het patroon voor offloaden + herstelbare handles vormde de basis voor ons denken over CCR-offloading.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/Shweta-Mishra-ai/tokenmizer">TokenMizer</a></b></td><td align="center">34</td><td>Een blauwdruk voor sessiegrafieken + deduplicatie van regels over meerdere beurten, die richting gaf aan ons ontwerp van session-dedup.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/jessefreitas/OmniCompress">OmniCompress</a></b></td><td align="center">3</td><td>Kolomgebaseerde Rust-JSON + ophalen op basis van inhoudsadressen + deduplicatie over meerdere berichten — bevestigde ons ontwerp van de <code>headroom</code>/<code>ccr</code>/<code>session-dedup</code>-engines en de cache-stabiele invariant dat de "gecomprimeerde vorm positieonafhankelijk is".</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/atlassian-labs/mcp-compressor">mcp-compressor</a></b></td><td align="center">140</td><td>Compressie van MCP-toolschema's/beschrijvingen — vormde de basis voor onze vermindering van de kardinaliteit van MCP-toolmanifesten.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/pdavis68/RepoMapper">RepoMapper</a></b></td><td align="center">218</td><td>Repo-maprangschikking in Aider-stijl — vormde de basis voor onze verkenning van repo-maps en rangschikking van zoekresultaten.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/mrsimpson/quiet-shell-mcp">quiet-shell-mcp</a></b></td><td align="center">4</td><td>Declaratieve vermindering van shell-uitvoer via MCP — bevestigde onze declaratieve verdichting van Bash-uitvoer.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/dsherret/ts-morph">ts-morph</a></b></td><td align="center">6,222</td><td>Toolkit voor de TypeScript Compiler API — inspireerde onze parsergebaseerde verwijdering van opmerkingen, waarbij tekenreeks-, template- en reguliere-expressieliterals behouden blijven.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/toon-format/toon">TOON</a></b></td><td align="center">25,634</td><td>Token-Oriented Object Notation — het kolomgebaseerde model met koptekst en rijen vormde onze tabelvormige compactiefase.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/blackwell-systems/gcf">GCF – Graph Compact Format</a></b></td><td align="center">62</td><td>De compacte graafindeling en het ontwerp met generieke profielen vormden de basis voor de tabelvormige compactie en de Headroom-codecindeling van OmniRoute.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/blackwell-systems/gcf-typescript">gcf-typescript</a></b></td><td align="center">5</td><td>De MIT TypeScript-implementatie die rechtstreeks als de codec voor generieke Headroom-profielen is opgenomen en uitgebreid.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/ooples/token-optimizer-mcp">token-optimizer-mcp</a></b></td><td align="center">585</td><td>Brotli/SQLite-cache + contextdelta's per sessie — inspireerde onze <code>session-dedup</code>-engine.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/Mibayy/token-savior">token-savior</a></b></td><td align="center">1,222</td><td>Compressie van Bash-uitvoer + MCP-profielen — inspireerde onze discipline voor het afbreken van compressie en het verkleinen van MCP-toolmanifesten.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/ppgranger/token-saver">token-saver</a></b></td><td align="center">166</td><td>Inhoudsbewuste compressie van uitvoer per bestandstype met afbreken bij fouten — bevestigde onze dispatch per type en het overslaan bij minimale winst.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/alexgreensh/token-optimizer">token-optimizer</a></b></td><td align="center">2,998</td><td>"Vind de spooktokens" — het patroon voor offloaden + herstelbare handles vormde de basis voor ons denken over CCR-offloading.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/Shweta-Mishra-ai/tokenmizer">TokenMizer</a></b></td><td align="center">35</td><td>Een blauwdruk voor sessiegrafieken + deduplicatie van regels over meerdere beurten die onze session-dedup-architectuur vormde.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/jessefreitas/OmniCompress">OmniCompress</a></b></td><td align="center">3</td><td>Rust-kolomgebaseerde JSON + inhoudgeadresseerd ophalen + deduplicatie over berichten heen — bevestigde het ontwerp van onze <code>headroom</code>/<code>ccr</code>/<code>session-dedup</code>-engines en de cache-stabiele invariant dat de "gecomprimeerde vorm positieonafhankelijk is".</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/atlassian-labs/mcp-compressor">mcp-compressor</a></b></td><td align="center">143</td><td>Compressie van MCP-tool-schema's/beschrijvingen — vormde de basis voor onze vermindering van de kardinaliteit van MCP-toolmanifesten.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/pdavis68/RepoMapper">RepoMapper</a></b></td><td align="center">219</td><td>Repo-maprangschikking in Aider-stijl — vormde de basis voor onze verkenning van repo-maps en rangschikking voor ophalen.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/mrsimpson/quiet-shell-mcp">quiet-shell-mcp</a></b></td><td align="center">4</td><td>Declaratieve vermindering van shell-uitvoer via MCP — bevestigde onze declaratieve compactie van Bash-uitvoer.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/dsherret/ts-morph">ts-morph</a></b></td><td align="center">6,229</td><td>Toolkit voor de TypeScript Compiler API — inspireerde onze parsergebaseerde verwijdering van commentaar, waarbij tekenreeks-, template- en regex-literals behouden blijven.</td></tr>
 </table>
 
-### 🧠 Geheugen & RAG
+### Geheugen en RAG
 
 <table>
-  <tr><th align="left">Project</th><th align="center">⭐</th><th align="left">Hoe het OmniRoute inspireerde</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/mem0ai/mem0">Mem0</a></b></td><td align="center">68,294</td><td>Universele geheugenlaag — het proxy-as-write/read-boundary-model vormde de basis voor onze geheugenarchitectuur.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/letta-ai/letta">Letta (MemGPT)</a></b></td><td align="center">25,321</td><td>Stateful agents met gelaagd geheugen — inspireerde ons gelaagde model voor Context Control & Recovery (CCR).</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/onestardao/WFGY">WFGY</a></b></td><td align="center">1,804</td><td>De ProblemMap-taxonomie van 16 terugkerende RAG/LLM-foutmodi — de gedeelde terminologie in onze handleiding voor probleemoplossing.</td></tr>
+  <tr><th align="left">Project</th><th align="center">⭐</th><th align="left">Hoe het OmniRoute heeft geïnspireerd</th></tr>
+  <tr><td nowrap><b><a href="https://github.com/mem0ai/mem0">Mem0</a></b></td><td align="center">69,065</td><td>Universele geheugenlaag — het proxy-als-schrijf-/leesgrensmodel vormde onze geheugenarchitectuur.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/letta-ai/letta">Letta (MemGPT)</a></b></td><td align="center">25,463</td><td>Stateful agents met gelaagd geheugen — dit inspireerde ons gelaagde Context Control & Recovery (CCR)-model.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/onestardao/WFGY">WFGY</a></b></td><td align="center">1,805</td><td>De ProblemMap-taxonomie van 16 terugkerende RAG/LLM-faalmodi — het gedeelde vocabulaire in onze gids voor probleemoplossing.</td></tr>
 </table>
 
-### 🛰️ Verkeersinspectie, MITM & transparante proxy
+### Verkeersinspectie, MITM & transparante proxy
 
 <table>
-  <tr><th align="left">Project</th><th align="center">⭐</th><th align="left">Hoe het OmniRoute inspireerde</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/chouzz/llm-interceptor">llm-interceptor</a></b></td><td align="center">81</td><td>MITM-onderschepping en -analyse van verkeer tussen codeerassistenten en LLM's vormden de basis voor de eerste vereisten van Traffic Inspector. Vier eerder afgeleide modules — SSE-samenvoeging, gespreksnormalisatie, geheimmaskering en header-sanitisatie — zijn vervangen door onafhankelijke clean-room-implementaties op basis van openbare protocolstandaarden. De twee host-passthrough-oppervlakken (<code>passthrough.ts</code> en <code>_internal/bypass.cjs</code>) blijven interne OmniRoute-implementaties die afzonderlijk zijn geclassificeerd; ze zijn niet herschreven als onderdeel van die vervanging.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/InterceptSuite/ProxyBridge">ProxyBridge</a></b></td><td align="center">6,978</td><td>Transparante proxyroutering per proces — inspireerde onze crashveilige MITM-afbouw, socket-inactiviteitstime-outs, procesattributie via <code>/proc</code> en TPROXY-captatie.</td></tr>
+  <tr><th align="left">Project</th><th align="center">⭐</th><th align="left">Hoe het OmniRoute heeft geïnspireerd</th></tr>
+  <tr><td nowrap><b><a href="https://github.com/chouzz/llm-interceptor">llm-interceptor</a></b></td><td align="center">83</td><td>MITM-onderschepping/-analyse van verkeer tussen codeerassistenten en LLM's vormde de basis voor de eerste vereisten van Traffic Inspector. Vier eerder afgeleide modules — SSE-samenvoeging, conversatienormalisatie, geheimmaskering en headeropschoning — zijn vervangen door onafhankelijke clean-roomimplementaties op basis van openbare protocolstandaarden. De twee host-passthrough-oppervlakken (<code>passthrough.ts</code> en <code>_internal/bypass.cjs</code>) blijven OmniRoute-interne implementaties die afzonderlijk zijn geclassificeerd; ze zijn niet herschreven als onderdeel van die vervanging.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/InterceptSuite/ProxyBridge">ProxyBridge</a></b></td><td align="center">7,138</td><td>Transparante proxyroutering per proces — dit inspireerde onze crashveilige MITM-afbouw, socket-idle-time-outs, procesattributie via <code>/proc</code> en TPROXY-captatie.</td></tr>
 </table>
 
-### 📚 Modelgegevens, observability & UI
+### Modelgegevens, observeerbaarheid & UI
 
 <table>
-  <tr><th align="left">Project</th><th align="center">⭐</th><th align="left">Hoe het OmniRoute inspireerde</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/anomalyco/models.dev">models.dev</a></b></td><td align="center">7,486</td><td>Open database met specificaties, prijzen en mogelijkheden van AI-modellen — native gesynchroniseerd met onze modelcatalogus.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/xyflow/xyflow">React Flow / xyflow</a></b></td><td align="center">38,874</td><td>De op knooppunten gebaseerde graafbibliotheek die onze realtime Compression Studio en Combo/Routing Studio aandrijft.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/langchain-ai/langgraph">LangGraph</a></b></td><td align="center">44,349</td><td>De live visualisatie van workflowgrafieken in LangGraph Studio inspireerde de realtime cascadeweergave van onze Studios.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/langfuse/langfuse">Langfuse</a></b></td><td align="center">36,907</td><td>Het observability-model trace → span → generation vormde de basis voor de watervalweergave van onze Compression Studio.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/kiali/kiali">Kiali</a></b></td><td align="center">3,647</td><td>Observability van Istio-service meshes — inspireerde onze circuit-breakerbadges en visualisaties van foutverbindingen in de Routing/Combo Studio.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/lobehub/lobe-icons">lobe-icons</a></b></td><td align="center">2,666</td><td>Merklogo's van AI/LLM-providers die de providerpictogrammen in ons dashboard weergeven.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/lipis/flag-icons">flag-icons</a></b></td><td align="center">12,499</td><td>Levert de SVG-vlaggen met MIT-licentie die door de README-taalkiezer worden gebruikt.</td></tr>
+  <tr><th align="left">Project</th><th align="center">⭐</th><th align="left">Hoe het OmniRoute heeft geïnspireerd</th></tr>
+  <tr><td nowrap><b><a href="https://github.com/anomalyco/models.dev">models.dev</a></b></td><td align="center">7,657</td><td>Open database met AI-modelspecificaties, prijzen en mogelijkheden — native gesynchroniseerd met onze modelcatalogus.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/xyflow/xyflow">React Flow / xyflow</a></b></td><td align="center">39,037</td><td>De nodegebaseerde grafiekbibliotheek die onze realtime Compression Studio en Combo/Routing Studio aandrijft.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/langchain-ai/langgraph">LangGraph</a></b></td><td align="center">45,027</td><td>De live workflowgrafiekvisualisatie van LangGraph Studio inspireerde de realtime cascadeweergave van onze Studio's.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/langfuse/langfuse">Langfuse</a></b></td><td align="center">37,494</td><td>Het trace → span → generation-observeerbaarheidsmodel vormde onze watervalweergave in Compression Studio.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/kiali/kiali">Kiali</a></b></td><td align="center">3,649</td><td>Observeerbaarheid van Istio-service meshes — dit inspireerde onze circuit-breakerbadges en fout-randvisualisaties in de Routing/Combo Studio.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/lobehub/lobe-icons">lobe-icons</a></b></td><td align="center">2,705</td><td>AI/LLM-merklogo's die de providerpictogrammen in ons dashboard weergeven.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/lipis/flag-icons">flag-icons</a></b></td><td align="center">12,532</td><td>Levert de MIT-gelicentieerde SVG-vlaggen voor de taalselector van de README.</td></tr>
 </table>
 
-### 🛡️ Beveiliging
+### Beveiliging
 
 <table>
-  <tr><th align="left">Project</th><th align="center">⭐</th><th align="left">Hoe het OmniRoute inspireerde</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/tldrsec/awesome-secure-defaults">awesome-secure-defaults</a></b></td><td align="center">723</td><td>Een samengestelde lijst van bibliotheken met veilige standaardinstellingen die richting geeft aan onze beveiligingskeuzes (Helmet.js, DOMPurify, ssrf-req-filter, safe-regex, Google Tink).</td></tr>
+  <tr><th align="left">Project</th><th align="center">⭐</th><th align="left">Hoe het OmniRoute heeft geïnspireerd</th></tr>
+  <tr><td nowrap><b><a href="https://github.com/tldrsec/awesome-secure-defaults">awesome-secure-defaults</a></b></td><td align="center">724</td><td>Een samengestelde lijst met bibliotheken die standaard veilig zijn en richting geeft aan onze beveiligingskeuzes (Helmet.js, DOMPurify, ssrf-req-filter, safe-regex, Google Tink).</td></tr>
 </table>
 
-### 🧭 Aanvullende tools
+### Aanvullende tools
 
 <table>
-  <tr><th align="left">Project</th><th align="center">⭐</th><th align="left">Hoe het OmniRoute inspireerde</th></tr>
-  <tr><td nowrap><b><a href="https://github.com/BlockRunAI/ClawRouter">ClawRouter</a></b></td><td align="center">6,649</td><td>Inspireerde deduplicatie van aanvragen, een noodfallback zonder kosten, inplugbare Auto-Combo-strategieën en meertalige intentieclassificatie.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/lbjlaq/Antigravity-Manager">Antigravity-Manager</a></b></td><td align="center">32,785</td><td>De accountbewuste modelremapping, validatie van uitvoerbare paden en het gedrag van plannaamlabels vormden de basis voor OmniRoute's Antigravity-runtime.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/jlcodes99/vscode-antigravity-cockpit">vscode-antigravity-cockpit</a></b></td><td align="center">4,852</td><td>De compacte indeling voor het aftellen tot een quotumreset inspireerde de overeenkomstige weergave van providerlimieten in OmniRoute.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/iOfficeAI/AionUi">AionUi</a></b></td><td align="center">33,996</td><td>De ACP-integraties inspireerden de automatische detectie door OmniRoute van geïnstalleerde CLI-agents.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/steipete/CodexBar">CodexBar</a></b></td><td align="center">22,955</td><td>Identificeerde het quotumoppervlak van Grok Build; OmniRoute heeft vervolgens onafhankelijk de live wire-indeling geverifieerd en gecorrigeerd.</td></tr>
+  <tr><th align="left">Project</th><th align="center">⭐</th><th align="left">Hoe het OmniRoute heeft geïnspireerd</th></tr>
+  <tr><td nowrap><b><a href="https://github.com/BlockRunAI/ClawRouter">ClawRouter</a></b></td><td align="center">6,666</td><td>Dit inspireerde deduplicatie van aanvragen, een noodfallback zonder kosten, inplugbare Auto-Combo-strategieën en meertalige intentieclassificatie.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/lbjlaq/Antigravity-Manager">Antigravity-Manager</a></b></td><td align="center">33,173</td><td>De accountbewuste modelremapping, validatie van uitvoerbare paden en het gedrag van plannaamlabels vormden de basis voor de Antigravity-runtime van OmniRoute.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/jlcodes99/vscode-antigravity-cockpit">vscode-antigravity-cockpit</a></b></td><td align="center">4,852</td><td>De compacte indeling voor het aftellen tot het resetten van quota inspireerde de overeenkomstige weergave van providerlimieten in OmniRoute.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/iOfficeAI/AionUi">AionUi</a></b></td><td align="center">34,320</td><td>De ACP-integraties inspireerden de automatische detectie van geïnstalleerde CLI-agents door OmniRoute.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/steipete/CodexBar">CodexBar</a></b></td><td align="center">23,182</td><td>Identificeerde het quota-oppervlak van Grok Build; OmniRoute heeft vervolgens de live wire-indeling onafhankelijk geverifieerd en gecorrigeerd.</td></tr>
 </table>
 
-## 📄 Licentie
+## Licentie
 
 MIT-licentie - zie [LICENSE](LICENSE) voor meer informatie.
 
@@ -1834,9 +2275,9 @@ MIT-licentie - zie [LICENSE](LICENSE) voor meer informatie.
 
 <div align="center">
 
-**[⬆ Terug naar boven](#-omniroute)** · Gebouwd met ❤️ voor de open-source AI-community.
+**[⬆ Terug naar boven](#omniroute--the-free-ai-gateway)** · Gebouwd met ❤️ voor de open-source AI-community.
 
-<sub>Gemaakt door <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.55 · Node ≥22.22.2 · MIT-licentie · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Gemaakt door <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT-licentie · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
-<!-- GitHub-discussies ingeschakeld voor communityvragen en -antwoorden -->
+<!-- GitHub Discussions ingeschakeld voor community-vragen en -antwoorden -->
