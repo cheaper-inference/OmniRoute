@@ -36,7 +36,7 @@ export interface BankedResetAccountWindows {
 }
 
 function toWindowState(status: BankedResetQuotaWindowStatus | null): BankedResetWindowState | null {
-  if (!status) return null;
+  if (!status || (status as { windowExpired?: boolean }).windowExpired) return null;
   return { usedPercentage: status.usedPercentage, resetAt: status.resetAt };
 }
 
