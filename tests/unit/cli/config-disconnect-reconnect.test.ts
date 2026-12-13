@@ -363,7 +363,7 @@ test("reconnect returns to the configuration that was active at disconnect, not 
 });
 
 test(
-  "a backup timestamp ahead of the clock does not make the command wait for it",
+  "a backup stamped ahead of the clock neither delays the command nor hides the state saved at disconnect",
   { timeout: 10_000 },
   async () => {
     const home = useTempHome();
@@ -393,6 +393,9 @@ test(
 
     assert.equal(result.exitCode, 0);
     assert.ok(Date.now() - started < 5_000, `took ${Date.now() - started} ms`);
+    // The state saved at disconnect still sorts before the backup stamped in the future.
+    assert.equal((await run("reconnect", "claude")).exitCode, 0);
+    assert.equal(readJson(settingsPath).env.API_TIMEOUT_MS, "1");
   }
 );
 
@@ -452,6 +455,49 @@ test("Codex reconnect never copies back a key saved before OmniRoute was connect
   fs.rmSync(authPath);
 
   assert.equal((await run("disconnect", "codex")).exitCode, 0);
+  const back = await run("reconnect", "codex");
+
+  assert.equal(back.exitCode, 0);
+  assert.equal(back.result.missingKey, true);
+  assert.equal(fs.existsSync(authPath), false, "the user's own key is not sent to OmniRoute");
+});
+
+test("Codex reconnect never takes the user's own key from a desktop-mode backup", async () => {
+  const home = useTempHome();
+  const configPath = path.join(home, ".codex", "config.toml");
+  const authPath = path.join(home, ".codex", "auth.json");
+  fs.mkdirSync(path.dirname(configPath), { recursive: true });
+  const baseUrl = "http://localhost:20128/v1";
+  // Desktop mode keeps OmniRoute's key out of auth.json, which can hold the user's own key.
+  fs.writeFileSync(
+    configPath,
+    stringifyToml({
+      model: "gpt-5",
+      model_providers: {
+        omniroute: {
+          name: "OmniRoute",
+          base_url: baseUrl,
+          wire_api: "responses",
+          env_key: "OMNIROUTE_API_KEY",
+          model_catalog_url: `${baseUrl}/models?catalog=codex`,
+        },
+      },
+    })
+  );
+  fs.writeFileSync(authPath, JSON.stringify({ OPENAI_API_KEY: "sk-user-own" }, null, 2));
+  assert.equal((await run("disconnect", "codex")).exitCode, 0);
+  // Later Codex is connected in CLI mode, with no OmniRoute key in auth.json.
+  fs.writeFileSync(
+    configPath,
+    stringifyToml({
+      model: "cx/gpt-5.1-codex",
+      model_provider: "omniroute",
+      model_providers: { omniroute: CODEX_PROVIDER },
+    })
+  );
+  fs.rmSync(authPath);
+  assert.equal((await run("disconnect", "codex")).exitCode, 0);
+
   const back = await run("reconnect", "codex");
 
   assert.equal(back.exitCode, 0);

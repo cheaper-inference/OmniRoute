@@ -37,18 +37,26 @@ async function ensureBackupDir(toolId: string) {
 /**
  * Generate a backup filename with timestamp
  */
-function makeBackupName(originalPath: string) {
+function makeBackupName(originalPath: string, at: Date) {
   const ext = path.extname(originalPath);
   const base = path.basename(originalPath, ext);
-  const ts = new Date().toISOString().replace(/[:.]/g, "-");
+  const ts = at.toISOString().replace(/[:.]/g, "-");
   return `${base}_${ts}${ext}`;
 }
 
 /**
  * Create a backup of a file before modifying it.
  * Returns the backup path, or null if the source doesn't exist.
+ *
+ * `at` sets the backup's timestamp (its name and `createdAt`) and defaults to now.
+ * bin/cli/commands/config-connection.mjs passes one so a new backup still sorts first after
+ * the system clock was set back.
  */
-export async function createBackup(toolId: string, filePath: string) {
+export async function createBackup(
+  toolId: string,
+  filePath: string,
+  { at = new Date() }: { at?: Date } = {}
+) {
   try {
     await fs.access(filePath);
   } catch {
@@ -57,7 +65,7 @@ export async function createBackup(toolId: string, filePath: string) {
   }
 
   const dir = await ensureBackupDir(toolId);
-  const backupName = makeBackupName(filePath);
+  const backupName = makeBackupName(filePath, at);
   const backupPath = path.join(dir, backupName);
 
   await fs.copyFile(filePath, backupPath);
@@ -70,7 +78,7 @@ export async function createBackup(toolId: string, filePath: string) {
       originalPath: filePath,
       backupName,
       toolId,
-      createdAt: new Date().toISOString(),
+      createdAt: at.toISOString(),
     })
   );
 

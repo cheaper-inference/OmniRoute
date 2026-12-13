@@ -151,6 +151,8 @@ async function codexProfile() {
   return {
     id: "codex",
     label: "Codex",
+    // Desktop mode reads its key from OMNIROUTE_API_KEY; auth.json keeps the user's own key.
+    gatewayKeyInAuth: (config) => !isDesktop(config),
     files: [
       { name: "config", path: config, format: "toml" },
       { name: "auth", path: auth, format: "json", optional: true, mode: 0o600 },
@@ -224,18 +226,6 @@ async function loadFileBackups(backups, toolId, file) {
 // Backups that belong to one saved state are taken one right after the other; an auth.json
 // backup is matched to the config backup nearest in time, within this window.
 const PAIR_WINDOW_MS = 60_000;
-// Backup names carry a millisecond timestamp. A newest backup up to this far ahead of the
-// clock is waited out so two backups of one file never share a name; anything further ahead
-// means the clock was set back, and waiting for it could take hours.
-const MAX_CLOCK_WAIT_MS = 1_000;
-
-async function waitPastNewest(existing) {
-  const ahead = existing.length > 0 ? Date.parse(existing[0].createdAt) - Date.now() : -1;
-  if (ahead >= 0 && ahead < MAX_CLOCK_WAIT_MS) {
-    await new Promise((resolve) => setTimeout(resolve, ahead + 1));
-  }
-}
-
 /**
  * The kind of a saved file: for the main file, whether it is connected to OmniRoute; for
  * auth.json, whether it holds an API key. Repeated runs compare against the newest backup
@@ -263,14 +253,20 @@ async function backupState(backups, toolId, profile, docs, current, existing) {
     return newest?.raw !== current[file.name].raw;
   });
   if (!stale) return;
-  for (const file of files) {
-    await waitPastNewest(existing[file.name]);
-    await backups.createBackup(toolId, file.path);
-  }
+  // Backups sort by a millisecond timestamp that is also part of their name. The files of one
+  // state share one timestamp, at least one millisecond past every backup already there, so
+  // the state saved now sorts first even after the system clock was set back, and two backups
+  // of a file never share a name. Nothing waits for the clock.
+  const newest = Math.max(
+    0,
+    ...files.map((file) => Date.parse(existing[file.name][0]?.createdAt ?? "") || 0)
+  );
+  const at = new Date(Math.max(Date.now(), newest + 1));
+  for (const file of files) await backups.createBackup(toolId, file.path, { at });
 }
 
-/** True when the main-file backup taken together with `entry` was connected to OmniRoute. */
-function pairedWithConnected(entry, primaryEntries, isConnectedDoc) {
+/** True when `accepts` holds for the main-file backup taken together with `entry`. */
+function pairedWith(entry, primaryEntries, accepts) {
   const at = Date.parse(entry.createdAt);
   let nearest = null;
   let gap = Infinity;
@@ -281,7 +277,7 @@ function pairedWithConnected(entry, primaryEntries, isConnectedDoc) {
       nearest = candidate;
     }
   }
-  return nearest !== null && gap <= PAIR_WINDOW_MS && isConnectedDoc(nearest.doc);
+  return nearest !== null && gap <= PAIR_WINDOW_MS && accepts(nearest.doc);
 }
 
 /** Writes the other files first and the main file last; see the callers. */
@@ -460,6 +456,8 @@ async function reconnect({ toolId, profile, backups, current, docs }, opts) {
   const primaryBackups = existing[primary.name];
   const isConnectedDoc = (doc) => profile.isConnected({ ...docs, [primary.name]: doc });
   const snapshot = primaryBackups.find((entry) => isConnectedDoc(entry.doc));
+  // A connection whose gateway key lives in auth.json (Codex desktop mode keeps it elsewhere).
+  const keyInAuth = (doc) => isConnectedDoc(doc) && (profile.gatewayKeyInAuth?.(doc) ?? true);
   if (!snapshot) {
     fail(opts, t("config.reconnect.noSnapshot", { tool: profile.label, toolId }));
     return 1;
@@ -471,16 +469,16 @@ async function reconnect({ toolId, profile, backups, current, docs }, opts) {
   for (const file of profile.files) {
     const filePaths = paths[file.name] ?? [];
     if (filePaths.length === 0) continue;
-    // auth.json: only a key backed up together with a connected config is OmniRoute's. The
-    // dashboard Apply also backs up auth.json, but before connecting, when it can hold the
-    // user's own provider key.
+    // auth.json: only a key backed up together with a config connected through auth.json is
+    // OmniRoute's. The dashboard Apply backs up auth.json before connecting, and Codex desktop
+    // mode leaves auth.json alone: both copies can hold the user's own key.
     const source =
       file === primary
         ? snapshot
         : existing[file.name].find(
             (entry) =>
               profile.authSnapshotMatches?.(entry.doc) &&
-              pairedWithConnected(entry, primaryBackups, isConnectedDoc)
+              pairedWith(entry, primaryBackups, keyInAuth)
           );
     if (!source) {
       missingKey = true;
