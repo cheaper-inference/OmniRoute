@@ -21,7 +21,9 @@ const META_AI_HEISENBERG_DOC_ID = "954e9b193487fa4af750af87906e4313";
 // lifecycle, reuse, and idle eviction.
 
 export type AccessTokenResult =
-  { ok: true; token: string; updatedCookie?: string } | { ok: false; error: string };
+  | { ok: true; token: string; updatedCookie?: string }
+  // status is set only when the session itself is dead (Heisenberg answered 401).
+  | { ok: false; error: string; status?: number };
 
 const ACCESS_TOKEN_RE = /accessToken[\\"]+:\s*[\\"]+ecto1:([A-Za-z0-9_-]+)[\\"]+/;
 
@@ -56,6 +58,11 @@ async function fetchFreshAccessToken(
       body: JSON.stringify({ doc_id: META_AI_HEISENBERG_DOC_ID, variables: {} }),
       signal: signal ?? undefined,
     });
+
+    // An expired session cannot be saved by the browser; skip the launch and let the caller answer 401.
+    if (heisenbergResponse.status === 401) {
+      return { ok: false, error: "Meta AI rejected the session cookie (HTTP 401)", status: 401 };
+    }
 
     let updatedCookie: string | undefined;
     const setCookie = heisenbergResponse.headers.get("set-cookie") || "";

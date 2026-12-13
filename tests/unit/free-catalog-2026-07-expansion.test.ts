@@ -35,18 +35,41 @@ test("navy registers exactly one quota for all five rows", () => {
   );
 });
 
-test("ovhcloud and aihorde are keyless (no API key required)", () => {
-  for (const id of ["ovhcloud", "aihorde"]) {
-    const rows = byProvider(id);
-    assert.ok(rows.length > 0, `${id} must be in the free catalog`);
-    // https://oai.aihorde.net/v1/models (2026-12-02): the worker feed dropped the old IDs.
-    const live = rows.filter(({ freeType }) => freeType !== "discontinued");
-    assert.ok(live.length > 0, `${id} has live offers`);
-    assert.ok(
-      live.every((m) => m.freeType === "keyless"),
-      `${id} uses keyless access`
-    );
+test("OVHcloud retires all five free catalog rows after the anonymous limit changed", () => {
+  const rows = byProvider("ovhcloud");
+  assert.deepEqual(rows.map(({ modelId }) => modelId).sort(), [
+    "Mistral-Small-3.2-24B-Instruct-2506",
+    "Qwen2.5-VL-72B-Instruct",
+    "Qwen3.6-27B",
+    "gpt-oss-120b",
+    "gpt-oss-20b",
+  ]);
+  for (const row of rows) {
+    assert.equal(row.freeType, "discontinued", row.modelId);
   }
+});
+
+test("OVHcloud's fallback drops the coder model absent from discovery", () => {
+  assert.ok(!REGISTRY.ovhcloud.models.some(({ id }) => id === "Qwen2.5-Coder-32B-Instruct"));
+});
+
+const AI_HORDE_FALLBACK_MODELS = ["koboldcpp/Apertus-v1.5-8B", "koboldcpp/Llama-3.2-3B-Instruct"];
+
+test("AI Horde keeps the two selected worker models keyless and retires Qwen Flash Next", () => {
+  const rows = byProvider("aihorde");
+  const live = rows.filter(({ freeType }) => freeType !== "discontinued");
+  assert.deepEqual(live.map(({ modelId }) => modelId).sort(), AI_HORDE_FALLBACK_MODELS);
+  for (const row of live) {
+    assert.equal(row.freeType, "keyless", row.modelId);
+  }
+  assert.equal(
+    rows.find(({ modelId }) => modelId === "Qwen/Qwen3.8-Flash-Next")?.freeType,
+    "discontinued"
+  );
+});
+
+test("AI Horde's fallback contains the same two worker models as the active catalog", () => {
+  assert.deepEqual(REGISTRY.aihorde.models.map(({ id }) => id).sort(), AI_HORDE_FALLBACK_MODELS);
 });
 
 test("providers without a published TOKEN quota never inflate the headline", () => {

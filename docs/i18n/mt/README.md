@@ -1409,7 +1409,7 @@ Dak li nbena bih OmniRoute, kif iddikjarat f’[`package.json`](package.json) fu
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x minn 22.22.2, u 24.x sa 26.x). Bun 1.4.2 huwa ffissat biss biex iħaddem ftit skripts tal-bini u mogħdija ta’ kompatibbiltà bl-aħjar sforz; mhuwiex runtime appoġġjat</td></tr>
   <tr><td nowrap><b>Lingwa</b></td><td>TypeScript 6 għall-app u għall-magna tal-istreaming (<code>src/</code> u <code>open-sse/</code>); is-CLI <code>omniroute</code> f’<code>bin/</code> huwa JavaScript ta’ ES-module</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, bil-Kit tal-UI Keak CI inkluż fil-bejjiegħ (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Bażi tad-dejta</b></td><td>SQLite b’ġurnaling WAL permezz ta’ better-sqlite3, b’katina ta’ alternattivi għas-sewwieq — 178 modulu f’<code>src/lib/db/</code>, 269 migrazzjoni</td></tr>
+  <tr><td nowrap><b>Bażi tad-dejta</b></td><td>SQLite b’ġurnaling WAL permezz ta’ better-sqlite3, b’katina ta’ alternattivi għas-sewwieq — 178 modulu f’<code>src/lib/db/</code>, 271 migrazzjoni</td></tr>
   <tr><td nowrap><b>Memorja</b></td><td>Tiftix full-text SQLite FTS5 + embeddings vettorjali kkwantizzati għal int8 b’dekadenza ttajpjata; Qdrant mhux obbligatorju</td></tr>
   <tr><td nowrap><b>Skemi</b></td><td>Zod 4 — kuntratti tal-API u validazzjoni tal-input/output tal-għodod MCP</td></tr>
   <tr><td nowrap><b>Protokolli</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 għodda) + A2A v0.3 (JSON-RPC 2.0 + SSE) b’kompatibbiltà tal-klijent A2A v1.0</td></tr>
