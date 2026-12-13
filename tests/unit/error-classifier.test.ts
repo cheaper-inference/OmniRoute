@@ -125,6 +125,51 @@ test("classifyProviderError: API-key provider plain 403 is recoverable", () => {
   assert.equal(result, null);
 });
 
+test("classifyProviderError: 403 relay allowlist refusal with client_not_allowed => PROJECT_ROUTE_ERROR", () => {
+  // #22785: relay providers accept only official coding CLI clients. The refusal
+  // targets the CLIENT, not the key: FORBIDDEN would ban a healthy connection and
+  // the apikey 403 short-circuit (null) records nothing at all.
+  const body = {
+    error: {
+      code: "client_not_allowed",
+      message:
+        "本站仅支持最新版官方编程客户端使用（Codex、Claude Code、OpenCode 1.x/2.x、ZCode、DeepSeek Harness、Cursor、pi/omp、Kilo、Cline、Roo、Trae、GitHub Copilot、Grok CLI）。破坏缓存的客户端（Hermes、WorkBuddy、Minis、Qoder、伪装旧版）及脚本直连暂不支持",
+    },
+  };
+  const result = classifyProviderError(403, body, "openai-compatible");
+  assert.equal(result, PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR);
+});
+
+test("classifyProviderError: 403 relay official-client-only refusal (Chinese wording, no code) => PROJECT_ROUTE_ERROR", () => {
+  const body = {
+    error: {
+      message:
+        "本站 OpenAI 模型仅支持最新交互式官方编程客户端使用（Codex Desktop/TUI/VSCode、Codex CLI >=0.150、OpenCode 1.x/2.x、DeepSeek Harness、ZCode、pi/omp、Cursor、Kilo/Cline/Roo、Trae、GitHub Copilot、Grok CLI）。不支持 Claude Code 跨协议调用、旧版 Codex CLI (<0.150)、无头批处理（codex exec / Batch / SDK）及破坏缓存的客户端",
+    },
+  };
+  const result = classifyProviderError(403, body, "openai-compatible");
+  assert.equal(result, PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR);
+});
+
+test("classifyProviderError: 403 'official clients only' English wording => PROJECT_ROUTE_ERROR", () => {
+  const result = classifyProviderError(
+    403,
+    { error: { message: "This endpoint is available to official clients only." } },
+    "openai-compatible"
+  );
+  assert.equal(result, PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR);
+});
+
+test("classifyProviderError: plain auth 403 on an apikey provider stays recoverable (null)", () => {
+  // Must not turn a normal upstream auth 403 into a recorded project-route error.
+  const result = classifyProviderError(
+    403,
+    { error: { code: "invalid_api_key", message: "Invalid API key" } },
+    "openai-compatible"
+  );
+  assert.equal(result, null);
+});
+
 test("classifyProviderError: 403 with project string as plain string body => PROJECT_ROUTE_ERROR", () => {
   const body = JSON.stringify({
     error: { message: "API has not been used in project abc-xyz before" },

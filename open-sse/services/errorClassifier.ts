@@ -268,6 +268,24 @@ function isFreeTierClientRefusal(bodyStr: string): boolean {
   return FREE_TIER_REFUSAL_SIGNALS.some((signal) => lower.includes(signal));
 }
 
+// Relay/aggregator refusals aimed at the CLIENT identity, not the account: the
+// relay accepts only official coding CLI clients (Codex, Claude Code, …) and
+// rejects everything else, in English or Chinese. The key behind the request is
+// healthy and every sibling connection gets the same verdict, so neither
+// FORBIDDEN (permanent ban) nor the apikey-403 short-circuit (null, nothing
+// recorded) describes it. Literal, bounded fragments only. (#22785)
+const CLIENT_ALLOWLIST_REFUSAL_SIGNALS = [
+  "client_not_allowed",
+  "official client", // also matches "official clients"
+  "官方编程客户端",
+  "官方客户端",
+];
+
+function isClientAllowlistRefusal(bodyStr: string): boolean {
+  const lower = bodyStr.toLowerCase();
+  return CLIENT_ALLOWLIST_REFUSAL_SIGNALS.some((signal) => lower.includes(signal));
+}
+
 function isGeoBlockEligibleProvider(provider?: string | null): boolean {
   const p = (provider || "").toLowerCase();
   if (
@@ -684,6 +702,14 @@ export function classifyProviderError(
     // project-config 403 is handled above. Must precede the apikey short-circuit
     // below, which would otherwise drop this refusal as unclassified.
     if (isOpencodeFreeTierProvider(provider) && isFreeTierClientRefusal(bodyStr)) {
+      return PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR;
+    }
+
+    // #22785: relay providers that accept only official coding CLI clients refuse
+    // the CLIENT, not the credential. Record the refusal as PROJECT_ROUTE_ERROR
+    // (no ban, like the free-tier branch above) instead of dropping it through the
+    // apikey short-circuit below.
+    if (isClientAllowlistRefusal(bodyStr)) {
       return PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR;
     }
 

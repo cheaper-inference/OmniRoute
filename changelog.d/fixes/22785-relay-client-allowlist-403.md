@@ -1,0 +1,1 @@
+- **fix(sse):** Relay "official clients only" 403s classify as `project_route_error` instead of `null`, recording the refusal without banning a healthy connection ([#22785](https://github.com/cheaper-inference/OmniRoute/issues/22785))
