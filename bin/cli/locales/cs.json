@@ -186,6 +186,18 @@
       "provider": "Filtrovat podle ID poskytovatele",
       "check": "Zobrazit, zda je kvóta dostupná pro nový požadavek"
     },
+    "agy": {
+      "description": "Zobrazit kvótu pro lokálně přihlášený účet Antigravity CLI",
+      "json": "Napište odpověď na nativní kvótu jako JSON",
+      "error": {
+        "output": "Antigravitační použití podporuje text a JSON. Použijte --output json pro JSON.",
+        "timeout_value": "Antigravitační použití vyžaduje kladné --timeout v milisekundách.",
+        "not_found": "Antigravitační CLI (agy) nebyl nalezen na PATH. Nainstalujte jej na https://antigravity.google/docs/cli/tutorial",
+        "timeout": "Vypršel časový limit vyhledávání antigravitační kvóty.",
+        "execution": "Nelze spustit agy použití. {message}",
+        "signal": "agy použití bylo přerušeno {signal}."
+      }
+    },
     "logs": {
       "description": "Zobrazit protokoly volání požadavků",
       "limit": "Počet položek protokolu k vrácení (výchozí: 100)",
@@ -1225,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "Napište konfiguraci, i když OmniRoute běží v kontejneru a cíl není připojen z hostitele",
+      "unknownTool": "Neznámý nástroj: {tool}. Podporováno: {tools}.",
+      "unreadable": "Nelze přečíst {path}: {reason}. Nic se nezměnilo. Opravte soubor nebo jej upravte ručně.",
+      "failed": "Nelze aktualizovat konfiguraci klienta: {reason}"
+    },
     "contexts": {
       "description": "Spravovat kontexty/profily serveru (přidat, použít, vypsat, zobrazit, odebrat, přejmenovat, exportovat, importovat)"
+    },
+    "disconnect": {
+      "description": "Nasměrujte klienta zpět na jeho vlastního poskytovatele bez spuštění OmniRoute (Claude Code, Codex)",
+      "alreadyDisconnected": "{tool} není připojen k OmniRoute. Není co měnit.",
+      "done": "Odpojeno {tool} od OmniRoute. Aktualizováno: {files}",
+      "noBaseline": "Nebyla nalezena žádná záloha z doby před OmniRoute, takže nastavení OmniRoute byla spíše odstraněna než obnovena.",
+      "direct": "{tool} nyní přímo používá váš vlastní přihlašovací nebo poskytovatelský klíč. Jeho požadavky přeskakují rozpočty, klíčové zásady a protokoly požadavků OmniRoute a jsou účtovány na váš účet poskytovatele.",
+      "reconnectHint": "Pro přepnutí zpět spusťte: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "Spravovat jazyk zobrazení CLI",
@@ -1240,6 +1266,14 @@
       "unknown": "Neznámý kód jazyka: {code}. Dostupné kódy zobrazíte spuštěním příkazu 'omniroute config lang list'.",
       "alreadySet": "Jazyk je již nastaven na {code}.",
       "envHint": "Tip: v prostředí můžete také nastavit OMNIROUTE_LANG={code}."
+    },
+    "reconnect": {
+      "description": "Nasměrujte klienta zpět na OmniRoute s nastavením uloženým, když byl připojen (funguje se zastaveným OmniRoute )",
+      "alreadyConnected": "{tool} je již připojen k OmniRoute. Není co měnit.",
+      "noSnapshot": "Nebyla nalezena žádná záloha {tool} připojeného k OmniRoute. Připojte jej znovu z řídicího panelu (CLI Code) nebo pomocí: omniroute config set {toolId}",
+      "done": "Znovu připojeno {tool} k OmniRoute s nastavením uloženým na {createdAt}. Aktualizováno: {files}",
+      "missingKey": "Pro {tool} nebyl nalezen žádný uložený klíč OmniRoute. Před použitím nastavte OPENAI_API_KEY na klíč OmniRoute API.",
+      "startHint": "Před použitím klienta spusťte OmniRoute : jeho požadavky selžou, dokud nebude brána dosažitelná."
     }
   },
   "completion": {
@@ -1287,7 +1321,15 @@
     "repair": "Přeinstalovat nativní závislosti v adresáři běhového prostředí",
     "repair_force": "Vynutit přeinstalaci, i když jsou platné",
     "clean": "Odstranit adresář běhového prostředí (uvolní místo na disku)",
-    "clean_yes": "Přeskočit potvrzení"
+    "clean_yes": "Přeskočit potvrzení",
+    "agy": {
+      "description": "Aktualizujte nainstalovaný Antigravity CLI pomocí jeho oficiálního aktualizačního programu",
+      "error": {
+        "not_found": "Antigravitační CLI (agy) nebyl nalezen na PATH. Nejprve jej nainstalujte: https://antigravity.google/docs/cli/tutorial",
+        "execution": "Nelze spustit aktualizaci agy: {message}",
+        "signal": "agy aktualizace byla přerušena {signal}."
+      }
+    }
   },
   "repl": {
     "description": "Interaktivní vícekolový REPL s LLM",
