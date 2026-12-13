@@ -240,7 +240,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-The `handlerCode` string is a **handler name lookup** — not executable code. The executor maps it via `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Marketplace installs store the SKILL.md text in this field as documentation and route execution through model-generated tool calls. Arbitrary user-supplied source is not eval'd.
+The `handlerCode` string is a **handler name lookup** — not executable code. The executor maps it via `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`). Marketplace installs store the `SKILL.md` text in this field instead: when the model calls such a tool, OmniRoute returns that text as the tool result, up to 32,000 characters and with a notice when it was truncated. Arbitrary user-supplied source is not eval'd, and no code from a marketplace is executed.
 
 ---
 

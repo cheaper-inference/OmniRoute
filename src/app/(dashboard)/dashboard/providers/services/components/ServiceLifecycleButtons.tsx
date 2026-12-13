@@ -3,6 +3,9 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/shared/components";
+import { LocalOnlyNotice } from "@/shared/components/LocalOnlyNotice";
+import { useLocalOnlyBlocked } from "@/shared/hooks/useLocalOnlyAccess";
+import { detectLocalOnlyRejection } from "@/shared/utils/localOnlyAccess";
 import { useServiceStatus } from "../hooks/useServiceStatus";
 
 interface ServiceLifecycleButtonsProps {
@@ -11,11 +14,18 @@ interface ServiceLifecycleButtonsProps {
 
 type Action = "start" | "stop" | "restart" | "update" | "install";
 
+/** The registered dashboard path for lifecycle actions, which all share the same guard. */
+export function serviceLifecyclePath(name: string): string {
+  return `/api/services/${name}/install`;
+}
+
 export function ServiceLifecycleButtons({ name }: ServiceLifecycleButtonsProps) {
   const t = useTranslations("embeddedServices");
   const { data, mutate } = useServiceStatus(name);
   const [pending, setPending] = useState<Action | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const lifecyclePath = serviceLifecyclePath(name);
+  const lifecycleLocalOnly = useLocalOnlyBlocked(lifecyclePath);
 
   const running = data?.state === "running";
   const starting = data?.state === "starting";
@@ -31,6 +41,7 @@ export function ServiceLifecycleButtons({ name }: ServiceLifecycleButtonsProps) 
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({}),
       });
+      if (await detectLocalOnlyRejection(res, lifecyclePath)) return;
       if (!res.ok) {
         const payload = (await res.json().catch(() => null)) as {
           error?: { message?: string };
@@ -44,6 +55,8 @@ export function ServiceLifecycleButtons({ name }: ServiceLifecycleButtonsProps) 
       setPending(null);
     }
   }
+
+  if (lifecycleLocalOnly) return <LocalOnlyNotice />;
 
   if (notInstalled) {
     return <LifecycleButtonGroup error={error} />;

@@ -1408,7 +1408,7 @@ Tecnologie con cui è costruito OmniRoute, come dichiarato in [`package.json`](p
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x dalla versione 22.22.2 e 24.x fino alla 26.x). Bun 1.4.2 è fissato solo per eseguire alcuni script di build e un percorso di compatibilità best-effort; non è un runtime supportato</td></tr>
   <tr><td nowrap><b>Linguaggio</b></td><td>TypeScript 6 per l'app e il motore di streaming (<code>src/</code> e <code>open-sse/</code>); la CLI <code>omniroute</code> in <code>bin/</code> è JavaScript con moduli ES</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, con il Keak CI UI Kit incluso nel repository (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>SQLite con journaling WAL tramite better-sqlite3, con una catena di fallback dei driver — 178 moduli in <code>src/lib/db/</code>, 269 migrazioni</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>SQLite con journaling WAL tramite better-sqlite3, con una catena di fallback dei driver — 178 moduli in <code>src/lib/db/</code>, 271 migrazioni</td></tr>
   <tr><td nowrap><b>Memoria</b></td><td>Ricerca full-text SQLite FTS5 + embedding vettoriali quantizzati int8 con decadimento tipizzato; Qdrant opzionale</td></tr>
   <tr><td nowrap><b>Schemi</b></td><td>Zod 4 — contratti API e validazione dell'input/output degli strumenti MCP</td></tr>
   <tr><td nowrap><b>Protocolli</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 strumenti) + A2A v0.3 (JSON-RPC 2.0 + SSE) con compatibilità client A2A v1.0</td></tr>
