@@ -10,6 +10,11 @@ import { extractUsage } from "../../utils/usageTracking.ts";
 import { parseSSEToClaudeResponse } from "../sseParser.ts";
 import { recordStreamingUsageStats } from "./streamingUsageStats.ts";
 import type { MediaDispatch } from "./nativeMedia.ts";
+import {
+  initialOutcome,
+  observeMediaEvent,
+  observeDiagnosticReceipt,
+} from "./nativeMediaOutcome.ts";
 import { upstreamFailure } from "./nativeMediaContract.ts";
 
 const encoder = new TextEncoder();
@@ -44,11 +49,14 @@ function createAccounting(ctx: MediaDispatch, startTime: number, wire: unknown) 
     observe(event: MediaEvent) {
       if (ttft === undefined && event.type.endsWith(".delta")) ttft = Date.now() - startTime;
       usage = readMediaUsage(event) ?? usage;
+      if (usage && ctx.route.delivery) ctx.route.delivery.outcome.usage = "reported";
       tier = resolveReportedServiceTier(provider, event) ?? tier;
     },
     async finish(status: number, toolIds: string[] = []) {
       if (finished) return;
       finished = true;
+      const outcome = ctx.route.delivery?.outcome;
+      if (outcome?.response === "unknown") outcome.response = "interrupted";
       try {
         recordStreamingUsageStats(usage, {
           provider,
@@ -121,11 +129,21 @@ async function* translateEvents(
   const source = FORMATS.CLAUDE;
   const state = { ...initState(source), model, toolNameMap, provider };
   const toolIds: string[] = [];
+  const outcome =
+    ctx.route.delivery?.outcome ??
+    initialOutcome(ctx.parts.some((part) => part.type === "input_video_reference"));
   try {
-    for await (const event of readEvents(body, ctx.signal)) {
-      accounting.observe(event);
+    for await (const raw of readEvents(body, ctx.signal)) {
+      accounting.observe(raw);
+      observeDiagnosticReceipt(ctx.route, raw);
+      const event = observeMediaEvent(outcome, raw);
+      if (!event) continue;
       const completed = terminal(event);
-      if (event.type.startsWith("response.video_read")) continue;
+      if (outcome.hostedRead === "failed") {
+        // Keep reading for usage, but never translate a failed read into a success stop.
+        if (completed) throw upstreamFailure();
+        continue;
+      }
       for (const frame of translateResponse(FORMATS.OPENAI_RESPONSES, source, event, state)) {
         inspectFrame(frame, completed, toolIds);
         yield encoder.encode(formatSSE(frame, source));

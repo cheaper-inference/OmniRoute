@@ -14,7 +14,11 @@ import {
   type NativePart,
 } from "@omniroute/open-sse/handlers/chatCore/nativeMedia.ts";
 import * as log from "@/sse/utils/logger";
+import { checkedTransport } from "@omniroute/open-sse/handlers/chatCore/nativeMediaTransport.ts";
+import { MediaEvidence, type DiagnosticApproval } from "./evidence";
+import { MediaAdmission, type CheckInput, type Decision } from "./admission";
 import { requireMain, type MediaIntent } from "./intent";
+import { MediaLifetime } from "./lifetime";
 import { stageOriginal, originalBytes, verifyDuplicate } from "./staging";
 
 type SelectionInput = {
@@ -23,6 +27,7 @@ type SelectionInput = {
   promptId: string;
   question: string;
   files: MediaFile[];
+  decision: Decision;
 };
 type ResolveRoute = (request: Request, model: string, pinned?: string) => Promise<NativeRoute>;
 type Selection = {
@@ -35,12 +40,12 @@ type Selection = {
   model: string;
   files: MediaFile[];
   handles: Map<number, FileHandle>;
-  expiresAt: number;
-  timer: NodeJS.Timeout;
+  lifetime: MediaLifetime;
   verdict: ReturnType<typeof checkMediaRoute>;
   target: NativeRoute["target"];
   abort: AbortController;
-  phase: "open" | "writing" | "sealed" | "active" | "continuation";
+  phase: "open" | "writing" | "sealing" | "sealed" | "active" | "continuation";
+  pin: string | null;
   parts: NativePart[];
   deletions: Array<() => Promise<void>>;
   toolIds: string[];
@@ -60,7 +65,24 @@ export class MediaGateway {
   // Keep only a bounded hash of the turn identity after dispatch. Duplicate
   // hooks cannot repeat an inference whose outcome is uncertain.
   private readonly dispatched = new Map<string, number>();
+  private readonly admission = new MediaAdmission();
+  private readonly evidence = new MediaEvidence();
+
+  async diagnose(owner: string, request: Request, model: string, approval: DiagnosticApproval) {
+    return this.evidence.diagnose(owner, request.signal, approval, () =>
+      this.resolve(request, model)
+    );
+  }
+
+  private async current(owner: string, request: Request, input: CheckInput, pin?: string) {
+    const raw = await this.resolve(request, input.model, pin);
+    return this.evidence.resolve(owner, raw, input.files);
+  }
   constructor(readonly resolve: ResolveRoute) {}
+
+  async check(owner: string, request: Request, input: CheckInput) {
+    return this.admission.check(owner, request, input, await this.current(owner, request, input));
+  }
 
   private checkReplay(key: string) {
     const now = Date.now();
@@ -72,10 +94,11 @@ export class MediaGateway {
   }
   async prepare(owner: string, request: Request, input: SelectionInput) {
     const { model, sessionId, promptId, files } = input;
-    const route = await this.resolve(request, model);
+    const route = await this.current(owner, request, input);
     const key = sha(JSON.stringify([owner, sessionId, promptId]));
     this.checkReplay(key);
     const verdict = checkMediaRoute(route, files);
+    this.admission.verify({ owner, request, input, route, verdict }, input.decision);
     const questionHash = sha(input.question);
     request.signal.throwIfAborted();
     let reserved = 0;
@@ -85,6 +108,7 @@ export class MediaGateway {
         continue;
       if (!["open", "sealed"].includes(entry.phase)) missing();
       if (
+        entry.pin !== request.headers.get("x-omniroute-connection") ||
         entry.model !== model ||
         questionHash !== entry.questionHash ||
         !isDeepStrictEqual(files, entry.files) ||
@@ -92,7 +116,7 @@ export class MediaGateway {
         !isDeepStrictEqual(route.target, entry.target)
       )
         integrity();
-      return { selectionId: entry.id, expiresAt: entry.expiresAt, ...verdict };
+      return { selectionId: entry.id, expiresAt: entry.lifetime.expiresAt, ...verdict };
     }
     if (
       this.entries.size >= 64 ||
@@ -100,9 +124,8 @@ export class MediaGateway {
     )
       throw new MediaError("unavailable", "Temporary media storage is full. Retry later.", 507);
     const id = randomUUID();
-    const expiresAt = Date.now() + TTL;
-    const timer = setTimeout(() => void this.release(owner, id), TTL);
-    timer.unref();
+    const lifetime = new MediaLifetime(() => void this.release(owner, id));
+    const expiresAt = lifetime.expiresAt;
     const entry: Selection = {
       id,
       owner,
@@ -111,12 +134,12 @@ export class MediaGateway {
       promptId,
       questionHash,
       correlationId: randomUUID(),
-      expiresAt,
-      timer,
+      lifetime,
       files: structuredClone(files),
       target: structuredClone(route.target),
       verdict: structuredClone(verdict),
       handles: new Map(),
+      pin: request.headers.get("x-omniroute-connection"),
       phase: "open",
       abort: new AbortController(),
       parts: [],
@@ -133,12 +156,19 @@ export class MediaGateway {
 
   private get(owner: string, id: string) {
     const entry = this.entries.get(id);
-    if (!entry || entry.owner !== owner || Date.now() >= entry.expiresAt) missing();
+    if (!entry || entry.owner !== owner || Date.now() >= entry.lifetime.expiresAt) missing();
     return entry;
   }
 
   private async verify(entry: Selection, request: Request) {
-    const route = await this.resolve(request, entry.model, entry.target.connectionId);
+    if (entry.pin !== request.headers.get("x-omniroute-connection")) integrity();
+    request.signal.throwIfAborted();
+    const route = this.evidence.resolve(
+      entry.owner,
+      await this.resolve(request, entry.model, entry.target.connectionId),
+      entry.files
+    );
+    request.signal.throwIfAborted();
     const verdict = checkMediaRoute(route, entry.files);
     if (
       !isDeepStrictEqual(entry.target, route.target) ||
@@ -156,6 +186,7 @@ export class MediaGateway {
     const previous = entry.phase;
     const duplicate = entry.handles.has(index);
     entry.phase = "writing";
+    entry.lifetime.enter("staging");
     const signal = AbortSignal.any([
       entry.abort.signal,
       request.signal,
@@ -196,27 +227,37 @@ export class MediaGateway {
     }
   }
 
-  async commit(owner: string, id: string) {
+  async commit(owner: string, id: string, request: Request) {
     const entry = this.get(owner, id);
-    if (entry.phase === "sealed") return;
-    if (entry.phase !== "open") missing();
-    if (entry.handles.size !== entry.files.length) {
+    if (entry.phase !== "open" && entry.phase !== "sealed") missing();
+    entry.phase = "sealing";
+    try {
+      if (entry.handles.size !== entry.files.length) missing();
+      await this.verify(entry, request);
+      entry.phase = "sealed";
+      entry.lifetime.enter("staging");
+    } catch (error) {
       await this.release(owner, id);
-      missing();
+      throw error;
     }
-    entry.phase = "sealed";
   }
 
   async release(owner: string, id: string) {
     const entry = this.entries.get(id);
     if (!entry || entry.owner !== owner) return;
     this.entries.delete(id);
-    clearTimeout(entry.timer);
     entry.abort.abort();
     const results = await Promise.allSettled([
       ...Array.from(entry.handles.values(), (handle) => handle.close()),
       ...entry.deletions.map((fn) => fn()),
     ]);
+    try {
+      entry.lifetime.close();
+    } catch {
+      log.warn("NATIVE_MEDIA", "Could not release desktop activity", {
+        correlationId: entry.correlationId,
+      });
+    }
     if (results.some((r) => r.status === "rejected"))
       log.warn("NATIVE_MEDIA", "Temporary object cleanup failed", {
         correlationId: entry.correlationId,
@@ -234,7 +275,13 @@ export class MediaGateway {
       entry.phase !== (intent.continuation ? "continuation" : "sealed")
     )
       missing();
+    if (
+      intent.continuation &&
+      !isDeepStrictEqual([...(intent.toolIds ?? [])].sort(), [...entry.toolIds].sort())
+    )
+      missing();
     entry.phase = "active";
+    entry.lifetime.enter("active");
     const release = () => this.release(owner, entry.id);
     let started = false;
     try {
@@ -250,7 +297,10 @@ export class MediaGateway {
         if (started) missing();
         started = true;
         try {
-          const route = await this.verify(entry, request);
+          const selected = await this.verify(entry, request);
+          const route = checkedTransport(selected, entry.files, async () => {
+            await this.verify(entry, request);
+          });
           const abort = AbortSignal.any([signal, request.signal, entry.abort.signal]);
           abort.throwIfAborted();
           return await dispatchMedia({
@@ -278,9 +328,14 @@ export class MediaGateway {
               entry.deletions.push(remove);
             },
             finish: async (ids) => {
+              log.info("NATIVE_MEDIA", "Original media outcome", {
+                correlationId: entry.correlationId,
+                ...route.delivery?.outcome,
+              });
               if (!ids.length || abort.aborted) return release();
               entry.toolIds = ids;
               entry.phase = "continuation";
+              entry.lifetime.enter("continuation");
             },
           });
         } catch (error) {

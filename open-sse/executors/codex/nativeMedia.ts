@@ -20,6 +20,11 @@ const filesContract = z.strictObject({
     .string()
     .max(180)
     .regex(/^\/backend-api\/codex\/(?:[a-z0-9_-]{1,150}\/){0,76}files$/),
+  deletePath: z
+    .string()
+    .max(190)
+    .regex(/^\/backend-api\/codex\/(?:[a-z0-9_-]{1,150}\/){0,76}files\/\{id\}$/)
+    .optional(),
   types: z
     .array(z.enum(["audio/mpeg", "video/mp4"]))
     .min(1)
@@ -40,16 +45,22 @@ export function registeredFiles(target: MediaTarget, config?: string) {
   }
 }
 
+type CleanupLog = {
+  ensure(): void;
+  remember(id: string): void;
+  settle(id: string, removed: boolean): void;
+};
 type Send = (operation: string, options: RequestInit) => Promise<Response>;
 export function codexMediaTransport(
   target: MediaTarget,
   files: ReturnType<typeof registeredFiles>,
-  send: Send
+  send: Send,
+  cleanup?: CleanupLog
 ): NativeRoute {
   const owned = new Set<string>();
   return {
     target,
-    operations: mediaOperations(files),
+    operations: mediaOperations(),
     connector: {
       async upload(file, bytes, signal) {
         if (!files?.types.includes(file.mime))
@@ -58,6 +69,7 @@ export function codexMediaTransport(
             "The selected Codex connection has no original file upload operation.",
             422
           );
+        if (files.deletePath) cleanup?.ensure();
         const init = multipart(file, bytes, signal);
         const response = await send(files.path, init);
         if (!response.ok) {
@@ -68,6 +80,14 @@ export function codexMediaTransport(
         const { id } = z.object({ id: z.string().regex(/^[A-Za-z0-9_-]{1,180}$/) }).parse(payload);
         if (owned.has(id)) integrity();
         owned.add(id);
+        if (files.deletePath && cleanup) {
+          try {
+            cleanup.remember(id);
+          } catch (error) {
+            await remove(id, AbortSignal.timeout(5000));
+            throw error;
+          }
+        }
         const metadata = z.object({ bytes: z.number().int().optional() }).safeParse(payload);
         if (
           !metadata.success ||
@@ -76,9 +96,14 @@ export function codexMediaTransport(
           await remove(id, AbortSignal.timeout(5000));
           integrity();
         }
-        return { id, connectionId: target.connectionId, mime: file.mime };
+        return {
+          id,
+          connectionId: target.connectionId,
+          mime: file.mime,
+          bytes: metadata.data.bytes,
+        };
       },
-      remove,
+      remove: files?.deletePath ? remove : undefined,
       send: (serialized, signal) =>
         send("responses", {
           method: "POST",
@@ -90,29 +115,37 @@ export function codexMediaTransport(
     },
   };
   async function remove(id: string, signal: AbortSignal) {
-    if (!files || !owned.has(id)) return;
-    const path = files.path + "/" + id;
-    for (let attempt = 0; attempt < 3; attempt++) {
-      signal.throwIfAborted();
-      let result: Response;
-      try {
-        result = await send(path, {
-          method: "DELETE",
-          signal,
-          redirect: "error",
-          headers: { accept: "application/json" },
-        });
-      } catch (error) {
-        if (attempt === 2 || signal.aborted || error instanceof MediaError) throw error;
-        continue;
+    if (!files?.deletePath || !owned.delete(id)) return;
+    const path = files.deletePath.replace("{id}", id);
+    let removed = false;
+    try {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        signal.throwIfAborted();
+        let result: Response;
+        try {
+          result = await send(path, {
+            method: "DELETE",
+            signal,
+            redirect: "error",
+            headers: { accept: "application/json" },
+          });
+        } catch (error) {
+          if (attempt === 2 || signal.aborted || error instanceof MediaError) throw error;
+          continue;
+        }
+        await result.body?.cancel().catch(() => undefined);
+        if (result.ok || result.status === 404) {
+          removed = true;
+          return;
+        }
+        if (
+          attempt === 2 ||
+          (result.status < 500 && result.status !== 408 && result.status !== 429)
+        )
+          throw upstreamFailure(result.status);
       }
-      await result.body?.cancel().catch(() => undefined);
-      if (result.ok || result.status === 404) {
-        owned.delete(id);
-        return;
-      }
-      if (attempt === 2 || (result.status < 500 && result.status !== 408 && result.status !== 429))
-        throw upstreamFailure(result.status);
+    } finally {
+      cleanup?.settle(id, removed);
     }
   }
 }
@@ -164,12 +197,13 @@ function multipart(
   return init;
 }
 
-function mediaOperations(files: ReturnType<typeof registeredFiles>): NativeRoute["operations"] {
+// Registration makes the transport addressable. A diagnostic must establish each operation.
+function mediaOperations(): NativeRoute["operations"] {
   return {
-    inlineAudio: "available",
-    audioFile: files?.types.includes("audio/mpeg") ? "available" : "unverified",
-    videoUpload: files?.types.includes("video/mp4") ? "available" : "unverified",
-    hostedVideo: "available",
-    mixed: "available",
+    inlineAudio: "unverified",
+    audioFile: "unverified",
+    videoUpload: "unverified",
+    hostedVideo: "unverified",
+    mixed: "unverified",
   };
 }

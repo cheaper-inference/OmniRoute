@@ -1363,7 +1363,7 @@
     "action": "Manage /omni-media on one existing profile (enable, status or remove)",
     "profile": "Existing Claude Code profile for --media",
     "usage": "Use omniroute setup-claude --media enable|status|remove --profile <name>.",
-    "enabled": "The /omni-media client is installed. Selecting files allows an upload attempt on available routes.",
+    "enabled": "The /omni-media client is installed. Only verified operations can send files.",
     "disabled": "The /omni-media client is disabled for this profile.",
     "preview": "Dry run. The current profile is unchanged.",
     "position": "File {position}.",

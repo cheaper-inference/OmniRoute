@@ -144,6 +144,7 @@ async function fixture(t: TestContext) {
     limits: { ...limits },
     operations: { ...operations },
     selectionId,
+    decision: { version: 1, token: "x".repeat(43), validUntil: Date.now() + 30000 },
     expiresAt: Date.now() + 60000,
   };
   async function gateway(input: URL | string, init: RequestInit) {
@@ -174,6 +175,7 @@ test("one authenticated selection carries the original ordered files, without ex
   assert.deepEqual(f.uploads, [f.audio, f.video]);
   assert.deepEqual(f.messages[1], {
     action: "prepare",
+    decision: f.config.decision,
     sessionId: f.event.session_id,
     promptId: f.event.prompt_id,
     model,
@@ -298,35 +300,53 @@ test("an HTTP peer can acknowledge the last byte before undici requests another 
   assert.equal(f.requests.at(-1), "commit");
 });
 
-test("available operations allow an explicit attempt, keeping missing operations closed", async (t) => {
+test("an available or unverified operation never opens a user file", async (t) => {
   const { stageTurn } = await import("../../../bin/cli/claude-media/stage.ts");
+  const { default: fs } = await import("node:fs/promises");
+  const { syncBuiltinESMExports } = await import("node:module");
+  const opened = t.mock.method(fs, "open");
+  syncBuiltinESMExports();
+  t.after(() => {
+    opened.mock.restore();
+    syncBuiltinESMExports();
+  });
   for (const result of ["available", "unsupported", "unverified"]) {
     const f = await fixture(t);
-    f.config.operations = {
-      inlineAudio: "unverified",
-      audioFile: "available",
-      videoUpload: "available",
-      hostedVideo: result,
-      mixed: "available",
-    };
-    const attempt = stageTurn(f.event, { url, token, model, request: f.gateway });
-    if (result === "available") {
-      await attempt;
-      assert.deepEqual(f.uploads, [f.audio, f.video]);
-      assert.equal(f.requests.at(-1), "commit");
-    } else {
-      await assert.rejects(attempt, { reason: "native_media_" + result });
-      assert.deepEqual(f.requests, ["check"]);
-    }
+    f.config.operations.hostedVideo = result;
+    await assert.rejects(stageTurn(f.event, { url, token, model, request: f.gateway }), {
+      reason: result === "unsupported" ? "native_media_unsupported" : "native_media_unverified",
+    });
+    assert.deepEqual(f.requests, ["check"]);
+    assert.equal(opened.mock.callCount(), 0);
+    assert.equal(f.uploads.length, 0);
   }
 });
 
-test("the inline ceiling includes the data URL prefix and is skipped for an available file route", async (t) => {
+test("an explicit profile pin reaches every POST and PUT and no unrelated custom headers leak", async (t) => {
+  const { stageTurn } = await import("../../../bin/cli/claude-media/stage.ts");
+  const f = await fixture(t);
+  const opts = {
+    url,
+    token,
+    model,
+    customHeaders: "example: private\r\nX-OmniRoute-Connection: B",
+    request: async (input: string, init: RequestInit) => {
+      const sent = new Headers(init.headers);
+      assert.equal(sent.get("x-omniroute-connection"), "B");
+      assert.equal(sent.has("example"), false);
+      return f.gateway(input, init);
+    },
+  };
+  await stageTurn(f.event, opts);
+  assert.deepEqual(f.requests, ["check", "prepare", "upload", "upload", "commit"]);
+});
+
+test("the inline ceiling includes the data URL prefix and is skipped only for a verified file route", async (t) => {
   const { stageTurn } = await import("../../../bin/cli/claude-media/stage.ts");
   for (const result of ["exact", "one-over", "file"]) {
     const f = await fixture(t);
-    f.config.operations.inlineAudio = "available";
-    f.config.operations.audioFile = result === "file" ? "available" : "unverified";
+    f.config.operations.inlineAudio = "verified";
+    f.config.operations.audioFile = result === "file" ? "verified" : "available";
     f.config.limits.maxEncodedBytes =
       Buffer.byteLength("data:audio/mpeg;base64," + f.audio.toString("base64")) -
       (result === "exact" ? 0 : 1);
@@ -378,4 +398,42 @@ test("a shared auto-sync caller cannot start a media probe or enable a profile",
     /native_media_client_incompatible/
   );
   assert.equal(await readFile(entry.filePath, "utf8"), before);
+});
+
+test("missing, expired or ambiguous preflight evidence cannot open the originals", async (t) => {
+  const { stageTurn } = await import("../../../bin/cli/claude-media/stage.ts");
+  const { default: fs } = await import("node:fs/promises");
+  const { syncBuiltinESMExports } = await import("node:module");
+  const opened = t.mock.method(fs, "open");
+  syncBuiltinESMExports();
+  t.after(() => {
+    opened.mock.restore();
+    syncBuiltinESMExports();
+  });
+  for (const failure of ["missing", "expired", "ambiguous", "mixed", "cancelled"]) {
+    const f = await fixture(t);
+    const cancelled = new AbortController();
+    const request = async (input: string, init: RequestInit) => {
+      const response = await f.gateway(input, init);
+      if (failure === "cancelled") cancelled.abort();
+      if (failure === "missing") return Response.json({ limits, operations });
+      return response;
+    };
+    if (failure === "expired") f.config.decision.validUntil = Date.now() - 1;
+    if (failure === "mixed") f.config.operations.mixed = "available";
+    await assert.rejects(
+      stageTurn(f.event, {
+        url,
+        token,
+        model,
+        request,
+        signal: cancelled.signal,
+        customHeaders:
+          failure === "ambiguous" ? "x-omniroute-connection: B\nx-omniroute-connection: A" : "",
+      })
+    );
+    assert.equal(opened.mock.callCount(), 0);
+    assert.equal(f.uploads.length, 0);
+    assert.ok(f.requests.length <= 1);
+  }
 });

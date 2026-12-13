@@ -56,6 +56,11 @@ const mime = z.enum(["audio/mpeg", "video/mp4"]);
 const positive = z.number().int().positive();
 const verdict = z.enum(["available", "verified", "unverified", "unsupported"]);
 export const receipt = z.object({ selectionId: z.uuidv4() });
+export const decision = z.strictObject({
+  version: z.literal(1),
+  token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+  validUntil: positive,
+});
 export const capabilities = z.object({
   operations: z.object({
     inlineAudio: verdict,
@@ -73,6 +78,7 @@ export const capabilities = z.object({
     mimeTypes: z.array(mime).nonempty(),
   }),
 });
+export const checked = capabilities.extend({ decision });
 export const prepared = capabilities.extend({ selectionId: z.uuidv4(), expiresAt: positive });
 export type Limits = z.infer<typeof capabilities>["limits"];
 export type Descriptor = { size: number; mime: z.infer<typeof mime> };
@@ -114,11 +120,6 @@ export const localLimits: Limits = {
 
 type Operations = z.infer<typeof capabilities>["operations"];
 
-function eligible(status: string) {
-  return status === "available" || status === "verified";
-}
-
-// Prefer a provider-issued file over inline data whenever either can be attempted.
 function checkOperations(
   operations: Operations,
   file: Descriptor,
@@ -127,16 +128,22 @@ function checkOperations(
   limits: Limits
 ) {
   const { audioFile, inlineAudio, videoUpload, hostedVideo } = operations;
-  const needsInline = file.mime === "audio/mpeg" && !eligible(audioFile);
+  const useInline = audioFile !== "verified";
   const audio =
-    needsInline && (eligible(inlineAudio) || audioFile === "unsupported") ? inlineAudio : audioFile;
+    !useInline || inlineAudio === "verified"
+      ? "verified"
+      : audioFile === "unsupported" && inlineAudio === "unsupported"
+        ? "unsupported"
+        : "unverified";
   const required = file.mime === "video/mp4" ? [videoUpload, hostedVideo] : [audio];
   if (mixed) required.push(operations.mixed);
   if (required.includes("unsupported"))
     throw new MediaError("native_media_unsupported", index, limits);
-  if (required.includes("unverified"))
+  if (required.some((mode) => mode !== "verified"))
     throw new MediaError("native_media_unverified", index, limits);
-  return needsInline ? 4 * Math.ceil(file.size / 3) + "data:audio/mpeg;base64,".length : 0;
+  return file.mime === "audio/mpeg" && useInline
+    ? 4 * Math.ceil(file.size / 3) + "data:audio/mpeg;base64,".length
+    : 0;
 }
 
 export function checkLimits(
@@ -152,13 +159,14 @@ export function checkLimits(
     maxTotalBytes: Math.min(limits.maxTotalBytes, localLimits.maxTotalBytes),
     maxEncodedBytes: Math.min(limits.maxEncodedBytes, localLimits.maxEncodedBytes),
   };
-  let total = 0;
+  let total = 0,
+    encoded = 0;
   const mixed = new Set(files.map((file) => file.mime)).size > 1;
   for (const [i, { mime, size }] of files.entries()) {
     if (!limits.mimeTypes.includes(mime))
       throw new MediaError("native_media_unsupported", i, effective);
     total += size;
-    const encoded = operations ? checkOperations(operations, files[i], mixed, i, effective) : 0;
+    encoded += operations ? checkOperations(operations, files[i], mixed, i, effective) : 0;
     if (
       i >= effective.maxFiles ||
       size > effective.maxBytes ||
@@ -169,6 +177,19 @@ export function checkLimits(
       throw new MediaError("native_media_too_large", i, effective);
   }
   return effective;
+}
+
+/** Read only the same explicit connection pin Claude sends on Messages. */
+export function connectionHeaders(customHeaders = ""): Record<string, string> {
+  const name = "x-omniroute-connection";
+  const pins = customHeaders
+    .split(/\r?\n/)
+    .filter((line) => line.split(":", 1)[0].trim().toLowerCase() === name);
+  if (!pins.length) return {};
+  const value = pins[0].slice(pins[0].indexOf(":") + 1).trim();
+  if (pins.length !== 1 || !pins[0].includes(":") || !/^[A-Za-z0-9._-]{1,256}$/.test(value))
+    throw new MediaError("native_media_client_incompatible");
+  return { [name]: value };
 }
 
 // apiFetch serializes objects and may add machine credentials. This endpoint needs
@@ -184,7 +205,7 @@ export async function exchange(
 ): Promise<unknown> {
   signal.throwIfAborted();
   const init: RequestInit & { duplex?: "half" } = {
-    method: headers ? "PUT" : "POST",
+    method: body instanceof ReadableStream ? "PUT" : "POST",
     signal,
     redirect: "error",
     headers: { authorization: "Bearer " + token, "content-type": "application/json", ...headers },

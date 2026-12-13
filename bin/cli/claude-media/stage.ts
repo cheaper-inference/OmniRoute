@@ -1,7 +1,8 @@
 import { parseOmniMediaArgs } from "./args.mjs";
 import { describe, openOriginal } from "./source.ts";
 import {
-  capabilities,
+  checked,
+  connectionHeaders,
   checkLimits,
   exchange,
   gatewayUrl,
@@ -19,6 +20,7 @@ type Context = {
   url: string;
   token: string;
   model: string;
+  customHeaders?: string;
   request?: RequestFn;
   signal?: AbortSignal;
 };
@@ -65,7 +67,14 @@ function requireInvocation(input: unknown, token: string, model: string) {
 
 export async function stageTurn(
   input: unknown,
-  { url, token, model, request = fetch, signal = AbortSignal.timeout(105000) }: Context
+  {
+    url,
+    token,
+    model,
+    customHeaders,
+    request = fetch,
+    signal = AbortSignal.timeout(105000),
+  }: Context
 ) {
   const {
     cwd,
@@ -74,6 +83,7 @@ export async function stageTurn(
     prompt_id: promptId,
   } = requireInvocation(input, token, model);
   const endpoint = gatewayUrl(url) + "/v1/native-media";
+  const pinned = connectionHeaders(customHeaders);
   const originals: Original[] = [];
   let selectionId: string | undefined;
   let committed = false;
@@ -83,16 +93,23 @@ export async function stageTurn(
     const files = sources.map((s) => s.descriptor);
     const context = { sessionId, promptId, model, question };
     const send = (body: object, headers?: Record<string, string>, index?: number) =>
-      exchange(request, endpoint, token, signal, body, headers, index);
+      exchange(request, endpoint, token, signal, body, { ...pinned, ...headers }, index);
     checkLimits(files);
     log("DEBUG", "preflight", files.length);
-    const preflight = capabilities.parse(await send({ action: "check", ...context, files }));
+    const gate = checked.safeParse(await send({ action: "check", ...context, files }));
+    if (!gate.success) throw new MediaError("native_media_unverified");
+    const preflight = gate.data;
+    const { decision } = preflight;
     checkLimits(files, preflight);
-    for (const source of sources) originals.push(await openOriginal(source, signal));
+    for (const source of sources) {
+      if (Date.now() >= decision.validUntil) throw new MediaError("native_media_unverified");
+      originals.push(await openOriginal(source, signal));
+    }
     const durations = originals.map((o) => o.duration);
     checkLimits(files, preflight, durations);
     const answer = await send({
       action: "prepare",
+      decision,
       ...context,
       files: files.map((f, i) => ({ ...f, sha256: originals[i].sha256 })),
     });
@@ -121,10 +138,17 @@ export async function stageTurn(
     await Promise.allSettled(originals.map((o) => o.handle.close()));
     if (selectionId && !committed) {
       log("WARNING", "releasing", originals.length);
-      await exchange(request, endpoint, token, AbortSignal.timeout(3000), {
-        action: "release",
-        selectionId,
-      }).catch(() => log("WARNING", "await_expiry"));
+      await exchange(
+        request,
+        endpoint,
+        token,
+        AbortSignal.timeout(3000),
+        {
+          action: "release",
+          selectionId,
+        },
+        pinned
+      ).catch(() => log("WARNING", "await_expiry"));
     }
   }
 }

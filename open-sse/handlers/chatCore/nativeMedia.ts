@@ -6,7 +6,7 @@ import { initTranslators, translateRequest } from "../../translator/index.ts";
 import { finalizeTranslatedRequest } from "./translatedRequestFinalize.ts";
 import {
   AUDIO_PREFIX,
-  canAttempt,
+  isVerified,
   integrity,
   upstreamFailure,
   type MediaFile,
@@ -40,7 +40,7 @@ async function uploadOriginal(ctx: MediaDispatch, index: number) {
   const { connector } = route;
   if (!connector) integrity();
   const { mime, size } = files[index];
-  if (mime === "audio/mpeg" && !canAttempt(route.operations.audioFile)) {
+  if (mime === "audio/mpeg" && !isVerified(route.operations.audioFile)) {
     const chunks = [];
     for await (const chunk of ctx.bytes(index)) chunks.push(chunk);
     ctx.parts.push({

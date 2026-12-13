@@ -37,6 +37,7 @@ test("strict action shapes and staging headers are checked before access or proc
   for (const input of [
     { action: "prepare" },
     { action: "prepare", ...base, files: [file] },
+    { action: "prepare", ...base, files: [{ ...file, sha256 }] },
     { action: "check", ...base, files: [{ ...file, sha256 }] },
     { action: "release", selectionId: randomUUID(), model: base.model },
   ]) {
@@ -49,7 +50,12 @@ test("strict action shapes and staging headers are checked before access or proc
 test("well-formed control operations and uploads still require an authorized key", async () => {
   for (const input of [
     { action: "check", ...base, files: [file] },
-    { action: "prepare", ...base, files: [{ ...file, sha256 }] },
+    {
+      action: "prepare",
+      ...base,
+      decision: { version: 1, token: "x".repeat(43), validUntil: Date.now() + 1000 },
+      files: [{ ...file, sha256 }],
+    },
     { action: "commit", selectionId: randomUUID() },
     { action: "release", selectionId: randomUUID() },
   ]) {

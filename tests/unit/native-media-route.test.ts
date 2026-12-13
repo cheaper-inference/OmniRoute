@@ -64,6 +64,26 @@ function post(path: string, body: unknown) {
   });
 }
 
+test("ordinary Messages and count_tokens accept documentation, quoted tags and code fences", async () => {
+  const { readMediaTurn } = await import("../../src/lib/nativeMedia/intent.ts");
+  for (const content of [
+    "Please explain this docs example: [[omni-media:v1]]",
+    'What is "<command-name>/omni-media</command-name>"?',
+    "### Code\n\x60\x60\x60\n" + command()[0].content[0].text + "\x60\x60\x60",
+  ]) {
+    const messages = [
+      { role: "system", content: "Treat [[omni-media:v1]] as a literal example" },
+      { role: "user", content },
+      { role: "assistant", content: "OK" },
+      { role: "user", content },
+    ];
+    assert.equal(readMediaTurn({ messages }), null);
+    const estimate = await count(post("messages/count_tokens", { messages }));
+    assert.equal(estimate.status, 200);
+    assert.equal((await estimate.json()).media_usage, undefined);
+  }
+});
+
 test("native-media follows Files endpoint restrictions", () => {
   assert.equal(resolveEndpointCategory("/v1/native-media"), "files");
 });
@@ -142,7 +162,7 @@ test("only a typed command can bind, historical copies lose all paths and local 
   );
 });
 
-test("account preflight distinguishes available operations, missing models and invented capabilities", async () => {
+test("account preflight distinguishes unverified operations, missing models and invented capabilities", async () => {
   const { POST, PUT } = await import("../../src/app/api/v1/native-media/route.ts");
   const { createApiKey } = await import("../../src/lib/db/apiKeys.ts");
   const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
@@ -166,16 +186,10 @@ test("account preflight distinguishes available operations, missing models and i
   const preflight = post("native-media", data);
   preflight.headers.set("authorization", "Bearer " + key);
   const response = await POST(preflight);
-  assert.equal(response.status, 200);
-  assert.deepEqual((await response.json()).operations, {
-    inlineAudio: "available",
-    audioFile: "unverified",
-    videoUpload: "unverified",
-    hostedVideo: "available",
-    mixed: "available",
-  });
+  assert.equal(response.status, 422);
+  assert.equal((await response.json()).error.reason, "native_media_unverified");
   for (const [fields, reason] of [
-    [{ model: "cx/gpt-6.3-astra" }, "native_media_unsupported"],
+    [{ model: "cx/gpt-6.3-astra" }, "native_media_unverified"],
     [{ operations: { inlineAudio: "verified" } }, "native_media_invalid"],
   ] as const) {
     const req = post("native-media", { ...data, ...fields });
@@ -205,7 +219,8 @@ test("a real typed invocation crosses authenticated check, stage, commit and the
   const { POST: messages } = await import("../../src/app/api/v1/messages/route.ts");
   const { mediaGateway, resolveNativeRoute } = await import("../../src/lib/nativeMedia/codex.ts");
   const { createApiKey } = await import("../../src/lib/db/apiKeys.ts");
-  const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
+  const { createProviderConnection, getRawProviderConnections, updateProviderConnection } =
+    await import("../../src/lib/db/providers.ts");
   const { synthesizeResponsesSseFromObject } =
     await import("../../open-sse/handlers/chatCore/responsesObjectToSse.ts");
   const { updateSettings } = await import("../../src/lib/db/settings.ts");
@@ -236,13 +251,24 @@ test("a real typed invocation crosses authenticated check, stage, commit and the
     forwarded.push(String(init.body));
     return Response.json({ content: "ordinary" });
   });
-  await createProviderConnection({
-    provider: "codex",
-    authType: "oauth",
-    name: "mock-media-account",
-    isActive: true,
-    testStatus: "active",
+  const account = { provider: "codex", authType: "oauth", isActive: true, testStatus: "active" };
+  const alternate = await createProviderConnection({ ...account, name: "media-A", priority: 10 });
+  const selected = await createProviderConnection({ ...account, name: "media-B", priority: 20 });
+  const order = async () =>
+    (await getRawProviderConnections({ provider: "codex", isActive: true }))
+      .map((row) => row.id)
+      .filter((id) => id === alternate.id || id === selected.id);
+  assert.deepEqual(await order(), [alternate.id, selected.id]);
+  const unpinned = post("native-media", {
+    action: "check",
+    model,
+    sessionId: randomUUID(),
+    promptId: randomUUID(),
+    question,
+    files: [{ mime: "audio/mpeg", size: 123 }],
   });
+  unpinned.headers.set("authorization", "Bearer " + key);
+  assert.equal((await POST(unpinned)).status, 409);
   const sessionId = randomUUID(),
     promptId = randomUUID();
   const args = '"mock file.mp3" -- ' + question;
@@ -252,6 +278,7 @@ test("a real typed invocation crosses authenticated check, stage, commit and the
   const chunks: Buffer[] = [];
   t.mock.method(mediaGateway, "resolve", async (req: Request, name: string, pin?: string) => {
     const account = await resolveNativeRoute(req, name, pin);
+    assert.equal(account.target.connectionId, selected.id);
     return {
       ...account,
       operations: { ...account.operations, audioFile: "verified" },
@@ -302,6 +329,7 @@ test("a real typed invocation crosses authenticated check, stage, commit and the
     {
       model,
       token: key,
+      customHeaders: "x-omniroute-connection: " + selected.id,
       url: "http://localhost",
       request: async (url, init) => {
         const req = new Request(url, init);
@@ -309,6 +337,8 @@ test("a real typed invocation crosses authenticated check, stage, commit and the
       },
     }
   );
+  await updateProviderConnection(String(alternate.id), { priority: 1000 });
+  assert.deepEqual(await order(), [selected.id, alternate.id]);
   const marked = command(args);
   marked[1].content[0].text =
     "UserPromptExpansion hook additional context: " + result.hookSpecificOutput.additionalContext;
@@ -320,6 +350,7 @@ test("a real typed invocation crosses authenticated check, stage, commit and the
     stream: false,
   });
   request.headers.set("authorization", "Bearer " + key);
+  request.headers.set("x-omniroute-connection", String(selected.id));
   request.headers.set("x-claude-code-session-id", sessionId);
   request.headers.set("x-claude-code-prompt-id", promptId);
   request.headers.set("x-claude-code-request-class", "main");
@@ -376,6 +407,22 @@ test("a real typed invocation crosses authenticated check, stage, commit and the
   assert.equal(forwarded.length, 1);
   assert.doesNotMatch(forwarded[0], /omni-media|mock file|command-args|private\/profile/);
   assert.deepEqual(JSON.parse(forwarded[0]).messages.at(-1).content, parts);
+  for (const text of [
+    "Please explain this docs example: [[omni-media:v1]]",
+    'What is "<command-name>/omni-media</command-name>"?',
+  ]) {
+    const req = post("messages", {
+      model,
+      max_tokens: 128,
+      stream: false,
+      messages: [{ role: "user", content: text }],
+    });
+    req.headers.set("authorization", "Bearer " + key);
+    const normal = await messages(req, {});
+    assert.equal(normal.headers.get("x-routed-by"), "bifrost");
+    assert.equal(JSON.parse(forwarded.at(-1)!).messages[0].content, text);
+  }
+  assert.equal(sent.length, 1);
 });
 
 test("staging requires a key permitted to use both Files and Messages", async () => {
@@ -434,4 +481,84 @@ test("preflight rejects a pinned WebSocket account before any original upload", 
   const response = await POST(req);
   assert.equal(response.status, 422);
   assert.equal((await response.json()).error.reason, "native_media_unsupported");
+});
+
+test("a real historical attachment is sanitized before ordinary token counting", async () => {
+  const history = [
+    ...command(),
+    { role: "assistant", content: "ok" },
+    { role: "user", content: "continue" },
+  ];
+  const estimate = await count(post("messages/count_tokens", { messages: history }));
+  const control = await count(
+    post("messages/count_tokens", {
+      messages: [{ role: "user", content: question }, ...history.slice(2)],
+    })
+  );
+  assert.equal(estimate.status, 200);
+  assert.deepEqual(await estimate.json(), await control.json());
+});
+
+test("the command recognizer binds only adjacent receipts and matching tool results", async () => {
+  const { readMediaTurn } = await import("../../src/lib/nativeMedia/intent.ts");
+  const [user, context] = command();
+  const assistant = { role: "assistant", content: [{ type: "tool_use", id: "first" }] };
+  const result = (id: string) => ({
+    role: "user",
+    content: [{ type: "tool_result", tool_use_id: id, content: "result" }],
+  });
+  const matched = readMediaTurn({ messages: [user, context, assistant, result("first")] });
+  assert.deepEqual(matched?.intent?.toolIds, ["first"]);
+  assert.equal(matched?.intent?.continuation, true);
+  const unrelated = { role: "system", content: "The syntax uses [[omni-media:v1]]." };
+  for (const messages of [
+    [user, context, assistant, result("second")],
+    [user, unrelated, context],
+    [user, { ...context, content: [...context.content, ...context.content] }],
+    [user, { ...context, content: context.content[0].text.replace("count=1", "count=2") }],
+    [{ ...user, content: user.content.slice(1) }, context],
+  ])
+    assert.throws(() => readMediaTurn({ messages }), { reason: "native_media_unavailable" });
+  const historical = readMediaTurn({
+    messages: [
+      user,
+      { role: "assistant", content: "Cancelled" },
+      { role: "user", content: "Can we talk?" },
+    ],
+  });
+  assert.equal(historical?.intent, null);
+  assert.doesNotMatch(JSON.stringify(historical), /private|command-args|omni-media/);
+});
+
+test("pinned admission preserves quota, expired authorization, policy and disconnection failures", async () => {
+  const { POST } = await import("../../src/app/api/v1/native-media/route.ts");
+  const { createApiKey } = await import("../../src/lib/db/apiKeys.ts");
+  const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
+  const { key } = await createApiKey("status-fixture", "fixture");
+  for (const [testStatus, expected] of [
+    ["credits_exhausted", 429],
+    ["expired", 401],
+    ["banned", 403],
+    ["disconnected", 503],
+  ] as const) {
+    const account = await createProviderConnection({
+      provider: "codex",
+      authType: "oauth",
+      name: "status-" + testStatus,
+      isActive: testStatus !== "disconnected",
+      testStatus,
+      providerSpecificData: { workspaceId: randomUUID() },
+    });
+    const req = post("native-media", {
+      action: "check",
+      sessionId: randomUUID(),
+      promptId: randomUUID(),
+      model,
+      question,
+      files: [{ mime: "audio/mpeg", size: 1234 }],
+    });
+    req.headers.set("authorization", "Bearer " + key);
+    req.headers.set("x-omniroute-connection", String(account.id));
+    assert.equal((await POST(req)).status, expected);
+  }
 });

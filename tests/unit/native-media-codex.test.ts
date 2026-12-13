@@ -2,10 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { randomUUID } from "node:crypto";
 import { mp3Fixture, mp4Fixture } from "../helpers/claude-media-fixtures.ts";
-import {
-  checkMediaRoute,
-  MediaError,
-} from "../../open-sse/handlers/chatCore/nativeMediaContract.ts";
+import { checkMediaRoute } from "../../open-sse/handlers/chatCore/nativeMediaContract.ts";
 import {
   codexMediaTransport,
   registeredFiles,
@@ -43,45 +40,41 @@ test("a file operation belongs to an exact connection, workspace and model on th
     assert.equal(bind({ path }), null);
   for (const key of ["model", "workspace", "connectionId"])
     assert.equal(bind({ [key]: "different" }), null);
+  assert.equal(bind({ deletePath: "https://invalid.example/files/{id}" }), null);
+  assert.equal(bind({ deletePath: registration.path }), null);
   assert.equal(registeredFiles(target, "malformed"), null);
   assert.equal(registeredFiles(target, ""), null);
 });
 
-test("explicit audio can reach the existing Responses route before provider proof, with no text retry", async () => {
-  let calls = 0;
-  const body = JSON.stringify({
-    model: target.model,
-    stream: true,
-    store: false,
-    input: [
-      {
-        role: "user",
-        content: [
-          {
-            type: "input_audio",
-            audio_url: "data:audio/mpeg;base64," + mp3Fixture().toString("base64"),
-          },
-        ],
-      },
-    ],
-  });
-  const route = codexMediaTransport(target, null, async (kind, init) => {
-    assert.equal(kind, "responses");
-    assert.equal(init.body, body);
-    assert.equal(init.redirect, "error");
-    calls++;
-    return new Response(null, { status: 422 });
-  });
-  assert.equal(
-    checkMediaRoute(route, [{ mime: "audio/mpeg", size: 100 }]).operations.inlineAudio,
-    "available"
-  );
-  assert.throws(() => checkMediaRoute(route, [file]), MediaError);
-  assert.equal((await route.connector!.send(body, AbortSignal.timeout(5000))).status, 422);
-  assert.equal(calls, 1);
-});
+for (const model of ["gpt-6.2-astra", "gpt-6.3-astra"]) {
+  for (const mixed of [false, true]) {
+    test(
+      model +
+        (mixed
+          ? " upload registration cannot prove mixed input"
+          : " requires proof before sending MP3"),
+      () => {
+        const scope = { ...target, model };
+        let calls = 0;
+        const route = codexMediaTransport(
+          scope,
+          mixed ? registeredFiles(scope, JSON.stringify({ ...registration, model })) : null,
+          async () => {
+            calls++;
+            throw new Error("No request expected");
+          }
+        );
+        const audio = { mime: "audio/mpeg", size: mp3Fixture().length } as const;
+        assert.throws(() => checkMediaRoute(route, mixed ? [audio, file] : [audio]), {
+          reason: "native_media_unverified",
+        });
+        assert.equal(calls, 0);
+      }
+    );
+  }
+}
 
-test("registered streaming upload preserves the entire MP4. The connector cleans up only its own IDs", async () => {
+test("a multipart upload preserves the entire MP4 and never implies permission to DELETE", async () => {
   const bytes = mp4Fixture(2);
   const id = "file-" + randomUUID();
   const paths: string[] = [];
@@ -102,8 +95,6 @@ test("registered streaming upload preserves the entire MP4. The connector cleans
       return Response.json({ id, bytes: bytes.length });
     }
   );
-  const verdict = checkMediaRoute(route, [file, { mime: "audio/mpeg", size: 128 }]);
-  assert.equal(verdict.operations.videoUpload, "available");
   const signal = AbortSignal.timeout(5000);
   const chunks = async function* () {
     yield bytes.subarray(0, 32);
@@ -111,17 +102,18 @@ test("registered streaming upload preserves the entire MP4. The connector cleans
   };
   const result = await route.connector!.upload({ ...file, size: bytes.length }, chunks(), signal);
   assert.equal(result.id, id);
-  await route.connector!.remove!("unrelated", signal);
-  await route.connector!.remove!(id, signal);
-  assert.deepEqual(paths, [registration.path, registration.path + "/" + id]);
+  await route.connector!.remove?.("unrelated", signal);
+  await route.connector!.remove?.(id, signal);
+  assert.deepEqual(paths, [registration.path]);
 });
 
 test("an owned file survives malformed metadata long enough to retry a transient deletion", async () => {
   const bytes = mp4Fixture(1);
   const deletes: string[] = [];
+  const deletePath = registration.path + "/{id}";
   const route = codexMediaTransport(
     target,
-    registeredFiles(target, JSON.stringify(registration)),
+    registeredFiles(target, JSON.stringify({ ...registration, deletePath })),
     async (path, init) => {
       if (init.method === "DELETE") {
         deletes.push(path);

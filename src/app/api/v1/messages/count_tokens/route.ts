@@ -52,26 +52,20 @@ export async function POST(request) {
   const tokenizerContext: TokenizerContext = {
     model: typeof body.model === "string" ? body.model : undefined,
   };
-  const mediaCount = countMediaLocally(body, tokenizerContext);
-  if (mediaCount) return mediaCount;
-  return countProviderTokens(request, body, tokenizerContext);
-}
-function countMediaLocally(body: Record<string, unknown>, tokenizerContext: TokenizerContext) {
   try {
     const media = readMediaTurn(body);
-    if (media)
-      return Response.json(
-        {
-          input_tokens: estimateInputTokens(media.body, tokenizerContext),
-          source: "local",
-          media_usage: "excluded",
-        },
-        { headers: CORS_HEADERS }
-      );
+    if (!media?.intent) return countProviderTokens(request, media?.body ?? body, tokenizerContext);
+    return Response.json(
+      {
+        input_tokens: estimateInputTokens(media.body, tokenizerContext),
+        source: "local",
+        media_usage: "excluded",
+      },
+      { headers: CORS_HEADERS }
+    );
   } catch (error) {
     return mediaErrorResponse(error);
   }
-  return null;
 }
 async function countProviderTokens(
   request: Request,

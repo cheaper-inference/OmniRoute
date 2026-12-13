@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { z } from "zod";
+import { mainIdentity, recognizeMediaTurn } from "./envelope.ts";
 import { localLimits, log } from "./protocol.ts";
 
 const run = promisify(execFile);
@@ -81,26 +82,29 @@ function receiveMedia(probe: Probe, req: IncomingMessage, res: ServerResponse, b
       operations,
       limits: localLimits,
       selectionId,
+      decision: { version: 1, token: "x".repeat(43), validUntil: Date.now() + 30000 },
       expiresAt: Date.now() + 30000,
     })
   );
 }
 function matches(probe: Probe, req: IncomingMessage, bytes: Buffer) {
-  const { turn, question, model, args, selectionId } = probe;
+  const { turn, question, model, selectionId } = probe;
   if (!turn || !probe.sealed) return false;
   const message = main.parse(JSON.parse(bytes.toString("utf8")));
-  const text = message.messages
-    .flatMap((m) => z.array(z.object({ text: z.string() })).safeParse(m.content).data ?? [])
-    .map((b) => b.text);
+  const headers = new Headers();
+  for (const [name, values] of Object.entries(req.headersDistinct))
+    for (const value of values ?? []) headers.append(name, value);
+  const identity = mainIdentity(headers);
+  const intent = recognizeMediaTurn(message.messages)?.intent;
   return (
     turn.question === question &&
     message.model === model &&
-    req.headers["x-claude-code-request-class"] === "main" &&
-    req.headers["x-claude-code-session-id"] === turn.sessionId &&
-    req.headers["x-claude-code-prompt-id"] === turn.promptId &&
-    text.some((s) => s.includes("<command-name>/omni-media</command-name>")) &&
-    text.some((s) => s.includes("[[omni-media:v1]]\n" + args)) &&
-    text.some((s) => s.includes("[[omni-media:v1 count=1 selection=" + selectionId + "]]"))
+    identity?.sessionId === turn.sessionId &&
+    identity.promptId === turn.promptId &&
+    intent?.question === question &&
+    intent.selectionId === selectionId &&
+    intent.count === 1 &&
+    !intent.continuation
   );
 }
 function loopback(probe: Probe) {

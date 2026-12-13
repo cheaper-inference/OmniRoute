@@ -92,7 +92,10 @@ async function harness(originals: Buffer[]) {
   }));
   const data = { model, question, files, sessionId: "session", promptId: "prompt" };
   const request = new Request("http://localhost/api/v1/messages", { headers });
-  const prepare = () => gateway.prepare(owner, request, data);
+  const prepare = async (input = data, req = request) => {
+    const { decision } = await gateway.check(owner, req, input);
+    return gateway.prepare(owner, req, { ...input, decision });
+  };
   const stage = (id: string, index: number, bytes = originals[index]) =>
     gateway.stage(
       owner,
@@ -107,7 +110,7 @@ async function harness(originals: Buffer[]) {
   async function seal() {
     const { selectionId } = await prepare();
     for (let i = 0; i < files.length; i++) await stage(selectionId, i);
-    await gateway.commit(owner, selectionId);
+    await gateway.commit(owner, selectionId, request);
     return selectionId;
   }
   function claim(selectionId: string, req = request, key = owner) {
@@ -215,7 +218,9 @@ test("atomic set, scoped admission, no early commit, replay or downgrade", async
   const corrupted = mp4Fixture();
   corrupted[200] ^= 1;
   await assert.rejects(h.stage(id, 1, corrupted), { reason: "native_media_integrity_failed" });
-  await assert.rejects(h.gateway.commit(owner, id), { reason: "native_media_unavailable" });
+  await assert.rejects(h.gateway.commit(owner, id, h.request), {
+    reason: "native_media_unavailable",
+  });
   const next = await h.seal();
   await assert.rejects(h.claim(next, h.request, "other"), { reason: "native_media_unavailable" });
   for (const hdr of Object.keys(headers)) {
@@ -311,13 +316,19 @@ test("replay on a tool continuation uses the same provider object and original u
   const result = await (await first.dispatch(h.body, h.request.signal)).json();
   assert.equal(result.content[0].type, "tool_use");
   assert.equal(h.removed.length, 0);
-  const continuation = await h.gateway.claim(owner, h.request, model, {
+  const resume = {
     selectionId: id,
     index: 0,
     question,
     count: 1,
     continuation: true,
-  });
+    toolIds: [result.content[0].id],
+  };
+  await assert.rejects(h.gateway.claim("other", h.request, model, resume));
+  await assert.rejects(h.gateway.claim(owner, h.request, model, { ...resume, toolIds: ["other"] }));
+  assert.equal(h.uploads.length, 1);
+  assert.equal(h.sent.length, 1);
+  const continuation = await h.gateway.claim(owner, h.request, model, resume);
   const response = await continuation.dispatch(
     {
       ...h.body,
@@ -399,7 +410,7 @@ test("expiry, aborted staging and restart leave no usable selection", async (t) 
     signal: AbortSignal.abort(),
   });
   await assert.rejects(h.gateway.stage(owner, selectionId, 0, request));
-  await assert.rejects(h.gateway.commit(owner, selectionId));
+  await assert.rejects(h.gateway.commit(owner, selectionId, h.request));
   assert.equal(h.sent.length, 0);
 });
 
@@ -457,7 +468,7 @@ test("48 MiB MP4 streams with bounded reads, exact digest and no full-size copie
     0,
     new Request("http://localhost/api/v1/native-media", init)
   );
-  await h.gateway.commit(owner, selectionId);
+  await h.gateway.commit(owner, selectionId, h.request);
   const lease = await h.claim(selectionId);
   await lease.dispatch(h.body, h.request.signal);
   t.diagnostic(
@@ -488,14 +499,17 @@ test("concurrent sessions and prompts with an identical question never exchange 
         },
       });
       const files = [{ ...h.data.files[0], sha256: digest(bytes) }];
-      const { selectionId: id } = await h.gateway.prepare(owner, request, {
-        ...h.data,
-        sessionId,
-        promptId,
-        files,
-      });
+      const { selectionId: id } = await h.prepare(
+        {
+          ...h.data,
+          sessionId,
+          promptId,
+          files,
+        },
+        request
+      );
       await h.stage(id, 0, bytes);
-      await h.gateway.commit(owner, id);
+      await h.gateway.commit(owner, id, h.request);
       return { bytes, request, id };
     })
   );
@@ -548,13 +562,13 @@ test("reservations cap storage, duration, and transports before inference", asyn
   h.route.limits = { maxDurationSeconds: 0.5 };
   const { selectionId } = await h.prepare();
   await assert.rejects(h.stage(selectionId, 0), { reason: "native_media_too_large" });
-  await assert.rejects(h.gateway.commit(owner, selectionId));
+  await assert.rejects(h.gateway.commit(owner, selectionId, h.request));
   const size = 128 * 1024 * 1024;
   const data = { ...h.data, files: [{ ...h.data.files[0], size }] };
   const ids = await Promise.all(
-    [0, 1, 2, 3].map((i) => h.gateway.prepare(owner, h.request, { ...data, promptId: String(i) }))
+    [0, 1, 2, 3].map((i) => h.prepare({ ...data, promptId: String(i) }))
   );
-  await assert.rejects(h.gateway.prepare(owner, h.request, data), { status: 507 });
+  await assert.rejects(h.prepare(data), { status: 507 });
   await Promise.all(ids.map((entry) => h.gateway.release(owner, entry.selectionId)));
   await h.gateway.release(owner, (await h.prepare()).selectionId);
   assert.equal(h.uploads.length, 0);
@@ -576,7 +590,7 @@ test("revoking a prepared operation stops staging before the first body read", a
     reason: "native_media_unsupported",
   });
   assert.equal(request.bodyUsed, false);
-  await assert.rejects(h.gateway.commit(owner, selectionId));
+  await assert.rejects(h.gateway.commit(owner, selectionId, h.request));
   assert.equal(h.sent.length, 0);
 });
 
@@ -628,4 +642,70 @@ test("a failed stream records the reported partial usage and charges the key onc
   const after = getKeyQuotaCounters(owner);
   assert.equal(after.rpmUsed - before.rpmUsed, 1);
   assert.equal(after.tpmUsed - before.tpmUsed, 10);
+});
+
+test("commit rechecks positive proof before sealing the originals", async () => {
+  const h = await harness([mp3Fixture()]);
+  const { selectionId } = await h.prepare();
+  await h.stage(selectionId, 0);
+  h.route.operations.inlineAudio = "unverified";
+  h.route.operations.audioFile = "unverified";
+  await assert.rejects(h.gateway.commit(owner, selectionId, h.request), {
+    reason: "native_media_unverified",
+  });
+  assert.deepEqual([h.uploads.length, h.sent.length], [0, 0]);
+});
+
+test("an unverified file mode never displaces verified inline audio", async () => {
+  const bytes = mp3Fixture();
+  const h = await harness([bytes]);
+  h.route.operations.audioFile = "available";
+  const lease = await h.claim(await h.seal());
+  await lease.dispatch(h.body, h.request.signal);
+  assert.equal(h.uploads.length, 0);
+  const part = JSON.parse(h.sent[0]).input.find((item: { role: string }) => item.role === "user")
+    .content[0];
+  const received = Buffer.from(part.audio_url.split(",")[1], "base64");
+  assert.equal(received.length, bytes.length);
+  assert.ok(received.equals(bytes) && digest(received) === digest(bytes));
+});
+
+test("a hosted read failure survives ordinary response completion and preserves reported usage", async (t) => {
+  const { getKeyQuotaCounters } = await import("../../src/lib/db/keyQuota.ts");
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const before = getKeyQuotaCounters(owner);
+  const h = await harness([mp4Fixture()]);
+  const lease = await h.claim(await h.seal());
+  const send = h.route.connector!.send;
+  h.route.connector!.send = async (payload, signal) => {
+    const normal = await send(payload, signal);
+    return new Response(
+      'data: {"type":"response.video_read.failed","error":"private"}\n\n' + (await normal.text()),
+      { headers: normal.headers }
+    );
+  };
+  const result = await lease.dispatch({ ...h.body, stream: true }, h.request.signal);
+  const text = await result.text();
+  assert.match(text, /event: error/);
+  assert.doesNotMatch(text, /message_stop|tool_use|private/);
+  const after = getKeyQuotaCounters(owner);
+  assert.equal(after.rpmUsed - before.rpmUsed, 1);
+  assert.equal(after.tpmUsed - before.tpmUsed, 46);
+  assert.equal(h.removed.length, 1);
+});
+
+test("an active response across minute five retains its owned object", async (t) => {
+  const h = await harness([mp4Fixture()]);
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: Date.now() });
+  const lease = await h.claim(await h.seal());
+  const send = h.route.connector!.send;
+  h.route.connector!.send = async (payload, signal) => {
+    t.mock.timers.tick(301000);
+    assert.equal(signal.aborted, false);
+    assert.deepEqual(h.removed, []);
+    return send(payload, signal);
+  };
+  const result = await lease.dispatch(h.body, h.request.signal);
+  assert.equal(result.status, 200);
+  assert.deepEqual(h.removed, ["upstream-1"]);
 });

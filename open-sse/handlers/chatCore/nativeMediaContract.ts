@@ -13,7 +13,26 @@ export type MediaOperations = Record<
   "inlineAudio" | "audioFile" | "videoUpload" | "hostedVideo" | "mixed",
   "verified" | "available" | "unsupported" | "unverified"
 >;
-export type UploadedFile = { id: string; connectionId: string; mime: MediaFile["mime"] };
+export type UploadedFile = {
+  id: string;
+  connectionId: string;
+  mime: MediaFile["mime"];
+  bytes?: number;
+};
+export type MediaOperation = keyof MediaOperations;
+export type MediaDiagnostic = {
+  /** Only a reviewed provider adapter can supply this. No client or deployment option grants support. */
+  revision: string;
+  documented: readonly MediaOperation[];
+  confirms: (operation: MediaOperation, event: Record<string, unknown>) => boolean;
+};
+export type MediaOutcome = {
+  uploaded: number;
+  request: "unknown" | "accepted" | "rejected";
+  hostedRead: "not_requested" | "unknown" | "completed" | "failed";
+  response: "unknown" | "completed" | "failed" | "interrupted";
+  usage: "unknown" | "reported";
+};
 export type MediaLimits = {
   maxFiles: number;
   maxBytes: number;
@@ -27,8 +46,16 @@ export type MediaLimits = {
 export type NativeRoute = {
   target: MediaTarget;
   operations: MediaOperations;
+  diagnostic?: MediaDiagnostic;
+  delivery?: {
+    outcome: MediaOutcome;
+    diagnosticOperation?: MediaOperation;
+    confirmed?: boolean;
+  };
+  evidenceExpiresAt?: number;
   limits?: Partial<MediaLimits>;
   connector?: {
+    authorize?(owner: string, signal: AbortSignal): Promise<void>;
     transform?(
       body: unknown,
       owner: string,
@@ -98,16 +125,22 @@ const ceiling = {
 };
 export const AUDIO_PREFIX = "data:audio/mpeg;base64,";
 
-export function canAttempt(value: MediaOperations[keyof MediaOperations]) {
-  return value === "verified" || value === "available";
+export function isVerified(value: MediaOperations[MediaOperation]) {
+  return value === "verified";
 }
 
 export function checkMediaRoute(route: NativeRoute, files: Pick<MediaFile, "mime" | "size">[]) {
   requireRoute(route.target);
+  if (route.evidenceExpiresAt !== undefined && !(route.evidenceExpiresAt > Date.now()))
+    throw new MediaError(
+      "unverified",
+      "Media verification expired. Check the selected account again.",
+      422
+    );
   requireOperations(route, files);
   const limits = effectiveLimits(route.limits);
   checkSizes(limits, files, route.operations);
-  return { limits, operations: route.operations };
+  return { limits, operations: route.operations, evidenceExpiresAt: route.evidenceExpiresAt };
 }
 
 function requireRoute(target: MediaTarget) {
@@ -143,17 +176,15 @@ function requireOperations(route: NativeRoute, files: Pick<MediaFile, "mime" | "
     );
   if (audio && video) required.push(["Mixed audio and video", operations.mixed]);
   const issue =
-    required.find(([, v]) => v === "unsupported") ?? required.find(([, v]) => !canAttempt(v));
+    required.find(([, v]) => v === "unsupported") ?? required.find(([, v]) => !isVerified(v));
   if (issue || !route.connector) {
     const code = issue?.[1] === "unsupported" ? "unsupported" : "unverified";
     throw new MediaError(
       code,
-      issue?.[0] === "Original MP4 upload" && code === "unverified"
-        ? "No original MP4 upload is registered for this Codex route. Check the provider Files contract."
-        : (issue?.[0] ?? "Original media delivery") +
-            " is " +
-            code +
-            " on this Codex connection. Check the selected route.",
+      (issue?.[0] ?? "Original media delivery") +
+        " is " +
+        code +
+        " on this Codex connection. Check the selected route.",
       422
     );
   }
@@ -162,7 +193,6 @@ function requireOperations(route: NativeRoute, files: Pick<MediaFile, "mime" | "
 function audioDelivery(operations: MediaOperations) {
   const modes = [operations.audioFile, operations.inlineAudio];
   if (modes.includes("verified")) return "verified";
-  if (modes.includes("available")) return "available";
   return modes.every((mode) => mode === "unsupported") ? "unsupported" : "unverified";
 }
 function effectiveLimits(policy?: Partial<MediaLimits>) {
@@ -201,7 +231,7 @@ function checkSizes(
         "File " + (i + 1) + " exceeds the per-file or combined byte limit.",
         413
       );
-    if (file.mime === "audio/mpeg" && !canAttempt(operations.audioFile))
+    if (file.mime === "audio/mpeg" && !isVerified(operations.audioFile))
       encoded += AUDIO_PREFIX.length + 4 * Math.ceil(file.size / 3);
     if (encoded > limits.maxEncodedBytes)
       throw new MediaError(

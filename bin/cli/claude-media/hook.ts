@@ -15,6 +15,7 @@ export async function runHook() {
       ANTHROPIC_BASE_URL: url,
       ANTHROPIC_MODEL: model,
       ANTHROPIC_AUTH_TOKEN: token,
+      ANTHROPIC_CUSTOM_HEADERS: customHeaders,
     } = process.env;
     if (
       !url ||
@@ -34,7 +35,7 @@ export async function runHook() {
     const input = JSON.parse(
       new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks))
     );
-    return await stageTurn(input, { url, model, token, signal });
+    return await stageTurn(input, { url, model, token, signal, customHeaders });
   } catch (error) {
     const failure =
       error instanceof MediaError ? error : new MediaError("native_media_client_incompatible");

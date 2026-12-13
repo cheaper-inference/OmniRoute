@@ -16559,7 +16559,14 @@ paths:
       description: >-
         Requires an authenticated key with Files and Messages access. Check and prepare
         require the exact model, prompt and session IDs, question and ordered file descriptors.
-        Prepare also requires SHA-256 for each file. Commit and release take only a selection ID.
+        Prepare also requires the current check decision and SHA-256 for each file.
+        Commit and release take only a selection ID. Use the same connection pin
+        through check, prepare, upload, commit and Messages.
+      parameters:
+        - in: header
+          name: x-omniroute-connection
+          description: Required when more than one permitted account can serve this model.
+          schema: { type: string }
       security:
         - BearerAuth: []
       requestBody:
@@ -16589,10 +16596,18 @@ paths:
                           mime: { type: string, enum: [audio/mpeg, video/mp4] }
                           size: { type: integer, minimum: 1 }
                 - type: object
-                  required: [action, sessionId, promptId, model, question, files]
+                  required: [action, sessionId, promptId, model, question, files, decision]
                   additionalProperties: false
                   properties:
                     action: { type: string, enum: [prepare] }
+                    decision:
+                      type: object
+                      additionalProperties: false
+                      required: [version, token, validUntil]
+                      properties:
+                        version: { type: integer, enum: [1] }
+                        token: { type: string, pattern: "^[A-Za-z0-9_-]{43}$" }
+                        validUntil: { type: integer, format: int64, minimum: 1 }
                     sessionId: { type: string, minLength: 1, maxLength: 256 }
                     promptId: { type: string, minLength: 1, maxLength: 256 }
                     model: { type: string, minLength: 1, maxLength: 256 }
@@ -16618,10 +16633,11 @@ paths:
       responses:
         "200":
           description: >-
-            Check returns operations and effective limits. Prepare adds selectionId and
-            expiresAt in Unix milliseconds. Commit and release return selectionId.
-            Available means an operation can be attempted. Only verified indicates
-            positive evidence for this account and route.
+            Check returns the required operations, limits and a signed decision
+            for this owner, turn and ordered selection. Prepare returns selectionId
+            and expiresAt in Unix milliseconds. Commit and release return selectionId.
+            Only verified operations permit user files. A legacy available result
+            cannot authorize a transfer.
           content:
             application/json:
               schema:
@@ -16629,6 +16645,15 @@ paths:
                 properties:
                   selectionId: { type: string, format: uuid }
                   expiresAt: { type: integer, format: int64 }
+                  evidenceExpiresAt: { type: integer, format: int64 }
+                  decision:
+                    type: object
+                    additionalProperties: false
+                    required: [version, token, validUntil]
+                    properties:
+                      version: { type: integer, enum: [1] }
+                      token: { type: string, pattern: "^[A-Za-z0-9_-]{43}$" }
+                      validUntil: { type: integer, format: int64, minimum: 1 }
                   operations:
                     type: object
                     required: [inlineAudio, audioFile, videoUpload, hostedVideo, mixed]
@@ -16648,8 +16673,10 @@ paths:
                       mimeTypes:
                         type: array
                         items: { type: string, enum: [audio/mpeg, video/mp4] }
+        "409":
+          description: Select a single permitted account or reselect after a destination change
         "422":
-          description: The requested operation is unavailable or unsupported
+          description: The requested operation is unverified or unsupported
         default:
           description: Anthropic error with a native media reason
     put:
@@ -16659,6 +16686,10 @@ paths:
       security:
         - BearerAuth: []
       parameters:
+        - in: header
+          name: x-omniroute-connection
+          description: The same connection pin supplied at preflight.
+          schema: { type: string }
         - in: header
           name: x-omni-selection-id
           required: true

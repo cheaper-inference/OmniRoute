@@ -44,6 +44,7 @@ const server = createServer(async (req, res) => {
     for await (const data of req) chunks.push(data);
     const bytes = Buffer.concat(chunks);
     if (req.url === "/v1/native-media") {
+      assert.equal(req.headers["x-omniroute-connection"], "selected-B");
       if (req.method === "PUT") {
         receipts.push("upload");
         assert.equal(req.headers["x-omni-file-index"], String(uploads.length));
@@ -72,12 +73,14 @@ const server = createServer(async (req, res) => {
           operations,
           limits: localLimits,
           selectionId,
+          decision: { version: 1, token: "x".repeat(43), validUntil: Date.now() + 30000 },
           expiresAt: Date.now() + 60000,
         })
       );
       return;
     }
     if (req.url?.split("?")[0] === "/v1/messages") {
+      assert.equal(req.headers["x-omniroute-connection"], "selected-B");
       const body = JSON.parse(bytes.toString("utf8"));
       if (body.messages[0]?.content === "Describe @movie.mp4") plain++;
       else {
@@ -142,6 +145,7 @@ try {
     CLAUDE_CONFIG_DIR: profile,
     ANTHROPIC_BASE_URL: url,
     ANTHROPIC_MODEL: model,
+    ANTHROPIC_CUSTOM_HEADERS: "x-omniroute-connection: selected-B",
     ANTHROPIC_AUTH_TOKEN: token,
     CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
     DISABLE_AUTOUPDATER: "1",

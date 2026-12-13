@@ -2,13 +2,11 @@ import { z } from "zod";
 import { getApiKeyRequestScope, resolveEffectiveApiKeyId } from "@/app/api/v1/_helpers/apiKeyScope";
 import { isExclusiveLeaseManagedKey } from "@/sse/services/leaseContext";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
+import { decisionSchema } from "@/lib/nativeMedia/admission";
 import { mediaGateway } from "@/lib/nativeMedia/codex";
 import { readBody } from "@/lib/nativeMedia/staging";
 import { mediaErrorResponse } from "@/lib/nativeMedia/errors";
-import {
-  MediaError,
-  checkMediaRoute,
-} from "@omniroute/open-sse/handlers/chatCore/nativeMediaContract.ts";
+import { MediaError } from "@omniroute/open-sse/handlers/chatCore/nativeMediaContract.ts";
 
 const id = z.string().uuid();
 const file = z
@@ -28,6 +26,7 @@ const operation = z.discriminatedUnion("action", [
     .object({
       ...identity,
       action: z.literal("prepare"),
+      decision: decisionSchema,
       files: z
         .array(
           file.extend({
@@ -118,10 +117,9 @@ async function handle(request: Request) {
     }
     const input = await readOperation(request);
     const owner = await requireOwner(request, input);
-    if (input.action === "check")
-      return ok(checkMediaRoute(await mediaGateway.resolve(request, input.model), input.files));
+    if (input.action === "check") return ok(await mediaGateway.check(owner, request, input));
     if (input.action === "prepare") return ok(await mediaGateway.prepare(owner, request, input));
-    if (input.action === "commit") await mediaGateway.commit(owner, input.selectionId);
+    if (input.action === "commit") await mediaGateway.commit(owner, input.selectionId, request);
     else await mediaGateway.release(owner, input.selectionId);
     return ok({ selectionId: input.selectionId });
   } catch (error) {
