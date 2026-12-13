@@ -750,6 +750,71 @@
       }
     },
     {
+      "providerId": "ocr-space",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://ocr.space/faq",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "you can use the free API in a commercial project",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://ocr.space/faq",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "llamaparse",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.llamaindex.ai/terms-of-service",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "to build functionality powered by the Service into your own applications",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://www.llamaindex.ai/terms-of-service",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "datalab",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.datalab.to/terms/end-user-terms",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "use the Service for the benefit of a third party except as expressly permitted by Datalab in writing",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://www.datalab.to/terms/end-user-terms",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "unstructured",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://unstructured.io/platform-terms-of-service",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "for purposes of developing, training, improving, testing, and operating Unstructured's machine learning models",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://unstructured.io/platform-terms-of-service",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "nutrient",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.nutrient.io/legal/cloud-terms/",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "Commercial Use of the API by an Enterprise requires a paid subscription or a separate written agreement with Nutrient.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://www.nutrient.io/legal/cloud-terms/",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
       "providerId": "nabh-cloud",
       "addedOn": "2026-12-07",
       "discoveredVia": "provider-page",
@@ -1660,6 +1725,166 @@
     "martllm"
   ],
   "factsByProvider": {
+    "nutrient": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.nutrient.io/api/data-extraction-api/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.nutrient.io/api/data-extraction-api/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.nutrient.io/legal/cloud-terms/",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "unstructured": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.unstructured.io/transform/api/parseRun",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.unstructured.io/transform/api/parseRun",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://unstructured.io/platform-terms-of-service",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "datalab": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.datalab.to/blog/faster-api-responses",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.datalab.to/blog/faster-api-responses",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.datalab.to/terms/end-user-terms",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "llamaparse": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://developers.llamaindex.ai/llamaparse/parse/guides/api-reference/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://developers.llamaindex.ai/llamaparse/parse/guides/api-reference/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.llamaindex.ai/terms-of-service",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "ocr-space": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://ocr.space/ocrapi",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://ocr.space/ocrapi",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://ocr.space/faq",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
     "jan": {
       "evidence": [
         {
