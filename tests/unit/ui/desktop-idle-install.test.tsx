@@ -121,3 +121,38 @@ it("saved appearance fields stop blocking idle without clearing later unsaved ed
     tracker.dispose();
   }
 });
+
+it("explains how to review an unknown local activity record without showing any private path", async () => {
+  vi.stubGlobal("electronAPI", {
+    getIdleUpdate: async () => ({ ...status, seconds: null, activityReview: true }),
+    onIdleUpdate: () => () => {},
+  });
+  render(<DesktopUpdates />);
+  const warning = await screen.findByRole("alert");
+  expect(warning.textContent).toMatch(/active jobs/);
+  expect(warning.textContent).toContain("DATA_DIR/desktop-activity");
+});
+
+it("keeps a pending tool and a separate draft busy after the schedule dialog closes", async () => {
+  const { trackDesktopWork } = await import("@/shared/components/DesktopUpdates");
+  const { container } = render(
+    <main>
+      <dialog open />
+      <aside data-desktop-busy="true" />
+      <textarea />
+    </main>
+  );
+  const tracker = trackDesktopWork(document);
+  try {
+    const draft = container.querySelector("textarea")!;
+    container.querySelector("dialog")!.remove();
+    expect(tracker.busy()).toBe(true);
+    fireEvent.input(draft, { target: { value: "unsaved" } });
+    container.querySelector("aside")!.remove();
+    expect(tracker.busy()).toBe(true);
+    fireEvent.input(draft, { target: { value: "" } });
+    expect(tracker.busy()).toBe(false);
+  } finally {
+    tracker.dispose();
+  }
+});

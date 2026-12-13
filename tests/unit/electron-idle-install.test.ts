@@ -1,9 +1,18 @@
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { createRequire } from "node:module";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
-import { tmpdir } from "node:os";
+import { createHash } from "node:crypto";
+import { hostname, tmpdir } from "node:os";
 import test, { type TestContext } from "node:test";
 
 const require = createRequire(import.meta.url);
@@ -34,6 +43,7 @@ function fixture(t: TestContext, supported = true) {
       },
     });
   const controller = create();
+  t.after(() => controller.releaseRestart());
   controller.downloaded("3.8.57");
   async function advance(seconds: number) {
     for (let i = 0; i < seconds; i++) {
@@ -355,4 +365,185 @@ test("a failed recovery write prevents installation and repeated attempts on qui
   assert.equal(clock.installs, 0);
   assert.equal(controller.shouldInstallOnQuit(), false);
   assert.equal(controller.snapshot().recovery?.version, "3.8.57");
+});
+
+const uuid = "96dd8f41-cd31-45c4-bdd4-20eeca4ce079";
+
+test("owner records release only conclusively abandoned worktree, media and admission holds", (t) => {
+  const { dir } = fixture(t);
+  const folder = path.join(dir, "desktop-activity");
+  mkdirSync(folder);
+  const gone = () => {
+    throw Object.assign(new Error("gone"), { code: "ESRCH" });
+  };
+  for (const prefix of ["media", "admission"]) {
+    const file = path.join(folder, prefix + "-123-" + uuid);
+    writeFileSync(file, prefix === "admission" ? "1" : "");
+    assert.equal(
+      hasLocalActivity(dir, () => true),
+      true
+    );
+    assert.equal(hasLocalActivity(dir, gone), false);
+    rmSync(file);
+  }
+  const operation = "a".repeat(64);
+  const claim = path.join(folder, "worktree-" + operation);
+  mkdirSync(claim);
+  const file = path.join(claim, uuid);
+  const host = createHash("sha256")
+    .update(JSON.stringify([process.platform, hostname()]))
+    .digest("hex");
+  const record = {
+    version: 1,
+    generation: uuid,
+    operation,
+    pid: 123,
+    host,
+    start: null,
+    phase: "transfer",
+  };
+  writeFileSync(file, JSON.stringify(record));
+  assert.equal(
+    hasLocalActivity(dir, () => true),
+    true
+  );
+  assert.equal(hasLocalActivity(dir, gone), false);
+  for (const change of [
+    { generation: "wrong" },
+    { operation: "wrong" },
+    { version: 2 },
+    { pid: -1 },
+  ]) {
+    writeFileSync(file, JSON.stringify({ ...record, ...change }));
+    assert.equal(hasLocalActivity(dir, gone), true);
+  }
+  rmSync(claim, { recursive: true });
+  writeFileSync(path.join(folder, uuid + ".worktree"), "");
+  assert.equal(hasLocalActivity(dir, gone), true);
+});
+
+test("an unseen scheduled approval survives navigation until resolution and a fresh idle interval", async (t) => {
+  const { dir, controller, clock, advance, create } = fixture(t);
+  controller.configure(enabled);
+  await advance(70);
+  const folder = path.join(dir, "desktop-activity");
+  mkdirSync(folder);
+  const marker = path.join(folder, "schedule-" + "a".repeat(32) + "-" + "b".repeat(32));
+  writeFileSync(marker, "1");
+  assert.equal((await advance(100)).seconds, null);
+  assert.equal(clock.installs, 0);
+  const restarted = create();
+  restarted.downloaded("3.8.57");
+  for (let i = 0; i < 120; ++i) {
+    clock.ms += 1000;
+    await restarted.tick();
+  }
+  assert.equal(clock.installs, 0);
+  rmSync(marker);
+  await advance(1);
+  assert.equal((await advance(59)).seconds, null);
+  assert.equal((await advance(1)).seconds, 30);
+  assert.equal(clock.installs, 0);
+  await advance(30);
+  assert.equal(clock.installs, 1);
+});
+
+test("a short media stage between idle polls resets the countdown", async (t) => {
+  const { dir, controller, clock, advance } = fixture(t);
+  controller.configure(enabled);
+  await advance(89);
+  const folder = path.join(dir, "desktop-activity");
+  mkdirSync(folder);
+  const marker = path.join(folder, "media-" + process.pid + "-" + uuid);
+  writeFileSync(marker, "");
+  rmSync(marker);
+  assert.equal((await advance(1)).seconds, null);
+  assert.equal(clock.installs, 0);
+});
+
+test("a restart holds admission before the last probe, then frees it on Later and failed installation", async (t) => {
+  const { dir, controller, clock, advance, setSample } = fixture(t);
+  controller.configure(enabled);
+  await advance(89);
+  const gate = path.join(dir, "desktop-restart");
+  let reads = 0;
+  let denied = false;
+  setSample(async () => {
+    if (++reads === 2) {
+      denied =
+        existsSync(gate) && readdirSync(gate).some((entry) => entry.startsWith(process.pid + "-"));
+      controller.later();
+    }
+    return true;
+  });
+  await advance(1);
+  assert.equal(denied, true);
+  assert.deepEqual(readdirSync(gate), []);
+  assert.equal(clock.installs, 0);
+  controller.downloaded("3.8.58");
+  clock.fail = true;
+  await advance(91);
+  assert.equal(clock.installs, 1);
+  assert.deepEqual(readdirSync(gate), []);
+});
+
+test("a scheduled claim published during final validation wins before any restart or server shutdown", async (t) => {
+  const { dir, controller, clock, advance, setSample } = fixture(t);
+  controller.configure(enabled);
+  await advance(89);
+  const folder = path.join(dir, "desktop-activity");
+  let reads = 0;
+  setSample(async () => {
+    if (++reads === 2) {
+      mkdirSync(folder);
+      writeFileSync(path.join(folder, "admission-" + process.pid + "-" + uuid), "");
+    }
+    return true;
+  });
+  await advance(1);
+  assert.equal(clock.installs, 0);
+  assert.equal(controller.snapshot().recovery, null);
+  assert.deepEqual(readdirSync(path.join(dir, "desktop-restart")), []);
+  await controller.manual(true);
+  assert.equal(clock.installs, 0);
+  assert.equal(controller.shouldInstallOnQuit(), false);
+});
+
+test("an opaque marker asks for review, and the packaged Electron entry includes the reader", async (t) => {
+  const { dir, advance, controller } = fixture(t);
+  controller.configure(enabled);
+  const folder = path.join(dir, "desktop-activity");
+  mkdirSync(folder);
+  const marker = path.join(folder, uuid + ".worktree");
+  writeFileSync(marker, "");
+  assert.equal((await advance(91)).activityReview, true);
+  assert.equal(readFileSync(marker, "utf8"), "");
+  rmSync(marker);
+  assert.equal((await advance(1)).activityReview, false);
+  const pkg = require("../../electron/package.json");
+  assert.ok(pkg.build.files.includes("lib/idleActivity.js"));
+  assert.equal(supportsIdleInstall({ platform: "win32", env: {}, storeEdition: false }), true);
+  assert.equal(supportsIdleInstall({ platform: "darwin", env: {}, storeEdition: true }), false);
+});
+
+test("a worker disappearing without unlink restarts a full idle period from observed death", async (t) => {
+  const { dir, clock, controller, advance } = fixture(t);
+  const folder = path.join(dir, "desktop-activity");
+  mkdirSync(folder);
+  writeFileSync(path.join(folder, "admission-123-" + uuid), "1");
+  let alive = true;
+  const kill = process.kill.bind(process);
+  t.mock.method(process, "kill", (pid: number, signal: NodeJS.Signals | number) => {
+    if (pid !== 123 || signal !== 0) return kill(pid, signal);
+    if (alive) return true;
+    throw Object.assign(new Error("gone"), { code: "ESRCH" });
+  });
+  controller.configure(enabled);
+  await advance(100);
+  alive = false;
+  assert.equal((await advance(60)).seconds, null);
+  assert.equal((await advance(1)).seconds, 30);
+  assert.equal(clock.installs, 0);
+  await advance(30);
+  assert.equal(clock.installs, 1);
 });

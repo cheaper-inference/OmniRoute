@@ -288,12 +288,22 @@ sessions do not offer idle installation.
 
 The shell checks operating-system idle time, active HTTP requests, uploads, streams,
 upstream fetches, tool processes, open dialogs, edited fields and views marked
-`data-desktop-busy="true"`. Local launchers can mark a scheduled launch, approval or
-worktree transition by keeping a file under `DATA_DIR/desktop-activity/` until it ends.
-An entry blocks automatic installation unless its name follows the delegated job
-format `delegation-<pid>-<UUIDv4>` and the operating system confirms the owner has
-exited. OmniRoute leaves those files in place. After a crash, verify that the owner
-has stopped before removing an orphaned marker. A remote router is never stopped.
+`data-desktop-busy="true"`.
+
+Local launchers publish work under `DATA_DIR/desktop-activity/` before admission.
+A scheduled occurrence stays busy through cleanup, pending delivery and unresolved
+approval, even when its dialog is closed or its worker exits. The scheduler clears
+its own record after reconciliation. A pending tool and media staging hold the
+restart independently. When work clears, a fresh quiet period must pass.
+
+The desktop can ignore a validated worktree, delegation, admission or media record
+only after the operating system confirms the owner has exited. Unknown or unreadable
+entries pause installation for review. Check file permissions and the owning job
+before moving an obsolete marker aside. The desktop never deletes a producer’s
+records. Immediately before the final check, it reserves a unique restart marker in
+`DATA_DIR/desktop-restart/`. A local producer checks for that marker after publishing
+its own activity and waits for the restart to finish before starting work. A remote
+router is never stopped.
 
 Settings and any pending restart record are in `DATA_DIR/desktop-updates.json`.
 To reset the feature, quit the desktop app and move that file aside. Keep a copy

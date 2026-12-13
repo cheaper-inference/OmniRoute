@@ -4,6 +4,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { randomUUID } = require("node:crypto");
+const { hasLocalActivity, localActivity, reserveRestart } = require("./idleActivity");
 
 const COUNTDOWN_SECONDS = 30;
 
@@ -33,28 +34,6 @@ function resolveProfilePath(value, platform = process.platform) {
     throw new Error("Open this profile from the environment where it was created.");
   }
   return (windows ? path.win32 : path.posix).resolve(value);
-}
-
-// Delegation owners use an empty marker and a process ID. Ignore only a
-// confirmed dead owner. Never remove files or assume that an unknown marker
-// or an access error means it is safe to restart.
-const delegationOwner =
-  /^delegation-([1-9][0-9]{0,9})-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-function hasLocalActivity(dataDir, probe = (pid) => process.kill(pid, 0)) {
-  try {
-    return fs.readdirSync(path.join(dataDir, "desktop-activity")).some((entry) => {
-      const match = delegationOwner.exec(entry);
-      if (!match) return true;
-      try {
-        probe(Number(match[1]));
-        return true;
-      } catch (error) {
-        return error.code !== "ESRCH";
-      }
-    });
-  } catch (error) {
-    return error.code !== "ENOENT";
-  }
 }
 
 function validVersion(value) {
@@ -132,6 +111,29 @@ function createIdleInstaller({
   let installing = false;
   let revision = 0;
   let lastSnapshot = "";
+  const dataDir = path.dirname(statePath);
+  let lastLocal;
+  let activityReview = false;
+  let restart = null;
+  let quitBlocked = false;
+
+  function locallyQuiet(automatic) {
+    const current = localActivity(dataDir);
+    const changed = lastLocal && (lastLocal.busy || lastLocal.revision !== current.revision);
+    lastLocal = current;
+    activityReview = current.review;
+    return !current.busy && !(automatic && changed);
+  }
+
+  function releaseRestart() {
+    process.off("exit", releaseRestart);
+    try {
+      restart?.();
+    } catch {
+      updateLog("WARNING", "Check the desktop restart marker before starting new work.");
+    }
+    restart = null;
+  }
 
   function snapshot() {
     return {
@@ -144,6 +146,7 @@ function createIdleInstaller({
       installing,
       verified,
       invalid: !!state.invalid,
+      activityReview,
       seconds: deadline === null ? null : Math.max(0, Math.ceil((deadline - now()) / 1000)),
     };
   }
@@ -223,6 +226,7 @@ function createIdleInstaller({
   function failed() {
     if (!installing) return;
     installing = false;
+    releaseRestart();
     state.enabled = false;
     try {
       save(state);
@@ -236,6 +240,8 @@ function createIdleInstaller({
     const status = snapshot();
     return (
       status.supported &&
+      !quitBlocked &&
+      !restart &&
       !!status.version &&
       !status.installing &&
       !status.enabled &&
@@ -245,17 +251,38 @@ function createIdleInstaller({
     );
   }
 
-  async function start(onQuit = false) {
-    if (installing || !pending || !supported() || state.invalid) return;
-    installing = true;
-    // Keep the guard in memory too. A failed write must not re-enter this
-    // path when the original quit request resumes.
-    state = { ...state, recovery: { version: pending, previous: version, started: now() } };
+  async function start(onQuit = false, validate = null) {
+    if (installing || restart || !pending || !supported() || state.invalid) return;
     try {
+      const ticket = revision;
+      restart = reserveRestart(dataDir);
+      process.once("exit", releaseRestart);
+      if (
+        (validate && !(await validate())) ||
+        ticket !== revision ||
+        !supported() ||
+        !locallyQuiet(!!validate)
+      ) {
+        if (onQuit) quitBlocked = true;
+        reset();
+        notify();
+        return;
+      }
+      installing = true;
+      // Keep this guard in memory even if the recovery write fails.
+      state = { ...state, recovery: { version: pending, previous: version, started: now() } };
       save(state);
       await install(onQuit);
     } catch {
-      failed();
+      if (installing) failed();
+      else {
+        if (onQuit) quitBlocked = true;
+        reset();
+        updateLog("WARNING", "Could not confirm desktop inactivity. Restart postponed.");
+      }
+    } finally {
+      // Keep admission closed until process exit after quitAndInstall.
+      if (!installing) releaseRestart();
     }
   }
 
@@ -292,7 +319,7 @@ function createIdleInstaller({
       return Number.isFinite(seconds) && seconds >= state.minutes * 60;
     };
     try {
-      if (!(await safe())) {
+      if (!locallyQuiet(true) || !(await safe())) {
         reset();
         return;
       }
@@ -305,11 +332,7 @@ function createIdleInstaller({
         deadline = now() + COUNTDOWN_SECONDS * 1000;
         updateLog("DEBUG", "Idle countdown started.");
       } else if (now() >= deadline) {
-        if (!(await safe()) || !userIdle()) {
-          reset();
-          return;
-        }
-        await start();
+        await start(false, async () => (await safe()) && userIdle());
       }
     } catch {
       reset();
@@ -328,6 +351,7 @@ function createIdleInstaller({
     failed,
     shouldInstallOnQuit,
     manual: start,
+    releaseRestart,
   };
 }
 

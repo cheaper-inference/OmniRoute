@@ -258,6 +258,11 @@ export default function DesktopUpdates({ settings = false }: { settings?: boolea
     >
       {settings && <Preferences {...props} download={download} />}
       <PendingUpdate {...props} settings={settings} />
+      {status.activityReview && (
+        <p role="alert" className="text-sm">
+          {t("activityReview")}
+        </p>
+      )}
       {(status.invalid || failed) && (
         <p role="alert" className="text-sm">
           {t("failed")}

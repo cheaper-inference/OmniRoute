@@ -2049,6 +2049,7 @@
     "later": "Later",
     "pending": "Version {version} is ready. Open Settings → Appearance to install.",
     "waiting": "Version {version} will install when your computer and OmniRoute are idle.",
+    "activityReview": "Restart paused. Check file permissions and active jobs before reviewing unrecognized files in DATA_DIR/desktop-activity.",
     "countdown": "Restarting for version {version} in {seconds} seconds.",
     "deferred": "Version {version} is postponed. You can install it manually.",
     "verified": "Version {version} is running and the dashboard and server are ready.",

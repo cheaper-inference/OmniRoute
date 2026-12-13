@@ -47,6 +47,7 @@ export interface IdleUpdate extends IdleUpdateSettings {
   verified: string | null;
   installing: boolean;
   invalid: boolean;
+  activityReview: boolean;
   available?: string | null;
   downloading?: boolean;
 }
