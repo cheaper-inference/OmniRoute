@@ -25,14 +25,20 @@ try {
 // $XDG_CONFIG_HOME/omniroute (bin/cli/data-dir.mjs mirrors src/lib/dataPaths.ts).
 const dataDir = resolveDataDir();
 
-/** True for a <file>.meta.json written by src/shared/services/backupService.ts. */
+/**
+ * True for a <file>.meta.json written by src/shared/services/backupService.ts. A file that is
+ * not JSON is not one of them; a file that cannot be read throws, so the caller keeps the data
+ * directory instead of erasing backups it could not inspect.
+ */
 function isClientBackupMeta(metaPath) {
+  const raw = fs.readFileSync(metaPath, "utf8");
+  let meta;
   try {
-    const meta = JSON.parse(fs.readFileSync(metaPath, "utf8"));
-    return typeof meta?.toolId === "string" && typeof meta?.originalPath === "string";
+    meta = JSON.parse(raw);
   } catch {
     return false;
   }
+  return typeof meta?.toolId === "string" && typeof meta?.originalPath === "string";
 }
 
 /**
@@ -44,8 +50,10 @@ function findClientBackupDirs(dir) {
   let entries;
   try {
     entries = fs.readdirSync(root, { withFileTypes: true });
-  } catch {
-    return [];
+  } catch (error) {
+    // Only a missing backups folder means there is nothing to keep.
+    if (error?.code === "ENOENT") return [];
+    throw error;
   }
   return entries
     .filter((entry) => entry.isDirectory())
