@@ -20,14 +20,7 @@ export function decodeText(bytes: Uint8Array) {
   return { source, encoding, bom, newline };
 }
 
-// Textareas expose every line break as LF. Match surviving lines in order so
-// inserting one line doesn't shift every later separator in a mixed file.
-function restoreEndings({ source, newline }: ReturnType<typeof decodeText>, draft: string) {
-  const endings = source.match(LINE_BREAK) ?? [];
-  if (endings.every((ending) => ending === newline)) return draft.replace(LINE_BREAK, newline);
-
-  const before = source.split(LINE_BREAK);
-  const after = draft.split(LINE_BREAK);
+function preserveOuterLines(before: string[], after: string[], endings: readonly string[]) {
   // Reserve both unchanged ends first. An inserted copy of an existing line
   // must not take the separator from the original occurrence.
   let start = 0;
@@ -40,20 +33,38 @@ function restoreEndings({ source, newline }: ReturnType<typeof decodeText>, draf
   while (oldEnd > start && newEnd > start && before[oldEnd - 1] === after[newEnd - 1]) {
     after[--newEnd] += endings[--oldEnd];
   }
+  return { start, oldEnd, newEnd };
+}
 
+function remainingPositions(before: string[], start: number, oldEnd: number) {
   const positions = new Map<string, number[]>();
   for (let i = oldEnd - 1; i >= start; i--) {
     const indices = positions.get(before[i]);
     if (indices) indices.push(i);
     else positions.set(before[i], [i]);
   }
+  return positions;
+}
 
+function nextPosition(candidates: number[] | undefined, start: number) {
+  while (candidates?.length && candidates.at(-1)! < start) candidates.pop();
+  return candidates?.pop();
+}
+
+// Textareas expose every line break as LF. Match surviving lines in order so
+// inserting one line doesn't shift every later separator in a mixed file.
+function restoreEndings({ source, newline }: ReturnType<typeof decodeText>, draft: string) {
+  const endings = source.match(LINE_BREAK) ?? [];
+  if (endings.every((ending) => ending === newline)) return draft.replace(LINE_BREAK, newline);
+
+  const before = source.split(LINE_BREAK);
+  const after = draft.split(LINE_BREAK);
+  const { start, oldEnd, newEnd } = preserveOuterLines(before, after, endings);
+  const positions = remainingPositions(before, start, oldEnd);
   let oldIndex = start;
   let nextIndex = start;
   for (let i = start; i <= newEnd; i++) {
-    const candidates = positions.get(after[i]);
-    while (candidates?.length && candidates.at(-1)! < oldIndex) candidates.pop();
-    const match = i === newEnd ? oldEnd : candidates?.pop();
+    const match = i === newEnd ? oldEnd : nextPosition(positions.get(after[i]), oldIndex);
     if (match === undefined) continue;
     // Replacements keep their previous separators. Only added lines inherit
     // the document's preferred ending.
