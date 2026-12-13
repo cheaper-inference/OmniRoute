@@ -303,7 +303,6 @@ import {
   claimCacheControlDropWarning,
   countCacheControlMarkers,
   providerHonorsOpenAIFormatCacheControl,
-  allowsAutomaticPrefixCaching,
   resolveConnectionCacheOverride,
 } from "../utils/cacheControlPolicy.ts";
 import { getCachedSettings } from "@/lib/db/readCache";
@@ -1449,17 +1448,16 @@ async function handleChatCoreInner({
     sourceFormat,
     body: body as Record<string, unknown>,
   });
+  const connectionCacheOverride = resolveConnectionCacheOverride(credentials?.providerSpecificData);
   const injectionResult = await injectMemoryAndSkills({
     body,
     memoryOwnerId,
     provider,
     effectiveModel,
+    connectionCacheOverride,
     sourceFormat,
     targetFormat,
     backgroundReason,
-    allowAutomaticPrefixCaching: allowsAutomaticPrefixCaching(
-      resolveConnectionCacheOverride(credentials?.providerSpecificData)
-    ),
     log,
   });
   body = injectionResult.body;
@@ -1744,9 +1742,6 @@ async function handleChatCoreInner({
         config,
         apiKeyInfo?.compressionEngines,
         compressionHeader
-      );
-      const connectionCacheOverride = resolveConnectionCacheOverride(
-        credentials?.providerSpecificData
       );
       const modeBeforeOutputTransform = keyCompressionPlan?.mode ?? selectCompressionStrategy(
         config,
@@ -2519,7 +2514,6 @@ async function handleChatCoreInner({
   // Determine if we should preserve client-side cache_control headers
   // Fetch settings from DB to get user preference
   const cacheControlMode = await getCacheControlSettings().catch(() => "auto" as const);
-  const connectionCacheOverride = resolveConnectionCacheOverride(credentials?.providerSpecificData);
   const preserveCacheControl = shouldPreserveCacheControl({
     userAgent,
     isCombo,

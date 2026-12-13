@@ -4,13 +4,23 @@ import {
   DEFAULT_MEMORY_SETTINGS,
   toMemoryRetrievalConfig,
 } from "@/lib/memory/settings";
-import { formatMemoryContext, injectMemory, shouldInjectMemory } from "@/lib/memory/injection";
+import {
+  formatMemoryContext,
+  injectMemory,
+  shouldInjectMemory,
+  type InjectMemoryOptions,
+} from "@/lib/memory/injection";
 import { injectSkillsWithMetadata } from "@/lib/skills/injection";
 import { buildMemoryToolsForProvider } from "@/lib/skills/memoryBuiltins";
 import { skillRegistry } from "@/lib/skills/registry";
+import { isOpenAICompatibleProvider } from "@/shared/constants/providers";
 import { FORMATS } from "../../translator/formats.ts";
 import { chatStrictForResponses } from "../../translator/helpers/toolStrict.ts";
 import { detectCachingContext } from "../../services/compression/cachingAware.ts";
+import {
+  allowsAutomaticPrefixCaching,
+  type ConnectionCacheOverride,
+} from "../../utils/cacheControlPolicy.ts";
 
 type MemorySkillsLogger = { debug?: (...args: unknown[]) => void } | null | undefined;
 
@@ -86,25 +96,47 @@ export function getSkillsProviderForFormat(
   }
 }
 
+function memoryPlacement(
+  body: Record<string, unknown>,
+  provider: string,
+  targetFormat: string,
+  connectionCacheOverride?: ConnectionCacheOverride | null
+): InjectMemoryOptions {
+  // Custom Chat endpoints can opt into automatic caching. Other protocols
+  // keep their existing placement rules and still honor explicit opt-outs.
+  const compatible = targetFormat === FORMATS.OPENAI && isOpenAICompatibleProvider(provider);
+  const context = detectCachingContext(body, {
+    provider,
+    targetFormat,
+    connectionCacheOverride: compatible ? connectionCacheOverride : null,
+  });
+  const automatic =
+    context.usesAutomaticPrefixCaching && allowsAutomaticPrefixCaching(connectionCacheOverride);
+  return {
+    cacheSafe: context.hasCacheControl || automatic,
+    appendToSystem: automatic && (context.provider === "deepseek" || compatible),
+  };
+}
+
 export async function injectMemoryAndSkills({
   body,
   memoryOwnerId,
   provider,
   effectiveModel,
+  connectionCacheOverride,
   sourceFormat,
   targetFormat,
   backgroundReason,
-  allowAutomaticPrefixCaching = true,
   log,
 }: {
   body: Record<string, unknown>;
   memoryOwnerId: string | null;
   provider: string;
   effectiveModel: string;
+  connectionCacheOverride?: ConnectionCacheOverride | null;
   sourceFormat: string;
   targetFormat: string;
   backgroundReason: string | null;
-  allowAutomaticPrefixCaching?: boolean;
   log: MemorySkillsLogger;
 }): Promise<MemorySkillsInjectionResult> {
   const memorySettings = memoryOwnerId
@@ -204,20 +236,11 @@ export async function injectMemoryAndSkills({
         toMemoryRetrievalConfig(memorySettings, { query: lastUserQuery })
       );
       if (memories.length > 0) {
-        // #3890: when the client uses prompt caching (cache_control breakpoints), inject
-        // memory cache-safely (before the last user message) so the per-query memory text
-        // does not poison the cacheable prefix and force a cache miss on every turn.
-        // Automatic prefix caching (OpenAI, Codex, Azure) needs a byte-identical prefix from token 0,
-        // like explicit cache_control markers do, so it also keeps memory off the head of the prompt.
-        const cachingContext = detectCachingContext(body, { provider, targetFormat });
-        const cacheSafe =
-          cachingContext.hasCacheControl ||
-          (allowAutomaticPrefixCaching && cachingContext.usesAutomaticPrefixCaching);
         const injected = injectMemory(
           body as Parameters<typeof injectMemory>[0],
           memories,
           provider,
-          { cacheSafe }
+          memoryPlacement(body, provider, targetFormat, connectionCacheOverride)
         );
         if (injected !== body) memoryText = formatMemoryContext(memories);
         body = injected as typeof body;
