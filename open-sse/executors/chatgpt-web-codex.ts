@@ -259,7 +259,7 @@ export function resolveChatGptWebCodexPreviousResponse(
   return { body: next, ok: true };
 }
 
-function toolModeRequired(parsed: CodexParsedRequest): boolean {
+export function toolModeRequired(parsed: CodexParsedRequest): boolean {
   if (parsed.options.toolChoice === "none") return false;
   return (parsed.context.tools?.length ?? 0) > 0;
 }
@@ -417,8 +417,21 @@ export class ChatGptWebCodexExecutor extends BaseExecutor {
         );
       }
 
-      const storageStatePath = ensureConnectionStorageStateFromCredential(connectionId, secrets);
+      // Tool-enabled Codex turns need the tunnel credentials before we touch the
+      // browser. Auxiliary title requests have no tools and remain browser-only.
+      const routeUsesTools = toolModeRequired(parsed);
       const providerData = record(input.credentials.providerSpecificData);
+      const tunnelId =
+        configuredString(providerData, "tunnelId") ??
+        process.env.CHATGPT_WEB_CODEX_TUNNEL_ID?.trim();
+      const runtimeKey = secrets.runtimeKey ?? process.env.CHATGPT_WEB_CODEX_RUNTIME_KEY?.trim();
+      if (routeUsesTools && (!tunnelId || !runtimeKey?.trim())) {
+        throw new Error(
+          "Tool-enabled ChatGPT Web (Codex) turns require a saved Tunnel ID and matching runtime key. Update the connection with both values."
+        );
+      }
+
+      const storageStatePath = ensureConnectionStorageStateFromCredential(connectionId, secrets);
       const cdpEndpoint =
         configuredString(providerData, "browserCdpEndpoint") ??
         process.env.CHATGPT_WEB_CODEX_CDP_URL;
@@ -460,18 +473,10 @@ export class ChatGptWebCodexExecutor extends BaseExecutor {
           },
         });
       }
-      const routeUsesTools = toolModeRequired(parsed);
       if (routeUsesTools) {
-        const tunnelId =
-          configuredString(providerData, "tunnelId") ??
-          process.env.CHATGPT_WEB_CODEX_TUNNEL_ID?.trim();
-        const runtimeKey = secrets.runtimeKey ?? process.env.CHATGPT_WEB_CODEX_RUNTIME_KEY?.trim();
-        if (!tunnelId || !runtimeKey) {
-          throw new Error("ChatGPT Web (Codex) tools require Tunnel-ID and Runtime-Key");
-        }
         await ensureTunnelRuntimeReady({
-          tunnelId,
-          runtimeKey,
+          tunnelId: tunnelId!,
+          runtimeKey: runtimeKey!,
           brokerSocketPath: connectionRuntimePaths(connectionId).brokerSocketPath,
         });
       }

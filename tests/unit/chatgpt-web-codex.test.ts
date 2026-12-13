@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { PassThrough } from "node:stream";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -17,6 +19,8 @@ import { chatgpt_web_codexProvider } from "../../open-sse/config/providers/regis
 import {
   decodeChatGptWebCodexSecrets,
   encodeChatGptWebCodexSecrets,
+  replaceChatGptWebCodexRuntimeKey,
+  requireRuntimeKeyForTunnelChange,
 } from "../../open-sse/executors/chatgpt-web-codex/credentials.ts";
 import {
   reasoningEffortOf,
@@ -32,6 +36,7 @@ import {
   CHATGPT_WEB_CODEX_TUNNEL_VERSION,
   parseTunnelChecksum,
   parseTunnelRuntimeStatus,
+  ensureTunnelRuntimeReady,
   tunnelClientInstallAction,
   tunnelPlatformAsset,
 } from "../../open-sse/executors/chatgpt-web-codex/tunnelClient.ts";
@@ -71,8 +76,10 @@ import {
 } from "../../open-sse/vendor/codex-chatgpt-web/responses/state.ts";
 import type { CodexParsedRequest } from "../../open-sse/vendor/codex-chatgpt-web/types.ts";
 import {
+  ChatGptWebCodexExecutor,
   inputHasSelfContainedCodexContinuation,
   resolveChatGptWebCodexPreviousResponse,
+  toolModeRequired,
 } from "../../open-sse/executors/chatgpt-web-codex.ts";
 import { checkFallbackError } from "../../open-sse/services/accountFallback.ts";
 import {
@@ -458,6 +465,67 @@ test("legacy Cookie credentials remain decodable for one-time validation", () =>
   );
 });
 
+test("rotating a tunnel ID requires its new key and runtime-key-only saves preserve browser state", () => {
+  assert.throws(
+    () => requireRuntimeKeyForTunnelChange("tunnel_old", "tunnel_new", ""),
+    /requires its matching new runtime key/
+  );
+  assert.doesNotThrow(() => requireRuntimeKeyForTunnelChange("tunnel_same", "tunnel_same", ""));
+
+  const saved = encodeChatGptWebCodexSecrets({
+    storageState: { cookies: [{ name: "session", value: "private-cookie" }], origins: [] },
+    runtimeKey: "stale-key",
+  });
+  const updated = decodeChatGptWebCodexSecrets(
+    replaceChatGptWebCodexRuntimeKey(saved, "matching-new-key")
+  );
+  assert.equal(updated.runtimeKey, "matching-new-key");
+  assert.deepEqual(updated.storageState, decodeChatGptWebCodexSecrets(saved).storageState);
+});
+
+test("title generation stays browser-only while an actual Codex tool turn requires the tunnel", () => {
+  const title = parseRequest({
+    model: "gpt-5.6-sol",
+    thread_source: "thread_title",
+    input: [{ role: "user", content: "title request" }],
+  });
+  const userTurn = parseRequest({
+    model: "gpt-5.6-sol",
+    input: [{ role: "user", content: "actual user turn" }],
+    tools: [{ type: "function", name: "read_file", parameters: { type: "object" } }],
+  });
+  assert.equal(toolModeRequired(title), false);
+  assert.equal(toolModeRequired(userTurn), true);
+});
+
+test("an actual tool turn reports missing tunnel credentials instead of succeeding like a title request", async () => {
+  const result = await new ChatGptWebCodexExecutor().execute({
+    model: "chatgpt-web-codex/think",
+    clientResponseFormat: "openai-responses",
+    body: {
+      _nativeCodexPassthrough: true,
+      model: "gpt-5.6-sol",
+      input: [{ type: "message", role: "user", content: [{ type: "input_text", text: "hello" }] }],
+      tools: [{ type: "function", name: "read_file", parameters: { type: "object" } }],
+      client_metadata: {
+        "x-codex-turn-metadata": { thread_id: "thread-test", turn_id: "turn-test" },
+      },
+    },
+    stream: false,
+    credentials: {
+      connectionId: "test-missing-tunnel-key",
+      apiKey: encodeChatGptWebCodexSecrets({ storageState: { cookies: [], origins: [] } }),
+      providerSpecificData: { tunnelId: `tunnel_${"a".repeat(32)}` },
+    },
+    clientHeaders: { originator: "codex_cli_rs" },
+  } as never);
+  const response = result instanceof Response ? result : result.response;
+  assert.equal(response.status, 400);
+  const body = await response.text();
+  assert.match(body, /Tool-enabled ChatGPT Web \(Codex\) turns require a saved Tunnel ID and matching runtime key/);
+  assert.doesNotMatch(body, /hello|read_file/);
+});
+
 test("tunnel status is ready only when the process is running and healthy", () => {
   const ready = parseTunnelRuntimeStatus(
     JSON.stringify({ process_running: true, healthy: true, ready: true, runtime_state: "ready" })
@@ -468,6 +536,127 @@ test("tunnel status is ready only when the process is running and healthy", () =
       .ok,
     false
   );
+});
+
+function mockTunnelChild() {
+  const child = new EventEmitter() as EventEmitter & {
+    stderr: PassThrough;
+    stdout: PassThrough;
+    kill: (signal?: NodeJS.Signals | number) => boolean;
+  };
+  child.stderr = new PassThrough();
+  child.stdout = new PassThrough();
+  child.kill = () => true;
+  return child;
+}
+
+function testTunnelConfig(runtimeKey: string) {
+  return {
+    tunnelId: `tunnel_${"a".repeat(32)}`,
+    runtimeKey,
+    brokerSocketPath: "mock-broker-socket",
+  };
+}
+
+test("a valid saved tunnel configuration starts the client and reaches ready", async () => {
+  const child = mockTunnelChild();
+  let statusCalls = 0;
+  const started = ensureTunnelRuntimeReady(testTunnelConfig("test-valid-runtime-key"), 100, {
+    start: async () => {
+      setImmediate(() => child.emit("exit", 0, null));
+      return child as never;
+    },
+    status: async () => {
+      statusCalls += 1;
+      return statusCalls === 1
+        ? {
+            ok: false,
+            processRunning: false,
+            healthy: false,
+            ready: false,
+            detail: "state=starting",
+          }
+        : {
+            ok: true,
+            processRunning: true,
+            healthy: true,
+            ready: true,
+            detail: "ready",
+          };
+    },
+    sleep: async () => {},
+  });
+  await started;
+  assert.equal(statusCalls, 2);
+});
+
+test("rotating a runtime key cannot reuse the readiness result for the previous key", async () => {
+  let startCalls = 0;
+  const dependencies = {
+    start: async () => {
+      startCalls += 1;
+      const child = mockTunnelChild();
+      setImmediate(() => child.emit("exit", 0, null));
+      return child as never;
+    },
+    status: async () => ({
+      ok: true,
+      processRunning: true,
+      healthy: true,
+      ready: true,
+      detail: "ready",
+    }),
+  };
+  await ensureTunnelRuntimeReady(testTunnelConfig("test-key-rotation-a"), 100, dependencies);
+  await ensureTunnelRuntimeReady(testTunnelConfig("test-key-rotation-b"), 100, dependencies);
+  assert.equal(startCalls, 2);
+});
+
+test("a missing runtime key fails before tunnel-client startup with an actionable error", async () => {
+  let startCalls = 0;
+  assert.throws(
+    () =>
+      ensureTunnelRuntimeReady(testTunnelConfig(""), 100, {
+        start: async () => {
+          startCalls += 1;
+          throw new Error("must not start");
+        },
+      }),
+    /runtime key is missing.*matches the configured Tunnel ID/i
+  );
+  assert.equal(startCalls, 0);
+});
+
+test("failed tunnel-client startup returns a useful cause without echoing the runtime key", async () => {
+  const runtimeKey = "private-runtime-key-for-test";
+  const child = mockTunnelChild();
+  const started = ensureTunnelRuntimeReady(testTunnelConfig(runtimeKey), 100, {
+    start: async () => {
+      setImmediate(() => {
+        child.stderr.write(`authentication rejected for ${runtimeKey}`);
+        child.emit("exit", 1, null);
+      });
+      return child as never;
+    },
+    status: async () => {
+      throw new Error("status must not run after startup failure");
+    },
+  });
+  await assert.rejects(started, (error: Error) => {
+    assert.match(error.message, /authentication rejected/);
+    assert.doesNotMatch(error.message, new RegExp(runtimeKey));
+    return true;
+  });
+});
+
+test("timed-out tunnel-client startup reports a sanitized recovery hint", async () => {
+  const child = mockTunnelChild();
+  const started = ensureTunnelRuntimeReady(
+    testTunnelConfig("test-timeout-runtime-key"),
+    10,
+    { start: async () => child as never }
+  );
+  await assert.rejects(started, /timed out.*Tunnel ID and runtime key match/i);
 });
 
 test("tunnel runtime status and stop use only flags accepted by alias commands", () => {
