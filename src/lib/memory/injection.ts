@@ -150,6 +150,8 @@ export interface InjectMemoryOptions {
    * contextualizes the current turn.
    */
   cacheSafe?: boolean;
+  /** Gemini translates the top-level system field as a single instruction prefix. */
+  appendToSystem?: boolean;
 }
 
 /**
@@ -319,9 +321,14 @@ export function injectMemory(
   // of prepending a `{role:"system"}` at messages[0] — Anthropic rejects that.
   if (supportsSystem && (typeof request.system === "string" || Array.isArray(request.system))) {
     if (typeof request.system === "string") {
-      return { ...request, system: `${memoryText}\n${request.system}` };
+      const system = options.appendToSystem
+        ? `${request.system}\n${memoryText}`
+        : `${memoryText}\n${request.system}`;
+      return { ...request, system };
     }
-    return { ...request, system: [{ type: "text", text: memoryText }, ...request.system] };
+    const block = { type: "text", text: memoryText };
+    const system = options.appendToSystem ? [...request.system, block] : [block, ...request.system];
+    return { ...request, system };
   }
 
   // Strategy 1 (system): prepend before existing system messages, preserving the
