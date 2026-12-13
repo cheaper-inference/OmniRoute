@@ -236,6 +236,7 @@ import { getNoAuthHydrationProviderIds } from "./noAuthProviderSiblings";
 import { loadOptionalNoAuthApiKeyCredentials } from "./noAuthOptionalApiKey";
 import { getResource404Bypass } from "./requestResourceHealth";
 import { isVertexConnectionWidePermissionDenied } from "./vertexErrorClassifier";
+import { isAliyunAccountStatePermissionDenied } from "./aliyunAccountStateClassifier";
 import { isVertexSharedCapacity429 } from "@omniroute/open-sse/services/vertexSharedCapacity.ts";
 import { maybeAutoDisableBannedAccount } from "./autoDisableBannedAccount";
 import {
@@ -3722,7 +3723,11 @@ export async function markAccountUnavailable(
       model &&
       !terminalStatus &&
       !isSharedWalletCredits402(provider, status, errorText) &&
-      !(provider === "vertex" && isVertexConnectionWidePermissionDenied(errorText))
+      !(provider === "vertex" && isVertexConnectionWidePermissionDenied(errorText)) &&
+      // #22817: an Aliyun-family account-state 403 (real-name verification,
+      // unbound Alibaba Cloud account) fails every model on the connection the
+      // same way — connection-level path below, never a per-model lockout.
+      !isAliyunAccountStatePermissionDenied(provider, errorText)
     ) {
       const lockoutReason = status === 402 ? "credits" : "forbidden";
       const lockout = recordModelLockoutFailure(
