@@ -4,82 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
+🌐 **Kalbos:** 🇺🇸 [Anglų](./ARCHITECTURE.md) | 🇪🇹 [Amharų](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [Arabų](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Azerbaidžaniečių](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Bulgarų](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [Bengalų](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosnių](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Čekų](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Danų](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Vokiečių](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Graikų](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Ispanų](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Estų](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [Persų](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Suomių](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Prancūzų](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Airių](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Gudžaratų](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausų](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [Hebrajų](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Hindi](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Kroatų](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Vengrų](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Armėnų](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Indoneziečių](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Italų](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [Japonų](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [Gruzinų](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [Khmerų](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Kanadų](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [Korėjiečių](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Latvių](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Malajalių](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Maratų](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Malajų](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Maltiečių](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [Birmiečių](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [Nepalų](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Olandų](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norvegų](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Odijų](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Pandžabų](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipinų](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Lenkų](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Portugalų (Portugalija)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Portugalų (Brazilija)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Rumunų](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Rusų](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [Sinhalų](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovakų](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Slovėnų](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Serbų](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Švedų](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Svahilių](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Tamilų](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Telugų](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [Tajų](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Turkų](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Ukrainiečių](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [Urdu](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Uzbekų](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Vietnamiečių](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Jorubų](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [Kinų (supaprastintoji)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [Kinų (tradicinė)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
-_Paskutinį kartą atnaujinta: 2026-06-28_
+## Santrauka vadovams
 
-## Santrauka
-
-OmniRoute yra vietinis AI maršruto parinkimo šliuzas ir prietaisų skydelis, sukurtas naudojant Next.js. Jis suteikia vieną su OpenAI suderinamą galinį tašką (`/v1/*`) ir nukreipia srautą tarp kelių tiekėjų, naudodamas vertimą, atsarginį kodą, prieigos rakto atnaujinimą ir naudojimo stebėjimą.
+„OmniRoute“ yra vietinis dirbtinio intelekto maršrutizavimo šliuzas ir valdymo skydas, sukurtas naudojant „Next.js“.
+Jis teikia vieną su „OpenAI“ suderinamą galinį tašką (`/v1/*`) ir nukreipia srautą per kelis aukštesnio lygio tiekėjus, atlikdamas vertimą, atsarginį perjungimą, prieigos raktų atnaujinimą ir naudojimo stebėjimą.
 
 Pagrindinės galimybės:
 
-- Su OpenAI suderinamas API paviršius, skirtas CLI/tools (394 teikėjas, 159 vykdymo moduliai)
-- Request/response vertimas tarp tiekėjo formatų
-- Atsarginis modelio derinys (kelių modelių seka)
-- Struktūriniai kombinuoti žingsniai (`provider + model + connection`) su vykdymo laiko tvarka pagal `compositeTiers`
-- Atsarginis paskyros lygis (kelios paskyros vienam teikėjui)
-- Kvotos išankstinis patikrinimas ir P2C paskyros pasirinkimas pagal kvotą pagrindiniame pokalbio kelyje
-- OAuth + API rakto teikėjo ryšio valdymas (27 OAuth teikėjo moduliai)
-- Generavimo įterpimas per `/v1/embeddings` (18 teikėjų)
-- Vaizdo generavimas per `/v1/images/generations` (10 + teikėjų, 20 + modelių)
-- Garso transkripcija per `/v1/audio/transcriptions` (18 teikėjų)
-- Tekstas į kalbą per `/v1/audio/speech` (24 integruoti teikėjai)
-- Vaizdo įrašų generavimas per `/v1/videos/generations` (ComfyUI + SD WebUI)
-- Muzikos generavimas per `/v1/music/generations` (ComfyUI)
-- Interneto paieška per `/v1/search` (20 teikėjų)
-- Moderavimas per `/v1/moderations`
-- Reitingavimas per `/v1/rerank`
-- Pagalvokite apie žymų analizavimą (`<think>...</think>`) samprotavimo modeliams
-- Reagavimo dezinfekcija siekiant griežto OpenAI SDK suderinamumo
-- Vaidmenų normalizavimas (kūrėjo → sistema, sistemos → vartotojas), kad būtų suderinti keli teikėjai
-- Struktūrinės išvesties konvertavimas (json_schema → Gemini responseSchema)
-- Vietinis teikėjų, raktų, slapyvardžių, derinių, nustatymų, kainodaros (122 DB modulių) patvarumas
-- Usage/cost sekimas ir užklausų registravimas
-- Pasirenkamas debesies sinchronizavimas, skirtas multi-device/state sinchronizavimui
-- IP allowlist/blocklist, skirtas API prieigos kontrolei
-- Mąstantis biudžeto valdymas (passthrough/auto/custom/adaptive)
-- Visuotinės sistemos greitas įpurškimas
-- Sesijos stebėjimas ir pirštų atspaudų ėmimas
-- Patobulintas tarifų ribojimas kiekvienai paskyrai naudojant konkretaus teikėjo profilius
-- Grandinės pertraukiklio modelis, užtikrinantis teikėjo atsparumą
-- Apsauga nuo griaustinio su mutex užraktu
-- Parašu pagrįsta užklausos dubliavimosi talpykla
-- Domeno sluoksnis: išlaidų taisyklės, atsarginė politika, blokavimo politika
-- Konteksto perdavimas: seanso perdavimo suvestinės, skirtos paskyros rotacijos tęstinumui
-- Domeno būsenos išlikimas (SQLite įrašymo talpykla, skirta atsarginėms priemonėms, biudžetams, blokavimui, grandinės pertraukikliams)
-- Centralizuoto užklausų vertinimo politikos variklis (atsarginis blokavimas → budget → )
-- Prašyti telemetrijos su p50/p95/p99 delsos agregavimu
-- Kombinuota tikslinė telemetrija ir istorinė kombinuota tikslinė būklė per `combo_execution_key` / `combo_step_id`
-- Koreliacija ID (X-Request-Id) sekimui nuo galo iki galo
-- Atitikties audito registravimas su atsisakymu pagal API raktą
-- „Eval“ LLM kokybės užtikrinimo sistema
-- Sveikatos prietaisų skydelis su realaus laiko teikėjo grandinės pertraukiklio būsena
-- MCP serveris (110 įrankių) su 3 pernešimais (stdio/SSE/Streamable HTTP)
-- A2A serveris (JSON-RPC 2.0 + SSE) su įgūdžių ir užduočių gyvavimo ciklu
-- Atminties sistema (ištraukimas, įpurškimas, iškvietimas, apibendrinimas)
-- Įgūdžių sistema (registras, vykdytojas, smėlio dėžė, integruoti įgūdžiai)
+- Su „OpenAI“ suderinamas API paviršius CLI / įrankiams (423 tiekėjų, 159 vykdytojo modulių)
+- Užklausų ir atsakymų vertimas tarp tiekėjų formatų
+- Modelių kombinacijos atsarginis perjungimas (kelių modelių seka)
+- Struktūrizuoti kombinacijos žingsniai (`provider + model + connection`) su vykdymo metu atliekamu rikiavimu pagal `compositeTiers`
+- Paskyros lygio atsarginis perjungimas (kelios vieno tiekėjo paskyros)
+- Kvotos patikra prieš vykdymą ir į kvotą atsižvelgiantis P2C paskyros parinkimas pagrindiniame pokalbio kelyje
+- OAuth ir API raktais pagrįstų tiekėjų ryšių valdymas (27 OAuth tiekėjų moduliai)
+- Įterpinių generavimas per `/v1/embeddings` (18 tiekėjų)
+- Vaizdų generavimas per `/v1/images/generations` (10+ tiekėjų, 20+ modelių)
+- Garso transkribavimas per `/v1/audio/transcriptions` (18 tiekėjų)
+- Teksto vertimas į kalbą per `/v1/audio/speech` (24 įtaisytieji tiekėjai)
+- Vaizdo įrašų generavimas per `/v1/videos/generations` („ComfyUI“ + „SD WebUI“)
+- Muzikos generavimas per `/v1/music/generations` („ComfyUI“)
+- Žiniatinklio paieška per `/v1/search` (20 tiekėjų)
+- Moderavimo funkcijos per `/v1/moderations`
+- Pakartotinis reitingavimas per `/v1/rerank`
+- Mąstymo žymų analizė (`<think>...</think>`) samprotaujantiems modeliams
+- Atsakymų sanitarizavimas, užtikrinantis griežtą suderinamumą su „OpenAI“ SDK
+- Vaidmenų normalizavimas (developer→system, system→user), užtikrinantis suderinamumą tarp tiekėjų
+- Struktūrizuotos išvesties konvertavimas (json_schema → „Gemini“ responseSchema)
+- Vietinis tiekėjų, raktų, alternatyvių pavadinimų, kombinacijų, nustatymų ir kainodaros išsaugojimas (122 DB moduliai)
+- Naudojimo ir išlaidų stebėjimas bei užklausų registravimas
+- Pasirinktinis debesijos sinchronizavimas keliems įrenginiams ir būsenai sinchronizuoti
+- IP leidžiamųjų ir blokuojamųjų sąrašai API prieigai valdyti
+- Mąstymo biudžeto valdymas (perdavimas / automatinis / pasirinktinis / adaptyvus)
+- Visuotinis sistemos raginimo įterpimas
+- Seansų stebėjimas ir pirštų atspaudų sudarymas
+- Patobulintas kiekvienos paskyros spartos ribojimas su konkretiems tiekėjams skirtais profiliais
+- Grandinės pertraukiklio šablonas tiekėjų atsparumui užtikrinti
+- Apsauga nuo vienalaikių užklausų antplūdžio naudojant mutex blokavimą
+- Parašu pagrįsta užklausų deduplikavimo podėlio sistema
+- Domeno sluoksnis: išlaidų taisyklės, atsarginio perjungimo politika, blokavimo politika
+- Konteksto perdavimas: seansų perdavimo santraukos, užtikrinančios tęstinumą keičiant paskyras
+- Domeno būsenos išsaugojimas (SQLite tiesioginio įrašymo podėlis, skirtas atsarginiams perjungimams, biudžetams, blokavimams ir grandinės pertraukikliams)
+- Politikos modulis centralizuotam užklausų vertinimui (blokavimas → biudžetas → atsarginis perjungimas)
+- Užklausų telemetrija su p50/p95/p99 delsos agregavimu
+- Kombinacijos taikinių telemetrija ir istorinė kombinacijos taikinių būklė naudojant `combo_execution_key` / `combo_step_id`
+- Koreliacijos ID (X-Request-Id), skirtas sekimui nuo pradžios iki pabaigos
+- Atitikties audito registravimas su galimybe atsisakyti pagal API raktą
+- Vertinimo sistema LLM kokybei užtikrinti
+- Būklės skydas su realiuoju laiku rodoma tiekėjų grandinės pertraukiklių būsena
+- MCP serveris (110 įrankių) su 3 perdavimo protokolais (stdio/SSE/Streamable HTTP)
+- A2A serveris (JSON-RPC 2.0 + SSE) su gebėjimais ir užduočių gyvavimo ciklu
+- Atminties sistema (išgavimas, įterpimas, paieška, santraukų sudarymas)
+- Gebėjimų sistema (registras, vykdytojas, smėlio dėžė, įtaisyti gebėjimai)
 - MITM tarpinis serveris su sertifikatų valdymu ir DNS tvarkymu
-- Greita įpurškimo apsaugos tarpinė programinė įranga
-- Greitas glaudinimo vamzdynas su „Caveman“, RTK, sudėtiniais vamzdynais, glaudinimo kombinacijomis, kalbų paketais ir analize
-- ACP (Agent Communication Protocol) registras
-- Moduliniai OAuth tiekėjai (22 atskiri moduliai pagal `src/lib/oauth/providers/`)
-- Uninstall/full-uninstall scenarijus
-- OAuth aplinkos remonto veiksmas
-- WebSocket tiltas, skirtas su OpenAI suderinamiems WS klientams (`/v1/ws`)
-- Sinchronizavimo prieigos rakto valdymas (issue/revoke, ETag versijos konfigūracijos paketo atsisiuntimas)
-- GLM Thinking (`glmt`) pirmos klasės teikėjo iš anksto nustatytas
-- Hibridinis prieigos raktų skaičiavimas (tiekėjo pusės `/messages/count_tokens` su atsarginiu įvertinimu)
-- Modelio slapyvardžio automatinis sėjimas (30 + kryžminio tarpinio serverio dialekto normalizavimas paleidžiant)
-- Saugus išsiunčiamas gavimas su SSRF apsauga, privatus URL blokavimas ir konfigūruojamas pakartotinis bandymas
-- Atvėsus pokalbiui su konfigūruojamais `requestRetry` ir `maxRetryIntervalSec`
-- Vykdymo aplinkos patvirtinimas naudojant Zod paleidžiant
-- Atitikties auditas v2 su puslapiais, teikėjo CRUD įvykiais ir SSRF blokuojamu patvirtinimo registravimu
+- Tarpinė programinė įranga, sauganti nuo raginimų įterpimo
+- Raginimų glaudinimo konvejeris su „Caveman“, „RTK“, sudėtiniais konvejeriais, glaudinimo kombinacijomis, kalbų paketais ir analitika
+- ACP („Agent Communication Protocol“) registras
+- Moduliniai OAuth tiekėjai (22 atskiri moduliai aplanke `src/lib/oauth/providers/`)
+- Pašalinimo / visiško pašalinimo scenarijai
+- OAuth aplinkos taisymo veiksmas
+- „WebSocket“ tiltas su „OpenAI“ suderinamiems WS klientams (`/v1/ws`)
+- Sinchronizavimo prieigos raktų valdymas (išdavimas / atšaukimas, ETag versijomis pagrįstas konfigūracijos paketo atsisiuntimas)
+- GLM Thinking (`glmt`) kaip pirmos klasės tiekėjo išankstinis nustatymas
+- Mišrus prieigos raktų skaičiavimas (tiekėjo pusės `/messages/count_tokens` su atsarginiu įverčiu)
+- Automatinis modelių alternatyvių pavadinimų paruošimas (30+ skirtingų tarpinių serverių dialektų normalizavimų paleidimo metu)
+- Saugus išorinis gavimas su SSRF apsauga, privačių URL blokavimu ir konfigūruojamu pakartotiniu bandymu
+- Pokalbių pakartotiniai bandymai, atsižvelgiantys į laukimo laiką, su konfigūruojamais `requestRetry` ir `maxRetryIntervalSec`
+- Vykdymo aplinkos tikrinimas paleidimo metu naudojant „Zod“
+- Atitikties auditas v2 su puslapių numeravimu, tiekėjų CRUD įvykiais ir SSRF užblokuotų validavimo veiksmų registravimu
 
-Pirminis vykdymo laikas:
+Pagrindinis vykdymo modelis:
 
-- Next.js programos maršrutai pagal `src/app/api/*` įgyvendina ir prietaisų skydelio APIs, ir suderinamumo APIs
-- Bendrinamas SSE/routing branduolys `src/sse/*` + `open-sse/*` tvarko teikėjo vykdymą, vertimą, srautinį perdavimą, atsarginę dalį ir naudojimą
+- „Next.js“ programos maršrutai aplanke `src/app/api/*` įgyvendina ir valdymo skydo API, ir suderinamumo API
+- Bendra SSE / maršrutizavimo branduolio dalis aplankuose `src/sse/*` + `open-sse/*` tvarko tiekėjų vykdymą, vertimą, srautinį perdavimą, atsarginį perjungimą ir naudojimą
 
 ## Etaloninės diagramos
 
@@ -512,11 +511,12 @@ Domeno būsenos DB (SQLite):
 - WebSocket pradinio ryšio autentifikavimas: `src/lib/ws/handshake.ts` — tikrina WS protokolo atnaujinimo užklausas naudodamas API raktą arba seanso slapuką
 - Tiesioginio valdymo skydelio WebSocket autentifikavimas: `src/server/ws/liveServer.ts` — pagalbinis procesas (prievadas `LIVE_WS_PORT`) priima valdymo skydelio seanso slapuką arba Bearer API raktą, turintį valdymo aprėptį (`manage`/`admin`); tik išvedimui skirti raktai atmetami. Jo vidinis `POST /__omniroute_event` publikavimo galinis taškas priima vietinio grįžtamojo ryšio mazgus tik tada, kai nėra tarpinio serverio perėjimo antraštės (`x-forwarded-*`, `x-real-ip`, `forwarded`, `via`)
 
-## 5) Sinchronizavimas su debesija
+## 5) Debesų sinchronizavimas
 
-- Planuoklio inicijavimas: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
+- Planuoklės inicijavimas: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
 - Periodinė užduotis: `src/shared/services/cloudSyncScheduler.ts`
 - Periodinė užduotis: `src/shared/services/modelSyncScheduler.ts`
+- Periodinė užduotis (pasirenkama kiekvienam ryšiui): `src/shared/services/modelHealthCheckScheduler.ts` — tikrina ryšio modelius, automatiškai paslepia neveikiančius ir atkuria tik tuos, kuriuos paslėpė pati (`src/lib/db/modelHealthAutoHidden.ts`)
 - Valdymo maršrutas: `src/app/api/sync/cloud/route.ts`
 
 ## Užklausos gyvavimo ciklas (`/v1/chat/completions`)

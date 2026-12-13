@@ -389,6 +389,37 @@ export function isDeterministicStrategy(
 }
 
 /**
+ * Providers whose upstream is a native Claude Messages endpoint behind an OpenAI-style front
+ * door (KEA-6323). OpenAI SDK clients reach them too, so a `cache_control` marker the client
+ * sent explicitly is honored even when the client is not Claude Code.
+ */
+const EXPLICIT_CLIENT_MARKER_PROVIDERS = new Set(["digitalocean"]);
+
+function blocksCarryCacheControl(blocks: unknown): boolean {
+  return (
+    Array.isArray(blocks) &&
+    blocks.some((block) => !!block && typeof block === "object" && "cache_control" in block)
+  );
+}
+
+/** True when this provider honors client markers and the request body carries at least one. */
+export function clientSentHonoredCacheControl(
+  provider: string | null | undefined,
+  body: unknown
+): boolean {
+  if (!provider || !EXPLICIT_CLIENT_MARKER_PROVIDERS.has(provider.toLowerCase())) return false;
+  const { system, messages, tools } = (body ?? {}) as Record<string, unknown>;
+  return (
+    blocksCarryCacheControl(system) ||
+    blocksCarryCacheControl(tools) ||
+    (Array.isArray(messages) &&
+      messages.some((message) =>
+        blocksCarryCacheControl((message as { content?: unknown })?.content)
+      ))
+  );
+}
+
+/**
  * Determine if client-side cache_control headers should be preserved
  *
  * Auto mode preserves for every caching-aware client talking to a
@@ -409,6 +440,8 @@ export function isDeterministicStrategy(
  *   callers/telemetry; no longer gates preservation)
  * @param targetProvider - The target provider for the request
  * @param settings - Cache control settings from database (optional)
+ * @param clientSentCacheControl - The client sent explicit markers to a provider that honors them
+ *   (see clientSentHonoredCacheControl); stands in for the Claude Code client check
  * @returns true if cache_control should be preserved, false if OmniRoute should manage it
  */
 export function shouldPreserveCacheControl({
@@ -418,6 +451,7 @@ export function shouldPreserveCacheControl({
   targetModel,
   settings,
   connectionCacheOverride,
+  clientSentCacheControl = false,
 }: {
   userAgent: string | null | undefined;
   isCombo: boolean;
@@ -427,6 +461,7 @@ export function shouldPreserveCacheControl({
   targetModel?: string | null;
   settings?: CacheControlSettings;
   connectionCacheOverride?: ConnectionCacheOverride | null;
+  clientSentCacheControl?: boolean;
 }): boolean {
   // User override takes precedence
   if (settings?.alwaysPreserveClientCache === "always") {
@@ -437,7 +472,7 @@ export function shouldPreserveCacheControl({
   }
 
   // Auto mode: must be a caching-aware client…
-  if (!isClaudeCodeClient(userAgent)) {
+  if (!isClaudeCodeClient(userAgent) && !clientSentCacheControl) {
     return false;
   }
 

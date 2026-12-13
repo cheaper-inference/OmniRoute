@@ -14,7 +14,7 @@ import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { outlineSvg } from "./readme-outline.mjs";
 import {
-  SWITZER_ROLES,
+  OUTLINED_ROLES,
   svgOpen,
   gridDefs,
   esc,
@@ -137,7 +137,7 @@ export async function renderPrivacyLocal() {
   });
 
   const H = C.headline;
-  const h3Tracking = SWITZER_ROLES.h3.tracking * SWITZER_ROLES.h3.size;
+  const h3Tracking = OUTLINED_ROLES.h3.tracking * OUTLINED_ROLES.h3.size;
   const tagX = Math.round(LEFT + roleWidth("h3", H[0]) + h3Tracking);
   const tagText = tagX + TAG_PAD;
   const tagW = Math.ceil(roleWidth("h3", H[1])) + 2 * TAG_PAD;

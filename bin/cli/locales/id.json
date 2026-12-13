@@ -13,7 +13,8 @@
     "cancelled": "Dibatalkan.",
     "jsonOpt": "Keluaran sebagai JSON",
     "yesOpt": "Lewati konfirmasi",
-    "positiveIntegerRequired": "Batas harus berupa bilangan bulat positif."
+    "positiveIntegerRequired": "Batas harus berupa bilangan bulat positif.",
+    "starHint": "★ OmniRoute gratis. Jika membantu, bintang membantu orang lain menemukannya: {url}"
   },
   "setup": {
     "title": "Penyiapan OmniRoute",
@@ -287,6 +288,7 @@
     "retentionOpt": "Simpan hanya N cadangan terakhir",
     "passphrasePrompt": "Frasa sandi enkripsi:",
     "noPassphrase": "Frasa sandi diperlukan untuk cadangan terenkripsi.",
+    "restoreDecryptFailed": "{name} cadangan tidak dapat didekripsi (frasa sandi salah atau file rusak); tidak ada yang berubah.",
     "cloudFailed": "Peringatan: pengunggahan ke cloud gagal. Cadangan lokal telah disimpan.",
     "cloudUploaded": "Cadangan cloud telah diunggah: {url}",
     "auto": {
@@ -939,7 +941,31 @@
   "radar": {
     "description": "Periksa dan sinkronkan feed katalog Radar lokal",
     "status": "Tampilkan pengaturan Radar lokal dan status cache feed",
-    "sync": "Sinkronkan katalog, rujukan, penawaran, dan Intel melalui server lokal"
+    "sync": "Sinkronkan katalog, rujukan, penawaran, dan Intel melalui server lokal",
+    "star": {
+      "description": "Buka kunci dengan GitHub",
+      "statusOption": "Tampilkan status bintang Radar lokal",
+      "forgetOption": "Hapus otorisasi bintang Radar yang disimpan",
+      "recheckOption": "Periksa bintang menggunakan login GitHub yang disimpan",
+      "jsonOption": "Cetak hasilnya sebagai JSON",
+      "prompt": "Buka kunci dengan GitHub. Masukkan {userCode} di {verificationUri}.",
+      "unlocked": "Tidak terkunci sebagai @{login}. Terima kasih atas bintangnya.",
+      "unlockedStatus": "Radar tidak terkunci.",
+      "locked": "Radar terkunci. Jalankan bintang radar omniroute untuk membukanya.",
+      "announced": "Radar akan membutuhkan bintang GitHub dari {enforceAfter}.",
+      "notRequired": "Radar saat ini tidak memerlukan bintang GitHub.",
+      "forgotten": "Otorisasi bintang radar dihapus.",
+      "not_starred": "Kami belum dapat menemukan bintang Anda. Bintangi repositori, lalu periksa lagi.",
+      "recheckHint": "Kunjungi https://github.com/cheaper-inference/OmniRoute, lalu jalankan omniroute radar star --recheck.",
+      "expired": "otorisasi GitHub kedaluwarsa. Jalankan perintah lagi.",
+      "denied": "otorisasi GitHub ditolak.",
+      "tryLater": "Verifikasi bintang radar untuk sementara tidak tersedia. Coba lagi nanti.",
+      "tokenInvalid": "Otorisasi GitHub lagi dengan bintang radar omniroute.",
+      "notConfigured": "login GitHub tidak dikonfigurasi di server lokal.",
+      "loginRequired": "Jalankan bintang radar omniroute untuk mengotorisasi GitHub.",
+      "conflictingOptions": "Pilih hanya satu dari --status, --forget, atau --recheck.",
+      "error": "Tidak dapat menyelesaikan pembukaan kunci bintang Radar."
+    }
   },
   "resilience": {
     "description": "Periksa dan kelola mekanisme ketahanan",
@@ -973,7 +999,8 @@
       "description": "Kelola konfigurasi ketahanan",
       "threshold": "Ambang batas kegagalan",
       "resetTimeout": "Batas waktu pengaturan ulang dalam ms",
-      "baseCooldown": "Cooldown dasar dalam ms"
+      "baseCooldown": "Cooldown dasar dalam ms",
+      "p2cLatencyWeight": "berat latensi p2c, 0 (mati) hingga 20"
     }
   },
   "nodes": {
@@ -1280,10 +1307,12 @@
     "scaffold": "Buat kerangka boilerplate plugin baru"
   },
   "launch": {
-    "description": "Luncurkan Claude Code yang diarahkan ke OmniRoute (lokal atau jarak jauh, dengan --profile)",
+    "description": "Luncurkan alat pemrograman AI yang diarahkan ke OmniRoute: omniroute launch <tool> (Claude Code jika tidak ada alat yang disebutkan)",
     "token": "Token yang harus dikirim oleh klien Claude (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute tidak dapat dijangkau di {port}. Jalankan dengan 'omniroute serve'.",
-    "notFound": "CLI 'claude' tidak ditemukan di PATH."
+    "notFound": "CLI 'claude' tidak ditemukan di PATH.",
+    "toolsHelp": "Luncurkan alat pengkodean (memulai gateway secara otomatis, daftar model dari penyedia Anda yang terhubung): peluncuran omniroute <tool> [pilihan] [-- toolArgs...] peluncuran omniroute daftar --list alat yang dapat diluncurkan peluncuran omniroute <tool> --help opsi untuk peluncuran alat (--model, --all-models, ...) Tanpa nama alat, peluncuran dimulai Claude Code dengan opsi di atas (tidak digunakan lagi).",
+    "gatewayDescription": "Periksa atau kendalikan gateway tempat peluncuran omniroute dimulai"
   },
   "run": {
     "description": "Luncurkan target CLI yang didukung melalui OmniRoute"

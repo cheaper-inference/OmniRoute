@@ -2,6 +2,10 @@ import {
   sanitizeProviderBillingStatus,
   type ProviderBillingStatus,
 } from "@/shared/utils/providerBilling";
+import {
+  projectClaudeExtraUsageDisplay,
+  type ClaudeExtraUsageDisplay,
+} from "@/shared/utils/claudeExtraUsageDisplay";
 import { getDbInstance, isBuildPhase, isCloud } from "./core";
 import { parseCodexPaidCredits, type CodexPaidCredits } from "@/lib/providers/codexPaidCredits";
 import {
@@ -46,6 +50,7 @@ export interface ProviderLimitsCacheEntry {
   rateLimitReachedType?: string;
   /** Cursor only: per-model tokens + Cursor-billed cost for the current cycle (display-only). */
   modelUsage?: Array<Record<string, unknown>>;
+  extraUsage?: ClaudeExtraUsageDisplay;
 }
 
 const PROVIDER_LIMITS_CACHE_NAMESPACE = "providerLimitsCache";
@@ -104,6 +109,7 @@ function normalizeOptionalCacheFields(record: JsonRecord): Partial<ProviderLimit
     ...(Array.isArray(record.modelUsage)
       ? { modelUsage: record.modelUsage as Array<Record<string, unknown>> }
       : {}),
+    ...projectClaudeExtraUsageDisplay(record.extraUsage),
   };
 }
 function normalizeCacheEntry(value: unknown): ProviderLimitsCacheEntry | null {
