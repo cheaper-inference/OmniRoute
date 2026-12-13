@@ -2,29 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b301",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b301-9e3e09f7b658",
-    "candidateSha": "9e3e09f7b658f0db7805c71a6d951c171919ac72",
-    "baseSha": "6712946e4b585ac646bbef0c4b7562cf6dc6b739",
-    "treeSha": "8c95559a3014c0387b98dd241ae48798ee57c321",
-    "prs": [
-      {
-        "n": 22453,
-        "head": "0eab1c5735bf95f5bfcca1302291d4d385d6d0ad",
-        "title": "feat(providers): add Radar v2 plan 09 waves 3 and 4 chat providers",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-13T14:49:52Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-13T14:54:28.015Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "9e3e09f7b658f0db7805c71a6d951c171919ac72",
+      "ref": "omni-queue/release-v3.8.56/b301-9e3e09f7b658",
+      "status": "green",
+      "startedAt": "2026-12-13T14:54:28.015Z",
+      "signatures": []
+    },
     {
       "baseSha": "6712946e4b585ac646bbef0c4b7562cf6dc6b739",
       "ref": "omni-queue/release-v3.8.56/b300-6712946e4b58",
@@ -87,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-12T02:14:34.646Z",
       "signatures": []
-    },
-    {
-      "baseSha": "590c5dd0a59680276e3f90fe48fc08a4c5514b2e",
-      "ref": "omni-queue/release-v3.8.56/b291-590c5dd0a596",
-      "status": "green",
-      "startedAt": "2026-12-11T21:57:42.055Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -102,60 +81,13 @@
   "counters": {
     "batchSeq": 301,
     "ciRuns": 177,
-    "landedPrs": 326,
-    "landedBatches": 163,
+    "landedPrs": 327,
+    "landedBatches": 164,
     "redBatches": 18,
     "bisections": 3,
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-09T15:53:35.719Z",
-      "type": "batch-started",
-      "batchId": "b129",
-      "prs": [
-        21837,
-        21914,
-        22047,
-        22097,
-        22099,
-        22138,
-        22174,
-        22241
-      ],
-      "sha": "648457c0b33ad70ebbca4f371ab1764f08c9c0f5",
-      "detail": "8 PR(s) on 73b03dccf2a9; window 8",
-      "labeledAt": {
-        "21837": "2026-12-09T14:02:41Z",
-        "21914": "2026-12-09T14:02:49Z",
-        "22047": "2026-12-09T14:02:57Z",
-        "22097": "2026-12-09T14:03:05Z",
-        "22099": "2026-12-09T14:03:13Z",
-        "22138": "2026-12-09T14:03:20Z",
-        "22174": "2026-12-09T14:03:28Z",
-        "22241": "2026-12-09T14:03:34Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48341752665"
-    },
-    {
-      "at": "2026-12-09T16:16:53.754Z",
-      "type": "checks-green",
-      "batchId": "b129",
-      "prs": [
-        21837,
-        21914,
-        22047,
-        22097,
-        22099,
-        22138,
-        22174,
-        22241
-      ],
-      "sha": "648457c0b33ad70ebbca4f371ab1764f08c9c0f5",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48346910089"
-    },
     {
       "at": "2026-12-09T16:17:30.702Z",
       "type": "land-blessed",
@@ -2876,9 +2808,30 @@
       ],
       "sha": "9e3e09f7b658f0db7805c71a6d951c171919ac72",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49126658891"
+    },
+    {
+      "at": "2026-12-13T15:17:15.395Z",
+      "type": "land-blessed",
+      "batchId": "b301",
+      "prs": [
+        22453
+      ],
+      "sha": "9e3e09f7b658f0db7805c71a6d951c171919ac72",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49126658891"
+    },
+    {
+      "at": "2026-12-13T15:17:18.755Z",
+      "type": "landed",
+      "batchId": "b301",
+      "prs": [
+        22453
+      ],
+      "sha": "9e3e09f7b658f0db7805c71a6d951c171919ac72",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49126658891"
     }
   ],
-  "updatedAt": "2026-12-13T15:17:13.189Z",
+  "updatedAt": "2026-12-13T15:17:28.820Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2888,10 +2841,5 @@
     "culpritNamed": 1,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-13T15:02:57.333Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-13T15:17:13.189Z"
   }
 }
