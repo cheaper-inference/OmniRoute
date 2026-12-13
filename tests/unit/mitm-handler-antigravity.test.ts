@@ -454,3 +454,115 @@ test("antigravity handler — filters out hidden and inactive combos from dynami
     await deleteCombo(inactiveComboName);
   }
 });
+
+test("mergeAntigravityCatalog skips internal/tab/orchestrator entries when picking templateModel", () => {
+  const upstream = {
+    models: {
+      tab_flash_lite_preview: {
+        displayName: "",
+        maxTokens: 16384,
+        maxOutputTokens: 4096,
+        isInternal: true,
+        requiresNoXmlToolExamples: true,
+      },
+      "gemini-pro-orchestrator-neon": {
+        displayName: "Orchestrator (Neon)",
+        thinkingLevel: 100,
+        maxTokens: 1048576,
+      },
+      "gemini-4-neon-high": {
+        displayName: "Gemini 4 Neon (High)",
+        maxTokens: 1048576,
+        maxOutputTokens: 262144,
+        supportsThinking: true,
+      },
+    },
+    agentModelSorts: [{ groups: [{ modelIds: ["gemini-4-neon-high"] }] }],
+  };
+
+  const merged = mergeAntigravityCatalog(upstream, [
+    { id: "my-combo", displayName: "My Combo", description: "Custom combo" },
+  ]);
+  const injected = (merged.models as Record<string, Record<string, unknown>>)["my-combo"];
+  assert.ok(injected, "dynamic combo must be injected");
+  assert.equal(injected.isInternal, undefined, "must not copy isInternal from tab entry");
+  assert.equal(
+    injected.requiresNoXmlToolExamples,
+    undefined,
+    "must not copy tab-autocomplete fields"
+  );
+  assert.equal(injected.thinkingLevel, undefined, "must not copy orchestrator thinkingLevel=100");
+  assert.equal(injected.maxTokens, 1048576);
+  assert.equal(injected.maxOutputTokens, 262144);
+  assert.equal(injected.supportsThinking, true);
+});
+
+test("mergeAntigravityCatalog does not copy a preferred id that is internal", () => {
+  const upstream = {
+    models: {
+      // A preferred template id, but flagged internal: the same filter applies to it.
+      "gemini-4-neon-high": {
+        displayName: "Gemini 4 Neon (High)",
+        isInternal: true,
+        maxOutputTokens: 1,
+      },
+      "claude-opus-5-5-high": { displayName: "Claude Opus 5.5 (High)", maxOutputTokens: 128000 },
+    },
+  };
+  const merged = mergeAntigravityCatalog(upstream, [{ id: "my-combo" }]);
+  const injected = (merged.models as Record<string, Record<string, unknown>>)["my-combo"];
+  assert.equal(injected.isInternal, undefined);
+  assert.equal(injected.maxOutputTokens, 128000);
+});
+
+test("mergeAntigravityCatalog applies the same template filter to the array format", () => {
+  const upstream = {
+    models: [
+      { id: "tab_flash_lite_preview", isInternal: true, requiresNoXmlToolExamples: true },
+      { id: "gemini-pro-orchestrator", displayName: "Orchestrator", thinkingLevel: 100 },
+      { id: "gemini-3.1-flash-image", displayName: "Image", maxOutputTokens: 2 },
+      {
+        id: "gemini-4-carbon-high",
+        displayName: "Gemini 4 Carbon (High)",
+        maxOutputTokens: 262144,
+      },
+    ],
+  };
+  const merged = mergeAntigravityCatalog(upstream, [{ id: "my-combo", displayName: "My Combo" }]);
+  const injected = (merged.models as Array<Record<string, unknown>>).find(
+    (entry) => entry.id === "my-combo"
+  );
+  assert.ok(injected, "dynamic combo must be injected");
+  assert.equal(injected.isInternal, undefined);
+  assert.equal(injected.requiresNoXmlToolExamples, undefined);
+  assert.equal(injected.thinkingLevel, undefined);
+  assert.equal(injected.maxOutputTokens, 262144);
+  assert.equal(injected.displayName, "My Combo");
+});
+
+test("mergeAntigravityCatalog copies nothing when the catalog has no chat model", () => {
+  const dynamic = [{ id: "my-combo", displayName: "My Combo", description: "Custom combo" }];
+  const own = { displayName: "My Combo", descriptionText: "Custom combo" };
+
+  const objectCatalog = {
+    models: {
+      tab_flash_lite_preview: { displayName: "", isInternal: true, maxTokens: 16384 },
+      "gemini-pro-orchestrator": { displayName: "Orchestrator", thinkingLevel: 100 },
+      "gemini-3.1-flash-image": { displayName: "Image", maxOutputTokens: 2 },
+    },
+  };
+  const fromObject = mergeAntigravityCatalog(objectCatalog, dynamic);
+  assert.deepEqual((fromObject.models as Record<string, unknown>)["my-combo"], own);
+
+  const arrayCatalog = {
+    models: [
+      { id: "tab_flash_lite_preview", isInternal: true, maxTokens: 16384 },
+      { id: "gemini-pro-orchestrator", thinkingLevel: 100 },
+    ],
+  };
+  const fromArray = mergeAntigravityCatalog(arrayCatalog, dynamic);
+  assert.deepEqual(
+    (fromArray.models as Array<Record<string, unknown>>).find((entry) => entry.id === "my-combo"),
+    { id: "my-combo", name: "my-combo", ...own }
+  );
+});

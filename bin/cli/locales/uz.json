@@ -12,7 +12,9 @@
     "dryRun": "[dry-run] {action} bajarilgan bo‘lardi",
     "cancelled": "Bekor qilindi.",
     "jsonOpt": "JSON formatida chiqarish",
-    "yesOpt": "Tasdiqlash so‘rovini o‘tkazib yuborish"
+    "yesOpt": "Tasdiqlash so‘rovini o‘tkazib yuborish",
+    "positiveIntegerRequired": "Limit musbat butun son boʻlishi kerak.",
+    "starHint": "★ OmniRoute bepul. Agar u yordam bergan bo'lsa, yulduz boshqalarga uni topishga yordam beradi: {url}"
   },
   "setup": {
     "title": "OmniRoute sozlamalari",
@@ -184,6 +186,18 @@
       "provider": "Provayder identifikatori boʻyicha filtrlash",
       "check": "Yangi soʻrov uchun kvota mavjudligini koʻrsatish"
     },
+    "agy": {
+      "description": "Mahalliy tizimga kirgan Antigravity CLI hisobi uchun kvotani ko'rsatish",
+      "json": "Mahalliy kvota javobini JSON sifatida yozing",
+      "error": {
+        "output": "Antigravitatsiyadan foydalanish matn va JSON ni qo'llab-quvvatlaydi. JSON uchun --output json dan foydalaning.",
+        "timeout_value": "Antigravitatsiyadan foydalanish millisekundlarda ijobiy --timeout talab qiladi.",
+        "not_found": "Antigravity CLI (agy) PATH da topilmadi. Uni https://antigravity.google/docs/cli/tutorial-ga o'rnating",
+        "timeout": "Gravitatsiyaga qarshi kvotani qidirish vaqti tugadi.",
+        "execution": "Agy foydalanishni ishga tushirib bo'lmadi. {message}",
+        "signal": "agy foydalanish {signal} tomonidan to'xtatildi."
+      }
+    },
     "logs": {
       "description": "Soʻrov chaqiruvlari jurnallarini koʻrsatish",
       "limit": "Qaytariladigan jurnal yozuvlari soni (standart: 100)",
@@ -286,6 +300,7 @@
     "retentionOpt": "Faqat oxirgi N ta zaxira nusxasini saqlash",
     "passphrasePrompt": "Shifrlash maxfiy iborasi:",
     "noPassphrase": "Shifrlangan zaxira nusxasi uchun maxfiy ibora talab qilinadi.",
+    "restoreDecryptFailed": "Zaxira {name} shifrini hal qilib bo'lmadi (noto'g'ri parol yoki shikastlangan fayl); hech narsa o'zgarmadi.",
     "cloudFailed": "Ogohlantirish: bulutga yuklash amalga oshmadi. Mahalliy zaxira nusxasi saqlandi.",
     "cloudUploaded": "Bulutdagi zaxira nusxasi yuklandi: {url}",
     "auto": {
@@ -938,7 +953,31 @@
   "radar": {
     "description": "Mahalliy Radar katalog tasmalarini tekshirish va sinxronlash",
     "status": "Mahalliy Radar sozlamalari va tasma keshi holatini koʻrsatish",
-    "sync": "Katalog, yoʻnaltirmalar, takliflar va Intel maʼlumotlarini mahalliy server orqali sinxronlash"
+    "sync": "Katalog, yoʻnaltirmalar, takliflar va Intel maʼlumotlarini mahalliy server orqali sinxronlash",
+    "star": {
+      "description": "GitHub bilan qulfni oching",
+      "statusOption": "Mahalliy radar yulduzi holatini ko'rsatish",
+      "forgetOption": "Saqlangan Radar yulduzi avtorizatsiyasini tozalang",
+      "recheckOption": "Saqlangan GitHub login yordamida yulduzni tekshiring",
+      "jsonOption": "Natijani JSON sifatida chop eting",
+      "prompt": "GitHub bilan qulfni oching. {userCode} da {verificationUri} kiriting.",
+      "unlocked": "@{login} sifatida qulfdan chiqarilgan. Yulduz uchun rahmat.",
+      "unlockedStatus": "Radar qulfdan chiqarilgan.",
+      "locked": "Radar qulflangan. Qulfni ochish uchun barcha yoʻnalishli radar yulduzini ishga tushiring.",
+      "announced": "Radar {enforceAfter} dan GitHub yulduzini talab qiladi.",
+      "notRequired": "Radar hozirda GitHub yulduzini talab qilmaydi.",
+      "forgotten": "Radar yulduzi ruxsati tozalandi.",
+      "not_starred": "Yulduzingizni hali topa olmadik. Repozitoriyni yulduzcha bilan belgilang, keyin yana tekshiring.",
+      "recheckHint": "https://github.com/cheaper-inference/OmniRoute, tashrif buyuring, keyin omniroute radar star --recheck ishga tushiring.",
+      "expired": "GitHub avtorizatsiya muddati tugadi. Buyruqni qayta ishga tushiring.",
+      "denied": "GitHub ruxsati rad etildi.",
+      "tryLater": "Radar yulduzini tekshirish vaqtincha ishlamayapti. Keyinroq qayta urinib ko‘ring.",
+      "tokenInvalid": "Omniroute radar yulduzi bilan yana GitHub ruxsat bering.",
+      "notConfigured": "GitHub login mahalliy serverda sozlanmagan.",
+      "loginRequired": "GitHub ruxsat berish uchun omniroute radar yulduzini ishga tushiring.",
+      "conflictingOptions": "--status, --forget yoki --recheck dan faqat bittasini tanlang.",
+      "error": "Radar yulduzcha qulfini ochish tugallanmadi."
+    }
   },
   "resilience": {
     "description": "Barqarorlik mexanizmlarini tekshirish va boshqarish",
@@ -972,7 +1011,8 @@
       "description": "Barqarorlik konfiguratsiyasini boshqarish",
       "threshold": "Nosozlik chegarasi",
       "resetTimeout": "Qayta tiklash kutish vaqti, ms",
-      "baseCooldown": "Asosiy sovish vaqti, ms"
+      "baseCooldown": "Asosiy sovish vaqti, ms",
+      "p2cLatencyWeight": "p2c kechikish og'irligi, 0 (o'chirilgan) dan 20 gacha"
     }
   },
   "nodes": {
@@ -1197,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "OmniRoute konteynerda ishlayotgan va maqsad hostdan o'rnatilmagan bo'lsa ham konfiguratsiyani yozing",
+      "unknownTool": "Noma'lum vosita: {tool}. Qo'llab-quvvatlanadi: {tools}.",
+      "unreadable": "{path} ni o'qib bo'lmadi: {reason}. Hech narsa o'zgarmadi. Faylni tuzating yoki qo'lda tahrirlang.",
+      "failed": "Mijoz konfiguratsiyasini yangilab bo'lmadi: {reason}"
+    },
     "contexts": {
       "description": "Server kontekstlari/profillarini boshqarish (qo‘shish, foydalanish, ro‘yxatni ko‘rish, ko‘rsatish, olib tashlash, nomini o‘zgartirish, eksport qilish, import qilish)"
+    },
+    "disconnect": {
+      "description": "Mijozni OmniRoute ishlamasdan o'z provayderiga qaytaring (Klod kodi, Codex)",
+      "alreadyDisconnected": "{tool} OmniRoute ga ulanmagan. Hech narsa o'zgartirilmaydi.",
+      "done": "{tool} OmniRoute dan uzildi. Yangilangan: {files}",
+      "noBaseline": "OmniRoute dan oldingi zaxira nusxasi topilmadi, shuning uchun OmniRoute sozlamalari qayta tiklanmasdan o'chirildi.",
+      "direct": "{tool} endi shaxsiy kirish yoki provayder kalitingizdan bevosita foydalanadi. Uning soʻrovlari OmniRoute byudjetlari, asosiy siyosatlari va soʻrovlar jurnallarini oʻtkazib yuboradi va sizning provayder hisobingizga toʻlanadi.",
+      "reconnectHint": "Orqaga oʻtish uchun ishga tushiring: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "CLI interfeys tilini boshqarish",
@@ -1212,6 +1266,14 @@
       "unknown": "Noma’lum til kodi: {code}. Mavjud kodlarni ko‘rish uchun 'omniroute config lang list' buyrug‘ini bajaring.",
       "alreadySet": "Til allaqachon {code} etib o‘rnatilgan.",
       "envHint": "Maslahat: muhitda OMNIROUTE_LANG={code} qiymatini ham o‘rnatishingiz mumkin."
+    },
+    "reconnect": {
+      "description": "Mijozni ulanganda saqlangan sozlamalar bilan OmniRoute ga yo'naltiring ( OmniRoute to'xtatilganda ishlaydi)",
+      "alreadyConnected": "{tool} allaqachon OmniRoute ga ulangan. Hech narsa o'zgartirilmaydi.",
+      "noSnapshot": "OmniRoute ga ulangan {tool} ning zaxira nusxasi topilmadi. Uni asboblar panelidan (CLI kodi) qayta ulang yoki: omniroute config set {toolId}",
+      "done": "{createdAt} da saqlangan sozlamalar bilan {tool} OmniRoute ga qayta ulandi. Yangilangan: {files}",
+      "missingKey": "{tool} uchun saqlangan OmniRoute kaliti topilmadi. Foydalanishdan oldin OPENAI_API_KEY OmniRoute API kalitiga sozlang.",
+      "startHint": "Mijozdan foydalanishdan oldin OmniRoute ishga tushiring: shlyuzga kirish imkoni bo'lmaguncha uning so'rovlari bajarilmaydi."
     }
   },
   "completion": {
@@ -1259,7 +1321,15 @@
     "repair": "Bajarilish muhiti katalogidagi mahalliy bog‘liqliklarni qayta o‘rnatish",
     "repair_force": "Yaroqli bo‘lsa ham majburan qayta o‘rnatish",
     "clean": "Bajarilish muhiti katalogini o‘chirish (diskdagi joyni bo‘shatadi)",
-    "clean_yes": "Tasdiqlashni o‘tkazib yuborish"
+    "clean_yes": "Tasdiqlashni o‘tkazib yuborish",
+    "agy": {
+      "description": "O'rnatilgan Antigravity CLI rasmiy yangilash dasturidan foydalanib yangilang",
+      "error": {
+        "not_found": "Antigravity CLI (agy) PATH da topilmadi. Avval uni o'rnating: https://antigravity.google/docs/cli/tutorial",
+        "execution": "Agy yangilanishini ishga tushirib bo'lmadi: {message}",
+        "signal": "agy yangilanishi {signal} tomonidan to'xtatildi."
+      }
+    }
   },
   "repl": {
     "description": "LLM bilan interaktiv ko‘p bosqichli REPL",
@@ -1279,10 +1349,12 @@
     "scaffold": "Yangi plagin uchun boshlang‘ich shablon yaratish"
   },
   "launch": {
-    "description": "OmniRoute’ga yo‘naltirilgan Claude Code’ni ishga tushirish (mahalliy yoki masofaviy, --profile bilan)",
+    "description": "OmniRoute’ga yoʻnaltirilgan AI kodlash vositasini ishga tushiring: omniroute launch <tool> (vosita nomi koʻrsatilmasa, Claude Code)",
     "token": "Claude mijozi yuborishi kerak bo‘lgan token (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute’ga {port} portida ulanib bo‘lmadi. Uni 'omniroute serve' bilan ishga tushiring.",
-    "notFound": "'claude' CLI PATH ichidan topilmadi."
+    "notFound": "'claude' CLI PATH ichidan topilmadi.",
+    "toolsHelp": "Kodlash vositasini ishga tushiring (shlyuzni avtomatik ishga tushiradi, bog'langan provayderlaringizdan modellar ro'yxati):\n  omniroute launch <tool> [variantlar] [-- toolArgs...]\n  omniroute launch --list ro'yxati ishga tushiriladigan asboblar\n  asbobni ishga tushirish uchun omniroute launch <tool> --help opsiyalari (--model, --all-models, ...)\n\nAsbob nomisiz ishga tushirish yuqoridagi variantlar bilan Klod kodini ishga tushiradi (eskirgan).",
+    "gatewayDescription": "Omniroute ishga tushirilgan shlyuzni tekshiring yoki boshqaring"
   },
   "run": {
     "description": "OmniRoute orqali qoʻllab-quvvatlanadigan CLI nishonini ishga tushirish"

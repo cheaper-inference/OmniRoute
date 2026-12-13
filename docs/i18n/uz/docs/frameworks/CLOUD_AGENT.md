@@ -4,20 +4,13 @@
 
 ---
 
-> **Haqiqat manbasi:** `src/lib/cloudAgent/` va `src/app/api/v1/agents/tasks/`
-> **Oxirgi yangilanish:** 2026-06-28 — v3.8.40 (frontmatter yangilandi; cursor-cloud bilan birga 4 ta agent)
+> **Haqiqat manbai:** `src/lib/cloudAgent/` va `src/app/api/v1/agents/tasks/`
 
-OmniRoute uchinchi tomon bulutida joylashtirilgan dasturlash agentlarini (Codex Cloud, Cursor,
-Devin, Jules) uzoq davom etuvchi vazifalar sifatida boshqaradi. Har bir agent yagona interfeys
-orqali o‘ralgan, shu sababli mijozlar provayderga xos API’lar bilan ishlamasdan prompt + repo
-URL manzilini yuborishi va natijalarni olishi mumkin.
+OmniRoute uzoq muddatli vazifalar sifatida uchinchi tomon bulutli kodlash agentlarini (Codex Cloud, Cursor, Devin, Jules) tashkil qiladi. Har bir agent yagona interfeys orqasida o'ralgan bo'lib, mijozlar tezkor + repo URL yuborishlari va provayderga xos APIs bilan ishlamasdan natijalarni olishlari mumkin.
 
-Cloud Agent vazifasi odatiy chat yakunlashi **emas**. U bir necha daqiqadan bir necha
-soatgacha davom etishi, artefakt sifatida Pull Request yaratishi hamda keyingi xabarlar va
-(ayrim provayderlarda) reja tasdiqlash bosqichlarini qo‘llab-quvvatlashi mumkin bo‘lgan,
-saqlanuvchi, ko‘p bosqichli ish birligidir.
+Bulutli agent vazifasi** emas** muntazam suhbatni yakunlash. Bu bardoshli, ko'p bosqichli ish birligi bo'lib, u bir necha daqiqadan bir necha soatgacha davom etishi mumkin, uning artefakt sifatida tortish so'rovini ishlab chiqishi mumkin va keyingi xabarlarni va (ba'zi provayderlarda) rejalashtirishni tasdiqlash eshiklarini qo'llab-quvvatlaydi.
 
-![Cloud Agent vazifasining hayot sikli](../diagrams/exported/cloud-agent-flow.svg)
+![Cloud Agent task lifecycle](../diagrams/exported/cloud-agent-flow.svg)
 
 > Manba: [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
 
@@ -336,19 +329,16 @@ shu ulanishlarni koʻradi). `manage` yoki `admin` doirasiga ega API kaliti, juml
 qiymatini ham qaytaradi. Boshqa barcha kalitlar uchun ikkala maydon ham javobga
 kiritilmaydi.
 
-## Hisob maʼlumotlarini aniqlash
+## Hisob ma'lumotlari qarori
 
-`src/lib/cloudAgent/api.ts` ichidagi `getCloudAgentCredentials(providerId)`:
+`src/lib/cloudAgent/api.ts` `getCloudAgentCredentials(providerId)` :
 
 1. `getProviderConnections({ provider: providerId, isActive: true })` orqali faol provayder ulanishlarini yuklaydi.
-2. Har bir ulanish uchun avval `apiKey` (boʻsh joylari olib tashlangan) qiymatini tanlaydi. U mavjud boʻlmasa, `accessToken` qiymatidan foydalanadi.
-3. Birinchi boʻsh boʻlmagan tokenni `{ apiKey: token }` ko‘rinishida qaytaradi.
-4. Foydalanish mumkin boʻlgan token topilmasa, `null` qaytaradi — API `400` holat kodi bilan
-   `"Bulut agenti provayderi uchun faol hisob maʼlumotlari sozlanmagan: <id>"` xabarini qaytaradi.
+2. Har bir ulanish uchun `apiKey` (kesilgan) ni afzal ko'radi. `accessToken` ga qaytadi.
+3. `{ apiKey: token }` sifatida oʻralgan birinchi boʻsh boʻlmagan tokenni qaytaradi.
+4. Agar foydalanish mumkin bo'lgan token topilmasa, `null` qaytaradi — API `400` `"No active credentials configured for cloud agent provider: <id>"` bilan javob beradi.
 
-Bu Cloud Agent'lar oddiy LLM provayderlari bilan bir xil Provider Connection jadvalidan
-foydalanishini anglatadi. Jules'ni yoqish uchun `provider: "jules"` va toʻldirilgan
-`apiKey` qiymatiga ega faol ulanish yarating.
+Bu shuni anglatadiki, Cloud agentlari oddiy LLM provayderlari kabi bir xil Provayderga ulanish jadvalini qayta ishlatadi. Jules yoqish uchun `provider: "jules"` va to'ldirilgan `apiKey` bilan faol ulanishni yarating.
 
 ## Boshqaruv paneli
 
