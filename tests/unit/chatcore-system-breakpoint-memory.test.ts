@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test, { type TestContext } from "node:test";
+import { gunzipSync } from "node:zlib";
 
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "omni-prefix-memory-"));
 process.env.DATA_DIR = dataDir;
@@ -34,7 +35,7 @@ const turns = [
 ];
 
 test("native Anthropic sends the existing system breakpoint before changing memory", async (t: TestContext) => {
-  const captured: Array<Array<Record<string, unknown>>> = [];
+  const captured: RequestInit[] = [];
   const network = t.mock.method(globalThis, "fetch", async () => {
     throw new Error("Unexpected network access");
   });
@@ -42,7 +43,7 @@ test("native Anthropic sends the existing system breakpoint before changing memo
     dispatchRequest(url: string, init: RequestInit): Promise<Response>;
   };
   t.mock.method(transport, "dispatchRequest", async (_url: string, init: RequestInit) => {
-    captured.push(JSON.parse(String(init.body)).system);
+    captured.push(init);
     throw new DOMException("Captured request", "AbortError");
   });
   const model = "claude-sonnet-4-6";
@@ -86,11 +87,23 @@ test("native Anthropic sends the existing system breakpoint before changing memo
   }
   assert.equal(network.mock.callCount(), 0);
   assert.equal(captured.length, 2);
-  const [a, b] = captured.map((x) => Buffer.from(JSON.stringify(x)));
+  // Direct requests can be compressed while proxied requests use plain JSON.
+  // Decode after dispatch so a parse error surfaces as a test failure.
+  const systems = await Promise.all(
+    captured.map(async (init) => {
+      const encoding = new Headers(init.headers).get("content-encoding");
+      const bytes = Buffer.from(await new Response(init.body).arrayBuffer());
+      const raw = encoding === "gzip" ? gunzipSync(bytes) : bytes;
+      const wire = JSON.parse(raw.toString("utf8"));
+      assert.ok(Array.isArray(wire.system));
+      return wire.system as Array<Record<string, unknown>>;
+    })
+  );
+  const [a, b] = systems.map((x) => Buffer.from(JSON.stringify(x)));
   const matched = a.findIndex((byte, i) => byte !== b[i]);
   t.diagnostic(`Matching serialized system prefix: ${matched} bytes`);
   assert.ok(matched > Buffer.byteLength(instructions));
-  for (const [idx, wire] of captured.entries()) {
+  for (const [idx, wire] of systems.entries()) {
     assert.deepEqual(wire[0], system[0]);
     assert.ok(String(wire[1]?.text).includes(idx === 0 ? "blue" : "gold"));
   }
