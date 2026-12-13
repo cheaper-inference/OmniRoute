@@ -295,3 +295,43 @@ test("#17043: a model-scoped weekly refill cannot unlock the account-wide 429", 
     "a measured global weekly refill is still sufficient"
   );
 });
+
+test("#22011: recording a quota reset event clears stale rate_limited_until on provider_connections", async () => {
+  const { getDbInstance } = await import("../../../src/lib/db/core.ts");
+  const db = getDbInstance();
+  const id = "conn-22011-reset-clears-cooldown";
+  const futureCooldown = new Date(Date.now() + 3_600_000).toISOString();
+  const resetAt = new Date(Date.now() + 86_400_000).toISOString();
+
+  const nowIso = new Date().toISOString();
+  db.prepare(
+    `INSERT INTO provider_connections (id, provider, auth_type, name, rate_limited_until, error_code, last_error, last_error_at, created_at, updated_at)
+     VALUES (?, 'kimi-coding-apikey', 'apikey', 'main', ?, 429, 'rate limited', ?, ?, ?)`
+  ).run(id, futureCooldown, nowIso, nowIso, nowIso);
+
+  recordProviderQuotaResetEventIfChanged({
+    provider: "kimi-coding-apikey",
+    connectionId: id,
+    windowKey: "weekly (7d)",
+    currentResetAt: resetAt,
+    currentRemainingPercentage: 100,
+    previousObservation: { resetAt, remainingPercentage: 0 },
+    observedAt: new Date().toISOString(),
+  });
+
+  const row = db
+    .prepare(
+      `SELECT rate_limited_until, error_code, last_error, last_error_at FROM provider_connections WHERE id = ?`
+    )
+    .get(id) as {
+    rate_limited_until: string | null;
+    error_code: number | null;
+    last_error: string | null;
+    last_error_at: string | null;
+  };
+
+  assert.equal(row.rate_limited_until, null);
+  assert.equal(row.error_code, null);
+  assert.equal(row.last_error, null);
+  assert.equal(row.last_error_at, null);
+});

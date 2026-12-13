@@ -201,27 +201,44 @@ export function recordProviderQuotaResetEventIfChanged(input: ResetEventInput): 
 
   try {
     const db = getDbInstance() as unknown as DbLike;
-    db.prepare(
-      `
+    const insertResult = db
+      .prepare(
+        `
       INSERT OR IGNORE INTO provider_quota_reset_events
         (provider, connection_id, window_key, window_started_at, window_resets_at,
          observed_at, previous_remaining_percentage, new_remaining_percentage,
          previous_used_percentage, new_used_percentage, raw_data)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `
-    ).run(
-      input.provider,
-      input.connectionId,
-      input.windowKey,
-      windowStartedAt,
-      currentResetIso,
-      observedAt,
-      previousRemaining,
-      currentRemaining,
-      previousUsed,
-      currentUsed,
-      null
-    );
+      )
+      .run(
+        input.provider,
+        input.connectionId,
+        input.windowKey,
+        windowStartedAt,
+        currentResetIso,
+        observedAt,
+        previousRemaining,
+        currentRemaining,
+        previousUsed,
+        currentUsed,
+        null
+      ) as { changes?: number } | undefined;
+
+    if ((insertResult?.changes ?? 0) > 0) {
+      try {
+        db.prepare(
+          `UPDATE provider_connections
+           SET rate_limited_until = NULL,
+               error_code = NULL,
+               last_error = NULL,
+               last_error_at = NULL
+           WHERE id = ? AND rate_limited_until IS NOT NULL`
+        ).run(input.connectionId);
+      } catch {
+        // Best-effort cooldown invalidation; provider_connections may not exist in isolated unit DBs
+      }
+    }
   } catch (error: unknown) {
     if (error instanceof Error && error.message.includes("no such table")) return;
     throw error;
