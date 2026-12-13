@@ -1,1 +1,0 @@
-- **fix(providers):** Refresh OmniRoute catalogs independently in each loaded OpenCode location and retry reloads that did not publish the new models or combos. (Refs #22575)
