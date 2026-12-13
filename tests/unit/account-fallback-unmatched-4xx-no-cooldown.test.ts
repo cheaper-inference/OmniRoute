@@ -21,8 +21,8 @@ test("auth-shaped 4xx (401/402/403) keeps fallback eligibility", () => {
   }
 });
 
-test("non-retryable 5xx (501) keeps the transient fallback", () => {
-  const result = checkFallbackError(501, "not implemented", 0, "m", null, null);
+test("a plain 5xx (500) keeps the transient fallback", () => {
+  const result = checkFallbackError(500, "internal error", 0, "m", null, null);
   assert.equal(result.shouldFallback, true);
   assert.ok(result.cooldownMs > 0);
 });
