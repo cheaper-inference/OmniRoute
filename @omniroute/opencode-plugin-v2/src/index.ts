@@ -461,6 +461,8 @@ export default Plugin.define({
             publishKey,
             catalogContentFingerprint(effective.models, effective.combos),
             optionalTierFingerprint(effective.providers ?? [], effective.enrichment, effective.combos),
+            // Usage memory can restore models without changing those source snapshots.
+            payload.models.map((model) => model.id).sort(),
           ]);
           latest = { payload: payload as PublishedCatalog["payload"], fingerprint };
 

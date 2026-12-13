@@ -491,6 +491,61 @@ describe("catalog freshness (background refresh loop)", () => {
     }
   });
 
+  it("refreshes when usage restores a model without a raw catalog change", { timeout: 10_000 }, async (t) => {
+    restoreDisk = isolateDisk();
+    mock.timers.enable({ apis: ["setInterval"] });
+    const origFetch = globalThis.fetch;
+    const fillers = Array.from({ length: 10 }, (_, i) => ({
+      id: `zzz/filler-${i}`, owned_by: "zzz", context_length: 100_000,
+    }));
+    const usageOnly = { id: "zzz/usage-only", owned_by: "zzz", context_length: 1000 };
+    let byModel: Array<{ model: string }> = [];
+    const calls = new EventTarget();
+    globalThis.fetch = (async (url: unknown) => {
+      const href = String(url);
+      if (href.includes("/v1/models")) return Response.json({ data: [...fillers, usageOnly] });
+      if (href.includes("/api/usage/analytics")) {
+        const rows = byModel;
+        calls.dispatchEvent(new Event("usage"));
+        return Response.json({ byModel: rows });
+      }
+      return Response.json({ combos: [] });
+    }) as typeof fetch;
+    const host = new EventTarget();
+    const reloads: ReloadCounter = {
+      count: 0,
+      onReload: () => host.dispatchEvent(new Event("reload")),
+    };
+    const { ctx, added } = setupCtx("usage-refresh", reloads);
+    Object.assign(ctx.options as object, {
+      managementReadToken: "test-management-key", usageMemory: true, combos: false, enrichment: false,
+    });
+
+    try {
+      await silence(async () => {
+        await (plugin as { setup: (ctx: unknown) => Promise<() => void> }).setup(ctx);
+        assert.equal(publishedIds(added).length, fillers.length);
+        assert.ok(!publishedIds(added).includes(usageOnly.id));
+        const restored = once(host, "reload", { signal: t.signal });
+        byModel = [{ model: usageOnly.id }];
+        mock.timers.tick(60_000);
+        await restored;
+        assert.ok(publishedIds(added).includes(usageOnly.id));
+
+        // Let the tick settle, then prove an unchanged membership is not replayed.
+        await new Promise((r) => setTimeout(r, 50));
+        const usageRead = once(calls, "usage", { signal: t.signal });
+        const count = reloads.count;
+        mock.timers.tick(60_000);
+        await usageRead;
+        await new Promise((r) => setTimeout(r, 50));
+        assert.equal(reloads.count, count);
+      });
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+  });
+
   it("gateway change converges without a restart", { timeout: 10_000 }, async (t) => {
     await assertGatewayPublishesModel(t, "f1", "m2");
   });
