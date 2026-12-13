@@ -4,7 +4,7 @@
 
 ---
 
-> **အမှန်တရားအရင်းအမြစ်-** `electron/` အလုပ်ခွင်** နောက်ဆုံးအပ်ဒိတ်လုပ်ထားသည်-** 2026-06-28 — v3.8.40
+> **အမှန်တရားအရင်းအမြစ်-** `electron/` အလုပ်ခွင်
 
 OmniRoute တည်ဆောက်ထားသော cross-platform desktop app (Windows / macOS / Linux) ကို ပေးပို့သည်**Electron ၄၁** +** အီလက်ထရွန်တည်ဆောက်သူ ၂၆.၁၀** . ဒက်စ်တော့အက်ပ်သည် Next.js သီးသန့်ဆာဗာကို ကလေးလုပ်ငန်းစဉ်အဖြစ် ပေါက်ဖွားစေပြီး `BrowserWindow` ကို ညွှန်ပြကာ စနစ်ဗန်း၊ အလိုအလျောက် အပ်ဒိတ်လုပ်သူ၊ IPC တံတားနှင့် သုည config လျှို့ဝှက် bootstrap တို့ကို ပေါင်းထည့်သည်။
 
@@ -92,7 +92,7 @@ scripts/
     └── smoke-electron-packaged.mjs       # Post-build smoke test
 ```
 
-`main.js` နှင့် `preload.js` နှစ်မျိုးလုံး**CommonJS `.js` ဖိုင်များ** TypeScript မဟုတ်ပါ။ တင်ဆက်သူဘက်မှ စာရိုက်များသည် `electron/types.d.ts` တွင် နေထိုင်သည်။
+`main.js` နှင့် `preload.js` နှစ်မျိုးလုံး**CommonJS `.js` ဖိုင်များ** TypeScript မဟုတ်ပါ။ တင်ဆက်သူဘက်မှ စာရိုက်များသည် `electron/types.d.ts` တွင် နေထိုင်ပါသည်။
 
 ## IPC တံတား (`preload.js`)
 
@@ -130,7 +130,7 @@ const VALID_CHANNELS = {
 
 လက်ခံရရှိသူများသည် A ပြန်လာကြသည်။** disposer function** `removeAllListeners` — ကို အားကိုးမည့်အစား ၎င်းသည် React အစိတ်အပိုင်းများ ပြန်တက်လာသောအခါ နားထောင်သူစုဆောင်းမှုကို တားဆီးသည်။
 
-## Server Lifecycle
+## ဆာဗာဘဝသံသရာ
 
 `main.js` သည် Next.js standalone အစုအစည်းကို Electron Node runtime ဖြင့် တိုက်ရိုက် မွေးဖွားပေးသည်- စနစ် Node နှင့် ဇာတိ-မော်ဂျူး ABI မကိုက်ညီမှုမှ ရှောင်ရှားရန်။
 
@@ -148,6 +148,16 @@ spawn(process.execPath, [serverScript], {
 - `stdio: "pipe"` ဖမ်းယူသည် stdout/stderr; အဆင်သင့်စကားစုများ (`Ready` / `listening`) `server-status: running` IPC မှ ထုတ်လွှတ်သည်။
 - `before-quit` လှပသော SIGTERM (WAL စစ်ဆေးရေးဂိတ်) အတွက် 5 s အထိ စောင့်ပြီး SIGKILL ပို့ပေးသည်။
 - ဗန်းအတွင်းရှိ ပို့တ်ပြောင်းကိရိယာ (`20128`၊ `3000`၊ `8080`) ရပ်တန့်ပြီး ဆာဗာကို ပြန်လည်စတင်ပြီးနောက် BrowserWindow ကို ပြန်လည်စတင်သည်။
+
+### နောက်တစ်ခု အခမဲ့ ဆိပ်ကမ်း (ဝင်ရန်)
+
+ပုံသေအားဖြင့် မြှုပ်သွင်းထားသောဆာဗာသည် ဆိပ်ကမ်း `20128` ကို တောင်းဆိုပြီး ထိုနေရာတွင် ရပ်သည်။ `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (ပြန်လည်စတင်ရန် လိုအပ်သည့် အင်္ဂါရပ်အလံ၊ မူရင်းပိတ်) ဖြင့် အလုပ်များသော `20128` အက်ပ်အား `20129` သို့ `20133`၊ တစ်ကြိမ်လျှင် တစ်ခုနှင့် ချိတ်ဆက်နိုင်ပြီး ၎င်းကို ချိတ်နိုင်သည့် ပထမဆုံးတစ်ခုကို အသုံးပြုစေသည်။
+
+- **အလံကို ဘယ်မှာဖတ်လဲ။** Electron ပင်မလုပ်ငန်းစဉ်သည် CommonJS ဖြစ်ပြီး မည်သည့်ဒေတာဘေ့စ် သို့မဟုတ် ဒက်ရှ်ဘုတ်မဆိုရှိမီ ဆာဗာကိုစတင်သည်၊ ထို့ကြောင့် ၎င်းသည် ၎င်း၏ပတ်ဝန်းကျင်မှအလံကိုဖတ်သည်- လုပ်ငန်းစဉ်ပတ်ဝန်းကျင်၊ `<DATA_DIR>/.env` သို့မဟုတ် `<DATA_DIR>/server.env`. အလံ၏ ဒက်ရှ်ဘုတ်ကို အစားထိုးခြင်းသည် ပင်မလုပ်ငန်းစဉ်ဖြင့် ဖတ်မည်မဟုတ်ပါ။ ပတ်ဝန်းကျင်ပြောင်းလဲမှုကို သတ်မှတ်ပြီး အက်ပ်ကို ပြန်လည်စတင်ပါ။ ထုပ်ပိုးထားသောအက်ပ်တွင် zod မှီခိုမှုမရှိသောကြောင့် အလံတန်ဖိုးနှင့် IPC ဖြစ်ရပ်များကို `electron/lib/localServerStartup.js` (တင်းကျပ်သောအမျိုးအစား၊ ဆိပ်ကမ်းအကွာအဝေး၊ ဘောင်ခတ်ထားသောကုဒ်၊ တူညီသောတိုကင်) ဖြင့် အတည်ပြုထားသည်။
+- **အတည်ပြုထားသော စည်းတစ်ခုမျှသာ အရေအတွက်များသည်။** ဆာဗာ wrapper (`server-ws.mjs`) သည် `listening` သို့မဟုတ် သီးသန့် IPC ချန်နယ်တစ်ခုပေါ်ရှိ shell သို့ နားထောင်မှု error ကို အစီရင်ခံသည်၊၊ shell သည် ပတ်ဝန်းကျင် (`OMNIROUTE_EMBEDDED_BIND_TOKEN`) ဖြတ်သန်းသွားသော တစ်ကြိမ်ကြိုးစားမှုတိုကင်တစ်ခုဖြင့် တဂ်ထားသည်။ လှုပ်ရှားနေသောကလေးနှင့် ထိုကလေး၏ထွက်ပေါက်မှ `EADDRINUSE` သတင်းပို့ပြီးနောက်မှသာ shell သည် နောက်ဆိပ်ကမ်းသို့ ရွှေ့သည်။ `20128` ပေါ်ရှိ `200` ဖြေဆိုသော အခြားပရိုဂရမ်သည် မည်သည့်အရာကိုမျှ ခွင့်ပြုမည်မဟုတ်ပါ- ဝင်းဒိုး URL၊ ဗန်း၊ `port-changed`၊ `server-status`၊ `get-app-info` နှင့် ဆာဗာ၏ `PORT`/`OMNIROUTE_PORT` အားလုံးသည် တက်ကြွသောကလေး အတည်ပြုထားသော ပို့တ်ကို လိုက်နာသည် (၎င်း၏ကျန်းမာရေးစစ်ဆေးမှုကို အောင်မြင်သည်)။
+- **အတိုင်းအတာ။** ပုံသေအပေါက်ဖြင့်သာ ဒေသဂရပ်ဖစ်မုဒ်။ တိကျပြတ်သားသော `PORT` သို့မဟုတ် `OMNIROUTE_PORT`၊ ခွဲခြမ်း `API_PORT`/`DASHBOARD_PORT`၊ အဝေးထိန်းဆာဗာ၊ dev mode နှင့် headless mode သည် single-port startup ကို ဆက်လက်ထိန်းသိမ်းထားသည်။ ပြန်လည်စတင်ပြီး tray port switcher သည် အတည်ပြုထားသော port ကို ဆက်လက်အသုံးပြုပြီး ဘယ်တော့မှ ထပ်မရှာပါ။ random-port fallback မရှိပါ။
+- **ဆိပ်ကမ်းတိုင်း အလုပ်ရှုပ်နေချိန်** (သို့မဟုတ် `EACCES` ကဲ့သို့သော အခြားအကြောင်းပြချက်ကြောင့် bind ပျက်သွားသည်) အက်ပ်သည် error box တစ်ခုပြသပြီး window တစ်ခုဖွင့်မည့်အစား ထွက်သည်။
+- **အမွေအနှစ်အစုအဝေးများ။** ၎င်း၏စည်းနှောင်မှုအား အစီရင်ခံခြင်းမရှိသော `server-ws.mjs` အစုအဝေး (အဟောင်းများတည်ဆောက်မှုများ သို့မဟုတ် `server.js` ဗလာ) သည် ဆိပ်ကမ်းတစ်ခုကို အတည်ပြုနိုင်မည်မဟုတ်သောကြောင့် ရှာဖွေမှုမှာ ရပ်တန့်နေပြီး စတင်လုပ်ဆောင်မှုသည် အမွေအနှစ်တစ်ခုဖြစ်သည်။
 
 ## Zero-config လျှို့ဝှက် Bootstrap
 
@@ -198,10 +208,10 @@ spawn(process.execPath, [serverScript], {
 
 ## အလိုအလျောက်မွမ်းမံခြင်း။
 
-`electron-updater` GitHub ပံ့ပိုးပေးသူ (`diegosouzapw/OmniRoute`) ဖြင့် အသုံးပြုသည်။
+`electron-updater` GitHub ပံ့ပိုးပေးသူ (`cheaper-inference/OmniRoute`) ဖြင့် အသုံးပြုသည်။
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
-- `update-status` IPC မှတဆင့် တင်ဆက်သူသို့ ထပ်ဆင့်ပို့သော အစီအစဉ်များ : `checking`, `available`, `not-available`, `downloading` (with `percent`), `downloaded`, `error`
+- `update-status` IPC မှတဆင့် သရုပ်ဖော်ရန် ထပ်ဆင့်ပို့သော အစီအစဉ်များ : `checking`, `available`, `not-available`, `downloading` (with `percent`), `downloaded`, `error`
 - `installUpdate()` server ကိုသတ်ပြီးနောက် `autoUpdater.quitAndInstall()` ကိုခေါ်သည်။
 - dev မုဒ် (`!app.isPackaged`) တွင် ကျော်သွားသည်
 
@@ -210,6 +220,12 @@ spawn(process.execPath, [serverScript], {
 1. `npm run build` → Next.js standalone `.next/standalone`။
 2. `prepare-electron-standalone.mjs` → `.next/electron-standalone` သို့ ပြန်လည်အဆင့်ပြီး `server.js` + `required-server-files.json` အတွင်းရှိ absolute paths များကို ပြန်လည်ရေးသားပေးသောကြောင့် အစုအဝေးကို နေရာရွှေ့ပြောင်းနိုင်ပါသည်။
 3. `electron-builder` အထုပ်များကို `main.js`၊ `preload.js`၊ `node_modules` နှင့် `extraResources: { ../.next/electron-standalone → app }`။
+
+### lifecycle scripts များကိုပိတ်ထားခြင်းဖြင့် ထည့်သွင်းပါ။
+
+`npm ci --ignore-scripts` `electron/` တွင် run ပါ။ ဒက်စ်တော့သော့ခတ်ဖိုင်တွင် အတည်ပြုထည့်သွင်းထားသည့်ချိတ်များ မရှိပါ။ ထုတ်ဝေမှုလုပ်ငန်းအသွားအလာတွင် တူညီသော script-free root ထည့်သွင်းမှုအား မျှဝေထားသော သီးခြားသီးသန့်နှင့် အပြေးသမားတစ်ဦးအတွက် တူညီသော ဆော့ဖ်ဝဲကို အသုံးပြုကာ ထုပ်ပိုးခြင်းမပြုမီ ပလပ်ဖောင်းရွေးချယ်စရာများကို ရေဓာတ်ဖြည့်ပေးသည်။
+
+`prepare:bundle` သည် အဆင့်လိုက် `better-sqlite3` ပက်ကေ့ဂျ်နှင့် လက်ခံသူအတွက် Node-API ကြိုတင်တည်ဆောက်မှု လိုအပ်သည်။ ထုပ်ပိုးမှု ဖြတ်ကျော်ခြင်းအတွက်၊ installer ပစ်မှတ်များနှင့် ကိုက်ညီရန် `ELECTRON_TARGET_PLATFORM` နှင့် `ELECTRON_TARGET_ARCHS` သတ်မှတ်ပါ။ Linux ထုတ်ဝေမှုသည် glibc ကြိုတင်တည်ဆောက်မှုနှစ်ခုလုံးကိုစစ်ဆေးရန် `linux` နှင့် `x64,arm64` အသုံးပြုသည်။
 
 ### ရည်မှန်းချက်များတည်ဆောက်ပါ။
 
@@ -273,7 +289,7 @@ AppImage လက်မှတ်ထိုးခြင်းသည် လက်မ�
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-ဖြန့်ချိမှုများကို GitHub Releases (`diegosouzapw/OmniRoute`) တွင် ထုတ်ဝေထားပြီး `electron-updater` ဗားရှင်းအသစ်များကို စစ်ဆေးသည့်နေရာဖြစ်သည်။
+ဖြန့်ချိမှုများကို GitHub Releases (`cheaper-inference/OmniRoute`) တွင် ထုတ်ဝေထားပြီး `electron-updater` သည် ဗားရှင်းအသစ်များအတွက်လည်း စစ်ဆေးပါသည်။
 
 ## ပြသာနာရှာဖွေရှင်းပေးခြင်း
 

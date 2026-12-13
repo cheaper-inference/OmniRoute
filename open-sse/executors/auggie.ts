@@ -4,7 +4,7 @@
  *
  * Flow:
  *   1. Flatten the OpenAI-shaped `messages[]` into a single prompt string.
- *   2. Spawn `auggie --print --quiet --model <model>` and pipe the prompt on stdin.
+ *   2. Spawn `auggie --print --model <model>` and pipe the prompt on stdin.
  *   3. Relay stdout chunks as OpenAI-compatible SSE deltas (stream=true) or
  *      buffer them into a single chat.completion JSON body (stream=false).
  *   4. Kill the subprocess on abort / stream close.
@@ -71,60 +71,72 @@ const AUGGIE_MODEL_ALIASES: ReadonlyMap<string, string> = new Map([
  */
 let liveModelSet: Set<string> | null = null;
 
+let discovery: Promise<void> | null = null;
+let discoveryGeneration = 0;
+
 /**
  * Spawn `auggie model list`, parse `[model-id]` entries, and merge them into
  * the live allowlist so the executor accepts models auggie recognises even
  * when the static registry has not been updated yet.
  *
- * Safe to call repeatedly: only the first call spawns the process; subsequent
- * calls are a no-op (including after a failed fetch — `liveModelSet` is set to
- * an empty set so we don't retry every request).
+ * Safe to call repeatedly: one shared discovery runs at a time, and once it
+ * settles later calls are a no-op (including after a failed fetch —
+ * `liveModelSet` is set to an empty set so we don't retry every request).
+ * A caller's `signal` only stops that caller from waiting; it never cancels
+ * the shared discovery or caches an empty result.
  */
 export async function initAuggieModels(
   signal?: AbortSignal | null,
   timeoutMs = 8000
 ): Promise<void> {
   if (liveModelSet !== null) return;
+  if (!discovery) {
+    const run: Promise<void> = discoverAuggieModels(timeoutMs, discoveryGeneration).finally(() => {
+      if (discovery === run) discovery = null;
+    });
+    discovery = run;
+  }
+  if (!signal) return discovery;
+  if (signal.aborted) return;
+  let onAbort: () => void = () => {};
+  const left = new Promise<void>((resolve) => {
+    onAbort = resolve;
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+  try {
+    await Promise.race([discovery, left]);
+  } finally {
+    signal.removeEventListener("abort", onAbort);
+  }
+}
+
+async function discoverAuggieModels(timeoutMs: number, generation: number): Promise<void> {
+  let settled = false;
+  const settle = (result: Set<string>) => {
+    if (settled || generation !== discoveryGeneration) return;
+    settled = true;
+    liveModelSet = result;
+  };
   let bin: string;
   try {
     bin = resolveAuggieBin();
   } catch {
-    liveModelSet = new Set();
+    settle(new Set());
     return;
   }
   const child = spawn(bin, ["model", "list"], buildAuggieSpawnOptions(["ignore", "pipe", "pipe"]));
   const fragments: string[] = [];
   child.stdout.on("data", (d: Buffer) => fragments.push(d.toString("utf8")));
-  let settled = false;
-  const settle = (result: Set<string>) => {
-    if (settled) return;
-    settled = true;
-    liveModelSet = result;
-  };
   const timer = setTimeout(() => {
     if (!child.killed) child.kill("SIGKILL");
     settle(new Set());
   }, timeoutMs);
-  const onAbort = () => {
-    if (!child.killed) child.kill("SIGKILL");
-    clearTimeout(timer);
-    settle(new Set());
-  };
-  if (signal) {
-    if (signal.aborted) {
-      clearTimeout(timer);
-      settle(new Set());
-      return;
-    }
-    signal.addEventListener("abort", onAbort, { once: true });
-  }
   try {
     const code = await new Promise<number | null>((resolve, reject) => {
       child.on("close", resolve);
       child.on("error", (e: Error) => reject(e));
     });
     clearTimeout(timer);
-    signal?.removeEventListener("abort", onAbort);
     if (code !== 0) {
       settle(new Set());
       return;
@@ -138,7 +150,6 @@ export async function initAuggieModels(
   } catch {
     clearTimeout(timer);
     settle(new Set());
-    signal?.removeEventListener("abort", onAbort);
   }
 }
 
@@ -195,8 +206,8 @@ export function resolveAuggieModel(model: unknown): AuggieModelResolution {
  * resolveAuggieModel(). The trailing `--` marks the end of options so no
  * later positional value can be reinterpreted as a flag.
  */
-function buildAuggieArgs(model: string): string[] {
-  return ["--print", "--quiet", "--model", model, "--"];
+export function buildAuggieArgs(model: string): string[] {
+  return ["--print", "--model", model, "--"];
 }
 
 /**
@@ -350,6 +361,7 @@ function buildAuggieQuotaErrorResponse(message: string): Response {
 // cliNotFoundMessage() as the `error` handlers already do. See #12645.
 const CLI_NOT_FOUND_STDERR_PATTERNS = [
   /is not recognized as an internal or external command/i,
+  /reconhecido como um comando interno/i,
   /command not found/i,
   // dash/POSIX `sh` shells report a missing executable as `<name>: not found`
   // (no literal "command"), e.g. "sh: 1: auggie: not found".
@@ -458,6 +470,15 @@ export class AuggieExecutor extends BaseExecutor {
     // On first execution, try to discover model IDs the local auggie recognises.
     // Best-effort: missing/inactive CLI falls through to the static list.
     await initAuggieModels(signal);
+    // The client may have left while discovery ran: do not start a CLI turn for nobody.
+    if (signal?.aborted) {
+      return {
+        response: buildAuggieErrorResponse(sanitizeErrorMessage("Auggie CLI request aborted")),
+        url: AUGGIE_URL,
+        headers: {},
+        transformedBody: { error: true },
+      };
+    }
     // Argument-injection defense: never forward an unvalidated model into the argv.
     const modelResolution = resolveAuggieModel(model);
     if (isAuggieModelFailure(modelResolution)) {
@@ -519,6 +540,8 @@ export class AuggieExecutor extends BaseExecutor {
     const responseId = `chatcmpl-auggie-${Date.now()}`;
     const created = Math.floor(Date.now() / 1000);
 
+    // Set by start() once the CLI runs: cancel() has no access to the child or the stream state.
+    let stopOnCancel = () => {};
     const sseStream = new ReadableStream<Uint8Array>({
       start(controller) {
         const enc = new TextEncoder();
@@ -605,6 +628,14 @@ export class AuggieExecutor extends BaseExecutor {
           return;
         }
 
+        // The consumer cancelled (stall timeout, client gone): stop the CLI and mark the stream
+        // finished, or the stdout handler enqueues on a closed controller and throws.
+        stopOnCancel = () => {
+          finished = true;
+          closed = true;
+          if (!child.killed) child.kill("SIGTERM");
+        };
+
         // Async EPIPE lands as an 'error' event on stdin, not a sync throw (see
         // spawnAuggie) — handle it so a fast-exiting CLI can't crash the stream.
         child.stdin.on("error", () => {});
@@ -690,8 +721,7 @@ export class AuggieExecutor extends BaseExecutor {
         });
       },
       cancel() {
-        // Stream cancelled by the consumer — nothing extra to clean up here;
-        // the abort-signal listener above (if provided) handles process kill.
+        stopOnCancel();
       },
     });
 
@@ -847,5 +877,7 @@ function buildAuggieSseError(message: string): Response {
  * Not exported from the package index.
  */
 export function __resetAuggieModels(): void {
+  discoveryGeneration++;
   liveModelSet = null;
+  discovery = null;
 }

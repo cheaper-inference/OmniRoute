@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 
 // #17881: a combo with Cloudflare Workers AI llama-3.3-70b-instruct-fp8-fast (24k window)
-// must advertise 24000, not an unknown window or the larger sibling's 262144.
+// must advertise 24000, including when paired with a model with a 128000-token window.
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-combo-cf-context-17881-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -19,7 +19,7 @@ const combosDb = await import("../../src/lib/db/combos.ts");
 const catalog = await import("../../src/app/api/v1/models/catalog.ts");
 
 const LLAMA_FP8_FAST = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
-const KIMI = "@cf/moonshotai/kimi-k2.6";
+const MISTRAL_SMALL = "@cf/mistralai/mistral-small-3.1-24b-instruct";
 
 async function getComboEntry(name: string): Promise<Record<string, unknown> | undefined> {
   catalog.__resetCatalogBuilderRunsForTest();
@@ -62,15 +62,15 @@ describe("Cloudflare Workers AI combo context window (#17881)", () => {
 
   it("mixed combo advertises the smallest member window, not the larger sibling's", async () => {
     await combosDb.createCombo({
-      name: "cf-llama-kimi-combo",
+      name: "cf-llama-mistral-combo",
       strategy: "priority",
       models: [
         { model: `cf/${LLAMA_FP8_FAST}`, providerId: "cloudflare-ai" },
-        { model: `cf/${KIMI}`, providerId: "cloudflare-ai" },
+        { model: `cf/${MISTRAL_SMALL}`, providerId: "cloudflare-ai" },
       ],
     });
 
-    const combo = await getComboEntry("cf-llama-kimi-combo");
+    const combo = await getComboEntry("cf-llama-mistral-combo");
     assert.ok(combo, "combo should exist in models list");
     assert.equal(combo?.context_length, 24000);
     assert.equal(combo?.max_input_tokens, 24000);

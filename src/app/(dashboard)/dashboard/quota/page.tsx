@@ -2,9 +2,35 @@
 
 import { useState, useEffect, Suspense } from "react";
 import { useTranslations } from "next-intl";
+import { useRouter, useSearchParams } from "next/navigation";
+import { z } from "zod";
 import { PageHeader } from "@omniroute/ui-kit/page-header";
 import { CardSkeleton } from "@/shared/components";
 import ProviderLimits from "../usage/components/ProviderLimits";
+import DailyCreditCheckIn from "./DailyCreditCheckIn";
+
+const providerQuerySchema = z.string().min(1);
+
+function QuotaProviderLimits({ autoRefreshInterval }: { autoRefreshInterval: number }) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const provider = providerQuerySchema.safeParse(searchParams.get("provider")).data;
+
+  function replaceProvider(value: string) {
+    const url = new URL(window.location.href);
+    if (value === "all") url.searchParams.delete("provider");
+    else url.searchParams.set("provider", value);
+    router.replace(`${url.pathname}${url.search}${url.hash}`, { scroll: false });
+  }
+
+  return (
+    <ProviderLimits
+      autoRefreshInterval={autoRefreshInterval}
+      providerFilterFromUrl={provider}
+      onProviderFilterChange={replaceProvider}
+    />
+  );
+}
 
 export default function QuotaPage() {
   const tSidebar = useTranslations("sidebar");
@@ -35,8 +61,9 @@ export default function QuotaPage() {
         title={tSidebar("providerQuota")}
         description={tHeader("limitsDescription")}
       />
+      <DailyCreditCheckIn />
       <Suspense fallback={<CardSkeleton />}>
-        <ProviderLimits autoRefreshInterval={autoRefreshEnabled ? autoRefreshInterval : 0} />
+        <QuotaProviderLimits autoRefreshInterval={autoRefreshEnabled ? autoRefreshInterval : 0} />
       </Suspense>
     </div>
   );

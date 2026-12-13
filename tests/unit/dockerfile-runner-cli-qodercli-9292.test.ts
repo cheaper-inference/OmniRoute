@@ -21,7 +21,7 @@
  * What it CANNOT prove (residual risk, deliberately not faked): that
  * `npm install -g @qoder-ai/qodercli@1.1.63` succeeds inside the image (registry
  * auth, network, postinstall), that the tarball still exposes a `qodercli` bin,
- * and that the binary starts on node:26-trixie-slim. Only a real
+ * and that the binary starts on the Wolfi-based runtime. Only a real
  * `docker build --target runner-cli` + `qodercli --version` can disprove those.
  */
 import test from "node:test";
@@ -86,10 +86,8 @@ const stage = (name: string): Stage => {
 function globalNpmInstalls(s: Stage): string[][] {
   return s.instructions
     .filter((i) => /^RUN\b/.test(i) && /\bnpm install\b[^&|;]*\s-g\b/.test(i))
-    .map((i) => {
-      const afterInstall = i.slice(i.search(/\bnpm install\b/));
-      return afterInstall.split(/\s+/).filter((tok) => /^(@[\w.-]+\/)?[\w.-]+@\S+$/.test(tok));
-    });
+    .flatMap((i) => [...i.matchAll(/\bnpm install -g\b([^&|;]*)/g)])
+    .map(([, args]) => args.split(/\s+/).filter((tok) => /^(@[\w.-]+\/)?[\w.-]+@\S+$/.test(tok)));
 }
 
 /** Split `name@version` / `@scope/name@version` at the last `@`. */
@@ -118,7 +116,8 @@ test("#9292: the Dockerfile still has runner-base / runner-web / runner-cli stag
 
 test("#9292: runner-cli installs @qoder-ai/qodercli at the exact pinned version", () => {
   const installs = globalNpmInstalls(stage(CLI_CORE));
-  assert.equal(installs.length, 1, `exactly one global-npm layer in ${CLI_CORE}`);
+  assert.equal(installs.length, 5, `one global npm transaction for each CLI in ${CLI_CORE}`);
+  assert.ok(installs.every((specs) => specs.length === 1));
   for (const flavor of CLI_FLAVORS) {
     assert.deepEqual(
       globalNpmInstalls(stage(flavor)),
@@ -126,14 +125,14 @@ test("#9292: runner-cli installs @qoder-ai/qodercli at the exact pinned version"
       `${flavor} must inherit the CLIs from ${CLI_CORE}, not reinstall them`
     );
   }
-  const specs = installs[0].map(splitSpec);
+  const specs = installs.flat().map(splitSpec);
   const qoder = specs.filter((s) => s.name === QODER_PACKAGE);
   assert.equal(qoder.length, 1, `${QODER_PACKAGE} must be installed exactly once`);
   assert.equal(qoder[0].version, QODER_PIN);
 });
 
 test("#9292: every global CLI in runner-cli is an exact x.y.z pin (#12576) and the siblings are kept", () => {
-  const specs = globalNpmInstalls(stage(CLI_CORE))[0].map(splitSpec);
+  const specs = globalNpmInstalls(stage(CLI_CORE)).flat().map(splitSpec);
   for (const { name, version } of specs) {
     assert.match(
       version,
@@ -178,15 +177,21 @@ test("#9292: the qodercli install runs as root and the stage hands back to the n
   }
 });
 
-test("#9292: PATH is not overridden in runner stages (npm -g bins land in /usr/local/bin, already on PATH)", () => {
-  for (const name of ["runner-base", CLI_CORE, ...CLI_FLAVORS]) {
-    const overrides = stage(name).instructions.filter(
-      (i) => /^ENV\s+(PATH|NPM_CONFIG_PREFIX)\b/.test(i) || /^ENV\s+PATH=/.test(i)
+test("#9292: runner stages preserve the system npm prefix and its bin directory on PATH", () => {
+  // Wolfi's npm installs global bins under /usr/bin, which is already on PATH.
+  for (const name of ["runtime-os", "runner-base", "runner-web", CLI_CORE, ...CLI_FLAVORS]) {
+    const overrides = stage(name).instructions.filter((i) =>
+      /^ENV\s+(?:(?:PATH|NPM_CONFIG_PREFIX)\b|.*\s(?:PATH|NPM_CONFIG_PREFIX)=)/.test(i)
     );
     assert.deepEqual(overrides, [], `${name} must not reroute PATH / npm prefix`);
   }
-  assert.match(stage("runner-base").base, /^base$/);
-  assert.match(stage("base").base, /^node:/, "official node image: npm prefix is /usr/local");
+  assert.equal(stage("runner-base").base, "runtime-os");
+  const runtime = stage("runtime-os");
+  assert.match(runtime.base, /^cgr\.dev\/chainguard\/wolfi-base(?::[^@\s]+)?@sha256:[a-f0-9]{64}$/);
+  assert.ok(
+    runtime.instructions.some((i) => /\bapk add\b[^&|;]*\snpm-12(?=\s|$)/.test(i)),
+    "runtime-os must install npm-12 via apk"
+  );
 });
 
 test("#9292: qodercli stays out of runner-base and runner-web (those stages must remain CLI-free)", () => {
@@ -270,7 +275,7 @@ test("#9292: image WITHOUT qodercli — the PAT path reports 502 cli_not_found (
   });
 });
 
-test("#9292: image WITH a `qodercli` on PATH (what npm -g puts in /usr/local/bin) — PAT chat is served", async (t) => {
+test("#9292: image WITH a `qodercli` on PATH (the global npm bin) — PAT chat is served", async (t) => {
   if (getKnownToolPaths("qoder").some((p) => fs.existsSync(p))) {
     // A real qodercli on this host would win over the PATH stub (known paths are
     // probed first) and make the assertion depend on the vendor binary.
