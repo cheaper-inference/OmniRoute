@@ -43,7 +43,8 @@ export default function TranslateTab({
   // Internal simple-mode state
   const [source, setSource] = useState<FormatId>("claude");
   const [inputText, setInputText] = useState<string>("");
-  const [mode, setMode] = useState<TranslateMode>("send");
+  // The mode the user picked; null until they pick one (KEA-10222).
+  const [modeChoice, setModeChoice] = useState<TranslateMode | null>(null);
 
   // Unified input change handler — keeps internal state and notifies shell (GAP-NOVO-2)
   const handleInputChange = (text: string) => {
@@ -53,7 +54,10 @@ export default function TranslateTab({
 
   // Provider/target state: derive from useProviderOptions
   // GAP-3: useProviderOptions lives only here; SimpleControls receives it as props
-  const { provider, setProvider, providerOptions, loading } = useProviderOptions("openai");
+  const { provider, setProvider, providerOptions, loading, hasConnections } =
+    useProviderOptions("openai");
+  // KEA-10222: with no active connection a send can only fail, so the tab starts in preview.
+  const mode: TranslateMode = modeChoice ?? (hasConnections === false ? "preview" : "send");
   // target FormatId mirrors provider selection; managed via SimpleControls callback
   const [target, setTarget] = useState<FormatId>("openai");
 
@@ -111,7 +115,7 @@ export default function TranslateTab({
             onTargetChange={setTarget}
             onProviderChange={handleProviderChange}
             onInputChange={handleInputChange}
-            onModeChange={setMode}
+            onModeChange={setModeChoice}
             onSubmit={handleSubmit}
             onOpenAdvanced={() => handleOpenAdvanced("rawjson")}
             isLoading={result.status === "translating" || result.status === "sending"}

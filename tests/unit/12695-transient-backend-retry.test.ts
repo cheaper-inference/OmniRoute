@@ -1,10 +1,9 @@
-import {
-  isResponseStatusRetryable,
-  runWithTransientBackendRetry,
-  TRANSIENT_BACKEND_STATUS_CODES,
-} from "../../open-sse/services/transientBackendRetry";
+import * as retry from "../../open-sse/services/transientBackendRetry";
 import assert from "node:assert/strict";
 import test from "node:test";
+
+const { isResponseStatusRetryable, runWithTransientBackendRetry, TRANSIENT_BACKEND_STATUS_CODES } =
+  retry;
 
 const sleepImpl = async (_ms: number, _signal?: AbortSignal): Promise<void> => {
   // no-op
@@ -196,4 +195,205 @@ test("transientBackendRetry: decorrelated jitter is bounded by capMs", async () 
     { sleep: sleepImpl, maxAttempts: 5, baseMs: 1, capMs: 4 }
   );
   assert.equal(calls, 5);
+});
+
+test("transientBackendRetry: retries a thrown TypeError with a readable network cause code", async () => {
+  let calls = 0;
+  let sleeps = 0;
+  const maxAttempts = 3;
+  const cause = Object.assign(new Error("fetch failed"), { code: "ECONNREFUSED" });
+  await assert.rejects(async () => {
+    await runWithTransientBackendRetry(
+      async () => {
+        calls++;
+        throw Object.assign(new TypeError("fetch failed"), { cause });
+      },
+      {
+        sleep: async () => {
+          sleeps++;
+        },
+        maxAttempts,
+        baseMs: 1,
+        capMs: 4,
+      }
+    );
+  }, /fetch failed/);
+  assert.equal(
+    calls,
+    maxAttempts,
+    "a network-rooted TypeError is retried until the budget is spent"
+  );
+  assert.equal(sleeps, maxAttempts - 1, "one sleep between each retry");
+});
+
+test("transientBackendRetry: propagates a plain TypeError without retrying or sleeping", async () => {
+  let calls = 0;
+  let sleeps = 0;
+  const thrown = new TypeError("cannot read property of undefined");
+  await assert.rejects(
+    async () => {
+      await runWithTransientBackendRetry(
+        async () => {
+          calls++;
+          throw thrown;
+        },
+        {
+          sleep: async () => {
+            sleeps++;
+          },
+          maxAttempts: 3,
+          baseMs: 1,
+          capMs: 4,
+        }
+      );
+    },
+    (error: unknown) => error === thrown
+  );
+  assert.equal(calls, 1, "a plain TypeError surfaces on the first attempt");
+  assert.equal(sleeps, 0, "no backoff sleep for a programming error");
+});
+
+test("transientBackendRetry: propagates a TypeError that names a network property", async () => {
+  let calls = 0;
+  let sleeps = 0;
+  const thrown = new TypeError("Cannot read properties of undefined (reading 'network')");
+  await assert.rejects(
+    async () => {
+      await runWithTransientBackendRetry(
+        async () => {
+          calls++;
+          throw thrown;
+        },
+        {
+          sleep: async () => {
+            sleeps++;
+          },
+          maxAttempts: 3,
+          baseMs: 1,
+          capMs: 4,
+        }
+      );
+    },
+    (error: unknown) => error === thrown
+  );
+  assert.equal(calls, 1, "a TypeError naming a network property surfaces on the first attempt");
+  assert.equal(sleeps, 0, "no backoff sleep for a programming error mentioning network");
+});
+
+test("transientBackendRetry: propagates an AbortError thrown by the action without retrying", async () => {
+  let calls = 0;
+  let sleeps = 0;
+  const ac = new AbortController();
+  const thrown = Object.assign(new Error("operation aborted"), { name: "AbortError" });
+  await assert.rejects(
+    async () => {
+      await runWithTransientBackendRetry(
+        async () => {
+          calls++;
+          throw thrown;
+        },
+        {
+          sleep: async () => {
+            sleeps++;
+          },
+          maxAttempts: 3,
+          baseMs: 1,
+          capMs: 4,
+          signal: ac.signal,
+        }
+      );
+    },
+    (error: unknown) => error === thrown
+  );
+  assert.equal(calls, 1, "an AbortError from the action surfaces immediately");
+  assert.equal(sleeps, 0, "no retry sleep after an AbortError");
+});
+
+test("transientBackendRetry: retries an error carrying a retryable network code", async () => {
+  let calls = 0;
+  let sleeps = 0;
+  const maxAttempts = 2;
+  await assert.rejects(async () => {
+    await runWithTransientBackendRetry(
+      async () => {
+        calls++;
+        throw Object.assign(new Error("connection refused"), { code: "ECONNREFUSED" });
+      },
+      {
+        sleep: async () => {
+          sleeps++;
+        },
+        maxAttempts,
+        baseMs: 1,
+        capMs: 4,
+      }
+    );
+  }, /connection refused/);
+  assert.equal(calls, maxAttempts, "a coded network error is retried");
+  assert.equal(sleeps, maxAttempts - 1);
+});
+
+test("transientBackendRetry: classifies thrown errors through the predicate", () => {
+  const cases: Array<{ label: string; error: unknown; expected: boolean }> = [
+    { label: "null", error: null, expected: true },
+    {
+      label: "AbortError",
+      error: Object.assign(new Error("aborted"), { name: "AbortError" }),
+      expected: false,
+    },
+    { label: "plain TypeError", error: new TypeError("bad type"), expected: false },
+    {
+      label: "TypeError naming a network property",
+      error: new TypeError("Cannot read properties of undefined (reading 'network')"),
+      expected: false,
+    },
+    { label: "SyntaxError", error: new SyntaxError("bad syntax"), expected: false },
+    {
+      label: "coded network error",
+      error: Object.assign(new Error("refused"), { code: "ECONNREFUSED" }),
+      expected: true,
+    },
+    {
+      label: "TimeoutError",
+      error: Object.assign(new Error("timed out"), { name: "TimeoutError" }),
+      expected: true,
+    },
+    {
+      label: "fetch failed with cause",
+      error: Object.assign(new TypeError("fetch failed"), { cause: { code: "ECONNREFUSED" } }),
+      expected: true,
+    },
+    { label: "opaque error", error: new Error("opaque"), expected: true },
+  ];
+  for (const { label, error, expected } of cases) {
+    assert.equal(
+      retry.isRetryableThrownError(error),
+      expected,
+      `classification mismatch for ${label}`
+    );
+  }
+});
+
+test("transientBackendRetry: keeps retrying an undecidable error with no code or cause", async () => {
+  let calls = 0;
+  let sleeps = 0;
+  const maxAttempts = 2;
+  await assert.rejects(async () => {
+    await runWithTransientBackendRetry(
+      async () => {
+        calls++;
+        throw new Error("opaque");
+      },
+      {
+        sleep: async () => {
+          sleeps++;
+        },
+        maxAttempts,
+        baseMs: 1,
+        capMs: 4,
+      }
+    );
+  }, /opaque/);
+  assert.equal(calls, maxAttempts, "an undecidable error stays retryable (fail-open)");
+  assert.equal(sleeps, maxAttempts - 1);
 });
