@@ -1,6 +1,8 @@
 import type { On, CommandRunInput } from "claude-code";
 import { INSTRUCTIONS, MAX_TURNS, READ_ONLY, READER, cancel, phase, reportReader } from "./task.js";
 import { audit, snapshot, update, status, type Host } from "./session.mjs";
+import { reconcile } from "./readers.mjs";
+import { publish } from "./activity.mjs";
 import { finish, NO_TASK, observeDialog, questions, retry, start } from "./work.mjs";
 
 const commands = [
@@ -37,8 +39,13 @@ async function command($: Host, e: CommandRunInput) {
   const { task } = await snapshot($);
   if (!task) return NO_TASK;
   switch (e.command) {
-    case "omni-status":
-      return status($, task);
+    case "omni-status": {
+      await reconcile($, task);
+      const saved = await snapshot($);
+      if (!saved.task) return NO_TASK;
+      await publish($, saved.task, saved.version);
+      return status($, saved.task);
+    }
     case "omni-questions":
       return questions($, task);
     case "omni-retry":
@@ -83,7 +90,7 @@ export function register(on: On) {
       });
       enabled = agent === READER;
       if (!enabled) $.ui.status(UNAVAILABLE);
-      else if (task && !task.cancelled && !task.handedOff) $.ui.status(phase(task));
+      else if (task && !task.handedOff) $.ui.status(phase(await reconcile($, task)));
       await audit($, "DEBUG", "Checked local delegation capability.");
     } catch {
       $.ui.status(UNAVAILABLE);
@@ -130,8 +137,9 @@ export function register(on: On) {
     const { task } = await snapshot($);
     if (!task || task.cancelled || task.handedOff) return report;
     const now = await $.clock.now();
+    if (!task.readers.some((r) => r.id === e.agentId)) await reconcile($, task);
     const safe = report.review === "off" || report.review === "cleared";
-    const outcome = e.status === "completed" && !safe ? "denied" : e.status;
+    const outcome = e.status === "completed" && !safe ? "failed" : e.status;
     const changed = await update($, task, (current) => {
       const reader = current.readers.find((row) => row.id === e.agentId);
       return !!reader && reportReader(reader, outcome, report.text ?? "", now);

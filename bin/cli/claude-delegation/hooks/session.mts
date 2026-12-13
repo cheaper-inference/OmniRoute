@@ -1,4 +1,5 @@
 import type { AgentInfo, EngineInterface, SessionRateLimit } from "claude-code";
+import { publish } from "./activity.mjs";
 import { belongs, phase, type Reader, type Scope, type Task } from "./task.js";
 
 export type Host = EngineInterface;
@@ -33,12 +34,27 @@ export async function snapshot($: Host) {
 
 // A conditional write may lose a race with an independent reader. Only replay
 // a pure state transition. A spawn, send or draft is always outside this loop.
-export async function update($: Host, original: Task, transition: (task: Task) => boolean) {
+export async function update(
+  $: Host,
+  original: Task,
+  transition: (task: Task) => boolean,
+  includeCancelled = false
+) {
   for (let attempt = 0; attempt < 8; attempt++) {
     const { task, key, version } = await snapshot($);
-    if (!task || task.task !== original.task || !belongs(task, original) || task.cancelled) return;
+    if (
+      !task ||
+      task.task !== original.task ||
+      !belongs(task, original) ||
+      (!includeCancelled && task.cancelled)
+    )
+      return;
     if (!transition(task)) return;
-    if ((await $.store.set(key, task, { ifVersion: version })).isSet) return task;
+    const saved = await $.store.set(key, task, { ifVersion: version });
+    if (saved.isSet) {
+      await publish($, task, saved.version);
+      return task;
+    }
   }
   throw new Error("Delegation status changed. Check /omni-status.");
 }
@@ -71,7 +87,7 @@ function formatReader(reader: Reader, now: number, agent?: AgentInfo) {
   const request = agent?.lastRequest;
   const model = request?.model ?? agent?.model ?? reader.model ?? "model unavailable";
   const evidence = reader.state === "completed" ? " · see evidence in the native report" : "";
-  return `Reader ${reader.slot} · ${reader.state} · ${elapsed}s · ${model} · effort ${request?.effort ?? "unreported"} · ${usage(agent)}${evidence}`;
+  return `Reader ${reader.slot} · ${reader.state} · ${elapsed}s · ${model} · effort ${request?.effort ?? "unreported"} · requested max · ${usage(agent)}${evidence}`;
 }
 
 export function remaining(limits: readonly SessionRateLimit[]) {

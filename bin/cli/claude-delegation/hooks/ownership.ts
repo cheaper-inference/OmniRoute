@@ -1,6 +1,5 @@
 // Typed handoff from the authenticated profile capability and observed
-// binding replies. No MCP call, new role, budget ledger or default profile.
-// The launcher only supports direct models until profile ingress ships.
+// binding replies. The gateway remains authoritative for every model dispatch.
 type Role = "planner" | "executor" | "reviewer";
 type Owner = "gateway" | "native";
 type BudgetMode = "observe" | "off" | "native-prompt-enforcement";

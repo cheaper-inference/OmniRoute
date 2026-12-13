@@ -2,7 +2,8 @@
 // (heartbeat while the child runs; after exit: summary, revoke) and report its result.
 
 import { randomUUID } from "node:crypto";
-import { mkdir, unlink, writeFile } from "node:fs/promises";
+import { lstat, mkdir, readdir, unlink, writeFile } from "node:fs/promises";
+import { withActivityRelay } from "./delegation-activity.mjs";
 import { join } from "node:path";
 import { recordModelPreference } from "../../../model-preferences.mjs";
 import { startHeartbeat, HEARTBEAT_INTERVAL_MS } from "../session.mjs";
@@ -62,7 +63,34 @@ function lifecycleHooks(L, run, outcome) {
   return { onSpawn, afterExit };
 }
 
-function executeOptions(L, run, { bin, probed }) {
+export function delegationEnvironment(flags, dir) {
+  return {
+    OMNIROUTE_DELEGATION_PROFILE: flags.delegationProfile ?? "",
+    OMNIROUTE_DELEGATION_OUTBOX: dir,
+  };
+}
+async function restartPending(dataDir) {
+  const dir = join(dataDir, "desktop-restart");
+  try {
+    if (!(await lstat(dir)).isDirectory()) return true;
+    return (await readdir(dir)).some((name) => {
+      const match =
+        /^([1-9]\d{0,9})-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.exec(
+          name
+        );
+      if (!match) return true;
+      try {
+        process.kill(Number(match[1]), 0);
+        return true;
+      } catch (error) {
+        return error.code !== "ESRCH";
+      }
+    });
+  } catch (error) {
+    return error.code !== "ENOENT";
+  }
+}
+function executeOptions(L, run, { bin, probed }, dir) {
   const { deps } = L;
   const { session } = run;
   return {
@@ -74,7 +102,10 @@ function executeOptions(L, run, { bin, probed }) {
     stateDir: toolStateDir(L.dataDir, L.tool, L.cwd),
     tmpRoot: deps.tmpRoot,
     tmpPrefix: deps.tmpPrefix,
-    extraEnv: { OMNIROUTER_SESSION_ID: session.sessionId },
+    extraEnv: {
+      OMNIROUTER_SESSION_ID: session.sessionId,
+      ...(L.flags.maxDelegation ? delegationEnvironment(L.flags, dir) : {}),
+    },
     cwd: L.cwd,
     spawn: deps.spawn,
     stdio: deps.stdio,
@@ -122,8 +153,11 @@ export async function withDelegationActivity(L, ctx, launch) {
   const dir = join(L.dataDir, "desktop-activity");
   const marker = join(dir, "delegation-" + process.pid + "-" + randomUUID());
   await mkdir(dir, { recursive: true, mode: 0o700 });
+  if (!(await lstat(dir)).isDirectory()) throw new Error("Invalid activity directory");
   await writeFile(marker, "", { flag: "wx", mode: 0o600 });
   try {
+    if (await restartPending(L.dataDir))
+      throw new Error("Desktop restart pending. Try again after the update.");
     return await launch();
   } finally {
     await unlink(marker).catch(() =>
@@ -140,7 +174,10 @@ export async function executeStep(L, run, { plan, ctx, bin, probed }) {
   const execute = L.deps.execute ?? (await import("../execute.mjs")).executePlan;
   const outcome = { summary: undefined };
   const hooks = lifecycleHooks(L, run, outcome);
-  const launch = () => execute(plan, { ...executeOptions(L, run, { bin, probed }), ...hooks });
+  const launch = () =>
+    withActivityRelay(L, ctx, (dir) =>
+      execute(plan, { ...executeOptions(L, run, { bin, probed }, dir), ...hooks })
+    );
   const result = await withDelegationActivity(L, ctx, launch);
   await reportResult(L, result, ctx);
   if (L.jsonMode) writeJsonResult(L, run, result, outcome.summary);

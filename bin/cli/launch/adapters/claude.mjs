@@ -337,7 +337,7 @@ function applyDelegation(ctx, version, plan) {
   if (ctx.settings.taskPlugin) {
     throw new LaunchError(
       "ConfigConflict",
-      "Max + delegation cannot share a launch with persistent tasks. Disable persistent tasks for this session."
+      "Max + delegation cannot share a launch with persistent tasks. Use --no-persistent-tasks for this session or launch without --max-delegation."
     );
   }
   if (!version || semverLess(version, [2, 1, 346])) {

@@ -39,6 +39,10 @@ const LAUNCH_OPTIONS = [
     "--max-delegation",
     "Max + delegation for Claude Code (optional read-only agents use extra tokens)",
   ],
+  [
+    "--delegation-profile <id@revision>",
+    "Use an observed native executor profile with --max-delegation",
+  ],
   ["--private", "also turn off the tool's telemetry and nonessential traffic"],
   ["--list", "list launchable tools: installed, version, tier"],
 ];

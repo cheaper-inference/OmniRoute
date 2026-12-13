@@ -8,7 +8,9 @@ import {
   type Reader,
   type Task,
 } from "./task.js";
-import { nativeRoute } from "./ownership.js";
+import { startReader, reconcile } from "./readers.mjs";
+import { selectedRoute } from "./profile.mjs";
+import { publish } from "./activity.mjs";
 import { audit, hasCapacity, snapshot, status, update, type Host } from "./session.mjs";
 
 const FULL = "Delegation unavailable. Check background agents, concurrency and shared limits.";
@@ -25,87 +27,79 @@ export function observeDialog(text: string, call: string) {
   if (dialog && !dialog.call) dialog.call = call;
 }
 
-// A plugin answering agent.spawn may supply only a model. Accept an id
-// only from the native roster and only for this launch's unique reader.
-async function readerId($: Host, description: string) {
-  const owned = (await $.agent.list()).filter(
-    (agent) =>
-      agent.spawnedBy === $.plugin.name &&
-      !agent.parentId &&
-      agent.type === READER &&
-      agent.description === description
-  );
-  return owned.length === 1 ? owned[0]?.id : undefined;
+async function scopeDigest(parts: string[]) {
+  const bytes = new Uint8Array(new TextEncoder().encode(JSON.stringify(parts)));
+  return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), (x) =>
+    x.toString(16).padStart(2, "0")
+  ).join("");
 }
 
-async function startReader($: Host, task: Task, index: number, objective: string) {
-  const slot = index + 1;
-  const input = {
-    prompt: objective,
-    description: `Read-only analysis ${task.task}.${slot}`,
-    subagent_type: READER,
-    model: nativeRoute(task.model, task.readers.length),
-    run_in_background: true,
-  };
-  const checked = await $.tool.check({ tool: "Agent", input });
-  const permitted = checked.decision === "allow" && (await hasCapacity($, 1));
-  const latest = (await snapshot($)).task;
-  if (latest?.task !== task.task || latest.cancelled) return;
-  const started = permitted
-    ? await $.agent.spawn({
-        prompt: input.prompt,
-        description: input.description,
-        subagentType: READER,
-        model: input.model,
-      })
-    : undefined;
-  const id =
-    started?.agentId ?? (started?.model ? await readerId($, input.description) : undefined);
-  const now = await $.clock.now();
-  return update($, task, (next) => {
-    const reader = next.readers[index];
-    if (!reader || reader.state !== "starting") return false;
-    if (id && started) {
-      reader.id = id;
-      reader.model = started.model;
-      reader.state = "running";
-    } else {
-      reader.state = started?.model ? "unconfirmed" : "denied";
-      reader.endedAt = now;
-    }
-    return true;
-  });
-}
-
-export async function start($: Host, args: string) {
-  const parts = objectives(args);
-  if (!parts) return TASK_HELP;
+async function newTask($: Host, parts: string[], digest: string) {
   const { scope, key, version, task: prior } = await snapshot($);
-  if (prior && !prior.cancelled && !prior.handedOff)
-    return "Finish or cancel your active task first.";
+  if (prior && !prior.cancelled && !prior.handedOff) return STALE;
+  const route = await selectedRoute($, scope.model, parts.length);
+  if (!route)
+    return "Delegation unavailable. Check the observed native profile, executor, revision and shared budget in /mcp.";
   if (!(await hasCapacity($, parts.length))) return FULL;
-  const consent = await $.ui.ask(
-    `Max + delegation adds ${parts.length} analyses of up to ${MAX_TURNS} turns each, plus any replies. These use extra tokens. Save pending questions in this local Claude profile and proceed?`,
-    ["Cancel", CONFIRM]
-  );
-  if (consent !== CONFIRM) return "Cancelled before launch.";
+  if (!(await consentToStart($, parts.length))) return "Cancelled before launch.";
   const now = await $.clock.now();
   const task: Task = {
     ...scope,
     task: (prior?.task ?? 0) + 1,
+    digest,
+    route: route.model,
+    bindingId: route.bindingId,
+    activity: crypto.randomUUID(),
     readers: parts.map((_, index) => ({
       slot: index + 1,
-      state: "starting",
+      state: "unstarted",
       startedAt: now,
       revision: 1,
     })),
   };
-  if (!(await $.store.set(key, task, { ifVersion: version })).isSet) return STALE;
+  const saved = await $.store.set(key, task, { ifVersion: version });
+  if (!saved.isSet) return STALE;
+  await publish($, task, saved.version);
   await audit($, "INFO", "Starting read-only delegation.");
-  // spawn resolves on launch. The reads overlap, while claiming the next
-  // slot waits for the preceding launch receipt and a fresh capacity check.
+  return task;
+}
+async function consentToStart($: Host, count: number) {
+  return (
+    (await $.ui.ask(
+      `Max + delegation adds ${count} analyses of up to ${MAX_TURNS} turns each, plus any replies. These use extra tokens. Save pending questions in this local Claude profile and proceed?`,
+      ["Cancel", CONFIRM]
+    )) === CONFIRM
+  );
+}
+async function prepareGroup($: Host, parts: string[]) {
+  const digest = await scopeDigest(parts);
+  const { task: saved } = await snapshot($);
+  if (!saved) return newTask($, parts, digest);
+  const prior = await reconcile($, saved);
+  if (prior.readers.some((r) => !r.id && r.state === "unconfirmed"))
+    return "A launch is unconfirmed. Check /tasks and /omni-status. No reader was retried.";
+  if (prior.cancelled || prior.handedOff) return newTask($, parts, digest);
+  const unstarted = prior.readers.filter((r) => r.state === "unstarted").length;
+  if (
+    prior.digest !== digest ||
+    !unstarted ||
+    prior.readers.some((r) => !["completed", "waiting", "running", "unstarted"].includes(r.state))
+  )
+    return "Finish or cancel your active task first.";
+  if (!(await hasCapacity($, unstarted))) return FULL;
+  if (!(await consentToStart($, unstarted))) return "Cancelled before launch.";
+  return prior;
+}
+export async function start($: Host, args: string) {
+  const parts = objectives(args);
+  if (!parts) return TASK_HELP;
+  let task = await prepareGroup($, parts);
+  if (typeof task === "string") return task;
   for (const [index, objective] of parts.entries()) {
-    if (!(await startReader($, task, index, objective))) return STALE;
+    if (task.readers[index]?.state !== "unstarted") continue;
+    const saved = await startReader($, task, index, objective);
+    if (!saved || saved.readers[index].state !== "running") break;
+    task = saved;
   }
   const saved = (await snapshot($)).task;
   return saved ? status($, saved) : STALE;
@@ -118,7 +112,7 @@ async function deliver($: Host, task: Task, reader: Reader, text: string) {
   const result = await update($, task, (next) => {
     const row = next.readers.find((candidate) => candidate.id === reader.id);
     if (!row || row.state !== "sending") return false;
-    row.state = sent?.isDelivered ? "running" : sent ? "denied" : "unconfirmed";
+    row.state = sent?.isDelivered ? "running" : "unconfirmed";
     if (row.state !== "running") row.endedAt = now;
     return true;
   });
@@ -128,11 +122,17 @@ async function deliver($: Host, task: Task, reader: Reader, text: string) {
 }
 
 async function recipientAvailable($: Host, reader: Reader) {
+  const task = (await snapshot($)).task;
+  if (!task || task.cancelled) return false;
+  const route = await selectedRoute($, task.model, 1);
+  if (!route || route.bindingId !== task.bindingId || route.model !== (task.route ?? task.model))
+    return false;
   const agent = (await $.agent.list()).find((a) => a.id === reader.id);
   const expected = reader.reportStatus ?? (reader.state === "waiting" ? "completed" : reader.state);
   return (
     agent?.type === READER &&
     agent.spawnedBy === $.plugin.name &&
+    (!reader.intent || agent.description === reader.intent) &&
     !agent.parentId &&
     agent.status === expected &&
     (await hasCapacity($, 1))

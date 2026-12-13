@@ -12,6 +12,9 @@ export const INSTRUCTIONS = [
 ].join(" ");
 
 type State =
+  | "unstarted"
+  | "invalid"
+  | "paused"
   | "starting"
   | "running"
   | "waiting"
@@ -27,6 +30,7 @@ export interface Question {
 }
 export interface Reader {
   slot: number;
+  intent?: string;
   id?: string;
   state: State;
   reportStatus?: "completed" | "failed" | "stopped" | "denied";
@@ -44,6 +48,10 @@ export interface Task {
   session: string;
   model: string;
   task: number;
+  digest?: string;
+  bindingId?: string;
+  route?: string;
+  activity?: string;
   readers: Reader[];
   cancelled?: boolean;
   preparingDraft?: boolean;
@@ -71,7 +79,7 @@ function printable(text: unknown, length: number): text is string {
     typeof text === "string" &&
     !!text.trim() &&
     text.length <= length &&
-    !/[\p{Cc}\p{Cf}]/u.test(text)
+    !/[\p{Cc}\p{Cf}]/u.test(text.replace(/(?<=\p{Script=Arabic})\u200c(?=\p{Script=Arabic})/gu, ""))
   );
 }
 
@@ -84,7 +92,7 @@ export function readQuestion(report: string): Question | undefined {
   } catch {
     return;
   }
-  if (!printable(data.question, 180) || !data.question.endsWith("?")) return;
+  if (!data || !printable(data.question, 180) || !/[?؟]$/u.test(data.question)) return;
   const choices = data.options;
   if (!Array.isArray(choices) || choices.length < 2 || choices.length > 4) return;
   if (Object.keys(data).length !== 2 || new Set(choices).size !== choices.length) return;
@@ -95,25 +103,41 @@ export function readQuestion(report: string): Question | undefined {
     )
   )
     return;
+  if (
+    /اجازه|مجوز|تأیید|تایید|رمز|کلید دسترسی|توکن|گذرواژه/u.test(
+      [data.question, ...choices].join(" ")
+    )
+  )
+    return;
   return data;
 }
 
+function canReceiveReport(reader: Reader) {
+  return (
+    reader.state === "running" ||
+    reader.state === "sending" ||
+    (reader.state === "unconfirmed" && !!reader.id && !!reader.intent && !reader.reportStatus)
+  );
+}
 export function reportReader(
   reader: Reader,
   status: "completed" | "failed" | "stopped" | "denied",
   text: string,
   now: number
 ) {
-  if (reader.state !== "running" && reader.state !== "sending") return false;
+  if (!canReceiveReport(reader)) return false;
   const question = status === "completed" && !reader.toolCall ? readQuestion(text) : undefined;
   reader.revision++;
   // A completed native run can still fail locally if it returned no text.
   reader.reportStatus = status;
   reader.state = question ? "waiting" : status;
   if (status === "completed" && !text.trim()) reader.state = "failed";
-  if (!question && /^\s*\{.*"question"\s*:/s.test(text)) reader.state = "denied";
-  if (question) reader.question = question;
-  else reader.endedAt = now;
+  if (status === "completed" && !question && /^\s*\{.*"question"\s*:/s.test(text))
+    reader.state = "invalid";
+  if (question) {
+    reader.question = question;
+    delete reader.endedAt;
+  } else reader.endedAt = now;
   return true;
 }
 
@@ -136,7 +160,7 @@ export function cancel(task: Task) {
   for (const reader of task.readers) {
     delete reader.question;
     reader.revision++;
-    if (reader.state === "waiting") reader.state = "stopped";
+    if (reader.state === "waiting" || reader.state === "unstarted") reader.state = "stopped";
     if (["running", "starting", "sending"].includes(reader.state)) reader.state = "unconfirmed";
   }
   return true;
@@ -158,6 +182,10 @@ export function phase(task: Task) {
   if (task.handedOff) return "Handed to the parent. Check the conversation for the actual result.";
   if (task.readers.some((r) => r.state === "waiting"))
     return "Awaiting your answer · /omni-questions";
+  if (task.readers.some((r) => r.state === "unconfirmed"))
+    return "A launch or reply is unconfirmed. Check /tasks and /omni-status.";
+  if (task.readers.some((r) => r.state === "unstarted"))
+    return "Only untouched slots may start. Repeat /omni-delegate with the same objectives to confirm.";
   if (canFinish(task)) return "Review the reports, then use /omni-finish <dependent edit>.";
   if (task.readers.some((reader) => ["running", "starting", "sending"].includes(reader.state))) {
     return "Analyses in progress · /omni-status";
