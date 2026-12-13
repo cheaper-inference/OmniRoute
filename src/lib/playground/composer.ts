@@ -1,5 +1,13 @@
 import type { ChatSnapshot } from "./chatThread";
 
+function inlineCodeMarker(line: string, inline: string) {
+  for (const match of line.matchAll(/(?<!\\)`+/g)) {
+    if (!inline) inline = match[0];
+    else if (inline === match[0]) inline = "";
+  }
+  return inline;
+}
+
 function inCode(text: string, index: number) {
   const prefix = text.slice(0, index);
   // A selection can include the indentation or part of a closing marker.
@@ -15,10 +23,7 @@ function inCode(text: string, index: number) {
       continue;
     }
     if (fence) continue;
-    for (const match of line.matchAll(/(?<!\\)`+/g)) {
-      if (!inline) inline = match[0];
-      else if (inline === match[0]) inline = "";
-    }
+    inline = inlineCodeMarker(line, inline);
   }
   return !!fence || !!inline;
 }
