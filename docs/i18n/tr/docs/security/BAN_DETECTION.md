@@ -17,7 +17,7 @@ ayrıca nihai olmayan doğrulama sınıfı
 
 ## Yerleşik anahtar kelimeler
 
-Bu 7 alt dize, özel listelerden bağımsız olarak her zaman uygulanır (büyük/küçük harfe duyarsız):
+Bu 7 alt dize, herhangi bir özel listeden bağımsız olarak her zaman geçerlidir (büyük/küçük harfe duyarlı değildir):
 
 ```
 account_deactivated
@@ -29,74 +29,42 @@ this service has been disabled in this account for violation    (Antigravity)
 this service has been disabled in this account                  (Antigravity)
 ```
 
-> Sağlayıcıların yasaklama ifadeleri değiştikçe bu liste de gelişir. Yetkili
-> kopya, `open-sse/services/accountFallback.ts` içindeki `ACCOUNT_DEACTIVATED_SIGNALS` değeridir;
-> yukarıdaki bloğu anlık bir görüntü olarak değerlendirin.
+> Bu liste, sağlayıcılar yasak ifadelerini değiştirdikçe gelişir. Yetkili kopya `open-sse/services/accountFallback.ts` `ACCOUNT_DEACTIVATED_SIGNALS` ; Yukarıdaki bloğu anlık görüntü olarak değerlendirin.
 
-### Yasaklama değildir: operatörün işlem yapabileceği doğrulama istemleri
+### Yasak değil: operatör tarafından gerçekleştirilebilir doğrulama istemleri
 
-`verify your account to continue` ifadesi **önceden** yukarıdaki listede yer alıyordu. Bu bir yasaklama
-sinyali değildir ve artık bağlantıyı kalıcı olarak sonlandırmak yerine kurtarılabilir
-`PROJECT_ROUTE_ERROR` olarak sınıflandırılan `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` içinde bulunur.
+`verify your account to continue`** eskiden** yukarıdaki listede. Bu bir yasaklama sinyali değildir ve artık bağlantıyı sonlandırmak yerine kurtarılabilir `PROJECT_ROUTE_ERROR` olarak sınıflandıran `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` yaşamaktadır.
 
-Google Cloud Code / Antigravity bunu `403 VALIDATION_REQUIRED` olarak döndürür. Bu durum
-**geçicidir ve sağlıklı, kotası tamamen dolu hesaplarda tetiklenir** — canlı bir
-dağıtımda ölçülmüştür (2026-09-25, `proxy_logs`): bir Antigravity bağlantısı 10 dakika
-içinde bu 403 yanıtlarından 33 tane aldı ve `active` olarak kalmaya devam etti; buna karşılık,
-17 pencerenin tamamında kotasının %100'ünü koruyan kardeş bir bağlantı bunlardan yalnızca
-**bir** tanesi nedeniyle kalıcı olarak yasaklandı. Tek fark, hangi denemenin işlenmiş olduğuydu.
+Google Bulut Kodu / Antigravity bunu `403 VALIDATION_REQUIRED` olarak döndürür. öyle** geçicidir ve sağlıklı, tam kotalı hesaplarda etkinleşir** canlı dağıtımda ölçülen — (2026-09-25, `proxy_logs`): bir Antigravity bağlantısı 10 dakika içinde bu 403'ten 33'ünü döndürdü ve `active` kaldı; 17 pencerenin tamamında kotasının %100'ünü tutan kardeş bağlantı ise bir kalıcı olarak yasaklandı.** Bekar** bir. Tek fark hangi girişimin gerçekleştirileceğiydi.
 
-Bu ayrım önemlidir; çünkü terminal bir eşleşme `permanent: true` değerine sahiptir (1 yıllık bekleme süresi,
-asla otomatik olarak kurtarılmaz), oysa operatör bir doğrulama istemini tarayıcıda giderebilir.
-İfadenin yasaklama listesinde tutulması, `classifyProviderError` içindeki kurtarılabilir cloud-code 403 dalını da
-bu ifade için erişilemez hâle getiriyordu; çünkü önce `accountDeactivated`
-değerlendirilir — dolayısıyla Gemini Code Assist için
-[#868](https://github.com/diegosouzapw/OmniRoute/pull/868) ve
-[#6452](https://github.com/diegosouzapw/OmniRoute/pull/6452) kapsamında eklenen proje rotası kurtarma işlemi hiçbir zaman çalışamıyordu.
+Bu ayrım önemlidir çünkü terminal eşleşmesi `permanent: true` (1 yıllık bekleme süresi, hiçbir zaman otomatik olarak kurtarmaz), oysa operatör bir tarayıcıdaki doğrulama istemini temizler. İfadenin yasak listesinde tutulması aynı zamanda `classifyProviderError` kurtarılabilir bulut kodu 403 dalını da bu ifade için erişilemez hale getirdi, çünkü `accountDeactivated` ilk önce — değerlendirildi, böylece [#868](https://github.com/cheaper-inference/OmniRoute/pull/868) ve [#6452](https://github.com/cheaper-inference/OmniRoute/pull/6452) Gemini Code Assist için eklenen proje rota kurtarma hiçbir zaman çalıştırılamadı.
 
-Bitişik üç **ayrı** sinyal tablosu, yasaklı anahtar kelime algılamasının parçası _değildir_:
+Üç bitişik,** ayırmak** sinyal tabloları yasaklı anahtar kelime tespitinin bir parçası değildir:
 
-- `CREDITS_EXHAUSTED_SIGNALS` — faturalandırma/kota tükenmiş (`insufficient_quota`,
-  `credit_balance_too_low`, `payment required`, …) → terminal `credits_exhausted`.
-- `OAUTH_INVALID_TOKEN_SIGNALS` — **terminal değildir**; token yenilemesiyle kurtarılabilir.
-- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` — **terminal değildir**; operatörün hesabı üst sağlayıcıda
-  yeniden doğrulaması gerekir. `open-sse/services/errorClassifier.ts` içinde bulunur
-  (diğer ikisi `accountFallback.ts` içinde bulunur). Yukarıdaki bölüme bakın.
+- `CREDITS_EXHAUSTED_SIGNALS` — billing/quota tükendi (`insufficient_quota`, `credit_balance_too_low`, `payment required`, …) → terminali `credits_exhausted`.
+- `OAUTH_INVALID_TOKEN_SIGNALS` —** terminal olmayan** ; token yenilemesi kurtarılabilir.
+- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` —** terminal olmayan** ; operatörün hesabı yukarı yönde yeniden doğrulaması gerekir. `open-sse/services/errorClassifier.ts` yaşıyor (diğer ikisi `accountFallback.ts` yaşıyor). Yukarıdaki bölüme bakın.
 
-Not: **`rate limit`** / `429` gibi yaygın geçici ifadeler, hız sınırı /
-bağlantı bekleme süresi yolu tarafından işlenir ve yasaklama sinyali **değildir**.
+Not: gibi yaygın geçici ifadeler**`rate limit`** / `429` hız sınırı / bağlantı soğuma yolu tarafından işlenir ve** Olumsuz** sinyalleri yasakla.
 
 ## Algılama akışı
 
 ```
-yukarı akış hata yanıtı
-  → gövde dizeye dönüştürülür + küçük harfe çevrilir
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [alt dize eşleşmesi]
-  → eşleşme var mı?
-      → bağlantı testStatus = "banned"      (kalıcı — 1 yıllık bekleme süresi, asla otomatik olarak kurtarılmaz)
-      → `autoDisableBannedAccounts` ayarı açıksa ve `autoDisableBannedScope`
-        bu bağlantıyı kapsıyorsa (`all` veya OAuth/cookie/session için `subscription`)
-        → ayrıca isActive = false. Kapsam `subscription` olduğunda ön ödemeli API anahtarları
-        etkin kalır.
-      → hesap seçimi sırasında bağlantı atlanır (birleşik QUOTA_BLOCKING durumları)
+upstream error response
+  → body stringified + lowercased
+  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → match?
+      → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
+      → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
+        includes this connection (`all`, or `subscription` for OAuth/cookie/session)
+        → also isActive = false. Prepaid API keys stay active when scope is
+        `subscription`.
+      → connection is skipped during account selection (combo QUOTA_BLOCKING statuses)
 ```
 
-- Eşleşme, yanıt **gövdesinde** büyük/küçük harfe duyarsız bir **alt dize** aramasıdır
-  (`isAccountDeactivated`, `accountFallback.ts`).
-- Kalıcı `banned` terminalleştirmesi, yasaklama sinyali içeren bir gövdede **herhangi
-  bir HTTP durumunda** tetiklenir (`markAccountUnavailable` → `checkFallbackError`
-  aracılığıyla). Daha dar kapsamlı **`deactivated`** etiketi (bağlantıda yedek API
-  anahtarı olmadığında `isActive=false`), satır içi `chatCore.ts` yolu tarafından
-  **HTTP 401 / 403** durumlarında yazılır (`classifyProviderError` →
-  `ACCOUNT_DEACTIVATED` aracılığıyla sınıflandırılır). `markAccountUnavailable()`
-  yolunun aynı `ACCOUNT_DEACTIVATED` sinyali için (`resolveTerminalConnectionStatus`
-  aracılığıyla) _farklı_ bir terminal durum — **`expired`** — yazdığını unutmayın;
-  dolayısıyla aynı yasak, yanıtı hangi yolun işlediğine bağlı olarak `deactivated`
-  veya `expired` biçiminde görünebilir. (Eski kod açıklaması "bir 401 gövdesi bu
-  dizeleri içerdiğinde" der — bu, mevcut davranışın kapsamını olduğundan dar
-  gösterir.)
-- Terminal durumların filtrelendiği her yerde `banned` durumundaki bir bağlantı
-  seçimden çıkarılır (`isTerminalConnectionStatus`, birleşik `QUOTA_BLOCKING_CONNECTION_STATUSES`).
+- Maç bir** büyük/küçük harfe duyarlı olmayan alt dize** yanıtta arama yapın** vücut** (`isAccountDeactivated`, `accountFallback.ts`).
+- Kalıcı `banned` terminalizasyonu, herhangi bir HTTP durumunda yasaklı bir sinyal gövdesine ateşlenir** 408, 429 ve 5xx hariç** (yalnızca bir yasaklama ifadesini alıntılayan geçici bir durum, bir yasaklama değildir), `markAccountUnavailable` → `checkFallbackError` aracılığıyla. Daha dar**`deactivated`** etiketi (bağlantıda yedek API anahtarı olmadığında `isActive=false` ), satır içi `chatCore.ts` yolu tarafından yazılır.**HTTP 401 / 403** ( `classifyProviderError` → `ACCOUNT_DEACTIVATED` aracılığıyla sınıflandırılmıştır). `markAccountUnavailable()` yolunun bir _farklı_ terminal durumu — yazdığını unutmayın**`expired`** — aynı `ACCOUNT_DEACTIVATED` sinyali için ( `resolveTerminalConnectionStatus` aracılığıyla), dolayısıyla aynı yasak, yanıtı hangi yolun işlediğine bağlı olarak `deactivated` veya `expired` olarak ortaya çıkabilir. (Eski kod yorumu "401 gövdesi bu dizeleri içerdiğinde" — diyor ve bu da mevcut davranışı olduğundan az gösteriyor.)
+- Bir `banned` bağlantısı, terminal durumlarının filtrelendiği her yerde (`isTerminalConnectionStatus`, kombo `QUOTA_BLOCKING_CONNECTION_STATUSES`) seçimin dışında bırakılır.
 
 ## Kapsam — hangi sağlayıcılar taranır
 

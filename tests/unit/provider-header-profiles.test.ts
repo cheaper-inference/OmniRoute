@@ -13,8 +13,6 @@ import {
   GITHUB_COPILOT_HARNESS_ID,
   GITHUB_COPILOT_REFRESH_PLUGIN_VERSION,
   GITHUB_COPILOT_REFRESH_USER_AGENT,
-  KIRO_AMZ_USER_AGENT,
-  KIRO_SDK_USER_AGENT,
   QWEN_CLI_VERSION,
   getGitHubCopilotMachineId,
   getQwenCliUserAgent,
@@ -104,8 +102,14 @@ test("provider header profiles expose dedicated refresh, qoder and kiro variants
 
   const kiroHeaders = getKiroServiceHeaders("application/json");
   assert.equal(kiroHeaders.Accept, "application/json");
-  assert.equal(kiroHeaders["User-Agent"], KIRO_SDK_USER_AGENT);
-  assert.equal(kiroHeaders["X-Amz-User-Agent"], KIRO_AMZ_USER_AGENT);
+  assert.equal(kiroHeaders["Content-Type"], "application/json");
+  assert.equal(
+    kiroHeaders["X-Amz-Target"],
+    "AmazonCodeWhispererStreamingService.GenerateAssistantResponse"
+  );
+  const staticHeaders = new Headers(kiroHeaders);
+  assert.equal(staticHeaders.has("user-agent"), false);
+  assert.equal(staticHeaders.has("x-amz-user-agent"), false);
 });
 
 test("provider header profiles tolerate browser-like process shims", async () => {

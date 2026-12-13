@@ -13,7 +13,8 @@
     "cancelled": "A ti fagilé.",
     "jsonOpt": "Ṣe àbájáde gẹ́gẹ́ bí JSON",
     "yesOpt": "Fo ìbéèrè ìmúdájú",
-    "positiveIntegerRequired": "Iye ààlà gbọ́dọ̀ jẹ́ odidi nọ́ńbà rere."
+    "positiveIntegerRequired": "Iye ààlà gbọ́dọ̀ jẹ́ odidi nọ́ńbà rere.",
+    "starHint": "★ OmniRoute jẹ ọfẹ. Ti o ba ṣe iranlọwọ, irawọ kan ṣe iranlọwọ fun awọn miiran lati wa: {url}"
   },
   "setup": {
     "title": "Ìṣètò OmniRoute",
@@ -185,6 +186,18 @@
       "provider": "Ṣe àlẹ̀mọ́ nípasẹ̀ ID olùpèsè",
       "check": "Ṣàfihàn bóyá ìwọ̀n lílò wà fún ìbéèrè tuntun"
     },
+    "agy": {
+      "description": "Ṣafihan ipin fun akọọlẹ Antigravity CLI ti o wọle ni agbegbe",
+      "json": "Kọ idahun ipin ipin abinibi bi JSON",
+      "error": {
+        "output": "Lilo Antigravity ṣe atilẹyin ọrọ ati JSON. Lo --output json fun JSON.",
+        "timeout_value": "Lilo Antigravity nilo --timeout rere kan ni milliseconds.",
+        "not_found": "Antigravity CLI (agy) ko ri lori PATH. Fi sori ẹrọ ni https://antigravity.google/docs/cli/tutorial",
+        "timeout": "Wiwa ipin Antigravity ti pari.",
+        "execution": "Ko le ṣiṣẹ lilo agy. {message}",
+        "signal": "lilo agy ni idilọwọ nipasẹ {signal}."
+      }
+    },
     "logs": {
       "description": "Ṣàfihàn àwọn àkọsílẹ̀ ìpè ìbéèrè",
       "limit": "Iye àkọsílẹ̀ tí a ó dá padà (àìyípadà: 100)",
@@ -287,6 +300,7 @@
     "retentionOpt": "Pa àwọn afẹ́yìntì N tó kẹ́yìn nìkan mọ́",
     "passphrasePrompt": "Gbólóhùn ìkọjá ìparọ́:",
     "noPassphrase": "Gbólóhùn ìkọjá jẹ́ dandan fún afẹ́yìntì tí a parọ́.",
+    "restoreDecryptFailed": "Afẹyinti {name} ko le ṣe idinku (gbolohun ọrọ igbaniwọle ti ko tọ tabi faili ti bajẹ); ko si ohun ti a yipada.",
     "cloudFailed": "Ìkìlọ̀: gbígbé sókè sí àwọsánmà kùnà. A ti fi afẹ́yìntì agbègbè pamọ́.",
     "cloudUploaded": "A ti gbé afẹ́yìntì àwọsánmà sókè: {url}",
     "auto": {
@@ -939,7 +953,31 @@
   "radar": {
     "description": "Ṣàyẹ̀wò kí o sì mú àwọn feed katalọ́ọ̀gù Radar agbègbè bá ara wọn mu",
     "status": "Ṣàfihàn àwọn ààtò Radar agbègbè àti ipò cache feed",
-    "sync": "Mú katalọ́ọ̀gù, àwọn referral, àwọn offer, àti Intel bá ara wọn mu nípasẹ̀ server agbègbè"
+    "sync": "Mú katalọ́ọ̀gù, àwọn referral, àwọn offer, àti Intel bá ara wọn mu nípasẹ̀ server agbègbè",
+    "star": {
+      "description": "Ṣii silẹ pẹlu GitHub",
+      "statusOption": "Ṣe afihan ipo irawọ Reda agbegbe",
+      "forgetOption": "Ko aṣẹ irawọ Rada ti o fipamọ kuro",
+      "recheckOption": "Ṣayẹwo irawo naa nipa lilo iwọle GitHub ti o fipamọ",
+      "jsonOption": "Sita esi bi JSON",
+      "prompt": "Ṣii silẹ pẹlu GitHub. Tẹ {userCode} ni {verificationUri}.",
+      "unlocked": "Ṣii silẹ bi @{login}. O ṣeun fun irawọ naa.",
+      "unlockedStatus": "Rada ti wa ni ṣiṣi silẹ.",
+      "locked": "Reda ti wa ni titiipa. Ṣiṣe irawọ radar omniroute lati ṣii.",
+      "announced": "Rada yoo nilo irawọ GitHub kan lati {enforceAfter}.",
+      "notRequired": "Rada lọwọlọwọ ko nilo irawọ GitHub kan.",
+      "forgotten": "Aṣẹ irawo Rada ti nso.",
+      "not_starred": "A ko le ri irawọ rẹ sibẹsibẹ. Star ibi ipamọ, lẹhinna ṣayẹwo lẹẹkansi.",
+      "recheckHint": "Ṣabẹwo https://github.com/cheaper-inference/OmniRoute, lẹhinna ṣiṣe irawọ radar omniroute --recheck.",
+      "expired": "GitHub ašẹ ti pari. Ṣiṣe aṣẹ naa lẹẹkansi.",
+      "denied": "GitHub ti kọ aṣẹ.",
+      "tryLater": "Ijẹrisi irawọ Rada ko si fun igba diẹ. Gbiyanju lẹẹkansi nigbamii.",
+      "tokenInvalid": "Fun aṣẹ GitHub lẹẹkansi pẹlu irawọ radar omniroute.",
+      "notConfigured": "iwọle GitHub ni tunto lori olupin agbegbe.",
+      "loginRequired": "Ṣiṣe irawọ radar omniroute lati fun laṣẹ GitHub.",
+      "conflictingOptions": "Yan ọkan ninu --status, --forget, tabi --recheck.",
+      "error": "Ko le pari ṣiṣi irawo Radar."
+    }
   },
   "resilience": {
     "description": "Ṣàyẹ̀wò kí o sì ṣàkóso àwọn ọ̀nà ìfaradà",
@@ -973,7 +1011,8 @@
       "description": "Ṣàkóso àtòpọ̀ ìfaradà",
       "threshold": "Ààlà ìkùnà",
       "resetTimeout": "Àkókò ìdádúró àtúntò ní ms",
-      "baseCooldown": "Àkókò ìsinmi ìpìlẹ̀ ní ms"
+      "baseCooldown": "Àkókò ìsinmi ìpìlẹ̀ ní ms",
+      "p2cLatencyWeight": "iwuwo airi p2c, 0 (pa) si 20"
     }
   },
   "nodes": {
@@ -1198,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "Kọ atunto paapaa nigba ti OmniRoute nṣiṣẹ ninu apo eiyan ati pe a ko gbe ibi-afẹde naa sori agbalejo naa",
+      "unknownTool": "Ohun elo aimọ: {tool}. Atilẹyin: {tools}.",
+      "unreadable": "Ko le ka {path}: {reason}. Ko si ohun ti a yipada. Ṣe atunṣe faili naa tabi satunkọ pẹlu ọwọ.",
+      "failed": "Ko le ṣe imudojuiwọn iṣeto ni alabara: {reason}"
+    },
     "contexts": {
       "description": "Ṣàkóso àwọn àyíká/prófáìlì olupin (fikún, lò, tòjọ, ṣàfihàn, yọkúrò, tún lorúkọ, gbéjáde, gbéwọlé)"
+    },
+    "disconnect": {
+      "description": "Tọka alabara kan pada si olupese tirẹ laisi ṣiṣiṣẹ OmniRoute (Code Claude, Codex)",
+      "alreadyDisconnected": "{tool} ko sopọ mọ OmniRoute. Ko si nkankan lati yipada.",
+      "done": "Ge asopọ {tool} lati OmniRoute. Imudojuiwọn: {files}",
+      "noBaseline": "Ko si afẹyinti lati ṣaaju ki o to ri OmniRoute, nitorinaa awọn eto OmniRoute ti yọkuro kuku ju mimu-pada sipo.",
+      "direct": "{tool} ni bayi nlo iwọle tirẹ tabi bọtini olupese taara. Awọn ibeere rẹ fo awọn isuna-inawo OmniRoute, awọn eto imulo bọtini ati awọn iwe ibeere, ati pe o jẹ owo si akọọlẹ olupese rẹ.",
+      "reconnectHint": "Lati yi pada, ṣiṣe: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "Ṣàkóso èdè ìfihàn CLI",
@@ -1213,6 +1266,14 @@
       "unknown": "Kóòdù èdè tí a kò mọ̀: {code}. Ṣiṣe 'omniroute config lang list' láti rí àwọn kóòdù tó wà.",
       "alreadySet": "A ti ṣètò èdè sí {code} tẹ́lẹ̀.",
       "envHint": "Ìmọ̀ràn: o tún lè ṣètò OMNIROUTE_LANG={code} nínú àyíká rẹ."
+    },
+    "reconnect": {
+      "description": "Tọka alabara kan pada si OmniRoute pẹlu awọn eto ti o fipamọ lakoko ti o ti sopọ (ṣiṣẹ pẹlu OmniRoute duro)",
+      "alreadyConnected": "{tool} ti sopọ mọ OmniRoute tẹlẹ. Ko si nkankan lati yipada.",
+      "noSnapshot": "Ko si afẹyinti {tool} ti o sopọ mọ OmniRoute ti a rii. Sopọ mọ lẹẹkansi lati dasibodu (koodu CLI ) tabi pẹlu: omniroute config ṣeto {toolId}",
+      "done": "Tun {tool} somọ OmniRoute pẹlu awọn eto ti a fipamọ sori {createdAt}. Imudojuiwọn: {files}",
+      "missingKey": "Ko si bọtini OmniRoute ti a fipamọ kankan ti a rii fun {tool}. Ṣeto OPENAI_API_KEY si bọtini API OmniRoute rẹ ṣaaju lilo rẹ.",
+      "startHint": "Bẹrẹ OmniRoute ṣaaju lilo alabara: awọn ibeere rẹ kuna titi ti ẹnu-ọna yoo de ọdọ."
     }
   },
   "completion": {
@@ -1260,7 +1321,15 @@
     "repair": "Tún àwọn ìgbẹ́kẹ̀lé abinibi fi sílẹ̀ nínú àkójọ runtime",
     "repair_force": "Fipá tún un fi sílẹ̀ kódà bí ó bá fẹsẹ̀ múlẹ̀",
     "clean": "Yọ àkójọ runtime kúrò (ó ń tú ààyè disiki sílẹ̀)",
-    "clean_yes": "Fò ìmúdájú kọjá"
+    "clean_yes": "Fò ìmúdájú kọjá",
+    "agy": {
+      "description": "Ṣe imudojuiwọn CLI Antigravity ti a fi sori ẹrọ ni lilo imudojuiwọn osise rẹ",
+      "error": {
+        "not_found": "Antigravity CLI (agy) ko ri lori PATH. Fi sori ẹrọ ni akọkọ: https://antigravity.google/docs/cli/tutorial",
+        "execution": "Ko le mu imudojuiwọn agy ṣiṣẹ: {message}",
+        "signal": "imudojuiwọn agy ni idilọwọ nipasẹ {signal}."
+      }
+    }
   },
   "repl": {
     "description": "REPL ìbánisọ̀rọ̀ olóríṣiríṣi ìyípo pẹ̀lú LLM",
@@ -1280,10 +1349,12 @@
     "scaffold": "Ṣẹ̀dá àwòṣe ìpilẹ̀ plugin tuntun"
   },
   "launch": {
-    "description": "Ṣí Claude Code tí a darí sí OmniRoute (àdúgbò tàbí jíjìnnà, pẹ̀lú --profile)",
+    "description": "Ṣe ìfilọ́lẹ̀ irinṣẹ́ kíkọ kóòdù AI kan tí a tọ́ sí OmniRoute: omniroute launch <tool> (Claude Code nígbà tí a kò bá darúkọ irinṣẹ́ kankan)",
     "token": "Token tí Claude client gbọ́dọ̀ fi ránṣẹ́ (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "A kò lè dé OmniRoute ní {port}. Bẹ̀rẹ̀ rẹ̀ pẹ̀lú 'omniroute serve'.",
-    "notFound": "A kò rí CLI 'claude' nínú PATH."
+    "notFound": "A kò rí CLI 'claude' nínú PATH.",
+    "toolsHelp": "Lọlẹ ohun elo ifaminsi (laifọwọyi bẹrẹ ẹnu-ọna, atokọ awoṣe lati ọdọ awọn olupese ti o sopọ): omniroute ifilọlẹ <tool> [awọn aṣayan] [- toolArgs...] omniroute ifilọlẹ --list atokọ awọn irinṣẹ ifilọlẹ omniroute ifilọlẹ <tool> --help awọn aṣayan fun ifilọlẹ irinṣẹ (--model, --all-models, ...) Laisi orukọ irinṣẹ kan, ifilọlẹ awọn aṣayan ti o wa loke ti Claude.",
+    "gatewayDescription": "Ṣayẹwo tabi ṣakoso ẹnu-ọna ẹnu-ọna ti omniroute ifilọlẹ bẹrẹ"
   },
   "run": {
     "description": "Ṣe ìfilọ́lẹ̀ ibi-àfojúsùn CLI tí a ṣe àtìlẹ́yìn fún nípasẹ̀ OmniRoute"

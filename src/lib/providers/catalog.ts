@@ -14,6 +14,7 @@ import {
   supportsDualAuthProvider,
   type RiskNoticeVariant,
 } from "@/shared/constants/providers";
+import type { ProviderReferralLink } from "@/shared/validation/providerSchema";
 
 export type ProviderDisplayAuthType = "oauth" | "apikey" | "compatible" | "no-auth";
 export type ProviderToggleAuthType = "oauth" | "free" | "apikey" | "no-auth";
@@ -45,6 +46,7 @@ export interface ProviderCatalogMetadata {
   icon?: string;
   textIcon?: string;
   website?: string;
+  referral?: ProviderReferralLink;
   authHint?: string;
   apiHint?: string;
   passthroughModels?: boolean;

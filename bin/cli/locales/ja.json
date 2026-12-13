@@ -13,7 +13,8 @@
     "cancelled": "キャンセルしました。",
     "jsonOpt": "JSON形式で出力",
     "yesOpt": "確認をスキップ",
-    "positiveIntegerRequired": "制限は正の整数である必要があります。"
+    "positiveIntegerRequired": "制限は正の整数である必要があります。",
+    "starHint": "★ OmniRouteは無料です。役に立った場合は、スターを付けると他の人が見つけやすくなります: {url}"
   },
   "setup": {
     "title": "OmniRoute セットアップ",
@@ -185,6 +186,18 @@
       "provider": "プロバイダーIDで絞り込み",
       "check": "新しいリクエストに対してクォータが利用可能かどうかを表示"
     },
+    "agy": {
+      "description": "ローカルでサインインしている Antigravity CLIアカウントのクォータを表示する",
+      "json": "ネイティブ クォータ応答をJSONとして書き込みます",
+      "error": {
+        "output": "反重力の使用では、テキストとJSONがサポートされます。 JSONには--output json を使用します。",
+        "timeout_value": "反重力を使用するには、ミリ秒単位で正の--timeout必要です。",
+        "not_found": "Antigravity CLI (agy) がPATHに見つかりませんでした。 https://antigravity.google/docs/cli/tutorialにインストールします",
+        "timeout": "反重力クォータの検索がタイムアウトしました。",
+        "execution": "agy の使用法を実行できませんでした。 {message}",
+        "signal": "agy の使用は{signal}によって中断されました。"
+      }
+    },
     "logs": {
       "description": "リクエスト呼び出しログを表示",
       "limit": "返すログエントリ数（デフォルト: 100）",
@@ -287,6 +300,7 @@
     "retentionOpt": "最新の N 件のバックアップのみを保持",
     "passphrasePrompt": "暗号化パスフレーズ:",
     "noPassphrase": "暗号化されたバックアップにはパスフレーズが必要です。",
+    "restoreDecryptFailed": "バックアップ{name}を復号化できませんでした (間違ったパスフレーズまたは破損したファイル)。何も変わりませんでした。",
     "cloudFailed": "警告: クラウドへのアップロードに失敗しました。ローカルバックアップは保存されました。",
     "cloudUploaded": "クラウドバックアップをアップロードしました: {url}",
     "auto": {
@@ -939,7 +953,31 @@
   "radar": {
     "description": "ローカルのRadarカタログフィードを確認して同期",
     "status": "ローカルのRadar設定とフィードキャッシュの状態を表示",
-    "sync": "ローカルサーバー経由でカタログ、紹介、オファー、Intelを同期"
+    "sync": "ローカルサーバー経由でカタログ、紹介、オファー、Intelを同期",
+    "star": {
+      "description": "GitHubでロックを解除する",
+      "statusOption": "ローカルのレーダースターのステータスを表示する",
+      "forgetOption": "保存されたレーダースター認証をクリアします",
+      "recheckOption": "保存されたGitHubログインを使用してスターを確認します",
+      "jsonOption": "結果をJSONとして出力します",
+      "prompt": "GitHubでロックを解除します。 {verificationUri}に{userCode}と入力します。",
+      "unlocked": "@{login}としてロック解除されました。星をありがとう。",
+      "unlockedStatus": "レーダーのロックが解除されました。",
+      "locked": "レーダーはロックされています。オムニルート レーダー スターを実行してロックを解除します。",
+      "announced": "レーダーには{enforceAfter}からのGitHubスターが必要です。",
+      "notRequired": "現在、レーダーにはGitHubスターは必要ありません。",
+      "forgotten": "レーダースターの認証をクリアしました。",
+      "not_starred": "あなたのスターはまだ見つかりませんでした。リポジトリにスターを付けて、再度確認します。",
+      "recheckHint": "https://github.com/cheaper-inference/OmniRoute,にアクセスしてから、オムニルート レーダー スター--recheckを実行します。",
+      "expired": "GitHub認証の有効期限が切れました。コマンドを再度実行します。",
+      "denied": "GitHub承認が拒否されました。",
+      "tryLater": "レーダースターの検証は一時的に利用できなくなります。後でもう一度試してください。",
+      "tokenInvalid": "オムニルートレーダースターでGitHub再度認可します。",
+      "notConfigured": "GitHubログインがローカル サーバーに設定されていません。",
+      "loginRequired": "オムニルート レーダー スターを実行してGitHubを承認します。",
+      "conflictingOptions": "--status、 --forget、または--recheckのいずれか 1 つだけを選択します。",
+      "error": "レーダースターのロック解除を完了できませんでした。"
+    }
   },
   "resilience": {
     "description": "レジリエンス機構を確認・管理",
@@ -973,7 +1011,8 @@
       "description": "レジリエンス設定を管理",
       "threshold": "失敗しきい値",
       "resetTimeout": "リセットタイムアウト（ms）",
-      "baseCooldown": "基本クールダウン時間（ms）"
+      "baseCooldown": "基本クールダウン時間（ms）",
+      "p2cLatencyWeight": "p2c レイテンシの重み、0 (オフ) ～ 20"
     }
   },
   "nodes": {
@@ -1198,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "OmniRouteコンテナ内で実行され、ターゲットがホストからマウントされていない場合でも構成を書き込みます",
+      "unknownTool": "不明なツール: {tool}。サポート: {tools}。",
+      "unreadable": "{path}: {reason}を読み取れませんでした。何も変わりませんでした。ファイルを修正するか、手動で編集します。",
+      "failed": "クライアント構成を更新できませんでした: {reason}"
+    },
     "contexts": {
       "description": "サーバーのコンテキスト/プロファイルを管理（add、use、list、show、remove、rename、export、import）"
+    },
+    "disconnect": {
+      "description": "OmniRouteを実行せずにクライアントを独自のプロバイダーに戻す (クロード コード、 Codex)",
+      "alreadyDisconnected": "{tool}はOmniRouteに接続されていません。何も変えることはありません。",
+      "done": "{tool} OmniRouteから切断しました。更新: {files}",
+      "noBaseline": "OmniRouteより前のバックアップが見つからなかったため、 OmniRoute設定は復元されずに削除されました。",
+      "direct": "{tool} 、独自のサインイン キーまたはプロバイダー キーを直接使用するようになりました。そのリクエストはOmniRouteの予算、主要なポリシー、リクエスト ログをスキップし、プロバイダー アカウントに請求されます。",
+      "reconnectHint": "元に戻すには、omniroute config reconnect {tool}を実行します。"
     },
     "lang": {
       "description": "CLIの表示言語を管理",
@@ -1213,6 +1266,14 @@
       "unknown": "不明な言語コード: {code}。利用可能なコードを確認するには 'omniroute config lang list' を実行してください。",
       "alreadySet": "言語はすでに {code} に設定されています。",
       "envHint": "ヒント: 環境変数に OMNIROUTE_LANG={code} を設定することもできます。"
+    },
+    "reconnect": {
+      "description": "接続中に保存された設定を使用して、クライアントをOmniRouteに戻します ( OmniRouteが停止した状態でも動作します)。",
+      "alreadyConnected": "{tool}はすでにOmniRouteに接続されています。何も変えることはありません。",
+      "noSnapshot": "OmniRouteに接続されている{tool}のバックアップが見つかりませんでした。ダッシュボード (CLIコード) から、またはomniroute config set {toolId}を使用して再度接続します。",
+      "done": "{createdAt}に保存された設定を使用して{tool}をOmniRouteに再接続しました。更新: {files}",
+      "missingKey": "{tool}に保存されたOmniRouteキーが見つかりませんでした。使用する前に、 OPENAI_API_KEY OmniRoute APIキーに設定します。",
+      "startHint": "クライアントを使用する前にOmniRoute開始します。クライアントのリクエストは、ゲートウェイに到達できるまで失敗します。"
     }
   },
   "completion": {
@@ -1260,7 +1321,15 @@
     "repair": "ランタイムディレクトリ内のネイティブ依存関係を再インストール",
     "repair_force": "有効な場合でも強制的に再インストール",
     "clean": "ランタイムディレクトリを削除（ディスク容量を解放）",
-    "clean_yes": "確認をスキップ"
+    "clean_yes": "確認をスキップ",
+    "agy": {
+      "description": "公式アップデータを使用して、インストールされている Antigravity CLIを更新します",
+      "error": {
+        "not_found": "Antigravity CLI (agy) がPATHに見つかりませんでした。最初にインストールします: https://antigravity.google/docs/cli/tutorial",
+        "execution": "agy アップデートを実行できませんでした: {message}",
+        "signal": "agy の更新は{signal}によって中断されました。"
+      }
+    }
   },
   "repl": {
     "description": "LLMとの対話型マルチターンREPL",
@@ -1280,10 +1349,12 @@
     "scaffold": "新しいプラグインのボイラープレートを生成"
   },
   "launch": {
-    "description": "OmniRouteを参照するClaude Codeを起動（ローカルまたはリモート、--profile対応）",
+    "description": "OmniRouteを対象にAIコーディングツールを起動: omniroute launch <tool>（ツール名が指定されていない場合はClaude Code）",
     "token": "Claudeクライアントが送信するトークン（ANTHROPIC_AUTH_TOKEN）",
     "notRunning": "ポート{port}でOmniRouteに接続できません。'omniroute serve'で起動してください。",
-    "notFound": "'claude' CLIがPATHに見つかりません。"
+    "notFound": "'claude' CLIがPATHに見つかりません。",
+    "toolsHelp": "コーディング ツールを起動します (ゲートウェイ、接続されているプロバイダーからのモデル リストを自動起動します): オムニルート起動<tool> [オプション] [-- toolArgs...] オムニルート起動--listリスト 起動可能なツール オムニルート起動<tool> --helpツール起動のオプション (--model、 --all-models、...) ツール名を指定しないと、起動は上記のオプションでクロード コードを開始します (非推奨)。",
+    "gatewayDescription": "オムニルートの起動が開始されたゲートウェイを検査または制御する"
   },
   "run": {
     "description": "OmniRoute経由でサポート対象のCLIを起動"

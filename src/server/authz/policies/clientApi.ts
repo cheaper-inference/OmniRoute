@@ -1,15 +1,75 @@
 import { isDashboardSessionAuthenticated } from "@/shared/utils/apiAuth.ts";
+import { isSystemApiKeySecret } from "@/lib/db/apiKeys/systemKey";
 import { recordApiKeyAuthTouch } from "@/lib/compliance/index";
 import { classifyIpScope, getClientIpFromRequest } from "@/lib/ipUtils";
 import { isFeatureFlagEnabled, isRequireApiKeyEnabled } from "@/shared/utils/featureFlags";
 import { extractApiKeyCandidates } from "@/sse/services/clientApiKeyResolver.ts";
-import { isEntraSsoEnabled } from "../entra/config";
+import { decodeJwt } from "jose";
+import { getEntraConfig, isEntraSsoEnabled, entraIssuer } from "../entra/config";
 import { evaluateSsoAuth, looksLikeEntraJwt } from "../entra/evaluate";
+import { evaluateOidcInferenceAuth, looksLikeOidcJwt } from "../oidcInference/evaluate";
+import { getOidcInferenceConfig } from "../oidcInference/config";
 import type { AuthOutcome, PolicyContext, RoutePolicy } from "../context";
 import { allow, reject } from "../context";
 import { isViaProxyRequest, requestPeerAddress } from "../peerContext";
 
 const HANDSHAKE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+/** The decoded issuer is a routing hint only; each evaluator verifies signature and claims. */
+function claimedJwtIssuer(token: string): string | null {
+  try {
+    const issuer = decodeJwt(token).iss;
+    return typeof issuer === "string" ? issuer : null;
+  } catch {
+    return null;
+  }
+}
+
+// With OIDC inference off, Entra routing stays as it was before issuer routing: every
+// Entra-shaped JWT (RS* + kid) goes to the Entra verifier and fails closed there, so a JWT
+// from another issuer never falls back to a static x-api-key.
+async function selectEntraWithoutIssuerRouting(token: string): Promise<"entra" | null> {
+  return looksLikeEntraJwt(token) && (await isEntraSsoEnabled()) ? "entra" : null;
+}
+
+async function selectSsoEvaluator(token: string): Promise<"entra" | "oidc" | null> {
+  if (!looksLikeOidcJwt(token)) return null;
+  const oidc = await getOidcInferenceConfig();
+  if (!oidc.enabled) return selectEntraWithoutIssuerRouting(token);
+  const claimedIssuer = claimedJwtIssuer(token);
+  if (!claimedIssuer) return null;
+
+  if (await isEntraSsoEnabled()) {
+    const config = await getEntraConfig();
+    if (claimedIssuer === entraIssuer(config.tenantId, config.authorityHost)) return "entra";
+  }
+
+  if (oidc.issuer && oidc.audience && claimedIssuer === oidc.issuer) return "oidc";
+  return null;
+}
+
+async function evaluateSelectedSso(token: string): Promise<AuthOutcome | null> {
+  const evaluator = await selectSsoEvaluator(token);
+  if (evaluator === "entra") {
+    const verdict = await evaluateSsoAuth(token);
+    if (!verdict.ok) {
+      const failure = verdict as { status: number; code: string; message: string };
+      return reject(failure.status, failure.code, failure.message);
+    }
+    return allow({ kind: "sso_user", id: verdict.oid, label: verdict.upn || undefined });
+  }
+  if (evaluator === "oidc") {
+    const verdict = await evaluateOidcInferenceAuth(token);
+    if (!verdict.ok) {
+      const failure = verdict as { status: number; code: string; message: string };
+      return reject(failure.status, failure.code, failure.message);
+    }
+    // The subject id is the stable identity. Unicode display names cannot be
+    // represented as a ByteString HTTP header; omit the optional label instead.
+    return allow({ kind: "sso_user", id: verdict.oid });
+  }
+  return null;
+}
 
 function isWsHandshake(ctx: PolicyContext): boolean {
   if (ctx.classification.normalizedPath !== "/api/v1/ws") return false;
@@ -104,6 +164,23 @@ async function recordClientApiAuthTouch(
   }
 }
 
+async function evaluatePresentedKeys(
+  ctx: PolicyContext,
+  credentials: string[]
+): Promise<AuthOutcome | null> {
+  const { getPresentedApiKeyStatus } = await import("../../../lib/db/apiKeys");
+  for (const credential of credentials) {
+    // Bind identity and usage to the credential that actually validated.
+    const status = await getPresentedApiKeyStatus(credential);
+    if (status === "system") return reject(401, "AUTH_002", "Invalid API key");
+    if (status === "valid") {
+      await recordClientApiAuthTouch(ctx, credential, credentials);
+      return allow({ kind: "client_api_key", id: maskKeyId(credential) });
+    }
+  }
+  return null;
+}
+
 export const clientApiPolicy: RoutePolicy = {
   routeClass: "CLIENT_API",
   async evaluate(ctx: PolicyContext): Promise<AuthOutcome> {
@@ -117,6 +194,7 @@ export const clientApiPolicy: RoutePolicy = {
     // ANTHROPIC_AUTH_TOKEN): the request is accepted when ANY credential validates.
     const allowUrl = !isA2aPath(ctx.classification.normalizedPath);
     const credentials = extractApiKeyCandidates(ctx.request as Request, { allowUrl });
+    if (credentials.some(isSystemApiKeySecret)) return reject(401, "AUTH_002", "Invalid API key");
     if (credentials.length === 0) {
       // The WS descriptor handshake is a metadata read; the route handler
       // performs the actual wsAuth/dashboard/API-key decision and returns the
@@ -143,29 +221,15 @@ export const clientApiPolicy: RoutePolicy = {
     // into open access. The highest-precedence credential is the one SSO
     // inspects (Claude Code's apiKeyHelper sends the JWT as both Bearer and
     // x-api-key, so it is always first).
-    const primary = credentials[0];
-    if (looksLikeEntraJwt(primary) && (await isEntraSsoEnabled())) {
-      const verdict = await evaluateSsoAuth(primary);
-      if (!verdict.ok) {
-        const failure = verdict as { status: number; code: string; message: string };
-        return reject(failure.status, failure.code, failure.message);
-      }
-      return allow({
-        kind: "sso_user",
-        id: verdict.oid,
-        label: verdict.upn || undefined,
-      });
-    }
+    // With OIDC inference on, a matching issuer claims the bearer: a bad
+    // signature/audience or IdP outage is final, never allowed to fall back to a
+    // secondary static key, and unrelated JWTs may coexist with x-api-key. With it
+    // off, Entra claims every Entra-shaped JWT, as before issuer routing.
+    const ssoOutcome = await evaluateSelectedSso(credentials[0]);
+    if (ssoOutcome) return ssoOutcome;
 
-    const { validateApiKey } = await import("../../../lib/db/apiKeys");
-    for (const credential of credentials) {
-      // The subject is the credential that actually validated, so identity and
-      // usage never bind to a stale Bearer sent next to a valid x-api-key.
-      if (await validateApiKey(credential)) {
-        await recordClientApiAuthTouch(ctx, credential, credentials);
-        return allow({ kind: "client_api_key", id: maskKeyId(credential) });
-      }
-    }
+    const keyOutcome = await evaluatePresentedKeys(ctx, credentials);
+    if (keyOutcome) return keyOutcome;
 
     // Issue #2257: when REQUIRE_API_KEY is off, a stale CLI config (Codex
     // Desktop auto-config, Hermes, etc.) carrying an invalid Bearer

@@ -46,33 +46,29 @@ je laptop                                externe OmniRoute (VPS)
 
 ## Verbinden
 
-### Met het beheerderswachtwoord (bootstrap)
+### Met het beheerwachtwoord (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Beheerderswachtwoord voor http://192.168.0.15:20128: ********
-# ✔ Verbonden met http://192.168.0.15:20128 — context '192.168.0.15' (bereik: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-De wachtwoordstroom maakt standaard een **admin**-token aan (je hebt het wachtwoord, dus je hebt al volledige controle). Beperk het bereik met `--scope`:
+De wachtwoordstroom munt een** beheerder** token standaard (u bezit het wachtwoord, dus u heeft al volledige controle). Downscope met `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Opties: `--port <p>` (wanneer de host geen poort heeft), `--name <ctx>` (contextnaam),
-`--scope read|write|admin`. Een volledige URL wordt ongewijzigd gebruikt:
-`omniroute connect https://omni.example.com`.
+Opties: `--port <p>` (als de host er geen heeft), `--name <ctx>` (contextnaam), `--scope read|write|admin`. Een volledige URL wordt gehonoreerd zoals hij is: `omniroute connect https://omni.example.com`.
 
-Wanneer op de server tweefactorauthenticatie voor het dashboard is ingeschakeld (Instellingen →
-Beveiliging), wordt alleen het wachtwoord geweigerd: de CLI vraagt vervolgens om de code uit de
-authenticator-app (of een herstelcode). Geef deze vooraf door met `--totp <code>` voor
-niet-interactief gebruik.
+Wanneer op de server dashboard tweefactorauthenticatie is ingeschakeld (Instellingen → Beveiliging), wordt alleen het wachtwoord geweigerd: de CLI vraagt vervolgens om de code van de authenticator-app (of een herstelcode). Geef het vooraf door met `--totp <code>` voor niet-interactief gebruik.
+
+De wachtwoordstroom volgt het aanmeldingsbeleid van het dashboard. Wanneer OIDC het enige aanmeldingspad is, of inloggen met alleen een wachtwoord is ingeschakeld, wordt `omniroute connect` geweigerd met `403` op dezelfde manier als inloggen met een dashboardwachtwoord; in de modus met alleen een sleutel werkt het nog steeds vanaf de host zelf. Gebruik in plaats daarvan een vooraf gegenereerd token (volgende sectie).
 
 ### Met een vooraf gegenereerd token
 
-Genereer een token met een bepaald bereik in het dashboard (of met `omniroute tokens create`) en
-plak het — er is geen wachtwoord nodig:
+Genereer een scoped token in het dashboard (of met `omniroute tokens create`) en plak het — geen wachtwoord nodig:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
@@ -197,51 +193,36 @@ providerspecifieke poort via een tunnel hoeft te worden geleid.
 
 ---
 
-## Codex / Grok verbinden met een externe installatie (providers met vaste loopback)
+## Codex / Grok verbinden op een externe installatie (providers met vaste loopback)
 
-Codex, xAI (`xai-oauth`) en Grok CLI (`grok-cli`) registreren een **vaste** loopback-
-`redirect_uri` bij hun upstream OAuth-app. OmniRoute kan deze niet wijzigen — de
-provider stuurt de browser altijd terug naar hetzelfde hardgecodeerde adres:
+Codex, xAI (`xai-oauth`) en Grok CLI (`grok-cli`) registreren een** vast** loopback `redirect_uri` met hun upstream OAuth app. OmniRoute kan het niet wijzigen — de provider stuurt de browser altijd terug naar hetzelfde hardgecodeerde adres:
 
-| Provider    | Vaste callback waarnaar de provider omleidt |
-| ----------- | ------------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`       |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`           |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`           |
+| Aanbieder   | Probleem opgelost met terugbellen waar de provider naar doorverwijst |
+| ----------- | -------------------------------------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback`                                |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`                                    |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`                                    |
 
-`localhost` betekent hier **de machine waarop de browser draait**, terwijl de PKCE-
-callbackserver van OmniRoute luistert op de loopback van de **server**. Open het dashboard
-op een LAN-adres zoals `http://192.168.0.15:20128` en de twee komen nooit bij elkaar:
-de autorisatiecode wordt afgeleverd bij `localhost:1455` van je eigen laptop, waar niets
-luistert, en de provider laat de aanmelding mislukken zonder een foutmelding weer te geven.
+`localhost` betekent** de machine waarop de browser draait** , terwijl OmniRoute's PKCE callback-server luistert op de** server** terugloop. Open het dashboard op een LAN adres zoals `http://192.168.0.15:20128` en de twee ontmoeten elkaar nooit: de autorisatiecode wordt afgeleverd op `localhost:1455` van je eigen laptop, waar niets luistert, en de provider mislukt de aanmelding zonder dat er een fout optreedt.
 
-Het dashboard detecteert dit voordat de pop-up wordt geopend en toont de tunnelopdracht
-in plaats van de aanmelding stilzwijgend te laten mislukken (#8046).
+Het dashboard detecteert dit voordat de pop-up wordt geopend en toont het tunnelcommando in plaats van het inloggen stil te laten mislukken (#8046).
 
-### Oplossing — stuur **beide** poorten door
+### Fix — vooruit** beide** havens
 
 ```bash
-# Op de machine waarop de BROWSER draait:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# ga vervolgens naar http://localhost:20128 en verbind Codex vanaf daar
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Er zijn twee doorsturingen vereist; slechts één poort doorsturen mislukt nog steeds:
+Er zijn twee forwards nodig, en het doorsturen van slechts één mislukt nog steeds:
 
-- **`20128`** (de dashboardpoort) zorgt ervoor dat de origin daadwerkelijk localhost is,
-  waardoor OmniRoute de PKCE-callbackserver überhaupt start — een LAN-origin
-  bereikt die vertakking nooit.
-- **`1455`** (de vaste callbackpoort van de provider) is waarnaar de browser wordt
-  teruggestuurd; deze moet via de tunnel naar de loopback van de server worden geleid.
+- **`20128`** (de dashboardpoort) maakt de oorsprong true-localhost, wat ervoor zorgt dat OmniRoute de PKCE callback-server überhaupt start — een LAN oorsprong bereikt die branch nooit.
+- **`1455`** (de vaste terugbelpoort van de provider) is waar de browser naartoe wordt teruggestuurd; het moet doortunnelen naar de loopback van de server.
 
-Vervang `1455` door `56121`/`56122` wanneer je xAI of Grok CLI verbindt, en `20128` door
-je daadwerkelijke dashboardpoort. Houd de tunnel open totdat de verbinding als
-actief wordt weergegeven.
+Verwissel `1455` voor `56121`/`56122` bij het aansluiten xAI of Grok CLI, en `20128` voor uw daadwerkelijke dashboardpoort. Houd de tunnel open totdat de verbinding actief wordt weergegeven.
 
-> **Geen SSH-toegang?** Codex en Grok CLI accepteren ook een geplakt token — het tabblad
-> **API-sleutel plakken** / **auth.json importeren** in het verbindingsvenster. Dat pad
-> heeft geen loopback-callback en werkt dus vanaf elke origin. Codex accepteert daarnaast
-> een los toegangstoken of een `~/.codex/auth.json`-sessieblob.
+> **Geen SSH -toegang?** Codex en Grok CLI accepteren ook een geplakt token — the** Plak de API sleutel** /** auth.json importeren** tabblad in het verbindingsdialoogvenster. Dat pad heeft geen loopback-callback, dus het werkt vanaf elke oorsprong. Codex accepteert bovendien een kaal toegangstoken of een `~/.codex/auth.json` sessieblob. Een ondoorzichtig Codex persoonlijk toegangstoken (`at-...`) gaat in de** Toegangstoken** tabblad. Het account wordt gecontroleerd voordat het token wordt opgeslagen. Het token heeft een beperkte levensduur en moet worden gerouleerd, zelfs als de uitgever geen vervaldatum aanbiedt. Als u de lokale verbinding verwijdert, wordt het upstream-token niet ingetrokken. Trek het in bij https://chatgpt.com/admin/access-tokens. Dit is compatibiliteit met een officiële referentie voor een vertrouwde privé-implementatie, geen goedkeuring. De speciale toegangstokenpagina beschrijft momenteel Business- en Enterprise-werkruimten; de generieke Codex authenticatiedocumenten beschrijven nog steeds Enterprise.
 
 ---
 
