@@ -1,4 +1,5 @@
 import { splitCodexReasoningSuffix } from "@omniroute/open-sse/executors/codex/reasoningSuffix.ts";
+import { resolveAntigravityModelId } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
 import { isRegisteredImageModel } from "@omniroute/open-sse/config/imageRegistry";
 import { isModelAdvertisedByConnection } from "@/domain/connectionModelRules";
 import { getAzureDeployments, isAzureOpenAIProvider } from "@/domain/azureDeployments";
@@ -40,6 +41,12 @@ export function isRequestedModelAdvertised(
 ): boolean {
   if (isAzureOpenAIProvider(provider)) return advertised?.has(requestedModel) ?? true;
   if (isModelAdvertisedByConnection(requestedModel, advertised)) return true;
+  if (isPerAccountCatalogProvider(provider)) {
+    // A bare Antigravity alias (gemini-4-carbon) is served at a tier id the inventory lists.
+    const rawModel = requestedModel.slice(requestedModel.lastIndexOf("/") + 1);
+    const resolved = resolveAntigravityModelId(rawModel);
+    return resolved !== rawModel && isModelAdvertisedByConnection(resolved, advertised);
+  }
   if (provider !== "codex") return false;
   const rawModel = requestedModel.slice(requestedModel.lastIndexOf("/") + 1);
   const { baseModel } = splitCodexReasoningSuffix(rawModel);

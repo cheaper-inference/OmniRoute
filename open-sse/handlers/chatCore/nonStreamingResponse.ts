@@ -66,6 +66,7 @@ import {
   modelAfterFamilyFallback,
 } from "../../services/modelFamilyFallbackPolicy.ts";
 import { runNonStreamingProviderLeg } from "../chatCore/nonStreamingProviderLeg.ts";
+import { captureQuotaFailureForCallLog } from "./quotaFailureLogging.ts";
 import {
   MALFORMED_TOOL_CALL_ARGUMENTS_CODE,
   MALFORMED_TOOL_CALL_ARGUMENTS_MESSAGE,
@@ -483,6 +484,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         connectionId,
         status: `FAILED ${err.status}`,
       }).catch(() => {});
+      await captureQuotaFailureForCallLog(provider, err.status, errUpstreamBody);
       persistAttemptLogs({
         servedModel: billingModel,
         upstreamHttpSelection,

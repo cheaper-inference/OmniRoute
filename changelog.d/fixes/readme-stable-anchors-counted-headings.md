@@ -1,1 +1,0 @@
-- The README index reaches the routing-strategies and compression-engine sections through stable anchors, so the link survives when the derived refresh rewrites the count in the section title.
