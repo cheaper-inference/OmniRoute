@@ -1405,7 +1405,7 @@ dashboard නොමැති, headless runtime එකක් සඳහා ඉහ�
   <tr><td nowrap><b>ධාවන පරිසරය</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x, 22.22.2 සිට; සහ 24.x සිට 26.x දක්වා). Bun 1.4.2 භාවිත වන්නේ build scripts කිහිපයක් ධාවනය කිරීමට සහ හැකි උපරිම ගැළපුම් මාර්ගයක් සඳහා පමණි; එය සහාය දක්වන ධාවන පරිසරයක් නොවේ</td></tr>
   <tr><td nowrap><b>භාෂාව</b></td><td>යෙදුම සහ streaming engine සඳහා TypeScript 6 (<code>src/</code> සහ <code>open-sse/</code>); <code>omniroute</code> CLI එක <code>bin/</code> තුළ ES-module JavaScript වේ</td></tr>
   <tr><td nowrap><b>රාමුව</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, vendored Keak CI UI Kit (<code>packages/ui-kit</code>) සමඟ</td></tr>
-  <tr><td nowrap><b>දත්ත සමුදාය</b></td><td>better-sqlite3 හරහා WAL journaling සහිත SQLite, driver fallback chain එකක් සමඟ — <code>src/lib/db/</code> තුළ modules 178ක්, migrations 269ක්</td></tr>
+  <tr><td nowrap><b>දත්ත සමුදාය</b></td><td>better-sqlite3 හරහා WAL journaling සහිත SQLite, driver fallback chain එකක් සමඟ — <code>src/lib/db/</code> තුළ modules 178ක්, migrations 271ක්</td></tr>
   <tr><td nowrap><b>මතකය</b></td><td>SQLite FTS5 full-text search + typed decay සහිත int8-quantized vector embeddings; විකල්ප Qdrant</td></tr>
   <tr><td nowrap><b>ස්කීමා</b></td><td>Zod 4 — API contracts සහ MCP tool input/output validation</td></tr>
   <tr><td nowrap><b>ප්රොටොකෝල</b></td><td>MCP (stdio / SSE / Streamable HTTP, tools 110ක්) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 client compatibility සමඟ</td></tr>

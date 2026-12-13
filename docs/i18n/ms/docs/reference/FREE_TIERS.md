@@ -86,7 +86,7 @@ Setiap kiraan dikatalogkan, tidak diuji setiap panggilan: ia menyatakan perkara 
 Tiga angka datang daripada katalog yang sama, diaudit pada 2026-11-23:
 
 - **Angka sebenar, ~ 111M token percuma sebulan.** Setiap kuota dikongsi dikira sekali, jadi lima model di belakang satu elaun harian adalah satu elaun. Inilah yang sebenarnya boleh digunakan oleh satu akaun di setiap pembekal. Kredit pendaftaran tidak menambah apa-apa padanya hari ini.
-- **Angka besar, ~ 11.7B menjumlahkan baris demi baris** , tawaran tamat disertakan. Ini adalah cara pengiraan katalog lain. Hampir kesemuanya adalah sejarah: 94.4% daripada tawaran yang tidak lagi wujud. README menandakan angka ini dengan asterisk. Nota kakinya memberikan label jumlah baris, angka sebenar dan pautan ke bahagian ini.
+- **Angka besar, ~ 11.7B menjumlahkan baris demi baris** , tawaran tamat disertakan. Ini adalah cara pengiraan katalog lain. Hampir kesemuanya adalah sejarah: 94.3% daripada tawaran yang tidak lagi wujud. README menandakan angka ini dengan asterisk. Nota kakinya memberikan label jumlah baris, angka sebenar dan pautan ke bahagian ini.
 - **Katalog langsung, ~ 650M dijumlahkan setiap baris langsung** : jumlah baris demi baris yang sama tanpa tawaran tamat.
 
 Kaedah baris demi baris (`row-sum-v1`) mengikut empat peraturan:
