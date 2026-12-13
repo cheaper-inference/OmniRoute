@@ -1237,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "Write the config even when OmniRoute runs in a container and the target is not mounted from the host",
+      "unknownTool": "Unknown tool: {tool}. Supported: {tools}.",
+      "unreadable": "Could not read {path}: {reason}. Nothing was changed. Fix the file or edit it by hand.",
+      "failed": "Could not update the client configuration: {reason}"
+    },
     "contexts": {
       "description": "Manage server contexts/profiles (add, use, list, show, remove, rename, export, import)"
+    },
+    "disconnect": {
+      "description": "Point a client back to its own provider without OmniRoute running (Claude Code, Codex)",
+      "alreadyDisconnected": "{tool} is not connected to OmniRoute. Nothing to change.",
+      "done": "Disconnected {tool} from OmniRoute. Updated: {files}",
+      "noBaseline": "No backup from before OmniRoute was found, so the OmniRoute settings were removed rather than restored.",
+      "direct": "{tool} now uses your own sign-in or provider key directly. Its requests skip OmniRoute's budgets, key policies and request logs, and are billed to your provider account.",
+      "reconnectHint": "To switch back, run: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "Manage CLI display language",
@@ -1252,6 +1266,14 @@
       "unknown": "Unknown language code: {code}. Run 'omniroute config lang list' to see available codes.",
       "alreadySet": "Language is already set to {code}.",
       "envHint": "Tip: you can also set OMNIROUTE_LANG={code} in your environment."
+    },
+    "reconnect": {
+      "description": "Point a client back to OmniRoute with the settings saved while it was connected (works with OmniRoute stopped)",
+      "alreadyConnected": "{tool} is already connected to OmniRoute. Nothing to change.",
+      "noSnapshot": "No backup of {tool} connected to OmniRoute was found. Connect it again from the dashboard (CLI Code) or with: omniroute config set {toolId}",
+      "done": "Reconnected {tool} to OmniRoute with the settings saved on {createdAt}. Updated: {files}",
+      "missingKey": "No saved OmniRoute key was found for {tool}. Set OPENAI_API_KEY to your OmniRoute API key before using it.",
+      "startHint": "Start OmniRoute before using the client: its requests fail until the gateway is reachable."
     }
   },
   "completion": {
