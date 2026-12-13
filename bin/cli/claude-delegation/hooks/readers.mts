@@ -1,4 +1,4 @@
-import { READER, type Reader, type Task } from "./task.js";
+import { belongs, READER, type Reader, type Task } from "./task.js";
 import { commit, snapshot, hasCapacity, update, type Host } from "./session.mjs";
 import { matchesRoute, selectedRoute } from "./profile.mjs";
 import { publish } from "./activity.mjs";
@@ -97,6 +97,45 @@ function mayStart(task: Task, index: number) {
   );
 }
 
+// Status can observe the native child before spawn resolves. Accept the
+// matching receipt once without publishing or writing the same slot twice.
+async function acknowledge($: Host, task: Task, index: number, id: string, model?: string) {
+  const saved = await result($, task, index, "running", id, model);
+  if (saved) return saved;
+
+  const { task: live } = await snapshot($);
+  if (
+    !live ||
+    !belongs(live, task) ||
+    live.task !== task.task ||
+    live.activity !== task.activity ||
+    live.digest !== task.digest ||
+    live.route !== task.route ||
+    live.bindingId !== task.bindingId ||
+    live.profileSelector !== task.profileSelector ||
+    live.cancelled ||
+    live.handedOff
+  )
+    return;
+
+  const expected = task.readers[index];
+  const reader = live.readers[index];
+  if (
+    expected.state === "starting" &&
+    expected.intent &&
+    reader?.state === "running" &&
+    reader.endedAt === undefined &&
+    reader.slot === expected.slot &&
+    reader.intent === expected.intent &&
+    reader.revision === expected.revision &&
+    reader.model === expected.model &&
+    (model === undefined || reader.model === model) &&
+    reader.id === id &&
+    !live.readers.some((other, i) => i !== index && other.id === id)
+  )
+    return live;
+}
+
 async function spawn($: Host, task: Task, index: number, prompt: string) {
   const reader = task.readers[index];
   try {
@@ -107,7 +146,7 @@ async function spawn($: Host, task: Task, index: number, prompt: string) {
       model: reader.model,
     });
     if (started.deny !== undefined) return result($, task, index, "denied");
-    if (started.agentId) return result($, task, index, "running", started.agentId, started.model);
+    if (started.agentId) return acknowledge($, task, index, started.agentId, started.model);
     return reconcile($, task);
   } catch {
     // Spawn can throw after dispatch. Recover by nonce, never by list position.

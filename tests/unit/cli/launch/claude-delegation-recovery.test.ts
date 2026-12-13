@@ -404,3 +404,101 @@ test("desktop restart vetoes a delegation before native launch", async (t) => {
   );
   assert.equal(launched, false);
 });
+
+async function pauseReceipt(slot: number, profile = false) {
+  const f = fixture();
+  if (profile) f.env.OMNIROUTE_DELEGATION_PROFILE = "primary@4";
+  await f.reload();
+  f.disableFailure();
+  const spawn = f.host.agent.spawn;
+  const visible = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  f.host.agent.spawn = async (args) => {
+    const started = await spawn(args);
+    if (f.calls.length === slot) {
+      visible.resolve();
+      await release.promise;
+    }
+    return started;
+  };
+  const run = f.command("delegate", objectives);
+  await visible.promise;
+  return {
+    f,
+    finish: () => {
+      release.resolve();
+      return run;
+    },
+  };
+}
+
+test("status during a live spawn receipt preserves one confirmed group", async () => {
+  const control = fixture();
+  await control.reload();
+  control.disableFailure();
+  await control.command("delegate", objectives);
+  assert.deepEqual(control.calls, Array(3).fill("cx/test"));
+  const { version } = await control.host.store.get();
+  for (const slot of [1, 2]) {
+    const { f, finish } = await pauseReceipt(slot);
+    await f.command("status");
+    await f.command("status");
+    assert.equal(f.calls.length, slot);
+    await finish();
+    assert.deepEqual(f.calls, Array(3).fill("cx/test"));
+    assert.equal(f.confirmations(), 1);
+    assert.deepEqual(
+      f.task().readers.map((r) => r.id),
+      ["reader1", "reader2", "reader3"]
+    );
+    assert.ok(f.task().readers.every((r) => r.state === "running"));
+    assert.equal((await f.host.store.get()).version, version);
+  }
+});
+
+test("a stale or cancelled adoption never authorizes the next reader", async () => {
+  for (const change of [
+    "cancel",
+    "handoff",
+    "nonce",
+    "revision",
+    "id",
+    "duplicate",
+    "model",
+    "ended",
+    "capacity",
+  ]) {
+    const { f, finish } = await pauseReceipt(1);
+    await f.command("status");
+    const reader = f.task().readers[0];
+    if (change === "cancel") await f.command("cancel");
+    if (change === "handoff") f.task().handedOff = true;
+    if (change === "nonce") reader.intent = "different";
+    if (change === "revision") reader.revision++;
+    if (change === "id") reader.id = "another";
+    if (change === "duplicate") f.task().readers[1].id = reader.id;
+    if (change === "model") reader.model = "cx/changed";
+    if (change === "ended") reader.endedAt = 1200;
+    if (change === "capacity")
+      f.host.agent.limits = async () => ({ depth: 1, concurrent: 1, isBackgroundEnabled: true });
+    await finish();
+    assert.equal(f.calls.length, 1, change);
+    assert.equal(f.confirmations(), 1, change);
+  }
+});
+
+test("a roster match still rechecks the selected profile and shared budget", async () => {
+  for (const change of ["none", "budget", "profile"]) {
+    const { f, finish } = await pauseReceipt(1, true);
+    await f.command("status");
+    if (change === "budget") f.remaining.upstreamCalls = 1;
+    if (change === "profile") {
+      f.profile.revision++;
+      f.env.OMNIROUTE_DELEGATION_PROFILE = "primary@5";
+    }
+    await finish();
+    const expected = change === "none" ? 3 : 1;
+    assert.deepEqual(f.calls, Array(expected).fill("cx/reader"), change);
+    assert.equal(f.confirmations(), 1);
+  }
+});
