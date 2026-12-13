@@ -91,7 +91,8 @@ const P = await import("../../src/shared/constants/providers.ts");
 // Plan 05 W20c adds ScaleDown in apikey/coverage-w20c.ts (338 → 339).
 // W15 (C2) adds six API-key providers (339 → 345).
 // Radar v2 plan 09 W05 adds six API-key providers (345 → 351).
-const APIKEY_PROVIDER_COUNT = 351;
+// Radar v2 plan 09 W03 and W04 add four API-key providers (351 → 355).
+const APIKEY_PROVIDER_COUNT = 355;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
@@ -145,6 +146,7 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
     ["radar-v2-09-w02", "APIKEY_PROVIDERS_RADAR_V2_09_W02"],
     ["coverage-w20c", "APIKEY_PROVIDERS_COVERAGE_W20C"],
     ["radar-v2-09-w05", "APIKEY_PROVIDERS_RADAR_V2_09_W05"],
+    ["radar-v2-09-w03", "APIKEY_PROVIDERS_RADAR_V2_09_W03"],
   ];
   let famTotal = 0;
   const seen = new Set<string>();
