@@ -186,6 +186,18 @@
       "provider": "Filter berdasarkan ID provider",
       "check": "Tampilkan apakah kuota tersedia untuk permintaan baru"
     },
+    "agy": {
+      "description": "Tampilkan kuota untuk akun CLI Antigravitasi yang masuk secara lokal",
+      "json": "Tulis respons kuota asli sebagai JSON",
+      "error": {
+        "output": "Penggunaan antigravitasi mendukung text dan JSON. Gunakan --output json untuk JSON.",
+        "timeout_value": "Penggunaan antigravitasi memerlukan --timeout positif dalam milidetik.",
+        "not_found": "Antigravitasi CLI (agy) tidak ditemukan di PATH. Instal di https://antigravity.google/docs/cli/tutorial",
+        "timeout": "Waktu pencarian kuota antigravitasi telah habis.",
+        "execution": "Tidak dapat menjalankan penggunaan lama. {message}",
+        "signal": "penggunaan agy terganggu oleh {signal}."
+      }
+    },
     "logs": {
       "description": "Tampilkan log panggilan permintaan",
       "limit": "Jumlah entri log yang akan dikembalikan (default: 100)",
@@ -1225,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "Tulis konfigurasi bahkan ketika OmniRoute berjalan dalam sebuah wadah dan target tidak dipasang dari Host",
+      "unknownTool": "Alat tidak diketahui: {tool}. Didukung: {tools}.",
+      "unreadable": "Tidak dapat membaca {path}: {reason}. Tidak ada yang berubah. Perbaiki file atau edit dengan tangan.",
+      "failed": "Tidak dapat memperbarui konfigurasi klien: {reason}"
+    },
     "contexts": {
       "description": "Kelola konteks/profil server (add, use, list, show, remove, rename, export, import)"
+    },
+    "disconnect": {
+      "description": "Arahkan klien kembali ke penyedianya sendiri tanpa menjalankan OmniRoute (Claude Code, Codex)",
+      "alreadyDisconnected": "{tool} tidak terhubung ke OmniRoute. Tidak ada yang perlu diubah.",
+      "done": "Memutuskan {tool} dari OmniRoute. Diperbarui: {files}",
+      "noBaseline": "Tidak ada cadangan dari sebelum OmniRoute ditemukan, sehingga pengaturan OmniRoute dihapus daripada dipulihkan.",
+      "direct": "{tool} sekarang menggunakan kunci masuk atau penyedia Anda sendiri secara langsung. Permintaannya melewati anggaran OmniRoute, kebijakan utama, dan log permintaan, dan ditagihkan ke akun penyedia Anda.",
+      "reconnectHint": "Untuk beralih kembali, jalankan: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "Kelola bahasa tampilan CLI",
@@ -1240,6 +1266,14 @@
       "unknown": "Kode bahasa tidak dikenal: {code}. Jalankan 'omniroute config lang list' untuk melihat kode yang tersedia.",
       "alreadySet": "Bahasa sudah diatur ke {code}.",
       "envHint": "Kiat: Anda juga dapat mengatur OMNIROUTE_LANG={code} di lingkungan Anda."
+    },
+    "reconnect": {
+      "description": "Arahkan klien kembali ke OmniRoute dengan pengaturan disimpan saat terhubung (berfungsi dengan OmniRoute berhenti)",
+      "alreadyConnected": "{tool} sudah terhubung ke OmniRoute. Tidak ada yang perlu diubah.",
+      "noSnapshot": "Tidak ditemukan cadangan {tool} yang terhubung ke OmniRoute. Hubungkan lagi dari dashboard (CLI Code) atau dengan: omniroute config set {toolId}",
+      "done": "Menyambungkan kembali {tool} ke OmniRoute dengan pengaturan disimpan di {createdAt}. Diperbarui: {files}",
+      "missingKey": "Tidak ada kunci OmniRoute tersimpan yang ditemukan untuk {tool}. Setel OPENAI_API_KEY ke kunci API OmniRoute sebelum menggunakannya.",
+      "startHint": "Mulai OmniRoute sebelum menggunakan klien: permintaannya gagal hingga gateway dapat dijangkau."
     }
   },
   "completion": {
@@ -1287,7 +1321,15 @@
     "repair": "Instal ulang dependensi native di direktori runtime",
     "repair_force": "Paksa instal ulang meskipun valid",
     "clean": "Hapus direktori runtime (mengosongkan ruang disk)",
-    "clean_yes": "Lewati konfirmasi"
+    "clean_yes": "Lewati konfirmasi",
+    "agy": {
+      "description": "Perbarui CLI Antigravitasi yang terinstal menggunakan pembaru resminya",
+      "error": {
+        "not_found": "Antigravitasi CLI (agy) tidak ditemukan di PATH. Instal dulu: https://antigravity.google/docs/cli/tutorial",
+        "execution": "Tidak dapat menjalankan pembaruan agy: {message}",
+        "signal": "pembaruan agy terganggu oleh {signal}."
+      }
+    }
   },
   "repl": {
     "description": "REPL multi-giliran interaktif dengan LLM",
