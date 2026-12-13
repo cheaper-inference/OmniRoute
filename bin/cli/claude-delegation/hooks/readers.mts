@@ -1,9 +1,26 @@
-import { READER, type Task } from "./task.js";
-import { snapshot, hasCapacity, update, type Host } from "./session.mjs";
-import { selectedRoute } from "./profile.mjs";
+import { READER, type Reader, type Task } from "./task.js";
+import { commit, snapshot, hasCapacity, update, type Host } from "./session.mjs";
+import { matchesRoute, selectedRoute } from "./profile.mjs";
+import { publish } from "./activity.mjs";
+
+function awaitingReceipt(reader: Reader) {
+  return !!reader.intent && !reader.id && ["starting", "unconfirmed"].includes(reader.state);
+}
+
+function sameAttempt(reader: Reader | undefined, expected: Reader) {
+  return (
+    !!reader &&
+    !reader.id &&
+    reader.slot === expected.slot &&
+    reader.intent === expected.intent &&
+    reader.revision === expected.revision &&
+    reader.model === expected.model
+  );
+}
 
 export async function reconcile($: Host, original: Task) {
-  if (original.handedOff || !original.readers.some((r) => r.intent && !r.id)) return original;
+  const pending = original.readers.filter(awaitingReceipt);
+  if (original.handedOff || !pending.length) return original;
   const agents = await $.agent.list().catch(() => []);
   const now = await $.clock.now();
   const saved = await update(
@@ -11,9 +28,9 @@ export async function reconcile($: Host, original: Task) {
     original,
     (next) => {
       let changed = false;
-      for (const reader of next.readers) {
-        if (!reader.intent || reader.id || !["unconfirmed", "starting"].includes(reader.state))
-          continue;
+      for (const expected of pending) {
+        const reader = next.readers[expected.slot - 1];
+        if (!sameAttempt(reader, expected) || !awaitingReceipt(reader)) continue;
         const matches = agents.filter(
           (a) =>
             a.spawnedBy === $.plugin.name &&
@@ -57,9 +74,14 @@ async function result(
   const now = await $.clock.now();
   return update($, task, (next) => {
     const reader = next.readers[index];
-    if (!reader || reader.intent !== task.readers[index].intent || reader.id) return false;
+    const expected = task.readers[index];
+    if (!sameAttempt(reader, expected)) return false;
     if (id && next.readers.some((r) => r.id === id)) return false;
-    if (!["starting", "unconfirmed"].includes(reader.state)) return false;
+    if (
+      reader.state !== expected.state &&
+      !(expected.state === "starting" && reader.state === "unconfirmed")
+    )
+      return false;
     reader.state = state;
     reader.id = id;
     reader.model = model ?? reader.model;
@@ -69,7 +91,8 @@ async function result(
 }
 function mayStart(task: Task, index: number) {
   return (
-    task.readers[index]?.state === "unstarted" &&
+    task.readers[index]?.slot === index + 1 &&
+    task.readers[index].state === "unstarted" &&
     task.readers.slice(0, index).every((r) => ["running", "completed", "waiting"].includes(r.state))
   );
 }
@@ -94,10 +117,42 @@ async function spawn($: Host, task: Task, index: number, prompt: string) {
   return;
 }
 
+async function dispatch($: Host, intent: Task, index: number, objective: string) {
+  const claimed = await commit($, intent, async (next) => {
+    const reader = next.readers[index];
+    if (
+      !sameAttempt(reader, intent.readers[index]) ||
+      reader.state !== "checking" ||
+      next.handedOff
+    )
+      return false;
+    const needed = 1 + next.readers.filter((r) => r.state === "unstarted").length;
+    const route = await selectedRoute($, next.model, needed);
+    if (
+      matchesRoute(intent, route) &&
+      matchesRoute(next, route) &&
+      (await hasCapacity($, needed))
+    ) {
+      reader.state = "starting";
+    } else {
+      reader.state = "paused";
+      reader.endedAt = await $.clock.now();
+    }
+    return true;
+  });
+  if (!claimed) return;
+  // Invoke the host immediately after the conditional write. The activity
+  // outbox must never hold an authorized launch between claim and dispatch.
+  const { task, version } = claimed;
+  const launch = task.readers[index].state === "starting" ? spawn($, task, index, objective) : task;
+  const [saved] = await Promise.all([launch, publish($, task, version)]);
+  return saved;
+}
+
 export async function startReader($: Host, task: Task, index: number, objective: string) {
   const remaining = task.readers.filter((r) => r.state === "unstarted").length;
   const route = await selectedRoute($, task.model, remaining);
-  if (!route || route.bindingId !== task.bindingId || route.model !== task.route) return;
+  if (!matchesRoute(task, route)) return;
   const input = {
     prompt: objective,
     description: `Read-only analysis ${task.task}.${index + 1} ${crypto.randomUUID()}`,
@@ -108,9 +163,9 @@ export async function startReader($: Host, task: Task, index: number, objective:
   if (!(await hasCapacity($, remaining))) return;
   const now = await $.clock.now();
   const intent = await update($, task, (next) => {
-    if (!mayStart(next, index)) return false;
+    if (!mayStart(next, index) || !matchesRoute(next, route)) return false;
     Object.assign(next.readers[index], {
-      state: "starting",
+      state: "checking",
       intent: input.description,
       model: route.model,
       startedAt: now,
@@ -122,21 +177,5 @@ export async function startReader($: Host, task: Task, index: number, objective:
   if (!checked) return result($, intent, index, "failed");
   if (checked.decision !== "allow")
     return result($, intent, index, checked.decision === "deny" ? "denied" : "paused");
-  const latest = await selectedRoute($, task.model, remaining);
-  if (
-    !latest ||
-    latest.model !== route.model ||
-    latest.bindingId !== route.bindingId ||
-    !(await hasCapacity($, remaining))
-  )
-    return result($, intent, index, "paused");
-  const current = (await snapshot($)).task;
-  if (
-    !current ||
-    current.cancelled ||
-    current.readers[index]?.intent !== input.description ||
-    current.readers[index].state !== "starting"
-  )
-    return;
-  return spawn($, intent, index, objective);
+  return dispatch($, intent, index, objective);
 }

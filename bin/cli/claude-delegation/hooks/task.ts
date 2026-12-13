@@ -15,6 +15,7 @@ type State =
   | "unstarted"
   | "invalid"
   | "paused"
+  | "checking"
   | "starting"
   | "running"
   | "waiting"
@@ -50,6 +51,7 @@ export interface Task {
   task: number;
   digest?: string;
   bindingId?: string;
+  profileSelector?: string;
   route?: string;
   activity?: string;
   readers: Reader[];
@@ -160,7 +162,7 @@ export function cancel(task: Task) {
   for (const reader of task.readers) {
     delete reader.question;
     reader.revision++;
-    if (reader.state === "waiting" || reader.state === "unstarted") reader.state = "stopped";
+    if (["waiting", "unstarted", "checking"].includes(reader.state)) reader.state = "stopped";
     if (["running", "starting", "sending"].includes(reader.state)) reader.state = "unconfirmed";
   }
   return true;
@@ -184,6 +186,8 @@ export function phase(task: Task) {
     return "Awaiting your answer · /omni-questions";
   if (task.readers.some((r) => r.state === "unconfirmed"))
     return "A launch or reply is unconfirmed. Check /tasks and /omni-status.";
+  if (task.readers.some((r) => r.state === "checking"))
+    return "Checking reader permissions · /omni-status";
   if (task.readers.some((r) => r.state === "unstarted"))
     return "Only untouched slots may start. Repeat /omni-delegate with the same objectives to confirm.";
   if (canFinish(task)) return "Review the reports, then use /omni-finish <dependent edit>.";

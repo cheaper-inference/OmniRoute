@@ -9,7 +9,7 @@ import {
   type Task,
 } from "./task.js";
 import { startReader, reconcile } from "./readers.mjs";
-import { selectedRoute } from "./profile.mjs";
+import { matchesRoute, selectedRoute } from "./profile.mjs";
 import { publish } from "./activity.mjs";
 import { audit, hasCapacity, snapshot, status, update, type Host } from "./session.mjs";
 
@@ -49,6 +49,7 @@ async function newTask($: Host, parts: string[], digest: string) {
     digest,
     route: route.model,
     bindingId: route.bindingId,
+    profileSelector: route.profileSelector,
     activity: crypto.randomUUID(),
     readers: parts.map((_, index) => ({
       slot: index + 1,
@@ -125,8 +126,7 @@ async function recipientAvailable($: Host, reader: Reader) {
   const task = (await snapshot($)).task;
   if (!task || task.cancelled) return false;
   const route = await selectedRoute($, task.model, 1);
-  if (!route || route.bindingId !== task.bindingId || route.model !== (task.route ?? task.model))
-    return false;
+  if (!matchesRoute(task, route)) return false;
   const agent = (await $.agent.list()).find((a) => a.id === reader.id);
   const expected = reader.reportStatus ?? (reader.state === "waiting" ? "completed" : reader.state);
   return (

@@ -38,6 +38,7 @@ function fixture() {
   };
   const handlers = new Map<string, Function>();
   const calls: string[] = [];
+  let confirmations = 0;
   const profile = {
     profileId: "primary",
     revision: 4,
@@ -68,7 +69,14 @@ function fixture() {
     },
     clock: { now: async () => 1200 },
     tool: { check: async () => ({ decision: "allow" }) },
-    ui: { ask: async () => "Start read-only analyses", log: () => {}, status: () => {} },
+    ui: {
+      ask: async () => {
+        confirmations++;
+        return "Start read-only analyses";
+      },
+      log: () => {},
+      status: () => {},
+    },
     agent: {
       register: async () => ({ agent: READER }),
       limits: async () => ({ depth: 1, concurrent: 3, isBackgroundEnabled: true }),
@@ -106,7 +114,7 @@ function fixture() {
                 maxEstimatedCostUsd: null,
                 deadlineAt: null,
               },
-              requests: [{ profileId: "primary", profileRevision: 4 }],
+              requests: [{ profileId: "primary", profileRevision: profile.revision }],
             }
           : name.endsWith("get_profile")
             ? {
@@ -125,23 +133,28 @@ function fixture() {
     },
   };
   const on = (event: string, selector: unknown, fn?: Function) => {
-    handlers.set(
-      event + (fn ? ":" + (selector as { command: string }).command : ""),
-      (fn ?? selector) as Function
-    );
+    const command = (selector as { command?: string }).command;
+    handlers.set(command ? event + ":" + command : event, (fn ?? selector) as Function);
   };
   register(on as Parameters<typeof register>[0]);
   const reload = () =>
     handlers.get("session.start")!(host, { isInteractive: true, surface: "terminal" }, () => ({}));
-  const command = async (name: string) =>
+  const command = async (name: string, args = "") =>
     (
       await handlers.get("command.run:omni-" + name)!(host, {
         command: "omni-" + name,
-        args: "",
+        args,
         origin: { kind: "composer" },
       })
     ).text;
   return {
+    host,
+    confirmations: () => confirmations,
+    report: (agentId: string, text: string) =>
+      handlers.get("agent.report")!(host, { agentId, status: "completed" }, () => ({
+        review: "off",
+        text,
+      })),
     agents,
     calls,
     intents,
@@ -154,9 +167,137 @@ function fixture() {
     disableFailure: () => {
       fail = 0;
     },
-    run: () => start(host as unknown as Parameters<typeof start>[0], "One | Two | Three"),
+    run: () => start(host as unknown as Parameters<typeof start>[0], objectives),
   };
 }
+
+const objectives = "One | Two | Three";
+const question = { question: "کدام برنامه؟", options: ["پیش‌نمایش", "گزارش"] };
+
+async function holdFirstCheck(f: ReturnType<typeof fixture>) {
+  await f.reload();
+  const entered = Promise.withResolvers<void>();
+  const permission = Promise.withResolvers<void>();
+  let checks = 0;
+  f.host.tool.check = async () => {
+    if (++checks > 1) return { decision: "deny" };
+    entered.resolve();
+    await permission.promise;
+    return { decision: "allow" };
+  };
+  const first = f.command("delegate", objectives);
+  await entered.promise;
+  return () => {
+    permission.resolve();
+    return first;
+  };
+}
+
+test("status and a duplicate request leave the one authorized reader free to start", async () => {
+  const f = fixture();
+  const allow = await holdFirstCheck(f);
+  const before = structuredClone(f.task());
+  const status = await f.command("status");
+  await f.command("delegate", objectives);
+  const after = structuredClone(f.task());
+  assert.equal(f.calls.length, 0);
+  await allow();
+  assert.deepEqual(f.calls, ["cx/test"]);
+  assert.equal(f.confirmations(), 1);
+  assert.match(status, /Reader 1 · checking/);
+  assert.deepEqual(after, before);
+  assert.deepEqual(
+    f.task().readers.map((r) => r.state),
+    ["running", "denied", "unstarted"]
+  );
+});
+
+test("cancel while checking prevents dispatch and permits a new confirmed group", async () => {
+  const f = fixture();
+  const allow = await holdFirstCheck(f);
+  await f.command("status");
+  await f.command("delegate", objectives);
+  await f.command("cancel");
+  await allow();
+  assert.equal(f.calls.length, 0);
+  assert.equal(f.confirmations(), 1);
+  f.host.tool.check = async () => ({ decision: "allow" });
+  f.disableFailure();
+  await f.command("delegate", objectives);
+  assert.equal(f.confirmations(), 2);
+  assert.equal(f.task().task, 2);
+  assert.deepEqual(f.calls, Array(3).fill("cx/test"));
+});
+
+test("cancellation winning the dispatch write prevents the stale launch", async () => {
+  const f = fixture();
+  const allow = await holdFirstCheck(f);
+  const save = f.host.store.set;
+  f.host.store.set = async (key, value, options) => {
+    if (value.readers[0].state === "starting") await f.command("cancel");
+    return save(key, value, options);
+  };
+  await allow();
+  assert.equal(f.calls.length, 0);
+  assert.ok(f.task().cancelled);
+  assert.equal(f.task().readers[0].state, "stopped");
+});
+
+test("permission cannot cross a changed reader, profile revision or capacity limit", async () => {
+  for (const change of ["task", "slot", "revision", "nonce", "profile", "budget", "capacity"]) {
+    const f = fixture();
+    f.env.OMNIROUTE_DELEGATION_PROFILE = "primary@4";
+    const allow = await holdFirstCheck(f);
+    const reader = f.task().readers[0];
+    if (change === "task") f.task().task++;
+    if (change === "slot") reader.slot++;
+    if (change === "revision") reader.revision++;
+    if (change === "nonce") reader.intent = "different";
+    if (change === "profile") {
+      f.profile.revision++;
+      f.env.OMNIROUTE_DELEGATION_PROFILE = "primary@5";
+    }
+    if (change === "budget") f.remaining.upstreamCalls = 2;
+    if (change === "capacity")
+      f.host.agent.limits = async () => ({ depth: 1, concurrent: 2, isBackgroundEnabled: true });
+    await allow();
+    assert.equal(f.calls.length, 0, change);
+  }
+});
+
+test("a concurrent report forces a fresh budget check before the dispatch write can retry", async () => {
+  const f = fixture();
+  await f.reload();
+  f.env.OMNIROUTE_DELEGATION_PROFILE = "primary@4";
+  const save = f.host.store.set;
+  f.host.store.set = async (key, value, options) => {
+    if (value.readers[1].state === "starting" && f.agents[0].status === "running") {
+      f.agents[0].status = "completed";
+      await f.report(f.agents[0].id, "First report");
+      f.remaining.concurrentAttempts = 1;
+    }
+    return save(key, value, options);
+  };
+  await f.run();
+  assert.deepEqual(f.calls, ["cx/reader"]);
+  assert.deepEqual(
+    f.task().readers.map((r) => r.state),
+    ["completed", "paused", "unstarted"]
+  );
+});
+
+test("a lost acknowledgement blocks retries after cancellation until the native receipt arrives", async () => {
+  const f = fixture();
+  await f.reload();
+  await f.run();
+  await f.command("cancel");
+  assert.match(await f.run(), /unconfirmed/);
+  assert.equal(f.confirmations(), 1);
+  f.agents.push({ ...f.agents[0], id: "delayed", description: f.task().readers[1].intent! });
+  await f.command("status");
+  assert.equal(f.task().readers[1].id, "delayed");
+  assert.equal(f.calls.length, 2);
+});
 
 test("throwing in the second spawn keeps the first child and fences delayed and foreign roster entries", async () => {
   const f = fixture();
@@ -185,7 +326,7 @@ test("throwing in the second spawn keeps the first child and fences delayed and 
 });
 
 test("scope punctuation and Persian joins are valid while malformed questions are distinct from denials", () => {
-  const text = JSON.stringify({ question: "کدام برنامه؟", options: ["پیش‌نمایش", "گزارش"] });
+  const text = JSON.stringify(question);
   const reader: Reader = { slot: 1, state: "running", revision: 1, startedAt: 1 };
   assert.ok(readQuestion(text));
   reportReader(reader, "completed", text, 2);
@@ -227,8 +368,16 @@ test("only an untouched slot can start after a delayed roster receipt and new co
   await f.run();
   await f.run();
   assert.equal(f.calls.length, 2);
-  f.agents.push({ ...f.agents[0], id: "delayed", description: f.task().readers[1].intent! });
+  f.agents.push({
+    ...f.agents[0],
+    id: "delayed",
+    description: f.task().readers[1].intent!,
+    status: "completed",
+  });
+  await f.report("delayed", JSON.stringify(question));
   await f.reload();
+  assert.equal(f.task().readers[1].state, "waiting");
+  assert.deepEqual(f.task().readers[1].question, question);
   await Promise.all([f.run(), f.run()]);
   assert.equal(f.calls.length, 3);
   assert.deepEqual(

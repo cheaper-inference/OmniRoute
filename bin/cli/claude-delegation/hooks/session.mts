@@ -32,12 +32,12 @@ export async function snapshot($: Host) {
   return { scope, key, version, task };
 }
 
-// A conditional write may lose a race with an independent reader. Only replay
-// a pure state transition. A spawn, send or draft is always outside this loop.
-export async function update(
+// A competing report can change the version. Replay only observations and the
+// local transition, never a spawn, send or draft.
+export async function commit(
   $: Host,
   original: Task,
-  transition: (task: Task) => boolean,
+  transition: (task: Task) => boolean | Promise<boolean>,
   includeCancelled = false
 ) {
   for (let attempt = 0; attempt < 8; attempt++) {
@@ -49,14 +49,23 @@ export async function update(
       (!includeCancelled && task.cancelled)
     )
       return;
-    if (!transition(task)) return;
+    if (!(await transition(task))) return;
     const saved = await $.store.set(key, task, { ifVersion: version });
-    if (saved.isSet) {
-      await publish($, task, saved.version);
-      return task;
-    }
+    if (saved.isSet) return { task, version: saved.version };
   }
   throw new Error("Delegation status changed. Check /omni-status.");
+}
+
+export async function update(
+  $: Host,
+  original: Task,
+  transition: (task: Task) => boolean,
+  includeCancelled = false
+) {
+  const saved = await commit($, original, transition, includeCancelled);
+  if (!saved) return;
+  await publish($, saved.task, saved.version);
+  return saved.task;
 }
 
 export function available(list: readonly AgentInfo[], max: number) {

@@ -1,4 +1,5 @@
 import type { Host } from "./session.mjs";
+import type { Task } from "./task.js";
 import { nativeRoute, type BindingV1 } from "./ownership.js";
 
 type Data = Record<string, unknown>;
@@ -98,16 +99,31 @@ async function fromProfile($: Host, selected: string) {
   return { binding, bindingId: verified.bindingId };
 }
 
-export async function selectedRoute($: Host, model: string, workers: number) {
+type Route = { model: string; bindingId?: string; profileSelector?: string };
+
+export async function selectedRoute(
+  $: Host,
+  model: string,
+  workers: number
+): Promise<Route | undefined> {
   try {
     const selected = await $.env.get("OMNIROUTE_DELEGATION_PROFILE");
-    if (!selected) return { model: nativeRoute(model, workers)!, bindingId: undefined };
+    if (!selected) return { model: nativeRoute(model, workers)! };
     const profile = await fromProfile($, selected);
     if (!profile) return;
     const route = nativeRoute(model, workers, profile.binding);
     if (!route || typeof route !== "string" || !/^[\w./:-]{1,160}$/.test(route)) return;
-    return { model: route, bindingId: profile.bindingId };
+    return { model: route, bindingId: profile.bindingId, profileSelector: selected };
   } catch {
     return;
   }
+}
+
+export function matchesRoute(task: Task, route: Route | undefined): route is Route {
+  return (
+    !!route &&
+    route.model === (task.route ?? task.model) &&
+    route.bindingId === task.bindingId &&
+    route.profileSelector === task.profileSelector
+  );
 }
