@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 303,
-    "ciRuns": 179,
+    "batchSeq": 304,
+    "ciRuns": 180,
     "landedPrs": 329,
     "landedBatches": 165,
     "redBatches": 18,
@@ -108,17 +108,6 @@
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-09T17:17:17.589Z",
-      "type": "landed",
-      "batchId": "b130",
-      "prs": [
-        21086,
-        22290
-      ],
-      "sha": "aa065384297c4ea83daf72dbe5e2c42a5676f982",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48359597572"
-    },
     {
       "at": "2026-12-09T18:57:03.179Z",
       "type": "batch-started",
@@ -2841,9 +2830,25 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49158322565"
+    },
+    {
+      "at": "2026-12-13T20:28:12.050Z",
+      "type": "batch-started",
+      "batchId": "b304",
+      "prs": [
+        22790
+      ],
+      "sha": "9a00b7035317afc51eea6d4d127b18cb1256b639",
+      "detail": "1 PR(s) on a81becaaddde; window 9; stacked on b303, compared with 7ee32f198c8c",
+      "labeledAt": {
+        "22790": "2026-12-13T20:24:10Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49159663745"
     }
   ],
-  "updatedAt": "2026-12-13T20:22:10.963Z",
+  "updatedAt": "2026-12-13T20:28:13.590Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2854,5 +2859,35 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-13T20:22:05.603Z"
+  "lastFullReadAt": "2026-12-13T20:27:45.174Z",
+  "stack": [
+    {
+      "batchId": "b304",
+      "candidateRef": "omni-queue/release-v3.8.56/b304-9a00b7035317",
+      "candidateSha": "9a00b7035317afc51eea6d4d127b18cb1256b639",
+      "baseSha": "a81becaaddde374d56e5a65bbd4383c30a57a8d3",
+      "compareSha": "7ee32f198c8c5ace2530564f9adcc6bad2e2a41d",
+      "treeSha": "533b27fb632edbfb9aa36d83c513748c728448e8",
+      "prs": [
+        {
+          "n": 22790,
+          "head": "47a45595c3aa779f38605978ef5aafb127131046",
+          "title": "feat(api): add five OCR providers and async OCR job polling (Radar v2 plan 08 D1)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-13T20:24:10Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22789,
+          "head": "7abbb05aac30cf24766514c74f04b4087f46efa4",
+          "title": "fix(combo): name the model, not a combo, when nothing can run (KEA-9363)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-13T20:10:31Z"
+        }
+      ],
+      "startedAt": "2026-12-13T20:28:09.644Z",
+      "status": "testing"
+    }
+  ]
 }
