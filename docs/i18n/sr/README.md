@@ -1408,7 +1408,7 @@ Presek stanja na dan 2026-12-04: **3,521 jedinstvenih video-snimaka** (YouTube 2
   <tr><td nowrap><b>Окружење за извршавање</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x од 22.22.2, а 24.x до 26.x). Bun 1.4.2 је фиксиран само за покретање неколико скрипти за изградњу и путању за компатибилност у најбољој мери; није подржано окружење за извршавање</td></tr>
   <tr><td nowrap><b>Језик</b></td><td>TypeScript 6 за апликацију и механизам за стримовање (<code>src/</code> и <code>open-sse/</code>); CLI <code>omniroute</code> у <code>bin/</code> је JavaScript у ES модулу</td></tr>
   <tr><td nowrap><b>Оквир</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, са укљученим Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>База података</b></td><td>SQLite са WAL журналисањем посредством better-sqlite3, са резервним ланцем управљачких програма — 178 модула у <code>src/lib/db/</code>, 269 миграција</td></tr>
+  <tr><td nowrap><b>База података</b></td><td>SQLite са WAL журналисањем посредством better-sqlite3, са резервним ланцем управљачких програма — 178 модула у <code>src/lib/db/</code>, 271 миграција</td></tr>
   <tr><td nowrap><b>Меморија</b></td><td>SQLite FTS5 претрага целог текста + векторски уграђаји квантизовани у int8 са типизованим опадањем; опциони Qdrant</td></tr>
   <tr><td nowrap><b>Шеме</b></td><td>Zod 4 — API уговори и валидација улаза/излаза MCP алата</td></tr>
   <tr><td nowrap><b>Протоколи</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 алата) + A2A v0.3 (JSON-RPC 2.0 + SSE) са компатибилношћу клијента за A2A v1.0</td></tr>

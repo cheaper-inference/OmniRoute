@@ -122,9 +122,9 @@
       {
         "path": "node_modules/protobufjs",
         "name": "protobufjs",
-        "version": "7.6.5",
-        "integrity": "sha512-/FPD0nUc9jH6rfFjji9IBqOz4pcSE3CsT1m7Ep6Mdb0LxSUMj8hgl6GomOvZzpNpAqqGaXA0P3VSrZLFzIhQrw==",
-        "resolved": "https://registry.npmjs.org/protobufjs/-/protobufjs-7.6.5.tgz",
+        "version": "7.6.6",
+        "integrity": "sha512-dYDWdjSl5RNb7SgPxGQcRU+GtvP7s2fpkrY0r432PcOIaZ0/rBcxEZnQN67iJhFuQiVw754JDoPruPCNdGsbjg==",
+        "resolved": "https://registry.npmjs.org/protobufjs/-/protobufjs-7.6.6.tgz",
         "decision": "deny",
         "profiles": ["all"],
         "reason": "The hook checks the consumer's version declaration and only emits a warning."
