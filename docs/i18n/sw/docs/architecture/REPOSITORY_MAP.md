@@ -4,9 +4,9 @@
 
 ---
 
-> **Ni nini kinaishi wapi: kila saraka ya kiwango cha juu na faili ya mizizi inayofuatiliwa, yenye kusudi la mstari mmoja.** Ilisasishwa mwisho: 2026-11-13 (OmniRoute v3.8.54)
+> **Ni nini kinaishi wapi: kila saraka ya kiwango cha juu na faili ya mizizi inayofuatiliwa, yenye kusudi la mstari mmoja.**
 >
-> Tumia ramani hii kutafuta njia yako kwenye msingi wa kanuni, kisha ufuate viungo vya hati maalum. Hesabu za faili zilipimwa kwa `git ls-files` katika tarehe iliyo hapo juu. Wanabadilika na karibu kila toleo, kwa hivyo wachukue kama maagizo ya ukubwa.
+> Tumia ramani hii kutafuta njia yako kwenye msingi wa kanuni, kisha ufuate viungo vya hati maalum. Hesabu za faili hutoka kwa `git ls-files` na hubadilika karibu kila toleo. Wachukue kama maagizo ya ukubwa.
 
 ## Mti wa kiwango cha juu
 
@@ -224,6 +224,8 @@ src/
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Mipaka ya makosa na vikwazo                                                                                                                                                                       |
 
 njia API hufuata `Route → CORS → Zod validation → optional auth → policy → handler`; tazama [ARCHITECTURE.md](ARCHITECTURE.md) na [API_REFERENCE.md](../reference/API_REFERENCE.md).
+
+Skrini za Rada zinaonekana kwa chaguo-msingi. Usawazishaji wa mipasho huanza baada ya idhini kutoka kwa skrini ya Rada au Tiers Bila Malipo. Angalia [kuwezesha Rada](../frameworks/RADAR.md#flag-radar_enabled-default-off).
 
 ### maktaba za seva za `src/lib/` —
 
@@ -451,25 +453,26 @@ scripts/
 
 Sehemu za kuingilia zinazotumiwa mara kwa mara:
 
-| Hati                                                                | Kusudi                                                                                            |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` mkimbiaji                                                             |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (ujenzi wa kujitegemea Next.js )                                                  |
-| `build/prepublish.ts`                                               | `npm run build:cli`: inakusanya npm `dist/`                                                       |
-| `build/postinstall.mjs`                                             | npm `postinstall` ndoano                                                                          |
-| `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                      |
-| `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (huzalisha tena PROVIDER_REFERENCE.md)                           |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (inazalisha `src/app/docs/lib/openapi.generated.ts`)                              |
-| `i18n/run-translation.mjs`                                          | `npm run i18n:run` (vioo vya hati)                                                                |
-| `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                         |
-| `release/aggregate-changelog.mjs`                                   | Hukunja vipande vya `changelog.d/` kuwa `CHANGELOG.md`                                            |
-| `check/check-fabricated-docs.mjs`                                   | `npm run check:fabricated-docs` (lango la usahihi wa hati)                                        |
-| `check/check-tracked-artifacts.mjs`                                 | `npm run check:tracked-artifacts` (huzuia njia za `_*` zilizofuatiliwa)                           |
-| `quality/check-quality-ratchet.mjs`                                 | `npm run quality:ratchet` (kipimo dhidi ya `config/quality/`)                                     |
-| `dev/run-playwright-tests.mjs`                                      | `npm run test:e2e`                                                                                |
-| `dev/run-protocol-clients-tests.mjs`, `dev/run-ecosystem-tests.mjs` | `npm run test:protocols:e2e`, `npm run test:ecosystem`                                            |
-| `dev/new-worktree.sh`                                               | Huunda mti wa maendeleo uliotengwa — tazama [WORKTREE_ISOLATION.md](../ops/WORKTREE_ISOLATION.md) |
-| `dev/sync-ui-kit.sh`                                                | Hulandanisha `packages/ui-kit/src` kwa ahadi iliyobandikwa juu ya mkondo                          |
+| Hati                                                                | Kusudi                                                                                               |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` mkimbiaji                                                                |
+| `build/build-next-isolated.mjs`                                     | Huunda Next.js baada ya ukaguzi wa utegemezi wa asili katika `npm run build` na `npm run build:fast` |
+| `build/colocate-standalone.mjs`                                     | Hukusanya wafanyikazi waliojitegemea baada ya Next.js kufaulu katika `npm run build`                 |
+| `build/prepublish.ts`                                               | `npm run build:cli`: inakusanya npm `dist/`                                                          |
+| `build/postinstall.mjs`                                             | npm `postinstall` ndoano                                                                             |
+| `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                         |
+| `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (huzalisha tena PROVIDER_REFERENCE.md)                              |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (inazalisha `src/app/docs/lib/openapi.generated.ts`)                            |
+| `i18n/run-translation.mjs`                                          | `npm run i18n:run` (vioo vya hati)                                                                   |
+| `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                            |
+| `release/aggregate-changelog.mjs`                                   | Hukunja vipande vya `changelog.d/` kuwa `CHANGELOG.md`                                               |
+| `check/check-fabricated-docs.mjs`                                   | `npm run check:fabricated-docs` (lango la usahihi wa hati)                                           |
+| `check/check-tracked-artifacts.mjs`                                 | `npm run check:tracked-artifacts` (huzuia njia za `_*` zilizofuatiliwa)                              |
+| `quality/check-quality-ratchet.mjs`                                 | `npm run quality:ratchet` (kipimo dhidi ya `config/quality/`)                                        |
+| `dev/run-playwright-tests.mjs`                                      | `npm run test:e2e`                                                                                   |
+| `dev/run-protocol-clients-tests.mjs`, `dev/run-ecosystem-tests.mjs` | `npm run test:protocols:e2e`, `npm run test:ecosystem`                                               |
+| `dev/new-worktree.sh`                                               | Huunda mti wa maendeleo uliotengwa — tazama [WORKTREE_ISOLATION.md](../ops/WORKTREE_ISOLATION.md)    |
+| `dev/sync-ui-kit.sh`                                                | Hulandanisha `packages/ui-kit/src` kwa ahadi iliyobandikwa juu ya mkondo                             |
 
 Malipo ya lango na sera: [QUALITY_GATES.md](QUALITY_GATES.md).
 

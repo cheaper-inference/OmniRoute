@@ -1,0 +1,1 @@
+- **fix(executors):** Mistral Chat Completions requests map OpenAI's `seed` to `random_seed`. An explicit `random_seed`, including `null`, takes precedence ([#22206](https://github.com/cheaper-inference/OmniRoute/pull/22206))

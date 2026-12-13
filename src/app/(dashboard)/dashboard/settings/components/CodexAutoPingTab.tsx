@@ -4,24 +4,37 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Card, Toggle, InfoTooltip } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
+import {
+  QUOTA_AUTOPING_PROVIDERS,
+  type QuotaAutoPingProvider,
+} from "@/shared/constants/quotaAutoPing";
 import CodexWakeupsSection from "./CodexWakeupsSection";
 
-type CodexConnection = {
+type AutoPingConnection = {
   id: string;
   provider: string;
   authType?: string;
+  isActive?: boolean;
   name?: string | null;
   email?: string | null;
   displayName?: string | null;
 };
 
-function connectionLabel(conn: CodexConnection): string {
+type SettingsKey = (typeof QUOTA_AUTOPING_PROVIDERS)[QuotaAutoPingProvider]["settingsKey"];
+
+function connectionLabel(conn: AutoPingConnection): string {
   return conn.displayName || conn.name || conn.email || conn.id;
 }
 
-function useCodexAutoPingSettings() {
-  const [connections, setConnections] = useState<CodexConnection[]>([]);
+async function readAutoPingSettings(response: Response) {
+  if (!response.ok) throw new Error("Failed to read auto-ping settings");
+  return response.json();
+}
+
+function useAutoPingSettings(provider: QuotaAutoPingProvider, settingsKey: SettingsKey) {
+  const [connections, setConnections] = useState<AutoPingConnection[]>([]);
   const [enabledMap, setEnabledMap] = useState<Record<string, boolean>>({});
+  const [revision, setRevision] = useState<number>();
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [status, setStatus] = useState<"" | "saved" | "error">("");
@@ -29,16 +42,20 @@ function useCodexAutoPingSettings() {
   useEffect(() => {
     let cancelled = false;
     Promise.all([
-      fetch("/api/settings").then((res) => res.json()),
+      fetch("/api/settings").then(readAutoPingSettings),
       fetch("/api/providers").then((res) => res.json()),
     ])
       .then(([settingsData, providersData]) => {
         if (cancelled) return;
-        const codexOAuthConnections: CodexConnection[] = (providersData?.connections || []).filter(
-          (c: CodexConnection) => c.provider === "codex" && c.authType === "oauth"
+        const oauthConnections: AutoPingConnection[] = (providersData?.connections || []).filter(
+          (connection: AutoPingConnection) =>
+            connection.provider === provider &&
+            connection.authType === "oauth" &&
+            (provider === "codex" || connection.isActive === true)
         );
-        setConnections(codexOAuthConnections);
-        setEnabledMap(settingsData?.codexAutoPing?.connections || {});
+        setConnections(oauthConnections);
+        setEnabledMap(settingsData?.[settingsKey]?.connections || {});
+        setRevision(settingsData?.settingsRevision);
         setLoading(false);
       })
       .catch(() => {
@@ -47,7 +64,13 @@ function useCodexAutoPingSettings() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [provider, settingsKey]);
+
+  useEffect(() => {
+    if (status !== "saved") return;
+    const timer = setTimeout(() => setStatus(""), 2000);
+    return () => clearTimeout(timer);
+  }, [status]);
 
   const toggleConnection = async (connectionId: string, checked: boolean) => {
     if (savingId) return;
@@ -60,15 +83,18 @@ function useCodexAutoPingSettings() {
       const res = await fetch("/api/settings", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ codexAutoPing: { connections: next } }),
+        body: JSON.stringify({ [settingsKey]: { connections: next }, expectedRevision: revision }),
       });
-      if (res.ok) {
-        setStatus("saved");
-        setTimeout(() => setStatus(""), 2000);
-      } else {
-        setEnabledMap(previous);
+      if (res.status === 409) {
+        const current = await fetch("/api/settings").then(readAutoPingSettings);
+        setEnabledMap(current?.[settingsKey]?.connections || {});
+        setRevision(current?.settingsRevision);
         setStatus("error");
+        return;
       }
+      const saved = await readAutoPingSettings(res);
+      setRevision(saved?.settingsRevision);
+      setStatus("saved");
     } catch {
       setEnabledMap(previous);
       setStatus("error");
@@ -80,7 +106,13 @@ function useCodexAutoPingSettings() {
   return { connections, enabledMap, loading, savingId, status, toggleConnection };
 }
 
-function CodexAutoPingStatus({ status }: { status: "" | "saved" | "error" }) {
+function AutoPingStatus({
+  status,
+  settingsKey,
+}: {
+  status: "" | "saved" | "error";
+  settingsKey: SettingsKey;
+}) {
   const t = useTranslations("settings");
   if (status === "saved") {
     return (
@@ -92,22 +124,24 @@ function CodexAutoPingStatus({ status }: { status: "" | "saved" | "error" }) {
   if (status === "error") {
     return (
       <span role="alert" className="text-xs font-medium text-error flex items-center gap-1">
-        <Icon name="error" size={14} /> {t("codexAutoPingSaveError")}
+        <Icon name="error" size={14} /> {t(`${settingsKey}SaveError`)}
       </span>
     );
   }
   return null;
 }
 
-function CodexAutoPingConnectionList({
+function AutoPingConnectionList({
   connections,
   enabledMap,
   savingId,
+  settingsKey,
   onToggle,
 }: {
-  connections: CodexConnection[];
+  connections: AutoPingConnection[];
   enabledMap: Record<string, boolean>;
   savingId: string | null;
+  settingsKey: SettingsKey;
   onToggle: (connectionId: string, checked: boolean) => void;
 }) {
   const t = useTranslations("settings");
@@ -119,8 +153,8 @@ function CodexAutoPingConnectionList({
           <Toggle
             checked={enabledMap[conn.id] === true}
             onChange={(value) => onToggle(conn.id, value)}
-            disabled={savingId === conn.id}
-            ariaLabel={t("codexAutoPingToggleAria", { connection: connectionLabel(conn) })}
+            disabled={savingId !== null}
+            ariaLabel={t(`${settingsKey}ToggleAria`, { connection: connectionLabel(conn) })}
           />
         </div>
       ))}
@@ -128,10 +162,15 @@ function CodexAutoPingConnectionList({
   );
 }
 
-export default function CodexAutoPingTab() {
+export default function CodexAutoPingTab({
+  provider = "codex",
+}: {
+  provider?: QuotaAutoPingProvider;
+}) {
   const t = useTranslations("settings");
+  const { settingsKey } = QUOTA_AUTOPING_PROVIDERS[provider];
   const { connections, enabledMap, loading, savingId, status, toggleConnection } =
-    useCodexAutoPingSettings();
+    useAutoPingSettings(provider, settingsKey);
 
   if (!loading && connections.length === 0) return null;
 
@@ -140,12 +179,12 @@ export default function CodexAutoPingTab() {
       icon="bolt"
       title={
         <span className="flex items-center gap-1.5">
-          {t("codexAutoPingTitle")}
-          <InfoTooltip text={t("codexAutoPingWarning")} />
+          {t(`${settingsKey}Title`)}
+          <InfoTooltip text={t(`${settingsKey}Warning`)} />
         </span>
       }
-      subtitle={t("codexAutoPingDesc")}
-      action={<CodexAutoPingStatus status={status} />}
+      subtitle={t(`${settingsKey}Desc`)}
+      action={<AutoPingStatus status={status} settingsKey={settingsKey} />}
     >
       {loading ? (
         <p className="text-sm text-text-muted" role="status">
@@ -153,15 +192,18 @@ export default function CodexAutoPingTab() {
         </p>
       ) : (
         <>
-          <CodexAutoPingConnectionList
+          <AutoPingConnectionList
             connections={connections}
             enabledMap={enabledMap}
             savingId={savingId}
+            settingsKey={settingsKey}
             onToggle={toggleConnection}
           />
-          <CodexWakeupsSection
-            accounts={connections.map((conn) => ({ id: conn.id, label: connectionLabel(conn) }))}
-          />
+          {provider === "codex" && (
+            <CodexWakeupsSection
+              accounts={connections.map((conn) => ({ id: conn.id, label: connectionLabel(conn) }))}
+            />
+          )}
         </>
       )}
     </Card>
