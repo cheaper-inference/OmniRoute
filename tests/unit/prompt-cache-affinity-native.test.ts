@@ -166,7 +166,10 @@ async function scopedFixture() {
   // Select the runner-up so failing to apply the caller's scope always changes the winner.
   return applyPromptCacheAffinity(candidates, body).targets[1].connectionId;
 }
-const allowed = await scopedFixture();
+let allowed: string | null;
+test.before(async () => {
+  allowed = await scopedFixture();
+});
 
 test("cache-optimized ranks only accounts in the caller's connection scope", async () => {
   assert.ok(allowed);
@@ -183,11 +186,15 @@ test("cache-optimized ranks only accounts in the caller's connection scope", asy
   );
 });
 
-async function dispatch(request: Record<string, unknown>, scope: string[] | null) {
+async function dispatch(
+  request: Record<string, unknown>,
+  scope: string[] | null,
+  strategy = "round-robin"
+) {
   const attempts: Array<string | null> = [];
   const response = await handleComboChat({
     body: request,
-    combo,
+    combo: { ...combo, strategy },
     log,
     apiKeyAllowedConnections: scope,
     handleSingleModel: async (_body, _model, step) => {
@@ -210,4 +217,12 @@ test("native instructions steer an unbound round-robin step with stickiness disa
   const first = await dispatch(native, null);
   assert.ok(first);
   assert.equal(await dispatch({ ...native, input: history }, null), first);
+});
+
+test("context relay leaves account selection to the handoff flow unless the caller pins a key", async () => {
+  const request = { model: combo.name, instructions: "preserve context", input: "one" };
+  assert.equal(await dispatch(request, null, "context-relay"), null);
+  assert.ok(allowed);
+  const explicit = { ...request, prompt_cache_key: "fixture" };
+  assert.equal(await dispatch(explicit, [allowed], "context-relay"), allowed);
 });
