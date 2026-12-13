@@ -778,10 +778,12 @@ export async function executeChatWithBreaker({
         // A 200 stream cut without an upstream status is a transport event, not an
         // account refusal: a real refusal carries its own status/code and keeps cooling.
         // A missing terminal found after the stream was recorded as served (#22014) is
-        // the same kind of upstream drop, so it only moves the session pin.
+        // the same kind of upstream drop, so it only moves the session pin. The passthrough
+        // stream reports that verdict itself (stream_early_eof): same rule.
         if (
           failure?.afterCompletion === true ||
           failure?.code === "stream_idle_timeout" ||
+          failure?.code === "stream_early_eof" ||
           (failure?.code === "stream_terminated" &&
             Number(failure?.status) === HTTP_STATUS.BAD_GATEWAY) ||
           // Post-commit transport cut. The pipeline codes are only ever stamped by
