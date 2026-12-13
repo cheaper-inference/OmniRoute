@@ -4,31 +4,27 @@
 
 ---
 
-Ritheann an linn féinóstáilte ar an meaisín **.113** (`tomni-proxmox-113`). Ó 2026-10-18 i leith, tá **ról amháin**, lipéad amháin, agus buiséad cuimhne/CPU atá meánaithe de réir ualach oibre gach reathaí OmniRoute. Faigheann sliotán Turbopack na hacmhainní a theastaíonn ón tógáil; tá na sliotáin eile meánaithe de réir na mbuaicluachanna tomhaiste acu. Ní bhíonn róthiomnú ar an meaisín ach amháin nuair a tharlaíonn tógáil Turbopack ag an am céanna le tógáil webpack Release-Green agus jab lint; ionsúnn babhtáil an óstríomhaire (16 GB) é sin, agus ós rud é go ritheann tógálacha iarrataí tarraingthe ar reathaithe óstáilte, bíonn sliotán Turbopack díomhaoin an chuid is mó den am:
+Ritheann an linn snámha féin-óstach ar an** .113** bosca (`tomni-proxmox-113`). Ó 2026-10-18 tá gach rádala OmniRoute** ról amháin** , lipéad amháin, agus buiséad memory/CPU cothrom leis an méid a thomhaistear a ualach oibre. Faigheann an sliotán Turbopack an méid a theastaíonn ón tógáil; déantar na sliotáin eile a mhéid go dtí a mbuanna tomhaiste. Ní sháraíonn an bosca ach nuair a thagann tógáil Turbopack i gcomhthráth le pacáiste gréasáin Release-Green agus post lint; ionsúnn babhtáil óstach (16 GB) é sin, agus toisc go bhfuil tarraingt-iarraidh á reáchtáil ag Builds á óstáil, bíonn an sliotán Turbopack díomhaoin an chuid is mó den am:
 
-| reathaí              | lipéad         | ról                                                                                                                                                   | `MemoryHigh` / `MemoryMax`    | `CPUQuota`     |
-| -------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | -------------- |
-| `omniroute-113-5`    | `omni-build`   | Tógálacha Turbopack: `ci.yml` `Build` (brú/seoladh amháin), Docker amd64, `npm-publish`, `nightly-v4-build`, `preview-artifact`, an tógáil a11y oíche | 56 GB / 60 GB (babhtáil 0)    | 1600 %         |
-| `omniroute-113-6`    | `omni-release` | Release-Green (`release-green` + `main-green`), tógáil webpack                                                                                        | 20 GB / 24 GB (babhtáil 4 GB) | 800 %          |
-| `omniroute-113-2`    | `omni-light`   | jabanna oíche (Schemathesis, promptfoo, garak, k6) agus `quality.yml` `lint-guard`                                                                    | 12 GB / 16 GB (babhtáil 4 GB) | 600 %          |
-| `omniroute-113`      | `omni-light`   | an linn chéanna agus atá thuas                                                                                                                        | 8 GB / 12 GB                  | 400 %          |
-| OmniHeuris, OmniMind | (a stórtha)    | Dependabot amháin (buaic 155 MB an ceann, 2026-10-18)                                                                                                 | 4 GB / 6 GB                   | 200 % an ceann |
+| rádala               | lipéad            | ról                                                                                                                                                   | `MemoryHigh` / `MemoryMax`    | `CPUQuota`     |
+| -------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | -------------- |
+| `omniroute-113-5`    | `omni-build`      | Tógann Turbopack : `ci.yml` `Build` (push/dispatch amháin), Docker amd64, `npm-publish`, `nightly-v4-build`, `preview-artifact`, an tógáil oíche a11y | 56 GB / 60 GB (babhtáil 0)    | 1600 %         |
+| `omniroute-113-6`    | `omni-release`    | Release-Green (`release-green` + `main-green`), tógáil pacáiste gréasáin                                                                              | 20 GB / 24 GB (babhtáil 4 GB) | 800 %          |
+| `omniroute-113-2`    | `omni-light`      | oícheanta (Scéimre, promptfoo, garak, k6)                                                                                                             | 12 GB / 16 GB (babhtáil 4 GB) | 600 %          |
+| `omniroute-113`      | `omni-light`      | linn snámha céanna atá thuas                                                                                                                          | 8 GB / 12 GB                  | 400 %          |
+| OmniHeuris, OmniMind | (a gcuid stórtha) | Dependabot amháin (buaic 155 MB an ceann, 2026-10-18)                                                                                                 | 4 GB / 6 GB                   | 200 % an ceann |
 
 Tomhaiste 2026-10-18:
 
-| acmhainn   | luach                                  | cad a chiallaíonn sé don sceidealú                                                                                                                                                                                                                                                                                                                                                                                 |
-| ---------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| RAM / CPU  | **78 GB / 32 croí**                    | shroich tógáil táirgthe Turbopack buaic 49 GB gan uasteorainn (`tests/unit/ci-build-bundler-webpack.test.ts`); ar Next 16.3.8 coimeádann céim an tiomsaithe amháin ~40 GB (36 GB RSS in `next-build` móide 17 n-oibrí lódála ag 3 GB, tomhaiste 2026-10-18); bíonn tógáil webpack ag ~14–16 GB. Is féidir le tógáil Turbopack amháin agus tógáil webpack amháin rith le chéile; ní féidir le dhá thógáil Turbopack |
-| babhtáil   | 16 GB                                  | ritheann `omniroute-113-5` agus babhtáil díchumasaithe (`MemorySwapMax=0`), ionas go stoptar tógáil as smacht ag a huasteorainn seachas an meaisín a chur ag babhtáil                                                                                                                                                                                                                                              |
-| `/tmp`     | **12 GB tmpfs = RAM**                  | is cuimhne é aon rud a fhágtar ansin; glantar fuílleach tar éis 3 h                                                                                                                                                                                                                                                                                                                                                |
-| CPU        | ualach 60 ar 32 croí tugtha faoi deara | roimh na cuótaí, d'fhág tógáil Turbopack amháin (~1166 % CPU) móide sraith cumhdaigh ar an meaisín céanna na héisteoirí eile gan acmhainní dá gcomharthaí croí (`The self-hosted runner lost communication`, #16853)                                                                                                                                                                                               |
-| reathaithe | **7 n-éisteoir** (2026-10-28)          | 5 OmniRoute + OmniHeuris + OmniMind; iompraíonn `omniroute-113-7` `omni-build` freisin; scriosadh `omniroute-113-3/-4/-8` ón stórlann (2026-10-28)                                                                                                                                                                                                                                                                 |
+| acmhainn   | luach                                     | cad a chiallaíonn sé do sceidealú                                                                                                                                                                                                                                                                                                                                                                                   |
+| ---------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| RAM / CPU  | **78 GB / 32 croí**                       | tháinig buaicphointe táirgeachta Turbopack ag 49 GB gan teorainn (`tests/unit/ci-build-bundler-webpack.test.ts`); ar an gcéad 16.3.8 Eile is é an chéim tiomsaithe amháin ná ~ 40 GB (36 GB RSS in `next-build` móide 17 oibrí lódóra ag 3 GB, arna thomhas 2026-10-18); tógáil pacáiste gréasáin ag ~ 14–16 GB. Tógáil pacáiste gréasáin amháin Turbopack + oiriúnach le chéile; ní dhéanann dhá thógáil Turbopack |
+| babhtáil   | 16 GB                                     | Ritheann `omniroute-113-5` le babhtáil (`MemorySwapMax=0`) mar sin gearrtar tógáil éalaithe ag a chaipín seachas an bosca a mhalartú                                                                                                                                                                                                                                                                                |
+| `/tmp`     | **12 GB tmpfs = RAM**                     | rud ar bith páirceáilte tá cuimhne; scuabtar fuigheall tar éis 3 h                                                                                                                                                                                                                                                                                                                                                  |
+| CPU        | luchtú 60 ar 32 croíleacan a breathnaíodh | roimh na cuótaí, chuir tógáil amháin Turbopack (~ 1166 % CPU) chomh maith le sraith clúdaigh ar an mbosca céanna an t-ocras ar bhuillí croí na n-éisteoirí eile (`The self-hosted runner lost communication`, #16853)                                                                                                                                                                                               |
+| reathaithe | **7 éisteoirí** (2026-10-28)              | 5 OmniRoute + OmniHeuris + OmniMind; Déanann `omniroute-113-7` `omni-build` freisin; Scriosadh `omniroute-113-3/-4/-8` ón repo (2026-10-28)                                                                                                                                                                                                                                                                         |
 
-Tá na teorainneacha i `/etc/systemd/system/actions.runner.<…>.service.d/override.conf` gach aonaid
-(coimeádtar na luachanna roimhe seo mar `override.conf.bak-20261018`) agus cuireadh i bhfeidhm beo iad le
-`systemctl set-property --runtime … MemoryHigh=… MemoryMax=… CPUQuota=…` — gan atosú, mar sin níor
-cuireadh isteach ar aon jab a bhí ar siúl. Athraítear lipéid trí API na reathaithe (`gh api -X DELETE repos/<repo>/actions/runners/<id>/labels/<label>` /
-`gh api -X POST repos/<repo>/actions/runners/<id>/labels -f 'labels[]=<label>'`), agus déantar é sin beo freisin.
+Maireann na teorainneacha i `/etc/systemd/system/actions.runner.<…>.service.d/override.conf` gach aonaid (luachanna roimhe seo coinnithe mar `override.conf.bak-20261018`) agus cuireadh i bhfeidhm iad beo le `systemctl set-property --runtime … MemoryHigh=… MemoryMax=… CPUQuota=…` — gan atosú, mar sin níor baineadh úsáid as aon phost reatha. Athraítear lipéid trí na reathaithe API (`gh api -X DELETE repos/<repo>/actions/runners/<id>/labels/<label>` / `gh api -X POST repos/<repo>/actions/runners/<id>/labels -f 'labels[]=<label>'`), beo freisin.
 
 ## Suiteáil an glantóir (aon uair amháin, ar an meaisín)
 
@@ -74,69 +70,18 @@ an am, agus é díomhaoin amháin**, agus an tseiceáil díomhaointis agus an t-
 
 ## Rialacha oibriúcháin
 
-- **Tógáil Turbopack amháin ag an am — curtha i bhfeidhm de réir lipéid.** Díríonn gach jab a ritheann
-  `next build` iomlán Turbopack ar `[self-hosted, omni-build]`, agus níl an lipéad sin ach ar
-  **`omniroute-113-5`**: `ci.yml` `Build`, `npm-publish.yml` `publish`, `nightly-v4-build`, `preview-artifact`,
-  tógáil oíche a11y (#16853) agus **amd64** `docker-publish.yml` (webpack laistigh de BuildKit —
-  tháinig cliseadh tubaisteach ar Turbopack ann, rith 33253576569). Fanann géag Docker arm64 ar `ubuntu-24.04-arm`.
-  Comhroinneann amd64 `docker-publish` an grúpa comhthráthachta `heavy-build-main` le `Build`
-  `ci.yml` (`cancel-in-progress: false`). Ní mór Docker Engine a bheith ar `omniroute-113-5`. Ní
-  oireann an dara sliotán Turbopack i 78 GB (2 × 33–37 GB móide an chuid eile den mheaisín); ní bhíonn
-  an dara sliotán sábháilte ach amháin do thógálacha webpack.
-- **Ritheann Buildanna iarratais tarraingthe ar bhonneagar óstáilte (2026-10-18).** Ní shroicheann `Build`
-  `ci.yml` `omni-build` ach amháin le haghaidh `push` agus `workflow_dispatch`; ritheann gach Build
-  `pull_request` (ón tionscnamh féin nó ó fhorc) agus `merge_group` ar `ubuntu-latest` le webpack.
-  Nuair a seoladh gach PR ón tionscnamh féin chuig an sliotán, choinnigh Build Turbopack é ar feadh
-  29–58 nóiméad, d'fhan 18 Build sa scuaine ar feadh suas le 18 n-uaire, agus ní bhfuair Build `push`
-  na líne eisiúna féin an sliotán ach uair amháin as 40 jab. Ar bhonneagar óstáilte, tógann an Build
-  PR céanna 8–12 nóiméad taobh le jabanna eile an PR. Leanann Turbopack, an cuachtaire a sheolann
-  `npm-publish`, de bheith á thástáil ar an líne eisiúna le tógáil oíche a11y an bhrainse réamhshocraithe
-  (04:41 UTC), le gach Build `push` nó seolta de láimh a shroicheann an sliotán, agus le
-  `npm-publish` féin. Socraíonn `tests/unit/build/heavy-build-queue.test.ts`
-  an geata ceithre chlásal.
-- **Ná socraigh sliotán Turbopack riamh faoi bhun a riachtanais tomhaiste.** Ar 2026-10-18 ag 18:06,
-  íslíodh an sliotán ó 56G/60G go 40G/44G chun spás a dhéanamh do `omni-release`. D'fhan céim an
-  tiomsaithe ag an `MemoryHigh` ar feadh an rite iomláin (PSI cuimhne `full` 30–43 %), agus ní raibh
-  an `Runner.Listener`, a chomhroinneann an cgroup, in ann a jab a athnuachan. Athbhunaíodh socrú
-  56G/60G an úinéara ó 2026-10-17 an lá céanna. Faoi bhun an luacha sin ní theipeann ar an tógáil;
-  bíonn sí ag síor-mhalartú cuimhne, agus cailltear an jab.
-- **Tá a shliotán féin ag Release-Green (2026-10-18).** Go dtí sin rith an dá bhailíochtú Release-Green
-  ar `omni-build`: ar gach `push` (~10/uair, cuireadh 97 as 100 rith `push` ar ceal i lár na hoibre
-  in aon lá amháin) agus trí scuabadh iomlána ~2 h sa lá (d'fhan scuabadh 05:29 ar feadh 6 h leis an
-  sliotán) — bhí ró-éileamh ar an sliotán tógála aonair arís agus arís eile agus d'fhan Buildanna PR
-  ón tionscnamh féin ar feadh uaireanta. Díríonn `release-green` agus `main-green` anois ar
-  `omni-release` (`omniroute-113-6` amháin) le `OMNIROUTE_USE_TURBOPACK=0`, agus ní chuirtear rith atá
-  tosaithe ar ceal a thuilleadh de bharr `push` níos nuaí (comhdhlúthaíonn an sliotán ar feitheamh
-  an stoirm fós). Socraíonn `tests/unit/build/runner-capacity-routing.test.ts`
-  an ródú, an lasc webpack agus an riail nach dtógann aon rud ar `omni-release` le Turbopack.
-- **Linn éadrom: `omni-light`.** Ritheann `omniroute-113` agus `omniroute-113-2` na ritheanna oíche
-  a dteastaíonn `next build` don inneall cúil amháin uathu (~5–6 GB; webpack) agus `lint-guard`
-  `quality.yml`. Bhí `MemoryHigh=4G` ag `omniroute-113` go dtí 2026-10-18 — chaith tógáil promptfoo
-  54 nóiméad ag athéileamh cuimhne chun dul ar aghaidh ann; cuireann 8 GB deireadh leis an
-  scóigireacht.
-- **Níos lú éisteoirí d'aon ghnó.** Díchumasaíodh ceithre aonad OmniRoute ar 2026-08-29 — is tionónta
-  eile é gach éisteoir breise don bhuiséad cuimhne thuas. Is é 8 uasteorainn an ghlantóra
-  (`MAX_ACTIVE_RUNNERS=8` in cron): comhaireann sé gach `Runner.Listener` ar an meaisín, agus cuireann
-  OmniHeuris + OmniMind dhá cheann eile lenár gcúig cinn.
-- **Fanann jabanna Unit agus Vitest óstáilte.** Ní sheolann `ci.yml` a chuid scealpanna unit agus an jab Vitest chuig
-  `[self-hosted, omni-ci]` ach amháin nuair is `true` an athróg stórlainne `vars.USE_VPS_TEST_RUNNER`,
-  agus fiú ansin ní dhéantar é ach do rití `pull_request` ón stórlann chéanna; fanann forcanna, `merge_group` agus brúnna
-  ar `ubuntu-latest` (`tests/unit/vps-runner-variable-scope.test.ts`). Is é
-  `false` luach na hathróige. Ar 2026-10-28 thóg trí éisteoir `omni-ci` le 4 chroí 250–270 s le haghaidh `npm ci` agus shroich gach
-  scealpa unit teorainn 30 nóiméad an jab, i gcomparáid le ~634 s do scealpa óstáilte, agus ualach
-  17–24 ar an meaisín. Scriosadh na héisteoirí. Ná cas an athróg ar ais air gan éisteoirí atá toisithe do
-  scealpa unit.
-- **Ná glan `/tmp` ná `_work` de láimh riamh agus aon runner gnóthach.** Ba é
-  seiceáil-agus-scriosadh le bearna idir an dá chéim ba chúis le jab Build beo a `_work` a
-  chailleadh ar 2026-08-27. Déanann an glantóir an tseiceáil agus an bhaint in aon chéim amháin;
-  lig dó é a dhéanamh.
-- Má stoptar runner i lár jab, cuirtear an jab ar ceal (breathnaíodh air beo): ná húsáid `systemctl stop`
-  ach amháin nuair nach bhfuil macphróiseas `Runner.Worker` ag a éisteoir — agus déan é in aon
-  ordú amháin.
-- Níor cheart do shreafaí oibre déantáin a fhágáil in `/tmp` (is RAM é). Íoslódáil chuig
-  `$RUNNER_TEMP` (ar diosca, ceann amháin in aghaidh an runner) — thóg sé 27–32 nóiméad ar an déantán
-  `next-build` 1.3 GB teacht i dtír ar an tmpfs agus 2 nóiméad é a uaslódáil ón diosca.
-- Is le haghaidh homalógaithe amháin atá an VPS `.15` — ní ritheann sé runner CI riamh.
+- **Tógáil Turbopack amháin ag an am — forfheidhmithe ag lipéad.** Gach post a ritheann Turbopack `next build` spriocanna `[self-hosted, omni-build]`, agus amháin**`omniroute-113-5`** ar a bhfuil an lipéad sin : `ci.yml` `Build`, `npm-publish.yml` `publish`, `nightly-v4-build`, `preview-artifact`, an tógáil oíche a11y (#16853) agus `docker-publish.yml`** amd64** (phacáil gréasáin taobh istigh de BuildKit — Turbopack scaoll ann, rith 33253576569). Fanann cos arm64 Docker ar `ubuntu-24.04-arm`. Roinneann `docker-publish` amd64 an grúpa comhairgeadra `heavy-build-main` le `ci.yml` `Build` (`cancel-in-progress: false`). Ní mór inneall Docker a bheith ar `omniroute-113-5`. Ní oireann an dara sliotán Turbopack 78 GB (2 × 33–37 GB móide an chuid eile den bhosca); níl an dara sliotán sábháilte ach amháin le haghaidh tógála pacáiste gréasáin.
+- **Reáchtáil Tógálacha tarraingt-iarratas arna óstáil (2026-10-18).** `ci.yml` `Build` sroicheann `omni-build` amháin le haghaidh `push` agus `workflow_dispatch`; ritheann gach `pull_request` (féin-bhunús nó forc) agus `merge_group` Build ar `ubuntu-latest` le pacáiste gréasáin. Le gach PR de bhunadh féin treoraithe go dtí an sliotán, bhí sé 29-58 nóiméad ag Tógáil Turbopack, scuaine 18 Builds ar feadh suas le 18 h, agus fuair brú na líne scaoilte féin Build an sliotán uair amháin i 40 post. Arna óstáil, tógann an PR Build céanna 8-12 nóiméad in aice le jabanna eile an PR. Fanann Turbopack, an cuachtar long `npm-publish`, á fheidhmiú ar an líne scaoileadh trí thógáil a11y gach oíche den bhrainse réamhshocraithe (04:41 UTC), ag gach brú nó seoladh Tógáil a shroicheann an sliotán, agus trí `npm-publish` féin. bioráin `tests/unit/build/heavy-build-queue.test.ts` an geata ceithre chlásal.
+- **Ná cuir an sliotán Turbopack faoi bhun a riachtanas tomhaiste.** Ar 2026-10-18 ag 18:06 íslíodh an sliotán ó 56G/60G go 40G/44G chun spás a dhéanamh do `omni-release`. Shuigh an chéim tiomsaithe ag an `MemoryHigh` dá rith iomlán (cuimhne PSI `full` 30–43 %), agus níorbh fhéidir leis an `Runner.Listener`, a roinneann an cgroup, a post a athnuachan. Athchóiríodh 56G/60G an úinéara de 2026-10-17 an lá céanna. Faoin luach sin ní theipeann ar an tógáil; trashes sé, agus tá an post caillte.
+- **Tá a sliotán féin ag Release-Green (2026-10-18).** Go dtí sin bhí an dá bhailíochtú Release-Green ar siúl ar `omni-build`: ar gach brú (~10/hour, 97 de 100 rith bhrú curtha ar ceal lár na hoibre in aon lá amháin) agus trí scuabadh iomlán ~ 2 h in aghaidh an lae (d’fhan an scuab 05:29 6 h don sliotán) — bhí an sliotán tógála aonair ró-shuibscríofa arís agus arís eile le haghaidh uaireanta níos mó ná PR Builder. Díríonn `release-green` agus `main-green` anois ar `omni-release` (`omniroute-113-6` amháin ) le `OMNIROUTE_USE_TURBOPACK=0`, agus ní chuirtear rith tosaithe ar ceal a thuilleadh trí bhrú níos nuaí (titeann an stoirm fós ar an sliotán atá ar feitheamh). bioráin `tests/unit/build/runner-capacity-routing.test.ts` an ródú, an lasc webpack agus nach dtógann aon rud ar `omni-release` le Turbopack.
+- **Linn snámha solais: `omni-light`.** reáchtálann `omniroute-113` agus `omniroute-113-2` na hócáidí oíche a dteastaíonn `next build` backend-amháin uathu (~ 5–6 GB; webpack). bhí `omniroute-113` ag `MemoryHigh=4G` go dtí 2026-10-18 — d'éirigh leis an tógáil promptfoo a bhealach a dhéanamh trí 54 nóiméad ansin; Baineann 8 GB an sníomh as.
+- **Níos lú éisteoirí ar chuspóir.** Díchumasaíodh ceithre aonad OmniRoute ar 2026-08-29 — is tionónta eile é gach éisteoir breise don bhuiséad cuimhne thuas. Is é an uasteorainn dorsaí ná 8 (`MAX_ACTIVE_RUNNERS=8` in cron): áiríonn sé gach `Runner.Listener` ar an mbosca, agus cuireann OmniHeuris + OmniMind dhá cheann lenár gcúig cinn.
+- **Fanann poist aonaid agus Vitest ina n-óstach.** cuireann `ci.yml` a shards aonad agus an jab Vitest chuig `[self-hosted, omni-ci]` ach amháin nuair is `true` an athróg stórtha `vars.USE_VPS_TEST_RUNNER`, agus ansin amháin le haghaidh ritheann `pull_request` an stór céanna; fanann forcanna, `merge_group` agus pushes ar `ubuntu-latest` (`tests/unit/vps-runner-variable-scope.test.ts`). Is é `false` an athróg. Ar 2026-10-28 thóg triúr éisteoirí `omni-ci` 4-lárnach 250-270 s le haghaidh `npm ci` agus shroich gach aonad shard an teorainn fostaíochta 30 nóiméad, in aghaidh ~ 634 s le haghaidh shard óstaigh, agus an bosca ar ualach 17-24. Scriosadh na héisteoirí. Ná cuir an t-athróg ar siúl arís gan éisteoirí a bheith ar aon mhéid do shard aonaid.
+- **Teastaíonn clúdach aonaid gach shard ar chonair amháin Seiceáil amach.** Cumascann gach aonad shard a chlúdach V8 féin isteach i bpáirt agus fillteann an post `Coverage` na 16 chuid (`docs/architecture/QUALITY_GATES.md`, "Clúdach aonaid: cumaiscthe in aghaidh an shard"). Ní dhéanann páirtchlaochlú aon fhianaise, agus mar sin diúltaíonn `prepare-v8-coverage.mjs combine` codanna a chumasc faoi fhréamhacha éagsúla seiceála (`partial-checkout-roots-differ`). Agus an t-athróg ar siúl, ritheann na shards d'iarratas tarraingt ón stór céanna ar shliotáin féin-óstáilte faoina gcosáin `_work` féin, agus teipeann ar sheiceáil `Coverage` gach iarratas tarraingthe den sórt sin leis an diúltú sin. Sula gcuirtear an athróg ar siúl, athraigh `ci.yml` ionas go bhfanfaidh na shards aonad ina n-óstach (bogann an athróg an jab Vitest freisin), nó cuir ar pháirteanna an fhianaise claochlaithe a theastaíonn ó `combine` a iompar chun leagan amach amháin a theilgean ar cheann eile.
+- **Ná glan `/tmp` nó `_work` de láimh riamh agus aon reathaí gnóthach.** Is éard atá i gceist le seiceáil ansin-scrios le bearna idir an dá cheann ná an chaoi ar chaill post Tógála beo a `_work` ar 2026-08-27. Déanann an dorsaí an tseiceáil agus an bhaint in aon chéim amháin; lig sé.
+- Má stoptar reathaí lár-phoist cuireann sé an post ar ceal (breathnaithe beo): `systemctl stop` ach amháin nuair nach bhfuil `Runner.Worker` leanbh — ag an éisteoir agus é a dhéanamh in aon ordú amháin.
+- Ní ceadmhach do shreafaí oibre déantáin a pháirceáil in `/tmp` (is é RAM). Íoslódáil go `$RUNNER_TEMP` (ar diosca, in aghaidh an rádala) — thóg an déantán 1.3 GB `next-build` 27-32 nóiméad chun tuirlingt ar na tmpfs agus 2 nóiméad le huaslódáil ón diosca.
+- Is é an `.15` VPS homalógú-amháin — never runs CI runners.
 
 ## Lána arna óstáil (rochtainí arna óstáil ag GitHub)
 

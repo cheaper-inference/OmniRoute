@@ -72,6 +72,11 @@ Security), the password alone is refused: the CLI then asks for the code from th
 authenticator app (or a recovery code). Pass it up front with `--totp <code>` for
 non-interactive use.
 
+The password flow follows the dashboard's sign-in policy. When OIDC is the only sign-in
+path, or passkey-only login is on, `omniroute connect` is refused with `403` the same
+way a dashboard password login is; in passkey-only mode it still works from the host
+itself. Use a pre-generated token instead (next section).
+
 ### With a pre-generated token
 
 Generate a scoped token in the dashboard (or with `omniroute tokens create`) and

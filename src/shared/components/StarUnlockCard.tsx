@@ -215,7 +215,7 @@ export function StarUnlockCard({ state, enforceAfter, login, onUnlocked }: StarU
     ) : null;
   }
 
-  const cutoff = state === "announced" && enforceAfter ? Date.parse(enforceAfter) : NaN;
+  const cutoff = state === "announced" && enforceAfter ? Date.parse(enforceAfter) : Number.NaN;
   const date = Number.isFinite(cutoff)
     ? new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(cutoff)
     : null;

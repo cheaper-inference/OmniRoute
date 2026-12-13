@@ -1,1 +1,0 @@
-- **fix(mistral):** Mistral reasoning is returned separately from the answer text. (thanks @thienpvt)

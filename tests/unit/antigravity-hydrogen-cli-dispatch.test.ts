@@ -58,19 +58,16 @@ for (const { model, wire, profile } of cases) {
       assert.equal(body.model, wire);
       assert.equal(body.project, "fixture-project");
       assert.equal(headers.get("Authorization"), "Bearer fixture-access-token");
-      // Model the documented IDE-vs-CLI compatibility difference; never call Google.
+      // Model the documented hub-vs-CLI transport difference; never call Google.
       const expectedUserAgent =
-        profile === "cli" ? "antigravity/cli/1.5.20 " : "antigravity/ide/2.8.0 ";
+        profile === "cli" ? "antigravity/cli/1.5.20 " : "antigravity/hub/2.8.0 ";
       if (!headers.get("User-Agent")?.startsWith(expectedUserAgent)) {
         return Response.json(
           { error: { message: "Requested entity was not found." } },
           { status: 404 }
         );
       }
-      assert.equal(
-        headers.get("x-goog-user-project"),
-        profile === "cli" ? null : "fixture-project"
-      );
+      assert.equal(headers.get("x-goog-user-project"), null);
       return new Response(
         'data: {"response":{"candidates":[{"content":{"parts":[{"text":"fixture ok"}]},"finishReason":"STOP"}]}}\n\n',
         {
