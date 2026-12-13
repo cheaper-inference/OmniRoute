@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { Readable } from "node:stream";
+import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import {
   integrity,
   MediaError,
   upstreamFailure,
+  type MediaRemoval,
   type MediaTarget,
   type NativeRoute,
 } from "../../handlers/chatCore/nativeMediaContract.ts";
@@ -25,6 +27,8 @@ const filesContract = z.strictObject({
     .max(190)
     .regex(/^\/backend-api\/codex\/(?:[a-z0-9_-]{1,150}\/){0,76}files\/\{id\}$/)
     .optional(),
+  // Only register 404 when the provider documents it as absence on this exact route.
+  absentStatus: z.literal(404).optional(),
   types: z
     .array(z.enum(["audio/mpeg", "video/mp4"]))
     .min(1)
@@ -34,6 +38,7 @@ export function registeredFiles(target: MediaTarget, config?: string) {
   if (!config || config.length > 4096) return null;
   try {
     const file = filesContract.parse(JSON.parse(config));
+    if (file.absentStatus && !file.deletePath) return null;
     return file.model === target.model &&
       file.workspace === target.workspace &&
       file.connectionId === target.connectionId
@@ -46,21 +51,27 @@ export function registeredFiles(target: MediaTarget, config?: string) {
 }
 
 type CleanupLog = {
+  matches(target: MediaTarget): boolean;
   ensure(): void;
   remember(id: string): void;
-  settle(id: string, removed: boolean): void;
+  settle(id: string, outcome: MediaRemoval): void;
+  recover(remove: (id: string) => Promise<MediaRemoval>, signal: AbortSignal): Promise<void>;
 };
+type Files = NonNullable<ReturnType<typeof registeredFiles>>;
+type Revalidate = () => Promise<{ target: MediaTarget; files: Files | null }>;
 type Send = (operation: string, options: RequestInit) => Promise<Response>;
 export function codexMediaTransport(
   target: MediaTarget,
   files: ReturnType<typeof registeredFiles>,
   send: Send,
-  cleanup?: CleanupLog
-): NativeRoute {
-  const owned = new Set<string>();
+  cleanup?: CleanupLog,
+  revalidate?: Revalidate
+): NativeRoute & { recover(signal: AbortSignal): Promise<void> } {
+  const { owned, remove, recover } = fileRemoval(target, files, send, cleanup, revalidate);
   return {
     target,
     operations: mediaOperations(),
+    recover,
     connector: {
       async upload(file, bytes, signal) {
         if (!files?.types.includes(file.mime))
@@ -114,22 +125,59 @@ export function codexMediaTransport(
         }),
     },
   };
-  async function remove(id: string, signal: AbortSignal) {
-    if (!files?.deletePath || !owned.delete(id)) return;
-    const path = files.deletePath.replace("{id}", id);
-    let removed = false;
-    try {
-      await removeOwnedFile(send, path, signal);
-      removed = true;
-    } finally {
-      cleanup?.settle(id, removed);
-    }
-  }
 }
 
-async function removeOwnedFile(send: Send, path: string, signal: AbortSignal) {
+function fileRemoval(
+  target: MediaTarget,
+  files: Files | null,
+  send: Send,
+  cleanup?: CleanupLog,
+  revalidate?: Revalidate
+) {
+  const owned = new Set<string>();
+  const checkedDelete: Send = async (path, init) => {
+    if (revalidate) {
+      const current = await revalidate();
+      if (!isDeepStrictEqual(current.target, target) || !isDeepStrictEqual(current.files, files))
+        throw upstreamFailure(403);
+    }
+    return send(path, init);
+  };
+
+  async function recover(signal: AbortSignal): Promise<void> {
+    if (!revalidate || !files?.deletePath || !cleanup?.matches(target)) return;
+    const deadline = AbortSignal.any([signal, AbortSignal.timeout(5000)]);
+    // Only an atomic journal claim can authorize a previous process's file.
+    // Never add it to the IDs accepted by ordinary removal.
+    await cleanup.recover(async (id) => {
+      if (owned.has(id)) return "skipped";
+      return removeOwnedFile(checkedDelete, files, id, deadline);
+    }, deadline);
+  }
+
+  async function remove(id: string, signal: AbortSignal): Promise<MediaRemoval> {
+    if (!files?.deletePath || !owned.delete(id)) return "skipped";
+    let outcome: MediaRemoval = "uncertain";
+    try {
+      outcome = await removeOwnedFile(checkedDelete, files, id, signal);
+      return outcome;
+    } finally {
+      cleanup?.settle(id, outcome);
+    }
+  }
+  return { owned, remove, recover };
+}
+
+async function removeOwnedFile(
+  send: Send,
+  files: Files,
+  id: string,
+  signal: AbortSignal
+): Promise<MediaRemoval> {
+  if (!files.deletePath || signal.aborted) return "skipped";
+  const path = files.deletePath.replace("{id}", id);
   for (let attempt = 0; attempt < 3; attempt++) {
-    signal.throwIfAborted();
+    if (signal.aborted) return "uncertain";
     let result: Response;
     try {
       result = await send(path, {
@@ -139,16 +187,34 @@ async function removeOwnedFile(send: Send, path: string, signal: AbortSignal) {
         headers: { accept: "application/json" },
       });
     } catch (error) {
-      if (attempt === 2 || signal.aborted || error instanceof MediaError) throw error;
+      if (signal.aborted || error instanceof MediaError) return "uncertain";
       continue;
     }
-    await result.body?.cancel().catch(() => undefined);
-    if (result.ok || result.status === 404) {
-      return;
-    }
-    if (attempt === 2 || (result.status < 500 && result.status !== 408 && result.status !== 429))
-      throw upstreamFailure(result.status);
+    const outcome = await deletionOutcome(result, id, files);
+    if (outcome !== "retryable") return outcome;
   }
+  return "retryable";
+}
+
+async function deletionOutcome(
+  response: Response,
+  id: string,
+  files: Files
+): Promise<MediaRemoval> {
+  const { status } = response;
+  if (status === 200) {
+    try {
+      const body: unknown = JSON.parse(await readResponseTextWithinCap(response, 65536));
+      const receipt = z.object({ id: z.literal(id), deleted: z.literal(true) });
+      return receipt.safeParse(body).success ? "deleted" : "uncertain";
+    } catch {
+      return "uncertain";
+    }
+  }
+  await response.body?.cancel().catch(() => undefined);
+  if (status === 204) return "deleted";
+  if (status === files.absentStatus) return "already-absent";
+  return status >= 500 || status === 408 || status === 429 ? "retryable" : "uncertain";
 }
 
 function multipart(

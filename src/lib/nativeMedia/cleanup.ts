@@ -13,9 +13,12 @@ import { join } from "node:path";
 import { z } from "zod";
 import {
   MediaError,
+  removalConfirmed,
+  type MediaRemoval,
   type MediaTarget,
 } from "@omniroute/open-sse/handlers/chatCore/nativeMediaContract.ts";
 import { resolveWritableDataDir } from "@/lib/dataPaths";
+import { isDraining } from "@/lib/gracefulShutdown";
 import { decrypt, encrypt, isEncryptionEnabled, looksEncrypted } from "@/lib/db/encryption";
 import * as log from "@/sse/utils/logger";
 
@@ -43,6 +46,12 @@ function abandoned(pid: number) {
   }
 }
 
+function receiptScope(target: MediaTarget): string {
+  return createHash("sha256")
+    .update(JSON.stringify([hostname(), target]))
+    .digest("base64url");
+}
+
 /** Only a provider-issued ID and a scope digest survive a crash. Recovery must
  * use the same authorized route, including the owner, fence and DELETE template. */
 export class PendingMediaCleanup {
@@ -50,9 +59,11 @@ export class PendingMediaCleanup {
   private readonly held = new Map<string, string>();
   private readonly scope: string;
   constructor(target: MediaTarget) {
-    this.scope = createHash("sha256")
-      .update(JSON.stringify([hostname(), target]))
-      .digest("base64url");
+    this.scope = receiptScope(target);
+  }
+
+  matches(target: MediaTarget): boolean {
+    return this.scope === receiptScope(target);
   }
 
   ensure() {
@@ -71,10 +82,10 @@ export class PendingMediaCleanup {
     this.held.set(id, path);
   }
 
-  settle(id: string, removed: boolean) {
+  settle(id: string, outcome: MediaRemoval | void) {
     const path = this.held.get(id);
     if (!path) return;
-    if (removed) unlinkSync(path);
+    if (removalConfirmed(outcome)) unlinkSync(path);
     else renameSync(path, pathFor(this.dir, 0));
     this.held.delete(id);
   }
@@ -98,25 +109,34 @@ export class PendingMediaCleanup {
     return parsed.data.id;
   }
 
-  async recover(remove: (id: string) => Promise<void>) {
+  async recover(
+    remove: (id: string) => Promise<MediaRemoval | void>,
+    signal?: AbortSignal
+  ): Promise<void> {
+    if (signal?.aborted || isDraining()) return;
     this.ensure();
     let attempts = 0;
     for (const entry of readdirSync(this.dir)) {
-      if (attempts >= 8) break;
+      if (attempts >= 8 || signal?.aborted || isDraining()) break;
       try {
         const id = this.claim(entry);
         if (!id) continue;
         attempts++;
-        let removed = false;
-        try {
-          await remove(id);
-          removed = true;
-        } finally {
-          this.settle(id, removed);
-        }
+        await this.retry(id, remove);
       } catch {
         log.warn("NATIVE_MEDIA", "Temporary provider cleanup remains pending");
       }
+    }
+  }
+
+  private async retry(id: string, remove: (id: string) => Promise<MediaRemoval | void>) {
+    let outcome: MediaRemoval | void = "uncertain";
+    try {
+      outcome = await remove(id);
+      if (!removalConfirmed(outcome))
+        log.warn("NATIVE_MEDIA", "The provider did not confirm temporary file removal");
+    } finally {
+      this.settle(id, outcome);
     }
   }
 }

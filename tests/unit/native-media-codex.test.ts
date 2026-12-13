@@ -42,6 +42,8 @@ test("a file operation belongs to an exact connection, workspace and model on th
     assert.equal(bind({ [key]: "different" }), null);
   assert.equal(bind({ deletePath: "https://invalid.example/files/{id}" }), null);
   assert.equal(bind({ deletePath: registration.path }), null);
+  assert.equal(bind({ absentStatus: 404 }), null);
+  assert.equal(bind({ deletePath: registration.path + "/{id}", absentStatus: 403 }), null);
   assert.equal(registeredFiles(target, "malformed"), null);
   assert.equal(registeredFiles(target, ""), null);
 });
@@ -130,6 +132,48 @@ test("an owned file survives malformed metadata long enough to retry a transient
   await assert.rejects(route.connector!.upload({ ...file, size: bytes.length }, chunks(), signal));
   await route.connector!.remove!("fixture", signal);
   assert.deepEqual(deletes, Array(2).fill(registration.path + "/fixture"));
+});
+
+test("only a confirmed deletion or documented absence proves removal", async () => {
+  const bytes = mp4Fixture();
+  const signal = AbortSignal.timeout(5000);
+  const deletePath = registration.path + "/{id}";
+  const id = "synthetic-" + randomUUID();
+  const chunks = async function* () {
+    yield bytes;
+  };
+  for (const [status, payload, contract, expected] of [
+    [204, null, {}, "deleted"],
+    [200, { id, deleted: true }, {}, "deleted"],
+    [200, { id, deleted: false }, {}, "uncertain"],
+    [200, { id: "other", deleted: true }, {}, "uncertain"],
+    [202, null, {}, "uncertain"],
+    [403, null, {}, "uncertain"],
+    [404, null, {}, "uncertain"],
+    [404, null, { absentStatus: 404 }, "already-absent"],
+    [503, null, {}, "retryable"],
+  ] as const) {
+    const files = registeredFiles(
+      target,
+      JSON.stringify({ ...registration, deletePath, ...contract })
+    );
+    assert.ok(files);
+    let calls = 0;
+    const route = codexMediaTransport(target, files, async (path, init) => {
+      if (init.method === "POST") {
+        await new Response(init.body).arrayBuffer();
+        return Response.json({ id, bytes: bytes.length });
+      }
+      calls++;
+      assert.equal(path, registration.path + "/" + id);
+      return payload ? Response.json(payload, { status }) : new Response(null, { status });
+    });
+    await route.connector!.upload({ ...file, size: bytes.length }, chunks(), signal);
+    assert.equal(await route.connector!.remove!("unrelated", signal), "skipped");
+    assert.equal(await route.connector!.remove!(id, signal), expected);
+    assert.equal(await route.connector!.remove!(id, signal), "skipped");
+    assert.equal(calls, status === 503 ? 3 : 1);
+  }
 });
 
 test("bodyless response codes cannot escape the media error handler", async () => {

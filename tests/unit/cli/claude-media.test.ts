@@ -4,7 +4,7 @@ import { mkdtemp, writeFile, open, rm, mkdir, readFile, symlink, realpath } from
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
-import { mp3Fixture, mp4Fixture } from "../../helpers/claude-media-fixtures";
+import { mediaExamples, mp3Fixture, mp4Fixture } from "../../helpers/claude-media-fixtures";
 
 async function home(t: TestContext) {
   const dir = await realpath(await mkdtemp(join(tmpdir(), "media test-")));
@@ -165,6 +165,29 @@ async function fixture(t: TestContext) {
     return Response.json(config);
   }
   return { cwd, event, selectionId, config, requests, uploads, messages, audio, video, gateway };
+}
+
+for (const [name, prompt] of Object.entries(mediaExamples)) {
+  test("a leading " + name + " in prose stays ordinary and never stages files", async (t) => {
+    const { recognizeMediaTurn } = await import("../../../bin/cli/claude-media/envelope.ts");
+    const { stageTurn } = await import("../../../bin/cli/claude-media/stage.ts");
+    const f = await fixture(t);
+    await assert.rejects(
+      stageTurn({ ...f.event, prompt }, { url, token, model, request: f.gateway }),
+      { reason: "native_media_client_incompatible" }
+    );
+    assert.deepEqual(f.requests, []);
+    const user = { role: "user", content: prompt };
+    assert.equal(recognizeMediaTurn([user]), null);
+    assert.equal(
+      recognizeMediaTurn([
+        user,
+        { role: "assistant", content: "It is a literal." },
+        { role: "user", content: "Continue." },
+      ]),
+      null
+    );
+  });
 }
 
 test("one authenticated selection carries the original ordered files, without exposing paths or tokens", async (t) => {

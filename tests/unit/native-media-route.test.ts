@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { mediaExamples } from "../helpers/claude-media-fixtures.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "omniroute-native-media-"));
 process.env.DATA_DIR = dir;
@@ -64,6 +65,31 @@ function post(path: string, body: unknown) {
   });
 }
 
+function* ordinaryTurns() {
+  for (const content of Object.values(mediaExamples)) {
+    const user = { role: "user", content };
+    yield [user];
+    yield [
+      user,
+      { role: "assistant", content: "It is a literal." },
+      { role: "user", content: "Continue." },
+    ];
+  }
+}
+
+test("token counts include leading examples verbatim in this turn and in history", async () => {
+  const { countTextTokens } = await import("../../src/shared/utils/tiktokenCounter.ts");
+  for (const messages of ordinaryTurns()) {
+    const input_tokens = messages.reduce(
+      (total, message) => total + countTextTokens(message.content, {}),
+      0
+    );
+    const estimate = await count(post("messages/count_tokens", { messages }));
+    assert.equal(estimate.status, 200);
+    assert.deepEqual(await estimate.json(), { input_tokens, source: "local" });
+  }
+});
+
 test("ordinary Messages and count_tokens accept documentation, quoted tags and code fences", async () => {
   const { readMediaTurn } = await import("../../src/lib/nativeMedia/intent.ts");
   for (const content of [
@@ -105,6 +131,60 @@ test("messages rejects a marked turn missing main request hints before any forwa
   const { POST } = await import("../../src/app/api/v1/messages/route.ts");
   const response = await POST(post("messages", { model, messages: command() }), {});
   assert.equal((await response.json()).error.reason, "native_media_client_incompatible");
+});
+
+test("both routes reject orphaned receipts and interrupted commands before forwarding", async (t) => {
+  const { POST } = await import("../../src/app/api/v1/messages/route.ts");
+  const outbound = t.mock.method(globalThis, "fetch", async () => Response.json({}));
+  const [user, context] = command();
+  for (const messages of [
+    [{ role: "user", content: user.content[0].text.replace("</command-args>\n", "") }],
+    [{ role: "user", content: user.content[1].text }],
+    [{ role: "user", content: user.content[1].text.split("\n\n")[1] }],
+    [context],
+    [{ role: "user", content: "Continue." }, context],
+  ]) {
+    const body = { model, messages, max_tokens: 32 };
+    for (const result of [
+      await POST(post("messages", body), {}),
+      await count(post("messages/count_tokens", body)),
+    ]) {
+      assert.equal(result.status, 404);
+      const failure = await result.json();
+      assert.equal(failure.error.reason, "native_media_unavailable");
+      assert.doesNotMatch(JSON.stringify(failure), /private|command-args/);
+      assert.equal(outbound.mock.callCount(), 0);
+    }
+  }
+});
+
+test("only an interrupted expansion loses its local path when the next question arrives", async () => {
+  const { readMediaTurn } = await import("../../src/lib/nativeMedia/intent.ts");
+  const [user, context] = command();
+  const start = [
+    { role: "user", content: mediaExamples.tag },
+    { role: "assistant", content: "Yes." },
+  ];
+  const end = [
+    { role: "assistant", content: "Cancelled." },
+    { role: "user", content: mediaExamples.marker },
+  ];
+  const broken = { role: "user", content: user.content[0].text.replace("</command-args>\n", "") };
+  const note = {
+    role: "system",
+    content:
+      "The receipt prefix is UserPromptExpansion hook additional context: [[omni-media:v1]].",
+  };
+  for (const next of [context, note]) {
+    const turn = readMediaTurn({ messages: [...start, broken, next, ...end] });
+    assert.equal(turn?.intent, null);
+    assert.deepEqual(turn?.body.messages, [
+      ...start,
+      { role: "user", content: "[Earlier media command]" },
+      ...(next === note ? [note] : []),
+      ...end,
+    ]);
+  }
 });
 
 test("only a typed command can bind, historical copies lose all paths and local references", async () => {
@@ -407,20 +487,21 @@ test("a real typed invocation crosses authenticated check, stage, commit and the
   assert.equal(forwarded.length, 1);
   assert.doesNotMatch(forwarded[0], /omni-media|mock file|command-args|private\/profile/);
   assert.deepEqual(JSON.parse(forwarded[0]).messages.at(-1).content, parts);
-  for (const text of [
-    "Please explain this docs example: [[omni-media:v1]]",
-    'What is "<command-name>/omni-media</command-name>"?',
+  for (const turns of [
+    ...ordinaryTurns(),
+    [{ role: "user", content: "Please explain this docs example: [[omni-media:v1]]" }],
+    [{ role: "user", content: 'What is "<command-name>/omni-media</command-name>"?' }],
   ]) {
     const req = post("messages", {
       model,
       max_tokens: 128,
       stream: false,
-      messages: [{ role: "user", content: text }],
+      messages: turns,
     });
     req.headers.set("authorization", "Bearer " + key);
     const normal = await messages(req, {});
     assert.equal(normal.headers.get("x-routed-by"), "bifrost");
-    assert.equal(JSON.parse(forwarded.at(-1)!).messages[0].content, text);
+    assert.deepEqual(JSON.parse(forwarded.at(-1)!).messages, turns);
   }
   assert.equal(sent.length, 1);
 });
@@ -507,7 +588,19 @@ test("the command recognizer binds only adjacent receipts and matching tool resu
     role: "user",
     content: [{ type: "tool_result", tool_use_id: id, content: "result" }],
   });
-  const matched = readMediaTurn({ messages: [user, context, assistant, result("first")] });
+  const examples = Object.values(mediaExamples).flatMap((text) => [
+    { role: "user", content: [{ type: "text", text }] },
+    { role: "assistant", content: "Yes." },
+  ]);
+  const matched = readMediaTurn({
+    messages: [...examples, user, context, assistant, result("first")],
+  });
+  assert.deepEqual(matched?.body.messages, [
+    ...examples,
+    { role: "user", content: question },
+    assistant,
+    result("first"),
+  ]);
   assert.deepEqual(matched?.intent?.toolIds, ["first"]);
   assert.equal(matched?.intent?.continuation, true);
   const unrelated = { role: "system", content: "The syntax uses [[omni-media:v1]]." };

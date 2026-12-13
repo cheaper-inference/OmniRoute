@@ -39,6 +39,7 @@ import { getResolvedModelCapabilities } from "@/lib/modelCapabilities";
 import { resolveApiKeyUpstreamScope } from "@/shared/utils/apiKeyUpstreamScope";
 import { wouldRefuseAgent } from "@/lib/guardrails/agentGuard/enforcement";
 import * as log from "@/sse/utils/logger";
+import { isDraining } from "@/lib/gracefulShutdown";
 import { PendingMediaCleanup } from "./cleanup";
 import { MediaGateway } from "./gateway";
 
@@ -221,7 +222,7 @@ async function resolveTarget(request: Request, requested: string, pinned?: strin
       ])
     )
     .digest("base64url");
-  return {
+  const target = {
     provider: "codex",
     route: "responses",
     transport: "http",
@@ -230,6 +231,9 @@ async function resolveTarget(request: Request, requested: string, pinned?: strin
     workspace: workspaceOf(selected.providerSpecificData),
     revision,
   };
+  const files = registeredFiles(target, process.env.OMNIROUTE_CODEX_MEDIA_FILES);
+  target.revision = JSON.stringify([revision, files]);
+  return { target, files };
 }
 
 async function refreshedAccount(
@@ -279,19 +283,24 @@ export async function resolveNativeRoute(
   requested: string,
   pinned?: string
 ): Promise<NativeRoute> {
-  const target = await resolveTarget(request, requested, pinned);
+  const { target, files } = await resolveTarget(request, requested, pinned);
   const { connectionId, model } = target;
-  const files = registeredFiles(target, process.env.OMNIROUTE_CODEX_MEDIA_FILES);
-  target.revision = JSON.stringify([target.revision, files]);
-  let transport: Parameters<typeof codexMediaTransport>[2] | undefined;
-  const route = codexMediaTransport(
+  let transport: Transport | undefined;
+  const { recover, ...route } = codexMediaTransport(
     target,
     files,
     (operation, init) => {
       if (!transport) throw upstreamFailure(403);
       return transport(operation, init);
     },
-    files?.deletePath ? new PendingMediaCleanup(target) : undefined
+    files?.deletePath ? new PendingMediaCleanup(target) : undefined,
+    async () => {
+      // Recheck the caller, account fence, policy and Files contract after
+      // a credential refresh or continuation wait and before every DELETE.
+      const current = await resolveTarget(request, requested, connectionId);
+      if (isDraining()) throw upstreamFailure(403);
+      return current;
+    }
   );
   route.limits = {
     maxBytes: getBodySizeLimit("/api/v1/native-media", await getCachedBodySizeSettings()),
@@ -307,6 +316,13 @@ export async function resolveNativeRoute(
     const proxy = await safeResolveProxy(connectionId, owner, "codex");
     signal.throwIfAborted();
     transport = boundTransport(executor, url, credentials, model, proxy);
+    // Only an authorized dispatch can retry cleanup. Discovery and staging never send.
+    try {
+      await recover(signal);
+    } catch {
+      log.warn("NATIVE_MEDIA", "Temporary file recovery is unavailable. Cleanup remains pending.");
+    }
+    signal.throwIfAborted();
     return executor.transformRequest(model, body, true, credentials);
   };
   return route;

@@ -61,6 +61,7 @@ async function harness(originals: Buffer[]) {
       },
       async remove(id) {
         removed.push(id);
+        return "deleted";
       },
       async send(payload) {
         sent.push(payload);

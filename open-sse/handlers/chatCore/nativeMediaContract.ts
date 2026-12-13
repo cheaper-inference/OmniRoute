@@ -19,6 +19,10 @@ export type UploadedFile = {
   mime: MediaFile["mime"];
   bytes?: number;
 };
+export type MediaRemoval = "deleted" | "already-absent" | "skipped" | "uncertain" | "retryable";
+export function removalConfirmed(outcome: MediaRemoval | void): boolean {
+  return outcome === "deleted" || outcome === "already-absent";
+}
 export type MediaOperation = keyof MediaOperations;
 export type MediaDiagnostic = {
   /** Only a reviewed provider adapter can supply this. No client or deployment option grants support. */
@@ -66,7 +70,7 @@ export type NativeRoute = {
       bytes: AsyncIterable<Buffer>,
       signal: AbortSignal
     ): Promise<UploadedFile>;
-    remove?(id: string, signal: AbortSignal): Promise<void>;
+    remove?(id: string, signal: AbortSignal): Promise<MediaRemoval>;
     send(serialized: string, signal: AbortSignal): Promise<Response>;
   };
 };

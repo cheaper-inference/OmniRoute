@@ -370,14 +370,15 @@ Only if the provider documents a compatible Files operation for this exact Codex
 account, a server operator can register it in `OMNIROUTE_CODEX_MEDIA_FILES`. Its value
 is a single JSON object with the following fields.
 
-| Field                   | Required value                                                                                                                       |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `connectionId`          | Exact OmniRoute connection ID                                                                                                        |
-| `workspace`             | Exact workspace ID reported by the selected connection                                                                               |
-| `model`                 | Exact upstream model ID without a provider prefix                                                                                    |
-| `path`                  | Documented absolute path under the existing Codex API namespace ending in `/files`. No host, query string, credentials or redirects. |
-| `types`                 | Array of authorized types chosen from `audio/mpeg` and `video/mp4`                                                                   |
-| `deletePath` (optional) | Separately documented DELETE path under the Codex namespace ending in `/files/{id}`                                                  |
+| Field                     | Required value                                                                                                                       |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `connectionId`            | Exact OmniRoute connection ID                                                                                                        |
+| `workspace`               | Exact workspace ID reported by the selected connection                                                                               |
+| `model`                   | Exact upstream model ID without a provider prefix                                                                                    |
+| `path`                    | Documented absolute path under the existing Codex API namespace ending in `/files`. No host, query string, credentials or redirects. |
+| `types`                   | Array of authorized types chosen from `audio/mpeg` and `video/mp4`                                                                   |
+| `deletePath` (optional)   | Separately documented DELETE path under the Codex namespace ending in `/files/{id}`                                                  |
+| `absentStatus` (optional) | Set to `404` only if the documented `deletePath` contract guarantees that this status means the file is already absent.              |
 
 The multipart contract uses `purpose=user_data` and `file` and returns an upstream ID.
 Leave the setting empty without provider documentation. Registration alone never enables
@@ -390,9 +391,17 @@ two minutes. Idle staging expires after five minutes, active dispatch after ten 
 and a tool continuation after thirty minutes. The continuation needs the matching tool
 IDs, prompt, session, owner and connection. A restart discards local selections and
 proofs. For a registered deletion contract, the server needs `STORAGE_ENCRYPTION_KEY`
-to protect pending cleanup receipts. The recovery helper accepts a matching route and
-an authorized removal operation. Recovery skips files owned by a running process or a
-different account. No live provider has automatic cleanup recovery enabled.
+to protect pending cleanup receipts.
+
+An authorized media dispatch can retry up to eight abandoned receipts within five
+seconds. It rechecks the caller, account, workspace, model, route, revision and
+deletion contract before each DELETE. Preflight and staging never trigger recovery.
+Files in use by a running process stay untouched, including during tool continuations.
+
+OmniRoute clears a receipt only on a 204 response, a 200 response with the matching
+file ID and `deleted: true`, or a documented `absentStatus`. Other responses leave
+the receipt pending. With the live adapter unverified, no real media dispatch can
+trigger recovery.
 
 #### Check the result
 

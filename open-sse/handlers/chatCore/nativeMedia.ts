@@ -7,6 +7,7 @@ import { finalizeTranslatedRequest } from "./translatedRequestFinalize.ts";
 import {
   AUDIO_PREFIX,
   isVerified,
+  removalConfirmed,
   integrity,
   upstreamFailure,
   type MediaFile,
@@ -62,7 +63,10 @@ async function uploadOriginal(ctx: MediaDispatch, index: number) {
   )
     integrity();
   if (connector.remove)
-    await ctx.own(() => connector.remove!(uploaded.id, AbortSignal.timeout(5000)));
+    await ctx.own(async () => {
+      const outcome = await connector.remove!(uploaded.id, AbortSignal.timeout(5000));
+      if (!removalConfirmed(outcome)) throw upstreamFailure();
+    });
   if (!complete || uploaded.mime !== mime) integrity();
   ctx.parts.push(
     mime === "audio/mpeg"

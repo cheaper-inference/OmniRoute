@@ -4,6 +4,7 @@ import { checkedTransport } from "@omniroute/open-sse/handlers/chatCore/nativeMe
 import { dispatchMedia } from "@omniroute/open-sse/handlers/chatCore/nativeMedia.ts";
 import {
   checkMediaRoute,
+  removalConfirmed,
   MediaError,
   type MediaFile,
   type MediaOperation,
@@ -186,7 +187,10 @@ async function verifyUpload(
   try {
     if (!consumed || uploaded.bytes !== sample.length || uploaded.mime !== file.mime) unverified();
   } finally {
-    await connector.remove?.(uploaded.id, AbortSignal.timeout(5_000));
+    if (connector.remove) {
+      const outcome = await connector.remove(uploaded.id, AbortSignal.timeout(5_000));
+      if (!removalConfirmed(outcome)) unverified();
+    }
   }
 }
 
