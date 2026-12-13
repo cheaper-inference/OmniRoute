@@ -379,6 +379,12 @@ function plan(ctx) {
 
   let plugin = ctx.settings.taskPlugin;
   if (plugin) {
+    if (ctx.passthroughArgs.some((arg) => /^\/goal(?:\s|$)/.test(arg))) {
+      throw new LaunchError(
+        "ConfigConflict",
+        "Native /goal and persistent tasks both control Stop. Use --no-persistent-tasks for this session."
+      );
+    }
     const disabled =
       ctx.passthroughArgs.some(
         (arg) => arg === "--bare" || arg === "--json-schema" || arg.startsWith("--json-schema=")
@@ -397,6 +403,7 @@ function plan(ctx) {
       plugin = undefined;
     } else {
       set.OMNIROUTE_CLAUDE_TASKS_DIR = plugin.dataDir;
+      if (plugin.activityOwner) set.OMNIROUTE_ACTIVITY_OWNER = plugin.activityOwner;
       notes.push(
         "Persistent tasks requested. Wait for plugin readiness before /omniroute:persist."
       );

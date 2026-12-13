@@ -209,6 +209,8 @@ export async function prepareLaunch(toolId, io) {
       if (env.CLAUDE_CONFIG_DIR) baseEnv.CLAUDE_CONFIG_DIR = env.CLAUDE_CONFIG_DIR;
       try {
         L.settings.taskPlugin = pluginFor(passthrough.args, io.cwd, io.dataDir);
+        if (/^[a-f0-9]{32}$/.test(env.OMNIROUTE_ACTIVITY_OWNER ?? ""))
+          L.settings.taskPlugin.activityOwner = env.OMNIROUTE_ACTIVITY_OWNER;
       } catch {
         io.warn("Persistent tasks inactive. Reinstall the packaged plugin.");
       }

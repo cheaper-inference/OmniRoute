@@ -1,7 +1,7 @@
 ---
 title: "Persistent tasks in Claude Code"
 version: 3.8.56
-lastUpdated: 2026-12-12
+lastUpdated: 2026-12-13
 ---
 
 # Persistent tasks · Claude Code
@@ -51,16 +51,28 @@ Alternatively, choose a UTF-8 Markdown file in this project.
 - Include one deliverable per non-heading line. Give a plan at most 50 items, 32 file
   references and 32,000 bytes. Avoid secrets in item descriptions and paths.
 - `wrote=` requires a successful matching file edit and a changed revision. This proves
-  the change only. Specify an independent behavior check where needed.
+  the change only. For two edits to the same file, have the later item depend directly
+  on the previous edit, for example `Update | wrote=report.md | after=R1`. Each edit
+  must start from the previous result. The plugin checks the final contents at Stop.
+  Review a `write_chain_changed` blocker before authorizing another edit.
+  Run behavior checks after the last edit. A check against earlier bytes cannot be a
+  prerequisite for changing those bytes.
 - `check=` names a distinct exact test command. `files=` lists every affected project-relative
   input, including the test. Both must exist before and after the check. Use regular files up
   to 2 MiB each. List earlier dependencies with `after=`. The plugin never runs plan commands.
-  Use Claude Code's normal tool permissions. The hook checks the observed result, a positive
-  test count, zero failures and no skips. Ambiguous output needs review.
+  Use Claude Code's normal tool permissions. A new matching attempt withdraws the old
+  proof until the latest attempt succeeds. Checks need a zero exit status and a complete
+  Node, Cargo, Jest, Vitest or pytest summary with positive coverage. Failed, cancelled,
+  skipped and partial runs cannot verify an item. If the client omits the exit status,
+  the item shows `execution_metadata_missing`. Inspect missing or ambiguous results and
+  use `--unblock` only when you authorize another attempt.
 - Items without automatic criteria require personal review. After examining the result,
   use `/omniroute:resume --accept=R4`. A checked box or assistant claim cannot verify an item.
 - Name corresponding Claude tasks with a leading `[R1]`, `[R2]` and so on. The parent
-  checks the whole list even when Claude does not create tasks. Child work shares the budget.
+  checks the whole list even when Claude does not create tasks. A mapped task stays
+  open until its prerequisites and its own evidence are ready. Child work shares the budget.
+  A native background reader can hand back control once when its launch and final result
+  match. Unrecognized notifications pause the checklist for review.
 
 ## Inspect, pause or recover
 
@@ -82,10 +94,27 @@ Its outcome remains unconfirmed until you check it. A closed chat cannot run mor
 The dashboard shows a sanitized snapshot of the last project to report. Local status reads
 the project ledger even if the dashboard is down.
 
+If a cancelled tool or reader never reports back, first confirm that every outstanding
+process has stopped and inspect its effects. Use
+`omniroute launch claude --task-control reconciled:your-run-id` to release the desktop
+restart hold for that cancelled run. The run stays cancelled.
+
+To link a new run to an installed local Activity inbox, set `OMNIROUTE_ACTIVITY_OWNER`
+to your dashboard's owner code for this launch. The optional bridge sends progress counts,
+state and reason. Questions and answers stay in Claude Code. After an outage, request
+status with the original link to retry delivery.
+
 - Use `/omniroute:resume` in the original session. In a replacement launch with the
   same owner, project and profile, include the ID first, as in `/omniroute:resume your-run-id`.
-  Review the original scope in the new chat. Pending child jobs must finish. Check an
-  interrupted tool's real effects before using `--reconciled`. Check items marked `outcome_unknown` before unblocking them.
+  Pending child jobs must finish. Check an interrupted tool's real effects before adding
+  `--reconciled`. Review items marked `outcome_unknown` before unblocking them.
+- On restart, the plugin rereads the original plan and checks its digest. A changed or
+  missing plan leaves progress saved until you restore it. For a typed checklist,
+  reattach each unfinished check's exact command on a separate line in the resume
+  prompt. For the example above, use
+  `/omniroute:resume your-run-id --attach=R3 node --test report.test.mjs`. Put
+  `--reconciled` before `--attach` if needed. The ledger retains command digests.
+  A matching command restores the criterion without granting tool permission.
 - Use `--block=R2` for an open decision, and `--unblock=R2` only after it is resolved
   and authorized. Independent items can proceed. A denied operation cannot grant itself
   permission. For a typed checklist, `--amend=R2 Update the fixture | wrote=fixture.txt`
@@ -114,7 +143,9 @@ To use the built-in `/goal` instead, cancel or pause the checklist, launch with
 `--no-persistent-tasks`, then copy the goal from the card. Check the configured small model
 first. Its evaluator reads the transcript and can consume additional tokens. Its suggested
 limits are advisory. If evaluation fails, inspect the error and use checklist mode in
-a separate session. Clear a goal with `/goal clear`. Never activate both controllers together.
+a separate session. Clear a goal with `/goal clear`. The launcher rejects an explicit
+`/goal` prompt when the checklist is enabled. `--no-persistent-tasks` affects just this
+launch and keeps your saved preference.
 
 For rollback, turn off the preference, cancel outstanding runs and close the launched
 session. Start an ordinary launch with `--no-persistent-tasks`. There is no global plugin
@@ -133,9 +164,15 @@ The following checks use isolated fixtures. None requires a live model account.
 | Single controller and configuration                                                     | `launch/adapters/claude.mjs`                          | `tests/unit/cli/launch/adapters/claude.test.ts` checks launch plans including Windows paths. Native goal evaluation depends on Claude Code and its configured model.                          |
 | Settings, inactive and running states                                                   | `ClaudePersistentTasks.tsx` and `src/lib/claudeTasks` | `tests/unit/ui/ClaudePersistentTasks*.test.tsx` and the ClaudeToolCard fallback suite exercise the local API and dashboard.                                                                   |
 
-To repeat the smoke check from the checkout, supply the absolute executable path and the
+The SQLite scenarios in `tests/unit/cli/claude-tasks-evidence.test.ts` exercise later
+attempts, ordered edits and owner-only recovery. `tests/unit/cli/claude-tasks-activity.test.ts`
+checks the packaged hook, inbox retries and desktop holds. The second smoke test checks
+native reader handback and runs the built-in goal evaluator in another session.
+
+To repeat the smoke checks from the checkout, supply the absolute executable path and the
 plugin directory extracted from the npm package with its runtime dependencies installed.
 
 ```powershell
 node tests/integration/claude-persistent-tasks-smoke.mjs (Get-Command claude).Source "C:\Demo Space\node_modules\omniroute\bin\cli\claude-tasks"
+node --import tsx/esm tests/integration/claude-native-controls.ts (Get-Command claude).Source "C:\Demo Space\node_modules\omniroute\bin\cli\claude-tasks"
 ```

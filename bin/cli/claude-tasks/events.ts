@@ -1,11 +1,15 @@
 import { relative, resolve } from "node:path";
 import { z } from "zod";
+import { launchedReader } from "./nativeReturn.ts";
+import { checkResult } from "./checkResult.ts";
 import {
   checkScope,
   dependenciesMet,
   digest,
+  proofContext,
   reconcile,
   revision,
+  writeRevision,
   type Run,
   type Item,
 } from "./scope.ts";
@@ -34,13 +38,20 @@ export const hookSchema = z.object({
   task_subject: z.string().optional(),
   background_tasks: z.array(z.unknown()).optional(),
   prompt: z.string().optional(),
+  last_assistant_message: z.string().optional(),
 });
 export type Event = z.infer<typeof hookSchema>;
 export type Reply = {
   decision?: "block";
+  continue?: false;
   reason?: string;
   systemMessage?: string;
-  hookSpecificOutput?: { hookEventName: string; additionalContext: string };
+  hookSpecificOutput?: {
+    hookEventName: string;
+    additionalContext?: string;
+    permissionDecision?: "deny";
+    permissionDecisionReason?: string;
+  };
 };
 
 export function checkpoint(run: Run, reason: string, state: Run["state"] = "paused") {
@@ -53,7 +64,14 @@ export function openIds(run: Run) {
   return run.items.filter((i) => i.status !== "verified").map((i) => i.id);
 }
 function actionable(run: Run, i: Item) {
-  return i.status !== "verified" && i.status !== "blocked" && dependenciesMet(run, i);
+  return (
+    i.status !== "verified" &&
+    i.status !== "blocked" &&
+    i.blocker !== "check_incomplete" &&
+    i.blocker !== "check_unverified" &&
+    i.blocker !== "check_pending" &&
+    dependenciesMet(run, i)
+  );
 }
 
 function blocked(run: Run, item: Item | undefined, why: string) {
@@ -97,31 +115,6 @@ function target(run: Run, root: string, e: Event) {
   }
 }
 
-function passed(data: Record<string, unknown>) {
-  const code = data.exitCode ?? data.exit_code;
-  if (
-    (code !== undefined && code !== 0) ||
-    data.interrupted ||
-    data.backgroundTaskId ||
-    data.isError ||
-    data.error
-  )
-    return false;
-  const text = String(data.stdout ?? "") + "\n" + String(data.stderr ?? "");
-  if (
-    /\b(?:[1-9]\d* (?:failed|skipped|todo|pending|ignored)|(?:fail|skipped|todo) [1-9]\d*|no tests|no test files|fail(?!\s+0\b)|not ok)\b/i.test(
-      text
-    )
-  )
-    return false;
-  // Require a positive test count and a clean result, including Node TAP and cargo summaries.
-  return (
-    (/(?:^|\n)\s*(?:# |ℹ )?pass [1-9]\d*\b/m.test(text) && /\bfail 0\b/.test(text)) ||
-    (/\b[1-9]\d* passed\b/.test(text) &&
-      /\b(?:0 failed|Tests?\s+[1-9]\d* passed|test result: ok)\b/.test(text))
-  );
-}
-
 function denied(e: Event, response: Record<string, unknown>) {
   const failure =
     e.error ??
@@ -129,62 +122,138 @@ function denied(e: Event, response: Record<string, unknown>) {
   return (
     e.hook_event_name === "PermissionDenied" ||
     response.denied === true ||
-    /\b(?:denied|permission required|not authorized|not allowed|user rejected|declined|blocked by policy)\b/i.test(
-      failure
-    )
+    (!/^Exit code \d+\b/.test(failure) &&
+      /\b(?:denied|permission required|not authorized|not allowed|user rejected|declined|blocked by policy)\b/i.test(
+        failure.split("\n", 1)[0]
+      ))
   );
 }
 
+export function tracksTool(e: Event) {
+  return !["TaskUpdate", "TaskCreate", "TaskList", "TaskGet"].includes(e.tool_name ?? "");
+}
+
+function beginTool(run: Run, root: string, e: Event, id: string, item?: Item) {
+  if (!tracksTool(e)) return;
+  if (id in run.pending) return;
+  if (!item) {
+    run.pending[id] =
+      e.tool_name === "AskUserQuestion" ? "question" : e.tool_name === "Agent" ? "agent" : "";
+    return;
+  }
+  run.pending[id] = {
+    id: item.id,
+    revision: revision(root, item),
+    version: item.revision,
+    context: proofContext(run, item),
+    tool: e.tool_name,
+    expected:
+      e.tool_name === "Write" && typeof e.tool_input?.content === "string"
+        ? writeRevision(e.tool_input.content)
+        : undefined,
+  };
+  if (item.kind !== "test" || item.status === "blocked") return;
+  // Order by admission, not completion. An older receipt can close only its
+  // own pending slot, even across compaction or a parent/child handback.
+  item.attempt = id;
+  item.status = "pending";
+  item.blocker = "check_pending";
+  delete item.evidence;
+  if (reconcile(run, root)) delete run.reservation;
+}
+
+type Pending = Run["pending"][string] | undefined;
+
+function receiptId(run: Run, e: Event) {
+  const current = digest(JSON.stringify([run.session, e.agent_id, e.tool_use_id]));
+  const legacy = digest(JSON.stringify([run.generation, e.agent_id, e.tool_use_id]));
+  const id = legacy in run.pending ? legacy : current;
+  return run.seen.includes(id) || run.seen.includes(legacy) ? undefined : id;
+}
+
+// Cancellation stops continuation, but a matching tool can still hand back
+// its desktop hold. Never credit a late result to a cancelled checklist.
+export function cancelledHandback(run: Run, e: Event) {
+  if (e.hook_event_name === "SubagentStop" && e.agent_id) {
+    finishChild(run, digest(e.agent_id));
+    return true;
+  }
+  if (
+    !e.tool_use_id ||
+    !["PostToolUse", "PostToolUseFailure", "PermissionDenied"].includes(e.hook_event_name)
+  )
+    return false;
+  const id = receiptId(run, e);
+  if (!id || !(id in run.pending)) return false;
+  delete run.pending[id];
+  run.seen.push(id);
+  completeAgent(run, e, object(e.tool_response));
+  return true;
+}
+function completeAgent(run: Run, e: Event, data: Record<string, unknown>) {
+  if (e.tool_name === "Agent" && data.status === "completed" && typeof data.agentId === "string")
+    finishChild(run, digest(data.agentId));
+}
+
 function observe(run: Run, root: string, e: Event) {
-  if (!e.tool_use_id) return;
-  const id = digest(JSON.stringify([run.generation, e.agent_id, e.tool_use_id]));
-  if (run.seen.includes(id)) return;
   const item = target(run, root, e);
+  if (!e.tool_use_id) {
+    if (item) blocked(run, item, "outcome_unknown");
+    return;
+  }
+  const id = receiptId(run, e);
+  if (!id) return;
   if (e.hook_event_name === "PreToolUse") {
-    if (["TaskUpdate", "TaskCreate", "TaskList", "TaskGet"].includes(e.tool_name ?? "")) return;
-    if (!(id in run.pending))
-      run.pending[id] = item
-        ? { id: item.id, revision: revision(root, item), version: item.revision }
-        : "";
+    beginTool(run, root, e, id, item);
     return;
   }
   const info = run.pending[id];
   delete run.pending[id];
   run.seen.push(id);
-  const bound =
-    info && typeof info === "object" && item?.id === info.id && item.revision === info.version
-      ? item
-      : undefined;
-  const before = typeof info === "object" ? info.revision : undefined;
-  finishTool(run, root, e, id, info === undefined ? item : bound, before);
+  finishTool(run, root, e, id, info, item);
+  if (!Object.keys(run.pending).length && reconcile(run, root)) delete run.reservation;
 }
-function finishTool(
-  run: Run,
-  root: string,
-  e: Event,
-  id: string,
-  item: Item | undefined,
-  before: string | undefined
-) {
-  const data = object(e.tool_response);
+
+function restricted(run: Run, id: string, e: Event, data: Record<string, unknown>, started?: Item) {
   if (e.is_interrupt || data.interrupted) {
     record(run, id, e, "interrupted");
+    if (started && started.status !== "blocked") blocked(run, started, "interrupted");
     checkpoint(run, "interrupted");
-    return;
+    return true;
   }
   if (denied(e, data)) {
     record(run, id, e, "denied");
-    blocked(run, item, "permission_denied");
-    return;
+    run.denials = Math.min(Number.MAX_SAFE_INTEGER, run.denials + 1);
+    blocked(run, started, "permission_denied");
+    return true;
   }
-  if (e.tool_name === "Agent" && typeof data.agentId === "string" && data.status === "completed") {
-    finishChild(run, digest(data.agentId));
-  }
-  const failure =
+  return false;
+}
+function failed(e: Event, data: Record<string, unknown>) {
+  return (
     e.hook_event_name === "PostToolUseFailure" ||
     typeof e.tool_response === "string" ||
     Boolean(data.error) ||
-    data.isError === true;
+    data.isError === true
+  );
+}
+
+function finishTool(run: Run, root: string, e: Event, id: string, info: Pending, item?: Item) {
+  const data = object(e.tool_response);
+  const started = typeof info === "object" ? run.items.find((v) => v.id === info.id) : item;
+  if (restricted(run, id, e, data, started)) return;
+  if (info === "agent") launchedReader(run, e, data);
+  completeAgent(run, e, data);
+  if (started?.kind === "test" && typeof info === "object" && started.attempt !== id) {
+    record(run, id, e, "superseded");
+    return;
+  }
+  if (typeof info === "object" && (started !== item || info.tool !== e.tool_name)) {
+    if (started?.kind === "test") blocked(run, started, "outcome_unknown");
+    record(run, id, e, "mismatched");
+    return;
+  }
+  const failure = failed(e, data);
   if (failure && e.tool_name === "AskUserQuestion") {
     blocked(
       run,
@@ -192,13 +261,14 @@ function finishTool(
       "decision_required"
     );
   }
-  verifyResult(run, root, item, before, id, e, data, failure);
+  verifyResult(run, root, item, info, id, e, data, failure);
 }
+
 function verifyResult(
   run: Run,
   root: string,
   item: Item | undefined,
-  before: string | undefined,
+  info: Pending,
   id: string,
   e: Event,
   data: Record<string, unknown>,
@@ -206,46 +276,86 @@ function verifyResult(
 ) {
   const ref = item ? revision(root, item) : "";
   record(run, id, e, failure ? "failure" : "observed", ref);
-  if (!item || item.status === "blocked" || !dependenciesMet(run, item)) return;
-  if (
-    failure &&
-    (item.kind === "write" || (data.exitCode === undefined && data.exit_code === undefined))
-  ) {
+  if (!item || item.status === "blocked") return;
+  if (typeof info !== "object") {
     blocked(run, item, "outcome_unknown");
     return;
   }
-  if (item.status === "verified") return;
-  const ok = verifiedResult(root, item, data, before, ref, failure);
-  finishItem(run, item, ref, id, ok);
+  if (!checkScope(run, root)) {
+    blocked(run, item, "outcome_unknown");
+    checkpoint(run, "scope_changed");
+    return;
+  }
+  if (
+    info.version !== item.revision ||
+    info.context !== proofContext(run, item) ||
+    !dependenciesMet(run, item)
+  ) {
+    if (item.kind === "write") blocked(run, item, "outcome_unknown");
+    else {
+      item.status = "stale";
+      delete item.blocker;
+      delete item.evidence;
+    }
+    return;
+  }
+  if (item.kind === "write") {
+    if (failure || !matchingWrite(root, item, data, info.revision, ref, info.expected)) {
+      blocked(run, item, "outcome_unknown");
+      return;
+    }
+  } else if (!matchingCheck(run, item, e, data, info.revision, ref, failure)) return;
+  finishItem(run, item, ref, id, info.revision);
 }
-function verifiedResult(
+
+function matchingWrite(
   root: string,
   item: Item,
   data: Record<string, unknown>,
-  before: string | undefined,
+  before: string,
+  ref: string,
+  expected?: string
+) {
+  return (
+    ref &&
+    before !== ref &&
+    (expected === undefined || expected === ref) &&
+    typeof data.filePath === "string" &&
+    resolve(root, data.filePath) === resolve(root, item.files[0])
+  );
+}
+
+function matchingCheck(
+  run: Run,
+  item: Item,
+  e: Event,
+  data: Record<string, unknown>,
+  before: string,
   ref: string,
   failure: boolean
 ) {
-  const matchingFile =
-    typeof data.filePath === "string" &&
-    resolve(root, data.filePath) === resolve(root, item.files[0]);
-  return Boolean(
-    !failure &&
-    ref &&
-    before !== undefined &&
-    (item.kind === "write" ? matchingFile && before !== ref : before === ref && passed(data))
-  );
-}
-function finishItem(run: Run, item: Item, ref: string, id: string, ok: boolean) {
-  if (!ok) {
-    delete item.evidence;
-    if (item.status !== "failed") delete run.reservation;
-    item.status = "failed";
-    item.blocker = "check_unverified";
-    return;
+  const result = checkResult(String(e.tool_input?.command ?? "").trim(), data, failure, e.error);
+  if (result === "passed" && ref && before === ref) return true;
+  if (result === "execution_metadata_missing" || result === "outcome_unknown") {
+    blocked(run, item, result);
+    return false;
   }
+  delete item.evidence;
+  item.status = "failed";
+  item.blocker = result === "passed" ? "check_unverified" : result;
+  delete run.reservation;
+  return false;
+}
+
+function finishItem(run: Run, item: Item, ref: string, id: string, before: string) {
   delete item.blocker;
-  item.evidence = { kind: item.kind, revision: ref, ref: id };
+  item.evidence = {
+    kind: item.kind,
+    revision: ref,
+    ref: id,
+    context: proofContext(run, item),
+    before: item.kind === "write" ? before : undefined,
+  };
   item.status = "verified";
   run.lastVerified = item.id;
   delete run.reservation;
@@ -279,24 +389,46 @@ export function admission(run: Run, now: number) {
   return false;
 }
 
+function nextStep(run: Run, task?: Item) {
+  if (!task) return run.items.find((i) => actionable(run, i));
+  if (actionable(run, task)) return task;
+  const required = new Set(task.depends);
+  // Dependencies point to earlier items, so one reverse pass covers all ancestors.
+  for (const item of run.items.toReversed()) {
+    if (required.has(item.id) && item.status !== "verified")
+      for (const id of item.depends) required.add(id);
+  }
+  return run.items.find((item) => required.has(item.id) && actionable(run, item));
+}
+
+function keepOpen(task?: Item): Reply {
+  if (!task || task.status === "verified") return {};
+  // This veto does not reserve another turn or authorize pending work.
+  return {
+    decision: "block",
+    continue: false,
+    reason: task.id + " is still open. Wait for its evidence and prerequisites.",
+  };
+}
+
 function decide(run: Run, root: string, e: Event, now: number): Reply {
   const mapped = e.hook_event_name === "TaskCompleted";
   const task = mappedTask(e, run, mapped);
   if (mapped && !task) return {};
-  if (!ready(run, root, e, now, mapped)) return {};
-  if (task && !actionable(run, task)) return {};
-  const next = task ?? run.items.find((i) => actionable(run, i));
+  if (!ready(run, root, e, now, mapped)) return keepOpen(task);
+  if (task?.status === "verified") return {};
+  const next = nextStep(run, task);
   if (!next) {
-    checkpoint(run, "no_authorized_step", "blocked");
-    return {};
+    if (!mapped) checkpoint(run, "no_authorized_step", "blocked");
+    return keepOpen(task);
   }
-  if (!budget(run)) return {};
   const key = decisionKey(run, next);
   if (run.lastDecision === key || run.reservation) {
     if (!mapped && (e.stop_hook_active || ++run.unchanged >= run.limits.unchanged))
       checkpoint(run, "no_progress");
-    return {};
+    return keepOpen(task);
   }
+  if (!budget(run)) return keepOpen(task);
   run.lastMeter = run.receipts;
   run.lastDecision = key;
   run.reservation = key;
@@ -310,11 +442,11 @@ function ready(run: Run, root: string, e: Event, now: number, mapped: boolean) {
     checkpoint(run, "scope_changed");
     return false;
   }
-  if (reconcile(run, root)) delete run.reservation;
   if (run.children.length || e.background_tasks?.length || Object.keys(run.pending).length) {
     checkpoint(run, "pending_work", "waiting");
     return false;
   }
+  if (reconcile(run, root)) delete run.reservation;
   if (!openIds(run).length) {
     if (!mapped) checkpoint(run, "all_verified", "verified");
     return false;
@@ -358,15 +490,23 @@ function followUp(run: Run, next: Item): Reply {
   };
 }
 
+function registerChild(run: Run, child: string) {
+  if (run.children.includes(child) || run.finished.includes(child)) return;
+  run.children.push(child);
+  run.readers[child] ??= { prompt: run.prompt };
+}
+
 export function processEvent(run: Run, root: string, e: Event, now: number): Reply {
   const kind = e.hook_event_name;
   const child = e.agent_id ? digest(e.agent_id) : undefined;
   if (kind === "SubagentStart" && child) {
-    if (!run.children.includes(child) && !run.finished.includes(child)) run.children.push(child);
+    registerChild(run, child);
     return {};
   }
   if (child && !run.children.includes(child)) return {};
   if (kind === "SubagentStop" && child) {
+    const reader = run.readers[child];
+    if (reader && e.last_assistant_message) reader.result = digest(e.last_assistant_message);
     finishChild(run, child);
     return {};
   }
@@ -400,6 +540,7 @@ function stopReason(run: Run, e: Event) {
           : "provider_failure"
       );
   } else if (kind === "Interrupt" || kind === "SessionEnd" || kind === "PostModelSwitch") {
+    if (kind === "SessionEnd") run.attachmentRequired = true;
     checkpoint(
       run,
       kind === "Interrupt"

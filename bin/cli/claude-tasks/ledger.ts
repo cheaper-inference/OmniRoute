@@ -10,13 +10,16 @@ import {
 import { basename, isAbsolute, join, relative, sep } from "node:path";
 import { randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
+import { publishActivity, reconcileHold } from "./activity.ts";
 import { runSchema, digest, type Run } from "./scope.ts";
 
 export type Ledger = {
   run?: Run;
   session?: string;
+  actor?: string;
   project: string;
   root: string;
+  dir: string;
   healthy: boolean;
   dirty: boolean;
 };
@@ -111,6 +114,7 @@ export function transaction<T>(
       run,
       project,
       root,
+      dir,
       session: binding ? String(binding.session) : undefined,
       healthy: true,
       dirty: false,
@@ -123,7 +127,7 @@ export function transaction<T>(
         JSON.stringify(runSchema.parse(slot.run))
       );
     }
-    db.exec("COMMIT");
+    commit(db, slot, run, launch, now);
     if (slot.dirty) {
       try {
         const temp = join(folder, randomUUID() + ".tmp");
@@ -143,6 +147,21 @@ export function transaction<T>(
   } finally {
     db.close();
   }
+}
+
+function commit(db: DatabaseSync, slot: Ledger, run: Run | undefined, launch: string, now: number) {
+  if (run && slot.run !== run) reconcileHold(slot.dir, run);
+  if (slot.run && (slot.dirty || !launch)) reconcileHold(slot.dir, slot.run);
+  db.exec("COMMIT");
+  if (
+    slot.healthy &&
+    slot.run &&
+    (!launch ||
+      (slot.run.launch === launch &&
+        slot.run.session === slot.session &&
+        slot.run.owner === slot.actor))
+  )
+    publishActivity(slot.dir, slot.run, now);
 }
 
 function totals(run: Run | undefined) {

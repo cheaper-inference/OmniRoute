@@ -1351,7 +1351,7 @@
   "launch": {
     "persistentTasks": "Load the local checklist plugin for this Claude Code launch",
     "noPersistentTasks": "Skip the checklist plugin for this launch",
-    "taskControl": "Offline Claude Code control (status, result, pause:RUN_ID or cancel:RUN_ID)",
+    "taskControl": "Offline Claude Code control (status, result, pause:RUN_ID, cancel:RUN_ID or reconciled:RUN_ID)",
     "description": "Launch an AI coding tool pointed at OmniRoute: omniroute launch <tool> (Claude Code when no tool is named)",
     "token": "Token the Claude client should send (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute is not reachable at {port}. Start it with 'omniroute serve'.",
