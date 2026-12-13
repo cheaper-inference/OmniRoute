@@ -1407,7 +1407,7 @@ Yaradıcı adları və başlıqları onlara məxsusdur. Bəziləri OmniRoute-un 
   <tr><td nowrap><b>İşləmə mühiti</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x üçün 22.22.2-dən başlayaraq və 24.x-dən 26.x-ə qədər). Bun 1.4.2 yalnız bir neçə qurma skriptini işə salmaq və ən yaxşı cəhd əsasında uyğunluq yolu üçün sabitlənib; dəstəklənən işləmə mühiti deyil</td></tr>
   <tr><td nowrap><b>Dil</b></td><td>Tətbiq və axın mühərriki üçün TypeScript 6 (<code>src/</code> və <code>open-sse/</code>); <code>bin/</code> kataloqundakı <code>omniroute</code> CLI-ı ES-modul JavaScript-dir</td></tr>
   <tr><td nowrap><b>Freymvork</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, vendora daxil edilmiş Keak CI UI Kit (<code>packages/ui-kit</code>) ilə</td></tr>
-  <tr><td nowrap><b>Verilənlər bazası</b></td><td>better-sqlite3 vasitəsilə WAL jurnallaşdırması ilə SQLite, sürücü üçün ehtiyat zənciri ilə — <code>src/lib/db/</code> daxilində 178 modul, 269 miqrasiya</td></tr>
+  <tr><td nowrap><b>Verilənlər bazası</b></td><td>better-sqlite3 vasitəsilə WAL jurnallaşdırması ilə SQLite, sürücü üçün ehtiyat zənciri ilə — <code>src/lib/db/</code> daxilində 178 modul, 271 miqrasiya</td></tr>
   <tr><td nowrap><b>Yaddaş</b></td><td>SQLite FTS5 tam mətn axtarışı + tiplənmiş köhnəlmə ilə int8-kvantlaşdırılmış vektor embeddinqləri; əlavə olaraq Qdrant</td></tr>
   <tr><td nowrap><b>Sxemlər</b></td><td>Zod 4 — API müqavilələri və MCP alətlərinin giriş/çıxışlarının yoxlanılması</td></tr>
   <tr><td nowrap><b>Protokollar</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 alət) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 müştəri uyğunluğu ilə</td></tr>
