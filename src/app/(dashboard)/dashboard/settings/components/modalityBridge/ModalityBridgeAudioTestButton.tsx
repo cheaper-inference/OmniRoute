@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/shared/components/Button";
+import { buildSilentWavBase64 } from "@/shared/utils/silentWav";
 
 const SAMPLE_INPUT = {
   model: "modality-bridge/self-test",
@@ -15,7 +16,10 @@ const SAMPLE_INPUT = {
         {
           type: "input_audio",
           input_audio: {
-            data: "UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=",
+            // #22619: a 44-byte WAV with an empty data chunk (0.00 s) is rejected by
+            // strict STT providers ("Minimum audio length is 0.01 seconds"); the clip
+            // comes from the shared silent-WAV builder instead.
+            data: buildSilentWavBase64(),
             format: "wav",
           },
         },

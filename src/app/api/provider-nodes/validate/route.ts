@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
+import { buildSilentWavBytes } from "@/shared/utils/silentWav";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { getAuditRequestContext, logAuditEvent } from "@/lib/compliance/index";
 import { validateClaudeCodeCompatibleProvider } from "@/lib/providers/validation";
@@ -119,18 +120,13 @@ function getAudioTranscriptionErrorMessage(status: number) {
   return `Audio transcription request failed (${status})`;
 }
 
-function buildTinyWavFile(): File {
-  return new File(
-    [
-      new Uint8Array([
-        0x52, 0x49, 0x46, 0x46, 0x24, 0x00, 0x00, 0x00, 0x57, 0x41, 0x56, 0x45, 0x66, 0x6d, 0x74,
-        0x20, 0x10, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x40, 0x1f, 0x00, 0x00, 0x80, 0x3e,
-        0x00, 0x00, 0x02, 0x00, 0x10, 0x00, 0x64, 0x61, 0x74, 0x61, 0x00, 0x00, 0x00, 0x00,
-      ]),
-    ],
-    "omniroute-validation.wav",
-    { type: "audio/wav" }
-  );
+export function buildTinyWavFile(): File {
+  // #22619: the old 44-byte clip had an empty data chunk (0.00 s); strict STT
+  // providers reject that with "Minimum audio length is 0.01 seconds". Shipped by
+  // the shared silent-WAV builder (200 ms of 16-bit mono 8 kHz silence).
+  return new File([buildSilentWavBytes()], "omniroute-validation.wav", {
+    type: "audio/wav",
+  });
 }
 
 function buildProbeHeaders(apiKey?: string, anthropic = false): Record<string, string> {
