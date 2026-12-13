@@ -35,9 +35,12 @@ export function buildCommandCodeCliHeaders(
   apiKey: string,
   sessionId: string
 ): Record<string, string> {
+  const cleanKey = String(apiKey || "")
+    .trim()
+    .replace(/^Bearer\s+/i, "");
   return {
     "Content-Type": "application/json",
-    Authorization: `Bearer ${apiKey}`,
+    Authorization: `Bearer ${cleanKey}`,
     "x-command-code-version": COMMAND_CODE_VERSION,
     "x-cli-environment": "production",
     "x-cli-surface": "cli",

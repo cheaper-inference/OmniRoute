@@ -204,6 +204,9 @@ export async function validateOpenAILikeProvider({
 }
 
 export async function validateCommandCodeProvider({ apiKey, providerSpecificData = {} }: any) {
+  const cleanKey = String(apiKey || "")
+    .trim()
+    .replace(/^Bearer\s+/i, "");
   const entry = getRegistryEntry("command-code");
   const baseUrl = normalizeBaseUrl(entry?.baseUrl || "https://api.commandcode.ai");
   const chatPath = entry?.chatPath || "/provider/v1/chat/completions";
@@ -218,7 +221,7 @@ export async function validateCommandCodeProvider({ apiKey, providerSpecificData
     providerSpecificData,
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
+      Authorization: `Bearer ${cleanKey}`,
       Accept: "text/event-stream",
       ...(isCommandCodeZdrEnabled(providerSpecificData) ? { [COMMAND_CODE_ZDR_HEADER]: "1" } : {}),
     },
@@ -238,7 +241,7 @@ export async function validateCommandCodeProvider({ apiKey, providerSpecificData
   // because API access is restricted to Provider tier. Fallback to probing /alpha/generate.
   try {
     const alphaUrl = `${baseUrl}/alpha/generate`;
-    const alphaHeaders = buildCommandCodeCliHeaders(apiKey, randomUUID());
+    const alphaHeaders = buildCommandCodeCliHeaders(cleanKey, randomUUID());
     applyCustomUserAgent(alphaHeaders, providerSpecificData);
     applyCommandCodeZdrHeader(alphaHeaders, providerSpecificData);
 
