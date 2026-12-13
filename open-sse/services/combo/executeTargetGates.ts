@@ -384,7 +384,8 @@ export async function evaluateExecuteTargetGates(opts: {
         const hasAlternative =
           comboModels.length === 0 ||
           comboModels.some((entry) => {
-            const entryModel = typeof entry === "string" ? entry : entry?.model;
+            const entryModel =
+              typeof entry === "string" ? entry : (entry as { model?: string })?.model;
             if (!entryModel || entryModel === modelStr) return false;
             const parsed = parseModel(entryModel);
             if (!parsed?.provider || !parsed?.model) return true;
