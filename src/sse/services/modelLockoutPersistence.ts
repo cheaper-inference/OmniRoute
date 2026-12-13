@@ -16,8 +16,9 @@
  * are dropped at restore time. A crash can lose at most one interval's worth
  * of state; everything older restores.
  *
- * Kill-switch: OMNIROUTE_PERSIST_MODEL_LOCKOUTS=0 disables both the periodic
- * snapshot and the boot restore (back to the pre-persistence behavior).
+ * Opt-in: off by default. Only OMNIROUTE_PERSIST_MODEL_LOCKOUTS=1 turns on the
+ * periodic snapshot and the boot restore; unset or any other value keeps the
+ * pre-persistence behavior, where a restart clears every model lockout.
  */
 import {
   loadModelLockoutStateSnapshot,
@@ -36,7 +37,7 @@ import { warn } from "../utils/logger";
 const SNAPSHOT_INTERVAL_MS = 60_000;
 
 function persistenceEnabled(): boolean {
-  return process.env.OMNIROUTE_PERSIST_MODEL_LOCKOUTS !== "0";
+  return process.env.OMNIROUTE_PERSIST_MODEL_LOCKOUTS === "1";
 }
 
 /**

@@ -16,7 +16,8 @@ const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omr-lockout-persist
 process.env.DATA_DIR = TEST_DATA_DIR;
 process.env.API_KEY_SECRET = "test-lockout-persist-secret";
 process.env.DISABLE_SQLITE_AUTO_BACKUP = "true";
-delete process.env.OMNIROUTE_PERSIST_MODEL_LOCKOUTS;
+// Persistence is opt-in (off unless =1); the suites below run with it on.
+process.env.OMNIROUTE_PERSIST_MODEL_LOCKOUTS = "1";
 
 const {
   lockModel,
@@ -409,22 +410,28 @@ test("restore ignores a corrupt or future-version stored payload instead of half
   db.prepare("DELETE FROM key_value WHERE namespace = 'resilience'").run();
 });
 
-test("kill-switch (OMNIROUTE_PERSIST_MODEL_LOCKOUTS=0) disables snapshot and restore", () => {
+test("persistence stays off unless OMNIROUTE_PERSIST_MODEL_LOCKOUTS=1", () => {
   clearAllModelLockouts();
   lockModel("openai", "conn-on", "gpt-on", REASON, ACTIVE_COOLDOWN_MS);
   assert.equal(saveModelLockoutSnapshotToDb(), true, "precondition: a snapshot exists");
   clearAllModelLockouts();
 
-  process.env.OMNIROUTE_PERSIST_MODEL_LOCKOUTS = "0";
-  try {
-    lockModel("openai", "conn-off", "gpt-off", REASON, ACTIVE_COOLDOWN_MS);
-    assert.equal(saveModelLockoutSnapshotToDb(), false, "no snapshot is written while off");
-    assert.equal(restoreModelLockoutsFromDb(), 0, "nothing is restored while off");
-    assert.equal(isModelLocked("openai", "conn-on", "gpt-on"), false);
-  } finally {
-    delete process.env.OMNIROUTE_PERSIST_MODEL_LOCKOUTS;
+  // Unset is the default: a restart clears every model lockout, as before persistence.
+  for (const value of [undefined, "", "0"]) {
+    const label = value === undefined ? "unset" : JSON.stringify(value);
+    if (value === undefined) delete process.env.OMNIROUTE_PERSIST_MODEL_LOCKOUTS;
+    else process.env.OMNIROUTE_PERSIST_MODEL_LOCKOUTS = value;
+    try {
+      lockModel("openai", "conn-off", "gpt-off", REASON, ACTIVE_COOLDOWN_MS);
+      assert.equal(saveModelLockoutSnapshotToDb(), false, `no snapshot is written (${label})`);
+      assert.equal(restoreModelLockoutsFromDb(), 0, `nothing is restored (${label})`);
+      assert.equal(isModelLocked("openai", "conn-on", "gpt-on"), false);
+      assert.equal(startModelLockoutSnapshotInterval(), false, `no snapshot timer (${label})`);
+    } finally {
+      process.env.OMNIROUTE_PERSIST_MODEL_LOCKOUTS = "1";
+    }
   }
-  assert.equal(restoreModelLockoutsFromDb(), 1, "back on: the stored snapshot restores again");
+  assert.equal(restoreModelLockoutsFromDb(), 1, "with =1 the stored snapshot restores again");
 });
 
 test("snapshot interval starts at most once", () => {
