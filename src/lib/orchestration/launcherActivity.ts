@@ -18,11 +18,14 @@ import { writePrivateFileAtomic } from "../../../bin/cli/private-file.mjs";
 import {
   canAdvance,
   denialCount,
-  isOutstanding,
   launcherActivitySchema,
   ownerSchema,
   type LauncherActivity,
 } from "../../shared/orchestration/activity.ts";
+import {
+  MAX_ACTIVITY_EVENTS,
+  prependActivity,
+} from "../../shared/orchestration/activityRetention.ts";
 
 const MAX_RECORD_BYTES = 512 * 1024;
 const documentSchema = z
@@ -30,7 +33,7 @@ const documentSchema = z
     version: z.literal(1),
     owner: ownerSchema,
     generation: z.number().int().positive().safe().optional(),
-    events: z.array(launcherActivitySchema).max(256),
+    events: z.array(launcherActivitySchema).max(MAX_ACTIVITY_EVENTS),
   })
   .strict();
 
@@ -153,12 +156,7 @@ export function publishLauncherActivity(dataDir: string, owner: string, input: u
     if (prior && prior.scheduled !== next.scheduled) throw new Error("Conflicting activity source");
     if (prior && !canAdvance(prior, next)) return;
     mergeDenials(prior, next);
-    const updated = [next, ...events.filter((row) => row.runId !== next.runId)];
-    if (updated.length > 256) {
-      const index = updated.findLastIndex((row) => !isOutstanding(row));
-      if (index < 1) throw new Error("Activity inbox is full");
-      updated.splice(index, 1);
-    }
+    const updated = prependActivity(events, next);
     const serialized = JSON.stringify(
       documentSchema.parse({ version: 1, owner, generation: generation + 1, events: updated })
     );

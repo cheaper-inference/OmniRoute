@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { MAX_ACTIVITY_EVENTS } from "./activityRetention.ts";
+export { isOutstanding } from "./activityRetention.ts";
 
 export const statuses = [
   "queued",
@@ -88,11 +90,11 @@ export const activityResponseSchema = activityAudienceSchema
       .object({
         version: z.literal(1),
         generation: count.positive(),
-        count: count.max(256),
+        count: count.max(MAX_ACTIVITY_EVENTS),
       })
       .strict()
       .optional(),
-    events: z.array(launcherActivitySchema).max(256),
+    events: z.array(launcherActivitySchema).max(MAX_ACTIVITY_EVENTS),
   })
   .strict()
   .refine(
@@ -105,19 +107,6 @@ export const activityResponseSchema = activityAudienceSchema
         new Set(events.map((row) => row.runId)).size === snapshot.count)
   );
 export type ActivityResponse = z.infer<typeof activityResponseSchema>;
-
-export function isOutstanding(row: LauncherActivity & { archived?: boolean }) {
-  if (row.resolved || row.archived) return false;
-  if (row.review) return true;
-  return [
-    "queued",
-    "running",
-    "waiting_input",
-    "waiting_approval",
-    "blocked",
-    "cancel_requested",
-  ].includes(row.status);
-}
 
 export function canAdvance(previous: LauncherActivity, next: LauncherActivity) {
   if (previous.revision >= next.revision || previous.resolved) return false;

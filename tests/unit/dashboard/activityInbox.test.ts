@@ -3,11 +3,13 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { checklistRows, pausedReview, seedActivityInbox } from "../../fixtures/activityInbox.ts";
 import { A2ATaskManager } from "../../../src/lib/a2a/taskManager.ts";
 import { on } from "../../../src/lib/events/eventBus.ts";
 import {
   publishLauncherActivity,
   readLauncherActivity,
+  readLauncherSnapshot,
 } from "../../../src/lib/orchestration/launcherActivity.ts";
 import {
   activitySchema,
@@ -443,6 +445,48 @@ test("769 pending questions survive cumulative ingestion, history eviction and c
   );
   assert.ok(ended.items.length <= 768);
   assert.equal(ended.items.find((item) => item.runId === "pinned")?.pinned, true);
+});
+
+for (const paused of [1, 256]) {
+  test(`the launcher replaces only the oldest of ${paused} paused checklists`, (t) => {
+    const dir = mkdtempSync(join(tmpdir(), "launcher-paused-"));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const rows = checklistRows(paused);
+    seedActivityInbox(dir, owner, rows);
+    const next = { ...base, controller: "checklist", status: "waiting_input" };
+    publishLauncherActivity(dir, owner, next);
+    publishLauncherActivity(dir, owner, next);
+    const { generation, events } = readLauncherSnapshot(dir, owner);
+    assert.equal(generation, 257);
+    assert.equal(events[0].runId, next.runId);
+    assert.deepEqual(events.slice(1), rows.toSpliced(paused - 1, 1));
+    assert.deepEqual(readLauncherActivity(dir, other), []);
+  });
+}
+
+test("late polls preserve older questions and paused reviews after an overflow retry", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "launcher-poll-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const rows = [pausedReview, ...checklistRows(0).slice(1)];
+  seedActivityInbox(dir, owner, rows);
+  const before = readLauncherSnapshot(dir, owner);
+  const next = { ...base, controller: "checklist", status: "waiting_input" };
+  assert.throws(() => publishLauncherActivity(dir, owner, next), /inbox is full/);
+  assert.deepEqual(readLauncherSnapshot(dir, owner), before);
+  publishLauncherActivity(dir, owner, { ...rows[1], revision: 2, status: "completed" });
+  publishLauncherActivity(dir, owner, next);
+  const after = readLauncherSnapshot(dir, owner);
+  const poll = (snapshot: typeof before) =>
+    snapshot.events.map((row) => ({ ...row, source: "launcher" as const }));
+  const initial = applyActivities(blankInbox(owner), poll(before), before.generation);
+  const fresh = applyActivities(initial, poll(after), after.generation);
+  const late = applyActivities(fresh, poll(before), before.generation);
+  assert.equal(late.generation, 258);
+  assert.deepEqual(
+    new Set(late.items.filter(isOutstanding).map((item) => item.runId)),
+    new Set([next.runId, pausedReview.runId, ...rows.slice(2).map((row) => row.runId)])
+  );
+  assert.equal(late.items.find((item) => item.runId === rows[1].runId)?.archived, true);
 });
 
 test("the launcher refuses a 257th pending review and accepts its retry after a resolution", () => {
