@@ -57,6 +57,7 @@ import {
   notifyOnExpiredTransition,
   type ConnectionAuthFailureContext,
 } from "@/lib/webhooks/connectionAuthFailed";
+import { hasQuarantineMembership } from "./securityQuarantineStorage";
 
 import {
   withNullableMaxConcurrent,
@@ -707,6 +708,10 @@ export async function createProviderConnection(data: JsonRecord) {
       }
     }
     db.transaction(() => {
+      if (hasQuarantineMembership(db, existingId)) {
+        merged.isActive = false;
+        persistence.isActive = false;
+      }
       if (promotedCodexIdentity) {
         reconcileCodexUsageHistory(db, {
           connectionId: existingId,
@@ -1174,6 +1179,7 @@ export async function updateProviderConnection(
 
     const existingCamel = toRecord(rowToCamel(existing));
     const merged = buildMergedConnectionUpdate(data, existingCamel, opts);
+    if (hasQuarantineMembership(db, id)) merged.isActive = false;
     const existingRecord = toRecord(existing);
 
     if (!canApplyCodexConnectionUpdate(id, merged, existingCamel, opts?.expectedCodexFence)) {

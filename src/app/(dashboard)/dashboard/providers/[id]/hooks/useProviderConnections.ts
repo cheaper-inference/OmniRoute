@@ -509,7 +509,26 @@ export function useProviderConnections(
         body: JSON.stringify({ isActive }),
       });
       if (res.ok) {
-        setConnections((prev: any[]) => prev.map((c) => (c.id === id ? { ...c, isActive } : c)));
+        const result = z
+          .object({ connection: z.object({ isActive: z.boolean() }) })
+          .safeParse(await res.json().catch(() => null));
+        if (result.success === false) {
+          notify.error(t("failedSaveConnectionRetry"));
+          return;
+        }
+        const appliedIsActive = result.data.connection.isActive;
+        setConnections((prev) =>
+          prev.map((c) => (c.id === id ? { ...c, isActive: appliedIsActive } : c))
+        );
+        if (appliedIsActive !== isActive) {
+          notify.warning(
+            providerText(
+              t,
+              "connectionActivationBlocked",
+              "Connection remains disabled because activation was blocked."
+            )
+          );
+        }
       }
     } catch (error) {
       console.log("Error updating connection status:", error);
@@ -957,6 +976,7 @@ export function useProviderConnections(
       const ids = Array.from(selectedIds);
       let updated = 0;
       let notFound = 0;
+      let blocked = 0;
       for (let i = 0; i < ids.length; i += MAX_BULK_IDS) {
         const chunk = ids.slice(i, i + MAX_BULK_IDS);
         const res = await fetch("/api/providers", {
@@ -975,11 +995,21 @@ export function useProviderConnections(
         const data = await res.json();
         updated += data.updated ?? 0;
         notFound += Array.isArray(data.notFound) ? data.notFound.length : 0;
+        blocked += Array.isArray(data.blocked) ? data.blocked.length : 0;
       }
 
       await fetchConnections();
 
-      if (updated === 0) {
+      if (blocked > 0) {
+        notify.warning(
+          providerText(
+            t,
+            "batchUpdateBlocked",
+            "{count} updated, {blocked} blocked, {missing} no longer exist.",
+            { count: updated, blocked, missing: notFound }
+          )
+        );
+      } else if (updated === 0) {
         notify.warning(t("batchUpdateNone"));
       } else if (notFound > 0) {
         notify.warning(t("batchUpdatePartial", { count: updated, skipped: notFound }));
