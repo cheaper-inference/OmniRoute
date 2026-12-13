@@ -2,36 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b302",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b302-7ee32f198c8c",
-    "candidateSha": "7ee32f198c8c5ace2530564f9adcc6bad2e2a41d",
-    "baseSha": "9e3e09f7b658f0db7805c71a6d951c171919ac72",
-    "treeSha": "d9b4a95f734b8ff708c7607a2eb6b87284e9374e",
-    "prs": [
-      {
-        "n": 22783,
-        "head": "c647a094f355f85e95f215a09b8473d2fad8011b",
-        "title": "fix(reach-facts): skip stale optional metrics instead of freezing the whole snapshot",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-13T16:15:46Z"
-      },
-      {
-        "n": 22784,
-        "head": "a0e573b2943116b2dcb704903233a9674089359a",
-        "title": "fix(compression): keep tilde fences in tool results and accept step intensity in the eval CLI (KEA-10561)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-13T16:16:36Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-13T16:27:16.934Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "7ee32f198c8c5ace2530564f9adcc6bad2e2a41d",
+      "ref": "omni-queue/release-v3.8.56/b302-7ee32f198c8c",
+      "status": "green",
+      "startedAt": "2026-12-13T16:27:16.934Z",
+      "signatures": []
+    },
     {
       "baseSha": "9e3e09f7b658f0db7805c71a6d951c171919ac72",
       "ref": "omni-queue/release-v3.8.56/b301-9e3e09f7b658",
@@ -94,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-12T03:05:18.208Z",
       "signatures": []
-    },
-    {
-      "baseSha": "439a7a5dc2d1271a8f279c0b2c5a838e4411a2ae",
-      "ref": "omni-queue/release-v3.8.56/b292-439a7a5dc2d1",
-      "status": "green",
-      "startedAt": "2026-12-12T02:14:34.646Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -109,42 +81,13 @@
   "counters": {
     "batchSeq": 302,
     "ciRuns": 178,
-    "landedPrs": 327,
-    "landedBatches": 164,
+    "landedPrs": 329,
+    "landedBatches": 165,
     "redBatches": 18,
     "bisections": 3,
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-09T16:54:34.958Z",
-      "type": "batch-started",
-      "batchId": "b130",
-      "prs": [
-        21086,
-        22290
-      ],
-      "sha": "aa065384297c4ea83daf72dbe5e2c42a5676f982",
-      "detail": "2 PR(s) on 648457c0b33a; window 9",
-      "labeledAt": {
-        "21086": "2026-12-09T16:45:33Z",
-        "22290": "2026-12-09T16:45:39Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48354727304"
-    },
-    {
-      "at": "2026-12-09T17:16:52.078Z",
-      "type": "checks-green",
-      "batchId": "b130",
-      "prs": [
-        21086,
-        22290
-      ],
-      "sha": "aa065384297c4ea83daf72dbe5e2c42a5676f982",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48359597572"
-    },
     {
       "at": "2026-12-09T17:17:13.772Z",
       "type": "land-blessed",
@@ -2851,9 +2794,32 @@
       ],
       "sha": "7ee32f198c8c5ace2530564f9adcc6bad2e2a41d",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49136636983"
+    },
+    {
+      "at": "2026-12-13T16:51:33.561Z",
+      "type": "land-blessed",
+      "batchId": "b302",
+      "prs": [
+        22783,
+        22784
+      ],
+      "sha": "7ee32f198c8c5ace2530564f9adcc6bad2e2a41d",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49136636983"
+    },
+    {
+      "at": "2026-12-13T16:51:35.718Z",
+      "type": "landed",
+      "batchId": "b302",
+      "prs": [
+        22783,
+        22784
+      ],
+      "sha": "7ee32f198c8c5ace2530564f9adcc6bad2e2a41d",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49136636983"
     }
   ],
-  "updatedAt": "2026-12-13T16:51:31.134Z",
+  "updatedAt": "2026-12-13T16:51:49.538Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2863,10 +2829,5 @@
     "culpritNamed": 1,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-13T16:47:32.527Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-13T16:51:31.134Z"
   }
 }
