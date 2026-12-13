@@ -1,0 +1,1 @@
+- **fix(api):** a key budget now enforces each of its daily, weekly and monthly limits over that limit's own period; before, only the limit matching `resetInterval` was checked, so a monthly limit saved with the default `daily` interval never blocked a request, and cost-history cleanup now keeps the rows those limits still sum

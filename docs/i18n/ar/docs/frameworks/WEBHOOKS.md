@@ -4,53 +4,44 @@
 
 ---
 
-> **المصدر الموثوق:** `src/lib/webhookDispatcher.ts`، `src/lib/db/webhooks.ts`، `src/app/api/webhooks/`
-> **آخر تحديث:** 2026-06-28 — v3.8.40
+> **مصدر الحقيقة:** `src/lib/webhookDispatcher.ts`، `src/lib/db/webhooks.ts`، `src/app/api/webhooks/`
 
-يمكن لـ OmniRoute إرسال خطافات ويب HTTP عند وقوع أحداث على المنصة. استخدمها للتكامل مع
-Slack أو PagerDuty أو Datadog أو خدمات التنبيه الداخلية أو أي مستقبِل HTTP.
+يمكن لـ OmniRoute إطلاق خطافات الويب HTTP على أحداث النظام الأساسي. استخدمها للتكامل مع Slack أو PagerDuty أو Datadog أو خدمات التنبيه الداخلية أو أي جهاز استقبال HTTP.
 
-يوقّع المرسِل كل عملية تسليم باستخدام HMAC-SHA256، ويعيد المحاولة عند حدوث
-أعطال مؤقتة، ويتتبع سلامة التسليم لكل خطاف ويب، ويعطّل تلقائيًا نقاط النهاية التي
-يستمر فشلها.
+يقوم المرسل بتوقيع كل عملية تسليم باستخدام HMAC-SHA256، وإعادة المحاولة في حالات الفشل العابر، وتتبع صحة التسليم لكل خطاف ويب، وتعطيل نقاط النهاية التي تستمر في الفشل تلقائيًا.
 
 ## الأحداث المدعومة
 
-يمثّل النوع `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`، ويستخدمه `src/lib/webhookDispatcher.ts`) حاليًا أربعة أحداث بالضبط:
+يحدد النوع `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) الأحداث المدعومة:
 
-| الحدث               | وقت الإطلاق                                               |
-| ------------------- | --------------------------------------------------------- |
-| `request.completed` | عند اكتمال طلب وكيل بنجاح                                 |
-| `request.failed`    | عند فشل طلب وكيل بعد استنفاد جميع محاولات الإعادة/البدائل |
-| `quota.exceeded`    | عند تجاوز مفتاح API حدًا للميزانية/الحصة                  |
-| `test.ping`         | حدث اصطناعي تستخدمه نقطة نهاية الاختبار                   |
+| حدث                       | حرائق عندما                                                                                                               |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `request.completed`       | اكتمل طلب الوكيل بنجاح                                                                                                    |
+| `request.failed`          | فشل طلب الوكيل بعد كل retries/fallback                                                                                    |
+| `quota.exceeded`          | يتجاوز مفتاح API عتبة budget/quota                                                                                        |
+| `proxy.set_aside`         | يتم استبعاد عضو تجمع الوكيل بعد الرفض المتكرر (الانتقال فقط)                                                              |
+| `proxy.pool.exhausted`    | يتم وضع كل عضو في نطاق تجمع الوكيل جانبًا                                                                                 |
+| `provider.reset_redeemed` | تم استرداد عمليات إعادة التعيين المصرفية التي يتم تطبيقها تلقائيًا برصيد إعادة تعيين أو إعادة تعيين جلسة Claude الأسبوعية |
+| `provider.exhausted`      | يتم تبريد كل حساب خاص بمزود الخدمة (مرة واحدة على الأكثر لكل مزود كل 10 دقائق)                                            |
+| `token.refresh_failed`    | فشل تحديث الرمز المميز OAuth لاتصال الموفر (يتطلب الاشتراك الصريح)                                                        |
+| `test.ping`               | الحدث الاصطناعي الذي تستخدمه نقطة نهاية الاختبار                                                                          |
 
-تقبل الاشتراكات القيمة الحرفية `"*"` لتلقّي كل حدث. تُتجاهل أسماء الأحداث
-غير المعروفة في `events` أثناء الإرسال.
+تقبل الاشتراكات `"*"` للأحداث القياسية. قم بإضافة `"token.refresh_failed"` بشكل صريح لتلقي تنبيهات تحديث OAuth ، بما في ذلك عند الاشتراك في `"*"`. تحمل تنبيهات التحديث الموفر واتصال ID وتصنيف `refresh_failed` الثابت. يتم استبعاد بيانات الاعتماد وتفاصيل الأخطاء الأولية.
 
-> ملاحظة: واجهة API الخاصة بالمرسِل موصولة، لكن مواضع الاستدعاء الإنتاجية لبعض
-> الأحداث غير التابعة لـ `test.ping` لا تزال قيد الإضافة. تحقّق من `grep dispatchEvent` لمعرفة
-> المسارات التي تستدعي المرسِل حاليًا في إصدارك.
+> ملاحظة: المرسل API سلكي، لكن مواقع استدعاء الإنتاج لبعض الأحداث التي لا تتعلق بـ `test.ping` ما زالت تعمل. تحقق من `grep dispatchEvent` لمعرفة المسارات التي تستدعي المرسل حاليًا في إصدارك.
 
-## البنية
+## بنيان
 
 ```
-المستدعي (معالج، خدمة، مراقب)
-  dispatchEvent(event, data)            [src/lib/webhookDispatcher.ts]
-    -> getEnabledWebhooks()             [src/lib/db/webhooks.ts]
-    -> التصفية حسب webhook.events
-    -> لكل تطابق (بالتوازي):
-       deliverWebhook(url, payload, secret)
-         إنشاء الحمولة { event, timestamp, data }
-         توقيع النص باستخدام HMAC-SHA256 (إذا كان السر موجودًا)
-         POST بمهلة 10 ثوانٍ
-         إعادة المحاولة حتى 3 مرات عند أخطاء 5xx / أخطاء الشبكة
-       recordWebhookDelivery(id, status, success)
-    -> disableWebhooksWithHighFailures(10)
+Caller (handler, service, monitor)
+  notifyWebhookEvent(event, data)       [src/lib/webhookDispatcher.ts]
+    -> enqueue matching enabled subscriptions in SQLite
+    -> worker claims due deliveries     [src/lib/webhooks/webhookQueue.ts]
+    -> POST with 10s timeout, signing custom payloads as configured
+    -> schedule retry or record final result and update failure count
 ```
 
-يتم الإرسال بنمط الإطلاق دون انتظار بالنسبة إلى المستدعي: تتجاهل `Promise.allSettled`
-الأخطاء الخاصة بكل خطاف ويب، بحيث لا يمكن لمستقبِل معطّل واحد حظر المستقبِلات الأخرى.
+يبدأ العامل بخادم Node.js ويستأنف عمليات التسليم المعلقة بعد إعادة التشغيل. يحمل كل تسليم في قائمة الانتظار نفس `X-Webhook-Id` في كافة المحاولات. يمكن أن تؤدي إعادة التشغيل بعد قبول المتلقي للطلب وقبل تسجيل SQLite إلى تكرار النتيجة. يمكن لأجهزة الاستقبال استخدام ID لإلغاء التكرار.
 
 ## توقيع HMAC
 
@@ -87,62 +78,53 @@ function verify(rawBody: string, signature: string, secret: string) {
 
 ## سياسة إعادة المحاولة والفشل
 
-`deliverWebhook(url, payload, secret, maxRetries = 3)`:
+تستخدم عمليات التسليم في قائمة الانتظار السياسة التالية:
 
-- مهلة قدرها 10 ثوانٍ لكل محاولة (`AbortController`).
-- تُعدّ استجابات HTTP ‏2xx نجاحًا.
-- تُعدّ استجابات HTTP ‏3xx/4xx حالة نهائية غير قابلة لإعادة المحاولة — ويُسجَّل التسليم
-  مع `success = res.ok`.
-- يُعاد إجراء المحاولة عند استجابات HTTP ‏5xx وأخطاء الشبكة، باستخدام تراجع أُسّي:
-  `2^attempt * 1000 ms` (1s، 2s، 4s).
-- بعد `maxRetries`، يُسجَّل التسليم على أنه فاشل.
-- يحدّث كل تسليم `last_triggered_at` و`last_status`، ويعيد تعيين
-  `failure_count` أو يزيده.
-- يستدعي الموزّع `disableWebhooksWithHighFailures(10)` بعد كل عملية توزيع،
-  لذلك يُعطَّل تلقائيًا أي webhook تكون فيه `failure_count >= 10`.
+- مهلة 10 ثوانٍ لكل محاولة (`AbortController`).
+- يعتبر HTTP 2xx ناجحًا.
+- تفشل HTTP 4xx والوجهات المحظورة دون إعادة المحاولة. يتم فحص عمليات إعادة التوجيه بواسطة حارس URL الصادر في كل قفزة.
+- تتم إعادة محاولة HTTP 5xx وأخطاء الشبكة مع التراجع الأسي: `2^attempt * 1000 ms` (1s، 2s، 4s).
+- وبعد أربع محاولات، يتم تسجيل التسليم كفشل.
+- يقوم كل تسليم بتحديث `last_triggered_at` و `last_status` وإما إعادة تعيين `failure_count` أو زيادته.
+- يتم تعطيل خطاف الويب مع `failure_count >= 10` تلقائيًا.
 
 ## قاعدة البيانات
 
-الجدول `webhooks` (الترحيل `011_webhooks.sql`):
+جدول `webhooks` (الهجرة `011_webhooks.sql`):
 
-| العمود              | النوع   | ملاحظات                                           |
+| عمود                | يكتب    | ملحوظات                                           |
 | ------------------- | ------- | ------------------------------------------------- |
 | `id`                | TEXT PK | UUID                                              |
-| `url`               | TEXT    | عنوان URL للوجهة                                  |
-| `events`            | TEXT    | مصفوفة JSON؛ القيمة الافتراضية `["*"]`            |
-| `secret`            | TEXT    | سر HMAC (يُنشأ تلقائيًا إذا لم يُحدَّد)           |
-| `enabled`           | INT     | 0/1؛ القيمة الافتراضية 1                          |
-| `description`       | TEXT    | تسمية وصفية اختيارية                              |
+| `url`               | TEXT    | الوجهة URL                                        |
+| `events`            | TEXT    | مصفوفة JSON ؛ `["*"]` الافتراضي                   |
+| `secret`            | TEXT    | سر HMAC (يتم إنشاؤه تلقائيًا إذا لم يتم تقديمه)   |
+| `enabled`           | INT     | 0/1; الإعدادات الافتراضية إلى 1                   |
+| `description`       | TEXT    | تسمية بشرية اختيارية                              |
 | `created_at`        | TEXT    | `datetime('now')`                                 |
-| `last_triggered_at` | TEXT    | يُحدَّث عند كل محاولة تسليم                       |
-| `last_status`       | INT     | حالة HTTP للمحاولة الأخيرة (0 = الشبكة)           |
-| `failure_count`     | INT     | يُعاد تعيينه إلى 0 عند النجاح، ويُزاد 1 عند الفشل |
+| `last_triggered_at` | TEXT    | يتم تحديثه في كل محاولة تسليم                     |
+| `last_status`       | INT     | حالة HTTP للمحاولة الأخيرة (0 شبكة = )            |
+| `failure_count`     | INT     | يتم إعادة التعيين إلى 0 عند النجاح، + 1 عند الفشل |
 
-يُحفَظ سجل التسليم في الجدول المخصص `webhook_deliveries`
-(الترحيل `069_webhook_deliveries.sql`، وتتم الكتابة عبر
-`src/lib/db/webhookDeliveries.ts::insertDelivery` عند كل محاولة)، بالإضافة
-إلى العدادات المجمّعة في صف `webhooks`. أُضيفت بيانات النوع الوصفية (Slack / Discord /
-Telegram / محوّلات الحمولات المخصصة) بواسطة `070_webhooks_kind_metadata.sql`.
+يتم الاحتفاظ بسجل التسليم في جدول `webhook_deliveries` المخصص (الترحيل `069_webhook_deliveries.sql`) عندما يصل التسليم إلى نتيجة نهائية، بالإضافة إلى العدادات المجمعة في صف `webhooks`. يقوم جدول `webhook_delivery_queue` بتخزين الحمولات المعلقة وعدد المحاولات وجداول إعادة المحاولة حتى الانتهاء. تمت إضافة بيانات تعريف النوع (Slack / Discord / Telegram / محولات الحمولة المخصصة) بواسطة `070_webhooks_kind_metadata.sql`.
 
-## واجهة REST API
+## REST API
 
-تتطلب جميع نقاط النهاية مصادقة الإدارة (`requireManagementAuth`).
+تتطلب كافة نقاط النهاية مصادقة الإدارة (`requireManagementAuth`).
 
-| نقطة النهاية                    | الطريقة | الوصف                                    |
-| ------------------------------- | ------- | ---------------------------------------- |
-| `/api/webhooks`                 | GET     | سرد webhooks (مع إخفاء الأسرار)          |
-| `/api/webhooks`                 | POST    | إنشاء webhook                            |
-| `/api/webhooks/[id]`            | GET     | تفاصيل webhook (السر الكامل)             |
-| `/api/webhooks/[id]`            | PUT     | تحديث الحقول                             |
-| `/api/webhooks/[id]`            | DELETE  | إزالة                                    |
-| `/api/webhooks/[id]/test`       | POST    | إرسال `test.ping` (من دون إعادة محاولات) |
-| `/api/webhooks/[id]/deliveries` | GET     | محاولات التسليم الأخيرة لـ webhook واحد  |
-| `/api/webhooks/validate-url`    | POST    | التحقق المسبق من عنوان URL (حماية SSRF)  |
+| نقطة النهاية                    | طريقة  | وصف                                          |
+| ------------------------------- | ------ | -------------------------------------------- |
+| `/api/webhooks`                 | GET    | قائمة خطافات الويب (الأسرار المقنعة)         |
+| `/api/webhooks`                 | POST   | إنشاء خطاف على الويب                         |
+| `/api/webhooks/[id]`            | GET    | تفاصيل Webhook (السرية الكاملة)              |
+| `/api/webhooks/[id]`            | PUT    | تحديث الحقول                                 |
+| `/api/webhooks/[id]`            | DELETE | يزيل                                         |
+| `/api/webhooks/[id]/test`       | POST   | إطلاق `test.ping` (بدون إعادة المحاولة)      |
+| `/api/webhooks/[id]/deliveries` | GET    | محاولات التسليم الأخيرة لخطاف واحد على الويب |
+| `/api/webhooks/validate-url`    | POST   | التحقق من URL قبل الرحلة (حارس SSRF )        |
 
-يخفي `GET /api/webhooks` السر بصيغة `<أول 10 أحرف>...` لتجنّب تسريبه
-في صفحات القوائم. استخدم طلب GET الخاص بـ `[id]` عندما تحتاج فعليًا إلى السر.
+يخفي `GET /api/webhooks` سر `<first 10 chars>...` لتجنب التسرب على صفحات القائمة. استخدم `[id]` GET عندما تحتاج إلى السر بالفعل.
 
-### إنشاء webhook
+### إنشاء خطاف على الويب
 
 ```bash
 curl -X POST http://localhost:20128/api/webhooks \
@@ -152,22 +134,20 @@ curl -X POST http://localhost:20128/api/webhooks \
     "url": "https://hooks.slack.com/services/...",
     "secret": "whsec_my_shared_secret",
     "events": ["quota.exceeded", "request.failed"],
-    "description": "تنبيهات Slack"
+    "description": "Slack alerts"
   }'
 ```
 
-إذا حُذف `secret`، ينشئ الخادم سرًا بصيغة `whsec_<hex>` ويعيده
-في الاستجابة.
+إذا تم حذف `secret` ، يقوم الخادم بإنشاء سر `whsec_<hex>` ويعيده في الاستجابة.
 
-### اختبار webhook
+### اختبار خطاف الويب
 
 ```bash
 curl -X POST http://localhost:20128/api/webhooks/<id>/test \
   -H "Cookie: auth_token=..."
 ```
 
-يعيد `{ delivered, status, error }`. لا تُجرى أي إعادة محاولة — وهذا مفيد
-للتحقق سريعًا من أن المستقبِل يقبل الحمولة والتوقيع.
+ترجع `{ delivered, status, error }`. لا توجد محاولات لإعادة المحاولة — مفيدة للتحقق بسرعة من قبول المتلقي للحمولة والتوقيع.
 
 ## لوحة التحكم
 

@@ -4,7 +4,7 @@
 
 ---
 
-> **Haqiqat manbai:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`** Oxirgi yangilangan:** 2026-06-28 — v3.8.40
+> **Haqiqat manbai:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`
 
 OmniRoute fikrlash rejimi modellari tomonidan ishlab chiqarilgan `reasoning_content` yordamchisini suratga oladi va yuqori oqim provayderi talab qilganda uni ko‘p burilishli so‘rovlarda shaffof tarzda takrorlaydi. Bu mijozning suhbatlari tarixida oldingi navbatning asosi yo'q bo'lganda, qattiq provayderlar ko'taradigan HTTP 400 xatolarini yo'q qiladi.
 
@@ -24,19 +24,21 @@ Ammo odatiy mijozlar (Cursor, Cline, Roo Code, OpenAI SDK) `reasoning_content` q
 Turn N (assistant generates):
   → response contains reasoning_content + tool_calls
   → if requiresReasoningReplay(provider, model): cacheReasoningFromAssistantMessage()
-      writes (memory + DB), keyed by every tool_call.id
+      writes (memory + DB), one entry per tool_call.id within the request scope
   → forward response to client (which may or may not retain reasoning)
 
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(toolCalls[0].id) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
 ```
 
 Suratga olish `open-sse/handlers/chatCore.ts` da (ikkita sayt, ikkita `cacheReasoningFromAssistantMessage` qo'ng'iroq saytida) sodir bo'ladi. Takrorlash sxemani majburlashdan keyin, lekin jo'natishdan oldin `open-sse/translator/index.ts` da sodir bo'ladi.
+
+Asbob qo'ng'iroqlari yozuvlari `buildToolCallCacheKey()` ostida saqlanadi, so'rov doirasi va asbob chaqiruvi identifikatori, shuning uchun boshqa API kaliti yoki sessiyasi tomonidan ishlatiladigan bir xil identifikator yozuvni tanlamaydi. Qo'llanish doirasi `buildReasoningCacheScope()` dan keladi: API kalit identifikatori va so'rovda mavjud bo'lganda sessiya kaliti. Shuning uchun `tool_call_id` ustuni va asboblar paneli ushbu yozuvlar uchun bu dayjestni ko'rsatadi.
 
 Yordamchining oddiy (asbobdan foydalanilmagan) burilishlari boshqacha kalitlanadi: `buildAssistantMessageCacheKey()` seans doirasini va shu burilishgacha normallashtirilgan OpenAI formatidagi transkriptni hazm qiladi, chunki DeepSeek `tools` mavjud bo‘lgandan keyin _har bir oldingi burilishning asoslanishini talab qiladi. Responses-API maqsadlari uchun (masalan, `opencode-go/deepseek-v4-flash`, `/responses` ga yo'naltirilgan) yuqori oqim tanasi `input` emas, `messages` ni olib yuradi, shuning uchun `translateRequest()` (`open-sse/translator/index.ts`) qayta qo'ng'iroq opsiyasi orqali hazm qilingan pivot transkripti haqida xabar beradi va suratga olish saytlari xuddi shu transkriptni hazm qiladi. Javoblarni takrorlash o'tish har bir manba formati uchun OpenAI pivotida ishlaydi, shuning uchun Anthropic Messages mijozlari (Claude → OpenAI → Responses) ham takrorlanadi.
 
@@ -175,6 +177,22 @@ Muse (`muse-code`) qo'ng'iroq qiluvchiga bog'langan noaniq fikrni (`encrypted_co
 - Barcha `muse-code` so'rovlari semantik-kesh o'qish va yozishni, shu jumladan oqimli yozishni chetlab o'tadi, shuning uchun keshlangan shaffof chiqim boshqa seans egasini ololmaydi.
 
 Regressiya himoyachilari: `tests/unit/muse-session-ownership.test.ts`, `tests/unit/muse-session-ownership-retention.test.ts`, `tests/unit/muse-empty-response-retry.test.ts` va `tests/unit/chatcore-semantic-cache.test.ts`.
+
+## Kesilgan oqimni keyingi maqsadda davom ettirish (qo‘shilish)
+
+Kombo mahsulot ishlab chiqarilishi bilanoq oqim maqsadini amalga oshiradi, shuning uchun keyinroq keladigan kesish muvaffaqiyatsizlik sifatida mijozga etib borish uchun ishlatiladi. Ro'yxatdan o'tgan kombinatsiyalar uchun kombinatsiyaning o'zi javobni keyingi maqsadda davom ettirishi mumkin. Bu yuqoridagi fikrlash keshidan (u hech qachon yozmaydi) va `open-sse/services/streamRecovery.ts`-da bir xil maqsadli tiklashdan alohida.
+
+- **Yoqish:** xususiyat bayrog'i `COMBO_STREAM_CHECKPOINT_ENABLED` (standart** o'chirilgan** ) va kombinatsiyalarda** o'z** config, `resumeStreamFromCheckpoint: true` plus bo'sh bo'lmagan `reasoningCheckpointProviders`. Sozlamalar → Combo standart sozlamalari hech qachon ikkalasini ham bermaydi.
+- **Qo'llash doirasi:** oddiy matnli tarixga ega (asboblar, asboblar natijalari yoki media), bog‘langan seans yoki mahkamlangan model, ketma-ket jo‘natish (hedjlash yo‘q, himoyalangan ustuvor maqsad yo‘q) va provayderi ro‘yxatga olingan keyingi maqsadli oqimli, bitta tanlovli Chatni yakunlash so‘rovi. Boshqa har qanday narsa bugungi xatti-harakatni saqlaydi. Javoblar, Xabarlar va Gemini mahalliy oqimlari tiklanmaydi.
+- **Tekshirish punkti:** oqim oqayotganda, har bir to'liq hodisa o'zgarmasdan uzatiladi va uning matni va oddiy mulohazalari xotirada saqlanadi (ko'pi bilan).** 64 KiB** , hech qachon tizimga kirmagan). Imzolangan, shifrlangan yoki yashirin mulohazalar nazorat punktining toʻliq emasligini koʻrsatadi va toʻliq boʻlmagan nazorat punkti hech qachon uzatilmaydi.
+- **Kesish:** shlyuzning `stream_error` ramkasi, transport xatosi yoki terminalsiz tugaydigan korpus. Kombo qayta ishga tushirish ishlaganmi yoki yo'qligini bilmaguncha, bu muvaffaqiyatsizlik ushlab turiladi. Asbobga qo'ng'iroq qilish, rad etish, bir nechta tanlovlar, qonuniy terminal, mijozning uzilishi yoki kombinatsiya tan olmaydigan har qanday ramka da'voni tugatadi: oqim tegmasdan davom etadi.
+- **O'zgartirish:** bir jo'natish, kombo oddiy darvozalari tan olgan keyingi sanab nishonga, umumiy urinish byudjeti bir uyasi yordamida va hech bir kombinat, oila yoki transport qayta urinish. U yetkazib berilgan matnni va asoslarni yetakchi tizim xabarida (hisob maʼlumotlari shaklidagi satrlar tahrirlangan) kotirovka qilingan ishonchsiz maʼlumotlarni va aniq maʼlumotlarni oladi.** langar** : yetkazib berilgan matnning oxirgi 64 ta kod nuqtasi. Agar matn yetkazilmagan bo'lsa, o'zgartirish oddiygina mulohazadan javob beradi.
+- **tikuv:** avval butun almashtirish o'qiladi (ko'pi bilan** 64 KiB** va** 30 s** kesimdan) va ma'lum terminalga ega bo'lishi kerak (`stop` yoki `length`), hech qanday asbob chaqiruvi va bitta tanlov. Matn yetkazilgandan so'ng, uning birinchi belgilari langarga to'liq teng bo'lishi kerak (Unicode yoki bo'shliq normalizatsiya qilinmagan); aks-sado bir marta olib tashlanadi. Keyin mijoz faqat langardan keyingi so'zlarni, u allaqachon o'qiyotgan oqimning identifikatoridagi (`id`, `model`, `created`), bitta terminal bo'lagini, agar u yuborgan bo'lsa, almashtirishning foydalanish treylerini va bitta `[DONE]` oladi. O'zgartirishning o'z fikri ilgari surilmaydi.
+- **Ishlamay qolganda:** sanab o'tilgan maqsad yo'q, yo'qolgan langar, muvaffaqiyatsiz yoki katta hajmdagi almashtirish yoki to'liq bo'lmagan nazorat punkti. Mijoz o'zida mavjud bo'lgan prefiksni saqlab qoladi va asl, allaqachon tozalangan nosozlikni oladi.
+- **Ustunlik:** agar bir xil maqsadli tiklash kesishni allaqachon hal qilgan bo'lsa, kombinatsiya hech qanday kesishni ko'rmaydi va hech narsa qilmaydi. Kesish uchun birlashma davom etishi mumkin, birlashmaning qayta tiklanishi bir xil maqsadli o'rta oqim davomidan (`STREAM_RECOVERY_MIDSTREAM_ENABLED`) ustunlikka ega bo'ladi: kombinatsiya yuqori oqim so'rovidan oldin olib tashlangan ichki tana maydoni bilan jo'natishni belgilaydi va yuqori oqim ishlov beruvchisi bu davomni o'tkazib yuboradi (har qanday chiqish ta'sir qilmasdan oldin qayta urinish).
+- **Buxgalteriya hisobi:** har bir haqiqiy urinish, shu jumladan mijoz uchun hech qanday natija bermaydigan almashtirish, oddiy bitta modelli yo'l orqali yuboriladi va kombinatsiyalangan so'rov sifatida qayd etiladi.
+
+Regressiya himoyachisi: `tests/unit/combo-stream-checkpoint.test.ts`.
 
 ## Shuningdek qarang
 

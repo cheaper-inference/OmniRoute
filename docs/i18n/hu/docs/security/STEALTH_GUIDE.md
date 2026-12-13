@@ -4,11 +4,9 @@
 
 ---
 
-> **Hiteles forrás:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **Legutóbbi frissítés:** 2026-09-02 — v3.8.51
-> **Célközönség:** Szolgáltatóspecifikus rejtőzködő integrációkat karbantartó mérnökök.
+> **Az igazság forrása:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`** Közönség:** Szolgáltató-specifikus lopakodó integrációkat fenntartó mérnökök.
 
-Az OmniRoute olyan szolgáltatókkal integrálódik, amelyek peremhálózatai aktívan ujjlenyomatozzák a nem hivatalos klienseket (TLS JA3/JA4, fejlécek sorrendje, JSON-törzs szerkezete, integritási tokenek). Ez az oldal az OmniRoute által biztosított rejtőzködési felületeket és azok megvalósítási helyét dokumentálja.
+OmniRoute integrálódik azokkal a szolgáltatókkal, amelyek élei aktívan ujjlenyomatot vesznek a nem hivatalos ügyfelekről (TLS JA3/JA4, fejlécek rendezése, JSON testforma, integritási tokenek). Ez az oldal a OmniRoute feltárt lopakodó felületeket és azok megvalósítási helyét dokumentálja.
 
 ## Jogi és etikai tájékoztató
 
@@ -75,103 +73,128 @@ változhat. Mielőtt egy upstream böngészővel való egyenértékűséget áll
 
 ---
 
-## Claude Code lopakodó csomag
+## Claude Code Stealth Bundle
 
-Amikor a `cliCompatMode` be van kapcsolva, az OmniRoute úgy alakítja át a kimenő Claude-kéréseket, hogy azok megkülönböztethetetlenek legyenek a `claude-cli` forgalmától. Három modul működik együtt:
+Amikor `cliCompatMode` be van kapcsolva, OmniRoute átformálja a kimenő Claude kéréseket, így azok megkülönböztethetetlenek `claude-cli` forgalomtól. Három modul működik együtt:
 
 ### `claudeCodeFingerprint.ts`
 
-Kiszámítja a számlázási fejlécbe ágyazott, 3 karakteres `cc_version` ujjlenyomatot:
+Kiszámítja a számlázási fejlécbe ágyazott 3 karakteres `cc_version` ujjlenyomatot:
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"` (beégetett érték; megegyezik a hivatalos klienssel)
-- Bemenetek: az első felhasználói üzenet szövegének 4., 7. és 20. indexű karaktere + a verziókarakterlánc
+- `FINGERPRINT_SALT = "59cf53e54c78"` (keménykódolt; megfelel a hivatalos kliensnek)
+- Bemenetek: karakterek az első felhasználói üzenet szövegének 4., 7., 20. indexénél + version string
 - Kimenet: 3 karakteres hexadecimális előtag
 
-### `claudeCodeCCH.ts` (kliensoldali tartalomkivonat)
+### `claudeCodeCCH.ts` (Client Content Hash)
 
-Szerveroldali integritás-ellenőrzés, amelyet a hivatalos Claude Code CLI a Bun/Zig segítségével számít ki. Az OmniRoute ezt az `xxhash-wasm` használatával valósítja meg újra:
+Szerveroldali integritás-ellenőrzés a hivatalos Claude kódban, CLI Bun/Zig. OmniRoute `xxhash-wasm` újraimplementációin keresztül számít ki:
 
-1. A törzs szerializálása `cch=00000;` helyőrzővel
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. Nullákkal 5 karakteresre feltöltött, kisbetűs hexadecimális érték
-4. A `cch=00000;` lecserélése a kiszámított tokenre
+1. A törzs sorba rendezése `cch=00000;` helyőrzővel
+2. Építse fel a hash nézetet két egyszerű szöveges helyettesítéssel, ebben a sorrendben (`hashView()`):
+   - A `/"model":"[^"]*"/g` minden egyezése `"model":""` — lesz, az egyezés az első `"` nél megáll, így a kihagyott idézőjellel (`"model":"a\"b"`) rendelkező érték csak addig az idézetig ürül ki, ahogyan az ügyfél is teszi
+   - `/"max_tokens":\d+,|,?"max_tokens":\d+/g` minden egyezése eltávolítva — csak numerikus értékeket, bármilyen mélységben
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. Nulla párnázott 5 karakteres kisbetűs hatszögletű
+5. Cserélje ki a `cch=00000;` a számított tokenre
 
-Konstansok:
+Állandók:
 
-- Seed: `0x6e52736ac806831e`
+- Seed: `0x4d659218e32a3268` (egyezik a 2.1.252 és 2.1.322 Claude kód visszacsatolási rögzítésével)
 - Minta: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-Egy Unicode **zéró szélességű összekötőt** (`U+200D`) szúr az „érzékeny” kliensnevek első karaktere után, hogy a felsőbb rétegbeli szűrők ne tudjanak rájuk grep-keresést végezni. Alapértelmezett szólista:
+Unicode-ot szúr be** nulla szélességű asztalos** (`U+200D`) az "érzékeny" kliensnevek első karaktere után, így az upstream szűrők nem tudják grep őket. Alapértelmezett szólista:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-Alkalmazási helyek: `system` blokkok, az összes `messages[].content`, valamint a `tools[].description` / `tools[].function.description`. Az üzemeltető a `setSensitiveWords()` segítségével felülbírálhatja.
+Alkalmazható: `system` blokkok, minden `messages[].content` és `tools[].description` / `tools[].function.description`. Kezelő felülírható `setSensitiveWords()` keresztül.
 
 ### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` szolgáltatók
 
-Olyan külső Anthropic-továbbítókhoz, amelyek csak „valódi Claude Code” forgalmat fogadnak el:
+Harmadik féltől származó Anthropic relék esetében, amelyek csak "valódi Claude -kód" forgalmat fogadnak el:
 
 - `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
 - `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
 - `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
-- Az `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` alapértelmezés szerint
-- A kapcsolatonkénti „Enable redact-thinking beta” kapcsoló hozzáadja a `redact-thinking-2026-02-12` értéket, amikor egy CC Compatible felsőbb rétegbeli szolgáltató kifejezetten kitakart gondolkodási adatfolyamokat igényel
-- A kapcsolatonkénti „Enable summarized thinking display” kapcsoló eltárolja a `providerSpecificData.requestDefaults.summarizeThinking` értéket, és hozzáadja a `display: "summarized"` beállítást azokhoz a CC Compatible gondolkodási kérésekhez, amelyek még nem adtak meg megjelenítési módot
+- `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` alapértelmezés szerint
+- A kapcsolatonkénti "Redact-thinking béta engedélyezése" kapcsoló hozzáadja `redact-thinking-2026-02-12` ha egy CC kompatibilis upstream kifejezetten redaktált gondolkodási folyamokat igényel
+- A kapcsolatonkénti "Összefoglalt gondolkodás megjelenítésének engedélyezése" kapcsoló tárolja `providerSpecificData.requestDefaults.summarizeThinking`, és hozzáadja `display: "summarized"` CC Kompatibilis gondolkodási kérések, amelyek még nem állítottak be megjelenítési módot
 - `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (Opus/Sonnet 4.x család)
-- Alapértelmezett útvonal: `/v1/messages?beta=true`
+- Alapértelmezett elérési út: `/v1/messages?beta=true`
 
-Ugyanezen csomag kapcsolódó moduljai:
+Testvér modulok ugyanabban a csomagban:
 
-- `claudeCodeConstraints.ts` — hőmérséklet- és gyorsítótár-vezérlési szabályok
-- `claudeCodeToolRemapper.ts` — eszköznevek leképezése
-- `claudeCodeExtraRemap.ts` — a hasznos adat további normalizálása
+- `claudeCodeConstraints.ts` — hőmérséklet + gyorsítótár-vezérlési szabályok
+- `claudeCodeToolRemapper.ts` — eszköznév újraleképezés
+- `claudeCodeExtraRemap.ts` — extra hasznos teher normalizálás
 
 ---
 
-## Antigravity lopakodó mód
+## Antigravity Stealth
 
-Az Antigravity-kérések bájtról bájtra megőrzik a hívó szövegét. Az OmniRoute nem szúr zéró szélességű karaktereket a promptokba, és nem nevez át vagy injektál eszközöket egy IDE-kliens utánzásához.
+Antigravity kérések byte-on-byte megőrzik a hívó szövegét. OmniRoute nem szúr be nulla szélességű karaktereket a promptokba vagy rename/inject eszközökbe, hogy utánozza a IDE klienst.
 
 ### `antigravityHeaderScrub.ts`
 
-Továbbítás előtt eltávolítja a Stainless SDK jelölőit (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`).
+Rozsdamentes SDK jelölők (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) csíkozása a továbbítás előtt.
 
-### ⚠️ Kockázat: `ANTIGRAVITY_CREDITS=always` (fióktiltási gócpont)
+### ⚠️ kockázat: `ANTIGRAVITY_CREDITS=always` (számlatiltás hot spot)
 
-Az `ANTIGRAVITY_CREDITS=always` (amelyet az `open-sse/executors/antigravity.ts` használ fel) **minden** kérést az Antigravity AI Credit Overages szolgáltatáson (fizetős Google-krediteken) keresztül irányít, ahelyett, hogy a Google ingyenes csomagjának kvótája korlátozná a használatot. Ez funkcióként van dokumentálva, de **ez az általunk látott szolgáltatásifeltétel-sértési jelentések messze leggyakoribb oka** — több Google Ultra-fiókot is letiltottak `403 / "service disabled for ToS violation" / insufficient_quota` hibával, miután néhány órán át `=always` beállítással futottak.
+`ANTIGRAVITY_CREDITS=always` ( `open-sse/executors/antigravity.ts` által fogyasztott) útvonalak** minden** kérjen Antigravity AI Credit Overages (fizetett Google kredit) segítségével ahelyett, hogy Google szabadszintű kvótakapuját hagyná. Ez jellemzőként van dokumentálva, de így van** az egyetlen leggyakoribb Általános Szerződési Feltételek megsértéséről szóló jelentés, amelyet látunk** — több Google Ultra fiókot letiltottak `403 / "service disabled for ToS violation" / insufficient_quota` segítségével, miután néhány órán keresztül futottak `=always`.
 
-A felsőbb rétegbeli szabályérvényesítés **a Google oldalán** történik, ezt az OmniRoute nem tudja megakadályozni. A környezeti változó neve és a meglévő dokumentáció azt a benyomást kelti, hogy biztonságosan bekapcsolható; ez nem így van.
+Az upstream végrehajtás be van kapcsolva**Google oldalán** , semmi sem akadályozhatja meg OmniRoute. Az env var név és a meglévő dokumentumok úgy hangzik, mint egy biztonságos gomb, amellyel meg lehet fordítani; nem az.
 
-**Miért vált ez ki agresszívebb visszaélés-észlelést, mint a kizárólag ingyenes csomagra korlátozott használat:**
+**Miért vezeti fel ez agresszívebben a visszaélések felderítését, mint a csak szabadszintű használat:**
 
-- Az egyetlen Google-fiókon keresztüli tartós, automatizált költést másként jelölik meg, mint amikor az ingyenes csomag eléri a kvótát, majd leáll.
-- A kredittúllépéseknek nincs sebességkorlátjuk, ezért egy hibásan konfigurált kliens percek alatt több száz USD-t költhet el, és API-kulcs-viszonteladásnak vagy botforgalomnak tűnhet.
-- Ha több OmniRoute-felhasználó párhuzamosan, ugyanarról a külső IP-címről használ túllépési krediteket, az tovább erősíti a jelzést.
+- Az egyetlen Google -fiókra fordított tartós automatizált költés másképp jelenik meg, mint a szabadszintű találati kvóta és leállás.
+- A hiteltúllépéseknek nincs kamatplafonja, így a rosszul konfigurált kliens percek alatt több száz USD égethet el, és API-kulcsos viszonteladásnak vagy botforgalomnak tűnhet.
+- Több OmniRoute felhasználó, akik párhuzamosan ütik el a túllépési kreditet ugyanarról a külső IP ről, fokozza a jelet.
 
-**Javasolt eljárás:**
+**Javasolt testtartás:**
 
-1. Tartsa meg az alapértelmezett `ANTIGRAVITY_CREDITS=off` beállítást, kivéve, ha az üzemeltető kifejezetten elfogadja a fizetős kreditekkel és a fiókkal szembeni intézkedésekkel járó kockázatot. A `retry` először elküldi a normál kérést, és egy megfelelő, kvótához kapcsolódó 429-es válasz után legfeljebb egyszer injektál krediteket; az `always` már az első kérésbe injektálja a krediteket.
-2. **Ossza el a terhelést a szolgáltatók között az Auto-Combo segítségével** (`model: "auto"` vagy `kr/glm/etc`-combo), ahelyett, hogy egyetlen Antigravity-fiókot terhelne túl.
-3. **Állítson be kapcsolatonkénti RPM-korlátokat** az Antigravity szolgáltató szerkesztési oldalán (Dashboard → Providers → Antigravity → kapcsolat → sebességkorlát). Tartós használat esetén a 30–60 RPM védhető felső határ.
-4. **Használjon stabil, az üzemeltető által felügyelt felsőbb rétegbeli hálózatot**, és kerülje egyetlen fiók megosztását egymástól független felhasználók vagy munkaterhelések között.
-5. **Letiltás esetén**: nyújtson be fellebbezést a `support.google.com` → „Restore Workspace/Account access” oldalon, és mellékelje a Google által küldött pontos `quota_exceeded` / `service disabled` választörzset. A helyreállítás nem garantált.
+1. Tartsa meg az alapértelmezett `ANTIGRAVITY_CREDITS=off` kivéve, ha az üzemeltető kifejezetten vállalja a kifizetett hitel és a számlavégrehajtás kockázatát. `retry` először a normál kérést küldi el, és a krediteket legfeljebb egyszer szúrja be a 429-es jogosult kvóta után; `always` az első kérésre beszúrja a krediteket.
+2. **Terhelés megosztása a szolgáltatók között az Auto-Combo segítségével** (`model: "auto"` vagy `kr/glm/etc` -combo) ahelyett, hogy egyetlen Antigravity fiókot telítenének.
+3. **Állítsa be a csatlakozásonkénti RPM határértékeket** a Antigravity szolgáltató szerkesztő oldalán (Dashboard → Providers → Antigravity → connection → rate limit). A 30–60 RPM egy védhető felső határ a tartós használathoz.
+4. **Használjon stabil, kezelő által vezérelt upstream hálózatot** és ne ossza meg egy fiókot független felhasználókkal vagy munkaterhelésekkel.
+5. **Ha betiltják** : fellebbezés `support.google.com` → " Workspace/Account hozzáférés visszaállítása" segítségével a Google pontos `quota_exceeded` / `service disabled` választörzs elküldésével. A helyreállítás nem garantált.
 
-A környezeti változók referenciadokumentációja ismerteti az egyes kreditmódok fiókra és költségekre gyakorolt hatásait.
+A környezeti hivatkozás dokumentálja az egyes jóváírási módok számla- és kiadási vonatkozásait.
 
-Érintett helyek:
+#### Nem csak `=always`: Antigravity OAuth útválasztás általában
 
-- `open-sse/executors/antigravity.ts` — beolvassa a `process.env.ANTIGRAVITY_CREDITS` értékét
-- `src/lib/oauth/providers/antigravity.ts` — hitelesítő adatok továbbítása
-- Eredeti incidensjelentés: [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183) beszélgetés
+A felfüggesztések nem korlátozódnak a hiteltúllépésekre. A 2026. novemberi jelentések (#19223, #19266) több Google fiókot írnak le, amelyeket felfüggesztettek a `antigravity` és `agy` (Antigravity CLI) szolgáltatókon keresztül történő átirányítás során, a következőkkel:
+
+```
+403: This service has been disabled in this account for violation of Terms of Service.
+Please submit an appeal to continue using this product.
+```
+
+Mindkét szolgáltató a Antigravity termék OAuth munkamenetével hitelesít, erre az irányítópult kockázati figyelmeztetése („Ez a szolgáltató az Ön hivatalos session/OAuth termékét használja, amely nem engedélyezett proxy/router használatához”) figyelmeztet a kapcsolat hozzáadása előtt. A fenti ajánlások egyike sem teszi lehetővé ezt a felhasználást; csak azt csökkentik, hogy egy fiók mekkora forgalmat hordoz.
+
+**Engedélyezett API interfészek Gemini modellekhez.** Google programozott hozzáférést biztosít Gemini APIs keresztül, amelyet OmniRoute normál API-kulcs-szolgáltatóként támogat:
+
+| Szolgáltató azonosítója | Irányítópult neve         | Hitelesítési adat                                                                     |
+| ----------------------- | ------------------------- | ------------------------------------------------------------------------------------- |
+| `gemini`                | Gemini (Google AI Studio) | Gemini API kulcs a Google AI Studio-tól (ingyenes szint elérhető)                     |
+| `vertex`                | Vertex AI                 | Szolgáltatásfiók JSON, OAuth hozzáférési token vagy Vertex Express API kulcs (Gemini) |
+
+Ezek a szolgáltatók hitelesítő adatok Google problémákat használnak API hozzáféréshez, ellentétben a Antigravity termékmunkamenettel. Nem tesznek minden használatot megfelelővé, és nem szüntetik meg a végrehajtás kockázatát: mindegyikre a saját feltételei vonatkoznak, amelyeket az üzemeltetőnek ellenőriznie kell a telepítéshez. Például a [Gemini API Kiegészítő Szolgáltatási Feltételek](https://ai.google.dev/gemini-api/terms) csak Fizetett szolgáltatásokat engedélyeznek, ha API klienseket az Európai Gazdasági Térségben, Svájcban vagy az Egyesült Királyságban a felhasználók rendelkezésére bocsátják, és a Nem fizetett szolgáltatásoknak küldött tartalmak felhasználhatók Google termékeinek fejlesztésére. A Vertex AI ehelyett a Google Cloud feltételei alá esik ( [szolgáltatásspecifikus feltételek](https://cloud.google.com/terms/service-terms) ). Az árak és a kvóták a API feltételeket követik, nem pedig a Antigravity előfizetést.
+
+Azoknak az üzemeltetőknek, akik szeretnék elkerülni a fent leírt Antigravity felfüggesztéseket, Gemini forgalmat ezen szolgáltatók egyikén kell átirányítaniuk `antigravity` / `agy` helyett, miután ellenőrizték, hogy használatuk megfelel-e a szolgáltató feltételeinek.
+
+Érintési pontok:
+
+- `open-sse/executors/antigravity.ts` — `process.env.ANTIGRAVITY_CREDITS` olvas
+- `src/lib/oauth/providers/antigravity.ts` — hitelesítő vízvezeték
+- Eredeti eseményjelentés: Discussion [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
 
 ---
 

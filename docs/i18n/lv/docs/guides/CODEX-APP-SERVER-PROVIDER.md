@@ -4,41 +4,35 @@
 
 ---
 
-OmniRoute piedāvā **divus** veidus, kā izmantot OpenAI Codex:
+OmniRoute atmasko** divi** veidi, kā izmantot OpenAI Codex:
 
-| Nodrošinātājs          | Kā tas sazinās ar OpenAI                                                                                                                                                                       | Lietošanas atruna                                                                     |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| **`codex`**            | Tieši atkārtoti izmanto jūsu ChatGPT/OpenAI OAuth pilnvaru ar Responses API                                                                                                                    | **Jā** — oficiālā sesija nav pilnvarota izmantošanai ar starpniekserveri/maršrutētāju |
-| **`codex-app-server`** | Vada **Codex CLI paša `codex app-server`**, izmantojot JSON-RPC/WebSocket; CLI pārvalda un automātiski atsvaidzina savu OAuth (`~/.codex/auth.json`) tieši tāpat kā interaktīvā `codex` sesijā | **Nē** — OmniRoute nekad atkārtoti neizmanto pilnvaru ar API                          |
+| Pakalpojumu sniedzējs  | Kā tas runā ar OpenAI                                                                                                                                                         | Lietošanas brīdinājums                                       |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| **`codex`**            | Atkārto jūsu ChatGPT/OpenAI OAuth pilnvaru tieši uz atbildi API                                                                                                               | **Jā** — oficiālā sesija nav atļauta proxy/router lietošanai |
+| **`codex-app-server`** | Vada**Codex CLI paša `codex app-server`** virs JSON-RPC/WebSocket; CLI pieder un pats atsvaidzina savu OAuth (`~/.codex/auth.json`) tieši tāpat kā interaktīva `codex` sesija | **Nē** — OmniRoute nekad neatskaņo marķieri uz API           |
 
-Tā kā `codex-app-server` nekad atkārtoti neizmanto pilnvaru, uz to neattiecas
-sesijas atkārtotas izmantošanas atruna. Tam ir nepieciešams **Codex CLI, kas
-sasniedzams konfigurētajā app-server URL**, un šajā CLI ir jābūt **veiktai
-pierakstīšanai**.
+Tā kā `codex-app-server` nekad neatkārto marķieri, tas neietver sesijas atkārtošanas lietošanas brīdinājumu. Tas prasa a**Codex CLI sasniedzams konfigurētajā lietotnes serverī URL** , un tam CLI ir jābūt** pierakstījies** .
 
 ---
 
 ## 1. Arhitektūra
 
 ```
-┌─ OmniRoute lietotne ─────────────┐        ┌─ codex-app-server blakusprocess ────┐
+┌─ OmniRoute app ─────────────────┐        ┌─ codex-app-server sidecar ─────────┐
 │  CodexAppServerExecutor          │  WS    │  codex app-server                   │
 │  ws://codex-app-server:1456 ─────┼───────▶│  --listen ws://0.0.0.0:1456         │
-│  (+ iespēju pilnvara)             │  JSON  │  --ws-auth iespēju-pilnvara         │
-│                                  │  RPC   │  patstāvīgi pārvalda OpenAI OAuth   │
-└──────────────────────────────────┘        │  (~/.codex/auth.json, autom. atsvaidz.)│
-        │ koplietots (compose sējumi)        └─────────────────────────────────────┘
+│  (+ capability token)            │  JSON  │  --ws-auth capability-token         │
+│                                  │  RPC   │  self-manages OpenAI OAuth          │
+└──────────────────────────────────┘        │  (~/.codex/auth.json, auto-refresh) │
+        │ shares (compose volumes)           └─────────────────────────────────────┘
         ▼
-  codex-appserver-token   → WS iespēju pilnvara (to montē abi)
-  codex-appserver-home    → ~/.codex (auth.json ieraksta informācijas panelis,
-                             bet lasa blakusprocesa codex app-server)
+  codex-appserver-token   → the WS capability token (both mount it)
+  codex-appserver-home    → ~/.codex (auth.json written by the dashboard,
+                             read by the sidecar's codex app-server)
 ```
 
-- Blakusprocess klausās **tikai** iekšējā compose tīklā
-  (`ws://codex-app-server:1456`), aizsargāts ar iespēju pilnvaru. Tas **nekad**
-  netiek publicēts resursdatorā vai internetā.
-- Codex CLI ir iekļauts `omniroute:base`, tāpēc, palaižot blakusprocesu,
-  resursdatorā vai lietotāja ierīcē nav jāinstalē codex.
+- Blakusvāģis klausās** tikai** iekšējā rakstīšanas tīklā (`ws://codex-app-server:1456`), kas atrodas aiz spēju pilnvaras. Tā ir** nekad** publicēts resursdatorā vai internetā.
+- Blakusvāģī tiek izmantots `omniroute:cli-no-docker`, kas veidots no `runner-cli-no-docker` mērķa, kurā ietilpst Codex CLI.
 
 ## 2. Palaišana
 
@@ -53,25 +47,13 @@ Pirmajā palaišanas reizē blakusprocess izveido savu WS iespēju pilnvaru
 izmantojot `OMNIROUTE_CODEX_APPSERVER_WS_TOKEN_FILE`. Manuāla pilnvaras
 konfigurēšana nav nepieciešama.
 
-## 3. Savienošana un pierakstīšanās
+## 3. Savienojiet + pierakstīšanos
 
-1. Informācijas panelī pievienojiet savienojumu ar **OpenAI Codex (App-Server)**.
-   API atslēga vai pilnvara nav nepieciešama (tas ir nodrošinātājs bez
-   autentifikācijas — autentifikāciju pārvalda blakusprocess).
-2. Ja blakusprocesa Codex CLI vēl **nav pierakstīts**, savienojuma darbspējas
-   pārbaude ziņo _"darbojas, bet nav pierakstīts"_ (nevis parāda sarkanu
-   autentifikācijas kļūdu). Izmantojiet **Pierakstīties ar ChatGPT**: tā pārlūkā
-   palaiž standarta Codex ierīces OAuth procesu un pēc tam, izmantojot
-   **Lietot autentifikāciju**, ieraksta `~/.codex/auth.json` koplietotajā sējumā
-   (viena un tā pati pierakstīšanās apkalpo gan `codex`, gan
-   `codex-app-server` nodrošinātāju).
-3. Pēc pierakstīšanās darbspējas pārbaude kļūst zaļa (tā pārbauda gan `/readyz`,
-   **gan** `account/read` — proti, vai process darbojas _un_ ir autentificēts),
-   un sistēma sāk darboties.
+1. Informācijas panelī pievienojiet savienojumu**OpenAI Codex (lietotņu serveris)** . Nav nepieciešama API atslēga vai marķieris (tas ir bezautentizācijas nodrošinātājs — blakusvāģim pieder autentifikācija).
+2. Ja blakusvāģa Codex CLI ir** vēl nav pierakstījies** , savienojuma stāvokļa pārbaude ziņo, ka _"darbojas, bet nav pierakstījies"_ (nav sarkana autentifikācijas kļūda). Izmantot** Pierakstieties ar ChatGPT** : tas palaiž standarta Codex device-OAuth jūsu pārlūkprogrammā un pēc tam ieraksta `~/.codex/auth.json` koplietotajā sējumā, izmantojot** Lietot autentifikāciju** (tas pats pieteikšanās vārds kalpo gan `codex`, gan `codex-app-server` nodrošinātājiem).
+3. Kad esat pierakstījies, veselības pārbaude kļūst zaļa (tā pārbauda gan `/readyz`** un** `account/read` — ie up _and_ autentificēts) un pagriežas darbu.
 
-Informācijas panelis nekad nepārraksta funkcionējošu esošo
-`~/.codex/auth.json` — tas raksta tikai tad, ja faila nav vai tā pilnvara ir
-novecojusi (vienmēr tiek izveidota dublējumkopija).
+Informācijas panelis nekad neaizver veselu esošu `~/.codex/auth.json` — tas raksta tikai tad, ja faila nav vai tā marķieris ir novecojis (vienmēr tiek izveidots dublējums).
 
 ## 4. Izvietošanas scenāriji
 

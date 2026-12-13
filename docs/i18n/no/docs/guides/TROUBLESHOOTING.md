@@ -96,52 +96,47 @@ Advarslene kommer fra utdaterte versjonsintervaller for peer-avhengigheter i tre
 
 ---
 
-## Advarsel om blokkerte npm-installasjonsskript (global installasjon)
+## npm install-scripts Blokkert advarsel (global installasjon)
 
 <a name="npm-install-scripts-blocked-warning-global-install"></a>
 
-Når du kjører `npm install -g omniroute`, blokkerer nyere npm-versjoner (v11+ og v12+) pakkelivssyklusskript som standard og viser en advarsel om installasjonsskript:
-
-```
-npm warn install-scripts 7 packages had install scripts blocked because they are not covered by allowScripts:
-  omniroute@<version> (postinstall: node scripts/build/postinstall.mjs)
-  keytar, @parcel/watcher, @swc/core, protobufjs, esbuild, onnxruntime-node
-```
-
-### Kan denne advarselen ignoreres?
-
-**Delvis, men det anbefales ikke å kjøre uten skript.** OmniRoute har robuste reserveløsninger: Hvis de opprinnelige `better-sqlite3`-bindingene ikke kan lastes fra den frittstående pakken, går applikasjonen videre til alternative drivere som `node:sqlite` eller `sql.js` (se [SQLite-kjøretidsoppløsning](../ops/SQLITE_RUNTIME.md)). Serveren vil fortsatt starte, men bruk av WASM-reserveløsninger som `sql.js` deaktiverer SQLite WAL-modus (Write-Ahead Logging) og øker belastningen på minne og disksynkronisering.
-
-### Hvilke skript er faktisk nødvendige?
-
-Ikke alle blokkerte skript er nødvendige for å kjøre OmniRoute:
-
-- **Nødvendige (`omniroute`, `better-sqlite3`):** OmniRoute kjører fra en frittstående Next.js-applikasjonspakke (`dist/`). Under installasjonen laster npm ned eller kompilerer den vertsspesifikke opprinnelige SQLite-driveren i `node_modules/better-sqlite3/` på toppnivået. OmniRoutes `postinstall`-skript (`scripts/build/postinstall.mjs`) kontrollerer og kopierer deretter disse vertsspesifikke binærfilene til `dist/node_modules/`, slik at den frittstående serveren får tilgang til dem. Hvis OmniRoutes `postinstall`-skript blokkeres, hoppes dette kopieringstrinnet over.
-- **Valgfrie/transitive (`keytar`, `@parcel/watcher`, `@swc/core`, `protobufjs`, `esbuild`):** Dette er byggehjelpere, overvåkingsverktøy eller verktøy for systemets nøkkelring. Hvis de tillates, unngår du byggeadvarsler, men de er ikke nødvendige for den grunnleggende rutingsfunksjonaliteten.
-- **Ekskludert (`onnxruntime-node`):** En valgfri avhengighet for lokale AI-embeddinger som **ikke** er nødvendig for å kjøre OmniRoute. Dets `postinstall`-skript laster ned rundt 300 MB med CUDA-ressurser fra NuGet. Ikke inkluder det i tillatelseslisten med mindre du uttrykkelig har til hensikt å bruke lokal ONNX-akselerasjon på støttet maskinvare.
-
-### Anbefalt løsning
-
-For å tillate de nødvendige installasjonsskriptene under en global installasjon og fjerne advarslene, bruker du `--allow-scripts` for OmniRoute og de opprinnelige avhengighetene:
+Nyere npm-versjoner kan advare om blokkerte avhengighetskroker. Installer med plattformalternativene aktivert og livssykluskrokene blokkert.
 
 ```bash
-npm install -g omniroute --allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-Alternativt kan du konfigurere dette permanent for alle globale installasjoner på brukerkontoen din:
+`better-sqlite3.serverReady` i diagnoseutgangen rapporterer om serveren kan laste `better-sqlite3` fra npm-installasjonen, åpne `:memory:` og fullføre en spørring. Den publiserte pakken løser avhengigheter fra forbrukerens `node_modules`. Den matchende wreq-bindingen kommer som valgfri plattform.
+
+### Eksisterende legitimasjon i systemets nøkkelring
+
+Hvis du allerede bruker nøkkelringen for CLI legitimasjon, klargjør du den installerte `keytar@7.9.0` bindingen før du bruker disse kontekstene:
 
 ```bash
-npm config set allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-npm install -g omniroute
+omniroute runtime repair --keytar
 ```
 
-### Kontroller installasjonen
-
-Etter installasjonen kjører du det innebygde diagnoseverktøyet for å sikre at de opprinnelige bindingene og kjøretidsmiljøet fungerer som de skal:
+Denne eksplisitte kompatibilitetsoperasjonen kan hente keytars prebuild fra GitHub utenfor npms pakkeintegritetssjekk. Hvis prebuilden ikke er tilgjengelig, kan keytar-kroken bruke en lokal verktøykjede. På npm 12 kan du i stedet velge bare den vurderte versjonen under en global installasjon.
 
 ```bash
-omniroute doctor
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
 ```
+
+### Valgfri ONNX CPU kjøretid
+
+ONNX pakken inkluderer CPU binærene. På eldre npm-utgivelser med livssykluser aktivert, kan Linux x64 ONNX kroken forsøke en CUDA -nedlasting fra NuGet. npm kan slippe den valgfrie avhengighetskjeden hvis kroken svikter. Installer på nytt med `--ignore-scripts --include=optional` for å bruke den pakkede CPU -kjøringen. Hvis du trenger å teste med eldre livssykluser aktive, setter du miljøvariabelen `ONNXRUNTIME_NODE_INSTALL=skip` før du kjører npm.
+
+ONNX Runtime 1.30.0 har CPU bindinger for Linux glibc og Windows på x64 og arm64, og macOS på arm64. Intel macOS, Linux musl og Android/Termux er utenfor det binære CPU -settet. LLMLingua komprimering mislykkes hvis dens valgfrie kjøretid ikke er tilgjengelig. Kjerneserveren og wreq kan operere uavhengig.
+
+### Fra en kildekasse
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+Kassen blokkerer livssykluskroker som standard. `setup:dev` forbereder de gjennomgåtte utviklerverktøyene, validerer opprinnelige avhengigheter, synkroniserer `.env` fra `.env.example` og installerer Git-hooks.
 
 ---
 
@@ -185,173 +180,107 @@ ikke det.
 
 ---
 
-## Falske positiver fra antivirusprogrammer
+## Antivirus falske positiver
 
 <a name="antivirus-false-positives"></a>
 
-### Avast/AVG setter `README.md` i karantene med `MD:HttpRequest-inf[Susp]`
+### Avast/AVG karantene `README.md` med `MD:HttpRequest-inf[Susp]`
 
 **Dette er en falsk positiv. Ingenting er infisert, og ingen handling er nødvendig.**
 
-Avast og AVG bruker en heuristikk som flagger ren tekst-/Markdown-filer som inneholder mange
-lenker som ligner på HTTP-forespørsler. OmniRoutes `README.md` følger med i npm-pakken (den er
-oppført i `package.json` → `files`), så den havner i `node_modules/omniroute/README.md` ved
-en global installasjon — og den inneholder rundt 15 eksempler med `http://localhost:20128/...`
-(MCP HTTP/SSE-endepunktene, A2A-URL-en under `.well-known` og `curl`-utdrag). Denne
-lenketettheten er nok til å utløse heuristikken.
+Avast og AVG kjører en heuristikk som flagger plain-text/Markdown -filer som inneholder mange HTTP-søkende lenker. OmniRoute sin `README.md` sendes inne i npm-pakken (den er oppført i `package.json` → `files`), så den lander på `node_modules/omniroute/README.md` på en global installasjon — og den inneholder ~ 15 `http://localhost:20128/...` eksempler ( MCP HTTP/SSE endepunktene, A2A `.well-known` URL og `curl` snippet). Den koblingstettheten er nok til å utløse heuristikken.
 
-Hvis dette først begynte nylig: filtypen eller filens karakter har ikke endret seg. README-filen
-fikk en utvidet endepunkttabell (MCP HTTP + SSE + A2A ble lagt til) og flere `curl`-eksempler,
-noe som førte til at den passerte terskelen.
+Hvis dette startet nylig: filen endret seg ikke. README økte endepunkttabellen (MCP HTTP + SSE + A2A ble lagt til) og flere `curl` eksempler, som presset den forbi terskelen.
 
-Filen er passiv dokumentasjon uten noe kjørbart innhold. Du kan trygt gjenopprette den
-fra karantenen.
+Filen er inert dokumentasjon med null kjørbart innhold. Du kan trygt gjenopprette den fra karantene.
 
-**Dette bør du gjøre:**
+**Hva du skal gjøre:**
 
-1. **Stopp varslene** — ekskluder installasjonskatalogen i antivirusprogrammet
-   (Avast: Innstillinger → Unntak), og legg til den globale `node_modules`-banen og/eller
-   OmniRoutes datakatalog (`~/.omniroute/`).
-2. **Rapporter den falske positiven** — <https://www.avast.com/false-positive-file-form.php>,
-   og legg ved `README.md`-filen fra karantenen. Dette er løsningen som hjelper alle, siden det
-   er leverandørens heuristikk som overreagerer på en tekstfil.
+1. **Stopp varslene** — ekskluder installasjonsmappen i antivirusprogrammet ditt (Avast: Settings → Exceptions), legg til den globale `node_modules` banen and/or OmniRoute data dir (`~/.omniroute/`).
+2. **Rapporter den falske positive** — <https://www.avast.com/false-positive-file-form.php>, fester den karantenesatte `README.md`. Dette er løsningen som hjelper alle, siden det er leverandørens heuristiske overreaksjon på en tekstfil.
 
-**Hvorfor vi ikke «retter» dette på vår side:** Alle eksemplene bruker `http://localhost`, og
-localhost kan ikke bruke `https` uten problemer knyttet til selvsignerte sertifikater. Å
-fordreie dokumentasjonen for å omgå heuristikken til én leverandør ville gjøre den dårligere
-for alle lesere for å tilfredsstille en feil i et skanneprogram.
+**Hvorfor vi ikke "fikser" dette på vår side:** Eksemplene er alle `http://localhost`, og localhost kan ikke være `https` uten selvsignert sertifikatfriksjon. Å mangle dokumentene for å unngå en leverandørs heuristikk ville skade enhver leser for å tilfredsstille en skannerfeil.
 
-### Kaspersky flagger skrivebordsappen som `PDM:Trojan.Win32.Generic`
+### Kaspersky flagger Desktop-appen som `PDM:Trojan.Win32.Generic`
 
-**Dette er en falsk positiv fra en atferdsbasert heuristikk. Ingenting er infisert.**
-Kasperskys `PDM:`-prefiks betyr at vurderingen kommer fra Proactive Defense Module (System
-Watcher), som vurderer hva installasjonsprogrammet _gjør_, i stedet for å sammenligne det med
-kjent skadevare. Når det utløses, «ruller Kaspersky tilbake» hele installasjonen — og sletter
-filer som allerede er skrevet — slik at appen ender opp ødelagt eller mangler helt.
+**Dette er en falsk positiv fra en atferdsheuristikk. Ingenting er infisert.** Kasperskys `PDM:` prefiks betyr at dommen kommer fra dens proaktive forsvarsmodul (System Watcher), som vurderer hva installasjonsprogrammet _gjør_ i stedet for å matche det mot kjent skadelig programvare. Når den utløses, "ruller Kaspersky tilbake" hele installasjonen — sletter filer den allerede hadde skrevet — slik at appen ender opp med å bli ødelagt eller mangler.
 
-Filene som flagges, er standarddeler av oppgitte avhengigheter med åpen kildekode som følger
-med skrivebordsappen, for eksempel:
+Filene den flagger er lagerdeler av deklarerte, åpen kildekode-avhengigheter som er samlet med skrivebordsappen, for eksempel:
 
-- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` og
-  `workerProcessEntry.js` — [Playwright](https://playwright.dev), biblioteket for
-  nettleserautomatisering som brukes til leverandørinnlogging i appen og nettleserbasert chat.
-- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node`
-  — den fastlåste opprinnelige `wreq-js`-bindingen som brukes for HTTP med
-  nettleserfingeravtrykk hos leverandører som bruker nettinformasjonskapsler (`<arch>` er
-  `x64` eller `arm64`).
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` og `workerProcessEntry.js` — [Playwright](https://playwright.dev), nettleserautomatiseringsbiblioteket som brukes for leverandørpålogging i appen og nettleserstøttet chat.
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — den festede `wreq-js` native bindingen som brukes for nettleser-fingeravtrykk av HTTP på nettinformasjonskapselleverandører (`<arch>` er `x64` eller `arm64`).
 
-**Hvorfor det utløses:** Windows-installasjonsprogrammet er **ennå ikke kodesignert**, så et
-usignert NSIS-installasjonsprogram har null omdømme, og atferdsbaserte heuristikker kjøres med
-maksimal aggressivitet. Kombinert med en medfølgende opprinnelig DLL-fil og hundrevis av
-`.js`-filer som skrives under `%LOCALAPPDATA%\Programs\OmniRoute` (inkludert pakkekataloger
-med hash-suffiks fra den frittstående Next.js-byggingen), er dette nok til å utløse
-heuristikken. Kodesignering er planlagt. Frem til den er på plass, kan dette gjenta seg med
-nye utgivelser.
+**Hvorfor det brenner:** Windows installasjonsprogrammet er** ennå ikke kodesignert** , så et usignert NSIS installatør har null rykte og atferdsheuristikk kjører med maksimal aggresjon. Kombinert med en medfølgende native DLL og hundrevis av `.js` -filer skrevet under `%LOCALAPPDATA%\Programs\OmniRoute` (inkludert hash-suffiksede pakkekataloger fra Next.js frittstående build), er det nok til å snu heuristikken. Kodesignering er planlagt; til den lander, kan nye utgivelser gjenta dette.
 
-**Dette bør du gjøre:**
+**Hva du skal gjøre:**
 
-1. **Bekreft nedlastingen først** (utelukker at filen er manipulert). Hver utgivelse
-   publiserer `latest.yml`, der feltet `sha512` (base64) dekker installasjonsprogrammet
-   `OmniRoute.Setup.<version>.exe`. Kjør følgende i PowerShell fra mappen som inneholder
-   installasjonsprogrammet:
+1. **Bekreft nedlastingen din først** (utelukker en manipulert fil). Hver utgivelse publiserer `latest.yml`, hvis `sha512` felt (base64) dekker `OmniRoute.Setup.<version>.exe` installasjonsprogrammet. I PowerShell, fra mappen som inneholder installasjonsprogrammet:
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   Utdataene må samsvare med `latest.yml` → `sha512`. Hvis de ikke samsvarer, sletter du
-   filen og laster den ned på nytt kun fra
-   [GitHub-utgivelsessiden](https://github.com/diegosouzapw/OmniRoute/releases).
-2. **Gjenopprett + ekskluder** — gjenopprett elementene som ble rullet tilbake, fra karantenen,
-   og legg til et unntak for `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Innstillinger →
-   Trusler og unntak). Installer deretter på nytt.
-3. **Rapporter den falske positiven** — <https://opentip.kaspersky.com/>. FP-rapporter som
-   sendes inn av brukere, bidrar faktisk til raskere tillatelseslisting.
+   Utgangen må samsvare med `latest.yml` → `sha512`. Hvis den ikke gjør det, slett filen og last den ned på nytt fra [GitHub -utgivelsessiden](https://github.com/cheaper-inference/OmniRoute/releases).
+2. **Gjenopprett + exclude** — gjenoppretter tilbakerullede elementer fra karantene og legg til en ekskludering for `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Settings → Threats and Exclusions), og installer deretter på nytt.
+3. **Rapporter den falske positive** — <https://opentip.kaspersky.com/>. Brukerinnsendte FP -rapporter øker virkelig godkjenningslisten.
 
 ---
 
-## Node.js-kompatibilitet
+## Node.js kompatibilitet
 
 <a name="nodejs-compatibility"></a>
 
-### Innloggingssiden krasjer eller viser feilen «Module self-registration»
+### Påloggingssiden krasjer eller viser "Module self-registration"-feil
 
-**Årsak:** Du kjører en Node.js-versjon som er utenfor OmniRoutes godkjente nedre grense for sikker kjøring. Det vanligste tilfellet er at du kjører en eldre oppdateringsversjon av Node 22 eller 24 som er under den oppdaterte sikkerhetsgrensen OmniRoute krever.
+**Forårsake:** Du kjører en Node.js -versjon utenfor OmniRoute godkjente sikre kjøretidsgulv. Det vanligste tilfellet er å kjøre et eldre Node 22 eller 24 oppdateringsnivå som faller under den lappede sikkerhetsgulvet OmniRoute krever.
 
 **Symptomer:**
 
-- Innloggingssiden viser en tom skjerm eller en serverfeil
-- Konsollen viser `Error: Module did not self-register` eller lignende feil knyttet til integrerte bindinger
-- Innloggingssiden viser et **oransje advarselsbanner** med Node-versjonen din hvis kjøremiljøet er utenfor de støttede sikkerhetskravene
+- Påloggingssiden viser en tom skjerm eller en serverfeil
+- Konsollen viser `Error: Module did not self-register` eller lignende native bindingsfeil
+- Påloggingssiden viser en** oransje advarselsbanner** med Node-versjonen din hvis kjøretiden er utenfor den støttede sikre policyen
 
-**Løsning:**
+**Fastsette:**
 
-1. Installer en støttet Node.js LTS-versjon (anbefalt: Node.js 24.x):
+1. Installer en støttet Node.js LTS -utgivelse (anbefalt: Node.js 24.x):
    ```bash
    nvm install 24
    nvm use 24
    ```
-2. Kontroller versjonen din: `node --version` skal vise `v24.0.0` eller nyere i 24.x LTS-serien
-3. Installer OmniRoute på nytt: `npm install -g omniroute`
+2. Bekreft din versjon: `node --version` skal vise `v24.0.0` eller nyere på 24.x LTS linjen
+3. Installer OmniRoute: `npm install -g omniroute` nytt
 4. Start på nytt: `omniroute`
 
 > **Støttede sikre versjoner:** `>=22.22.2 <23` eller `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) og Node.js 26 støttes fullt ut.
 
-### npm v11+: `better-sqlite3` er ikke installert (modulen ble ikke funnet)
+### npm v11 +: `better-sqlite3` ikke installert (finner ikke modulen)
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-**Årsak:** npm v11 (som leveres med Node.js 24+) blokkerer som standard installasjonsskript for valgfrie
-avhengigheter. Siden `better-sqlite3` er oppført i `optionalDependencies`
-og krever lokal kompilering (`node-gyp rebuild`), hopper npm over den uten varsel.
+Den valgfrie pakken kan mangle hvis installasjonen utelot valgfrie avhengigheter. En brukbar prebuild kommer i `better-sqlite3` pakken for den støttede plattformen og arkitekturen.
 
-**Symptomer:**
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
 
-- Serveren krasjer ved oppstart med `Cannot find module 'better-sqlite3'`
-- `ls node_modules/better-sqlite3` viser «No such file or directory»
-- `npm ls better-sqlite3` viser `(empty)`
+Hvis den forventede pakken er installert og dens opprinnelige spørring mislykkes, stopp serveren og kjør `omniroute runtime repair`. Dette kjører den gjennomgåtte kildebygget inne i den installerte SQLite -pakken og sjekker den resulterende bindingen. En kildebygging trenger skrivetilgang til den pakken, en C ++ verktøykjede og Node.js overskrifter. På Termux, installer de lokale byggeverktøyene (`pkg install python clang make`) før du ber om reparasjon.
 
-**Løsning:**
+OmniRoute kan falle tilbake til de andre tilgjengelige SQLite driverne. Se [SQLite Runtime Resolution](../ops/SQLITE_RUNTIME.md) for reserveordren.
 
-1. Godkjenn installasjonsskriptene og installer på nytt:
-   ```bash
-   npm approve-scripts better-sqlite3
-   npm install
-   ```
-2. Eller installer den forhåndskompilerte pakken manuelt:
-   ```bash
-   npm pack better-sqlite3@13.0.1
-   tar -xzf better-sqlite3-*.tgz -C node_modules
-   mv node_modules/package node_modules/better-sqlite3
-   rm better-sqlite3-*.tgz
-   ```
-3. Kontroller at den fungerer: `node -e "require('better-sqlite3')(':memory:').close(); console.log('OK')"`
-
-### macOS: `dlopen` / «slice is not valid mach-o file»
+### macOS: `dlopen` / "skiven er ikke gyldig mach-o-fil"
 
 <a name="macos-native-module-rebuild"></a>
 
-**Årsak:** Etter en global `npm install -g omniroute` kan den integrerte binærfilen for `better-sqlite3` i pakken ha blitt kompilert for en annen arkitektur eller Node.js ABI enn den som kjører lokalt. Dette er vanlig på macOS (både Apple Silicon og Intel) når den forhåndskompilerte binærfilen ikke samsvarer med miljøet ditt.
-
-**Symptomer:**
-
-- Serveren stopper umiddelbart ved oppstart med en `dlopen`-feil
-- Feilen inneholder `slice is not valid mach-o file`
-- Fullstendig eksempel:
-
-```
-dlopen(/Users/<user>/.nvm/versions/node/v24.14.1/lib/node_modules/omniroute/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node, 0x0001): tried: '...' (slice is not valid mach-o file)
-```
-
-**Løsning — kompiler på nytt for det lokale miljøet ditt (ingen nedgradering av Node.js kreves):**
+En binding fra en annen CPU -arkitektur kan mislykkes med `slice is not valid mach-o file`. Bruk den samme Node.js arkitekturen for installering og servering. På Apple Silicon, sjekk `process.arch` før du installerer på nytt.
 
 ```bash
-cd $(npm root -g)/omniroute/app
-npm rebuild better-sqlite3
-omniroute
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-> **Merk:** Dette kompilerer den integrerte bindingen på nytt mot din lokale Node.js-versjon og CPU-arkitektur, og løser dermed den binære uoverensstemmelsen. Det offisielt støttede området for kjøremiljøet er **`>=22.22.2 <23` eller `>=24.0.0 <27`** (`SUPPORTED_NODE_RANGE` i `src/shared/utils/nodeRuntimeSupport.ts`, i samsvar med `engines`-feltet i `package.json`). Node.js 24.x LTS (Krypton) og Node.js 26 støttes fullt ut med `better-sqlite3` v12.x.
+Hvis den forventede SQLite pakken er til stede og bindingen fortsatt mislykkes i spørringen, installer Xcode Command Line Tools og kjør `omniroute runtime repair`.
 
 ---
 
@@ -475,7 +404,7 @@ finner du i [`docs/guides/KIRO_SETUP.md`](./KIRO_SETUP.md).
 2. **Permanent løsning:** Bind eksplisitt til IPv4 ved å bruke `-p 127.0.0.1:20128:20128` i `docker run`-kommandoen:
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
-     -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data diegosouzapw/omniroute:latest
+     -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
    Dette fremtvinger IPv4-binding og hindrer også at proxyen eksponeres på alle vertsgrensesnitt.
 
@@ -828,30 +757,26 @@ Problemer som er spesifikke for v3.8.0-utgivelsen, og deres nåværende midlerti
 
 ---
 
-## Treg oppstart / tidsavbrudd for beredskap
+## Sakte oppstart / Tidsavbrudd for beredskap
 
-Hvis CLI-en viser `⚠ Serveren svarte ikke innen 60 s`, men serveren faktisk
-fungerer, er tidsbudsjettet for beredskapssjekken for kort for miljøet ditt.
+Hvis CLI skriver ut `⚠ Server did not respond within 60s`, men serveren faktisk fungerer, er budsjettet for beredskapssonde for kort for miljøet ditt.
 
-Dette skjer ofte på Windows (antivirus, filsystemovervåkere) eller i containere
-med stor arbeidsbelastning under oppstart.
+Dette skjer vanligvis på Windows (antivirus, filsystemovervåkere) eller containere med store oppstartsarbeidsbelastninger.
 
-**Løsning — øk tidsbudsjettet:**
+**Fix — heve budsjettet:**
 
 ```bash
-# Via miljøvariabel (bevares mellom oppstarter):
-export OMNIROUTE_READY_TIMEOUT_MS=180000   # 3 minutter
+# Via env var (persists across starts):
+export OMNIROUTE_READY_TIMEOUT_MS=180000   # 3 minutes
 omniroute serve
 
-# Via CLI-flagg (kun denne gangen):
+# Via CLI flag (one-off):
 omniroute serve --ready-timeout 180000
 ```
 
-Standardverdien er 60 000 ms (60 s). Advarselen er kun til informasjon. Serveren
-fortsetter oppstarten i bakgrunnen og blir tilgjengelig når oppstarten er fullført.
+Standard er 60 000 ms (60 s). Advarselen er kun informativ; serveren fortsetter å starte i bakgrunnen og vil være tilgjengelig når oppstarten er fullført.
 
-Se [`docs/reference/ENVIRONMENT.md`](../reference/ENVIRONMENT.md) for fullstendig
-informasjon om `OMNIROUTE_READY_TIMEOUT_MS`.
+Se [`docs/reference/ENVIRONMENT.md`](../reference/ENVIRONMENT.md) for full informasjon om `OMNIROUTE_READY_TIMEOUT_MS`.
 
 ---
 
@@ -859,13 +784,13 @@ informasjon om `OMNIROUTE_READY_TIMEOUT_MS`.
 
 Diagnostisk matrise for komprimeringsverktøyene CCR (`ccr`) og `session-dedup`. For fullstendig operatørreferanse (markører, forutsetninger, omfang per verktøy, paginering for henting) se [Kompresjonsmotorer → Forutsetninger / operatørveiledning](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
 
-| Symptom                                                                                                       | Sannsynlig årsak                                                                                                                                 | Verifisere                                                                                                             | Fastsette                                                                                                                                                                                                                                                              |
-| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **MCP 403** — `403 LOCAL_ONLY`                                                                                | Route-guard loopback auth, ikke en transportfeil. Ingen `Bearer`, eller en nøkkel uten `mcp:connect`/`manage`/`admin`, nådde `/api/mcp/` -ruten. | Forespørselen hadde en no/invalid `Authorization` overskrift.                                                          | Send en gyldig `Bearer` nøkkel. En fjernnøkkel kan inneholde `mcp:connect` (godkjenner `/api/mcp/` -utskjæringen kun lokalt) pluss det spesifikke read/write omfanget den trenger.                                                                                     |
-| **blokk ikke funnet** — `omniroute_ccr_retrieve` avviser hashen                                               | Hash er ikke en 24-hex-verdi eller ble kopiert feil, eller blokken er allerede utløpt / ble kastet ut.                                           | Sammenlign hashen med 24-hex-verdien i `[CCR retrieve hash=…]` markøren; sjekk `omniroute_ccr_stats` for butikkstatus. | Kopier 24-hex hash ordrett fra markøren. Hvis blokken virkelig er borte, var den forbi TTL eller nådde aldri den varige butikken (blokker over 512 KB, og hver blokk på en skykjøring, forbli bare minnet og ikke overleve en omstart).                                |
-| **ingen CCR** — en blokk er ikke komprimert (tekst kommer tilbake uendret)                                    | Blokker under kompresjonsterskelen, eller CCR motoren/modusen er inaktiv.                                                                        | Sjekk den aktive komprimeringen `strategy`/`enabled` og blokkstørrelsen vs terskelen.                                  | Aktiver CCR (eller en stablet modus som kjører den) og bekreft at blokken er stor nok til å være verdt å lagre. En no-op er ikke en feil — det er "ingenting å komprimere."                                                                                            |
-| **dedup markør** — `[dedup:ref sha=…]` vises i utdata                                                         | **Forsettlig tilbakeblikk** , ikke et tap eller en feil. `session-dedup` elided tekst allerede sendt i en tidligere tur i samme økt.             | Bekreft at den samme teksten vises tidligere i økten.                                                                  | Gjør ingenting — ikke kall et verktøy og ikke prøv å rekonstruere det. Den første forekomsten er den kanoniske kopien; den gjeldende svingen skrives aldri om, den dedupes ved en senere sving.                                                                        |
-| **Kodemodus** — `omniroute_ccr_*` verktøy fraværende fra `tools[]` / CCR instruksjon ikke injisert (OpenCode) | OpenCode -kodemodus (standard) annonserer kun innebygde verktøy til modellen, og skjuler MCP -verktøy fra `tools[]`.                             | Sjekk OpenCode MCP -serveroppføringen for `codemode`.                                                                  | Sett `codemode: false` på serveroppføringen (a** klient** innstilling) slik at MCP verktøyene annonseres. CCR retrieve-protocol instruksjonen forblir av: en server kalt `omniroute` avslører `omniroute_omniroute_ccr_retrieve`, og `_` er ikke en matchet separator. |
+| Symptom                                                                                                       | Sannsynlig årsak                                                                                                                                 | Verifisere                                                                                                             | Fastsette                                                                                                                                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **MCP 403** — `403 LOCAL_ONLY`                                                                                | Route-guard loopback auth, ikke en transportfeil. Ingen `Bearer`, eller en nøkkel uten `mcp:connect`/`manage`/`admin`, nådde `/api/mcp/` -ruten. | Forespørselen hadde en no/invalid `Authorization` overskrift.                                                          | Send en gyldig `Bearer` nøkkel. En fjernnøkkel kan inneholde `mcp:connect` (godkjenner `/api/mcp/` -utskjæringen kun lokalt) pluss det spesifikke read/write omfanget den trenger.                                                                                                                |
+| **blokk ikke funnet** — `omniroute_ccr_retrieve` avviser hashen                                               | Hash er ikke en 24-hex-verdi eller ble kopiert feil, eller blokken er allerede utløpt / ble kastet ut.                                           | Sammenlign hashen med 24-hex-verdien i `[CCR retrieve hash=…]` markøren; sjekk `omniroute_ccr_stats` for butikkstatus. | Kopier 24-hex hash ordrett fra markøren. Hvis blokken virkelig er borte, var den forbi TTL eller nådde aldri den varige butikken (blokker over 512 KB, og hver blokk på en skykjøring, forbli bare minnet og ikke overleve en omstart).                                                           |
+| **ingen CCR** — en blokk er ikke komprimert (tekst kommer tilbake uendret)                                    | Blokker under kompresjonsterskelen, eller CCR motoren/modusen er inaktiv.                                                                        | Sjekk den aktive komprimeringen `strategy`/`enabled` og blokkstørrelsen vs terskelen.                                  | Aktiver CCR (eller en stablet modus som kjører den) og bekreft at blokken er stor nok til å være verdt å lagre. En no-op er ikke en feil — det er "ingenting å komprimere."                                                                                                                       |
+| **dedup markør** — `[dedup:ref sha=…]` vises i utdata                                                         | **Forsettlig tilbakeblikk** , ikke et tap eller en feil. `session-dedup` elided tekst allerede sendt i en tidligere tur i samme økt.             | Bekreft at den samme teksten vises tidligere i økten.                                                                  | Gjør ingenting — ikke kall et verktøy og ikke prøv å rekonstruere det. Den første forekomsten er den kanoniske kopien; den gjeldende svingen skrives aldri om, den dedupes ved en senere sving.                                                                                                   |
+| **Kodemodus** — `omniroute_ccr_*` verktøy fraværende fra `tools[]` / CCR instruksjon ikke injisert (OpenCode) | OpenCode -kodemodus (standard) annonserer kun innebygde verktøy til modellen, og skjuler MCP -verktøy fra `tools[]`.                             | Sjekk OpenCode MCP -serveroppføringen for `codemode`.                                                                  | Sett `codemode: false` på serveroppføringen (a** klient** innstilling) slik at MCP verktøyene annonseres. En server kalt `omniroute` viser `omniroute_omniroute_ccr_retrieve`; `_` er en matchet separator, så CCR instruksjonen injiseres under det navnet når en forespørsel har en CCR markør. |
 
 Flere symptomer:
 
@@ -879,10 +804,10 @@ Flere symptomer:
 
 ---
 
-## Fremdeles fastlåst?
+## Fortsatt fast?
 
-- **GitHub-problemer**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
-- **Arkitektur**: Se [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) for interne detaljer
-- **API-referanse**: Se [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) for alle endepunkter
-- **Helseoversikt**: Sjekk **Kontrollpanel → Helse** for systemstatus i sanntid
-- **Oversetter**: Bruk **Kontrollpanel → Oversetter** for å feilsøke formatproblemer
+- **GitHub problemer** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
+- **Arkitektur** : Se [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) for interne detaljer
+- **API Referanse** : Se [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) for alle endepunkter
+- **Helse Dashboard** : Sjekk** Dashboard → Health** for systemstatus i sanntid
+- **Oversetter** : Bruk** Dashboard → Oversetter** for å feilsøke formatproblemer

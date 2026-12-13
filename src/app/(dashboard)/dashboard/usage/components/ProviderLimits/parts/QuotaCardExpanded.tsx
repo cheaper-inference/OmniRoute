@@ -46,6 +46,7 @@ const CURRENCY_SYMBOLS: Record<string, string> = {
 };
 
 const DEFAULT_VISIBLE_ROWS = 3;
+const CLAUDE_USAGE_SETTINGS_URL = "https://claude.ai/settings/usage";
 
 function ProviderBillingDetails({ billing }: { billing: ProviderBillingStatus }) {
   const t = useTranslations("usage");
@@ -59,7 +60,7 @@ function ProviderBillingDetails({ billing }: { billing: ProviderBillingStatus })
       );
 
   return (
-    <div className="flex flex-col gap-1.5 border-t border-border/40 pt-2 text-[11px] text-text-main">
+    <div className="flex flex-col gap-1.5 border-t border-border/40 pt-2 text-2xs text-text-main">
       {rows.map((row) =>
         row.kind === "link" ? (
           <a
@@ -145,6 +146,7 @@ interface Props {
   quotas: any[];
   quotaGroups?: Array<Record<string, unknown>>;
   providerId?: string;
+  authType?: string;
   loading: boolean;
   error: string | null;
   message?: string | null;
@@ -171,6 +173,63 @@ interface Props {
   now?: number;
   /** Cursor only: per-model tokens + billed cost rows (`raw.modelUsage`); absent → no table. */
   cursorModelUsage?: unknown;
+}
+
+function QuotaCreditRow({
+  quota,
+}: {
+  quota: {
+    name: string;
+    remainingPercentage?: number | null;
+    currency?: string | null;
+    creditCount?: number | null;
+    remaining?: number | null;
+    monthlySpendReported?: boolean;
+  };
+}) {
+  const t = useTranslations("usage");
+  const colors = getBarColor(quota.remainingPercentage ?? 0);
+  const currency = quota.currency ?? "";
+  const symbol = CURRENCY_SYMBOLS[currency] ?? currency;
+  const amount = (quota.creditCount ?? quota.remaining ?? 0).toLocaleString(undefined, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  const label =
+    typeof quota.monthlySpendReported === "boolean"
+      ? translateUsageOrFallback(t, "claudeMonthlySpendRemaining", "Monthly spend remaining")
+      : formatQuotaLabel(quota.name) || t("creditsLabel");
+  const value =
+    quota.monthlySpendReported === false
+      ? {
+          text: translateUsageOrFallback(t, "claudeMonthlySpendUnavailable", "Not reported"),
+          title: translateUsageOrFallback(
+            t,
+            "claudeMonthlySpendUnavailableReason",
+            "Requires a reported monthly cap and amount used."
+          ),
+        }
+      : { text: `${symbol}${amount}`, style: { color: colors.text } };
+
+  return (
+    <div className="flex min-h-[34px] items-center justify-between gap-2 py-1">
+      <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[12px] font-medium leading-none text-text-main">
+        <span className="inline-flex size-6 shrink-0 items-center justify-center">
+          <span style={{ color: colors.text }}>
+            <Icon name="paid" size={15} />
+          </span>
+        </span>
+        <span className="truncate leading-none">{label}</span>
+      </span>
+      <span
+        className="inline-flex h-6 shrink-0 items-center text-[12px] font-semibold leading-none tabular-nums"
+        style={value.style}
+        title={value.title}
+      >
+        {value.text}
+      </span>
+    </div>
+  );
 }
 
 function QuotaDetailRow({
@@ -223,14 +282,14 @@ function QuotaDetailRow({
         </span>
         <Button
           variant="ghost"
-          size="sm"
+          size="2xs"
           disabled={!onOpenResetCredits || loadingResetCredits}
           onClick={(event) => {
             event.stopPropagation();
             onOpenResetCredits?.();
           }}
           aria-label={translateUsageOrFallback(t, "viewResetCredits", "View reset credits")}
-          className="h-6 min-h-6 shrink-0 gap-1 px-1.5 text-[12px] leading-none tabular-nums"
+          className="shrink-0 tabular-nums"
           style={{ color: colors.text }}
         >
           {loadingResetCredits && <Spinner decorative size="xs" />}
@@ -241,35 +300,7 @@ function QuotaDetailRow({
     );
   }
 
-  if (q.isCredits) {
-    const colors = getBarColor(q.remainingPercentage ?? 0);
-    const sym = CURRENCY_SYMBOLS[q.currency] ?? q.currency ?? "";
-    const amount = (q.creditCount ?? q.remaining ?? 0).toLocaleString(undefined, {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-    return (
-      <div className="flex min-h-[34px] items-center justify-between gap-2 py-1">
-        <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[12px] font-medium leading-none text-text-main">
-          <span className="inline-flex size-6 shrink-0 items-center justify-center">
-            <span style={{ color: colors.text }}>
-              <Icon name="paid" size={15} />
-            </span>
-          </span>
-          <span className="truncate leading-none">
-            {formatQuotaLabel(q.name) || t("creditsLabel")}
-          </span>
-        </span>
-        <span
-          className="inline-flex h-6 shrink-0 items-center text-[12px] font-semibold leading-none tabular-nums"
-          style={{ color: colors.text }}
-        >
-          {sym}
-          {amount}
-        </span>
-      </div>
-    );
-  }
+  if (q.isCredits) return <QuotaCreditRow quota={q} />;
 
   const pctRaw = getQuotaRemainingPercentage(q);
   const pct = Math.round(pctRaw);
@@ -293,12 +324,13 @@ function QuotaDetailRow({
         {canHide && (
           <Button
             variant="ghost"
-            size="icon-sm"
+            size="icon-2xs"
+            tone="muted"
             onClick={(e) => {
               e.stopPropagation();
               onHideQuota?.(q);
             }}
-            className="size-5 min-h-5 shrink-0 text-text-muted"
+            className="shrink-0"
             title={translateUsageOrFallback(t, "hideQuotaRow", "Hide this quota row")}
             aria-label={translateUsageOrFallback(t, "hideQuotaRow", "Hide this quota row")}
           >
@@ -307,7 +339,7 @@ function QuotaDetailRow({
         )}
       </div>
       {!q.unlimited && <QuotaMiniBar percent={pct} label={label} size="sm" />}
-      <div className="flex items-center justify-between gap-2 text-[10px] text-text-muted tabular-nums">
+      <div className="flex items-center justify-between gap-2 text-3xs text-text-muted tabular-nums">
         <span>
           {showUsage ? (
             <>
@@ -338,6 +370,7 @@ export default function QuotaCardExpanded({
   quotas,
   quotaGroups = [],
   providerId,
+  authType,
   loading,
   error,
   message,
@@ -399,12 +432,12 @@ export default function QuotaCardExpanded({
   return (
     <div className="border-t border-border bg-bg-subtle/30 px-3 py-2.5 flex flex-col gap-1.5">
       {shouldShowLoadingPlaceholder(loading, sortedQuotas.length, message) ? (
-        <div role="status" className="text-[11px] text-text-muted flex items-center gap-1.5">
+        <div role="status" className="text-2xs text-text-muted flex items-center gap-1.5">
           <Spinner decorative size="xs" />
           {t("loadingQuotas")}
         </div>
       ) : error ? (
-        <div className="text-[11px] text-error flex items-start gap-1.5">
+        <div className="text-2xs text-error flex items-start gap-1.5">
           <Icon name="error" size={13} />
           <span>{error}</span>
         </div>
@@ -412,11 +445,11 @@ export default function QuotaCardExpanded({
         resolvedAntigravityGroups.length > 0 ? (
         <AntigravityQuotaGroups groups={resolvedAntigravityGroups} now={now} />
       ) : quotas.length === 0 && message ? (
-        <div className="text-[11px] text-text-muted italic" title={message}>
+        <div className="text-2xs text-text-muted italic" title={message}>
           {message}
         </div>
       ) : quotas.length === 0 ? (
-        <div className="text-[11px] text-text-muted italic">{t("noQuotaData")}</div>
+        <div className="text-2xs text-text-muted italic">{t("noQuotaData")}</div>
       ) : (
         <div className="flex flex-col divide-y divide-border/40">
           {visibleQuotas.map((q, i) => (
@@ -436,8 +469,19 @@ export default function QuotaCardExpanded({
       {isProviderBillingProvider(providerId) && billing && (
         <ProviderBillingDetails billing={billing} />
       )}
+      {providerId === "claude" && authType === "oauth" && (
+        <a
+          href={CLAUDE_USAGE_SETTINGS_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 w-fit items-center gap-1 text-2xs font-medium text-primary hover:underline sm:min-h-7"
+        >
+          {tr("openClaudeUsageSettings", "Open Claude usage settings")}
+          <Icon name="open_in_new" size={12} />
+        </a>
+      )}
       {providerId === "codex" && paidCredits && (
-        <div className="flex justify-between gap-2 border-t border-border/40 pt-2 text-[11px] text-text-main">
+        <div className="flex justify-between gap-2 border-t border-border/40 pt-2 text-2xs text-text-main">
           <span>{t("codexPaidCreditsLabel")}</span>
           <span className="font-semibold">
             {paidCredits.overageLimitReached || !hasCodexPaidCredits(paidCredits)
@@ -456,19 +500,18 @@ export default function QuotaCardExpanded({
       {!error && <QuotaCardSpeed speed={speed} />}
 
       {hiddenQuotaRows.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1 border-t border-border/40 pt-1.5 text-[10px] text-text-muted">
+        <div className="flex flex-wrap items-center gap-1 border-t border-border/40 pt-1.5 text-3xs text-text-muted">
           <Icon name="visibility_off" size={12} />
           <span>{tr("hiddenQuotaRowsLabel", "Hidden:")}</span>
           {hiddenQuotaRows.map((q) => (
             <Button
               key={getQuotaVisibilityKey(q)}
               variant="outline"
-              size="sm"
+              size="2xs"
               onClick={(e) => {
                 e.stopPropagation();
                 onShowQuota?.(q);
               }}
-              className="h-auto min-h-0 px-1.5 py-0.5 text-[10px]"
               title={translateUsageOrFallback(t, "showQuotaRow", "Show this quota row")}
             >
               {q.displayName || formatQuotaLabel(q.name)}
@@ -486,7 +529,7 @@ export default function QuotaCardExpanded({
             e.stopPropagation();
             setExpanded((prev) => !prev);
           }}
-          className="h-7 min-h-7 gap-1 px-2 text-[11px]"
+          className="h-7 min-h-7 gap-1 px-2 text-2xs"
         >
           <Icon name={expanded ? "expand_less" : "expand_more"} size={12} />
           {expanded
@@ -499,7 +542,7 @@ export default function QuotaCardExpanded({
         <div className="flex min-w-0 items-center justify-end gap-2">
           {refreshedLabel && (
             <span
-              className={`mr-auto text-[10px] tabular-nums ${
+              className={`mr-auto text-3xs tabular-nums ${
                 hasStaleData ? "text-warning" : "text-text-muted"
               }`}
               title={
@@ -536,7 +579,7 @@ export default function QuotaCardExpanded({
                 e.stopPropagation();
                 onOpenResetCredits?.();
               }}
-              className="h-auto min-h-0 min-w-0 gap-1 whitespace-normal break-words border-primary/40 px-1.5 py-1.5 text-[11px] text-primary"
+              className="h-auto min-h-0 min-w-0 gap-1 whitespace-normal break-words border-primary/40 px-1.5 py-1.5 text-2xs text-primary"
             >
               {redeemingResetCredit || loadingResetCredits ? (
                 <Spinner decorative size="xs" />
@@ -554,7 +597,7 @@ export default function QuotaCardExpanded({
               e.stopPropagation();
               onOpenCutoff();
             }}
-            className={`h-auto min-h-0 min-w-0 gap-1 whitespace-normal break-words px-1.5 py-1.5 text-[11px] ${
+            className={`h-auto min-h-0 min-w-0 gap-1 whitespace-normal break-words px-1.5 py-1.5 text-2xs ${
               hasCutoffOverrides ? "border-primary/40 text-primary" : ""
             }`}
           >
@@ -568,7 +611,7 @@ export default function QuotaCardExpanded({
               e.stopPropagation();
               onOpenCost();
             }}
-            className="h-auto min-h-0 min-w-0 gap-1 whitespace-normal break-words px-1.5 py-1.5 text-[11px]"
+            className="h-auto min-h-0 min-w-0 gap-1 whitespace-normal break-words px-1.5 py-1.5 text-2xs"
           >
             <Icon name="bar_chart" size={12} />
             <span className="min-w-0">{t("usdCost")}</span>

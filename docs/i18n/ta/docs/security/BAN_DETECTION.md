@@ -14,9 +14,9 @@ OmniRoute, வழங்குநரின் **கணக்கு நிரந�
 (`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) மற்றும்
 அதைப் பயன்படுத்தும் 403 கிளைக்காக `open-sse/services/errorClassifier.ts`.
 
-## உள்ளமைந்த முக்கியச்சொற்கள்
+## உள்ளமைக்கப்பட்ட முக்கிய வார்த்தைகள்
 
-தனிப்பயன் பட்டியல் எதுவாக இருந்தாலும், இந்த 7 துணைச்சரங்கள் எப்போதும் பொருந்தும் (எழுத்துப் பெட்டி வேறுபாடின்றி):
+எந்தவொரு தனிப்பயன் பட்டியலைப் பொருட்படுத்தாமல், இந்த 7 துணைச்சரங்கள் எப்போதும் பொருந்தும் (கேஸ்-சென்சிட்டிவ்)
 
 ```
 account_deactivated
@@ -28,68 +28,42 @@ this service has been disabled in this account for violation    (Antigravity)
 this service has been disabled in this account                  (Antigravity)
 ```
 
-> வழங்குநர்கள் தங்களின் தடை குறித்த சொற்றொடர்களை மாற்றும்போது இந்தப் பட்டியலும் தொடர்ந்து மாறும். அதிகாரப்பூர்வமான
-> நகல் `open-sse/services/accountFallback.ts`-இல் உள்ள `ACCOUNT_DEACTIVATED_SIGNALS`;
-> மேலே உள்ள தொகுதியை ஒரு குறிப்பிட்ட நேரத்தின் நிலைப்படமாகக் கருதவும்.
+> வழங்குநர்கள் தங்கள் தடைச் சொற்களை மாற்றுவதால் இந்தப் பட்டியல் உருவாகிறது. அதிகாரப்பூர்வ நகல் `open-sse/services/accountFallback.ts` இல் `ACCOUNT_DEACTIVATED_SIGNALS` ஆகும்; மேலே உள்ள தொகுதியை ஸ்னாப்ஷாட்டாகக் கருதவும்.
 
-### தடையல்ல: இயக்குநர் நடவடிக்கை எடுக்கக்கூடிய சரிபார்ப்புக் கோரிக்கைகள்
+### தடை இல்லை: ஆபரேட்டர்-செயல்படுத்தக்கூடிய சரிபார்ப்பு தூண்டுதல்கள்
 
-`verify your account to continue` **முன்பு** மேலே உள்ள பட்டியலில் இடம்பெற்றிருந்தது. அது ஒரு தடை
-சமிக்ஞை அல்ல; இப்போது அது `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`-இல் உள்ளது, இது இணைப்பை
-முடிவுறச் செய்வதற்குப் பதிலாக மீட்டெடுக்கக்கூடிய `PROJECT_ROUTE_ERROR` என வகைப்படுத்துகிறது.
+`verify your account to continue`** பயன்படுத்தப்பட்டது** மேலே உள்ள பட்டியலில். இது ஒரு தடை சமிக்ஞை அல்ல, இப்போது `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` இல் வாழ்கிறது, இது இணைப்பை நிறுத்துவதற்குப் பதிலாக மீட்டெடுக்கக்கூடிய `PROJECT_ROUTE_ERROR` என வகைப்படுத்துகிறது.
 
-Google Cloud Code / Antigravity இதை `403 VALIDATION_REQUIRED` ஆகத் திருப்பி அனுப்புகின்றன. இது
-**தற்காலிகமானது; நல்ல நிலையில், முழுக் கோட்டாவும் உள்ள கணக்குகளிலும் நிகழ்கிறது** — நேரடி
-வரிசைப்படுத்தலில் அளவிடப்பட்டது (2026-09-25, `proxy_logs`): ஓர் Antigravity இணைப்பு 10 நிமிடங்களுக்குள்
-இத்தகைய 403 பதில்களில் 33-ஐப் பெற்று `active` நிலையிலேயே நீடித்தது; அதே நேரத்தில், அனைத்து 17 சாளரங்களிலும்
-தனது கோட்டாவில் 100 % வைத்திருந்த மற்றொரு இணைப்பு, **ஒரே ஒரு** இத்தகைய பதிலால் நிரந்தரமாகத் தடைசெய்யப்பட்டது. எந்த
-முயற்சி சேவையளிக்கப்பட்டது என்பதே ஒரே வேறுபாடு.
+Google கிளவுட் குறியீடு / Antigravity அதை `403 VALIDATION_REQUIRED` என திருப்பி அனுப்பவும். அது** ஆரோக்கியமான, முழுமையாக ஒதுக்கப்பட்ட கணக்குகளில் தற்காலிகமான மற்றும் நீக்குதல்** — ஒரு நேரடி வரிசைப்படுத்தலில் அளவிடப்படுகிறது (2026-09-25, `proxy_logs`): ஒரு Antigravity இணைப்பு இந்த 403களில் 33ஐ 10 நிமிடங்களுக்குள் திருப்பி அளித்து `active` தங்கியுள்ளது, அதே சமயம் 17 ஜன்னல்களிலும் 100 % ஒதுக்கீட்டை வைத்திருக்கும் உடன்பிறப்பு இணைப்பு நிரந்தரமாக தடைசெய்யப்பட்டது** ஒற்றை** ஒன்று. ஒரே வித்தியாசம் என்னவென்றால், எந்த முயற்சியை நிறைவேற்ற முடிந்தது.
 
-இந்த வேறுபாடு முக்கியமானது; ஏனெனில் முடிவுறச் செய்யும் பொருத்தம் `permanent: true` ஆகும் (1-ஆண்டு காத்திருப்பு காலம்,
-தானாக ஒருபோதும் மீளாது), ஆனால் சரிபார்ப்புக் கோரிக்கையை இயக்குநர் உலாவியில் நீக்க முடியும்.
-இந்தச் சொற்றொடரைத் தடைப் பட்டியலில் வைத்திருப்பது, `classifyProviderError`-இல் உள்ள மீட்டெடுக்கக்கூடிய cloud-code 403 கிளையை
-இந்தச் சொற்றொடருக்கு எட்ட முடியாததாகவும் ஆக்கியது; ஏனெனில் `accountDeactivated` முதலில்
-மதிப்பிடப்படுகிறது — எனவே Gemini Code Assist-க்காக
-[#868](https://github.com/diegosouzapw/OmniRoute/pull/868) மற்றும்
-[#6452](https://github.com/diegosouzapw/OmniRoute/pull/6452) ஆகியவற்றில் சேர்க்கப்பட்ட திட்ட-வழித்தட மீட்பு ஒருபோதும் இயங்க முடியவில்லை.
+ஒரு டெர்மினல் பொருத்தம் `permanent: true` (1 ஆண்டு கூல்டவுன், ஒருபோதும் தானாக மீட்டெடுக்காது), அதேசமயம் ஆபரேட்டர் ஒரு உலாவியில் சரிபார்ப்பு வரியை அழிக்கும் என்பதால் வேறுபாடு முக்கியமானது. தடைப்பட்டியலில் சொற்றொடரை வைத்திருப்பதால், `classifyProviderError` இல் உள்ள மீட்டெடுக்கக்கூடிய கிளவுட்-குறியீடு 403 கிளையை இந்த வார்த்தைகளுக்கு அணுக முடியவில்லை, ஏனெனில் `accountDeactivated` முதல் — மதிப்பிடப்படுகிறது, எனவே Gemini குறியீடு உதவிக்காக [#868](https://github.com/cheaper-inference/OmniRoute/pull/868) மற்றும் [#6452](https://github.com/cheaper-inference/OmniRoute/pull/6452) இல் சேர்க்கப்பட்ட திட்ட-வழி மீட்பு ஒருபோதும் இயங்காது.
 
-அருகருகே உள்ள மூன்று, **தனித்தனி** சமிக்ஞை அட்டவணைகள் தடைசெய்யப்பட்ட-முக்கியச்சொல் கண்டறிதலின் பகுதியாக _இல்லை_:
+மூன்று அருகில்,** தனி** சமிக்ஞை அட்டவணைகள் தடைசெய்யப்பட்ட-திறவுச்சொல் கண்டறிதலின் _not_ பகுதியாகும்:
 
-- `CREDITS_EXHAUSTED_SIGNALS` — பில்லிங்/கோட்டா தீர்ந்துவிட்டது (`insufficient_quota`,
-  `credit_balance_too_low`, `payment required`, …) → முடிவுறச் செய்யும் `credits_exhausted`.
-- `OAUTH_INVALID_TOKEN_SIGNALS` — **முடிவுறச் செய்யாதது**; டோக்கனைப் புதுப்பிப்பதன் மூலம் மீட்டெடுக்க முடியும்.
-- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` — **முடிவுறச் செய்யாதது**; இயக்குநர் மேல்நிலை வழங்குநரிடம்
-  கணக்கை மீண்டும் சரிபார்க்க வேண்டும். இது `open-sse/services/errorClassifier.ts`-இல் உள்ளது
-  (மற்ற இரண்டும் `accountFallback.ts`-இல் உள்ளன). மேலே உள்ள பகுதியைப் பார்க்கவும்.
+- `CREDITS_EXHAUSTED_SIGNALS` — billing/quota குறைக்கப்பட்டது (`insufficient_quota`, `credit_balance_too_low`, `payment required`, …) → முனையம் `credits_exhausted`.
+- `OAUTH_INVALID_TOKEN_SIGNALS` —** முனையமற்றது** ; ஒரு டோக்கன் புதுப்பிப்பு மீட்டெடுக்க முடியும்.
+- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` —** முனையமற்றது** ; ஆபரேட்டர் கணக்கை அப்ஸ்ட்ரீம் மீண்டும் சரிபார்க்க வேண்டும். `open-sse/services/errorClassifier.ts` இல் வாழ்கிறார் (மற்ற இருவரும் `accountFallback.ts` இல் வாழ்கின்றனர்). மேலே உள்ள பகுதியைப் பார்க்கவும்.
 
-குறிப்பு: **`rate limit`** / `429` போன்ற பொதுவான தற்காலிகச் சொற்றொடர்கள்
-விகித-வரம்பு / இணைப்புக் காத்திருப்பு பாதையால் கையாளப்படுகின்றன; அவை தடைச் சமிக்ஞைகள் **அல்ல**.
+குறிப்பு: போன்ற பொதுவான நிலையற்ற சொற்றொடர்கள்**`rate limit`** / `429` விகித வரம்பு / இணைப்பு-கூல்டவுன் பாதை மூலம் கையாளப்படுகிறது** இல்லை** தடை சமிக்ஞைகள்.
 
 ## கண்டறிதல் ஓட்டம்
 
 ```
-மேல்நிலைப் பிழைப் பதில்
-  → உடல் சரமாக்கப்பட்டு + சிற்றெழுத்துகளாக மாற்றப்படுகிறது
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [உட்சரப் பொருத்தம்]
-  → பொருத்தமா?
-      → இணைப்பின் testStatus = "banned"      (நிரந்தரம் — 1 ஆண்டு காத்திருப்பு, தானாக ஒருபோதும் மீளாது)
-      → `autoDisableBannedAccounts` அமைப்பு இயக்கத்தில் இருந்து, `autoDisableBannedScope`
-        இந்த இணைப்பை உள்ளடக்கியிருந்தால் (`all`, அல்லது OAuth/cookie/session-க்கு `subscription`)
-        → கூடுதலாக isActive = false. வரம்பு `subscription` ஆக இருக்கும்போது முன்பணம் செலுத்திய API விசைகள்
-        செயலில் இருக்கும்.
-      → கணக்குத் தேர்வின்போது இணைப்பு தவிர்க்கப்படும் (ஒருங்கிணைந்த QUOTA_BLOCKING நிலைகள்)
+upstream error response
+  → body stringified + lowercased
+  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → match?
+      → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
+      → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
+        includes this connection (`all`, or `subscription` for OAuth/cookie/session)
+        → also isActive = false. Prepaid API keys stay active when scope is
+        `subscription`.
+      → connection is skipped during account selection (combo QUOTA_BLOCKING statuses)
 ```
 
-- இந்தப் பொருத்தம், பதில் **உடலில்** செய்யப்படும் **எழுத்துப் பெரிய/சிறிய வேறுபாடற்ற உட்சரத்** தேடலாகும்
-  (`isAccountDeactivated`, `accountFallback.ts`).
-- தடைச் சைகையைக் கொண்ட உடல் கிடைக்கும்போது, நிரந்தர `banned` இறுதிநிலையாக்கம் **எந்த
-  HTTP நிலையிலும்** தூண்டப்படும் (`markAccountUnavailable` → `checkFallbackError` வழியாக). குறுகிய
-  **`deactivated`** குறிச்சொல் (இணைப்பில் உபரி API விசைகள் இல்லாதபோது `isActive=false`) உள்வரி `chatCore.ts` பாதையால் **HTTP 401 / 403**-இல் எழுதப்படுகிறது
-  (`classifyProviderError` → `ACCOUNT_DEACTIVATED` வழியாக வகைப்படுத்தப்படுகிறது). அதே `ACCOUNT_DEACTIVATED` சைகைக்காக `markAccountUnavailable()` பாதை _வேறொரு_ இறுதி நிலையான
-  **`expired`**-ஐ (`resolveTerminalConnectionStatus` வழியாக) எழுதுகிறது என்பதைக் கவனிக்கவும்; எனவே பதிலை எந்தப் பாதை கையாண்டது என்பதைப் பொறுத்து, ஒரே தடை
-  `deactivated` அல்லது `expired` எனத் தோன்றலாம். (பழைய குறியீட்டுக் கருத்துரை "401 உடலில் இந்தச் சரங்கள் இருக்கும்போது" என்று கூறுகிறது — அது தற்போதைய நடத்தையை முழுமையாக விவரிக்கவில்லை.)
-- இறுதி நிலைகள் வடிகட்டப்படும் எல்லா இடங்களிலும் `banned` இணைப்பு தேர்விலிருந்து விலக்கப்படும்
-  (`isTerminalConnectionStatus`, ஒருங்கிணைந்த `QUOTA_BLOCKING_CONNECTION_STATUSES`).
+- போட்டி ஏ** கேஸ்-சென்சிட்டிவ் சப்ஸ்ட்ரிங்** பதிலைத் தேடுங்கள்** உடல்** (`isAccountDeactivated`, `accountFallback.ts`).
+- நிரந்தர `banned` டெர்மினலைசேஷன் எந்த HTTP நிலையிலும் தடை செய்யப்பட்ட-சிக்னல் அமைப்பில் சுடுகிறது** 408, 429 மற்றும் 5xx தவிர** (தடை சொற்றொடரை மட்டும் மேற்கோள் காட்டும் ஒரு தற்காலிக நிலை தடை அல்ல), `markAccountUnavailable` → `checkFallbackError` வழியாக . குறுகலானது**`deactivated`** லேபிள் (இணைப்பில் உதிரி API விசைகள் இல்லாதபோது`isActive=false` ) இன்லைன் `chatCore.ts` பாதையால் எழுதப்படுகிறது**HTTP 401 / 403** ( `classifyProviderError` → `ACCOUNT_DEACTIVATED` வழியாக வகைப்படுத்தப்பட்டுள்ளது). `markAccountUnavailable()` பாதை _different_ டெர்மினல் நிலை — எழுதுகிறது என்பதை நினைவில் கொள்க**`expired`** அதே `ACCOUNT_DEACTIVATED` சிக்னலுக்கான — ( `resolveTerminalConnectionStatus` வழியாக), எனவே அதே தடையானது எந்தப் பாதை பதிலைக் கையாளுகிறது என்பதைப் பொறுத்து `deactivated` அல்லது `expired` ஆக இருக்கலாம். (பழைய குறியீடு கருத்து "401 உடல் இந்த சரங்களைக் கொண்டிருக்கும் போது" — தற்போதைய நடத்தையை குறைத்து காட்டுகிறது.)
+- டெர்மினல் நிலைகள் வடிகட்டப்படும் (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`) எல்லா இடங்களிலும் தேர்வில் இருந்து `banned` இணைப்பு விலக்கப்பட்டுள்ளது.
 
 ## வரம்பு — எந்த வழங்குநர்கள் ஸ்கேன் செய்யப்படுகிறார்கள்
 

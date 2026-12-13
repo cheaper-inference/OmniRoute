@@ -12,94 +12,87 @@ Thank you for your interest in contributing! This guide covers everything you ne
 
 ### Forudsætninger
 
-- **Node.js** `>=22.22.2 <23`, eller `>=24.0.0 <27` (anbefalet: 24 LTS)
-- **npm** 10+
+- **Node.js** `>=22.22.2 <23` eller `>=24.0.0 <27` (anbefalet: 24 LTS)
+- **npm** 10 +
 
-> **Windows med Node 24:** brug den aktuelle 24 LTS-patchudgivelse (mindst 24.20.0).
-> Tidligere udgivelser kan afslutte efter vellykkede tests, når `--test-force-exit` lukker
-> processen. Node's [Windows libuv-rettelse](https://github.com/nodejs/node/pull/61999) afhjælper
-> dette runtime-nedbrud; behold testpåstandene og kontrollerne af runnerens afslutning aktiveret.
-
-> **Brugere af npm v11+ (Node 24+):** Efter `npm install` skal du kontrollere, at native moduler blev installeret:
-> `node -e "require('better-sqlite3')"`. Hvis det mislykkes med `MODULE_NOT_FOUND`,
-> kør `npm approve-scripts better-sqlite3 && npm install`. Se
-> [Fejlfinding](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module).
+> **Windows med node 24:** brug den nuværende 24 LTS patch-udgivelse (mindst 24.20.0). Tidligere udgivelser kan afbryde efter vellykkede test, når `--test-force-exit` lukker processen. Nodes [Windows libuv rettelse](https://github.com/nodejs/node/pull/61999) adresserer dette runtime crash; hold testpåstandene og runner exit checks aktiveret.
 
 - **Git**
 
-### Klon og installation
+### Klon og installer
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+Brug en kasse med sit eget afhængighedstræ til installation. For at matche CI npm-version skal du bruge stiften i [config/ci/toolchain.json](config/ci/toolchain.json).
+
+`setup:dev` forbereder den låste Bun -eksekverbare, verificerer de installerede native runtimes, synkroniserer `.env` og installerer Husky-hooks. Forbered OpenCode eksekverbare filen, før du kører integrationspakken lokalt.
+
+```bash
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
 ### Miljøvariabler
 
-```bash
-# Opret din .env ud fra skabelonen
-cp .env.example .env
+Kør `npm run env:sync` for at oprette `.env` fra skabelonen eller tilføje manglende poster. Det genererer maskinens ID salt til et nyt miljø og bevarer eksisterende værdier. Serveren leverer JWT og API nøglehemmelighederne ved første start.
 
-# Generer de nødvendige hemmeligheder
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
-```
+Nøglevariabler for udvikling:
 
-Vigtige variabler til udvikling:
-
-| Variabel               | Standard for udvikling   | Beskrivelse                  |
+| Variabel               | Udviklingsstandard       | Beskrivelse                  |
 | ---------------------- | ------------------------ | ---------------------------- |
-| `PORT`                 | `20128`                  | Serverport                   |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Basis-URL for frontend       |
-| `JWT_SECRET`           | (generer ovenfor)        | JWT-signeringshemmelighed    |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | Adgangskode til første login |
-| `APP_LOG_LEVEL`        | `info`                   | Logningsdetaljeringsniveau   |
+| `PORT`                 | `20128`                  | Server port                  |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Base URL til frontend        |
+| `JWT_SECRET`           | (genereret ved opstart)  | JWT underskriver hemmelighed |
+| `INITIAL_PASSWORD`     | `CHANGEME`               | Første login-adgangskode     |
+| `APP_LOG_LEVEL`        | `info`                   | Log verbosity niveau         |
 
-### Dashboard-indstillinger
+### Indstillinger for instrumentbræt
 
-Dashboardet indeholder UI-knapper til funktioner, der også kan konfigureres via miljøvariabler:
+Dashboardet giver UI -skift til funktioner, der også kan konfigureres via miljøvariabler:
 
-| Indstillingsplacering     | Kontakt                | Beskrivelse                                     |
-| ------------------------- | ---------------------- | ----------------------------------------------- |
-| Indstillinger → Avanceret | Fejlsøgningstilstand   | Aktivér logning af fejlfindingsanmodninger (UI) |
-| Indstillinger → Generelt  | Synlighed af sidepanel | Vis/skjul sektioner i sidepanelet               |
+| Indstilling af placering  | Skift                | Beskrivelse                                       |
+| ------------------------- | -------------------- | ------------------------------------------------- |
+| Indstillinger → Avanceret | Fejlretningstilstand | Aktiver logfiler for fejlretningsanmodninger (UI) |
+| Indstillinger → Generelt  | Sidebar synlighed    | Show/hide sidebar sektioner                       |
 
-Disse indstillinger gemmes i databasen og bevares på tværs af genstarter, hvor de tilsidesætter standardværdierne for miljøvariabler, når de er angivet.
+Disse indstillinger gemmes i databasen og fortsætter på tværs af genstarter, og tilsidesætter env var-standarder, når de er indstillet.
 
-### Kørsel lokalt
+### Kører lokalt
 
 ```bash
-# Udviklingstilstand (hot reload)
+# Development mode (hot reload)
 npm run dev
 
-# Produktionsbuild
+# Production build
 npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# Hurtig backend/API-only-kompilering til bidragyderændringer
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# Release-build (ren genopbygning + HEAD-sentinel — påkrævet til deployment)
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
 npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# Almindelig portkonfiguration
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-Bidragyder-buildet udfører kun kompileringstest: det samler ikke den selvstændige
-distribution eller bygger valgfrie native-pakkeressourcer. Brug det almindelige produktionsbuild, når
-du har brug for at validere den pakke, der skal leveres.
+Bidragyder-builden udfører kun kompileringsvalidering: den samler ikke den selvstændige distribution eller bygger valgfri indbyggede pakkeaktiver. Brug den almindelige produktionsbygning, når du skal validere den forsendelige pakke.
 
-### Layout for buildoutput
+### Byg outputlayout
 
-| Mappe     | Indhold                                                                     | Versionsstyret |
-| --------- | --------------------------------------------------------------------------- | -------------- |
-| `src/`    | Applikationskildekode (TypeScript / TSX)                                    | Ja             |
-| `.build/` | Mellemprodukter — `next build`-output (gitignored, `distDir = .build/next`) | Nej            |
-| `dist/`   | Leveringsklar pakke — samlet af `assembleStandalone` (gitignored)           | Nej            |
+| Vejviser  | Indhold                                                                     | Sporet |
+| --------- | --------------------------------------------------------------------------- | ------ |
+| `src/`    | Applikationskilde (TypeScript / TSX)                                        | Ja     |
+| `.build/` | Mellemprodukter — `next build` output (gitignored, `distDir = .build/next`) | Ingen  |
+| `dist/`   | Sendbart bundt — samlet af `assembleStandalone` (gitignored)                | Ingen  |
 
-Build-pipelinen er et enkelt gennemløb:
+Byggepipelinen er et enkelt gennemløb:
 
 ```
 npm run build
@@ -108,21 +101,15 @@ npm run build
        └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-`npm run build:release` rydder desuden begge mapper først og skriver
-`dist/BUILD_SHA` (= `git rev-parse --short HEAD`) som en sentinel til kontrol af deployment-integritet.
+`npm run build:release` renser desuden begge mapper først og skriver `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) som en deploy integrity sentinel.
 
-`npm run build:contributor` bruger backend-only-buildprofilen. Den opretter midlertidigt stubs for
-dashboardets UI-filer under buildet, beholder API-routehandlerne og gendanner de oprindelige filer
-efter buildet. Brug `npm run build` til ændringer, der påvirker dashboardets UI, eller til fuld
-release-validering; bidragyderprofilen er ikke en erstatning for release-buildet.
+`npm run build:contributor` bruger backend-only build-profilen. Den stopper midlertidigt dashboard- UI -filer, mens den bygger, beholder API rutehandlere og gendanner de originale filer efter bygningen. Brug `npm run build` til ændringer, der påvirker dashboardet UI eller til fuld udgivelsesvalidering; bidragyderprofilen er ikke en erstatning for udgivelsesbuilden.
 
-> **Bemærkning om VPS-deployment:** Den eksterne billedmappe `/usr/lib/node_modules/omniroute/app/`
-> er uændret. Deployment-færdighederne rsync'er indholdet af `dist/` til den.
-> Kun buildoutputstien i repositoryet er flyttet (`app/` → `dist/`).
+> **VPS deploy note:** den eksterne billedmappe `/usr/lib/node_modules/omniroute/app/` er uændret. Deploy skills rsync indholdet af `dist/` ind i det. Kun in-repo build-outputstien blev flyttet (`app/` → `dist/`).
 
-Standard-URL'er:
+Standard URLs:
 
-- **Dashboard**: `http://localhost:20128/dashboard`
+- **Dashboard** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
 
 ---
@@ -172,89 +159,85 @@ Scopes (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, 
 
 ---
 
-## Kørsel af tests
+## Løbende tests
 
 ```bash
-# Alle tests (enhed + Vitest + økosystem + E2E)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# Enkelt testfil (Node.js' indbyggede testkører — de fleste tests bruger denne)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# Kun de enhedstests, der påvirkes af din ændring (samme TIA-vælger som CI-kontrollen, #8084)
-npm run test:scoped            # ændringer i den seneste commit (eller arbejdstræet)
-npm run test:scoped:staged     # kun stagede ændringer — fungerer godt sammen med en pre-commit-kørsel
-npm run test:scoped:full       # genopbyg først importgrafkortet (efter tilføjelse/flytning af filer)
-# Exit 1 + "kør hele testsuiten" betyder, at en central fil (tsconfig, package.json, …) eller en
-# ikke-kortlagt kildefil er ændret — vælgeren fejler sikkert og springer aldrig noget over uden at oplyse det.
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
-# Vitest (MCP-server, autoCombo, cache)
+# Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# E2E-tests (kræver Playwright)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
-# E2E for protokolklienter (MCP-transporter, A2A)
+# Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# Kompatibilitetstests for økosystemet
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Dækningskrav: 60 % statements/linjer/funktioner/grene
+# Coverage gate: 60% statements/lines/functions/branches
 npm run test:coverage
 npm run coverage:report
 
-# Kontrol af linting + formatering
+# Lint + format check
 npm run lint
 npm run check
 
-# Adgangsstyret smoke-test af kombinationer mod ægte upstreams (kræver VPS-adgang + kreditter hos rigtige udbydere)
-# Rammer RIGTIGE udbydere — koster lidt. Kører ALDRIG i CI. Springes problemfrit over uden aktivering.
-# Kræver: adgang med ssh root@192.168.0.15 (indlæser et skrivebeskyttet DB-snapshot fra VPS'en).
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# Live-smoke-test for fase 3 på VPS — almindelige Node ESM-scripts, der rammer live-.15-serveren direkte.
-# Kræver: adgang med ssh root@192.168.0.15 (kombinationer oprettes/nedtages via SSH sqlite).
-# Rammer RIGTIGE udbydere (lille omkostning). Opretter/sletter kun __live_test__*-kombinationer. Kører ALDRIG i CI.
-# REQUIRE_API_KEY=false på .15, så der kræves ingen API-nøgle, men COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY respekteres, hvis de er angivet.
-npm run test:combo:live:vps              # 7 HTTP-scenarier (prioritet/round-robin/vægtet/omkostning/fusion/automatisk + tilstand)
-npm run test:combo:live:vps:failover     # tilføjer et ægte failover-scenarie på tværs af udbydere (8 i alt)
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
-Bemærkninger om dækning:
+Dækningsnoter:
 
-- `npm run test:coverage` måler kildedækningen for den primære enhedstestsuite, ekskluderer `tests/**` og inkluderer `open-sse/**`
-- Pull requests skal fastholde dækningskravet på **60 %+** for statements/linjer/funktioner/grene
-- Hvis en PR ændrer produktionskode i `src/`, `open-sse/`, `electron/` eller `bin/`, skal den tilføje eller opdatere automatiserede tests i samme PR
-- `npm run coverage:report` udskriver den detaljerede rapport fil for fil fra den seneste dækningskørsel
-- `npm run test:coverage:legacy` bevarer den ældre måling til historisk sammenligning
-- Se `docs/ops/COVERAGE_PLAN.md` for den faseopdelte plan til forbedring af dækningen
+- `npm run test:coverage` rydder `coverage/` før du kører `c8`. Den måler kildedækning for hovedenhedens testsuite, udelukker `tests/**` og inkluderer `open-sse/**`.
+- Pull anmodninger skal holde dækningslågen kl** 60 %+** statements/lines/functions/branches
+- Hvis en PR ændrer produktionskode i `src/`, `open-sse/`, `electron/` eller `bin/`, skal den tilføje eller opdatere automatiserede test i samme PR
+- `npm run coverage:report` udskriver den detaljerede fil-for-fil-rapport fra den seneste dækningskørsel
+- `npm run test:coverage:legacy` bevarer den ældre metrik til historisk sammenligning
+- Se `docs/ops/COVERAGE_PLAN.md` for den trinvise dækningsforbedring køreplan
 
-### Krav til pull requests
+### Træk anmodningskrav
 
-Før du åbner en PR, skal du bruge
-[Den anbefalede bidragsproces](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) til at køre det fokuserede forløb for
-det, du har ændret. Den komplette enhedstestsuite (4 CI-shards), Vitest, dækningskravet på **60 %+** og
-produktionsbuildet er CI's ansvar — at køre dem lokalt giver ingen yderligere information, som PR-
-kontrollerne ikke allerede giver dig, og på mindre maskiner kan det overbelaste værten (#8084):
+Før du åbner en PR, skal du bruge [Bidrags Gyldne Vej](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) til at køre den fokuserede løkke for det, du har ændret. Den fulde enhedssuite (4 CI -skår), Vitest, den** 60 %+** coverage gate, og produktionsopbygningen er CI ansvar — at køre dem lokalt tilføjer intet signal, som PR -kontrollen ikke allerede vil give dig, og på mindre maskiner kan den mætte værten (#8084):
 
-- Kør de testfiler, der dækker din ændring: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Kør testfilerne, der dækker din ændring: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - Kør `npm run lint`
-- Medtag eller opdater automatiserede tests i samme PR, hver gang produktionskoden ændres
-- I `node:test`-filer skal alle `await` på øverste niveau (såsom `await import(...)`) placeres før den første `test()` / `describe()`: under `--test-force-exit` kan tests, der registreres efter den, i stilhed risikere aldrig at blive kørt (#18045; håndhæves af `npm run check:test-tla-order`)
-- Medtag de ændrede eller tilføjede testfiler i PR-beskrivelsen, når produktionskoden er ændret
-- Kontrollér SonarQube-resultatet på PR'en, når projektets secrets er konfigureret i CI
+- Inkluder eller opdater automatiske test i den samme PR, når produktionskoden ændres
+- I `node:test` filer skal du sætte hver `await` på øverste niveau (såsom `await import(...)`) før den første `test()` / `describe()`: under `--test-force-exit`, test registreret efter den kan stille og roligt aldrig køre (#18045; håndhæves af `npm run check:test-tla-order`)
+- Inkluder de ændrede eller tilføjede testfiler i PR -beskrivelsen, når produktionskoden ændres
+- Tjek SonarQube resultatet på PR, når projekthemmelighederne er konfigureret i CI
 
-Aktuel teststatus: **122 enhedstestfiler**, der dækker:
+Aktuel teststatus:** 122 enhedstestfiler** dækker:
 
-- Udbyderoversættere og formatkonvertering
-- Hastighedsbegrænsning, circuit breaker og robusthed
-- Semantisk cache, idempotens og sporing af fremskridt
-- Databasehandlinger og -skema (21 DB-moduler)
-- OAuth-flows og godkendelse
-- Validering af API-endpoints (Zod v4)
-- Værktøjer til MCP-serveren og håndhævelse af scopes
-- Memory- og Skills-systemer
+- Udbyder oversættere og formatkonvertering
+- Hastighedsbegrænsning, kredsløbsafbryder og modstandsdygtighed
+- Semantisk cache, idempotens, fremskridtssporing
+- Databaseoperationer og skema (21 DB moduler)
+- OAuth flows og autentificering
+- API -slutpunktsvalidering (Zod v4)
+- MCP serverværktøjer og håndhævelse af omfang
+- Hukommelses- og færdighedssystemer
 
 ---
 
@@ -294,72 +277,72 @@ Se `open-sse/utils/stream.ts` og `open-sse/utils/streamHandler.ts` for anvendte 
 
 ---
 
-## Projektstruktur
+## Projektets struktur
 
 ```
 src/                        # TypeScript (.ts / .tsx)
 ├── app/                    # Next.js 16 App Router
-│   ├── (dashboard)/        # Dashboardsider (23 sektioner)
-│   ├── api/                # API-ruter (51 mapper)
-│   └── login/              # Godkendelsessider (.tsx)
-├── domain/                 # Politikmotor (policyEngine, comboResolver, costRules osv.)
-├── lib/                    # Central forretningslogik (.ts)
-│   ├── a2a/                # Agent-to-Agent v0.3-protokolserver
-│   ├── acp/                # Agent Communication Protocol-register
-│   ├── compliance/         # Politikmotor til overholdelse
-│   ├── db/                 # SQLite-domænemoduler + 130 migreringer
-│   ├── memory/             # Vedvarende samtalehukommelse
-│   ├── oauth/              # OAuth-udbydere, -tjenester og -hjælpeværktøjer
-│   ├── skills/             # Udvidelig færdighedsramme
-│   ├── usage/              # Sporing af forbrug og beregning af omkostninger
-│   └── localDb.ts          # Kun reeksportlag — tilføj aldrig logik her
-├── middleware/              # Middleware til anmodninger (promptInjectionGuard)
-├── mitm/                   # MITM-proxy (certifikat, DNS, destinationsrouting)
+│   ├── (dashboard)/        # Dashboard pages (23 sections)
+│   ├── api/                # API routes (51 directories)
+│   └── login/              # Auth pages (.tsx)
+├── domain/                 # Policy engine (policyEngine, comboResolver, costRules, etc.)
+├── lib/                    # Core business logic (.ts)
+│   ├── a2a/                # Agent-to-Agent v0.3 protocol server
+│   ├── acp/                # Agent Communication Protocol registry
+│   ├── compliance/         # Compliance policy engine
+│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── memory/             # Persistent conversational memory
+│   ├── oauth/              # OAuth providers, services, and utilities
+│   ├── skills/             # Extensible skill framework
+│   ├── usage/              # Usage tracking and cost calculation
+│   └── localDb.ts          # Re-export layer only — never add logic here
+├── middleware/              # Request middleware (promptInjectionGuard)
+├── mitm/                   # MITM proxy (cert, DNS, target routing)
 ├── shared/
-│   ├── components/         # React-komponenter (.tsx)
-│   ├── constants/          # Udbyderdefinitioner (329), MCP-anvendelsesområder, 20 routingstrategier
-│   ├── utils/              # Kredsløbsafbryder, oprydningsfunktion, godkendelseshjælpere
-│   └── validation/         # Zod v4-skemaer
-└── sse/                    # SSE-proxypipeline
+│   ├── components/         # React components (.tsx)
+│   ├── constants/          # Provider definitions (329), MCP scopes, 22 routing strategies
+│   ├── utils/              # Circuit breaker, sanitizer, auth helpers
+│   └── validation/         # Zod v4 schemas
+└── sse/                    # SSE proxy pipeline
 
-open-sse/                   # @omniroute/open-sse-arbejdsområde
-├── executors/              # 150 eksekveringsmoduler (eksekveringsklasser + udbyderspecifikke hjælpere)
-├── handlers/               # 11 anmodningshåndteringsfunktioner (chat, svar, indlejringer, billeder osv.)
-├── mcp-server/             # MCP-server (110 unikke værktøjer, 3 transporter, 33 anvendelsesområder)
-├── services/               # 178 tjenester på øverste niveau (combo, autoCombo, rateLimitManager osv.)
-├── translator/             # Formatoversættere (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
-├── transformer/            # Responses API-transformer
-└── utils/                  # 22 hjælpemoduler (streaming, TLS, proxy, logning)
+open-sse/                   # @omniroute/open-sse workspace
+├── executors/              # 150 executor modules (executor classes + per-provider helpers)
+├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
+├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
+├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
+├── transformer/            # Responses API transformer
+└── utils/                  # 22 utility modules (stream, TLS, proxy, logging)
 
-electron/                   # Electron-desktopapp (på tværs af platforme)
+electron/                   # Electron desktop app (cross-platform)
 
 tests/
-├── unit/                   # Node.js-testkørsel (1.574 testfiler)
-├── integration/            # Integrationstest
-├── e2e/                    # Playwright-test
-├── security/               # Sikkerhedstest
-├── translator/             # Oversætterspecifikke test
-└── load/                   # Belastningstest
+├── unit/                   # Node.js test runner (1,574 test files)
+├── integration/            # Integration tests
+├── e2e/                    # Playwright tests
+├── security/               # Security tests
+├── translator/             # Translator-specific tests
+└── load/                   # Load tests
 
 docs/
-├── adr/                     # Arkitekturbeslutningsoptegnelser
-├── architecture/            # Systemarkitektur og robusthed
-├── comparison/              # OmniRoute sammenlignet med alternativer
-├── compression/             # Komprimeringsvejledninger og -regler
-├── dev/                     # Udviklingsvejledninger
-├── diagrams/                # Arkitekturdiagrammer
-├── frameworks/              # MCP, A2A, OpenCode, hukommelse, færdigheder
-├── guides/                  # Brugervejledning, Docker, opsætning, fejlfinding
-├── i18n/                    # Internationaliserede README-oversættelser
-├── marketing/               # Markedsføringsmaterialer
-├── ops/                     # Udrulning, proxy, dækning, udgivelser
-├── providers/               # Udbyderspecifik dokumentation
-├── reference/               # API-reference, miljøvariabler, CLI-værktøjer, gratis niveauer
-├── releases/                # Udgivelsesnoter
-├── routing/                 # Automatisk kombinationsmotor, genafspilning af ræsonnement
-├── screenshots/             # Skærmbilleder af dashboard
-├── security/                # Sikkerhedsforanstaltninger, overholdelse, diskretion, tokens
-└── specs/                   # Designspecifikationer
+├── adr/                     # Architecture Decision Records
+├── architecture/            # System architecture & resilience
+├── comparison/              # OmniRoute vs alternatives
+├── compression/             # Compression guides & rules
+├── dev/                     # Development guides
+├── diagrams/                # Architecture diagrams
+├── frameworks/              # MCP, A2A, OpenCode, Memory, Skills
+├── guides/                  # User guide, Docker, setup, troubleshooting
+├── i18n/                    # Internationalized README translations
+├── marketing/               # Marketing materials
+├── ops/                     # Deployment, proxy, coverage, releases
+├── providers/               # Provider-specific docs
+├── reference/               # API reference, env vars, CLI tools, free tiers
+├── releases/                # Release notes
+├── routing/                 # Auto-combo engine, reasoning replay
+├── screenshots/             # Dashboard screenshots
+├── security/                # Guardrails, compliance, stealth, tokens
+└── specs/                   # Design specs
 ```
 
 ---
@@ -400,22 +383,48 @@ Skriv enhedstests i `tests/unit/`, som som minimum dækker:
 
 ---
 
-## Tjekliste for pull request
+## Ret en gratis plan på 10 minutter
 
-- [ ] Tests består (`npm test`)
-- [ ] Linting består (`npm run lint`)
-- [ ] Build lykkes (`npm run build`)
-- [ ] TypeScript-typer er tilføjet for nye offentlige funktioner og interfaces
-- [ ] Ingen hardkodede hemmeligheder eller fallback-værdier
-- [ ] Offentlige upstream-legitimationsoplysninger indlejres via `resolvePublicCred()` (se [`docs/security/PUBLIC_CREDS.md`](./docs/security/PUBLIC_CREDS.md)), aldrig som literals
-- [ ] Fejlsvar sendes gennem `buildErrorBody()` / `sanitizeErrorMessage()` — ingen rå stack traces i svartekster (se [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md))
+1. Åbn udbyderens officielle side. Kopier sætningen eller JSON feltet, der viser ændringen.
+2. Find rækken i `open-sse/config/freeModelCatalog.data.ts`. Opdater `monthlyTokens`, `freeType` eller IDs efter behov. Opdater `// evidence:` -kommentaren med URL, dato og citat. Indstil `FREE_CATALOG_CURATED_AT` til den dato, hvor du tjekkede kilden.
+3. For en række, der stadig giver gratis adgang, skal du køre hjælperen med den opdaterede udbyder og model IDs og den officielle kilde URL.
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   Tilføj JSON til `evidence` arrayet i `config/quality/free-catalog-evidence.json`, og erstatte enhver indgang for den række. Udfyld hver `TODO` med kildeuddraget, hvis du bliver bedt om det, et resumé, begrænsningerne og dit navn eller GitHub håndtag. Fjern rækkens gamle nøgle fra `debt` hvis den findes. Fjern forældede poster for model IDs, der blev fjernet, omdøbt eller markeret med `discontinued`.
+
+4. I samme PR skal du opdatere udbyderens probe i `scripts/quality/catalog-drift/manifest.json`. Opdater den forventede sætning eller JSON -påstand, `excerpt.sha256_16` og `backs` efter behov. Tilføj en sonde, hvis udbyderen ikke har nogen. Brug en offentlig GET til en side eller API på udbyderens eget domæne. Hvis dagens kilde modsiger kataloget, og rettelsen må vente, skal du ikke ændre `backs` for at skjule den. Sig det i nummeret og i PR beskrivelsen. Hvis sonden stadig registrerer den samme ændring, efter at et problem er lukket som afsluttet, kommenterer detektoren, at sonden stadig ser den gamle basislinje.
+5. Kør begge kontroller.
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. Åbn PR og føj `Closes #<issue>` til dens beskrivelse.
+
+[Rapporter en ændring til en gratis plan](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml). Når problemskrivning er aktiveret, åbner den daglige detektor `catalog-drift` problemer, som alle kan opfange.
+
+---
+
+## Træk anmodningstjekliste
+
+- [ ] Tester bestået (`npm test`)
+- [ ] Linting-pas (`npm run lint`)
+- [ ] Byg lykkes (`npm run build`)
+- [ ] TypeScript typer tilføjet til nye offentlige funktioner og grænseflader
+- [ ] Ingen hårdkodede hemmeligheder eller reserveværdier
+- [ ] Offentlige upstream-legitimationsoplysninger indlejret via `resolvePublicCred()` (se [`docs/security/PUBLIC_CREDS.md`](./docs/security/PUBLIC_CREDS.md) ), aldrig som bogstavelige
+- [ ] Fejlsvar rute gennem `buildErrorBody()` / `sanitizeErrorMessage()` — ingen rå stak spor i svar bodies (se [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md) )
 - [ ] Shell-kommandoer (`exec` / `spawn`) videregiver runtime-værdier via `env`, ikke via strenginterpolation
-- [ ] Alle input valideres med Zod-skemaer
-- [ ] Changelog-**fragment** tilføjet under `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` for brugervendte ændringer (se [`changelog.d/README.md`](./changelog.d/README.md)) — rediger **ikke** `CHANGELOG.md` direkte; fragmenter samles ved udgivelsen og skaber aldrig konflikter mellem pull requests
+- [ ] Alle input valideret med Zod skemaer
+- [ ] Ændringslog** fragment** tilføjet under `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` for brugervendte ændringer (se [`changelog.d/README.md`](./changelog.d/README.md) ) — do** ikke** rediger `CHANGELOG.md` direkte; fragmenter aggregeres ved udgivelsestidspunktet og er aldrig i konflikt mellem PRs
 - [ ] Dokumentation opdateret (hvis relevant)
-- [ ] Ingen nye CodeQL- eller Secret-Scanning-advarsler oprettet, eller hver enkelt er afvist med en teknisk begrundelse, der henviser til det relevante dokument under `docs/security/`
-- [ ] Ruter, der starter underprocesser (`/api/mcp/`, `/api/cli-tools/runtime/`), er klassificeret som `isLocalOnlyPath()` i `src/server/authz/routeGuard.ts` — se [ufravigelig regel nr. 15](docs/security/ROUTE_GUARD_TIERS.md)
-- [ ] Ingen AI-/bot-`Co-authored-by`-trailere i commit-meddelelser (ufravigelig regel nr. 16) — menneskelige samarbejdspartnere, hvis arbejde genbruges, krediteres med standardtrailere i formatet `Co-authored-by: Name <email>`
+- [ ] Ingen nye CodeQL / hemmelige scanningsadvarsler åbnet, eller hver enkelt afvist med teknisk begrundelse, der henviser til det relevante `docs/security/` dokument
+- [ ] Ruter, der afføder underordnede processer (`/api/mcp/`, `/api/cli-tools/runtime/`) klassificeret som `isLocalOnlyPath()` i `src/server/authz/routeGuard.ts` — se [hård regel #15](docs/security/ROUTE_GUARD_TIERS.md)
+- [ ] Ingen AI/bot `Co-authored-by` trailere i commit-beskeder (Hard Rule #16) — menneskelige samarbejdspartnere, hvis arbejde genbruges, krediteres med standard `Co-authored-by: Name <email>` -trailere
 
 ---
 
@@ -431,8 +440,8 @@ Brug derefter `/deploy-vps-*-cc`-skills, som synkroniserer `dist/` til den ekste
 
 ## Få hjælp
 
-- **Arkitektur**: Se [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
-- **API-reference**: Se [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
-- **Sikkerhedsdokumentation**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **Driftsdokumentation**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **Problemer**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **Arkitektur** : Se [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
+- **API reference** : Se [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
+- **Sikkerhedsdokumenter** : [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **Ops docs** : [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **Problemer** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
