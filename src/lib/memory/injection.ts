@@ -264,6 +264,16 @@ function placeMessage(
   return { ...request, messages: [msg, ...messages] };
 }
 
+function mergeSystemMemory(request: ChatRequest, memoryText: string, append: boolean): ChatRequest {
+  if (typeof request.system === "string") {
+    const system = append ? `${request.system}\n${memoryText}` : `${memoryText}\n${request.system}`;
+    return { ...request, system };
+  }
+  const blocks = request.system ?? [];
+  const block = { type: "text", text: memoryText };
+  return { ...request, system: append ? [...blocks, block] : [block, ...blocks] };
+}
+
 export function injectMemory(
   request: ChatRequest,
   memories: Memory[],
@@ -320,15 +330,7 @@ export function injectMemory(
   // request already has a top-level `system` field, merge memory there instead
   // of prepending a `{role:"system"}` at messages[0] — Anthropic rejects that.
   if (supportsSystem && (typeof request.system === "string" || Array.isArray(request.system))) {
-    if (typeof request.system === "string") {
-      const system = options.appendToSystem
-        ? `${request.system}\n${memoryText}`
-        : `${memoryText}\n${request.system}`;
-      return { ...request, system };
-    }
-    const block = { type: "text", text: memoryText };
-    const system = options.appendToSystem ? [...request.system, block] : [block, ...request.system];
-    return { ...request, system };
+    return mergeSystemMemory(request, memoryText, options.appendToSystem === true);
   }
 
   // Strategy 1 (system): prepend before existing system messages, preserving the
