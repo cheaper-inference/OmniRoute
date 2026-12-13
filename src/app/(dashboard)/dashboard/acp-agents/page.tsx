@@ -10,7 +10,14 @@ import { Card, Button, Input } from "@/shared/components";
 import Badge from "@/shared/components/Badge";
 import ProviderIcon from "@/shared/components/ProviderIcon";
 import { CliConceptCard, CliComparisonCard } from "@/shared/components/cli";
+import { LocalOnlyNotice } from "@/shared/components/LocalOnlyNotice";
+import { useLocalOnlyBlocked } from "@/shared/hooks/useLocalOnlyAccess";
+import { detectLocalOnlyRejection } from "@/shared/utils/localOnlyAccess";
 import { useTranslations } from "next-intl";
+
+// Agent detection runs CLI probes on the host, so the registry is a local-only route
+// (routeGuard.ts): a remote dashboard gets the notice instead of an empty agent list.
+const AGENTS_API_PATH = "/api/acp/agents";
 
 interface AgentInfo {
   id: string;
@@ -71,10 +78,13 @@ export default function AgentsPage() {
     spawnArgs: "",
   });
   const t = useTranslations("acpAgents");
+  const localOnly = useLocalOnlyBlocked(AGENTS_API_PATH);
 
   const fetchAgents = useCallback(async () => {
     try {
-      const res = await fetch("/api/acp/agents");
+      const res = await fetch(AGENTS_API_PATH);
+      // Local-only rejection: the page swaps to the notice instead of reading the 403 body.
+      if (await detectLocalOnlyRejection(res, AGENTS_API_PATH)) return;
       const data = await res.json();
       setAgents(data.agents || []);
       setSummary(data.summary || null);
@@ -86,10 +96,11 @@ export default function AgentsPage() {
   }, []);
 
   useEffect(() => {
+    if (localOnly) return;
     void (async () => {
       await fetchAgents();
     })();
-  }, [fetchAgents]);
+  }, [fetchAgents, localOnly]);
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -149,6 +160,15 @@ export default function AgentsPage() {
     }
   };
 
+  if (localOnly) {
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader compact title={t("pageTitle")} description={t("pageSubtitle")} />
+        <LocalOnlyNotice />
+      </div>
+    );
+  }
+
   if (loading) {
     return (
       <div role="status" className="flex flex-col items-center justify-center min-h-[400px] gap-3">
@@ -204,7 +224,7 @@ export default function AgentsPage() {
             <div className="p-2 rounded-lg bg-info/10 text-info">
               <Icon name="support" size={20} />
             </div>
-            <h3 className="text-lg font-semibold">{t("setupGuideTitle")}</h3>
+            <h3 className="text-lg">{t("setupGuideTitle")}</h3>
           </div>
           <Link
             href="/dashboard/cli-code"
@@ -296,7 +316,7 @@ export default function AgentsPage() {
                   {agent.protocol}
                 </Badge>
                 {agent.installed && (
-                  <p className="mt-1 text-[10px] text-text-muted">{t("agentUseCaseHint")}</p>
+                  <p className="mt-1 text-xs text-text-muted">{t("agentUseCaseHint")}</p>
                 )}
               </div>
               {agent.isCustom && (
@@ -324,7 +344,7 @@ export default function AgentsPage() {
               <Icon name="add_circle" size={20} />
             </div>
             <div>
-              <h3 className="text-lg font-semibold">{t("addCustomAgent")}</h3>
+              <h3 className="text-lg">{t("addCustomAgent")}</h3>
               <p className="text-sm text-text-muted">{t("addCustomAgentDesc")}</p>
             </div>
           </div>

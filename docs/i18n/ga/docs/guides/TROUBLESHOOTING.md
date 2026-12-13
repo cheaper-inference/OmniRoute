@@ -96,52 +96,47 @@ Tagann na rabhaidh ó raonta spleáchas piara atá as dáta i bpacáistí tríú
 
 ---
 
-## Rabhadh faoi `npm install-scripts` a bheith Blocáilte (suiteáil dhomhanda)
+## npm install-scripts Rabhadh Coiscthe (suiteáil dhomhanda)
 
 <a name="npm-install-scripts-blocked-warning-global-install"></a>
 
-Nuair a ritheann tú `npm install -g omniroute`, blocálann leaganacha níos nuaí de npm (v11+ agus v12+) scripteanna saolré pacáiste de réir réamhshocraithe agus taispeánann siad rabhadh maidir le install-scripts:
-
-```
-npm warn install-scripts 7 packages had install scripts blocked because they are not covered by allowScripts:
-  omniroute@<version> (postinstall: node scripts/build/postinstall.mjs)
-  keytar, @parcel/watcher, @swc/core, protobufjs, esbuild, onnxruntime-node
-```
-
-### An féidir neamhaird a dhéanamh den rabhadh seo?
-
-**Go pointe áirithe, ach ní mholtar é a rith gan scripteanna.** Tá cúltacaí maithe in OmniRoute: mura féidir na ceangail dhúchasacha `better-sqlite3` a lódáil ón mbeart neamhspleách, téann an feidhmchlár i muinín tiománaithe malartacha amhail `node:sqlite` nó `sql.js` (féach [Taifeach Am-Reatha SQLite](../ops/SQLITE_RUNTIME.md)). Tosóidh an freastalaí fós, ach má ritheann sé ar chúltacaí WASM amhail `sql.js`, díchumasaítear mód WAL (Logáil Roimhscríofa) SQLite agus méadaítear an forchostas cuimhne agus sioncronaithe diosca.
-
-### Cé na scripteanna atá riachtanach i ndáiríre?
-
-Níl gach script blocáilte riachtanach chun OmniRoute a rith:
-
-- **Riachtanach (`omniroute`, `better-sqlite3`):** Ritheann OmniRoute ó bheart feidhmchláir neamhspleách Next.js (`dist/`). Le linn na suiteála, íoslódálann nó tiomsaíonn npm tiománaí dúchasach SQLite atá sainiúil don óstríomhaire sa `node_modules/better-sqlite3/` barrleibhéil. Ansin fíoraíonn agus cóipeálann script `postinstall` OmniRoute (`scripts/build/postinstall.mjs`) na comhaid dhénártha seo atá sainiúil don óstríomhaire isteach in `dist/node_modules/` ionas gur féidir leis an bhfreastalaí neamhspleách rochtain a fháil orthu. Má chuirtear bac ar script postinstall `omniroute`, fágtar an chéim chóipeála seo ar lár.
-- **Roghnach/indíreach (`keytar`, `@parcel/watcher`, `@swc/core`, `protobufjs`, `esbuild`):** Is áiseanna tógála, uirlisí faire, nó fóntais eochairshlabhra córais iad seo. Má cheadaítear iad, seachnaítear rabhaidh tógála, ach níl siad riachtanach don bhunfheidhmiúlacht ródaithe.
-- **Eisiata (`onnxruntime-node`):** Spleáchas roghnach é seo le haghaidh leabuithe AI áitiúla agus **níl** sé riachtanach chun OmniRoute a rith. Íoslódálann a script postinstall thart ar 300MB de shócmhainní CUDA ó NuGet; ná cuir ar an liosta ceadaithe é mura bhfuil sé ar intinn agat go sainráite luasghéarú áitiúil ONNX a úsáid ar chrua-earraí a dtacaítear leo.
-
-### Réiteach molta
-
-Chun na scripteanna suiteála riachtanacha a cheadú le linn suiteáil dhomhanda agus na rabhaidh a chur faoi chois, tabhair `--allow-scripts` do OmniRoute agus dá spleáchais dhúchasacha:
+Is féidir le leaganacha npm níos nuaí rabhadh a thabhairt maidir le crúcaí spleáchais a bhfuil bac orthu. Suiteáil le roghanna an ardáin cumasaithe agus crúcaí saolré bactha.
 
 ```bash
-npm install -g omniroute --allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-Mar mhalairt air sin, chun é seo a chumrú go buan do gach suiteáil dhomhanda ar do chuntas úsáideora:
+Tuairiscíonn `better-sqlite3.serverReady` san aschur diagnóiseach an féidir leis an bhfreastalaí `better-sqlite3` a luchtú ón suiteáil npm, `:memory:` a oscailt, agus ceist a chur i gcrích. Réitíonn an pacáiste foilsithe spleáchais ó `node_modules` an tomhaltóra . Tagann an ceangal wreq meaitseála isteach mar ardán roghnach.
+
+### Dintiúir atá ann cheana féin i keychain an chórais
+
+Má úsáideann tú an eochairshlabhra cheana féin le haghaidh dintiúir CLI, ullmhaigh an ceangal `keytar@7.9.0` suiteáilte roimh na comhthéacsanna sin a úsáid:
 
 ```bash
-npm config set allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-npm install -g omniroute
+omniroute runtime repair --keytar
 ```
 
-### Fíoraigh do shuiteáil
-
-Tar éis na suiteála, rith an uirlis dhiagnóiseach ionsuite lena chinntiú go bhfuil na ceangail dhúchasacha agus an timpeallacht am rite i riocht maith:
+Is féidir leis an oibríocht chomhoiriúnachta shainráite seo réamhthógáil an eochrach a fháil ó GitHub lasmuigh de sheiceáil sláine pacáiste npm. Mura bhfuil an réamhthógáil ar fáil, is féidir leis an hook keytar slabhra uirlisí áitiúil a úsáid. Ar npm 12, is féidir leat rogha a dhéanamh den leagan athbhreithnithe le linn suiteála domhanda.
 
 ```bash
-omniroute doctor
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
 ```
+
+### Am rite roghnach ONNX CPU
+
+Áirítear sa phacáiste ONNX a binaries CPU. Ar eisiúintí npm níos sine le saolréanna cumasaithe, is féidir leis an hook Linux x64 ONNX iarracht a dhéanamh CUDA a íoslódáil ó NuGet. Is féidir le npm an slabhra spleáchais roghnach sin a scaoileadh má theipeann ar an gcrúca. Athshuiteáil le `--ignore-scripts --include=optional` chun an t-am rite CPU pacáistithe a úsáid. Más gá duit tástáil a dhéanamh le saolréanna oidhreachta gníomhach, socraigh an t-athróg timpeallachta `ONNXRUNTIME_NODE_INSTALL=skip` roimh rith npm.
+
+Tá ceangail CPU ag ONNX Runtime 1.30.0 le haghaidh Linux glibc agus Windows ar x64 agus arm64, agus macOS ar arm64. Tá Intel macOS, Linux musl, agus Android/Termux lasmuigh den tacar dénártha CPU sin. Ní osclaíonn comhbhrú LLMLingua mura bhfuil a am rite roghnach ar fáil. Is féidir leis an bpríomhfhreastalaí agus an wreq oibriú go neamhspleách.
+
+### Ó fhoinse seiceála
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+Blocann an tseiceáil amach crúcaí saolré de réir réamhshocraithe. Ullmhaíonn `setup:dev` na huirlisí athbhreithnithe athbhreithnithe, bailíochtaíonn sé spleáchais dhúchasacha, sioncronaíonn sé `.env` ó `.env.example`, agus suiteálann na crúcaí Git.
 
 ---
 
@@ -184,168 +179,107 @@ ritheann tú OmniRoute ó íomhá Docker, úsáid an íomhá `-web` (nó an spri
 
 ---
 
-## Dearfaigh bhréagacha frithvíris
+## Frithvíreas Dearfach Bréagach
 
 <a name="antivirus-false-positives"></a>
 
-### Cuireann Avast/AVG `README.md` ar coraintín le `MD:HttpRequest-inf[Susp]`
+### coraintín Avast/AVG `README.md` le `MD:HttpRequest-inf[Susp]`
 
-**Is dearfach bréagach é seo. Níl aon rud ionfhabhtaithe, agus ní gá aon ghníomh a dhéanamh.**
+**Dearfach bréagach é seo. Níl aon rud ionfhabhtaithe, agus ní gá aon ghníomh.**
 
-Ritheann Avast agus AVG heorastúil a mharcálann comhaid gnáth-théacs/Markdown ina bhfuil go leor
-nasc a bhfuil cuma iarrataí HTTP orthu. Seoltar `README.md` OmniRoute laistigh den phacáiste npm (tá sé
-liostaithe in `package.json` → `files`), mar sin cuirtear ag `node_modules/omniroute/README.md` é nuair
-a dhéantar suiteáil dhomhanda — agus tá ~15 shampla `http://localhost:20128/...` ann (críochphointí
-HTTP/SSE MCP, URL `.well-known` A2A, agus sleachta `curl`). Is leor dlús na nasc sin
-chun an heorastúil a spreagadh.
+Reáchtálann Avast agus AVG heuristic a chuireann bratach ar chomhaid plain-text/Markdown ina bhfuil go leor naisc HTTP-iarraidh. longa OmniRoute's `README.md` taobh istigh den phacáiste npm (tá sé liostaithe i `package.json` → `files`), mar sin tuirlingíonn sé ag `node_modules/omniroute/README.md` ar shuiteáil domhanda — agus tá samplaí ~ 15 `http://localhost:20128/...` ann (na críochphointí MCP HTTP/SSE, na críochphointí A2A `.well-known` URL, agus `curl` snippets). Is leor an dlús nasc sin chun turas a dhéanamh ar an heuristic.
 
-Murar thosaigh sé seo ach le déanaí: níor athraigh cineál an chomhaid. Cuireadh tuilleadh leis an
-tábla críochphointí sa README (cuireadh MCP HTTP + SSE + A2A leis) agus tuilleadh samplaí `curl`, rud a bhrúigh
-thar an tairseach é.
+Murar thosaigh sé seo ach le déanaí: níor tháinig aon athrú ar an gcomhad. D’fhás an README a tábla críochphointí (cuireadh MCP HTTP + SSE + A2A ) agus tuilleadh samplaí `curl`, a bhrúigh sé thar an tairseach.
 
-Is doiciméadacht neamhghníomhach é an comhad gan aon ábhar inrite ann. Is féidir leat é a aischur
-ón gcoraintín go sábháilte.
+Is doiciméadú támh é an comhad agus níl aon ábhar inrite nialais ann. Is féidir leat é a chur ar ais go sábháilte ó coraintín.
 
 **Cad atá le déanamh:**
 
-1. **Cuir stop leis na fógraí** — fág an chomhadlann suiteála ar lár i do fhrithvíreas
-   (Avast: Socruithe → Eisceachtaí), trí do chonair dhomhanda `node_modules` agus/nó
-   comhadlann sonraí OmniRoute (`~/.omniroute/`) a chur leis.
-2. **Tuairiscigh an dearfach bréagach** — <https://www.avast.com/false-positive-file-form.php>,
-   agus ceangail an `README.md` atá ar coraintín. Is é seo an réiteach a chuidíonn le gach duine, ós rud é gurb í
-   heorastúil an díoltóra atá ag rófhreagairt do chomhad téacs.
+1. **Stop na fógraí** — eisiamh an t-eolaire suiteála i do antivirus (Avast: Socruithe → Exceptions), ag cur do chosáin domhanda `node_modules` and/or the OmniRoute data dir (`~/.omniroute/`).
+2. **Tuairiscigh an dearfach bréagach** — <https://www.avast.com/false-positive-file-form.php>, ag gabháil leis an `README.md` coraintín . Is é seo an deisiú a chuidíonn le gach duine, ós rud é gurb é heoraíoch an díoltóra ró-fhreagairt do chomhad téacs.
 
-**An fáth nach ndéanaimid é seo a "shocrú" ar ár dtaobh:** is `http://localhost` iad na samplaí ar fad, agus
-ní féidir le localhost a bheith ina `https` gan deacrachtaí deimhnithe féinshínithe. Dá ndéanfaí an doiciméadacht a
-shaobhadh chun heorastúil díoltóra amháin a sheachaint, dhéanfaí dochar do gach léitheoir chun fabht scanóra a shásamh.
+**Cén fáth nach ndéanaimid "shocrú" ar seo ar ár taobh:** Is iad na samplaí go léir `http://localhost`, agus ní féidir localhost a bheith `https` gan cuimilte féin-shínithe. Dá ndéanfaí na doiciméid a láimhseáil chun heorastúla díoltóra amháin a sheachaint, ghortófaí gach léitheoir fabht scanóir a shásamh.
 
-### Marcálann Kaspersky an aip Deisce mar `PDM:Trojan.Win32.Generic`
+### Cuireann Kaspersky bratach ar an aip Deisce mar `PDM:Trojan.Win32.Generic`
 
-**Is dearfach bréagach ó heorastúil iompraíochta é seo. Níl aon rud ionfhabhtaithe.** Ciallaíonn réimír
-`PDM:` Kaspersky gur óna Mhodúl Cosanta Réamhghníomhaí (System Watcher) a thagann an breithiúnas,
-modúl a dhéanann measúnú ar an méid a _dhéanann_ an suiteálaí seachas é a chur i gcomparáid le bogearraí mailíseacha aitheanta. Nuair
-a spreagtar é, déanann Kaspersky an tsuiteáil iomlán a "rolladh siar" — ag scriosadh comhad a bhí
-scríofa aige cheana féin — agus mar sin bíonn an aip briste nó in easnamh sa deireadh.
+**Dearfach bréagach é seo ó heorastúla iompraíochta. Níl aon rud ionfhabhtaithe.** Ciallaíonn réimír `PDM:` Kaspersky go dtagann an fíorasc óna Mhodúl Réamhghníomhach Cosanta (System Watcher), a bhreithníonn cad a dhéanann an suiteálaí _does_ seachas é a mheaitseáil i gcoinne malware aitheanta. Nuair a lasann sé, déanann Kaspersky "rolladh ar ais" an — suiteáil iomlán a scriosadh comhaid a bhí scríofa aige cheana féin — agus mar sin críochnaíonn an app briste nó ar iarraidh.
 
-Is gnáthchodanna iad na comhaid a mharcálann sé de spleáchais dhearbhaithe, foinse oscailte atá cuachta leis an
-aip deisce, mar shampla:
+Is codanna stoic iad na comhaid a luann sé de spleáchas foinse oscailte dearbhaithe atá cuachta leis an aip deisce, mar shampla:
 
-- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` agus
-  `workerProcessEntry.js` — [Playwright](https://playwright.dev), an leabharlann uathoibrithe brabhsálaí
-  a úsáidtear le haghaidh logáil isteach soláthraithe laistigh den aip agus comhrá arna chumhachtú ag brabhsálaí.
-- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node`
-  — an ceangal dúchasach pionnáilte `wreq-js` a úsáidtear le haghaidh HTTP le méarlorg brabhsálaí ar sholáthraithe
-  fianán gréasáin (`<arch>` ná `x64` nó `arm64`).
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` agus `workerProcessEntry.js` — [Playwright](https://playwright.dev), an leabharlann uathoibrithe brabhsálaí a úsáidtear le haghaidh logáil isteach soláthraí in-app agus comhrá le tacaíocht brabhsálaí.
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — an ceangailteach dúchasach `wreq-js` pinned a úsáidtear le haghaidh HTTP méarloirg brabhsálaí ar sholáthraithe fianán gréasáin (`<arch>` is `x64` nó `arm64`).
 
-**An fáth a spreagtar é:** níl an suiteálaí Windows **sínithe le cód fós**, mar sin níl aon
-cháil ar shuiteálaí NSIS gan síniú agus ritheann heorastúla iompraíochta ar an leibhéal ionsaitheachta is airde. Nuair a chuirtear
-é sin le DLL dúchasach cuachta agus na céadta comhad `.js` a scríobhtar faoi
-`%LOCALAPPDATA%\Programs\OmniRoute` (lena n-áirítear comhadlanna pacáiste a bhfuil iarmhíreanna haise orthu ón
-leagan neamhspleách Next.js), is leor sin chun an heorastúil a spreagadh. Tá síniú cóid beartaithe;
-go dtí go gcuirfear i bhfeidhm é, d'fhéadfadh sé seo tarlú arís le heisiúintí nua.
+**Cén fáth a lasann sé:** Tá an suiteálaí Windows** gan cód sínithe fós** , mar sin tá cáil nialasach ag suiteálaí NSIS neamhshínithe agus ritheann heuristics iompraíochta ag an ionsaí uasta. In éineacht le DLL dúchais cuachta agus na céadta comhad `.js` scríofa faoi `%LOCALAPPDATA%\Programs\OmniRoute` (lena n-áirítear eolairí pacáiste hash-iarmhír ón tógáil neamhspleách Next.js ), is leor sin chun turas a dhéanamh ar an heuristic. Tá síniú cód beartaithe; go dtí go dtiocfaidh sé i dtír, is féidir le heisiúintí nua é seo a dhéanamh arís.
 
 **Cad atá le déanamh:**
 
-1. **Fíoraigh d'íoslódáil ar dtús** (fágann sé seo comhad ar cuireadh isteach air as an áireamh). Foilsíonn gach eisiúint
-   `latest.yml`, a bhfuil réimse `sha512` (base64) ann a chumhdaíonn an suiteálaí
-   `OmniRoute.Setup.<version>.exe`. In PowerShell, ón bhfillteán ina bhfuil an suiteálaí:
+1. **Fíoraigh do íoslódáil ar dtús** (rialaíonn amach comhad a bhfuil cur isteach air). Foilsíonn gach scaoileadh `latest.yml`, a chlúdaíonn a réimse `sha512` (base64) an suiteálaí `OmniRoute.Setup.<version>.exe`. In PowerShell, ón bhfillteán ina bhfuil an suiteálaí:
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   Ní mór don aschur a bheith ag teacht le `latest.yml` → `sha512`. Mura bhfuil, scrios an comhad agus
-   íoslódáil arís é ón [leathanach eisiúintí GitHub](https://github.com/diegosouzapw/OmniRoute/releases) amháin.
-2. **Aischuir + fág ar lár** — aischuir na míreanna a rolladh siar ón gcoraintín agus cuir eisceacht leis
-   do `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Socruithe → Bagairtí agus Eisceachtaí),
-   ansin athshuiteáil.
-3. **Tuairiscigh an dearfach bréagach** — <https://opentip.kaspersky.com/>. Cuireann tuairiscí dearfacha bréagacha
-   a chuireann úsáideoirí isteach dlús dáiríre le cur ar an liosta ceadaithe.
+   Caithfidh an t-aschur a bheith ag teacht le `latest.yml` → `sha512`. Mura ndéanann sé, scrios an comhad agus ath-íoslódáil ó [leathanach eisiúintí GitHub](https://github.com/cheaper-inference/OmniRoute/releases) amháin .
+2. **Athchóirigh + eisiamh** — na hítimí ais-rollta ó coraintín a chur ar ais agus cuir eisiamh le haghaidh `%LOCALAPPDATA%\Programs\OmniRoute` (Socruithe Kaspersky → → Bagairtí agus Eisiaimh), ansin athshuiteáil.
+3. **Tuairiscigh an dearfach bréagach** — <https://opentip.kaspersky.com/> Cuireann tuairiscí FP arna gcur isteach ag an úsáideoir dlús leis an liostú ceadaithe i ndáiríre.
 
 ---
 
-## Comhoiriúnacht Node.js
+## Node.js Comhoiriúnacht
 
 <a name="nodejs-compatibility"></a>
 
-### Tuairteálann an leathanach logála isteach nó taispeánann sé earráid "Module self-registration"
+### Tuairteanna leathanach logáil isteach nó taispeánann "Féinchlárú modúil" earráid
 
-**Cúis:** Tá leagan de Node.js á rith agat atá lasmuigh d’íosleibhéal ceadaithe OmniRoute don timpeallacht rite shlán. Is é an cás is coitianta ná leibhéal paiste níos sine de Node 22 nó 24 a rith atá faoi bhun an íosleibhéil slándála paisteáilte a éilíonn OmniRoute.
+**Cúis:** Tá leagan Node.js á rith agat lasmuigh d'urlár ama rite slán ceadaithe OmniRoute. Is é an cás is coitianta ná leibhéal paiste Nód 22 nó 24 níos sine a rith a thagann faoi bhun an urláir slándála paiste a éilíonn OmniRoute.
 
 **Comharthaí:**
 
-- Taispeánann an leathanach logála isteach scáileán bán nó earráid freastalaí
-- Taispeánann an consól `Error: Module did not self-register` nó earráidí ceangailteacha dúchasacha comhchosúla
-- Taispeánann an leathanach logála isteach **meirge rabhaidh oráiste** le do leagan de Node má tá an timpeallacht rite lasmuigh den bheartas slán tacaithe
+- Taispeánann an leathanach logála isteach scáileán bán nó earráid fhreastalaí
+- Taispeánann consól `Error: Module did not self-register` nó earráidí ceangailteach dúchasacha comhchosúla
+- Taispeánann an leathanach logála isteach an** bratach rabhaidh oráiste** le do leagan Nód má tá an t-am rite lasmuigh den pholasaí slán tacaithe
 
-**Réiteach:**
+**Deisigh:**
 
-1. Suiteáil eisiúint LTS thacaithe de Node.js (molta: Node.js 24.x):
+1. Suiteáil scaoileadh Node.js LTS tacaithe (molta: Node.js 24.x):
    ```bash
    nvm install 24
    nvm use 24
    ```
-2. Deimhnigh do leagan: ba cheart do `node --version` `v24.0.0` nó leagan níos nuaí ar líne LTS 24.x a thaispeáint
+2. Fíoraigh do leagan: ba cheart `node --version` `v24.0.0` nó níos nuaí a thaispeáint ar an líne 24.x LTS
 3. Athshuiteáil OmniRoute: `npm install -g omniroute`
 4. Atosaigh: `omniroute`
 
-> **Leaganacha slána tacaithe:** `>=22.22.2 <23` nó `>=24.0.0 <27`. Tá tacaíocht iomlán ann do Node.js 24.x LTS (Krypton) agus Node.js 26.
+> **Leaganacha slána a dtacaítear leo:** `>=22.22.2 <23` nó `>=24.0.0 <27`. Tá tacaíocht iomlán ag Node.js 24.x LTS (Krypton) agus Node.js 26.
 
-### npm v11+: níl `better-sqlite3` suiteáilte (Cannot find module)
+### npm v11 +: `better-sqlite3` gan a bheith suiteáilte (Ní féidir modúl a aimsiú)
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-**Cúis:** Cuireann npm v11 (a sholáthraítear le Node.js 24+) bac ar scripteanna suiteála le haghaidh spleáchas
-roghnach de réir réamhshocraithe. Ós rud é go bhfuil `better-sqlite3` liostaithe in `optionalDependencies`
-agus go dteastaíonn tiomsú dúchasach (`node-gyp rebuild`) uaidh, fágann npm ar lár é gan fógra.
+Is féidir an pacáiste roghnach a bheith in easnamh má fhág an suiteáil spleáchais roghnacha ar lár. Tagann réamhthógáil inúsáidte sa phacáiste `better-sqlite3` don ardán agus don ailtireacht a fhaigheann tacaíocht.
 
-**Comharthaí:**
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
 
-- Tuairteálann an freastalaí agus é ag tosú le `Cannot find module 'better-sqlite3'`
-- Taispeánann `ls node_modules/better-sqlite3` "No such file or directory"
-- Taispeánann `npm ls better-sqlite3` `(empty)`
+Má tá an pacáiste ionchais suiteáilte agus má theipeann ar a iarratas dúchais, stop an freastalaí agus rith `omniroute runtime repair`. Ritheann sé seo an tógáil foinse athbhreithnithe taobh istigh den phacáiste SQLite suiteáilte agus seiceálann sé an ceangal a bhíonn mar thoradh air. Ní mór rochtain a scríobh ar an bpacáiste sin, slabhra uirlisí C ++, agus ceanntásca Node.js. Ar Termux, suiteáil na huirlisí tógála áitiúla (`pkg install python clang make`) sula n-iarrann tú deisiúchán.
 
-**Réiteach:**
+Is féidir le OmniRoute titim ar ais go dtí na tiománaithe SQLite eile atá ar fáil. Féach [SQLite Runtime Resolution](../ops/SQLITE_RUNTIME.md) don ordú cúltais.
 
-1. Ceadaigh na scripteanna suiteála agus athshuiteáil:
-   ```bash
-   npm approve-scripts better-sqlite3
-   npm install
-   ```
-2. Nó suiteáil an leagan réamhthógtha de láimh:
-   ```bash
-   npm pack better-sqlite3@13.0.1
-   tar -xzf better-sqlite3-*.tgz -C node_modules
-   mv node_modules/package node_modules/better-sqlite3
-   rm better-sqlite3-*.tgz
-   ```
-3. Deimhnigh go n-oibríonn sé: `node -e "require('better-sqlite3')(':memory:').close(); console.log('OK')"`
-
-### macOS: `dlopen` / "slice is not valid mach-o file"
+### macOS: `dlopen` / "ní comhad mach-o bailí é slisne"
 
 <a name="macos-native-module-rebuild"></a>
 
-**Cúis:** Tar éis `npm install -g omniroute` domhanda, d’fhéadfadh sé gur tiomsaíodh an dénártha dúchasach `better-sqlite3` laistigh den phacáiste le haghaidh ailtireachta nó ABI Node.js atá difriúil ón gceann atá á rith go háitiúil. Tarlaíonn sé seo go minic ar macOS (ar Apple Silicon agus Intel araon) nuair nach bhfuil an dénártha réamhthógtha comhoiriúnach le do thimpeallacht.
-
-**Comharthaí:**
-
-- Teipeann ar an bhfreastalaí láithreach agus é ag tosú le hearráid `dlopen`
-- Tá `slice is not valid mach-o file` san earráid
-- Sampla iomlán:
-
-```
-dlopen(/Users/<user>/.nvm/versions/node/v24.14.1/lib/node_modules/omniroute/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node, 0x0001): tried: '...' (slice is not valid mach-o file)
-```
-
-**Réiteach — atóg do do thimpeallacht áitiúil (ní gá íosghrádú Node.js a dhéanamh):**
+Is féidir le ceangal ó ailtireacht CPU eile teip le `slice is not valid mach-o file`. Bain úsáid as an ailtireacht Node.js céanna le haghaidh a shuiteáil agus a sheirbheáil. Ar Apple Silicon, seiceáil `process.arch` roimh athshuiteáil.
 
 ```bash
-cd $(npm root -g)/omniroute/app
-npm rebuild better-sqlite3
-omniroute
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-> **Nóta:** Aththiomsaíonn sé seo an ceangal dúchasach i gcoinne do leagain áitiúil de Node.js agus d’ailtireacht LAP, rud a réitíonn an neamhréir dhénártha. Is é **`>=22.22.2 <23` nó `>=24.0.0 <27`** an raon timpeallachta rite a dtacaítear leis go hoifigiúil (`SUPPORTED_NODE_RANGE` in `src/shared/utils/nodeRuntimeSupport.ts`, ailínithe leis an réimse `engines` in `package.json`). Tá tacaíocht iomlán ann do Node.js 24.x LTS (Krypton) agus Node.js 26 le `better-sqlite3` v12.x.
+Má tá an pacáiste SQLite a bhfuiltear ag súil leis i láthair agus má theipeann ar an gceangal fós a cheist, suiteáil Xcode Command Line Tools agus rith `omniroute runtime repair`.
 
 ---
 
@@ -469,7 +403,7 @@ féach [`docs/guides/KIRO_SETUP.md`](./KIRO_SETUP.md).
 2. **Réiteach buan:** Ceangail le IPv4 go sainráite trí `-p 127.0.0.1:20128:20128` a úsáid i do ordú `docker run`:
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
-     -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data diegosouzapw/omniroute:latest
+     -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
    Cuireann sé seo an ceangal IPv4 i bhfeidhm agus seachnaíonn sé freisin an seachfhreastalaí a nochtadh ar chomhéadain uile an óstaigh.
 
@@ -852,13 +786,13 @@ faoi `OMNIROUTE_READY_TIMEOUT_MS`.
 
 Maitrís dhiagnóiseach do na huirlisí comhbhrú CCR (`ccr`) agus `session-dedup`. Le haghaidh tagartha iomlán an oibreora (marcóirí, réamhriachtanais, scóip in aghaidh an uirlis, uimhriú aisghabhála) féach [Compression Engines → Réamhriachtanais / treoir oibreora](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
 
-| Siomptóim                                                                                                | Cúis dócha                                                                                                                                        | Fíoraigh                                                                                                                                              | Deisigh                                                                                                                                                                                                                                                                               |
-| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **MCP 403** — `403 LOCAL_ONLY`                                                                           | Údar loopback garda bealaigh, ní fabht iompair. Níor shroich aon `Bearer`, nó eochair gan `mcp:connect`/`manage`/`admin`, an bealach `/api/mcp/`. | Bhí ceanntásc no/invalid `Authorization` leis an iarratas.                                                                                            | Seol eochair `Bearer` bhailí. Is féidir le eochair iargúlta `mcp:connect` a choinneáil (údaraíonn an `/api/mcp/` carve-out áitiúil amháin) móide an raon feidhme read/write sonrach a theastaíonn uaidh.                                                                              |
-| **bloc gan aimsiú** — `omniroute_ccr_retrieve` ndiúltóidh an hash                                        | Ní luach 24 heicsidheachúlach é Hash nó rinneadh é a chóipeáil go mícheart, nó chuaigh an bloc in éag cheana féin / díshealbhaíodh é.             | Déan comparáid idir an hash agus an luach 24 heics sa mharcóir `[CCR retrieve hash=…]` ; seiceáil `omniroute_ccr_stats` le haghaidh staid an stórais. | Cóipeáil an hash 24 heics focal ar fhocal ón marcóir. Má tá an bloc imithe i ndáiríre, bhí sé thar a TTL nó níor shroich sé an siopa durable riamh (bloic os cionn 512 KB, agus gach bloc ar am rite scamall, fan cuimhne amháin agus ná mairfidh atosú).                             |
-| **CCR aon-op** — ní dhéantar bloc a chomhbhrú (tagann an téacs ar ais gan athrú)                         | Bloc faoin tairseach comhbhrú, nó tá an t-inneall / mód CCR neamhghníomhach.                                                                      | Seiceáil an comhbhrú gníomhach `strategy`/`enabled` agus an méid bloc vs an tairseach.                                                                | Cumasaigh CCR (nó modh cruachta a ritheann é) agus deimhnigh go bhfuil an bloc mór go leor chun gur fiú é a stóráil. Ní earráid — é no-op is "rud ar bith a chomhbhrú."                                                                                                               |
-| **marcóir dedup** — `[dedup:ref sha=…]` le feiceáil san aschur                                           | **Amharc siar ar intinn** , ní caillteanas nó earráid. `session-dedup` téacs elided seolta cheana féin i seal níos luaithe den seisiún céanna.    | Deimhnigh go bhfuil an téacs céanna le feiceáil níos luaithe sa seisiún.                                                                              | Ná déan aon rud — ná glaoigh ar uirlis agus ná déan iarracht í a athchruthú. Is é an chóip chanónach an chéad chás; ní athscríobhtar an seal reatha riamh, díothaítear é ar chasadh níos déanaí.                                                                                      |
-| **Mód Cóid** uirlisí — `omniroute_ccr_*` as láthair ón treoir `tools[]` / CCR gan instealladh (OpenCode) | Ní fhógraíonn Mód Cód OpenCode (an réamhshocrú) ach uirlisí dúchasacha don mhúnla, ag cur uirlisí MCP i bhfolach ó `tools[]`.                     | Seiceáil iontráil an fhreastalaí OpenCode MCP le haghaidh `codemode`.                                                                                 | Socraigh `codemode: false` ar iontráil an fhreastalaí (a** cliant** socrú) ionas go bhfógraítear na huirlisí MCP. Fanann an treoir CCR retrieve-protocol as: nochtar freastalaí darb ainm `omniroute` `omniroute_omniroute_ccr_retrieve`, agus ní deighilteoir comhoiriúnaithe é `_`. |
+| Siomptóim                                                                                                | Cúis dócha                                                                                                                                        | Fíoraigh                                                                                                                                              | Deisigh                                                                                                                                                                                                                                                                                                                                   |
+| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **MCP 403** — `403 LOCAL_ONLY`                                                                           | Údar loopback garda bealaigh, ní fabht iompair. Níor shroich aon `Bearer`, nó eochair gan `mcp:connect`/`manage`/`admin`, an bealach `/api/mcp/`. | Bhí ceanntásc no/invalid `Authorization` leis an iarratas.                                                                                            | Seol eochair `Bearer` bhailí. Is féidir le eochair iargúlta `mcp:connect` a choinneáil (údaraíonn an `/api/mcp/` carve-out áitiúil amháin) móide an raon feidhme read/write sonrach a theastaíonn uaidh.                                                                                                                                  |
+| **bloc gan aimsiú** — `omniroute_ccr_retrieve` ndiúltóidh an hash                                        | Ní luach 24 heicsidheachúlach é Hash nó rinneadh é a chóipeáil go mícheart, nó chuaigh an bloc in éag cheana féin / díshealbhaíodh é.             | Déan comparáid idir an hash agus an luach 24 heics sa mharcóir `[CCR retrieve hash=…]` ; seiceáil `omniroute_ccr_stats` le haghaidh staid an stórais. | Cóipeáil an hash 24 heics focal ar fhocal ón marcóir. Má tá an bloc imithe i ndáiríre, bhí sé thar a TTL nó níor shroich sé an siopa durable riamh (bloic os cionn 512 KB, agus gach bloc ar am rite scamall, fan cuimhne amháin agus ná mairfidh atosú).                                                                                 |
+| **CCR aon-op** — ní dhéantar bloc a chomhbhrú (tagann an téacs ar ais gan athrú)                         | Bloc faoin tairseach comhbhrú, nó tá an t-inneall / mód CCR neamhghníomhach.                                                                      | Seiceáil an comhbhrú gníomhach `strategy`/`enabled` agus an méid bloc vs an tairseach.                                                                | Cumasaigh CCR (nó modh cruachta a ritheann é) agus deimhnigh go bhfuil an bloc mór go leor chun gur fiú é a stóráil. Ní earráid — é no-op is "rud ar bith a chomhbhrú."                                                                                                                                                                   |
+| **marcóir dedup** — `[dedup:ref sha=…]` le feiceáil san aschur                                           | **Amharc siar ar intinn** , ní caillteanas nó earráid. `session-dedup` téacs elided seolta cheana féin i seal níos luaithe den seisiún céanna.    | Deimhnigh go bhfuil an téacs céanna le feiceáil níos luaithe sa seisiún.                                                                              | Ná déan aon rud — ná glaoigh ar uirlis agus ná déan iarracht í a athchruthú. Is é an chóip chanónach an chéad chás; ní athscríobhtar an seal reatha riamh, díothaítear é ar chasadh níos déanaí.                                                                                                                                          |
+| **Mód Cóid** uirlisí — `omniroute_ccr_*` as láthair ón treoir `tools[]` / CCR gan instealladh (OpenCode) | Ní fhógraíonn Mód Cód OpenCode (an réamhshocrú) ach uirlisí dúchasacha don mhúnla, ag cur uirlisí MCP i bhfolach ó `tools[]`.                     | Seiceáil iontráil an fhreastalaí OpenCode MCP le haghaidh `codemode`.                                                                                 | Socraigh `codemode: false` ar iontráil an fhreastalaí (a** cliant** socrú) ionas go bhfógraítear na huirlisí MCP. Nochtann freastalaí darb ainm `omniroute` `omniroute_omniroute_ccr_retrieve`; Is deighilteoir comhoiriúnaithe é `_`, mar sin déantar an treoir CCR a instealladh faoin ainm sin nuair a bhíonn marcóir CCR ar iarratas. |
 
 Tuilleadh comharthaí:
 
@@ -872,10 +806,10 @@ Tuilleadh comharthaí:
 
 ---
 
-## Fós i Sáinn?
+## Fós i bhfostú?
 
-- **Fadhbanna GitHub**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
-- **Ailtireacht**: Féach [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) chun sonraí inmheánacha a fháil
-- **Tagairt API**: Féach [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) chun gach críochphointe a fheiceáil
-- **Painéal Sláinte**: Seiceáil **Painéal → Sláinte** le haghaidh stádas fíor-ama an chórais
-- **Aistritheoir**: Úsáid **Painéal → Aistritheoir** chun fadhbanna formáide a dhífhabhtú
+- **GitHub Saincheisteanna** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
+- **Ailtireacht** : Féach [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) le haghaidh sonraí inmheánacha
+- **Tagairt API** : Féach [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) do gach críochphointe
+- **Painéal na Sláinte** : Seiceáil** Dashboard → Sláinte** le haghaidh stádas córais fíor-ama
+- **Aistritheoir** : Úsáid** Painéal → nIonstraimí** le saincheisteanna formáide dífhabhtaithe

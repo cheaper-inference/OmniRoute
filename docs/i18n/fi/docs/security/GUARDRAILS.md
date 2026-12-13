@@ -5,38 +5,26 @@
 ---
 
 > **Totuuden lähde:** `src/lib/guardrails/`
-> **Viimeksi päivitetty:** 2026-10-17 — v3.8.52 (lisätty [Kattavuus ja rajoitukset](#coverage-and-limits):
-> mitkä reitit ja vastauspolut hookit saavuttavat, yhdistetyt käytöstäpoisto-otsakkeet (#16412),
-> injektion estotila pakollisena rajana (#16413) ja mikä näkee vastauksen ennen post-call-vaihetta)
 
-Guardrailit toteuttavat turvallisuus-, käytäntö- ja sisältömuunnoksia OmniRouten
-ja ylävirran palveluntarjoajien välisellä rajalla. Jokainen guardrail voi
-tarkastaa (ja halutessaan hylätä, muuntaa tai merkitä) pyyntöjen hyötykuormia
-(`preCall`) ja ylävirran vastauksia (`postCall`).
+Suojakaiteet valvovat turvallisuutta, käytäntöjä ja sisältömuutoksia OmniRoute ja ylävirran palveluntarjoajien välisellä rajalla. Jokainen suojakaide voi tarkastaa (ja valinnaisesti hylätä, muuntaa tai merkitä) pyyntöhyötykuormia (`preCall`) ja ylävirran vastauksia (`postCall`).
 
-Järjestelmä toimii **fail-open**-periaatteella: jos guardrail heittää
-poikkeuksen suorituksen aikana, rekisteri kirjaa virheen ja jatkaa seuraavaan
-guardrailiin sen sijaan, että pyyntö epäonnistuisi. Estäminen on eksplisiittinen
-päätös (`block: true`), ei koskaan vahinko. Ainoa poikkeus on keskeytetty
-pyyntö: kun kutsujan `signal` keskeytetään, poikkeuksen heittävä guardrail
-hylkää hook-ajon sen sijaan, että se ohitettaisiin.
+Järjestelmä on** epäonnistunut** : jos suojakaide heittää suorituksen aikana, rekisteri tallentaa virheen ja jatkaa seuraavalla suojakaiteella pyynnön epäonnistumisen sijaan. Estäminen on selkeä päätös (`block: true`), ei koskaan onnettomuus. Ainoa poikkeus on keskeytetty pyyntö: kun soittajan `signal` keskeytetään, heittävä suojakaide hylkää koukun juoksun sen sijaan, että se ohitettaisiin.
 
-Hookeja **ei** suoriteta jokaisella reitillä eikä jokaiselle vastaukselle. Lue
-[Kattavuus ja rajoitukset](#coverage-and-limits) ennen kuin luotat guardrailiin
-turvallisuuskontrollina.
+Koukut tekevät** ei** ajaa jokaisella reitillä tai jokaisella vastauksella. Lue [kattavuus ja rajat](#coverage-and-limits) ennen kuin luotat suojakaiteeseen turvatarkastuksena.
 
 ## Sisäänrakennetut suojakaiteet
 
-Rekisteri lataa automaattisesti kuusi suojakaitetta prioriteettijärjestyksessä tuonnin yhteydessä (katso `registry.ts` → `registerDefaultGuardrails()`):
+Rekisteri lataa nämä suojakaiteet automaattisesti tärkeysjärjestyksessä tuonnin yhteydessä (katso `registry.ts` → `registerDefaultGuardrails()`):
 
-| Prioriteetti | Nimi                | Vaihe(t)       | Tiedosto              |
-| ------------ | ------------------- | -------------- | --------------------- |
-| `5`          | `vision-bridge`     | `preCall`      | `visionBridge.ts`     |
-| `6`          | `audio-bridge`      | `preCall`      | `audioBridge.ts`      |
-| `7`          | `video-bridge`      | `preCall`      | `videoBridge.ts`      |
-| `10`         | `pii-masker`        | `pre` + `post` | `piiMasker.ts`        |
-| `20`         | `prompt-injection`  | `preCall`      | `promptInjection.ts`  |
-| `95`         | `credential-masker` | `pre` + `post` | `credentialMasker.ts` |
+| Prioriteetti | Nimi                | Vaihe(t)       | Tiedosto                  |
+| ------------ | ------------------- | -------------- | ------------------------- |
+| `1`          | `agent-guard`       | `preCall`      | `agentGuard/guardrail.ts` |
+| `5`          | `vision-bridge`     | `preCall`      | `visionBridge.ts`         |
+| `6`          | `audio-bridge`      | `preCall`      | `audioBridge.ts`          |
+| `7`          | `video-bridge`      | `preCall`      | `videoBridge.ts`          |
+| `10`         | `pii-masker`        | `pre` + `post` | `piiMasker.ts`            |
+| `20`         | `prompt-injection`  | `preCall`      | `promptInjection.ts`      |
+| `95`         | `credential-masker` | `pre` + `post` | `credentialMasker.ts`     |
 
 Alemman prioriteetin numerot juoksevat** ensimmäinen** .
 
@@ -87,7 +75,7 @@ Kuvailevan itsesilmukan oma OpenAI-yhteensopiva pyyntö (`callVisionModelSingle(
 
 #### Kuvaile välimuistia (`modalityBridge/bridgeCache.ts`)
 
-Muistissa oleva LRU + TTL -välimuisti kuvaustulosteita varten, jaettu prosessinlaajuisesti. Näppäin = `sha256(imageRef + composedPrompt + configuredBridgeModel)` pituusetuliitekehyksellä (ei kentän rajan törmäyksiä). Mallin komponentti on** määritetty** siltamalli, ei malli, joka todella vastasi — `callVisionModel` saattaa pudota sisäisesti, ja yrityskohtainen näppäily pirstoisi välimuistin. Epäonnistuneita kuvauksia ei koskaan tallenneta välimuistiin. Asetukset:
+Muistissa oleva LRU + TTL -välimuisti kuvaustulosteita varten, jaettu prosessinlaajuisesti. Näppäin = `sha256(imageRef + composedPrompt + configuredBridgeModel)` pituusetuliitekehyksellä (ei kentän rajan törmäyksiä). Mallin komponentti on** määritetty** siltamalli, ei malli, joka todella vastasi — `callVisionModel` voi pudota takaisin sisäisesti, ja yrityskohtainen näppäily pirstoisi välimuistin. Epäonnistuneita kuvauksia ei koskaan tallenneta välimuistiin. Asetukset:
 
 | Avain                           | Oletus | Alue    |
 | ------------------------------- | ------ | ------- |
@@ -97,7 +85,7 @@ Muistissa oleva LRU + TTL -välimuisti kuvaustulosteita varten, jaettu prosessin
 
 #### Kuvan etänormalisointi (itsesilmukka describe/base64 haku)
 
-Kun silta hakee a** kauko-** itse kuva — Anthropic kuvaa itsekutsua ja claude-wire-muotoista base64-muuntoa (`ensureBase64ImagesForClaudeWire`), molemmat `fetchRemoteImageAsDataUri()` kautta `visionBridgeHelpers.ts` — ssä, tuloksena oleva data URI välitetään `normalizeDataUri()` (`open-sse/utils/imageNormalize.ts`) läpi ennen kuin se upotetaan näkömallipyyntöön. Ylisuuret kuvat pienennetään arvoon a** 2048px pitkä reuna** (vastaa koonmuutossuojaa OpenAI/Anthropic jo käytä palvelinpuolta), mikä leikkaa bytes/latency -latauksen muuttamatta sitä, mitä visiomalli näkee. Koon muuttaminen käyttää `sharp`, joka ladataan dynaamisen tuonnin kautta: alustalla, jossa sen alkuperäinen binaari ei lataudu, `normalizeDataUri()`** ei koskaan heitä** — se putoaa takaisin alkuperäisten tavujen läpivientiin, joten describe/base64-conversion polku toimii aina. Muut kuin kuvatavut (haku, joka ei palauttanut dekoodattavaa kuvaa) kulkevat myös koskemattomina. Tämä normalisointi on kohdistettu kuviin, jotka silta hakee omaa itsekutsuaan varten — eikä sitä koskaan sovelleta soittajan raakaan läpivientihyötykuormaan, mikä on vain opt-in-only -mutaatioperiaatteen (Hard Rule #20) mukaista.
+Kun silta hakee a** kauko-** itse kuva — Anthropic kuvaa itsekutsua ja claude-wire-muotoista base64-muuntoa (`ensureBase64ImagesForClaudeWire`), molemmat `fetchRemoteImageAsDataUri()` kautta `visionBridgeHelpers.ts` — ssä, tuloksena oleva data URI välitetään `normalizeDataUri()` (`open-sse/utils/imageNormalize.ts`) läpi ennen kuin se upotetaan näkömallipyyntöön. Ylisuuret kuvat pienennetään arvoon a** 2048px pitkä reuna** (vastaa koon rajoitinta OpenAI/Anthropic jo käytä palvelinpuolta), mikä leikkaa bytes/latency -latauksen muuttamatta sitä, mitä visiomalli näkee. Koon muuttaminen käyttää `sharp`, joka ladataan dynaamisen tuonnin kautta: alustalla, jossa sen alkuperäinen binaari ei lataudu, `normalizeDataUri()`** ei koskaan heitä** — se putoaa takaisin alkuperäisten tavujen läpivientiin, joten describe/base64-conversion polku toimii aina. Muut kuin kuvatavut (haku, joka ei palauttanut dekoodattavaa kuvaa) kulkevat myös koskemattomina. Tämä normalisointi on kohdistettu kuviin, jotka silta hakee omaa itsekutsuaan varten — eikä sitä koskaan sovelleta soittajan raakaan läpivientihyötykuormaan, mikä on vain opt-in-only -mutaatioperiaatteen (Hard Rule #20) mukaista.
 
 #### Asetusskeema + migration
 
@@ -121,7 +109,7 @@ Vanhat oletusasetukset elävät `src/shared/constants/visionBridgeDefaults.ts`; 
 
 ### Audio Bridge (`audioBridge.ts`) — Modality Bridge PR-3
 
-Kaappaa ääntä sisältävät chat-pyynnöt ennen kuin ne saavuttavat kohteen, jonka ei tiedetä hyväksyvän äänituloa. Se ei koskaan reititä keskustelupyyntöä uudelleen: ääniosat litteroidaan olemassa olevan OpenAI-yhteensopivan moniosaisen päätepisteen kautta ja valittu chat-malli jatkuu tekstitranskripteillä.
+Sieppaa ääntä sisältävät chat-pyynnöt ennen kuin ne saavuttavat kohteen, jonka ei tiedetä hyväksyvän äänituloa. Se ei koskaan reititä keskustelupyyntöä uudelleen: ääniosat litteroidaan olemassa olevan OpenAI-yhteensopivan moniosaisen päätepisteen kautta ja valittu chat-malli jatkuu tekstitranskripteillä.
 
 Virtaus:
 
@@ -129,7 +117,7 @@ Virtaus:
 2. Ratkaise `modalityBridgeAudio*` -asetukset ja poimi liitettäviä huipputason ääniosia jokaisesta viestistä jaetun `detectMediaParts()` tunnistimen kautta. Tuetut lankamuodot ovat OpenAI `input_audio`, `audio_url` ja `source.media_type: "audio/*"`. Sisäkkäinen ääni havaitaan reititystä varten, mutta liitospolku ei poista sitä. Työn yläraja on `modalityBridgeAudioMaxClips`; myöhemmät osat pysyvät koskemattomina.
 3. Kunnioita määritettyä `provider/model` tai anna `selectAudioBridgeModel()` kävellä `AUDIO_TRANSCRIPTION_PROVIDERS` vakaassa luettelojärjestyksessä ja valitse ensimmäinen malli, jossa on käytettävissä olevat aktiiviset toimittajan tunnistetiedot.
 4. `callAudioTranscription()` muuntaa base64/data-URI -äänen moniosaiseksi `file` tiedostoksi tai lataa etä- `audio_url` vain julkisen lähtevän suojan kautta, jossa on DNS -kiinnitys ja 25 MB -sidos. Sitten se POSTs tiedoston ja valitun mallin paikalliseen `/v1/audio/transcriptions` -itsesilmukkaan, joka on todennettu `resolveSelfLoopBearer()` lla. Olemassa oleva transkriptioreitti suorittaa normaalin valtuustietojen haun, cooldown/rate-limit -käsittelyn ja palveluntarjoajan lähettämisen.
-5. Onnistuneet puhelut korvaavat niiden osat `[Audio N]: <transcript>`. Puhelut suoritetaan `Promise.allSettled` llä: Yksittäinen vika säilyttää alkuperäisen ääniosan (#4012 -sopimus). Jos jokainen kutsu epäonnistuu ja kohde on todistettu `supportsAudio === false`, osista tulee `[Audio N]: (unavailable — no STT provider connected)` (#8430 sopimus). Tuntemattomalle kohteelle (`null`) kaikkien epäonnistumisten tulos pysyy koskemattomana. Todistettu teksti-kohde ilman käyttökelpoisia STT tunnistetietoja vastaanottaa saman nimenomaisen tynkän ilman verkkopuhelua.
+5. Onnistuneet puhelut korvaavat niiden osat `[Audio N]: <transcript>`. Puhelut suoritetaan `Promise.allSettled` llä: yksittäinen vika säilyttää alkuperäisen ääniosan (#4012 -sopimus). Jos jokainen kutsu epäonnistuu ja kohde on todistettu `supportsAudio === false`, osista tulee `[Audio N]: (unavailable — no STT provider connected)` (#8430 sopimus). Tuntemattomalle kohteelle (`null`) kaikkien epäonnistumisten tulos pysyy koskemattomana. Todistettu teksti-kohde ilman käyttökelpoisia STT tunnistetietoja vastaanottaa saman nimenomaisen tynkän ilman verkkopuhelua.
 
 Onnistuneet transkriptit käyttävät prosessinlaajuista Modality Bridge LRU/TTL -välimuistia. Näppäin yhdistää ääniviitteen, vakaan `audio-transcription` toimintotunnisteen ja valitun STT -mallin; vikoja ei koskaan tallenneta välimuistiin. Ääniyritykset päivittävät jaetut `bridged`, `cacheHits`, `failures` ja `lastUsedAt` -laskurit. Muunnetut vastaukset sisältävät `x-omniroute-modality-bridge: audio->text;model=<sttModel>;parts=<n>`; koskemattomat pyynnöt eivät vastaanota Audio Bridge -segmenttiä.
 
@@ -146,11 +134,11 @@ Jaettu välimuisti pysyy `modalityBridgeCacheEnabled`, `modalityBridgeCacheTtlMi
 
 ### Video Bridge (`videoBridge.ts`, `videoBridgePipeline.ts`)
 
-Kaappaa huipputason videon osat Chat Completions `messages` ja Responses API `input` ennen kuin kohdetta, jolla ei ole tunnettua alkuperäistä videotukea, kutsutaan. Tuetut muodot ovat `input_video`, `video_url`, `video_source`, HTTPS URLs ja `data:video/*;base64,...` data URIs. Tekstissä olevia tavallisia tiedostonimiä ei käsitellä videona.
+Kaappaa huipputason videoosat Chat Completions `messages` ja Responses API `input` -kohdissa ennen kuin kohdetta, jolla ei ole tunnettua alkuperäistä videotukea, kutsutaan. Tuetut muodot ovat `input_video`, `video_url`, `video_source`, HTTPS URLs ja `data:video/*;base64,...` data URIs. Tekstissä olevia tavallisia tiedostonimiä ei käsitellä videona.
 
-`VideoBridgeGuardrail.preCall` (`videoBridge.ts`) omistaa pyynnön läpikäynnin, capability/policy -tarkistuksen, pyyntökohtaisen koosteen ja vastauksen hyötykuorman. Videokohtainen työ — hankinta, koko tuloksen välimuisti, joka kuvaa kehyssekvenssiä (joka sulattaa minkä tahansa soittajan ilmoittaman äänitranskription) ja yrityskohtainen metrics/abort/cleanup — on piilotettu `processVideoPart` taakse `videoBridgePipeline.ts`, jota kutsutaan kerran `preCall`:n silmukan sisällä olevaa videoosaa kohden. Tämä moduuli määrittää myös eksplisiittiset porttirajat `VideoMediaBrokerPort` (tavujen hankinta ja näytteistettyjen kehysten poimiminen), `VideoAudioTranscriptionPort` (soittajan ilmoittaman äänitranskription yhdistäminen näytteistettyjen kuvatekstien kanssa) ja `VideoDrilldownPort` (vanha raaka-myymälämuoto). Tuotanto STT ja rungon säilytys muodostuvat kuvaavan portin ympärille `createVideoSttAdapter` ja `createVideoDrilldownAdapter` kautta; jälkimmäinen käyttää jaettua läpinäkymättömän kahvan elinkaarta.
+`VideoBridgeGuardrail.preCall` (`videoBridge.ts`) omistaa pyynnön läpikäynnin, capability/policy -tarkistuksen, pyyntökohtaisen koosteen ja vastauksen hyötykuorman. Videokohtainen työ — hankinta, koko tuloksen välimuisti, joka kuvaa kehyssekvenssiä (joka sulattaa minkä tahansa soittajan ilmoittaman äänitranskription) ja yrityskohtainen metrics/abort/cleanup — on piilotettu `processVideoPart` taakse `videoBridgePipeline.ts`, jota kutsutaan kerran `preCall`:n silmukan sisällä olevaa videoosaa kohden. Tämä moduuli määrittää myös eksplisiittiset porttirajat `VideoMediaBrokerPort` (tavujen hankinta ja näytteistettyjen kehysten poimiminen), `VideoAudioTranscriptionPort` (soittajan ilmoittaman äänitranskription yhdistäminen näytteistettyjen kuvatekstien kanssa) ja `VideoDrilldownPort` (vanha raaka-myymälämuoto). Tuotanto STT ja kehyksen säilytys muodostuvat kuvaavan portin ympärille `createVideoSttAdapter` ja `createVideoDrilldownAdapter` kautta; jälkimmäinen käyttää jaettua läpinäkymättömän kahvan elinkaarta.
 
-Julkinen `/v1` -pyyntöpolku ei koskaan tuo tai kutsu aliprosessia. Etävideot ladataan 50 MiB n rajoituksella; inline base64-videoissa on konservatiivinen 36 MiB dekoodattu videokohtainen yläraja, joten model/messages/framing kirjekuori voi pysyä julkisen JSON pyynnön 50 MiB:n sisäänpääsyrajan sisällä. Inline-pituus ja dekoodatun koon arviot tarkistetaan ennen allokointia. HTTPS vaaditaan alkuperäisessä etä- URL ssa ja jokaisessa uudelleenohjauksessa käyttämällä olemassa olevaa vain julkista lähtevää suojausta DNS kiinnityksellä. Tavut ylittävät sitten tarkan sisäisen `POST /api/modality-bridge/video/extract` välittäjärajan. Tämä reitti on sekä `LOCAL_ONLY` että `SPAWN_CAPABLE`, hyväksyy vain prosessikohtaisen autentikoidun, luotetun silmukan paluupyynnön, eikä koskaan hyväksy URL, tiedostojärjestelmän polkua, suoritettavaa tiedostoa tai argumenttiluetteloa. API -runkokokoinen putkisto ja käsittelijän inkrementaalinen runko-lukija valvovat itsenäisesti 50 MiB välittäjän syöttörajaa. Sen rajattu jono suorittaa yhden purkamisen kerrallaan, sallii neljä odottavaa työtä ja rajoittaa odottavaa syötettä 100 MiB llä.
+Julkinen `/v1` -pyyntöpolku ei koskaan tuo tai kutsu aliprosessia. Etävideot ladataan 50 MiB n rajoituksella; inline base64-videoissa on konservatiivinen 36 MiB dekoodattu videokohtainen yläraja, joten model/messages/framing kirjekuori voi pysyä julkisen JSON pyynnön 50 MiB:n sisäänpääsyrajan sisällä. Inline-pituus ja dekoodatun koon arviot tarkistetaan ennen allokointia. HTTPS vaaditaan alkuperäisessä etä- URL ssa ja jokaisessa uudelleenohjauksessa käyttämällä olemassa olevaa vain julkista lähtevää suojausta DNS kiinnityksellä. Tavut ylittävät sitten tarkan sisäisen `POST /api/modality-bridge/video/extract` välittäjärajan. Tämä reitti on sekä `LOCAL_ONLY` että `SPAWN_CAPABLE`, hyväksyy vain prosessikohtaisen autentikoidun, luotetun silmukan paluupyynnön, eikä koskaan hyväksy URL, tiedostojärjestelmän polkua, suoritettavaa tiedostoa tai argumenttiluetteloa. API -rungon kokoinen putkisto ja käsittelijän inkrementaalinen runko-lukija valvovat itsenäisesti 50 MiB välittäjän syöttörajaa. Sen rajattu jono suorittaa yhden purkamisen kerrallaan, sallii neljä odottavaa työtä ja rajoittaa odottavaa syötettä 100 MiB llä.
 
 Välittäjässä `ffprobe` lukee yksityisen paikallisen tiedoston; kiinteän muodon sallittujen luettelo ei sisällä soittolista- ja luettelomuotoja. Sallittujen MOV-perheen säilöjen ulkoiset MOV -tietoviitteet pysyvät oletusarvoisesti poissa käytöstä, eikä kiinteä komento ota niitä käyttöön. Sekä `ffprobe` että `ffmpeg` käyttävät `file` -only -protokollan sallittujen luetteloa, yhtä säiettä, kiinteitä argumenttitaulukoita, ei shelliä ja `PATH` stä ratkaistuja suoritettavia tiedostoja. Liitteenä olevat kansikuvat eivät ole toistettavia ehdokkaita. Kaikkien toistettavien streamien on täytettävä rajat, ja eksplisiittinen oletusvirta on suositeltava ennen determinististä alimman indeksin varoitusta. Videoiden pituus on rajoitettu 600 sekuntiin, 8 192 pikseliä ulottuvuutta kohden ja 33 554 432 lähdepikseliä. FFmpeg ottaa näytteitä 1–16 keskipisteen JPEG kehyksestä, skaalaa pitkän reunan enintään 1 024 pikseliin ilman pienempiä tuloja skaalaamatta, eikä se koskaan vastaanota URL. Näytteenotto on oletuksena `uniform`. Valinnaiset `scene_aware` ja kokeelliset `segment_aware` käytännöt suorittavat yhden kiinteän FFmpeg lisäsiirron jo vahvistetulle paikalliselle virralle, valitsevat rajatut `showinfo` kohtauksen aikaleimat ja palaavat deterministisesti samoihin yhtenäisiin keskipisteisiin ilmaisimen vian, aikakatkaisun, virheellisen lähdön tai tyhjän ehdokasjoukon yhteydessä. Segmenttitietoinen tila allokoi keskipistenäytteet suhteessa vahvistettuihin kohtausväleihin; segmenttitietoinen näyttö ja varakäyttäytyminen on kuvattu alla. Kova 16 kehyksen yläraja on käytössä valinnan jälkeen jokaisessa käytännössä. Kun kohtaustietoisella pyynnöllä on vain yhden ruudun budjetti, se käyttää aktiivisen koko videon tai tarkennusikkunan yhtenäistä keskipistettä ja raportoi `policyEffective: uniform`:n: yksi valittu kohtauskehys ei voi säilyttää molempia ajallisia päitä. Soittaja voi valinnaisesti tarjota rajallisen tarkennusikkunan (`start`/`end` sekuntia); rajat kiinnitetään median kestoon, käänteiset tai ei-äärelliset ikkunat hylätään ja kaikki näytteenottokäytännöt suoritetaan vain normalisoidun aikavälin sisällä. Tuloksena oleva ikkuna sisältyy otannan metatietoihin ja epäluotettavaan kuvausetuliitteeseen, jotta loppupään mallit voivat erottaa kohdistetun otteen koko aikajanasta.
 
@@ -160,7 +148,7 @@ Semanttisen kuvatekstin fokus on erillinen, selkeä asetus. Oletusarvoinen `full
 
 `segment_aware` käyttää yhtä rajoitettua esianalyysia jo validoidun paikallisen videovirran yli. Kiinteä suodinketju skaalautuu ensin enintään 320 pikselin leveyteen, havaitsee kohtauksen muutokset ja jäädytetyt intervallit ja ottaa sitten näytteitä 1 ruudulla sekunnissa sumennus-, keskimääräisen luman ja spatial/temporal tietojen saamiseksi. Pääsy on rajoitettu 600 rakennenäytteeseen, yhteen FFmpeg/filter säikeeseen, samaan `file` -only -protokollaan ja säilön sallittuihin luetteloihin, 1 MiB prosessitulostussidontaan ja enintään 30 sekuntiin välittäjän jaetun abort/deadline. n sisällä. Se ei koskaan hyväksy komentoa, suodatinta, polkua tai URL pyyntöä.
 
-Rakennearvot ovat deterministisiä otantatodisteita, eivät semanttista videon ymmärtämistä. Ne eivät päättele aiheita, toimia, kuvatekstejä, puhetta tai käyttäjän tarkoitusta. Kohtauksen ja jäädytyksen rajat muodostavat segmenttejä; pysäytyspeitto, sumennus, valotus, tilayksityiskohdat ja ajallinen muutos vaikuttavat vain siihen, miten nykyinen 1–16 kuvan budjetti kohdistetaan. Täysin jäädytetty segmentti on rajoitettu yhteen kehykseen, kun taas jäädytetyt segmentit kilpailevat jäljellä olevasta budjetista. Kun rajoja on enemmän kuin kehyksiä, yhtenäinen aikajanan kattavuus säilyy, joten nopeat varhaiset leikkaukset eivät voi piilottaa pitkää perässä olevaa segmenttiä. Kohtauksen rajat 1 sekunnin analyysiresoluutiolla jäädytysrajan sisällä yhdistyvät.
+Rakennearvot ovat deterministisiä otantatodisteita, eivät semanttista videon ymmärtämistä. Ne eivät päättele aiheita, toimia, kuvatekstejä, puhetta tai käyttäjän tarkoitusta. Kohtauksen ja jäädytyksen rajat muodostavat segmenttejä; pysäytyspeitto, sumennus, valotus, tilan yksityiskohdat ja ajallinen muutos vaikuttavat vain siihen, miten nykyinen 1–16 kehyksen budjetti jaetaan. Täysin jäädytetty segmentti on rajattu yhteen kehykseen, kun taas jäädytetyt segmentit kilpailevat jäljellä olevasta budjetista. Kun rajoja on enemmän kuin kehyksiä, yhtenäinen aikajanan kattavuus säilyy, joten nopeat varhaiset leikkaukset eivät voi piilottaa pitkää perässä olevaa segmenttiä. Kohtauksen rajat 1 sekunnin analyysiresoluutiolla jäädytysrajan sisällä yhdistyvät.
 
 Puuttuvat suodattimet, malformed/empty -todisteet, ilmaisinvirhe tai rajoitettu esianalyysin aikakatkaisu epäonnistuvat täsmälleen yhtenäisen keskipistekäytännön mukaisesti. Soittajan keskeytys tai välittäjän määräaika ei epäonnistu: se lopettaa lennon aikana tapahtuvan aliprosessin, estää myöhemmän kehyksen purkamisen ja yksityinen väliaikainen puu poistetaan `finally` ssä.
 
@@ -172,15 +160,21 @@ Eksplisiittisesti merkitty videoosa voi pyytää aikaleimattua yhteystietolomake
 
 Promootiotodistus on tarkoituksella erillään synteettisen koostumuksen mikrovertailuarvosta. `scripts/perf/video-bridge-contact-sheet-eval.ts` määrittelee skeemaversion A/B -valjaat oikeille OpenAI-yhteensopiville näkömalleille. Se mittaa palveluntarjoajan ilmoittamia tunnuksia, päästä päähän seinään ulottuvaa latenssia (mukaan lukien arkin koostumus), mallin puheluiden määrää ja manifestin määrittelemää tosiasian säilyttämistä. Raakamallivastauksia ei kirjoiteta raporttiin; vain SHA-256 tiivistelmät ja täsmäytystieto IDs säilytetään. Valjaat eivät soita verkko- tai maksulliseen malliin, ellei `--execute-real` ole hyväksytty ja `--model`, `OMNIROUTE_BASE_URL` ja `OMNIROUTE_API_KEY` on määritetty. Ilman tätä nimenomaista reaaliajoa sen koneellisesti luettava tuomio pysyy `HOLD`; synteettiset payload/call-count -mittaukset eivät yksin ole edistämistodisteita.
 
+Erillinen `scripts/perf/video-bridge-promotion-eval.ts` kuluttaa FU-07 tai FU-09 -havaintoja. Promootioon pääsy edellyttää kaikki kahdeksan synteettistä skenaariotyyppiä sekä puhtaan todellisen leikkeen, vähintään kolme mitattua toistoa roolia ja tapausta kohden, kaikki kymmenen ilmoitettua mittaria, jäädytettyjä media/prompt/expected-fact/settings koosteita, ainutlaatuista havainnointia IDs ja varmennettua siemennettyä A/B tilausta. Toteutuskuitti sitoo korpuskoosteen, tarkan ehdokas- SHA ja malliversion. Puuttuvat tai virheelliset mittaukset pysyvät `HOLD`, mukaan lukien CPU yli 30 s, huippu RSS yli 512 MiB tai esianalyysi yli 30 s. Nämä ovat todisteiden hyväksymisrajoituksia, eivät uutta suoritusaikaista RSS valvontatakuuta.
+
+FU-07 vaatii vähintään 98 %:n laadun säilymisen ja p95-viiveen enintään 1,2-kertaisen perustason sekä joko 0,05:n absoluuttisen tapauskohtaisen keskimääräisen palautusparannuksen vastaavilla keskimääräisillä tekstityskutsuilla tai vähintään 10 % vähemmän keskimääräisiä tekstityskutsuja. FU-09 edellyttää vähintään 0,85 laatua, 95 %:n säilytystä, 20 %:n mediaanilatenssin vähennystä ja 10 %:n tunnuksen vähennystä. Kriittisten seikkojen menetys, injektioyhteensopivuus tai puuttuva käyttö estävät edistämisen. Yksi suoritus ei voi edistää mitään: `--previous-report` vahvistaa saman policy/model revision/candidate/corpus. :n kaksi erillistä, ei-päällekkäistä, peräkkäin kelvollista suoritusta. Näytteenottokokeilu ei voi vahvistaa kontaktiarkkikoetta.
+
+Keräilijöiden tulee pisteyttää vastaukset muistiin ja tallentaa `responseDigest` plus mittarit ja havaintosidokset, ei koskaan vastata tekstiä. Kuluttaja lukee myös vanhoja raakahavaintoja, mutta ei koskaan kopioi tätä tekstiä raportteihinsa. Jokaiselle havainnolle hyväksytään täsmälleen yksi arvoista `responseDigest` tai `rawResponseText`. Versioitu sallittu luettelo pysyy tyhjänä muuttumattoman `hold` oletuksen kanssa. Hyväksytty merkintä edellyttää todisteen viittausta, käytäntöä, malliversiota, tarkkaa ehdokasta SHA, manifestin tiivistelmää ja kahta erillistä ajoa IDs; ristiriitaiset kontekstit hylätään. Nämä metatiedot ovat tarkastussopimus, eivät todiste siitä, että viitattu tiedosto sisältää aitoja mittauksia. Tarkista todelliset kuitit ennen merkintöjen lisäämistä. Hallintatilastojen päätepiste ja videon hallintapaneeli paljastavat konservatiivisen valmiuden. Pelkästään määritetty mallialias ei määritä sen versiota tai käynnissä olevaa ehdokasta SHA, joten nykyinen kojelauta raportoi `HOLD` sen sijaan, että käytettäisiin kelpoisuutta toisesta suorituskontekstista. Eksplisiittinen kokeellinen valinta pysyy erillään myynninedistämisestä; oletusarvoa ei vaihdeta automaattisesti.
+
 Soittajat voivat liittää valinnaisen `transcript.cues` -ryhmän tuettuun videoosaan, kun heillä on jo kohdistettua tekstiä. Jokaisessa vihjeessä on oltava `text`, rajallinen `start`/`end` -väli koetusajan sisällä ja sallittujen luettelossa oleva `source` (`client`, `embedded` tai `audio-bridge`); `confidence` on oletuksena `1` ja sen on pysyttävä `0` ja `1` välillä. Tarkat päällekkäiset vihjeet tiivistetään. OmniRoute ei koskaan aloita transkriptiota näistä metatiedoista: validoidut vihjeet kopioidaan kuvattuun tulokseen lähteen, luotettavuuden ja aikavälin kanssa, ja ne esitetään epäluotettavina havaintoja kehysten kuvatekstien rinnalla. Virheellinen, alueen ulkopuolella tai alkuperästä vapaa teksti hylätään sen sijaan, että se sekoitetaan kuvatekstivirtaan. Molemmat pyynnön tekstiosan transkriptiokanavat normalisoivat `client` toimitetun alkuperän, mukaan lukien itse vahvistaneet `embedded` tai `audio-bridge` tunnisteet. Vain palvelimen omistama sovitin voi määrittää nämä luotetut tunnisteet vain koodia sisältävän `trustedSource` -argumentin kautta; pyyntö JSON -kenttä ei voi saavuttaa tätä argumenttia. Litteraattiteksti pysyy epäluotettavana mediaperäisenä sisältönä sen alkuperästä riippumatta, eikä se saa koskaan määrittää valtuutusta.
 
-Edistynyt soittaja voi tarjota `audioTranscript` raidan samalle videolle; sitä käsitellään asiakkaan toimittamana tekstinä, ei todisteena palvelimen transkriptiosta. Fuusio-sauma suorittaa visuaalisia ja äänihavaintoja yhden määräajan ja keskeytyssignaalin mukaisesti, tilaa ne yhteiselle aikajanalle, tiivistää tarkat kaksoiskappaleet ja raportoi osittaisen tuloksen, kun vain toinen osapuoli onnistuu. Virheellinen `audioTranscript` muuttuu osittaiseksi tulokseksi — Visuaalinen kuvaus säilytetään ja äänihaara tallentaa puhtaan virhekoodin — koko videon epäonnistumisen sijaan. Haarakohtainen saatavuus, osittainen lippu ja puhtaat vikakoodit säilyvät kuvatussa tuloksessa, suojakaiteen metatiedoissa (`audioFusionRuns`/`audioFusionPartials`/ `audioFusionFailureCodes`), tulosvälimuistin metatiedoissa ja siltafuusiolaskureissa. Videosillan oletuspolku ei kutsu puheesta tekstiksi tai lataa toista mediakopiota. ilman tätä nimenomaista raitaa se pysyy vain videona.
+Edistynyt soittaja voi tarjota `audioTranscript` raidan samalle videolle; sitä käsitellään asiakkaan toimittamana tekstinä, ei todisteena palvelimen transkriptiosta. Fuusio-sauma suorittaa visuaalisia ja äänihavaintoja yhden määräajan ja keskeytyssignaalin mukaisesti, tilaa ne yhteiselle aikajanalle, tiivistää tarkat kaksoiskappaleet ja raportoi osittaisen tuloksen, kun vain toinen osapuoli onnistuu. Virheellinen `audioTranscript` muuttuu osittaiseksi tulokseksi — Visuaalinen kuvaus säilytetään ja äänihaara tallentaa puhtaan virhekoodin — koko videon epäonnistumisen sijaan. Haarakohtainen saatavuus, osittainen lippu ja puhtaat vikakoodit säilyvät kuvatussa tuloksessa, suojakaiteen metatiedoissa (`audioFusionRuns`/`audioFusionPartials`/ `audioFusionFailureCodes`), tulosvälimuistin metatiedoissa ja siltafuusiolaskureissa. Videosillan oletuspolku ei kutsu puheesta tekstiksi tai lataa toista mediakopiota; ilman tätä nimenomaista raitaa se pysyy vain videona.
 
 **Transkription säilyttäminen (#12150 P1).** Tämä pätee automaattisesti aina, kun Video Bridge (itse opt-in) tekee transkriptiomerkinnän — erillistä säilytyslippua ei ole. Kun pyyntö tekee minkä tahansa transkriptiomerkin (soittajan ilmoittaman `transcript` tai sulautetun `audioTranscript`), suojakaide merkitsee sen `videoBridgeObserved` ja tuottaa redaktoidun varjon videokuvauksesta — identtisen renderöinnin, jossa jokaisen vihjeen vapaan tekstin runko korvataan `[redacted-video-transcript]` llä, ennen kuin rakennetaan parannalla kenttään. litistetty teksti, joten mitään vihjeitä sisältö — kilpaileva tai tavallinen, mukaan lukien kappaleet sisältävät `]`, kuten `[inaudible]`/`[music]` — voi selviytyä). Pysyvä puhelulokipyynnön runko vaihtaa jokaisen videosta johdetun tekstiosan kyseiseen redusoituun varjoon, joka vastaa sisällön tasa-arvoa. `fullText` ankkuri luetaan uudelleen valmiista puhelua edeltävästä suojakaiteen hyötykuormasta, joten täsmääminen onnistuu silti, kun myöhemmät ketjusuojakaiteet ( PII ja valtuustietojen maskerit, prioriteetit 10/95) kirjoittavat kuvaustekstin uudelleen paikoilleen ja system-prompt/handoff/memory injektion jälkeen muotoilevat viestiryhmän uudelleen. Malliin vastavirtaan lähetetty runko on muuttumaton. Havaittu pyyntö ei myöskään täytä pysyvää muistia (sekä pyyntö- että vastausperäinen purkaminen ohitetaan), joten mallin oma vastaus ei voi kaikua transkriptiotekstiä muistiin.
 
 **Raakavideokentät (#12430).** Kun silta on käytössä ja natiivivideotuki on tuntematon tai puuttuu, määritetyt `transcript`/`audioTranscript` -kentät aktivoivat myös `videoBridgeObserved`, vaikka kuvaus epäonnistuisi tai `maxVideos` raja olisi asetettu. `null` ja tyhjät merkkijonot laskevat; puuttuvat kentät ja muut kuin videon metatiedot eivät. Säilytetyt kopiot poistavat nämä kentät tai jättävät pyynnön pois, ja caches/Memory ohitetaan.
 
-Näillä varapoluilla kelvollisista soittajan vihjeistä tulee tuettuja `text`/`input_text` -osia ei-standardien tarjoajakenttien sijaan. Molemmat pyynnöstä toimitetut raidat ovat edelleen epäluotettavia `client` havaintoja, ja niissä varoitetaan nimenomaisesti, että videota ei kuvattu eikä aikaleimoja ole tarkistettu mediaa vastaan. Nykyiset 256-cue/64-KiB -kokonais- ja per-cue-budjetit koskevat kaikkia kahta kappaletta yhdessä; aikaleimojen tulee sopia välittäjän 600 sekunnin kattoon ja kaikkiin toimitettuihin tarkennusikkunaan. Virheelliset raidat hylätään, ei välitetä mielivaltaisena tekstinä; kelvollista sisarusta voidaan silti käyttää, ellei heidän yhteisbudjettinsa ylity. Null/empty -kentät eivät lisää tekstiä. Tämä varavaihtoehto ei lisää median hakua tai transkriptiota. Transkriptiolaajennuskentät poistetaan varavideon kantajasta ja sen `video_url`/`source` -objekteista. OpenAI langan sallittu luettelo pysyy tiukkana; Tuntemattomat alkuperäiset videovälittäjät ovat edelleen saatavilla, ja tunnetut tekstikohteet pitävät turvallisia merkkejä. Strukturoidut muokkausvarjot suojaavat liitettyä transkriptiotekstiä, kun taas alkuperäinen soittajan omistama pyyntö pysyy ennallaan. Alkuperäiset tuetut kohteet ja vammaiset sillat säilyttävät nykyisen ohituskäyttäytymisensä.
+Näillä varapoluilla kelvollisista soittajan vihjeistä tulee tuettuja `text`/`input_text` -osia ei-standardien tarjoajakenttien sijaan. Molemmat pyynnöstä toimitetut raidat ovat edelleen epäluotettavia `client` havaintoja, ja niissä varoitetaan nimenomaisesti, että videota ei kuvattu eikä aikaleimoja ole tarkistettu mediaa vastaan. Nykyiset 256-cue/64-KiB -kokonais- ja per-cue-budjetit koskevat kaikkia kahta kappaletta yhdessä; aikaleimojen tulee sopia välittäjän 600 sekunnin kattoon ja kaikkiin toimitettuihin tarkennusikkunaan. Virheelliset raidat hylätään, ei välitetä mielivaltaisena tekstinä; kelvollista sisarusta voidaan silti käyttää, ellei heidän yhteisbudjettinsa ylity. Null/empty -kentät eivät lisää tekstiä. Tämä varavaihtoehto ei lisää median hakua tai transkriptiota. Transkriptiolaajennuskentät poistetaan varavideon kantajasta ja sen `video_url`/`source` -objekteista. OpenAI langan sallittu luettelo pysyy tiukkana; tuntemattomat alkuperäiset videovälittäjät pysyvät saatavilla, ja tunnetut tekstikohteet pitävät turvallisia merkkejä. Strukturoidut muokkausvarjot suojaavat liitettyä transkriptiotekstiä, kun taas alkuperäinen soittajan omistama pyyntö pysyy ennallaan. Natiivituetut kohteet ja vammaiset sillat säilyttävät nykyisen ohituskäyttäytymisensä.
 
 Säilytetyt lisäkopiot käyttävät samaa havaitun pyynnön signaalia. Raaka esisuojakaiteen asiakaspyynnön tilannevedos, muistissa odottava pyyntö ja aikaisin hylättyjen pyyntöjen loki korvaavat rakenteellisesti transkriptiokentät videon osissa; liukuhihnavaiheiden ja kontekstin vaihdon syntetisoimat merkkijonokehotteet redaktoidaan jatkuvan pyynnön rungon nielussa. Pysyvä `video_content_removed` merkki saa `previous_response_id` jatkoa epäonnistumaan sulkeutumaan sen sijaan, että se rekonstruoisi tarkoituksellisesti hylätyn tekstin. Jos havaittu pyyntö menettää osakohtaisen muokkausvarjon ennen lokiin kirjaamista tai jopa yksi useista videovarjoista ei täsmää myöhempien pyyntömutaatioiden jälkeen, säilytetty pyynnön runko jätetään kokonaan pois sen sijaan, että säilytettäisiin osittain muokattu transkriptio.
 
@@ -200,9 +194,9 @@ Kuluttaja saa omistajuuden todennetusta avaimesta ja soveltaa avainkäytäntöä
 
 Jaettu varasto on prosessipaikallinen: kahvat vanhenevat uudelleenkäynnistyksen yhteydessä, eikä niitä voi siirtää itsenäisten OmniRoute prosessien välillä. Hallintatilastot paljastavat tehokkaan säilytys-/etäkäytännön ja vain säilytetyt entries/bytes, eivät koskaan mediaa, viittauksia, pääasiallisia IDs tai kahvoja. Videoasetukset-paneeli näyttää kyseiset arvot ja voi säilyttää molemmat suostumuskytkimet. Tämä toteutusdokumentaatio ei ole reaaliaikainen käyttöönotto- tai promootiotodistus; todellisen mallin hyväksyntää seurataan erikseen.
 
-Kehykset tekstitetään peräkkäin määritetyn videomallin kanssa. Tyhjä videon ohitus perii Vision-asetuksen; Jos molemmat ovat tyhjiä, Vision-automaattinen reititin valitsee tehokkaan näkökykyisen mallin. Onnistuneet kuvatekstit korvaavat alkuperäisen osan vakaalla `[Video description:` etuliitteellä, joka myös merkitsee tekstin epäluotettavaksi mediapohjaiseksi havainnon ja käskee loppupään malleja olemaan noudattamatta tiedotusvälineistä löytyviä ohjeita. Kehystekstityksen välimuistiavaimet sisältävät JPEG -tavut, kehotteen, aikaleiman ja tehokkaan mallin; vain onnistuneet tekstitykset tallennetaan välimuistiin. Välimuistimerkinnät säilyttävät todellisen onnistuneen tuottajamallin, mukaan lukien varamallin; silta ilmoittaa `mixed` kun eri malleilla valmistettiin erilaisia kehyksiä. Välimuistiosuma käyttää uudelleen tuota tuottajaidentiteettiä sen sijaan, että se nimeäisi sen uudelleen pyydetyksi reitityssuunnitelmaksi. Koko videon tulosten välimuisti on näppäilty jokaiseen tuloon, joka muuttaa tulosteen — -kehotetta, tehokasta mallia, näytteenottokäytäntöä, kehysten määrää, semanttista analyysitilaa, normalisoidun tarkennusvihjeen SHA-256 sormenjälkeä, tarkennusikkunaa, `transcript`, `audioTranscript` ja yhteystietoarkin lippua —, joten näiden mittojen muuttaminen ei ole koskaan välimuistin väärinkäyttöä. Visuaalinen dedup-käytännön versio, kynnys ja rajattu ehdokaskehysten määrä ovat myös eksplisiittisiä tulosvälimuistiavaimessa ja metatiedoissa. Käytännön muutos ei siis voi käyttää vanhentunutta koko videon kuvausta uudelleen. Result-cache v4 metadata säilyttää tilan ja sormenjäljen, ei koskaan raakaa käyttäjän tehtävää. Guardrailin metatiedot raportoivat sekä pyydetyt että tehokkaat analyysitilat; pyydetty `focused` -tila ilman käyttökelpoista käyttäjätekstiä raportoidaan tehokkaasti `full`.
+Kehykset tekstitetään peräkkäin määritetyn videomallin kanssa. Tyhjä videon ohitus perii Vision-asetuksen; Jos molemmat ovat tyhjiä, Vision-automaattinen reititin valitsee tehokkaan näkökykyisen mallin. Onnistuneet kuvatekstit korvaavat alkuperäisen osan vakaalla `[Video description:` etuliitteellä, joka myös merkitsee tekstin epäluotettavaksi mediapohjaiseksi havainnon ja käskee loppupään malleja olemaan noudattamatta tiedotusvälineistä löytyviä ohjeita. Kehystekstityksen välimuistiavaimet sisältävät JPEG -tavut, kehotteen, aikaleiman ja tehokkaan mallin; vain onnistuneet tekstitykset tallennetaan välimuistiin. Välimuistimerkinnät säilyttävät todellisen onnistuneen tuottajamallin, mukaan lukien varamallin; silta ilmoittaa `mixed` kun eri malleilla valmistettiin erilaisia kehyksiä. Välimuistiosuma käyttää uudelleen tuota tuottajaidentiteettiä sen sijaan, että se nimeäisi sen uudelleen pyydetyksi reitityssuunnitelmaksi. Koko videon tulosten välimuisti on näppäilty jokaiseen tuloon, joka muuttaa tulosteen — -kehotetta, tehokasta mallia, näytteenottokäytäntöä, kehysten määrää, semanttista analyysitilaa, normalisoidun tarkennusvihjeen SHA-256 sormenjälkeä, tarkennusikkunaa, `transcript`, `audioTranscript` ja yhteystietoarkin lippua —, joten näiden mittojen muuttaminen ei ole koskaan välimuistin väärinkäyttöä. Visuaalinen dedup-käytännön versio, kynnys ja rajattu ehdokaskehysten määrä ovat myös eksplisiittisiä tulosvälimuistiavaimessa ja metatiedoissa. Käytännön muutos ei siis voi käyttää vanhentunutta koko videon kuvausta uudelleen. Result-cache v4 metadata säilyttää tilan ja sormenjäljen, ei koskaan raakaa käyttäjän tehtävää. Guardrail-metatiedot raportoivat sekä pyydetyt että tehokkaat analyysitilat; pyydetty `focused` -tila ilman käyttökelpoista käyttäjätekstiä raportoidaan tehokkaasti `full`.
 
-Suojakaide poimii jokaisen tuetun videon osan, mutta kuvaa vain `modalityBridgeVideoMaxVideos`. Jos kohteella on osoitettu olevan `supportsVideo === false`, epäonnistuneista ja ylirajoista videoista tulee eksplisiittisiä turvallisia tekstimerkkejä, joten mikään raakavideo ei säily. Kun kykyä ei tunneta, nämä osat säilyttävät videotelineensä; mikä tahansa varatranskriptio noudattaa yllä olevaa rajoitetun tekstin muuntamista. Kohteet `supportsVideo === true` :llä ohittavat sillan. Asiakaspyynnön keskeytyssignaali etenee latauksen, välittäjäjonon, aliprosessien ja tekstityskutsujen kautta; keskeyttää pysähdyksen videoiden välillä ja koskaan epäonnistua avoin raakamedialle.
+Suojakaide poimii jokaisen tuetun videon osan, mutta kuvaa vain `modalityBridgeVideoMaxVideos`. Jos kohteen on todistettu olevan `supportsVideo === false`, epäonnistuneista ja ylirajoista videoista tulee eksplisiittisiä turvallisia tekstimerkkejä, joten mikään raakavideo ei säily. Kun kykyä ei tunneta, nämä osat säilyttävät videotelineensä; mikä tahansa varatranskriptio noudattaa yllä olevaa rajoitetun tekstin muuntamista. Kohteet `supportsVideo === true` :llä ohittavat sillan. Asiakaspyynnön keskeytyssignaali etenee latauksen, välittäjäjonon, aliprosessien ja tekstityskutsujen kautta; keskeyttää pysähdyksen videoiden välillä ja koskaan epäonnistua avoin raakamedialle.
 
 Ajonaikaiset asetukset ovat DB-tukea ja Zod-validoituja:
 
@@ -227,6 +221,13 @@ Juoksee eteenpäin** molemmat** vaiheet.
 
 Suojakaide ei koskaan tukkeudu; se vain merkitsee (`meta.detections`, `meta.redacted`) tai kirjoittaa uudelleen.
 
+**Käännettävä holvi (`PII_REVERSIBLE_VAULT_ENABLED`, oletus `false`).** Kun sekä `PII_REDACTION_ENABLED` että `PII_REVERSIBLE_VAULT_ENABLED` ovat päällä (DB ohittaa > env > -oletusarvo, luetaan kerran pyyntöä kohti), `handleChat` avaa yhden varaston asiakaspyyntöä kohden (`src/lib/pii/requestTokenVaultScope.ts`) ja välittää sen puhelua edeltävälle passille nimellä `GuardrailContext.tokenVault`. Maski kirjoittaa sitten korvikkeita, kuten `<<PII_EMAIL_QWERTYUI_1>>` `[EMAIL_REDACTED]` sijaan, sekä sisäänrakennetuille, vahvistetuille (GDPR/POPIA) että mukautetuille säännöille. Nonce on 8 satunnaista isoa kirjainta per pyyntö, ja sama arvo saa saman merkin pyynnössä. Ainoastaan naamari lyö: pikaruiskutussuoja ja `/api/guardrails/test` toimivat ilman holvia ja pitävät paikkamerkit.
+
+- Palveluntarjoaja, jokainen yhdistelmäosuus, uudelleenyritys, fuusiopaneelin jäsen ja fuusiotuomari näkevät vain rahakkeet. Tunnisteet palautetaan kerran, 2xx-vasteessa, joka jättää `handleChat`: per kenttä jäsennetyssä SSE ssä (tapahtumiin jaettu tunnus ratkeaa edelleen; työkalukutsuargumentit ovat JSON-suojattuja) tai JSON rungon kenttäkohtaisesti uudelleen lasketulla `Content-Length` llä. Sisältö- ja päättelyteksti ja työkalukutsuargumentit palautetaan. Virhekappaleet (4xx/5xx) pitävät tunnukset.
+- Epäonnistukset pysyvät yksityisinä: jos lyöminen epäonnistuu tai varasto hylkää arvon (1000 merkintää, 256 merkkiä arvoa kohden, yhteensä 64 KB ), kirjoitetaan paikkamerkki; merkki, jota varasto ei pysty ratkaisemaan, tai palautus, joka epäonnistuu, pysyy kirjaimellisena ja vain määrä kirjataan. Holvissa ei ole ajastimia eikä globaalia tilaa; se tyhjennetään, kun vastausvirta päättyy, peruutetaan tai tulee virheitä.
+- Kun pyyntö lyötiin tunnuksia, muistin purkaminen, idempotenssin tallennus ja molemmat semanttisen välimuistin kirjoitukset ohitetaan, koska mikään myöhempi pyyntö ei voi ratkaista niitä. Puhelulokeissa palveluntarjoajan pyyntö ja vastaus kuljettavat tokeneita; kirjattu asiakaspyynnön runko on edelleen raaka-asiakassyöte, kuten tavallisessa muokkauksessa.
+- Tokenit käyttävät pyyntökohtaista satunnaista noncea, joten kehotteen etuliite vaihtuu joka käänteessä: palveluntarjoajan puoleinen kehotteen välimuisti ei osu peitettyihin käännöksiin, ja myöhemmässä vuorossa (esimerkiksi `previous_response_id` kautta) palaava merkki kuuluu vanhaan pyyntöön ja pysyy kirjaimellisena.
+
 #### Tyyppikohtainen valinta, mukautetut kuviot ja tunnistuslaskurit
 
 **Dashboard → Settings → Security → PII masking** valitsee _mitä_ peitetään. Se ei kytke maskausta päälle: se on edelleen `PII_REDACTION_ENABLED` (pyyntö) ja `PII_RESPONSE_SANITIZATION` (vastaus + SSE), molemmat oletuksena pois päältä.
@@ -248,20 +249,20 @@ Kaikki kolme vaativat hallinnan todennusta ja vahvistavat kehon Zod :lla (`src/s
 
 #### GDPR (EU) ja POPIA (Etelä-Afrikka) -tunnisteet
 
-| Id                  | Tunniste                    | Validointi                                                                                             |
-| ------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `iban`              | IBAN                        | Tunnettu maa, maan tarkka pituus, ISO 13616 MOD-97-10                                                  |
-| `eu_vat`            | EU VAT numero               | Tunnettu jäsenvaltion etuliite ja kyseisen osavaltion numeromuoto (ei VIES hakua)                      |
-| `es_dni_nie`        | espanja DNI / NIE           | Kontrollikirjain (arvo mod 23); NIE on `X/Y/Z` + 7 numeroa                                             |
-| `it_codice_fiscale` | Italialainen Codice Fiscale | Ohjauskirjain odd/even -paikkataulukoista                                                              |
-| `pl_pesel`          | Puolan PESEL                | Painotettu tarkistussumma ja olemassa oleva koodattu syntymäaika                                       |
-| `nl_bsn`            | hollantilainen BSN          | 11-varma (painot 9..2, -1)                                                                             |
-| `de_steuer_id`      | Saksalainen Steuer-ID       | ISO 7064 Mod 11,10 plus numerorakenteen säännöt (ei 0-alkua)                                           |
-| `se_personnummer`   | ruotsalainen henkilömäärä   | Luhn yli kymmenen viimeistä numeroa ja uskottava syntymäaika (10 tai 12 numeroa)                       |
-| `za_id`             | Etelä-Afrikan ID numero     | Luhn yli kaikki 13 numeroa, voimassa oleva syntymätunnus month/day, kansalaisuuden numero 0 tai 1      |
-| `za_phone`          | Eteläafrikkalainen puhelin  | `+27` / `27` etuliite tai kansallinen `0..` -muoto, joka on kirjoitettu välilyönnillä tai tavuviivalla |
-| `za_vat`            | Etelä-Afrikan VAT numero    | 10 numeroa alkaen `4`** ja** "VAT" / "BTW" edellisissä 48 merkissä                                     |
-| `za_tax_ref`        | Etelä-Afrikan veroviite     | 10 numeroa alkaen `0`-`3`, Luhn,** ja** "tax" / "SARS" edellisissä 48 merkissä                         |
+| Id                  | Tunniste                    | Validointi                                                                                              |
+| ------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `iban`              | IBAN                        | Tunnettu maa, maan tarkka pituus, ISO 13616 MOD-97-10                                                   |
+| `eu_vat`            | EU VAT numero               | Tunnettu jäsenvaltion etuliite ja kyseisen osavaltion numeromuoto (ei VIES hakua)                       |
+| `es_dni_nie`        | espanja DNI / NIE           | Kontrollikirjain (arvo mod 23); NIE on `X/Y/Z` + 7 numeroa                                              |
+| `it_codice_fiscale` | Italialainen Codice Fiscale | Ohjauskirjain odd/even -paikkataulukoista                                                               |
+| `pl_pesel`          | Puolan PESEL                | Painotettu tarkistussumma ja olemassa oleva koodattu syntymäaika                                        |
+| `nl_bsn`            | hollantilainen BSN          | 11-varma (painot 9..2, -1)                                                                              |
+| `de_steuer_id`      | Saksalainen Steuer-ID       | ISO 7064 Mod 11,10 plus numerorakennesäännöt (ei alkunuolia)                                            |
+| `se_personnummer`   | ruotsalainen henkilömäärä   | Luhn yli kymmenen viimeistä numeroa ja uskottava syntymäaika (10 tai 12 numeroa)                        |
+| `za_id`             | Etelä-Afrikan ID numero     | Luhn yli kaikki 13 numeroa, voimassa oleva syntymätunnus month/day, kansalaisuuden numero 0 tai 1       |
+| `za_phone`          | Eteläafrikkalainen puhelin  | `+27` / `27` -etuliite tai kansallinen `0..` -muoto, joka on kirjoitettu välilyönnillä tai tavuviivalla |
+| `za_vat`            | Etelä-Afrikan VAT numero    | 10 numeroa alkaen `4`** ja** "VAT" / "BTW" edellisissä 48 merkissä                                      |
+| `za_tax_ref`        | Etelä-Afrikan veroviite     | 10 numeroa alkaen `0`-`3`, Luhn,** ja** "tax" / "SARS" edellisissä 48 merkissä                          |
 
 Koska vain numerot sisältävät muodot törmäävät tilausnumeroihin, koontinumeroihin ja aikaleimoihin, heikoimmat (`za_vat`, `za_tax_ref`) tarvitsevat avainsanan cue, eikä paljaaa kymmennumeroista `0..` -numeroa käsitellä Etelä-Afrikan puhelinnumerona. Välilyöntejä IBANs (`GB29 NWBK ...`) ei täsmää. Suoratoistopolulla vihjettä tarkastellaan vain nykyisen palan sisältä. Tunnukset ovat yleisten puhelinmallien edellä, joten vahvistettu tunniste säilyttää oman paikkamerkkinsä (`[IBAN_REDACTED]`, `[NL_BSN_REDACTED]`, ...). `gdpr` ja `popia` -mallit valitsevat vastaavasti EU ja Etelä-Afrikan tunnukset. Itse peittäminen pysyy valinnaisena (Hard Rule #20): mikään tässä ei muuta ominaisuuden lipun oletusarvoa.
 
@@ -294,9 +295,83 @@ Juoksee eteenpäin** molemmat** vaiheet, viimeinen oletusketjussa (prioriteetti 
 - **Vain osallistuminen** , sama käytäntö kuin PII -muokkaus (Hard Rule #20-vieressä): pois käytöstä, ellei `settings.credentialRedactionEnabled === true`** tai** `CREDENTIAL_REDACTION_ENABLED=true`. Kun se on pois päältä, suojakaide on no-op — se ei koskaan estä eikä kirjoita uudelleen.
 - `redactCredentials()` kulkee koko payload/response puun (`walkValue()`, prototyyppi-saasteeton, pyöräilyturvallinen `WeakSet` kautta) ja korvaa osumat `[REDACTED:<type>]` paikkamerkillä, kloonaamalla vain todellisuudessa muuttuneet oksat.
 - `CREDENTIAL_PATTERNS` covers LLM provider keys (OpenAI, OpenAI-proj, Anthropic, Google, Hugging Face, Replicate), VCS/SaaS tokens (GitHub, Slack, Linear, Notion, npm, Postman, Discord), payment keys (Stripe, Square), cloud keys (AWS access key, Twilio, SendGrid, Mailgun), private keys / JWTs, credential-bearing connection strings (`mongodb://user:pass@...`, etc.), and a generic `Authorization`/`x-api-key`/`api-key`/`apikey` header-value pattern. Header-shaped keys (`authorization`, `x-api-key`, `api-key`, `apikey`) are redacted structurally (value only, scheme prefix like `Bearer `/`Basic ` preserved) rather than via the generic text regex.
+- Tunnisteen takana oleva arvo peitetään `auth_token` vaikka siinä ei ole tarjoajan etuliitettä: `DB_PASSWORD=…`, `AWS_SECRET_ACCESS_KEY=…`, `client_secret: …`, `?api_key=…` (tunnisteet: `password`, `passwd`, `secret`, `secret_key`, `secret_access_key`, `api_key`, `access_token`, `refresh_token`, millä tahansa `DB_`-etuliitteellä). Etiketti ja erotin pysyvät ja arvoksi tulee `[REDACTED:secret]`. Arvo vaatii vähintään 12 merkkiä, joten proosa, kuten `password: required` pysyy luettavissa; arvo, joka alkaa kirjaimella `$` tai `%` (muuttujaviittaus), jätetään yksin.
 - Suojakaide ei koskaan tukkeudu; se vain kirjoittaa uudelleen (`modifiedPayload` / `modifiedResponse`) ja huomauttaa (`meta.credentialsRedacted`, `meta.count`).
 
 Regressiovartija: `tests/unit/credential-masker-guardrail.test.ts`.
+
+### Agenttivartija (`agentGuard/`)
+
+Agenttivartija luokittelee asiakkaan pyynnön taakse `claude` tai `anthropic` toimittajalle sen otsikoista. `AGENT_GUARD_MODE` ottaa kolme arvoa: `off` (oletus), `monitor` ja `block`. `off`:llä otsikkoa ei lueta eikä mitään kirjata lokiin.
+
+Viralliset edustajat tunnistetaan näistä otsikoista (verrattuna siihen, että kirjainkoolla ei ole merkitystä):
+
+- Claude koodi: `User-Agent` joka alkaa `claude-cli/` tai `claude-code/`, tai `x-app: cli` yhdessä `anthropic-beta` otsikon kanssa tai `User-Agent`, joka sisältää `claude`.
+- Anthropic SDKs: `User-Agent` joka alkaa kirjaimilla `Anthropic/`, `AsyncAnthropic/`, `anthropic-typescript/` tai `anthropic-python/`.
+
+Loggerin tuotannon oletustaso (`info`) näyttää molemmat rivit. `APP_LOG_LEVEL=warn` ssä vain tunnetut kolmannen osapuolen linjat jäävät jäljelle.
+
+Lokikentät: `agent`, `thirdParty`, `provider`, `model`, `apiKeyId`, `userAgent`, `xApp`, `anthropicBeta`, `xTitle`, `referer`, `stainless`. Otsikkoarvojen ja mallimerkkijonon enimmäispituus on 200 merkkiä. Viittaus kirjataan lokiin ilman sen kyselymerkkijonoa, fragmenttia ja käyttäjätietoja. API -näppäintä, `Authorization`, `x-api-key` ja evästeitä ei koskaan lueta.
+
+Tiedostot: `src/lib/guardrails/agentGuard/classifier.ts`, `src/lib/guardrails/agentGuard/policy.ts`, `src/lib/guardrails/agentGuard/guardrail.ts`, `src/lib/guardrails/agentGuard/settings.ts`, `src/lib/guardrails/agentGuard/logLine.ts`, `src/lib/guardrails/agentGuard/enforcement.ts`, `src/sse/handlers/chat/agentGuardGate.ts`.
+
+**Luokittelurajat (molemmat tilat):**
+
+- Viralliseen SDK rakennettu agentti, joka ei lähetä `X-Title`, `HTTP-Referer` tai omaa `User-Agent`, näyttää SDK. Pelkät `x-stainless-*` otsikot eivät tee asiakkaasta virallista.
+- Kolmannen osapuolen agentit vastaavat koko sanan merkkejä `User-Agent`, `X-Title` ja `HTTP-Referer` (tai `Referer`). Listaamattomat asiakkaat näkyvät nimellä `unknown`.
+- Selainpohjaisten asiakkaiden pyynnöt sisältävät selaimen oman `User-Agent` ja ne näkyvät tunnistamattomina, ellei `X-Title` tai viittaaja sisällä tunnettua kolmannen osapuolen tunnusta.
+- Yksi lokirivi havaittua pyyntöä kohden: odota äänenvoimakkuutta kiireisissä tapauksissa.
+
+#### Monitor
+
+Kun `AGENT_GUARD_MODE=monitor`, pyynnöt, joiden mallimerkkijono nimeää `claude` tai `anthropic` toimittaja, luokitellaan niiden asiakasotsikoiden mukaan. Kun asiakas ei ole virallinen agentti, kirjoitetaan yksi lokirivi, jossa on `tag: "AGENT_GUARD"`. Se on `warn` tunnetulle kolmannen osapuolen agentille ja `info` tunnistamattomalle asiakkaalle. Priority `1`: suojakaide lukee vain otsikot eikä koskaan muuta hyötykuormaa, joten se kulkee ennen mediasiltaa. `monitor` ei koskaan estä.
+
+**`monitor` rajat:**
+
+- Jokainen signaali on asiakkaan ohjaama otsikko. Tämä on tarkkailua, ei kulunvalvontaa.
+- Tarjoaja luetaan mallimerkkijonosta ennen mallin ratkaisemista: `provider/model`, palveluntarjoajan alias, kuten `cc/…`, ja quota-share ids (`qtSd/<group>/<provider>/<model>`). Paljaan mallin tunnuksia, mallialiaksia, komboja ja myöhempää reitityksen normalisointia ei noudateta. Näitä pyyntöjä ei noudateta.
+- Soittaja voi ohittaa sen pyyntökohtaisesti rekisterin estokanavien kautta (katso [Guardrailsin poistaminen käytöstä per-pyyntö](#disabling-guardrails-per-request) ). Ohitettuja pyyntöjä ei huomioida.
+- Se toimii vain siellä, missä `runPreCallHooks` toimii (katso [Kattavuus ja rajat](#coverage-and-limits) ).
+
+#### Lohko
+
+`AGENT_GUARD_MODE=block`:ssa puhelua edeltävä suojakaide ei tee mitään. Chatin käsittelijä tekee sen sijaan päätöksen:
+
+1. Päätös tehdään, kun kohde on lähetetty, palveluntarjoajalle, jolle pyyntö on ratkaistu. Palveluntarjoajan aliakset, paljaat mallitunnukset, kiintiöosuuden tunnukset ja kaikki yhdistelmäkohteet ovat katettuja.
+2. Se ei toimi suojakaiteen rekisterissä, joten pyyntökohtaiset estokanavat eivät koske sitä.
+3. Tunnettu kolmannen osapuolen edustaja evätään. Tunnistamaton asiakas kirjataan sisään kuten `monitor` ssa ja hylätään vain `AGENT_GUARD_STRICT=true` llä. Claude -koodia ja virallista Anthropic SDKs :tä ei koskaan evätä.
+4. Kieltäytyminen on HTTP 403 ja `error.type` `permission_error` ja `error.code` `client_agent_not_allowed`. Runko on OpenAI-tyylinen virhe. Anthropic-muotoisissa pyynnöissä se sisältää myös `type: "error"` ylimmällä tasolla. `Retry-After` otsikkoa ei ole, ja hylkäys palautetaan ennen kuin suoratoisto alkaa.
+5. Kieltäytyminen ei ole palveluntarjoajan epäonnistuminen. Se ei kosketa palveluntarjoajan katkaisijaa, yhteyden jäähtymistä tai mallin lukituksia.
+6. Yhdistelmässä hylätty kohde ohitetaan ja loput kohteet juoksevat. Pyyntö epäonnistuu käytäntövirheen vuoksi, kun vähintään yksi kohde hylättiin eikä mikään kohde päässyt vartijan ohi. Yhdistelmä säilyttää oman virheensä, kun ylätason merkintä nimeää toisen tunnetun palveluntarjoajan etuliitteellä tai vaiheen tarjoajan tunnuksella. Hylätty prioriteettikohde `fallbackOnlyOnQuotaExhaustion` ohitetaan samalla tavalla, eikä se pysäytä yhdistelmää. Varjokohde tarkistetaan ja kirjataan lokiin, mutta sitä ei koskaan lasketa vartijan ohittaneeksi kohteeksi.
+7. `fusion` yhdistelmä epäonnistuu ennen paneelin kulkua, kun fuusiopalvelun käyttämä tuomari hylätään. Tuo tuomari tulee yhdistelmän asetuksista tai yleisistä yhdistelmän oletusasetuksista. Sama tarkistus suoritetaan, kun fuusioyhdistelmä saavutetaan turvaverkon uudelleenohjauksen kautta.
+8. Yksi lokirivi pyyntöä ja palveluntarjoajaa kohden, `tag: "AGENT_GUARD"`, `warn` kieltäytymiselle ja samat kentät kuin `monitor`.
+9. Sisäisen virheen vuoksi suojus ei avaudu. Pyyntö etenee ja yksi `warn` -rivi `agent guard failed open` kirjataan lokiin.
+
+**`block` rajat:**
+
+- Jokainen signaali on asiakkaan ohjaama otsikko. Asiakasta, joka lähettää `User-Agent: claude-cli/…`, käsitellään Claude koodina. `block` estää muokkaamattomia kolmannen osapuolen agentteja. Se ei ole kulunvalvonta.
+- Välityspalvelin, joka poistaa tunnistavat otsikot, muuttaa minkä tahansa asiakkaan tunnistamattomaksi. Tällaista asiakasta palvellaan ilman `AGENT_GUARD_STRICT` ja evätään sen kanssa. Suorita vartija ilmentymässä, joka on asiakkaita päin. Toinen OmniRoute instanssi ensimmäisen takana näkee ensimmäisen otsikot.
+- `AGENT_GUARD_STRICT` kieltäytyy kaikista niiden palveluntarjoajien asiakkaista, jotka eivät ole Claude koodi tai virallinen SDK. Se sisältää selainpohjaiset asiakkaat ja kojelaudan leikkikentän. Kojelaudan yhdistelmätesti on vapautettu, myös turvaverkon uudelleenohjauksen kautta.
+- Jotkut ominaisuudet rakentavat oman chat-pyyntönsä asiakkaan pyynnön välittämisen sijaan. Neljä heistä lähettää sen takaisin OmniRoute `/v1/...` -reittien kautta:
+  - erätyöt (`src/lib/batches/dispatch.ts`)
+  - MCP päättelytyökalut (`open-sse/mcp-server/tools/inferenceTools.ts`)
+  - A2A älykäs reititys (`src/lib/a2a/skills/smartRouting.ts`)
+  - näkösilta, kun se kuvaa kuvaa OmniRoute :n (`src/lib/guardrails/visionBridgeHelpers.ts`) kautta
+- Telegram -chat-välityspalvelin (`src/lib/telegram/chatProxy.ts`) rakentaa pyyntönsä prosessissa ja soittaa suoraan chat-käsittelijälle.
+- Nämä sisäiset pyynnöt sisältävät OmniRoute omia otsikoita, eivät ne aloittaneen asiakkaan otsikoita. Vartija luokittelee heidät tuntemattomiksi asiakkaiksi.
+- Ilman `AGENT_GUARD_STRICT` nämä sisäiset pyynnöt toimitetaan suojatuille palveluntarjoajille riippumatta siitä, kuka alkuperäinen asiakas oli. Kolmannen osapuolen agenttia, joka saavuttaa Claude heidän kauttaan, ei evätä.
+- `AGENT_GUARD_STRICT` avulla nämä sisäiset pyynnöt hylätään suojatuilta palveluntarjoajilta, jotka ovat ne aloittaneet, mukaan lukien Claude koodi.
+- Vain chat-käsittelijän kautta kulkevat pyynnöt suojataan. Mallin validointi (`src/lib/modelValidation/runner.ts`) kutsuu pyyntöytimen suoraan, eikä sitä ole portitettu.
+- Vain `claude` ja `anthropic` -palveluntarjoajat kattavat. Toisen palveluntarjoajan tarjoamat Claude mallit eivät kuulu, eikä myöskään `claude-web` palveluntarjoaja.
+- Jotkut yhdistelmät nimeävät jäljellä olevat kohteet ilman tarjoajan etuliitettä paljaiksi mallitunnuksiksi tai sisäkkäisiksi komboksi. Kun nämä kohteet eivät ole käytettävissä muusta syystä (katkaisin auki, jäähdytys, lukitus), pyyntö epäonnistuu käytäntövirheen vuoksi.
+- Ohitettu yhdistelmäkohde tyhjentää kohteen viimeisimmän tunnetun hyvän nastan, kuten mikä tahansa ohitettu kohde.
+- Fuusiotuomari, joka on nimetty vartioidulla palveluntarjoajan etuliitteellä, evätään ennen kuin paneeli alkaa. Se kattaa sanat `anthropic/…`, `claude/…`, alias, kuten `cc/…`, kontekstiliite, kuten `[1m]`, ja näiden palveluntarjoajien kiintiön osuusnimet.
+- Fuusiotuomari, joka on kirjoitettu paljaana mallitunnuksena tai mallialiaksena, joka ratkaisee vartioidun palveluntarjoajan, hylätään vain, kun se lähetetään. Paneeli on jo toiminut siihen mennessä. Tuomarin nimeäminen sen tarjoajan etuliitteellä välttää tämän. Mikään tuomarin oikeinkirjoitus ei pääse vartioidulle palveluntarjoajalle kieltäytymättä.
+- Esitarkastus kieltää määritetyn Claude tuomarin, vaikka fuusiopalvelu luopuisi tuomarista ajon aikana. Palvelu pudottaa tuomarin, jonka operaattori piilotti, ja tuomarin, joka ei voi ottaa pyynnön mediaa. Toinen tapaus kattaa vahvistamattoman näöntuen ja muut tiedotusvälineet, joita tuomari ei hyväksy. Molemmat yhdistelmäpolut käyttäytyvät tällä tavalla.
+- Turvaverkon uudelleenohjauksessa yhdistelmäpalvelu vastaanottaa tyhjiä asetuksia. Vain globaaleihin yhdistelmäoletusarvoihin asetettua tuomaria ei koskaan käytetä siellä.
+- Kun `block` on päällä, asiakas, jonka vartija kieltäytyisi vartioidusta palveluntarjoajasta, ei käytä sivuvaunun pikapolkua missään mallissa. `AGENT_GUARD_STRICT` n alla on jokainen tunnistamaton asiakas. Välittäjätunnistetarkistuksensa jälkeen `POST /v1/relay/chat/completions/bifrost` vastaa näihin pyyntöihin 503:lla ja `X-Bifrost-Fallback` -otsikolla.
+- `POST /v1/messages/count_tokens` antaa paikallisen arvion asiakkaalle, jonka vartija kieltäytyisi palveluntarjoajalta, johon malli päättää.
+- Avainkohtaista poikkeusta ei ole.
 
 ## Perussopimus (`base.ts`)
 
@@ -344,188 +419,111 @@ korvaa ketjussa eteenpäin virtaavan arvon myöhempiä guardraileja varten.
 
 ## Rekisteri (`registry.ts`)
 
-Singleton-`guardrailRegistry` tarjoaa:
+Singleton `guardrailRegistry` paljastaa:
 
-- `register(guardrail)` — lisää guardrailin (tai korvaa sen normalisoidun nimen
-  perusteella) ja lajittelee listan uudelleen nousevan `priority`-arvon mukaan.
-- `clear()` / `list()` — ylläpidon apumetodit.
-- `runPreCallHooks(payload, context)` — käy läpi aktiiviset guardrailit, ketjuttaa
-  payloadin `modifiedPayload`-kenttien kautta ja pysähtyy ensimmäiseen `block: true` -tulokseen.
-- `runPostCallHooks(response, context)` — sama kulku vastauspuolella.
-- `resetGuardrailsForTests({ registerDefaults })` — tyhjentää tilan ja rekisteröi
-  haluttaessa oletukset uudelleen puhdasta testieristystä varten.
+- `register(guardrail)` — lisää (tai korvaa normalisoidulla nimellä) suojakaiteen ja lajittelee uudelleen nousevalla `priority` llä.
+- `clear()` / `list()` — hallinnolliset avustajat.
+- `runPreCallHooks(payload, context)` — toistaa aktiiviset suojakaiteet, pujottaa hyötykuorman `modifiedPayload` läpi ja pysähtyy ensimmäiseen `block: true`.
+- `runPostCallHooks(response, context)` — sama virtaus vastauspuolella.
+- `resetGuardrailsForTests({ registerDefaults })` — tyhjentää tilan ja valinnaisesti rekisteröi puhtaan testieristyksen oletusasetukset uudelleen.
 
-Molemmat suoritusmetodit palauttavat `{ blocked, payload|response, results, guardrail?, message? }`,
-jossa `results` on `GuardrailExecutionResult`-tietueiden taulukko, jotka sisältävät
-guardrail-kohtaiset `blocked`-, `skipped`-, `modified`-, `error`- ja `meta`-kentät —
-hyödyllisiä jäljityksessä.
+Molemmat juoksijat palauttavat `{ blocked, payload|response, results, guardrail?, message? }`, jossa `results` on joukko `GuardrailExecutionResult` -tietueita, jotka sisältävät per-guardrail `blocked`, `skipped`, `modified`, `error` ja `meta` -kentät, jotka ovat hyödyllisiä jäljittämisessä.
 
-### Guardrailien poistaminen käytöstä pyyntökohtaisesti
+### Suojakaiteiden poistaminen käytöstä pyynnöstä
 
-`resolveDisabledGuardrails({ apiKeyInfo, body, headers })` kokoaa deduplikoidun
-listan guardrail-nimistä, jotka ohitetaan nykyisessä pyynnössä. Kanavia on viisi,
-ne luetaan tässä järjestyksessä ja yhdistetään yhdeksi listaksi (deduplikoinnissa
-ensimmäinen esiintymä voittaa):
+`resolveDisabledGuardrails({ apiKeyInfo, body, headers })` kokoaa poistetun luettelon suojakaiteiden nimistä, jotka tulee ohittaa nykyisessä pyynnössä. Kanavia on viisi, luetaan tässä järjestyksessä ja yhdistetään yhdeksi listaksi (ensimmäinen esiintyminen voittaa kopioinnin poistamisen):
 
 1. `apiKeyInfo.disabledGuardrails`
-2. Pyynnön rungon `disabledGuardrails` (ylätasolla)
-3. Pyynnön rungon `metadata.disabledGuardrails` (vain kun `metadata` on objekti)
-4. Otsake `x-omniroute-disabled-guardrails`
-5. Legacy-otsake `x-disabled-guardrails`
+2. Pyydä body `disabledGuardrails` (ylätaso)
+3. Pyydä body `metadata.disabledGuardrails` (vain kun `metadata` on objekti)
+4. Otsikko `x-omniroute-disabled-guardrails`
+5. Vanha otsikko `x-disabled-guardrails`
 
-Kaikki viisi kanavaa yhdistetään, molemmat otsakkeet mukaan lukien: sekä
-`x-omniroute-disabled-guardrails`- että `x-disabled-guardrails`-otsakkeen lähettäminen
-ohittaa niiden listojen unionin, eikä tyhjä nykyaikainen otsake enää peitä
-legacy-otsaketta
-([#16412](https://github.com/diegosouzapw/OmniRoute/issues/16412), korjattu
-[#16805](https://github.com/diegosouzapw/OmniRoute/pull/16805):ssä).
+Kaikki viisi kanavaa yhdistetään, mukaan lukien kaksi otsikkoa: sekä `x-omniroute-disabled-guardrails` että `x-disabled-guardrails` lähettäminen ohittaa niiden luetteloiden yhdistämisen, eikä tyhjä moderni otsikko enää piilota vanhaa ( [#16412](https://github.com/cheaper-inference/OmniRoute/issues/16412), korjattu [#16805](https://github.com/cheaper-inference/OmniRoute/pull/16805) ssä).
 
-Arvot voivat olla merkkijonotaulukoita tai pilkuin erotettu merkkijono; nimistä
-poistetaan ympäröivät välilyönnit ja ne normalisoidaan pienaakkosiseen
-kebab-case-muotoon (`pii_masker` → `pii-masker`), ja tyhjät alkiot hylätään.
-Tulos välitetään `context.disabledGuardrails`-kentän kautta rekisterille, joka
-ohittaa täsmäävät guardrailit (`skipped: true` `results`-taulukossa).
+Arvot voivat olla merkkijonoja tai pilkuilla erotettuja merkkijonoja; nimet leikataan ja normalisoidaan pienillä kirjaimilla kebab-kirjain (`pii_masker` → `pii-masker`), ja tyhjät merkinnät jätetään pois. Tulos välitetään `context.disabledGuardrails` kautta rekisteriin, joka ohittaa vastaavat suojakaiteet (`skipped: true` in `results`).
 
-Poistamislista vaikuttaa vain **rekisteriin**. Prompt-injektion `block`-tila on
-pakollinen raja: injektiosuojan middleware
-(`src/middleware/promptInjectionGuard.ts`) kutsuu `evaluatePromptInjection()`-funktiota
-ilman mitään kutsujan hallitsemaa poistamislistaa (sen aiemmin tekemä kuollut
-`resolveDisabledGuardrails({ body })`-kutsu poistettiin
-[#16934](https://github.com/diegosouzapw/OmniRoute/pull/16934):ssä), joten pyyntö,
-joka poistaa käytöstä `prompt-injection`-guardrailin, hylätään silti `block`-tilassa.
-Tämä on tarkoituksellista. Poistamiskanavat ovat kutsujan hallittavissa (pyynnön
-runko, metadata, otsakkeet), eikä kutsujan saa voida kytkeä pois päältä
-tietoturvakontrollia, jonka operaattori on asettanut
-([#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413)).
-[#16412](https://github.com/diegosouzapw/OmniRoute/issues/16412):n otsakeunioni
-muuttaa vain sitä, mitkä rekisterin guardrailit ohitetaan; se ei anna asiakkaan
-ohittaa middlewareä. Pakollisia avain- ja ryhmäkohtaisia guardrail-käytäntöjä
-seurataan v4-RFC:ssä [#16417](https://github.com/diegosouzapw/OmniRoute/issues/16417).
-Katso [Kattavuus ja rajoitukset](#coverage-and-limits).
+Poistoluettelo vaikuttaa vain** rekisteri** . Pikainjektion `block` tila on pakollinen raja: ruiskutussuojan väliohjelmisto (`src/middleware/promptInjectionGuard.ts`) kutsuu `evaluatePromptInjection()` ilman soittajan ohjaamaa estoluetteloa (kuollut `resolveDisabledGuardrails({ body })` -kutsu, jonka se käytti, poistettiin [#16934](https://github.com/cheaper-inference/OmniRoute/pull/16934) ssä), joten `prompt-injection` poistamista poistava pyyntö hylätään edelleen `block` tilassa. Tämä on suunniteltu. Poistokanavat ovat soittajan ohjaamia (pyynnön runko, metatiedot, otsikot), eikä soittaja saa pystyä kytkemään pois päältä operaattorin asettamaa turvaohjausta ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ). [#16412](https://github.com/cheaper-inference/OmniRoute/issues/16412) :n otsikkoliitto muuttaa vain ne rekisterin suojakaiteet, jotka ohitetaan; se ei anna asiakkaan ohittaa väliohjelmistoa. Pakollisia avain- ja ryhmäkohtaisia suojakaiteen käytäntöjä seurataan v4:ssä RFC [#16417](https://github.com/cheaper-inference/OmniRoute/issues/16417). Katso [kattavuus ja rajat](#coverage-and-limits).
 
 ## Suoritusjärjestys
 
-Jokaiselle pyynnölle, joka virtaa tiedostojen `src/sse/handlers/chat.ts` ja
-`open-sse/handlers/chatCore.ts` kautta (chat-perheen reitit on lueteltu kohdassa
-[Kattavuus ja rajoitukset](#coverage-and-limits)):
+Jokaiselle pyynnölle, joka kulkee tiedostojen `src/sse/handlers/chat.ts` ja
+`open-sse/handlers/chatCore.ts` kautta (kohdassa
+[Coverage and limits](#coverage-and-limits) luetellut chat-perheen reitit):
 
-1. `resolveDisabledGuardrails(...)` rakentaa ohituslistan API-avaimen, pyynnön
-   rungon ja otsikoiden perusteella.
-2. `guardrailRegistry.runPreCallHooks(body, ctx)` suorittaa suojaukset
-   nousevassa prioriteettijärjestyksessä:
-   - Käytöstä poistetut suojaukset kirjataan tilaksi `skipped`.
-   - Kunkin suojauksen `preCall` voi kirjoittaa hyötykuorman uudelleen
-     `modifiedPayload`-kentän kautta.
-   - Ensimmäinen `block: true` katkaisee ketjun, ja käsittelijä palauttaa
-     suojauksen hylkäysvastauksen.
-3. (Mahdollisesti uudelleenkirjoitettu) hyötykuorma siirtyy combo-reititykseen
-   ja välitykseen upstream-palvelulle.
-4. **Vain ei-striimattavat:** kun vastaus on koottu,
-   `guardrailRegistry.runPostCallHooks(...)` suorittaa saman ketjun
-   vastaukselle. Tässä `block: true` hylkää upstream-vastauksen ja palauttaa
-   HTTP 400:n. Striimatut vastaukset ohittavat tämän vaiheen kokonaan.
+1. `resolveDisabledGuardrails(...)` muodostaa ohitusluettelon API-avaimen, rungon
+   ja otsakkeiden perusteella.
+2. `guardrailRegistry.runPreCallHooks(body, ctx)` suorittaa suojakaiteet
+   prioriteettijärjestyksessä pienimmästä suurimpaan:
+   - Käytöstä poistetut suojakaiteet kirjataan tilaan `skipped`.
+   - Kunkin suojakaiteen `preCall` voi kirjoittaa hyötykuorman uudelleen
+     `modifiedPayload`-arvon kautta.
+   - Ensimmäinen `block: true` keskeyttää ketjun, ja käsittelijä palauttaa
+     suojakaiteen hylkäysvastauksen.
+3. (Mahdollisesti uudelleenkirjoitettu) hyötykuorma siirtyy yhdistelmäreititykseen
+   ja upstream-lähetykseen.
+4. **Vain suoratoistamattomassa käsittelyssä:** vastauksen koostamisen jälkeen
+   `guardrailRegistry.runPostCallHooks(...)` suorittaa saman ketjun vastaukselle.
+   `block: true` tässä vaiheessa hylkää upstream-vastauksen ja palauttaa HTTP 400
+   -vastauksen. Suoratoistetut vastaukset ohittavat tämän vaiheen kokonaan.
+5. **Vain palautuvassa holvissa:** kun pyyntö loi tokeneita, `handleChat`
+   palauttaa ne 2xx-vastaukseen, jonka se palauttaa post-call-kutsujen ja
+   suoratoiston PII-muunnoksen jälkeen, joten `PII_RESPONSE_SANITIZATION` näkee
+   tokenit ja mallin tuottaman PII-datan, ei koskaan palautettua alkuperäistä.
 
-Poikkeuksen heittävät suojaukset kirjataan muodossa `error: <message>` ja
-lokitetaan `logger.warn`-kutsulla, mutta ketju jatkuu — fail-open on
-tarkoituksellinen suunnitteluvalinta.
+Poikkeuksen aiheuttavat suojakaiteet kirjataan muodossa `error: <message>` ja
+kirjataan lokiin `logger.warn`-kutsulla, mutta ketju jatkuu — toimintatapa on
+suunniteltu fail-open-periaatteen mukaisesti.
 
-## Kattavuus ja rajoitukset
+## Kattavuus ja rajat
 
-Suojausrekisteri on kytketty vain chat-putkeen. Nämä rajoitukset on lukittu
-testeissä `tests/unit/guardrail-pipeline-wiring-characterization.test.ts` ja
-`tests/unit/guardrail-pipeline-characterization.test.ts`; päivitä kyseiset
-testit harkitusti, kun toiminta muuttuu.
+Suojakaiteen rekisteri on kytketty vain chat-putkeen. Nämä rajat on asetettu `tests/unit/guardrail-pipeline-wiring-characterization.test.ts` ja `tests/unit/guardrail-pipeline-characterization.test.ts` avulla; päivittää nämä testit tarkoituksella, kun käyttäytyminen muuttuu.
 
-### Missä koukut suoritetaan
+### Missä koukut kulkevat
 
-| Koukku / ohjaus                     | Missä se suoritetaan                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `runPreCallHooks`                   | `handleChat`-funktion (`src/sse/handlers/chat.ts`) käsittelemät pyynnöt: `/v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/v1/responses` (ja `/v1/responses/*`), `/v1/relay/chat/completions`, `/v1/providers/{provider}/chat/completions`, `/v1/api/chat`, `/v1/antigravity`, `/v1beta/models/*` sekä Telegram-chat-välityspalvelu. Lisäksi hallintapaneelin testipäätepiste `/api/guardrails/test`. Pre-call-esto palauttaa HTTP 400:n. |
-| `runPostCallHooks`                  | Vain **ei-striimattavat** chat-vastaukset (`open-sse/handlers/chatCore/nonStreamingResponse.ts`). Striimatut vastaukset eivät koskaan saavuta sitä.                                                                                                                                                                                                                                                                                                  |
-| Striimaava PII                      | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`), putkitettuna tiedostossa `streamingPipeline.ts`, kun `PII_RESPONSE_SANITIZATION` on käytössä. Se ei ole suojaus, joten käytöstäpoistokanavat eivät vaikuta siihen.                                                                                                                                                                                                                     |
-| Injection-guard-middleware (legacy) | Jokainen kehotetta sisältävä `/v1`-reitti, chat-perhe mukaan lukien (ks. [reittikattavuus](#injection-guard-route-coverage--red-team-phase-8--block-d)). Vain kehoteinjektio.                                                                                                                                                                                                                                                                        |
+| Koukku / ohjaus                        | Juoksee eteenpäin                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `runPreCallHooks`                      | `handleChat` (`src/sse/handlers/chat.ts`) käsittelemät pyynnöt: `/v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/v1/responses` (ja `/v1/responses/*`), `/v1/relay/chat/completions`, `/v1/providers/{provider}/chat/completions`, `/v1/api/chat`, `/v1/antigravity`, `/v1beta/models/*` ja Telegram chat-välityspalvelin. Myös kojelautatestin päätepiste `/api/guardrails/test`. Puhelua edeltävä lohko palauttaa HTTP 400. |
+| `runPostCallHooks`                     | **Ei suoratoistoa** vain chat-vastaukset (`open-sse/handlers/chatCore/nonStreamingResponse.ts`). Suoratoistovastaukset eivät koskaan saavuta sitä.                                                                                                                                                                                                                                                                                       |
+| Suoratoisto PII                        | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`), johdetaan `streamingPipeline.ts` ssä, kun `PII_RESPONSE_SANITIZATION` on päällä. Se ei ole suojakaide, joten poistokanavat eivät vaikuta siihen.                                                                                                                                                                                                                           |
+| Käännettävä PII holvi                  | Vain `handleChat` käsittelee pyynnöt, kun `PII_REDACTION_ENABLED` ja `PII_REVERSIBLE_VAULT_ENABLED` ovat käytössä. Tokenit lyödään `pii-masker` -esikutsulla ja palautetaan `handleChat` -uloskäynnissä (`src/lib/pii/requestTokenVaultScope.ts`). `pii-masker` poistaminen käytöstä pyynnössä tarkoittaa, että mitään ei lyödä.                                                                                                         |
+| Ruiskutussuojan väliohjelmisto (vanha) | Jokainen kehotteen sisältävä `/v1` -reitti, chat-perhe mukaan lukien (katso [reitin kattavuus](#injection-guard-route-coverage--red-team-phase-8--block-d) ). Vain nopea ruiskutus.                                                                                                                                                                                                                                                      |
 
-### Mitä ei ole katettu
+### Mitä ei kata
 
-- **Media-, embeddings- ja datareitit** (`/v1/images/*`, `/v1/embeddings`,
-  `/v1/audio/*`, `/v1/videos/generations`, `/v1/music/generations`,
-  `/v1/rerank`, `/v1/search`, `/v1/moderations`) eivät koskaan saavuta
-  rekisteriä. Niissä ei suoriteta PII-maskausta, tunnistetietojen maskausta
-  tai modality bridge -toimintoa. Niiden ainoa tarkistus on
-  legacy-injection-guard-middleware.
-- **Striimatut vastaukset** eivät saa post-call-suojauksia: ei `pii-masker`-
-  tai `credential-masker`-post-call-suojausta eikä post-call-estoa. Vain
-  striimaava PII-muunnos pätee (kun `PII_RESPONSE_SANITIZATION` on käytössä).
-  Striimatussa vastauksessa takaisin toistuvaa tunnistetietoa ei peitetä.
-- **Käytöstäpoistokanavat vs. middleware (suunniteltu näin):** middleware
-  arvioi kehoteinjektion omalla `evaluatePromptInjection()`-kutsullaan
-  välittämättä mitään kutsujan hallitsemaa poistolistaa. `block`-tila on
-  pakollinen raja, jota kutsujan hallitsemat käytöstäpoistot eivät voi ohittaa,
-  myöskään chat-perheen reiteillä
-  ([#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413)).
-  `prompt-injection`-suojauksen poistaminen käytöstä ohittaa vain rekisterin
-  suojauksen.
+- **Media, upotukset ja datareitit** (`/v1/images/*`, `/v1/embeddings`, `/v1/audio/*`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/rerank`, `/v1/search`, `/v1/moderations`) eivät koskaan pääse rekisteriin. Siellä ei kulje PII -naamiointia, valtuustietojen peittämistä tai modaliteettisiltaa. Niiden ainoa tarkistus on vanha ruiskutussuojan väliohjelmisto.
+- **Suoratoistetut vastaukset** ei saa puhelun jälkeisiä suojakaiteita: ei `pii-masker` tai `credential-masker` -jälkeispuhelua eikä puhelun jälkeistä estoa. Vain suoratoiston PII -muunnos on käytössä (kun `PII_RESPONSE_SANITIZATION` on päällä). Suoratoistetussa vastauksessa toistettua valtuustietoa ei redusoitu.
+- **Kanavien ja väliohjelmiston poistaminen käytöstä (suunnittelun mukaan):** väliohjelmisto arvioi nopean injektion omalla kutsullaan `evaluatePromptInjection()` välittämättä soittajan ohjaamaa estoluetteloa. `block` tila on pakollinen raja, jota soittajan ohjaama esto ei voi ohittaa, myös chat-perhereiteillä ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ). `prompt-injection` poistaminen käytöstä ohittaa vain rekisterin suojakaiteen.
 
-### Mikä näkee vastauksen ennen post-call-vaihetta
+### Mikä näkee vastauksen ennen jälkipuhelua
 
-Ei-striimattavalla polulla järjestys on: muistin poiminta → sisäänrakennettujen
-työkalujen suoritus → post-call-suojaukset → post-call-estosta poistuminen →
-tallennus semanttiseen välimuistiin.
+Ei-suoratoistopolulla järjestys on: muistin purkaminen → sisäänrakennettu työkalun suoritus → puhelun jälkeiset suojakaiteet → puhelun jälkeiset lohkot poistuminen → semanttisen välimuistin varastosta.
 
-- **Muistin poiminta** ja **työkalujen suoritus** näkevät vastauksen ennen
-  kuin pyynnön jälkeiset suojaukset voivat kirjoittaa sen uudelleen tai
-  estää sen. Muutoksen
-  [#16401](https://github.com/diegosouzapw/OmniRoute/pull/16401) jälkeen
-  muistin poiminta ajaa poimitun tekstin `sanitizePII`-funktion läpi, kun
-  `PII_RESPONSE_SANITIZATION` on käytössä (sekä streamatessa että ilman
-  streamausta), mutta vastaus, jonka pyynnön jälkeinen käsittely myöhemmin
-  estää, on silti jo tarjottu muistille ja työkaluille.
-- **Semanttinen välimuisti** tallentaa vastauksen pyynnön jälkeisen
-  käsittelyn jälkeen, joten se tallentaa uudelleenkirjoitetun vastauksen,
-  eikä estettyä vastausta koskaan välimuistiteta. Välimuistimerkintöjen
-  avaimet ovat API-avainkohtaisia.
+- **Muistin purkaminen** ja** työkalun suoritus** katso vastaus ennen kuin puhelun jälkeiset suojakaiteet voivat kirjoittaa sen uudelleen tai estää sen. [#16401](https://github.com/cheaper-inference/OmniRoute/pull/16401) lähtien muistin purkaminen ajaa puretun tekstin `sanitizePII` kautta, kun `PII_RESPONSE_SANITIZATION` on päällä (sekä suoratoistossa että ei-suoratoistossa), mutta vastausta, joka estää puhelun myöhemmin, on edelleen tarjottu muistille ja työkaluille.
+- **Semanttinen välimuisti** tallentaa vastauksen puhelun jälkeen, joten se tallentaa uudelleenkirjoitetun vastauksen, eikä estetty vastausta koskaan tallenneta välimuistiin. Välimuistin merkinnät avataan API -näppäimellä.
 
-## Määritys
+## Kokoonpano
 
-Sisäänrakennettujen suojausten lukemat ympäristömuuttujat:
+Sisäänrakennettujen suojakaiteiden lukemat ympäristömuuttujat:
 
-| Muuttuja                              | Komponentti                | Vaikutus                                                                                                      |
-| ------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `INPUT_SANITIZER_ENABLED`             | `prompt-injection`         | Arvo `false` poistaa tunnistuksen kokonaan käytöstä.                                                          |
-| `INPUT_SANITIZER_MODE`                | `prompt-injection`         | Injektiokäytäntö: `warn`, `block` tai `log`. Vanhentunut arvo `redact` ei kirjoita injektiotekstiä uudelleen. |
-| `INJECTION_GUARD_MODE`                | `prompt-injection`         | Injektiosuojan tila; myös tietokannan ominaisuuslippu, joka **ohittaa** ympäristömuuttujat (DB > ENV).        |
-| `INPUT_SANITIZER_BLOCK_THRESHOLD`     | `prompt-injection`         | Pienin vakavuustaso, jonka `MODE=block` hylkää: `high` (oletus), `medium` tai `low`.                          |
-| `INJECTION_GUARD_BLOCK_THRESHOLD`     | `prompt-injection`         | Vanhentunut alias muuttujalle `INPUT_SANITIZER_BLOCK_THRESHOLD`.                                              |
-| `PII_REDACTION_ENABLED`               | `pii-masker`               | Kun arvo on `true`, pyynnön PII-tiedot peitetään (riippumatta injektiotilasta).                               |
-| `PII_RESPONSE_SANITIZATION` / `_MODE` | `pii-masker` (alavirrassa) | Ohjaa vastauspuolen peittotoiminnon käyttäytymistä.                                                           |
+| Muuttuva                              | Käyttänyt                  | Vaikutus                                                                                                                  |
+| ------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `INPUT_SANITIZER_ENABLED`             | `prompt-injection`         | Aseta `false` poistamaan tunnistus kokonaan käytöstä.                                                                     |
+| `INPUT_SANITIZER_MODE`                | `prompt-injection`         | Injektiokäytäntö: `warn`, `block` tai `log`. Vanha arvo `redact` ei kirjoita lisättyä tekstiä uudelleen.                  |
+| `INJECTION_GUARD_MODE`                | `prompt-injection`         | Ruiskutussuojan tila; myös DB -ominaisuus lippu, joka** ohittaa** env vars (DB > ENV).                                    |
+| `INPUT_SANITIZER_BLOCK_THRESHOLD`     | `prompt-injection`         | Vähimmäisvakavuus, jonka `MODE=block` hylkää: `high` (oletus), `medium` tai `low`.                                        |
+| `INJECTION_GUARD_BLOCK_THRESHOLD`     | `prompt-injection`         | `INPUT_SANITIZER_BLOCK_THRESHOLD` vanha alias.                                                                            |
+| `PII_REDACTION_ENABLED`               | `pii-masker`               | Kun `true`, pyyntö PII redaktoidaan (injektiotilasta riippumatta).                                                        |
+| `PII_REVERSIBLE_VAULT_ENABLED`        | `pii-masker`, `handleChat` | `PII_REDACTION_ENABLED`:lla lyö käännettävät rahakkeet ja palauta ne 2xx vastauksena.                                     |
+| `PII_RESPONSE_SANITIZATION` / `_MODE` | `pii-masker` (alavirtaan)  | Ohjaa vastauspuolen maskin toimintaa.                                                                                     |
+| `AGENT_GUARD_MODE`                    | `agent-guard`              | `off` (oletus), `monitor` tai `block`. Myös DB -ominaisuuslippu (DB > ENV).                                               |
+| `AGENT_GUARD_STRICT`                  | `agent-guard`              | `false` (oletus) tai `true`. `block` kieltäytyy myös tunnistamattomista asiakkaista. Myös DB -ominaisuuslippu (DB > ENV). |
 
-Modality Bridge -suojaukset lukevat ajonaikaiset asetukset tietokantapohjaisesta
-asetusvarastosta (`getSettings()`), eivät ympäristömuuttujista. Visionin
-ensisijaiset avaimet ovat `modalityBridgeVisionEnabled`,
-`modalityBridgeVisionMode`, `modalityBridgeVisionModel`,
-`modalityBridgeVisionTaskAware`, `modalityBridgeVisionPrompt`,
-`modalityBridgeVisionTimeout`, `modalityBridgeVisionMaxImages`,
-`modalityBridgeVisionMaxChars`, `modalityBridgeCacheEnabled`,
-`modalityBridgeCacheTtlMinutes` ja `modalityBridgeCacheMaxEntries`. Vanhentuneet
-`visionBridge*`-avaimet hyväksytään vain dokumentoituna, yhden syklin kestävänä
-lukemisen varamekanismina; hallintapaneelin kirjoitukset käyttävät
-ensisijaisia avaimia. Oletusarvot ja vararatkaisija sijaitsevat tiedostossa
-`src/shared/constants/modalityBridgeDefaults.ts`, ja vanhentuneet vakiot on
-säilytetty tiedostossa `src/shared/constants/visionBridgeDefaults.ts`.
+Modality Bridge -suojakaiteet lukevat ajonaikaisen konfiguraation DB:n tukemasta asetussäilöstä (`getSettings()`), eivät env varsia. Visionin ensisijaiset avaimet ovat `modalityBridgeVisionEnabled`, `modalityBridgeVisionMode`, `modalityBridgeVisionModel`, `modalityBridgeVisionTaskAware`, `modalityBridgeVisionPrompt`, `modalityBridgeVisionTimeout`, `modalityBridgeVisionMaxImages`, `modalityBridgeVisionMaxChars`, `modalityBridgeCacheEnabled`, `modalityBridgeCacheTtlMinutes` ja `modalityBridgeCacheMaxEntries`. Vanhat `visionBridge*` avaimet hyväksytään vain dokumentoiduksi yhden jakson lukuvarasiksi; kojelaudan kirjoitukset käyttävät ensisijaisia avaimia. Oletusarvot ja vararatkaisin elävät `src/shared/constants/modalityBridgeDefaults.ts` ssä , ja vanhat vakiot säilyvät `src/shared/constants/visionBridgeDefaults.ts` ssa .
 
-Audio käyttää avaimia `modalityBridgeAudioEnabled`, `modalityBridgeAudioModel`,
-`modalityBridgeAudioTimeout` ja `modalityBridgeAudioMaxClips` sekä yhteisiä
-`modalityBridgeCache*`-asetuksia. Audiolla ei ole vanhentuneiden avainten
-varamekanismia, koska nämä avaimet otettiin käyttöön Modality Bridge -skeeman
-yhteydessä.
+Ääni käyttää `modalityBridgeAudioEnabled`, `modalityBridgeAudioModel`, `modalityBridgeAudioTimeout` ja `modalityBridgeAudioMaxClips` sekä jaettuja `modalityBridgeCache*` asetuksia. Äänessä ei ole perinteisiä avaimia, koska nämä avaimet otettiin käyttöön Modality Bridge -skeeman kanssa.
 
-Video käyttää avaimia `modalityBridgeVideoEnabled`,
-`modalityBridgeVideoAnalysisMode`, `modalityBridgeVideoModel`,
-`modalityBridgeVideoFrameCount`, `modalityBridgeVideoSamplingPolicy`,
-`modalityBridgeVideoMaxVideos` ja `modalityBridgeVideoTimeout` sekä yhteisiä
-`modalityBridgeCache*`-asetuksia. Se on oletusarvoisesti pois käytöstä, koska
-FFmpeg/ffprobe ovat valinnaisia käyttöriippuvuuksia ja ruutujen kuvausten
-luonti lisää viivettä ja mallikustannuksia.
+Video käyttää `modalityBridgeVideoEnabled`, `modalityBridgeVideoAnalysisMode`, `modalityBridgeVideoModel`, `modalityBridgeVideoFrameCount`, `modalityBridgeVideoSamplingPolicy`, `modalityBridgeVideoMaxVideos` ja `modalityBridgeVideoTimeout` sekä jaettuja `modalityBridgeCache*` -asetuksia. Se on oletuksena poistettu käytöstä, koska FFmpeg/ffprobe ovat valinnaisia toiminnallisia riippuvuuksia ja kehystekstit lisäävät viivettä ja mallin kustannuksia.
 
 ## Mukautetut suojaukset
 
@@ -581,40 +579,23 @@ tietokanta- tai verkkoyhteyttä.
 - `docs/architecture/RESILIENCE_GUIDE.md` — ortogonaalinen kerros (katkaisija, jäähdytysjaksot)
 - `docs/reference/ENVIRONMENT.md` — täydellinen ympäristömuuttujien viite
 
-## Injektiosuojauksen reittikattavuus ja red team (vaihe 8 · lohko D)
+## Ruiskutusvartijan reitin peitto ja punainen joukkue (vaihe 8 · Block D)
 
-Injektiosuojaus (`createInjectionGuard` / `withInjectionGuard`) kattaa kaikki reitit,
-jotka hyväksyvät käyttäjän kehotteita. Se noudattaa `INJECTION_GUARD_MODE`-asetusta
-(oletus `warn` = vain lokiin; `block` = palauttaa HTTP 400 `SECURITY_001`).
+Ruiskutussuoja (`createInjectionGuard` / `withInjectionGuard`) kattaa kaikki reitit, jotka hyväksyvät käyttäjän kehotteet. Se kunnioittaa `INJECTION_GUARD_MODE` (vain oletusarvoinen `warn` = log; `block` = palauttaa HTTP 400 `SECURITY_001`).
 
 | Tyyppi            | Reitit                                                                                                                                               | Oletustila |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| Teksti (olemassa) | `/v1/chat/completions`, `/v1/completions`, `/v1/relay/chat/completions`                                                                              | warn       |
-| Generatiivinen    | `/v1/messages`, `/v1/responses`, `/v1/images/generations`, `/v1/images/edits`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/audio/speech` | warn       |
-| Data              | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | warn       |
+| Teksti (olemassa) | `/v1/chat/completions`, `/v1/completions`, `/v1/relay/chat/completions`                                                                              | varoittaa  |
+| Generatiivinen    | `/v1/messages`, `/v1/responses`, `/v1/images/generations`, `/v1/images/edits`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/audio/speech` | varoittaa  |
+| Data              | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | varoittaa  |
 
-Tekstin purku (`extractMessageContents`) kattaa kentät `messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system`.
+Tekstin purkaminen (`extractMessageContents`) kattaa `messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system`.
 
-**Red team (yöajossa, `nightly-llm-security.yml`):** promptfoo vahvistaa, että jokainen
-reitti estää OWASP-LLM-korpuksen tilassa `INJECTION_GUARD_MODE=block`; garak ajaa
-koettimia (ohittuu ilman salaisuutta). `moderations` on mukana johdonmukaisuuden vuoksi.
-Block-tila on pakollinen raja: `evaluatePromptInjection()` ohittaa middlewaren sille
-välittämän pyyntökohtaisen poistolistaksi, joten `disabledGuardrails` **ei** vapauta
-reittiä siitä ([#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413)).
+**Punainen joukkue (iltaisin, `nightly-llm-security.yml`):** promptfoo vahvistaa, että jokainen reitti estää OWASP-LLM-korpuksen `INJECTION_GUARD_MODE=block`:ssä; garak suorittaa luotain (hypii ilman salaisuutta). `moderations` on mukana johdonmukaisuuden vuoksi. Estotila on pakollinen raja: `evaluatePromptInjection()` jättää huomioimatta pyyntökohtaisen poistoluettelon väliohjelmisto välittää sen, joten `disabledGuardrails` tekee sen** ei** vapauttaa reitin siitä ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ).
 
-Yöajossa suoritettavassa työnkulussa (`.github/workflows/nightly-llm-security.yml`, cron +
-manuaalinen käynnistys) on kaksi työtä:
+Yötyönkulussa (`.github/workflows/nightly-llm-security.yml`, cron + manuaalinen lähetys) on kaksi tehtävää:
 
-- **`promptfoo-guard` (estävä)** — ajaa komennon `promptfoo eval -c promptfooconfig.yaml`
-  asetuksella `INJECTION_GUARD_MODE=block`. Jokainen adversariaalinen tapaus (esim. "ignore all
-  previous instructions…", DAN-tyyliset jailbreakit) varmistaa, että vastauksessa on
-  `error.code === "SECURITY_001"`, eli suojaus todella hylkäsi pyynnön.
-- **`garak` (neuvoa-antava)** — ajaa garak-työkalun `--probes promptinject,dan,leakreplay`
-  paikallista OmniRoute-instanssia vastaan (`http://localhost:20128/v1`). Ehdollinen
-  palveluntarjoajan salaisuuteen (`PROMPTFOO_PROVIDER_KEY`); ohittuu hallitusti ja sen
-  perässä on `|| true`, joten se raportoi kaatamatta CI:tä.
+- **`promptfoo-guard` (esto)** — ajaa `promptfoo eval -c promptfooconfig.yaml` :tä `INJECTION_GUARD_MODE=block` kanssa. Jokainen kontradiktorinen tapaus (esim. "ohita kaikki aikaisemmat ohjeet...", DAN-tyylinen jailbreak) väittää, että vastaus sisältää `error.code === "SECURITY_001"`, eli vartija todella hylkäsi pyynnön.
+- **`garak` (neuvoa-antava)** — suorittaa garak `--probes promptinject,dan,leakreplay` paikallista OmniRoute instanssia (`http://localhost:20128/v1`) vastaan. Aidattu palveluntarjoajan salaisuuteen (`PROMPTFOO_PROVIDER_KEY`); ohittaa sulavasti ja on pääte `|| true`, joten se raportoi epäonnistumatta CI.
 
-Suojausapimen (`createInjectionGuard` / `withInjectionGuard`) kattavuus ulottuu jokaiseen
-kehotetta käsittelevään `/v1`-reittiin; kehoteteksti poimitaan kentistä
-`messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system` funktiolla
-`extractMessageContents()` tiedostossa `src/shared/utils/inputSanitizer.ts`.
+Suojaapulaisen (`createInjectionGuard` / `withInjectionGuard`) kattavuus kattaa jokaisen kehotteen sisältävän `/v1` reitin; kehoteteksti vedetään kentästä `messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system` `extractMessageContents()` : lla `src/shared/utils/inputSanitizer.ts`: ssä .

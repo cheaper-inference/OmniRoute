@@ -9,6 +9,9 @@
 //   fake.repository     "acme/widget"
 //   fake.token          bearer token the server requires (401 without it; null = no auth check)
 //   fake.actor          login recorded as actor/creator/author of every write (mutable)
+//   fake.tokenActors    Map<token, login> — further bearer tokens the server accepts; a request
+//                       made with one of them acts as that login (e.g. a user's own token next
+//                       to the App's installation token)
 //   fake.maxPerPage     page size cap (set to 1–2 to exercise Link pagination)
 //   fake.now            ISO clock used for created_at of writes (mutable)
 //   fake.requests       [{method, path, query, body, headers}] — every request, in order
@@ -24,11 +27,16 @@
 //
 // Programmable state (plain Maps/arrays of RAW GitHub payloads; mutate freely):
 //   fake.repoInfo                        GET /repos/o/r payload ({default_branch: "main", ...})
+//   GET /user                            {login, type} of the login the request's token acts as
 //   fake.addPull({number?, title, user?, base?, head?, labels?, draft?, ...}) → raw pull
 //   fake.pulls       Map<number, rawPull>      (labels: [{name}] — shared with the issue endpoints)
 //   fake.files       Map<number, [{filename, previous_filename?, status}]>
 //                    GET /pulls/:n reports changed_files = its length (unless the pull sets
-//                    changed_files); GET /pulls/:n/files lists at most 3,000 of them, like GitHub
+//                    changed_files); GET /pulls/:n/files lists at most 3,000 of them, like GitHub;
+//                    GET /compare/<base>...<head> answers the files of the open pull whose head
+//                    is <head> (else of any pull with that head, a merged one included; at most
+//                    300, GitHub's cap), compared against <base> as given
+//                    (config.protectedSurfaceFromBase); a head no pull has: 404
 //   fake.timeline    Map<number, rawEvent[]>   (labels POST/DELETE append labeled/unlabeled)
 //   fake.addIssue({number?, title, body?, labels?, state?}) → raw issue
 //   fake.issues      Map<number, rawIssue>
@@ -45,13 +53,31 @@
 //   fake.workflowRuns rawRun[]                 (filters: branch, head_sha, event; the
 //                       per-workflow listing also matches `path` .github/workflows/<file>)
 //   fake.addWorkflowRun({headSha, headBranch, event = "push", checkSuiteId?, name = "CI",
-//                    status = "completed", conclusion = null, path?}) → raw workflow run appended
-//                       to fake.workflowRuns; `checkSuiteId` = the suite of its check runs (the
-//                       `check_run.check_suite.id` fake.addCheckRun returns / takes as `suiteId`)
+//                    status = "completed", conclusion = null, runAttempt = 1, path?,
+//                    workflowId?}) → raw workflow run appended to fake.workflowRuns (ids grow
+//                       with every call, as GitHub's); `checkSuiteId` = the suite of its check
+//                       runs (the `check_run.check_suite.id` fake.addCheckRun returns / takes as
+//                       `suiteId`); `workflowId` = its `workflow_id` (absent when not given)
 //   fake.dispatches  [{workflow, ref, inputs}] recorded workflow_dispatch calls
+//   fake.reruns      [runId] recorded POST /actions/runs/:id/rerun-failed-jobs calls: 404 for an
+//                       unknown run, 403 while it is not completed; otherwise the run starts its
+//                       next attempt (run_attempt + 1, status "queued", conclusion null) and 201
+//   fake.jobListings [{runId, filter}]       recorded GET /actions/runs/:id/jobs calls; the jobs are
+//                       the check runs of the run's suite (every attempt), each with its
+//                       check_run_url, its html_url …/actions/runs/<run>/job/<id> and a runner
+//                       (none when skipped or queued). A check run added with addCheckRun
+//                       `job: false` (created through POST /check-runs) is listed too, as GitHub
+//                       lists it (measured 2026-11-19): html_url …/runs/<id>, no runner, no
+//                       labels, no steps; with `listedInJobs: false` the listing leaves it out
 //   fake.merges      [{number, body}]          recorded PUT /pulls/:n/merge calls
 //   fake.mergeResponses Map<number, {status, body}>  override the default merge behavior
 //   fake.rulesets    Map<id, ruleset>
+//   fake.branchRules Map<branch, rawRule[]>   GET /rules/branches/<branch> (the ACTIVE rules that
+//                       apply to that name, paginated). A branch without an entry gets the default:
+//                       the queue-refs ruleset's creation/update/deletion/non_fast_forward (ruleset
+//                       QUEUE_REFS_RULESET_ID) for omni-queue-state and any omni-queue/… name, as
+//                       GitHub matches rules by name pattern (the branch need not exist); nothing
+//                       for other names. fake.unprotect(branch, type) drops one rule from one name.
 //   Git object store (real git blob hashing; tree/commit ids are fake but deterministic):
 //   fake.blobs Map<sha, Buffer>, fake.trees Map<sha, entry[]>, fake.commits Map<sha, commit>,
 //   fake.refs Map<"heads/<branch>", sha>
@@ -63,6 +89,14 @@
 //                       creates blobs/tree/commit (tree = parent tree + files) and moves the
 //                       branch when given
 //   fake.readFile(branch, path) → string | null
+//   fake.dirTrees    Map<sha, {tree, dir}>  the tree id GET /contents/<dir> gives a sub-directory
+//                       (a fake id, as GitHub gives the directory's own tree); GET /git/trees/<sha>
+//                       answers it (or a commit's root tree) as {sha, tree, truncated: false},
+//                       with ?recursive every file below it, paths relative to it
+//   fake.jobLogs     Map<jobId, string>  GET /actions/jobs/<id>/logs answers 302 to a download URL
+//                       on this server (/_blob/job-logs/<id>?sig=…, outside /repos/…, served
+//                       without any token check, as the storage GitHub redirects to) that returns
+//                       the text; 404 for a job without an entry
 //
 // Default behaviors that mimic GitHub:
 //   - list endpoints paginate with `per_page`/`page` and a Link header (rel="next"/"last");
@@ -74,12 +108,29 @@
 //   - PUT /pulls/:n/merge: closed/merged → 405, `sha` ≠ head → 409, else merges (200) and sets
 //     merged/merged_at/merge_commit_sha on the pull;
 //   - DELETE /issues/comments/:id removes a comment (404 when absent);
-//   - GET /contents/<dir> lists the direct children [{type: "file"|"dir", name, path, sha}].
+//   - PATCH /issues/:n with state "closed" stamps closed_at (fake.now), with "open" clears it;
+//   - GET /issues honors `since` (updated_at at or after it), as GitHub does;
+//   - GET /contents/<dir> lists the direct children [{type: "file"|"dir", name, path, sha}];
+//   - every commit is dated fake.now() when it is created; GET /commits?sha=&path=&since=&until=
+//     lists, newest first, the first-parent commits of `sha` that changed `path` and are dated
+//     inside [since, until] (404 for an unknown `sha`).
 
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 
+import { CANDIDATE_PREFIX, STATE_BRANCH } from "../../../../scripts/merge-queue/contracts.mjs";
+
+/** Ruleset id of the queue-refs rules every queue ref carries by default (fake.branchRules). */
+export const QUEUE_REFS_RULESET_ID = 4242;
+const QUEUE_REFS_RULE_TYPES = Object.freeze(["creation", "update", "deletion", "non_fast_forward"]);
+
 const json = (status, body, headers = {}) => ({ status, body, headers });
+const rawText = (status, text) => ({
+  status,
+  body: text,
+  headers: { "content-type": "text/plain" },
+  raw: true,
+});
 const notFound = () => json(404, { message: "Not Found" });
 const gitBlobSha = (buf) =>
   createHash("sha1")
@@ -90,6 +141,8 @@ const wrap60 = (b64) => b64.replace(/(.{60})/g, "$1\n");
 
 /** GitHub lists at most this many files of a pull request (GET /pulls/:n/files). */
 const PULL_FILES_CAP = 3000;
+/** GitHub lists at most this many files of a comparison (GET /compare, github.COMPARE_FILES_CAP). */
+const COMPARE_FILES_CAP = 300;
 
 export async function startFakeGitHub(options = {}) {
   const {
@@ -107,6 +160,7 @@ export async function startFakeGitHub(options = {}) {
     repository: `${owner}/${repo}`,
     token,
     actor,
+    tokenActors: new Map(),
     maxPerPage,
     now,
     requests: [],
@@ -117,6 +171,7 @@ export async function startFakeGitHub(options = {}) {
     timeline: new Map(),
     issues: new Map(),
     comments: new Map(),
+    repoLabels: new Map(),
     statuses: new Map(),
     checkRuns: new Map(),
     checkSuites: new Map(),
@@ -124,13 +179,19 @@ export async function startFakeGitHub(options = {}) {
     annotations: new Map(),
     workflowRuns: [],
     dispatches: [],
+    reruns: [],
+    /** GET /actions/runs/:id/jobs calls, in order: {runId, filter} */
+    jobListings: [],
     merges: [],
     mergeResponses: new Map(),
     rulesets: new Map(),
+    branchRules: new Map(),
     blobs: new Map(),
     trees: new Map(),
     commits: new Map(),
     refs: new Map(),
+    dirTrees: new Map(),
+    jobLogs: new Map(),
   };
 
   const user = (login = fake.actor) => ({ login, type: /\[bot\]$/.test(login) ? "Bot" : "User" });
@@ -146,6 +207,24 @@ export async function startFakeGitHub(options = {}) {
     delayMs = 0,
   }) => {
     fake.injections.push({ method, path, status, body, headers, times, apply, delayMs });
+  };
+
+  /** Default active rules of `branch`: the queue-refs ruleset on the queue's own refs. */
+  const defaultBranchRules = (branch) =>
+    branch === STATE_BRANCH || branch.startsWith(CANDIDATE_PREFIX)
+      ? QUEUE_REFS_RULE_TYPES.map((type) => ({
+          type,
+          ruleset_source_type: "Repository",
+          ruleset_source: `${owner}/${repo}`,
+          ruleset_id: QUEUE_REFS_RULESET_ID,
+        }))
+      : [];
+  const branchRulesOf = (branch) => fake.branchRules.get(branch) ?? defaultBranchRules(branch);
+  fake.unprotect = (branch, type) => {
+    fake.branchRules.set(
+      branch,
+      branchRulesOf(branch).filter((rule) => rule.type !== type)
+    );
   };
 
   fake.addPull = (input) => {
@@ -191,6 +270,8 @@ export async function startFakeGitHub(options = {}) {
       completedAt = status === "completed" ? fake.now() : null,
       output = { title: null, summary: null, text: null },
       htmlUrl,
+      job = true,
+      listedInJobs = true,
     } = input;
     if (!fake.checkSuites.has(sha)) fake.checkSuites.set(sha, []);
     const suites = fake.checkSuites.get(sha);
@@ -218,6 +299,11 @@ export async function startFakeGitHub(options = {}) {
       app: { slug: appSlug },
       check_suite: { id: suite.id },
       output,
+      // false: created through POST /check-runs, no job of any workflow run (GET .../jobs lists
+      // it in the shape GitHub gives such a check run, or not at all with listedInJobs false);
+      // not fields GitHub sends, the client ignores them
+      ...(job ? {} : { not_a_job: true }),
+      ...(job || listedInJobs ? {} : { not_listed_in_jobs: true }),
     };
     if (!fake.checkRuns.has(sha)) fake.checkRuns.set(sha, []);
     fake.checkRuns.get(sha).push(run);
@@ -233,7 +319,9 @@ export async function startFakeGitHub(options = {}) {
       name = "CI",
       status = "completed",
       conclusion = null,
+      runAttempt = 1,
       path,
+      workflowId = null,
     } = input;
     const id = nextId++;
     const run = {
@@ -244,8 +332,10 @@ export async function startFakeGitHub(options = {}) {
       event,
       status,
       conclusion,
+      run_attempt: runAttempt,
       html_url: `https://github.com/${owner}/${repo}/actions/runs/${id}`,
       check_suite_id: checkSuiteId,
+      ...(workflowId === null ? {} : { workflow_id: workflowId }),
       ...(path ? { path } : {}),
     };
     fake.workflowRuns.push(run);
@@ -283,9 +373,16 @@ export async function startFakeGitHub(options = {}) {
     return sha;
   }
 
+  /** The fake tree id of directory `dir` inside root tree `tree` (GET /git/trees answers it). */
+  function dirTreeSha(tree, dir) {
+    const sha = fakeSha({ tree, dir });
+    fake.dirTrees.set(sha, { tree, dir });
+    return sha;
+  }
+
   function putCommit({ tree, parents, message }) {
     const sha = fakeSha({ tree, parents, message, n: fake.commits.size });
-    fake.commits.set(sha, { sha, tree, parents, message });
+    fake.commits.set(sha, { sha, tree, parents, message, date: fake.now() });
     return sha;
   }
 
@@ -351,6 +448,38 @@ export async function startFakeGitHub(options = {}) {
   // ─────────────── routes: [method, RegExp on the repo-relative path, handler] ───────────────
   const routes = [
     ["GET", /^$/, () => json(200, fake.repoInfo)],
+    // GET /user (outside the repository prefix): the login the bearer token acts as.
+    ["GET", /^!\/user$/, () => json(200, user())],
+    // POST /graphql: one answer with the branch tip and one pull request (getEliminationSnapshot).
+    [
+      "POST",
+      /^!\/graphql$/,
+      (req) => {
+        const variables = req.body?.variables ?? {};
+        const refName = String(variables.ref ?? "");
+        const branch = refName.startsWith("refs/heads/") ? refName.slice("refs/heads/".length) : "";
+        const key = `heads/${branch}`;
+        const oid = branch ? (fake.refs.get(key) ?? fake.externalRefs?.get(key) ?? null) : null;
+        const pull = fake.pulls.get(variables.number);
+        const state = !pull
+          ? null
+          : pull.merged
+            ? "MERGED"
+            : pull.state === "closed"
+              ? "CLOSED"
+              : "OPEN";
+        return json(200, {
+          data: {
+            repository: {
+              ref: oid ? { target: { oid } } : null,
+              pullRequest: pull
+                ? { headRefOid: pull.head.sha, state, baseRefName: pull.base.ref }
+                : null,
+            },
+          },
+        });
+      },
+    ],
 
     [
       "GET",
@@ -380,6 +509,18 @@ export async function startFakeGitHub(options = {}) {
         fake.pulls.has(+n)
           ? paginated(req, (fake.files.get(+n) ?? []).slice(0, PULL_FILES_CAP))
           : notFound(),
+    ],
+    [
+      "GET",
+      /^\/compare\/([^/]+)\.\.\.([0-9a-f]{40})$/,
+      (_req, [base, head]) => {
+        const pulls = [...fake.pulls.values()].filter((p) => p.head?.sha === head);
+        const pull = pulls.find((p) => p.state === "open") ?? pulls[0];
+        if (!pull) return notFound();
+        const files = (fake.files.get(pull.number) ?? []).slice(0, COMPARE_FILES_CAP);
+        const sha = decodeURIComponent(base);
+        return json(200, { base_commit: { sha }, merge_base_commit: { sha }, files });
+      },
     ],
     [
       "PUT",
@@ -424,6 +565,10 @@ export async function startFakeGitHub(options = {}) {
         ]
           .filter((i) => state === "all" || i.state === state)
           .filter((i) => wanted.every((w) => i.labels.some((l) => l.name === w)))
+          // GitHub's `since`: updated at or after that instant.
+          .filter(
+            (i) => !req.query.since || Date.parse(i.updated_at) >= Date.parse(req.query.since)
+          )
           .sort((a, b) => b.number - a.number);
         return paginated(req, list);
       },
@@ -456,6 +601,9 @@ export async function startFakeGitHub(options = {}) {
         for (const key of ["title", "body", "state"]) {
           if (req.body?.[key] !== undefined) target[key] = req.body[key];
         }
+        // GitHub stamps closed_at when an issue closes and clears it when it reopens.
+        if (req.body?.state === "closed") target.closed_at = fake.now();
+        if (req.body?.state === "open") target.closed_at = null;
         target.updated_at = fake.now();
         return json(200, target);
       },
@@ -467,11 +615,44 @@ export async function startFakeGitHub(options = {}) {
     ],
     [
       "POST",
+      /^\/labels$/,
+      (req) => {
+        const { name, color, description } = req.body;
+        if (fake.repoLabels.has(name)) {
+          return json(422, {
+            errors: [{ resource: "Label", field: "name", code: "already_exists" }],
+          });
+        }
+        const label = { name, color, description };
+        fake.repoLabels.set(name, label);
+        return json(201, label);
+      },
+    ],
+    [
+      "DELETE",
+      /^\/labels\/(.+)$/,
+      (_req, [rawName]) => {
+        const name = decodeURIComponent(rawName);
+        if (!fake.repoLabels.delete(name)) return notFound();
+        for (const issue of [...fake.pulls.values(), ...fake.issues.values()]) {
+          issue.labels = issue.labels.filter((label) => label.name !== name);
+        }
+        return { status: 204 };
+      },
+    ],
+    [
+      "POST",
       /^\/issues\/(\d+)\/labels$/,
       (req, [n]) => {
         const target = issueLike(+n);
         if (!target) return notFound();
-        for (const name of req.body?.labels ?? []) {
+        const labels = req.body?.labels ?? [];
+        if (
+          labels.some((name) => name.startsWith("omni-queue-class-") && !fake.repoLabels.has(name))
+        ) {
+          return json(422, { message: "Unknown class token label" });
+        }
+        for (const name of labels) {
           if (!target.labels.some((l) => l.name === name)) {
             target.labels.push({ name });
             addTimeline(+n, { event: "labeled", label: { name } });
@@ -532,6 +713,32 @@ export async function startFakeGitHub(options = {}) {
 
     [
       "GET",
+      /^\/commits$/,
+      (req) => {
+        const start = resolveRef(req.query.sha ?? fake.repoInfo.default_branch);
+        if (!start) return notFound();
+        const path = req.query.path ?? null;
+        const blobAt = (commit) =>
+          fake.trees.get(commit.tree).find((e) => e.path === path)?.sha ?? null;
+        const since = req.query.since ? Date.parse(req.query.since) : -Infinity;
+        const until = req.query.until ? Date.parse(req.query.until) : Infinity;
+        const list = [];
+        for (let c = fake.commits.get(start); c; c = fake.commits.get(c.parents[0])) {
+          const parent = c.parents.length ? fake.commits.get(c.parents[0]) : null;
+          const touched = !path || blobAt(c) !== (parent ? blobAt(parent) : null);
+          const at = Date.parse(c.date);
+          if (!touched || at < since || at > until) continue;
+          list.push({
+            sha: c.sha,
+            commit: { message: c.message, committer: { date: c.date }, author: { date: c.date } },
+            parents: c.parents.map((sha) => ({ sha })),
+          });
+        }
+        return paginated(req, list);
+      },
+    ],
+    [
+      "GET",
       /^\/commits\/([0-9a-f]{40})\/check-runs$/,
       (req, [sha]) => paginated(req, fake.checkRuns.get(sha) ?? [], "check_runs"),
     ],
@@ -578,7 +785,8 @@ export async function startFakeGitHub(options = {}) {
         const ref = req.query.ref ?? fake.repoInfo.default_branch;
         const commitSha = resolveRef(ref);
         if (!commitSha) return json(404, { message: `No commit found for the ref ${ref}` });
-        const entries = fake.trees.get(fake.commits.get(commitSha).tree);
+        const rootTree = fake.commits.get(commitSha).tree;
+        const entries = fake.trees.get(rootTree);
         const entry = entries.find((e) => e.path === path);
         if (!entry) {
           const dir = `${path.replace(/\/+$/, "")}/`;
@@ -591,7 +799,7 @@ export async function startFakeGitHub(options = {}) {
               type,
               name,
               path: `${dir}${name}`,
-              sha: rest.length ? "" : e.sha,
+              sha: rest.length ? dirTreeSha(rootTree, `${dir}${name}`) : e.sha,
             });
           }
           if (!children.size) return notFound();
@@ -644,6 +852,37 @@ export async function startFakeGitHub(options = {}) {
         );
         return json(201, { sha: putBlob(buf) });
       },
+    ],
+    [
+      "GET",
+      /^\/git\/trees\/([0-9a-f]{40})$/,
+      (req, [sha]) => {
+        const sub = fake.dirTrees.get(sha);
+        const rootTree =
+          sub?.tree ?? (fake.commits.get(sha)?.tree || (fake.trees.has(sha) ? sha : null));
+        if (!rootTree) return notFound();
+        const prefix = sub ? `${sub.dir}/` : "";
+        const below = fake.trees
+          .get(rootTree)
+          .filter((e) => e.path.startsWith(prefix))
+          .map((e) => ({ ...e, path: e.path.slice(prefix.length) }));
+        const tree = req.query.recursive ? below : below.filter((e) => !e.path.includes("/"));
+        return json(200, { sha, tree, truncated: false });
+      },
+    ],
+    [
+      "GET",
+      /^\/actions\/jobs\/(\d+)\/logs$/,
+      (_req, [id]) =>
+        fake.jobLogs.has(Number(id))
+          ? json(302, null, { location: `${fake.url}/_blob/job-logs/${id}?sig=download-secret` })
+          : notFound(),
+    ],
+    [
+      "GET",
+      /^!\/_blob\/job-logs\/(\d+)$/,
+      (_req, [id]) =>
+        fake.jobLogs.has(Number(id)) ? rawText(200, fake.jobLogs.get(Number(id))) : notFound(),
     ],
     [
       "GET",
@@ -770,6 +1009,14 @@ export async function startFakeGitHub(options = {}) {
     ],
     [
       "GET",
+      /^\/actions\/runs\/(\d+)$/,
+      (_req, [id]) => {
+        const run = fake.workflowRuns.find((r) => r.id === Number(id));
+        return run ? json(200, run) : notFound();
+      },
+    ],
+    [
+      "GET",
       /^\/actions\/workflows\/([^/]+)\/runs$/,
       (req, [file]) => {
         const path = `.github/workflows/${decodeURIComponent(file)}`;
@@ -778,6 +1025,71 @@ export async function startFakeGitHub(options = {}) {
           .filter((r) => !req.query.branch || r.head_branch === req.query.branch)
           .filter((r) => !req.query.event || r.event === req.query.event);
         return paginated(req, list, "workflow_runs");
+      },
+    ],
+    [
+      "GET",
+      /^\/actions\/runs\/(\d+)\/jobs$/,
+      (req, [id]) => {
+        const run = fake.workflowRuns.find((r) => r.id === Number(id));
+        if (!run) return notFound();
+        fake.jobListings.push({ runId: run.id, filter: req.query.filter ?? null });
+        // Every check run of the run's suite is listed (every attempt), in the shape GitHub
+        // gives it: a job of the run (its id is its check run's id), or one created through
+        // POST /check-runs (addCheckRun `job: false`), listed by GitHub all the same.
+        const jobs = [];
+        for (const runs of fake.checkRuns.values()) {
+          for (const cr of runs) {
+            if (cr.check_suite?.id !== run.check_suite_id || cr.not_listed_in_jobs) continue;
+            const forged = Boolean(cr.not_a_job);
+            const ran = !forged && cr.status !== "queued" && cr.conclusion !== "skipped";
+            const runnerId = ran ? 1_000_000_000 + cr.id : null;
+            jobs.push({
+              id: cr.id,
+              run_id: run.id,
+              workflow_name: run.name,
+              head_branch: run.head_branch,
+              run_attempt: run.run_attempt ?? 1,
+              head_sha: run.head_sha,
+              html_url: forged
+                ? `https://github.com/${owner}/${repo}/runs/${cr.id}`
+                : `https://github.com/${owner}/${repo}/actions/runs/${run.id}/job/${cr.id}`,
+              status: cr.status,
+              conclusion: cr.conclusion,
+              started_at: cr.started_at,
+              completed_at: cr.completed_at,
+              name: cr.name,
+              steps: ran
+                ? [{ name: "Set up job", status: "completed", conclusion: "success" }]
+                : [],
+              check_run_url: `https://api.github.com/repos/${owner}/${repo}/check-runs/${cr.id}`,
+              labels: forged ? [] : ["ubuntu-latest"],
+              runner_id: runnerId,
+              runner_name: ran ? `GitHub Actions ${runnerId}` : null,
+              runner_group_id: ran ? 0 : null,
+              runner_group_name: ran ? "GitHub Actions" : null,
+            });
+          }
+        }
+        return paginated(req, jobs, "jobs");
+      },
+    ],
+    [
+      "POST",
+      /^\/actions\/runs\/(\d+)\/rerun-failed-jobs$/,
+      (_req, [id]) => {
+        const run = fake.workflowRuns.find((r) => r.id === Number(id));
+        if (!run) return notFound();
+        if (run.status !== "completed") {
+          return json(403, { message: "This workflow is already running" });
+        }
+        fake.reruns.push(run.id);
+        Object.assign(run, {
+          run_attempt: (run.run_attempt ?? 1) + 1,
+          status: "queued",
+          conclusion: null,
+        });
+        return json(201, {});
       },
     ],
     [
@@ -794,6 +1106,11 @@ export async function startFakeGitHub(options = {}) {
       },
     ],
 
+    [
+      "GET",
+      /^\/rules\/branches\/(.+)$/,
+      (req, [raw]) => paginated(req, branchRulesOf(decodeURIComponent(raw))),
+    ],
     ["GET", /^\/rulesets$/, (req) => paginated(req, [...fake.rulesets.values()])],
     [
       "GET",
@@ -872,20 +1189,32 @@ export async function startFakeGitHub(options = {}) {
       };
       fake.requests.push({ method: req.method, path, query, body, headers: incoming.headers });
       let result;
-      if (fake.token && incoming.headers.authorization !== `Bearer ${fake.token}`) {
+      const bearer = String(incoming.headers.authorization ?? "").replace(/^Bearer /, "");
+      const actingAs = fake.tokenActors.get(bearer) ?? null;
+      // The download URL GitHub redirects a job log to is a storage URL: no token is checked there.
+      const download = path.startsWith("!/_blob/");
+      if (fake.token && bearer !== fake.token && !actingAs && !download) {
         result = json(401, { message: "Bad credentials" });
       } else {
+        const actor = fake.actor;
+        if (actingAs) fake.actor = actingAs;
         try {
           result = route(req);
         } catch (error) {
           result = json(500, { message: `fake-github: ${error.message}` });
+        } finally {
+          fake.actor = actor;
         }
       }
       const headers = { "content-type": "application/json; charset=utf-8", ...result.headers };
       const send = () => {
         if (res.destroyed) return;
         res.writeHead(result.status, headers);
-        res.end(result.body === null || result.status === 204 ? "" : JSON.stringify(result.body));
+        if (result.raw) {
+          res.end(result.body);
+        } else {
+          res.end(result.body === null || result.status === 204 ? "" : JSON.stringify(result.body));
+        }
       };
       if (result.delayMs > 0) {
         const timer = setTimeout(send, result.delayMs);

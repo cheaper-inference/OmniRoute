@@ -127,89 +127,50 @@ Apá rẹ̀ lórí dashboard ni `Dashboard -> Context & Cache -> RTK`.
 RTK upstream ròyìn ìfipamọ́ `60-90%` fún ìfúnpọ̀ àbájáde àṣẹ. Àpẹẹrẹ README rẹ̀ fi hàn pé
 ìpele iṣẹ́ Claude Code ìṣẹ́jú 30 kan lọ láti token `~118,000` sí `~23,900`, tàbí ìfipamọ́ `79.7%`.
 
-## LLMLingua-2 (Ìyọkúrò Sẹ́mántíìkì)
+## LLMLingua-2 (Pruning Itumọ)
 
-Ìpo LLMLingua-2 ń ṣe **ìyọkúrò token sẹ́mántíìkì** lórí àkọsílẹ̀ nípa lílo classifier token ONNX
-kékeré kan, láti ṣàfikún àwọn engine Caveman àti RTK tó dá lórí òfin:
+LLMLingua-2 mode ṣe** atunmọ tokini pruning** lori prose nipa lilo iyasọtọ ami ami ONNX kekere kan, ni ibamu pẹlu Caveman ti o da lori ofin ati awọn ẹrọ RTK :
 
-- ó ń fún àkọsílẹ̀ nínú àwọn ìfiránṣẹ́ tí kì í ṣe ti system nìkan pọ̀; àwọn búlọ́ọ̀kì kóòdù tí a fi fence yí ká àti àwọn
-  ohun mìíràn tí a pa mọ́ kì í yí padà láéláé
-- ó ń ṣiṣẹ́ backend `@atjsh/llmlingua-2` (ONNX nípasẹ̀ `@huggingface/transformers`) nínú
-  worker thread, kí inference àwòṣe má bàa dí request event loop láéláé
-- ó jẹ́ **èyí tí a lè tò pọ̀** (`stackPriority` 35): nínú pipeline tí a tò pọ̀, ó ń ṣiṣẹ́ lẹ́yìn àwọn
-  engine ìgbékalẹ̀ (CCR, session-dedup, headroom, Caveman) ṣùgbọ́n ṣáájú `ultra`, nítorí
-  ìyọkúrò sẹ́mántíìkì máa ń ṣiṣẹ́ dáadáa jù lórí ọ̀rọ̀ tí a ti fún pọ̀ nípa ìgbékalẹ̀ — fún àpẹẹrẹ
-  `rtk -> caveman -> llmlingua`
-- ó **ń fail-open lórí àṣìṣe èyíkéyìí** (àwọn dependency àṣàyàn tí kò sí, worker spawn, model load, inference,
-  tàbí timeout) → a ó dá ọ̀rọ̀ ìpilẹ̀ padà láìyípadà, kì í ṣe àṣìṣe láéláé
+- compresses prose ni ti kii-eto awọn ifiranṣẹ nikan; Awọn bulọọki koodu olodi ati awọn idabobo miiran ko yipada rara
+- nṣiṣẹ backend `@atjsh/llmlingua-2` (ONNX nipasẹ `@huggingface/transformers`) ninu okun oṣiṣẹ, nitorinaa itọkasi awoṣe ko ṣe dina lupu iṣẹlẹ ibeere naa
+- ni** stackable** (`stackPriority` 35): ninu opo gigun ti epo tolera o nṣiṣẹ lẹhin awọn ẹrọ igbekale (CCR, igba-dedup, headroom, Caveman) ṣugbọn ṣaaju `ultra`, niwọn igba ti pruning atunmọ jẹ imunadoko julọ lori ọrọ ti a fisinumọ tẹlẹ — fun apẹẹrẹ `rtk -> caveman -> llmlingua`
+- **kuna-ṣii lori eyikeyi aṣiṣe** (ti o padanu iyan deps, spawn osise, fifuye awoṣe, itọkasi, tabi akoko ti pari) → ọrọ atilẹba ti jẹ dapada ko yipada, kii ṣe aṣiṣe rara
 
-Ibi tí engine wà: `open-sse/services/compression/engines/llmlingua/`. Apá rẹ̀ lórí dashboard
-ni `Dashboard -> Context & Cache -> LLMLingua`.
+Ibi ẹrọ: `open-sse/services/compression/engines/llmlingua/`. Oju dasibodu jẹ `Dashboard -> Context & Cache -> LLMLingua`.
 
-### Àwọn Àwòṣe
+### Awọn awoṣe
 
-Àwòṣe àìyípadà ni **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-yára). Àwòṣe **BERT-base** tó péye jù (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) wà nípasẹ̀ field `model` nínú config engine. `@huggingface/transformers`
-ń gba àwòṣe tí a yàn kalẹ̀ lọ́nà lazy láti HuggingFace Hub sínú
-`${DATA_DIR}/models/llmlingua` ní ìpè àkọ́kọ́ (`modelStore.ts`); override config `modelPath`
-máa ń tọ́ka sí ẹ̀dà agbègbè dípò rẹ̀ (àwọn ìfisórí offline / air-gapped).
+Awoṣe aiyipada jẹ**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, sare). A ti o ga-yiye** BERT-ipilẹ** awoṣe (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) wa nipasẹ aaye `model` atunto engine. `@huggingface/transformers` ṣe igbasilẹ awoṣe ti o yan ni ọlẹ lati HuggingFace Hub sinu `${DATA_DIR}/models/llmlingua` lori ipe akọkọ (`modelStore.ts`); atunto `modelPath` kan bori awọn ojuami si ẹda agbegbe dipo (awọn fifi sori ẹrọ aisinipo / air-gapped).
 
-### Àwọn dependency àṣàyàn àti fífi sórí ẹ̀rọ nígbà tí a bá nílò rẹ̀
+### Awọn igbẹkẹle iyan & fi sori ẹrọ lori ibeere
 
-Àkójọpọ̀ peer runtime LLMLingua tí a lè yọ kúrò jẹ́ **àṣàyàn**. A kéde package méjì gẹ́gẹ́ bí
-`optionalDependencies` nínú `package.json`, a sì pa wọ́n mọ́ gẹ́gẹ́ bí **external** nípasẹ̀ production build
-(`scripts/build/prepublish.ts` kì í bundle wọn):
+Awọn prunable LLMLingua asiko isise akopọ ẹlẹgbẹ jẹ** iyan** . Awọn idii meji ni a kede bi `optionalDependencies` ni `package.json` ati tọju** ita** nipasẹ iṣelọpọ iṣelọpọ (`scripts/build/prepublish.ts` ko ṣe akopọ wọn):
 
-| Package              | Ẹ̀yà (pin) | Àwọn Àkíyèsí                                  |
-| -------------------- | --------- | --------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`   | Package ìwọlé; ó kéde àwọn yòókù gẹ́gẹ́ bí peer |
-| `js-tiktoken`        | `^1.0.20` | Tokenizer                                     |
+| Package              | Ẹya (pin) | Awọn akọsilẹ                           |
+| -------------------- | --------- | -------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`   | Apoti titẹsi; sọ awọn miiran bi ẹlẹgbẹ |
+| `js-tiktoken`        | `^1.0.20` | Tokenizer                              |
 
-A pin `@huggingface/transformers` sí `^4.2.0` (a pín in pẹ̀lú ipa embeddings agbègbè, a sì
-tún tọpasẹ̀ rẹ̀ sínú standalone bundle); `@atjsh/llmlingua-2@2.0.5` jẹ́ peer rẹ̀ pẹ̀lú
-`"^3.5.2 || ^4.0.0"`, nítorí náà Transformers.js v3 àti v4 méjèèjì ní àtìlẹ́yìn. Láti 2.0.4,
-`@atjsh/llmlingua-2` kò nílò `@tensorflow/tfjs` mọ́, èyí tó yọ olùkópa ẹyọ kan tó tóbi jù
-(TensorFlow.js) kúrò nínú àkójọpọ̀ SLM. Àwọn package méjì tó wà lókè nìkan ni àwọn peer SLM
-tí a lè yọ kúrò. `npm install` bóṣewa (dev) máa ń fi àkójọpọ̀ àṣàyàn sórí ẹ̀rọ fúnra rẹ̀, àyàfi tí a bá yọ àwọn
-dependency àṣàyàn sílẹ̀.
+`@huggingface/transformers` ti wa ni pinni ni `^4.2.0` (pín pẹlu awọn ọna ifibọ agbegbe ati ki o tun itopase sinu standalone lapapo); awọn ẹlẹgbẹ `@atjsh/llmlingua-2@2.0.5` lori rẹ pẹlu `"^3.5.2 || ^4.0.0"`, nitorinaa mejeeji Transformers.js v3 ati v4 ni atilẹyin. Lati 2.0.4, `@atjsh/llmlingua-2` ko nilo `@tensorflow/tfjs` mọ, eyiti o yọ oluranlọwọ ẹyọkan ti o tobi julọ (TensorFlow.js) kuro ninu akopọ SLM. Awọn idii meji ti o wa loke nikan ni awọn ẹlẹgbẹ SLM prunable. A boṣewa `npm install` (dev) fi sori ẹrọ ni iyan akopọ laifọwọyi ayafi ti iyan dependance ti wa ni ti own.
 
-**Ìdí tí a fi ń ṣe é nígbà tí a bá nílò rẹ̀:** package tí a tẹ̀ jáde sí npm, standalone bundle, àti Docker image
-ń wá **láìsí** àwọn dependency wọ̀nyí kí wọ́n lè má tóbi. Nígbà tí wọn kò bá sí, dependency
-gate worker (ìdánwò resolve `@atjsh/llmlingua-2` nínú `worker.ts`) máa kùnà, engine náà á sì
-**fail-open ní ìdákẹ́jẹ́** — yíyan LLMLingua kò ní ṣe ohunkóhun (a dá ọ̀rọ̀ padà láìyípadà, kò sí
-àṣìṣe tí a kọ sínú log). Láti mú un ṣiṣẹ́ nínú environment tí a ti yọ àwọn ohun kan kúrò, fi àkójọpọ̀ àṣàyàn sórí ẹ̀rọ:
+**Kini idi ti o beere:** apopọ ti npm ti a tẹjade, idii adaduro, ati ọkọ oju-omi aworan Docker** laisi** wọnyi deps lati duro tẹẹrẹ. Nigbati wọn ko ba si, ẹnu-ọna igbẹkẹle oṣiṣẹ (iwadii ipinnu `@atjsh/llmlingua-2` ni `worker.ts`) kuna ati ẹrọ** kuna-ṣi si ipalọlọ** — yiyan LLMLingua di no-op (ọrọ pada ko yipada, ko si aṣiṣe wọle). Lati muu ṣiṣẹ ni agbegbe gige kan, fi sori ẹrọ akopọ aṣayan:
 
 ```bash
-# pin sí àwọn ẹ̀yà tí a kéde nínú package.json optionalDependencies
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-Yíyọ `@tensorflow/tfjs` kúrò (2.0.4+) mú olùkópa ~800 MB tó ti ń ṣàkóso tẹ́lẹ̀ kúrò —
-ààyè tó kù ni àwọn runtime transformers.js + onnxruntime-node, pẹ̀lú àwòṣe TinyBERT
-(~57 MB) tí a máa gba kalẹ̀ ní ìlò àkọ́kọ́ (kì í ṣe nípasẹ̀ npm).
+Yiyọkuro `@tensorflow/tfjs` (2.0.4 +) yọkuro ~ 800 MB oluranlọwọ ti o jẹ gaba tẹlẹ — ifẹsẹtẹ ti o ku ni awọn akoko asiko transformers.js + onnxruntime-node, pẹlu awoṣe TinyBERT (~ 57 MB) ti a ṣe igbasilẹ ni lilo akọkọ (kii ṣe nipasẹ npm).
 
-Fún environment kọ̀ọ̀kan:
+Fun ayika:
 
-- **Ìdàgbàsókè / `npm install`** — a máa fi í sílẹ̀ láìfọwọ́yí àyàfi tí o bá lo `--omit=optional`
-  (tàbí `--no-optional`). Kò sí ohun tí o nílò láti ṣe.
-- **npm àgbáyé (`npm i -g omniroute`) / adádúró** — ṣiṣẹ́ àṣẹ ìfisílẹ̀ tó wà lókè nínú
-  àkójọ package tí a fi sílẹ̀, tàbí tún un fi sílẹ̀ láìyọ àwọn optional deps kúrò.
-- **Docker** — ṣàfikún àṣẹ ìfisílẹ̀ náà sínú ipele image tí a jogún; image tí a tẹ̀jáde
-  jẹ́ tín-ín-rín nípa àpẹrẹ.
-- **VPS (PM2)** — fi í sínú `node_modules` ti app náà, lẹ́yìn náà tún process náà bẹ̀rẹ̀ kí
-  worker lè tún gate náà yẹ̀wò.
-- **Next standalone àìṣeéṣàtúnṣe (`npm run build` → `.build/next/standalone/server.js`)** — trace
-  standalone náà kò kó worker tàbí optional deps KAN lọ, nítorí náà engine náà máa ń
-  ṣí sílẹ̀ ní ìdákẹ́jẹ́ nígbà ìkùnà. `scripts/build/colocate-standalone.mjs` tún fi àwọn méjèèjì sílò (worker esbuild +
-  optional-dep closure sínú igi standalone náà); ó máa ń ṣiṣẹ́ láìfọwọ́yí nípasẹ̀
-  hook npm `postbuild` lẹ́yìn gbogbo build. Ó jẹ́ idempotent, ó sì máa ń kuna pẹ̀lẹ́pẹ̀lẹ́ nígbà tí deps kò bá sí.
+- **Dev / `npm install`** — fi sori ẹrọ laifọwọyi ayafi ti o ba kọja `--omit=optional` (tabi `--no-optional`). Ko si igbese ti o nilo.
+- **Npm agbaye (`npm i -g omniroute`) / adashe** — ṣiṣe aṣẹ fifi sori ẹrọ loke inu iwe ilana package ti a fi sii, tabi tun fi sii laisi yiyọ awọn deps yiyan.
+- **Docker** — ṣafikun aṣẹ fifi sori ẹrọ ni ipele aworan ti ari; awọn ọkọ aworan ti a tẹjade tẹẹrẹ nipasẹ apẹrẹ.
+- **VPS (PM2)** — fi sori ẹrọ sinu `node_modules` app naa, lẹhinna tun bẹrẹ ilana naa ki oṣiṣẹ naa tun ṣe iwadii ẹnu-bode naa.
+- **Next.js adaduro (`npm run build` → `.build/next/standalone/server.js`)** . Aṣẹ naa n ṣayẹwo awọn igbẹkẹle abinibi, kọ Next.js, lẹhinna ṣiṣe `scripts/build/colocate-standalone.mjs` lẹhin kikọ naa ṣaṣeyọri. Iwe afọwọkọ colocation ṣe akopọ oṣiṣẹ pẹlu esbuild ati daakọ awọn igbẹkẹle iyan rẹ sinu igi adaduro nitori itọpa Next.js fi wọn silẹ. Awọ jẹ agbara, ati pe ẹrọ naa kuna ṣiṣi nigbati awọn igbẹkẹle rẹ ko si.
 
-**Ṣàyẹ̀wò pé ó ń ṣiṣẹ́:** nígbà tí a bá yan LLMLingua, ọ̀rọ̀ gidi máa ń dín kù ní tòótọ́ (engine náà
-kò ní máa ṣí sílẹ̀ mọ́ nígbà ìkùnà), ìbéèrè àkọ́kọ́ sì máa ń fa gbígbàsílẹ̀ model náà sínú
-`${DATA_DIR}/models/llmlingua`. Gate náà mọ̀ọ́mọ̀ ń yẹ `@atjsh/llmlingua-2` nìkan wò —
-àwọn peer yòókù jẹ́ ESM-nìkan, `require.resolve` sì máa ń ju àṣìṣe sí wọn lórí kódà bí wọ́n bá wà — nítorí náà
-worker náà ṣì máa ń ṣí sílẹ̀ nígbà ìkùnà bí peer èyíkéyìí bá ṣàìsí ní àkókò `import()`.
+**Jẹrisi pe o nṣiṣẹ:** pẹlu LLMLingua ti a ti yan, prose gidi n dinku (engine naa duro kuna-ṣisii), ati ibeere akọkọ nfa igbasilẹ awoṣe sinu `${DATA_DIR}/models/llmlingua`. Ẹnu naa mọọmọ ṣe iwadii `@atjsh/llmlingua-2` — nikan awọn ẹlẹgbẹ miiran jẹ ESM-nikan ati `require.resolve` ju wọn sori wọn paapaa nigba ti o wa — nitorinaa oṣiṣẹ ṣi kuna-ṣii ti ẹlẹgbẹ eyikeyi ba padanu nitootọ ni akoko `import()`.
 
 ## Àwọn Pipeline Tí A Tò Léra
 
@@ -321,7 +282,7 @@ Awọn oluso mẹta jẹ ki ipele ti o tọ ni opin — idina kan duro iranti-ni
 2. akoko asiko jẹ akoko asiko awọsanma (ko si disk agbegbe);
 3. `COMPRESSION_CCR_DURABLE_STORE=false`.
 
-Nitorinaa “bulọọki naa parẹ” kii ṣe itan atunbẹrẹ ibora: bulọọki sub-512 KB kan lori agbegbe kan, akoko asiko-awọsanma wa laaye lati tun bẹrẹ nipasẹ ipele ti o tọ titi ti TTL rẹ yoo fi pari. Wo [itọkasi Ayika](../reference/ENVIRONMENT.md) fun oniyipada.
+Nitorinaa “bulọọki naa parẹ” kii ṣe itan atunbẹrẹ ibora: bulọọki sub-512 KB kan lori agbegbe kan, akoko asiko ti kii ṣe awọsanma wa laaye lati tun bẹrẹ nipasẹ ipele ti o tọ titi TTL rẹ yoo fi pari, ti o ba jẹ pe kikọ ti o tọ lati ṣaṣeyọri. Ikọwe yẹn jẹ igbiyanju ti o dara julọ ati ṣiṣe kuro ni ọna ibeere: o ti lọ silẹ lakoko ti 1,000 awọn kikọ ti o tọ ti wa ni isunmọtosi tẹlẹ, aṣiṣe kikọ SQLite kan ti wọle (`[ccr] durable persist failed`) ati pe ko tun gbiyanju, ati jamba ṣaaju ki kikọ ti o da duro padanu rẹ paapaa. Iru bulọọki naa duro iranti-nikan ati pe o lọ lẹhin atunbẹrẹ. Wo [itọkasi Ayika](../reference/ENVIRONMENT.md) fun oniyipada.
 
 ### Awọn aami meji
 
@@ -330,13 +291,13 @@ Nitorinaa “bulọọki naa parẹ” kii ṣe itan atunbẹrẹ ibora: bulọ�
 | `[CCR retrieve hash=<24hex> chars=N]` | Àkọsílẹ nla kan ti wa ni ipamọ akoonu-sisọ.                                                                                               | Pe `omniroute_ccr_retrieve` pẹlu awọn** 24-hex hash dakọ verbatim** lati gba awọn atilẹba ọrọ pada.                                                                                                        |
 | `[dedup:ref sha=…]`                   | `session-dedup` elided ọrọ ti a ti firanṣẹ tẹlẹ ni akoko iṣaaju ti igba kanna. Eyi jẹ ẹya** moomo wo-pada** , kii ṣe pipadanu tabi aṣiṣe. | Ṣe** kii ṣe** pe eyikeyi ọpa ati ki o ṣe** kii ṣe** gbiyanju lati "ṣe atunṣe" rẹ. Iṣẹlẹ akọkọ ti ọrọ naa jẹ ẹda canonical; awọn ti isiyi Tan ti wa ni ko tun kọ, o ti wa ni deduped lori kan nigbamii Tan. |
 
-Wiwo `[dedup:ref]` pada jẹ ipinnu ilana ilana — ko si atunkọ-firanṣẹ tẹlẹ. Ṣe itọju rẹ bi "ọrọ gangan ti wa tẹlẹ lori waya ni iṣaaju ni igba yii."
+Wiwo-pada `[dedup:ref]` jẹ ipinnu ilana ilana — ko si atunkọ-firanṣẹ tẹlẹ. Ṣe itọju rẹ bi “ọrọ gangan ti wa tẹlẹ lori waya ni iṣaaju ni igba yii.”
 
 ### Onibara prequisites
 
 - **Bọtini (sitẹdio):** Olupe stdio ko ni idanimọ ibeere-kọọkan, nitorina o jẹri pẹlu `OMNIROUTE_API_KEY` (ti a ṣeto sinu `env` olupin MCP ). Laisi rẹ olupe naa jẹ ailorukọ ati awọn irinṣẹ ti o nilo olori ile-iwe le dinku.
 - **`tools[]` jẹ ipo iṣaaju abẹrẹ.** Ilana imupadabọ CCR (#8033) jẹ itasi** nikan** nigbati `tools[]` ti o polowo ibeere naa fihan pe alabara le de ọdọ `omniroute_ccr_retrieve` nitootọ. Baramu jẹ ibaamu-itọpa ti o ni opin nipasẹ oluyapa (`__`, `.`, `/`, `:`) — rara — substring igboro nitorina orukọ ti o ni aaye gẹgẹbi `mcp__gateway__omniroute_ccr_retrieve` ṣi ka. Ti ko si tabi ti ko baamu `tools[]` tumọ si itọnisọna jẹ _not_ itasi, nipasẹ apẹrẹ.
-- **`codemode:false` (awọn onibara OpenCode ).** OpenCode aiyipada si Ipo koodu, eyiti o ṣe ipolowo awọn irinṣẹ abinibi nikan si awoṣe ati** ko ṣe** fi awọn irinṣẹ MCP sori atokọ `tools[]` abinibi. Ṣeto `codemode: false` lori titẹsi olupin MCP ki awọn irinṣẹ `omniroute_ccr_*` ti wa ni ipolowo. Eyi jẹ a** onibara** eto, kii ṣe ọkan OmniRoute kan. Ko gba itọni CCR itasi sibẹ: OpenCode lorukọ ọpa `<server>_<tool>` kan, nitorinaa olupin ti a npè ni `omniroute` ṣiṣafihan `omniroute_omniroute_ccr_retrieve`, ati pe `_` kii ṣe ọkan ninu awọn iyapa ti o baamu.
+- **`codemode:false` (awọn onibara OpenCode ).** OpenCode aiyipada si Ipo koodu, eyiti o ṣe ipolowo awọn irinṣẹ abinibi nikan si awoṣe ati** ko ṣe** fi awọn irinṣẹ MCP sori atokọ `tools[]` abinibi. Ṣeto `codemode: false` lori titẹsi olupin MCP ki awọn irinṣẹ `omniroute_ccr_*` ti wa ni ipolowo. Eyi jẹ a** onibara** eto, kii ṣe ọkan OmniRoute kan. OpenCode lorukọ irinṣẹ `<server>_<tool>`, nitorinaa olupin ti a npè ni `omniroute` ṣe afihan `omniroute_omniroute_ccr_retrieve`; `_` jẹ ọkan ninu awọn oluyapa ti o baamu, nitorina ilana CCR jẹ itasi labẹ orukọ yẹn nigbati ibeere ba gbe ami CCR kan.
 - **Awọn olori ile-iwe.** Ibi ipamọ ati igbapada wa ni iyasọtọ fun ipilẹṣẹ ti o jẹri (fun bọtini API ). Bọtini kan rii awọn bulọọki tirẹ nikan.
 
 ### Awọn dopin fun ọpa
@@ -356,12 +317,12 @@ A sonu dopin pada ohun** abajade aṣiṣe ọpa MCP** (`isError: true`, kii ṣ
 
 ### matrix onibara
 
-| Onibara        | Gbigbe                             | Ṣe atunto lati lo                                                                                                                                                                                                                      | `tools[]` polowo? (→ CCR itasi itasi)                                                                                                                                                            |
-| -------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Claude koodu   | ṣiṣanwọle-http                     | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                      | Bẹẹni — MCP-agbara; itasi.                                                                                                                                                                       |
-| Cursor / Cline | `stdio`** tabi** `streamable-http` | stdio: `omniroute --mcp` pẹlu `OMNIROUTE_API_KEY` ninu `env`; tabi titẹsi MCP latọna jijin ti n tọka si `http://localhost:20128/api/mcp/stream` (wo [Eto Eto → MCP Iṣeto Onibara](../guides/SETUP_GUIDE.md#mcp-client-configuration) ) | Bẹẹni — polowo awọn irinṣẹ `omniroute_ccr_*`.                                                                                                                                                    |
-| OpenCode       | ṣiṣanwọle-http                     | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`, pẹlu `codemode: false`                                                                                                                                       | Awọn irinṣẹ ti a polowo pẹlu `codemode: false` nikan; Ilana naa ko tun ni itasi, nitori `omniroute_omniroute_ccr_retrieve` ko baramu (wo [awọn ohun pataki ti alabara](#client-prerequisites) ). |
-| Ṣii-ibaramu    | Ṣii-ibaramu HTTP (iwiregbe pari)   | boṣewa iwiregbe-ipari ose lodi si OpenAI-ibaramu endpoint                                                                                                                                                                              | **Kò** — olupe ti o ni ibaramu OpenAI kan ko sọ fun rara pe ki o pe ohun elo naa, ati pe ko ṣe itasi itọnisọna naa.                                                                              |
+| Onibara        | Gbigbe                             | Ṣe atunto lati lo                                                                                                                                                                                                                      | `tools[]` polowo? (→ CCR itasi itasi)                                                                                                                                             |
+| -------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude koodu   | ṣiṣanwọle-http                     | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                      | Bẹẹni — MCP-agbara; itasi.                                                                                                                                                        |
+| Cursor / Cline | `stdio`** tabi** `streamable-http` | stdio: `omniroute --mcp` pẹlu `OMNIROUTE_API_KEY` ninu `env`; tabi titẹsi MCP latọna jijin ti n tọka si `http://localhost:20128/api/mcp/stream` (wo [Eto Eto → MCP Iṣeto Onibara](../guides/SETUP_GUIDE.md#mcp-client-configuration) ) | Bẹẹni — polowo awọn irinṣẹ `omniroute_ccr_*`.                                                                                                                                     |
+| OpenCode       | ṣiṣanwọle-http                     | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`, pẹlu `codemode: false`                                                                                                                                       | Awọn irinṣẹ ti a polowo pẹlu `codemode: false` nikan; lẹhinna itasi, ti n sọ orukọ `omniroute_omniroute_ccr_retrieve` (wo [awọn ohun pataki ti alabara](#client-prerequisites) ). |
+| Ṣii-ibaramu    | Ṣii-ibaramu HTTP (iwiregbe pari)   | boṣewa iwiregbe-ipari ose lodi si OpenAI-ibaramu endpoint                                                                                                                                                                              | **Kò** — olupe ti o ni ibaramu OpenAI kan ko sọ fun rara pe ki o pe ohun elo naa, ati pe ko ṣe itasi itọnisọna naa.                                                               |
 
 ### Awọn ifilelẹ igbapada & pagination
 
@@ -381,7 +342,7 @@ Ohun elo imupada jẹ orukọ lọwọlọwọ `omniroute_ccr_retrieve` (iṣaaj
 
 ### Igbesi aye igba
 
-Awọn akoko ṣiṣan-HTTP laišišẹ ati olupin n ṣajọ wọn; ferese ti ko ṣiṣẹ ti ṣeto nipasẹ `OMNIROUTE_MCP_SESSION_IDLE_MS` (aiyipada iṣẹju 5; ti a tọka nipasẹ orukọ, kii ṣe iye koodu lile, nitorinaa oju-iwe yii ko lọ nigbati o yipada). Awọn aami aisan ti igba ikore laišišẹ jẹ HTTP 404 pẹlu `Unknown Mcp-Session-Id` — atunṣe ni lati tun sopọ tabi tun bẹrẹ igba naa,** kii ṣe** lati yi bọtini kan pada, yi aaye kan pada, tabi tunrukọ ohun elo kan.
+Awọn akoko ṣiṣan-HTTP laišišẹ ati olupin n ṣajọ wọn; ferese ti ko ṣiṣẹ ni a ṣeto nipasẹ `OMNIROUTE_MCP_SESSION_IDLE_MS` (aiyipada iṣẹju 5; ti a tọka nipasẹ orukọ, kii ṣe iye koodu lile, nitorinaa oju-iwe yii ko lọ nigbati o yipada). Awọn aami aisan ti igba ikore laišišẹ jẹ HTTP 404 pẹlu `Unknown Mcp-Session-Id` — atunṣe ni lati tun sopọ tabi tun bẹrẹ igba naa,** kii ṣe** lati yi bọtini kan pada, yi aaye kan pada, tabi tunrukọ ohun elo kan.
 
 ## Ojú API
 

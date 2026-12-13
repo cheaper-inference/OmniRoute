@@ -1,3 +1,4 @@
+import type { PendingUsageTokens } from "./storedUsageEvidence";
 /**
  * Usage History — extracted from usageDb.js (T-15)
  *
@@ -37,6 +38,7 @@ import {
   getCompletedDetails,
 } from "./completedRequestDetails";
 import * as sessions from "./usageHistory/agentSessionUsage";
+import { loggableSessionTurn } from "./usageHistory/sessionTurn";
 import { shouldPersistToDisk } from "./migrations";
 import {
   attemptWrite,
@@ -44,7 +46,7 @@ import {
   scheduleWriteRetry,
   type UsageWriteOptions,
 } from "./usageWriteRetry";
-import { getCallLogApiKeyContext } from "./callLogApiKeyContext";
+import { getCallLogApiKeyContext, type CallLogApiKeyContext } from "./callLogApiKeyContext";
 
 export type PendingRequestMetadata = {
   clientEndpoint?: string | null;
@@ -62,14 +64,7 @@ export type PendingRequestMetadata = {
   sessionTag?: string | null;
 };
 export type PendingRequestDetail = {
-  tokens?: {
-    in: number;
-    out: number;
-    cacheRead: number | null;
-    cacheCreation: number | null;
-    reasoning: number | null;
-    compressed: number | null;
-  };
+  tokens?: PendingUsageTokens;
   id: string;
   /** Actual durable ID, assigned only after a successful insert. */
   persistedLogId?: string;
@@ -264,11 +259,12 @@ function estimatePendingBytes(value: unknown, seen = new WeakSet<object>()): num
 }
 
 /**
- * Payload fields whose size counts against the pending-map byte ceiling. Stream
+ * Variable-size fields counted against the pending-map byte ceiling. Stream
  * captures are charged too: updatePendingRequestStreamChunksById stores an owned
  * snapshot and re-measures it, so removal must subtract the same field.
  */
 const PENDING_PAYLOAD_FIELDS = [
+  "providerUrl",
   "clientRequest",
   "providerRequest",
   "providerResponse",
@@ -955,9 +951,31 @@ export interface SaveRequestUsageOptions {
   deduplicate?: boolean;
 }
 
-/**
- * Save request usage entry to SQLite.
- */
+function observeMediaUsage(entry: UsageEntry, mediaWrites: CallLogApiKeyContext["mediaWrites"]) {
+  if (
+    mediaWrites &&
+    entry.success === true &&
+    (entry.endpoint === mediaWrites.endpoint ||
+      (entry.endpoint === "video" && mediaWrites.endpoint === "/v1/videos/generations"))
+  ) {
+    mediaWrites.usage = true;
+  }
+}
+
+function resolveUsageAttribution(entry: UsageEntry) {
+  const apiKeyContext = getCallLogApiKeyContext();
+  const mediaWrites = apiKeyContext?.mediaWrites;
+  observeMediaUsage(entry, mediaWrites);
+  return {
+    ...entry,
+    timestamp: entry.timestamp || new Date().toISOString(),
+    apiKeyId: entry.apiKeyId || apiKeyContext?.apiKeyId || null,
+    apiKeyName: entry.apiKeyName || apiKeyContext?.apiKeyName || null,
+    connectionId: entry.connectionId ?? (mediaWrites ? apiKeyContext?.connectionId : undefined),
+  };
+}
+
+/** Save request usage entry to SQLite. */
 export async function saveRequestUsage(entry: UsageEntry, options: SaveRequestUsageOptions = {}) {
   if (!shouldPersistToDisk) return;
 
@@ -970,13 +988,7 @@ export async function saveRequestUsage(entry: UsageEntry, options: SaveRequestUs
   // call-log row came out attributed. Attribution matters here more than in call_logs:
   // this table is what the per-key usage aggregation reads. Resolved before the write
   // so a deferred retry (outside the request's async context) keeps the attribution.
-  const apiKeyContext = getCallLogApiKeyContext();
-  const frozenEntry = {
-    ...entry,
-    timestamp: entry.timestamp || new Date().toISOString(),
-    apiKeyId: entry.apiKeyId || apiKeyContext?.apiKeyId || null,
-    apiKeyName: entry.apiKeyName || apiKeyContext?.apiKeyName || null,
-  };
+  const frozenEntry = resolveUsageAttribution(entry);
 
   // Agent-session counters are priced before the write (pricing is async) and replayed
   // unchanged by the deferred retry; requests without an agent identity skip the await.
@@ -989,7 +1001,9 @@ export async function saveRequestUsage(entry: UsageEntry, options: SaveRequestUs
         frozenEntry.timestamp,
         serviceTier
       );
-      writeOptions = { ...options, agentSession };
+      // The turn transcript is stored on the session, so it only matters when there is one.
+      const sessionTurn = agentSession ? await loggableSessionTurn(frozenEntry) : null;
+      writeOptions = { ...options, agentSession, sessionTurn };
     }
     attemptWrite(frozenEntry, writeOptions);
   } catch (error) {

@@ -20,6 +20,7 @@ export function assembleStreamingResponseHeaders(
     providerHeaders: Headers;
     provider: string | null | undefined;
     model: string | null | undefined;
+    contextWindow?: number;
     pendingRequestId: string;
     compressionResponseMeta?: string | null | undefined;
     comboStrategy?: string | null | undefined;
@@ -41,6 +42,7 @@ export function assembleStreamingResponseHeaders(
     ...buildStreamingResponseHeaders(args.providerHeaders, {
       provider: args.provider,
       model: args.model,
+      contextWindow: args.contextWindow,
       cacheHit: false,
       latencyMs: 0,
       usage: null,
