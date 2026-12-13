@@ -68,11 +68,69 @@ function requireHttp(model: string, credentials: unknown) {
   }
 }
 
-async function resolveAccount(request: Request, requested: string, pinned?: string) {
+function checkAccountStatus(model: string, account: Record<string, unknown>) {
+  requireHttp(model, account);
+  if (
+    Date.parse(String(account.rateLimitedUntil)) > Date.now() ||
+    account.testStatus === "credits_exhausted"
+  )
+    throw upstreamFailure(429);
+  if (
+    account.testStatus === "expired" ||
+    Date.parse(String(account.tokenExpiresAt ?? account.expiresAt)) <= Date.now()
+  )
+    throw upstreamFailure(401);
+  if (["banned", "disabled", "invalid", "error"].includes(String(account.testStatus)))
+    throw upstreamFailure(403);
+}
+
+function activeMediaConnections() {
+  return getRawProviderConnections({ provider: "codex", isActive: true }, undefined, undefined, [
+    "id",
+    "auth_type",
+    "provider_specific_data",
+    "is_active",
+    "expires_at",
+    "token_expires_at",
+    "test_status",
+    "rate_limited_until",
+    "synced_models_at",
+  ]);
+}
+
+function checkMediaModel(
+  model: string,
+  offers: Parameters<typeof mediaModelEligibility>[1],
+  account: Record<string, unknown>,
+  version: ReturnType<typeof peekCodexClientVersion>
+) {
+  const reason = mediaModelEligibility(
+    model,
+    offers,
+    {
+      syncedModelsAt: account.syncedModelsAt,
+      providerSpecificData: account.providerSpecificData,
+      authType: account.authType,
+      isActive: account.isActive,
+      testStatus: account.testStatus,
+    },
+    version
+  );
+  if (reason === "stale-discovery" || reason === "account-unverified")
+    throw new MediaError("unverified", "Refresh the selected account's model catalog first.", 422);
+  if (reason !== "available") unavailable();
+}
+
+async function resolveExactModel(requested: string) {
   const resolved = await getModelInfo(requested);
   if (resolved?.provider !== "codex" || !resolved.model) unavailable();
   const model = String(resolved.model);
   if (![model, "codex/" + model, "cx/" + model].includes(requested)) unavailable();
+  return model;
+}
+
+async function resolveAccount(request: Request, requested: string, pinned?: string) {
+  const model = await resolveExactModel(requested);
   const scope = await resolveApiKeyUpstreamScope(request, requested, { provider: "codex", model });
   if (!scope.permitted || wouldRefuseAgent({ headers: request.headers, provider: "codex", log }))
     throw new MediaError(
@@ -81,22 +139,7 @@ async function resolveAccount(request: Request, requested: string, pinned?: stri
       403
     );
   const requestedConnection = request.headers.get("x-omniroute-connection")?.trim();
-  const connections = await getRawProviderConnections(
-    { provider: "codex", isActive: true },
-    undefined,
-    undefined,
-    [
-      "id",
-      "auth_type",
-      "provider_specific_data",
-      "is_active",
-      "expires_at",
-      "token_expires_at",
-      "test_status",
-      "rate_limited_until",
-      "synced_models_at",
-    ]
-  );
+  const connections = await activeMediaConnections();
   const permitted = connections.filter(
     (c) =>
       c.authType === "oauth" &&
@@ -117,39 +160,9 @@ async function resolveAccount(request: Request, requested: string, pinned?: stri
   let failure: MediaError | undefined;
   for (const account of permitted) {
     try {
-      requireHttp(model, account);
-      if (
-        Date.parse(String(account.rateLimitedUntil)) > Date.now() ||
-        account.testStatus === "credits_exhausted"
-      )
-        throw upstreamFailure(429);
-      if (
-        account.testStatus === "expired" ||
-        Date.parse(String(account.tokenExpiresAt ?? account.expiresAt)) <= Date.now()
-      )
-        throw upstreamFailure(401);
-      if (["banned", "disabled", "invalid", "error"].includes(String(account.testStatus)))
-        throw upstreamFailure(403);
+      checkAccountStatus(model, account);
       const offers = catalog[String(account.id)];
-      const reason = mediaModelEligibility(
-        model,
-        offers,
-        {
-          syncedModelsAt: account.syncedModelsAt,
-          providerSpecificData: account.providerSpecificData,
-          authType: account.authType,
-          isActive: account.isActive,
-          testStatus: account.testStatus,
-        },
-        version
-      );
-      if (reason === "stale-discovery" || reason === "account-unverified")
-        throw new MediaError(
-          "unverified",
-          "Refresh the selected account's model catalog first.",
-          422
-        );
-      if (reason !== "available") unavailable();
+      checkMediaModel(model, offers, account, version);
       eligible.push({ selected: account, offer: offers?.find((row) => row.id === model) });
     } catch (error) {
       if (!(error instanceof MediaError)) throw error;

@@ -87,14 +87,17 @@ function receiveMedia(probe: Probe, req: IncomingMessage, res: ServerResponse, b
     })
   );
 }
+function probeIdentity(req: IncomingMessage) {
+  const headers = new Headers();
+  for (const [name, values] of Object.entries(req.headersDistinct))
+    for (const value of values ?? []) headers.append(name, value);
+  return mainIdentity(headers);
+}
 function matches(probe: Probe, req: IncomingMessage, bytes: Buffer) {
   const { turn, question, model, selectionId } = probe;
   if (!turn || !probe.sealed) return false;
   const message = main.parse(JSON.parse(bytes.toString("utf8")));
-  const headers = new Headers();
-  for (const [name, values] of Object.entries(req.headersDistinct))
-    for (const value of values ?? []) headers.append(name, value);
-  const identity = mainIdentity(headers);
+  const identity = probeIdentity(req);
   const intent = recognizeMediaTurn(message.messages)?.intent;
   return (
     turn.question === question &&

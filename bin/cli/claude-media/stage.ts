@@ -65,6 +65,21 @@ function requireInvocation(input: unknown, token: string, model: string) {
   return event.data;
 }
 
+function expansionReply(
+  limits: ReturnType<typeof checkLimits>,
+  count: number,
+  selectionId: string
+) {
+  log("INFO", "committed", count);
+  return {
+    systemMessage: limitText(limits),
+    hookSpecificOutput: {
+      hookEventName: "UserPromptExpansion",
+      additionalContext: `[[omni-media:v1 count=${count} selection=${selectionId}]]`,
+    },
+  };
+}
+
 export async function stageTurn(
   input: unknown,
   {
@@ -119,14 +134,7 @@ export async function stageTurn(
     await uploadOriginals(originals, files, selectionId, selection.expiresAt, send);
     signal.throwIfAborted();
     committed = true;
-    log("INFO", "committed", files.length);
-    return {
-      systemMessage: limitText(limits),
-      hookSpecificOutput: {
-        hookEventName: "UserPromptExpansion",
-        additionalContext: `[[omni-media:v1 count=${files.length} selection=${selectionId}]]`,
-      },
-    };
+    return expansionReply(limits, files.length, selectionId);
   } catch (error) {
     if (error instanceof MediaError) throw error;
     throw new MediaError(

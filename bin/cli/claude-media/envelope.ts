@@ -112,13 +112,9 @@ export function recognizeMediaTurn(input: Message[]) {
         } catch (error) {
           // A prior interrupted expansion is never an attachment to a later question.
           // Remove its command and local paths before ordinary text routing.
-          if (!(error instanceof UnboundMedia) || !hasLaterQuestion(input, i)) throw error;
+          if (!isInterruptedHistory(error, input, i)) throw error;
           messages.push({ role: "user", content: "[Earlier media command]" });
-          if (
-            input[i + 1]?.role === "system" &&
-            blocks(input[i + 1]).some((block) => block.includes(hook))
-          )
-            i++;
+          if (hasHookReceipt(input[i + 1])) i++;
           intent = null;
         }
         marked = true;
@@ -132,7 +128,12 @@ export function recognizeMediaTurn(input: Message[]) {
   return { messages, intent };
 }
 
-function hasLaterQuestion(input: Message[], i: number) {
+function hasHookReceipt(message?: Message) {
+  return message?.role === "system" && blocks(message).some((block) => block.includes(hook));
+}
+
+function isInterruptedHistory(error: unknown, input: Message[], i: number) {
+  if (!(error instanceof UnboundMedia)) return false;
   let answered = false;
   for (let j = i + 1; j < input.length; j++) {
     if (input[j]?.role === "assistant") answered = true;

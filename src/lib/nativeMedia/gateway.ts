@@ -60,6 +60,27 @@ function missing(): never {
   );
 }
 
+function checkTurnBinding(
+  entry: Selection,
+  sessionId: string,
+  promptId: string,
+  intent: MediaIntent
+) {
+  if (
+    entry.sessionId !== sessionId ||
+    entry.promptId !== promptId ||
+    entry.questionHash !== sha(intent.question) ||
+    intent.count !== entry.files.length ||
+    entry.phase !== (intent.continuation ? "continuation" : "sealed")
+  )
+    missing();
+  if (
+    intent.continuation &&
+    !isDeepStrictEqual([...(intent.toolIds ?? [])].sort(), [...entry.toolIds].sort())
+  )
+    missing();
+}
+
 export class MediaGateway {
   private readonly entries = new Map<string, Selection>();
   // Keep only a bounded hash of the turn identity after dispatch. Duplicate
@@ -267,19 +288,7 @@ export class MediaGateway {
   async claim(owner: string, request: Request, model: string, intent: MediaIntent) {
     const { sessionId, promptId } = requireMain(request);
     const entry = this.get(owner, intent.selectionId);
-    if (
-      entry.sessionId !== sessionId ||
-      entry.promptId !== promptId ||
-      entry.questionHash !== sha(intent.question) ||
-      intent.count !== entry.files.length ||
-      entry.phase !== (intent.continuation ? "continuation" : "sealed")
-    )
-      missing();
-    if (
-      intent.continuation &&
-      !isDeepStrictEqual([...(intent.toolIds ?? [])].sort(), [...entry.toolIds].sort())
-    )
-      missing();
+    checkTurnBinding(entry, sessionId, promptId, intent);
     entry.phase = "active";
     entry.lifetime.enter("active");
     const release = () => this.release(owner, entry.id);

@@ -119,34 +119,35 @@ export function codexMediaTransport(
     const path = files.deletePath.replace("{id}", id);
     let removed = false;
     try {
-      for (let attempt = 0; attempt < 3; attempt++) {
-        signal.throwIfAborted();
-        let result: Response;
-        try {
-          result = await send(path, {
-            method: "DELETE",
-            signal,
-            redirect: "error",
-            headers: { accept: "application/json" },
-          });
-        } catch (error) {
-          if (attempt === 2 || signal.aborted || error instanceof MediaError) throw error;
-          continue;
-        }
-        await result.body?.cancel().catch(() => undefined);
-        if (result.ok || result.status === 404) {
-          removed = true;
-          return;
-        }
-        if (
-          attempt === 2 ||
-          (result.status < 500 && result.status !== 408 && result.status !== 429)
-        )
-          throw upstreamFailure(result.status);
-      }
+      await removeOwnedFile(send, path, signal);
+      removed = true;
     } finally {
       cleanup?.settle(id, removed);
     }
+  }
+}
+
+async function removeOwnedFile(send: Send, path: string, signal: AbortSignal) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    signal.throwIfAborted();
+    let result: Response;
+    try {
+      result = await send(path, {
+        method: "DELETE",
+        signal,
+        redirect: "error",
+        headers: { accept: "application/json" },
+      });
+    } catch (error) {
+      if (attempt === 2 || signal.aborted || error instanceof MediaError) throw error;
+      continue;
+    }
+    await result.body?.cancel().catch(() => undefined);
+    if (result.ok || result.status === 404) {
+      return;
+    }
+    if (attempt === 2 || (result.status < 500 && result.status !== 408 && result.status !== 429))
+      throw upstreamFailure(result.status);
   }
 }
 
