@@ -3,13 +3,27 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b305",
+    "batchId": "b306",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b305-ad7384a8207a",
-    "candidateSha": "ad7384a8207ad14ddf35e2f30d52d8a0f7f53f01",
-    "baseSha": "9a00b7035317afc51eea6d4d127b18cb1256b639",
-    "treeSha": "d58f78297cc81effd429cf652ccd37dd35924810",
+    "candidateRef": "omni-queue/release-v3.8.56/b306-69746b0d2c1d",
+    "candidateSha": "69746b0d2c1dba32e7ee23242c61ca7610241ae7",
+    "baseSha": "ad7384a8207ad14ddf35e2f30d52d8a0f7f53f01",
+    "treeSha": "4a43fc9591b5c2365dd9e8bc3f8b511f79b91b9c",
     "prs": [
+      {
+        "n": 22810,
+        "head": "112586796f2f09e79ea73cf1a2b2422c1c124be0",
+        "title": "fix(compression): accept the lite step config in the dashboard pipeline schema (KEA-10561)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-13T22:00:21Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-13T22:03:24.852Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "9a00b7035317afc51eea6d4d127b18cb1256b639",
+    "chainPrs": [
       {
         "n": 22801,
         "head": "c395ec7530f22bf6f4842bcc60320faf02b82e5d",
@@ -24,14 +38,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-13T21:48:07Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-13T21:57:12.941Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "ad7384a8207ad14ddf35e2f30d52d8a0f7f53f01",
+      "ref": "omni-queue/release-v3.8.56/b305-ad7384a8207a",
+      "status": "green",
+      "startedAt": "2026-12-13T21:57:12.941Z",
+      "signatures": []
+    },
     {
       "baseSha": "9a00b7035317afc51eea6d4d127b18cb1256b639",
       "ref": "omni-queue/release-v3.8.56/b304-r1-9a00b7035317",
@@ -94,13 +110,6 @@
       "status": "green",
       "startedAt": "2026-12-12T06:52:20.936Z",
       "signatures": []
-    },
-    {
-      "baseSha": "626454ab6d9c06409495cad40e82a3e183193e6d",
-      "ref": "omni-queue/release-v3.8.56/b295-626454ab6d9c",
-      "status": "green",
-      "startedAt": "2026-12-12T06:44:30.255Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -109,39 +118,13 @@
   "counters": {
     "batchSeq": 306,
     "ciRuns": 183,
-    "landedPrs": 331,
-    "landedBatches": 167,
+    "landedPrs": 333,
+    "landedBatches": 168,
     "redBatches": 19,
     "bisections": 3,
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-09T23:00:34.457Z",
-      "type": "landed",
-      "batchId": "b133",
-      "prs": [
-        22570
-      ],
-      "sha": "223f0f50384c08b62274271e84737772d3d4e846",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48426007680"
-    },
-    {
-      "at": "2026-12-10T00:33:42.673Z",
-      "type": "batch-started",
-      "batchId": "b134",
-      "prs": [
-        22569
-      ],
-      "sha": "e3f9f1e4962d205386a9b12662cf55dc34aed764",
-      "detail": "1 PR(s) on 223f0f50384c; window 9",
-      "labeledAt": {
-        "22569": "2026-12-10T00:05:01Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48440719261"
-    },
     {
       "at": "2026-12-10T00:55:53.994Z",
       "type": "checks-green",
@@ -2863,9 +2846,32 @@
       ],
       "sha": "ad7384a8207ad14ddf35e2f30d52d8a0f7f53f01",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49171567275"
+    },
+    {
+      "at": "2026-12-13T22:19:07.497Z",
+      "type": "land-blessed",
+      "batchId": "b305",
+      "prs": [
+        22801,
+        22800
+      ],
+      "sha": "ad7384a8207ad14ddf35e2f30d52d8a0f7f53f01",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49171567275"
+    },
+    {
+      "at": "2026-12-13T22:19:11.017Z",
+      "type": "landed",
+      "batchId": "b305",
+      "prs": [
+        22801,
+        22800
+      ],
+      "sha": "ad7384a8207ad14ddf35e2f30d52d8a0f7f53f01",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49171567275"
     }
   ],
-  "updatedAt": "2026-12-13T22:19:05.422Z",
+  "updatedAt": "2026-12-13T22:19:26.955Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2876,46 +2882,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-13T22:02:59.984Z",
-  "stack": [
-    {
-      "batchId": "b306",
-      "candidateRef": "omni-queue/release-v3.8.56/b306-69746b0d2c1d",
-      "candidateSha": "69746b0d2c1dba32e7ee23242c61ca7610241ae7",
-      "baseSha": "ad7384a8207ad14ddf35e2f30d52d8a0f7f53f01",
-      "compareSha": "9a00b7035317afc51eea6d4d127b18cb1256b639",
-      "treeSha": "4a43fc9591b5c2365dd9e8bc3f8b511f79b91b9c",
-      "prs": [
-        {
-          "n": 22810,
-          "head": "112586796f2f09e79ea73cf1a2b2422c1c124be0",
-          "title": "fix(compression): accept the lite step config in the dashboard pipeline schema (KEA-10561)",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-13T22:00:21Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 22801,
-          "head": "c395ec7530f22bf6f4842bcc60320faf02b82e5d",
-          "title": "fix(cli): keep the data directory when uninstall --full cannot read a client backup",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-13T21:47:02Z"
-        },
-        {
-          "n": 22800,
-          "head": "996c8fec1afe69bfbf52ecc18dddab34fe48849b",
-          "title": "fix(i18n): close the review follow-ups of the wrong-text detector (KEA-10562)",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-13T21:48:07Z"
-        }
-      ],
-      "startedAt": "2026-12-13T22:03:24.852Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-13T22:19:05.422Z"
-  }
+  "lastFullReadAt": "2026-12-13T22:19:22.524Z"
 }
