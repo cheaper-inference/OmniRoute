@@ -166,6 +166,15 @@ const QUOTA_PATTERNS: ReadonlyArray<RegExp> = [
   // Korean: "할당량을 초과했습니다" / "사용 한도를 초과했습니다"
   /할당량을 초과/,
   /사용 한도를 초과/,
+
+  // SenseNova Token Plan: "token plan entitlement exhausted" — the key's prepaid
+  // token plan is spent, so a short rate-limit backoff would walk a combo through
+  // every dead key before failing over (#22816). Kept specific to that phrase so
+  // ordinary per-minute 429s stay `rate_limit`, and kept out of
+  // TERMINAL_QUOTA_PATTERNS: the account itself stays valid, only the plan's
+  // entitlement is spent, so the long quota cooldown (not a terminal state) is the
+  // right reaction.
+  /token plan entitlement exhausted/i,
 ];
 
 /**
