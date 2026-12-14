@@ -13,23 +13,45 @@ const oldTime = "2026-12-05T18:00:00.000Z";
 const resetTime = "2026-12-05T18:01:00.000Z";
 const nextTime = "2026-12-05T18:02:00.000Z";
 
-const polling = vi.hoisted(() => ({
-  apply: (_connections: unknown[], _caches: Record<string, unknown>) => {},
-}));
+type ApplyCaches = (connections: unknown[], caches: Record<string, unknown>) => void;
+
+// Every mounted ProviderLimits runs its own cache polling, so a poll reaches each mounted
+// instance. Recording only the last-rendered instance's callback raced with the 1 s clock
+// re-renders: with two tabs mounted, whichever tab ticked last received the poll, and a poll
+// meant for the second tab could land on the first one after it unmounted.
+const polling = vi.hoisted(() => {
+  const mounted = new Set<{ current: ApplyCaches }>();
+  return {
+    mounted,
+    apply: (connections: unknown[], caches: Record<string, unknown>) => {
+      for (const instance of mounted) instance.current(connections, caches);
+    },
+  };
+});
 
 vi.unmock("next-intl");
 
 vi.mock(
   "@/app/(dashboard)/dashboard/usage/components/ProviderLimits/useCachedQuotaPolling",
-  () => ({
-    useCachedQuotaPolling: (
-      _readConnections: unknown,
-      _readLimits: unknown,
-      apply: typeof polling.apply
-    ) => {
-      polling.apply = apply;
-    },
-  })
+  async () => {
+    const { useEffect, useRef } = await vi.importActual<typeof import("react")>("react");
+    return {
+      useCachedQuotaPolling: (
+        _readConnections: unknown,
+        _readLimits: unknown,
+        apply: ApplyCaches
+      ) => {
+        const latest = useRef(apply);
+        latest.current = apply;
+        useEffect(() => {
+          polling.mounted.add(latest);
+          return () => {
+            polling.mounted.delete(latest);
+          };
+        }, []);
+      },
+    };
+  }
 );
 
 vi.mock("@/app/(dashboard)/dashboard/usage/components/ProviderLimits/QuotaCardGrid", () => ({
@@ -216,10 +238,12 @@ describe("App Server reset-credit quota refresh", () => {
       </NextIntlClientProvider>
     );
     const secondTabCredit = await within(secondTab.container).findByLabelText("Credit count");
+    expect(polling.mounted.size).toBe(2);
     await waitFor(() => expect(secondTabCredit.textContent).toBe("Pending"));
     act(() => polling.apply([connection], { [id]: snapshot(resetTime, 2) }));
     expect(secondTabCredit.textContent).toBe("Pending");
     firstTab.unmount();
+    expect(polling.mounted.size).toBe(1);
     act(() => polling.apply([connection], { [id]: snapshot(nextTime, 0) }));
     expectSnapshot(0, nextTime);
 
