@@ -416,7 +416,8 @@
     "id": "aicodewith",
     "models": [],
     "modelsUrl": "https://api.aicodewith.ai/v1/models",
-    "passthroughModels": true
+    "passthroughModels": true,
+    "testKeyModelsUrl": "https://aicodewith.ai/api/v1/balance"
   },
   "aicoming-top": {
     "alias": "aicoming-top",
@@ -789,12 +790,12 @@
     "alias": "alltokens",
     "authHeader": "bearer",
     "authType": "apikey",
-    "baseUrl": "https://api.alltokens.cc/v1/chat/completions",
+    "baseUrl": "https://alltokens.cc/v1/chat/completions",
     "executor": "default",
     "format": "openai",
     "id": "alltokens",
     "models": [],
-    "modelsUrl": "https://api.alltokens.cc/v1/models",
+    "modelsUrl": "https://alltokens.cc/v1/models",
     "passthroughModels": true
   },
   "amazon-nova": {
@@ -1253,6 +1254,21 @@
     "id": "apimart",
     "models": [],
     "modelsUrl": "https://api.apimart.ai/v1/models",
+    "passthroughModels": true
+  },
+  "apito": {
+    "alias": "apito",
+    "authHeader": "x-api-key",
+    "authType": "apikey",
+    "baseUrl": "https://gw.apito.ai/v1/messages",
+    "executor": "default",
+    "format": "claude",
+    "headers": {
+      "Anthropic-Version": "2023-06-01"
+    },
+    "id": "apito",
+    "models": [],
+    "modelsUrl": "https://gw.apito.ai/v1/models",
     "passthroughModels": true
   },
   "apmix": {
@@ -3538,6 +3554,18 @@
         "toolCalling": false
       }
     ]
+  },
+  "clfaigateway": {
+    "alias": "clfaigateway",
+    "authHeader": "bearer",
+    "authType": "apikey",
+    "baseUrl": "https://api.clfaigateway.dev/v1/chat/completions",
+    "executor": "default",
+    "format": "openai",
+    "id": "clfaigateway",
+    "models": [],
+    "modelsUrl": "https://api.clfaigateway.dev/v1/models",
+    "passthroughModels": true
   },
   "cline": {
     "alias": "cl",
@@ -10504,6 +10532,18 @@
     "modelsUrl": "https://api.daoxe.com/v1/models",
     "passthroughModels": true
   },
+  "darkbloom": {
+    "alias": "darkbloom",
+    "authHeader": "bearer",
+    "authType": "apikey",
+    "baseUrl": "https://api.darkbloom.dev/v1/chat/completions",
+    "executor": "default",
+    "format": "openai",
+    "id": "darkbloom",
+    "models": [],
+    "modelsUrl": "https://api.darkbloom.dev/v1/models",
+    "passthroughModels": true
+  },
   "databricks": {
     "alias": "databricks",
     "authHeader": "bearer",
@@ -13653,6 +13693,18 @@
     "modelsUrl": "https://api.eurouter.ai/v1/models",
     "passthroughModels": true
   },
+  "experiential-labs": {
+    "alias": "experiential-labs",
+    "authHeader": "bearer",
+    "authType": "apikey",
+    "baseUrl": "https://api.experientiallabs.ai/v1/chat/completions",
+    "executor": "default",
+    "format": "openai",
+    "id": "experiential-labs",
+    "models": [],
+    "modelsUrl": "https://api.experientiallabs.ai/v1/models",
+    "passthroughModels": true
+  },
   "factory": {
     "alias": "factory",
     "authHeader": "bearer",
@@ -14277,6 +14329,18 @@
     "modelsUrl": "https://getgoapi.com/v1/models",
     "passthroughModels": true
   },
+  "getnadir": {
+    "alias": "getnadir",
+    "authHeader": "bearer",
+    "authType": "apikey",
+    "baseUrl": "https://api.getnadir.com/v1/chat/completions",
+    "executor": "default",
+    "format": "openai",
+    "id": "getnadir",
+    "models": [],
+    "modelsUrl": "https://api.getnadir.com/v1/models",
+    "passthroughModels": true
+  },
   "ghe-copilot": {
     "alias": "ghe-copilot",
     "authHeader": "bearer",
@@ -14295,7 +14359,7 @@
       "editor-version": "copilot/1.0.91",
       "openai-intent": "conversation-agent",
       "user-agent": "copilot/1.0.91 (win32) term/unknown",
-      "x-client-machine-id": "0ba08c19-87b0-4c6a-a4b6-64b19165c4a9",
+      "x-client-machine-id": "6872d538-585a-4c03-94ef-34b91e8ec9f2",
       "x-github-api-version": "2026-08-01",
       "x-interaction-type": "conversation-user"
     },
@@ -14634,7 +14698,7 @@
       "editor-version": "copilot/1.0.91",
       "openai-intent": "conversation-agent",
       "user-agent": "copilot/1.0.91 (win32) term/unknown",
-      "x-client-machine-id": "0ba08c19-87b0-4c6a-a4b6-64b19165c4a9",
+      "x-client-machine-id": "6872d538-585a-4c03-94ef-34b91e8ec9f2",
       "x-github-api-version": "2026-08-01",
       "x-interaction-type": "conversation-user"
     },
@@ -15850,6 +15914,31 @@
     "modelsUrl": "https://api.gmi-serving.com/v1/models",
     "passthroughModels": true
   },
+  "gonka-broker": {
+    "alias": "gonka-broker",
+    "authHeader": "bearer",
+    "authType": "apikey",
+    "baseUrl": "https://proxy.gonkabroker.com/v1/chat/completions",
+    "executor": "default",
+    "format": "openai",
+    "id": "gonka-broker",
+    "models": [
+      {
+        "id": "MiniMaxAI/MiniMax-M2.7",
+        "name": "MiniMax-M2.7"
+      },
+      {
+        "id": "deepseek-ai/DeepSeek-V4-Flash-0731",
+        "name": "DeepSeek-V4-Flash-0731"
+      },
+      {
+        "id": "zai-org/GLM-5.3-Flash",
+        "name": "GLM-5.3-Flash"
+      }
+    ],
+    "modelsUrl": "https://proxy.gonkabroker.com/v1/models",
+    "passthroughModels": true
+  },
   "gonkarouter": {
     "alias": "gonkarouter",
     "authHeader": "bearer",
@@ -16893,6 +16982,18 @@
     "modelsUrl": "https://freeai.jembatanai.com/v1/models",
     "passthroughModels": true
   },
+  "jiekou": {
+    "alias": "jiekou",
+    "authHeader": "bearer",
+    "authType": "apikey",
+    "baseUrl": "https://api.jiekou.ai/openai/v1/chat/completions",
+    "executor": "default",
+    "format": "openai",
+    "id": "jiekou",
+    "models": [],
+    "modelsUrl": "https://api.jiekou.ai/openai/v1/models",
+    "passthroughModels": true
+  },
   "kenari": {
     "alias": "kenari",
     "authHeader": "bearer",
@@ -17511,6 +17612,24 @@
     "modelsUrl": "https://api.libertai.io/v1/models",
     "passthroughModels": true
   },
+  "lightning-ai": {
+    "alias": "lightning-ai",
+    "authHeader": "bearer",
+    "authType": "apikey",
+    "baseUrl": "https://lightning.ai/api/v1/chat/completions",
+    "executor": "default",
+    "format": "openai",
+    "id": "lightning-ai",
+    "manualRoutingOnly": true,
+    "models": [
+      {
+        "id": "deepseek-v4.1-flash",
+        "name": "DeepSeek V4.1 Flash",
+        "requiresProviderPrefix": true
+      }
+    ],
+    "passthroughModels": true
+  },
   "liquid": {
     "alias": "liquid",
     "authHeader": "bearer",
@@ -17999,6 +18118,18 @@
     "modelsUrl": "https://api.martllm.com/v1/models",
     "passthroughModels": true
   },
+  "matrixorigin": {
+    "alias": "matrixorigin",
+    "authHeader": "bearer",
+    "authType": "apikey",
+    "baseUrl": "https://token.moi.matrixorigin.cn/v1/chat/completions",
+    "executor": "default",
+    "format": "openai",
+    "id": "matrixorigin",
+    "models": [],
+    "modelsUrl": "https://token.moi.matrixorigin.cn/v1/models",
+    "passthroughModels": true
+  },
   "maxai": {
     "alias": "mx",
     "authHeader": "bearer",
@@ -18218,6 +18349,47 @@
     "id": "meldport",
     "models": [],
     "modelsUrl": "https://api.meldport.com/v1/models",
+    "passthroughModels": true
+  },
+  "merkium": {
+    "alias": "merkium",
+    "authHeader": "bearer",
+    "authType": "apikey",
+    "baseUrl": "https://chat.merkium.nl/api/v1/chat/completions",
+    "executor": "default",
+    "format": "openai",
+    "id": "merkium",
+    "models": [
+      {
+        "id": "ganymede-1.1",
+        "name": "Ganymede 1.1"
+      },
+      {
+        "id": "pluto-1.2-flash",
+        "name": "Pluto 1.2 Flash"
+      },
+      {
+        "id": "pluto-1.2-pro",
+        "name": "Pluto 1.2 Pro"
+      },
+      {
+        "id": "ceres-1.0",
+        "name": "Ceres 1.0"
+      },
+      {
+        "id": "ceres-1.0-pro",
+        "name": "Ceres 1.0 Pro"
+      },
+      {
+        "id": "pluto-1.1-flash",
+        "name": "Pluto 1.1 Flash"
+      },
+      {
+        "id": "pluto-1.1-pro",
+        "name": "Pluto 1.1 Pro"
+      }
+    ],
+    "modelsUrl": "https://chat.merkium.nl/api/v1/models",
     "passthroughModels": true
   },
   "meta-llama": {
@@ -18537,6 +18709,18 @@
     "modelsUrl": "https://api.mnnai.ru/v1/models",
     "passthroughModels": true
   },
+  "moark": {
+    "alias": "moark",
+    "authHeader": "bearer",
+    "authType": "apikey",
+    "baseUrl": "https://api.moark.com/v1/chat/completions",
+    "executor": "default",
+    "format": "openai",
+    "id": "moark",
+    "models": [],
+    "modelsUrl": "https://api.moark.com/v1/models",
+    "passthroughModels": true
+  },
   "modal": {
     "alias": "modal",
     "authHeader": "bearer",
@@ -18771,6 +18955,18 @@
         "name": "DeepSeek V4 Flash (Morph)"
       }
     ]
+  },
+  "munito": {
+    "alias": "munito",
+    "authHeader": "bearer",
+    "authType": "apikey",
+    "baseUrl": "https://api.munito.ai/inference/v1/chat/completions",
+    "executor": "default",
+    "format": "openai",
+    "id": "munito",
+    "models": [],
+    "modelsUrl": "https://api.munito.ai/inference/v1/models",
+    "passthroughModels": true
   },
   "muse-code": {
     "alias": "mc",
@@ -21493,6 +21689,18 @@
       }
     ]
   },
+  "pipellm": {
+    "alias": "pipellm",
+    "authHeader": "bearer",
+    "authType": "apikey",
+    "baseUrl": "https://api.pipellm.ai/v1/chat/completions",
+    "executor": "default",
+    "format": "openai",
+    "id": "pipellm",
+    "models": [],
+    "modelsUrl": "https://api.pipellm.ai/v1/models",
+    "passthroughModels": true
+  },
   "plamo": {
     "alias": "plamo",
     "authHeader": "bearer",
@@ -23644,6 +23852,18 @@
     "modelsUrl": "https://tabitoken.com/v1/models",
     "passthroughModels": true
   },
+  "teamorouter": {
+    "alias": "teamorouter",
+    "authHeader": "bearer",
+    "authType": "apikey",
+    "baseUrl": "https://api.teamorouter.com/v1/chat/completions",
+    "executor": "default",
+    "format": "openai",
+    "id": "teamorouter",
+    "models": [],
+    "modelsUrl": "https://api.teamorouter.com/v1/models",
+    "passthroughModels": true
+  },
   "tencent": {
     "alias": "tencent",
     "authHeader": "bearer",
@@ -23929,6 +24149,30 @@
     ],
     "modelsUrl": "https://agent-router.gaib.ai/v1/models"
   },
+  "tokenfactory": {
+    "alias": "tokenfactory",
+    "authHeader": "bearer",
+    "authType": "apikey",
+    "baseUrl": "https://api.tokenfactory.cn/v1/chat/completions",
+    "executor": "default",
+    "format": "openai",
+    "id": "tokenfactory",
+    "models": [],
+    "modelsUrl": "https://api.tokenfactory.cn/v1/models",
+    "passthroughModels": true
+  },
+  "tokenflux": {
+    "alias": "tokenflux",
+    "authHeader": "bearer",
+    "authType": "apikey",
+    "baseUrl": "https://tokenflux.dev/v1/chat/completions",
+    "executor": "default",
+    "format": "openai",
+    "id": "tokenflux",
+    "models": [],
+    "modelsUrl": "https://tokenflux.dev/v1/models",
+    "passthroughModels": true
+  },
   "tokenharbor": {
     "alias": "tokenharbor",
     "authHeader": "bearer",
@@ -23951,6 +24195,18 @@
     "id": "tokenmarket",
     "models": [],
     "modelsUrl": "https://api.tokensmarket.ai/v1/models",
+    "passthroughModels": true
+  },
+  "tokenplus": {
+    "alias": "tokenplus",
+    "authHeader": "bearer",
+    "authType": "apikey",
+    "baseUrl": "https://api.tokenplus.cn/v1/chat/completions",
+    "executor": "default",
+    "format": "openai",
+    "id": "tokenplus",
+    "models": [],
+    "modelsUrl": "https://api.tokenplus.cn/v1/models",
     "passthroughModels": true
   },
   "tokenreply": {
@@ -24765,6 +25021,18 @@
       }
     ]
   },
+  "uncensored-chat": {
+    "alias": "uncensored-chat",
+    "authHeader": "bearer",
+    "authType": "apikey",
+    "baseUrl": "https://uncensored.chat/api/v1/chat/completions",
+    "executor": "default",
+    "format": "openai",
+    "id": "uncensored-chat",
+    "models": [],
+    "modelsUrl": "https://uncensored.chat/api/v1/models",
+    "passthroughModels": true
+  },
   "uncloseai": {
     "alias": "unc",
     "authHeader": "bearer",
@@ -25279,6 +25547,18 @@
         "targetFormat": "claude"
       }
     ]
+  },
+  "vispark-in": {
+    "alias": "vispark-in",
+    "authHeader": "bearer",
+    "authType": "apikey",
+    "baseUrl": "https://api.lab.vispark.in/v1/chat/completions",
+    "executor": "default",
+    "format": "openai",
+    "id": "vispark-in",
+    "models": [],
+    "modelsUrl": "https://api.lab.vispark.in/v1/models",
+    "passthroughModels": true
   },
   "void-ai": {
     "alias": "void-ai",
@@ -26761,6 +27041,18 @@
         "name": "Agnes 1.5 Pro"
       }
     ]
+  },
+  "zerogpu": {
+    "alias": "zerogpu",
+    "authHeader": "bearer",
+    "authType": "apikey",
+    "baseUrl": "https://api.herogpu.com/v1/chat/completions",
+    "executor": "default",
+    "format": "openai",
+    "id": "zerogpu",
+    "models": [],
+    "modelsUrl": "https://api.herogpu.com/v1/models",
+    "passthroughModels": true
   },
   "zerolimitai": {
     "alias": "zerolimitai",

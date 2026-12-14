@@ -13618,6 +13618,20 @@
       "toolCalling": true
     }
   ],
+  "gonka-broker": [
+    {
+      "id": "MiniMaxAI/MiniMax-M2.7",
+      "name": "MiniMax-M2.7"
+    },
+    {
+      "id": "deepseek-ai/DeepSeek-V4-Flash-0731",
+      "name": "DeepSeek-V4-Flash-0731"
+    },
+    {
+      "id": "zai-org/GLM-5.3-Flash",
+      "name": "GLM-5.3-Flash"
+    }
+  ],
   "grokified": [
     {
       "id": "grok-4.6",
@@ -14767,6 +14781,13 @@
       "name": "SDXL"
     }
   ],
+  "lightning-ai": [
+    {
+      "id": "deepseek-v4.1-flash",
+      "name": "DeepSeek V4.1 Flash",
+      "requiresProviderPrefix": true
+    }
+  ],
   "ling": [
     {
       "id": "Ling-2.6-1T",
@@ -15499,6 +15520,36 @@
       "targetFormat": "openai-responses",
       "toolCalling": true,
       "unsupportedParams": ["logprobs", "topLogprobs", "logitBias"]
+    }
+  ],
+  "merkium": [
+    {
+      "id": "ganymede-1.1",
+      "name": "Ganymede 1.1"
+    },
+    {
+      "id": "pluto-1.2-flash",
+      "name": "Pluto 1.2 Flash"
+    },
+    {
+      "id": "pluto-1.2-pro",
+      "name": "Pluto 1.2 Pro"
+    },
+    {
+      "id": "ceres-1.0",
+      "name": "Ceres 1.0"
+    },
+    {
+      "id": "ceres-1.0-pro",
+      "name": "Ceres 1.0 Pro"
+    },
+    {
+      "id": "pluto-1.1-flash",
+      "name": "Pluto 1.1 Flash"
+    },
+    {
+      "id": "pluto-1.1-pro",
+      "name": "Pluto 1.1 Pro"
     }
   ],
   "meta": [

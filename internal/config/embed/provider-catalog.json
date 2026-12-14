@@ -390,6 +390,22 @@
       "textIcon": "AP",
       "website": "https://apimart.ai"
     },
+    "apito": {
+      "alias": "apito",
+      "apiHint": "Create a personal API key in your Apito account.",
+      "color": "#B45309",
+      "freeNote": "The terms (§§2 and 4.4) prohibit packaging the service as an external API relay. The signup offer is promotional credit only.",
+      "hasFree": false,
+      "icon": "router",
+      "id": "apito",
+      "name": "Apito",
+      "passthroughModels": true,
+      "riskNoticeVariant": "unofficial-service",
+      "serviceKinds": ["llm"],
+      "subscriptionRisk": true,
+      "textIcon": "AP",
+      "website": "https://apito.ai/en/"
+    },
     "apmix": {
       "alias": "apmix",
       "apiHint": "Get your API key from the Apmix dashboard (apmix.ai/dashboard).",
@@ -841,6 +857,20 @@
       "textIcon": "CF",
       "website": "https://docs.clarifai.com"
     },
+    "clfaigateway": {
+      "alias": "clfaigateway",
+      "apiHint": "Use https://api.clfaigateway.dev/v1 with a CLF key that has chat scope and a topped-up balance. Requests run on Cloudflare Workers AI, and the terms allow one account per person or organization.",
+      "color": "#C2410C",
+      "freeNote": "Sign-up needs no card, but inference is prepaid and billed per token. No free usage is published (checked 2026-12-13)",
+      "hasFree": false,
+      "icon": "api",
+      "id": "clfaigateway",
+      "name": "CLF AI Gateway",
+      "passthroughModels": true,
+      "serviceKinds": ["llm"],
+      "textIcon": "CL",
+      "website": "https://clfaigateway.dev"
+    },
     "closeai-proxy": {
       "alias": "closeai-proxy",
       "apiHint": "Use an API key from your CloseAI account.",
@@ -1124,6 +1154,20 @@
       "textIcon": "DX",
       "website": "https://daoxe.com"
     },
+    "darkbloom": {
+      "alias": "darkbloom",
+      "apiHint": "Use https://api.darkbloom.dev/v1 with a Darkbloom API key and a funded balance. Prompts run on Macs operated by third parties.",
+      "color": "#6D28D9",
+      "freeNote": "Hosted inference is prepaid, with a $0.50 minimum deposit. No free hosted usage is published (checked 2026-12-13)",
+      "hasFree": false,
+      "icon": "api",
+      "id": "darkbloom",
+      "name": "Darkbloom",
+      "passthroughModels": true,
+      "serviceKinds": ["llm"],
+      "textIcon": "DB",
+      "website": "https://www.darkbloom.ai"
+    },
     "databricks": {
       "alias": "databricks",
       "color": "#F97316",
@@ -1134,6 +1178,28 @@
       "serviceKinds": ["llm"],
       "textIcon": "DB",
       "website": "https://www.databricks.com"
+    },
+    "datalab": {
+      "alias": "datalab",
+      "authHint": "Create an API key in Datalab.",
+      "color": "#0F766E",
+      "freeNote": "One-time credit: $5 with a personal email or $10 with a work email. Add a card for the same amount again. Third-party use requires written permission (section 7).",
+      "freeQuotas": [
+        {
+          "amount": 5,
+          "checkedAt": "2026-12-07",
+          "kind": "ocr",
+          "period": "once",
+          "unit": "usd"
+        }
+      ],
+      "hasFree": true,
+      "icon": "router",
+      "id": "datalab",
+      "name": "Datalab",
+      "serviceKinds": ["ocr"],
+      "textIcon": "DL",
+      "website": "https://www.datalab.to"
     },
     "datarobot": {
       "alias": "datarobot",
@@ -1409,6 +1475,20 @@
       "serviceKinds": ["llm"],
       "textIcon": "EUR",
       "website": "https://eurouter.ai"
+    },
+    "experiential-labs": {
+      "alias": "experiential-labs",
+      "apiHint": "Use https://api.experientiallabs.ai/v1 with an Experiential Labs API key.",
+      "color": "#9D174D",
+      "freeNote": "A $1 card verification unlocks 1M tokens a day on core models. OmniRoute does not count this offer yet. Free-plan prompts may be used for training or licensing (checked 2026-12-13)",
+      "hasFree": false,
+      "icon": "api",
+      "id": "experiential-labs",
+      "name": "Experiential Labs",
+      "passthroughModels": true,
+      "serviceKinds": ["llm"],
+      "textIcon": "XL",
+      "website": "https://www.experientiallabs.ai"
     },
     "factory": {
       "alias": "factory",
@@ -1712,6 +1792,20 @@
       "textIcon": "GO",
       "website": "https://api.getgoapi.com"
     },
+    "getnadir": {
+      "alias": "getnadir",
+      "apiHint": "Use https://api.getnadir.com/v1 with a Nadir API key and add your upstream provider keys in Nadir. Send model auto to let Nadir choose the route.",
+      "color": "#1D4ED8",
+      "freeNote": "The first 50 routing requests each month carry no Nadir fee and need no card. After that, Nadir charges $0.002 per request, and your model provider bills inference (checked 2026-12-13)",
+      "hasFree": false,
+      "icon": "api",
+      "id": "getnadir",
+      "name": "Nadir",
+      "passthroughModels": true,
+      "serviceKinds": ["llm"],
+      "textIcon": "ND",
+      "website": "https://getnadir.com"
+    },
     "gigachat": {
       "alias": "gigachat",
       "color": "#10B981",
@@ -1842,6 +1936,20 @@
       "serviceKinds": ["llm"],
       "textIcon": "GM",
       "website": "https://www.gmicloud.ai/en/models/maas"
+    },
+    "gonka-broker": {
+      "alias": "gonka-broker",
+      "apiHint": "Use https://proxy.gonkabroker.com/v1 with a Gonka Broker API key. The model list at /v1/models is public.",
+      "color": "#047857",
+      "freeNote": "Verify a mobile number by SMS (no VoIP or landline). Each account then gets at least 1M tokens a month across the catalog, with no card (checked 2026-12-13)",
+      "hasFree": true,
+      "icon": "api",
+      "id": "gonka-broker",
+      "name": "Gonka Broker",
+      "passthroughModels": true,
+      "serviceKinds": ["llm"],
+      "textIcon": "GB",
+      "website": "https://gonkabroker.com"
     },
     "gonkarouter": {
       "alias": "gonkarouter",
@@ -2230,6 +2338,20 @@
       "textIcon": "JA",
       "website": "https://jembatanai.com"
     },
+    "jiekou": {
+      "alias": "jiekou",
+      "apiHint": "Use https://api.jiekou.ai/openai/v1 with a JieKou API key. In mainland China, use https://api.highwayapi.ai/openai/v1.",
+      "color": "#B91C1C",
+      "freeNote": "Usage is billed from a prepaid balance. The documented welcome coupon requires a first top-up (checked 2026-12-13)",
+      "hasFree": false,
+      "icon": "api",
+      "id": "jiekou",
+      "name": "JieKou AI",
+      "passthroughModels": true,
+      "serviceKinds": ["llm"],
+      "textIcon": "JK",
+      "website": "https://jiekou.ai"
+    },
     "jina-ai": {
       "alias": "jina",
       "authHint": "Bearer API key for api.jina.ai — embeddings, rerank, classify, segment, and search. Dashboard keys take precedence over JINA_AI_API_KEY. This is not the Reader / r.jina.ai card and does not fetch URLs.",
@@ -2405,6 +2527,21 @@
       "textIcon": "LA",
       "website": "https://libertai.io/"
     },
+    "lightning-ai": {
+      "alias": "lightning-ai",
+      "apiHint": "Add a Lightning AI Model API key and select a Lightning AI model explicitly.",
+      "color": "#6D28D9",
+      "freeNote": "The 5 signup credits are shared across compute, storage, and tokens.",
+      "hasFree": false,
+      "icon": "api",
+      "id": "lightning-ai",
+      "manualSetupOnly": true,
+      "name": "Lightning AI",
+      "passthroughModels": true,
+      "serviceKinds": ["llm"],
+      "textIcon": "LA",
+      "website": "https://lightning.ai/"
+    },
     "liquid": {
       "alias": "liquid",
       "authHint": "Create an API key at console.liquid.ai.",
@@ -2444,6 +2581,28 @@
       "serviceKinds": ["llm"],
       "textIcon": "LG",
       "website": "https://llamagate.ai"
+    },
+    "llamaparse": {
+      "alias": "llamaparse",
+      "authHint": "Create an API key in LlamaCloud.",
+      "color": "#7C3AED",
+      "freeNote": "10,000 free credits per month on the pay-as-you-go plan.",
+      "freeQuotas": [
+        {
+          "amount": 10000,
+          "checkedAt": "2026-12-07",
+          "kind": "ocr",
+          "period": "month",
+          "unit": "credits"
+        }
+      ],
+      "hasFree": true,
+      "icon": "router",
+      "id": "llamaparse",
+      "name": "LlamaParse",
+      "serviceKinds": ["ocr"],
+      "textIcon": "LP",
+      "website": "https://www.llamaindex.ai"
     },
     "llm-kiwi": {
       "alias": "llmkiwi",
@@ -2595,6 +2754,20 @@
       "textIcon": "ML",
       "website": "https://martllm.com"
     },
+    "matrixorigin": {
+      "alias": "matrixorigin",
+      "apiHint": "Use https://token.moi.matrixorigin.cn/v1 with a Genesis access token. The terms forbid resale and sublicensing.",
+      "color": "#047857",
+      "freeNote": "Genesis bills each model in Genesis Credits. First account activation is advertised with 1,000 Credits (about ¥100). Model calls need identity verification, and no expiry is published (checked 2026-12-13)",
+      "hasFree": false,
+      "icon": "api",
+      "id": "matrixorigin",
+      "name": "Genesis (MatrixOrigin)",
+      "passthroughModels": true,
+      "serviceKinds": ["llm"],
+      "textIcon": "GN",
+      "website": "https://matrixorigin.cn/genesis"
+    },
     "meganova-ai": {
       "alias": "meganova-ai",
       "apiHint": "Create a MegaNova API key and use https://api.meganova.ai/v1. Tier 1 chat quotas reset at 00:00 UTC.",
@@ -2624,6 +2797,22 @@
       "subscriptionRisk": true,
       "textIcon": "MP",
       "website": "https://meldport.com"
+    },
+    "merkium": {
+      "alias": "merkium",
+      "apiHint": "Use https://chat.merkium.nl/api/v1 with a key from the Merkium console. GET /api/v1/models needs the key.",
+      "color": "#6D28D9",
+      "freeNote": "Seven documented models are free with no card. Each key allows 30 requests per minute, and no daily cap is published. The service is run by an individual without a registered company (checked 2026-12-13)",
+      "hasFree": true,
+      "icon": "api",
+      "id": "merkium",
+      "name": "Merkium",
+      "passthroughModels": true,
+      "riskNoticeVariant": "unofficial-service",
+      "serviceKinds": ["llm"],
+      "subscriptionRisk": true,
+      "textIcon": "MK",
+      "website": "https://www.merkium.nl"
     },
     "meta-llama": {
       "alias": "meta",
@@ -2722,6 +2911,20 @@
       "textIcon": "MNN",
       "website": "https://mnnai.ru"
     },
+    "moark": {
+      "alias": "moark",
+      "apiHint": "Use https://api.moark.com/v1 with a Moark access token.",
+      "color": "#9A3412",
+      "freeNote": "Models are billed from purchased packages. A trial token gives 100 calls a day on selected models, and real-name verification is required (checked 2026-12-13)",
+      "hasFree": false,
+      "icon": "api",
+      "id": "moark",
+      "name": "Moark",
+      "passthroughModels": true,
+      "serviceKinds": ["llm"],
+      "textIcon": "MO",
+      "website": "https://moark.com"
+    },
     "modal": {
       "alias": "mdl",
       "apiHint": "Modal commonly serves user-hosted OpenAI-compatible apps on /v1. OmniRoute will probe /v1/models and route chat traffic to /v1/chat/completions.",
@@ -2802,6 +3005,20 @@
       "serviceKinds": ["llm"],
       "textIcon": "MP",
       "website": "https://morphllm.com"
+    },
+    "munito": {
+      "alias": "munito",
+      "apiHint": "Use https://api.munito.ai/inference/v1 with a Munito API key. The model list is public.",
+      "color": "#1E40AF",
+      "freeNote": "A verified phone number unlocks daily token limits per chat model on spare capacity. OmniRoute does not count this offer yet. The operator, Munito AI France SAS, was founded in October 2026 (checked 2026-12-13)",
+      "hasFree": false,
+      "icon": "api",
+      "id": "munito",
+      "name": "Munito",
+      "passthroughModels": true,
+      "serviceKinds": ["llm"],
+      "textIcon": "MU",
+      "website": "https://munito.ai"
     },
     "nabh-cloud": {
       "alias": "nabh-cloud",
@@ -3045,6 +3262,28 @@
       "textIcon": "NB",
       "website": "https://nube.sh"
     },
+    "nutrient": {
+      "alias": "nutrient",
+      "authHint": "Get a Data Extraction API key in the Nutrient dashboard.",
+      "color": "#365314",
+      "freeNote": "$5 of usage per month without a card. Enterprise commercial use requires a paid plan or written agreement (section 1.3). Free Processor output has a watermark until you add a wallet with a $25 first payment.",
+      "freeQuotas": [
+        {
+          "amount": 5,
+          "checkedAt": "2026-12-07",
+          "kind": "ocr",
+          "period": "month",
+          "unit": "usd"
+        }
+      ],
+      "hasFree": true,
+      "icon": "router",
+      "id": "nutrient",
+      "name": "Nutrient",
+      "serviceKinds": ["ocr"],
+      "textIcon": "NU",
+      "website": "https://www.nutrient.io"
+    },
     "nvidia": {
       "alias": "nvidia",
       "color": "#76B900",
@@ -3069,6 +3308,28 @@
       "serviceKinds": ["llm"],
       "textIcon": "OCI",
       "website": "https://www.oracle.com/artificial-intelligence/generative-ai"
+    },
+    "ocr-space": {
+      "alias": "ocr-space",
+      "authHint": "Get an API key from OCR.space.",
+      "color": "#2563EB",
+      "freeNote": "25,000 requests per month. Limits: 500 per day per IP, 1 MB per file, and 3 pages per PDF.",
+      "freeQuotas": [
+        {
+          "amount": 25000,
+          "checkedAt": "2026-12-07",
+          "kind": "ocr",
+          "period": "month",
+          "unit": "requests"
+        }
+      ],
+      "hasFree": true,
+      "icon": "router",
+      "id": "ocr-space",
+      "name": "OCR.space",
+      "serviceKinds": ["ocr"],
+      "textIcon": "OS",
+      "website": "https://ocr.space"
     },
     "ofoxai": {
       "alias": "ofoxai",
@@ -3373,6 +3634,20 @@
       "serviceKinds": ["llm"],
       "textIcon": "PN",
       "website": "https://pioneer.ai"
+    },
+    "pipellm": {
+      "alias": "pipellm",
+      "apiHint": "Use https://api.pipellm.ai/v1 with a PipeLLM Relay API key. PipeLLM Code is a separate product with its own endpoint.",
+      "color": "#1E40AF",
+      "freeNote": "Relay charges by model from a prepaid balance. No free Relay allowance is published (checked 2026-12-13)",
+      "hasFree": false,
+      "icon": "api",
+      "id": "pipellm",
+      "name": "PipeLLM",
+      "passthroughModels": true,
+      "serviceKinds": ["llm"],
+      "textIcon": "PL",
+      "website": "https://www.pipellm.ai"
     },
     "plamo": {
       "alias": "plamo",
@@ -4089,6 +4364,22 @@
       "textIcon": "TT",
       "website": "https://tabitoken.com"
     },
+    "teamorouter": {
+      "alias": "teamorouter",
+      "apiHint": "Create an API key in your TeamoRouter account.",
+      "color": "#1D4ED8",
+      "freeNote": "The terms (§4) require prior written consent for resale. Models with \"Free\" in the name are still billed.",
+      "hasFree": false,
+      "icon": "router",
+      "id": "teamorouter",
+      "name": "TeamoRouter",
+      "passthroughModels": true,
+      "riskNoticeVariant": "unofficial-service",
+      "serviceKinds": ["llm"],
+      "subscriptionRisk": true,
+      "textIcon": "TR",
+      "website": "https://teamorouter.com/"
+    },
     "tencent": {
       "alias": "tencent",
       "authHint": "Get API key at console.cloud.tencent.com",
@@ -4200,6 +4491,34 @@
       "textIcon": "TKI",
       "website": "https://agent-router.gaib.ai"
     },
+    "tokenfactory": {
+      "alias": "tokenfactory",
+      "apiHint": "Use https://api.tokenfactory.cn/v1 with a TokenFactory API key. Model prices are listed at GET /v1/public/models.",
+      "color": "#A16207",
+      "freeNote": "Prepaid usage is billed in CNY per model. No free allowance is published (checked 2026-12-13)",
+      "hasFree": false,
+      "icon": "api",
+      "id": "tokenfactory",
+      "name": "TokenFactory",
+      "passthroughModels": true,
+      "serviceKinds": ["llm"],
+      "textIcon": "TF",
+      "website": "https://tokenfactory.cn"
+    },
+    "tokenflux": {
+      "alias": "tokenflux",
+      "apiHint": "Use https://tokenflux.dev/v1 with a key from a group that supports Chat Completions. The terms forbid resale without written permission.",
+      "color": "#155E75",
+      "freeNote": "TokenFlux sells prepaid credits and 30-day plans. No free allowance is published (checked 2026-12-13)",
+      "hasFree": false,
+      "icon": "api",
+      "id": "tokenflux",
+      "name": "TokenFlux",
+      "passthroughModels": true,
+      "serviceKinds": ["llm"],
+      "textIcon": "TX",
+      "website": "https://tokenflux.dev"
+    },
     "tokenharbor": {
       "alias": "tokenharbor",
       "apiHint": "Token Harbor is OpenAI-compatible. Use the tokenharbor provider prefix with the exact model ID from its live /v1/models catalog; API base URL: https://tokenharbor.ai/v1.",
@@ -4227,6 +4546,20 @@
       "serviceKinds": ["llm"],
       "textIcon": "TM",
       "website": "https://www.tokensmarket.ai"
+    },
+    "tokenplus": {
+      "alias": "tokenplus",
+      "apiHint": "Use https://api.tokenplus.cn/v1 with a TokenPlus project API key. Account setup asks for identity verification.",
+      "color": "#6D28D9",
+      "freeNote": "Prepaid usage is billed in CNY. One model is priced at ¥0 for a limited time with no published end date or cap, and first top-ups earn up to 30% bonus credit until 2026-12-31 (checked 2026-12-13)",
+      "hasFree": false,
+      "icon": "api",
+      "id": "tokenplus",
+      "name": "TokenPlus",
+      "passthroughModels": true,
+      "serviceKinds": ["llm"],
+      "textIcon": "TP",
+      "website": "https://www.tokenplus.cn"
     },
     "tokenreply": {
       "alias": "tokenreply",
@@ -4329,6 +4662,20 @@
       "textIcon": "UD",
       "website": "https://udio.com"
     },
+    "uncensored-chat": {
+      "alias": "uncensored-chat",
+      "apiHint": "Create an API key in your ModelsLab Uncensored Chat dashboard.",
+      "color": "#7C3AED",
+      "freeNote": "API keys are available only on paid plans. Resale requires express written permission.",
+      "hasFree": false,
+      "icon": "api",
+      "id": "uncensored-chat",
+      "name": "Uncensored Chat",
+      "passthroughModels": true,
+      "serviceKinds": ["llm"],
+      "textIcon": "UC",
+      "website": "https://uncensored.chat/"
+    },
     "uncloseai": {
       "alias": "unc",
       "authHint": "Use an existing UncloseAI API key. The public beta and new key registration are closed.",
@@ -4384,6 +4731,28 @@
       "serviceKinds": ["llm"],
       "textIcon": "UR",
       "website": "https://unorouter.com"
+    },
+    "unstructured": {
+      "alias": "unstructured",
+      "authHint": "Create an API key in Unstructured Transform.",
+      "color": "#4338CA",
+      "freeNote": "$150 in one-time credit. No card required. Unstructured may use customer data to train its models (section 3.2(a)).",
+      "freeQuotas": [
+        {
+          "amount": 150,
+          "checkedAt": "2026-12-07",
+          "kind": "ocr",
+          "period": "once",
+          "unit": "usd"
+        }
+      ],
+      "hasFree": true,
+      "icon": "router",
+      "id": "unstructured",
+      "name": "Unstructured",
+      "serviceKinds": ["ocr"],
+      "textIcon": "UN",
+      "website": "https://unstructured.io"
     },
     "upstage": {
       "alias": "upstage",
@@ -4465,6 +4834,20 @@
       "serviceKinds": ["llm"],
       "textIcon": "VP",
       "website": "https://cloud.google.com/vertex-ai"
+    },
+    "vispark-in": {
+      "alias": "vispark-in",
+      "apiHint": "Use https://api.lab.vispark.in/v1 with a Vispark Lab API key. Model IDs start with vispark/.",
+      "color": "#A21CAF",
+      "freeNote": "Billed per token. The API publishes its prices at GET /v1/models, and no free API usage is published (checked 2026-12-13)",
+      "hasFree": false,
+      "icon": "api",
+      "id": "vispark-in",
+      "name": "Vispark",
+      "passthroughModels": true,
+      "serviceKinds": ["llm"],
+      "textIcon": "VS",
+      "website": "https://vispark.in"
     },
     "void-ai": {
       "alias": "void-ai",
@@ -4722,6 +5105,20 @@
       "serviceKinds": ["llm"],
       "textIcon": "ZM",
       "website": "https://zenmux.ai"
+    },
+    "zerogpu": {
+      "alias": "zerogpu",
+      "apiHint": "Use https://api.herogpu.com/v1 with a Herogpu API key. The terms restrict resale and managed-service use.",
+      "color": "#A16207",
+      "freeNote": "Pay as you go from a prepaid balance. No free API usage is published (checked 2026-12-13)",
+      "hasFree": false,
+      "icon": "api",
+      "id": "zerogpu",
+      "name": "Herogpu (formerly ZeroGPU)",
+      "passthroughModels": true,
+      "serviceKinds": ["llm"],
+      "textIcon": "HG",
+      "website": "https://herogpu.com"
     },
     "zerolimitai": {
       "alias": "zerolimitai",
