@@ -1698,6 +1698,29 @@
       "stream": "https://claude.ai/api/organizations"
     }
   },
+  "clfaigateway": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.clfaigateway.dev/v1/chat/completions",
+      "stream": "https://api.clfaigateway.dev/v1/chat/completions"
+    }
+  },
   "cline": {
     "format": "openai",
     "headers": {
@@ -2529,6 +2552,29 @@
     "url": {
       "nonStream": "https://api.daoxe.com/v1/chat/completions",
       "stream": "https://api.daoxe.com/v1/chat/completions"
+    }
+  },
+  "darkbloom": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.darkbloom.dev/v1/chat/completions",
+      "stream": "https://api.darkbloom.dev/v1/chat/completions"
     }
   },
   "databricks": {
@@ -3564,6 +3610,29 @@
     "url": {
       "nonStream": "https://getgoapi.com/v1/chat/completions",
       "stream": "https://getgoapi.com/v1/chat/completions"
+    }
+  },
+  "getnadir": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.getnadir.com/v1/chat/completions",
+      "stream": "https://api.getnadir.com/v1/chat/completions"
     }
   },
   "ghe-copilot": {
@@ -8985,6 +9054,29 @@
       "stream": "https://us-central1-aiplatform.googleapis.com/v1/projects"
     }
   },
+  "vispark-in": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.lab.vispark.in/v1/chat/completions",
+      "stream": "https://api.lab.vispark.in/v1/chat/completions"
+    }
+  },
   "void-ai": {
     "format": "openai",
     "headers": {
@@ -9594,6 +9686,29 @@
     "url": {
       "nonStream": "https://zenmux.ai/api/anthropic/v1/messages",
       "stream": "https://zenmux.ai/api/anthropic/v1/messages"
+    }
+  },
+  "zerogpu": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.herogpu.com/v1/chat/completions",
+      "stream": "https://api.herogpu.com/v1/chat/completions"
     }
   },
   "zerolimitai": {

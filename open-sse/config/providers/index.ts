@@ -61,6 +61,11 @@ import { parasailProvider } from "./registry/parasail/index.ts";
 import { prismInferenceProvider } from "./registry/prisminference/index.ts";
 import { openInferProvider } from "./registry/openinfer/index.ts";
 import { scxProvider } from "./registry/scx/index.ts";
+import { getNadirProvider } from "./registry/getnadir/index.ts";
+import { visparkInProvider } from "./registry/vispark-in/index.ts";
+import { zeroGpuProvider } from "./registry/zerogpu/index.ts";
+import { darkbloomProvider } from "./registry/darkbloom/index.ts";
+import { clfAiGatewayProvider } from "./registry/clfaigateway/index.ts";
 import { crazyrouterProvider } from "./registry/crazyrouter/index.ts";
 import { dreampromptingProvider } from "./registry/dreamprompting/index.ts";
 import { rewindProvider } from "./registry/rewind/index.ts";
@@ -692,6 +697,11 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   prisminference: prismInferenceProvider,
   openinfer: openInferProvider,
   scx: scxProvider,
+  getnadir: getNadirProvider,
+  "vispark-in": visparkInProvider,
+  zerogpu: zeroGpuProvider,
+  darkbloom: darkbloomProvider,
+  clfaigateway: clfAiGatewayProvider,
   crazyrouter: crazyrouterProvider,
   dreamprompting: dreampromptingProvider,
   rewind: rewindProvider,

@@ -170,6 +170,8 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "therouter",
   "hostinger",
   "inferenceapis",
+  "getnadir",
+  "clfaigateway",
   "crazyrouter",
   "dreamprompting",
   "rewind",
