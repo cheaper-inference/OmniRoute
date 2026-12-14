@@ -126,25 +126,25 @@ Cursor, Cline, and compatible MCP client setup.
 | `omniroute_web_search`          | `execute:search`      | Web search through the configured search providers. Not X/Twitter.                                                             |
 | `omniroute_x_search`            | `execute:search`      | Search X through xAI/SuperGrok, or choose `xquik-search` for Xquik API results. Requires credentials for the selected backend. |
 | `omniroute_web_fetch`           | `execute:search`      | Fetch web content through the configured fetch providers                                                                       |
-| `omniroute_generate_image`      | `generate:images`     | Generate image(s) through `/v1/images/generations`; returns MCP `image` content blocks (base64)                                |
-| `omniroute_edit_image`          | `generate:images`     | Edit/compose image(s) (data URLs or http(s) URLs) through `/v1/images/edits`; returns MCP `image` blocks                       |
-| `omniroute_list_image_models`   | `read:models`         | List image-capable models (`capability=image`) to choose a `model` for the two tools above                                     |
 
-## Advanced Tools (11) — Phase 2
+## Advanced Tools (14) — Phase 2
 
-| Tool                               | Scopes                               | Description                                                                               |
-| :--------------------------------- | :----------------------------------- | :---------------------------------------------------------------------------------------- |
-| `omniroute_simulate_route`         | `read:health`, `read:combos`         | Dry-run routing simulation with fallback tree                                             |
-| `omniroute_set_budget_guard`       | `write:budget`                       | Session budget with degrade/block/alert action                                            |
-| `omniroute_set_routing_strategy`   | `write:combos`                       | Update combo strategy at runtime (priority/weighted/auto/etc.)                            |
-| `omniroute_set_resilience_profile` | `write:resilience`                   | Apply `aggressive` / `balanced` / `conservative` resilience preset                        |
-| `omniroute_test_combo`             | `execute:completions`, `read:combos` | Live test of every provider in a combo using a real upstream call                         |
-| `omniroute_get_provider_metrics`   | `read:health`                        | Per-provider metrics with p50/p95/p99 latency and circuit breaker state                   |
-| `omniroute_best_combo_for_task`    | `read:combos`, `read:health`         | Recommend combo by task type with budget/latency constraints                              |
-| `omniroute_explain_route`          | `read:health`, `read:usage`          | Explain why a request was routed to a provider (scoring factors + fallbacks)              |
-| `omniroute_get_session_snapshot`   | `read:usage`                         | Full session snapshot: cost, tokens, top models/providers, errors, budget guard           |
-| `omniroute_db_health_check`        | `read:health`, `write:resilience`    | Diagnose (and optionally auto-repair) database drift like broken combo refs / orphan rows |
-| `omniroute_sync_pricing`           | `pricing:write`                      | Sync pricing data from external sources (LiteLLM); supports `dryRun`                      |
+| Tool                               | Scopes                               | Description                                                                                              |
+| :--------------------------------- | :----------------------------------- | :------------------------------------------------------------------------------------------------------- |
+| `omniroute_simulate_route`         | `read:health`, `read:combos`         | Dry-run routing simulation with fallback tree                                                            |
+| `omniroute_set_budget_guard`       | `write:budget`                       | Session budget with degrade/block/alert action                                                           |
+| `omniroute_set_routing_strategy`   | `write:combos`                       | Update combo strategy at runtime (priority/weighted/auto/etc.)                                           |
+| `omniroute_set_resilience_profile` | `write:resilience`                   | Apply `aggressive` / `balanced` / `conservative` resilience preset                                       |
+| `omniroute_test_combo`             | `execute:completions`, `read:combos` | Live test of every provider in a combo using a real upstream call                                        |
+| `omniroute_get_provider_metrics`   | `read:health`                        | Per-provider metrics with p50/p95/p99 latency and circuit breaker state                                  |
+| `omniroute_best_combo_for_task`    | `read:combos`, `read:health`         | Recommend combo by task type with budget/latency constraints                                             |
+| `omniroute_explain_route`          | `read:health`, `read:usage`          | Explain why a request was routed to a provider (scoring factors + fallbacks)                             |
+| `omniroute_get_session_snapshot`   | `read:usage`                         | Full session snapshot: cost, tokens, top models/providers, errors, budget guard                          |
+| `omniroute_db_health_check`        | `read:health`, `write:resilience`    | Diagnose (and optionally auto-repair) database drift like broken combo refs / orphan rows                |
+| `omniroute_sync_pricing`           | `pricing:write`                      | Sync pricing data from external sources (LiteLLM); supports `dryRun`                                     |
+| `omniroute_generate_image`         | `generate:images`                    | Generate image(s) through `/v1/images/generations`; returns MCP `image` content blocks (base64)          |
+| `omniroute_edit_image`             | `generate:images`                    | Edit/compose image(s) (data URLs or http(s) URLs) through `/v1/images/edits`; returns MCP `image` blocks |
+| `omniroute_list_image_models`      | `read:models`                        | List image-capable models (`capability=image`) to choose a `model` for the two tools above               |
 
 ## Cache Tools (2)
 

@@ -15,6 +15,7 @@ import {
   imageResponseToContent,
   sniffImageMime,
 } from "../../open-sse/mcp-server/tools/imageTools.ts";
+import { setPinnedFetchTestOverride } from "../../open-sse/utils/remoteMediaFetch.ts";
 import {
   evaluateToolScopes,
   shouldForceScopeEnforcement,
@@ -113,21 +114,49 @@ test("handleGenerateImage / handleEditImage hit the images endpoints and return 
 test("handleGenerateImage inlines a hosted url as a base64 image block", async () => {
   const realFetch = globalThis.fetch;
   const png = Buffer.from(PNG_B64, "base64");
-  globalThis.fetch = (async (url: string | URL | Request) => {
-    if (String(url) === "https://cdn.test/a.png") {
-      return new Response(png, { status: 200, headers: { "content-type": "image/png" } });
-    }
-    return new Response(JSON.stringify({ data: [{ url: "https://cdn.test/a.png" }] }), {
+  globalThis.fetch = (async () =>
+    new Response(JSON.stringify({ data: [{ url: "https://93.184.216.34/a.png" }] }), {
       status: 200,
       headers: { "content-type": "application/json" },
-    });
-  }) as typeof fetch;
+    })) as typeof fetch;
+  // The guarded downloader pins DNS; route its hop to a fake CDN instead of the network.
+  setPinnedFetchTestOverride(
+    (async () =>
+      new Response(png, { status: 200, headers: { "content-type": "image/png" } })) as typeof fetch
+  );
   try {
     const res = await handleGenerateImage({ prompt: "x", model: "openai/dall-e-3", n: 1 });
     assert.equal(res.isError, undefined);
     const img = res.content.find((c) => c.type === "image") as { data: string } | undefined;
     assert.equal(img?.data, PNG_B64);
   } finally {
+    setPinnedFetchTestOverride(undefined);
+    globalThis.fetch = realFetch;
+  }
+});
+
+test("handleGenerateImage never downloads a private-network url (SSRF guard)", async () => {
+  const realFetch = globalThis.fetch;
+  let downloads = 0;
+  globalThis.fetch = (async () =>
+    new Response(JSON.stringify({ data: [{ url: "https://127.0.0.1/secret.png" }] }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    })) as typeof fetch;
+  setPinnedFetchTestOverride((async () => {
+    downloads += 1;
+    return new Response(Buffer.from(PNG_B64, "base64"), { status: 200 });
+  }) as typeof fetch);
+  try {
+    const res = await handleGenerateImage({ prompt: "x", model: "openai/dall-e-3", n: 1 });
+    assert.equal(downloads, 0);
+    assert.equal(
+      res.content.some((c) => c.type === "image"),
+      false
+    );
+    assert.match((res.content[0] as { text: string }).text, /url: https:\/\/127\.0\.0\.1/);
+  } finally {
+    setPinnedFetchTestOverride(undefined);
     globalThis.fetch = realFetch;
   }
 });

@@ -11,6 +11,7 @@
 import { logToolCall } from "../audit.ts";
 import { toSafeMcpErrorMessage } from "../errorMessage.ts";
 import { omniRouteFetch } from "../internalFetch.ts";
+import { fetchUntrustedRemoteImage } from "../../utils/remoteMediaFetch.ts";
 
 /** Image generation can take minutes on some providers; the default hop timeout is too short. */
 const IMAGE_TIMEOUT_MS = 180_000;
@@ -117,13 +118,14 @@ export async function inlineRemoteImages(result: unknown): Promise<unknown> {
         return raw;
       }
       try {
-        const res = await fetch(item.url, { signal: AbortSignal.timeout(INLINE_FETCH_TIMEOUT_MS) });
-        if (!res.ok) return raw;
-        const declared = Number(res.headers.get("content-length") || 0);
-        if (declared > MAX_INLINE_IMAGE_BYTES) return raw;
-        const buf = Buffer.from(await res.arrayBuffer());
-        if (buf.length === 0 || buf.length > MAX_INLINE_IMAGE_BYTES) return raw;
-        return { ...item, b64_json: buf.toString("base64"), url: undefined };
+        // Destination guard (public hosts only, DNS-pinned) and a hard byte cap while reading.
+        const remote = await fetchUntrustedRemoteImage(item.url, {
+          enforceHttps: true,
+          maxBytes: MAX_INLINE_IMAGE_BYTES,
+          timeoutMs: INLINE_FETCH_TIMEOUT_MS,
+        });
+        if (remote.buffer.length === 0) return raw;
+        return { ...item, b64_json: remote.buffer.toString("base64"), url: undefined };
       } catch {
         return raw;
       }
@@ -147,17 +149,19 @@ async function runImageTool(
       signal: AbortSignal.timeout(IMAGE_TIMEOUT_MS),
     });
     const content = imageResponseToContent(await inlineRemoteImages(result), model);
+    const hasImage = content.some((c) => c.type === "image");
+    const hasUrl = content.some((c) => c.type === "text" && c.text.includes("url:"));
+    const ok = hasImage || hasUrl;
     // Audit the shape, never the (potentially multi-MB) base64 payload.
     await logToolCall(
       toolName,
       args,
       { images: content.filter((c) => c.type === "image").length },
       Date.now() - start,
-      true
+      ok,
+      ok ? undefined : "upstream returned no image data"
     );
-    const hasImage = content.some((c) => c.type === "image");
-    const hasUrl = content.some((c) => c.type === "text" && c.text.includes("url:"));
-    if (!hasImage && !hasUrl) {
+    if (!ok) {
       return {
         content: [{ type: "text" as const, text: "Error: upstream returned no image data" }],
         isError: true,
