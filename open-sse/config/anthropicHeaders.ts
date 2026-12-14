@@ -387,10 +387,10 @@ export const FORWARDABLE_CLIENT_BETAS = Object.freeze([
   "fast-mode-2026-02-01",
   "tool-provenance-2026-10-26",
   // Body fields that only travel with their beta (Vercel AI SDK anthropic 4.0.63/4.0.98/4.0.111:
-  // on-demand compaction, mid-conversation tool changes and system clear, task budgets). The field
-  // passes through; without its beta upstream 400s. Forwarded only when the client sent the beta.
+  // on-demand compaction, mid-conversation system clear, task budgets). The field passes through;
+  // without its beta upstream 400s. Forwarded only when the client sent the beta. The
+  // mid-conversation tool-changes beta is not here: it is official-endpoint only (see above).
   "compact-2026-09-04",
-  "mid-conversation-tool-changes-2026-07-01",
   "mid-conversation-system-clear-at-2026-08-21",
   "task-budgets-2026-03-13",
 ]);

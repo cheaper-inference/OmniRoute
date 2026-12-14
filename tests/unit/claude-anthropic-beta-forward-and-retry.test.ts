@@ -24,7 +24,6 @@ const { FORWARDABLE_CLIENT_BETAS, mergeClientAnthropicBeta } =
 
 const NEW_BETAS = [
   "compact-2026-09-04",
-  "mid-conversation-tool-changes-2026-07-01",
   "mid-conversation-system-clear-at-2026-08-21",
   "task-budgets-2026-03-13",
 ];
@@ -125,7 +124,7 @@ async function send({ connectionId, clientBeta, body, replies = [okReply] }) {
 
 const betaTokens = (call) => (call.headers.get("anthropic-beta") ?? "").split(",").filter(Boolean);
 
-test("the four betas are on the forwardable client allowlist", () => {
+test("the three betas are on the forwardable client allowlist", () => {
   for (const beta of NEW_BETAS) assert.ok(FORWARDABLE_CLIENT_BETAS.includes(beta), beta);
 });
 
