@@ -2,7 +2,48 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b310",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b310-bf120ca0a573",
+    "candidateSha": "bf120ca0a57374dc5220f693889cfc6e3ae8df0c",
+    "baseSha": "2df793d4794b558d2c16522b0f1438b8b3cbf213",
+    "treeSha": "b1fa3da805e5e5275772511666fd8ee48993e3b2",
+    "prs": [
+      {
+        "n": 22794,
+        "head": "2e1798ebad23ab6e274cda8eaa7f646426adb100",
+        "title": "feat(providers): add five OpenAI-compatible providers to the registry (plan 05 W20)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-14T01:44:21Z"
+      },
+      {
+        "n": 22116,
+        "head": "ae0dfa6541ebc2b681cda65d439512b662611f3e",
+        "title": "fix(claude): keep inline tool definitions and their beta together",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-14T01:45:05Z"
+      },
+      {
+        "n": 22125,
+        "head": "5f2894f30b9c72ddc98bd66d46a8ba5a65371d40",
+        "title": "fix(codex): use the shared context window for GPT-6.2",
+        "author": "bufftop25",
+        "labeledAt": "2026-12-14T01:45:50Z"
+      },
+      {
+        "n": 22238,
+        "head": "0388486ed87464770bb57b0d9daa7ed16761fd95",
+        "title": "fix(chatgpt-web): return 502 for a local bridge failure, not a client 400",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-14T01:46:40Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-14T01:47:35.994Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "2df793d4794b558d2c16522b0f1438b8b3cbf213",
@@ -79,8 +120,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 309,
-    "ciRuns": 186,
+    "batchSeq": 310,
+    "ciRuns": 187,
     "landedPrs": 339,
     "landedBatches": 172,
     "redBatches": 19,
@@ -88,17 +129,6 @@
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-10T08:09:41.018Z",
-      "type": "land-blessed",
-      "batchId": "b137",
-      "prs": [
-        22547
-      ],
-      "sha": "162ccad614d4ab3a8bd5b680672867cec3e7ef65",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48501918031"
-    },
     {
       "at": "2026-12-10T08:09:44.802Z",
       "type": "landed",
@@ -2804,9 +2834,31 @@
       ],
       "sha": "2df793d4794b558d2c16522b0f1438b8b3cbf213",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49187902253"
+    },
+    {
+      "at": "2026-12-14T01:47:39.501Z",
+      "type": "batch-started",
+      "batchId": "b310",
+      "prs": [
+        22794,
+        22116,
+        22125,
+        22238
+      ],
+      "sha": "bf120ca0a57374dc5220f693889cfc6e3ae8df0c",
+      "detail": "4 PR(s) on 2df793d4794b; window 9",
+      "labeledAt": {
+        "22116": "2026-12-14T01:45:05Z",
+        "22125": "2026-12-14T01:45:50Z",
+        "22238": "2026-12-14T01:46:40Z",
+        "22794": "2026-12-14T01:44:21Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49193943929"
     }
   ],
-  "updatedAt": "2026-12-14T00:53:31.667Z",
+  "updatedAt": "2026-12-14T01:47:40.945Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
