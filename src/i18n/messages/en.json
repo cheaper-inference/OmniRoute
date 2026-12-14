@@ -15967,6 +15967,22 @@
         "label": "Responses: Fail Turns That End With an Abort Finish Reason",
         "description": "End a Responses stream with response.failed (502 upstream_aborted) when the upstream turn ends with an abort finish reason such as Gemini FINISH_REASON_UNSPECIFIED or OTHER, instead of response.completed with partial text (#22154). A client may retry those turns. Off by default: such turns still end as completed, as before."
       },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex App Server reset releases cooldown",
+        "description": "Let a confirmed Codex App Server reset-credit redemption clear the connection's local Codex quota cooldown and its quota-family model lock early, once a fresh reading from the same daemon and account says ordinary usage is allowed again. Off: the usage display and the redemption still work, and the cooldown expires on its own."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Gemini Web strict tool binding",
+        "description": "Accept a Gemini Web tool call only as a tool envelope on its own line, outside code blocks, carrying the current turn's binding, naming a requested tool, and with arguments that pass the tool's declared JSON Schema. Anything else is returned as plain text. Off: the previous tool-call parser is used. The call id and text fixes apply either way."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: Fail Replies Cut Before the Final Frame",
+        "description": "Treat a SYNTX reply that ends before its usage_final or [DONE] frame as a failed upstream read: a non-stream request answers 502 and a stream request errors, so a dropped connection can be retried or fall to the next combo target (#22162). Off by default: a cut reply is returned as a finished answer, as before."
+      },
+      "TERMINAL_REASONING_RECOVERY_ENABLED": {
+        "label": "Terminal Reasoning Summary Recovery",
+        "description": "Stream reasoning summaries that first appear in the terminal response.completed snapshot of an OpenAI Responses stream, and on Claude-format clients hold reasoning that arrives while tool calls are open until those tool blocks close. Off by default: reasoning seen only in response.completed is not streamed, and Claude clients get thinking deltas as they arrive."
+      },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Inline Reasoning Replay",
         "description": "For codebuddy-cn thinking models (the DeepSeek-V4 / Kimi-K2 families that need reasoning replay), inline each replayed assistant reasoning_content as a visible '<thought>' block at the front of the message content, so it survives a gateway that drops the reasoning_content field (#13632). Off by default: codebuddy-cn requests are sent unchanged; the reasoning_content field itself is always kept."

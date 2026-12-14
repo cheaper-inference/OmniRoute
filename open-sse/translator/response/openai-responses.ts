@@ -1248,6 +1248,99 @@ function asFunctionCallItem(item) {
   return { ...item, type: "function_call", arguments: JSON.stringify({ input }) };
 }
 
+function consumeAnonymousReasoningSnapshot(state, text: string): boolean {
+  const snapshots: Map<string, number> | undefined = state.anonymousReasoningSnapshots;
+  const count = snapshots?.get(text) ?? 0;
+  if (count === 0) return false;
+  if (count === 1) snapshots.delete(text);
+  else snapshots.set(text, count - 1);
+  return true;
+}
+
+function recordAnonymousReasoningSnapshot(state, text: string) {
+  // Each unidentified item-done event is its own item. Match one occurrence at
+  // completion so identical text can still belong to two different items.
+  const snapshots: Map<string, number> = (state.anonymousReasoningSnapshots ??= new Map());
+  const count = snapshots.get(text) ?? 0;
+  if (count > 0 || chargeRetained(state, text.length, { optional: true })) {
+    snapshots.set(text, count + 1);
+  } else {
+    state.anonymousReasoningUntracked = true;
+  }
+}
+
+function synthesizeResponsesReasoningSnapshot(
+  state,
+  item: unknown,
+  outputIndex: unknown,
+  { replayableReasoning, fromCompleted }: { replayableReasoning?: string; fromCompleted?: boolean }
+) {
+  if (!item || typeof item !== "object" || !("type" in item) || item.type !== "reasoning") {
+    return null;
+  }
+
+  const itemId = "id" in item && item.id != null ? String(item.id) : "";
+  const emittedIds = state.reasoningItemsWithDelta;
+  const emittedIndexes = state.reasoningOutputIndexesWithDelta;
+  if (
+    (itemId && emittedIds?.has(itemId)) ||
+    (typeof outputIndex === "number" && emittedIndexes?.has(outputIndex))
+  ) {
+    return reconcileStreamedReasoningItem(state, item, itemId, outputIndex, replayableReasoning);
+  }
+
+  const text = replayableReasoning || getVisibleResponsesReasoningSummaryText(item);
+  return recoverUnseenReasoningSnapshot(state, itemId, outputIndex, text, fromCompleted);
+}
+
+// The item already streamed under a known identity.
+function reconcileStreamedReasoningItem(
+  state,
+  item: unknown,
+  itemId: string,
+  outputIndex: unknown,
+  replayableReasoning?: string
+) {
+  // Learn the other identity now in case a later snapshot rotates or omits one.
+  markResponsesReasoningIdentity(state, itemId, outputIndex);
+  // An anonymous run that ended at this item's first named delta may be its prefix; claim
+  // it so another item does not. A run that started after that belongs to a later item.
+  const text = replayableReasoning || getVisibleResponsesReasoningSummaryText(item);
+  if (text && anonymousRunStartedItem(state, itemId, outputIndex)) {
+    consumeAnonymousReasoningRun(state, text);
+  }
+  return null;
+}
+
+// Untracked anonymous text cannot be matched, so an anonymous snapshot, or any terminal
+// snapshot, may repeat text the client already has.
+function mayRepeatUntrackedReasoning(state, identified: boolean, fromCompleted?: boolean) {
+  return state.anonymousReasoningUntracked === true && (fromCompleted || !identified);
+}
+
+function recoverUnseenReasoningSnapshot(
+  state,
+  itemId: string,
+  outputIndex: unknown,
+  text: string,
+  fromCompleted?: boolean
+) {
+  if (!text || isInternalReasoningPlaceholder(text)) return null;
+  if (fromCompleted && consumeAnonymousReasoningSnapshot(state, text)) {
+    markResponsesReasoningIdentity(state, itemId, outputIndex);
+    return null;
+  }
+
+  // Without an ID or index, only claim an item whose text matches the streamed
+  // prefix. Consume it once without suppressing other items in the same turn.
+  const alreadyStreamed = consumeAnonymousReasoningRun(state, text);
+  const identified = Boolean(itemId) || typeof outputIndex === "number";
+  if (identified) markResponsesReasoningIdentity(state, itemId, outputIndex);
+  if (mayRepeatUntrackedReasoning(state, identified, fromCompleted)) return null;
+  if (!identified) recordAnonymousReasoningSnapshot(state, text);
+  return alreadyStreamed ? null : buildResponsesReasoningDeltaChunk(state, text);
+}
+
 /**
  * Translate OpenAI Responses API chunk to OpenAI Chat Completions format
  * This is for when Codex returns data and we need to send it to an OpenAI-compatible client
