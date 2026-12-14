@@ -12,6 +12,7 @@ import { cliModelConfigSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { resolveApiKey } from "@/shared/services/apiKeyResolver";
 import { readJsoncConfig } from "../_lib/jsoncConfig";
+import { writeOwnerOnlyFile } from "@/lib/cli-helper/writeOwnerOnlyFile";
 import {
   configClobberRefusalResponse,
   parseJsoncObject,
@@ -169,7 +170,7 @@ export async function POST(request) {
       model: model,
     };
 
-    await fs.writeFile(AUTH_PATH, JSON.stringify(auth, null, 2));
+    await writeOwnerOnlyFile(AUTH_PATH, JSON.stringify(auth, null, 2));
 
     // Also try to update VS Code extension settings if available
     try {
@@ -249,7 +250,7 @@ export async function DELETE(request: Request) {
     delete auth["openai-compatible"];
     delete auth["omniroute"];
 
-    await fs.writeFile(AUTH_PATH, JSON.stringify(auth, null, 2));
+    await writeOwnerOnlyFile(AUTH_PATH, JSON.stringify(auth, null, 2));
 
     // Also clean up VS Code extension settings
     try {

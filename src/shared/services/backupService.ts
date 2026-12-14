@@ -30,7 +30,7 @@ function getToolBackupDir(toolId: string) {
  */
 async function ensureBackupDir(toolId: string) {
   const dir = getToolBackupDir(toolId);
-  await fs.mkdir(dir, { recursive: true });
+  await fs.mkdir(dir, { recursive: true, mode: 0o700 });
   return dir;
 }
 

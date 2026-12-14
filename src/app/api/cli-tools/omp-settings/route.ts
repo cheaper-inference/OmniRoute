@@ -12,6 +12,7 @@ import { ompSettingsSchema } from "@/shared/validation/schemas/cli";
 import { getOmpCredentials, saveOmpCredentials, deleteOmpCredentials } from "@/lib/db/omp";
 import { requireCliToolsAuth } from "@/lib/api/requireCliToolsAuth";
 import { createBackup } from "@/shared/services/backupService";
+import { writeOwnerOnlyFile } from "@/lib/cli-helper/writeOwnerOnlyFile";
 import { OMP_ROLE_IDS, type OmpRoleId } from "@/shared/constants/ompRoles";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import {
@@ -102,7 +103,7 @@ const readForStatus = async (read: () => Promise<YamlMap>): Promise<YamlMap> => 
 
 const writeYml = async (filePath: string, data: YamlMap) => {
   await createBackup(BACKUP_TOOL_ID, filePath);
-  await fs.writeFile(filePath, yamlDump(data, { lineWidth: -1 }), "utf-8");
+  await writeOwnerOnlyFile(filePath, yamlDump(data, { lineWidth: -1 }));
 };
 
 const routerModelId = (value: unknown): string | null =>
