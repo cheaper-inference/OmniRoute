@@ -70,42 +70,56 @@ export default function FreePoolTab() {
     setPage(1);
   };
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const params = new URLSearchParams();
-      const enabledSources = ALL_SOURCE_IDS.filter((s) => !disabledSources.has(s));
-      if (enabledSources.length < ALL_SOURCE_IDS.length) {
-        params.set("sources", enabledSources.join(","));
-      }
-      if (filterProtocol) params.set("protocol", filterProtocol);
-      if (filterCountry) params.set("country", filterCountry);
-      if (minQuality) params.set("minQuality", minQuality);
-      params.set("limit", String(PER_PAGE));
-      params.set("offset", String((page - 1) * PER_PAGE));
+  const [revision, setRevision] = useState(0);
+  const refresh = () => setRevision((value) => value + 1);
 
-      const [proxiesRes, statsRes] = await Promise.all([
-        fetch(`/api/settings/free-proxies?${params.toString()}`),
-        fetch("/api/settings/free-proxies/stats"),
-      ]);
-      if (proxiesRes.ok) {
-        const body = await proxiesRes.json();
-        const payload = body?.data ?? body;
-        setProxies(payload.proxies ?? payload.items ?? []);
-        setTotal(payload.total ?? 0);
+  const loadData = useCallback(
+    async (signal: AbortSignal) => {
+      const options = { cache: "no-store", signal } as const;
+      setLoading(true);
+      try {
+        const params = new URLSearchParams();
+        const enabledSources = ALL_SOURCE_IDS.filter((s) => !disabledSources.has(s));
+        if (enabledSources.length < ALL_SOURCE_IDS.length) {
+          params.set("sources", enabledSources.join(","));
+        }
+        if (filterProtocol) params.set("protocol", filterProtocol);
+        if (filterCountry) params.set("country", filterCountry);
+        if (minQuality) params.set("minQuality", minQuality);
+        params.set("limit", String(PER_PAGE));
+        params.set("offset", String((page - 1) * PER_PAGE));
+
+        const [proxiesRes, statsRes] = await Promise.all([
+          fetch(`/api/settings/free-proxies?${params.toString()}`, options),
+          fetch("/api/settings/free-proxies/stats", options),
+        ]);
+        if (proxiesRes.ok) {
+          const body = await proxiesRes.json();
+          if (signal.aborted) return;
+          const payload = body?.data ?? body;
+          setProxies(payload.proxies ?? payload.items ?? []);
+          setTotal(payload.total ?? 0);
+        }
+        if (statsRes.ok) {
+          const data = await statsRes.json();
+          if (signal.aborted) return;
+          setStats(data.stats || null);
+        }
+      } catch {
+        // Keep the last successful page if the request was cancelled or unavailable.
+      } finally {
+        if (!signal.aborted) setLoading(false);
       }
-      if (statsRes.ok) {
-        const data = await statsRes.json();
-        setStats(data.stats || null);
-      }
-    } catch {}
-    setLoading(false);
-  }, [disabledSources, filterProtocol, filterCountry, minQuality, page]);
+    },
+    [disabledSources, filterProtocol, filterCountry, minQuality, page]
+  );
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- async data fetch on filter change
-    loadData();
-  }, [loadData]);
+    const controller = new AbortController();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- refresh the current filters after a write
+    void loadData(controller.signal);
+    return () => controller.abort();
+  }, [loadData, revision]);
 
   const handleSync = async () => {
     setSyncing(true);
@@ -132,7 +146,7 @@ export default function FreePoolTab() {
       } else if (!res.ok) {
         setSyncErrors(data?.errors ?? null);
       }
-      await loadData();
+      refresh();
     } catch {}
     setSyncing(false);
   };
@@ -147,18 +161,22 @@ export default function FreePoolTab() {
       const res = await fetch(`/api/settings/free-proxies/${id}/add-to-pool`, {
         method: "POST",
       });
-      if (res.ok) {
-        const body = await res.json();
-        if (body.ok !== true) return;
-        // Optimistic: remove from local list since it's now in pool
-        setProxies((prev) => prev.filter((p) => p.id !== id));
-      }
-    } catch {}
-    setAddingIds((prev) => {
-      const next = new Set(prev);
-      next.delete(id);
-      return next;
-    });
+      if (!res.ok || (await res.json()).success !== true) return;
+      setSelected((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+      refresh();
+    } catch {
+      // Keep the row available for a retry if the write could not be confirmed.
+    } finally {
+      setAddingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+    }
   };
 
   const handleToggleSource = (source: SourceId) => {
@@ -197,7 +215,7 @@ export default function FreePoolTab() {
           failed: data.failed ?? 0,
         })
       );
-      await loadData();
+      refresh();
       setSelected(new Set());
     } catch {}
     schedule(() => setBulkProgress(null), 4000);
