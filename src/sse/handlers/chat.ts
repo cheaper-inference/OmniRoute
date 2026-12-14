@@ -2458,14 +2458,8 @@ async function handleSingleModelChat(
               hasForcedConnection || credentials.antigravityHealthFallback === true
             )
           : undefined;
-      if (healthTicket === null) {
-        releaseAttempt();
-        if (hasForcedConnection) {
-          return errorResponse(503, "Antigravity model recovery probe already in flight");
-        }
-        excludedConnectionIds.add(credentials.connectionId);
-        continue;
-      }
+      // The advisory tracker may decline a second observation while a probe is
+      // active. It must not veto an already authorized and reserved dispatch.
       const antigravityHealthAttempt = healthTicket
         ? bindAntigravityHealthAttempt(healthTicket, requestSignal)
         : undefined;

@@ -2139,15 +2139,6 @@ export async function getProviderCredentials(
             Boolean(forcedConnectionId)
           )
         : leasePolicy.connections;
-    if (healthCandidates.length === 0) {
-      return {
-        allRateLimited: true,
-        retryAfter: new Date(Date.now() + 1000).toISOString(),
-        retryAfterHuman: "1s",
-        lastError: "Antigravity recovery probe already in flight",
-        lastErrorCode: 503,
-      };
-    }
     const allOrderedConnections = [...healthCandidates].sort((a, b) => {
       if (a.authType !== "oauth" || b.authType !== "oauth") return 0;
       const priorityDelta = (a.priority || 999) - (b.priority || 999);

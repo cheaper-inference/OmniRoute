@@ -105,6 +105,8 @@ export class AntigravityHealthTracker {
     model: string | ((connection: T) => string),
     forced = false
   ): T[] {
+    // A forced connection has already passed the actual eligibility and pin rules.
+    if (forced) return connections.slice(0, 1);
     // A bare model can be replaced by each connection's own defaultModel.
     // Evaluate health against the model this connection will actually dispatch.
     const modelFor = (connection: T) => (typeof model === "string" ? model : model(connection));
@@ -116,11 +118,12 @@ export class AntigravityHealthTracker {
       if (!entry || entry.backoff === 0) healthy.push(connection);
       else if (!entry.probe) (entry.until <= this.now() ? due : open).push(connection);
     }
-    if (forced) return [...healthy, ...due, ...open].slice(0, 1);
     // Include due probes so priority/round-robin can eventually test recovery.
     if (healthy.length || due.length) return [...healthy, ...due];
-    // Availability escape hatch: one real request to the earliest quarantined pair.
-    // begin() enforces a single probe even when selectors race.
+    // Advisory health cannot turn an otherwise eligible pool into a local outage.
+    // An in-flight probe remains the only tracked recovery attempt.
+    if (!open.length) return connections;
+    // Prefer the earliest quarantined pair when no healthy sibling is available.
     return open
       .sort(
         (a, b) =>
