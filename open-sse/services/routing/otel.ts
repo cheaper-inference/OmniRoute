@@ -221,6 +221,7 @@ function toSpan(event: RoutingEventLike): OtelSpan {
     attributes.push(attr("gen_ai.usage.cost.currency", "USD"));
   }
   if (event.apiKeyId) attributes.push(attr("omniroute.api_key.id", event.apiKeyId));
+  if (event.client) attributes.push(attr("omniroute.client", event.client));
 
   return {
     traceId,

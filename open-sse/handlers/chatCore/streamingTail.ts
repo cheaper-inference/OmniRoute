@@ -315,6 +315,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       status: failureResponse.status,
       connectionId: getCurrentConnectionId(),
       apiKeyId: apiKeyInfo?.id,
+      client: agentContext?.client,
     });
     // Do NOT call onStreamFailure — a stream stall is an upstream issue,
     // not an account/quota failure. Marking the account unavailable here
@@ -634,6 +635,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       streamResponseBody,
       connectionId: streamConnectionId ?? credentials?.connectionId ?? null,
       apiKeyId: apiKeyInfo?.id ?? null,
+      client: agentContext?.client,
       serviceTier: effectiveServiceTier,
       calculateCost,
     });

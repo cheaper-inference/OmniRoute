@@ -241,6 +241,8 @@ Files: `open-sse/services/routing/otel.ts`
   flushes via `POST {endpoint}/v1/traces` asynchronously. Under overload the
   oldest events are dropped (`dropped` counter) — never backpressure the data
   plane.
+- `omniroute.client` is the client tool, for example `claude-code`, `codex` or `opencode`. It
+  is the product name from the `User-Agent` header. Spans never have the full header.
 - **Disabled unless configured.** `OMNIROUTE_OTEL_ENDPOINT` (or
   `OTEL_EXPORTER_OTLP_ENDPOINT`) must be set; otherwise the sink is not
   registered and zero OTel code runs.

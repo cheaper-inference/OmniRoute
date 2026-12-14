@@ -3690,6 +3690,7 @@ async function handleChatCoreInner({
   let pipelineRecovered = false;
   if (stream) {
     const streamingOutcome = await runStreamingResponse({
+      agentContext,
       cachePrincipalId,
       reportSignatureFailure,
       apiKeyInfo,
