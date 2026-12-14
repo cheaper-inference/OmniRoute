@@ -17,6 +17,10 @@ OmniRoute puts the free tiers of dozens of AI providers behind a single `/v1` AP
   <img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute Dashboard" width="820"/>
 </picture>
 
+<a href="https://youtu.be/rBZS48ftpuY" target="_blank">
+  <img src="./public/images/omniroute-video.jpg" alt="Watch OmniRoute Video" width="820"/>
+</a>
+
 [![npm version](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
 [![npm downloads per month](https://img.shields.io/npm/dm/omniroute?label=npm%2Fmonth&logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
 [![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
