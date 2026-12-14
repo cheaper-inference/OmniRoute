@@ -41,12 +41,12 @@ export function geminiDecisionInputTokens(body: Record<string, unknown> | null):
 }
 
 function invalidGoogleResponse(
-  error: string, started: number
+  error: string, started: number, response?: Response
 ): GeminiDecisionTransportResult {
   return {
-    status: 502,
+    status: response && !response.ok ? response.status : 502,
     body: null,
-    headers: new Headers(),
+    headers: response && !response.ok ? response.headers : new Headers(),
     latencyMs: Date.now() - started,
     timedOut: false,
     transportError: error,
@@ -63,19 +63,19 @@ async function parseGoogleResponse(
   const sizeHeader = Number(response.headers.get("content-length") || "0");
   if (sizeHeader > MAX_RESPONSE_BYTES) {
     await response.body?.cancel().catch(() => {});
-    return invalidGoogleResponse("Upstream Decisions response exceeded size limit", started);
+    return invalidGoogleResponse("Upstream Decisions response exceeded size limit", started, response);
   }
   let body: unknown;
   try {
     body = await readBoundedJson(response, MAX_RESPONSE_BYTES);
   } catch (error) {
     if (error instanceof Error && error.message === "oversized") {
-      return invalidGoogleResponse("Upstream Decisions response exceeded size limit", started);
+      return invalidGoogleResponse("Upstream Decisions response exceeded size limit", started, response);
     }
     body = null;
   }
   if (!isJsonRecord(body)) {
-    return invalidGoogleResponse("Invalid upstream Decisions JSON response", started);
+    return invalidGoogleResponse("Invalid upstream Decisions JSON response", started, response);
   }
   const record = body;
   if (response.ok && !isJsonRecord(record.answers)) {

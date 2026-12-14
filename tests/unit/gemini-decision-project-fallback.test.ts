@@ -73,3 +73,43 @@ test("a project-scoped 429 skips sibling keys and retries a healthy project", as
       testStatus: null, lastErrorAt: null, rateLimitedUntil: null,
     }]);
 });
+
+test("terminal upstream proxy errors preserve the HTTP status and Retry-After", async () => {
+  const account = { id: "a", connectionId: "a", projectId: "project", apiKey: "test-key" };
+  for (const [status, retryAfter] of [
+    [429, "120"],
+    [503, new Date(Date.now() + 120_000).toUTCString()],
+  ] as const) {
+    const marked: number[] = [];
+    let sends = 0;
+    const deps: GeminiDecisionWorkflowDeps = {
+      select: async (_allowed, excluded) => excluded.includes(account.id) ? null : account,
+      unusable: () => null,
+      getConnections: async () => [account],
+      markUnavailable: async (_account, response) => {
+        marked.push(response.status);
+        assert.equal(response.headers.get("retry-after"), retryAfter);
+      },
+      clearRecovered: async () => {},
+      logAttempt: () => {},
+      decorateSuccessHeaders: () => {},
+      fetchImpl: async () => {
+        sends++;
+        return new Response("proxy error", { status, headers: { "Retry-After": retryAfter } });
+      },
+    };
+    const response = await handleGeminiDecisionRequest(
+      { model: "gemini/gemini-decision-1", input: "Check", questions: {
+        valid: { type: "noul", instructions: "Is it valid?" },
+      } },
+      [account.id],
+      new AbortController().signal,
+      () => assert.fail("failed requests must not be recorded as successes"),
+      deps
+    );
+    assert.equal(response.status, status);
+    assert.ok(Number(response.headers.get("retry-after")) > 0);
+    assert.deepEqual(marked, [status]);
+    assert.equal(sends, 1);
+  }
+});

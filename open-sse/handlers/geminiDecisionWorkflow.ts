@@ -2,7 +2,7 @@
  * Gemini Decision 1 account selection, quota handling and response workflow.
  * The HTTP route performs request validation and caller-key scope admission.
  */
-import { errorResponse, sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
+import { errorResponse, parseRetryAfterHeader, sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 import {
   executeGeminiDecision, geminiDecisionErrorText, geminiDecisionInputTokens,
 } from "./geminiDecisions.ts";
@@ -75,7 +75,7 @@ function recordFailure(
   state.status = response.status;
   state.message = error ? sanitizeErrorMessage(error).slice(0, 350)
     : "Google Decisions returned HTTP " + response.status;
-  state.retryAfter = response.headers.get("retry-after");
+  state.retryAfter = parseRetryAfterHeader(response.headers);
   const upstreamError = response.body?.error;
   state.code = upstreamError && typeof upstreamError === "object" &&
     !Array.isArray(upstreamError) &&
@@ -84,10 +84,8 @@ function recordFailure(
 }
 
 function finalFailure(state: FailureState): Response {
-  const retryAfter = state.retryAfter && /^\d+(?:\.\d+)?$/.test(state.retryAfter)
-    ? Number(state.retryAfter) : undefined;
   return errorResponse(state.status, state.message, {
-    retryAfter,
+    retryAfter: state.retryAfter,
     code: state.code ?? undefined,
   });
 }
