@@ -1,1 +1,0 @@
-- **docs(cli):** the Codex CLI guide and the CLI integrations guide now say that the existing `sessionAffinityTtlMs` setting (default `0`, off) keeps one account per session for Qoder and for any other provider, and that a turn that moves to another account loses the prompt cache of the first account

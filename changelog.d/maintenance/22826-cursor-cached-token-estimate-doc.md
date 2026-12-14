@@ -1,0 +1,1 @@
+- **docs(cursor):** the Cursor provider guide now explains that `cached_tokens` on a tool-resumed segment is an estimate (`usage.estimated` is `true`), and why: the final segment can report at most its own prompt as cached, so the cache reads of the earlier segments would otherwise be lost ([#22826](https://github.com/cheaper-inference/OmniRoute/pull/22826))

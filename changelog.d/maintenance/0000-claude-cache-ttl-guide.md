@@ -1,1 +1,0 @@
-- **docs(flags):** The feature-flags reference now has a Claude prompt-cache guide: OmniRoute writes `system` and `tools` markers with a 1 hour lifetime and the conversation tail with 5 minutes, a marker the client sent keeps its own lifetime, and `CLAUDE_CACHE_TAIL_TTL_1H` covers pauses longer than 5 minutes; it adds notes for Goose, Kilo, Cline, OpenChamber and OpenClaw

@@ -1,1 +1,0 @@
-- **fix(cli-tools):** OmniRoute now reads `OPENCODE_CONFIG_DIR` first when it finds the OpenCode global config, then `XDG_CONFIG_HOME`, then `~/.config/opencode`, the same order OpenCode uses, so the card edits the file OpenCode reads; a blank value is ignored and `opencode.jsonc` still wins over `opencode.json`.
