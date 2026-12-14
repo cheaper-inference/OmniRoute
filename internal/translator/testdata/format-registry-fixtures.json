@@ -1,0 +1,72 @@
+{
+  "registry_openai_to_claude": {
+    "input": {
+      "from": "openai",
+      "to": "claude"
+    },
+    "output": {
+      "requestTranslator": "found",
+      "responseTranslator": "found"
+    }
+  },
+  "registry_openai_to_gemini": {
+    "input": {
+      "from": "openai",
+      "to": "gemini"
+    },
+    "output": {
+      "requestTranslator": "found",
+      "responseTranslator": "found"
+    }
+  },
+  "registry_openai_to_openai-responses": {
+    "input": {
+      "from": "openai",
+      "to": "openai-responses"
+    },
+    "output": {
+      "requestTranslator": "found",
+      "responseTranslator": "found"
+    }
+  },
+  "registry_claude_to_openai": {
+    "input": {
+      "from": "claude",
+      "to": "openai"
+    },
+    "output": {
+      "requestTranslator": "found",
+      "responseTranslator": "found"
+    }
+  },
+  "registry_gemini_to_openai": {
+    "input": {
+      "from": "gemini",
+      "to": "openai"
+    },
+    "output": {
+      "requestTranslator": "found",
+      "responseTranslator": "found"
+    }
+  },
+  "registry_openai_to_antigravity": {
+    "input": {
+      "from": "openai",
+      "to": "antigravity"
+    },
+    "output": {
+      "requestTranslator": "found",
+      "responseTranslator": "found"
+    }
+  },
+  "registry_claude_to_gemini": {
+    "input": {
+      "from": "claude",
+      "to": "gemini"
+    },
+    "output": {
+      "requestTranslator": "found",
+      "responseTranslator": "not_found"
+    }
+  }
+}

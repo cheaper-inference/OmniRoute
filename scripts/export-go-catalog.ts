@@ -1,0 +1,128 @@
+/**
+ * Export-go-catalog — exports normalized, deterministic sorted JSON from the
+ * TypeScript configuration sources into `internal/config/embed/` for Go
+ * `//go:embed` consumption.
+ *
+ * Run: `npx tsx scripts/export-go-catalog.ts`
+ *
+ * Output files (all deterministic, key-sorted):
+ *   - internal/config/embed/provider-profiles.json   (from constants.ts PROVIDER_PROFILES)
+ *   - internal/config/embed/http-status.json          (from constants.ts HTTP_STATUS)
+ *   - internal/config/embed/provider-models.json      (from providerModels.ts PROVIDER_MODELS)
+ *   - internal/config/embed/provider-registry.json    (from providers/index.ts REGISTRY)
+ *   - internal/config/embed/provider-catalog.json     (from shared/constants/providers.ts)
+ *   - internal/config/embed/pricing.json              (from shared/constants/pricing.ts)
+ *   - internal/config/embed/zero-config-providers.json (copied from migration/zero-config-providers.json)
+ */
+
+import { writeFileSync, mkdirSync, readFileSync } from "fs";
+import { join } from "path";
+
+const EMBED_DIR = join(process.cwd(), "internal", "config", "embed");
+mkdirSync(EMBED_DIR, { recursive: true });
+
+function sortedJson(value: unknown): string {
+  return JSON.stringify(
+    value,
+    (key, value) => {
+      // Sort object keys recursively for determinism.
+      if (value !== null && typeof value === "object" && !Array.isArray(value)) {
+        const sorted: Record<string, unknown> = {};
+        for (const k of Object.keys(value).sort()) {
+          sorted[k] = (value as Record<string, unknown>)[k];
+        }
+        return sorted;
+      }
+      return value;
+    },
+    2
+  );
+}
+
+function writeEmbed(name: string, data: unknown): void {
+  writeFileSync(join(EMBED_DIR, name), sortedJson(data) + "\n");
+  console.log(`[export-go-catalog] wrote ${name}`);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Import TS configuration sources.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const { PROVIDER_PROFILES, HTTP_STATUS, DEFAULT_API_LIMITS, MAX_TOOLS_LIMIT } =
+  await import("@omniroute/open-sse/config/constants.ts");
+
+const { PROVIDER_MODELS } = await import("@omniroute/open-sse/config/providerModels.ts");
+
+const { REGISTRY } = await import("@omniroute/open-sse/config/providers/index.ts");
+
+const { OAUTH_PROVIDERS, NOAUTH_PROVIDERS, APIKEY_PROVIDERS, FREE_APIKEY_PROVIDER_IDS } =
+  await import("@/shared/constants/providers.ts");
+
+const { DEFAULT_PRICING } = await import("@/shared/constants/pricing.ts");
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Export provider-profiles.json
+// ─────────────────────────────────────────────────────────────────────────────
+writeEmbed("provider-profiles.json", PROVIDER_PROFILES);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Export http-status.json
+// ─────────────────────────────────────────────────────────────────────────────
+writeEmbed("http-status.json", HTTP_STATUS);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Export provider-models.json
+// PROVIDER_MODELS is a Proxy; we need to materialize it.
+// ─────────────────────────────────────────────────────────────────────────────
+const providerModels: Record<string, unknown> = {};
+for (const key of Reflect.ownKeys(PROVIDER_MODELS)) {
+  if (typeof key === "string") {
+    providerModels[key] = (PROVIDER_MODELS as Record<string, unknown>)[key];
+  }
+}
+writeEmbed("provider-models.json", providerModels);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Export provider-registry.json
+// REGISTRY is a plain object.
+// ─────────────────────────────────────────────────────────────────────────────
+const registry: Record<string, unknown> = {};
+for (const [key, value] of Object.entries(REGISTRY as Record<string, unknown>)) {
+  // Strip functions (urlBuilder, etc.) — JSON can't serialize them.
+  const entry: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    if (typeof v !== "function") {
+      entry[k] = v;
+    }
+  }
+  registry[key] = entry;
+}
+writeEmbed("provider-registry.json", registry);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Export provider-catalog.json
+// ─────────────────────────────────────────────────────────────────────────────
+const providerCatalog: Record<string, unknown> = {
+  oauth: OAUTH_PROVIDERS,
+  noauth: NOAUTH_PROVIDERS,
+  apikey: APIKEY_PROVIDERS,
+  free_apikey_provider_ids: Array.from(FREE_APIKEY_PROVIDER_IDS as Set<string>),
+};
+writeEmbed("provider-catalog.json", providerCatalog);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Export pricing.json
+// ─────────────────────────────────────────────────────────────────────────────
+writeEmbed("pricing.json", DEFAULT_PRICING);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Copy zero-config-providers.json from migration/
+// ─────────────────────────────────────────────────────────────────────────────
+const zeroConfigSrc = readFileSync(
+  join(process.cwd(), "migration", "zero-config-providers.json"),
+  "utf8"
+);
+const zeroConfigData = JSON.parse(zeroConfigSrc);
+writeEmbed("zero-config-providers.json", zeroConfigData);
+
+console.log("[export-go-catalog] All exports complete.");

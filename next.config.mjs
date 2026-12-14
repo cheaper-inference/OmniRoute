@@ -212,6 +212,8 @@ const nextConfig = {
     // macOS development only: avoid the EBADF spawn failures of Next's TypeScript
     // CLI and static-path worker (see scripts/build/macosDevWorkaround.mjs).
     ...macosDevExperimentalOverrides(),
+    // Enable Next.js 16.5+ Go Route Handlers (src/app/**/route.go) under Turbopack.
+    goRoutes: true,
     // Load each route module on its first request instead of compiling all
     // ~1,000 route entries on the main thread at server start (BOOT-CPU).
     preloadEntriesOnStart: false,
@@ -307,6 +309,11 @@ const nextConfig = {
       "**/.tmp/**",
       "**/electron/**",
       "**/docs/**",
+      "**/migration/**",
+      "**/internal/**",
+      "**/cmd/**",
+      "./go.mod",
+      "./go.sum",
     ],
   },
   serverExternalPackages: [

@@ -1,0 +1,45 @@
+{
+  "maxTokensHelper_adjustMaxTokens": {
+    "input": {
+      "maxTokens": 4096,
+      "model": "claude-3-5-sonnet",
+      "provider": "anthropic"
+    },
+    "output": 64000
+  },
+  "schemaCoercion_normalizeClaudeToolInputSchema": {
+    "input": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          }
+        },
+        "required": ["query"]
+      }
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string"
+        }
+      },
+      "required": ["query"]
+    }
+  },
+  "schemaCoercion_sanitizeToolId": {
+    "input": "call_abc123",
+    "output": "call_abc123"
+  },
+  "jsonUtil_safeParseJSON_valid": {
+    "input": "{\"key\": \"value\"}",
+    "output": {
+      "key": "value"
+    }
+  },
+  "jsonUtil_safeParseJSON_invalid": {
+    "input": "not json"
+  }
+}

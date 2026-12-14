@@ -10,13 +10,17 @@
  * scripts remain for targeted local runs.
  */
 
-import { collectApiRouteFiles, collectApiRouteUrlPaths } from "./lib/apiRoutes.mjs";
+import {
+  collectApiRouteFiles,
+  collectApiRouteUrlPaths,
+  collectGoApiRouteUrlPaths,
+} from "./lib/apiRoutes.mjs";
 import { runOpenapiRoutesCheck } from "./check-openapi-routes.mjs";
 import { runDocsSymbolsCheck } from "./check-docs-symbols.mjs";
 import { isMainModule } from "../lib/is-main-module.mjs";
 
 function main() {
-  const implPaths = collectApiRouteUrlPaths();
+  const implPaths = [...collectApiRouteUrlPaths(), ...collectGoApiRouteUrlPaths()];
   const routeFiles = collectApiRouteFiles();
 
   const openapi = runOpenapiRoutesCheck({ implPaths });

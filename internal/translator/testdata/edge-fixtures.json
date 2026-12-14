@@ -1,0 +1,145 @@
+{
+  "malformed_sse_missing_data_prefix": {
+    "input": "event: message\n\nid: 123\n\n",
+    "output": null
+  },
+  "malformed_sse_invalid_json": {
+    "input": "data: not valid json\n\n",
+    "output": null
+  },
+  "openai_to_claude_multimodal": {
+    "input": {
+      "sourceFormat": "openai",
+      "targetFormat": "claude",
+      "model": "claude-3-5-sonnet",
+      "body": {
+        "model": "gpt-4o",
+        "stream": true,
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "Analyze this image"
+              },
+              {
+                "type": "image_url",
+                "image_url": {
+                  "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "stream": true,
+      "credentials": null,
+      "provider": "anthropic-compatible-bench"
+    },
+    "output": {
+      "model": "claude-3-5-sonnet",
+      "max_tokens": 64000,
+      "stream": true,
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Analyze this image"
+            },
+            {
+              "type": "image",
+              "source": {
+                "type": "base64",
+                "media_type": "image/png",
+                "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "openai_to_claude_reasoning": {
+    "input": {
+      "sourceFormat": "openai",
+      "targetFormat": "claude",
+      "model": "claude-3-5-sonnet",
+      "body": {
+        "model": "gpt-4o",
+        "stream": true,
+        "reasoning_effort": "high",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Solve this complex problem step by step"
+          }
+        ]
+      },
+      "stream": true,
+      "credentials": null,
+      "provider": "anthropic-compatible-bench"
+    },
+    "output": {
+      "model": "claude-3-5-sonnet",
+      "max_tokens": 64000,
+      "stream": true,
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Solve this complex problem step by step"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "openai_to_claude_unknown_fields": {
+    "input": {
+      "sourceFormat": "openai",
+      "targetFormat": "claude",
+      "model": "claude-3-5-sonnet",
+      "body": {
+        "model": "gpt-4o",
+        "stream": true,
+        "service_tier": "flex",
+        "cache_control": {
+          "type": "ephemeral"
+        },
+        "custom_provider_extension": {
+          "some": "data"
+        },
+        "messages": [
+          {
+            "role": "user",
+            "content": "Test unknown fields"
+          }
+        ]
+      },
+      "stream": true,
+      "credentials": null,
+      "provider": "anthropic-compatible-bench"
+    },
+    "output": {
+      "model": "claude-3-5-sonnet",
+      "max_tokens": 64000,
+      "stream": true,
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Test unknown fields"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

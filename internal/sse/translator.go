@@ -1,0 +1,143 @@
+package sse
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+
+	json "github.com/goccy/go-json"
+	"omniroute/internal/translator/response"
+)
+
+const maxTranslatedEventBytes = 16 << 20
+
+// TranslateResponseSSE parses an upstream SSE stream, translates each response
+// event with request-scoped state, and writes translated events as SSE data frames.
+func TranslateResponseSSE(
+	ctx context.Context,
+	reader io.Reader,
+	writer io.Writer,
+	sourceFormat string,
+	targetFormat string,
+) error {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	buffered := bufio.NewReaderSize(reader, 64*1024)
+	state := make(map[string]interface{})
+	var eventType string
+	var eventData []byte
+	done := false
+
+	flush := func() error {
+		payload := bytes.TrimSpace(eventData)
+		eventData = eventData[:0]
+		if len(payload) == 0 {
+			eventType = ""
+			return nil
+		}
+		if bytes.Equal(payload, []byte("[DONE]")) {
+			if _, err := io.WriteString(writer, "data: [DONE]\n\n"); err != nil {
+				return err
+			}
+			if flusher, ok := writer.(interface{ Flush() }); ok {
+				flusher.Flush()
+			}
+			done = true
+			return nil
+		}
+		var chunk map[string]interface{}
+		if err := json.Unmarshal(payload, &chunk); err != nil {
+			return fmt.Errorf("decode upstream response event: %w", err)
+		}
+		if chunk == nil {
+			return errors.New("upstream response event must be a JSON object")
+		}
+		if eventType != "" {
+			if _, exists := chunk["type"]; !exists {
+				chunk["type"] = eventType
+			}
+		}
+		translated, err := response.TranslateResponseEvents(sourceFormat, targetFormat, chunk, state)
+		if err != nil {
+			return fmt.Errorf("translate response event: %w", err)
+		}
+		for _, output := range translated {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			encoded, err := json.Marshal(output)
+			if err != nil {
+				return fmt.Errorf("encode translated response event: %w", err)
+			}
+			if _, err := fmt.Fprintf(writer, "data: %s\n\n", encoded); err != nil {
+				return err
+			}
+			if flusher, ok := writer.(interface{ Flush() }); ok {
+				flusher.Flush()
+			}
+		}
+		eventType = ""
+		return nil
+	}
+
+	for {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		line, err := buffered.ReadBytes('\n')
+		if len(line) > maxTranslatedEventBytes || len(eventData)+len(line) > maxTranslatedEventBytes {
+			return fmt.Errorf("upstream SSE event exceeds %d bytes", maxTranslatedEventBytes)
+		}
+		if len(line) > 0 {
+			line = bytes.TrimSuffix(line, []byte{'\n'})
+			line = bytes.TrimSuffix(line, []byte{'\r'})
+			switch {
+			case len(bytes.TrimSpace(line)) == 0:
+				if err := flush(); err != nil {
+					return err
+				}
+				if done {
+					return nil
+				}
+			case bytes.HasPrefix(line, []byte(":")):
+				continue
+			default:
+				field, value, found := bytes.Cut(line, []byte(":"))
+				if found && len(value) > 0 && value[0] == ' ' {
+					value = value[1:]
+				}
+				if !found {
+					value = nil
+				}
+				switch string(field) {
+				case "event":
+					eventType = string(value)
+				case "data":
+					if len(eventData) > 0 {
+						eventData = append(eventData, '\n')
+					}
+					eventData = append(eventData, value...)
+				}
+			}
+		}
+		if err != nil {
+			if !errors.Is(err, io.EOF) {
+				return err
+			}
+			if err := flush(); err != nil {
+				return err
+			}
+			if done {
+				return nil
+			}
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			return nil
+		}
+	}
+}

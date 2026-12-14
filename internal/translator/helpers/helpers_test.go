@@ -1,0 +1,500 @@
+package helpers
+
+import (
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"reflect"
+	"regexp"
+	"testing"
+)
+
+func TestHelperFixtures(t *testing.T) {
+	type fixture struct {
+		Input  json.RawMessage `json:"input"`
+		Output json.RawMessage `json:"output"`
+	}
+
+	data, err := os.ReadFile(filepath.Join("..", "testdata", "helper-fixtures.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fixtures map[string]fixture
+	if err := json.Unmarshal(data, &fixtures); err != nil {
+		t.Fatal(err)
+	}
+
+	for name, testCase := range fixtures {
+		t.Run(name, func(t *testing.T) {
+			var input interface{}
+			if err := json.Unmarshal(testCase.Input, &input); err != nil {
+				t.Fatal(err)
+			}
+			var want interface{}
+			if len(testCase.Output) > 0 {
+				if err := json.Unmarshal(testCase.Output, &want); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			var got interface{}
+			switch name {
+			case "maxTokensHelper_adjustMaxTokens":
+				body, ok := input.(map[string]interface{})
+				if !ok {
+					t.Fatalf("fixture input has type %T, want object", input)
+				}
+				got = AdjustMaxTokens(body, AdjustMaxTokensOptions{})
+			case "schemaCoercion_normalizeClaudeToolInputSchema":
+				inputMap := input.(map[string]interface{})
+				got = NormalizeClaudeToolInputSchema(inputMap["schema"])
+			case "schemaCoercion_sanitizeToolId":
+				got = SanitizeToolId(input.(string))
+			case "jsonUtil_safeParseJSON_valid", "jsonUtil_safeParseJSON_invalid":
+				got = SafeParseJSON[interface{}](input, nil)
+			default:
+				t.Fatalf("no fixture adapter for %q", name)
+			}
+			assertJSONEqual(t, got, want)
+		})
+	}
+}
+
+func TestAdjustMaxTokensBoundaries(t *testing.T) {
+	tests := []struct {
+		name    string
+		body    map[string]interface{}
+		options AdjustMaxTokensOptions
+		want    int
+	}{
+		{"missing uses default", map[string]interface{}{}, AdjustMaxTokensOptions{}, DefaultMaxTokens},
+		{"nonpositive is clamped", map[string]interface{}{"max_tokens": -8}, AdjustMaxTokensOptions{}, 1},
+		{"completion cap is fallback", map[string]interface{}{"max_completion_tokens": 2048}, AdjustMaxTokensOptions{}, 2048},
+		{"tools receive minimum", map[string]interface{}{"max_tokens": 10, "tools": []interface{}{map[string]interface{}{}}}, AdjustMaxTokensOptions{}, DefaultMinTokens},
+		{"explicit cap can be honored", map[string]interface{}{"max_tokens": 10, "tools": []interface{}{map[string]interface{}{}}}, AdjustMaxTokensOptions{HonorExplicitCap: true}, 10},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := AdjustMaxTokens(tt.body, tt.options); got != tt.want {
+				t.Fatalf("AdjustMaxTokens() = %d, want %d", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestPrepareClaudeRequestConvertsSystemToolsAndToolResults(t *testing.T) {
+	body := map[string]interface{}{
+		"messages": []interface{}{
+			map[string]interface{}{"role": "system", "content": "ignored"},
+			map[string]interface{}{
+				"role": "assistant",
+				"tool_calls": []interface{}{
+					map[string]interface{}{
+						"id": "call-1",
+						"function": map[string]interface{}{
+							"name":      "lookup",
+							"arguments": `{"query":"x"}`,
+						},
+					},
+				},
+			},
+			map[string]interface{}{"role": "tool", "tool_call_id": "call-1", "content": "found"},
+		},
+	}
+
+	got := PrepareClaudeRequest(body)
+	messages := got["messages"].([]interface{})
+	if len(messages) != 2 {
+		t.Fatalf("got %d messages, want system removed and 2 retained", len(messages))
+	}
+	assistant := messages[0].(map[string]interface{})
+	blocks := assistant["content"].([]interface{})
+	toolUse := blocks[0].(map[string]interface{})
+	if toolUse["type"] != "tool_use" || toolUse["id"] != "call-1" || toolUse["name"] != "lookup" {
+		t.Fatalf("unexpected Claude tool_use block: %#v", toolUse)
+	}
+	assertJSONEqual(t, toolUse["input"], map[string]interface{}{"query": "x"})
+	toolResult := messages[1].(map[string]interface{})
+	if toolResult["role"] != "user" {
+		t.Fatalf("tool result role = %v, want user", toolResult["role"])
+	}
+	resultBlock := toolResult["content"].([]interface{})[0].(map[string]interface{})
+	if resultBlock["type"] != "tool_result" || resultBlock["tool_use_id"] != "call-1" {
+		t.Fatalf("unexpected tool result block: %#v", resultBlock)
+	}
+	if len(body["messages"].([]interface{})) != 3 {
+		t.Fatal("PrepareClaudeRequest mutated the input message list")
+	}
+}
+
+func TestDropUnsignedAnthropicThinkingKeepsSignedBlocks(t *testing.T) {
+	body := ClaudeRequestBody{"messages": []interface{}{
+		map[string]interface{}{"role": "assistant", "content": []interface{}{
+			map[string]interface{}{"type": "thinking", "thinking": "unsigned"},
+			map[string]interface{}{"type": "thinking", "thinking": "signed", "signature": "sig"},
+			map[string]interface{}{"type": "text", "text": "answer"},
+		}},
+	}}
+
+	DropUnsignedAnthropicThinking(body)
+	content := body["messages"].([]interface{})[0].(map[string]interface{})["content"].([]interface{})
+	if len(content) != 2 || content[0].(map[string]interface{})["signature"] != "sig" {
+		t.Fatalf("unexpected assistant content after dropping unsigned thinking: %#v", content)
+	}
+}
+
+func TestEnforceCacheControlBlockLimitRemovesOldestMarkers(t *testing.T) {
+	first := map[string]interface{}{"type": "text", "cache_control": map[string]interface{}{"type": "ephemeral"}}
+	second := map[string]interface{}{"type": "text", "cache_control": map[string]interface{}{"type": "ephemeral"}}
+	body := map[string]interface{}{"messages": []interface{}{
+		map[string]interface{}{"role": "user", "content": []interface{}{first, second}},
+	}}
+
+	EnforceCacheControlBlockLimit(body, 1)
+	if _, exists := first["cache_control"]; exists {
+		t.Fatal("oldest cache marker should be removed")
+	}
+	if _, exists := second["cache_control"]; !exists {
+		t.Fatal("newest cache marker should be preserved")
+	}
+}
+
+func TestGeminiSchemaCoercionAndToolConversion(t *testing.T) {
+	schema := map[string]interface{}{
+		"type":     "array",
+		"minItems": "3",
+		"nullable": "false",
+		"format":   "unsupported",
+		"items":    map[string]interface{}{"type": "string"},
+	}
+	tools := []interface{}{map[string]interface{}{
+		"type": "function",
+		"function": map[string]interface{}{
+			"name": "lookup", "description": "find", "parameters": schema,
+		},
+	}}
+	got := BuildGeminiTools(tools).([]interface{})[0].(map[string]interface{})
+	params := got["parameters"].(map[string]interface{})
+	if _, exists := params["format"]; exists {
+		t.Fatal("Gemini schema retained unsupported format")
+	}
+	EnsureArrayItems(map[string]interface{}{"type": "array"})
+	shaped := CoerceSchemaValueShapes(map[string]interface{}{
+		"minimum": "1.5", "minContains": "3items", "nullable": "false", "items": []interface{}{map[string]interface{}{"maxLength": "4"}},
+	}).(map[string]interface{})
+	if shaped["minimum"] != float64(1.5) || shaped["nullable"] != false {
+		t.Fatalf("unexpected coerced Gemini schema: %#v", shaped)
+	}
+	if shaped["minContains"] != "3items" {
+		t.Fatalf("malformed numeric constraint changed to %#v", shaped["minContains"])
+	}
+	nested := shaped["items"].([]interface{})[0].(map[string]interface{})
+	if nested["maxLength"] != int64(4) {
+		t.Fatalf("nested numeric field = %#v, want 4", nested["maxLength"])
+	}
+	if gotName := SanitizeGeminiToolName("naïve.tool"); gotName != "na_ve_tool" {
+		t.Fatalf("SanitizeGeminiToolName() = %q", gotName)
+	}
+}
+
+func TestFilterToOpenAIFormatDropsEmptyAndUnknownContent(t *testing.T) {
+	body := map[string]interface{}{
+		"metadata": "remove",
+		"messages": []interface{}{
+			map[string]interface{}{"role": "developer", "content": []interface{}{
+				map[string]interface{}{"type": "text", "text": ""},
+				map[string]interface{}{"type": "text", "text": "keep", "extra": true},
+				map[string]interface{}{"type": "unknown", "value": "drop"},
+			}},
+			map[string]interface{}{"role": "assistant", "reasoning_content": "private", "tool_calls": []interface{}{
+				map[string]interface{}{"id": "c1"},
+			}, "content": []interface{}{
+				map[string]interface{}{"type": "text", "text": "answer"},
+			}},
+		},
+	}
+	got := FilterToOpenAIFormat(body, FilterToOpenAIFormatOptions{})
+	if _, exists := got["metadata"]; exists {
+		t.Fatal("metadata should be removed")
+	}
+	messages := got["messages"].([]interface{})
+	first := messages[0].(map[string]interface{})
+	if first["role"] != "system" {
+		t.Fatalf("developer role = %v, want system", first["role"])
+	}
+	content := first["content"].([]interface{})
+	if len(content) != 1 || content[0].(map[string]interface{})["text"] != "keep" {
+		t.Fatalf("unexpected filtered content: %#v", content)
+	}
+	second := messages[1].(map[string]interface{})
+	if _, exists := second["reasoning_content"]; exists {
+		t.Fatal("reasoning content should be dropped when assistant has tool calls")
+	}
+}
+
+func TestResponseHelperParsingBoundaries(t *testing.T) {
+	if got := CurrentTimestampString(); !regexp.MustCompile(`^[0-9]{13}$`).MatchString(got) {
+		t.Fatalf("CurrentTimestampString() = %q, want 13 decimal digits", got)
+	}
+	if got := ReadChatCacheReadCounter(map[string]interface{}{
+		"cache_read_input_tokens": "invalid", "prompt_cache_hit_tokens": float64(7),
+	}); got != 7 {
+		t.Fatalf("cache read fallback = %d, want 7", got)
+	}
+	if got := ResolveStreamErrorFrameStatus(map[string]interface{}{"code": float64(399), "status": "UNAVAILABLE"}); got != 503 {
+		t.Fatalf("status resolution = %d, want 503", got)
+	}
+	if got := ResolveStreamErrorFrameStatus(map[string]interface{}{"code": float64(700)}); got != 502 {
+		t.Fatalf("invalid upstream status = %d, want fallback 502", got)
+	}
+}
+
+func TestConvertResponsesApiFormatHandlesNilAndPreservesBody(t *testing.T) {
+	if ConvertResponsesApiFormat(nil, nil, nil, nil) != nil {
+		t.Fatal("nil request should remain nil")
+	}
+	body := map[string]interface{}{"model": "provider/model", "input": "hello"}
+	got := ConvertResponsesApiFormat(body, nil, nil, nil)
+	if !reflect.DeepEqual(got, body) {
+		t.Fatalf("converted body = %#v, want pass-through %#v", got, body)
+	}
+}
+
+func TestResponsesToolHistoryValidationEdges(t *testing.T) {
+	tests := []struct {
+		name string
+		body map[string]interface{}
+		want string
+	}{
+		{
+			name: "matched call and output",
+			body: map[string]interface{}{"input": []interface{}{
+				map[string]interface{}{"type": "function_call", "call_id": "c1", "arguments": `{"x":1}`},
+				map[string]interface{}{"type": "function_call_output", "call_id": "c1", "output": "ok"},
+			}},
+		},
+		{
+			name: "orphan output",
+			body: map[string]interface{}{"input": []interface{}{
+				map[string]interface{}{"type": "function_call_output", "call_id": "missing", "output": "x"},
+			}},
+			want: "Tool output does not match a local tool call",
+		},
+		{
+			name: "output type must match call type",
+			body: map[string]interface{}{"input": []interface{}{
+				map[string]interface{}{"type": "custom_tool_call", "call_id": "c1"},
+				map[string]interface{}{"type": "function_call_output", "call_id": "c1"},
+			}},
+			want: "Tool output does not match the tool call type",
+		},
+		{
+			name: "prior response permits remote output",
+			body: map[string]interface{}{
+				"previous_response_id": "resp-1",
+				"input":                []interface{}{map[string]interface{}{"type": "function_call_output", "call_id": "old"}},
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := ValidateResponsesToolHistory(tt.body)
+			if tt.want == "" && err != nil {
+				t.Fatalf("ValidateResponsesToolHistory() error = %v", err)
+			}
+			if tt.want != "" && (err == nil || err.Error() != tt.want) {
+				t.Fatalf("ValidateResponsesToolHistory() error = %v, want %q", err, tt.want)
+			}
+		})
+	}
+	for _, value := range []interface{}{"", " \t", "x\n", string(make([]byte, 65))} {
+		if _, err := RequireResponsesCallId(value); err == nil {
+			t.Errorf("RequireResponsesCallId(%q) unexpectedly succeeded", value)
+		}
+	}
+	if got, err := RequireResponsesCallId(" call "); err != nil || got != " call " {
+		t.Errorf("RequireResponsesCallId should preserve opaque whitespace: got %q, err %v", got, err)
+	}
+	if err := CoerceHistoricalToolCallArguments("{", "c1"); err == nil {
+		t.Fatal("malformed historical arguments should be rejected")
+	}
+	err := ValidateResponsesToolHistory(map[string]interface{}{"input": []interface{}{
+		map[string]interface{}{"type": "function_call", "call_id": "c1", "arguments": "{"},
+		map[string]interface{}{"type": "function_call_output", "call_id": "c1"},
+	}})
+	if err == nil || err.Error() != "Failed to parse tool call arguments" {
+		t.Fatalf("malformed historical tool arguments error = %v", err)
+	}
+}
+
+func TestSchemaBudgetEnforcesDepthAndCumulativeLimits(t *testing.T) {
+	budget := CreateSchemaBudget(SchemaLimits{MaxDepth: 1, MaxNodes: 1, MaxRequestNodes: 2})
+	first := CreateSchemaMeter(budget, "tools[0]")
+	if err := first.Value("ok", 1); err != nil {
+		t.Fatalf("value at max depth should pass: %v", err)
+	}
+	err := first.Value("too-deep", 2)
+	var prepErr *SchemaPreparationError
+	if !errors.As(err, &prepErr) || prepErr.Code != "schema_depth" || prepErr.Location != "tools[0]" {
+		t.Fatalf("depth error = %#v, want schema_depth at tools[0]", err)
+	}
+	second := CreateSchemaMeter(budget, "tools[1]")
+	if err := second.Value(nil, 0); err != nil {
+		t.Fatalf("second request node should fit the cumulative budget: %v", err)
+	}
+	third := CreateSchemaMeter(budget, "tools[2]")
+	err = third.Value(nil, 0)
+	if !errors.As(err, &prepErr) || prepErr.Code != "schema_size" {
+		t.Fatalf("cumulative node error = %#v, want schema_size", err)
+	}
+}
+
+func TestSchemaCoercionPreservesMalformedNumbersAndInput(t *testing.T) {
+	input := map[string]interface{}{
+		"type":    "object",
+		"default": "omit",
+		"properties": map[string]interface{}{
+			"count": map[string]interface{}{"type": "integer", "minimum": "4", "maxLength": "4items"},
+			"name":  map[string]interface{}{"type": "string", "pattern": `(?=bad)`},
+		},
+	}
+	got := CoerceSchemaNumericFields(input).(map[string]interface{})
+	props := got["properties"].(map[string]interface{})
+	count := props["count"].(map[string]interface{})
+	if count["minimum"] != int64(4) || count["maxLength"] != "4items" {
+		t.Fatalf("unexpected numeric coercion: %#v", count)
+	}
+	name := props["name"].(map[string]interface{})
+	if _, exists := name["pattern"]; exists {
+		t.Fatal("unsupported lookaround pattern should be removed")
+	}
+	if _, exists := got["default"]; exists {
+		t.Fatal("schema default should be removed")
+	}
+	if input["default"] != "omit" {
+		t.Fatal("schema coercion mutated its input")
+	}
+	stats := &struct{ Removed int }{}
+	StripInvalidRegexPatterns(map[string]interface{}{"pattern": "["}, stats)
+	if stats.Removed != 1 {
+		t.Fatalf("invalid regex removal count = %d, want 1", stats.Removed)
+	}
+}
+
+func TestNormalizeClaudeToolInputSchemaFlattensRootUnionsOnly(t *testing.T) {
+	input := map[string]interface{}{
+		"type": "object",
+		"properties": map[string]interface{}{
+			"existing": map[string]interface{}{"type": "string"},
+		},
+		"required": []interface{}{"existing"},
+		"oneOf": []interface{}{
+			map[string]interface{}{
+				"type": "object",
+				"properties": map[string]interface{}{
+					"existing": map[string]interface{}{"type": "number"},
+					"first":    map[string]interface{}{"type": "boolean"},
+				},
+				"required": []interface{}{"oneOfOnly"},
+			},
+			map[string]interface{}{
+				"type":       "array",
+				"properties": map[string]interface{}{"ignored": map[string]interface{}{}},
+			},
+		},
+		"allOf": []interface{}{
+			map[string]interface{}{"properties": map[string]interface{}{"second": map[string]interface{}{}}, "required": []interface{}{"second"}},
+			map[string]interface{}{"required": []interface{}{"existing", "second"}},
+		},
+	}
+
+	got := NormalizeClaudeToolInputSchema(input).(map[string]interface{})
+	if got["type"] != "object" {
+		t.Fatalf("normalized root type = %v, want object", got["type"])
+	}
+	if _, exists := got["oneOf"]; exists {
+		t.Fatal("root oneOf should be removed")
+	}
+	if _, exists := got["allOf"]; exists {
+		t.Fatal("root allOf should be removed")
+	}
+	props := got["properties"].(map[string]interface{})
+	if _, exists := props["first"]; !exists {
+		t.Fatal("object-compatible oneOf property was not merged")
+	}
+	if _, exists := props["second"]; !exists {
+		t.Fatal("allOf property was not merged")
+	}
+	if _, exists := props["ignored"]; exists {
+		t.Fatal("array branch should not contribute root properties")
+	}
+	assertJSONEqual(t, got["required"], []interface{}{"existing", "second"})
+	if len(input["oneOf"].([]interface{})) != 2 {
+		t.Fatal("normalization mutated the input")
+	}
+}
+
+func TestToolCallShimRepairsStructuredArgumentsAndValidatesPDFPages(t *testing.T) {
+	schema := ToolSchema{"type": "object", "properties": map[string]interface{}{
+		"filters": map[string]interface{}{
+			"type": "array", "items": map[string]interface{}{"type": "object"},
+		},
+	}}
+	raw := `{"filters":"[{\"key\":\"x\"}]"}`
+	got := RepairToolArguments(raw, schema)
+	var repaired interface{}
+	if err := json.Unmarshal([]byte(got), &repaired); err != nil {
+		t.Fatal(err)
+	}
+	assertJSONEqual(t, repaired, map[string]interface{}{"filters": []interface{}{map[string]interface{}{"key": "x"}}})
+	if got := RepairToolArguments("not json", schema); got != "not json" {
+		t.Fatalf("invalid JSON changed to %q", got)
+	}
+
+	for _, pages := range []string{"1", "2-4"} {
+		if !isValidPdfPagesArg("report.PDF", pages) {
+			t.Errorf("valid PDF pages %q rejected", pages)
+		}
+	}
+	for _, pages := range []string{"", "-2", "1-", "1--2", "2-x"} {
+		if isValidPdfPagesArg("report.pdf", pages) {
+			t.Errorf("invalid PDF pages %q accepted", pages)
+		}
+	}
+}
+
+func TestExtractXmlInvokeBlocksBuffersPartialAndPreservesMalformedTag(t *testing.T) {
+	state := &XmlInvokeState{}
+	cleaned, calls := ExtractXmlInvokeBlocks("prefix TOOL_CALL lookup: {\"query\":\"a", state)
+	if cleaned != "prefix " || len(calls) != 0 || state.XmlInvokeBuffer == "" {
+		t.Fatalf("partial extraction = (%q, %#v, %q)", cleaned, calls, state.XmlInvokeBuffer)
+	}
+	cleaned, calls = ExtractXmlInvokeBlocks(`b\"c\""}`, state)
+	if cleaned != "" || len(calls) != 1 {
+		t.Fatalf("completed extraction = (%q, %#v), remaining buffer %q", cleaned, calls, state.XmlInvokeBuffer)
+	}
+	if calls[0].Name != "lookup" || calls[0].Args["query"] != `ab"c"` {
+		t.Fatalf("unexpected extracted tool call: %#v", calls[0])
+	}
+
+	cleaned, calls = ExtractXmlInvokeBlocks("<tool_call>{bad}</tool_call>", &XmlInvokeState{})
+	if cleaned != "<tool_call>{bad}</tool_call>" || len(calls) != 0 {
+		t.Fatalf("malformed tool tag should pass through: (%q, %#v)", cleaned, calls)
+	}
+}
+
+func assertJSONEqual(t *testing.T, got, want interface{}) {
+	t.Helper()
+	gotJSON, err := json.Marshal(got)
+	if err != nil {
+		t.Fatalf("marshal actual value: %v", err)
+	}
+	wantJSON, err := json.Marshal(want)
+	if err != nil {
+		t.Fatalf("marshal expected value: %v", err)
+	}
+	if string(gotJSON) != string(wantJSON) {
+		t.Fatalf("JSON mismatch:\n got: %s\nwant: %s", gotJSON, wantJSON)
+	}
+}
