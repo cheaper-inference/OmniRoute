@@ -3,13 +3,34 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b308",
+    "batchId": "b309",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b308-1d89d4a7c274",
-    "candidateSha": "1d89d4a7c274a5608a243a600182838d0f5ed9f9",
-    "baseSha": "09a6c8d1a961e223f3e9f5534679ed7f556e3f9a",
-    "treeSha": "6db055ad8105fe68617a149f2de1ca18f899fdee",
+    "candidateRef": "omni-queue/release-v3.8.56/b309-2df793d4794b",
+    "candidateSha": "2df793d4794b558d2c16522b0f1438b8b3cbf213",
+    "baseSha": "1d89d4a7c274a5608a243a600182838d0f5ed9f9",
+    "treeSha": "1cd0f875e5953dc472568706c652f5b4e6fe923f",
     "prs": [
+      {
+        "n": 22617,
+        "head": "7684e84bb8d80ccc5c9edfce239423af09825c95",
+        "title": "docs(ops): describe the merge workflows generically in HARD_RULES_DETAIL",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-14T00:23:24Z"
+      },
+      {
+        "n": 22807,
+        "head": "b098ad7da392685bb7b9a1395ff3cda8e8c222f9",
+        "title": "fix(compression): validate eval pipeline step config with the engine's own validator (KEA-10561)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-14T00:29:05Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-14T00:30:16.815Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "09a6c8d1a961e223f3e9f5534679ed7f556e3f9a",
+    "chainPrs": [
       {
         "n": 22823,
         "head": "e068d644c571ab4aad211c7a1272c44c075d1c21",
@@ -24,14 +45,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-14T00:21:32Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-14T00:22:28.957Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "1d89d4a7c274a5608a243a600182838d0f5ed9f9",
+      "ref": "omni-queue/release-v3.8.56/b308-1d89d4a7c274",
+      "status": "green",
+      "startedAt": "2026-12-14T00:22:28.957Z",
+      "signatures": []
+    },
     {
       "baseSha": "09a6c8d1a961e223f3e9f5534679ed7f556e3f9a",
       "ref": "omni-queue/release-v3.8.56/b307-09a6c8d1a961",
@@ -94,13 +117,6 @@
       "status": "green",
       "startedAt": "2026-12-12T10:13:33.193Z",
       "signatures": []
-    },
-    {
-      "baseSha": "d3983541c8aefc3681bbc36049ff8b1cc2c4114a",
-      "ref": "omni-queue/release-v3.8.56/b298-d3983541c8ae",
-      "status": "green",
-      "startedAt": "2026-12-12T09:37:06.246Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -109,40 +125,13 @@
   "counters": {
     "batchSeq": 309,
     "ciRuns": 186,
-    "landedPrs": 335,
-    "landedBatches": 170,
+    "landedPrs": 337,
+    "landedBatches": 171,
     "redBatches": 19,
     "bisections": 3,
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-10T03:57:36.835Z",
-      "type": "checks-green",
-      "batchId": "b136",
-      "prs": [
-        22568
-      ],
-      "sha": "52f559cf5ca9ea1a5b68d81ffc95491fd7734f7e",
-      "detail": "green after re-running Gate / CI, Unit Tests (9/16) (flaky)",
-      "afterRerun": true,
-      "rerunChecks": [
-        "Gate / CI",
-        "Unit Tests"
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48468253254"
-    },
-    {
-      "at": "2026-12-10T03:57:53.316Z",
-      "type": "land-blessed",
-      "batchId": "b136",
-      "prs": [
-        22568
-      ],
-      "sha": "52f559cf5ca9ea1a5b68d81ffc95491fd7734f7e",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48468253254"
-    },
     {
       "at": "2026-12-10T03:57:56.866Z",
       "type": "landed",
@@ -2838,9 +2827,32 @@
       ],
       "sha": "1d89d4a7c274a5608a243a600182838d0f5ed9f9",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49187062757"
+    },
+    {
+      "at": "2026-12-14T00:45:37.994Z",
+      "type": "land-blessed",
+      "batchId": "b308",
+      "prs": [
+        22823,
+        22809
+      ],
+      "sha": "1d89d4a7c274a5608a243a600182838d0f5ed9f9",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49187062757"
+    },
+    {
+      "at": "2026-12-14T00:45:40.814Z",
+      "type": "landed",
+      "batchId": "b308",
+      "prs": [
+        22823,
+        22809
+      ],
+      "sha": "1d89d4a7c274a5608a243a600182838d0f5ed9f9",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49187062757"
     }
   ],
-  "updatedAt": "2026-12-14T00:45:35.924Z",
+  "updatedAt": "2026-12-14T00:45:55.732Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2851,53 +2863,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-14T00:29:48.581Z",
-  "stack": [
-    {
-      "batchId": "b309",
-      "candidateRef": "omni-queue/release-v3.8.56/b309-2df793d4794b",
-      "candidateSha": "2df793d4794b558d2c16522b0f1438b8b3cbf213",
-      "baseSha": "1d89d4a7c274a5608a243a600182838d0f5ed9f9",
-      "compareSha": "09a6c8d1a961e223f3e9f5534679ed7f556e3f9a",
-      "treeSha": "1cd0f875e5953dc472568706c652f5b4e6fe923f",
-      "prs": [
-        {
-          "n": 22617,
-          "head": "7684e84bb8d80ccc5c9edfce239423af09825c95",
-          "title": "docs(ops): describe the merge workflows generically in HARD_RULES_DETAIL",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-14T00:23:24Z"
-        },
-        {
-          "n": 22807,
-          "head": "b098ad7da392685bb7b9a1395ff3cda8e8c222f9",
-          "title": "fix(compression): validate eval pipeline step config with the engine's own validator (KEA-10561)",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-14T00:29:05Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 22823,
-          "head": "e068d644c571ab4aad211c7a1272c44c075d1c21",
-          "title": "docs: say OmniCopilot 1.5.5 is the current release on both stores",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-14T00:13:54Z"
-        },
-        {
-          "n": 22809,
-          "head": "20aab82dda8e79de003f76105d69760946d070d3",
-          "title": "fix(dashboard): open Raw JSON on the kept translation and keep preview when node lookup fails",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-14T00:21:32Z"
-        }
-      ],
-      "startedAt": "2026-12-14T00:30:16.815Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-14T00:45:35.924Z"
-  }
+  "lastFullReadAt": "2026-12-14T00:45:51.432Z"
 }
