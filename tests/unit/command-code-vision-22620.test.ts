@@ -33,7 +33,7 @@ type CapturedCall = {
   body: Record<string, unknown>;
 };
 
-function installCliFallbackFetch(): CapturedCall[] {
+function installCliFallbackFetch(cliStatus: 200 | 403 = 200): CapturedCall[] {
   const calls: CapturedCall[] = [];
   globalThis.fetch = async (url, init: RequestInit = {}) => {
     const urlStr = String(url);
@@ -49,6 +49,9 @@ function installCliFallbackFetch(): CapturedCall[] {
     }
 
     if (urlStr.includes("/alpha/generate")) {
+      if (cliStatus === 403) {
+        return new Response("Model unavailable on this plan", { status: 403 });
+      }
       const cliSse =
         'data: {"type":"text-delta","text":"I can see the image."}\n\n' +
         'data: {"type":"finish","finishReason":"stop","usage":{"inputTokens":10,"outputTokens":5,"totalTokens":15}}\n\n';
@@ -168,17 +171,20 @@ test("#22620: confirmed text-only Command Code models resolve supportsVision: fa
 
 // ── 2. /alpha/generate CLI fallback preserves images for CC vision models ────
 
-test("#22620: /alpha/generate preserves image_url for deepseek-v4.1-flash, subq-savant-1.4 (+:free), and mimo-v2.6-flash", async () => {
+test("#22620: /alpha/generate preserves images and propagates model access errors", async () => {
   const cases = [
     ["deepseek/deepseek-v4.1-flash", "deepseek/deepseek-v4.1-flash"],
+    ["deepseek/deepseek-v4.1-flash-fast", "deepseek/deepseek-v4.1-flash-fast"],
+    // A plan can deny access even when the model accepts images.
+    ["deepseek/deepseek-v4.1-flash-ultrafast", "deepseek/deepseek-v4.1-flash-ultrafast", 403],
     ["cmd/cmd/deepseek/deepseek-v4.1-flash", "deepseek/deepseek-v4.1-flash"],
     ["subquadratic/subq-savant-1.4", "subquadratic/subq-savant-1.4"],
     ["subquadratic/subq-savant-1.4:free", "subquadratic/subq-savant-1.4:free"],
     ["xiaomi/mimo-v2.6-flash", "xiaomi/mimo-v2.6-flash"],
   ] as const;
 
-  for (const [model, expectedWireModel] of cases) {
-    const calls = installCliFallbackFetch();
+  for (const [model, expectedWireModel, cliStatus = 200] of cases) {
+    const calls = installCliFallbackFetch(cliStatus);
     const { response } = await (
       await getExecutor("command-code")
     ).execute({
@@ -199,7 +205,10 @@ test("#22620: /alpha/generate preserves image_url for deepseek-v4.1-flash, subq-
       },
     });
 
-    assert.equal(response.status, 200, `${model} fallback response status`);
+    assert.equal(response.status, cliStatus, `${model} fallback response status`);
+    if (cliStatus === 403) {
+      assert.equal(await response.text(), "Model unavailable on this plan");
+    }
     assert.equal(calls.length, 2, `${model} probed /provider/v1 then fell back to /alpha/generate`);
     assert.equal(calls[0].body.model, expectedWireModel, `${model} flat wire model`);
     assert.equal(getCliWireModel(calls), expectedWireModel, `${model} CLI wire model`);
