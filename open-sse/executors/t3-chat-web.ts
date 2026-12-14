@@ -14,7 +14,7 @@
  */
 
 import { BaseExecutor, type ExecuteInput } from "./base.ts";
-import { errorResponse, readErrorBodyText } from "../utils/error.ts";
+import { errorResponse, readErrorBodyText, sanitizeErrorMessage } from "../utils/error.ts";
 import { prepareToolMessages, buildToolAwareResult } from "../translator/webTools.ts";
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -432,7 +432,11 @@ export class T3ChatWebExecutor extends BaseExecutor {
           errMsg = "t3.chat rate limited. Wait and retry.";
         }
         // #22416: keep the reason t3.chat gave instead of dropping the body.
-        const upstreamReason = extractT3ErrorReason(await readErrorBodyText(resp).catch(() => ""));
+        // Sanitized here, not only in errorResponse(): log.warn below must not see
+        // credentials or paths that t3.chat echoes back.
+        const upstreamReason = sanitizeErrorMessage(
+          extractT3ErrorReason(await readErrorBodyText(resp).catch(() => ""))
+        );
         if (upstreamReason) {
           errMsg = `${errMsg.replace(/\.$/, "")}. Upstream message: ${upstreamReason}`;
         }

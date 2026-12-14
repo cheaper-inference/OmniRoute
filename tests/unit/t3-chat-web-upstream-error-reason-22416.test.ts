@@ -77,3 +77,34 @@ test("an empty error body keeps the fixed message", async (t) => {
   assert.equal(status, 429);
   assert.equal(message, "t3.chat rate limited. Wait and retry.");
 });
+
+test("the upstream reason is sanitized before it is logged", async (t) => {
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async () =>
+      new Response(
+        JSON.stringify({ error: "invalid session: access_token=synthetic-leak-value" }),
+        {
+          status: 401,
+          headers: { "Content-Type": "application/json" },
+        }
+      )
+  );
+  const warnings = [];
+  const log = { warn: (_tag, msg) => warnings.push(String(msg)), info() {}, debug() {} };
+  const result = await new T3ChatWebExecutor().execute({
+    model: "gpt-4o",
+    body: { messages: [{ role: "user", content: "hi" }] },
+    stream: true,
+    credentials: CREDENTIALS,
+    signal: AbortSignal.timeout(5000),
+    log,
+  });
+  assert.equal(result.response.status, 401);
+  assert.ok(warnings.length > 0, "the executor logs the upstream error");
+  for (const warning of warnings) {
+    assert.match(warning, /invalid session/);
+    assert.doesNotMatch(warning, /synthetic-leak-value/);
+  }
+});
