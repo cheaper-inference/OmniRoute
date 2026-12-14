@@ -661,6 +661,46 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     }),
     lastWave: "C4",
   },
+  getnadir: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /first 50 routing requests each month.*\$0\.002 per request/i,
+    }),
+    lastWave: "C5",
+  },
+  "vispark-in": {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /prices at GET \/v1\/models.*no free API usage is published/i,
+    }),
+    lastWave: "C5",
+  },
+  zerogpu: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /prepaid balance.*no free API usage is published/i,
+    }),
+    lastWave: "C5",
+  },
+  darkbloom: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /\$0\.50 minimum deposit.*no free hosted usage is published/i,
+    }),
+    lastWave: "C5",
+  },
+  clfaigateway: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /prepaid and billed per token.*no free usage is published/i,
+    }),
+    lastWave: "C5",
+  },
   pipellm: {
     ...e2({
       live: [],
