@@ -1,4 +1,5 @@
 import { ANTIGRAVITY_CONFIG } from "../constants/oauth";
+import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import type { AntigravityClientProfile } from "@/shared/constants/antigravityClientProfile";
 import {
   getAntigravityContentHeaders,
@@ -13,6 +14,19 @@ import {
 } from "@omniroute/open-sse/services/tokenRefresh/googleClientBinding.ts";
 
 const POSTEXCHANGE_TIMEOUT_MS = 8_000;
+
+/**
+ * Opt-in PKCE for the browser sign-in (ANTIGRAVITY_OAUTH_PKCE_ENABLED, off by default). Read at
+ * call time so the dashboard toggle applies without a restart. An unreadable flag store keeps the
+ * plain sign-in.
+ */
+function isAntigravityOAuthPkceEnabled(): boolean {
+  try {
+    return isFeatureFlagEnabled("ANTIGRAVITY_OAUTH_PKCE_ENABLED");
+  } catch {
+    return false;
+  }
+}
 
 /**
  * True when the OAuth config carries operator-provided credentials instead
@@ -99,7 +113,8 @@ async function exchangeAntigravityToken(
   config: AntigravityOAuthConfig,
   clientProfile: AntigravityClientProfile,
   code: string,
-  redirectUri: string
+  redirectUri: string,
+  codeVerifier?: string
 ): Promise<AntigravityTokenPayload> {
   const bodyParams: Record<string, string> = {
     grant_type: "authorization_code",
@@ -108,6 +123,7 @@ async function exchangeAntigravityToken(
     redirect_uri: redirectUri,
   };
   if (config.clientSecret) bodyParams.client_secret = config.clientSecret;
+  if (codeVerifier) bodyParams.code_verifier = codeVerifier;
 
   const response = await fetch(config.tokenUrl, {
     method: "POST",
@@ -414,10 +430,20 @@ export function createAntigravityOAuthProvider(
 ) {
   return {
     config,
-    flowType: "authorization_code" as const,
+    // PKCE only when the flag is on: the authorize URL then carries the S256 challenge and the
+    // token request the verifier. With the flag off both stay out of the request.
+    get flowType(): "authorization_code" | "authorization_code_pkce" {
+      return isAntigravityOAuthPkceEnabled() ? "authorization_code_pkce" : "authorization_code";
+    },
     buildAuthUrl: buildAntigravityAuthUrl,
-    exchangeToken: (runtimeConfig, code, redirectUri) =>
-      exchangeAntigravityToken(runtimeConfig, clientProfile, code, redirectUri),
+    exchangeToken: (runtimeConfig, code, redirectUri, codeVerifier?: string) =>
+      exchangeAntigravityToken(
+        runtimeConfig,
+        clientProfile,
+        code,
+        redirectUri,
+        isAntigravityOAuthPkceEnabled() ? codeVerifier : undefined
+      ),
     postExchange: (tokens) =>
       postExchangeAntigravity(config, clientProfile, tokens).then((extra) => ({
         ...extra,
