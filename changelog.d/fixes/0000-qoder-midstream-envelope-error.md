@@ -1,1 +1,0 @@
-- **fix(qoder):** an error envelope (`statusCodeValue` other than 200) that Qoder sends after the first frame of an HTTP stream now reaches the client as one in-band error frame with the right status, and the billing (110/112) and queue-throttle (10605) classifications still apply. Before, the raw envelope passed through as data and the request ended without an error.
