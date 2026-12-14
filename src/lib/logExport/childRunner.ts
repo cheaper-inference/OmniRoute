@@ -9,14 +9,24 @@ import { EXPORT_PROXY_TLS_ENV } from "./childEnvironment";
 import type { ExportChildStart, ExportChildReply } from "./childProtocol";
 
 interface ResolutionContext {
-  moduleDir?: string;
+  moduleDir?: string | null;
   cwd?: string;
   entryFile?: string | null;
   fileExists?: (candidate: string) => boolean;
 }
+
+function safeModuleDir(moduleUrl: string): string | null {
+  try {
+    return path.dirname(fileURLToPath(moduleUrl));
+  } catch {
+    return null;
+  }
+}
+
 /** Same explicit packaging/runtime search order as resolveCallLogArtifactWorker. */
 export function resolveLogExportChild(context: ResolutionContext = {}) {
-  const moduleDir = context.moduleDir ?? path.dirname(fileURLToPath(import.meta.url));
+  const moduleDir =
+    context.moduleDir !== undefined ? context.moduleDir : safeModuleDir(import.meta.url);
   const cwd = context.cwd ?? process.cwd();
   const entryFile = context.entryFile === undefined ? process.argv[1] : context.entryFile;
   const exists =
@@ -25,14 +35,15 @@ export function resolveLogExportChild(context: ResolutionContext = {}) {
   const relative = "src/lib/logExport/exportChild.js";
   const entryJs = entryFile ? path.join(path.dirname(path.resolve(entryFile)), relative) : null;
   const cwdJs = path.resolve(cwd, relative);
-  for (const candidate of [path.join(moduleDir, "exportChild.js"), entryJs, cwdJs]) {
+  const moduleJs = moduleDir ? path.join(moduleDir, "exportChild.js") : null;
+  for (const candidate of [moduleJs, entryJs, cwdJs]) {
     if (candidate && exists(candidate)) return { childFile: candidate, execArgv: [] as string[] };
   }
-  for (const candidate of [
-    path.join(moduleDir, "exportChild.ts"),
-    path.resolve(cwd, "src/lib/logExport/exportChild.ts"),
-  ]) {
-    if (exists(candidate)) return { childFile: candidate, execArgv: ["--import", "tsx/esm"] };
+  const moduleTs = moduleDir ? path.join(moduleDir, "exportChild.ts") : null;
+  for (const candidate of [moduleTs, path.resolve(cwd, "src/lib/logExport/exportChild.ts")]) {
+    if (candidate && exists(candidate)) {
+      return { childFile: candidate, execArgv: ["--import", "tsx/esm"] };
+    }
   }
   return { childFile: entryJs ?? cwdJs, execArgv: [] as string[] };
 }
