@@ -159,3 +159,58 @@ test(
     assert.deepEqual(keptDirs(xdg, "omniroute"), []);
   }
 );
+
+// Permission bits do not stop root, so these cases only mean something for a normal user.
+const asRoot = typeof process.getuid === "function" && process.getuid() === 0;
+const skipUnreadable = skip || (asRoot ? "root can read files whatever their mode" : false);
+
+for (const [label, makeUnreadable] of [
+  [
+    "a client backup's metadata",
+    (dataDir: string) => {
+      const dir = path.join(dataDir, "backups", "claude");
+      const meta = fs.readdirSync(dir).find((name) => name.endsWith(".meta.json"));
+      fs.chmodSync(path.join(dir, meta ?? ""), 0o000);
+      return () => fs.chmodSync(path.join(dir, meta ?? ""), 0o600);
+    },
+  ],
+  [
+    "the backups folder",
+    (dataDir: string) => {
+      const dir = path.join(dataDir, "backups");
+      fs.chmodSync(dir, 0o000);
+      return () => fs.chmodSync(dir, 0o700);
+    },
+  ],
+] as const) {
+  test(
+    `uninstall --full keeps the data directory when ${label} cannot be read`,
+    { skip: skipUnreadable },
+    () => {
+      const sandbox = makeSandbox();
+      const dataDir = path.join(sandbox.root, "custom-data");
+      fs.mkdirSync(dataDir, { recursive: true });
+      fs.writeFileSync(path.join(dataDir, "storage.sqlite"), "database");
+      const settingsPath = path.join(sandbox.home, ".claude", "settings.json");
+      writeClientBackup(dataDir, "claude", settingsPath, JSON.stringify({ env: {} }));
+      const restore = makeUnreadable(dataDir);
+      try {
+        const result = runUninstall(sandbox, ["--full"], { DATA_DIR: dataDir });
+
+        assert.equal(result.status, 1, result.stdout + result.stderr);
+        assert.equal(
+          fs.existsSync(path.join(dataDir, "storage.sqlite")),
+          true,
+          "nothing was erased"
+        );
+        assert.match(
+          result.stdout + result.stderr,
+          /Could not copy the client configuration backups/
+        );
+        assert.deepEqual(keptDirs(sandbox.root, "custom-data"), []);
+      } finally {
+        restore();
+      }
+    }
+  );
+}

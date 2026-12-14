@@ -258,9 +258,24 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // W15 (C2) adds six API-key providers (543 → 549).
   // Radar v2 plan 09 W05 adds six API-key providers (549 → 555).
   // Radar v2 plan 09 W03 and W04 add four API-key providers (555 → 559).
-  // Lunomi uses the same provider ID and alias (559 → 560).
-  assert.equal(RESERVED_PREFIX_COUNT, 560);
+  // Plan 05 W20 adds five providers whose aliases match their IDs (559 → 564).
+  // Plan 05 W22 adds six providers whose aliases match their IDs (564 → 570).
+  // Lunomi uses the same provider ID and alias (570 → 571).
+  assert.equal(RESERVED_PREFIX_COUNT, 571);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("lunomi"), true);
+  for (const id of ["getnadir", "vispark-in", "zerogpu", "darkbloom", "clfaigateway"]) {
+    assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
+  }
+  for (const id of [
+    "pipellm",
+    "matrixorigin",
+    "jiekou",
+    "tokenfactory",
+    "tokenplus",
+    "tokenflux",
+  ]) {
+    assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
+  }
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("scaledown"), true);
   for (const id of ["bilibili-index-translate", "hanzo", "unisound", "infini-ai", "router9"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);

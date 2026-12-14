@@ -750,6 +750,71 @@
       }
     },
     {
+      "providerId": "ocr-space",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://ocr.space/faq",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "you can use the free API in a commercial project",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://ocr.space/faq",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "llamaparse",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.llamaindex.ai/terms-of-service",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "to build functionality powered by the Service into your own applications",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://www.llamaindex.ai/terms-of-service",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "datalab",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.datalab.to/terms/end-user-terms",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "use the Service for the benefit of a third party except as expressly permitted by Datalab in writing",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://www.datalab.to/terms/end-user-terms",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "unstructured",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://unstructured.io/platform-terms-of-service",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "for purposes of developing, training, improving, testing, and operating Unstructured's machine learning models",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://unstructured.io/platform-terms-of-service",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "nutrient",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.nutrient.io/legal/cloud-terms/",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "Commercial Use of the API by an Enterprise requires a paid subscription or a separate written agreement with Nutrient.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://www.nutrient.io/legal/cloud-terms/",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
       "providerId": "nabh-cloud",
       "addedOn": "2026-12-07",
       "discoveredVia": "provider-page",
@@ -1580,6 +1645,149 @@
         "url": "https://apito.ai/en/terms/",
         "checkedAt": "2026-12-07"
       }
+    },
+    {
+      "providerId": "getnadir",
+      "addedOn": "2026-12-13",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://getnadir.com/pricing/",
+      "checkedAt": "2026-12-13",
+      "checkedExcerpt": "A flat $0.002 per request on your own provider keys",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://getnadir.com/terms/",
+        "checkedAt": "2026-12-13"
+      }
+    },
+    {
+      "providerId": "vispark-in",
+      "addedOn": "2026-12-13",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://blog.vispark.in/vision-ai/",
+      "checkedAt": "2026-12-13",
+      "checkedExcerpt": "It is available in three sizes: small, medium, and large.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://vispark.in/terms",
+        "checkedAt": "2026-12-13"
+      }
+    },
+    {
+      "providerId": "zerogpu",
+      "addedOn": "2026-12-13",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://agents.zerogpu.ai/",
+      "checkedAt": "2026-12-13",
+      "checkedExcerpt": "Buy a credit balance, then draw it down.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://herogpu.com/terms",
+        "checkedAt": "2026-12-13"
+      }
+    },
+    {
+      "providerId": "darkbloom",
+      "addedOn": "2026-12-13",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.darkbloom.ai/pricing",
+      "checkedAt": "2026-12-13",
+      "checkedExcerpt": "Paid fleet inference requires a funded account.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://www.darkbloom.ai/terms",
+        "checkedAt": "2026-12-13"
+      }
+    },
+    {
+      "providerId": "clfaigateway",
+      "addedOn": "2026-12-13",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://clfaigateway.dev/docs",
+      "checkedAt": "2026-12-13",
+      "checkedExcerpt": "The gateway is prepaid: requests draw from a credit balance.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://clfaigateway.dev/terms",
+        "checkedAt": "2026-12-13"
+      }
+    },
+    {
+      "providerId": "pipellm",
+      "addedOn": "2026-12-13",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://docs.pipellm.ai/api-reference/model-pricing",
+      "checkedAt": "2026-12-13",
+      "checkedExcerpt": "PipeLLM bills from your console balance.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://www.pipellm.ai/terms",
+        "checkedAt": "2026-12-13"
+      }
+    },
+    {
+      "providerId": "matrixorigin",
+      "addedOn": "2026-12-13",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://docs.matrixorigin.cn/moi/en/5.0/guides/billing/genesis-usage.html",
+      "checkedAt": "2026-12-13",
+      "checkedExcerpt": "Genesis is priced by model.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://matrixorigin.cn/terms-of-service",
+        "checkedAt": "2026-12-13"
+      }
+    },
+    {
+      "providerId": "jiekou",
+      "addedOn": "2026-12-13",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://jiekou.ai/en/pricing?view=usage",
+      "checkedAt": "2026-12-13",
+      "checkedExcerpt": "No upfront subscription; pay for your actual API usage",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://dev.jiekou.ai/en/legal/terms-of-service",
+        "checkedAt": "2026-12-13"
+      }
+    },
+    {
+      "providerId": "tokenfactory",
+      "addedOn": "2026-12-13",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://tokenfactory.cn/pricing",
+      "checkedAt": "2026-12-13",
+      "checkedExcerpt": "按量 API 从账户余额扣费。",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://docs.tokenfactory.cn/legal/terms",
+        "checkedAt": "2026-12-13"
+      }
+    },
+    {
+      "providerId": "tokenplus",
+      "addedOn": "2026-12-13",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.tokenplus.cn/docs/first-recharge-rebate-2026",
+      "checkedAt": "2026-12-13",
+      "checkedExcerpt": "最高可赠 30%",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://www.tokenplus.cn/docs/terms",
+        "checkedAt": "2026-12-13"
+      }
+    },
+    {
+      "providerId": "tokenflux",
+      "addedOn": "2026-12-13",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://docs.tokenflux.dev/docs/tokenflux/billing.html",
+      "checkedAt": "2026-12-13",
+      "checkedExcerpt": "按实际使用量计费，无时间限制。",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://docs.tokenflux.dev/docs/tos/service-terms.html",
+        "checkedAt": "2026-12-13"
+      }
     }
   ],
   "contributorPending": [
@@ -1596,6 +1804,166 @@
     "lunomi"
   ],
   "factsByProvider": {
+    "nutrient": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.nutrient.io/api/data-extraction-api/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.nutrient.io/api/data-extraction-api/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.nutrient.io/legal/cloud-terms/",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "unstructured": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.unstructured.io/transform/api/parseRun",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.unstructured.io/transform/api/parseRun",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://unstructured.io/platform-terms-of-service",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "datalab": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.datalab.to/blog/faster-api-responses",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.datalab.to/blog/faster-api-responses",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.datalab.to/terms/end-user-terms",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "llamaparse": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://developers.llamaindex.ai/llamaparse/parse/guides/api-reference/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://developers.llamaindex.ai/llamaparse/parse/guides/api-reference/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.llamaindex.ai/terms-of-service",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "ocr-space": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://ocr.space/ocrapi",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://ocr.space/ocrapi",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://ocr.space/faq",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
     "jan": {
       "evidence": [
         {
@@ -8758,8 +9126,8 @@
             "field": "baseUrl"
           },
           "source": "official-doc",
-          "sourceUrl": "https://alltokens.cc/",
-          "checkedAt": "2026-12-07"
+          "sourceUrl": "https://alltokens.cc/docs/README.md",
+          "checkedAt": "2026-12-13"
         },
         {
           "fact": {
@@ -8767,9 +9135,8 @@
             "field": "modelsUrl"
           },
           "source": "official-doc",
-          "sourceUrl": "https://alltokens.cc/",
-          "checkedAt": "2026-12-07",
-          "evidenceRef": "plano09-fontes-W05-2026-12-07.md"
+          "sourceUrl": "https://alltokens.cc/docs/README.md",
+          "checkedAt": "2026-12-13"
         },
         {
           "fact": {
@@ -8956,6 +9323,446 @@
         }
       ],
       "historicalGaps": []
+    },
+    "getnadir": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://getnadir.com/terms/",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://getnadir.com/docs/gateway-openai-compatible/",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.getnadir.com/v1/models",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://getnadir.com/docs/gateway-openai-compatible/",
+          "checkedAt": "2026-12-13"
+        }
+      ]
+    },
+    "vispark-in": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://vispark.in/terms",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://lab.vispark.in/",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.lab.vispark.in/v1/models",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://lab.vispark.in/",
+          "checkedAt": "2026-12-13"
+        }
+      ]
+    },
+    "zerogpu": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://herogpu.com/terms",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.herogpu.com/api-reference/chat-completions.md",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.herogpu.com/v1/models",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.herogpu.com/api-reference/chat-completions.md",
+          "checkedAt": "2026-12-13"
+        }
+      ]
+    },
+    "darkbloom": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.darkbloom.ai/terms",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://console.darkbloom.dev/api-console",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.darkbloom.dev/v1/models",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://console.darkbloom.dev/api-console",
+          "checkedAt": "2026-12-13"
+        }
+      ]
+    },
+    "clfaigateway": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://clfaigateway.dev/terms",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://clfaigateway.dev/docs",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.clfaigateway.dev/v1/models",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://clfaigateway.dev/docs",
+          "checkedAt": "2026-12-13"
+        }
+      ]
+    },
+    "pipellm": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.pipellm.ai/terms",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.pipellm.ai/api-reference/openai/chat-completions",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.pipellm.ai/v1/models",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.pipellm.ai/api-reference/openai/chat-completions",
+          "checkedAt": "2026-12-13"
+        }
+      ]
+    },
+    "matrixorigin": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://matrixorigin.cn/terms-of-service",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.matrixorigin.cn/moi/en/5.0/reference/api/genesis/text-generation/chat-completions.html",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://token.moi.matrixorigin.cn/v1/models",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.matrixorigin.cn/moi/en/5.0/reference/api/genesis/text-generation/chat-completions.html",
+          "checkedAt": "2026-12-13"
+        }
+      ]
+    },
+    "jiekou": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://dev.jiekou.ai/en/legal/terms-of-service",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.jiekou.ai/docs/model/llm",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.jiekou.ai/openai/v1/models",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.jiekou.ai/docs/model/llm",
+          "checkedAt": "2026-12-13"
+        }
+      ]
+    },
+    "tokenfactory": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.tokenfactory.cn/legal/terms",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.tokenfactory.cn/api-reference/openai/chat-completions",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.tokenfactory.cn/v1/models",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.tokenfactory.cn/api-reference/openai/chat-completions",
+          "checkedAt": "2026-12-13"
+        }
+      ]
+    },
+    "tokenplus": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.tokenplus.cn/docs/terms",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.tokenplus.cn/docs/chat-completions",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.tokenplus.cn/v1/models",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.tokenplus.cn/docs/chat-completions",
+          "checkedAt": "2026-12-13"
+        }
+      ]
+    },
+    "tokenflux": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.tokenflux.dev/docs/tos/service-terms.html",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.tokenflux.dev/docs/tokenflux/endpoints.html",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://tokenflux.dev/v1/models",
+          "checkedAt": "2026-12-13"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.tokenflux.dev/docs/tokenflux/endpoints.html",
+          "checkedAt": "2026-12-13"
+        }
+      ]
     }
   }
 }
