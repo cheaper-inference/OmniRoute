@@ -87,3 +87,37 @@ it("keeps the response preview when stream cleanup rejects", async () => {
   expect(result.current.result).toMatchObject({ status: "ok", responsePreview: preview });
   expect(stream.locked).toBe(false);
 });
+
+it("KEA-10222: keeps the request the run translated after a failed send", async () => {
+  // Free text is wrapped as a user message, detection fails, and the send fails: the result still
+  // carries the request as translated (parsed body, selected source) for "see translated JSON".
+  const geminiBody = { contents: [{ role: "user", parts: [{ text: "hello" }] }] };
+  const fetchMock = vi.fn<typeof fetch>();
+  fetchMock.mockResolvedValueOnce(Response.json({ success: false }));
+  fetchMock.mockResolvedValueOnce(Response.json({ success: true, result: geminiBody }));
+  fetchMock.mockResolvedValueOnce(
+    Response.json({ error: "No active connection found for provider: gemini" }, { status: 400 })
+  );
+  vi.stubGlobal("fetch", fetchMock);
+
+  const { result } = renderHook(useTranslateSession);
+  await act(async () => {
+    await result.current.run({
+      source: "openai",
+      target: "gemini",
+      provider: "gemini",
+      inputText: "hello",
+      mode: "send",
+    });
+  });
+
+  expect(result.current.result).toMatchObject({
+    status: "error",
+    detected: null,
+    translatedJson: JSON.stringify(geminiBody, null, 2),
+    request: {
+      source: "openai",
+      json: JSON.stringify({ messages: [{ role: "user", content: "hello" }] }, null, 2),
+    },
+  });
+});

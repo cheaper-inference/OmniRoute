@@ -35,6 +35,7 @@
     "scripts/build/runtime-env.mjs",
     "scripts/build/colocateOptionals.mjs",
     "scripts/build/sync-env.mjs",
+    "scripts/build/uninstall.mjs",
     "scripts/dev/responses-ws-proxy.mjs",
     "scripts/dev/peer-stamp.mjs",
     "scripts/dev/tls-options.mjs",

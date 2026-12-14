@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { resolveAntigravityCreditsMode } from "@omniroute/open-sse/services/antigravityCredits.ts";
+import { stripTrailingSlashes } from "@omniroute/open-sse/utils/urlSanitize.ts";
 import {
   getSettings,
   getSettingsRevision,
@@ -397,9 +398,7 @@ async function validateOidcInferencePatch(
   // every partial update that leaves inference auth enabled.
   if (pick("oidcInferenceEnabled") !== true) return null;
 
-  const issuer = String(pick("oidcInferenceIssuer") ?? "")
-    .trim()
-    .replace(/\/+$/, "");
+  const issuer = stripTrailingSlashes(String(pick("oidcInferenceIssuer") ?? "").trim());
   const audience = String(pick("oidcInferenceAudience") ?? "").trim();
   if (!issuer.startsWith("https://") || !audience) {
     return {
