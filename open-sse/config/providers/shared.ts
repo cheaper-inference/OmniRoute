@@ -212,6 +212,8 @@ export interface RegistryEntry {
    *  executor's LegacyProvider config. */
   fetchStartTimeoutCapMs?: number;
   passthroughModels?: boolean;
+  /** Requires an explicit provider or combo target instead of automatic routing. */
+  manualRoutingOnly?: boolean;
   /**
    * Whether a non-empty synchronized live model list is exhaustive enough
    * to reject static registry IDs that it omits.
