@@ -1,1 +1,0 @@
-- **fix(cli-tools):** The Qwen Code card writes `settings.json` and `.env` under `QWEN_HOME` (absolute, or starting with `~`) when it is set, the directory Qwen Code reads; without `QWEN_HOME` it still writes `~/.qwen`.

@@ -1,1 +1,0 @@
-- **fix(gemini):** A tool call whose arguments are cut off or not valid JSON is no longer sent to Gemini-format clients with empty `args`; the call is dropped and the turn ends with `MALFORMED_FUNCTION_CALL`, so the Gemini CLI retries instead of running the tool with no arguments.
