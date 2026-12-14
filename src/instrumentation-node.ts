@@ -9,6 +9,7 @@
 import { markServerReady, markServerStarting } from "@/lib/serverLifecycle";
 import { isBackgroundServicesDisabled } from "@/lib/env/backgroundServices";
 import { isNextBuildPhase } from "@/lib/buildPhase";
+import { isStoreEdition } from "@/lib/env/storeEdition";
 import { normalizeBootError } from "@/lib/instrumentationBootError";
 import { isHeadless, skipInHeadless } from "@/lib/system/headless";
 

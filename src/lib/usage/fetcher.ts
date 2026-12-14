@@ -176,14 +176,11 @@ async function probeAntigravityCreditBalance(
       "Content-Type": "application/json",
       Authorization: `Bearer ${accessToken}`,
     };
-    const clientProfile = applyAntigravityClientProfileHeaders(
-      headers,
-      { connectionId: accountId, projectId, providerSpecificData },
-      body
-    );
-    if (clientProfile === "cli") {
-      delete headers.Accept;
-    }
+    const clientProfile = applyAntigravityClientProfileHeaders(headers, {
+      connectionId: accountId,
+      projectId,
+      providerSpecificData,
+    });
     const cliFetch = createAntigravityCliFetch(clientProfile, { provider: "antigravity" });
 
     const res = await cliFetch(url, {
