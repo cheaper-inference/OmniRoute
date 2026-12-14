@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { proxyExitFlagCodes } from "@/shared/constants/proxyExitFlags";
+import { withBasePath } from "@/shared/utils/basePath";
 
 interface ProxyExitLocationProps {
   publicIp?: string | null;
@@ -44,7 +45,7 @@ export default function ProxyExitLocation({
           {country && proxyExitFlagCodes.has(country) && (
             <Image
               key={country}
-              src={`/flags/3x2/${country}.svg`}
+              src={withBasePath(`/flags/3x2/${country}.svg`)}
               alt=""
               width={21}
               height={14}
