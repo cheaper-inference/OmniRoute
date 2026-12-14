@@ -37,6 +37,25 @@ async function shouldDisableRestrictedKimiAccount(
   });
 }
 
+function sanitizePersistedLastError(lastError: string | null | undefined): string | null {
+  if (lastError == null) return null;
+  return sanitizeErrorMessage(lastError) || "Provider request failed";
+}
+
+async function writeRestrictedKimiStatus(
+  connectionId: string,
+  provider: string | undefined,
+  update: Record<string, unknown>,
+  authFailure?: ConnectionAuthFailureContext
+): Promise<void> {
+  const disable = await shouldDisableRestrictedKimiAccount(provider, connectionId);
+  if (disable) update.isActive = false;
+  await updateProviderConnection(connectionId, update, {
+    permanentBan: disable,
+    ...(authFailure ? { authFailure } : {}),
+  });
+}
+
 export async function writeTerminalStatus(
   connectionId: string,
   patch: Patch,
@@ -45,10 +64,7 @@ export async function writeTerminalStatus(
   provider?: string
 ): Promise<void> {
   const isTerminal = TERMINAL.has(patch.testStatus.toLowerCase());
-  const persistedLastError =
-    patch.lastError == null
-      ? null
-      : sanitizeErrorMessage(patch.lastError) || "Provider request failed";
+  const persistedLastError = sanitizePersistedLastError(patch.lastError);
   // Double gate: AsyncLocalStorage probe + explicit origin "probe" — fail-safe ON
   const probeIsolated = await shouldIsolateProbeFailures();
   if ((origin === "probe" || probeIsolated) && isTerminal) {
@@ -74,12 +90,7 @@ export async function writeTerminalStatus(
     errorCode: patch.errorCode ?? null,
   };
   if (patch.isActive === false && isKimiAccountRestricted(provider, patch.testStatus)) {
-    const disable = await shouldDisableRestrictedKimiAccount(provider, connectionId);
-    if (disable) update.isActive = false;
-    await updateProviderConnection(connectionId, update, {
-      permanentBan: disable,
-      ...(authFailure ? { authFailure } : {}),
-    });
+    await writeRestrictedKimiStatus(connectionId, provider, update, authFailure);
     return;
   }
   if (typeof patch.isActive === "boolean") {
