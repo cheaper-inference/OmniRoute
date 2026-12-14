@@ -497,12 +497,34 @@ function leaseObserver({ fetchImpl, baseUrl, bridgeSecret, forwarding }, binding
 function stopTransport(upstream, observer) {
   upstream.onmessage = null;
   upstream.onerror = null;
-  upstream.onclose = () => observer.finish("closed");
+  upstream.onclose = () => observer?.finish("closed");
   try {
     upstream.close(1000, "downstream_closed");
   } catch {
     // Only the close observer can authorize release now.
   }
+}
+
+function withPreparedResponseCreate(message, preparedBody) {
+  const next = { ...message };
+  if (
+    message.response &&
+    typeof message.response === "object" &&
+    !Array.isArray(message.response)
+  ) {
+    next.response = preparedBody;
+  } else if (message.body && typeof message.body === "object" && !Array.isArray(message.body)) {
+    next.body = preparedBody;
+  } else if (
+    message.payload &&
+    typeof message.payload === "object" &&
+    !Array.isArray(message.payload)
+  ) {
+    next.payload = preparedBody;
+  } else {
+    return { type: "response.create", ...preparedBody };
+  }
+  return next;
 }
 
 async function callInternal(fetchImpl, baseUrl, bridgeSecret, action, payload, forwarding, signal) {
@@ -559,6 +581,7 @@ class ResponsesWsSession {
     this.owner = new ResponseOwner();
     this.binding = null;
     this.observer = null;
+    this.preparedContext = null;
     this.operation = null;
     this.closed = false;
     this.buffer = Buffer.alloc(0);
@@ -782,6 +805,9 @@ class ResponsesWsSession {
   }
 
   async transition(op, action) {
+    // Without a binding the server issued no lease for this turn (PII off), so
+    // there is nothing to permit, attach or release.
+    if (!op.binding) return;
     this.requireActive(op);
     const result = await callInternal(
       this.fetchImpl,
@@ -839,6 +865,29 @@ class ResponsesWsSession {
                   ? "Codex Responses WebSocket request is invalid"
                   : "Prepare failed";
       throw new PrepareFailure(status, code || "codex_ws_prepare_failed", fixedMessage);
+    }
+    if (!prepared.json?.piiResult) {
+      // PII is off for this account or request: the server sent no vault result,
+      // so there is nothing to adopt and the prepared body goes out as before.
+      this.owner.abandon();
+      const { browser, os, headers, proxy } = prepared.json;
+      this.preparedContext = {
+        upstreamUrl: toStringOrNull(prepared.json?.upstreamUrl),
+        connectionId: toStringOrNull(prepared.json?.connectionId),
+        account: toStringOrNull(prepared.json?.account),
+        provider: toStringOrNull(prepared.json?.provider) || "codex",
+        model: toStringOrNull(prepared.json?.model),
+        reasoningRouting: prepared.json?.reasoningRouting ?? null,
+      };
+      return {
+        frame: withPreparedResponseCreate(message, prepared.json?.response ?? {}),
+        options: {
+          browser: browser || newestChromeBrowser(),
+          os: os || "windows",
+          headers: headers || {},
+          ...(proxy ? { proxy } : {}),
+        },
+      };
     }
     if (!op.binding) {
       const parsed = bindingSchema.safeParse(prepared.json?.piiResult?.binding);
@@ -918,14 +967,15 @@ class ResponsesWsSession {
     await this.transition(op, "permit");
     this.requireActive(op);
     const observer = this.observer;
-    const upstream = await this.wsFactory(op.binding.upstreamUrl, options);
+    const upstreamUrl = op.binding?.upstreamUrl ?? this.preparedContext?.upstreamUrl ?? null;
+    const upstream = await this.wsFactory(upstreamUrl, options);
     if (!this.active(op)) {
       stopTransport(upstream, observer);
       throw new Error("Connect expired");
     }
     this.upstream = upstream;
     upstream.onclose = (event) => {
-      observer.finish("closed");
+      observer?.finish("closed");
       if (this.closed) return;
       this.upstream = null;
       void this.persistHistory({
@@ -1017,7 +1067,7 @@ class ResponsesWsSession {
     this.authHeaders = null;
     this.requestUrl = null;
     if (this.upstream) {
-      this.observer.uncertain();
+      this.observer?.uncertain();
       stopTransport(this.upstream, this.observer);
     } else {
       // No transport ever existed (prepare failed, wsFactory threw, or it closed

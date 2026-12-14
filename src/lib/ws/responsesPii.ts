@@ -280,6 +280,11 @@ export class ResponseOwner {
     return { response, projections, piiContext };
   }
 
+  /** Drop the pending prepare when the server answered without a PII result. */
+  abandon() {
+    this.pending = null;
+  }
+
   adopt(reply: Body, binding: WsBinding) {
     const pending = this.pending;
     check(!this.closed && pending && this.epoch === pending.correlation.epoch);
