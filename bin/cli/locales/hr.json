@@ -1,6 +1,5 @@
 {
   "common": {
-    "positiveIntegerRequired": "Ograničenje mora biti pozitivan cijeli broj.",
     "error": "Greška: {message}",
     "serverOffline": "OmniRoute poslužitelj je izvan mreže. Pokrenite ga s: omniroute serve",
     "authRequired": "Potrebna je autentifikacija. Postavite OMNIROUTE_API_KEY ili pokrenite: omniroute setup",
@@ -13,7 +12,9 @@
     "dryRun": "[probni-unos] bi {action}",
     "cancelled": "Otkazano.",
     "jsonOpt": "Ispis kao JSON",
-    "yesOpt": "Preskoči upit za potvrdu"
+    "yesOpt": "Preskoči upit za potvrdu",
+    "positiveIntegerRequired": "Ograničenje mora biti pozitivan cijeli broj.",
+    "starHint": "★ OmniRoute je besplatan. Ako je pomoglo, zvijezda pomaže drugima da je pronađu: {url}"
   },
   "setup": {
     "title": "OmniRoute Postavljanje",
@@ -185,6 +186,18 @@
       "provider": "Filtriraj prema ID-u pružatelja usluge",
       "check": "Prikaži je li kvota dostupna za novi zahtjev"
     },
+    "agy": {
+      "description": "Prikaži kvotu za lokalno prijavljeni Antigravity CLI račun",
+      "json": "Zapišite izvorni odgovor kvote kao JSON",
+      "error": {
+        "output": "Korištenje antigravitacije podržava tekst i JSON. Koristite --output json za JSON.",
+        "timeout_value": "Korištenje antigravitacije zahtijeva pozitivan --timeout u milisekundama.",
+        "not_found": "Antigravitacija CLI (agy) nije pronađena na PATH. Instalirajte ga na https://antigravity.google/docs/cli/tutorial",
+        "timeout": "Isteklo je vrijeme traženja antigravitacijske kvote.",
+        "execution": "Nije moguće pokrenuti daljnju upotrebu. {message}",
+        "signal": "agy upotrebu je prekinuo {signal}."
+      }
+    },
     "logs": {
       "description": "Prikaži zapisnike poziva zahtjeva",
       "limit": "Broj unosa zapisnika za povrat (zadano: 100)",
@@ -287,6 +300,7 @@
     "retentionOpt": "Zadrži samo posljednjih N sigurnosnih kopija",
     "passphrasePrompt": "Zaporka za šifriranje:",
     "noPassphrase": "Zaporka je obavezna za šifriranu sigurnosnu kopiju.",
+    "restoreDecryptFailed": "Sigurnosna kopija {name} nije se mogla dešifrirati (pogrešna šifra ili oštećena datoteka); ništa se nije promijenilo.",
     "cloudFailed": "Upozorenje: učitavanje u oblak nije uspjelo. Lokalna sigurnosna kopija je spremljena.",
     "cloudUploaded": "Sigurnosna kopija u oblaku učitana: {url}",
     "auto": {
@@ -939,7 +953,31 @@
   "radar": {
     "description": "Provjeri i sinkroniziraj lokalni katalog Radar feedova",
     "status": "Prikaži lokalne postavke Radara i status predmemorije feedova",
-    "sync": "Sinkroniziraj katalog, preporuke, ponude i Intel putem lokalnog servera"
+    "sync": "Sinkroniziraj katalog, preporuke, ponude i Intel putem lokalnog servera",
+    "star": {
+      "description": "Otključajte pomoću GitHub",
+      "statusOption": "Prikaži status lokalne radarske zvijezde",
+      "forgetOption": "Izbrišite spremljenu autorizaciju Radar star",
+      "recheckOption": "Provjerite zvjezdicu pomoću spremljene GitHub prijave",
+      "jsonOption": "Ispišite rezultat kao JSON",
+      "prompt": "Otključajte pomoću GitHub. Unesite {userCode} u {verificationUri}.",
+      "unlocked": "Otključan kao @{login}. Hvala ti za zvijezdu.",
+      "unlockedStatus": "Radar je otključan.",
+      "locked": "Radar je zaključan. Pokrenite omniroute radar star da biste ga otključali.",
+      "announced": "Radar će zahtijevati GitHub zvijezdu od {enforceAfter}.",
+      "notRequired": "Radar trenutno ne zahtijeva GitHub zvijezdu.",
+      "forgotten": "Autorizacija radarske zvijezde izbrisana.",
+      "not_starred": "Još nismo mogli pronaći vašu zvijezdu. Označite spremište zvjezdicom, a zatim ponovno provjerite.",
+      "recheckHint": "Posjetite https://github.com/cheaper-inference/OmniRoute, zatim pokrenite omniroute radar star --recheck.",
+      "expired": "GitHub autorizacija istekla. Ponovno pokrenite naredbu.",
+      "denied": "GitHub autorizacija je odbijena.",
+      "tryLater": "Radarska provjera zvjezdice privremeno nije dostupna. Pokušajte ponovno kasnije.",
+      "tokenInvalid": "Ponovno autorizirajte GitHub s omniroute radar star.",
+      "notConfigured": "GitHub prijava nije konfigurirana na lokalnom poslužitelju.",
+      "loginRequired": "Pokrenite omniroute radar star za autorizaciju GitHub.",
+      "conflictingOptions": "Odaberite samo jedan od --status, --forget ili --recheck.",
+      "error": "Nije moguće dovršiti otključavanje radarske zvijezde."
+    }
   },
   "resilience": {
     "description": "Provjeri i upravljaj mehanizmima otpornosti",
@@ -973,7 +1011,8 @@
       "description": "Upravljanje konfiguracijom otpornosti",
       "threshold": "Prag neuspjeha",
       "resetTimeout": "Vrijeme resetiranja u ms",
-      "baseCooldown": "Osnovno vrijeme hlađenja u ms"
+      "baseCooldown": "Osnovno vrijeme hlađenja u ms",
+      "p2cLatencyWeight": "p2c težina kašnjenja, 0 (isključeno) do 20"
     }
   },
   "nodes": {
@@ -1198,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "Napišite konfiguraciju čak i kada OmniRoute radi u spremniku i cilj nije montiran s glavnog računala",
+      "unknownTool": "Nepoznati alat: {tool}. Podržano: {tools}.",
+      "unreadable": "Nije moguće pročitati {path}: {reason}. Ništa se nije promijenilo. Popravite datoteku ili je uredite ručno.",
+      "failed": "Nije moguće ažurirati konfiguraciju klijenta: {reason}"
+    },
     "contexts": {
       "description": "Upravljanje kontekstima/profilima servera (dodaj, koristi, popis, prikaz, ukloni, preimenuj, izvoz, uvoz)"
+    },
+    "disconnect": {
+      "description": "Usmjerite klijenta natrag na vlastitog pružatelja usluga bez pokretanja OmniRoute (Claude Code, Codex)",
+      "alreadyDisconnected": "{tool} nije spojen na OmniRoute. Ništa za promijeniti.",
+      "done": "Isključena {tool} sa OmniRoute. Ažurirano: {files}",
+      "noBaseline": "Nije pronađena sigurnosna kopija prije OmniRoute, pa su OmniRoute postavke uklonjene umjesto vraćene.",
+      "direct": "{tool} sada koristi vaš vlastiti ključ za prijavu ili ključ pružatelja usluge izravno. Njegovi zahtjevi preskaču proračune, ključna pravila i zapise zahtjeva OmniRoute-a i naplaćuju se vašem računu pružatelja usluga.",
+      "reconnectHint": "Za povratak pokrenite: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "Upravljanje jezikom prikaza CLI-a",
@@ -1213,6 +1266,14 @@
       "unknown": "Nepoznat kod jezika: {code}. Pokrenite 'omniroute config lang list' za popis dostupnih kodova.",
       "alreadySet": "Jezik je već postavljen na {code}.",
       "envHint": "Savjet: možete i postaviti OMNIROUTE_LANG={code} u svom okruženju."
+    },
+    "reconnect": {
+      "description": "Usmjerite klijenta natrag na OmniRoute sa spremljenim postavkama dok je bio povezan (zaustavljen je rad sa OmniRoute )",
+      "alreadyConnected": "{tool} je već spojen na OmniRoute. Ništa za promijeniti.",
+      "noSnapshot": "Nije pronađena sigurnosna kopija {tool} spojenog na OmniRoute. Ponovno ga povežite s nadzorne ploče (CLI kod) ili pomoću: omniroute config set {toolId}",
+      "done": "Ponovno spojen {tool} na OmniRoute s postavkama spremljenim na {createdAt}. Ažurirano: {files}",
+      "missingKey": "Nije pronađen spremljeni OmniRoute ključ za {tool}. Postavite OPENAI_API_KEY na svoj ključ OmniRoute API prije korištenja.",
+      "startHint": "Pokrenite OmniRoute prije korištenja klijenta: njegovi zahtjevi ne uspijevaju dok pristupnik nije dostupan."
     }
   },
   "completion": {
@@ -1260,7 +1321,15 @@
     "repair": "Ponovno instaliraj izvorne ovisnosti u direktoriju izvršnog okruženja",
     "repair_force": "Prisilno ponovno instaliraj i ako su valjane",
     "clean": "Ukloni direktorij izvršnog okruženja (oslobađa prostor na disku)",
-    "clean_yes": "Preskoči potvrdu"
+    "clean_yes": "Preskoči potvrdu",
+    "agy": {
+      "description": "Ažurirajte instalirani Antigravity CLI pomoću službenog programa za ažuriranje",
+      "error": {
+        "not_found": "Antigravitacija CLI (agy) nije pronađena na PATH. Prvo ga instalirajte: https://antigravity.google/docs/cli/tutorial",
+        "execution": "Nije moguće pokrenuti agy ažuriranje: {message}",
+        "signal": "agy ažuriranje je prekinuo {signal}."
+      }
+    }
   },
   "repl": {
     "description": "Interaktivni REPL s više razmjena s LLM-om",
@@ -1280,10 +1349,12 @@
     "scaffold": "Izradi predložak novog dodatka"
   },
   "launch": {
-    "description": "Pokreni Claude Code usmjeren na OmniRoute (lokalno ili udaljeno, s --profile)",
+    "description": "Pokrenite AI alat za programiranje usmjeren na OmniRoute: omniroute launch <tool> (Claude Code ako alat nije naveden)",
     "token": "Token koji bi Claude klijent trebao slati (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute nije dostupan na {port}. Pokrenite ga naredbom 'omniroute serve'.",
-    "notFound": "CLI alat 'claude' nije pronađen u PATH-u."
+    "notFound": "CLI alat 'claude' nije pronađen u PATH-u.",
+    "toolsHelp": "Pokrenite alat za kodiranje (automatski pokreće gateway, popis modela od vaših povezanih pružatelja usluga): omniroute launch <tool> [opcije] [-- toolArgs...] omniroute launch --list popis alata za pokretanje omniroute launch <tool> --help opcije za pokretanje alata (--model, --all-models, ...) Bez naziva alata, pokretanje pokreće Claude Code s gornjim opcijama (zastarjelo).",
+    "gatewayDescription": "Pregledajte ili kontrolirajte pristupnik koji je pokrenuo omniroute"
   },
   "run": {
     "description": "Pokreni podržani CLI cilj kroz OmniRoute"

@@ -1,6 +1,5 @@
 {
   "common": {
-    "positiveIntegerRequired": "حد باید یک عدد صحیح مثبت باشد.",
     "error": "خطا: {message}",
     "serverOffline": "سرور OmniRoute آفلاین است. با این دستور راه‌اندازی کنید: omniroute serve",
     "authRequired": "احراز هویت لازم است. OMNIROUTE_API_KEY را تنظیم کنید یا اجرا کنید: omniroute setup",
@@ -13,7 +12,9 @@
     "dryRun": "[شبیه‌سازی] اقدام می‌شد: {action}",
     "cancelled": "لغو شد.",
     "jsonOpt": "خروجی به صورت JSON",
-    "yesOpt": "رد کردن تأیید"
+    "yesOpt": "رد کردن تأیید",
+    "positiveIntegerRequired": "حد باید یک عدد صحیح مثبت باشد.",
+    "starHint": "★ OmniRoute رایگان است. اگر کمک کرد، یک ستاره به دیگران کمک می کند آن را پیدا کنند: {url}"
   },
   "setup": {
     "title": "راهاندازی OmniRoute",
@@ -185,6 +186,18 @@
       "provider": "فیلتر بر اساس شناسه ارائهدهنده",
       "check": "نمایش بده که آیا سهمیه برای یک درخواست جدید در دسترس است"
     },
+    "agy": {
+      "description": "نمایش سهمیه برای حساب Antigravity CLI با ورود به سیستم محلی",
+      "json": "پاسخ سهمیه بومی را به صورت JSON بنویسید",
+      "error": {
+        "output": "استفاده از ضد جاذبه از متن و JSON پشتیبانی می کند. --output json برای JSON استفاده کنید.",
+        "timeout_value": "استفاده از ضد جاذبه به --timeout مثبت در میلی ثانیه نیاز دارد.",
+        "not_found": "ضد جاذبه CLI (agy) در PATH یافت نشد. آن را در https://antigravity.google/docs/cli/tutorial نصب کنید",
+        "timeout": "زمان جستجوی سهمیه ضد جاذبه به پایان رسید.",
+        "execution": "استفاده قدیمی اجرا نشد. {message}",
+        "signal": "استفاده agy توسط {signal} قطع شد."
+      }
+    },
     "logs": {
       "description": "گزارش فراخوانی درخواستها را نمایش بده",
       "limit": "تعداد ورودیهای گزارش برای بازگرداندن (پیشفرض: 100)",
@@ -287,6 +300,7 @@
     "retentionOpt": "فقط N نسخهٔ پشتیبان آخر نگه داشته شود",
     "passphrasePrompt": "عبارت عبور:",
     "noPassphrase": "برای نسخهٔ پشتیبان رمزگذاریشده، عبارت عبور الزامی است.",
+    "restoreDecryptFailed": "نسخه پشتیبان {name} نمی توان رمزگشایی کرد (عبارت عبور اشتباه یا فایل آسیب دیده). چیزی تغییر نکرد",
     "cloudFailed": "هشدار: بارگذاری در فضای ابری ناموفق بود. نسخهٔ پشتیبان محلی ذخیره شد.",
     "cloudUploaded": "نسخهٔ پشتیبان ابری بارگذاری شد: {url}",
     "auto": {
@@ -939,7 +953,31 @@
   "radar": {
     "description": "بررسی و همگامسازی فیدهای کاتالوگ محلی Radar",
     "status": "نمایش تنظیمات محلی Radar و وضعیت کش فید",
-    "sync": "همگامسازی کاتالوگ، ارجاعها، پیشنهادها و Intel از طریق سرور محلی"
+    "sync": "همگامسازی کاتالوگ، ارجاعها، پیشنهادها و Intel از طریق سرور محلی",
+    "star": {
+      "description": "با GitHub قفل را باز کنید",
+      "statusOption": "نمایش وضعیت ستاره محلی رادار",
+      "forgetOption": "مجوز ستاره رادار ذخیره شده را پاک کنید",
+      "recheckOption": "با استفاده از ورود به سیستم GitHub ذخیره شده، ستاره را بررسی کنید",
+      "jsonOption": "نتیجه را به صورت JSON چاپ کنید",
+      "prompt": "با GitHub قفل را باز کنید. {userCode} در {verificationUri} وارد کنید.",
+      "unlocked": "به عنوان @{login} باز شده است. ممنون از ستاره",
+      "unlockedStatus": "رادار باز است",
+      "locked": "رادار قفل است ستاره رادار omniroute را اجرا کنید تا قفل آن باز شود.",
+      "announced": "رادار به یک ستاره GitHub از {enforceAfter} نیاز دارد.",
+      "notRequired": "رادار در حال حاضر به ستاره GitHub نیاز ندارد.",
+      "forgotten": "مجوز ستاره رادار پاک شد.",
+      "not_starred": "ما هنوز نتوانستیم ستاره شما را پیدا کنیم. مخزن را ستاره دار کنید، سپس دوباره بررسی کنید.",
+      "recheckHint": "از https://github.com/cheaper-inference/OmniRoute, دیدن کنید سپس ستاره --recheck رادار omniroute را اجرا کنید.",
+      "expired": "مجوز GitHub منقضی شده است. دوباره دستور را اجرا کنید.",
+      "denied": "مجوز GitHub رد شد.",
+      "tryLater": "تأیید ستاره رادار به طور موقت در دسترس نیست. بعداً دوباره امتحان کنید.",
+      "tokenInvalid": "دوباره GitHub با ستاره رادار omniroute مجاز کنید.",
+      "notConfigured": "ورود به سیستم GitHub در سرور محلی پیکربندی نشده است.",
+      "loginRequired": "برای تأیید GitHub ستاره رادار omniroute را اجرا کنید.",
+      "conflictingOptions": "فقط یکی از --status، --forget یا --recheck را انتخاب کنید.",
+      "error": "باز کردن قفل ستاره رادار کامل نشد."
+    }
   },
   "resilience": {
     "description": "بررسی و مدیریت سازوکارهای تابآوری",
@@ -973,7 +1011,8 @@
       "description": "مدیریت پیکربندی تابآوری",
       "threshold": "آستانه خرابی",
       "resetTimeout": "مهلت بازنشانی بر حسب میلیثانیه",
-      "baseCooldown": "دوره انتظار پایه بر حسب میلیثانیه"
+      "baseCooldown": "دوره انتظار پایه بر حسب میلیثانیه",
+      "p2cLatencyWeight": "وزن تأخیر p2c، 0 (خاموش) تا 20"
     }
   },
   "nodes": {
@@ -1198,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "حتی زمانی که OmniRoute در یک کانتینر اجرا می شود و هدف از میزبان نصب نشده است، پیکربندی را بنویسید",
+      "unknownTool": "ابزار ناشناخته: {tool}. پشتیبانی شده: {tools}.",
+      "unreadable": "{path}: {reason} خوانده نشد . چیزی تغییر نکرد. فایل را اصلاح کنید یا با دست ویرایش کنید.",
+      "failed": "نمیتوان پیکربندی کلاینت را بهروزرسانی کرد: {reason}"
+    },
     "contexts": {
       "description": "مدیریت زمینهها/نمایههای سرور (افزودن، استفاده، فهرست، نمایش، حذف، تغییر نام، صدور، وارد کردن)"
+    },
+    "disconnect": {
+      "description": "یک کلاینت را بدون اجرای OmniRoute به سمت ارائهدهنده خود هدایت کنید (Claude Code, Codex)",
+      "alreadyDisconnected": "{tool} متصل به OmniRoute نیست . چیزی برای تغییر نیست.",
+      "done": "{tool} از OmniRoute قطع کرد . به روز شده: {files}",
+      "noBaseline": "هیچ نسخه پشتیبان از قبل از OmniRoute پیدا نشد، بنابراین تنظیمات OmniRoute به جای بازیابی حذف شدند.",
+      "direct": "{tool} اکنون مستقیماً از کلید ورود به سیستم یا ارائهدهنده شما استفاده میکند. درخواستهای آن از بودجه OmniRoute، خطمشیهای کلیدی و گزارشهای درخواست صرفنظر میکنند و به حساب ارائهدهنده شما ارسال میشوند.",
+      "reconnectHint": "برای برگشت به عقب، اجرا کنید: پیکربندی omniroute مجدداً {tool} وصل کنید"
     },
     "lang": {
       "description": "مدیریت زبان نمایش CLI",
@@ -1213,6 +1266,14 @@
       "unknown": "کد زبان ناشناخته است: {code}. برای مشاهده کدهای موجود، 'omniroute config lang list' را اجرا کنید.",
       "alreadySet": "زبان از قبل روی {code} تنظیم شده است.",
       "envHint": "نکته: همچنین میتوانید OMNIROUTE_LANG={code} را در محیط خود تنظیم کنید."
+    },
+    "reconnect": {
+      "description": "یک کلاینت را با تنظیمات ذخیره شده در حین اتصال به OmniRoute برگردانید (با OmniRoute متوقف شده کار می کند)",
+      "alreadyConnected": "{tool} قبلاً به OmniRoute متصل است. چیزی برای تغییر نیست.",
+      "noSnapshot": "هیچ نسخه پشتیبان از {tool} متصل به OmniRoute یافت نشد. آن را دوباره از داشبورد ( کد CLI ) وصل کنید یا با: omniroute config set {toolId}",
+      "done": "با تنظیمات ذخیره شده در {createdAt}{tool} دوباره به OmniRoute وصل کرد. به روز شده: {files}",
+      "missingKey": "هیچ کلید OmniRoute ذخیره شده برای {tool} یافت نشد. قبل از استفاده، OPENAI_API_KEY روی کلید OmniRoute API خود تنظیم کنید.",
+      "startHint": "قبل از استفاده از سرویس گیرنده، OmniRoute شروع کنید: درخواست های آن تا زمانی که دروازه در دسترس نباشد شکست می خورد."
     }
   },
   "completion": {
@@ -1260,7 +1321,15 @@
     "repair": "نصب مجدد وابستگیهای بومی در پوشه زمان اجرا",
     "repair_force": "نصب مجدد اجباری، حتی در صورت معتبر بودن",
     "clean": "حذف پوشه زمان اجرا (فضای دیسک را آزاد میکند)",
-    "clean_yes": "رد کردن تأییدیه"
+    "clean_yes": "رد کردن تأییدیه",
+    "agy": {
+      "description": "Antigravity CLI نصب شده را با استفاده از به روز رسانی رسمی آن به روز کنید",
+      "error": {
+        "not_found": "ضد جاذبه CLI (agy) در PATH یافت نشد. ابتدا آن را نصب کنید: https://antigravity.google/docs/cli/tutorial",
+        "execution": "به روز رسانی agy اجرا نشد: {message}",
+        "signal": "آپدیت agy توسط {signal} قطع شد."
+      }
+    }
   },
   "repl": {
     "description": "REPL تعاملی چندمرحلهای با LLM",
@@ -1280,10 +1349,12 @@
     "scaffold": "ایجاد ساختار اولیه یک افزونه جدید"
   },
   "launch": {
-    "description": "اجرای Claude Code با اتصال به OmniRoute (محلی یا راه دور، با --profile)",
+    "description": "یک ابزار کدنویسی هوش مصنوعی را با اشاره به OmniRoute اجرا کنید: omniroute launch <tool> (اگر ابزاری نام برده نشود، Claude Code)",
     "token": "توکنی که کلاینت Claude باید ارسال کند (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute در {port} در دسترس نیست. آن را با 'omniroute serve' راهاندازی کنید.",
-    "notFound": "CLI مربوط به 'claude' در PATH یافت نشد."
+    "notFound": "CLI مربوط به 'claude' در PATH یافت نشد.",
+    "toolsHelp": "یک ابزار کدنویسی را راه اندازی کنید (درگاه را به طور خودکار راه اندازی می کند، لیست مدل ها را از ارائه دهندگان متصل خود): راه اندازی omniroute <tool> [گزینه ها] [-- toolArgs...] راه اندازی omniroute فهرست --list ابزار راه اندازی راه اندازی omniroute راه اندازی <tool> گزینه های --help برای راه اندازی ابزار (--model، --all-models، ...) بدون نام ابزار راه اندازی شده (گزینه های راه اندازی شده در بالا، Claudeprecat).",
+    "gatewayDescription": "دروازه ای را که راه اندازی omniroute شروع کرده است، بازرسی یا کنترل کنید"
   },
   "run": {
     "description": "اجرای یک مقصد CLI پشتیبانیشده از طریق OmniRoute"

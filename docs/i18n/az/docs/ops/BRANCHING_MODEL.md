@@ -44,24 +44,28 @@ birləşdirilməzdən əvvəl başqa hədəfə yönəldilməsi tələb olunur.
 
 ## Buraxılışın dondurulması (paralel dövrlər)
 
-Buraxılış uyğunlaşdırılarkən `release-freeze` etiketli marker məsələ açılır.
-Bu, **inkişafı dayandırmır**:
+Buraxılış uzlaşdırıldıqda `release-freeze` etiketi ilə işarələnmiş marker məsələsi
+açılır. Bu, **inkişafı dayandırmır**:
 
-- Dondurulmuş `release/vX.Y.Z` həmin buraxılış üçün buraxılış rəhbərinə aiddir.
-- İştirakçıların işlərini daxil etməyə davam edə bilməsi üçün növbəti dövrün
-  `release/vX+1` budağı dondurulmuş son nöqtədən yaradılır.
-- Hələ də dondurulmuş budağı hədəfləyən açıq PR-lar aktiv (ən yüksək)
-  `release/v*` budağına **yenidən yönəldilməlidir**.
+- Dondurulmuş `release/vX.Y.Z` həmin buraxılışın kapitanına məxsusdur.
+- Növbəti dövrün `release/vX+1` qolu dondurulmuş son vəziyyətdən yaradılır ki, töhfə verənlər işlərini birləşdirməyə davam edə bilsinlər.
+- Hələ də dondurulmuş qolu hədəfləyən açıq PR-ların hədəfi aktiv (ən yüksək) `release/v*` qoluna **dəyişdirilməlidir**.
 
-İstədiyiniz budağın birləşdirilə biləcəyini güman etməzdən əvvəl açıq dondurulmanın
-olub-olmadığını yoxlayın:
+İstədiyiniz qolun birləşdirilə biləcəyini düşünməzdən əvvəl açıq dondurmanın olub-olmadığını yoxlayın:
 
 ```bash
-gh issue list --repo diegosouzapw/OmniRoute --label release-freeze --state open
+gh issue list --repo cheaper-inference/OmniRoute --label release-freeze --state open
 ```
 
-Birləşdirmə mexanizmləri (sahibin `queue` etiketi → Mergify)
-[MERGE_TRAIN.md](./MERGE_TRAIN.md) sənədində təsvir edilib.
+Birləşdirmə mexanizmləri (sahibin `queue` etiketi → Mergify) [MERGE_TRAIN.md](./MERGE_TRAIN.md)
+faylında sənədləşdirilib.
+
+> **2026-11-19: Mergify birləşdirmə növbəsi ləğv edilib** (sahibin qərarı ilə). `.mergify.yml` artıq növbə
+> təyin etmir və pull request-i birləşdirən və ya yenidən yazan Mergify əmrlərini rədd edir.
+> Buraxılış PR-ları omni-queue canlı rejimdə işləyənədək repozitoriya qaydalar dəsti
+> "Require green gates on the active release" (`Gate / CI` + `Gate / Quality`) əsasında əl ilə,
+> bundan sonra isə omni-queue vasitəsilə birləşdirilir ([OMNI_QUEUE.md](./OMNI_QUEUE.md)). `queue`
+> etiketi artıq heç nəyi birləşdirmir.
 
 ## Nə üçün həm budaq, həm də teq var?
 
