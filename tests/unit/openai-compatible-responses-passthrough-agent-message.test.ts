@@ -3,6 +3,15 @@ import assert from "node:assert/strict";
 
 import { DefaultExecutor } from "../../open-sse/executors/default.ts";
 
+// Importing DefaultExecutor reaches reasoningCache.ts via BaseExecutor/schemaCoercion, whose
+// module-level cleanup opens the SQLite singleton even though these tests only transform
+// requests. Close the handle so Node's native runner does not hang on a leaked connection.
+const dbCore = await import("../../src/lib/db/core.ts");
+
+test.after(() => {
+  dbCore.resetDbInstance();
+});
+
 // Codex CLI multi-agent (parent <-> sub-agent) messages travel as `agent_message` input items
 // whose real text sits in an `encrypted_content` part that only OpenAI can decrypt. On the
 // native openai-compatible Responses passthrough (`_nativeOpenAICompatibleResponsesPassthrough`)
