@@ -421,6 +421,14 @@ test("C4 registry-only providers do not advertise a free tier", () => {
   }
 });
 
+test("C5 registry-only providers do not advertise a free tier", () => {
+  for (const id of ["getnadir", "vispark-in", "zerogpu", "darkbloom", "clfaigateway"]) {
+    const entry = getProviderPluginManifestEntryFromRegistry(REGISTRY, id);
+    assert.ok(entry, id);
+    assert.equal(entry.capabilities.includes("free-tier"), false, id);
+  }
+});
+
 test("free-tier capability keeps capabilities sorted", () => {
   const entry = getProviderPluginManifestEntryFromRegistry(
     {

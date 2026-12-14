@@ -661,6 +661,46 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     }),
     lastWave: "C4",
   },
+  getnadir: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /first 50 routing requests each month.*\$0\.002 per request/i,
+    }),
+    lastWave: "C5",
+  },
+  "vispark-in": {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /prices at GET \/v1\/models.*no free API usage is published/i,
+    }),
+    lastWave: "C5",
+  },
+  zerogpu: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /prepaid balance.*no free API usage is published/i,
+    }),
+    lastWave: "C5",
+  },
+  darkbloom: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /\$0\.50 minimum deposit.*no free hosted usage is published/i,
+    }),
+    lastWave: "C5",
+  },
+  clfaigateway: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /prepaid and billed per token.*no free usage is published/i,
+    }),
+    lastWave: "C5",
+  },
   synap: daily(
     1_500_000,
     "tokens",
@@ -1036,6 +1076,38 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
       freeNote: /routing across multiple upstream accounts.*Public terms could not be verified/,
     }),
     lastWave: "Radar v2 09 W05",
+  },
+  teamorouter: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /prior written consent for resale.*"Free".*billed/,
+    }),
+    lastWave: "Radar v2 09 W03",
+  },
+  "uncensored-chat": {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /only on paid plans.*Resale requires express written permission/,
+    }),
+    lastWave: "Radar v2 09 W03",
+  },
+  "lightning-ai": {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /5 signup credits.*compute, storage, and tokens/,
+    }),
+    lastWave: "Radar v2 09 W03",
+  },
+  apito: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /prohibit packaging.*external API relay.*promotional credit only/,
+    }),
+    lastWave: "Radar v2 09 W04",
   },
   iflytek: {
     ...w05([[["generalv3.5"], "id-retired"]], {

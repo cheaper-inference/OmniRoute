@@ -1,16 +1,16 @@
 ---
 title: "Provider Reference"
 version: 3.8.56
-lastUpdated: 2026-12-13
+lastUpdated: 2026-12-14
 ---
 
 # Provider Reference
 
 > **Auto-generated** from `src/shared/constants/providers.ts` — do not edit by hand.
 > Regenerate with: `npm run gen:provider-reference`
-> **Last generated:** 2026-12-13
+> **Last generated:** 2026-12-14
 
-Total providers: **491**. See category breakdown below.
+Total providers: **505**. See category breakdown below.
 
 ## Categories
 
@@ -129,7 +129,7 @@ Use the dashboard at `/dashboard/providers` to enable, configure, and test each 
 | `zai-web` | `zw` | Z.ai Web | Web cookie | [link](https://chat.z.ai) | Copy the "token" value from chat.z.ai → DevTools → Application → Local Storage. Do not copy cookies; OmniRoute handles the per-request CAPTCHA through its browser transport. | — |
 | `zenmux-free` | `zmf` | ZenMux Free (Web) | Web cookie | [link](https://zenmux.ai) | Login at zenmux.ai, then export all cookies using EditThisCookie or Cookie-Editor and paste the full Cookie header string here. Refresh every ~30 days. | — |
 
-## API Key Providers (paid / paid-with-free-credits) (351)
+## API Key Providers (paid / paid-with-free-credits) (365)
 
 | ID | Alias | Name | Tags | Website | Notes | Tool calling |
 |----|-------|------|------|---------|-------|--------------|
@@ -160,6 +160,7 @@ Use the dashboard at `/dashboard/providers` to enable, configure, and test each 
 | `apertis` | `apertis` | Apertis | API key, aggregator | [link](https://apertis.ai/) | Free models are included in paid plans. API keys require a plan or pay-as-you-go balance. | — |
 | `api-airforce` | `af` | Api.airforce | API key | [link](https://api.airforce) | The Free plan is still advertised. Both advertised free models returned HTTP 402 paid_model_required with a Free key (tested 2026-12-03). | — |
 | `apimart` | `apimart` | APIMart | API key, aggregator | [link](https://apimart.ai) | This is a paid API. The terms (§4) prohibit reselling the API without explicit authorization. | — |
+| `apito` | `apito` | Apito | API key, aggregator | [link](https://apito.ai/en/) | The terms (§§2 and 4.4) prohibit packaging the service as an external API relay. The signup offer is promotional credit only. | — |
 | `apmix` | `apmix` | Apmix | API key | [link](https://apmix.ai) | — | — |
 | `arcee-ai` | `arcee` | Arcee AI | API key | [link](https://arcee.ai) | Get API key at arcee.ai | — |
 | `atlascloud` | `ac` | Atlas Cloud | API key, aggregator | [link](https://www.atlascloud.ai) | — | — |
@@ -193,6 +194,7 @@ Use the dashboard at `/dashboard/providers` to enable, configure, and test each 
 | `cherryin` | `cherryin` | CherryIN | API key, aggregator | [link](https://cherryin.net) | Models marked free are available to paying users after their first payment. | — |
 | `chutes` | `chutes` | Chutes.ai | API key, aggregator | [link](https://chutes.ai) | Bearer API key for the Chutes OpenAI-compatible gateway. | — |
 | `clarifai` | `clarifai` | Clarifai | API key, enterprise | [link](https://docs.clarifai.com) | ⚠️ **DEPRECATED.** API host no longer resolves (checked 2026-11-23) | — |
+| `clfaigateway` | `clfaigateway` | CLF AI Gateway | API key, aggregator | [link](https://clfaigateway.dev) | Sign-up needs no card, but inference is prepaid and billed per token. No free usage is published (checked 2026-12-13) | — |
 | `closeai-proxy` | `closeai-proxy` | CloseAI Proxy | API key, aggregator | [link](https://www.closeai-asia.com/) | CloseAI describes its service as forwarding requests through paid official accounts. | — |
 | `cloudcode-one` | `cloudcode-one` | CloudCode.ONE | API key, aggregator | [link](https://cloudcode.one) | Published free models include glm-4.7-flash and glm-4.6v-flash; no numeric quota is published, and key creation may require credit or a coupon. | — |
 | `cloudflare-ai` | `cf` | Cloudflare Workers AI | API key | [link](https://developers.cloudflare.com/workers-ai) | Requires API Token AND Account ID (found at dash.cloudflare.com) | — |
@@ -213,7 +215,9 @@ Use the dashboard at `/dashboard/providers` to enable, configure, and test each 
 | `cursor-api` | `cua` | Cursor API | API key | [link](https://cursor.com/dashboard/api) | Paste a Cursor user API key (crsr_... or grok_...) from cursor.com/dashboard/api. OmniRoute exchanges it for a session token on demand; no IDE or cursor-agent install is needed. Usage bills to the Cursor plan that owns the key. | — |
 | `dahl` | `dahl` | Dahl | API key | [link](https://inference.dahl.global) | Click 'Add Account' to auto-generate a token, or add a manual API key. | — |
 | `daoxe` | `daoxe` | DaoXE | API key, aggregator | [link](https://daoxe.com) | — | — |
+| `darkbloom` | `darkbloom` | Darkbloom | API key | [link](https://www.darkbloom.ai) | Hosted inference is prepaid, with a $0.50 minimum deposit. No free hosted usage is published (checked 2026-12-13) | — |
 | `databricks` | `databricks` | Databricks | API key, enterprise | [link](https://www.databricks.com) | The 14-day Databricks trial includes up to $400 in credits with no credit card required. Free Edition is for non-commercial use. | — |
+| `datalab` | `datalab` | Datalab | API key | [link](https://www.datalab.to) | Create an API key in Datalab. | — |
 | `datarobot` | `datarobot` | DataRobot | API key, enterprise | [link](https://docs.datarobot.com) | Use your DataRobot API token. Optional Base URL can be the account root (for LLM Gateway) or a deployment URL under /api/v2/deployments/<id>. | — |
 | `deapi` | `deapi` | deAPI | API key, image, video | [link](https://deapi.ai) | Use your deAPI API key (sk-dp-<id>-<secret>) from deapi.ai. OmniRoute sends it as Authorization: Bearer <key>. | — |
 | `deepai` | `deepai` | DeepAI | API key, image | [link](https://deepai.org) | Use your DeepAI API key. Get one at deepai.org — requires a Pro subscription ($9.99/mo). | — |
@@ -255,6 +259,7 @@ Use the dashboard at `/dashboard/providers` to enable, configure, and test each 
 | `galadriel` | `galadriel` | Galadriel | API key | [link](https://galadriel.com) | ⚠️ **DEPRECATED.** api.galadriel.ai no longer resolves (sweep 2026-06-19); the inference API appears discontinued. | — |
 | `gemini` | `gemini` | Gemini (Google AI Studio) | API key | [link](https://aistudio.google.com) | Free tier available through Google AI Studio; current per-model quotas and regional limits apply | — |
 | `getgoapi` | `ggo` | GoAPI | API key, aggregator | [link](https://api.getgoapi.com) | — | — |
+| `getnadir` | `getnadir` | Nadir | API key, aggregator | [link](https://getnadir.com) | The first 50 routing requests each month carry no Nadir fee and need no card. After that, Nadir charges $0.002 per request, and your model provider bills inference (checked 2026-12-13) | — |
 | `gigachat` | `gigachat` | GigaChat (Sber) | API key | [link](https://developers.sber.ru) | 365 million tokens over 12 months across Lite (250M), Pro (40M), Max (25M) and Ultra (50M) for individual, non-commercial use. Russian phone verification applies on the Sber ID signup path. | — |
 | `gisoo` | `gisoo` | Gisoo | API key, aggregator | [link](https://gisoo.pro) | Free chat is available in the Gisoo app with mobile sign-in. API requests use prepaid credit. | — |
 | `gitlab` | `gitlab` | GitLab Duo PAT | API key | [link](https://docs.gitlab.com/user/duo_agent_platform/code_suggestions/) | GitLab personal access token for the public Code Suggestions API. Configure a self-hosted base URL when not using gitlab.com. | — |
@@ -307,9 +312,11 @@ Use the dashboard at `/dashboard/providers` to enable, configure, and test each 
 | `laozhang` | `lz` | LaoZhang AI | API key, aggregator | [link](https://api.laozhang.ai) | — | — |
 | `leonardo` | `leo` | Leonardo AI | API key, video | [link](https://leonardo.ai) | Get API key at leonardo.ai/developer | — |
 | `libertai` | `libertai` | LibertAI | API key | [link](https://libertai.io/) | The API uses prepaid credits. The terms prohibit relay without prior written consent. | — |
+| `lightning-ai` | `lightning-ai` | Lightning AI | API key | [link](https://lightning.ai/) | The 5 signup credits are shared across compute, storage, and tokens. | — |
 | `liquid` | `liquid` | Liquid AI | API key | [link](https://liquid.ai) | Create an API key at console.liquid.ai. | — |
 | `literouter` | `literouter` | LiteRouter | API key, aggregator | [link](https://literouter.com) | LiteRouter reserves free and credit-based models for interactive personal use. Eqlyx may limit accounts to pay-as-you-go models if they run scripted pipelines or share access. | — |
 | `llamagate` | `llamagate` | LlamaGate | API key | [link](https://llamagate.ai) | — | — |
+| `llamaparse` | `llamaparse` | LlamaParse | API key | [link](https://www.llamaindex.ai) | Create an API key in LlamaCloud. | — |
 | `llm-kiwi` | `llmkiwi` | LLM.Kiwi | API key, aggregator | [link](https://llm.kiwi) | The auto route is free without a card and subject to rate limits. LLM.Kiwi does not name its legal operator in its terms. | — |
 | `llm7` | `llm7` | LLM7.io | API key | [link](https://llm7.io) | Use any non-empty key (for example 'unused'). If older built-in models return model_unavailable, use Available Models → Import from /models or Auto-Sync; verified live model: gemini-3.1-flash-lite. | — |
 | `llmgateway` | `llmgateway` | LLM Gateway | API key, aggregator | [link](https://llmgateway.io) | Hosted Free plan: free-priced models are limited to 5 requests per 10 minutes when the account has no credits. | — |
@@ -354,8 +361,10 @@ Use the dashboard at `/dashboard/providers` to enable, configure, and test each 
 | `novita` | `novita` | Novita AI | API key, video, aggregator | [link](https://novita.ai) | Novita offers $10 in API credit to each side of a successful referral. | — |
 | `nscale` | `nscale` | nScale | API key | [link](https://nscale.com) | Serverless inference requires prepaid credits (checked 2026-11-27). | — |
 | `nube` | `nube` | Nube.sh | API key | [link](https://nube.sh) | — | — |
+| `nutrient` | `nutrient` | Nutrient | API key | [link](https://www.nutrient.io) | Get a Data Extraction API key in the Nutrient dashboard. | — |
 | `nvidia` | `nvidia` | NVIDIA NIM | API key | [link](https://build.nvidia.com) | The NVIDIA Developer Program provides access to hosted NIM endpoints for prototyping. Trial terms apply. | — |
 | `oci` | `oci` | OCI Generative AI | API key, enterprise | [link](https://www.oracle.com/artificial-intelligence/generative-ai) | Use your OCI Generative AI API key or IAM bearer token. Base URL can be https://inference.generativeai.<region>.oci.oraclecloud.com/openai/v1/. | — |
+| `ocr-space` | `ocr-space` | OCR.space | API key | [link](https://ocr.space) | Get an API key from OCR.space. | — |
 | `ofoxai` | `ofoxai` | OfoxAI | API key, aggregator | [link](https://ofox.ai) | The current catalog advertises 10+ free models without a public numeric quota; review upstream provenance, retention and training terms before production use. | — |
 | `ollama-cloud` | `ollamacloud` | Ollama Cloud | API key | [link](https://ollama.com/settings/keys) | No free plan: cloud models are pay per token or covered by paid plans (checked 2026-11-23). | — |
 | `oneminai` | `1min` | 1min.AI | API key | [link](https://1min.ai) | Create an API key at https://docs.1min.ai/docs/api/create-api-key, then paste it here. | — |
@@ -432,6 +441,7 @@ Use the dashboard at `/dashboard/providers` to enable, configure, and test each 
 | `synap` | `synap` | Synap402 | API key | [link](https://synap402.com) | Synap offers 100,000 tokens and 50 requests per day for the first seven days, then 50,000 tokens and 10 requests per day from day 8 on qwen3-coder-30b. Network and shared capacity limits also apply. | — |
 | `synthetic` | `synthetic` | Synthetic | API key, aggregator | [link](https://synthetic.new) | — | — |
 | `tabitoken` | `tabitoken` | TabiToken | API key, aggregator | [link](https://tabitoken.com) | — | — |
+| `teamorouter` | `teamorouter` | TeamoRouter | API key, aggregator | [link](https://teamorouter.com/) | The terms (§4) require prior written consent for resale. Models with "Free" in the name are still billed. | — |
 | `tencent` | `tencent` | Tencent Hunyuan | API key | [link](https://hunyuan.tencent.com) | Get API key at console.cloud.tencent.com | — |
 | `tensormesh` | `tensormesh` | Tensormesh | API key | [link](https://tensormesh.ai/) | No general free credit confirmed. | — |
 | `the-grid` | `the-grid` | The Grid | API key, aggregator | [link](https://thegrid.ai) | The Grid charges per token. Its docs mention a signup bonus whose current value is unpublished. | — |
@@ -450,10 +460,12 @@ Use the dashboard at `/dashboard/providers` to enable, configure, and test each 
 | `typhoon` | `typhoon` | Typhoon | API key | [link](https://docs.opentyphoon.ai) | The free research API allows 5 requests per second and 200 per minute. Typhoon uses inputs to improve the model. | — |
 | `uc-direct` | `ucd` | UC Direct (uncensored.com) | API key | [link](https://uncensored.com) | Use your uncensored.com Developer API key (uai_sk_live_...). OmniRoute sends it as the X-api-key header to the OpenAI-compatible https://api.uncensored.com/api/v1 endpoint. The key never expires. This is the metered/credits surface; the un-metered subscription chat is the separate 'uc' provider. | — |
 | `udio` | `udio` | Udio | API key | [link](https://udio.com) | Paste session cookie from udio.com (Supabase auth) | — |
+| `uncensored-chat` | `uncensored-chat` | Uncensored Chat | API key | [link](https://uncensored.chat/) | API keys are available only on paid plans. Resale requires express written permission. | — |
 | `uncloseai` | `unc` | UncloseAI | API key | [link](https://uncloseai.com) | Use an existing UncloseAI API key. The public beta and new key registration are closed. | emulated |
 | `unifically` | `unifically` | Unifically | API key, aggregator | [link](https://unifically.com) | New accounts get $0.50 in starting balance, plus a $5 bonus on a first top-up of $25 or more. | — |
 | `unisound` | `unisound` | Unisound | API key, aggregator | [link](https://maas.unisound.com) | U Plan Free advertises 2,500 points a week for U2-Flash and U2-Med after a manual claim. Signup needs SMS and real-name verification, likely with a Chinese phone number (checked 2026-12-07). | — |
 | `unorouter` | `unorouter` | UnoRouter | API key, aggregator | [link](https://unorouter.com) | Models with the :free suffix cost nothing, at about 1 request/minute per model per user; no card required (https://unorouter.com/en, checked 2026-12-07). | — |
+| `unstructured` | `unstructured` | Unstructured | API key | [link](https://unstructured.io) | Create an API key in Unstructured Transform. | — |
 | `upstage` | `upstage` | Upstage | API key | [link](https://www.upstage.ai) | Eligible educational and public-interest institutions can receive free Solar Pro access for up to one year. | — |
 | `v0-vercel` | `v0` | v0 (Vercel) | API key | [link](https://v0.dev) | — | — |
 | `vectoree` | `vectoree` | Vectoree | API key, aggregator | [link](https://vectoree.ai) | $5 in welcome credit after you sign in with the Vectoree CLI and link a project. The terms limit use to internal business or development purposes. | — |
@@ -461,6 +473,7 @@ Use the dashboard at `/dashboard/providers` to enable, configure, and test each 
 | `vercel-ai-gateway` | `vag` | Vercel AI Gateway | API key, aggregator | [link](https://vercel.com/docs/ai-gateway) | — | — |
 | `vertex` | `vertex` | Vertex AI | API key, enterprise | [link](https://cloud.google.com/vertex-ai) | Provide Service Account JSON, an OAuth access token, a Vertex Express API key, or a service-account-bound authorization key. Express mode supports Gemini only; partner models require project-scoped credentials. | — |
 | `vertex-partner` | `vp` | Vertex AI Partners | API key, enterprise | [link](https://cloud.google.com/vertex-ai) | Provide Service Account JSON or OAuth credentials. A service-account-bound authorization key also supports discovery, but partner inference additionally requires its Google Cloud project ID. Standard Express keys support Gemini only. | — |
+| `vispark-in` | `vispark-in` | Vispark | API key | [link](https://vispark.in) | Billed per token. The API publishes its prices at GET /v1/models, and no free API usage is published (checked 2026-12-13) | — |
 | `void-ai` | `void-ai` | Void AI | API key, aggregator | [link](https://voidai.app) | The public model catalog marks some models with a free plan requirement, but access is conditional and no numeric quota is confirmed. | — |
 | `volcengine` | `volcengine` | Volcengine | API key | [link](https://www.volcengine.com) | New Volcengine Ark accounts receive a one-time inference token allowance per model. Continuing after it runs out requires identity verification. | — |
 | `volcengine-agent-plan` | `veap` | Volcengine Ark Agent Plan | API key | [link](https://console.volcengine.com/ark/region:cn-beijing/subscription/agent-plan) | Connect your Volcano Engine account or use an Ark Agent Plan subscription API key. | — |
@@ -481,6 +494,7 @@ Use the dashboard at `/dashboard/providers` to enable, configure, and test each 
 | `yolo-auto` | `yolo-auto` | Yolo-Auto | API key, aggregator | [link](https://yolo-auto.com) | Free-tier requests are temporarily disabled (https://yolo-auto.com, checked 2026-12-07); API inference needs a paid plan. | — |
 | `zai` | `zai` | Z.AI | API key | [link](https://z.ai/model-api) | GLM 4.7 Flash, GLM 4.5 Flash, and GLM 4.6V Flash are free on the standard API. Z.AI's terms allow model improvement using individual users' content and require explicit consent for API customers' content. | — |
 | `zenmux` | `zm` | ZenMux | API key | [link](https://zenmux.ai) | Use your ZenMux API key in Authorization: Bearer <key>. ZenMux is fully OpenAI-compatible. Base URL: https://zenmux.ai/api/v1. | — |
+| `zerogpu` | `zerogpu` | Herogpu (formerly ZeroGPU) | API key | [link](https://herogpu.com) | Pay as you go from a prepaid balance. No free API usage is published (checked 2026-12-13) | — |
 | `zerolimitai` | `zerolimitai` | ZeroLimitAI | API key, aggregator | [link](https://www.zerolimitai.com) | Free trial API key: 25 calls/day for 7 days, no card required (https://www.zerolimitai.com/free-trial, checked 2026-12-07). | — |
 | `zro` | `zro` | Zro by MoonMath | API key | [link](https://zro.moonmath.ai) | Zro offers free daily usage on DeepSeek V4.1 Flash. Zro may retain request content and logs when you use this allowance. | — |
 | `zylo-api` | `zylo` | Zylo API | API key, aggregator | [link](https://zyloai.net) | Basic includes 200,000 tokens a day for free models. Basic and Mini share the limit. The terms restrict multi-account abuse. | — |
