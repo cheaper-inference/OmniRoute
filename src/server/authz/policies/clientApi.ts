@@ -50,6 +50,62 @@ function canFallbackToAnonymous(ctx: PolicyContext): boolean {
   );
 }
 
+/** The decoded issuer is a routing hint only; each evaluator verifies signature and claims. */
+function claimedJwtIssuer(token: string): string | null {
+  try {
+    const issuer = decodeJwt(token).iss;
+    return typeof issuer === "string" ? issuer : null;
+  } catch {
+    return null;
+  }
+}
+
+// With OIDC inference off, Entra routing stays as it was before issuer routing: every
+// Entra-shaped JWT (RS* + kid) goes to the Entra verifier and fails closed there, so a JWT
+// from another issuer never falls back to a static x-api-key.
+async function selectEntraWithoutIssuerRouting(token: string): Promise<"entra" | null> {
+  return looksLikeEntraJwt(token) && (await isEntraSsoEnabled()) ? "entra" : null;
+}
+
+async function selectSsoEvaluator(token: string): Promise<"entra" | "oidc" | null> {
+  if (!looksLikeOidcJwt(token)) return null;
+  const oidc = await getOidcInferenceConfig();
+  if (!oidc.enabled) return selectEntraWithoutIssuerRouting(token);
+  const claimedIssuer = claimedJwtIssuer(token);
+  if (!claimedIssuer) return null;
+
+  if (await isEntraSsoEnabled()) {
+    const config = await getEntraConfig();
+    if (claimedIssuer === entraIssuer(config.tenantId, config.authorityHost)) return "entra";
+  }
+
+  if (oidc.issuer && oidc.audience && claimedIssuer === oidc.issuer) return "oidc";
+  return null;
+}
+
+async function evaluateSelectedSso(token: string): Promise<AuthOutcome | null> {
+  const evaluator = await selectSsoEvaluator(token);
+  if (evaluator === "entra") {
+    const verdict = await evaluateSsoAuth(token);
+    if (!verdict.ok) {
+      const failure = verdict as { status: number; code: string; message: string };
+      return reject(failure.status, failure.code, failure.message);
+    }
+    return allow({ kind: "sso_user", id: verdict.oid, label: verdict.upn || undefined });
+  }
+  if (evaluator === "oidc") {
+    const verdict = await evaluateOidcInferenceAuth(token);
+    if (!verdict.ok) {
+      const failure = verdict as { status: number; code: string; message: string };
+      return reject(failure.status, failure.code, failure.message);
+    }
+    // The subject id is the stable identity. Unicode display names cannot be
+    // represented as a ByteString HTTP header; omit the optional label instead.
+    return allow({ kind: "sso_user", id: verdict.oid });
+  }
+  return null;
+}
+
 function isWsHandshake(ctx: PolicyContext): boolean {
   if (ctx.classification.normalizedPath !== "/api/v1/ws") return false;
   if (!HANDSHAKE_METHODS.has(ctx.request.method.toUpperCase())) return false;

@@ -22,12 +22,15 @@
 import { NextResponse } from "next/server";
 import { buildErrorBody, errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
-import { getPresentedApiKeyStatus } from "@/lib/db/apiKeys";
 import { extractApiKeyCandidates, resolveClientApiKey } from "@/sse/services/clientApiKeyResolver";
+import { validateApiKey } from "@/lib/db/apiKeys";
+import { getSsoShadowSecret } from "@/lib/db/ssoIdentities";
+import { clientApiPolicy } from "@/server/authz/policies/clientApi";
+import { classifyRoute } from "@/server/authz/classify";
+import { AUTHZ_HEADER_AUTH_ID, AUTHZ_HEADER_AUTH_KIND } from "@/server/authz/headers";
 import { isRequireApiKeyEnabled } from "@/shared/utils/featureFlags";
 import { isDashboardSessionAuthenticated } from "@/shared/utils/apiAuth";
 import { isKeylessLoopbackCaller } from "@/shared/utils/keylessLoopback";
-import { resolveSsoApiKeySecret } from "@/shared/utils/apiKeyPolicy";
 import { CORS_HEADERS, credentialRejectionHeaders } from "@/shared/utils/cors";
 import {
   anthropicErrorResponse,
@@ -48,13 +51,29 @@ function unauthorizedResponse(request: Request, message: string): Response {
 }
 
 /**
- * Resolve a proxy-verified Entra SSO subject (`sso_user`) onto its active
- * shadow API key so its Entra JWT is not mistaken for an invalid API key.
+ * Re-authenticate a request the pipeline forwarded as an SSO subject.
+ *
+ * A client can forge the pipeline's subject headers if a path bypasses the
+ * proxy matcher. Re-evaluate the bearer, then require its verified identity
+ * to equal the forwarded subject before honoring its shadow key policy.
  */
-async function hasValidSsoShadowKey(request: Request): Promise<boolean> {
-  const ssoSecret = resolveSsoApiKeySecret(request);
-  if (!ssoSecret) return false;
-  return (await getPresentedApiKeyStatus(ssoSecret)) === "valid";
+async function reauthenticateSsoSubject(request: Request): Promise<Response | null> {
+  const oid = request.headers.get(AUTHZ_HEADER_AUTH_ID)?.trim();
+  const classification = classifyRoute(new URL(request.url).pathname, request.method);
+  const outcome = await clientApiPolicy.evaluate({
+    request,
+    classification,
+    requestId: request.headers.get("x-request-id") ?? "route-sso-reauth",
+  });
+  if (!outcome.allow || outcome.subject.kind !== "sso_user" || outcome.subject.id !== oid) {
+    return unauthorizedResponse(request, "Invalid API key");
+  }
+  // A revocation between middleware and route verification must not be
+  // masked by validateApiKey's short-lived positive cache.
+  const secret = oid ? getSsoShadowSecret(oid) : null;
+  return secret && (await validateApiKey(secret, { bypassCache: true }))
+    ? null
+    : unauthorizedResponse(request, "Invalid API key");
 }
 
 /**
@@ -74,7 +93,6 @@ export async function enforceClientApiRouteAuth(request: Request): Promise<Respo
   const { apiKey: apiKeyRaw, valid, rejection } = await resolveClientApiKey(request);
 
   if (valid || rejection) return rejection ?? null;
-  if (await hasValidSsoShadowKey(request)) return null;
   if (apiKeyRaw) {
     return isRequireApiKeyEnabled() ? unauthorizedResponse(request, "Invalid API key") : null;
   }
@@ -91,7 +109,9 @@ export async function enforceClientApiRouteAuth(request: Request): Promise<Respo
  * anonymous callers or degrade an invalid key to anonymous under
  * `REQUIRE_API_KEY=false`:
  *   - a valid API key (Bearer, `x-api-key`, `x-goog-api-key`) → allowed;
- *   - a verified Entra SSO identity (`sso_user`) with an active shadow key → allowed;
+ *   - an SSO subject (`sso_user`) whose bearer re-verifies to the forwarded
+ *     identity and whose shadow key is active → allowed (same check as
+ *     {@link enforceClientApiRouteAuth});
  *   - an invalid/unresolvable presented key → 401 "Invalid API key" (even
  *     alongside a dashboard session cookie), preserving the #5242 Origin echo;
  *   - an authenticated dashboard session without a key → allowed;
@@ -99,9 +119,12 @@ export async function enforceClientApiRouteAuth(request: Request): Promise<Respo
  *   - anything else → 401 "Authentication required".
  */
 export async function enforceClientApiMutationAuth(request: Request): Promise<Response | null> {
+  if (request.headers.get(AUTHZ_HEADER_AUTH_KIND) === "sso_user") {
+    return reauthenticateSsoSubject(request);
+  }
+
   const { valid, rejection } = await resolveClientApiKey(request);
   if (valid || rejection) return rejection ?? null;
-  if (await hasValidSsoShadowKey(request)) return null;
 
   if (extractApiKeyCandidates(request).length > 0) {
     return NextResponse.json(buildErrorBody(HTTP_STATUS.UNAUTHORIZED, "Invalid API key"), {

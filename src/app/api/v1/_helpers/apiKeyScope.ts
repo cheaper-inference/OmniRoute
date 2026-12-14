@@ -11,7 +11,12 @@ import { clientApiPolicy } from "@/server/authz/policies/clientApi";
 import type { AuthRejection } from "@/server/authz/context";
 import { ANONYMOUS_OWNER_ID } from "@/shared/constants/anonymousOwner";
 import { hasManageScope } from "@/shared/constants/managementScopes";
+import { isDashboardSessionAuthenticated } from "@/shared/utils/apiAuth";
+import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
+import { CORS_HEADERS, credentialRejectionHeaders } from "@/shared/utils/cors";
 import { isKeylessLoopbackCaller } from "@/shared/utils/keylessLoopback";
+import { extractApiKey } from "@/sse/services/auth";
+import { resolveClientApiKey } from "@/sse/services/clientApiKeyResolver";
 
 /**
  * Why `apiKeyId` is null — the lifecycle outcome `getApiKeyRequestScope` already
