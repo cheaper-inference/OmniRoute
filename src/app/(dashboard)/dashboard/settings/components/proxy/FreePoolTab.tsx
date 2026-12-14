@@ -24,6 +24,26 @@ type FreePoolStats = {
 
 const PER_PAGE = 50;
 
+function freePoolParams(
+  disabledSources: ReadonlySet<SourceId>,
+  filterProtocol: string,
+  filterCountry: string,
+  minQuality: string,
+  page: number
+) {
+  const params = new URLSearchParams();
+  const enabledSources = ALL_SOURCE_IDS.filter((s) => !disabledSources.has(s));
+  if (enabledSources.length < ALL_SOURCE_IDS.length) {
+    params.set("sources", enabledSources.join(","));
+  }
+  if (filterProtocol) params.set("protocol", filterProtocol);
+  if (filterCountry) params.set("country", filterCountry);
+  if (minQuality) params.set("minQuality", minQuality);
+  params.set("limit", String(PER_PAGE));
+  params.set("offset", String((page - 1) * PER_PAGE));
+  return params;
+}
+
 export default function FreePoolTab() {
   const t = useTranslations("settings");
   const translateOrFallback = (
@@ -78,17 +98,13 @@ export default function FreePoolTab() {
       const options = { cache: "no-store", signal } as const;
       setLoading(true);
       try {
-        const params = new URLSearchParams();
-        const enabledSources = ALL_SOURCE_IDS.filter((s) => !disabledSources.has(s));
-        if (enabledSources.length < ALL_SOURCE_IDS.length) {
-          params.set("sources", enabledSources.join(","));
-        }
-        if (filterProtocol) params.set("protocol", filterProtocol);
-        if (filterCountry) params.set("country", filterCountry);
-        if (minQuality) params.set("minQuality", minQuality);
-        params.set("limit", String(PER_PAGE));
-        params.set("offset", String((page - 1) * PER_PAGE));
-
+        const params = freePoolParams(
+          disabledSources,
+          filterProtocol,
+          filterCountry,
+          minQuality,
+          page
+        );
         const [proxiesRes, statsRes] = await Promise.all([
           fetch(`/api/settings/free-proxies?${params.toString()}`, options),
           fetch("/api/settings/free-proxies/stats", options),
