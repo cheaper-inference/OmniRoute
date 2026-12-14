@@ -3,6 +3,9 @@ import { createRequire } from "node:module";
 import { STATUS_CODES } from "node:http";
 import { relayForwardingHeaders, stampPeerIp } from "./peer-stamp.mjs";
 
+import { loadResponsesPii } from "./responses-pii.mjs";
+const { ResponseOwner, PiiWsError, bindingSchema, sameBinding, DROP_FRAME } =
+  await loadResponsesPii();
 const _wreqRequire = createRequire(import.meta.url);
 
 let _websocketFn = null;
@@ -62,9 +65,23 @@ const WS_QUERY_TOKEN_KEYS = ["api_key", "token", "access_token"];
 const textDecoder = new TextDecoder();
 const DEFAULT_MAX_WS_BUFFER_BYTES = 16 * 1024 * 1024;
 const DEFAULT_MAX_WS_MESSAGE_BYTES = 16 * 1024 * 1024;
-// #7388: sentinel turn key for session-ending terminal events that don't carry
-// a `response.id` (prepare failure, upstream error/close, connect failure).
-const SESSION_TERMINAL_TURN_KEY = "__session_terminal__";
+
+class PrepareFailure extends Error {
+  constructor(status, code, message) {
+    super(message);
+    this.name = "PrepareFailure";
+    this.status = status;
+    this.code = code;
+  }
+}
+
+/** The turn did not finish within the per-message deadline (prepare + connect + send). */
+class SessionIdleError extends Error {
+  constructor() {
+    super("Responses WebSocket idle timeout");
+    this.name = "SessionIdleError";
+  }
+}
 
 class WebSocketInputTooLargeError extends Error {
   constructor(message, reason = "message_too_large") {
@@ -195,7 +212,22 @@ function getTerminalResponseEvent(rawData) {
   const response = isRecord(message.response) ? message.response : {};
   const statusText = toStringOrNull(response.status) || "";
 
-  if (type === "response.completed" || type === "response.done" || statusText === "completed") {
+  const unsuccessful = ["failed", "error", "cancelled", "canceled"];
+  const failure =
+    type === "error" ||
+    unsuccessful.includes(statusText) ||
+    unsuccessful.some((kind) => type === `response.${kind}`);
+  // "incomplete" (output limit reached) is a successful terminal, not a failure
+  // and not "no terminal": treating it as neither leaves the turn open forever.
+  if (
+    !failure &&
+    (type === "response.completed" ||
+      type === "response.done" ||
+      type === "response.incomplete" ||
+      statusText === "completed" ||
+      statusText === "done" ||
+      statusText === "incomplete")
+  ) {
     return {
       status: 200,
       success: true,
@@ -204,7 +236,7 @@ function getTerminalResponseEvent(rawData) {
     };
   }
 
-  if (type === "response.failed" || type === "response.error" || statusText === "failed") {
+  if (failure) {
     const error = isRecord(response.error)
       ? response.error
       : isRecord(message.error)
@@ -416,49 +448,64 @@ export function getHandshakeOriginHeaders(req) {
   return headers;
 }
 
-function getResponseCreatePayload(message) {
-  if (!message || typeof message !== "object" || Array.isArray(message)) return null;
-  if (message.type !== "response.create") return null;
-  if (
-    message.response &&
-    typeof message.response === "object" &&
-    !Array.isArray(message.response)
-  ) {
-    return message.response;
-  }
-  if (message.body && typeof message.body === "object" && !Array.isArray(message.body)) {
-    return message.body;
-  }
-  if (message.payload && typeof message.payload === "object" && !Array.isArray(message.payload)) {
-    return message.payload;
-  }
-  const { type, ...payload } = message;
-  return payload;
+// The close observer outlives the session, but must not keep any turns or mappings.
+function leaseObserver({ fetchImpl, baseUrl, bridgeSecret, forwarding }, binding) {
+  let ended = false;
+  // One failed reconciliation would strand the account semaphore slot forever
+  // (the registry has no owner), so retry before giving up.
+  const notify = (action, evidence) => {
+    let attempt = 0;
+    const retry = () => {
+      if (attempt >= 12) {
+        console.warn("[responses-ws] lease reconciliation required");
+        return;
+      }
+      const timer = setTimeout(send, 5000);
+      timer.unref?.();
+    };
+    const send = () => {
+      attempt += 1;
+      void callInternal(
+        fetchImpl,
+        baseUrl,
+        bridgeSecret,
+        action,
+        { binding, evidence },
+        forwarding,
+        AbortSignal.timeout(10000)
+      )
+        .then((result) => {
+          // ok:true with released:false means the slot is still held.
+          if (!result.ok || (action === "release" && result.released === false)) retry();
+        })
+        .catch(retry);
+    };
+    send();
+  };
+  return {
+    uncertain() {
+      if (!ended) notify("uncertain");
+    },
+    finish(evidence) {
+      if (ended) return;
+      ended = true;
+      notify("release", evidence);
+    },
+  };
 }
 
-function withPreparedResponseCreate(message, preparedBody) {
-  const next = { ...message };
-  if (
-    message.response &&
-    typeof message.response === "object" &&
-    !Array.isArray(message.response)
-  ) {
-    next.response = preparedBody;
-  } else if (message.body && typeof message.body === "object" && !Array.isArray(message.body)) {
-    next.body = preparedBody;
-  } else if (
-    message.payload &&
-    typeof message.payload === "object" &&
-    !Array.isArray(message.payload)
-  ) {
-    next.payload = preparedBody;
-  } else {
-    return { type: "response.create", ...preparedBody };
+function stopTransport(upstream, observer) {
+  upstream.onmessage = null;
+  upstream.onerror = null;
+  upstream.onclose = () => observer.finish("closed");
+  try {
+    upstream.close(1000, "downstream_closed");
+  } catch {
+    // Only the close observer can authorize release now.
   }
-  return next;
 }
 
-async function callInternal(fetchImpl, baseUrl, bridgeSecret, action, payload, forwarding) {
+async function callInternal(fetchImpl, baseUrl, bridgeSecret, action, payload, forwarding, signal) {
   const response = await fetchImpl(new URL(INTERNAL_ROUTE, baseUrl), {
     method: "POST",
     headers: {
@@ -466,6 +513,8 @@ async function callInternal(fetchImpl, baseUrl, bridgeSecret, action, payload, f
       "x-omniroute-ws-bridge-secret": bridgeSecret,
       ...forwarding,
     },
+    signal,
+    redirect: "error",
     body: JSON.stringify({ action, ...payload }),
   });
   const text = await response.text();
@@ -497,21 +546,20 @@ class ResponsesWsSession {
     this.bridgeSecret = bridgeSecret;
     this.fetchImpl = fetchImpl;
     this.socket = socket;
-    this.requestHeaders = requestHeaders;
+    this.authHeaders = Object.freeze(getAuthHeaders(requestUrl, requestHeaders, forwarding));
     // Fails closed: a session built without it reports its client as unknown, never as local.
     this.forwarding = forwarding ?? { "x-forwarded-for": "unknown" };
-    this.requestUrl = requestUrl;
+    this.requestUrl = new URL(requestUrl, "http://omniroute.local").pathname;
     this.wsFactory = wsFactory;
     this.pingIntervalMs = pingIntervalMs;
     this.idleTimeoutMs = idleTimeoutMs;
     this.maxBufferBytes = normalizePositiveInteger(maxBufferBytes, DEFAULT_MAX_WS_BUFFER_BYTES);
     this.maxMessageBytes = normalizePositiveInteger(maxMessageBytes, DEFAULT_MAX_WS_MESSAGE_BYTES);
     this.sessionId = randomUUID();
-    this.startedAt = Date.now();
-    // Per-turn timing. A reused connection serves many response.create turns, so
-    // history must measure each turn from its own request, not from the connection open.
-    this.turnStartedAt = this.startedAt;
-    this.turnFirstOutputAt = null;
+    this.owner = new ResponseOwner();
+    this.binding = null;
+    this.observer = null;
+    this.operation = null;
     this.closed = false;
     this.buffer = Buffer.alloc(0);
     this.fragmentOpcode = null;
@@ -519,21 +567,6 @@ class ResponsesWsSession {
     this.fragmentBytes = 0;
     this.processing = Promise.resolve();
     this.upstream = null;
-    this.upstreamReady = null;
-    this.firstResponseBody = null;
-    this.currentRequestBody = null;
-    this.preparedContext = null;
-    this.leaseId = null;
-    this.leaseReleased = false;
-    this.leaseReleaseInFlight = false;
-    // #7388: logging must be scoped per logical turn (one `response.create`
-    // through its terminal event), not once for the lifetime of the WS
-    // connection — a single boolean here silently dropped every turn after
-    // the first on a reused connection. Terminal events carry a
-    // `response.id` we can key on; session-ending failure paths (prepare
-    // failure, upstream error/close, connect failure) don't, so they fall
-    // back to a session-scoped sentinel key that still logs exactly once.
-    this.loggedTurnIds = new Set();
     this.lastSeenAt = Date.now();
 
     this.pingTimer = setInterval(() => {
@@ -686,287 +719,266 @@ class ResponsesWsSession {
     await this.forwardClientMessage(message);
   }
 
-  // #8052: shared by ensureUpstream() (first turn — also owns socket creation) and
-  // forwardClientMessage() (subsequent turns on a reused connection). Calls the internal
-  // "prepare" action — auth/policy/memory/reasoning-routing/compression — and refreshes
-  // preparedContext, but never touches this.upstream/this.upstreamReady; the caller decides
-  // whether a new upstream socket is needed.
-  async runPrepare(message, responseBody) {
+  fail(error) {
+    if (this.closed) return;
+    const protocol = error instanceof PiiWsError;
+    const prepareFailure = error instanceof PrepareFailure;
+    const idle = error instanceof SessionIdleError;
+    const fallback = error === "responses_websocket_http_fallback";
+    const code = protocol
+      ? error.code
+      : prepareFailure
+        ? error.code
+        : idle
+          ? "codex_ws_idle_timeout"
+          : fallback
+            ? error
+            : "upstream_websocket_connect_failed";
+    const message = protocol
+      ? error.message
+      : prepareFailure
+        ? error.message
+        : idle
+          ? error.message
+          : fallback
+            ? "Retry this request over HTTP/SSE Responses"
+            : "Upstream WebSocket connection failed";
+    const status = protocol
+      ? 400
+      : prepareFailure
+        ? error.status
+        : idle
+          ? 504
+          : fallback
+            ? 426
+            : 502;
+    const terminalMessage = this.sendFailure(code, message);
+    void this.persistHistory({
+      status,
+      success: false,
+      errorCode: code,
+      errorMessage: message,
+      terminalMessage,
+    });
+    this.close(
+      protocol ? 1008 : fallback ? 1013 : 1011,
+      protocol ? code : fallback ? "http_fallback_required" : "upstream_connect_failed"
+    );
+  }
+
+  active(op) {
+    return (
+      !this.closed &&
+      !this.socket.destroyed &&
+      this.socket.writable &&
+      this.operation === op &&
+      this.binding === op.binding &&
+      performance.now() < op.deadline
+    );
+  }
+
+  requireActive(op) {
+    if (!this.active(op)) throw new Error("Operation ended");
+  }
+
+  async transition(op, action) {
+    this.requireActive(op);
+    const result = await callInternal(
+      this.fetchImpl,
+      this.baseUrl,
+      this.bridgeSecret,
+      action,
+      { binding: op.binding },
+      this.forwarding,
+      op.controller.signal
+    );
+    this.requireActive(op);
+    const ack = bindingSchema.safeParse(result.json?.binding);
+    if (
+      !result.ok ||
+      !ack.success ||
+      !sameBinding(ack.data, op.binding) ||
+      (action === "permit" && result.json.granted !== true)
+    )
+      throw new PiiWsError();
+  }
+
+  async runPrepare(op, message) {
+    const request = this.owner.begin(message, op.binding);
+    const { ownerId, generation, turnId } = request.piiContext;
     const prepared = await callInternal(
       this.fetchImpl,
       this.baseUrl,
       this.bridgeSecret,
       "prepare",
-      {
-        requestUrl: this.requestUrl,
-        headers: getAuthHeaders(this.requestUrl, this.requestHeaders, this.forwarding),
-        message,
-        response: responseBody,
-      },
-      this.forwarding
+      { requestUrl: this.requestUrl, headers: this.authHeaders, ...request },
+      this.forwarding,
+      op.controller.signal
     );
-
     if (!prepared.ok) {
-      const message2 =
-        prepared.json?.error?.message ||
-        prepared.json?.message ||
-        prepared.text ||
-        "Codex WS prepare failed";
-      const code = prepared.json?.error?.code || "codex_ws_prepare_failed";
-      const error = new Error(message2);
-      error.code = code;
-      error.status = prepared.status;
-      if (code === "responses_websocket_http_fallback") error.httpFallback = true;
-      throw error;
+      const code = prepared.json?.error?.code;
+      if (code === "responses_websocket_http_fallback") throw code;
+      // Keep the client-visible class of failure (auth, policy, bad request) but
+      // never forward the upstream text: it can carry internal detail.
+      const status =
+        prepared.status >= 400 && prepared.status < 500
+          ? prepared.status
+          : prepared.status === 503
+            ? 503
+            : 502;
+      const fixedMessage =
+        code === "codex_ws_disabled"
+          ? "Codex Responses WebSocket transport is disabled"
+          : status === 503
+            ? "No available Codex OAuth connection for Responses WebSocket"
+            : status === 401
+              ? "Codex OAuth access token is missing"
+              : status === 403
+                ? "Codex Responses WebSocket request is forbidden"
+                : status === 400
+                  ? "Codex Responses WebSocket request is invalid"
+                  : "Prepare failed";
+      throw new PrepareFailure(status, code || "codex_ws_prepare_failed", fixedMessage);
     }
-
-    this.preparedContext = {
-      upstreamUrl: toStringOrNull(prepared.json?.upstreamUrl),
-      connectionId: toStringOrNull(prepared.json?.connectionId),
-      account: toStringOrNull(prepared.json?.account),
-      provider: toStringOrNull(prepared.json?.provider) || "codex",
-      model: toStringOrNull(prepared.json?.model) || toStringOrNull(responseBody.model),
-      requestedModel: toStringOrNull(responseBody.model),
-      reasoningRouting:
-        prepared.json?.reasoningRouting &&
-        typeof prepared.json.reasoningRouting === "object" &&
-        !Array.isArray(prepared.json.reasoningRouting)
-          ? prepared.json.reasoningRouting
-          : null,
-      serviceTier:
-        toStringOrNull(responseBody.service_tier) || toStringOrNull(responseBody.serviceTier),
+    if (!op.binding) {
+      const parsed = bindingSchema.safeParse(prepared.json?.piiResult?.binding);
+      if (
+        !parsed.success ||
+        parsed.data.ownerId !== ownerId ||
+        parsed.data.generation !== generation ||
+        parsed.data.operationId !== turnId
+      )
+        throw new PiiWsError();
+      const observer = leaseObserver(this, parsed.data);
+      if (!this.active(op)) {
+        observer.finish("never-started");
+        throw new Error("Prepare expired");
+      }
+      this.observer = observer;
+      this.binding = op.binding = Object.freeze(parsed.data);
+    }
+    this.requireActive(op);
+    const { frame, drain } = this.owner.adopt(prepared.json, op.binding);
+    for (const tail of drain) this.sendJson(tail);
+    const { browser, os, headers, proxy } = prepared.json;
+    return {
+      frame,
+      options: {
+        browser: browser || newestChromeBrowser(),
+        os: os || "windows",
+        headers: headers || {},
+        ...(proxy ? { proxy } : {}),
+      },
     };
-
-    // A reused WS connection re-runs prepare per logical turn, and each prepare
-    // acquires a fresh per-account lease. Release the previous turn before
-    // adopting the new lease so one session cannot hoard account slots.
-    const previousLeaseId = this.leaseId;
-    const newLeaseId = toStringOrNull(prepared.json?.leaseId);
-    if (this.closed) {
-      this.leaseId = null;
-      this.releaseLeaseId(newLeaseId);
-      return prepared;
-    }
-    this.leaseId = newLeaseId;
-    if (previousLeaseId && previousLeaseId !== newLeaseId) {
-      this.releaseLeaseId(previousLeaseId);
-    }
-    this.leaseReleased = false;
-    this.leaseReleaseInFlight = false;
-
-    return prepared;
   }
 
-  async ensureUpstream(firstMessage) {
-    if (this.upstreamReady) return this.upstreamReady;
-
-    this.upstreamReady = (async () => {
-      const responseBody = getResponseCreatePayload(firstMessage);
-      if (responseBody === null) {
-        throw new Error("First Responses WebSocket message must be response.create");
+  onUpstreamMessage(data) {
+    if (this.closed) return;
+    try {
+      const raw = typeof data === "string" ? data : Buffer.from(data).toString("utf8");
+      const event = parseJsonRecord(raw);
+      const terminal = getTerminalResponseEvent(raw);
+      const routed =
+        event &&
+        this.owner.route(
+          event,
+          !!terminal,
+          terminal?.success === true,
+          responsesEventCarriesOutput(raw)
+        );
+      if (routed === DROP_FRAME) {
+        // Nothing more for that response is expected: a duplicate terminal or a late
+        // echo, dropped so a raw surrogate never reaches the client wire.
+        const dropped = (this.dropped = (this.dropped ?? 0) + 1);
+        if (dropped === 1 || dropped % 100 === 0) {
+          console.warn(`[responses-ws] duplicate upstream events dropped: ${dropped}`);
+        }
+        return;
       }
-      this.firstResponseBody ||= responseBody;
-      this.currentRequestBody = responseBody;
-
-      const prepared = await this.runPrepare(firstMessage, responseBody);
-
-      const wsOptions = {
-        // Match the prepare route (src/app/api/internal/codex-responses-ws/route.ts),
-        // which resolves the newest profile from the installed wreq-js catalog.
-        browser: prepared.json.browser || newestChromeBrowser(),
-        os: prepared.json.os || "windows",
-        headers: prepared.json.headers || {},
-      };
-      // #5611: forward the configured proxy so the upstream WS connect honors the
-      // Proxy Registry in no-direct-egress deployments.
-      if (prepared.json.proxy) wsOptions.proxy = prepared.json.proxy;
-      const upstream = await this.wsFactory(prepared.json.upstreamUrl, wsOptions);
-
-      upstream.onmessage = (event) => {
-        if (this.closed) return;
-        const data =
-          typeof event.data === "string" ? event.data : Buffer.from(event.data).toString("utf8");
-        if (this.turnFirstOutputAt === null && responsesEventCarriesOutput(data)) {
-          this.turnFirstOutputAt = Date.now();
+      if (!routed) {
+        // Unattributable frames are forwarded for compatibility, but the bypass
+        // skips the detokenizer; keep the rate visible instead of silent.
+        const unattributed = (this.unattributed = (this.unattributed ?? 0) + 1);
+        if (unattributed === 1 || unattributed % 100 === 0) {
+          console.warn(`[responses-ws] unattributed upstream events forwarded: ${unattributed}`);
         }
-        const terminalEvent = getTerminalResponseEvent(data);
-        if (terminalEvent) {
-          // persistHistory reads the turn timing synchronously before its first await.
-          void this.persistHistory(terminalEvent);
-          // The turn is over; a later session-level failure row must not reuse its timing.
-          this.turnStartedAt = null;
-          this.turnFirstOutputAt = null;
-        }
-        this.sendFrame(0x1, Buffer.from(data, "utf8"));
-      };
-      upstream.onerror = (event) => {
-        if (this.closed) return;
-        const errorMessage = event.message || "Codex upstream WebSocket error";
-        const failurePayload = this.sendFailure("upstream_websocket_error", errorMessage);
-        void this.persistHistory({
-          status: 502,
-          success: false,
-          errorCode: "upstream_websocket_error",
-          errorMessage,
-          terminalMessage: failurePayload,
-        });
-      };
-      upstream.onclose = (event) => {
-        if (this.closed) return;
-        void this.persistHistory({
-          status: event.code === 1000 ? 499 : 502,
-          success: false,
-          errorCode: "upstream_websocket_closed",
-          errorMessage: event.reason || "Codex upstream WebSocket closed before completion",
-          terminalMessage: buildFailurePayload(
-            "upstream_websocket_closed",
-            event.reason || "Codex upstream WebSocket closed before completion"
-          ),
-        });
-        this.close(event.code || 1000, event.reason || "upstream_closed");
-      };
+        this.sendFrame(0x1, Buffer.from(raw, "utf8"));
+        return;
+      }
+      if (routed.history) void this.persistHistory(terminal, routed.history);
+      for (const message of routed.messages) this.sendJson(message);
+    } catch (error) {
+      // Only protocol violations are the client's fault; a socket or internal
+      // failure here is a bridge-side error, not a 400.
+      this.fail(error instanceof PiiWsError ? error : undefined);
+    }
+  }
 
-      this.upstream = upstream;
-      return {
-        upstream,
-        firstMessage: withPreparedResponseCreate(firstMessage, prepared.json.response),
-      };
-    })();
-
-    return this.upstreamReady;
+  async connect(op, options) {
+    await this.transition(op, "permit");
+    this.requireActive(op);
+    const observer = this.observer;
+    const upstream = await this.wsFactory(op.binding.upstreamUrl, options);
+    if (!this.active(op)) {
+      stopTransport(upstream, observer);
+      throw new Error("Connect expired");
+    }
+    this.upstream = upstream;
+    upstream.onclose = (event) => {
+      observer.finish("closed");
+      if (this.closed) return;
+      this.upstream = null;
+      void this.persistHistory({
+        status: event.code === 1000 ? 499 : 502,
+        success: false,
+        errorCode: "upstream_websocket_closed",
+        errorMessage: event.reason || "Codex upstream WebSocket closed before completion",
+        terminalMessage: buildFailurePayload(
+          "upstream_websocket_closed",
+          event.reason || "Codex upstream WebSocket closed before completion"
+        ),
+      });
+      this.close(event.code === 1000 ? 1000 : 1011, "upstream_closed");
+    };
+    upstream.onerror = () => this.fail();
+    upstream.onmessage = (event) => this.onUpstreamMessage(event.data);
+    await this.transition(op, "attach");
   }
 
   async forwardClientMessage(message) {
-    if (getResponseCreatePayload(message) !== null) {
-      this.turnStartedAt = Date.now();
-      this.turnFirstOutputAt = null;
-    }
+    if (this.closed) return;
+    const op = {
+      binding: this.binding,
+      controller: new AbortController(),
+      deadline: performance.now() + this.idleTimeoutMs,
+    };
+    this.operation = op;
+    const timer = setTimeout(() => this.fail(new SessionIdleError()), this.idleTimeoutMs);
     try {
-      if (!this.upstream) {
-        const { upstream, firstMessage } = await this.ensureUpstream(message);
-        upstream.send(jsonStringifySafe(firstMessage));
-        return;
+      if (message?.type === "response.create") {
+        const { frame, options } = await this.runPrepare(op, message);
+        this.requireActive(op);
+        if (!this.upstream) await this.connect(op, options);
+        message = frame;
       }
-      // #7388: a reused WS connection forwards subsequent response.create
-      // turns straight through (ensureUpstream() only runs once); track each
-      // turn's own request body so persistHistory() attaches the right
-      // clientRequest instead of always the first turn's.
-      const nextTurnBody = getResponseCreatePayload(message);
-      if (nextTurnBody !== null) {
-        this.currentRequestBody = nextTurnBody;
-        // #8052: a reused connection must re-run "prepare" (auth/policy/memory/
-        // reasoning-routing/compression) for every logical turn, not just the first —
-        // otherwise every turn after the first bypasses the whole pipeline. This reuses
-        // the already-established upstream transport; it must NOT recreate the socket.
-        const prepared = await this.runPrepare(message, nextTurnBody);
-        this.upstream.send(
-          jsonStringifySafe(withPreparedResponseCreate(message, prepared.json.response))
-        );
-        return;
-      }
+      this.requireActive(op);
+      if (!this.upstream) throw new Error("Expected response.create");
       this.upstream.send(jsonStringifySafe(message));
     } catch (error) {
-      if (error?.httpFallback) {
-        const failurePayload = this.sendFailure(
-          "responses_websocket_http_fallback",
-          "Retry this request over HTTP/SSE Responses"
-        );
-        void this.persistHistory({
-          status: 426,
-          success: false,
-          errorCode: "responses_websocket_http_fallback",
-          errorMessage: "HTTP/SSE Responses transport required",
-          terminalMessage: failurePayload,
-        });
-        this.close(1013, "http_fallback_required");
-        return;
-      }
-      const code = error?.code || "upstream_websocket_connect_failed";
-      const messageText = error instanceof Error ? error.message : String(error);
-      // Hard Rule #12: the connect error can carry the upstream proxy URL (with its
-      // credentials) or internal addresses. The client gets a fixed message; the raw text
-      // stays in the server-side request history below.
-      const failurePayload = this.sendFailure(code, "Upstream WebSocket connection failed");
-      void this.persistHistory({
-        status: Number.isInteger(error?.status) ? error.status : 502,
-        success: false,
-        errorCode: code,
-        errorMessage: messageText,
-        terminalMessage: failurePayload,
-      });
-      this.close(1011, "upstream_connect_failed");
+      // Defensive only: client frames are serialized, so a newer response.create
+      // cannot be in flight while this one runs. Kept for the day that changes.
+      if (this.operation !== op) return;
+      this.fail(error);
+    } finally {
+      clearTimeout(timer);
+      if (this.operation === op) this.operation = null;
     }
   }
 
-  releaseLease() {
-    if (this.leaseReleased || this.leaseReleaseInFlight || !this.leaseId) return;
-    this.leaseReleaseInFlight = true;
-    const leaseId = this.leaseId;
-    void callInternal(
-      this.fetchImpl,
-      this.baseUrl,
-      this.bridgeSecret,
-      "release",
-      { leaseId },
-      this.forwarding
-    )
-      .then((response) => {
-        if (!response.ok) throw new Error("lease release rejected");
-        this.leaseReleased = true;
-        this.leaseId = null;
-      })
-      .catch(() => {
-        this.leaseReleaseInFlight = false;
-        const retry = setTimeout(() => this.releaseLease(), 1000);
-        retry.unref?.();
-      });
-  }
-
-  releaseLeaseId(leaseId) {
-    if (!leaseId) return;
-    void callInternal(
-      this.fetchImpl,
-      this.baseUrl,
-      this.bridgeSecret,
-      "release",
-      { leaseId },
-      this.forwarding
-    )
-      .then((response) => {
-        if (!response.ok) throw new Error("lease release rejected");
-      })
-      .catch(() => {
-        const retry = setTimeout(() => this.releaseLeaseId(leaseId), 1000);
-        retry.unref?.();
-      });
-  }
-
-  async persistHistory({
-    status = 200,
-    success = true,
-    errorCode = null,
-    errorMessage = null,
-    terminalMessage = null,
-    responseBody = null,
-  } = {}) {
-    if (!this.firstResponseBody) return;
-    // #7388: key the "already logged" guard per logical turn instead of once
-    // per WS connection. Terminal events from a real response carry
-    // `response.id` — use it so each turn on a reused connection logs
-    // independently, while the same id firing twice (retries) still logs
-    // exactly once. Session-ending failure paths (prepare failure, upstream
-    // error/close, connect failure) don't carry a response id — they end the
-    // session, so they share one sentinel key and still log exactly once.
-    const turnId = toStringOrNull(terminalMessage?.response?.id) || SESSION_TERMINAL_TURN_KEY;
-    if (this.loggedTurnIds.has(turnId)) return;
-    this.loggedTurnIds.add(turnId);
-
-    const finishedAt = Date.now();
-    // No turn in flight (e.g. upstream closed after the last turn finished): the row covers
-    // no request, so it gets no duration or TTFT instead of the previous turn's.
-    const turnStartedAt = this.turnStartedAt ?? finishedAt;
-    const firstOutputMs =
-      this.turnFirstOutputAt === null ? null : Math.max(0, this.turnFirstOutputAt - turnStartedAt);
+  async persistHistory(result, turn = {}) {
+    const finished = Date.now();
+    const { started = finished, first = null, ...projection } = turn;
+    const path = new URL(this.requestUrl, "http://omniroute.local").pathname;
     try {
       await callInternal(
         this.fetchImpl,
@@ -976,44 +988,49 @@ class ResponsesWsSession {
         {
           sessionId: this.sessionId,
           transport: "responses_websocket",
-          requestUrl: this.requestUrl,
-          headers: getAuthHeaders(this.requestUrl, this.requestHeaders, this.forwarding),
-          path: new URL(this.requestUrl || "/v1/responses", "http://omniroute.local").pathname,
-          startedAt: new Date(turnStartedAt).toISOString(),
-          completedAt: new Date(finishedAt).toISOString(),
-          durationMs: Math.max(0, finishedAt - turnStartedAt),
-          firstOutputMs,
-          status: toFiniteNumber(status),
-          success,
-          errorCode,
-          errorMessage,
-          clientRequest: this.currentRequestBody || this.firstResponseBody,
-          terminalMessage,
-          responseBody,
+          path,
+          requestUrl: path,
+          headers: this.authHeaders,
+          startedAt: new Date(started).toISOString(),
+          completedAt: new Date(finished).toISOString(),
+          durationMs: Math.max(0, finished - started),
+          firstOutputMs: first === null ? null : Math.max(0, first - started),
           sourceFormat: "openai-responses",
           targetFormat: "openai-responses",
-          ...this.preparedContext,
+          ...projection,
+          ...result,
         },
-        this.forwarding
+        this.forwarding,
+        AbortSignal.timeout(10000)
       );
     } catch {
-      // History logging must never break an already-established WebSocket session.
+      // Logging cannot change transport ownership.
     }
+  }
+
+  shutdown() {
+    this.closed = true;
+    this.owner.close();
+    this.operation?.controller.abort();
+    clearInterval(this.pingTimer);
+    this.cleanupBuffers();
+    this.authHeaders = null;
+    this.requestUrl = null;
+    if (this.upstream) {
+      this.observer.uncertain();
+      stopTransport(this.upstream, this.observer);
+    } else {
+      // No transport ever existed (prepare failed, wsFactory threw, or it closed
+      // before shutdown): the lease is still connect-permitted and forever
+      // unreleasable once marked uncertain, so release it as never-started.
+      this.observer?.finish("never-started");
+    }
+    this.upstream = null;
   }
 
   close(code = 1000, reason = "normal_closure") {
     if (this.closed) return;
-    this.closed = true;
-    this.releaseLease();
-
-    clearInterval(this.pingTimer);
-    this.cleanupBuffers();
-    try {
-      this.upstream?.close?.(code, reason);
-    } catch {
-      // ignore close races
-    }
-
+    this.shutdown();
     const reasonBuffer = Buffer.from(reason, "utf8");
     const payload = Buffer.allocUnsafe(2 + reasonBuffer.length);
     payload.writeUInt16BE(code, 0);
@@ -1030,16 +1047,7 @@ class ResponsesWsSession {
   }
 
   dispose() {
-    if (this.closed) return;
-    this.closed = true;
-    this.releaseLease();
-    clearInterval(this.pingTimer);
-    this.cleanupBuffers();
-    try {
-      this.upstream?.close?.(1000, "downstream_closed");
-    } catch {
-      // ignore close races
-    }
+    if (!this.closed) this.shutdown();
   }
 }
 

@@ -14,6 +14,8 @@ type LanePredicate = (lane: JsonObject) => boolean;
 export interface ResponsesSseTextOptions {
   /** Route tool-call arguments/input through the processor (credential masking does). */
   processToolArgs?: boolean;
+  /** WS keeps only buffered lanes, and can reject conflicting frames before mutation. */
+  buffered?: (key: string) => boolean;
   /** Called with a lane key once its buffered tail was drained. */
   release?: (index: string) => void;
   /**
@@ -181,8 +183,13 @@ class ResponsesLaneRouter {
     for (const field of LANE_FIELDS) {
       if (event[field] !== undefined) wire[field] = event[field];
     }
-    this.pending.set(key, { event: wire, category });
     event.delta = this.processor(event.delta as string, category, false, key, false);
+    if (!this.options.buffered || this.options.buffered(key)) {
+      this.pending.set(key, { event: wire, category });
+    } else {
+      // The lane is fully flushed; keeping it would drain a stale event later.
+      this.pending.delete(key);
+    }
   }
 
   // ── done / terminal drain ─────────────────────────────────────────────────────────────
@@ -323,6 +330,18 @@ class ResponsesLaneRouter {
     return keys;
   }
 
+  acceptsIdentity(event: JsonObject): boolean {
+    const keys = this.identityKeys(event);
+    const known = keys.map((key) => this.identities.get(key)).filter((key) => key !== undefined);
+    if (new Set(known).size > 1) return false;
+    const id = rawItemId(event);
+    const index = event.output_index;
+    if (typeof id !== "string" || typeof index !== "number") return true;
+    return (
+      (this.itemIndexes.get(id) ?? index) === index && (this.indexItems.get(index) ?? id) === id
+    );
+  }
+
   private learnIdentity(event: JsonObject): void {
     const keys = this.identityKeys(event);
     const known = keys.map((key) => this.identities.get(key)).filter((key) => key !== undefined);
@@ -366,6 +385,6 @@ class ResponsesLaneRouter {
 export function createResponsesSseText(
   processor: Processor,
   options: ResponsesSseTextOptions = {}
-): Pick<ResponsesLaneRouter, "transform" | "drain"> {
+): Pick<ResponsesLaneRouter, "transform" | "drain" | "acceptsIdentity"> {
   return new ResponsesLaneRouter(processor, options);
 }

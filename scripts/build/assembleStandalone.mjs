@@ -344,6 +344,11 @@ export const EXTRA_MODULE_ENTRIES = [
     dest: ["peer-stamp.mjs"],
   },
   {
+    label: "responses PII loader (responses-ws-proxy.mjs dependency)",
+    src: ["scripts", "dev", "responses-pii.mjs"],
+    dest: ["responses-pii.mjs"],
+  },
+  {
     label: "main-server timeouts (server-ws.mjs dependency, #7003/#7065-class)",
     src: ["scripts", "dev", "main-server-timeouts.mjs"],
     dest: ["main-server-timeouts.mjs"],
@@ -589,6 +594,26 @@ async function syncNativeAssetsToDir(projectRoot, outDir, fsImpl, log) {
 }
 
 /**
+ * The PII loader compiles TypeScript in memory in a source checkout, but a packaged
+ * tree has no esbuild (devDependency). Emit the same bundle at build time so the
+ * shipped proxy loads it instead of compiling at boot.
+ *
+ * @returns {Promise<boolean>} true when a bundle was written
+ */
+async function writeResponsesPiiBundle(projectRoot, outDir, fsImpl, log) {
+  if (typeof fsImpl.writeFile !== "function") return false;
+  const entry = path.join(projectRoot, "src", "lib", "ws", "responsesPii.ts");
+  if (!(await exists(entry))) return false;
+  const { buildResponsesPii, RESPONSES_PII_BUNDLE } =
+    await import("../../scripts/dev/responses-pii.mjs");
+  const { bytes } = await buildResponsesPii(projectRoot);
+  const destPath = path.join(outDir, RESPONSES_PII_BUNDLE);
+  await fsImpl.writeFile(destPath, bytes);
+  log.log("[assembleStandalone] Built responses-pii bundle");
+  return true;
+}
+
+/**
  * Internal: copy extra modules/sidecars to an arbitrary outDir.
  *
  * @param {string} projectRoot
@@ -615,6 +640,8 @@ async function syncExtraModulesToDir(projectRoot, outDir, fsImpl, log) {
     log.log(`[assembleStandalone] Synced standalone module: ${entry.label}`);
     changed = true;
   }
+
+  changed = (await writeResponsesPiiBundle(projectRoot, outDir, fsImpl, log)) || changed;
 
   return changed;
 }

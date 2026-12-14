@@ -4,7 +4,7 @@ import {
   applyApiKeyCodexServiceMode,
   withApiKeyCodexServiceMode,
 } from "@/lib/providers/codexApiKeyServiceMode";
-import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { CodexExecutor } from "@omniroute/open-sse/executors/codex.ts";
 import { getApiKeyMetadata } from "@/lib/db/apiKeys";
@@ -12,7 +12,22 @@ import { authorizeWebSocketHandshake, extractWsTokenFromRequest } from "@/lib/ws
 import { getModelInfo } from "@/sse/services/model";
 import { resolveCcDiscoveryAliasStrip } from "@/lib/ccDiscoveryAliasResolve";
 import { getProviderCredentialsWithQuotaPreflight } from "@/sse/services/auth";
-import { acquireCodexWsLease, releaseCodexWsLease } from "@/sse/services/codexWsLease";
+import {
+  bindingSchema,
+  contextSchema,
+  contextFits,
+  type WsContext,
+} from "@/lib/ws/responsesPiiProtocol";
+import { maskPreparedBodies } from "@/lib/ws/responsesPiiPrepare";
+import { PiiWsError } from "@/lib/ws/responsesPii";
+import {
+  acquireCodexWsLease,
+  releaseCodexWsLease,
+  reservedBinding,
+  cancelReservation,
+  transitionLease,
+  isAttached,
+} from "@/sse/services/codexWsLease";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
 import { checkAndRefreshToken } from "@/sse/services/tokenRefresh";
 import { StaleCodexOperationError } from "@/lib/db/codexConnectionFences";
@@ -78,6 +93,16 @@ type ApiKeyMetadata = PolicyApiKeyMetadata | null;
  * too — which is how every `if ("error" in context)` guard in this file silently
  * stopped narrowing. Annotating the returns keeps the discriminant real.
  */
+function invalidContext() {
+  return jsonError(400, "pii_ws_invalid_context", "PII request context invalid");
+}
+
+type PrepareOperation = {
+  pii: WsContext | null;
+  signal: AbortSignal;
+  principal: string;
+  reserved?: string;
+};
 type CodexWsFailure = { error: Response };
 
 type CodexWsReasoningRoute = {
@@ -93,6 +118,7 @@ type CodexWsCredentials = {
 };
 
 type CodexWsRequestContext = CodexWsReasoningRoute & {
+  principal: string;
   authRequest: Request;
   apiKey: string | null;
   responseBody: JsonRecord;
@@ -343,11 +369,24 @@ function getHandshakeOriginRequest(body: JsonRecord, authRequest: Request): Requ
   return buildHandshakeOriginRequest(body.handshake, authRequest.headers.get("origin"));
 }
 
-async function authenticate(body: JsonRecord, { checkOrigin = false } = {}) {
+async function authenticate(
+  body: JsonRecord,
+  {
+    checkOrigin = false,
+    verified,
+  }: {
+    checkOrigin?: boolean;
+    verified?: (kind: string, session?: string) => void;
+  } = {}
+) {
+  let sessionId: string | undefined;
   const authRequest = getAuthRequest(body);
   // REQUIRE_API_KEY applies to this transport exactly as it does to HTTP /v1/responses.
   const auth = await authorizeWebSocketHandshake(authRequest, {
     requireAuth: isRequireApiKeyEnabled(),
+    onVerifiedSession(jti, cookie) {
+      sessionId = jti || createHmac("sha256", getBridgeSecret()).update(cookie).digest("hex");
+    },
   });
   if (!auth.authorized) {
     return jsonError(
@@ -368,6 +407,7 @@ async function authenticate(body: JsonRecord, { checkOrigin = false } = {}) {
     return jsonError(403, "ws_origin_forbidden", "WebSocket origin not allowed");
   }
 
+  verified?.(auth.authType, sessionId);
   return NextResponse.json({
     ok: true,
     authenticated: auth.authenticated,
@@ -448,8 +488,55 @@ async function prepareReasoningRoute(
 async function resolveCodexCredentials(
   provider: string,
   model: string,
-  allowedConnections: string[] | null
+  allowedConnections: string[] | null,
+  op: PrepareOperation
 ): Promise<CodexWsFailure | CodexWsCredentials> {
+  const { pii, signal } = op;
+  const bound = pii?.binding;
+  signal.throwIfAborted();
+  if (bound) {
+    const { connectionId } = bound;
+    if (!isAttached(bound) || (allowedConnections && !allowedConnections.includes(connectionId))) {
+      return { error: invalidContext() };
+    }
+    const current = await getProviderCredentialsWithQuotaPreflight(
+      provider,
+      null,
+      [connectionId],
+      model,
+      { forcedConnectionId: connectionId }
+    );
+    signal.throwIfAborted();
+    if (
+      !current ||
+      !("connectionId" in current) ||
+      "allRateLimited" in current ||
+      "allExpired" in current ||
+      current.connectionId !== connectionId ||
+      !isAttached(bound)
+    )
+      return { error: invalidContext() };
+    const refreshed = await checkAndRefreshToken(provider, current);
+    signal.throwIfAborted();
+    if (
+      !refreshed?.accessToken ||
+      !("connectionId" in refreshed) ||
+      refreshed.connectionId !== connectionId ||
+      !isAttached(bound)
+    )
+      return { error: invalidContext() };
+    return { credentials: refreshed, leaseId: bound.leaseId };
+  }
+  const intent = pii
+    ? {
+        ownerId: pii.ownerId,
+        generation: pii.generation,
+        operationId: pii.turnId,
+        provider: "codex" as const,
+        upstreamUrl: CODEX_RESPONSES_WS_URL,
+        principal: op.principal,
+      }
+    : undefined;
   const excludedConnectionIds: string[] = [];
   let credentials: Awaited<ReturnType<typeof getProviderCredentialsWithQuotaPreflight>> = null;
 
@@ -464,9 +551,23 @@ async function resolveCodexCredentials(
       model,
       { excludeConnectionIds: excludedConnectionIds }
     );
-    if (!credentials || "allRateLimited" in credentials || !credentials.connectionId) break;
+    signal.throwIfAborted();
+    if (
+      !credentials ||
+      "allRateLimited" in credentials ||
+      "allExpired" in credentials ||
+      !("connectionId" in credentials) ||
+      typeof credentials.connectionId !== "string"
+    )
+      break;
 
-    const leaseId = await acquireCodexWsLease(credentials.connectionId, credentials.maxConcurrent);
+    const leaseId = await acquireCodexWsLease(
+      credentials.connectionId,
+      "maxConcurrent" in credentials ? credentials.maxConcurrent : null,
+      intent
+    );
+    if (leaseId) op.reserved = leaseId;
+    signal.throwIfAborted();
     if (!leaseId) {
       excludedConnectionIds.push(credentials.connectionId);
       continue;
@@ -475,8 +576,10 @@ async function resolveCodexCredentials(
     let refreshed: Awaited<ReturnType<typeof checkAndRefreshToken>>;
     try {
       refreshed = await checkAndRefreshToken(provider, credentials);
+      signal.throwIfAborted();
     } catch (error) {
-      releaseCodexWsLease(leaseId);
+      cancelReservation(leaseId);
+      signal.throwIfAborted();
       // A stale selection reached no upstream and is no account failure: read the row again.
       if (error instanceof StaleCodexOperationError) continue;
       return {
@@ -488,8 +591,7 @@ async function resolveCodexCredentials(
       };
     }
 
-    if (!refreshed?.accessToken) {
-      releaseCodexWsLease(leaseId);
+    if (!refreshed?.accessToken || refreshed.connectionId !== credentials.connectionId) {
       return {
         error: jsonError(401, "codex_oauth_token_missing", "Codex OAuth access token is missing"),
       };
@@ -507,14 +609,22 @@ async function resolveCodexCredentials(
 }
 
 async function resolveCodexRequestContext(
-  body: JsonRecord
+  body: JsonRecord,
+  pii: WsContext | null
 ): Promise<CodexWsFailure | CodexWsRequestContext> {
   if (!isFeatureFlagEnabled("OMNIROUTE_CODEX_WS_ENABLED")) {
     return {
       error: jsonError(503, "codex_ws_disabled", "Codex Responses WebSocket transport is disabled"),
     };
   }
-  const authResponse = await authenticate(body);
+  let kind: string = "none";
+  let sessionId: string | undefined;
+  const authResponse = await authenticate(body, {
+    verified(authType, session) {
+      kind = authType;
+      sessionId = session;
+    },
+  });
   if (!authResponse.ok) return { error: authResponse };
 
   const authRequest = getAuthRequest(body);
@@ -546,6 +656,14 @@ async function resolveCodexRequestContext(
       ),
     };
   }
+  const identity =
+    kind === "api_key" ? metadata?.id : kind === "session" ? sessionId : pii?.ownerId;
+  if (pii && !identity) return { error: invalidContext() };
+  const principal = createHmac("sha256", getBridgeSecret())
+    .update(JSON.stringify(["pii-ws-v1", kind, identity]))
+    .digest("hex");
+  if (pii?.binding && (pii.principal !== principal || !isAttached(pii.binding)))
+    return { error: invalidContext() };
   const allowedConnections =
     metadata && Array.isArray(metadata.allowedConnections) && metadata.allowedConnections.length > 0
       ? metadata.allowedConnections
@@ -566,12 +684,14 @@ async function resolveCodexRequestContext(
     clientHeaders: Object.fromEntries(authRequest.headers.entries()),
     metadata,
     allowedConnections,
+    principal,
     ...reasoningRoute,
   };
 }
 
 async function resolveCodexUpstreamContext(
-  context: CodexWsFailure | CodexWsRequestContext
+  context: CodexWsFailure | CodexWsRequestContext,
+  op: PrepareOperation
 ): Promise<CodexWsFailure | CodexWsUpstreamContext> {
   if ("error" in context) return context;
   const routedModel = context.decision?.targetModel ?? context.requestedModel;
@@ -590,7 +710,8 @@ async function resolveCodexUpstreamContext(
   const credentialResult = await resolveCodexCredentials(
     provider,
     model,
-    context.allowedConnections
+    context.allowedConnections,
+    op
   );
   if ("error" in credentialResult) return credentialResult;
   let reasoningDecision = context.decision;
@@ -609,7 +730,6 @@ async function resolveCodexUpstreamContext(
         capabilityModel: `codex/${model}`,
       });
     } catch (error) {
-      releaseCodexWsLease(credentialResult.leaseId);
       return {
         error: jsonError(
           502,
@@ -619,7 +739,6 @@ async function resolveCodexUpstreamContext(
       };
     }
     if (reasoningDecision?.capability === "unsupported") {
-      releaseCodexWsLease(credentialResult.leaseId);
       return {
         error: jsonError(
           400,
@@ -663,11 +782,11 @@ async function resolveCodexProxy(
   }
 }
 
-async function prepare(body: JsonRecord) {
+async function prepare(body: JsonRecord, op: PrepareOperation) {
   // Resolve the fingerprint profile before anything below can acquire a WS
   // lease: a fail-loud throw here must not strand the account semaphore.
   const browser = newestChromeProfile();
-  const context = await resolveCodexRequestContext(body);
+  const context = await resolveCodexRequestContext(body, op.pii);
   if ("error" in context) return context.error;
   const combo = await getComboByName(context.requestedModel).catch(() => null);
   if (combo) {
@@ -694,7 +813,8 @@ async function prepare(body: JsonRecord) {
       "Quota sharing requires the HTTP/SSE Responses transport for lease and quota coordination"
     );
   }
-  const upstream = await resolveCodexUpstreamContext(context);
+  op.principal = context.principal;
+  const upstream = await resolveCodexUpstreamContext(context, op);
   if ("error" in upstream) return upstream.error;
   const {
     responseBody,
@@ -706,6 +826,7 @@ async function prepare(body: JsonRecord) {
   } = upstream;
   const reasoningDecision = upstream.reasoningDecision;
 
+  let piiResult: Awaited<ReturnType<typeof maskPreparedBodies>>["piiResult"];
   let responseBodyWithMemory: JsonRecord;
   let reasoningRouting: JsonRecord | null = null;
   let transformed: JsonRecord;
@@ -725,6 +846,24 @@ async function prepare(body: JsonRecord) {
       ) as JsonRecord;
       delete responseBodyWithMemory._omnirouteReasoningRouteTrace;
     }
+    op.signal.throwIfAborted();
+    try {
+      const masked = await maskPreparedBodies(
+        responseBodyWithMemory,
+        body.projections,
+        op.pii,
+        op.pii?.binding ?? reservedBinding(leaseId)
+      );
+      responseBodyWithMemory = masked.clientRequest;
+      piiResult = masked.piiResult;
+    } catch (error) {
+      if (op.signal.aborted) throw error;
+      // Only protocol violations are the client's fault; a vault or masker
+      // failure is a server error and must not be reported as a bad request.
+      if (error instanceof PiiWsError) return invalidContext();
+      throw error;
+    }
+    op.signal.throwIfAborted();
     // #8052: the WS bridge previously skipped the whole prompt-compression pipeline that the
     // HTTP/SSE path (chatCore.ts) runs on every request — wire the same core pipeline in here,
     // per logical turn, before handing off to the executor.
@@ -762,7 +901,6 @@ async function prepare(body: JsonRecord) {
     delete transformed.stream;
     delete transformed.stream_options;
   } catch (error) {
-    releaseCodexWsLease(leaseId);
     return jsonError(
       502,
       "codex_ws_prepare_failed",
@@ -794,7 +932,6 @@ async function prepare(body: JsonRecord) {
       provider
     );
   } catch (error) {
-    releaseCodexWsLease(leaseId);
     return jsonError(
       502,
       "codex_ws_prepare_failed",
@@ -816,6 +953,7 @@ async function prepare(body: JsonRecord) {
     proxy,
     reasoningRouting,
     response: transformed,
+    piiResult,
   });
 }
 
@@ -842,7 +980,34 @@ export async function POST(request: Request) {
     return authenticate(body, { checkOrigin: true });
   }
   if (action === "prepare") {
-    return prepare(body);
+    let pii: WsContext | null = null;
+    if (Object.hasOwn(body, "piiContext")) {
+      if (!contextFits(body.piiContext)) return invalidContext();
+      const parsed = contextSchema.safeParse(body.piiContext);
+      if (!parsed.success) return invalidContext();
+      pii = parsed.data;
+    }
+    const op: PrepareOperation = { pii, signal: request.signal, principal: "" };
+    try {
+      const response = await prepare(body, op);
+      op.signal.throwIfAborted();
+      if (pii?.binding && !isAttached(pii.binding)) return invalidContext();
+      if (response.ok) op.reserved = undefined;
+      return response;
+    } catch (error) {
+      // A client disconnect aborted the prepare; reporting it as a 502 pollutes
+      // failure telemetry with cancellations the client never sees.
+      if (request.signal.aborted) throw error;
+      return jsonError(502, "codex_ws_prepare_failed", "Codex WS prepare failed");
+    } finally {
+      if (op.reserved) cancelReservation(op.reserved);
+    }
+  }
+  if (["permit", "attach", "uncertain", "release"].includes(action) && body.binding !== undefined) {
+    const binding = bindingSchema.safeParse(body.binding);
+    if (!binding.success) return invalidContext();
+    const result = transitionLease(binding.data, action, body.evidence);
+    return NextResponse.json(result, { status: result.ok ? 200 : 409 });
   }
   if (action === "release") {
     return NextResponse.json({

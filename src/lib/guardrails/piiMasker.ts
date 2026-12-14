@@ -1,4 +1,5 @@
 import { BaseGuardrail, type GuardrailContext, type GuardrailResult } from "./base";
+import { isPlainJsonRecord, maskToolArguments, maskToolValue } from "./piiRequestValues";
 import { processPII } from "@/shared/utils/inputSanitizer";
 import { sanitizePII, sanitizePIIResponse } from "@/lib/piiSanitizer";
 import { getPiiRuleConfig } from "@/lib/pii/piiRuleConfig";
@@ -45,55 +46,138 @@ function applyToContentValue(
   redact: boolean,
   tokenize?: Tokenize
 ): { modified: boolean; value: unknown } {
-  if (typeof value === "string") {
-    const result = sanitizeStringValue(value, redact, tokenize);
+  let modified = false;
+  let nextValue = value;
+  const pending: Array<{ value: unknown; write: (next: unknown) => void }> = [
+    {
+      value,
+      write: (next) => {
+        nextValue = next;
+      },
+    },
+  ];
+  const mask = (text: string) => {
+    const result = sanitizeStringValue(text, redact, tokenize);
     detections.push(...result.detections);
-    return {
-      modified: result.modified,
-      value: result.text,
-    };
-  }
-
-  if (Array.isArray(value)) {
-    let modified = false;
-    const nextValue = value.map((entry) => {
-      if (typeof entry === "string") {
-        const result = sanitizeStringValue(entry, redact, tokenize);
-        detections.push(...result.detections);
-        modified ||= result.modified;
-        return result.text;
-      }
-
-      if (entry && typeof entry === "object") {
-        const record = { ...(entry as JsonRecord) };
-        if (typeof record.text === "string") {
-          const result = sanitizeStringValue(record.text, redact, tokenize);
-          detections.push(...result.detections);
-          modified ||= result.modified;
-          record.text = result.text;
-        }
-        // Recurse rather than only masking a string `content`. A tool_result
-        // block carries its payload as an array of parts, which is what every
-        // agentic client sends back, and the string-only test walked straight
-        // past it: the outer text block was redacted while the tool output next
-        // to it reached the provider intact. This is the same call
-        // sanitizeMessageLikeList already makes one level up, so the two agree
-        // on how deep masking goes. The payload was parsed from the request
-        // body, so it is acyclic and the recursion is bounded by its nesting.
-        if ("content" in record) {
-          const result = applyToContentValue(record.content, detections, redact, tokenize);
-          modified ||= result.modified;
-          record.content = result.value;
-        }
-        return record;
-      }
-
-      return entry;
+    modified ||= result.modified;
+    return result.text;
+  };
+  const visit = (record: JsonRecord, key: string) => {
+    pending.push({
+      value: record[key],
+      write: (next) => {
+        record[key] = next;
+      },
     });
-    return { modified, value: nextValue };
+  };
+  // JSON request bodies are acyclic, but their nesting can exceed the JS call stack.
+  // Queue only semantic content edges; opaque fields such as media and IDs stay shared.
+  while (pending.length > 0) {
+    const item = pending.pop()!;
+    if (typeof item.value === "string") {
+      item.write(mask(item.value));
+    } else if (Array.isArray(item.value)) {
+      const next = item.value.slice();
+      item.write(next);
+      for (let index = next.length - 1; index >= 0; index--) {
+        pending.push({
+          value: next[index],
+          write: (child) => {
+            next[index] = child;
+          },
+        });
+      }
+    } else if (isPlainJsonRecord(item.value)) {
+      if (isOpaqueReasoningContent(item.value)) continue;
+      const record: JsonRecord = { ...item.value };
+      item.write(record);
+      if ("content" in record) visit(record, "content");
+      maskRequestFields(record, mask, visit);
+    }
   }
+  return { modified, value: modified ? nextValue : value };
+}
 
-  return { modified: false, value };
+// Signed thinking and redacted blocks are provider-authentic replay state.
+function isOpaqueReasoningContent(record: JsonRecord): boolean {
+  return (
+    record.type === "redacted_thinking" ||
+    record.type === "reasoning.encrypted" ||
+    ((record.type === "thinking" ||
+      (typeof record.type === "string" && record.type.startsWith("reasoning."))) &&
+      Boolean(record.signature))
+  );
+}
+
+function maskReasoningFields(
+  record: JsonRecord,
+  mask: (text: string) => string,
+  visit: (record: JsonRecord, key: string) => void
+): void {
+  if (record.role === "assistant") {
+    for (const key of ["reasoning_content", "reasoning", "reasoning_text", "thinking", "thought"]) {
+      if (typeof record[key] === "string") record[key] = mask(record[key]);
+    }
+    if (Array.isArray(record.reasoning_details)) visit(record, "reasoning_details");
+  }
+  if (record.type === "thinking" && typeof record.thinking === "string") {
+    record.thinking = mask(record.thinking);
+  }
+  if (record.type === "reasoning" && "summary" in record) visit(record, "summary");
+}
+
+function maskRequestFields(
+  record: JsonRecord,
+  mask: (text: string) => string,
+  visit: (record: JsonRecord, key: string) => void
+): void {
+  if (typeof record.text === "string") record.text = mask(record.text);
+  if (
+    (record.type === "refusal" || record.role === "assistant") &&
+    typeof record.refusal === "string"
+  ) {
+    record.refusal = mask(record.refusal);
+  }
+  maskReasoningFields(record, mask, visit);
+  if (record.type === "function_call") {
+    record.arguments = maskToolArguments(record.arguments, mask);
+  } else if (record.type === "custom_tool_call" || record.type === "tool_use") {
+    record.input = maskToolValue(record.input, mask);
+  } else if (record.type === "function_call_output" || record.type === "custom_tool_call_output") {
+    if (
+      record.type === "custom_tool_call_output" &&
+      isPlainJsonRecord(record.output) &&
+      typeof record.output.output === "string"
+    ) {
+      // The Responses translator unwraps this field into model-visible tool text.
+      record.output = { ...record.output, output: mask(record.output.output) };
+    } else {
+      // This branch is the one that still needs visiting: the special case above
+      // already masked its object and must not be masked twice.
+      visit(record, "output");
+    }
+  }
+  if (Array.isArray(record.tool_calls)) {
+    record.tool_calls = record.tool_calls.map((entry) => {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) return entry;
+      const call: JsonRecord = { ...entry };
+      if (call.function && typeof call.function === "object" && !Array.isArray(call.function)) {
+        const fn: JsonRecord = { ...call.function };
+        fn.arguments = maskToolArguments(fn.arguments, mask);
+        call.function = fn;
+      }
+      return call;
+    });
+  }
+  if (
+    record.function_call &&
+    typeof record.function_call === "object" &&
+    !Array.isArray(record.function_call)
+  ) {
+    const fn: JsonRecord = { ...record.function_call };
+    fn.arguments = maskToolArguments(fn.arguments, mask);
+    record.function_call = fn;
+  }
 }
 
 function cloneAndMaskRequestPayload(payload: unknown, tokenize?: Tokenize) {
@@ -113,62 +197,28 @@ function cloneAndMaskRequestPayload(payload: unknown, tokenize?: Tokenize) {
   const detections: PiiDetection[] = [];
   let modified = false;
 
-  const sanitizeMessageLikeList = (list: unknown) => {
-    if (!Array.isArray(list)) return list;
-    return list.map((entry) => {
-      // Responses API can pass plain strings in input[]
-      if (typeof entry === "string") {
-        const result = sanitizeStringValue(entry, redact, tokenize);
-        detections.push(...result.detections);
-        modified ||= result.modified;
-        return result.text;
-      }
-      if (!entry || typeof entry !== "object") return entry;
-      const record = { ...(entry as JsonRecord) };
-      if ("content" in record) {
-        const result = applyToContentValue(record.content, detections, redact, tokenize);
-        modified ||= result.modified;
-        record.content = result.value;
-      }
-      if (typeof record.text === "string") {
-        const result = sanitizeStringValue(record.text, redact, tokenize);
-        detections.push(...result.detections);
-        modified ||= result.modified;
-        record.text = result.text;
-      }
-      return record;
-    });
+  const sanitizeText = (text: string) => {
+    const result = sanitizeStringValue(text, redact, tokenize);
+    detections.push(...result.detections);
+    modified ||= result.modified;
+    return result.text;
+  };
+  const sanitizeContent = (value: unknown) => {
+    const result = applyToContentValue(value, detections, redact, tokenize);
+    modified ||= result.modified;
+    return result.value;
   };
 
-  if (typeof clonedPayload.system === "string") {
-    const result = sanitizeStringValue(clonedPayload.system, redact, tokenize);
-    detections.push(...result.detections);
-    modified ||= result.modified;
-    clonedPayload.system = result.text;
-  } else if (Array.isArray(clonedPayload.system)) {
-    clonedPayload.system = sanitizeMessageLikeList(clonedPayload.system);
-  }
-
-  if (Array.isArray(clonedPayload.messages)) {
-    clonedPayload.messages = sanitizeMessageLikeList(clonedPayload.messages);
-  }
-
-  if (Array.isArray(clonedPayload.input)) {
-    clonedPayload.input = sanitizeMessageLikeList(clonedPayload.input);
-  } else if (typeof clonedPayload.input === "string") {
-    const result = sanitizeStringValue(clonedPayload.input, redact, tokenize);
-    detections.push(...result.detections);
-    modified ||= result.modified;
-    clonedPayload.input = result.text;
-  }
-
-  if (typeof clonedPayload.prompt === "string") {
-    const result = sanitizeStringValue(clonedPayload.prompt, redact, tokenize);
-    detections.push(...result.detections);
-    modified ||= result.modified;
-    clonedPayload.prompt = result.text;
-  } else if (Array.isArray(clonedPayload.prompt)) {
-    clonedPayload.prompt = sanitizeMessageLikeList(clonedPayload.prompt);
+  for (const key of ["system", "instructions", "messages", "input", "prompt"]) {
+    const value = clonedPayload[key];
+    if (typeof value === "string" && key !== "messages") {
+      clonedPayload[key] = sanitizeText(value);
+    } else if (
+      (Array.isArray(value) && key !== "instructions") ||
+      (key === "input" && isPlainJsonRecord(value))
+    ) {
+      clonedPayload[key] = sanitizeContent(value);
+    }
   }
 
   if (redact) recordPiiDetections("request", detections);
