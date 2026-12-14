@@ -6978,6 +6978,8 @@ class Tick {
    * base-repair batch or nothing. A hotfix batch past the lane's cap lets a FIFO batch start
    * first (startBeforeHeldHotfix); every root batch composed here is counted (countLaneStreak),
    * and an idle queue (no eligible PR to compose) ends the run of hotfix batches.
+   * On an idle queue, the ordinary FIFO selection skips batch.maxWaitMinutes (selectBatch's
+   * noWait) when exactly one PR is eligible; batch.minSize still applies.
    */
   async startBatch(queue, { repairOnly = false } = {}) {
     const candidates = queue.candidates.filter(
@@ -7006,13 +7008,19 @@ class Tick {
       delete this.s.laneStreak; // "in a row" means without the queue going idle in between
       return this.note("queue idle: no eligible PR");
     }
+    const noWait =
+      fifo.filter(
+        (c) => c.eligibility?.eligible && toMs(c.eligibility.approval?.labeledAt) !== null
+      ).length === 1;
     const selection = this.m.eligibility.selectBatch(fifo, {
       ...ctx,
       batchSize: this.batchWindow(),
+      ...(noWait ? { noWait: true } : {}),
     });
     if (!selection.batch?.length) {
       return this.note(`waiting: ${selection.reason || "batch selection returned nothing"}`);
     }
+    if (noWait) this.note("idle queue with one eligible PR: skipped batch.maxWaitMinutes");
     if (await this.composeAndPush(selection.batch, null)) this.countLaneStreak(null);
   }
 
