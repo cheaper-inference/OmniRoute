@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 318,
-    "ciRuns": 195,
+    "batchSeq": 319,
+    "ciRuns": 196,
     "landedPrs": 353,
     "landedBatches": 178,
     "redBatches": 21,
@@ -108,17 +108,6 @@
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-10T23:45:48.802Z",
-      "type": "land-blessed",
-      "batchId": "b160",
-      "prs": [
-        22647
-      ],
-      "sha": "474813d1f3ee9f2522674df7f8aa977655ccbb2f",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48675356465"
-    },
     {
       "at": "2026-12-10T23:45:52.232Z",
       "type": "landed",
@@ -2840,9 +2829,25 @@
       "kind": "root",
       "window": 8,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49214289730"
+    },
+    {
+      "at": "2026-12-14T04:56:11.166Z",
+      "type": "batch-started",
+      "batchId": "b319",
+      "prs": [
+        22844
+      ],
+      "sha": "5cb29de5b36109301cfa3452a8f4f263c1d71520",
+      "detail": "1 PR(s) on 2b6ecd87e96d; window 8; stacked on b318, compared with 053b89ede69e",
+      "labeledAt": {
+        "22844": "2026-12-14T04:55:03Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49215609353"
     }
   ],
-  "updatedAt": "2026-12-14T04:50:24.863Z",
+  "updatedAt": "2026-12-14T04:56:12.688Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2853,5 +2858,35 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-14T04:50:20.045Z"
+  "lastFullReadAt": "2026-12-14T04:55:42.125Z",
+  "stack": [
+    {
+      "batchId": "b319",
+      "candidateRef": "omni-queue/release-v3.8.56/b319-5cb29de5b361",
+      "candidateSha": "5cb29de5b36109301cfa3452a8f4f263c1d71520",
+      "baseSha": "2b6ecd87e96d11f0ad514a4f803ab375a1242fb4",
+      "compareSha": "053b89ede69e20872940878646ad194e27b890fd",
+      "treeSha": "fa27d39cb408be913443d110f65649a8846894b7",
+      "prs": [
+        {
+          "n": 22844,
+          "head": "da2a67da6ae73332fdac653b0ca3b1310454da74",
+          "title": "feat(providers): add six OpenAI-compatible providers to the registry (plan 05 W22)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-14T04:55:03Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22350,
+          "head": "50b321eb13c66b0e4a4b06d4153f9374fb84f8dc",
+          "title": "fix(gemini-web): preserve Claude tool results and validate calls",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-14T04:24:16Z"
+        }
+      ],
+      "startedAt": "2026-12-14T04:56:08.133Z",
+      "status": "testing"
+    }
+  ]
 }
