@@ -29,6 +29,39 @@ describe("catalogContentFingerprint", () => {
       catalogContentFingerprint([...models], [...combos])
     );
   });
+  it("moves when context_length, max_output_tokens, or effort_tiers change without id/release_date change", () => {
+    const base = [
+      {
+        id: "ant/deepseek-v4-1-flash",
+        release_date: "2026-01-01",
+        context_length: 128000,
+        max_output_tokens: 0,
+        capabilities: { effort_tiers: [] as string[] },
+      },
+    ];
+    const updatedLimits = [
+      {
+        ...base[0],
+        context_length: 1000000,
+        max_output_tokens: 384000,
+      },
+    ];
+    const updatedTiers = [
+      {
+        ...base[0],
+        capabilities: { effort_tiers: ["low", "high", "max"] },
+      },
+    ];
+    const combos = [{ id: "combo-a" }];
+    assert.notEqual(
+      catalogContentFingerprint(base, combos),
+      catalogContentFingerprint(updatedLimits, combos)
+    );
+    assert.notEqual(
+      catalogContentFingerprint(base, combos),
+      catalogContentFingerprint(updatedTiers, combos)
+    );
+  });
 });
 
 describe("optionalTierFingerprint", () => {

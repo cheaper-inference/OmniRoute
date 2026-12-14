@@ -5,16 +5,70 @@ import { createHash } from "node:crypto";
  * identity) so lazy refresh can reload-after-publish only when something
  * actually changed.
  *
- * sha256 over sorted `id + "|" + (release_date ?? "")` lines for models
- * plus sorted combo ids, joined with `\n`. Order-insensitive: two
- * snapshots with the same entries in different order hash identically.
+ * sha256 over sorted model identity + capability/limit lines plus sorted combo
+ * ids, joined with `\n`. Order-insensitive: two snapshots with the same
+ * entries in different order hash identically.
  */
+export interface CatalogFingerprintModel {
+  id: string;
+  release_date?: string;
+  last_updated?: string;
+  context_length?: number;
+  max_input_tokens?: number;
+  max_output_tokens?: number;
+  input_modalities?: string[];
+  output_modalities?: string[];
+  capabilities?: {
+    tool_calling?: boolean;
+    reasoning?: boolean;
+    vision?: boolean;
+    thinking?: boolean;
+    attachment?: boolean;
+    structured_output?: boolean;
+    temperature?: boolean;
+    effort_tiers?: string[];
+  };
+}
+
+function serializeCapabilities(caps: CatalogFingerprintModel["capabilities"]): string {
+  if (!caps) return "";
+  const tiers = Array.isArray(caps.effort_tiers)
+    ? [...caps.effort_tiers].filter((t) => typeof t === "string" && t.length > 0).sort().join(",")
+    : "";
+  const flags = [
+    caps.tool_calling,
+    caps.reasoning,
+    caps.vision,
+    caps.thinking,
+    caps.attachment,
+    caps.structured_output,
+    caps.temperature,
+  ]
+    .map((v) => (v === undefined ? "" : String(v)))
+    .join(",");
+  return `${flags};${tiers}`;
+}
+
 export function catalogContentFingerprint(
-  models: { id: string; release_date?: string }[],
+  models: CatalogFingerprintModel[],
   combos: { id: string }[]
 ): string {
   const modelLines = models
-    .map((m) => `${m.id}|${m.release_date ?? ""}`)
+    .map((m) => {
+      const inMod = Array.isArray(m.input_modalities) ? [...m.input_modalities].sort().join(",") : "";
+      const outMod = Array.isArray(m.output_modalities) ? [...m.output_modalities].sort().join(",") : "";
+      return [
+        m.id,
+        m.release_date ?? "",
+        m.last_updated ?? "",
+        m.context_length ?? "",
+        m.max_input_tokens ?? "",
+        m.max_output_tokens ?? "",
+        inMod,
+        outMod,
+        serializeCapabilities(m.capabilities),
+      ].join("|");
+    })
     .sort()
     .join("\n");
   const comboLines = combos
