@@ -1,0 +1,1 @@
+- **fix(providers):** Refresh a Codex account beside its usage, just like Antigravity. The labeled refresh button stays in the header when quota details are hidden ([#22889](https://github.com/cheaper-inference/OmniRoute/issues/22889)) — thanks @KiaroSama
