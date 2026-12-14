@@ -460,7 +460,8 @@ describe("ProxyConfigModal test connection (saved proxy)", () => {
     expect(testCall?.body?.proxyId).toBe("socks5-1");
     expect(container.textContent).toContain("1.2.3.4");
     expect(container.textContent).toContain("Netherlands");
-    const flag = container.querySelector('img[src="/flags/3x2/NL.svg"]');
+    const flag = container.querySelector<HTMLImageElement>('img[src*="/flags/3x2/"]');
+    expect(flag?.src).toBe(new URL("/flags/3x2/NL.svg", document.baseURI).href);
     expect(flag?.getAttribute("alt")).toBe("");
     expect(flag?.parentElement?.textContent).toBe("Netherlands");
   }, 20000);

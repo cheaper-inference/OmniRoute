@@ -231,14 +231,17 @@ it("deletes all filtered rows using requests within the API batch limit", async 
   ]);
 });
 
+// Next.js can resolve src to an absolute URL when it installs the image error handler.
 const exitFlag = (id: string) =>
-  checkbox(id).closest("tr")?.querySelector<HTMLImageElement>('img[src^="/flags/"]');
+  checkbox(id).closest("tr")?.querySelector<HTMLImageElement>('img[src*="/flags/3x2/"]');
+
+const flagUrl = (code: string) => new URL(`/flags/3x2/${code}.svg`, document.baseURI).href;
 
 it("shows local flags for Palestine and North Korea and omits flags without a known country", async () => {
   await mount();
   await click(control('[data-testid="proxy-registry-test-all"]'));
-  expect(exitFlag("second")?.getAttribute("src")).toBe("/flags/3x2/PS.svg");
-  expect(exitFlag("third")?.getAttribute("src")).toBe("/flags/3x2/KP.svg");
+  expect(exitFlag("second")?.src).toBe(flagUrl("PS"));
+  expect(exitFlag("third")?.src).toBe(flagUrl("KP"));
   for (const id of ["first", "fourth", "legacy"]) expect(exitFlag(id)).toBeNull();
 });
 
@@ -252,8 +255,9 @@ it("shows the observed address and country and replaces them on Test All", async
   await click(test!);
   expect(row.textContent).toContain("203.0.113.5");
   expect(row.textContent).toContain("Germany");
-  const flag = exitFlag("enabled")!;
-  expect(flag.getAttribute("src")).toBe("/flags/3x2/DE.svg");
+  const flag = exitFlag("enabled");
+  if (!flag) throw new Error("Missing exit flag for the selected proxy");
+  expect(flag.src).toBe(flagUrl("DE"));
   expect(flag.getAttribute("alt")).toBe("");
   expect(flag.parentElement?.textContent).toBe("Germany");
   await act(async () => {
@@ -266,7 +270,7 @@ it("shows the observed address and country and replaces them on Test All", async
   await click(control('[data-testid="proxy-registry-test-all"]'));
   expect(row.textContent).toContain("2001:db8::12");
   expect(row.textContent).toContain("Japan");
-  expect(exitFlag("enabled")?.getAttribute("src")).toBe("/flags/3x2/JP.svg");
+  expect(exitFlag("enabled")?.src).toBe(flagUrl("JP"));
   expect(exitFlag("enabled")?.hidden).toBe(false);
   expect(row.textContent).not.toContain("Germany");
   expect(row.querySelector("time")?.dateTime).toBe("2026-12-12T10:01:00.000Z");
