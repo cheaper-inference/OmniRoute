@@ -935,14 +935,15 @@ lanes.
 
 **The hotfix cap (`lanes.maxConsecutive`).** Every hotfix batch is a full CI run of one PR, so a
 run of hotfixes keeps the FIFO standing. With `lanes.maxConsecutive` (shipped: 2), once that many
-hotfix batches started in a row the next hotfix is held when a FIFO batch can start now: the
-eligible PRs that are in no lane, using the batch window wait (a held hotfix PR is never put in
-it). That batch goes first, and the hotfix goes at the batch start after it. When no FIFO batch
-can start (no eligible PR outside the lanes, a FIFO batch that still waits for
-`batch.maxWaitMinutes`, a composition that leaves nothing to test) the hotfix is not held and
-starts in the same tick: the queue never idles with a hotfix waiting. The cap changes nothing for
-the base-repair lane: a repair is never held and never moved ahead of a hotfix, held or not, and
-under a `base-red` pause nothing changes.
+hotfix batches start in a row, the next hotfix is held if the eligible PRs outside the lanes can
+form a FIFO root batch now, subject to the batch window wait (the held hotfix stays out of that
+batch). Links follow `inFlightSnapshot`, so with `batch` a link never waits for
+`batch.maxWaitMinutes`. The FIFO root batch goes first, and the hotfix goes at the batch start
+after it. When no FIFO batch can start (no eligible PR outside the lanes, a FIFO batch that still
+waits for `batch.maxWaitMinutes`, a composition that leaves nothing to test) the hotfix is not held
+and starts in the same tick: the queue never idles with a hotfix waiting. The cap changes nothing
+for the base-repair lane: a repair is never held and never moved ahead of a hotfix, held or not,
+and under a `base-red` pause nothing changes.
 
 The count is the state field `laneStreak`. A hotfix batch the tick starts adds one and a
 base-repair batch leaves it. A FIFO batch starts it over, and so does a tick that finds the queue
@@ -2493,9 +2494,9 @@ links are stored in `stack`, in order.
   eligible PRs up to the window at once (`batch.minSize` still applies), because it can only form
   on a tick that reads every labeled PR: the one that opens the root batch, a promotion, or the
   periodic read of `parallel.stackReadMinutes` (see
-  [below](#a-pr-labeled-during-the-flight-parallelstackreadminutes)). With `full`, a link uses the
-  batch window wait, since every tick reads every PR. When the tick does not extend the chain, its log
-  says why (`chain not extended: …`).
+  [below](#a-pr-labeled-during-the-flight-parallelstackreadminutes)). With `full`, a FIFO link uses
+  the batch window wait, since every tick reads every PR. When the tick does not extend the chain,
+  its log says why (`chain not extended: …`).
 - A chain is never built on a bisection segment, a base check or a parallel round.
 
 ### A PR labeled during the flight (`parallel.stackReadMinutes`)

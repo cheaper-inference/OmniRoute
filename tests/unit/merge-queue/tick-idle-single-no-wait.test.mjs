@@ -62,6 +62,28 @@ test("a candidate in flight keeps one more eligible FIFO PR from starting a batc
   assert.equal(h.world.composeCalls.length, compositions);
 });
 
+test('a single freshly approved FIFO PR waits before stacking with inFlightSnapshot "full"', async () => {
+  const h = queue();
+  h.config.parallel.stacked = 2;
+  h.config.inFlightSnapshot = "full";
+  h.addPr(1, { minute: 56 });
+  const { state: before } = await h.tick();
+  assert.deepEqual(
+    before.inFlight?.prs.map((p) => p.n),
+    [1]
+  );
+
+  h.addPr(2, { minute: 60 });
+  const { decisions, state } = await h.tick();
+
+  assert.equal(state.inFlight?.batchId, before.inFlight.batchId);
+  assert.deepEqual(state.stack ?? [], [], decisions.join(" | "));
+  assert.ok(
+    decisions.includes("chain not extended: 1/8 eligible; oldest approval waited 0 of 3 min"),
+    decisions.join(" | ")
+  );
+});
+
 test("an idle queue with one eligible FIFO PR still honours batch.minSize", async () => {
   const h = queue({ minSize: 2 });
   h.addPr(1, { minute: 60 });
@@ -86,4 +108,14 @@ test("an idle queue starts the eligible FIFO PR when another queued PR fails its
 
   assert.deepEqual(state.inFlight?.prs.map((p) => p.n) ?? [], [1], decisions.join(" | "));
   assert.equal(h.world.composeCalls.length, 1);
+});
+
+test("an idle queue starts an older FIFO PR without logging a skipped wait", async () => {
+  const h = queue();
+  h.addPr(1, { minute: 56 });
+
+  const { decisions, state } = await h.tick();
+
+  assert.deepEqual(state.inFlight?.prs.map((p) => p.n) ?? [], [1], decisions.join(" | "));
+  assert.ok(!decisions.includes(NO_WAIT_NOTE), decisions.join(" | "));
 });
