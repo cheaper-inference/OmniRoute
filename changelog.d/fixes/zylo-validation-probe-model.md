@@ -1,0 +1,1 @@
+- **fix(providers):** the Zylo key check now probes with `nemotron-3.5-lightning`, a free Basic model, instead of `gpt-oss`, which Zylo no longer serves, so valid `zk-` keys stop failing with "Validation failed: 404" (#22796) — thanks @x0winner
