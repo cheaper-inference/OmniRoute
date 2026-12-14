@@ -259,8 +259,19 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // Radar v2 plan 09 W05 adds six API-key providers (549 → 555).
   // Radar v2 plan 09 W03 and W04 add four API-key providers (555 → 559).
   // Plan 05 W20 adds five providers whose aliases match their IDs (559 → 564).
-  assert.equal(RESERVED_PREFIX_COUNT, 564);
+  // Plan 05 W22 adds six providers whose aliases match their IDs (564 → 570).
+  assert.equal(RESERVED_PREFIX_COUNT, 570);
   for (const id of ["getnadir", "vispark-in", "zerogpu", "darkbloom", "clfaigateway"]) {
+    assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
+  }
+  for (const id of [
+    "pipellm",
+    "matrixorigin",
+    "jiekou",
+    "tokenfactory",
+    "tokenplus",
+    "tokenflux",
+  ]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("scaledown"), true);

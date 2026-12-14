@@ -701,6 +701,54 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     }),
     lastWave: "C5",
   },
+  pipellm: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /prepaid balance.*no free Relay allowance is published/i,
+    }),
+    lastWave: "C6",
+  },
+  matrixorigin: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /1,000 Credits.*identity verification.*no expiry is published/i,
+    }),
+    lastWave: "C6",
+  },
+  jiekou: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /prepaid balance.*welcome coupon requires a first top-up/i,
+    }),
+    lastWave: "C6",
+  },
+  tokenfactory: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /billed in CNY per model.*no free allowance is published/i,
+    }),
+    lastWave: "C6",
+  },
+  tokenplus: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /¥0 for a limited time.*30% bonus credit until 2026-12-31/i,
+    }),
+    lastWave: "C6",
+  },
+  tokenflux: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /prepaid credits and 30-day plans.*no free allowance is published/i,
+    }),
+    lastWave: "C6",
+  },
   synap: daily(
     1_500_000,
     "tokens",
