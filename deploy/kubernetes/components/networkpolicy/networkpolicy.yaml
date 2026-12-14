@@ -1,4 +1,9 @@
-# Baseline NetworkPolicy (#20998 / #21014).
+# Opt-in baseline NetworkPolicy (#20998 / #21014).
+#
+# Not applied by base/kustomization.yaml by default so deployments using
+# plain-HTTP or private-network upstreams (in-cluster Ollama, Redis, Tailscale)
+# are not broken unexpectedly. Opt in via deploy/kubernetes/overlays/networkpolicy
+# or by adding `../../components/networkpolicy` under `components:` in your overlay.
 #
 # Selecting the omniroute pod with policyTypes [Ingress, Egress] places it into
 # default-deny for both directions: any traffic not matched below is dropped by

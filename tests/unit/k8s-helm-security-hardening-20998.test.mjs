@@ -9,9 +9,12 @@
 //      silently revert that posture, NOTES.txt must document both keyed default
 //      and explicit keyless warning, and /healthz must stay unauthenticated so
 //      startupProbe/readinessProbe remain 200 under REQUIRE_API_KEY=true.
-//   2. F5 (P1, #21014) — deploy/kubernetes/base/networkpolicy.yaml (wired into
-//      base/kustomization.yaml) and deploy/helm/omniroute/templates/networkpolicy.yaml
-//      must enforce default-deny Ingress + Egress, allow ports 20128/20132 ONLY
+//   2. F5 (P1, #21014) — opt-in NetworkPolicy via Kustomize component/overlay
+//      (deploy/kubernetes/components/networkpolicy + overlays/networkpolicy) and
+//      Helm (deploy/helm/omniroute/templates/networkpolicy.yaml, opt-in via
+//      networkPolicy.enabled=true so plain-HTTP / private-network upstreams like
+//      in-cluster Ollama, Redis, or Tailscale are not broken by default) must
+//      enforce default-deny Ingress + Egress, allow ports 20128/20132 ONLY
 //      from ingress controller pods (ingress-nginx / traefik) without Kustomize
 //      includeSelectors corrupting peer selectors, and restrict Egress to DNS
 //      (53 UDP/TCP in kube-system) plus external HTTPS model providers (443/TCP
@@ -29,11 +32,12 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   statSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { dump as yamlDump, load as yamlLoad, loadAll as yamlLoadAll } from "js-yaml";
@@ -50,7 +54,7 @@ const loadDoc = (rel) => {
 function findKubectl() {
   for (const candidate of [
     "kubectl",
-    "/Users/same7adel/.docker/bin/kubectl",
+    path.join(homedir(), ".docker", "bin", "kubectl"),
     "/usr/local/bin/kubectl",
   ]) {
     try {
@@ -233,12 +237,15 @@ func main() {
     throw new Error("nil pointer evaluating interface {}.enabled");
   }
   const np = fullValues.networkPolicy ?? {};
-  const enabled = Object.prototype.hasOwnProperty.call(np, "enabled") ? Boolean(np.enabled) : true;
+  const defaultEnabled = /\$npEnabled\s*:=\s*true/.test(templateContent);
+  const enabled = Object.prototype.hasOwnProperty.call(np, "enabled")
+    ? Boolean(np.enabled)
+    : defaultEnabled;
   if (!enabled) return "";
   let out = templateContent
     .replace(/\{\{-?\s*\/\*[\s\S]*?\*\/\s*-?\}\}\n?/g, "")
     .replace(/\{\{-?\s*\$np\s*:=\s*\.Values\.networkPolicy\s*\|\s*default\s+dict\s*-?\}\}\n?/g, "")
-    .replace(/\{\{-?\s*\$npEnabled\s*:=\s*true\s*-?\}\}\n?/g, "")
+    .replace(/\{\{-?\s*\$npEnabled\s*:=\s*(?:true|false)\s*-?\}\}\n?/g, "")
     .replace(
       /\{\{-?\s*if\s+hasKey\s+\$np\s+"enabled"\s*-?\}\}[\s\S]*?\{\{-?\s*end\s*-?\}\}\n?/g,
       ""
@@ -500,29 +507,51 @@ function assertBaselineNetworkPolicy(policy, label) {
   }
 }
 
-test("k8s base ships NetworkPolicy wired into kustomization.yaml (#21014)", () => {
-  const npPath = path.join(ROOT, "deploy/kubernetes/base/networkpolicy.yaml");
-  assert.ok(existsSync(npPath), "deploy/kubernetes/base/networkpolicy.yaml must exist");
-
-  const kustomization = loadDoc("deploy/kubernetes/base/kustomization.yaml");
+test("k8s NetworkPolicy is opt-in via Kustomize component and overlay, not wired into base (#21014)", () => {
+  const baseKustomization = loadDoc("deploy/kubernetes/base/kustomization.yaml");
   assert.ok(
-    (kustomization.resources ?? []).includes("networkpolicy.yaml"),
-    "deploy/kubernetes/base/kustomization.yaml must list networkpolicy.yaml in resources"
+    !(baseKustomization.resources ?? []).includes("networkpolicy.yaml"),
+    "deploy/kubernetes/base/kustomization.yaml must keep NetworkPolicy opt-in so private/plain-HTTP upstreams are not broken by default"
   );
 
-  const docs = loadDocs("deploy/kubernetes/base/networkpolicy.yaml");
+  const componentKustPath = path.join(
+    ROOT,
+    "deploy/kubernetes/components/networkpolicy/kustomization.yaml"
+  );
+  assert.ok(existsSync(componentKustPath), "opt-in NetworkPolicy Kustomize component must exist");
+  const componentKust = loadDoc("deploy/kubernetes/components/networkpolicy/kustomization.yaml");
+  assert.equal(componentKust.kind, "Component");
+  assert.ok(
+    (componentKust.resources ?? []).includes("networkpolicy.yaml"),
+    "components/networkpolicy/kustomization.yaml must list networkpolicy.yaml"
+  );
+
+  const overlayKustPath = path.join(
+    ROOT,
+    "deploy/kubernetes/overlays/networkpolicy/kustomization.yaml"
+  );
+  assert.ok(existsSync(overlayKustPath), "opt-in NetworkPolicy Kustomize overlay must exist");
+  const overlayKust = loadDoc("deploy/kubernetes/overlays/networkpolicy/kustomization.yaml");
+  assert.equal(overlayKust.kind, "Kustomization");
+  assert.ok((overlayKust.resources ?? []).includes("../../base"));
+  assert.ok((overlayKust.components ?? []).includes("../../components/networkpolicy"));
+
+  const npPath = path.join(ROOT, "deploy/kubernetes/components/networkpolicy/networkpolicy.yaml");
+  assert.ok(existsSync(npPath), "components/networkpolicy/networkpolicy.yaml must exist");
+
+  const docs = loadDocs("deploy/kubernetes/components/networkpolicy/networkpolicy.yaml");
   const policies = docs.filter((d) => d.kind === "NetworkPolicy");
-  assert.ok(policies.length >= 1, "expected NetworkPolicy in base/networkpolicy.yaml");
+  assert.ok(policies.length >= 1, "expected NetworkPolicy in components/networkpolicy");
   const mainPolicy = policies.find((p) => (p.spec?.ingress ?? []).length > 0) ?? policies[0];
-  assertBaselineNetworkPolicy(mainPolicy, "base/networkpolicy.yaml");
+  assertBaselineNetworkPolicy(mainPolicy, "components/networkpolicy/networkpolicy.yaml");
 });
 
-test("Helm chart ships enabled-by-default NetworkPolicy template matching base (#21014)", () => {
+test("Helm chart ships opt-in NetworkPolicy template matching Kustomize component (#21014)", () => {
   const values = loadDoc("deploy/helm/omniroute/values.yaml");
   assert.equal(
     values.networkPolicy?.enabled,
-    true,
-    "deploy/helm/omniroute/values.yaml must enable networkPolicy by default"
+    false,
+    "deploy/helm/omniroute/values.yaml must keep networkPolicy.enabled false by default (opt-in)"
   );
 
   const tplPath = path.join(ROOT, "deploy/helm/omniroute/templates/networkpolicy.yaml");
@@ -617,12 +646,13 @@ test("Helm chart enforces readOnlyRootFilesystem: true and mounts emptyDir volum
 
 // ── 4. Live kubectl kustomize render verification (base + both overlays) ─────
 
-test("kubectl kustomize renders valid hardened manifests for base, k8s, and k3s", (t) => {
+test("kubectl kustomize renders valid hardened manifests for base, k8s, k3s, and opt-in networkpolicy overlay", (t) => {
   if (!KUBECTL) {
     t.skip("kubectl not installed in PATH");
     return;
   }
 
+  // Default targets omit NetworkPolicy so plain-HTTP / private-network upstreams keep working.
   for (const target of [
     "deploy/kubernetes/base",
     "deploy/kubernetes/overlays/k8s",
@@ -651,15 +681,83 @@ test("kubectl kustomize renders valid hardened manifests for base, k8s, and k3s"
     );
 
     const policies = docs.filter((d) => d.kind === "NetworkPolicy");
-    assert.ok(policies.length >= 1, `${target}: rendered output must include NetworkPolicy`);
-    const mainPolicy = policies.find((p) => (p.spec?.ingress ?? []).length > 0) ?? policies[0];
-    assertBaselineNetworkPolicy(mainPolicy, `rendered ${target}`);
+    assert.equal(
+      policies.length,
+      0,
+      `${target}: default Kustomize target must not force NetworkPolicy`
+    );
+  }
+
+  // Opt-in networkpolicy overlay renders the hardened NetworkPolicy in namespace omniroute.
+  {
+    const target = "deploy/kubernetes/overlays/networkpolicy";
+    const rendered = execFileSync(KUBECTL, ["kustomize", path.join(ROOT, target)], {
+      encoding: "utf8",
+    });
+    const docs = yamlLoadAll(rendered).filter((d) => d && typeof d === "object");
+
+    const deploy = docs.find((d) => d.kind === "Deployment" && d.metadata?.name === "omniroute");
+    assert.ok(deploy, `${target}: missing rendered Deployment`);
+    assert.equal(
+      deploy.spec?.template?.spec?.containers?.[0]?.securityContext?.readOnlyRootFilesystem,
+      true
+    );
+
+    const policies = docs.filter((d) => d.kind === "NetworkPolicy");
+    assert.equal(policies.length, 1, `${target}: must render exactly 1 NetworkPolicy`);
+    assert.equal(policies[0].metadata?.namespace, "omniroute");
+    assertBaselineNetworkPolicy(policies[0], `rendered ${target}`);
+  }
+
+  // Composing components/networkpolicy with both k8s and k3s overlays renders cleanly.
+  const realRoot = realpathSync(ROOT);
+  for (const overlay of ["k8s", "k3s"]) {
+    const dir = realpathSync(mkdtempSync(path.join(tmpdir(), `omniroute-kust-np-${overlay}-`)));
+    try {
+      const overlayPath = path.relative(
+        dir,
+        path.join(realRoot, `deploy/kubernetes/overlays/${overlay}`)
+      );
+      const componentPath = path.relative(
+        dir,
+        path.join(realRoot, "deploy/kubernetes/components/networkpolicy")
+      );
+      writeFileSync(
+        path.join(dir, "kustomization.yaml"),
+        [
+          "apiVersion: kustomize.config.k8s.io/v1beta1",
+          "kind: Kustomization",
+          "namespace: omniroute",
+          "resources:",
+          `  - ${overlayPath}`,
+          "components:",
+          `  - ${componentPath}`,
+          "",
+        ].join("\n")
+      );
+      const rendered = execFileSync(
+        KUBECTL,
+        ["kustomize", "--load-restrictor=LoadRestrictionsNone", dir],
+        { encoding: "utf8" }
+      );
+      const docs = yamlLoadAll(rendered).filter((d) => d && typeof d === "object");
+      assert.ok(
+        docs.some((d) => d.kind === "Ingress"),
+        `composed ${overlay}+networkpolicy must include Ingress`
+      );
+      const policies = docs.filter((d) => d.kind === "NetworkPolicy");
+      assert.equal(policies.length, 1, `composed ${overlay}+networkpolicy must render 1 policy`);
+      assert.equal(policies[0].metadata?.namespace, "omniroute");
+      assertBaselineNetworkPolicy(policies[0], `rendered ${overlay}+networkpolicy`);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   }
 });
 
 // ── 5. Behavioral Helm NetworkPolicy template render (--reuse-values & toggles) ─
 
-test("Helm NetworkPolicy template renders cleanly when networkPolicy is absent (--reuse-values) and honors enabled:false (#21014)", () => {
+test("Helm NetworkPolicy template is opt-in (including --reuse-values) and renders hardened policy when enabled (#21014)", () => {
   const tpl = read("deploy/helm/omniroute/templates/networkpolicy.yaml");
 
   // 1. Missing `.Values.networkPolicy` (simulates `helm upgrade --reuse-values` from older chart)
@@ -667,26 +765,27 @@ test("Helm NetworkPolicy template renders cleanly when networkPolicy is absent (
   const missingDocs = yamlLoadAll(renderedMissingMap).filter((d) => d && typeof d === "object");
   assert.equal(
     missingDocs.length,
-    1,
-    "missing .Values.networkPolicy must default to rendering 1 NetworkPolicy"
-  );
-  assertBaselineNetworkPolicy(
-    missingDocs[0],
-    "Helm networkpolicy.yaml (--reuse-values missing map)"
+    0,
+    "missing .Values.networkPolicy must default to opt-in (0 manifests, no nil pointer error)"
   );
 
-  // 2. Explicit `networkPolicy.enabled: false` must disable rendering completely
+  // 2. Explicit `networkPolicy.enabled: false` emits zero manifests
   const renderedDisabled = renderHelmNetworkPolicy(tpl, { networkPolicy: { enabled: false } });
   const disabledDocs = yamlLoadAll(renderedDisabled).filter((d) => d && typeof d === "object");
   assert.equal(disabledDocs.length, 0, "networkPolicy.enabled=false must emit zero manifests");
 
-  // 3. Present map `{}` without `enabled` key defaults to enabled
+  // 3. Present map `{}` without `enabled` key stays opt-in (0 manifests)
   const renderedEmptyMap = renderHelmNetworkPolicy(tpl, { networkPolicy: {} });
   const emptyMapDocs = yamlLoadAll(renderedEmptyMap).filter((d) => d && typeof d === "object");
-  assert.equal(emptyMapDocs.length, 1, "networkPolicy: {} must default to enabled");
-  assertBaselineNetworkPolicy(emptyMapDocs[0], "Helm networkpolicy.yaml (empty map)");
+  assert.equal(emptyMapDocs.length, 0, "networkPolicy: {} must stay opt-in (disabled)");
 
-  // 4. `extraEgress` appends custom egress rules cleanly
+  // 4. Explicit `networkPolicy.enabled: true` renders the full hardened NetworkPolicy
+  const renderedEnabled = renderHelmNetworkPolicy(tpl, { networkPolicy: { enabled: true } });
+  const enabledDocs = yamlLoadAll(renderedEnabled).filter((d) => d && typeof d === "object");
+  assert.equal(enabledDocs.length, 1, "networkPolicy.enabled=true must render 1 NetworkPolicy");
+  assertBaselineNetworkPolicy(enabledDocs[0], "Helm networkpolicy.yaml (enabled=true)");
+
+  // 5. `extraEgress` appends custom egress rules cleanly when enabled
   const renderedExtra = renderHelmNetworkPolicy(tpl, {
     networkPolicy: {
       enabled: true,
@@ -710,8 +809,14 @@ test("Helm NetworkPolicy template renders cleanly when networkPolicy is absent (
   );
 });
 
-test("KUBERNETES_DEPLOYMENT_GUIDE.md documents --reuse-values, scale-out controller namespaces, and custom NodeLocal DNSCache IPs (#21014)", () => {
+test("KUBERNETES_DEPLOYMENT_GUIDE.md documents opt-in NetworkPolicy, --reuse-values, scale-out controller namespaces, and custom NodeLocal DNSCache IPs (#21014)", () => {
   const guide = read("docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md");
+
+  assert.match(
+    guide,
+    /overlays\/networkpolicy[\s\S]{0,600}components\/networkpolicy[\s\S]{0,600}networkPolicy\.enabled=true/,
+    "deployment guide must document opt-in NetworkPolicy for both Kustomize and Helm"
+  );
 
   assert.match(
     guide,

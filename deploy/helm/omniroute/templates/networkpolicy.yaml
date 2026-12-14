@@ -1,6 +1,6 @@
 {{- $np := .Values.networkPolicy | default dict -}}
-{{- /* Default to true when networkPolicy is omitted (e.g. helm upgrade --reuse-values from an older chart), while honoring an explicit networkPolicy.enabled=false. */ -}}
-{{- $npEnabled := true -}}
+{{- /* Opt-in by default (including on `helm upgrade --reuse-values` when networkPolicy is absent from prior values) so clusters with plain-HTTP or private-network upstreams (in-cluster Ollama, Redis, Tailscale) are not broken unexpectedly. */ -}}
+{{- $npEnabled := false -}}
 {{- if hasKey $np "enabled" -}}
 {{- $npEnabled = $np.enabled -}}
 {{- end -}}

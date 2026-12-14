@@ -47,13 +47,15 @@ ingress:
   #      - omniroute.example.com
 
 networkPolicy:
-  # Default-deny Ingress + Egress on the OmniRoute pod, allowing ports
-  # 20128/20132 from ingress controller pods only, DNS (53 UDP/TCP) to
-  # kube-system DNS pods + NodeLocal DNSCache (169.254.20.10/32), and HTTPS
-  # (443/TCP) to public upstream model providers.
-  enabled: true
-  # Additional egress rules (e.g. in-cluster Redis, internal Ollama service, or
-  # a custom NodeLocal DNSCache -localip listener on UDP/TCP 53).
+  # Opt-in default-deny Ingress + Egress on the OmniRoute pod. Kept false by
+  # default so deployments using plain-HTTP or private-network upstreams
+  # (in-cluster Ollama, Redis, Tailscale) are not broken unexpectedly. When
+  # enabled, allows ports 20128/20132 from ingress controller pods only, DNS
+  # (53 UDP/TCP) to kube-system DNS pods + NodeLocal DNSCache (169.254.20.10/32),
+  # and HTTPS (443/TCP) to public upstream model providers.
+  enabled: false
+  # Additional egress rules (e.g. in-cluster Redis, internal Ollama service,
+  # Tailscale peers, or a custom NodeLocal DNSCache -localip listener on UDP/TCP 53).
   extraEgress: []
 
 # ── Persistence ─────────────────────────────────────────────────────────
