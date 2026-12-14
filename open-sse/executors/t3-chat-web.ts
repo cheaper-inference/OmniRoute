@@ -14,7 +14,7 @@
  */
 
 import { BaseExecutor, type ExecuteInput } from "./base.ts";
-import { errorResponse } from "../utils/error.ts";
+import { errorResponse, readErrorBodyText } from "../utils/error.ts";
 import { prepareToolMessages, buildToolAwareResult } from "../translator/webTools.ts";
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -111,6 +111,40 @@ export function validateT3Credentials(creds: T3ChatCredentials | null | undefine
 
 function buildErrorResponse(status: number, message: string): Response {
   return errorResponse(status, message);
+}
+
+/** Longest upstream reason appended to an error message (#22416). */
+const MAX_UPSTREAM_REASON_CHARS = 300;
+const REASON_KEYS = ["error", "message", "detail", "reason"] as const;
+
+function pickReason(value: unknown, depth: number): string {
+  if (typeof value === "string") return value;
+  if (!value || typeof value !== "object" || depth > 3) return "";
+  const record = value as Record<string, unknown>;
+  for (const key of REASON_KEYS) {
+    const reason = pickReason(record[key], depth + 1).trim();
+    if (reason) return reason;
+  }
+  return "";
+}
+
+/**
+ * Pull the human-readable reason out of a t3.chat error body (#22416): a JSON
+ * `error`/`message`/`detail`/`reason` field (nested one level, as in
+ * `{ error: { message } }`), or the plain-text body. HTML pages (a CDN block
+ * page, for example) carry no usable reason and yield "". The caller's
+ * errorResponse() sanitizes the result (Hard Rule #12).
+ */
+function extractT3ErrorReason(bodyText: string): string {
+  const text = bodyText.trim();
+  if (!text) return "";
+  let reason = "";
+  try {
+    reason = pickReason(JSON.parse(text), 0);
+  } catch {
+    reason = text.startsWith("<") ? "" : text;
+  }
+  return reason.trim().slice(0, MAX_UPSTREAM_REASON_CHARS);
 }
 
 /**
@@ -396,6 +430,11 @@ export class T3ChatWebExecutor extends BaseExecutor {
             "t3.chat session expired or unauthorized — re-paste your cookies and convex-session-id.";
         } else if (status === 429) {
           errMsg = "t3.chat rate limited. Wait and retry.";
+        }
+        // #22416: keep the reason t3.chat gave instead of dropping the body.
+        const upstreamReason = extractT3ErrorReason(await readErrorBodyText(resp).catch(() => ""));
+        if (upstreamReason) {
+          errMsg = `${errMsg.replace(/\.$/, "")}. Upstream message: ${upstreamReason}`;
         }
         log?.warn?.("T3-CHAT-WEB", errMsg);
         return {
