@@ -137,6 +137,29 @@ function relayTimeout(url: string, timeoutMs: number): Error {
   return error;
 }
 
+// Stop the response-start timer at headers. Only a model stream needs
+// the caller's signal to keep propagating while the response body is read.
+function relayAttempt(
+  caller: AbortSignal | null | undefined,
+  transport: ReturnType<typeof relayTransport>
+) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), transport.timeoutMs);
+  const onAbort = () => controller.abort(caller?.reason);
+  if (!transport.streamCancellation) caller?.addEventListener("abort", onAbort, { once: true });
+  return {
+    timeout: controller.signal,
+    signal:
+      transport.streamCancellation && caller
+        ? AbortSignal.any([caller, controller.signal])
+        : controller.signal,
+    clear() {
+      clearTimeout(timer);
+      if (!transport.streamCancellation) caller?.removeEventListener("abort", onAbort);
+    },
+  };
+}
+
 async function sendRelay(
   input: RequestInfo | URL,
   options: FetchWithDispatcherOptions,
@@ -158,28 +181,19 @@ async function sendRelay(
   let lastError: unknown;
   for (let attempt = 0; attempt < max; attempt++) {
     signal?.throwIfAborted();
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), transport.timeoutMs);
-    // Model streams keep the caller signal after headers. Short requests
-    // (including Kimi profile probes) own their body deadline and cancellation.
-    const onAbort = () => controller.abort(signal?.reason);
-    const attemptSignal =
-      transport.streamCancellation && signal
-        ? AbortSignal.any([signal, controller.signal])
-        : controller.signal;
-    if (!transport.streamCancellation) signal?.addEventListener("abort", onAbort, { once: true });
+    const deadline = relayAttempt(signal, transport);
     try {
       return await send(request.url, {
         ...options,
         headers: request.headers,
         duplex: "half",
         dispatcher: attempt === 0 ? transport.pooled : transport.retry,
-        signal: attemptSignal,
+        signal: deadline.signal,
       });
     } catch (error) {
       validateRelayRetry(
         error,
-        controller.signal,
+        deadline.timeout,
         signal,
         request.url,
         attempt,
@@ -189,8 +203,7 @@ async function sendRelay(
       if (!canResendAfterTransportError(input, options, error)) throw error;
       lastError = error;
     } finally {
-      clearTimeout(timer);
-      if (!transport.streamCancellation) signal?.removeEventListener("abort", onAbort);
+      deadline.clear();
     }
     await waitForRetry(RETRY_BACKOFF_MS, signal);
   }
