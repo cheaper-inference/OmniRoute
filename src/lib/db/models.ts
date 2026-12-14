@@ -683,18 +683,22 @@ export async function getActiveProvidersWithSyncedModel(modelId: string): Promis
 /**
  * Replace the model list for a specific connection.
  * Key format: '<providerId>:<connectionId>'
+ *
+ * `keepSyncedAt`: a cleanup of stored rows learned nothing from the provider. It must not renew the
+ * sync time, because that would make an expired catalog authoritative again.
  */
 export async function replaceSyncedAvailableModelsForConnection(
   providerId: string,
   connectionId: string,
-  models: SyncedAvailableModelInput[]
+  models: SyncedAvailableModelInput[],
+  { keepSyncedAt = false }: { keepSyncedAt?: boolean } = {}
 ): Promise<SyncedAvailableModel[]> {
   const key = `${providerId}:${connectionId}`;
   const normalizedModels = normalizeSyncedAvailableModels(models, providerId);
   const applied = withCodexConnectionWrite(connectionId, () => {
     persistCanonicalSyncedAvailableModels(key, normalizedModels, normalizeSyncedAvailableModels);
     // Catalog and sync timestamp belong to one operation/owner and commit together.
-    if (connectionId) touchConnectionSyncedModelsAt(connectionId);
+    if (connectionId && !keepSyncedAt) touchConnectionSyncedModelsAt(connectionId);
     return true;
   });
   if (!applied) throw new StaleCodexOperationError();

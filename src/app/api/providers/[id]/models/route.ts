@@ -127,7 +127,12 @@ import { selectModelsForImport } from "@/shared/utils/freeModels";
 import { buildProviderModelsUrl, getDiscoveryClientVersionOptions } from "./discoveryClientVersion";
 import { selectRetainedCodexModels, shouldKeepStoredCodexCatalog } from "./codexDegradedGuard";
 import { getAdobeModels } from "./adobeFireflyDiscovery";
-import { getSyncedAvailableModels, getCustomModels, getModelIsHidden } from "@/lib/db/models";
+import {
+  getSyncedAvailableModels,
+  getCustomModels,
+  getModelIsHidden,
+  replaceSyncedAvailableModelsForConnection,
+} from "@/lib/db/models";
 import { isConnectionUnavailableToAuxiliaryActivity } from "@/lib/exclusiveLeaseIsolation";
 import { AUTHZ_HEADER_PEER_LOCALITY } from "@/server/authz/headers";
 import { isModelSyncLocalSpawnDenied } from "@/shared/services/modelSyncScheduler";
@@ -2348,7 +2353,9 @@ export async function GET(
         const retained = selectRetainedCodexModels(cachedDiscoveryModels, catalog);
         if (retained.length === cachedDiscoveryModels.length) return;
         await runWithCodexConnectionFence(codexFence, () =>
-          persistDiscoveredModels(provider, connectionId, retained)
+          replaceSyncedAvailableModelsForConnection(provider, connectionId, retained, {
+            keepSyncedAt: true,
+          })
         );
       };
 

@@ -677,10 +677,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
     // The models route kept the stored catalog over a short live list. Its `models` omits the
     // version-gated rows, so importing them would delete what the route just kept.
-    const allFetchedModels =
+    const keptSyncedModels =
       asRecord(modelsData.discovery).storedCatalogKept === true
         ? await getSyncedAvailableModelsForConnection(logProvider, id)
-        : modelsData.models || [];
+        : undefined;
+    const allFetchedModels = keptSyncedModels ?? (modelsData.models || []);
     const importFreeOnly = Boolean(
       (connection.providerSpecificData as Record<string, unknown> | undefined)?.importFreeModelsOnly
     );
@@ -705,6 +706,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         fetchedModels,
         mode,
         previousSyncedAvailableModels: previousSyncedAvailableModelsForConnection,
+        keptSyncedModels,
       })
     );
 

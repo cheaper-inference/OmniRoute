@@ -25,6 +25,7 @@ const { resetCodexClientVersionCacheForTests } =
   await import("../../open-sse/config/codexClient.ts");
 const { setSafeOutboundPinnedFetchTestOverride } =
   await import("../../src/shared/network/safeOutboundFetch.ts");
+const { invalidateDbCache } = await import("../../src/lib/db/readCache.ts");
 const { getModelInfo } = await import("../../src/sse/services/model.ts");
 
 const originalFetch = globalThis.fetch;
@@ -111,6 +112,46 @@ test.after(() => {
   fs.rmSync(dataDir, { recursive: true, force: true });
 });
 
+/** Age the stored catalog past the freshness window, so that routing does not gate on it. */
+function expireCatalog(id: string): string {
+  const syncedAt = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString();
+  core
+    .getDbInstance()
+    .prepare("UPDATE provider_connections SET synced_models_at = ? WHERE id = ?")
+    .run(syncedAt, id);
+  invalidateDbCache("connections");
+  return syncedAt;
+}
+
+const syncedAt = (id: string) =>
+  (
+    core
+      .getDbInstance()
+      .prepare("SELECT synced_models_at AS at FROM provider_connections WHERE id = ?")
+      .get(id) as { at: string }
+  ).at;
+
+async function syncModels(id: string) {
+  const response = await syncRoute.POST(
+    new Request(`http://localhost/api/providers/${id}/sync-models`, {
+      method: "POST",
+      headers: buildModelSyncInternalHeaders(),
+    }),
+    { params: Promise.resolve({ id }) }
+  );
+  assert.equal(response.status, 200);
+  return (await response.json()) as {
+    syncedModels: number;
+    availableModelsCount: number;
+    removedModelIds: string[];
+  };
+}
+
+const liveList = (...slugs: string[]) =>
+  Response.json({
+    models: slugs.map((slug) => ({ slug, visibility: "list", supported_in_api: true })),
+  });
+
 const catalog = () => [
   storedRow(RETIRED),
   storedRow(OPEN),
@@ -150,18 +191,9 @@ test("a failed refresh does not delete a version-gated model", async () => {
 test("model sync does not import the trimmed list while the client version is a fallback", async () => {
   const id = await seed(catalog());
   // The backend answers, and hides the gated model from the outdated client version.
-  mockUpstreams(() =>
-    Response.json({ models: [{ slug: OPEN, visibility: "list", supported_in_api: true }] })
-  );
+  mockUpstreams(() => liveList(OPEN));
 
-  const response = await syncRoute.POST(
-    new Request(`http://localhost/api/providers/${id}/sync-models`, {
-      method: "POST",
-      headers: buildModelSyncInternalHeaders(),
-    }),
-    { params: Promise.resolve({ id }) }
-  );
-  assert.equal(response.status, 200);
+  await syncModels(id);
   // The retired row goes, the version-gated row stays.
   assert.deepEqual(await storedIds(id), [OPEN, GATED]);
 });
@@ -170,10 +202,40 @@ test("a healthy live catalog stays authoritative and removes a model it no longe
   process.env.CODEX_CLIENT_VERSION = "9.9.9";
   resetCodexClientVersionCacheForTests();
   const id = await seed(catalog());
-  mockUpstreams(() =>
-    Response.json({ models: [{ slug: OPEN, visibility: "list", supported_in_api: true }] })
-  );
+  mockUpstreams(() => liveList(OPEN));
 
   await readModels(id, "?refresh=true");
   assert.deepEqual(await storedIds(id), [OPEN]);
+});
+
+// Removing a retired row, or keeping the stored rows, learns nothing about the account. If it renewed
+// the sync time, an expired catalog would gate routing again and reject models the backend lists.
+const NEW_LIVE = "gpt-9.2-new";
+const unconfirmed: [string, (id: string) => Promise<unknown>][] = [
+  ["a cached read", (id) => readModels(id)],
+  ["a refresh with a fallback client version", (id) => readModels(id, "?refresh=true")],
+  ["model sync with a fallback client version", (id) => syncModels(id)],
+];
+for (const [name, run] of unconfirmed) {
+  test(`${name} does not make an expired catalog authoritative again`, async () => {
+    const id = await seed(catalog());
+    const before = expireCatalog(id);
+    mockUpstreams(() => liveList(OPEN, NEW_LIVE));
+
+    await run(id);
+    assert.deepEqual(await storedIds(id), [OPEN, GATED]);
+    assert.equal(syncedAt(id), before);
+    const resolved = (await getModelInfo(`codex/${NEW_LIVE}`)) as { errorType?: string };
+    assert.equal(resolved.errorType, undefined, "a model the backend lists must stay routable");
+  });
+}
+
+test("model sync reports the removal when only retired rows were stored", async () => {
+  const id = await seed([storedRow(RETIRED)]);
+  mockUpstreams(() => liveList(OPEN));
+
+  const report = await syncModels(id);
+  assert.deepEqual(await storedIds(id), []);
+  assert.deepEqual(report.removedModelIds, [RETIRED]);
+  assert.equal(report.availableModelsCount, 0);
 });

@@ -277,12 +277,15 @@ export async function importManagedModels({
   fetchedModels,
   mode,
   previousSyncedAvailableModels: previousSyncedAvailableModelsInput,
+  keptSyncedModels,
 }: {
   providerId: string;
   connectionId: string;
   fetchedModels: unknown;
   mode: ManagedModelImportMode;
   previousSyncedAvailableModels?: SyncedAvailableModel[];
+  /** Discovery kept the stored catalog: these rows are the result, and nothing is written again. */
+  keptSyncedModels?: SyncedAvailableModel[];
 }) {
   const previousModels = (await getCustomModels(providerId)) as JsonRecord[];
   const previousSyncedAvailableModels =
@@ -401,8 +404,8 @@ export async function importManagedModels({
   )) as JsonRecord[];
   preserveRemovedCustomModelCompat(providerId, removedCustomModels);
 
-  let syncedAvailableModels: SyncedAvailableModel[] = previousSyncedAvailableModels;
-  if (discoveredModels.length > 0) {
+  let syncedAvailableModels = keptSyncedModels ?? previousSyncedAvailableModels;
+  if (!keptSyncedModels && discoveredModels.length > 0) {
     syncedAvailableModels = await replaceSyncedAvailableModelsForConnection(
       providerId,
       connectionId,
