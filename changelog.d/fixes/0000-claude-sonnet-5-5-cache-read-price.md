@@ -1,1 +1,0 @@
-- **fix(pricing):** Claude Sonnet 5.5 cache reads are priced at $0.10 per million tokens, the published rate, instead of the $0.20 of Sonnet 5; the cost of a cached Sonnet 5.5 prompt is halved on the `claude`, `anthropic` and Antigravity rows
