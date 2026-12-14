@@ -164,6 +164,10 @@ const EMBEDDED_DEFAULTS = {
   ],
   // GitHub Copilot CLI — github oauth app id (public, device flow)
   github_copilot_id: [38, 27, 95, 71, 16, 90, 69, 67, 4, 29, 72, 22, 90, 91, 12, 0, 75, 19, 8, 87],
+  // Radar star verification — public GitHub OAuth app id for device login.
+  radar_star_github_id: [
+    32, 27, 92, 90, 30, 6, 37, 38, 20, 64, 73, 5, 24, 29, 28, 33, 92, 30, 87, 1,
+  ],
   // Grok Build CLI (xAI) — public oauth client id (import-token flow)
   grok_id: [
     13, 92, 15, 89, 66, 91, 76, 70, 72, 29, 71, 70, 3, 65, 93, 84, 72, 23, 28, 87, 92, 88, 15, 95,
@@ -204,8 +208,17 @@ const EMBEDDED_DEFAULTS = {
     46, 36, 20, 8, 33, 22, 49, 70, 54, 73, 47, 59, 50, 95, 31, 34, 25, 4, 70, 25, 2, 28, 6, 57, 30,
     49, 17, 3, 93, 40, 47, 7, 47, 36, 39, 117, 21, 120, 62,
   ],
+  // QwenWork device authorization (public PKCE client ID).
+  qwenwork_id: [
+    10, 85, 86, 90, 19, 11, 16, 70, 72, 72, 70, 16, 81, 65, 93, 7, 27, 18, 28, 14, 9, 8, 94, 95, 9,
+    76, 70, 6, 72, 22, 19, 87, 10, 13, 0, 79,
+  ],
   // Muse Code CLI — Meta public OAuth client id (device grant, no secret).
   muse_id: [94, 93, 93, 88, 68, 93, 64, 77, 80, 31, 71, 65, 90, 85, 93, 85],
+  // SenseNova console (signin.sensecore.cn) — public OAuth client id of the
+  // console login (authorization code + PKCE, no secret), used to exchange the
+  // stored refresh token for a console access token.
+  sensenova_id: [1, 2, 24, 8],
 } as const;
 
 export type EmbeddedDefaultKey = keyof typeof EMBEDDED_DEFAULTS;

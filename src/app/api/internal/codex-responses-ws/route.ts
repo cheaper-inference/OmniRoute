@@ -393,7 +393,7 @@ async function enforceCodexWsApiKeyPolicy(
 ): Promise<{ rejection: Response | null; apiKeyInfo: ApiKeyMetadata | null }> {
   const policyHeaders = new Headers(authRequest.headers);
   if (apiKey) policyHeaders.set("Authorization", `Bearer ${apiKey}`);
-  const policyRequest = new Request(authRequest.url, { headers: policyHeaders });
+  const policyRequest = new Request(authRequest.url, { method: "POST", headers: policyHeaders });
   const policy = await enforceApiKeyPolicy(policyRequest, requestedModel);
   return { rejection: policy.rejection, apiKeyInfo: policy.apiKeyInfo };
 }
@@ -732,6 +732,9 @@ async function prepare(body: JsonRecord) {
       provider,
       model,
       requestId: randomUUID(),
+      compressionEnabled: metadata?.compressionEnabled,
+      compressionEngines: metadata?.compressionEngines,
+      compressionHeader: upstream.authRequest.headers.get("x-omniroute-compression"),
     });
     responseBodyWithMemory = applyApiKeyCodexServiceMode(
       provider,

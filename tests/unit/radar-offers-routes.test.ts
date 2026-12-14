@@ -52,7 +52,7 @@ test.after(() => {
 
 test("offers routes are inert before auth when the feature flag is off", async () => {
   resetStorage();
-  delete process.env.RADAR_ENABLED;
+  process.env.RADAR_ENABLED = "false";
   const { GET } = await import("../../src/app/api/radar/offers/route.ts");
   const { POST } = await import("../../src/app/api/radar/offers/sync/route.ts");
 
@@ -85,7 +85,13 @@ test("GET offers returns only the local cache and never exposes supporter key ma
     fetchedAt: "2026-08-09T12:05:00.000Z",
   });
   const { GET } = await import("../../src/app/api/radar/offers/route.ts");
-  const response = await GET(request("/api/radar/offers", "GET", await authHeaders()));
+  const headers = await authHeaders();
+  const beforeOptIn = await GET(request("/api/radar/offers", "GET", headers));
+  assert.equal(beforeOptIn.status, 200);
+  assert.deepEqual(await beforeOptIn.json(), { offers: [], meta: null });
+
+  radarDb.setRadarOptIn(true);
+  const response = await GET(request("/api/radar/offers", "GET", headers));
   const body = await response.json();
 
   assert.equal(response.status, 200);

@@ -4,147 +4,121 @@
 
 ---
 
-**OmniCopilot** pievieno visus OmniRoute apkalpotos modeļus _iebūvētajai_ GitHub Copilot Chat
-modeļu izvēlnei. Nekādas otras sānjoslas vai atsevišķas tērzēšanas saskarnes — Copilot aģenta režīms, rīku izsaukšana,
-MCP serveri un pielāgotās instrukcijas turpina darboties, tikai izmantojot jūsu izvēlēto modeli.
+**OmniCopilot** pievieno jūsu OmniRoute tērzēšanas modeļus un kombinācijas vietējam Copilot tērzēšanas modeļu atlasītājam. Izmantojiet redaktora esošās tērzēšanas un aģenta darbplūsmas ar rīku izsaukšanu un vīziju, ja to atbalsta atlasītais modelis.
 
-|                               |                                                                                                                                                 |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Instalēšana (VS Code)**     | [Marketplace → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)                        |
-| **Instalēšana (atzarojumos)** | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro |
-| **Pirmkods / problēmas**      | [github.com/diegosouzapw/OmniCopilot](https://github.com/diegosouzapw/OmniCopilot) (MIT)                                                        |
-| **Prasības**                  | VS Code 1.104+                                                                                                                                  |
+|                              |                                                                                                                                                      |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Instalēt (VS kods)**       | [Tirgus → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)                                  |
+| **Instalēšana (Atvērt VSX)** | [Lai atvērtu VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — ir nepieciešams saderīgs valodas modeļa nodrošinātājs un APIs tērzēšana |
+| **Avots / problēmas**        | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                                                   |
+| **Nepieciešams**             | VS kods 1.104 + (1.122 +, lai to izmantotu bez GitHub pierakstīšanās vai Copilot plāna)                                                              |
+| **Pašreizējais izlaidums**   | OmniCopilot v1.5.3 abos veikalos (izlaists 2026-11-29)                                                                                               |
 
-> **Copilot abonements nav nepieciešams.** Kopš VS Code 1.122 valodas modeļu nodrošinātājs darbojas
-> bez pierakstīšanās GitHub kontā un bez jebkāda Copilot plāna. Iekļautā koda pabeigšana un
-> uz ieguldījumiem balstītās funkcijas neietilpst nodrošinātāja API un joprojām pieprasa Copilot.
+Saglabāt momentuzņēmumu ieslēgts** 2026-12-02 (13:25 UTC)** , pašreizējais laidiens:** 54 469 Marketplace instalēšanas reizes** un** 23 856 atvērtas VSX lejupielādes** . Tie ir dažādi veikala rādītāji, nevis apvienots lietotāju skaits. Avoti: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) un [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
+
+Atvērtā VSX pieejamība pati par sevi nenodrošina saderību ar katru redaktoru, kas izmanto šo reģistru. Pārbaudiet redaktora tērzēšanas un valodas modeļa API atbalstu.
+
+> **BYOK tērzēšanai VS kodā 1.122 + nav nepieciešams Copilot abonements.** Ja pakalpojumu sniedzējs ir konfigurēts, Microsoft atbalsta tērzēšanu, rīkus un MCP bez GitHub pierakstīšanās. VS kodā 1.104–1.121 paplašinājums joprojām darbojas, taču VS kodam ir nepieciešams pierakstījies Copilot plāns. Iekļautie ieteikumi un uz iegulšanu balstītie līdzekļi paliek ārpus nodrošinātāja API, un tiem joprojām ir nepieciešams Copilot; Copilot Business/Enterprise administratori var atspējot trešo pušu modeļu nodrošinātājus pēc politikas; dakša parāda modeļus tikai tad, ja tajā ir ieviests tērzēšanas nodrošinātājs API. Par pakalpojumu sniedzēja izmantošanu joprojām var tikt piemērota maksa. Skatiet [VS Code 1.122 izlaišanas piezīmes](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) un [valodas modeļa rokasgrāmatu](https://code.visualstudio.com/docs/agent-customization/language-models).
 
 ---
 
 ## Iestatīšana
 
-1. **Palaidiet OmniRoute** — `npm install -g omniroute && omniroute` (vadības panelis pieejams adresē `http://localhost:20128`).
-2. **Instalējiet paplašinājumu** — paplašinājumu skatā meklējiet „OmniRoute”.
-3. **Izvēlieties modeli** — Copilot Chat → modeļu izvēlne → **Manage Models…** → **OmniRoute**, pēc tam atzīmējiet
-   vajadzīgos modeļus.
+1. **Palaist OmniRoute** — `npm install -g omniroute && omniroute` (informācijas panelis uz `http://localhost:20128`).
+2. **Instalējiet paplašinājumu** — paplašinājumu skatā meklējiet "OmniRoute".
+3. **Savienot** — saglabājiet noklusējuma `http://localhost:20128` vai iestatiet servera URL un API atslēgu**OmniRoute: Pārvaldīt savienojumu** .
+4. **Izvēlieties modeli** — Copilot Tērzēšana → modeļu atlasītājs →** Pārvaldīt modeļus…** →**OmniRoute** , pēc tam atzīmējiet to, ko vēlaties.
 
-Ja OmniRoute darbojas noklusējuma portā, nekas nav jākonfigurē. Attālai instancei atveriet
-**OmniRoute ikonu darbību joslā** (vai palaidiet `OmniRoute: Manage Connection`) un iestatiet:
+Lai skatītu savienojuma iestatījumus, atveriet**OmniRoute ikonu darbību joslā** (vai palaidiet `OmniRoute: Manage Connection`) un iestatiet:
 
-- **Servera URL** — servera saknes adrese, piemēram, `http://192.168.0.15:20128`. Sufiksu `/v1`
-  pievieno paplašinājums; neiekļaujiet to.
-- **API atslēga** — tikai tad, ja serverī ir iestatīts `REQUIRE_API_KEY`. Tā tiek glabāta operētājsistēmas atslēgu saišķī, izmantojot VS
-  Code SecretStorage, un nekad netiek glabāta failā `settings.json`.
+- **Serveris URL** — servera sakne, piemēram, `http://omniroute.example.com:20128`. `/v1` sufiksu pievieno paplašinājums; neiekļauj to.
+- **API atslēga** — ir nepieciešams, ja servera secinājumu autentifikācijas politika to pieprasa. Saglabāts, izmantojot VS Code SecretStorage, nekad `settings.json`; ir pieejamas darbvietai specifiskas atslēgas. Izmantojiet atslēgu, kas atļauta tiem modeļiem, kurus vēlaties eksponēt.
+
+Paplašinājums nodrošina arī savienojuma indikatoru, modeļa atsvaidzināšanu, modeļa kontekstu un cenu metadatus (iekļautas kombinācijas), straumētu argumentāciju ar** Domāšanas piepūle** VS koda 1.120 + izvēlne, statusa joslas dienas limita indikators un lietošanas panelis (OmniRoute 3.8.50 +), CLI konfigurācija un papildu informācijas paneļa cilne. Atlasītais modelis un servera politika nosaka izmantojamās iespējas.
 
 ---
 
-## Kas tiks parādīts izvēlnē
+## Ko rādīs atlasītājs
 
-Paplašinājums nerāda neapstrādāto `GET /v1/models` atbildi — tas to pielāgo, un parādītais
-skaits ir mazāks par kataloga lielumu divu apzinātu iemeslu dēļ.
+Paplašinājums nerāda neapstrādātu `GET /v1/models` lietderīgo slodzi —, tas to veido, un redzamais skaits ir mazāks par kataloga lielumu divu apzinātu iemeslu dēļ.
 
-### Katram modelim tiek pieprasīts viens id
+### Katram modelim tiek prasīts viens ID
 
-`MODELS_CATALOG_PREFIX_MODE` noklusējuma vērtība ir **`dual`**, kas katru modeli publicē divreiz — vienreiz
-ar īso aizstājvārda prefiksu un vienreiz ar kanonisko nodrošinātāja prefiksu —, lai vecāku klientu
-konfigurācijas turpinātu atpazīt abas formas:
+`MODELS_CATALOG_PREFIX_MODE` pēc noklusējuma ir**`dual`** , kas katru modeli divreiz reklamē — vienreiz ar īso aizstājvārda prefiksu un vienreiz ar kanoniskā nodrošinātāja prefiksu — tāpēc vecākas klientu konfigurācijas turpina atrisināt jebkuru no formām:
 
 ```
-cc/claude-sonnet-4-6        ← aizstājvārda prefikss
-claude/claude-sonnet-4-6    ← kanoniskais prefikss, tas pats modelis
+cc/claude-sonnet-4-6        ← alias prefix
+claude/claude-sonnet-4-6    ← canonical prefix, same model
 ```
 
-Paplašinājums pieprasa **`GET /v1/models?prefix=alias`**, tāpēc katram modelim tiek saņemts viens id,
-nemainot servera mēroga iestatījumu citiem klientiem. Atsauces instancē tas samazināja
-**2345 ierakstus līdz 1396 — 949 dublikāti, nezaudējot nevienu modeli.**
+Pagarinājuma pieprasījums**`GET /v1/models?prefix=alias`** tāpēc katram modelim tiek saņemts viens ID, nemainot servera mēroga iestatījumu citiem jūsu klientiem. Ierakstu skaits ir atkarīgs no jūsu konfigurētajiem pakalpojumu sniedzējiem un atslēgu atļaujām.
 
-Ja vēlaties to novērst servera mērogā _visiem_ klientiem, vadības panelī iestatiet
-`MODELS_CATALOG_PREFIX_MODE` funkcijas karoga vērtību uz `alias`. Informāciju par
-vaicājuma parametru un katra režīma tabulu skatiet sadaļā
-[API_REFERENCE → prefix](../reference/API_REFERENCE.md#model-id-prefixes-prefix).
+Ja vēlaties to labot visā serverī _katram_ klientam, informācijas panelī iestatiet `MODELS_CATALOG_PREFIX_MODE` funkcijas karogu uz `alias`. Skatiet [API_REFERENCE → prefiksu](../reference/API_REFERENCE.md#model-id-prefixes-prefix) vaicājuma parametram un katra režīma tabulai.
 
-### Tiek paslēpti modeļi, kuri nevar tērzēt
+### Tas slēpj modeļus, kuri nevar tērzēt
 
-Katalogā ir uzskaitīti arī attēlu, video, audio, pārkārtošanas, ieguldījumu un moderēšanas modeļi. Tērzēšanas
-pieprasījumā tie tik un tā tiek noraidīti:
+Katalogā ir norādīti arī attēlu, video, audio, pārkārtošanas, iegulšanas un regulēšanas modeļi. Tie jebkurā gadījumā tiek noraidīti pēc tērzēšanas pieprasījuma:
 
 ```
 HTTP 400 — Model '<id>' is an image-generation model and cannot be used on
 /v1/chat/completions. Use POST /v1/images/generations instead.
 ```
 
-tāpēc tie pēc lauka `type` tiek filtrēti, pirms nonāk izvēlnē. **Responses API
-modeļi tiek saglabāti** — katrs Codex / GPT-5.x ieraksts publicē `supported_endpoints: ["responses"]`,
-un OmniRoute tos pārveido izmantošanai ar `/v1/chat/completions`, tāpēc tie ir pilnībā izmantojami.
+tāpēc tie tiek izfiltrēti pēc `type` lauka, pirms tie sasniedz atlasītāju. Atbildes ar iespēju tērzēt API modeļi var palikt atlasītājā: OmniRoute pārtulko saderīgos pieprasījumus savam tērzēšanas galapunktam.
 
-### Nodrošinātāji, kurus nekad neesat konfigurējis
+### Pakalpojumu sniedzēji, kurus jūs nekad neesat konfigurējis
 
-Katalogā ir uzskaitīti modeļi no nodrošinātājiem ar **aktīvu savienojumu**, kā arī no visiem **noAuth**
-nodrošinātājiem — tiem, kuriem nav vajadzīga atslēga un kuri veido lielu daļu bezmaksas līmeņa. Tas ir apzināti. Lai
-tos paslēptu, pievienojiet tos vadības paneļa iestatījumu sarakstam `blockedProviders`; paplašinājumā
-nekas nav jāmaina.
+Redzamais katalogs atbilst jūsu servera konfigurētajiem savienojumiem, piemērotajiem bezatslēgas pakalpojumu sniedzējiem un API atslēgu politikām. Kataloga ieraksts bez atslēgas negarantē, ka tā augšējais pakalpojums pašlaik ir pieejams. Pārvaldīt ekspozīciju serverī; paplašinājums savienojumam izmanto atgriezto katalogu. Skatiet [modeļa ekspozīcijas rokasgrāmatu](../routing/MODEL_EXPOSURE_LIST.md) un [brīvā līmeņa rokasgrāmatu](../getting-started/FREE-TIERS-GUIDE.md).
 
 ---
 
-## Informācijas panelis VS Code cilnē
+## Informācijas panelis VS koda cilnē
 
-`omnicopilot.dashboardOpen: "editor"` atveido OmniRoute informācijas paneli redaktora cilnē, izmantojot
-Simple Browser, nevis ārēju pārlūkprogrammu. Iegulšana serverī ir **jāiespējo atsevišķi**, izmantojot
-`DASHBOARD_ALLOW_EMBED=vscode`, kas nodrošina HTML lapas ar
-`frame-ancestors 'self' vscode-webview:`, nevis noklusējuma `frame-ancestors 'none'` +
-`X-Frame-Options: DENY`. API saskarne (`/api`, `/v1`, `/v1beta`, `/a2a`, `/healthz`) jebkurā
-gadījumā saglabā stingrās galvenes.
+`omnicopilot.dashboardOpen: "editor"` atveido OmniRoute informācijas paneli redaktora cilnē, izmantojot vienkāršo pārlūkprogrammu, nevis ārēju pārlūkprogrammu. Iegulšana ir** pieteikšanās serverī** izmantojot `DASHBOARD_ALLOW_EMBED=vscode`, kas HTML lapās apkalpo `frame-ancestors 'self' vscode-webview:` nevis noklusējuma `frame-ancestors 'none'` + `X-Frame-Options: DENY`. API virsma (`/api`, `/v1`, `/v1beta`, `/a2a`, `/healthz`) jebkurā gadījumā saglabā stingras galvenes.
 
-> ⚠️ **Tas ir būvēšanas laika, nevis izpildlaika karogs.** Next.js kompilē `headers()` maršrutu
-> manifestā, tāpēc `next.config.mjs` nolasa mainīgo pakotnes būvēšanas laikā
-> (`next.config.mjs` → `resolveDashboardEmbedMode`, `scripts/build/dashboardEmbed.mjs`).
-> Tā eksportēšana pirms jau uzbūvēta servera palaišanas neko nemaina — galvenes jau ir iekļautas būvējumā.
+> **Iegulšanai ir nepieciešams izveides laika karodziņš.** Next.js kompilē `headers()` maršruta manifestā, tāpēc `next.config.mjs` nolasa mainīgo, kamēr tiek veidots komplekts (`next.config.mjs` → `resolveDashboardEmbedMode`, `scripts/build/dashboardEmbed.mjs`). Eksportējot to jau iebūvēta servera priekšā, nekas nemainās — galvenes ir ceptas.
 
 ```bash
-# mainīgajam jābūt norādītam BŪVĒŠANAS komandā
-DASHBOARD_ALLOW_EMBED=vscode npm run build        # vai npm run build:release
+# the variable has to be present on the BUILD command
+DASHBOARD_ALLOW_EMBED=vscode npm run build        # or npm run build:release
 npm start
 ```
 
-| Instalēšanas veids         | Vai varat iespējot iegulšanu?                                                                                                                              |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| No pirmkoda                | ✅ iestatiet mainīgo būvēšanas komandā, kā parādīts iepriekš                                                                                               |
-| `npm install -g omniroute` | ❌ publicētajā pakotnē ir iepriekš uzbūvēta pakotne — tā vietā būvējiet no pirmkoda                                                                        |
-| Docker attēls              | ✅ `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — Docker Hub pieejamajā iepriekš uzbūvētajā attēlā iegulšana nav iespējota |
+| Kā jūs instalējāt          | Vai varat iespējot iegulšanu?                                                                                                      |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| No avota                   | Iestatiet mainīgo komandai build, kā norādīts iepriekš                                                                             |
+| `npm install -g omniroute` | Publicētajā pakotnē tiek piegādāts iepriekš izveidots — komplekts no avota                                                         |
+| Docker attēls              | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — Docker Hub iepriekš iebūvētais attēls nav iespējots |
 
-Bez būvējuma, kurā iespējota iegulšana, lapa atsakās tikt parādīta rāmī; paplašinājums to konstatē pēc
-atbildes galvenēm un pārslēdzas uz ārējo pārlūkprogrammu — nekas netiek sabojāts, un par to vienreiz tiek paziņots.
-Skatiet [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) un problēmu
-[#10273](https://github.com/diegosouzapw/OmniRoute/issues/10273).
+Ja nav iespējotas iegulšanas versijas, lapa atsakās tikt ierāmēta, paplašinājums to konstatē no atbildes galvenēm un atgriežas ārējā pārlūkprogrammā. — nekas nesabojājas, un tā vienreiz saka. Skatiet [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) un izdodiet [#10273](https://github.com/cheaper-inference/OmniRoute/issues/10273).
 
 ---
 
-## Citu rīku konfigurēšana no VS Code
+## Citu rīku konfigurēšana no VS koda iekšpuses
 
-**`OmniRoute: Configure Coding CLI`** izmanto `omniroute` CLI, lai izveidotu lietošanai gatavus profilus
-Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode, Goose, Crush, Qwen Code,
-Kilo un Roo — tās pašas konfigurācijas, kas aprakstītas
-[`CLI-INTEGRATIONS.md`](CLI-INTEGRATIONS.md). API atslēga CLI tiek nodota, izmantojot
-vides mainīgo `OMNIROUTE_API_KEY`, un nekad netiek norādīta komandrindā.
+**`OmniRoute: Configure Coding CLI`** vada `omniroute` CLI Zed rakstītu lietošanai gatavus profilus 16 rīkiem: Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode, Goose, Crush, Qwen Code, Kilo, Roo, Gemini CLI, WhyCodes Paplašinājums izsauc `setup-*` komandas integrētajā terminālī; instalējiet OmniRoute CLI versiju, kas ietver atlasīto komandu. Skatiet [CLI integrācijas rokasgrāmatu](CLI-INTEGRATIONS.md) par failiem un karodziņiem, ko izmanto katra recepte, un [paplašinājuma rīku reģistru](https://github.com/cheaper-inference/OmniCopilot/blob/main/src/cliBridge.ts).
+
+API taustiņš tiek nodots CLI izmantojot `OMNIROUTE_API_KEY`, nevis komandrindā. Iestatīšanas receptes var saglabāt akreditācijas datus mērķa rīka konfigurācijā. Kopīgojot darbvietai raksturīgu atslēgu ar rīka lietotāja līmeņa konfigurāciju, paplašinājums vispirms pieprasa apstiprinājumu.
 
 ---
 
 ## Problēmu novēršana
 
-| Pazīme                                                                            | Cēlonis/risinājums                                                                                                                                                                                                                                                                         |
-| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Atlasītājā nav OmniRoute modeļu                                                   | Serveris nav sasniedzams. Statusa joslas punkts kļūst pelēks; palaidiet `OmniRoute: Check Connection`. Atklāšana pēc nolūka notiek bez paziņojumiem un nepievieno nevienu modeli, nevis parāda uzvedni.                                                                                    |
-| Katrs modelis tiek parādīts divreiz                                               | Jūs izmantojat OmniCopilot versiju, kas vecāka par 1.0.1 — atjauniniet to. Tagad paplašinājums pieprasa `?prefix=alias`.                                                                                                                                                                   |
-| Iepriekš sarakstā redzamais attēlu/audio modelis ir pazudis                       | Tas ir apzināti kopš versijas 1.0.1 — tas nekad nevarēja atbildēt uz tērzēšanas pieprasījumu.                                                                                                                                                                                              |
-| Darbību joslā nav paneļa                                                          | VS Code pārvieto papildu skatu konteinerus uz **"…"** pārpildes izvēlni darbību joslas apakšdaļā, un ar labo klikšķi paslēpts konteiners paliek paslēpts. Ar peles labo pogu noklikšķiniet uz darbību joslas → atzīmējiet **OmniRoute** vai atveriet to ar `OmniRoute: Manage Connection`. |
-| Informācijas panelis tiek atvērts pārlūkprogrammā, neraugoties uz `editor` režīmu | Serveris netika **uzbūvēts** ar `DASHBOARD_ALLOW_EMBED=vscode` (skatiet iepriekš) — tā iestatīšana palaišanas laikā iepriekš uzbūvētā instalācijā neko nemaina. Pārslēgšanās ir apzināta.                                                                                                  |
-| Pēc pakalpojumu sniedzēju maiņas modeļu saraksts ir novecojis                     | `OmniRoute: Refresh Models` vai ↻ saite panelī.                                                                                                                                                                                                                                            |
+| Simptoms                                                                          | Izraisīt / labot                                                                                                                                                                                                                                                                                     |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nav OmniRoute modeļu savācējā                                                     | Serveris nav sasniedzams. Statusa joslas punkts kļūst pelēks; palaist `OmniRoute: Check Connection`. Discovery dizains ir kluss un nesniedz nekādus modeļus, nevis pamudina.                                                                                                                         |
+| Katrs modelis parādās divas reizes                                                | Jūs izmantojat OmniCopilot kas ir vecāks par 1.0.1 — atjauninājumu. Paplašinājums tagad pieprasa `?prefix=alias`.                                                                                                                                                                                    |
+| image/audio modelis agrāk bija sarakstā un vairs nav                              | Tīši kopš 1.0.1 — tas nekad nevarēja atbildēt uz tērzēšanas pieprasījumu.                                                                                                                                                                                                                            |
+| Darbību joslā trūkst paneļa                                                       | VS Code pārvieto papildu skata konteinerus uz** "…"** pārplūde darbību joslas apakšā, un konteiners, kas paslēpts, noklikšķinot ar peles labo pogu, paliek paslēpts. Ar peles labo pogu noklikšķiniet uz darbības joslas → atzīmes**OmniRoute** , vai atveriet to ar `OmniRoute: Manage Connection`. |
+| Informācijas panelis tiek atvērts pārlūkprogrammā, neskatoties uz `editor` režīmu | Serveris nebija** būvēts** ar `DASHBOARD_ALLOW_EMBED=vscode` (skatiet iepriekš), — iestatot to startēšanas laikā iepriekš iebūvētā instalācijā, nekas nedod. Atkāpšanās ir apzināta.                                                                                                                 |
+| Modeļu saraksts pēc pakalpojumu sniedzēja maiņas ir novecojis                     | `OmniRoute: Refresh Models` vai ↻ saite panelī.                                                                                                                                                                                                                                                      |
+| Panelis saka _Tiešsaistē (modeļi bloķēti)_, atlasītājs tukšs                      | Serveris noraida atslēgu. Saglabājiet labo taustiņu ar** Saglabāt un pārbaudīt** . Ja atslēga tika labota serverī (iespējota vai piešķirta piekļuve modeļiem), paplašinājums pats to nepamana: palaidiet `OmniRoute: Refresh Models` vai atveriet OmniRoute paneli.                                  |
 
 ---
 
-## Skatiet arī
+## Skatīt arī
 
-- [`CLI-INTEGRATIONS.md`](CLI-INTEGRATIONS.md) — visi pārējie kodēšanas rīki
-- [`REMOTE-MODE.md`](REMOTE-MODE.md) — attālinātas OmniRoute vadīšana
+- [`CLI-INTEGRATIONS.md`](CLI-INTEGRATIONS.md) — katrs otrais kodēšanas rīks
+- [`REMOTE-MODE.md`](REMOTE-MODE.md) — vadot tālvadības OmniRoute
 - [`../reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) — `/v1/models` līgums
-- [`docs/CATALOG.md`](https://github.com/diegosouzapw/OmniCopilot/blob/main/docs/CATALOG.md) — paša paplašinājuma kataloga piezīmes
+- [`docs/CATALOG.md`](https://github.com/cheaper-inference/OmniCopilot/blob/main/docs/CATALOG.md) — paša paplašinājuma kataloga piezīmes
