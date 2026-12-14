@@ -120,8 +120,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 310,
-    "ciRuns": 187,
+    "batchSeq": 311,
+    "ciRuns": 188,
     "landedPrs": 339,
     "landedBatches": 172,
     "redBatches": 19,
@@ -129,16 +129,6 @@
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-10T08:09:44.802Z",
-      "type": "landed",
-      "batchId": "b137",
-      "prs": [
-        22547
-      ],
-      "sha": "162ccad614d4ab3a8bd5b680672867cec3e7ef65",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48501918031"
-    },
     {
       "at": "2026-12-10T08:14:53.859Z",
       "type": "batch-started",
@@ -2856,9 +2846,31 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49193943929"
+    },
+    {
+      "at": "2026-12-14T01:54:03.954Z",
+      "type": "batch-started",
+      "batchId": "b311",
+      "prs": [
+        22334,
+        22254,
+        21933,
+        22580
+      ],
+      "sha": "2d653f638bff6f2d4110904ba8b88545dc456b1c",
+      "detail": "4 PR(s) on bf120ca0a573; window 9; stacked on b310, compared with 2df793d4794b",
+      "labeledAt": {
+        "21933": "2026-12-14T01:51:32Z",
+        "22254": "2026-12-14T01:50:46Z",
+        "22334": "2026-12-14T01:49:38Z",
+        "22580": "2026-12-14T01:52:24Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49194572879"
     }
   ],
-  "updatedAt": "2026-12-14T01:47:40.945Z",
+  "updatedAt": "2026-12-14T01:54:05.606Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2868,5 +2880,78 @@
     "culpritNamed": 1,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  }
+  },
+  "lastFullReadAt": "2026-12-14T01:53:15.132Z",
+  "stack": [
+    {
+      "batchId": "b311",
+      "candidateRef": "omni-queue/release-v3.8.56/b311-2d653f638bff",
+      "candidateSha": "2d653f638bff6f2d4110904ba8b88545dc456b1c",
+      "baseSha": "bf120ca0a57374dc5220f693889cfc6e3ae8df0c",
+      "compareSha": "2df793d4794b558d2c16522b0f1438b8b3cbf213",
+      "treeSha": "4e7bba284e3b23b27b30d50c05cc35083c06853b",
+      "prs": [
+        {
+          "n": 22334,
+          "head": "0d5bce9415bc2be8b1fc3afcff2b88143a933da4",
+          "title": "feat(api): per-person budget rules for API-key groups",
+          "author": "BenjaminAronsson",
+          "labeledAt": "2026-12-14T01:49:38Z"
+        },
+        {
+          "n": 22254,
+          "head": "6d5add80ad08bf66dfbf831e0e99fee343836297",
+          "title": "fix(cache): protect implicit Gemini and Vertex prompt-cache prefixes",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-14T01:50:46Z"
+        },
+        {
+          "n": 21933,
+          "head": "58ed33546260ccde978ad5a9fd5d8e32856479b8",
+          "title": "feat(resilience): persist and restore in-memory model lockouts across restarts",
+          "author": "jjxyxsjr",
+          "labeledAt": "2026-12-14T01:51:32Z"
+        },
+        {
+          "n": 22580,
+          "head": "946925e202760c94beea17d3ce5f1e3bcf5a8c62",
+          "title": "fix(streaming): preserve terminal reasoning summaries behind a flag (supersedes #21234)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-14T01:52:24Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22794,
+          "head": "2e1798ebad23ab6e274cda8eaa7f646426adb100",
+          "title": "feat(providers): add five OpenAI-compatible providers to the registry (plan 05 W20)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-14T01:44:21Z"
+        },
+        {
+          "n": 22116,
+          "head": "ae0dfa6541ebc2b681cda65d439512b662611f3e",
+          "title": "fix(claude): keep inline tool definitions and their beta together",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-14T01:45:05Z"
+        },
+        {
+          "n": 22125,
+          "head": "5f2894f30b9c72ddc98bd66d46a8ba5a65371d40",
+          "title": "fix(codex): use the shared context window for GPT-6.2",
+          "author": "bufftop25",
+          "labeledAt": "2026-12-14T01:45:50Z"
+        },
+        {
+          "n": 22238,
+          "head": "0388486ed87464770bb57b0d9daa7ed16761fd95",
+          "title": "fix(chatgpt-web): return 502 for a local bridge failure, not a client 400",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-14T01:46:40Z"
+        }
+      ],
+      "startedAt": "2026-12-14T01:53:58.481Z",
+      "status": "testing"
+    }
+  ]
 }
