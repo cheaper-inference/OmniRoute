@@ -75,7 +75,7 @@ export interface RoutingEvent {
   connectionId: string | null;
   /** API key id that authorized this request (usage attribution). Never the raw key. */
   apiKeyId: string | null;
-  /** Client tool from the User-Agent product (e.g. "codex"), as in the agent context. */
+  /** Client tool: the launched tool, else the User-Agent product (e.g. "codex"). See agentContext. */
   client?: string | null;
   ts: number;
 }
