@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 324,
-    "ciRuns": 201,
+    "batchSeq": 325,
+    "ciRuns": 202,
     "landedPrs": 360,
     "landedBatches": 184,
     "redBatches": 21,
@@ -108,16 +108,6 @@
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-11T14:45:59.502Z",
-      "type": "checks-green",
-      "batchId": "b237",
-      "prs": [
-        22648
-      ],
-      "sha": "7dbe135d7a5ba102f3741a4c488196e559ce5e1d",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48805824192"
-    },
     {
       "at": "2026-12-11T14:46:12.720Z",
       "type": "land-blessed",
@@ -2821,9 +2811,25 @@
       "kind": "root",
       "window": 8,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49279518921"
+    },
+    {
+      "at": "2026-12-14T11:56:47.888Z",
+      "type": "batch-started",
+      "batchId": "b325",
+      "prs": [
+        22861
+      ],
+      "sha": "1c3872f8bbe940259e354dd7f16858e6f1f1d708",
+      "detail": "1 PR(s) on 6287cbb0b45f; window 8; stacked on b324, compared with 1d83274d8d5f",
+      "labeledAt": {
+        "22861": "2026-12-14T11:55:27Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49280433900"
     }
   ],
-  "updatedAt": "2026-12-14T11:50:54.275Z",
+  "updatedAt": "2026-12-14T11:56:49.536Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2833,5 +2839,36 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  }
+  },
+  "lastFullReadAt": "2026-12-14T11:56:19.968Z",
+  "stack": [
+    {
+      "batchId": "b325",
+      "candidateRef": "omni-queue/release-v3.8.56/b325-1c3872f8bbe9",
+      "candidateSha": "1c3872f8bbe940259e354dd7f16858e6f1f1d708",
+      "baseSha": "6287cbb0b45f227edaad89281fe299a1ce81381e",
+      "compareSha": "1d83274d8d5fcab96cbdc6115623fec7b1f1ad9e",
+      "treeSha": "f59717c5f78133fbe1dcd262ba68f97d9b1ed119",
+      "prs": [
+        {
+          "n": 22861,
+          "head": "13d432ad0688bfc3c90878c2181d5b43eec9957e",
+          "title": "feat(providers): add five OpenAI-compatible providers, two with free-catalog rows (plan 05 W23)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-14T11:55:27Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22871,
+          "head": "952abc154014e709380757413433b7fb85d6d670",
+          "title": "test(usage): deliver mocked quota polls to every mounted tab",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-14T11:43:09Z"
+        }
+      ],
+      "startedAt": "2026-12-14T11:56:45.341Z",
+      "status": "testing"
+    }
+  ]
 }
