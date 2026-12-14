@@ -549,3 +549,40 @@ test("Codex reconnect ignores a desktop-mode auth backup whose config backup was
   assert.equal(back.result.missingKey, true);
   assert.equal(fs.existsSync(authPath), false, "the user's own key is not sent to OmniRoute");
 });
+
+/** Runs `fn` with a clock that moves 1 ms every time it is read. */
+async function withSteppingClock<T>(fn: () => Promise<T>) {
+  const RealDate = Date;
+  let now = RealDate.now();
+  class SteppingDate extends RealDate {
+    constructor(...args: [] | [string | number | Date]) {
+      if (args.length === 0) super(now++);
+      else super(args[0]);
+    }
+    static now() {
+      return now++;
+    }
+  }
+  globalThis.Date = SteppingDate as DateConstructor;
+  try {
+    return await fn();
+  } finally {
+    globalThis.Date = RealDate;
+  }
+}
+
+test("Codex reconnect after the dashboard Reset gets the gateway key back", async () => {
+  const { configPath, authPath, tokens } = await connectedCodexHome();
+  // The dashboard Reset backs up both files in one createMultiBackup call. The clock moves
+  // between the two backups, as it can in a real call.
+  await withSteppingClock(() => backups.createMultiBackup("codex", [configPath, authPath]));
+  fs.writeFileSync(configPath, stringifyToml({ model: "gpt-5" }));
+  fs.writeFileSync(authPath, JSON.stringify({ tokens }, null, 2));
+
+  const back = await run("reconnect", "codex");
+
+  assert.equal(back.exitCode, 0);
+  assert.equal(back.result.missingKey, false);
+  assert.deepEqual(readJson(authPath), { tokens, OPENAI_API_KEY: "sk-omniroute-key" });
+  assert.equal(readToml(configPath).model_provider, "omniroute");
+});

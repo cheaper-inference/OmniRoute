@@ -91,11 +91,16 @@ export async function createBackup(
 /**
  * Create backups for multiple files in one operation (e.g. Codex config.toml + auth.json).
  * Returns an array of backup paths.
+ *
+ * All the backups share one timestamp: `config reconnect codex`
+ * (bin/cli/commands/config-connection.mjs) uses an auth.json backup only with the config.toml
+ * backup that has the same timestamp.
  */
 export async function createMultiBackup(toolId: string, filePaths: string[]) {
+  const at = new Date();
   const results: (string | null)[] = [];
   for (const filePath of filePaths) {
-    const result = await createBackup(toolId, filePath);
+    const result = await createBackup(toolId, filePath, { at });
     results.push(result);
   }
   return results;
