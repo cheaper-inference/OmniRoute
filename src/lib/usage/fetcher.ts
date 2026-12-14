@@ -175,7 +175,6 @@ async function probeAntigravityCreditBalance(
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
       Authorization: `Bearer ${accessToken}`,
-      Accept: "text/event-stream",
     };
     const clientProfile = applyAntigravityClientProfileHeaders(
       headers,

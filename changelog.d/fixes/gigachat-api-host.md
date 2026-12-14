@@ -1,0 +1,1 @@
+- **fix(providers):** Use `https://api.giga.chat/v1` as the default GigaChat API URL ahead of the legacy host shutdown.

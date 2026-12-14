@@ -505,12 +505,11 @@ function markFinalToolResults(body: ClaudeRequestBody, ttl?: string): void {
 }
 
 function markMessageCacheControl(msg: ClaudeMessage, ttl?: string): boolean {
-  const content = ensureMessageContentArray(msg);
-  if (content.length === 0) return false;
-  const lastIndex = content.length - 1;
-  content[lastIndex].cache_control =
-    ttl !== undefined ? { type: "ephemeral", ttl } : { type: "ephemeral" };
-  return true;
+  // Anthropic rejects a breakpoint on a thinking block, so mark the last block it accepts.
+  return markLastCacheableBlock(
+    ensureMessageContentArray(msg),
+    ttl !== undefined ? { type: "ephemeral", ttl } : { type: "ephemeral" }
+  );
 }
 
 /**

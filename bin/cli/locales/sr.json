@@ -186,6 +186,18 @@
       "provider": "Филтрирај по ID-у провајдера",
       "check": "Прикажи да ли је квота доступна за нови захтев"
     },
+    "agy": {
+      "description": "Прикажи квоту за локално пријављен Антигравити CLI налог",
+      "json": "Напишите одговор изворне квоте као JSON",
+      "error": {
+        "output": "Употреба антигравитације подржава текст и JSON. Користите --output јсон за JSON.",
+        "timeout_value": "Употреба антигравитације захтева позитиван --timeout у милисекундама.",
+        "not_found": "Антигравитација CLI (аги) није пронађена на PATH. Инсталирајте га на https://antigravity.google/docs/cli/tutorial",
+        "timeout": "Истекло је време тражења антигравитационе квоте.",
+        "execution": "Није могуће покренути аги употребу. {message}",
+        "signal": "употребу аги је прекинуо {signal}."
+      }
+    },
     "logs": {
       "description": "Прикажи логове позива захтева",
       "limit": "Број уноса логова за приказ (подразумевано: 100)",
@@ -1225,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "Напишите конфигурацију чак и када OmniRoute ради у контејнеру и циљ није монтиран са хоста",
+      "unknownTool": "Непозната алатка: {tool}. Подржано: {tools}.",
+      "unreadable": "Није могуће прочитати {path}: {reason}. Ништа није промењено. Поправите датотеку или је уредите ручно.",
+      "failed": "Није могуће ажурирати конфигурацију клијента: {reason}"
+    },
     "contexts": {
       "description": "Upravljanje kontekstima/profilima servera (dodavanje, korišćenje, listanje, prikaz, uklanjanje, preimenovanje, izvoz, uvoz)"
+    },
+    "disconnect": {
+      "description": "Усмерите клијента назад на сопственог провајдера без покретања OmniRoute (Клод код, Codex)",
+      "alreadyDisconnected": "{tool} није повезан са OmniRoute. Ништа да се промени.",
+      "done": "Искључено {tool} са OmniRoute. Ажурирано: {files}",
+      "noBaseline": "Није пронађена резервна копија од пре OmniRoute, тако да су OmniRoute подешавања уклоњена уместо враћена.",
+      "direct": "{tool} сада користи ваш сопствени кључ за пријаву или кључ провајдера директно. Његови захтеви прескачу буџете OmniRoute-а, кључне смернице и евиденције захтева и наплаћују се на налог вашег провајдера.",
+      "reconnectHint": "Да бисте се вратили, покрените: омнироуте цонфиг рецоннецт {tool}"
     },
     "lang": {
       "description": "Upravljanje jezikom prikaza CLI-a",
@@ -1240,6 +1266,14 @@
       "unknown": "Nepoznat kôd jezika: {code}. Pokrenite 'omniroute config lang list' da vidite dostupne kôdove.",
       "alreadySet": "Jezik je već podešen na {code}.",
       "envHint": "Savet: možete takođe podesiti OMNIROUTE_LANG={code} u vašem okruženju."
+    },
+    "reconnect": {
+      "description": "Усмерите клијента назад на OmniRoute са поставкама сачуваним док је био повезан (ради када је OmniRoute заустављен)",
+      "alreadyConnected": "{tool} је већ повезан са OmniRoute. Ништа да се промени.",
+      "noSnapshot": "Није пронађена резервна копија {tool} повезане са OmniRoute. Повежите га поново са контролне табле (CLI код) или са: омнироуте цонфиг сет {toolId}",
+      "done": "Поново повезан {tool} са OmniRoute са подешавањима сачуваним на {createdAt}. Ажурирано: {files}",
+      "missingKey": "Није пронађен ниједан сачувани OmniRoute кључ за {tool}. Подесите OPENAI_API_KEY на свој OmniRoute API кључ пре него што га употребите.",
+      "startHint": "Покрените OmniRoute пре коришћења клијента: његови захтеви не успевају док мрежни пролаз не буде доступан."
     }
   },
   "completion": {
@@ -1287,7 +1321,15 @@
     "repair": "Ponovna instalacija nativnih zavisnosti u direktorijumu za pokretanje",
     "repair_force": "Forsiraj ponovnu instalaciju iako je važeća",
     "clean": "Ukloni direktorijum za pokretanje (oslobađa prostor na disku)",
-    "clean_yes": "Preskoči potvrdu"
+    "clean_yes": "Preskoči potvrdu",
+    "agy": {
+      "description": "Ажурирајте инсталирани Антигравити CLI користећи његов званични програм за ажурирање",
+      "error": {
+        "not_found": "Антигравитација CLI (аги) није пронађена на PATH. Прво га инсталирајте: https://antigravity.google/docs/cli/tutorial",
+        "execution": "Није могуће покренути ажурирање аги: {message}",
+        "signal": "аги ажурирање је прекинуто од стране {signal}."
+      }
+    }
   },
   "repl": {
     "description": "Interaktivni REPL sa više razmena sa LLM-om",

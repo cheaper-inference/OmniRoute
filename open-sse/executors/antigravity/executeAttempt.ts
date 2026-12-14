@@ -197,7 +197,7 @@ async function observeTimedAntigravitySend(
  * `fetch()` wrapper that aborts if the upstream never returns response headers
  * within `timeoutMs` (default FETCH_TIMEOUT_MS, the global startup budget).
  * SSE readiness is checked separately after headers arrive.
- * Shared by every fetch attempt in executeOnce() (initial, 403-retry, credits-retry).
+ * Shared by every fetch attempt in executeOnce() (initial, 404 resync retry, credits retry).
  */
 export async function fetchAntigravityWithReadinessTimeout(
   url: string,
@@ -390,10 +390,8 @@ function dumpAntigravityRequestDebug(
 
 /**
  * Send one Antigravity request attempt: serialize + apply the client-profile
- * fingerprint, debug-dump the outgoing envelope, fetch with a readiness timeout,
- * and transparently retry once without `x-goog-user-project` on a 403 (some
- * projects reject that header). Returns the (possibly 403-retried) response
- * plus the headers actually used for it.
+ * fingerprint, debug-dump the outgoing envelope, and fetch with a readiness timeout.
+ * Returns the response plus the headers actually used for it.
  */
 export async function sendAntigravityRequest(
   provider: string,
@@ -416,11 +414,7 @@ export async function sendAntigravityRequest(
 }> {
   const serializedRequest = serializeAntigravityRequest(provider, headers, transformedBody);
   let finalHeaders = serializedRequest.headers;
-  const clientProfile = applyAntigravityClientProfileHeaders(
-    finalHeaders,
-    credentials,
-    transformedBody
-  );
+  const clientProfile = applyAntigravityClientProfileHeaders(finalHeaders, credentials);
 
   log.debug(
     "TELEMETRY",

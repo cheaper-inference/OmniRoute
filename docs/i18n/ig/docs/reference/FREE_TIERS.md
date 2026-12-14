@@ -86,7 +86,7 @@ A na-edekọ ọnụ ọgụgụ ọ bụla, anaghị anwale ya n'otu oku: ọ n
 Ọnụọgụ atọ si n'otu katalọgụ, nyochara na 2026-11-23:
 
 - **Ọnụ ọgụgụ n'ezie, ~ 111M free tokens otu ọnwa.** A na-agụta oke nkekọrịta ọ bụla otu ugboro, yabụ ụdị ise n'azụ otu ego kwa ụbọchị bụ otu ego. Nke a bụ ihe otu akaụntụ na onye ọ bụla na-eweta nwere ike iji n'ezie. Ekele ndebanye agbakwunyere ihe ọ bụla na ya taa.
-- **Ọnụ ọgụgụ buru ibu, ~ 11.7B gbakọtara n'usoro n'usoro** , kwụsịrị onyinye gụnyere. Nke a bụ otú katalọgụ ndị ọzọ si agụta. Ihe fọrọ nke nta ka ọ bụrụ ihe niile bụ akụkọ ihe mere eme: 94.5% sitere na onyinye na-adịkwaghị adị. README na-eji akara nrịba ama akara ọnụ ọgụgụ a. Ihe odide ala ala ala ya na-enye akara nchikota ahịrị, ezigbo ọnụ ọgụgụ na njikọ na ngalaba a.
+- **Ọnụ ọgụgụ buru ibu, ~ 11.7B gbakọtara n'usoro n'usoro** , kwụsịrị onyinye gụnyere. Nke a bụ otú katalọgụ ndị ọzọ si agụta. Ihe fọrọ nke nta ka ọ bụrụ ihe niile bụ akụkọ ihe mere eme: 94.3% sitere na onyinye na-adịkwaghị adị. README na-eji akara nrịba ama akara ọnụ ọgụgụ a. Ihe odide ala ala ala ya na-enye akara nchikota ahịrị, ezigbo ọnụ ọgụgụ na njikọ na ngalaba a.
 - **Katalọgụ dị ndụ, ~ 650M chịkọtara kwa ahịrị dị ndụ** : otu ahịrị-na-akara nchikota na-enweghị ndị kwụsịrị enye.
 
 Usoro ahịrị n'usoro (`row-sum-v1`) na-eso iwu anọ:
