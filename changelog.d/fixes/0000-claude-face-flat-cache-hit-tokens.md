@@ -1,1 +1,0 @@
-- **fix(translator):** `/v1/messages` clients now see `cache_read_input_tokens` when a chat upstream such as DeepSeek reports the cache hit only as the flat `prompt_cache_hit_tokens`, in streaming and non-streaming responses; `input_tokens` drops the cached part as it already does for `cached_tokens`
