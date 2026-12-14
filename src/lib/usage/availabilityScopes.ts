@@ -134,7 +134,7 @@ function appendAntigravityScopes(
   catalog: Catalog,
   familyCooldowns: unknown
 ) {
-  if (provider !== "antigravity" && provider !== "agy") return;
+  if (provider !== "antigravity" && provider !== "agy" && provider !== "agy-acp") return;
   const names = Object.keys(usage.quotas || {});
   const groups = usage.quotaGroups?.length
     ? usage.quotaGroups

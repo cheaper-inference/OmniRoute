@@ -261,7 +261,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // Plan 05 W20 adds five providers whose aliases match their IDs (559 → 564).
   // Plan 05 W22 adds six providers whose aliases match their IDs (564 → 570).
   // Plan 05 W23 adds five providers whose aliases match their IDs (570 → 575).
-  assert.equal(RESERVED_PREFIX_COUNT, 575);
+  // The ACP provider and its alias share one reserved prefix (575 → 576).
+  assert.equal(RESERVED_PREFIX_COUNT, 576);
   for (const id of ["getnadir", "vispark-in", "zerogpu", "darkbloom", "clfaigateway"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
@@ -295,7 +296,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   ]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
-  for (const id of ["gizmo", "kiosapi", "plugsky", "septor"]) {
+  for (const id of ["gizmo", "kiosapi", "plugsky", "septor", "agy-acp"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("atlascloud"), true);

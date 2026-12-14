@@ -147,6 +147,8 @@ export type ReasoningTransport = "plaintext" | "opaque" | "none";
 export interface RegistryEntry {
   id: string;
   alias?: string;
+  /** Coalesce an inactive alternate transport only when its sibling also offers the bare ID. */
+  inactiveCatalogSibling?: string;
   format: string;
   executor: string;
   baseUrl?: string;

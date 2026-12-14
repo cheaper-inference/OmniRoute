@@ -169,6 +169,40 @@ export function resolveAuditBlocking({ env = process.env, changedFiles, scopes =
     : { blocking: false, reason: "no-dependency-manifest-change" };
 }
 
+const DEPENDENCY_SECTIONS = [
+  "dependencies",
+  "devDependencies",
+  "peerDependencies",
+  "optionalDependencies",
+  "overrides",
+  "resolutions",
+  "engines",
+  "packageManager",
+];
+
+/** The dependency-bearing part of a package.json: the only part the policy looks at. */
+export function dependencySectionsOf(pkgJson) {
+  return Object.fromEntries(DEPENDENCY_SECTIONS.map((key) => [key, pkgJson?.[key] ?? null]));
+}
+
+/**
+ * A package.json edit that only touches `scripts`, `files`, or other non-dependency fields is
+ * not a dependency-manifest change: the advisories are the same tree the base already had.
+ */
+function packageJsonDependenciesChanged(path, base, run, root) {
+  const before = run("git", ["show", `origin/${base}:${path}`], { cwd: root, encoding: "utf8" });
+  if (before.error || before.status !== 0 || typeof before.stdout !== "string") return true;
+  try {
+    const current = JSON.parse(readFileSync(join(root, path), "utf8"));
+    return (
+      JSON.stringify(dependencySectionsOf(JSON.parse(before.stdout))) !==
+      JSON.stringify(dependencySectionsOf(current))
+    );
+  } catch {
+    return true;
+  }
+}
+
 /** Files the pull request changes against its base, or null when git cannot tell. */
 export function listPullRequestChangedFiles({
   env = process.env,
@@ -182,7 +216,11 @@ export function listPullRequestChangedFiles({
     encoding: "utf8",
   });
   if (result.error || result.status !== 0 || typeof result.stdout !== "string") return null;
-  return result.stdout.split("\n").filter(Boolean);
+  const files = result.stdout.split("\n").filter(Boolean);
+  return files.filter(
+    (path) =>
+      !path.endsWith("package.json") || packageJsonDependenciesChanged(path, base, run, root)
+  );
 }
 
 /** Process exit code: 2 incomplete, 1 blocking findings, 0 otherwise (warnings included). */

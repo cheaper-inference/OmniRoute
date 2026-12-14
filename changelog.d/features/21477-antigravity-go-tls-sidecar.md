@@ -1,0 +1,1 @@
+- **feat(sse):** add an opt-in Go `crypto/tls` HTTP/1.1 sidecar transport for the Antigravity CLI profile, so `agy` traffic keeps the real Go TLS/HTTP1.1 fingerprint; falls back to `fetch` when the helper is missing. Off by default behind `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED`. ([#21477](https://github.com/cheaper-inference/OmniRoute/pull/21477))

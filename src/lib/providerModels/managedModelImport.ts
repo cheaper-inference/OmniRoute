@@ -306,7 +306,7 @@ export async function importManagedModels({
             isDiscoverableAntigravityModelId(model.id, offeredByAccount.has(model.id))
           )
         )
-      : providerId === "agy"
+      : providerId === "agy" || providerId === "agy-acp"
         ? sortByAntigravityCatalogOrder(
             normalizedDiscoveredModels.filter((model) =>
               isDiscoverableAgyModelId(model.id, offeredByAccount.has(model.id))

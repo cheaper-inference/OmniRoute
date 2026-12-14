@@ -31,7 +31,12 @@ import {
 } from "../../config/constants.ts";
 import { injectCreditsField, handleCreditsFailure } from "../../services/antigravityCredits.ts";
 import { sanitizeAntigravityToolPayload } from "../../config/toolCloaking.ts";
-import { applyAntigravityClientProfileHeaders } from "../../services/antigravityClientProfile.ts";
+import {
+  applyAntigravityClientProfileHeaders,
+  removeHeaderCaseInsensitive,
+  type AntigravityClientProfile,
+} from "../../services/antigravityClientProfile.ts";
+import { createAntigravityCliFetch } from "../../utils/antigravityGoFetch.ts";
 import * as prl from "../../utils/providerRequestLogging.ts";
 import { withAntigravityTiming, timeAntigravityFetch } from "../../services/antigravityTiming.ts";
 import * as timingLog from "@/sse/utils/logger";
@@ -199,8 +204,10 @@ export async function fetchAntigravityWithReadinessTimeout(
   init: FetchWithDispatcherOptions,
   timeoutMs = FETCH_TIMEOUT_MS,
   metadata?: HttpAttemptMetadata,
-  timing?: PhysicalSendTiming
+  timing?: PhysicalSendTiming,
+  clientProfile?: AntigravityClientProfile | null
 ): Promise<Response> {
+  const fetcher = createAntigravityCliFetch(clientProfile, { provider: metadata?.provider });
   const boundedTimeoutMs = Math.max(0, Math.floor(timeoutMs));
   if (boundedTimeoutMs <= 0) {
     return observeTimedAntigravitySend(
@@ -210,7 +217,7 @@ export async function fetchAntigravityWithReadinessTimeout(
         connectionId: null,
         endpoint: "antigravity_generate",
       },
-      () => fetch(url, init),
+      () => fetcher(url, init),
       init.signal,
       timing
     );
@@ -234,7 +241,7 @@ export async function fetchAntigravityWithReadinessTimeout(
         connectionId: null,
         endpoint: "antigravity_generate",
       },
-      () => fetch(url, { ...init, signal: combinedSignal }),
+      () => fetcher(url, { ...init, signal: combinedSignal }),
       combinedSignal,
       timing
     );
@@ -441,11 +448,44 @@ export async function sendAntigravityRequest(
       connectionId: credentials.connectionId ?? null,
       endpoint: "antigravity_generate",
     },
-    { correlationId, ordinal: physicalSendOrdinal }
+    { correlationId, ordinal: physicalSendOrdinal },
+    clientProfile
   );
 
   if (quotaAutoPing) {
     return { response, finalHeaders, upstreamHttpSelection: selectHttpResponse(response) };
+  }
+
+  if (response.status === HTTP_STATUS.FORBIDDEN && finalHeaders["x-goog-user-project"]) {
+    const retryHeaders = { ...finalHeaders };
+    removeHeaderCaseInsensitive(retryHeaders, "x-goog-user-project");
+    log.debug("RETRY", "403 with x-goog-user-project, retrying once without it");
+    await prl.captureCurrentProviderBody(url, retryHeaders, serializedRequest.bodyString, log);
+    const retryPhysicalSendOrdinal = ++physicalSendCounter.value;
+    log.debug(
+      "TELEMETRY",
+      `[Antigravity] PhysicalSend - RequestId: ${correlationId ?? "none"}, URL: ${url}, Model: ${model}, PhysicalSend: ${retryPhysicalSendOrdinal}, RetryAttempt: ${retryAttempt}, Cause: x-goog-user-project-403`
+    );
+    response = await fetchAntigravityWithReadinessTimeout(
+      url,
+      {
+        method: "POST",
+        headers: retryHeaders,
+        body: serializedRequest.bodyString,
+        signal,
+      },
+      FETCH_TIMEOUT_MS,
+      {
+        provider,
+        model: getRequestTargetModel(transformedBody),
+        connectionId: credentials.connectionId ?? null,
+        endpoint: "antigravity_generate",
+        retryReason: "quota_header_removed_after_403",
+      },
+      { correlationId, ordinal: retryPhysicalSendOrdinal },
+      clientProfile
+    );
+    finalHeaders = retryHeaders;
   }
 
   if (!response.ok) {
@@ -480,7 +520,11 @@ export async function sendAntigravityRequest(
           };
           const reSerialized = serializeAntigravityRequest(provider, headers, retryBody);
           const retryHeaders = reSerialized.headers;
-          applyAntigravityClientProfileHeaders(retryHeaders, credentials);
+          const retryClientProfile = applyAntigravityClientProfileHeaders(
+            retryHeaders,
+            credentials,
+            retryBody
+          );
 
           log.info(
             "RETRY",
@@ -508,7 +552,8 @@ export async function sendAntigravityRequest(
               connectionId: credentials.connectionId ?? null,
               endpoint: "antigravity_generate",
             },
-            { correlationId, ordinal: syncRetryPhysicalSendOrdinal }
+            { correlationId, ordinal: syncRetryPhysicalSendOrdinal },
+            retryClientProfile
           );
           finalHeaders = retryHeaders;
         }
@@ -583,7 +628,11 @@ export async function tryCreditsRetry(
   );
   const serializedCreditsRequest = serializeAntigravityRequest(provider, headers, creditsBody);
   const finalCreditsHeaders = serializedCreditsRequest.headers;
-  applyAntigravityClientProfileHeaders(finalCreditsHeaders, credentials);
+  const clientProfile = applyAntigravityClientProfileHeaders(
+    finalCreditsHeaders,
+    credentials,
+    creditsBody
+  );
   try {
     await prl.captureCurrentProviderBody(
       url,
@@ -611,7 +660,8 @@ export async function tryCreditsRetry(
         connectionId: credentials.connectionId ?? null,
         endpoint: "antigravity_generate",
       },
-      { correlationId, ordinal: creditsPhysicalSendOrdinal }
+      { correlationId, ordinal: creditsPhysicalSendOrdinal },
+      clientProfile
     );
     if (creditsResp.ok || creditsResp.status !== HTTP_STATUS.RATE_LIMITED) {
       log.info("AG_CREDITS", `Credits retry succeeded: ${creditsResp.status}`);
@@ -704,6 +754,35 @@ export async function tryEmbedLongRetryAfter(
   }
 }
 
+/**
+ * The joined text of a transformed request's systemInstruction parts, for the
+ * turned-away-prompt diagnostic on a 429. Empty when the request carries none.
+ */
+function readSystemPromptText(transformedBody: Record<string, unknown>): string | undefined {
+  const record =
+    transformedBody && typeof transformedBody === "object" && !Array.isArray(transformedBody)
+      ? (transformedBody as Record<string, unknown>)
+      : null;
+  const request =
+    record?.request && typeof record.request === "object" && !Array.isArray(record.request)
+      ? (record.request as Record<string, unknown>)
+      : record;
+  const systemInstruction =
+    request?.systemInstruction && typeof request.systemInstruction === "object"
+      ? (request.systemInstruction as Record<string, unknown>)
+      : null;
+  if (!Array.isArray(systemInstruction?.parts)) return undefined;
+  const text = (systemInstruction.parts as unknown[])
+    .map((part) =>
+      part && typeof part === "object" && typeof (part as { text?: unknown }).text === "string"
+        ? (part as { text: string }).text
+        : ""
+    )
+    .filter(Boolean)
+    .join("\n");
+  return text || undefined;
+}
+
 /** Build the sanitized JSON error result shared by the non-streaming and streaming paths. */
 async function buildUpstreamErrorResult(
   response: Response,
@@ -715,12 +794,10 @@ async function buildUpstreamErrorResult(
     .clone()
     .text()
     .catch(() => "");
-  const errorBody = buildAntigravityUpstreamError(
-    response.status,
-    response.statusText,
-    rawBody,
-    response.headers
-  );
+  const errorBody = buildAntigravityUpstreamError(response.status, response.statusText, rawBody, {
+    headers: response.headers,
+    systemPrompt: readSystemPromptText(transformedBody),
+  });
   const upstreamDiagnostic = projectAntigravityValidationDiagnostic(response.status, rawBody);
   return {
     upstreamHttpSelection: selectHttpResponse(response),

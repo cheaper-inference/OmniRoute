@@ -41,7 +41,11 @@ export const ANTIGRAVITY_REFUSAL_REPLAY_MARKER = "OmniRoute is not resending it 
 export const ANTIGRAVITY_REQUEST_REFUSAL_CODE = "antigravity_request_refused";
 
 /** Providers served by AntigravityExecutor, which applies its own bounded 429 retry. */
-const ANTIGRAVITY_EXECUTOR_PROVIDERS: ReadonlySet<string> = new Set(["antigravity", "agy"]);
+const ANTIGRAVITY_EXECUTOR_PROVIDERS: ReadonlySet<string> = new Set([
+  "antigravity",
+  "agy",
+  "agy-acp",
+]);
 
 export function usesAntigravity429Budget(provider: string | null | undefined): boolean {
   return typeof provider === "string" && ANTIGRAVITY_EXECUTOR_PROVIDERS.has(provider);

@@ -9,7 +9,13 @@
  * shortcut: one in-process slot clock, not shared across replicas; upgrade if
  * replicas must coordinate.
  */
-const GOOGLE_BG_REFRESH_PROVIDERS = new Set(["antigravity", "agy", "gemini", "gemini-cli"]);
+const GOOGLE_BG_REFRESH_PROVIDERS = new Set([
+  "antigravity",
+  "agy",
+  "agy-acp",
+  "gemini",
+  "gemini-cli",
+]);
 
 // Grants are serialized: each refresh waits for the previous grant, then for the gap measured
 // from that grant's actual start. A host sleep that makes several waits overdue therefore still

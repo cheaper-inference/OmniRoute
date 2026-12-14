@@ -1,6 +1,9 @@
 import { selectHttpResponse } from "../utils/providerHttpAttempts.ts";
 import crypto, { randomUUID } from "crypto";
 import { isAntigravityPreResponseTimeout } from "../services/antigravityTimeout.ts";
+import { cloakUser, outgoing } from "../services/antigravityPromptCloak.ts";
+import { executeViaAgyCli, resolveAgyTransport } from "./agyCliExecutor.ts";
+import { isAgyAcpConnection } from "../services/agyTransport.ts";
 import {
   BaseExecutor,
   mergeUpstreamExtraHeaders,
@@ -89,6 +92,7 @@ import {
   getAntigravityClientProfile,
   resolveAntigravityClientVersion,
 } from "../services/antigravityClientProfile.ts";
+import { createAntigravityCliFetch } from "../utils/antigravityGoFetch.ts";
 import {
   buildAntigravityEnvelopeIdentity,
   getAntigravityEnvelopeUserAgent,
@@ -336,6 +340,12 @@ function asRecord(value: unknown): Record<string, unknown> | null {
  * filter flags, answering with a 429 RESOURCE_EXHAUSTED (port of
  * decolua/9router b566b20, generalized). Only the identity sentence is
  * removed — surrounding instruction text is untouched.
+ *
+ * These four are the older strip: they REMOVE the line. cloak.mjs instead
+ * rewrites the same identities to a wording Antigravity accepts (and adds
+ * eight more signatures it verified later), so cloak's `outgoing()` runs over
+ * whatever this strip leaves. Removal stays first so the historical behavior
+ * of these four (a sentence gone, surrounding text kept) is unchanged.
  */
 const COMPETITIVE_AGENT_PROMPT_PATTERNS: RegExp[] = [
   /\byou are a claude agent\b[^\n]*/i,
@@ -441,6 +451,15 @@ export function normalizeAntigravitySystemInstruction(systemInstruction: unknown
     if (rewrites > 0) {
       promptNormalizeLog.debug("Rewrote harness markers in systemInstruction", { rewrites });
     }
+    // Full cloak.mjs parity: reword every TURNED_AWAY signature Antigravity
+    // still refuses (Hermes, OpenCode, Codex CLI, pi, DeepSeek Harness, the
+    // RFC 2119 line, the Agent SDK identity) and the REWORDED paragraphs.
+    // Whatever the strip above already removed is a no-op here.
+    const cloaked = outgoing(text);
+    if (cloaked !== text) {
+      promptNormalizeLog.debug("Cloaked turned-away system prompt lines");
+      text = cloaked;
+    }
     if (text === part.text) return part;
     changed = true;
     return { ...part, text };
@@ -500,20 +519,24 @@ function getAntigravitySafetySettings(safetySettings: unknown): unknown[] | unde
 
 /**
  * Gemini branch (no field whitelist): apply the same systemInstruction
- * normalization the Claude branch gets, leaving every other field untouched.
+ * normalization the Claude branch gets, plus cloakUser over the user turns,
+ * leaving every other field untouched.
  */
 function normalizeAntigravityGeminiSystemInstruction<T extends Record<string, unknown>>(
   request: T
 ): T {
-  if (!asRecord(request.systemInstruction)) return request;
-  const systemInstruction = normalizeAntigravitySystemInstruction(request.systemInstruction);
+  let next = request;
+  if (Array.isArray(request.contents)) {
+    const contents = cloakAntigravityUserContents(request.contents);
+    if (contents !== request.contents) next = { ...next, contents } as T;
+  }
+  if (!asRecord(next.systemInstruction)) return next;
+  const systemInstruction = normalizeAntigravitySystemInstruction(next.systemInstruction);
   if (systemInstruction === undefined) {
-    const { systemInstruction: _empty, ...withoutSystemInstruction } = request;
+    const { systemInstruction: _empty, ...withoutSystemInstruction } = next;
     return withoutSystemInstruction as T;
   }
-  return systemInstruction === request.systemInstruction
-    ? request
-    : { ...request, systemInstruction };
+  return systemInstruction === next.systemInstruction ? next : { ...next, systemInstruction };
 }
 
 /** Remove empty `{}` systemInstruction parts only; every other part and field is kept. */
@@ -527,6 +550,17 @@ function dropEmptyAntigravitySystemParts<T extends Record<string, unknown>>(requ
   if (parts.length > 0) return { ...request, systemInstruction: { ...record, parts } };
   const { systemInstruction: _empty, ...withoutSystemInstruction } = request;
   return withoutSystemInstruction as T;
+}
+
+/**
+ * cloakUser over the user turns of a request on the "other models" branch: no
+ * systemInstruction rewrite there, but the contents still reach Antigravity in
+ * a user turn, where Codex's GPT-5 lines are turned away.
+ */
+function cloakAntigravityOtherContents<T extends Record<string, unknown>>(request: T): T {
+  if (!Array.isArray(request.contents)) return request;
+  const contents = cloakAntigravityUserContents(request.contents);
+  return contents === request.contents ? request : ({ ...request, contents } as T);
 }
 
 /**
@@ -579,13 +613,45 @@ export function normalizeAntigravityClaudeContents(contents: unknown[]): unknown
   });
 }
 
+/**
+ * cloakUser over the string text parts of a request's `contents` (cloak.mjs
+ * USER_TURNED_AWAY). Everything a proxy hands Antigravity arrives in a user
+ * turn — the replayed history and rendered tool results included — and since
+ * 11-14 Codex's GPT-5 identity lines there draw the same bare 429 they draw in
+ * the system prompt, reworded through. Only string `text` parts change; every
+ * other part, role and field is kept, and the original reference is returned
+ * when nothing matched (no allocation on the common path).
+ */
+export function cloakAntigravityUserContents(contents: unknown[]): unknown[] {
+  let changed = false;
+  const next = contents.map((content) => {
+    const record = asRecord(content);
+    if (!record || !Array.isArray(record.parts)) return content;
+    let partsChanged = false;
+    const parts = (record.parts as unknown[]).map((part) => {
+      const p = asRecord(part);
+      if (!p || typeof p.text !== "string" || p.text.length === 0) return part;
+      const cloaked = cloakUser(p.text);
+      if (cloaked === p.text) return part;
+      partsChanged = true;
+      return { ...p, text: cloaked };
+    });
+    if (!partsChanged) return content;
+    changed = true;
+    return { ...record, parts };
+  });
+  return changed ? next : contents;
+}
+
 function sanitizeAntigravityGeminiRequest(
   request: Record<string, unknown>
 ): Record<string, unknown> {
   const clean: Record<string, unknown> = {};
 
   if (Array.isArray(request.contents)) {
-    clean.contents = normalizeAntigravityClaudeContents(request.contents);
+    clean.contents = cloakAntigravityUserContents(
+      normalizeAntigravityClaudeContents(request.contents)
+    );
   }
 
   if (asRecord(request.systemInstruction)) {
@@ -740,11 +806,27 @@ type AntigravityAttemptOutcome =
   | { action: "return"; result: SsePassthroughResult }
   | { action: "retry"; sameUrl: boolean; lastStatus?: number };
 
+/**
+ * The refresh verdict for a connection the agy CLI signs in.
+ *
+ * A converted connection may still carry the refresh token it had on HTTP, and
+ * the refresh path used to spend it — plus a project bootstrap — against Google
+ * for an account that is served by the CLI. Refuse instead of spending it.
+ */
+function agyAcpRefreshRefusal(log?: ExecutorLog | null): AntigravityCredentials {
+  log?.info?.("TOKEN", "Antigravity runs on the ACP transport — the agy CLI owns this sign-in");
+  return {
+    error: "unrecoverable_refresh_error",
+    code: "agy_acp_owns_sign_in",
+    reason: "this connection is served by the agy CLI; OmniRoute holds no token to refresh",
+  } as unknown as AntigravityCredentials;
+}
+
 export class AntigravityExecutor extends BaseExecutor {
   streamReadinessTimeoutMs?: number;
 
-  constructor(options?: { streamReadinessTimeoutMs?: number }) {
-    super("antigravity", PROVIDERS.antigravity);
+  constructor(options?: { streamReadinessTimeoutMs?: number; provider?: string }) {
+    super(options?.provider || "antigravity", PROVIDERS.antigravity);
     this.streamReadinessTimeoutMs = options?.streamReadinessTimeoutMs;
   }
 
@@ -831,10 +913,11 @@ export class AntigravityExecutor extends BaseExecutor {
     // here — the helper memoizes per access-token, so this is a one-time round-trip.
     let requiresManualProject = false;
     if (!projectId && credentials?.accessToken) {
+      const clientProfile = getAntigravityClientProfile(credentials);
       const discovered = await ensureAntigravityProjectAssigned(
         credentials.accessToken,
-        fetch,
-        getAntigravityClientProfile(credentials),
+        createAntigravityCliFetch(clientProfile, { provider: this.provider }),
+        clientProfile,
         signal
       );
       if (discovered && discovered !== ANTIGRAVITY_REQUIRES_MANUAL_PROJECT) {
@@ -1016,8 +1099,9 @@ export class AntigravityExecutor extends BaseExecutor {
             normalizeAntigravityGeminiSystemInstruction(rawTransformedRequest)
           )
         : // Other chat models (gemini-4-argon-high, gpt-oss-120b-medium): no trailing-turn strip
-          // and no identity rewrite, but empty system parts are rejected the same way.
-          dropEmptyAntigravitySystemParts(rawTransformedRequest);
+          // and no identity rewrite, but empty system parts are rejected the same way, and the
+          // user turns still reach Antigravity where Codex's GPT-5 lines are turned away.
+          cloakAntigravityOtherContents(dropEmptyAntigravitySystemParts(rawTransformedRequest));
 
     applyAntigravityGenerationDefaults(transformedRequest, upstreamModel);
     // Identity labels join (never replace) the caller's own labels (#16618).
@@ -1076,6 +1160,9 @@ export class AntigravityExecutor extends BaseExecutor {
     credentials: AntigravityCredentials,
     log?: ExecutorLog | null
   ): Promise<AntigravityCredentials | null> {
+    const acp = { provider: this.provider, providerSpecificData: credentials.providerSpecificData };
+    if (isAgyAcpConnection(acp)) return agyAcpRefreshRefusal(log);
+
     if (!credentials.refreshToken) return null;
 
     try {
@@ -1088,29 +1175,20 @@ export class AntigravityExecutor extends BaseExecutor {
       if (this.config.clientId) bodyParams.client_id = this.config.clientId;
       if (this.config.clientSecret) bodyParams.client_secret = this.config.clientSecret;
 
-      const response = await fetch(OAUTH_ENDPOINTS.google.token, {
+      const clientProfile = getAntigravityClientProfile(credentials);
+      const cliFetch = createAntigravityCliFetch(clientProfile, { provider: this.provider });
+      const response = await cliFetch(OAUTH_ENDPOINTS.google.token, {
         method: "POST",
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",
           Accept: "application/json",
-          "User-Agent": getAntigravityOAuthUserAgent(getAntigravityClientProfile(credentials)),
+          "User-Agent": getAntigravityOAuthUserAgent(clientProfile),
         },
         body: new URLSearchParams(bodyParams),
       });
 
-      if (!response.ok) {
-        // Detect unrecoverable token (invalid_grant = revoked / expired refresh token)
-        try {
-          const errorBody = (await response.json()) as Record<string, unknown>;
-          if (errorBody.error === "invalid_grant") {
-            log?.error?.("TOKEN", "Antigravity refresh token revoked. Re-authentication required.");
-            return { error: "unrecoverable_refresh_error" } as unknown as AntigravityCredentials;
-          }
-        } catch {
-          // not JSON — fall through
-        }
-        return null;
-      }
+      const failure = await this.refreshFailureVerdict(response, log);
+      if (failure !== undefined) return failure;
 
       const tokens = (await response.json()) as Record<string, unknown>;
       log?.info?.("TOKEN", "Antigravity refreshed");
@@ -1129,8 +1207,8 @@ export class AntigravityExecutor extends BaseExecutor {
         try {
           const discovered = await ensureAntigravityProjectAssigned(
             newAccessToken,
-            fetch,
-            getAntigravityClientProfile(credentials),
+            cliFetch,
+            clientProfile,
             AbortSignal.timeout(8_000)
           );
           if (discovered && discovered !== ANTIGRAVITY_REQUIRES_MANUAL_PROJECT) {
@@ -1409,24 +1487,73 @@ export class AntigravityExecutor extends BaseExecutor {
    * Off the happy path entirely: a model with no chain, or whose first id is not a 400, makes
    * exactly the same single call as before (zero extra upstream requests).
    */
-  async execute(input: AntigravityExecuteInput) {
-    // The Cloud Code IDE catalog can omit Gemini 4 coding tiers even when the
-    // account offers them in the native app/CLI. Select the CLI transport for
-    // Hydrogen only, without mutating the stored account or probing another ID.
-    if (
-      /^(?:antigravity\/|agy\/)?gemini-4-hydrogen(?:-(?:low|medium|high|xhigh))?$/.test(input.model)
-    ) {
-      input = {
-        ...input,
-        credentials: {
-          ...input.credentials,
-          providerSpecificData: {
-            ...input.credentials.providerSpecificData,
-            clientProfile: "cli",
-          },
-        },
-      };
+  /** `undefined` while the response is usable; otherwise the refresh verdict to return. */
+  private async refreshFailureVerdict(response: Response, log?: ExecutorLog | null) {
+    if (response.ok) return undefined;
+    // Detect unrecoverable token (invalid_grant = revoked / expired refresh token)
+    try {
+      const errorBody = (await response.json()) as Record<string, unknown>;
+      if (errorBody.error === "invalid_grant") {
+        log?.error?.("TOKEN", "Antigravity refresh token revoked. Re-authentication required.");
+        return { error: "unrecoverable_refresh_error" } as unknown as AntigravityCredentials;
+      }
+    } catch {
+      // not JSON — fall through to the generic null verdict
     }
+    return null;
+  }
+
+  /** ACP turn: the CLI signs and sends it, OmniRoute only relays (see agyCliExecutor.ts). */
+  private async executeAcpTurn(input: AntigravityExecuteInput) {
+    const { response, url } = await executeViaAgyCli({
+      model: input.model,
+      body: input.body,
+      stream: input.stream,
+      credentials: input.credentials,
+      provider: this.getProvider(),
+      signal: input.signal,
+    });
+    return {
+      response,
+      url,
+      headers: {},
+      transformedBody: input.body,
+      transport: "agy-cli",
+    };
+  }
+
+  async execute(input: AntigravityExecuteInput) {
+    return resolveAgyTransport(input.credentials, process.env, this.getProvider()) === "acp"
+      ? this.executeAcpTurn(input)
+      : this.executeHttp(this.preferCliForHydrogen(input));
+  }
+
+  /**
+   * The Cloud Code IDE catalog can omit Gemini 4 coding tiers even when the account offers them
+   * in the native app/CLI. Select the CLI transport for Hydrogen only, without mutating the
+   * stored account or probing another ID.
+   */
+  private preferCliForHydrogen(input: AntigravityExecuteInput) {
+    if (
+      !/^(?:antigravity\/|agy\/)?gemini-4-hydrogen(?:-(?:low|medium|high|xhigh))?$/.test(
+        input.model
+      )
+    ) {
+      return input;
+    }
+    return {
+      ...input,
+      credentials: {
+        ...input.credentials,
+        providerSpecificData: {
+          ...input.credentials.providerSpecificData,
+          clientProfile: "cli",
+        },
+      },
+    };
+  }
+
+  private async executeHttp(input: AntigravityExecuteInput) {
     const physicalSendCounter: AntigravityPhysicalSendCounter = { value: 0 };
     await resolveAntigravityClientVersion(getAntigravityClientProfile(input.credentials));
 
