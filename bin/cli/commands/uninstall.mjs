@@ -15,12 +15,21 @@ export const UNINSTALL_SCRIPT = fileURLToPath(
   new URL("../../../scripts/build/uninstall.mjs", import.meta.url)
 );
 
-async function confirm(question) {
-  const rl = createInterface({ input: process.stdin, output: process.stdout });
+/**
+ * Asks a yes/no question; only "y" confirms. Ctrl-D, or input that ends without an answer,
+ * closes readline without calling the answer callback, so the close counts as "no".
+ */
+export function confirmPrompt(question, { input = process.stdin, output = process.stdout } = {}) {
+  const rl = createInterface({ input, output });
   return new Promise((resolve) => {
+    let answered = false;
+    rl.on("close", () => {
+      if (!answered) resolve(false);
+    });
     rl.question(`${question} [y/N] `, (answer) => {
-      rl.close();
+      answered = true;
       resolve(answer.trim().toLowerCase() === "y");
+      rl.close();
     });
   });
 }
@@ -50,7 +59,9 @@ export async function runUninstallCommand(opts = {}, deps = {}) {
       printError(t("uninstall.needsYes", { dataDir }));
       return 2;
     }
-    const confirmed = await (deps.confirm ?? confirm)(t("uninstall.confirmFull", { dataDir }));
+    const confirmed = await (deps.confirm ?? confirmPrompt)(
+      t("uninstall.confirmFull", { dataDir })
+    );
     if (!confirmed) {
       printInfo(t("uninstall.cancelled"));
       return 1;

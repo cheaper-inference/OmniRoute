@@ -137,6 +137,7 @@ if (fullUninstall) {
         fs.rmSync(dataDir, { recursive: true, force: true });
         console.log("✅ Data directory removed.");
       } catch (error) {
+        process.exitCode = 1;
         console.warn("⚠️ Failed to remove data directory:", error.message);
       }
     }
@@ -163,6 +164,7 @@ if (uninstallAlreadyInProgress) {
       console.log(`ℹ️ Your configurations and databases were preserved in ${dataDir}.`);
     }
   } catch (error) {
+    process.exitCode = 1;
     console.warn(
       "⚠️ Failed to remove npm package. You might need to run this command with 'sudo'."
     );

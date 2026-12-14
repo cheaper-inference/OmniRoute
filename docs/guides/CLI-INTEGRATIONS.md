@@ -475,7 +475,8 @@ Optional: `OMNIROUTE_SMOKE_TARGETS="codex,opencode,qwen"` restricts the sweep;
 
 `omniroute config disconnect <tool>` takes OmniRoute out of Claude Code (`claude`) or Codex
 (`codex`). When a backup from before OmniRoute exists, it puts back the values those settings
-had there. `omniroute config reconnect <tool>` copies the OmniRoute settings back from the
+had there. The Codex `OPENAI_API_KEY` in `~/.codex/auth.json` is the exception: it is only
+removed, never restored, so put your own key back yourself if you had one. `omniroute config reconnect <tool>` copies the OmniRoute settings back from the
 newest backup taken while the tool was connected. Both work with OmniRoute stopped: they edit
 the tool's own files and reuse the backups in `<DATA_DIR>/backups/<tool>/`. See
 [When OmniRoute itself is unreachable](../architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable).

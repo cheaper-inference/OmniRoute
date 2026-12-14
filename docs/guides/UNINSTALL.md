@@ -113,9 +113,10 @@ stopped gateway, the request fails with a connection error.
 
 > [Revert client configuration](#revert-client-configuration) first, while OmniRoute is still running.
 
-A global npm install has the `omniroute uninstall` command (v3.8.56+). From a source checkout,
-the same uninstaller runs as `npm run uninstall` and `npm run uninstall:full`. It deletes the
-`omniroute` PM2 process, if there is one, and removes the global npm package.
+A global npm install has the `omniroute uninstall` command (v3.8.56+). It deletes the
+`omniroute` PM2 process, if there is one, and removes the global npm package. From a source
+checkout, the same uninstaller runs as `npm run uninstall` and `npm run uninstall:full`.
+`npm run uninstall` skips the global package, so remove one with `npm uninstall -g omniroute`.
 
 ### Keep Your Data
 

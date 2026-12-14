@@ -274,3 +274,53 @@ for (const [label, makeUnreadable] of [
     }
   );
 }
+
+test(
+  "uninstall --full exits 1 when the data directory cannot be removed",
+  { skip: skipUnreadable },
+  () => {
+    const sandbox = makeSandbox();
+    const dataDir = path.join(sandbox.root, "custom-data");
+    const locked = path.join(dataDir, "locked");
+    fs.mkdirSync(locked, { recursive: true });
+    fs.writeFileSync(path.join(locked, "storage.sqlite"), "database");
+    // Without write permission on its folder, the file cannot be unlinked.
+    fs.chmodSync(locked, 0o500);
+    try {
+      const result = runUninstall(sandbox, ["--full"], { DATA_DIR: dataDir });
+
+      assert.equal(result.status, 1, result.stdout + result.stderr);
+      assert.match(result.stdout + result.stderr, /Failed to remove data directory/);
+    } finally {
+      fs.chmodSync(locked, 0o700);
+    }
+  }
+);
+
+test("uninstall exits 1 when npm cannot remove the global package", { skip }, () => {
+  const sandbox = makeSandbox();
+  // The fake npm stays first on PATH; this one records the call and fails.
+  const npmStub = path.join(sandbox.bin, "npm");
+  fs.writeFileSync(npmStub, `#!/bin/sh\necho "npm $*" >> "${sandbox.calls}"\nexit 1\n`);
+  fs.chmodSync(npmStub, 0o755);
+  const dataDir = path.join(sandbox.root, "custom-data");
+  fs.mkdirSync(dataDir, { recursive: true });
+
+  // OMNIROUTE_SKIP_UNINSTALL_HOOK=0 lets the script call npm. PATH holds only the stubs, so the
+  // real npm and pm2 cannot be reached.
+  const onlyStubs = { PATH: sandbox.bin };
+  const resolved = spawnSync("/bin/sh", ["-c", "command -v npm"], {
+    env: onlyStubs,
+    encoding: "utf8",
+  });
+  assert.equal(resolved.stdout.trim(), npmStub, "npm resolves to the stub");
+  const result = runUninstall(sandbox, [], {
+    ...onlyStubs,
+    DATA_DIR: dataDir,
+    OMNIROUTE_SKIP_UNINSTALL_HOOK: "0",
+  });
+
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(fs.readFileSync(sandbox.calls, "utf8"), /^npm uninstall -g omniroute$/m);
+  assert.ok(fs.existsSync(dataDir), "without --full the data directory stays");
+});

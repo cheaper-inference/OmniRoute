@@ -5,7 +5,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { Command } from "commander";
+import { PassThrough } from "node:stream";
 import {
+  confirmPrompt,
   registerUninstall,
   runUninstallCommand,
   UNINSTALL_SCRIPT,
@@ -102,6 +104,28 @@ test("uninstall --full without --yes and without a terminal changes nothing", as
   );
   assert.equal(exitCode, 2);
   assert.deepEqual(spawned, []);
+});
+
+test("the --full confirmation answers no when the input ends without an answer", async () => {
+  // Ctrl-D at the prompt closes the input without an answer.
+  const input = new PassThrough();
+  const answer = confirmPrompt("Erase?", { input, output: new PassThrough() });
+  input.end();
+  assert.equal(await answer, false);
+});
+
+test("the --full confirmation answers yes only to y", async () => {
+  for (const [typed, expected] of [
+    ["y\n", true],
+    ["Y\n", true],
+    ["n\n", false],
+    ["\n", false],
+  ] as const) {
+    const input = new PassThrough();
+    const answer = confirmPrompt("Erase?", { input, output: new PassThrough() });
+    input.write(typed);
+    assert.equal(await answer, expected, JSON.stringify(typed));
+  }
 });
 
 test("uninstall --full stops when the confirmation is declined", async () => {
