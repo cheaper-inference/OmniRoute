@@ -39,11 +39,33 @@ const ALIYUN_FAMILY_PROVIDER_IDS: ReadonlySet<string> = new Set([
   "bailian-coding-plan",
 ]);
 
+/**
+ * Whether `provider` is one of the Aliyun-family connection kinds that share
+ * the account-state checks above (ModelScope API-Inference, Model Studio, and
+ * the Alibaba Token Plan coding key).
+ *
+ * @param provider The provider identifier of the failing connection, if known.
+ * @returns True only for the ids in `ALIYUN_FAMILY_PROVIDER_IDS`; anything
+ * else (including an unknown or missing provider) keeps per-model handling.
+ */
 export function isAliyunFamilyProvider(provider: string | null | undefined): boolean {
   if (!provider) return false;
   return ALIYUN_FAMILY_PROVIDER_IDS.has(provider.toLowerCase());
 }
 
+/**
+ * Whether a denial from an Aliyun-family connection is an account-state 403
+ * (real-name verification missing or Alibaba Cloud account not bound) rather
+ * than a per-model access problem. Matches on the response text, not the HTTP
+ * status — the call site in `./auth.ts::markAccountUnavailable()` only
+ * forwards bodies it has already classified as 403s.
+ *
+ * @param provider The provider identifier of the failing connection, if known.
+ * @param errorText The provider error body or message to inspect.
+ * @returns True only on positive evidence from `ALIYUN_ACCOUNT_STATE_PATTERNS`
+ * for an Aliyun-family provider; false leaves the existing per-model lockout,
+ * the safer default.
+ */
 export function isAliyunAccountStatePermissionDenied(
   provider: string | null | undefined,
   errorText: string | null | undefined
