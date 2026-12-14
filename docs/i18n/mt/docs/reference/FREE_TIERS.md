@@ -86,7 +86,7 @@ Kull għadd huwa katalogat, mhux ittestjat għal kull sejħa: jgħid dak li jele
 Tliet ċifri ġejjin mill-istess katalgu, verifikati fl-2026-11-23:
 
 - **Il-figura reali, ~ 111M tokens b'xejn fix-xahar.** Kull kwota kondiviża tingħadd darba, għalhekk ħames mudelli wara allowance waħda ta' kuljum huma allowance waħda. Dan huwa dak li kont wieħed f'kull fornitur jista 'attwalment juża. Il-krediti ta' reġistrazzjoni ma jżidu xejn magħha llum.
-- **Il-figura l-kbira, ~ 11.7B magħquda ringiela b'ringiela** , ntemmet offerti inklużi. Dan huwa l-mod kif jgħoddu katalgi oħra. Kważi kollha hija storja: 94.5% minn offerti li m'għadhomx jeżistu. Iż README jimmarka din il-figura b'asterisk. In-nota ta' qiegħ il-paġna tagħha tagħti t-tikketta tas-somma ta' ringiela, iċ-ċifra reali u link għal din it-taqsima.
+- **Il-figura l-kbira, ~ 11.7B magħquda ringiela b'ringiela** , ntemmet offerti inklużi. Dan huwa l-mod kif jgħoddu katalgi oħra. Kważi kollha hija storja: 94.3% minn offerti li m'għadhomx jeżistu. Iż README jimmarka din il-figura b'asterisk. In-nota ta' qiegħ il-paġna tagħha tagħti t-tikketta tas-somma ta' ringiela, iċ-ċifra reali u link għal din it-taqsima.
 - **Il-katalgu ħaj, ~ 650M miġbura għal kull ringiela ħaj** : l-istess somma ringiela b'ringiela mingħajr l-offerti mitmuma.
 
 Il-metodu filliera b'ringiela (`row-sum-v1`) isegwi erba' regoli:

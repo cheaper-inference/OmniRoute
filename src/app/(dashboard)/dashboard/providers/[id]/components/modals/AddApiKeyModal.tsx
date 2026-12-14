@@ -60,6 +60,8 @@ import {
   getByteplusConnectionSettings,
 } from "./connectionProviderSpecificData";
 import { ByteplusEndpointModeField } from "./ByteplusEndpointModeField";
+import CacheControlPassthroughField from "./CacheControlPassthroughField";
+import { withConnectionCacheControlPassthrough } from "./connectionCacheControlPassthrough";
 import CommandCodeZdrToggle from "./CommandCodeZdrToggle";
 import { buildProviderValidateRequestBody } from "./providerValidateRequestBody";
 import { getCommandCodeAuthPhaseLabel } from "./commandCodeAuthPhase";
@@ -118,6 +120,7 @@ export default function AddApiKeyModal({
   const usesBaseUrl = isBaseUrlConfigurableProvider(provider);
   const defaultBaseUrl = getProviderBaseUrlDefault(provider);
   const isVertex = provider === "vertex" || provider === "vertex-partner";
+  const isJamaiBase = provider === "jamaibase";
   const { defaultRegion, showsRegion } = ProviderRegion.getProviderRegionConfig(provider);
   const isModal = provider === "modal";
   const isGlm = isGlmProvider(provider);
@@ -179,7 +182,11 @@ export default function AddApiKeyModal({
   const [previousProvider, setPreviousProvider] = useState(provider);
   if (provider !== previousProvider) {
     setPreviousProvider(provider);
-    setFormData((current) => ({ ...current, m365RefreshToken: "" }));
+    setFormData((current) => ({
+      ...current,
+      m365RefreshToken: "",
+      cacheControlPassthroughEnabled: false,
+    }));
   }
   useEffect(() => {
     const wasOpen = wasOpenRef.current;
@@ -434,7 +441,15 @@ export default function AddApiKeyModal({
       if (isVertex && formData.vertexProjectId.trim()) {
         mergedProviderSpecificData.projectId = formData.vertexProjectId.trim();
       }
+      if (isJamaiBase && formData.jamaibaseProjectId.trim()) {
+        mergedProviderSpecificData.projectId = formData.jamaibaseProjectId.trim();
+      }
       assignM365RefreshToken(provider, formData, mergedProviderSpecificData);
+      const connectionSpecificData = withConnectionCacheControlPassthrough(
+        provider,
+        mergedProviderSpecificData,
+        formData.cacheControlPassthroughEnabled
+      );
 
       const encodedCredential = isChatGptWebCodex
         ? JSON.stringify({
@@ -450,9 +465,7 @@ export default function AddApiKeyModal({
         testStatus: "active",
         defaultModel: isCompatible ? formData.defaultModel.trim() || undefined : undefined,
         providerSpecificData:
-          Object.keys(mergedProviderSpecificData).length > 0
-            ? mergedProviderSpecificData
-            : undefined,
+          Object.keys(connectionSpecificData).length > 0 ? connectionSpecificData : undefined,
       };
 
       const error = await onSave(payload);
@@ -493,8 +506,13 @@ export default function AddApiKeyModal({
       if (showFreeModelsToggle && formData.importFreeModelsOnly) {
         bulkProviderSpecificData.importFreeModelsOnly = true;
       }
+      const connectionSpecificData = withConnectionCacheControlPassthrough(
+        provider,
+        bulkProviderSpecificData,
+        formData.cacheControlPassthroughEnabled
+      );
       const providerSpecificData =
-        Object.keys(bulkProviderSpecificData).length > 0 ? bulkProviderSpecificData : undefined;
+        Object.keys(connectionSpecificData).length > 0 ? connectionSpecificData : undefined;
 
       const res = await fetch("/api/providers/bulk", {
         method: "POST",
@@ -559,6 +577,13 @@ export default function AddApiKeyModal({
       }}
     />
   );
+  const cacheControlPassthroughField = (
+    <CacheControlPassthroughField
+      provider={provider}
+      enabled={formData.cacheControlPassthroughEnabled}
+      onChange={(enabled) => setFormData({ ...formData, cacheControlPassthroughEnabled: enabled })}
+    />
+  );
 
   return (
     <Modal isOpen={isOpen} title={modalTitle} onClose={onClose} size="lg" {...TALL_MODAL_PROPS}>
@@ -607,6 +632,7 @@ export default function AddApiKeyModal({
             {openRouterPreset.input}
             {freeModelsToggle}
             {byteplusEndpointModeField}
+            {cacheControlPassthroughField}
             <Textarea
               mono
               className="min-h-[140px] resize-y text-sm"
@@ -841,6 +867,18 @@ export default function AddApiKeyModal({
                   </div>
                 );
               })()}
+            {isJamaiBase && (
+              <Input
+                label={providerText(t, "jamaibaseProjectIdLabel", "JamAI Base project ID")}
+                value={formData.jamaibaseProjectId}
+                onChange={(e) => setFormData({ ...formData, jamaibaseProjectId: e.target.value })}
+                hint={providerText(
+                  t,
+                  "jamaibaseProjectIdHint",
+                  "Leave blank if the PAT is linked to the project."
+                )}
+              />
+            )}
             {isVertex && (
               <Input
                 label={providerText(t, "vertexProjectIdLabel", "Google Cloud project ID")}
@@ -1033,6 +1071,7 @@ export default function AddApiKeyModal({
                 data-testid="compat-default-model-input"
               />
             )}
+            {cacheControlPassthroughField}
             {isCompatible && !isCcCompatible && (
               <p className="text-xs text-text-muted">
                 {isAnthropic

@@ -65,6 +65,10 @@ async function hasValidSsoShadowKey(request: Request): Promise<boolean> {
  *          request may proceed to policy enforcement.
  */
 export async function enforceClientApiRouteAuth(request: Request): Promise<Response | null> {
+  if (request.headers.get(AUTHZ_HEADER_AUTH_KIND) === "sso_user") {
+    return reauthenticateSsoSubject(request);
+  }
+
   // Any presented credential that validates is accepted — a stale Bearer next
   // to a valid x-api-key must not 401 here when `clientApiPolicy` admitted it.
   const { apiKey: apiKeyRaw, valid, rejection } = await resolveClientApiKey(request);

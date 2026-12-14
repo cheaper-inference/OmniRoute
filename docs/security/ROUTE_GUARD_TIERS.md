@@ -10,6 +10,16 @@ All OmniRoute management API routes are classified into one of three protection
 tiers. Classification is static, defined in `src/server/authz/routeGuard.ts`,
 and evaluated before any other auth branch runs.
 
+In the Microsoft Store edition, the management policy applies `LOCAL_ONLY` first, then returns
+`403 STORE_EDITION_DISABLED` for restricted routes. It blocks every method at embedded service
+handlers under `/api/services`, including status and model reads, and at the CLIProxyAPI update
+lookup under `/api/version-manager/check-update`. It also blocks mutations under `/api/local`
+(local service launchers), `/api/vnc-session`, `/api/system/version` (dashboard updates), and
+`/api/plugins/marketplace/install`, alongside restricted MITM, traffic inspection, tunnel
+binary, and version manager operations. The authorization pipeline answers CORS preflights
+directly. The built-in skills `eval_code` and `execute_command` enforce the edition restriction
+before invoking the sandbox runner.
+
 ## Tiers
 
 ### Tier 1 — LOCAL_ONLY

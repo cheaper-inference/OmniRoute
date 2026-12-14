@@ -4,8 +4,11 @@ import { recordApiKeyAuthTouch } from "@/lib/compliance/index";
 import { classifyIpScope, getClientIpFromRequest } from "@/lib/ipUtils";
 import { isFeatureFlagEnabled, isRequireApiKeyEnabled } from "@/shared/utils/featureFlags";
 import { extractApiKeyCandidates } from "@/sse/services/clientApiKeyResolver.ts";
-import { isEntraSsoEnabled } from "../entra/config";
+import { decodeJwt } from "jose";
+import { getEntraConfig, isEntraSsoEnabled, entraIssuer } from "../entra/config";
 import { evaluateSsoAuth, looksLikeEntraJwt } from "../entra/evaluate";
+import { evaluateOidcInferenceAuth, looksLikeOidcJwt } from "../oidcInference/evaluate";
+import { getOidcInferenceConfig } from "../oidcInference/config";
 import type { AuthOutcome, PolicyContext, RoutePolicy } from "../context";
 import { allow, reject } from "../context";
 import { isLoopbackRequest, isViaProxyRequest, requestPeerAddress } from "../peerContext";
@@ -197,19 +200,12 @@ export const clientApiPolicy: RoutePolicy = {
     // into open access. The highest-precedence credential is the one SSO
     // inspects (Claude Code's apiKeyHelper sends the JWT as both Bearer and
     // x-api-key, so it is always first).
-    const primary = credentials[0];
-    if (looksLikeEntraJwt(primary) && (await isEntraSsoEnabled())) {
-      const verdict = await evaluateSsoAuth(primary);
-      if (!verdict.ok) {
-        const failure = verdict as { status: number; code: string; message: string };
-        return reject(failure.status, failure.code, failure.message);
-      }
-      return allow({
-        kind: "sso_user",
-        id: verdict.oid,
-        label: verdict.upn || undefined,
-      });
-    }
+    // With OIDC inference on, a matching issuer claims the bearer: a bad
+    // signature/audience or IdP outage is final, never allowed to fall back to a
+    // secondary static key, and unrelated JWTs may coexist with x-api-key. With it
+    // off, Entra claims every Entra-shaped JWT, as before issuer routing.
+    const ssoOutcome = await evaluateSelectedSso(credentials[0]);
+    if (ssoOutcome) return ssoOutcome;
 
     const keyOutcome = await evaluatePresentedKeys(ctx, credentials);
     if (keyOutcome) return keyOutcome;

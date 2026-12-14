@@ -9,6 +9,7 @@ import { Button, Card, Input, Select } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
 import type { SkillsProvider } from "@/lib/skills/providerSettings";
 import IconChip from "@/shared/components/IconChip";
+import { useResetTimeout } from "@/shared/hooks/useResetTimeout";
 
 interface MemoryConfig {
   enabled: boolean;
@@ -87,6 +88,10 @@ export default function MemorySkillsTab() {
   const [skillsProvider, setSkillsProvider] = useState<SkillsProvider>("skillsmp");
   const [skillsProviderSaving, setSkillsProviderSaving] = useState(false);
   const [skillsProviderStatus, setSkillsProviderStatus] = useState("");
+  const { schedule: scheduleMemoryReset } = useResetTimeout();
+  const { schedule: scheduleQdrantReset } = useResetTimeout();
+  const { schedule: scheduleSkillsmpReset } = useResetTimeout();
+  const { schedule: scheduleSkillsProviderReset } = useResetTimeout();
   const t = useTranslations("settings");
 
   useEffect(() => {
@@ -146,7 +151,7 @@ export default function MemorySkillsTab() {
           setQdrant(data);
           setQdrantApiKeyInput("");
           setQdrantStatus("saved");
-          setTimeout(() => setQdrantStatus(""), 2000);
+          scheduleQdrantReset(() => setQdrantStatus(""), 2000);
         } else {
           setQdrant(previous);
           setQdrantStatus("error");
@@ -158,7 +163,7 @@ export default function MemorySkillsTab() {
         setQdrantSaving(false);
       }
     },
-    [qdrant]
+    [qdrant, scheduleQdrantReset]
   );
 
   const checkQdrant = useCallback(async () => {
@@ -239,7 +244,7 @@ export default function MemorySkillsTab() {
       });
       if (res.ok) {
         setSkillsmpStatus("saved");
-        setTimeout(() => setSkillsmpStatus(""), 2000);
+        scheduleSkillsmpReset(() => setSkillsmpStatus(""), 2000);
       } else {
         setSkillsmpStatus("error");
       }
@@ -248,30 +253,33 @@ export default function MemorySkillsTab() {
     } finally {
       setSkillsmpSaving(false);
     }
-  }, [skillsmpApiKey]);
+  }, [skillsmpApiKey, scheduleSkillsmpReset]);
 
-  const saveSkillsProvider = useCallback(async (provider: SkillsProvider) => {
-    setSkillsProvider(provider);
-    setSkillsProviderSaving(true);
-    setSkillsProviderStatus("");
-    try {
-      const res = await fetch("/api/settings", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ skillsProvider: provider }),
-      });
-      if (res.ok) {
-        setSkillsProviderStatus("saved");
-        setTimeout(() => setSkillsProviderStatus(""), 2000);
-      } else {
+  const saveSkillsProvider = useCallback(
+    async (provider: SkillsProvider) => {
+      setSkillsProvider(provider);
+      setSkillsProviderSaving(true);
+      setSkillsProviderStatus("");
+      try {
+        const res = await fetch("/api/settings", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ skillsProvider: provider }),
+        });
+        if (res.ok) {
+          setSkillsProviderStatus("saved");
+          scheduleSkillsProviderReset(() => setSkillsProviderStatus(""), 2000);
+        } else {
+          setSkillsProviderStatus("error");
+        }
+      } catch {
         setSkillsProviderStatus("error");
+      } finally {
+        setSkillsProviderSaving(false);
       }
-    } catch {
-      setSkillsProviderStatus("error");
-    } finally {
-      setSkillsProviderSaving(false);
-    }
-  }, []);
+    },
+    [scheduleSkillsProviderReset]
+  );
 
   const save = async (updates: Partial<MemoryConfig>) => {
     const previousConfig = config;
@@ -289,7 +297,7 @@ export default function MemorySkillsTab() {
         const savedConfig = await res.json().catch(() => newConfig);
         setConfig(savedConfig);
         setStatus("saved");
-        setTimeout(() => setStatus(""), 2000);
+        scheduleMemoryReset(() => setStatus(""), 2000);
       } else {
         setConfig(previousConfig);
         setStatus("error");
