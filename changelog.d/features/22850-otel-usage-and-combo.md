@@ -1,0 +1,1 @@
+- **feat(observability):** routing spans carry cache-read, cache-write and reasoning tokens when the provider reports them, plus the combo name and the model name that the client requested ([#22850](https://github.com/cheaper-inference/OmniRoute/pull/22850))

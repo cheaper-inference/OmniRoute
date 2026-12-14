@@ -14,6 +14,7 @@ import {
   outcomeFromStatus,
 } from "../../services/routing/index.ts";
 import { routingFinishReason } from "./routingFinishReason.ts";
+import { routingUsageDetails } from "./routingUsageDetails.ts";
 
 type CostResult = number | { costUsd: number };
 
@@ -30,6 +31,8 @@ export type StreamingRoutingEventArgs = {
   model: string | null | undefined;
   isCombo?: boolean;
   comboStrategy?: string | null;
+  comboName?: string | null;
+  requestedModel?: string | null;
   startTime: number;
   ttft?: number | null;
   streamItlMs?: number | null;
@@ -69,11 +72,14 @@ function buildEvent(args: StreamingRoutingEventArgs, cost: number | null) {
     provider: args.provider || "unknown",
     model: args.model || "unknown",
     strategy: args.isCombo ? (args.comboStrategy ?? "combo") : "direct",
+    comboName: args.comboName,
+    requestedModel: args.requestedModel,
     latencyMs: Date.now() - args.startTime,
     ttftMs: nonNegative(args.ttft),
     itlMs: nonNegative(args.streamItlMs),
     inputTokens: finiteTokens(args.streamUsage, "prompt_tokens"),
     outputTokens: finiteTokens(args.streamUsage, "completion_tokens"),
+    ...routingUsageDetails(args.streamUsage),
     cost,
     retries: 0,
     fallbackUsed: false, // combo-level fallback tracked by decisionTrace
