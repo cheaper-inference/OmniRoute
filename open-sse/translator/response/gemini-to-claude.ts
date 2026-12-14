@@ -143,6 +143,9 @@ export function geminiToClaudeResponse(chunk, state) {
   // Handle Antigravity wrapper
   const response = chunk.response || chunk;
   if (!response || !response.candidates?.[0]) return null;
+  // message_stop closed the stream; a later chunk (for example a trailing usage chunk that
+  // repeats finishReason) must not add events after it.
+  if (state.claudeFinishEmitted) return null;
 
   const results = [];
   const candidate = response.candidates[0];
@@ -226,6 +229,29 @@ export function geminiToClaudeResponse(chunk, state) {
 
       // Function call → tool_use block
       if (part.functionCall) {
+        // A later chunk can re-send a growing snapshot of a call that was already
+        // emitted, with the same id (#19183). The first occurrence is kept, as in
+        // gemini-to-openai.ts; a second tool_use with that id would run the call twice.
+        const providerCallId = part.functionCall.id;
+        if (typeof providerCallId === "string" && providerCallId.length > 0) {
+          const emittedIds: Set<string> = (state.emittedToolUseIds ??= new Set());
+          if (emittedIds.has(providerCallId)) {
+            // The repeat can still carry this call's thoughtSignature; store it for
+            // this call so the next call does not pick it up as pending.
+            if (
+              typeof state.pendingThoughtSignature === "string" &&
+              state.pendingThoughtSignature
+            ) {
+              storeGeminiThoughtSignature(
+                buildGeminiThoughtSignatureKey(state.signatureNamespace, providerCallId),
+                state.pendingThoughtSignature
+              );
+              state.pendingThoughtSignature = null;
+            }
+            continue;
+          }
+          emittedIds.add(providerCallId);
+        }
         // Close any open text block first
         flushMarkdownBuffer(state, results);
         if (state.openTextBlockIdx !== null) {
@@ -499,6 +525,7 @@ export function geminiToClaudeResponse(chunk, state) {
       usage: state.usage || { input_tokens: 0, output_tokens: 0 },
     });
     results.push({ type: "message_stop" });
+    state.claudeFinishEmitted = true;
   }
 
   return results.length > 0 ? results : null;

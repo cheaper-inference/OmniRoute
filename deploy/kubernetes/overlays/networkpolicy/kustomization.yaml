@@ -1,0 +1,19 @@
+# OPT-IN overlay — base manifests + default-deny Ingress/Egress NetworkPolicy.
+#
+# Restricts egress to cluster DNS (53 UDP/TCP) and public HTTPS (443/TCP),
+# blocking RFC1918, loopback, CGNAT, and cloud IMDS. If your cluster reaches
+# plain-HTTP or private-network upstreams (in-cluster Ollama, Redis, Tailscale),
+# add narrow egress[] rules in your operator overlay or omit this overlay.
+#
+# To combine NetworkPolicy with the k8s or k3s Ingress overlays, reference
+# `../../components/networkpolicy` under `components:` in your overlay.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: omniroute
+
+resources:
+  - ../../base
+
+components:
+  - ../../components/networkpolicy

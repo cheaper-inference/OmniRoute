@@ -1,0 +1,138 @@
+{
+  "schema": 1,
+  "collectedOn": "2026-12-13",
+  "metrics": {
+    "blueskyPosts": {
+      "value": 164,
+      "collectedAt": "2026-12-13T08:17:27Z"
+    },
+    "creators": {
+      "value": 2285,
+      "collectedAt": "2026-12-13T08:26:30Z"
+    },
+    "devtoPosts": {
+      "value": 8,
+      "collectedAt": "2026-12-13T08:17:27Z"
+    },
+    "discordMembers": {
+      "value": 2585,
+      "collectedAt": "2026-12-13T08:37:00Z"
+    },
+    "dockerPulls": {
+      "value": 2482000,
+      "collectedAt": "2026-12-13T08:37:00Z"
+    },
+    "facebookPosts": {
+      "value": 195,
+      "collectedAt": "2026-12-13T08:17:27Z"
+    },
+    "facebookViews": {
+      "value": 9668989,
+      "collectedAt": "2026-12-13T08:17:27Z"
+    },
+    "hackerNewsPosts": {
+      "value": 2,
+      "collectedAt": "2026-12-13T08:17:27Z"
+    },
+    "instagramVideos": {
+      "value": 639,
+      "collectedAt": "2026-12-13T08:35:16Z"
+    },
+    "instagramViews": {
+      "value": 17975111,
+      "collectedAt": "2026-12-13T08:35:16Z"
+    },
+    "linkedinPosts": {
+      "value": 66,
+      "collectedAt": "2026-12-13T08:17:27Z"
+    },
+    "mentions": {
+      "value": 2584,
+      "collectedAt": "2026-12-13T08:17:27Z"
+    },
+    "npmDownloads30d": {
+      "value": 268647,
+      "collectedAt": "2026-12-13T08:37:00Z"
+    },
+    "qiitaPosts": {
+      "value": 9,
+      "collectedAt": "2026-12-13T08:17:27Z"
+    },
+    "redditPosts": {
+      "value": 940,
+      "collectedAt": "2026-12-13T08:36:39Z"
+    },
+    "releaseDownloads": {
+      "value": 717359,
+      "collectedAt": "2026-12-13T08:37:00Z"
+    },
+    "repoClones14d": {
+      "value": 565093,
+      "collectedAt": "2026-12-13T08:37:00Z"
+    },
+    "repoViews14d": {
+      "value": 289108,
+      "collectedAt": "2026-12-13T08:37:00Z"
+    },
+    "telegramMembers": {
+      "value": 2406,
+      "collectedAt": "2026-12-13T08:37:00Z"
+    },
+    "threadsPosts": {
+      "value": 18,
+      "collectedAt": "2026-12-13T08:17:27Z"
+    },
+    "tiktokVideos": {
+      "value": 748,
+      "collectedAt": "2026-12-13T08:35:16Z"
+    },
+    "tiktokViews": {
+      "value": 12623564,
+      "collectedAt": "2026-12-13T08:35:16Z"
+    },
+    "videoComments": {
+      "value": 253990,
+      "collectedAt": "2026-12-13T08:26:30Z"
+    },
+    "videoLanguages": {
+      "value": 37,
+      "collectedAt": "2026-12-13T08:26:30Z"
+    },
+    "videoLikes": {
+      "value": 1505855,
+      "collectedAt": "2026-12-13T08:26:30Z"
+    },
+    "videoViews": {
+      "value": 47052447,
+      "collectedAt": "2026-12-13T08:26:30Z"
+    },
+    "videos": {
+      "value": 3740,
+      "collectedAt": "2026-12-13T08:26:30Z"
+    },
+    "webPages": {
+      "value": 125,
+      "collectedAt": "2026-12-13T08:17:27Z"
+    },
+    "whatsappFollowers": {
+      "value": 376,
+      "collectedAt": "2026-12-13T08:37:00Z"
+    },
+    "xPosts": {
+      "value": 1057,
+      "collectedAt": "2026-12-13T08:36:39Z"
+    },
+    "xViews": {
+      "value": 24271816,
+      "collectedAt": "2026-12-13T08:36:39Z"
+    },
+    "youtubeVideos": {
+      "value": 2353,
+      "collectedAt": "2026-12-13T08:26:30Z"
+    },
+    "youtubeViews": {
+      "value": 16453772,
+      "collectedAt": "2026-12-13T08:26:30Z"
+    }
+  }
+}

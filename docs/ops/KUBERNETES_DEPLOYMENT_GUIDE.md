@@ -9,13 +9,15 @@ lastUpdated: 2026-09-22
 Manifests and a Helm chart for running OmniRoute on Kubernetes — k3s (single node
 or small clusters) and generic k8s.
 
-| Path                             | What it is                                           |
-| -------------------------------- | ---------------------------------------------------- |
-| `deploy/kubernetes/base/`        | Kustomize base — Deployment, Service, PVC, ConfigMap |
-| `deploy/kubernetes/overlays/k3s` | Traefik Ingress + `local-path` storage               |
-| `deploy/kubernetes/overlays/k8s` | ingress-nginx + cluster-default storage              |
-| `deploy/helm/omniroute/`         | Helm chart (same topology, values-driven)            |
-| `omniroute deploy k8s`           | Prints manifests built from this instance's settings |
+| Path                                         | What it is                                                          |
+| -------------------------------------------- | ------------------------------------------------------------------- |
+| `deploy/kubernetes/base/`                    | Kustomize base — Deployment, Service, PVC, ConfigMap                |
+| `deploy/kubernetes/overlays/k3s`             | Traefik Ingress + `local-path` storage                              |
+| `deploy/kubernetes/overlays/k8s`             | ingress-nginx + cluster-default storage                             |
+| `deploy/kubernetes/overlays/networkpolicy`   | Opt-in base + default-deny `NetworkPolicy` (public HTTPS + DNS)     |
+| `deploy/kubernetes/components/networkpolicy` | Opt-in Kustomize component to compose `NetworkPolicy` with overlays |
+| `deploy/helm/omniroute/`                     | Helm chart (same topology, values-driven)                           |
+| `omniroute deploy k8s`                       | Prints manifests built from this instance's settings                |
 
 Related: [Docker guide](../guides/DOCKER_GUIDE.md) ·
 [Monitoring — probes](MONITORING_GUIDE.md#kubernetes-probe-recommendations) ·
@@ -40,7 +42,7 @@ the same volume corrupt the database. Everything below follows from that:
 
 If you need more capacity, run **N independent releases**, each with its own PVC
 — see [Scale-out](#scale-out) below. Multi-writer HA is tracked upstream in
-[#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075) and is not a
+[#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075) and is not a
 supported path today.
 
 ---
@@ -286,6 +288,34 @@ polling:
 2. Set `LIVE_WS_ALLOWED_ORIGINS` to the real dashboard origin — the default only
    allows `localhost`, and a mismatched origin is rejected server-side.
 
+### Optional NetworkPolicy (opt-in)
+
+The default-deny `NetworkPolicy` is **opt-in** in both Kustomize and Helm because
+its baseline egress rule allows only cluster DNS (`53/UDP`, `53/TCP`) and public
+HTTPS (`443/TCP`), blocking RFC1918, loopback, CGNAT, and cloud IMDS. Enabling it
+unconditionally would break plain-HTTP or private-network upstreams such as
+in-cluster Ollama, Redis, or Tailscale addresses.
+
+To opt in when your cluster enforces `NetworkPolicy` (Calico, Cilium, etc.):
+
+```bash
+# Kustomize (standalone base + NetworkPolicy)
+kubectl apply -k deploy/kubernetes/overlays/networkpolicy
+
+# Kustomize (composed with the k8s or k3s Ingress overlay):
+# add `../../components/networkpolicy` under `components:` in your overlay
+
+# Helm
+helm upgrade --install omniroute deploy/helm/omniroute -n omniroute \
+  --set secrets.existingSecret=omniroute-secrets \
+  --set networkPolicy.enabled=true
+```
+
+If OmniRoute reaches in-cluster Ollama, Redis (`QUOTA_STORE_REDIS_URL`),
+Tailscale peers, or a custom NodeLocal DNSCache listener IP, add narrow egress
+rules via `networkPolicy.extraEgress` (Helm) or an overlay patch on `egress[]`
+(Kustomize) before enabling the policy.
+
 ---
 
 ## 4. Probes
@@ -367,10 +397,11 @@ helm upgrade omniroute deploy/helm/omniroute -n omniroute --reuse-values \
 > without merging newly changed defaults from `values.yaml`. Review new chart
 > defaults on upgrade — such as `config.requireApiKey=true` and
 > `containerSecurityContext.readOnlyRootFilesystem=true` — and pass `--set` (or
-> `-f values.yaml`) explicitly when adopting them. When `networkPolicy` is absent
-> from stored values, the chart defaults the baseline `NetworkPolicy` to enabled
-> (`--set networkPolicy.enabled=false` to opt out, or set `networkPolicy.extraEgress`
-> first if the pod reaches in-cluster Redis or Ollama).
+> `-f values.yaml`) explicitly when adopting them. `networkPolicy.enabled`
+> defaults to `false` (including when `networkPolicy` is absent from stored
+> values) so upgrades do not unexpectedly block private-network upstreams; pass
+> `--set networkPolicy.enabled=true` (with `networkPolicy.extraEgress` for any
+> in-cluster Ollama, Redis, or Tailscale endpoints) when ready to opt in.
 
 **Every upgrade is a full outage.** Recreate terminates the only pod before
 starting its replacement:
@@ -384,6 +415,30 @@ starting its replacement:
 Drain clients first if you can. `:latest` only moves when a stable release
 promotes it, so it lags merged fixes — pin `:X.Y.Z` or a digest for anything
 you care about.
+
+### API key enforcement when upgrading with Kustomize or Helm
+
+The Kustomize base now sets `REQUIRE_API_KEY` to `"true"`, and the Helm chart
+defaults to `config.requireApiKey: true`. Before enabling enforcement, create keys
+in the dashboard's **API Manager** (`/dashboard/api-manager`) and configure clients
+to send them. Clients that omit the key will receive `401`.
+
+For Helm upgrades, `--reuse-values` carries forward the previous release's values.
+Pass `--set config.requireApiKey=true` explicitly to `helm upgrade` to enable
+enforcement. To keep keyless access, pass `--set config.requireApiKey=false`.
+
+In **Feature Flags** (`/dashboard/settings/feature-flags`), check for a stored
+`REQUIRE_API_KEY=false` override and reset that flag if you are enabling enforcement.
+With either deployment method, a SQLite override takes precedence over the ConfigMap
+value and survives a restart.
+
+For Kustomize, recreate the pod after applying the manifests so it picks up the new
+environment value. The `Recreate` strategy causes a brief outage while the replacement starts.
+Once the pod is Ready, send a valid `POST /v1/chat/completions` request with a
+configured model through the Ingress or, if disabled, through a port-forward.
+Expect `401` without a key and `200` when you repeat the request with a valid
+bearer key. Avoid `GET /v1/models` for this check. Its own authentication rules
+can return `401` even when `REQUIRE_API_KEY` is `"false"`.
 
 ---
 
@@ -401,7 +456,7 @@ Never put `DATA_DIR` on NFS or CIFS. SQLite WAL journaling corrupts there.
 plane is small — provider connections, keys, combos are hundreds of rows — but
 `conversation_turn_nodes` and `agentic_conversations` currently have no retention
 path and grow with traffic (a reported ~190 MB/day under agentic load). Until
-[#12453](https://github.com/diegosouzapw/OmniRoute/issues/12453) lands, treat the
+[#12453](https://github.com/cheaper-inference/OmniRoute/issues/12453) lands, treat the
 PVC as sized by your retention window, and watch actual growth before trusting
 the 10Gi/20Gi defaults here.
 
@@ -433,7 +488,7 @@ the database behind. Delete it deliberately.
 
 One Node process is one V8 heap. Two overlapping large `/v1/responses` requests
 (~3 MiB / ~750k tokens) can abort a heap at ~12 GiB — see
-[#7849](https://github.com/diegosouzapw/OmniRoute/issues/7849).
+[#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
 
 | Workload                 | requests     | limits   | `config.maxOldSpaceSizeMb` |
 | ------------------------ | ------------ | -------- | -------------------------- |
@@ -477,13 +532,18 @@ helm install omniroute-2 deploy/helm/omniroute -n omniroute \
 
 Each release gets its own PVC, its own SQLite file, and its own dashboard. Front
 them with an `ingress-nginx` or `Traefik` Ingress controller (sticky-by-API-key
-is enough): the baseline `NetworkPolicy` admits inbound traffic on `20128`/`20132`
-only from `ingress-nginx` (`component=controller`) and `traefik` controller pods.
-If you front the release `Service`s with another in-cluster proxy or load
-balancer, add an additive `NetworkPolicy` in the namespace (or an operator
-Kustomize overlay entry under `ingress[0].from` using `matchExpressions`) that
-selects that proxy's namespace and pod labels, or set `networkPolicy.enabled=false`
-when network isolation is enforced externally. Provider credentials
+is enough). When the opt-in `NetworkPolicy` is enabled
+(`--set networkPolicy.enabled=true` in Helm, or
+`deploy/kubernetes/components/networkpolicy` / `overlays/networkpolicy` in
+Kustomize), it admits inbound traffic on `20128`/`20132` only from
+`ingress-nginx` (`component=controller`) pods in the `ingress-nginx` namespace
+and `traefik` controller pods in the `kube-system` or `traefik` namespaces.
+Controllers running in any other namespace — or another in-cluster proxy / load
+balancer fronting the release `Service`s directly — also require an additive
+`NetworkPolicy` in the workload namespace (or an operator Kustomize overlay peer
+under `ingress[0].from` using `matchExpressions`) that selects that controller's
+namespace and pod labels, or leaving `networkPolicy.enabled=false` when network
+isolation is enforced externally. Provider credentials
 must be duplicated into each instance, and call logs stay partitioned per
 instance. Optionally share quota counters with
 `QUOTA_STORE_DRIVER=redis` + `QUOTA_STORE_REDIS_URL` — Redis is a shared counter
@@ -493,18 +553,20 @@ store, not shared SQLite.
 
 ## 8. Troubleshooting
 
-| Symptom                                           | Cause                                                                                                                                                                                                               |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Pod restarts under load                           | HTTP liveness timing out on a busy event loop. The base manifests already use TCP — check you did not apply `liveness-http.yaml` or `--set probes.livenessType=http`                                                |
-| Streaming responses arrive all at once at the end | Ingress response buffering is on                                                                                                                                                                                    |
-| Long requests cut off mid-stream                  | Ingress read/idle timeout too low                                                                                                                                                                                   |
-| `502` right after an upgrade                      | Expected: the Recreate empty-endpoint window                                                                                                                                                                        |
-| Pod `Pending`, PVC `Pending`                      | No default StorageClass, or the class cannot do RWO                                                                                                                                                                 |
-| `OOMKilled`                                       | `maxOldSpaceSizeMb` ≥ memory limit                                                                                                                                                                                  |
-| Dashboard live view stuck                         | `LIVE_WS_ALLOWED_ORIGINS` does not match the browser origin, or `live-ws` is not routed                                                                                                                             |
-| Ingress created but nothing routes                | The `ingressClassName` names a controller the cluster does not run. A k3s installed with `--disable=traefik` has no `traefik` class, and the API server accepts the object anyway. Check `kubectl get ingressclass` |
-| `database is locked` / corruption                 | Two writers, or the PVC is on NFS/CIFS                                                                                                                                                                              |
-| Restart loop that gets slower each time           | A probe is killing the pod mid-VACUUM/checkpoint, growing the WAL. Check the startup budget and that liveness is TCP                                                                                                |
+| Symptom                                                      | Cause                                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pod restarts under load                                      | HTTP liveness timing out on a busy event loop. The base manifests already use TCP — check you did not apply `liveness-http.yaml` or `--set probes.livenessType=http`                                                                                                                                                                                                                         |
+| Streaming responses arrive all at once at the end            | Ingress response buffering is on                                                                                                                                                                                                                                                                                                                                                             |
+| Long requests cut off mid-stream                             | Ingress read/idle timeout too low                                                                                                                                                                                                                                                                                                                                                            |
+| `502` right after an upgrade                                 | Expected: the Recreate empty-endpoint window                                                                                                                                                                                                                                                                                                                                                 |
+| Pod `Pending`, PVC `Pending`                                 | No default StorageClass, or the class cannot do RWO                                                                                                                                                                                                                                                                                                                                          |
+| `OOMKilled`                                                  | `maxOldSpaceSizeMb` ≥ memory limit                                                                                                                                                                                                                                                                                                                                                           |
+| Dashboard live view stuck                                    | `LIVE_WS_ALLOWED_ORIGINS` does not match the browser origin, or `live-ws` is not routed                                                                                                                                                                                                                                                                                                      |
+| Ingress created but nothing routes                           | The `ingressClassName` names a controller the cluster does not run. A k3s installed with `--disable=traefik` has no `traefik` class, and the API server accepts the object anyway. Check `kubectl get ingressclass`                                                                                                                                                                          |
+| `database is locked` / corruption                            | Two writers, or the PVC is on NFS/CIFS                                                                                                                                                                                                                                                                                                                                                       |
+| Restart loop that gets slower each time                      | A probe is killing the pod mid-VACUUM/checkpoint, growing the WAL. Check the startup budget and that liveness is TCP                                                                                                                                                                                                                                                                         |
+| Upstream provider DNS lookups time out                       | When the opt-in `NetworkPolicy` is enabled, it allows port 53 (UDP/TCP) to `kube-system` DNS pods and the default NodeLocal DNSCache link-local listener (`169.254.20.10/32`). If your cluster configures NodeLocal DNSCache with a custom `-localip` listener, add that `/32` `ipBlock` on UDP/TCP 53 via `networkPolicy.extraEgress` (Helm) or an `egress[0].to` overlay patch (Kustomize) |
+| Private/plain-HTTP upstream blocked (Ollama/Redis/Tailscale) | The opt-in `NetworkPolicy` restricts egress to public HTTPS (`443/TCP`) plus DNS (`53`). Add narrow allow rules via `networkPolicy.extraEgress` (Helm) or a Kustomize `egress[]` patch, or keep `networkPolicy.enabled=false` / omit the `networkpolicy` component                                                                                                                           |
 
 ```bash
 kubectl -n omniroute describe pod -l app.kubernetes.io/name=omniroute
