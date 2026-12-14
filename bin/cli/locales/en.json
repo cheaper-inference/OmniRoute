@@ -186,6 +186,18 @@
       "provider": "Filter by provider ID",
       "check": "Show whether quota is available for a new request"
     },
+    "agy": {
+      "description": "Show quota for the locally signed-in Antigravity CLI account",
+      "json": "Write the native quota response as JSON",
+      "error": {
+        "output": "Antigravity usage supports text and JSON. Use --output json for JSON.",
+        "timeout_value": "Antigravity usage requires a positive --timeout in milliseconds.",
+        "not_found": "Antigravity CLI (agy) was not found on PATH. Install it at https://antigravity.google/docs/cli/tutorial",
+        "timeout": "Antigravity quota lookup timed out.",
+        "execution": "Could not run agy usage. {message}",
+        "signal": "agy usage was interrupted by {signal}."
+      }
+    },
     "logs": {
       "description": "Show request call logs",
       "limit": "Number of log entries to return (default: 100)",
@@ -1225,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "Write the config even when OmniRoute runs in a container and the target is not mounted from the host",
+      "unknownTool": "Unknown tool: {tool}. Supported: {tools}.",
+      "unreadable": "Could not read {path}: {reason}. Nothing was changed. Fix the file or edit it by hand.",
+      "failed": "Could not update the client configuration: {reason}"
+    },
     "contexts": {
       "description": "Manage server contexts/profiles (add, use, list, show, remove, rename, export, import)"
+    },
+    "disconnect": {
+      "description": "Point a client back to its own provider without OmniRoute running (Claude Code, Codex)",
+      "alreadyDisconnected": "{tool} is not connected to OmniRoute. Nothing to change.",
+      "done": "Disconnected {tool} from OmniRoute. Updated: {files}",
+      "noBaseline": "No backup from before OmniRoute was found, so the OmniRoute settings were removed rather than restored.",
+      "direct": "{tool} now uses your own sign-in or provider key directly. Its requests skip OmniRoute's budgets, key policies and request logs, and are billed to your provider account.",
+      "reconnectHint": "To switch back, run: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "Manage CLI display language",
@@ -1240,6 +1266,14 @@
       "unknown": "Unknown language code: {code}. Run 'omniroute config lang list' to see available codes.",
       "alreadySet": "Language is already set to {code}.",
       "envHint": "Tip: you can also set OMNIROUTE_LANG={code} in your environment."
+    },
+    "reconnect": {
+      "description": "Point a client back to OmniRoute with the settings saved while it was connected (works with OmniRoute stopped)",
+      "alreadyConnected": "{tool} is already connected to OmniRoute. Nothing to change.",
+      "noSnapshot": "No backup of {tool} connected to OmniRoute was found. Connect it again from the dashboard (CLI Code) or with: omniroute config set {toolId}",
+      "done": "Reconnected {tool} to OmniRoute with the settings saved on {createdAt}. Updated: {files}",
+      "missingKey": "No saved OmniRoute key was found for {tool}. Set OPENAI_API_KEY to your OmniRoute API key before using it.",
+      "startHint": "Start OmniRoute before using the client: its requests fail until the gateway is reachable."
     }
   },
   "completion": {
@@ -1287,7 +1321,15 @@
     "repair": "Reinstall native deps in runtime directory",
     "repair_force": "Force reinstall even if valid",
     "clean": "Remove runtime directory (frees disk space)",
-    "clean_yes": "Skip confirmation"
+    "clean_yes": "Skip confirmation",
+    "agy": {
+      "description": "Update the installed Antigravity CLI using its official updater",
+      "error": {
+        "not_found": "Antigravity CLI (agy) was not found on PATH. Install it first: https://antigravity.google/docs/cli/tutorial",
+        "execution": "Could not run agy update: {message}",
+        "signal": "agy update was interrupted by {signal}."
+      }
+    }
   },
   "repl": {
     "description": "Interactive multi-turn REPL with LLM",

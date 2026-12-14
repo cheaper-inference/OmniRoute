@@ -13,7 +13,7 @@ green release.
 | ---------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------ | ----------------------------------------------------------- |
 | SLSA provenance (npm)        | `npm --provenance` (OIDC)                                                          | `npm-publish.yml`                            | only if publish fails    | badge npmjs / `npm audit signatures`                        |
 | SBOM npm                     | `@cyclonedx/cyclonedx-npm`                                                         | `npm-publish.yml`                            | only if generation fails | Release asset + artifact                                    |
-| SBOM image                   | `anchore/sbom-action` (syft)                                                       | `docker-publish.yml` (merge)                 | advisory                 | CycloneDX artifact                                          |
+| SBOM image                   | `anchore/sbom-action` (syft)                                                       | `docker-publish.yml` (merge)                 | advisory                 | CycloneDX workflow run artifact                             |
 | SBOM image attestation       | BuildKit via `docker/build-push-action` (`sbom: generator=…`, pinned syft scanner) | `docker-publish.yml` (build, all 4 variants) | only if build fails      | SPDX SBOM attached to the image index in the registry       |
 | Provenance image attestation | BuildKit via `docker/build-push-action` (`provenance: mode=max`)                   | `docker-publish.yml` (build, all 4 variants) | only if build fails      | SLSA provenance attached to the image index in the registry |
 | Trivy CVE (SARIF)            | `aquasecurity/trivy-action`                                                        | `docker-publish.yml` (merge)                 | advisory                 | SARIF (HIGH+CRITICAL) → Security tab                        |
@@ -33,7 +33,8 @@ prevents blocking the release for a base-image CVE without an upstream patch.
 
 The attested SPDX SBOM covers the final image stage, which is the BuildKit default.
 The `merge` job still uses `anchore/sbom-action` to publish a complementary CycloneDX SBOM
-as a workflow run artifact for versions other than `main`.
+as a workflow run artifact for versions other than `main`. It is not attached to the GitHub
+Release: the job only has `contents: read`, so the action's release upload is turned off.
 
 Replace `<version>` with a published version that includes attestations and run these commands.
 

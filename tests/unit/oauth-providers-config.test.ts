@@ -58,7 +58,8 @@ const {
   MUSE_CODE_CONFIG,
   MINIMAX_CODE_CONFIG,
 } = oauthModule;
-const { getAntigravityLoadCodeAssistMetadata } = antigravityHeadersModule;
+const { ANTIGRAVITY_IDE_APP_VERSION, getAntigravityLoadCodeAssistMetadata } =
+  antigravityHeadersModule;
 const {
   ANTIGRAVITY_IDE_FALLBACK_VERSION,
   clearAntigravityVersionCaches,
@@ -624,10 +625,11 @@ test("Cline decodes embedded callback payloads without using the network", async
 });
 
 test("Antigravity runs mocked browser OAuth exchanges and post-exchange enrichment", async () => {
-  // Pin the IDE version the User-Agent carries: it reads a module-level cache that other files
-  // seed or clear under --test-isolation=none, and the fallback moved to 2.5.5 in #16512.
+  // The onboarding User-Agent reports the IDE application version. Seed the hub version cache
+  // with its own value to show the two do not mix: other files seed or clear that module-level
+  // cache under --test-isolation=none.
   seedAntigravityIdeVersionCache(ANTIGRAVITY_IDE_FALLBACK_VERSION);
-  const ideVersion = ANTIGRAVITY_IDE_FALLBACK_VERSION.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const ideVersion = ANTIGRAVITY_IDE_APP_VERSION.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const ideNodeUa = new RegExp(
     `^antigravity/${ideVersion} [^ ]+/[^ ]+ google-api-nodejs-client/10\\.3\\.0$`
   );

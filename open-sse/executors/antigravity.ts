@@ -779,14 +779,11 @@ export class AntigravityExecutor extends BaseExecutor {
 
   buildHeaders(credentials: AntigravityCredentials, _stream = true): Record<string, string> {
     const clientProfile = getAntigravityClientProfile(credentials);
+    // Both official clients are the same Go binary (the IDE runs it in hub mode): it requests
+    // SSE through `?alt=sse` alone and sends no Accept header.
     const raw: Record<string, string> = {
       ...getAntigravityContentHeaders(clientProfile, credentials.accessToken),
     };
-    // The native Go CLI requests SSE through `?alt=sse` alone and sends no Accept header;
-    // only the IDE/Electron profile advertises `text/event-stream`.
-    if (clientProfile !== "cli") {
-      raw.Accept = "text/event-stream";
-    }
     // Scrub proxy/fingerprint headers that reveal non-native traffic
     return scrubProxyAndFingerprintHeaders(raw);
   }
