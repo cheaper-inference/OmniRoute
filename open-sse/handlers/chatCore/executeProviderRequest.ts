@@ -212,7 +212,8 @@ export type ExecuteProviderRequestDeps = {
  */
 export function makeResponseKeyHealthRecorder(
   record: ExecuteProviderRequestDeps["recordKeyHealthStatus"],
-  requestSeq: number
+  requestSeq: number,
+  retryAfterHeaderMaxMs?: number
 ) {
   return (
     response: Response,
@@ -230,7 +231,9 @@ export function makeResponseKeyHealthRecorder(
           transport,
           failureDetail,
           response.status === HTTP_STATUS.RATE_LIMITED
-            ? parseRetryAfterMs(response.headers.get("retry-after"))
+            ? retryAfterHeaderMaxMs === undefined
+              ? parseRetryAfterMs(response.headers.get("retry-after"))
+              : readCappedUpstreamRetryAfterMs(response.headers, retryAfterHeaderMaxMs, Date.now())
             : null,
           requestSeq
         ),
@@ -346,35 +349,10 @@ export async function executeProviderRequest(
     onUpstreamFirstOutput,
   } = deps;
   const body = rawBody;
-  const execute = async () => {
   // The combo marked this attempt: it resumes a cut at its next target, so the same-target
   // continuation after commitment stays out of the way (a pre-content retry is unaffected).
   // The replacement dispatch of a resumed stream is one budgeted request: no same-target reopen.
   const comboDispatch = readComboDispatchFlags(body);
-  const recordResponseKeyHealth = (
-    response: Response,
-    creds: Record<string, unknown>,
-    transport?: string,
-    failureDetail = ""
-  ) => {
-    if (!isCodexResponseCurrent(response, response.ok)) return;
-    runWithCodexResponseFence(
-      response,
-      () =>
-        recordKeyHealthStatus(
-          response.status,
-          creds,
-          transport,
-          failureDetail,
-          response.status === HTTP_STATUS.RATE_LIMITED
-            ? retryAfterHeaderMaxMs === undefined
-              ? parseRetryAfterMs(response.headers.get("retry-after"))
-              : readCappedUpstreamRetryAfterMs(response.headers, retryAfterHeaderMaxMs, Date.now())
-            : null
-        ),
-      response.ok
-    );
-  };
   // `firstOutput` hears this execution's first output: the caller's own hook, or the fan-out of
   // a shared (deduplicated) execution.
   const execute = async (firstOutput: (() => void) | null = onUpstreamFirstOutput ?? null) => {
@@ -555,7 +533,8 @@ export async function executeProviderRequest(
                       // Captured immediately before dispatch, after the concurrency gates.
                       recordResponseKeyHealth = makeResponseKeyHealthRecorder(
                         recordKeyHealthStatus,
-                        nextRequestSeq()
+                        nextRequestSeq(),
+                        retryAfterHeaderMaxMs
                       );
                       return executor.execute({
                         model: modelToCall,
@@ -857,7 +836,8 @@ export async function executeProviderRequest(
                           noteUpstreamDispatch();
                           recordRedispatchKeyHealth = makeResponseKeyHealthRecorder(
                             recordKeyHealthStatus,
-                            nextRequestSeq()
+                            nextRequestSeq(),
+                            retryAfterHeaderMaxMs
                           );
                           return executor.execute({
                             model: modelToCall,
@@ -1099,6 +1079,4 @@ export async function executeProviderRequest(
   }
 
   return execute();
-  return execute();
-  };
 }

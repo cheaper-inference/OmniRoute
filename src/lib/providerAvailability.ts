@@ -49,7 +49,7 @@ function normalize(value: string | null | undefined): string {
 }
 
 export function isTerminalConnectionStatus(connection: { testStatus?: string | null }): boolean {
-  return TERMINAL_STATUSES.has(normalize(connection.testStatus));
+  return TERMINAL_TEST_STATUSES.has(normalize(connection.testStatus));
 }
 
 /** Parse an ISO-8601 string or an epoch-ms numeric string to epoch ms, else null. */

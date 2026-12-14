@@ -2,7 +2,6 @@ import {
   MODEL_UNAVAILABLE_SELECTION,
   type CredentialSelectionOptions,
 } from "./credentialSelectionOptions";
-import { isParkedTestStatus } from "@/shared/utils/parkedStatus";
 import { mayWriteCodexConnection } from "@/lib/db/codexConnectionFences";
 import { isMediaServiceEnabled, type ConnectionMediaKind } from "@/shared/constants/serviceKinds";
 export type { CredentialSelectionOptions } from "./credentialSelectionOptions";
@@ -314,9 +313,6 @@ interface QuotaCacheView {
 }
 function normalizeStatus(value: string | null): string {
   return (value || "").trim().toLowerCase();
-}
-function isTerminalConnectionStatus(connection: ProviderConnectionView): boolean {
-  return isParkedTestStatus(connection.testStatus);
 }
 
 // OpenRouter's paid balance and catalogued free-access models are billed
