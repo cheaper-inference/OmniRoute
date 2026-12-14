@@ -73,12 +73,14 @@ const RELAY_RETRY_OPTIONS = {
 } as const;
 
 const defaultRelay = {
+  streamCancellation: false,
   pooled: RELAY_POOL_AGENT,
   retry: new Agent(RELAY_RETRY_OPTIONS),
 };
 // Keep both sides of a quiet stream open past Undici's five-minute idle timeout.
 const vercelTimeouts = { headersTimeout: VERCEL_RELAY_MAX_MS, bodyTimeout: VERCEL_RELAY_MAX_MS };
 const longRelay = {
+  streamCancellation: true,
   pooled: new Agent({ ...RELAY_POOL_AGENT_OPTIONS, ...vercelTimeouts }),
   retry: new Agent({ ...RELAY_RETRY_OPTIONS, ...vercelTimeouts }),
 };

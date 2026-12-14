@@ -75,8 +75,9 @@ async function handler(req) {
   });
   const responseHeaders = new Headers(upstream.headers);
   for (const name of ["connection", "keep-alive", "transfer-encoding"]) responseHeaders.delete(name);
-  // Fetch decodes these encodings before exposing the stream.
-  if (upstream.body && /^(gzip|deflate|br|zstd)$/i.test(responseHeaders.get("content-encoding") || "")) {
+  // Undici decodes the entire chain only if every coding is supported.
+  const codings = responseHeaders.get("content-encoding")?.split(",");
+  if (upstream.body && codings?.every((coding) => /^(x-gzip|gzip|deflate|br|zstd)$/i.test(coding.trim()))) {
     responseHeaders.delete("content-encoding");
     responseHeaders.delete("content-length");
   }

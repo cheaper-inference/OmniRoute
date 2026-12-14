@@ -76,4 +76,11 @@ describe("buildRelayFunction — generated Vercel worker has no string-concat SS
       "the Vercel worker must fetch the SSRF-validated resolved url"
     );
   });
+
+  it("ships the Node Web handler and keeps the Edge runtime disabled", () => {
+    const worker = __buildRelayFunctionForTest("deadbeefcafe");
+    assert.ok(worker.includes("export default { fetch: handler }"));
+    assert.ok(worker.includes('from "undici"'));
+    assert.ok(!worker.includes('runtime: "edge"'));
+  });
 });

@@ -158,3 +158,23 @@ test("only Vercel generation gets a longer response-start window, subject to ope
   assert.equal(relayTransport("vercel", "post", headers, 12_000).timeoutMs, 12_000);
   assert.equal(relayTransport("vercel", "POST", headers, 999_000).timeoutMs, 800_000);
 });
+
+test("the Node handler clears decoded size and encoding only for supported coding chains", async () => {
+  for (const coding of ["x-gzip", "gzip, br", "BR, Deflate", "zstd", "gzip, custom", "identity"]) {
+    const decoded = !coding.includes("custom") && coding !== "identity";
+    const response = await loadRelay(
+      async () =>
+        new Response("body", {
+          headers: {
+            "content-encoding": coding,
+            "content-length": "4",
+            "content-type": "text/plain",
+          },
+        })
+    )(relayRequest());
+    assert.equal(response.headers.get("content-encoding"), decoded ? null : coding);
+    assert.equal(response.headers.get("content-length"), decoded ? null : "4");
+    assert.equal(response.headers.get("content-type"), "text/plain");
+    assert.equal(await response.text(), "body");
+  }
+});

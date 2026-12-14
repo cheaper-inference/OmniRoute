@@ -160,9 +160,14 @@ async function sendRelay(
     signal?.throwIfAborted();
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), transport.timeoutMs);
-    // Only the response-start timer ends at headers. The caller can still
-    // cancel the upstream body after a stream has started.
-    const attemptSignal = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
+    // Model streams keep the caller signal after headers. Short requests
+    // (including Kimi profile probes) own their body deadline and cancellation.
+    const onAbort = () => controller.abort(signal?.reason);
+    const attemptSignal =
+      transport.streamCancellation && signal
+        ? AbortSignal.any([signal, controller.signal])
+        : controller.signal;
+    if (!transport.streamCancellation) signal?.addEventListener("abort", onAbort, { once: true });
     try {
       return await send(request.url, {
         ...options,
@@ -185,6 +190,7 @@ async function sendRelay(
       lastError = error;
     } finally {
       clearTimeout(timer);
+      if (!transport.streamCancellation) signal?.removeEventListener("abort", onAbort);
     }
     await waitForRetry(RETRY_BACKOFF_MS, signal);
   }
