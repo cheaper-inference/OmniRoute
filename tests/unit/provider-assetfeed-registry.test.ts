@@ -100,3 +100,32 @@ test("handleRerank posts a Cohere-style body to AssetFeed and returns its result
     globalThis.fetch = realFetch;
   }
 });
+
+for (const [status, upstream, expected] of [
+  [401, { error: { message: "Invalid API key" } }, "Invalid API key"],
+  [400, { message: "documents must not be empty" }, "documents must not be empty"],
+  [400, "not json", "Provider returned HTTP 400"],
+] as const) {
+  test(`handleRerank returns AssetFeed's HTTP ${status} as an error response (${expected})`, async () => {
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async () =>
+      new Response(typeof upstream === "string" ? upstream : JSON.stringify(upstream), {
+        status,
+        headers: { "Content-Type": "application/json" },
+      })) as typeof fetch;
+    try {
+      const res = await handleRerank({
+        model: "assetfeed/assetfeed-rerank-v1",
+        query: "q",
+        documents: ["a", "b"],
+        credentials: { apiKey: "af-bad-key" },
+      });
+      assert.equal(res.status, status);
+      const body = await res.json();
+      assert.equal(body.error.message, expected);
+      assert.equal(body.results, undefined);
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
+}
