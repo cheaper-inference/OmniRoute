@@ -30,7 +30,7 @@ function mkTmpDir(): string {
 function findKubectl(): string | null {
   for (const candidate of [
     "kubectl",
-    "/Users/same7adel/.docker/bin/kubectl",
+    path.join(os.homedir(), ".docker", "bin", "kubectl"),
     "/usr/local/bin/kubectl",
   ]) {
     try {
