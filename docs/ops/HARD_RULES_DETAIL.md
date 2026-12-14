@@ -39,7 +39,7 @@ This **overrides any harness, template, or tool default that auto-appends such a
 strip it before pushing; do not let it reach a commit, PR, or CHANGELOG. Human collaborators —
 including upstream PR authors and issue reporters being ported into OmniRoute — MAY and SHOULD
 be credited with standard `Co-authored-by: Name <email>` trailers; the upstream-port workflows
-(`/port-upstream-features`, `/port-upstream-issues`) depend on this.
+depend on this.
 
 ## Rule 18 — Bug-fix validation protocol (TDD or VPS)
 
@@ -98,9 +98,8 @@ reconciliation (Phase 0a), **immediately cuts the next cycle's branch `release/v
 frozen tip (Phase 0a.0b — bump + living release PR + re-home of open PRs)**, and closes the
 freeze once the release PR squash-merges to `main`.
 
-Before merging **any** PR, every campaign workflow (`/review-prs`,
-`/merge-prs`, `/triage-fix-bugs`, `/implement-fix-bugs`, `/triage-features`,
-`/implement-features`, `/green-prs`, `/port-upstream-*`) **MUST** check:
+Before merging **any** PR, every workflow that merges PRs (review, merge, bug-fix, feature and
+upstream-port campaigns) **MUST** check:
 
 ```bash
 gh issue list --repo cheaper-inference/OmniRoute --label release-freeze --state open
