@@ -25,7 +25,7 @@
         "labeledAt": "2026-12-14T11:57:45Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-14T12:15:13.865Z",
     "attempts": 0,
     "bisect": null,
@@ -45,7 +45,8 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-14T11:55:27Z"
       }
-    ]
+    ],
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -132,33 +133,6 @@
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-11T15:01:48.823Z",
-      "type": "root-hint",
-      "batchId": "b241",
-      "prs": [
-        22658,
-        22660,
-        22474,
-        22452,
-        22601,
-        22604,
-        22646,
-        22651
-      ],
-      "named": [
-        22474
-      ],
-      "checks": [
-        "Candidate Pre-flight (static)",
-        "Lint"
-      ],
-      "paths": [
-        "docs/diagrams/provider-numbers.svg"
-      ],
-      "detail": "shadow, order unchanged: #22474 named by Candidate Pre-flight (static),Lint",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48808614910"
-    },
     {
       "at": "2026-12-11T15:01:48.823Z",
       "type": "bisect-split",
@@ -2778,9 +2752,20 @@
       ],
       "sha": "1c3872f8bbe940259e354dd7f16858e6f1f1d708",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49284545591"
+    },
+    {
+      "at": "2026-12-14T12:38:00.049Z",
+      "type": "checks-green",
+      "batchId": "b326",
+      "prs": [
+        22868,
+        22867
+      ],
+      "sha": "e78369b51c62d2012dd5c6fdb946ad1da474b9c4",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49287902383"
     }
   ],
-  "updatedAt": "2026-12-14T12:19:52.696Z",
+  "updatedAt": "2026-12-14T12:38:18.513Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2791,5 +2776,9 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-14T12:19:47.256Z"
+  "lastFullReadAt": "2026-12-14T12:19:47.256Z",
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-14T12:38:18.513Z"
+  }
 }
