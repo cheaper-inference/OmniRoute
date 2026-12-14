@@ -22,6 +22,9 @@ import {
   normalizeAnthropicHeaderVariants,
   stripClaudeCodeIdentityHeaders,
   maybeAppendSkillsBeta,
+  maybeAppendInlineToolDefinitionBeta,
+  appendOfficialEndpointClientBetas,
+  isOfficialAnthropicMessagesUrl,
   syncSkillsBeta,
 } from "../config/anthropicHeaders.ts";
 import { applyContextEditingToBody } from "../config/contextEditing.ts";
@@ -1614,6 +1617,16 @@ export class BaseExecutor {
         const wireIsLiveJson =
           !shouldFingerprint && !(usesClaudeCodeProtocol || this.provider === "claude");
         let serializedBody = wireIsLiveJson ? transformedBody : parseSerializedBody(bodyString);
+        // The actual wire body and endpoint determine the required beta, not
+        // the provider label. Do this after merging operator-configured headers.
+        // The client's official-only betas (#22116) follow the same endpoint test.
+        if (isOfficialAnthropicMessagesUrl(url)) {
+          maybeAppendInlineToolDefinitionBeta(finalHeaders, serializedBody);
+          appendOfficialEndpointClientBetas(
+            finalHeaders,
+            clientHeaders?.["anthropic-beta"] ?? clientHeaders?.["Anthropic-Beta"]
+          );
+        }
         // #4307 — Preserve the non-enumerable tool-name cloak/remap reverse map
         // (`_toolNameMap`, set on the live `transformedBody` by
         // remapToolNamesInRequest / cloakThirdPartyToolNames) that the JSON

@@ -257,8 +257,13 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // Plan 05 W20c reserves the ScaleDown ID as its alias (542 → 543).
   // W15 (C2) adds six API-key providers (543 → 549).
   // Radar v2 plan 09 W05 adds six API-key providers (549 → 555).
-  // IteraCompute reserves its id "iteracompute" and alias "ic" (+2: 555 -> 557).
-  assert.equal(RESERVED_PREFIX_COUNT, 557);
+  // Radar v2 plan 09 W03 and W04 add four API-key providers (555 → 559).
+  // Plan 05 W20 adds five providers whose aliases match their IDs (559 → 564).
+  // IteraCompute reserves its id "iteracompute" and alias "ic" (+2: 564 -> 566).
+  assert.equal(RESERVED_PREFIX_COUNT, 566);
+  for (const id of ["getnadir", "vispark-in", "zerogpu", "darkbloom", "clfaigateway"]) {
+    assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
+  }
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("scaledown"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("iteracompute"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ic"), true);
