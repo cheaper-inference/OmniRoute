@@ -3129,6 +3129,29 @@
       "stream": "https://api.eurouter.ai/v1/chat/completions"
     }
   },
+  "experiential-labs": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.experientiallabs.ai/v1/chat/completions",
+      "stream": "https://api.experientiallabs.ai/v1/chat/completions"
+    }
+  },
   "factory": {
     "format": "openai",
     "headers": {
@@ -3977,6 +4000,29 @@
     "url": {
       "nonStream": "https://api.gmi-serving.com/v1/chat/completions",
       "stream": "https://api.gmi-serving.com/v1/chat/completions"
+    }
+  },
+  "gonka-broker": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://proxy.gonkabroker.com/v1/chat/completions",
+      "stream": "https://proxy.gonkabroker.com/v1/chat/completions"
     }
   },
   "gonkarouter": {
@@ -5617,6 +5663,29 @@
       "stream": "https://api.meldport.com/v1/chat/completions"
     }
   },
+  "merkium": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://chat.merkium.nl/api/v1/chat/completions",
+      "stream": "https://chat.merkium.nl/api/v1/chat/completions"
+    }
+  },
   "meta-llama": {
     "format": "openai",
     "headers": {
@@ -5847,6 +5916,29 @@
       "stream": "https://api.mnnai.ru/v1/chat/completions"
     }
   },
+  "moark": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.moark.com/v1/chat/completions",
+      "stream": "https://api.moark.com/v1/chat/completions"
+    }
+  },
   "modal": {
     "format": "openai",
     "headers": {
@@ -5983,6 +6075,29 @@
     "url": {
       "nonStream": "https://api.morphllm.com/v1/chat/completions",
       "stream": "https://api.morphllm.com/v1/chat/completions"
+    }
+  },
+  "munito": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.munito.ai/inference/v1/chat/completions",
+      "stream": "https://api.munito.ai/inference/v1/chat/completions"
     }
   },
   "muse-code": {
