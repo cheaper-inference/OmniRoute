@@ -3,13 +3,27 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b315",
+    "batchId": "b316",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b315-b067e5f89387",
-    "candidateSha": "b067e5f893874ab8818ae57681cf574d0e12f625",
-    "baseSha": "07c070231e2c6dd7229b9a2a55bbb17ee395755e",
-    "treeSha": "8645b2ab7d9055bd8141f82fb86b08b6c33a44d8",
+    "candidateRef": "omni-queue/release-v3.8.56/b316-2ac6566fa3ed",
+    "candidateSha": "2ac6566fa3eda37f432a200ec87f129b33cd1f32",
+    "baseSha": "b067e5f893874ab8818ae57681cf574d0e12f625",
+    "treeSha": "39d3bb27653dc06368a3c9f45963f61f8e206688",
     "prs": [
+      {
+        "n": 22162,
+        "head": "fb55dcc204bf983391202ced6f0959fd62fb4859",
+        "title": "fix(executors): fail SYNTX replies that end before their final frame",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-14T03:12:51Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-14T03:14:03.475Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "07c070231e2c6dd7229b9a2a55bbb17ee395755e",
+    "chainPrs": [
       {
         "n": 21131,
         "head": "de53f11ecdb6ecc19b0fa5ac831145b9d41b1341",
@@ -31,14 +45,16 @@
         "author": "rafacpti23",
         "labeledAt": "2026-12-14T02:56:58Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-14T03:05:50.562Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "b067e5f893874ab8818ae57681cf574d0e12f625",
+      "ref": "omni-queue/release-v3.8.56/b315-b067e5f89387",
+      "status": "green",
+      "startedAt": "2026-12-14T03:05:50.562Z",
+      "signatures": []
+    },
     {
       "baseSha": "07c070231e2c6dd7229b9a2a55bbb17ee395755e",
       "ref": "omni-queue/release-v3.8.56/b314-07c070231e2c",
@@ -101,81 +117,21 @@
       "status": "green",
       "startedAt": "2026-12-13T21:10:15.993Z",
       "signatures": []
-    },
-    {
-      "baseSha": "a81becaaddde374d56e5a65bbd4383c30a57a8d3",
-      "ref": "omni-queue/release-v3.8.56/b303-a81becaaddde",
-      "status": "green",
-      "startedAt": "2026-12-13T20:15:35.017Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 316,
-    "ciRuns": 193,
-    "landedPrs": 348,
-    "landedBatches": 175,
+    "batchSeq": 317,
+    "ciRuns": 194,
+    "landedPrs": 351,
+    "landedBatches": 176,
     "redBatches": 21,
     "bisections": 4,
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-10T22:12:36.911Z",
-      "type": "batch-started",
-      "batchId": "b149",
-      "prs": [
-        22543,
-        22544,
-        22635,
-        22636,
-        22637
-      ],
-      "sha": "e7ce92ea8b53a316b8249c9811075757b22ef6ed",
-      "detail": "5 PR(s) on 7348f0fa27ef; window 9; excluded #22625 head-moved",
-      "labeledAt": {
-        "22543": "2026-12-10T22:11:28Z",
-        "22544": "2026-12-10T22:11:34Z",
-        "22635": "2026-12-10T22:11:41Z",
-        "22636": "2026-12-10T22:11:47Z",
-        "22637": "2026-12-10T22:11:52Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48659693481"
-    },
-    {
-      "at": "2026-12-10T22:33:47.514Z",
-      "type": "checks-green",
-      "batchId": "b149",
-      "prs": [
-        22543,
-        22544,
-        22635,
-        22636,
-        22637
-      ],
-      "sha": "e7ce92ea8b53a316b8249c9811075757b22ef6ed",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48663518352"
-    },
-    {
-      "at": "2026-12-10T22:34:12.329Z",
-      "type": "land-blessed",
-      "batchId": "b149",
-      "prs": [
-        22543,
-        22544,
-        22635,
-        22636,
-        22637
-      ],
-      "sha": "e7ce92ea8b53a316b8249c9811075757b22ef6ed",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48663518352"
-    },
     {
       "at": "2026-12-10T22:34:17.381Z",
       "type": "landed",
@@ -2876,9 +2832,50 @@
       ],
       "sha": "b067e5f893874ab8818ae57681cf574d0e12f625",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49205363391"
+    },
+    {
+      "at": "2026-12-14T03:27:23.680Z",
+      "type": "land-blessed",
+      "batchId": "b315",
+      "prs": [
+        21131,
+        22009,
+        20390
+      ],
+      "sha": "b067e5f893874ab8818ae57681cf574d0e12f625",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49205363391"
+    },
+    {
+      "at": "2026-12-14T03:27:27.793Z",
+      "type": "landed",
+      "batchId": "b315",
+      "prs": [
+        21131,
+        22009,
+        20390
+      ],
+      "sha": "b067e5f893874ab8818ae57681cf574d0e12f625",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49205363391"
+    },
+    {
+      "at": "2026-12-14T03:28:16.035Z",
+      "type": "batch-started",
+      "batchId": "b317",
+      "prs": [
+        22831
+      ],
+      "sha": "053b89ede69e20872940878646ad194e27b890fd",
+      "detail": "1 PR(s) on 2ac6566fa3ed; window 8; stacked on b316, compared with 07c070231e2c",
+      "labeledAt": {
+        "22831": "2026-12-14T03:23:28Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49205363391"
     }
   ],
-  "updatedAt": "2026-12-14T03:27:21.467Z",
+  "updatedAt": "2026-12-14T03:28:17.444Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2889,22 +2886,22 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-14T03:13:38.519Z",
+  "lastFullReadAt": "2026-12-14T03:27:42.131Z",
   "stack": [
     {
-      "batchId": "b316",
-      "candidateRef": "omni-queue/release-v3.8.56/b316-2ac6566fa3ed",
-      "candidateSha": "2ac6566fa3eda37f432a200ec87f129b33cd1f32",
-      "baseSha": "b067e5f893874ab8818ae57681cf574d0e12f625",
+      "batchId": "b317",
+      "candidateRef": "omni-queue/release-v3.8.56/b317-053b89ede69e",
+      "candidateSha": "053b89ede69e20872940878646ad194e27b890fd",
+      "baseSha": "2ac6566fa3eda37f432a200ec87f129b33cd1f32",
       "compareSha": "07c070231e2c6dd7229b9a2a55bbb17ee395755e",
-      "treeSha": "39d3bb27653dc06368a3c9f45963f61f8e206688",
+      "treeSha": "0bfedf8f70da8a4c1d8e2e23edac21322dbb5ca5",
       "prs": [
         {
-          "n": 22162,
-          "head": "fb55dcc204bf983391202ced6f0959fd62fb4859",
-          "title": "fix(executors): fail SYNTX replies that end before their final frame",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-14T03:12:51Z"
+          "n": 22831,
+          "head": "6da29da3a01deb7fcefa77955484254990031ca3",
+          "title": "chore(docs): refresh derived numbers on release/v3.8.56",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-14T03:23:28Z"
         }
       ],
       "chainPrs": [
@@ -2928,14 +2925,17 @@
           "title": "Add video link and thumbnail to README",
           "author": "rafacpti23",
           "labeledAt": "2026-12-14T02:56:58Z"
+        },
+        {
+          "n": 22162,
+          "head": "fb55dcc204bf983391202ced6f0959fd62fb4859",
+          "title": "fix(executors): fail SYNTX replies that end before their final frame",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-14T03:12:51Z"
         }
       ],
-      "startedAt": "2026-12-14T03:14:03.475Z",
+      "startedAt": "2026-12-14T03:28:11.892Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-14T03:27:21.467Z"
-  }
+  ]
 }
