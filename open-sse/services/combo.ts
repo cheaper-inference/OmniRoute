@@ -1294,7 +1294,7 @@ async function handleComboChatInner({
     targetResolution.quotaShareRelease?.();
     return errorResponseWithComboDiagnostics(
       404,
-      "Combo has no executable targets",
+      "This model has no executable targets",
       {
         poolSize: 0,
         attempted: 0,

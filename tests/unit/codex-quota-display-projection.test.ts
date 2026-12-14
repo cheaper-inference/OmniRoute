@@ -169,6 +169,34 @@ test("equal-age reads cannot repeatedly claim to be newer observations", () => {
   );
 });
 
+test("projection keeps the direct OAuth read time separate from newer inference windows", () => {
+  const state = {
+    codexQuotaStateByScope: { codex: { observedAt: newer, usage5h: 50, limit5h: 100 } },
+  };
+  const cache = {
+    quotas: { session: { remainingPercentage: 30 } },
+    fetchedAt: older,
+    plan: null,
+    message: null,
+  };
+  for (const source of ["manual", "scheduled"]) {
+    const projected = projectCodexQuotaDisplay({ ...cache, source }, state)!;
+    assert.equal(projected.source, "upstream-response");
+    assert.equal(projected.fetchedAt, newer);
+    assert.equal(projected.oauthUsageFetchedAt, older);
+    const later = projectCodexQuotaDisplay(projected, {
+      codexQuotaStateByScope: { codex: { observedAt: newest, usage5h: 70, limit5h: 100 } },
+    })!;
+    assert.equal(later.fetchedAt, newest);
+    assert.equal(later.oauthUsageFetchedAt, older);
+  }
+  assert.equal(projectCodexQuotaDisplay(null, state)!.oauthUsageFetchedAt, undefined);
+  const failed = { ...cache, source: "manual", quotas: null, message: "Usage unavailable" };
+  assert.equal(projectCodexQuotaDisplay(failed, state)!.oauthUsageFetchedAt, undefined);
+  const appServer = { ...cache, source: "manual", resetCreditRedemptionAvailable: false };
+  assert.equal(projectCodexQuotaDisplay(appServer, state)!.oauthUsageFetchedAt, undefined);
+});
+
 test("a late snapshot is rejected before it can erase a scoped quota state", () => {
   assert.equal(mergeCodexQuotaObservation({ observedAt: newer }, { observedAt: older }), null);
 });
