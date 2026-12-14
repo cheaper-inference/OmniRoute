@@ -16,7 +16,7 @@ const childProcess = require("node:child_process");
 const modulePath = path.join(process.cwd(), "src/shared/services/cliRuntime.ts");
 
 const originalSpawn = childProcess.spawn;
-const originalExecFileSync = childProcess.execFileSync;
+const originalExecFile = childProcess.execFile;
 const originalEnv = { ...process.env };
 
 async function importFresh(label: string) {
@@ -32,7 +32,7 @@ function restoreEnv() {
 
 after(() => {
   childProcess.spawn = originalSpawn;
-  childProcess.execFileSync = originalExecFileSync;
+  childProcess.execFile = originalExecFile;
   syncBuiltinESMExports();
   restoreEnv();
 });
@@ -54,7 +54,9 @@ describe("#12563 — npm .cmd shim is runnable via known paths", () => {
     delete process.env.CLI_CLAUDE_BIN;
     delete process.env.CLI_EXTRA_PATHS;
 
-    childProcess.execFileSync = () => {
+    let npmCalls = 0;
+    childProcess.execFile = () => {
+      npmCalls += 1;
       throw new Error("npm should not be consulted when npm_config_prefix is set");
     };
     syncBuiltinESMExports();
@@ -68,6 +70,7 @@ describe("#12563 — npm .cmd shim is runnable via known paths", () => {
       assert.equal(status.reason, null);
       assert.equal(status.commandPath, cmdPath);
       assert.notEqual(status.reason, "settings_found_binary_unresolved");
+      assert.equal(npmCalls, 0);
     } finally {
       fs.rmSync(prefixDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     }

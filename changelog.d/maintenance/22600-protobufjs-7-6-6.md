@@ -1,0 +1,1 @@
+- **chore(deps):** the `protobufjs` override moves to `^7.6.6` (lockfile 7.6.6), which bounds the recursion in `Any.fromObject` and stops binary decoding at field and message boundaries

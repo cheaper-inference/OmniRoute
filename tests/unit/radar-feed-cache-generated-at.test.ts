@@ -137,6 +137,7 @@ test("getRadarCatalog reports the build date alongside the fetch date", () => {
 });
 
 test("GET /api/radar/status reports the build date as its own field", async () => {
+  radarDb.setRadarOptIn(true);
   seed();
   const { GET } = await import("../../src/app/api/radar/status/route.ts");
 
@@ -159,6 +160,7 @@ test("GET /api/radar/status reports the build date as its own field", async () =
 });
 
 test("status omits the build date for the caches that never store one", async () => {
+  radarDb.setRadarOptIn(true);
   seed();
   // Both must be present in the response, otherwise the assertion below would
   // pass on an `{ available: false }` stub that carries no field either.

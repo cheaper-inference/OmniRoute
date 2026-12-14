@@ -13,7 +13,8 @@
     "cancelled": "Ləğv edildi.",
     "jsonOpt": "JSON formatında çıxış",
     "yesOpt": "Təsdiq sorğusunu keç",
-    "positiveIntegerRequired": "Limit müsbət tam ədəd olmalıdır."
+    "positiveIntegerRequired": "Limit müsbət tam ədəd olmalıdır.",
+    "starHint": "★ OmniRoute pulsuzdur. Əgər kömək etdisə, ulduz başqalarına onu tapmağa kömək edir: {url}"
   },
   "setup": {
     "title": "OmniRoute Quraşdırılması",
@@ -184,6 +185,18 @@
       "description": "Provayder kvotasının istifadəsini göstər",
       "provider": "Provayder ID-sinə görə filtrlə",
       "check": "Yeni sorğu üçün kvotanın mövcud olub-olmadığını göstər"
+    },
+    "agy": {
+      "description": "Yerli olaraq daxil olmuş Antigravity CLI hesabı üçün kvotanı göstərin",
+      "json": "Doğma kvota cavabını JSON olaraq yazın",
+      "error": {
+        "output": "Antigravity istifadəsi mətn və JSON dəstəkləyir. JSON üçün --output json istifadə edin.",
+        "timeout_value": "Qravitasiya əleyhinə istifadə millisaniyələrdə müsbət --timeout tələb edir.",
+        "not_found": "Antigravity CLI (agy) PATH-də tapılmadı. https://antigravity.google/docs/cli/tutorial-də quraşdırın",
+        "timeout": "Qravitasiyaya qarşı kvota axtarışı vaxtı bitdi.",
+        "execution": "İstifadəsi mümkün olmadı. {message}",
+        "signal": "agy istifadə {signal} tərəfindən kəsildi."
+      }
     },
     "logs": {
       "description": "Sorğu çağırışlarının jurnallarını göstər",
@@ -940,7 +953,31 @@
   "radar": {
     "description": "Lokal Radar kataloq lentlərini yoxla və sinxronlaşdır",
     "status": "Lokal Radar parametrlərini və lent keşinin vəziyyətini göstər",
-    "sync": "Kataloqu, yönləndirmələri, təklifləri və Intel-i lokal server vasitəsilə sinxronlaşdır"
+    "sync": "Kataloqu, yönləndirmələri, təklifləri və Intel-i lokal server vasitəsilə sinxronlaşdır",
+    "star": {
+      "description": "GitHub ilə kilidini açın",
+      "statusOption": "Yerli Radar ulduzunun statusunu göstərin",
+      "forgetOption": "Saxlanmış Radar ulduz icazəsini silin",
+      "recheckOption": "Saxlanmış GitHub girişindən istifadə edərək ulduzu yoxlayın",
+      "jsonOption": "Nəticəni JSON olaraq çap edin",
+      "prompt": "GitHub ilə kilidini açın. {verificationUri}-də {userCode} daxil edin.",
+      "unlocked": "@{login} kimi kiliddən çıxarılıb. Ulduz üçün təşəkkür edirəm.",
+      "unlockedStatus": "Radarın kilidi açılıb.",
+      "locked": "Radar kilidlənib. Kilidini açmaq üçün omniroute radar ulduzunu işə salın.",
+      "announced": "Radar üçün {enforceAfter} dən GitHub ulduzu tələb olunacaq.",
+      "notRequired": "Hazırda radara GitHub ulduzu tələb olunmur.",
+      "forgotten": "Radar ulduzunun icazəsi silindi.",
+      "not_starred": "Ulduzu hələ tapa bilmədik. Repozitoriyaya ulduz qoyun, sonra yenidən yoxlayın.",
+      "recheckHint": "https://github.com/cheaper-inference/OmniRoute, baş çəkin, sonra omniroute radar star --recheck işə salın.",
+      "expired": "GitHub icazə müddəti bitdi. Komandanı yenidən işə salın.",
+      "denied": "GitHub icazəsi rədd edildi.",
+      "tryLater": "Radar ulduzunun yoxlanılması müvəqqəti olaraq əlçatan deyil. Daha sonra yenidən cəhd edin.",
+      "tokenInvalid": "Bütün marşrut radar ulduzu ilə yenidən GitHub icazə verin.",
+      "notConfigured": "GitHub girişi yerli serverdə konfiqurasiya edilməyib.",
+      "loginRequired": "GitHub icazə vermək üçün hərtərəfli radar ulduzunu işə salın.",
+      "conflictingOptions": "--status, --forget və ya --recheck- dən yalnız birini seçin .",
+      "error": "Radar ulduzunun kilidini açmaq mümkün olmadı."
+    }
   },
   "resilience": {
     "description": "Dayanıqlılıq mexanizmlərini yoxla və idarə et",
@@ -1200,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "Hətta OmniRoute bir konteynerdə işləsə və hədəf hostdan quraşdırılmasa belə konfiqurasiyanı yazın",
+      "unknownTool": "Naməlum alət: {tool}. Dəstəklənir: {tools}.",
+      "unreadable": "{path} oxuya bilmədim : {reason}. Heç nə dəyişməyib. Faylı düzəldin və ya əl ilə redaktə edin.",
+      "failed": "Müştəri konfiqurasiyasını yeniləmək mümkün olmadı: {reason}"
+    },
     "contexts": {
       "description": "Server kontekstlərini/profillərini idarə et (əlavə et, istifadə et, siyahıla, göstər, sil, adını dəyiş, ixrac et, idxal et)"
+    },
+    "disconnect": {
+      "description": "OmniRoute işləmədən müştərini öz provayderinə yönəldin (Claude Code, Codex)",
+      "alreadyDisconnected": "{tool} OmniRoute-ə bağlı deyil. Dəyişəcək heç nə yoxdur.",
+      "done": "{tool} OmniRoute ilə əlaqəsi kəsildi. Yenilənib: {files}",
+      "noBaseline": "OmniRoute dan əvvəlki heç bir ehtiyat nüsxəsi tapılmadı, ona görə də OmniRoute parametrləri bərpa etmək əvəzinə silindi.",
+      "direct": "{tool} indi birbaşa öz giriş və ya provayder açarınızdan istifadə edir. Onun sorğuları OmniRoute-nin büdcələrini, əsas siyasətlərini və sorğu qeydlərini keçir və provayder hesabınıza hesablanır.",
+      "reconnectHint": "Geriyə keçmək üçün işə salın: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "CLI ekran dilini idarə et",
@@ -1215,6 +1266,14 @@
       "unknown": "Naməlum dil kodu: {code}. Mövcud kodları görmək üçün 'omniroute config lang list' əmrini işə salın.",
       "alreadySet": "Dil artıq {code} olaraq təyin edilib.",
       "envHint": "İpucu: mühitinizdə OMNIROUTE_LANG={code} dəyişənini də təyin edə bilərsiniz."
+    },
+    "reconnect": {
+      "description": "Müştərini qoşulduqda saxlanan parametrlərlə OmniRoute geri yönəldin ( OmniRoute dayandırılmış vəziyyətdə işləyir)",
+      "alreadyConnected": "{tool} artıq OmniRoute-ə qoşulub. Dəyişəcək heç nə yoxdur.",
+      "noSnapshot": "OmniRoute -ə qoşulmuş {tool} nın ehtiyat nüsxəsi tapılmadı. Onu yenidən tablosundan (CLI Code) və ya ilə birləşdirin: omniroute konfiqurasiya dəsti {toolId}",
+      "done": "{createdAt}-də saxlanmış parametrlərlə {tool} OmniRoute -ə yenidən qoşuldu. Yenilənib: {files}",
+      "missingKey": "{tool} üçün yadda saxlanmış OmniRoute açarı tapılmadı. İstifadə etməzdən əvvəl OPENAI_API_KEY OmniRoute API açarınıza təyin edin.",
+      "startHint": "Müştəridən istifadə etməzdən əvvəl OmniRoute başlayın: onun sorğuları şlüz əlçatan olana qədər uğursuz olur."
     }
   },
   "completion": {
@@ -1262,7 +1321,15 @@
     "repair": "İcra mühiti qovluğundakı yerli asılılıqları yenidən quraşdırın",
     "repair_force": "Etibarlı olsa belə, məcburi şəkildə yenidən quraşdırın",
     "clean": "İcra mühiti qovluğunu silin (disk sahəsini boşaldır)",
-    "clean_yes": "Təsdiqi ötürün"
+    "clean_yes": "Təsdiqi ötürün",
+    "agy": {
+      "description": "Quraşdırılmış Antigravity CLI rəsmi yeniləyicidən istifadə edərək yeniləyin",
+      "error": {
+        "not_found": "Antigravity CLI (agy) PATH-də tapılmadı. Əvvəlcə onu quraşdırın: https://antigravity.google/docs/cli/tutorial",
+        "execution": "Agy yeniləməsini işə salmaq mümkün olmadı: {message}",
+        "signal": "agy yeniləmə {signal} tərəfindən kəsildi."
+      }
+    }
   },
   "repl": {
     "description": "LLM ilə interaktiv, çoxmərhələli REPL",
@@ -1282,7 +1349,7 @@
     "scaffold": "Yeni plagin üçün başlanğıc şablonu yaradın"
   },
   "launch": {
-    "description": "OmniRoute-a yönləndirilmiş Claude Code-u işə salın (lokal və ya uzaqdan, --profile ilə)",
+    "description": "OmniRoute-a yönəldilmiş süni intellekt kodlaşdırma alətini işə salın: omniroute launch <tool> (alət adı göstərilmədikdə Claude Code)",
     "token": "Claude klientinin göndərməli olduğu token (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute {port} portunda əlçatan deyil. Onu 'omniroute serve' ilə başladın.",
     "notFound": "'claude' CLI PATH-də tapılmadı.",

@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 
 import { normalizeCodexSessionId } from "./codexClient.ts";
 import { isCrossAccountCodexTurnState, readCodexTurnStateHeader } from "./codexTurnState.ts";
+import { isSynthesizedSessionPromptCacheKey } from "../handlers/chatCore/sessionPromptCacheKey.ts";
 
 const CODEX_INSTALLATION_SALT = "omniroute-codex-installation";
 const CODEX_SESSION_SEED_PREFIX = "omniroute:codex-session-id:v1:";
@@ -476,8 +477,12 @@ export function hasCodexIdentityHeaders(
 function getClientBodySessionId(body: unknown): string | null {
   if (!body || typeof body !== "object" || Array.isArray(body)) return null;
   const record = body as Record<string, unknown>;
+  // OmniRoute's synthesized authenticated-session key is not a session the client presented.
+  const promptCacheKey = isSynthesizedSessionPromptCacheKey(record.prompt_cache_key)
+    ? null
+    : record.prompt_cache_key;
   return (
-    normalizeCodexSessionId(record.prompt_cache_key) ||
+    normalizeCodexSessionId(promptCacheKey) ||
     normalizeCodexSessionId(record.session_id) ||
     normalizeCodexSessionId(record.conversation_id) ||
     null
