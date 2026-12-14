@@ -197,7 +197,8 @@ export function extractUsageFromResponse(responseBody, provider) {
             ? "hit"
             : "miss"
           : "invalid",
-      reasoning_tokens: thoughts,
+      // Gemini omits the counter when it has none to report: keep it unreported, not zero.
+      ...(usageMetadata.thoughtsTokenCount == null ? {} : { reasoning_tokens: thoughts }),
     };
   }
 

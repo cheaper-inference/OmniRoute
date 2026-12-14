@@ -141,3 +141,50 @@ for (const stream of [false, true]) {
     });
   });
 }
+
+// Gemini leaves a counter out when it has nothing to report, so the span must leave it out too.
+for (const stream of [false, true]) {
+  for (const thoughts of [undefined, 6]) {
+    test(`${stream ? "streaming" : "non-streaming"} Gemini call with thoughtsTokenCount ${thoughts}`, async () => {
+      await h.resetStorage();
+      const connection = await h.seedConnection("gemini");
+      const body = JSON.stringify({
+        candidates: [
+          { content: { role: "model", parts: [{ text: "hi" }] }, finishReason: "STOP", index: 0 },
+        ],
+        usageMetadata: {
+          promptTokenCount: 10,
+          candidatesTokenCount: 5,
+          totalTokenCount: 15 + (thoughts ?? 0),
+          ...(thoughts === undefined ? {} : { thoughtsTokenCount: thoughts }),
+        },
+      });
+      globalThis.fetch = async () =>
+        stream
+          ? new Response(`data: ${body}\n\n`, { headers: { "Content-Type": "text/event-stream" } })
+          : new Response(body, { headers: { "Content-Type": "application/json" } });
+
+      const res = await h.handleChat(
+        h.buildRequest({
+          body: {
+            model: "gemini/gemini-2.5-flash",
+            stream,
+            messages: [{ role: "user", content: `thoughts ${crypto.randomUUID()}` }],
+          },
+        })
+      );
+      await res.text();
+      assert.equal(res.status, 200);
+
+      const event = await h.waitFor(() =>
+        recentRoutingEvents().find((candidate) => candidate.connectionId === connection.id)
+      );
+      assert.ok(event, "routing event of the Gemini call");
+      assert.equal(event.outputTokens, 5 + (thoughts ?? 0));
+      assert.equal(
+        detailAttributes(event)["gen_ai.usage.reasoning.output_tokens"],
+        thoughts === undefined ? undefined : String(thoughts)
+      );
+    });
+  }
+}
