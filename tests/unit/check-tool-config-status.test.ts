@@ -63,6 +63,28 @@ test("claude: returns 'not_configured' when ANTHROPIC_BASE_URL is absent", async
   assert.equal(result, "not_configured");
 });
 
+// #22815: DATA_DIR above is fixed across runs, so each run uses hosts of its own.
+const runId = `${process.pid}-${Date.now()}`;
+
+test("claude: returns 'other' for the user's own provider URL", async () => {
+  const configPath = await writeTempFile(
+    "settings.json",
+    JSON.stringify({ env: { ANTHROPIC_BASE_URL: `https://provider-${runId}.example` } })
+  );
+  assert.equal(await checkToolConfigStatus("claude", configPath), "other");
+});
+
+test("claude: returns 'configured' for a remote URL OmniRoute recorded writing", async () => {
+  const { recordClaudeGatewayUrl } = await import("../../src/shared/services/claudeGatewayUrls.ts");
+  const remote = `https://gateway-${runId}.example`;
+  recordClaudeGatewayUrl(remote);
+  const configPath = await writeTempFile(
+    "settings.json",
+    JSON.stringify({ env: { ANTHROPIC_BASE_URL: `${remote}/` } })
+  );
+  assert.equal(await checkToolConfigStatus("claude", configPath), "configured");
+});
+
 // ── Codex tests ───────────────────────────────────────────────────────────────
 
 test("codex: returns 'configured' when TOML has OmniRoute URL + valid auth key", async () => {
