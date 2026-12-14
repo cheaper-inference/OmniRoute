@@ -253,9 +253,8 @@ test.describe("Providers management", () => {
         firstSeenAt: "2026-11-01T00:00:00.000Z",
       })),
     }));
-    await page.route("**/api/models/new", (route) =>
-      route.fulfill({ json: { totalUnseen: 113, groups } })
-    );
+    let inbox = { totalUnseen: 113, groups };
+    await page.route("**/api/models/new", (route) => route.fulfill({ json: inbox }));
     await gotoDashboardRoute(page, "/dashboard/providers", { timeoutMs: NAVIGATION_TIMEOUT_MS });
     await expect(page.getByTestId("new-models-badge")).toHaveText("99+");
     await page.getByTestId("new-models-button").click();
@@ -275,6 +274,14 @@ test.describe("Providers management", () => {
     await expect(body.getByText("Provider 2", { exact: true })).toBeInViewport({ ratio: 1 });
     await expect(dialog.getByRole("heading", { name: "New models" })).toBeInViewport();
     await expect(dialog.getByRole("button", { name: "Mark all as read" })).toBeInViewport();
+
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    inbox = { totalUnseen: 1, groups: groups.slice(0, 1) };
+    await page.getByTestId("new-models-button").click();
+    await expect(body.getByRole("button", { name: "Mark as read", exact: true })).toHaveCount(1);
+    await expect(first).toBeInViewport({ ratio: 1 });
+    expect(await body.evaluate((element) => element.scrollHeight - element.clientHeight)).toBe(0);
   });
 
   test("adds, edits, retests, deletes, and validates provider connections through the UI", async ({

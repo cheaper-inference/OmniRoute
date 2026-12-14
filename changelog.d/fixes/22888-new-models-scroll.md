@@ -1,1 +1,0 @@
-- **fix(providers):** Scroll through all entries in **New models** without clipping provider names, model rows or read buttons ([#22888](https://github.com/cheaper-inference/OmniRoute/issues/22888)) — thanks @KiaroSama
