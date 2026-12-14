@@ -3262,7 +3262,9 @@ async function handleChatCoreInner({
           lastErrorType: "unauthorized",
           errorCode: "401",
         },
-        "production"
+        "production",
+        // A live request parked the account: its connection.auth_failed event is a request-stage one.
+        { stage: "request", status: 401, code }
       );
       log?.warn?.(
         "TOKEN",
