@@ -113,11 +113,15 @@ stopped gateway, the request fails with a connection error.
 
 > [Revert client configuration](#revert-client-configuration) first, while OmniRoute is still running.
 
-OmniRoute provides two built-in scripts for clean removal:
+A global npm install has the `omniroute uninstall` command (v3.8.56+). From a source checkout,
+the same uninstaller runs as `npm run uninstall` and `npm run uninstall:full`. It deletes the
+`omniroute` PM2 process, if there is one, and removes the global npm package.
 
 ### Keep Your Data
 
 ```bash
+omniroute uninstall
+# from a source checkout:
 npm run uninstall
 ```
 
@@ -126,8 +130,13 @@ This removes the OmniRoute application but **preserves** your database, configur
 ### Full Removal
 
 ```bash
+omniroute uninstall --full
+# from a source checkout:
 npm run uninstall:full
 ```
+
+`omniroute uninstall --full` asks before it erases the data directory. Add `--yes` to skip the
+question; without a terminal, as in a script, the command stops unless `--yes` is given.
 
 This removes the application **and permanently erases** all data:
 
@@ -139,7 +148,7 @@ This removes the application **and permanently erases** all data:
 - All other files in the data directory. The uninstaller finds it the same way the app does
   (see [Data Directories](#data-directories)).
 
-> ⚠️ **Warning:** `npm run uninstall:full` is irreversible. All your provider connections, combos, API keys, and usage history will be permanently deleted.
+> ⚠️ **Warning:** `omniroute uninstall --full` and `npm run uninstall:full` are irreversible. All your provider connections, combos, API keys, and usage history will be permanently deleted.
 
 ---
 
@@ -148,6 +157,9 @@ This removes the application **and permanently erases** all data:
 > [Revert client configuration](#revert-client-configuration) first, while OmniRoute is still running.
 
 ### NPM Global Install
+
+`omniroute uninstall --full` does both steps below and keeps the client configuration backups
+(see [Full Removal](#full-removal)). By hand:
 
 ```bash
 # Remove the global package

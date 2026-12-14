@@ -471,6 +471,19 @@ Optional: `OMNIROUTE_SMOKE_TARGETS="codex,opencode,qwen"` restricts the sweep;
 
 ---
 
+## Disconnect, reconnect or uninstall
+
+`omniroute config disconnect <tool>` takes OmniRoute out of Claude Code (`claude`) or Codex
+(`codex`). When a backup from before OmniRoute exists, it puts back the values those settings
+had there. `omniroute config reconnect <tool>` copies the OmniRoute settings back from the
+newest backup taken while the tool was connected. Both work with OmniRoute stopped: they edit
+the tool's own files and reuse the backups in `<DATA_DIR>/backups/<tool>/`. See
+[When OmniRoute itself is unreachable](../architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable).
+
+`omniroute uninstall` removes the global npm package and keeps the data directory.
+`omniroute uninstall --full` also erases the data directory, after copying the client
+configuration backups out of it. See the [Uninstall Guide](./UNINSTALL.md).
+
 ## See also
 
 - [Claude Code configuration](./CLAUDE-CODE-CONFIGURATION.md) — the deeper Claude Code guide
@@ -478,3 +491,4 @@ Optional: `OMNIROUTE_SMOKE_TARGETS="codex,opencode,qwen"` restricts the sweep;
 - [Remote Mode](./REMOTE-MODE.md) — contexts, scoped access tokens, driving a remote server
 - [CLI Tools reference](../reference/CLI-TOOLS.md) — the full catalog of supported tools + dashboard pages
 - [Setup Guide](./SETUP_GUIDE.md) — install methods and first-run onboarding
+- [Uninstall Guide](./UNINSTALL.md) — revert client configuration and remove OmniRoute
