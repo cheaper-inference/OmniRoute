@@ -3,13 +3,48 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b310",
+    "batchId": "b311",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b310-bf120ca0a573",
-    "candidateSha": "bf120ca0a57374dc5220f693889cfc6e3ae8df0c",
-    "baseSha": "2df793d4794b558d2c16522b0f1438b8b3cbf213",
-    "treeSha": "b1fa3da805e5e5275772511666fd8ee48993e3b2",
+    "candidateRef": "omni-queue/release-v3.8.56/b311-2d653f638bff",
+    "candidateSha": "2d653f638bff6f2d4110904ba8b88545dc456b1c",
+    "baseSha": "bf120ca0a57374dc5220f693889cfc6e3ae8df0c",
+    "treeSha": "4e7bba284e3b23b27b30d50c05cc35083c06853b",
     "prs": [
+      {
+        "n": 22334,
+        "head": "0d5bce9415bc2be8b1fc3afcff2b88143a933da4",
+        "title": "feat(api): per-person budget rules for API-key groups",
+        "author": "BenjaminAronsson",
+        "labeledAt": "2026-12-14T01:49:38Z"
+      },
+      {
+        "n": 22254,
+        "head": "6d5add80ad08bf66dfbf831e0e99fee343836297",
+        "title": "fix(cache): protect implicit Gemini and Vertex prompt-cache prefixes",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-14T01:50:46Z"
+      },
+      {
+        "n": 21933,
+        "head": "58ed33546260ccde978ad5a9fd5d8e32856479b8",
+        "title": "feat(resilience): persist and restore in-memory model lockouts across restarts",
+        "author": "jjxyxsjr",
+        "labeledAt": "2026-12-14T01:51:32Z"
+      },
+      {
+        "n": 22580,
+        "head": "946925e202760c94beea17d3ce5f1e3bcf5a8c62",
+        "title": "fix(streaming): preserve terminal reasoning summaries behind a flag (supersedes #21234)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-14T01:52:24Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-14T01:53:58.481Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "2df793d4794b558d2c16522b0f1438b8b3cbf213",
+    "chainPrs": [
       {
         "n": 22794,
         "head": "2e1798ebad23ab6e274cda8eaa7f646426adb100",
@@ -38,14 +73,16 @@
         "author": "serenity-X",
         "labeledAt": "2026-12-14T01:46:40Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-14T01:47:35.994Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "bf120ca0a57374dc5220f693889cfc6e3ae8df0c",
+      "ref": "omni-queue/release-v3.8.56/b310-bf120ca0a573",
+      "status": "green",
+      "startedAt": "2026-12-14T01:47:35.994Z",
+      "signatures": []
+    },
     {
       "baseSha": "2df793d4794b558d2c16522b0f1438b8b3cbf213",
       "ref": "omni-queue/release-v3.8.56/b309-2df793d4794b",
@@ -108,13 +145,6 @@
       "status": "green",
       "startedAt": "2026-12-13T14:54:28.015Z",
       "signatures": []
-    },
-    {
-      "baseSha": "6712946e4b585ac646bbef0c4b7562cf6dc6b739",
-      "ref": "omni-queue/release-v3.8.56/b300-6712946e4b58",
-      "status": "green",
-      "startedAt": "2026-12-13T02:37:26.159Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -123,36 +153,13 @@
   "counters": {
     "batchSeq": 311,
     "ciRuns": 188,
-    "landedPrs": 339,
-    "landedBatches": 172,
+    "landedPrs": 343,
+    "landedBatches": 173,
     "redBatches": 19,
     "bisections": 3,
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-10T08:37:35.046Z",
-      "type": "checks-green",
-      "batchId": "b138",
-      "prs": [
-        22599,
-        22600
-      ],
-      "sha": "d881e0fca467eb21eac6c6208f2fc5f98bea9fbf",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48506319374"
-    },
-    {
-      "at": "2026-12-10T08:37:57.342Z",
-      "type": "land-blessed",
-      "batchId": "b138",
-      "prs": [
-        22599,
-        22600
-      ],
-      "sha": "d881e0fca467eb21eac6c6208f2fc5f98bea9fbf",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48506319374"
-    },
     {
       "at": "2026-12-10T08:38:01.503Z",
       "type": "landed",
@@ -2864,9 +2871,36 @@
       ],
       "sha": "bf120ca0a57374dc5220f693889cfc6e3ae8df0c",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49196426674"
+    },
+    {
+      "at": "2026-12-14T02:09:59.480Z",
+      "type": "land-blessed",
+      "batchId": "b310",
+      "prs": [
+        22794,
+        22116,
+        22125,
+        22238
+      ],
+      "sha": "bf120ca0a57374dc5220f693889cfc6e3ae8df0c",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49196426674"
+    },
+    {
+      "at": "2026-12-14T02:10:02.856Z",
+      "type": "landed",
+      "batchId": "b310",
+      "prs": [
+        22794,
+        22116,
+        22125,
+        22238
+      ],
+      "sha": "bf120ca0a57374dc5220f693889cfc6e3ae8df0c",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49196426674"
     }
   ],
-  "updatedAt": "2026-12-14T02:09:57.422Z",
+  "updatedAt": "2026-12-14T02:10:39.634Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2877,81 +2911,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-14T01:53:15.132Z",
-  "stack": [
-    {
-      "batchId": "b311",
-      "candidateRef": "omni-queue/release-v3.8.56/b311-2d653f638bff",
-      "candidateSha": "2d653f638bff6f2d4110904ba8b88545dc456b1c",
-      "baseSha": "bf120ca0a57374dc5220f693889cfc6e3ae8df0c",
-      "compareSha": "2df793d4794b558d2c16522b0f1438b8b3cbf213",
-      "treeSha": "4e7bba284e3b23b27b30d50c05cc35083c06853b",
-      "prs": [
-        {
-          "n": 22334,
-          "head": "0d5bce9415bc2be8b1fc3afcff2b88143a933da4",
-          "title": "feat(api): per-person budget rules for API-key groups",
-          "author": "BenjaminAronsson",
-          "labeledAt": "2026-12-14T01:49:38Z"
-        },
-        {
-          "n": 22254,
-          "head": "6d5add80ad08bf66dfbf831e0e99fee343836297",
-          "title": "fix(cache): protect implicit Gemini and Vertex prompt-cache prefixes",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-14T01:50:46Z"
-        },
-        {
-          "n": 21933,
-          "head": "58ed33546260ccde978ad5a9fd5d8e32856479b8",
-          "title": "feat(resilience): persist and restore in-memory model lockouts across restarts",
-          "author": "jjxyxsjr",
-          "labeledAt": "2026-12-14T01:51:32Z"
-        },
-        {
-          "n": 22580,
-          "head": "946925e202760c94beea17d3ce5f1e3bcf5a8c62",
-          "title": "fix(streaming): preserve terminal reasoning summaries behind a flag (supersedes #21234)",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-14T01:52:24Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 22794,
-          "head": "2e1798ebad23ab6e274cda8eaa7f646426adb100",
-          "title": "feat(providers): add five OpenAI-compatible providers to the registry (plan 05 W20)",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-14T01:44:21Z"
-        },
-        {
-          "n": 22116,
-          "head": "ae0dfa6541ebc2b681cda65d439512b662611f3e",
-          "title": "fix(claude): keep inline tool definitions and their beta together",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-14T01:45:05Z"
-        },
-        {
-          "n": 22125,
-          "head": "5f2894f30b9c72ddc98bd66d46a8ba5a65371d40",
-          "title": "fix(codex): use the shared context window for GPT-6.2",
-          "author": "bufftop25",
-          "labeledAt": "2026-12-14T01:45:50Z"
-        },
-        {
-          "n": 22238,
-          "head": "0388486ed87464770bb57b0d9daa7ed16761fd95",
-          "title": "fix(chatgpt-web): return 502 for a local bridge failure, not a client 400",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-14T01:46:40Z"
-        }
-      ],
-      "startedAt": "2026-12-14T01:53:58.481Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-14T02:09:57.422Z"
-  }
+  "lastFullReadAt": "2026-12-14T02:10:19.586Z"
 }
