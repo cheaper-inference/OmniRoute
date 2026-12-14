@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 
 import {
   buildApiKeyCreateScopes,
+  MCP_TOOL_GRANT_SCOPES,
   mergeApiKeyPermissionScopes,
+  toggleMcpToolScope,
 } from "../../src/app/(dashboard)/dashboard/api-manager/apiManagerScopes.ts";
 import {
   SELF_ACCOUNT_QUOTA_SCOPE,
@@ -160,4 +162,47 @@ test("permission scope merge retains lease:exclusive scope through permission up
   });
 
   assert.deepEqual(scopes, ["lease:exclusive", SELF_USAGE_SCOPE, "manage"]);
+});
+
+test("MCP tool scope grants round-trip through create, merge and the template editor", () => {
+  assert.ok(MCP_TOOL_GRANT_SCOPES.includes("read:models"));
+  assert.ok(!MCP_TOOL_GRANT_SCOPES.includes("read:compression"));
+
+  const created = buildApiKeyCreateScopes({
+    manageEnabled: false,
+    mcpConnectEnabled: true,
+    mcpToolScopes: ["read:models", "execute:search", "bogus:scope"],
+  });
+  assert.ok(created.includes("read:models") && created.includes("execute:search"));
+  assert.ok(!created.includes("bogus:scope") && !created.includes("manage"));
+
+  const base = {
+    manageEnabled: false,
+    selfUsageEnabled: true,
+    selfAccountQuotaEnabled: false,
+    bypassProviderQuotaPolicyEnabled: false,
+  };
+  const withGrants = mergeApiKeyPermissionScopes(["custom:keep"], {
+    ...base,
+    mcpToolScopes: ["read:models"],
+  });
+  assert.ok(withGrants.includes("read:models") && withGrants.includes("custom:keep"));
+  const revoked = mergeApiKeyPermissionScopes(withGrants, { ...base, mcpToolScopes: [] });
+  assert.ok(!revoked.includes("read:models") && revoked.includes("custom:keep"));
+  // Omitted => untouched, so older consumers never drop explicit grants.
+  assert.ok(mergeApiKeyPermissionScopes(withGrants, base).includes("read:models"));
+
+  assert.deepEqual(toggleMcpToolScope(["read:models"], "read:models", false), []);
+  assert.deepEqual(toggleMcpToolScope([], "read:models", true), ["read:models"]);
+  assert.deepEqual(toggleMcpToolScope([], "not-a-scope", true), []);
+
+  const policy = createDefaultKeyTemplatePolicy();
+  policy.key.scopes = ["mcp:connect", "read:models", "custom:keep"];
+  const state = policyToEditorFormState(policy);
+  assert.deepEqual(state.mcpToolScopes, ["read:models"]);
+  assert.deepEqual(state.extraScopes, ["custom:keep"]);
+  state.mcpToolScopes = ["execute:search"];
+  const out = editorFormStateToPolicy(state).key.scopes ?? [];
+  assert.ok(out.includes("execute:search") && !out.includes("read:models"));
+  assert.ok(out.includes("custom:keep") && out.includes("mcp:connect"));
 });

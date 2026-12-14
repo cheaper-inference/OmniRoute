@@ -1,13 +1,34 @@
 import { SELF_ACCOUNT_QUOTA_SCOPE, SELF_USAGE_SCOPE } from "@/shared/constants/selfServiceScopes";
 import { API_KEY_BYPASS_PROVIDER_QUOTA_SCOPE } from "@/shared/constants/apiKeyPolicyScopes";
 import { MCP_CONNECT_SCOPE } from "@/shared/constants/managementScopes";
-import { COMPRESSION_READ_SCOPE } from "@/shared/constants/mcpScopes";
+import { COMPRESSION_READ_SCOPE, MCP_SCOPE_LIST } from "@/shared/constants/mcpScopes";
 
 const MANAGEMENT_SCOPE = "manage";
+
+/** MCP tool scopes a key can be granted one by one (read:compression keeps its own switch). */
+export const MCP_TOOL_GRANT_SCOPES: readonly string[] = MCP_SCOPE_LIST.filter(
+  (scope) => scope !== COMPRESSION_READ_SCOPE
+);
+const MCP_TOOL_GRANT_SET: ReadonlySet<string> = new Set(MCP_TOOL_GRANT_SCOPES);
+
+export function isMcpToolGrantScope(scope: string): boolean {
+  return MCP_TOOL_GRANT_SET.has(scope);
+}
+
+/** Return `scopes` with `scope` added or removed, keeping order and dropping duplicates. */
+export function toggleMcpToolScope(
+  scopes: readonly string[],
+  scope: string,
+  enabled: boolean
+): string[] {
+  const rest = scopes.filter((item) => item !== scope);
+  return enabled && MCP_TOOL_GRANT_SET.has(scope) ? [...rest, scope] : rest;
+}
 
 export interface CreateScopeOptions {
   mcpConnectEnabled?: boolean;
   compressionReadEnabled?: boolean;
+  mcpToolScopes?: readonly string[];
   manageEnabled: boolean;
   selfUsageEnabled?: boolean;
   selfAccountQuotaEnabled?: boolean;
@@ -17,6 +38,7 @@ export interface CreateScopeOptions {
 export interface PermissionScopeOptions {
   mcpConnectEnabled?: boolean;
   compressionReadEnabled?: boolean;
+  mcpToolScopes?: readonly string[];
   manageEnabled: boolean;
   selfUsageEnabled: boolean;
   selfAccountQuotaEnabled: boolean;
@@ -30,6 +52,9 @@ export function buildApiKeyCreateScopes(options: CreateScopeOptions): string[] {
   if (options.manageEnabled) scopes.push(MANAGEMENT_SCOPE);
   if (options.mcpConnectEnabled === true) scopes.push(MCP_CONNECT_SCOPE);
   if (options.compressionReadEnabled === true) scopes.push(COMPRESSION_READ_SCOPE);
+  for (const scope of options.mcpToolScopes ?? []) {
+    if (MCP_TOOL_GRANT_SET.has(scope) && !scopes.includes(scope)) scopes.push(scope);
+  }
   if (selfUsageEnabled) scopes.push(SELF_USAGE_SCOPE);
   if (selfUsageEnabled && options.selfAccountQuotaEnabled === true) {
     scopes.push(SELF_ACCOUNT_QUOTA_SCOPE);
@@ -53,6 +78,10 @@ export function mergeApiKeyPermissionScopes(
     setScope(scopes, MCP_CONNECT_SCOPE, options.mcpConnectEnabled);
   if (options.compressionReadEnabled !== undefined)
     setScope(scopes, COMPRESSION_READ_SCOPE, options.compressionReadEnabled);
+  if (options.mcpToolScopes !== undefined) {
+    const wanted = new Set(options.mcpToolScopes);
+    for (const scope of MCP_TOOL_GRANT_SCOPES) setScope(scopes, scope, wanted.has(scope));
+  }
   setScope(scopes, SELF_USAGE_SCOPE, options.selfUsageEnabled);
   setScope(
     scopes,
