@@ -15,6 +15,7 @@ import type React from "react";
 import { providerUsesCuratedModelsOnly } from "@/lib/providers/modelListingCapability";
 import type { ProviderMessageTranslator } from "../providerPageHelpers";
 import type { ImportProgress } from "./useModelImportHandlers";
+import { useApiKeyDialogSession } from "./useApiKeyDialogSession";
 
 type UseApiKeySaveParams = {
   providerId: string;
@@ -22,8 +23,8 @@ type UseApiKeySaveParams = {
   fetchProviderModelMeta: () => Promise<void>;
   setImportProgress: React.Dispatch<React.SetStateAction<ImportProgress>>;
   setShowImportModal: (open: boolean) => void;
-  setShowAddApiKeyModal: (open: boolean) => void;
-  setSiliconFlowInitialBaseUrl: (url: string | undefined) => void;
+  showAddApiKeyModal: boolean;
+  onClose: () => void;
   notify: {
     success: (msg: string) => void;
     error: (msg: string) => void;
@@ -51,12 +52,14 @@ export function useApiKeySave({
   fetchProviderModelMeta,
   setImportProgress,
   setShowImportModal,
-  setShowAddApiKeyModal,
-  setSiliconFlowInitialBaseUrl,
+  showAddApiKeyModal,
+  onClose,
   t,
 }: UseApiKeySaveParams) {
+  const captureDialog = useApiKeyDialogSession(providerId, showAddApiKeyModal);
   const handleSaveApiKey = useCallback(
     async (formData: Record<string, unknown>) => {
+      const isCurrent = captureDialog();
       // Issue #11324: callers that only want to add one manual model (rather than
       // importing an upstream provider's entire catalog) can pass `skipModelSync: true`
       // to opt out of the automatic post-save full /sync-models call. This flag is a
@@ -81,8 +84,8 @@ export function useApiKeySave({
         if (res.ok) {
           const connectionData = await res.json();
           const newConnection = connectionData?.connection;
-          setShowAddApiKeyModal(false);
-          setSiliconFlowInitialBaseUrl(undefined);
+          const ownsDialog = isCurrent();
+          if (ownsDialog) onClose();
           void fetchConnections([newConnection]);
 
           // Most providers sync their live catalog after connection creation. Curated-only
@@ -94,22 +97,25 @@ export function useApiKeySave({
             autoFetchModels &&
             !skipModelSync
           ) {
-            setShowImportModal(true);
-            setImportProgress({
-              current: 0,
-              total: 0,
-              phase: "fetching",
-              status: t("fetchingModels"),
-              logs: [],
-              error: "",
-              importedCount: 0,
-            });
+            if (ownsDialog) {
+              setShowImportModal(true);
+              setImportProgress({
+                current: 0,
+                total: 0,
+                phase: "fetching",
+                status: t("fetchingModels"),
+                logs: [],
+                error: "",
+                importedCount: 0,
+              });
+            }
 
             try {
               const syncRes = await fetch(`/api/providers/${newConnection.id}/sync-models`, {
                 method: "POST",
                 signal: AbortSignal.timeout(30_000), // 30s timeout — model sync shouldn't hang
               });
+              if (!ownsDialog) return null;
               const syncData = await syncRes.json();
 
               if (!syncRes.ok || syncData.error) {
@@ -165,6 +171,7 @@ export function useApiKeySave({
 
               await fetchProviderModelMeta();
             } catch (syncError) {
+              if (!ownsDialog) return null;
               setImportProgress((prev) => ({
                 ...prev,
                 phase: "error",
@@ -178,14 +185,14 @@ export function useApiKeySave({
         // Even if the server returned an error, the connection may have been
         // persisted (e.g. post-commit housekeeping failed after the DB write).
         // Refresh the list so the UI picks it up on next render.
-        void fetchConnections();
+        void fetchConnections([]);
         const data = await res.json().catch(() => ({}));
         const errorMsg = data.error?.message || data.error || t("failedSaveConnection");
         return errorMsg;
       } catch (error) {
         console.log("Error saving connection:", error);
         // The connection may still have been persisted despite the network error.
-        void fetchConnections();
+        void fetchConnections([]);
         return t("failedSaveConnectionRetry");
       }
     },
@@ -195,8 +202,8 @@ export function useApiKeySave({
       fetchProviderModelMeta,
       setImportProgress,
       setShowImportModal,
-      setShowAddApiKeyModal,
-      setSiliconFlowInitialBaseUrl,
+      captureDialog,
+      onClose,
       t,
     ]
   );

@@ -528,8 +528,8 @@ export default function ProviderDetailPageClient() {
     fetchProviderModelMeta,
     setImportProgress,
     setShowImportModal,
-    setShowAddApiKeyModal,
-    setSiliconFlowInitialBaseUrl,
+    showAddApiKeyModal,
+    onClose: handleCloseAddApiKeyModal,
     notify,
     t,
   });

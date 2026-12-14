@@ -17,7 +17,11 @@ import {
   getProviderConnectionsRequestUrl,
 } from "../../providerPageUtils";
 import { normalizeCodexLimitPolicy, providerText } from "../providerPageHelpers";
-import { readSavedConnections, reconcileSavedConnections } from "./savedConnections";
+import {
+  readSavedConnections,
+  reconcileAfterSave,
+  reconcileSavedConnections,
+} from "./savedConnections";
 import { useProviderQuotaVisibility } from "./useProviderQuotaVisibility";
 import { useReorderByAvailability } from "./useReorderByAvailability";
 import { resolveBatchTestOpener, restoreBatchTestFocus } from "./batchTestFocus";
@@ -384,21 +388,23 @@ export function useProviderConnections(
   const activeProvider = useRef<string | null>(providerId);
   const pendingSaves = useRef<ConnectionRowConnection[]>([]);
   const fetchConnections = useCallback(
-    async (created: readonly unknown[] = []) => {
+    async (created?: readonly unknown[]) => {
       if (activeProvider.current !== providerId) return false;
       const generation = ++connectionsGeneration.current;
-      const saved = readSavedConnections(providerId, created);
-      // Overlapping saves share the next read. Ordinary refreshes (including deletes) replace all rows.
-      pendingSaves.current = saved.length
-        ? reconcileSavedConnections(pendingSaves.current, saved)
-        : [];
+      // Save recovery passes an empty batch. Only ordinary reads, including deletes, reset pending IDs.
+      const saved = readSavedConnections(providerId, created ?? []);
+      const pending = created ? reconcileSavedConnections(pendingSaves.current, saved) : [];
+      pendingSaves.current = pending;
+      const before = connectionsRef.current;
       if (saved.length) setConnections((prev) => reconcileSavedConnections(prev, saved));
       const result = await loadProviderConnectionsData(providerId, isCompatible);
       if (generation !== connectionsGeneration.current) return false;
-      const pending = pendingSaves.current;
-      pendingSaves.current = [];
       const rows = result?.connections;
-      if (rows) setConnections(pending.length ? reconcileSavedConnections(pending, rows) : rows);
+      if (rows && pending.length) {
+        const listed = new Set(rows.map((row) => row.id));
+        pendingSaves.current = pending.filter((row) => !listed.has(row.id));
+        setConnections(reconcileAfterSave(before, pending, rows));
+      } else if (rows) setConnections(rows);
       if (result?.nodeResolved && (result.node || !pending.length)) setProviderNode(result.node);
       setLoading(false);
       return rows != null;

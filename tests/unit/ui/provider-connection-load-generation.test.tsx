@@ -49,9 +49,13 @@ function requests() {
   );
   return { a, b };
 }
-async function finish(batch: ReturnType<typeof requests>["a"], provider: string) {
+async function finish(
+  batch: ReturnType<typeof requests>["a"],
+  provider: string,
+  connections = [{ id: provider, provider }]
+) {
   await act(async () => {
-    batch.connections.finish({ connections: [{ id: provider, provider }] });
+    batch.connections.finish({ connections });
     batch.nodes.finish({ nodes: [{ id: provider }] });
     batch.proxy.finish({ marker: provider });
     await Promise.all([batch.connections.promise, batch.nodes.promise, batch.proxy.promise]);
@@ -120,6 +124,123 @@ it("keeps saved rows for one stale read without duplicating or resurrecting a de
     await result.current.fetchConnections();
   });
   expect(result.current.connections).toEqual([]);
+});
+
+it("keeps an unlisted save across reads, then accepts removal once listed", async () => {
+  const { a } = requests();
+  const { result } = mount();
+  await finish(a, "test-a");
+  const first = { id: "first", provider: "test-a" };
+  const second = { id: "second", provider: "test-a" };
+  const third = { id: "third", provider: "test-a" };
+  const fourth = { id: "fourth", provider: "test-a" };
+
+  async function save(row: typeof first, connections: (typeof first)[]) {
+    vi.stubGlobal("fetch", async (url: string) =>
+      Response.json(url.startsWith("/api/providers?") ? { connections } : {})
+    );
+    await act(() => result.current.refreshConnectionsWithoutResult([row]));
+    return result.current.connections.map((connection) => connection.id).sort();
+  }
+
+  expect(await save(first, [])).toEqual(["first"]);
+  expect(await save(second, [second])).toEqual(["first", "second"]);
+  expect(await save(third, [first, second, third])).toEqual(["first", "second", "third"]);
+  expect(await save(fourth, [fourth])).toEqual(["fourth"]);
+});
+
+it.each(["saved", "existing", "neither"])(
+  "keeps acknowledged edits while waiting for nodes (row omitted: %s)",
+  async (omitted) => {
+    const { a } = requests();
+    const { result } = mount();
+    const provider = "test-a";
+    const existing = { id: "existing", provider, name: "Old", isActive: true, quotaVisible: false };
+    const saved = { id: "saved", provider, name: "New", isActive: false, quotaVisible: true };
+    const deleted = { id: "deleted", provider };
+    await finish(a, provider, [existing, deleted]);
+    expect(result.current.connections).toContainEqual(deleted);
+
+    const nodes = deferredResponse();
+    const connections = [saved, existing]
+      .filter((row) => row.id !== omitted)
+      .map((row) => ({ ...row, name: `Server ${row.id}` }));
+    const puts: [string, RequestInit["body"]][] = [];
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      if (url.startsWith("/api/providers?")) return Response.json({ connections });
+      if (url === "/api/provider-nodes") return nodes.promise;
+      if (init?.method === "PUT") puts.push([url, init.body]);
+      return Response.json({});
+    });
+    let pending: Promise<void>;
+    await act(async () => {
+      pending = result.current.refreshConnectionsWithoutResult([saved]);
+    });
+    for (const row of [saved, existing]) {
+      const isActive = !row.isActive;
+      const quotaVisible = !row.quotaVisible;
+      await act(() => result.current.handleUpdateConnectionStatus(row.id, isActive));
+      await act(() => result.current.handleToggleQuotaVisibility(row.id, quotaVisible));
+      const url = `/api/providers/${row.id}`;
+      expect(puts).toContainEqual([url, JSON.stringify({ isActive })]);
+      expect(puts).toContainEqual([url, JSON.stringify({ quotaVisible })]);
+      expect(result.current.connections.find((c) => c.id === row.id)).toMatchObject({
+        isActive,
+        quotaVisible,
+      });
+    }
+    await act(async () => {
+      nodes.finish({ nodes: [{ id: provider }] });
+      await pending;
+    });
+    expect(result.current.connections).toHaveLength(2);
+    for (const row of [saved, existing]) {
+      expect(result.current.connections.find((c) => c.id === row.id)).toMatchObject({
+        name: omitted === row.id ? row.name : `Server ${row.id}`,
+        isActive: !row.isActive,
+        quotaVisible: !row.quotaVisible,
+      });
+    }
+  }
+);
+
+it("keeps a policy change without losing other settings returned by the server", async () => {
+  const { a } = requests();
+  const { result } = mount();
+  await finish(a, "test-a");
+  const saved = {
+    id: "new",
+    provider: "test-a",
+    providerSpecificData: { allowPaidCredits: false },
+  };
+  const nodes = deferredResponse();
+  vi.stubGlobal("fetch", async (url: string) => {
+    if (url === "/api/provider-nodes") return nodes.promise;
+    if (url.startsWith("/api/providers?")) {
+      return Response.json({
+        connections: [
+          { ...saved, providerSpecificData: { allowPaidCredits: false, autoSync: true } },
+        ],
+      });
+    }
+    return Response.json({});
+  });
+  let pending: Promise<void>;
+  await act(async () => {
+    pending = result.current.refreshConnectionsWithoutResult([saved]);
+  });
+  await act(() => result.current.handleToggleCodexPaidCredits(saved.id, true));
+  expect(
+    result.current.connections.find((row) => row.id === saved.id)?.providerSpecificData
+  ).toMatchObject({ allowPaidCredits: true });
+  await act(async () => {
+    nodes.finish({ nodes: [] });
+    await pending;
+  });
+  expect(result.current.connections[0].providerSpecificData).toEqual({
+    allowPaidCredits: true,
+    autoSync: true,
+  });
 });
 
 it("keeps both confirmed saves when the second refresh finishes first", async () => {

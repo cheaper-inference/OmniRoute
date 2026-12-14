@@ -204,24 +204,139 @@ describe("Radar guided setup provider action", () => {
     }
   );
 
-  it("keeps the key editable when the provider rejects the save", async () => {
+  it.each(["single", "bulk"])(
+    "shows a late %s save without closing the reopened form",
+    async (mode) => {
+      providerId = "groq";
+      searchParams = new URLSearchParams();
+      const connection = { id: "previous", provider: providerId, name: "main" };
+      const save = Promise.withResolvers<Response>();
+      const endpoint = mode === "bulk" ? "/api/providers/bulk" : "/api/providers";
+      let submitted: unknown;
+      fetchMock.mockImplementation(async (input, init) => {
+        if (String(input) === "/api/providers/validate") return response({ valid: true });
+        if (String(input) === endpoint && init?.method === "POST") {
+          submitted = JSON.parse(String(init.body));
+          return save.promise;
+        }
+        return response();
+      });
+      const { container, root } = await renderProviderPage();
+      const open = () => fireEvent.click(screen.getAllByRole("button", { name: "Add" })[0]);
+      const keyInput = () => {
+        const field = container.querySelector<HTMLInputElement>('input[type="password"]');
+        if (!field) throw new Error("Missing credential input");
+        return field;
+      };
+      try {
+        open();
+        if (mode === "bulk") {
+          fireEvent.click(screen.getByRole("radio", { name: "Bulk Add" }));
+          fireEvent.change(screen.getByPlaceholderText(/name1\|sk-key1/), {
+            target: { value: "main|fixture-previous" },
+          });
+        } else {
+          fireEvent.change(keyInput(), { target: { value: "fixture-previous" } });
+        }
+        await act(async () => {
+          const name = mode === "bulk" ? "Add All Keys" : "Save";
+          fireEvent.click(screen.getByRole("button", { name }));
+        });
+        expect(submitted).toMatchObject(
+          mode === "bulk"
+            ? { entries: [{ name: "main" }] }
+            : { name: "main", allowOverwrite: false }
+        );
+        fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+        open();
+        const draft = keyInput();
+        const nameField = screen.getByDisplayValue("main");
+        if (mode === "bulk") fireEvent.change(nameField, { target: { value: "My draft" } });
+        fireEvent.change(draft, { target: { value: "fixture-draft" } });
+        await act(async () => {
+          save.resolve(
+            mode === "bulk"
+              ? response({ created: [connection], success: 1, failed: 0, total: 1, errors: [] })
+              : Response.json({ connection }, { status: 201 })
+          );
+        });
+        expect(screen.getAllByText(connection.name)).toHaveLength(1);
+        expect(screen.getByDisplayValue("fixture-draft")).toBe(draft);
+        expect(screen.getByDisplayValue(mode === "bulk" ? "My draft" : "main-2")).toBe(nameField);
+      } finally {
+        save.resolve(response());
+        act(() => root.unmount());
+      }
+    }
+  );
+
+  it("does not start a save after the user cancels during validation", async () => {
     providerId = "groq";
+    const validation = Promise.withResolvers<Response>();
+    fetchMock.mockImplementation(async (input) =>
+      String(input) === "/api/providers/validate" ? validation.promise : response()
+    );
+    const { container, root } = await renderProviderPage();
+    try {
+      const field = container.querySelector<HTMLInputElement>('input[type="password"]');
+      if (!field) throw new Error("Missing credential input");
+      fireEvent.change(field, { target: { value: "fixture-previous" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      expect(fetchMock.mock.calls.some(([url]) => url === "/api/providers/validate")).toBe(true);
+      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      await act(async () => {
+        validation.resolve(response({ valid: true }));
+      });
+      expect(field.isConnected).toBe(false);
+      expect(
+        fetchMock.mock.calls.some(
+          ([url, init]) => url === "/api/providers" && init?.method === "POST"
+        )
+      ).toBe(false);
+    } finally {
+      validation.resolve(response());
+      act(() => root.unmount());
+    }
+  });
+
+  it("keeps the rejected key editable and an earlier unlisted save visible", async () => {
+    providerId = "groq";
+    let posts = 0;
+    const previous = { id: "previous", provider: providerId, name: "main" };
     fetchMock.mockImplementation(async (input, init) => {
       if (String(input) === "/api/providers/validate") return response({ valid: true });
       if (String(input) === "/api/providers" && init?.method === "POST") {
-        return Response.json({ error: "Duplicate name" }, { status: 409 });
+        if (++posts === 1) return Response.json({ connection: previous }, { status: 201 });
+        return Response.json(
+          {
+            error: {
+              code: "PROVIDER_NAME_CONFLICT",
+              message: "Duplicate name",
+              existingId: "previous",
+            },
+          },
+          { status: 409 }
+        );
       }
       return response();
     });
     const { container, root } = await renderProviderPage();
     try {
-      const field = container.querySelector<HTMLInputElement>('input[type="password"]');
-      if (!field) throw new Error("Missing credential input");
-      fireEvent.change(field, { target: { value: "fixture-only" } });
-      await act(async () => {
-        fireEvent.click(screen.getByRole("button", { name: "Save" }));
-      });
+      const submit = async (value: string) => {
+        const field = container.querySelector<HTMLInputElement>('input[type="password"]');
+        if (!field) throw new Error("Missing credential input");
+        fireEvent.change(field, { target: { value } });
+        await act(async () => {
+          fireEvent.click(screen.getByRole("button", { name: "Save" }));
+        });
+        return field;
+      };
+      await submit("fixture-previous");
+      expect(screen.getAllByText(previous.name)).toHaveLength(1);
+      fireEvent.click(screen.getAllByRole("button", { name: "Add" })[0]);
+      const field = await submit("fixture-only");
       expect(screen.getByText("Duplicate name")).toBeDefined();
+      expect(screen.getAllByText(previous.name)).toHaveLength(1);
       expect(field.isConnected).toBe(true);
       expect(field.value).toBe("fixture-only");
     } finally {
