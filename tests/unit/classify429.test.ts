@@ -549,6 +549,34 @@ test("classify429: SenseNova 'token plan entitlement exhausted' is quota_exhaust
   );
 });
 
+test("classify429: entitlement exhaustion beats a sub-hour retry hint (#22816)", () => {
+  // SenseNova attaches "please retry in Ns" to the spent-plan 429; the hint must
+  // not downgrade it to the short rate_limit cooldown.
+  assert.equal(
+    classify429({
+      status: 429,
+      body: "token plan entitlement exhausted, please retry in 5s",
+    }),
+    "quota_exhausted"
+  );
+  // Structured bodies carrying both the phrase and a short hint do the same.
+  assert.equal(
+    classify429({
+      status: 429,
+      body: { error: { message: "token plan entitlement exhausted, please retry in 5s" } },
+    }),
+    "quota_exhausted"
+  );
+  // Per-minute quota messages with a sub-hour hint (#9504) keep their rate_limit.
+  assert.equal(
+    classify429({
+      status: 429,
+      body: "Insufficient quota: requests per minute limit reached, please retry in 5s",
+    }),
+    "rate_limit"
+  );
+});
+
 test("classify429: a plain SenseNova 429 without the entitlement phrase stays rate_limit (#22816)", () => {
   assert.equal(
     classify429({
