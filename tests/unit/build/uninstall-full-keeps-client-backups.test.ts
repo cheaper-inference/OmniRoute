@@ -160,6 +160,66 @@ test(
   }
 );
 
+test(
+  "uninstall --full refuses to erase the home directory or a directory that contains it",
+  { skip },
+  () => {
+    for (const pick of [(s: Sandbox) => s.home, (s: Sandbox) => s.root]) {
+      const sandbox = makeSandbox();
+      const canary = path.join(sandbox.home, "notes.txt");
+      fs.writeFileSync(canary, "mine");
+      const dataDir = pick(sandbox);
+
+      const result = runUninstall(sandbox, ["--full"], { DATA_DIR: dataDir });
+
+      assert.equal(result.status, 1, result.stdout + result.stderr);
+      assert.match(result.stderr, /Refusing to erase/);
+      assert.equal(fs.readFileSync(canary, "utf8"), "mine", "nothing under the home was erased");
+      assert.equal(fs.existsSync(sandbox.calls), false, "neither pm2 nor npm ran");
+    }
+  }
+);
+
+test(
+  "uninstall --full with an empty DATA_DIR erases only the default data directory",
+  { skip },
+  () => {
+    const sandbox = makeSandbox();
+    const dataDir = path.join(sandbox.home, ".omniroute");
+    fs.mkdirSync(dataDir, { recursive: true });
+    fs.writeFileSync(path.join(dataDir, "storage.sqlite"), "database");
+    const canary = path.join(sandbox.home, "notes.txt");
+    fs.writeFileSync(canary, "mine");
+
+    const result = runUninstall(sandbox, ["--full"], { DATA_DIR: "" });
+
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.equal(fs.existsSync(dataDir), false);
+    assert.equal(fs.readFileSync(canary, "utf8"), "mine");
+  }
+);
+
+test(
+  "uninstall --full removes a symbolic link inside the data directory, not what it points to",
+  { skip },
+  () => {
+    const sandbox = makeSandbox();
+    const dataDir = path.join(sandbox.root, "custom-data");
+    const outside = path.join(sandbox.root, "outside");
+    fs.mkdirSync(dataDir, { recursive: true });
+    fs.mkdirSync(outside, { recursive: true });
+    fs.writeFileSync(path.join(dataDir, "storage.sqlite"), "database");
+    fs.writeFileSync(path.join(outside, "notes.txt"), "mine");
+    fs.symlinkSync(outside, path.join(dataDir, "linked"));
+
+    const result = runUninstall(sandbox, ["--full"], { DATA_DIR: dataDir });
+
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.equal(fs.existsSync(dataDir), false);
+    assert.equal(fs.readFileSync(path.join(outside, "notes.txt"), "utf8"), "mine");
+  }
+);
+
 // Permission bits do not stop root, so these cases only mean something for a normal user.
 const asRoot = typeof process.getuid === "function" && process.getuid() === 0;
 const skipUnreadable = skip || (asRoot ? "root can read files whatever their mode" : false);

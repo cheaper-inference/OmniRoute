@@ -136,7 +136,9 @@ npm run uninstall:full
 ```
 
 `omniroute uninstall --full` asks before it erases the data directory. Add `--yes` to skip the
-question; without a terminal, as in a script, the command stops unless `--yes` is given.
+question; without a terminal, as in a script, the command stops unless `--yes` is given. The
+uninstaller refuses to erase a filesystem root, the home directory or a directory that contains
+it (a `DATA_DIR` set to `/` or `$HOME`, for example) and stops before it changes anything.
 
 This removes the application **and permanently erases** all data:
 
