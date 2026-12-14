@@ -1,1 +1,0 @@
-- **fix(providers):** the static model lists of `agnes` and `agnes-cn` no longer seed `agnes-2.0-flash` and `agnes-2.5-flash`, which Agnes retired and which the free-model catalog already lists as retired. `agnes-3.0-flash` stays; the live `/v1/models` sync still serves the real catalog. A new registry test fails when a seeded Agnes id is retired in the catalog.
