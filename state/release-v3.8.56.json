@@ -2,7 +2,34 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b308",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b308-1d89d4a7c274",
+    "candidateSha": "1d89d4a7c274a5608a243a600182838d0f5ed9f9",
+    "baseSha": "09a6c8d1a961e223f3e9f5534679ed7f556e3f9a",
+    "treeSha": "6db055ad8105fe68617a149f2de1ca18f899fdee",
+    "prs": [
+      {
+        "n": 22823,
+        "head": "e068d644c571ab4aad211c7a1272c44c075d1c21",
+        "title": "docs: say OmniCopilot 1.5.5 is the current release on both stores",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-14T00:13:54Z"
+      },
+      {
+        "n": 22809,
+        "head": "20aab82dda8e79de003f76105d69760946d070d3",
+        "title": "fix(dashboard): open Raw JSON on the kept translation and keep preview when node lookup fails",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-14T00:21:32Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-14T00:22:28.957Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "09a6c8d1a961e223f3e9f5534679ed7f556e3f9a",
@@ -79,8 +106,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 307,
-    "ciRuns": 184,
+    "batchSeq": 308,
+    "ciRuns": 185,
     "landedPrs": 335,
     "landedBatches": 170,
     "redBatches": 19,
@@ -88,22 +115,6 @@
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-10T03:21:42.779Z",
-      "type": "batch-started",
-      "batchId": "b136",
-      "prs": [
-        22568
-      ],
-      "sha": "52f559cf5ca9ea1a5b68d81ffc95491fd7734f7e",
-      "detail": "1 PR(s) on 34b69d6a0bd6; window 9",
-      "labeledAt": {
-        "22568": "2026-12-10T03:15:19Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48463673277"
-    },
     {
       "at": "2026-12-10T03:41:56.117Z",
       "type": "checks-red",
@@ -2812,9 +2823,27 @@
       ],
       "sha": "09a6c8d1a961e223f3e9f5534679ed7f556e3f9a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49178482704"
+    },
+    {
+      "at": "2026-12-14T00:22:32.622Z",
+      "type": "batch-started",
+      "batchId": "b308",
+      "prs": [
+        22823,
+        22809
+      ],
+      "sha": "1d89d4a7c274a5608a243a600182838d0f5ed9f9",
+      "detail": "2 PR(s) on 09a6c8d1a961; window 9",
+      "labeledAt": {
+        "22809": "2026-12-14T00:21:32Z",
+        "22823": "2026-12-14T00:13:54Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49184479744"
     }
   ],
-  "updatedAt": "2026-12-13T23:25:01.253Z",
+  "updatedAt": "2026-12-14T00:22:34.242Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
