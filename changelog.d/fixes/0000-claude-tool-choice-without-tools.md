@@ -1,1 +1,0 @@
-- **fix(claude):** a chat request with a `tool_choice` but no tools no longer sends the `tool_choice` to Claude, which answered 400 for it; the choice is kept whenever the request declares a tool
