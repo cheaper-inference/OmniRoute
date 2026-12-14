@@ -249,12 +249,16 @@ function createConversationParams(model: string, thinkingMode: string) {
  * mode the claude.ai picker offers for each: an always-on model has no off
  * switch, the others think only when an effort is asked for.
  */
+export function findClaudeWebListedModel(model: string) {
+  const id = model.trim().toLowerCase();
+  return claude_webProvider.models.find((entry) => entry.id === id);
+}
+
 function resolveClaudeWebThinkingMode(
   model: string,
   reasoningEffort: ReturnType<typeof resolveClaudeWebReasoningEffort>
 ): { effort: string; thinkingMode: string } {
-  const id = model.trim().toLowerCase();
-  const listed = claude_webProvider.models.find((entry) => entry.id === id);
+  const listed = findClaudeWebListedModel(model);
   if (!listed) throw new Error("Claude Web does not offer this model");
   if (listed.alwaysReasons) {
     return { effort: reasoningEffort ?? CLAUDE_WEB_DEFAULT_EFFORT, thinkingMode: "auto" };

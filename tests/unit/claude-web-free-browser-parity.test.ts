@@ -17,6 +17,7 @@ import {
 } from "../../open-sse/executors/claude-web/clientBuild.ts";
 import { transformToClaude } from "../../open-sse/executors/claude-web/payload.ts";
 import { __resetClaudeWebSessionForTesting } from "../../open-sse/executors/claude-web/session.ts";
+import { __setTlsFetchOverrideForTesting } from "../../open-sse/services/claudeTlsClient.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const SHA = "0123456789abcdef0123456789abcdef01234567";
@@ -243,6 +244,41 @@ describe("Claude Web client build stamp", () => {
 });
 
 describe("Claude Web completion request", () => {
+  it("refuses an unlisted model before organization discovery", async () => {
+    let tlsCalls = 0;
+    __setTlsFetchOverrideForTesting(async () => {
+      tlsCalls += 1;
+      return {
+        status: 200,
+        headers: new Headers({ "Content-Type": "application/json" }),
+        text: JSON.stringify([{ uuid: "organization-test" }]),
+        body: null,
+      };
+    });
+    try {
+      const executor = new ClaudeWebExecutor({
+        async sendDirect() {
+          throw new Error("must not send an unlisted model");
+        },
+        async sendBrowser() {
+          throw new Error("must not send an unlisted model");
+        },
+      });
+
+      const execution = await executor.execute({
+        ...executeInput,
+        model: "claude-sonnet-4-6",
+        credentials: { cookie: "sessionKey=session-secret" },
+      });
+
+      assert.equal(execution.response.status, 400);
+      assert.match(await execution.response.text(), /does not offer this model/);
+      assert.equal(tlsCalls, 0, "no request may reach claude.ai before the model check");
+    } finally {
+      __setTlsFetchOverrideForTesting(null);
+    }
+  });
+
   it("stamps the request with the page build and the web client's capabilities", async () => {
     const requests: ClaudeWebTransportRequest[] = [];
     const executor = new ClaudeWebExecutor({

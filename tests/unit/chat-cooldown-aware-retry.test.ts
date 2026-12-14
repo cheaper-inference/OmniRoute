@@ -691,7 +691,7 @@ async function markAgentrouterQuota403() {
     403,
     '{"error":{"message":"账户额度不足，请充值后重试"}}',
     "agentrouter",
-    "claude-haiku-5-5"
+    "claude-opus-5"
   );
   const updated = (await getProviderConnectionById(id)) as unknown as Record<string, unknown>;
   return { result, updated };
@@ -786,7 +786,7 @@ test("a 403 model-scoped refusal keeps the connection usable for other models", 
     403,
     '{"error":{"message":"无权访问模型 claude-opus-5"}}',
     "agentrouter",
-    "claude-haiku-5-5"
+    "claude-opus-5"
   );
 
   assert.equal(result.shouldFallback, true);
@@ -796,7 +796,7 @@ test("a 403 model-scoped refusal keeps the connection usable for other models", 
   )) as unknown as Record<string, unknown>;
   assert.ok(!updated.rateLimitedUntil, "a model-scoped refusal must not cool the connection");
   assert.equal(
-    isModelLocked("agentrouter", (connection as unknown as { id: string }).id, "claude-haiku-5-5"),
+    isModelLocked("agentrouter", (connection as unknown as { id: string }).id, "claude-opus-5"),
     true
   );
 });

@@ -32,7 +32,11 @@ import {
   type ClaudeWebClientBuild,
   type ResolveClaudeWebClientBuild,
 } from "./claude-web/clientBuild.ts";
-import type { ClaudeWebRequestPayload } from "./claude-web/payload.ts";
+import {
+  DEFAULT_CLAUDE_MODEL,
+  findClaudeWebListedModel,
+  type ClaudeWebRequestPayload,
+} from "./claude-web/payload.ts";
 import {
   commitClaudeWebTurn,
   invalidateClaudeWebTurn,
@@ -447,6 +451,14 @@ export class ClaudeWebExecutor extends BaseExecutor {
     }
     if (!credentials || typeof credentials !== "object") {
       return makeExecutionResult(makeErrorResponse(400, "Invalid credentials"), initialAuditBody);
+    }
+
+    const requestedModel = model || DEFAULT_CLAUDE_MODEL;
+    if (!findClaudeWebListedModel(requestedModel)) {
+      return makeExecutionResult(
+        makeErrorResponse(400, "Claude Web does not offer this model"),
+        initialAuditBody
+      );
     }
 
     const rawCookie = readClaudeWebCookie(credentials);
