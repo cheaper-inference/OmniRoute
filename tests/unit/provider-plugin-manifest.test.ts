@@ -421,6 +421,29 @@ test("C4 registry-only providers do not advertise a free tier", () => {
   }
 });
 
+test("C5 registry-only providers do not advertise a free tier", () => {
+  for (const id of ["getnadir", "vispark-in", "zerogpu", "darkbloom", "clfaigateway"]) {
+    const entry = getProviderPluginManifestEntryFromRegistry(REGISTRY, id);
+    assert.ok(entry, id);
+    assert.equal(entry.capabilities.includes("free-tier"), false, id);
+  }
+});
+
+test("C6 registry-only providers do not advertise a free tier", () => {
+  for (const id of [
+    "pipellm",
+    "matrixorigin",
+    "jiekou",
+    "tokenfactory",
+    "tokenplus",
+    "tokenflux",
+  ]) {
+    const entry = getProviderPluginManifestEntryFromRegistry(REGISTRY, id);
+    assert.ok(entry, id);
+    assert.equal(entry.capabilities.includes("free-tier"), false, id);
+  }
+});
+
 test("N4 advertises free-tier capability only for Merkium and Gonka Broker", () => {
   for (const [id, freeTier] of [
     ["merkium", true],

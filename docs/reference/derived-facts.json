@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "version": "3.8.56",
-  "providers": 491,
-  "providerReferenceTotal": 491,
-  "migrations": 271,
+  "providers": 505,
+  "providerReferenceTotal": 505,
+  "migrations": 272,
   "locales": 67,
   "routingStrategies": 22,
   "scoringFactors": 16,
@@ -29,7 +29,7 @@
     "cliAgent": 11,
     "mcpTools": 110,
     "mcpScopes": 33,
-    "providers": 491,
+    "providers": 505,
     "freeForever": 57,
     "modePacks": [
       "ship-fast",
@@ -306,7 +306,7 @@
     "freeModels": 297,
     "freeAccessRows": 342,
     "freePublishedPools": 34,
-    "hasFreeProviders": 181,
+    "hasFreeProviders": 186,
     "freeSearchProviders": {
       "providers": 10,
       "unit": "requests",
