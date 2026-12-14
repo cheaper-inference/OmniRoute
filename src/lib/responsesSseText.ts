@@ -71,6 +71,29 @@ const sameSubIndex = (a: JsonObject, b: JsonObject, field: string) =>
   (a[field] ?? 0) === (b[field] ?? 0);
 
 /** Which buffered lanes a `.done` event closes: its item, part, summary part or own delta. */
+/** Copy the item and output slots into both the held event and the outgoing one. */
+function carryIdentity(wire: JsonObject, event: JsonObject, id?: unknown, index?: number): void {
+  if (id !== undefined) {
+    wire.item_id = id;
+    if (event.item_id === undefined) event.item_id = id;
+  }
+  if (index !== undefined) {
+    wire.output_index = index;
+    if (event.output_index === undefined) event.output_index = index;
+  }
+}
+
+function carryContentIndex(wire: JsonObject, event: JsonObject): void {
+  if (wire.content_index === undefined) wire.content_index = event.content_index ?? 0;
+  if (event.content_index === undefined) event.content_index = 0;
+}
+
+function carryLaneFields(wire: JsonObject, event: JsonObject): void {
+  for (const field of LANE_FIELDS) {
+    if (event[field] !== undefined) wire[field] = event[field];
+  }
+}
+
 function doneLaneMatcher(type: string, event: JsonObject): LanePredicate {
   if (type === "response.output_item.done") return () => true;
   if (type === "response.content_part.done") {
@@ -166,30 +189,20 @@ class ResponsesLaneRouter {
   private bufferDelta(event: JsonObject, type: string, category: FieldCategory): void {
     const key = this.laneKey(event);
     const wire: JsonObject = { ...this.pending.get(key)?.event, type };
-    const id = this.itemId(event);
-    const index = this.outputIndex(event);
-    if (id !== undefined) {
-      wire.item_id = id;
-      if (event.item_id === undefined) event.item_id = id;
-    }
-    if (index !== undefined) {
-      wire.output_index = index;
-      if (event.output_index === undefined) event.output_index = index;
-    }
-    if (type === "response.output_text.delta") {
-      if (wire.content_index === undefined) wire.content_index = event.content_index ?? 0;
-      if (event.content_index === undefined) event.content_index = 0;
-    }
-    for (const field of LANE_FIELDS) {
-      if (event[field] !== undefined) wire[field] = event[field];
-    }
+    carryIdentity(wire, event, this.itemId(event), this.outputIndex(event));
+    if (type === "response.output_text.delta") carryContentIndex(wire, event);
+    carryLaneFields(wire, event);
     event.delta = this.processor(event.delta as string, category, false, key, false);
+    this.rememberLane(key, wire, category);
+  }
+
+  /** Keep the lane only while it is still buffering; a flushed lane must not replay. */
+  private rememberLane(key: string, wire: JsonObject, category: FieldCategory): void {
     if (!this.options.buffered || this.options.buffered(key)) {
       this.pending.set(key, { event: wire, category });
-    } else {
-      // The lane is fully flushed; keeping it would drain a stale event later.
-      this.pending.delete(key);
+      return;
     }
+    this.pending.delete(key);
   }
 
   // ── done / terminal drain ─────────────────────────────────────────────────────────────

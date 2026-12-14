@@ -283,162 +283,46 @@ export class ResponseOwner {
   adopt(reply: Body, binding: WsBinding) {
     const pending = this.pending;
     check(!this.closed && pending && this.epoch === pending.correlation.epoch);
-    const parsed = resultSchema.safeParse(reply.piiResult);
-    check(parsed.success);
-    const result = parsed.data;
-    for (const [field, value] of Object.entries(pending.correlation)) {
-      check(Reflect.get(result, field) === value);
-    }
-    check(
-      sameBinding(result.binding, binding) &&
-        result.principal === binding.principal &&
-        binding.ownerId === this.ownerId &&
-        binding.generation === this.generation &&
-        reply.connectionId === binding.connectionId &&
-        reply.leaseId === binding.leaseId &&
-        reply.provider === binding.provider &&
-        reply.upstreamUrl === binding.upstreamUrl
-    );
-    check(
-      result.entries === result.transfer.entries.length &&
-        result.units === transferUnits(result.transfer.entries)
-    );
-    check(isDeepStrictEqual(Object.keys(result.projections).sort(), pending.expected));
-    const prepared = object(reply.response);
-    check(prepared);
-    const { body, payload, flat } = result.projections;
-    const frame: Body = { ...flat, type: "response.create" };
-    if (body) frame.body = body;
-    if (payload) frame.payload = payload;
-    if (pending.selected === "flat") Object.assign(frame, prepared, { type: "response.create" });
-    else frame[pending.selected] = prepared;
-    let view: View | null = null;
-    let drain: Body[] = [];
-    if (result.reversible) {
-      check(result.enabled);
-      view = this.store.adopt({ ...pending, nonce: result.nonce }, pending.parent, result.transfer);
-    } else {
-      check(!result.entries);
-      drain = this.retire();
-    }
-    const clientRequest = result.clientRequest;
-    const turn: Turn = {
-      turnId: pending.turnId,
-      stream: pending.stream,
-      response: null,
-      view,
-      added: view !== pending.parent ? view : null,
-      reversible: result.reversible,
-      lanes: result.reversible ? output(this.store, view) : null,
-      items: new Set(),
-      indexes: new Set(),
-      started: pending.started,
-      first: null,
-      history: Object.freeze({
-        clientRequest,
-        providerRequest: prepared,
-        connectionId: binding.connectionId,
-        upstreamUrl: binding.upstreamUrl,
-        provider: binding.provider,
-        model: reply.model,
-        requestedModel: clientRequest.model,
-        reasoningRouting: reply.reasoningRouting,
-        serviceTier: clientRequest.service_tier ?? clientRequest.serviceTier,
-      }),
-    };
+    const result = verifyReply(reply, binding, pending, this.ownerId, this.generation);
+    const prepared = object(reply.response) as Body;
+    const frame = buildFrame(pending, result, prepared);
+    const { view, drain } = this.adoptView(result, pending);
+    const turn = buildTurn(this.store, pending, binding, reply, result, prepared, view);
     this.pending = null;
     this.turns.add(turn);
     return { frame, drain };
   }
 
+  /** Adopt the prepared lineage, or drain the session when it is not reversible. */
+  private adoptView(result: ReplyResult, pending: Pending): { view: View | null; drain: Body[] } {
+    if (!result.reversible) {
+      check(!result.entries);
+      return { view: null, drain: this.retire() };
+    }
+    check(result.enabled);
+    const view = this.store.adopt(
+      { ...pending, nonce: result.nonce },
+      pending.parent,
+      result.transfer
+    );
+    return { view, drain: [] };
+  }
+
   /** Attribute the event before advancing any buffer, clock or identifier. */
   route(event: Body, terminal: boolean, success: boolean, carriesOutput: boolean) {
-    checkIds(event);
-    const response = object(event.response) ?? {};
-    checkIds(response);
-    const rid = id(event.response_id) ?? id(response.id);
-    const item = id(event.item_id) ?? id(object(event.item)?.id);
-    const stream = id(event.stream_id) ?? id(response.stream_id);
-    const index = event.output_index;
+    const frame = readFrameIds(event);
+    if (!frame) return null;
     if (this.closed) return null;
     // Any frame naming a response this owner already finished is dropped, whatever
     // its type: forwarding it raw would skip the detokenizer, and nothing more for
     // that response is expected to reach the client.
-    if (rid && this.anchors.has(rid)) return DROP_FRAME;
-    for (const [a, b] of [
-      [event.response_id, response.id],
-      [event.item_id, object(event.item)?.id],
-      [event.stream_id, response.stream_id],
-    ]) {
-      if ((a != null && !id(a)) || (b != null && !id(b)) || (a && b && a !== b)) return null;
-    }
-    if (
-      index !== undefined &&
-      (typeof index !== "number" || !Number.isSafeInteger(index) || index < 0)
-    )
-      return null;
-    const live = [...this.turns];
-    const byResponse = rid ? live.find((t) => t.response === rid) : undefined;
-    const byItem = item ? live.find((t) => t.items.has(item)) : undefined;
-    const streams = stream ? live.filter((t) => t.stream === stream) : [];
-    if (stream && streams.length !== 1) return null;
-    const byStream = streams[0];
-    const pending = live.filter((t) => !t.response);
-    const created = event.type === "response.created";
-    const turn =
-      byResponse ??
-      byItem ??
-      byStream ??
-      (created && !item && pending.length === 1 ? pending[0] : undefined);
-    if (!turn || (byItem && byItem !== turn) || (byStream && byStream !== turn)) return null;
-    if (rid && !byResponse && (!created || turn.response)) return null;
-    if (turn.lanes && !turn.lanes.acceptsIdentity(event)) return null;
-    if (Array.isArray(response.output)) {
-      for (const value of response.output) {
-        const key = id(object(value)?.id);
-        if (key && live.some((t) => t !== turn && t.items.has(key))) return null;
-      }
-    }
-    this.room(
-      Number(!!item && !turn.items.has(item)) +
-        Number(typeof index === "number" && !turn.indexes.has(index))
-    );
-    if (rid) turn.response = rid;
-    if (item) turn.items.add(item);
-    if (typeof index === "number") turn.indexes.add(index);
-    if (carriesOutput) turn.first ??= Date.now();
-    const downstream = structuredClone(event);
+    if (frame.rid && this.anchors.has(frame.rid)) return DROP_FRAME;
+    const turn = this.attribute(frame, event.type === "response.created");
+    if (!turn || !this.accepts(event, frame, turn)) return null;
+    this.track(turn, frame, carriesOutput);
     const tails = terminal ? drainTurn(turn) : [];
-    if (turn.lanes) {
-      const originalType = downstream.type;
-      if (terminal && response.output && originalType !== "response.completed")
-        downstream.type = "response.done";
-      const flushed = turn.lanes.transform(downstream);
-      if (originalType === undefined) delete downstream.type;
-      else downstream.type = originalType;
-      tails.push(...flushed.map((tail) => withIdentity(turn, tail)));
-    }
-    if (terminal) {
-      this.turns.delete(turn);
-      // Anchor every response this turn reported, failed ones included, so a
-      // duplicate or late frame is recognised and dropped instead of bypassing the
-      // detokenizer. A null view means the turn left nothing to resolve.
-      if (turn.response) {
-        // Anchors only answer "duplicate frame?" and "known lineage?" for recent
-        // turns, so evict the oldest instead of letting a long session refuse to
-        // start new turns once the bound is reached.
-        while (this.anchors.size >= 1024) {
-          const oldest = this.anchors.keys().next().value;
-          if (oldest === undefined) break;
-          this.anchors.delete(oldest);
-        }
-        this.anchors.set(turn.response, success && turn.reversible ? turn.view : null);
-      }
-      // Minted entries are discarded unless a view will hold them: a failed turn,
-      // or a success that reported no id (client-supplied stream_id) and so cannot
-      // be anchored. A non-reversible turn never adopts, so it has nothing to keep.
-      if (!(success && turn.response) && turn.added) this.store.discard(turn.added);
-    }
+    const downstream = this.transform(event, frame.response, turn, terminal, tails);
+    if (terminal) this.finish(turn, success);
     return {
       messages: [...tails, downstream],
       history: terminal
@@ -450,6 +334,84 @@ export class ResponseOwner {
           }
         : null,
     };
+  }
+
+  /** Which live turn, if any, this frame belongs to. */
+  private attribute(frame: FrameIds, created: boolean): Turn | null {
+    const live = [...this.turns];
+    const streams = frame.stream ? live.filter((t) => t.stream === frame.stream) : null;
+    if (streams && streams.length !== 1) return null;
+    const byStream = streams?.[0];
+    const byResponse = frame.rid ? live.find((t) => t.response === frame.rid) : undefined;
+    const byItem = frame.item ? live.find((t) => t.items.has(frame.item)) : undefined;
+    const turn = byResponse ?? byItem ?? byStream ?? loneTurn(live, frame, created);
+    if (!turn) return null;
+    if (conflicts(turn, byItem, byStream)) return null;
+    return admitsResponse(frame, turn, byResponse, created) ? turn : null;
+  }
+
+  /** Identity and per-turn uniqueness the lane transform depends on. */
+  private accepts(event: Body, frame: FrameIds, turn: Turn): boolean {
+    if (turn.lanes && !turn.lanes.acceptsIdentity(event)) return false;
+    if (!Array.isArray(frame.response.output)) return true;
+    return frame.response.output.every((value) => {
+      const key = id(object(value)?.id);
+      return !key || ![...this.turns].some((t) => t !== turn && t.items.has(key));
+    });
+  }
+
+  private track(turn: Turn, frame: FrameIds, carriesOutput: boolean) {
+    this.room(
+      Number(!!frame.item && !turn.items.has(frame.item)) +
+        Number(typeof frame.index === "number" && !turn.indexes.has(frame.index))
+    );
+    if (frame.rid) turn.response = frame.rid;
+    if (frame.item) turn.items.add(frame.item);
+    if (typeof frame.index === "number") turn.indexes.add(frame.index);
+    if (carriesOutput) turn.first ??= Date.now();
+  }
+
+  /** Pass the frame through the turn's lane transform, collecting held tails. */
+  private transform(
+    event: Body,
+    response: Body,
+    turn: Turn,
+    terminal: boolean,
+    tails: Body[]
+  ): Body {
+    const downstream = structuredClone(event);
+    if (!turn.lanes) return downstream;
+    const originalType = downstream.type;
+    if (terminal && response.output && originalType !== "response.completed")
+      downstream.type = "response.done";
+    const flushed = turn.lanes.transform(downstream);
+    if (originalType === undefined) delete downstream.type;
+    else downstream.type = originalType;
+    tails.push(...flushed.map((tail) => withIdentity(turn, tail)));
+    return downstream;
+  }
+
+  /** Retire a finished turn: anchor its response and release what cannot be resolved. */
+  private finish(turn: Turn, success: boolean) {
+    this.turns.delete(turn);
+    // Anchor every response this turn reported, failed ones included, so a
+    // duplicate or late frame is recognised and dropped instead of bypassing the
+    // detokenizer. A null view means the turn left nothing to resolve.
+    if (turn.response) {
+      // Anchors only answer "duplicate frame?" and "known lineage?" for recent
+      // turns, so evict the oldest instead of letting a long session refuse to
+      // start new turns once the bound is reached.
+      while (this.anchors.size >= 1024) {
+        const oldest = this.anchors.keys().next().value;
+        if (oldest === undefined) break;
+        this.anchors.delete(oldest);
+      }
+      this.anchors.set(turn.response, success && turn.reversible ? turn.view : null);
+    }
+    // Minted entries are discarded unless a view will hold them: a failed turn,
+    // or a success that reported no id (client-supplied stream_id) and so cannot
+    // be anchored. A non-reversible turn never adopts, so it has nothing to keep.
+    if (!(success && turn.response) && turn.added) this.store.discard(turn.added);
   }
 
   private retire() {
@@ -475,6 +437,150 @@ export class ResponseOwner {
     this.anchors.clear();
     this.store.clear();
   }
+}
+
+type ReplyResult = ReturnType<typeof resultSchema.parse>;
+
+/** Everything the owner must agree with before it accepts a prepared reply. */
+function verifyReply(
+  reply: Body,
+  binding: WsBinding,
+  pending: Pending,
+  ownerId: string,
+  generation: number
+): ReplyResult {
+  const parsed = resultSchema.safeParse(reply.piiResult);
+  check(parsed.success);
+  const result = parsed.data;
+  for (const [field, value] of Object.entries(pending.correlation)) {
+    check(Reflect.get(result, field) === value);
+  }
+  const bound =
+    sameBinding(result.binding, binding) &&
+    result.principal === binding.principal &&
+    binding.ownerId === ownerId &&
+    binding.generation === generation &&
+    reply.connectionId === binding.connectionId &&
+    reply.leaseId === binding.leaseId &&
+    reply.provider === binding.provider &&
+    reply.upstreamUrl === binding.upstreamUrl;
+  check(bound);
+  check(
+    result.entries === result.transfer.entries.length &&
+      result.units === transferUnits(result.transfer.entries)
+  );
+  check(isDeepStrictEqual(Object.keys(result.projections).sort(), pending.expected));
+  check(object(reply.response));
+  return result;
+}
+
+/** Rebuild the provider frame the client asked for, around the prepared body. */
+function buildFrame(pending: Pending, result: ReplyResult, prepared: Body): Body {
+  const { body, payload, flat } = result.projections;
+  const frame: Body = { ...flat, type: "response.create" };
+  if (body) frame.body = body;
+  if (payload) frame.payload = payload;
+  if (pending.selected === "flat") Object.assign(frame, prepared, { type: "response.create" });
+  else frame[pending.selected] = prepared;
+  return frame;
+}
+
+function buildTurn(
+  store: LineageStore,
+  pending: Pending,
+  binding: WsBinding,
+  reply: Body,
+  result: ReplyResult,
+  prepared: Body,
+  view: View | null
+): Turn {
+  const clientRequest = result.clientRequest;
+  return {
+    turnId: pending.turnId,
+    stream: pending.stream,
+    response: null,
+    view,
+    added: view !== pending.parent ? view : null,
+    reversible: result.reversible,
+    lanes: result.reversible ? output(store, view) : null,
+    items: new Set(),
+    indexes: new Set(),
+    started: pending.started,
+    first: null,
+    history: Object.freeze({
+      clientRequest,
+      providerRequest: prepared,
+      connectionId: binding.connectionId,
+      upstreamUrl: binding.upstreamUrl,
+      provider: binding.provider,
+      model: reply.model,
+      requestedModel: clientRequest.model,
+      reasoningRouting: reply.reasoningRouting,
+      serviceTier: clientRequest.service_tier ?? clientRequest.serviceTier,
+    }),
+  };
+}
+
+function conflicts(turn: Turn, byItem?: Turn, byStream?: Turn): boolean {
+  return Boolean((byItem && byItem !== turn) || (byStream && byStream !== turn));
+}
+
+/** A frame naming a response is accepted only by that response's turn, or by one it opens. */
+function admitsResponse(
+  frame: FrameIds,
+  turn: Turn,
+  byResponse: Turn | undefined,
+  created: boolean
+): boolean {
+  if (!frame.rid || byResponse) return true;
+  return created && !turn.response;
+}
+
+/** The single turn still waiting for its response id, when a created frame can only mean it. */
+function loneTurn(live: Turn[], frame: FrameIds, created: boolean): Turn | undefined {
+  if (!created || frame.item) return undefined;
+  const pending = live.filter((t) => !t.response);
+  return pending.length === 1 ? pending[0] : undefined;
+}
+
+type FrameIds = {
+  response: Body;
+  rid: string | null;
+  item: string | null;
+  stream: string | null;
+  index: unknown;
+};
+
+/** A declared id and the one carried in the payload must agree, and be strings. */
+function idsAgree(declared: unknown, carried: unknown): boolean {
+  if (declared != null && !id(declared)) return false;
+  if (carried != null && !id(carried)) return false;
+  return !(declared && carried && declared !== carried);
+}
+
+function validIndex(index: unknown): boolean {
+  return (
+    index === undefined || (typeof index === "number" && Number.isSafeInteger(index) && index >= 0)
+  );
+}
+
+/** Validate the identifier fields of a frame once, before touching any state. */
+function readFrameIds(event: Body): FrameIds | null {
+  checkIds(event);
+  const response = object(event.response) ?? {};
+  checkIds(response);
+  if (!idsAgree(event.response_id, response.id)) return null;
+  if (!idsAgree(event.item_id, object(event.item)?.id)) return null;
+  if (!idsAgree(event.stream_id, response.stream_id)) return null;
+  const index = event.output_index;
+  if (!validIndex(index)) return null;
+  return {
+    response,
+    rid: id(event.response_id) ?? id(response.id),
+    item: id(event.item_id) ?? id(object(event.item)?.id),
+    stream: id(event.stream_id) ?? id(response.stream_id),
+    index,
+  };
 }
 
 function withIdentity(turn: Turn, tail: Body) {
