@@ -1144,6 +1144,7 @@ Set an OTLP endpoint to push usage metrics over HTTP/JSON. Enable `/metrics` and
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | _(unset)_ | Base HTTP(S) collector URL. The metrics exporter appends `/v1/metrics` to its path. |
 | `OTEL_EXPORTER_OTLP_PROTOCOL` | `http/json` for metrics | Fallback protocol. The metrics exporter supports `http/json`. |
 | `OTEL_EXPORTER_OTLP_HEADERS` | _(unset)_ | Fallback collector headers as comma-separated `name=value` pairs. Percent-encode values that contain commas or spaces. |
+| `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | _(unset)_ | Overrides the fallback collector headers for the routing traces exporter ([ADAPTIVE_ROUTING.md](../architecture/ADAPTIVE_ROUTING.md)). |
 | `OTEL_EXPORTER_OTLP_TIMEOUT` | _(unset)_ | Fallback HTTP timeout in milliseconds for OTLP metrics. |
 | `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT` | _(unset)_ | Exact HTTP(S) metrics URL. Overrides the base endpoint. |
 | `OTEL_EXPORTER_OTLP_METRICS_PROTOCOL` | _(unset)_ | Overrides the fallback protocol for metrics. |

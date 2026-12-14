@@ -1,0 +1,1 @@
+- **feat(observability):** the routing traces exporter sends the collector headers from `OTEL_EXPORTER_OTLP_TRACES_HEADERS` or `OTEL_EXPORTER_OTLP_HEADERS`, so it can export to a collector that requires authentication ([#22848](https://github.com/cheaper-inference/OmniRoute/pull/22848))

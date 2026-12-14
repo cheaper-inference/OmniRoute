@@ -6,6 +6,7 @@
  *  - buildOtlpTracesPayload emits GenAI semantic-convention spans
  *  - record() enqueues without performing I/O; stop() flushes via fetch
  *  - dropped events are counted when the buffer overflows
+ *  - collector headers come from the OTLP header variables
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -13,6 +14,7 @@ import {
   buildOtlpTracesPayload,
   isRoutingOtelEnabled,
   OtlpHttpsEventSink,
+  resolveRoutingOtelHeaders,
 } from "../../open-sse/services/routing/otel.ts";
 import type { RoutingEvent } from "../../open-sse/services/routing/events.ts";
 
@@ -212,4 +214,69 @@ test("OtlpHttpsEventSink drops oldest when the buffer is saturated", async () =>
   } finally {
     global.fetch = originalFetch;
   }
+});
+
+test("resolveRoutingOtelHeaders reads the shared OTLP headers and prefers the traces override", () => {
+  const shared = resolveRoutingOtelHeaders({
+    OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector:4318",
+    OTEL_EXPORTER_OTLP_HEADERS: "authorization=Bearer%20shared, x-team=core",
+  });
+  assert.equal(shared.get("authorization"), "Bearer shared");
+  assert.equal(shared.get("x-team"), "core");
+  assert.equal(shared.get("content-type"), "application/json");
+
+  const traces = resolveRoutingOtelHeaders({
+    OTEL_EXPORTER_OTLP_HEADERS: "authorization=Bearer%20shared",
+    OTEL_EXPORTER_OTLP_TRACES_HEADERS: "authorization=Bearer%20traces",
+  });
+  assert.equal(traces.get("authorization"), "Bearer traces");
+});
+
+test("resolveRoutingOtelHeaders keeps shared credentials away from a different collector", () => {
+  const env = {
+    OTEL_EXPORTER_OTLP_ENDPOINT: "http://metrics:4318",
+    OTEL_EXPORTER_OTLP_HEADERS: "authorization=Bearer%20shared",
+  };
+  const other = { ...env, OMNIROUTE_OTEL_ENDPOINT: "http://traces:4318" };
+  assert.equal(resolveRoutingOtelHeaders(other).get("authorization"), null);
+  const same = { ...env, OMNIROUTE_OTEL_ENDPOINT: "http://metrics:4318" };
+  assert.equal(resolveRoutingOtelHeaders(same).get("authorization"), "Bearer shared");
+  const onlyOwn = {
+    OMNIROUTE_OTEL_ENDPOINT: "http://traces:4318",
+    OTEL_EXPORTER_OTLP_HEADERS: "authorization=Bearer%20shared",
+  };
+  assert.equal(resolveRoutingOtelHeaders(onlyOwn).get("authorization"), "Bearer shared");
+});
+
+test("resolveRoutingOtelHeaders ignores a malformed value without logging it", (t) => {
+  const warn = t.mock.method(console, "warn", () => {});
+  for (const raw of ["secret-token", "authorization=%E0%A4%A"]) {
+    const headers = resolveRoutingOtelHeaders({ OTEL_EXPORTER_OTLP_HEADERS: raw });
+    assert.deepEqual([...headers], [["content-type", "application/json"]]);
+  }
+  assert.equal(warn.mock.callCount(), 2);
+  assert.ok(!JSON.stringify(warn.mock.calls.map((c) => c.arguments)).includes("secret-token"));
+});
+
+test("initRoutingObservability sends the configured headers to the collector", async (t) => {
+  const { initRoutingObservability, emitRoutingEvent, resetRoutingObservability } =
+    await import("../../open-sse/services/routing/index.ts");
+  const requests: RequestInit[] = [];
+  t.mock.method(globalThis, "fetch", async (_url: unknown, init: RequestInit) => {
+    requests.push(init);
+    return new Response("{}");
+  });
+  resetRoutingObservability();
+  initRoutingObservability({
+    OMNIROUTE_OTEL_ENDPOINT: "http://collector:4318",
+    OTEL_EXPORTER_OTLP_HEADERS: "x-otlp-token=abc%3D123,content-type=text/plain",
+  });
+  emitRoutingEvent(event());
+  resetRoutingObservability(); // stops the sink, which flushes it
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(requests.length, 1);
+  const headers = new Headers(requests[0].headers);
+  assert.equal(headers.get("x-otlp-token"), "abc=123");
+  assert.equal(headers.get("content-type"), "application/json");
+  assert.equal(requests[0].redirect, "error");
 });
