@@ -1,0 +1,201 @@
+import assert from "node:assert/strict";
+import test, { type TestContext } from "node:test";
+import { getGlobalDispatcher, MockAgent, setGlobalDispatcher } from "undici";
+import {
+  clearDispatcherCache,
+  createProxyDispatcher,
+  proxyConfigToUrl,
+} from "../../open-sse/utils/proxyDispatcher.ts";
+import { POST as single } from "../../src/app/api/settings/proxy/test/route.ts";
+import { POST as batch } from "../../src/app/api/settings/proxies/auto-test/route.ts";
+import { resetDbInstance } from "../../src/lib/db/core.ts";
+import { createProxy, getProxyById } from "../../src/lib/db/proxies.ts";
+import { resolveProbeTarget } from "../../src/lib/proxyHealth/probeTarget.ts";
+
+const echo = "https://api64.ipify.org";
+const echoPath = "/?format=json";
+const echoEnv = "OMNIROUTE_PROXY_ECHO_URL";
+const originalEcho = process.env[echoEnv];
+const originalDispatcher = getGlobalDispatcher();
+const ip = "2001:4860:4860::8888";
+const health = new URL(resolveProbeTarget());
+
+function request(body: unknown) {
+  return new Request("http://localhost/api/settings/proxy/test", {
+    method: "POST",
+    body: JSON.stringify(body),
+    headers: { "content-type": "application/json" },
+  });
+}
+
+function network(t: TestContext, proxy?: { type: string; host: string; port: number }) {
+  const agent = new MockAgent();
+  agent.disableNetConnect();
+  if (proxy) {
+    const dispatcher = createProxyDispatcher(proxyConfigToUrl(proxy)!);
+    t.mock.method(dispatcher, "dispatch", agent.dispatch.bind(agent));
+  } else {
+    setGlobalDispatcher(agent);
+  }
+  t.after(async () => {
+    setGlobalDispatcher(originalDispatcher);
+    await agent.close();
+  });
+  return agent;
+}
+
+test.beforeEach(() => {
+  delete process.env[echoEnv];
+});
+test.afterEach(() => {
+  if (originalEcho === undefined) delete process.env[echoEnv];
+  else process.env[echoEnv] = originalEcho;
+});
+
+test.after(() => {
+  clearDispatcherCache();
+  resetDbInstance();
+});
+
+for (const type of ["http", "https", "socks5"]) {
+  test(type + " shows one observed exit and country from the selected dispatcher", async (t) => {
+    const proxy = { type, host: "proxy.example", port: 8080 };
+    const agent = network(t, proxy);
+    agent.get(echo).intercept({ path: echoPath }).reply(200, { ip });
+    const response = await single(request({ proxy }));
+    const body = await response.json();
+    assert.equal(body.success, true);
+    assert.equal(body.publicIp, ip);
+    assert.equal(body.country, "US");
+    assert.equal(new Date(body.observedAt).toISOString(), body.observedAt);
+    agent.assertNoPendingInterceptors();
+  });
+}
+
+for (const type of ["cloudflare", "vercel", "deno"]) {
+  test(type + " uses the saved relay in Test and Test All", async (t) => {
+    const proxy = { type, host: type + ".example", port: 443 };
+    const saved = await createProxy({
+      ...proxy,
+      name: "Relay " + type,
+      notes: JSON.stringify({ relayAuth: "synthetic-fixture" }),
+    });
+    const agent = network(t);
+    const relay = agent.get("https://" + proxy.host);
+    const headers = {
+      "x-relay-auth": "synthetic-fixture",
+      "x-relay-target": echo,
+      "x-relay-path": echoPath,
+    };
+    relay.intercept({ path: "/", headers }).reply(
+      200,
+      { ip },
+      {
+        headers: { "x-relay-mode": "primary", "x-relay-attempts": "1" },
+      }
+    );
+    relay
+      .intercept({
+        path: "/",
+        method: "HEAD",
+        headers: {
+          ...headers,
+          "x-relay-target": health.origin,
+          "x-relay-path": health.pathname + health.search,
+        },
+      })
+      .reply(200);
+    relay.intercept({ path: "/", headers }).reply(200, { ip: "1.0.16.1" });
+
+    const result = await (await single(request({ proxyId: saved.id, proxy }))).json();
+    assert.equal(result.success, true);
+    assert.equal(result.publicIp, ip);
+    assert.equal(result.country, "US");
+    assert.equal(result.relay.mode, "primary");
+    const all = await (await batch(request({ ids: [saved.id] }))).json();
+    assert.equal(all.results[0].alive, true);
+    assert.equal(all.results[0].publicIp, "1.0.16.1");
+    assert.equal(all.results[0].country, "JP");
+    assert.ok(Number.isFinite(Date.parse(all.results[0].observedAt)));
+    assert.doesNotMatch(JSON.stringify({ all, result }), /synthetic-fixture/);
+    agent.assertNoPendingInterceptors();
+  });
+}
+
+test("a pinned echo stays exclusive and an IP-only result stays usable", async (t) => {
+  process.env[echoEnv] = "https://echo.example/custom?fields=ip";
+  const proxy = { type: "deno", host: "custom.example", port: 443 };
+  const agent = network(t);
+  agent
+    .get("https://custom.example")
+    .intercept({
+      path: "/",
+      headers: {
+        "x-relay-target": "https://echo.example",
+        "x-relay-path": "/custom?fields=ip",
+      },
+    })
+    .reply(200, "203.0.113.11\n");
+  const result = await (await single(request({ proxy }))).json();
+  assert.equal(result.publicIp, "203.0.113.11");
+  assert.equal(result.country, undefined);
+  agent.assertNoPendingInterceptors();
+});
+
+test("the IPv4 fallback resolves its own country locally", async (t) => {
+  const proxy = { type: "http", host: "ipv4.example", port: 80 };
+  const agent = network(t, proxy);
+  agent
+    .get("https://api64.ipify.org")
+    .intercept({ path: "/?format=json" })
+    .replyWithError(new Error("no route"));
+  agent
+    .get("https://api4.ipify.org")
+    .intercept({ path: "/?format=json" })
+    .reply(200, { ip: "8.8.8.8" });
+  const result = await (await single(request({ proxy }))).json();
+  assert.equal(result.publicIp, "8.8.8.8");
+  assert.equal(result.country, "US");
+  agent.assertNoPendingInterceptors();
+});
+
+test("an echo failure cannot deactivate or remove a proxy that reached a blocked target", async (t) => {
+  process.env[echoEnv] = "https://echo.example/ip";
+  const proxy = { type: "http", host: "reachable.example", port: 80 };
+  const saved = await createProxy({ name: "Reachable", ...proxy });
+  const agent = network(t, proxy);
+  agent.get(health.origin).intercept({ method: "HEAD", path: health.pathname }).reply(403);
+  agent.get("https://echo.example").intercept({ path: "/ip" }).reply(503, "unavailable");
+  const all = await (await batch(request({ ids: [saved.id], autoRemove: true }))).json();
+  const [result] = all.results;
+  assert.equal(result.alive, true);
+  assert.equal(result.blockedByTarget, true);
+  assert.ok(!result.publicIp && !result.country);
+  assert.equal(all.removed, 0);
+  assert.ok(await getProxyById(saved.id));
+  agent.assertNoPendingInterceptors();
+});
+
+test("a pinned echo can provide the exit country and never displays an invalid IP", async (t) => {
+  process.env[echoEnv] = "https://echo.example/ip";
+  const proxy = { type: "http", host: "echo-proxy.example", port: 8080 };
+  const agent = network(t, proxy);
+  const pool = agent.get("https://echo.example");
+  pool.intercept({ path: "/ip" }).reply(200, { ip: "::ffff:203.0.113.5", country_code: "nl" });
+  pool.intercept({ path: "/ip" }).reply(200, { ip: "not-an-address", country: "DE" });
+  pool.intercept({ path: "/ip" }).reply(200, { ip: "203.0.113.7", country: "unknown" });
+  const test = async () => (await single(request({ proxy }))).json();
+  const first = await test();
+  assert.equal(first.publicIp, "203.0.113.5");
+  assert.equal(first.country, "NL");
+  const second = await test();
+  assert.equal(second.success, true);
+  assert.equal(second.observedAt, undefined);
+  assert.equal(second.publicIp, null);
+  assert.equal(second.country, undefined);
+  const last = await test();
+  assert.equal(last.publicIp, "203.0.113.7");
+  assert.equal(last.country, undefined);
+  assert.ok(Number.isFinite(Date.parse(last.observedAt)));
+  agent.assertNoPendingInterceptors();
+});

@@ -1,9 +1,19 @@
 import { z } from "zod";
-import { deleteProxyById, listProxies, updateProxy } from "@/lib/db/proxies";
+import { deleteProxyById, extractRelayAuth, listProxies, updateProxy } from "@/lib/db/proxies";
 import { createErrorResponseFromUnknown } from "@/lib/api/errorResponse";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { createProxyDispatcher, proxyConfigToUrl } from "@omniroute/open-sse/utils/proxyDispatcher";
+import {
+  createProxyDispatcher,
+  isRelayType,
+  proxyConfigToUrl,
+} from "@omniroute/open-sse/utils/proxyDispatcher";
 import { fetch as undiciFetch } from "undici";
+import {
+  probeDestination,
+  probeTestLocation,
+  type ProxyTestLocation,
+} from "@/lib/proxyTestLocation";
+import { RELAY_TEST_TIMEOUT_MS } from "../../proxy/test/relayTestResult";
 import { classifyProbeStatus } from "@/lib/proxyHealth/decision";
 import { resolveHealthCheckStatusWrite } from "@/lib/proxyHealth/statusPolicy";
 import {
@@ -27,7 +37,7 @@ const autoTestSchema = z.object({
   autoRemove: z.boolean().optional().default(false),
 });
 
-interface TestResult {
+interface TestResult extends Partial<ProxyTestLocation> {
   proxyId: string;
   host: string;
   port: number;
@@ -51,6 +61,7 @@ async function testSingleProxy(proxy: {
   username?: string;
   password?: string;
   family?: string;
+  notes?: string | null;
 }): Promise<TestResult> {
   let proxyUrl: string | null;
   try {
@@ -75,17 +86,26 @@ async function testSingleProxy(proxy: {
   const target = providerTarget ?? TEST_URL;
   const method = providerTarget ? "GET" : "HEAD";
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), TEST_TIMEOUT_MS);
+  const relay = isRelayType(proxy.type);
+  const timeout = setTimeout(
+    () => controller.abort(),
+    relay ? RELAY_TEST_TIMEOUT_MS : TEST_TIMEOUT_MS
+  );
 
   try {
-    const dispatcher = createProxyDispatcher(proxyUrl);
-    const resp = await undiciFetch(target, {
+    const transport = relay
+      ? { relayUrl: proxyUrl, relayAuth: extractRelayAuth(proxy.notes) ?? proxy.password ?? "" }
+      : { dispatcher: createProxyDispatcher(proxyUrl) };
+    const destination = probeDestination(transport, target);
+    const resp = await undiciFetch(destination.url, {
       method,
       signal: controller.signal,
-      dispatcher,
-      headers: { "User-Agent": "OmniRoute/1.0" },
+      dispatcher: destination.dispatcher,
+      redirect: relay ? "manual" : "follow",
+      headers: { "User-Agent": "OmniRoute/1.0", ...destination.headers },
     });
     const latencyMs = Date.now() - start;
+    await resp.body?.cancel().catch(() => {});
     const outcome = classifyProbeStatus(resp.status);
     // Same shared classifier the sweep uses. `alive` keeps its exact prior meaning
     // (any status under 500): "blocked" covers 401/403/429, which were — and stay —
@@ -96,11 +116,16 @@ async function testSingleProxy(proxy: {
     // legacy write with PROXY_HEALTH_AUTO_DEACTIVATE=true.
     const statusWrite = resolveHealthCheckStatusWrite(alive);
     if (statusWrite) await updateProxy(proxy.id, { status: statusWrite }).catch(() => {});
+    // A separate echo failure must never deactivate or remove a healthy proxy.
+    const observation = alive
+      ? await probeTestLocation(transport, TEST_TIMEOUT_MS).catch(() => null)
+      : null;
     return {
       proxyId: proxy.id,
       host: proxy.host,
       port: proxy.port,
       alive,
+      ...observation?.location,
       ...(outcome === "blocked" ? { blockedByTarget: true } : {}),
       latencyMs,
     };

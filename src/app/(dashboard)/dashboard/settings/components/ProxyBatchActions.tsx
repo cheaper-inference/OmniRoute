@@ -7,6 +7,7 @@ import type { ProxyBatchAction } from "./useProxyBatchOperations";
 interface ProxyBatchActionsProps {
   selectedCount: number;
   autoTesting: boolean;
+  testingOne?: boolean;
   batchAction: ProxyBatchAction | null;
   onBatchAction: (action: ProxyBatchAction) => void;
   onAutoTestAll: () => void;
@@ -15,6 +16,7 @@ interface ProxyBatchActionsProps {
 export function ProxyBatchActions({
   selectedCount,
   autoTesting,
+  testingOne,
   batchAction,
   onBatchAction,
   onAutoTestAll,
@@ -69,6 +71,7 @@ export function ProxyBatchActions({
         icon="network_check"
         onClick={onAutoTestAll}
         loading={autoTesting}
+        disabled={testingOne}
         data-testid="proxy-registry-test-all"
       >
         {t("testAll")}

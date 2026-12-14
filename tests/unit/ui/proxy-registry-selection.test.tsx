@@ -41,6 +41,32 @@ beforeEach(() => {
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url === "/api/settings/proxies") return Response.json({ items });
+      if (url === "/api/settings/proxy/test") {
+        return Response.json({
+          success: true,
+          publicIp: "203.0.113.5",
+          country: "DE",
+          observedAt: "2026-12-12T10:00:00.000Z",
+          latencyMs: 0,
+        });
+      }
+      if (url === "/api/settings/proxies/auto-test") {
+        return Response.json({
+          results: [
+            {
+              proxyId: "enabled",
+              alive: true,
+              host: "gateway.example",
+              publicIp: "2001:db8::12",
+              country: "JP",
+              observedAt: "2026-12-12T10:01:00.000Z",
+              latencyMs: 5,
+            },
+            { proxyId: "legacy", alive: true, host: "unknown.example", latencyMs: 10 },
+            { proxyId: "first", alive: true, publicIp: "203.0.113.80", latencyMs: 6 },
+          ],
+        });
+      }
       if (url.startsWith("/api/settings/proxies/batch-")) {
         const body: { ids: string[]; status?: string; force?: boolean } = JSON.parse(
           String(init?.body)
@@ -182,4 +208,28 @@ it("deletes all filtered rows using requests within the API batch limit", async 
     { endpoint: "batch-delete", body: { ids: ids.slice(0, 100), force: true } },
     { endpoint: "batch-delete", body: { ids: ids.slice(100), force: true } },
   ]);
+});
+
+it("shows the observed address and country and replaces them on Test All", async () => {
+  await mount();
+  const row = checkbox("enabled").closest("tr")!;
+  const test = Array.from(row.querySelectorAll("button")).find((button) =>
+    button.textContent?.trim().endsWith("Test")
+  );
+  expect(test).toBeTruthy();
+  await click(test!);
+  expect(row.textContent).toContain("203.0.113.5");
+  expect(row.textContent).toContain("Germany");
+  expect(row.querySelector("time")?.dateTime).toBe("2026-12-12T10:00:00.000Z");
+  expect(row.textContent).toContain("0ms");
+  await click(control('[data-testid="proxy-registry-test-all"]'));
+  expect(row.textContent).toContain("2001:db8::12");
+  expect(row.textContent).toContain("Japan");
+  expect(row.querySelector("time")?.dateTime).toBe("2026-12-12T10:01:00.000Z");
+  expect(checkbox("legacy").closest("tr")?.textContent).toContain("IP unavailable");
+  expect(checkbox("first").closest("tr")?.textContent).toContain("Country unavailable");
+  expect(row.textContent).not.toContain("203.0.113.5");
+  expect(row.querySelector("bdi")?.dir).toBe("ltr");
+  expect(container.textContent).not.toContain("gateway.example");
+  expect(container.textContent).not.toContain("unknown.example");
 });

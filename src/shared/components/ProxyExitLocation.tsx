@@ -1,0 +1,50 @@
+"use client";
+
+import { useLocale, useTranslations } from "next-intl";
+
+interface ProxyExitLocationProps {
+  publicIp?: string | null;
+  country?: string;
+  observedAt?: string;
+}
+
+function regionName(country: string | undefined, locale: string) {
+  if (!country || !/^[A-Z]{2}$/.test(country)) return null;
+  try {
+    return (
+      new Intl.DisplayNames([locale], { type: "region", fallback: "none" }).of(country) ?? country
+    );
+  } catch {
+    return country;
+  }
+}
+
+export default function ProxyExitLocation({
+  publicIp,
+  country,
+  observedAt,
+}: ProxyExitLocationProps) {
+  const locale = useLocale();
+  const t = useTranslations("proxyRegistry");
+  if (!publicIp) return <span className="text-xs text-text-muted">{t("exitIpUnavailable")}</span>;
+  const measured = observedAt ? new Date(observedAt) : null;
+  const name = regionName(country, locale);
+  return (
+    <span className="flex min-w-0 max-w-xs flex-col gap-0.5 whitespace-normal text-xs text-text-muted">
+      <span>
+        {t("exitIp")}{" "}
+        <bdi dir="ltr" className="select-all font-mono text-text-main [overflow-wrap:anywhere]">
+          {publicIp}
+        </bdi>
+      </span>
+      <span className="flex flex-wrap items-baseline gap-x-2">
+        <span title={t("exitCountryHint")}>{name ?? t("exitCountryUnavailable")}</span>
+        {measured && Number.isFinite(measured.getTime()) && (
+          <time dateTime={observedAt} title={measured.toLocaleString(locale)}>
+            {measured.toLocaleTimeString(locale, { timeStyle: "short" })}
+          </time>
+        )}
+      </span>
+    </span>
+  );
+}

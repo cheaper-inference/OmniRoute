@@ -5,6 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next-intl", () => ({
+  useLocale: () => "en",
   useTranslations: () => (key: string, values?: Record<string, unknown>) => {
     if (!values) return key;
     return Object.entries(values).reduce(
@@ -443,7 +444,7 @@ describe("ProxyConfigModal test connection (saved proxy)", () => {
         };
       }
       if (method === "POST" && url === "/api/settings/proxy/test") {
-        return { body: { success: true, publicIp: "1.2.3.4", latencyMs: 500 } };
+        return { body: { success: true, publicIp: "1.2.3.4", country: "NL", latencyMs: 500 } };
       }
       return defaultProxyConfigResponses(url) || { status: 404, body: {} };
     });
@@ -457,5 +458,7 @@ describe("ProxyConfigModal test connection (saved proxy)", () => {
     );
     expect(testCall).toBeTruthy();
     expect(testCall?.body?.proxyId).toBe("socks5-1");
+    expect(container.textContent).toContain("1.2.3.4");
+    expect(container.textContent).toContain("Netherlands");
   }, 20000);
 });
