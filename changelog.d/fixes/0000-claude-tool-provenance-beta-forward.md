@@ -1,1 +1,0 @@
-- **fix(sse):** forward the client-negotiated `tool-provenance-2026-10-26` beta on routes that forward Claude Code's `anthropic-beta`, so the tool definitions Claude Code tags with `ownership_metadata` reach the upstream together with the beta that gates them; it is still added only when the client sent it
