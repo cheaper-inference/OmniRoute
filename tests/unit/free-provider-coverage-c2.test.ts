@@ -115,8 +115,11 @@ test("C2 records dated public sources and leaves the excluded providers out", ()
     assert.equal(record?.discoveredVia, "provider-page", id);
     assert.equal(record?.checkedAt, "2026-12-07", id);
   }
-  for (const id of ["tbox", "apinex-bond", "lightning-ai"]) {
+  for (const id of ["tbox", "apinex-bond"]) {
     assert.equal(Object.hasOwn(REGISTRY, id), false, id);
     assert.equal(getProviderById(id), undefined, id);
   }
+  // Lightning AI is left to Radar v2 plan 09 W03 (addendum B15), which registers it as opt-in.
+  assert.equal(WAVE.includes("lightning-ai"), false);
+  assert.equal(REGISTRY["lightning-ai"]?.manualRoutingOnly, true);
 });
