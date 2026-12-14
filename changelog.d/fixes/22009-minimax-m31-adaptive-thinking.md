@@ -1,0 +1,1 @@
+- **fix(minimax):** add the MiniMax-M3.1-Flash model spec (1M context, adaptive thinking only) and an opt-in `MINIMAX_M31_FORCE_ADAPTIVE_THINKING` flag that rewrites enabled or disabled thinking to adaptive and raises `none`/`off`/`minimal` effort to `low` for that model; off by default ([#22009](https://github.com/cheaper-inference/OmniRoute/pull/22009)) — thanks @same7soliman

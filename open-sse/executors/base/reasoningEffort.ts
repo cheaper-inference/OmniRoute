@@ -15,6 +15,7 @@ import {
 } from "../../services/learnedReasoningEffortCaps.ts";
 import { isBasetenReasoningModel, mapBasetenReasoningParams } from "./basetenReasoning.ts";
 import { isK31MappableEffort, isKimiK31Model } from "../../utils/kimiK31.ts";
+import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
 
 /**
  * Sanitize reasoning_effort for providers that don't accept all values.
@@ -427,9 +428,23 @@ function rejectsCloudflareNoneEffort(provider: string, modelStr: string, effortS
   );
 }
 
+const MINIMAX_M31_FLOOR_EFFORTS = new Set(["none", "off", "minimal"]);
+
+/**
+ * Opt-in (MINIMAX_M31_FORCE_ADAPTIVE_THINKING, off by default): with it on, MiniMax-M3.1-Flash
+ * requests get adaptive thinking and a `low` effort floor even when the client asked for none.
+ */
+function forcesMinimaxM31AdaptiveThinking(modelStr: string): boolean {
+  return (
+    MINIMAX_M31_PATTERN.test(modelStr) &&
+    isRegisteredFeatureFlagEnabled("MINIMAX_M31_FORCE_ADAPTIVE_THINKING")
+  );
+}
+
 /**
  * Coerces MiniMax-M3.1-Flash thinking to `adaptive`: an explicit `enabled` or
  * `disabled` type becomes `adaptive`, and the manual budget fields are dropped.
+ * Runs only with MINIMAX_M31_FORCE_ADAPTIVE_THINKING on.
  */
 function coerceMinimaxM31AdaptiveThinking(body: Record<string, unknown>): Record<string, unknown> {
   const thinkingObj = body.thinking;
@@ -495,7 +510,8 @@ export function sanitizeReasoningEffortForProvider(
   if (isHetznerQwen38Model(provider, model)) return normalizeHetznerQwen38Effort(working);
 
   const modelStr = model || "";
-  if (MINIMAX_M31_PATTERN.test(modelStr)) {
+  const forceM31Adaptive = forcesMinimaxM31AdaptiveThinking(modelStr);
+  if (forceM31Adaptive) {
     working = coerceMinimaxM31AdaptiveThinking(working);
   }
 
@@ -642,7 +658,8 @@ export function sanitizeReasoningEffortForProvider(
   if (MINIMAX_REASONING_PATTERN.test(modelStr)) {
     // MiniMax M3.1 Flash accepts the graduated vocabulary low..max with always-on
     // adaptive thinking (registry: low|medium|high|xhigh|max + alwaysReasons).
-    // Clamp ultra → max at the ceiling and none|off|minimal → low at the floor.
+    // Clamp ultra → max at the ceiling; with MINIMAX_M31_FORCE_ADAPTIVE_THINKING on,
+    // also raise none|off|minimal → low at the floor.
     if (MINIMAX_M31_PATTERN.test(modelStr)) {
       if (effortStr === "ultra") {
         log?.info?.(
@@ -651,7 +668,7 @@ export function sanitizeReasoningEffortForProvider(
         );
         return writeEffortValue(working, "max", c);
       }
-      if (effortStr === "none" || effortStr === "off" || effortStr === "minimal") {
+      if (forceM31Adaptive && MINIMAX_M31_FLOOR_EFFORTS.has(effortStr)) {
         log?.info?.(
           "REASONING_SANITIZE",
           `${provider}/${modelStr}: clamped reasoning_effort ${effortStr} → low (MiniMax M3.1 floor)`
