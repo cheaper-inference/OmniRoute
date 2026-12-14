@@ -15,7 +15,9 @@
  *   node scripts/i18n/check-wrong-text.mjs --strict        # exit 1 when any locale has wrong text
  *   node scripts/i18n/check-wrong-text.mjs --list          # one line per key: key, kinds, locales
  *   node scripts/i18n/check-wrong-text.mjs --json          # full result (entries per locale)
- *   node scripts/i18n/check-wrong-text.mjs --locale=pt-BR,ar
+ *   node scripts/i18n/check-wrong-text.mjs --locale=pt-BR,ar   # verdict, list and JSON for these
+ *
+ * Exit codes: 0 clean or advisory · 1 wrong text with --strict · 2 a --locale without a catalog.
  */
 import { promises as fs, existsSync } from "node:fs";
 import path from "node:path";
@@ -23,7 +25,7 @@ import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { flattenLeaves } from "./check-translation-ratio.mjs";
-import { WRONG_TEXT_KINDS, findWrongText } from "./lib/wrong-text.mjs";
+import { WRONG_TEXT_KINDS, findWrongText, selectLocales } from "./lib/wrong-text.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const SOURCE_LOCALE = "en";
@@ -47,6 +49,20 @@ export function runWrongTextCheck({
   strict = false,
   only = null,
 }) {
+  // A requested locale that has no catalog would leave nothing to judge: an error, not an OK.
+  if (only) {
+    const missing = only.filter((code) => !localeFlats.has(code));
+    if (only.length === 0 || missing.length > 0) {
+      const what = only.length === 0 ? "an empty --locale" : `no catalog for ${missing.join(", ")}`;
+      return {
+        exitCode: 2,
+        lines: [
+          `${TAG} ERROR ${what}; the catalogs are ${[...localeFlats.keys()].join(", ") || "none"}.`,
+        ],
+        result: null,
+      };
+    }
+  }
   const result = findWrongText(enFlat, localeFlats, { untranslatable });
   const codes = [...localeFlats.keys()].filter((code) => !only || only.includes(code));
   const dirty = codes
@@ -75,11 +91,13 @@ export function runWrongTextCheck({
   return { exitCode: strict ? 1 : 0, lines, result };
 }
 
-/** One tab-separated line per key, for the translation wave: key, kinds, count, locales. */
+/**
+ * One tab-separated line per key, for the translation wave: key, kinds, count, locales. With
+ * `only`, the kinds and locales are the ones found in those locales.
+ */
 export function listWrongTextKeys(result, only = null) {
-  return Object.entries(result.keys)
-    .map(([key, slot]) => [key, slot.kinds, slot.locales.filter((c) => !only || only.includes(c))])
-    .filter(([, , locales]) => locales.length > 0)
+  return Object.entries(selectLocales(result, only).keys)
+    .map(([key, slot]) => [key, slot.kinds, slot.locales])
     .sort(([a], [b]) => a.localeCompare(b))
     .map(
       ([key, kinds, locales]) =>
@@ -148,15 +166,14 @@ export async function main({
     only: opts.locales,
   });
 
-  if (opts.json) {
-    const locales = Object.fromEntries(
-      Object.entries(run.result.locales).filter(
-        ([code]) => !opts.locales || opts.locales.includes(code)
-      )
-    );
+  if (run.exitCode === 2) {
+    for (const line of run.lines) error(line);
+  } else if (opts.json) {
+    // Totals, entries and keys of the selected locales, matching the verdict.
+    const view = selectLocales(run.result, opts.locales);
     log(
       JSON.stringify(
-        { kinds: WRONG_TEXT_KINDS, totals: run.result.totals, locales, keys: run.result.keys },
+        { kinds: WRONG_TEXT_KINDS, totals: view.totals, locales: view.locales, keys: view.keys },
         null,
         2
       )

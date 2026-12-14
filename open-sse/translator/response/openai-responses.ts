@@ -49,6 +49,7 @@ import {
 import { logger } from "../../utils/logger.ts";
 import { plaintextCollaborationFields } from "./openai-responses/collaborationPlaintextMarker.ts";
 import { resolveLocalToolCallIndex } from "./openai-responses/toolCallLocalIndex.ts";
+import { isTerminalReasoningRecoveryEnabled } from "./terminalReasoningRecovery.ts";
 import { firstReportedCounter, positiveReportedTotal } from "../../utils/reportedCounter.ts";
 import {
   drainOpenToolCallArgs,
@@ -1092,12 +1093,9 @@ function flushEvents(state) {
   return events;
 }
 
-// #5786 — remember that a reasoning delta was streamed for a given reasoning item, so
-// the terminal `response.output_item.done` snapshot for that item is NOT re-emitted
-// (which would duplicate the reasoning channel). Keyed by item_id when present, with a
-// global fallback for streams whose deltas carry no item_id.
-function markResponsesReasoningDeltaEmitted(state, itemId, outputIndex?) {
-  state.reasoningDeltaEmitted = true;
+// #5786 — track emitted reasoning so later snapshots do not repeat it.
+function markResponsesReasoningIdentity(state, itemId: string, outputIndex: unknown) {
+  learnAnonymousRunOwnerIdentity(state, itemId, outputIndex);
   // GitHub Copilot rotates the encrypted reasoning item id between events, so the
   // id alone cannot pair a delta with its output_item.done. Record output_index too.
   if (typeof outputIndex === "number") {
@@ -1106,12 +1104,93 @@ function markResponsesReasoningDeltaEmitted(state, itemId, outputIndex?) {
     }
     state.reasoningOutputIndexesWithDelta.add(outputIndex);
   }
-  const id = itemId != null ? String(itemId) : "";
-  if (!id) return;
+  if (!itemId) return;
   if (!(state.reasoningItemsWithDelta instanceof Set)) {
     state.reasoningItemsWithDelta = new Set();
   }
-  state.reasoningItemsWithDelta.add(id);
+  state.reasoningItemsWithDelta.add(itemId);
+}
+
+function recordResponsesReasoningDelta(state, data, text: string) {
+  const itemId = data.item_id != null ? String(data.item_id) : "";
+  if (itemId || typeof data.output_index === "number") {
+    closeAnonymousReasoningRun(state, { itemId, outputIndex: data.output_index });
+    markResponsesReasoningIdentity(state, itemId, data.output_index);
+  } else if (chargeRetained(state, text.length, { optional: true })) {
+    state.anonymousReasoningDelta = (state.anonymousReasoningDelta ?? "") + text;
+  } else {
+    // The delta still reaches the client; only its tracking copy is dropped.
+    state.anonymousReasoningUntracked = true;
+  }
+}
+
+interface ReasoningIdentity {
+  itemId: string;
+  outputIndex: unknown;
+}
+
+interface AnonymousReasoningRuns {
+  texts: string[];
+  // The named delta that closed each run, if any: only that item can start with the run.
+  owners: (ReasoningIdentity | null)[];
+  next: number;
+  offset: number;
+}
+
+function closeAnonymousReasoningRun(state, owner: ReasoningIdentity | null = null) {
+  const text: string | undefined = state.anonymousReasoningDelta;
+  if (!text) return;
+  const runs: AnonymousReasoningRuns = (state.anonymousReasoningRuns ??= {
+    texts: [],
+    owners: [],
+    next: 0,
+    offset: 0,
+  });
+  runs.texts.push(text);
+  runs.owners.push(owner);
+  state.anonymousReasoningDelta = undefined;
+}
+
+// The delta that closed a run may carry only an ID or only an index. When a later event pairs
+// that half with the other one, record it on the owner so a snapshot that rotates the ID, or
+// omits it, still finds the run its item started.
+function learnAnonymousRunOwnerIdentity(state, itemId: string, outputIndex: unknown) {
+  const runs: AnonymousReasoningRuns | undefined = state.anonymousReasoningRuns;
+  if (!runs || !itemId || typeof outputIndex !== "number") return;
+  for (const owner of runs.owners) {
+    if (owner?.itemId === itemId && typeof owner.outputIndex !== "number") {
+      owner.outputIndex = outputIndex;
+    } else if (owner && !owner.itemId && owner.outputIndex === outputIndex) {
+      owner.itemId = itemId;
+    }
+  }
+}
+
+// True when the pending run ended at a named delta of this item, so it may be the item's prefix.
+function anonymousRunStartedItem(state, itemId: string, outputIndex: unknown): boolean {
+  const runs: AnonymousReasoningRuns | undefined = state.anonymousReasoningRuns;
+  const owner = runs?.owners[runs.next];
+  if (!owner) return false;
+  if (itemId && owner.itemId === itemId) return true;
+  return typeof outputIndex === "number" && owner.outputIndex === outputIndex;
+}
+
+function consumeAnonymousReasoningRun(state, text: string): boolean {
+  const runs: AnonymousReasoningRuns | undefined = state.anonymousReasoningRuns;
+  if (!runs) return false;
+  const run = runs.texts[runs.next];
+  if (run.startsWith(text, runs.offset)) {
+    // A single run can contain several items when upstream omits their boundaries.
+    runs.offset += text.length;
+    if (runs.offset < run.length) return true;
+  } else if (!text.startsWith(run.slice(runs.offset))) {
+    return false;
+  }
+  runs.texts[runs.next] = "";
+  runs.next++;
+  runs.offset = 0;
+  if (runs.next === runs.texts.length) state.anonymousReasoningRuns = undefined;
+  return true;
 }
 
 // #9500 — streaming separator helper. When summary_index increments mid-stream
@@ -1127,16 +1206,8 @@ function buildResponsesReasoningSummaryDelta(state, data, reasoningDelta) {
     state.reasoningSummaryIndex = new Map();
   }
   const lastIndex = itemId ? state.reasoningSummaryIndex.get(itemId) : undefined;
-  const alreadyEmittedForItem = itemId
-    ? state.reasoningItemsWithDelta instanceof Set && state.reasoningItemsWithDelta.has(itemId)
-    : Boolean(state.reasoningDeltaEmitted);
   let deltaText = reasoningDelta;
-  if (
-    summaryIndex !== null &&
-    lastIndex !== undefined &&
-    summaryIndex > lastIndex &&
-    alreadyEmittedForItem
-  ) {
+  if (summaryIndex !== null && lastIndex !== undefined && summaryIndex > lastIndex) {
     deltaText = `\n\n${reasoningDelta}`;
   }
   if (itemId && (lastIndex === undefined || summaryIndex > lastIndex)) {
@@ -1425,6 +1496,7 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
   }
 
   if (eventType === "response.output_item.done" && data.item?.type === "reasoning") {
+    closeAnonymousReasoningRun(state);
     const replayableReasoning = extractReplayableResponsesReasoningText(data.item);
     if (replayableReasoning) {
       const accumulated =
@@ -1433,6 +1505,9 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
         ? `${accumulated}\n\n${replayableReasoning}`
         : replayableReasoning;
     }
+    return synthesizeResponsesReasoningSnapshot(state, data.item, data.output_index, {
+      replayableReasoning,
+    });
   }
 
   // Function call done — emit args chunk from item.arguments when no deltas were received,
@@ -1712,16 +1787,26 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
     closeResponsesTextSnapshots(state);
     if (state.finishReasonSent) return null;
     // A call without output_item.done is still open: send its arguments before the terminal,
-    // and report a cut (not tool_calls) when the turn ended on a limit.
+    // and report a cut (not tool_calls) when the turn ended on a limit. Drain open calls first so
+    // downstream translators retain required arguments before reserving space for optional
+    // reasoning from the same snapshot.
     const cutByLimit =
       state.incompleteReason === "max_output_tokens" || state.incompleteReason === "content_filter";
     state.toolCallCut =
       cutByLimit && state.toolCallByCallId instanceof Map && state.toolCallByCallId.size > 0;
     const openCallArgs = drainOpenToolCallArgs(state, output);
-    const recovered = output.flatMap((item, index) => [
-      ...(textByIndex.get(index) ?? []),
-      ...synthesizeCompletedToolItem(state, item),
-    ]);
+    closeAnonymousReasoningRun(state);
+    const recovered = output.flatMap((item, index) => {
+      const reasoning =
+        eventType === "response.completed" && isTerminalReasoningRecoveryEnabled()
+          ? synthesizeResponsesReasoningSnapshot(state, item, index, { fromCompleted: true })
+          : null;
+      return [
+        ...(reasoning ? [reasoning] : []),
+        ...(textByIndex.get(index) ?? []),
+        ...synthesizeCompletedToolItem(state, item),
+      ];
+    });
     const finalChunk = buildFinalChunk(state);
     const before = [...openCallArgs, ...recovered];
     return before.length ? [...before, finalChunk] : finalChunk;
@@ -1740,8 +1825,8 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
     eventType === "response.reasoning_text.delta"
   ) {
     const reasoningDelta = data.delta || "";
-    if (!reasoningDelta) return null;
-    markResponsesReasoningDeltaEmitted(state, data.item_id, data.output_index);
+    if (!reasoningDelta || isInternalReasoningPlaceholder(reasoningDelta)) return null;
+    recordResponsesReasoningDelta(state, data, reasoningDelta);
     return {
       id: state.chatId,
       object: "chat.completion.chunk",
@@ -1763,43 +1848,10 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
   // `delta.reasoning.summary` object is swallowed by most stream mergers.
   if (eventType === "response.reasoning_summary_text.delta") {
     const reasoningDelta = data.delta || "";
-    if (!reasoningDelta) return null;
-    markResponsesReasoningDeltaEmitted(state, data.item_id, data.output_index);
+    if (!reasoningDelta || isInternalReasoningPlaceholder(reasoningDelta)) return null;
     const deltaText = buildResponsesReasoningSummaryDelta(state, data, reasoningDelta);
+    recordResponsesReasoningDelta(state, data, deltaText);
     return buildResponsesReasoningDeltaChunk(state, deltaText);
-  }
-
-  // Some providers expose completed reasoning only on `response.output_item.done`.
-  // Synthesize one Chat reasoning delta only when no delta was already emitted.
-  if (eventType === "response.output_item.done" && data.item?.type === "reasoning") {
-    const item = data.item;
-    const itemId = item.id != null ? String(item.id) : "";
-    const emittedForItem =
-      state.reasoningItemsWithDelta instanceof Set &&
-      itemId &&
-      state.reasoningItemsWithDelta.has(itemId);
-    // Deltas were streamed but carried no item_id: fall back to the global flag and
-    // suppress synthesis to avoid duplicating that same reasoning text.
-    const emittedWithoutItemId =
-      state.reasoningDeltaEmitted &&
-      !(state.reasoningItemsWithDelta instanceof Set && state.reasoningItemsWithDelta.size > 0);
-    // Same reasoning item under a rotated id (GitHub Copilot): match by output_index.
-    const emittedForOutputIndex =
-      typeof data.output_index === "number" &&
-      state.reasoningOutputIndexesWithDelta instanceof Set &&
-      state.reasoningOutputIndexesWithDelta.has(data.output_index);
-    if (emittedForItem || emittedWithoutItemId || emittedForOutputIndex) return null;
-
-    const replayableReasoning = extractReplayableResponsesReasoningText(item);
-    if (replayableReasoning) {
-      return buildResponsesReasoningDeltaChunk(state, replayableReasoning);
-    }
-
-    // #7176/#7243: only synthesize from real upstream plaintext — never mutate
-    // `item` and never fabricate placeholder text for encrypted-only reasoning.
-    const summaryText = getVisibleResponsesReasoningSummaryText(item);
-    if (!summaryText) return null;
-    return buildResponsesReasoningDeltaChunk(state, summaryText);
   }
 
   // Ignore other events

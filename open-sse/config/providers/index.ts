@@ -61,6 +61,17 @@ import { parasailProvider } from "./registry/parasail/index.ts";
 import { prismInferenceProvider } from "./registry/prisminference/index.ts";
 import { openInferProvider } from "./registry/openinfer/index.ts";
 import { scxProvider } from "./registry/scx/index.ts";
+import { getNadirProvider } from "./registry/getnadir/index.ts";
+import { visparkInProvider } from "./registry/vispark-in/index.ts";
+import { zeroGpuProvider } from "./registry/zerogpu/index.ts";
+import { darkbloomProvider } from "./registry/darkbloom/index.ts";
+import { clfAiGatewayProvider } from "./registry/clfaigateway/index.ts";
+import { pipeLlmProvider } from "./registry/pipellm/index.ts";
+import { matrixOriginProvider } from "./registry/matrixorigin/index.ts";
+import { jieKouProvider } from "./registry/jiekou/index.ts";
+import { tokenFactoryProvider } from "./registry/tokenfactory/index.ts";
+import { tokenPlusProvider } from "./registry/tokenplus/index.ts";
+import { tokenFluxProvider } from "./registry/tokenflux/index.ts";
 import { crazyrouterProvider } from "./registry/crazyrouter/index.ts";
 import { dreampromptingProvider } from "./registry/dreamprompting/index.ts";
 import { rewindProvider } from "./registry/rewind/index.ts";
@@ -82,6 +93,10 @@ import { aigocodeProvider } from "./registry/aigocode/index.ts";
 import { aigc2dProvider } from "./registry/aigc2d/index.ts";
 import { aicomingTopProvider } from "./registry/aicoming-top/index.ts";
 import { alltokensProvider } from "./registry/alltokens/index.ts";
+import { teamorouterProvider } from "./registry/teamorouter/index.ts";
+import { uncensoredChatProvider } from "./registry/uncensored-chat/index.ts";
+import { lightningAiProvider } from "./registry/lightning-ai/index.ts";
+import { apitoProvider } from "./registry/apito/index.ts";
 import { mlxGemmaProvider } from "./registry/mlx/index.ts";
 import { mlxQwenProvider } from "./registry/mlx/index.ts";
 import { ollama_cloudProvider } from "./registry/ollama-cloud/index.ts";
@@ -688,6 +703,17 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   prisminference: prismInferenceProvider,
   openinfer: openInferProvider,
   scx: scxProvider,
+  getnadir: getNadirProvider,
+  "vispark-in": visparkInProvider,
+  zerogpu: zeroGpuProvider,
+  darkbloom: darkbloomProvider,
+  clfaigateway: clfAiGatewayProvider,
+  pipellm: pipeLlmProvider,
+  matrixorigin: matrixOriginProvider,
+  jiekou: jieKouProvider,
+  tokenfactory: tokenFactoryProvider,
+  tokenplus: tokenPlusProvider,
+  tokenflux: tokenFluxProvider,
   crazyrouter: crazyrouterProvider,
   dreamprompting: dreampromptingProvider,
   rewind: rewindProvider,
@@ -709,6 +735,10 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   aigc2d: aigc2dProvider,
   "aicoming-top": aicomingTopProvider,
   alltokens: alltokensProvider,
+  teamorouter: teamorouterProvider,
+  "uncensored-chat": uncensoredChatProvider,
+  "lightning-ai": lightningAiProvider,
+  apito: apitoProvider,
   wafer: waferProvider,
   openadapter: openadapterProvider,
   dit: ditProvider,
