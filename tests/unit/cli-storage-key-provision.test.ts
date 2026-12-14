@@ -81,17 +81,26 @@ test(
       fs.chmodSync(stub, 0o755);
     }
 
+    // Keep the rest of the environment (the CI coverage preloads in NODE_OPTIONS, as in
+    // cli-storage-key-bootstrap.test.ts), but never a key that would skip the bootstrap.
+    const inherited: NodeJS.ProcessEnv = { ...process.env };
+    for (const name of ["STORAGE_ENCRYPTION_KEY", "DATA_DIR", "XDG_CONFIG_HOME"]) {
+      delete inherited[name];
+    }
     // The real CLI entry point, so the bootstrap that provisions the key runs too.
     const result = spawnSync(
       process.execPath,
       [path.resolve("bin/omniroute.mjs"), "uninstall", "--full"],
       {
+        cwd: root,
         env: {
+          ...inherited,
           PATH: `${bin}${path.delimiter}${process.env.PATH ?? ""}`,
           HOME: home,
           USERPROFILE: home,
           DATA_DIR: dataDir,
           OMNIROUTE_SKIP_UNINSTALL_HOOK: "1",
+          OMNIROUTE_CLI_SKIP_REPO_ENV: "1",
           NO_UPDATE_NOTIFIER: "1",
         },
         input: "",
@@ -103,6 +112,6 @@ test(
     assert.equal(result.status, 2, result.stdout + result.stderr);
     assert.equal(fs.existsSync(path.join(dataDir, ".env")), false, "no storage key was written");
     assert.equal(fs.existsSync(dataDir), false, "the data directory was not created");
-    assert.equal(fs.existsSync(calls), false, "neither pm2 nor npm ran");
+    assert.equal(fs.existsSync(calls), false, "neither pm2 nor npm ran: the stubs logged nothing");
   }
 );
