@@ -30,6 +30,7 @@ const PROVIDERS = [
   { id: "experiential-labs", base: "https://api.experientiallabs.ai/v1", aggregator: true },
 ];
 const WAVE = PROVIDERS.map(({ id }) => id);
+const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const POLICIES: RiskNoticeExpectation[] = [
   { id: "merkium", tos: "ok", riskNotice: "unofficial-service" },
   { id: "gonka-broker", tos: "ok" },
@@ -57,7 +58,11 @@ test("N4 registers OpenAI-compatible endpoints with live model discovery", () =>
     assert.equal(getProviderById(id)?.passthroughModels, true, id);
     assert.equal(REGISTRY[id].passthroughModels, true, id);
     const expectedIds = PROVIDER_EXPECTATIONS[id].live.map(({ modelId }) => modelId);
-    assert.deepEqual(REGISTRY[id].models.map((model) => model.id).sort(), expectedIds.sort(), id);
+    assert.deepEqual(
+      REGISTRY[id].models.map((model) => model.id).sort(byCodeUnit),
+      [...expectedIds].sort(byCodeUnit),
+      id
+    );
     for (const { id: modelId, name } of REGISTRY[id].models) {
       assert.ok(isValidModel(id, modelId), `${id}/${modelId}`);
       const row = FREE_MODEL_BUDGETS.find(
