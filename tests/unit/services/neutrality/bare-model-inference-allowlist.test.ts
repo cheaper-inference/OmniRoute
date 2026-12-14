@@ -44,6 +44,7 @@ test("bare-model inference names only the approved providers in its preference r
   };
   collect(getFunctionBody(source, "resolveModelByProviderInference"));
   collect(getFunctionBody(source, "shouldPreferClaudeCodeForUnprefixedClaudeModel"));
+  collect(getFunctionBody(source, "resolveSingleActiveDottedClaudeModel"));
   assert.deepEqual([...providers].sort(), [
     "anthropic",
     "claude",

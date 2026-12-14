@@ -50,6 +50,7 @@ import { evictAffinityAfterStreamFailure } from "./chat/streamFailureAffinity";
 import { isCodexNativeResponsesRequest } from "./requestShapeGuards";
 import { resolveClaudeCodeAutoCombo } from "./claudeCodeAuto";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
+import { isDecisionsOnlyProvider } from "@omniroute/open-sse/config/decisionsProviders.ts";
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
 import { isReservedComboName } from "@/lib/combos/autoNames";
 import { resolveStoredAutoCombo } from "@/lib/combos/storedAutoCombo";
@@ -347,6 +348,14 @@ export async function resolveModelOrError(
   }
 
   const { provider, model, extendedContext } = modelInfo;
+  if (isDecisionsOnlyProvider(provider)) {
+    return {
+      error: errorResponse(
+        HTTP_STATUS.BAD_REQUEST,
+        `Provider "${provider}" is a System One decisions provider. Use POST /v1/systemone.`
+      ),
+    };
+  }
   // apiFormat: optional custom-model marker — see chatCore.ts for shape narrowing rationale.
   const apiFormat: string | undefined =
     modelInfo && typeof modelInfo === "object" && "apiFormat" in modelInfo

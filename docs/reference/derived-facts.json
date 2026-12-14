@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "version": "3.8.56",
-  "providers": 477,
-  "providerReferenceTotal": 477,
-  "migrations": 271,
+  "providers": 505,
+  "providerReferenceTotal": 505,
+  "migrations": 272,
   "locales": 67,
   "routingStrategies": 22,
   "scoringFactors": 16,
@@ -19,18 +19,18 @@
   "cloudAgents": 4,
   "code": {
     "freeSteady": 135411000,
-    "entries": 710,
+    "entries": 711,
     "freeFirst": 266411000,
     "freeGated": 12016666,
-    "freePools": 35,
+    "freePools": 36,
     "engines": 13,
     "cliTotal": 39,
     "cliCode": 28,
     "cliAgent": 11,
     "mcpTools": 110,
     "mcpScopes": 33,
-    "providers": 477,
-    "freeForever": 56,
+    "providers": 505,
+    "freeForever": 57,
     "modePacks": [
       "ship-fast",
       "cost-saver",
@@ -44,16 +44,16 @@
     "intelligentKeys": 16,
     "hardStop": 89,
     "trainsOnPrompts": 46,
-    "freeTierCount": 83,
-    "freeTierReg": 83,
-    "manifestFreeTier": 83,
+    "freeTierCount": 84,
+    "freeTierReg": 84,
+    "manifestFreeTier": 84,
     "freeTierBudget": {
       "steady": 135411000,
       "first": 266411000,
       "boost": 52800000,
       "gated": 12016666,
-      "poolCount": 35,
-      "modelCount": 710,
+      "poolCount": 36,
+      "modelCount": 711,
       "discontinued": 322,
       "avoidProviders": 11,
       "pools": [
@@ -297,18 +297,28 @@
     "rowSumTotal": 11776166666,
     "rowSumRetiredShare": 0.9425,
     "freeProviders": {
-      "total": 75,
-      "apiKey": 73,
+      "total": 76,
+      "apiKey": 74,
       "keyless": 1,
       "toolAccount": 1,
       "webChat": 0
     },
-    "freeModels": 296,
-    "freeAccessRows": 341,
+    "freeModels": 297,
+    "freeAccessRows": 342,
     "freePublishedPools": 34,
-    "hasFreeProviders": 177,
-    "freeSearchProviders": 10,
-    "freeAudioProviders": 8,
+    "hasFreeProviders": 186,
+    "freeSearchProviders": {
+      "providers": 10,
+      "unit": "requests",
+      "quota": 103500
+    },
+    "freeAudioProviders": {
+      "providers": 8,
+      "unit": "native",
+      "quota": {
+        "credits": 30000
+      }
+    },
     "headlineSteadyLabel": "~135M",
     "headlineFirstLabel": "~266M",
     "rowSumLiveLabel": "~677M",
@@ -318,8 +328,8 @@
       "first": 266386000,
       "boost": 52800000,
       "gated": 12016666,
-      "poolCount": 31,
-      "modelCount": 635,
+      "poolCount": 32,
+      "modelCount": 636,
       "discontinued": 294,
       "avoidProviders": 0,
       "pools": [
@@ -1009,6 +1019,14 @@
         "firstMonthCredit": "—",
         "tos": "caution",
         "models": "2"
+      },
+      {
+        "provider": "nabh-cloud",
+        "freeType": "recurring",
+        "realTokensPerMonth": "not counted",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "1"
       },
       {
         "provider": "nara",
