@@ -1,44 +1,82 @@
 # Publish a signed dependency audit via Factorium (https://factorium.network).
 #
-# One-time maintainer setup:
-#   Run the publish command below once locally:
-#     npx --package=github:FactoriumNetwork/factorium factorium publish --from-package-json
-#   Then store the resulting credentials file content as the repository
-#   secret FACTORIUM_PUBLISHER_CREDS (Settings > Secrets and variables > Actions).
+# What this does: on a weekly schedule (and on manual dispatch) it builds the
+# Factorium publisher from ONE pinned, reviewed commit, then publishes this
+# repository's dependency audit as a signed, publicly verifiable attestation.
+# The audit content is npm advisory data for each direct dependency.
 #
-# Without the secret, each CI run creates a fresh publisher identity. That
-# still works, but it churns identity from run to run, so setting the secret
-# is recommended.
+# Why: the audit is already run here, but its result is discarded after each
+# run. A signed, timestamped record makes the result reusable, so an agent can
+# fetch the existing attestation instead of recomputing the same audit.
 #
-# Deleting this file fully removes the integration. No other changes are needed.
+# Supply-chain notes (please review before enabling):
+#   - FACTORIUM_REV pins the publisher to a full commit SHA. Nothing is fetched
+#     from a moving branch or tag.
+#   - The publisher is built inside $RUNNER_TEMP, not in this checkout, so this
+#     repository's .npmrc (ignore-scripts=true) does not affect it, and no
+#     lifecycle scripts from third-party dependencies are executed
+#     (`npm install --ignore-scripts`).
+#   - Both actions are pinned to full commit SHAs, so this file adds no
+#     `unpinned-uses` findings to the workflow ratchet.
+#   - `permissions` is read-only; the secret is optional (without it each run
+#     creates a fresh publisher identity, which works but churns identity).
+#   - --max-specs bounds the write volume for a 100+ dependency tree.
+#     Raise or remove it if the full set is preferred.
+#   - Setup by a maintainer: run the publish command once locally, then store
+#     the resulting credentials file content as the repository secret
+#     FACTORIUM_PUBLISHER_CREDS (Settings > Secrets and variables > Actions).
+#   - Deleting this file removes the integration completely. No other changes.
 name: Publish signed dependency audit (Factorium)
 
 on:
   schedule:
-    - cron: "0 14 * * 1"
+    - cron: "17 4 * * 1"
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: factorium-audit
+  cancel-in-progress: false
+
 jobs:
-  publish-signed-audit:
+  publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    env:
+      FACTORIUM_REV: 6369bc69d4b0b26f6800ec2fce50e140b730bc52
+      FACTORIUM_BASE_URL: https://factorium.network
     steps:
-      - uses: actions/checkout@v5
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 20
+          node-version: "20"
 
-      - name: Prepare Factorium publisher credentials
+      - name: Build the publisher from a pinned revision
+        run: |
+          set -euo pipefail
+          git init -q "$RUNNER_TEMP/factorium"
+          cd "$RUNNER_TEMP/factorium"
+          git remote add origin https://github.com/FactoriumNetwork/factorium
+          git fetch -q --depth 1 origin "$FACTORIUM_REV"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$FACTORIUM_REV"
+          npm install --ignore-scripts --no-audit --no-fund
+          npm run build
+          node dist/src/publisher/publish.js --version
+
+      - name: Publish signed dependency audit
         env:
           FACTORIUM_PUBLISHER_CREDS: ${{ secrets.FACTORIUM_PUBLISHER_CREDS }}
         run: |
-          if [ -n "$FACTORIUM_PUBLISHER_CREDS" ]; then
-            printf '%s' "$FACTORIUM_PUBLISHER_CREDS" > "$RUNNER_TEMP/factorium-creds.json"
+          set -euo pipefail
+          creds="$RUNNER_TEMP/factorium-creds.json"
+          if [ -n "${FACTORIUM_PUBLISHER_CREDS:-}" ]; then
+            printf '%s' "$FACTORIUM_PUBLISHER_CREDS" > "$creds"
           fi
-
-      - name: Publish signed dependency audit
-        run: npx --package=github:FactoriumNetwork/factorium factorium publish --from-package-json --credentials "$RUNNER_TEMP/factorium-creds.json" --name "${{ github.repository }} dependency audit"
+          node "$RUNNER_TEMP/factorium/dist/src/publisher/publish.js" publish \
+            --from-package-json \
+            --max-specs 40 \
+            --credentials "$creds" \
+            --name "${{ github.repository }} dependency audit"
