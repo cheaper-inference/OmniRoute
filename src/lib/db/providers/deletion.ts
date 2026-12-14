@@ -27,6 +27,7 @@ import {
   deleteDiscoveryStatesForProvider,
 } from "../discoveryState";
 import { toRecord } from "./columns";
+import { onDeleteProviderConnection } from "@/lib/providers/zeroConfigAutoEnable";
 
 interface StatementLike<TRow = unknown> {
   all: (...params: unknown[]) => TRow[];
@@ -132,11 +133,16 @@ export async function deleteProviderConnection(id: string) {
   removeConnectionIndex(id);
   _purgeProviderLimitsCacheForConnections([id]);
   bumpProxyConfigGeneration();
+
   const existingRecord = toRecord(existing);
   const providerId =
     typeof existingRecord.provider === "string"
       ? existingRecord.provider
       : String(existingRecord.provider || "");
+
+  // Trigger zero-config auto-enable opt-out if a zero-config provider connection is deleted.
+  // Non-blocking, fire-and-forget.
+  void onDeleteProviderConnection(providerId);
   // The discovery outcome of the deleted connection goes with it: a stored
   // failure of a connection that no longer exists is a leftover.
   try {
@@ -196,6 +202,12 @@ export async function deleteProviderConnections(ids: string[]): Promise<number> 
       .catch(() => {});
   }
 
+  // Trigger zero-config auto-enable opt-out for each deleted provider.
+  // Non-blocking, fire-and-forget.
+  for (const entry of existingConnections) {
+    void onDeleteProviderConnection(entry.provider);
+  }
+
   backupDbFile("pre-write");
   invalidateDbCache("connections");
   invalidateReasoningRoutingRuleCache();
@@ -238,6 +250,11 @@ export async function deleteProviderConnectionsByProvider(providerId: string) {
       .then((module) => module.revokeNativeCodexTurnPinsForConnection(connectionId))
       .catch(() => {});
   }
+
+  // Trigger zero-config auto-enable opt-out for the provider.
+  // Non-blocking, fire-and-forget.
+  void onDeleteProviderConnection(providerId);
+
   backupDbFile("pre-write");
   invalidateDbCache("connections");
   invalidateReasoningRoutingRuleCache();

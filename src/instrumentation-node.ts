@@ -1044,5 +1044,12 @@ export async function registerNodejs(): Promise<void> {
     .then(({ startWebhookDeliveryWorker }) => startWebhookDeliveryWorker())
     .catch(() => console.warn("[STARTUP] Webhook delivery worker failed to start"));
 
+  // Zero-Config Auto-Enable: non-blocking boot-time seeding of zero-config
+  // providers (kilo-gateway, kilocode, aihorde, bilibili-index-translate).
+  // Fires and forgets — never fatal, never blocks boot.
+  void import("@/lib/providers/zeroConfigAutoEnable").then(({ bootstrapZeroConfigAutoEnable }) =>
+    bootstrapZeroConfigAutoEnable()
+  );
+
   markServerReady();
 }
