@@ -15962,6 +15962,10 @@
         "label": "Auto-Combo: Keyless Transport Gate",
         "description": "Hold keyless (no-auth) providers whose transport needs a local browser (browserBacked) or a locally installed CLI (isLocalCli) out of the auto/* candidate pool, so a hung member cannot stall an auto request until the per-target timeout (#17036). Off by default: every no-auth provider with emulated tool calling stays in the pool exactly as before. Direct '<alias>'/'<model>' calls work either way."
       },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Gemini Web strict tool binding",
+        "description": "Accept a Gemini Web tool call only as a tool envelope on its own line, outside code blocks, carrying the current turn's binding, naming a requested tool, and with arguments that pass the tool's declared JSON Schema. Anything else is returned as plain text. Off: the previous tool-call parser is used. The call id and text fixes apply either way."
+      },
       "SYNTX_STRICT_EOF": {
         "label": "SYNTX: Fail Replies Cut Before the Final Frame",
         "description": "Treat a SYNTX reply that ends before its usage_final or [DONE] frame as a failed upstream read: a non-stream request answers 502 and a stream request errors, so a dropped connection can be retried or fall to the next combo target (#22162). Off by default: a cut reply is returned as a finished answer, as before."
