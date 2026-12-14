@@ -2,6 +2,7 @@ import { Agent, FormData as UndiciFormData, fetch as undiciFetch } from "undici"
 import type { ConnectGuardMode } from "./connectGuardDispatcher.ts";
 import tlsClient, { type TlsFetchOptions } from "./tlsClient.ts";
 import { isUpstreamHttp2Enabled } from "./proxyDispatcher.ts";
+import { VERCEL_RELAY_MAX_MS } from "./relayProxyTypes.ts";
 import { isRegisteredFeatureFlagEnabled } from "./registeredFeatureFlag.ts";
 /**
  * Per-request opt-in to the strict POST replay policy: a transport error may be resent
@@ -63,31 +64,57 @@ export const RELAY_POOL_AGENT = new Agent(RELAY_POOL_AGENT_OPTIONS);
 // Retry path for a relay that just failed with a transient socket error: a
 // FRESH socket (keep-alive disabled) so a stale pooled connection is recovered
 // instead of re-hitting the dead one (mirrors the proxy/direct retry paths).
-export const RELAY_RETRY_AGENT = new Agent({
+const RELAY_RETRY_OPTIONS = {
   keepAliveTimeout: 1,
   keepAliveMaxTimeout: 1,
   pipelining: 0,
   connections: 1,
   allowH2: isUpstreamHttp2Enabled(),
-});
+} as const;
 
-// A hung relay must fail BEFORE the client/agent timeout (typically 30s) so the
-// caller sees a relay-specific failure instead of a generic upstream timeout.
-// Overridable via OMNIROUTE_RELAY_FETCH_TIMEOUT_MS (capped at 29s so the
-// relay-specific timeout always fires first).
-function readRelayFetchTimeoutMs(): number {
+const defaultRelay = {
+  pooled: RELAY_POOL_AGENT,
+  retry: new Agent(RELAY_RETRY_OPTIONS),
+};
+// Keep both sides of a quiet stream open past Undici's five-minute idle timeout.
+const vercelTimeouts = { headersTimeout: VERCEL_RELAY_MAX_MS, bodyTimeout: VERCEL_RELAY_MAX_MS };
+const longRelay = {
+  pooled: new Agent({ ...RELAY_POOL_AGENT_OPTIONS, ...vercelTimeouts }),
+  retry: new Agent({ ...RELAY_RETRY_OPTIONS, ...vercelTimeouts }),
+};
+
+function readRelayFetchTimeoutMs(): number | undefined {
   const raw = process.env.OMNIROUTE_RELAY_FETCH_TIMEOUT_MS;
-  if (raw == null || raw.trim() === "") return 25_000;
+  if (raw == null || raw.trim() === "") return undefined;
   const parsed = Number(raw);
   if (!Number.isFinite(parsed) || parsed < 1) {
-    console.warn(
-      `[ProxyFetch] Invalid OMNIROUTE_RELAY_FETCH_TIMEOUT_MS="${raw}". Using default 25000.`
-    );
-    return 25_000;
+    console.warn("[ProxyFetch] Invalid OMNIROUTE_RELAY_FETCH_TIMEOUT_MS. Using relay defaults.");
+    return undefined;
   }
-  return Math.min(Math.floor(parsed), 29_000);
+  return Math.floor(parsed);
 }
-export const RELAY_FETCH_TIMEOUT_MS = readRelayFetchTimeoutMs();
+
+const relayTimeoutOverride = readRelayFetchTimeoutMs();
+
+// Preserve #9158's short failure window for probes and other relay backends.
+// A Vercel model request can legitimately be silent while the model reasons.
+export function relayTransport(
+  type: string | undefined,
+  method: string | undefined,
+  headers: Headers,
+  override = relayTimeoutOverride
+) {
+  if (
+    type === "vercel" &&
+    (method?.toUpperCase() === "POST" || headers.get("accept")?.includes("text/event-stream"))
+  ) {
+    return {
+      ...longRelay,
+      timeoutMs: Math.min(override ?? VERCEL_RELAY_MAX_MS, VERCEL_RELAY_MAX_MS),
+    };
+  }
+  return { ...defaultRelay, timeoutMs: Math.min(override ?? 25_000, 29_000) };
+}
 
 // Shared retry backoff for the direct / relay / proxy retry-once paths.
 // Overridable via OMNIROUTE_RETRY_BACKOFF_MS (0 = retry immediately).

@@ -1,7 +1,7 @@
 // SSRF regression guard for the Vercel relay worker (lockstep with the Deno
 // Deploy relay fix; PR #4643 / deno-deploy follow-up).
 //
-// The generated Vercel edge function reads an attacker-controlled `x-relay-path`
+// The generated Vercel function reads an attacker-controlled `x-relay-path`
 // header and previously appended it to the (validated) `x-relay-target` origin
 // via string concatenation: `fetch(target.replace(/\/$/, "") + relayPath)`.
 // That is bypassable via userinfo (`/x@evil.com`), a backslash (`\evil.com`), or
@@ -74,14 +74,6 @@ describe("buildRelayFunction — generated Vercel worker has no string-concat SS
     assert.ok(
       worker.includes("resolved.url"),
       "the Vercel worker must fetch the SSRF-validated resolved url"
-    );
-  });
-
-  it("still ships the edge runtime config marker", () => {
-    const worker = __buildRelayFunctionForTest("deadbeefcafe");
-    assert.ok(
-      worker.includes('runtime: "edge"'),
-      "the Vercel edge runtime config must be preserved"
     );
   });
 });

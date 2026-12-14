@@ -86,12 +86,10 @@ function minify(worker: string): string {
   return worker.replace(guardSrc, mangledGuard);
 }
 
-async function runWorker(
-  worker: string,
-  kind: "vercel" | "deno"
-): Promise<FakeResponse> {
+async function runWorker(worker: string, kind: "vercel" | "deno"): Promise<FakeResponse> {
   const ctx: Record<string, unknown> = {
     URL,
+    Agent: class {},
     Headers: FakeHeaders,
     Response: FakeResponse,
     console,
@@ -104,12 +102,12 @@ async function runWorker(
   let code = worker;
   if (kind === "vercel") {
     code = code
-      .replace(/export const config[^\n]*\n/, "")
-      .replace("export default async function handler", "__vercelHandler = async function handler");
+      .replace(/^import .* from "undici";/m, "")
+      .replace("export default ", "__vercelHandler = ");
   }
   vm.runInContext(code, ctx);
   if (kind === "vercel") {
-    captured = ctx.__vercelHandler as (req: unknown) => Promise<FakeResponse>;
+    captured = (ctx.__vercelHandler as { fetch: (req: unknown) => Promise<FakeResponse> }).fetch;
   }
   assert.ok(captured, `${kind} worker did not register a handler`);
   return captured(buildRequest());
@@ -133,7 +131,11 @@ describe("#6149 relay worker binds SSRF guard to a stable name", () => {
   it("Vercel worker: resolves the guard after minification mangles the source fn name", async () => {
     const worker = minify(__buildRelayFunctionForTest(RELAY_AUTH));
     const res = await runWorker(worker, "vercel");
-    assert.equal(res.status, 200, "handler must reach the upstream fetch, not throw ReferenceError");
+    assert.equal(
+      res.status,
+      200,
+      "handler must reach the upstream fetch, not throw ReferenceError"
+    );
   });
 
   it("Deno worker: resolves the guard after minification mangles the source fn name", async () => {

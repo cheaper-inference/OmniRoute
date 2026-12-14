@@ -24,9 +24,7 @@ import {
   canResendAfterTransportError,
   requestHasNonReplayableBody,
   tagProxyUnreachable,
-  RELAY_POOL_AGENT,
-  RELAY_RETRY_AGENT,
-  RELAY_FETCH_TIMEOUT_MS,
+  relayTransport,
   RETRY_BACKOFF_MS,
   type FetchWithDispatcher,
   type FetchWithDispatcherOptions,
@@ -129,9 +127,9 @@ function relayRequest(config: RelayConfig, target: string, options: RequestInit)
   return { url: `https://${config.host}`, headers };
 }
 
-function relayTimeout(url: string): Error {
+function relayTimeout(url: string, timeoutMs: number): Error {
   const error = new Error(
-    `[ProxyFetch] Relay timed out after ${RELAY_FETCH_TIMEOUT_MS}ms (${proxyUrlForLogs(url)})`
+    `[ProxyFetch] Relay timed out after ${timeoutMs}ms (${proxyUrlForLogs(url)})`
   ) as Error & { code: string; errorCode: string; statusCode: number };
   error.code = "RELAY_TIMEOUT";
   error.errorCode = "relay_timeout";
@@ -148,6 +146,7 @@ async function sendRelay(
   target: string
 ): Promise<Response> {
   const request = relayRequest(config, target, options);
+  const transport = relayTransport(config.type, options.method, request.headers);
   const signal = getEffectiveSignal(input, options);
   const send = withPayloadTraffic(
     getUndiciFetch(deps.undiciFetch),
@@ -160,24 +159,32 @@ async function sendRelay(
   for (let attempt = 0; attempt < max; attempt++) {
     signal?.throwIfAborted();
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), RELAY_FETCH_TIMEOUT_MS);
-    const onAbort = () => controller.abort(signal?.reason);
-    signal?.addEventListener("abort", onAbort, { once: true });
+    const timer = setTimeout(() => controller.abort(), transport.timeoutMs);
+    // Only the response-start timer ends at headers. The caller can still
+    // cancel the upstream body after a stream has started.
+    const attemptSignal = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
     try {
       return await send(request.url, {
         ...options,
         headers: request.headers,
         duplex: "half",
-        dispatcher: attempt === 0 ? RELAY_POOL_AGENT : RELAY_RETRY_AGENT,
-        signal: controller.signal,
+        dispatcher: attempt === 0 ? transport.pooled : transport.retry,
+        signal: attemptSignal,
       });
     } catch (error) {
-      validateRelayRetry(error, controller.signal, signal, request.url, attempt, max);
+      validateRelayRetry(
+        error,
+        controller.signal,
+        signal,
+        request.url,
+        attempt,
+        max,
+        transport.timeoutMs
+      );
       if (!canResendAfterTransportError(input, options, error)) throw error;
       lastError = error;
     } finally {
       clearTimeout(timer);
-      signal?.removeEventListener("abort", onAbort);
     }
     await waitForRetry(RETRY_BACKOFF_MS, signal);
   }
@@ -190,9 +197,10 @@ function validateRelayRetry(
   caller: AbortSignal | null | undefined,
   url: string,
   attempt: number,
-  max: number
+  max: number,
+  timeoutMs: number
 ): void {
-  if (signal.aborted && caller?.aborted !== true) throw relayTimeout(url);
+  if (signal.aborted && caller?.aborted !== true) throw relayTimeout(url, timeoutMs);
   if (caller?.aborted) throw error;
   if (attempt !== 0 || max <= 1 || !isProxyTransportFailure(error)) throw error;
 }

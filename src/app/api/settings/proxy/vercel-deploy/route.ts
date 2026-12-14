@@ -6,10 +6,11 @@ import { vercelDeploySchema } from "@/shared/validation/freeProxySchemas";
 import { createProxy } from "@/lib/db/proxies";
 import { encrypt } from "@/lib/db/encryption";
 // Shared SSRF-safe relay-path resolver — the same pure guard embedded in the
-// Deno Deploy worker. Both edge relays must enforce identical path validation,
+// Deno Deploy worker. Both relays must enforce identical path validation,
 // so they import one source of truth rather than diverging copies.
 import { resolveRelayTarget } from "../deno-deploy/route";
 import { isPrivateRelayHostname } from "@/lib/proxyRelay/privateHostname";
+import { VERCEL_RELAY_MAX_MS } from "@omniroute/open-sse/utils/relayProxyTypes.ts";
 
 const VERCEL_API_BASE = process.env.VERCEL_API_BASE || "https://api.vercel.com";
 const POLL_INTERVAL_MS = 3000;
@@ -17,21 +18,27 @@ const POLL_MAX_ATTEMPTS = 40; // ~2 min
 
 function buildRelayFunction(relayAuth: string): string {
   // relayAuth is a random hex string generated server-side — no user input.
-  // The runtime SSRF guard is inlined into the edge function (cannot import
-  // Node-side helpers from the Edge runtime); it blocks RFC1918, loopback,
+  // The standalone deployment cannot import OmniRoute's source tree.
+  // Its inline destination guard blocks RFC1918, loopback,
   // link-local, IPv6 ULA, and embedded credentials on the x-relay-target host.
   // `resolveRelayTarget` (shared with the Deno worker) closes the x-relay-path
   // host-confusion hole and is embedded verbatim via Function#toString. It is
   // bound to a LITERAL const name (not a bare declaration) so the hardcoded
   // call site below resolves even when the SWC-minified standalone build mangles
   // the source function's own name in `.toString()` output (#6149).
-  return `export const config = { runtime: "edge" };
+  // Undici otherwise times out after 300 seconds waiting for headers or a chunk.
+  return `import { Agent, fetch } from "undici";
+
+const upstreamAgent = new Agent({
+  headersTimeout: ${VERCEL_RELAY_MAX_MS},
+  bodyTimeout: ${VERCEL_RELAY_MAX_MS},
+});
 
 const resolveRelayTarget = ${resolveRelayTarget.toString()};
 
 const isPrivateHostname = ${isPrivateRelayHostname.toString()};
 
-export default async function handler(req) {
+async function handler(req) {
   const auth = req.headers.get("x-relay-auth");
   if (auth !== "${relayAuth}") return new Response("Unauthorized", { status: 401 });
   const target = req.headers.get("x-relay-target");
@@ -59,13 +66,24 @@ export default async function handler(req) {
     "x-relay-target", "x-relay-path", "x-relay-auth",
   ].forEach(h => headers.delete(h));
   const upstream = await fetch(resolved.url, {
+    dispatcher: upstreamAgent,
+    signal: req.signal,
     method: req.method,
     headers,
     body: req.method !== "GET" && req.method !== "HEAD" ? req.body : undefined,
     duplex: "half",
   });
-  return new Response(upstream.body, { status: upstream.status, headers: upstream.headers });
-}`;
+  const responseHeaders = new Headers(upstream.headers);
+  for (const name of ["connection", "keep-alive", "transfer-encoding"]) responseHeaders.delete(name);
+  // Fetch decodes these encodings before exposing the stream.
+  if (upstream.body && /^(gzip|deflate|br|zstd)$/i.test(responseHeaders.get("content-encoding") || "")) {
+    responseHeaders.delete("content-encoding");
+    responseHeaders.delete("content-length");
+  }
+  return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
+}
+
+export default { fetch: handler };`;
 }
 
 /**
@@ -220,11 +238,20 @@ export async function POST(request: Request) {
           { file: "api/relay.js", data: relayCode },
           {
             file: "package.json",
-            data: JSON.stringify({ name: projectName, version: "1.0.0" }),
+            data: JSON.stringify({
+              name: projectName,
+              version: "1.0.0",
+              type: "module",
+              engines: { node: "24.x" },
+              dependencies: { undici: "8.12.4" },
+            }),
           },
           {
             file: "vercel.json",
             data: JSON.stringify({
+              fluid: true,
+              // Vercel resolves "max" against the project's plan at deploy time.
+              functions: { "api/relay.js": { maxDuration: "max", supportsCancellation: true } },
               rewrites: [{ source: "/(.*)", destination: "/api/relay" }],
             }),
           },
