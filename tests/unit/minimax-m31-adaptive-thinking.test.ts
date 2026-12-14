@@ -29,7 +29,7 @@ function sanitizeM31(body: Record<string, unknown>, model: string) {
   return sanitizeReasoningEffortForProvider(body, "minimax", model) as Record<string, unknown>;
 }
 
-test("minimax-m3.1-flash modelSpec declares adaptiveThinkingOnly and rejectsThinkingDisabled", () => {
+test("minimax-m3.1-flash modelSpec declares its thinking constraints behind MINIMAX_M31_FORCE_ADAPTIVE_THINKING", () => {
   for (const model of [
     "minimax-m3.1-flash",
     "MiniMax-M3.1-Flash",
@@ -39,33 +39,64 @@ test("minimax-m3.1-flash modelSpec declares adaptiveThinkingOnly and rejectsThin
     assert.ok(spec, `missing modelSpec for ${model}`);
     assert.equal(spec.adaptiveThinkingOnly, true, model);
     assert.equal(spec.rejectsThinkingDisabled, true, model);
+    assert.equal(spec.thinkingConstraintsFlag, FORCE_FLAG, model);
     assert.equal(spec.supportsThinking, true, model);
     assert.equal(spec.supportsVision, true, model);
     assert.equal(spec.supportsVideo, true, model);
     assert.equal(spec.contextWindow, 1_000_000, model);
-    assert.equal(isAdaptiveThinkingOnly(model), true, model);
+    withForceFlag(undefined, () =>
+      assert.equal(isAdaptiveThinkingOnly(model), false, `${model}: flag off`)
+    );
+    withForceFlag("true", () =>
+      assert.equal(isAdaptiveThinkingOnly(model), true, `${model}: flag on`)
+    );
   }
 });
 
-test("modelSpecs and claudeAdaptiveThinking normalize disabled/enabled thinking for MiniMax-M3.1-Flash", () => {
-  for (const model of ["MiniMax-M3.1-Flash", "minimax-m3.1-flash"]) {
-    const droppedDisabled = normalizeThinkingForModel(
-      { model, thinking: { type: "disabled" }, messages: [] },
-      model
-    );
-    assert.equal(Object.hasOwn(droppedDisabled, "thinking"), false, model);
+test("with MINIMAX_M31_FORCE_ADAPTIVE_THINKING off, MiniMax-M3.1-Flash keeps disabled and manual thinking", () => {
+  withForceFlag(undefined, () => {
+    for (const model of ["MiniMax-M3.1-Flash", "minimax-m3.1-flash"]) {
+      const keptDisabled = normalizeThinkingForModel(
+        { model, thinking: { type: "disabled" }, messages: [] },
+        model
+      );
+      assert.deepEqual(keptDisabled.thinking, { type: "disabled" }, model);
 
-    const collapsedEnabled = normalizeClaudeAdaptiveThinking(
-      {
-        model,
-        thinking: { type: "enabled", budget_tokens: 16384 },
-        output_config: { effort: "high" },
-      },
-      model
-    );
-    assert.deepEqual(collapsedEnabled.thinking, { type: "adaptive" }, model);
-    assert.deepEqual(collapsedEnabled.output_config, { effort: "high" }, model);
-  }
+      const keptEnabled = normalizeClaudeAdaptiveThinking(
+        {
+          model,
+          thinking: { type: "enabled", budget_tokens: 16384 },
+          output_config: { effort: "high" },
+        },
+        model
+      );
+      assert.deepEqual(keptEnabled.thinking, { type: "enabled", budget_tokens: 16384 }, model);
+      assert.deepEqual(keptEnabled.output_config, { effort: "high" }, model);
+    }
+  });
+});
+
+test("with MINIMAX_M31_FORCE_ADAPTIVE_THINKING on, modelSpecs and claudeAdaptiveThinking normalize disabled/enabled thinking for MiniMax-M3.1-Flash", () => {
+  withForceFlag("true", () => {
+    for (const model of ["MiniMax-M3.1-Flash", "minimax-m3.1-flash"]) {
+      const droppedDisabled = normalizeThinkingForModel(
+        { model, thinking: { type: "disabled" }, messages: [] },
+        model
+      );
+      assert.equal(Object.hasOwn(droppedDisabled, "thinking"), false, model);
+
+      const collapsedEnabled = normalizeClaudeAdaptiveThinking(
+        {
+          model,
+          thinking: { type: "enabled", budget_tokens: 16384 },
+          output_config: { effort: "high" },
+        },
+        model
+      );
+      assert.deepEqual(collapsedEnabled.thinking, { type: "adaptive" }, model);
+      assert.deepEqual(collapsedEnabled.output_config, { effort: "high" }, model);
+    }
+  });
 });
 
 test("MINIMAX_M31_FORCE_ADAPTIVE_THINKING is off by default: thinking and low efforts pass through", () => {
