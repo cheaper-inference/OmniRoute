@@ -1,4 +1,4 @@
-import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
+import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
 import { buildOllamaChatUrl } from "../../src/lib/providerModels/ollamaCapabilities.ts";
 import type { ExecuteInput, ExecutorExecuteResult, ProviderCredentials } from "./base.ts";
 import { DefaultExecutor } from "./default.ts";
@@ -24,7 +24,7 @@ export class OllamaLocalExecutor extends DefaultExecutor {
     stream: boolean,
     credentials: ProviderCredentials | null
   ): string | null {
-    if (!isFeatureFlagEnabled(FLAG) || !canUseOllamaLocalNativeChat(body)) return null;
+    if (!isRegisteredFeatureFlagEnabled(FLAG) || !canUseOllamaLocalNativeChat(body)) return null;
     const compatUrl = super.buildUrl(model, stream, 0, credentials);
     const url = buildOllamaChatUrl(compatUrl);
     return url === compatUrl ? null : url;
