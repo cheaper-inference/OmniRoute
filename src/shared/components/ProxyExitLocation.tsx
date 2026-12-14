@@ -25,7 +25,7 @@ export default function ProxyExitLocation({
   observedAt,
 }: ProxyExitLocationProps) {
   const locale = useLocale();
-  const t = useTranslations("proxyRegistry");
+  const t = useTranslations("proxyConfigModal");
   if (!publicIp) return <span className="text-xs text-text-muted">{t("exitIpUnavailable")}</span>;
   const measured = observedAt ? new Date(observedAt) : null;
   const name = regionName(country, locale);

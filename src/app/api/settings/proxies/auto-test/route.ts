@@ -49,11 +49,12 @@ interface TestResult extends Partial<ProxyTestLocation> {
    * status write (`PROXY_HEALTH_AUTO_DEACTIVATE`) deactivates.
    */
   blockedByTarget?: boolean;
+  inconclusive?: boolean;
   latencyMs: number | null;
   error?: string;
 }
 
-async function testSingleProxy(proxy: {
+interface ProbeProxy {
   id: string;
   type: string;
   host: string;
@@ -62,7 +63,73 @@ async function testSingleProxy(proxy: {
   password?: string;
   family?: string;
   notes?: string | null;
-}): Promise<TestResult> {
+}
+
+function unresolved(proxy: ProbeProxy, latencyMs: number, error: string): TestResult {
+  return {
+    proxyId: proxy.id,
+    host: proxy.host,
+    port: proxy.port,
+    latencyMs,
+    error,
+    publicIp: null,
+    alive: false,
+    inconclusive: true,
+  };
+}
+
+async function recordStatus(proxyId: string, alive: boolean) {
+  // Manual probes only change status when the operator opts in.
+  const status = resolveHealthCheckStatusWrite(alive);
+  if (status) await updateProxy(proxyId, { status }).catch(() => {});
+}
+
+async function checkTarget(
+  proxy: ProbeProxy,
+  transport: Parameters<typeof probeDestination>[0],
+  target: string,
+  method: string,
+  signal: AbortSignal,
+  start: number
+): Promise<TestResult> {
+  const destination = probeDestination(transport, target);
+  const resp = await undiciFetch(destination.url, {
+    method,
+    signal,
+    dispatcher: destination.dispatcher,
+    redirect: "relayUrl" in transport ? "manual" : "follow",
+    headers: { "User-Agent": "OmniRoute/1.0", ...destination.headers },
+  });
+  const latencyMs = Date.now() - start;
+  await resp.body?.cancel().catch(() => {});
+  const outcome = classifyProbeStatus(resp.status);
+  const alive = outcome === "ok" || outcome === "blocked";
+  const observation = alive
+    ? await probeTestLocation(transport, TEST_TIMEOUT_MS).catch(() => null)
+    : null;
+
+  // A relay or its host can deny the request before contacting the target.
+  // Only a separate, successful echo through that relay proves forwarding.
+  if ("relayUrl" in transport && outcome === "blocked" && !observation?.location.publicIp)
+    return unresolved(
+      proxy,
+      latencyMs,
+      `HTTP ${resp.status}. Relay forwarding could not be confirmed.`
+    );
+
+  await recordStatus(proxy.id, alive);
+  return {
+    proxyId: proxy.id,
+    host: proxy.host,
+    port: proxy.port,
+    alive,
+    ...observation?.location,
+    ...(outcome === "blocked" ? { blockedByTarget: true } : {}),
+    latencyMs,
+  };
+}
+
+async function testSingleProxy(proxy: ProbeProxy): Promise<TestResult> {
   let proxyUrl: string | null;
   try {
     proxyUrl = proxyConfigToUrl(proxy);
@@ -93,46 +160,16 @@ async function testSingleProxy(proxy: {
   );
 
   try {
-    const transport = relay
-      ? { relayUrl: proxyUrl, relayAuth: extractRelayAuth(proxy.notes) ?? proxy.password ?? "" }
+    const relayAuth = relay ? extractRelayAuth(proxy.notes) : undefined;
+    if (relay && !relayAuth)
+      return unresolved(proxy, 0, "Missing relay credential. Check the selected relay.");
+    const transport = relayAuth
+      ? { relayUrl: proxyUrl, relayAuth }
       : { dispatcher: createProxyDispatcher(proxyUrl) };
-    const destination = probeDestination(transport, target);
-    const resp = await undiciFetch(destination.url, {
-      method,
-      signal: controller.signal,
-      dispatcher: destination.dispatcher,
-      redirect: relay ? "manual" : "follow",
-      headers: { "User-Agent": "OmniRoute/1.0", ...destination.headers },
-    });
-    const latencyMs = Date.now() - start;
-    await resp.body?.cancel().catch(() => {});
-    const outcome = classifyProbeStatus(resp.status);
-    // Same shared classifier the sweep uses. `alive` keeps its exact prior meaning
-    // (any status under 500): "blocked" covers 401/403/429, which were — and stay —
-    // alive here, so no proxy changes state because of this field.
-    const alive = outcome === "ok" || outcome === "blocked";
-    // #6246: "Test All" is a test, not test-and-set. By default an automated probe
-    // never mutates a proxy's status (only the operator does). Opt back into the
-    // legacy write with PROXY_HEALTH_AUTO_DEACTIVATE=true.
-    const statusWrite = resolveHealthCheckStatusWrite(alive);
-    if (statusWrite) await updateProxy(proxy.id, { status: statusWrite }).catch(() => {});
-    // A separate echo failure must never deactivate or remove a healthy proxy.
-    const observation = alive
-      ? await probeTestLocation(transport, TEST_TIMEOUT_MS).catch(() => null)
-      : null;
-    return {
-      proxyId: proxy.id,
-      host: proxy.host,
-      port: proxy.port,
-      alive,
-      ...observation?.location,
-      ...(outcome === "blocked" ? { blockedByTarget: true } : {}),
-      latencyMs,
-    };
+    return await checkTarget(proxy, transport, target, method, controller.signal, start);
   } catch (err) {
     const latencyMs = Date.now() - start;
-    const statusWrite = resolveHealthCheckStatusWrite(false);
-    if (statusWrite) await updateProxy(proxy.id, { status: statusWrite }).catch(() => {});
+    await recordStatus(proxy.id, false);
     return {
       proxyId: proxy.id,
       host: proxy.host,
@@ -199,15 +236,14 @@ export async function POST(request: Request) {
       }
     }
 
+    const dead = results.filter((r) => !r.alive && !r.inconclusive);
     const removed: string[] = [];
     if (autoRemove) {
-      for (const r of results) {
-        if (!r.alive) {
-          try {
-            if (await deleteProxyById(r.proxyId, { force: true })) removed.push(r.proxyId);
-          } catch {
-            /* skip */
-          }
+      for (const r of dead) {
+        try {
+          if (await deleteProxyById(r.proxyId, { force: true })) removed.push(r.proxyId);
+        } catch {
+          // Keep reporting the test result if a concurrent change prevents removal.
         }
       }
     }
@@ -215,7 +251,8 @@ export async function POST(request: Request) {
     return Response.json({
       tested: results.length,
       alive: results.filter((r) => r.alive).length,
-      dead: results.filter((r) => !r.alive).length,
+      dead: dead.length,
+      inconclusive: results.filter((r) => r.inconclusive).length,
       removed: removed.length,
       results,
     });

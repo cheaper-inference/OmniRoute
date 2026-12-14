@@ -124,13 +124,14 @@ for (const type of ["cloudflare", "vercel", "deno"]) {
 
 test("a pinned echo stays exclusive and an IP-only result stays usable", async (t) => {
   process.env[echoEnv] = "https://echo.example/custom?fields=ip";
-  const proxy = { type: "deno", host: "custom.example", port: 443 };
+  const proxy = { type: "deno", host: "custom.example", port: 443, password: "fixture" };
   const agent = network(t);
   agent
     .get("https://custom.example")
     .intercept({
       path: "/",
       headers: {
+        "x-relay-auth": "fixture",
         "x-relay-target": "https://echo.example",
         "x-relay-path": "/custom?fields=ip",
       },
@@ -198,4 +199,121 @@ test("a pinned echo can provide the exit country and never displays an invalid I
   assert.equal(last.country, undefined);
   assert.ok(Number.isFinite(Date.parse(last.observedAt)));
   agent.assertNoPendingInterceptors();
+});
+
+test("a missing registry ID never falls back to form values", async (t) => {
+  const agent = network(t);
+  const proxy = { type: "vercel", host: "unused.example", port: 443, password: "fixture" };
+  let attempts = 0;
+  agent
+    .get("https://unused.example")
+    .intercept({ path: "/" })
+    .reply(() => {
+      attempts++;
+      return { statusCode: 200, data: JSON.stringify({ ip }) };
+    });
+  const response = await single(request({ proxyId: "missing-id", proxy }));
+  assert.equal(response.status, 404);
+  assert.equal(attempts, 0);
+});
+
+test("a pinned echo HTTP error leaves a connected tunnel without an observation", async (t) => {
+  process.env[echoEnv] = "https://echo.example/one";
+  const proxy = { type: "http", host: "live.example", port: 1080 };
+  const agent = network(t, proxy);
+  for (const status of [403, 503]) {
+    agent
+      .get("https://echo.example")
+      .intercept({ path: "/one" })
+      .reply(status, { ip, country: "US" });
+    const response = await (await single(request({ proxy }))).json();
+    assert.equal(response.success, true);
+    assert.equal(response.publicIp, null);
+    assert.equal(response.country, undefined);
+    assert.equal(response.observedAt, undefined);
+  }
+  agent.assertNoPendingInterceptors();
+});
+
+test("an HTTP response still proves connectivity when the fallback cannot connect", async (t) => {
+  const proxy = { type: "https", host: "fallback.example", port: 8443 };
+  const agent = network(t, proxy);
+  agent.get(echo).intercept({ path: echoPath }).reply(503, "maintenance");
+  agent
+    .get("https://api4.ipify.org")
+    .intercept({ path: echoPath })
+    .replyWithError(new Error("no IPv4 route"));
+  const body = await (await single(request({ proxy }))).json();
+  assert.equal(body.success, true);
+  assert.equal(body.publicIp, null);
+  agent.assertNoPendingInterceptors();
+});
+
+for (const type of ["cloudflare", "vercel", "deno"]) {
+  test(
+    type + " Test All leaves an unconfirmed denial unresolved and preserves the row",
+    async (t) => {
+      const setting = process.env.PROXY_HEALTH_AUTO_DEACTIVATE;
+      process.env.PROXY_HEALTH_AUTO_DEACTIVATE = "true";
+      t.after(() => {
+        if (setting === undefined) delete process.env.PROXY_HEALTH_AUTO_DEACTIVATE;
+        else process.env.PROXY_HEALTH_AUTO_DEACTIVATE = setting;
+      });
+      const agent = network(t);
+      const host = type + "-denied.example";
+      const saved = await createProxy({
+        type,
+        host,
+        port: 443,
+        status: "inactive",
+        name: "denied",
+        notes: JSON.stringify({ relayAuth: "fixture" }),
+      });
+      const pool = agent.get("https://" + host);
+      for (const status of [401, 403]) {
+        pool.intercept({ method: "HEAD", path: "/" }).reply(status);
+        pool.intercept({ method: "GET", path: "/" }).reply(status, { ip, country: "US" });
+        const all = await (await batch(request({ ids: [saved.id], autoRemove: true }))).json();
+        const [result] = all.results;
+        assert.equal(result.alive, false);
+        assert.equal(result.blockedByTarget, undefined);
+        assert.equal(result.inconclusive, true);
+        assert.equal(result.publicIp, null);
+        assert.equal(result.country, undefined);
+        assert.equal(all.removed, 0);
+        assert.equal((await getProxyById(saved.id))?.status, "inactive");
+      }
+      pool.intercept({ method: "HEAD", path: "/" }).reply(403);
+      pool.intercept({ method: "GET", path: "/" }).reply(200, { ip, country: "US" });
+      const all = await (await batch(request({ ids: [saved.id] }))).json();
+      assert.equal(all.results[0].alive, true);
+      assert.equal(all.results[0].blockedByTarget, true);
+      assert.equal(all.results[0].publicIp, ip);
+      assert.equal((await getProxyById(saved.id))?.status, "active");
+      agent.assertNoPendingInterceptors();
+    }
+  );
+}
+
+test("both test modes keep a saved relay with no credential off the network", async (t) => {
+  const agent = network(t);
+  const proxy = { type: "deno", host: "no-credential.example", port: 443 };
+  const saved = await createProxy({ name: "missing", ...proxy });
+  let calls = 0;
+  for (const method of ["GET", "HEAD"]) {
+    agent
+      .get("https://" + proxy.host)
+      .intercept({ method, path: "/" })
+      .reply(() => {
+        calls++;
+        return { statusCode: 200, data: JSON.stringify({ ip }) };
+      })
+      .persist();
+  }
+  const one = await (await single(request({ proxyId: saved.id, proxy }))).json();
+  assert.equal(one.success, false);
+  const all = await (await batch(request({ ids: [saved.id], autoRemove: true }))).json();
+  assert.equal(all.results[0].alive, false);
+  assert.equal(all.removed, 0);
+  assert.equal(calls, 0);
 });

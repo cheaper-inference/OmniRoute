@@ -1,1 +1,0 @@
-- **feat(dashboard):** Show the observed exit IP, estimated country and observation time when testing proxies, including Cloudflare, Vercel and Deno relays. ([#22827](https://github.com/cheaper-inference/OmniRoute/issues/22827))

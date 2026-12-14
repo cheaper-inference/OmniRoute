@@ -235,8 +235,9 @@ export default function ProxyRegistryManager({
 
   const loadUsage = (proxyId: string) => loadProxyUsage(proxyId, setUsageById);
 
+  const probeInProgress = testingId !== null || autoTesting;
   const handleTestProxy = async (item: ProxyItem) => {
-    if (testingId || autoTesting) return;
+    if (probeInProgress) return;
     setTestingId(item.id);
     setTestById((prev) => ({ ...prev, [item.id]: null }));
     try {
@@ -858,7 +859,7 @@ export default function ProxyRegistryManager({
                           icon="speed"
                           onClick={() => void handleTestProxy(item)}
                           loading={testingId === item.id}
-                          disabled={autoTesting || (testingId !== null && testingId !== item.id)}
+                          disabled={probeInProgress}
                         >
                           {t("test")}
                         </Button>
@@ -894,7 +895,7 @@ export default function ProxyRegistryManager({
                           variant="ghost"
                           icon="edit"
                           onClick={() => openEdit(item)}
-                          disabled={autoTesting || testingId === item.id}
+                          disabled={probeInProgress}
                         >
                           {t("edit")}
                         </Button>

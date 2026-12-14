@@ -20,6 +20,7 @@ export function probeDestination(
   headers?: Record<string, string>;
 } {
   if ("dispatcher" in transport) return { url: target, dispatcher: transport.dispatcher };
+  if (!transport.relayAuth) throw new Error("Missing relay credential. Check the selected relay.");
   return {
     url: transport.relayUrl,
     headers: buildRelayHeaders(target, transport.relayAuth),
@@ -86,8 +87,11 @@ async function queryEcho(transport: ProxyTestTransport, target: string, timeoutM
       headersTimeout: timeoutMs,
       bodyTimeout: timeoutMs,
     });
-    const location = await readLocation(body);
-    return { statusCode, headers, location: statusCode === 200 ? location : { publicIp: null } };
+    if (statusCode !== 200) {
+      await body.dump({ limit: 4096 }).catch(() => {});
+      return { statusCode, headers, location: { publicIp: null } as ProxyTestLocation };
+    }
+    return { statusCode, headers, location: await readLocation(body) };
   } finally {
     clearTimeout(timer);
   }
@@ -97,10 +101,19 @@ export async function probeTestLocation(transport: ProxyTestTransport, timeoutMs
   // Give a cold relay its full startup budget on one request. Both paths
   // respect a pinned echo and never switch to a direct connection.
   if ("relayUrl" in transport) return queryEcho(transport, resolveEgressEchoUrls()[0], timeoutMs);
-  const { result } = await probeEchoTargets(async (url, budget) => {
-    const answer = await queryEcho(transport, url, budget);
-    if (answer.statusCode !== 200) throw new Error(`Echo returned HTTP ${answer.statusCode}`);
-    return answer;
-  }, timeoutMs);
-  return result;
+  // Try the IPv4 fallback on an echo error, but remember a response from
+  // the tunnel even if the fallback is unreachable. A 407 is a proxy denial.
+  let connected: Awaited<ReturnType<typeof queryEcho>> | undefined;
+  try {
+    const { result } = await probeEchoTargets(async (url, budget) => {
+      const answer = await queryEcho(transport, url, budget);
+      if (answer.statusCode === 200) return answer;
+      if (answer.statusCode !== 407) connected = answer;
+      throw new Error(`Echo returned HTTP ${answer.statusCode}`);
+    }, timeoutMs);
+    return result;
+  } catch (error) {
+    if (connected) return connected;
+    throw error;
+  }
 }

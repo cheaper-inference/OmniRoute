@@ -66,13 +66,15 @@ export async function POST(request: Request) {
     // Keep the saved destination, family and credentials together.
     const { proxyId } = validation.data;
     const saved = proxyId ? await getProxyById(proxyId, { includeSecrets: true }) : null;
+    if (proxyId && !saved)
+      return createErrorResponse({ status: 404, message: "Proxy not found", type: "not_found" });
     const proxy = saved ?? validation.data.proxy;
 
     const proxyType = String(proxy.type || "http").toLowerCase();
 
     if (isRelayType(proxyType)) {
       const relayHost = proxy.host;
-      const relayAuth = extractRelayAuth(saved?.notes) ?? proxy.password ?? "";
+      const relayAuth = (saved ? extractRelayAuth(saved.notes) : proxy.password) ?? "";
       const relayUrl = `https://${relayHost}`;
       const start = Date.now();
       try {
