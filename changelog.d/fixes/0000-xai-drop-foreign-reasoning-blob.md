@@ -1,1 +1,0 @@
-- **fix(xai):** a Responses request to `xai` or `xai-oauth` no longer replays a reasoning `encrypted_content` that another provider produced (for example a codex turn in the same combo); xAI refused the whole request with `400 Could not decrypt the provided encrypted_content`. The blob is dropped and the reasoning item stays; xAI's own blobs are kept
