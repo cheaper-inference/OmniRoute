@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import ProviderDetailPageClient from "../../src/app/(dashboard)/dashboard/providers/[id]/ProviderDetailPageClient";
@@ -70,12 +71,12 @@ function setInputValue(input: HTMLInputElement, value: string): void {
 }
 
 describe("Radar guided setup provider action", () => {
-  const fetchMock = vi.fn(() => Promise.resolve(response()));
+  const fetchMock = vi.fn<typeof fetch>(async () => response());
 
   beforeEach(() => {
     providerId = "openai";
     searchParams = new URLSearchParams("action=add-api-key");
-    fetchMock.mockClear();
+    fetchMock.mockReset();
     vi.stubGlobal("fetch", fetchMock);
     vi.stubGlobal("localStorage", {
       getItem: () => null,
@@ -124,6 +125,206 @@ describe("Radar guided setup provider action", () => {
     await act(async () => confirm?.click());
     expect(container.querySelector('input[type="password"]')).not.toBeNull();
     act(() => root.unmount());
+  });
+
+  it.each(["stale", "failed", "fresh", "compatible"])(
+    "closes on save and shows the new connection before a %s list response",
+    async (outcome) => {
+      providerId = outcome === "compatible" ? "openai-compatible-new" : "groq";
+      if (outcome === "compatible") searchParams = new URLSearchParams();
+      const node = {
+        id: providerId,
+        name: "Custom endpoint",
+        type: "openai-compatible",
+        prefix: "custom",
+        baseUrl: "https://example.com/v1",
+      };
+      const connection = {
+        id: "new-id",
+        provider: providerId,
+        name: "New account",
+        authType: "apikey",
+        isActive: false,
+        testStatus: "unknown",
+      };
+      const refresh = Promise.withResolvers<Response>();
+      let saved: unknown;
+      let refreshing = false;
+      fetchMock.mockImplementation(async (input, init) => {
+        const url = String(input);
+        if (url === "/api/providers/validate") return response({ valid: true });
+        if (url === "/api/providers" && init?.method === "POST") {
+          saved = JSON.parse(String(init.body));
+          return Response.json({ connection }, { status: 201 });
+        }
+        if (url === "/api/provider-nodes" && outcome === "compatible")
+          return response({ nodes: [node] });
+        if (saved && url.startsWith("/api/providers?")) {
+          refreshing = true;
+          return refresh.promise;
+        }
+        return response();
+      });
+      const { container, root } = await renderProviderPage();
+      try {
+        if (outcome === "compatible") {
+          fireEvent.click(screen.getAllByRole("button", { name: "Add" })[0]);
+          fireEvent.change(screen.getByPlaceholderText("gpt-4o-mini"), {
+            target: { value: "test-model" },
+          });
+        }
+        const field = container.querySelector<HTMLInputElement>('input[type="password"]');
+        if (!field) throw new Error("Missing credential input");
+        fireEvent.change(field, { target: { value: "fixture-only" } });
+        await act(async () => {
+          fireEvent.click(screen.getByRole("button", { name: "Save" }));
+        });
+        expect(saved).toMatchObject({ provider: providerId, apiKey: "fixture-only" });
+        if (outcome === "compatible") expect(saved).toMatchObject({ defaultModel: "test-model" });
+        expect(refreshing).toBe(true);
+        expect(field.isConnected).toBe(false);
+        expect(screen.getAllByText("New account")).toHaveLength(1);
+        const fresh = { ...connection, name: "Refreshed account" };
+        await act(async () => {
+          refresh.resolve(
+            outcome === "failed"
+              ? Response.json({}, { status: 503 })
+              : response({ connections: outcome === "fresh" ? [fresh] : [] })
+          );
+        });
+        expect(
+          screen.getAllByText(outcome === "fresh" ? fresh.name : connection.name)
+        ).toHaveLength(1);
+        if (outcome === "fresh") expect(screen.queryByText(connection.name)).toBeNull();
+        expect(container.textContent).not.toContain("fixture-only");
+      } finally {
+        refresh.resolve(response());
+        act(() => root.unmount());
+      }
+    }
+  );
+
+  it("keeps the key editable when the provider rejects the save", async () => {
+    providerId = "groq";
+    fetchMock.mockImplementation(async (input, init) => {
+      if (String(input) === "/api/providers/validate") return response({ valid: true });
+      if (String(input) === "/api/providers" && init?.method === "POST") {
+        return Response.json({ error: "Duplicate name" }, { status: 409 });
+      }
+      return response();
+    });
+    const { container, root } = await renderProviderPage();
+    try {
+      const field = container.querySelector<HTMLInputElement>('input[type="password"]');
+      if (!field) throw new Error("Missing credential input");
+      fireEvent.change(field, { target: { value: "fixture-only" } });
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      });
+      expect(screen.getByText("Duplicate name")).toBeDefined();
+      expect(field.isConnected).toBe(true);
+      expect(field.value).toBe("fixture-only");
+    } finally {
+      act(() => root.unmount());
+    }
+  });
+
+  it.each(["complete", "partial", "skipped", "rejected"])(
+    "publishes accepted bulk connections and preserves feedback for a %s submission",
+    async (outcome) => {
+      providerId = "groq";
+      const accepted = { id: "bulk-1", provider: providerId, name: "Bulk account" };
+      const created = outcome === "rejected" ? [] : [accepted];
+      if (outcome === "complete")
+        created.push({ ...accepted, id: "bulk-2", name: "Other account" });
+      const errors =
+        outcome === "partial" || outcome === "rejected"
+          ? [{ index: created.length, name: "Bad", message: "Cannot add this entry" }]
+          : [];
+      const lines = [
+        ...created.map((row, index) => `${row.name}|fixture-${index + 1}`),
+        ...(errors.length ? ["Bad|fixture-two"] : []),
+        ...(outcome === "skipped" ? ["Skipped|"] : []),
+      ];
+      fetchMock.mockImplementation(async (input) =>
+        String(input) === "/api/providers/bulk"
+          ? response({
+              created,
+              errors,
+              total: created.length + errors.length,
+              success: created.length,
+              failed: errors.length,
+            })
+          : response()
+      );
+      const { root } = await renderProviderPage();
+      try {
+        fireEvent.click(screen.getByRole("radio", { name: "Bulk Add" }));
+        const text = screen.getByPlaceholderText(/name1\|sk-key1/);
+        fireEvent.change(text, { target: { value: lines.join("\n") } });
+        await act(async () => {
+          fireEvent.click(screen.getByRole("button", { name: "Add All Keys" }));
+        });
+        expect(text.isConnected).toBe(outcome !== "complete");
+        expect(screen.queryAllByText(accepted.name)).toHaveLength(outcome === "rejected" ? 0 : 1);
+        if (outcome === "complete") expect(screen.getAllByText("Other account")).toHaveLength(1);
+        if (errors.length) {
+          expect(screen.getByText(/Cannot add this entry/)).toBeDefined();
+          expect(screen.getByDisplayValue("Bad|fixture-two")).toBe(text);
+        }
+        if (outcome === "skipped") {
+          expect(screen.getByText(/empty apiKey, skipped/)).toBeDefined();
+          expect(screen.getByDisplayValue("Skipped|")).toBe(text);
+        }
+      } finally {
+        act(() => root.unmount());
+      }
+    }
+  );
+
+  it("retries only unsaved lines when the parser skipped a line before the failed entry", async () => {
+    providerId = "groq";
+    const first = { id: "1", provider: providerId, name: "First" };
+    const second = { id: "2", provider: providerId, name: "Second" };
+    const batches: unknown[] = [];
+    fetchMock.mockImplementation(async (input, init) => {
+      if (String(input) === "/api/providers/bulk") {
+        batches.push(JSON.parse(String(init?.body)).entries);
+        return batches.length === 1
+          ? response({
+              success: 1,
+              failed: 1,
+              total: 2,
+              created: [first],
+              errors: [{ index: 1, name: "Second", message: "Try again" }],
+            })
+          : response({ success: 1, failed: 0, total: 1, created: [second], errors: [] });
+      }
+      if (batches.length && String(input).startsWith("/api/providers?"))
+        return response({ connections: [first] });
+      return response();
+    });
+    const { root } = await renderProviderPage();
+    try {
+      fireEvent.click(screen.getByRole("radio", { name: "Bulk Add" }));
+      const field = screen.getByPlaceholderText<HTMLTextAreaElement>(/name1\|sk-key1/);
+      fireEvent.change(field, {
+        target: { value: "Invalid|\nFirst|fixture-one\nSecond|fixture-two" },
+      });
+      const submit = screen.getByRole("button", { name: "Add All Keys" });
+      await act(async () => {
+        fireEvent.click(submit);
+      });
+      expect(field.value).toBe("Invalid|\nSecond|fixture-two");
+      await act(async () => {
+        fireEvent.click(submit);
+      });
+      expect(batches).toHaveLength(2);
+      expect(batches[1]).toEqual([{ name: "Second", apiKey: "fixture-two" }]);
+      expect(field.value).toBe("Invalid|");
+    } finally {
+      act(() => root.unmount());
+    }
   });
 
   it("completes get key, paste, persist, reload, and connection test with a concrete id", async () => {

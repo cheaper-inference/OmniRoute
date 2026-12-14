@@ -1,0 +1,1 @@
+- **fix(dashboard):** Saving provider API keys closes the dialog and shows the new connections without a page reload. After a partial bulk import, you can retry failed or skipped lines without adding successful ones twice.

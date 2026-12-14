@@ -101,7 +101,7 @@ interface ProviderModalsPanelProps {
   handleApplyCodexAuthLocal: (id: string) => Promise<void>;
   importCodexModalOpen: boolean;
   setImportCodexModalOpen: (open: boolean) => void;
-  fetchConnections: () => Promise<void>;
+  fetchConnections: (created?: readonly unknown[]) => Promise<void>;
   // External link
   externalLinkModalOpen: boolean;
   setExternalLinkModalOpen: (open: boolean) => void;
@@ -340,6 +340,7 @@ export default function ProviderModalsPanel({
           commandCodeAuthState={commandCodeAuthState}
           onStartCommandCodeAuth={handleStartCommandCodeAuth}
           onSave={handleSaveApiKey}
+          onBulkSaved={fetchConnections}
           onClose={handleCloseAddApiKeyModal}
         />
       )}

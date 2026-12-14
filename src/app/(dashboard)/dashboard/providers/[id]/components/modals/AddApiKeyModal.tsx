@@ -66,6 +66,7 @@ import CommandCodeZdrToggle from "./CommandCodeZdrToggle";
 import { buildProviderValidateRequestBody } from "./providerValidateRequestBody";
 import { getCommandCodeAuthPhaseLabel } from "./commandCodeAuthPhase";
 import { createInitialAddApiKeyFormData } from "./addApiKeyInitialFormData";
+import { remainingBulkText, saveBulkKeys, type BulkKeyResult } from "./saveBulkKeys";
 import AgentrouterConsoleFields from "./AgentrouterConsoleFields";
 import QuotaScrapingFields from "./QuotaScrapingFields";
 import GlmTeamQuotaFields from "./GlmTeamQuotaFields";
@@ -87,6 +88,7 @@ export interface AddApiKeyModalProps {
   isCommandCode?: boolean;
   commandCodeAuthState?: CommandCodeAuthFlowState;
   onStartCommandCodeAuth?: () => void;
+  onBulkSaved?: (created: readonly unknown[]) => void;
   onSave: (data: {
     name: string;
     apiKey?: string;
@@ -111,6 +113,7 @@ export default function AddApiKeyModal({
   isCommandCode,
   commandCodeAuthState,
   onStartCommandCodeAuth,
+  onBulkSaved,
   onSave,
   onClose,
 }: AddApiKeyModalProps) {
@@ -170,12 +173,7 @@ export default function AddApiKeyModal({
   const [mode, setMode] = useState<"single" | "bulk">("single");
   const [bulkText, setBulkText] = useState("");
   const [bulkValidateKeys, setBulkValidateKeys] = useState(false);
-  const [bulkResult, setBulkResult] = useState<{
-    success: number;
-    failed: number;
-    total: number;
-    errors: Array<{ index: number; name: string; message: string }>;
-  } | null>(null);
+  const [bulkResult, setBulkResult] = useState<BulkKeyResult | null>(null);
   const [bulkWarnings, setBulkWarnings] = useState<string[]>([]);
   const resetOpenRouterPreset = openRouterPreset.setValue;
   const wasOpenRef = useRef(false);
@@ -514,32 +512,21 @@ export default function AddApiKeyModal({
       const providerSpecificData =
         Object.keys(connectionSpecificData).length > 0 ? connectionSpecificData : undefined;
 
-      const res = await fetch("/api/providers/bulk", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          provider: provider === "kimi-coding" ? "kimi-coding-apikey" : provider,
-          entries: parsed.entries.map((e) => ({
-            name: e.name,
-            apiKey: e.apiKey,
-            ...(e.accountId ? { accountId: e.accountId } : {}),
-          })),
-          priority: formData.priority || 1,
-          providerSpecificData,
-          validateKeys: bulkValidateKeys,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setSaveError(typeof data?.error === "string" ? data.error : t("failedSaveConnection"));
+      const { created, ...result } = await saveBulkKeys(
+        provider,
+        parsed.entries,
+        formData.priority,
+        providerSpecificData,
+        bulkValidateKeys,
+        t("failedSaveConnection")
+      );
+      if (result.success > 0) onBulkSaved?.(created);
+      if (result.success === parsed.entries.length && !result.failed && !parsed.warnings.length) {
+        onClose();
         return;
       }
-      setBulkResult({
-        success: data.success || 0,
-        failed: data.failed || 0,
-        total: data.total || 0,
-        errors: Array.isArray(data.errors) ? data.errors : [],
-      });
+      if (result.success) setBulkText(remainingBulkText(bulkText, parsed.entries, result));
+      setBulkResult(result);
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : t("failedSaveConnection"));
     } finally {
@@ -642,6 +629,7 @@ export default function AddApiKeyModal({
                   : "name1|sk-key1\nname2|sk-key2\nsk-key-only-auto-named"
               }
               value={bulkText}
+              readOnly={saving}
               onChange={(e) => setBulkText(e.target.value)}
             />
             <div className="flex items-end gap-4 flex-wrap">

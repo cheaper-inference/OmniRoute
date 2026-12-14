@@ -18,7 +18,7 @@ import type { ImportProgress } from "./useModelImportHandlers";
 
 type UseApiKeySaveParams = {
   providerId: string;
-  fetchConnections: () => Promise<void>;
+  fetchConnections: (created?: readonly unknown[]) => Promise<void>;
   fetchProviderModelMeta: () => Promise<void>;
   setImportProgress: React.Dispatch<React.SetStateAction<ImportProgress>>;
   setShowImportModal: (open: boolean) => void;
@@ -64,12 +64,8 @@ export function useApiKeySave({
       // payload and relay it only through the non-persisted request header below.
       const { skipModelSync, ...connectionFormData } = formData;
       const autoFetchModels =
-        (
-          connectionFormData.providerSpecificData as
-            | Record<string, unknown>
-            | null
-            | undefined
-        )?.autoFetchModels === true;
+        (connectionFormData.providerSpecificData as Record<string, unknown> | null | undefined)
+          ?.autoFetchModels === true;
       try {
         const res = await fetch("/api/providers", {
           method: "POST",
@@ -85,9 +81,9 @@ export function useApiKeySave({
         if (res.ok) {
           const connectionData = await res.json();
           const newConnection = connectionData?.connection;
-          await fetchConnections();
           setShowAddApiKeyModal(false);
           setSiliconFlowInitialBaseUrl(undefined);
+          void fetchConnections([newConnection]);
 
           // Most providers sync their live catalog after connection creation. Curated-only
           // providers intentionally use the registry list and must not show an import flow.

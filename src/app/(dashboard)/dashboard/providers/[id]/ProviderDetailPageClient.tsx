@@ -198,6 +198,7 @@ export default function ProviderDetailPageClient() {
     setBatchTestResults,
     setProviderNode,
     fetchConnections: fetchConnectionsWithResult,
+    refreshConnectionsWithoutResult: fetchConnections,
     refreshProxyState,
     deleteConfirm,
     handleUpdateConnectionStatus,
@@ -227,9 +228,6 @@ export default function ProviderDetailPageClient() {
     getAttachmentFilename,
     PAGE_SIZE,
   } = useProviderConnections(providerId, isCompatible || isSystemOne, hidesModelCatalog);
-  const fetchConnections = useCallback(async () => {
-    await fetchConnectionsWithResult();
-  }, [fetchConnectionsWithResult]);
 
   const {
     codexGlobalServiceMode,
