@@ -1,0 +1,1 @@
+- **fix(kiro):** an AWS EventStream exception or error frame (for example `ThrottlingException`) now ends the stream with an error that carries its type and message, instead of finishing as a normal stop with partial text. ([#22824](https://github.com/cheaper-inference/OmniRoute/pull/22824))
