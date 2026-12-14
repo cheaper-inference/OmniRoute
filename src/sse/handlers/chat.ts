@@ -757,7 +757,7 @@ async function handleAdmittedChat(
   // T04: client-provided external session header has priority over generated fingerprint.
   const externalSessionId = extractExternalSessionId(request.headers);
   const sessionId = externalSessionId || generateStableSessionId(body);
-  const sessionAffinityKey = extractSessionAffinityKey(body, request.headers) || sessionId;
+  const unscopedSessionAffinityKey = extractSessionAffinityKey(body, request.headers) || sessionId;
   const requestedConnectionId = request.headers.get("x-omniroute-connection")?.trim() || null;
   if (sessionId) {
     touchSession(sessionId);
@@ -783,6 +783,13 @@ async function handleAdmittedChat(
     });
   }
   const apiKeyInfo = policy.apiKeyInfo;
+  // Two API keys can send the same session value (a shared header, or the same first message).
+  // Scope the pin to the calling key so one key never reuses or replaces another key's pin.
+  // Requests without an API key keep the plain key.
+  const sessionAffinityKey =
+    unscopedSessionAffinityKey && apiKeyInfo?.id
+      ? `${unscopedSessionAffinityKey}#${apiKeyInfo.id}`
+      : unscopedSessionAffinityKey;
   // Policy resolves the effective credential: for an OIDC bearer this is the
   // shadow-key secret, not the raw JWT that resolveClientApiKey() returned.
   // Downstream per-target authorization must evaluate the shadow key's groups.

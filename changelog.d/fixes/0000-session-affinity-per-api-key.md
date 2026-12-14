@@ -1,0 +1,1 @@
+- **fix(sse):** Session-affinity pins are now kept per API key. Two keys that send the same session value (a shared header, or the same first message) no longer reuse or replace each other's pinned account. Requests without an API key are unchanged. Pins made before the upgrade are not matched once, so each session picks its account again on its first request.
