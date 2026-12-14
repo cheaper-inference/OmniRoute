@@ -7,12 +7,12 @@
  * Self-isolating: DATA_DIR points at a fresh temp dir BEFORE any @/lib/db/*
  * module loads.
  */
-import { describe, it, after } from "node:test";
+import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { SignJWT } from "jose";
+import { SignJWT, exportJWK, generateKeyPair, type CryptoKey } from "jose";
 
 const ORIGINAL_REQUIRE_API_KEY = process.env.REQUIRE_API_KEY;
 const ORIGINAL_FAL_NATIVE_ENABLED = process.env.FAL_NATIVE_ENABLED;
@@ -35,9 +35,9 @@ const {
   updateApiKeyPermissions,
 } = await import("../../src/lib/db/apiKeys.ts");
 const { createKeyGroup } = await import("../../src/lib/db/apiKeyGroups.ts");
-const { getSsoIdentity, provisionSsoIdentity, setSsoKeyActive } =
-  await import("../../src/lib/db/ssoIdentities.ts");
+const { getSsoIdentity, setSsoKeyActive } = await import("../../src/lib/db/ssoIdentities.ts");
 const { updateSettings } = await import("../../src/lib/db/settings.ts");
+const { invalidateDbCache } = await import("../../src/lib/db/readCache.ts");
 const { createFile, getFile, countFiles } = await import("../../src/lib/db/files.ts");
 const { createBatch, getBatch, countBatches } = await import("../../src/lib/db/batches.ts");
 const { ANONYMOUS_OWNER_ID } = await import("../../src/shared/constants/anonymousOwner.ts");
@@ -740,41 +740,104 @@ describe("#21012 — revoked manage key reactivated via isActive=true cannot lea
   });
 });
 
-describe("#21012 — verified Entra SSO identities (sso_user) work through enforceClientApiMutationAuth", () => {
-  it("admits verified sso_user JWT with active shadow key while rejecting bogus, unknown, deactivated, revoked, and expired SSO credentials", async () => {
-    const group = createKeyGroup("sec-21012-sso-group", "Entra SSO test group");
-    const oid = "sec-21012-sso-oid-active";
-    const shadowSecret = await provisionSsoIdentity({
-      oid,
-      tenantId: "11111111-2222-3333-4444-555555555555",
-      upn: "sso-user@example.com",
-      displayName: "SSO User",
-      keyGroupIds: [group.id],
-    });
-    assert.ok(shadowSecret, "shadow key provisioned");
-    const identity = getSsoIdentity(oid);
-    assert.ok(identity, "SSO identity persisted");
+describe("#21012 — verified SSO identities (sso_user) work through enforceClientApiMutationAuth", () => {
+  // The route guard re-verifies the bearer behind every sso_user stamp, so a stamp alone is never
+  // trusted. A local RSA key signs OIDC tokens and a stubbed fetch serves discovery + JWKS.
+  const ssoIssuer = "https://auth.example.com/realms/sec-21012";
+  const ssoJwksUri = `${ssoIssuer}/certs`;
+  const ssoAudience = "omniroute-sec-21012";
+  const ssoRole = "sec-21012-sso";
+  const ssoKid = "sec-21012-key";
+  const realFetch = globalThis.fetch;
+  let ssoSigningKey: CryptoKey;
 
-    const fakeEntraJwt = "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJzZWMtMjEwMTIifQ.signature";
+  async function mintSsoToken(sub: string): Promise<string> {
+    return new SignJWT({ realm_access: { roles: [ssoRole] } })
+      .setProtectedHeader({ alg: "RS256", kid: ssoKid, typ: "at+jwt" })
+      .setIssuer(ssoIssuer)
+      .setAudience(ssoAudience)
+      .setSubject(sub)
+      .setIssuedAt()
+      .setExpirationTime("5m")
+      .sign(ssoSigningKey);
+  }
+
+  function voicesPost(headers: Record<string, string>): Request {
+    return new Request("http://localhost/api/v1/providers/fishaudio/voices", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...headers },
+      body: JSON.stringify({}),
+    });
+  }
+
+  async function assertInvalidKey(req: Request, label: string) {
+    const res = await enforceClientApiMutationAuth(req);
+    assert.ok(res, `${label} must fail closed`);
+    assertUnauthorized(res, (await res.json()) as ErrorEnvelope, "Invalid API key", label);
+  }
+
+  before(async () => {
+    const pair = await generateKeyPair("RS256", { extractable: true });
+    ssoSigningKey = pair.privateKey;
+    const publicJwk = {
+      ...(await exportJWK(pair.publicKey)),
+      kid: ssoKid,
+      alg: "RS256",
+      use: "sig",
+    };
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (url === `${ssoIssuer}/.well-known/openid-configuration`) {
+        return new Response(JSON.stringify({ issuer: ssoIssuer, jwks_uri: ssoJwksUri }), {
+          status: 200,
+        });
+      }
+      if (url === ssoJwksUri) {
+        return new Response(JSON.stringify({ keys: [publicJwk] }), { status: 200 });
+      }
+      throw new Error(`Unexpected fetch in test: ${url}`);
+    }) as typeof fetch;
+    const group = createKeyGroup("sec-21012-sso-group", "OIDC SSO test group");
+    await updateSettings({
+      entraSsoEnabled: false,
+      oidcInferenceEnabled: true,
+      oidcInferenceIssuer: ssoIssuer,
+      oidcInferenceAudience: ssoAudience,
+      oidcInferenceAllowedAzp: [],
+      oidcInferenceRoleMappings: [{ role: ssoRole, keyGroupId: group.id }],
+      oidcInferenceDefaultKeyGroupId: null,
+    });
+    invalidateDbCache("settings");
+  });
+
+  after(async () => {
+    globalThis.fetch = realFetch;
+    await updateSettings({ oidcInferenceEnabled: false });
+    invalidateDbCache("settings");
+  });
+
+  it("admits a re-verified sso_user bearer while rejecting forged stamps and unknown, deactivated, expired, and revoked SSO credentials", async () => {
+    const jwt = await mintSsoToken("sec-21012-sso-active");
+    const verified = await clientApiPolicy.evaluate(
+      makePolicyCtx(
+        new Headers({ Authorization: `Bearer ${jwt}` }),
+        "POST",
+        "/api/v1/providers/fishaudio/voices"
+      ) as never
+    );
+    assert.equal(verified.allow, true, JSON.stringify(verified));
+    if (!verified.allow) return;
+    assert.equal(verified.subject.kind, "sso_user");
+    const oid = verified.subject.id;
+    const identity = getSsoIdentity(oid);
+    assert.ok(identity, "SSO identity provisioned on first verification");
+    const stamp = { [AUTHZ_HEADER_AUTH_KIND]: "sso_user", [AUTHZ_HEADER_AUTH_ID]: oid };
 
     for (const headers of [
-      {
-        Authorization: `Bearer ${fakeEntraJwt}`,
-        [AUTHZ_HEADER_AUTH_KIND]: "sso_user",
-        [AUTHZ_HEADER_AUTH_ID]: oid,
-      },
-      {
-        Authorization: `Bearer ${fakeEntraJwt}`,
-        "x-api-key": fakeEntraJwt,
-        [AUTHZ_HEADER_AUTH_KIND]: "sso_user",
-        [AUTHZ_HEADER_AUTH_ID]: oid,
-      },
+      { Authorization: `Bearer ${jwt}`, ...stamp },
+      { Authorization: `Bearer ${jwt}`, "x-api-key": jwt, ...stamp },
     ]) {
-      const req = new Request("http://localhost/api/v1/providers/fishaudio/voices", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...headers },
-        body: JSON.stringify({}),
-      });
+      const req = voicesPost(headers);
       assert.equal(
         await enforceClientApiMutationAuth(req),
         null,
@@ -805,11 +868,7 @@ describe("#21012 — verified Entra SSO identities (sso_user) work through enfor
       const routeAuthResult = await enforceClientApiRouteAuth(
         new Request("http://localhost/api/v1/providers/fishaudio/voices", {
           method: "GET",
-          headers: {
-            Authorization: `Bearer ${fakeEntraJwt}`,
-            [AUTHZ_HEADER_AUTH_KIND]: "sso_user",
-            [AUTHZ_HEADER_AUTH_ID]: oid,
-          },
+          headers: { Authorization: `Bearer ${jwt}`, ...stamp },
         })
       );
       assert.equal(routeAuthResult, null, "verified sso_user passes enforceClientApiRouteAuth");
@@ -818,101 +877,40 @@ describe("#21012 — verified Entra SSO identities (sso_user) work through enfor
       else process.env.REQUIRE_API_KEY = prevRequireKey;
     }
 
-    // Without the trusted sso_user stamp, the same JWT is rejected as an invalid API key.
-    const unstampedRes = await enforceClientApiMutationAuth(
-      new Request("http://localhost/api/v1/providers/fishaudio/voices", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${fakeEntraJwt}` },
-      })
+    // A stamp its bearer does not back is forged: no bearer, an unverifiable JWT, or another subject.
+    const fakeJwt = "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJzZWMtMjEwMTIifQ.signature";
+    await assertInvalidKey(voicesPost(stamp), "sso_user stamp without a bearer");
+    await assertInvalidKey(
+      voicesPost({ Authorization: `Bearer ${fakeJwt}`, ...stamp }),
+      "sso_user stamp over an unverifiable JWT"
     );
-    assert.ok(unstampedRes, "unstamped JWT must fail closed");
-    assertUnauthorized(
-      unstampedRes,
-      (await unstampedRes.json()) as ErrorEnvelope,
-      "Invalid API key",
-      "unstamped JWT"
-    );
-
-    // Unknown SSO oid fails closed with 401.
-    const unknownOidRes = await enforceClientApiMutationAuth(
-      new Request("http://localhost/api/v1/providers/fishaudio/voices", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${fakeEntraJwt}`,
-          [AUTHZ_HEADER_AUTH_KIND]: "sso_user",
-          [AUTHZ_HEADER_AUTH_ID]: "oid-never-provisioned",
-        },
-      })
-    );
-    assert.ok(unknownOidRes, "unknown sso_user oid must fail closed");
-    assertUnauthorized(
-      unknownOidRes,
-      (await unknownOidRes.json()) as ErrorEnvelope,
-      "Invalid API key",
+    await assertInvalidKey(
+      voicesPost({
+        Authorization: `Bearer ${jwt}`,
+        [AUTHZ_HEADER_AUTH_KIND]: "sso_user",
+        [AUTHZ_HEADER_AUTH_ID]: "oid-never-provisioned",
+      }),
       "unknown sso_user oid"
     );
 
+    // Without the sso_user stamp, an unverifiable JWT is rejected as an invalid API key.
+    await assertInvalidKey(voicesPost({ Authorization: `Bearer ${fakeJwt}` }), "unstamped JWT");
+
+    const verifiedHeaders = { Authorization: `Bearer ${jwt}`, ...stamp };
+
     // Deactivated shadow key fails closed with 401.
     setSsoKeyActive(identity.apiKeyId, false);
-    const deactivatedRes = await enforceClientApiMutationAuth(
-      new Request("http://localhost/api/v1/providers/fishaudio/voices", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${fakeEntraJwt}`,
-          [AUTHZ_HEADER_AUTH_KIND]: "sso_user",
-          [AUTHZ_HEADER_AUTH_ID]: oid,
-        },
-      })
-    );
-    assert.ok(deactivatedRes, "deactivated shadow key must fail closed");
-    assertUnauthorized(
-      deactivatedRes,
-      (await deactivatedRes.json()) as ErrorEnvelope,
-      "Invalid API key",
-      "deactivated sso shadow key"
-    );
+    await assertInvalidKey(voicesPost(verifiedHeaders), "deactivated sso shadow key");
 
     // Reactivate then expire shadow key -> fails closed with 401.
     setSsoKeyActive(identity.apiKeyId, true);
     await setApiKeyExpiry(identity.apiKeyId, new Date(Date.now() - 60_000).toISOString());
-    const expiredRes = await enforceClientApiMutationAuth(
-      new Request("http://localhost/api/v1/providers/fishaudio/voices", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${fakeEntraJwt}`,
-          [AUTHZ_HEADER_AUTH_KIND]: "sso_user",
-          [AUTHZ_HEADER_AUTH_ID]: oid,
-        },
-      })
-    );
-    assert.ok(expiredRes, "expired shadow key must fail closed");
-    assertUnauthorized(
-      expiredRes,
-      (await expiredRes.json()) as ErrorEnvelope,
-      "Invalid API key",
-      "expired sso shadow key"
-    );
+    await assertInvalidKey(voicesPost(verifiedHeaders), "expired sso shadow key");
 
     // Clear expiry then revoke shadow key -> fails closed with 401.
     await setApiKeyExpiry(identity.apiKeyId, null);
     await revokeApiKey(identity.apiKeyId);
-    const revokedSsoRes = await enforceClientApiMutationAuth(
-      new Request("http://localhost/api/v1/providers/fishaudio/voices", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${fakeEntraJwt}`,
-          [AUTHZ_HEADER_AUTH_KIND]: "sso_user",
-          [AUTHZ_HEADER_AUTH_ID]: oid,
-        },
-      })
-    );
-    assert.ok(revokedSsoRes, "revoked shadow key must fail closed");
-    assertUnauthorized(
-      revokedSsoRes,
-      (await revokedSsoRes.json()) as ErrorEnvelope,
-      "Invalid API key",
-      "revoked sso shadow key"
-    );
+    await assertInvalidKey(voicesPost(verifiedHeaders), "revoked sso shadow key");
   });
 });
 
