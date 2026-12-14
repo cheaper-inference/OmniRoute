@@ -1,1 +1,0 @@
-- **fix(glm):** a GLM response that carries `x-should-retry: false` (or `0`) no longer makes the executor send the same request over the other transport (OpenAI-style or Anthropic-style). The provider's answer is returned as it is, with its status and headers. A 404 still tries the other transport, and a response with no header or with `true` behaves as before.
