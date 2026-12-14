@@ -125,7 +125,7 @@ import {
 } from "@/lib/providerModels/modelDiscovery";
 import { selectModelsForImport } from "@/shared/utils/freeModels";
 import { buildProviderModelsUrl, getDiscoveryClientVersionOptions } from "./discoveryClientVersion";
-import { shouldKeepStoredCodexCatalog } from "./codexDegradedGuard";
+import { selectRetainedCodexModels, shouldKeepStoredCodexCatalog } from "./codexDegradedGuard";
 import { getAdobeModels } from "./adobeFireflyDiscovery";
 import { getSyncedAvailableModels, getCustomModels, getModelIsHidden } from "@/lib/db/models";
 import { isConnectionUnavailableToAuxiliaryActivity } from "@/lib/exclusiveLeaseIsolation";
@@ -2344,20 +2344,17 @@ export async function GET(
         staticCodexCatalog,
         codexDiscoveryMode
       );
-      const persistFilteredCacheIfNeeded = async (models: readonly { id: string }[]) => {
-        if (
-          cachedDiscoveryModels.length === models.length &&
-          cachedDiscoveryModels.every((model, index) => model.id === models[index]?.id)
-        )
-          return;
+      const dropRetiredStoredModels = async (catalog: ReturnType<typeof reconcileCodexCatalog>) => {
+        const retained = selectRetainedCodexModels(cachedDiscoveryModels, catalog);
+        if (retained.length === cachedDiscoveryModels.length) return;
         await runWithCodexConnectionFence(codexFence, () =>
-          persistDiscoveredModels(provider, connectionId, models)
+          persistDiscoveredModels(provider, connectionId, retained)
         );
       };
 
       if (!refresh && cachedDiscoveryModels.length > 0) {
         const catalog = reconcileCodexCatalog(cachedDiscoveryModels);
-        await persistFilteredCacheIfNeeded(catalog.activeModels);
+        await dropRetiredStoredModels(catalog);
         return buildResponse({
           provider,
           connectionId,
@@ -2414,7 +2411,9 @@ export async function GET(
           cachedDiscoveryModels
         );
         const catalog = keepStored ? reconcileCodexCatalog(cachedDiscoveryModels) : liveCatalog;
-        if (!keepStored) {
+        if (keepStored) {
+          await dropRetiredStoredModels(catalog);
+        } else {
           await runWithCodexConnectionFence(codexFence, () =>
             persistDiscoveredModels(provider, connectionId, catalog.activeModels)
           );
@@ -2427,6 +2426,8 @@ export async function GET(
           warning: catalog.warning,
           discovery: {
             mode: codexDiscoveryMode,
+            // Model-sync must not import this answer: `models` omits the version-gated stored rows.
+            ...(keepStored ? { storedCatalogKept: true } : {}),
             clientVersion: {
               version: getCodexClientVersion(),
               source: clientVersionSource,
@@ -2484,7 +2485,7 @@ export async function GET(
 
       if (fallbackSource === "cache") {
         const catalog = reconcileCodexCatalog(cachedDiscoveryModels, "live", fallbackWarning);
-        await persistFilteredCacheIfNeeded(catalog.activeModels);
+        await dropRetiredStoredModels(catalog);
         return buildResponse({
           provider,
           connectionId,

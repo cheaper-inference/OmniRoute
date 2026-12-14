@@ -1,0 +1,1 @@
+- **fix(providers):** Codex models that need a newer client version stay in the stored catalog while the client version is out of date, so requests for them no longer fail with `model_not_found` after a restart or a failed refresh ([#22853](https://github.com/cheaper-inference/OmniRoute/pull/22853))
