@@ -113,8 +113,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 315,
-    "ciRuns": 192,
+    "batchSeq": 316,
+    "ciRuns": 193,
     "landedPrs": 348,
     "landedBatches": 175,
     "redBatches": 21,
@@ -122,23 +122,6 @@
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-10T21:59:37.081Z",
-      "type": "land-blessed",
-      "batchId": "b142",
-      "prs": [
-        22622,
-        22623,
-        22624,
-        22627,
-        22628,
-        22629,
-        22631
-      ],
-      "sha": "7348f0fa27ef74679d4d7e1dc96e1a9c3b5d41a0",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48657346649"
-    },
     {
       "at": "2026-12-10T21:59:40.694Z",
       "type": "landed",
@@ -2880,9 +2863,25 @@
       "kind": "root",
       "window": 8,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49202783708"
+    },
+    {
+      "at": "2026-12-14T03:14:06.087Z",
+      "type": "batch-started",
+      "batchId": "b316",
+      "prs": [
+        22162
+      ],
+      "sha": "2ac6566fa3eda37f432a200ec87f129b33cd1f32",
+      "detail": "1 PR(s) on b067e5f89387; window 8; stacked on b315, compared with 07c070231e2c",
+      "labeledAt": {
+        "22162": "2026-12-14T03:12:51Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49203748175"
     }
   ],
-  "updatedAt": "2026-12-14T03:05:56.844Z",
+  "updatedAt": "2026-12-14T03:14:07.819Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2892,5 +2891,50 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  }
+  },
+  "lastFullReadAt": "2026-12-14T03:13:38.519Z",
+  "stack": [
+    {
+      "batchId": "b316",
+      "candidateRef": "omni-queue/release-v3.8.56/b316-2ac6566fa3ed",
+      "candidateSha": "2ac6566fa3eda37f432a200ec87f129b33cd1f32",
+      "baseSha": "b067e5f893874ab8818ae57681cf574d0e12f625",
+      "compareSha": "07c070231e2c6dd7229b9a2a55bbb17ee395755e",
+      "treeSha": "39d3bb27653dc06368a3c9f45963f61f8e206688",
+      "prs": [
+        {
+          "n": 22162,
+          "head": "fb55dcc204bf983391202ced6f0959fd62fb4859",
+          "title": "fix(executors): fail SYNTX replies that end before their final frame",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-14T03:12:51Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 21131,
+          "head": "de53f11ecdb6ecc19b0fa5ac831145b9d41b1341",
+          "title": "feat(webhooks): connection.auth_failed names the account that failed auth",
+          "author": "xiaoyaner0201",
+          "labeledAt": "2026-12-14T02:35:55Z"
+        },
+        {
+          "n": 22009,
+          "head": "860bb7110a8c02df90c9b6dedd137c9f717deccd",
+          "title": "fix(minimax): add the MiniMax-M3.1-Flash spec, with its adaptive-only thinking behind an opt-in flag",
+          "author": "same7soliman",
+          "labeledAt": "2026-12-14T02:38:09Z"
+        },
+        {
+          "n": 20390,
+          "head": "2cf13d501724d49737bb02dd863a2fda36d4b5d5",
+          "title": "Add video link and thumbnail to README",
+          "author": "rafacpti23",
+          "labeledAt": "2026-12-14T02:56:58Z"
+        }
+      ],
+      "startedAt": "2026-12-14T03:14:03.475Z",
+      "status": "testing"
+    }
+  ]
 }
