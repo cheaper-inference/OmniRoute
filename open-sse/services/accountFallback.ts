@@ -386,6 +386,22 @@ export const ACCOUNT_SUSPENDED_BILLING_PATTERNS = [
   /\b(?:spending limit|billing|invoice|payment)\b[\s\S]{0,120}?\bsuspended\b/i,
 ];
 
+// A capability gap (HTTP 501, or gRPC Unimplemented behind a 5xx) says this target cannot serve
+// this kind of request, such as a rerank call to a server with no reranker. Skip it, no penalty.
+const CAPABILITY_GAP_RE = /\bcode\s{0,3}=\s{0,3}Unimplemented\b/i;
+// Request-size errors behind a 5xx: the same input fails on every account of this model.
+const REQUEST_SIZE_ERROR_RE =
+  /exceeds the available context size|received message larger than max|grpc message limit exceeded/i;
+// Several patterns below use an unbounded `.*` between two literals, which is quadratic on long
+// text. Keep the head and the tail of long text. JSON-looking text gets a larger cap, above any
+// real provider error body, so its structure (Google QuotaFailure details, retry hints) parses.
+const ERROR_TEXT_CAP = 2000;
+const ERROR_JSON_CAP = 16_000;
+function capErrorText(text: string): string {
+  const cap = /^\s*[{[]/.test(text) ? ERROR_JSON_CAP : ERROR_TEXT_CAP;
+  if (text.length <= cap) return text;
+  return `${text.slice(0, cap / 2)}\n${text.slice(-cap / 2)}`;
+}
 // DashScope (Alibaba Model Studio) reports an unpaid account as 400/403 with code `Arrearage`
 // or `AccessDenied.Unpurchased`. Both stay true until the owner pays, so the key must park.
 // Anchored on the vendor code or its exact sentence, and only on 400/403: a 429 that quotes
@@ -1110,6 +1126,23 @@ export function clearModelLock(
   );
 }
 
+/** Release only a previously observed quota-family lock without touching other model locks. */
+export function clearObservedQuotaFamilyLock(lock: ModelLockoutInfo): boolean {
+  if (lock.scope !== "quota_family") return false;
+  const key = getModelLockKey(lock.provider, lock.connectionId, lock.model);
+  const current = modelLockouts.get(key);
+  if (
+    !current ||
+    current.reason !== lock.reason ||
+    current.until !== lock.until ||
+    current.lockedAt !== Date.parse(lock.lockedAt) ||
+    current.failureCount !== lock.failureCount
+  ) {
+    return false;
+  }
+  return exactModelLock.clearMultiKeyLock(modelLockouts, modelFailureState, [key]);
+}
+
 function isPassthroughCreditScope(provider: string | null | undefined): boolean {
   const canonicalId = resolveProviderId(provider ?? "");
   return isCompatibleProvider(canonicalId) || isRegistryPassthroughProvider(canonicalId);
@@ -1262,6 +1295,53 @@ export function clearAllModelLockouts(): void {
 }
 
 /**
+ * Restart-persistence accessors (DB I/O lives in src/lib/db/modelLockoutState.ts,
+ * orchestration in src/sse/services/modelLockoutPersistence.ts): expose the
+ * module-private maps' contents for snapshot/restore without leaking the maps
+ * themselves. Keys are opaque composite strings and are passed through verbatim.
+ */
+export function exportModelLockoutStateForPersistence(): {
+  lockouts: Array<[string, ModelLockoutEntry]>;
+  failures: Array<[string, ModelFailureState]>;
+} {
+  return {
+    lockouts: [...modelLockouts.entries()],
+    failures: [...modelFailureState.entries()],
+  };
+}
+
+/**
+ * Re-arm lockouts after a restart (entries come from a snapshot taken before
+ * the process exited). Already-expired lockouts are dropped — they are dead
+ * weight the 15s cleanup timer would delete anyway. Failure state is kept
+ * only while still inside its escalation window (`resetAfterMs` plus the
+ * last cooldown since `lastFailureAt`), mirroring the `withinWindow` check in
+ * recordModelLockoutFailure, so escalation continues instead of resetting
+ * to 1 while stale counts from long-closed windows are not resurrected.
+ *
+ * @returns number of still-active lockouts re-armed
+ */
+export function restoreModelLockoutStateForPersistence(
+  lockouts: Array<[string, ModelLockoutEntry]>,
+  failures: Array<[string, ModelFailureState]>,
+  now: number = Date.now()
+): number {
+  if (lockouts.length === 0 && failures.length === 0) return 0;
+  ensureCleanupTimer();
+  let restored = 0;
+  for (const [key, entry] of lockouts) {
+    if (entry.until <= now) continue; // expired — nothing to re-arm
+    modelLockouts.set(key, entry);
+    restored++;
+  }
+  for (const [key, state] of failures) {
+    if (now - state.lastFailureAt > state.resetAfterMs + (state.lastCooldownMs ?? 0)) continue;
+    modelFailureState.set(key, state);
+  }
+  return restored;
+}
+
+/**
  * Check if a specific model on a specific account is locked
  * @returns {boolean}
  */
@@ -1270,7 +1350,7 @@ export function isModelLocked(
   connectionId: string,
   model: string | null | undefined
 ): boolean {
-  if (!model) return false;
+  if (!model || modelLockouts.size === 0) return false;
   return exactModelLock.isAnyKeyLocked(
     modelLockouts,
     cleanupModelLockKey,
@@ -1286,7 +1366,7 @@ export function getModelLockoutInfo(
   connectionId: string,
   model: string | null | undefined
 ) {
-  if (!model) return null;
+  if (!model || modelLockouts.size === 0) return null;
   const entry = exactModelLock.findLatestLockEntry(
     modelLockouts,
     cleanupModelLockKey,
@@ -2102,7 +2182,25 @@ export function checkFallbackError(
   if (svc) return svc;
   const rg = rot.gateFor(status, rotation?.account);
   if (rg) return rg;
-  const errorStr = (errorText || "").toString();
+  const errorStr = capErrorText((errorText || "").toString());
+  // 501 / Unimplemented: skip to the next target, no cooldown, no breaker, no failure count.
+  if (status === 501 || (status >= HTTP_STATUS.SERVER_ERROR && CAPABILITY_GAP_RE.test(errorStr))) {
+    return {
+      shouldFallback: true,
+      cooldownMs: 0,
+      reason: RateLimitReason.UNKNOWN,
+      skipProviderBreaker: true,
+    };
+  }
+  // A request-size error behind a 5xx is a request fact, not an account fact: no retry.
+  if (status >= HTTP_STATUS.SERVER_ERROR && REQUEST_SIZE_ERROR_RE.test(errorStr)) {
+    return {
+      shouldFallback: false,
+      cooldownMs: 0,
+      reason: RateLimitReason.UNKNOWN,
+      skipProviderBreaker: true,
+    };
+  }
   const profile = profileOverride ?? (provider ? getProviderProfile(provider) : null);
   const maxBackoffSteps = profile?.maxBackoffSteps ?? BACKOFF_CONFIG.maxLevel;
   const retryableStatuses = new Set([

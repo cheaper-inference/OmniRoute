@@ -171,6 +171,7 @@ export async function startFakeGitHub(options = {}) {
     timeline: new Map(),
     issues: new Map(),
     comments: new Map(),
+    repoLabels: new Map(),
     statuses: new Map(),
     checkRuns: new Map(),
     checkSuites: new Map(),
@@ -614,11 +615,44 @@ export async function startFakeGitHub(options = {}) {
     ],
     [
       "POST",
+      /^\/labels$/,
+      (req) => {
+        const { name, color, description } = req.body;
+        if (fake.repoLabels.has(name)) {
+          return json(422, {
+            errors: [{ resource: "Label", field: "name", code: "already_exists" }],
+          });
+        }
+        const label = { name, color, description };
+        fake.repoLabels.set(name, label);
+        return json(201, label);
+      },
+    ],
+    [
+      "DELETE",
+      /^\/labels\/(.+)$/,
+      (_req, [rawName]) => {
+        const name = decodeURIComponent(rawName);
+        if (!fake.repoLabels.delete(name)) return notFound();
+        for (const issue of [...fake.pulls.values(), ...fake.issues.values()]) {
+          issue.labels = issue.labels.filter((label) => label.name !== name);
+        }
+        return { status: 204 };
+      },
+    ],
+    [
+      "POST",
       /^\/issues\/(\d+)\/labels$/,
       (req, [n]) => {
         const target = issueLike(+n);
         if (!target) return notFound();
-        for (const name of req.body?.labels ?? []) {
+        const labels = req.body?.labels ?? [];
+        if (
+          labels.some((name) => name.startsWith("omni-queue-class-") && !fake.repoLabels.has(name))
+        ) {
+          return json(422, { message: "Unknown class token label" });
+        }
+        for (const name of labels) {
           if (!target.labels.some((l) => l.name === name)) {
             target.labels.push({ name });
             addTimeline(+n, { event: "labeled", label: { name } });
