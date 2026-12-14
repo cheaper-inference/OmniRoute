@@ -9,7 +9,7 @@ import fs from "fs/promises";
 import { dump as yamlDump } from "js-yaml";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { ompSettingsSchema } from "@/shared/validation/schemas/cli";
-import { getOmpCredentials, saveOmpCredentials, deleteOmpCredentials } from "@/lib/db/omp";
+import { getOmpCredentials, deleteOmpCredentials } from "@/lib/db/omp";
 import { requireCliToolsAuth } from "@/lib/api/requireCliToolsAuth";
 import { createBackup } from "@/shared/services/backupService";
 import { writeOwnerOnlyFile } from "@/lib/cli-helper/writeOwnerOnlyFile";
@@ -248,9 +248,6 @@ export async function POST(request: Request) {
       await writeYml(getOmpConfigYmlPath(), configYml);
     }
 
-    // 3. Write auth_credentials — so omp sees omniroute as "logged in"
-    saveOmpCredentials(PROVIDER_ID, keyRef, normalizedBaseUrl);
-
     return NextResponse.json({
       success: true,
       message:
@@ -291,7 +288,7 @@ export async function DELETE(request: Request) {
       await writeYml(getOmpConfigYmlPath(), configYml);
     }
 
-    // 3. Remove from auth_credentials
+    // 3. Remove the credentials row older versions wrote to omp's agent.db
     deleteOmpCredentials(PROVIDER_ID);
 
     return NextResponse.json({

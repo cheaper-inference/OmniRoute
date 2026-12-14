@@ -1,0 +1,1 @@
+- **fix(cli-tools):** Applying Kilo Code settings no longer copies the API key into the VS Code user `settings.json` (the Kilo extension has no such setting), and applying Oh My Pi settings no longer writes a second key row into `agent.db` (omp reads the key from `models.yml`). Reset still removes what older versions wrote.
