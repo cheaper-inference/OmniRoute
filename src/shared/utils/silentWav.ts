@@ -21,7 +21,7 @@ function writeAscii(view: DataView, offset: number, text: string): void {
 }
 
 /** RIFF/WAVE header for 16-bit mono PCM at the module's sample rate. */
-export function buildSilentWavHeader(dataLength: number): Uint8Array {
+export function buildSilentWavHeader(dataLength: number): Uint8Array<ArrayBuffer> {
   const channels = 1;
   const byteRate = (SELF_TEST_WAV_SAMPLE_RATE * channels * SELF_TEST_WAV_BITS_PER_SAMPLE) / 8;
   const blockAlign = (channels * SELF_TEST_WAV_BITS_PER_SAMPLE) / 8;
@@ -44,7 +44,7 @@ export function buildSilentWavHeader(dataLength: number): Uint8Array {
 }
 
 /** The complete clip: header + `durationMs` of digital silence. */
-export function buildSilentWavBytes(): Uint8Array {
+export function buildSilentWavBytes(): Uint8Array<ArrayBuffer> {
   const samples = (SELF_TEST_WAV_SAMPLE_RATE * SELF_TEST_WAV_DURATION_MS) / 1000;
   const data = new Uint8Array(samples * 2); // 16-bit frames, zero = silence
   const header = buildSilentWavHeader(data.length);
