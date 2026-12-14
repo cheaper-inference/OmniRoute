@@ -64,6 +64,27 @@ beforeEach(() => {
             },
             { proxyId: "legacy", alive: true, host: "unknown.example", latencyMs: 10 },
             { proxyId: "first", alive: true, publicIp: "203.0.113.80", latencyMs: 6 },
+            {
+              proxyId: "second",
+              alive: true,
+              publicIp: "203.0.113.81",
+              country: "PS",
+              latencyMs: 4,
+            },
+            {
+              proxyId: "third",
+              alive: true,
+              publicIp: "203.0.113.82",
+              country: "KP",
+              latencyMs: 4,
+            },
+            {
+              proxyId: "fourth",
+              alive: true,
+              publicIp: "203.0.113.83",
+              country: "ZZ",
+              latencyMs: 4,
+            },
           ],
         });
       }
@@ -210,6 +231,17 @@ it("deletes all filtered rows using requests within the API batch limit", async 
   ]);
 });
 
+const exitFlag = (id: string) =>
+  checkbox(id).closest("tr")?.querySelector<HTMLImageElement>('img[src^="/flags/"]');
+
+it("shows local flags for Palestine and North Korea and omits flags without a known country", async () => {
+  await mount();
+  await click(control('[data-testid="proxy-registry-test-all"]'));
+  expect(exitFlag("second")?.getAttribute("src")).toBe("/flags/3x2/PS.svg");
+  expect(exitFlag("third")?.getAttribute("src")).toBe("/flags/3x2/KP.svg");
+  for (const id of ["first", "fourth", "legacy"]) expect(exitFlag(id)).toBeNull();
+});
+
 it("shows the observed address and country and replaces them on Test All", async () => {
   await mount();
   const row = checkbox("enabled").closest("tr")!;
@@ -220,11 +252,23 @@ it("shows the observed address and country and replaces them on Test All", async
   await click(test!);
   expect(row.textContent).toContain("203.0.113.5");
   expect(row.textContent).toContain("Germany");
+  const flag = exitFlag("enabled")!;
+  expect(flag.getAttribute("src")).toBe("/flags/3x2/DE.svg");
+  expect(flag.getAttribute("alt")).toBe("");
+  expect(flag.parentElement?.textContent).toBe("Germany");
+  await act(async () => {
+    flag.dispatchEvent(new Event("error"));
+  });
+  expect(flag.hidden).toBe(true);
+  expect(row.textContent).toContain("Germany");
   expect(row.querySelector("time")?.dateTime).toBe("2026-12-12T10:00:00.000Z");
   expect(row.textContent).toContain("0ms");
   await click(control('[data-testid="proxy-registry-test-all"]'));
   expect(row.textContent).toContain("2001:db8::12");
   expect(row.textContent).toContain("Japan");
+  expect(exitFlag("enabled")?.getAttribute("src")).toBe("/flags/3x2/JP.svg");
+  expect(exitFlag("enabled")?.hidden).toBe(false);
+  expect(row.textContent).not.toContain("Germany");
   expect(row.querySelector("time")?.dateTime).toBe("2026-12-12T10:01:00.000Z");
   expect(checkbox("legacy").closest("tr")?.textContent).toContain("IP unavailable");
   expect(checkbox("first").closest("tr")?.textContent).toContain("Country unavailable");

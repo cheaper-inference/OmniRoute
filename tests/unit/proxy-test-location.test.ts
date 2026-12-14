@@ -9,7 +9,7 @@ import {
 import { POST as single } from "../../src/app/api/settings/proxy/test/route.ts";
 import { POST as batch } from "../../src/app/api/settings/proxies/auto-test/route.ts";
 import { resetDbInstance } from "../../src/lib/db/core.ts";
-import { createProxy, getProxyById } from "../../src/lib/db/proxies.ts";
+import { createProxy, getProxyById, getProxyRegistryGeneration } from "../../src/lib/db/proxies.ts";
 import { resolveProbeTarget } from "../../src/lib/proxyHealth/probeTarget.ts";
 
 const echo = "https://api64.ipify.org";
@@ -44,6 +44,15 @@ function network(t: TestContext, proxy?: { type: string; host: string; port: num
   return agent;
 }
 
+function enableStatusWrites(t: TestContext) {
+  const setting = process.env.PROXY_HEALTH_AUTO_DEACTIVATE;
+  process.env.PROXY_HEALTH_AUTO_DEACTIVATE = "true";
+  t.after(() => {
+    if (setting === undefined) delete process.env.PROXY_HEALTH_AUTO_DEACTIVATE;
+    else process.env.PROXY_HEALTH_AUTO_DEACTIVATE = setting;
+  });
+}
+
 test.beforeEach(() => {
   delete process.env[echoEnv];
 });
@@ -58,6 +67,30 @@ test.after(() => {
 });
 
 for (const type of ["http", "https", "socks5"]) {
+  test(
+    type + " stays reachable in Test All when the location service is unavailable",
+    async (t) => {
+      process.env[echoEnv] = "https://echo.example/ip";
+      const proxy = { type, host: type + "-reachable.example", port: 8080 };
+      const saved = await createProxy({ ...proxy, name: "Reachable " + type });
+      assert.ok(saved);
+      const agent = network(t, proxy);
+      agent
+        .get(health.origin)
+        .intercept({ method: "HEAD", path: health.pathname + health.search })
+        .reply(200);
+      agent.get("https://echo.example").intercept({ path: "/ip" }).reply(503);
+      const all = await (await batch(request({ ids: [saved.id], autoRemove: true }))).json();
+      assert.equal(all.results[0].alive, true);
+      assert.ok(!all.results[0].publicIp && !all.results[0].country);
+      assert.equal(all.inconclusive, 0);
+      assert.equal(all.dead, 0);
+      assert.equal(all.removed, 0);
+      assert.ok(await getProxyById(saved.id));
+      agent.assertNoPendingInterceptors();
+    }
+  );
+
   test(type + " shows one observed exit and country from the selected dispatcher", async (t) => {
     const proxy = { type, host: "proxy.example", port: 8080 };
     const agent = network(t, proxy);
@@ -253,12 +286,7 @@ for (const type of ["cloudflare", "vercel", "deno"]) {
   test(
     type + " Test All leaves an unconfirmed denial unresolved and preserves the row",
     async (t) => {
-      const setting = process.env.PROXY_HEALTH_AUTO_DEACTIVATE;
-      process.env.PROXY_HEALTH_AUTO_DEACTIVATE = "true";
-      t.after(() => {
-        if (setting === undefined) delete process.env.PROXY_HEALTH_AUTO_DEACTIVATE;
-        else process.env.PROXY_HEALTH_AUTO_DEACTIVATE = setting;
-      });
+      enableStatusWrites(t);
       const agent = network(t);
       const host = type + "-denied.example";
       const saved = await createProxy({
@@ -270,7 +298,7 @@ for (const type of ["cloudflare", "vercel", "deno"]) {
         notes: JSON.stringify({ relayAuth: "fixture" }),
       });
       const pool = agent.get("https://" + host);
-      for (const status of [401, 403]) {
+      for (const status of [401, 403, 429]) {
         pool.intercept({ method: "HEAD", path: "/" }).reply(status);
         pool.intercept({ method: "GET", path: "/" }).reply(status, { ip, country: "US" });
         const all = await (await batch(request({ ids: [saved.id], autoRemove: true }))).json();
@@ -294,6 +322,97 @@ for (const type of ["cloudflare", "vercel", "deno"]) {
     }
   );
 }
+
+const loginRedirect = { headers: { location: "https://login.example/access" } };
+
+for (const [type, status, initial] of [
+  ["cloudflare", 302, "inactive"],
+  ["vercel", 301, "active"],
+  ["deno", 303, "inactive"],
+  ["cloudflare", 307, "active"],
+  ["vercel", 308, "inactive"],
+] as const) {
+  test(`Test All keeps an ${initial} ${type} relay unchanged after an unconfirmed ${status}`, async (t) => {
+    enableStatusWrites(t);
+    const agent = network(t);
+    const host = `redirect-${status}.example`;
+    const saved = await createProxy({
+      name: host,
+      type,
+      host,
+      port: 443,
+      status: initial,
+      notes: JSON.stringify({ relayAuth: "synthetic-fixture" }),
+    });
+    assert.ok(saved);
+    const generation = getProxyRegistryGeneration();
+    const relay = agent.get("https://" + host);
+    for (const method of ["HEAD", "GET"]) {
+      relay.intercept({ method, path: "/" }).reply(status, "", loginRedirect);
+    }
+
+    const all = await (await batch(request({ ids: [saved.id], autoRemove: true }))).json();
+    const [result] = all.results;
+    assert.equal(result.alive, false);
+    assert.equal(result.inconclusive, true);
+    assert.equal(result.publicIp, null);
+    assert.equal(result.country, undefined);
+    assert.equal(result.blockedByTarget, undefined);
+    assert.equal(all.alive, 0);
+    assert.equal(all.inconclusive, 1);
+    assert.equal(all.dead, 0);
+    assert.equal(all.removed, 0);
+    assert.equal((await getProxyById(saved.id))?.status, initial);
+    assert.equal(getProxyRegistryGeneration(), generation);
+    agent.assertNoPendingInterceptors();
+  });
+}
+
+test("Test All confirms a relay redirect only after a valid IP arrives through that relay", async (t) => {
+  enableStatusWrites(t);
+  const agent = network(t);
+  const saved = await createProxy({
+    name: "Redirect with independent echo",
+    type: "deno",
+    host: "redirect-echo.example",
+    port: 443,
+    status: "inactive",
+    notes: JSON.stringify({ relayAuth: "synthetic-fixture" }),
+  });
+  assert.ok(saved);
+  const relay = agent.get("https://redirect-echo.example");
+  const probe = async () => {
+    relay.intercept({ method: "HEAD", path: "/" }).reply(302, "", loginRedirect);
+    return (await batch(request({ ids: [saved.id], autoRemove: true }))).json();
+  };
+  const echoRequest = {
+    method: "GET" as const,
+    path: "/",
+    headers: { "x-relay-target": echo, "x-relay-path": echoPath },
+  };
+
+  relay.intercept(echoRequest).reply(200, { ip: "invalid", country: "US" });
+  const invalid = await probe();
+  assert.equal(invalid.results[0].inconclusive, true);
+  assert.equal(invalid.results[0].publicIp, null);
+  assert.equal((await getProxyById(saved.id))?.status, "inactive");
+
+  relay.intercept(echoRequest).replyWithError(new Error("echo unavailable"));
+  const unavailable = await probe();
+  assert.equal(unavailable.results[0].inconclusive, true);
+  assert.equal((await getProxyById(saved.id))?.status, "inactive");
+
+  relay.intercept(echoRequest).reply(200, { ip, country: "US" });
+  const confirmed = await probe();
+  assert.equal(confirmed.alive, 1);
+  assert.equal(confirmed.inconclusive, 0);
+  assert.equal(confirmed.results[0].alive, true);
+  assert.equal(confirmed.results[0].blockedByTarget, undefined);
+  assert.equal(confirmed.results[0].publicIp, ip);
+  assert.equal(confirmed.results[0].country, "US");
+  assert.equal((await getProxyById(saved.id))?.status, "active");
+  agent.assertNoPendingInterceptors();
+});
 
 test("both test modes keep a saved relay with no credential off the network", async (t) => {
   const agent = network(t);

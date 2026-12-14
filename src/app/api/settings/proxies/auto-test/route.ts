@@ -108,9 +108,11 @@ async function checkTarget(
     ? await probeTestLocation(transport, TEST_TIMEOUT_MS).catch(() => null)
     : null;
 
-  // A relay or its host can deny the request before contacting the target.
-  // Only a separate, successful echo through that relay proves forwarding.
-  if ("relayUrl" in transport && outcome === "blocked" && !observation?.location.publicIp)
+  // The relay host can deny or redirect a request before it reaches the target.
+  // In either case, require an observed IP through the same relay before writing status.
+  const needsForwardingConfirmation =
+    outcome === "blocked" || (resp.status >= 300 && resp.status < 400);
+  if ("relayUrl" in transport && needsForwardingConfirmation && !observation?.location.publicIp)
     return unresolved(
       proxy,
       latencyMs,
