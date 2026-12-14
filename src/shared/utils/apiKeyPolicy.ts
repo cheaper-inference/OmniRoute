@@ -1038,7 +1038,7 @@ function withSelfServiceSettings(apiKeyInfo: ApiKeyMetadata): ApiKeyMetadata {
  * to no key and silently drops the user's entire policy — the same
  * auth-vs-policy divergence as GHSA-2phc-xp22-9f56 above.
  */
-export function resolveSsoApiKeySecret(request: Request): string | null {
+function resolveSsoApiKeySecret(request: Request): string | null {
   const kind = request.headers.get(AUTHZ_HEADER_AUTH_KIND);
   if (kind !== "sso_user") return null;
 

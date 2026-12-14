@@ -72,6 +72,11 @@ import { jieKouProvider } from "./registry/jiekou/index.ts";
 import { tokenFactoryProvider } from "./registry/tokenfactory/index.ts";
 import { tokenPlusProvider } from "./registry/tokenplus/index.ts";
 import { tokenFluxProvider } from "./registry/tokenflux/index.ts";
+import { merkiumProvider } from "./registry/merkium/index.ts";
+import { gonkaBrokerProvider } from "./registry/gonka-broker/index.ts";
+import { moarkProvider } from "./registry/moark/index.ts";
+import { munitoProvider } from "./registry/munito/index.ts";
+import { experientialLabsProvider } from "./registry/experiential-labs/index.ts";
 import { crazyrouterProvider } from "./registry/crazyrouter/index.ts";
 import { dreampromptingProvider } from "./registry/dreamprompting/index.ts";
 import { rewindProvider } from "./registry/rewind/index.ts";
@@ -715,6 +720,11 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   tokenfactory: tokenFactoryProvider,
   tokenplus: tokenPlusProvider,
   tokenflux: tokenFluxProvider,
+  merkium: merkiumProvider,
+  "gonka-broker": gonkaBrokerProvider,
+  moark: moarkProvider,
+  munito: munitoProvider,
+  "experiential-labs": experientialLabsProvider,
   crazyrouter: crazyrouterProvider,
   dreamprompting: dreampromptingProvider,
   rewind: rewindProvider,

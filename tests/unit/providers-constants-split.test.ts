@@ -95,8 +95,9 @@ const P = await import("../../src/shared/constants/providers.ts");
 // Radar v2 plan 08 D1 adds five OCR providers in apikey/coverage-d1.ts (355 → 360).
 // Plan 05 W20 adds five registry-only API-key providers in apikey/coverage-c5.ts (360 → 365).
 // Plan 05 W22 adds six registry-only API-key providers in apikey/coverage-c6.ts (365 → 371).
-// Lunomi adds one apikey/gateways entry (371 → 372).
-const APIKEY_PROVIDER_COUNT = 372;
+// Plan 05 W23 adds five API-key providers in apikey/coverage-n4.ts (371 → 376).
+// Lunomi adds one apikey/gateways entry (376 → 377).
+const APIKEY_PROVIDER_COUNT = 377;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
@@ -149,6 +150,7 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
     ["coverage-c5", "APIKEY_PROVIDERS_COVERAGE_C5"],
     ["coverage-c6", "APIKEY_PROVIDERS_COVERAGE_C6"],
     ["coverage-d1", "APIKEY_PROVIDERS_COVERAGE_D1"],
+    ["coverage-n4", "APIKEY_PROVIDERS_COVERAGE_N4"],
     ["radar-v2-09-w01", "APIKEY_PROVIDERS_RADAR_V2_09_W01"],
     ["radar-v2-09-w02", "APIKEY_PROVIDERS_RADAR_V2_09_W02"],
     ["coverage-w20c", "APIKEY_PROVIDERS_COVERAGE_W20C"],
