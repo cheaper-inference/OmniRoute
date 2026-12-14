@@ -485,6 +485,35 @@ test("a named item does not claim an anonymous run that started after its own de
   );
 });
 
+test("an index learned after the closing delta still ties a rotated snapshot to its run", () => {
+  // The anonymous "A" ends at original's first named delta, which has no index. A later
+  // delta teaches index 0, and the snapshot at index 0 rotates the ID. The run belongs to
+  // that item, so it must not hide the distinct "A" of the second item.
+  const deltas = [
+    reasoningDelta("A"),
+    reasoningDelta("B", "original"),
+    reasoningDelta("C", "original", 0),
+  ];
+  assert.deepEqual(
+    translateReasoning([
+      ...deltas,
+      completed(summaryItem("rotated", "ABC"), summaryItem("second", "A")),
+    ]),
+    ["A", "B", "C", "A"]
+  );
+  // Done items take the same path with the terminal recovery off.
+  assert.deepEqual(
+    withRecoveryOff(() =>
+      translateReasoning([
+        ...deltas,
+        reasoningDone(summaryItem("rotated", "ABC"), 0),
+        reasoningDone(summaryItem("second", "A"), 1),
+      ])
+    ),
+    ["A", "B", "C", "A"]
+  );
+});
+
 test("Claude releases held thinking before an early-EOF error", () => {
   const state = { ...initState(FORMATS.CLAUDE), requestedThinking: true };
   const toolItem = {

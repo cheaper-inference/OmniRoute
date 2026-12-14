@@ -1057,6 +1057,7 @@ function flushEvents(state) {
 
 // #5786 — track emitted reasoning so later snapshots do not repeat it.
 function markResponsesReasoningIdentity(state, itemId: string, outputIndex: unknown) {
+  learnAnonymousRunOwnerIdentity(state, itemId, outputIndex);
   // GitHub Copilot rotates the encrypted reasoning item id between events, so the
   // id alone cannot pair a delta with its output_item.done. Record output_index too.
   if (typeof outputIndex === "number") {
@@ -1110,6 +1111,21 @@ function closeAnonymousReasoningRun(state, owner: ReasoningIdentity | null = nul
   runs.texts.push(text);
   runs.owners.push(owner);
   state.anonymousReasoningDelta = undefined;
+}
+
+// The delta that closed a run may carry only an ID or only an index. When a later event pairs
+// that half with the other one, record it on the owner so a snapshot that rotates the ID, or
+// omits it, still finds the run its item started.
+function learnAnonymousRunOwnerIdentity(state, itemId: string, outputIndex: unknown) {
+  const runs: AnonymousReasoningRuns | undefined = state.anonymousReasoningRuns;
+  if (!runs || !itemId || typeof outputIndex !== "number") return;
+  for (const owner of runs.owners) {
+    if (owner?.itemId === itemId && typeof owner.outputIndex !== "number") {
+      owner.outputIndex = outputIndex;
+    } else if (owner && !owner.itemId && owner.outputIndex === outputIndex) {
+      owner.itemId = itemId;
+    }
+  }
 }
 
 // True when the pending run ended at a named delta of this item, so it may be the item's prefix.
