@@ -90,6 +90,7 @@ export const API_KEY_COLUMN_FALLBACKS = [
   },
   // Per-key enforced routing target (NULL = not pinned). See resolveApiKeyForcedModel.
   { name: "forced_model", definition: "forced_model TEXT" },
+  { name: "source", definition: "source TEXT NOT NULL DEFAULT 'manual'" },
 ] as const;
 
 interface ApiKeySchemaDb {
