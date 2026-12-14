@@ -5,6 +5,7 @@ import {
 import { getCachedSettings } from "@/lib/db/readCache";
 import { shouldAutoDisableBannedConnection } from "./autoDisableBanned";
 import { getProviderConnectionById, updateProviderConnection } from "@/lib/db/providers";
+import type { ConnectionAuthFailureContext } from "@/lib/webhooks/connectionAuthFailed";
 import { shouldIsolateProbeFailures } from "@/shared/utils/probeOrigin";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/errorSanitization.ts";
 
@@ -40,6 +41,7 @@ export async function writeTerminalStatus(
   connectionId: string,
   patch: Patch,
   origin: "probe" | "production",
+  authFailure?: ConnectionAuthFailureContext,
   provider?: string
 ): Promise<void> {
   const isTerminal = TERMINAL.has(patch.testStatus.toLowerCase());
@@ -74,11 +76,14 @@ export async function writeTerminalStatus(
   if (patch.isActive === false && isKimiAccountRestricted(provider, patch.testStatus)) {
     const disable = await shouldDisableRestrictedKimiAccount(provider, connectionId);
     if (disable) update.isActive = false;
-    await updateProviderConnection(connectionId, update, { permanentBan: disable });
+    await updateProviderConnection(connectionId, update, {
+      permanentBan: disable,
+      ...(authFailure ? { authFailure } : {}),
+    });
     return;
   }
   if (typeof patch.isActive === "boolean") {
     update.isActive = patch.isActive;
   }
-  await updateProviderConnection(connectionId, update);
+  await updateProviderConnection(connectionId, update, authFailure ? { authFailure } : undefined);
 }

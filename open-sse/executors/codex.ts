@@ -23,6 +23,7 @@ import { CODEX_CHAT_DEFAULT_INSTRUCTIONS } from "../config/codexInstructions.ts"
 import { FETCH_BODY_TIMEOUT_MS, HTTP_STATUS, PROVIDERS } from "../config/constants.ts";
 import { readCodexPeekChunk, buildCodexTimeoutSafePassthroughBody } from "./codex/bodyTimeout.ts";
 import { stripCodexPassthroughRejectedParams } from "./codex/stripPassthroughRejectedParams.ts";
+import { isSynthesizedSessionPromptCacheKey } from "../handlers/chatCore/sessionPromptCacheKey.ts";
 import {
   CODEX_TRANSIENT_CACHE_SESSION_KEY,
   readCodexCacheSessionHeader,
@@ -87,7 +88,8 @@ import {
 } from "./codex/reasoningPolicy.ts";
 import { repairMissingCodexToolCallOutputs } from "./codex/toolCallRepair.ts";
 import { recoverCodexReasoningReplayRejection } from "./codex/reasoningReplayRejection.ts";
-import { resolveAppServerConfig } from "./codex/appServerConfig.ts";
+import { isCodexAppServerRequired } from "./codex/appServerTransport.ts";
+export { isCodexAppServerRequired } from "./codex/appServerTransport.ts";
 import { getResponsesSubpath } from "./codex/responsesSubpath.ts";
 import { inlineCodexRemoteImages } from "./codex/remoteImages.ts";
 import { CodexAppServerExecutor } from "./codex-app-server.ts";
@@ -403,34 +405,6 @@ function isCodexWsGloballyEnabled(): boolean {
   } catch {
     return true;
   }
-}
-
-/**
- * Global Codex app-server kill-switch (feature flag OMNIROUTE_CODEX_APP_SERVER_ENABLED,
- * default ON). Fail-open, mirroring isCodexWsGloballyEnabled.
- */
-function isCodexAppServerGloballyEnabled(): boolean {
-  try {
-    return isFeatureFlagEnabled("OMNIROUTE_CODEX_APP_SERVER_ENABLED");
-  } catch {
-    return true;
-  }
-}
-
-/**
- * True when the connection opted into the app-server transport
- * (providerSpecificData.codexTransport === "app-server") AND the app-server is
- * configured (URL + token resolvable) AND the global flag is on. Selected BEFORE
- * the websocket check so it wins when configured.
- */
-export function isCodexAppServerRequired(credentials: unknown): boolean {
-  if (!isCodexAppServerGloballyEnabled()) return false;
-  const providerSpecificData =
-    credentials && typeof credentials === "object"
-      ? (credentials as { providerSpecificData?: Record<string, unknown> }).providerSpecificData
-      : null;
-  if (providerSpecificData?.codexTransport !== "app-server") return false;
-  return !!resolveAppServerConfig(providerSpecificData);
 }
 
 export function isCodexResponsesWebSocketRequired(_model: string, credentials: unknown): boolean {
@@ -1266,7 +1240,7 @@ export class CodexExecutor extends BaseExecutor {
    */
   buildHeaders(
     credentials: ProviderCredentials,
-    stream = true,
+    _stream = true,
     clientHeaders?: Record<string, string> | null,
     model?: string,
     health?: Record<string, KeyHealth>,
@@ -1342,6 +1316,9 @@ export class CodexExecutor extends BaseExecutor {
     const fromHeaders = getCodexClientSessionId(clientHeaders);
     if (fromHeaders) return fromHeaders;
     const record = body && typeof body === "object" ? (body as Record<string, unknown>) : null;
+    // OmniRoute's synthesized authenticated-session key is not the client's session:
+    // only a client-presented session may become the upstream session_id (#21317).
+    if (isSynthesizedSessionPromptCacheKey(record?.prompt_cache_key)) return null;
     const cacheKey = normalizeCodexSessionId(record?.prompt_cache_key);
     const workspace = normalizeCodexSessionId(credentials?.providerSpecificData?.workspaceId);
     return cacheKey && cacheKey !== workspace ? cacheKey : null;
