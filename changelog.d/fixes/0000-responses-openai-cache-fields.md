@@ -1,1 +1,0 @@
-- **fix(translator):** A Responses request sent to an OpenAI-operated chat destination (`openai`, `codex`) keeps `prompt_cache_options` and `safety_identifier`, the same rule as `prompt_cache_key`, so explicit prompt caching and safety routing reach OpenAI; every other destination still drops them.
