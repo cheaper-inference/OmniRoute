@@ -14,6 +14,7 @@ import {
   outcomeFromStatus,
 } from "../../services/routing/index.ts";
 import { routingFinishReason } from "./routingFinishReason.ts";
+import type { RoutingTraceContext } from "./routingTraceContext.ts";
 
 type CostResult = number | { costUsd: number };
 
@@ -24,7 +25,7 @@ type CostResolver = (
   options: { serviceTier?: string }
 ) => Promise<CostResult>;
 
-export type StreamingRoutingEventArgs = {
+export type StreamingRoutingEventArgs = Partial<RoutingTraceContext> & {
   requestId: string;
   provider: string | null | undefined;
   model: string | null | undefined;
@@ -66,6 +67,9 @@ function streamOutcome(status: number, errorCode: string | null | undefined) {
 function buildEvent(args: StreamingRoutingEventArgs, cost: number | null) {
   return createRoutingEvent({
     requestId: args.requestId,
+    correlationId: args.correlationId,
+    parentTraceId: args.parentTraceId,
+    parentSpanId: args.parentSpanId,
     provider: args.provider || "unknown",
     model: args.model || "unknown",
     strategy: args.isCombo ? (args.comboStrategy ?? "combo") : "direct",

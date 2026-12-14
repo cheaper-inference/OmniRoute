@@ -90,6 +90,7 @@ import {
   toAntigravityDiagnosticPayload,
 } from "../../executors/antigravityUpstreamError.ts";
 import { routingFinishReason } from "../chatCore/routingFinishReason.ts";
+import { routingTraceContext } from "./routingTraceContext.ts";
 import { resolveSessionTurn } from "./agentContext.ts";
 import { hasTrustedEmptyTurn, inheritEmptyTurnPolicy } from "../../utils/emptyTurnPolicy.ts";
 import {
@@ -122,6 +123,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     comboStrategy,
     connectionId,
     copilotCompatibleReasoning,
+    correlationId,
     createErrorResult,
     credentials,
     currentModel: _currentModel,
@@ -235,6 +237,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     videoBridgeObserved,
     piiTokensMinted,
   } = deps;
+  const routingTrace = routingTraceContext(clientRawRequest?.headers, correlationId);
   let upstreamHttpSelection: HttpAttemptSelection | null = null;
   const familyFallback = createRequestFamilyFallback(provider, {
     headers: clientRawRequest?.headers,
@@ -549,6 +552,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       }
       emitFamilyFallbackFailureEvent(model, {
         requestId: traceId || pendingRequestId || "unknown",
+        ...routingTrace,
         provider,
         model: billingModel,
         strategy: isCombo ? (comboStrategy ?? "combo") : "direct",
@@ -1012,6 +1016,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         void scheduleQuotaShareConsumption(quotaShareConsumption);
         emitFamilyFallbackFailureEvent(model, {
           requestId: traceId || pendingRequestId || "unknown",
+          ...routingTrace,
           provider,
           model: billingModel,
           strategy: isCombo ? (comboStrategy ?? "combo") : "direct",
@@ -1153,6 +1158,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       void emitRoutingEvent(
         createRoutingEvent({
           requestId: traceId || pendingRequestId || "unknown",
+          ...routingTrace,
           provider: provider || "unknown",
           model: billingModel || "unknown",
           strategy: isCombo ? (comboStrategy ?? "combo") : "direct",
@@ -1323,6 +1329,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     void emitRoutingEvent(
       createRoutingEvent({
         requestId: traceId || pendingRequestId || "unknown",
+        ...routingTrace,
         provider: provider || "unknown",
         model: billingModel || "unknown",
         strategy: isCombo ? (comboStrategy ?? "combo") : "direct",
@@ -1448,6 +1455,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       void emitRoutingEvent(
         createRoutingEvent({
           requestId: traceId || pendingRequestId || "unknown",
+          ...routingTrace,
           provider: provider || "unknown",
           model: model || "unknown",
           strategy: isCombo ? (comboStrategy ?? "combo") : "direct",

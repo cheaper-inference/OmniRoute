@@ -1,0 +1,1 @@
+- **feat(observability):** routing spans join the caller's W3C `traceparent` trace and carry `omniroute.attempt_id` and `omniroute.correlation_id` (the returned `X-Correlation-Id`, as in the call log) ([#22849](https://github.com/cheaper-inference/OmniRoute/pull/22849))

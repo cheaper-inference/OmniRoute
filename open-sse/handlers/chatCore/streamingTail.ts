@@ -66,6 +66,7 @@ import { assembleStreamingResponseHeaders } from "./streamingResponseHeaders.ts"
 import { storeStreamingSemanticCacheResponse } from "./streamingSemanticCacheStore.ts";
 import { recordFinalInputCalibration } from "./contextEstimation.ts";
 import { emitStreamingRoutingEvent } from "./streamingRoutingEvent.ts";
+import { routingTraceContext } from "./routingTraceContext.ts";
 import { recordStreamingUsageStats } from "./streamingUsageStats.ts";
 import { resolveSessionTurn } from "./agentContext.ts";
 import { maybeSyncClaudeExtraUsageState } from "./telemetryHelpers.ts";
@@ -179,6 +180,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     videoBridgeObserved,
     piiTokensMinted,
   } = deps;
+  const routingTrace = routingTraceContext(clientRawRequest?.headers, correlationId);
   let providerResponse, finalBody, effectiveServiceTier;
   providerResponse = deps.providerResponse;
   finalBody = deps.finalBody;
@@ -308,6 +310,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     persistFailureUsage(failureResponse.status, streamReadiness.code, undefined, billingModel);
     emitFamilyFallbackFailureEvent(model, {
       requestId: traceId || pendingRequestId || "unknown",
+      ...routingTrace,
       provider,
       model: billingModel,
       strategy: isCombo ? (comboStrategy ?? "combo") : "direct",
@@ -621,6 +624,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     // after it lands, so OTel spans carry gen_ai.usage.cost.
     emitStreamingRoutingEvent({
       requestId: traceId || pendingRequestId || "unknown",
+      ...routingTrace,
       provider,
       model: billingModel,
       isCombo,

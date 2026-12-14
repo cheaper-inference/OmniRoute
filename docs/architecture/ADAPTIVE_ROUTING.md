@@ -237,6 +237,11 @@ Files: `open-sse/services/routing/otel.ts`
   `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`,
   `gen_ai.completion.finish_reason`, `gen_ai.system`) plus OmniRoute routing
   attributes (outcome, status, ttft, retries, fallback).
+- A request with a valid W3C `traceparent` header joins the caller's trace: the span uses
+  that trace id and has the caller's span as its parent. Other requests start a new trace.
+- `omniroute.attempt_id` identifies one attempt. `omniroute.correlation_id` is the
+  `X-Correlation-Id` value that the client received and that `call_logs.correlation_id`
+  stores. All fallback attempts of one request share it.
 - `record()` only enqueues into a bounded buffer (O(1)); a background timer
   flushes via `POST {endpoint}/v1/traces` asynchronously. Under overload the
   oldest events are dropped (`dropped` counter) — never backpressure the data

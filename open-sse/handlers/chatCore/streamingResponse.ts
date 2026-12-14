@@ -122,6 +122,7 @@ import {
   resolveFamilyFallbackBillingModel,
 } from "./familyFallbackBilling.ts";
 import type { PersistAttemptLogsArgs } from "./attemptLogging.ts";
+import { routingTraceContext } from "./routingTraceContext.ts";
 import { shouldIsolateProbeFailures } from "@/shared/utils/probeOrigin";
 import { writeTerminalStatus } from "@/shared/utils/terminalStatus";
 import {
@@ -223,6 +224,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     upstreamStream,
     reportSignatureFailure,
   } = deps;
+  const routingTrace = routingTraceContext(clientRawRequest?.headers, correlationId);
   const familyFallback = createRequestFamilyFallback(provider, {
     headers: clientRawRequest?.headers,
     hasApiKeyMetadata: Boolean(apiKeyInfo),
@@ -266,6 +268,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     persistFailureUsageFor(status, errorCode, undefined, billingModel);
     emitFamilyFallbackFailureEvent(model, {
       requestId: traceId || pendingRequestId || "unknown",
+      ...routingTrace,
       provider,
       model: billingModel,
       strategy: isCombo ? (comboStrategy ?? "combo") : "direct",

@@ -35,6 +35,7 @@ export function isRoutingOtelEnabled(env: NodeJS.ProcessEnv = process.env): bool
 interface OtelSpan {
   traceId: string;
   spanId: string;
+  parentSpanId?: string;
   name: string;
   kind: number;
   startTimeUnixNano: string;
@@ -191,7 +192,8 @@ function attr(
 }
 
 function toSpan(event: RoutingEventLike): OtelSpan {
-  const traceId = randomId(16);
+  // Join the caller's trace when the request carried a valid traceparent.
+  const traceId = event.parentTraceId ?? randomId(16);
   const spanId = randomId(8);
   const startNs = BigInt(event.ts) * 1_000_000n;
   const endNs = startNs + BigInt(Math.max(0, event.latencyMs || 0)) * 1_000_000n;
@@ -213,6 +215,10 @@ function toSpan(event: RoutingEventLike): OtelSpan {
     attr("gen_ai.client.token.usage.input_tokens", event.inputTokens ?? 0),
     attr("gen_ai.client.token.usage.output_tokens", event.outputTokens ?? 0),
   ];
+  attributes.push(attr("omniroute.attempt_id", event.requestId));
+  if (event.correlationId) {
+    attributes.push(attr("omniroute.correlation_id", event.correlationId));
+  }
   if (event.connectionId) attributes.push(attr("omniroute.connection_id", event.connectionId));
 
   const costUsd = typeof event.cost === "number" && Number.isFinite(event.cost) ? event.cost : null;
@@ -225,6 +231,7 @@ function toSpan(event: RoutingEventLike): OtelSpan {
   return {
     traceId,
     spanId,
+    ...(event.parentSpanId ? { parentSpanId: event.parentSpanId } : {}),
     name: `chat ${event.provider}/${event.model}`,
     kind: 3, // CLIENT
     startTimeUnixNano: startNs.toString(),
