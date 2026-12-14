@@ -1,1 +1,0 @@
-- **fix(gemini):** The Gemini-native `/v1beta` route now honours `generationConfig.thinkingConfig` (`thinkingLevel`, or `thinkingBudget`) and `toolConfig.functionCallingConfig` (mode `NONE` and `ANY`), so a client can set the reasoning level and forbid or force tool calls instead of having both dropped.

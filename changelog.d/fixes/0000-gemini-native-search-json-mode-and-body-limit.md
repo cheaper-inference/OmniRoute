@@ -1,1 +1,0 @@
-- **fix(gemini):** The Gemini-native `/v1beta` route now keeps a `googleSearch` tool, JSON mode (`responseMimeType: "application/json"` with `responseJsonSchema` or `responseSchema`) and images nested in `functionResponse.parts`, and accepts request bodies up to the same limit as chat (50 MB by default) instead of 10 MB.

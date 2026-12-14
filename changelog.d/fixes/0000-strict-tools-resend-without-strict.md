@@ -1,1 +1,0 @@
-- **fix(claude):** a request with `strict: true` tools that Anthropic refuses as a whole (too many strict tools, too many union-typed parameters, grammar too large, or a `minimum`/`maximum` keyword strict mode does not accept) is now sent once more without `strict` on the tools, instead of failing the turn; the schemas stay, and a re-run in the same call keeps `strict` removed
