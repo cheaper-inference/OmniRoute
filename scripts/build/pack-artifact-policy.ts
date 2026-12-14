@@ -202,6 +202,8 @@ export const PACK_ARTIFACT_ROOT_ALLOWED_EXACT_PATHS: string[] = [
   "scripts/build/backendOnlyPages.mjs",
   "scripts/build/build-tproxy-native.mjs",
   "scripts/build/build-next-isolated.mjs",
+  "scripts/build/colocate-standalone.mjs",
+  "scripts/build/buildToolRunner.mjs",
   "scripts/i18n/generate-global-error-messages.mjs",
   "scripts/check/check-supported-node-runtime.ts",
   "scripts/build/native-binary-compat.mjs",
@@ -218,6 +220,8 @@ export const PACK_ARTIFACT_ROOT_ALLOWED_EXACT_PATHS: string[] = [
   "scripts/build/fixPlaywrightAndroid.mjs",
   // #5227: imported at runtime by bin/cli/commands/serve.mjs (heap auto-calibration).
   "scripts/build/runtime-env.mjs",
+  // Run by `omniroute uninstall` (bin/cli/commands/uninstall.mjs).
+  "scripts/build/uninstall.mjs",
   // #10382: imported at runtime by bin/cli/commands/packs.mjs (optional ML/browser
   // runtime pack management) — shipped via package.json "files", so must be allowed.
   "scripts/packs/optionalPackInstaller.mjs",
@@ -288,6 +292,7 @@ export const PACK_ARTIFACT_REQUIRED_PATHS: string[] = [
   // required entries make its absence loud (#7065 class; derived + enforced by
   // tests/unit/pack-artifact-entrypoint-closures.test.ts).
   "bin/cli/data-dir.mjs",
+  "bin/cli/launch-env.mjs",
   "bin/cli/npm-exec.mjs",
   "bin/cli/runtime/nativeDeps.mjs",
   "bin/cli/runtime/sqliteRuntime.mjs",
@@ -335,6 +340,8 @@ export const PACK_ARTIFACT_REQUIRED_PATHS: string[] = [
   "scripts/build/sqliteRebuildPlan.mjs",
   "scripts/build/colocateOptionals.mjs",
   "scripts/build/runtime-env.mjs",
+  // Run by `omniroute uninstall`, so a tarball without it breaks the command.
+  "scripts/build/uninstall.mjs",
   "scripts/build/wreqJsNative.mjs",
   // #10382: runtime imports of bin/cli/commands/packs.mjs (optional packs CLI) —
   // listed REQUIRED so their absence from the tarball fails loudly.
