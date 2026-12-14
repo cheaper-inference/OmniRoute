@@ -13,43 +13,43 @@
  *   - migration/ZERO_CONFIG_PROVIDERS.md
  *
  * Usage:
- *   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts scripts/audit-zero-config-providers.ts
- *   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts scripts/audit-zero-config-providers.ts --no-probe
+ *   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts scripts/dev/audit-zero-config-providers.ts
+ *   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts scripts/dev/audit-zero-config-providers.ts --no-probe
  */
 
 import fs from "node:fs";
 import path from "node:path";
-import { REGISTRY } from "../open-sse/config/providerRegistry.ts";
-import { FREE_MODEL_BUDGETS } from "../open-sse/config/freeModelCatalog.ts";
-import { FREE_TIER_TOS } from "../open-sse/config/freeTierCatalog.ts";
+import { REGISTRY } from "../../open-sse/config/providerRegistry.ts";
+import { FREE_MODEL_BUDGETS } from "../../open-sse/config/freeModelCatalog.ts";
+import { FREE_TIER_TOS } from "../../open-sse/config/freeTierCatalog.ts";
 import {
   AUDIO_TRANSCRIPTION_PROVIDERS,
   AUDIO_TRANSLATION_PROVIDERS,
   AUDIO_SPEECH_PROVIDERS,
-} from "../open-sse/config/audioRegistry.ts";
-import { EMBEDDING_PROVIDERS } from "../open-sse/config/embeddingRegistry.ts";
-import { IMAGE_PROVIDERS } from "../open-sse/config/imageRegistry.ts";
-import { MODERATION_PROVIDERS } from "../open-sse/config/moderationRegistry.ts";
-import { MUSIC_PROVIDERS } from "../open-sse/config/musicRegistry.ts";
-import { OCR_PROVIDERS } from "../open-sse/config/ocrRegistry.ts";
-import { RERANK_PROVIDERS } from "../open-sse/config/rerankRegistry.ts";
-import { SEARCH_PROVIDERS as ENGINE_SEARCH_PROVIDERS } from "../open-sse/config/searchRegistry.ts";
-import { UPSCALE_PROVIDERS } from "../open-sse/config/upscaleRegistry.ts";
-import { VIDEO_PROVIDERS } from "../open-sse/config/videoRegistry.ts";
-import { NOAUTH_PROVIDERS } from "../src/shared/constants/providers/noauth.ts";
-import { LOCAL_PROVIDERS } from "../src/shared/constants/providers/local.ts";
-import { WEB_COOKIE_PROVIDERS } from "../src/shared/constants/providers/web-cookie.ts";
-import { OAUTH_PROVIDERS } from "../src/shared/constants/providers/oauth.ts";
-import { APIKEY_PROVIDERS } from "../src/shared/constants/providers/apikey/index.ts";
-import { SEARCH_PROVIDERS as UI_SEARCH_PROVIDERS } from "../src/shared/constants/providers/search.ts";
-import { AUDIO_ONLY_PROVIDERS } from "../src/shared/constants/providers/audio.ts";
-import { UPSTREAM_PROXY_PROVIDERS } from "../src/shared/constants/providers/upstream-proxy.ts";
-import { CLOUD_AGENT_PROVIDERS } from "../src/shared/constants/providers/cloud-agent.ts";
-import { SYSTEM_PROVIDERS } from "../src/shared/constants/providers/system.ts";
+} from "../../open-sse/config/audioRegistry.ts";
+import { EMBEDDING_PROVIDERS } from "../../open-sse/config/embeddingRegistry.ts";
+import { IMAGE_PROVIDERS } from "../../open-sse/config/imageRegistry.ts";
+import { MODERATION_PROVIDERS } from "../../open-sse/config/moderationRegistry.ts";
+import { MUSIC_PROVIDERS } from "../../open-sse/config/musicRegistry.ts";
+import { OCR_PROVIDERS } from "../../open-sse/config/ocrRegistry.ts";
+import { RERANK_PROVIDERS } from "../../open-sse/config/rerankRegistry.ts";
+import { SEARCH_PROVIDERS as ENGINE_SEARCH_PROVIDERS } from "../../open-sse/config/searchRegistry.ts";
+import { UPSCALE_PROVIDERS } from "../../open-sse/config/upscaleRegistry.ts";
+import { VIDEO_PROVIDERS } from "../../open-sse/config/videoRegistry.ts";
+import { NOAUTH_PROVIDERS } from "../../src/shared/constants/providers/noauth.ts";
+import { LOCAL_PROVIDERS } from "../../src/shared/constants/providers/local.ts";
+import { WEB_COOKIE_PROVIDERS } from "../../src/shared/constants/providers/web-cookie.ts";
+import { OAUTH_PROVIDERS } from "../../src/shared/constants/providers/oauth.ts";
+import { APIKEY_PROVIDERS } from "../../src/shared/constants/providers/apikey/index.ts";
+import { SEARCH_PROVIDERS as UI_SEARCH_PROVIDERS } from "../../src/shared/constants/providers/search.ts";
+import { AUDIO_ONLY_PROVIDERS } from "../../src/shared/constants/providers/audio.ts";
+import { UPSTREAM_PROXY_PROVIDERS } from "../../src/shared/constants/providers/upstream-proxy.ts";
+import { CLOUD_AGENT_PROVIDERS } from "../../src/shared/constants/providers/cloud-agent.ts";
+import { SYSTEM_PROVIDERS } from "../../src/shared/constants/providers/system.ts";
 import {
   getCredentialRequirement,
   type CredentialRequirement,
-} from "../src/shared/utils/providerCredentialRequirement.ts";
+} from "../../src/shared/utils/providerCredentialRequirement.ts";
 
 export type ZeroConfigBucket =
   | "TRUE_ZERO_CONFIG_READY"

@@ -5,7 +5,7 @@
  * SSE parser, sanitizer, and usage extractor functions. These fixtures
  * are used by Go tests to verify byte/JSON parity.
  *
- * Run with: node --expose-gc --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts scripts/dump-translator-fixtures.ts
+ * Run with: node --expose-gc --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts scripts/dev/dump-translator-fixtures.ts
  */
 
 import fs from "node:fs";
@@ -13,7 +13,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PROJECT_ROOT = path.resolve(__dirname, "..");
+const PROJECT_ROOT = path.resolve(__dirname, "../..");
 
 // Output directories
 const TRANSLATOR_TESTDATA = path.join(PROJECT_ROOT, "internal", "translator", "testdata");
@@ -295,7 +295,7 @@ async function main() {
     translateRequest: rawTranslateRequest,
     translateResponse,
     initState,
-  } = await import("../open-sse/translator/index.ts");
+  } = await import("../../open-sse/translator/index.ts");
   const translateRequest = rawTranslateRequest as (
     sourceFormat: string,
     targetFormat: string,
@@ -306,11 +306,11 @@ async function main() {
     provider?: string | null
   ) => unknown;
 
-  const { FORMATS } = await import("../open-sse/translator/formats.ts");
-  const { parseSSEToOpenAIResponse } = await import("../open-sse/handlers/sseParser.ts");
+  const { FORMATS } = await import("../../open-sse/translator/formats.ts");
+  const { parseSSEToOpenAIResponse } = await import("../../open-sse/handlers/sseParser.ts");
   const { sanitizeStreamingChunk, sanitizeOpenAIResponse } =
-    await import("../open-sse/handlers/responseSanitizer.ts");
-  const { extractUsageFromResponse } = await import("../open-sse/handlers/usageExtractor.ts");
+    await import("../../open-sse/handlers/responseSanitizer.ts");
+  const { extractUsageFromResponse } = await import("../../open-sse/handlers/usageExtractor.ts");
 
   initTranslators();
 
@@ -590,7 +590,7 @@ async function main() {
   console.log("[fixture-dumper] Capturing format registry fixtures...");
 
   const { getRequestTranslator, getResponseTranslator } =
-    await import("../open-sse/translator/registry.ts");
+    await import("../../open-sse/translator/registry.ts");
 
   const formatFixtures: Record<string, { input: unknown; output: unknown }> = {};
 
@@ -624,10 +624,10 @@ async function main() {
   // --------------------------------------------------------------------------
   console.log("[fixture-dumper] Capturing helper fixtures...");
 
-  const { adjustMaxTokens } = await import("../open-sse/translator/helpers/maxTokensHelper.ts");
+  const { adjustMaxTokens } = await import("../../open-sse/translator/helpers/maxTokensHelper.ts");
   const { normalizeClaudeToolInputSchema, sanitizeToolId } =
-    await import("../open-sse/translator/helpers/schemaCoercion.ts");
-  const { safeParseJSON } = await import("../open-sse/translator/helpers/jsonUtil.ts");
+    await import("../../open-sse/translator/helpers/schemaCoercion.ts");
+  const { safeParseJSON } = await import("../../open-sse/translator/helpers/jsonUtil.ts");
 
   const helperFixtures: Record<string, { input: unknown; output: unknown }> = {};
 

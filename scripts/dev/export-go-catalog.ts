@@ -3,7 +3,7 @@
  * TypeScript configuration sources into `internal/config/embed/` for Go
  * `//go:embed` consumption.
  *
- * Run: `npx tsx scripts/export-go-catalog.ts`
+ * Run: `npx tsx scripts/dev/export-go-catalog.ts`
  *
  * Output files (all deterministic, key-sorted):
  *   - internal/config/embed/provider-profiles.json   (from constants.ts PROVIDER_PROFILES)
