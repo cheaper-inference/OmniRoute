@@ -190,6 +190,8 @@ export const ALWAYS_PROTECTED_API_PATHS: ReadonlyArray<string> = [
   "/api/skills/marketplace/install",
   "/api/skills/skillssh/install",
   "/api/providers/health-autopilot/actions",
+  // Enabling daily check-in authorizes background writes to connected provider accounts.
+  "/api/settings/checkin",
   "/api/settings/database",
   // Full-database export/import: a credential dump and an irreversible replace.
   // Must stay authenticated even under requireLogin=false, for the same reason

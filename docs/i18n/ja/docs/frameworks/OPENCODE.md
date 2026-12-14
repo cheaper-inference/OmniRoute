@@ -5,28 +5,30 @@
 ---
 
 > **ステータス:** 一般提供。
-> **対象読者:** OpenCode を OmniRoute デプロイメントに接続する運用担当者。
-> **信頼できる唯一の情報源（設定スキーマ）:** `src/shared/services/opencodeConfig.ts`
-> **信頼できる唯一の情報源（npm package）:** `@omniroute/opencode-provider/`（公開可能なワークスペース）
+> **対象読者:** OpenCode を OmniRoute デプロイメントに接続するオペレーター。
+> **信頼できる情報源（設定スキーマ）:** `src/shared/services/opencodeConfig.ts`
+> **推奨 npm パッケージ:** `@omniroute/opencode-plugin/`（OpenCode v1、`omniroute setup opencode` でインストール）および `@omniroute/opencode-plugin-v2/`（OpenCode v2）。以前の
+> `@omniroute/opencode-provider/` パッケージは **非推奨** です（パス 2 を参照）。
 
-[OpenCode](https://opencode.ai) は、エージェント型の CLI/デスクトップ AI クライアントです。プロバイダーカタログを `~/.config/opencode/opencode.json`（または `opencode.jsonc`）から読み込み、`https://opencode.ai/config.json` のスキーマに従います。OmniRoute は、それらのプロバイダーの 1 つとして OpenCode に公開されます。すべてのリクエストは OmniRoute の標準的な OpenAI 互換 `/v1` インターフェースを経由するため、OpenCode は Auto-Combo ルーティング、サーキットブレーカー、キーポリシー、可観測性などの恩恵を自動的に受けられます。
+[OpenCode](https://opencode.ai) はエージェント型の CLI／デスクトップ AI クライアントです。プロバイダーカタログを `~/.config/opencode/opencode.json`（または `opencode.jsonc`）から読み込み、`https://opencode.ai/config.json` のスキーマに従います。OmniRoute はこれらのプロバイダーの 1 つとして OpenCode に公開されます。すべてのリクエストは OmniRoute の標準的な OpenAI 互換 `/v1` サーフェスを経由するため、OpenCode は Auto-Combo ルーティング、サーキットブレーカー、キーのポリシー、可観測性などの機能を自動的に利用できます。
 
-サポートされている統合方法は **2 つ**あります。いずれか 1 つを選択してください。どちらも同じ設定を生成します。
+このページでは、以下の 2 つの静的設定パスについて説明します。どちらも同じ設定を生成します。ライブカタログに追従するモデル一覧を使用する場合は、代わりにプラグインを使用してください。`omniroute setup opencode` は `@omniroute/opencode-plugin`（OpenCode v1）をインストールし、`@omniroute/opencode-plugin-v2` は OpenCode v2 を対象とします（[CLI 統合](../guides/CLI-INTEGRATIONS.md)および
+[OpenCode v2 プラグインガイド](../guides/OPENCODE-V2-PLUGIN.md)を参照）。
 
 ---
 
-## 方法 1 — CLI ジェネレーター（npm install 不要）
+## パス 1 — CLI ジェネレーター（npm install 不要）
 
-エンドユーザーに推奨される方法です。OmniRoute に同梱されています。既存の `opencode.json` に直接書き込みます。
+エンドユーザーに推奨。OmniRoute に同梱されています。`opencode.json` をその場で書き込みます。
 
 ```bash
-# OmniRoute のインストール後（npm i -g @omniroute/cli またはローカルクローン）
+# OmniRoute のインストール後（npm i -g omniroute またはローカルクローン）
 omniroute config opencode \
   --base-url http://localhost:20128 \
   --api-key "$OMNIROUTE_API_KEY"
 ```
 
-内部では CLI が `mergeOpenCodeConfigText()`（`src/shared/services/opencodeConfig.ts:104`）を呼び出すため、既存の `opencode.json` に含まれる他のプロバイダーやコメントは保持されます。OmniRoute のエントリはアトミックに追加または置換されます。
+内部では CLI が `mergeOpenCodeConfigText()` (`src/shared/services/opencodeConfig.ts:104`) を呼び出すため、既存の `opencode.json` にある他のプロバイダーやコメントは保持されます。OmniRoute のエントリはアトミックに追加または置換されます。
 
 生成されるファイル（デフォルトのモデルカタログ）:
 
@@ -54,9 +56,14 @@ omniroute config opencode \
 
 ---
 
-## 方法 2 — npm package `@omniroute/opencode-provider`
+## パス 2 — npm パッケージ `@omniroute/opencode-provider`（非推奨）
 
-Node/TS から設定をスクリプトで生成する場合（CI パイプライン、モノレポ、カスタムインストーラーフロー）に推奨されます。
+> **非推奨。** このパッケージは静的なモデル一覧を書き込みますが、最新の
+> OmniRoute カタログとの差異が生じます。README では、
+> `@omniroute/opencode-plugin`（または OpenCode v2 では `@omniroute/opencode-plugin-v2`）への移行を推奨しています。以下の API は既存の
+> スクリプト専用に保持されています。
+
+Node/TS から設定をスクリプト化する場合に使用します（CI パイプライン、モノレポ、カスタムインストーラーフロー）。
 
 ```bash
 npm install --save-dev @omniroute/opencode-provider
@@ -77,9 +84,9 @@ const config = buildOmniRouteOpenCodeConfig({
 writeFileSync("opencode.json", JSON.stringify(config, null, 2));
 ```
 
-既存ファイルに対して非破壊的なマージを行うには、`opencodeConfig.ts` の `mergeOpenCodeConfigText()` を再現するか、CLI ジェネレーターを呼び出してください。
+既存のファイルに対して非破壊的なマージを行うには、`opencodeConfig.ts` の `mergeOpenCodeConfigText()` を再現するか、CLI ジェネレーターを呼び出してください。
 
-完全な API については、[package README](../../@omniroute/opencode-provider/README.md) を参照してください。
+完全な API については、[パッケージの README](../../@omniroute/opencode-provider/README.md) を参照してください。
 
 ---
 
@@ -155,9 +162,11 @@ export const OMNIROUTE_DEFAULT_OPENCODE_MODELS = [
 
 ---
 
-## 関連項目
+## 参照
 
-- [API リファレンス](../reference/API_REFERENCE.md) — OmniRoute REST API の全仕様
+- [APIリファレンス](../reference/API_REFERENCE.md) — OmniRoute REST機能の全体
 - [Auto-Combo](../routing/AUTO-COMBO.md) — `model: "auto"` の意味
-- [`@omniroute/opencode-provider` README](../../@omniroute/opencode-provider/README.md)
+- [`@omniroute/opencode-plugin` README](../../@omniroute/opencode-plugin/README.md)（推奨）
+- [`@omniroute/opencode-plugin-v2` README](../../@omniroute/opencode-plugin-v2/README.md)
+- [`@omniroute/opencode-provider` README](../../@omniroute/opencode-provider/README.md)（非推奨）
 - ソース: `src/shared/services/opencodeConfig.ts`、`src/lib/cli-helper/config-generator/opencode.ts`、`@omniroute/opencode-provider/src/index.ts`

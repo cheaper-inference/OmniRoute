@@ -14,7 +14,11 @@ import {
 import { isProxySkipRecentlyFailedEnabled } from "@/shared/utils/featureFlags";
 import { invalidateDbCache } from "./readCache";
 import { encrypt, decrypt } from "./encryption";
-import { getProxyRegistryGeneration, resolveProxyForScopeFromRegistry } from "./proxies";
+import {
+  getProxyRegistryGeneration,
+  hasBlockingProxyAssignment,
+  resolveProxyForScopeFromRegistry,
+} from "./proxies";
 import { syncRotatingEgressExemptions } from "./proxies/rotatingEgress";
 import { isEgressBucketedLockScope } from "@omniroute/open-sse/config/providerErrorRules.ts";
 import { getComboModelProvider as getComboEntryProvider } from "@/lib/combos/steps";
@@ -47,6 +51,9 @@ type ProxyResolutionResult = {
   level: string;
   levelId: string | null;
   source?: string;
+  // Set when "direct" is a decision rather than the absence of a proxy, so a
+  // consumer that has a fallback scope knows not to override the decision.
+  directBy?: "global-disabled" | "connection-disabled";
   // Present only when a pool's `session` strategy chose the member from a session key.
   rotationStrategy?: "session";
 };
@@ -227,6 +234,8 @@ export async function getSettings() {
     requestRetry: 3,
     maxRetryIntervalSec: 30,
     antigravitySignatureCacheMode: "enabled",
+    // Null means inherit ANTIGRAVITY_CREDITS. Keep it distinct from a saved "off".
+    antigravityCreditsMode: null,
     requireLogin: true,
     // Passkey sign-in is opt-in. "off" leaves password login exactly as it is.
     passkeyMode: "off",
@@ -250,6 +259,15 @@ export async function getSettings() {
     entraDefaultKeyGroupId: null, // null = users matching no mapping are denied
     entraGraphFallbackEnabled: false,
     entraGraphClientSecret: "",
+    // Generic OIDC inference auth for /v1/* (see
+    // src/server/authz/oidcInference/). Off by default: enabling only ADDS a
+    // way to authenticate — static API keys keep working.
+    oidcInferenceEnabled: false,
+    oidcInferenceIssuer: "",
+    oidcInferenceAudience: "",
+    oidcInferenceAllowedAzp: [],
+    oidcInferenceRoleMappings: [],
+    oidcInferenceDefaultKeyGroupId: null, // null = users with no mapped role are denied
     mcpEnabled: false,
     a2aEnabled: false,
     hiddenSidebarItems: [],
@@ -344,6 +362,9 @@ export async function getSettings() {
     // hideNoThinkVariants + no effort-suffix variants + canonical-only prefixes to
     // /v1/models. Catalog-only — hidden ids still route when sent explicitly.
     leanCatalog: false,
+    // Opt-in: end every provider row's `name` with " · <Provider>" in /v1/models so
+    // name-only clients show which route a row uses. Default off = output unchanged.
+    catalogProviderInName: false,
     // #11481: Opt-in explicit model exposure allow/deny list, mirrored into the
     // auto/* combo candidate pool (open-sse/services/autoCombo/modelExposureFilter.ts)
     // so a denied model can't sneak back in via combo routing — the same trap
@@ -690,6 +711,15 @@ function isCachedPoolMemberDue(
   );
 }
 
+/** Resolve the connection's proxy and reject when an unavailable assignment blocks direct egress. */
+export async function resolveAssignedConnectionProxy(connectionId: string): Promise<ProxyValue> {
+  const { proxy } = await resolveProxyForConnection(connectionId);
+  if (!proxy && hasBlockingProxyAssignment(connectionId)) {
+    throw new Error("The assigned proxy is unavailable");
+  }
+  return proxy;
+}
+
 export async function resolveProxyForConnection(
   connectionId: string,
   apiKeyId?: string,
@@ -735,7 +765,12 @@ export async function resolveProxyForConnection(
   }
 
   if (!globalProxyEnabled) {
-    const result: ProxyResolutionResult = { proxy: null, level: "direct", levelId: null };
+    const result: ProxyResolutionResult = {
+      proxy: null,
+      level: "direct",
+      levelId: null,
+      directBy: "global-disabled",
+    };
     // Do not cache the "direct" result when global toggle is off so that
     // toggling it back on takes effect immediately without a generation bump.
     return result;
@@ -763,7 +798,12 @@ export async function resolveProxyForConnection(
   // source for this connection, including account, provider, global, and automatic
   // fallback candidates from the proxy pool.
   if (connectionRecord && !connectionProxyEnabled) {
-    const result: ProxyResolutionResult = { proxy: null, level: "direct", levelId: null };
+    const result: ProxyResolutionResult = {
+      proxy: null,
+      level: "direct",
+      levelId: null,
+      directBy: "connection-disabled",
+    };
     cacheProxyResolution(cacheKey, stamp, result);
     return result;
   }

@@ -267,7 +267,11 @@ async function invokeChatCoreCapturingUpstream(body: Record<string, unknown>) {
         model: CHATCORE_PROBE_MODEL,
         extendedContext: false,
       },
-      credentials: { apiKey: "sk-test", providerSpecificData: {} },
+      // The synthetic provider has no registry entry, so the connection supplies its URL.
+      credentials: {
+        apiKey: "sk-test",
+        providerSpecificData: { baseUrl: "https://probe.example.invalid/v1" },
+      },
       log: { debug() {}, info() {}, warn() {}, error() {} },
       clientRawRequest: {
         endpoint: "/v1/chat/completions",

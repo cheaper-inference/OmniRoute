@@ -1,6 +1,6 @@
 {
   "name": "omniroute",
-  "version": "3.8.55",
+  "version": "3.8.56",
   "description": "OmniRoute by Cheaper Inference. Created by Diego Souza. Unified AI router, MIT, self-hosted, free.",
   "type": "module",
   "bin": {
@@ -50,6 +50,8 @@
     "config/release/wreq-js-rust-license-inventory.json",
     "config/release/wreq-js-rust-notices.md",
     "scripts/build/build-next-isolated.mjs",
+    "scripts/build/colocate-standalone.mjs",
+    "scripts/build/buildToolRunner.mjs",
     "scripts/i18n/generate-global-error-messages.mjs",
     "scripts/build/runtime-env.mjs",
     "scripts/packs/optionalPackManifest.mjs",
@@ -104,6 +106,7 @@
     "gen:provider-reference": "bun scripts/docs/gen-provider-reference.ts",
     "gen:public-openapi": "node scripts/build/publicOpenApi.mjs",
     "gen:i18n-routes": "node scripts/i18n/generate-route-namespaces.mjs",
+    "gen:feature-flags": "node scripts/dev/gen-feature-flags.mjs",
     "bench:compression": "bun scripts/compression/benchmark.ts",
     "bench:heap-body": "node --expose-gc --import tsx/esm scripts/perf/request-body-heap.ts",
     "bench:routing-events": "node --import tsx/esm scripts/perf/routing-events-bench.ts",
@@ -155,7 +158,7 @@
     "test:unit:shard:1": "node scripts/dev/with-env.mjs DISABLE_SQLITE_AUTO_BACKUP=true node --max-old-space-size=8192 --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test --test-force-exit --test-concurrency=10 --test-shard=1/2 tests/unit/*.test.ts \"tests/unit/{api,auth,authz,build,chatcore,cli,cli-helper,combo,compression,correctness,cors,db,db-adapters,docs,gamification,guardrails,lib,mcp,memory,runtime,security,services,settings,shared,translator,ui,usage}/**/*.test.ts\" \"tests/unit/**/*.test.mjs\" && node scripts/dev/with-env.mjs DISABLE_SQLITE_AUTO_BACKUP=true node --max-old-space-size=8192 --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test --test-force-exit --test-concurrency=10 --test-shard=1/2 \"tests/unit/dashboard/**/*.test.ts\" && node scripts/dev/with-env.mjs DISABLE_SQLITE_AUTO_BACKUP=true node --max-old-space-size=8192 --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test --test-force-exit --test-concurrency=1 --test-shard=1/2 \"tests/unit/serial/**/*.test.ts\"",
     "test:unit:shard:2": "node scripts/dev/with-env.mjs DISABLE_SQLITE_AUTO_BACKUP=true node --max-old-space-size=8192 --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test --test-force-exit --test-concurrency=10 --test-shard=2/2 tests/unit/*.test.ts \"tests/unit/{api,auth,authz,build,chatcore,cli,cli-helper,combo,compression,correctness,cors,db,db-adapters,docs,gamification,guardrails,lib,mcp,memory,runtime,security,services,settings,shared,translator,ui,usage}/**/*.test.ts\" \"tests/unit/**/*.test.mjs\" && node scripts/dev/with-env.mjs DISABLE_SQLITE_AUTO_BACKUP=true node --max-old-space-size=8192 --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test --test-force-exit --test-concurrency=10 --test-shard=2/2 \"tests/unit/dashboard/**/*.test.ts\" && node scripts/dev/with-env.mjs DISABLE_SQLITE_AUTO_BACKUP=true node --max-old-space-size=8192 --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test --test-force-exit --test-concurrency=1 --test-shard=2/2 \"tests/unit/serial/**/*.test.ts\"",
     "test:migrations:fresh": "node scripts/dev/with-env.mjs DISABLE_SQLITE_AUTO_BACKUP=true node --max-old-space-size=8192 --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test --test-force-exit tests/unit/db/migrations-fresh-database.test.ts",
-    "test:bun:db": "bun test tests/unit/db-adapters/bunSqliteAdapter.test.ts tests/unit/db-adapters/driverFactory.test.ts tests/unit/db-adapters/cliSqlite.test.mjs",
+    "test:bun:db": "bun test tests/unit/db-adapters/bunSqliteAdapter.test.ts tests/unit/db-adapters/driverFactory.test.ts tests/unit/db-adapters/cliSqlite.test.mjs tests/unit/db-adapters/usageAnalyticsDisplayDate.test.ts",
     "test:plan3": "node scripts/dev/with-env.mjs DISABLE_SQLITE_AUTO_BACKUP=true node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/plan3-p0.test.ts",
     "test:fixes": "node scripts/dev/with-env.mjs DISABLE_SQLITE_AUTO_BACKUP=true node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/fixes-p1.test.ts",
     "test:security": "node scripts/dev/with-env.mjs DISABLE_SQLITE_AUTO_BACKUP=true node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/security-fase01.test.ts",
@@ -191,6 +194,7 @@
     "i18n:check-glossary:ko": "node scripts/i18n/check-glossary-consistency.mjs --locale=ko",
     "i18n:check-ratio": "node scripts/i18n/check-translation-ratio.mjs",
     "i18n:check-ratio:update": "node scripts/i18n/check-translation-ratio.mjs --update",
+    "i18n:check-wrong-text": "node scripts/i18n/check-wrong-text.mjs",
     "i18n:sync-bars": "node scripts/i18n/sync-language-bars.mjs",
     "i18n:add-locale": "node scripts/i18n/add-locale.mjs",
     "check:native-deps": "node scripts/check/check-native-deps.mjs",
@@ -262,6 +266,7 @@
     "check:pr-evidence": "node scripts/check/check-pr-evidence.mjs",
     "check:pr-derived-paths": "node scripts/check/check-pr-derived-paths.mjs",
     "check:generated-artifacts": "node --import tsx/esm scripts/check/check-generated-artifacts.mjs",
+    "check:feature-flags-index": "node scripts/dev/gen-feature-flags.mjs --check",
     "check:vuln-ratchet": "node scripts/check/check-vuln-ratchet.mjs",
     "check:codeql-ratchet": "node scripts/check/check-codeql-ratchet.mjs",
     "check:secrets": "node scripts/check/check-secrets.mjs",
@@ -280,7 +285,6 @@
     "quality:launch": "node scripts/quality/launch-quality.mjs",
     "quality:gate": "npm run quality:collect && npm run quality:ratchet -- --allow-missing",
     "check:gate-manifest": "node scripts/quality/gate-manifest.mjs",
-    "check:quality-skill-contract": "node scripts/quality/check-skill-contract.mjs",
     "quality:scan": "node scripts/quality/run-all-gates.mjs",
     "quality:scan:fast": "node scripts/quality/run-all-gates.mjs --fast",
     "audit:deps": "node scripts/quality/audit-dependencies.mjs",
@@ -380,7 +384,6 @@
     "ajv-formats": "^3.0.1",
     "axios": "^1.20.0",
     "katex": "^0.18.2",
-    "simple-git": "^4.0.1",
     "shell-quote": "^1.11.0",
     "proxy-addr": "^2.0.8",
     "compression": "^1.8.2",
@@ -393,12 +396,12 @@
     "commander": "^15.0.0",
     "cron-parser": "^5.10.0",
     "csv-stringify": "^6.8.3",
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.0",
     "express": "^5.2.1",
     "fflate": "^0.8.3",
     "fumadocs-core": "^16.15.4",
     "fumadocs-ui": "^16.15.4",
-    "http-proxy-middleware": "^4.0.0",
+    "http-proxy-middleware": "^4.2.2",
     "https-proxy-agent": "^9.0.0",
     "ink": "^7.0.3",
     "ink-spinner": "^5.0.0",
@@ -425,8 +428,8 @@
     "pino": "^10.3.1",
     "pino-abstract-transport": "^3.0.0",
     "pino-pretty": "^13.1.3",
-    "playwright": "1.62.1",
-    "playwright-core": "1.62.1",
+    "playwright": "1.66.0",
+    "playwright-core": "1.66.0",
     "qrcode": "1.5.4",
     "react": "19.2.8",
     "react-day-picker": "10.0.1",
@@ -450,7 +453,7 @@
     "undici": "^8.12.4",
     "update-notifier": "^7.3.1",
     "uuid": "^14.0.2",
-    "ws": "^8.21.3",
+    "ws": "^8.23.0",
     "xxhash-wasm": "^1.1.0",
     "yazl": "^3.3.1",
     "zod": "^4.5.4",
@@ -471,7 +474,7 @@
     "@bcoe/v8-coverage": "1.0.2",
     "@cyclonedx/cyclonedx-npm": "6.0.1",
     "@eslint/compat": "^2.1.1",
-    "@playwright/test": "1.62.1",
+    "@playwright/test": "1.66.0",
     "@size-limit/file": "^14.1.0",
     "@stryker-mutator/core": "^10.0.0",
     "@stryker-mutator/tap-runner": "^10.0.0",
@@ -552,20 +555,18 @@
     ]
   },
   "allowScripts": {
-    "better-sqlite3": true,
-    "esbuild": true,
-    "@swc/core": true,
-    "@parcel/watcher": true,
-    "keytar": true,
-    "protobufjs": true,
-    "unrs-resolver": true,
-    "@playwright/browser-chromium": true,
+    "@parcel/watcher": false,
+    "@swc/core": false,
+    "better-sqlite3": false,
     "bun": true,
-    "libxmljs2": true,
+    "esbuild": false,
+    "fsevents": false,
+    "keytar": true,
+    "libxmljs2": false,
+    "onnxruntime-node": false,
     "opencode-ai": true,
-    "@huggingface/transformers": true,
-    "sharp": true,
-    "onnxruntime-node": false
+    "protobufjs": false,
+    "unrs-resolver": false
   },
   "overrides": {
     "browserslist": "^4.28.8",
@@ -581,7 +582,7 @@
     "uuid": "^14.0.2",
     "form-data": "^4.0.6",
     "vite": "^8.3.3",
-    "protobufjs": "^7.6.5",
+    "protobufjs": "^7.6.6",
     "@babel/core": "^7.29.6",
     "hono": "^4.13.16",
     "@hono/node-server": "^2.1.6",
@@ -605,9 +606,7 @@
     "adm-zip": "^0.6.1",
     "promptfoo": {
       "js-yaml": "^5.2.2",
-      "undici@7": "^7.30.2",
-      "simple-git": "^4.0.1",
-      "@simple-git/argv-parser": "^2.0.1"
+      "undici@7": "^7.30.2"
     },
     "mermaid": {
       "katex": "^0.18.2"
@@ -616,12 +615,12 @@
       "katex": "^0.18.2"
     },
     "socket.io-parser": "^4.2.7",
-    "tar": "^7.5.21",
+    "tar": "7.5.21",
     "libxmljs2": {
-      "minimatch": "^11.0.4"
+      "minimatch": "^11.0.8"
     },
     "rimraf": {
-      "minimatch@9": "^11.0.4"
+      "minimatch@9": "^11.0.8"
     },
     "@apidevtools/json-schema-ref-parser": {
       "js-yaml": "^5.4.2"
@@ -647,6 +646,9 @@
       "basic-ftp": "^6.2.3"
     },
     "glob": "$glob",
-    "minimatch@>=9.0.0": "^11.0.4"
+    "minimatch@>=9.0.0": "^11.0.8",
+    "cross-spawn": "^7.1.0",
+    "engine.io": "^6.6.12",
+    "ws": "$ws"
   }
 }

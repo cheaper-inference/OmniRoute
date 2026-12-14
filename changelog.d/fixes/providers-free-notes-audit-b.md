@@ -1,0 +1,1 @@
+- **fix(providers):** Clarify API access terms for 15 API-key providers and point GLM Thinking at the Z.ai subscription page. No Free badge, catalog row or count changes.
