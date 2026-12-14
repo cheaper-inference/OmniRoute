@@ -9,17 +9,14 @@ process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "flexai-media-"));
 const { getEmbeddingProvider } = await import("../../open-sse/config/embeddingRegistry.ts");
 const { getRerankProvider } = await import("../../open-sse/config/rerankRegistry.ts");
 const { MODERATION_PROVIDERS } = await import("../../open-sse/config/moderationRegistry.ts");
-const { getTranscriptionProvider, getSpeechProvider } = await import(
-  "../../open-sse/config/audioRegistry.ts"
-);
+const { getTranscriptionProvider, getSpeechProvider } =
+  await import("../../open-sse/config/audioRegistry.ts");
 const { getImageProvider } = await import("../../open-sse/config/imageRegistry.ts");
 const { getVideoProvider } = await import("../../open-sse/config/videoRegistry.ts");
-const { getVideoJobPreset, handleVideoJobGeneration } = await import(
-  "../../open-sse/handlers/videoGeneration/job.ts"
-);
-const { handleAudioSpeech, soleSupportedSpeechFormat } = await import(
-  "../../open-sse/handlers/audioSpeech.ts"
-);
+const { getVideoJobPreset, handleVideoJobGeneration } =
+  await import("../../open-sse/handlers/videoGeneration/job.ts");
+const { handleAudioSpeech, soleSupportedSpeechFormat } =
+  await import("../../open-sse/handlers/audioSpeech.ts");
 
 const API_ROOT = "https://api.flex.ai/v1";
 const TEST_CREDENTIAL = ["sk", "flexai", "unit-test-placeholder"].join("-");
@@ -64,7 +61,11 @@ test("FlexAI speech defaults to WAV, the one format it serves", async () => {
   try {
     for (const response_format of [undefined, "wav"]) {
       const response = await handleAudioSpeech({
-        body: { model: "flexai/Kokoro-82M", input: "Hello", ...(response_format && { response_format }) },
+        body: {
+          model: "flexai/Kokoro-82M",
+          input: "Hello",
+          ...(response_format && { response_format }),
+        },
         credentials: { apiKey: TEST_CREDENTIAL },
       });
       assert.equal(response.status, 200);
