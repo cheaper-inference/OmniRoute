@@ -239,8 +239,14 @@ test("resolveRoutingOtelHeaders keeps shared credentials away from a different c
   };
   const other = { ...env, OMNIROUTE_OTEL_ENDPOINT: "http://traces:4318" };
   assert.equal(resolveRoutingOtelHeaders(other).get("authorization"), null);
-  const same = { ...env, OMNIROUTE_OTEL_ENDPOINT: "http://metrics:4318" };
-  assert.equal(resolveRoutingOtelHeaders(same).get("authorization"), "Bearer shared");
+  for (const endpoint of [
+    "http://metrics:4318",
+    "http://metrics:4318/",
+    " http://metrics:4318// ",
+  ]) {
+    const same = { ...env, OMNIROUTE_OTEL_ENDPOINT: endpoint };
+    assert.equal(resolveRoutingOtelHeaders(same).get("authorization"), "Bearer shared", endpoint);
+  }
   const onlyOwn = {
     OMNIROUTE_OTEL_ENDPOINT: "http://traces:4318",
     OTEL_EXPORTER_OTLP_HEADERS: "authorization=Bearer%20shared",

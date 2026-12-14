@@ -38,6 +38,11 @@ export function isRoutingOtelEnabled(env: NodeJS.ProcessEnv = process.env): bool
   return endpoint.length > 0;
 }
 
+/** The exporter appends its own path, so a trailing slash does not name another collector. */
+function collectorBaseUrl(endpoint: string): string {
+  return endpoint.trim().replace(/\/+$/, "");
+}
+
 /**
  * Headers for the trace exporter. `OTEL_EXPORTER_OTLP_TRACES_HEADERS` wins over
  * `OTEL_EXPORTER_OTLP_HEADERS`. The shared variable belongs to the collector in
@@ -45,8 +50,8 @@ export function isRoutingOtelEnabled(env: NodeJS.ProcessEnv = process.env): bool
  * different one. A malformed value is ignored: spans are still exported, without it.
  */
 export function resolveRoutingOtelHeaders(env: NodeJS.ProcessEnv = process.env): Headers {
-  const own = env.OMNIROUTE_OTEL_ENDPOINT?.trim();
-  const shared = env.OTEL_EXPORTER_OTLP_ENDPOINT?.trim();
+  const own = collectorBaseUrl(env.OMNIROUTE_OTEL_ENDPOINT ?? "");
+  const shared = collectorBaseUrl(env.OTEL_EXPORTER_OTLP_ENDPOINT ?? "");
   const sameCollector = !own || !shared || own === shared;
   const raw =
     env.OTEL_EXPORTER_OTLP_TRACES_HEADERS ??
@@ -102,7 +107,7 @@ export class OtlpHttpsEventSink {
   private flushing = false;
 
   constructor(private readonly config: OtlpHttpsExporterConfig) {
-    this.endpoint = config.endpoint.replace(/\/+$/, "") + "/v1/traces";
+    this.endpoint = collectorBaseUrl(config.endpoint) + "/v1/traces";
     this.maxBatchSize = config.maxBatchSize ?? 64;
     this.serviceName = config.serviceName ?? "omniroute";
     this.headers = config.headers ?? parseOtlpHeaders("");
