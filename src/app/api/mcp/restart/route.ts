@@ -14,7 +14,8 @@ import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
  * never existed, so every call 404d.
  */
 export async function POST(request: Request) {
-  const authError = await requireManagementAuth(request, { acceptMcpConnectScope: true });
+  // Closes every caller's MCP session: manage/admin only, not the narrow mcp:connect scope.
+  const authError = await requireManagementAuth(request);
   if (authError) return authError;
 
   const settings = await getCachedSettings();

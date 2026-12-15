@@ -123,22 +123,26 @@ container spawn, stays loopback-only. An exempt read falls to the MANAGEMENT tie
 a Bearer key holding the narrow `mcp:connect` scope
 (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), checked via
 `hasMcpConnectOrManageScope()` in `src/server/authz/policies/management.ts`.
-This is scoped to `/api/mcp/` ONLY — `mcp:connect` grants nothing on any other
+This is scoped to the MCP transport routes ONLY (`/api/mcp/stream`, `/api/mcp/sse`,
+`/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` in the policy) — every
+other `/api/mcp/*` route, `/api/mcp/restart` included, needs `manage`/`admin`.
+`mcp:connect` grants nothing on any other
 management route (including every other LOCAL_ONLY bypass prefix, should one
 ever be added), and it is deliberately excluded from
 `MANAGEMENT_API_KEY_SCOPES`. A key holding `manage`/`admin` still passes the
 carve-out exactly as before; `mcp:connect` is a lower-privilege alternative
 for remote MCP-only callers who should not need broad management access.
 
-| Request                                             | Path                       | Result              |
-| --------------------------------------------------- | -------------------------- | ------------------- |
-| Non-loopback, no Bearer                             | `/api/mcp/*`               | 403 LOCAL_ONLY      |
-| Non-loopback, Bearer with `manage` scope            | `/api/mcp/*`               | Allow               |
-| Non-loopback, Bearer with `mcp:connect` scope       | `/api/mcp/*`               | Allow               |
-| Non-loopback, Bearer without `manage`/`mcp:connect` | `/api/mcp/*`               | 403 LOCAL_ONLY      |
-| Non-loopback, Bearer with `mcp:connect` scope       | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY      |
-| Non-loopback, Bearer with `manage` scope            | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY      |
-| Loopback, any/no Bearer                             | any LOCAL_ONLY             | Allow (gate passes) |
+| Request                                             | Path                                 | Result              |
+| --------------------------------------------------- | ------------------------------------ | ------------------- |
+| Non-loopback, no Bearer                             | `/api/mcp/*`                         | 403 LOCAL_ONLY      |
+| Non-loopback, Bearer with `manage` scope            | `/api/mcp/*`                         | Allow               |
+| Non-loopback, Bearer with `mcp:connect` scope       | `/api/mcp/{stream,sse,status,tools}` | Allow               |
+| Non-loopback, Bearer with `mcp:connect` scope       | other `/api/mcp/*` (e.g. `restart`)  | 403 LOCAL_ONLY      |
+| Non-loopback, Bearer without `manage`/`mcp:connect` | `/api/mcp/*`                         | 403 LOCAL_ONLY      |
+| Non-loopback, Bearer with `mcp:connect` scope       | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY      |
+| Non-loopback, Bearer with `manage` scope            | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY      |
+| Loopback, any/no Bearer                             | any LOCAL_ONLY                       | Allow (gate passes) |
 
 #### Operator guidance & auditing
 
