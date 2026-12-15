@@ -494,15 +494,24 @@ function hasRemoteContextReference(value: unknown, depth = 0): boolean {
   return false;
 }
 
+// #22446: native Claude usage paths build a fresh basis per chunk. Cache the serialized
+// body size per request object so the whole body is stringified once per request.
+const serializedBodyBytesCache = new WeakMap<object, number | null>();
+
 function getSerializedBodyBytes(body: unknown): number | null {
   if (!body || typeof body !== "object" || hasRemoteContextReference(body)) return null;
+  if (serializedBodyBytesCache.has(body)) {
+    return serializedBodyBytesCache.get(body) ?? null;
+  }
+  let bytes: number | null = null;
   try {
     const serialized = JSON.stringify(body);
-    if (!serialized) return null;
-    return Buffer.byteLength(serialized, "utf8");
+    if (serialized) bytes = Buffer.byteLength(serialized, "utf8");
   } catch {
-    return null;
+    bytes = null;
   }
+  serializedBodyBytesCache.set(body, bytes);
+  return bytes;
 }
 
 function tokenNumber(value: unknown): number {

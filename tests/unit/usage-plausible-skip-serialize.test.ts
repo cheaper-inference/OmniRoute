@@ -42,6 +42,21 @@ test("a huge reported input is still checked against the body size", () => {
   assert.ok(state.serialized >= 1, "an implausible count needs the body size");
 });
 
+test("the request body size is cached across fresh usage bases for the same body", () => {
+  const { body, state } = countingBody();
+  assert.equal(isInputTokenCountPlausible(5_000_000, body), false);
+  assert.equal(state.serialized, 1);
+  // A new basis (e.g. native Claude usage per chunk) must reuse the cached size.
+  assert.equal(isInputTokenCountPlausible(5_000_000, body), false);
+  assert.equal(state.serialized, 1);
+  sanitizeProviderUsageForRequest(
+    { prompt_tokens: 5_000_000, completion_tokens: 1 },
+    body,
+    FORMATS.OPENAI
+  );
+  assert.equal(state.serialized, 1);
+});
+
 test("invalid counts stay invalid", () => {
   assert.equal(isInputTokenCountPlausible(-1, {}), false);
   assert.equal(isInputTokenCountPlausible(Number.NaN, {}), false);
