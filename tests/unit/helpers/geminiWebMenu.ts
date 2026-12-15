@@ -14,6 +14,14 @@ export interface GeminiMenuStubOptions {
   missing?: readonly string[];
   /** Sublabels the fake menu lists as locked (upsell). */
   locked?: readonly string[];
+  /**
+   * Thinking-level labels the fake menu offers already-checked (#22415).
+   * Absent by default: a level lookup then finds nothing (mode_not_offered),
+   * which is the fail-closed path legacy fakes exercised via Extended Thinking.
+   */
+  thinkingLevels?: readonly string[];
+  /** Offered thinking-level labels listed as locked (upsell). */
+  thinkingLevelsLocked?: readonly string[];
 }
 
 type FakeElement = { click: () => Promise<void> };
@@ -44,6 +52,19 @@ export function withGeminiMenu<T extends FakePage>(
         const locked = Boolean(options.locked?.includes(sublabel));
         return {
           testId: `bard-mode-option-${locked ? "upsell-" : ""}stub`,
+          checked: !locked,
+          locked,
+        };
+      }
+      if (/"labels":/.test(expression)) {
+        const labels = JSON.parse(/"labels":(\[[^\]]*\])/.exec(expression)![1]) as string[];
+        const hit = labels.find((label) => options.thinkingLevels?.includes(label));
+        const lockedHit = labels.find((label) => options.thinkingLevelsLocked?.includes(label));
+        const label = hit ?? lockedHit;
+        if (!label) return null;
+        const locked = !hit;
+        return {
+          testId: `thinking-level-${locked ? "upsell-" : ""}stub`,
           checked: !locked,
           locked,
         };

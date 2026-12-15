@@ -40,10 +40,12 @@ import {
   GEMINI_WEB_UNSUPPORTED_CONTROL_CODE,
   isForcingToolChoice,
   requestsThinkingBudget,
+  resolveGeminiWebThinkingLevel,
+  stripGeminiWebThinkingSuffix,
 } from "./gemini-web/capabilities.ts";
 import {
   describeModeSelectionFailure,
-  selectGeminiExtendedThinking,
+  selectGeminiThinkingLevel,
   selectGeminiModel,
   isGeminiMenuModeReplaced,
 } from "./gemini-web/modeSelection.ts";
@@ -631,6 +633,39 @@ export class GeminiWebExecutor extends BaseExecutor {
       };
     }
     const wantsExtendedThinking = requestsThinkingBudget(rawBody.reasoning_effort);
+    // #22415: resolve the requested Low/Medium/High level across every effort
+    // carrier (and the model-id suffix) BEFORE the browser launches. An
+    // unavailable tier (xhigh/max/ultra or anything unrecognized) fails closed
+    // here — clamping it to High would silently answer at an unasked level.
+    // A suffixed model id names its level, so selection below uses the base id.
+    const thinkingResolution = resolveGeminiWebThinkingLevel(rawBody, model);
+    const thinkingLevel = thinkingResolution.kind === "level" ? thinkingResolution.level : null;
+    const baseModelId = model ? stripGeminiWebThinkingSuffix(model) : undefined;
+    if (thinkingResolution.kind === "unavailable") {
+      log?.warn?.(
+        "GEMINI-WEB",
+        `Rejected request: reasoning effort "${thinkingResolution.effort}" has no Gemini Web thinking level`
+      );
+      return {
+        response: new Response(
+          JSON.stringify(
+            buildErrorBody(
+              400,
+              `Model provider "gemini-web" cannot honor reasoning effort "${thinkingResolution.effort}": ` +
+                "the Gemini web UI offers only Low, Medium and High thinking levels where the " +
+                "selected model exposes them, so this tier was rejected instead of being silently " +
+                'clamped. Use "low", "medium" or "high", or omit the effort to keep the site default.',
+              null,
+              { type: "invalid_request_error", code: GEMINI_WEB_UNSUPPORTED_CONTROL_CODE }
+            )
+          ),
+          { status: 400, headers: { "Content-Type": "application/json" } }
+        ),
+        url: GEMINI_URL,
+        headers: {},
+        transformedBody: body,
+      };
+    }
 
     const cookie = resolveGeminiWebCookie(credentials);
     if (!cookie) {
@@ -745,7 +780,9 @@ export class GeminiWebExecutor extends BaseExecutor {
     // Resolved up front (#13381) — the pre-fix code only read `model` AFTER the
     // response was already captured, purely to stamp it on the reply. It now also
     // drives the in-browser mode-selection step below, before anything is typed.
-    const modelId = model || DEFAULT_MODEL_ID;
+    // #22415: a `-low/-medium/-high` suffix named the level, not the model, so
+    // selection and the response label use the base id.
+    const modelId = baseModelId || DEFAULT_MODEL_ID;
 
     let browser: any = null;
     let context: import("playwright").BrowserContext | null = null;
@@ -909,15 +946,23 @@ export class GeminiWebExecutor extends BaseExecutor {
         }
       }
 
-      // Extended Thinking (#13381 follow-up, 2026-09-11): same detect-and-verify,
-      // fail-closed pattern as model selection above — attempted only when requested
-      // (`reasoning_effort` above "minimal"), never assumed available.
-      if (wantsExtendedThinking) {
-        const thinkingSelection = await selectGeminiExtendedThinking(page);
+      // Thinking level (#22415): same detect-and-verify, fail-closed pattern as
+      // model selection above — attempted only when a level was explicitly
+      // requested (any carrier, or the model-id suffix), never assumed
+      // available, and left untouched when no level was requested. The legacy
+      // single Extended Thinking toggle (#13381) is retired: it answered every
+      // effort above "minimal" with one binary switch, so Low and High were
+      // indistinguishable from the caller's side.
+      if (thinkingLevel) {
+        const thinkingSelection = await selectGeminiThinkingLevel(page, thinkingLevel);
+        if (!thinkingSelection.confirmed && thinkingSelection.reason === "signed_out") {
+          return signedOutResult();
+        }
         if (!thinkingSelection.confirmed) {
+          const levelLabel = `thinking level "${thinkingLevel}"`;
           log?.warn?.(
             "GEMINI-WEB",
-            `Rejected request: could not confirm Extended Thinking is available ` +
+            `Rejected request: could not confirm ${levelLabel} is available ` +
               `(${thinkingSelection.reason})`
           );
           return {
@@ -925,7 +970,7 @@ export class GeminiWebExecutor extends BaseExecutor {
               JSON.stringify(
                 buildErrorBody(
                   400,
-                  describeModeSelectionFailure("Extended Thinking", thinkingSelection.reason),
+                  describeModeSelectionFailure(levelLabel, thinkingSelection.reason),
                   null,
                   { type: "invalid_request_error", code: GEMINI_WEB_UNSUPPORTED_CONTROL_CODE }
                 )
@@ -937,6 +982,29 @@ export class GeminiWebExecutor extends BaseExecutor {
             transformedBody: body,
           };
         }
+      } else if (wantsExtendedThinking) {
+        // Effort above "minimal" that no carrier resolved to a level can only
+        // be an unrecognized spelling: fail closed instead of silently
+        // running the site default under a thinking label.
+        log?.warn?.("GEMINI-WEB", "Rejected request: unrecognized reasoning effort");
+        return {
+          response: new Response(
+            JSON.stringify(
+              buildErrorBody(
+                400,
+                "Model provider \"gemini-web\" could not honor the requested reasoning effort: " +
+                  'use "low", "medium" or "high", "none"/"minimal" for the least thinking, or omit ' +
+                  "the effort to keep the site default.",
+                null,
+                { type: "invalid_request_error", code: GEMINI_WEB_UNSUPPORTED_CONTROL_CODE }
+              )
+            ),
+            { status: 400, headers: { "Content-Type": "application/json" } }
+          ),
+          url: GEMINI_URL,
+          headers: {},
+          transformedBody: body,
+        };
       }
 
       if (attachments.length > 0) {

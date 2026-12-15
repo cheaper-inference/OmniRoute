@@ -519,9 +519,17 @@ export function applyThinkingBudget(
 
   // Early exit: strip ALL reasoning/thinking params for models that don't support them.
   // Provider-specific Cloud Code restrictions should be handled at the executor boundary.
+  // Exception (#22415): gemini-web/gweb resolve supportsReasoning=false (no native
+  // reasoning output), but the executor now selects and verifies the requested
+  // Low/Medium/High thinking level in the web UI — stripping here dropped the
+  // level before the adapter ever saw it for prefixed ids (`gweb/<model>`).
   const bodyRecord = body as JsonRecord;
   const modelStr = typeof bodyRecord.model === "string" ? bodyRecord.model : "";
-  if (modelStr && !supportsReasoning(modelStr)) {
+  if (
+    modelStr &&
+    !supportsReasoning(modelStr) &&
+    !/^(?:gemini-web|gweb)\//i.test(modelStr.trim())
+  ) {
     return stripThinkingConfig(body);
   }
 
