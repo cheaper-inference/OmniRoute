@@ -76,9 +76,15 @@ export function normalizeBooleanColumn(value: unknown, fallback: boolean): boole
 // Per-connection rate limit overrides shape. Scalar fields keep their legacy
 // semantics; `modelConcurrency` adds opt-in per-model concurrency ceilings
 // that compose with (not replace) the connection-wide `maxConcurrent` cap.
+export type RpdResetMode = "rolling" | "fixed";
+
+export const RPD_RESET_TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
+
 export interface ConnectionRateLimitOverrides {
   rpm?: number;
   rpd?: number;
+  rpdResetMode?: RpdResetMode;
+  rpdResetTime?: string;
   tpm?: number;
   tpd?: number;
   minTime?: number;
@@ -131,6 +137,22 @@ export function sanitizeRateLimitOverrides(value: unknown): SanitizeOverridesRes
       const nested = sanitizeModelConcurrency(v);
       rejected.push(...nested.rejected);
       if (nested.sanitized) map.modelConcurrency = nested.sanitized;
+      continue;
+    }
+    if (key === "rpdResetMode") {
+      if (v === "rolling" || v === "fixed") {
+        map.rpdResetMode = v;
+      } else {
+        rejected.push(key);
+      }
+      continue;
+    }
+    if (key === "rpdResetTime") {
+      if (typeof v === "string" && RPD_RESET_TIME_REGEX.test(v.trim())) {
+        map.rpdResetTime = v.trim();
+      } else {
+        rejected.push(key);
+      }
       continue;
     }
     if (!allowedKeys.has(key)) {
