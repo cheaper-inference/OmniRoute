@@ -33,8 +33,8 @@ ARG NODE_DIST_URL=
 # that already have a fix published in trixie. CVEs without an upstream fix yet
 # (local-only TOCTOU, etc.) remain until the distro patches them and the image
 # is rebuilt; none are reachable from the proxy's request surface at runtime.
-RUN --mount=type=cache,id=s/92ca8a61-c1ba-421f-a389-d48ac7258c2d-apt-cache,target=/var/cache/apt,sharing=locked \
-  --mount=type=cache,id=s/92ca8a61-c1ba-421f-a389-d48ac7258c2d-apt-lists,target=/var/lib/apt/lists,sharing=locked \
+RUN --mount=type=cache,id=s/ad84b9e9-3036-41cd-91fd-22112bd22f0e-apt-cache,target=/var/cache/apt,sharing=locked \
+  --mount=type=cache,id=s/ad84b9e9-3036-41cd-91fd-22112bd22f0e-apt-lists,target=/var/lib/apt/lists,sharing=locked \
   sed -i -E "s|https?://deb.debian.org|${APT_MIRROR}|g" /etc/apt/sources.list.d/debian.sources \
   && if [ -n "${NPM_REGISTRY}" ]; then npm config set registry "${NPM_REGISTRY}"; fi \
   && apt-get update \
@@ -98,8 +98,8 @@ ENV NEXT_TELEMETRY_DISABLED=1
 
 # Build tools for native module compilation
 # apt-get update needed here because base's rm -rf clears the shared cache
-RUN --mount=type=cache,id=s/92ca8a61-c1ba-421f-a389-d48ac7258c2d-apt-cache,target=/var/cache/apt,sharing=locked \
-  --mount=type=cache,id=s/92ca8a61-c1ba-421f-a389-d48ac7258c2d-apt-lists,target=/var/lib/apt/lists,sharing=locked \
+RUN --mount=type=cache,id=s/ad84b9e9-3036-41cd-91fd-22112bd22f0e-apt-cache,target=/var/cache/apt,sharing=locked \
+  --mount=type=cache,id=s/ad84b9e9-3036-41cd-91fd-22112bd22f0e-apt-lists,target=/var/lib/apt/lists,sharing=locked \
   apt-get update \
   && apt-get install -y --no-install-recommends python3 make g++ \
   && rm -rf /var/lib/apt/lists/*
@@ -136,7 +136,7 @@ RUN test -f package-lock.json \
 # node-gyp comes from npm's own bundled copy (deterministic, already in the image)
 # instead of `npx --yes`, which would install an arbitrary registry version
 # on-demand and run its lifecycle scripts (Sonar docker:S6505).
-RUN --mount=type=cache,id=s/92ca8a61-c1ba-421f-a389-d48ac7258c2d-npm-cache,target=/root/.npm \
+RUN --mount=type=cache,id=s/ad84b9e9-3036-41cd-91fd-22112bd22f0e-npm-cache,target=/root/.npm \
   npm ci --include=optional --no-audit --no-fund --legacy-peer-deps --ignore-scripts \
   && (cd node_modules/better-sqlite3 \
       && if [ -n "${NODE_DIST_URL}" ]; then export NODEJS_ORG_MIRROR="${NODE_DIST_URL}"; fi \
@@ -252,10 +252,10 @@ ARG OMNIROUTE_WEBPACK_BUILD_CACHE=""
 ENV OMNIROUTE_WEBPACK_BUILD_CACHE=$OMNIROUTE_WEBPACK_BUILD_CACHE
 
 COPY . ./
-RUN --network=none node scripts/ci/verify-ci-install.mjs
+RUN node scripts/ci/verify-ci-install.mjs
 # The cache mount keeps .build/next/cache across builds on the same BuildKit host.
 # It holds only the SWC cache unless OMNIROUTE_WEBPACK_BUILD_CACHE=1.
-RUN --mount=type=cache,id=s/92ca8a61-c1ba-421f-a389-d48ac7258c2d-next-cache,target=/app/.build/next/cache \
+RUN --mount=type=cache,id=s/ad84b9e9-3036-41cd-91fd-22112bd22f0e-next-cache,target=/app/.build/next/cache \
   mkdir -p /app/data \
   && npm run build \
   && node --input-type=module -e "import { createRequire } from 'node:module'; import { pathToFileURL } from 'node:url'; const standaloneRoot = '/app/.build/next/standalone/node_modules/'; const require = createRequire('/app/.build/next/standalone/package.json'); for (const pkg of ['@atjsh/llmlingua-2', '@huggingface/transformers', 'js-tiktoken']) { const resolved = require.resolve(pkg); if (!resolved.startsWith(standaloneRoot)) throw new Error(pkg + ' resolved outside standalone: ' + resolved); await import(pathToFileURL(resolved).href); } const onnxRuntime = require.resolve('onnxruntime-node'); if (!onnxRuntime.startsWith(standaloneRoot)) throw new Error('onnxruntime-node resolved outside standalone: ' + onnxRuntime); await import(pathToFileURL(onnxRuntime).href);"
@@ -495,19 +495,19 @@ RUN apk add --no-cache git openssh-client \
 # `spawn qodercli ENOENT`. Same pinning rationale as the tools above.
 # Install the platform optionals with lifecycle scripts disabled. Claude needs
 # its launcher materialized and OpenClaw finalizes its packaged dist offline.
-RUN --mount=type=cache,id=s/92ca8a61-c1ba-421f-a389-d48ac7258c2d-npm-cache,target=/root/.npm \
+RUN --mount=type=cache,id=s/ad84b9e9-3036-41cd-91fd-22112bd22f0e-npm-cache,target=/root/.npm \
   npm install -g --ignore-scripts --include=optional --no-audit --no-fund @openai/codex@0.165.0 \
   && npm install -g --ignore-scripts --include=optional --no-audit --no-fund @anthropic-ai/claude-code@2.1.260 \
   && npm install -g --ignore-scripts --include=optional --no-audit --no-fund droid@0.212.0 \
   && npm install -g --ignore-scripts --include=optional --no-audit --no-fund openclaw@2026.9.1 \
   && npm install -g --ignore-scripts --include=optional --no-audit --no-fund @qoder-ai/qodercli@1.1.63
 
-RUN --network=none node "$(npm root --global)/@anthropic-ai/claude-code/install.cjs"
-RUN --network=none node "$(npm root --global)/openclaw/scripts/postinstall-bundled-plugins.mjs"
+RUN node "$(npm root --global)/@anthropic-ai/claude-code/install.cjs"
+RUN node "$(npm root --global)/openclaw/scripts/postinstall-bundled-plugins.mjs"
 
 USER node
 
-RUN --network=none codex --version \
+RUN codex --version \
   && claude --version \
   && droid --version \
   && openclaw --version \
