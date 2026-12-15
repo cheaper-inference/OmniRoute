@@ -1,0 +1,1 @@
+- **fix(search):** `GET /api/v1/search/analytics` returns instance-wide totals (all keys, all providers), so it now needs a dashboard session or a key with the `manage` scope; an ordinary inference key gets 403
