@@ -1,6 +1,6 @@
 import { createCatalogConnectionExclusionFilter } from "@/lib/providerModels/copilotCatalogRejections";
 import { PROVIDER_MODELS, PROVIDER_ID_TO_ALIAS } from "@/shared/constants/models";
-import { NOAUTH_PROVIDERS } from "@/shared/constants/providers";
+import { isOpenAICompatibleProvider, NOAUTH_PROVIDERS } from "@/shared/constants/providers";
 import { getUnavailableLocalCliProviderKeys } from "@/shared/services/localCliAvailability";
 import { getCombos } from "@/lib/db/combos";
 import { createHiddenModelLookup } from "@/lib/hiddenModelLookup";
@@ -1612,6 +1612,7 @@ async function prepareCatalogBuild(
         // Same owned_by the alias/canonical entries below will carry — computed once
         // so the effort_tiers exclusion (codex/glm/kimi) and the entries agree.
         const syncedOwnedBy = resolvePublicOwnerId(providerId, canonicalProviderId);
+        const capabilityOwner = isOpenAICompatibleProvider(providerId) ? providerId : syncedOwnedBy;
         const syncedFields = {
           ...(sm.visibility ? { visibility: sm.visibility } : {}),
           ...(typeof sm.supportedInApi === "boolean"
@@ -1630,8 +1631,8 @@ async function prepareCatalogBuild(
           // #4264/#7694: vision + reasoning-effort-tier flags captured at sync time,
           // merged into a single capabilities object (see ./syncedCapabilities.ts).
           // ownedBy gates effort_tiers off for codex/glm/kimi (own suffix mechanism).
-          ...(buildSyncedCapabilities(sm, syncedOwnedBy)
-            ? { capabilities: buildSyncedCapabilities(sm, syncedOwnedBy) }
+          ...(buildSyncedCapabilities(sm, capabilityOwner)
+            ? { capabilities: buildSyncedCapabilities(sm, capabilityOwner) }
             : {}),
         };
 
@@ -1645,7 +1646,7 @@ async function prepareCatalogBuild(
           const mergedCapabilities = mergeSyncedCapabilities(
             existingAliasModel.capabilities,
             sm,
-            syncedOwnedBy
+            capabilityOwner
           );
           Object.assign(existingAliasModel, syncedFields);
           if (mergedCapabilities) existingAliasModel.capabilities = mergedCapabilities;
