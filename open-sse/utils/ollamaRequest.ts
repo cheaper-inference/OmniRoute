@@ -12,24 +12,27 @@ const optionSchemas = {
   presence_penalty: z.number(),
 };
 
+function applyOllamaOptions(translated: Record<string, unknown>, options: unknown): void {
+  const parsedOptions = objectSchema.safeParse(options);
+  if (!parsedOptions.success) return;
+
+  for (const [name, schema] of Object.entries(optionSchemas)) {
+    const field = name === "num_predict" ? "max_tokens" : name;
+    if (
+      Object.hasOwn(translated, field) ||
+      (field === "max_tokens" && Object.hasOwn(translated, "max_completion_tokens"))
+    ) {
+      continue;
+    }
+
+    const option = schema.safeParse(parsedOptions.data[name]);
+    if (option.success) translated[field] = option.data;
+  }
+}
+
 export function translateOllamaChatRequest(body: Record<string, unknown>): Record<string, unknown> {
   const { options, format, keep_alive: _keepAlive, ...translated } = body;
-  const parsedOptions = objectSchema.safeParse(options);
-
-  if (parsedOptions.success) {
-    for (const [name, schema] of Object.entries(optionSchemas)) {
-      const field = name === "num_predict" ? "max_tokens" : name;
-      if (
-        Object.hasOwn(translated, field) ||
-        (field === "max_tokens" && Object.hasOwn(translated, "max_completion_tokens"))
-      ) {
-        continue;
-      }
-
-      const option = schema.safeParse(parsedOptions.data[name]);
-      if (option.success) translated[field] = option.data;
-    }
-  }
+  applyOllamaOptions(translated, options);
 
   const parsedFormat = formatSchema.safeParse(format);
   if (parsedFormat.success && !Object.hasOwn(translated, "response_format")) {
