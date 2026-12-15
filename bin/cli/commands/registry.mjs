@@ -162,7 +162,11 @@ export function registerCommands(program, { operatorAgyEnv } = {}) {
   registerFccClaude(program);
   registerRun(program);
   registerSetupCodex(program);
-  registerSetupClaude(program);
+  // Only the local command registry may start the installed client. Catalog sync also runs on the server.
+  registerSetupClaude(program, async () => {
+    const { verifyInstalledClient } = await import("../claude-media/probe.ts");
+    return verifyInstalledClient();
+  });
   registerSetupOpencode(program);
   registerSetupCline(program);
   registerSetupKilo(program);

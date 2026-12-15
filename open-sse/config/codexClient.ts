@@ -198,6 +198,15 @@ export function clearCodexClientVersionCache(): void {
 }
 
 export function getCodexClientVersion(): string {
+  return currentCodexClientVersion(true);
+}
+
+/** Read the version used by the HTTP connector without starting a registry lookup. */
+export function peekCodexClientVersion(): string {
+  return currentCodexClientVersion(false);
+}
+
+function currentCodexClientVersion(allowRefresh: boolean): string {
   const override =
     getCliVersionOverride("codex") ||
     getSafeEnvValue(CODEX_VERSION_OVERRIDE_ENV, SAFE_HEADER_TOKEN_PATTERN);
@@ -210,6 +219,7 @@ export function getCodexClientVersion(): string {
     return cachedCodexVersion;
   }
   if (
+    allowRefresh &&
     canStartBackgroundRefresh() &&
     !process.env.NODE_TEST_CONTEXT &&
     !versionCache &&

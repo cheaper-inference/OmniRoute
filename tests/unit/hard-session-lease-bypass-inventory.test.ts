@@ -128,6 +128,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // Fal inference uses the scoped quota-preflight resolver; existing-job reads
     // cannot dispatch. Ownership, connection limits and later-message budgets are route-tested.
     "src/lib/fal/runtime.ts": 1,
+    // Native media rejects managed keys at preparation and Messages admission.
+    // Quota preflight is pinned to the single permitted OAuth connection (class B).
+    "src/lib/nativeMedia/codex.ts": 1,
     "src/lib/images/adobeFireflyEdit.ts": 1,
     // PR #11390: second site is the generic derived-provider listing fallback —
     // read-only key presence probe used to decide whether a configured chat

@@ -1,3 +1,5 @@
+import { readMediaTurn } from "@/lib/nativeMedia/intent";
+import { mediaErrorResponse } from "@/lib/nativeMedia/errors";
 import { CORS_HEADERS } from "@/shared/utils/cors";
 import { v1CountTokensSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
@@ -50,6 +52,26 @@ export async function POST(request) {
   const tokenizerContext: TokenizerContext = {
     model: typeof body.model === "string" ? body.model : undefined,
   };
+  try {
+    const media = readMediaTurn(body);
+    if (!media?.intent) return countProviderTokens(request, media?.body ?? body, tokenizerContext);
+    return Response.json(
+      {
+        input_tokens: estimateInputTokens(media.body, tokenizerContext),
+        source: "local",
+        media_usage: "excluded",
+      },
+      { headers: CORS_HEADERS }
+    );
+  } catch (error) {
+    return mediaErrorResponse(error);
+  }
+}
+async function countProviderTokens(
+  request: Request,
+  body: Record<string, unknown>,
+  tokenizerContext: TokenizerContext
+) {
   const estimated = buildEstimatedCountResponse(body, tokenizerContext);
   const requestedModel = typeof body.model === "string" ? body.model : "";
   if (!requestedModel) {
@@ -60,8 +82,9 @@ export async function POST(request) {
     const modelInfo = await getModelInfo(requestedModel);
     // A client the agent guard would refuse on this provider gets the local estimate.
     if (
-      !modelInfo?.provider ||
-      !modelInfo?.model ||
+      !modelInfo ||
+      !modelInfo.provider ||
+      !modelInfo.model ||
       wouldRefuseAgent({ headers: request.headers, provider: modelInfo.provider, log })
     ) {
       return estimated;
@@ -82,37 +105,14 @@ export async function POST(request) {
       keyScope.allowedConnections,
       modelInfo.model
     );
-    if (!credentials || isCredentialDiagnosticSentinel(credentials)) {
-      return estimated;
-    }
-
-    const executor = await getExecutor(modelInfo.provider);
-    // The provider-side count is a real upstream call — it must honor the
-    // connection's proxy assignment exactly like chat execution does.
-    const proxyInfo = await safeResolveProxy(
-      credentials.connectionId,
-      undefined,
-      modelInfo.provider
+    if (!usableCredentials(credentials)) return estimated;
+    const counted = await countForConnection(
+      modelInfo.provider,
+      modelInfo.model,
+      body,
+      credentials
     );
-    const counted = await runWithProxyContext(proxyInfo?.proxy || null, () =>
-      executor?.countTokens?.({
-        model: modelInfo.model,
-        body,
-        credentials,
-        log,
-      })
-    );
-
-    if (
-      !counted ||
-      !Number.isFinite(counted.input_tokens) ||
-      !isInputTokenCountPlausible(counted.input_tokens, body) ||
-      // A provider count of 0 for a non-empty request is bogus (#15763).
-      (counted.input_tokens === 0 && estimateInputTokens(body, tokenizerContext) > 0)
-    ) {
-      return estimated;
-    }
-
+    if (!usableCount(counted, body, tokenizerContext)) return estimated;
     return new Response(
       JSON.stringify({
         input_tokens: counted.input_tokens,
@@ -219,6 +219,11 @@ function estimateInputTokens(body, tokenizerContext: TokenizerContext = {}): num
     }
   }
 
+  return inputTokens + countSystemTokens(body, tokenizerContext);
+}
+
+function countSystemTokens(body: Record<string, unknown>, tokenizerContext: TokenizerContext) {
+  let inputTokens = 0;
   if (typeof body?.system === "string") {
     inputTokens += countTextTokens(body.system, tokenizerContext);
   } else if (Array.isArray(body?.system)) {
@@ -242,5 +247,49 @@ function buildEstimatedCountResponse(body, tokenizerContext: TokenizerContext = 
     {
       headers: { "Content-Type": "application/json", ...CORS_HEADERS },
     }
+  );
+}
+
+function usableCount<T extends { input_tokens: number }>(
+  counted: T | null | undefined,
+  body: Record<string, unknown>,
+  tokenizerContext: TokenizerContext
+): counted is T {
+  if (!counted || !Number.isFinite(counted.input_tokens)) return false;
+  if (!isInputTokenCountPlausible(counted.input_tokens, body)) return false;
+  return counted.input_tokens !== 0 || estimateInputTokens(body, tokenizerContext) === 0;
+}
+
+async function countForConnection(
+  provider: string,
+  model: string,
+  body: Record<string, unknown>,
+  credentials: import("@omniroute/open-sse/executors/base.ts").ProviderCredentials
+) {
+  const executor = await getExecutor(provider);
+  // The provider-side count is a real upstream call — it must honor the
+  // connection's proxy assignment exactly like chat execution does.
+  const proxyInfo = await safeResolveProxy(credentials.connectionId, undefined, provider);
+  return runWithProxyContext(proxyInfo?.proxy || null, () =>
+    executor?.countTokens?.({
+      model: model,
+      body,
+      credentials,
+      log,
+    })
+  );
+}
+
+function usableCredentials(
+  value: unknown
+): value is import("@omniroute/open-sse/executors/base.ts").ProviderCredentials & {
+  connectionId: string;
+} {
+  return Boolean(
+    value &&
+    typeof value === "object" &&
+    "connectionId" in value &&
+    typeof value.connectionId === "string" &&
+    !isCredentialDiagnosticSentinel(value)
   );
 }

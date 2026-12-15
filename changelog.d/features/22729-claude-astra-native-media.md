@@ -1,0 +1,1 @@
+- **feat(sse):** The opt-in /omni-media command sends original MP3 audio through Codex Responses and supports MP4 with a registered provider upload. Missing files stop the full turn. ([#22729](https://github.com/cheaper-inference/OmniRoute/pull/22729) — thanks @KiaroSama)

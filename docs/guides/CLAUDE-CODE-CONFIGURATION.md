@@ -280,6 +280,175 @@ omniroute setup-claude --dry-run
 omniroute launch --profile kimi-k27
 ```
 
+### Original audio and video with /omni-media
+
+**Live Codex OAuth media delivery is unverified and stays disabled.** You can install
+the profile and check how Claude Code sends a command to a local test server. Ordinary
+chat stays available, including questions about the command and its markers.
+
+OmniRoute requires current evidence for every operation in a selection. A catalog entry,
+a registered upload path or a successful text response cannot establish media support.
+The server refuses the entire selection if an operation is unsupported or unverified.
+The helper treats the older `available` result as unverified.
+
+Use a trusted machine with Node.js, the OmniRoute CLI and the native Claude Code executable
+on PATH. Claude Code 2.1.295 or later is required. Enablement also runs the installed client
+with a synthetic MP3 and disposable profile against a loopback server. It checks command
+expansion, byte equality, the session and prompt IDs, and the main request class before
+changing your profile. The probe uses no account or real media.
+
+Use an existing profile and its exact gateway. Use HTTPS for remote OmniRoute servers. HTTP
+is accepted only on loopback. The existing OmniRoute API key must allow Files and Messages
+and the chosen model and connection. Launch with the same authenticated OmniRoute context.
+If your local catalog contains this ID, you can use PowerShell 7 on Windows or Linux.
+
+```powershell
+# If you need a new profile, preview the name and file first.
+omniroute setup-claude --only cx/gpt-6.2-astra --dry-run
+omniroute setup-claude --only cx/gpt-6.2-astra
+
+# Use the name printed by setup-claude for your model.
+$profileName = 'cx-gpt-6-2-astra'
+omniroute setup-claude --media enable --profile $profileName
+omniroute setup-claude --media status --profile $profileName
+omniroute launch --profile $profileName
+```
+
+In Claude Code, type the command yourself. Drag a file into the argument area if your
+terminal inserts a path. Use quotes for spaces. Put a standalone `--` outside the quotes
+before the question. The question can span lines.
+
+```text
+/omni-media "G:\Media\meeting audio.mp3" -- Which sound follows the second speaker?
+/omni-media "G:\Media\demo.mp4" -- When does the light turn green? What do you hear?
+/omni-media "G:\Media\demo.mp4" "G:\Media\reference.mp3" -- Compare the sounds.
+Give timestamps.
+/omni-media "./meeting audio.mp3" -- What happens after the music stops?
+```
+
+Only this manual command selects files. A path in ordinary chat does not trigger an upload.
+Claude Code can retain typed paths in local history and includes them in its gateway request.
+Use only a trusted gateway. OmniRoute removes the command and file paths before provider
+delivery. Do not include private paths in the question itself. Remote URLs, UNC paths,
+device names, symbolic links, empty files and invalid containers are rejected. Do not use
+skill shell directives or Claude substitution variables in the command.
+
+For a profile with multiple eligible accounts, select the connection using
+`x-omniroute-connection` in `ANTHROPIC_CUSTOM_HEADERS` before launching. The helper
+passes that pin to each staging request. Messages must use the same pin. An ambiguous
+selection stops before the helper opens any original.
+
+The helper first checks file metadata and asks the gateway about the whole ordered
+selection. Only a verified preflight lets it open, inspect, hash and stream originals
+in order. You can select two files up to 128 MiB each and 192 MiB total. Encoded inline
+audio is limited to 8 MiB. A route can lower these limits and impose a duration limit.
+The hook reports the effective limits.
+The local operation has 105 seconds and the hook has 120 seconds. An error blocks the turn.
+For an unavailable selection, correct the connection, then select the files again.
+If preflight refuses a required operation, check the selected model and connection.
+A provider can still reject the original after a successful preflight. No text-only retry
+or alternate route is used.
+
+#### What the selected connection can send
+
+The Codex HTTP Responses route uses the exact selected model. Astra 6.3 needs fresh live
+discovery for that account, a compatible connector and an eligible plan. Astra 6.2 and
+6.3 require independent media evidence.
+
+| Selection                    | Required evidence                                                                                |
+| ---------------------------- | ------------------------------------------------------------------------------------------------ |
+| MP3                          | A verified audio file reference or verified inline audio. A verified reference takes precedence. |
+| MP4 with all original tracks | Original upload and hosted `video_read` with server execution                                    |
+| MP3 and MP4                  | Both individual paths plus a separate mixed result for the chosen audio mode and order           |
+
+The server binds each result to the caller, account revision, workspace, route, transport,
+exact model and policy. It rechecks them at preparation, each upload, commit, dispatch
+and tool continuation. A change requires a new selection. The command cannot start a
+diagnostic or grant itself permission.
+
+Only if the provider documents a compatible Files operation for this exact Codex OAuth
+account, a server operator can register it in `OMNIROUTE_CODEX_MEDIA_FILES`. Its value
+is a single JSON object with the following fields.
+
+| Field                     | Required value                                                                                                                       |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `connectionId`            | Exact OmniRoute connection ID                                                                                                        |
+| `workspace`               | Exact workspace ID reported by the selected connection                                                                               |
+| `model`                   | Exact upstream model ID without a provider prefix                                                                                    |
+| `path`                    | Documented absolute path under the existing Codex API namespace ending in `/files`. No host, query string, credentials or redirects. |
+| `types`                   | Array of authorized types chosen from `audio/mpeg` and `video/mp4`                                                                   |
+| `deletePath` (optional)   | Separately documented DELETE path under the Codex namespace ending in `/files/{id}`                                                  |
+| `absentStatus` (optional) | Set to `404` only if the documented `deletePath` contract guarantees that this status means the file is already absent.              |
+
+The multipart contract uses `purpose=user_data` and `file` and returns an upstream ID.
+Leave the setting empty without provider documentation. Registration alone never enables
+delivery. Remove the setting and restart to withdraw it. With no deletion contract,
+the provider may retain uploaded files under its own policy. OmniRoute never guesses
+a deletion URL or removes a file it did not create.
+
+Route all requests for a turn to the same server process. A preflight lasts at most
+two minutes. Idle staging expires after five minutes, active dispatch after ten minutes
+and a tool continuation after thirty minutes. The continuation needs the matching tool
+IDs, prompt, session, owner and connection. A restart discards local selections and
+proofs. For a registered deletion contract, the server needs `STORAGE_ENCRYPTION_KEY`
+to protect pending cleanup receipts.
+
+An authorized media dispatch can retry up to eight abandoned receipts within five
+seconds. It rechecks the caller, account, workspace, model, route, revision and
+deletion contract before each DELETE. Preflight and staging never trigger recovery.
+Files in use by a running process stay untouched, including during tool continuations.
+
+OmniRoute clears a receipt only on a 204 response, a 200 response with the matching
+file ID and `deleted: true`, or a documented `absentStatus`. Other responses leave
+the receipt pending. With the live adapter unverified, no real media dispatch can
+trigger recovery.
+
+#### Check the result
+
+The automatic client check only tests loopback delivery. For a documented provider
+adapter, the server-side `MediaGateway.diagnose` helper requires separate approval
+of a built-in synthetic fixture and the exact operation. It accepts no paths or
+user files. A run has a 30-second signal and sends at most one inference. Positive
+results expire after 30 minutes. No live Codex adapter currently declares a verified
+diagnostic contract.
+
+On 2026-12-13, Claude Code 2.1.346 on Linux sent the original MP3, MP4 with soundtrack
+and mixed inputs to a loopback gateway on `cx/gpt-6.2-astra`. Separate tests on
+`gpt-6.2-astra` and `gpt-6.3-astra` compared the lengths, SHA-256 and bytes of synthetic
+files at a mock HTTP provider. An explicit hosted read failure stops the turn even when
+text completes. Without a reader signal the read remains unknown. These tests establish
+neither live provider acceptance nor what a model heard or saw.
+The [public API media guide](https://developers.openai.com/api/docs/guides/tools-video-understanding)
+and [Sign in with ChatGPT preview limits](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations)
+describe different contracts. Check the terms of your actual OAuth route.
+
+#### Remove the client and roll back
+
+Close the profile before removing its hook. Remove it before uninstalling or moving the
+OmniRoute CLI. In PowerShell 7, run these commands with the same profile name.
+
+```powershell
+omniroute setup-claude --media remove --profile $profileName
+omniroute setup-claude --media status --profile $profileName
+```
+
+Only the selected profile gets the skill, synchronous hook and
+`CLAUDE_CODE_GATEWAY_HINT_HEADERS=1`. Catalog refresh skips it while enabled.
+Removal restores the prior hint setting and preserves unrelated hooks and model mappings.
+The setup command refuses to overwrite a conflicting command or remove modified files.
+If you changed them, review the profile locally before restoring the installed content and
+running removal again. Restart Claude Code after changing the profile.
+
+To repeat the isolated client checks from a source checkout, run
+`node --import tsx/esm --test tests/unit/cli/claude-media.test.ts`. With Claude Code on PATH,
+run `node --import tsx/esm tests/unit/cli/claude-media-profile-smoke.ts` for the installed
+profile, all three input modes, path-only mention and hook failure cases. The smoke test
+stops at the mock gateway. No paid model runs.
+
+To repeat the server tests, run
+`node --import tsx/esm --test --test-concurrency=1 tests/unit/native-media-*.test.ts`.
+The tests generate their own fixtures and use a mock provider.
+
 ---
 
 ## Model tiers (optional)

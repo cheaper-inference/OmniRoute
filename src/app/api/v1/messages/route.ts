@@ -1,3 +1,5 @@
+import { mediaIntents, readMediaTurn, requireMain } from "@/lib/nativeMedia/intent";
+import { mediaErrorResponse } from "@/lib/nativeMedia/errors";
 import { handleChat } from "@/sse/handlers/chat";
 import { generateRequestId } from "@/shared/utils/requestId";
 import { resolveIncomingCorrelationId } from "@/shared/utils/correlationPreserve.ts";
@@ -145,6 +147,32 @@ function applyBifrostHeaders(
   return res;
 }
 
+async function readMessagesBody(request: Request, preParsedBody: Record<string, unknown> | null) {
+  let body = preParsedBody;
+  if (body == null) {
+    try {
+      body = await request
+        .clone()
+        .json()
+        .catch(() => null);
+    } catch {
+      // body unavailable / non-JSON — handleChat will return its normal validation error
+    }
+  }
+  // Strip historical commands too, before any Bifrost dispatch or request snapshot.
+  try {
+    const media = body ? readMediaTurn(body) : null;
+    if (media) body = media.body;
+    if (media?.intent) {
+      requireMain(request);
+      mediaIntents.set(request, media.intent);
+    }
+  } catch (error) {
+    return { rejection: mediaErrorResponse(error) };
+  }
+  return { body, model: typeof body?.model === "string" ? body.model : undefined };
+}
+
 /**
  * POST /v1/messages - Claude format (auto convert via handleChat)
  *
@@ -172,23 +200,15 @@ async function postHandler(request: any, context: any, preParsedBody: any = null
   // /v1/responses (#2544). Anthropic clients ignore SSE comments for their watchdog, so
   // emit a real `event: ping` (ANTHROPIC_PING_FRAME). Non-streaming callers keep the
   // verbatim path.
-  let body = preParsedBody;
-  if (body == null) {
-    try {
-      body = await request
-        .clone()
-        .json()
-        .catch(() => null);
-    } catch {
-      // body unavailable / non-JSON — handleChat will return its normal validation error
-    }
-  }
+  const prepared = await readMessagesBody(request, preParsedBody);
+  if (prepared.rejection) return prepared.rejection;
+  const body = prepared.body;
   const accept = String(request.headers?.get?.("accept") || "");
   const wantsStreaming = resolveStreamFlag(body?.stream, accept, "claude");
 
   // Bifrost sidecar fast-path (falls back to the native pipeline below on 5xx / error).
   const relayBackend = resolveRelayRoutingBackend();
-  const bifrostConfig = getBifrostRoutingConfig();
+  const bifrostConfig = mediaIntents.has(request) ? null : getBifrostRoutingConfig();
   const fastPathResult = await tryBifrostFastPath(request, body, bifrostConfig, relayBackend);
   if (fastPathResult.response) {
     return fastPathResult.response;
@@ -205,7 +225,7 @@ async function postHandler(request: any, context: any, preParsedBody: any = null
     return applyHeaders(
       await withEarlyStreamKeepalive(handleChat(request, null, body, correlationId, streamSignal), {
         signal: streamSignal,
-        thresholdMs: resolveKeepaliveThreshold(body?.model),
+        thresholdMs: resolveKeepaliveThreshold(prepared.model),
         keepaliveFrame: ANTHROPIC_PING_FRAME,
         correlationId,
         extraHeaders: { "X-Correlation-Id": correlationId },

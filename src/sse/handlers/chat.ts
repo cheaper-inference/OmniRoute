@@ -1,3 +1,7 @@
+import { mediaIntents } from "@/lib/nativeMedia/intent";
+import { mediaErrorResponse } from "@/lib/nativeMedia/errors";
+import { mediaGateway } from "@/lib/nativeMedia/codex";
+import { MediaError } from "@omniroute/open-sse/handlers/chatCore/nativeMediaContract.ts";
 import { getComboPreflightModelInfo } from "./chat/comboPreflightModelInfo.ts";
 import { requiresQoderHttpTransport } from "@omniroute/open-sse/services/qoderCapabilities";
 import { randomUUID } from "crypto";
@@ -421,7 +425,12 @@ async function handleChatImplementation(...args: Parameters<typeof handleAdmitte
   const peerRejection = rejectPeerRequest(request?.headers, log.warn, errorResponse);
   if (peerRejection) return peerRejection;
 
-  return runWithConnectionSlot(signal, () => handleAdmittedChat(...args), log);
+  try {
+    return await runWithConnectionSlot(signal, () => handleAdmittedChat(...args), log);
+  } finally {
+    const intent = mediaIntents.get(request);
+    if (intent?.cancelIfIdle) await intent.cancelIfIdle();
+  }
 }
 
 async function handleAdmittedChat(
@@ -453,6 +462,7 @@ async function handleAdmittedChat(
     });
   }
 
+  const mediaIntent = mediaIntents.get(request);
   if ((body = rejectPayload(body, request, reqId)) instanceof Response) return body;
   // Only the server's policy resolver may attach execution directives or route traces.
   // Discard lookalike JSON fields supplied by callers before evaluating any rule.
@@ -476,7 +486,7 @@ async function handleAdmittedChat(
     return logHandlerRejection(errorResponse(HTTP_STATUS.BAD_REQUEST, "messages: Expected array"), {
       path: new URL(request.url).pathname,
       model: typeof body?.model === "string" && body.model ? body.model : "-",
-      requestBody: body ?? null,
+      requestBody: mediaIntent ? null : (body ?? null),
       apiKeyId: null,
       apiKeyName: null,
       correlationId: reqId,
@@ -489,7 +499,7 @@ async function handleAdmittedChat(
       {
         path: new URL(request.url).pathname,
         model: typeof body?.model === "string" && body.model ? body.model : "-",
-        requestBody: body ?? null,
+        requestBody: mediaIntent ? null : (body ?? null),
         apiKeyId: null,
         apiKeyName: null,
         correlationId: reqId,
@@ -509,7 +519,7 @@ async function handleAdmittedChat(
       {
         path: new URL(request.url).pathname,
         model: typeof body?.model === "string" && body.model ? body.model : "-",
-        requestBody: body ?? null,
+        requestBody: mediaIntent ? null : (body ?? null),
         apiKeyId: null,
         apiKeyName: null,
         correlationId: reqId,
@@ -523,7 +533,7 @@ async function handleAdmittedChat(
       {
         path: new URL(request.url).pathname,
         model: typeof body?.model === "string" && body.model ? body.model : "-",
-        requestBody: body ?? null,
+        requestBody: mediaIntent ? null : (body ?? null),
         apiKeyId: null,
         apiKeyName: null,
         correlationId: reqId,
@@ -552,7 +562,7 @@ async function handleAdmittedChat(
       {
         path: new URL(request.url).pathname,
         model: "-",
-        requestBody: body ?? null,
+        requestBody: mediaIntent ? null : (body ?? null),
         apiKeyId: null,
         apiKeyName: null,
         correlationId: reqId,
@@ -603,7 +613,9 @@ async function handleAdmittedChat(
     }
   }
 
-  const deferredClientRawBody = chatAdmission.captureDeferredClientRawBody(body);
+  const deferredClientRawBody = chatAdmission.captureDeferredClientRawBody(
+    mediaIntent ? null : body
+  );
 
   // T01 — Accept-header streaming opt-in (#302 / #5305). A bare `Accept:
   // text/event-stream` with `stream` omitted opts a curl/httpx-style client into
@@ -696,7 +708,9 @@ async function handleAdmittedChat(
     log.debug("AUTH", "No API key provided (local mode)");
   }
 
-  const internalUsageCommandResponse = await handleInternalUsageCommand(request, body);
+  const internalUsageCommandResponse = mediaIntent
+    ? null
+    : await handleInternalUsageCommand(request, body);
   if (internalUsageCommandResponse) {
     recordTelemetry(telemetry);
     return internalUsageCommandResponse;
@@ -715,7 +729,7 @@ async function handleAdmittedChat(
     return logHandlerRejection(errorResponse(HTTP_STATUS.BAD_REQUEST, "Missing model"), {
       path: new URL(request.url).pathname,
       model: "-",
-      requestBody: body ?? null,
+      requestBody: mediaIntent ? null : (body ?? null),
       apiKeyId: null,
       apiKeyName: null,
       correlationId: reqId,
@@ -732,7 +746,7 @@ async function handleAdmittedChat(
       {
         path: new URL(request.url).pathname,
         model: modelStr,
-        requestBody: body ?? null,
+        requestBody: mediaIntent ? null : (body ?? null),
         apiKeyId: null,
         apiKeyName: null,
         correlationId: reqId,
@@ -747,7 +761,7 @@ async function handleAdmittedChat(
     return logHandlerRejection(errorResponse(HTTP_STATUS.BAD_REQUEST, endpointMismatch), {
       path: new URL(request.url).pathname,
       model: modelStr,
-      requestBody: body ?? null,
+      requestBody: mediaIntent ? null : (body ?? null),
       apiKeyId: null,
       apiKeyName: null,
       correlationId: reqId,
@@ -776,7 +790,7 @@ async function handleAdmittedChat(
     return logHandlerRejection(policy.rejection, {
       path: new URL(request.url).pathname,
       model: modelStr,
-      requestBody: body ?? null,
+      requestBody: mediaIntent ? null : (body ?? null),
       apiKeyId: policy.apiKeyInfo?.id ?? null,
       apiKeyName: policy.apiKeyInfo?.name ?? null,
       correlationId: reqId,
@@ -846,7 +860,7 @@ async function handleAdmittedChat(
       return previousResponseNotFoundRejection({
         path: new URL(request.url).pathname,
         model: modelStr,
-        requestBody: body ?? null,
+        requestBody: mediaIntent ? null : (body ?? null),
         apiKeyId: apiKeyInfo?.id ?? null,
         apiKeyName: apiKeyInfo?.name ?? null,
         correlationId: reqId,
@@ -873,7 +887,7 @@ async function handleAdmittedChat(
     void logAdmissionRejection(admissionRejection, {
       path: new URL(request.url).pathname,
       model: typeof body?.model === "string" && body.model ? body.model : "-",
-      requestBody: body ?? null,
+      requestBody: mediaIntent ? null : (body ?? null),
       apiKeyId: apiKeyInfo?.id ?? null,
       apiKeyName: apiKeyInfo?.name ?? null,
       correlationId: reqId,
@@ -895,6 +909,24 @@ async function handleAdmittedChat(
     ).input;
   }
 
+  let mediaLease: Awaited<ReturnType<typeof mediaGateway.claim>> | undefined;
+  if (mediaIntent) {
+    if (
+      !apiKeyInfo?.id ||
+      managedLease ||
+      (apiKeyInfo.allowedEndpoints?.length && !apiKeyInfo.allowedEndpoints.includes("files"))
+    ) {
+      return mediaErrorResponse(
+        new MediaError("unsupported", "Use a key with Files and Messages access.", 403)
+      );
+    }
+    try {
+      mediaLease = await mediaGateway.claim(apiKeyInfo.id, request, modelStr, mediaIntent);
+      mediaIntent.cancelIfIdle = mediaLease.cancelIfIdle;
+    } catch (error) {
+      return mediaErrorResponse(error);
+    }
+  }
   // Guardrail pre-call pipeline — prompt injection, PII masking, and future custom rules.
   telemetry.startPhase("validate");
   const preCallGuardrails = await guardrailRegistry.runPreCallHooks(body, {
@@ -926,7 +958,7 @@ async function handleAdmittedChat(
       {
         path: new URL(request.url).pathname,
         model: modelStr,
-        requestBody: body ?? null,
+        requestBody: mediaIntent ? null : (body ?? null),
         apiKeyId: apiKeyInfo?.id ?? null,
         apiKeyName: apiKeyInfo?.name ?? null,
         correlationId: reqId,
@@ -977,14 +1009,16 @@ async function handleAdmittedChat(
   const clientConversationHeader = request.headers.get("x-omniroute-session-id")?.trim() || null;
   let conversationId: string | null = null;
   try {
-    ({ conversationId } = await resolveConversationId({
-      body: body as Record<string, unknown>,
-      model: modelStr,
-      apiKeyId: apiKeyInfo?.id ?? null,
-      clientSessionIdHeader: clientConversationHeader,
-      clientSessionId: resolveClientSessionId(request.headers, body),
-      correlationId: reqId,
-    }));
+    if (!mediaLease) {
+      ({ conversationId } = await resolveConversationId({
+        body: body as Record<string, unknown>,
+        model: modelStr,
+        apiKeyId: apiKeyInfo?.id ?? null,
+        clientSessionIdHeader: clientConversationHeader,
+        clientSessionId: resolveClientSessionId(request.headers, body),
+        correlationId: reqId,
+      }));
+    }
   } catch (error) {
     // Best-effort tracking: a DB hiccup here must not turn an otherwise-working
     // chat request into a hard failure. Downstream conversationId consumers
@@ -1046,7 +1080,7 @@ async function handleAdmittedChat(
     return logHandlerRejection(errorResponse(hookResponse.status, hookResponse.body as any), {
       path: new URL(request.url).pathname,
       model: modelStr,
-      requestBody: body ?? null,
+      requestBody: mediaIntent ? null : (body ?? null),
       apiKeyId: apiKeyInfo?.id ?? null,
       apiKeyName: apiKeyInfo?.name ?? null,
       correlationId: reqId,
@@ -1109,6 +1143,32 @@ async function handleAdmittedChat(
   resolvedModelStr = reasoningRouting.modelStr;
   reasoningDecision = reasoningRouting.reasoningDecision;
   requestRoutingTags = reasoningRouting.requestRoutingTags;
+
+  // A sealed turn has one destination. No combo, cache, memory, bridge or retry path
+  // may turn its failure into an unrelated response.
+  if (mediaLease) {
+    if (
+      resolvedModelStr !== policyModel ||
+      body.model !== policyModel ||
+      videoBridgeLog ||
+      modalityBridgeHeader
+    ) {
+      return mediaErrorResponse(
+        new MediaError(
+          "integrity_failed",
+          "The selected route changed. Select the files again.",
+          409
+        )
+      );
+    }
+    const budget = rejectIfMeteredBudgetExceeded(apiKeyInfo?.id, "codex", resolvedModelStr);
+    if (budget) return budget;
+    try {
+      return await mediaLease.dispatch(body, signal ?? request.signal);
+    } catch (error) {
+      return mediaErrorResponse(error);
+    }
+  }
 
   const autoRouting = await resolveAutoRoutingState(resolvedModelStr);
   if (autoRouting.response) return autoRouting.response;
