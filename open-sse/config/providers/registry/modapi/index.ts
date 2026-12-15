@@ -18,6 +18,7 @@ export const modapiProvider: RegistryEntry = buildOpenAiCompatibleRegistryEntry(
   baseUrl: "https://modapi.ai/v1/chat/completions",
   modelsUrl: "https://modapi.ai/v1/models",
   models: [
+    { id: "gpt-6.3-astra", name: "GPT-6.3 Astra" },
     { id: "gpt-6.2-sol", name: "GPT-6.2 Sol" },
     { id: "gpt-6.2-astra", name: "GPT-6.2 Astra" },
     { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5" },

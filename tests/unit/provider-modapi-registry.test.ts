@@ -11,6 +11,7 @@ const { DefaultExecutor, getExecutor } = await import("../../open-sse/executors/
 const MODAPI_CHAT_URL = "https://modapi.ai/v1/chat/completions";
 const MODAPI_MODELS_URL = "https://modapi.ai/v1/models";
 const SEED_IDS = [
+  "gpt-6.3-astra",
   "gpt-6.2-sol",
   "gpt-6.2-astra",
   "claude-sonnet-5-5",
