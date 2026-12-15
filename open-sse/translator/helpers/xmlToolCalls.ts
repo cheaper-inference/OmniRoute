@@ -9,8 +9,12 @@ type ToolCallCandidate = {
 /** Result of consuming one complete textual tool call from the head of the buffer. */
 type Consumed = { length: number; toolCall?: XmlToolCall; passthrough?: string };
 
+// XML tool-call envelopes are dialect-specific: ATEM (Muse), ANTHML (Claude) and
+// MiniMax wrap the same <invoke>/<parameter> body in a <function_calls> element.
+const FUNCTION_CALLS_WRAPPER = /\s*<\/?(?:atem:|antml:|minimax:)?function_calls>\s*/g;
+
 const CANDIDATE_PATTERNS = [
-  ["invoke", /<invoke\s+name="([^"]*)"\s*>/],
+  ["invoke", /<(?:atem:|antml:|minimax:)?invoke\s+name="([^"]*)"\s*>/],
   ["tool_call_tag", /<tool_call>/],
   ["tool_call_text", /TOOL_CALL\s+([A-Za-z0-9_]+):\s*/],
 ] as const;
@@ -31,11 +35,12 @@ function parseInvokeBlock(
   startMatch: RegExpMatchArray,
   callIndex: number
 ): Consumed | null {
-  const endMatch = rest.match(/<\/invoke>/);
+  const endMatch = rest.match(/<\/(?:atem:|antml:|minimax:)?invoke>/);
   if (!endMatch) return null;
   const innerXml = rest.slice(startMatch[0].length, endMatch.index!);
   const args: Record<string, string> = {};
-  const paramRegex = /<parameter\s+name="([^"]*)"[^>]*>([\s\S]*?)<\/parameter>/g;
+  const paramRegex =
+    /<(?:atem:|antml:|minimax:)?parameter\s+name="([^"]*)"[^>]*>([\s\S]*?)<\/(?:atem:|antml:|minimax:)?parameter>/g;
   let pm;
   while ((pm = paramRegex.exec(innerXml)) !== null) {
     args[pm[1]] = pm[2].trim();
@@ -127,6 +132,8 @@ export function extractXmlInvokeBlocks(
   const toolCalls: XmlToolCall[] = [];
   let remaining = (state._xmlInvokeBuffer || "") + text;
   state._xmlInvokeBuffer = "";
+  // Envelope tags are structural markup, never assistant-visible text.
+  remaining = remaining.replace(FUNCTION_CALLS_WRAPPER, "");
   let cleaned = "";
 
   while (remaining.length > 0) {
