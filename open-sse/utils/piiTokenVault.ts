@@ -25,7 +25,7 @@
  */
 
 import { AsyncLocalStorage } from "node:async_hooks";
-import { randomInt } from "node:crypto";
+import { createHmac, randomInt } from "node:crypto";
 import { inspect } from "node:util";
 
 export const TOKEN_VAULT_LIMITS = Object.freeze({
@@ -69,6 +69,29 @@ function generateNonce(): string {
   return nonce;
 }
 
+// Deterministic surrogate mode (#22920): the same value derives the same 8-letter nonce on every
+// request, keeping the request prefix byte-stable for provider prompt caching. Derived from
+// HMAC_SHA256(secret, scope || type || value); without a secret the vault stays random.
+function deriveNonceHmac(secret: string, scope: string, label: string, value: string): string {
+  const digest = createHmac("sha256", secret)
+    .update(`${scope}\u0000${label}\u0000${value}`)
+    .digest();
+  let nonce = "";
+  for (let i = 0; i < NONCE_LENGTH; i++) nonce += NONCE_ALPHABET[digest[i] % NONCE_ALPHABET.length];
+  return nonce;
+}
+
+function resolveDeterministicConfig():
+  { deriveNonce: (label: string, value: string) => string } | undefined {
+  const mode = String(process.env.PII_TOKEN_MODE ?? "")
+    .trim()
+    .toLowerCase();
+  const secret = String(process.env.PII_TOKEN_SECRET ?? "");
+  if (mode !== "deterministic" || secret.length === 0) return undefined;
+  const scope = String(process.env.PII_TOKEN_SCOPE ?? "").trim() || "global";
+  return { deriveNonce: (label, value) => deriveNonceHmac(secret, scope, label, value) };
+}
+
 function typeLabel(type: string): string {
   const label = String(type ?? "")
     .toUpperCase()
@@ -88,6 +111,7 @@ export function getLiveTokenVaultCount(): number {
 
 export class RequestTokenVault {
   readonly #nonce: string;
+  readonly #deterministicDeriveNonce?: (label: string, value: string) => string;
   readonly #limits: TokenVaultLimits;
   readonly #byToken = new Map<string, string>();
   readonly #byValue = new Map<string, string>();
@@ -98,11 +122,27 @@ export class RequestTokenVault {
   #unresolved = 0;
   #rejected = 0;
 
-  constructor(options: { nonce?: string; limits?: Partial<TokenVaultLimits> } = {}) {
+  constructor(
+    options: {
+      nonce?: string;
+      limits?: Partial<TokenVaultLimits>;
+      /** Test seam: override the env-driven deterministic nonce derivation. */
+      deriveDeterministicNonce?: (label: string, value: string) => string;
+    } = {}
+  ) {
     this.#nonce =
       typeof options.nonce === "string" && /^[A-Z]{8}$/.test(options.nonce)
         ? options.nonce
         : generateNonce();
+    const deterministic = resolveDeterministicConfig();
+    this.#deterministicDeriveNonce =
+      options.deriveDeterministicNonce ??
+      (deterministic && deterministic.deriveNonce
+        ? (label: string, value: string) => {
+            const nonce = deterministic.deriveNonce(label, value);
+            return /^[A-Z]{8}$/.test(nonce) ? nonce : generateNonce();
+          }
+        : undefined);
     this.#limits = { ...TOKEN_VAULT_LIMITS, ...(options.limits ?? {}) };
     liveVaults++;
   }
@@ -132,8 +172,23 @@ export class RequestTokenVault {
       this.#rejected++;
       return null;
     }
-    this.#seq++;
-    const token = `<<PII_${typeLabel(type)}_${this.#nonce}_${this.#seq}>>`;
+    const label = typeLabel(type);
+    let token: string;
+    if (this.#deterministicDeriveNonce) {
+      // Deterministic mode: the same value yields the same surrogate on every request. A
+      // collision with a different value appends a numeric suffix so restoration stays exact.
+      let nonce = this.#deterministicDeriveNonce(label, value);
+      if (!/^[A-Z]{8}$/.test(nonce)) nonce = generateNonce();
+      let suffix = 1;
+      token = `<<PII_${label}_${nonce}_${suffix}>>`;
+      while (this.#byToken.has(token) && this.#byToken.get(token) !== value) {
+        suffix++;
+        token = `<<PII_${label}_${nonce}_${suffix}>>`;
+      }
+    } else {
+      this.#seq++;
+      token = `<<PII_${label}_${this.#nonce}_${this.#seq}>>`;
+    }
     this.#byToken.set(token, value);
     this.#byValue.set(value, token);
     this.#bytes += value.length;
