@@ -33,6 +33,7 @@ import {
   SUBQ_SYSTEMONE_MODEL,
   SUBQ_SYSTEMONE_PROVIDER_ID,
 } from "@omniroute/open-sse/config/providers/registry/subq/index.ts";
+import { TYPESAFE_SYSTEMONE_PROVIDER_ID } from "@omniroute/open-sse/config/systemOneRegistry.ts";
 import {
   NACE_SYSTEMONE_MODELS,
   NACE_SYSTEMONE_PROVIDER_ID,
@@ -2059,6 +2060,39 @@ async function prepareCatalogBuild(
       api_format: "systemone",
       supported_endpoints: ["decisions"],
     });
+  }
+
+  // #22901: TypeSafe Jev decision models have no chat shape and no models endpoint.
+  // Advertise their published list as decisions rows whenever a typesafe connection is
+  // active, so /v1/systemone/models and /v1/models can discover them (bare jev-* aliases
+  // and versioned Jev ids are routed by the System One registry).
+  const typesafeProvider = TYPESAFE_SYSTEMONE_PROVIDER_ID;
+  const TYPESAFE_CATALOG_MODELS: ReadonlyArray<{ id: string; name: string }> = [
+    { id: "jev-1.14.0", name: "Jev 1.14.0" },
+    { id: "jev-1.13.0", name: "Jev 1.13.0" },
+    { id: "jev-latest", name: "Jev latest" },
+  ];
+  if (isProviderActive(typesafeProvider)) {
+    for (const typesafeModel of TYPESAFE_CATALOG_MODELS) {
+      if (
+        providerSupportsModel(typesafeProvider, typesafeModel.id) &&
+        !isModelHiddenBulk(typesafeProvider, typesafeModel.id, null, "decisions") &&
+        !shouldHidePaid(typesafeProvider, typesafeModel.id) &&
+        !shouldHideByExposure(typesafeProvider, typesafeModel.id)
+      ) {
+        models.push({
+          id: `${typesafeProvider}/${typesafeModel.id}`,
+          object: "model",
+          created: timestamp,
+          owned_by: typesafeProvider,
+          root: typesafeModel.id,
+          name: typesafeModel.name,
+          type: "decisions",
+          api_format: "systemone",
+          supported_endpoints: ["decisions"],
+        });
+      }
+    }
   }
 
   // Add custom models (user-defined)
