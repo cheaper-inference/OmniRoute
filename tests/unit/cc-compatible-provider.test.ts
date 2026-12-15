@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import dns from "node:dns";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -25,9 +26,12 @@ const { validateProviderApiKey } = await import("../../src/lib/providers/validat
 const providerNodesRoute = await import("../../src/app/api/provider-nodes/route.ts");
 const providerNodesValidateRoute =
   await import("../../src/app/api/provider-nodes/validate/route.ts");
+const { setSafeOutboundPinnedFetchTestOverride } =
+  await import("../../src/shared/network/safeOutboundFetch.ts");
 const providerModelsRoute = await import("../../src/app/api/providers/[id]/models/route.ts");
 
 const originalFetch = globalThis.fetch;
+const originalDnsLookup = dns.promises.lookup;
 const originalFlag = process.env.ENABLE_CC_COMPATIBLE_PROVIDER;
 const originalAllowPrivateProviderUrls = process.env.OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS;
 const originalAllowLocalProviderUrls = process.env.OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS;
@@ -38,8 +42,18 @@ async function resetStorage() {
   fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
 }
 
+test.beforeEach(() => {
+  (dns.promises as { lookup: unknown }).lookup = (async (host: string, options?: unknown) =>
+    host === "proxy.example.com"
+      ? [{ address: "203.0.113.10", family: 4 }]
+      : originalDnsLookup(host, options as never)) as typeof dns.promises.lookup;
+  setSafeOutboundPinnedFetchTestOverride(() => (input, init) => globalThis.fetch(input, init));
+});
+
 test.afterEach(async () => {
   globalThis.fetch = originalFetch;
+  (dns.promises as { lookup: unknown }).lookup = originalDnsLookup;
+  setSafeOutboundPinnedFetchTestOverride(undefined);
   if (originalFlag === undefined) {
     delete process.env.ENABLE_CC_COMPATIBLE_PROVIDER;
   } else {
@@ -60,6 +74,8 @@ test.afterEach(async () => {
 
 test.after(() => {
   globalThis.fetch = originalFetch;
+  (dns.promises as { lookup: unknown }).lookup = originalDnsLookup;
+  setSafeOutboundPinnedFetchTestOverride(undefined);
   if (originalFlag === undefined) {
     delete process.env.ENABLE_CC_COMPATIBLE_PROVIDER;
   } else {
