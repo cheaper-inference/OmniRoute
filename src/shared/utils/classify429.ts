@@ -78,6 +78,13 @@ const QUOTA_PATTERNS: ReadonlyArray<RegExp> = [
   // ~60s against a budget that only resets at UTC midnight.
   /daily free allocation/i,
 
+  // SenseNova Token Plan prepaid token bundle spent (Issue #22816). Body:
+  // "token plan entitlement exhausted". Before this pattern the 429 classified
+  // as rate_limit (short backoff), so a combo walked through every dead key
+  // before failing over. Keep it that specific — ordinary per-minute 429s must
+  // stay rate_limit.
+  /token plan entitlement exhausted/i,
+
   // OmniRoute auth-layer synthetic 429 (Issue #9269).
   // Body: "All antigravity accounts have exhausted their quota (reset after 5m)"
   // Produced by auth.ts line 1477 when every account for a provider has
@@ -269,6 +276,12 @@ const TERMINAL_QUOTA_PATTERNS: ReadonlyArray<RegExp> = [
   /individual quota reached/i,
   /enable overages/i,
   /daily free allocation/i,
+
+  // SenseNova Token Plan prepaid token bundle spent (Issue #22816). Body:
+  // "token plan entitlement exhausted". The entitlement is a purchased balance
+  // with no reset timer, so it is terminal — a short retry hint must never
+  // downgrade it to a 60s retry loop while a combo walks every dead key.
+  /token plan entitlement exhausted/i,
   /organization TPD rate limit/i,
   /\bTPD rate limit\b/i,
   /insufficient balance/i,

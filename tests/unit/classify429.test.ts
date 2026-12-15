@@ -91,6 +91,45 @@ test("classify429: non-429 errors without terminal quota wording stay 'transient
   assert.equal(classify429({ status: 200, body: "out of credits" }), "transient");
 });
 
+// #22816: SenseNova Token Plan keys answer 429 with "token plan entitlement
+// exhausted" once the prepaid token bundle is spent. That is a terminal spent
+// balance (like "out of credits"), not a per-minute throttle — before this
+// pattern existed the 429 classified as rate_limit, got a short backoff, and a
+// combo walked through every dead key before failing over.
+test("classify429: SenseNova 'token plan entitlement exhausted' returns 'quota_exhausted' (#22816)", () => {
+  assert.equal(looksLikeQuotaExhausted("token plan entitlement exhausted"), true);
+  assert.equal(
+    classify429({ status: 429, body: "token plan entitlement exhausted" }),
+    "quota_exhausted"
+  );
+  assert.equal(
+    classify429({ status: 429, body: { error: { message: "Token plan entitlement exhausted" } } }),
+    "quota_exhausted"
+  );
+  // Terminal: a short retry hint in the body must not downgrade the spent
+  // entitlement to a 60s retry loop (mirrors the TPD terminal override).
+  assert.equal(
+    classify429({ status: 429, body: "token plan entitlement exhausted, please retry in 30s" }),
+    "quota_exhausted"
+  );
+  assert.equal(
+    classify429FromError({ status: 429, message: "Token plan entitlement exhausted" }),
+    "quota_exhausted"
+  );
+});
+
+test("classify429: plain SenseNova 429 without the entitlement text stays 'rate_limit' (#22816)", () => {
+  assert.equal(looksLikeQuotaExhausted("requests too frequent, please retry later"), false);
+  assert.equal(
+    classify429({ status: 429, body: "Too many requests, please slow down." }),
+    "rate_limit"
+  );
+  assert.equal(
+    classify429({ status: 429, body: "Rate limit exceeded. Try again in 30s." }),
+    "rate_limit"
+  );
+});
+
 test("classify429: Google RESOURCE_EXHAUSTED with a billing-period reset is quota exhausted", () => {
   const body = "Resource has been exhausted (e.g. check quota). (reset after 24h)";
   assert.equal(looksLikeQuotaExhausted(body), true);
