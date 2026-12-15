@@ -16,7 +16,8 @@ export function cacheReadObservedAt(
   usage: JsonRecord,
   readStartedAt: string
 ): string | undefined {
-  return connection.provider === "codex" && usage._stale !== true ? readStartedAt : undefined;
+  const timedProvider = ["codex", "codex-app-server"].includes(connection.provider);
+  return timedProvider && usage._stale !== true ? readStartedAt : undefined;
 }
 
 /** Reads are dated at dispatch, so a later stored date means a newer read already landed. */
@@ -32,6 +33,8 @@ function servePreviousLimitsCache(
   newCache: ProviderLimitsCacheEntry,
   previous: ProviderLimitsCacheEntry
 ): { connection: ProviderConnectionLike; usage: JsonRecord; cache: ProviderLimitsCacheEntry } {
+  if (previous.resetCreditRedemptionPending)
+    return { connection, usage: { ...previous }, cache: previous };
   // Claude's banked count lives in the list-seeded memo (already on `usage` when known),
   // so a cached count — e.g. from before a redeem — must not come back through here.
   const isClaude = connection.provider === "claude";
@@ -51,6 +54,7 @@ function servePreviousLimitsCache(
     plan: previous.plan ?? usage.plan ?? null,
     bankedResetCredits,
     paidCredits: previous.paidCredits,
+    resetCreditRedemptionAvailable: previous.resetCreditRedemptionAvailable,
     billing: previous.billing,
     message: null,
     _stale: true,
@@ -66,7 +70,8 @@ export function persistMergedProviderLimitsCache(
   connection: ProviderConnectionLike,
   usage: JsonRecord,
   source: SyncSource,
-  readStartedAt: string
+  readStartedAt: string,
+  appServer?: { appServerBinding?: string; appServerAccountKey?: string }
 ): { connection: ProviderConnectionLike; usage: JsonRecord; cache: ProviderLimitsCacheEntry } {
   const newCache = toProviderLimitsCacheEntry(
     usage,
@@ -89,7 +94,13 @@ export function persistMergedProviderLimitsCache(
   ) {
     return {
       connection,
-      usage: { ...usage, quotas: previous.quotas, fetchedAt: previous.fetchedAt },
+      usage: {
+        ...usage,
+        quotas: previous.quotas,
+        fetchedAt: previous.fetchedAt,
+        source: previous.source,
+        oauthUsageFetchedAt: previous.oauthUsageFetchedAt,
+      },
       cache: previous,
     };
   }
@@ -98,15 +109,33 @@ export function persistMergedProviderLimitsCache(
     ...usage,
     ...(cache.billing ? { billing: cache.billing } : {}),
   };
-  setProviderLimitsCache(connectionId, cache);
+  const stored = setProviderLimitsCache(
+    connectionId,
+    cache,
+    appServer?.appServerBinding,
+    appServer?.appServerAccountKey
+  );
+  if (
+    typeof stored.resetCreditRedemptionAvailable === "boolean" ||
+    typeof cache.resetCreditRedemptionAvailable === "boolean"
+  ) {
+    return { connection, usage: { ...stored }, cache: stored };
+  }
   if (connection.provider === "codex") {
     const current = getProviderLimitsCache(connectionId) ?? cache;
     if (!usage._stale && !usage.message && current.fetchedAt === cache.fetchedAt) {
       invalidateCodexQuotaCache(connectionId);
     }
+    const { quotas, fetchedAt, source: cacheSource, oauthUsageFetchedAt } = current;
     return {
       connection,
-      usage: { ...mergedUsage, quotas: current.quotas, fetchedAt: current.fetchedAt },
+      usage: {
+        ...mergedUsage,
+        quotas,
+        fetchedAt,
+        source: cacheSource,
+        oauthUsageFetchedAt,
+      },
       cache: current,
     };
   }

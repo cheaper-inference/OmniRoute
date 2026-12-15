@@ -57,9 +57,10 @@ for (const pinned of ["2.5.5", "2.9.0"]) {
         ANTIGRAVITY_IDE_FALLBACK_VERSION
       );
       assert.equal(getCachedAntigravityIdeVersion(), ANTIGRAVITY_IDE_FALLBACK_VERSION);
-      assert.match(
-        antigravityIdeUserAgent(),
-        new RegExp(`^antigravity/hub/${ANTIGRAVITY_IDE_FALLBACK_VERSION.replace(/\./g, "\\.")} `)
+      const hubUserAgent = antigravityIdeUserAgent();
+      assert.ok(
+        hubUserAgent.startsWith(`antigravity/hub/${ANTIGRAVITY_IDE_FALLBACK_VERSION} `),
+        `unexpected hub User-Agent: ${hubUserAgent}`
       );
       // The pin keeps naming the IDE application, on the login and onboarding User-Agent.
       assert.equal(

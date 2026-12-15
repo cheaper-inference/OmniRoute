@@ -102,6 +102,17 @@ function notifyStreamFailure(
   }
 }
 
+/** Set by the stream handler on a failure it only detects once the upstream has ended. */
+export const LATE_STREAM_VERDICT = "lateStreamVerdict";
+
+function isLateStreamVerdict(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    (error as Record<string, unknown>)[LATE_STREAM_VERDICT] === true
+  );
+}
+
 function resolvePipelineStreamStatus(
   message: string,
   statusCode: number,
@@ -380,12 +391,21 @@ export function createStreamFailureFinalizers({
       isClientClosedPipelineError
     );
 
-    handleStreamFailure({
+    const failure: StreamFailurePayload = {
       status,
       message: normalizedMessage + (status >= 500 ? transportDiagnosticSuffix(error) : ""),
       code,
       type,
-    });
+    };
+    // #22014: the missing-terminal verdict is reached only after the transform's flush
+    // already recorded a 200 completion, so handleStreamFailure would drop it and the
+    // caller's failure hook never ran. The call log keeps the recorded completion; only
+    // the caller is told, flagged so it can tell this apart from a live failure.
+    if (isStreamCompletionRecorded() && isLateStreamVerdict(error)) {
+      notifyStreamFailure(onStreamFailure, hasEmittedOutput, { ...failure, afterCompletion: true });
+      return true;
+    }
+    handleStreamFailure(failure);
     return true;
   };
 
