@@ -22,7 +22,7 @@ import {
 import { getCachedProviderConnections } from "@/lib/db/readCache";
 import { providerHasFreeModels } from "@/shared/utils/freeModels";
 import { defaultLogger as log } from "@omniroute/open-sse/utils/logger";
-import type { FreeAccessState } from "./strictZeroCostFilter";
+import type { FreeAccessOverage, FreeAccessState } from "./strictZeroCostFilter";
 import { isStateStaleForReset } from "./subscriptionLadder";
 
 const USAGE_FETCHER_PROVIDER_SET = new Set<string>(USAGE_FETCHER_PROVIDERS);
@@ -132,6 +132,49 @@ function extractRemainingAllowance(usage: unknown, opts?: { isFreeTier?: boolean
   return worstPercent; // percentage points; the filter's threshold is compared against this unit
 }
 
+function toRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+/**
+ * Fail-closed overage tri-state from one provider's usage payload (#20061).
+ * Only two providers expose a per-account past-plan switch today, and only
+ * the strict sanitized shapes cross this boundary:
+ *
+ * - `grok-cli`: `billing.autoTopUp` — `available + enabled=false` proves
+ *   auto top-up is OFF (hard-stop); `available + enabled=true` meters.
+ *   `available=false` means the rule read failed, NOT off → unknown.
+ * - `kimi-coding`: `billing.extraUsageStatus` — `"disabled"` proves Extra
+ *   Usage is OFF (hard-stop); `"enabled"` meters. `"frozen"`/`"unavailable"`
+ *   (incl. the no-wallet-evidence default in `kimi.ts`) → unknown.
+ *
+ * Anything else — absent payload, unrecognized shape, an unknown provider —
+ * is `unknown`. It is only ever consulted to upgrade a catalog entry whose
+ * overage is already `unknown`; it can never make a `meters-to-paid` entry
+ * safe, nor admit an uncurated provider.
+ */
+export function extractOverageState(provider: string, usage: unknown): FreeAccessOverage {
+  const billing = toRecord(toRecord(usage)?.billing);
+  if (!billing) return "unknown";
+  if (provider === "grok-cli") {
+    const autoTopUp = toRecord(billing.autoTopUp);
+    if (!autoTopUp || autoTopUp.available !== true) return "unknown";
+    return autoTopUp.enabled === false
+      ? "hard-stop"
+      : autoTopUp.enabled === true
+        ? "meters-to-paid"
+        : "unknown";
+  }
+  if (provider === "kimi-coding") {
+    if (billing.extraUsageStatus === "disabled") return "hard-stop";
+    if (billing.extraUsageStatus === "enabled") return "meters-to-paid";
+    return "unknown";
+  }
+  return "unknown";
+}
+
 async function refresh(provider: string, connectionId: string): Promise<void> {
   const key = cacheKey(provider, connectionId);
   if (inFlight.has(key)) return;
@@ -160,6 +203,7 @@ async function refresh(provider: string, connectionId: string): Promise<void> {
     const state: FreeAccessState = {
       status: remaining === null ? "UNKNOWN" : remaining > 0 ? "SAFE" : "EXHAUSTED",
       remainingFreeAllowance: remaining,
+      overage: extractOverageState(provider, usage),
       resetAt:
         usage &&
         typeof usage === "object" &&
@@ -221,4 +265,4 @@ export function invalidateFreeAccessState(provider: string, connectionId: string
   cache.delete(cacheKey(provider, connectionId));
 }
 
-export const __testing = { cache, extractRemainingAllowance, sweepIfDue };
+export const __testing = { cache, extractRemainingAllowance, extractOverageState, sweepIfDue };
