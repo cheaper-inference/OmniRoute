@@ -11,6 +11,22 @@ import { matchSyncedEffort, scopeNodeModel } from "@/lib/providerModels/syncedEf
 
 export { scopeNodeModel } from "@/lib/providerModels/syncedEffort";
 
+function findCustomVisionOverride(
+  owners: string[],
+  ids: string[],
+  snapshot: ModelCapabilityResolutionSnapshot | null | undefined
+) {
+  for (const owner of owners) {
+    for (const id of ids) {
+      const custom = snapshot
+        ? snapshot.customVisionOverrides.get(owner)?.get(id)
+        : getExactCustomModelVisionOverride(owner, id);
+      if (typeof custom === "boolean") return custom;
+    }
+  }
+  return null;
+}
+
 function nodeOverride(
   node: string,
   ids: string[],
@@ -20,26 +36,18 @@ function nodeOverride(
 ) {
   // The generic custom-model lookup can match a suffix on a different node.
   const owners = prefix && getProviderNodeIdByPrefixSync(prefix) === node ? [node, prefix] : [node];
-  for (const owner of owners) {
-    for (const id of ids) {
-      const custom = snapshot
-        ? snapshot.customVisionOverrides.get(owner)?.get(id)
-        : getExactCustomModelVisionOverride(owner, id);
-      if (typeof custom === "boolean") return custom;
-    }
-  }
-  if (persisted) {
-    const compat = getModelCompatVisionOverride(node, ids, snapshot?.compatVisionOverrides);
-    if (compat !== null) return compat;
-    for (const id of ids) {
-      const value = getBooleanModelCapabilityOverride(
-        node,
-        id,
-        "vision",
-        snapshot?.booleanCapabilityOverrides
-      );
-      if (value !== null) return value;
-    }
+  const custom = findCustomVisionOverride(owners, ids, snapshot);
+  if (custom !== null || !persisted) return custom;
+  const compat = getModelCompatVisionOverride(node, ids, snapshot?.compatVisionOverrides);
+  if (compat !== null) return compat;
+  for (const id of ids) {
+    const value = getBooleanModelCapabilityOverride(
+      node,
+      id,
+      "vision",
+      snapshot?.booleanCapabilityOverrides
+    );
+    if (value !== null) return value;
   }
   return null;
 }
