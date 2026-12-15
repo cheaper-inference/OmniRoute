@@ -10,6 +10,12 @@ import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
 
 import { getVideoProvider, parseVideoModel } from "../config/videoRegistry.ts";
 import { kieExecutor } from "../executors/kie.ts";
+import {
+  KIE_VIDEO_MEDIA_CONTRACTS,
+  KIE_VIDEO_OPTION_CONTRACTS,
+  resolveKieVideoUpstreamModel,
+} from "../config/providers/registry/kie/mediaInputs.ts";
+import { buildKieMediaInput, callerKieInput, collectKieMediaSources } from "../utils/kieMedia.ts";
 import { vertexGenerateVideo } from "../executors/vertexMedia.ts";
 import { handleGoogleFlowVideoGeneration } from "./videoGeneration/googleFlowHandler.ts";
 import { handleDeepinfraVideoGeneration } from "./videoGeneration/deepinfraHandler.ts";
@@ -898,14 +904,51 @@ async function handleKieVideoGeneration({
     return { success: false, status: 401, error: "KIE API key is required" };
   }
 
-  const payload = {
-    model,
-    input: {
+  const upstream = resolveKieVideoUpstreamModel(model);
+  const isVeo = upstream.model === "veo-3-1";
+  // Each Market model documents its own start-frame / reference fields
+  // (image_urls, image_url, first_frame_url, ...); see kie/mediaInputs.ts.
+  let mediaInput: Record<string, unknown>;
+  try {
+    mediaInput = await buildKieMediaInput(
+      KIE_VIDEO_MEDIA_CONTRACTS.get(upstream.model),
+      collectKieMediaSources(body),
+      token
+    );
+  } catch (err) {
+    return {
+      success: false,
+      status: (err as { status?: number }).status || 502,
+      error: sanitizeErrorMessage(err) || "KIE file upload failed",
+    };
+  }
+  const options = KIE_VIDEO_OPTION_CONTRACTS.get(upstream.model);
+  const aspectRatio = typeof body.aspect_ratio === "string" ? body.aspect_ratio : undefined;
+  let input: Record<string, unknown>;
+  if (options) {
+    input = { prompt, ...upstream.input, ...options.required };
+    if (options.duration && (body.duration || options.durationDefault !== undefined)) {
+      const duration = body.duration ?? options.durationDefault;
+      input.duration = options.duration === "integer" ? Number(duration) : String(duration);
+    }
+    if (options.aspectField && aspectRatio) input[options.aspectField] = aspectRatio;
+    if (options.soundField === "sound") input.sound = body.sound === true;
+    else if (options.soundField && typeof body.sound === "boolean") {
+      input[options.soundField] = body.sound;
+    }
+    if (isVeo && mediaInput.image_urls) input.generation_type = "FIRST_AND_LAST_FRAMES_2_VIDEO";
+  } else {
+    input = {
       prompt,
+      ...upstream.input,
       duration: body.duration ? String(body.duration) : "5",
-      aspect_ratio: typeof body.aspect_ratio === "string" ? body.aspect_ratio : "16:9",
+      aspect_ratio: aspectRatio ?? "16:9",
       sound: body.sound === true,
-    },
+    };
+  }
+  const payload = {
+    model: upstream.model,
+    input: { ...input, ...mediaInput, ...callerKieInput(body) },
   };
 
   if (log) {
