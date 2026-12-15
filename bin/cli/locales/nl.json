@@ -1394,5 +1394,14 @@
     "verifyOk": "alle geïnstalleerde pakketten zijn geverifieerd",
     "verifyFailed": "verificatie van {count} pakket(ten) mislukt",
     "noneInstalled": "geen optionele pakketten geïnstalleerd"
+  },
+  "uninstall": {
+    "description": "OmniRoute verwijderen: stop het PM2 -proces en verwijder het globale npm-pakket",
+    "full": "Wis ook de gegevensmap, nadat u de back-ups van de clientconfiguratie daaruit hebt gekopieerd",
+    "yes": "Wis de gegevensmap met --full zonder te vragen",
+    "needsYes": "--full wist {dataDir}. Voer de opdracht opnieuw uit met --yes om te bevestigen.",
+    "confirmFull": "Wis de gegevensmap {dataDir}? De back-ups van de clientconfiguratie worden eerst gekopieerd.",
+    "cancelled": "Verwijderen geannuleerd. Er werd niets veranderd.",
+    "failed": "Kan het verwijderprogramma niet uitvoeren: {reason}"
   }
 }

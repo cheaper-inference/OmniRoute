@@ -14,6 +14,8 @@ const core = await import("../../src/lib/db/core.ts");
 const apiKeysDb = await import("../../src/lib/db/apiKeys.ts");
 const { SELF_USAGE_SCOPE } = await import("../../src/shared/constants/selfServiceScopes.ts");
 const { authenticateSelfServiceRequest } = await import("../../src/server/selfService/auth.ts");
+const { AUTHZ_HEADER_AUTH_ID, AUTHZ_HEADER_AUTH_KIND } =
+  await import("../../src/server/authz/headers.ts");
 type SelfServiceKeyStore = import("../../src/server/selfService/auth.ts").SelfServiceKeyStore;
 
 test.after(() => {
@@ -197,4 +199,18 @@ test("an injected key store cannot skip the flag, header, environment-key or sco
   delete process.env.QUOTA_SELF_PANEL;
   assert.equal(await withStore(req(bearer("any")), envKeyStore), 404);
   assert.deepEqual(reads, [], "the store is not read without a header key or with the flag off");
+});
+
+test("an SSO request whose shadow key lookup fails gets a generic 500, never the DB error", async () => {
+  const db = core.getDbInstance();
+  db.exec("ALTER TABLE sso_identities RENAME TO sso_identities_hidden");
+  try {
+    await assertRefusal(
+      req({ [AUTHZ_HEADER_AUTH_KIND]: "sso_user", [AUTHZ_HEADER_AUTH_ID]: "oid-db-error" }),
+      500,
+      "Failed to authenticate the request"
+    );
+  } finally {
+    db.exec("ALTER TABLE sso_identities_hidden RENAME TO sso_identities");
+  }
 });

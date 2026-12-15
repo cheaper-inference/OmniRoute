@@ -619,6 +619,7 @@ export async function prepareVirtualAutoComboInputs(
   const registry = getProviderRegistry();
   const connectionsByProvider = new Map<string, VirtualFactoryConn[]>();
   for (const conn of validConnections) {
+    if (registry[resolveProviderId(conn.provider)]?.manualRoutingOnly) continue;
     const providerConnections = connectionsByProvider.get(conn.provider) ?? [];
     providerConnections.push(conn);
     connectionsByProvider.set(conn.provider, providerConnections);

@@ -1,0 +1,1 @@
+- **fix(codex):** GPT-6.2 Sol and Astra keep the documented Codex windows (500K and 272K). An account that serves more (one connection measured 880K input tokens) raises the cap with a per-model context override.
