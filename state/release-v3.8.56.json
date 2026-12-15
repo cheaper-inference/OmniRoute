@@ -3,13 +3,27 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b329",
+    "batchId": "b330",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b329-79df668f0930",
-    "candidateSha": "79df668f09304bcc3ec8ef7104d26af62280c689",
-    "baseSha": "4681558dd819a3c85363456fe0643ba96f9d7bdf",
-    "treeSha": "82418514f97415959c36d8fbaf19f4e48f199f44",
+    "candidateRef": "omni-queue/release-v3.8.56/b330-81493484e99f",
+    "candidateSha": "81493484e99f9c1b1bb5cc0317d314908f16af43",
+    "baseSha": "79df668f09304bcc3ec8ef7104d26af62280c689",
+    "treeSha": "463c83f2f5b17b11ab675d4d65df50f1126e8ac4",
     "prs": [
+      {
+        "n": 21031,
+        "head": "1124a65588c8b0484a3a0913a2bcbb540c9e14dc",
+        "title": "fix(images): support built-in openai provider on /v1/images/edits",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-15T03:47:48Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-15T03:53:36.138Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "4681558dd819a3c85363456fe0643ba96f9d7bdf",
+    "chainPrs": [
       {
         "n": 22898,
         "head": "8f90257b48e3218405a85ee5223746a2edf105b7",
@@ -17,14 +31,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-15T03:43:33Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-15T03:44:33.765Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "79df668f09304bcc3ec8ef7104d26af62280c689",
+      "ref": "omni-queue/release-v3.8.56/b329-79df668f0930",
+      "status": "green",
+      "startedAt": "2026-12-15T03:44:33.765Z",
+      "signatures": []
+    },
     {
       "baseSha": "4681558dd819a3c85363456fe0643ba96f9d7bdf",
       "ref": "omni-queue/release-v3.8.56/b328-4681558dd819",
@@ -87,13 +103,6 @@
       "status": "green",
       "startedAt": "2026-12-14T05:31:53.273Z",
       "signatures": []
-    },
-    {
-      "baseSha": "5cb29de5b36109301cfa3452a8f4f263c1d71520",
-      "ref": "omni-queue/release-v3.8.56/b319-5cb29de5b361",
-      "status": "green",
-      "startedAt": "2026-12-14T04:56:08.133Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -102,34 +111,13 @@
   "counters": {
     "batchSeq": 330,
     "ciRuns": 207,
-    "landedPrs": 366,
-    "landedBatches": 189,
+    "landedPrs": 367,
+    "landedBatches": 190,
     "redBatches": 21,
     "bisections": 4,
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-11T15:54:51.633Z",
-      "type": "checks-green",
-      "batchId": "b245",
-      "prs": [
-        22452
-      ],
-      "sha": "9fe528b6d06794e849f4caef6fe041e3f9d9efbc",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48818891240"
-    },
-    {
-      "at": "2026-12-11T15:55:05.059Z",
-      "type": "land-blessed",
-      "batchId": "b245",
-      "prs": [
-        22452
-      ],
-      "sha": "9fe528b6d06794e849f4caef6fe041e3f9d9efbc",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48818891240"
-    },
     {
       "at": "2026-12-11T15:55:08.622Z",
       "type": "landed",
@@ -2686,9 +2674,30 @@
       ],
       "sha": "79df668f09304bcc3ec8ef7104d26af62280c689",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49460501474"
+    },
+    {
+      "at": "2026-12-15T04:08:14.979Z",
+      "type": "land-blessed",
+      "batchId": "b329",
+      "prs": [
+        22898
+      ],
+      "sha": "79df668f09304bcc3ec8ef7104d26af62280c689",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49460501474"
+    },
+    {
+      "at": "2026-12-15T04:08:18.274Z",
+      "type": "landed",
+      "batchId": "b329",
+      "prs": [
+        22898
+      ],
+      "sha": "79df668f09304bcc3ec8ef7104d26af62280c689",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49460501474"
     }
   ],
-  "updatedAt": "2026-12-15T04:08:12.880Z",
+  "updatedAt": "2026-12-15T04:08:33.233Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2699,39 +2708,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-15T03:53:15.703Z",
-  "stack": [
-    {
-      "batchId": "b330",
-      "candidateRef": "omni-queue/release-v3.8.56/b330-81493484e99f",
-      "candidateSha": "81493484e99f9c1b1bb5cc0317d314908f16af43",
-      "baseSha": "79df668f09304bcc3ec8ef7104d26af62280c689",
-      "compareSha": "4681558dd819a3c85363456fe0643ba96f9d7bdf",
-      "treeSha": "463c83f2f5b17b11ab675d4d65df50f1126e8ac4",
-      "prs": [
-        {
-          "n": 21031,
-          "head": "1124a65588c8b0484a3a0913a2bcbb540c9e14dc",
-          "title": "fix(images): support built-in openai provider on /v1/images/edits",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-15T03:47:48Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 22898,
-          "head": "8f90257b48e3218405a85ee5223746a2edf105b7",
-          "title": "fix(api): keep the management credential on /api/v1/issues/report with login disabled",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-15T03:43:33Z"
-        }
-      ],
-      "startedAt": "2026-12-15T03:53:36.138Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-15T04:08:12.880Z"
-  }
+  "lastFullReadAt": "2026-12-15T04:08:28.692Z"
 }
