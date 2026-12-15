@@ -111,6 +111,72 @@ describe("mapComboToModelV2", () => {
     );
     assert.equal(blankName.id, "combo-b");
   });
+  it("publishes variants from the members' effort_tiers intersection", () => {
+    const m = mapComboToModelV2(
+      {
+        id: "combo-a",
+        name: "A",
+        models: [
+          { kind: "model", model: "a" },
+          { kind: "model", model: "b" },
+        ],
+      },
+      [
+        {
+          ...member("a"),
+          capabilities: { effort_tiers: ["none", "low", "high", "max"] },
+        },
+        {
+          ...member("b"),
+          capabilities: { effort_tiers: ["low", "high", "max"] },
+        },
+      ],
+      "omniroute",
+      "https://gw.example.com"
+    );
+    assert.deepEqual(m.variants, {
+      low: { reasoningEffort: "low" },
+      high: { reasoningEffort: "high" },
+      max: { reasoningEffort: "max" },
+    });
+  });
+
+  it("omits variants when any member lacks effort_tiers or the intersection is empty", () => {
+    const partial = mapComboToModelV2(
+      {
+        id: "combo-b",
+        models: [
+          { kind: "model", model: "a" },
+          { kind: "model", model: "b" },
+        ],
+      },
+      [
+        { ...member("a"), capabilities: { effort_tiers: ["low", "high"] } },
+        { ...member("b"), capabilities: {} },
+      ],
+      "omniroute",
+      "https://gw.example.com"
+    );
+    assert.ok(!("variants" in partial));
+
+    const disjoint = mapComboToModelV2(
+      {
+        id: "combo-c",
+        models: [
+          { kind: "model", model: "a" },
+          { kind: "model", model: "b" },
+        ],
+      },
+      [
+        { ...member("a"), capabilities: { effort_tiers: ["low"] } },
+        { ...member("b"), capabilities: { effort_tiers: ["high"] } },
+      ],
+      "omniroute",
+      "https://gw.example.com"
+    );
+    assert.ok(!("variants" in disjoint));
+  });
+
   it("trims surrounding whitespace from the name used as the model id", () => {
     const m = mapComboToModelV2(
       { id: "uuid-9", name: "  auto/best-coding  ", models: [{ kind: "model", model: "a" }] },

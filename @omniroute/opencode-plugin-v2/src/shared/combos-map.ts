@@ -185,6 +185,23 @@ export function mapComboToModelV2(
 
   const everyDeclaresInput = hasMembers && inputValues.length === members.length;
 
+  // Combo effort tiers: publish the members' declared intersection as OpenCode
+  // variants, mirroring mapRawModelToModelV2. Missing on any member => omit.
+  const memberTiers = members.map((m) => m.capabilities?.effort_tiers);
+  const comboEffortTiers =
+    hasMembers && memberTiers.every((tiers): tiers is string[] => Array.isArray(tiers))
+      ? (memberTiers[0] ?? []).filter(
+          (tier) =>
+            typeof tier === "string" &&
+            tier.length > 0 &&
+            memberTiers.every((tiers) => tiers?.includes(tier))
+        )
+      : [];
+  const variants =
+    comboEffortTiers.length > 0
+      ? Object.fromEntries(comboEffortTiers.map((tier) => [tier, { reasoningEffort: tier }]))
+      : undefined;
+
   const capabilities: LegacyModel["capabilities"] = {
     temperature:
       hasMembers && members.every((m) => (m.capabilities?.temperature ?? true) !== false),
@@ -238,6 +255,7 @@ export function mapComboToModelV2(
     api: comboApiBlock,
     name: combo.name && combo.name.trim().length > 0 ? combo.name : combo.id,
     capabilities,
+    ...(variants ? { variants } : {}),
     cost: {
       input: 0,
       output: 0,
