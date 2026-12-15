@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 327,
-    "ciRuns": 204,
+    "batchSeq": 328,
+    "ciRuns": 205,
     "landedPrs": 364,
     "landedBatches": 187,
     "redBatches": 21,
@@ -108,32 +108,6 @@
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-11T15:02:42.091Z",
-      "type": "batch-started",
-      "batchId": "b244",
-      "prs": [
-        22658,
-        22660,
-        22474,
-        22452,
-        22601,
-        22604
-      ],
-      "sha": "a8493f62af66ca2110cc1b83d542573d4047663d",
-      "detail": "bisect of b241: 6 PR(s) on e0cf89714dbc; prefix 6 of 8 (parallel round)",
-      "labeledAt": {
-        "22452": "2026-12-11T14:43:08Z",
-        "22474": "2026-12-11T14:39:08Z",
-        "22601": "2026-12-11T14:43:17Z",
-        "22604": "2026-12-11T14:43:22Z",
-        "22658": "2026-12-11T14:36:15Z",
-        "22660": "2026-12-11T14:36:20Z"
-      },
-      "kind": "segment",
-      "root": "b241",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48808614910"
-    },
     {
       "at": "2026-12-11T15:02:42.091Z",
       "type": "bisect-split",
@@ -2719,9 +2693,25 @@
       "kind": "root",
       "window": 8,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49446741663"
+    },
+    {
+      "at": "2026-12-15T02:35:41.023Z",
+      "type": "batch-started",
+      "batchId": "b328",
+      "prs": [
+        22886
+      ],
+      "sha": "4681558dd819a3c85363456fe0643ba96f9d7bdf",
+      "detail": "1 PR(s) on acb4d45aa42e; window 8; stacked on b327, compared with e78369b51c62",
+      "labeledAt": {
+        "22886": "2026-12-15T02:28:27Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49447899303"
     }
   ],
-  "updatedAt": "2026-12-15T02:27:27.814Z",
+  "updatedAt": "2026-12-15T02:35:42.598Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2731,5 +2721,36 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  }
+  },
+  "lastFullReadAt": "2026-12-15T02:35:10.739Z",
+  "stack": [
+    {
+      "batchId": "b328",
+      "candidateRef": "omni-queue/release-v3.8.56/b328-4681558dd819",
+      "candidateSha": "4681558dd819a3c85363456fe0643ba96f9d7bdf",
+      "baseSha": "acb4d45aa42e28f63614e9a1bf912e48d854feae",
+      "compareSha": "e78369b51c62d2012dd5c6fdb946ad1da474b9c4",
+      "treeSha": "a87e4fb245ba1375dfd63fb4e3bb9d5b94f7a5dd",
+      "prs": [
+        {
+          "n": 22886,
+          "head": "b9bb41b570a6c5469911aacba555f1d1974e294e",
+          "title": "fix(providers): check Gonka Broker and JieKou keys on authenticated endpoints",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-15T02:28:27Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22899,
+          "head": "4c935b408e084904681d82d3f3446aec48024c27",
+          "title": "chore(docs): refresh derived numbers on release/v3.8.56",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-15T02:26:21Z"
+        }
+      ],
+      "startedAt": "2026-12-15T02:35:37.239Z",
+      "status": "testing"
+    }
+  ]
 }
