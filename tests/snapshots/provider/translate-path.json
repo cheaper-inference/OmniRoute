@@ -3129,6 +3129,29 @@
       "stream": "https://api.eurouter.ai/v1/chat/completions"
     }
   },
+  "experiential-labs": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.experientiallabs.ai/v1/chat/completions",
+      "stream": "https://api.experientiallabs.ai/v1/chat/completions"
+    }
+  },
   "factory": {
     "format": "openai",
     "headers": {
@@ -3979,6 +4002,29 @@
       "stream": "https://api.gmi-serving.com/v1/chat/completions"
     }
   },
+  "gonka-broker": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://proxy.gonkabroker.com/v1/chat/completions",
+      "stream": "https://proxy.gonkabroker.com/v1/chat/completions"
+    }
+  },
   "gonkarouter": {
     "format": "openai",
     "headers": {
@@ -4784,6 +4830,29 @@
       "stream": "https://freeai.jembatanai.com/v1/chat/completions"
     }
   },
+  "jiekou": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.jiekou.ai/openai/v1/chat/completions",
+      "stream": "https://api.jiekou.ai/openai/v1/chat/completions"
+    }
+  },
   "kenari": {
     "format": "openai",
     "headers": {
@@ -5493,6 +5562,29 @@
       "stream": "https://api.martllm.com/v1/chat/completions"
     }
   },
+  "matrixorigin": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://token.moi.matrixorigin.cn/v1/chat/completions",
+      "stream": "https://token.moi.matrixorigin.cn/v1/chat/completions"
+    }
+  },
   "maxai": {
     "format": "openai",
     "headers": {
@@ -5592,6 +5684,29 @@
     "url": {
       "nonStream": "https://api.meldport.com/v1/chat/completions",
       "stream": "https://api.meldport.com/v1/chat/completions"
+    }
+  },
+  "merkium": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://chat.merkium.nl/api/v1/chat/completions",
+      "stream": "https://chat.merkium.nl/api/v1/chat/completions"
     }
   },
   "meta-llama": {
@@ -5824,6 +5939,29 @@
       "stream": "https://api.mnnai.ru/v1/chat/completions"
     }
   },
+  "moark": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.moark.com/v1/chat/completions",
+      "stream": "https://api.moark.com/v1/chat/completions"
+    }
+  },
   "modal": {
     "format": "openai",
     "headers": {
@@ -5960,6 +6098,29 @@
     "url": {
       "nonStream": "https://api.morphllm.com/v1/chat/completions",
       "stream": "https://api.morphllm.com/v1/chat/completions"
+    }
+  },
+  "munito": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.munito.ai/inference/v1/chat/completions",
+      "stream": "https://api.munito.ai/inference/v1/chat/completions"
     }
   },
   "muse-code": {
@@ -7068,6 +7229,29 @@
     "url": {
       "nonStream": "https://api.pioneer.ai/v1/chat/completions",
       "stream": "https://api.pioneer.ai/v1/chat/completions"
+    }
+  },
+  "pipellm": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.pipellm.ai/v1/chat/completions",
+      "stream": "https://api.pipellm.ai/v1/chat/completions"
     }
   },
   "plamo": {
@@ -8525,6 +8709,52 @@
       "stream": "https://agent-router.gaib.ai/v1/chat/completions"
     }
   },
+  "tokenfactory": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.tokenfactory.cn/v1/chat/completions",
+      "stream": "https://api.tokenfactory.cn/v1/chat/completions"
+    }
+  },
+  "tokenflux": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://tokenflux.dev/v1/chat/completions",
+      "stream": "https://tokenflux.dev/v1/chat/completions"
+    }
+  },
   "tokenharbor": {
     "format": "openai",
     "headers": {
@@ -8569,6 +8799,29 @@
     "url": {
       "nonStream": "https://api.tokensmarket.ai/v1/chat/completions",
       "stream": "https://api.tokensmarket.ai/v1/chat/completions"
+    }
+  },
+  "tokenplus": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.tokenplus.cn/v1/chat/completions",
+      "stream": "https://api.tokenplus.cn/v1/chat/completions"
     }
   },
   "tokenreply": {

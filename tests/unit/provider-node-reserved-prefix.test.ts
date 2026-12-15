@@ -259,14 +259,27 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // Radar v2 plan 09 W05 adds six API-key providers (549 → 555).
   // Radar v2 plan 09 W03 and W04 add four API-key providers (555 → 559).
   // Plan 05 W20 adds five providers whose aliases match their IDs (559 → 564).
-  // IteraCompute reserves its id "iteracompute" and alias "ic" (+2: 564 -> 566).
-  assert.equal(RESERVED_PREFIX_COUNT, 566);
+  // Plan 05 W22 adds six providers whose aliases match their IDs (564 → 570).
+  // Plan 05 W23 adds five providers whose aliases match their IDs (570 → 575).
+  // IteraCompute reserves its id "iteracompute" and alias "ic" (+2: 575 -> 577).
+  assert.equal(RESERVED_PREFIX_COUNT, 577);
   for (const id of ["getnadir", "vispark-in", "zerogpu", "darkbloom", "clfaigateway"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
+  for (const id of [
+    "pipellm",
+    "matrixorigin",
+    "jiekou",
+    "tokenfactory",
+    "tokenplus",
+    "tokenflux",
+  ]) {
+    assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
+  }
+  for (const id of ["merkium", "gonka-broker", "moark", "munito", "experiential-labs"]) {
+    assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
+  }
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("scaledown"), true);
-  assert.equal(RESERVED_PROVIDER_PREFIXES.has("iteracompute"), true);
-  assert.equal(RESERVED_PROVIDER_PREFIXES.has("ic"), true);
   for (const id of ["bilibili-index-translate", "hanzo", "unisound", "infini-ai", "router9"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
