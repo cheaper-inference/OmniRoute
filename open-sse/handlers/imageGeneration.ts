@@ -404,6 +404,8 @@ const FAL_PRESET_SIZES = {
   "1024x576": "landscape_16_9",
 };
 
+const UNVALIDATED_N_FORMATS: ReadonlySet<string> = new Set(["segmind", "sdwebui", "comfyui"]);
+
 /**
  * Handle image generation request
  * @param {object} options
@@ -548,6 +550,10 @@ export async function handleImageGeneration({
   }
 
   const requestedCount = resolveRequestedImageCount(body.n);
+  // These builders send body.n upstream unchecked; the others validate it and answer 400 themselves.
+  if (body.n !== undefined && UNVALIDATED_N_FORMATS.has(providerConfig.format)) {
+    body = { ...body, n: Math.min(requestedCount, IMAGE_FANOUT_MAX_N) };
+  }
   if (requestedCount > 1 && SINGLE_IMAGE_FANOUT_FORMATS.has(providerConfig.format)) {
     const count = Math.min(requestedCount, IMAGE_FANOUT_MAX_N);
     if (count < requestedCount && typeof log?.warn === "function")
