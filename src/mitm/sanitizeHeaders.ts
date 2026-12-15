@@ -1,6 +1,6 @@
 import type { IncomingHttpHeaders } from "node:http";
 import { isForbiddenUpstreamHeaderName } from "../shared/constants/upstreamHeaders.ts";
-import { maskSecret } from "./maskSecrets.ts";
+import { isCredentialName, maskSecret } from "./maskSecrets.ts";
 
 const MASKED_CREDENTIAL_HEADERS = new Set([
   "authorization",
@@ -31,7 +31,10 @@ export function sanitizeHeaders(
     if (rawValue === undefined) continue;
 
     const value = Array.isArray(rawValue) ? rawValue.join(", ") : rawValue;
-    sanitized[name] = MASKED_CREDENTIAL_HEADERS.has(name) ? sanitizeCredentialValue(value) : value;
+    sanitized[name] =
+      MASKED_CREDENTIAL_HEADERS.has(name) || isCredentialName(name)
+        ? sanitizeCredentialValue(value)
+        : value;
   }
   return sanitized;
 }
