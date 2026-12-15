@@ -134,6 +134,12 @@ test.afterEach(async () => {
       (mod as any).stopPeriodicSync();
     }
   }
+  for (const mod of loadedModules) {
+    const hooks = mod as { __resetPeriodicSyncStateForTests?: () => void };
+    if (typeof hooks.__resetPeriodicSyncStateForTests === "function") {
+      hooks.__resetPeriodicSyncStateForTests();
+    }
+  }
   loadedModules.clear();
   globalThis.fetch = originalFetch;
   restoreEnv();
@@ -785,6 +791,26 @@ test("an unset MODELS_DEV_SYNC_ENABLED still defers to a stored setting of true"
     if (previous === undefined) delete process.env.MODELS_DEV_SYNC_ENABLED;
     else process.env.MODELS_DEV_SYNC_ENABLED = previous;
   }
+});
+
+test("separate bundled copies of modelsDevSync share one periodic timer", async () => {
+  const bootBundle = await importFresh("cross-bundle-boot");
+  const routeBundle = await importFresh("cross-bundle-route");
+  mockFetchWith(MOCK_MODELS_DEV_DATA);
+
+  bootBundle.startPeriodicSync(60_000);
+  assert.equal(routeBundle.getSyncStatus().enabled, true);
+  assert.equal(routeBundle.getSyncStatus().intervalMs, 60_000);
+
+  routeBundle.startPeriodicSync(25);
+  assert.equal(
+    routeBundle.getSyncStatus().intervalMs,
+    60_000,
+    "a second bundle starting the scheduler must not replace the running timer"
+  );
+
+  routeBundle.stopPeriodicSync();
+  assert.equal(bootBundle.getSyncStatus().enabled, false, "stop must address the shared timer");
 });
 
 test("MODELS_DEV_SYNC_ENABLED=0 is a hard kill switch that wins over the setting", async () => {
