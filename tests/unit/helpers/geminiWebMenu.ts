@@ -22,6 +22,14 @@ export interface GeminiMenuStubOptions {
   thinkingLevels?: readonly string[];
   /** Offered thinking-level labels listed as locked (upsell). */
   thinkingLevelsLocked?: readonly string[];
+  /**
+   * Start offered thinking levels UNCHECKED (#22415 nitpick): the executor must
+   * click the requested level and read it back. When false, a click on the
+   * level option flips it to checked; when `thinkingClickFlips` is false the
+   * click lands but `aria-checked` never changes (indicator_mismatch path).
+   */
+  thinkingLevelsUnchecked?: boolean;
+  thinkingClickFlips?: boolean;
 }
 
 type FakeElement = { click: () => Promise<void> };
@@ -40,11 +48,20 @@ export function withGeminiMenu<T extends FakePage>(
   const waitForSelector = page.waitForSelector?.bind(page);
   const press = page.keyboard?.press?.bind(page.keyboard);
   const menuElement: FakeElement = { click: async () => {} };
+  let thinkingChecked = !options.thinkingLevelsUnchecked;
   return {
     ...page,
     waitForSelector: async (selector: string, ...rest: unknown[]) =>
       selector === MENU_BUTTON ? menuElement : waitForSelector?.(selector, ...rest),
-    click: async () => {},
+    click: async (selector?: string) => {
+      if (
+        typeof selector === "string" &&
+        selector.includes("thinking-level-") &&
+        options.thinkingClickFlips !== false
+      ) {
+        thinkingChecked = true;
+      }
+    },
     evaluate: async (expression: string) => {
       if (/"sublabel":/.test(expression)) {
         const sublabel = JSON.parse(/"sublabel":("(?:[^"\\]|\\.)*")/.exec(expression)![1]);
@@ -65,7 +82,7 @@ export function withGeminiMenu<T extends FakePage>(
         const locked = !hit;
         return {
           testId: `thinking-level-${locked ? "upsell-" : ""}stub`,
-          checked: !locked,
+          checked: !locked && thinkingChecked,
           locked,
         };
       }

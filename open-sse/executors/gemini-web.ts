@@ -39,7 +39,6 @@ import {
   checkGeminiWebUnsupportedControls,
   GEMINI_WEB_UNSUPPORTED_CONTROL_CODE,
   isForcingToolChoice,
-  requestsThinkingBudget,
   resolveGeminiWebThinkingLevel,
   stripGeminiWebThinkingSuffix,
 } from "./gemini-web/capabilities.ts";
@@ -632,7 +631,6 @@ export class GeminiWebExecutor extends BaseExecutor {
         transformedBody: body,
       };
     }
-    const wantsExtendedThinking = requestsThinkingBudget(rawBody.reasoning_effort);
     // #22415: resolve the requested Low/Medium/High level across every effort
     // carrier (and the model-id suffix) BEFORE the browser launches. An
     // unavailable tier (xhigh/max/ultra or anything unrecognized) fails closed
@@ -982,30 +980,11 @@ export class GeminiWebExecutor extends BaseExecutor {
             transformedBody: body,
           };
         }
-      } else if (wantsExtendedThinking) {
-        // Effort above "minimal" that no carrier resolved to a level can only
-        // be an unrecognized spelling: fail closed instead of silently
-        // running the site default under a thinking label.
-        log?.warn?.("GEMINI-WEB", "Rejected request: unrecognized reasoning effort");
-        return {
-          response: new Response(
-            JSON.stringify(
-              buildErrorBody(
-                400,
-                "Model provider \"gemini-web\" could not honor the requested reasoning effort: " +
-                  'use "low", "medium" or "high", "none"/"minimal" for the least thinking, or omit ' +
-                  "the effort to keep the site default.",
-                null,
-                { type: "invalid_request_error", code: GEMINI_WEB_UNSUPPORTED_CONTROL_CODE }
-              )
-            ),
-            { status: 400, headers: { "Content-Type": "application/json" } }
-          ),
-          url: GEMINI_URL,
-          headers: {},
-          transformedBody: body,
-        };
       }
+      // No `else` rejection: thinkingResolution above is the sole decision —
+      // no-op spellings ("off", thinking:false, …) resolved to `none` and keep
+      // the site default; anything unrecognized already failed closed as
+      // `unavailable` before the browser launched.
 
       if (attachments.length > 0) {
         const files = await writeGeminiWebAttachmentFiles(attachments);

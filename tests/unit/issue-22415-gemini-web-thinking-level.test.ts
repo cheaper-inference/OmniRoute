@@ -165,10 +165,13 @@ test("#22415 resolver: model-id suffix names the level, explicit effort wins", (
     kind: "level",
     level: "low",
   });
-  assert.deepEqual(resolveGeminiWebThinkingLevel({ reasoning_effort: "high" }, "gemini-4-hydrogen-low"), {
-    kind: "level",
-    level: "high",
-  });
+  assert.deepEqual(
+    resolveGeminiWebThinkingLevel({ reasoning_effort: "high" }, "gemini-4-hydrogen-low"),
+    {
+      kind: "level",
+      level: "high",
+    }
+  );
   assert.deepEqual(resolveGeminiWebThinkingLevel({}, "gemini-4-hydrogen"), { kind: "none" });
 });
 
@@ -195,13 +198,69 @@ test("#22415 translator keeps the level for gweb/ and gemini-web/ on the same mo
   }
 });
 
+test("#22415 translator preserves discrete thinkingLevel carriers (low stays low, xhigh/max rejected)", () => {
+  for (const carrier of [
+    { thinkingLevel: "low" },
+    { thinking_level: "low" },
+    { generationConfig: { thinkingConfig: { thinkingLevel: "low" } } },
+  ] as const) {
+    const out = translateRequest(
+      FORMATS.OPENAI,
+      FORMATS.OPENAI,
+      "gemini-4-hydrogen",
+      {
+        model: "gweb/gemini-4-hydrogen",
+        messages: [{ role: "user", content: "hi" }],
+        ...carrier,
+      },
+      false,
+      {},
+      "gemini-web"
+    ) as Record<string, unknown>;
+    const preserved =
+      out.thinkingLevel ??
+      out.thinking_level ??
+      (out.generationConfig as { thinkingConfig?: { thinkingLevel?: string } } | undefined)
+        ?.thinkingConfig?.thinkingLevel;
+    assert.equal(preserved, "low", JSON.stringify(carrier));
+    assert.deepEqual(resolveGeminiWebThinkingLevel(out, "gemini-4-hydrogen"), {
+      kind: "level",
+      level: "low",
+    });
+    assert.equal("thinking" in out, false, "discrete level must not collapse to a budget");
+  }
+  for (const level of ["xhigh", "max"]) {
+    const out = translateRequest(
+      FORMATS.OPENAI,
+      FORMATS.OPENAI,
+      "gemini-4-hydrogen",
+      {
+        model: "gweb/gemini-4-hydrogen",
+        messages: [{ role: "user", content: "hi" }],
+        thinkingLevel: level,
+      },
+      false,
+      {},
+      "gemini-web"
+    ) as Record<string, unknown>;
+    assert.equal(out.thinkingLevel, level);
+    assert.deepEqual(resolveGeminiWebThinkingLevel(out, "gemini-4-hydrogen"), {
+      kind: "unavailable",
+      effort: level,
+    });
+  }
+});
+
 // ─── Executor: verified level proceeds, unverified fails closed ────────────
 
 test("#22415 confirmed level read-back proceeds to the prompt (each level)", async () => {
   for (const level of ["low", "medium", "high"]) {
     const { status, calls } = await runExecutor("gemini-4-hydrogen", { reasoning_effort: level });
     assert.equal(status, 502, `${level}: confirmed level must reach the (unanswered) prompt`);
-    assert.ok(calls.some((c) => c.fn === "editor.click"), `${level} must reach the editor`);
+    assert.ok(
+      calls.some((c) => c.fn === "editor.click"),
+      `${level} must reach the editor`
+    );
   }
 });
 
@@ -215,18 +274,30 @@ test("#22415 localized level labels confirm too (pt-BR menu)", async () => {
 });
 
 test("#22415 a level the menu does not offer fails closed 400 before submit", async () => {
-  const { status, body, calls } = await runExecutor("gemini-4-hydrogen", { reasoning_effort: "low" }, {});
+  const { status, body, calls } = await runExecutor(
+    "gemini-4-hydrogen",
+    { reasoning_effort: "low" },
+    {}
+  );
   assert.equal(status, 400);
   assert.equal(body.error.code, GEMINI_WEB_UNSUPPORTED_CONTROL_CODE);
   assert.match(body.error.message, /thinking level "low"/);
   assert.match(body.error.message, /does not offer/);
-  assert.equal(calls.some((c) => c.fn === "editor.click"), false, "must never reach the editor");
+  assert.equal(
+    calls.some((c) => c.fn === "editor.click"),
+    false,
+    "must never reach the editor"
+  );
 });
 
 test("#22415 a locked level fails closed with the locked reason", async () => {
-  const { status, body } = await runExecutor("gemini-4-hydrogen", { reasoning_effort: "high" }, {
-    thinkingLevelsLocked: ["High"],
-  });
+  const { status, body } = await runExecutor(
+    "gemini-4-hydrogen",
+    { reasoning_effort: "high" },
+    {
+      thinkingLevelsLocked: ["High"],
+    }
+  );
   assert.equal(status, 400);
   assert.match(body.error.message, /locked/);
 });
@@ -268,6 +339,54 @@ test("#22415 unavailable tiers reject pre-browser (no page at all)", async () =>
   } finally {
     playwright.chromium.launch = originalLaunch;
   }
+});
+
+test("#22415 no-op spellings (off, thinking:false) keep the site default, no 400", async () => {
+  for (const extra of [
+    { reasoning_effort: "off" },
+    { reasoning_effort: "high", thinking: false },
+    { reasoning_effort: "none" },
+  ]) {
+    const { status, calls } = await runExecutor("gemini-4-hydrogen", extra, {});
+    assert.equal(status, 502, JSON.stringify(extra));
+    assert.ok(
+      calls.some((c) => c.fn === "editor.click"),
+      JSON.stringify(extra)
+    );
+  }
+});
+
+test("#22415 initially unchecked level is clicked and read back before submit", async () => {
+  const { status, calls } = await runExecutor(
+    "gemini-4-hydrogen",
+    { reasoning_effort: "low" },
+    { thinkingLevels: ["Low", "Medium", "High"], thinkingLevelsUnchecked: true }
+  );
+  assert.equal(status, 502, "click + read-back must confirm the level");
+  assert.ok(
+    calls.some((c) => c.fn === "editor.click"),
+    "confirmed level must reach the editor"
+  );
+});
+
+test("#22415 click that never checks the level fails closed 400 before submit", async () => {
+  const { status, body, calls } = await runExecutor(
+    "gemini-4-hydrogen",
+    { reasoning_effort: "low" },
+    {
+      thinkingLevels: ["Low", "Medium", "High"],
+      thinkingLevelsUnchecked: true,
+      thinkingClickFlips: false,
+    }
+  );
+  assert.equal(status, 400);
+  assert.equal(body.error.code, GEMINI_WEB_UNSUPPORTED_CONTROL_CODE);
+  assert.match(body.error.message, /thinking level "low"/);
+  assert.equal(
+    calls.some((c) => c.fn === "editor.click"),
+    false,
+    "unconfirmed level must never reach the editor"
+  );
 });
 
 test("#22415 model-id suffix selects base model + level", async () => {

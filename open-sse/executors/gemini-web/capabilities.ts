@@ -105,8 +105,8 @@ export type GeminiWebThinkingResolution =
 const GEMINI_WEB_LEVELS = new Set(["low", "medium", "high"]);
 /** Effort spellings meaning "leave the site default alone" — no UI action (#22415). */
 const NO_OP_EFFORTS = new Set(["none", "minimal", "disabled", "off", "false", "auto"]);
-/** Router vocabulary with no Gemini Web equivalent — unavailable, never clamped. */
-const UNAVAILABLE_EFFORTS = new Set(["xhigh", "max", "ultra", "extra-high", "extra_high"]);
+/* Router vocabulary with no Gemini Web equivalent (xhigh/max/ultra/…) is
+ * unavailable, never clamped — see classifyEffort. */
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value)
@@ -130,8 +130,24 @@ function classifyEffort(raw: unknown): GeminiWebThinkingResolution | null {
   if (NO_OP_EFFORTS.has(effort)) return { kind: "none" };
   if (GEMINI_WEB_LEVELS.has(effort))
     return { kind: "level", level: effort as GeminiWebThinkingLevel };
-  if (UNAVAILABLE_EFFORTS.has(effort)) return { kind: "unavailable", effort };
   return { kind: "unavailable", effort };
+}
+
+/** Numeric-budget carriers, bucketed; an explicit budget 0 is the no-op branch. */
+function resolutionFromBudget(
+  record: Record<string, unknown>,
+  thinking: Record<string, unknown>
+): GeminiWebThinkingResolution | null {
+  const fromBudget =
+    levelFromBudget(thinking.budget_tokens ?? thinking.budgetTokens) ??
+    levelFromBudget(record.thinking_budget ?? record.thinkingBudget);
+  if (fromBudget) return { kind: "level", level: fromBudget };
+  const zeroed =
+    thinking.budget_tokens === 0 ||
+    thinking.budgetTokens === 0 ||
+    record.thinking_budget === 0 ||
+    record.thinkingBudget === 0;
+  return zeroed ? { kind: "none" } : null;
 }
 
 /**
@@ -169,18 +185,8 @@ export function resolveGeminiWebThinkingLevel(
     if (resolution) return resolution;
   }
 
-  const fromBudget =
-    levelFromBudget(thinking.budget_tokens ?? thinking.budgetTokens) ??
-    levelFromBudget(record.thinking_budget ?? record.thinkingBudget);
-  if (fromBudget) return { kind: "level", level: fromBudget };
-  if (
-    thinking.budget_tokens === 0 ||
-    thinking.budgetTokens === 0 ||
-    record.thinking_budget === 0 ||
-    record.thinkingBudget === 0
-  ) {
-    return { kind: "none" };
-  }
+  const fromBudget = resolutionFromBudget(record, thinking);
+  if (fromBudget) return fromBudget;
 
   const suffix = /(?:^|-)(low|medium|high)$/i.exec(model?.trim() ?? "");
   if (suffix) return { kind: "level", level: suffix[1].toLowerCase() as GeminiWebThinkingLevel };
