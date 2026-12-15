@@ -50,6 +50,7 @@ import { isInternalAdmissionBypass } from "@/shared/middleware/chatAdmissionIden
 import { ASSESSMENT_PROBE_MARK, refuseUnisolatedChatProbe } from "@/lib/providers/chatProbePolicy";
 import { acceptHeaderForcesStream } from "@omniroute/open-sse/utils/aiSdkCompat.ts";
 import { normalizeVisionImagesInBody } from "@omniroute/open-sse/utils/visionImageNormalization.ts";
+import { translateOllamaChatRequest } from "@omniroute/open-sse/utils/ollamaRequest.ts";
 import {
   isAntigravityRefusalReplay,
   usesAntigravity429Budget,
@@ -77,6 +78,7 @@ import {
   getTargetFormat,
   detectFormatFromEndpoint,
   detectFormatFromUrl,
+  isOllamaChatEndpoint,
 } from "@omniroute/open-sse/services/provider.ts";
 import {
   getModelTargetFormat,
@@ -458,6 +460,11 @@ async function handleAdmittedChat(
   // Discard lookalike JSON fields supplied by callers before evaluating any rule.
   body = discardServerOnlyBodyFields(body);
 
+  const url = new URL(request.url);
+  if (isOllamaChatEndpoint(url.pathname)) {
+    body = translateOllamaChatRequest(body as Record<string, unknown>);
+  }
+
   const sourceFormat = detectFormatFromUrl(body, request.url);
 
   // Early guard: an invalid `messages` field is rejected here with a clear
@@ -618,9 +625,6 @@ async function handleAdmittedChat(
       "Accept: text/event-stream header → overriding stream=true (body had no stream field)"
     );
   }
-
-  // Log request endpoint and model
-  const url = new URL(request.url);
 
   // No-thinking gateway alias (Fase 8.1): `no-think/<provider>/<model>`
   // resolves back to the real model with reasoning suppressed in place, before any
