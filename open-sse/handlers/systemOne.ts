@@ -73,6 +73,10 @@ interface SystemOneUpstreamResponse {
   message?: string;
 }
 
+function usesOpenRouterRouting(target: SystemOneTarget): boolean {
+  return target.backend === "openrouter" || target.backend === "openrouter-eu";
+}
+
 function parseUpstreamBody(text: string): SystemOneUpstreamResponse | null {
   try {
     return text ? (JSON.parse(text) as SystemOneUpstreamResponse) : null;
@@ -105,7 +109,11 @@ function buildSuccessResponse(
 const SECRET_FRAGMENT_LEN = 8;
 
 function shouldRedactConnectionSecrets(target: SystemOneTarget): boolean {
-  return target.backend === "cloudflare" || target.backend === "custom";
+  return (
+    target.backend === "cloudflare" ||
+    target.backend === "custom" ||
+    target.backend === "openrouter-eu"
+  );
 }
 
 /**
@@ -287,9 +295,11 @@ function postDecision(
     body: JSON.stringify(request.body),
   };
   const { target, fetchImpl } = options;
-  if (target.backend !== "custom") return (fetchImpl ?? fetch)(request.url, init);
+  if (target.backend !== "custom" && target.backend !== "openrouter-eu") {
+    return (fetchImpl ?? fetch)(request.url, init);
+  }
 
-  // A configured URL must never forward the decision body or key to a redirect target.
+  // Never forward the decision body or key to a redirect target.
   init.redirect = "error";
   if (fetchImpl) return fetchImpl(request.url, init);
   return dispatchGuarded(target.provider, request.url, init, {
@@ -355,7 +365,7 @@ interface DecisionOutcome {
   status: number;
   ok: boolean;
   parsed: SystemOneUpstreamResponse | null;
-  /** Upstream text, with connection secrets removed from Cloudflare and custom errors. */
+  /** Upstream text, with connection secrets removed from errors for protected backends. */
   text: string;
   usage: SystemOneUpstreamResponse["usage"];
   answeredModel: string;
@@ -382,7 +392,7 @@ async function readDecisionResponse(
   );
   const { parsed } = normalized;
   const ok = normalized.status >= 200 && normalized.status < 300;
-  // A failed Cloudflare or custom call never reports an upstream-supplied model name.
+  // A failed call with secret redaction enabled never reports an upstream-supplied model name.
   const answeredModel =
     ok || !redact
       ? resolveAnsweredModel(parsed, options)
@@ -431,7 +441,7 @@ export async function handleSystemOneProxy(options: SystemOneProxyOptions): Prom
   if (!("url" in request)) return errorResponse(request.status, request.message);
 
   try {
-    if (options.target.backend === "openrouter") {
+    if (usesOpenRouterRouting(options.target)) {
       const routing = await applyOpenRouterRouting(
         { ...request.body, provider: options.body.provider },
         "completion"

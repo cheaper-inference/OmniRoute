@@ -10,6 +10,15 @@
  * Failures are status-only: no upstream body, URL, key or prompt reaches the response or
  * the call log.
  */
+import {
+  isOpenRouterEuApiBaseUrl,
+  OPENROUTER_EU_DECISIONS_URL,
+} from "../config/systemOneRegistry.ts";
+import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
+import {
+  projectOpenRouterEuPredicateAnswers,
+  type OpenRouterEuPredicatePlan,
+} from "../services/decision/native/openRouterEuDecisions.ts";
 import { CORS_HEADERS } from "../utils/cors.ts";
 import { errorResponse } from "../utils/error.ts";
 import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
@@ -43,16 +52,22 @@ export interface OpenAiDecisionsProxyOptions {
   credentials: OpenAiDecisionsCredentials;
   /** Test seam; production uses the guarded transport. */
   transport?: DecisionTransport;
+  regional?: { provider: string; plan: OpenRouterEuPredicatePlan };
+  signal?: AbortSignal;
   recordUsage?: (usage: {
     provider: string;
     model: string;
     connectionId?: string | null;
     startTime: number;
-    tokens: { input_tokens: number; output_tokens: number };
+    tokens: { input_tokens: number; output_tokens: number; cost_usd?: number };
   }) => Promise<void>;
 }
 
-type DecisionUsage = { input_tokens?: unknown; output_tokens?: unknown };
+type DecisionUsage = { input_tokens?: unknown; output_tokens?: unknown; cost?: unknown };
+
+function decisionProvider(options: OpenAiDecisionsProxyOptions): string {
+  return options.regional?.provider ?? OPENAI_DECISIONS_PROVIDER_ID;
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
@@ -93,7 +108,7 @@ function logDecisionsCall(
     path: options.path,
     status: outcome.status,
     model: options.model.qualified,
-    provider: OPENAI_DECISIONS_PROVIDER_ID,
+    provider: decisionProvider(options),
     duration: Date.now() - outcome.startTime,
     tokens: {
       prompt_tokens: tokenCount(outcome.usage?.input_tokens),
@@ -104,17 +119,21 @@ function logDecisionsCall(
   }).catch(() => {});
 }
 
-export async function handleOpenAiDecisionsProxy(
+async function prepareDecisionUpstream(
   options: OpenAiDecisionsProxyOptions
-): Promise<Response> {
-  const startTime = Date.now();
-  const token = options.credentials.apiKey || options.credentials.accessToken;
-  if (!token) {
-    return errorResponse(
-      401,
-      `No active credentials for provider: ${OPENAI_DECISIONS_PROVIDER_ID}`
-    );
+): Promise<{ url: string; body: unknown } | Response> {
+  if (options.regional) {
+    if (!isOpenRouterEuApiBaseUrl(options.credentials.providerSpecificData?.baseUrl)) {
+      return errorResponse(
+        400,
+        "The selected OpenRouter connection is not configured for the EU API"
+      );
+    }
+    const routing = await applyOpenRouterRouting(options.regional.plan.body, "completion");
+    if ("error" in routing) return errorResponse(routing.status, routing.error);
+    return { url: OPENROUTER_EU_DECISIONS_URL, body: routing.body };
   }
+
   const url = resolveOpenAiDecisionsUrl(options.credentials.providerSpecificData);
   if (!url) {
     return errorResponse(
@@ -122,16 +141,74 @@ export async function handleOpenAiDecisionsProxy(
       "The openai connection base URL is not usable for Decisions (http(s) only, no credentials, query or fragment, not this gateway)"
     );
   }
+  return { url, body: { ...options.body, model: options.model.upstream } };
+}
+
+function reportedCost(usage: DecisionUsage | null): number | undefined {
+  const cost = usage?.cost;
+  return typeof cost === "number" && Number.isFinite(cost) && cost >= 0 ? cost : undefined;
+}
+
+function recordDecisionUsage(
+  options: OpenAiDecisionsProxyOptions,
+  usage: DecisionUsage | null,
+  startTime: number,
+  cost: number | undefined
+) {
+  return options.recordUsage?.({
+    provider: decisionProvider(options),
+    model: options.model.qualified,
+    connectionId: options.credentials.connectionId,
+    startTime,
+    tokens: {
+      input_tokens: tokenCount(usage?.input_tokens),
+      output_tokens: tokenCount(usage?.output_tokens),
+      ...(cost === undefined ? {} : { cost_usd: cost }),
+    },
+  });
+}
+
+function decisionClientBody(
+  options: OpenAiDecisionsProxyOptions,
+  data: unknown,
+  usage: DecisionUsage | null,
+  cost: number | undefined
+) {
+  if (!options.regional) return isRecord(data) && Array.isArray(data.answers) ? data : null;
+  const answers = projectOpenRouterEuPredicateAnswers(data, options.regional.plan);
+  if (!answers) return null;
+  return {
+    model: options.model.qualified,
+    answers,
+    usage: {
+      input_tokens: tokenCount(usage?.input_tokens),
+      output_tokens: tokenCount(usage?.output_tokens),
+      ...(cost === undefined ? {} : { cost }),
+    },
+  };
+}
+
+export async function handleOpenAiDecisionsProxy(
+  options: OpenAiDecisionsProxyOptions
+): Promise<Response> {
+  const startTime = Date.now();
+  const token = options.credentials.apiKey || options.credentials.accessToken;
+  if (!token) {
+    return errorResponse(401, `No active credentials for provider: ${decisionProvider(options)}`);
+  }
+  const upstream = await prepareDecisionUpstream(options);
+  if (upstream instanceof Response) return upstream;
 
   const result = await postDecisionJson({
-    url,
+    url: upstream.url,
     headers: {
       Accept: "application/json",
       Authorization: `Bearer ${token}`,
       "Idempotency-Key": crypto.randomUUID(),
     },
-    body: { ...options.body, model: options.model.upstream },
+    body: upstream.body,
     timeoutMs: MAX_DECISION_TIMEOUT_MS,
+    signal: options.signal,
     transport: options.transport,
   });
 
@@ -141,33 +218,32 @@ export async function handleOpenAiDecisionsProxy(
     logDecisionsCall(options, { status, usage: null, error: failure.reason, startTime });
     return errorResponse(status, failureMessage(failure));
   }
-  const data = result.data;
-  if (!isRecord(data) || !Array.isArray(data.answers)) {
+  const usage = isRecord(result.data) && isRecord(result.data.usage) ? result.data.usage : null;
+  const cost = options.regional ? reportedCost(usage) : undefined;
+  const data = decisionClientBody(options, result.data, usage, cost);
+  if (!data) {
     logDecisionsCall(options, { status: 502, usage: null, error: "invalid_response", startTime });
-    return errorResponse(502, "Decisions upstream answer had no answers array");
+    // The provider succeeded and may have charged even when the answer cannot be projected.
+    if (cost !== undefined) await recordDecisionUsage(options, usage, startTime, cost);
+    return errorResponse(
+      502,
+      options.regional
+        ? "EU OpenRouter Decisions returned incomplete or invalid predicate answers"
+        : "Decisions upstream answer had no answers array"
+    );
   }
 
-  const usage = isRecord(data.usage) ? (data.usage as DecisionUsage) : null;
   logDecisionsCall(options, { status: 200, usage, startTime });
-  await options.recordUsage?.({
-    provider: OPENAI_DECISIONS_PROVIDER_ID,
-    model: options.model.qualified,
-    connectionId: options.credentials.connectionId,
-    startTime,
-    tokens: {
-      input_tokens: tokenCount(usage?.input_tokens),
-      output_tokens: tokenCount(usage?.output_tokens),
-    },
-  });
+  await recordDecisionUsage(options, usage, startTime, cost);
   const headers = new Headers({
     ...CORS_HEADERS,
     "Content-Type": "application/json",
     "Cache-Control": "no-store",
   });
   attachOmniRouteMetaHeaders(headers, {
-    provider: OPENAI_DECISIONS_PROVIDER_ID,
+    provider: decisionProvider(options),
     model: options.model.qualified,
-    costUsd: 0,
+    costUsd: cost ?? 0,
     latencyMs: Date.now() - startTime,
     requestId: generateRequestId(),
   });

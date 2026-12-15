@@ -13,7 +13,10 @@ import {
   OPENAI_DECISIONS_PROVIDER_ID,
   openAiDecisionsRequestSchema,
   resolveOpenAiDecisionModel,
+  type OpenAiDecisionsRequest,
 } from "@omniroute/open-sse/services/decision/native/openaiDecisions.ts";
+import { OPENROUTER_EU_DECISION_MODEL } from "@omniroute/open-sse/config/systemOneRegistry.ts";
+import { buildOpenRouterEuPredicatePlan } from "@omniroute/open-sse/services/decision/native/openRouterEuDecisions.ts";
 import { resolveDecisionConnectionCredentials } from "@omniroute/open-sse/services/decision/credentials.ts";
 import {
   readBoundedJson,
@@ -39,6 +42,7 @@ import {
   resolveKeyConnectionScope,
 } from "@/sse/services/keyConnectionScope";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
+import { resolveConfiguredSystemOneTarget } from "./systemOneRoute";
 import {
   isAllRateLimitedCredentials,
   rateLimitedProviderResponse,
@@ -81,6 +85,34 @@ export interface DecisionsRouteDeps {
   transport?: DecisionTransport;
 }
 
+async function resolveDecisionsRoute(body: OpenAiDecisionsRequest) {
+  const native = resolveOpenAiDecisionModel(body.model);
+  if (native) return { model: native, provider: OPENAI_DECISIONS_PROVIDER_ID };
+
+  if (body.model.endsWith("/" + OPENROUTER_EU_DECISION_MODEL)) {
+    const target = await resolveConfiguredSystemOneTarget(body.model);
+    if (target?.backend === "openrouter-eu") {
+      const plan = buildOpenRouterEuPredicatePlan(body);
+      if (!plan) {
+        return errorResponse(
+          HTTP_STATUS.BAD_REQUEST,
+          "EU OpenRouter Decisions requires a bounded text input and text predicate questions"
+        );
+      }
+      return {
+        model: { qualified: body.model, upstream: target.upstreamModel },
+        provider: target.provider,
+        regional: { provider: target.provider, plan },
+      };
+    }
+  }
+
+  return errorResponse(
+    HTTP_STATUS.BAD_REQUEST,
+    `Unknown Decisions model: ${body.model}. Use "openai/gpt-6-luna" or Microsoft Decision through a configured EU OpenRouter connection. Other System One models use POST /v1/systemone.`
+  );
+}
+
 async function postHandler(request: Request, deps: DecisionsRouteDeps): Promise<Response> {
   const read = await readRequestBody(request);
   if (read instanceof Response) return read;
@@ -90,14 +122,9 @@ async function postHandler(request: Request, deps: DecisionsRouteDeps): Promise<
     return errorResponse(HTTP_STATUS.BAD_REQUEST, validation.error.message);
   }
   const body = validation.data;
-  const model = resolveOpenAiDecisionModel(body.model);
-  if (!model) {
-    return errorResponse(
-      HTTP_STATUS.BAD_REQUEST,
-      `Unknown Decisions model: ${body.model}. POST /v1/decisions serves "openai/gpt-6-luna"; ` +
-        `System One models (typesafe/…, jev-*, openrouter/…) use POST /v1/systemone.`
-    );
-  }
+  const target = await resolveDecisionsRoute(body);
+  if (target instanceof Response) return target;
+  const { model, provider, regional } = target;
 
   // Key policy before any credential is read: model allowlist, endpoint category, budget.
   const policy = await enforceApiKeyPolicy(request, model.qualified);
@@ -106,7 +133,7 @@ async function postHandler(request: Request, deps: DecisionsRouteDeps): Promise<
   if (scope.rejection) return scope.rejection;
 
   const credentials = await resolveDecisionConnectionCredentials(
-    { provider: OPENAI_DECISIONS_PROVIDER_ID, apiKeyAllowedConnections: scope.allowedConnections },
+    { provider, apiKeyAllowedConnections: scope.allowedConnections },
     {
       getCredentials: (provider, allowlist) =>
         getProviderCredentialsWithQuotaPreflight(provider, null, allowlist, model.upstream),
@@ -115,14 +142,14 @@ async function postHandler(request: Request, deps: DecisionsRouteDeps): Promise<
   if (!credentials) {
     return errorResponse(
       HTTP_STATUS.BAD_REQUEST,
-      `No active credentials for provider: ${OPENAI_DECISIONS_PROVIDER_ID}`
+      `No active credentials for provider: ${provider}`
     );
   }
   if (isKeyScopeBlockedCredentials(credentials)) {
     return keyScopeBlockedResponse(OPENAI_DECISIONS_PROVIDER_ID, credentials);
   }
   if (isAllRateLimitedCredentials(credentials)) {
-    return rateLimitedProviderResponse(OPENAI_DECISIONS_PROVIDER_ID, credentials);
+    return rateLimitedProviderResponse(provider, credentials);
   }
 
   const identity = toCallLogApiKeyContext(policy.apiKeyInfo);
@@ -133,6 +160,8 @@ async function postHandler(request: Request, deps: DecisionsRouteDeps): Promise<
       body,
       credentials: credentials as Parameters<typeof handleOpenAiDecisionsProxy>[0]["credentials"],
       transport: deps.transport,
+      regional,
+      signal: regional ? request.signal : undefined,
       recordUsage: (usage) =>
         recordSpecialtyRequestUsage({ ...identity, ...usage, endpoint: "/v1/decisions" }),
     })
