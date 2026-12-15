@@ -1,1 +1,0 @@
-- **fix(mcp):** Rank fastest-model candidates with recorded per-model speed and reliability instead of provider-level usage summaries ([#22887](https://github.com/cheaper-inference/OmniRoute/issues/22887)).
