@@ -2279,6 +2279,7 @@ async function prepareCatalogBuild(
             root: bareModelId,
             parent: null,
             custom: true,
+            ...(typeof model.name === "string" ? { name: model.name } : {}),
             ...(modelType ? { type: modelType } : {}),
             ...(classification.subtype ? { subtype: classification.subtype } : {}),
             ...(apiFormat !== "chat-completions" ? { api_format: apiFormat } : {}),
@@ -2310,6 +2311,7 @@ async function prepareCatalogBuild(
             root: bareModelId,
             parent: includeAlias ? aliasId : null,
             custom: true,
+            ...(typeof model.name === "string" ? { name: model.name } : {}),
             ...(modelType ? { type: modelType } : {}),
             ...(typeof model.inputTokenLimit === "number"
               ? { context_length: model.inputTokenLimit }
