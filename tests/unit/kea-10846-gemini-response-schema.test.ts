@@ -85,3 +85,24 @@ test("KEA-10846: validated Gemini schemas preserve nested constraints and nullab
     },
   });
 });
+
+test("KEA-10846: the Gemini-only propertyOrdering keyword is not sent in the JSON Schema", () => {
+  const out = convertGeminiToInternal(
+    {
+      contents: [{ role: "user", parts: [{ text: "What color is the sky?" }] }],
+      generationConfig: {
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: "OBJECT",
+          properties: { color: { type: "STRING" }, hex: { type: "STRING" } },
+          propertyOrdering: ["color", "hex"],
+        },
+      },
+    },
+    "cheaperinference/gpt-5.4-nano",
+    false
+  ) as { response_format?: { json_schema?: { schema?: Record<string, unknown> } } };
+  const schema = out.response_format?.json_schema?.schema;
+  assert.equal(schema?.type, "object");
+  assert.equal("propertyOrdering" in (schema ?? {}), false);
+});

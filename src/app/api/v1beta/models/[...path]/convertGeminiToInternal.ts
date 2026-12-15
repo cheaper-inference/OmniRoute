@@ -110,7 +110,8 @@ export interface InternalChatBody {
 }
 
 function convertResponseSchema(schema: GeminiResponseSchema): Record<string, unknown> {
-  const { type, nullable, properties, items, ...converted } = schema;
+  // propertyOrdering is Gemini-only; JSON Schema has no such keyword.
+  const { type, nullable, properties, items, propertyOrdering: _ordering, ...converted } = schema;
   if (type) converted.type = type.toLowerCase();
   if (properties) {
     converted.properties = Object.fromEntries(
