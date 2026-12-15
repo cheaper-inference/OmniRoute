@@ -368,6 +368,12 @@ function cheaperInferenceTargetFormat(alias: string, bareModelId: string): strin
   return isCheaperInferenceBatchVariant(alias, bareModelId) ? null : "claude";
 }
 
+function uncataloguedIdTargetFormat(alias: string, bareModelId: string): string | null {
+  return (
+    effortBaseTargetFormat(alias, bareModelId) || cheaperInferenceTargetFormat(alias, bareModelId)
+  );
+}
+
 export function getModelTargetFormat(aliasOrId: string, modelId: string): string | null {
   // Accept either the public alias ("cmd") or the raw provider id ("command-code"),
   // mirroring getProviderModels (same pattern as #2798/#3870).
@@ -383,10 +389,8 @@ export function getModelTargetFormat(aliasOrId: string, modelId: string): string
   if (catalogFormat) return catalogFormat;
   const sparkFormat = museSparkTargetFormat(alias, bareModelId);
   if (sparkFormat) return sparkFormat;
-  const effortFormat = effortBaseTargetFormat(alias, bareModelId);
-  if (effortFormat) return effortFormat;
-  const cheaperInferenceFormat = cheaperInferenceTargetFormat(alias, bareModelId);
-  if (cheaperInferenceFormat) return cheaperInferenceFormat;
+  const uncataloguedFormat = uncataloguedIdTargetFormat(alias, bareModelId);
+  if (uncataloguedFormat) return uncataloguedFormat;
   // #5842: OpenAI "*-pro" reasoning models (o1-pro, gpt-5.x-pro) are only served by
   // the native /v1/responses endpoint — /v1/chat/completions 404s ("only supported
   // in v1/responses"). Curated catalog entries are tagged explicitly; this heuristic
