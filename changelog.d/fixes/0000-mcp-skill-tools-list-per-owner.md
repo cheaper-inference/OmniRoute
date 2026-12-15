@@ -1,1 +1,0 @@
-- **fix(mcp):** `tools/list` now shows a skill tool only to the key that owns the skill; global skills are listed to every caller
