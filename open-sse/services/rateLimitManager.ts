@@ -40,10 +40,12 @@ import { isConnectionAutoProtected } from "./rateLimitManager/autoProtection";
 import { enabledConnections } from "./rateLimitManager/protectionState";
 export { isRateLimitEnabled } from "./rateLimitManager/protectionState";
 import { buildOverrideUpdates, loadOverrideMap } from "./rateLimitManager/overrideUpdates";
+import { ConnectionRpdLimiter } from "./rateLimitManager/rpdLimiter";
 import {
   markLocalRateLimitError,
   RATE_LIMIT_EXECUTION_TIMEOUT_CODE,
   RATE_LIMIT_QUEUE_WEDGED_CODE,
+  RATE_LIMIT_RPD_EXCEEDED_CODE,
   LEGACY_RATE_LIMIT_QUEUE_TIMEOUT_CODE,
 } from "./rateLimitManager/errors";
 import { LimiterWedgeWatchdog, WATCHDOG_INTERVAL_MS } from "./rateLimitManager/wedgeWatchdog";
@@ -514,8 +516,12 @@ export function disableRateLimitProtection(connectionId) {
 export function refreshConnectionRateLimits(connectionId, overrides) {
   if (overrides === null || overrides === undefined) {
     connectionRateLimitOverrides.delete(connectionId);
+    rpdLimiter.clear(connectionId);
   } else {
     connectionRateLimitOverrides.set(connectionId, overrides);
+    if (typeof overrides.rpd !== "number" || overrides.rpd <= 0) {
+      rpdLimiter.clear(connectionId);
+    }
   }
   clearPreservedReplacementSettings(connectionId);
   // The operator just restated this connection's limits: forget any cap
@@ -654,16 +660,34 @@ export async function withRateLimit(
     | { executor?: { getTimeoutMs?: () => unknown }; providerSpecificData?: unknown }
     | undefined = undefined
 ) {
-  if (!enabledConnections.has(connectionId)) {
-    return fn();
-  }
-
   if (signal?.aborted) {
     const reason = signal.reason;
     if (reason instanceof Error) throw reason;
     const err = new Error(typeof reason === "string" ? reason : "The operation was aborted");
     err.name = "AbortError";
     throw err;
+  }
+
+  // Enforce per-connection RPD before Bottleneck queueing or enabledConnections
+  // gating so daily caps always fail fast without stalling requests.
+  const rpdOverrides = connectionId ? connectionRateLimitOverrides.get(connectionId) : undefined;
+  const rpdResult = connectionId ? rpdLimiter.tryConsume(connectionId, rpdOverrides) : null;
+  if (rpdResult) {
+    if (rpdResult.mode === "fixed") scheduleRpdPersist();
+    if (!rpdResult.allowed) {
+      await markConnectionRpdRateLimited(connectionId, rpdResult.untilMs);
+      const resetIso = new Date(rpdResult.untilMs).toISOString();
+      throw markLocalRateLimitError(
+        new Error(
+          `Daily request limit (RPD=${rpdResult.limit}, mode=${rpdResult.mode}) reached for ${provider}:${String(connectionId).slice(0, 8)}; resets at ${resetIso}`
+        ),
+        RATE_LIMIT_RPD_EXCEEDED_CODE
+      );
+    }
+  }
+
+  if (!enabledConnections.has(connectionId)) {
+    return fn();
   }
 
   const queueBudgetMs = resolveRequestQueueMaxWaitMs(
@@ -1085,6 +1109,44 @@ function recordLearnedLimit(
   schedulePersist();
 }
 
+const rpdLimiter = new ConnectionRpdLimiter();
+let rpdPersistTimer: ReturnType<typeof setTimeout> | null = null;
+
+async function markConnectionRpdRateLimited(connectionId: string, untilMs: number): Promise<void> {
+  try {
+    const { setConnectionRateLimitUntil } = await import("@/lib/db/providers");
+    setConnectionRateLimitUntil(connectionId, untilMs);
+  } catch (err) {
+    warnRateLimit(
+      `[RATE-LIMIT] Failed to persist rateLimitedUntil for ${connectionId.slice(0, 8)}:`,
+      err instanceof Error ? err.message : String(err)
+    );
+  }
+}
+
+async function persistRpdCountersNow(): Promise<void> {
+  try {
+    const { updateSettings } = await import("@/lib/db/settings");
+    await updateSettings({
+      learnedRpdCounters: JSON.stringify(rpdLimiter.exportFixedSnapshots()),
+    });
+  } catch (err) {
+    errorRateLimit(
+      "[RATE-LIMIT] Failed to persist RPD counters:",
+      err instanceof Error ? err.message : String(err)
+    );
+  }
+}
+
+function scheduleRpdPersist(): void {
+  if (!rpdPersistTimer) {
+    rpdPersistTimer = setTimeout(async () => {
+      rpdPersistTimer = null;
+      await trackAsyncOperation(persistRpdCountersNow());
+    }, PERSIST_DEBOUNCE_MS);
+  }
+}
+
 // Debounce: save at most once per PERSIST_DEBOUNCE_MS
 function schedulePersist(): void {
   if (!persistTimer) {
@@ -1119,6 +1181,12 @@ export async function __resetRateLimitManagerForTests() {
     clearTimeout(persistTimer);
     persistTimer = null;
   }
+  if (rpdPersistTimer) {
+    clearTimeout(rpdPersistTimer);
+    rpdPersistTimer = null;
+  }
+  rpdLimiter.clear();
+  connectionRateLimitOverrides.clear();
 
   // Collect and await all disconnect() Promises so Bottleneck's internal
   // yieldLoop(0) calls settle before the next test starts. Not awaiting
@@ -1173,6 +1241,11 @@ async function loadPersistedLimits() {
   try {
     const { getCachedSettings } = await import("@/lib/db/readCache");
     const settings = await getCachedSettings();
+    const rawRpd = settings?.learnedRpdCounters;
+    if (typeof rawRpd === "string" && rawRpd.trim().length > 0) {
+      const parsedRpd = toRecord(JSON.parse(rawRpd) as unknown);
+      rpdLimiter.importFixedSnapshots(parsedRpd);
+    }
     const raw = settings?.learnedRateLimits;
     if (typeof raw !== "string" || raw.trim().length === 0) return;
 
