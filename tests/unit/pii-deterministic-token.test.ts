@@ -8,7 +8,13 @@ import path from "node:path";
 
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-pii-deterministic-"));
 
-const { RequestTokenVault, PII_TOKEN_PATTERN } = await import("../../src/lib/pii/tokenVault.ts");
+const {
+  RequestTokenVault,
+  PII_TOKEN_PATTERN,
+  runWithTokenVault,
+  getActiveRequestTokenVault,
+  hasMintedPiiTokens,
+} = await import("../../src/lib/pii/tokenVault.ts");
 
 const SECRET = "0123456789abcdef0123456789abcdef";
 const EMAIL = "minxi@example.com";
@@ -30,7 +36,7 @@ function withEnv(env: Record<string, string | undefined>, fn: () => void): void 
   }
 }
 
-function tokenFor(value: string, scope?: string): string {
+function tokenFor(value: string): string {
   const vault = new RequestTokenVault();
   const token = vault.tokenize("email", value);
   vault.dispose();
@@ -39,14 +45,25 @@ function tokenFor(value: string, scope?: string): string {
 }
 
 test("deterministic mode is stable across requests for the same value", () => {
-  withEnv({ PII_TOKEN_MODE: "deterministic", PII_TOKEN_SECRET: SECRET, PII_TOKEN_SCOPE: undefined }, () => {
-    const first = tokenFor(EMAIL);
-    const second = tokenFor(EMAIL);
-    assert.equal(first, second, "the same value must yield the same surrogate on another request");
-    assert.match(first, PII_TOKEN_PATTERN);
-    assert.match(first, /^<<PII_EMAIL_[A-Z]{12}_1>>$/, "12 uppercase letters plus a fixed suffix");
-    assert.ok(!first.includes(EMAIL), "the surrogate must not contain the raw value");
-  });
+  withEnv(
+    { PII_TOKEN_MODE: "deterministic", PII_TOKEN_SECRET: SECRET, PII_TOKEN_SCOPE: undefined },
+    () => {
+      const first = tokenFor(EMAIL);
+      const second = tokenFor(EMAIL);
+      assert.equal(
+        first,
+        second,
+        "the same value must yield the same surrogate on another request"
+      );
+      assert.match(first, PII_TOKEN_PATTERN);
+      assert.match(
+        first,
+        /^<<PII_EMAIL_[A-Z]{12}_1>>$/,
+        "12 uppercase letters plus a fixed suffix"
+      );
+      assert.ok(!first.includes(EMAIL), "the surrogate must not contain the raw value");
+    }
+  );
 });
 
 test("the default mode is random even when a secret is present", () => {
@@ -78,12 +95,15 @@ test("different values get different surrogates", () => {
 });
 
 test("a scope change changes the surrogate", () => {
-  withEnv({ PII_TOKEN_MODE: "deterministic", PII_TOKEN_SECRET: SECRET, PII_TOKEN_SCOPE: "session-a" }, () => {
-    const a = tokenFor(EMAIL);
-    withEnv({ PII_TOKEN_SCOPE: "session-b" }, () => {
-      assert.notEqual(a, tokenFor(EMAIL));
-    });
-  });
+  withEnv(
+    { PII_TOKEN_MODE: "deterministic", PII_TOKEN_SECRET: SECRET, PII_TOKEN_SCOPE: "session-a" },
+    () => {
+      const a = tokenFor(EMAIL);
+      withEnv({ PII_TOKEN_SCOPE: "session-b" }, () => {
+        assert.notEqual(a, tokenFor(EMAIL));
+      });
+    }
+  );
 });
 
 test("without a secret the vault keeps the old random behaviour", () => {
@@ -133,4 +153,18 @@ test("the same value inside one vault is only minted once", () => {
     assert.equal(vault.size, 1);
     vault.dispose();
   });
+});
+
+test("request mint history survives disposal without exposing a disposed vault", () => {
+  assert.equal(hasMintedPiiTokens(), false);
+  const vault = new RequestTokenVault();
+  runWithTokenVault(vault, () => {
+    assert.equal(hasMintedPiiTokens(), false);
+    assert.ok(vault.tokenize("email", EMAIL));
+    assert.equal(hasMintedPiiTokens(), true);
+    vault.dispose();
+    assert.equal(getActiveRequestTokenVault(), undefined);
+    assert.equal(hasMintedPiiTokens(), true);
+  });
+  assert.equal(hasMintedPiiTokens(), false);
 });
