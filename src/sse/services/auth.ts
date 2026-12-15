@@ -237,6 +237,7 @@ import { getNoAuthHydrationProviderIds } from "./noAuthProviderSiblings";
 import { loadOptionalNoAuthApiKeyCredentials } from "./noAuthOptionalApiKey";
 import { getResource404Bypass } from "./requestResourceHealth";
 import { isVertexConnectionWidePermissionDenied } from "./vertexErrorClassifier";
+import { isAliyunAccountState403, isAliyunAccountStateProvider } from "./aliyunAccountState403";
 import { isVertexSharedCapacity429 } from "@omniroute/open-sse/services/vertexSharedCapacity.ts";
 import { maybeAutoDisableBannedAccount } from "./autoDisableBannedAccount";
 import {
@@ -3723,7 +3724,12 @@ export async function markAccountUnavailable(
       model &&
       !terminalStatus &&
       !isSharedWalletCredits402(provider, status, errorText) &&
-      !(provider === "vertex" && isVertexConnectionWidePermissionDenied(errorText))
+      !(provider === "vertex" && isVertexConnectionWidePermissionDenied(errorText)) &&
+      // #22817: an Aliyun account-state 403 (real-name verification missing,
+      // Alibaba Cloud account not bound) is an ACCOUNT fact — every model on
+      // the connection hits the same wall, so the per-model lockout must not
+      // swallow it. It belongs to the connection-wide path below.
+      !(isAliyunAccountStateProvider(provider) && isAliyunAccountState403(errorText))
     ) {
       const lockoutReason = status === 402 ? "credits" : "forbidden";
       const lockout = recordModelLockoutFailure(
