@@ -551,6 +551,8 @@ export const defaultOmniRouteEnrichmentFetcher: OmniRouteEnrichmentFetcher = asy
 export interface EnrichmentDisplayContext {
   /** Combos never carry a provider label: they route across providers. */
   isCombo?: boolean;
+  /** Explicit combo display name, preserved across pricing/free overlays. */
+  displayName?: string;
   isAutoCombo?: boolean;
   /** Original gateway model id, used to derive the provider when enrichment lacks a label. */
   rawModelId?: string;
@@ -604,6 +606,7 @@ export function applyEnrichment(
     monthlyTokens: enrichment.monthlyTokens,
     creditTokens: enrichment.creditTokens,
     isCombo: context.isCombo,
+    displayName: context.displayName,
     isAutoCombo: context.isAutoCombo,
   });
   if (built.trim().length > 0) {

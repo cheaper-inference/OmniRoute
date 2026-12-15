@@ -239,6 +239,8 @@ export interface ModelDisplayNameParams {
   creditTokens?: number;
   /** Whether this is a combo entry (`combo - <slug>`, no free icon). */
   isCombo?: boolean;
+  /** Explicit combo display name; wins over the generated `combo - <slug>` label. */
+  displayName?: string;
   /** Whether this is an auto combo entry. */
   isAutoCombo?: boolean;
   /** Auto combo variant. */
@@ -316,8 +318,10 @@ export function buildModelDisplayName(params: ModelDisplayNameParams): string {
     return params.rawId;
   }
 
-  // Combos: `combo - <slug>`, no free icon.
+  // Combos: an explicit display name wins; otherwise `combo - <slug>`, no free icon.
   if (params.isCombo) {
+    const explicit = params.displayName?.trim();
+    if (explicit) return explicit;
     const slugSource =
       params.enrichmentName && params.enrichmentName.trim().length > 0
         ? params.enrichmentName

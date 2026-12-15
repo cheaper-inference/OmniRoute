@@ -100,6 +100,22 @@ describe("mapComboToModelV2", () => {
     );
     assert.equal(m.id, "Kimi Coding");
   });
+  it("uses displayName for the model name while keeping the routed model id", () => {
+    const m = mapComboToModelV2(
+      {
+        id: "uuid-display",
+        name: "ds41-flash-fast",
+        displayName: "DS V4.1 Flash Fast",
+        models: [{ kind: "model", model: "a" }],
+      },
+      [{ ...member("a") }],
+      "omniroute",
+      "https://gw.example.com"
+    );
+    assert.equal(m.id, "ds41-flash-fast");
+    assert.equal(m.name, "DS V4.1 Flash Fast");
+  });
+
   it("falls back to the combo id when the name is missing or blank", () => {
     const noName = mapComboToModelV2({ id: "combo-a" }, [], "omniroute", "https://gw.example.com");
     assert.equal(noName.id, "combo-a");

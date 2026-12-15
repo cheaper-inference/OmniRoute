@@ -243,6 +243,68 @@ describe("compact model names", () => {
     assert.notEqual(entry?.name, combo?.name);
   });
 
+  it("prefers an explicit combo displayName over the generated combo prefix", () => {
+    assert.equal(
+      buildModelDisplayName({
+        rawId: "ds41-flash-fast",
+        isCombo: true,
+        displayName: "DS V4.1 Flash Fast",
+      }),
+      "DS V4.1 Flash Fast"
+    );
+    assert.equal(
+      buildModelDisplayName({ rawId: "ds41-flash-fast", isCombo: true }),
+      "combo - ds41-flash-fast"
+    );
+  });
+
+  it("keeps an explicit combo displayName through /api/combos and enrichment overlay", async () => {
+    const raw = await entriesThroughReader([
+      { id: "neuralwatt/deepseek-v4.1-flash", owned_by: "neuralwatt", context_length: 1000 },
+    ]);
+    const enrichment = new Map([
+      ["combo-id", { name: "Overlay Name" }],
+      ["neuralwatt/deepseek-v4.1-flash", { name: "DeepSeek V4.1 Flash" }],
+    ]);
+    const collected = await collectCatalog(
+      { ...baseOpts, enrichment },
+      {
+        fetcher: async () => raw,
+        combosFetcher: async () => [
+          {
+            id: "combo-id",
+            name: "ds41-flash-fast",
+            displayName: "DS V4.1 Flash Fast",
+            models: [{ kind: "model", model: "neuralwatt/deepseek-v4.1-flash" }],
+          },
+        ],
+      }
+    );
+    const combo = collected.entries.get("omniroute/ds41-flash-fast");
+    assert.ok(combo);
+    assert.equal(combo?.id, "ds41-flash-fast");
+    assert.equal(combo?.name, "DS V4.1 Flash Fast");
+  });
+
+  it("keeps a /v1/models combo row display_name under combosSource=models", async () => {
+    const raw = await entriesThroughReader([
+      { id: "m1", context_length: 1000 },
+      {
+        id: "ds41-flash-fast",
+        owned_by: "combo",
+        display_name: "DS V4.1 Flash Fast",
+        context_length: 1000,
+      },
+    ]);
+    const collected = await collectCatalog(
+      { ...baseOpts, combosSource: "models" as const },
+      { fetcher: async () => raw, combosFetcher: async () => [] }
+    );
+    const combo = collected.entries.get("omniroute/ds41-flash-fast");
+    assert.ok(combo);
+    assert.equal(combo?.name, "DS V4.1 Flash Fast");
+  });
+
   it("drops an editor that only differs in case from the provider", () => {
     const name = buildModelDisplayName({
       rawId: "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
