@@ -229,17 +229,15 @@ describe("v1-vs-v2 catalog parity", () => {
       const expectedPayload = JSON.parse(
         JSON.stringify({ ...(expected as object), providerID: undefined, name: undefined })
       );
-      // Documented exclusion: v1 filled a missing gateway `max_output_tokens`
-      // with `limit.output: 0`; v2 leaves `limit.output` out instead of
-      // publishing a zero output limit the gateway never stated.
+      // OpenCode's provider schema requires `limit.output`; a missing gateway
+      // `max_output_tokens` keeps the key with the honest 0 fallback.
       if (typeof entry.max_output_tokens !== "number") {
         assert.equal(expectedPayload.limit.output, 0, `v1 recorded a zero output for ${entry.id}`);
         assert.equal(
-          "output" in viaShared.limit,
-          false,
-          `v2 omits limit.output for ${entry.id} when the gateway does not state it`
+          viaShared.limit.output,
+          0,
+          `v2 emits the 0 fallback for ${entry.id} when the gateway does not state it`
         );
-        delete expectedPayload.limit.output;
       }
 
       assert.deepEqual(

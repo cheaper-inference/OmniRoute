@@ -328,7 +328,10 @@ export function mapRawModelToModelV2(
     limit: {
       context: typeof raw.context_length === "number" ? raw.context_length : 0,
       ...(typeof raw.max_input_tokens === "number" ? { input: raw.max_input_tokens } : {}),
-      ...(typeof raw.max_output_tokens === "number" ? { output: raw.max_output_tokens } : {}),
+      // OpenCode's provider schema requires `limit.output` on every model. A
+      // missing key fails `/api/model` for the whole provider, so keep the key
+      // with the plugin's honest "unknown" fallback of 0 (same as context).
+      output: typeof raw.max_output_tokens === "number" ? raw.max_output_tokens : 0,
     },
     ...(variants ? { variants } : {}),
     status: "active",
