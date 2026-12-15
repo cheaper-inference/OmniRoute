@@ -1,1 +1,0 @@
-- Return a native Ollama chat response for non-streaming requests to `/v1/api/chat` (KEA-10841).
