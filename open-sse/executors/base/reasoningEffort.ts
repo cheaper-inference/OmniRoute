@@ -799,11 +799,17 @@ export function sanitizeReasoningEffortForProvider(
     (effortStr === "minimal" || effortStr === "none") &&
     !commandCodeResponsesNone
   ) {
+    const normalizedModel = modelStr.toLowerCase();
+    const supportsOff =
+      effortStr === "none" &&
+      (normalizedModel.includes("xiaomi/mimo-v2.6-flash") ||
+        normalizedModel.includes("tencent/hy4-flash"));
+    const targetEffort = supportsOff ? "off" : "low";
     log?.info?.(
       "REASONING_SANITIZE",
-      `${provider}/${modelStr}: mapped reasoning_effort ${effortStr} → low`
+      `${provider}/${modelStr}: mapped reasoning_effort ${effortStr} → ${targetEffort}`
     );
-    return writeEffortValue(working, "low", c);
+    return writeEffortValue(working, targetEffort, c);
   }
 
   if (rejectsCloudflareNoneEffort(provider, modelStr, effortStr)) {

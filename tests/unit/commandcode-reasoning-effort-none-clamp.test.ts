@@ -81,3 +81,20 @@ test("command-code still clamps minimal to low on a Responses-shaped body", () =
 
   assert.deepEqual((result as Record<string, unknown>).reasoning, { effort: "low" });
 });
+
+test("#22965: command-code maps none to off for models that support disabling thinking", () => {
+  for (const model of ["xiaomi/mimo-v2.6-flash", "tencent/hy4-flash"]) {
+    const log = makeLog();
+    const body = { model, reasoning_effort: "none", messages: [{ role: "user", content: "hi" }] };
+    const result = sanitizeReasoningEffortForProvider(body, "command-code", model, log) as Record<
+      string,
+      unknown
+    >;
+
+    assert.equal(result.reasoning_effort, "off");
+    assert.ok(
+      log.messages.some(([tag, msg]) => tag === "REASONING_SANITIZE" && /none → off/.test(msg)),
+      `must log none → off for ${model}`
+    );
+  }
+});
