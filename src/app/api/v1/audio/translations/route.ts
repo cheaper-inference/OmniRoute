@@ -92,7 +92,9 @@ async function resolveTranslationCredentials(
     // connection-scoped key only when its allowlist admits keyless providers or
     // an in-scope connection serves it (chat's #9057).
     const keylessRejection = await keylessProviderRejection(provider, allowedConnections, () =>
-      getProviderCredentialsWithQuotaPreflight(credentialKey, null, allowedConnections)
+      getProviderCredentialsWithQuotaPreflight(credentialKey, null, allowedConnections, null, {
+        serviceKind: "stt",
+      })
     );
     return keylessRejection ? { response: keylessRejection } : { credentials: null };
   }
@@ -101,7 +103,9 @@ async function resolveTranslationCredentials(
   const credentials = await getProviderCredentialsWithQuotaPreflight(
     credentialKey,
     null,
-    allowedConnections
+    allowedConnections,
+    null,
+    { serviceKind: "stt" }
   );
   if (!credentials) {
     return {

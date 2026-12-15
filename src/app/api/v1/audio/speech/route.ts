@@ -116,7 +116,9 @@ async function postHandler(request, context) {
     credentials = await getProviderCredentialsWithQuotaPreflight(
       credentialKey,
       null,
-      allowedConnections
+      allowedConnections,
+      null,
+      { serviceKind: "tts" }
     );
     if (!credentials) {
       return errorResponse(HTTP_STATUS.BAD_REQUEST, `No credentials for provider: ${provider}`);
@@ -133,7 +135,13 @@ async function postHandler(request, context) {
     // keyless providers or an in-scope connection serves it (chat's #9057).
     const keylessCredentialKey = providerConfig.credentialProviderId || provider;
     const keylessRejection = await keylessProviderRejection(provider, allowedConnections, () =>
-      getProviderCredentialsWithQuotaPreflight(keylessCredentialKey, null, allowedConnections)
+      getProviderCredentialsWithQuotaPreflight(
+        keylessCredentialKey,
+        null,
+        allowedConnections,
+        null,
+        { serviceKind: "tts" }
+      )
     );
     if (keylessRejection) return keylessRejection;
   }

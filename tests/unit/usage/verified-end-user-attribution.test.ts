@@ -364,6 +364,114 @@ test("chat, a consumed stream and embeddings record the correct subjects without
     assert.ok(!logs.includes(profileEmail) && !logs.toLowerCase().includes("x-openwebui-user-"));
   }));
 
+test("signed shared-key media requests retain attribution and upstream admission", () =>
+  runWithDirectFetchContext(async () => {
+    const { POST: edit } = await import("@/app/api/v1/images/edits/route");
+    const { POST: generate } = await import("@/app/api/v1/images/generations/route");
+    const { POST: speech } = await import("@/app/api/v1/audio/speech/route");
+    const { POST: transcribe } = await import("@/app/api/v1/audio/transcriptions/route");
+    const { POST: rerank } = await import("@/app/api/v1/rerank/route");
+    const { POST: ocr } = await import("@/app/api/v1/ocr/route");
+    for (const provider of ["cohere", "mistral"]) {
+      await createProviderConnection({
+        provider,
+        name: "Synthetic " + provider,
+        authType: "apikey",
+        apiKey: "synthetic-provider-key",
+        isActive: true,
+        testStatus: "active",
+      });
+    }
+    const image = "data:image/png;base64,iVBORw0KGgoBAA==";
+    const png =
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=";
+    for (const path of ["images/edits", "images/generations"]) {
+      outbound.set("https://api.openai.com/v1/" + path, () =>
+        Response.json({ created: 1234, data: [{ b64_json: png }] })
+      );
+    }
+    outbound.set(
+      "https://api.openai.com/v1/audio/speech",
+      () => new Response("synthetic audio", { headers: { "content-type": "audio/mpeg" } })
+    );
+    outbound.set("https://api.openai.com/v1/audio/transcriptions", () =>
+      Response.json({ text: "Synthetic transcript", usage: { type: "duration", seconds: 1 } })
+    );
+    outbound.set("https://api.cohere.com/v2/rerank", () =>
+      Response.json({
+        results: [{ index: 0, relevance_score: 1 }],
+        meta: { billed_units: { search_units: 1 } },
+      })
+    );
+    outbound.set("https://api.mistral.ai/v1/ocr", () =>
+      Response.json({
+        model: "mistral-ocr-latest",
+        pages: [{ index: 0, markdown: "Text" }],
+        usage_info: { pages_processed: 1, doc_size_bytes: 10 },
+      })
+    );
+    const startCalls = requestsMocked;
+    const db = getDbInstance();
+    const start = () =>
+      db.prepare<{ id: number }>("SELECT COALESCE(MAX(id), 0) AS id FROM usage_history").get()
+        ?.id ?? 0;
+    async function check(
+      name: string,
+      handler: (request: Request) => Promise<Response>,
+      makeRequest: (proof: string) => Request
+    ) {
+      const afterId = start();
+      const result = await handler(makeRequest(await assertion(secondUser)));
+      assert.equal(result.status, 200, name + ": " + (await result.clone().text()));
+      await result.arrayBuffer();
+      assert.deepEqual(
+        db
+          .prepare(
+            "SELECT api_key_id, end_user_id FROM usage_history WHERE id > ? AND success = 1 ORDER BY id"
+          )
+          .all(afterId),
+        [{ api_key_id: shared.id, end_user_id: secondUser }],
+        name
+      );
+    }
+    const editPayload = {
+      model: "openai/gpt-image-2.6-flare",
+      prompt: "Edit",
+      images: [image],
+      mask: "data:image/png;base64," + png,
+    };
+    const denied = await edit(
+      post("images/edits", "not-an-api-key", await assertion(secondUser), editPayload)
+    );
+    assert.equal(denied.status, 401);
+    assert.equal(requestsMocked, startCalls);
+    const paths = [
+      ["images/edits", edit, editPayload],
+      ["images/generations", generate, { model: "openai/gpt-image-2", prompt: "Image" }],
+      ["audio/speech", speech, { model: "openai/tts-1", input: "Synthetic", voice: "alloy" }],
+      ["rerank", rerank, { model: "cohere/rerank-v3.5", query: "cube", documents: ["A cube"] }],
+      [
+        "ocr",
+        ocr,
+        { model: "mistral/mistral-ocr-latest", document: { type: "image_url", image_url: image } },
+      ],
+    ] as const;
+    for (const [name, handler, body] of paths) {
+      await check(name, handler, (proof) => post(name, shared.key, proof, body));
+    }
+    await check("audio/transcriptions", transcribe, (proof) => {
+      const form = new FormData();
+      form.set("model", "openai/whisper-1");
+      form.set("file", new File(["synthetic audio"], "sample.wav", { type: "audio/wav" }));
+      return new Request("http://localhost/api/v1/audio/transcriptions", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + shared.key, [assertionHeader]: proof },
+        body: form,
+      });
+    });
+    assert.equal(requestsMocked - startCalls, paths.length + 1);
+  }));
+
 test("the additive usage migration replays without changing previous keys or recorded costs", () => {
   const db = getDbInstance();
   const version = "20261202222847";

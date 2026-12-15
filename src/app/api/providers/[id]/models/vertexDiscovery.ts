@@ -19,7 +19,7 @@ interface DiscoveryWarnings {
 interface VertexDiscoveryRouteOptions {
   provider: string;
   connectionId: string;
-  connection: { projectId?: unknown; providerSpecificData?: unknown };
+  connection: { id?: unknown; projectId?: unknown; providerSpecificData?: unknown };
   apiKey: unknown;
   accessToken: unknown;
   proxy: unknown;
@@ -111,6 +111,7 @@ async function resolveVertexDiscoveryAuth(options: {
     const adc = await resolveVertexAdcCredentials({
       projectId: toNonEmptyString(options.connection.projectId),
       providerSpecificData: asRecord(options.connection.providerSpecificData),
+      connectionId: toNonEmptyString(options.connection.id),
     });
     return { queryKey: null, bearerToken: adc.accessToken, quotaProjectId: adc.quotaProjectId };
   }

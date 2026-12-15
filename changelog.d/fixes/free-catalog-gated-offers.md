@@ -1,0 +1,1 @@
+- Radar lists verified regional signup allowances, Discord-gated Logfare access, personal GigaChat quotas and zero-priced BigModel Flash routes outside the public free-token totals.

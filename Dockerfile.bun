@@ -70,6 +70,10 @@ ENV OMNIROUTE_BASE_PATH=$OMNIROUTE_BASE_PATH
 ARG DASHBOARD_ALLOW_EMBED=""
 ENV DASHBOARD_ALLOW_EMBED=$DASHBOARD_ALLOW_EMBED
 
+# Quota-tracker iframe (/embed/quota only). Empty keeps that path unframable.
+ARG QUOTA_WIDGET_EMBED_ORIGINS=""
+ENV QUOTA_WIDGET_EMBED_ORIGINS=$QUOTA_WIDGET_EMBED_ORIGINS
+
 # Webpack builds skip the persistent cache unless this is 1 (see next.config.mjs).
 ARG OMNIROUTE_WEBPACK_BUILD_CACHE=""
 ENV OMNIROUTE_WEBPACK_BUILD_CACHE=$OMNIROUTE_WEBPACK_BUILD_CACHE
@@ -77,8 +81,10 @@ ENV OMNIROUTE_WEBPACK_BUILD_CACHE=$OMNIROUTE_WEBPACK_BUILD_CACHE
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
 
-# Bun native Next.js build execution
-RUN bun run --quiet build
+# Bun native Next.js build execution. The wrapper retries once only for Next's
+# "Could not parse output from TypeScript's --showConfig." error, which Bun on arm64 hits now and
+# then; every other failure stops the build as before.
+RUN sh scripts/docker/bun-build-retry.sh bun run --quiet build
 
 # ── Runtime OS (Wolfi) ─────────────────────────────────────────────────────
 # Debian trixie accumulates CVEs awaiting fixes. Wolfi republishes patched packages.
@@ -87,10 +93,16 @@ RUN bun run --quiet build
 FROM cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709 AS runtime-os
 WORKDIR /app
 # Same as Dockerfile's runtime-os: drop the exact-version pins apko writes into /etc/apk/world and
-# bring the pinned base's own packages to the build-time index.
+# bring the pinned base's own packages to the build-time index, retrying apk like Dockerfile does.
 RUN sed -i 's/[=<>~].*$//' /etc/apk/world \
-  && apk upgrade --no-cache \
-  && apk add --no-cache libsecret libstdc++ ca-certificates-bundle tzdata \
+  && for attempt in 1 2 3; do \
+       apk upgrade --no-cache \
+         && apk add --no-cache libsecret libstdc++ ca-certificates-bundle tzdata \
+         && break; \
+       if [ "$attempt" = 3 ]; then exit 1; fi; \
+       echo "apk could not fetch packages (attempt $attempt of 3); retrying in 45 s" >&2; \
+       sleep 45; \
+     done \
   && addgroup -g 1000 bun \
   && adduser -u 1000 -G bun -h /home/bun -s /bin/sh -D bun
 COPY --from=base /usr/local/bin/bun /usr/local/bin/bun
@@ -134,6 +146,10 @@ ENV OMNIROUTE_MEMORY_MB=1024
 # intentionally keyless deployment.
 ENV REQUIRE_API_KEY=true
 
+# Same allowlist the builder compiled into /embed/quota's CSP.
+ARG QUOTA_WIDGET_EMBED_ORIGINS=""
+ENV QUOTA_WIDGET_EMBED_ORIGINS=$QUOTA_WIDGET_EMBED_ORIGINS
+
 ENV DATA_DIR=/app/data
 RUN mkdir -p /app/data
 
@@ -158,7 +174,11 @@ USER bun
 
 EXPOSE 20128
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+# The first boot runs every database migration before the app answers: measured
+# 64 s (Node) and 103 s (Bun) on a busy host. Probe failures inside the start
+# period are not counted, and the first passing probe marks the container healthy
+# at once, so a long period only delays the unhealthy verdict of a failed boot.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=180s --retries=3 \
   CMD bun healthcheck.mjs || exit 1
 
 ENTRYPOINT ["bun", "dev/run-standalone.mjs"]

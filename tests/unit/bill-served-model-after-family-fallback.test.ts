@@ -201,6 +201,9 @@ async function run(
       : h.buildClaudeResponse("served by the sibling", sent.model);
   };
 
+  // Sample RPM and TPM at the same instant as the response's accounting writes.
+  const quotaNow = Date.now();
+  const quotaClock = t.mock.method(Date, "now", () => quotaNow);
   const res = await h.handleChat(
     h.buildRequest({
       authKey: key.key,
@@ -213,6 +216,7 @@ async function run(
     })
   );
   const body = await res.text();
+  quotaClock.mock.restore();
   if (streamFailure) assert.match(body, /Synthetic stream failure/);
   const status =
     upstreamFailure || refuse === "guardrail" ? 400 : streamFailure || refuse ? 502 : 200;
@@ -239,7 +243,7 @@ async function run(
       output: tokens.output,
     }));
   const preStreamFailure = stream && upstreamFailure;
-  const counters = getKeyQuotaCounters(key.id);
+  const counters = getKeyQuotaCounters(key.id, { now: () => quotaNow });
   assert.equal(counters.rpmUsed, preStreamFailure ? 0 : 1);
   assert.equal(counters.tpmUsed, preStreamFailure ? 0 : 14);
   const store = await getQuotaStore();

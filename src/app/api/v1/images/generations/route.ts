@@ -42,6 +42,7 @@ import { getComboByName } from "@/lib/db/combos";
 import { getAllCustomModels } from "@/lib/db/models";
 import { resolveProxyForConnection } from "@/lib/db/settings";
 import { resolveImageRouteModel } from "@/lib/images/imageRouteModel";
+import { preferCodexNativeImageModel } from "@/lib/images/codexNativeImageModel";
 import {
   isMicrosoftDesignerWebProviderRetiredError,
   isMicrosoftDesignerWebRetiredProviderId,
@@ -235,6 +236,10 @@ async function postHandler(request, context) {
     throw error;
   }
 
+  // Bare ids such as `gpt-image-2` stay on their default provider unless the
+  // operator turned on Codex native images. Prefixed ids are not rewritten.
+  body.model = await preferCodexNativeImageModel(body.model);
+
   // Parse model to get provider
   let { provider, model: requestedModel } = parseImageModel(body.model);
   let isCustomModel = false;
@@ -281,6 +286,12 @@ async function postHandler(request, context) {
   // Check provider config for auth bypass
   const providerConfig = getImageProvider(provider);
   const imageModelEntry = getImageModelEntry(body.model);
+  if (imageModelEntry?.editOnly) {
+    return errorResponse(
+      HTTP_STATUS.BAD_REQUEST,
+      `Model ${body.model} only supports image edits with a reference image`
+    );
+  }
   const inputModalities = imageModelEntry?.inputModalities || ["text"];
   const requiresPrompt = inputModalities.includes("text");
   // imageRequired is an explicit registry override for models that list "text" among
@@ -341,7 +352,8 @@ async function postHandler(request, context) {
       provider,
       null,
       narrowConnectionScope(allowedConnections, syncedEndpointRoute?.connectionIds ?? null),
-      requestedModel
+      requestedModel,
+      { serviceKind: "image" }
     );
     if (!credentials) {
       return errorResponse(
@@ -371,7 +383,8 @@ async function postHandler(request, context) {
       provider,
       null,
       allowedConnections,
-      requestedModel
+      requestedModel,
+      { serviceKind: "image" }
     );
     const keylessRejection = await keylessProviderRejection(
       provider,

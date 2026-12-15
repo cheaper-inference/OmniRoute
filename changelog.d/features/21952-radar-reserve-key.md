@@ -1,1 +1,0 @@
-- **feat(radar):** pin an offline reserve key for the Radar feed signature next to the key that signs today, so a key rotation no longer needs a client release first
