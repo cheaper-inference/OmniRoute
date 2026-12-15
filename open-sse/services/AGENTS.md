@@ -23,6 +23,8 @@ Live count: `ls open-sse/services/*.ts | wc -l` (currently 293). More including 
 
 ### Account & Token Management
 
+- `kimiAccountPolicy.ts` identifies stored Kimi Coding account restrictions and manual pauses. `kimiStoredAccountGuard.ts` rechecks stored eligibility before upstream requests and retries.
+
 - **`providerConnectionPool.ts`** — Shared alias/custom-node connection pools for direct authentication and combo discovery; preserves node ownership and leaves caller ACL/pin filtering in place.
 - **`tokenRefresh.ts`** — OAuth token expiration detection and refresh.
 - **`accountFallback.ts`** — Account switching on quota/rate-limit. Also houses model lockout.

@@ -3,6 +3,7 @@ import { createHash } from "crypto";
 import { getProviderConnections, updateProviderConnection } from "@/lib/db/providers";
 import { getCachedProviderConnectionById } from "@/lib/db/readCache";
 import { isRetestAutoDisabledEnabled } from "@/lib/credentialHealth/retestAutoDisabledFlag";
+import { isKimiCodingProvider } from "@omniroute/open-sse/services/kimiAccountPolicy.ts";
 import { applyOperatorActivationIntent } from "@/lib/providers/operatorDisable";
 import { toNumberOrNull } from "@/shared/utils/numeric";
 import { clearProviderFailure, clearModelLock } from "@omniroute/open-sse/services/accountFallback";
@@ -772,7 +773,7 @@ export async function executeProviderHealthAutopilotAction(
       // pre-#16190 write, isActive only.
       await updateProviderConnection(
         connectionId,
-        isRetestAutoDisabledEnabled()
+        isKimiCodingProvider(provider) || isRetestAutoDisabledEnabled()
           ? {
               isActive,
               providerSpecificData: applyOperatorActivationIntent(
@@ -780,7 +781,8 @@ export async function executeProviderHealthAutopilotAction(
                 isActive
               ),
             }
-          : { isActive }
+          : { isActive },
+        { operatorSwitch: true }
       );
       changed = { isActive };
       break;

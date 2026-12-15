@@ -13,6 +13,8 @@
  */
 
 import { assertExclusiveConnectionLeaseFence } from "@/lib/db/exclusiveConnectionLeases";
+import { ExclusiveLeaseDispatchError } from "../../utils/registeredConnectionStore.ts";
+import { markNoReplayResponse } from "../../utils/noReplayResponse.ts";
 import { createErrorResult } from "../../utils/error.ts";
 
 const MUSE_OWNERSHIP_REJECTED = "MUSE_OWNERSHIP_REJECTED";
@@ -27,10 +29,10 @@ export function createManagedLeaseFence(managedLease: ManagedLeaseFenceSubject |
   const assertManagedLeaseFence = (attemptConnectionId: string | null | undefined) => {
     if (!managedLease) return;
     if (!attemptConnectionId) {
-      throw Object.assign(new Error("Managed lease connection is unavailable"), {
-        code: "LEASE_CONNECTION_MISMATCH",
-        status: 409,
-      });
+      throw new ExclusiveLeaseDispatchError(
+        "LEASE_CONNECTION_MISMATCH",
+        "Managed lease connection is unavailable"
+      );
     }
     const fence = assertExclusiveConnectionLeaseFence({
       leaseOwnerId: managedLease.context.leaseOwnerId,
@@ -47,12 +49,18 @@ export function createManagedLeaseFence(managedLease: ManagedLeaseFenceSubject |
           : fence.kind === "AUTHORIZATION_MISMATCH"
             ? "LEASE_AUTHORIZATION_MISMATCH"
             : "LEASE_CONNECTION_MISMATCH";
-    throw Object.assign(new Error("Managed lease request fence rejected the dispatch"), {
+    throw new ExclusiveLeaseDispatchError(
       code,
-      status: 409,
-    });
+      "Managed lease request fence rejected the dispatch"
+    );
   };
-  const getManagedLeaseFenceErrorCode = (code: string | undefined): string | undefined => {
+  const getManagedLeaseFenceErrorCode = (
+    code: string | undefined,
+    cause?: unknown
+  ): string | undefined => {
+    if (code === "LEASE_CONNECTION_BUSY") {
+      return cause instanceof ExclusiveLeaseDispatchError ? code : undefined;
+    }
     if (code === MUSE_OWNERSHIP_REJECTED) return code;
     if (managedLease === null) return undefined;
     return code?.startsWith("LEASE_") ? code : undefined;
@@ -66,11 +74,14 @@ export function createManagedLeaseFence(managedLease: ManagedLeaseFenceSubject |
         code
       );
     }
-    return {
+    const result = {
       ...createErrorResult(409, "Managed lease request fence rejected the dispatch", null, code),
       errorType: "lease_error",
       errorCode: code,
     };
+    // A local reservation ends this request before account health and fallback handling.
+    if (code === "LEASE_CONNECTION_BUSY") markNoReplayResponse(result.response);
+    return result;
   };
   return { assertManagedLeaseFence, getManagedLeaseFenceErrorCode, managedLeaseFenceErrorResult };
 }

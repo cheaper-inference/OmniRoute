@@ -1,3 +1,4 @@
+import { KIMI_CAN_CLEAR_HEALTH_SQL } from "./kimiRestriction";
 import { mergeCodexQuotaObservation } from "@/lib/providers/codexQuotaDisplay";
 import { backupDbFile } from "../backup";
 import { getDbInstance, rowToCamel } from "../core";
@@ -104,12 +105,14 @@ export function stripCodexChildCooldownsFromConnection(
       return true;
     }
     if (alsoClearTopLevel) {
-      db.prepare(
-        `UPDATE provider_connections
+      const cleared = db
+        .prepare(
+          `UPDATE provider_connections
          SET rate_limited_until = NULL, updated_at = ?
-         WHERE id = ?`
-      ).run(now, id);
-      return true;
+         WHERE id = ? AND ${KIMI_CAN_CLEAR_HEALTH_SQL}`
+        )
+        .run(now, id);
+      return (cleared.changes ?? 0) > 0;
     }
     db.prepare(
       `UPDATE provider_connections

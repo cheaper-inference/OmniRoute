@@ -457,6 +457,10 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     }
 
     const updated = await updateProviderConnection(id, updateData, {
+      operatorSwitch: typeof isActive === "boolean",
+      // Saving credentials can carry a successful token test. Only an explicit, health-only
+      // management edit acknowledges a provider-confirmed reinstatement.
+      operatorHealthReset: testStatus === "active" && Object.keys(rawBody).length === 1,
       disabledMediaKinds:
         rawIncomingPsd?.disabledKinds === undefined
           ? undefined

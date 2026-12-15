@@ -6,6 +6,10 @@ import { applyReasoningEffortRecovery } from "../../open-sse/executors/base/reas
 import { KimiExecutor } from "../../open-sse/executors/kimi.ts";
 import { MoonshotExecutor } from "../../open-sse/executors/moonshot.ts";
 import { FORMATS } from "../../open-sse/translator/formats.ts";
+import {
+  getRegisteredConnectionStore,
+  registerConnectionStore,
+} from "../../open-sse/utils/registeredConnectionStore.ts";
 
 const MODELS = ["kimi-k3.1-pro", "kimi-k3.1-pro-highspeed", "k3.1-pro", "k3.1-pro-highspeed"];
 const INVALID_EFFORTS = [
@@ -227,7 +231,7 @@ test("Moonshot does not retry a whitespace-padded effort with a default", async 
   }
 });
 
-test("full executor chains preserve K3.1 invalid-effort 400s without a retry", async () => {
+test("full executor chains preserve K3.1 invalid-effort 400s without a retry", async (t) => {
   for (const provider of ["moonshot", "kimi"]) {
     for (const model of ["kimi-k3.1-pro", "kimi-k3.1-pro-highspeed"]) {
       for (const effort of ["mystery", 123, null, "none"]) {
@@ -240,6 +244,13 @@ test("full executor chains preserve K3.1 invalid-effort 400s without a retry", a
         );
       }
     }
+  }
+  // Exercise the standalone SDK with its own credentials. Earlier calls can lazily
+  // initialize the gateway store, which requires a managed connection id.
+  const gatewayStore = getRegisteredConnectionStore();
+  if (gatewayStore) {
+    t.after(() => registerConnectionStore(gatewayStore));
+    Reflect.deleteProperty(globalThis, Symbol.for("omniroute.providerConnectionStore"));
   }
   for (const provider of ["kimi-coding", "kimi-coding-apikey"]) {
     for (const model of ["k3.1-pro", "k3.1-pro-highspeed"]) {

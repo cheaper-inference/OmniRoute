@@ -1394,7 +1394,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       pendingScope.owner ?? pendingRequestId
     );
     const errorMetadata = getSafeErrorMetadata(error);
-    const managedLeaseFenceCode = getManagedLeaseFenceErrorCode(errorMetadata.code);
+    const managedLeaseFenceCode = getManagedLeaseFenceErrorCode(errorMetadata.code, error);
     if (managedLeaseFenceCode)
       return {
         response: managedLeaseFenceErrorResult(managedLeaseFenceCode),

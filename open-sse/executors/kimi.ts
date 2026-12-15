@@ -8,6 +8,10 @@ import { flattenOpenAIToolRootAnyOf } from "../services/toolSchemaSanitizer.ts";
 import { FORMATS } from "../translator/formats.ts";
 import { isKimiK31Model, mapK31EffortAlias } from "../utils/kimiK31.ts";
 import { DefaultExecutor } from "./default.ts";
+import {
+  assertKimiWireEligibility,
+  assertKimiWireLease,
+} from "../services/kimiStoredAccountGuard.ts";
 import type { ProviderCredentials } from "./base.ts";
 import { ensureToolMessageNames } from "./kimiToolNames.ts";
 
@@ -451,6 +455,12 @@ export class KimiExecutor extends DefaultExecutor {
   constructor(provider = "kimi-coding") {
     super(provider);
   }
+
+  protected override assertAccountEligible(credentials: ProviderCredentials, model: string) {
+    return assertKimiWireEligibility(this.provider, credentials.connectionId, model);
+  }
+
+  protected override assertAccountLease = assertKimiWireLease;
 
   buildUrl(
     model: string,

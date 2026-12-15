@@ -581,13 +581,17 @@ export async function PATCH(request: Request) {
       // test does not re-enable a connection that was switched off on purpose.
       const existing = (await getProviderConnectionById(id)) as Record<string, unknown> | null;
       const updated = existing
-        ? await updateProviderConnection(id, {
-            isActive,
-            providerSpecificData: applyOperatorActivationIntent(
-              existing.providerSpecificData,
-              isActive
-            ),
-          })
+        ? await updateProviderConnection(
+            id,
+            {
+              isActive,
+              providerSpecificData: applyOperatorActivationIntent(
+                existing.providerSpecificData,
+                isActive
+              ),
+            },
+            { operatorSwitch: true }
+          )
         : null;
       if (updated) updatedIds.push(id);
       else notFoundIds.push(id);
