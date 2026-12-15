@@ -126,6 +126,64 @@ it("keeps saved rows for one stale read without duplicating or resurrecting a de
   expect(result.current.connections).toEqual([]);
 });
 
+it.each([
+  { cap: { maxConcurrent: 7 }, expected: 7 },
+  { cap: {}, expected: 4 },
+  { cap: { maxConcurrent: null }, expected: null },
+])("keeps a same-ID save public with maxConcurrent=$expected", async ({ cap, expected }) => {
+  const { a } = requests();
+  const { result } = mount();
+  const row = { id: "existing", provider: "test-a" };
+  const existing = {
+    ...row,
+    name: "Before",
+    maxConcurrent: 4,
+    apiKey: "old-mask",
+    defaultModel: "previous-model",
+    providerSpecificData: { region: "old" },
+  };
+  const settings = {
+    rateLimitProtection: true,
+    healthCheckInterval: 0,
+    projectId: "fixture-project",
+    rateLimitOverrides: { rpm: 12, executionMaxWaitMs: 500, modelConcurrency: { sample: 3 } },
+  };
+  await finish(a, row.provider, [existing]);
+
+  const refresh = requests().a;
+  const saved = {
+    ...row,
+    name: "After",
+    ...cap,
+    ...settings,
+    providerSpecificData: { autoSync: true, accessToken: "fixture-only" },
+    apiKey: "fixture-only",
+    accessToken: "fixture-only",
+    refreshToken: "fixture-only",
+    idToken: "fixture-only",
+  };
+  let pending: Promise<void>;
+  await act(async () => {
+    pending = result.current.refreshConnectionsWithoutResult([saved]);
+  });
+  const projected = [
+    {
+      ...row,
+      ...settings,
+      name: "After",
+      maxConcurrent: expected,
+      providerSpecificData: { autoSync: true },
+    },
+  ];
+  expect(result.current.connections).toEqual(projected);
+  await act(async () => {
+    refresh.connections.finish({ connections: [] });
+    refresh.nodes.finish({ nodes: [] });
+    await pending;
+  });
+  expect(result.current.connections).toEqual(projected);
+});
+
 it("keeps an unlisted save across reads, then accepts removal once listed", async () => {
   const { a } = requests();
   const { result } = mount();
@@ -241,6 +299,60 @@ it("keeps a policy change without losing other settings returned by the server",
     allowPaidCredits: true,
     autoSync: true,
   });
+});
+
+it("keeps both toggles off when a delayed refresh saw them on", async () => {
+  const { a } = requests();
+  const { result } = mount();
+  await finish(a, "test-a", []);
+  const saved = {
+    id: "saved",
+    provider: "test-a",
+    name: "Saved",
+    isActive: false,
+    providerSpecificData: { allowPaidCredits: false },
+  };
+  const refresh = requests().a;
+  let pending: Promise<void>;
+  await act(async () => {
+    pending = result.current.refreshConnectionsWithoutResult([saved]);
+  });
+  expect(result.current.connections).toEqual([saved]);
+
+  await act(() => result.current.handleUpdateConnectionStatus(saved.id, true));
+  await act(() => result.current.handleToggleCodexPaidCredits(saved.id, true));
+  const intermediate = {
+    ...saved,
+    isActive: true,
+    providerSpecificData: { allowPaidCredits: true },
+  };
+  expect(result.current.connections).toEqual([intermediate]);
+  refresh.connections.finish({
+    connections: [
+      {
+        ...intermediate,
+        name: "Server",
+        providerSpecificData: { ...intermediate.providerSpecificData, autoSync: true },
+      },
+    ],
+  });
+  await act(() => result.current.handleUpdateConnectionStatus(saved.id, false));
+  await act(() => result.current.handleToggleCodexPaidCredits(saved.id, false));
+  expect(result.current.connections).toEqual([saved]);
+  await act(async () => {
+    refresh.nodes.finish({ nodes: [] });
+    await pending;
+  });
+  expect(result.current.connections).toEqual([
+    { ...saved, name: "Server", providerSpecificData: { allowPaidCredits: false, autoSync: true } },
+  ]);
+  vi.stubGlobal("fetch", async (url: string) =>
+    Response.json(url.startsWith("/api/providers?") ? { connections: [intermediate] } : {})
+  );
+  await act(async () => {
+    await result.current.fetchConnections();
+  });
+  expect(result.current.connections).toEqual([intermediate]);
 });
 
 it("keeps both confirmed saves when the second refresh finishes first", async () => {

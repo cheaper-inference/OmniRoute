@@ -205,7 +205,7 @@ describe("Radar guided setup provider action", () => {
   );
 
   it.each(["single", "bulk"])(
-    "shows a late %s save without closing the reopened form",
+    "locks the mode during a %s save and shows the late result without closing the reopened form",
     async (mode) => {
       providerId = "groq";
       searchParams = new URLSearchParams();
@@ -223,6 +223,7 @@ describe("Radar guided setup provider action", () => {
       });
       const { container, root } = await renderProviderPage();
       const open = () => fireEvent.click(screen.getAllByRole("button", { name: "Add" })[0]);
+      const radio = (name: string) => screen.getByRole<HTMLButtonElement>("radio", { name });
       const keyInput = () => {
         const field = container.querySelector<HTMLInputElement>('input[type="password"]');
         if (!field) throw new Error("Missing credential input");
@@ -231,7 +232,7 @@ describe("Radar guided setup provider action", () => {
       try {
         open();
         if (mode === "bulk") {
-          fireEvent.click(screen.getByRole("radio", { name: "Bulk Add" }));
+          fireEvent.click(radio("Bulk Add"));
           fireEvent.change(screen.getByPlaceholderText(/name1\|sk-key1/), {
             target: { value: "main|fixture-previous" },
           });
@@ -247,8 +248,19 @@ describe("Radar guided setup provider action", () => {
             ? { entries: [{ name: "main" }] }
             : { name: "main", allowOverwrite: false }
         );
+        const active = mode === "bulk" ? "Bulk Add" : "Single";
+        const other = mode === "bulk" ? "Single" : "Bulk Add";
+        expect(radio(active).disabled).toBe(true);
+        expect(radio(other).disabled).toBe(true);
+        fireEvent.click(radio(other));
+        expect(radio(active).getAttribute("aria-checked")).toBe("true");
+        fireEvent.keyDown(radio(active), { key: mode === "bulk" ? "ArrowLeft" : "ArrowRight" });
+        expect(radio(active).getAttribute("aria-checked")).toBe("true");
+
         fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
         open();
+        expect(radio("Single").disabled).toBe(false);
+        expect(radio("Bulk Add").disabled).toBe(false);
         const draft = keyInput();
         const nameField = screen.getByDisplayValue("main");
         if (mode === "bulk") fireEvent.change(nameField, { target: { value: "My draft" } });
@@ -270,6 +282,37 @@ describe("Radar guided setup provider action", () => {
     }
   );
 
+  it("prevents a second validation while Check is pending", async () => {
+    providerId = "groq";
+    const validation = Promise.withResolvers<Response>();
+    fetchMock.mockImplementation(async (input) =>
+      String(input) === "/api/providers/validate" ? validation.promise : response()
+    );
+    const { container, root } = await renderProviderPage();
+    try {
+      const field = container.querySelector<HTMLInputElement>('input[type="password"]');
+      if (!field) throw new Error("Missing credential input");
+      fireEvent.change(field, { target: { value: "fixture-check" } });
+      fireEvent.click(screen.getByRole("button", { name: "Check" }));
+      const save = screen.getByRole<HTMLButtonElement>("button", { name: "Save" });
+      expect(save.disabled).toBe(true);
+      fireEvent.click(save);
+      expect(
+        fetchMock.mock.calls.filter(([url]) => url === "/api/providers/validate")
+      ).toHaveLength(1);
+      await act(async () => {
+        validation.resolve(response({ valid: true }));
+      });
+      expect(save.disabled).toBe(false);
+      expect(screen.getByRole<HTMLButtonElement>("radio", { name: "Bulk Add" }).disabled).toBe(
+        false
+      );
+    } finally {
+      validation.resolve(response());
+      act(() => root.unmount());
+    }
+  });
+
   it("does not start a save after the user cancels during validation", async () => {
     providerId = "groq";
     const validation = Promise.withResolvers<Response>();
@@ -283,6 +326,9 @@ describe("Radar guided setup provider action", () => {
       fireEvent.change(field, { target: { value: "fixture-previous" } });
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
       expect(fetchMock.mock.calls.some(([url]) => url === "/api/providers/validate")).toBe(true);
+      expect(screen.getByRole<HTMLButtonElement>("radio", { name: "Bulk Add" }).disabled).toBe(
+        true
+      );
       fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
       await act(async () => {
         validation.resolve(response({ valid: true }));

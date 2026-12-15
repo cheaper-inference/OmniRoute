@@ -595,15 +595,13 @@ export default function AddApiKeyModal({
             aria-label={modalTitle}
             size="sm"
             value={mode}
+            disabled={saving || validating}
             onChange={(next) => {
+              setMode(next === "single" ? "single" : "bulk");
               if (next === "single") {
-                setMode("single");
                 setBulkResult(null);
                 setBulkWarnings([]);
-              } else {
-                setMode("bulk");
-                setSaveError(null);
-              }
+              } else setSaveError(null);
             }}
             options={[
               { value: "single", label: t("bulkTabSingle") },
@@ -1234,6 +1232,7 @@ export default function AddApiKeyModal({
                   (!isCompatible && !apiKeyOptional && !formData.apiKey) ||
                   (isGooglePse && !formData.cx.trim()) ||
                   saving ||
+                  validating ||
                   (usesBaseUrl && !formData.baseUrl.trim() && !defaultBaseUrl)
                 }
               >

@@ -17,11 +17,7 @@ import {
   getProviderConnectionsRequestUrl,
 } from "../../providerPageUtils";
 import { normalizeCodexLimitPolicy, providerText } from "../providerPageHelpers";
-import {
-  readSavedConnections,
-  reconcileAfterSave,
-  reconcileSavedConnections,
-} from "./savedConnections";
+import { useConnectionRows } from "./savedConnections";
 import { useProviderQuotaVisibility } from "./useProviderQuotaVisibility";
 import { useReorderByAvailability } from "./useReorderByAvailability";
 import { resolveBatchTestOpener, restoreBatchTestFocus } from "./batchTestFocus";
@@ -288,7 +284,7 @@ export function useProviderConnections(
   const isCcCompatible = isClaudeCodeCompatibleProvider(providerId);
 
   // ── core state ──────────────────────────────────────────────────────────
-  const [connections, setConnections] = useState<ConnectionRowConnection[]>([]);
+  const { connections, setConnections, startRead, resetPending } = useConnectionRows(providerId);
   const handleToggleQuotaVisibility = useProviderQuotaVisibility(setConnections, notify, t);
   const [providerNode, setProviderNode] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -386,30 +382,19 @@ export function useProviderConnections(
 
   const connectionsGeneration = useRef(0);
   const activeProvider = useRef<string | null>(providerId);
-  const pendingSaves = useRef<ConnectionRowConnection[]>([]);
   const fetchConnections = useCallback(
     async (created?: readonly unknown[]) => {
       if (activeProvider.current !== providerId) return false;
       const generation = ++connectionsGeneration.current;
-      // Save recovery passes an empty batch. Only ordinary reads, including deletes, reset pending IDs.
-      const saved = readSavedConnections(providerId, created ?? []);
-      const pending = created ? reconcileSavedConnections(pendingSaves.current, saved) : [];
-      pendingSaves.current = pending;
-      const before = connectionsRef.current;
-      if (saved.length) setConnections((prev) => reconcileSavedConnections(prev, saved));
+      const read = startRead(created);
       const result = await loadProviderConnectionsData(providerId, isCompatible);
       if (generation !== connectionsGeneration.current) return false;
-      const rows = result?.connections;
-      if (rows && pending.length) {
-        const listed = new Set(rows.map((row) => row.id));
-        pendingSaves.current = pending.filter((row) => !listed.has(row.id));
-        setConnections(reconcileAfterSave(before, pending, rows));
-      } else if (rows) setConnections(rows);
-      if (result?.nodeResolved && (result.node || !pending.length)) setProviderNode(result.node);
+      read.finish(result?.connections ?? null);
+      if (result?.nodeResolved && (result.node || !read.hasPending)) setProviderNode(result.node);
       setLoading(false);
-      return rows != null;
+      return result?.connections != null;
     },
-    [providerId, isCompatible]
+    [providerId, isCompatible, startRead]
   );
   const refreshConnectionsWithoutResult = useCallback(
     async (created?: readonly unknown[]) => {
@@ -434,10 +419,10 @@ export function useProviderConnections(
     return () => {
       active = false;
       activeProvider.current = null;
-      pendingSaves.current = [];
+      resetPending();
       connectionsGeneration.current += 1;
     };
-  }, [fetchConnections, providerId]);
+  }, [fetchConnections, providerId, resetPending]);
 
   // Per-connection proxy (handles registry assignments)
   useEffect(() => {
