@@ -156,7 +156,7 @@ function buildUsageSourceSql(aggregationEnabled: boolean) {
         ${UNKNOWN_USAGE_SQL} as unknown_evidence_requests,
         1 as request_count
     FROM usage_history
-    WHERE DATE(timestamp) >= ?
+    WHERE timestamp >= ?
 
     UNION ALL
 
