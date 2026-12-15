@@ -132,9 +132,11 @@ test("the serialized Cortecs HTTP request asks for USD and records the returned 
   await waitForCallLogSaves(10000);
   const ledger = core
     .getDbInstance()
-    .prepare<{ amount_usd: number }>("SELECT amount_usd FROM request_cost_ledger")
+    .prepare<{ amount_usd: number; service_tier: string }>(
+      "SELECT amount_usd, service_tier FROM request_cost_ledger"
+    )
     .all();
-  assert.deepEqual(ledger, [{ amount_usd: cost }]);
+  assert.deepEqual(ledger, [{ amount_usd: cost, service_tier: "modal" }]);
   assert.equal(calls, 1);
 });
 

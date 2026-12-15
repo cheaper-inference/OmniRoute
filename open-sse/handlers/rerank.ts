@@ -222,6 +222,16 @@ function cortecsRerankFetchOptions(useUsd: boolean) {
   return useUsd ? { redirect: "error" as const, headers: CORTECS_RERANK_USD_HEADERS } : {};
 }
 
+async function resolveRerankProxy(connectionId: string | null | undefined) {
+  if (!connectionId) return null;
+  try {
+    return await resolveProxyForConnection(connectionId);
+  } catch (err) {
+    log.error("RERANK", `Proxy resolution failed for connection ${connectionId}: ${err}`);
+    return null;
+  }
+}
+
 async function resolveRerankBilling(
   useUsd: boolean,
   data: Parameters<typeof readCortecsRerankUsd>[0],
@@ -316,14 +326,7 @@ export async function handleRerank({
   // Resolve per-connection proxy so rerank honors the same proxy pinning as chat
   // and embeddings (#7350). Without this, rerank requests egress directly and fail
   // when the provider blocks certain IP ranges (e.g. Voyage AI from Russian IPs).
-  let proxyInfo: Awaited<ReturnType<typeof resolveProxyForConnection>> | null = null;
-  if (connectionId) {
-    try {
-      proxyInfo = await resolveProxyForConnection(connectionId);
-    } catch (err) {
-      log.error("RERANK", `Proxy resolution failed for connection ${connectionId}: ${err}`);
-    }
-  }
+  const proxyInfo = await resolveRerankProxy(connectionId);
 
   const cortecsFetch = cortecsRerankFetchOptions(cortecsUsd);
   const doFetch = () =>
