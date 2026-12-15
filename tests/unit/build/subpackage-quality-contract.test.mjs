@@ -19,6 +19,39 @@ test("OpenCode CI installs every job's dependencies from the lockfile without sc
     const workflow = load(read(`.github/workflows/${file}`));
     for (const [id, job] of Object.entries(workflow.jobs)) {
       const installs = job.steps.filter((step) => /\bnpm (?:ci|install)\b/.test(step.run || ""));
+      if (file === "opencode-plugin-ci.yml" && id === "host-matrix") {
+        // host-matrix is the one job that must reach beyond the lockfile: it
+        // exercises two real host versions, so it installs the @opencode/cli
+        // version under test globally and the packed plugin tarball into a
+        // throwaway prefix. Neither artifact exists in a checked-in lockfile.
+        // The job's own dependencies still come from exactly one locked,
+        // script-free npm ci.
+        const lockfileInstalls = installs.filter((step) => /\bnpm ci\b/.test(step.run || ""));
+        assert.equal(lockfileInstalls.length, 1, `${file}: ${id} lockfile install`);
+        assert.match(lockfileInstalls[0].run, lockedInstall, `${file}: ${id} lockfile install`);
+
+        const otherInstalls = installs.filter((step) => !/\bnpm ci\b/.test(step.run || ""));
+        assert.equal(otherInstalls.length, 2, `${file}: ${id} non-lockfile installs`);
+        const hostCliInstalls = otherInstalls.filter((step) =>
+          /npm install -g "@opencode\/cli@/.test(step.run || "")
+        );
+        assert.equal(hostCliInstalls.length, 1, `${file}: ${id} host CLI install`);
+        assert.match(
+          hostCliInstalls[0].run,
+          /^npm install -g "@opencode\/cli@\$\{\{ matrix\.host \}\}"$/,
+          `${file}: ${id} host CLI install`
+        );
+        const packedPluginInstalls = otherInstalls.filter((step) =>
+          /npm install --prefix "\$RUNNER_TEMP\/installed"/.test(step.run || "")
+        );
+        assert.equal(packedPluginInstalls.length, 1, `${file}: ${id} packed plugin install`);
+        assert.match(
+          packedPluginInstalls[0].run,
+          /^\s*npm install --prefix "\$RUNNER_TEMP\/installed"[^\n]*--no-save "\$RUNNER_TEMP\/\$TARBALL"$/m,
+          `${file}: ${id} packed plugin install`
+        );
+        continue;
+      }
       assert.equal(installs.length, 1, `${file}: ${id}`);
       assert.match(installs[0].run, lockedInstall, `${file}: ${id}`);
     }
