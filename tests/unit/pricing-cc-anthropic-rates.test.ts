@@ -76,10 +76,22 @@ test("cc/claude-sonnet-5-5 matches Anthropic Sonnet 5.5 pricing", () => {
   assert.equal(p.cache_creation, 2.5);
 });
 
-// contract changed: cc no longer lists Opus 4.5 or the retired Sonnet 4.5, so it does not price them.
-test("cc does not price Opus 4.5 or Sonnet 4.5", () => {
-  assert.equal(getDefaultPricing().cc["claude-opus-4-5-20251101"], undefined);
-  assert.equal(getDefaultPricing().cc["claude-sonnet-4-5-20250929"], undefined);
+// Removed from the catalog, but their rates stay for historical usage rows
+// without a stored cost snapshot.
+test("cc keeps historical prices for retired Opus 4.5 and Sonnet 4.5", () => {
+  const opus = getDefaultPricing().cc["claude-opus-4-5-20251101"];
+  assert.equal(opus.input, 5.0);
+  assert.equal(opus.output, 25.0);
+  assert.equal(opus.cached, 0.5);
+  assert.equal(opus.reasoning, 25.0);
+  assert.equal(opus.cache_creation, 6.25);
+
+  const sonnet = getDefaultPricing().cc["claude-sonnet-4-5-20250929"];
+  assert.equal(sonnet.input, 3.0);
+  assert.equal(sonnet.output, 15.0);
+  assert.equal(sonnet.cached, 0.3);
+  assert.equal(sonnet.reasoning, 15.0);
+  assert.equal(sonnet.cache_creation, 3.75);
 });
 
 test("cc/claude-haiku-4-5-20251001 matches Anthropic Haiku 4.5 pricing", () => {

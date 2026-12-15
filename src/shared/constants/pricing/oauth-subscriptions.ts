@@ -197,6 +197,22 @@ export const DEFAULT_PRICING_OAUTH = {
     },
     "claude-sonnet-5": CLAUDE_SONNET_5_PRICING,
     "claude-sonnet-5-5": CLAUDE_SONNET_5_5_PRICING,
+    // Retired from the selectable catalog but kept priced for historical usage
+    // accounting: archived rows with no stored cost snapshot still need them.
+    "claude-opus-4-5-20251101": {
+      input: 5.0,
+      output: 25.0,
+      cached: 0.5,
+      reasoning: 25.0,
+      cache_creation: 6.25,
+    },
+    "claude-sonnet-4-5-20250929": {
+      input: 3.0,
+      output: 15.0,
+      cached: 0.3,
+      reasoning: 15.0,
+      cache_creation: 3.75,
+    },
     "claude-haiku-4-5-20251001": {
       input: 1.0,
       output: 5.0,
