@@ -213,8 +213,12 @@ test("/api/v1/files route guard allows 15 MB (10 MB+ real-world scenario)", () =
   assert.equal(checkBodySize(request, getBodySizeLimit("/api/v1/files")), null);
 });
 
-test("media routes bypass OmniRoute's configured body-size limit", () => {
-  assert.equal(MAX_BODY_BYTES_MEDIA, Number.POSITIVE_INFINITY);
+test("media routes use a 50 MiB default limit that a larger saved setting raises", () => {
+  assert.equal(MAX_BODY_BYTES_MEDIA, 50 * 1024 * 1024);
+  assert.equal(
+    getBodySizeLimit("/api/v1/images/edits", { maxBodySizeMb: 200 }),
+    requestBodyLimitMbToBytes(200)
+  );
   assert.equal(MAX_BODY_BYTES_IMAGE_EDIT, MAX_BODY_BYTES_MEDIA);
   assert.equal(
     getBodySizeLimit("/api/v1/images/generations", { maxBodySizeMb: 10 }),
@@ -238,17 +242,22 @@ test("media routes bypass OmniRoute's configured body-size limit", () => {
   );
 });
 
-test("media routes never return OmniRoute's PAYLOAD_TOO_LARGE response", () => {
+test("media routes admit a body inside the media limit and refuse one above it", async () => {
   for (const pathname of [
     "/api/v1/images/generations",
     "/api/v1/videos/generations",
     "/api/v1/providers/openai/images/generations",
   ]) {
-    const request = new Request(`http://localhost${pathname}`, {
-      method: "POST",
-      headers: { "content-length": String(Number.MAX_SAFE_INTEGER) },
-    });
-    assert.equal(checkBodySize(request, getBodySizeLimit(pathname, { maxBodySizeMb: 10 })), null);
+    const limit = getBodySizeLimit(pathname, { maxBodySizeMb: 10 });
+    const sized = (bytes: number) =>
+      new Request(`http://localhost${pathname}`, {
+        method: "POST",
+        headers: { "content-length": String(bytes) },
+      });
+    assert.equal(checkBodySize(sized(40 * 1024 * 1024), limit), null);
+    const refused = checkBodySize(sized(Number.MAX_SAFE_INTEGER), limit);
+    assert.equal(refused?.status, 413);
+    assert.equal((await refused?.json()).error.code, "PAYLOAD_TOO_LARGE");
   }
 });
 

@@ -32,6 +32,11 @@ import {
   recordSpecialtyRequestUsage,
 } from "@/lib/usage/specialtyRequestAccounting";
 import { generateRequestId } from "@/shared/utils/requestId";
+import {
+  RequestBodyTooLargeError,
+  parseJsonBytes,
+  readRouteBodyBytes,
+} from "@/shared/middleware/bodySizeGuard";
 
 export const dynamic = "force-dynamic";
 
@@ -94,10 +99,14 @@ export async function GET() {
  */
 async function readUpscaleBody(request: Request): Promise<Record<string, unknown> | null> {
   const contentType = request.headers.get("content-type") || "";
+  // Throws RequestBodyTooLargeError once the bytes read pass the route limit.
+  const bytes = await readRouteBodyBytes(request);
 
   if (contentType.includes("multipart/form-data")) {
     try {
-      const formData = await request.formData();
+      const formData = await new Response(bytes, {
+        headers: { "content-type": contentType },
+      }).formData();
       const body: Record<string, unknown> = {};
       for (const [key, value] of formData.entries()) {
         if (typeof value === "string") {
@@ -121,7 +130,7 @@ async function readUpscaleBody(request: Request): Promise<Record<string, unknown
   }
 
   try {
-    const parsed = await request.json();
+    const parsed = parseJsonBytes(bytes);
     return parsed && typeof parsed === "object" && !Array.isArray(parsed)
       ? (parsed as Record<string, unknown>)
       : null;
@@ -131,7 +140,15 @@ async function readUpscaleBody(request: Request): Promise<Record<string, unknown
 }
 
 async function postHandler(request: Request) {
-  const rawBody = await readUpscaleBody(request);
+  let rawBody: Record<string, unknown> | null;
+  try {
+    rawBody = await readUpscaleBody(request);
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) {
+      return errorResponse(HTTP_STATUS.PAYLOAD_TOO_LARGE, "Request body too large");
+    }
+    throw error;
+  }
   if (!rawBody) {
     return errorResponse(
       HTTP_STATUS.BAD_REQUEST,

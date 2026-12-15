@@ -1,0 +1,1 @@
+- **fix(api):** media request bodies (`/v1/images/*`, `/v1/videos/*`, `/v1/providers/*/images/generations`, `/v1/fal/run`) now have a 50 MB default limit, counted on the bytes read, and a saved `maxBodySizeMb` above 50 raises it; the image, video, provider-image and upscale routes answer `413` for a larger body
