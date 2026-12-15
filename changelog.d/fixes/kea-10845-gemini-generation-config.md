@@ -1,1 +1,0 @@
-- **fix(api):** Honor stop sequences, structured JSON output, function calling modes, sampling penalties, seed, and candidate counts on Gemini `/v1beta` requests, and return every candidate in non-streaming responses.
