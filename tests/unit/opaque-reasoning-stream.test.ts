@@ -124,6 +124,21 @@ function assertExact(output: Event[], details = [encrypted(), encrypted(1, opaqu
   );
 }
 
+test("PII-only streaming bounds retained summary lanes without returning unprocessed data", async () => {
+  const input = frame(
+    delta({
+      reasoning_details: [
+        { type: "reasoning.summary", index: 0, summary: "First summary." },
+        { type: "reasoning.summary", index: 1, summary: "Second summary." },
+      ],
+    })
+  );
+  const stream = source(input, 39).pipeThrough(
+    createPiiSseTransform({ maxBufferedDetailLanes: 1 })
+  );
+  await assert.rejects(new Response(stream).text(), /Stream detail lane limit exceeded/);
+});
+
 for (const count of [31, 32]) {
   test(`credential masking keeps ${count} indexed summaries independent of the answer`, async () => {
     const part = (index: number, summary: string) =>
