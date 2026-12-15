@@ -76,7 +76,7 @@ A row counts toward the free figures when all of this holds:
 
 What each public count means:
 
-- **Providers with free access** (75 today: 73 with an API key, 1 without a key, 1 through a tool account): providers with at least one catalog row that gives free access, by how you reach it.
+- **Providers with free access** (78 today: 76 with an API key, 1 without a key, 1 through a tool account): providers with at least one catalog row that gives free access, by how you reach it.
 - **Catalog rows with free access** (214 today): one row per provider and model.
 - **Pools with a published quota** (12 today): the shared quotas behind the real figure, each counted once.
 - **Distinct free models** (185 today): the rows grouped by model ID.
@@ -89,8 +89,8 @@ Every count is catalogued, not tested per call: it says what the catalog lists, 
 Three figures come from the same catalog, audited on 2026-11-23:
 
 - **The real figure, ~135M free tokens a month.** Each shared quota is counted once, so five models behind one daily allowance are one allowance. This is what one account at each provider can actually use. Signup credits add nothing to it today.
-- **The big figure, ~11.8B summed row by row**, ended offers included. This is the way other catalogs count. Almost all of it is history: 94.3% from offers that no longer exist. The README marks this figure with an asterisk. Its footnote gives the row-sum label, the real figure and a link to this section.
-- **The live catalog, ~677M summed per live row**: the same row-by-row sum without the ended offers.
+- **The big figure, ~11.8B summed row by row**, ended offers included. This is the way other catalogs count. Almost all of it is history: 94.2% from offers that no longer exist. The README marks this figure with an asterisk. Its footnote gives the row-sum label, the real figure and a link to this section.
+- **The live catalog, ~680M summed per live row**: the same row-by-row sum without the ended offers.
 
 The row-by-row method (`row-sum-v1`) follows four rules:
 
@@ -331,7 +331,7 @@ Most "free tokens per month" figures in this space are sums of per-model labels.
 
 ---
 
-## Per-provider free-tier (catalog audited 2026-12-10)
+## Per-provider free-tier (catalog audited 2026-12-13)
 
 > Generated from the per-model catalog (`open-sse/config/freeModelCatalog.data.ts`) by the derived refresh. To change a row, change the catalog; edits here are overwritten. Rows with a public monthly token total come first, highest total first. Then come uncapped offers by highest first-month credit, recurring offers without a public monthly total by provider ID, recurring-credit offers by provider ID, signup credits by highest first-month credit, and keyless offers by provider ID. Equal amounts are ordered by provider ID, with missing credits last. `uncapped*` means recurring free access without a published token cap and contributes no monthly tokens to the public total. `not counted` means a recurring offer has no positive public monthly quota in the catalog. `not counted` followed by (`avoid`) marks recurring quotas excluded by their ToS verdict. `behind a … check` means every free record for the provider is gated, with the first applicable gate shown. `—` means the catalog has no public token amount for that cell. Providers whose offer ended are in [Removed / no free tier](#removed--no-free-tier).
 
@@ -379,6 +379,7 @@ Most "free tokens per month" figures in this space are sums of per-model labels.
 | `infron`         | uncapped      | uncapped\*                       | —                  | caution   | 1      |
 | `kilo-gateway`   | uncapped      | uncapped\*                       | —                  | caution   | 4      |
 | `llm-kiwi`       | uncapped      | uncapped\*                       | —                  | caution   | 1      |
+| `merkium`        | uncapped      | uncapped\*                       | —                  | ok        | 7      |
 | `mixlayer`       | uncapped      | uncapped\*                       | —                  | ok        | 1      |
 | `nlpcloud`       | uncapped      | uncapped\*                       | —                  | avoid     | 1      |
 | `nvidia`         | uncapped      | uncapped\*                       | —                  | caution   | 1      |
@@ -392,9 +393,11 @@ Most "free tokens per month" figures in this space are sums of per-model labels.
 | `zro`            | uncapped      | uncapped\*                       | —                  | ok        | 1      |
 | `aion`           | recurring     | behind a card check              | —                  | ok        | 6      |
 | `gigachat`       | recurring     | behind a phone check             | —                  | caution   | 2      |
+| `gonka-broker`   | recurring     | behind a phone check             | —                  | ok        | 3      |
 | `kiro`           | recurring     | not counted (`avoid`)            | —                  | avoid     | 7      |
 | `logfare`        | recurring     | behind a Discord check           | —                  | caution   | 4      |
 | `modelscope`     | recurring     | behind a regional identity check | —                  | caution   | 2      |
+| `nabh-cloud`     | recurring     | not counted                      | —                  | caution   | 1      |
 | `nara`           | recurring     | behind a Telegram check          | —                  | caution   | 1      |
 | `navy`           | recurring     | behind a Discord check           | —                  | caution   | 5      |
 | `t3-web`         | recurring     | not counted (`avoid`)            | —                  | avoid     | 23     |
