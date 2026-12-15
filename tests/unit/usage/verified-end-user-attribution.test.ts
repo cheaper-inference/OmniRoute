@@ -51,6 +51,7 @@ globalThis.fetch = mockFetch;
 
 const { getDbInstance, resetDbInstance } = await import("@/lib/db/core");
 const { runMigrations } = await import("@/lib/db/migrationRunner");
+const { ensureUsageHistoryColumns } = await import("@/lib/db/schemaColumns");
 const { createApiKey, resetApiKeyState, updateApiKeyPermissions } =
   await import("@/lib/db/apiKeys");
 const { createAccessToken } = await import("@/lib/db/accessTokens");
@@ -496,4 +497,28 @@ test("the additive usage migration replays without changing previous keys or rec
     .get(version) as { n: number };
   assert.equal(count.n, 0);
   assert.equal(applied.n, 1);
+});
+
+test("usage column initialization restores attribution support without running migrations", () => {
+  const db = getDbInstance();
+  db.exec("ALTER TABLE usage_history DROP COLUMN end_user_id");
+  try {
+    ensureUsageHistoryColumns(db);
+    ensureUsageHistoryColumns(db);
+    assert.ok(
+      db
+        .prepare("PRAGMA table_info(usage_history)")
+        .all()
+        .some((column) => (column as { name?: string }).name === "end_user_id")
+    );
+    assert.doesNotThrow(() => db.prepare("SELECT end_user_id FROM usage_history LIMIT 1").get());
+  } finally {
+    if (
+      !db
+        .prepare("PRAGMA table_info(usage_history)")
+        .all()
+        .some((column) => (column as { name?: string }).name === "end_user_id")
+    )
+      db.exec("ALTER TABLE usage_history ADD COLUMN end_user_id TEXT");
+  }
 });

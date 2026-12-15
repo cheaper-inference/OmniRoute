@@ -4825,7 +4825,7 @@ paths:
             format: date-time
         - name: endDate
           in: query
-          description: Exclusive UTC timestamp with milliseconds, required for endUserCosts.
+          description: For endUserCosts, a required exclusive UTC timestamp with milliseconds. For ordinary analytics, the upper bound is inclusive.
           schema:
             type: string
             format: date-time
