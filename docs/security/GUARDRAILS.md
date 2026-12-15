@@ -940,8 +940,10 @@ to the upstream provider or back to the client.
   `[REDACTED:secret]`. The value needs 12 or more characters, so prose such as
   `password: required` stays readable; a value that starts with `$` or `%` (a
   variable reference) is left alone.
-- The guardrail never blocks; it only rewrites (`modifiedPayload` /
-  `modifiedResponse`) and annotates (`meta.credentialsRedacted`, `meta.count`).
+- The guardrail rewrites (`modifiedPayload` / `modifiedResponse`) and annotates
+  (`meta.credentialsRedacted`, `meta.count`). It blocks in one case only: a payload nested
+  deeper than 64 levels cannot be checked for credentials, so it is refused rather than
+  forwarded unmasked.
 
 Regression guard: `tests/unit/credential-masker-guardrail.test.ts`.
 
