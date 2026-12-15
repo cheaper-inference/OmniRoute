@@ -24,8 +24,10 @@ import {
 
 // Unauthenticated GET <base>/models on 2026-12-07 returned HTTP 200 with a model
 // list for aicodewith and 401 for 88api, aigocode, and aicoming-top. aigc2d and
-// alltokens failed DNS resolution. Their configured model URLs follow the OpenAI
-// path convention on the documented chat bases.
+// api.alltokens.cc failed DNS resolution. On 2026-12-13 the AllTokens docs gave
+// https://alltokens.cc/v1 as the base, and its /models answered 401 to a bad key.
+// The configured model URLs follow the OpenAI path convention on the documented
+// chat bases.
 const providers = [
   {
     id: "88api",
@@ -72,7 +74,7 @@ const providers = [
   },
   {
     id: "alltokens",
-    base: "https://api.alltokens.cc/v1",
+    base: "https://alltokens.cc/v1",
     source: "https://alltokens.cc/",
     excerpt: "智能调度多个上游账号，自动切换与负载均衡",
     terms: "https://alltokens.cc/",

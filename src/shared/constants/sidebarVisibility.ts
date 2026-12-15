@@ -252,6 +252,7 @@ const ADMIN_SHOWN: ReadonlySet<HideableSidebarItemId> = new Set<HideableSidebarI
   "costs",
   "costs-pricing",
   "costs-budget",
+  "costs-budget-rules",
   "costs-quota-share",
   "costs-teams",
   "radar-admin",
