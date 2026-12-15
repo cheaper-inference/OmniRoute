@@ -258,6 +258,22 @@ export function openAIChunkToGeminiChunk(
   return out;
 }
 
+function copyGeminiResponseHeaders(source: Headers): Headers {
+  const headers = new Headers();
+  source.forEach((value, name) => {
+    const normalized = name.toLowerCase();
+    if (
+      normalized.startsWith("x-omniroute-") ||
+      normalized === "retry-after" ||
+      normalized.includes("ratelimit") ||
+      normalized.includes("rate-limit")
+    ) {
+      headers.set(name, value);
+    }
+  });
+  return headers;
+}
+
 /**
  * Wrap an OpenAI-SSE upstream `Response` and return a new `Response` whose
  * body is the equivalent Gemini SSE stream.
@@ -355,13 +371,10 @@ export function transformOpenAISSEToGeminiSSE(upstreamResponse: Response, model:
     },
   });
 
-  return new Response(upstreamResponse.body.pipeThrough(transform), {
-    status: 200,
-    headers: {
-      "Content-Type": "text/event-stream",
-      "Cache-Control": "no-cache",
-    },
-  });
+  const headers = copyGeminiResponseHeaders(upstreamResponse.headers);
+  headers.set("Content-Type", "text/event-stream");
+  headers.set("Cache-Control", "no-cache");
+  return new Response(upstreamResponse.body.pipeThrough(transform), { status: 200, headers });
 }
 
 interface OpenAIToolCall {
@@ -411,6 +424,7 @@ export async function convertOpenAIResponseToGemini(
 ): Promise<Response> {
   if (!response.ok) return response;
 
+  const headers = copyGeminiResponseHeaders(response.headers);
   let body: OpenAINonStreamResponse;
   try {
     body = (await response.json()) as OpenAINonStreamResponse;
@@ -419,33 +433,23 @@ export async function convertOpenAIResponseToGemini(
     // choke on an unexpected payload.
     return Response.json(
       { error: { message: sanitizeErrorMessage(err), code: response.status } },
-      {
-        status: response.status,
-        headers: { "Content-Type": "application/json" },
-      }
+      { status: response.status, headers }
     );
   }
 
   // Already Gemini-shape (some upstreams may pre-translate) — pass through.
   if (body.candidates) {
-    return Response.json(body, {
-      headers: { "Content-Type": "application/json" },
-    });
+    return Response.json(body, { headers });
   }
 
   // Surface upstream error objects untouched.
   if (body.error) {
-    return Response.json(body, {
-      status: response.status,
-      headers: { "Content-Type": "application/json" },
-    });
+    return Response.json(body, { status: response.status, headers });
   }
 
   const choice = body.choices?.[0];
   if (!choice || !choice.message) {
-    return Response.json(body, {
-      headers: { "Content-Type": "application/json" },
-    });
+    return Response.json(body, { headers });
   }
 
   const { message, finish_reason } = choice;
@@ -489,7 +493,5 @@ export async function convertOpenAIResponseToGemini(
     geminiResponse.usageMetadata = buildGeminiUsageMetadata(body.usage);
   }
 
-  return Response.json(geminiResponse, {
-    headers: { "Content-Type": "application/json" },
-  });
+  return Response.json(geminiResponse, { headers });
 }

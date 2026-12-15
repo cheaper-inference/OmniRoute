@@ -1,0 +1,1 @@
+- **fix(api):** Preserve `X-OmniRoute-*`, rate-limit, and retry headers on Gemini `/v1beta` JSON and SSE responses (KEA-10843).
