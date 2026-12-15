@@ -1,0 +1,1 @@
+- **fix(inspector):** a custom host must now be a plain hostname (letters, digits, `-`, `_`, dots; at most 253 characters), both when it is added and when a saved configuration is imported; a stored entry that is not a hostname is skipped when the hosts file is written
