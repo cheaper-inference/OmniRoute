@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 329,
-    "ciRuns": 206,
+    "batchSeq": 330,
+    "ciRuns": 207,
     "landedPrs": 366,
     "landedBatches": 189,
     "redBatches": 21,
@@ -108,17 +108,6 @@
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-11T15:24:44.130Z",
-      "type": "bisect-split",
-      "batchId": "b241",
-      "prs": [
-        22474,
-        22452
-      ],
-      "detail": "known red range of 2: #22474 named by the suspects; testing #22452 first, #22474 last",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48812934081"
-    },
     {
       "at": "2026-12-11T15:24:58.515Z",
       "type": "batch-started",
@@ -2686,9 +2675,25 @@
       "kind": "root",
       "window": 8,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49457299914"
+    },
+    {
+      "at": "2026-12-15T03:53:40.442Z",
+      "type": "batch-started",
+      "batchId": "b330",
+      "prs": [
+        21031
+      ],
+      "sha": "81493484e99f9c1b1bb5cc0317d314908f16af43",
+      "detail": "1 PR(s) on 79df668f0930; window 8; stacked on b329, compared with 4681558dd819",
+      "labeledAt": {
+        "21031": "2026-12-15T03:47:48Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49458519002"
     }
   ],
-  "updatedAt": "2026-12-15T03:44:37.929Z",
+  "updatedAt": "2026-12-15T03:53:42.052Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2698,5 +2703,36 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  }
+  },
+  "lastFullReadAt": "2026-12-15T03:53:15.703Z",
+  "stack": [
+    {
+      "batchId": "b330",
+      "candidateRef": "omni-queue/release-v3.8.56/b330-81493484e99f",
+      "candidateSha": "81493484e99f9c1b1bb5cc0317d314908f16af43",
+      "baseSha": "79df668f09304bcc3ec8ef7104d26af62280c689",
+      "compareSha": "4681558dd819a3c85363456fe0643ba96f9d7bdf",
+      "treeSha": "463c83f2f5b17b11ab675d4d65df50f1126e8ac4",
+      "prs": [
+        {
+          "n": 21031,
+          "head": "1124a65588c8b0484a3a0913a2bcbb540c9e14dc",
+          "title": "fix(images): support built-in openai provider on /v1/images/edits",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-15T03:47:48Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22898,
+          "head": "8f90257b48e3218405a85ee5223746a2edf105b7",
+          "title": "fix(api): keep the management credential on /api/v1/issues/report with login disabled",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-15T03:43:33Z"
+        }
+      ],
+      "startedAt": "2026-12-15T03:53:36.138Z",
+      "status": "testing"
+    }
+  ]
 }
