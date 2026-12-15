@@ -69,6 +69,10 @@ export const FREE_TIER_TOS: Record<string, TosVerdict> = {
   "closeai-proxy": "avoid",
   // https://doc.dmxapi.cn/jichu.html (2026-12-07): model accounts are shared across all users.
   dmxapi: "avoid",
+  // https://libertai.io/terms section 9: pooled, relay, and API-resale services require prior written consent.
+  libertai: "avoid",
+  // https://apito.ai/en/terms/ (2026-12-07): §§2 and 4.4 prohibit external API relays.
+  apito: "avoid",
   "duckduckgo-web": "avoid",
   // https://github.com/bilibili/Index-Translate#option-1-free-online-api-zero-gpu-setup (2026-12-07)
   // Bilibili documents free public access without publishing API-specific terms.
@@ -125,6 +129,8 @@ export const FREE_TIER_TOS: Record<string, TosVerdict> = {
   cortecs: "ok",
   tensormesh: "caution",
   runanywhere: "caution",
+  // https://www.aigocode.com/en/terms-of-service (2026-12-07): resale, aggregation, and proxying require authorization.
+  aigocode: "avoid",
 };
 
 export interface FreeTierTotals {

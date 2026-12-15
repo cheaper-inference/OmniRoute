@@ -297,6 +297,8 @@ import {
   redactPendingBody,
 } from "@/lib/guardrails/videoBridgeSnapshotRedaction";
 import {
+  isImplicitGeminiCacheTarget,
+  isOpenCodeLane,
   normalizeGeminiPromptCacheMode,
   shouldPreserveCacheControl,
   clientSentHonoredCacheControl,
@@ -361,7 +363,7 @@ import type {
 } from "../services/compression/types.ts";
 import {
   detectCachingContext,
-  mustKeepOpenCodeHistoryVerbatim,
+  mustKeepAutomaticPrefixHistoryVerbatim,
   type CachingDetectionContext,
 } from "../services/compression/cachingAware.ts";
 import { guardCachedPrefixCompression } from "../services/compression/cachePrefixGuard.ts";
@@ -1083,12 +1085,11 @@ async function handleChatCoreInner({
   // Consolidate settings reads — fetch once, reuse throughout the request
   const settings = cachedSettings ?? (await getCachedSettings());
   const geminiPromptCacheMode = normalizeGeminiPromptCacheMode(settings.geminiPromptCacheMode);
-  const isScopedGeminiCacheTarget =
-    (provider === "antigravity" || provider === "agy") &&
-    effectiveModel
-      .toLowerCase()
-      .split("/")
-      .some((segment) => segment.startsWith("gemini-"));
+  const isScopedGeminiCacheTarget = isImplicitGeminiCacheTarget(
+    provider,
+    effectiveModel,
+    targetFormat
+  );
   // Opt-in tool-source diagnostics (#1825): summarize the request's tool definitions
   // (count + MCP/hosted/client source breakdown + first names) as a single debug line.
   if (settings.logToolSources === true) {
@@ -1450,11 +1451,14 @@ async function handleChatCoreInner({
     sourceFormat,
     body: body as Record<string, unknown>,
   });
+  const connectionCacheOverride = resolveConnectionCacheOverride(credentials?.providerSpecificData);
   const injectionResult = await injectMemoryAndSkills({
     body,
     memoryOwnerId,
     provider,
     effectiveModel,
+    geminiPromptCacheMode: isScopedGeminiCacheTarget ? geminiPromptCacheMode : null,
+    connectionCacheOverride,
     sourceFormat,
     targetFormat,
     backgroundReason,
@@ -1504,9 +1508,9 @@ async function handleChatCoreInner({
   // reactive and last-resort compaction passes. Otherwise an operator selecting
   // "off" still has large histories rewritten by trim_tools/purify_history.
   let reactiveContextCompactionEnabled = false;
-  // Keep automatic-prefix-cached OpenCode history intact during the proactive pass.
+  // Keep the LiveZone prefix intact during the proactive pass.
   // Last-resort compaction at the concrete context ceiling remains enabled.
-  let protectOpenCodePrefix = false;
+  let protectLiveZonePrefix = false;
   // Native Codex history stays out of reactive/last-resort compaction unless the default-off
   // NATIVE_CODEX_REACTIVE_COMPACTION_ENABLED flag opts in (#16632; fails closed).
   const skipNativeCodexReactiveCompaction = shouldSkipNativeCodexReactiveCompaction(
@@ -1804,9 +1808,6 @@ async function handleChatCoreInner({
         apiKeyInfo?.compressionEngines,
         compressionHeader
       );
-      const connectionCacheOverride = resolveConnectionCacheOverride(
-        credentials?.providerSpecificData
-      );
       const modeBeforeOutputTransform = keyCompressionPlan?.mode ?? selectCompressionStrategy(
         config,
         compressionComboKey,
@@ -1988,9 +1989,13 @@ async function handleChatCoreInner({
           connectionCacheOverride,
         };
         const compressionConfig = resolveCacheAwareConfig(config, compressionInputBody, cacheCtx);
-        // #18787: keep the upstream cacheable prefix untouched until a stable
-        // live-zone baseline exists; subsequent requests can still compress new tool outputs.
-        protectOpenCodePrefix = mustKeepOpenCodeHistoryVerbatim(compressionInputBody, cacheCtx);
+        const preserveRawPrefixOnMiss = mustKeepAutomaticPrefixHistoryVerbatim(
+          compressionInputBody,
+          cacheCtx
+        );
+        const useLiveZone =
+          compressionConfig.liveZone?.enabled === true ||
+          (preserveRawPrefixOnMiss && isOpenCodeLane(provider));
         const compressionPrincipalId = apiKeyInfo?.id ? String(apiKeyInfo.id) : undefined;
         const compressionOptions = {
           model: effectiveModel,
@@ -2026,8 +2031,12 @@ async function handleChatCoreInner({
         const overflowCeilingTokens = contextWindowChecksDisabled
           ? null
           : getEffectiveCompactionCeiling(contextLimit);
+        const hasExplicitCompressionBudget =
+          compressionConfig.targetTokens != null || compressionConfig.targetRatio != null;
         const guardCachedPrefix = (run: (input: Record<string, unknown>) => Promise<CompressionResult>) =>
-          guardCachedPrefixCompression(run, { cachingContext, mode, overflowCeilingTokens });
+          hasExplicitCompressionBudget
+            ? run
+            : guardCachedPrefixCompression(run, { cachingContext, mode, overflowCeilingTokens });
         const runCompression = guardCachedPrefix((input) =>
           applyCompressionAsync(input, mode, compressionOptions)
         );
@@ -2051,9 +2060,8 @@ async function handleChatCoreInner({
               compressionStage: "post-translation" as const,
             })
           );
-          // #18787: post-translation engines also need a separate frozen prefix.
-          // Keep their cache key distinct from the pre-translation live-zone entry.
-          runPostTranslationCompression = protectOpenCodePrefix
+          // Keep the post-translation prefix separate from the pre-translation entry.
+          runPostTranslationCompression = useLiveZone && preserveRawPrefixOnMiss
             ? (input) =>
                 runLiveZoneCompression({
                   compressionInputBody: input,
@@ -2070,7 +2078,7 @@ async function handleChatCoreInner({
             : compressTranslated;
         }
         let result: CompressionResult;
-        if (compressionConfig.liveZone?.enabled === true || protectOpenCodePrefix) {
+        if (useLiveZone) {
           // Live-zone lane extracted to chatCore/liveZoneCompression.ts (chatCore slice 2).
           result = await runLiveZoneCompression({
             compressionInputBody,
@@ -2081,9 +2089,10 @@ async function handleChatCoreInner({
             mode,
             effectiveModel,
             compressionConfig,
-            preserveRawPrefixOnMiss: protectOpenCodePrefix,
+            preserveRawPrefixOnMiss,
             runCompression,
           });
+          protectLiveZonePrefix = preserveRawPrefixOnMiss && !hasExplicitCompressionBudget;
         } else {
           result = await runCompression(compressionInputBody);
         }
@@ -2166,6 +2175,7 @@ async function handleChatCoreInner({
               effectiveModel,
               mode,
               stats: result.stats,
+              geminiPromptCacheMode: cacheCtx.geminiPromptCacheMode,
               connectionCacheOverride,
               isFeatureFlagEnabled,
               log,
@@ -2245,7 +2255,7 @@ async function handleChatCoreInner({
     if (
       reactiveContextCompactionEnabled &&
       !skipNativeCodexReactiveCompaction &&
-      !protectOpenCodePrefix &&
+      !protectLiveZonePrefix &&
       estimatedTokens > threshold
     ) {
       log?.info?.(
@@ -2526,7 +2536,6 @@ async function handleChatCoreInner({
   // Determine if we should preserve client-side cache_control headers
   // Fetch settings from DB to get user preference
   const cacheControlMode = await getCacheControlSettings().catch(() => "auto" as const);
-  const connectionCacheOverride = resolveConnectionCacheOverride(credentials?.providerSpecificData);
   const preserveCacheControl = shouldPreserveCacheControl({
     userAgent,
     isCombo,
@@ -3265,7 +3274,9 @@ async function handleChatCoreInner({
           lastErrorType: "unauthorized",
           errorCode: "401",
         },
-        "production"
+        "production",
+        // A live request parked the account: its connection.auth_failed event is a request-stage one.
+        { stage: "request", status: 401, code }
       );
       log?.warn?.(
         "TOKEN",

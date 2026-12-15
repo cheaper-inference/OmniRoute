@@ -314,7 +314,7 @@ export async function handleRoundRobinCombo({
         { code: "capability_mismatch", type: "invalid_request_error" }
       );
     }
-    return comboModelNotFoundResponse("Round-robin combo has no executable targets");
+    return comboModelNotFoundResponse("This model has no executable targets (round-robin)");
   }
 
   scheduleShadowRouting(
