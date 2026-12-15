@@ -1,0 +1,1 @@
+- **fix(plugins):** a plugin `onRequest` hook can no longer change `stream` after the request was admitted, and a `model` it sets is checked against the API key's model rules (a model the key may not use blocks the request with the labelled 403 `plugin_block`); messages and sampling fields can still be changed
