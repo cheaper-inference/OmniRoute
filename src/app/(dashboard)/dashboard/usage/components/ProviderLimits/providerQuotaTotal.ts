@@ -233,11 +233,16 @@ export function withRawUnlimitedFlag<T extends ProviderQuotaRow>(
   });
 }
 
-type QuotaTotalConnection = { id: string; provider?: string | null };
+type QuotaTotalConnection = { id: string; provider?: string | null; isActive?: boolean };
 type QuotaTotalEntry = {
   quotas?: readonly ProviderQuotaRow[] | null;
   raw?: { quotas?: unknown } | null;
 } | null;
+
+/** Disabled connections are excluded from combined quota capacity; omitted defaults to active. */
+function isActiveQuotaConnection(connection: QuotaTotalConnection): boolean {
+  return connection.isActive !== false;
+}
 
 export function providerQuotaTotals(
   connections: readonly QuotaTotalConnection[],
@@ -245,16 +250,18 @@ export function providerQuotaTotals(
   quotaVisibility?: QuotaVisibilityMap
 ): ProviderQuotaTotal[] {
   return aggregateProviderQuotas(
-    connections.map((connection) => ({
-      quotas: filterQuotasByVisibility(
-        { connectionId: connection.id, provider: connection.provider },
-        withRawUnlimitedFlag(
-          quotaData[connection.id]?.quotas,
-          quotaData[connection.id]?.raw?.quotas
+    connections
+      .filter((connection) => isActiveQuotaConnection(connection))
+      .map((connection) => ({
+        quotas: filterQuotasByVisibility(
+          { connectionId: connection.id, provider: connection.provider },
+          withRawUnlimitedFlag(
+            quotaData[connection.id]?.quotas,
+            quotaData[connection.id]?.raw?.quotas
+          ),
+          quotaVisibility
         ),
-        quotaVisibility
-      ),
-    }))
+      }))
   );
 }
 
@@ -265,6 +272,7 @@ export function providerQuotaTotalsByProvider(
 ): Map<string, ProviderQuotaTotal[]> {
   const grouped = new Map<string, QuotaTotalConnection[]>();
   for (const connection of connections) {
+    if (!isActiveQuotaConnection(connection)) continue;
     const provider = text(connection?.provider);
     if (!provider) continue;
     const list = grouped.get(provider) ?? [];

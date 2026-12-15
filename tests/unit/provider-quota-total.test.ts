@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { parseQuotaData } from "../../src/app/(dashboard)/dashboard/usage/components/ProviderLimits/quotaParsing.ts";
 import {
   aggregateProviderQuotas,
+  providerQuotaTotals,
   providerQuotaTotalsByProvider,
   type ProviderQuotaTotal,
   withRawUnlimitedFlag,
@@ -278,6 +279,65 @@ test("provider totals include only visible quota rows from the same provider", (
   assert.equal(codex.accountCount, 1);
   assert.equal(codex.total, 100);
   assert.equal(codex.remaining, 90);
+});
+
+test("combined totals exclude disabled connections from capacity and account count", () => {
+  const totals = providerQuotaTotals(
+    [
+      { id: "active", provider: "kiro", isActive: true },
+      { id: "disabled", provider: "kiro", isActive: false },
+      { id: "default-active", provider: "kiro" },
+    ],
+    {
+      active: { quotas: [{ name: "credit", used: 10, total: 100 }] },
+      disabled: { quotas: [{ name: "credit", used: 90, total: 900 }] },
+      "default-active": { quotas: [{ name: "credit", used: 20, total: 200 }] },
+    }
+  );
+
+  const credit = one(totals, "credit");
+  assert.equal(credit.accountCount, 2);
+  assert.equal(credit.used, 30);
+  assert.equal(credit.total, 300);
+  assert.equal(credit.remaining, 270);
+  assert.ok(Math.abs((credit.remainingPercentage ?? 0) - 90) < 1e-9);
+});
+
+test("combined totals drop connections when only disabled accounts remain", () => {
+  const totals = providerQuotaTotals(
+    [
+      { id: "disabled-a", provider: "kiro", isActive: false },
+      { id: "disabled-b", provider: "kiro", isActive: false },
+    ],
+    {
+      "disabled-a": { quotas: [{ name: "credit", used: 10, total: 100 }] },
+      "disabled-b": { quotas: [{ name: "credit", used: 20, total: 200 }] },
+    }
+  );
+
+  assert.deepEqual(totals, []);
+});
+
+test("provider totals by provider ignore disabled connections before visibility filtering", () => {
+  const totals = providerQuotaTotalsByProvider(
+    [
+      { id: "kiro-active", provider: "kiro", isActive: true },
+      { id: "kiro-disabled", provider: "kiro", isActive: false },
+      { id: "kiro-disabled-only", provider: "kiro", isActive: false },
+    ],
+    {
+      "kiro-active": { quotas: [{ name: "session", used: 5, total: 20 }] },
+      "kiro-disabled": { quotas: [{ name: "session", used: 50, total: 100 }] },
+      "kiro-disabled-only": { quotas: [{ name: "session", used: 90, total: 100 }] },
+    },
+    { "kiro-disabled": { hidden: ["session"] } }
+  );
+
+  assert.deepEqual([...totals.keys()], ["kiro"]);
+  const kiro = one(totals.get("kiro") ?? [], "session");
+  assert.equal(kiro.accountCount, 1);
+  assert.equal(kiro.total, 20);
+  assert.equal(kiro.remaining, 15);
 });
 
 test("percentage totals use numeric strings and exclude accounts without a reported fraction", () => {
