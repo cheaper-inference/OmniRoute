@@ -76,6 +76,23 @@ const chatCompletionSchema = z.object({
     .nullish(),
 });
 
+function buildOllamaCompletionMessage(
+  source: z.infer<typeof chatCompletionSchema>["choices"][number]["message"] | undefined
+): OllamaMessage {
+  const message: OllamaMessage = { role: "assistant", content: source?.content ?? "" };
+  const thinking = getReadableReasoningValue(source);
+  if (thinking) message.thinking = thinking;
+  if (source?.tool_calls?.length) {
+    message.tool_calls = source.tool_calls.map(({ function: tool }) => ({
+      function: {
+        name: tool.name,
+        arguments: toolArgumentsSchema.safeParse(parseToolArguments(tool.arguments)).data ?? {},
+      },
+    }));
+  }
+  return message;
+}
+
 async function transformOllamaCompletion(response: Response, model: string): Promise<Response> {
   let body: unknown;
   try {
@@ -88,18 +105,7 @@ async function transformOllamaCompletion(response: Response, model: string): Pro
 
   const { data } = completion;
   const choice = data.choices[0];
-  const source = choice?.message;
-  const message: OllamaMessage = { role: "assistant", content: source?.content ?? "" };
-  const thinking = getReadableReasoningValue(source);
-  if (thinking) message.thinking = thinking;
-  if (source?.tool_calls?.length) {
-    message.tool_calls = source.tool_calls.map(({ function: tool }) => ({
-      function: {
-        name: tool.name,
-        arguments: toolArgumentsSchema.safeParse(parseToolArguments(tool.arguments)).data ?? {},
-      },
-    }));
-  }
+  const message = buildOllamaCompletionMessage(choice?.message);
   const createdAt = new Date(data.created === undefined ? Date.now() : data.created * 1000);
   const headers = new Headers(response.headers);
   headers.set("Content-Type", "application/json");
