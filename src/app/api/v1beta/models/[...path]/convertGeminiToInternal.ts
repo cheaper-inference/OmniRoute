@@ -225,6 +225,78 @@ function splitFunctionResponses(
   return pieces;
 }
 
+function appendContentMessages(contents: GeminiContent[], messages: InternalMessage[]): void {
+  const toolCallIds = createGeminiToolCallIdPairing(createStableGeminiCallIdFactory(contents));
+  for (const original of contents) {
+    for (const { content, coLocated } of splitFunctionResponses(original)) {
+      toolCallIds.beginContent(content);
+      const converted = convertContent(content, toolCallIds);
+      if (Array.isArray(converted)) messages.push(...converted);
+      // Parts next to the responses that yield nothing (an empty text part) add no message.
+      else if (converted && (!coLocated || converted.content || converted.tool_calls)) {
+        messages.push(converted);
+      }
+    }
+  }
+}
+
+type InternalGenerationOptions = Omit<
+  InternalChatBody,
+  "model" | "messages" | "stream" | "tools" | "tool_choice"
+>;
+
+function mapGenerationConfig(
+  config: GeminiGenerateBody["generationConfig"]
+): InternalGenerationOptions {
+  const options: InternalGenerationOptions = {
+    max_tokens: config?.maxOutputTokens,
+    temperature: config?.temperature,
+    top_p: config?.topP,
+    stop: config?.stopSequences,
+    n: config?.candidateCount,
+    presence_penalty: config?.presencePenalty,
+    frequency_penalty: config?.frequencyPenalty,
+    seed: config?.seed,
+  };
+
+  if (config?.responseMimeType === "application/json") {
+    options.response_format = config.responseSchema
+      ? {
+          type: "json_schema",
+          json_schema: { name: "response", schema: convertResponseSchema(config.responseSchema) },
+        }
+      : { type: "json_object" };
+  }
+
+  return options;
+}
+
+function applyToolChoice(
+  result: InternalChatBody,
+  toolConfig: GeminiGenerateBody["toolConfig"]
+): void {
+  const callingConfig = toolConfig?.functionCallingConfig;
+  switch (callingConfig?.mode) {
+    case "NONE":
+      result.tool_choice = "none";
+      break;
+    case "AUTO":
+      result.tool_choice = "auto";
+      break;
+    case "ANY": {
+      const allowedNames = callingConfig.allowedFunctionNames ?? [];
+      result.tool_choice =
+        allowedNames.length === 1
+          ? { type: "function", function: { name: allowedNames[0] } }
+          : "required";
+      if (allowedNames.length > 1 && result.tools) {
+        result.tools = result.tools.filter((tool) => allowedNames.includes(tool.function.name));
+      }
+      break;
+    }
+  }
+}
+
 /**
  * Convert Gemini request format to OpenAI/internal format.
  *
@@ -250,45 +322,15 @@ export function convertGeminiToInternal(
 
   // Convert contents to messages (text + tool calls + tool responses)
   if (geminiBody.contents) {
-    const toolCallIds = createGeminiToolCallIdPairing(
-      createStableGeminiCallIdFactory(geminiBody.contents)
-    );
-    for (const original of geminiBody.contents) {
-      for (const { content, coLocated } of splitFunctionResponses(original)) {
-        toolCallIds.beginContent(content);
-        const converted = convertContent(content, toolCallIds);
-        if (Array.isArray(converted)) messages.push(...converted);
-        // Parts next to the responses that yield nothing (an empty text part) add no message.
-        else if (converted && (!coLocated || converted.content || converted.tool_calls)) {
-          messages.push(converted);
-        }
-      }
-    }
+    appendContentMessages(geminiBody.contents, messages);
   }
 
-  const config = geminiBody.generationConfig;
   const result: InternalChatBody = {
     model,
     messages,
     stream,
-    max_tokens: config?.maxOutputTokens,
-    temperature: config?.temperature,
-    top_p: config?.topP,
-    stop: config?.stopSequences,
-    n: config?.candidateCount,
-    presence_penalty: config?.presencePenalty,
-    frequency_penalty: config?.frequencyPenalty,
-    seed: config?.seed,
+    ...mapGenerationConfig(geminiBody.generationConfig),
   };
-
-  if (config?.responseMimeType === "application/json") {
-    result.response_format = config.responseSchema
-      ? {
-          type: "json_schema",
-          json_schema: { name: "response", schema: convertResponseSchema(config.responseSchema) },
-        }
-      : { type: "json_object" };
-  }
 
   // Convert tool declarations → OpenAI tools.
   if (Array.isArray(geminiBody.tools)) {
@@ -309,26 +351,7 @@ export function convertGeminiToInternal(
     if (tools.length > 0) result.tools = tools;
   }
 
-  const callingConfig = geminiBody.toolConfig?.functionCallingConfig;
-  switch (callingConfig?.mode) {
-    case "NONE":
-      result.tool_choice = "none";
-      break;
-    case "AUTO":
-      result.tool_choice = "auto";
-      break;
-    case "ANY": {
-      const allowedNames = callingConfig.allowedFunctionNames ?? [];
-      result.tool_choice =
-        allowedNames.length === 1
-          ? { type: "function", function: { name: allowedNames[0] } }
-          : "required";
-      if (allowedNames.length > 1 && result.tools) {
-        result.tools = result.tools.filter((tool) => allowedNames.includes(tool.function.name));
-      }
-      break;
-    }
-  }
+  applyToolChoice(result, geminiBody.toolConfig);
 
   return result;
 }
