@@ -2,29 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b333",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b333-0fb41d211ded",
-    "candidateSha": "0fb41d211dedc22ffb30fcd8a6b704435fcddcb7",
-    "baseSha": "3b71f1c0e8c5a1ad5534c50d89525f09fe60e134",
-    "treeSha": "bc6bf0b6b7f7f826dcfd6e91ceb16cb53ce733bd",
-    "prs": [
-      {
-        "n": 22983,
-        "head": "24e94856cd45250dd71c05af25b563603d81f28f",
-        "title": "docs(api): document the no-think/ prefix the no-thinking variants use (KEA-10838)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-15T21:15:47Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-15T21:16:50.559Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "0fb41d211dedc22ffb30fcd8a6b704435fcddcb7",
+      "ref": "omni-queue/release-v3.8.56/b333-0fb41d211ded",
+      "status": "green",
+      "startedAt": "2026-12-15T21:16:50.559Z",
+      "signatures": []
+    },
     {
       "baseSha": "3b71f1c0e8c5a1ad5534c50d89525f09fe60e134",
       "ref": "omni-queue/release-v3.8.56/b332-3b71f1c0e8c5",
@@ -87,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-14T11:50:49.519Z",
       "signatures": []
-    },
-    {
-      "baseSha": "1d83274d8d5fcab96cbdc6115623fec7b1f1ad9e",
-      "ref": "omni-queue/release-v3.8.56/b323-1d83274d8d5f",
-      "status": "green",
-      "startedAt": "2026-12-14T08:12:11.369Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -102,42 +81,13 @@
   "counters": {
     "batchSeq": 333,
     "ciRuns": 210,
-    "landedPrs": 370,
-    "landedBatches": 193,
+    "landedPrs": 371,
+    "landedBatches": 194,
     "redBatches": 21,
     "bisections": 4,
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-11T18:00:36.191Z",
-      "type": "batch-started",
-      "batchId": "b261",
-      "prs": [
-        22675,
-        22676
-      ],
-      "sha": "d84501477732413746a76c1af7f79a868723e9fd",
-      "detail": "2 PR(s) on b1a96d89a262; window 9; excluded #22625 head-moved",
-      "labeledAt": {
-        "22675": "2026-12-11T17:59:34Z",
-        "22676": "2026-12-11T17:59:42Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48842350978"
-    },
-    {
-      "at": "2026-12-11T18:22:42.270Z",
-      "type": "checks-green",
-      "batchId": "b261",
-      "prs": [
-        22675,
-        22676
-      ],
-      "sha": "d84501477732413746a76c1af7f79a868723e9fd",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48846540097"
-    },
     {
       "at": "2026-12-11T18:23:00.456Z",
       "type": "land-blessed",
@@ -2652,9 +2602,30 @@
       ],
       "sha": "0fb41d211dedc22ffb30fcd8a6b704435fcddcb7",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49654637542"
+    },
+    {
+      "at": "2026-12-15T21:43:20.795Z",
+      "type": "land-blessed",
+      "batchId": "b333",
+      "prs": [
+        22983
+      ],
+      "sha": "0fb41d211dedc22ffb30fcd8a6b704435fcddcb7",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49654637542"
+    },
+    {
+      "at": "2026-12-15T21:43:24.217Z",
+      "type": "landed",
+      "batchId": "b333",
+      "prs": [
+        22983
+      ],
+      "sha": "0fb41d211dedc22ffb30fcd8a6b704435fcddcb7",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49654637542"
     }
   ],
-  "updatedAt": "2026-12-15T21:43:18.537Z",
+  "updatedAt": "2026-12-15T21:43:34.014Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2664,10 +2635,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-15T21:38:53.182Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-15T21:43:18.536Z"
   }
 }
