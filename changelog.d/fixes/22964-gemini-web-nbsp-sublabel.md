@@ -1,0 +1,1 @@
+- **fix(gemini-web):** the model menu lookup now compares sublabels with whitespace runs collapsed, so a German UI's `4 Neon` (rendered with a non-breaking space) is found instead of failing as `mode_not_offered` (#22961) ([#22964](https://github.com/cheaper-inference/OmniRoute/pull/22964)) — thanks @pCoder3000
