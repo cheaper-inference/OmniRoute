@@ -89,6 +89,16 @@ async function readBody(req: http.IncomingMessage): Promise<Buffer<ArrayBuffer>>
   return Buffer.concat(chunks);
 }
 
+function isLoopbackHost(hostname: string): boolean {
+  // The listener binds only to 127.0.0.1, so a self-loop can only name a loopback address.
+  return (
+    hostname === "127.0.0.1" ||
+    hostname === "localhost" ||
+    hostname === "[::1]" ||
+    hostname === "::1"
+  );
+}
+
 function handleHttp(req: http.IncomingMessage, res: http.ServerResponse): void {
   const startedAt = performance.now();
   const intercepted: InterceptedRequest = {
@@ -114,6 +124,15 @@ function handleHttp(req: http.IncomingMessage, res: http.ServerResponse): void {
       const target = safeUrl(req.url, req.headers.host);
       if (!target) {
         throw new Error("Invalid request URL");
+      }
+      // Refuse a target that is this listener itself. Mirrors isSelfLoopDestination in
+      // src/mitm/_internal/bypass.cjs (kept local: that file is CommonJS).
+      const selfPort = Number(target.port || 80);
+      if (isLoopbackHost(target.hostname) && selfPort === req.socket.localPort) {
+        intercepted.status = 508;
+        res.writeHead(508);
+        res.end("Loop Detected");
+        return;
       }
       intercepted.host = target.host;
       intercepted.path = target.pathname + target.search;
