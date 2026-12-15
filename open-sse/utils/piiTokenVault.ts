@@ -76,6 +76,16 @@ function getPiiTokenSecret(): string | null {
   return secret;
 }
 
+/**
+ * True only when deterministic surrogates are actually in effect (mode opted in AND a usable
+ * secret is configured). Cache layers use this to decide whether a masked turn may be stored:
+ * deterministic surrogates can be re-minted identically by a later identical request, whereas
+ * random ones can never be resolved again.
+ */
+export function isDeterministicPiiModeActive(): boolean {
+  return getPiiTokenMode() === "deterministic" && getPiiTokenSecret() !== null;
+}
+
 function getPiiTokenScope(): string {
   return (process.env.PII_TOKEN_SCOPE || "global").trim() || "global";
 }

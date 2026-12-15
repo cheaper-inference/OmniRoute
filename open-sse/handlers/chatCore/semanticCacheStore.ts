@@ -8,6 +8,7 @@
  * no early-return, no outer-variable reassignment. Behaviour is byte-identical to the previous
  * inline block, including the `prompt + completion || 0` token-saved precedence.
  */
+import { isDeterministicPiiModeActive } from "../../../open-sse/utils/piiTokenVault.ts";
 import {
   generateSignature as defaultGenerateSignature,
   outputContractOf,
@@ -71,7 +72,7 @@ export function storeSemanticCacheResponse(
   if (
     args.provider === "muse-code" ||
     args.videoTranscriptSensitive ||
-    args.piiTokensMinted ||
+    (args.piiTokensMinted && !isDeterministicPiiModeActive()) ||
     !args.enabled ||
     !deps.isCacheableForWrite(args.body, args.headers) ||
     (deps.isTruncatedCompletion ?? defaultIsTruncatedCompletion)(args.translatedResponse) ||
