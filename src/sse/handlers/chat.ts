@@ -44,7 +44,9 @@ import { stripContextWindowSuffix } from "@omniroute/open-sse/services/model.ts"
 import { parseModelServiceTier } from "@omniroute/open-sse/utils/modelServiceTier.ts";
 import { resolveBareModelToConnectionDefault } from "@omniroute/open-sse/services/model.ts";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
+import { resolveRequestPriorityClass } from "@omniroute/open-sse/utils/requestPriority.ts";
 import { trustedInternalTestMark } from "@omniroute/open-sse/utils/selfHop.ts";
+import { isInternalAdmissionBypass } from "@/shared/middleware/chatAdmissionIdentity.ts";
 import { ASSESSMENT_PROBE_MARK, refuseUnisolatedChatProbe } from "@/lib/providers/chatProbePolicy";
 import { acceptHeaderForcesStream } from "@omniroute/open-sse/utils/aiSdkCompat.ts";
 import { normalizeVisionImagesInBody } from "@omniroute/open-sse/utils/visionImageNormalization.ts";
@@ -684,8 +686,10 @@ async function handleAdmittedChat(
   // masked prefix/last4. These debug lines get copied verbatim into bug reports
   // and support tickets, so any key fragment is sensitive.
   const authHeader = request.headers.get("Authorization");
-  const { apiKey, rejection: authRejection } = await resolveClientApiKey(request);
-  if (authRejection) return authRejection;
+  const resolvedClientKey = await resolveClientApiKey(request);
+  if (resolvedClientKey.rejection) return resolvedClientKey.rejection;
+  // Reassigned below once policy resolves the effective (e.g. SSO shadow) key.
+  let apiKey = resolvedClientKey.apiKey;
   if (authHeader && apiKey) {
     log.debug("AUTH", "API key provided");
   } else {
@@ -779,6 +783,10 @@ async function handleAdmittedChat(
     });
   }
   const apiKeyInfo = policy.apiKeyInfo;
+  // Policy resolves the effective credential: for an OIDC bearer this is the
+  // shadow-key secret, not the raw JWT that resolveClientApiKey() returned.
+  // Downstream per-target authorization must evaluate the shadow key's groups.
+  apiKey = policy.apiKey ?? apiKey;
   let managedLease: ManagedLeaseDispatchContext | null = null;
   if (isExclusiveLeaseManagedKey(apiKeyInfo)) {
     try {
@@ -854,7 +862,13 @@ async function handleAdmittedChat(
       true;
   }
 
-  const admissionRejection = await admissionContext.acquire(apiKeyInfo?.id, { signal }, body);
+  // KEA-9162: a verified self-hop already passed the outer admission; skip the pressure fuse.
+  const internalSelfHop = isInternalAdmissionBypass(request);
+  const admissionRejection = await admissionContext.acquire(
+    apiKeyInfo?.id,
+    { signal, internalSelfHop, requestPriority: resolveRequestPriorityClass(request) },
+    body
+  );
   if (admissionRejection) {
     void logAdmissionRejection(admissionRejection, {
       path: new URL(request.url).pathname,
@@ -1372,7 +1386,10 @@ async function handleAdmittedChat(
       signal,
       correlationId: reqId,
       // #9654 Wave 2: per-target lane-aware admission probe for combo fan-out.
-      perTargetAdmission: admissionContext.createPerTargetAdmissionHook(apiKeyInfo?.id, { signal }),
+      perTargetAdmission: admissionContext.createPerTargetAdmissionHook(apiKeyInfo?.id, {
+        signal,
+        internalSelfHop,
+      }),
     });
 
     for (const credentials of comboPreselectedCredentials.values()) {
@@ -1771,6 +1788,7 @@ async function handleSingleModelChat(
       // #9654 Wave 2: safety-net redirect — same per-target probe as the primary path.
       perTargetAdmission: chatAdmission.createPerTargetAdmissionHookForRequest(apiKeyInfo?.id, {
         signal: clientRawRequest?.signal ?? request?.signal ?? null,
+        internalSelfHop: request ? isInternalAdmissionBypass(request) : false,
       }),
     });
     return settleAgentGuardCombo(request, sNetResponse, sNetSourceFormat, redirectCombo);
@@ -1849,7 +1867,11 @@ async function handleSingleModelChat(
       : undefined;
 
   // 2. Local pressure precedes availability/breaker gates and account selection.
-  const pressureGuard = checkResourcePressureBeforeProviderWork();
+  // Preserve the target's priority when dispatch rechecks pressure after account selection.
+  const requestPriority = resolveRequestPriorityClass(request, {
+    trafficType: runtimeOptions.trafficType,
+  });
+  const pressureGuard = checkResourcePressureBeforeProviderWork(request, requestPriority);
   if (pressureGuard) return pressureGuard.response;
   const providerProfile = await getRuntimeProviderProfile(provider);
   const gate = await checkPipelineGates(provider, model, {
@@ -2440,6 +2462,8 @@ async function handleSingleModelChat(
             appliedProxySink,
             log,
             clientRawRequest,
+            request,
+            requestPriority,
             credentials,
             apiKeyInfo,
             userAgent,

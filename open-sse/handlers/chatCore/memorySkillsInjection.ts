@@ -11,6 +11,10 @@ import { skillRegistry } from "@/lib/skills/registry";
 import { FORMATS } from "../../translator/formats.ts";
 import { chatStrictForResponses } from "../../translator/helpers/toolStrict.ts";
 import { detectCachingContext } from "../../services/compression/cachingAware.ts";
+import type {
+  ConnectionCacheOverride,
+  GeminiPromptCacheMode,
+} from "../../utils/cacheControlPolicy.ts";
 
 type MemorySkillsLogger = { debug?: (...args: unknown[]) => void } | null | undefined;
 
@@ -91,6 +95,8 @@ export async function injectMemoryAndSkills({
   memoryOwnerId,
   provider,
   effectiveModel,
+  geminiPromptCacheMode,
+  connectionCacheOverride,
   sourceFormat,
   targetFormat,
   backgroundReason,
@@ -100,6 +106,8 @@ export async function injectMemoryAndSkills({
   memoryOwnerId: string | null;
   provider: string;
   effectiveModel: string;
+  geminiPromptCacheMode?: GeminiPromptCacheMode | null;
+  connectionCacheOverride?: ConnectionCacheOverride | null;
   sourceFormat: string;
   targetFormat: string;
   backgroundReason: string | null;
@@ -207,14 +215,26 @@ export async function injectMemoryAndSkills({
         // does not poison the cacheable prefix and force a cache miss on every turn.
         // Automatic prefix caching (OpenAI, Codex, Azure) needs a byte-identical prefix from token 0,
         // like explicit cache_control markers do, so it also keeps memory off the head of the prompt.
-        const cachingContext = detectCachingContext(body, { provider, targetFormat });
+        // Gemini folds system messages into systemInstruction. Keep the client's
+        // fixed instructions first on the same opt-in routes as compression.
+        const implicitGemini =
+          targetFormat === FORMATS.GEMINI && geminiPromptCacheMode === "implicit";
+        const cachingContext = detectCachingContext(body, {
+          provider,
+          targetFormat,
+          ...(implicitGemini && {
+            model: effectiveModel,
+            geminiPromptCacheMode,
+            connectionCacheOverride,
+          }),
+        });
         const cacheSafe =
           cachingContext.hasCacheControl || cachingContext.usesAutomaticPrefixCaching;
         const injected = injectMemory(
           body as Parameters<typeof injectMemory>[0],
           memories,
           provider,
-          { cacheSafe }
+          { cacheSafe, appendToSystem: implicitGemini && cachingContext.usesAutomaticPrefixCaching }
         );
         if (injected !== body) memoryText = formatMemoryContext(memories);
         body = injected as typeof body;

@@ -829,6 +829,11 @@
       "disposition": "separately-invoked"
     },
     {
+      "name": "i18n:check-wrong-text",
+      "command": "node scripts/i18n/check-wrong-text.mjs",
+      "disposition": "separately-invoked"
+    },
+    {
       "name": "i18n:check-ratio:update",
       "command": "node scripts/i18n/check-translation-ratio.mjs --update",
       "disposition": "maintenance"
