@@ -1274,6 +1274,10 @@ async function validateFalReceiptPolicy(context: PolicyContext) {
   );
 }
 
+function admitEndUserIfLoggable(apiKeyInfo: ApiKeyMetadata, request: Request): void {
+  if (!resolveNoLogEnabled(apiKeyInfo, request.headers)) admitEndUserKey(apiKeyInfo.id);
+}
+
 async function enforceResolvedApiKeyPolicy(
   request: Request,
   modelStr: string | null,
@@ -1334,7 +1338,7 @@ async function enforceResolvedApiKeyPolicy(
   const limitRejection = await runLimitValidators(context, options);
   if (limitRejection) return { apiKey, apiKeyInfo, rejection: limitRejection };
 
-  if (!resolveNoLogEnabled(apiKeyInfo, request.headers)) admitEndUserKey(apiKeyInfo.id);
+  admitEndUserIfLoggable(apiKeyInfo, request);
   return { apiKey, apiKeyInfo, rejection: null };
 }
 
