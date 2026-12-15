@@ -22,6 +22,7 @@ type KiePollInput = {
   token: string;
   timeoutMs: number;
   pollIntervalMs: number;
+  signal?: AbortSignal | null;
 };
 
 export type KieTaskRecord = {
@@ -73,14 +74,19 @@ export class KieExecutor extends BaseExecutor {
     token,
     timeoutMs,
     pollIntervalMs,
+    signal,
   }: KiePollInput): Promise<KieTaskRecord> {
     const deadline = Date.now() + timeoutMs;
+    // A client disconnect ends the wait (the provider job keeps running upstream).
+    const aborted = () => Object.assign(new Error("Request aborted"), { status: 499 });
 
     while (Date.now() < deadline) {
+      if (signal?.aborted) throw aborted();
       const pollUrl = new URL(statusUrl);
       pollUrl.searchParams.set("taskId", String(taskId));
 
       const res = await fetch(pollUrl.toString(), {
+        ...(signal ? { signal } : {}),
         method: "GET",
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -99,9 +105,10 @@ export class KieExecutor extends BaseExecutor {
         return { data: recordData, state };
       }
 
-      await sleep(pollIntervalMs);
+      await sleep(pollIntervalMs, signal);
     }
 
+    if (signal?.aborted) throw aborted();
     throw Object.assign(new Error("Kie task timed out"), { status: 504 });
   }
 }
