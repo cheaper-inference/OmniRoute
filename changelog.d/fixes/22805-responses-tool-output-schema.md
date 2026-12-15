@@ -1,0 +1,1 @@
+- **fix(sse):** Normalize Chat tool-result content into schema-valid Responses `function_call_output.output` parts ([#22805](https://github.com/cheaper-inference/OmniRoute/issues/22805)).

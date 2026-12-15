@@ -237,6 +237,46 @@ const STRICT_TOOL_HISTORY: ToolHistoryEncoding = {
   finishInput: rejectOrphanToolOutputs,
 };
 
+/**
+ * Normalize a Chat Completions tool result into the Responses API
+ * `function_call_output.output` shape. Responses accepts a string or an array of
+ * input content parts; arbitrary Chat parts (bare strings, `image_url`, unknown
+ * objects) are rejected with a 400 when replayed verbatim.
+ */
+function toResponsesToolOutput(content: unknown): string | unknown[] {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) {
+    if (content === null || content === undefined) return "";
+    if (typeof content === "object") {
+      return JSON.stringify(content) ?? String(content);
+    }
+    return String(content);
+  }
+  return content.map((partValue) => {
+    if (typeof partValue === "string") {
+      return { type: "input_text", text: partValue };
+    }
+    const part = toRecord(partValue);
+    if (part.type === "text" || part.type === "input_text" || part.type === "output_text") {
+      return { type: "input_text", text: toString(part.text) };
+    }
+    if (part.type === "image_url") {
+      const imgUrl = part.image_url as string | { url?: string; detail?: string };
+      const image: JsonRecord = {
+        type: "input_image",
+        image_url: typeof imgUrl === "string" ? imgUrl : imgUrl?.url || "",
+      };
+      if (typeof imgUrl === "object" && imgUrl?.detail !== undefined) {
+        image.detail = imgUrl.detail;
+      }
+      return image;
+    }
+    if (part.type === "input_image" || part.type === "input_file") return partValue;
+    const text = typeof part.text === "string" ? part.text : JSON.stringify(partValue);
+    return { type: "input_text", text: text ?? String(partValue) };
+  });
+}
+
 /** Encode Chat history as Responses input, repairing or rejecting inconsistent tool history. */
 export function openaiToOpenAIResponsesRequest(
   model: unknown,
@@ -474,17 +514,7 @@ export function openaiToOpenAIResponsesRequest(
       input.push({
         type: "function_call_output",
         call_id: toolHistory.outputCallId(msg.tool_call_id),
-        output:
-          typeof msg.content === "string"
-            ? msg.content
-            : Array.isArray(msg.content)
-              ? msg.content.map((c) => {
-                  const part = toRecord(c);
-                  if (part.type === "text")
-                    return { type: "input_text", text: toString(part.text) };
-                  return c;
-                })
-              : String(msg.content ?? ""),
+        output: toResponsesToolOutput(msg.content),
         status: "completed",
       });
     }
@@ -494,7 +524,7 @@ export function openaiToOpenAIResponsesRequest(
       input.push({
         type: "function_call_output",
         call_id: toolHistory.namedCallId(`call_${toString(msg.name).trim()}`),
-        output: typeof msg.content === "string" ? msg.content : String(msg.content ?? ""),
+        output: toResponsesToolOutput(msg.content),
         status: "completed",
       });
     }

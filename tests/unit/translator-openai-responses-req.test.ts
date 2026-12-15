@@ -639,6 +639,41 @@ test("Chat -> Responses converts messages, tool calls, tool outputs, tools and p
   assert.equal((result as any).top_p, 0.9);
 });
 
+test("Chat -> Responses keeps function_call_output.output schema-valid for tool content parts", () => {
+  const result = openaiToOpenAIResponsesRequest(
+    "gpt-4o",
+    {
+      messages: [
+        {
+          role: "assistant",
+          content: null,
+          tool_calls: [
+            {
+              id: "call_1",
+              type: "function",
+              function: { name: "read_file", arguments: "{}" },
+            },
+          ],
+        },
+        {
+          role: "tool",
+          tool_call_id: "call_1",
+          content: ["ok", { type: "image_url", image_url: { url: "https://example.com/cat.png" } }],
+        },
+      ],
+    },
+    false,
+    null
+  );
+
+  const input = (result as { input?: Array<Record<string, unknown>> }).input ?? [];
+  const output = input.find((item) => item.type === "function_call_output")?.output;
+  assert.deepEqual(output, [
+    { type: "input_text", text: "ok" },
+    { type: "input_image", image_url: "https://example.com/cat.png" },
+  ]);
+});
+
 test("Chat -> Responses converts json_schema response_format to text.format", () => {
   const schema = {
     type: "object",
