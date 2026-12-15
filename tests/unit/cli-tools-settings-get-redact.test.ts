@@ -29,6 +29,7 @@ const fakeBinary = (name: string) => {
 
 const originalHomedir = os.homedir;
 const savedEnv: Record<string, string | undefined> = {};
+fakeBinary("omp");
 const ENV_OVERRIDES: Record<string, string | undefined> = {
   HOME: TEST_HOME,
   USERPROFILE: TEST_HOME,
@@ -39,6 +40,8 @@ const ENV_OVERRIDES: Record<string, string | undefined> = {
   CLI_CRUSH_BIN: fakeBinary("crush"),
   CLI_JCODE_BIN: fakeBinary("jcode"),
   CLI_OPENCLAW_BIN: fakeBinary("openclaw"),
+  // omp-settings detects the CLI with `which omp`: a stub on PATH keeps the test independent of the host
+  PATH: [BIN_DIR, process.env.PATH].filter(Boolean).join(path.delimiter),
   CLI_CONFIG_HOME: undefined,
   XDG_CONFIG_HOME: undefined,
   INITIAL_PASSWORD: undefined,
