@@ -11549,6 +11549,7 @@
     "editCutoffs": "Editați limitele",
     "forceRefresh": "Actualizează acum",
     "resetCreditsLabel": "Credite de resetare",
+    "resetCreditsAwaitingRefresh": "Se așteaptă reîmprospătarea",
     "redeemResetCredit": "Revendică resetarea",
     "manageResetCredits": "Vizualizează creditele",
     "viewResetCredits": "Vizualizează creditele de resetare",
@@ -15926,6 +15927,10 @@
         "label": "Rafinări ale oglindirii catalogului",
         "description": "Rafinează oglindirile claude/ discovery și functional-gateway pe /v1/models. Dezactivat în mod implicit: ambele treceri de oglindire se comportă exact ca înainte. Activat: oglindirile claude/ discovery acoperă, de asemenea, variantele de reasoning-effort listate (-low/-medium/-high/-xhigh), ignoră ID-urile auto/* încorporate pe care calea cererii nu le poate materializa și ignoră un alias deja listat; oglindirile functional-gateway ignoră combinațiile și ID-urile sintetizate de OmniRoute (claude/, no-think/), preiau proprietarul din owned_by, nu utilizează niciodată proprietarul drept propriul său gateway, ignoră gateway-urile dezactivate în blockedProviders și modelele din afara catalogului live de autoritate al unui gateway."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash Forțat Adaptive Thinking",
+        "description": "Pentru cererile MiniMax-M3.1-Flash, aplicați gândirea adaptivă a modelului: drop thinking.type „disabled” astfel încât să se aplice implicit adaptiv al modelului, rescrieți „enabled” în „adaptive”, eliminați budget_tokens și max_tokens din gândire și creșteți reasoning_effort niciunul, dezactivat sau minim la minim. Solicitarea produce apoi raționament chiar și atunci când clientul nu a cerut niciunul, ceea ce adaugă token-uri de ieșire, latență și cost. Dezactivat în mod implicit: cererea ajunge MiniMax cu efortul de gândire și raționament trimis de client (ultra este încă blocat la maxim în orice mod)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Sănătate proxy: Refuzul resetează seria de eșecuri",
         "description": "În verificarea stării proxy-urilor, permite ca o verificare refuzată de țintă (401/403/429: proxy-ul a redirecționat, destinația a refuzat acest IP de ieșire) să reseteze seria de eșecuri consecutive ale proxy-ului, la fel ca o verificare deservită cu succes. Dezactivat în mod implicit: un refuz rămâne neutru și menține seria (#10654). Un răspuns 5xx rămâne neconcludent în ambele cazuri, iar un refuz nu elimină, nu dezactivează și nu reactivează niciodată un proxy."
@@ -15957,6 +15962,22 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "Auto-Combo: Poartă de transport fără chei",
         "description": "Păstrați noii furnizorului fără autentificare (no-auth) ale căror transporturi necesită un browser local (browserBacked) sau un CLI instalat local (isLocalCli) din afara grupului de candidați auto/*, astfel încât un membru blocat să nu poată bloca o cerere auto până la expirarea timpului de așteptare per țintă (#17036). Dezactivat în mod implicit: toți noii furnizori fără autentificare cu apelare de instrumente emulată rămân în grup exact ca înainte. Apelurile directe '<alias>'/'<model>' funcționează indiferent de acest lucru."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Răspunsuri: Eșec întoarcerile care se termină cu un motiv de terminare a renunțării",
+        "description": "Încheiați un flux de răspunsuri cu response.failed (502 upstream_aborted) când virajul din amonte se termină cu un motiv de terminare a renunțării, cum ar fi Gemini FINISH_REASON_UNSPECIFIED sau OTHER, în loc de response.completed cu text parțial (#22154). Un client poate reîncerca acele ture. Dezactivat în mod implicit: astfel de ture se termină ca și până acum."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Resetarea serverului de aplicații Codex eliberează răcirea",
+        "description": "Lăsați o resetare a creditului Codex App Server confirmată să ștergă decodarea cotei locale Codex a conexiunii și să se blocheze mai devreme modelul de cotă-familie, odată ce o citire nouă de la același demon și cont spune că utilizarea obișnuită este permisă din nou. Oprit: afișajul de utilizare și răscumpărarea funcționează în continuare, iar timpul de răcire expiră de la sine."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Legarea strictă a instrumentelor Gemini Web",
+        "description": "Acceptați un apel de unealtă Web Gemini doar ca un plic de unealtă pe propria linie, în afara blocurilor de cod, purtând legarea turnului curent, denumind un instrument solicitat și cu argumente care trec schema JSON declarată a instrumentului. Orice altceva este returnat ca text simplu. Dezactivat: este utilizat analizatorul de apeluri de instrumente anterior. ID-ul apelului și remedierea textului se aplică în orice caz."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: Răspunsurile eșuate sunt tăiate înainte de cadrul final",
+        "description": "Tratează un răspuns SYNTX care se termină înainte de usage_final sau [DONE] cadru ca o citire în amonte eșuată: o solicitare non-stream răspunde la 502 și o solicitare de stream erori, astfel încât o conexiune întreruptă poate fi reîncercată sau poate ajunge la următoarea țintă combo (#22162). Dezactivat în mod implicit: un răspuns tăiat este returnat ca răspuns final, ca înainte."
       },
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Recuperarea sumarului raționamentului terminal",

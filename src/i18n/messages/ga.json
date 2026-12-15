@@ -11549,6 +11549,7 @@
     "editCutoffs": "Cuir na tairseacha in eagar",
     "forceRefresh": "Athnuachan anois",
     "resetCreditsLabel": "Creidmheasanna athshocraithe",
+    "resetCreditsAwaitingRefresh": "Ag feitheamh ar athnuachan",
     "redeemResetCredit": "Fuascail athshocrú",
     "manageResetCredits": "Féach ar chreidmheasanna",
     "viewResetCredits": "Féach ar chreidmheasanna athshocraithe",
@@ -15926,6 +15927,10 @@
         "label": "Mionchoigeartuithe ar Scátháin Chatalóige",
         "description": "Déan mionchoigeartú ar na scátháin fhionnachtana claude/ agus functional-gateway ar /v1/models. Múchta de réir réamhshocraithe: iompraíonn an dá phas scátháin díreach mar a bhí roimhe seo. Ar siúl: clúdaíonn scátháin fhionnachtana claude/ leaganacha liostaithe reasoning-effort freisin (-low/-medium/-high/-xhigh), fágann siad aitheantais auto/* ionsuite ar lár nach féidir le cosán an iarratais a chur i gcrích agus fágann siad ailias atá liostaithe cheana féin ar lár; fágann scátháin functional-gateway comhcheangail agus aitheantais sintéisithe ag OmniRoute (claude/, no-think/) ar lár, glacann siad an t-úinéir ó owned_by, ní úsáideann siad an t-úinéir mar gheata dá chuid féin riamh, fágann siad geataí atá díchumasaithe in blockedProviders agus samhlacha lasmuigh de chatalóg bheo údarásach geata ar lár."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash Smaointeoireacht Oiriúnaitheach Éigeantach",
+        "description": "Le haghaidh iarratais MiniMax-M3.1-Flash, forfheidhmigh smaointeoireacht oiriúnaitheach amháin an tsamhail: titim Think.type \"míchumasaithe\" mar sin tá feidhm ag réamhshocrú oiriúnaitheach an mhúnla, athscríobh \"cumasaithe\" go \"oiriúnaitheach\", buail buiséad_tokens agus max_tokens ó smaoineamh, agus ardaigh reasoning_effort none, as nó íosta go híseal. Táirgeann an t-iarratas réasúnaíocht ansin fiú nuair nár iarr an cliant aon rud, rud a chuireann comharthaí aschuir, latency agus costas leis. As de réir réamhshocraithe: sroicheann an t-iarratas MiniMax leis an smaointeoireacht agus an réasúnaíocht_iarracht a sheol an cliant (tá ultra fós clampáilte go dtí an uasmhéid ceachtar bealach)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Sláinte Seachfhreastalaí: Athshocraíonn Diúltú Sraith Teipeanna",
         "description": "Sa scuabadh sláinte seachfhreastalaí, lig do thaiscéalaí a dhiúltaigh an sprioc (401/403/429: chuir an seachfhreastalaí ar aghaidh é, dhiúltaigh an ceann scríbe an IP aschuir seo) sraith teipeanna comhleanúnacha an tseachfhreastalaí a athshocrú, cosúil le taiscéalaí ar freastalaíodh air. Múchta de réir réamhshocraithe: fanann diúltú neodrach agus coinníonn sé an tsraith (#10654). Fanann 5xx neamhchinntitheach ar bhealach ar bith, agus ní bhainfidh, ní dhíchumasóidh ná ní athghníomhóidh diúltú seachfhreastalaí riamh."
@@ -15957,6 +15962,22 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "Auto-Combo: Cinnseal Iompair Gan Eochraí",
         "description": "Coinnigh soláthairí gan eochair (gan aitheolaíocht) a theastaíonn brabhsálaí áitiúil (browserBacked) nó CLI suiteáilte go háitiúil (isLocalCli) as an iascair candíadach auto/*, ionas nach féidir le ball cloingte an iarratas auto a choinneáil go dtí an am teorann in aghaidh sprioc (#17036). Múchta de réir réamhshocraithe: fanann gach soláthraí gan aitheolaíocht le gléas cur i bhfeidhm sa iascair díreach mar a bhí roimhe. Oibreann glaoigh dhíreacha '<alias>'/'<model>' beag beann."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Freagraí: Éiríonn Teip a Críochnaíonn le Críoch le Tomhilleadh",
+        "description": "Cuir deireadh le sruth Freagraí le response.failed (502 upstream_aborted) nuair a chríochnaíonn an casadh in aghaidh an tsrutha le críoch toirmiscthe ar nós Gemini FINISH_REASON_UNSPECIFIED nó OTHER, in ionad response.completed le téacs páirteach (#22154). Féadfaidh cliant triail a bhaint as na sealanna sin arís. Amach de réir réamhshocraithe: críochnaíonn casadh den sórt sin fós mar a críochnaíodh, mar a rinneadh cheana."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex athshocrú Freastalaí App scaoileadh cooldown",
+        "description": "Lig d’fhuascailt chreidmheasa athshocraithe Codex App Server fuascailt chuóta Codex áitiúil an naisc agus a ghlas samhail cuóta-teaghlaigh a ghlanadh go luath, a luaithe a deir léamh úr ón ndeamhan agus ón gcuntas céanna go gceadaítear gnáthúsáid arís. Lasmuigh: tá an taispeáint úsáide agus an fhuascailt fós ag obair, agus téann an fuarú in éag ar a shon féin."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Gemini Web ceangailteach uirlis dian",
+        "description": "Glac le glao uirlis Gemini Web amháin mar chlúdach uirlisí ar a líne féin, lasmuigh de bhlocanna cód, ag iompar an uain reatha ceangailteach, ag ainmniú uirlis iarrtha, agus le hargóintí a théann thar Scéimre JSON dearbhaithe an uirlis. Cuirtear aon rud eile ar ais mar ghnáth-théacs. As: úsáidtear an parsálaí glao-uirlis roimhe seo. Baineann an t-aitheantas glaonna agus na réitigh téacs leis an dá bhealach."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: Freagraí Teip Gearr Roimh an bhFráma Deiridh",
+        "description": "Déan freagra SYNTX a chríochnaíonn roimh a fhráma usage_final nó [DONE] mar léamh in aghaidh an tsrutha ar theip air: freagraíonn iarratas neamh-srutha 502 agus iarratas srutha earráidí, ionas gur féidir nasc thit a aisghabháil nó titim go dtí an chéad sprioc teaglama eile (#22162). As de réir réamhshocraithe: cuirtear freagra gearrtha ar ais mar fhreagra críochnaithe, mar a bhí roimhe seo."
       },
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Aisghabháil Achoimre ar Réasúnú Críochfort",

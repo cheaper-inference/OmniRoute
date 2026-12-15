@@ -11549,6 +11549,7 @@
     "editCutoffs": "Muuda piirmäärasid",
     "forceRefresh": "Värskenda kohe",
     "resetCreditsLabel": "Lähtestuskrediidid",
+    "resetCreditsAwaitingRefresh": "Ootab värskendust",
     "redeemResetCredit": "Lunasta lähtestamine",
     "manageResetCredits": "Vaata krediite",
     "viewResetCredits": "Vaata lähtestuskrediite",
@@ -15926,6 +15927,10 @@
         "label": "Kataloogipeegelduste täiustused",
         "description": "Täpsusta claude/ tuvastuse ja funktsionaalse lüüsi (functional-gateway) peegeldusi teekonnal /v1/models. Vaikimisi väljas: mõlemad peegelduskäigud käituvad täpselt nagu varem. Sees: claude/ tuvastuspeegeldused hõlmavad ka loetletud reasoning-effort variante (-low/-medium/-high/-xhigh), jätavad vahele sisseehitatud auto/* id-d, mida päringutee ei suuda materialiseerida, ja jätavad vahele juba loetletud aliase; funktsionaalse lüüsi peegeldused jätavad vahele kombinatsioonid ja OmniRoute'i sünteesitud id-d (claude/, no-think/), võtavad omaniku väljalt owned_by, ei kasuta kunagi omanikku tema enda lüüsina ning jätavad vahele loendis blockedProviders keelatud lüüsid ja mudelid väljaspool lüüsi autoriteetset reaalajas kataloogi."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash sunnitud adaptiivne mõtlemine",
+        "description": "MiniMax-M3.1-Flash taotluste puhul jõustage mudeli adaptiivne mõtlemine: jätke mõtlemine.type \"disabled\", et mudeli adaptiivne vaikeseade rakenduks, kirjutage \"enabled\" ümber \"adaptiivseks\", jätke eelarve_tokens ja max_tokens mõtlemisest välja ning tõstke argumentatsiooni_pingutus olematu, väljas või minimaalne madalale. Seejärel esitab taotlus põhjendused isegi siis, kui klient seda ei küsi, mis lisab väljundmärgid, latentsusaja ja maksumuse. Vaikimisi väljas: päring jõuab MiniMax koos kliendi saadetud mõtlemis- ja arutlusjõupingutusega (ultra on mõlemal juhul endiselt maksimaalselt kinnitatud)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Puhverserveri tervis: keeldumine lähtestab tõrkejada",
         "description": "Puhverserveri tervisekontrollis lase sihtmärgi tagasilükatud kontrollpäringul (401/403/429: puhverserver edastas, sihtkoht lükkas selle väljuva IP tagasi) lähtestada puhverserveri järjestikuste tõrgete jada, sarnaselt vastatud kontrollpäringule. Vaikimisi väljas: keeldumine jääb neutraalseks ja säilitab jada (#10654). Kood 5xx jääb mõlemal juhul ebaselgeks ning keeldumine ei eemalda, keela ega taasaktiveeri puhverserverit kunagi."
@@ -15957,6 +15962,22 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "Auto-Combo: Võtmetu transpordi värav",
         "description": "Hoidke võtmetuid (autentimata) pakkujaid, kelle transport vajab kohalikku brauserit (browserBacked) või kohalikult paigaldatud CLI-d (isLocalCli), auto/* kandidaatide kogust välja, et ripub oleku liige ei saaks auto taotlust per-target ajalimiidi (#17036) saamiseni seisma jätta. Väärtus on vaikimisi välja: iga autentimata pakkuja, kellel on emuleeritud tööriistade kõned, jääb kogusse täpselt varasema kujul. Otse '<alias>'/'<model>' kõned toimivad mõlemal juhul."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Vastused: ebaõnnestunud pöörded, mis lõpevad lõpetamise katkestamisega",
+        "description": "Lõpetage vastuste voog vastusega vastuse.failid (502 upstream_aborted), kui ülesvoolu pööre lõpeb katkestamise lõpetamise põhjusega (nt Gemini FINISH_REASON_UNSPECIFIED või OTHER, mitte vastuse.lõpetatud osalise tekstiga (#22154). Klient võib neid pöördeid uuesti proovida. Vaikimisi väljas: sellised pöörded lõpevad nagu varemgi."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex App Serveri lähtestamine vabastab jahtumise",
+        "description": "Laske kinnitatud Codex App Serveri lähtestamiskrediidi lunastusel kustutada ühenduse kohaliku Codex kvoodi jahtumine ja selle kvoodipere mudel varakult, kui sama deemoni ja konto värske lugemine ütleb, et tavakasutus on taas lubatud. Väljas: kasutuskuva ja lunastamine töötavad endiselt ning jahtumine aegub iseenesest."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Gemini Web range tööriistade sidumine",
+        "description": "Aktsepteerige Gemini veebitööriista kutset ainult tööriista ümbrikuna oma real, väljaspool koodiplokke, mis kannab praeguse pöörde sidumist, nimetab nõutud tööriista ja argumentidega, mis läbivad tööriista deklareeritud JSON skeemi. Kõik muu tagastatakse lihttekstina. Väljas: kasutatakse eelmist tööriistakutse parserit. Kõne ID ja tekstiparandused kehtivad mõlemal viisil."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: Ebaõnnestunud vastused lõigatud enne viimast kaadrit",
+        "description": "Käsitlege SYNTX vastust, mis lõpeb enne selle usage_final või [DONE] kaadrit, kui ebaõnnestunud ülesvoolu lugemist: mittevoopäring vastab 502 ja voopäringu vead, nii et katkenud ühendust saab uuesti proovida või see langeb järgmisele kombineeritud sihtmärgile (#22162). Vaikimisi väljas: lõigatud vastus tagastatakse valmis vastusena, nagu varemgi."
       },
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Terminali põhjenduse kokkuvõtte taastamine",

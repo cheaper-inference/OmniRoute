@@ -11549,6 +11549,7 @@
     "editCutoffs": "Ṣàtúnṣe àwọn ààlà",
     "forceRefresh": "Sọ̀tun nísinsìnyí",
     "resetCreditsLabel": "Tún àwọn kirẹditi padà",
+    "resetCreditsAwaitingRefresh": "Nduro isọdọtun",
     "redeemResetCredit": "Lo àtúntò",
     "manageResetCredits": "Wo àwọn kirẹditi",
     "viewResetCredits": "Wo àwọn kirẹditi àtúntò",
@@ -15926,6 +15927,10 @@
         "label": "Ìṣàkóso Àṣàtẹlẹ̀ Àyẹ̀túnṣe",
         "description": "Ṣàyẹ̀wò àwọn ìṣirò àtúnṣe claude/ àti àwọn functional-gateway mirrors lori /v1/models. Kò ṣi ní ìbẹ̀rẹ̀: àwọn ìṣirò méjèèjì yóò ṣe àtẹ́lẹ̀ bí iṣẹ́ ọjọ́. Nígbà tí ó bá wà ní títàn: àwọn ìṣirò claude/ yóò tún bo àwọn ìṣirò ìròyìn-ìròyìn tí ó wà lórí àwọn àkọsílẹ̀ (-low/-medium/-high/-xhigh), kó ojú-ọ̀nà àwọn àkọsílẹ̀ auto/* tí àwọn ìbéèrè kò le ṣe àtẹ́lẹ̀, àti kó àwọn àkọsílẹ̀ tí ó ṣàtúnṣe tọ́kalẹ̀; àwọn functional-gateway mirrors yóò kó àwọn àpapọ̀ àti àwọn àkọsílẹ̀ tí OmniRoute ṣe àtẹ́lẹ̀ (claude/, no-think/), gba ọ̀nà owner láti owned_by, kò lo owner gẹ́gẹ́ bí àyíká rẹ̀, kó àwọn àyíká tí ó kọ àwọn àkọsílẹ̀ tí kò wà ní àwọn àkọsílẹ̀ tó ṣe àtẹ́lẹ̀."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Filaṣi Fi agbara mu Adaptive ero",
+        "description": "Fun awọn ibeere MiniMax-M3.1-Flash, fi agbara mu ero adaṣe-nikan ti awoṣe: silẹ thought Ibeere naa ṣe agbejade ero paapaa nigba ti alabara beere fun ko si, eyiti o ṣafikun awọn ami ti o jade, lairi ati idiyele. Paa nipasẹ aiyipada: ibeere naa de ọdọ MiniMax pẹlu ero ati ironu_efort ti alabara ti firanṣẹ (ultra ti wa ni ṣipaya si max boya ọna)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Àwárí Proxy: Àtúnṣe Fífalẹ̀ Fífalẹ̀",
         "description": "Nínú àwárí àwárí proxy, jẹ́ kí àwárí tí àyíká kọ (401/403/429: proxy ṣe àtẹ́lẹ̀, àyíká kọ e) mú àwárí àwárí fífalẹ̀ tí ó ń ṣẹlẹ̀, bí iṣẹ́ àwárí. Kò ṣi ní ìbẹ̀rẹ̀: àwárí yóò kù ṣe àtẹ́lẹ̀ kí ó ṣẹlẹ̀ àwárí (#10654). 5xx yóò kù ṣe àtẹ́lẹ̀ ní àkọsílẹ̀ méjèèjì, àti àwárí kò yọ, kọ, tàbí tún àyíká ṣẹlẹ̀."
@@ -15957,6 +15962,22 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "Auto-Combo: Keyless Transport Gate",
         "description": "Fi àwọn olùpèsè keyless (no-auth) tí transport wọn nílò browser agbègbè (browserBacked) tàbí CLI tí a fi sórí ẹ̀rọ (isLocalCli) sílẹ̀ kúrò nínú àkójọ olùdíje auto/*, kí ọmọ ẹgbẹ́ tí ó dúró má baà dí ìbéèrè auto lọ́wọ́ títí di timeout ti ibi-àfojúsùn kọ̀ọ̀kan (#17036). Pípa ní àìyípadà: gbogbo olùpèsè no-auth tí ó ní ìpè irinṣẹ́ àfarawé yóò wà nínú àkójọ náà gẹ́gẹ́ bí ti tẹ́lẹ̀. Àwọn ìpè tààrà '<alias>'/'<model>' ń ṣiṣẹ́ ní ọ̀nà méjèèjì."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Awọn idahun: Ikuna Yipada Ipari Pẹlu Idi Ipari Iṣẹyun",
+        "description": "Pari ṣiṣan Awọn idahun pẹlu idahun.failed (502 upstream_aborted) nigbati ọna oke ba pari pẹlu idi ipari abort bii Gemini FINISH_REASON_UNSPECIFIED tabi OTHER, dipo idahun.completed pẹlu ọrọ apa kan (#22154). Onibara le tun gbiyanju awọn titan yẹn. Paa nipasẹ aiyipada: iru awọn iyipada si tun pari bi o ti pari, bi tẹlẹ."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex App Server atunto tu itutu silẹ",
+        "description": "Jẹ ki a timo Codex App Server atunto-kirẹditi irapada ko isọdọkan agbegbe Codex ipin itutu agbaiye ati titiipa awoṣe-ipin-ẹbi rẹ ni kutukutu, ni kete ti kika tuntun lati daemon kanna ati akọọlẹ sọ pe lilo lasan ni a gba laaye lẹẹkansi. Paa: ifihan lilo ati irapada ṣi ṣiṣẹ, ati pe itutu agbaiye dopin lori tirẹ."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Gemini Web ti o muna irinṣẹ abuda",
+        "description": "Gba ipe ohun elo oju opo wẹẹbu Gemini nikan bi apoowe ọpa lori laini tirẹ, awọn bulọọki koodu ita, gbigbe isọdọkan titan lọwọlọwọ, fun lorukọ ohun elo ti o beere, ati pẹlu awọn ariyanjiyan ti o kọja ilana JSON ti ohun elo naa. Ohunkohun miiran ti wa ni pada bi itele ti ọrọ. Pipa: a ti lo parser-ipe irinṣẹ iṣaaju. ID ipe ati awọn atunṣe ọrọ lo ọna mejeeji."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: Awọn idahun ikuna Ge Ṣaaju fireemu Ikẹhin",
+        "description": "Ṣe itọju idahun SYNTX kan ti o pari ṣaaju lilo lilo_final tabi [DONE] fireemu bi kika oke ti kuna: ibeere ti kii ṣe ṣiṣan n dahun 502 ati awọn aṣiṣe ibeere ṣiṣan kan, nitorinaa asopọ ti o lọ silẹ le tun gbiyanju tabi ṣubu si ibi-afẹde akojọpọ atẹle (#22162). Paa nipasẹ aiyipada: esi gige kan ti pada bi idahun ti o pari, bi tẹlẹ."
       },
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Imularada Lakotan Idi Idi",

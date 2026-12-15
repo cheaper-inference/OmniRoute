@@ -11549,6 +11549,7 @@
     "editCutoffs": "Uredi pragove",
     "forceRefresh": "Osveži zdaj",
     "resetCreditsLabel": "Dobropisi za ponastavitev",
+    "resetCreditsAwaitingRefresh": "Čakanje na osvežitev",
     "redeemResetCredit": "Unovči ponastavitev",
     "manageResetCredits": "Prikaži dobropise",
     "viewResetCredits": "Prikaži dobropise za ponastavitev",
@@ -15926,6 +15927,10 @@
         "label": "Natančnost ogledal kataloga",
         "description": "Izboljšanje odkrivanja claude/ in ogledal funkcionalnih vrat na /v1/models. Privzeto izklopljeno: poteka ogledalov delujeta natančno kot prej. Vklopljeno: ogledala za odkrivanje claude/ vključujejo tudi navedene variante naporov za razmišljanje (-low/-medium/-high/-xhigh), preskakujejo vgrajene samodejne * id-je, ki jih pot zahteve ne morejo materializirati, in preskakujejo psevdonim, ki je že naveden; ogledala funkcionalnih vrat preskakujejo kombinacije in id-je, sintetizirane s strani OmniRoute (claude/, no-think/), lastnika vzamejo od owned_by, nikoli ne uporabijo lastnika kot lastnih vrat, preskakujejo vrata, ki so onemogočena v blockedProviders, in modele, ki niso v avtoritativnem žive katalogu vrat."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash Forced Adaptive Thinking",
+        "description": "Za zahteve MiniMax-M3.1-Flash uveljavite samo prilagodljivo razmišljanje modela: izpustite thinking.type »disabled«, tako da velja prilagodljiva privzeta vrednost modela, prepišite »enabled« v »adaptive«, izpustite budget_tokens in max_tokens iz razmišljanja ter zvišajte reasoning_effort none, off ali minimal na low. Zahteva nato ustvari obrazložitev, tudi če odjemalec ni zahteval ničesar, kar doda izhodne žetone, zakasnitev in stroške. Privzeto izklopljeno: zahteva doseže MiniMax z razmišljanjem in razmišljanjem, ki ga je poslal odjemalec (ultra je tako ali tako še vedno omejena na max)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Zdravje povzetnika: Zavračanje ponastvi niza napak",
         "description": "V preverjanju zdravja povzetnika omogočite, da sondiranje, ki ga je ciljni sistem zavrnil (401/403/429: povzetnik je prenesel, cilj pa je zavrnil izhodni IP), ponastvi niz zaporednih napak povzetnika, kot bi ga ponastvilo uspešno sondiranje. Privzeto izklopljeno: zavračanje ostaja nevtralen in niz ostane (#10654). 5xx je v obeh primerih nedoločen, zavračanje pa nikoli ne odstrani, ne onemogoči in ne ponovno omogoči povzetnika."
@@ -15957,6 +15962,22 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "Samodejna kombinacija: Vrata za prenos brez ključa",
         "description": "Zadrži ponudnike brez ključa (brez avtorizacije), ki za prenos potrebujejo lokalni brskalnik (browserBacked) ali lokalno nameščeno ukazno vrstico (isLocalCli), ven iz kandidatne množice samodejnih zahtevkov auto/*, da suspendirani član ne more zapeči samodejne zahtevke do časovne omejitve po cilju (#17036). Privzeto izklopljeno: vsak ponudnik brez avtorizacije s simuliranim klicem orodij ostane v množici točno kot prej. Neposredni klici '<alias>'/'<model>' delujejo v obeh primerih."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Odzivi: neuspešni zavoji, ki se končajo z razlogom za prekinitev",
+        "description": "Končajte tok odzivov z response.failed (502 upstream_aborted), ko se obrat navzgor konča z razlogom za prekinitev, kot je Gemini FINISH_REASON_UNSPECIFIED ali OTHER, namesto response.completed z delnim besedilom (#22154). Stranka lahko te zavoje poskusi znova. Privzeto izklopljeno: takšni zavoji se še vedno končajo kot zaključeni, kot prej."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Ponastavitev strežnika aplikacij Codex sprosti ohlajanje",
+        "description": "Pustite, da potrjena reset-kreditna unovčitev strežnika aplikacij Codex zgodaj počisti ohlajanje lokalne kvote Codex povezave in njeno zaklepanje modela družine kvot, ko novo branje iz istega demona in računa pravi, da je običajna uporaba spet dovoljena. Izklopljeno: prikaz uporabe in odkup še vedno delujeta, ohlajanje pa poteče samo od sebe."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Gemini Web stroga vezava orodja",
+        "description": "Sprejmite klic spletnega orodja Gemini samo kot ovojnico orodja v lastni vrstici, zunaj blokov kode, ki nosi vezavo trenutnega obrata, poimenovanje zahtevanega orodja in z argumenti, ki posredujejo deklarirano shemo JSON orodja. Karkoli drugega je vrnjeno kot golo besedilo. Izklopljeno: uporabljen je prejšnji razčlenjevalnik klica orodja. ID klica in popravki besedila veljajo tako ali drugače."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: Neuspešni odgovori, izrezani pred zadnjim okvirjem",
+        "description": "Odgovor SYNTX, ki se konča pred okvirom usage_final ali [DONE], obravnavajte kot neuspelo branje navzgor: nepretočna zahteva odgovori 502, zahteva toka pa napake, tako da je prekinjeno povezavo mogoče poskusiti znova ali preklopiti na naslednji kombinirani cilj (#22162). Privzeto izklopljeno: izrezani odgovor se vrne kot končan odgovor, kot prej."
       },
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Terminal Reasoning Povzetek Obnovitev",

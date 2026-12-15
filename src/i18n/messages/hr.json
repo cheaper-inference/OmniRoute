@@ -11549,6 +11549,7 @@
     "editCutoffs": "Uredi pragove",
     "forceRefresh": "Osvježi odmah",
     "resetCreditsLabel": "Krediti za resetiranje",
+    "resetCreditsAwaitingRefresh": "Čeka se osvježenje",
     "redeemResetCredit": "Iskoristi resetiranje",
     "manageResetCredits": "Prikaži kredite",
     "viewResetCredits": "Prikaži kredite za resetiranje",
@@ -15926,6 +15927,10 @@
         "label": "Poboljšanja zrcaljenja kataloga",
         "description": "Poboljšajte zrcala za claude/ otkrivanje i functional-gateway na /v1/models. Isključeno prema zadanim postavkama: oba prolaza zrcaljenja ponašaju se točno kao i prije. Uključeno: zrcala za claude/ otkrivanje također pokrivaju navedene varijante napora zaključivanja (-low/-medium/-high/-xhigh), preskaču ugrađene auto/* identifikatore koje putanja zahtjeva ne može materijalizirati i preskaču već navedene pseudonime; functional-gateway zrcala preskaču kombinacije i OmniRoute-sintetizirane identifikatore (claude/, no-think/), preuzimaju vlasnika iz owned_by, nikada ne koriste vlasnika kao vlastiti pristupnik, preskaču pristupnike onemogućene u blockedProviders i modele izvan mjerodavnog kataloga uživo tog pristupnika."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash Forced Adaptive Thinking",
+        "description": "Za MiniMax-M3.1-Flash zahtjeve, nametnite samo adaptivno razmišljanje modela: ispustite thinking.type \"disabled\" tako da se primjenjuje adaptivna zadana postavka modela, prepišite \"enabled\" u \"adaptive\", izbacite budget_tokens i max_tokens iz razmišljanja i povisite reasoning_effort none, off ili minimal na low. Zahtjev tada proizvodi obrazloženje čak i kada klijent nije tražio ništa, što dodaje izlazne tokene, kašnjenje i trošak. Isključeno prema zadanim postavkama: zahtjev stiže do MiniMax s naporom razmišljanja i rasuđivanja koji je klijent poslao (ultra je još uvijek ograničena na max u svakom slučaju)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Zdravlje proxyja: Odbijanje resetira niz neuspjeha",
         "description": "U ciklusu provjere zdravlja proxyja, omogućite da proba koju je odredište odbilo (401/403/429: proxy je proslijedio, odredište je odbilo ovaj odlazni IP) resetira niz uzastopnih neuspjeha proxyja, poput poslužene probe. Isključeno prema zadanim postavkama: odbijanje ostaje neutralno i zadržava niz (#10654). Odgovor 5xx u svakom slučaju ostaje neodređen, a odbijanje nikada ne uklanja, ne onemogućuje niti ponovno aktivira proxy."
@@ -15957,6 +15962,22 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "Auto-Combo: Ključni transportni portal",
         "description": "Zadrži pružatelje usluga bez ključa (bez provjere autentičnosti) čiji transport zahtijeva lokalni preglednik (browserBacked) ili lokalno instalirano CLI (isLocalCli) izmevan auto/* kandidata, kako bi se spriječilo da zakašnji član ne uspori automatski zahtjev do isteka vremenskog ograničenja po cilju (#17036). Isključeno po zadani: svaki pružatelj usluga bez autentičnosti s emuliranim pozivima alata ostaje u poolu točno kao i prije. Direktni pozivi '<alias>'/'<model>' rade u oba slučaja."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Odgovori: Fail Turns That End s razlogom prekida",
+        "description": "Završite stream Responses s response.failed (502 upstream_aborted) kada uzvodno skretanje završi s razlogom završetka prekida kao što je Gemini FINISH_REASON_UNSPECIFIED ili OTHER, umjesto response.completed s djelomičnim tekstom (#22154). Klijent može ponoviti te okrete. Isključeno prema zadanim postavkama: takvi potezi i dalje završavaju kao dovršeni, kao i prije."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex App Server poništavanjem oslobađa hlađenje",
+        "description": "Neka potvrđeni reset-iskorištenje kredita Codex App Servera rano očisti lokalno hlađenje Codex kvote veze i njezino zaključavanje modela obitelji kvota, nakon što novo očitanje s istog demona i računa kaže da je obična upotreba ponovno dopuštena. Isključeno: prikaz upotrebe i otkup i dalje rade, a hlađenje istječe samo od sebe."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Gemini Web striktno povezivanje alata",
+        "description": "Prihvatite poziv alata Gemini Web samo kao omotnicu alata u vlastitoj liniji, izvan blokova koda, noseći trenutno vezanje poteza, imenovanje traženog alata i s argumentima koji prolaze deklariranu JSON shemu alata. Sve ostalo se vraća kao običan tekst. Isključeno: koristi se prethodni parser poziva alata. Popravci ID-a poziva i teksta vrijede u svakom slučaju."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: Neuspješni odgovori izrezani prije završnog okvira",
+        "description": "Tretirajte SYNTX odgovor koji završava prije okvira usage_final ili [DONE] kao neuspješno uzvodno čitanje: ne-stream zahtjev odgovara 502, a zahtjev za tok pogreške, tako da se prekinuta veza može pokušati ponovno ili pasti na sljedeći kombinirani cilj (#22162). Isključeno prema zadanim postavkama: izrezani odgovor vraća se kao gotov odgovor, kao i prije."
       },
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Terminal Reasoning Sažetak Oporavak",

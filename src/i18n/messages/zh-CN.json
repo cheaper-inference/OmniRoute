@@ -11549,6 +11549,7 @@
     "editCutoffs": "编辑截止值",
     "forceRefresh": "立即刷新",
     "resetCreditsLabel": "重置额度",
+    "resetCreditsAwaitingRefresh": "等待刷新",
     "redeemResetCredit": "兑换重置",
     "manageResetCredits": "查看额度",
     "viewResetCredits": "查看重置额度",
@@ -15926,6 +15927,10 @@
         "label": "目录镜像细化",
         "description": "细化 /v1/models 上的 claude/ 发现和功能网关镜像。默认关闭：两个镜像通道与之前行为完全一致。开启：claude/ 发现镜像还覆盖列出的推理档位变体（-low/-medium/-high/-xhigh），跳过请求路径无法实体化的内置 auto/* id，跳过已列出的别名；功能网关镜像跳过组合和 OmniRoute 合成的 id（claude/、no-think/），从 owned_by 取属主，绝不把属主当自己的网关，跳过在 blockedProviders 中禁用的网关和不在网关权威实时目录中的模型。"
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1闪光强制自适应思维",
+        "description": "对于MiniMax-M3.1-Flash 请求，强制执行模型的仅自适应思维：删除thinking.type“disabled”，以便应用模型的自适应默认值，将“enabled”重写为“adaptive”，从思维中删除budget_tokens和max_tokens，并将reasoning_effort none、off或minimal设置为low。即使客户端没有要求，请求也会产生推理，这会增加输出令牌、延迟和成本。默认关闭：请求通过客户端发送的thinking和reasoning_effort到达MiniMax （无论哪种方式ultra仍然被限制在max）。"
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "代理健康：被拒重置失败连击",
         "description": "在代理健康扫描中，让目标拒绝的探测（401/403/429：代理转发了，但目标拒绝了该出口 IP）像正常服务的探测一样重置代理的连续失败计数。默认关闭：拒绝保持中性并保留连击（#10654）。5xx 两种情况下都无结论，拒绝也绝不会移除、禁用或重新激活代理。"
@@ -15957,6 +15962,22 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "自动组合：无 key 传输门",
         "description": "把传输需要本地浏览器（browserBacked）或本地安装 CLI（isLocalCli）的无 key（免认证）提供者挡在 auto/* 候选池外，避免卡住的成员把 auto 请求拖到单目标超时（#17036）。默认关闭：每个支持模拟工具调用的免认证提供者与之前一样留在池中。直接 '<alias>'/'<model>' 调用两种方式都可用。"
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "响应：以中止完成原因结束的失败回合",
+        "description": "当上游转向以中止完成原因（例如 Gemini FINISH_REASON_UNSPECIFIED或OTHER）结束时，以 response.failed (502 upload_aborted) 结束响应流，而不是使用部分文本 (#22154) 的 response.completed 。客户端可以重试这些回合。默认关闭：此类转弯仍像以前一样以完成的方式结束。"
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex应用服务器重置释放冷却时间",
+        "description": "一旦来自同一守护进程和帐户的新读取表明再次允许普通使用，请让已确认的Codex应用服务器重置信用兑换尽早清除连接的本地Codex配额冷却时间及其配额系列模型锁定。关闭：使用量显示和兑换仍然有效，并且冷却时间自行到期。"
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Gemini Web严格工具绑定",
+        "description": "仅接受 Gemini Web 工具调用作为其自己的行上的工具信封、代码块之外、携带当前回合的绑定、命名所请求的工具以及传递工具声明的JSON架构的参数。其他任何内容都以纯文本形式返回。 Off：使用之前的工具调用解析器。呼叫 ID 和文本修复均适用。"
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX：失败回复在最后一帧之前被剪切",
+        "description": "将在其 use_final 或 [DONE] 帧之前结束的SYNTX回复视为失败的上游读取：非流请求回答 502 和流请求错误，因此可以重试断开的连接或落入下一个组合目标 (#22162)。默认关闭：与以前一样，剪切回复将作为完成的答案返回。"
       },
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "终端推理总结恢复",

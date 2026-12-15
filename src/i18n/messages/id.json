@@ -11549,6 +11549,7 @@
     "editCutoffs": "Edit potongan",
     "forceRefresh": "Segarkan sekarang",
     "resetCreditsLabel": "Reset kredit",
+    "resetCreditsAwaitingRefresh": "Menunggu penyegaran",
     "redeemResetCredit": "Tukarkan reset",
     "manageResetCredits": "Lihat kredit",
     "viewResetCredits": "Lihat reset kredit",
@@ -15926,6 +15927,10 @@
         "label": "Penyempurnaan Mirror Katalog",
         "description": "Sempurnakan mirror discovery claude/ dan functional-gateway pada /v1/models. Nonaktif secara default: kedua pass mirror berperilaku persis seperti sebelumnya. Aktif: mirror discovery claude/ juga mencakup varian reasoning-effort yang terdaftar (-low/-medium/-high/-xhigh), melewati id auto/* bawaan yang tidak dapat diwujudkan oleh jalur permintaan, dan melewati alias yang sudah terdaftar; mirror functional-gateway melewati kombo dan id yang disintesis OmniRoute (claude/, no-think/), mengambil pemilik dari owned_by, tidak pernah menggunakan pemilik sebagai gateway-nya sendiri, melewati gateway yang dinonaktifkan di blockedProviders, serta model di luar katalog live otoritatif milik gateway."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash Berpikir Adaptif yang Dipaksa",
+        "description": "Untuk permintaan MiniMax-M3.1-Flash, terapkan pemikiran adaptif model saja: hilangkan think.type \"disabled\" sehingga default adaptif model berlaku, tulis ulang \"enabled\" menjadi \"adaptive\", hilangkan budget_tokens dan max_tokens dari pemikiran, dan naikkan Reasoning_effort none, off atau minimal ke rendah. Permintaan tersebut kemudian menghasilkan alasan bahkan ketika klien tidak meminta apa pun, yang menambah token keluaran, latensi, dan biaya. Dinonaktifkan secara default: permintaan mencapai MiniMax dengan pemikiran dan penalaran_usaha yang dikirim klien (ultra masih dibatasi hingga maksimal)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Kesehatan Proxy: Penolakan Mereset Rentetan Kegagalan",
         "description": "Dalam pemeriksaan kesehatan proxy, izinkan probe yang ditolak target (401/403/429: proxy meneruskan, tujuan menolak IP egress ini) mereset rentetan kegagalan beruntun proxy, seperti probe yang berhasil dilayani. Nonaktif secara default: penolakan tetap netral dan mempertahankan rentetan (#10654). Respons 5xx tetap tidak meyakinkan dalam kedua kondisi, dan penolakan tidak pernah menghapus, menonaktifkan, atau mengaktifkan kembali proxy."
@@ -15957,6 +15962,22 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "Auto-Combo: Gerbang Transport Tanpa Kunci",
         "description": "Tahan provider tanpa kunci (tanpa autentikasi) yang transportnya membutuhkan browser lokal (browserBacked) atau CLI terinstal secara lokal (isLocalCli) keluar dari pool kandidat auto/*, sehingga anggota yang macet tidak dapat membekukan permintaan auto hingga timeout per-target (#17036). Nonaktif secara default: setiap provider tanpa autentikasi dengan pemanggilan alat yang disimulasikan tetap berada di pool persis seperti sebelumnya. Panggilan langsung '<alias>'/'<model>' berfungsi dalam kedua kasus."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Tanggapan: Gagal Ternyata Yang Berakhir Dengan Alasan Batal Selesai",
+        "description": "Akhiri aliran Responses dengan respond.failed (502 upstream_aborted) ketika giliran upstream berakhir dengan alasan pembatalan selesai seperti Gemini FINISH_REASON_UNSPECIFIED atau OTHER, alih-alih respon.completed dengan sebagian teks (#22154). Klien dapat mencoba kembali putaran tersebut. Nonaktif secara default: putaran tersebut masih berakhir seperti yang telah selesai, seperti sebelumnya."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex App Server reset merilis cooldown",
+        "description": "Biarkan penebusan ulang-kredit Server Aplikasi Codex yang dikonfirmasi menghapus cooldown kuota Codex lokal koneksi dan model keluarga kuotanya terkunci lebih awal, setelah pembacaan baru dari daemon dan akun yang sama mengatakan penggunaan biasa diizinkan lagi. Mati: tampilan penggunaan dan penukaran tetap berfungsi, dan cooldown habis dengan sendirinya."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Pengikatan alat ketat Web Gemini",
+        "description": "Terima panggilan alat Web Gemini hanya sebagai amplop alat pada barisnya sendiri, di luar blok kode, membawa pengikatan giliran saat ini, memberi nama alat yang diminta, dan dengan argumen yang lolos dari Skema JSON yang dinyatakan oleh alat tersebut. Apa pun dikembalikan sebagai teks biasa. Mati: parser panggilan alat sebelumnya digunakan. Perbaikan id panggilan dan teks berlaku dalam kedua cara tersebut."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: Balasan Gagal Dipotong Sebelum Bingkai Terakhir",
+        "description": "Perlakukan balasan SYNTX yang berakhir sebelum bingkai usage_final atau [DONE] sebagai pembacaan upstream yang gagal: permintaan non-stream menjawab 502 dan permintaan streaming error, sehingga koneksi yang terputus dapat dicoba ulang atau jatuh ke target kombo berikutnya (#22162). Nonaktif secara default: balasan terpotong dikembalikan sebagai jawaban yang sudah selesai, seperti sebelumnya."
       },
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Pemulihan Ringkasan Penalaran Terminal",

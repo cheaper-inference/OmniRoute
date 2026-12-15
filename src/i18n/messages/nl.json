@@ -11549,6 +11549,7 @@
     "editCutoffs": "Cutoffs bewerken",
     "forceRefresh": "Vernieuw nu",
     "resetCreditsLabel": "Reset-credits",
+    "resetCreditsAwaitingRefresh": "In afwachting van vernieuwing",
     "redeemResetCredit": "Reset inwisselen",
     "manageResetCredits": "Credits bekijken",
     "viewResetCredits": "Reset-credits bekijken",
@@ -15926,6 +15927,10 @@
         "label": "Catalogus-mirror-verfijningen",
         "description": "Verfijn de claude/-discovery- en functionele-gateway-mirrors op /v1/models. Standaard uitgeschakeld: beide mirror-doorlopen gedragen zich precies zoals voorheen. Ingeschakeld: claude/-discovery-mirrors dekken ook vermelde reasoning-effort-varianten (-low/-medium/-high/-xhigh), slaan ingebouwde auto/*-id's over die het verzoekpad niet kan materialiseren en slaan een al vermelde alias over; functionele-gateway-mirrors slaan combo's en door OmniRoute gesynthetiseerde id's (claude/, no-think/) over, halen de eigenaar uit owned_by, gebruiken de eigenaar nooit als diens eigen gateway en slaan gateways over die zijn uitgeschakeld in blockedProviders evenals modellen buiten de gezaghebbende live-catalogus van een gateway."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash geforceerd adaptief denken",
+        "description": "Voor MiniMax-M3.1-Flash-verzoeken dwingt u het alleen-adaptieve denken van het model af: laat thinking.type \"disabled\" vallen zodat de adaptieve standaard van het model van toepassing is, herschrijf \"enabled\" naar \"adaptive\", laat budget_tokens en max_tokens uit het denken vallen en verhoog redeneer_effort none, uit of minimaal naar laag. Het verzoek levert vervolgens een redenering op, zelfs als de klant er niet om heeft gevraagd, wat outputtokens, latentie en kosten met zich meebrengt. Standaard uitgeschakeld: het verzoek bereikt MiniMax met de denk- en redeneerinspanning die de client heeft verzonden (ultra is hoe dan ook nog steeds op max beperkt)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Proxy-gezondheid: weigering reset foutenreeks",
         "description": "Laat bij de proxy-healthsweep een probe die door het doel is geweigerd (401/403/429: de proxy heeft doorgestuurd, de bestemming heeft dit egress-IP geweigerd) de reeks opeenvolgende fouten van de proxy resetten, net als een afgehandelde probe. Standaard uitgeschakeld: een weigering blijft neutraal en behoudt de reeks (#10654). Een 5xx blijft in beide gevallen niet-doorslaggevend, en een weigering zal een proxy nooit verwijderen, uitschakelen of opnieuw activeren."
@@ -15957,6 +15962,22 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "Auto-Combo: Keyless Transport Gate",
         "description": "Houd leveranciers met keyless (no-auth) transport die een lokale browser (browserBacked) of een lokaal geïnstalleerde CLI (isLocalCli) nodig houden buiten de auto/*-kandidaatpool, zodat een vastlopend lid een automatisch verzoek niet kan blokkeren tot de time-out per doel bereikt is (#17036). Standaard uitgeschakeld: elke no-auth-leverancier met geëmulatieerde tool calling blijft exact zoals voorheen in de pool. Directe ‘'<alias>'/'<model>'’-aanroepen werken in beide gevallen."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Reacties: Mislukte beurten die eindigen met een reden voor het afbreken van de finish",
+        "description": "Beëindig een Reactiestroom met response.failed (502 upstream_aborted) wanneer de stroomopwaartse beurt eindigt met een reden voor het afbreken van de finish, zoals Gemini FINISH_REASON_UNSPECIFIED of OTHER, in plaats van response.completed met gedeeltelijke tekst (#22154). Een cliënt mag deze beurten opnieuw proberen. Standaard uitgeschakeld: dergelijke beurten eindigen nog steeds als voltooid, zoals voorheen."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex App Server reset zorgt voor een cooldown",
+        "description": "Laat een bevestigde Codex App Server-reset-kredietaflossing de afkoelperiode van de lokale Codex quota van de verbinding en het quota-familiemodel vroegtijdig vergrendelen, zodra een nieuwe lezing van dezelfde daemon en account zegt dat normaal gebruik weer is toegestaan. Uit: de gebruiksweergave en de inwisseling werken nog steeds, en de cooldown verloopt vanzelf."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Gemini Web strikte toolbinding",
+        "description": "Accepteer een Gemini Web-toolaanroep alleen als een tool-envelop op zijn eigen regel, buiten codeblokken, met de binding van de huidige beurt, met een naam voor een aangevraagde tool en met argumenten die voldoen aan het gedeclareerde JSON schema van de tool. Al het andere wordt geretourneerd als platte tekst. Uit: de vorige tool-call-parser wordt gebruikt. De oplossingen voor oproep-ID en tekst zijn in beide gevallen van toepassing."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: mislukte antwoorden geknipt vóór het laatste frame",
+        "description": "Behandel een SYNTX antwoord dat eindigt vóór het gebruiksfinale of [DONE]-frame als een mislukte upstream-leesopdracht: een niet-streamverzoek antwoordt 502 en een streamverzoek geeft fouten, zodat een verbroken verbinding opnieuw kan worden geprobeerd of naar het volgende combo-doel kan vallen (#22162). Standaard uitgeschakeld: een geknipt antwoord wordt geretourneerd als een voltooid antwoord, zoals voorheen."
       },
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Terminal Redeneren Samenvatting Herstel",

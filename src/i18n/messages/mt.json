@@ -11549,6 +11549,7 @@
     "editCutoffs": "Editja l-limiti",
     "forceRefresh": "Aġġorna issa",
     "resetCreditsLabel": "Krediti tar-risettjar",
+    "resetCreditsAwaitingRefresh": "Jistenna l-aġġornament",
     "redeemResetCredit": "Ifdi kreditu ta' risettjar",
     "manageResetCredits": "Ara l-krediti",
     "viewResetCredits": "Ara l-krediti tar-risettjar",
@@ -15926,6 +15927,10 @@
         "label": "Irfinar tal-Mirrors tal-Katalgu",
         "description": "Irrifina l-mirrors ta' skoperta ta' claude/ u functional-gateway fuq /v1/models. Mitfi b'mod awtomatiku: iż-żewġ passes tal-mirror jaġixxu eżattament bħal qabel. Mixgħul: il-mirrors ta' skoperta ta' claude/ ikopru wkoll il-varjanti elenkati ta' reasoning-effort (-low/-medium/-high/-xhigh), jaqbżu IDs inkorporati ta' auto/* li l-mogħdija tat-talba ma tistax timmaterjalizza u jaqbżu alias diġà elenkat; il-mirrors ta' functional-gateway jaqbżu combos u IDs sintetizzati minn OmniRoute (claude/, no-think/), jieħdu s-sid minn owned_by, qatt ma jużaw lis-sid bħala l-gateway tiegħu stess, jaqbżu gateways diżattivati f'blockedProviders u mudelli barra mill-katalgu live awtorevoli ta' gateway."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash Forced Adaptive Thinking",
+        "description": "Għal talbiet MiniMax-M3.1-Flash, infurza l-ħsieb adattiv biss tal-mudell: drop thinking.type \"disabled\" sabiex tapplika l-inadempjenza adattiva tal-mudell, ikteb mill-ġdid \"enabled\" għal \"adaptive\", waqqa budget_tokens u max_tokens mill-ħsieb, u jgħolli reasoning_effort xejn, off jew minimu għal baxx. It-talba mbagħad tipproduċi raġunament anke meta l-klijent talab għal xejn, li jżid tokens tal-output, latency u spiża. Mitfi b'mod awtomatiku: it-talba tilħaq MiniMax bil-ħsieb u l-isforz_raġunament li l-klijent bagħat (ultra għadu kklampjat għal max kull mod)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Saħħa tal-Proxy: Rifjut Jirrisettja s-Sensiela ta' Fallimenti",
         "description": "Fl-isweep tas-saħħa tal-proxy, ħalli probe li l-mira rrifjutat (401/403/429: il-proxy għadda t-talba, id-destinazzjoni rrifjutat dan l-egress IP) tirrisettja s-sensiela ta' fallimenti konsekuttivi tal-proxy, bħal probe servuta. Mitfi b'mod awtomatiku: rifjut jibqa' newtrali u jżomm is-sensiela (#10654). 5xx jibqa' inkonklussiv fi kwalunkwe każ, u rifjut qatt ma jneħħi, jiddiżattiva jew jerġa' jattiva proxy."
@@ -15957,6 +15962,22 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "Auto-Combo: Għodfa tal-Moviment bla Ċwievet",
         "description": "Iżomm l-provvituri bla ċwievet (no-auth) li jridu browser lokali (browserBacked) jew CLI installat lokalment (isLocalCli) barra l-pużil tal-kandidati auto/*, biex membru mwaqqaf ma jista'x joqgħod ir-rikwest auto sakemm ma jmissx il-ħin tal-ġbir għall-ogħla (per-target timeout) (#17036). Mitfi b'mod awtomatiku: kull provvitur bla awtentikazzjoni b'ċjamar ta' għodod emulati jibqa fil-pużil eżatt kif qabel. Cjamer diretta '<alias>'/'<model>' taħdem fkull każ."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Tweġibiet: Fail Turns That End With An Abort Finish Raġuni",
+        "description": "End a Responses stream with response.failed (502 upstream_aborted) meta d-dawra upstream tispiċċa b’raġuni ta’ finitura ta’ abort bħal Gemini FINISH_REASON_UNSPECIFIED jew OTHER, minflok response.completed b’test parzjali (#22154). Klijent jista' jerġa' jipprova dawk id-dawriet. Mitfi awtomatikament: dawriet bħal dawn għadhom jispiċċaw kif lesti, bħal qabel."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex App Server reset jirrilaxxa cooldown",
+        "description": "Ħalli Codex App Server reset-credit fidwa kkonfermat ċar it-tkessiħ tal-kwota Codex lokali tal-konnessjoni u l-mudell tal-kwota-familja tiegħu jissakkar kmieni, ladarba qari ġdid mill-istess daemon u kont jgħid li l-użu ordinarju huwa permess mill-ġdid. Mitfi: il-wiri tal-użu u l-fidwa għadhom jaħdmu, u t-tkessiħ jiskadi waħdu."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Gemini Web għodda stretta vinkolanti",
+        "description": "Aċċetta sejħa tal-għodda tal-Web Gemini biss bħala envelop tal-għodda fuq il-linja tagħha stess, barra l-blokki tal-kodiċi, li ġġorr l-irbit tad-dawran kurrenti, isem għodda mitluba, u b'argumenti li jgħaddu l-Iskema JSON ddikjarata tal-għodda. Xi ħaġa oħra tiġi rritornata bħala test sempliċi. Mitfi: jintuża l-parser tas-sejħa tal-għodda preċedenti. L-id tas-sejħa u l-iffissar tat-test japplikaw kull mod."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: Fail Replies Cut Before the Final Frame",
+        "description": "Ittratta tweġiba SYNTX li tispiċċa qabel l-użu_finali jew [DONE] frame tagħha bħala qari upstream fallut: talba mhux stream twieġeb 502 u żbalji ta 'talba ta' stream, sabiex konnessjoni waqgħet tista 'tiġi ppruvata mill-ġdid jew taqa' għall-mira combo li jmiss (#22162). Mitfi b'mod awtomatiku: tweġiba maqtugħa tiġi rritornata bħala tweġiba lesta, bħal qabel."
       },
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Irkupru Sommarju tar-Raġunar Terminal",

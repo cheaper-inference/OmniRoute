@@ -11549,6 +11549,7 @@
     "editCutoffs": "Editar pontos de corte",
     "forceRefresh": "Atualizar agora",
     "resetCreditsLabel": "Créditos de redefinição",
+    "resetCreditsAwaitingRefresh": "Aguardando atualização",
     "redeemResetCredit": "Resgatar redefinição",
     "manageResetCredits": "Ver créditos",
     "viewResetCredits": "Ver créditos de redefinição",
@@ -15926,6 +15927,10 @@
         "label": "Refinamentos no espelhamento de catálogo",
         "description": "Refina os espelhos de descoberta claude/ e functional-gateway em /v1/models. Desativado por padrão: ambas as etapas de espelho se comportam exatamente como antes. Ativado: os espelhos de descoberta claude/ também cobrem variantes listadas de reasoning-effort (-low/-medium/-high/-xhigh), ignoram IDs auto/* integrados que o caminho da solicitação não pode materializar e ignoram um alias já listado; os espelhos de functional-gateway ignoram combos e IDs sintetizados pelo OmniRoute (claude/, no-think/), obtêm o proprietário a partir de owned_by, nunca usam o proprietário como seu próprio gateway, ignoram gateways desativados em blockedProviders e modelos fora do catálogo ativo autoritativo de um gateway."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "Pensamento adaptativo forçado MiniMax M3.1 Flash",
+        "description": "Para solicitações MiniMax-M3.1-Flash, aplique o pensamento somente adaptativo do modelo: elimine o thinking.type \"disabled\" para que o padrão adaptativo do modelo se aplique, reescreva \"enabled\" para \"adaptive\", elimine budget_tokens e max_tokens do pensamento e aumente o reasoning_effort nenhum, desativado ou mínimo para baixo. A solicitação então produz raciocínio mesmo quando o cliente não solicitou nenhum, o que adiciona tokens de saída, latência e custo. Desativado por padrão: a solicitação chega ao MiniMax com o pensamento e o raciocínio_esforço que o cliente enviou (o ultra ainda está fixado no máximo de qualquer maneira)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Saúde do proxy: recusa redefine sequência de falhas",
         "description": "Na verificação de integridade do proxy, permite que uma sonda recusada pelo destino (401/403/429: o proxy retransmitiu, o destino recusou este IP de saída) redefina a sequência de falhas consecutivas do proxy, assim como uma sonda atendida. Desativado por padrão: uma recusa permanece neutra e mantém a sequência (#10654). Um 5xx permanece inconclusivo de qualquer forma, e uma recusa nunca remove, desativa ou reativa um proxy."
@@ -15957,6 +15962,22 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "Auto-Combo: Porta de Transporte Sem Chave",
         "description": "Retém provedores keyless (sem autenticação) cujo transporte requer um navegador local (browserBacked) ou um CLI instalado localmente (isLocalCli), excluindo-os do pool de candidatos auto/*, para que um membro pendurado não interrompa uma solicitação auto até o tempo limite por destino (#17036). Desativado por padrão: todos os provedores sem autenticação com chamada de ferramenta emulada permanecem no pool exatamente como antes. As chamadas diretas '<alias>'/'<model>' funcionam de qualquer forma."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Respostas: Fail Turns que terminam com um motivo de interrupção de término",
+        "description": "Encerre um fluxo de respostas com response.failed (502 upstream_aborted) quando o turno upstream terminar com um motivo de término de aborto, como Gemini FINISH_REASON_UNSPECIFIED ou OTHER, em vez de response.completed com texto parcial (#22154). Um cliente pode tentar novamente esses turnos. Desativado por padrão: esses turnos ainda terminam como concluídos, como antes."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "A redefinição do Codex App Server libera o tempo de espera",
+        "description": "Deixe que um resgate confirmado de crédito de redefinição do Codex App Server limpe o resfriamento da cota Codex local da conexão e seu modelo de família de cotas seja bloqueado antecipadamente, assim que uma nova leitura do mesmo daemon e conta indicar que o uso normal é permitido novamente. Desligado: a exibição de uso e o resgate ainda funcionam, e o tempo de espera expira por conta própria."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Vinculação estrita de ferramenta Gemini Web",
+        "description": "Aceita uma chamada de ferramenta Gemini Web apenas como um envelope de ferramenta em sua própria linha, fora dos blocos de código, carregando a ligação do turno atual, nomeando uma ferramenta solicitada e com argumentos que passam pelo esquema JSON declarado da ferramenta. Qualquer outra coisa é retornada como texto simples. Desligado: o analisador de chamada de ferramenta anterior é usado. O ID da chamada e as correções de texto se aplicam de qualquer maneira."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: respostas com falha cortadas antes do quadro final",
+        "description": "Trate uma resposta SYNTX que termina antes de seu quadro using_final ou [DONE] como uma leitura upstream com falha: uma solicitação não-stream responde a 502 e uma solicitação de stream erros, para que uma conexão interrompida possa ser tentada novamente ou cair para o próximo destino de combinação (#22162). Desativado por padrão: uma resposta cortada é retornada como uma resposta concluída, como antes."
       },
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Recuperação de Resumo de Raciocínio Terminal",

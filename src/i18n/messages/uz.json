@@ -11549,6 +11549,7 @@
     "editCutoffs": "Chegaralarni tahrirlash",
     "forceRefresh": "Hozir yangilash",
     "resetCreditsLabel": "Kreditlarni tiklash",
+    "resetCreditsAwaitingRefresh": "Yangilanish kutilmoqda",
     "redeemResetCredit": "Tiklash kreditidan foydalanish",
     "manageResetCredits": "Kreditlarni koʻrish",
     "viewResetCredits": "Tiklash kreditlarini koʻrish",
@@ -15926,6 +15927,10 @@
         "label": "Katalog aynalashlari muharrirlari",
         "description": "claude/ aniqlash va funksional gateway aynalashlarini /v1/models’da muharrir qiling. Standart sozlamada o‘chiq: ikkala aynalash o‘tishlari aniq shu kabi ishlaydi. Yoqilganda: claude/ aniqlash aynalashlari ro‘yxatdagi muhokama-kuch variantlarini (-low/-medium/-high/-xhigh) ham qamrab oladi, so‘rov yo‘li materializatsiya qila olmaydigan ichki auto/* id'lari va allaqachon ro‘yxatlangan alias'ni o‘tkazib yuboradi; funksional gateway aynalashlari kombinatsiyalar va OmniRoute-sintezlangan id'larni (claude/, no-think/) o‘tkazib yuboradi, egani owned_by'dan oladi, egani o‘z gateway'i sifatida hech qachon ishlatmaydi, blockedProviders'da bloklanishgan gateway'larni va gateway'ning avtoritar jonli katalogidan tashqaridagi modellarni o‘tkazib yuboradi."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash Majburiy moslashuvchan fikrlash",
+        "description": "MiniMax-M3.1-Flash soʻrovlari uchun modelning faqat moslashishga moʻljallangan fikrlashini qoʻllang: modelning moslashuv sukut boʻyicha qoʻllanilishi uchun Think.type “diabled” ni oʻchirib qoʻying, “enabled”ni “moslashuvchan”ga qayta yozing, budjet_tokenlari va max_tokenlarni fikrlashdan olib tashlang va mantiqiy harakatlarni hech biri, oʻchirilgan yoki minimaldan pastga oshiring. So'rov, mijoz hech kimni so'ramagan taqdirda ham mulohazalarni keltirib chiqaradi, bu esa chiqish belgilari, kechikish va narxni oshiradi. Sukut bo'yicha o'chirilgan: so'rov mijoz yuborgan fikrlash va fikrlash_sa'y-harakati bilan MiniMax ga etadi (ultra hali ham har ikki yo'l bilan ham maksimal darajada mahkamlangan)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Proksiy salomatligi: Rad etish muvaffaqiyatsizlik seriyasini qayta boshlaydi",
         "description": "Proksiy salomatligi tekshirish jarayonida, nishon rad etgan sinovni (401/403/429: proksiy o‘tkazgan, nishon shu egress IP'ni rad etgan) sinov topshirilganda bo‘lgani kabi proksiy'ning ketma-ket muvaffaqiyatsizlik seriyasini qayta boshlashiga imkon bering. Standart sozlamada o‘chiq: rad etik neytral qoladi va seriya saqlanadi (#10654). 5xx ikkala holatda ham aniq bo‘lmagan deb hisoblanadi, va rad etik hech qachon proksiy'ni o‘chirib qo‘ymaydi, faol emasmaydi yoki qayta faollashtirmaydi."
@@ -15957,6 +15962,22 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "Avto-kombo: Kalitsiz transport darvozasi",
         "description": "Yerli brauzer (browserBacked) yoki joylash ma’lumotlar bazasida o‘rnatilgan CLI (isLocalCli) talab qiluvchi transportga ega kalitsiz (no-auth) provayderlarni auto/* nomzodlari havuzidan chiqarib tashlang, shunda bir a’zo osib qolganda avto so‘rov maqsad bo‘yicha timeout gacha (#17036) to‘xtamasligi uchun. Standart holatda o‘chiq: emulyatsiyalangan tool calling ga ega har bir no-auth provayder aynan oldingi kabi havuzda qoladi. To‘g‘ridan-to‘g‘ri '<alias>'/'<model>' chaqiruvlari har holda ishlaydi."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Javoblar: Muvaffaqiyatsizlik tugash sababi bilan tugaydi",
+        "description": "Javoblar oqimini javob.failed (502 upstream_abortted) bilan yakunlang, qachonki yuqoriga burilish javob o‘rniga, Egizaklar FINISH_REASON_UNSPECIFIED yoki OTHER kabi bekor tugatish sababi bilan tugaydi. qisman matn (#22154) bilan yakunlanadi. Mijoz bu burilishlarni takrorlashi mumkin. Sukut bo'yicha o'chirilgan: bunday burilishlar avvalgidek tugaydi."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex App Serverni qayta tiklash sovutish vaqtini chiqaradi",
+        "description": "Tasdiqlangan Codex App Server reset-kredit to‘lovi ulanishning mahalliy Codex kvotasi sovutish muddatini va uning kvota-oilaviy modelining blokirovkasini erta o‘chirishiga ruxsat bering, xuddi shu demon va hisob qaydnomasidan olingan yangi o‘qishda yana oddiy foydalanishga ruxsat berilganligi aytilgan. O'chirilgan: foydalanish ko'rsatkichi va to'lov hali ham ishlaydi va sovutish vaqti o'z-o'zidan tugaydi."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Gemini Web qattiq vositasi bog'lash",
+        "description": "Gemini veb-vositasi qo'ng'iroqlarini faqat o'z qatorida, kod bloklaridan tashqarida, joriy burilish bog'lanishini ko'taruvchi, so'ralgan asbobni nomlash va asbobning e'lon qilingan JSON sxemasidan o'tuvchi argumentlar bilan asbob konverti sifatida qabul qiling. Boshqa hamma narsa oddiy matn sifatida qaytariladi. O'chirilgan: oldingi asbob-chaqiruv tahlilchisi ishlatiladi. Qo'ng'iroq identifikatori va matnni tuzatish har qanday holatda ham qo'llaniladi."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: Muvaffaqiyatsiz javoblar yakuniy kadrdan oldin kesiladi",
+        "description": "Usage_final yoki [DONE] freymidan oldin tugaydigan SYNTX javobini muvaffaqiyatsiz yuqoridagi o‘qish deb hisoblang: oqimsiz so‘rov 502 javob beradi va oqim so‘rovida xatolik yuz beradi, shuning uchun uzilgan ulanish qayta urinilishi yoki keyingi birlashgan maqsad (#22162) ga tushishi mumkin. Sukut bo'yicha o'chirilgan: kesilgan javob avvalgidek tugallangan javob sifatida qaytariladi."
       },
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Terminal mulohazalari xulosasini tiklash"
