@@ -1448,6 +1448,14 @@ async function fetchUsageCacheForSync(connection: ProviderConnectionLike, source
   return { connectionId: connection.id, cache, codexFence, appServerBinding, appServerAccountKey };
 }
 
+// The scheduled sweep leaves an idle Antigravity/agy account alone (see antigravityQuotaPollGate).
+function skipsIdleAntigravitySweep(connection: ProviderConnectionLike, source: SyncSource) {
+  return (
+    source === "scheduled" &&
+    shouldSkipIdleAntigravityPoll(connection, getQuotaCache(connection.id))
+  );
+}
+
 export async function syncAllProviderLimits(
   options: {
     source?: SyncSource;
@@ -1464,12 +1472,9 @@ export async function syncAllProviderLimits(
   const connectionRows = (await getProviderConnections({
     isActive: true,
   })) as unknown as ProviderConnectionLike[];
-  // The scheduled sweep leaves an idle Antigravity/agy account alone (see antigravityQuotaPollGate).
-  const connections = connectionRows
-    .filter(isSupportedUsageConnection)
-    .filter(
-      (c) => source !== "scheduled" || !shouldSkipIdleAntigravityPoll(c, getQuotaCache(c.id))
-    );
+  const connections = connectionRows.filter(
+    (c) => isSupportedUsageConnection(c) && !skipsIdleAntigravitySweep(c, source)
+  );
   const cacheEntries: PendingLimitsCacheEntry[] = [];
   const caches: Record<string, ProviderLimitsCacheEntry> = {};
   const errors: Record<string, string> = {};
