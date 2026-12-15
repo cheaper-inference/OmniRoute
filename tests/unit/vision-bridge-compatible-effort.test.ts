@@ -23,12 +23,16 @@ const { getResolvedModelCapabilities, createModelCapabilityResolutionSnapshot } 
 
 const owner = "openai-compatible-chat-lab";
 const other = "openai-compatible-chat-alt";
+const spare = "openai-compatible-chat-spare";
+const manual = "openai-compatible-chat-manual";
 const tiers = { supportedThinkingEfforts: ["medium", "xhigh"] };
 
 test.before(async () => {
   for (const [id, prefix] of [
     [owner, "lab"],
     [other, "alt"],
+    [spare, "spare"],
+    [manual, "manual"],
   ]) {
     await createProviderNode({
       id,
@@ -39,9 +43,22 @@ test.before(async () => {
       baseUrl: "https://example.invalid/v1",
     });
   }
+  const first = await createProviderConnection({
+    provider: owner,
+    name: "Primary",
+    authType: "none",
+    isActive: true,
+  });
+  const second = await createProviderConnection({
+    provider: owner,
+    name: "Secondary",
+    authType: "none",
+    isActive: true,
+  });
+  assert.ok(typeof first.id === "string" && typeof second.id === "string");
   await replaceSyncedAvailableModelsForConnection(
     owner,
-    "first",
+    first.id,
     [
       { id: "vendor/iris", supportsVision: true, ...tiers },
       { id: "vendor/paper", supportsVision: false, ...tiers },
@@ -50,11 +67,14 @@ test.before(async () => {
       { id: "vendor/locked", supportsVision: true, ...tiers },
       { id: "vendor/paint", supportsVision: true, ...tiers },
       { id: "vendor/chalk", supportsVision: true, ...tiers },
+      { id: "lab/vendor/prefixed", supportsVision: true, ...tiers },
+      { id: "lab/vendor/prefixed-xhigh", supportsVision: false },
+      { id: "vendor/alias-denied", supportsVision: true, ...tiers },
     ].map((row) => ({ ...row, name: row.id }))
   );
   await replaceSyncedAvailableModelsForConnection(
     owner,
-    "second",
+    second.id,
     [{ id: "vendor/stone-medium", supportsVision: false }, { id: "vendor/stone-xhigh" }].map(
       (row) => ({ ...row, name: row.id })
     )
@@ -220,4 +240,50 @@ test("an inactive catalog cannot replace the serving connection's tiers", async 
   }
   assert.equal(await decision("current-tier", other, "vendor/ink-medium"), "skip");
   assert.equal(await decision("old-tier", other, "vendor/ink-high"), "no-vision");
+});
+
+test("the owning public prefix can deny vision without affecting another node", async () => {
+  await addCustomModel(
+    "lab",
+    "vendor/alias-denied",
+    "Alias",
+    "manual",
+    "chat-completions",
+    ["chat"],
+    undefined,
+    {},
+    false
+  );
+  await replaceSyncedAvailableModelsForConnection(spare, "first", [
+    { id: "vendor/alias-denied", name: "Other", supportsVision: true, ...tiers },
+  ]);
+  const snapshot = createModelCapabilityResolutionSnapshot();
+  for (const source of [undefined, snapshot]) {
+    assert.equal(
+      getResolvedModelCapabilities(
+        { provider: owner, model: "lab/vendor/alias-denied-medium" },
+        undefined,
+        source
+      ).supportsVision,
+      false
+    );
+  }
+  assert.equal(
+    await decision("alias-denied", owner, "lab/vendor/alias-denied-medium"),
+    "no-vision"
+  );
+  assert.equal(await decision("alias-isolated", spare, "spare/vendor/alias-denied-medium"), "skip");
+});
+
+test("prefixed catalog bases supply tiers without folding literal prefixed IDs", async () => {
+  assert.equal(await decision("owned-prefixed", owner, "lab/vendor/prefixed-medium"), "skip");
+  assert.equal(await decision("literal-prefixed", owner, "lab/vendor/prefixed-xhigh"), "no-vision");
+});
+
+test("manual catalog wins when only an inactive synced source declares the tier", async () => {
+  await replaceSyncedAvailableModelsForConnection(manual, "inactive-only", [
+    { id: "vendor/manual", name: "Old", supportsVision: true, ...tiers },
+  ]);
+  await addCustomModel(manual, "vendor/manual");
+  assert.equal(await decision("manual-first", manual, "manual/vendor/manual-medium"), "no-vision");
 });

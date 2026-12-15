@@ -49,9 +49,11 @@ function indexCompatibleNodes(index: VisionIndex, catalogs: Map<string, Catalogs
       admitted.byConnection,
       refs.map((ref) => ref.id)
     );
-    const rows =
-      active.length || admitted.freeOnlyExhausted ? active : Object.values(stored).flat();
-    const models = overlayCustomModels(node, rows, custom[node]);
+    const served = overlayCustomModels(node, active, custom[node]);
+    const models =
+      served.length || admitted.freeOnlyExhausted
+        ? served
+        : overlayCustomModels(node, Object.values(stored).flat(), custom[node]);
     index.compatibleModels.set(
       node,
       new Map(

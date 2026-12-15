@@ -9,7 +9,8 @@ import { getCachedProviderNodes, getCachedSettings } from "@/lib/db/readCache";
 
 import { getSyncedAutoAliases } from "@/lib/providerModels/syncedAutoAliases.ts";
 import { getActiveSyncedCatalog } from "@/lib/db/models/activeSyncedCatalog";
-import { matchSyncedEffort } from "@/lib/providerModels/syncedEffort";
+import { matchSyncedEffort, scopeNodeModel } from "@/lib/providerModels/syncedEffort";
+import { isOpenAICompatibleProvider } from "@/shared/constants/providers";
 import { getModelCompatOverrides } from "@/lib/db/models/compat";
 import type { SyncedAvailableModel } from "@/lib/db/models/synced";
 import { getNoAuthHydrationProviderIds } from "./noAuthProviderSiblings";
@@ -244,6 +245,13 @@ export function resolveSyncedModelIdAndEffort(
     return { modelId, effort: null };
   }
   if (findSyncedModelMeta(syncedModels, modelId)) return { modelId, effort: null };
+  if (isOpenAICompatibleProvider(providerId)) {
+    const { scoped, prefix } = scopeNodeModel(providerId, modelId);
+    const literal =
+      findSyncedModelMeta(syncedModels, providerId + "/" + scoped) ??
+      (prefix && findSyncedModelMeta(syncedModels, prefix + "/" + scoped));
+    if (literal) return { modelId: literal.id, effort: null };
+  }
 
   return matchSyncedEffort(providerId, modelId, syncedModels) ?? { modelId, effort: null };
 }

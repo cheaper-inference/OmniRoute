@@ -39,6 +39,12 @@ async function seedNode(prefix: string) {
       reasoning: { supported_efforts: ["medium", "xhigh"] },
     },
     { id: BRIDGE, supportsVision: true, supportsTools: true },
+    {
+      id: prefix + "/vendor/qualified",
+      supportsVision: true,
+      supportsTools: true,
+      supportedThinkingEfforts: ["medium"],
+    },
     { id: "vendor/literal", supportsVision: false, supportedThinkingEfforts: ["medium"] },
     { id: "vendor/literal-medium", supportsVision: true, supportsTools: true },
     { id: "vendor/plain", supportsVision: false },
@@ -148,6 +154,13 @@ test("a real suffixed SKU is sent literally without adding an effort", async () 
   const calls = await dispatch(["palette/vendor/literal-medium"]);
   assert.deepEqual(calls, [
     ["https://palette.invalid/v1/chat/completions", "vendor/literal-medium", undefined],
+  ]);
+});
+
+test("a prefixed catalog base dispatches the image and the requested effort", async () => {
+  const calls = await dispatch(["palette/vendor/qualified-medium"]);
+  assert.deepEqual(calls, [
+    ["https://palette.invalid/v1/chat/completions", "palette/vendor/qualified", "medium"],
   ]);
 });
 

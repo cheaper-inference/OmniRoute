@@ -5,22 +5,28 @@ import {
   getCompatibleVisionCatalog,
   getSyncedAvailableModelVision,
 } from "@/lib/db/models/syncedAvailableModelVision";
-import { getProviderNodePrefixSync } from "@/lib/db/providers/nodePrefix";
+import { getProviderNodeIdByPrefixSync } from "@/lib/db/providers/nodePrefix";
 import type { ModelCapabilityResolutionSnapshot } from "@/lib/modelCapabilityResolutionSnapshot";
-import { matchSyncedEffort } from "@/lib/providerModels/syncedEffort";
+import { matchSyncedEffort, scopeNodeModel } from "@/lib/providerModels/syncedEffort";
+
+export { scopeNodeModel } from "@/lib/providerModels/syncedEffort";
 
 function nodeOverride(
   node: string,
   ids: string[],
   snapshot: ModelCapabilityResolutionSnapshot | null | undefined,
-  persisted: boolean
+  persisted: boolean,
+  prefix: string | null
 ) {
   // The generic custom-model lookup can match a suffix on a different node.
-  for (const id of ids) {
-    const custom = snapshot
-      ? snapshot.customVisionOverrides.get(node)?.get(id)
-      : getExactCustomModelVisionOverride(node, id);
-    if (typeof custom === "boolean") return custom;
+  const owners = prefix && getProviderNodeIdByPrefixSync(prefix) === node ? [node, prefix] : [node];
+  for (const owner of owners) {
+    for (const id of ids) {
+      const custom = snapshot
+        ? snapshot.customVisionOverrides.get(owner)?.get(id)
+        : getExactCustomModelVisionOverride(owner, id);
+      if (typeof custom === "boolean") return custom;
+    }
   }
   if (persisted) {
     const compat = getModelCompatVisionOverride(node, ids, snapshot?.compatVisionOverrides);
@@ -44,16 +50,6 @@ type VisionEvidence = {
   model?: string;
 };
 
-/** A vendor path is part of the ID unless the step's own node qualifies it. */
-export function scopeNodeModel(node: string, model: string) {
-  const prefix = getProviderNodePrefixSync(node);
-  const slash = model.indexOf("/");
-  const head = slash > 0 ? model.slice(0, slash) : "";
-  const scoped =
-    head === node || head.toLowerCase() === prefix?.toLowerCase() ? model.slice(slash + 1) : model;
-  return { prefix, scoped };
-}
-
 /** Only this node can prove an image-bearing combo step is safe to pass through. */
 export function getCompatibleVisionEvidence(
   node: string,
@@ -62,23 +58,28 @@ export function getCompatibleVisionEvidence(
   persisted = true
 ): VisionEvidence | null {
   const { prefix, scoped } = scopeNodeModel(node, model);
-  const ids = new Set([scoped, model]);
+  const ids = new Set([scoped, model, node + "/" + scoped]);
   // Some catalogs already qualify IDs with the node's routing prefix.
   if (prefix) ids.add(prefix + "/" + scoped);
-  const direct = nodeOverride(node, [...ids], snapshot, persisted);
+  const direct = nodeOverride(node, [...ids], snapshot, persisted, prefix);
   if (direct !== null) return { override: direct };
   const bulk = snapshot?.syncedAvailableModelVision;
   const catalog = getCompatibleVisionCatalog(node, bulk);
   for (const id of ids) {
-    const synced = getSyncedAvailableModelVision(node, id, bulk);
-    if (synced !== null || catalog?.has(id)) return { synced, model: id };
+    const row = catalog?.get(id);
+    if (row) return { synced: row.supportsVision ?? null, model: id };
+    if (!catalog) {
+      const synced = getSyncedAvailableModelVision(node, id, bulk);
+      if (synced !== null) return { synced, model: id };
+    }
   }
   if (!catalog) return null;
   const variant = matchSyncedEffort(node, scoped, catalog.values());
   if (!variant) return null;
   const base = variant.modelId;
-  const baseIds = [base, node + "/" + base];
-  if (prefix) baseIds.push(prefix + "/" + base);
-  const override = nodeOverride(node, baseIds, snapshot, persisted);
+  const { scoped: shortBase } = scopeNodeModel(node, base);
+  const baseIds = new Set([base, shortBase, node + "/" + shortBase]);
+  if (prefix) baseIds.add(prefix + "/" + shortBase);
+  const override = nodeOverride(node, [...baseIds], snapshot, persisted, prefix);
   return { override, synced: catalog.get(base)?.supportsVision, model: base };
 }
