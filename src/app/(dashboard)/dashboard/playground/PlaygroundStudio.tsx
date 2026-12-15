@@ -5,7 +5,9 @@
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useChatLibrary } from "./hooks/useChatLibrary";
+import ThreadLibrary from "./components/ThreadLibrary";
+import { useState, useSyncExternalStore } from "react";
 import { PageHeader } from "@omniroute/ui-kit/page-header";
 import type { StreamMetrics } from "@/shared/schemas/playground";
 import { SegmentedPanel, SegmentedTabs } from "@/shared/components/SegmentedControl";
@@ -63,21 +65,23 @@ export function PlaygroundStudio() {
   const [manualTab, setManualTab] = useState<StudioTab | null>(null);
   const effectiveTab = manualTab ?? activeTab;
 
-  const [configState, setConfigState] = useState<ConfigState>(INITIAL_CONFIG);
-  const [metrics, setMetrics] = useState<StreamMetrics>(INITIAL_METRICS);
-
-  function handleTabChange(tab: StudioTab) {
-    setManualTab(tab);
-  }
-
-  function handleMetricsUpdate(m: StreamMetrics) {
-    setMetrics(m);
-  }
+  const library = useChatLibrary(INITIAL_CONFIG);
+  const {
+    active: { thread, config: configState },
+    setConfigState,
+    busy: desktopBusy,
+  } = library;
+  // A background reply can finish after the user has switched chats.
+  const metrics = useSyncExternalStore(
+    thread.subscribe,
+    () => thread.getSnapshot().messages.at(-1)?.metrics ?? INITIAL_METRICS,
+    () => INITIAL_METRICS
+  );
 
   return (
     <SegmentedTabs
       value={effectiveTab}
-      onChange={(tab) => handleTabChange(tab as StudioTab)}
+      onChange={(tab) => setManualTab(tab as StudioTab)}
       className="h-[calc(100vh-4rem)] gap-0 overflow-hidden"
     >
       {/* Inside the fixed-height column: the studio below keeps what the title leaves. */}
@@ -103,11 +107,19 @@ export function PlaygroundStudio() {
       {/* Below md the pane stacks under the tab content (#18071): a side column at 390 px
           left the chat ~100 px wide. Stacked, the tab content keeps a 10rem minimum (the pane
           shrinks and scrolls instead) and scrolls itself, since ApiTab has no height of its own. */}
-      <div className="flex flex-1 flex-col overflow-hidden md:flex-row">
+      <div
+        className="flex flex-1 flex-col overflow-hidden md:flex-row"
+        data-desktop-busy={desktopBusy ? "true" : undefined}
+      >
         {/* Tab content */}
         <div className="min-h-40 flex-1 overflow-y-auto md:min-h-0 md:overflow-hidden">
           <SegmentedPanel value="chat" className="h-full">
-            <ChatTab configState={configState} onMetricsUpdate={handleMetricsUpdate} />
+            <div className="flex h-full min-h-0 flex-col">
+              <ThreadLibrary host={library} />
+              <div className="min-h-0 flex-1">
+                <ChatTab key={library.active.id} thread={thread} configState={configState} />
+              </div>
+            </div>
           </SegmentedPanel>
           <SegmentedPanel value="compare" className="h-full">
             <CompareTab configState={configState} />

@@ -2,6 +2,7 @@ import { getComboPreflightModelInfo } from "./chat/comboPreflightModelInfo.ts";
 import { requiresQoderHttpTransport } from "@omniroute/open-sse/services/qoderCapabilities";
 import { randomUUID } from "crypto";
 import { resolveChatRequestBody } from "./requestBody";
+import { queueDispatch, type QueueDispatch } from "@/lib/playground/accountBinding";
 import { getComboCredentialAvailability } from "./comboCredentialAvailability.ts";
 import * as chatAdmission from "./chatAdmission.ts";
 import { buildClientRawRequest, resolveDispatchClientRawRequest } from "./chat/clientRawRequest.ts";
@@ -759,6 +760,8 @@ async function handleAdmittedChat(
   const sessionId = externalSessionId || generateStableSessionId(body);
   const sessionAffinityKey = extractSessionAffinityKey(body, request.headers) || sessionId;
   const requestedConnectionId = request.headers.get("x-omniroute-connection")?.trim() || null;
+  const queueGuard = await queueDispatch(request, requestedConnectionId);
+  if (queueGuard instanceof Response) return queueGuard;
   if (sessionId) {
     touchSession(sessionId);
   }
@@ -1119,6 +1122,7 @@ async function handleAdmittedChat(
   if (comboRouting instanceof Response) return comboRouting;
   let { combo } = comboRouting;
   if (combo) {
+    if (queueGuard) return queueGuard.denied();
     const { comboPolicyName, isVirtualAutoCombo } = comboRouting;
     if (reasoningDecision) {
       const filtered = filterReasoningCombo(combo, reasoningDecision);
@@ -1544,6 +1548,7 @@ async function handleAdmittedChat(
         telemetry,
         {
           ...failoverOptions,
+          queueGuard,
           sessionId,
           sessionAffinityKey,
           forceLiveComboTest: isComboLiveTest,
@@ -1605,6 +1610,7 @@ async function handleSingleModelChat(
   apiKeyInfo: any = null,
   telemetry: any = null,
   runtimeOptions: {
+    queueGuard?: QueueDispatch | null;
     emergencyFallbackTried?: boolean;
     providerFailoverPending?: boolean; // another provider of this model is queued (providerFailover.ts)
     forceLiveComboTest?: boolean;
@@ -1689,6 +1695,7 @@ async function handleSingleModelChat(
   // to combo flow. This handles the case where the auto-fuzzy match in
   // resolveModelOrError found a combo but the main handler's combo lookup missed it.
   if ("combo" in resolved && resolved.combo) {
+    if (runtimeOptions.queueGuard) return runtimeOptions.queueGuard.denied();
     const redirectCombo = resolved.combo;
     const redirectPolicy = getRedirectComboPolicy(request, apiKeyInfo, modelStr, resolved);
     if (redirectPolicy.rejection) return redirectPolicy.rejection;
@@ -2263,6 +2270,11 @@ async function handleSingleModelChat(
         releaseOAuthSession();
         agyLease.release(leaseId);
       };
+      const queueGuard = runtimeOptions.queueGuard;
+      if (queueGuard && !queueGuard.accepts(provider, credentials)) {
+        releaseAttempt();
+        return queueGuard.denied();
+      }
       if (agy.on) agy.attempted.add(credentials.connectionId);
       // #10348: redact the account prefix by default. Gated on the narrow
       // AUTH_LOG_INCLUDE_ACCOUNT_ID flag (default off) rather than the broad
@@ -2447,6 +2459,11 @@ async function handleSingleModelChat(
       const transportRejection = await authorizeRequiredApiKeyStream(requestSignal, releaseAttempt);
       if (transportRejection) return transportRejection;
       // 4. Execute chat via core after breaker gate checks (with optional TLS tracking)
+      if (queueGuard && !queueGuard.accepts(provider, refreshedCredentials)) {
+        releaseAttempt();
+        return queueGuard.denied();
+      }
+      const museCheck = museOwner && muse.museBeforeUpstreamAttempt(museOwner, credentials);
       if (telemetry) telemetry.startPhase("connect");
       let execution: Awaited<ReturnType<typeof dispatchChatWithAffinityEviction>>;
       try {
@@ -2498,8 +2515,9 @@ async function handleSingleModelChat(
             previousResponseResumed: runtimeOptions.previousResponseResumed,
             fallbackAttempts: runtimeOptions.fallbackAttempts,
             requestUpstreamStartTimeoutMs: preferredDeadline.timeoutMs,
-            beforeUpstreamAttempt:
-              museOwner && muse.museBeforeUpstreamAttempt(museOwner, credentials),
+            beforeUpstreamAttempt: queueGuard
+              ? queueGuard.beforeAttempt(provider, museCheck)
+              : museCheck,
             forcedConnectionId: hasForcedConnection ? forcedConnectionId : null, // #14116
             allowedConnections: effectiveAllowedConnections,
           },

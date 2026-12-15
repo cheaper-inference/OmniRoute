@@ -498,6 +498,21 @@ export function formatBufferedVerdictLog(
   };
 }
 
+function isSteeredSegment(read: BoundedReadOutcome, targetFormat: string) {
+  // A steering handoff can legitimately contain no text. Replaying here would
+  // compete with the provider's automatic continuation and could duplicate work.
+  return (
+    (read.kind === "text" || read.kind === "idle") &&
+    (targetFormat === FORMATS.OPENAI_RESPONSES || targetFormat === FORMATS.OPENAI_RESPONSE) &&
+    read.text.includes("response.incomplete") &&
+    read.text.split("\n").some((line) => {
+      const event = parseSSELineQuiet(line);
+      const details = readField(event?.response, "incomplete_details");
+      return event?.type === "response.incomplete" && readField(details, "reason") === "steered";
+    })
+  );
+}
+
 /**
  * Decide from a bounded read whether the buffered turn deserves a retry: an
  * empty turn, or a stream that dropped before anything reached the client
@@ -517,6 +532,8 @@ export function judgeBufferedTurn(
   if (read.kind === "early-pass") {
     return { kind: "pass", why: "turn already carries usable content" };
   }
+  if (isSteeredSegment(read, targetFormat))
+    return { kind: "pass", why: "steering continuation owns the next segment" };
   if (read.kind === "idle") {
     if (clientAborted) {
       return { kind: "pass", why: "stream stalled after the client went away" };

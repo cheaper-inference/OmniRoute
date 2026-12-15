@@ -193,23 +193,35 @@ function getTerminalResponseEvent(rawData) {
 
   const type = toStringOrNull(message.type) || "";
   const response = isRecord(message.response) ? message.response : {};
-  const statusText = toStringOrNull(response.status) || "";
+  const statusText = response.status;
 
-  if (type === "response.completed" || type === "response.done" || statusText === "completed") {
-    return {
-      status: 200,
-      success: true,
-      terminalMessage: message,
-      responseBody: response,
-    };
-  }
+  // A generic terminal name never overrides a failed status. Count each
+  // segment's usage, including incomplete output and a steering handoff.
+  const steered =
+    type === "response.incomplete" &&
+    (statusText === undefined || statusText === "incomplete") &&
+    response.incomplete_details?.reason === "steered";
+  const completed =
+    (type === "response.completed" ||
+      type === "response.done" ||
+      (!type && statusText === "completed")) &&
+    (statusText === undefined || statusText === "completed") &&
+    !response.incomplete_details;
+  const stopped = [
+    "response.failed",
+    "response.error",
+    "response.cancelled",
+    "response.canceled",
+  ].includes(type);
+  if ((completed || steered) && !stopped && !response.error && !message.error)
+    return { status: 200, success: true, terminalMessage: message, responseBody: response };
 
-  if (type === "response.failed" || type === "response.error" || statusText === "failed") {
-    const error = isRecord(response.error)
-      ? response.error
-      : isRecord(message.error)
-        ? message.error
-        : null;
+  if (
+    stopped ||
+    ["response.completed", "response.done", "response.incomplete"].includes(type) ||
+    ["failed", "incomplete", "cancelled", "canceled"].includes(statusText)
+  ) {
+    const error = isRecord(response.error) ? response.error : message.error;
     return {
       status: getResponseErrorStatus(error) || 500,
       success: false,
@@ -534,6 +546,11 @@ class ResponsesWsSession {
     // failure, upstream error/close, connect failure) don't, so they fall
     // back to a session-scoped sentinel key that still logs exactly once.
     this.loggedTurnIds = new Set();
+    this.logicalTurnId = randomUUID();
+    this.liveId = null;
+    this.steer = null;
+    this.canSteer = false;
+    this.socketBinding = null;
     this.lastSeenAt = Date.now();
 
     this.pingTimer = setInterval(() => {
@@ -720,6 +737,21 @@ class ResponsesWsSession {
       throw error;
     }
 
+    // Only the authenticated prepare result on this socket can attest support.
+    // Neither a client flag nor the existence of a WebSocket implies steering.
+    const binding = JSON.stringify([
+      prepared.json?.connectionId,
+      prepared.json?.provider,
+      prepared.json?.upstreamUrl,
+      prepared.json?.account,
+    ]);
+    this.socketBinding ??= binding;
+    this.canSteer =
+      binding === this.socketBinding &&
+      prepared.json?.capabilities?.steering === true &&
+      prepared.json?.provider === "codex" &&
+      isText(prepared.json?.connectionId);
+
     this.preparedContext = {
       upstreamUrl: toStringOrNull(prepared.json?.upstreamUrl),
       connectionId: toStringOrNull(prepared.json?.connectionId),
@@ -789,8 +821,12 @@ class ResponsesWsSession {
         if (this.turnFirstOutputAt === null && responsesEventCarriesOutput(data)) {
           this.turnFirstOutputAt = Date.now();
         }
+        if (this.canSteer) this.observeSteering(data);
         const terminalEvent = getTerminalResponseEvent(data);
-        if (terminalEvent) {
+        if (terminalEvent && !this.loggedTurnIds.has(terminalEvent.responseBody?.id)) {
+          const id = terminalEvent.responseBody?.id;
+          if (id === this.liveId) this.liveId = null;
+          if (!terminalEvent.success && id === this.steer?.original) this.steer = null;
           // persistHistory reads the turn timing synchronously before its first await.
           void this.persistHistory(terminalEvent);
           // The turn is over; a later session-level failure row must not reuse its timing.
@@ -836,8 +872,105 @@ class ResponsesWsSession {
     return this.upstreamReady;
   }
 
+  observeSteering(data) {
+    if (!data.includes("response.created") && !data.includes("response.steer.")) return;
+    const event = parseJsonRecord(data);
+    const id = toStringOrNull(event?.response?.id);
+    const pending = this.steer;
+    if (event?.type === "response.created" && id && !this.loggedTurnIds.has(id)) {
+      if (pending && id !== pending.original) {
+        const parent = event.response.previous_response_id;
+        if (
+          parent !== pending.original &&
+          id !== pending.next &&
+          !(pending.id && event.response.steer_id === pending.id)
+        )
+          return;
+        if (
+          (parent !== undefined && parent !== pending.original) ||
+          (pending.next && pending.next !== id) ||
+          (pending.id && event.response.steer_id && event.response.steer_id !== pending.id)
+        )
+          return;
+        this.steer = null;
+        this.turnStartedAt ??= Date.now();
+      }
+      this.liveId = id;
+      return;
+    }
+    const steerId = toStringOrNull(event?.steer?.id);
+    if (!pending || !steerId || (pending.id && steerId !== pending.id)) return;
+    const parent = [
+      event.previous_response_id,
+      event.response_id,
+      event.steer.previous_response_id,
+      event.steer.response_id,
+    ];
+    if (parent.some((value) => value !== undefined && value !== pending.original)) return;
+    const next =
+      event.continuation_response_id ??
+      event.steer.continuation_response_id ??
+      event.continuation_id ??
+      event.steer.continuation_id;
+    if (next && (next === pending.original || (pending.next && pending.next !== next))) return;
+    if (event.type === "response.steer.accepted" || event.type === "response.steer.pending") {
+      pending.id = steerId;
+      pending.next ??= next;
+    } else if (event.type === "response.steer.failed") {
+      this.steer = null;
+    }
+  }
+
+  rejectSteering(code) {
+    this.sendJson({
+      type: "error",
+      error: { code, message: "Steering is unavailable for this response." },
+    });
+  }
+
   async forwardClientMessage(message) {
-    if (getResponseCreatePayload(message) !== null) {
+    if (message?.type === "response.steer") {
+      if (
+        !this.canSteer ||
+        !this.upstream ||
+        !this.liveId ||
+        this.steer ||
+        message.previous_response_id !== this.liveId ||
+        typeof message.input !== "string" ||
+        !message.input.trim() ||
+        Object.keys(message).some((key) => !["type", "previous_response_id", "input"].includes(key))
+      ) {
+        this.rejectSteering("steering_unavailable");
+        return;
+      }
+      this.steer = { original: this.liveId, id: null, returned: false };
+    }
+    const nextTurn = getResponseCreatePayload(message);
+    if (nextTurn !== null && this.steer) {
+      // A client can win the race with response.steer.pending. Its existing
+      // tool result is the continuation. Never append the steering text to it.
+      if (
+        nextTurn.previous_response_id !== this.steer.original ||
+        this.steer.returned ||
+        !Array.isArray(nextTurn.input) ||
+        !nextTurn.input.length ||
+        !nextTurn.input.every((item) =>
+          [
+            "function_call_output",
+            "custom_tool_call_output",
+            "mcp_approval_response",
+            "computer_call_output",
+            "local_shell_call_output",
+          ].includes(item?.type)
+        )
+      ) {
+        this.rejectSteering("steering_continuation_pending");
+        return;
+      }
+      this.steer.returned = true;
+    }
+    if (nextTurn !== null) {
+      if (!this.steer) this.logicalTurnId = randomUUID();
       this.turnStartedAt = Date.now();
       this.turnFirstOutputAt = null;
     }
@@ -858,7 +991,21 @@ class ResponsesWsSession {
         // reasoning-routing/compression) for every logical turn, not just the first —
         // otherwise every turn after the first bypasses the whole pipeline. This reuses
         // the already-established upstream transport; it must NOT recreate the socket.
+        const before = this.preparedContext;
+        const continuation = Boolean(this.steer);
         const prepared = await this.runPrepare(message, nextTurnBody);
+        if (
+          continuation &&
+          (!this.canSteer ||
+            before.connectionId !== this.preparedContext.connectionId ||
+            before.model !== this.preparedContext.model ||
+            before.provider !== this.preparedContext.provider ||
+            before.upstreamUrl !== this.preparedContext.upstreamUrl)
+        ) {
+          this.rejectSteering("steering_context_changed");
+          this.close(1008, "context_changed");
+          return;
+        }
         this.upstream.send(
           jsonStringifySafe(withPreparedResponseCreate(message, prepared.json.response))
         );
@@ -975,6 +1122,7 @@ class ResponsesWsSession {
         "log",
         {
           sessionId: this.sessionId,
+          logicalTurnId: this.logicalTurnId,
           transport: "responses_websocket",
           requestUrl: this.requestUrl,
           headers: getAuthHeaders(this.requestUrl, this.requestHeaders, this.forwarding),

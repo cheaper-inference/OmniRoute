@@ -432,6 +432,49 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+  /api/playground/queue-scope:
+    get:
+      x-internal: true
+      tags:
+        - Playground
+      summary: Check account bindings for Playground follow-ups
+      description: Returns opaque session and account bindings for active connections. Does not send a prompt or grant inference access.
+      security:
+        - ManagementSessionAuth: []
+      parameters:
+        - name: provider
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: "^[a-zA-Z0-9_.-]{1,120}$"
+      responses:
+        "200":
+          description: Private, uncached selection for the signed-in dashboard session
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ownerId, provider, accounts]
+                properties:
+                  ownerId: { type: string }
+                  provider: { type: string }
+                  accounts:
+                    type: array
+                    items:
+                      type: object
+                      required: [connectionId, accountId, name, available]
+                      properties:
+                        connectionId: { type: string }
+                        accountId: { type: string }
+                        name: { type: string }
+                        available: { type: boolean }
+        "400":
+          description: Missing or invalid provider
+        "401":
+          description: Sign in to the dashboard
+        "503":
+          description: Account metadata unavailable
   /api/playground/presets:
     get:
       tags:

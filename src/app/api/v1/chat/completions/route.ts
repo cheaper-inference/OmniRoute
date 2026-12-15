@@ -131,7 +131,10 @@ export async function POST(request) {
   // its matcher can miss path variants (e.g. uppercase /V1/ aliases), so the
   // handler enforces authentication independently. Without this, a proxy
   // bypass means unauthenticated upstream dispatch.
-  const nativeOnly = usesNativeRequiredApiKeyTransport(request);
+  // Only the native gateway can verify the selected Playground account at each attempt.
+  const nativeOnly =
+    usesNativeRequiredApiKeyTransport(request) ||
+    request.headers.get("x-omniroute-playground-account") != null;
   const authRejection = await enforceClientApiRouteAuth(request);
   if (authRejection) return authRejection;
 

@@ -1,0 +1,1 @@
+- **feat(playground):** Playground keeps queued messages and drafts with their thread, supports optional recovery and forking, and lets users search during a reply. ([#22749](https://github.com/cheaper-inference/OmniRoute/pull/22749) — thanks @KiaroSama)
