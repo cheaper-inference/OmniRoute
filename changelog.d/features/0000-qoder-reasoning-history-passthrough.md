@@ -1,1 +1,0 @@
-- **feat(qoder):** the opt-in flag `QODER_REASONING_PASSTHROUGH` (off by default) keeps the `reasoning_content` a client sent on assistant turns in the history sent to Qoder's HTTP route, so a thinking model sees its earlier reasoning. The reasoning parameters were already forwarded. With the flag off, requests are unchanged.
