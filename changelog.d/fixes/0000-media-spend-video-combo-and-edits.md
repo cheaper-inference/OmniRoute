@@ -1,0 +1,1 @@
+- **fix(billing):** video combos and the Gemini and SYNTX image-edit branches now record usage and spend for the calling API key, so key budgets count them like the plain image and video routes

@@ -191,6 +191,7 @@ async function handleSyntxEditRequest(params: {
   imageBytes: Buffer | null;
   imageMime: string | null;
   signal: AbortSignal | null;
+  accounting: EditAccountingBase;
 }): Promise<Response> {
   const {
     parsed,
@@ -204,6 +205,7 @@ async function handleSyntxEditRequest(params: {
     imageBytes,
     imageMime,
     signal,
+    accounting,
   } = params;
 
   const preflight = await syntxEditPreflight(parsed.provider, allowedConnections, resolvedModel);
@@ -215,23 +217,27 @@ async function handleSyntxEditRequest(params: {
     return errorResponse(HTTP_STATUS.BAD_REQUEST, "Missing required field: image");
   }
 
-  const result = await handleSyntxImageGeneration({
-    provider: parsed.provider,
-    model: parsed.model,
-    providerConfig,
-    body: {
-      prompt,
-      size: size ?? undefined,
-      response_format: responseFormat ?? undefined,
-      n: 1,
-      image_url: dataUrls,
-      image: dataUrls.length === 1 ? dataUrls[0] : dataUrls,
-      image_urls: dataUrls,
-    },
-    credentials: credentials as Parameters<typeof handleSyntxImageGeneration>[0]["credentials"],
-    log,
-    signal,
-  });
+  const result = await runImageRequestWithAccounting(
+    editAccounting(accounting, parsed.provider, resolvedModel, credentials),
+    () =>
+      handleSyntxImageGeneration({
+        provider: parsed.provider,
+        model: parsed.model,
+        providerConfig,
+        body: {
+          prompt,
+          size: size ?? undefined,
+          response_format: responseFormat ?? undefined,
+          n: 1,
+          image_url: dataUrls,
+          image: dataUrls.length === 1 ? dataUrls[0] : dataUrls,
+          image_urls: dataUrls,
+        },
+        credentials: credentials as Parameters<typeof handleSyntxImageGeneration>[0]["credentials"],
+        log,
+        signal,
+      })
+  );
 
   if ((result as { success?: boolean }).success) {
     await clearRecoveredProviderState(credentials);
@@ -1073,6 +1079,7 @@ async function postHandler(request: Request, _context?: unknown) {
       imageBytes,
       imageMime,
       signal: request.signal,
+      accounting,
     });
   }
 
@@ -1205,22 +1212,27 @@ async function postHandler(request: Request, _context?: unknown) {
       credentials,
       // GHSA-3w2r: account fallback stays inside the key's connection scope.
       allowedConnections,
+      // Each credential attempt is billed on its own result; a failed attempt records nothing.
       execute: (creds) =>
-        handleImageGeneration({
-          prepareFalInput,
-          body: {
-            model: resolvedModel,
-            prompt,
-            size: size ?? undefined,
-            response_format: responseFormat ?? undefined,
-            n: 1,
-            imageBytes,
-            imageMime,
-            referenceImages: images,
-          },
-          credentials: creds,
-          log,
-        }),
+        runImageRequestWithAccounting(
+          editAccounting(accounting, parsed.provider, resolvedModel, creds),
+          () =>
+            handleImageGeneration({
+              prepareFalInput,
+              body: {
+                model: resolvedModel,
+                prompt,
+                size: size ?? undefined,
+                response_format: responseFormat ?? undefined,
+                n: 1,
+                imageBytes,
+                imageMime,
+                referenceImages: images,
+              },
+              credentials: creds,
+              log,
+            })
+        ),
     });
 
     if (result.success) {
