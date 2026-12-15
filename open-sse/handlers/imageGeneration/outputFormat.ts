@@ -3,7 +3,7 @@ import { isJsonObject } from "../../utils/kieTask.ts";
 
 export const imageBackgroundSchema = z.enum(["auto", "opaque", "transparent"]);
 
-const imageFormatSchema = z.enum(["png", "jpeg", "webp", "gif", "svg"]);
+export const imageFormatSchema = z.enum(["png", "jpeg", "webp", "gif", "svg"]);
 const outputOptionsSchema = z.object({
   output_format: z.string().trim().toLowerCase().pipe(imageFormatSchema).nullable().optional(),
   frame_count: z.number().int().min(2).max(16).nullable().optional(),
