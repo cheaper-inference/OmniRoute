@@ -18,10 +18,11 @@
         "labeledAt": "2026-12-15T21:15:47Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-15T21:16:50.559Z",
     "attempts": 0,
-    "bisect": null
+    "bisect": null,
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -108,12 +109,6 @@
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-11T17:28:52.919Z",
-      "type": "queue-stalled",
-      "detail": "eligible PRs waiting with nothing in flight since 2026-12-11 16:51Z, for more than 33 min (batch.maxWaitMinutes + 30)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48836599198"
-    },
     {
       "at": "2026-12-11T18:00:36.191Z",
       "type": "batch-started",
@@ -2647,9 +2642,19 @@
       "kind": "root",
       "window": 8,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49649302882"
+    },
+    {
+      "at": "2026-12-15T21:43:04.449Z",
+      "type": "checks-green",
+      "batchId": "b333",
+      "prs": [
+        22983
+      ],
+      "sha": "0fb41d211dedc22ffb30fcd8a6b704435fcddcb7",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49654637542"
     }
   ],
-  "updatedAt": "2026-12-15T21:38:57.395Z",
+  "updatedAt": "2026-12-15T21:43:18.537Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2660,5 +2665,9 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-15T21:38:53.182Z"
+  "lastFullReadAt": "2026-12-15T21:38:53.182Z",
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-15T21:43:18.536Z"
+  }
 }
