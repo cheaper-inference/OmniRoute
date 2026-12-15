@@ -1,0 +1,1 @@
+- **fix(mcp):** `gamification_transfer` and `gamification_invite` now act as the calling key; naming a different key in the tool arguments needs `manage` scope
