@@ -1,1 +1,0 @@
-- **fix(db):** with `STORAGE_ENCRYPTION_KEY` set, proxy passwords and webhook signing secrets are now stored encrypted (same `enc:v1:` envelope as provider credentials) and read back as plaintext for the proxy dispatcher and the webhook signer; rows written before encryption was on stay readable

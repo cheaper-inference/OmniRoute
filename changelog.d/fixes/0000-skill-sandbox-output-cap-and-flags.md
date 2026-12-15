@@ -1,1 +1,0 @@
-- **fix(skills):** the skill sandbox stops buffering container output at 8M characters (stdout and stderr together), kills the container and returns `truncated: true`; Apple, WSL and OrbStack runtimes now use the same limits as Docker and Podman (`--cpus` is `cpuLimit / 100`, `--cap-drop ALL`, `no-new-privileges`, and a process cap where the runtime is a Docker engine)
