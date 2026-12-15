@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { isJsonObject } from "../../utils/kieTask.ts";
 
-const imageFormatSchema = z.enum(["png", "jpeg", "webp", "gif", "svg"]);
+export const imageFormatSchema = z.enum(["png", "jpeg", "webp", "gif", "svg"]);
 const outputOptionsSchema = z.object({
   output_format: z.string().trim().toLowerCase().pipe(imageFormatSchema).nullable().optional(),
   frame_count: z.number().int().min(2).max(16).nullable().optional(),
