@@ -75,10 +75,14 @@ export function PlaygroundStudio() {
   }
 
   return (
+    // #22621: fill exactly the box the dashboard shell gives this page (`flex-1 min-h-0`
+    // inside its scroll wrapper). A viewport calc (`h-[calc(100vh-4rem)]`) ignores the
+    // shell's page padding and the breadcrumbs row, so the studio was ~70-80 px taller
+    // than its container and its bottom (config pane, chat input) landed below the fold.
     <SegmentedTabs
       value={effectiveTab}
       onChange={(tab) => handleTabChange(tab as StudioTab)}
-      className="h-[calc(100vh-4rem)] gap-0 overflow-hidden"
+      className="h-full min-h-0 gap-0 overflow-hidden"
     >
       {/* Inside the fixed-height column: the studio below keeps what the title leaves. */}
       <PageHeader

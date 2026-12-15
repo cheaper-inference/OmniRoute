@@ -206,6 +206,24 @@ describe("PlaygroundStudio", () => {
     expect(contentClasses).toContain("md:overflow-hidden");
   });
 
+  // #22621: the studio must fill exactly the box the dashboard shell gives the page
+  // (`flex-1 min-h-0` inside its scroll wrapper). The old hardcoded viewport calc
+  // (`h-[calc(100vh-4rem)]`) ignored the shell's page padding + breadcrumbs row, so the
+  // studio ran past the fold and the bottom of the page was not reachable by scrolling.
+  it("fills the shell box so the bottom of the page stays reachable (#22621)", () => {
+    const el = renderStudio();
+    const root = el.firstElementChild as HTMLElement | null;
+    expect(root).toBeTruthy();
+    const classes = (root?.className ?? "").split(/\s+/);
+    // Fit the shell-provided container instead of the viewport.
+    expect(classes).toContain("h-full");
+    expect(classes).toContain("min-h-0");
+    // Inner panels keep scrolling internally, the studio box itself clips.
+    expect(classes).toContain("overflow-hidden");
+    // No viewport calc: it overshoots the padded container and recreates the bug.
+    expect(classes.some((c) => c.startsWith("h-[calc("))).toBe(false);
+  });
+
   it("defaults to Chat tab as active", () => {
     const el = renderStudio();
     const activeTab = el.querySelector("[role='tab'][aria-selected='true']");
