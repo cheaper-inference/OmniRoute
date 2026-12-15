@@ -184,6 +184,23 @@ it.each([
   expect(result.current.connections).toEqual(projected);
 });
 
+it.each([
+  { fields: {}, expected: 60 },
+  { fields: { healthCheckInterval: null }, expected: undefined },
+  { fields: { healthCheckInterval: 0 }, expected: 0 },
+])("projects a same-ID health check interval of $expected", async ({ fields, expected }) => {
+  const { a } = requests();
+  const { result } = mount();
+  const row = { id: "existing", provider: "test-a" };
+  const existing = { ...row, healthCheckInterval: 60 };
+  await finish(a, row.provider, [existing]);
+  vi.stubGlobal("fetch", async (url: string) =>
+    Response.json(url.startsWith("/api/providers?") ? { connections: [] } : {})
+  );
+  await act(() => result.current.refreshConnectionsWithoutResult([{ ...row, ...fields }]));
+  expect(result.current.connections).toEqual([{ ...row, healthCheckInterval: expected }]);
+});
+
 it("keeps an unlisted save across reads, then accepts removal once listed", async () => {
   const { a } = requests();
   const { result } = mount();

@@ -69,6 +69,20 @@ function applyEdits(row: Row, patch?: Partial<Row>): Row {
   return merged;
 }
 
+function projectSavedRow(row: Saved, previous?: Row): Row {
+  const prior = previous?.provider === row.provider ? savedRow.safeParse(previous).data : undefined;
+  // POST omits cleared model and provider data, but can leave the health interval untouched.
+  return {
+    ...prior,
+    ...row,
+    defaultModel: row.defaultModel,
+    providerSpecificData: row.providerSpecificData,
+    healthCheckInterval:
+      ("healthCheckInterval" in row ? row.healthCheckInterval : prior?.healthCheckInterval) ??
+      undefined,
+  };
+}
+
 function beginSaveRead(saved: Saved[], request?: symbol, ignored?: ReadonlySet<string>) {
   return (state: ConnectionState): ConnectionState => {
     const edits = new Map(state.edits);
@@ -77,20 +91,7 @@ function beginSaveRead(saved: Saved[], request?: symbol, ignored?: ReadonlySet<s
     if (request) edits.delete(request);
     const rows = new Map(state.rows.map((row) => [row.id, row]));
     for (const row of saved) {
-      // A sparse same-ID confirmation must not clear settings on the next unrelated edit.
-      const previous = rows.get(row.id);
-      const prior =
-        previous?.provider === row.provider ? savedRow.safeParse(previous).data : undefined;
-      // POST writes these fields even when blank, and cleanNulls omits the cleared values.
-      const projected = {
-        ...prior,
-        ...row,
-        defaultModel: row.defaultModel,
-        providerSpecificData: row.providerSpecificData,
-        healthCheckInterval:
-          ("healthCheckInterval" in row ? row.healthCheckInterval : prior?.healthCheckInterval) ??
-          undefined,
-      };
+      const projected = projectSavedRow(row, rows.get(row.id));
       // A later upsert supersedes older edits to this ID, not edits to other rows.
       read.delete(row.id);
       rows.set(row.id, applyEdits(projected, submitted?.get(row.id)));
@@ -161,6 +162,19 @@ function discardSave(request: symbol) {
   };
 }
 
+function indexReadRows(incoming: Row[], current: Row[], ignored?: ReadonlySet<string>) {
+  const result = new Map(incoming.map((row) => [row.id, row]));
+  if (!ignored?.size) return result;
+  // A superseded save's list cannot replace a newer row or undo its deletion.
+  const visible = new Map(current.map((row) => [row.id, row]));
+  for (const id of ignored) {
+    const row = visible.get(id);
+    if (row) result.set(id, row);
+    else result.delete(id);
+  }
+  return result;
+}
+
 function finishConnectionRead(
   incoming: Row[] | null,
   pending: ReadonlySet<string>,
@@ -171,16 +185,7 @@ function finishConnectionRead(
     const read = edits.get(LIST_READ);
     edits.delete(LIST_READ);
     if (!incoming || !read) return { rows: incoming ?? state.rows, edits };
-    const result = new Map(incoming.map((row) => [row.id, row]));
-    // This read belongs to a superseded save. Keep the newer row or its confirmed deletion.
-    if (ignored?.size) {
-      const current = new Map(state.rows.map((row) => [row.id, row]));
-      for (const id of ignored) {
-        const row = current.get(id);
-        if (row) result.set(id, row);
-        else result.delete(id);
-      }
-    }
+    const result = indexReadRows(incoming, state.rows, ignored);
     for (const local of state.rows) {
       if (!local.id) continue;
       const patch = read.get(local.id);
