@@ -4,19 +4,36 @@
 
 ---
 
-OmniRoute xuất bản các artifact npm + Docker. Các cổng này cung cấp bằng chứng nguồn gốc (provenance), kiểm kê (SBOM) và quét CVE, tất cả đều là mã nguồn mở (OSS), được tích hợp vào quy trình phát hành. Thái độ **ưu tiên cảnh báo** — chúng báo cáo ngay lập tức, và sẽ chuyển sang trạng thái chặn sau lần phát hành xanh đầu tiên.
+OmniRoute xuất bản các tạo phẩm npm + Docker. Các cổng này cung cấp chức năng quét xuất xứ, kiểm kê (SBOM) và CVE, tất cả OSS, được cắm vào quy trình phát hành.** Tư vấn đầu tiên** tư thế — họ báo cáo ngay bây giờ, thúc đẩy chặn sau lần phát hành xanh đầu tiên.
 
-| Cổng                  | Công cụ                                        | Nơi                           | Chặn?                     | Đầu ra                                      |
-| :-------------------- | :--------------------------------------------- | :---------------------------- | :------------------------ | :------------------------------------------ |
-| SLSA provenance (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | chỉ khi xuất bản thất bại | badge npmjs / `npm audit signatures`        |
-| SBOM npm              | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | chỉ khi tạo thất bại      | Release asset + artifact                    |
-| SBOM image            | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | cảnh báo                  | CycloneDX artifact                          |
-| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | cảnh báo                  | SARIF (MỨC CAO+NGHIÊM TRỌNG) → tab Security |
-| Trivy CRITICAL gate   | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **chặn**                  | `exit-code: '1'` on fixable CRITICAL        |
-| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **chặn**                  | điều chỉnh `metrics.vulnCount` (hướng:giảm) |
-| OpenSSF Scorecard     | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | cảnh báo                  | SARIF → Security + huy hiệu                 |
+| Cổng                        | Dụng cụ                                                                                | Ở đâu                                          | Khối?                               | đầu ra                                                           |
+| --------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------- |
+| xuất xứ SLSA (npm)          | `npm --provenance` (OIDC)                                                              | `npm-publish.yml`                              | chỉ khi xuất bản thất bại           | huy hiệu npmjs / `npm audit signatures`                          |
+| SBOM npm                    | `@cyclonedx/cyclonedx-npm`                                                             | `npm-publish.yml`                              | chỉ khi thế hệ thất bại             | Phát hành tạo phẩm + nội dung                                    |
+| hình ảnh SBOM               | `anchore/sbom-action` (syft)                                                           | `docker-publish.yml` (hợp nhất)                | tư vấn                              | hiện vật CycloneDX                                               |
+| chứng thực hình ảnh SBOM    | BuildKit qua `docker/build-push-action` (`sbom: generator=…`, máy quét syft được ghim) | `docker-publish.yml` (bản dựng, cả 4 biến thể) | chỉ khi quá trình xây dựng thất bại | SPDX SBOM được đính kèm vào chỉ mục hình ảnh trong sổ đăng ký    |
+| Chứng thực hình ảnh xuất xứ | BuildKit qua `docker/build-push-action` (`provenance: mode=max`)                       | `docker-publish.yml` (bản dựng, cả 4 biến thể) | chỉ khi quá trình xây dựng thất bại | xuất xứ SLSA được đính kèm với chỉ mục hình ảnh trong sổ đăng ký |
+| Trivy CVE (SARIF)           | `aquasecurity/trivy-action`                                                            | `docker-publish.yml` (hợp nhất)                | tư vấn                              | SARIF (HIGH+CRITICAL) → Tab bảo mật                              |
+| Cổng CRITICAL tầm thường    | `aquasecurity/trivy-action`                                                            | `docker-publish.yml` (hợp nhất)                | **chặn**                            | `exit-code: '1'` trên CRITICAL có thể sửa được                   |
+| osv vulnCount               | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                         | `ci.yml` (`quality-extended`)                  | **chặn**                            | bánh cóc `metrics.vulnCount` (hướng:xuống)                       |
+| Thẻ điểm OpenSSF            | `ossf/scorecard-action`                                                                | `scorecard.yml` (cron)                         | tư vấn                              | SARIF → Huy hiệu + bảo mật                                       |
 
-Cơ chế điều chỉnh CVE của image sử dụng **hai bước** trong `docker-publish.yml`: bước SARIF (`HIGH,CRITICAL`, `exit-code: 0`) giữ cho các CVE mức HIGH+CRITICAL hiển thị trong tab Security mà không chặn; bước _cổng CRITICAL_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) sẽ làm thất bại quá trình phát hành nếu có CVE mức CRITICAL **có bản vá khả dụng**. `ignore-unfixed` ngăn chặn việc chặn phát hành đối với CVE của image cơ sở mà không có bản vá từ nhà cung cấp.
+Cả `audit:deps` và `check:vuln-ratchet` đều bỏ qua các tư vấn được đề cập trong mục nhập đã hết hạn được xem xét trong `config/quality/dependency-audit-exceptions.json` (các đường dẫn chỉ dành cho nhà phát triển, chỉ các tư vấn được liệt kê và không quan trọng). Xem `docs/architecture/QUALITY_GATES.md` → "Ngoại lệ tư vấn phụ thuộc".
+
+Hình ảnh CVE ratchet sử dụng** hai bước** trong `docker-publish.yml`: bước SARIF (`HIGH,CRITICAL`, `exit-code: 0`) giữ cho HIGH+CRITICAL hiển thị trong tab Bảo mật mà không bị chặn; bước _CRITICAL Gate_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) không phát hành được trên CRITICAL CVE** với bản sửa lỗi có sẵn** . `ignore-unfixed` ngăn chặn việc phát hành CVE hình ảnh cơ sở mà không có bản vá ngược dòng.
+
+## Xác minh chứng thực hình ảnh
+
+SPDX SBOM được chứng thực bao gồm giai đoạn hình ảnh cuối cùng, là mặc định của BuildKit. Công việc `merge` vẫn sử dụng `anchore/sbom-action` để xuất bản CycloneDX SBOM bổ sung dưới dạng tạo phẩm chạy quy trình làm việc cho các phiên bản khác ngoài `main`.
+
+Thay thế `<version>` bằng phiên bản đã xuất bản bao gồm chứng thực và chạy các lệnh này.
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+Các lệnh tương tự hoạt động với các hậu tố thẻ `-web`, `-bun` và `-web-bun` cũng như với hình ảnh `diegosouzapw/omniroute` trên Docker Hub.
 
 ## ⚠️ Sự biến động của CVE (các cổng osv/Trivy chặn)
 

@@ -58,6 +58,7 @@ export async function POST(request) {
       provider,
       apiKey,
       validationModelId,
+      endpointMode,
       customUserAgent,
       baseUrl: bodyBaseUrl,
       region,
@@ -76,6 +77,7 @@ export async function POST(request) {
     if (retirementResponse) return retirementResponse;
 
     let providerSpecificData: any = { validationModelId };
+    if (endpointMode) providerSpecificData.endpointMode = endpointMode;
     if (customUserAgent) {
       providerSpecificData.customUserAgent = customUserAgent;
     }

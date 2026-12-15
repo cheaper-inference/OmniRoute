@@ -161,7 +161,9 @@ async function postHandler(request, context) {
     credentials = await getProviderCredentialsWithQuotaPreflight(
       resolveVideoCredentialProvider(provider),
       null,
-      allowedConnections
+      allowedConnections,
+      null,
+      { serviceKind: "video" }
     );
     if (!credentials) {
       return errorResponse(
@@ -180,7 +182,8 @@ async function postHandler(request, context) {
       provider,
       null,
       allowedConnections,
-      requestedModel
+      requestedModel,
+      { serviceKind: "video" }
     );
     if (!credentials) {
       return errorResponse(
@@ -195,7 +198,7 @@ async function postHandler(request, context) {
       return rateLimitedProviderResponse(provider, credentials);
     }
   } else if (providerConfig?.authType === "none") {
-    const local = await resolveLocalOverrideCredentials(provider, allowedConnections);
+    const local = await resolveLocalOverrideCredentials(provider, allowedConnections, "video");
     if (local.rejection) return local.rejection;
     credentials = local.credentials;
   }

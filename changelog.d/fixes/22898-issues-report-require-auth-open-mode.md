@@ -1,0 +1,1 @@
+- **fix(api):** `/api/v1/issues/report` keeps requiring the management credential with login disabled, so an open instance no longer lets anonymous callers file GitHub issues with the operator's token ([#22898](https://github.com/cheaper-inference/OmniRoute/pull/22898))

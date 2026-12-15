@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Card } from "@/shared/components";
 import { fmtCompact } from "@/shared/utils/formatting";
+import { computeLogTps, formatLogRate } from "@/shared/utils/logTps";
 import {
   Table,
   TableBody,
@@ -47,7 +48,8 @@ type CallLogRow = {
   path?: string;
   sourceFormat?: string | null;
   targetFormat?: string | null;
-  tokens?: { in?: number; out?: number; cacheRead?: number | null };
+  tokens?: { in?: number; out?: number; cacheRead?: number | null; reasoning?: number | null };
+  generationMs?: number | null;
   error?: string | null;
   active?: boolean;
   completed?: boolean;
@@ -193,6 +195,7 @@ export default function HomeRecentRequests({ enabled = true }: { enabled?: boole
                 <TableHead>{t("recentRequestsModel")}</TableHead>
                 <TableHead numeric>{t("recentRequestsTokensWithCache")}</TableHead>
                 <TableHead numeric>{t("recentRequestsCacheHitRate")}</TableHead>
+                <TableHead numeric>{t("recentRequestsOutputRate")}</TableHead>
                 <TableHead numeric>{t("recentRequestsWhen")}</TableHead>
               </TableRow>
             </TableHeader>
@@ -201,6 +204,13 @@ export default function HomeRecentRequests({ enabled = true }: { enabled?: boole
                 const state = requestState(row);
                 const cacheRead = row.tokens?.cacheRead;
                 const hitRate = cacheHitRate(row.tokens);
+                const outputRate = computeLogTps(
+                  row.tokens?.out,
+                  row.tokens?.reasoning,
+                  null,
+                  null,
+                  row.generationMs ?? 0
+                );
                 return (
                   <TableRow key={row.id || i}>
                     <TableCell>
@@ -218,6 +228,9 @@ export default function HomeRecentRequests({ enabled = true }: { enabled?: boole
                     </TableCell>
                     <TableCell numeric className="text-info">
                       {hitRate === null ? "—" : format.number(hitRate, { style: "percent" })}
+                    </TableCell>
+                    <TableCell numeric className="text-text-muted">
+                      {formatLogRate(outputRate)}
                     </TableCell>
                     <TableCell numeric className="text-text-muted">
                       {state === "active" ? (

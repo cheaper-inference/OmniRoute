@@ -242,7 +242,8 @@ test("(B) message_start input 0 + message_delta input 38/output 1: recorded as r
 });
 
 test("(C) no usage in the stream: estimated input/output, still priced", async (t) => {
-  // Upstream sends no usage at all, so the client wire and the persisted rows carry estimates.
+  // Upstream sends no usage at all: the client wire carries estimated token counts
+  // without metering metadata, while persisted rows retain the evidence.
   const o = await scenario(t, "C", null, null);
   assert.equal(o.client.start, null);
   assert.equal(o.client.delta?.estimated, undefined);

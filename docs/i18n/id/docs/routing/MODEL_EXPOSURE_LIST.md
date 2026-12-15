@@ -28,7 +28,7 @@ Prioritas: daftar yang ditolak diperiksa terlebih dahulu (entri yang ditolak sel
 
 Pelajaran dari #6512 (filter katalog `hidePaidModels` -only masih membiarkan `auto/*` merutekan ke model berbayar, karena kumpulan kandidat kombo dibuat secara independen) berlaku sama di sini. Predikat yang cocok `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) dipanggil dari BOTH:
 
-- `src/app/api/v1/models/catalog.ts` — daftar `/v1/models` itu sendiri, pada 5 titik tersedak per sumber yang sama `shouldHidePaid()` sudah digerbang (statis `PROVIDER_MODELS`, baris penyedia yang disinkronkan, baris khusus, baris yang didukung alias, baris fallback terkelola).
+- `src/app/api/v1/models/catalog.ts` — daftar `/v1/models` itu sendiri, pada 5 titik tersedak per sumber yang sama `shouldHidePaid()` sudah digerbang (statis `PROVIDER_MODELS`, baris penyedia yang disinkronkan, baris khusus, baris yang didukung alias, baris fallback terkelola), ditambah loop bare-id asli Codex (`CODEX_NATIVE_UNPREFIXED_MODELS`) dan baris obrolan katalog langsung OpenRouter (#20970).
 - `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — dipanggil dari `virtualFactory.ts::buildPreparedPool`, segera setelah panggilan `filterPaidOnlyCandidates()` yang setara, sehingga model yang ditolak juga tidak akan pernah bisa dipilih ke dalam kumpulan kandidat `auto/*`.
 
 ## Apa yang difilter NOT
@@ -48,3 +48,16 @@ Seperti daftar di atas, hanya mengubah iklan:
 - id `provider/model` eksplisit masih dikirimkan, dan `GET /v1/models/{id}` masih menyelesaikannya;
 - katalog dasbor (`GET /api/models/catalog`, yang digunakan oleh pemetik model) tidak menyempit;
 - itu tidak dicerminkan ke dalam kumpulan kandidat `auto/*`, jadi kombo `auto/*` mempertahankan kumpulan penuhnya.
+
+## Katalog ramping (`leanCatalog`)
+
+Boolean keikutsertaan ketiga, `false` secara default, untuk klien yang tersedak daftar `/v1/models` panjang yang penuh dengan varian sintetis (#9418, #13562). Satu peralihan berlaku, hanya untuk listingan publik:
+
+- `hideAutoCombos` — kombo `auto/*` bawaan tidak diiklankan;
+- `hideNoThinkVariants` — mirror `no-think/*` tidak diiklankan;
+- tidak ada varian akhiran usaha (`-low` / `-medium` / `-high`), efek yang sama seperti `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- hanya awalan kanonik — setiap model dicantumkan satu kali di bawah id penyedia sebenarnya, bukan dua kali (alias + kanonik). Kueri `?prefix=alias|canonical|dual` eksplisit masih menang.
+
+Kombo Anda sendiri tetap ada dalam daftar. Aktifkan** Pengaturan → Perutean → Model daftar API** , atau dengan `PATCH /api/settings {"leanCatalog": true}`.
+
+Seperti daftar lain di halaman ini, ini hanya mengubah iklan: setiap id tersembunyi masih dirutekan ketika dikirim secara eksplisit, dan katalog dasbor (`GET /api/models/catalog`) tidak menyempit.

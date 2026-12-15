@@ -5,9 +5,8 @@
 ---
 
 > **Chanzo:** `src/lib/{a2a,acp,cloudAgent}/`, `src/app/api/{a2a,acp,cloud}/`, `src/app/api/v1/agents/`
-> **Ilisasishwa mwisho:** 2026-06-28 — v3.8.40
 
-OmniRoute hutoa violesura vitatu tofauti vinavyohusiana na mawakala. Kwa mtazamo wa kwanza vinafanana, lakini hutatua matatizo tofauti. Tumia ukurasa huu kuchagua kinachofaa.
+OmniRoute inafichua nyuso tatu tofauti zinazohusiana na wakala. Wanaonekana sawa kwa mtazamo wa kwanza lakini kutatua matatizo tofauti. Tumia ukurasa huu kuchagua ufaao.
 
 ## Kwa Ufupi
 

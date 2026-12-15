@@ -4,21 +4,20 @@
 
 ---
 
-> **የእውነት ምንጭ:** `src/lib/agentSkills/` (ካታሎግ፣ ጀነሬተር፣ ፓርሰሮች) + `skills/` ማውጫ (SKILL.md ፋይሎች)
-> **መጨረሻ የተዘመነው:** 2026-08-02 — v3.8.50
+> **የእውነት ምንጭ፡-** `src/lib/agentSkills/` (ካታሎግ፣ ጀነሬተር፣ ተንታኞች) + `skills/` ማውጫ (SKILL.md ፋይሎች)
 
-Agent Skills ውጫዊ ኤጀንቶችን፣ MCP ደንበኞችን እና A2A ኦርኬስትሬተሮችን የOmniRouteን REST API እና CLI እንዴት መጠቀም እንደሚችሉ የሚያስተምሩ የተዋቀሩ SKILL.md ፋይሎች ናቸው። በOmniRoute ውስጥ ከሚፈጸሙ የLLM መሣሪያ ትርጓሜዎች ከሆኑት [Omni Skills](./SKILLS.md) በተለየ፣ Agent Skills _የሰነድ ካታሎግ_ ናቸው — በቀጥታ ወደ ኤጀንት አውድ ሊገባ የሚችል የማይለወጥ markdown።
+የኤጀንት ስኪልስ የውጪ ወኪሎችን፣ MCP ደንበኞችን እና A2A ኦርኬስትራዎችን OmniRoute's REST API እና CLI እንዴት መጠቀም እንደሚችሉ የሚያስተምሩ የተዋቀሩ SKILL.md ፋይሎች ናቸው። እንደ [Omni Skills](./SKILLS.md) (ማለትም LLM መሳሪያ ፍቺዎች በ OmniRoute ውስጥ ተፈፃሚ ናቸው)፣ የወኪል ችሎታዎች በቀጥታ ወደ ወኪል አውድ ሊመገቡ የሚችሉ _ሰነድ ካታሎግ_ — የማይንቀሳቀስ ምልክት ማድረጊያ ናቸው።
 
 ---
 
 ## አጠቃላይ እይታ
 
-ካታሎጉ **45 Agent Skills** (23 REST API + 21 CLI + 1 የውቅር የሥራ ፍሰት) ይዟል። እያንዳንዱ ክህሎት የሚከተሉት አሉት፦
+ካታሎግ ይዟል** 45 ወኪል ችሎታዎች** (23 REST API + 21 CLI + 1 የማዋቀር የስራ ፍሰት)። እያንዳንዱ ችሎታ አለው:
 
-- **መደበኛ ID** (`omni-auth`፣ `cli-serve`፣ ወዘተ)
-- በ`skills/{id}/SKILL.md` ውስጥ YAML frontmatter (`name`፣ `description`) + ዝርዝር markdown ይዘት ያለው **SKILL.md** ፋይል
-- ከOpenAPI ዝርዝር መግለጫ እና ከCLI መዝገብ የተወሰዱ **REST መጨረሻ ነጥቦች** (የAPI ክህሎቶች) ወይም **CLI ንዑስ ትዕዛዞች** (የCLI ክህሎቶች)
-- በቀጥታ ለማምጣት **GitHub raw URL**፦ `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- ሀ** ቀኖናዊ ID** (`omni-auth`፣ `cli-serve`፣ ወዘተ.)
+- ሀ**SKILL.md** በ `skills/{id}/SKILL.md` ፋይል በ YAML frontmatter (`name`፣ `description`) + የበለፀገ ምልክት ማድረጊያ አካል
+- **REST የመጨረሻ ነጥቦች** (API ችሎታዎች) ወይም**CLI ንዑስ ትዕዛዞች** (CLI skills) ከ OpenAPI spec እና CLI መዝገብ የተገኘ
+- ሀ**GitHub ጥሬ URL** ለቀጥታ ማምጣት `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -207,26 +206,24 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 ---
 
-## ውጫዊ ኤጀንቶች Skillsን እንዴት እንደሚጠቀሙ
+## የውጭ ወኪሎች እንዴት ችሎታዎችን እንደሚጠቀሙ
 
 ### 1. በ REST በኩል ማግኘት
 
 ```bash
-# ሙሉውን ካታሎግ ያግኙ
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# ወደ አውድ ለማስገባት SKILL.mdን ያግኙ
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. በ MCP በኩል ማግኘት
 
 ```typescript
-// በ Claude Desktop / Cursor MCP ደንበኛ ውስጥ፦
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → ለእያንዳንዱ rawUrl ያለው የ AgentSkill ድርድር
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
 ### 3. በ A2A በኩል ማግኘት
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table ሁሉንም 45 የ skill IDዎች + rawUrl ዓምዶች የያዘ የ markdown ሰንጠረዥ ነው
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. በቀጥታ ከ GitHub raw ማምጣት (ሰርቨር አያስፈልግም)
+### 4. ቀጥተኛ GitHub ጥሬ አምጣ (አገልጋይ አያስፈልግም)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ curl -X POST http://localhost:20128/api/agent-skills/generate \
 
 ---
 
-## የሽፋን API
+## ሽፋን API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"
