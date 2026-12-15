@@ -439,10 +439,24 @@ test("#3500 getProviderUsageRows — aggregates per provider", () => {
 // getApiKeyUsageRows + getApiKeyMetadataRows
 // ---------------------------------------------------------------------------
 
+/** Runs `read` over every raw usage row, grouped as the analytics route groups them. */
+function withAllRawRows<T>(read: (rawSource: string) => T): T {
+  const rollup = mod.materializeAnalyticsRollup({
+    sinceIso: null,
+    untilIso: null,
+    rawCutoffDate: new Date().toISOString().slice(0, 10),
+    apiKeyWhere: "",
+    apiKeyParams: {},
+  });
+  try {
+    return read(rollup.rawSource);
+  } finally {
+    rollup.dispose();
+  }
+}
+
 test("#3500 getApiKeyUsageRows — groups by api_key identity", () => {
   const ts = new Date().toISOString();
-  const apiKeyWhereClause =
-    "WHERE (api_key_id IS NOT NULL AND api_key_id != '') OR (api_key_name IS NOT NULL AND api_key_name != '')";
 
   insertUsageHistory({
     timestamp: ts,
@@ -461,7 +475,7 @@ test("#3500 getApiKeyUsageRows — groups by api_key identity", () => {
     tokens_output: 40,
   });
 
-  const rows = mod.getApiKeyUsageRows(apiKeyWhereClause, {});
+  const rows = withAllRawRows((rawSource) => mod.getApiKeyUsageRows(rawSource, {}));
   const row = rows.find((r) => r.apiKeyId === "key-xyz");
 
   assert.ok(row, "key-xyz row present");
@@ -471,12 +485,10 @@ test("#3500 getApiKeyUsageRows — groups by api_key identity", () => {
 
 test("#3500 getApiKeyMetadataRows — returns api key metadata with lastUsed", () => {
   const ts = new Date().toISOString();
-  const apiKeyWhereClause =
-    "WHERE (api_key_id IS NOT NULL AND api_key_id != '') OR (api_key_name IS NOT NULL AND api_key_name != '')";
 
   insertUsageHistory({ timestamp: ts, api_key_id: "key-meta-1", api_key_name: "My Key" });
 
-  const rows = mod.getApiKeyMetadataRows(apiKeyWhereClause, {});
+  const rows = withAllRawRows((rawSource) => mod.getApiKeyMetadataRows(rawSource, {}));
   const row = rows.find((r) => r.apiKeyId === "key-meta-1");
 
   assert.ok(row, "key-meta-1 present in metadata");
