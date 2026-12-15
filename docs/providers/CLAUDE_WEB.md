@@ -32,6 +32,11 @@ The provider registry exposes exactly these four static model IDs
 
 Any other model ID is refused with a 400 before anything is sent to `claude.ai`.
 
+> **Retired model:** `claude-sonnet-4-6` is no longer offered by the free claude.ai
+> picker (it was listed as retiring in the 2026-12-07 capture and removed by 2026-12-15),
+> so it is not in the registry. Requests pinned to `cw/claude-sonnet-4-6` now return a
+> 400; use a listed model instead (`claude-haiku-5-5` is the default).
+
 Dynamic model discovery is not implemented for this provider. The list above is the
 runtime catalog.
 
