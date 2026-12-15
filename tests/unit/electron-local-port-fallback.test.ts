@@ -556,6 +556,10 @@ describe("embedded server port fallback: wiring", () => {
 
 // ─── The real wrapper, with a real occupied port and a real IPC channel ─────────────────
 
+// Match the published runtime closure; boot must not fall back to source builds.
+const { buildResponsesPii, RESPONSES_PII_BUNDLE } =
+  await import("../../scripts/dev/responses-pii.mjs");
+const responsesPiiBytes = buildResponsesPii(ROOT).bytes;
 const WRAPPER_SOURCE = path.join(ROOT, "scripts/dev/standalone-server-ws.mjs");
 const SIBLINGS: Array<[string, string]> = [
   ["scripts/dev/peer-stamp.mjs", "peer-stamp.mjs"],
@@ -564,6 +568,7 @@ const SIBLINGS: Array<[string, string]> = [
   ["scripts/dev/http-method-guard.cjs", "http-method-guard.cjs"],
   ["scripts/dev/head-response-guard.cjs", "head-response-guard.cjs"],
   ["scripts/dev/h2c-upgrade-guard.cjs", "h2c-upgrade-guard.cjs"],
+  ["scripts/dev/responses-pii.mjs", "responses-pii.mjs"],
   ["scripts/dev/responses-ws-proxy.mjs", "responses-ws-proxy.mjs"],
   ["src/shared/utils/httpClientAbortGuard.mjs", "httpClientAbortGuard.mjs"],
   ["scripts/dev/webdav-handler.mjs", "webdav-handler.mjs"],
@@ -586,6 +591,7 @@ function makeWrapperDir(): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-embedded-bind-"));
   fs.copyFileSync(WRAPPER_SOURCE, path.join(dir, "server-ws.mjs"));
   for (const [src, dest] of SIBLINGS) fs.copyFileSync(path.join(ROOT, src), path.join(dir, dest));
+  fs.writeFileSync(path.join(dir, RESPONSES_PII_BUNDLE), responsesPiiBytes);
   fs.writeFileSync(path.join(dir, "server.js"), FAKE_NEXT_SERVER);
   return dir;
 }

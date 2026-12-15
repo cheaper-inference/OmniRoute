@@ -867,9 +867,11 @@ class ResponsesWsSession {
       throw new PrepareFailure(status, code || "codex_ws_prepare_failed", fixedMessage);
     }
     if (!prepared.json?.piiResult) {
-      // PII is off for this account or request: the server sent no vault result,
-      // so there is nothing to adopt and the prepared body goes out as before.
-      this.owner.abandon();
+      // No vault result to adopt. Preserve per-turn accounting on the ordinary
+      // unbound path without treating a response as permission to change a binding.
+      this.requireActive(op);
+      if (op.binding) this.owner.abandon();
+      else this.owner.trackUnmasked(request.response, prepared.json);
       const { browser, os, headers, proxy } = prepared.json;
       this.preparedContext = {
         upstreamUrl: toStringOrNull(prepared.json?.upstreamUrl),
