@@ -165,15 +165,20 @@ interface GeminiMenuOptionState {
   locked: boolean;
 }
 
-/** Runs in the page: find the open mode menu's option whose sublabel is exactly `sublabel`. */
+/**
+ * Runs in the page: find the open mode menu's option whose sublabel is exactly `sublabel`.
+ * Whitespace runs compare as one space: some locales render "4\u00A0Neon" (#22961).
+ */
 export function findMenuOptionInPage(args: {
   selector: string;
   sublabel: string;
 }): GeminiMenuOptionState | null {
+  const normalize = (text: string) => text.replace(/\s+/g, " ").trim();
+  const sublabel = normalize(args.sublabel);
   const options = Array.from(document.querySelectorAll(args.selector));
   for (const opt of options) {
     const leaves = Array.from(opt.querySelectorAll("*")).filter((e) => e.children.length === 0);
-    if (!leaves.some((e) => (e.textContent || "").trim() === args.sublabel)) continue;
+    if (!leaves.some((e) => normalize(e.textContent || "") === sublabel)) continue;
     const testId = opt.getAttribute("data-test-id") || "";
     return {
       testId,

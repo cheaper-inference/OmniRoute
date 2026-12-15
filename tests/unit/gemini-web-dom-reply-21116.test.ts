@@ -252,6 +252,40 @@ test("the in-page reader runs inside a real page context, where transpiler helpe
   assert.equal(option, null);
 });
 
+test("menu option lookup matches a sublabel rendered with non-breaking spaces (#22961)", () => {
+  // The #22961 German UI: "4\u00A0Neon" is checked, "4\u00A0Carbon" is locked.
+  const dom = new JSDOM(
+    `<body>
+      <gem-menu-item role="menuitemradio" data-test-id="bard-mode-option-h" aria-checked="false">
+        <span>Schnelle Hilfe</span><span>4 Hydrogen</span></gem-menu-item>
+      <gem-menu-item role="menuitemradio" data-test-id="bard-mode-option-n" aria-checked="true">
+        <span>Denkt nach</span><span>4\u00A0Neon</span></gem-menu-item>
+      <gem-menu-item role="menuitemradio" data-test-id="bard-mode-option-upsell_c" aria-checked="false">
+        <span>Pro</span><span>4\u00A0Carbon</span></gem-menu-item>
+    </body>`,
+    { runScripts: "outside-only" }
+  );
+  // Spread: the page's objects come from jsdom's realm, with another Object.prototype.
+  const find = (sublabel: string) => {
+    const option = dom.window.eval(
+      toInPageExpression(findMenuOptionInPage, {
+        selector: '[role="menuitemradio"][data-test-id^="bard-mode-option-"]',
+        sublabel,
+      })
+    );
+    return option === null ? null : { ...option };
+  };
+  assert.deepEqual(find("4 Neon"), { testId: "bard-mode-option-n", checked: true, locked: false });
+  assert.deepEqual(find("4 Carbon"), {
+    testId: "bard-mode-option-upsell_c",
+    checked: false,
+    locked: true,
+  });
+  assert.equal(find("4 Hydrogen")?.testId, "bard-mode-option-h");
+  assert.equal(find("4 Hydrogen Thinking"), null);
+  assert.equal(find("3.1 Pro"), null);
+});
+
 test("signed-out detection: the mode picker's sign-in button marks an expired session", () => {
   const signedOut = new JSDOM(
     `<body><button data-test-id="mode-picker-sign-in-button">Sign in</button></body>`
