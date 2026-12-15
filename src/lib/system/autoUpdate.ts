@@ -36,6 +36,25 @@ export function isValidPackageMarker(dir: string): boolean {
   }
 }
 
+/** Path of the git repository marker that proves a `.git` entry is usable. */
+function gitHeadPath(dir: string): string {
+  return path.join(dir, ".git", "HEAD");
+}
+
+/**
+ * A directory is a git source checkout only when `.git/HEAD` exists. An empty or
+ * partial `.git` entry (for example a dotfiles repo at `$HOME`) is not enough:
+ * treating it as a checkout sends the updater to `git` in a non-repository.
+ *
+ * @internal — exported for testability.
+ */
+export function isGitRepository(
+  dir: string,
+  exists: (target: string) => boolean = existsSync
+): boolean {
+  return exists(gitHeadPath(dir));
+}
+
 /** @internal — exported for testability. */
 export function resolveProjectRoot(
   fallback: string,
@@ -43,7 +62,7 @@ export function resolveProjectRoot(
 ): string {
   let dir = path.resolve(startDir);
   while (true) {
-    if (existsSync(path.join(dir, ".git"))) return dir;
+    if (isGitRepository(dir)) return dir;
     if (existsSync(path.join(dir, "package.json")) && isValidPackageMarker(dir)) return dir;
     const parent = path.dirname(dir);
     if (parent === dir) break;
@@ -220,6 +239,7 @@ export type AutoUpdateRuntimeProbe = {
   entryScripts?: ReadonlyArray<string | undefined>;
   exists?: (target: string) => boolean;
   isContainer?: () => boolean;
+  projectRoot?: string;
 };
 
 export function getAutoUpdateConfig(
@@ -228,6 +248,7 @@ export function getAutoUpdateConfig(
 ): AutoUpdateConfig {
   const dataDir = env.DATA_DIR || "/tmp/omniroute";
   const repoDir = env.AUTO_UPDATE_REPO_DIR || "/workspace/omniroute";
+  const projectRoot = runtime.projectRoot ?? PROJECT_ROOT;
 
   const triggerDataDir = env.DATA_DIR?.trim() ? path.resolve(env.DATA_DIR) : resolveDataDir();
   const rawTrigger = env.DOCKER_UPDATE_TRIGGER_FILE?.trim();
@@ -236,7 +257,7 @@ export function getAutoUpdateConfig(
   let mode = normalizeMode(env.AUTO_UPDATE_MODE);
   if (mode === "npm") {
     const exists = runtime.exists ?? existsSync;
-    const isGitRepo = exists(path.join(PROJECT_ROOT, ".git"));
+    const isGitRepo = isGitRepository(projectRoot, exists);
     const currentDir = resolveRuntimeModuleDir(runtime.compiledDir, runtime.entryScripts, exists);
     const isContainer = runtime.isContainer
       ? runtime.isContainer()
@@ -294,8 +315,7 @@ export async function validateAutoUpdateRuntime(
   existsImpl: (targetPath: string) => Promise<boolean> = pathExists
 ): Promise<AutoUpdateValidation> {
   if (config.mode === "source") {
-    const gitDir = path.join(PROJECT_ROOT, ".git");
-    if (!(await existsImpl(gitDir))) {
+    if (!(await existsImpl(gitHeadPath(PROJECT_ROOT)))) {
       return {
         supported: false,
         reason: "Not a git repository. Download source or use npm install -g.",

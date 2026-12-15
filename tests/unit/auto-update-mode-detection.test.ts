@@ -1,8 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
-const { resolveAutoUpdateMode, isUnderNodeModules, resolveRuntimeModuleDir, getAutoUpdateConfig } =
-  await import("../../src/lib/system/autoUpdate.ts");
+const {
+  resolveAutoUpdateMode,
+  isUnderNodeModules,
+  resolveRuntimeModuleDir,
+  getAutoUpdateConfig,
+  isGitRepository,
+  resolveProjectRoot,
+} = await import("../../src/lib/system/autoUpdate.ts");
 
 test("non-npm modes pass through untouched (operator choice wins)", () => {
   assert.equal(resolveAutoUpdateMode("source", { isGitRepo: false, currentDir: "/x" }), "source");
@@ -128,6 +137,37 @@ test("under pm2, argv[1] is pm2's container; pm_exec_path points at the package"
     nothingExists
   );
   assert.equal(currentDir, "/usr/lib/node_modules/omniroute/bin");
+});
+
+test("a .git entry is only a repository when it contains HEAD", () => {
+  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-git-marker-"));
+  const subDir = path.join(tempRoot, "sub");
+  fs.mkdirSync(path.join(tempRoot, ".git"), { recursive: true });
+  fs.mkdirSync(subDir, { recursive: true });
+  try {
+    assert.equal(isGitRepository(tempRoot), false);
+    assert.equal(resolveProjectRoot("/fallback", subDir), "/fallback");
+    fs.writeFileSync(path.join(tempRoot, ".git", "HEAD"), "ref: refs/heads/main\n");
+    assert.equal(isGitRepository(tempRoot), true);
+    assert.equal(resolveProjectRoot("/fallback", subDir), tempRoot);
+  } finally {
+    fs.rmSync(tempRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+});
+
+test("bundled global install with an empty $HOME/.git is classified as npm", () => {
+  const projectRoot = "/home/me";
+  const config = getAutoUpdateConfig(
+    {},
+    {
+      compiledDir: "/ROOT/src/lib/system",
+      entryScripts: ["/usr/lib/node_modules/omniroute/dist/server-ws.mjs"],
+      exists: () => false,
+      isContainer: () => false,
+      projectRoot,
+    }
+  );
+  assert.equal(config.mode, "npm");
 });
 
 test("getAutoUpdateConfig wires the runtime probe: bundled global install → npm", () => {
