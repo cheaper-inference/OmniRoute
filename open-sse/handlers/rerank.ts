@@ -14,6 +14,12 @@ import { generateRequestId } from "@/shared/utils/requestId";
 import { saveCallLog } from "@/lib/usageDb";
 import { resolveProxyForConnection } from "@/lib/db/settings";
 import { runWithProxyContext } from "../utils/proxyFetch.ts";
+import {
+  CORTECS_RERANK_USD_HEADERS,
+  isCortecsRerankUrl,
+  markUnknownCortecsCost,
+  readCortecsRerankUsd,
+} from "../utils/cortecsRerankUsd.ts";
 import * as log from "@/sse/utils/logger";
 
 /** A document as the Cohere-compatible rerank API accepts it: a bare string or `{ text }`. */
@@ -286,6 +292,7 @@ export async function handleRerank({
     providerConfig.format === "deepinfra"
       ? `${providerConfig.baseUrl}/${modelId}`
       : providerConfig.baseUrl;
+  const cortecsUsd = isCortecsRerankUrl(rerankUrl);
 
   // Resolve per-connection proxy so rerank honors the same proxy pinning as chat
   // and embeddings (#7350). Without this, rerank requests egress directly and fail
@@ -305,7 +312,9 @@ export async function handleRerank({
       headers: {
         "Content-Type": "application/json",
         ...buildAuthHeader(providerConfig, token),
+        ...(cortecsUsd ? CORTECS_RERANK_USD_HEADERS : {}),
       },
+      ...(cortecsUsd ? { redirect: "error" } : {}),
       body: JSON.stringify(requestBody),
     });
 
@@ -345,11 +354,20 @@ export async function handleRerank({
     });
 
     const searchUnits = Number(result?.meta?.billed_units?.search_units) || 0;
-    const costUsd = await calculateModalCost("rerank", effectiveProviderId, modelId, {
-      searchUnits,
-    });
+    const reported = cortecsUsd ? readCortecsRerankUsd(data) : null;
+    const requestId = generateRequestId();
+    const costUsd = reported
+      ? (reported.costUsd ?? 0)
+      : await calculateModalCost("rerank", effectiveProviderId, modelId, { searchUnits });
     // The caller charges the priced call to the key's budget (injected: no open-sse → src edge).
-    await onPricedCall?.({ provider: effectiveProviderId, model: modelId, costUsd, searchUnits });
+    await onPricedCall?.({
+      provider: effectiveProviderId,
+      model: modelId,
+      costUsd,
+      searchUnits,
+      reported,
+      requestId,
+    });
 
     saveCallLog({
       method: "POST",
@@ -359,7 +377,7 @@ export async function handleRerank({
       provider: effectiveProviderId,
       connectionId: connectionId || undefined,
       duration: Date.now() - startTime,
-      tokens: { prompt_tokens: 0, completion_tokens: 0 },
+      tokens: { prompt_tokens: 0, completion_tokens: 0, ...reported?.tokens },
       requestBody,
       responseBody: result,
       apiKeyId: apiKeyId || undefined,
@@ -374,8 +392,10 @@ export async function handleRerank({
       model: modelId,
       costUsd,
       latencyMs: Date.now() - startTime,
-      requestId: generateRequestId(),
+      usage: reported?.tokens,
+      requestId,
     });
+    if (reported?.costUsd === null) markUnknownCortecsCost(headers);
     return new Response(JSON.stringify(result), { status: 200, headers });
   } catch (err) {
     saveCallLog({

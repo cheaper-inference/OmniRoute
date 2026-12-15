@@ -61,6 +61,29 @@ export async function recordSpecialtyCallLog(input: SpecialtyRequest): Promise<v
   });
 }
 
+/** Persist a Cortecs rerank response that was explicitly requested in USD. */
+export async function recordCortecsRerankUsd(
+  input: Omit<Identity, "provider">,
+  bill: { costUsd: number | null; tokens: Record<string, number> }
+): Promise<void> {
+  const identity = { ...input, provider: "cortecs" };
+  // Keep the paid provider response usable even if local accounting fails.
+  try {
+    await recordSpecialtyRequestUsage({
+      ...identity,
+      endpoint: "/v1/rerank",
+      billingUnit: "request",
+      // Missing provider USD is an unpriced request, not a token-priced one.
+      // Keep reported token counts in request logs, not tariff-eligible usage rows.
+      tokens: bill.costUsd === null ? {} : bill.tokens,
+      billingQuantity: 1,
+    });
+  } catch {
+    console.error("[Specialty accounting] Failed to record rerank usage");
+  }
+  recordBill(identity, bill.costUsd, bill.tokens);
+}
+
 /** Attribute a request whose endpoint has no dollar tariff. */
 export async function recordUnpricedSpecialtyRequest(input: SpecialtyRequest): Promise<void> {
   await recordSpecialtyRequestUsage(input);
