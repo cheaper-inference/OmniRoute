@@ -2,39 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b328",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b328-4681558dd819",
-    "candidateSha": "4681558dd819a3c85363456fe0643ba96f9d7bdf",
-    "baseSha": "acb4d45aa42e28f63614e9a1bf912e48d854feae",
-    "treeSha": "a87e4fb245ba1375dfd63fb4e3bb9d5b94f7a5dd",
-    "prs": [
-      {
-        "n": 22886,
-        "head": "b9bb41b570a6c5469911aacba555f1d1974e294e",
-        "title": "fix(providers): check Gonka Broker and JieKou keys on authenticated endpoints",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-15T02:28:27Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-15T02:35:37.239Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "e78369b51c62d2012dd5c6fdb946ad1da474b9c4",
-    "chainPrs": [
-      {
-        "n": 22899,
-        "head": "4c935b408e084904681d82d3f3446aec48024c27",
-        "title": "chore(docs): refresh derived numbers on release/v3.8.56",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-15T02:26:21Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "4681558dd819a3c85363456fe0643ba96f9d7bdf",
+      "ref": "omni-queue/release-v3.8.56/b328-4681558dd819",
+      "status": "green",
+      "startedAt": "2026-12-15T02:35:37.239Z",
+      "signatures": []
+    },
     {
       "baseSha": "acb4d45aa42e28f63614e9a1bf912e48d854feae",
       "ref": "omni-queue/release-v3.8.56/b327-acb4d45aa42e",
@@ -97,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-14T04:56:08.133Z",
       "signatures": []
-    },
-    {
-      "baseSha": "2b6ecd87e96d11f0ad514a4f803ab375a1242fb4",
-      "ref": "omni-queue/release-v3.8.56/b318-2b6ecd87e96d",
-      "status": "green",
-      "startedAt": "2026-12-14T04:44:16.582Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -112,43 +81,13 @@
   "counters": {
     "batchSeq": 328,
     "ciRuns": 205,
-    "landedPrs": 365,
-    "landedBatches": 188,
+    "landedPrs": 366,
+    "landedBatches": 189,
     "redBatches": 21,
     "bisections": 4,
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-11T15:24:06.532Z",
-      "type": "bisect-split",
-      "batchId": "b242",
-      "prs": [
-        22658,
-        22660,
-        22474,
-        22452,
-        22601,
-        22604,
-        22646,
-        22651
-      ],
-      "sha": "183a6494582c12310bca2627363abaebcf04de4f",
-      "detail": "prefix of 2 green, lands first; the culprit is within #22474, #22452",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48812934081"
-    },
-    {
-      "at": "2026-12-11T15:24:23.093Z",
-      "type": "land-blessed",
-      "batchId": "b242",
-      "prs": [
-        22658,
-        22660
-      ],
-      "sha": "183a6494582c12310bca2627363abaebcf04de4f",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48812934081"
-    },
     {
       "at": "2026-12-11T15:24:27.556Z",
       "type": "landed",
@@ -2701,9 +2640,30 @@
       ],
       "sha": "4681558dd819a3c85363456fe0643ba96f9d7bdf",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49450960091"
+    },
+    {
+      "at": "2026-12-15T02:57:29.188Z",
+      "type": "land-blessed",
+      "batchId": "b328",
+      "prs": [
+        22886
+      ],
+      "sha": "4681558dd819a3c85363456fe0643ba96f9d7bdf",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49450960091"
+    },
+    {
+      "at": "2026-12-15T02:57:31.705Z",
+      "type": "landed",
+      "batchId": "b328",
+      "prs": [
+        22886
+      ],
+      "sha": "4681558dd819a3c85363456fe0643ba96f9d7bdf",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49450960091"
     }
   ],
-  "updatedAt": "2026-12-15T02:57:27.130Z",
+  "updatedAt": "2026-12-15T02:57:42.209Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2713,10 +2673,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-15T02:51:29.269Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-15T02:57:27.130Z"
   }
 }
