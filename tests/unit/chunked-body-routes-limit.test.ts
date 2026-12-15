@@ -20,10 +20,10 @@ const { withInjectionGuard } = await import("../../src/middleware/promptInjectio
 
 const MB = 1024 * 1024;
 
-/** A chunked body: a stream with no Content-Length, 4 MB past the route's own limit. */
+/** A chunked body: a stream with no Content-Length, 24 MB past the route's own limit. */
 function chunkedOverLimit(url: string) {
   const limit = getBodySizeLimit(new URL(url).pathname);
-  const total = limit + 4 * MB;
+  const total = limit + 24 * MB;
   const chunk = new Uint8Array(MB).fill(0x20); // 1 MB of spaces
   const state = { pulled: 0, limit };
   const body = new ReadableStream<Uint8Array>({
@@ -43,9 +43,9 @@ function chunkedOverLimit(url: string) {
 }
 
 function assertStoppedNearLimit(state: { pulled: number; limit: number }) {
-  // The stream may be read a little past the limit (chunk size, queued chunks), never to the end.
+  // The stream may be pulled a few chunks past the limit (stream queues, the clone's tee), never to the end.
   assert.ok(
-    state.pulled <= state.limit + 2 * MB,
+    state.pulled <= state.limit + 8 * MB,
     `read ${state.pulled} bytes of a body limited to ${state.limit}`
   );
 }

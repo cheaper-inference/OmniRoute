@@ -272,18 +272,21 @@ test("provider media matching does not unbound adjacent provider routes", () => 
   }
 });
 
-test("image edit body reader does not enforce an OmniRoute media limit", async () => {
+test("image edit body reader reads a body inside the media limit and refuses one above it", async () => {
+  const limit = getBodySizeLimit("/api/v1/images/edits", { maxBodySizeMb: 10 });
   const request = new Request("http://localhost/api/v1/images/edits", {
+    method: "POST",
+    headers: { "content-length": "4" },
+    body: new Uint8Array([1, 2, 3, 4]),
+  });
+  assert.deepEqual(await readRequestBodyWithLimit(request, limit), new Uint8Array([1, 2, 3, 4]));
+
+  const oversized = new Request("http://localhost/api/v1/images/edits", {
     method: "POST",
     headers: { "content-length": String(Number.MAX_SAFE_INTEGER) },
     body: new Uint8Array([1, 2, 3, 4]),
   });
-
-  const body = await readRequestBodyWithLimit(
-    request,
-    getBodySizeLimit("/api/v1/images/edits", { maxBodySizeMb: 10 })
-  );
-  assert.deepEqual(body, new Uint8Array([1, 2, 3, 4]));
+  await assert.rejects(readRequestBodyWithLimit(oversized, limit), /exceeds 50 MB/);
 });
 
 test("a saved limit replaces the LLM route default, up or down", () => {

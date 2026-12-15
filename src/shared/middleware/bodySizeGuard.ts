@@ -177,7 +177,9 @@ export async function readRequestBodyWithLimit(
       if (done) break;
       total += value.byteLength;
       if (total > limit) {
-        await reader.cancel("request body too large");
+        // Do not await: on a cloned request (the prompt guard reads a clone) the cancel promise
+        // settles only when both tee branches are cancelled, so awaiting it would never return.
+        void reader.cancel("request body too large").catch(() => {});
         throw new RequestBodyTooLargeError(limit);
       }
       chunks.push(value);

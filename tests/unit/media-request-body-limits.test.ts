@@ -44,12 +44,12 @@ function chunked(url: string, contentType: string, total: number) {
 }
 
 const overMedia = (path: string, contentType = "application/json") =>
-  chunked(`http://omniroute.example${path}`, contentType, MEDIA_LIMIT + 10 * MB);
+  chunked(`http://omniroute.example${path}`, contentType, MEDIA_LIMIT + 24 * MB);
 
 function assertStopped(state: { pulled: number }, limit: number) {
-  // The stream may be read a little past the limit (chunk size, queued chunks), never to the end.
+  // The stream may be pulled a few chunks past the limit (stream queues, the clone's tee), never to the end.
   assert.ok(
-    state.pulled <= limit + 2 * MB,
+    state.pulled <= limit + 8 * MB,
     `read ${state.pulled} bytes of a body limited to ${limit}`
   );
 }
