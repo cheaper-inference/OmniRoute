@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
   type CSSProperties,
+  type SyntheticEvent,
   type KeyboardEvent,
 } from "react";
 import { useTranslations } from "next-intl";
@@ -340,6 +341,12 @@ function OptionList({ props, state }: PartProps) {
     props.loading ? 0 : state.matches.length,
     state.activeIndex
   );
+  // The options portal to body, outside the dialog's scroll lock: the lock's document-level
+  // wheel/touchmove listeners swallow input aimed at the portaled list. Stop the events at the
+  // list and contain the overflow there, so neither the dialog nor the page scrolls behind it.
+  const keepScrollInList = state.inDialog
+    ? (event: SyntheticEvent) => event.stopPropagation()
+    : undefined;
   const rows = indexes.map((index) => (
     <OptionRow
       key={state.matches[index].value}
@@ -364,8 +371,11 @@ function OptionList({ props, state }: PartProps) {
       role="listbox"
       ref={ref}
       onScroll={onScroll}
+      onWheel={keepScrollInList}
+      onTouchMove={keepScrollInList}
       style={{
         overflowAnchor: "none",
+        overscrollBehaviorY: state.inDialog ? "contain" : undefined,
         contain: "layout paint",
         // Radix publishes available height after initial layout. Bound that first
         // layout too, before an estimated spacer can expand the viewport.

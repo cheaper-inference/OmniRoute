@@ -264,6 +264,47 @@ describe("SearchableSelectField real kit composition", () => {
     expect(close).toHaveBeenCalledTimes(1);
   });
 
+  // The options portal to body, outside the Modal's scroll lock (react-remove-scroll cancels
+  // document-level wheel/touchmove for targets outside the dialog). The list must stop those
+  // events itself, and contain its overflow, or wheel/touch scrolling is unreachable (#22560).
+  it.each([
+    ["wheel", (target: HTMLElement) => fireEvent.wheel(target, { deltaY: 120 })],
+    [
+      "touchmove",
+      (target: HTMLElement) =>
+        fireEvent.touchMove(target, { changedTouches: [{ clientX: 0, clientY: 100 }] }),
+    ],
+  ])("lets the option list scroll by %s inside a real Modal scroll lock", (_, scroll) => {
+    const s = render(
+      <Modal isOpen onClose={() => {}} title="Edit combo">
+        <SearchableSelectField
+          label="Model"
+          value="provider/first"
+          options={options}
+          onValueChange={() => {}}
+        />
+      </Modal>
+    );
+    fireEvent.click(s.getByRole("button", { name: "Model" }));
+
+    const reachedDocument = vi.fn();
+    document.addEventListener("wheel", reachedDocument);
+    document.addEventListener("touchmove", reachedDocument);
+    try {
+      // Control: events still bubble to the scroll lock's document listener elsewhere.
+      scroll(s.getByRole("dialog", { name: "Edit combo" }));
+      expect(reachedDocument).toHaveBeenCalledTimes(1);
+      reachedDocument.mockClear();
+
+      scroll(s.getByRole("listbox"));
+      expect(reachedDocument).not.toHaveBeenCalled();
+      expect(s.getByRole("listbox").style.overscrollBehaviorY).toBe("contain");
+    } finally {
+      document.removeEventListener("wheel", reachedDocument);
+      document.removeEventListener("touchmove", reachedDocument);
+    }
+  });
+
   it("portaled options and clear-search Tab order work inside the real modal focus scope", async () => {
     const user = userEvent.setup();
     const close = vi.fn();
