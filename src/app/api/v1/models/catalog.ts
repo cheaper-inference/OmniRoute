@@ -597,6 +597,15 @@ async function buildUnifiedModelsResponseCore(
         Boolean(k)
       );
       const isHidden = getHiddenModelsForModality(modality);
+      // OpenRouter visibility is managed chat-scoped even for rows whose output
+      // modality is audio/video/image: the management catalog keys every OpenRouter
+      // row as "chat" (`catalogRowModality`), so a hide recorded for an OpenRouter
+      // specialty id only sets `hiddenModalities.chat`. Resolve OpenRouter hidden
+      // lookups under that same scope so the audio/video/... registry loops honor it.
+      if (keysToCheck.includes("openrouter")) {
+        const isHiddenChat = getHiddenModelsForModality("chat");
+        return keysToCheck.some((key) => isHidden(key, modelId) || isHiddenChat(key, modelId));
+      }
       return keysToCheck.some((key) => isHidden(key, modelId));
     };
     // `revealHidden` (management catalog only) keeps hidden model rows; combos still drop hidden targets.
@@ -1807,8 +1816,26 @@ async function buildUnifiedModelsResponseCore(
     // This is the correct key used by the hidden-model lookup — using .split("/").pop()
     // here would discard all but the last segment and miss stored flags for
     // providers whose model IDs carry a sub-path (e.g. OpenRouter scoped models).
-    const getSpecialtyModelRelativeId = (modelId: string, provider: string): string =>
-      modelId.startsWith(`${provider}/`) ? modelId.slice(provider.length + 1) : modelId;
+    // Also strip the provider's short alias: dual-prefix registries (getAllVideoModels)
+    // emit `<providerId>/<id>` and `<alias>/<id>`, and the alias row must resolve to
+    // the same bare `<id>` hidden flags are stored under (e.g. alibaba's "ali/happyhorse-1.1-i2v").
+    const getSpecialtyModelRelativeId = (modelId: string, provider: string): string => {
+      const canonical = resolveCanonicalProviderId(provider);
+      const prefixes = [
+        provider,
+        canonical,
+        providerIdToAlias[provider],
+        providerIdToAlias[canonical],
+        PROVIDER_ID_TO_ALIAS[provider],
+        PROVIDER_ID_TO_ALIAS[canonical],
+      ];
+      for (const prefix of prefixes) {
+        if (prefix && modelId.startsWith(`${prefix}/`)) {
+          return modelId.slice(prefix.length + 1);
+        }
+      }
+      return modelId;
+    };
 
     // Add embedding models (filtered by active providers)
     for (const embModel of getAllEmbeddingModels()) {
