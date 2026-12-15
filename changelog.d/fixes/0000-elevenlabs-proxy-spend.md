@@ -1,0 +1,1 @@
+- **fix(billing):** the native ElevenLabs routes (text-to-speech, speech-to-text, sound generation, music) now write a usage row and draw on the calling key's budget, priced from the `character-cost` header (speech-to-text: audio seconds); set `OMNIROUTE_ELEVENLABS_ACCOUNTING=0` to keep them outside key budgets

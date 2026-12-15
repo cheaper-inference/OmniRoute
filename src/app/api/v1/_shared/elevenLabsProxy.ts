@@ -10,7 +10,14 @@ import { buildErrorBody, sanitizeErrorMessage } from "@omniroute/open-sse/utils/
 import { CORS_HEADERS, handleCorsOptions } from "@/shared/utils/cors";
 import type { ApiKeyPolicyResult } from "@/shared/utils/apiKeyPolicy";
 import { enforceApiKeyPolicyWithScope } from "./keyScopedRoute";
-import { recordUnpricedSpecialtyRequest } from "@/lib/usage/specialtyRequestAccounting";
+import {
+  priceMediaRequest,
+  recordMediaRequest,
+  safelyRecordMedia,
+  type MediaBillingUnit,
+} from "@/lib/usage/mediaRequestAccounting";
+import { generateRequestId } from "@/shared/utils/requestId";
+import { recordSpecialtyCallLog } from "@/lib/usage/specialtyRequestAccounting";
 import type { ConnectionMediaKind } from "@/shared/constants/serviceKinds";
 import {
   isKeyScopeBlockedCredentials,
@@ -72,6 +79,86 @@ async function resolveProxyScope(request: Request, options: ElevenLabsProxyOptio
   return { ...scope, apiKeyInfo: scope.policy.apiKeyInfo };
 }
 
+/** Seconds of audio in a speech-to-text reply: the reported length, else the last word end. */
+function transcriptSeconds(text: string): number | null {
+  try {
+    const reply = JSON.parse(text) as {
+      audio_duration_secs?: unknown;
+      words?: { end?: unknown }[];
+    };
+    if (typeof reply.audio_duration_secs === "number") return reply.audio_duration_secs;
+    const ends = (reply.words ?? [])
+      .map((word) => word.end)
+      .filter((end) => typeof end === "number");
+    return ends.length ? Math.max(...(ends as number[])) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Usage and spend of one successful paid call, so a key's budget fills from these routes (on by
+ * default; OMNIROUTE_ELEVENLABS_ACCOUNTING=0 opts out). Text, sound and music are priced from the
+ * `character-cost` header, speech-to-text from the audio seconds in its JSON reply (that body is
+ * small, so it is read and handed on). A call with nothing measurable is recorded unpriced and the
+ * key's budget fails closed for the period. Returns the body to send on to the client.
+ */
+async function accountElevenLabsCall(
+  upstream: Response,
+  call: {
+    pathname: string;
+    method?: string;
+    model?: string;
+    apiKeyId?: string | null;
+    apiKeyName?: string | null;
+    connectionId?: string | null;
+  },
+  startTime: number
+): Promise<BodyInit | null> {
+  // shortcut: /music/plan is treated as free (it reports no character-cost); confirm with the
+  // ElevenLabs price list, and drop this test if composition plans turn out to be billed.
+  if (
+    process.env.OMNIROUTE_ELEVENLABS_ACCOUNTING === "0" ||
+    call.method !== "POST" ||
+    call.pathname === "/music/plan"
+  ) {
+    return upstream.body;
+  }
+  const route = call.pathname.split("/")[1] ?? "elevenlabs";
+  const model = call.model ?? route;
+  let unit: MediaBillingUnit = "character";
+  let quantity: number | null = Number(upstream.headers.get("character-cost") ?? Number.NaN);
+  let body: BodyInit | null = upstream.body;
+  if (route === "speech-to-text") {
+    const text = await upstream.text();
+    body = text;
+    unit = "second";
+    quantity = transcriptSeconds(text);
+  }
+  await safelyRecordMedia(async () => {
+    const bill = await priceMediaRequest({
+      provider: "elevenlabs",
+      model,
+      unit,
+      quantity: Number.isFinite(quantity) ? quantity : null,
+    });
+    const identity = {
+      provider: "elevenlabs",
+      model,
+      endpoint: `/v1${call.pathname}`,
+      apiKeyId: call.apiKeyId,
+      apiKeyName: call.apiKeyName,
+      connectionId: call.connectionId,
+      startTime,
+      requestId: generateRequestId(),
+    };
+    await recordMediaRequest(identity, bill);
+    // Keep the per-key call-log row the unpriced path wrote (8781bf3fe2).
+    await recordSpecialtyCallLog(identity);
+  });
+  return body;
+}
+
 export async function proxyElevenLabsRequest(
   request: Request,
   pathname: string,
@@ -119,21 +206,23 @@ export async function proxyElevenLabsRequest(
 
   try {
     const upstream = await fetch(upstreamUrl, { ...init, headers, signal: request.signal });
+    let body: BodyInit | null = upstream.body;
     if (upstream.ok) {
       await clearRecoveredProviderState(credentials as Record<string, unknown>);
-      if (init.method === "POST") {
-        await recordUnpricedSpecialtyRequest({
-          endpoint: `/v1${pathname}`,
-          provider: "elevenlabs",
-          model: options.model ?? pathname,
+      body = await accountElevenLabsCall(
+        upstream,
+        {
+          pathname,
+          method: init.method,
+          model: options.model,
           apiKeyId: apiKeyInfo?.id,
           apiKeyName: apiKeyInfo?.name,
           connectionId: credentials.connectionId,
-          startTime,
-        });
-      }
+        },
+        startTime
+      );
     }
-    return new Response(upstream.body, {
+    return new Response(body, {
       status: upstream.status,
       statusText: upstream.statusText,
       headers: proxyResponseHeaders(upstream),
