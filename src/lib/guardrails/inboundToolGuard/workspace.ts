@@ -22,7 +22,8 @@ export const workspaceRootHeader = "x-omniroute-workspace-root";
 const MAX_HINT_CHARS = 256 * 1024;
 
 const cwdTag = /<cwd>\s*([^<]+?)\s*<\/cwd>/gi;
-const cwdLine = /(?:^|\n)[ \t]*(?:cwd|working directory)[ \t]*[:=][ \t]*("[^"\n]+"|'[^'\n]+'|[^\n]+)/gi;
+const cwdLine =
+  /(?:^|\n)[ \t]*(?:cwd|working directory)[ \t]*[:=][ \t]*("[^"\n]+"|'[^'\n]+'|[^\n]+)/gi;
 
 function readHeader(
   headers: Headers | Record<string, string | string[] | undefined> | null | undefined,
@@ -77,6 +78,19 @@ function collectContent(value: unknown, into: Set<string>, budget: { left: numbe
   }
 }
 
+function collectItemHints(items: unknown[], found: Set<string>, budget: { left: number }): void {
+  for (const item of items.slice(0, 6)) {
+    if (budget.left <= 0) return;
+    if (!item || typeof item !== "object") continue;
+    const role = (item as { role?: unknown }).role;
+    // Only the caller's own declarations set the scope. Model output and tool results are
+    // untrusted history, so a forged tool result must not become the workspace root.
+    if (role !== undefined && role !== "user" && role !== "system" && role !== "developer")
+      continue;
+    collectContent((item as { content?: unknown }).content, found, budget);
+  }
+}
+
 /**
  * The original request's own declarations: instructions, system/developer text and the first user
  * environment hint. Assistant history is never scanned, and no model-generated hint is chosen over
@@ -97,15 +111,7 @@ export function extractWorkspaceRootFromPayload(payload: unknown): string | null
     : Array.isArray(body.messages)
       ? body.messages
       : [];
-  for (const item of items.slice(0, 6)) {
-    if (budget.left <= 0) return null;
-    if (!item || typeof item !== "object") continue;
-    const role = (item as { role?: unknown }).role;
-    // Only the caller's own declarations set the scope. Model output and tool results are
-    // untrusted history, so a forged tool result must not become the workspace root.
-    if (role !== undefined && role !== "user" && role !== "system" && role !== "developer") continue;
-    collectContent((item as { content?: unknown }).content, found, budget);
-  }
+  collectItemHints(items, found, budget);
   if (budget.left <= 0) return null;
   const roots = new Set<string>();
   for (const hint of found) if (isAbsolutePathLike(hint)) roots.add(normalizeLexicalPath(hint));

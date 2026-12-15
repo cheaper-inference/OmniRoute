@@ -18,12 +18,7 @@ export function segmentsOf(value: string): string[] {
   return normalizeLexicalPath(value).split("/").filter(Boolean);
 }
 
-/**
- * Lexical normalization for comparison: unified separators, collapsed segments, and Windows
- * trailing dots/spaces dropped per component (8.3 and Win32 both ignore them). An enclosing `..`
- * that would leave a relative path is kept as a segment so callers still see the traversal.
- */
-export function normalizeLexicalPath(value: string): string {
+function splitPathPrefix(value: string): { prefix: string; rest: string } {
   const unified = value.replace(/\\/g, "/");
   const drive = /^([A-Za-z]:)(?:\/|$)/.exec(unified);
   const unc = !drive && unified.startsWith("//");
@@ -36,6 +31,16 @@ export function normalizeLexicalPath(value: string): string {
       : absolute
         ? unified.slice(1)
         : unified;
+  return { prefix, rest };
+}
+
+/**
+ * Lexical normalization for comparison: unified separators, collapsed segments, and Windows
+ * trailing dots/spaces dropped per component (8.3 and Win32 both ignore them). An enclosing `..`
+ * that would leave a relative path is kept as a segment so callers still see the traversal.
+ */
+export function normalizeLexicalPath(value: string): string {
+  const { prefix, rest } = splitPathPrefix(value);
   const out: string[] = [];
   for (const raw of rest.split("/")) {
     // Win32 trims trailing spaces before deciding what a component is, then strips trailing dots
@@ -43,8 +48,7 @@ export function normalizeLexicalPath(value: string): string {
     const trimmedSpace = raw.replace(/ +$/, "");
     const dotsOnly = trimmedSpace.replace(/ /g, "");
     // `.. `, `. .` and `..` all resolve to the same segment; anything else just loses name dots.
-    const segment =
-      /^\.{1,2}$/.test(dotsOnly) ? dotsOnly : trimmedSpace.replace(/\.+$/, "");
+    const segment = /^\.{1,2}$/.test(dotsOnly) ? dotsOnly : trimmedSpace.replace(/\.+$/, "");
     if (!segment || segment === ".") continue;
     if (segment === "..") {
       if (out.length > 0 && out[out.length - 1] !== "..") out.pop();

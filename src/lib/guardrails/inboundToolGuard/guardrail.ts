@@ -1,9 +1,5 @@
 import { BaseGuardrail, type GuardrailContext, type GuardrailToolCall } from "../base";
-import {
-  currentInboundScope,
-  inboundGuardName,
-  nativeInboundMode,
-} from "./mode";
+import { currentInboundScope, inboundGuardName, nativeInboundMode } from "./mode";
 import {
   collectPatchTargets,
   collectToolTargets,
@@ -17,8 +13,20 @@ const commandKeys = new Set(["command", "commands", "cmd", "script", "scripttext
 
 /** Programs whose next argument is still the command, so a verb after them is in command position. */
 const shellWrappers = new Set([
-  "sudo", "su", "env", "nohup", "timeout", "command", "xargs", "busybox", "exec", "bash", "sh",
-  "stdbuf", "nice", "ionice",
+  "sudo",
+  "su",
+  "env",
+  "nohup",
+  "timeout",
+  "command",
+  "xargs",
+  "busybox",
+  "exec",
+  "bash",
+  "sh",
+  "stdbuf",
+  "nice",
+  "ionice",
 ]);
 
 const networkVerb = /(?:^|[\\/])(?:curl|wget|nc|ncat|netcat|fetch)$/;
@@ -48,6 +56,21 @@ function addAll(into: Set<RuleId>, rules: readonly RuleId[]): void {
   for (const rule of rules) into.add(rule);
 }
 
+function inspectCommandArgument(value: unknown, into: Set<RuleId>): void {
+  // An argv array keeps its element boundaries; the joined view uses plain spaces, so it cannot
+  // invent a shell operator the array never contained.
+  if (typeof value === "string") addAll(into, evaluateCommandText(value));
+  else if (Array.isArray(value)) {
+    const elements = value.filter((element): element is string => typeof element === "string");
+    for (const element of elements) addAll(into, evaluateCommandText(element));
+    // A shell join only describes a real command line when the network verb sits in command
+    // position; otherwise it would read an argument named `nc` as an invocation of it.
+    if (elements.length > 1 && hasCommandSlotInstance(elements)) {
+      addAll(into, evaluateCommandText(elements.join(" ")));
+    }
+  }
+}
+
 function inspectCommands(input: unknown, into: Set<RuleId>): void {
   if (Array.isArray(input)) {
     for (const element of input) inspectCommands(element, into);
@@ -56,22 +79,30 @@ function inspectCommands(input: unknown, into: Set<RuleId>): void {
   if (!isPlainObject(input)) return;
   for (const [key, value] of Object.entries(input)) {
     if (commandKeys.has(key.toLowerCase())) {
-      // An argv array keeps its element boundaries; the joined view uses plain spaces, so it cannot
-      // invent a shell operator the array never contained.
-      if (typeof value === "string") addAll(into, evaluateCommandText(value));
-      else if (Array.isArray(value)) {
-        const elements = value.filter((element): element is string => typeof element === "string");
-        for (const element of elements) addAll(into, evaluateCommandText(element));
-        // A shell join only describes a real command line when the network verb sits in command
-        // position; otherwise it would read an argument named `nc` as an invocation of it.
-        if (elements.length > 1 && hasCommandSlotInstance(elements)) {
-          addAll(into, evaluateCommandText(elements.join(" ")));
-        }
-      }
+      inspectCommandArgument(value, into);
       continue;
     }
     inspectCommands(value, into);
   }
+}
+
+function inspectPatchText(text: string, into: Set<RuleId>, root: string | null): void {
+  const patch = collectPatchTargets(text);
+  if (patch.malformed || patch.unsupported) {
+    into.add(patch.malformed ? "MALFORMED_TOOL_PAYLOAD" : "UNSUPPORTED_TOOL_CARRIER");
+    return;
+  }
+  for (const target of patch.targets) addAll(into, evaluatePathTarget(target, root));
+}
+
+function inspectPatchOperation(
+  value: Record<string, unknown>,
+  into: Set<RuleId>,
+  root: string | null
+): void {
+  const { diff, path } = value;
+  if (typeof path === "string") addAll(into, evaluatePathTarget(path, root));
+  if (typeof diff === "string") inspectPatchText(diff, into, root);
 }
 
 function inspectPatches(input: unknown, into: Set<RuleId>, root: string | null): void {
@@ -82,26 +113,11 @@ function inspectPatches(input: unknown, into: Set<RuleId>, root: string | null):
   if (!isPlainObject(input)) return;
   for (const [key, value] of Object.entries(input)) {
     if (typeof value === "string" && /^(patch|diff)$/i.test(key)) {
-      const patch = collectPatchTargets(value);
-      if (patch.malformed || patch.unsupported) {
-        into.add(patch.malformed ? "MALFORMED_TOOL_PAYLOAD" : "UNSUPPORTED_TOOL_CARRIER");
-        continue;
-      }
-      for (const target of patch.targets) addAll(into, evaluatePathTarget(target, root));
+      inspectPatchText(value, into, root);
       continue;
     }
     if (key === "operation" && isPlainObject(value)) {
-      const diff = (value as { diff?: unknown }).diff;
-      const path = (value as { path?: unknown }).path;
-      if (typeof path === "string") addAll(into, evaluatePathTarget(path, root));
-      if (typeof diff === "string") {
-        const patch = collectPatchTargets(diff);
-        if (patch.malformed || patch.unsupported) {
-          into.add(patch.malformed ? "MALFORMED_TOOL_PAYLOAD" : "UNSUPPORTED_TOOL_CARRIER");
-        } else {
-          for (const target of patch.targets) addAll(into, evaluatePathTarget(target, root));
-        }
-      }
+      inspectPatchOperation(value, into, root);
       continue;
     }
     inspectPatches(value, into, root);

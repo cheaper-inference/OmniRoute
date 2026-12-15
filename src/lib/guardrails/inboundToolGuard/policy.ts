@@ -64,7 +64,8 @@ function isSensitive(target: string): boolean {
   for (let index = 0; index < segments.length - 1; index++) {
     const head = segments[index];
     const next = segments[index + 1];
-    if (sensitiveNestedDirs.some(([first, second]) => head === first && next === second)) return true;
+    if (sensitiveNestedDirs.some(([first, second]) => head === first && next === second))
+      return true;
   }
   const name = basenameOf(target).toLowerCase();
   if (databaseSidecar.test(name)) return true;
@@ -95,19 +96,7 @@ function decodeForInspection(raw: string): { value: string; malformed: boolean }
 
 const unresolvedTraversalEncoding = /%(?:2e|2f|5c)/i;
 
-export function evaluatePathTarget(target: string, root: string | null): readonly RuleId[] {
-  if (typeof target !== "string" || target.length === 0) return [];
-  if (target.includes("\0")) return ["PATH_TRAVERSAL"];
-
-  const decoded = decodeForInspection(target);
-  if (decoded.malformed) return ["PATH_TRAVERSAL"];
-  const value = decoded.value;
-  if (value.includes("\0")) return ["PATH_TRAVERSAL"];
-  if (unresolvedTraversalEncoding.test(value)) return ["PATH_TRAVERSAL"];
-
-  const rules = new Set<RuleId>();
-  if (isSensitive(value)) rules.add("SENSITIVE_FILE_ACCESS");
-
+function addWorkspacePathRules(value: string, root: string | null, rules: Set<RuleId>): void {
   const rawSegments = value.replace(/\\/g, "/").split("/");
   // A component that resolves to a parent after Win32 trims its trailing spaces still is one.
   const hasParent = rawSegments.some((part) => part.replace(/ /g, "") === "..");
@@ -125,6 +114,22 @@ export function evaluatePathTarget(target: string, root: string | null): readonl
     if (!root) rules.add("PATH_TRAVERSAL");
     else if (!isWithinRoot(`${root}/${value}`, root)) rules.add("PATH_TRAVERSAL");
   }
+}
+
+export function evaluatePathTarget(target: string, root: string | null): readonly RuleId[] {
+  if (typeof target !== "string" || target.length === 0) return [];
+  if (target.includes("\0")) return ["PATH_TRAVERSAL"];
+
+  const decoded = decodeForInspection(target);
+  if (decoded.malformed) return ["PATH_TRAVERSAL"];
+  const value = decoded.value;
+  if (value.includes("\0")) return ["PATH_TRAVERSAL"];
+  if (unresolvedTraversalEncoding.test(value)) return ["PATH_TRAVERSAL"];
+
+  const rules = new Set<RuleId>();
+  if (isSensitive(value)) rules.add("SENSITIVE_FILE_ACCESS");
+
+  addWorkspacePathRules(value, root, rules);
 
   return [...rules];
 }
@@ -169,21 +174,7 @@ export function collectToolTargets(input: unknown): { targets: string[]; exceede
   const targets: string[] = [];
   let visited = 0;
   let exceeded = false;
-  const walk = (value: unknown, depth: number): void => {
-    if (exceeded) return;
-    if (depth > MAX_JSON_DEPTH) {
-      exceeded = true;
-      return;
-    }
-    if (!value || typeof value !== "object") return;
-    if (++visited > MAX_VISITED_NODES) {
-      exceeded = true;
-      return;
-    }
-    if (Array.isArray(value)) {
-      for (const item of value) walk(item, depth + 1);
-      return;
-    }
+  const walkProperties = (value: object, depth: number): void => {
     for (const [key, item] of Object.entries(value)) {
       const name = key.toLowerCase();
       if (typeof item === "string" && pathKeys.has(name)) {
@@ -199,6 +190,23 @@ export function collectToolTargets(input: unknown): { targets: string[]; exceede
       }
       walk(item, depth + 1);
     }
+  };
+  const walk = (value: unknown, depth: number): void => {
+    if (exceeded) return;
+    if (depth > MAX_JSON_DEPTH) {
+      exceeded = true;
+      return;
+    }
+    if (!value || typeof value !== "object") return;
+    if (++visited > MAX_VISITED_NODES) {
+      exceeded = true;
+      return;
+    }
+    if (Array.isArray(value)) {
+      for (const item of value) walk(item, depth + 1);
+      return;
+    }
+    walkProperties(value, depth);
   };
   walk(input, 0);
   return exceeded ? { targets: [], exceeded: true } : { targets, exceeded: false };
@@ -275,6 +283,27 @@ export function evaluateCommandText(command: string): readonly RuleId[] {
   return matchedCommandRules(expanded).length > 0 ? ["SHELL_OBFUSCATED_EXEC"] : [];
 }
 
+type PatchTargets = { targets: string[]; unsupported: boolean; malformed: boolean };
+
+function collectCodexPatchTargets(patch: string): PatchTargets {
+  if (!/^\*\*\* End Patch[ \t]*$/m.test(patch)) {
+    return { targets: [], unsupported: false, malformed: true };
+  }
+  const targets: string[] = [];
+  for (const line of patch.split("\n")) {
+    const declared = /^\*\*\* (?:Add|Update|Delete) File:[ \t]*(.+)$/.exec(line);
+    if (declared) {
+      targets.push(declared[1].trim());
+      continue;
+    }
+    const moved = /^\*\*\* Move to:[ \t]*(.+)$/.exec(line);
+    if (moved) targets.push(moved[1].trim());
+  }
+  return targets.length === 0
+    ? { targets: [], unsupported: false, malformed: true }
+    : { targets, unsupported: false, malformed: false };
+}
+
 /**
  * Filesystem targets of a recognized patch grammar: every `Add`/`Update`/`Delete` header and every
  * `Move to` destination in Codex's patch format, or both sides of a unified-diff header pair.
@@ -290,22 +319,7 @@ export function collectPatchTargets(patch: string): {
     return { targets: [], unsupported: true, malformed: false };
   }
   if (/^\*\*\* Begin Patch[ \t]*$/m.test(patch)) {
-    if (!/^\*\*\* End Patch[ \t]*$/m.test(patch)) {
-      return { targets: [], unsupported: false, malformed: true };
-    }
-    const targets: string[] = [];
-    for (const line of patch.split("\n")) {
-      const declared = /^\*\*\* (?:Add|Update|Delete) File:[ \t]*(.+)$/.exec(line);
-      if (declared) {
-        targets.push(declared[1].trim());
-        continue;
-      }
-      const moved = /^\*\*\* Move to:[ \t]*(.+)$/.exec(line);
-      if (moved) targets.push(moved[1].trim());
-    }
-    return targets.length === 0
-      ? { targets: [], unsupported: false, malformed: true }
-      : { targets, unsupported: false, malformed: false };
+    return collectCodexPatchTargets(patch);
   }
   const targets: string[] = [];
   for (const line of patch.split("\n")) {
