@@ -8,6 +8,7 @@ const {
   isCloudflareChallengeInterstitial,
   isAnthropicOAuthProvider,
   isAnthropicRequestNotAllowed,
+  isOfficialClientsOnlyRefusal,
   PROVIDER_ERROR_TYPES,
 } = await import("../../open-sse/services/errorClassifier.ts");
 
@@ -620,4 +621,115 @@ test("#17043: Claude native weekly 429 is quota exhaustion, not an RPM throttle"
     classifyProviderError(429, { error: { message: "Too many requests per minute" } }, "claude"),
     PROVIDER_ERROR_TYPES.RATE_LIMITED
   );
+});
+
+// ── Relay providers that only serve official coding clients refuse everything else ──
+// (#22785) Some relay providers accept ONLY the official coding CLIs (Codex, Claude
+// Code, OpenCode, Cursor, ...) and reject every other client with a 403 naming the
+// restriction — usually in Chinese, sometimes with a machine code. The refusal is
+// about the CLIENT identity, not the credential: the account is healthy, every
+// sibling connection gets the same verdict, and swapping accounts cannot help.
+// Unclassified (null) leaves the retry loop re-selecting the same target forever.
+// Verbatim bodies captured from a live relay (issue #22785).
+
+const RELAY_CLIENT_NOT_ALLOWED_BODY = JSON.stringify({
+  error: {
+    code: "client_not_allowed",
+    message:
+      "本站仅支持最新版官方编程客户端使用（Codex、Claude Code、OpenCode 1.x/2.x、ZCode、DeepSeek Harness、Cursor、pi/omp、Kilo、Cline、Roo、Trae、GitHub Copilot、Grok CLI）。破坏缓存的客户端（Hermes、WorkBuddy、Minis、Qoder、伪装旧版）及脚本直连暂不支持",
+  },
+});
+
+const RELAY_INTERACTIVE_CLIENTS_ONLY_BODY = JSON.stringify({
+  error: {
+    message:
+      "本站 OpenAI 模型仅支持最新交互式官方编程客户端使用（Codex Desktop/TUI/VSCode、Codex CLI >=0.150、OpenCode 1.x/2.x、DeepSeek Harness、ZCode、pi/omp、Cursor、Kilo/Cline/Roo、Trae、GitHub Copilot、Grok CLI）。不支持 Claude Code 跨协议调用、旧版 Codex CLI (<0.150)、无头批处理（codex exec / Batch / SDK）及破坏缓存的客户端",
+  },
+});
+
+test("#22785: relay 'official clients only' 403 (client_not_allowed) => PROJECT_ROUTE_ERROR, never null/FORBIDDEN", () => {
+  const result = classifyProviderError(403, RELAY_CLIENT_NOT_ALLOWED_BODY, "openai-compatible");
+  assert.equal(
+    result,
+    PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR,
+    "an official-clients-only refusal must be recorded as a routing refusal, not dropped as unclassified"
+  );
+  assert.notEqual(result, PROVIDER_ERROR_TYPES.FORBIDDEN, "must not ban the connection");
+});
+
+test("#22785: relay 'official clients only' 403 (interactive-clients wording, no code) => PROJECT_ROUTE_ERROR", () => {
+  const result = classifyProviderError(
+    403,
+    RELAY_INTERACTIVE_CLIENTS_ONLY_BODY,
+    "openai-compatible"
+  );
+  assert.equal(result, PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR);
+});
+
+test("#22785: English 'official clients only' 403 wording => PROJECT_ROUTE_ERROR", () => {
+  const body = JSON.stringify({
+    error: {
+      message:
+        "This relay only supports the latest official coding clients (Codex, Claude Code, OpenCode). Script access is not supported.",
+    },
+  });
+  assert.equal(
+    classifyProviderError(403, body, "openai-compatible"),
+    PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR
+  );
+  assert.equal(
+    classifyProviderError(403, "official clients only", "some-relay"),
+    PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR
+  );
+});
+
+test("#22785: refusal on a terminal/ban-shaped body does not lose the stronger classification", () => {
+  // A relay that carries a REAL ban phrase alongside the client-restriction wording
+  // must still be classified by the ban detector, which runs first.
+  const body = JSON.stringify({
+    error: {
+      code: "client_not_allowed",
+      message: "account_deactivated: this account has been disabled",
+    },
+  });
+  assert.equal(
+    classifyProviderError(403, body, "openai-compatible"),
+    PROVIDER_ERROR_TYPES.ACCOUNT_DEACTIVATED
+  );
+});
+
+test("isOfficialClientsOnlyRefusal: signals and false-positive guards", () => {
+  assert.equal(isOfficialClientsOnlyRefusal(RELAY_CLIENT_NOT_ALLOWED_BODY), true, "code + Chinese");
+  assert.equal(
+    isOfficialClientsOnlyRefusal(RELAY_INTERACTIVE_CLIENTS_ONLY_BODY),
+    true,
+    "Chinese wording only"
+  );
+  assert.equal(isOfficialClientsOnlyRefusal("official clients only"), true, "English wording");
+  assert.equal(
+    isOfficialClientsOnlyRefusal("official coding clients"),
+    true,
+    "English wording with a qualifier"
+  );
+  assert.equal(isOfficialClientsOnlyRefusal("client_not_allowed"), true, "machine code");
+  assert.equal(isOfficialClientsOnlyRefusal(""), false, "empty body");
+  assert.equal(isOfficialClientsOnlyRefusal("you do not have permission"), false, "plain 403");
+  assert.equal(isOfficialClientsOnlyRefusal("请求次数过多"), false, "unrelated Chinese body");
+  assert.equal(
+    isOfficialClientsOnlyRefusal(
+      "official documentation for this endpoint is available to all registered client applications"
+    ),
+    false,
+    "official and clients far apart (prose) are NOT a match"
+  );
+});
+
+test("#22785: a plain apikey auth 403 stays unclassified (recoverable-403 behavior unchanged)", () => {
+  // Regression guard for the neighbouring short-circuit: without a client-restriction
+  // signal, an apikey provider's 403 must keep returning null.
+  assert.equal(
+    classifyProviderError(403, { error: { message: "you do not have permission" } }, "openai"),
+    null
+  );
+  assert.equal(classifyProviderError(403, "forbidden", "openai-compatible"), null);
 });

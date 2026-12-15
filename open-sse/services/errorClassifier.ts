@@ -268,6 +268,32 @@ function isFreeTierClientRefusal(bodyStr: string): boolean {
   return FREE_TIER_REFUSAL_SIGNALS.some((signal) => lower.includes(signal));
 }
 
+// Relay providers that accept ONLY the official coding clients (Codex, Claude Code,
+// OpenCode, Cursor, ...) refuse every other client with a 403 naming the restriction,
+// often in Chinese and sometimes with a machine code (#22785). Distinct from an auth
+// 403: the account behind the key is healthy, every sibling connection gets the same
+// verdict, and the refusal repeats on every request until the client is switched.
+// Matched verbatim-shape signals, never loose words like "client" alone — a provider
+// body may legitimately discuss clients in prose. The English wording needs a bounded
+// regex because relays interleave a qualifier ("official coding clients"); the
+// bounded {0,24} gap keeps it ReDoS-safe and keeps "official" and "client" that are
+// far apart (prose) from matching.
+const OFFICIAL_CLIENTS_ONLY_SIGNALS = [
+  "client_not_allowed", // relay machine code
+  "官方客户端", // Chinese: "official clients"
+  "官方编程客户端", // Chinese: "official programming clients" (observed verbatim)
+] as const;
+
+const OFFICIAL_CLIENTS_ONLY_ENGLISH_REGEX = /\bofficial\b[^\n]{0,24}\bclients?\b/i;
+
+export function isOfficialClientsOnlyRefusal(errorText: string): boolean {
+  const lower = String(errorText || "").toLowerCase();
+  return (
+    OFFICIAL_CLIENTS_ONLY_SIGNALS.some((signal) => lower.includes(signal.toLowerCase())) ||
+    OFFICIAL_CLIENTS_ONLY_ENGLISH_REGEX.test(lower)
+  );
+}
+
 function isGeoBlockEligibleProvider(provider?: string | null): boolean {
   const p = (provider || "").toLowerCase();
   if (
@@ -684,6 +710,19 @@ export function classifyProviderError(
     // project-config 403 is handled above. Must precede the apikey short-circuit
     // below, which would otherwise drop this refusal as unclassified.
     if (isOpencodeFreeTierProvider(provider) && isFreeTierClientRefusal(bodyStr)) {
+      return PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR;
+    }
+
+    // Relay "official clients only" 403 (#22785): the refusal names the CLIENT
+    // identity (machine code client_not_allowed / official-client wording), not
+    // the credential. The account is healthy, every sibling connection gets the
+    // same verdict, and swapping accounts cannot help. Like the free-tier refusal
+    // above, PROJECT_ROUTE_ERROR records the refusal (lastErrorType/lastError)
+    // and explicitly does not ban. Must precede the apikey short-circuit below,
+    // which would otherwise drop this refusal as unclassified (null) and leave
+    // the retry loop re-selecting the same target until the upstream
+    // rate-limits it.
+    if (isOfficialClientsOnlyRefusal(bodyStr)) {
       return PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR;
     }
 
