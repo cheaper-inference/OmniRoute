@@ -1,1 +1,0 @@
-- **fix(mitm):** the standalone MITM proxy no longer exits when one client drops the connection mid-body or sends a Host that cannot be resolved; the client gets 502 and the proxy keeps serving
