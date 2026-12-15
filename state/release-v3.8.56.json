@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 334,
-    "ciRuns": 211,
+    "batchSeq": 335,
+    "ciRuns": 212,
     "landedPrs": 371,
     "landedBatches": 194,
     "redBatches": 21,
@@ -108,17 +108,6 @@
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-11T18:23:03.483Z",
-      "type": "landed",
-      "batchId": "b261",
-      "prs": [
-        22675,
-        22676
-      ],
-      "sha": "d84501477732413746a76c1af7f79a868723e9fd",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48846540097"
-    },
     {
       "at": "2026-12-11T19:01:09.883Z",
       "type": "queue-stalled",
@@ -2647,9 +2636,29 @@
       "kind": "root",
       "window": 8,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49677934420"
+    },
+    {
+      "at": "2026-12-15T23:58:40.223Z",
+      "type": "batch-started",
+      "batchId": "b335",
+      "prs": [
+        22822,
+        22876,
+        22981
+      ],
+      "sha": "470d49b1c53dc8670a655522e9acef2e5e69854c",
+      "detail": "3 PR(s) on 4667ea6a1b31; window 8; stacked on b334, compared with 0fb41d211ded",
+      "labeledAt": {
+        "22822": "2026-12-15T23:53:04Z",
+        "22876": "2026-12-15T23:54:12Z",
+        "22981": "2026-12-15T23:54:56Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49678818331"
     }
   ],
-  "updatedAt": "2026-12-15T23:53:04.329Z",
+  "updatedAt": "2026-12-15T23:58:41.760Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2659,5 +2668,50 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  }
+  },
+  "lastFullReadAt": "2026-12-15T23:58:10.849Z",
+  "stack": [
+    {
+      "batchId": "b335",
+      "candidateRef": "omni-queue/release-v3.8.56/b335-470d49b1c53d",
+      "candidateSha": "470d49b1c53dc8670a655522e9acef2e5e69854c",
+      "baseSha": "4667ea6a1b31d4b829abc81af415983b4abd0098",
+      "compareSha": "0fb41d211dedc22ffb30fcd8a6b704435fcddcb7",
+      "treeSha": "0aa4e09cb46ef3dcdc079ad400096d070daeffb6",
+      "prs": [
+        {
+          "n": 22822,
+          "head": "3556c380f8505ea2742bdc485682f996942e4f05",
+          "title": "docs(privacy): describe the Radar star unlock in the built-in policy",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-15T23:53:04Z"
+        },
+        {
+          "n": 22876,
+          "head": "33213077f757e9fa6d7368cd943bf9cdce6ca91f",
+          "title": "feat(providers): run HyperAgent's OpenAI models on their own runtime (#22417)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-15T23:54:12Z"
+        },
+        {
+          "n": 22981,
+          "head": "43ae28e663715189cdde5ad5c55947d4667ad024",
+          "title": "docs(digitalocean): cover the storage key, snapshot restores and wizard reruns in the operations guide",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-15T23:54:56Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22038,
+          "head": "e1acad3083af0c7939136f682d609ead38ac386a",
+          "title": "docs: say what the Radar star unlocks (K-T, merge at the cutover)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-15T23:52:02Z"
+        }
+      ],
+      "startedAt": "2026-12-15T23:58:36.443Z",
+      "status": "testing"
+    }
+  ]
 }
