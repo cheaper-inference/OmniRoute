@@ -51,6 +51,7 @@ export interface SystemOneProxyOptions {
   credentials: SystemOneCredentials | null;
   /** Client-requested model id (for logs when upstream reports none). */
   requestedModel?: string | null;
+  signal?: AbortSignal;
   fetchImpl?: typeof fetch;
   recordUsage?: (usage: {
     provider: string;
@@ -301,10 +302,47 @@ function postDecision(
 
   // Never forward the decision body or key to a redirect target.
   init.redirect = "error";
+  if (target.backend === "openrouter-eu") init.signal = options.signal;
   if (fetchImpl) return fetchImpl(request.url, init);
   return dispatchGuarded(target.provider, request.url, init, {
     providerSpecificData: { baseUrl: target.upstreamUrl },
   });
+}
+
+function decisionRecord(value: unknown): Record<string, unknown> | null {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function isValidRegionalAnswer(question: unknown, value: unknown): boolean {
+  const expected = decisionRecord(question)?.type;
+  const answer = decisionRecord(value);
+  if (!answer || answer.type !== expected) return false;
+  switch (answer.type) {
+    case "choice":
+      return typeof answer.choice === "string" && answer.choice.length > 0;
+    case "noul":
+      return isFiniteNumber(answer.noul) && answer.noul >= 0 && answer.noul <= 1;
+    case "score":
+      return isFiniteNumber(answer.score);
+    default:
+      return false;
+  }
+}
+
+function hasUsableRegionalAnswers(questions: unknown, parsed: SystemOneUpstreamResponse | null) {
+  const requested = Object.entries(decisionRecord(questions) ?? {});
+  const answers = decisionRecord(parsed?.answers);
+  if (!answers || parsed?.error || requested.length === 0) return false;
+  return requested.every(
+    ([name, question]) =>
+      Object.hasOwn(answers, name) && isValidRegionalAnswer(question, answers[name])
+  );
 }
 
 /**
@@ -316,13 +354,25 @@ function normalizeBackendBody(
   target: SystemOneTarget,
   status: number,
   parsed: SystemOneUpstreamResponse | null,
-  credentials: SystemOneCredentials | null
+  options: SystemOneProxyOptions
 ): { status: number; parsed: SystemOneUpstreamResponse | null } {
+  if (
+    target.backend === "openrouter-eu" &&
+    status >= 200 &&
+    status < 300 &&
+    !hasUsableRegionalAnswers(options.body.questions, parsed)
+  ) {
+    return {
+      status: 502,
+      parsed: { message: "Regional provider returned no valid decision result" },
+    };
+  }
   if (target.backend !== "cloudflare") return { status, parsed };
   const message = cloudflareErrorMessage(parsed);
   if (status < 200 || status >= 300) return { status, parsed: message ? { message } : parsed };
   const native = unwrapCloudflareDecision(parsed);
-  if (native) return { status, parsed: projectCloudflareResult(native, target, credentials) };
+  if (native)
+    return { status, parsed: projectCloudflareResult(native, target, options.credentials) };
   return { status: 502, parsed: { message: message || "Cloudflare returned no decision result" } };
 }
 
@@ -388,7 +438,7 @@ async function readDecisionResponse(
     options.target,
     res.status,
     parseUpstreamBody(text),
-    options.credentials
+    options
   );
   const { parsed } = normalized;
   const ok = normalized.status >= 200 && normalized.status < 300;

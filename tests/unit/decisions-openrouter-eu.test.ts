@@ -172,6 +172,7 @@ test("model, endpoint and connection restrictions apply before EU dispatch", asy
   for (const key of [wrongModel, wrongConnection, wrongEndpoint]) {
     const response = await POST(request(payload(), key));
     assert.equal(response.status, 403, await response.clone().text());
+    if (key === wrongConnection) assert.ok((await response.text()).includes("[" + NODE + "]"));
   }
   assert.equal((await POST(request(payload(), wrongBase))).status, 400);
   assert.equal(calls.length, 0);

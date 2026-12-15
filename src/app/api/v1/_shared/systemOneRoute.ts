@@ -269,6 +269,7 @@ async function postHandler(request: Request): Promise<Response> {
       body,
       credentials: credentials as SystemOneCredentials,
       requestedModel: model ?? null,
+      signal: request.signal,
       recordUsage: (usage) =>
         recordSpecialtyRequestUsage({ ...identity, ...usage, endpoint: "/v1/systemone" }),
     })

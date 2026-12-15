@@ -146,7 +146,7 @@ async function postHandler(request: Request, deps: DecisionsRouteDeps): Promise<
     );
   }
   if (isKeyScopeBlockedCredentials(credentials)) {
-    return keyScopeBlockedResponse(OPENAI_DECISIONS_PROVIDER_ID, credentials);
+    return keyScopeBlockedResponse(provider, credentials);
   }
   if (isAllRateLimitedCredentials(credentials)) {
     return rateLimitedProviderResponse(provider, credentials);

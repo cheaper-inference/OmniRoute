@@ -97,11 +97,17 @@ test.after(async () => {
   fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
-function request(model: string, key: string, state: unknown = "Classify this request") {
+function request(
+  model: string,
+  key: string,
+  state: unknown = "Classify this request",
+  signal?: AbortSignal
+) {
   return new Request("http://localhost/v1/systemone", {
     method: "POST",
     headers: { "content-type": "application/json", authorization: "Bearer " + key },
     body: JSON.stringify({ model, state, questions, provider: { zdr: true } }),
+    signal,
   });
 }
 
@@ -168,6 +174,40 @@ test("regional Decisions reports an upstream failure without falling back global
   assert.ok(!message.includes(EU_KEY));
   assert.equal(upstream.mock.callCount(), 1);
   assert.equal(String(upstream.mock.calls[0].arguments[0]), EU_DECISIONS);
+});
+
+test("System One rejects empty, invalid and refused regional answers", async (t) => {
+  const inputs = [
+    {},
+    { answers: { other: answer.answers.category } },
+    { answers: { category: { type: "choice" } } },
+    { answers: { category: { type: "refusal", message: EU_KEY } } },
+  ];
+  const upstream = t.mock.method(globalThis, "fetch", async () => Response.json(inputs.shift()));
+  for (let i = 0; i < 4; i++) {
+    const response = await POST(request(EU_MODEL, euCaller));
+    assert.equal(response.status, 502);
+    assert.ok(!(await response.text()).includes(EU_KEY));
+  }
+  assert.equal(upstream.mock.callCount(), 4);
+});
+
+test("a caller cancellation reaches the regional upstream transport", async (t) => {
+  const abort = new AbortController();
+  let upstreamAborted = false;
+  const upstream = t.mock.method(
+    globalThis,
+    "fetch",
+    async (_input: unknown, init?: RequestInit) => {
+      abort.abort();
+      upstreamAborted = init?.signal?.aborted === true;
+      throw new DOMException("Cancelled", "AbortError");
+    }
+  );
+  const response = await POST(request(EU_MODEL, euCaller, "Classify this request", abort.signal));
+  assert.equal(response.ok, false);
+  assert.equal(upstream.mock.callCount(), 1);
+  assert.equal(upstreamAborted, true);
 });
 
 test("the explicit global Decisions route still uses the global connection", async (t) => {
