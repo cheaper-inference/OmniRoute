@@ -316,7 +316,22 @@ test("v1 image generation POST still requires prompts for text-input models", as
   assert.match(body.error.message, /Prompt is required for image model: openai\/gpt-image-2/);
 });
 
-test("v1 image edit POST defers body-size validation to the provider", async () => {
+test("v1 image edit POST leaves a body inside the media limit to field validation", async () => {
+  const response = await imageEditRoute.POST(
+    new Request("http://localhost/api/v1/images/edits", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    })
+  );
+  const body = (await response.json()) as ErrorResponseBody;
+
+  assert.equal(response.status, 400);
+  assert.match(body.error.message, /Missing required field: prompt/i);
+  assert.doesNotMatch(body.error.message, /request body|payload too large/i);
+});
+
+test("v1 image edit POST refuses a body declared over the media limit", async () => {
   const response = await imageEditRoute.POST(
     new Request("http://localhost/api/v1/images/edits", {
       method: "POST",
@@ -327,11 +342,8 @@ test("v1 image edit POST defers body-size validation to the provider", async () 
       body: "{}",
     })
   );
-  const body = (await response.json()) as ErrorResponseBody;
 
-  assert.equal(response.status, 400);
-  assert.match(body.error.message, /Missing required field: prompt/i);
-  assert.doesNotMatch(body.error.message, /request body|payload too large/i);
+  assert.equal(response.status, 413);
 });
 
 test("v1 image edit POST enforces disabled API key policy", async () => {
