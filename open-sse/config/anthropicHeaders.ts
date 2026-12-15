@@ -12,9 +12,12 @@ import { modelSupportsContext1mBeta } from "../config/context1m.ts";
 import { usesCcWireImage } from "../services/ccWireImageBuiltins.ts";
 
 export const ANTHROPIC_VERSION_HEADER = "2023-06-01";
+const CLAUDE_CODE_BETA = "claude-code-20250219";
+const INLINE_TOOLS_BETA = "inline-tools-2026-09-15";
+const MID_CONVERSATION_TOOL_CHANGES_BETA = "mid-conversation-tool-changes-2026-07-01";
 
 const ANTHROPIC_BETA_BASE = Object.freeze([
-  "claude-code-20250219",
+  CLAUDE_CODE_BETA,
   "oauth-2025-04-20",
   "interleaved-thinking-2025-05-14",
   "context-management-2025-06-27",
@@ -37,7 +40,7 @@ export const ANTHROPIC_BETA_FULL = ANTHROPIC_BETA_BASE.join(",");
 // Plain API-key requests do not use the Claude Code wire protocol or OAuth.
 // Keep those identity betas in the full/OAuth sets, not in the API defaults.
 export const ANTHROPIC_BETA_API_KEY = ANTHROPIC_BETA_BASE.filter(
-  (beta) => beta !== "oauth-2025-04-20" && beta !== "claude-code-20250219"
+  (beta) => beta !== "oauth-2025-04-20" && beta !== CLAUDE_CODE_BETA
 ).join(",");
 export const ANTHROPIC_BETA_CLAUDE_OAUTH = [
   ...ANTHROPIC_BETA_BASE.slice(0, 3),
@@ -74,6 +77,60 @@ export function appendAnthropicBetaHeader(
 
   if (!existingValues.includes(betaHeader)) {
     headers[existingKey] = [...existingValues, betaHeader].join(",");
+  }
+}
+
+/**
+ * The public Messages API requires inline-tools for by-value tool additions.
+ * Call after request normalization, and only for native Anthropic Messages.
+ * By-reference changes can use the client's separately negotiated beta.
+ */
+export function maybeAppendInlineToolDefinitionBeta(
+  headers: Record<string, string>,
+  body: unknown
+): void {
+  if (!body || typeof body !== "object") return;
+  const messages = (body as { messages?: unknown }).messages;
+  if (!Array.isArray(messages)) return;
+  const toolDefinition = messages.some(
+    (message) =>
+      message?.role === "system" &&
+      Array.isArray(message.content) &&
+      message.content.some(
+        (block: { type?: unknown; tool?: { type?: unknown } } | null) =>
+          block?.type === "tool_addition" && block.tool?.type === "tool_definition"
+      )
+  );
+  if (toolDefinition) appendAnthropicBetaHeader(headers, INLINE_TOOLS_BETA);
+}
+
+/**
+ * Client betas forwarded only to the official Messages endpoint (#22116): a third-party
+ * Anthropic-compatible relay that refuses unknown betas would answer 400, so the general
+ * client allowlist (FORWARDABLE_CLIENT_BETAS) does not carry them.
+ */
+const OFFICIAL_ENDPOINT_CLIENT_BETAS = new Set([MID_CONVERSATION_TOOL_CHANGES_BETA]);
+
+/** True when the request goes to Anthropic's own Messages endpoint. */
+export function isOfficialAnthropicMessagesUrl(url: string): boolean {
+  const endpoint = URL.parse(url);
+  return endpoint?.origin === "https://api.anthropic.com" && endpoint.pathname === "/v1/messages";
+}
+
+/**
+ * Forward the client's official-endpoint-only betas. Call only when the request goes to
+ * https://api.anthropic.com/v1/messages; a beta the client did not send is never added.
+ */
+export function appendOfficialEndpointClientBetas(
+  headers: Record<string, string>,
+  clientBeta: string | null | undefined
+): void {
+  if (typeof clientBeta !== "string") return;
+  for (const token of clientBeta.split(",")) {
+    const flag = token.trim();
+    if (OFFICIAL_ENDPOINT_CLIENT_BETAS.has(flag.toLowerCase())) {
+      appendAnthropicBetaHeader(headers, flag);
+    }
   }
 }
 
@@ -308,7 +365,9 @@ export const FORWARDABLE_CLIENT_BETAS = Object.freeze([
   "dangerous-tool-use-2026-09-03",
   "afk-mode-2026-01-31",
   "timing-2026-09-09",
-  "inline-tools-2026-09-15",
+  INLINE_TOOLS_BETA,
+  // mid-conversation-tool-changes-2026-07-01 is not here: it goes only to the official
+  // Messages endpoint (appendOfficialEndpointClientBetas, #22116).
   // Top-level `thread` {type:create|continue,previous_message_id} (#15705), captured from
   // @anthropic-ai/claude-code@2.1.291 (`v("message_threads","message-threads-2026-08-12")`).
   // The body field passes through; without this beta upstream 400s "thread: Extra inputs".
@@ -439,6 +498,28 @@ function uniqueCommaValues(values: Array<string | undefined | null>): string[] {
         .filter(Boolean)
     ),
   ];
+}
+
+/** Remove the Claude Code header identity from the merged official API-key request. */
+export function stripClaudeCodeIdentityHeaders(headers: Record<string, string>): void {
+  const betaValues: string[] = [];
+  for (const name of Object.keys(headers)) {
+    switch (name.toLowerCase()) {
+      case "anthropic-beta":
+        betaValues.push(headers[name]);
+        delete headers[name];
+        break;
+      case "x-app":
+      case "anthropic-dangerous-direct-browser-access":
+        delete headers[name];
+        break;
+    }
+  }
+
+  const beta = uniqueCommaValues(betaValues).filter(
+    (flag) => flag.toLowerCase() !== CLAUDE_CODE_BETA
+  );
+  if (beta.length > 0) headers["anthropic-beta"] = beta.join(",");
 }
 
 /**

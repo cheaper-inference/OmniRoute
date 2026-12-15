@@ -107,3 +107,28 @@ test("rejects a non-SSE response whose declared Content-Length exceeds the cap (
     (err) => err instanceof NonStreamingResponseTooLargeError
   );
 });
+
+test("fails an SSE stream that goes quiet mid-answer at the idle bound and cancels the upstream", async () => {
+  const enc = new TextEncoder();
+  let cancelled = false;
+  const body = new ReadableStream({
+    start(controller) {
+      // First output arrives, then the upstream stalls without closing.
+      controller.enqueue(
+        enc.encode('data: {"id":"x","choices":[{"delta":{"content":"par"}}]}\n\n')
+      );
+    },
+    cancel() {
+      cancelled = true;
+    },
+  });
+  const response = new Response(body, { headers: { "Content-Type": "text/event-stream" } });
+  const startedAt = Date.now();
+
+  await assert.rejects(
+    readNonStreamingResponseBody(response, "text/event-stream", true, 1024 * 1024, 50),
+    (error: Error) => error.name === "BodyTimeoutError"
+  );
+  assert.ok(Date.now() - startedAt < 2000, "the idle bound, not the body timeout, ended the read");
+  assert.equal(cancelled, true);
+});
