@@ -1,1 +1,0 @@
-- **fix(guardrails):** with credential redaction on, a request or response nested deeper than 64 levels is now refused instead of being forwarded unchecked

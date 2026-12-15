@@ -1,1 +1,0 @@
-- **fix(inspector):** the Traffic Inspector buffer and HAR export now mask the value of credential-named query parameters (key, token, secret, password, signature, auth), credential-named JSON string fields of any length, and any credential-named header, not only values that look like a known key shape
