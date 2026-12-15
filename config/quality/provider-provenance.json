@@ -6274,57 +6274,37 @@
     "inferbase": {
       "evidence": [
         {
-          "fact": {
-            "scope": "provider",
-            "field": "terms"
-          },
+          "fact": { "scope": "provider", "field": "terms" },
           "source": "official-doc",
           "sourceUrl": "https://inferbase.ai/terms",
           "checkedAt": "2026-12-06"
         },
         {
-          "fact": {
-            "scope": "provider",
-            "field": "baseUrl"
-          },
+          "fact": { "scope": "provider", "field": "baseUrl" },
           "source": "official-doc",
           "sourceUrl": "https://inferbase.ai/docs/gateway/client-compatibility",
           "checkedAt": "2026-12-06"
         },
         {
-          "fact": {
-            "scope": "provider",
-            "field": "modelsUrl"
-          },
+          "fact": { "scope": "provider", "field": "modelsUrl" },
           "source": "official-doc",
           "sourceUrl": "https://api.inferbase.ai/v1/models",
           "checkedAt": "2026-12-06"
         },
         {
-          "fact": {
-            "scope": "provider",
-            "field": "authType"
-          },
+          "fact": { "scope": "provider", "field": "authType" },
           "source": "official-doc",
           "sourceUrl": "https://inferbase.ai/docs/getting-started/quickstart",
           "checkedAt": "2026-12-06"
         },
         {
-          "fact": {
-            "scope": "model",
-            "modelId": "auto",
-            "field": "id"
-          },
+          "fact": { "scope": "model", "modelId": "auto", "field": "id" },
           "source": "official-doc",
           "sourceUrl": "https://api.inferbase.ai/v1/models",
           "checkedAt": "2026-12-06"
         },
         {
-          "fact": {
-            "scope": "model",
-            "modelId": "auto",
-            "field": "freeEligibility"
-          },
+          "fact": { "scope": "model", "modelId": "auto", "field": "freeEligibility" },
           "source": "official-doc",
           "sourceUrl": "https://inferbase.ai/docs/organization-and-account/billing#the-free-plan",
           "checkedAt": "2026-12-06"
@@ -7837,6 +7817,34 @@
       ],
       "historicalGaps": []
     },
+    "sensenova": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/OpenSenseNova/SenseNova-Skills/blob/main/INSTALL.md",
+          "checkedAt": "2026-12-04"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "tencent": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://cloud.tencent.com/announce/detail/2287",
+          "checkedAt": "2026-12-04"
+        }
+      ],
+      "historicalGaps": []
+    },
     "cometapi": {
       "evidence": [
         {
@@ -8285,51 +8293,31 @@
           "checkedAt": "2026-12-07"
         },
         {
-          "fact": {
-            "scope": "model",
-            "modelId": "Index-Translate-35B-A3B",
-            "field": "maxOutput"
-          },
+          "fact": { "scope": "model", "modelId": "Index-Translate-35B-A3B", "field": "maxOutput" },
           "source": "listing-api",
           "sourceUrl": "https://index-translate.bilibili.com/v1/models",
           "checkedAt": "2026-12-07"
         },
         {
-          "fact": {
-            "scope": "model",
-            "modelId": "Index-Translate-9B",
-            "field": "contextWindow"
-          },
+          "fact": { "scope": "model", "modelId": "Index-Translate-9B", "field": "contextWindow" },
           "source": "listing-api",
           "sourceUrl": "https://index-translate.bilibili.com/v1/models",
           "checkedAt": "2026-12-07"
         },
         {
-          "fact": {
-            "scope": "model",
-            "modelId": "Index-Translate-9B",
-            "field": "maxOutput"
-          },
+          "fact": { "scope": "model", "modelId": "Index-Translate-9B", "field": "maxOutput" },
           "source": "listing-api",
           "sourceUrl": "https://index-translate.bilibili.com/v1/models",
           "checkedAt": "2026-12-07"
         },
         {
-          "fact": {
-            "scope": "model",
-            "modelId": "Index-Translate-2B",
-            "field": "contextWindow"
-          },
+          "fact": { "scope": "model", "modelId": "Index-Translate-2B", "field": "contextWindow" },
           "source": "listing-api",
           "sourceUrl": "https://index-translate.bilibili.com/v1/models",
           "checkedAt": "2026-12-07"
         },
         {
-          "fact": {
-            "scope": "model",
-            "modelId": "Index-Translate-2B",
-            "field": "maxOutput"
-          },
+          "fact": { "scope": "model", "modelId": "Index-Translate-2B", "field": "maxOutput" },
           "source": "listing-api",
           "sourceUrl": "https://index-translate.bilibili.com/v1/models",
           "checkedAt": "2026-12-07"
