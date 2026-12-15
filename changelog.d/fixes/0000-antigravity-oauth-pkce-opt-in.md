@@ -1,1 +1,0 @@
-- **fix(oauth):** New opt-in flag `ANTIGRAVITY_OAUTH_PKCE_ENABLED` (off by default) sends a PKCE S256 code challenge in the Antigravity and agy browser sign-in and the matching code verifier in the token request. With the flag off, the sign-in is unchanged.
