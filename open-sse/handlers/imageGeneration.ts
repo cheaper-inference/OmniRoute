@@ -908,7 +908,6 @@ export async function handleImageGeneration({
       body,
       credentials,
       log,
-      signal,
     });
   }
   if (providerConfig.format === "magnific-image" || providerConfig.format === "freepik-image") {
