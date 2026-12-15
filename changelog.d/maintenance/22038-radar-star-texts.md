@@ -1,1 +1,1 @@
-- **docs(radar):** Say what a GitHub star unlocks and what Radar receives during verification and sync (#22038).
+- **docs(radar):** Say what a GitHub star unlocks and what Radar receives during verification and sync, with a pt-BR copy of the announcement (#22038).

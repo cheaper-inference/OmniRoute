@@ -380,10 +380,9 @@ the signed feed.
 ## Star unlock
 
 The feed's `GET /health` reports `starGate` with `mode` (`off` or `enforce`) and
-`enforceAfter` (a timestamp or `null`). The official feed sets `mode` to `enforce`
-with `enforceAfter` at `2027-01-07T00:00:00Z`. Access changes only when the feed
-server sets `mode` to `enforce` and any `enforceAfter` timestamp has been reached.
-With `enforceAfter` set to `null`, enforcement starts immediately.
+`enforceAfter` (a timestamp or `null`). Access changes only when the feed server
+sets `mode` to `enforce` and any `enforceAfter` timestamp has been reached. With
+`enforceAfter` set to `null`, enforcement starts immediately.
 
 Once enforcement starts, live catalog updates, promotions, offers, and Intel
 require a star on the [OmniRoute GitHub repository](https://github.com/cheaper-inference/OmniRoute).
