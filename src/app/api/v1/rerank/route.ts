@@ -1,5 +1,6 @@
 import { handleRerank } from "@omniroute/open-sse/handlers/rerank.ts";
 import { recordModalCallCost } from "@/domain/costRules";
+import { MODAL_LEDGER_SERVICE_TIER } from "@/lib/db/costLedger";
 import { getRequestedModelEndpointMismatch } from "@/lib/providerModels/modelEndpointGuard";
 import {
   getProviderCredentialsWithQuotaPreflight,
@@ -28,14 +29,18 @@ import {
   rateLimitedProviderResponse,
 } from "@/app/api/v1/_shared/rateLimit";
 import { saveCallLog } from "@/lib/usageDb";
+import {
+  recordCortecsRerankUsd,
+  recordSpecialtyRequestUsage,
+} from "@/lib/usage/specialtyRequestAccounting";
+import {
+  CORTECS_RERANK_USD_HEADERS,
+  isCortecsRerankUrl,
+  markUnknownCortecsCost,
+  readCortecsRerankUsd,
+} from "@omniroute/open-sse/utils/cortecsRerankUsd.ts";
 import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
 import { generateRequestId } from "@/shared/utils/requestId";
-import { OMNIROUTE_RESPONSE_HEADERS } from "@/shared/constants/headers";
-import {
-  accountCortecsRerankRequest,
-  CORTECS_USD_COST_HEADERS,
-  isCortecsRerankUrl,
-} from "@/lib/usage/cortecsRerankAccounting";
 import { CORS_HEADERS } from "@omniroute/open-sse/utils/cors.ts";
 import { deriveRerankProviderForChatProvider } from "@omniroute/open-sse/config/rerankRegistry.ts";
 import { resolveAlibabaQwen3RerankUrl } from "@/shared/constants/alibabaProviderRegions";
@@ -263,6 +268,8 @@ export async function handleValidatedRerankRequestBody(
       };
     }
 
+    const startTime = Date.now();
+    const connectionId = (credentials as { connectionId?: string } | null)?.connectionId;
     const response = await handleRerank({
       model: body.model,
       query: body.query,
@@ -272,10 +279,43 @@ export async function handleValidatedRerankRequestBody(
       credentials,
       resolvedProvider: runtimeProvider,
       resolvedModel: resolvedModelId,
-      connectionId: (credentials as { connectionId?: string } | null)?.connectionId || null,
+      connectionId: connectionId ?? null,
       apiKeyId: meta.apiKeyId || null,
       apiKeyName: meta.apiKeyName || null,
-      onPricedCall: (call) => recordModalCallCost(meta.apiKeyId, call),
+      onPricedCall: async ({ provider, model, costUsd, searchUnits, reported, requestId }) => {
+        if (reported) {
+          await recordCortecsRerankUsd(
+            {
+              model,
+              connectionId,
+              apiKeyId: meta.apiKeyId,
+              apiKeyName: meta.apiKeyName,
+              startTime,
+              requestId,
+            },
+            reported
+          );
+          return;
+        }
+        recordModalCallCost(meta.apiKeyId, {
+          provider,
+          model,
+          costUsd,
+          serviceTier: MODAL_LEDGER_SERVICE_TIER,
+        });
+        await recordSpecialtyRequestUsage({
+          endpoint: "/v1/rerank",
+          apiKeyId: meta.apiKeyId,
+          apiKeyName: meta.apiKeyName,
+          connectionId,
+          provider,
+          model,
+          startTime,
+          calculatedCostUsd: costUsd > 0 ? costUsd : null,
+          billingUnit: "search_unit",
+          billingQuantity: searchUnits > 0 ? searchUnits : null,
+        });
+      },
       requestedModel,
       comboName: meta.comboName || null,
     });
@@ -313,6 +353,7 @@ export async function handleValidatedRerankRequestBody(
 
       const token = credentials?.apiKey || credentials?.accessToken;
       const startTime = Date.now();
+      const cortecsUsd = isCortecsRerankUrl(localProvider.baseUrl);
       // One body serves every known local server: Cohere/OpenAI spelling (`documents`,
       // `return_documents`) plus the TEI spelling (`texts`, `return_text`). See
       // `_shared/rerankLocalNodeShapes.ts`.
@@ -325,14 +366,14 @@ export async function handleValidatedRerankRequestBody(
           return_documents: body.return_documents as boolean | undefined,
         })
       );
-      const isCortecsRerank = isCortecsRerankUrl(localProvider.baseUrl);
       const upstreamInit: RequestInit = {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
-          ...(isCortecsRerank ? CORTECS_USD_COST_HEADERS : {}),
+          ...(cortecsUsd ? CORTECS_RERANK_USD_HEADERS : {}),
         },
+        ...(cortecsUsd ? { redirect: "error" } : {}),
         body: upstreamBody,
       };
       try {
@@ -384,24 +425,30 @@ export async function handleValidatedRerankRequestBody(
         // Fold TEI's bare `[{index, score, text}]`, `score`-only gateways, and
         // Voyage-style `{data: [...]}` into the Cohere envelope clients (and the
         // memory engine, which reads `relevance_score`) expect.
-        const data = normalizeLocalRerankResponse(await res.json(), body.documents, {
+        const upstreamData = await res.json();
+        const data = normalizeLocalRerankResponse(upstreamData, body.documents, {
           top_n: body.top_n as number | undefined,
           return_documents: body.return_documents as boolean | undefined,
         });
         const latencyMs = Date.now() - startTime;
         const requestId = generateRequestId();
-        const bill = await accountCortecsRerankRequest({
-          upstreamUrl: localProvider.baseUrl,
-          usage: data?.usage,
+        const accounting = {
           model: localModel,
-          connectionId: (credentials as { connectionId?: string } | null)?.connectionId || null,
           apiKeyId: meta.apiKeyId,
           apiKeyName: meta.apiKeyName,
+          connectionId: (credentials as { connectionId?: string } | null)?.connectionId,
           startTime,
           requestId,
-        });
+        };
+        const reported = cortecsUsd ? readCortecsRerankUsd(upstreamData) : null;
+        if (reported) await recordCortecsRerankUsd(accounting, reported);
+        else
+          await recordSpecialtyRequestUsage({
+            ...accounting,
+            endpoint: "/v1/rerank",
+            provider: prefix,
+          });
         saveCallLog({
-          id: bill ? requestId : undefined,
           method: "POST",
           path: "/v1/rerank",
           status: 200,
@@ -410,7 +457,7 @@ export async function handleValidatedRerankRequestBody(
           connectionId:
             (credentials as { connectionId?: string } | null)?.connectionId || undefined,
           duration: latencyMs,
-          tokens: bill?.usage || { prompt_tokens: 0, completion_tokens: 0 },
+          tokens: { prompt_tokens: 0, completion_tokens: 0, ...reported?.tokens },
           requestBody: {
             model: body.model,
             query: body.query,
@@ -429,15 +476,12 @@ export async function handleValidatedRerankRequestBody(
         attachOmniRouteMetaHeaders(headers, {
           provider: prefix,
           model: localModel,
-          costUsd: bill?.costUsd ?? 0,
+          costUsd: reported?.costUsd ?? 0,
           latencyMs,
+          usage: reported?.tokens,
           requestId,
-          usage: bill?.usage,
         });
-        if (bill) {
-          headers.set("X-OmniRoute-Cost-Status", bill.costUsd === null ? "unknown" : "known");
-          if (bill.costUsd === null) headers.delete(OMNIROUTE_RESPONSE_HEADERS.responseCost);
-        }
+        if (reported?.costUsd === null) markUnknownCortecsCost(headers);
         return new Response(JSON.stringify(data), {
           status: 200,
           headers,

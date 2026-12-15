@@ -3,11 +3,9 @@ import { ESTIMATED_USAGE_SQL, UNKNOWN_USAGE_SQL } from "../usageEvidenceAggregat
  * db/usageAnalytics/sources.ts — Pure SQL source-string builders for usage analytics.
  *
  * Builds the UNION subqueries that merge recent `usage_history` rows with older
- * `daily_usage_summary` aggregates. These functions are pure (no DB calls)
+ * `daily_usage_summary` aggregates. These functions are pure (no DB calls, no imports)
  * and are consumed by the query functions in the parent `usageAnalytics.ts` module.
  */
-
-import { tokenPriceableUsageSql } from "../usageCostSql";
 
 export type AnalyticsParams = Record<string, string>;
 
@@ -47,11 +45,11 @@ export interface UnifiedSourceResult {
  */
 const RAW_COST_COLUMNS = `
           COALESCE(provider_cost_usd, calculated_cost_usd, 0.0) as stored_cost,
-          CASE WHEN ${tokenPriceableUsageSql()} THEN tokens_input ELSE 0 END as cost_tokens_input,
-          CASE WHEN ${tokenPriceableUsageSql()} THEN tokens_output ELSE 0 END as cost_tokens_output,
-          CASE WHEN ${tokenPriceableUsageSql()} THEN tokens_cache_read ELSE 0 END as cost_tokens_cache_read,
-          CASE WHEN ${tokenPriceableUsageSql()} THEN tokens_cache_creation ELSE 0 END as cost_tokens_cache_creation,
-          CASE WHEN ${tokenPriceableUsageSql()} THEN tokens_reasoning ELSE 0 END as cost_tokens_reasoning`;
+          CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN tokens_input ELSE 0 END as cost_tokens_input,
+          CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN tokens_output ELSE 0 END as cost_tokens_output,
+          CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN tokens_cache_read ELSE 0 END as cost_tokens_cache_read,
+          CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN tokens_cache_creation ELSE 0 END as cost_tokens_cache_creation,
+          CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN tokens_reasoning ELSE 0 END as cost_tokens_reasoning`;
 
 /**
  * The same columns for a daily_usage_summary row. Its `total_cost` is already
@@ -128,6 +126,13 @@ export function buildUnifiedSource(opts: BuildUnifiedSourceOptions): UnifiedSour
           tokens_output,
           tokens_cache_read,
           tokens_cache_read as cached_input_tokens,
+          CASE WHEN typeof(tokens_cache_read) = 'integer'
+            AND tokens_cache_read BETWEEN 0 AND 9007199254740991
+            AND typeof(COALESCE(tokens_input, 0)) = 'integer'
+            AND COALESCE(tokens_input, 0) BETWEEN 0 AND 9007199254740991
+            AND tokens_cache_read <= COALESCE(tokens_input, 0)
+            THEN COALESCE(tokens_input, 0) - tokens_cache_read
+            ELSE 0 END as known_fresh_input,
           tokens_cache_creation,
           tokens_reasoning,
           service_tier,
@@ -154,6 +159,14 @@ export function buildUnifiedSource(opts: BuildUnifiedSourceOptions): UnifiedSour
           total_output_tokens as tokens_output,
           0 as tokens_cache_read,
           total_cache_read_tokens as cached_input_tokens,
+          CASE WHEN typeof(total_cache_read_tokens) = 'integer'
+            AND total_cache_read_tokens BETWEEN 0 AND 9007199254740991
+            AND typeof(COALESCE(total_input_tokens, 0)) = 'integer'
+            AND COALESCE(total_input_tokens, 0) BETWEEN 0 AND 9007199254740991
+            AND COALESCE(cached_input_unknown_requests, 0) = 0
+            AND total_cache_read_tokens <= COALESCE(total_input_tokens, 0)
+            THEN COALESCE(total_input_tokens, 0) - total_cache_read_tokens
+            ELSE 0 END as known_fresh_input,
           0 as tokens_cache_creation,
           0 as tokens_reasoning,
           'standard' as service_tier,
@@ -177,6 +190,13 @@ export function buildUnifiedSource(opts: BuildUnifiedSourceOptions): UnifiedSour
           tokens_input, tokens_output,
           tokens_cache_read, tokens_cache_creation, tokens_reasoning,
           tokens_cache_read as cached_input_tokens,
+          CASE WHEN typeof(tokens_cache_read) = 'integer'
+            AND tokens_cache_read BETWEEN 0 AND 9007199254740991
+            AND typeof(COALESCE(tokens_input, 0)) = 'integer'
+            AND COALESCE(tokens_input, 0) BETWEEN 0 AND 9007199254740991
+            AND tokens_cache_read <= COALESCE(tokens_input, 0)
+            THEN COALESCE(tokens_input, 0) - tokens_cache_read
+            ELSE 0 END as known_fresh_input,
           service_tier, success, latency_ms,
           connection_id, account_key, api_key_id, api_key_name,
           ${RAW_COST_COLUMNS},

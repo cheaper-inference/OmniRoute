@@ -119,21 +119,10 @@ Pasy na poziomie bajtów ograniczają obciążającą pamięć ścieżkę parsow
 ograniczają koszt wysyłania na dzierżawcę. Kryterium 1 z #9654 („nagły wzrost ruchu jednej sesji nie powoduje
 błędu 503 w innej”) jest bezwarunkowo egzekwowane przez system 1, a przez system 2 po włączeniu tej funkcji.
 
-## 4. Długie `/v1/responses` w jednym procesie (zapas dla stabilnego stanu)
+## 4. Jednoprocesowy długi `/v1/responses` (zdrowy zapas)
 
-W [#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) dodano
-`tryAcquireHealthyHeadroom`, dzięki czemu drugie żądanie o dużej złożoności strukturalnej jest przyjmowane,
-gdy wykorzystanie sterty jest poniżej `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. Ścieżka BYTE
-używana przez `admitChatRequest` (treści ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`,
-domyślnie 256 KiB, w tym `POST /v1/responses`) korzysta z **tego samego** mechanizmu awaryjnego.
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) dodał `tryAcquireHealthyHeadroom`, więc drugie żądanie o dużej strukturze zostaje przyjęte, gdy sterta znajduje się poniżej `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. Ścieżka BYTE używana przez `admitChatRequest` (ciała ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, domyślnie 256 KiB, łącznie `POST /v1/responses`) wykorzystuje** To samo** ucieczka.
 
-Jest to obsługiwany przepis dla **jednego procesu**, pozwalający na więcej niż dwa równoczesne, długotrwałe
-połączenia SSE `/v1/responses`: zwiększaj limit podstawowy i zapas dla stabilnego stanu tylko na tyle, na ile pozwalają sterta
-oraz ogólnoprocesowy budżet bajtów w trakcie przetwarzania (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`
-/ #10110). Dziesiątki długotrwałych klientów SSE (40–50) to kwestia tego budżetu pamięci,
-a nie sztywnego limitu produktu wynoszącego „maksymalnie 2”. Przy przeciążonej stercie żądania nadal są odrzucane
-za pomocą ponawialnego błędu `503`, aby problem #7849 nie powrócił.
+To jest obsługiwane** jednoprocesowy** przepis na więcej niż dwa równoczesne długie SSE `/v1/responses`: zwiększ podstawowy zapas + tylko na tyle, na ile pozwala sterta i budżet bajtów w trakcie całego procesu (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110). Dziesiątki długich klientów SSE (40–50) to kwestia budżetu pamięci, a nie sztywnego limitu produktów „maks. 2”. Sterta pod ciśnieniem nadal się zrzuca z możliwością ponownej próby `503`, więc #7849 nie powraca.
 
-Aby **zwielokrotnić sterty**, uruchom N niezależnych katalogów `DATA_DIR` (#11024). Nigdy nie ustawiaj
-`replicas > 1` dla jednego pliku SQLite (#10350). Ta sekcja nie stanowi ponownego otwarcia
-przepisu na skalowanie poziome z użyciem DATA_DIR.
+Do** pomnożyć stosy** , uruchom N niezależnych `DATA_DIR` s (#11024). Nigdy `replicas > 1` na jednym pliku SQLite (#10350). Ta sekcja nie jest ponownym otwarciem przepisu na skalowanie w DATA_DIR.

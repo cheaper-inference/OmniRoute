@@ -184,49 +184,6 @@ remains the reference for invoices and for calls whose charge was not reported.
 
 ---
 
-## Cortecs reranking costs
-
-For dynamic reranker nodes targeting `https://api.cortecs.ai/v1/rerank`,
-OmniRoute sends `x-cortecs-cost-unit: USD` and records the returned `usage.cost`
-directly as USD for each successful physical request. This also applies to
-the existing `/rerank` fallback. Cortecs performs the currency conversion;
-see its [USD cost-header documentation](https://docs.cortecs.ai/integration-examples/tooling/litellm.md).
-There is no extra account/management key, manually maintained exchange rate,
-token-tariff estimate or second conversion. Fractional and whole-dollar USD
-amounts are both accepted, including explicit zero. USD amounts are not stored
-as native credits or used to invent a credit quantity.
-
-The numerical USD cost is snapshotted in `provider_cost_usd` for reporting and
-key budgets. Later token-catalogue edits do not reprice already-valued requests.
-
-Missing or invalid reported USD costs remain **unknown**, never guessed: the
-response omits its numeric cost header, sets `X-OmniRoute-Cost-Status: unknown`,
-and existing unpriced-budget safeguards apply to limited keys. An explicit zero
-remains a known zero cost.
-Unknown credit spending is not estimated from token tariffs.
-
-Each new rerank usage row records `billing_unit=request` and
-`billing_quantity=1`. Missing USD charges use the existing
-`unpricedUnitRequests` reporting and budget path, not a separate rerank
-counter. Older rerank rows without unit metadata retain the same unknown-cost
-protection through their recorded endpoint; no historical rows are rewritten.
-Cloud initialization reconciles the endpoint and billing columns as well,
-without relying on filesystem migrations.
-
-The usage vendor is canonical `cortecs`, independent of the node alias.
-The selected custom connection, model and caller key remain attributed.
-The response body retains the provider's reported USD `usage.cost` unchanged.
-No-log keys keep numerical accounting without document payloads.
-Other rerank providers retain their existing behavior. This is forward-only
-accounting, not a historical backfill or an invoice reconciliation.
-
-The name `cortecs` alone does not disable a custom chat/embedding node's
-configured token prices. Rerank accounting is distinguished by the recorded
-endpoint or explicit normalized credit provenance. Missing rerank costs remain
-unpriced in durable quotas, reports and rollups even if a token tariff exists;
-those tokens remain visible but are not billed. Archived Cortecs snapshots,
-including zero/unknown values, are not retrospectively token-repriced.
-
 ## Dashboard: the Costs page
 
 The **Costs** page lives at `/dashboard/costs`
@@ -345,6 +302,7 @@ is printed at the end (suppressed with `--quiet` or `--output json`).
 omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
@@ -355,6 +313,15 @@ omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+Run `omniroute usage agy` on the machine where you sign in to Antigravity CLI.
+It forwards [the native quota report](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22)
+from `agy usage`. Both `--json` and `--output json` return the native JSON
+response. The report belongs to the account signed in to that local CLI.
+For purchased credit balances, open the native
+[`/credits` panel](https://antigravity.google/docs/cli/commands/credits/).
+Credit use is opt-in. Enable [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration)
+in the Antigravity CLI settings for an eligible personal account to spend credits after your plan quota runs out.
 
 ### `omniroute pricing`
 

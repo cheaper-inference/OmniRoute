@@ -24,14 +24,14 @@ cd omniroute-cmd-myplugin
 omniroute plugin install .
 ```
 
-## პლაგინის სტრუქტურა
+## დანამატის ანატომია
 
-პლაგინი არის npm პაკეტი სახელად `omniroute-cmd-<name>` (ან `@scope/omniroute-cmd-<name>`).
+მოდული არის npm პაკეტი სახელად `omniroute-cmd-<name>` (ან `@scope/omniroute-cmd-<name>`).
 
 ```
 omniroute-cmd-myplugin/
-├── package.json     # უნდა შეიცავდეს "type": "module" და "main": "index.mjs"
-├── index.mjs        # ახდენს register(program, ctx)-ისა და არასავალდებულო meta-ს ექსპორტს
+├── package.json     # must have "type": "module" and "main": "index.mjs"
+├── index.mjs        # exports register(program, ctx) + optional meta
 └── README.md
 ```
 
@@ -43,7 +43,7 @@ omniroute-cmd-myplugin/
   "version": "0.1.0",
   "type": "module",
   "main": "index.mjs",
-  "engines": { "omniroute": ">=4.0.0" },
+  "engines": { "omniroute": ">=3.8.0" },
   "keywords": ["omniroute-plugin", "omniroute-cmd"]
 }
 ```
@@ -54,8 +54,8 @@ omniroute-cmd-myplugin/
 export const meta = {
   name: "myplugin",
   version: "0.1.0",
-  description: "ჩემი პლაგინი OmniRoute-ისთვის",
-  omnirouteApi: ">=4.0.0",
+  description: "My plugin for OmniRoute",
+  omnirouteApi: ">=3.8.0",
 };
 
 export function register(program, ctx) {
@@ -90,18 +90,17 @@ export function register(program, ctx) {
 
 ## აღმოჩენა
 
-პლაგინების აღმოჩენა ხდება შემდეგი ადგილებიდან:
+დანამატები აღმოჩენილია:
 
-1. `~/.omniroute/plugins/<name>/` — მომხმარებლის ლოკალური ინსტალაციები
-2. `OMNIROUTE_PLUGIN_PATH` გარემოს ცვლადი — მორგებული დირექტორია
+1. `~/.omniroute/plugins/node_modules/<name>/` — სადაც `omniroute plugin install` დებს პაკეტებს (npm `--prefix` და არა `npm -g`)
+2. `~/.omniroute/plugins/<name>/` — ხელით კოპირებული დანამატის დირექტორიები
+3. `OMNIROUTE_PLUGIN_PATH` env var — პერსონალური დირექტორია
 
-ორივე **მხოლოდ CLI-სთვისაა**. სერვერის მხარეს მოქმედ პლაგინების შესრულების გარემოს (marketplace/`plugin.json`
-პლაგინებს, რომლებიც პროქსის შიგნით სრულდება) აქვს საკუთარი სკანერი და საკუთარი გადამფარავი პარამეტრი,
-`OMNIROUTE_PLUGINS_DIR` — იხილეთ
-[PLUGIN_MARKETPLACE.md → პლაგინების დირექტორია](./PLUGIN_MARKETPLACE.md#plugin-directory).
-ერთის დაყენება მეორეზე გავლენას არ ახდენს.
+Symlinked დირექტორიები (რას ქმნის npm `plugin install ./dir` სთვის) მიჰყვება.
 
-ჩატვირთვის შეცდომები მუშავდება და გაფრთხილებების სახით იბეჭდება — გაუმართავი პლაგინი CLI-ის მუშაობას არასოდეს წყვეტს.
+ორივე არის** მხოლოდ CLI** . სერვერის მხარეს დანამატის გაშვების დრო (marketplace/`plugin.json` დანამატები, რომლებიც მუშაობს პროქსის შიგნით) აქვს საკუთარი სკანერი საკუთარი გადაფარვით, `OMNIROUTE_PLUGINS_DIR` — იხილეთ [PLUGIN_MARKETPLACE.md → Plugin დირექტორია](./PLUGIN_MARKETPLACE.md#plugin-directory). ერთის დაყენება მეორეზე გავლენას არ ახდენს.
+
+ჩატვირთვის შეცდომები იპოვება და იბეჭდება როგორც გაფრთხილება — გატეხილი დანამატი არასოდეს არღვევს CLI ს.
 
 ## უსაფრთხოება
 
