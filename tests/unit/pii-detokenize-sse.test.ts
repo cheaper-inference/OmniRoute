@@ -31,7 +31,8 @@ const sse = (frames: Array<{ event?: string; data: unknown }>) =>
 async function run(
   vault: RequestTokenVault,
   input: string | Uint8Array[],
-  counters = createDetokenizeCounters()
+  counters = createDetokenizeCounters(),
+  maxBufferedChoices?: number
 ): Promise<string> {
   const chunks = typeof input === "string" ? [enc.encode(input)] : input;
   const source = new ReadableStream<Uint8Array>({
@@ -40,7 +41,9 @@ async function run(
       controller.close();
     },
   });
-  const out = source.pipeThrough(createDetokenizeSseTransform(vault, { counters }));
+  const out = source.pipeThrough(
+    createDetokenizeSseTransform(vault, { counters, maxBufferedChoices })
+  );
   let text = "";
   const reader = out.getReader();
   for (;;) {
@@ -89,6 +92,32 @@ test("OpenAI chat: a token split one character per event is restored", async () 
   assert.equal(restored, "Mail jane@example.com today.");
   assert.ok(out.trimEnd().endsWith("data: [DONE]"));
   assert.doesNotMatch(out, /<<PII_/);
+});
+
+test("indexed reasoning summaries do not consume the answer's detokenizer buffer", async () => {
+  const replacement = "fixture@example.invalid";
+  const { vault, token } = vaultWith(replacement);
+  const counters = createDetokenizeCounters();
+  const chunk = (delta: Record<string, unknown>) => ({
+    data: { choices: [{ index: 0, delta }] },
+  });
+  const frames = [
+    chunk({
+      reasoning_details: [
+        { type: "reasoning.summary", index: 0, summary: "First summary." },
+        { type: "reasoning.summary", index: 1, summary: "Second summary." },
+      ],
+    }),
+    chunk({ content: token.slice(0, 9) }),
+    chunk({ content: token.slice(9) + " confirmed." }),
+    { data: "[DONE]" },
+  ];
+  const output = await run(vault, sse(frames), counters, 1);
+  const answer = dataFrames(output)
+    .map((frame) => str(at(frame, "choices", 0, "delta", "content")))
+    .join("");
+  assert.equal(answer, replacement + " confirmed.");
+  assert.equal(counters.unbufferedFields, 0);
 });
 
 test("Claude messages: a token split per text_delta event is restored, event lines kept", async () => {
