@@ -38,7 +38,12 @@ type Catalogs = Record<string, SyncedAvailableModel[]>;
 
 // Use the same selection as getActiveSyncedCatalog: first admitted active
 // connection, node-wide discovery when none is synced, then picker overlays.
-function indexCompatibleNodes(index: VisionIndex, catalogs: Map<string, Catalogs>) {
+function indexCompatibleNodes(
+  index: VisionIndex,
+  catalogs: Map<string, Catalogs>,
+  includeRuntimeCatalog: boolean
+) {
+  if (!includeRuntimeCatalog) return;
   const custom = readCustomModelsByProvider();
   const nodes = new Set([
     ...catalogs.keys(),
@@ -143,7 +148,7 @@ function buildVisionVerdicts(
     }
     if (byModel.size) verdicts.set(rowProviderId, byModel);
   }
-  if (includeRuntimeCatalog) indexCompatibleNodes(verdicts, catalogs);
+  indexCompatibleNodes(verdicts, catalogs, includeRuntimeCatalog);
   return verdicts;
 }
 
