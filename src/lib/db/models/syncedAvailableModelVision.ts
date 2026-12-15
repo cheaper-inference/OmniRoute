@@ -3,7 +3,7 @@ import type { SqliteAdapter } from "../adapters/types";
 import { isOpenAICompatibleProvider } from "@/shared/constants/providers";
 import { readActiveCatalogConnections } from "../providers";
 import { collectModelsForConnections, overlayCustomModels } from "./activeSyncedCatalog";
-import { readCustomModelsByProvider } from "./customVisionOverride";
+import { readCustomModelsByProvider, type CustomModelsByProvider } from "./customVisionOverride";
 import { admitSyncedModelsByConnection, readConnectionAdmissionRef } from "./freeOnlyAdmission";
 import { getSyncedAtFreshThrough } from "./syncedCatalogFreshness";
 import { getDbInstance } from "../core";
@@ -23,6 +23,8 @@ export type SyncedAvailableModelVisionDatabase = Pick<SqliteAdapter, "prepare">;
 export interface SyncedAvailableModelVisionReadOptions {
   /** Narrow test seam; production uses the canonical DB singleton. */
   getDatabase?: () => SyncedAvailableModelVisionDatabase;
+  /** Reuse the parsed rows when the caller already built a capability snapshot. */
+  customModelsByProvider?: CustomModelsByProvider;
 }
 
 type EffortRow = Pick<SyncedAvailableModel, "id" | "supportedThinkingEfforts" | "supportsVision">;
@@ -41,10 +43,11 @@ type Catalogs = Record<string, SyncedAvailableModel[]>;
 function indexCompatibleNodes(
   index: VisionIndex,
   catalogs: Map<string, Catalogs>,
-  includeRuntimeCatalog: boolean
+  includeRuntimeCatalog: boolean,
+  customModelsByProvider?: CustomModelsByProvider
 ) {
   if (!includeRuntimeCatalog) return;
-  const custom = readCustomModelsByProvider();
+  const custom = customModelsByProvider ?? readCustomModelsByProvider();
   const nodes = new Set([
     ...catalogs.keys(),
     ...Object.keys(custom).filter(isOpenAICompatibleProvider),
@@ -125,7 +128,8 @@ function readVerdictDirect(
 // reaches the caller's catch, so failures are never stored.
 function buildVisionVerdicts(
   db: SyncedAvailableModelVisionDatabase,
-  includeRuntimeCatalog = true
+  includeRuntimeCatalog = true,
+  customModelsByProvider?: CustomModelsByProvider
 ): VisionIndex {
   const rows = legacy.listAllCatalogs(db);
   const verdicts = new VisionIndex();
@@ -148,7 +152,7 @@ function buildVisionVerdicts(
     }
     if (byModel.size) verdicts.set(rowProviderId, byModel);
   }
-  indexCompatibleNodes(verdicts, catalogs, includeRuntimeCatalog);
+  indexCompatibleNodes(verdicts, catalogs, includeRuntimeCatalog, customModelsByProvider);
   return verdicts;
 }
 
@@ -203,7 +207,11 @@ export function listSyncedAvailableModelVision(
   options: SyncedAvailableModelVisionReadOptions = {}
 ): SyncedAvailableModelVisionMap {
   try {
-    return buildVisionVerdicts(options.getDatabase?.() ?? getDbInstance(), !options.getDatabase);
+    return buildVisionVerdicts(
+      options.getDatabase?.() ?? getDbInstance(),
+      !options.getDatabase,
+      options.customModelsByProvider
+    );
   } catch {
     return new Map();
   }

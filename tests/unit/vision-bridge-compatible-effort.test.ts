@@ -342,6 +342,9 @@ test("a custom-only model can inherit vision from a learned tier on its own node
   assert.equal((await getModelInfo(model)).model, "vendor/manual-lens");
   assert.equal(await decision("manual-learned-vision", node, model), "skip");
   assert.equal(getCompatibleModelVision(owner, "lab/vendor/manual-lens-medium"), null);
+  const snapshot = createModelCapabilityResolutionSnapshot();
+  assert.equal(getCompatibleModelVision(node, model, snapshot), true);
+  assert.equal(getCompatibleModelVision(owner, "lab/vendor/manual-lens-medium", snapshot), null);
 });
 
 test("the free-only catalog snapshot releases stale exhaustion without a configuration write", async (t) => {

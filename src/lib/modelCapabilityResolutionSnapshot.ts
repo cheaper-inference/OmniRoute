@@ -161,7 +161,7 @@ export function createModelCapabilityResolutionSnapshot(
     customVisionOverrides: buildCustomModelVisionOverrides(customModelsByProvider),
     customModelsByProvider,
     compatVisionOverrides: listModelCompatVisionOverrides(),
-    syncedAvailableModelVision: listSyncedAvailableModelVision(),
+    syncedAvailableModelVision: listSyncedAvailableModelVision({ customModelsByProvider }),
     inputModalities: listInputModalities(),
   };
 }
