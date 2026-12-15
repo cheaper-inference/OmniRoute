@@ -1394,5 +1394,14 @@
     "verifyOk": "vifurushi vyote vilivyosakinishwa vimethibitishwa",
     "verifyFailed": "vifurushi {count} vimeshindwa kuthibitishwa",
     "noneInstalled": "hakuna vifurushi vya hiari vilivyosakinishwa"
+  },
+  "uninstall": {
+    "description": "Sanidua OmniRoute: simamisha mchakato wa PM2 na uondoe kifurushi cha npm cha kimataifa",
+    "full": "Pia futa saraka ya data, baada ya kunakili chelezo za usanidi wa mteja nje yake",
+    "yes": "Futa saraka ya data na --full bila kuuliza",
+    "needsYes": "--full inafuta {dataDir}. Endesha amri tena na --yes ili kudhibitisha.",
+    "confirmFull": "Ungependa kufuta saraka ya data {dataDir}? Nakala za usanidi wa mteja zinanakiliwa kwanza.",
+    "cancelled": "Uondoaji umeghairiwa. Hakuna kilichobadilishwa.",
+    "failed": "Haikuweza kutekeleza kiondoaji: {reason}"
   }
 }
