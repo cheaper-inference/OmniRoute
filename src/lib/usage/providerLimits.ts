@@ -4,6 +4,10 @@ import {
 } from "@/lib/db/providers/codexAccountRecovery";
 import { syncCodexWorkspaceInfoIfNeeded } from "@/lib/usage/codexWorkspaceSync";
 import { syncCodexPlanFromUsage } from "@/lib/usage/codexPlanSync";
+import {
+  codexAppServerQuotaBinding,
+  isCodexAppServerQuotaConnection,
+} from "@omniroute/open-sse/executors/codex/appServerTransport.ts";
 import { isCompleteUsageReading } from "@/lib/usage/usageReading";
 import { normalizeBankedResetExpirations } from "@/shared/utils/bankedResetExpirations";
 import {
@@ -24,6 +28,7 @@ import {
   getProviderLimitsCache,
   setProviderLimitsCache,
   setProviderLimitsCacheBatch,
+  assertAppServerQuotaBindingCurrent,
   type ProviderLimitsCacheEntry,
 } from "@/lib/db/providerLimits";
 import { syncToCloud } from "@/lib/cloudSync";
@@ -54,6 +59,7 @@ import {
 } from "./codexResetCreditList";
 import { getCredentialRefreshExecutor } from "@omniroute/open-sse/executors/credential.ts";
 import { getUsageForProvider } from "@omniroute/open-sse/services/usage.ts";
+import { getCodexAppServerUsageAccountKey } from "@omniroute/open-sse/services/usage/codexAppServer.ts";
 import {
   fetchAndSeedClaudeResetCreditUsage,
   withClaudeResetCreditCount,
@@ -1058,6 +1064,8 @@ async function fetchLiveProviderLimitsWithOptions(
   connection: ProviderConnectionLike;
   usage: JsonRecord;
   codexFence?: CodexConnectionFence | null;
+  appServerBinding?: string;
+  appServerAccountKey?: string;
 }> {
   let connection = (await getProviderConnectionById(
     connectionId
@@ -1068,6 +1076,18 @@ async function fetchLiveProviderLimitsWithOptions(
 
   if (!isSupportedUsageConnection(connection)) {
     throw withStatus(new Error("Usage not available for this connection"), 400);
+  }
+
+  if (isCodexAppServerQuotaConnection(connection)) {
+    const appServerBinding = codexAppServerQuotaBinding(connection);
+    const usage = await getUsageForProvider(connection as unknown as JsonRecord, options);
+    assertAppServerQuotaBindingCurrent(connectionId, appServerBinding);
+    return {
+      connection,
+      usage: usage as JsonRecord,
+      appServerBinding,
+      appServerAccountKey: getCodexAppServerUsageAccountKey(usage),
+    };
   }
 
   if (connection.authType !== "oauth") {
@@ -1298,7 +1318,48 @@ function cacheReadObservedAt(
   usage: JsonRecord,
   readStartedAt: string
 ): string | undefined {
-  return connection.provider === "codex" && usage._stale !== true ? readStartedAt : undefined;
+  const timedProvider = ["codex", "codex-app-server"].includes(connection.provider);
+  return timedProvider && usage._stale !== true ? readStartedAt : undefined;
+}
+
+// An error-only read must not replace the last usable balance or publish a stale Claude count.
+function serveQuotaAfterReadFailure(
+  connection: ProviderConnectionLike,
+  usage: JsonRecord,
+  newCache: ProviderLimitsCacheEntry,
+  previous: ProviderLimitsCacheEntry
+) {
+  const connectionId = connection.id;
+  if (previous.resetCreditRedemptionPending)
+    return { connection, usage: { ...previous }, cache: previous };
+  // Claude's banked count lives in the list-seeded memo (already on `usage` when known),
+  // so a cached count — e.g. from before a redeem — must not come back through here.
+  const isClaude = connection.provider === "claude";
+  const bankedResetCredits = isClaude ? newCache.bankedResetCredits : previous.bankedResetCredits;
+  let served = previous;
+  if (isClaude && previous.bankedResetCredits !== bankedResetCredits) {
+    const { bankedResetCredits: _cached, ...rest } = previous;
+    served = setProviderLimitsCache(
+      connectionId,
+      bankedResetCredits === undefined ? rest : { ...rest, bankedResetCredits }
+    );
+  }
+  const staleUsage: JsonRecord = {
+    ...usage,
+    quotas: previous.quotas,
+    modelQuotas: previous.modelQuotas,
+    plan: previous.plan ?? usage.plan ?? null,
+    bankedResetCredits,
+    paidCredits: previous.paidCredits,
+    resetCreditRedemptionAvailable: previous.resetCreditRedemptionAvailable,
+    billing: previous.billing,
+    message: null,
+    _stale: true,
+    _staleSince: previous.fetchedAt,
+    _staleReason: newCache.message,
+  };
+  if (bankedResetCredits === undefined) delete staleUsage.bankedResetCredits;
+  return { connection, usage: staleUsage, cache: served };
 }
 
 export async function fetchAndPersistProviderLimits(
@@ -1317,12 +1378,13 @@ export async function fetchAndPersistProviderLimits(
   // Conservative observation ordering: a slow usage poll must not outrank
   // inference evidence accepted while that poll was in flight.
   const readStartedAt = new Date().toISOString();
-  const { connection, usage, codexFence } = await fetchLiveProviderLimitsWithOptions(connectionId, {
-    forceRefresh: source === "manual",
-    allowRotatingRefresh: opts.allowRotatingRefresh,
-    includeResetCredits: opts.includeResetCredits,
-    includeWeeklySummary: opts.includeWeeklySummary,
-  });
+  const { connection, usage, codexFence, appServerBinding, appServerAccountKey } =
+    await fetchLiveProviderLimitsWithOptions(connectionId, {
+      forceRefresh: source === "manual",
+      allowRotatingRefresh: opts.allowRotatingRefresh,
+      includeResetCredits: opts.includeResetCredits,
+      includeWeeklySummary: opts.includeWeeklySummary,
+    });
   return runWithCodexConnectionFence(codexFence ?? null, () => {
     assertCodexOperationCurrent(connectionId);
     const newCache = toProviderLimitsCacheEntry(
@@ -1333,52 +1395,34 @@ export async function fetchAndPersistProviderLimits(
     const previous = getProviderLimitsCache(connectionId);
     const cache = mergeProviderLimitsCacheEntry(connection.provider, newCache, previous);
 
-    // Don't persist error-only entries (429 etc.) — would wipe prior good cache.
-    // Serve the prior entry instead; only successful fetches update the cache.
     if (cache === previous && newCache.message) {
-      // Claude's banked count lives in the list-seeded memo (already on `usage` when known),
-      // so a cached count — e.g. from before a redeem — must not come back through here.
-      const isClaude = connection.provider === "claude";
-      const bankedResetCredits = isClaude
-        ? newCache.bankedResetCredits
-        : previous.bankedResetCredits;
-      let served = previous;
-      if (isClaude && previous.bankedResetCredits !== bankedResetCredits) {
-        const { bankedResetCredits: _cached, ...rest } = previous;
-        served = setProviderLimitsCache(
-          connectionId,
-          bankedResetCredits === undefined ? rest : { ...rest, bankedResetCredits }
-        );
-      }
-      const staleUsage: JsonRecord = {
-        ...usage,
-        quotas: previous.quotas,
-        modelQuotas: previous.modelQuotas,
-        plan: previous.plan ?? usage.plan ?? null,
-        bankedResetCredits,
-        paidCredits: previous.paidCredits,
-        billing: previous.billing,
-        message: null,
-        _stale: true,
-        _staleSince: previous.fetchedAt,
-        _staleReason: newCache.message,
-      };
-      if (bankedResetCredits === undefined) delete staleUsage.bankedResetCredits;
-      return { connection, usage: staleUsage, cache: served };
+      return serveQuotaAfterReadFailure(connection, usage, newCache, previous);
     }
 
-    const mergedUsage: JsonRecord = {
-      ...usage,
-      ...(cache.billing ? { billing: cache.billing } : {}),
-    };
-    setProviderLimitsCache(connectionId, cache);
+    const mergedUsage = cache.billing ? { ...usage, billing: cache.billing } : usage;
+    const stored = setProviderLimitsCache(
+      connectionId,
+      cache,
+      appServerBinding,
+      appServerAccountKey
+    );
+    if (
+      typeof stored.resetCreditRedemptionAvailable === "boolean" ||
+      typeof cache.resetCreditRedemptionAvailable === "boolean"
+    ) {
+      return { connection, usage: { ...stored }, cache: stored };
+    }
     if (connection.provider === "codex") {
       const current = getProviderLimitsCache(connectionId) ?? cache;
-      return {
-        connection,
-        usage: { ...mergedUsage, quotas: current.quotas, fetchedAt: current.fetchedAt },
-        cache: current,
+      const { quotas, fetchedAt, source: cacheSource, oauthUsageFetchedAt } = current;
+      const observedUsage = {
+        ...mergedUsage,
+        quotas,
+        fetchedAt,
+        source: cacheSource,
+        oauthUsageFetchedAt,
       };
+      return { connection, usage: observedUsage, cache: current };
     }
     return { connection, usage: mergedUsage, cache };
   });
@@ -1390,17 +1434,18 @@ async function fetchUsageCacheForSync(connection: ProviderConnectionLike, source
   const forceRefresh =
     source === "manual" || shouldRefreshProviderLimitsCache(connection, existingCache || undefined);
   const readStartedAt = new Date().toISOString();
-  const { usage, codexFence } = await fetchLiveProviderLimitsWithOptions(connection.id, {
-    forceRefresh,
-    includeWeeklySummary: source === "manual",
-  });
+  const { usage, codexFence, appServerBinding, appServerAccountKey } =
+    await fetchLiveProviderLimitsWithOptions(connection.id, {
+      forceRefresh,
+      includeWeeklySummary: source === "manual",
+    });
   const nextCache = toProviderLimitsCacheEntry(
     usage,
     source,
     cacheReadObservedAt(connection, usage, readStartedAt)
   );
   const cache = mergeProviderLimitsCacheEntry(connection.provider, nextCache, existingCache);
-  return { connectionId: connection.id, cache, codexFence };
+  return { connectionId: connection.id, cache, codexFence, appServerBinding, appServerAccountKey };
 }
 
 export async function syncAllProviderLimits(
@@ -1431,13 +1476,19 @@ export async function syncAllProviderLimits(
 
   const recordResult = (connectionId: string, result: PromiseSettledResult<FetchedLimitsCache>) => {
     if (result.status === "fulfilled") {
-      const { cache, codexFence } = result.value;
+      const { cache, codexFence, appServerBinding, appServerAccountKey } = result.value;
       const previous = getProviderLimitsCache(connectionId);
       if (cache === previous) {
         caches[connectionId] = cache;
         return;
       }
-      cacheEntries.push({ connectionId, entry: cache, codexFence });
+      cacheEntries.push({
+        connectionId,
+        entry: cache,
+        codexFence,
+        appServerBinding,
+        appServerAccountKey,
+      });
       caches[connectionId] = cache;
       return;
     }
@@ -1472,9 +1523,14 @@ export async function syncAllProviderLimits(
 
   // Recheck before advertising/persisting deferred results, not just after fetch.
   const currentEntries = currentQuotaBatchEntries(cacheEntries, caches, errors);
-  if (currentEntries.length > 0) {
-    setProviderLimitsCacheBatch(currentEntries);
+  setProviderLimitsCacheBatch(currentEntries, caches);
+  for (const { connectionId } of currentEntries) {
+    if (!caches[connectionId])
+      errors[connectionId] = "Connection changed while the quota batch was running";
   }
+  const succeeded = currentEntries.filter(({ connectionId }) =>
+    Boolean(caches[connectionId])
+  ).length;
 
   if (source === "scheduled") {
     await setLastProviderLimitsAutoSyncTime(new Date().toISOString());
@@ -1482,8 +1538,8 @@ export async function syncAllProviderLimits(
 
   return {
     total: connections.length,
-    succeeded: currentEntries.length,
-    failed: connections.length - currentEntries.length,
+    succeeded,
+    failed: connections.length - succeeded,
     caches,
     errors,
   };

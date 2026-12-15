@@ -1394,5 +1394,14 @@
     "verifyOk": "所有已安装的包均已验证通过",
     "verifyFailed": "{count} 个包验证失败",
     "noneInstalled": "未安装可选包"
+  },
+  "uninstall": {
+    "description": "卸载OmniRoute：停止PM2进程并删除全局npm包",
+    "full": "将客户端配置备份复制出来后，还要删除数据目录",
+    "yes": "不用询问就用--full擦除数据目录",
+    "needsYes": "--full删除{dataDir}。使用--yes再次运行命令进行确认。",
+    "confirmFull": "删除数据目录{dataDir}？首先复制出客户端配置备份。",
+    "cancelled": "卸载已取消。一切都没有改变。",
+    "failed": "无法运行卸载程序： {reason}"
   }
 }

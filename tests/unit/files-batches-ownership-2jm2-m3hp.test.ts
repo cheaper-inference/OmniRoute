@@ -341,15 +341,15 @@ describe("GET /api/v1/files + GET /api/v1/batches — caller scope (GHSA-m3hp-hq
 });
 
 describe("single-item routes — null-owner records (GHSA-2jm2-mpx8-6523)", () => {
-  it("(f) files: a null-owner file is 404 (metadata, content, delete) for a foreign key and for anonymous; 200 for a session", async () => {
+  it("(f) files: a null-owner file is denied (404 reads, 404/401 delete) for a foreign key and for anonymous; 200 for a session", async () => {
     const keyB = await createApiKey("2jm2-f-key-b", "machine-2jm2-fb", []);
     const file = seedFile(null, "2jm2-f-null-owner");
     const foreign = { Authorization: `Bearer ${keyB.key}` };
     const anon = {};
 
-    for (const [label, headers] of [
-      ["foreign key", foreign],
-      ["anonymous", anon],
+    for (const [label, headers, expectedDeleteStatus] of [
+      ["foreign key", foreign, 404],
+      ["anonymous", anon, 401],
     ] as const) {
       const meta = await getFileVia(headers, file.id);
       assert.strictEqual(meta.status, 404, `${label}: GET /v1/files/{id} on a null-owner file`);
@@ -360,7 +360,7 @@ describe("single-item routes — null-owner records (GHSA-2jm2-mpx8-6523)", () =
       assert.strictEqual(contentBody.error?.message, "File not found", label);
 
       const del = await deleteFileVia(headers, file.id);
-      assert.strictEqual(del.status, 404, `${label}: DELETE /v1/files/{id}`);
+      assert.strictEqual(del.status, expectedDeleteStatus, `${label}: DELETE /v1/files/{id}`);
       assert.ok(getFile(file.id), `${label}: the null-owner file must survive`);
       assert.strictEqual(
         getFileContent(file.id)?.toString(),
@@ -399,19 +399,19 @@ describe("single-item routes — null-owner records (GHSA-2jm2-mpx8-6523)", () =
       (await getFileContentVia({ Authorization: `Bearer ${keyB.key}` }, file.id)).status,
       404
     );
-    assert.strictEqual((await deleteFileVia({}, file.id)).status, 404);
-    assert.ok(getFile(file.id), "an anonymous delete on a key-owned file is a no-op");
+    assert.strictEqual((await deleteFileVia({}, file.id)).status, 401);
+    assert.ok(getFile(file.id), "an anonymous delete on a key-owned file fails closed with 401");
   });
 
-  it("(f) batches: a null-owner batch is 404 (get, delete, cancel) for a foreign key and for anonymous; 200 for a session", async () => {
+  it("(f) batches: a null-owner batch is denied (404 reads, 404/401 mutations) for a foreign key and for anonymous; 200 for a session", async () => {
     const keyB = await createApiKey("2jm2-fb-key-b", "machine-2jm2-fbb", []);
     const terminal = seedBatch(null, "2jm2-fb-null-terminal", "completed");
     const live = seedBatch(null, "2jm2-fb-null-live", "validating");
     const foreign = { Authorization: `Bearer ${keyB.key}` };
 
-    for (const [label, headers] of [
-      ["foreign key", foreign],
-      ["anonymous", {}],
+    for (const [label, headers, expectedMutationStatus] of [
+      ["foreign key", foreign, 404],
+      ["anonymous", {}, 401],
     ] as const) {
       assert.strictEqual(
         (await getBatchVia(headers, terminal.batch.id)).status,
@@ -420,14 +420,14 @@ describe("single-item routes — null-owner records (GHSA-2jm2-mpx8-6523)", () =
       );
       assert.strictEqual(
         (await deleteBatchVia(headers, terminal.batch.id)).status,
-        404,
+        expectedMutationStatus,
         `${label}: DELETE /v1/batches/{id} on a null-owner batch`
       );
       assert.ok(getBatch(terminal.batch.id), `${label}: the null-owner batch must survive`);
       assert.ok(getFile(terminal.file.id), `${label}: its input file must survive`);
       assert.strictEqual(
         (await cancelBatchVia(headers, live.batch.id)).status,
-        404,
+        expectedMutationStatus,
         `${label}: POST /v1/batches/{id}/cancel on a null-owner batch`
       );
       assert.strictEqual(getBatch(live.batch.id)?.status, "validating", `${label}: not cancelled`);
@@ -451,15 +451,21 @@ describe("single-item routes — null-owner records (GHSA-2jm2-mpx8-6523)", () =
     const unownedInput = seedFile(null, "2jm2-g-null-input");
     const ownedInput = seedFile(keyA.id, "2jm2-g-owned-input");
 
-    for (const [label, headers] of [
-      ["foreign key", { Authorization: `Bearer ${keyB.key}` }],
-      ["anonymous", {}],
-    ] as const) {
-      const { res, body } = await createBatchVia(headers, unownedInput.id);
-      assert.strictEqual(res.status, 400, `${label}: batch over a null-owner input file`);
-      assert.strictEqual(body.error?.message, "Input file not found", label);
-      assert.strictEqual(body.id, undefined, `${label}: no batch created`);
-    }
+    const foreignNull = await createBatchVia(
+      { Authorization: `Bearer ${keyB.key}` },
+      unownedInput.id
+    );
+    assert.strictEqual(
+      foreignNull.res.status,
+      400,
+      "foreign key: batch over a null-owner input file"
+    );
+    assert.strictEqual(foreignNull.body.error?.message, "Input file not found", "foreign key");
+    assert.strictEqual(foreignNull.body.id, undefined, "foreign key: no batch created");
+
+    const anonBatch = await createBatchVia({}, unownedInput.id);
+    assertAuthRequired401(anonBatch.res, anonBatch.body, "POST /v1/batches anonymous");
+    assert.strictEqual(anonBatch.body.id, undefined, "anonymous: no batch created");
 
     // Key B still cannot use key A's file (the pre-existing owner rule).
     const foreignOwned = await createBatchVia(
