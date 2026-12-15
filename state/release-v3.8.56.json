@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b332",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b332-3b71f1c0e8c5",
+    "candidateSha": "3b71f1c0e8c5a1ad5534c50d89525f09fe60e134",
+    "baseSha": "fe113dfc4dd3eac4be2ec7ca14f3914a4746d853",
+    "treeSha": "92c2381a40af78202ef82eb146805317f097a480",
+    "prs": [
+      {
+        "n": 22391,
+        "head": "662bfc7bcd8f75a956944f469fbf3151502c1019",
+        "title": "fix(sse): send Claude Web requests the way the claude.ai web client does",
+        "author": "backryun",
+        "labeledAt": "2026-12-15T16:27:11Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-15T16:28:08.524Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "fe113dfc4dd3eac4be2ec7ca14f3914a4746d853",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 331,
-    "ciRuns": 208,
+    "batchSeq": 332,
+    "ciRuns": 209,
     "landedPrs": 369,
     "landedBatches": 192,
     "redBatches": 21,
@@ -88,19 +108,6 @@
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-11T16:23:57.812Z",
-      "type": "landed",
-      "batchId": "b247",
-      "prs": [
-        22601,
-        22604,
-        22646,
-        22651
-      ],
-      "sha": "b5170e5484d5a07522b51d60ccbb8e01d6903fae",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48824346698"
-    },
     {
       "at": "2026-12-11T16:24:39.365Z",
       "type": "batch-started",
@@ -2639,9 +2646,25 @@
       ],
       "sha": "fe113dfc4dd3eac4be2ec7ca14f3914a4746d853",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49480728824"
+    },
+    {
+      "at": "2026-12-15T16:28:12.501Z",
+      "type": "batch-started",
+      "batchId": "b332",
+      "prs": [
+        22391
+      ],
+      "sha": "3b71f1c0e8c5a1ad5534c50d89525f09fe60e134",
+      "detail": "1 PR(s) on fe113dfc4dd3; window 8",
+      "labeledAt": {
+        "22391": "2026-12-15T16:27:11Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49589394097"
     }
   ],
-  "updatedAt": "2026-12-15T06:37:33.034Z",
+  "updatedAt": "2026-12-15T16:28:14.162Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
