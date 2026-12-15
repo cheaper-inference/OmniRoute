@@ -14,12 +14,14 @@ import { useCallback } from "react";
 import type React from "react";
 import { providerUsesCuratedModelsOnly } from "@/lib/providers/modelListingCapability";
 import type { ProviderMessageTranslator } from "../providerPageHelpers";
+import type { BeginConnectionSave } from "./savedConnections";
 import type { ImportProgress } from "./useModelImportHandlers";
 import { useApiKeyDialogSession } from "./useApiKeyDialogSession";
 
 type UseApiKeySaveParams = {
   providerId: string;
   fetchConnections: (created?: readonly unknown[]) => Promise<void>;
+  beginConnectionSave?: BeginConnectionSave;
   fetchProviderModelMeta: () => Promise<void>;
   setImportProgress: React.Dispatch<React.SetStateAction<ImportProgress>>;
   setShowImportModal: (open: boolean) => void;
@@ -49,6 +51,7 @@ export function resolveApiKeySaveProviderId(providerId: string): string {
 export function useApiKeySave({
   providerId,
   fetchConnections,
+  beginConnectionSave,
   fetchProviderModelMeta,
   setImportProgress,
   setShowImportModal,
@@ -69,6 +72,7 @@ export function useApiKeySave({
       const autoFetchModels =
         (connectionFormData.providerSpecificData as Record<string, unknown> | null | undefined)
           ?.autoFetchModels === true;
+      const finishSave = beginConnectionSave?.() ?? fetchConnections;
       try {
         const res = await fetch("/api/providers", {
           method: "POST",
@@ -86,7 +90,7 @@ export function useApiKeySave({
           const newConnection = connectionData?.connection;
           const ownsDialog = isCurrent();
           if (ownsDialog) onClose();
-          void fetchConnections([newConnection]);
+          void finishSave([newConnection]);
 
           // Most providers sync their live catalog after connection creation. Curated-only
           // providers intentionally use the registry list and must not show an import flow.
@@ -185,20 +189,21 @@ export function useApiKeySave({
         // Even if the server returned an error, the connection may have been
         // persisted (e.g. post-commit housekeeping failed after the DB write).
         // Refresh the list so the UI picks it up on next render.
-        void fetchConnections([]);
+        void finishSave([]);
         const data = await res.json().catch(() => ({}));
         const errorMsg = data.error?.message || data.error || t("failedSaveConnection");
         return errorMsg;
       } catch (error) {
         console.log("Error saving connection:", error);
         // The connection may still have been persisted despite the network error.
-        void fetchConnections([]);
+        void finishSave([]);
         return t("failedSaveConnectionRetry");
       }
     },
     [
       providerId,
       fetchConnections,
+      beginConnectionSave,
       fetchProviderModelMeta,
       setImportProgress,
       setShowImportModal,

@@ -85,6 +85,7 @@ interface ProviderModalsPanelProps {
   commandCodeAuthState: import("../providerPageHelpers").CommandCodeAuthFlowState;
   handleStartCommandCodeAuth: () => void;
   handleSaveApiKey: AddApiKeyModalProps["onSave"];
+  beginConnectionSave: AddApiKeyModalProps["onBulkSaveStart"];
   handleCloseAddApiKeyModal: () => void;
   // Batch delete confirm
   batchDeleteConfirmOpen: boolean;
@@ -185,6 +186,7 @@ export default function ProviderModalsPanel({
   commandCodeAuthState,
   handleStartCommandCodeAuth,
   handleSaveApiKey,
+  beginConnectionSave,
   handleCloseAddApiKeyModal,
   isCommandCode,
   batchDeleteConfirmOpen,
@@ -341,7 +343,7 @@ export default function ProviderModalsPanel({
           commandCodeAuthState={commandCodeAuthState}
           onStartCommandCodeAuth={handleStartCommandCodeAuth}
           onSave={handleSaveApiKey}
-          onBulkSaved={fetchConnections}
+          onBulkSaveStart={beginConnectionSave}
           onClose={handleCloseAddApiKeyModal}
         />
       )}

@@ -355,6 +355,173 @@ it("keeps both toggles off when a delayed refresh saw them on", async () => {
   expect(result.current.connections).toEqual([intermediate]);
 });
 
+it("isolates overlapping submissions and retires failed or already settled saves", async () => {
+  const { a } = requests();
+  const { result } = mount();
+  const existing = { id: "shared", provider: "test-a", isActive: true };
+  await finish(a, existing.provider, [existing]);
+  const reads: string[] = [];
+  vi.stubGlobal("fetch", async (url: string) => {
+    if (!url.startsWith("/api/providers?")) return Response.json({});
+    reads.push(url);
+    return Response.json({ connections: [] });
+  });
+  const submit = () => {
+    let complete!: ReturnType<typeof result.current.beginConnectionSave>;
+    act(() => {
+      complete = result.current.beginConnectionSave();
+    });
+    return complete;
+  };
+  const first = submit();
+  const failed = submit();
+  await act(() => result.current.handleUpdateConnectionStatus(existing.id, false));
+  const later = submit();
+  act(() => failed());
+  await act(async () => {
+    failed([existing]);
+    first([{ ...existing, priority: 3 }]);
+  });
+  expect(result.current.connections).toEqual([{ ...existing, isActive: false, priority: 3 }]);
+  await act(async () => {
+    first([{ ...existing, priority: 8 }]);
+    later([{ ...existing, priority: 4 }]);
+  });
+  expect(reads).toHaveLength(2);
+  expect(result.current.connections).toEqual([{ ...existing, priority: 4 }]);
+});
+
+it("keeps a newer save when an earlier batch confirms the same ID last", async () => {
+  const { a } = requests();
+  const { result } = mount();
+  const original = { id: "shared", provider: "test-a", name: "First", isActive: true };
+  const latest = { ...original, name: "Latest" };
+  const other = { id: "other", provider: original.provider };
+  await finish(a, original.provider, [original]);
+  let earlier!: ReturnType<typeof result.current.beginConnectionSave>;
+  let later!: typeof earlier;
+  act(() => {
+    earlier = result.current.beginConnectionSave();
+  });
+  vi.stubGlobal("fetch", async (url: string) =>
+    Response.json(url.startsWith("/api/providers?") ? { connections: [latest] } : {})
+  );
+  await act(() => result.current.handleUpdateConnectionStatus(original.id, false));
+  await act(async () => {
+    later = result.current.beginConnectionSave();
+    later([latest]);
+  });
+  expect(result.current.connections).toEqual([latest]);
+  const list = deferredResponse();
+  vi.stubGlobal("fetch", async (url: string) =>
+    url.startsWith("/api/providers?") ? list.promise : Response.json({})
+  );
+  act(() => earlier([original, other]));
+  expect(result.current.connections).toEqual([latest, other]);
+  await act(async () => list.finish({ connections: [original, other] }));
+  expect(result.current.connections).toEqual([latest, other]);
+});
+
+it.each(["single", "batch"])("does not restore a row after a confirmed %s delete", async (mode) => {
+  const { a } = requests();
+  const { result } = mount();
+  const deleted = { id: "removed", name: "Removed", provider: "test-a" };
+  const created = { id: "created", name: "New", provider: "test-a" };
+  await finish(a, deleted.provider, [deleted]);
+  let complete!: ReturnType<typeof result.current.beginConnectionSave>;
+  act(() => {
+    complete = result.current.beginConnectionSave();
+    if (mode === "batch") result.current.setSelectedIds(new Set([deleted.id]));
+    else result.current.deleteConfirm.request(deleted.id, deleted.name);
+  });
+  vi.stubGlobal("fetch", async (url: string) =>
+    Response.json(url.startsWith("/api/providers?") ? { connections: [] } : {})
+  );
+  await act(() =>
+    mode === "batch"
+      ? result.current.handleBatchDeleteConfirm()
+      : result.current.deleteConfirm.confirm()
+  );
+  expect(result.current.connections).toEqual([]);
+  vi.stubGlobal("fetch", async (url: string) =>
+    Response.json(url.startsWith("/api/providers?") ? { connections: [deleted] } : {})
+  );
+  await act(async () => complete([deleted, created]));
+  expect(result.current.connections).toEqual([created]);
+});
+
+it("recovers a missing save response without undoing an acknowledged edit", async () => {
+  const { a } = requests();
+  const { result } = mount();
+  const existing = { id: "existing", provider: "test-a", isActive: true };
+  const recovered = { id: "recovered", provider: "test-a" };
+  await finish(a, existing.provider, [existing]);
+  let complete!: ReturnType<typeof result.current.beginConnectionSave>;
+  act(() => {
+    complete = result.current.beginConnectionSave();
+  });
+  const server = [{ ...existing, priority: 4 }, recovered];
+  vi.stubGlobal("fetch", async (url: string) =>
+    Response.json(url.startsWith("/api/providers?") ? { connections: server } : {})
+  );
+  await act(() => result.current.handleUpdateConnectionStatus(existing.id, false));
+  await act(async () => complete([]));
+  expect(result.current.connections).toEqual([
+    { ...existing, isActive: false, priority: 4 },
+    recovered,
+  ]);
+  await act(async () => {
+    await result.current.fetchConnections();
+  });
+  expect(result.current.connections).toEqual(server);
+});
+
+it("keeps acknowledged edits when another save supersedes a pending list read", async () => {
+  const { a } = requests();
+  const { result } = mount();
+  await finish(a, "test-a", []);
+  const first = {
+    id: "first",
+    provider: "test-a",
+    isActive: true,
+    providerSpecificData: { codexLimitPolicy: { use5h: true, useWeekly: true } },
+  };
+  const second = { id: "second", provider: "test-a" };
+  const stale = {
+    ...first,
+    priority: 3,
+    providerSpecificData: { autoSync: true, codexLimitPolicy: { use5h: true, useWeekly: false } },
+  };
+  const slow = deferredResponse();
+  let reads = 0;
+  vi.stubGlobal("fetch", async (url: string) => {
+    if (!url.startsWith("/api/providers?")) return Response.json({});
+    return reads++ === 0 ? slow.promise : Response.json({ connections: [stale, second] });
+  });
+  let pending: Promise<void>;
+  await act(async () => {
+    pending = result.current.refreshConnectionsWithoutResult([first]);
+  });
+  await act(() => result.current.handleUpdateConnectionStatus(first.id, false));
+  await act(() => result.current.handleToggleCodexLimit(first.id, "use5h", false));
+  await act(() => result.current.refreshConnectionsWithoutResult([second]));
+  const expected = {
+    ...stale,
+    isActive: false,
+    providerSpecificData: { autoSync: true, codexLimitPolicy: { use5h: false, useWeekly: false } },
+  };
+  expect(result.current.connections).toEqual([expected, second]);
+  await act(async () => {
+    slow.finish({ connections: [first] });
+    await pending;
+  });
+  expect(result.current.connections).toEqual([expected, second]);
+  await act(async () => {
+    await result.current.fetchConnections();
+  });
+  expect(result.current.connections).toEqual([stale, second]);
+});
+
 it("keeps both confirmed saves when the second refresh finishes first", async () => {
   const { a } = requests();
   const { result } = mount();
@@ -411,6 +578,29 @@ it("ignores a save that completes after navigating away from its provider", asyn
     await savedOnA([{ id: "late", provider: "test-a" }]);
   });
   expect(result.current.connections).toEqual([{ id: "test-b", provider: "test-b" }]);
+});
+
+it("ignores a late confirmation after leaving and reopening the same provider", async () => {
+  const { a, b } = requests();
+  const { result, rerender } = mount();
+  await finish(a, "test-a");
+  let complete!: ReturnType<typeof result.current.beginConnectionSave>;
+  act(() => {
+    complete = result.current.beginConnectionSave();
+  });
+  rerender({ provider: "test-b" });
+  await finish(b, "test-b");
+  const fresh = { id: "fresh", provider: "test-a" };
+  const current = requests().a;
+  rerender({ provider: "test-a" });
+  await finish(current, "test-a", [fresh]);
+  const fetch = vi.fn(async () => Response.json({ connections: [] }));
+  vi.stubGlobal("fetch", fetch);
+  await act(async () => {
+    complete([{ id: "obsolete", provider: "test-a" }]);
+  });
+  expect(fetch).not.toHaveBeenCalled();
+  expect(result.current.connections).toEqual([fresh]);
 });
 
 it("allows pending loads to settle after unmount", async () => {

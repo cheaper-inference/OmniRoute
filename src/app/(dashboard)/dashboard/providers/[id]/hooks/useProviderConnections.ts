@@ -17,7 +17,7 @@ import {
   getProviderConnectionsRequestUrl,
 } from "../../providerPageUtils";
 import { normalizeCodexLimitPolicy, providerText } from "../providerPageHelpers";
-import { useConnectionRows } from "./savedConnections";
+import { useConnectionRows, type BeginConnectionSave } from "./savedConnections";
 import { useProviderQuotaVisibility } from "./useProviderQuotaVisibility";
 import { useReorderByAvailability } from "./useReorderByAvailability";
 import { resolveBatchTestOpener, restoreBatchTestFocus } from "./batchTestFocus";
@@ -207,15 +207,13 @@ export interface UseProviderConnectionsReturn {
   setSelectedIds: (updater: Set<string> | ((prev: Set<string>) => Set<string>)) => void;
   setBatchDeleteConfirmOpen: (open: boolean) => void;
   setBatchTestResults: (r: BatchTestResults) => void;
-  setConnections: (
-    updater:
-      ConnectionRowConnection[] | ((prev: ConnectionRowConnection[]) => ConnectionRowConnection[])
-  ) => void;
+  setConnections: ReturnType<typeof useConnectionRows>["setConnections"];
   setProviderNode: (node: any) => void;
 
   // Connection fetch
   fetchConnections: () => Promise<boolean>;
   refreshConnectionsWithoutResult: (created?: readonly unknown[]) => Promise<void>;
+  beginConnectionSave: BeginConnectionSave;
   fetchProxyConfig: () => Promise<void>;
   refreshProxyState: () => Promise<void>;
 
@@ -284,7 +282,8 @@ export function useProviderConnections(
   const isCcCompatible = isClaudeCodeCompatibleProvider(providerId);
 
   // ── core state ──────────────────────────────────────────────────────────
-  const { connections, setConnections, startRead, resetPending } = useConnectionRows(providerId);
+  const { connections, setConnections, beginSave, startRead, resetPending, forgetDeleted } =
+    useConnectionRows(providerId);
   const handleToggleQuotaVisibility = useProviderQuotaVisibility(setConnections, notify, t);
   const [providerNode, setProviderNode] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -383,10 +382,10 @@ export function useProviderConnections(
   const connectionsGeneration = useRef(0);
   const activeProvider = useRef<string | null>(providerId);
   const fetchConnections = useCallback(
-    async (created?: readonly unknown[]) => {
+    async (created?: readonly unknown[], request?: symbol) => {
       if (activeProvider.current !== providerId) return false;
       const generation = ++connectionsGeneration.current;
-      const read = startRead(created);
+      const read = startRead(created, request);
       const result = await loadProviderConnectionsData(providerId, isCompatible);
       if (generation !== connectionsGeneration.current) return false;
       read.finish(result?.connections ?? null);
@@ -477,11 +476,10 @@ export function useProviderConnections(
     return fallback;
   };
 
-  // ────────────────────────────────────────────────────────────────────────
-  // Single-connection handlers
-  // ────────────────────────────────────────────────────────────────────────
-
-  const deleteConfirm = useConnectionDeleteConfirm(refreshConnectionsWithoutResult, notify);
+  const deleteConfirm = useConnectionDeleteConfirm(async (id) => {
+    forgetDeleted([id]);
+    await fetchConnections();
+  }, notify);
 
   const handleUpdateConnectionStatus = async (id: string, isActive: boolean) => {
     try {
@@ -916,6 +914,7 @@ export function useProviderConnections(
 
       if (res.ok) {
         const count = selectedIds.size;
+        forgetDeleted(selectedIds);
         setSelectedIds(new Set());
         await fetchConnections();
         notify.success(t("batchDeleteSuccess", { count }));
@@ -1185,6 +1184,7 @@ export function useProviderConnections(
     // Fetch
     fetchConnections,
     refreshConnectionsWithoutResult,
+    beginConnectionSave: () => beginSave(fetchConnections),
     fetchProxyConfig,
     refreshProxyState,
 

@@ -89,7 +89,6 @@ import AnonymousFallbackToggle from "./components/AnonymousFallbackToggle";
 import ProviderRetryDelaySelect from "./components/ProviderRetryDelaySelect";
 import OpenRouterRoutingCard from "./components/OpenRouterRoutingCard";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
-// providerText used by UpstreamProxyCard (Phase 1t.7)
 
 const FixedReferralsResponseSchema = RadarReferralsFeedSchema.shape.referrals.pick({ fixed: true });
 
@@ -123,11 +122,12 @@ function useProviderRadarReferral(providerId: string) {
 }
 
 export default function ProviderDetailPageClient() {
-  const params = useParams();
-  const searchParams = useSearchParams();
-  const providerId = params.id as string;
+  const providerId = useParams().id as string;
+  return <ProviderDetail key={providerId} providerId={providerId} />;
+}
 
-  // ── UI-only modal state (not owned by hooks) ─────────────────────────────
+function ProviderDetail({ providerId }: { providerId: string }) {
+  const searchParams = useSearchParams();
   const [showOAuthModal, _setShowOAuthModal] = useState(false);
   const [reauthConnection, setReauthConnection] = useState<ConnectionRowConnection | null>(null);
   const [showKimiAuthMethodModal, setShowKimiAuthMethodModal] = useState(false);
@@ -199,6 +199,7 @@ export default function ProviderDetailPageClient() {
     setProviderNode,
     fetchConnections: fetchConnectionsWithResult,
     refreshConnectionsWithoutResult: fetchConnections,
+    beginConnectionSave,
     refreshProxyState,
     deleteConfirm,
     handleUpdateConnectionStatus,
@@ -521,9 +522,9 @@ export default function ProviderDetailPageClient() {
     notify,
   });
 
-  // Phase 1s: handleSaveApiKey extracted to hooks/useApiKeySave.ts
   const { handleSaveApiKey } = useApiKeySave({
     providerId,
+    beginConnectionSave,
     fetchConnections,
     fetchProviderModelMeta,
     setImportProgress,
@@ -534,7 +535,6 @@ export default function ProviderDetailPageClient() {
     t,
   });
 
-  // ── Phase 1t.4: node/connection update handlers ──────────────────────────
   const { handleUpdateNode, handleUpdateConnection } = useProviderNodeActions({
     providerId,
     fetchConnections,
@@ -545,7 +545,6 @@ export default function ProviderDetailPageClient() {
     t,
   });
 
-  // Phase 1j: auth file handlers
   const {
     applyingCodexAuthId,
     applyCodexModalConnectionId,
@@ -1001,6 +1000,7 @@ export default function ProviderDetailPageClient() {
         commandCodeAuthState={commandCodeAuthState}
         handleStartCommandCodeAuth={handleStartCommandCodeAuth}
         handleSaveApiKey={handleSaveApiKey}
+        beginConnectionSave={beginConnectionSave}
         handleCloseAddApiKeyModal={handleCloseAddApiKeyModal}
         batchDeleteConfirmOpen={batchDeleteConfirmOpen}
         setBatchDeleteConfirmOpen={setBatchDeleteConfirmOpen}

@@ -49,6 +49,7 @@ import {
   validationErrorMessage,
   type CommandCodeAuthFlowState,
 } from "../../providerPageHelpers";
+import type { BeginConnectionSave } from "../../hooks/savedConnections";
 import { useApiKeyDialogSession } from "../../hooks/useApiKeyDialogSession";
 import { getWebSessionCredentialRequirement } from "../../webSessionCredentials";
 import { useOpenRouterPresetControl } from "../OpenRouterPresetInput";
@@ -90,7 +91,7 @@ export interface AddApiKeyModalProps {
   isCommandCode?: boolean;
   commandCodeAuthState?: CommandCodeAuthFlowState;
   onStartCommandCodeAuth?: () => void;
-  onBulkSaved?: (created: readonly unknown[]) => void;
+  onBulkSaveStart?: BeginConnectionSave;
   onSave: (data: {
     name: string;
     allowOverwrite?: boolean;
@@ -116,7 +117,7 @@ export default function AddApiKeyModal({
   isCommandCode,
   commandCodeAuthState,
   onStartCommandCodeAuth,
-  onBulkSaved,
+  onBulkSaveStart,
   onSave,
   onClose,
 }: AddApiKeyModalProps) {
@@ -486,7 +487,7 @@ export default function AddApiKeyModal({
     setSaving(true);
     setBulkResult(null);
     setSaveError(null);
-
+    let finishSave: ReturnType<BeginConnectionSave> | undefined;
     try {
       const bulkProviderSpecificData = getByteplusConnectionSettings(provider, formData);
       if (usesBaseUrl) {
@@ -509,18 +510,16 @@ export default function AddApiKeyModal({
         bulkProviderSpecificData,
         formData.cacheControlPassthroughEnabled
       );
-      const providerSpecificData =
-        Object.keys(connectionSpecificData).length > 0 ? connectionSpecificData : undefined;
-
+      finishSave = onBulkSaveStart?.();
       const { created, ...result } = await saveBulkKeys(
         provider,
         parsed.entries,
         formData.priority,
-        providerSpecificData,
+        Object.keys(connectionSpecificData).length > 0 ? connectionSpecificData : undefined,
         bulkValidateKeys,
         t("failedSaveConnection")
       );
-      if (result.success > 0) onBulkSaved?.(created);
+      finishSave?.(result.success ? created : undefined);
       if (!isCurrent()) return;
       if (result.success === parsed.entries.length && !result.failed && !parsed.warnings.length) {
         onClose();
@@ -529,6 +528,7 @@ export default function AddApiKeyModal({
       if (result.success) setBulkText(remainingBulkText(bulkText, parsed.entries, result));
       setBulkResult(result);
     } catch (err) {
+      finishSave?.();
       if (isCurrent()) setSaveError(err instanceof Error ? err.message : t("failedSaveConnection"));
     } finally {
       if (isCurrent()) setSaving(false);

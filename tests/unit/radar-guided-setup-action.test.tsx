@@ -111,6 +111,38 @@ describe("Radar guided setup provider action", () => {
     act(() => root.unmount());
   });
 
+  it("drops the previous provider's rows and draft before a new list arrives", async () => {
+    providerId = "groq";
+    const second = Promise.withResolvers<Response>();
+    const connection = {
+      provider: providerId,
+      id: "old",
+      name: "Prior account",
+      authType: "apikey",
+    };
+    fetchMock.mockImplementation(async (url) => {
+      if (String(url).startsWith("/api/providers?")) {
+        return providerId === "groq" ? response({ connections: [connection] }) : second.promise;
+      }
+      return response();
+    });
+    const { root } = await renderProviderPage();
+    try {
+      expect(screen.getByText(connection.name)).toBeDefined();
+      expect(screen.getByRole("dialog")).toBeDefined();
+      providerId = "openai";
+      searchParams = new URLSearchParams();
+      await act(async () => root.render(<ProviderDetailPageClient />));
+      expect(screen.queryByText(connection.name)).toBeNull();
+      expect(screen.queryByRole("dialog")).toBeNull();
+      await act(async () => second.resolve(Response.json({}, { status: 503 })));
+      expect(screen.queryByText(connection.name)).toBeNull();
+    } finally {
+      second.resolve(response());
+      act(() => root.unmount());
+    }
+  });
+
   it("keeps a subscription-risk provider behind the existing acknowledgement gate", async () => {
     providerId = "grok-web";
     const { container, root } = await renderProviderPage();
@@ -277,6 +309,114 @@ describe("Radar guided setup provider action", () => {
         expect(screen.getByDisplayValue(mode === "bulk" ? "My draft" : "main-2")).toBe(nameField);
       } finally {
         save.resolve(response());
+        act(() => root.unmount());
+      }
+    }
+  );
+
+  it.each(["single", "bulk"])(
+    "keeps both acknowledged toggles after Cancel and a late %s save",
+    async (mode) => {
+      providerId = "groq";
+      searchParams = new URLSearchParams();
+      const bulk = mode === "bulk";
+      const existing = {
+        id: "existing",
+        provider: providerId,
+        name: "Team key",
+        authType: "apikey",
+        isActive: !bulk,
+        priority: 7,
+      };
+      // Bulk resolves name collisions before deduplicating the same key by value.
+      const confirmed = {
+        ...existing,
+        name: bulk ? "Team key 1" : existing.name,
+        isActive: bulk,
+        priority: 1,
+      };
+      const save = Promise.withResolvers<Response>();
+      const refresh = Promise.withResolvers<Response>();
+      const endpoint = mode === "bulk" ? "/api/providers/bulk" : "/api/providers";
+      const updates: unknown[] = [];
+      let submitted: unknown;
+      let refreshing = false;
+      fetchMock.mockImplementation(async (input, init) => {
+        const url = String(input);
+        if (url === "/api/providers/validate") return response({ valid: true });
+        if (url === endpoint && init?.method === "POST") {
+          submitted = JSON.parse(String(init.body));
+          return save.promise;
+        }
+        if (url === `/api/providers/${existing.id}` && init?.method === "PUT") {
+          updates.push(JSON.parse(String(init.body)));
+          return response();
+        }
+        if (url.startsWith("/api/providers?")) {
+          if (!submitted) return response({ connections: [existing] });
+          refreshing = true;
+          return refresh.promise;
+        }
+        return response();
+      });
+      const { container, root } = await renderProviderPage();
+      const toggle = () => screen.getByRole("switch", { name: /^(Enable|Disable) connection$/ });
+      const expectRow = (name: string, priority: number) => {
+        expect(screen.getAllByText(name)).toHaveLength(1);
+        expect(screen.getByText(`#${priority}`)).toBeDefined();
+        expect(toggle().getAttribute("aria-checked")).toBe(String(existing.isActive));
+      };
+      try {
+        expectRow(existing.name, existing.priority);
+        fireEvent.click(screen.getAllByRole("button", { name: "Add" })[0]);
+        if (mode === "bulk") {
+          fireEvent.click(screen.getByRole("radio", { name: "Bulk Add" }));
+          fireEvent.change(screen.getByPlaceholderText(/name1\|sk-key1/), {
+            target: { value: `${existing.name}|fixture-only` },
+          });
+        } else {
+          fireEvent.change(screen.getByDisplayValue("main"), { target: { value: existing.name } });
+          const field = container.querySelector<HTMLInputElement>('input[type="password"]');
+          if (!field) throw new Error("Missing credential input");
+          fireEvent.change(field, { target: { value: "fixture-only" } });
+        }
+        await act(async () => {
+          const name = mode === "bulk" ? "Add All Keys" : "Save";
+          fireEvent.click(screen.getByRole("button", { name }));
+        });
+        expect(submitted).toMatchObject(
+          mode === "bulk" ? { entries: [{ name: existing.name }] } : { name: existing.name }
+        );
+        if (mode === "single") expect(submitted).not.toMatchObject({ allowOverwrite: false });
+        fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+        for (const isActive of [!existing.isActive, existing.isActive]) {
+          await act(async () => {
+            fireEvent.click(toggle());
+          });
+          expect(toggle().getAttribute("aria-checked")).toBe(String(isActive));
+        }
+        expect(updates).toEqual([
+          { isActive: !existing.isActive },
+          { isActive: existing.isActive },
+        ]);
+        expect(refreshing).toBe(false);
+
+        await act(async () => {
+          save.resolve(
+            mode === "bulk"
+              ? response({ created: [confirmed], success: 1, failed: 0, total: 1, errors: [] })
+              : Response.json({ connection: confirmed }, { status: 201 })
+          );
+        });
+        expect(refreshing).toBe(true);
+        expectRow(confirmed.name, confirmed.priority);
+        await act(async () => {
+          refresh.resolve(response({ connections: [{ ...confirmed, priority: 9 }] }));
+        });
+        expectRow(confirmed.name, 9);
+      } finally {
+        save.resolve(response());
+        refresh.resolve(response());
         act(() => root.unmount());
       }
     }
