@@ -3,13 +3,27 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b327",
+    "batchId": "b328",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b327-acb4d45aa42e",
-    "candidateSha": "acb4d45aa42e28f63614e9a1bf912e48d854feae",
-    "baseSha": "e78369b51c62d2012dd5c6fdb946ad1da474b9c4",
-    "treeSha": "4b50d70b9d121f614b8a4bc92c7f6dec30239540",
+    "candidateRef": "omni-queue/release-v3.8.56/b328-4681558dd819",
+    "candidateSha": "4681558dd819a3c85363456fe0643ba96f9d7bdf",
+    "baseSha": "acb4d45aa42e28f63614e9a1bf912e48d854feae",
+    "treeSha": "a87e4fb245ba1375dfd63fb4e3bb9d5b94f7a5dd",
     "prs": [
+      {
+        "n": 22886,
+        "head": "b9bb41b570a6c5469911aacba555f1d1974e294e",
+        "title": "fix(providers): check Gonka Broker and JieKou keys on authenticated endpoints",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-15T02:28:27Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-15T02:35:37.239Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "e78369b51c62d2012dd5c6fdb946ad1da474b9c4",
+    "chainPrs": [
       {
         "n": 22899,
         "head": "4c935b408e084904681d82d3f3446aec48024c27",
@@ -17,14 +31,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-15T02:26:21Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-15T02:27:22.113Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "acb4d45aa42e28f63614e9a1bf912e48d854feae",
+      "ref": "omni-queue/release-v3.8.56/b327-acb4d45aa42e",
+      "status": "green",
+      "startedAt": "2026-12-15T02:27:22.113Z",
+      "signatures": []
+    },
     {
       "baseSha": "e78369b51c62d2012dd5c6fdb946ad1da474b9c4",
       "ref": "omni-queue/release-v3.8.56/b326-e78369b51c62",
@@ -87,13 +103,6 @@
       "status": "green",
       "startedAt": "2026-12-14T04:44:16.582Z",
       "signatures": []
-    },
-    {
-      "baseSha": "053b89ede69e20872940878646ad194e27b890fd",
-      "ref": "omni-queue/release-v3.8.56/b317-053b89ede69e",
-      "status": "green",
-      "startedAt": "2026-12-14T03:28:11.892Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -102,43 +111,13 @@
   "counters": {
     "batchSeq": 328,
     "ciRuns": 205,
-    "landedPrs": 364,
-    "landedBatches": 187,
+    "landedPrs": 365,
+    "landedBatches": 188,
     "redBatches": 21,
     "bisections": 4,
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-11T15:08:04.493Z",
-      "type": "checks-red",
-      "batchId": "b243",
-      "prs": [
-        22658,
-        22660,
-        22474,
-        22452
-      ],
-      "sha": "a55feb982c23e3e46add2c2287fb23527197b599",
-      "detail": "prefix 4 of 8 (parallel round); failed: Candidate Pre-flight (static)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48809958656"
-    },
-    {
-      "at": "2026-12-11T15:08:06.838Z",
-      "type": "checks-red",
-      "batchId": "b244",
-      "prs": [
-        22658,
-        22660,
-        22474,
-        22452,
-        22601,
-        22604
-      ],
-      "sha": "a8493f62af66ca2110cc1b83d542573d4047663d",
-      "detail": "prefix 6 of 8 (parallel round); failed: Candidate Pre-flight (static)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48809958656"
-    },
     {
       "at": "2026-12-11T15:24:06.532Z",
       "type": "checks-green",
@@ -2702,9 +2681,30 @@
       ],
       "sha": "acb4d45aa42e28f63614e9a1bf912e48d854feae",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49450114196"
+    },
+    {
+      "at": "2026-12-15T02:51:17.365Z",
+      "type": "land-blessed",
+      "batchId": "b327",
+      "prs": [
+        22899
+      ],
+      "sha": "acb4d45aa42e28f63614e9a1bf912e48d854feae",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49450114196"
+    },
+    {
+      "at": "2026-12-15T02:51:20.503Z",
+      "type": "landed",
+      "batchId": "b327",
+      "prs": [
+        22899
+      ],
+      "sha": "acb4d45aa42e28f63614e9a1bf912e48d854feae",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49450114196"
     }
   ],
-  "updatedAt": "2026-12-15T02:51:15.248Z",
+  "updatedAt": "2026-12-15T02:51:33.387Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2715,39 +2715,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-15T02:35:10.739Z",
-  "stack": [
-    {
-      "batchId": "b328",
-      "candidateRef": "omni-queue/release-v3.8.56/b328-4681558dd819",
-      "candidateSha": "4681558dd819a3c85363456fe0643ba96f9d7bdf",
-      "baseSha": "acb4d45aa42e28f63614e9a1bf912e48d854feae",
-      "compareSha": "e78369b51c62d2012dd5c6fdb946ad1da474b9c4",
-      "treeSha": "a87e4fb245ba1375dfd63fb4e3bb9d5b94f7a5dd",
-      "prs": [
-        {
-          "n": 22886,
-          "head": "b9bb41b570a6c5469911aacba555f1d1974e294e",
-          "title": "fix(providers): check Gonka Broker and JieKou keys on authenticated endpoints",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-15T02:28:27Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 22899,
-          "head": "4c935b408e084904681d82d3f3446aec48024c27",
-          "title": "chore(docs): refresh derived numbers on release/v3.8.56",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-15T02:26:21Z"
-        }
-      ],
-      "startedAt": "2026-12-15T02:35:37.239Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-15T02:51:15.247Z"
-  }
+  "lastFullReadAt": "2026-12-15T02:51:29.269Z"
 }
