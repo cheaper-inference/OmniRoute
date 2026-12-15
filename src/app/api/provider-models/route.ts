@@ -119,6 +119,57 @@ async function tryEachIdForm(
 }
 
 /**
+ * Modalities a write can flip for one stored id. A scoped write touches only
+ * that modality; a global write reconciles every per-modality entry, so it can
+ * flip any scoped key plus the unscoped fallback ("chat" stands in for the
+ * usual default, the sentinel for any other modality not explicitly scoped).
+ * A global write only drops keys (reconcileHiddenModalities filters), so the
+ * pre-write keys cover every modality the post-write read can see.
+ */
+function writeModalitiesForRow(
+  modality: string | undefined,
+  compatRows: Array<{ id: string; hiddenModalities?: Record<string, boolean> }>,
+  storedId: string
+): string[] {
+  if (modality) return [modality];
+  const scoped = Object.keys(compatRows.find((row) => row.id === storedId)?.hiddenModalities ?? {});
+  let fallback = "__unscoped__";
+  while (scoped.includes(fallback)) fallback += "_";
+  return Array.from(new Set(["chat", ...scoped, fallback]));
+}
+
+/** Snapshot effective visibility for each stored id across its candidate modalities. */
+function snapshotHidden(
+  provider: string,
+  storedIds: string[],
+  modalitiesByStoredId: Map<string, string[]>
+): Map<string, boolean[]> {
+  return new Map(
+    storedIds.map((storedId) => [
+      storedId,
+      (modalitiesByStoredId.get(storedId) ?? []).map((entry) =>
+        getModelIsHidden(provider, storedId, entry)
+      ),
+    ])
+  );
+}
+
+/** Count stored ids whose visibility changed on any candidate modality. */
+function countVisibilityChanges(
+  provider: string,
+  storedIds: string[],
+  modalitiesByStoredId: Map<string, string[]>,
+  hiddenBefore: Map<string, boolean[]>
+): number {
+  return storedIds.filter((storedId) => {
+    const before = hiddenBefore.get(storedId) ?? [];
+    return (modalitiesByStoredId.get(storedId) ?? []).some(
+      (entry, index) => before[index] !== getModelIsHidden(provider, storedId, entry)
+    );
+  }).length;
+}
+
+/**
  * Hide or unhide each requested model under its stored (bare) id so a prefixed
  * paste hits the same row the catalog emits. Returns every id form touched:
  * managed aliases are keyed `<storagePrefix>/<storedId>`, so the alias layer
@@ -603,6 +654,92 @@ export async function PUT(request) {
   }
 }
 
+type VisibilityPatch =
+  | { error: Response }
+  | {
+      provider: string;
+      isHidden: boolean;
+      modality: string | undefined;
+      modelIds: string[];
+    };
+
+/** Parse + validate the PATCH visibility body; returns a 400 response on bad input. */
+function parseVisibilityPatch(searchParams: URLSearchParams, rawBody: unknown): VisibilityPatch {
+  const provider = searchParams.get("provider");
+  if (!provider) {
+    return {
+      error: Response.json(
+        { error: { message: "provider query param is required", type: "validation_error" } },
+        { status: 400 }
+      ),
+    };
+  }
+
+  const body =
+    rawBody && typeof rawBody === "object" && !Array.isArray(rawBody)
+      ? (rawBody as Record<string, unknown>)
+      : {};
+
+  if (typeof body.isHidden !== "boolean") {
+    return {
+      error: Response.json(
+        { error: { message: "isHidden boolean is required", type: "validation_error" } },
+        { status: 400 }
+      ),
+    };
+  }
+
+  // #12172: optional modality scope (e.g. "chat", "images") so hiding a model on one
+  // registry surface does not also hide an identically-ID'd model on another one.
+  // Omitted = legacy "hide everywhere" behavior, unchanged for existing callers.
+  if (typeof body.modality !== "undefined" && typeof body.modality !== "string") {
+    return {
+      error: Response.json(
+        { error: { message: "modality must be a string when provided", type: "validation_error" } },
+        { status: 400 }
+      ),
+    };
+  }
+  const modality = typeof body.modality === "string" && body.modality ? body.modality : undefined;
+
+  const modelIds = normalizeRequestedModelIds(searchParams, body);
+  if (modelIds.length === 0) {
+    return {
+      error: Response.json(
+        {
+          error: {
+            message: "modelId query param or body.modelIds is required",
+            type: "validation_error",
+          },
+        },
+        { status: 400 }
+      ),
+    };
+  }
+  return { provider, isHidden: body.isHidden, modality, modelIds };
+}
+
+/** Managed alias bookkeeping that mirrors the hide/show write. */
+async function aliasChangesForHidden(
+  provider: string,
+  aliasTargetIds: string[],
+  isHidden: boolean
+) {
+  return isHidden
+    ? {
+        removed: await deleteManagedAvailableModelAliases(provider, aliasTargetIds),
+        assigned: [],
+      }
+    : {
+        removed: [],
+        assigned: (
+          await syncManagedAvailableModelAliases(provider, aliasTargetIds, {
+            pruneMissing: false,
+          })
+        ).assignedAliases,
+      };
+}
+
 /**
  * PATCH /api/provider-models?provider=<id>&modelId=<modelId>
  * Body: { isHidden: boolean, modelIds?: string[] }
@@ -623,49 +760,9 @@ export async function PATCH(request) {
 
   try {
     const { searchParams } = new URL(request.url);
-    const provider = searchParams.get("provider");
-    const body =
-      rawBody && typeof rawBody === "object" && !Array.isArray(rawBody)
-        ? (rawBody as Record<string, unknown>)
-        : {};
-
-    if (!provider) {
-      return Response.json(
-        { error: { message: "provider query param is required", type: "validation_error" } },
-        { status: 400 }
-      );
-    }
-
-    if (typeof body.isHidden !== "boolean") {
-      return Response.json(
-        { error: { message: "isHidden boolean is required", type: "validation_error" } },
-        { status: 400 }
-      );
-    }
-
-    // #12172: optional modality scope (e.g. "chat", "images") so hiding a model on one
-    // registry surface does not also hide an identically-ID'd model on another one.
-    // Omitted = legacy "hide everywhere" behavior, unchanged for existing callers.
-    if (typeof body.modality !== "undefined" && typeof body.modality !== "string") {
-      return Response.json(
-        { error: { message: "modality must be a string when provided", type: "validation_error" } },
-        { status: 400 }
-      );
-    }
-    const modality = typeof body.modality === "string" && body.modality ? body.modality : undefined;
-
-    const modelIds = normalizeRequestedModelIds(searchParams, body);
-    if (modelIds.length === 0) {
-      return Response.json(
-        {
-          error: {
-            message: "modelId query param or body.modelIds is required",
-            type: "validation_error",
-          },
-        },
-        { status: 400 }
-      );
-    }
+    const parsed = parseVisibilityPatch(searchParams, rawBody);
+    if ("error" in parsed) return parsed.error;
+    const { provider, isHidden, modality, modelIds } = parsed;
 
     // #22046: the write path stores the node-normalized (bare) id, so the
     // before snapshot and the recount must read under the same stored id or a
@@ -677,63 +774,27 @@ export async function PATCH(request) {
 
     // #22042: `updated` used to mirror the request length, so a no-op write
     // (the stale-scoped-entry bug) reported success. Snapshot the effective
-    // state and count what actually changed.
-    // #22046: a GLOBAL write (no modality) reconciles per-modality entries, so
-    // a modality the row scoped opposite the write flips even when "chat" does
-    // not (e.g. hiddenModalities {chat:true, images:false} + global hide).
-    // Compare every modality the row mentions plus one sentinel standing for
-    // the unscoped fallback; a scoped write keeps the single-modality check.
+    // state (per #22046 over every modality a global write can flip) and count
+    // what actually changed.
     const compatRowsBefore = getModelCompatOverrides(provider);
-    const modalitiesByStoredId = new Map<string, string[]>();
-    if (modality) {
-      for (const storedId of uniqueStoredIds) modalitiesByStoredId.set(storedId, [modality]);
-    } else {
-      for (const storedId of uniqueStoredIds) {
-        const row = compatRowsBefore.find((entry) => entry.id === storedId);
-        const scopedModalities = Object.keys(row?.hiddenModalities ?? {});
-        // A global write only drops keys (reconcileHiddenModalities filters), so
-        // the pre-write keys cover every modality the post-write read can see.
-        let fallbackModality = "__unscoped__";
-        while (scopedModalities.includes(fallbackModality)) fallbackModality += "_";
-        modalitiesByStoredId.set(
-          storedId,
-          Array.from(new Set(["chat", ...scopedModalities, fallbackModality]))
-        );
-      }
-    }
-    const hiddenBefore = new Map<string, boolean[]>();
-    for (const storedId of uniqueStoredIds) {
-      const modalities = modalitiesByStoredId.get(storedId) ?? [];
-      hiddenBefore.set(
+    const modalitiesByStoredId = new Map(
+      uniqueStoredIds.map((storedId) => [
         storedId,
-        modalities.map((entry) => getModelIsHidden(provider, storedId, entry))
-      );
-    }
-    const aliasTargetIds = await setHiddenByStoredIds(provider, modelIds, body.isHidden, modality);
-    const aliasChanges =
-      body.isHidden === true
-        ? {
-            removed: await deleteManagedAvailableModelAliases(provider, aliasTargetIds),
-            assigned: [],
-          }
-        : {
-            removed: [],
-            assigned: (
-              await syncManagedAvailableModelAliases(provider, aliasTargetIds, {
-                pruneMissing: false,
-              })
-            ).assignedAliases,
-          };
+        writeModalitiesForRow(modality, compatRowsBefore, storedId),
+      ])
+    );
+    const hiddenBefore = snapshotHidden(provider, uniqueStoredIds, modalitiesByStoredId);
+    const aliasTargetIds = await setHiddenByStoredIds(provider, modelIds, isHidden, modality);
+    const aliasChanges = await aliasChangesForHidden(provider, aliasTargetIds, isHidden);
 
     return Response.json({
       ok: true,
-      updated: uniqueStoredIds.filter((storedId) => {
-        const modalities = modalitiesByStoredId.get(storedId) ?? [];
-        const before = hiddenBefore.get(storedId) ?? [];
-        return modalities.some(
-          (entry, index) => before[index] !== getModelIsHidden(provider, storedId, entry)
-        );
-      }).length,
+      updated: countVisibilityChanges(
+        provider,
+        uniqueStoredIds,
+        modalitiesByStoredId,
+        hiddenBefore
+      ),
       requested: modelIds.length,
       aliasChanges,
       models: await getCustomModels(provider),
