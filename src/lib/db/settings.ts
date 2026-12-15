@@ -14,6 +14,7 @@ import {
 import { isProxySkipRecentlyFailedEnabled } from "@/shared/utils/featureFlags";
 import { invalidateDbCache } from "./readCache";
 import { encrypt, decrypt } from "./encryption";
+import { decryptSecretColumn } from "./secretColumns";
 import {
   getProxyRegistryGeneration,
   hasBlockingProxyAssignment,
@@ -858,7 +859,7 @@ export async function resolveProxyForConnection(
                 host: proxyRow.host,
                 port: proxyRow.port,
                 username: proxyRow.username,
-                password: proxyRow.password,
+                password: decryptSecretColumn(proxyRow.password) ?? "",
                 family: typeof proxyRow.family === "string" ? proxyRow.family : "auto",
               },
               level: "apiKey" as const,

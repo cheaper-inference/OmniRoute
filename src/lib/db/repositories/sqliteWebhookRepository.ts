@@ -24,6 +24,7 @@ import type {
   WebhookRepository,
 } from "@/domain/persistence/webhookRepositories";
 import { getDbInstance } from "../core";
+import { decryptSecretColumn, encryptSecretColumn } from "../secretColumns";
 
 interface WebhookRow {
   id: string;
@@ -43,6 +44,7 @@ interface WebhookRow {
 function rowToWebhook(row: WebhookRow): Webhook {
   return {
     ...row,
+    secret: row.secret === null ? null : decryptSecretColumn(row.secret),
     kind: (row.kind as WebhookKind) || "custom",
     events: JSON.parse(row.events || '["*"]'),
     enabled: row.enabled === 1,
@@ -89,7 +91,7 @@ function insertWebhook(webhook: NewWebhook): void {
     webhook.id,
     webhook.url,
     JSON.stringify(webhook.events),
-    webhook.secret,
+    encryptSecretColumn(webhook.secret),
     webhook.enabled ? 1 : 0,
     webhook.description,
     webhook.kind,
@@ -111,7 +113,7 @@ function updateWebhook(id: string, changes: WebhookChanges): void {
   }
   if (changes.secret !== undefined) {
     fields.push("secret = ?");
-    values.push(changes.secret);
+    values.push(encryptSecretColumn(changes.secret));
   }
   if (changes.enabled !== undefined) {
     fields.push("enabled = ?");
