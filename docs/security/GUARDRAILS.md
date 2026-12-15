@@ -798,8 +798,9 @@ without a vault and keep the placeholders.
   requests contain the same value, though not what the value is. The secret is a
   PII key — anyone holding it can confirm a guessed value against logged
   surrogates — so store and rotate it accordingly. `PII_TOKEN_SCOPE` is a static
-  deployment setting (read once per vault, not a per-request scope): set it to a
-  stable session or principal id when cross-request linkability is not acceptable.
+  deployment setting shared by all principals in the process, not a per-request
+  isolation boundary. Different scopes require separate deployment configurations.
+  Use random mode when cross-request linkability is not acceptable.
 
 #### Per-type selection, custom patterns and detection counters
 

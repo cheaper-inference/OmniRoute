@@ -42,9 +42,9 @@ import { inspect } from "node:util";
  * every request and the prefix stays byte-stable. Without a secret the vault keeps the old
  * random behaviour, so existing deployments are unchanged.
  *
- * `PII_TOKEN_SCOPE` narrows who shares a surrogate: any stable string (session id, principal
- * id, ...). Default "global" means instance-wide stability, which is what prompt caching
- * needs; a session or principal scope trades hit rate for stronger unlinkability.
+ * `PII_TOKEN_SCOPE` is shared by every request in a deployment; it does not isolate
+ * principals sharing that deployment. Distinct values require separate deployment
+ * configurations. Use random mode if cross-request linkability is unacceptable.
  */
 export function getPiiTokenMode(): "deterministic" | "random" {
   try {
@@ -339,5 +339,5 @@ export function getActiveRequestTokenVault(): RequestTokenVault | undefined {
 export function hasMintedPiiTokens(): boolean {
   // Use the lifetime count, not the live map size: dispose() clears the maps at response end,
   // and the flag must still mean "this request minted tokens" afterwards.
-  return (getActiveRequestTokenVault()?.mintedTotal ?? 0) > 0;
+  return (requestVaultStorage.getStore()?.mintedTotal ?? 0) > 0;
 }
