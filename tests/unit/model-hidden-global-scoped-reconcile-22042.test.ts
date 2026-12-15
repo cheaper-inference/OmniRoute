@@ -38,16 +38,16 @@ type OverrideRow = {
   hiddenModalities?: Record<string, boolean>;
 };
 
-function patchRequest(body: Record<string, unknown>) {
-  return new Request(`http://localhost/api/provider-models?provider=${PROVIDER}`, {
+function patchRequest(body: Record<string, unknown>, provider: string = PROVIDER) {
+  return new Request(`http://localhost/api/provider-models?provider=${provider}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
 }
 
-async function patchHidden(body: Record<string, unknown>) {
-  const response = await providerModelsRoute.PATCH(patchRequest(body));
+async function patchHidden(body: Record<string, unknown>, provider: string = PROVIDER) {
+  const response = await providerModelsRoute.PATCH(patchRequest(body, provider));
   assert.equal(response.status, 200);
   return (await response.json()) as { updated: number; requested: number };
 }
@@ -156,6 +156,39 @@ test("updated counts applied changes, so repeating a hide reports 0", async () =
   assert.equal(second.updated, 0);
   assert.equal(second.requested, 1);
   assert.equal(getModelIsHidden(PROVIDER, MODEL_ID), true);
+});
+
+test("a global hide that flips a non-chat modality still reports updated 1", async () => {
+  // Chat was already hidden by a scoped true; images was explicitly visible.
+  // The global hide drops the contradicting images:false, so images falls back
+  // to isHidden:true and flips visible -> hidden while chat stays hidden.
+  seedOverride({ id: MODEL_ID, isHidden: false, hiddenModalities: { chat: true, images: false } });
+  assert.equal(getModelIsHidden(PROVIDER, MODEL_ID, "chat"), true);
+  assert.equal(getModelIsHidden(PROVIDER, MODEL_ID, "images"), false);
+
+  const body = await patchHidden({ isHidden: true, modelIds: [MODEL_ID] });
+
+  assert.equal(getModelIsHidden(PROVIDER, MODEL_ID, "chat"), true);
+  assert.equal(getModelIsHidden(PROVIDER, MODEL_ID, "images"), true);
+  assert.equal(body.updated, 1, "the images visibility change must be counted");
+  assert.equal(body.requested, 1);
+});
+
+test("a prefixed model id on a compatible node reports the row it wrote", async () => {
+  const { createProviderNode } = await import("../../src/lib/db/providers.ts");
+  const provider = "local-compat-22046";
+  await createProviderNode({
+    id: provider,
+    type: "openai-compatible",
+    name: "Local",
+    prefix: "local",
+  });
+
+  const body = await patchHidden({ isHidden: true, modelIds: ["local/model-a"] }, provider);
+
+  assert.equal(getModelIsHidden(provider, "model-a"), true, "the bare row was written");
+  assert.equal(body.updated, 1, "the recount must read under the stored bare id");
+  assert.equal(body.requested, 1);
 });
 
 test("setModelIsHidden uses the same reconciliation (bulk/import callers)", () => {

@@ -667,13 +667,48 @@ export async function PATCH(request) {
       );
     }
 
+    // #22046: the write path stores the node-normalized (bare) id, so the
+    // before snapshot and the recount must read under the same stored id or a
+    // prefixed paste misses the row it just wrote.
+    const storedIds = await Promise.all(
+      modelIds.map((modelId) => normalizeNodeModelId(provider, modelId))
+    );
+    const uniqueStoredIds = Array.from(new Set(storedIds));
+
     // #22042: `updated` used to mirror the request length, so a no-op write
     // (the stale-scoped-entry bug) reported success. Snapshot the effective
     // state and count what actually changed.
-    const effectiveModality = modality ?? "chat";
-    const hiddenBefore = new Map(
-      modelIds.map((modelId) => [modelId, getModelIsHidden(provider, modelId, effectiveModality)])
-    );
+    // #22046: a GLOBAL write (no modality) reconciles per-modality entries, so
+    // a modality the row scoped opposite the write flips even when "chat" does
+    // not (e.g. hiddenModalities {chat:true, images:false} + global hide).
+    // Compare every modality the row mentions plus one sentinel standing for
+    // the unscoped fallback; a scoped write keeps the single-modality check.
+    const compatRowsBefore = getModelCompatOverrides(provider);
+    const modalitiesByStoredId = new Map<string, string[]>();
+    if (modality) {
+      for (const storedId of uniqueStoredIds) modalitiesByStoredId.set(storedId, [modality]);
+    } else {
+      for (const storedId of uniqueStoredIds) {
+        const row = compatRowsBefore.find((entry) => entry.id === storedId);
+        const scopedModalities = Object.keys(row?.hiddenModalities ?? {});
+        // A global write only drops keys (reconcileHiddenModalities filters), so
+        // the pre-write keys cover every modality the post-write read can see.
+        let fallbackModality = "__unscoped__";
+        while (scopedModalities.includes(fallbackModality)) fallbackModality += "_";
+        modalitiesByStoredId.set(
+          storedId,
+          Array.from(new Set(["chat", ...scopedModalities, fallbackModality]))
+        );
+      }
+    }
+    const hiddenBefore = new Map<string, boolean[]>();
+    for (const storedId of uniqueStoredIds) {
+      const modalities = modalitiesByStoredId.get(storedId) ?? [];
+      hiddenBefore.set(
+        storedId,
+        modalities.map((entry) => getModelIsHidden(provider, storedId, entry))
+      );
+    }
     const aliasTargetIds = await setHiddenByStoredIds(provider, modelIds, body.isHidden, modality);
     const aliasChanges =
       body.isHidden === true
@@ -692,10 +727,13 @@ export async function PATCH(request) {
 
     return Response.json({
       ok: true,
-      updated: modelIds.filter(
-        (modelId) =>
-          hiddenBefore.get(modelId) !== getModelIsHidden(provider, modelId, effectiveModality)
-      ).length,
+      updated: uniqueStoredIds.filter((storedId) => {
+        const modalities = modalitiesByStoredId.get(storedId) ?? [];
+        const before = hiddenBefore.get(storedId) ?? [];
+        return modalities.some(
+          (entry, index) => before[index] !== getModelIsHidden(provider, storedId, entry)
+        );
+      }).length,
       requested: modelIds.length,
       aliasChanges,
       models: await getCustomModels(provider),
