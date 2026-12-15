@@ -24,6 +24,10 @@ import { providerHasFreeModels } from "@/shared/utils/freeModels";
 import { defaultLogger as log } from "@omniroute/open-sse/utils/logger";
 import type { FreeAccessOverage, FreeAccessState } from "./strictZeroCostFilter";
 import { isStateStaleForReset } from "./subscriptionLadder";
+import {
+  CONNECTION_BILLING_CATALOG,
+  type LiveOverageSwitch,
+} from "@omniroute/open-sse/config/connectionBillingCatalog.ts";
 
 const USAGE_FETCHER_PROVIDER_SET = new Set<string>(USAGE_FETCHER_PROVIDERS);
 
@@ -140,34 +144,47 @@ function toRecord(value: unknown): Record<string, unknown> | null {
 
 /**
  * Fail-closed overage tri-state from one provider's usage payload (#20061).
- * Only two providers expose a per-account past-plan switch today, and only
- * the strict sanitized shapes cross this boundary:
+ * The per-account past-plan switch each curated provider exposes is named on
+ * its `CONNECTION_BILLING_CATALOG` entry (`liveOverageSwitch`) — this file
+ * carries no provider literals, the same catalog indirection
+ * `connectionBilling.ts` uses:
  *
- * - `grok-cli`: `billing.autoTopUp` — `available + enabled=false` proves
+ * - `autoTopUp`: `billing.autoTopUp` — `available + enabled=false` proves
  *   auto top-up is OFF (hard-stop); `available + enabled=true` meters.
- *   `available=false` means the rule read failed, NOT off → unknown.
- * - `kimi-coding`: `billing.extraUsageStatus` — `"disabled"` proves Extra
- *   Usage is OFF (hard-stop); `"enabled"` meters. `"frozen"`/`"unavailable"`
- *   (incl. the no-wallet-evidence default in `kimi.ts`) → unknown.
+ *   `available=false` means the rule read failed, NOT off → unknown. A
+ *   positive `billing.extraCreditsMinorUnits` (prepaid balance) also stays
+ *   unknown: prepaid credit pays for overage spend even with top-up off.
+ * - `extraUsageStatus`: `billing.extraUsageStatus` — `"disabled"` proves
+ *   Extra Usage is OFF (hard-stop); `"enabled"` meters. `"frozen"` /
+ *   `"unavailable"` (incl. the no-wallet-evidence default in `kimi.ts`)
+ *   → unknown.
  *
  * Anything else — absent payload, unrecognized shape, an unknown provider —
  * is `unknown`. It is only ever consulted to upgrade a catalog entry whose
  * overage is already `unknown`; it can never make a `meters-to-paid` entry
  * safe, nor admit an uncurated provider.
  */
+const LIVE_OVERAGE_SWITCH_BY_PROVIDER = new Map<string, LiveOverageSwitch>(
+  CONNECTION_BILLING_CATALOG.flatMap((entry) =>
+    entry.liveOverageSwitch ? [[entry.provider, entry.liveOverageSwitch] as const] : []
+  )
+);
+
 export function extractOverageState(provider: string, usage: unknown): FreeAccessOverage {
   const billing = toRecord(toRecord(usage)?.billing);
   if (!billing) return "unknown";
-  if (provider === "grok-cli") {
+  if (LIVE_OVERAGE_SWITCH_BY_PROVIDER.get(provider) === "autoTopUp") {
     const autoTopUp = toRecord(billing.autoTopUp);
     if (!autoTopUp || autoTopUp.available !== true) return "unknown";
+    const prepaid = billing.extraCreditsMinorUnits;
+    if (typeof prepaid === "number" && prepaid > 0) return "unknown";
     return autoTopUp.enabled === false
       ? "hard-stop"
       : autoTopUp.enabled === true
         ? "meters-to-paid"
         : "unknown";
   }
-  if (provider === "kimi-coding") {
+  if (LIVE_OVERAGE_SWITCH_BY_PROVIDER.get(provider) === "extraUsageStatus") {
     if (billing.extraUsageStatus === "disabled") return "hard-stop";
     if (billing.extraUsageStatus === "enabled") return "meters-to-paid";
     return "unknown";

@@ -47,6 +47,21 @@ describe("extractOverageState fail-closed tri-state (#20061)", () => {
     assert.equal(__testing.extractOverageState("grok-cli", grok(null)), "unknown");
   });
 
+  it("Grok: a positive prepaid balance stays unknown even with auto top-up disabled", () => {
+    const prepaid = (extraCreditsMinorUnits: unknown) => ({
+      billing: { autoTopUp: { available: true, enabled: false }, extraCreditsMinorUnits },
+    });
+    assert.equal(__testing.extractOverageState("grok-cli", prepaid(500)), "unknown");
+    // Zero or absent balance keeps the hard-stop reading.
+    assert.equal(__testing.extractOverageState("grok-cli", prepaid(0)), "hard-stop");
+    assert.equal(
+      __testing.extractOverageState("grok-cli", {
+        billing: { autoTopUp: { available: true, enabled: false } },
+      }),
+      "hard-stop"
+    );
+  });
+
   it("Kimi: disabled proves hard-stop, enabled meters, frozen/unavailable stay unknown", () => {
     assert.equal(__testing.extractOverageState("kimi-coding", kimi("disabled")), "hard-stop");
     assert.equal(__testing.extractOverageState("kimi-coding", kimi("enabled")), "meters-to-paid");
