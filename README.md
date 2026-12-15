@@ -417,6 +417,19 @@ Banned, expired and out-of-credit connections are terminal states, not cooldowns
       <sub>⚠️ <i>Affiliate link — OmniRoute has no sponsorship or partnership with this provider.</i></sub>
     </td>
   </tr>
+  <tr>
+    <td align="center" width="120">
+      <a href="https://chaselux.com/register?promo=OMNIROUTE">
+        <img src="./public/providers/cli-generic.svg" width="32" alt="ChaseLux"/>
+      </a>
+      <br/><sub><b>ChaseLux</b></sub><br/><sub>chaselux.com</sub>
+    </td>
+    <td>
+      <sub><b><a href="https://chaselux.com/register?promo=OMNIROUTE">ChaseLux</a></b> — Referral link (official site: <a href="https://chaselux.com">chaselux.com</a>) · <b>¥10 bonus credit</b> (requires promo code <code>OMNIROUTE</code>; unlocked after the first top-up as of 2026-12-15; credit is for API consumption and not withdrawable). Claude / Codex / Gemini protocol-compatible; works with Claude Code, Codex CLI and Gemini CLI by changing the Base URL. New site (launched 2026-12) — expect us to earn the latency numbers. <b><a href="https://chaselux.com/register?promo=OMNIROUTE">Sign up →</a></b></sub>
+      <br/><br/>
+      <sub>⚠️ <i>Referral link — OmniRoute has no sponsorship or partnership with this provider.</i></sub>
+    </td>
+  </tr>
 </table>
 
 <sub>Know another provider with a generous free signup coupon that benefits OmniRoute users? Open an issue and we'll add it here.</sub>
