@@ -2,39 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b330",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b330-81493484e99f",
-    "candidateSha": "81493484e99f9c1b1bb5cc0317d314908f16af43",
-    "baseSha": "79df668f09304bcc3ec8ef7104d26af62280c689",
-    "treeSha": "463c83f2f5b17b11ab675d4d65df50f1126e8ac4",
-    "prs": [
-      {
-        "n": 21031,
-        "head": "1124a65588c8b0484a3a0913a2bcbb540c9e14dc",
-        "title": "fix(images): support built-in openai provider on /v1/images/edits",
-        "author": "KiaroSama",
-        "labeledAt": "2026-12-15T03:47:48Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-15T03:53:36.138Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "4681558dd819a3c85363456fe0643ba96f9d7bdf",
-    "chainPrs": [
-      {
-        "n": 22898,
-        "head": "8f90257b48e3218405a85ee5223746a2edf105b7",
-        "title": "fix(api): keep the management credential on /api/v1/issues/report with login disabled",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-15T03:43:33Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "81493484e99f9c1b1bb5cc0317d314908f16af43",
+      "ref": "omni-queue/release-v3.8.56/b330-81493484e99f",
+      "status": "green",
+      "startedAt": "2026-12-15T03:53:36.138Z",
+      "signatures": []
+    },
     {
       "baseSha": "79df668f09304bcc3ec8ef7104d26af62280c689",
       "ref": "omni-queue/release-v3.8.56/b329-79df668f0930",
@@ -97,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-14T06:22:59.116Z",
       "signatures": []
-    },
-    {
-      "baseSha": "e2c6d1c30d6f2efee25257253d005f38e2404905",
-      "ref": "omni-queue/release-v3.8.56/b320-e2c6d1c30d6f",
-      "status": "green",
-      "startedAt": "2026-12-14T05:31:53.273Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -112,47 +81,13 @@
   "counters": {
     "batchSeq": 330,
     "ciRuns": 207,
-    "landedPrs": 367,
-    "landedBatches": 190,
+    "landedPrs": 368,
+    "landedBatches": 191,
     "redBatches": 21,
     "bisections": 4,
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-11T15:55:31.204Z",
-      "type": "batch-started",
-      "batchId": "b246",
-      "prs": [
-        22474
-      ],
-      "sha": "85876bea41205d8ace18e6114e7b09d652e3af0d",
-      "detail": "bisect of b241: 1 PR(s) on 9fe528b6d067",
-      "labeledAt": {
-        "22474": "2026-12-11T14:39:08Z"
-      },
-      "kind": "segment",
-      "root": "b241",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48818891240"
-    },
-    {
-      "at": "2026-12-11T15:59:35.757Z",
-      "type": "checks-red",
-      "batchId": "b246",
-      "prs": [
-        22474
-      ],
-      "sha": "85876bea41205d8ace18e6114e7b09d652e3af0d",
-      "detail": "Candidate Pre-flight (static); re-run skipped: deterministic failure in Candidate Pre-flight (static)",
-      "failedChecks": [
-        {
-          "name": "Candidate Pre-flight (static)",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "skipped-deterministic",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48819773715"
-    },
     {
       "at": "2026-12-11T15:59:38.957Z",
       "type": "culprit-found",
@@ -2696,9 +2631,30 @@
       ],
       "sha": "81493484e99f9c1b1bb5cc0317d314908f16af43",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49461976185"
+    },
+    {
+      "at": "2026-12-15T04:19:09.136Z",
+      "type": "land-blessed",
+      "batchId": "b330",
+      "prs": [
+        21031
+      ],
+      "sha": "81493484e99f9c1b1bb5cc0317d314908f16af43",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49461976185"
+    },
+    {
+      "at": "2026-12-15T04:19:11.656Z",
+      "type": "landed",
+      "batchId": "b330",
+      "prs": [
+        21031
+      ],
+      "sha": "81493484e99f9c1b1bb5cc0317d314908f16af43",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49461976185"
     }
   ],
-  "updatedAt": "2026-12-15T04:19:06.954Z",
+  "updatedAt": "2026-12-15T04:19:22.535Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2708,10 +2664,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-15T04:08:28.692Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-15T04:19:06.953Z"
   }
 }
