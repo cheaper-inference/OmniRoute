@@ -7,6 +7,7 @@ import * as chatAdmission from "./chatAdmission.ts";
 import { buildClientRawRequest, resolveDispatchClientRawRequest } from "./chat/clientRawRequest.ts";
 import type { ComboStalledConnections } from "./chat/comboStalledConnections.ts";
 export { buildClientRawRequest, resolveDispatchClientRawRequest };
+import { withOmniRouteVersionHeader } from "@/domain/omnirouteResponseMeta";
 import { normalizeReasoningRequest } from "@/shared/reasoning/effortStandardization";
 import { isDetailedLoggingEnabled } from "@/lib/db/detailedLogs";
 import {
@@ -1580,12 +1581,16 @@ async function handleAdmittedChat(
 // already holds instead of 409ing itself. A scope per dispatch would not span those attempts.
 // The reversible PII vault is scoped the same way: one vault per client request, restored once
 // on the response that leaves here (a no-op unless both PII vault flags are on).
-export const handleChat = chatAdmission.withChatAdmission(
+const handleChatWithAdmission = chatAdmission.withChatAdmission(
   (...args: Parameters<typeof handleChatImplementation>) =>
     runWithRequestTokenVault(() =>
       runWithTurnExecutionOwnership(() => handleChatImplementation(...args))
     )
 );
+
+export async function handleChat(...args: Parameters<typeof handleChatWithAdmission>) {
+  return withOmniRouteVersionHeader(await handleChatWithAdmission(...args));
+}
 
 function readEmptyStreamSiblingRecoveryFlag(): boolean {
   try {
