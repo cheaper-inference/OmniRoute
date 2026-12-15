@@ -25,7 +25,7 @@ import type { FreeModelBudget } from "./freeModelCatalog.ts";
  * rewrites file timestamps on every deploy, which would report a months-old
  * catalog as "updated today". Bump this whenever the entries below change.
  */
-export const FREE_CATALOG_CURATED_AT = "2026-12-10";
+export const FREE_CATALOG_CURATED_AT = "2026-12-13";
 
 export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // evidence: api-public https://agentrouter.org/api/status (2026-11-28), the JSON the signup page reads — FAQ
@@ -1133,4 +1133,27 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // evidence: public-page https://docs.hanzo.ai/docs/agents/ (2026-12-07).
   // Personal Free account, no card. 50 requests/day × 800 estimated tokens/request × 30 days.
   { provider: "hanzo", modelId: "enso-auto", displayName: "Enso Auto", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "hanzo-free", tos: "caution" },
+
+  // evidence: public-page https://nabh.cloud/pricing/ and https://nabh.cloud/docs/quickstart/ (2026-12-07).
+  // The Free plan for gpt-oss-20b has account-wide limits of 500 requests/day and 5 requests/min.
+  // Requests spend prepaid credits, so the rate limits do not grant a monthly token allowance.
+  { provider: "nabh-cloud", modelId: "gpt-oss-20b", displayName: "GPT OSS 20B (Free Tier)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-daily", poolKey: "nabh-cloud-free", tos: "caution" },
+
+  // evidence: public-page https://www.merkium.nl/docs/pricing and https://www.merkium.nl/docs/rate-limits (2026-12-13)
+  // "The current models are free permanently, with no credit card and no billing step."
+  // Daily limit | None published
+  { provider: "merkium", modelId: "ganymede-1.1", displayName: "Ganymede 1.1", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "merkium", tos: "ok" },
+  { provider: "merkium", modelId: "pluto-1.2-flash", displayName: "Pluto 1.2 Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "merkium", tos: "ok" },
+  { provider: "merkium", modelId: "pluto-1.2-pro", displayName: "Pluto 1.2 Pro", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "merkium", tos: "ok" },
+  { provider: "merkium", modelId: "ceres-1.0", displayName: "Ceres 1.0", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "merkium", tos: "ok" },
+  { provider: "merkium", modelId: "ceres-1.0-pro", displayName: "Ceres 1.0 Pro", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "merkium", tos: "ok" },
+  { provider: "merkium", modelId: "pluto-1.1-flash", displayName: "Pluto 1.1 Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "merkium", tos: "ok" },
+  { provider: "merkium", modelId: "pluto-1.1-pro", displayName: "Pluto 1.1 Pro", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "merkium", tos: "ok" },
+
+  // evidence: public-page https://gonkabroker.com/free-llm-api/ and https://docs.gonkabroker.com/guides/billing-and-deposits/#free-tier (2026-12-13)
+  // "Every Gonka Broker account includes a monthly free tier: at least 1M tokens of any model in the catalog."
+  // Verify a mobile number by SMS. VoIP and landline numbers are ineligible. All three chat models draw from one grant.
+  { provider: "gonka-broker", modelId: "MiniMaxAI/MiniMax-M2.7", displayName: "MiniMax-M2.7", monthlyTokens: 1_000_000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "gonka-broker-free", tos: "ok", gates: ["phone"] },
+  { provider: "gonka-broker", modelId: "deepseek-ai/DeepSeek-V4-Flash-0731", displayName: "DeepSeek-V4-Flash-0731", monthlyTokens: 1_000_000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "gonka-broker-free", tos: "ok", gates: ["phone"] },
+  { provider: "gonka-broker", modelId: "zai-org/GLM-5.3-Flash", displayName: "GLM-5.3-Flash", monthlyTokens: 1_000_000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "gonka-broker-free", tos: "ok", gates: ["phone"] },
 ];

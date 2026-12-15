@@ -56,6 +56,10 @@ import { isRuntimeRetiredProviderId } from "@/shared/constants/providerRetiremen
 import { applyCodexChildCooldownClearOnUpdate } from "./providers/codexAccountState";
 import { sameQwenworkEnterpriseIdentity } from "@/lib/providers/qwenworkIdentity";
 import { sameM365Account } from "@/lib/providers/m365Identity";
+import {
+  notifyOnExpiredTransition,
+  type ConnectionAuthFailureContext,
+} from "@/lib/webhooks/connectionAuthFailed";
 
 import {
   withNullableMaxConcurrent,
@@ -1057,6 +1061,8 @@ export type ProviderConnectionUpdateOpts = UpdateOpts & {
    * a verdict parked while the probe was in flight survives.
    */
   probeHealthWrite?: { outcome: "success" | "failure"; startedAt: string };
+  /** Stage/status of the auth failure behind a write that may park the account as expired. */
+  authFailure?: ConnectionAuthFailureContext;
   expectedCodexFence?: CodexConnectionFence;
   /**
    * Apply the write only while providerSpecificData still holds this exact
@@ -1226,11 +1232,12 @@ export async function updateProviderConnection(
     });
     _updateConnectionRow(db, id, encryptConnectionFields({ ...merged }));
     const committedFence = opts?.onCodexFenceCommitted ? readCodexConnectionFence(id) : null;
-    return { existing, merged, committedFence };
+    return { existing, existingCamel, merged, committedFence };
   })();
   if (!applied) return null;
-  const { existing, merged, committedFence } = applied;
+  const { existing, existingCamel, merged, committedFence } = applied;
   if (committedFence) opts?.onCodexFenceCommitted?.(committedFence);
+  notifyOnExpiredTransition(existingCamel, merged, data, opts?.authFailure);
   backupDbFile("pre-write");
   invalidateConnectionUpdate(id, data, opts);
   // The combo gate answers from a cached verdict with a five-minute TTL. A credential swap makes
