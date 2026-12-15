@@ -119,13 +119,13 @@ async function seedKeyConnection(
   });
 }
 
-async function chat(model: string) {
+async function chat(model: string, stream = false) {
   const response = await harness.handleChat(
     harness.buildRequest({
       body: {
         model,
         messages: [{ role: "user", content: "one controlled request" }],
-        stream: false,
+        stream,
       },
     })
   );
@@ -186,6 +186,63 @@ test("custom node definite 4xx (403) falls back to a sibling connection", async 
   assert.equal(count(result.posts, SIBLING_KEY), 1, `sibling must serve the 403: ${result.posts}`);
   assert.equal(result.status, 200, result.text);
 });
+
+for (const stream of [false, true]) {
+  test(`OpenRouter guardrail HTTP 403 stops only that request (stream=${stream})`, async () => {
+    const refusal = json(403, {
+      error: {
+        code: 403,
+        message: "Request blocked: prompt injection patterns detected",
+        metadata: { patterns: ["synthetic-provider-only-detail"] },
+      },
+    });
+    let reject = true;
+    const alternateKey = "sk-alternate-fixture";
+    const upstream = await startUpstream({
+      [PRIMARY_KEY]: (request, response) => (reject ? refusal : ok)(request, response),
+      [SIBLING_KEY]: ok,
+      [alternateKey]: ok,
+    });
+    try {
+      const primary = "openai-compatible-chat-guardrail";
+      const alternate = "openai-compatible-chat-other";
+      const combo = "guardrail-fixture";
+      await seedNode(primary, "fixture-router", upstream.baseUrl);
+      await seedNode(alternate, "fixture-other", upstream.baseUrl);
+      const connection = await seedKeyConnection(primary, PRIMARY_KEY, 1, upstream.baseUrl);
+      await seedKeyConnection(primary, SIBLING_KEY, 2, upstream.baseUrl);
+      await seedKeyConnection(alternate, alternateKey, 1, upstream.baseUrl);
+      await harness.combosDb.createCombo({
+        name: combo,
+        strategy: "priority",
+        config: { maxRetries: 0, retryDelayMs: 0, fallbackDelayMs: 0 },
+        models: [`fixture-router/${MODEL}`, `fixture-other/${MODEL}`],
+      });
+
+      const before = await providersDb.getProviderConnectionById(connection.id);
+      const blocked = await chat(combo, stream);
+      assert.equal(blocked.status, 403, blocked.text);
+      assert.match(blocked.text, /openrouter_prompt_injection_block/);
+      assert.doesNotMatch(blocked.text, /synthetic-provider-only-detail/);
+      assert.deepEqual(upstream.posts, [PRIMARY_KEY], "do not retry or use another key or target");
+      const after = await providersDb.getProviderConnectionById(connection.id);
+      assert.equal(after?.testStatus, before?.testStatus);
+      assert.equal(after?.rateLimitedUntil, before?.rateLimitedUntil);
+      assert.equal(after?.backoffLevel, before?.backoffLevel);
+
+      reject = false;
+      const next = await chat(combo);
+      assert.equal(next.status, 200, next.text);
+      assert.deepEqual(
+        upstream.posts,
+        [PRIMARY_KEY, PRIMARY_KEY],
+        "the same model and key remain available"
+      );
+    } finally {
+      await upstream.close();
+    }
+  });
+}
 
 test("custom node connect error before sending falls back to a sibling connection", async () => {
   const result = await runWithSibling(ok, { primaryBaseUrl: await closedPortBaseUrl() });

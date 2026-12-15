@@ -5,6 +5,8 @@ import { isRegisteredFeatureFlagEnabled } from "./registeredFeatureFlag.ts";
  * request-scoped refusals through error projection and combo routing.
  */
 export const PROVIDER_SAFETY_STOPS_TERMINAL_FLAG = "PROVIDER_SAFETY_STOPS_TERMINAL";
+export const OPENROUTER_GUARDRAIL_CODE = "openrouter_prompt_injection_block";
+const OPENROUTER_GUARDRAIL_MESSAGE = "Request blocked: prompt injection patterns detected";
 
 /** Explicit protocol safety-stop codes (plus the bounded local label for the legacy shape). */
 export const PROVIDER_SAFETY_ERROR_CODES: ReadonlySet<string> = new Set([
@@ -19,7 +21,11 @@ export function isProviderSafetyStopsEnabled(): boolean {
 
 /** True when `value` is a safety-stop code and the flag lets it through the public allowlists. */
 export function isPublicProviderSafetyCode(value: string): boolean {
-  return PROVIDER_SAFETY_ERROR_CODES.has(value.toLowerCase()) && isProviderSafetyStopsEnabled();
+  const code = value.toLowerCase();
+  return (
+    code === OPENROUTER_GUARDRAIL_CODE ||
+    (PROVIDER_SAFETY_ERROR_CODES.has(code) && isProviderSafetyStopsEnabled())
+  );
 }
 
 export interface ProviderSafetyInput {
@@ -36,6 +42,19 @@ export function isRequestScopedMisalignmentRefusal(input: ProviderSafetyInput): 
   );
 }
 
+export function isOpenRouterGuardrailCode(status: unknown, code: unknown): boolean {
+  return status === 403 && code === OPENROUTER_GUARDRAIL_CODE;
+}
+
+/** Match the documented OpenRouter error envelope, not generic 403s or message fragments. */
+export function isOpenRouterGuardrailRefusalBody(status: number, body: unknown): boolean {
+  if (status !== 403) return false;
+  const error = parseErrorBody(body, true);
+  if (error?.code !== 403 || error.message !== OPENROUTER_GUARDRAIL_MESSAGE) return false;
+  const patterns = (error.metadata as { patterns?: unknown } | null)?.patterns;
+  return Array.isArray(patterns) && patterns.length > 0 && typeof patterns[0] === "string";
+}
+
 /**
  * Match an explicit protocol safety stop by its structured fields, without inferring a
  * private detector from prose. Independent of PROVIDER_SAFETY_STOPS_TERMINAL: account
@@ -44,6 +63,9 @@ export function isRequestScopedMisalignmentRefusal(input: ProviderSafetyInput): 
 export function matchProviderSafetyStop(
   input: ProviderSafetyInput
 ): { status: number; code: string } | null {
+  if (isOpenRouterGuardrailCode(input.status, input.code)) {
+    return { status: 403, code: OPENROUTER_GUARDRAIL_CODE };
+  }
   let code = typeof input.code === "string" ? input.code : "";
   if (!PROVIDER_SAFETY_ERROR_CODES.has(code)) {
     if (
@@ -77,7 +99,7 @@ export function classifyProviderSafetyError(
   return matchProviderSafetyStop(input);
 }
 
-function parseErrorBody(body: unknown): Record<string, unknown> | null {
+function parseErrorBody(body: unknown, requireEnvelope = false): Record<string, unknown> | null {
   let value = body;
   if (typeof value === "string") {
     try {
@@ -91,7 +113,9 @@ function parseErrorBody(body: unknown): Record<string, unknown> | null {
   const error = record.error;
   return error && typeof error === "object" && !Array.isArray(error)
     ? (error as Record<string, unknown>)
-    : record;
+    : requireEnvelope
+      ? null
+      : record;
 }
 
 /**
@@ -100,6 +124,7 @@ function parseErrorBody(body: unknown): Record<string, unknown> | null {
  * account health state.
  */
 export function isProviderSafetyRefusalBody(status: number, body: unknown): boolean {
+  if (isOpenRouterGuardrailRefusalBody(status, body)) return true;
   const error = parseErrorBody(body);
   if (!error) return false;
   return (

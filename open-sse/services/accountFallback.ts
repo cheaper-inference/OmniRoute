@@ -31,7 +31,10 @@ import * as rot from "./rotationConfig.ts";
 import { getM365FailureScope } from "./m365ErrorPolicy.ts";
 import { isContentPolicyRefusal } from "../utils/contentPolicyError.ts";
 import { isAntigravityRequestRefusal } from "./antigravity429Guard.ts";
-import { isRequestScopedMisalignmentRefusal } from "../utils/providerSafety.ts";
+import {
+  isOpenRouterGuardrailCode,
+  isRequestScopedMisalignmentRefusal,
+} from "../utils/providerSafety.ts";
 import { isRegistryPassthroughProvider } from "./passthroughRegistry.ts";
 import {
   getProviderCategory,
@@ -2146,7 +2149,8 @@ export function checkFallbackError(
   // Preserve the refusal; rotating accounts or cooling them down cannot repair it.
   if (
     isContentPolicyRefusal(structuredError) ||
-    isRequestScopedMisalignmentRefusal({ status, code: structuredError?.code })
+    isRequestScopedMisalignmentRefusal({ status, code: structuredError?.code }) ||
+    isOpenRouterGuardrailCode(status, structuredError?.code)
   ) {
     return {
       shouldFallback: false,
