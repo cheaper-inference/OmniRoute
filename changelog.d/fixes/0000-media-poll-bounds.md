@@ -1,1 +1,0 @@
-- **fix(media):** image, video, music, speech and upscale requests now floor `poll_interval_ms` at 500 ms and cap `timeout_ms` / `poll_timeout_ms` at 10 minutes (30 minutes for video); Black Forest Labs, Magnific, NanoBanana, KIE, MiniMax video and Stability creative upscale stop polling when the client disconnects
