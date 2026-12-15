@@ -97,10 +97,46 @@ or [Droplet snapshots](https://docs.digitalocean.com/products/snapshots/how-to/s
 Both can be used to create a replacement Droplet or restore an existing one.
 See [restoring from a snapshot](https://docs.digitalocean.com/products/snapshots/how-to/create-and-restore-droplets/).
 
+A replacement Droplet created from a backup or snapshot gets a new IP address but
+keeps the old one in the Caddy site (`/etc/caddy/Caddyfile`) and in the public
+URLs in `/opt/omniroute/.env`. First boot only replaces placeholder values, so it
+leaves them as they are, and the replacement does not serve HTTPS until you update
+them. With a domain, point its DNS A record at the replacement and run
+`/opt/setup-omniroute-domain.sh`. Without one, replace the old IP with the new one
+in `/etc/caddy/Caddyfile` and in `NEXT_PUBLIC_BASE_URL`,
+`OMNIROUTE_PUBLIC_BASE_URL` and `LIVE_WS_ALLOWED_ORIGINS` in
+`/opt/omniroute/.env`, then run `systemctl restart caddy` and
+`/opt/restart-omniroute.sh`.
+
 OmniRoute also provides database backup and restore controls in the dashboard's
 System Storage section. Those database backups are stored in `db_backups`
-under the application data directory. Keep a separate copy of the environment
-file and a backup off the Droplet.
+under the application data directory, and they do not include the storage key.
+On first start the container generates `STORAGE_ENCRYPTION_KEY` and saves it in
+`server.env` on the data volume (`/app/data/server.env` inside the container),
+not in `/opt/omniroute/.env`. A database backup made under one key is refused
+under another, because its stored provider credentials would be unreadable. Keep
+a secure copy of `server.env` with every database backup, or use the file-level
+backup below, which includes it. To copy it, run as root:
+
+```sh
+umask 077
+docker run --rm -v omniroute_omniroute-data:/app/data:ro \
+  docker.io/library/redis:8.6.5-alpine cat /app/data/server.env > ./omniroute-server.env
+```
+
+To restore a database backup on a replacement Droplet, put the saved key back
+first. This overwrites the replacement's `server.env` in place, then you restore
+the database from the dashboard:
+
+```sh
+/opt/stop-omniroute.sh &&
+  docker run --rm -i -v omniroute_omniroute-data:/app/data \
+    docker.io/library/redis:8.6.5-alpine sh -c 'cat > /app/data/server.env' \
+    < ./omniroute-server.env &&
+  /opt/start-omniroute.sh
+```
+
+Keep a separate copy of the environment file and a backup off the Droplet.
 
 ### File-level backup
 
@@ -140,9 +176,11 @@ site must use the same address.
 Restore the original environment secrets with the data. Keep the original
 `JWT_SECRET` and `API_KEY_SECRET` for session and API key validation, along with
 the original `INITIAL_PASSWORD` and `REDIS_PASSWORD` for the stack's
-configuration. The kit generates these values on first boot. If you separately
-configured `STORAGE_ENCRYPTION_KEY`, restore its original value to decrypt the
-stored provider credentials.
+configuration. The kit generates these values on first boot. The data volume
+also holds `server.env` with the generated `STORAGE_ENCRYPTION_KEY`, so the
+volume restore brings back the key that the stored provider credentials need. If
+you set `STORAGE_ENCRYPTION_KEY` in `/opt/omniroute/.env` instead, the saved
+environment file restores it.
 
 From the directory containing both backup files, run as root.
 
@@ -158,6 +196,13 @@ tar -tzf ./omniroute-data.tar.gz >/dev/null &&
     < ./omniroute-data.tar.gz &&
   /opt/start-omniroute.sh
 ```
+
+If the restore stops partway, for example because the disk fills during the
+extraction, do not start the stack: the environment file has already been
+replaced and the data volume holds partial data. Free disk space (`df -h /` and
+`docker system df` show where it went), then run the same restore command
+again. To return to the state before the restore instead, run it with the target
+backup you took first, its archive and its `omniroute.env`.
 
 After a successful restore, sign in to the dashboard and check the restored
 connections under **Providers**.
@@ -190,11 +235,13 @@ example `/opt/update-omniroute.sh 3.8.55`, to pin the version. It runs these ste
    the replacement works.
 
 Running `/etc/setup_wizard.sh --force` again saves the entered key and calls
-`/opt/apply-inference-from-env.sh`. The script sends a POST to create the
-provider connection, then tries a PATCH against an existing DigitalOcean
-connection if the POST fails and it finds one. Whether a second connection is
-created on a rerun is unverified. Check the provider list in the dashboard
-afterward and confirm which connection is active.
+`/opt/apply-inference-from-env.sh`. The script sends a POST for a connection
+named `DigitalOcean`. When a connection with that name or key already exists,
+the POST updates it instead of creating a second one: it replaces the key and
+default model, sets the priority back to `1`, and keeps the connection inactive
+until its connection test passes. If you changed that connection's priority or
+default model, note them first and set them again afterward. The script tries a
+PATCH only when the POST fails.
 
 If credits run out, check the billing balance in DigitalOcean and follow
 [the Serverless Inference prepayment guide](https://docs.digitalocean.com/products/inference/how-to/manage-serverless-inference-prepayment/).
