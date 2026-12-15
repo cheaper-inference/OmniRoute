@@ -1,5 +1,44 @@
 import type { SearchProviderConfig } from "../../config/searchRegistry.ts";
-import { parseAndValidatePublicUrl } from "@/shared/network/outboundUrlGuard";
+import {
+  parseAndValidateNonMetadataUrl,
+  parseAndValidatePublicUrl,
+  parseOutboundUrl,
+} from "@/shared/network/outboundUrlGuard";
+
+/**
+ * Mirror the outbound URL guard policy for the operator-configured Firecrawl
+ * base URL (env-backed paths). When private URLs are allowed the check is off;
+ * local-first (default) blocks only cloud-metadata hosts; public-only blocks
+ * private/loopback hosts too.
+ */
+function firecrawlOperatorGuard(): "none" | "block-metadata" | "public-only" {
+  const isTrue = (value: string | undefined) =>
+    ["1", "true", "yes", "on"].includes(
+      String(value ?? "")
+        .trim()
+        .toLowerCase()
+    );
+  if (isTrue(process.env.OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS)) return "none";
+  const legacy = process.env.OUTBOUND_SSRF_GUARD_ENABLED;
+  if (
+    legacy !== undefined &&
+    ["0", "false", "no", "off"].includes(String(legacy).trim().toLowerCase())
+  ) {
+    return "none";
+  }
+  const local = process.env.OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS;
+  if (local !== undefined && local.trim() !== "" && !isTrue(local)) {
+    return "public-only";
+  }
+  return "block-metadata";
+}
+
+function validateFirecrawlOperatorBaseUrl(baseUrl: string): void {
+  const mode = firecrawlOperatorGuard();
+  if (mode === "none") parseOutboundUrl(baseUrl);
+  else if (mode === "block-metadata") parseAndValidateNonMetadataUrl(baseUrl);
+  else parseAndValidatePublicUrl(baseUrl);
+}
 
 export interface FirecrawlSearchParams {
   query: string;
@@ -72,17 +111,24 @@ export function buildFirecrawlSearchRequest(
 ): { url: string; init: RequestInit } {
   const envBase = process.env.FIRECRAWL_BASE_URL?.trim().replace(/\/+$/, "");
   const providerData = params.providerSpecificData as Record<string, unknown> | undefined;
-  const paramBase = typeof params.baseUrl === "string" ? params.baseUrl : providerData?.baseUrl;
-  const customBase =
-    typeof paramBase === "string" && paramBase.trim()
-      ? paramBase.trim().replace(/\/+$/, "")
+  const callerBase =
+    typeof params.baseUrl === "string" && params.baseUrl.trim()
+      ? params.baseUrl.trim().replace(/\/+$/, "")
       : undefined;
+  const operatorBase =
+    typeof providerData?.baseUrl === "string" && providerData.baseUrl.trim()
+      ? providerData.baseUrl.trim().replace(/\/+$/, "")
+      : undefined;
+  const customBase = callerBase ?? operatorBase;
   const rawBase = envBase || customBase;
-  // #3049: `customBase` (params.baseUrl / providerSpecificData.baseUrl) is client-controlled —
-  // validate it as a public URL before it is used to build the server-side fetch target, so a
-  // caller cannot redirect the search request at loopback, RFC1918, or cloud-metadata hosts.
-  if (customBase) {
-    parseAndValidatePublicUrl(customBase);
+  // #3049: caller-supplied `params.baseUrl` is untrusted — keep it public-only.
+  if (callerBase) {
+    parseAndValidatePublicUrl(callerBase);
+  } else if (operatorBase) {
+    // Stored connection URL is operator config; honor the same outbound URL
+    // policy flags as /v1/web/fetch so a self-hosted Firecrawl on a private
+    // Docker/LAN host works when the guard allows it.
+    validateFirecrawlOperatorBaseUrl(operatorBase);
   }
   const url = rawBase ? `${rawBase}/v2/search` : config.baseUrl;
   const { includes, excludes } = parseDomainFilter(params.domainFilter);
