@@ -1,7 +1,7 @@
 import { transformStreamWithCancel } from "../../open-sse/utils/cancelableTransformStream.ts";
 import { resolveStreamIndices } from "./streamIndices";
 import { createResponsesSseText } from "./responsesSseText";
-import { IN_PLACE_METADATA_KEYS } from "./sseMetadataKeys";
+import { IN_PLACE_METADATA_KEYS, shouldSkipSseMetering } from "./sseMetadataKeys";
 import { createMetadataHold, type MetadataHold, type MetadataWindow } from "./sseMetadataHold";
 import { escapePathSegment, type FieldCategory } from "./sseTextFields";
 
@@ -198,26 +198,52 @@ function redactClaudeFrameStrings(
   for (const key of Object.keys(obj)) {
     if (CLAUDE_OPAQUE_KEYS.has(key)) continue;
     if (streamed.some((entry) => entry.holder === obj && entry.field === key)) continue;
-    const childPath = path ? `${path}/${escapePathSegment(key)}` : escapePathSegment(key);
-    // Only the keys that can carry a credential take the window. Other metadata (id, signature,
-    // request_id) passes through verbatim: holding it would delay a protocol field.
-    const metadata = inMetadata || IN_PLACE_METADATA_KEYS.has(key);
-    if (typeof obj[key] !== "string") {
-      const metering = isMetadataSubtree(key, location);
-      if (metering && (!hasMetadataWindow || (!metadata && key !== "usage"))) continue;
-      redactClaudeFrameStrings(
-        obj[key],
-        streamed,
-        redact,
-        hasMetadataWindow,
-        childPath,
-        metadata || metering,
-        isArray ? parentKey : key,
-        nextEnvelopeLocation(location, key, isArray)
-      );
-    } else if (metadata || classifyField(key, parentKey, location) !== null) {
-      redact(obj, key, childPath, metadata);
-    }
+    redactClaudeFrameEntry(
+      obj,
+      key,
+      streamed,
+      redact,
+      hasMetadataWindow,
+      path,
+      inMetadata,
+      parentKey,
+      location,
+      isArray
+    );
+  }
+}
+
+function redactClaudeFrameEntry(
+  obj: any,
+  key: string,
+  streamed: ClaudeStreamedPath[],
+  redact: (holder: any, key: string, path: string, metadata: boolean) => void,
+  hasMetadataWindow: boolean,
+  path: string,
+  inMetadata: boolean,
+  parentKey: string,
+  location: EnvelopeLocation,
+  isArray: boolean
+): void {
+  const childPath = path ? `${path}/${escapePathSegment(key)}` : escapePathSegment(key);
+  // Only the keys that can carry a credential take the window. Other metadata (id, signature,
+  // request_id) passes through verbatim: holding it would delay a protocol field.
+  const metadata = inMetadata || IN_PLACE_METADATA_KEYS.has(key);
+  if (typeof obj[key] !== "string") {
+    const metering = isMetadataSubtree(key, location);
+    if (shouldSkipSseMetering(metering, hasMetadataWindow, metadata, key)) return;
+    redactClaudeFrameStrings(
+      obj[key],
+      streamed,
+      redact,
+      hasMetadataWindow,
+      childPath,
+      metadata || metering,
+      isArray ? parentKey : key,
+      nextEnvelopeLocation(location, key, isArray)
+    );
+  } else if (metadata || classifyField(key, parentKey, location) !== null) {
+    redact(obj, key, childPath, metadata);
   }
 }
 

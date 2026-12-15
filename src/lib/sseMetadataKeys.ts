@@ -10,3 +10,13 @@ export const IN_PLACE_METADATA_KEYS: ReadonlySet<string> = new Set([
   "tokens_per_second",
   "cost_in_usd_ticks",
 ]);
+
+/** Skip metering subtrees except when the metadata window owns their strings. */
+export function shouldSkipSseMetering(
+  metering: boolean | undefined,
+  hasMetadataWindow: boolean,
+  metadata: boolean,
+  key: string
+): boolean {
+  return Boolean(metering) && !(hasMetadataWindow && (metadata || key === "usage"));
+}

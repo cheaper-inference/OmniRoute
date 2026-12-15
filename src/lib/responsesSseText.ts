@@ -1,4 +1,4 @@
-import { IN_PLACE_METADATA_KEYS } from "./sseMetadataKeys";
+import { IN_PLACE_METADATA_KEYS, shouldSkipSseMetering } from "./sseMetadataKeys";
 import type { EnvelopeLocation } from "./sseTextTransform";
 import { escapePathSegment, type FieldCategory } from "./sseTextFields";
 
@@ -281,30 +281,41 @@ class ResponsesLaneRouter {
     const isArray = Array.isArray(value);
     for (const key of Object.keys(obj)) {
       if (RESPONSES_OPAQUE_KEYS.has(key) || this.isPayload(obj, key)) continue;
-      const field = obj[key];
-      const childPath = path ? `${path}/${escapePathSegment(key)}` : escapePathSegment(key);
-      const metadata = inMetadata || IN_PLACE_METADATA_KEYS.has(key);
-      if (typeof field === "string") {
-        if (metadata && this.options.metadata) this.options.metadata(obj, key, childPath);
-        else if (
-          classify(key, parentKey, location) !== null ||
-          (metadata && IN_PLACE_METADATA_KEYS.has(key))
-        ) {
-          obj[key] = this.processor(field, "content", false, "responses:snapshot", true);
-        }
-        continue;
-      }
-
-      const metering = this.options.isMetadataSubtree?.(key, location);
-      if (metering && (!this.options.metadata || (!metadata && key !== "usage"))) continue;
-      this.redactMetadata(
-        field,
-        childPath,
-        metadata || Boolean(metering),
-        isArray ? parentKey : key,
-        this.options.nextEnvelopeLocation?.(location, key, isArray) ?? "payload"
-      );
+      this.redactMetadataEntry(obj, key, path, inMetadata, parentKey, location, isArray, classify);
     }
+  }
+
+  private redactMetadataEntry(
+    obj: JsonObject,
+    key: string,
+    path: string,
+    inMetadata: boolean,
+    parentKey: string,
+    location: EnvelopeLocation,
+    isArray: boolean,
+    classify: NonNullable<ResponsesSseTextOptions["classify"]>
+  ): void {
+    const field = obj[key];
+    const childPath = path ? `${path}/${escapePathSegment(key)}` : escapePathSegment(key);
+    const metadataKey = IN_PLACE_METADATA_KEYS.has(key);
+    const metadata = inMetadata || metadataKey;
+    if (typeof field === "string") {
+      if (metadata && this.options.metadata) this.options.metadata(obj, key, childPath);
+      else if (classify(key, parentKey, location) !== null || metadataKey) {
+        obj[key] = this.processor(field, "content", false, "responses:snapshot", true);
+      }
+      return;
+    }
+
+    const metering = this.options.isMetadataSubtree?.(key, location);
+    if (shouldSkipSseMetering(metering, Boolean(this.options.metadata), metadata, key)) return;
+    this.redactMetadata(
+      field,
+      childPath,
+      metadata || Boolean(metering),
+      isArray ? parentKey : key,
+      this.options.nextEnvelopeLocation?.(location, key, isArray) ?? "payload"
+    );
   }
 
   private isPayload(holder: JsonObject, key: string): boolean {
