@@ -4,21 +4,33 @@ import {
   getLearnedReasoningEffortForModel,
 } from "@omniroute/open-sse/services/learnedReasoningEffortCaps.ts";
 import { isOpenAICompatibleProvider } from "@/shared/constants/providers";
+import { isCompatibleProviderConnectionId } from "@/shared/utils/compatibleProviderId";
 import { getProviderNodePrefixSync } from "@/lib/db/providers/nodePrefix";
 
 type EffortCandidate = { id?: unknown; supportedThinkingEfforts?: unknown };
 
-/** Strip a routing qualifier only when it belongs to this compatible node. */
+/**
+ * Drop repeated segments belonging to the matched node (#2778), while keeping
+ * other vendor namespaces (#493). A namespace identical to the node's own
+ * prefix is treated as routing metadata, matching the dispatch contract (#6772).
+ */
+export function stripOwnedNodeRoutingSegments(model: string, routingIds: readonly unknown[]) {
+  const owned = new Set(
+    routingIds.filter((value): value is string => typeof value === "string" && value !== "")
+  );
+  let scoped = model;
+  for (let slash = scoped.indexOf("/"); slash > 0; slash = scoped.indexOf("/")) {
+    if (!owned.has(scoped.slice(0, slash))) break;
+    scoped = scoped.slice(slash + 1);
+  }
+  return scoped;
+}
+
+/** Strip routing qualifiers only when they belong to this compatible node. */
 export function scopeNodeModel(node: string, model: string) {
-  const prefix = isOpenAICompatibleProvider(node) ? getProviderNodePrefixSync(node) : null;
-  const slash = model.indexOf("/");
-  const head = slash > 0 ? model.slice(0, slash) : "";
-  const scoped =
-    slash > 0 &&
-    isOpenAICompatibleProvider(node) &&
-    (head === node || head.toLowerCase() === prefix?.toLowerCase())
-      ? model.slice(slash + 1)
-      : model;
+  if (!isCompatibleProviderConnectionId(node)) return { prefix: null, scoped: model };
+  const prefix = getProviderNodePrefixSync(node);
+  const scoped = stripOwnedNodeRoutingSegments(model, [prefix, node]);
   return { prefix, scoped };
 }
 

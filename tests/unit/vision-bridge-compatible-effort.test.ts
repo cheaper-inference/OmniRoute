@@ -8,7 +8,7 @@ const originalDataDir = process.env.DATA_DIR;
 const dir = mkdtempSync(join(tmpdir(), "vision-effort-"));
 process.env.DATA_DIR = dir;
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
-const { createProviderNode, createProviderConnection } =
+const { createProviderNode, createProviderConnection, touchConnectionSyncedModelsAt } =
   await import("../../src/lib/db/providers.ts");
 const { addCustomModel, replaceSyncedAvailableModelsForConnection } =
   await import("../../src/lib/db/models.ts");
@@ -18,8 +18,11 @@ const { recordLearnedReasoningEffort, __test_resetLearnedReasoningEffortCaps } =
 const { mergeModelCompatOverride } = await import("../../src/lib/db/models/compat.ts");
 const { createCombo } = await import("../../src/lib/db/combos.ts");
 const { getComboVisionBridgeDecision } = await import("../../src/lib/guardrails/visionBridge.ts");
-const { getResolvedModelCapabilities, createModelCapabilityResolutionSnapshot } =
-  await import("../../src/lib/modelCapabilities.ts");
+const {
+  getResolvedModelCapabilities,
+  createModelCapabilityResolutionSnapshot,
+  getCompatibleModelVision,
+} = await import("../../src/lib/modelCapabilities.ts");
 
 const owner = "openai-compatible-chat-lab";
 const other = "openai-compatible-chat-alt";
@@ -286,4 +289,94 @@ test("manual catalog wins when only an inactive synced source declares the tier"
   ]);
   await addCustomModel(manual, "vendor/manual");
   assert.equal(await decision("manual-first", manual, "manual/vendor/manual-medium"), "no-vision");
+});
+
+test("the owning Anthropic-compatible node keeps native vision with its own prefixes", async () => {
+  const node = "anthropic-compatible-vision-fixture";
+  await createProviderNode({
+    id: node,
+    prefix: "anth-lab",
+    name: "Synthetic Anthropic-compatible",
+    type: "anthropic-compatible",
+    baseUrl: "https://example.invalid/v1",
+  });
+  await replaceSyncedAvailableModelsForConnection(node, "known", [
+    { id: "vendor/lens", name: "Lens", supportsVision: true },
+  ]);
+  for (const [index, address] of ["anth-lab/vendor/lens", node + "/vendor/lens"].entries())
+    assert.equal(await decision("native-anth-" + index, node, address), "skip");
+});
+
+test("a repeated owned routing prefix cannot hide a literal text-only model", async () => {
+  const model = "lab/lab/vendor/stone-medium";
+  const { getModelInfo } = await import("../../src/sse/services/model.ts");
+  assert.equal((await getModelInfo(model)).model, "vendor/stone-medium");
+  assert.equal(getCompatibleModelVision(owner, model), false);
+  assert.equal(await decision("qualified-literal", owner, model), "no-vision");
+});
+
+test("a custom-only model can inherit vision from a learned tier on its own node", async () => {
+  const node = "openai-compatible-chat-custom-only-fixture";
+  await createProviderNode({
+    id: node,
+    prefix: "custom-only",
+    name: "Synthetic custom-only",
+    type: "openai-compatible",
+    apiType: "chat",
+    baseUrl: "https://example.invalid/v1",
+  });
+  await addCustomModel(
+    node,
+    "vendor/manual-lens",
+    "Lens",
+    "manual",
+    "chat-completions",
+    ["chat"],
+    undefined,
+    {},
+    true
+  );
+  recordLearnedReasoningEffort(node, "vendor/manual-lens", ["medium"]);
+  const model = "custom-only/vendor/manual-lens-medium";
+  const { getModelInfo } = await import("../../src/sse/services/model.ts");
+  assert.equal((await getModelInfo(model)).model, "vendor/manual-lens");
+  assert.equal(await decision("manual-learned-vision", node, model), "skip");
+  assert.equal(getCompatibleModelVision(owner, "lab/vendor/manual-lens-medium"), null);
+});
+
+test("the free-only catalog snapshot releases stale exhaustion without a configuration write", async (t) => {
+  const node = "openai-compatible-chat-transition-fixture";
+  const staleEnv = "OMNIROUTE_SYNCED_CATALOG_STALE_AFTER_MS";
+  const originalStale = process.env[staleEnv];
+  process.env[staleEnv] = "60000";
+  try {
+    const active = await createProviderConnection({
+      provider: node,
+      name: "Free only",
+      authType: "none",
+      isActive: true,
+      providerSpecificData: { importFreeModelsOnly: true },
+    });
+    assert.ok(typeof active.id === "string");
+    await replaceSyncedAvailableModelsForConnection(node, "previous", [
+      { id: "vendor/previous-lens", name: "Previous", supportsVision: true },
+    ]);
+    touchConnectionSyncedModelsAt(active.id);
+    let now = Date.now();
+    t.mock.method(Date, "now", () => now);
+    assert.equal(getCompatibleModelVision(node, "vendor/previous-lens"), null);
+    now += 60_001;
+    assert.equal(
+      getCompatibleModelVision(
+        node,
+        "vendor/previous-lens",
+        createModelCapabilityResolutionSnapshot()
+      ),
+      true
+    );
+    assert.equal(getCompatibleModelVision(node, "vendor/previous-lens"), true);
+  } finally {
+    if (originalStale === undefined) delete process.env[staleEnv];
+    else process.env[staleEnv] = originalStale;
+  }
 });

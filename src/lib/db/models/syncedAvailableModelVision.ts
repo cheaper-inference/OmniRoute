@@ -5,6 +5,7 @@ import { readActiveCatalogConnections } from "../providers";
 import { collectModelsForConnections, overlayCustomModels } from "./activeSyncedCatalog";
 import { readCustomModelsByProvider } from "./customVisionOverride";
 import { admitSyncedModelsByConnection, readConnectionAdmissionRef } from "./freeOnlyAdmission";
+import { getSyncedAtFreshThrough } from "./syncedCatalogFreshness";
 import { getDbInstance } from "../core";
 import { getModelCatalogCacheVersion } from "../readCache";
 import { syncedAvailableModelRepositories } from "../repositories/syncedAvailableModelRepositories";
@@ -30,6 +31,7 @@ type EffortRow = Pick<SyncedAvailableModel, "id" | "supportedThinkingEfforts" | 
 // distinguish a real suffixed SKU from a synthetic effort variant.
 class VisionIndex extends Map<string, Map<string, boolean>> {
   readonly compatibleModels = new Map<string, Map<string, EffortRow>>();
+  freshThrough = Infinity;
 }
 
 type Catalogs = Record<string, SyncedAvailableModel[]>;
@@ -37,10 +39,15 @@ type Catalogs = Record<string, SyncedAvailableModel[]>;
 // Use the same selection as getActiveSyncedCatalog: first admitted active
 // connection, node-wide discovery when none is synced, then picker overlays.
 function indexCompatibleNodes(index: VisionIndex, catalogs: Map<string, Catalogs>) {
-  if (!catalogs.size) return;
-  const connections = readActiveCatalogConnections();
   const custom = readCustomModelsByProvider();
-  for (const [node, stored] of catalogs) {
+  const nodes = new Set([
+    ...catalogs.keys(),
+    ...Object.keys(custom).filter(isOpenAICompatibleProvider),
+  ]);
+  if (!nodes.size) return;
+  const connections = readActiveCatalogConnections();
+  for (const node of nodes) {
+    const stored = catalogs.get(node) ?? {};
     const refs = connections
       .filter((row) => row.provider === node)
       .flatMap((row) => readConnectionAdmissionRef(row) ?? []);
@@ -50,6 +57,13 @@ function indexCompatibleNodes(index: VisionIndex, catalogs: Map<string, Catalogs
       refs.map((ref) => ref.id)
     );
     const served = overlayCustomModels(node, active, custom[node]);
+    if (!served.length && admitted.freeOnlyExhausted) {
+      const lastFresh = refs.reduce(
+        (latest, ref) => Math.max(latest, getSyncedAtFreshThrough(ref.syncedModelsAt)),
+        -Infinity
+      );
+      index.freshThrough = Math.min(index.freshThrough, lastFresh);
+    }
     const models =
       served.length || admitted.freeOnlyExhausted
         ? served
@@ -107,7 +121,7 @@ function readVerdictDirect(
 function buildVisionVerdicts(
   db: SyncedAvailableModelVisionDatabase,
   includeRuntimeCatalog = true
-): SyncedAvailableModelVisionMap {
+): VisionIndex {
   const rows = legacy.listAllCatalogs(db);
   const verdicts = new VisionIndex();
   const catalogs = new Map<string, Catalogs>();
@@ -129,7 +143,7 @@ function buildVisionVerdicts(
     }
     if (byModel.size) verdicts.set(rowProviderId, byModel);
   }
-  indexCompatibleNodes(verdicts, catalogs);
+  if (includeRuntimeCatalog) indexCompatibleNodes(verdicts, catalogs);
   return verdicts;
 }
 
@@ -138,7 +152,7 @@ function buildVisionVerdicts(
 // map, so the memo never grows past a single entry.
 let cachedVisionVerdicts: {
   version: number;
-  verdicts: SyncedAvailableModelVisionMap;
+  verdicts: VisionIndex;
 } | null = null;
 
 /** Test-only view of the stored verdict generations (0 or 1). */
@@ -153,7 +167,10 @@ export function resetSyncedVisionVerdictMemoForTests(): void {
 
 function currentVisionIndex(): SyncedAvailableModelVisionMap {
   const version = getModelCatalogCacheVersion();
-  if (cachedVisionVerdicts?.version !== version) {
+  if (
+    cachedVisionVerdicts?.version !== version ||
+    Date.now() > cachedVisionVerdicts.verdicts.freshThrough
+  ) {
     cachedVisionVerdicts = { version, verdicts: buildVisionVerdicts(getDbInstance()) };
   }
   return cachedVisionVerdicts.verdicts;
