@@ -30,8 +30,8 @@
  * observed; a probe failure can hold the gate closed until the next probe or a served request.
  */
 
-import { keyHealthEntries } from "@/shared/utils/keyHealthEntries";
-import { credentialFingerprint } from "@/shared/utils/credentialFingerprint";
+import { keyHealthEntries } from "../../utils/keyHealthEntries.ts";
+import { credentialFingerprint } from "../../utils/credentialFingerprint.ts";
 import {
   getKeyHealthEntry,
   recordKeyFailure,
@@ -48,7 +48,7 @@ import {
 import { isModelUnavailableError } from "../../services/modelFamilyFallback.ts";
 import { hasPerModelQuota } from "../../services/accountFallback.ts";
 import { mergeConnectionProviderSpecificData } from "@/lib/db/providers";
-import { getCredentialHealth, setCredentialHealth } from "@/lib/credentialHealth/cache";
+import { getCredentialHealth, setCredentialHealth } from "../../utils/credentialHealthStore.ts";
 
 type KeyHealthLog = {
   warn?: (tag: string, message: string) => void;
@@ -350,38 +350,24 @@ function recordAuthFailure(
     log?: KeyHealthLog;
   }
 ): void {
-    beginOutcome(ctx.connId, ctx.currentKeyId, ctx.creds, ctx.generation, ctx.requestSeq);
-    const verdict = isCredentialVerdict(status, failureDetail);
-    const updatedHealth = recordKeyFailure(ctx.connId, ctx.currentKeyId);
-    ctx.log?.warn?.(
-      "AUTH",
-      `${status} on connection ${ctx.connId.slice(0, 8)} - key marked as failed (failure #${updatedHealth.failures})`
-    );
+  beginOutcome(ctx.connId, ctx.currentKeyId, ctx.creds, ctx.generation, ctx.requestSeq);
+  const verdict = isCredentialVerdict(status, failureDetail);
+  const updatedHealth = recordKeyFailure(ctx.connId, ctx.currentKeyId);
+  ctx.log?.warn?.(
+    "AUTH",
+    `${status} on connection ${ctx.connId.slice(0, 8)} - key marked as failed (failure #${updatedHealth.failures})`
+  );
 
-    // The verdict is recorded as soon as the wording proves it, not when the failure
-    // ladder reaches "invalid": a later response may no longer carry the wording.
-    let publishedVerdict = false;
-    if (verdict) {
-      markKeyRejected(ctx.connId, ctx.currentKeyId, new Date().toISOString());
-      if (isDecisiveVerdict(status, failureDetail)) {
-        // The derived predicate exists to answer "can this connection serve at all" — ask
-        // it now, not only when the ladder reaches `invalid`, or a key the wording proved
-        // dead keeps the connection selectable for another round.
-        publishedVerdict = publishConnectionUnusable(
-          ctx.connId,
-          ctx.creds,
-          ctx.keyIds,
-          ctx.storedHealth,
-          SAFE_AUTH_FAILURE_MESSAGE,
-          "upstream_auth_error"
-        );
-      }
-    }
-
-    persistConnectionHealth(ctx.connId, ctx.currentKeyId, ctx.log);
-
-    if (!publishedVerdict && updatedHealth.status === "invalid") {
-      publishConnectionUnusable(
+  // The verdict is recorded as soon as the wording proves it, not when the failure
+  // ladder reaches "invalid": a later response may no longer carry the wording.
+  let publishedVerdict = false;
+  if (verdict) {
+    markKeyRejected(ctx.connId, ctx.currentKeyId, new Date().toISOString());
+    if (isDecisiveVerdict(status, failureDetail)) {
+      // The derived predicate exists to answer "can this connection serve at all" — ask
+      // it now, not only when the ladder reaches `invalid`, or a key the wording proved
+      // dead keeps the connection selectable for another round.
+      publishedVerdict = publishConnectionUnusable(
         ctx.connId,
         ctx.creds,
         ctx.keyIds,
@@ -390,6 +376,20 @@ function recordAuthFailure(
         "upstream_auth_error"
       );
     }
+  }
+
+  persistConnectionHealth(ctx.connId, ctx.currentKeyId, ctx.log);
+
+  if (!publishedVerdict && updatedHealth.status === "invalid") {
+    publishConnectionUnusable(
+      ctx.connId,
+      ctx.creds,
+      ctx.keyIds,
+      ctx.storedHealth,
+      SAFE_AUTH_FAILURE_MESSAGE,
+      "upstream_auth_error"
+    );
+  }
 }
 
 type HealthRecordContext = {

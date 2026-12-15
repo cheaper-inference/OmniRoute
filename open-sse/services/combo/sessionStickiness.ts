@@ -51,7 +51,7 @@
  * Part of: Group B — Quota Sharing Engine (Fase 3, point #5).
  */
 
-import { TERMINAL_TEST_STATUSES } from "@/shared/utils/parkedStatus";
+import { TERMINAL_TEST_STATUSES } from "../../utils/parkedStatus.ts";
 import { createHash } from "node:crypto";
 import { computeHeadroom, type HeadroomSaturation } from "./headroomRanking.ts";
 import type { ResolvedComboTarget } from "./types.ts";

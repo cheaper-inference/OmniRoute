@@ -6,7 +6,7 @@
  * predicates are re-exported from combo.ts for backward compatibility.
  */
 
-import { TERMINAL_TEST_STATUSES } from "@/shared/utils/parkedStatus";
+import { TERMINAL_TEST_STATUSES } from "../../utils/parkedStatus.ts";
 import { isMarkedLocalProcessPressureResponse } from "../../utils/localPressureResponse.ts";
 import {
   EXECUTOR_CONTRACT_VIOLATION_CODE,

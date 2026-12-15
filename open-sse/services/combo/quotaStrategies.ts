@@ -24,7 +24,7 @@
  * Pure leaf: this module never imports from the combo barrel.
  */
 
-import { isParkedTestStatus } from "@/shared/utils/parkedStatus";
+import { isParkedTestStatus } from "../../utils/parkedStatus.ts";
 import {
   getRuntimeProviderProfile,
   cooldownUntilMs,
@@ -233,8 +233,7 @@ async function getQuotaAwareConnectionsForTarget(
             let activeConnections = Array.isArray(connections)
               ? (connections as Array<Record<string, unknown>>).filter(
                   (connection) =>
-                    connection.isActive !== false &&
-                    !isParkedTestStatus(connection.testStatus)
+                    connection.isActive !== false && !isParkedTestStatus(connection.testStatus)
                 )
               : [];
             if (provider === "antigravity" || provider === "agy") {

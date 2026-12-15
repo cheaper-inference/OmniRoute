@@ -32,7 +32,7 @@ const auth = await import("../../src/sse/services/auth.ts");
 
 test("the parked-status vocabulary keeps its dependency-free home", () => {
   const leafSource = fs.readFileSync(
-    path.join(process.cwd(), "src/shared/utils/parkedStatus.ts"),
+    path.join(process.cwd(), "open-sse/utils/parkedStatus.ts"),
     "utf8"
   );
   // Type-only imports are erased at load, so they cannot create a load-order edge. A re-export or
@@ -62,8 +62,12 @@ test("the db-facing module does not republish the vocabulary", async () => {
   }
   // An aliased or namespaced re-export publishes neither symbol under its own name, so compare what
   // the module actually hands out against the vocabulary's own values.
-  const home = await import("../../src/shared/utils/parkedStatus.ts");
-  const vocabulary = [home.isParkedTestStatus, home.TERMINAL_TEST_STATUSES, home.PARKED_EXCEPT_QUOTA_EXHAUSTION];
+  const home = await import("../../open-sse/utils/parkedStatus.ts");
+  const vocabulary = [
+    home.isParkedTestStatus,
+    home.TERMINAL_TEST_STATUSES,
+    home.PARKED_EXCEPT_QUOTA_EXHAUSTION,
+  ];
   for (const [key, value] of Object.entries(wrapper)) {
     const republished =
       vocabulary.includes(value as never) ||
@@ -116,9 +120,7 @@ test("the resilience explanation reads the same terminal vocabulary", async () =
 });
 
 test("connection recovery keeps quota exhaustion recoverable", async () => {
-  const { PARKED_EXCEPT_QUOTA_EXHAUSTION } = await import(
-    "../../src/shared/utils/parkedStatus.ts"
-  );
+  const { PARKED_EXCEPT_QUOTA_EXHAUSTION } = await import("../../open-sse/utils/parkedStatus.ts");
   for (const status of ["banned", "expired", "deactivated"]) {
     assert.equal(PARKED_EXCEPT_QUOTA_EXHAUSTION.has(status), true, `${status} is terminal here`);
   }
@@ -150,9 +152,8 @@ test("warmup skips every parked status, including quota exhaustion", async () =>
 });
 
 test("quota exhaustion is not parked for the callers that refresh it", async () => {
-  const { PARKED_EXCEPT_QUOTA_EXHAUSTION, TERMINAL_TEST_STATUSES } = await import(
-    "../../src/shared/utils/parkedStatus.ts"
-  );
+  const { PARKED_EXCEPT_QUOTA_EXHAUSTION, TERMINAL_TEST_STATUSES } =
+    await import("../../open-sse/utils/parkedStatus.ts");
   assert.equal(TERMINAL_TEST_STATUSES.has("credits_exhausted"), true);
   assert.equal(
     PARKED_EXCEPT_QUOTA_EXHAUSTION.has("credits_exhausted"),
@@ -165,9 +166,8 @@ test("quota exhaustion is not parked for the callers that refresh it", async () 
 });
 
 test("the vision bridge refuses parked statuses but not quota exhaustion", async () => {
-  const { hasTerminalConnectionStatus } = await import(
-    "../../src/lib/guardrails/visionBridgeCredentials.ts"
-  );
+  const { hasTerminalConnectionStatus } =
+    await import("../../src/lib/guardrails/visionBridgeCredentials.ts");
   const row = (testStatus: string) => ({ testStatus }) as { testStatus: string };
   for (const status of ["banned", "expired", "deactivated", "disabled", " Banned "]) {
     assert.equal(hasTerminalConnectionStatus(row(status) as never), true, `${status} is terminal`);
@@ -179,7 +179,10 @@ test("the vision bridge refuses parked statuses but not quota exhaustion", async
   );
 });
 
-test("the credential fingerprint has a single implementation", () => {
+test("the credential fingerprint has a single implementation", async () => {
+  const engine = await import("../../open-sse/utils/credentialFingerprint.ts");
+  const app = await import("../../src/shared/utils/credentialFingerprint.ts");
+  assert.equal(app.credentialFingerprint, engine.credentialFingerprint);
   const readers = [
     "open-sse/handlers/chatCore/keyHealth.ts",
     "src/lib/db/providers/keyHealthDelta.ts",
@@ -191,7 +194,7 @@ test("the credential fingerprint has a single implementation", () => {
       false,
       `${rel} must use the shared fingerprint; two implementations silently drop every delta`
     );
-    assert.equal(/shared\/utils\/credentialFingerprint/.test(source), true);
+    assert.match(source, /(?:shared\/)?utils\/credentialFingerprint/);
   }
 });
 
@@ -211,9 +214,8 @@ test("muse claim candidates treat a parked row as unavailable", async () => {
 });
 
 test("no module outside the vocabulary home declares its own parked set", async () => {
-  const { TERMINAL_TEST_STATUSES, PARKED_EXCEPT_QUOTA_EXHAUSTION } = await import(
-    "../../src/shared/utils/parkedStatus.ts"
-  );
+  const { TERMINAL_TEST_STATUSES, PARKED_EXCEPT_QUOTA_EXHAUSTION } =
+    await import("../../open-sse/utils/parkedStatus.ts");
   const KNOWN_STATUSES = new Set([
     ...TERMINAL_TEST_STATUSES,
     ...PARKED_EXCEPT_QUOTA_EXHAUSTION,
@@ -230,7 +232,7 @@ test("no module outside the vocabulary home declares its own parked set", async 
     ["src", "open-sse"],
     KNOWN_STATUSES,
     TERMINAL_TEST_STATUSES,
-    (rel) => rel.endsWith("shared/utils/parkedStatus.ts")
+    (rel) => rel.endsWith("open-sse/utils/parkedStatus.ts")
   );
   assert.deepEqual(offenders, [], "a private status list drifts from the gate by construction");
 });
@@ -239,7 +241,7 @@ test("no module outside the vocabulary home declares its own parked set", async 
 // its inputs matters: a green scan that cannot red is indistinguishable from one that looked at
 // nothing, and an oracle nobody pins is an oracle that can be emptied unnoticed.
 test("the status-list scan sees a list, ignores rows, and depends on its inputs", async () => {
-  const { TERMINAL_TEST_STATUSES } = await import("../../src/shared/utils/parkedStatus.ts");
+  const { TERMINAL_TEST_STATUSES } = await import("../../open-sse/utils/parkedStatus.ts");
   const known = new Set([...TERMINAL_TEST_STATUSES, "active"]);
   const scan = (source: string, oracle = known) =>
     statusListNames("probe.ts", source, oracle, TERMINAL_TEST_STATUSES);
@@ -262,7 +264,7 @@ test("the scan reads the tree it claims to read", async () => {
   const files = sourceFiles("src", "open-sse");
   assert.ok(files.length > 1000, `expected the whole tree, got ${files.length} files`);
   assert.ok(
-    files.some((file) => file.endsWith("src/shared/utils/parkedStatus.ts")),
+    files.some((file) => file.endsWith("open-sse/utils/parkedStatus.ts")),
     "the vocabulary home must be in the scanned set"
   );
   assert.ok(
@@ -294,9 +296,8 @@ test("generation matching without credentials fails loudly instead of dropping e
 });
 
 test("an ISO cooldown deadline counts as limited", async () => {
-  const { createProviderConnection, updateProviderConnection } = await import(
-    "../../src/lib/db/providers.ts"
-  );
+  const { createProviderConnection, updateProviderConnection } =
+    await import("../../src/lib/db/providers.ts");
   const { isConnectionRateLimited } = await import("../../src/lib/db/providers/rateLimit.ts");
   const conn = await createProviderConnection({
     provider: "openai",
@@ -316,7 +317,6 @@ test("an ISO cooldown deadline counts as limited", async () => {
   });
   assert.equal(isConnectionRateLimited(conn.id), false, "an elapsed deadline is not limited");
 });
-
 
 test.after(() => {
   core.resetDbInstance();
@@ -605,7 +605,12 @@ test("a probe failure cannot unpark a verdict parked while the probe was in flig
       rateLimitedUntil: new Date(Date.now() + 30_000).toISOString(),
       lastError: "Account deactivated",
     },
-    { probeHealthWrite: { outcome: "failure", startedAt: new Date(Date.now() - 60_000).toISOString() } }
+    {
+      probeHealthWrite: {
+        outcome: "failure",
+        startedAt: new Date(Date.now() - 60_000).toISOString(),
+      },
+    }
   );
   const row = (await getProviderConnectionById(id)) as {
     testStatus?: string;
@@ -620,11 +625,19 @@ test("a probe failure cannot unpark a verdict parked while the probe was in flig
 test("a deactivated row is parked and an unparked row still records the failure", async () => {
   const parkedId = await seedConnection();
   const parkedUntil = "2099-02-02T00:00:00.000Z";
-  await updateProviderConnection(parkedId, { testStatus: "deactivated", rateLimitedUntil: parkedUntil });
+  await updateProviderConnection(parkedId, {
+    testStatus: "deactivated",
+    rateLimitedUntil: parkedUntil,
+  });
   await updateProviderConnection(
     parkedId,
     { testStatus: "error", rateLimitedUntil: null },
-    { probeHealthWrite: { outcome: "failure", startedAt: new Date(Date.now() - 60_000).toISOString() } }
+    {
+      probeHealthWrite: {
+        outcome: "failure",
+        startedAt: new Date(Date.now() - 60_000).toISOString(),
+      },
+    }
   );
   const parked = (await getProviderConnectionById(parkedId)) as {
     testStatus?: string;
@@ -637,7 +650,12 @@ test("a deactivated row is parked and an unparked row still records the failure"
   await updateProviderConnection(
     freshId,
     { testStatus: "error", rateLimitedUntil: new Date(Date.now() + 30_000).toISOString() },
-    { probeHealthWrite: { outcome: "failure", startedAt: new Date(Date.now() - 60_000).toISOString() } }
+    {
+      probeHealthWrite: {
+        outcome: "failure",
+        startedAt: new Date(Date.now() - 60_000).toISOString(),
+      },
+    }
   );
   const fresh = (await getProviderConnectionById(freshId)) as {
     testStatus?: string;
@@ -654,10 +672,19 @@ test("a passing probe cannot clear a cooldown stored while the probe was in flig
   await updateProviderConnection(
     id,
     { testStatus: "active", rateLimitedUntil: null },
-    { probeHealthWrite: { outcome: "success", startedAt: new Date(Date.now() - 60_000).toISOString() } }
+    {
+      probeHealthWrite: {
+        outcome: "success",
+        startedAt: new Date(Date.now() - 60_000).toISOString(),
+      },
+    }
   );
   const row = (await getProviderConnectionById(id)) as { rateLimitedUntil?: string };
-  assert.equal(row.rateLimitedUntil, parkedUntil, "a passing probe must not overrule a quota statement");
+  assert.equal(
+    row.rateLimitedUntil,
+    parkedUntil,
+    "a passing probe must not overrule a quota statement"
+  );
 
   // Without the option the probe write clears it, which is the ordinary success path.
   const plainId = await seedConnection();
@@ -705,13 +732,22 @@ test("a chatgpt expired probe failure cannot replace a parked verdict", async ()
   await updateProviderConnection(
     id,
     { testStatus: "expired", rateLimitedUntil: null },
-    { probeHealthWrite: { outcome: "failure", startedAt: new Date(Date.now() - 60_000).toISOString() } }
+    {
+      probeHealthWrite: {
+        outcome: "failure",
+        startedAt: new Date(Date.now() - 60_000).toISOString(),
+      },
+    }
   );
   const row = (await getProviderConnectionById(id)) as {
     testStatus?: string;
     rateLimitedUntil?: string;
   };
-  assert.equal(row.testStatus, "banned", "a different parked status does not outrank the stored one");
+  assert.equal(
+    row.testStatus,
+    "banned",
+    "a different parked status does not outrank the stored one"
+  );
   assert.equal(
     row.rateLimitedUntil ?? null,
     null,
@@ -795,7 +831,11 @@ test("a credits-exhausted row keeps its activation when the probe cannot speak f
     rateLimitedUntil?: string;
   };
   assert.equal(row.testStatus, "credits_exhausted");
-  assert.equal(row.isActive, true, "a quota-parked row stays enabled; the writer decides activation");
+  assert.equal(
+    row.isActive,
+    true,
+    "a quota-parked row stays enabled; the writer decides activation"
+  );
   assert.equal(row.rateLimitedUntil, "2099-07-07T00:00:00.000Z");
 });
 
@@ -936,7 +976,11 @@ test("a passing probe still recovers a verdict parked before it started", async 
     { probeHealthWrite: { outcome: "success", startedAt: new Date().toISOString() } }
   );
   const row = (await getProviderConnectionById(id)) as { testStatus?: string; isActive?: boolean };
-  assert.equal(row.testStatus, "active", "an older verdict is exactly what a passing probe may clear");
+  assert.equal(
+    row.testStatus,
+    "active",
+    "an older verdict is exactly what a passing probe may clear"
+  );
   assert.equal(row.isActive, true);
 });
 
@@ -972,7 +1016,12 @@ test("a cooldown written in the chat epoch-ms shape survives a passing probe", a
   await updateProviderConnection(
     id,
     { rateLimitedUntil: null, testStatus: "active" },
-    { probeHealthWrite: { outcome: "success", startedAt: new Date(Date.now() - 60_000).toISOString() } }
+    {
+      probeHealthWrite: {
+        outcome: "success",
+        startedAt: new Date(Date.now() - 60_000).toISOString(),
+      },
+    }
   );
   const row = (await getProviderConnectionById(id)) as { rateLimitedUntil?: string };
   assert.equal(

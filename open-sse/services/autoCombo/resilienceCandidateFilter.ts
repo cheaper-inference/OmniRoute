@@ -7,7 +7,7 @@
  * Pure filter kept separate from `virtualFactory.ts` for unit testing, mirroring
  * `paidModelFilter.ts` and `candidateOverrides.ts` in this directory.
  */
-import { TERMINAL_TEST_STATUSES } from "@/shared/utils/parkedStatus";
+import { TERMINAL_TEST_STATUSES } from "../../utils/parkedStatus.ts";
 import { isAccountUnavailable, isModelLocked } from "../accountFallback.ts";
 import { isOpencodeFreeTierSkipped } from "../opencodeFreeTierSkip.ts";
 import { recordAutoExclusion } from "./autoEvaluationTrace";
