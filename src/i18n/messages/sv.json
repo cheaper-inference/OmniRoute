@@ -11549,6 +11549,7 @@
     "editCutoffs": "Redigera cutoffs",
     "forceRefresh": "Uppdatera nu",
     "resetCreditsLabel": "Återställningskrediter",
+    "resetCreditsAwaitingRefresh": "Väntar på uppdatering",
     "redeemResetCredit": "Lös in återställning",
     "manageResetCredits": "Visa krediter",
     "viewResetCredits": "Visa återställningskrediter",
@@ -15926,6 +15927,10 @@
         "label": "Förbättringar för katalogspeglar",
         "description": "Förbättra upptäckten av claude/ och de funktionella gateway-speglarna på /v1/models. Avaktiverat som standard: båda spegelgranskningarna beter sig exakt som tidigare. Aktiverat: upptäckten av claude/ speglar även de listade varianterna av resonansintensitet (-low/-medium/-high/-xhigh), hoppar över inbyggda auto/*-identifierare som begärningsvägen inte kan realisera och hoppar över ett alias som redan är listat; de funktionella gateway-speglarna hoppar över kombinationer och av OmniRoute syntetiserade identifierare (claude/, no-think/), tar ägaren från owned_by, använder aldrig ägaren som sin egen gateway, hoppar över gateways som är inaktiverade i blockedProviders och modeller utanför en gateways auktoritativa levande katalog."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash Forced Adaptive Thinking",
+        "description": "För MiniMax-M3.1-Flash-förfrågningar, framtvinga modellens endast adaptiva tänkande: drop thinking.type \"disabled\" så modellens adaptiva standard gäller, skriv om \"enabled\" till \"adaptive\", släpp budget_tokens och max_tokens från tänkande och höj reasoning_effort none, off eller minimal till låg. Begäran ger sedan resonemang även när klienten bad om inga, vilket lägger till utdatatokens, latens och kostnad. Av som standard: förfrågan når MiniMax med det tänkande och resonemang_ansträngning som klienten skickade (ultra är fortfarande klämd till max i båda riktningarna)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Proxyhälsa: Avvisanden återställer misslyckandesträngen",
         "description": "I granskningen av proxyhälsa, låt en avvisning från målet (401/403/429: proxyn vidarebefordrade, destinationen avvisade denna utåtgående IP) återställa proxyens sträng av påföljande misslyckanden, likt en levererad avhuggare. Avaktiverat som standard: ett avvisande förblir neutralt och bibehåller strängen (#10654). Ett 5xx förblir oskiljbart oavsett, och ett avvisande tar aldrig bort, inaktiverar eller återaktiverar en proxy."
@@ -15957,6 +15962,22 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "Auto-Combo: Nyckelfri Transportport",
         "description": "Håll ur nyckellosa (autentiseringen) leverantörer vars transport kräver en lokal webbläsare (browserBacked) eller ett lokalt installerat CLI (isLocalCli) ur automatiska /*-kandidapoolen, så att en hängd medlem inte kan fastlåsa en automatisk begäran tills timeout per mål (#17036). Inaktiverat som standard: varje no-auth-leverantör med emulerad verktygsanropning förblir i poolen exakt som tidigare. Direktanrop via '<alias>'/'<model>' fungerar oavsett."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Svar: Misslyckade vändningar som slutar med en orsak till att avsluta avbrytningen",
+        "description": "Avsluta en Responses-ström med response.failed (502 upstream_aborted) när uppströmssvängen slutar med en orsak till att avsluta avbrytningen som Gemini FINISH_REASON_UNSPECIFIED eller OTHER, istället för response.completed med partiell text (#22154). En klient kan prova dessa svängar igen. Av som standard: sådana svängar slutar fortfarande som slutförda, som tidigare."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex App Server-återställning släpper nedkylning",
+        "description": "Låt en bekräftad Codex App Server-återställning-kreditinlösen rensa anslutningens lokala Codex -kvotnedkylning och dess kvotfamiljemodelllås tidigt, när en ny läsning från samma demon och konto säger att vanlig användning är tillåten igen. Av: användningsdisplayen och inlösen fungerar fortfarande, och nedkylningen går ut av sig själv."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Gemini Web strikt verktygsbindning",
+        "description": "Acceptera ett Gemini Web-verktygsanrop endast som ett verktygskuvert på sin egen linje, utanför kodblock, som bär den aktuella svängens bindning, namnger ett begärt verktyg och med argument som klarar verktygets deklarerade JSON schema. Allt annat returneras som vanlig text. Av: den tidigare verktygssamtalsparsern används. Anrops-id och textfixar gäller i båda fallen."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: Fail Replies Cut Before the Final Frame",
+        "description": "Behandla ett SYNTX svar som slutar före dess usage_final- eller [DONE]-ram som en misslyckad uppströmsläsning: en icke-strömbegäran svarar 502 och en strömbegäran får ett fel, så en avbruten anslutning kan försökas igen eller falla till nästa kombinationsmål (#22162). Av som standard: ett klippt svar returneras som ett färdigt svar, som tidigare."
       },
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Terminal Reasoning Summary Recovery",

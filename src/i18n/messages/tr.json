@@ -11549,6 +11549,7 @@
     "editCutoffs": "Kesintileri düzenle",
     "forceRefresh": "Şimdi yenile",
     "resetCreditsLabel": "Kredileri sıfırla",
+    "resetCreditsAwaitingRefresh": "Yenilenme bekleniyor",
     "redeemResetCredit": "Sıfırlamayı kullan",
     "manageResetCredits": "Kredileri görüntüle",
     "viewResetCredits": "Sıfırlama kredilerini görüntüle",
@@ -15926,6 +15927,10 @@
         "label": "Katalog Ayna İyileştirmeleri",
         "description": "/v1/models üzerindeki claude/ keşif ve işlevsel geçit aynalarını iyileştirin. Varsayılan olarak kapalıdır: her iki ayna geçişi de tam olarak eskisi gibi davranır. Açıkken: claude/ keşif aynaları, listelenmiş akıl yürütme çabası değişkenlerini (-low/-medium/-high/-xhigh) de kapsar, istek yolu tarafından somutlaştırılamayan yerleşik auto/* kimliklerini ve zaten listelenmiş bir takma adı atlar; işlevsel geçit aynaları, kombinasyonları ve OmniRoute-sentetik kimlikleri (claude/, no-think/) atlar, sahibini owned_by'dan alır, asla geçidi sahibinin kendisi olarak kullanmaz, blockedProviders'te devre dışı bırakılmış geçitleri ve bir geçidin yetkili canlı katalogunun dışındaki modelleri atlar."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash Zorunlu Uyarlanabilir Düşünme",
+        "description": "MiniMax-M3.1-Flash istekleri için, modelin yalnızca uyarlanabilir düşünmesini uygulayın: modelin uyarlanabilir varsayılanının geçerli olması için think.type \"disabled\"ı bırakın, \"enabled\"ı \"adaptive\" olarak yeniden yazın, budget_tokens ve max_tokens'ı düşünmeden çıkarın ve Reasoning_effort'u yok, kapalı veya minimumdan düşüğe yükseltin. Daha sonra istek, müşteri hiçbir şey istemediğinde bile mantık üretir; bu da çıktı jetonlarını, gecikmeyi ve maliyeti artırır. Varsayılan olarak kapalı: istek, istemcinin gönderdiği düşünme ve muhakeme_eforuyla MiniMax ulaşır (ultra her iki durumda da hâlâ maksimuma sabitlenmiştir)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Vekil Sağlığı: Red, Başarısızlık Serisini Sıfırlar",
         "description": "Vekil sağlık taramasında, hedefin reddettiği (401/403/429: vekil iletti, varış noktası bu çıkış IP'sini reddetti) bir sonda, sağlanan bir sonda gibi vekilin ardışık başarısızlık serisini sıfırlamasına izin verin. Varsayılan olarak kapalıdır: bir red nötr kalır ve seriyi korur (#10654). 5xx her durumda sonuçsuz (inconclusive) kalır ve bir red, bir vekili asla kaldırır, devre dışı bırakmaz veya yeniden etkinleştirmez."
@@ -15957,6 +15962,22 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "Otomatik-Kombo: Anahtarsız Taşıma Kapısı",
         "description": "Yerel bir tarayıcıya (browserBacked) veya yerel olarak yüklenmiş bir CLI'ye (isLocalCli) ihtiyaç duyan taşıma gerektiren anahtarsız (kimlik doğrulaması olmayan) sağlayıcıları, takılmış bir üyenin otomatik isteğin hedef başına zaman aşımına (#17036) kadar ilerlemesini engellemek için otomatik/* aday havuzundan dışarıda tutun. Varsayılan olarak kapalıdır: sahte aracı çağrısı olan her kimlik doğrulaması olmayan sağlayıcı, daha önceki gibi tam olarak havuzda kalır. Doğrudan '<alias>'/'<model>' çağrıları her iki durumda da çalışır."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Yanıtlar: Başarısız Dönüşler Bitirmeyi Durdurma Sebebiyle Sonlanır",
+        "description": "Yukarı akış dönüşü, kısmi metin (#22154) ile Response.completed yerine Gemini FINISH_REASON_UNSPECIFIED veya OTHER gibi bir iptal bitiş nedeni ile sona erdiğinde, Response.failed (502 upstream_aborted) ile bir Responses akışını sonlandırın. Bir müşteri bu dönüşleri yeniden deneyebilir. Varsayılan olarak kapalı: bu tür dönüşler daha önce olduğu gibi tamamlanmış olarak sona erer."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex Uygulama Sunucusu sıfırlaması bekleme süresini başlatır",
+        "description": "Onaylanan bir Codex Uygulama Sunucusu sıfırlama-kredi kullanımı, bağlantının yerel Codex kotası bekleme süresini temizlesin ve kota ailesi modeli, aynı arka plan programından ve hesaptan yeni bir okuma normal kullanıma tekrar izin verildiğini söylediğinde erkenden kilitlensin. Kapalı: kullanım ekranı ve ödeme hâlâ çalışır ve bekleme süresi kendiliğinden sona erer."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Gemini Web katı araç bağlama",
+        "description": "Gemini Web aracı çağrısını yalnızca kendi satırında, kod bloklarının dışında, geçerli dönüşün bağlamasını taşıyan, talep edilen bir aracı adlandıran ve aracın bildirilmiş JSON Şemasını ileten argümanlarla birlikte bir araç zarfı olarak kabul edin. Bunun dışındaki her şey düz metin olarak döndürülür. Kapalı: önceki araç çağrısı ayrıştırıcısı kullanılır. Çağrı kimliği ve metin düzeltmeleri her iki durumda da geçerlidir."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: Başarısız Cevaplar Son Kareden Önce Kesildi",
+        "description": "Kullanım_finali veya [DONE] çerçevesinden önce biten bir SYNTX yanıtına başarısız bir yukarı akış okuması olarak davranın: akış dışı bir istek 502'yi yanıtlar ve bir akış isteği hataları verir, böylece kesilen bağlantı yeniden denenebilir veya bir sonraki birleşik hedefe (#22162) düşülebilir. Varsayılan olarak kapalı: kesilmiş yanıt, daha önce olduğu gibi tamamlanmış yanıt olarak döndürülür."
       },
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Terminal Muhakeme Özeti Kurtarma",

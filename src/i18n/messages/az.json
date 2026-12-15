@@ -11549,6 +11549,7 @@
     "editCutoffs": "Kəsmələri redaktə edin",
     "forceRefresh": "İndi yeniləyin",
     "resetCreditsLabel": "Kreditləri sıfırla",
+    "resetCreditsAwaitingRefresh": "Yeniləmə gözlənilir",
     "redeemResetCredit": "Sıfırlamadan istifadə et",
     "manageResetCredits": "Kreditlərə bax",
     "viewResetCredits": "Sıfırlama kreditlərinə bax",
@@ -15926,6 +15927,10 @@
         "label": "Kataloq güzgüsü təkmilləşdirmələri",
         "description": "/v1/models üzərində claude/ discovery və functional-gateway güzgülərini təkmilləşdirin. Standart olaraq qeyri-aktivdir: hər iki güzgü keçidi əvvəlki kimi davranır. Aktiv olduqda: claude/ discovery güzgüləri həmçinin siyahıya alınmış reasoning-effort variantlarını (-low/-medium/-high/-xhigh) əhatə edir, sorğu yolunun reallaşdıra bilmədiyi daxili auto/* id-lərini ötürür və artıq siyahıya alınmış alias-ı ötürür; functional-gateway güzgüləri kombinasiyaları və OmniRoute tərəfindən sintez edilmiş id-ləri (claude/, no-think/) ötürür, sahibini owned_by parametrindən götürür, heç vaxt sahibini öz şlüzü kimi istifadə etmir, blockedProviders-də qeyri-aktiv edilmiş şlüzləri və şlüzün səlahiyyətli canlı kataloqundan kənar modelləri ötürür."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash Məcburi Adaptiv Düşüncə",
+        "description": "MiniMax-M3.1-Flash sorğuları üçün modelin yalnız adaptiv düşüncə tərzini tətbiq edin: modelin adaptiv defoltunun tətbiqi üçün Think.type \"disabled\" yazın, \"enabled\"i \"adaptive\" vəziyyətinə yenidən yazın, budget_tokens və max_tokenləri düşünməkdən kənarlaşdırın və heç bir əsaslandırma_səyini söndürün və ya minimuma endirin. Müştəri heç birini istəməsə belə, sorğu nəticə çıxarır ki, bu da çıxış əlamətlərini, gecikmə müddətini və dəyəri artırır. Defolt olaraq söndürülür: sorğu müştərinin göndərdiyi düşünmə və əsaslandırma_səyləri ilə MiniMax çatır (ultra hələ də hər iki yolla maksimuma bərkidilir)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Proksi vəziyyəti: İmtina uğursuzluq seriyasını sıfırlayır",
         "description": "Proksi vəziyyətinin yoxlanışında hədəfin imtina etdiyi sınaq sorğusunun (401/403/429: proksi ötürdü, təyinat məntəqəsi bu çıxış IP-sini rədd etdi) uğurla icra edilmiş sınaq sorğusu kimi proksinin ardıcıl uğursuzluq seriyasını sıfırlamasına icazə verin. Standart olaraq qeyri-aktivdir: imtina neytral qalır və seriyanı saxlayır (#10654). 5xx hər iki halda qeyri-müəyyən qalır və imtina heç vaxt proksini silmir, qeyri-aktiv etmir və ya yenidən aktivləşdirmir."
@@ -15957,6 +15962,22 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "Auto-Combo: Keyless Transport Gate",
         "description": "Local browser (browserBacked) və ya yerli quraşdırılmış CLI (isLocalCli) tələb edən keyless (no-auth) provaydlarını auto/* namizəd havuzundan kənarda saxlayır, beləliklə asılı üzv bir auto istədiyini hədəf üçün zaman aşdımına (per-target timeout) qədər dayandıra bilməz (#17036). Standart şəkildə söndürülüb: emulyasiya edilmiş alət çağırması ilə bütün no-auth provaydlar əvvəlki kimi tamamilə havuzda qalır. Dəyişik '<alias>'/'<model>' çağırışları hər iki halda işləyir."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Cavablar: Uğursuzluq Sona Kəsmə Səbəbi ilə Dönür",
+        "description": "Cavab axınını cavab.failed (502 upstream_aborted) ilə bitirin. Upstream dönüş cavab əvəzinə Əkizlər FINISH_REASON_UNSPECIFIED və ya OTHER kimi dayandırılma səbəbi ilə bitdikdə. qismən mətnlə tamamlandı (#22154). Müştəri bu növbələri yenidən sınaya bilər. Defolt olaraq söndürülür: belə növbələr əvvəllər olduğu kimi hələ də başa çatır."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex Tətbiq Serverinin sıfırlanması soyuma müddətini buraxır",
+        "description": "Təsdiqlənmiş Codex Tətbiq Serverinin sıfırlanması-kreditin ödənilməsi ilə əlaqənin yerli Codex kvotasının soyudulması və onun kvota ailəsi modelinin erkən bağlanmasına icazə verin, eyni demon və hesabdan təzə oxunuşda adi istifadəyə yenidən icazə verildiyi bildirilir. Söndürülmüş: istifadə ekranı və ödəniş hələ də işləyir və soyutma müddəti öz-özünə bitir."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Əkizlər Web ciddi alət məcburi",
+        "description": "Əkizlər Veb aləti çağırışını yalnız öz xəttində, kod bloklarından kənarda, cari növbənin bağlanmasını daşıyan, tələb olunan aləti adlandıran və alətin elan edilmiş JSON sxemini keçən arqumentlərlə alət zərfi kimi qəbul edin. Başqa hər şey düz mətn kimi qaytarılır. Off: əvvəlki alət çağırış analizatoru istifadə olunur. Zəng id və mətn düzəlişləri hər iki şəkildə tətbiq olunur."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: Uğursuz cavablar Son Çərçivədən əvvəl kəsilir",
+        "description": "İstifadə_finalından və ya [DONE] çərçivəsindən əvvəl bitən SYNTX cavabını uğursuz yuxarı oxunma kimi qəbul edin: axınsız sorğu 502 cavab verir və yayım sorğusu xətaları verir, beləliklə kəsilmiş əlaqə yenidən cəhd edilə və ya növbəti kombinasiya hədəfinə (#22162) düşə bilər. Defolt olaraq söndürülür: kəsilmiş cavab əvvəlki kimi bitmiş cavab kimi qaytarılır."
       },
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Terminal Reasoning Xülasə Bərpası",

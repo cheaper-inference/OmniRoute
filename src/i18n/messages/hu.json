@@ -11549,6 +11549,7 @@
     "editCutoffs": "Lezárások szerkesztése",
     "forceRefresh": "Frissítés most",
     "resetCreditsLabel": "Visszaállítási kreditek",
+    "resetCreditsAwaitingRefresh": "Frissítésre vár",
     "redeemResetCredit": "Visszaállítás beváltása",
     "manageResetCredits": "Kreditek megtekintése",
     "viewResetCredits": "Visszaállítási kreditek megtekintése",
@@ -15926,6 +15927,10 @@
         "label": "Katalógustükrözési finomítások",
         "description": "Finomítja a claude/ felderítési és funkcionális gateway tükrözéseket a /v1/models végponton. Alapértelmezés szerint kikapcsolva: mindkét tükrözési fázis pontosan úgy működik, mint korábban. Bekapcsolva: a claude/ felderítési tükrök lefedik a listázott reasoning-effort változatokat is (-low/-medium/-high/-xhigh), kihagyják a beépített auto/* azonosítókat, amelyeket a kérés útvonala nem tud feloldani, és kihagyják a már listázott aliast; a funkcionális gateway tükrök kihagyják a kombinációkat és az OmniRoute által szintetizált azonosítókat (claude/, no-think/), a tulajdonost az owned_by mezőből veszik, soha nem használják a tulajdonost a saját gatewayeként, valamint kihagyják a blockedProviders listában letiltott gatewayeket és a gateway hiteles élő katalógusán kívüli modelleket."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash Forced Adaptive Thinking",
+        "description": "MiniMax-M3.1-Flash kéréseknél kényszerítse ki a modell csak adaptív gondolkodását: ejtse el a gondolkodás.type \"disabled\"-t, így a modell adaptív alapértelmezése érvényesül, írja át az \"enabled\"-t \"adaptívra\", dobja ki a budget_tokens és max_tokens-t a gondolkodásból, és emelje az argumenting_effort none-t, ki vagy minimális alacsonyra. A kérés ezután akkor is érvelést generál, ha az ügyfél egyet sem kért, ami hozzáadja a kimeneti tokeneket, a késleltetést és a költséget. Alapértelmezés szerint kikapcsolva: a kérés eléri MiniMax a kliens által küldött gondolkodási és érvelési_erőfeszítésekkel (az ultra továbbra is max."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Proxy állapota: Az elutasítás nullázza a hibasorozatot",
         "description": "A proxy állapotfelmérése (health sweep) során a célpont által elutasított próbák (401/403/429: a proxy továbbította, a célállomás elutasította ezt az egress IP-t) állítsák vissza a proxy egymást követő hibáinak sorozatát, hasonlóan egy kiszolgált próbához. Alapértelmezés szerint kikapcsolva: az elutasítás semleges marad, és megőrzi a sorozatot (#10654). Az 5xx-as kódok mindkét esetben nem tekinthetők döntőnek, és az elutasítás soha nem távolít el, nem tilt le és nem aktivál újra proxyt."
@@ -15957,6 +15962,22 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "Automatikus kombináció: kulcstalan transportszabályozás",
         "description": "Kizárja az auto/* jelöltkészletből azokat a kulcs nélküli (hitelesítés nélküli) szolgáltatókat, amelyek átvitele helyi böngészőt (browserBacked) vagy helyileg telepített CLI-t (isLocalCli) igényel, hogy egy lefagyott tag ne akaszthasson meg egy auto kérést a célonkénti időtúllépésig (#17036). Alapértelmezés szerint kikapcsolva: minden emulált eszközhívást használó, hitelesítés nélküli szolgáltató pontosan úgy marad a készletben, mint eddig. A közvetlen '<alias>'/'<model>' hívások mindkét esetben működnek."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Válaszok: Sikertelen fordulatok, amelyek megszakítással végződnek Ok",
+        "description": "A Responses adatfolyam lezárása a response.failed (502 upstream_aborted) szöveggel, amikor a felfelé irányuló kanyar megszakítási befejezési okkal végződik, például Gemini FINISH_REASON_UNSPECIFIED vagy OTHER, a válasz.completed részleges szöveggel (#22154) helyett. Az ügyfél újra megpróbálhatja ezeket a köröket. Alapértelmezés szerint kikapcsolva: az ilyen körök továbbra is befejezettnek számítanak, mint korábban."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex App Server alaphelyzetbe állítása felszabadítja a lehűlést",
+        "description": "Hagyja, hogy egy megerősített Codex App Server visszaállítási hitelbeváltás korán törölje a kapcsolat helyi Codex -kvótájának lehűtését és a kvótacsalád-modell zárolását, amint az ugyanabból a démonból és fiókból származó új olvasat azt mondja, hogy a szokásos használat ismét engedélyezett. Ki: a használati kijelzés és a visszaváltás továbbra is működik, a cooldown magától lejár."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Gemini Web szigorú eszközkötés",
+        "description": "A Gemini Web eszközhívást csak eszközborítékként fogadja el a saját sorában, a kódblokkokon kívül, amely tartalmazza az aktuális kör összerendelését, elnevezi a kért eszközt, és olyan argumentumokkal, amelyek átmennek az eszköz deklarált JSON sémáján. Minden más egyszerű szövegként jelenik meg. Ki: az előző eszközhívás értelmező használatban van. A hívásazonosító és a szöveges javítások mindkét esetben érvényesek."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: A sikertelen válaszok az utolsó képkocka előtt vágva",
+        "description": "A SYNTX választ, amely a usage_final vagy [DONE] kerete előtt fejeződik be, kezelje sikertelen upstream olvasásnak: egy nem adatfolyam-kérés 502-re válaszol, a folyamkérés pedig hibákat jelez, így a megszakadt kapcsolat újra megpróbálható, vagy a következő kombinált célpontra (#22162) kerülhet. Alapértelmezés szerint kikapcsolva: a kivágott válasz kész válaszként jelenik meg, mint korábban."
       },
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Terminál indoklási összefoglaló helyreállítása",

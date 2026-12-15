@@ -11549,6 +11549,7 @@
     "editCutoffs": "Upraviť limity",
     "forceRefresh": "Obnovte teraz",
     "resetCreditsLabel": "Resetovacie kredity",
+    "resetCreditsAwaitingRefresh": "Čaká sa na obnovenie",
     "redeemResetCredit": "Uplatniť resetovanie",
     "manageResetCredits": "Zobraziť kredity",
     "viewResetCredits": "Zobraziť resetovacie kredity",
@@ -15926,6 +15927,10 @@
         "label": "Vylepšenia zrkadla katalógu",
         "description": "Vylepšenie zisťovania claude/ a zrkadiel funkčnej brány na /v1/models. Štandardne je vypnuté: obe prechody zrkadla sa správajú presne tak, ako doteraz. Zapnuté: zisťovanie claude/ zrkadlí aj uvedené varianty reasoning-effort (-low/-medium/-high/-xhigh), preskakuje vestavé automatické identifikátory (*), ktoré nie je možné materializovať v ceste požiadavky, a preskakuje alias už uvedený v zozname; zrkadlá funkčnej brány preskakujú kombinácie a identifikátory syntetizované OmniRoute (claude/, no-think/), berú vlastníka z owned_by, nikdy nepoužívajú vlastníka ako svoju vlastnú bránu, preskakujú brány zakázané v blockedProviders a modely mimo autoritatívny živý katalóg brány."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash Forced Adaptive Thinking",
+        "description": "Pri požiadavkách MiniMax-M3.1-Flash vynútite iba adaptívne myslenie modelu: zrušte myslenie.typ „disabled“, aby sa použilo predvolené adaptívne nastavenie modelu, prepíšte „enabled“ na „adaptive“, vynechajte budget_tokens a max_tokens z myslenia a zvýšte žiadne, vypnuté alebo minimálne na nízku hodnotu. Požiadavka potom produkuje odôvodnenie, aj keď klient nepožiadal o žiadne, čo pridáva výstupné tokeny, latenciu a náklady. Predvolene vypnuté: požiadavka dosiahne MiniMax s myšlienkou a snahou o uvažovanie, ktoré klient poslal (ultra je stále upnutý na maximum v oboch smeroch)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Zdravie proxy: Zamietnutie resetuje sériu zlyhaní",
         "description": "Pri kontrolnom prehľade zdravia proxy nechajte sondu, ktorú cieľ zamietol (401/403/429: proxy ju prenášala, cieľ zamietol tento výstupný IP), resetuje sériu po sebe idúcich zlyhaní proxy, ako by to urobila obslúžená sonda. Štandardne je vypnuté: zamietnutie zostáva neutrálnym a udržiava sériu (#10654). Chyba 5xx zostáva v oboch prípadoch nerozhodnuta, a zamietnutie nikdy proxy nemaže, nezakáže alebo nepreaktivoval."
@@ -15957,6 +15962,22 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "Auto-Combo: Brána prenosu bez kľúča",
         "description": "Vynechať bezkľúčové (bez autentifikácie) poskytovateľov, ktorých prenos vyžaduje lokálny prehliadač (browserBacked) alebo lokálne nainštalovanú CLI (isLocalCli) z kandidátskeho poolu auto/*, aby zavešaný člen nemožal zastaviť automatickú požiadavku až do času vypršania pre cieľ (#17036). Vypnuté v predvolenom nastavení: každý bezautentifikovaný poskytovateľ s emulovaným volaním nástrojov zostáva v pooli presne ako predtým. Priame volania '<alias>'/'<model>' fungujú tak či tak."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Odpovede: Neúspech sa zmení na koniec s dôvodom ukončenia prerušenia",
+        "description": "Ukončite tok odpovedí s response.failed (502 upstream_aborted), keď sa upstream turn skončí dôvodom prerušenia ukončenia, ako je Gemini FINISH_REASON_UNSPECIFIED alebo OTHER, namiesto response.completed s čiastočným textom (#22154). Klient môže tieto ťahy zopakovať. V predvolenom nastavení vypnuté: takéto odbočky stále končia ako dokončené, ako predtým."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Reset Codex App Server uvoľňuje cooldown",
+        "description": "Nechajte potvrdené obnovenie Codex App Server-uplatnenie kreditu vymazať lokálne ochladenie kvóty Codex pripojenia a uzamknutie jeho modelu rodiny kvóty skôr, keď nové čítanie z rovnakého démona a účtu povie, že bežné používanie je opäť povolené. Vypnuté: zobrazenie používania a vyplatenie stále fungujú a cooldown vyprší sám."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Gemini Web prísne viazanie nástrojov",
+        "description": "Prijmite volanie nástroja Gemini Web iba ako obálku nástroja na svojom vlastnom riadku, mimo blokov kódu, nesúcu väzbu aktuálneho ťahu, pomenovanie požadovaného nástroja a s argumentmi, ktoré vyhovujú deklarovanej schéme JSON nástroja. Všetko ostatné sa vráti ako obyčajný text. Vypnuté: použije sa predchádzajúci analyzátor volania nástroja. Opravy ID hovoru a textu platia v oboch smeroch."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: Fail Odpovede Vystrihnuté pred posledným rámom",
+        "description": "S odpoveďou SYNTX, ktorá skončí pred rámcom use_final alebo [DONE], zaobchádzajte ako so zlyhaným čítaním smerom nahor: nestreamová požiadavka odpovedá 502 a chybami požiadavky toku, takže prerušené pripojenie sa môže opakovať alebo môže prejsť na ďalší kombinovaný cieľ (#22162). Predvolene vypnuté: vystrihnutá odpoveď sa vráti ako hotová odpoveď, ako predtým."
       },
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Obnova súhrnného zdôvodnenia",

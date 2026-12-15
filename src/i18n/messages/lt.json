@@ -11549,6 +11549,7 @@
     "editCutoffs": "Redaguoti ribas",
     "forceRefresh": "Atnaujinti dabar",
     "resetCreditsLabel": "Atkūrimo kreditai",
+    "resetCreditsAwaitingRefresh": "Laukiama atnaujinimo",
     "redeemResetCredit": "Panaudoti atkūrimo kreditą",
     "manageResetCredits": "Peržiūrėti kreditus",
     "viewResetCredits": "Peržiūrėti atkūrimo kreditus",
@@ -15926,6 +15927,10 @@
         "label": "Katalogo veidrodžių patobulinimai",
         "description": "Patobulinti claude/ aptikimo ir „functional-gateway“ veidrodžius ties /v1/models. Pagal numatytuosius nustatymus išjungta: abu veidrodžių etapai veikia tiksliai taip, kaip anksčiau. Įjungta: claude/ aptikimo veidrodžiai taip pat apima išvardytus mąstymo pastangų („reasoning-effort“) variantus (-low/-medium/-high/-xhigh), praleidžia integruotus auto/* ID, kurių užklausos kelias negali realizuoti, ir praleidžia jau išvardytą pseudonimą; „functional-gateway“ veidrodžiai praleidžia kombinacijas ir „OmniRoute“ susintetintus ID (claude/, no-think/), paima savininką iš owned_by, niekada nenaudoja savininko kaip jo paties šliuzo, praleidžia šliuzus, išjungtus blockedProviders, ir modelius, nepriklausančius autoritetingam tiesioginiam šliuzo katalogui."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash priverstinis prisitaikantis mąstymas",
+        "description": "MiniMax-M3.1-Flash“ užklausoms pritaikykite modelio tik adaptyvų mąstymą: atsisakykite mąstymo.type „disabled“, kad būtų taikomas modelio adaptyvusis numatytasis parametras, perrašykite „įjungta“ į „adaptyvi“, atsisakykite biudžeto_tokens ir max_tokens ir padidinkite argumentavimo_pastangas, išjungtą arba minimalią į žemą. Tada užklausoje pateikiami argumentai, net kai klientas to nepaprašė, o tai prideda išvesties prieigos raktus, delsą ir kainą. Išjungta pagal numatytuosius nustatymus: užklausa pasiekia MiniMax su kliento siųstais mąstymo ir argumentavimo_pastangomis (ultra vis tiek prispausta iki maksimumo bet kuriuo atveju)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Tarpinio serverio būklė: atmetimas anuliuoja nesėkmių seriją",
         "description": "Tarpinio serverio būklės patikroje leisti patikrai, kurią paskirties vieta atmetė (401/403/429: tarpinis serveris perdavė, o paskirties vieta atmetė šį išvesties IP), anuliuoti tarpinio serverio iš eilės patirtų nesėkmių seriją, kaip ir sėkmingai aptarnautos patikros atveju. Pagal numatytuosius nustatymus išjungta: atmetimas lieka neutralus ir išlaiko seriją (#10654). 5xx klaida bet kuriuo atveju lieka neapibrėžta, o atmetimas niekada nepašalina, neišjungia ir iš naujo nesuaktyvina tarpinio serverio."
@@ -15957,6 +15962,22 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "Auto-derinimas: klaviatūros be transporto vartai",
         "description": "Laikyti klaviatūros be (be autentifikacijos) tiekėjus, kuriems transportui reikia vietinio naršyklės (browserBacked) arba vietai įdiegto CLI (isLocalCli), iš auto/* kandidatų grupės, kad užstrigęs narys nestumdys auto prašymo iki kas target laikymo išėjimo (#17036). Numatyta išjungta: visi be-autentifikacijos tiekėjai su emuliuotu įrankių paskambinimu lieka grupėje kaip anksčiau. Tiesioginiai „'<alias>'/'<model>'“ paskambinimai veikia abiem atvejais."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Atsakymai: nesėkmingi posūkiai, kurie baigiasi nutraukus užbaigimą",
+        "description": "Užbaikite atsakymų srautą su response.failed (502 upstream_aborted), kai posūkis prieš srovę baigiasi nutraukimo užbaigimo priežastimi, pvz., Gemini FINISH_REASON_UNSPECIFIED arba OTHER, o ne atsakymas.užbaigtas daliniu tekstu (#22154). Klientas gali dar kartą pabandyti tuos posūkius. Išjungta pagal numatytuosius nustatymus: tokie posūkiai vis tiek baigiasi, kaip ir anksčiau."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex App Server“ atstatymas atleidžia atvėsti",
+        "description": "Leiskite patvirtintam Codex App Server“ iš naujo nustatyti kredito išpirkimą, kad anksti išvalytų ryšio vietinės Codex kvotos ir jo kvotos šeimos modelio užraktą, kai tik iš to paties demono ir paskyros vėl bus rodomas įprastas naudojimas. Išjungta: naudojimo ekranas ir išpirkimas vis dar veikia, o atvėsimas baigiasi savaime."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Gemini Web griežtas įrankio įrišimas",
+        "description": "Priimkite „Gemini Web“ įrankio iškvietimą tik kaip įrankio apvalkalą savo eilutėje, už kodo blokų ribų, turintį dabartinio posūkio susiejimą, įvardijantį prašomą įrankį ir su argumentais, kurie praeina įrankio deklaruotą JSON schemą. Visa kita grąžinama kaip paprastas tekstas. Išjungta: naudojamas ankstesnis įrankio iškvietimo analizatorius. Skambučio ID ir teksto pataisymai taikomi bet kuriuo atveju."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: nesėkmingi atsakymai, iškirpti prieš galutinį kadrą",
+        "description": "SYNTX atsakymą, kuris baigiasi prieš usage_final arba [DONE] kadrą, traktuokite kaip nesėkmingą skaitymą prieš srautą: ne srauto užklausa atsako 502, o srauto užklausa pateikia klaidas, todėl nutrūkusį ryšį galima bandyti dar kartą arba nukristi į kitą kombinuotą tikslą (#22162). Išjungta pagal numatytuosius nustatymus: iškirptas atsakymas grąžinamas kaip baigtas atsakymas, kaip ir anksčiau."
       },
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Terminalo motyvų suvestinės atkūrimas",
