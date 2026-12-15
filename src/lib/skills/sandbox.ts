@@ -20,7 +20,14 @@ interface SandboxResult {
   stderr: string;
   duration: number;
   killed: boolean;
+  /** Output passed MAX_OUTPUT_CHARS: the rest was dropped and the container killed. */
+  truncated: boolean;
 }
+
+// Buffered output cap (stdout + stderr together). Well above the 100k-char result cap in builtins.ts
+// (SKILLS_MAX_SANDBOX_OUTPUT_CHARS), so honest output is never cut here.
+// shortcut: fixed constant; make it an env setting if an operator raises that builtins cap past it.
+const MAX_OUTPUT_CHARS = 8 * 1024 * 1024;
 
 const DEFAULT_CONFIG: SandboxConfig = {
   cpuLimit: 100,
@@ -86,13 +93,26 @@ class SandboxRunner {
 
       let stdout = "";
       let stderr = "";
+      let truncated = false;
+      let buffered = 0;
+
+      // The chunk to keep: past the cap, drop it and kill the container (once).
+      const keep = (data: Buffer | string): string => {
+        const text = data.toString();
+        if (truncated) return "";
+        buffered += text.length;
+        if (buffered <= MAX_OUTPUT_CHARS) return text;
+        truncated = true;
+        this.kill(sandboxId);
+        return "";
+      };
 
       proc.stdout?.on("data", (data) => {
-        stdout += data.toString();
+        stdout += keep(data);
       });
 
       proc.stderr?.on("data", (data) => {
-        stderr += data.toString();
+        stderr += keep(data);
       });
 
       const timeoutId = setTimeout(() => {
@@ -111,6 +131,7 @@ class SandboxRunner {
           stderr,
           duration: Date.now() - startTime,
           killed: code === null,
+          truncated,
         });
       });
 
@@ -126,6 +147,7 @@ class SandboxRunner {
           stderr: err.message,
           duration: Date.now() - startTime,
           killed: false,
+          truncated,
         });
       });
     });
