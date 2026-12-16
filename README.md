@@ -38,6 +38,43 @@ OmniRoute puts the free tiers of dozens of AI providers behind a single `/v1` AP
   <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/linux.svg" height="48" alt="Download OmniRoute for Linux"/></a>
 </p>
 
+<!-- YOUTUBE_PLAYLIST:START -->
+<div align="center">
+
+### Official OmniRoute Videos ([YouTube Playlist](https://www.youtube.com/playlist?list=PLRlrcxQwitL8))
+
+<table>
+  <tr>
+      <td align="center" width="25%">
+        <a href="https://www.youtube.com/watch?v=WN3r_ZAaX8E&list=PLRlrcxQwitL8" target="_blank">
+          <img src="https://i.ytimg.com/vi/WN3r_ZAaX8E/mqdefault.jpg" alt="Claude Code DE GRAÇA? Veja como usar com OmniRoute" width="220"/><br/>
+          <sub><b>Claude Code DE GRAÇA? Veja como usar com OmniRoute</b></sub>
+        </a>
+      </td>
+      <td align="center" width="25%">
+        <a href="https://www.youtube.com/watch?v=XjVOSPtPceM&list=PLRlrcxQwitL8" target="_blank">
+          <img src="https://i.ytimg.com/vi/XjVOSPtPceM/mqdefault.jpg" alt="OmniRoute do zero: instalação com Docker e GitHub | Parte 1" width="220"/><br/>
+          <sub><b>OmniRoute do zero: instalação com Docker e GitHub | Parte 1</b></sub>
+        </a>
+      </td>
+      <td align="center" width="25%">
+        <a href="https://www.youtube.com/watch?v=y4H7iSxXIPw&list=PLRlrcxQwitL8" target="_blank">
+          <img src="https://i.ytimg.com/vi/y4H7iSxXIPw/mqdefault.jpg" alt="Claude Code for FREE? Here's How to Use It with OmniRoute" width="220"/><br/>
+          <sub><b>Claude Code for FREE? Here's How to Use It with OmniRoute</b></sub>
+        </a>
+      </td>
+      <td align="center" width="25%">
+        <a href="https://www.youtube.com/watch?v=F5BuUccSj3E&list=PLRlrcxQwitL8" target="_blank">
+          <img src="https://i.ytimg.com/vi/F5BuUccSj3E/mqdefault.jpg" alt="OmniRoute desde cero: instalación con Docker y GitHub | Parte 1" width="220"/><br/>
+          <sub><b>OmniRoute desde cero: instalación con Docker y GitHub | Parte 1</b></sub>
+        </a>
+      </td>
+  </tr>
+</table>
+
+</div>
+<!-- YOUTUBE_PLAYLIST:END -->
+
 <br/>
 
 </div>
