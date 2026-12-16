@@ -283,6 +283,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("rosebud"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("evren"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("fal-openrouter"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("bf16"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("obscurify"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("pareto"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("infomaniak"), true);

@@ -1647,6 +1647,19 @@
       }
     },
     {
+      "providerId": "bf16",
+      "addedOn": "2026-12-08",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://bf16.ai/docs",
+      "checkedAt": "2026-12-08",
+      "checkedExcerpt": "Point any OpenAI SDK, Anthropic SDK, or coding agent at https://api.bf16.ai using a sk-bf16-v1-... Bearer key.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://bf16.ai/terms",
+        "checkedAt": "2026-12-08"
+      }
+    },
+    {
       "providerId": "getnadir",
       "addedOn": "2026-12-13",
       "discoveredVia": "provider-page",
@@ -9435,6 +9448,487 @@
           "source": "official-doc",
           "sourceUrl": "https://apito.ai/en/terms/",
           "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "bf16": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://bf16.ai/terms",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://bf16.ai/docs",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://bf16.ai/docs",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bf16/auto",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bf16/auto",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bf16/auto",
+            "field": "maxOutput"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bf16/auto",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bf16/auto:fast",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bf16/auto:fast",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bf16/auto:fast",
+            "field": "maxOutput"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bf16/auto:fast",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bf16/auto:coding",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bf16/auto:coding",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bf16/auto:coding",
+            "field": "maxOutput"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bf16/auto:coding",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bf16/auto:reasoning",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bf16/auto:reasoning",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bf16/auto:reasoning",
+            "field": "maxOutput"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bf16/auto:reasoning",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bf16/deepseek-v4.1-flash-1017-exl3-2.5bpw",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bf16/deepseek-v4.1-flash-1017-exl3-2.5bpw",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bf16/deepseek-v4.1-flash-1017-exl3-2.5bpw",
+            "field": "maxOutput"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "bf16/deepseek-v4.1-flash-1017-exl3-2.5bpw",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash-uncensored",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash-uncensored",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash-uncensored",
+            "field": "maxOutput"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash-uncensored",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash-uncensored-fast",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash-uncensored-fast",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash-uncensored-fast",
+            "field": "maxOutput"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash-uncensored-fast",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshotai/kimi-k3.1-pro-uncensored",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshotai/kimi-k3.1-pro-uncensored",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshotai/kimi-k3.1-pro-uncensored",
+            "field": "maxOutput"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshotai/kimi-k3.1-pro-uncensored",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen/qwen4-35b-a3b-uncensored",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen/qwen4-35b-a3b-uncensored",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen/qwen4-35b-a3b-uncensored",
+            "field": "maxOutput"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen/qwen4-35b-a3b-uncensored",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "zai-org/glm-5.3-flash-uncensored",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "zai-org/glm-5.3-flash-uncensored",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "zai-org/glm-5.3-flash-uncensored",
+            "field": "maxOutput"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "zai-org/glm-5.3-flash-uncensored",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "zai-org/glm-5.3-uncensored",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "zai-org/glm-5.3-uncensored",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "zai-org/glm-5.3-uncensored",
+            "field": "maxOutput"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "zai-org/glm-5.3-uncensored",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.bf16.ai/v1/models",
+          "checkedAt": "2026-12-08"
         }
       ],
       "historicalGaps": []

@@ -234,6 +234,7 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "fastrouter",
   "anyapi",
   "beatapi",
+  "bf16",
   "electronhub",
   "llmgateway",
   "lyceum",
