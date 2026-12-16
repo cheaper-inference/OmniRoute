@@ -151,6 +151,11 @@ export function resolveModelTestTimeoutMs(
     return Math.max(requestedTimeoutMs, XIAOMI_MIMO_TOKEN_PLAN_TEST_TIMEOUT_MS);
   }
 
+  // Muse Ember free endpoints can exceed the 60s probe timeout under load.
+  if (modelLeafId.includes("muse-ember")) {
+    return Math.max(requestedTimeoutMs, 180_000);
+  }
+
   return requestedTimeoutMs;
 }
 
