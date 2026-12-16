@@ -1866,7 +1866,10 @@
     "dothoosh",
     "llmtr",
     "martllm",
-    "rosebud"
+    "rosebud",
+    "ashna",
+    "gapgpt",
+    "hooshyar"
   ],
   "factsByProvider": {
     "nutrient": {

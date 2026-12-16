@@ -704,25 +704,6 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     apiHint:
       "Create an API key at https://app.ashna.ai (Account → API), then use https://api.ashna.ai/v1/api as the OpenAI-compatible base URL.",
   },
-  // Atria (https://atria-asi.ai) — official API of the Atria Dawn agentic family
-  // from the Shanghai AI Laboratory. Atria Dawn Preview: 744B MoE on the GLM-5.2
-  // foundation, 256K context, always-on reasoning, text-only. Per-account RPM cap
-  // shared across all keys; an announced 100M free-token grant.
-  atria: {
-    id: "atria",
-    serviceKinds: ["llm"],
-    alias: "atria",
-    name: "Atria",
-    icon: "wb_twilight",
-    color: "#F97316",
-    textIcon: "AT",
-    website: "https://atria-asi.ai",
-    hasFree: true,
-    freeNote:
-      "Announced as 100 million free tokens per account; the reset period is not published, and a per-account RPM cap applies (x-rpm-limit headers). Free access is a preview benefit and not promised indefinitely.",
-    apiHint:
-      "Create an atr_ API key at https://api.atria-asi.ai/console/keys, then use https://api.atria-asi.ai/v1 as the OpenAI-compatible base URL. Model ids are case-sensitive.",
-  },
   apmix: {
     id: "apmix",
     serviceKinds: ["llm"],

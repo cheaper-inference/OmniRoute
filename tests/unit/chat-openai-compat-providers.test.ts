@@ -56,7 +56,6 @@ const CHAT_OPENAI_COMPAT_PROVIDER_IDS = [
   "internlm",
   "ant-ling",
   "ashna",
-  "atria",
   "gapgpt",
   "hooshyar",
 ];
