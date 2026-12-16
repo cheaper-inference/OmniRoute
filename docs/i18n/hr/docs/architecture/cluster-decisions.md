@@ -4,9 +4,7 @@
 
 ---
 
-**Status:** prijedlog (čeka se pregled korisnika @diegosouzapw)
-**Datum:** 2026-06-20
-**Reference:** [#3932](https://github.com/diegosouzapw/OmniRoute/issues/3932), PR #4381
+**Status:** prijedlog (čeka recenziju @diegosouzapw)** Datum:** 2026-06-20** Referencije:** [#3932](https://github.com/cheaper-inference/OmniRoute/issues/3932), PR #4381
 
 ## Ukratko
 

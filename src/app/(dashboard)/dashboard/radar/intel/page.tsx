@@ -16,14 +16,11 @@ import {
 
 import type { RadarIntelFeed } from "@/lib/radar/intelFeedSchema";
 import { Card } from "@/shared/components";
-import Badge from "@/shared/components/Badge";
 import Button from "@/shared/components/Button";
 
 interface IntelMeta {
   version: string;
-  tier: "live";
   fetchedAt: string;
-  supporterVerified: true;
 }
 
 export default function RadarIntelPage() {
@@ -62,9 +59,7 @@ export default function RadarIntelPage() {
       if (!response.ok) throw new Error("intel_sync_failed");
       const status = (await response.json()) as { status?: string };
       if (
-        ["error", "invalid_signature", "invalid_schema", "wrong_tier", "too_large"].includes(
-          status.status ?? ""
-        )
+        ["error", "invalid_signature", "invalid_schema", "too_large"].includes(status.status ?? "")
       ) {
         setError(t("loadFailed"));
       }
@@ -106,16 +101,9 @@ export default function RadarIntelPage() {
         title={t("title")}
         description={t("subtitle")}
         actions={
-          <div className="flex items-center gap-2">
-            {meta?.supporterVerified === true && (
-              <Badge variant="primary" data-badge-id="radar-supporter">
-                {t("supporterBadge")}
-              </Badge>
-            )}
-            <Button variant="outline" onClick={() => void sync()} disabled={syncing}>
-              {syncing ? t("syncing") : t("refresh")}
-            </Button>
-          </div>
+          <Button variant="outline" onClick={() => void sync()} disabled={syncing}>
+            {syncing ? t("syncing") : t("refresh")}
+          </Button>
         }
       />
 
@@ -133,7 +121,7 @@ export default function RadarIntelPage() {
         <>
           <div className="grid gap-4 md:grid-cols-3">
             <Card>
-              <p className="text-xs uppercase tracking-wide text-text-muted">{t("methodology")}</p>
+              <p className="ci-eyebrow">{t("methodology")}</p>
               <p className="mt-2 font-semibold">
                 {t("eloMethod", {
                   initial: intel.methodology.initialRating,
@@ -142,7 +130,7 @@ export default function RadarIntelPage() {
               </p>
             </Card>
             <Card>
-              <p className="text-xs uppercase tracking-wide text-text-muted">{t("freshness")}</p>
+              <p className="ci-eyebrow">{t("freshness")}</p>
               <p className="mt-2 font-semibold">
                 {t(`freshnessValues.${intel.catalog.freshness}`)}
               </p>
@@ -151,7 +139,7 @@ export default function RadarIntelPage() {
               </p>
             </Card>
             <Card>
-              <p className="text-xs uppercase tracking-wide text-text-muted">{t("trend")}</p>
+              <p className="ci-eyebrow">{t("trend")}</p>
               <p className="mt-2 font-semibold">{t(`trendValues.${intel.catalog.trend}`)}</p>
               <p className="mt-1 text-sm text-text-muted">
                 {t("modelDelta", {
@@ -165,25 +153,22 @@ export default function RadarIntelPage() {
 
           <Card>
             <div className="mb-4 flex items-center justify-between gap-3">
-              <h2 className="text-lg">{t("ranking")}</h2>
+              <h2 className="ci-heading" data-size="lg">
+                {t("ranking")}
+              </h2>
               <span className="text-xs text-text-muted">{meta.version}</span>
             </div>
             {intel.rankings.length === 0 ? (
               <p className="py-6 text-center text-text-muted">{t("noRankings")}</p>
             ) : (
-              <Table
-                className="text-sm"
-                aria-label={t("ranking")}
-                scrollbarLabel={t("ranking")}
-                containerClassName="rounded-none border-0"
-              >
+              <Table aria-label={t("ranking")} scrollbarLabel={t("ranking")} variant="plain">
                 <TableHeader>
                   <TableRow>
                     <TableHead>#</TableHead>
                     <TableHead>{t("model")}</TableHead>
                     <TableHead>{t("category")}</TableHead>
-                    <TableHead className="text-right">{t("rating")}</TableHead>
-                    <TableHead className="text-right">{t("matches")}</TableHead>
+                    <TableHead numeric>{t("rating")}</TableHead>
+                    <TableHead numeric>{t("matches")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -194,8 +179,8 @@ export default function RadarIntelPage() {
                         {ranking.provider}/{ranking.modelId}
                       </TableCell>
                       <TableCell>{ranking.category}</TableCell>
-                      <TableCell className="text-right">{ranking.rating}</TableCell>
-                      <TableCell className="text-right">{ranking.matches}</TableCell>
+                      <TableCell numeric>{ranking.rating}</TableCell>
+                      <TableCell numeric>{ranking.matches}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

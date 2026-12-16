@@ -15,8 +15,15 @@ import {
 } from "../codexUsageQuotas.ts";
 import { isCodexLimitReached } from "../codexQuotaSignals.ts";
 import { fetchWithConnectionProxy } from "../connectionProxyFetch.ts";
+import { throttleQuotaFetch } from "../quotaFetchThrottle.ts";
 import { getCodexBackendIdentityHeaders } from "../../config/codexClient.ts";
 import { getFieldValue } from "./scalars.ts";
+import { codexCredentialBindingMismatch } from "./codexCredentialBinding.ts";
+import {
+  applyCodexAccountHeaders,
+  CODEX_PAT_REPLACEMENT_MESSAGE,
+  isCodexPatCredentials,
+} from "../codexAccountHeaders.ts";
 
 // Codex (OpenAI) API config
 const CODEX_CONFIG = {
@@ -44,7 +51,30 @@ function completenessAttestation(data: unknown): { quotasComplete?: true } {
   return codexUsageWindowsComplete(data) ? { quotasComplete: true } : {};
 }
 
+/** 401/403 from the usage API: a personal access token must be replaced, OAuth re-authenticated. */
+function codexAuthFailureMessage(
+  providerSpecificData: Record<string, unknown> | undefined
+): string {
+  return isCodexPatCredentials({ providerSpecificData })
+    ? CODEX_PAT_REPLACEMENT_MESSAGE
+    : "Codex token expired or access denied. Please re-authenticate the connection.";
+}
+
 export async function getCodexUsage(
+  accessToken?: string,
+  providerSpecificData: Record<string, unknown> = {},
+  connectionId?: string
+) {
+  // Keep credential preflight outside the quota fetcher: existing quota
+  // handling has a strict complexity ratchet and must not grow a new branch.
+  const mismatch = codexCredentialBindingMismatch(accessToken, providerSpecificData);
+  if (mismatch) {
+    return { message: "Codex OAuth token identity does not match this connection; re-authenticate it." };
+  }
+  return fetchCodexUsageUnchecked(accessToken, providerSpecificData, connectionId);
+}
+
+async function fetchCodexUsageUnchecked(
   accessToken?: string,
   providerSpecificData: Record<string, unknown> = {},
   connectionId?: string
@@ -68,30 +98,36 @@ export async function getCodexUsage(
     if (accountId) {
       headers["chatgpt-account-id"] = accountId;
     }
+    applyCodexAccountHeaders(headers, providerSpecificData);
 
-    const response = connectionId
-      ? await fetchWithConnectionProxy(
-          connectionId,
-          CODEX_CONFIG.usageUrl,
-          {
-            method: "GET",
-            headers,
-          },
-          { fetchFn: codexUsageFetch }
-        )
-      : await codexUsageFetch(CODEX_CONFIG.usageUrl, {
+    let response: Response | null;
+    if (connectionId) {
+      // Keep the gate immediately adjacent to the network boundary, after proxy
+      // resolution. The helper also invalidates a gated task when proxy
+      // fast-fail settles first, so a reported failure cannot dispatch later.
+      response = await fetchWithConnectionProxy(
+        connectionId,
+        CODEX_CONFIG.usageUrl,
+        {
           method: "GET",
           headers,
-        });
+        },
+        { fetchFn: codexUsageFetch, beforeFetch: throttleQuotaFetch }
+      );
+    } else {
+      await throttleQuotaFetch();
+      response = await codexUsageFetch(CODEX_CONFIG.usageUrl, {
+        method: "GET",
+        headers,
+      });
+    }
     if (!response) {
       throw new Error("Codex API error: proxied request failed");
     }
 
     if (!response.ok) {
       if (response.status === 401 || response.status === 403) {
-        return {
-          message: `Codex token expired or access denied. Please re-authenticate the connection.`,
-        };
+        return { message: codexAuthFailureMessage(providerSpecificData) };
       }
       throw new Error(`Codex API error: ${response.status}`);
     }

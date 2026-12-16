@@ -4,7 +4,7 @@
 
 ---
 
-## เริ่มต้นใช้งานอย่างรวดเร็ว
+## เริ่มต้นอย่างรวดเร็ว
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";
@@ -25,36 +25,36 @@ export default definePlugin({
 });
 ```
 
-## เอกสารอ้างอิง API
+## อ้างอิง API
 
 ### `definePlugin(def: PluginDefinition): Plugin`
 
-ฟังก์ชัน Factory ที่สร้างออบเจ็กต์ Plugin พร้อมค่าเริ่มต้น
+ฟังก์ชั่นโรงงานที่สร้างวัตถุปลั๊กอินด้วยค่าเริ่มต้น
 
 **พารามิเตอร์:**
 
-- `name` (string, จำเป็น) — ชื่อ Plugin ในรูปแบบ kebab-case
-- `priority` (number, ไม่บังคับ, ค่าเริ่มต้น: 100) — ค่าที่ต่ำกว่าจะทำงานก่อน
-- `enabled` (boolean, ไม่บังคับ, ค่าเริ่มต้น: true) — เปิดใช้งานตั้งแต่เริ่มต้นหรือไม่
-- `onRequest` (function, ไม่บังคับ) — ทำงานก่อน chat handler
-- `onResponse` (function, ไม่บังคับ) — ทำงานหลัง chat handler
-- `onError` (function, ไม่บังคับ) — ทำงานเมื่อ handler เกิดข้อผิดพลาด
+- `name` (สตริง, จำเป็น) — ชื่อปลั๊กอินใน kebab-case
+- `priority` (ตัวเลข, ทางเลือก, ค่าเริ่มต้น: 100) — รันต่ำกว่าก่อน
+- `enabled` (บูลีน, ตัวเลือก, ค่าเริ่มต้น: จริง) — เริ่มเปิดใช้งานหรือไม่
+- `onRequest` (ฟังก์ชัน, ทางเลือก) — ทำงานก่อนตัวจัดการแชท
+- `onResponse` (ฟังก์ชัน, ทางเลือก) — ทำงานตามตัวจัดการแชท
+- `onError` (ฟังก์ชัน, ทางเลือก) — รันบนข้อผิดพลาดของตัวจัดการ
 
 ### `blockRequest(response?): BlockingHookResult`
 
-บล็อกคำขอและส่งคืนการตอบกลับที่กำหนดเองได้ตามต้องการ
+บล็อกคำขอและส่งคืนการตอบกลับที่กำหนดเอง (ไม่บังคับ)
 
 ```ts
 onRequest: (ctx) => {
-  if (!ctx.headers["authorization"]) {
-    return blockRequest({ error: "Unauthorized", status: 401 });
+  if (!ctx.headers?.["x-client-team"]) {
+    return blockRequest({ error: "Missing x-client-team header", status: 400 });
   }
 };
 ```
 
 ### `modifyBody(body): PluginResult`
 
-แก้ไขเนื้อหาคำขอก่อนที่จะส่งไปถึง provider
+แก้ไขเนื้อหาคำขอก่อนที่จะถึงผู้ให้บริการ
 
 ```ts
 onRequest: (ctx) => {
@@ -64,7 +64,7 @@ onRequest: (ctx) => {
 
 ### `addMetadata(metadata): PluginResult`
 
-แนบ metadata เข้ากับบริบทของคำขอ
+แนบข้อมูลเมตากับบริบทคำขอ
 
 ```ts
 onRequest: (ctx) => {
@@ -72,17 +72,20 @@ onRequest: (ctx) => {
 };
 ```
 
-## บริบทของ Plugin (`PluginContext`)
+## บริบทปลั๊กอิน (`PluginContext`)
 
-| ฟิลด์       | ชนิด                      | คำอธิบาย                 |
-| ----------- | ------------------------- | ------------------------ |
-| `requestId` | `string`                  | ตัวระบุคำขอที่ไม่ซ้ำกัน  |
-| `model`     | `string`                  | ชื่อโมเดลที่ร้องขอ       |
-| `provider`  | `string`                  | ID ของ provider เป้าหมาย |
-| `body`      | `Record<string, unknown>` | เนื้อหาคำขอ              |
-| `headers`   | `Record<string, string>`  | ส่วนหัวของคำขอ           |
-| `metadata`  | `Record<string, unknown>` | metadata ที่แก้ไขได้     |
-| `timestamp` | `number`                  | เวลาประทับของคำขอ        |
+| สนาม         | พิมพ์                     | คำอธิบาย                          |
+| ------------ | ------------------------- | --------------------------------- |
+| `requestId`  | `string`                  | ตัวระบุคำขอที่ไม่ซ้ำ              |
+| `model`      | `string`                  | ชื่อรุ่นที่ขอ                     |
+| `provider`   | `string`                  | ผู้ให้บริการเป้าหมาย ID           |
+| `body`       | `Record<string, unknown>` | ขอร่างกาย                         |
+| `headers`    | `Record<string, string>`  | ส่วนหัวของคำขอ (ดูหมายเหตุ)       |
+| `metadata`   | `Record<string, unknown>` | ข้อมูลเมตาที่ไม่แน่นอน            |
+| `timestamp`  | `number`                  | ขอประทับเวลา                      |
+| `apiKeyInfo` | `object` (ไม่จำเป็น)      | ข้อมูลเมตาของคีย์API (ดูหมายเหตุ) |
+
+บริบทไม่เคยนำข้อมูลรับรองของลูกค้า: ส่วนหัว `authorization`, `x-api-key`, `proxy-authorization` และ `cookie` จะถูกลบออก (ตัวพิมพ์เล็ก/ใหญ่) และ `apiKeyInfo` จะเก็บข้อมูลเมตาของคีย์ (เช่น `id`, `name` และ `scopes`) แต่ไม่ใช่ค่าคีย์หรือลายนิ้วมือ (`redactPluginContext()` ใน `src/lib/plugins/hooks.ts`) สิ่งนี้ใช้กับ `onRequest`, `onResponse` และ `onError`
 
 ## Manifest (`plugin.json`)
 
@@ -138,19 +141,28 @@ onRequest: (ctx) => {
 }
 ```
 
-## ระบบสิทธิ์
+## ระบบการอนุญาต
 
-ปลั๊กอินทำงานในบริบท VM แบบแซนด์บ็อกซ์ การเข้าถึงทรัพยากรภายนอกต้องได้รับสิทธิ์อย่างชัดเจน:
+โดยค่าเริ่มต้นปลั๊กอินคือ** ไม่ใช่แซนด์บ็อกซ์** . ปลั๊กอินที่ใช้งานอยู่แต่ละตัวจะทำงานเป็นกระบวนการลูก Node.js ธรรมดาแยกต่างหาก (`loadPlugin()` ใน `src/lib/plugins/loader.ts`) ภายใต้ผู้ใช้ระบบปฏิบัติการเดียวกันกับ OmniRoute โดยไม่มีบริบท VM และไม่มีแฟล็กสิทธิ์อนุญาต Node.js รหัสปลั๊กอินสามารถใช้ `node:fs`, `node:child_process`, `fetch` และ Node.js API อื่นๆ : มันสามารถอ่านและเขียนไฟล์ใดๆ ที่ผู้ใช้ OmniRoute สามารถทำได้ (รวมถึงไดเรกทอรีข้อมูล) เรียกใช้โปรแกรมและเข้าถึงเครือข่าย
 
-| สิทธิ์       | อนุญาตให้ใช้                                                 |
-| ------------ | ------------------------------------------------------------ |
-| `network`    | `fetch`, `AbortController`, `Headers`, `Request`, `Response` |
-| `file-read`  | `fs.readFile`, `fs.readdir`, `fs.stat`                       |
-| `file-write` | `fs.writeFile`, `fs.mkdir`, `fs.rm`                          |
-| `env`        | พร็อกซี `process.env` แบบอ่านอย่างเดียว                      |
-| `exec`       | `child_process.exec`, `child_process.execSync`               |
+`requires.permissions` ของรายการยอมรับ `network`, `file-read`, `file-write`, `env` และ `exec` ด้วยการตั้งค่าเริ่มต้น มีเพียง `env` เท่านั้นที่มีผลกระทบต่อรันไทม์
 
-หากไม่มีสิทธิ์ โกลบอลที่เกี่ยวข้องจะไม่สามารถใช้งานได้ในแซนด์บ็อกซ์
+### รูปแบบการอนุญาตการเลือกใช้ (`PLUGIN_PERMISSION_MODEL_ENABLED`)
+
+ธงคุณลักษณะ `PLUGIN_PERMISSION_MODEL_ENABLED` (หมวดหมู่ `security`,** ปิดโดยค่าเริ่มต้น** ) เริ่มต้นกระบวนการปลั๊กอินแต่ละรายการด้วย [โมเดลการอนุญาต Node.js](https://nodejs.org/api/permissions.html) (`--permission` ยอมรับโดยทุกบรรทัด Node.js ที่รองรับ: 22.22 +, 24 และ 26) แฟล็กถูกสร้างขึ้นจากรายการโดย `buildPermissionModelArgs()` ใน `src/lib/plugins/permissionModel.ts` ธงจะถูกอ่านเมื่อเปิดใช้งานปลั๊กอิน ดังนั้นจึงใช้กับปลั๊กอินที่เปิดใช้งานหลังการเปลี่ยนแปลง ปิดการใช้งานและเปิดใช้งานปลั๊กอินที่ทำงานอยู่เพื่อใช้งาน
+
+ไดเร็กทอรีข้อมูลปลั๊กอินคือ `plugin-data/<plugin-name>` ถัดจากรูทปลั๊กอิน (`~/.omniroute/plugin-data/<plugin-name>` โดยค่าเริ่มต้น `getPluginDataDir()`) เมื่อเปิดแฟล็ก เส้นทางจะถูกส่งไปยังปลั๊กอินเป็น `PLUGIN_DATA_DIR`
+
+| การอนุญาต    | ปิดการตั้งค่าสถานะ (ค่าเริ่มต้น)                                                                                                                                                                                            | ติดธง                                                                                                                                                                                                                             |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (ไม่มี)      | สิทธิ์เต็มรูปแบบของผู้ใช้ OmniRoute                                                                                                                                                                                         | ไฟล์อ่านได้เฉพาะภายในไดเร็กทอรีปลั๊กอินเท่านั้น ไม่มีการเขียนไฟล์, ไม่มีกระบวนการย่อย, ไม่มีเธรดผู้ปฏิบัติงาน, ไม่มีส่วนเสริมดั้งเดิม, ไม่มี WASI                                                                                 |
+| `env`        | กระบวนการปลั๊กอินยังได้รับ `PORT`, `HOSTNAME`, `TZ` และ `TMPDIR` หากไม่มีมันจะได้รับเพียง `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` และ `PLUGIN_NAME` (บวก `SystemRoot` และ `windir` บน Windows) | เช่นเดียวกับการปลดธง                                                                                                                                                                                                              |
+| `file-read`  | ไม่มี (การประกาศเท่านั้น)                                                                                                                                                                                                   | ไดเร็กทอรีข้อมูลปลั๊กอินยังสามารถอ่านได้ (สร้างขึ้นหากไม่มี)                                                                                                                                                                      |
+| `file-write` | ไม่มี (การประกาศเท่านั้น)                                                                                                                                                                                                   | ไดเร็กทอรีข้อมูลปลั๊กอินสามารถอ่านและเขียนได้ (`--allow-fs-write`) ไม่มีอะไรอื่นที่จะเขียนได้                                                                                                                                     |
+| `exec`       | ไม่มี (การประกาศเท่านั้น)                                                                                                                                                                                                   | อนุญาตให้ใช้กระบวนการลูก (`--allow-child-process`) Node.js ส่งแฟล็กการอนุญาตไปยังลูก Node.js ประมวลผลผ่าน `NODE_OPTIONS` แต่โปรแกรมอื่น ๆ ทำงานโดยไม่มีข้อจำกัด ดังนั้น `exec` จึงยกระดับขีดจำกัดของระบบไฟล์ได้อย่างมีประสิทธิภาพ |
+| `network`    | ไม่มี (การประกาศเท่านั้น)                                                                                                                                                                                                   | ไม่มี. โมเดลสิทธิ์ Node.js ไม่จำกัดการเข้าถึงเครือข่ายขาออก ดังนั้น `network` จึงยังคงเป็นการประกาศและไม่มีการบังคับใช้                                                                                                           |
+
+การเปิดแฟล็กบนปลั๊กอินตัวแบ่งที่อ่านไฟล์นอกไดเร็กทอรีของตัวเอง (เช่น โมดูลที่แก้ไขจากพาเรนต์ `node_modules`) เขียนที่ใดก็ได้ยกเว้นไดเร็กทอรีข้อมูล หรือสร้างกระบวนการโดยไม่ประกาศ `exec` แม้ว่าการตั้งค่าสถานะบนปลั๊กอินจะยังคงเข้าถึงเครือข่ายและทำงานในฐานะผู้ใช้ OmniRoute ดังนั้นให้ติดตั้งเฉพาะปลั๊กอินที่มีแหล่งที่คุณเชื่อถือเท่านั้น
 
 ## สคีมาการกำหนดค่า
 
@@ -194,7 +206,7 @@ onRequest: (ctx) => {
 
 ## ตัวอย่าง
 
-### ตัวบันทึกคำขอ
+### ขอคนบันทึก
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";
@@ -207,7 +219,7 @@ export default definePlugin({
 });
 ```
 
-### ตัวจำกัดอัตราการใช้งาน
+### ตัวจำกัดอัตรา
 
 ```ts
 import { definePlugin, blockRequest } from "omniroute/plugins/sdk";
@@ -218,9 +230,9 @@ export default definePlugin({
   name: "rate-limiter",
   priority: 10,
   onRequest: async (ctx) => {
-    const key = ctx.headers["x-api-key"] || "anonymous";
+    const key = ctx.apiKeyInfo?.id || "anonymous";
     const now = Date.now();
-    const window = 60000; // 1 นาที
+    const window = 60000; // 1 minute
     const maxRequests = 100;
 
     const timestamps = (requests.get(key) || []).filter((t) => t > now - window);
@@ -234,7 +246,7 @@ export default definePlugin({
 });
 ```
 
-### ตัวแปลงการตอบกลับ
+### หม้อแปลงตอบสนอง
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";

@@ -5,9 +5,8 @@
 ---
 
 > **Quelle:** `src/lib/{a2a,acp,cloudAgent}/`, `src/app/api/{a2a,acp,cloud}/`, `src/app/api/v1/agents/`
-> **Zuletzt aktualisiert:** 2026-06-28 — v3.8.40
 
-OmniRoute stellt drei verschiedene agentenbezogene Schnittstellen bereit. Auf den ersten Blick sehen sie ähnlich aus, lösen jedoch unterschiedliche Probleme. Verwenden Sie diese Seite, um die richtige auszuwählen.
+OmniRoute stellt drei verschiedene agentenbezogene Oberflächen zur Verfügung. Sie sehen auf den ersten Blick ähnlich aus, lösen aber unterschiedliche Probleme. Verwenden Sie diese Seite, um das Richtige auszuwählen.
 
 ## Kurzfassung
 
