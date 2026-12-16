@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { CORS_HEADERS, handleCorsOptions } from "@/shared/utils/cors";
-import { handleChat } from "@/sse/handlers/chat";
+import { handleChat, normalizeChatPrompt } from "@/sse/handlers/chat";
 import { logAdmissionRejection } from "@/sse/handlers/admissionRejectionLog";
 import { generateRequestId } from "@/shared/utils/requestId";
 import { resolveIncomingCorrelationId } from "@/shared/utils/correlationPreserve.ts";
@@ -17,7 +17,6 @@ import {
   OPENAI_CHAT_ERROR_FRAME,
   OPENAI_KEEPALIVE_FRAME,
   OPENAI_STARTUP_FRAME,
-  withEarlyStreamKeepalive,
 } from "@omniroute/open-sse/utils/earlyStreamKeepalive";
 import { createStreamDeadlineSignal } from "@omniroute/open-sse/utils/streamDeadlineSignal";
 import { resolveKeepaliveThreshold } from "@omniroute/open-sse/utils/keepaliveThreshold";
@@ -34,6 +33,11 @@ import {
   withCompressionHeaderEcho,
 } from "@/shared/utils/compressionHeaderEcho";
 import { resolveModelAliasWithSeedFallbackOnBody } from "@/lib/modelAliasResolver";
+import { usesNativeRequiredApiKeyTransport } from "@/shared/utils/requiredApiKeyContext";
+import {
+  dispatchWithRequiredApiKeyAuthorization,
+  withRequiredApiKeyKeepalive,
+} from "@/shared/utils/requiredApiKeyTransport";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
 import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
 import {
@@ -127,6 +131,7 @@ export async function POST(request) {
   // its matcher can miss path variants (e.g. uppercase /V1/ aliases), so the
   // handler enforces authentication independently. Without this, a proxy
   // bypass means unauthenticated upstream dispatch.
+  const nativeOnly = usesNativeRequiredApiKeyTransport(request);
   const authRejection = await enforceClientApiRouteAuth(request);
   if (authRejection) return authRejection;
 
@@ -209,6 +214,11 @@ export async function POST(request) {
             );
           }
 
+          // Normalize before dispatch paths that may answer without calling handleChat.
+          const normalized = normalizeChatPrompt(parsedBody);
+          if (normalized instanceof Response) return finishAdmission(normalized);
+          parsedBody = normalized;
+
           // Self-hosted unified entry (D4 — RIC-738): when a provider config is
           // present, divert BEFORE the cloud-only model retirement/alias checks so
           // self-hosted model ids (`local/llama3`, `ollama/qwen2`, ...) never trip
@@ -223,7 +233,7 @@ export async function POST(request) {
           // every request): the cloud path already runs it once in handleChat(),
           // and a second run would consume the rate-limit window twice, apply
           // throttleDelayMs twice and check allowedModels before alias resolution.
-          if (isSelfHostedEntryConfigured()) {
+          if (!nativeOnly && isSelfHostedEntryConfigured()) {
             const keyPolicy = await enforceApiKeyPolicy(
               request,
               typeof parsedBody.model === "string" ? parsedBody.model : null,
@@ -343,8 +353,8 @@ export async function POST(request) {
     const reqId = callerCorrelationId ?? generateRequestId();
 
     // Bifrost Go sidecar fast-path routing check
-    const relayBackend = resolveRelayRoutingBackend();
-    const bifrostConfig = getBifrostRoutingConfig();
+    const relayBackend = nativeOnly ? "ts" : resolveRelayRoutingBackend();
+    const bifrostConfig = nativeOnly ? null : getBifrostRoutingConfig();
     let fallbackHeaderValue: string | undefined = undefined;
 
     if (parsedBodyIsRecord && bifrostConfig) {
@@ -413,15 +423,20 @@ export async function POST(request) {
       // Wrap the real handler response, not the synthetic early-keepalive response. If the
       // client cancels while handleChat is still pending, earlyStreamKeepalive will cancel the
       // eventual handler body; only that confirmed cleanup releases heavyweight capacity.
-      const handlerResponse = releaseChatAdmissionAfterHandler(
-        handleChat(request, null, parsedBody, reqId, routeDeadlineSignal),
-        admission.lease,
-        { signal: routeDeadlineSignal }
-      );
+      const dispatch = () =>
+        releaseChatAdmissionAfterHandler(
+          handleChat(request, null, parsedBody, reqId, routeDeadlineSignal),
+          admission.lease,
+          { signal: routeDeadlineSignal }
+        );
       // Let the chaos budget check finish before committing HTTP 200 to a keepalive stream.
       const streamedResponse = hasStrictChaosBudget(parsedBody?.model, request.headers)
-        ? await handlerResponse
-        : await withEarlyStreamKeepalive(handlerResponse, {
+        ? await dispatchWithRequiredApiKeyAuthorization(
+            dispatch,
+            routeDeadlineSignal,
+            routeDeadlineController
+          )
+        : await withRequiredApiKeyKeepalive(dispatch, {
             signal: routeDeadlineSignal,
             thresholdMs: resolveKeepaliveThreshold(parsedBody?.model),
             keepaliveFrame: OPENAI_KEEPALIVE_FRAME,

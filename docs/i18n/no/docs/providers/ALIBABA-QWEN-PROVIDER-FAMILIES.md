@@ -4,9 +4,7 @@
 
 ---
 
-Dette dokumentet beskriver implementeringsbeslutningen for
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854). De offentlige produktene er
-representert som fire leverandørfamilier. Region er tilkoblingsdata, ikke et separat produkt.
+Dette dokumentet registrerer implementeringsbeslutningen for [Issue #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854). De offentlige produktene er representert som fire leverandørfamilier. Region er tilkoblingsdata, ikke et eget produkt.
 
 ## Beslutning
 
@@ -28,15 +26,14 @@ ulike endepunktfamilier, så alle de fire produktene forblir separate leverandø
 
 ## Endepunktmatrise
 
-| Leverandørfamilie       | `global-sg`                                                              | `china-beijing`                                                      | Dataformat |
+| Forsørgerfamilie        | `global-sg`                                                              | `china-beijing`                                                      | Trådformat |
 | ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ---------- |
 | `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI     |
 | `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic  |
 | `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI     |
 | `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI     |
 
-API-nøkkelen og endepunktet må tilhøre samme produkt og region. Når en region velges, endres
-det forhåndsinnstilte endepunktet som brukes ved validering og vanlige forespørsler.
+API -nøkkelen og endepunktet må tilhøre samme produkt og område. Hvis du velger en region, endres det forhåndsinnstilte endepunktet som brukes av validering og normale forespørsler.
 
 ## Tilkoblingskontrakt
 
