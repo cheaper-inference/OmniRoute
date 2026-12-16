@@ -154,7 +154,7 @@ test("Kimi length continuations re-enter physical admission with the same connec
     async (input) => {
       dispatches.push({
         connectionId: input.credentials.connectionId,
-        guarded: typeof input.kimiQueue?.canDispatch === "function",
+        guarded: typeof input.accountQueue?.canDispatch === "function",
       });
       return {
         response: sse(dispatches.length === 1 ? FIRST : SECOND),

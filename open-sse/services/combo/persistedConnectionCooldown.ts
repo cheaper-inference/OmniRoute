@@ -1,6 +1,6 @@
 import { cooldownUntilMs } from "../accountFallback.ts";
 import { CONCURRENCY_LIMITED_REASON } from "../accountFallback/concurrencyLimit429.ts";
-import { isKimiCoding } from "../kimiConcurrency.ts";
+import { hasAccountQueue } from "../accountQueuePolicy.ts";
 import {
   getPersistedConnectionCooldownSkipReason,
   normalizeConnectionStatus,
@@ -65,7 +65,7 @@ function transientRetryCooldownReason(connection: Record<string, unknown>): stri
   if (!RETRY_RECOVERABLE_STATUSES.has(status)) return null;
   const statusCode = Number(connection.errorCode);
   if (typeof reason !== "string" || NON_RETRYABLE_ERROR_CODES.has(statusCode)) return null;
-  if (isKimiCoding(connection.provider) && reason === CONCURRENCY_LIMITED_REASON) {
+  if (hasAccountQueue(connection.provider) && reason === CONCURRENCY_LIMITED_REASON) {
     return statusCode === 429 ? reason : null;
   }
   return isTransientComboCooldownReason(reason) ? reason : null;

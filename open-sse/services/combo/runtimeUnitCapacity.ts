@@ -1,4 +1,4 @@
-import { isUnqueueableAccount } from "./kimiLocalQueue.ts";
+import { isUnqueueableAccount } from "./accountQueue.ts";
 /**
  * @file runtimeUnitCapacity.ts
  * @description Concurrency-capacity checks for nested combo execute-mode units so

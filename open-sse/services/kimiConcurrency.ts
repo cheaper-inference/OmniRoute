@@ -1,8 +1,3 @@
-import {
-  adaptiveConnectionKey,
-  resolveConnectionConcurrencyCap,
-} from "./adaptiveConnectionConcurrency.ts";
-import { getProviderDefaultConnectionConcurrency } from "./providerDefaultRateLimit.ts";
 import { readResponseTextWithinCap } from "../utils/responseBodyCap.ts";
 
 export function isKimiCoding(provider: unknown): provider is "kimi-coding" | "kimi-coding-apikey" {
@@ -11,28 +6,6 @@ export function isKimiCoding(provider: unknown): provider is "kimi-coding" | "ki
 
 export function kimiWireSlotKey(connectionId: string): string {
   return "kimi-wire:" + connectionId;
-}
-
-export function kimiConfiguredAccountCap(
-  provider: string,
-  configured: number | null | undefined,
-  providerDefault: number | null | undefined = getProviderDefaultConnectionConcurrency(provider)
-): number {
-  return configured ?? providerDefault ?? 1;
-}
-
-export function resolveKimiAccountCap(
-  provider: string,
-  connectionId: string,
-  configured: number | null | undefined,
-  providerDefault: number | null | undefined = getProviderDefaultConnectionConcurrency(provider)
-): number | null {
-  // Preserve adaptive (-1), explicit caps and existing unlimited/default (0) semantics.
-  return resolveConnectionConcurrencyCap(
-    kimiConfiguredAccountCap(provider, configured, providerDefault),
-    providerDefault,
-    adaptiveConnectionKey(provider, connectionId)
-  );
 }
 
 const providerMessage =

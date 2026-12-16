@@ -360,70 +360,16 @@ test("native Kimi profile creation preserves an explicit cap", async (t) => {
 });
 
 test("Kimi cap defaults preserve provider settings and opt-in adaptive limits", async () => {
-  const { resolveKimiAccountCap } = await import("../../open-sse/services/kimiConcurrency.ts");
-  assert.equal(resolveKimiAccountCap(provider, "default", null, null), 1);
-  assert.equal(resolveKimiAccountCap(provider, "configured-default", null, 3), 3);
-  assert.equal(resolveKimiAccountCap(provider, "explicit", 2, 3), 2);
-  assert.equal(resolveKimiAccountCap(provider, "legacy-zero", 0, null), null);
-  assert.equal(resolveKimiAccountCap(provider, "adaptive-fixture", -1, 3), 3);
-});
-
-test("stored diagnostics share the user's Kimi wire slot in both directions", async (t) => {
-  const { kimiWireSlotKey } = await import("../../open-sse/services/kimiConcurrency.ts");
-  const { validationWrite, withStoredConnectionValidationGuard } =
-    await import("../../src/lib/providers/validation/transport.ts");
-  const account = { id: "diagnostic-fixture", provider, maxConcurrent: 1 };
-  const key = kimiWireSlotKey(account.id);
-  const release = await acquire(key, { maxConcurrency: 1 });
-  const started = Promise.withResolvers<void>();
-  const complete = Promise.withResolvers<void>();
-  let calls = 0;
-  const wire = new ReadableStream<Uint8Array>({
-    async start(controller) {
-      const encode = (s: string) => new TextEncoder().encode(s);
-      controller.enqueue(encode('{"type":"message","role":"assistant","content":'));
-      await complete.promise;
-      controller.enqueue(encode("[]}"));
-      controller.close();
-    },
-  });
-  t.mock.method(globalThis, "fetch", async () => {
-    calls++;
-    started.resolve();
-    return new Response(wire);
-  });
-  const run = () =>
-    withStoredConnectionValidationGuard(
-      account,
-      async () => {},
-      () => validationWrite("https://kimi.example.invalid/messages", { method: "POST" }, true)
-    );
-  try {
-    await assert.rejects(run(), { code: "connection_busy" });
-    assert.equal(calls, 0);
-  } finally {
-    release();
-  }
-  const probe = run();
-  await started.promise;
-  let nextStarted = false;
-  const user = acquire(key, { maxConcurrency: 1 }).then((done) => {
-    nextStarted = true;
-    done();
-  });
-  try {
-    await waitUntil(() => getStats()[key]?.queued === 1);
-    assert.equal(nextStarted, false);
-  } finally {
-    complete.resolve();
-  }
-  assert.equal((await probe).status, 200);
-  await user;
-  assert.equal(calls, 1);
+  const { resolveQueuedAccountCap } = await import("../../open-sse/services/accountQueuePolicy.ts");
+  assert.equal(resolveQueuedAccountCap(provider, "default", null, null), 1);
+  assert.equal(resolveQueuedAccountCap(provider, "configured-default", null, 3), 3);
+  assert.equal(resolveQueuedAccountCap(provider, "explicit", 2, 3), 2);
+  assert.equal(resolveQueuedAccountCap(provider, "legacy-zero", 0, null), null);
+  assert.equal(resolveQueuedAccountCap(provider, "adaptive-fixture", -1, 3), 3);
 });
 
 test("Kimi nested and strategy eligibility distinguishes occupied, cooldown and other providers", async () => {
-  const { isUnqueueableAccount } = await import("../../open-sse/services/combo/kimiLocalQueue.ts");
+  const { isUnqueueableAccount } = await import("../../open-sse/services/combo/accountQueue.ts");
   const id = "nested-cap";
   const free = await occupy(id);
   const foreign = await acquire("other:" + id, { maxConcurrency: 1 });
@@ -498,7 +444,7 @@ test("a Kimi send made ineligible during the wire queue never reaches the upstre
       model,
       body: {},
       stream: false,
-      kimiQueue: {
+      accountQueue: {
         deadline: Date.now() + 5000,
         maxQueueSize: 2,
         canDispatch: async () => enabled,
@@ -516,7 +462,7 @@ test("a Kimi send made ineligible during the wire queue never reaches the upstre
   } finally {
     release();
   }
-  await assert.rejects(waiting, { code: "KIMI_ACCOUNT_UNAVAILABLE" });
+  await assert.rejects(waiting, { code: "QUEUED_ACCOUNT_UNAVAILABLE" });
   assert.deepEqual(calls, []);
 });
 

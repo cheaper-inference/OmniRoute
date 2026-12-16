@@ -25,7 +25,10 @@ import { describeUpstreamFailure } from "@/shared/utils/upstreamError";
 import { isRequestScopedMisalignmentRefusal } from "@omniroute/open-sse/utils/providerSafety.ts";
 import { isMusePolicyRefusal } from "@omniroute/open-sse/services/musePolicyRefusal.ts";
 import { isAntigravityRequestRefusal } from "@omniroute/open-sse/services/antigravity429Guard.ts";
-import { buildAllExpiredCredentials, buildClosedKimiPool } from "./authExpiredCredentials.ts";
+import {
+  buildAllExpiredCredentials,
+  buildClosedQueuedAccountPool,
+} from "./authExpiredCredentials.ts";
 import { echoableModelLockStatus } from "./modelLockUpstreamStatus.ts";
 import {
   isExpiryFirstDeadlineOrder,
@@ -155,9 +158,9 @@ import { isOpencodeFreeTierRefusalForProvider } from "@omniroute/open-sse/execut
 import { isOpencodeFreeTierSkipped } from "@omniroute/open-sse/services/opencodeFreeTierSkip.ts";
 import { isLocalProvider } from "@omniroute/open-sse/config/providerRegistry.ts";
 import {
-  isKimiCoding,
-  resolveKimiAccountCap,
-} from "@omniroute/open-sse/services/kimiConcurrency.ts";
+  hasAccountQueue,
+  resolveQueuedAccountCap,
+} from "@omniroute/open-sse/services/accountQueuePolicy.ts";
 import {
   COOLDOWN_MS,
   PROVIDER_PROFILES,
@@ -1081,8 +1084,8 @@ function skipFullAccounts<T extends { id: string; maxConcurrent?: number | null 
   connections: T[]
 ): T[] {
   const open = connections.filter((connection) => {
-    const cap = isKimiCoding(provider)
-      ? resolveKimiAccountCap(provider, connection.id, connection.maxConcurrent)
+    const cap = hasAccountQueue(provider)
+      ? resolveQueuedAccountCap(provider, connection.id, connection.maxConcurrent)
       : connection.maxConcurrent;
     return !isAccountSemaphoreFull(provider, connection.id, cap);
   });
@@ -1479,7 +1482,7 @@ export async function getProviderCredentials(
       allConnections = filterCodexPlanEligible(provider, allConnections, requestedModel);
       log.debug("AUTH", `${provider} | all connections (incl inactive): ${allConnections.length}`);
       if (allConnections.length > 0) {
-        const closed = buildClosedKimiPool(resolvedId, allConnections);
+        const closed = buildClosedQueuedAccountPool(resolvedId, allConnections);
         if (closed) {
           invalidateManagedLease(options, "CONNECTION_INELIGIBLE");
           return closed;
@@ -1909,7 +1912,7 @@ export async function getProviderCredentials(
       const terminalConnections = connections.filter(isTerminalConnectionStatus);
       if (terminalConnections.length === connections.length) {
         return (
-          buildClosedKimiPool(resolvedId, terminalConnections) ??
+          buildClosedQueuedAccountPool(resolvedId, terminalConnections) ??
           buildAllExpiredCredentials(terminalConnections)
         );
       }

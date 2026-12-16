@@ -6,7 +6,7 @@ import {
   type SemaphoreRequirement,
 } from "../accountSemaphore.ts";
 
-export interface KimiQueueTurn {
+export interface AccountQueueTurn {
   target: string;
   key: string;
   deadline: number;
@@ -14,12 +14,12 @@ export interface KimiQueueTurn {
   dispose(): void;
 }
 
-export function createKimiQueueTurn(
+export function createAccountQueueTurn(
   target: string,
   key: string,
   deadline: number,
   release: () => void
-): KimiQueueTurn {
+): AccountQueueTurn {
   let held = true;
   return {
     target,
@@ -39,14 +39,14 @@ export function createKimiQueueTurn(
   };
 }
 
-const storageKey = Symbol.for("omniroute.kimiQueueTurn.v1");
+const storageKey = Symbol.for("omniroute.accountQueueTurn.v1");
 const registry = globalThis as typeof globalThis & {
-  [storageKey]?: AsyncLocalStorage<KimiQueueTurn>;
+  [storageKey]?: AsyncLocalStorage<AccountQueueTurn>;
 };
-const storage = (registry[storageKey] ??= new AsyncLocalStorage<KimiQueueTurn>());
+const storage = (registry[storageKey] ??= new AsyncLocalStorage<AccountQueueTurn>());
 
-export function dispatchWithKimiTurn<T>(
-  turn: KimiQueueTurn | undefined,
+export function dispatchWithAccountQueueTurn<T>(
+  turn: AccountQueueTurn | undefined,
   target: string,
   dispatch: () => Promise<T>
 ): Promise<T> {
@@ -54,7 +54,7 @@ export function dispatchWithKimiTurn<T>(
 }
 
 /** Adopt the account's FIFO position while acquiring the remaining hierarchy, without holding a child behind a full parent. */
-export async function acquireKimiDispatchGates(
+export async function acquireAccountQueueGates(
   requirements: SemaphoreRequirement[],
   options: AcquireManyOptions,
   accountKey: string | null
@@ -68,7 +68,7 @@ export async function acquireKimiDispatchGates(
   try {
     options.signal?.throwIfAborted();
     if (remaining() <= 0)
-      throw Object.assign(new Error("Kimi account queue deadline expired"), {
+      throw Object.assign(new Error("Account queue deadline expired"), {
         code: "SEMAPHORE_TIMEOUT",
       });
     if (accountKey && cap && canAdoptAccountSlot(accountKey, cap)) {
@@ -89,7 +89,7 @@ export async function acquireKimiDispatchGates(
   releaseAccount();
   const timeoutMs = remaining();
   if (timeoutMs <= 0)
-    throw Object.assign(new Error("Kimi account queue deadline expired"), {
+    throw Object.assign(new Error("Account queue deadline expired"), {
       code: "SEMAPHORE_TIMEOUT",
     });
   return acquireMany(requirements, { ...options, timeoutMs });

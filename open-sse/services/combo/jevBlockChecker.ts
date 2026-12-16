@@ -1,4 +1,4 @@
-import { isUnqueueableAccount } from "./kimiLocalQueue.ts";
+import { isUnqueueableAccount } from "./accountQueue.ts";
 /**
  * Production adapter for {@link partitionJevTargets}: the same pre-dispatch
  * gates the attempt loop would apply, without mutating attempt state.

@@ -1,4 +1,5 @@
-import { kimiWireSlotKey, resolveKimiAccountCap } from "../services/kimiConcurrency.ts";
+import { kimiWireSlotKey } from "../services/kimiConcurrency.ts";
+import { resolveQueuedAccountCap } from "../services/accountQueuePolicy.ts";
 import { acquire } from "../services/accountSemaphore.ts";
 import type { ExecuteInput, ExecutorExecuteResult } from "./base.ts";
 
@@ -58,19 +59,21 @@ export async function withKimiAccountSlot(
 ): Promise<ExecutorExecuteResult> {
   const { connectionId } = input.credentials;
   const maxConcurrent = connectionId
-    ? resolveKimiAccountCap(provider, connectionId, input.credentials.maxConcurrent)
+    ? resolveQueuedAccountCap(provider, connectionId, input.credentials.maxConcurrent)
     : null;
   const dispatch = async () => {
-    const queue = input.kimiQueue;
+    const queue = input.accountQueue;
     if (queue && !(await queue.canDispatch())) {
-      throw Object.assign(new Error("Kimi account is no longer available for this request"), {
-        code: "KIMI_ACCOUNT_UNAVAILABLE",
+      throw Object.assign(new Error("Queued account is no longer available for this request"), {
+        code: "QUEUED_ACCOUNT_UNAVAILABLE",
         status: 409,
       });
     }
     input.signal?.throwIfAborted();
     if (queue && Date.now() >= queue.deadline)
-      throw Object.assign(new Error("Kimi queue deadline expired"), { code: "SEMAPHORE_TIMEOUT" });
+      throw Object.assign(new Error("Account queue deadline expired"), {
+        code: "SEMAPHORE_TIMEOUT",
+      });
     queue?.onDispatch();
     return send();
   };
@@ -78,9 +81,9 @@ export async function withKimiAccountSlot(
     return dispatch();
   const release = await acquire(kimiWireSlotKey(connectionId), {
     maxConcurrency: maxConcurrent,
-    timeoutMs: input.kimiQueue ? Math.max(1, input.kimiQueue.deadline - Date.now()) : 30_000,
+    timeoutMs: input.accountQueue ? Math.max(1, input.accountQueue.deadline - Date.now()) : 30_000,
     signal: input.signal,
-    maxQueueSize: input.kimiQueue?.maxQueueSize || 20,
+    maxQueueSize: input.accountQueue?.maxQueueSize || 20,
   });
   try {
     input.signal?.throwIfAborted();

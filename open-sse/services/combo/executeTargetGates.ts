@@ -25,7 +25,7 @@ import {
 export { readConnectionForCooldownGate };
 import { evaluateCliproxyPreflightGate } from "../../../src/lib/services/cliproxyManagementPreflight.ts";
 import { getAccountSemaphoreFullReason } from "../accountSemaphore.ts";
-import { isKimiCoding } from "../kimiConcurrency.ts";
+import { hasAccountQueue } from "../accountQueuePolicy.ts";
 import { lookupPositiveCap } from "./concurrencyCaps.ts";
 import { recordComboDecision } from "./decisionTrace.ts";
 import { recordPersistedSkipBypass } from "../comboMetrics.ts";
@@ -212,7 +212,7 @@ export async function evaluateExecuteTargetGates(opts: {
 
   if (target.connectionId) {
     const persistedSkip =
-      state.kimiQueueTarget === target.executionKey
+      state.accountQueueTarget === target.executionKey
         ? (
             await resolvePersistedRetryCooldown(
               target,
@@ -486,11 +486,11 @@ export async function evaluateExecuteTargetGates(opts: {
       maxConcurrentCap && getAccountSemaphoreFullReason(provider, connectionId, maxConcurrentCap);
     if (
       fullReason &&
-      !(fullReason === "occupied" && state.kimiQueueTarget === target.executionKey)
+      !(fullReason === "occupied" && state.accountQueueTarget === target.executionKey)
     ) {
-      const kimiBusy = fullReason === "occupied" && isKimiCoding(provider);
-      if (kimiBusy)
-        (state.kimiCapacitySkips ??= new Map()).set(target.executionKey, maxConcurrentCap);
+      const queueableBusy = fullReason === "occupied" && hasAccountQueue(provider);
+      if (queueableBusy)
+        (state.accountQueueSkips ??= new Map()).set(target.executionKey, maxConcurrentCap);
       deps.log.info(
         "COMBO",
         `Skipping ${modelStr} — connection ${connectionId} is at max concurrency cap (${maxConcurrentCap})`
@@ -503,7 +503,7 @@ export async function evaluateExecuteTargetGates(opts: {
       });
       bumpFallback();
       const result = stopProtectedPriorityTarget(`Connection capacity reached for ${modelStr}`);
-      if (kimiBusy && result?.response) state.kimiProtectedCapacityStop = result.response;
+      if (queueableBusy && result?.response) state.accountQueueCapacityStop = result.response;
       return { kind: "skip", result };
     }
   }

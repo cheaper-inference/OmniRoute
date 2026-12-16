@@ -1,4 +1,4 @@
-import { isKimiCoding } from "@omniroute/open-sse/services/kimiConcurrency.ts";
+import { hasAccountQueue } from "@omniroute/open-sse/services/accountQueuePolicy.ts";
 
 export function buildAllExpiredCredentials(connections: Array<{ testStatus: string | null }>) {
   const statusCounts = new Map<string, number>();
@@ -15,12 +15,16 @@ export function buildAllExpiredCredentials(connections: Array<{ testStatus: stri
   };
 }
 
-/** Rows have already been scoped to the caller and pin by credential selection. */
-export function buildClosedKimiPool(
+/**
+ * A queue-declaring provider whose every connection is closed reports the closed pool
+ * instead of queueing for it. Rows have already been scoped to the caller and pin by
+ * credential selection.
+ */
+export function buildClosedQueuedAccountPool(
   provider: string,
   connections: Array<{ isActive: boolean; testStatus: string | null }>
 ) {
-  if (!isKimiCoding(provider) || !connections.length) return null;
+  if (!hasAccountQueue(provider) || !connections.length) return null;
   const statuses = connections.map((row) => (row.testStatus ?? "").trim().toLowerCase());
   const isTerminal = (status: string) =>
     ["banned", "expired", "credits_exhausted"].includes(status);

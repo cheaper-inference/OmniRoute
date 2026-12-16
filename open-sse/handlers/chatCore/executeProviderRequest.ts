@@ -10,7 +10,7 @@ import type {
  * through deps.
  */
 import { markEmptyTurnExecution, inheritEmptyTurnPolicy } from "../../utils/emptyTurnPolicy.ts";
-import { canDispatchKimiConnection } from "../../services/combo/kimiLocalQueue.ts";
+import { canDispatchQueuedAccount } from "../../services/combo/accountQueue.ts";
 import { noteUpstreamDispatch } from "../../utils/proxyFetch.ts";
 
 import type { BaseExecutor } from "../../executors/base.ts";
@@ -65,8 +65,8 @@ import {
   withRateLimit,
   resolveRequestQueueMaxWaitMs,
 } from "../../services/rateLimitManager.ts";
-import { acquireKimiDispatchGates as acquireConcurrencyGates } from "../../services/combo/kimiQueueTurn.ts";
-import { isKimiCoding } from "../../services/kimiConcurrency.ts";
+import { acquireAccountQueueGates as acquireConcurrencyGates } from "../../services/combo/accountQueueTurn.ts";
+import { getAccountQueuePolicy } from "../../services/accountQueuePolicy.ts";
 import {
   resolveConnectionConcurrencyCap,
   recordAdaptiveConnectionResponse,
@@ -139,7 +139,6 @@ type ChatLog =
   | undefined;
 
 export type ExecuteProviderRequestDeps = {
-  trustedComboLiveTest?: boolean;
   cachePrincipalId?: string | null;
   agentGoalPolicy: AgentGoalPolicy;
   assertManagedLeaseFence: (attemptConnectionId: string | null | undefined) => void;
@@ -426,23 +425,23 @@ export async function executeProviderRequest(
             undefined,
             attemptConnectionId ?? undefined
           );
+          const accountQueuePolicy = getAccountQueuePolicy(provider);
           const maxWaitMs =
-            isKimiCoding(provider) && configuredWait === 0 ? 30_000 : configuredWait;
-          const kimiDispatchQueue = (startedAt: number) => {
-            if (!isKimiCoding(provider) || typeof attemptConnectionId !== "string") {
+            accountQueuePolicy && configuredWait === 0
+              ? accountQueuePolicy.maxWaitMs
+              : configuredWait;
+          const accountDispatchQueue = (startedAt: number) => {
+            if (!accountQueuePolicy || typeof attemptConnectionId !== "string") {
               return undefined;
             }
             return {
-              deadline: startedAt + (maxWaitMs || 30_000),
-              maxQueueSize: resilienceSettings.requestQueue.maxQueueDepth || 20,
+              deadline: startedAt + (maxWaitMs || accountQueuePolicy.maxWaitMs),
+              maxQueueSize:
+                resilienceSettings.requestQueue.maxQueueDepth || accountQueuePolicy.maxDepth,
               onDispatch: noteUpstreamDispatch,
               canDispatch: () => {
                 assertManagedLeaseFence(attemptConnectionId);
-                return canDispatchKimiConnection(
-                  attemptConnectionId,
-                  modelToCall,
-                  deps.trustedComboLiveTest === true
-                );
+                return canDispatchQueuedAccount(attemptConnectionId, modelToCall);
               },
             };
           };
@@ -469,7 +468,8 @@ export async function executeProviderRequest(
             {
               timeoutMs: maxWaitMs,
               maxQueueSize:
-                resilienceSettings.requestQueue.maxQueueDepth || (isKimiCoding(provider) ? 20 : 0),
+                resilienceSettings.requestQueue.maxQueueDepth ||
+                (accountQueuePolicy?.maxDepth ?? 0),
               signal: streamController.signal,
             },
             accountSemaphoreKey
@@ -504,10 +504,10 @@ export async function executeProviderRequest(
                   log,
                   execute: (signal) =>
                     runWithCapture(providerRequestCapture, () => {
-                      const kimiQueue = kimiDispatchQueue(gateStartedAt);
-                      if (!kimiQueue) noteUpstreamDispatch();
+                      const accountQueue = accountDispatchQueue(gateStartedAt);
+                      if (!accountQueue) noteUpstreamDispatch();
                       return executor.execute({
-                        ...(kimiQueue && { kimiQueue }),
+                        ...(accountQueue && { accountQueue }),
                         model: modelToCall,
                         body: bodyToSend,
                         stream: upstreamStream,
@@ -730,10 +730,10 @@ export async function executeProviderRequest(
                     log,
                     execute: (signal) =>
                       runWithCapture(providerRequestCapture, () => {
-                        const kimiQueue = kimiDispatchQueue(Date.now());
-                        if (!kimiQueue) noteUpstreamDispatch();
+                        const accountQueue = accountDispatchQueue(Date.now());
+                        if (!accountQueue) noteUpstreamDispatch();
                         return executor.execute({
-                          ...(kimiQueue && { kimiQueue }),
+                          ...(accountQueue && { accountQueue }),
                           model: modelToCall,
                           body,
                           stream: upstreamStream,

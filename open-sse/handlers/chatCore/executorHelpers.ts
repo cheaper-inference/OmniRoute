@@ -1,4 +1,4 @@
-import { isKimiCoding, kimiConfiguredAccountCap } from "../../services/kimiConcurrency.ts";
+import { configuredQueuedAccountCap, hasAccountQueue } from "../../services/accountQueuePolicy.ts";
 import { FORMATS } from "../../translator/formats.ts";
 import {
   buildAccountSemaphoreKey,
@@ -49,12 +49,11 @@ export function resolveAccountSemaphoreMaxConcurrency(
 ): number | null {
   const rateLimitOverride = toFiniteNumberOrNull(credentials?.rateLimitMaxConcurrent);
   const storedCap = toFiniteNumberOrNull(credentials?.maxConcurrent);
-  const accountCap = isKimiCoding(provider)
-    ? kimiConfiguredAccountCap(provider, storedCap)
-    : storedCap;
+  const queued = hasAccountQueue(provider);
+  const accountCap = queued ? configuredQueuedAccountCap(String(provider), storedCap) : storedCap;
   if (accountCap === -1) return -1;
   if (rateLimitProtectionEnabled && rateLimitOverride !== null && rateLimitOverride > 0) {
-    return isKimiCoding(provider) && accountCap !== null && accountCap > 0
+    return queued && accountCap !== null && accountCap > 0
       ? Math.min(accountCap, rateLimitOverride)
       : rateLimitOverride;
   }

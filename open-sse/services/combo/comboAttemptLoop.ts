@@ -1,5 +1,5 @@
-import { waitForKimiComboTurn } from "./kimiLocalQueue.ts";
-import { dispatchWithKimiTurn } from "./kimiQueueTurn.ts";
+import { waitForAccountQueueTurn } from "./accountQueue.ts";
+import { dispatchWithAccountQueueTurn } from "./accountQueueTurn.ts";
 /**
  * Set-try + speculative dispatch loop for handleComboChatInner.
  * Extracted from combo.ts dispatchWithCooldownRetry (#11804 finally lives here).
@@ -270,8 +270,8 @@ export async function dispatchWithCooldownRetry(opts: {
       state.skippedForCircuitOpen = false;
       state.earliestCircuitOpenRetryMs = 0;
       state.skippedConnectionCooldownUntil = undefined;
-      state.kimiCapacitySkips?.clear();
-      state.kimiProtectedCapacityStop = undefined;
+      state.accountQueueSkips?.clear();
+      state.accountQueueCapacityStop = undefined;
       if (setTry > 0) {
         deps.log.info(
           "COMBO",
@@ -403,17 +403,17 @@ export async function dispatchWithCooldownRetry(opts: {
         }
       }
 
-      if (state.kimiTurn) {
+      if (state.accountQueueTurn) {
         const selected = dispatchIndices.findIndex(
-          (index) => state.orderedTargets[index].executionKey === state.kimiTurn!.target
+          (index) => state.orderedTargets[index].executionKey === state.accountQueueTurn!.target
         );
         if (selected > 0) dispatchIndices.unshift(...dispatchIndices.splice(selected, 1));
       }
       const executeTarget = async (i: number): Promise<ExecuteTargetResult> => {
         const gate = await extra.evaluateGates({ index: i, state, deps });
         if (gate.kind === "skip") return gate.result;
-        const attempted = await dispatchWithKimiTurn(
-          state.kimiTurn,
+        const attempted = await dispatchWithAccountQueueTurn(
+          state.accountQueueTurn,
           state.orderedTargets[i].executionKey,
           () =>
             extra.executeAttempt({
@@ -630,7 +630,7 @@ export async function dispatchWithCooldownRetry(opts: {
       }
 
       const settledResponse = anySuccess ? await globalPromise : null;
-      if (state.kimiCapacitySkips?.size && !state.kimiQueueTarget && !state.globalAttempts) {
+      if (state.accountQueueSkips?.size && !state.accountQueueTarget && !state.globalAttempts) {
         const queue = deps.resilienceSettings.requestQueue;
         const deadline =
           extra.comboStartTime +
@@ -638,7 +638,7 @@ export async function dispatchWithCooldownRetry(opts: {
             queue.maxWaitMs || Infinity,
             extra.comboTimeoutMs || COMBO_LOOP_SAFETY_TIMEOUT_MS
           );
-        const granted = await waitForKimiComboTurn(
+        const granted = await waitForAccountQueueTurn(
           state,
           settledResponse,
           queue.maxQueueDepth,
@@ -650,18 +650,18 @@ export async function dispatchWithCooldownRetry(opts: {
           return errorResponse(499, "Client disconnected");
         }
         if (granted) {
-          state.kimiTurn = granted;
-          state.kimiQueueTarget = granted.target;
+          state.accountQueueTurn = granted;
+          state.accountQueueTarget = granted.target;
           // Repeat eligibility checks for the same undelivered request. No upstream attempt is replayed.
           setTry--;
           continue;
         }
         if (
-          (settledResponse && settledResponse === state.kimiProtectedCapacityStop) ||
-          (!settledResponse && state.kimiCapacitySkips.size > 0)
+          (settledResponse && settledResponse === state.accountQueueCapacityStop) ||
+          (!settledResponse && state.accountQueueSkips.size > 0)
         ) {
           finalizeComboTrace(deps.traceInvocationId, state.orderedTargets);
-          return errorResponse(429, "Kimi account capacity is temporarily unavailable.", {
+          return errorResponse(429, "Account capacity is temporarily unavailable.", {
             code: "concurrency_limited",
             type: "rate_limit_error",
             retryAfter: 1,
@@ -1045,7 +1045,7 @@ export async function dispatchWithCooldownRetry(opts: {
       buildNoUpstreamResponseDiagnostics(state.orderedTargets.length)
     );
   } finally {
-    state.kimiTurn?.dispose();
+    state.accountQueueTurn?.dispose();
     // #11804: always release the loop-safety timer. Covering every exit path by
     // construction here means a future `return` added to this function cannot
     // silently reintroduce the leak.
