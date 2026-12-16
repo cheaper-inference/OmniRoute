@@ -289,6 +289,16 @@ function pickGenerationParams(constraints?: SignatureConstraints | null): Record
 }
 
 /**
+ * Absent when the caller passes no scoping, so unscoped signatures stay byte-identical to
+ * pre-#22632 ones. When scoped, the manager's rule applies: the actual provider with
+ * `cacheByProvider`, "*" without it.
+ */
+function providerScopeOf(scoping?: { provider?: string | null; cacheByProvider?: boolean }) {
+  if (!scoping) return undefined;
+  return scoping.cacheByProvider ? scoping.provider || "*" : "*";
+}
+
+/**
  * Generate deterministic cache signature from request params.
  * @param {string} model
  * @param {Array} messages - Normalized messages array
@@ -330,10 +340,7 @@ export function generateSignature(
         messages: normalizeConversation(conversation),
         temperature,
         top_p: topP,
-        // Absent when the caller passes no scoping, so unscoped signatures stay
-        // byte-identical to pre-#22632 ones. When scoped, the manager's rule applies:
-        // the actual provider with `cacheByProvider`, "*" without it.
-        provider: scoping ? (scoping.cacheByProvider ? scoping.provider || "*" : "*") : undefined,
+        provider: providerScopeOf(scoping),
         tool_choice: constraints?.toolChoice ?? constraints?.tool_choice,
         // Preserve native tool fields and strict schemas; dropping them changes policy.
         tools: constraints?.tools,
