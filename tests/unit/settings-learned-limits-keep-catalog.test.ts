@@ -29,10 +29,14 @@ test("learnedRateLimits update keeps the model catalog cache version", async () 
 });
 
 test("learnedRateLimits update still refreshes the settings read cache", async () => {
-  await settings.getSettings();
+  // Read through the cache (getSettings() queries the DB directly and would hide a stale cache).
+  await settings.updateSettings({ learnedRateLimits: JSON.stringify({ openai: { limit: 7 } }) });
+  const primed = await readCache.getCachedSettings();
+  assert.equal(primed.learnedRateLimits, JSON.stringify({ openai: { limit: 7 } }));
+
   await settings.updateSettings({ learnedRateLimits: JSON.stringify({ openai: { limit: 9 } }) });
-  const read = (await settings.getSettings()) as Record<string, unknown>;
-  assert.equal(read.learnedRateLimits, JSON.stringify({ openai: { limit: 9 } }));
+  const reread = await readCache.getCachedSettings();
+  assert.equal(reread.learnedRateLimits, JSON.stringify({ openai: { limit: 9 } }));
 });
 
 test("catalog-relevant settings still bump the model catalog cache version", async () => {
