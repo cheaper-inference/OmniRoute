@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import type { ResolvedComboTarget } from "../../open-sse/services/combo/types.ts";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "claude-continuity-"));
 process.env.DATA_DIR = dir;
@@ -13,6 +14,8 @@ const core = await import("../../src/lib/db/core.ts");
 const providers = await import("../../src/lib/db/providers.ts");
 const settingsDb = await import("../../src/lib/db/settings.ts");
 const affinity = await import("../../src/lib/db/sessionAccountAffinity.ts");
+const { getSessionAccountAffinitySerialized } =
+  await import("../../src/lib/db/sessionAffinity/sqliteStore.ts");
 const pin = await import("../../src/sse/services/sessionAffinityPin.ts");
 const auth = await import("../../src/sse/services/auth.ts");
 const restrictions = await import("../../src/sse/services/connectionRestrictions.ts");
@@ -103,6 +106,46 @@ test("checking a different, account-scoped combo candidate must not replace a li
   assert.equal(affinity.getSessionAccountAffinity("unbound-probe", "claude", 1800000), null);
 });
 
+test("credential preflight ignores an expired SQLite binding without deleting or renewing it", async () => {
+  const ttl = 60_000;
+  await settingsDb.updateSettings({ sessionAffinityTtlMs: ttl });
+  const expired = await providers.createProviderConnection({
+    provider: "claude",
+    authType: "apikey",
+    apiKey: "expired-pin-account",
+    isActive: true,
+    testStatus: "active",
+  });
+  const healthy = await providers.createProviderConnection({
+    provider: "claude",
+    authType: "apikey",
+    apiKey: "healthy-pin-account",
+    isActive: true,
+    testStatus: "active",
+  });
+  const sessionKey = "header:expired-preflight#test-key";
+  affinity.upsertSessionAccountAffinity(
+    sessionKey,
+    "claude",
+    expired.id,
+    Date.now() - ttl * 2,
+    ttl
+  );
+  const before = getSessionAccountAffinitySerialized(sessionKey, "claude");
+  assert.ok(before);
+
+  const selected = await auth.getProviderCredentialsWithQuotaPreflight(
+    "claude",
+    null,
+    [healthy.id, expired.id],
+    "claude-opus-5-5",
+    { sessionKey, forcedConnectionId: healthy.id, affinityReadOnly: true }
+  );
+
+  assert.equal(selected?.connectionId, healthy.id);
+  assert.equal(getSessionAccountAffinitySerialized(sessionKey, "claude"), before);
+});
+
 test("auto ordering preserves the bound account, respects candidate scopes and falls back on cooldown", async () => {
   const { preferSessionAccountTarget } =
     await import("../../open-sse/services/combo/sessionAccountContinuity.ts");
@@ -123,7 +166,8 @@ test("auto ordering preserves the bound account, respects candidate scopes and f
     isActive: true,
     testStatus: "active",
   });
-  const makeTarget = (id: string) => ({
+  const makeTarget = (id: string): ResolvedComboTarget => ({
+    kind: "model",
     provider: "claude",
     providerId: "claude",
     modelStr: "claude/claude-opus-5-5",
@@ -131,6 +175,8 @@ test("auto ordering preserves the bound account, respects candidate scopes and f
     allowedConnectionIds: [id],
     stepId: id,
     executionKey: id,
+    weight: 1,
+    label: null,
   });
   const aTarget = makeTarget(a.id),
     bTarget = makeTarget(b.id);
@@ -140,32 +186,30 @@ test("auto ordering preserves the bound account, respects candidate scopes and f
     forcedConnectionId: a.id,
   });
   const candidates = [bTarget, aTarget];
-  const ordered = await preferSessionAccountTarget(candidates, sessionKey, config);
+  const preferPin = (targets: ResolvedComboTarget[], ttlMs = config.sessionAffinityTtlMs) =>
+    preferSessionAccountTarget(
+      targets,
+      new Set(targets.map((target) => target.executionKey)),
+      (provider) => pin.lookupSessionAffinityConnectionId(provider, sessionKey, ttlMs)
+    );
+  const ordered = await preferPin(candidates);
   assert.equal(
     ordered[0].connectionId,
     a.id,
     "a new auto score must not replace the healthy binding"
   );
   assert.deepEqual(candidates, [bTarget, aTarget], "request-local reorder");
-  assert.deepEqual(
-    await preferSessionAccountTarget([bTarget], sessionKey, config),
-    [bTarget],
-    "never reintroduce an excluded account"
-  );
-  assert.deepEqual(
-    await preferSessionAccountTarget(candidates, sessionKey, {}),
-    candidates,
-    "affinity disabled"
-  );
+  assert.deepEqual(await preferPin([bTarget]), [bTarget], "never reintroduce an excluded account");
+  assert.deepEqual(await preferPin(candidates, 0), candidates, "affinity disabled");
   const otherModel = { ...bTarget, modelStr: "claude/claude-sonnet-5-5" };
   assert.deepEqual(
-    await preferSessionAccountTarget([otherModel, aTarget], sessionKey, config),
+    await preferPin([otherModel, aTarget]),
     [otherModel, aTarget],
     "do not override model selection"
   );
   const unavailableScope = { ...aTarget, allowedConnectionIds: [b.id] };
   assert.deepEqual(
-    await preferSessionAccountTarget([bTarget, unavailableScope], sessionKey, config),
+    await preferPin([bTarget, unavailableScope]),
     [bTarget, unavailableScope],
     "never widen a target scope"
   );
@@ -198,13 +242,10 @@ test("auto ordering preserves the bound account, respects candidate scopes and f
   );
   // Recovery alone must not bounce this ongoing chat back to its original account.
   await providers.updateProviderConnection(a.id, { rateLimitedUntil: null });
-  assert.equal(
-    (await preferSessionAccountTarget([aTarget, bTarget], sessionKey, config))[0].connectionId,
-    b.id
-  );
+  assert.equal((await preferPin([aTarget, bTarget]))[0].connectionId, b.id);
 });
 
-test("the complete auto combo dispatch keeps a prior account despite a newly preferred score", async () => {
+async function dispatchAutoComboWithPin(quotaCutoff: boolean) {
   const { handleComboChat } = await import("../../open-sse/services/combo.ts");
   const a = await providers.createProviderConnection({
     provider: "claude",
@@ -224,11 +265,19 @@ test("the complete auto combo dispatch keeps a prior account despite a newly pre
     testStatus: "active",
     priority: 1,
   });
-  const sessionKey = "claude-session:pipeline";
+  const sessionKey = `claude-session:pipeline-${quotaCutoff}`;
   const config = {
     sessionAffinityTtlMs: 1800000,
+    resilienceSettings: { quotaPreflight: { enabled: quotaCutoff } },
   };
   await auth.getProviderCredentials("claude", null, [a.id], "claude-opus-5-5", { sessionKey });
+  if (quotaCutoff) {
+    const { registerQuotaFetcher } = await import("../../open-sse/services/quotaPreflight.ts");
+    registerQuotaFetcher("claude", async (id) => {
+      const used = id === a.id ? 100 : 0;
+      return { used, total: 100, percentUsed: used };
+    });
+  }
   const dispatched: string[] = [];
   const response = await handleComboChat({
     body: {
@@ -236,7 +285,7 @@ test("the complete auto combo dispatch keeps a prior account despite a newly pre
       messages: [{ role: "user", content: "pipeline continuity" }],
     },
     combo: {
-      name: "continuity-test",
+      name: `continuity-test-${quotaCutoff}`,
       strategy: "auto",
       models: [
         { model: "claude/claude-opus-5-5", connectionId: b.id },
@@ -245,7 +294,11 @@ test("the complete auto combo dispatch keeps a prior account despite a newly pre
       config: { explorationRate: 0, routerStrategy: "rules" },
     },
     settings: config,
-    relayOptions: { sessionAffinityKey: sessionKey },
+    relayOptions: {
+      occupancySessionKey: sessionKey,
+      lookupSessionAffinityConnectionId: (provider) =>
+        pin.lookupSessionAffinityConnectionId(provider, sessionKey, config.sessionAffinityTtlMs),
+    },
     apiKeyAllowedConnections: [a.id, b.id],
     isModelAvailable: () => true,
     handleSingleModel: async (_body, _model, target) => {
@@ -258,5 +311,15 @@ test("the complete auto combo dispatch keeps a prior account despite a newly pre
     log: { info() {}, warn() {}, debug() {}, error() {} },
   });
   assert.equal(response.status, 200);
-  assert.deepEqual(dispatched, [a.id]);
+  return { dispatched, pinnedId: a.id, healthyId: b.id };
+}
+
+test("the complete auto combo dispatch keeps a prior account despite a newly preferred score", async () => {
+  const { dispatched, pinnedId } = await dispatchAutoComboWithPin(false);
+  assert.deepEqual(dispatched, [pinnedId]);
+});
+
+test("auto combo keeps an account below the quota cutoff in the fallback tail despite its pin", async () => {
+  const { dispatched, healthyId } = await dispatchAutoComboWithPin(true);
+  assert.deepEqual(dispatched, [healthyId]);
 });

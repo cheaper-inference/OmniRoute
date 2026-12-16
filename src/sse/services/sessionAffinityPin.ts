@@ -37,6 +37,7 @@ import {
   resolveSessionAffinityConnection,
 } from "@/lib/db/sessionAffinity/accountIdentity";
 import { touchConnectionLastUsed } from "@/lib/db/providers";
+import { getCachedProviderConnectionById } from "@/lib/db/readCache";
 import { isModelExcludedByConnection } from "@/domain/connectionModelRules";
 import { isAccountQuotaExhausted } from "@/domain/quotaCache";
 import {
@@ -366,25 +367,22 @@ function logSharedSessionAffinitySelection(
     );
 }
 
-/**
- * Read-only variant of the selection below, for combo availability probes: picks
- * the bound connection when it is in the pool, else the LRU one, without
- * creating, touching or replacing any binding and without updating LRU state.
- * A probe sees one candidate at a time, so a scoped miss is not evidence that
- * the previously bound account is unavailable globally.
- */
-export async function peekSessionAffinityConnection<T extends SessionAffinityConnection>(
+/** Read an active binding for Auto-Combo ordering. Dispatch still checks eligibility. */
+export async function lookupSessionAffinityConnectionId(
   provider: string,
   sessionKey: string | null | undefined,
-  connections: T[],
-  ttlMs = 0
-): Promise<T | null> {
-  if (!sessionKey || connections.length === 0 || ttlMs <= 0) return null;
-  const existing = await getSessionAffinityStore().get(sessionKey, provider, ttlMs);
+  ttlMs: number
+): Promise<string | null> {
+  if (!sessionKey || ttlMs <= 0) return null;
+  const record = liveAffinitySnapshot(
+    await getSessionAffinityStore().get(sessionKey, provider, ttlMs, undefined, { readOnly: true })
+  );
+  if (!record) return null;
+  const connection = await getCachedProviderConnectionById(record.connectionId);
+  if (!connection?.isActive) return null;
   return (
-    resolveSessionAffinityConnection(existing, connections, provider) ??
-    [...connections].sort(compareLruConnections)[0] ??
-    null
+    resolveSessionAffinityConnection(record, [{ ...connection, id: record.connectionId }], provider)
+      ?.id ?? null
   );
 }
 

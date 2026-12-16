@@ -13,15 +13,18 @@ import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.t
  */
 const harness = await createChatPipelineHarness("combo-affinity-dispatch-commit");
 const {
+  apiKeysDb,
   buildOpenAIResponse,
   buildRequest,
   combosDb,
   handleChat,
   resetStorage,
+  seedApiKey,
   seedConnection,
   settingsDb,
 } = harness;
 const affinity = await import("../../src/lib/db/sessionAccountAffinity.ts");
+const leaseDb = await import("../../src/lib/db/exclusiveConnectionLeases.ts");
 
 const TTL_MS = 1_800_000;
 
@@ -37,7 +40,7 @@ test.after(async () => {
   await harness.cleanup();
 });
 
-async function sendComboRequest(comboName: string, sessionId: string) {
+async function sendComboRequest(comboName: string, sessionId: string, authKey?: string) {
   return handleChat(
     buildRequest({
       body: {
@@ -45,6 +48,7 @@ async function sendComboRequest(comboName: string, sessionId: string) {
         stream: false,
         messages: [{ role: "user", content: "hello" }],
       },
+      authKey,
       headers: { "x-session-id": sessionId },
     })
   );
@@ -79,6 +83,100 @@ test("an API-key combo target dispatched after the read-only preflight binds the
     binding?.connectionId,
     connection.id,
     "the account that served the request must hold the session binding"
+  );
+});
+
+test("two API keys using the same auto combo session keep independent account pins", async () => {
+  await settingsDb.updateSettings({ sessionAffinityTtlMs: TTL_MS, requestRetry: 0 });
+  const a = await seedConnection("openai", { name: "scoped-a", apiKey: "sk-scoped-a" });
+  const b = await seedConnection("openai", { name: "scoped-b", apiKey: "sk-scoped-b" });
+  const first = await seedApiKey({ name: "first combo key" });
+  const second = await seedApiKey({ name: "second combo key" });
+  const sessionId = "shared-combo-session";
+  const unscoped = `header:${sessionId}`;
+  const firstScope = `${unscoped}#${first.id}`;
+  const secondScope = `${unscoped}#${second.id}`;
+  const seedTime = Date.now() - 60_000;
+  affinity.upsertSessionAccountAffinity(firstScope, "openai", a.id, seedTime, TTL_MS);
+  affinity.upsertSessionAccountAffinity(secondScope, "openai", b.id, seedTime, TTL_MS);
+  affinity.upsertSessionAccountAffinity(unscoped, "openai", a.id, seedTime, TTL_MS);
+  const unscopedBefore = affinity.getSessionAccountAffinity(unscoped, "openai", TTL_MS);
+  const comboName = "scoped-affinity-auto";
+  const model = "openai/gpt-4.1-mini";
+  await combosDb.createCombo({
+    name: comboName,
+    strategy: "auto",
+    config: { explorationRate: 0, routerStrategy: "rules", maxRetries: 0, retryDelayMs: 0 },
+    models: [
+      { model, connectionId: a.id },
+      { model, connectionId: b.id },
+    ],
+  });
+
+  const dispatched: (string | null)[] = [];
+  globalThis.fetch = async (_input, init) => {
+    dispatched.push(new Headers(init?.headers).get("authorization"));
+    return buildOpenAIResponse("ok", "gpt-4.1-mini");
+  };
+
+  for (const key of [first, second, first]) {
+    const response = await sendComboRequest(comboName, sessionId, key.key);
+    assert.equal(response.status, 200);
+    await response.text();
+  }
+
+  assert.deepEqual(dispatched, ["Bearer sk-scoped-a", "Bearer sk-scoped-b", "Bearer sk-scoped-a"]);
+  for (const [scope, id] of [
+    [firstScope, a.id],
+    [secondScope, b.id],
+  ]) {
+    const binding = affinity.getSessionAccountAffinity(scope, "openai", TTL_MS);
+    assert.ok(binding);
+    assert.equal(binding.connectionId, id);
+    assert.ok(Date.parse(binding.lastUsedAt) > seedTime);
+  }
+  assert.deepEqual(affinity.getSessionAccountAffinity(unscoped, "openai", TTL_MS), unscopedBefore);
+});
+
+test("managed combo dispatch binds the account selected by the active lease", async () => {
+  await settingsDb.updateSettings({ sessionAffinityTtlMs: TTL_MS, requestRetry: 0 });
+  const connection = await seedConnection("openai");
+  const key = await apiKeysDb.createApiKey("lease combo key", "test", ["lease:exclusive"], {
+    allowedConnections: [connection.id],
+  });
+  const leaseOwnerId = `vlo_${"A".repeat(43)}`;
+  const acquired = leaseDb.acquireExclusiveConnectionLease({
+    leaseOwnerId,
+    apiKeyId: key.id,
+    provider: "openai",
+    connectionId: connection.id,
+  });
+  assert.equal(acquired.kind, "ACQUIRED");
+  const lease = leaseDb.getActiveExclusiveConnectionLease(leaseOwnerId);
+  assert.ok(lease);
+  const model = "openai/gpt-4.1-mini";
+  const comboName = "managed-affinity-combo";
+  await combosDb.createCombo({ name: comboName, strategy: "priority", models: [model] });
+  globalThis.fetch = async () => buildOpenAIResponse("ok", "gpt-4.1-mini");
+
+  const response = await handleChat(
+    buildRequest({
+      authKey: key.key,
+      headers: {
+        "x-session-id": "managed-combo-session",
+        "x-omniroute-lease-owner": leaseOwnerId,
+        "x-omniroute-lease-generation": String(lease.generation),
+      },
+      body: { model: comboName, stream: false, messages: [{ role: "user", content: "hello" }] },
+    })
+  );
+
+  assert.equal(response.status, 200);
+  await response.text();
+  assert.equal(
+    affinity.getSessionAccountAffinity(`header:managed-combo-session#${key.id}`, "openai", TTL_MS)
+      ?.connectionId,
+    connection.id
   );
 });
 

@@ -223,6 +223,7 @@ import { getCircuitBreaker, isLocalStreamLifecycleError } from "../../shared/uti
 import { maybeMarkChatAccountExhaustedFrom429 } from "../services/chatQuotaExhaustion";
 import { markQuotaHealthy } from "../../domain/quotaCache";
 import {
+  lookupSessionAffinityConnectionId,
   resolveSessionAffinityTtlMs,
   type AffinityPinSettings,
 } from "../services/sessionAffinityPin.ts";
@@ -1217,6 +1218,12 @@ async function handleAdmittedChat(
         modelString,
         isAutomatedProbe
       );
+    const affinityTtlMs = resolveSessionAffinityTtlMs(
+      "",
+      {},
+      (settings || {}) as AffinityPinSettings
+    );
+    const affinityBindingPending = Boolean(sessionAffinityKey && affinityTtlMs > 0);
     const checkModelAvailable = async (
       modelString: string,
       target?: {
@@ -1307,10 +1314,6 @@ async function handleAdmittedChat(
       // The preflight also selects with affinityReadOnly, so with session affinity
       // on it never created or refreshed the binding: dispatch must re-select so
       // the account that actually serves the request is the one bound.
-      const affinitySettings = (settings || {}) as AffinityPinSettings;
-      const affinityBindingPending =
-        Boolean(sessionAffinityKey) &&
-        resolveSessionAffinityTtlMs(provider ?? "", {}, affinitySettings) > 0;
       if ("authType" in creds && creds.authType !== "oauth" && !affinityBindingPending) {
         comboPreselectedCredentials.set(getComboCredentialCacheKey(modelString, target), creds);
       }
@@ -1326,8 +1329,13 @@ async function handleAdmittedChat(
     const perRequestAutoControls = resolveRequestAutoControls(request.headers);
     const relayOptions = {
       sessionId,
-      sessionAffinityKey,
       occupancySessionKey: sessionAffinityKey,
+      ...(affinityBindingPending
+        ? {
+            lookupSessionAffinityConnectionId: (provider: string) =>
+              lookupSessionAffinityConnectionId(provider, sessionAffinityKey, affinityTtlMs),
+          }
+        : {}),
       apiKeyId: apiKeyInfo?.id ?? null,
       ...(combo.strategy === "context-relay" ? { config: relayConfig } : {}),
       ...(bypassProviderQuotaPolicy ? { bypassProviderQuotaPolicy: true } : {}),

@@ -8,6 +8,7 @@ import { buildConnectionConcurrencyFields } from "./connectionConcurrencyFields"
 
 type AdmissionOptions = {
   sessionKey?: string | null;
+  affinityReadOnly?: boolean;
   forcedConnectionId?: string | null;
   lease?: unknown;
 };
@@ -36,7 +37,9 @@ export async function filterFreshSessionAdmission<T extends ProviderConnectionVi
   }
   const observed =
     options.sessionKey && ttlMs > 0
-      ? await getSessionAffinityStore().get(options.sessionKey, provider, ttlMs)
+      ? await getSessionAffinityStore().get(options.sessionKey, provider, ttlMs, undefined, {
+          readOnly: options.affinityReadOnly,
+        })
       : null;
   // Resolve only a previously stored, live identity in the fully policy-filtered pool.
   // selectSessionAffinityConnection may CREATE a pin later; that is never proof of reuse.

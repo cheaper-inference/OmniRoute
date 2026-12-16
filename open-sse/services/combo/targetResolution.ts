@@ -488,6 +488,7 @@ async function orderByStrategy(
   | {
       orderedTargets: ResolvedComboTarget[];
       autoUsedExplicitRouter: boolean;
+      primaryTierKeys?: ReadonlySet<string>;
       quotaShareRelease: (() => void) | null;
       stickyOverride?: ApplyStickinessResult;
     }
@@ -514,8 +515,7 @@ async function orderByStrategy(
     });
     if ("earlyResponse" in autoResult) return { earlyResponse: autoResult.earlyResponse };
     return {
-      orderedTargets: autoResult.orderedTargets,
-      autoUsedExplicitRouter: autoResult.autoUsedExplicitRouter,
+      ...autoResult,
       quotaShareRelease: null,
     };
   }
@@ -1047,8 +1047,8 @@ export async function resolveComboTargetPipeline(
     );
     orderedTargets = await preferSessionAccountTarget(
       orderedTargets,
-      deps.relayOptions?.sessionAffinityKey,
-      settings
+      ordering.primaryTierKeys,
+      deps.relayOptions?.lookupSessionAffinityConnectionId
     );
   }
 

@@ -1278,11 +1278,16 @@ export async function getProviderCredentials(
       isCodexChildUnavailable(connection, model) &&
       !(options.requirePaidCodexPlan && isCodexTextQuotaPreflightCooldown(connection, model));
 
-    // Only Redis needs a snapshot for synchronous consumers; SQLite reads in place.
+    // Normal SQLite selection reads in place. Probes pass an explicit snapshot
+    // (even on a miss) so neither forced-pin lookup nor lease planning cleans it up.
     const affinityStore = getSessionAffinityStore();
     const affinityRecord =
-      affinityStore.driver === "redis" && options.sessionKey && sessionAffinityTtlMs > 0
-        ? await affinityStore.get(options.sessionKey, provider, sessionAffinityTtlMs)
+      (options.affinityReadOnly || affinityStore.driver === "redis") &&
+      options.sessionKey &&
+      sessionAffinityTtlMs > 0
+        ? await affinityStore.get(options.sessionKey, provider, sessionAffinityTtlMs, undefined, {
+            readOnly: options.affinityReadOnly,
+          })
         : undefined;
     if (!options.lease) {
       forcedConnectionId =
@@ -2397,6 +2402,22 @@ export async function getProviderCredentials(
 
     let exclusiveLease: ExclusiveConnectionLease | undefined;
     if (options.lease) {
+      if (
+        options.lease.mode === "request" &&
+        options.reserveOAuthSession &&
+        !options.affinityReadOnly
+      ) {
+        // The active lease chooses the account. Plan the binding for that final
+        // account and persist it only after the lease fence accepts the dispatch.
+        commitSelectionSideEffects =
+          planSessionAffinityConnection(
+            provider,
+            options.sessionKey,
+            [connection],
+            sessionAffinityTtlMs,
+            affinityRecord
+          )?.commit ?? commitSelectionSideEffects;
+      }
       const candidateIds = allOrderedConnections.map((candidate) => candidate.id);
       const selectNextLeaseCandidate = (excludedConnectionId: string) =>
         getProviderCredentials(provider, null, allowedConnections, requestedModel, {

@@ -135,7 +135,8 @@ export class RedisSessionAffinityStore implements SessionAffinityStore {
     sessionKey: string,
     provider: string,
     ttlMs = 0,
-    now = Date.now()
+    now = Date.now(),
+    { readOnly = false } = {}
   ): Promise<SessionAccountAffinityRecord | null> {
     if (!enabled(sessionKey, provider, ttlMs)) return Promise.resolve(null);
     return this.run(
@@ -144,11 +145,11 @@ export class RedisSessionAffinityStore implements SessionAffinityStore {
           await client.eval(READ_WITH_TTL, 1, keyFor(sessionKey, provider))
         );
         const record = liveRedisRecord(result, now);
-        if (!signal.aborted) this.fallback.delete(sessionKey, provider);
+        if (!readOnly && !signal.aborted) this.fallback.delete(sessionKey, provider);
         if (record) this.observations.set(record, result.raw!);
         return record;
       },
-      () => this.fallback.get(sessionKey, provider, ttlMs, now)
+      () => this.fallback.get(sessionKey, provider, ttlMs, now, { readOnly })
     );
   }
 

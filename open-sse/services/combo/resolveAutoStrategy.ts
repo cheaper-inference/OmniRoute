@@ -105,7 +105,11 @@ export interface ResolveAutoStrategyDeps {
 
 export type ResolveAutoStrategyResult =
   | { earlyResponse: Response }
-  | { orderedTargets: ResolvedComboTarget[]; autoUsedExplicitRouter: boolean };
+  | {
+      orderedTargets: ResolvedComboTarget[];
+      autoUsedExplicitRouter: boolean;
+      primaryTierKeys?: ReadonlySet<string>;
+    };
 
 export interface EvaluateAutoCandidatesOptions {
   targets: ResolvedComboTarget[];
@@ -228,6 +232,7 @@ export async function resolveAutoStrategyOrder(
   } = deps;
   let orderedTargets = deps.orderedTargets;
   let autoUsedExplicitRouter = false;
+  let primaryTierKeys: ReadonlySet<string> | undefined;
 
   const requestHasTools = Array.isArray(body?.tools) && body.tools.length > 0;
   let eligibleTargets = [...orderedTargets];
@@ -638,6 +643,11 @@ export async function resolveAutoStrategyOrder(
     const preserveRungOrder =
       (combo as { autoConfig?: { preserveRungOrder?: unknown } })?.autoConfig?.preserveRungOrder ===
       true;
+    // The selector's pool already excludes the quota tail and lower preference
+    // tiers. Subscription ladder variants keep the incoming rung order.
+    if (!preserveRungOrder) {
+      primaryTierKeys = new Set(selectionCandidates.map((candidate) => candidate.executionKey));
+    }
     const headTargets = preserveRungOrder
       ? restoreIncomingOrder(rankedTargets, eligibleTargets)
       : [selectedTarget, ...rankedTargets];
@@ -677,5 +687,5 @@ export async function resolveAutoStrategyOrder(
     log.warn("COMBO", "Auto strategy has no candidates, keeping default ordering");
   }
 
-  return { orderedTargets, autoUsedExplicitRouter };
+  return { orderedTargets, autoUsedExplicitRouter, primaryTierKeys };
 }

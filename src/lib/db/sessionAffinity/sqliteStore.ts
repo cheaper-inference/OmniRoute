@@ -86,7 +86,8 @@ export function getSessionAccountAffinity(
   sessionKey: string,
   provider: string,
   ttlMs = 0,
-  now: number = Date.now()
+  now: number = Date.now(),
+  { readOnly = false } = {}
 ): SessionAccountAffinityRecord | null {
   if (!sessionKey || !provider || normalizePositiveTtl(ttlMs) <= 0) return null;
 
@@ -98,7 +99,7 @@ export function getSessionAccountAffinity(
   if (!record) return null;
 
   if (Date.parse(record.expiresAt) <= now) {
-    deleteAffinityKey(key);
+    if (!readOnly) deleteAffinityKey(key);
     return null;
   }
 
