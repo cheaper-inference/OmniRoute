@@ -378,6 +378,7 @@ interface OpenAIMessage {
 }
 
 interface OpenAINonStreamChoice {
+  index?: number;
   message?: OpenAIMessage;
   finish_reason?: string | null;
 }
@@ -398,6 +399,31 @@ interface GeminiNonStreamResponse {
   }>;
   modelVersion: string;
   usageMetadata?: GeminiUsageMetadata;
+}
+
+function openAIMessageToGeminiParts(message: OpenAIMessage): GeminiPart[] {
+  const parts: GeminiPart[] = [];
+  const reasoningText = getReadableReasoningValue(message);
+  if (reasoningText) {
+    parts.push({ text: reasoningText, thought: true });
+  }
+  // Text content — only emit a text part when there is actual text, so a
+  // pure tool-call response isn't padded with an empty-string part.
+  const toolCalls = Array.isArray(message.tool_calls) ? message.tool_calls : [];
+  if (message.content || toolCalls.length === 0) {
+    parts.push({ text: String(message.content ?? "") });
+  }
+  // Tool calls → functionCall parts (arguments JSON string → object).
+  for (const tc of toolCalls) {
+    let args: Record<string, unknown> = {};
+    try {
+      args = JSON.parse(tc.function?.arguments || "{}") as Record<string, unknown>;
+    } catch {
+      args = {};
+    }
+    parts.push({ functionCall: { name: tc.function?.name || "", args } });
+  }
+  return parts;
 }
 
 /**
@@ -441,47 +467,25 @@ export async function convertOpenAIResponseToGemini(
     });
   }
 
-  const choice = body.choices?.[0];
-  if (!choice || !choice.message) {
+  const choices = Array.isArray(body.choices) ? body.choices : [];
+  const candidates = choices.flatMap((choice, position) => {
+    if (!choice?.message) return [];
+    return [
+      {
+        content: { role: "model" as const, parts: openAIMessageToGeminiParts(choice.message) },
+        finishReason: OPENAI_TO_GEMINI_FINISH_REASON[choice.finish_reason ?? "stop"] ?? "STOP",
+        index: choice.index ?? position,
+      },
+    ];
+  });
+  if (!candidates.length) {
     return Response.json(body, {
       headers: { "Content-Type": "application/json" },
     });
   }
 
-  const { message, finish_reason } = choice;
-
-  const parts: GeminiPart[] = [];
-  const reasoningText = getReadableReasoningValue(message);
-  if (reasoningText) {
-    parts.push({ text: reasoningText, thought: true });
-  }
-  // Text content — only emit a text part when there is actual text, so a
-  // pure tool-call response isn't padded with an empty-string part.
-  const toolCalls = Array.isArray(message.tool_calls) ? message.tool_calls : [];
-  if (message.content || toolCalls.length === 0) {
-    parts.push({ text: String(message.content ?? "") });
-  }
-  // Tool calls → functionCall parts (arguments JSON string → object).
-  for (const tc of toolCalls) {
-    let args: Record<string, unknown> = {};
-    try {
-      args = JSON.parse(tc.function?.arguments || "{}") as Record<string, unknown>;
-    } catch {
-      args = {};
-    }
-    parts.push({ functionCall: { name: tc.function?.name || "", args } });
-  }
-
-  const finishReason = OPENAI_TO_GEMINI_FINISH_REASON[finish_reason ?? "stop"] ?? "STOP";
-
   const geminiResponse: GeminiNonStreamResponse = {
-    candidates: [
-      {
-        content: { role: "model", parts },
-        finishReason,
-        index: 0,
-      },
-    ],
+    candidates,
     modelVersion: body.model || model,
   };
 

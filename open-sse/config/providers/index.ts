@@ -14,6 +14,12 @@ import { cherryinProvider } from "./registry/cherryin/index.ts";
 import { neosantaraProvider } from "./registry/neosantara/index.ts";
 import { amazonNovaProvider } from "./registry/amazon-nova/index.ts";
 import { shengsuanyunProvider } from "./registry/shengsuanyun/index.ts";
+import { nabhCloudProvider } from "./registry/nabh-cloud/index.ts";
+import { libertaiProvider } from "./registry/libertai/index.ts";
+import { apertisProvider } from "./registry/apertis/index.ts";
+import { modelverseProvider } from "./registry/modelverse/index.ts";
+import { kymaapiProvider } from "./registry/kymaapi/index.ts";
+import { atriaAsiProvider } from "./registry/atria-asi/index.ts";
 import { synapProvider } from "./registry/synap/index.ts";
 import { beeHeossiProvider } from "./registry/bee-heossi/index.ts";
 import { miapiProvider } from "./registry/miapi/index.ts";
@@ -30,8 +36,47 @@ import { standardcomputeProvider } from "./registry/standardcompute/index.ts";
 import { hpcAiProvider } from "./registry/hpc-ai/index.ts";
 import { theGridProvider } from "./registry/the-grid/index.ts";
 import { reflectionAiProvider } from "./registry/reflection-ai/index.ts";
+import { cometapiProvider } from "./registry/cometapi/index.ts";
+import { edenaiRunProvider } from "./registry/edenai-run/index.ts";
+import { crusoecloudProvider } from "./registry/crusoecloud/index.ts";
+import { gmiServingProvider } from "./registry/gmi-serving/index.ts";
+import { aiandProvider } from "./registry/aiand/index.ts";
+import { coralbricksProvider } from "./registry/coralbricks/index.ts";
+import { cortecsProvider } from "./registry/cortecs/index.ts";
+import { tensormeshProvider } from "./registry/tensormesh/index.ts";
+import { runanywhereProvider } from "./registry/runanywhere/index.ts";
+import { bilibiliIndexTranslateProvider } from "./registry/bilibili-index-translate/index.ts";
+import { hanzoProvider } from "./registry/hanzo/index.ts";
+import { unisoundProvider } from "./registry/unisound/index.ts";
+import { infiniAiProvider } from "./registry/infini-ai/index.ts";
+import { router9Provider } from "./registry/router9/index.ts";
 import { inferbaseProvider } from "./registry/inferbase/index.ts";
 import { jamaibaseProvider } from "./registry/jamaibase/index.ts";
+import { compactifProvider } from "./registry/compactif/index.ts";
+import { heliconeProvider } from "./registry/helicone/index.ts";
+import { theRouterProvider } from "./registry/therouter/index.ts";
+import { hostingerProvider } from "./registry/hostinger/index.ts";
+import { inferenceApisProvider } from "./registry/inferenceapis/index.ts";
+import { parasailProvider } from "./registry/parasail/index.ts";
+import { prismInferenceProvider } from "./registry/prisminference/index.ts";
+import { openInferProvider } from "./registry/openinfer/index.ts";
+import { scxProvider } from "./registry/scx/index.ts";
+import { getNadirProvider } from "./registry/getnadir/index.ts";
+import { visparkInProvider } from "./registry/vispark-in/index.ts";
+import { zeroGpuProvider } from "./registry/zerogpu/index.ts";
+import { darkbloomProvider } from "./registry/darkbloom/index.ts";
+import { clfAiGatewayProvider } from "./registry/clfaigateway/index.ts";
+import { pipeLlmProvider } from "./registry/pipellm/index.ts";
+import { matrixOriginProvider } from "./registry/matrixorigin/index.ts";
+import { jieKouProvider } from "./registry/jiekou/index.ts";
+import { tokenFactoryProvider } from "./registry/tokenfactory/index.ts";
+import { tokenPlusProvider } from "./registry/tokenplus/index.ts";
+import { tokenFluxProvider } from "./registry/tokenflux/index.ts";
+import { merkiumProvider } from "./registry/merkium/index.ts";
+import { gonkaBrokerProvider } from "./registry/gonka-broker/index.ts";
+import { moarkProvider } from "./registry/moark/index.ts";
+import { munitoProvider } from "./registry/munito/index.ts";
+import { experientialLabsProvider } from "./registry/experiential-labs/index.ts";
 import { crazyrouterProvider } from "./registry/crazyrouter/index.ts";
 import { dreampromptingProvider } from "./registry/dreamprompting/index.ts";
 import { rewindProvider } from "./registry/rewind/index.ts";
@@ -47,6 +92,16 @@ import { fennoProvider } from "./registry/fenno/index.ts";
 import { packycodeProvider } from "./registry/packycode/index.ts";
 import { closeaiProxyProvider } from "./registry/closeai-proxy/index.ts";
 import { dmxapiProvider } from "./registry/dmxapi/index.ts";
+import { api88Provider } from "./registry/88api/index.ts";
+import { aicodewithProvider } from "./registry/aicodewith/index.ts";
+import { aigocodeProvider } from "./registry/aigocode/index.ts";
+import { aigc2dProvider } from "./registry/aigc2d/index.ts";
+import { aicomingTopProvider } from "./registry/aicoming-top/index.ts";
+import { alltokensProvider } from "./registry/alltokens/index.ts";
+import { teamorouterProvider } from "./registry/teamorouter/index.ts";
+import { uncensoredChatProvider } from "./registry/uncensored-chat/index.ts";
+import { lightningAiProvider } from "./registry/lightning-ai/index.ts";
+import { apitoProvider } from "./registry/apito/index.ts";
 import { mlxGemmaProvider } from "./registry/mlx/index.ts";
 import { mlxQwenProvider } from "./registry/mlx/index.ts";
 import { ollama_cloudProvider } from "./registry/ollama-cloud/index.ts";
@@ -317,6 +372,9 @@ import { ainetcafeProvider } from "./registry/ainetcafe/index.ts";
 import { onomeoProvider } from "./registry/onomeo/index.ts";
 import { eurouterProvider } from "./registry/eurouter/index.ts";
 import { unificallyProvider } from "./registry/unifically/index.ts";
+import { piapiProvider } from "./registry/piapi/index.ts";
+import { getgoapiProvider } from "./registry/getgoapi/index.ts";
+import { laozhangProvider } from "./registry/laozhang/index.ts";
 import { yApiProvider } from "./registry/y-api/index.ts";
 import { mnnAiProvider } from "./registry/mnn-ai/index.ts";
 import { meganovaAiProvider } from "./registry/meganova-ai/index.ts";
@@ -355,8 +413,10 @@ import { empiriolabsProvider } from "./registry/empiriolabs/index.ts";
 import { ttokenProvider } from "./registry/ttoken/index.ts";
 import { cloudgpuProvider } from "./registry/cloudgpu/index.ts";
 import { subqProvider } from "./registry/subq/index.ts";
+import { naceProvider } from "./registry/nace/index.ts";
 import { llmtrProvider } from "./registry/llmtr/index.ts";
 import { martllmProvider } from "./registry/martllm/index.ts";
+import { scaledownProvider } from "./registry/scaledown/index.ts";
 
 export const REGISTRY: Record<string, RegistryEntry> = {
   aimlapi: aimlapiProvider,
@@ -601,6 +661,12 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   neosantara: neosantaraProvider,
   "amazon-nova": amazonNovaProvider,
   shengsuanyun: shengsuanyunProvider,
+  "nabh-cloud": nabhCloudProvider,
+  libertai: libertaiProvider,
+  apertis: apertisProvider,
+  modelverse: modelverseProvider,
+  kymaapi: kymaapiProvider,
+  "atria-asi": atriaAsiProvider,
   synap: synapProvider,
   "bee-heossi": beeHeossiProvider,
   miapi: miapiProvider,
@@ -617,8 +683,47 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   "hpc-ai": hpcAiProvider,
   "the-grid": theGridProvider,
   "reflection-ai": reflectionAiProvider,
+  cometapi: cometapiProvider,
+  "edenai-run": edenaiRunProvider,
+  crusoecloud: crusoecloudProvider,
+  "gmi-serving": gmiServingProvider,
+  aiand: aiandProvider,
+  coralbricks: coralbricksProvider,
+  cortecs: cortecsProvider,
+  tensormesh: tensormeshProvider,
+  runanywhere: runanywhereProvider,
+  "bilibili-index-translate": bilibiliIndexTranslateProvider,
+  hanzo: hanzoProvider,
+  unisound: unisoundProvider,
+  "infini-ai": infiniAiProvider,
+  router9: router9Provider,
   inferbase: inferbaseProvider,
   jamaibase: jamaibaseProvider,
+  compactif: compactifProvider,
+  helicone: heliconeProvider,
+  therouter: theRouterProvider,
+  hostinger: hostingerProvider,
+  inferenceapis: inferenceApisProvider,
+  parasail: parasailProvider,
+  prisminference: prismInferenceProvider,
+  openinfer: openInferProvider,
+  scx: scxProvider,
+  getnadir: getNadirProvider,
+  "vispark-in": visparkInProvider,
+  zerogpu: zeroGpuProvider,
+  darkbloom: darkbloomProvider,
+  clfaigateway: clfAiGatewayProvider,
+  pipellm: pipeLlmProvider,
+  matrixorigin: matrixOriginProvider,
+  jiekou: jieKouProvider,
+  tokenfactory: tokenFactoryProvider,
+  tokenplus: tokenPlusProvider,
+  tokenflux: tokenFluxProvider,
+  merkium: merkiumProvider,
+  "gonka-broker": gonkaBrokerProvider,
+  moark: moarkProvider,
+  munito: munitoProvider,
+  "experiential-labs": experientialLabsProvider,
   crazyrouter: crazyrouterProvider,
   dreamprompting: dreampromptingProvider,
   rewind: rewindProvider,
@@ -634,6 +739,16 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   packycode: packycodeProvider,
   "closeai-proxy": closeaiProxyProvider,
   dmxapi: dmxapiProvider,
+  "88api": api88Provider,
+  aicodewith: aicodewithProvider,
+  aigocode: aigocodeProvider,
+  aigc2d: aigc2dProvider,
+  "aicoming-top": aicomingTopProvider,
+  alltokens: alltokensProvider,
+  teamorouter: teamorouterProvider,
+  "uncensored-chat": uncensoredChatProvider,
+  "lightning-ai": lightningAiProvider,
+  apito: apitoProvider,
   wafer: waferProvider,
   openadapter: openadapterProvider,
   dit: ditProvider,
@@ -678,6 +793,9 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   onomeo: onomeoProvider,
   eurouter: eurouterProvider,
   unifically: unificallyProvider,
+  piapi: piapiProvider,
+  getgoapi: getgoapiProvider,
+  laozhang: laozhangProvider,
   "y-api": yApiProvider,
   "mnn-ai": mnnAiProvider,
   "meganova-ai": meganovaAiProvider,
@@ -715,8 +833,10 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   ttoken: ttokenProvider,
   cloudgpu: cloudgpuProvider,
   subq: subqProvider,
+  nace: naceProvider,
   llmtr: llmtrProvider,
   martllm: martllmProvider,
+  scaledown: scaledownProvider,
   // Last, so its bare upstream ids (anthropic/…, z-ai/…) never shadow another
   // provider's; address them as megabrain/<model>.
   megabrain: megabrainProvider,

@@ -185,7 +185,7 @@ export const APIKEY_PROVIDERS_ENTERPRISE = {
     website: "https://www.ovhcloud.com",
     hasFree: true,
     freeNote:
-      "AI Endpoints answer anonymous requests on eligible models at 2 requests per minute per IP and per model; an API access key raises it to 400 per minute per project (OVHcloud docs, checked 2026-12-07).",
+      "AI Endpoints allow 1 request per model, per IP, per year without a key (measured 2026-12-10). Usage with an API access key is billed.",
   },
   heroku: {
     id: "heroku",
@@ -206,6 +206,8 @@ export const APIKEY_PROVIDERS_ENTERPRISE = {
     color: "#F97316",
     textIcon: "DB",
     website: "https://www.databricks.com",
+    freeNote:
+      "The 14-day Databricks trial includes up to $400 in credits with no credit card required. Free Edition is for non-commercial use.",
   },
   datarobot: {
     id: "datarobot",
@@ -216,6 +218,7 @@ export const APIKEY_PROVIDERS_ENTERPRISE = {
     color: "#6D28D9",
     textIcon: "DR",
     website: "https://docs.datarobot.com",
+    freeNote: "DataRobot's one-time 30-day trial includes up to 1,000 LLM API calls.",
     authHint:
       "Use your DataRobot API token. Optional Base URL can be the account root (for LLM Gateway) or a deployment URL under /api/v2/deployments/<id>.",
     apiHint:

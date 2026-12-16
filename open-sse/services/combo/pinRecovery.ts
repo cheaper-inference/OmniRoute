@@ -39,7 +39,7 @@ const STATIC_RECOVERY_HINTS: Readonly<Record<string, ComboRecoveryHint>> = {
   no_executable_targets: {
     action: "switch-combo",
     next_step:
-      "This combo has no executable targets in the current account pool. Pick a different combo or reconnect the missing providers.",
+      "This model has no executable targets in the current account pool. Pick a different model or reconnect the missing providers.",
   },
   context_requirements_exhausted: {
     action: "switch-combo",
@@ -156,7 +156,7 @@ export function buildEmptyComboTargetsPayload(
         ? ` (minContextWindow: ${minContextWindow})`
         : "";
     return {
-      message: `Combo has no executable targets after context requirements filtering${minCtxLabel}`,
+      message: `This model has no executable targets after context requirements filtering${minCtxLabel}`,
       diagnostics: {
         poolSize: preContextTargets.length,
         attempted: 0,
@@ -172,7 +172,7 @@ export function buildEmptyComboTargetsPayload(
     };
   }
   return {
-    message: "Combo has no executable targets",
+    message: "This model has no executable targets",
     diagnostics: {
       poolSize: 0,
       attempted: 0,
