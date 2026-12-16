@@ -11,7 +11,7 @@ import {
 } from "../../../scripts/merge-queue/github.mjs";
 import { sha, startFakeGitHub } from "./helpers/fake-github.mjs";
 
-const TOKEN = "ghs_CounterTestInstallationToken0123456789";
+const TOKEN = "test-installation-token-counter";
 
 async function setup(t, fakeOptions = {}) {
   const fake = await startFakeGitHub({ token: TOKEN, ...fakeOptions });

@@ -128,89 +128,50 @@ Os detalhes operacionais sobre filtros personalizados, confiança, verificação
 O projeto upstream do RTK relata uma economia de `60-90%` na compressão de saídas de comandos. O exemplo no README mostra uma
 sessão de 30 minutos do Claude Code passando de `~118,000` tokens para `~23,900`, ou uma economia de `79.7%`.
 
-## LLMLingua-2 (Poda Semântica)
+## LLMLingua-2 (poda semântica)
 
-O modo LLMLingua-2 realiza **poda semântica de tokens** em prosa usando um pequeno classificador
-de tokens ONNX, complementando os mecanismos Caveman e RTK baseados em regras:
+modo LLMLingua-2 executa** poda de token semântico** em prosa usando um pequeno classificador de token ONNX, complementando os mecanismos Caveman e RTK baseados em regras:
 
-- comprime a prosa apenas em mensagens que não sejam do sistema; blocos de código delimitados e outras estruturas
-  preservadas nunca são alterados
-- executa o backend `@atjsh/llmlingua-2` (ONNX por meio de `@huggingface/transformers`) em uma
-  thread de trabalho, para que a inferência do modelo nunca bloqueie o loop de eventos da solicitação
-- é **combinável** (`stackPriority` 35): em um pipeline combinado, é executado depois dos
-  mecanismos estruturais (CCR, session-dedup, headroom, Caveman), mas antes de `ultra`, pois
-  a poda semântica é mais eficaz em texto que já passou por compressão estrutural — por exemplo,
-  `rtk -> caveman -> llmlingua`
-- **prossegue sem falhar em qualquer erro** (dependências opcionais ausentes, criação do worker, carregamento do modelo, inferência
-  ou tempo limite) → o texto original é retornado sem alterações, nunca um erro
+- compacta a prosa apenas em mensagens que não são do sistema; blocos de código protegidos e outras construções preservadas nunca são alteradas
+- executa o back-end `@atjsh/llmlingua-2` (ONNX via `@huggingface/transformers`) em um thread de trabalho, para que a inferência do modelo nunca bloqueie o loop de eventos de solicitação
+- é** empilhável** (`stackPriority` 35): em um pipeline empilhado, ele é executado após os mecanismos estruturais (CCR, session-dedup, headroom, Caveman), mas antes de `ultra`, uma vez que a poda semântica é mais eficaz em texto já compactado estruturalmente — por exemplo `rtk -> caveman -> llmlingua`
+- **fail-opens em qualquer erro** (faltando dependências opcionais, geração de trabalhadores, carregamento de modelo, inferência ou tempo limite) → o texto original é retornado inalterado, nunca um erro
 
-Localização do mecanismo: `open-sse/services/compression/engines/llmlingua/`. A interface no painel
-é `Dashboard -> Context & Cache -> LLMLingua`.
+Localização do motor: `open-sse/services/compression/engines/llmlingua/`. A superfície do painel é `Dashboard -> Context & Cache -> LLMLingua`.
 
 ### Modelos
 
-O modelo padrão é o **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-rápido). Um modelo **BERT-base** de maior precisão (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) está disponível por meio do campo `model` da configuração do mecanismo. `@huggingface/transformers`
-baixa o modelo selecionado sob demanda do HuggingFace Hub para
-`${DATA_DIR}/models/llmlingua` na primeira chamada (`modelStore.ts`); uma substituição pela configuração
-`modelPath` aponta para uma cópia local (instalações offline / isoladas da rede).
+O modelo padrão é**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, rápido). Uma maior precisão** Base BERT** modelo (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) está disponível através do campo `model` de configuração do mecanismo. `@huggingface/transformers` baixa lentamente o modelo selecionado do HuggingFace Hub para `${DATA_DIR}/models/llmlingua` na primeira chamada (`modelStore.ts`); uma substituição de configuração `modelPath` aponta para uma cópia local (instalações off-line/air-gapped).
 
 ### Dependências opcionais e instalação sob demanda
 
-A pilha de peers do runtime removível do LLMLingua é **opcional**. Dois pacotes são declarados como
-`optionalDependencies` em `package.json` e mantidos como **externos** pelo build de produção
-(`scripts/build/prepublish.ts` não os inclui no bundle):
+A pilha de pares de tempo de execução LLMLingua prundível é** opcional** . Dois pacotes são declarados como `optionalDependencies` em `package.json` e mantidos** externo** pela compilação de produção (`scripts/build/prepublish.ts` não os agrupa):
 
-| Pacote               | Versão (fixada) | Observações                                     |
-| -------------------- | --------------- | ----------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`         | Pacote de entrada; declara os demais como peers |
-| `js-tiktoken`        | `^1.0.20`       | Tokenizador                                     |
+| Pacote               | Versão (pino) | Notas                                           |
+| -------------------- | ------------- | ----------------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`       | Pacote de entrada; declara os outros como pares |
+| `js-tiktoken`        | `^1.0.20`     | Tokenizador                                     |
 
-`@huggingface/transformers` está fixado em `^4.2.0` (compartilhado com o caminho de embeddings locais e
-também rastreado no bundle independente); `@atjsh/llmlingua-2@2.0.5` o declara como peer com
-`"^3.5.2 || ^4.0.0"`, portanto há suporte tanto para Transformers.js v3 quanto para v4. Desde a versão 2.0.4,
-`@atjsh/llmlingua-2` não exige mais `@tensorflow/tfjs`, o que removeu da pilha SLM seu maior
-componente individual (TensorFlow.js). Apenas os dois pacotes acima são peers SLM removíveis.
-Um `npm install` padrão (desenvolvimento) instala a pilha opcional automaticamente, a menos que as dependências
-opcionais sejam omitidas.
+`@huggingface/transformers` é fixado em `^4.2.0` (compartilhado com o caminho de embeddings local e também rastreado no pacote independente); `@atjsh/llmlingua-2@2.0.5` peers nele com `"^3.5.2 || ^4.0.0"`, portanto, tanto Transformers.js v3 quanto v4 são suportados. Desde a versão 2.0.4, `@atjsh/llmlingua-2` não requer mais `@tensorflow/tfjs`, o que removeu o maior contribuidor único (TensorFlow.js) da pilha SLM. Apenas os dois pacotes acima são pares SLM prudáveis. Um `npm install` (dev) padrão instala a pilha opcional automaticamente, a menos que dependências opcionais sejam omitidas.
 
-**Por que sob demanda:** o pacote publicado no npm, o bundle independente e a imagem Docker
-são distribuídos **sem** essas dependências para permanecerem enxutos. Quando elas estão ausentes, a verificação
-de dependências do worker (uma sondagem de resolução de `@atjsh/llmlingua-2` em `worker.ts`) falha, e o mecanismo
-**prossegue silenciosamente sem falhar** — selecionar o LLMLingua não produz efeito (o texto é retornado sem alterações e nenhum
-erro é registrado). Para ativá-lo em um ambiente reduzido, instale a pilha opcional:
+**Por que sob demanda:** o pacote publicado pelo npm, o pacote independente e o envio da imagem Docker** sem** essas dependências para permanecerem magras. Quando eles estão ausentes, o portão de dependência do trabalhador (um teste `@atjsh/llmlingua-2` resolve em `worker.ts`) falha e o mecanismo** falha abre silenciosamente** — selecionando LLMLingua torna-se autônomo (texto retornado inalterado, nenhum erro registrado). Para ativá-lo em um ambiente limpo, instale a pilha opcional:
 
 ```bash
-# fixe nas versões declaradas em optionalDependencies de package.json
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-A remoção de `@tensorflow/tfjs` (2.0.4+) elimina o componente anteriormente dominante de ~800 MB
-— o espaço restante é ocupado pelos runtimes do transformers.js + onnxruntime-node,
-além do modelo TinyBERT (~57 MB), baixado no primeiro uso (não por meio do npm).
+A remoção `@tensorflow/tfjs` (2.0.4 +) elimina o contribuidor ~ 800 MB anteriormente dominante — o espaço restante são os tempos de execução transformers.js + onnxruntime-node, mais o modelo TinyBERT (~ 57 MB) baixado no primeiro uso (não via npm).
 
 Por ambiente:
 
-- **Desenvolvimento / `npm install`** — instalado automaticamente, a menos que você tenha usado `--omit=optional`
-  (ou `--no-optional`). Nenhuma ação necessária.
-- **npm global (`npm i -g omniroute`) / autônomo** — execute o comando de instalação acima dentro
-  do diretório do pacote instalado ou reinstale sem omitir as dependências opcionais.
-- **Docker** — adicione o comando de instalação em uma camada de imagem derivada; a imagem publicada
-  é distribuída de forma enxuta por design.
-- **VPS (PM2)** — instale no `node_modules` do aplicativo e reinicie o processo para que o
-  worker verifique novamente o gate.
-- **Next autônomo bruto (`npm run build` → `.build/next/standalone/server.js`)** — o
-  rastreamento autônomo não inclui NEM o worker NEM as dependências opcionais, portanto o mecanismo
-  silenciosamente permite a execução em caso de falha. `scripts/build/colocate-standalone.mjs` reaplica ambos (esbuild do worker +
-  fechamento das dependências opcionais na árvore autônoma); ele é executado automaticamente por meio do
-  hook `postbuild` do npm após cada build. Idempotente e tolerante a falhas quando as dependências estão ausentes.
+- **Dev/ `npm install`** — instalado automaticamente, a menos que você passe `--omit=optional` (ou `--no-optional`). Nenhuma ação necessária.
+- **Npm global (`npm i -g omniroute`)/autônomo** — execute o comando de instalação acima dentro do diretório do pacote instalado ou reinstale sem omitir deps opcionais.
+- **Docker** — adicione o comando de instalação em uma camada de imagem derivada; a imagem publicada é elegante por design.
+- **VPS (PM2)** — instale no `node_modules` do aplicativo e reinicie o processo para que o trabalhador teste novamente o portão.
+- **Next.js autônomo (`npm run build` → `.build/next/standalone/server.js`)** . O comando verifica as dependências nativas, compila Next.js e executa `scripts/build/colocate-standalone.mjs` após a compilação ser bem-sucedida. O script de colocation agrupa o trabalhador com esbuild e copia suas dependências opcionais na árvore autônoma porque o rastreamento Next.js as omite. A colocation é idempotente e o mecanismo falha ao abrir quando suas dependências estão ausentes.
 
-**Verifique se está ativo:** com o LLMLingua selecionado, textos reais de fato são reduzidos (o mecanismo
-deixa de permitir a execução em caso de falha), e a primeira solicitação aciona o download do modelo para
-`${DATA_DIR}/models/llmlingua`. O gate verifica intencionalmente apenas `@atjsh/llmlingua-2` —
-os outros peers são exclusivos de ESM, e `require.resolve` gera um erro para eles mesmo quando estão presentes — portanto,
-o worker ainda permite a execução em caso de falha se algum peer estiver realmente ausente no momento do `import()`.
+**Verifique se está ativo:** com LLMLingua selecionado, a prosa real realmente diminui (o mecanismo interrompe a falha na abertura) e a primeira solicitação aciona o download do modelo em `${DATA_DIR}/models/llmlingua`. O portão testa intencionalmente apenas `@atjsh/llmlingua-2` — os outros pares são apenas ESM e `require.resolve` lança sobre eles mesmo quando — está presente, de modo que o trabalhador ainda falha na abertura se algum par estiver realmente faltando no momento `import()`.
 
 ## Pipelines empilhados
 

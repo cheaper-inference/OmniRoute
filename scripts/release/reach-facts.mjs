@@ -19,10 +19,14 @@ import { parseArgs } from "node:util";
 
 import { isMainModule } from "../lib/is-main-module.mjs";
 
+// Read a local file, a URL, or a configured private export. The public site is the default.
+export const DEFAULT_SOURCE_URL = "https://www.omniroute.online/data/reach.json";
 const DEFAULT_OUT = fileURLToPath(
   new URL("../../docs/reference/reach-facts.json", import.meta.url)
 );
+const DEFAULT_TIMEOUT_MS = 20_000;
 const MAX_SOURCE_BYTES = 1024 * 1024;
+const LOOPBACK_HOSTS = ["127.0.0.1", "localhost", "[::1]"];
 const HOUR_MS = 60 * 60 * 1000;
 const REQUIRED_KEYS = [
   "videos",
@@ -37,6 +41,10 @@ const REQUIRED_KEYS = [
   "npmDownloads30d",
   "dockerPulls",
   "releaseDownloads",
+  // The README shows these counts in the distribution table.
+  "discordMembers",
+  "telegramMembers",
+  "whatsappFollowers",
 ];
 const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
@@ -104,17 +112,23 @@ export function validateReach(source, { now, previous, allowDrop = [] }) {
   const newest = { ...current, time: current.time + HOUR_MS };
   const allowedDrops = new Set(allowDrop);
   const metrics = new Map();
+  const skipped = new Set();
   let collectedOn = "";
 
   for (const metric of source.metrics) {
     if (!isRecord(metric) || !isMetricKey(metric.key)) return failure("malformed-metrics");
     const { key, value, collectedAt } = metric;
-    if (metrics.has(key)) return failure(`duplicate-key:${key}`);
+    if (metrics.has(key) || skipped.has(key)) return failure(`duplicate-key:${key}`);
     if (!isCount(value)) return failure(`invalid-value:${key}`);
 
     const instant = parseUtc(collectedAt);
     if (!instant) return failure(`invalid-date:${key}`);
-    if (compareInstants(instant, oldest) < 0) return failure(`stale:${key}`);
+    if (compareInstants(instant, oldest) < 0) {
+      if (REQUIRED_KEYS.includes(key)) return failure(`stale:${key}`);
+      // The snapshot leaves out a stale optional metric, so its value cannot freeze the update.
+      skipped.add(key);
+      continue;
+    }
     if (compareInstants(instant, newest) > 0) return failure(`future-date:${key}`);
 
     if (
@@ -136,7 +150,11 @@ export function validateReach(source, { now, previous, allowDrop = [] }) {
     if (!metrics.has(key)) return failure(`missing-key:${key}`);
   }
 
-  return { ok: true, snapshot: { schema: 1, collectedOn, metrics: Object.fromEntries(metrics) } };
+  return {
+    ok: true,
+    snapshot: { schema: 1, collectedOn, metrics: Object.fromEntries(metrics) },
+    skipped: [...skipped],
+  };
 }
 
 export function renderSnapshot({ schema, collectedOn, metrics }) {
@@ -214,14 +232,81 @@ function readSourceFile(path) {
   }
 }
 
-function readSource(path, repository) {
+function isSourceUrl(input) {
+  const url = URL.parse(input);
+  if (!url || (url.protocol !== "https:" && url.protocol !== "http:")) return false;
+
+  const prefix = `${url.protocol}//`;
+  if (input.slice(0, prefix.length).toLowerCase() !== prefix || /[\s\\]/.test(input)) return false;
+  const [authority] = input.slice(prefix.length).split(/[/?#]/, 1);
+  if (!authority || authority.includes("@")) return false;
+  if (url.protocol === "https:") return true;
+
+  const hostAndPort = authority.toLowerCase();
+  return LOOPBACK_HOSTS.some((host) => hostAndPort === host || hostAndPort.startsWith(`${host}:`));
+}
+
+export function resolveSource(options, env) {
+  if (options["source-file"] !== undefined) return { kind: "file", path: options["source-file"] };
+
+  const url = options["source-url"];
+  if (url !== undefined) {
+    return isSourceUrl(url)
+      ? { kind: "url", url }
+      : { kind: "usage-error", reason: "invalid-source-url" };
+  }
+
+  const repository = env.TRACKER_EXPORT_REPOSITORY;
+  const token = env.TRACKER_EXPORT_READ_TOKEN;
+  if (!repository && !token) return { kind: "url", url: DEFAULT_SOURCE_URL };
+  if (!repository) return { kind: "unavailable", reason: "no-repository" };
+  if (!token) return { kind: "unavailable", reason: "no-read-token" };
+  const parts = repository.split("/");
+  if (parts.length !== 2 || parts.some((part) => !part || /[^A-Za-z0-9_.-]/.test(part))) {
+    return { kind: "usage-error", reason: "invalid-repository" };
+  }
+  return { kind: "gh", repository, token };
+}
+
+async function readSourceUrl(url, timeoutMs) {
+  let reader;
   try {
-    if (path !== undefined) return readSourceFile(path);
+    const response = await fetch(url, {
+      method: "GET",
+      redirect: "error",
+      credentials: "omit",
+      signal: AbortSignal.timeout(timeoutMs),
+      headers: { Accept: "application/json" },
+    });
+    reader = response.body?.getReader();
+    if (response.status !== 200 || !reader) return failure("source-unavailable");
+    if (Number(response.headers.get("content-length")) > MAX_SOURCE_BYTES) {
+      return failure("source-too-large");
+    }
+
+    const chunks = [];
+    let length = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) return { ok: true, bytes: Buffer.concat(chunks, length) };
+      length += value.byteLength;
+      if (length > MAX_SOURCE_BYTES) return failure("source-too-large");
+      chunks.push(value);
+    }
+  } catch {
+    return failure("source-unavailable");
+  } finally {
+    // Stop reading rejected responses and keep the original result if cancellation fails.
+    void reader?.cancel().catch(() => {});
+    reader?.releaseLock();
+  }
+}
+
+function readSource({ kind, path, repository, token }) {
+  try {
+    if (kind === "file") return readSourceFile(path);
 
     // The export repository is private. Its name comes from the environment, never from this file.
-    if (!repository) return failure("no-repository");
-    const token = process.env.TRACKER_EXPORT_READ_TOKEN;
-    if (!token) return failure("no-read-token");
     const env = { ...process.env, GH_HOST: "github.com", GH_TOKEN: token };
     delete env.TRACKER_EXPORT_READ_TOKEN;
     delete env.GITHUB_TOKEN;
@@ -264,8 +349,8 @@ function writeSnapshot(out, bytes) {
   }
 }
 
-function unchanged(reason) {
-  console.log(`reach-facts: unchanged (${reason})`);
+function unchanged(reason, skippedNotice = "") {
+  console.log(`reach-facts: unchanged (${reason})${skippedNotice}`);
   return 0;
 }
 
@@ -274,13 +359,15 @@ function usageError(reason) {
   return 2;
 }
 
-function main() {
+async function main() {
   let options;
   try {
     ({ values: options } = parseArgs({
       strict: true,
       options: {
         "source-file": { type: "string" },
+        "source-url": { type: "string" },
+        "timeout-ms": { type: "string" },
         out: { type: "string" },
         now: { type: "string" },
         "allow-drop": { type: "string", multiple: true, default: [] },
@@ -290,17 +377,32 @@ function main() {
   } catch {
     return usageError("invalid-arguments");
   }
-  if (options.out === "" || options["source-file"] === "") return usageError("invalid-arguments");
+  const hasConflictingSources =
+    options["source-file"] !== undefined && options["source-url"] !== undefined;
+  if (hasConflictingSources || options.out === "" || options["source-file"] === "") {
+    return usageError("invalid-arguments");
+  }
+  const timeoutArg = options["timeout-ms"];
+  const timeoutMs = timeoutArg === undefined ? DEFAULT_TIMEOUT_MS : Number(timeoutArg);
+  if (
+    (timeoutArg !== undefined && /[^0-9]/.test(timeoutArg)) ||
+    timeoutMs < 1 ||
+    timeoutMs > 60_000
+  ) {
+    return usageError("invalid-arguments");
+  }
 
   const now = options.now ?? new Date().toISOString();
   if (!parseUtc(now)) return usageError("invalid-now");
   if (!options["allow-drop"].every(isMetricKey)) return usageError("invalid-allow-drop");
-  const repository = process.env.TRACKER_EXPORT_REPOSITORY || undefined;
-  if (repository !== undefined && !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository)) {
-    return usageError("invalid-repository");
-  }
 
-  const source = readSource(options["source-file"], repository);
+  const selection = resolveSource(options, process.env);
+  if (selection.kind === "unavailable") return unchanged(selection.reason);
+  if (selection.kind === "usage-error") return usageError(selection.reason);
+  const source =
+    selection.kind === "url"
+      ? await readSourceUrl(selection.url, timeoutMs)
+      : readSource(selection);
   if (!source.ok) return unchanged(source.reason);
   let payload;
   try {
@@ -319,9 +421,10 @@ function main() {
   });
   if (!result.ok) return unchanged(result.reason);
 
-  const { snapshot } = result;
+  const { snapshot, skipped } = result;
+  const skippedNotice = skipped.length ? ` (skipped stale optional: ${skipped.join(", ")})` : "";
   const bytes = Buffer.from(renderSnapshot(snapshot));
-  if (previous.bytes?.equals(bytes)) return unchanged("same-values");
+  if (previous.bytes?.equals(bytes)) return unchanged("same-values", skippedNotice);
 
   if (!options["dry-run"]) {
     try {
@@ -335,10 +438,12 @@ function main() {
     ([key, { value }]) => previous.snapshot?.metrics[key]?.value !== value
   ).length;
   const action = options["dry-run"] ? "would update" : "updated";
-  console.log(`reach-facts: ${action} ${count} metric(s), collected on ${snapshot.collectedOn}`);
+  console.log(
+    `reach-facts: ${action} ${count} metric(s), collected on ${snapshot.collectedOn}${skippedNotice}`
+  );
   return 0;
 }
 
 if (isMainModule(import.meta.url)) {
-  process.exitCode = main();
+  process.exitCode = await main();
 }

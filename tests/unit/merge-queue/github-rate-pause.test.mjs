@@ -6,7 +6,7 @@ import test from "node:test";
 import { GitHubError, createGitHubClient } from "../../../scripts/merge-queue/github.mjs";
 import { startFakeGitHub } from "./helpers/fake-github.mjs";
 
-const TOKEN = "ghs_PauseTestInstallationToken0123456789";
+const TOKEN = "test-installation-token-pause";
 const SECONDARY = { message: "You have exceeded a secondary rate limit" };
 
 async function setup(t) {

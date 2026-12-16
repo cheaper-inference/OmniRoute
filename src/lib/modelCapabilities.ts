@@ -2,6 +2,7 @@ import {
   PROVIDER_ID_TO_ALIAS,
   PROVIDER_MODELS,
 } from "@omniroute/open-sse/config/providerModels.ts";
+import { splitGpt62ReasoningSelector } from "@omniroute/open-sse/config/gpt62Models.ts";
 import {
   hasKnownProviderModel,
   parseModel,
@@ -35,6 +36,7 @@ import {
 import { getCustomModelVisionOverride, getSyncedAvailableModelVision } from "@/lib/db/models";
 import type { ModelCapabilityResolutionSnapshot } from "@/lib/modelCapabilityResolutionSnapshot";
 import { resolveAudioCapability, resolveVideoCapability } from "@/lib/modelCapabilityModalities";
+import { resolveAdvertisedModalities } from "@/lib/claudeDocumentPdf";
 import {
   describeLimitSources,
   pickContextWindow,
@@ -65,9 +67,10 @@ export function getNativeGeminiThinkingSpec(model: string): {
   fixedTier?: GeminiThinkingLevel;
 } {
   const id = model.slice(model.lastIndexOf("/") + 1).toLowerCase();
-  const match = /^gemini-4-(argon|carbon|hydrogen|neon)(?:-(low|medium|high|xhigh))?$/.exec(
-    id === "gemini-4" ? "gemini-4-argon" : id
-  );
+  const match =
+    /^gemini-4-(argon|carbon|hydrogen|neon)(?:-(?:tiered-)?(low|medium|high|xhigh))?$/.exec(
+      id === "gemini-4" ? "gemini-4-argon" : id
+    );
   if (match) {
     const family = GEMINI_4_NATIVE_THINKING[match[1] as keyof typeof GEMINI_4_NATIVE_THINKING];
     const levels: readonly GeminiThinkingLevel[] = family.levels;
@@ -138,6 +141,9 @@ const REASONING_UNSUPPORTED_PATTERNS = [
   // Groq returns HTTP 400 if reasoning_effort is forwarded.
   "llama-3.3-70b-versatile",
   "llama-4-scout-17b-16e-instruct",
+  // Groq Compound and Compound Mini (#12134), dropped from the catalog when Groq retired them
+  // on 2026-09-21 (#21020); matches both ids.
+  "groq/compound",
 ];
 
 /** Catalog/API surface types that are not chat completions. */
@@ -248,11 +254,12 @@ function getRegistryModel(providerIdOrAlias: string | null, modelId: string | nu
   if (!Array.isArray(models)) return null;
   const normalizedModelId =
     providerAlias === "cnl" ? modelId.replace(/-(?:xhigh|high|medium|low)$/i, "") : modelId;
-  return (
-    models.find(
-      (model) => model?.id === normalizedModelId || model?.aliases?.includes(normalizedModelId)
-    ) || null
+  const exact = models.find(
+    (model) => model?.id === normalizedModelId || model?.aliases?.includes(normalizedModelId)
   );
+  if (exact) return exact;
+  const selector = splitGpt62ReasoningSelector(normalizedModelId);
+  return selector ? (models.find((model) => model.id === selector.baseModel) ?? null) : null;
 }
 
 /**
@@ -1189,20 +1196,15 @@ export function getResolvedModelCapabilities(
       : modalitiesInput.includes("file")
         ? true
         : null;
-  const supportsPdf =
-    textOnlyTransport ||
-    !ciTransportSupportsInput(resolved.provider ?? "", resolved.model ?? "", "pdf")
-      ? false
-      : inputDeclarations
-        ? inputDeclarations.includes("pdf") || inputDeclarations.includes("file")
-        : modalitiesInput.includes("pdf") || modalitiesInput.includes("application/pdf")
-          ? true
-          : supportsVision === true &&
-              ["openai", "claude", "anthropic", "gemini", "vertex"].includes(
-                resolved.provider ?? ""
-              )
-            ? true
-            : null;
+  const advertisedModalities = resolveAdvertisedModalities({
+    textOnlyTransport,
+    provider: resolved.provider,
+    model: resolved.model,
+    inputDeclarations,
+    modalitiesInput,
+    modalitiesOutput,
+    supportsVision,
+  });
 
   // #8250: when resolve promoted vision over a contradictory attachment=false,
   // expose attachment=true so catalog / Vision Bridge / clients see one verdict.
@@ -1237,7 +1239,7 @@ export function getResolvedModelCapabilities(
     supportsVision: effectiveSupportsVision,
     supportsAudio,
     supportsVideo,
-    supportsPdf,
+    supportsPdf: advertisedModalities.supportsPdf,
     supportsFiles,
     supportsMaxTokens: heuristicMaxTokens(lookupKey),
     attachment,
@@ -1258,16 +1260,8 @@ export function getResolvedModelCapabilities(
     knowledgeCutoff: synced?.knowledge_cutoff ?? null,
     releaseDate: synced?.release_date ?? null,
     lastUpdated: synced?.last_updated ?? null,
-    modalitiesInput: textOnlyTransport
-      ? ["text"]
-      : inputDeclarations
-        ? inputDeclarations.filter((kind) =>
-            ciTransportSupportsInput(resolved.provider ?? "", resolved.model ?? "", kind)
-          )
-        : modalitiesInput.filter((kind) =>
-            ciTransportSupportsInput(resolved.provider ?? "", resolved.model ?? "", kind)
-          ),
-    modalitiesOutput: textOnlyTransport ? ["text"] : modalitiesOutput,
+    modalitiesInput: advertisedModalities.input,
+    modalitiesOutput: advertisedModalities.output,
     interleavedField:
       synced?.interleaved_field ??
       (typeof registryModel?.interleavedField === "string" ? registryModel.interleavedField : null),
