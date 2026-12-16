@@ -3,58 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b374",
+    "batchId": "b375",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b374-95d808b15543",
-    "candidateSha": "95d808b15543e6f8f7bbb1d65c50ff76b724a691",
-    "baseSha": "51dbf60dc9d99e7147d6045b8a6dd969c480af21",
-    "treeSha": "8646a0023c997e5d3565c77bfbda434a6bd7f630",
+    "candidateRef": "omni-queue/release-v3.8.56/b375-14da64feb3cd",
+    "candidateSha": "14da64feb3cd8aa75b9f298c2ab7f610006f1a6b",
+    "baseSha": "95d808b15543e6f8f7bbb1d65c50ff76b724a691",
+    "treeSha": "14c3ac3e52e37aacab297b5dc61989b7ccc96fda",
     "prs": [
       {
-        "n": 20412,
-        "head": "f2d1e9c8bebd8c58ae8d224b841967f2f1335168",
-        "title": "fix(sse): stop stored specificity from outranking specific wildcard aliases",
-        "author": "maxmad64bis",
-        "labeledAt": "2026-12-16T09:25:29Z"
-      },
-      {
-        "n": 20460,
-        "head": "ce511c55be439b77eaffc9e936d70cb86761b247",
-        "title": "test(combo): guard auto pool expansion on native Responses requests",
-        "author": "maxmad64bis",
-        "labeledAt": "2026-12-16T09:26:34Z"
-      },
-      {
-        "n": 20597,
-        "head": "dc8ffe0e4296e64db034b256758470651128447c",
-        "title": "fix(embeddings): default input_type for NVIDIA NIM asymmetric embedders",
-        "author": "wray-lee",
-        "labeledAt": "2026-12-16T09:27:48Z"
-      },
-      {
-        "n": 20797,
-        "head": "c4bca0e8dacd4a2de838a93843058f08bd154332",
-        "title": "test(zai-web): shut the pool down so the headed-launch probe exits",
-        "author": "HouMinXi",
-        "labeledAt": "2026-12-16T09:28:52Z"
-      },
-      {
-        "n": 20983,
-        "head": "99f967421a027723a243b1f4d15fac7df76fd1b3",
-        "title": "fix(compression): offload adaptive Ultra stages without cloning callbacks",
-        "author": "jktan0504",
-        "labeledAt": "2026-12-16T09:30:06Z"
-      },
-      {
-        "n": 21438,
-        "head": "021cb4fdf550ddf35200756905193dbfd0c58aca",
-        "title": "fix(combo): keep Auto score order among fitting targets when an undersized target is in the pool",
-        "author": "SajjadPSavoji",
-        "labeledAt": "2026-12-16T09:31:27Z"
+        "n": 21525,
+        "head": "51e66dac5cc84ea6c76ad52d60b6671a94b426ab",
+        "title": "fix(resilience): say the queue-budget 503 is local and how to clear it",
+        "author": "gaurav0107",
+        "labeledAt": "2026-12-16T09:43:58Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T09:40:00.187Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T09:45:57.672Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "b6f49fc8ecde7ee38a3b9b9830f34462628ca2dc",
@@ -254,11 +219,59 @@
         "title": "fix(logging): keep small responses when call logs omit oversized requests",
         "author": "IbrahimKhan12",
         "labeledAt": "2026-12-16T09:16:47Z"
+      },
+      {
+        "n": 20412,
+        "head": "f2d1e9c8bebd8c58ae8d224b841967f2f1335168",
+        "title": "fix(sse): stop stored specificity from outranking specific wildcard aliases",
+        "author": "maxmad64bis",
+        "labeledAt": "2026-12-16T09:25:29Z"
+      },
+      {
+        "n": 20460,
+        "head": "ce511c55be439b77eaffc9e936d70cb86761b247",
+        "title": "test(combo): guard auto pool expansion on native Responses requests",
+        "author": "maxmad64bis",
+        "labeledAt": "2026-12-16T09:26:34Z"
+      },
+      {
+        "n": 20597,
+        "head": "dc8ffe0e4296e64db034b256758470651128447c",
+        "title": "fix(embeddings): default input_type for NVIDIA NIM asymmetric embedders",
+        "author": "wray-lee",
+        "labeledAt": "2026-12-16T09:27:48Z"
+      },
+      {
+        "n": 20797,
+        "head": "c4bca0e8dacd4a2de838a93843058f08bd154332",
+        "title": "test(zai-web): shut the pool down so the headed-launch probe exits",
+        "author": "HouMinXi",
+        "labeledAt": "2026-12-16T09:28:52Z"
+      },
+      {
+        "n": 20983,
+        "head": "99f967421a027723a243b1f4d15fac7df76fd1b3",
+        "title": "fix(compression): offload adaptive Ultra stages without cloning callbacks",
+        "author": "jktan0504",
+        "labeledAt": "2026-12-16T09:30:06Z"
+      },
+      {
+        "n": 21438,
+        "head": "021cb4fdf550ddf35200756905193dbfd0c58aca",
+        "title": "fix(combo): keep Auto score order among fitting targets when an undersized target is in the pool",
+        "author": "SajjadPSavoji",
+        "labeledAt": "2026-12-16T09:31:27Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "95d808b15543e6f8f7bbb1d65c50ff76b724a691",
+      "ref": "omni-queue/release-v3.8.56/b374-95d808b15543",
+      "status": "green",
+      "startedAt": "2026-12-16T09:40:00.187Z",
+      "signatures": []
+    },
     {
       "baseSha": "51dbf60dc9d99e7147d6045b8a6dd969c480af21",
       "ref": "omni-queue/release-v3.8.56/b373-51dbf60dc9d9",
@@ -321,65 +334,21 @@
       "status": "green",
       "startedAt": "2026-12-16T07:38:28.689Z",
       "signatures": []
-    },
-    {
-      "baseSha": "697061af41ff82c0688fc56e8f9f5c9e74a832cf",
-      "ref": "omni-queue/release-v3.8.56/b363-697061af41ff",
-      "status": "green",
-      "startedAt": "2026-12-16T07:12:05.621Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 375,
-    "ciRuns": 252,
-    "landedPrs": 526,
-    "landedBatches": 226,
+    "batchSeq": 376,
+    "ciRuns": 253,
+    "landedPrs": 532,
+    "landedBatches": 227,
     "redBatches": 25,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-14T11:56:47.888Z",
-      "type": "batch-started",
-      "batchId": "b325",
-      "prs": [
-        22861
-      ],
-      "sha": "1c3872f8bbe940259e354dd7f16858e6f1f1d708",
-      "detail": "1 PR(s) on 6287cbb0b45f; window 8; stacked on b324, compared with 1d83274d8d5f",
-      "labeledAt": {
-        "22861": "2026-12-14T11:55:27Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49280433900"
-    },
-    {
-      "at": "2026-12-14T12:14:20.429Z",
-      "type": "checks-green",
-      "batchId": "b324",
-      "prs": [
-        22871
-      ],
-      "sha": "6287cbb0b45f227edaad89281fe299a1ce81381e",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49283650655"
-    },
-    {
-      "at": "2026-12-14T12:14:35.566Z",
-      "type": "land-blessed",
-      "batchId": "b324",
-      "prs": [
-        22871
-      ],
-      "sha": "6287cbb0b45f227edaad89281fe299a1ce81381e",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49283650655"
-    },
     {
       "at": "2026-12-14T12:14:37.725Z",
       "type": "landed",
@@ -3587,9 +3556,62 @@
       ],
       "sha": "95d808b15543e6f8f7bbb1d65c50ff76b724a691",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49770737727"
+    },
+    {
+      "at": "2026-12-16T10:05:28.326Z",
+      "type": "land-blessed",
+      "batchId": "b374",
+      "prs": [
+        20412,
+        20460,
+        20597,
+        20797,
+        20983,
+        21438
+      ],
+      "sha": "95d808b15543e6f8f7bbb1d65c50ff76b724a691",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49770737727"
+    },
+    {
+      "at": "2026-12-16T10:05:33.117Z",
+      "type": "landed",
+      "batchId": "b374",
+      "prs": [
+        20412,
+        20460,
+        20597,
+        20797,
+        20983,
+        21438
+      ],
+      "sha": "95d808b15543e6f8f7bbb1d65c50ff76b724a691",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49770737727"
+    },
+    {
+      "at": "2026-12-16T10:06:44.381Z",
+      "type": "batch-started",
+      "batchId": "b376",
+      "prs": [
+        21641,
+        21792,
+        22002,
+        22333
+      ],
+      "sha": "593d25106f20745ebd3e5662b05e72cd2106a09e",
+      "detail": "4 PR(s) on 14da64feb3cd; window 9; stacked on b375, compared with b6f49fc8ecde",
+      "labeledAt": {
+        "21641": "2026-12-16T09:45:18Z",
+        "21792": "2026-12-16T09:46:31Z",
+        "22002": "2026-12-16T09:47:59Z",
+        "22333": "2026-12-16T09:49:10Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49770737727"
     }
   ],
-  "updatedAt": "2026-12-16T10:05:25.395Z",
+  "updatedAt": "2026-12-16T10:06:46.295Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3600,22 +3622,43 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T09:45:19.492Z",
+  "lastFullReadAt": "2026-12-16T10:05:59.050Z",
   "stack": [
     {
-      "batchId": "b375",
-      "candidateRef": "omni-queue/release-v3.8.56/b375-14da64feb3cd",
-      "candidateSha": "14da64feb3cd8aa75b9f298c2ab7f610006f1a6b",
-      "baseSha": "95d808b15543e6f8f7bbb1d65c50ff76b724a691",
+      "batchId": "b376",
+      "candidateRef": "omni-queue/release-v3.8.56/b376-593d25106f20",
+      "candidateSha": "593d25106f20745ebd3e5662b05e72cd2106a09e",
+      "baseSha": "14da64feb3cd8aa75b9f298c2ab7f610006f1a6b",
       "compareSha": "b6f49fc8ecde7ee38a3b9b9830f34462628ca2dc",
-      "treeSha": "14c3ac3e52e37aacab297b5dc61989b7ccc96fda",
+      "treeSha": "dc452ae268663d16ddef9f06b1ede73ccd05b937",
       "prs": [
         {
-          "n": 21525,
-          "head": "51e66dac5cc84ea6c76ad52d60b6671a94b426ab",
-          "title": "fix(resilience): say the queue-budget 503 is local and how to clear it",
-          "author": "gaurav0107",
-          "labeledAt": "2026-12-16T09:43:58Z"
+          "n": 21641,
+          "head": "9a0efed98e2c1df930f5a15d46f0ba21c1649ae5",
+          "title": "fix(deploy): enforce restricted PSA and stop mounting the SA token in the Kustomize base",
+          "author": "abhisheksharma2411",
+          "labeledAt": "2026-12-16T09:45:18Z"
+        },
+        {
+          "n": 21792,
+          "head": "1263a7697107866dafd546b5bf9131bc97ee98c6",
+          "title": "fix(resilience): honor a connection's declared timeoutMs in the stream readiness budget",
+          "author": "SanderYaz",
+          "labeledAt": "2026-12-16T09:46:31Z"
+        },
+        {
+          "n": 22002,
+          "head": "394f54ff361418ed5141676bf117f9fb96b0a7ee",
+          "title": "fix(executors): forward input_image parts to the codex app-server turn",
+          "author": "SanderYaz",
+          "labeledAt": "2026-12-16T09:47:59Z"
+        },
+        {
+          "n": 22333,
+          "head": "fb1076c7f57edf8c39ec46eb10b6e04cabb4a383",
+          "title": "fix(sse): keep verbosity for GPT-6 targets in target sanitizer",
+          "author": "msolnik",
+          "labeledAt": "2026-12-16T09:49:10Z"
         }
       ],
       "chainPrs": [
@@ -3856,14 +3899,17 @@
           "title": "fix(combo): keep Auto score order among fitting targets when an undersized target is in the pool",
           "author": "SajjadPSavoji",
           "labeledAt": "2026-12-16T09:31:27Z"
+        },
+        {
+          "n": 21525,
+          "head": "51e66dac5cc84ea6c76ad52d60b6671a94b426ab",
+          "title": "fix(resilience): say the queue-budget 503 is local and how to clear it",
+          "author": "gaurav0107",
+          "labeledAt": "2026-12-16T09:43:58Z"
         }
       ],
-      "startedAt": "2026-12-16T09:45:57.672Z",
+      "startedAt": "2026-12-16T10:06:37.605Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T10:05:25.395Z"
-  }
+  ]
 }
