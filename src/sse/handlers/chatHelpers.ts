@@ -106,10 +106,10 @@ const NON_OAUTH_MODEL_PREFIX = /^(deepseek|qwen|kimi|glm|minimax|mimo)/i;
 const PREFERRED_BY_FAMILY: Record<string, string> = {
   deepseek: "deepseek",
   qwen: "bailian",
-  kimi: "moonshot",
+  kimi: "kimi",
   glm: "zhipu",
   minimax: "minimax",
-  mimo: "moonshot",
+  mimo: "kimi",
 };
 
 const CODEX_NATIVE_RESPONSES_MODELS = new Set(["gpt-5.5"]);
@@ -625,18 +625,23 @@ export async function executeChatWithBreaker({
               // An in-pipeline account rotation rewrites refreshedCredentials: the tokens just
               // refreshed belong to that account, not to the one selected first.
               const servedId = refreshedCredentials?.connectionId || credentials.connectionId;
-              await updateProviderCredentials(servedId, {
-                accessToken: newCreds.accessToken,
-                refreshToken: newCreds.refreshToken,
-                expiresIn: newCreds.expiresIn,
-                expiresAt: newCreds.expiresAt,
-                providerSpecificData: newCreds.providerSpecificData,
-                // Cookie/session providers may rotate apiKey mid-request; forward it so the DB
-                // credential doesn't go stale after Set-Cookie rotation.
-                apiKey: newCreds.apiKey,
-                testStatus: newCreds.testStatus ?? "active",
-                isActive: newCreds.isActive,
-              });
+              await updateProviderCredentials(
+                servedId,
+                {
+                  accessToken: newCreds.accessToken,
+                  refreshToken: newCreds.refreshToken,
+                  expiresIn: newCreds.expiresIn,
+                  expiresAt: newCreds.expiresAt,
+                  providerSpecificData: newCreds.providerSpecificData,
+                  // Cookie/session providers may rotate apiKey mid-request; forward it so the DB
+                  // credential doesn't go stale after Set-Cookie rotation.
+                  apiKey: newCreds.apiKey,
+                  testStatus: newCreds.testStatus ?? "active",
+                  isActive: newCreds.isActive,
+                },
+                undefined,
+                provider
+              );
             },
             onRequestSuccess: async () => {
               if (isShadowTraffic) return;
