@@ -653,6 +653,57 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     freeNote:
       "The free research API allows 5 requests per second and 200 per minute. Typhoon uses inputs to improve the model.",
   },
+  // GapGPT (https://gapgpt.app) — Iranian relay. Regional coverage for Iran,
+  // where direct OpenAI/Anthropic/Google access is blocked: a Persian storefront
+  // sells API keys in minutes and serves a ~129-id catalog (plus native
+  // gapgpt-* models) from api.gapgpt.app/v1. NewAPI-style prepaid billing.
+  gapgpt: {
+    id: "gapgpt",
+    serviceKinds: ["llm"],
+    alias: "gapgpt",
+    name: "GapGPT",
+    icon: "storefront",
+    color: "#0EA5E9",
+    textIcon: "GG",
+    passthroughModels: true,
+    website: "https://gapgpt.app",
+    apiHint:
+      "Buy an API key at https://gapgpt.app (Persian storefront), then use https://api.gapgpt.app/v1 as the OpenAI-compatible base URL. Iranian-hosted — reachable from Iran where direct OpenAI/Anthropic access is blocked.",
+  },
+  // Hooshyar (https://wqai.morvism.ir) — Iranian gateway. Same regional role:
+  // a 10-id catalog (Claude/GPT/Grok/Kimi/GLM incl. a free-tier id) behind one
+  // OpenAI-compatible surface. Keys are issued by the operator (no public
+  // self-service signup documented); issued tokens expire and need renewal.
+  hooshyar: {
+    id: "hooshyar",
+    serviceKinds: ["llm"],
+    alias: "hooshyar",
+    name: "Hooshyar",
+    icon: "smart_toy",
+    color: "#DC2626",
+    textIcon: "HR",
+    passthroughModels: true,
+    website: "https://wqai.morvism.ir",
+    apiHint:
+      "Iranian-hosted OpenAI-compatible gateway at https://wqai.morvism.ir/v1. Keys are issued by the service operator (no public self-service signup documented); tokens expire and must be renewed.",
+  },
+  // Ashna (https://www.ashna.ai) — OpenAI-compatible multi-model gateway with a
+  // native Ashna-X1 model plus a ~88-id foundation catalog (OpenAI, Anthropic,
+  // Google, DeepSeek, GLM, Kimi, Mistral, NVIDIA, xAI). One host also speaks
+  // Anthropic Messages and OpenAI Responses. Keys are created at Account → API.
+  ashna: {
+    id: "ashna",
+    serviceKinds: ["llm"],
+    alias: "ashna",
+    name: "Ashna",
+    icon: "hub",
+    color: "#6D28D9",
+    textIcon: "AS",
+    passthroughModels: true,
+    website: "https://www.ashna.ai",
+    apiHint:
+      "Create an API key at https://app.ashna.ai (Account → API), then use https://api.ashna.ai/v1/api as the OpenAI-compatible base URL.",
+  },
   apmix: {
     id: "apmix",
     serviceKinds: ["llm"],

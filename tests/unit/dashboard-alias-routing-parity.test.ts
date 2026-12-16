@@ -42,6 +42,7 @@ const knownAliasGaps = {
   polly: "aws-polly", // Resolved by the audio registry.
   revai: "rev-ai", // Resolved by the audio registry.
   sm: "speechmatics", // Resolved by the audio registry.
+  azspeech: "azure-speech", // Resolved by the audio registry.
 };
 
 // Covered by its own test in #22662 (tests/unit/aihorde-horde-alias.test.ts). Kept out of the

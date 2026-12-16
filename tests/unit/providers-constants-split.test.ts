@@ -96,8 +96,11 @@ const P = await import("../../src/shared/constants/providers.ts");
 // Plan 05 W20 adds five registry-only API-key providers in apikey/coverage-c5.ts (360 → 365).
 // Plan 05 W22 adds six registry-only API-key providers in apikey/coverage-c6.ts (365 → 371).
 // Plan 05 W23 adds five API-key providers in apikey/coverage-n4.ts (371 → 376).
-// bf16.ai extracts one API-key gateway into apikey/bf16.ts (376 → 377).
-const APIKEY_PROVIDER_COUNT = 377;
+// #14308 adds three apikey/regional entries (Ashna, GapGPT, Hooshyar) (376 → 379).
+// The prov1b train adds EVREN (#18365), cheapaimodel (#18408), fal-openrouter (#18877),
+// AssetFeed (#22281) and BharatCode (#22528) (379 → 384).
+// bf16.ai extracts one API-key gateway into apikey/bf16.ts (384 → 385).
+const APIKEY_PROVIDER_COUNT = 385;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
@@ -127,10 +130,12 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
   assert.equal(keys.length, APIKEY_PROVIDER_COUNT);
   assert.equal(new Set(keys).size, APIKEY_PROVIDER_COUNT, "duplicate keys after spread-merge");
   assert.ok(keys.includes("ainetcafe"), "ainetcafe must be in APIKEY_PROVIDERS");
+  assert.ok(keys.includes("cheapaimodel"), "cheapaimodel must be in APIKEY_PROVIDERS");
   // The family files are a strict partition, so every provider must appear exactly once.
   const families: [string, string][] = [
     ["gateways", "APIKEY_PROVIDERS_GATEWAYS"],
     ["beatapi", "APIKEY_PROVIDERS_BEATAPI"],
+    ["bharatcode", "APIKEY_PROVIDERS_BHARATCODE"],
     ["bf16", "APIKEY_PROVIDERS_BF16"],
     ["empiriolabs", "APIKEY_PROVIDERS_EMPIRIOLABS"],
     ["frontier-labs", "APIKEY_PROVIDERS_FRONTIER"],
@@ -175,6 +180,7 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
     `families must partition all ${APIKEY_PROVIDER_COUNT} providers`
   );
   assert.ok(seen.has("ainetcafe"), "ainetcafe must live in a family file");
+  assert.ok(seen.has("cheapaimodel"), "cheapaimodel must live in a family file");
 });
 
 test("OAuth catalog includes 33 providers, including both QwenWork editions", () => {

@@ -197,9 +197,7 @@ export function mapComboToModelV2(
       : []
   );
   const comboEffortTiers =
-    !options?.hasSkippedStep &&
-    hasMembers &&
-    memberTierLists.every((tiers) => tiers.length > 0)
+    !options?.hasSkippedStep && hasMembers && memberTierLists.every((tiers) => tiers.length > 0)
       ? Array.from(new Set(memberTierLists[0])).filter((tier) =>
           memberTierLists.every((tiers) => tiers.includes(tier))
         )

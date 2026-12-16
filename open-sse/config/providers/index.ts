@@ -4,6 +4,7 @@ import { unorouterProvider } from "./registry/unorouter/index.ts";
 
 import { aimlapiProvider } from "./registry/aimlapi/index.ts";
 import { byteplusProvider } from "./registry/byteplus/index.ts";
+import { bharatcodeProvider } from "./registry/bharatcode/index.ts";
 import { cheapllmShopProvider } from "./registry/cheapllm-shop/index.ts";
 import { gizmoProvider } from "./registry/gizmo/index.ts";
 import { kiosapiProvider } from "./registry/kiosapi/index.ts";
@@ -234,6 +235,7 @@ import { nscaleProvider } from "./registry/nscale/index.ts";
 import { chatgpt_web_codexProvider } from "./registry/chatgpt-web-codex/index.ts";
 import { chatgpt_webProvider } from "./registry/chatgpt-web/index.ts";
 import { openrouterProvider } from "./registry/openrouter/index.ts";
+import { falOpenRouterProvider } from "./registry/fal-openrouter/index.ts";
 import { cheaperinferenceProvider } from "./registry/cheaperinference/index.ts";
 import { openvectaProvider } from "./registry/openvecta/index.ts";
 import { openferenceProvider } from "./registry/openference/index.ts";
@@ -299,6 +301,9 @@ import { chenzkProvider } from "./registry/chenzk/index.ts";
 import { factoryProvider } from "./registry/factory/index.ts";
 import { databricksProvider } from "./registry/databricks/index.ts";
 import { rekaProvider } from "./registry/reka/index.ts";
+import { ashnaProvider } from "./registry/ashna/index.ts";
+import { gapgptProvider } from "./registry/gapgpt/index.ts";
+import { hooshyarProvider } from "./registry/hooshyar/index.ts";
 import { typhoonProvider } from "./registry/typhoon/index.ts";
 import { inceptionProvider } from "./registry/inception/index.ts";
 import { sarvamProvider } from "./registry/sarvam/index.ts";
@@ -370,6 +375,8 @@ import { llmKiwiProvider } from "./registry/llm-kiwi/index.ts";
 import { literouterProvider } from "./registry/literouter/index.ts";
 import { greenptProvider } from "./registry/greenpt/index.ts";
 import { ainetcafeProvider } from "./registry/ainetcafe/index.ts";
+import { evrenProvider } from "./registry/evren/index.ts";
+import { cheapaimodelProvider } from "./registry/cheapaimodel/index.ts";
 import { onomeoProvider } from "./registry/onomeo/index.ts";
 import { eurouterProvider } from "./registry/eurouter/index.ts";
 import { unificallyProvider } from "./registry/unifically/index.ts";
@@ -551,6 +558,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   "chatgpt-web-codex": chatgpt_web_codexProvider,
   "chatgpt-web": chatgpt_webProvider,
   openrouter: openrouterProvider,
+  "fal-openrouter": falOpenRouterProvider,
   cheaperinference: cheaperinferenceProvider,
   openvecta: openvectaProvider,
   openference: openferenceProvider,
@@ -620,6 +628,9 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   factory: factoryProvider,
   databricks: databricksProvider,
   reka: rekaProvider,
+  ashna: ashnaProvider,
+  gapgpt: gapgptProvider,
+  hooshyar: hooshyarProvider,
   typhoon: typhoonProvider,
   inception: inceptionProvider,
   sarvam: sarvamProvider,
@@ -785,6 +796,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   poolside: poolsideProvider,
   fastrouter: fastrouterProvider,
   anyapi: anyapiProvider,
+  bharatcode: bharatcodeProvider,
   beatapi: beatapiProvider,
   electronhub: electronhubProvider,
   llmgateway: llmgatewayProvider,
@@ -793,6 +805,8 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   literouter: literouterProvider,
   greenpt: greenptProvider,
   ainetcafe: ainetcafeProvider,
+  evren: evrenProvider,
+  cheapaimodel: cheapaimodelProvider,
   onomeo: onomeoProvider,
   eurouter: eurouterProvider,
   unifically: unificallyProvider,
