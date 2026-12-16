@@ -62,6 +62,11 @@ export type ComboLogger = {
 export type SingleModelTarget =
   | (ResolvedComboTarget & {
       allowRateLimitedConnection?: boolean;
+      /**
+       * Same-model retry on the LAST combo target: credential selection must not
+       * refuse the connection because the first failure locked this model.
+       */
+      allowModelLockedConnection?: boolean;
       effectiveComboStrategy?: string | null;
       modelAbortSignal?: AbortSignal | null;
       /** True when this target was selected via context-cache session pinning. */
@@ -114,6 +119,8 @@ export function modelAvailabilitySkipReason(
 
 export type ComboRelayOptions = {
   sessionId?: string | null;
+  /** The existing OAuth reservation key, used only to score account occupancy on this request. */
+  occupancySessionKey?: string | null;
   /** Caller's API key id; scopes session-keyed handoff and model-history rows. */
   apiKeyId?: string | null;
   config?: Record<string, unknown> | null;

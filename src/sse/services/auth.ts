@@ -149,7 +149,11 @@ import { postOutputFailureReachesLockout } from "@omniroute/open-sse/services/ac
 import { isOpencodeFreeTierRefusalForProvider } from "@omniroute/open-sse/executors/opencodeGeoBlock.ts";
 import { isOpencodeFreeTierSkipped } from "@omniroute/open-sse/services/opencodeFreeTierSkip.ts";
 import { isLocalProvider } from "@omniroute/open-sse/config/providerRegistry.ts";
-import { COOLDOWN_MS, RateLimitReason } from "@omniroute/open-sse/config/constants.ts";
+import {
+  COOLDOWN_MS,
+  PROVIDER_PROFILES,
+  RateLimitReason,
+} from "@omniroute/open-sse/config/constants.ts";
 import * as oauthAuthBackoff from "./oauthAuthFailureBackoff.ts";
 import { notifyRequestAuthFailure } from "@/lib/webhooks/connectionAuthFailed";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/errorSanitization.ts";
@@ -1083,6 +1087,22 @@ function pickLowestPriority<T extends { priority?: number | null }>(connections:
  * @param {string} provider - Provider name
  * @param {string|null} excludeConnectionId - Connection ID to exclude (for retry with next account)
  */
+/**
+ * Whether a model lock keeps this connection out of selection. A short lock (remaining
+ * time within `bypassCeilingMs`) is passable when the caller allows it; 0 = never.
+ */
+function isModelLockBlocking(
+  provider: string,
+  connectionId: string,
+  model: string,
+  bypassCeilingMs: number
+): boolean {
+  if (!isModelLocked(provider, connectionId, model)) return false;
+  if (bypassCeilingMs <= 0) return true;
+  const remainingMs = getModelLockoutInfo(provider, connectionId, model)?.remainingMs ?? Infinity;
+  return remainingMs > bypassCeilingMs;
+}
+
 export async function getProviderCredentials(
   provider: string,
   excludeConnectionId: string | null = null,
@@ -1176,6 +1196,13 @@ export async function getProviderCredentials(
     }
 
     const allowSuppressedConnections = options.allowSuppressedConnections === true;
+    // A combo's same-model retry on its last target may pass only a SHORT model lock
+    // (the one its own transient failure just created). A longer declared reset (e.g. a
+    // 160h quota window) keeps blocking: the extra upstream call could not succeed.
+    const modelLockBypassCeilingMs =
+      options.allowModelLockedConnections === true
+        ? ((await getRuntimeProviderProfile(provider))?.baseCooldownMs ?? 0)
+        : 0;
     const allowRateLimitedConnections =
       allowSuppressedConnections || options.allowRateLimitedConnections === true;
     const bypassQuotaPolicy = options.bypassQuotaPolicy === true;
@@ -1594,7 +1621,7 @@ export async function getProviderCredentials(
         // Per-model lockout: if this specific model/family is locked on this connection, skip it
         if (
           requestedModel &&
-          (isModelLocked(provider, c.id, requestedModel) ||
+          (isModelLockBlocking(provider, c.id, requestedModel, modelLockBypassCeilingMs) ||
             isAlibabaModelFreeDrained(
               provider,
               c.providerSpecificData as Record<string, unknown>,
@@ -1716,12 +1743,25 @@ export async function getProviderCredentials(
         const modelLockout = requestedModel
           ? getModelLockoutInfo(provider, connection.id, requestedModel)
           : null;
+        // #22385: the filter keeps a lock until `now > until`, so a lock it saw can have no
+        // time left here (or be cleaned up already). The account is usable again, so answer
+        // with an immediate retry instead of falling through to "no active credentials".
+        const modelLockEndedDuringSelection =
+          connectionFilterStatus.get(connection.id) === "modelLocked" &&
+          !(modelLockout && modelLockout.remainingMs > 0) &&
+          !isAlibabaModelFreeDrained(
+            provider,
+            connection.providerSpecificData as Record<string, unknown>,
+            requestedModel
+          );
         const retryableModelCooldownMs =
           modelLockout &&
           modelLockout.remainingMs > 0 &&
           isRetryableModelLockoutReason(modelLockout.reason)
             ? Date.now() + modelLockout.remainingMs
-            : null;
+            : modelLockEndedDuringSelection
+              ? Date.now()
+              : null;
 
         return { connection, connectionCooldownMs, codexScopeCooldownMs, retryableModelCooldownMs };
       });
@@ -3098,8 +3138,24 @@ export async function markAccountUnavailable(
       return { shouldFallback: false, cooldownMs: 0, reason: "provider_model_unsupported" };
     }
 
-    const effectiveProviderProfile =
+    const baseProviderProfile =
       providerProfile || (provider ? await getRuntimeProviderProfile(provider) : null);
+    // A key on a loopback or private endpoint is benched for seconds at most (static
+    // PROVIDER_PROFILES.local ceiling): no backoff ladder, no Retry-After. One slow local
+    // generation must not park the key. The verdict follows the connection's own base URL.
+    const effectiveProviderProfile =
+      baseProviderProfile &&
+      isLocalProvider((conn?.providerSpecificData as { baseUrl?: string } | undefined)?.baseUrl)
+        ? {
+            ...baseProviderProfile,
+            useUpstreamRetryHints: false,
+            maxBackoffSteps: 0,
+            maxCooldownMs: Math.min(
+              baseProviderProfile.maxCooldownMs,
+              PROVIDER_PROFILES.local.rateLimitCooldown
+            ),
+          }
+        : baseProviderProfile;
     // #4530 follow-up: the combo.ts lockout sites forward the admin-configured
     // maxCooldownMs cap to recordModelLockoutFailure, but the markAccountUnavailable
     // lockout sites (per-model quota, grok-web 403, local 404) never did, so the cap

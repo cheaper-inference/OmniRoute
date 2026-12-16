@@ -167,6 +167,7 @@ import {
   normalizeAutoConnectionScope,
   permittedActiveConnections,
 } from "./combo/autoConnectionScope.ts";
+import { withComboFamilyBudget } from "./combo/familyRecoveryBudget.ts";
 import { resolveComboTargetPipeline } from "./combo/targetResolution.ts";
 import { dispatchWithCooldownRetry } from "./combo/comboAttemptLoop.ts";
 import {
@@ -393,7 +394,8 @@ export async function buildAutoCandidates(
   sessionId: string | null | undefined = null,
   resetWindowConfig: ResetWindowConfig = resolveAutoResetWindowConfig(null),
   resilienceSettings: ResilienceSettings | null = null,
-  apiKeyAllowedConnections: string[] | null = null
+  apiKeyAllowedConnections: string[] | null = null,
+  occupancySessionKey?: string | null
 ): Promise<AutoProviderCandidate[]> {
   const hiddenModelsMap = getHiddenModelsByProvider();
   const metrics = getComboMetrics(comboName);
@@ -563,7 +565,9 @@ export async function buildAutoCandidates(
       const connection = target.connectionId ? connectionById.get(target.connectionId) : undefined;
       const authType = typeof connection?.authType === "string" ? connection.authType : null;
       const sessionAvailability =
-        authType === "oauth" ? getOAuthSessionAvailability(target.connectionId, sessionId) : 1;
+        authType === "oauth"
+          ? getOAuthSessionAvailability(target.connectionId, occupancySessionKey ?? sessionId)
+          : 1;
       // Gate the terminal-status cutoff behind the same opt-in as the quota-percent
       // cutoff (#4483): when quota cutoff is disabled, a connection in a terminal
       // testStatus must still fall through to normal connection-cooldown / model-lockout
@@ -867,6 +871,12 @@ function logComboTrace(options: HandleComboChatOptions, traceInvocationId: strin
     "COMBO",
     `combo trace ${traceInvocationId} terminal=${JSON.stringify(trace?.terminal ?? null)} decisions=${trace?.decisions.length ?? 0}`
   );
+}
+
+/** Database prices for family-recovery budgets, injected into combo/familyRecoveryBudget.ts. */
+async function getSettingsPricing(provider: string, model: string) {
+  const { getPricingForModel } = await import("@/lib/db/settings");
+  return getPricingForModel(provider, model);
 }
 
 async function handleComboChatInner({
@@ -1465,7 +1475,11 @@ async function handleComboChatInner({
   try {
     return resolveHeldTruncatedResponse(
       state,
-      await dispatchWithCooldownRetry({ state, deps, extra })
+      await withComboFamilyBudget(
+        targetResolution.familyRecoveryBudget,
+        () => dispatchWithCooldownRetry({ state, deps, extra }),
+        getSettingsPricing
+      )
     );
   } finally {
     quotaShareConcurrencyRelease?.();
