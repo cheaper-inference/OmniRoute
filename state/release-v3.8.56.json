@@ -3,23 +3,72 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b378",
+    "batchId": "b379",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b378-893ec2b387f1",
-    "candidateSha": "893ec2b387f12410c3d9d574053716560c08706b",
-    "baseSha": "4bd4cf4ac6f9e1e02d47f69c62e0e69a95d054a4",
-    "treeSha": "bf32fd2c95b1e4478b44c02821cd47dc32b9f4bb",
+    "candidateRef": "omni-queue/release-v3.8.56/b379-54b797e9a89b",
+    "candidateSha": "54b797e9a89bce0dda6423f88d37140427df3538",
+    "baseSha": "893ec2b387f12410c3d9d574053716560c08706b",
+    "treeSha": "a7905bf2fb59004b77836e234ddfe9da5428821e",
     "prs": [
       {
-        "n": 21836,
-        "head": "fb7f664c99c22344dd2a659eb7e1ecd170b495b9",
-        "title": "fix(combo): keep the same-model retry on the last target when a model lockout applies",
-        "author": "MikeTuev",
-        "labeledAt": "2026-12-16T11:20:29Z"
+        "n": 23044,
+        "head": "6d418a7252b08dd6f007a076d23345fd2fc1ecdb",
+        "title": "test(cli): use fixtures that do not look like API keys",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T11:21:12Z"
+      },
+      {
+        "n": 12816,
+        "head": "4e01066aa6fad4e00e123db03868e0e208e30476",
+        "title": "feat(cli): add Oh My Pi (omp) CLI integration — setup-omp, run omp, configure omp",
+        "author": "krzemienski",
+        "labeledAt": "2026-12-16T11:23:18Z"
+      },
+      {
+        "n": 20444,
+        "head": "e494c56a931af0b7fd3e3e25be5fd1a672c58156",
+        "title": "feat(providers): integrate native Rosebud asset generation",
+        "author": "CompleteDotTech",
+        "labeledAt": "2026-12-16T11:25:01Z"
+      },
+      {
+        "n": 21557,
+        "head": "bb7b5084353cb907294debe4d587669dd6f1c571",
+        "title": "fix(providers): preserve imported model provenance when custom overlays are applied (#21284)",
+        "author": "rafacpti23",
+        "labeledAt": "2026-12-16T11:26:29Z"
+      },
+      {
+        "n": 20239,
+        "head": "b920963afee1d6c0115c8f7d4497c5f9b59fd418",
+        "title": "fix(claude): key the OAuth identity cache by connection, not access token",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-16T11:27:51Z"
+      },
+      {
+        "n": 20798,
+        "head": "9978be2edf97e2c41b246f8beea96f612c636c44",
+        "title": "fix(proxy): reject oversized SOCKS5 credentials before dialing",
+        "author": "HouMinXi",
+        "labeledAt": "2026-12-16T11:29:55Z"
+      },
+      {
+        "n": 22947,
+        "head": "cf3f3d25a83ca45dc8e7f3b63427c7babcfac653",
+        "title": "fix(catalog): advertise TypeSafe Jev decision models in systemone catalog",
+        "author": "TuanNancy",
+        "labeledAt": "2026-12-16T11:32:40Z"
+      },
+      {
+        "n": 22587,
+        "head": "044168aa6f091455dc736ad3e0be19e4820d4b4d",
+        "title": "fix(routing): honor soft budgets throughout Auto Combo dispatch",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-16T11:36:31Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T11:21:47.259Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T11:38:19.245Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "593d25106f20745ebd3e5662b05e72cd2106a09e",
@@ -30,11 +79,24 @@
         "title": "feat(ci): refuse workflow changes from fork pull requests",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-16T11:14:28Z"
+      },
+      {
+        "n": 21836,
+        "head": "fb7f664c99c22344dd2a659eb7e1ecd170b495b9",
+        "title": "fix(combo): keep the same-model retry on the last target when a model lockout applies",
+        "author": "MikeTuev",
+        "labeledAt": "2026-12-16T11:20:29Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "893ec2b387f12410c3d9d574053716560c08706b",
+      "ref": "omni-queue/release-v3.8.56/b378-893ec2b387f1",
+      "status": "green",
+      "startedAt": "2026-12-16T11:21:47.259Z",
+      "signatures": []
+    },
     {
       "baseSha": "4bd4cf4ac6f9e1e02d47f69c62e0e69a95d054a4",
       "ref": "omni-queue/release-v3.8.56/b377-4bd4cf4ac6f9",
@@ -97,13 +159,6 @@
       "status": "green",
       "startedAt": "2026-12-16T08:33:18.720Z",
       "signatures": []
-    },
-    {
-      "baseSha": "5e44e2dccbc78c5e2e6a59263db305da5fe54362",
-      "ref": "omni-queue/release-v3.8.56/b368-5e44e2dccbc7",
-      "status": "green",
-      "startedAt": "2026-12-16T08:27:21.272Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -112,34 +167,13 @@
   "counters": {
     "batchSeq": 379,
     "ciRuns": 256,
-    "landedPrs": 538,
-    "landedBatches": 230,
+    "landedPrs": 539,
+    "landedBatches": 231,
     "redBatches": 25,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-15T02:57:09.770Z",
-      "type": "checks-green",
-      "batchId": "b328",
-      "prs": [
-        22886
-      ],
-      "sha": "4681558dd819a3c85363456fe0643ba96f9d7bdf",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49450960091"
-    },
-    {
-      "at": "2026-12-15T02:57:29.188Z",
-      "type": "land-blessed",
-      "batchId": "b328",
-      "prs": [
-        22886
-      ],
-      "sha": "4681558dd819a3c85363456fe0643ba96f9d7bdf",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49450960091"
-    },
     {
       "at": "2026-12-15T02:57:31.705Z",
       "type": "landed",
@@ -3397,9 +3431,30 @@
       ],
       "sha": "893ec2b387f12410c3d9d574053716560c08706b",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49789030090"
+    },
+    {
+      "at": "2026-12-16T11:46:24.902Z",
+      "type": "land-blessed",
+      "batchId": "b378",
+      "prs": [
+        21836
+      ],
+      "sha": "893ec2b387f12410c3d9d574053716560c08706b",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49789030090"
+    },
+    {
+      "at": "2026-12-16T11:46:28.830Z",
+      "type": "landed",
+      "batchId": "b378",
+      "prs": [
+        21836
+      ],
+      "sha": "893ec2b387f12410c3d9d574053716560c08706b",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49789030090"
     }
   ],
-  "updatedAt": "2026-12-16T11:46:22.452Z",
+  "updatedAt": "2026-12-16T11:46:45.332Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3410,95 +3465,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T11:37:41.375Z",
-  "stack": [
-    {
-      "batchId": "b379",
-      "candidateRef": "omni-queue/release-v3.8.56/b379-54b797e9a89b",
-      "candidateSha": "54b797e9a89bce0dda6423f88d37140427df3538",
-      "baseSha": "893ec2b387f12410c3d9d574053716560c08706b",
-      "compareSha": "593d25106f20745ebd3e5662b05e72cd2106a09e",
-      "treeSha": "a7905bf2fb59004b77836e234ddfe9da5428821e",
-      "prs": [
-        {
-          "n": 23044,
-          "head": "6d418a7252b08dd6f007a076d23345fd2fc1ecdb",
-          "title": "test(cli): use fixtures that do not look like API keys",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T11:21:12Z"
-        },
-        {
-          "n": 12816,
-          "head": "4e01066aa6fad4e00e123db03868e0e208e30476",
-          "title": "feat(cli): add Oh My Pi (omp) CLI integration — setup-omp, run omp, configure omp",
-          "author": "krzemienski",
-          "labeledAt": "2026-12-16T11:23:18Z"
-        },
-        {
-          "n": 20444,
-          "head": "e494c56a931af0b7fd3e3e25be5fd1a672c58156",
-          "title": "feat(providers): integrate native Rosebud asset generation",
-          "author": "CompleteDotTech",
-          "labeledAt": "2026-12-16T11:25:01Z"
-        },
-        {
-          "n": 21557,
-          "head": "bb7b5084353cb907294debe4d587669dd6f1c571",
-          "title": "fix(providers): preserve imported model provenance when custom overlays are applied (#21284)",
-          "author": "rafacpti23",
-          "labeledAt": "2026-12-16T11:26:29Z"
-        },
-        {
-          "n": 20239,
-          "head": "b920963afee1d6c0115c8f7d4497c5f9b59fd418",
-          "title": "fix(claude): key the OAuth identity cache by connection, not access token",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-16T11:27:51Z"
-        },
-        {
-          "n": 20798,
-          "head": "9978be2edf97e2c41b246f8beea96f612c636c44",
-          "title": "fix(proxy): reject oversized SOCKS5 credentials before dialing",
-          "author": "HouMinXi",
-          "labeledAt": "2026-12-16T11:29:55Z"
-        },
-        {
-          "n": 22947,
-          "head": "cf3f3d25a83ca45dc8e7f3b63427c7babcfac653",
-          "title": "fix(catalog): advertise TypeSafe Jev decision models in systemone catalog",
-          "author": "TuanNancy",
-          "labeledAt": "2026-12-16T11:32:40Z"
-        },
-        {
-          "n": 22587,
-          "head": "044168aa6f091455dc736ad3e0be19e4820d4b4d",
-          "title": "fix(routing): honor soft budgets throughout Auto Combo dispatch",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-16T11:36:31Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 23027,
-          "head": "33367f4a383056dd267339435a9af51d9534f510",
-          "title": "feat(ci): refuse workflow changes from fork pull requests",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T11:14:28Z"
-        },
-        {
-          "n": 21836,
-          "head": "fb7f664c99c22344dd2a659eb7e1ecd170b495b9",
-          "title": "fix(combo): keep the same-model retry on the last target when a model lockout applies",
-          "author": "MikeTuev",
-          "labeledAt": "2026-12-16T11:20:29Z"
-        }
-      ],
-      "startedAt": "2026-12-16T11:38:19.245Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T11:46:22.452Z"
-  }
+  "lastFullReadAt": "2026-12-16T11:46:37.184Z"
 }
