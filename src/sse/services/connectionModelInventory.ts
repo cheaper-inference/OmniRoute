@@ -1,6 +1,8 @@
 import { splitCodexReasoningSuffix } from "@omniroute/open-sse/executors/codex/reasoningSuffix.ts";
+import { resolveAntigravityModelId } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
 import { isRegisteredImageModel } from "@omniroute/open-sse/config/imageRegistry";
 import { isModelAdvertisedByConnection } from "@/domain/connectionModelRules";
+import { getAzureDeployments, isAzureOpenAIProvider } from "@/domain/azureDeployments";
 import { isSelfHostedChatProvider } from "@/shared/constants/providers";
 import { inventoryOrFailOpen, isPerAccountCatalogProvider } from "./perAccountCatalogFilter.ts";
 import { type ProviderConnectionView } from "@/lib/db/providers/lazyConnectionView";
@@ -37,7 +39,14 @@ export function isRequestedModelAdvertised(
   requestedModel: string,
   advertised: ReadonlySet<string> | undefined
 ): boolean {
+  if (isAzureOpenAIProvider(provider)) return advertised?.has(requestedModel) ?? true;
   if (isModelAdvertisedByConnection(requestedModel, advertised)) return true;
+  if (isPerAccountCatalogProvider(provider)) {
+    // A bare Antigravity alias (gemini-4-carbon) is served at a tier id the inventory lists.
+    const rawModel = requestedModel.slice(requestedModel.lastIndexOf("/") + 1);
+    const resolved = resolveAntigravityModelId(rawModel);
+    return resolved !== rawModel && isModelAdvertisedByConnection(resolved, advertised);
+  }
   if (provider !== "codex") return false;
   const rawModel = requestedModel.slice(requestedModel.lastIndexOf("/") + 1);
   const { baseModel } = splitCodexReasoningSuffix(rawModel);
@@ -53,6 +62,7 @@ type InventoryAccumulator = {
   // Accounts of the active shared pool (before any pin narrows it). A synced row left behind by
   // a disabled or deleted account must not decide that "some account lists the model".
   perAccountPoolIds: Set<string>;
+  codexPoolIds: Set<string>;
 };
 
 function recordPerAccountInventory(
@@ -68,13 +78,15 @@ function markPerAccountMalformed(providerId: string, acc: InventoryAccumulator):
   if (isPerAccountCatalogProvider(providerId)) acc.perAccountMalformed = true;
 }
 
-/** Does any Codex account's non-empty synced inventory advertise the requested model? */
+/** Only an active Codex account's inventory can establish model entitlement evidence. */
 function isAdvertisedByAnyCodexAccount(
   byConnection: SyncedAvailableModelsByConnection,
-  requestedModel: string
+  requestedModel: string,
+  activePoolIds: ReadonlySet<string>
 ): boolean {
-  return Object.values(byConnection).some(
-    (models) =>
+  return Object.entries(byConnection).some(
+    ([connectionId, models]) =>
+      activePoolIds.has(connectionId) &&
       Array.isArray(models) &&
       // An empty set means "advertises everything" to the matcher, so an
       // empty row must not count as evidence for the requested model.
@@ -96,6 +108,12 @@ function recordConnectionInventories(
   }
 }
 
+/**
+ * Load one provider's persisted catalogs into the shared accumulator. Unreadable or
+ * malformed catalogs add no inventories and, for per-account providers, invalidate the
+ * shared catalog. Codex catalogs are used only when an active pool member lists
+ * the requested model, so disabled or deleted owners cannot make stale lists binding.
+ */
 async function collectProviderInventory(
   providerId: string,
   connections: ProviderConnectionView[],
@@ -115,7 +133,7 @@ async function collectProviderInventory(
     return;
   }
   if (providerId === "codex") {
-    if (!isAdvertisedByAnyCodexAccount(byConnection, requestedModel)) return;
+    if (!isAdvertisedByAnyCodexAccount(byConnection, requestedModel, acc.codexPoolIds)) return;
     for (const connection of connections) {
       if (connection.provider === providerId) acc.advertised.set(connection.id, new Set());
     }
@@ -128,6 +146,7 @@ function isRowInventoryProvider(provider: unknown, requestedModel: string): prov
     typeof provider === "string" &&
     (isSelfHostedChatProvider(provider) ||
       provider === "chatgpt" ||
+      provider === "dothoosh" ||
       (provider === "codex" && !isCodexImageModel(requestedModel)))
   );
 }
@@ -151,10 +170,34 @@ function collectInventoryProviders(
   return providers;
 }
 
+function recordAzureDeployments(
+  connections: ProviderConnectionView[],
+  poolConnections: ProviderConnectionView[],
+  requestedModel: string,
+  advertised: Map<string, Set<string>>
+): void {
+  const azureConnections = connections.filter((c) => isAzureOpenAIProvider(c.provider));
+  if (azureConnections.length === 0) return;
+
+  // Determine ownership before applying pins, exclusions or API-key connection restrictions.
+  const hasDeclaredOwner = poolConnections.some(
+    (c) =>
+      isAzureOpenAIProvider(c.provider) &&
+      getAzureDeployments(c.providerSpecificData).includes(requestedModel)
+  );
+  for (const connection of azureConnections) {
+    const names = getAzureDeployments(connection.providerSpecificData);
+    if (names.length > 0 || hasDeclaredOwner) advertised.set(connection.id, new Set(names));
+  }
+}
+
 /**
  * Self-hosted hosts, Codex subscription accounts and Antigravity/agy accounts (plans list
- * different models) can advertise different inventories. For Codex, once an account inventory advertises the requested
- * model, unsynchronized accounts are not eligible guesses for it. With no
+ * different models) can advertise different inventories. For Codex, once an active account
+ * inventory advertises the requested model, unsynchronized accounts are not eligible
+ * guesses for it. Codex evidence comes from `poolConnections`, the active pool before
+ * API-key allowlists, pins or exclusions narrow `connections`. This evidence does not
+ * authorize selecting accounts outside the caller's credential restrictions. With no
  * inventories at all, retain the existing bootstrap/offline behavior.
  *
  * #18311: a Codex model that no synced inventory lists (a user-added custom
@@ -176,6 +219,7 @@ export async function loadAdvertisedModelsForConnections(
 ): Promise<Map<string, Set<string>>> {
   const advertised = new Map<string, Set<string>>();
   if (!requestedModel) return advertised;
+  recordAzureDeployments(connections, poolConnections, requestedModel, advertised);
   for (const connection of connections) {
     if (connection.provider === "chatgpt") advertised.set(connection.id, new Set());
   }
@@ -192,6 +236,7 @@ export async function loadAdvertisedModelsForConnections(
     perAccountInventory: new Map<string, Set<string>>(),
     perAccountMalformed: false,
     perAccountPoolIds: new Set([...poolConnections, ...connections].map((c) => c.id)),
+    codexPoolIds: new Set(poolConnections.filter((c) => c.provider === "codex").map((c) => c.id)),
   };
 
   await Promise.all(

@@ -4,12 +4,9 @@
 
 ---
 
-> **آخری تازہ کاری:** 2026-08-28 — v3.8.51
-> خودکاری کے لیے Claude Code کی مہارتوں سے فائدہ اٹھانے والا ہموار ریلیز فلو۔
+> ہموار ریلیز کا بہاؤ جو آٹومیشن کے لیے Claude کوڈ کی مہارتوں کا فائدہ اٹھاتا ہے۔
 >
-> **ریلیزز کے درمیان قطار/برانچ کو گرین رکھیں:** [RELEASE_GREEN.md](./RELEASE_GREEN.md) دیکھیں
-> (`/green-prs` فیملی + `npm run check:release-green` + `/babysit` + رات کے وقت چلنے والا عمل)۔ اسے
-> وقفے وقفے سے — اور خاص طور پر اس چیک لسٹ سے **پہلے** — چلانے سے ریلیز PR ابتدا ہی سے گرین رہتا ہے۔
+> **ریلیز کے درمیان queue/branch سبز رکھیں:** [RELEASE_GREEN.md](./RELEASE_GREEN.md) دیکھیں (`/green-prs` family + `npm run check:release-green` + `/babysit` + رات کو)۔ وقتاً — اس کو چلانا اور خاص طور پر** پہلے** یہ چیک لسٹ — ریلیز PR کو سبز کر دیتی ہے۔
 
 ## خلاصہ
 
@@ -35,15 +32,17 @@ npm run test:e2e           # اختیاری مگر تجویز کردہ
 /capture-release-evidences-cc
 ```
 
-## npm ٹرسٹڈ پبلشنگ (v3.8.51 سے پہلے سے طے شدہ) — درخواست پر پیش کیا گیا، براہ راست فال بیک کے طور پر
+## npm ٹرسٹڈ پبلشنگ (v3.8.51 سے پہلے سے طے شدہ) — درخواست پر، براہ راست فال بیک کے طور پر
 
 `npm-publish.yml` کے ذریعے شائع ہوتا ہے۔** npm ٹرسٹڈ پبلشنگ (OIDC)** بذریعہ ڈیفالٹ: `stage-npm` جاب (github-hosted) GitHub کے id-token کا تبادلہ کرتا ہے ایک مختصر مدت کے npm اسناد کے لیے اس رن کے لیے — کوئی طویل المدتی npm ٹوکن ریپوزٹری سیکریٹ میں نہیں، کوئی 2FA پرامپٹ، پرووینس منسلک نہیں۔ یہ ہے بائی پاس این پی ایم پابندیاں اب 2FA کو چھوڑنے والے ٹوکنز کو ریٹائر کیا جا رہا ہے۔ یہ WS1.3 گارنٹی رکھتے ہوئے پروجیکٹ کے v3.8.48 تک مکمل طور پر خودکار بہاؤ کو بحال کرتا ہے (ایک لیک شدہ ٹوکن اکیلے — شائع نہیں کر سکتا کوئی ٹوکن نہیں ہے)۔
 
 **ایک وقتی سیٹ اپ (مالک):** npmjs.com → پیکیج `omniroute` → ترتیبات → _Trusted Publisher_ → GitHub: مالک `diegosouzapw`، repo `OmniRoute`، ورک فلو `npm-publish.yml` (ماحول: کوئی نہیں)۔ جب تک یہ موجود نہ ہو، خودکار مرحلہ `ENEEDAUTH` کے ساتھ ناکام ہو جاتا ہے : `publish_mode=staged` (نیچے) یا `direct` کے ساتھ دوبارہ بھیجیں۔
 
+`npm-publish.yml` امیدوار ریف پر `dry_run=true` کے ساتھ بھیجیں تاکہ اس کے ٹربال کی توثیق ہو سکے اور بغیر اشاعت کے میٹرکس انسٹال کریں۔ رن سمری SHA-256 کو ریکارڈ کرتی ہے۔
+
 ### مرحلہ وار اشاعت (درخواست پر — `publish_mode=staged`)
 
-npm-publish ورک فلو اب براہ راست شائع نہیں کرتا ہے: یہ پیکڈ ٹربال (`check:pack-boot`) کو بوٹ کرتا ہے اور پھر `npm stage publish` — چلاتا ہے بالکل صحیح بائٹس رجسٹری پر کھڑی ہیں،** انسٹال نہیں** جب تک مالک منظور نہیں کرتا۔ انسانی 2FA گیٹ AFTER ثبوت میں منتقل ہوا، اس سے پہلے نہیں۔
+npm-publish ورک فلو اب براہ راست شائع نہیں کرتا ہے: یہ پیکڈ ٹربال (`check:pack-boot`) کو بوٹ کرتا ہے اور پھر `npm stage publish` — چلاتا ہے بالکل صحیح بائٹس رجسٹری پر کھڑی ہیں،** انسٹال نہیں ہے** جب تک مالک منظور نہیں کرتا۔ انسانی 2FA گیٹ AFTER ثبوت میں منتقل ہوا، اس سے پہلے نہیں۔
 
 **ورک فلو سبز ہونے کے بعد مالک کا بہاؤ:**
 
@@ -60,7 +59,9 @@ npm-publish ورک فلو اب براہ راست شائع نہیں کرتا ہے
 
 **Docker Hub `latest` (ہر مستحکم SemVer اشاعت پر ضروری ہے):** `docker-publish` ورک فلو کو ٹیگ کرنا ضروری ہے۔** دونوں** `X.Y.Z` اور، جب `should-promote-latest.sh` اتفاق کرتا ہے تو یہ سب سے زیادہ مستحکم SemVer ہے، `:latest` کے ساتھ** ایک ہی ڈائجسٹ** . کام کے بعد: حب `latest` ڈائجسٹ نئے SemVer ڈائجسٹ اور `last_updated` منتقل ہونے کے برابر ہے۔ `:latest` پرانی تعمیر پر مت چھوڑیں جب کہ ریلیز نوٹ ان اصلاحات کے بارے میں بات کرتے ہیں جو صرف گٹ پر موجود ہیں۔ کمپوز کوئیک سٹارٹس `:latest` استعمال کرتے ہیں؛ GitOps `X.Y.Z` کو پن کرتے رہنا چاہئے۔ [Docker ریلیز چینلز](../guides/DOCKER_GUIDE.md#release-channels) اور #10317 دیکھیں۔
 
-**Docker حب تنظیمی ذخیرہ (`cheaperinference/omniroute`):** Docker Hub نام کی جگہوں کے درمیان کسی ذخیرے کو منتقل نہیں کرسکتا، لہذا `diegosouzapw/omniroute` اپنی پل ہسٹری اور ہر ریلیز کو برقرار رکھتا ہے، اور `docker-publish` کی `mirror-org-dockerhub` جاب ہر جاری کردہ ورژن (اور `:latest` کو فروغ دینے پر) `ghcr.io/cheaper-inference/omniroute` سے تنظیم کے ذخیرے میں کاپی کرتی ہے۔ اسے `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` راز کی ضرورت ہے۔ ان کے بغیر کام "Docker Hub org mirror skipped" وارننگ کے ساتھ سبز رہتا ہے اور دوسری رجسٹریاں عام طور پر شائع ہوتی ہیں۔ وہاں بعد میں جاری کردہ ورژن شائع کرنے کے لیے، چلائیں۔** ایکشنز → Mirror Docker امیج کو Docker Hub org → رن ورک فلو پر** `version=X.Y.Z` کے ساتھ (اور اعلی ترین مستحکم ورژن کے لیے `promote_latest` ): یہ موجودہ امیجز کو کاپی کرتا ہے، کوئی دوبارہ تعمیر نہیں۔
+**Docker حب تنظیمی ذخیرہ (`cheaperinference/omniroute`):** Docker Hub نام کی جگہوں کے درمیان کسی ذخیرے کو منتقل نہیں کرسکتا، لہذا `diegosouzapw/omniroute` اپنی پل ہسٹری اور ہر ریلیز کو برقرار رکھتا ہے، اور `docker-publish` کی `mirror-org-dockerhub` جاب ہر جاری کردہ ورژن (اور `:latest` کو فروغ دینے پر) `ghcr.io/cheaper-inference/omniroute` سے تنظیم کے ذخیرے میں کاپی کرتی ہے۔ اسے `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` راز کی ضرورت ہے۔ ان کے بغیر کام "Docker Hub org mirror skipped" وارننگ کے ساتھ سبز رہتا ہے اور دوسری رجسٹریاں عام طور پر شائع ہوتی ہیں۔ وہاں بعد میں جاری کردہ ورژن شائع کرنے کے لیے، چلائیں۔** ایکشنز → Mirror Docker امیج کو Docker Hub org → رن ورک فلو پر** `version=X.Y.Z` کے ساتھ (اور اعلی ترین مستحکم ورژن کے لیے `promote_latest` ): یہ موجودہ امیجز کو کاپی کرتا ہے، کوئی دوبارہ تعمیر نہیں۔ اس ذخیرے کے Docker حب کا جائزہ ہاتھ سے ترتیب دیا گیا ہے: API جو اس میں ترمیم کرتے ہیں آرگنائزیشن ایکسیس ٹوکنز کو مسترد کرتے ہیں۔
+
+وہی ورک فلو 2027-06-2027 تک ہر ریلیز کو لیگیسی GHCR پیکیج `ghcr.io/diegosouzapw/omniroute` میں بھی کاپی کرتا ہے، اس لیے اس پر پن کیے ہوئے انسٹالز اپ ڈیٹ ہوتے رہتے ہیں۔ اس کے انڈیکس میں " `ghcr.io/cheaper-inference/omniroute` میں منتقل" کی تفصیل ہے۔ اسے `GHCR_LEGACY_TOKEN` راز کی ضرورت ہے ( `write:packages` کے ساتھ `diegosouzapw` کا ایک کلاسک ذاتی رسائی ٹوکن)؛ اس کے بغیر یہ کام "Legacy GHCR mirror skipped" وارننگ کے ساتھ چھوڑ دیتا ہے۔
 
 ## ہاٹ فکس فاسٹ لین (لیبل `hotfix`)
 
@@ -151,7 +152,7 @@ release branch پر دوبارہ توثیق کی جاتی ہے (مسلسل relea
 ### دستاویزی
 
 - [ ] `npm run check:docs-sync` پاسز (پری کمٹ کے ذریعے خود کار طریقے سے چلایا جاتا ہے)
-- [ ] `npm run check:docs-all` پاسز (چھتری: docs-sync + docs-counts + env-doc-sync + فرسودہ ورژن + دستاویز کے لنکس)
+- [ ] `npm run check:docs-all` گزرتا ہے۔ اس کا ایڈوائزری `check:deprecated-versions` فلیگ ورژنز کو واضح طور پر OmniRoute (3.6.x اور اس سے پہلے) سے منسوب کرتا ہے اور تاریخوں کو نظر انداز کرتا ہے۔
 - [ ] `npm run check:env-doc-sync` 0 — کوڈ سے باہر نکلتا ہے ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env معاہدہ برقرار ہے
 - [ ] `npm run check:doc-links` ری اسٹرکچرنگ کے بعد 0 — کوئی ٹوٹا ہوا اندرونی مارک ڈاؤن حوالہ جات سے باہر نکلتا ہے۔
 - [ ] `docs/architecture/ARCHITECTURE.md` نے storage/runtime بڑھے کے لیے جائزہ لیا۔
@@ -195,7 +196,7 @@ release branch پر دوبارہ توثیق کی جاتی ہے (مسلسل relea
 
 اگر `electron/` بدل گیا ہے:
 
-- [ ] `npm run electron:smoke:packaged` گزر جاتا ہے۔
+- [ ] `npm run electron:smoke:packaged` گزرتا ہے۔
 - [ ] `:win`, `:mac`, `:linux` میں سے کم از کم ایک کے لیے جانچ کی گئی تعمیرات
 - [ ] کوڈ پر دستخط کرنے والے سرٹیفکیٹ کی میعاد ختم نہیں ہوئی ہے (اگر دستخط کر رہے ہیں)
 - [ ] `electron/package.json` ورژن روٹ `package.json` سے میل کھاتا ہے۔
@@ -203,9 +204,9 @@ release branch پر دوبارہ توثیق کی جاتی ہے (مسلسل relea
 
 ### لے آؤٹ بنائیں
 
-ریپوزٹری تین الگ آؤٹ پٹ ڈائریکٹریز کا استعمال کرتی ہے — ان کو کبھی نہیں ملاتا:
+ریپوزٹری تین الگ آؤٹ پٹ ڈائریکٹریز کا استعمال کرتی ہے — انہیں کبھی نہیں ملاتا ہے:
 
-| ڈائریکٹری | مقصد                                                  | ٹریک کیا؟        |
+| ڈائرکٹری  | مقصد                                                  | ٹریک کیا؟        |
 | --------- | ----------------------------------------------------- | ---------------- |
 | `src/`    | درخواست کا ذریعہ (TypeScript / TSX)                   | جی ہاں           |
 | `.build/` | انٹرمیڈیٹس کی تعمیر — `next build` آؤٹ پٹ (`distDir`) | نہیں (نظر انداز) |
@@ -269,14 +270,14 @@ npm run build:release
   - ریلیز نوٹس / بلاگ پوسٹ کے ساتھ منسلک کرتا ہے۔
 - [ ] GitHub ڈسکشنز / Discord کو ریلیز کے اعلان کے ساتھ اپ ڈیٹ کریں۔
 - [ ] اگلے ورژن کے لیے سنگ میل کھولیں۔
-- [ ] اگر اہم ہے: ایپ بینر کے لیے `news.json` میں بحث کو پن کریں یا پوسٹ کریں۔
+- [ ] اگر اہم ہو: ایپ بینر کے لیے `news.json` میں بحث کو پن کریں یا پوسٹ کریں۔
 
 ### ریڈار پبلک لانچ گیٹ
 
 ریڈار کا اعلان `active: false` کے ساتھ جان بوجھ کر کیا گیا ہے۔ مندرجہ ذیل ہر آئٹم کے ثبوت کے بعد ایکٹیویشن ایک الگ تبدیلی ہے:
 
 - [ ] تمام اسٹیک شدہ Radar PRs ضم کر دیا گیا ہے اور ریلیز ٹپ CI سبز ہے۔
-- [ ] OSS ریڈار کے راستوں کو `RADAR_ENABLED` کے ساتھ ڈیفالٹ کے طور پر بند کریں
+- [ ] تعینات کریں اور تصدیق کریں کہ ریڈار اسکرینیں بطور ڈیفالٹ نظر آتی ہیں اور آپٹ ان ہونے تک فیڈ کی مطابقت پذیری بیکار رہتی ہے۔
 - [ ] نامی ریڈار میزبان پر `GET /planos`، `/termos`، `/privacidade`، اور `/reembolso` دھواں
 - [ ] نجی سروس میں ریکارڈ آپریٹر identity/contact/address اور مالک سے منظور شدہ قانونی جائزہ
 - [ ] صرف ٹیسٹ موڈ میں اسٹرائپ چیک آؤٹ اور دستخط شدہ ویب ہک کی مشق کریں۔
@@ -355,111 +356,70 @@ npm run build:release
 
 ---
 
-## 3.9.0 LTS کٹ (3.8.58 میں مشق شدہ)
+## 3.9.0 LTS کٹ (3.8.58 میں مشق کی گئی)
 
-v3.8.59 کے بعد اگلا ورژن 3.9.0 ہے، اور اس کا ٹِپ دو طویل مدتی برانچوں میں تبدیل ہو جاتا ہے:
-`stable/v3` (v3 LTS لائن، npm `latest`) اور `develop` (v4، جسے 4.0.0 تک بڑھایا گیا، npm
-`nightly`)۔ برانچ/چینل ماڈل، فارورڈ پورٹ اور لیبلز
-[RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md) میں ہیں؛ منصوبہ [ROADMAP](../../ROADMAP.md) (مرحلہ 3) میں ہے۔ کٹ صرف ایک بار چلتا ہے؛
-3.8.58 میں فورک پر شروع سے آخر تک اس کی مشق کی جاتی ہے، اور 3.8.59
-[GO/NO-GO چیک لسٹ](./LTS_GO_NO_GO.md) کے ساتھ مکمل ہوتا ہے۔
+v3.8.59 کے بعد اگلا ورژن 3.9.0 ہے، اور اس کی نوک دو طویل مدتی شاخیں بن جاتی ہیں: `stable/v3` (v3 LTS لائن، npm `latest`) اور `develop` (v4، 4.0.0 سے ٹکرایا، npm `nightly`)۔ branch/channel ماڈل، فارورڈ پورٹ اور لیبلز [RELEASE_STRATEGY میں ہیں .md](./RELEASE_STRATEGY.md) ; منصوبہ [ROADMAP](../../ROADMAP.md) میں ہے (فیز 3)۔ کٹ ایک بار چلتا ہے؛ 3.8.58 اسے ایک کانٹے پر ختم کرنے کی مشق کرتا ہے، اور 3.8.59 [GO/NO-GO چیک لسٹ](./LTS_GO_NO_GO.md) کے ساتھ بند ہوتا ہے۔
 
-### آزمائشی اجرا (صرف پڑھنے کے لیے، کسی بھی وقت محفوظ)
+### ڈرائی رن (صرف پڑھنے کے لیے، کسی بھی وقت محفوظ)
 
 ```bash
-npm run release:dry-run-lts-cut                       # اصل کٹ: HEAD سے 3.9.0، پچھلا ٹیگ v3.8.59
-npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # ماخذ کمٹ کو پن کریں
+npm run release:dry-run-lts-cut                       # the real cut: 3.9.0 from HEAD, previous tag v3.8.59
+npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # pin the source commit
 ```
 
-`scripts/release/dry-run-lts-cut.mjs` کچھ بھی نافذ نہیں کرتا: یہ git اور `gh` کو پڑھتا ہے اور
-پورا سلسلہ پرنٹ کرتا ہے — پیشگی شرائط (ماخذ ریزولو ہو، ماخذ ریپوزٹری میں مکمل ہسٹری موجود ہو —
-ایک shallow clone، `stable/v3` کو پش نہیں کر سکتا، وصول کنندہ پہلا
-grafted parent ملنے پر پیک مسترد کر دیتا ہے، اس لیے مکمل clone سے کٹ کریں یا پہلے
-`git fetch --unshallow origin` چلائیں — پچھلا ٹیگ موجود ہو، `package.json` ہدف ورژن پر ہو، ایک
-`release-freeze` مسئلہ کھلا ہو، اور موجودہ ریلیز برانچ پر کوئی کھلا
-`Release branch not green` مسئلہ نہ ہو — جو برانچ موجود نہ ہو وہ `?` نامعلوم رپورٹ کرتی ہے، کبھی
-سبز نہیں — Mergify کی `release` قطار کنفیگر ہو (G11: `queue_rules`، `checks_timeout`،
-لیبل `queue`)، `release/*` ruleset اب بھی حذف کرنے اور force-push کو روکتا ہو، اور
-`stable/v3` اور `develop` ابھی موجود نہ ہوں)، دونوں برانچ مراحل، یہ کہ کون سے غیر فعال workflow
-ٹرگرز اور `if:` شرائط درست ہو جاتی ہیں (اور کون سی کسی ریپوزٹری متغیر کے ذریعے گیٹ رہتی ہیں یا
-canonical ریپوزٹری سے پن ہوتی ہیں)، متوقع dist-tags (`latest` → 3.9.0، `next` اور
-`nightly` خالی) اور رول بیک۔ خروج `0` = `RESULT: READY`، `1` = کوئی لازمی پیشگی شرط
-ناکام ہوئی (`✗`)، `2` = استعمال کی خرابی۔ `--advisory <id,...>` کسی جانچ کو چھپائے بغیر
-انتباہ (`!`) میں تبدیل کر دیتا ہے۔
+`scripts/release/dry-run-lts-cut.mjs` کچھ بھی نہیں چلاتا: یہ git اور `gh` پڑھتا ہے اور پوری ترتیب — پیشگی شرائط کو پرنٹ کرتا ہے (ماخذ حل کرتا ہے، سورس ریپوزٹری کی پوری تاریخ ہوتی ہے — ایک اتلی کلون `stable/v3` آگے نہیں بڑھا سکتا، وصول کرنے والا فریق پہلے گرافٹ شدہ پیرنٹ پر پیک کو مسترد کرتا ہے، لہذا پہلے سے پہلے — ٹیگ کو کاٹ دیں یا پہلے سے موجود `git fetch --unshallow origin` ٹیگ کو کاٹ دیں۔ `package.json` ٹارگٹ ورژن ہے، `release-freeze` ایشو کھلا ہے، موجودہ ریلیز برانچ پر کوئی کھلا `Release branch not green` ایشو نہیں ہے — ایسی برانچ جو موجود نہیں ہے رپورٹ `?` نامعلوم، کبھی گرین — اومنی-قطار ریلیز PRs کو نہیں لاتا ہے (G11: `config/merge-queue/config.json` `live`، اس کا `bases` ریلیز برانچ کا انتظام کرتا ہے، `mode` `release/*` قوانین ابھی بھی موجود ہیں) ڈیلیٹ اور force-push، اور `stable/v3` اور `develop` ابھی تک موجود نہیں ہیں)، دو برانچ سٹیپس، جو غیر فعال ورک فلو کو متحرک کرتے ہیں اور `if:` حالات درست ہو جاتے ہیں (اور جو ریپوزٹری کے متغیر کے ذریعے گیٹ رہتے ہیں یا کینونیکل ریپوزٹری پر پن ہوتے ہیں)، متوقع ڈسٹ ٹیگز (`latest` → `next` and the `nightly` 9. `0` = `RESULT: READY` باہر نکلیں , `1` = بلاک کرنے کی پیشگی شرط ناکام ہوگئی (`✗`) , `2` = استعمال کی خرابی۔ `--advisory <id,...>` چیک کو چھپائے بغیر انتباہ (`!`) میں نیچے کر دیتا ہے۔
 
-اصل کٹ کا آزمائشی اجرا اس وقت چلائیں جب 3.9.0 کا ریلیز فریز اب بھی کھلا ہو — برانچیں
-ٹیگ کے بعد اور مرحلہ 12c میں فریز اٹھائے جانے سے پہلے بنائی جاتی ہیں۔
+اصلی کٹ کے ڈرائی رن کو چلائیں جب کہ 3.9.0 ریلیز فریز ابھی بھی کھلا ہے — ٹیگ کے بعد اور فیز 12c کے منجمد ہونے سے پہلے شاخیں بنتی ہیں۔
 
-### 3.8.58 کی مشق (صرف فورک)
+### 3.8.58 ریہرسل (صرف کانٹا)
 
 ```bash
-# 1. موجودہ ٹِپ پر مشقی پیرامیٹرز کے ساتھ آزمائشی اجرا
+# 1. Dry-run on the current tip with rehearsal parameters
 npm run release:dry-run-lts-cut -- --target-version 3.8.58 --previous-tag v3.8.57 \
   --advisory freeze,base-green
 
-# 2. کسی FORK ریموٹ کے خلاف نافذ کریں (origin، یا کوئی بھی ایسا ریموٹ جس کا URL canonical
-#    ریپوزٹری کا ہو، مسترد کر دیا جاتا ہے؛ ہر مرحلہ ٹرمینل پر تصدیق مانگتا ہے)
+# 2. Execute against a FORK remote (origin, or any remote whose URL is the canonical
+#    repository, is refused; every step asks for confirmation on the terminal)
 git remote add rehearsal https://github.com/<you>/OmniRoute.git
 node scripts/release/dry-run-lts-cut.mjs --execute --remote rehearsal \
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 
-# 3. فورک میں غیر فعال workflows کی مشق کریں (جہاں آزمائشی اجرا
-#    canonical ریپوزٹری پن رپورٹ کرے وہاں workflow_dispatch)، پھر رول بیک کریں
+# 3. Exercise the dormant workflows in the fork (workflow_dispatch where the dry-run
+#    reports a canonical-repository pin), then roll back
 node scripts/release/dry-run-lts-cut.mjs --execute --rollback --remote rehearsal \
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 ```
 
-develop bump کمٹ git plumbing کے ذریعے بنایا جاتا ہے (working tree کو نہیں چھیڑا جاتا) اور
-انہی پانچ فائلوں کا ورژن بڑھاتا ہے جو cycle-open کمٹ میں ہوتا ہے: `package.json`، `open-sse/package.json`،
-`electron/package.json`، `package-lock.json` اور `docs/openapi.yaml`۔ `[4.0.0]`
-CHANGELOG سیکشن اور اس کے i18n عکس بعد میں `develop` پر، اس کی پہلی
-PR سے پہلے، کھولے جاتے ہیں۔ اسکرپٹ کبھی npm dist-tags تبدیل نہیں کرتا — ان کی مشق کسی scratch package پر کریں۔
+ڈویلپمنٹ بمپ کمٹ گٹ پلمبنگ کے ساتھ بنایا گیا ہے (کوئی کام کرنے والے درخت کو چھوا نہیں ہے) اور سائیکل اوپن کمٹ کے طور پر وہی پانچ فائلوں کو ٹکراتے ہیں: `package.json`، `open-sse/package.json`، `electron/package.json`، `package-lock.json` اور `docs/openapi.yaml`۔ `[4.0.0]` CHANGELOG سیکشن اور اس کے i18n آئینے `develop` کے بعد، اس کے پہلے PR سے پہلے کھولے جاتے ہیں۔ اسکرپٹ کبھی بھی npm dist-tags — کو تبدیل نہیں کرتا ہے جو سکریچ پیکیج پر ہیں۔
 
-### PR پیش منظر آرٹیفیکٹ (ایک بار بنائیں، انہی بائٹس کو پروموٹ کریں)
+### PR پیش نظارہ آرٹفیکٹ (ایک بار بنائیں، اسی بائٹس کو فروغ دیں)
 
-`.github/workflows/preview-artifact.yml` کسی PR head سے ایک production tarball بناتا ہے اور
-اسی عین build کی توثیق کرتا ہے (#8084 حصہ (a))۔ صرف اسی ریپوزٹری کی PRs؛ کچھ بھی شائع نہیں کیا جاتا۔
+`.github/workflows/preview-artifact.yml` PR ہیڈ سے ایک پروڈکشن ٹربال بناتا ہے اور اس کی درست تعمیر (#8084 سلائس (a)) کی توثیق کرتا ہے۔ صرف ایک ہی ذخیرہ PRs ؛ کچھ بھی شائع نہیں ہوا.
 
 ```bash
-gh workflow run preview-artifact.yml -f pr_number=<N>   # یا `preview-artifact` لیبل شامل کریں
+gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
 gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
 cd preview && sha256sum -c SHA256SUMS
-gh attestation verify omniroute-*.tgz --repo diegosouzapw/OmniRoute
-npm install -g ./omniroute-*.tgz                          # پیش منظر کی تنصیب
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
+npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-اجرا `npm ci`، `npm run build:release`، `npm run check:pack-artifact` چلاتا ہے، پھر
-tarball پیک کرتا ہے، `npm run check:pack-boot` چلاتا ہے (جعلی secrets، عارضی data dir)، دوبارہ پیک کرتا ہے اور
-اگر digest یکساں نہ ہو تو ناکام ہو جاتا ہے، پھر `artifact-identity.json` ریکارڈ کرتا ہے (head SHA، base
-SHA، lockfile hash، platform، arch، node ABI، bundler، build policy —
-`scripts/release/artifact-identity.mjs`) اور ایک الگ job میں tarball کی تصدیق کرتا ہے۔ پیش منظر کو پروموٹ
-کرنے کا مطلب اسی tarball کو نصب کرنا ہے: ماخذ سے کبھی دوبارہ build نہ کریں۔
+The run does `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, packs the tarball, runs `npm run check:pack-boot` (fake secrets, ephemeral data dir), re-packs and fails unless the digest is identical, then records `artifact-identity.json` (head SHA, base SHA, lockfile hash, platform, arch, node ABI, bundler, build policy — `scripts/release/artifact-identity.mjs`) and attests the tarball in a separate job. Promoting a preview means installing that tarball: never rebuild from source.
 
 ### کٹ (3.9.0، GO کے بعد)
 
-1. GO کو [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md) میں ریکارڈ کیا گیا ہو۔
-2. `npm run release:dry-run-lts-cut -- --from v3.9.0`، `RESULT: READY` پرنٹ کرے۔
-3. آزمائشی اجرا کے پرنٹ کردہ commands کے ساتھ `origin` پر برانچیں دستی طور پر بنائیں —
-   اسکرپٹ `origin` پر پش کرنے سے انکار کرتا ہے۔ جائزہ شدہ develop کمٹ دوبارہ استعمال کرنے کے لیے، پہلے
-   3.9.0 ٹِپ پر اپنے فورک کے خلاف `--execute` مشق چلائیں؛ یہ دونوں SHAs پرنٹ کرتا ہے، اور
-   انہی کمٹس کو پش کیا جا سکتا ہے:
+1. GO [LTS_GO_NO_GO میں ریکارڈ کیا گیا .md](./LTS_GO_NO_GO.md).
+2. `npm run release:dry-run-lts-cut -- --from v3.9.0` پرنٹس `RESULT: READY`
+3. `origin` پر ہاتھ سے شاخیں بنائیں ان کمانڈز کے ساتھ جو ڈرائی رن پرنٹس — اسکرپٹ `origin` پر جانے سے انکار کرتی ہے۔ نظرثانی شدہ ڈیولپ کمٹ کو دوبارہ استعمال کرنے کے لیے، پہلے اپنے کانٹے کے خلاف 3.9.0 ٹپ پر `--execute` ریہرسل چلائیں۔ یہ دونوں پرنٹ کرتا ہے SHAs، اور ایک ہی کمٹ کو آگے بڑھایا جا سکتا ہے:
 
    ```bash
    git push origin <stable-sha>:refs/heads/stable/v3 <develop-sha>:refs/heads/develop
    ```
 
-4. پہلی PR کے ضم ہونے سے پہلے `stable/v3` اور `develop` کو محفوظ کریں (rulesets + merge queue)۔
-5. غیر فعال workflows شاخ کی موجودگی پر فعال ہوتے ہیں: `forward-port.yml` (`stable/v3` پر push)،
-   `validate-stable-pr.yml` (`stable/v3` کے لیے PRs) اور `nightly-v4-build.yml`
-   (`develop` کو build کرتا ہے)۔ لائیو کرنے سے پہلے، `secrets.FORWARD_PORT_TOKEN` repository secret سیٹ کریں (تاکہ
-   forward-port PRs پر CI چلے)؛ nightly publishing اس وقت تک بند رہے گی جب تک مالک repository
-   variable `vars.NIGHTLY_PUBLISH` کو `true` پر سیٹ نہیں کرتا اور npm Trusted Publishing
-   `nightly-v4-build.yml` کو قبول نہیں کرتی۔ چینل کا تعین `scripts/release/dist-tag.mjs` کرتا ہے، یہی
-   resolver `npm-publish.yml` استعمال کرتا ہے۔
-6. چینلز کی تصدیق کریں: `npm view omniroute dist-tags --json` دکھائے کہ `latest` = 3.9.0 ہے اور
-   v4 کے publish ہونے تک کوئی `next` / `nightly` موجود نہیں۔
-7. اگر ضرورت ہو تو rollback کریں: `git push origin --delete refs/heads/stable/v3 refs/heads/develop`
-   اور `npm dist-tag add omniroute@3.8.59 latest`۔
+4. پہلے PR لینڈ کرنے سے پہلے `stable/v3` اور `develop` + حفاظت کریں۔
+5. غیر فعال ورک فلو برانچ کے وجود سے آن ہوتے ہیں: `forward-port.yml` ( `stable/v3` کی طرف دھکیلیں)، `validate-stable-pr.yml` (PRs سے `stable/v3`) اور `nightly-v4-build.yml` ( `develop` بناتا ہے)۔ گو لائیو سے پہلے، `secrets.FORWARD_PORT_TOKEN` ریپوزٹری سیکریٹ سیٹ کریں (اس لیے CI فارورڈ پورٹ PRs پر چلتا ہے)؛ رات کی اشاعت اس وقت تک بند رہتی ہے جب تک کہ مالک ریپوزٹری متغیر `vars.NIGHTLY_PUBLISH` کو `true` پر سیٹ نہیں کرتا اور npm ٹرسٹڈ پبلشنگ `nightly-v4-build.yml` قبول نہیں کرتی۔ چینل کی ریزولوشن `scripts/release/dist-tag.mjs` ہے، وہی حل کرنے والا `npm-publish.yml` استعمال کرتا ہے۔
+6. چینلز کی تصدیق کریں: `npm view omniroute dist-tags --json` `latest` = 3.9.0 دکھاتا ہے اور v4 شائع ہونے تک کوئی `next` / `nightly` نہیں۔
+7. رول بیک، اگر ضرورت ہو: `git push origin --delete refs/heads/stable/v3 refs/heads/develop` اور `npm dist-tag add omniroute@3.8.59 latest`۔
 
 ---
 

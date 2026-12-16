@@ -21,15 +21,15 @@ npm install -g omniroute
 ### Rogha B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 diegosouzapw/omniroute:latest
+docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-Is é `:latest` an leagan cobhsaí SemVer **foilsithe** is airde. Ní leanann sé `main` git. Pionnáil `diegosouzapw/omniroute:X.Y.Z` le haghaidh GitOps. Féach [Clibeanna Íomhá / Cainéil Eisiúna](../guides/DOCKER_GUIDE.md#release-channels).
+Is é `:latest` an líon is airde** foilsithe** SemVer cobhsaí . Déanann sé** nach bhfuil** rian git `main`. Pin `cheaperinference/omniroute:X.Y.Z` le haghaidh GitOps. Féach [Clibeanna Íomhá / Cainéil Eisiúna](../guides/DOCKER_GUIDE.md#release-channels).
 
-### Rogha C: Ón gCód Foinseach
+### Rogha C: Ón bhFoinse
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -67,21 +67,21 @@ Ba cheart duit liosta de do shamhlacha ceangailte a fheiceáil.
 
 ---
 
-## Céim 5: Dírigh d’IDE nó CLI ar OmniRoute
+## Céim 5: Pointe do IDE nó CLI go OmniRoute
 
-I d’uirlis IDE nó CLI, socraigh:
+I do uirlis IDE nó CLI, socraigh:
 
 ```
-Bun-URL:    http://localhost:20128/v1
-Eochair API: [cóipeáil ó Deais → Críochphointí]
-Samhail:     auto
+Base URL: http://localhost:20128/v1
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
+Model:    auto
 ```
 
-Sin é! Úsáideann d’IDE OmniRoute anois agus roghnaítear an soláthraí go huathoibríoch.
+Sin é! Úsáideann do IDE anois OmniRoute le roghnú soláthraí uathoibríoch.
 
-### Sampla IDE: VSCode/Continue.dev
+### IDE Sampla: VSCode/Continue.dev
 
-1. In VSCode, suiteáil an breiseán [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue).
+1. In VSCode, suiteáil an síneadh [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue).
 2. Nuashonraigh do `~/.continue/config.yaml` chun na línte seo a leanas a chur leis:
 
 ```
@@ -92,39 +92,38 @@ Sin é! Úsáideann d’IDE OmniRoute anois agus roghnaítear an soláthraí go 
     apiKey: <YOUR_KEY>
 ```
 
-3. I bpána comhrá Continue.dev, roghnaigh `OmniRoute - Auto` agus seolfaidh tú iarratais chuig OmniRoute.
-4. (Roghnach) Cleachtadh don léitheoir — iarr ar d’IDE an `config.yaml` a nuashonrú leis na cumraíochtaí réamhthógtha eile ar fad 😊
+3. Sa phána comhrá Continue.dev, roghnaigh `OmniRoute - Auto` agus déanfaidh tú iarratais ar OmniRoute.
+4. (Roghnach) Cleachtadh don léitheoir - iarr ar do IDE an `config.yaml` a nuashonrú leis na cumraíochtaí réamhthógtha eile 😊
 
-### Sampla CLI: Codex CLI
+### CLI Sampla: Codex CLI
 
-1. I do chóras oibriúcháin, socraigh an athróg timpeallachta go buan.
-   Le haghaidh macOS/Linux (cuir le do `~/.bashrc` nó `~/.zshrc` í):
+1. I do chóras oibriúcháin, socraigh an t-athróg timpeallachta go leanúnach. Le haghaidh macOS/Linux (cuir le do `~/.bashrc` nó `~/.zshrc`):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
 ```
 
-Le haghaidh Windows (Command Prompt):
+Le haghaidh Windows (Leid Ordú):
 
 ```
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. Anois seolfaimid Codex, ach é cumraithe le haghaidh OmniRoute. Rith:
+2. Anois seolfaimid Codex, ach cumraithe le haghaidh OmniRoute. Rith:
 
 ```
 omniroute launch-codex --model auto
 ```
 
-Is féidir leat é seo a dhéanamh de láimh trí `codex` agus paraiméadair líne na n-orduithe a úsáid chun an críochphointe agus an eochair API a shonrú, ach leis an ordú thuas, déanann OmniRoute cúram de gach rud duit.
+Is féidir leat é seo a dhéanamh de láimh trí pharaiméadair `codex` agus líne ordaithe chun críochphointe agus eochair api a shonrú, ach leis an ordú thuas, déanann OmniRoute aire a thabhairt do gach rud duit.
 
-Oibríonn an seoladh aonordaithe céanna le haghaidh CLIanna eile tríd an lainseálaí ginearálta — tacaíonn `omniroute run <target>` le `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, agus `gemini` (féach [Comhtháthuithe CLI](../guides/CLI-INTEGRATIONS.md)).
+Oibríonn an seoladh aon-ordaithe céanna le haghaidh CLIs eile tríd an tosaitheoir cineálach — `omniroute run <target>` tacaíochtaí `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, agus `gemini` (féach [Comhtháthú CLI](../guides/CLI-INTEGRATIONS.md) ).
 
-3. Ba cheart don CLI a bheith ag seoladh iarratas chuig OmniRoute anois.
+3. Ba cheart go mbeadh an CLI ag seoladh iarratais chuig OmniRoute anois.
 
-### Deimhnigh go bhfuil d’uirlis ag ródú chuig OmniRoute
+### Deimhnigh go bhfuil d'uirlis á ródú chuig OmniRoute
 
-Is féidir leat sonraí an iarratais a fheiceáil trí [Monatóireacht/Logaí](http://localhost:20128/dashboard/logs) a chliceáil sa bharra taoibh ar chlé. Taispeántar tuilleadh sonraí duit nuair a chliceálann tú isteach. Mar nóta breise, is féidir leat a fheiceáil cén fhaisnéis a sheoltar ó do chóras is fearr leat. Tá sé seo úsáideach ó thaobh na foghlama agus na dífhabhtaithe de.
+Is féidir leat sonraí an iarratais a fheiceáil trí [Monitoring/Logs](http://localhost:20128/dashboard/logs) a chliceáil ón mbarra taoibh chlé. Má chliceálann tú tríd, taispeántar tuilleadh sonraí duit. Mar nóta taobh, is féidir leat a fheiceáil cén fhaisnéis a sheoltar suas ó do leas is fearr leat. Tá sé seo ina chuidiú ó thaobh oideachais agus dífhabhtaithe de.
 
 ---
 
@@ -161,8 +160,8 @@ Scipeálann OmniRoute soláthraithe ar theip orthu go huathoibríoch agus bainea
 
 ---
 
-## Cabhair de Dhíth?
+## Cabhair uait?
 
-- **[Fabhtcheartú](../guides/TROUBLESHOOTING.md)** — Fadhbanna coitianta agus réitigh
-- **[Discord](https://discord.gg/U47eFqAXCn)** — Tacaíocht ón bpobal
-- **[Fadhbanna GitHub](https://github.com/diegosouzapw/OmniRoute/issues)** — Tuairiscigh fabhtanna
+- **[Fabhtcheartú](../guides/TROUBLESHOOTING.md)** — Saincheisteanna agus réitigh choitianta
+- **[Discord](https://discord.gg/U47eFqAXCn)** — Tacaíocht pobail
+- **[GitHub Saincheisteanna](https://github.com/cheaper-inference/OmniRoute/issues)** — Tuairiscigh fabhtanna

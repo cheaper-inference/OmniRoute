@@ -6,15 +6,24 @@
 
 Ibe a na-akọwa omume `.env` mpaghara nke ọrụ a na otu esi ejikwa faịlụ gburugburu ebe ọrụ na ihe nzuzo mgbe a na-emepụta OmniRoute.
 
-## Omume .env n'oge postinstall
+## Mbido nlele
 
-Ọrụ a nwere ike ịmepụta faịlụ `.env` mpaghara n'oge `npm install` / `postinstall` iji mee ka ọrụ dịrị ndị nrụpụta mfe. E zubere faịlụ a naanị maka mmepe na nnwale mpaghara, a gaghị etinye ya ma ọlị na njikwa ụdị.
+Gbaa iwu ndị a na ndenye ọpụpụ nwere osisi ndabere nke ya.
+
+```bash
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+Edemede ntọlite na-akwado profaịlụ `root-dev`, na-enyocha ndabere arụnyere arụnyere, mekọrịta `.env` site na `.env.example`, wee tinye Husky. Gbaa `npm run env:sync` ọzọ mgbe ịdọrọ mgbanwe na template. A na-echekwa ụkpụrụ ndị dị adị.
+
+CI tinye ya na `npm ci --ignore-scripts` wee jiri [amụma nyochara](../config/quality/npm-install-scripts.json) maka ọrụ chọrọ Bun ma ọ bụ OpenCode. Ọ na-eme nlele oge ojiri gaa yana mekọrịta `.env` maka nrụnye ọhụrụ yana cache ndabere eweghachitere. Ka ịhụ nko profaịlụ ahọpụtara, gbaa `node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates --dry-run`.
 
 Isi ihe:
 
-- `.gitignore` nke ebe nchekwa ahụ elegharala faịlụ `.env*` anya (lee ntinye `.gitignore`). Ewepụla ma ọ bụ gbanwee iwu ahụ, belụsọ ma i kpachaara anya chọọ itinye otu faịlụ ihe atụ kpọmkwem ma nwee usoro e dere ede maka ya.
-- Ọ bụrụ na e tinye ihe nzuzo n'ezie na repo na mberede, gbanwee/kagbuo nzere ahụ ozugbo ma wepụ ya na akụkọ ihe mere eme nke ebe nchekwa ahụ (dịka ọmụmaatụ, site n'iji `git filter-repo` ma ọ bụ usoro mmezi yiri ya). Kpọtụrụ onye nwe nchekwa/onye a na-akpọtụrụ ma ọ bụrụ na enyemaka dị gị mkpa.
-- Maka CI na mmepụta, jiri ihe nzuzo CI ma ọ bụ njikwa ihe nzuzo (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault, wdg.) kama itinye ihe nzuzo n'ime faịlụ.
+- `.gitignore` ebe nchekwa ahụ elegharala faịlụ `.env*` (lee ntinye `.gitignore` ). Ewepụla ma ọ bụ gbanwee iwu ahụ ọ gwụla ma ị kpachaara anya mee otu faịlụ ihe atụ ma nwee usoro ederede maka ya.
+- Ọ bụrụ na etinyere ezigbo ihe nzuzo na mberede na repo, rotate/revoke nzere ozugbo wee wepụ ya na akụkọ ihe mere eme (dịka ọmụmaatụ, iji `git filter-repo` ma ọ bụ usoro nrụzigharị kwekọrọ). Kpọtụrụ onye nwe security/contact ma ọ bụrụ na ịchọrọ enyemaka.
+- Maka CI na mmepụta, jiri ihe nzuzo CI ma ọ bụ onye njikwa ihe nzuzo (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault, wdg) kama ịme ihe nzuzo na faịlụ.
 
 ## Usoro ọrụ mpaghara a tụrụ aro
 

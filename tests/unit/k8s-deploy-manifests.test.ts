@@ -16,6 +16,7 @@
  *     runs after the request drain, which has no timeout of its own.
  *   - the nginx Ingress keeps response buffering off, or SSE is withheld until
  *     the provider turn ends and streaming silently stops working.
+ *   - the base and overlays that enable Ingress require an API key.
  *   - no real secret value is ever committed.
  */
 
@@ -39,6 +40,10 @@ interface Probe {
 
 interface Container {
   ports?: { containerPort?: number; name?: string }[];
+  securityContext?: {
+    allowPrivilegeEscalation?: boolean;
+    capabilities?: { drop?: string[] };
+  };
   resources?: { limits?: { memory?: string }; requests?: { memory?: string } };
   lifecycle?: { preStop?: { exec?: { command?: string[] } } };
   livenessProbe?: Probe;
@@ -48,7 +53,11 @@ interface Container {
 
 interface K8sDoc {
   kind?: string;
-  metadata?: { name?: string; annotations?: Record<string, string> };
+  metadata?: {
+    name?: string;
+    annotations?: Record<string, string>;
+    labels?: Record<string, string>;
+  };
   spec?: {
     replicas?: number;
     strategy?: { type?: string };
@@ -56,16 +65,31 @@ interface K8sDoc {
     storageClassName?: string;
     ingressClassName?: string;
     template?: {
-      spec?: { containers?: Container[]; terminationGracePeriodSeconds?: number };
+      spec?: {
+        containers?: Container[];
+        terminationGracePeriodSeconds?: number;
+        automountServiceAccountToken?: boolean;
+        securityContext?: { runAsNonRoot?: boolean; seccompProfile?: { type?: string } };
+      };
     };
   };
   data?: Record<string, string>;
   stringData?: Record<string, string>;
 }
 
+interface Kustomization {
+  resources?: string[];
+  patches?: {
+    path?: string;
+    patch?: string;
+    target?: { kind?: string; name?: string };
+  }[];
+}
+
 interface ChartValues {
   replicaCount?: number;
   terminationGracePeriodSeconds?: number;
+  config?: { requireApiKey?: boolean };
   probes?: { livenessType?: string; startupFailureThreshold?: number };
   service?: { port?: number };
   persistence?: { accessMode?: string };
@@ -356,6 +380,87 @@ test("the drain budget fits inside the termination grace period", () => {
 
 // ── Ingress / SSE invariants ──────────────────────────────────────────────────
 
+test("Kustomize requires API keys in the base and overlays with Ingress", async (t) => {
+  const configName = "omniroute-config";
+  const base = loadYaml<K8sDoc>("deploy/kubernetes/base/configmap.yaml").find(
+    (doc) => doc.kind === "ConfigMap" && doc.metadata?.name === configName
+  );
+  const baseData = required(base?.data, `base ${configName} data`);
+  await t.test("base", () => {
+    assert.equal(baseData.REQUIRE_API_KEY, "true");
+  });
+
+  const overlaysDir = path.join(K8S_DIR, "overlays");
+  for (const entry of fs.readdirSync(overlaysDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const dir = `deploy/kubernetes/overlays/${entry.name}`;
+    const [overlay] = loadYaml<Kustomization>(`${dir}/kustomization.yaml`);
+    const hasIngress = (overlay.resources ?? []).some((resource) => {
+      const file = path.join(dir, resource);
+      return (
+        fs.statSync(path.join(REPO_ROOT, file)).isFile() &&
+        loadYaml<K8sDoc>(file).some((doc) => doc.kind === "Ingress")
+      );
+    });
+    if (!hasIngress) continue;
+
+    await t.test(entry.name, () => {
+      const data = { ...baseData };
+      for (const patch of overlay.patches ?? []) {
+        const docs = patch.path
+          ? loadYaml<K8sDoc>(path.join(dir, patch.path))
+          : parseAllDocuments(required(patch.patch, "inline patch")).map((doc) => doc.toJS());
+        for (const doc of docs) {
+          const kind = patch.target?.kind ?? doc?.kind;
+          const name = patch.target?.name ?? doc?.metadata?.name;
+          if (kind === "ConfigMap" && name === configName) {
+            Object.assign(data, doc?.data);
+          }
+        }
+      }
+      assert.equal(data.REQUIRE_API_KEY, "true");
+    });
+  }
+});
+
+test("Kustomize overlays only set REQUIRE_API_KEY to the string true", () => {
+  const overlaysDir = path.join(K8S_DIR, "overlays");
+  const seen = new WeakSet<object>();
+
+  function checkApiKeySettings(node: unknown, file: string): void {
+    if (node === null || typeof node !== "object" || seen.has(node)) return;
+    seen.add(node);
+
+    if ("REQUIRE_API_KEY" in node) {
+      assert.equal(node.REQUIRE_API_KEY, "true", `${file}: REQUIRE_API_KEY must be "true"`);
+    }
+    if (
+      "path" in node &&
+      typeof node.path === "string" &&
+      node.path.endsWith("/REQUIRE_API_KEY") &&
+      "value" in node
+    ) {
+      assert.equal(node.value, "true", `${file}: patch value at ${node.path} must be "true"`);
+    }
+    if ("patch" in node && typeof node.patch === "string") {
+      for (const doc of parseAllDocuments(node.patch)) {
+        checkApiKeySettings(doc.toJS(), file);
+      }
+    }
+    for (const value of Object.values(node)) {
+      checkApiKeySettings(value, file);
+    }
+  }
+
+  for (const entry of fs.readdirSync(overlaysDir, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile() || ![".yaml", ".yml"].includes(path.extname(entry.name))) continue;
+    const file = path.relative(REPO_ROOT, path.join(entry.parentPath, entry.name));
+    for (const doc of loadYaml<unknown>(file)) {
+      checkApiKeySettings(doc, file);
+    }
+  }
+});
+
 test("the nginx Ingress disables response buffering so SSE streams", () => {
   const ing = firstOfKind(
     loadYaml<K8sDoc>("deploy/kubernetes/overlays/k8s/ingress.yaml"),
@@ -443,6 +548,11 @@ test("chart values ship no baked-in secret material", () => {
 
 // ── Chart consistency ─────────────────────────────────────────────────────────
 
+test("the chart requires API keys by default", () => {
+  const values = loadYaml<ChartValues>("deploy/helm/omniroute/values.yaml")[0];
+  assert.equal(values.config?.requireApiKey, true);
+});
+
 test("chart defaults mirror the base manifests", () => {
   const values = loadYaml<ChartValues>("deploy/helm/omniroute/values.yaml")[0];
   assert.equal(values.replicaCount, 1);
@@ -479,4 +589,39 @@ test("the chart refuses to render more than one replica", () => {
 test("the chart keeps the SQLite volume on uninstall", () => {
   const pvcTpl = fs.readFileSync(path.join(HELM_DIR, "templates/pvc.yaml"), "utf8");
   assert.match(pvcTpl, /helm\.sh\/resource-policy: keep/);
+});
+
+// ── Pod Security Admission and the ServiceAccount token (#21312) ─────────────
+
+test("the base namespace enforces restricted Pod Security Admission", () => {
+  const ns = firstOfKind(loadYaml<K8sDoc>("deploy/kubernetes/base/namespace.yaml"), "Namespace");
+  const labels = required(ns.metadata?.labels, "namespace labels");
+  for (const mode of ["enforce", "audit", "warn"]) {
+    assert.equal(
+      labels[`pod-security.kubernetes.io/${mode}`],
+      "restricted",
+      `${mode} must match the others, or a rejection shows up only as a ReplicaSet event`
+    );
+  }
+});
+
+test("the pod still satisfies restricted PSA", () => {
+  // Enforcing restricted on the namespace turns each of these into a hard
+  // admission failure rather than a review comment. If a change here is
+  // deliberate, the namespace label has to move with it.
+  const dep = firstOfKind(loadYaml<K8sDoc>("deploy/kubernetes/base/deployment.yaml"), "Deployment");
+  const pod = required(dep.spec?.template?.spec, "pod spec");
+  assert.equal(pod.securityContext?.runAsNonRoot, true);
+  assert.equal(pod.securityContext?.seccompProfile?.type, "RuntimeDefault");
+  const container = required(pod.containers?.[0], "omniroute container");
+  assert.equal(container.securityContext?.allowPrivilegeEscalation, false);
+  assert.deepEqual(container.securityContext?.capabilities?.drop, ["ALL"]);
+});
+
+test("the base pod does not mount a ServiceAccount token", () => {
+  // OmniRoute never calls the Kubernetes API. The base defines no
+  // ServiceAccount, so this has to be set on the pod — the Helm chart sets it
+  // on its own ServiceAccount instead.
+  const dep = firstOfKind(loadYaml<K8sDoc>("deploy/kubernetes/base/deployment.yaml"), "Deployment");
+  assert.equal(dep.spec?.template?.spec?.automountServiceAccountToken, false);
 });
