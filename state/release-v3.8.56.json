@@ -3,30 +3,30 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b402",
+    "batchId": "b403",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b402-6d83ccf0d7f9",
-    "candidateSha": "6d83ccf0d7f938b0c5a1dc085f665bd591ecb8cc",
-    "baseSha": "960c5f6722e279fc60fd4d32c422d37002559a2b",
-    "treeSha": "f17fde098a1650291aef02862c264771691fe03a",
+    "candidateRef": "omni-queue/release-v3.8.56/b403-9336f05b8124",
+    "candidateSha": "9336f05b8124fa0658f14bfd01f9414a396fd5e6",
+    "baseSha": "6d83ccf0d7f938b0c5a1dc085f665bd591ecb8cc",
+    "treeSha": "e41c69069efdceb4eab5fb57c4da1001310d4574",
     "prs": [
       {
-        "n": 23077,
-        "head": "1c66a289a5e2a93390e56490d5d1928e2162dbfc",
-        "title": "fix(search): keep the request's API key for hosted search when memory is off",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T17:25:06Z"
+        "n": 23022,
+        "head": "54376f158a0623f2ab5d5ecf726f53bc280a05a8",
+        "title": "fix(providers): catalog kilocode and live NVIDIA free models (#22966)",
+        "author": "TuanNancy",
+        "labeledAt": "2026-12-16T17:29:43Z"
       },
       {
-        "n": 23008,
-        "head": "778ea834e4aee97856aa7d3f58019debaca404e9",
-        "title": "fix(media): resolve Firefly image variants and reject unverified video IDs",
-        "author": "fabioKoruja00",
-        "labeledAt": "2026-12-16T17:27:14Z"
+        "n": 23006,
+        "head": "fa8d4525eea4599d73aa9921e26c966a73dbb902",
+        "title": "fix(open-sse): classify relay client-allowlist 403s as route errors",
+        "author": "HouMinXi",
+        "labeledAt": "2026-12-16T17:31:48Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T17:28:48.187Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T17:35:56.689Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "b4991eaa567692ea79a63603db5c16bbebf8c083",
@@ -93,11 +93,31 @@
         "title": "fix(providers): honor configured Messages endpoint for Anthropic (#22329)",
         "author": "TuanNancy",
         "labeledAt": "2026-12-16T17:09:18Z"
+      },
+      {
+        "n": 23077,
+        "head": "1c66a289a5e2a93390e56490d5d1928e2162dbfc",
+        "title": "fix(search): keep the request's API key for hosted search when memory is off",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T17:25:06Z"
+      },
+      {
+        "n": 23008,
+        "head": "778ea834e4aee97856aa7d3f58019debaca404e9",
+        "title": "fix(media): resolve Firefly image variants and reject unverified video IDs",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-16T17:27:14Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "6d83ccf0d7f938b0c5a1dc085f665bd591ecb8cc",
+      "ref": "omni-queue/release-v3.8.56/b402-6d83ccf0d7f9",
+      "status": "green",
+      "startedAt": "2026-12-16T17:28:48.187Z",
+      "signatures": []
+    },
     {
       "baseSha": "960c5f6722e279fc60fd4d32c422d37002559a2b",
       "ref": "omni-queue/release-v3.8.56/b401-960c5f6722e2",
@@ -160,79 +180,21 @@
       "status": "green",
       "startedAt": "2026-12-16T15:04:25.189Z",
       "signatures": []
-    },
-    {
-      "baseSha": "4938712289b6848e3af1d2109b5597dfd2cd54ce",
-      "ref": "omni-queue/release-v3.8.56/b392-4938712289b6",
-      "status": "green",
-      "startedAt": "2026-12-16T14:41:42.733Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 403,
-    "ciRuns": 280,
-    "landedPrs": 640,
-    "landedBatches": 254,
+    "batchSeq": 404,
+    "ciRuns": 281,
+    "landedPrs": 642,
+    "landedBatches": 255,
     "redBatches": 27,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T05:08:09.834Z",
-      "type": "flaky-rerun",
-      "batchId": "b353",
-      "prs": [
-        21836
-      ],
-      "sha": "ae05fabace50925d20816d92d00a551e73d8be72",
-      "detail": "re-running the failed jobs of b353 once (Gate / CI, Gate / Quality, Unit Tests (8/16), Fast Quality Gates) before dequeuing #21836",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49723799092"
-    },
-    {
-      "at": "2026-12-16T05:29:27.520Z",
-      "type": "checks-red",
-      "batchId": "b353",
-      "prs": [
-        21836
-      ],
-      "sha": "ae05fabace50925d20816d92d00a551e73d8be72",
-      "detail": "Gate / Quality, Fast Quality Gates",
-      "failedChecks": [
-        {
-          "name": "Gate / Quality",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Fast Quality Gates",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "none",
-      "afterRerun": true,
-      "rerunChecks": [
-        "Gate / CI",
-        "Gate / Quality",
-        "Unit Tests",
-        "Fast Quality Gates"
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49726789862"
-    },
-    {
-      "at": "2026-12-16T05:29:30.246Z",
-      "type": "culprit-found",
-      "batchId": "b353",
-      "prs": [
-        21836
-      ],
-      "sha": "ae05fabace50925d20816d92d00a551e73d8be72",
-      "detail": "Gate / Quality, Fast Quality Gates",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49726789862"
-    },
     {
       "at": "2026-12-16T05:29:54.685Z",
       "type": "batch-started",
@@ -3376,9 +3338,54 @@
       ],
       "sha": "6d83ccf0d7f938b0c5a1dc085f665bd591ecb8cc",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49864448272"
+    },
+    {
+      "at": "2026-12-16T17:52:36.392Z",
+      "type": "land-blessed",
+      "batchId": "b402",
+      "prs": [
+        23077,
+        23008
+      ],
+      "sha": "6d83ccf0d7f938b0c5a1dc085f665bd591ecb8cc",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49864448272"
+    },
+    {
+      "at": "2026-12-16T17:52:40.096Z",
+      "type": "landed",
+      "batchId": "b402",
+      "prs": [
+        23077,
+        23008
+      ],
+      "sha": "6d83ccf0d7f938b0c5a1dc085f665bd591ecb8cc",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49864448272"
+    },
+    {
+      "at": "2026-12-16T17:53:35.153Z",
+      "type": "batch-started",
+      "batchId": "b404",
+      "prs": [
+        23010,
+        23030,
+        23020,
+        23050
+      ],
+      "sha": "f61eb5eba6e323f4cf98092ea2170ce655d07005",
+      "detail": "4 PR(s) on 9336f05b8124; window 10; stacked on b403, compared with b4991eaa5676",
+      "labeledAt": {
+        "23010": "2026-12-16T17:35:15Z",
+        "23020": "2026-12-16T17:41:16Z",
+        "23030": "2026-12-16T17:38:34Z",
+        "23050": "2026-12-16T17:43:31Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49864448272"
     }
   ],
-  "updatedAt": "2026-12-16T17:52:34.024Z",
+  "updatedAt": "2026-12-16T17:53:37.634Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3389,29 +3396,43 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T17:35:18.920Z",
+  "lastFullReadAt": "2026-12-16T17:52:50.037Z",
   "stack": [
     {
-      "batchId": "b403",
-      "candidateRef": "omni-queue/release-v3.8.56/b403-9336f05b8124",
-      "candidateSha": "9336f05b8124fa0658f14bfd01f9414a396fd5e6",
-      "baseSha": "6d83ccf0d7f938b0c5a1dc085f665bd591ecb8cc",
+      "batchId": "b404",
+      "candidateRef": "omni-queue/release-v3.8.56/b404-f61eb5eba6e3",
+      "candidateSha": "f61eb5eba6e323f4cf98092ea2170ce655d07005",
+      "baseSha": "9336f05b8124fa0658f14bfd01f9414a396fd5e6",
       "compareSha": "b4991eaa567692ea79a63603db5c16bbebf8c083",
-      "treeSha": "e41c69069efdceb4eab5fb57c4da1001310d4574",
+      "treeSha": "5927c770693166e680609d32b3ded98cd74523f9",
       "prs": [
         {
-          "n": 23022,
-          "head": "54376f158a0623f2ab5d5ecf726f53bc280a05a8",
-          "title": "fix(providers): catalog kilocode and live NVIDIA free models (#22966)",
-          "author": "TuanNancy",
-          "labeledAt": "2026-12-16T17:29:43Z"
+          "n": 23010,
+          "head": "decc6c25b252418ad8f7e6da5ba480b90b7bdba4",
+          "title": "feat(resilience): add opt-in cross-key model cooldown guard",
+          "author": "andrepontesmelo",
+          "labeledAt": "2026-12-16T17:35:15Z"
         },
         {
-          "n": 23006,
-          "head": "fa8d4525eea4599d73aa9921e26c966a73dbb902",
-          "title": "fix(open-sse): classify relay client-allowlist 403s as route errors",
-          "author": "HouMinXi",
-          "labeledAt": "2026-12-16T17:31:48Z"
+          "n": 23030,
+          "head": "42891c496252cc957c489f8d5caa75f72b373bf4",
+          "title": "fix(sse): preserve prompt cache hits on anthropic-compatible non-Claude models",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-16T17:38:34Z"
+        },
+        {
+          "n": 23020,
+          "head": "582662347ea22d3b636078a46855402ed96d47a5",
+          "title": "fix(providers): apply Claude effort suffixes to native adaptive requests (#22330)",
+          "author": "TuanNancy",
+          "labeledAt": "2026-12-16T17:41:16Z"
+        },
+        {
+          "n": 23050,
+          "head": "fa19d6655aeca7c53f02271c5a5372ec22936abc",
+          "title": "fix(sse): frame antigravity mid-stream errors as a Google SSE error",
+          "author": "lepkov",
+          "labeledAt": "2026-12-16T17:43:31Z"
         }
       ],
       "chainPrs": [
@@ -3491,14 +3512,24 @@
           "title": "fix(media): resolve Firefly image variants and reject unverified video IDs",
           "author": "fabioKoruja00",
           "labeledAt": "2026-12-16T17:27:14Z"
+        },
+        {
+          "n": 23022,
+          "head": "54376f158a0623f2ab5d5ecf726f53bc280a05a8",
+          "title": "fix(providers): catalog kilocode and live NVIDIA free models (#22966)",
+          "author": "TuanNancy",
+          "labeledAt": "2026-12-16T17:29:43Z"
+        },
+        {
+          "n": 23006,
+          "head": "fa8d4525eea4599d73aa9921e26c966a73dbb902",
+          "title": "fix(open-sse): classify relay client-allowlist 403s as route errors",
+          "author": "HouMinXi",
+          "labeledAt": "2026-12-16T17:31:48Z"
         }
       ],
-      "startedAt": "2026-12-16T17:35:56.689Z",
+      "startedAt": "2026-12-16T17:53:29.231Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T17:52:34.023Z"
-  }
+  ]
 }
