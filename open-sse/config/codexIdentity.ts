@@ -3,6 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { normalizeCodexSessionId } from "./codexClient.ts";
 import { isCrossAccountCodexTurnState, readCodexTurnStateHeader } from "./codexTurnState.ts";
 import { isSynthesizedSessionPromptCacheKey } from "../handlers/chatCore/sessionPromptCacheKey.ts";
+import { opaqueTokenFingerprint } from "../utils/opaqueTokenFingerprint.ts";
 
 const CODEX_INSTALLATION_SALT = "omniroute-codex-installation";
 const CODEX_SESSION_SEED_PREFIX = "omniroute:codex-session-id:v1:";
@@ -719,7 +720,7 @@ function codexTraceRequestKind(source: unknown): CodexRequestTraceMetadata["requ
 }
 
 function codexTraceTag(value: string): string {
-  return createHash("sha256").update(value).digest("hex").slice(0, 12);
+  return opaqueTokenFingerprint(value, { length: 12 });
 }
 
 /** Safe request-correlation fields for diagnostics; never returns prompts or raw IDs. */
