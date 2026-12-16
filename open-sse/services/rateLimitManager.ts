@@ -568,11 +568,6 @@ function acceptsHeaderSignal(connectionId, status): boolean {
   return status !== 429 || !isConnectionCoolingDisabled(connectionId);
 }
 
-/** A remembered upstream pause never holds back an opted-out connection (#2997). */
-function honoursRememberedPause(connectionId, queueWaitDisabled: boolean): boolean {
-  return !queueWaitDisabled && !isConnectionCoolingDisabled(connectionId);
-}
-
 // Drop a limiter from the cache so the next request builds a fresh one. Do NOT
 // call limiter.stop(): it permanently rejects future .schedule() calls.
 // disconnect() releases Bottleneck's heartbeat timer without poisoning the
@@ -800,10 +795,12 @@ export async function withRateLimit(
     LEGACY_RATE_LIMIT_QUEUE_TIMEOUT_CODE
   );
   if (!queueWaitDisabled && queueRemainingMs <= 0) throw queueTimeoutErr;
-  const pauseErr = honoursRememberedPause(connectionId, queueWaitDisabled)
-    ? bodyRetryPause.checkLimiterPause(limiter, queueRemainingMs, `${provider}/${model ?? ""}`)
-    : null;
-  if (pauseErr) throw pauseErr;
+  const pauseErr = queueWaitDisabled
+    ? null
+    : bodyRetryPause.checkLimiterPause(limiter, queueRemainingMs, `${provider}/${model ?? ""}`);
+  // A remembered upstream pause never holds back an opted-out connection (#2997). The
+  // opt-out is read only when a pause exists, which keeps SQLite off the request path.
+  if (pauseErr && !isConnectionCoolingDisabled(connectionId)) throw pauseErr;
   const timeoutPromise = new Promise<never>((_, reject) => {
     if (queueWaitDisabled) return; // sentinel: never fires
     delayId = setTimeout(() => {
