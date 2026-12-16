@@ -127,6 +127,7 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
   assert.equal(keys.length, APIKEY_PROVIDER_COUNT);
   assert.equal(new Set(keys).size, APIKEY_PROVIDER_COUNT, "duplicate keys after spread-merge");
   assert.ok(keys.includes("ainetcafe"), "ainetcafe must be in APIKEY_PROVIDERS");
+  assert.ok(keys.includes("cheapaimodel"), "cheapaimodel must be in APIKEY_PROVIDERS");
   // The family files are a strict partition, so every provider must appear exactly once.
   const families: [string, string][] = [
     ["gateways", "APIKEY_PROVIDERS_GATEWAYS"],
@@ -174,6 +175,7 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
     `families must partition all ${APIKEY_PROVIDER_COUNT} providers`
   );
   assert.ok(seen.has("ainetcafe"), "ainetcafe must live in a family file");
+  assert.ok(seen.has("cheapaimodel"), "cheapaimodel must live in a family file");
 });
 
 test("OAuth catalog includes 33 providers, including both QwenWork editions", () => {
