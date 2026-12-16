@@ -24,6 +24,18 @@ vi.mock("@/shared/components", () => ({
 }));
 
 vi.mock("@/shared/components/Icon", () => ({ default: () => null }));
+vi.mock("@/shared/components/Badge", () => ({
+  default: ({ children }: { children: React.ReactNode }) => <span>{children}</span>,
+}));
+vi.mock("@/shared/components/Notice", () => ({
+  default: ({ children }: { children: React.ReactNode }) => <div role="status">{children}</div>,
+}));
+
+// The apply confirmation is the in-app ConfirmModal (useConfirmDialog), accepted here.
+const requestConfirm = vi.fn(async () => true);
+vi.mock("@/shared/hooks/useConfirmDialog", () => ({
+  useConfirmDialog: () => ({ requestConfirm, confirmDialog: null }),
+}));
 
 vi.mock("@/shared/components/Select", () => ({
   default: ({
@@ -101,7 +113,7 @@ beforeEach(() => {
   (
     globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }
   ).IS_REACT_ACT_ENVIRONMENT = true;
-  vi.stubGlobal("confirm", () => true);
+  requestConfirm.mockClear();
   fetchMock.mockReset();
   fetchMock.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
@@ -159,6 +171,7 @@ describe("OmpToolCard", () => {
       baseUrl: "http://127.0.0.1:20219/v1",
       roles: { plan: "cx/gpt-5.6", tiny: null },
     });
+    expect(requestConfirm).toHaveBeenCalledTimes(1);
     expect(container.textContent).toContain("ompSavedVerified");
   });
 });

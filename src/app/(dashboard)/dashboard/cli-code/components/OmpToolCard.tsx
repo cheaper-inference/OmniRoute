@@ -5,6 +5,9 @@ import { useTranslations } from "next-intl";
 import Icon from "@/shared/components/Icon";
 import Select from "@/shared/components/Select";
 import { Card, Button } from "@/shared/components";
+import Badge from "@/shared/components/Badge";
+import Notice from "@/shared/components/Notice";
+import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
 import { cn } from "@/shared/utils/cn";
 import { OMP_ROLE_IDS, type OmpRoleId } from "@/shared/constants/ompRoles";
 import { CARD_TOGGLE_CLASS, cardToggleProps } from "./cardToggle";
@@ -102,6 +105,7 @@ function useOmpRoleEdits(
   const [selections, setSelections] = useState<OmpRoleSelections>({});
   const [isSaving, setIsSaving] = useState(false);
   const [verifiedRoles, setVerifiedRoles] = useState<Set<string>>(new Set());
+  const { requestConfirm, confirmDialog } = useConfirmDialog();
 
   const setRole = (roleId: OmpRoleId, value: string) => {
     setMessage(null);
@@ -123,7 +127,12 @@ function useOmpRoleEdits(
   const apply = async () => {
     const count = Object.keys(selections).length;
     if (!state || count === 0) return;
-    if (!window.confirm(t("ompConfirmApply", { count, path: OMP_CONFIG_PATH }))) return;
+    const confirmed = await requestConfirm({
+      message: t("ompConfirmApply", { count, path: OMP_CONFIG_PATH }),
+      confirmText: t("ompApply"),
+      variant: "primary",
+    });
+    if (!confirmed) return;
     setIsSaving(true);
     setMessage(null);
     try {
@@ -155,7 +164,7 @@ function useOmpRoleEdits(
     }
   };
 
-  return { selections, setRole, clearRole, apply, isSaving, verifiedRoles };
+  return { selections, setRole, clearRole, apply, isSaving, verifiedRoles, confirmDialog };
 }
 
 function OmpCardHeader({ t, tool, isExpanded, onToggle, configured }: any) {
@@ -170,11 +179,13 @@ function OmpCardHeader({ t, tool, isExpanded, onToggle, configured }: any) {
         </div>
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <h3 className="font-medium text-sm">{tool?.name || "Oh My Pi"}</h3>
+            <h3 className="ci-heading" data-size="sm">
+              {tool?.name || "Oh My Pi"}
+            </h3>
             {configured !== null && (
-              <span className="text-[10px] px-1.5 py-px rounded bg-success/10 text-success">
+              <Badge variant="success" size="sm">
                 {t("hermesConfiguredRoles", { configured, total: OMP_ROLE_IDS.length })}
-              </span>
+              </Badge>
             )}
           </div>
           <p className="text-xs text-text-muted truncate">{t("toolDescriptions.omp")}</p>
@@ -222,20 +233,20 @@ function OmpRoleRow({ t, roleId, onDisk, pending, verified, children }: any) {
       <div className="min-w-0">
         <div className="font-medium text-sm text-text-main flex items-center gap-2">
           {t(keys.label)}
-          <code className="text-[10px] text-text-muted">{roleId}</code>
+          <code className="text-3xs text-text-muted">{roleId}</code>
           {pending && (
-            <span className="text-[10px] px-1.5 py-px rounded bg-warning/10 text-warning">
+            <Badge variant="warning" size="sm">
               {t("ompPending")}
-            </span>
+            </Badge>
           )}
           {!pending && verified && (
-            <span className="text-[10px] px-1.5 py-px rounded bg-success/10 text-success">
+            <Badge variant="success" size="sm">
               {t("ompVerified")}
-            </span>
+            </Badge>
           )}
         </div>
-        <div className="text-[10px] leading-tight text-text-muted">{t(keys.description)}</div>
-        <div className="text-[10px] text-text-muted mt-0.5">
+        <div className="text-3xs leading-tight text-text-muted">{t(keys.description)}</div>
+        <div className="text-3xs text-text-muted mt-0.5">
           {t("ompOnDisk")}:{" "}
           <code className="text-text-main">
             {onDisk ? `${OMP_ROLE_PREFIX}${onDisk}` : t("ompUnset")}
@@ -250,15 +261,12 @@ function OmpRoleRow({ t, roleId, onDisk, pending, verified, children }: any) {
 function OmpCardMessage({ message }: { message: CardMessage }) {
   if (!message) return null;
   return (
-    <div
-      className={cn(
-        "flex items-center gap-2 px-2 py-1.5 rounded text-xs",
-        message.ok ? "bg-success/10 text-success" : "bg-error/10 text-error"
-      )}
+    <Notice
+      variant={message.ok ? "success" : "critical"}
+      icon={message.ok ? "check_circle" : "error"}
     >
-      <Icon name={message.ok ? "check_circle" : "error"} size={14} />
-      <span>{message.text}</span>
-    </div>
+      {message.text}
+    </Notice>
   );
 }
 
@@ -390,6 +398,7 @@ export default function OmpToolCard({
 
   return (
     <Card padding="sm" className="overflow-hidden">
+      {edits.confirmDialog}
       <OmpCardHeader
         t={t}
         tool={tool}
