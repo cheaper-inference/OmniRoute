@@ -1,5 +1,6 @@
 import { getSettings } from "@/lib/db/settings";
 import { getApiKeyById } from "@/lib/db/apiKeys";
+import { isSyntheticApiKeyId } from "@/shared/constants/apiKeyIdentities";
 import { isProviderBlockedByIdOrAlias } from "@/shared/utils/noAuthProviders";
 import { getProviderCredentials } from "@/sse/services/auth";
 import {
@@ -129,14 +130,15 @@ async function loadAutoSelectPolicy() {
 
 /**
  * Hosted search runs for the same key as the chat turn, so it gets that key's
- * connection scope. "local" is the sentinel for keyless and local chat callers
- * and stays unscoped; any other id that no longer names a key fails closed
- * before a credential lookup or a cache read.
+ * connection scope. "local" is the sentinel for keyless and local chat callers,
+ * and the synthetic env-key / self-loop identities have no `api_keys` row and
+ * no connection allowlist; all of them stay unscoped. Any other id that no
+ * longer names a key fails closed before a credential lookup or a cache read.
  */
 async function resolveSearchKeyScope(
   apiKeyId: string | null | undefined
 ): Promise<string[] | null> {
-  if (!apiKeyId || apiKeyId === "local") return null;
+  if (!apiKeyId || apiKeyId === "local" || isSyntheticApiKeyId(apiKeyId)) return null;
   const apiKeyInfo = await getApiKeyById(apiKeyId);
   if (!apiKeyInfo) {
     throw new WebSearchExecutionError("API key is no longer available for search", 403);
