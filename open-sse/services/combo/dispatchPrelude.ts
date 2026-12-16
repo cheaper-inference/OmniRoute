@@ -12,7 +12,7 @@
  *
  * Extracted from combo.ts as a pure move (#3501). No behaviour change.
  */
-import { PARKED_WITH_QUOTA_EXCEPT_DEACTIVATED as TERMINAL_PIN_STATUSES } from "../../utils/parkedStatus.ts";
+import { TERMINAL_TEST_STATUSES } from "../../utils/parkedStatus.ts";
 import { cloneForQuality } from "./preContentTransportFailure.ts";
 import { getCachedProviderPoolConnections } from "../providerConnectionPool.ts";
 import { isModelLocked } from "../accountFallback.ts";
@@ -173,8 +173,8 @@ export function pinIsDurablyUnhealthy(
   // The pin survives as long as AT LEAST ONE connection is healthy or only
   // briefly cooling down — failover only when every connection is durably down.
   const anyUsable = connections.some((c) => {
-    const status = typeof c.testStatus === "string" ? c.testStatus : "";
-    if (TERMINAL_PIN_STATUSES.has(status)) return false;
+    const status = typeof c.testStatus === "string" ? c.testStatus.trim().toLowerCase() : "";
+    if (TERMINAL_TEST_STATUSES.has(status)) return false;
     if (Number(c.backoffLevel ?? 0) >= backoffThreshold) return false;
     const rl = c.rateLimitedUntil ? new Date(String(c.rateLimitedUntil)).getTime() : 0;
     if (Number.isFinite(rl) && rl - now > graceMs) return false;
@@ -278,8 +278,13 @@ export function connectionsReadyNow(
 ): boolean {
   if (circuitState === "OPEN") return false;
   return connections.some((c) => {
-    const status = typeof c.testStatus === "string" ? c.testStatus : "";
-    if (TERMINAL_PIN_STATUSES.has(status)) return false;
+    const status = typeof c.testStatus === "string" ? c.testStatus.trim().toLowerCase() : "";
+    // The whole parked vocabulary, quota exhaustion included: this gate asks whether a target can
+    // serve right now, and an exhausted credential cannot. Moving the pin back onto one costs a
+    // failed dispatch, which is worse than the prompt-cache warmth an openrouter free-lane session
+    // gives up when its paid balance runs dry. Callers that refresh quota on a timer use
+    // PARKED_EXCEPT_QUOTA_EXHAUSTION instead; this is not one of them.
+    if (TERMINAL_TEST_STATUSES.has(status)) return false;
     if (Number(c.backoffLevel ?? 0) > 0) return false;
     const rl = c.rateLimitedUntil ? new Date(String(c.rateLimitedUntil)).getTime() : 0;
     return !(Number.isFinite(rl) && rl > now);

@@ -1,4 +1,4 @@
-import { PARKED_WITH_QUOTA_EXCEPT_DEACTIVATED as TERMINAL_STATUSES } from "@/shared/utils/parkedStatus";
+import { TERMINAL_TEST_STATUSES } from "@/shared/utils/parkedStatus";
 import { createHash } from "crypto";
 
 import { getProviderConnections, updateProviderConnection } from "@/lib/db/providers";
@@ -198,7 +198,8 @@ function isTerminalConnection(connection: JsonRecord): boolean {
   const status = toString(connection.testStatus)?.toLowerCase();
   const errorType = toString(connection.lastErrorType)?.toLowerCase();
   return Boolean(
-    (status && TERMINAL_STATUSES.has(status)) || (errorType && TERMINAL_STATUSES.has(errorType))
+    (status && TERMINAL_TEST_STATUSES.has(status)) ||
+    (errorType && TERMINAL_TEST_STATUSES.has(errorType))
   );
 }
 

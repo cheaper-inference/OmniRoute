@@ -18,3 +18,6 @@ export const PARKED_WITH_QUOTA_EXCEPT_DEACTIVATED = new Set([
 ]);
 export const BANNED_OR_EXPIRED_STATUSES = new Set(["banned", "expired"]);
 export const BANNED_EXPIRED_OR_DISABLED_STATUSES = new Set(["disabled", "banned", "expired"]);
+
+/** Callers that can refresh a quota-exhausted connection still skip terminal verdicts. */
+export const PARKED_EXCEPT_QUOTA_EXHAUSTION = new Set(["banned", "expired", "deactivated"]);

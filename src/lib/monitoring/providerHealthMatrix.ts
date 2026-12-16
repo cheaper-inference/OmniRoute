@@ -1,4 +1,5 @@
-import { PARKED_WITH_QUOTA_EXCEPT_DEACTIVATED as TERMINAL_STATUSES } from "@/shared/utils/parkedStatus";
+import { toNumber } from "@/shared/utils/numeric";
+import { TERMINAL_TEST_STATUSES } from "@/shared/utils/parkedStatus";
 import { logicalCallSql } from "@/lib/db/logicalCallSql";
 import { registerDbStateResetter } from "@/lib/db/stateReset";
 import { getSyncedAvailableModelsByConnection } from "@/lib/db/models";
@@ -147,15 +148,6 @@ function canonicalProviderId(value: unknown): string | null {
   return provider ? (resolveProviderAlias(provider) ?? provider) : null;
 }
 
-function toNumber(value: unknown): number {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
-  if (typeof value === "string" && value.trim()) {
-    const parsed = Number(value);
-    if (Number.isFinite(parsed)) return parsed;
-  }
-  return 0;
-}
-
 function parseTimeMs(value: unknown): number | null {
   if (typeof value === "number" && Number.isFinite(value)) return value;
   if (typeof value === "string" && value.trim()) {
@@ -179,7 +171,8 @@ function isTerminalConnection(connection: JsonRecord): boolean {
   const status = toString(connection.testStatus)?.toLowerCase();
   const errorType = toString(connection.lastErrorType)?.toLowerCase();
   return Boolean(
-    (status && TERMINAL_STATUSES.has(status)) || (errorType && TERMINAL_STATUSES.has(errorType))
+    (status && TERMINAL_TEST_STATUSES.has(status)) ||
+    (errorType && TERMINAL_TEST_STATUSES.has(errorType))
   );
 }
 

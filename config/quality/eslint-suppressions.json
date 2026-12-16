@@ -1248,11 +1248,6 @@
       "count": 2
     }
   },
-  "src/lib/monitoring/providerHealthMatrix.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "src/lib/ngrokTunnel.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
@@ -1409,11 +1404,6 @@
   "src/lib/versionManager/processManager.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 3
-    }
-  },
-  "src/lib/warmupScheduler.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     }
   },
   "src/lib/zed-oauth/keychain-reader.ts": {
@@ -4834,11 +4824,6 @@
     }
   },
   "tests/unit/waitForServer-tcp-fallback-6800.test.mjs": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "tests/unit/warmupScheduler.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
     }

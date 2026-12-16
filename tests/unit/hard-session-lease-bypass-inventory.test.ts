@@ -146,7 +146,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // The three executor.execute() sites that used to sit in chatCore.ts moved
     // with the decomposition: two into the wire-send leaf and one into the
     // streaming leg (same sites, new homes).
-    "open-sse/handlers/chatCore/executeProviderRequest.ts": 2,
+    // Stream redispatch for health write-back uses the same class-A lease fence
+    // and attempt connection as the initial call and the same-account retry.
+    "open-sse/handlers/chatCore/executeProviderRequest.ts": 3,
     "open-sse/handlers/chatCore/streamingResponse.ts": 1,
     "open-sse/handlers/chatCore/cliproxyModelMapping.ts": 1,
     "open-sse/handlers/chatCore/cliproxyapiCredentials.ts": 1,
@@ -575,6 +577,49 @@ test("hard-lease credential, executor, and connection-query inventory has no unc
       assert.match(classification, /^[ABC]$/);
     }
   }
+});
+
+test("all wire sends in executeProviderRequest stay below their attempt lease fence", () => {
+  const filename = "open-sse/handlers/chatCore/executeProviderRequest.ts";
+  const source = ts.createSourceFile(
+    filename,
+    fs.readFileSync(path.join(REPO_ROOT, filename), "utf8"),
+    ts.ScriptTarget.Latest,
+    true
+  );
+  let sends = 0;
+  function visit(node: ts.Node) {
+    if (ts.isCallExpression(node) && node.expression.getText(source) === "executor.execute") {
+      sends += 1;
+      // Walk enclosing blocks, requiring the fence as an earlier sibling of
+      // the statement that owns this dispatch, not merely elsewhere in the file.
+      let owner: ts.Node = node;
+      let fenced = false;
+      for (let parent = node.parent; parent; owner = parent, parent = parent.parent) {
+        if (!ts.isBlock(parent)) continue;
+        for (const statement of parent.statements) {
+          if (statement === owner) break;
+          if (
+            ts.isExpressionStatement(statement) &&
+            ts.isCallExpression(statement.expression) &&
+            statement.expression.expression.getText(source) === "assertManagedLeaseFence" &&
+            statement.expression.arguments.length === 1 &&
+            statement.expression.arguments[0].getText(source) === "attemptConnectionId"
+          ) {
+            fenced = true;
+          }
+        }
+        if (fenced) break;
+      }
+      assert.ok(
+        fenced,
+        `missing attempt fence at ${source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1}`
+      );
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(source);
+  assert.equal(sends, EXPECTED.executor[filename]);
 });
 
 test("managed request surfaces are fenced centrally or rejected before independent dispatch", () => {

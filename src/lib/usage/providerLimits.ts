@@ -1,8 +1,8 @@
-import { TERMINAL_TEST_STATUSES as TERMINAL_STATUSES_FOR_QUOTA_RECOVERY } from "@/shared/utils/parkedStatus";
 import {
   releaseRecoveredAccountGate,
   syncCodexQuotaObservation,
 } from "@/lib/db/providers/codexAccountRecovery";
+import { isParkedTestStatus } from "@/shared/utils/parkedStatus";
 import { syncCodexWorkspaceInfoIfNeeded } from "@/lib/usage/codexWorkspaceSync";
 import { syncCodexPlanFromUsage } from "@/lib/usage/codexPlanSync";
 import {
@@ -376,8 +376,7 @@ export function quotaPathShouldMarkExpired(
 }
 
 function isTerminalStatusForQuotaRecovery(testStatus: string | null | undefined): boolean {
-  if (!testStatus) return false;
-  return TERMINAL_STATUSES_FOR_QUOTA_RECOVERY.has(testStatus);
+  return isParkedTestStatus(testStatus);
 }
 
 function reportedQuotaRemaining(value: JsonRecord): number | null {

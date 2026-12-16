@@ -3,12 +3,12 @@
  * transient reason (connection cooldown, model lockout) and to lift those states in bulk,
  * instead of opening each provider page.
  *
- * Terminal states (banned / expired / credits_exhausted) are listed but never cleared here:
+ * Terminal states (see @/shared/utils/parkedStatus) are listed but never cleared here:
  * they need new credentials or an explicit operator reset, not a cooldown lift.
  */
 
-import { PARKED_WITH_QUOTA_EXCEPT_DEACTIVATED as TERMINAL_STATUSES } from "@/shared/utils/parkedStatus";
 import { getRawProviderConnections } from "@/lib/db/providers";
+import { isParkedTestStatus } from "@/shared/utils/parkedStatus";
 import { clearAccountError } from "@/sse/services/auth";
 import {
   clearModelLock,
@@ -97,7 +97,7 @@ function deriveStatus(
   cooldownRemainingMs: number,
   lockoutCount: number
 ): CooldownStatus {
-  if (testStatus && TERMINAL_STATUSES.has(testStatus)) return "terminal";
+  if (isParkedTestStatus(testStatus)) return "terminal";
   if (cooldownRemainingMs > 0) return "cooling_down";
   if (lockoutCount > 0) return "model_locked";
   if (testStatus === "unavailable") return "unavailable";
@@ -205,7 +205,7 @@ export async function clearConnectionCooldowns(
   for (const row of targets) {
     const id = String(row.id);
     const testStatus = text(row.testStatus)?.trim().toLowerCase() ?? null;
-    if (testStatus && TERMINAL_STATUSES.has(testStatus)) {
+    if (isParkedTestStatus(testStatus)) {
       result.skippedTerminal += 1;
       continue;
     }

@@ -1,3 +1,4 @@
+import { isParkedTestStatus } from "../../utils/parkedStatus.ts";
 import { getCachedClaudeQuotaScopeDecision } from "../../services/claudeQuotaScopeBridge.ts";
 import { cooldownUntilMs, isCreditsExhausted, lockModel } from "../../services/accountFallback.ts";
 import { SUBSCRIPTION_QUOTA_COOLDOWN_MS } from "../../services/quotaTextCooldowns.ts";
@@ -14,10 +15,14 @@ interface ClaudeQuotaFailure {
   hasCallerOwner: boolean;
   /** Dependencies already owned by chatCore; do not introduce new open-sse -> src edges. */
   deps: {
-    readConnection: (id: string) => Promise<{
-      testStatus?: unknown;
-      rateLimitedUntil?: unknown;
-    } | null | undefined>;
+    readConnection: (id: string) => Promise<
+      | {
+          testStatus?: unknown;
+          rateLimitedUntil?: unknown;
+        }
+      | null
+      | undefined
+    >;
     persistConnection: (
       id: string,
       update: {
@@ -53,7 +58,7 @@ export async function handleClaudeQuotaFailure(input: ClaudeQuotaFailure): Promi
   const connection = await input.deps.readConnection(input.connectionId);
   if (!connection) return true;
   const status = typeof connection.testStatus === "string" ? connection.testStatus : "";
-  if (["banned", "expired", "deactivated", "credits_exhausted"].includes(status)) {
+  if (isParkedTestStatus(status)) {
     return true;
   }
   // DB reads expose nullable fields as unknown. Narrow them before passing
@@ -62,9 +67,7 @@ export async function handleClaudeQuotaFailure(input: ClaudeQuotaFailure): Promi
   // shorten or extend a cooldown that is still active.
   const storedCooldown = connection.rateLimitedUntil;
   const existingUntil = cooldownUntilMs(
-    typeof storedCooldown === "string" || typeof storedCooldown === "number"
-      ? storedCooldown
-      : null
+    typeof storedCooldown === "string" || typeof storedCooldown === "number" ? storedCooldown : null
   );
   if (Number.isFinite(existingUntil) && existingUntil > Date.now()) return true;
   const scope = getCachedClaudeQuotaScopeDecision(input);

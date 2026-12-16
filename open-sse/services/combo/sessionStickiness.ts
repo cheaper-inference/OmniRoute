@@ -51,7 +51,7 @@
  * Part of: Group B — Quota Sharing Engine (Fase 3, point #5).
  */
 
-import { PARKED_WITH_QUOTA_EXCEPT_DEACTIVATED as TERMINAL_STICKY_STATUSES } from "../../utils/parkedStatus.ts";
+import { TERMINAL_TEST_STATUSES } from "../../utils/parkedStatus.ts";
 import { createHash } from "node:crypto";
 import { computeHeadroom, type HeadroomSaturation } from "./headroomRanking.ts";
 import type { ResolvedComboTarget } from "./types.ts";
@@ -166,7 +166,7 @@ export function isStickyConnectionTerminallyUnhealthy(
 ): boolean {
   if (!conn) return false;
   const status = typeof conn.testStatus === "string" ? conn.testStatus : "";
-  if (TERMINAL_STICKY_STATUSES.has(status)) return true;
+  if (TERMINAL_TEST_STATUSES.has(status)) return true;
   const rl = conn.rateLimitedUntil ? new Date(String(conn.rateLimitedUntil)).getTime() : 0;
   return Number.isFinite(rl) && rl > now;
 }

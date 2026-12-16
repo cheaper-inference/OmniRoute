@@ -1,8 +1,8 @@
-import { TERMINAL_TEST_STATUSES as TERMINAL } from "@/shared/utils/parkedStatus";
 import { updateProviderConnection } from "@/lib/db/providers";
 import type { ConnectionAuthFailureContext } from "@/lib/webhooks/connectionAuthFailed";
 import { shouldIsolateProbeFailures } from "@/shared/utils/probeOrigin";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/errorSanitization.ts";
+import { isParkedTestStatus } from "./parkedStatus";
 
 type Patch = {
   testStatus: string;
@@ -19,7 +19,7 @@ export async function writeTerminalStatus(
   origin: "probe" | "production",
   authFailure?: ConnectionAuthFailureContext
 ): Promise<void> {
-  const isTerminal = TERMINAL.has(patch.testStatus.toLowerCase());
+  const isTerminal = isParkedTestStatus(patch.testStatus);
   const persistedLastError =
     patch.lastError == null
       ? null
