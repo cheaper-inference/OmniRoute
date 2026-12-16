@@ -1,0 +1,1 @@
+- **fix(mcp):** `POST /api/mcp/restart` now needs `manage` or `admin` scope, and the `mcp:connect` scope covers only the transport routes (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`) ([#22960](https://github.com/cheaper-inference/OmniRoute/pull/22960))
