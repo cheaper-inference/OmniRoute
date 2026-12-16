@@ -48,11 +48,12 @@ import { clampComboDepth } from "./comboPredicates.ts";
 import {
   computeCompatRejectedTargets,
   describeCapabilityFilterExhaustion,
-  filterTargetsByRequestCompatibility,
+  resolveTargetRequestCompatibility,
   resolveComboTargets,
   resolveWeightedStepGroups,
   resolveWeightedTargets,
 } from "./comboStructure.ts";
+import { resolveOutputLimitPolicy } from "./outputLimitPolicy.ts";
 import { applyContextRequirements } from "./contextRequirements.ts";
 import { recordComboFailure } from "./failureTracker.ts";
 import { scopeHandoffSessionId } from "./handoffSessionScope.ts";
@@ -66,6 +67,7 @@ import {
 import {
   applyPromptCacheAffinity,
   expandPromptCacheAffinityTargets,
+  resolveOccupancySessionKey,
   resolvePromptCacheAffinityKey,
   shouldProtectOriginalFirst,
 } from "./promptCacheAffinity.ts";
@@ -74,7 +76,7 @@ import {
   expandProviderWildcardsInCollection,
 } from "./providerWildcard.ts";
 import { preScreenTargets, type PreScreenResult } from "./quotaStrategies.ts";
-import { incrementInflight, decrementInflight } from "./quotaShareInflight.ts";
+import { reserveInflight } from "./quotaShareInflight.ts";
 import { resolveAutoStrategyOrder, type ResolveAutoStrategyDeps } from "./resolveAutoStrategy.ts";
 import {
   MAX_RR_COUNTERS,
@@ -103,6 +105,7 @@ import type {
   HiddenModelsByProvider,
   ResolvedComboTarget,
 } from "./types.ts";
+import type { ComboFamilyBudget } from "./familyRecoveryBudget.ts";
 import type { NativeTurnPin } from "./nativeCodexTurnPin.ts";
 
 export interface ResolveComboTargetPipelineDeps {
@@ -116,6 +119,7 @@ export interface ResolveComboTargetPipelineDeps {
   signal?: AbortSignal | null;
   nativeTurnPin?: NativeTurnPin | null;
   deferContextOverflowWhenCompressible?: boolean;
+  sourceFormat?: string | null;
   apiKeyAllowedConnections: string[] | null;
   log: ComboLogger;
   resilienceSettings: ResilienceSettings;
@@ -133,6 +137,7 @@ export interface ResolveComboTargetPipelineDeps {
 }
 
 export interface ResolvedComboTargetPipeline {
+  familyRecoveryBudget?: ComboFamilyBudget;
   orderedTargets: ResolvedComboTarget[];
   /** Sticky-weighted target limit — the attempt loop records sticky success with it. */
   stickyWeightedLimit: number;
@@ -484,6 +489,7 @@ async function orderByStrategy(
   | {
       orderedTargets: ResolvedComboTarget[];
       autoUsedExplicitRouter: boolean;
+      familyRecoveryBudget?: ComboFamilyBudget;
       quotaShareRelease: (() => void) | null;
       stickyOverride?: ApplyStickinessResult;
     }
@@ -492,6 +498,7 @@ async function orderByStrategy(
   if (getStrategyTraits(strategy).ordering === "auto") {
     const autoResult = await resolveAutoStrategyOrder({
       orderedTargets: initialOrderedTargets,
+      sourceFormat: deps.sourceFormat,
       body,
       combo,
       settings,
@@ -501,11 +508,17 @@ async function orderByStrategy(
       log,
       buildAutoCandidates: deps.buildAutoCandidates,
       apiKeyAllowedConnections: deps.apiKeyAllowedConnections,
+      decisionRuntime: {
+        signal: deps.signal,
+        dispatch: deps.handleSingleModelWithTimeout,
+        allCombos: deps.allCombos,
+      },
     });
     if ("earlyResponse" in autoResult) return { earlyResponse: autoResult.earlyResponse };
     return {
       orderedTargets: autoResult.orderedTargets,
       autoUsedExplicitRouter: autoResult.autoUsedExplicitRouter,
+      familyRecoveryBudget: autoResult.familyRecoveryBudget,
       quotaShareRelease: null,
     };
   }
@@ -528,7 +541,7 @@ async function orderByStrategy(
       body,
       log,
       apiKeyAllowedConnections: deps.apiKeyAllowedConnections,
-      sessionKey: deps.relayOptions?.sessionId,
+      sessionKey: resolveOccupancySessionKey(deps.relayOptions),
       exclusions,
     }
   );
@@ -555,7 +568,7 @@ function applyTargetFilter(
 function isEnabledInConfigOrSettings(
   config: unknown,
   settings: unknown,
-  key: "compatFilterFailOpen" | "outputLimitAdvisory"
+  key: "compatFilterFailOpen"
 ): boolean {
   return (
     (config as Record<string, unknown> | null | undefined)?.[key] === true ||
@@ -707,25 +720,19 @@ async function applyContinuityFilters(
   // #8488 / #8494: fail closed when hard capability filters empty the pool.
   // Opt-in escape hatch: combo.config.compatFilterFailOpen OR settings.compatFilterFailOpen.
   const preCompatTargets = orderedTargets;
-  const compatibleTargets = filterTargetsByRequestCompatibility(
-    orderedTargets,
-    body,
-    log,
-    undefined,
-    {
-      failOpen: isEnabledInConfigOrSettings(config, settings, "compatFilterFailOpen"),
-      outputLimitAdvisory: isEnabledInConfigOrSettings(config, settings, "outputLimitAdvisory"),
-    }
-  );
-  orderedTargets = applyTargetFilter(orderedTargets, compatibleTargets, jevOwnsOrder);
+  const compatibility = resolveTargetRequestCompatibility(orderedTargets, body, log, undefined, {
+    failOpen: isEnabledInConfigOrSettings(config, settings, "compatFilterFailOpen"),
+    ...resolveOutputLimitPolicy(config, settings, deps.sourceFormat),
+    preserveStrategyOrder: getStrategyTraits(deps.strategy).ordering === "auto",
+  });
+  orderedTargets = applyTargetFilter(orderedTargets, compatibility.targets, jevOwnsOrder);
   // #6238: keep the targets the compat pre-filter rejected so the dispatch loop
   // can probe them as a last-resort fallback tier when every compat-kept target
   // later turns out runtime-unavailable (mirrors the round-robin path).
-  const compatRejectedTargets = computeCompatRejectedTargets(
-    preCompatTargets,
-    orderedTargets,
-    body
-  );
+  // Automatic cap fallback is intentionally restricted to its safe subset.
+  const compatRejectedTargets = compatibility.usedAutomaticOutputCapFallback
+    ? []
+    : computeCompatRejectedTargets(preCompatTargets, orderedTargets, body);
   if (orderedTargets.length === 0 && preCompatTargets.length > 0) {
     const earlyResponse = buildCapabilityExhaustionResponse(deps, preCompatTargets);
     if (earlyResponse) return { earlyResponse };
@@ -842,25 +849,31 @@ async function applyPromptCacheStage(
     config,
     settings
   );
-  const promptCacheAffinityTargets =
-    promptCacheAffinityEnabled && resolvePromptCacheAffinityKey(body)
-      ? await expandPromptCacheAffinityTargets(orderedTargets, deps.apiKeyAllowedConnections)
-      : orderedTargets;
+  const affinity = promptCacheAffinityEnabled ? resolvePromptCacheAffinityKey(body) : null;
+  // Context relay must reach its primary account to record a handoff before failover.
+  // Only a caller-supplied cache key may override that choice.
+  if (!affinity || (getStrategyTraits(strategy).contextRelay && affinity.source === "prefix")) {
+    return orderedTargets;
+  }
+  const promptCacheAffinityTargets = await expandPromptCacheAffinityTargets(
+    orderedTargets,
+    deps.apiKeyAllowedConnections
+  );
 
   // Determine affinity scope: restrict to model-level for deterministic strategies
   // to preserve operator-defined model order; keep global for cross-model
   // strategies. Per #8370, lkgp/auto/cache-optimized explicitly support promoting
   // a previously-successful model ahead of the declared order, so they must stay
   // cross-model ("global") rather than be locked into a single model step.
-  // The model-order-preserving set (priority / weighted / fill-first / quota-share + jev)
-  // is the `promptCacheAffinityScope: "model"` trait in the strategy registry; jev was
-  // added on feat/jev-combo alongside its registry entry.
+  // The model-order-preserving set — declared-order strategies, the quota-scored
+  // family and round-robin — is the `promptCacheAffinityScope: "model"` trait in the
+  // strategy registry, the single source of truth for which strategies qualify.
   const promptCacheAffinity = applyPromptCacheAffinity(
     promptCacheAffinityTargets,
     body,
     promptCacheAffinityEnabled,
     getStrategyTraits(strategy).promptCacheAffinityScope,
-    deps.relayOptions?.sessionId
+    resolveOccupancySessionKey(deps.relayOptions)
   );
   // Account expansion is meaningful even when affinity did not reorder targets
   // (e.g. one eligible account). Returning the unbound originals here lets the
@@ -909,13 +922,7 @@ function buildWeightedExhaustionResponse(
 
 /** Reserve an in-flight slot for `connectionId`, returning its idempotent release. */
 function reserveInflightSlot(connectionId: string): () => void {
-  incrementInflight(connectionId);
-  let released = false;
-  return () => {
-    if (released) return;
-    released = true;
-    decrementInflight(connectionId);
-  };
+  return reserveInflight(connectionId);
 }
 
 /**
@@ -1067,5 +1074,6 @@ export async function resolveComboTargetPipeline(
     preScreenMap,
     quotaShareRelease,
     compatRejectedTargets: continuity.compatRejectedTargets,
+    familyRecoveryBudget: ordering.familyRecoveryBudget,
   };
 }

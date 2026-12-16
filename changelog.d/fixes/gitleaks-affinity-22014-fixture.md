@@ -1,0 +1,1 @@
+- **fix(security):** allowlist the deliberately fake `sk-test-affinity-22014` key in `tests/unit/stream-failure-affinity-eviction-22014.test.ts` (from ad14d504) in `.gitleaks.toml`, so the staged secret scan no longer blocks an older branch that merges the base

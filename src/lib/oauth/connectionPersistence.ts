@@ -14,6 +14,7 @@ import {
 } from "@/models";
 import { getConsistentMachineId } from "@/shared/utils/machineId";
 import { syncToCloud } from "@/lib/cloudSync";
+import { sameQwenworkEnterpriseIdentity } from "@/lib/providers/qwenworkIdentity";
 import { sameM365Account, m365MetadataAfterSignIn } from "@/lib/providers/m365Identity";
 import {
   antigravityDegradedProjectState,
@@ -110,6 +111,14 @@ export function findExistingOAuthConnectionMatch(
       return target;
     }
     return existing.find((row) => row.authType === "oauth" && sameM365Account(row, tokenData));
+  }
+  if (provider === "qwenwork-enterprise") {
+    return existing.find(
+      (row) =>
+        row.authType === "oauth" &&
+        (!connectionId || row.id === connectionId) &&
+        sameQwenworkEnterpriseIdentity(row.providerSpecificData, tokenData.providerSpecificData)
+    );
   }
   return existing.find((c) => {
     if (c.id && safeEqual(connectionId, c.id)) return true;

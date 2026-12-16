@@ -47,7 +47,7 @@ export type MergeProviderModelListingInput = {
   syncedCatalogAuthoritative?: boolean;
   /**
    * The runtime live-catalog gate (`liveCatalog` of GET /api/synced-available-models:
-   * authority and ids of `getActiveSyncedCatalog(providerId)` with custom rows included).
+   * authority and admission metadata from `getActiveSyncedCatalog(providerId)` with custom rows).
    * Drives only the `liveCatalogMissing` flag — never which rows are listed.
    */
   liveCatalog?: LiveCatalogGate;
@@ -92,6 +92,9 @@ function buildBuiltInRows(
   const syncedById = new Map(synced.map((model) => [model.id, model]));
   const gate = resolveLiveCatalogGate(input, synced, custom);
   const catalogIds = new Set(gate.modelIds);
+  const verifiedBatchIds = gate.chatVerifiedBatchModelIds
+    ? new Set(gate.chatVerifiedBatchModelIds)
+    : undefined;
   const customIds = new Set(custom.map((model) => model.id));
   const isServedByLiveCatalog = (modelId: string): boolean =>
     liveCatalogAdmitsModel({
@@ -100,6 +103,9 @@ function buildBuiltInRows(
       authoritative: gate.authoritative,
       catalogContains: (id) => catalogIds.has(id),
       customMatch: customIds.has(modelId),
+      catalogSupportsInApi: (id) =>
+        verifiedBatchIds?.has(id) ?? syncedById.get(id)?.supportedInApi === true,
+      disableThinkingLevelVariants: () => gate.disableThinkingLevelVariants === true,
     });
 
   return input.registryModels.map((model) => ({
@@ -108,6 +114,20 @@ function buildBuiltInRows(
     source: "system",
     ...(isServedByLiveCatalog(model.id) ? {} : { liveCatalogMissing: true }),
   }));
+}
+
+// "manual" and "endpoint-override" rows enter the merge as stored, so a synthetic override of
+// a discovered row keeps "imported" (#21284); whatever is left of them lists as "custom".
+function customSourceForMerge(source: unknown): string {
+  return source === "manual" || source === "endpoint-override"
+    ? source
+    : normalizeCustomSource(source);
+}
+
+function finishCustomSource(model: ProviderListingModel): ProviderListingModel {
+  return model.source === "manual" || model.source === "endpoint-override"
+    ? { ...model, source: "custom" }
+    : model;
 }
 
 function dedupeById(models: ProviderListingModel[]): ProviderListingModel[] {
@@ -157,9 +177,11 @@ export function mergeProviderModelListing(
         ...model,
         id: model.id,
         name: model.name || model.id,
-        source: normalizeCustomSource(model.source),
+        source: customSourceForMerge(model.source),
       }));
-    const exclusiveMerged = dedupeById(mergeModelsWithCustomPrecedence(withAuto, normalizedCustom));
+    const exclusiveMerged = dedupeById(
+      mergeModelsWithCustomPrecedence(withAuto, normalizedCustom)
+    ).map(finishCustomSource);
     // Codex is exclusive since #15132, but the tier variants #13224 derives from the
     // account's own discovered reasoning levels are live data, not static aliases:
     // keep them, as /v1/models does.
@@ -184,12 +206,12 @@ export function mergeProviderModelListing(
     ...model,
     id: model.id,
     name: model.name || model.id,
-    source: normalizeCustomSource(model.source),
+    source: customSourceForMerge(model.source),
   }));
 
   const merged = dedupeById(
     mergeModelsWithCustomPrecedence([...builtInModels, ...syncedExtras], normalizedCustom)
-  );
+  ).map(finishCustomSource);
   return input.providerId === "codex"
     ? appendSyncedEffortVariants(merged.map((model) => ({ ...model, owned_by: "codex" })))
     : merged;
