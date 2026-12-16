@@ -50,3 +50,15 @@ test("#22901: active typesafe connection advertises Jev decision models", async 
     decisionRows.some((row) => row.id === "typesafe/jev-1.14.0" && row.api_format === "systemone")
   );
 });
+
+test("#22901: every advertised Jev id has a TypeSafe price row", async () => {
+  const { TYPESAFE_SYSTEMONE_MODELS } = await import("../../open-sse/config/systemOneRegistry.ts");
+  const { DEFAULT_PRICING_INFERENCE } =
+    await import("../../src/shared/constants/pricing/inference-hosts.ts");
+  const typesafePrices = DEFAULT_PRICING_INFERENCE.typesafe as Record<string, unknown>;
+
+  assert.ok(TYPESAFE_SYSTEMONE_MODELS.length > 0);
+  for (const { id } of TYPESAFE_SYSTEMONE_MODELS) {
+    assert.ok(typesafePrices[id], `typesafe/${id} is advertised but has no price row`);
+  }
+});
