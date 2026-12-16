@@ -551,17 +551,37 @@ function pickByLastUsed<
   }
   return best;
 }
+/**
+ * Order two p2c candidates: negative when `a` should be picked, positive for `b`.
+ *
+ * @param provider - Provider id the candidates belong to.
+ * @param a - First candidate.
+ * @param b - Second candidate.
+ * @param requestedModel - Model of the request, for quota and latency windows.
+ * @param quotaResults - Pre-computed quota verdicts by connection id, when available.
+ * @param latencyWeight - `p2cLatency.weight`; 0 leaves latency out of the comparison.
+ * @param latencyOneSidedFloorMs - `p2cLatency.oneSidedFloorMs`; 0 keeps latency out while
+ *   one candidate is unproven.
+ * @returns Sort order for `[a, b]`.
+ */
 function compareP2CConnections(
   provider: string,
   a: ProviderConnectionView,
   b: ProviderConnectionView,
   requestedModel: string | null = null,
   quotaResults?: Map<string, { blocked: boolean; exhausted: boolean }>,
-  latencyWeight = 0
+  latencyWeight = 0,
+  latencyOneSidedFloorMs = 0
 ): number {
   const aScore = getP2CConnectionScore(provider, a, requestedModel, quotaResults);
   const bScore = getP2CConnectionScore(provider, b, requestedModel, quotaResults);
-  const [aLatency, bLatency] = getP2CLatencyPenalties(a.id, b.id, requestedModel, latencyWeight);
+  const [aLatency, bLatency] = getP2CLatencyPenalties(
+    a.id,
+    b.id,
+    requestedModel,
+    latencyWeight,
+    latencyOneSidedFloorMs
+  );
   if (aScore.score + aLatency !== bScore.score + bLatency) {
     return aScore.score + aLatency - (bScore.score + bLatency);
   }
@@ -2322,12 +2342,22 @@ export async function getProviderCredentials(
       }
     } else if (strategy === "p2c") {
       const candidatePool = orderedConnections;
-      const latencyWeight = resolveResilienceSettings(settings).p2cLatency.weight; // 0 = off
+      // 0 = off for both; the floor only matters while one candidate is unproven (#20445).
+      const { weight: latencyWeight, oneSidedFloorMs: latencyOneSidedFloorMs } =
+        resolveResilienceSettings(settings).p2cLatency;
       // Power of Two Choices: sample from the quota-eligible pool and compare
       // health instead of defaulting to random-first selection.
       if (candidatePool.length <= 2) {
         connection = [...candidatePool].sort((a, b) =>
-          compareP2CConnections(provider, a, b, requestedModel, quotaResults, latencyWeight)
+          compareP2CConnections(
+            provider,
+            a,
+            b,
+            requestedModel,
+            quotaResults,
+            latencyWeight,
+            latencyOneSidedFloorMs
+          )
         )[0];
       } else {
         const i =
@@ -2338,7 +2368,15 @@ export async function getProviderCredentials(
         const a = candidatePool[i];
         const b = candidatePool[j];
         connection =
-          compareP2CConnections(provider, a, b, requestedModel, quotaResults, latencyWeight) <= 0
+          compareP2CConnections(
+            provider,
+            a,
+            b,
+            requestedModel,
+            quotaResults,
+            latencyWeight,
+            latencyOneSidedFloorMs
+          ) <= 0
             ? a
             : b;
       }
