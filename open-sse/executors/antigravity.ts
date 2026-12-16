@@ -276,6 +276,17 @@ export function markConnectionQuotaExhausted(
  * tests (the markdown / candidate-parts extraction branches). @internal
  */
 
+/** Gemini 4 rejects the MINIMAL thinking level ("Invalid Argument"); use low. */
+function downgradeGemini4MinimalThinking(
+  thinkingConfig: Record<string, unknown> | null,
+  modelId?: string | null
+): void {
+  if (!thinkingConfig) return;
+  if (typeof thinkingConfig.thinkingLevel !== "string") return;
+  if (thinkingConfig.thinkingLevel.trim().toUpperCase() !== "MINIMAL") return;
+  if (!/gemini-4/i.test(String(modelId || ""))) return;
+  thinkingConfig.thinkingLevel = "low";
+}
 function applyAntigravityGenerationDefaults(
   request: Record<string, unknown>,
   modelId?: string | null
@@ -298,15 +309,7 @@ function applyAntigravityGenerationDefaults(
       : null;
   const thinkingBudget = Number(thinkingConfig?.thinkingBudget);
   const maxOutputTokens = Number(generationConfig.maxOutputTokens);
-  // Gemini 4 rejects the MINIMAL thinking level ("Invalid Argument");
-  // downgrade it to low before the request leaves the executor.
-  if (
-    typeof thinkingConfig?.thinkingLevel === "string" &&
-    thinkingConfig.thinkingLevel.trim().toUpperCase() === "MINIMAL" &&
-    /gemini-4/i.test(String(modelId || ""))
-  ) {
-    thinkingConfig.thinkingLevel = "low";
-  }
+  downgradeGemini4MinimalThinking(thinkingConfig, modelId);
   if (
     Number.isFinite(thinkingBudget) &&
     thinkingBudget > 0 &&
