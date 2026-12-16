@@ -89,33 +89,6 @@
   },
   "history": [
     {
-      "at": "2026-12-14T02:09:35.399Z",
-      "type": "checks-green",
-      "batchId": "b310",
-      "prs": [
-        22794,
-        22116,
-        22125,
-        22238
-      ],
-      "sha": "bf120ca0a57374dc5220f693889cfc6e3ae8df0c",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49196426674"
-    },
-    {
-      "at": "2026-12-14T02:09:59.480Z",
-      "type": "land-blessed",
-      "batchId": "b310",
-      "prs": [
-        22794,
-        22116,
-        22125,
-        22238
-      ],
-      "sha": "bf120ca0a57374dc5220f693889cfc6e3ae8df0c",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49196426674"
-    },
-    {
       "at": "2026-12-14T02:10:02.856Z",
       "type": "landed",
       "batchId": "b310",
@@ -3249,9 +3222,41 @@
       "sha": "a448ee7c8d7a20081d77c735cb56c58dcb8caf73",
       "detail": "round of 3 prefixes of 9 PRs (2, 5, 7), all on a448ee7c8d7a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49738020084"
+    },
+    {
+      "at": "2026-12-16T06:56:55.960Z",
+      "type": "checks-red",
+      "batchId": "b361",
+      "prs": [
+        22956,
+        22960,
+        22722,
+        19632,
+        19756
+      ],
+      "sha": "e10030fb3a2c6a39c1a2a5c79f605d9fe454ff6f",
+      "detail": "prefix 5 of 9 (parallel round); failed: Candidate Pre-flight (static)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49739234668"
+    },
+    {
+      "at": "2026-12-16T06:56:58.455Z",
+      "type": "checks-red",
+      "batchId": "b362",
+      "prs": [
+        22956,
+        22960,
+        22722,
+        19632,
+        19756,
+        21716,
+        22587
+      ],
+      "sha": "17870db3614284d74a9a43ae24096a3ddf6013ad",
+      "detail": "prefix 7 of 9 (parallel round); failed: Candidate Pre-flight (static)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49739234668"
     }
   ],
-  "updatedAt": "2026-12-16T06:50:43.534Z",
+  "updatedAt": "2026-12-16T06:57:30.896Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3488,7 +3493,28 @@
         ],
         "size": 5,
         "startedAt": "2026-12-16T06:49:39.279Z",
-        "status": "testing"
+        "status": "red",
+        "failedChecks": [
+          "Candidate Pre-flight (static)"
+        ],
+        "passedChecks": [
+          "Bun SQLite Compatibility (ubuntu-latest)",
+          "Bun SQLite Compatibility (windows-latest)",
+          "Change Classification",
+          "Docs Gates (fast-path)",
+          "Docs Lint (prose — advisory)",
+          "Docs Sync (Strict)",
+          "Ecosystem E2E (live server)",
+          "Fast Quality Gates",
+          "i18n Glossary (zh-CN, ko)",
+          "i18n UI Coverage",
+          "i18n Validation (all languages)",
+          "Install-scripts policy",
+          "Merge integrity (changelog + generated skills)",
+          "Protocol Clients E2E (live server, advisory)",
+          "Quality Gates (Extended)",
+          "Security Tests"
+        ]
       },
       {
         "batchId": "b362",
@@ -3549,7 +3575,28 @@
         ],
         "size": 7,
         "startedAt": "2026-12-16T06:50:00.206Z",
-        "status": "testing"
+        "status": "red",
+        "failedChecks": [
+          "Candidate Pre-flight (static)"
+        ],
+        "passedChecks": [
+          "Bun SQLite Compatibility (ubuntu-latest)",
+          "Bun SQLite Compatibility (windows-latest)",
+          "Change Classification",
+          "Docs Gates (fast-path)",
+          "Docs Lint (prose — advisory)",
+          "Docs Sync (Strict)",
+          "Ecosystem E2E (live server)",
+          "i18n Glossary (zh-CN, ko)",
+          "i18n UI Coverage",
+          "i18n Validation (all languages)",
+          "Install-scripts policy",
+          "Integration Tests (1/2)",
+          "Merge integrity (changelog + generated skills)",
+          "Protocol Clients E2E (live server, advisory)",
+          "Quality Gates (Extended)",
+          "Security Tests"
+        ]
       }
     ]
   }
