@@ -19,11 +19,30 @@ function eventUsage(event: Record<string, unknown>): Record<string, unknown> | n
   if (event.type === "message_delta") return asRecord(event.usage);
   return null;
 }
-function copyCounters(counters: UsageLike, usage: Record<string, unknown>): boolean {
+const CACHE_COUNTERS = new Set(["cache_read_input_tokens", "cache_creation_input_tokens"]);
+function copyCounters(
+  counters: UsageLike,
+  usage: Record<string, unknown>,
+  hasPromptInput: boolean
+): boolean {
   let observed = false;
   for (const key of COUNTERS) {
-    if (!usableTokenCounter(usage[key])) continue;
-    counters[key] = usage[key];
+    const incoming = usage[key];
+    if (!usableTokenCounter(incoming)) continue;
+    const existing = counters[key];
+    // Output-only message_delta events can emit cache_* = 0 with no prompt tokens;
+    // do not clobber positive cache counters captured from message_start.
+    if (
+      CACHE_COUNTERS.has(key) &&
+      incoming === 0 &&
+      typeof existing === "number" &&
+      existing > 0 &&
+      !hasPromptInput
+    ) {
+      observed = true;
+      continue;
+    }
+    counters[key] = incoming;
     observed = true;
   }
   return observed;
@@ -72,10 +91,20 @@ export function createNativeClaudeUsageTracker(body: unknown) {
       if (!event) return;
       const usage = eventUsage(event);
       if (!usage || usage.estimated === true) return;
-      cacheWrite = mergeCacheCreationFields(cacheWrite, usage);
+      const hasPromptInput =
+        (usableTokenCounter(usage.input_tokens) && Number(usage.input_tokens) > 0) ||
+        (usableTokenCounter(usage.prompt_tokens) && Number(usage.prompt_tokens) > 0);
+      const clobbersPositiveCacheWrite =
+        !hasPromptInput &&
+        usage.cache_creation_input_tokens === 0 &&
+        typeof cacheWrite.cache_creation_input_tokens === "number" &&
+        cacheWrite.cache_creation_input_tokens > 0;
+      if (!clobbersPositiveCacheWrite) {
+        cacheWrite = mergeCacheCreationFields(cacheWrite, usage);
+      }
       if (event.type === "message_delta" && usableTokenCounter(usage.output_tokens))
         finalOutput = true;
-      const countersObserved = copyCounters(counters, usage);
+      const countersObserved = copyCounters(counters, usage, hasPromptInput);
       observed = observed || countersObserved || readCacheWriteUsage(cacheWrite).total !== null;
       copyDiagnostics(counters, usage);
     },

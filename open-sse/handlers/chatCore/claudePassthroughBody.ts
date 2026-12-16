@@ -14,10 +14,7 @@
 import { shouldUseMidConversationSystem } from "../../executors/claudeIdentity.ts";
 import { detachClaudeCodeRewriteTargets } from "../../executors/claudeOauthBodyIsolation.ts";
 import { ensureCacheControlOnLastUserMessage } from "../../services/claudeCodeConstraints.ts";
-import {
-  acceptsInlineToolAdditions,
-  hoistDeferredToolsForTarget,
-} from "../../translator/helpers/claudeDeferredTools.ts";
+import { hoistDeferredToolsForTarget } from "../../translator/helpers/claudeDeferredTools.ts";
 import {
   disableManualThinkingWithoutFinalBlock,
   dropIncompatibleClaudeThinking,
@@ -140,11 +137,10 @@ export function buildClaudePassthroughBody({
   detachClaudeCodeRewriteTargets(translatedBody);
   dropIncompatibleClaudeThinking(translatedBody, provider, effectiveModel);
 
-  if (!acceptsInlineToolAdditions(provider) && !/claude/i.test(effectiveModel)) {
+  const isFirstPartyAnthropic = provider === "claude" || provider === "anthropic";
+  if (!isFirstPartyAnthropic && !/claude/i.test(effectiveModel)) {
     dropBillingLine(translatedBody);
   }
-
-  const isFirstPartyAnthropic = provider === "claude" || provider === "anthropic";
   // Sanitize historical thinking-block signatures for first-party Anthropic (OAuth + API key).
   // Only Anthropic's first-party API validates these signatures (token-bound); third-party
   // Claude-shape providers do not. See redactPassthroughThinkingSignatures + issue #2454.
