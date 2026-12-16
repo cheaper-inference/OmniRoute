@@ -31,8 +31,25 @@ export const OPENROUTER_ROUTING_SETTING = "openRouterRouting";
 
 export type OpenRouterRouting = z.infer<typeof openRouterRoutingSchema>;
 
+/**
+ * True when an OpenRouter `provider` object restricts where the request may run: ZDR, a
+ * quantization list, data_collection "deny", or an allow/deny list of providers. Such an
+ * object must never be stripped by a retry, or the request could reach an excluded provider.
+ */
 export function hasOpenRouterRoutingConstraint(value: unknown): boolean {
   if (!value || typeof value !== "object") return false;
-  const preferences = value as { zdr?: unknown; quantizations?: unknown };
-  return preferences.zdr === true || Array.isArray(preferences.quantizations);
+  const preferences = value as {
+    zdr?: unknown;
+    quantizations?: unknown;
+    data_collection?: unknown;
+    only?: unknown;
+    ignore?: unknown;
+  };
+  return (
+    preferences.zdr === true ||
+    Array.isArray(preferences.quantizations) ||
+    preferences.data_collection === "deny" ||
+    (Array.isArray(preferences.only) && preferences.only.length > 0) ||
+    (Array.isArray(preferences.ignore) && preferences.ignore.length > 0)
+  );
 }

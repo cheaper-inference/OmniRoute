@@ -153,7 +153,7 @@ async function applyMessageFieldRecovery(
   });
   for (const field of fields) strippedFields.add(`messages.*.${field}`);
   const retryBody = await serializeBody(body);
-  log?.debug?.(
+  log?.warn?.(
     "FIELD_400",
     `Upstream 400 rejected messages[*].${fields.join(", messages[*].")} on ${url} — retrying without it`
   );
@@ -190,11 +190,11 @@ async function applyTopLevelFieldRecovery(
   errText: string
 ): Promise<Response | null> {
   const { url, body, fetchOptions, fetchFn, serializeBody, strippedFields, log } = params;
+  // Same protection as the offending-field and auto-learn paths: a per-key protected
+  // field or an OpenRouter routing constraint is never stripped.
   const fields = detectRejectedTopLevelFields(errText).filter(
     (field) =>
-      !params.protectedFields?.includes(field) &&
-      !strippedFields.has(field) &&
-      record[field] !== undefined
+      !isProtectedField(params, field) && !strippedFields.has(field) && record[field] !== undefined
   );
   if (fields.length === 0) return null;
   for (const field of fields) {
@@ -202,7 +202,8 @@ async function applyTopLevelFieldRecovery(
     delete record[field];
   }
   const retryBody = await serializeBody(body);
-  log?.debug?.(
+  // Dropping a top-level field changes what the upstream receives, so it is not debug-only.
+  log?.warn?.(
     "FIELD_400",
     `Upstream validation error rejected ${fields.join(", ")} on ${url} — retrying without it`
   );
@@ -229,8 +230,31 @@ export async function applyFieldDowngradeRecovery(params: FieldDowngradeParams):
   return current.response;
 }
 
+/** A 400 that names one known-offending top-level field: drop it and retry once; null otherwise. */
+async function applyOffendingFieldRecovery(
+  params: FieldDowngradeParams,
+  record: Record<string, unknown>,
+  errText: string
+): Promise<Response | null> {
+  const { url, body, fetchOptions, fetchFn, serializeBody, strippedFields, log } = params;
+  const offending = findOffendingField(errText);
+  if (
+    !offending ||
+    isProtectedField(params, offending) ||
+    strippedFields.has(offending) ||
+    record[offending] === undefined
+  ) {
+    return null;
+  }
+  strippedFields.add(offending);
+  delete record[offending];
+  const retryBody = await serializeBody(body);
+  // Dropping a field changes what the upstream receives, so it is not debug-only.
+  log?.warn?.("FIELD_400", `Upstream 400 rejected ${offending} on ${url} — retrying without it`);
+  return fetchFn(url, { ...fetchOptions, body: retryBody });
+}
+
 async function applyFieldDowngradeRecoveryOnce(params: FieldDowngradeParams): Promise<Response> {
-  const { url, fetchOptions, fetchFn, serializeBody, strippedFields, log } = params;
   const { response } = params;
   const body = params.body;
   if (!isFieldRejectionStatus(response.status) || !body || typeof body !== "object") {
@@ -249,19 +273,8 @@ async function applyFieldDowngradeRecoveryOnce(params: FieldDowngradeParams): Pr
       response
     );
   }
-  const offending = findOffendingField(errText);
-  if (
-    offending &&
-    !isProtectedField(params, offending) &&
-    !strippedFields.has(offending) &&
-    record[offending] !== undefined
-  ) {
-    strippedFields.add(offending);
-    delete record[offending];
-    const retryBody = await serializeBody(body);
-    log?.debug?.("FIELD_400", `Upstream 400 rejected ${offending} on ${url} — retrying without it`);
-    return fetchFn(url, { ...fetchOptions, body: retryBody });
-  }
+  const offendingRetry = await applyOffendingFieldRecovery(params, record, errText);
+  if (offendingRetry) return offendingRetry;
   const messageFieldRetry = await applyMessageFieldRecovery(params, record, errText);
   if (messageFieldRetry) return messageFieldRetry;
   const topLevelRetry = await applyTopLevelFieldRecovery(params, record, errText);

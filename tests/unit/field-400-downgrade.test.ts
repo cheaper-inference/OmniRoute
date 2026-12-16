@@ -743,3 +743,48 @@ test("detectRejectedMessageFields structuredOnly ignores prose but keeps loc ent
   });
   assert.deepEqual(detectRejectedMessageFields(loc, { structuredOnly: true }), ["name"]);
 });
+
+// An OpenRouter routing constraint (provider.data_collection = "deny") is never stripped,
+// even when a 400/422 validation error names `provider`.
+class OpenRouterExecutor extends BaseExecutor {
+  constructor() {
+    super("openrouter", { baseUrls: ["https://openrouter.example/api/v1/chat/completions"] });
+  }
+
+  async transformRequest(_model: string, body: Record<string, unknown>) {
+    return { ...body };
+  }
+}
+
+for (const status of [422, 400]) {
+  test(`a ${status} naming ["body","provider"] keeps an OpenRouter routing constraint`, async () => {
+    const executor = new OpenRouterExecutor();
+    const originalFetch = globalThis.fetch;
+    const capturedBodies: Record<string, unknown>[] = [];
+
+    globalThis.fetch = async (_url: string | URL | Request, init: RequestInit = {}) => {
+      capturedBodies.push(JSON.parse(String(init.body)));
+      return jsonResponse({ detail: [extraForbidden("provider")] }, status);
+    };
+
+    try {
+      const result = await executor.execute({
+        model: "openai/gpt-6.2-sol",
+        body: {
+          messages: [{ role: "user", content: "hi" }],
+          provider: { data_collection: "deny" },
+        },
+        stream: false,
+        credentials: {},
+      });
+      assert.ok(capturedBodies.length >= 1);
+      for (const sent of capturedBodies) {
+        assert.deepEqual(sent.provider, { data_collection: "deny" });
+      }
+      assert.equal(capturedBodies.length, 1, "no retry is sent without the constraint");
+      assert.equal(result.response.status, status);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+}
