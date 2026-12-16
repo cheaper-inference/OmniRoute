@@ -642,6 +642,15 @@ export default function EditConnectionModal({
     setSaving(true);
     setSaveError(null);
     try {
+      const savedTunnelId = stringField(connection?.providerSpecificData?.tunnelId).trim();
+      if (
+        isChatGptWebCodex &&
+        formData.tunnelId.trim() !== savedTunnelId &&
+        !formData.runtimeKey.trim()
+      ) {
+        setSaveError("Changing the Tunnel ID requires its matching new runtime key.");
+        return;
+      }
       const trimmedMaxConcurrent = formData.maxConcurrent.trim();
       const trimmedCloudCodeProjectId = formData.cloudCodeProjectId.trim();
       let parsedMaxConcurrent: number | null = null;
@@ -748,6 +757,12 @@ export default function EditConnectionModal({
         updates.providerSpecificData = {
           ...(connection.providerSpecificData || {}),
           ...(validationPsd || {}),
+          ...(isChatGptWebCodex
+            ? {
+                tunnelId: formData.tunnelId.trim(),
+                ...(formData.runtimeKey.trim() ? { runtimeKey: formData.runtimeKey.trim() } : {}),
+              }
+            : {}),
           ...(isCodex
             ? {
                 codexFingerprintMode: null,

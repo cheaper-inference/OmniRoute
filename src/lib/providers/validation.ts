@@ -4,6 +4,7 @@ import { getEmbeddingProvider } from "@omniroute/open-sse/config/embeddingRegist
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
 import { buildJamaiBaseProjectHeaders } from "@omniroute/open-sse/config/providers/registry/jamaibase/index.ts";
 import { MARTLLM_API_BASE_URL } from "@omniroute/open-sse/config/providers/registry/martllm/index.ts";
+import { resolveAnthropicMessagesUrl } from "@omniroute/open-sse/config/anthropicMessagesUrl.ts";
 import {
   GITLAWB_CHAT_URL,
   GITLAWB_MIMO_PRO_ID,
@@ -649,7 +650,16 @@ async function dispatchProviderValidation({
         });
       }
 
-      const requestBaseUrl = `${baseUrl}${entry.urlSuffix || ""}`;
+      const stockMessagesUrl = `${entry.baseUrl || ""}${entry.urlSuffix || ""}`;
+      const requestBaseUrl =
+        provider === "anthropic"
+          ? resolveAnthropicMessagesUrl(
+              typeof providerSpecificData?.baseUrl === "string"
+                ? providerSpecificData.baseUrl
+                : null,
+              stockMessagesUrl
+            )
+          : `${baseUrl}${entry.urlSuffix || ""}`;
       const requestHeaders = {
         ...(entry.headers || {}),
       };

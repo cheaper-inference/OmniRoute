@@ -14,6 +14,7 @@ import {
   buildOAuthConnectionCreatePayload,
   buildOAuthTokenUpdate,
   findExistingOAuthConnectionMatch,
+  OAUTH_RELOGIN_UPDATE_OPTS,
 } from "@/lib/oauth/connectionPersistence";
 import { createDeviceFlowTicket, getDeviceFlowTicketStatus } from "@/lib/oauth/deviceFlowTickets";
 import {
@@ -595,11 +596,15 @@ export async function POST(
         const match = findExistingOAuthConnectionMatch(existing, provider, tokenData, connectionId);
         const matchId = typeof match?.id === "string" ? match.id : null;
         if (matchId) {
-          connection = await updateProviderConnection(matchId, {
-            ...buildOAuthTokenUpdate(tokenData, expiresAt, match),
-            ...(degradedProject ? antigravityPersistStatus(degradedProject) : {}),
-            isActive: true,
-          });
+          connection = await updateProviderConnection(
+            matchId,
+            {
+              ...buildOAuthTokenUpdate(tokenData, expiresAt, match),
+              ...(degradedProject ? antigravityPersistStatus(degradedProject) : {}),
+              isActive: true,
+            },
+            OAUTH_RELOGIN_UPDATE_OPTS
+          );
         }
       }
       if (!connection) {
@@ -705,11 +710,15 @@ export async function POST(
               provider === "mistral-vibe" && !result.tokens.name
                 ? { ...result.tokens, name: match?.name || "Mistral Vibe CLI" }
                 : result.tokens;
-            connection = await updateProviderConnection(matchId, {
-              ...buildOAuthTokenUpdate(tokensForUpdate, expiresAt, match),
-              testStatus: "active",
-              isActive: true,
-            });
+            connection = await updateProviderConnection(
+              matchId,
+              {
+                ...buildOAuthTokenUpdate(tokensForUpdate, expiresAt, match),
+                testStatus: "active",
+                isActive: true,
+              },
+              OAUTH_RELOGIN_UPDATE_OPTS
+            );
           }
         }
         if (!connection) {
@@ -852,11 +861,15 @@ export async function POST(
           );
           const matchId = typeof match?.id === "string" ? match.id : null;
           if (matchId) {
-            connection = await updateProviderConnection(matchId, {
-              ...buildOAuthTokenUpdate(tokenData, expiresAt, match),
-              ...(degradedProject ? antigravityPersistStatus(degradedProject) : {}),
-              isActive: true,
-            });
+            connection = await updateProviderConnection(
+              matchId,
+              {
+                ...buildOAuthTokenUpdate(tokenData, expiresAt, match),
+                ...(degradedProject ? antigravityPersistStatus(degradedProject) : {}),
+                isActive: true,
+              },
+              OAUTH_RELOGIN_UPDATE_OPTS
+            );
           }
         }
         if (!connection) {
@@ -944,11 +957,15 @@ export async function POST(
             provider === "mistral-vibe" && !tokenData.name
               ? { ...tokenData, name: match?.name || "Mistral Vibe CLI" }
               : tokenData;
-          connection = await updateProviderConnection(matchId, {
-            ...buildOAuthTokenUpdate(tokensForUpdate, expiresAt, match),
-            ...(degradedProject ? antigravityPersistStatus(degradedProject) : {}),
-            isActive: true,
-          });
+          connection = await updateProviderConnection(
+            matchId,
+            {
+              ...buildOAuthTokenUpdate(tokensForUpdate, expiresAt, match),
+              ...(degradedProject ? antigravityPersistStatus(degradedProject) : {}),
+              isActive: true,
+            },
+            OAUTH_RELOGIN_UPDATE_OPTS
+          );
         }
         if (!connection) {
           const tokensForCreate =
