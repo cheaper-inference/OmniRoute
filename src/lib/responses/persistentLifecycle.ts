@@ -12,10 +12,7 @@ import { z } from "zod";
 import { PROVIDERS } from "@omniroute/open-sse/config/constants.ts";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error.ts";
 import { getResponsesSubpath } from "@omniroute/open-sse/executors/codex/responsesSubpath.ts";
-import {
-  parsePersistentModeIntent,
-  type PersistentModeIntent,
-} from "@omniroute/open-sse/executors/codex/persistentMode.ts";
+import { parsePersistentModeIntent } from "@omniroute/open-sse/executors/codex/persistentMode.ts";
 import {
   asRegistryActionFailure,
   persistentTurnRegistry,
@@ -44,10 +41,6 @@ export const steerBodySchema = z.object({
 export interface ResolvedResponseOwner {
   ownerKeyId: string;
   noLog: boolean;
-}
-
-export function inspectPersistentRequestIntent(body: unknown): PersistentModeIntent {
-  return parsePersistentModeIntent(body);
 }
 
 /** Resolve canonical owner identity for `/v1/responses` lifecycle authorization. */

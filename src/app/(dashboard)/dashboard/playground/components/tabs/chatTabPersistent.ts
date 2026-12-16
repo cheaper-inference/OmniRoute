@@ -2,11 +2,7 @@
  * Client-side helpers for opt-in Persistent background execution inside Playground `ChatTab`.
  * Keeps `ChatTab.tsx` concise and modular.
  */
-import {
-  buildReasoningRequestFields,
-  extractPersistentOutputText,
-  isPersistentActiveStatus,
-} from "../reasoningControlUtils";
+import { extractPersistentOutputText, isPersistentActiveStatus } from "../reasoningControlUtils";
 import type { ConfigState } from "../StudioConfigPane";
 
 export interface PersistentTaskState {
@@ -16,29 +12,6 @@ export interface PersistentTaskState {
 
 export function isPersistentEnabledForConfig(configState: ConfigState): boolean {
   return Boolean(configState.params.persistent && configState.reasoning?.supportsPersistent);
-}
-
-/** Build either an ordinary streaming `/v1/chat/completions` body or a non-blocking Persistent `/v1/responses` body. */
-export function buildChatTabBodyWithPersistent(
-  configState: ConfigState,
-  apiMessages: Array<{ role: string; content: string }>,
-  baseBody: Record<string, unknown>
-): Record<string, unknown> {
-  const p = configState.params;
-  const reasoningFields = buildReasoningRequestFields(
-    { effort: p.effort, thinking: p.thinking, persistent: p.persistent },
-    configState.reasoning ?? { show: false, effortOptions: [] }
-  );
-  if (reasoningFields.persistent_mode !== true) {
-    Object.assign(baseBody, reasoningFields);
-    return baseBody;
-  }
-  return {
-    model: configState.model,
-    input: apiMessages,
-    stream: false,
-    ...reasoningFields,
-  };
 }
 
 /** Parse an initial JSON response for a background Persistent turn and start bounded polling if active. */
