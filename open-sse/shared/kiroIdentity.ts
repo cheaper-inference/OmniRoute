@@ -11,7 +11,7 @@ import { opaqueTokenFingerprint } from "../utils/opaqueTokenFingerprint.ts";
  */
 
 /** Kiro IDE release OmniRoute identifies as. Bump when Kiro raises its floor. */
-export const KIRO_IDE_VERSION_PIN = "1.6.42";
+export const KIRO_IDE_VERSION_PIN = "1.7.25";
 
 /** Message Kiro answers to a client below its version floor. */
 export const KIRO_VERSION_GATE_TEXT = "This version of Kiro is no longer supported";
