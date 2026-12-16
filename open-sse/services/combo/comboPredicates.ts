@@ -682,7 +682,11 @@ export function shouldSkipConnDisable(
     // responses (#21882) are model-scoped lockouts, not malformed requests: let them
     // reach markAccountUnavailable so only the dead model is locked while ordinary
     // invalid_request_error (including 400) remains request-scoped.
-    (isRequestScopedUpstreamFailure({ code: result.errorCode, type: result.errorType }) &&
+    (isRequestScopedUpstreamFailure({
+      code: result.errorCode,
+      type: result.errorType,
+      status: result.status,
+    }) &&
       !(provider === "cursor" && isModelNotFound404(result.status, errorText)) &&
       !(
         result.status === 410 ||
