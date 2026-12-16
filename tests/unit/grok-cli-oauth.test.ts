@@ -121,6 +121,11 @@ test("Grok Build OAuth Provider - mapTokens from route-wrapped auth.json", () =>
     undefined,
     "the pasted auth.json must not be kept in providerSpecificData"
   );
+  assert.equal(
+    JSON.stringify(result.providerSpecificData).includes("test-refresh-token-wrapped"),
+    false,
+    "the refresh token must only come back as refreshToken"
+  );
 });
 
 test("Grok Build OAuth Provider - mapTokens from direct auth.json keeps only the tokens", () => {
