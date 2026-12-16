@@ -991,6 +991,9 @@ export function createMcpServer(options?: CreateMcpServerOptions): McpServer {
   // ── Dynamic Skill Tools (from skills table) ──
   const skillToMcpToolName = (skill: { name: string }) =>
     `skill_${skill.name.replace(/[^a-z0-9_-]/gi, "_")}`;
+  // Tools are registered once for the server, but tools/list is answered per caller: a skill's
+  // name and description go only to its owner, and global skills go to everyone.
+  const skillToolOwners = new Map<string, string>();
   try {
     const enabledSkills = skillRegistry.list().filter((s) => s.enabled);
     for (const skill of enabledSkills) {
@@ -1031,6 +1034,9 @@ export function createMcpServer(options?: CreateMcpServerOptions): McpServer {
             ["execute:skills"]
           )
         );
+        // Recorded only after the tool registered: a skipped duplicate keeps the first owner.
+        if (!skillRegistry.isGlobalOwner(skill.apiKeyId))
+          skillToolOwners.set(toolName, skill.apiKeyId);
       } catch (err) {
         console.error(
           `[MCP] Skipping skill tool ${toolName} (duplicate or invalid):`,
@@ -1041,9 +1047,33 @@ export function createMcpServer(options?: CreateMcpServerOptions): McpServer {
   } catch {
     // Skills not loaded yet — skip dynamic registration until next reconnect
   }
+  if (skillToolOwners.size > 0) hideOtherOwnersSkillTools(server, skillToolOwners);
 
   installScopeFilteredToolsList(server, Array.from(MCP_ALLOWED_SCOPES));
   return server;
+}
+
+/** Wraps the SDK's tools/list so a caller never sees another owner's private skill tool. */
+function hideOtherOwnersSkillTools(server: McpServer, owners: Map<string, string>): void {
+  const handlers = (
+    server.server as unknown as {
+      _requestHandlers: Map<
+        string,
+        (request: unknown, extra: McpToolExtraLike) => Promise<unknown>
+      >;
+    }
+  )._requestHandlers;
+  const list = handlers.get("tools/list");
+  // Fail closed: if the SDK ever stops exposing its handler table, do not serve an unfiltered list.
+  if (!list) throw new Error("MCP SDK tools/list handler not found; cannot scope skill tools");
+  handlers.set("tools/list", async (request, extra) => {
+    const result = (await list(request, extra)) as { tools: Array<{ name: string }> };
+    const caller = await resolveMcpToolOwnerId(extra);
+    return {
+      ...result,
+      tools: result.tools.filter((t) => !owners.has(t.name) || owners.get(t.name) === caller),
+    };
+  });
 }
 
 // ============ Main Entry Point (stdio) ============

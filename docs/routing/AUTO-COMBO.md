@@ -383,6 +383,32 @@ The `jev` strategy makes paid TypeSafe calls only when `COMBO_JEV_STRATEGY_ENABL
 A stored TypeSafe key alone does not enable it. With the flag off, the combo keeps the
 operator's order without making that call (`open-sse/services/combo/jevAsk.ts`).
 
+### Priority order and request compatibility
+
+`priority` starts with the order saved in the combo. That is the baseline, not a promise
+that the first configured target will be attempted for every request.
+
+For example, a short request can keep the saved order, while a long request can try a
+lower-ranked model first. If the request is estimated to exceed a target's known context
+limit and multiple candidates remain, the compatibility filter can promote targets that
+appear to fit. The estimate can include both the input and the requested output budget.
+A fitting target with a stored context override can move
+ahead of a fitting target whose limit comes only from the catalog. A stored override may
+come from automatic model discovery as well as an operator edit. An undersized or unknown
+context window is not, by itself, a hard exclusion.
+
+Separately, if `evalRouting` is enabled, eligible recent evaluation results can reorder
+targets before the compatibility filter runs.
+
+When investigating a change in order, compare the attempted targets for the actual request
+with the saved list. Check for eval-driven routing as well as the targets' context windows
+and overrides.
+The `Trying model N/M` log gives the position in the request's attempt order, not the
+configured slot. The MCP tool `omniroute_simulate_route` reports a fallback tree from the configured list.
+It accepts a token estimate for cost calculation, not a request body, and does not run
+the live request compatibility filter. A short probe or the simulation can therefore show
+a different order than a long request.
+
 ### `weighted` semantics
 
 `weighted` is a **proportional random draw per request**
@@ -648,6 +674,8 @@ The Auto Combo engine doesn't require pre-defined combos. Instead, `open-sse/ser
 7. Returns the resulting in-memory `AutoComboConfig` for `handleComboChat()` — never persisted to DB
 
 This means **adding a new provider with `auto/*` enabled automatically expands the candidate pool** — no manual combo editing needed. The virtual combo is rebuilt per request, so newly-added or newly-healthy connections are picked up immediately.
+
+The candidate builder reuses decoded synced and custom catalog rows only when the current SQLite value is unchanged. It does not cache the candidate pool, so catalog edits and removals are reflected on the next build.
 
 ## Self-Healing
 

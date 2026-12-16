@@ -107,28 +107,6 @@ Shartlari va maxfiylik modeli sizning foydalanish holatlaringizga mos keladigan 
 
 ---
 
-## dsh dan "Bizning bepul modelimiz" dan keladi
-
-dsh agent xosti uchun [dsh-our-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model) plagini ikkita yuqori oqimga etadi. OmniRoute allaqachon har bir provayderga ega, ammo ulardan faqat bittasi OmniRoute da bepul yo'ldir:
-
-| Plagin liniyasi | Yuqori oqim                                 | OmniRoute provayderi           | OmniRoute bepulmi? | Qanday ulanish kerak                                                                   |
-| --------------- | ------------------------------------------- | ------------------------------ | ------------------ | -------------------------------------------------------------------------------------- |
-| Kilo kanali     | Kilo AI shlyuzi (`api.kilo.ai/api/gateway`) | `kilo-gateway` (taxallus `kg`) | Ha                 | API kaliti ixtiyoriy: shlyuzning bepul hovuzidan foydalanish uchun uni boʻsh qoldiring |
-| Erkin yo'lak    | OpenCode Zen (`opencode.ai`)                | `opencode-zen`                 | Yo'q               | [opencode.ai/zen](https://opencode.ai/zen) dan o'zingizning OpenCode API kalitingiz    |
-
-**Kilo.** Bepul hovuzni `kilo-gateway/<model>` yoki `kg/<model>` deb nomlang, masalan, `kg/kilo-auto/free` (Kiloning bepul avtomatik routeri) yoki shlyuzning `:free` modellaridan biri. Erkin to'plam aylanadi; `kilo-gateway` OmniRoute ning o'rnatilgan ro'yxatida bo'lmagan model identifikatorlari orqali o'tadi, shuning uchun bugungi kunda shlyuz ro'yxati keltirilgan modelni katalogga kiritishdan oldin chaqirish mumkin. Kilo bepul model kartalarida aytilishicha, ko'rsatmalar yuqori oqim provayderi tomonidan qayd etilishi va uning xizmatlarini yaxshilash uchun ishlatilishi mumkin, shuning uchun nozik ma'lumotlarni yubormang.
-
-**OpenCode.** Plaginning bepul yo'li OpenCode ning kalitsiz taklifidir. OmniRoute ushbu taklifni bepul kirish sifatida taqdim etmaydi:
-
-- OmniRoute ning kalitsiz OpenCode provayderi OpenCode operatorining iltimosiga binoan o'chirildi ( [O'chirilgan provayderlar ga](../reference/REMOVED_PROVIDERS.md) qarang).
-- OpenCode[so'nggi nuqta hujjatlari](https://opencode.ai/v2/docs/console/models/#endpoints) o'zining bepul chat takliflarini OpenCode ning shaxsiy mijoziga bog'laydi, shuning uchun OmniRoute ularni bepul deb hisoblamaydi yoki nishonlamaydi.
-
-Model identifikatorlari plagin ko'rsatadi, `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` va `nemotron-3.5-lightning-free`, `opencode-zen` katalogida. OpenCode hisobingiz shartlariga muvofiq foydalanish uchun `opencode-zen` o'zingizning OpenCode kalitingiz bilan ulang.
-
-**Plaginning mahalliy porti.** Plagin o'z modellarini mahalliy OpenAI-mos keladigan portda ko'rsatishi mumkin (standart `18899`). Har qanday so'nggi nuqta [OpenAI-ga mos keladigan maxsus provayder](../guides/USER_GUIDE.md#custom-openai-compatible-providers) sifatida qo'shilishi mumkin, ammo OmniRoute plaginni o'rnatmaydi, ishga tushirmaydi yoki yangilamaydi va plagin har bir so'rovga qaysi yuqori oqim xizmat ko'rsatishini hal qiladi. Yuqoridagi OpenCode cheklovlari qaysi mijoz so‘rov yuborsa, OpenCode taklifiga nisbatan qo‘llaniladi.
-
----
-
 ## Katalogni toʻgʻri talqin qilish
 
 - `NOAUTH` OmniRoute sizdan provayder hisob maʼlumotlarini soʻramasligini anglatadi; bu ish vaqti, maxfiylik yoki cheklanmagan sigʻimni

@@ -110,28 +110,6 @@ Sambungkan beberapa pembekal yang syarat dan model privasinya sesuai dengan kes 
 
 ---
 
-## Datang Dari dsh "Model Percuma Kami"
-
-Pemalam [model bebas-dsh-kami](https://github.com/Ebony-Vinyl/dsh-our-free-model) untuk hos ejen dsh mencapai dua huluan. OmniRoute sudah mempunyai pembekal untuk setiap satu, tetapi hanya satu daripadanya adalah laluan percuma dalam OmniRoute:
-
-| lorong pemalam | Hulu                                        | OmniRoute                   | Percuma di OmniRoute? | Bagaimana untuk menyambung                                                      |
-| -------------- | ------------------------------------------- | --------------------------- | --------------------- | ------------------------------------------------------------------------------- |
-| Saluran kilo   | Gerbang kilo AI (`api.kilo.ai/api/gateway`) | `kilo-gateway` (alias `kg`) | ya                    | API key pilihan: biarkan ia kosong untuk menggunakan kolam percuma get laluan   |
-| Lorong bebas   | OpenCode Zen (`opencode.ai`)                | `opencode-zen`              | Tidak                 | Kunci OpenCode API anda sendiri dari [opencode.ai/zen](https://opencode.ai/zen) |
-
-**Kilo.** Panggil kolam percuma sebagai `kilo-gateway/<model>` atau `kg/<model>`, contohnya `kg/kilo-auto/free` (penghala automatik percuma Kilo) atau salah satu model `:free` get laluan. Set percuma berputar; `kilo-gateway` melalui id model yang tiada dalam senarai terbina dalam OmniRoute, jadi model yang disenaraikan get laluan hari ini boleh dipanggil sebelum katalog memasukkannya. Kad model percuma Kilo menyatakan gesaan mungkin dilog oleh penyedia huluan dan digunakan untuk meningkatkan perkhidmatannya, jadi jangan hantar data sensitif.
-
-**OpenCode.** Lorong percuma pemalam ialah tawaran tanpa kunci OpenCode. OmniRoute tidak menyediakan tawaran itu sebagai akses percuma:
-
-- Pembekal OpenCode tanpa kunci OmniRoute telah dialih keluar atas permintaan pengendali OpenCode(lihat [Penyedia Dialih Keluar](../reference/REMOVED_PROVIDERS.md) ).
-- [Dokumentasi titik akhir](https://opencode.ai/v2/docs/console/models/#endpoints)OpenCode mengikat tawaran sembang percumanya kepada pelanggan OpenCode sendiri, jadi OmniRoute tidak mengira atau meletakkannya sebagai percuma.
-
-Model id yang ditunjukkan oleh pemalam, seperti `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` dan `nemotron-3.5-lightning-free`, berada dalam katalog `opencode-zen`. Sambungkan `opencode-zen` dengan kunci OpenCode anda sendiri untuk menggunakannya di bawah syarat akaun OpenCode anda.
-
-**Pelabuhan tempatan pemalam.** Pemalam boleh mendedahkan modelnya pada port serasi OpenAI setempat ( lalai `18899`). Mana-mana titik akhir sedemikian boleh ditambah sebagai [pembekal serasi OpenAI tersuai](../guides/USER_GUIDE.md#custom-openai-compatible-providers), tetapi OmniRoute tidak memasang, memulakan atau mengemas kini pemalam dan pemalam memutuskan huluan yang menyediakan setiap permintaan. Sekatan OpenCode di atas dikenakan pada tawaran OpenCode mana-mana pelanggan yang menghantar permintaan.
-
----
-
 ## Membaca Katalog dengan Betul
 
 - `NOAUTH` bermaksud OmniRoute tidak meminta kelayakan penyedia daripada anda; ini tidak

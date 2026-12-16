@@ -3,6 +3,7 @@
 import Card from "@/shared/components/Card";
 import Icon from "@/shared/components/Icon";
 import { Spinner } from "@/shared/components/Loading";
+import { OAUTH_CALLBACK_STORAGE_KEY } from "@/shared/utils/oauthCallbackStorage";
 
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
@@ -40,12 +41,14 @@ export default function CallbackPage() {
       code = window.location.href;
     }
 
+    // No `fullUrl`: the URL carries the same code/state the relay already sends, no consumer
+    // reads that field, and it would persist the full redirect (including Zed's access token
+    // when `code` is the URL) in the localStorage fallback.
     const callbackData = {
       code,
       state,
       error,
       errorDescription,
-      fullUrl: window.location.href,
     };
 
     let sent = false;
@@ -107,15 +110,19 @@ export default function CallbackPage() {
     }
 
     // Method 3: localStorage — triggers storage event in all same-origin windows,
-    // regardless of browsing context group isolation from COOP.
-    try {
-      localStorage.setItem(
-        "oauth_callback",
-        JSON.stringify({ ...callbackData, timestamp: Date.now() })
-      );
-      sent = true;
-    } catch (e) {
-      console.log("localStorage failed:", e);
+    // regardless of browsing context group isolation from COOP. Skip it after a direct
+    // channel succeeded: the code/state are credential-bearing, and a stale entry would
+    // otherwise linger when no receiver removes it.
+    if (!sent) {
+      try {
+        localStorage.setItem(
+          OAUTH_CALLBACK_STORAGE_KEY,
+          JSON.stringify({ ...callbackData, timestamp: Date.now() })
+        );
+        sent = true;
+      } catch (e) {
+        console.log("localStorage failed:", e);
+      }
     }
 
     if (sent && (code || error)) {
