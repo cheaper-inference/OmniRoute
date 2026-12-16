@@ -64,6 +64,7 @@ import { dispatchToBifrost } from "@/shared/services/bifrost/bifrostClient";
 import { gateBifrostFastPath } from "@/shared/services/bifrost/bifrostFastPathGate";
 
 import { buildInjectionBlockedBody } from "@/lib/guardrails/injectionBlockedResponse";
+import { applyConnectionClosePolicy } from "@/shared/utils/connectionClose";
 
 let initPromise = null;
 
@@ -388,7 +389,10 @@ export async function POST(request) {
             if (bifrostResult.statusCode < 500) {
               clearBifrostFailure(bifrostConfig.baseUrl);
               return finishAdmission(
-                withCompressionHeaderEcho(bifrostResult.response, compressionRequestHeader)
+                applyConnectionClosePolicy(
+                  request.headers,
+                  withCompressionHeaderEcho(bifrostResult.response, compressionRequestHeader)
+                )
               );
             }
 
@@ -446,9 +450,9 @@ export async function POST(request) {
             extraHeaders: { "X-Correlation-Id": reqId },
             deadlineController: routeDeadlineController,
           });
-      return withCompressionHeaderEcho(
-        applyFallbackHeaders(streamedResponse),
-        compressionRequestHeader
+      return applyConnectionClosePolicy(
+        request.headers,
+        withCompressionHeaderEcho(applyFallbackHeaders(streamedResponse), compressionRequestHeader)
       );
     }
 
@@ -460,7 +464,10 @@ export async function POST(request) {
       endpoint: "chat/completions",
     });
     return finishAdmission(
-      withCompressionHeaderEcho(applyFallbackHeaders(recoveryResponse), compressionRequestHeader)
+      applyConnectionClosePolicy(
+        request.headers,
+        withCompressionHeaderEcho(applyFallbackHeaders(recoveryResponse), compressionRequestHeader)
+      )
     );
   } catch (error) {
     admission.lease?.release();
