@@ -110,6 +110,7 @@ async function readArtifactPayload(
     pipelinePayloads: null,
   };
   if (!relPath || !baseDir) return unchanged;
+  const absPath = resolveInsideBase(baseDir, relPath);
   try {
     const content = await io.readFile(path.join(baseDir, relPath));
     // A file that changed since it was written is unreadable, even when it still parses.

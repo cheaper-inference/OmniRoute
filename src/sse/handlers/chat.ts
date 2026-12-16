@@ -234,6 +234,7 @@ import { generateRequestId } from "../../shared/utils/requestId";
 import { logAuditEvent } from "../../lib/compliance/index";
 import { authorizeRequiredApiKeyStream } from "@/shared/utils/requiredApiKeyTransport";
 import { enforceApiKeyPolicy } from "../../shared/utils/apiKeyPolicy";
+import { bindKeyQuotaReservation } from "../../domain/keyQuota";
 import { rejectIfMeteredBudgetExceeded } from "@/lib/usage/meteredBudgetPolicy";
 import { hasProviderQuotaBypassScope } from "../../shared/constants/apiKeyPolicyScopes";
 import { cloneBoundedForLog } from "@omniroute/open-sse/utils/requestLogger.ts";
@@ -807,7 +808,14 @@ async function handleAdmittedChat(
   telemetry.startPhase("policy");
   const tierModifier = parseModelServiceTier(modelStr);
   const policyModel = tierModifier && !(await getCombo(modelStr)) ? tierModifier.model : modelStr;
-  const policy = await enforceApiKeyPolicy(request, policyModel, DEFER_METERED_BUDGET);
+  const policy = await enforceApiKeyPolicy(request, policyModel, {
+    ...DEFER_METERED_BUDGET,
+    reserveKeyQuota: true,
+  });
+  if (policy.keyQuotaReservation) {
+    admissionContext.holdKeyQuota(policy.keyQuotaReservation);
+    if (policy.apiKeyInfo) bindKeyQuotaReservation(policy.apiKeyInfo, policy.keyQuotaReservation);
+  }
   if (policy.rejection) {
     log.warn(
       "POLICY",
@@ -2706,7 +2714,7 @@ async function handleSingleModelChat(
         }
         if (muse.museFailureMarksAccount(result)) {
           await markAccountUnavailable(
-            credentials.connectionId,
+            servedConnectionId,
             result.status,
             String(result.rawMessage ?? result.error ?? ""),
             provider,
@@ -3109,7 +3117,7 @@ async function handleSingleModelChat(
           const lockScope = provider === "antigravity" ? "exact" : undefined;
           const lockResult = recordModelLockoutFailure(
             provider,
-            credentials.connectionId,
+            servedConnectionId,
             limitedModel,
             "quota_exhausted",
             result.status,
@@ -3121,7 +3129,7 @@ async function handleSingleModelChat(
           log.info(
             "MODEL_DAILY_QUOTA",
             JSON.stringify({
-              connection: credentials.connectionId.slice(0, 8),
+              connection: servedConnectionId.slice(0, 8),
               model: limitedModel,
               cooldownMs: lockResult.cooldownMs,
               failureCount: lockResult.failureCount,
@@ -3134,7 +3142,7 @@ async function handleSingleModelChat(
 
       if (!dailyQuotaExhausted && !isRefusalReplay) {
         await maybeMarkChatAccountExhaustedFrom429({
-          connectionId: credentials.connectionId,
+          connectionId: servedConnectionId,
           provider,
           status: result.status,
           errorText: errorStr,
@@ -3214,7 +3222,7 @@ async function handleSingleModelChat(
         ? { shouldFallback: false, cooldownMs: 0 }
         : await runWithCodexResponseFence(result.response, () =>
             markAccountUnavailable(
-              credentials.connectionId,
+              servedConnectionId,
               result.status,
               errorStr,
               provider,
@@ -3265,7 +3273,7 @@ async function handleSingleModelChat(
             const evicted = evictSessionAccountAffinityForConnection(
               runtimeOptions.sessionAffinityKey,
               provider,
-              credentials.connectionId
+              servedConnectionId
             );
             if (evicted instanceof Promise) await evicted;
           } catch {
@@ -3278,7 +3286,7 @@ async function handleSingleModelChat(
             : "upstream_error",
           credentials.connectionId
         );
-        excludedConnectionIds.add(credentials.connectionId);
+        excludedConnectionIds.add(credentials.connectionId).add(servedConnectionId);
         lastError = result.error;
         lastStatus = result.status;
         requestRetryLastError = result.error;

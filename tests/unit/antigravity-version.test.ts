@@ -35,8 +35,8 @@ test.afterEach(() => {
 test("IDE and CLI start with independent captured fallback versions", () => {
   assert.equal(getCachedAntigravityIdeVersion(), ANTIGRAVITY_IDE_FALLBACK_VERSION);
   assert.equal(getCachedAntigravityCliVersion(), ANTIGRAVITY_CLI_FALLBACK_VERSION);
-  assert.equal(ANTIGRAVITY_IDE_FALLBACK_VERSION, "2.38.0");
-  assert.equal(ANTIGRAVITY_CLI_FALLBACK_VERSION, "1.5.25");
+  assert.equal(ANTIGRAVITY_IDE_FALLBACK_VERSION, "2.41.0");
+  assert.equal(ANTIGRAVITY_CLI_FALLBACK_VERSION, "1.5.31");
 });
 
 test("IDE resolver reads the official updater feed and caches only the IDE version", async () => {
