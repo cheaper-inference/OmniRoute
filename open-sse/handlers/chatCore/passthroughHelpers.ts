@@ -89,11 +89,35 @@ export function shouldUseNativeXaiResponsesPassthrough({
 
 export function stampNativeResponsesPassthroughBody(
   body: Record<string, unknown>,
-  mode: "codex" | "xai" | "openai-compatible"
+  mode: "codex" | "xai" | "openai-compatible",
+  options: { preserveAgentMessageItems?: boolean } = {}
 ): Record<string, unknown> {
   if (mode === "codex") return { ...body, _nativeCodexPassthrough: true };
   if (mode === "xai") return { ...body, _nativeXaiResponsesPassthrough: true };
-  return { ...body, _nativeOpenAICompatibleResponsesPassthrough: true };
+  const stamped: Record<string, unknown> = {
+    ...body,
+    _nativeOpenAICompatibleResponsesPassthrough: true,
+  };
+  // `agent_message` passthrough is opt-in per connection: every other Responses upstream
+  // (Muse Spark, opencode-go) rejects the item type, so keep it only when the connection
+  // explicitly marks its upstream as agent_message-capable (default off).
+  if (options.preserveAgentMessageItems === true) {
+    stamped._nativeOpenAICompatiblePreserveAgentMessageItems = true;
+  }
+  return stamped;
+}
+
+/**
+ * An `openai-compatible-*` Responses connection opts into forwarding Codex `agent_message`
+ * items verbatim by setting `providerSpecificData.preserveAgentMessageItems = true`. It is off
+ * by default: the real Codex/ChatGPT backend understands the item, but other Responses upstreams
+ * reject it, so without the opt-in the item is converted to a user message (see #13698).
+ */
+export function connectionPreservesAgentMessageItems(providerSpecificData?: unknown): boolean {
+  if (providerSpecificData && typeof providerSpecificData === "object") {
+    return (providerSpecificData as Record<string, unknown>).preserveAgentMessageItems === true;
+  }
+  return false;
 }
 
 // A body only qualifies for the native-Responses passthrough fast path when it is
