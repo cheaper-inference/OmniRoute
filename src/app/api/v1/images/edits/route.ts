@@ -269,11 +269,60 @@ interface EditComboTarget extends ImageComboTarget {
   credKey: string;
 }
 
+const GEMINI_EDIT_MASK_UNSUPPORTED_ERROR = "Antigravity image edits do not support masks";
+
+function isGeminiImageEditTarget(
+  parsed: ReturnType<typeof parseImageModel>,
+  providerConfig: ReturnType<typeof getImageProvider> | null
+): boolean {
+  return providerConfig?.format === "gemini-image" || parsed.provider === "antigravity";
+}
+
+function cleanOptionalEditOption(raw: unknown): unknown {
+  if (raw === undefined || raw === null) return undefined;
+  if (typeof raw !== "string") return raw;
+  const trimmed = raw.trim();
+  return trimmed || undefined;
+}
+
+function geminiEditBodyOptions(options?: Record<string, unknown>): Record<string, unknown> {
+  const extra: Record<string, unknown> = {};
+  const aspectRatio = cleanOptionalEditOption(options?.aspect_ratio);
+  const imageSize = cleanOptionalEditOption(options?.image_size);
+  if (aspectRatio !== undefined) extra.aspect_ratio = aspectRatio;
+  if (imageSize !== undefined) extra.image_size = imageSize;
+  return extra;
+}
+
+const DIRECT_EDIT_FORMATS = new Set([
+  "codex-responses",
+  "adobe-firefly-image",
+  "syntx-image",
+  "leonardo-image",
+]);
+
+function isSupportedBuiltinEditFormat(
+  parsed: ReturnType<typeof parseImageModel>,
+  providerConfig: NonNullable<ReturnType<typeof getImageProvider>>
+): boolean {
+  if (DIRECT_EDIT_FORMATS.has(providerConfig.format) || providerConfig.id === "openrouter") {
+    return true;
+  }
+  if (isGeminiImageEditTarget(parsed, providerConfig)) {
+    return true;
+  }
+  return (
+    providerConfig.format === "fal-ai" &&
+    isFalImageEditModel(parsed.model, getFalCompatibilityPreparer() !== null)
+  );
+}
+
 /**
  * Decide whether a prefix-resolved combo target can service an image edit, and
  * return the credential key to resolve it with. Mirrors postHandler's provider
  * branches: codex-responses, fal-ai edit models, adobe-firefly, syntx, leonardo,
- * built-in OpenAI and OpenRouter, and custom OpenAI-compatible nodes are edit-capable.
+ * Antigravity/gemini-image, built-in OpenAI and OpenRouter, and custom
+ * OpenAI-compatible nodes are edit-capable.
  */
 function classifyImageEditTarget(
   resolvedModel: string,
@@ -284,15 +333,7 @@ function classifyImageEditTarget(
     if (isBuiltinOpenAIEditProvider(providerConfig)) {
       return isBuiltinOpenAIEditModel(parsed.model) ? { credKey: providerConfig.id } : null;
     }
-    if (
-      providerConfig.format === "codex-responses" ||
-      providerConfig.format === "adobe-firefly-image" ||
-      providerConfig.format === "syntx-image" ||
-      providerConfig.format === "leonardo-image" ||
-      (providerConfig.format === "fal-ai" &&
-        isFalImageEditModel(parsed.model, getFalCompatibilityPreparer() !== null)) ||
-      providerConfig.id === "openrouter"
-    ) {
+    if (isSupportedBuiltinEditFormat(parsed, providerConfig)) {
       return parsed.provider ? { credKey: parsed.provider } : null;
     }
     // Other built-in providers do not expose an OpenAI-compatible edit endpoint.
@@ -496,6 +537,40 @@ async function dispatchImageEditTarget(
     })) as ImageComboDispatchResult;
   }
 
+  if (isGeminiImageEditTarget(parsed, providerConfig)) {
+    if (ctx.hasMask) {
+      return {
+        success: false,
+        status: HTTP_STATUS.BAD_REQUEST,
+        error: GEMINI_EDIT_MASK_UNSUPPORTED_ERROR,
+      };
+    }
+    if (ctx.imageInputCount > GEMINI_IMAGE_MAX_REFERENCES) {
+      return {
+        success: false,
+        status: HTTP_STATUS.BAD_REQUEST,
+        error: `Antigravity image edit supports at most ${GEMINI_IMAGE_MAX_REFERENCES} reference images`,
+      };
+    }
+    return (await handleImageGeneration({
+      prepareFalInput,
+      body: {
+        model: modelStr,
+        prompt,
+        size: size ?? undefined,
+        response_format: responseFormat ?? undefined,
+        ...geminiEditBodyOptions(ctx.options),
+        n: 1,
+        imageBytes,
+        imageMime,
+        referenceImages: images,
+      },
+      credentials: credentials as never,
+      log,
+      signal: request.signal,
+    })) as ImageComboDispatchResult;
+  }
+
   if (isBuiltinOpenAIEditProvider(providerConfig)) {
     return dispatchBuiltinOpenAIEdit(
       parsed.model,
@@ -581,14 +656,18 @@ async function resolveEditComboTargets(
 /**
  * Only a built-in OpenAI target sends the mask upstream (dispatchBuiltinOpenAIEdit). A masked
  * Combo that has one never falls back to a target that would edit without the mask; a Combo
- * without one keeps ignoring the mask, as it did before built-in OpenAI edits existed (#21031).
+ * without one keeps ignoring the mask for legacy targets (e.g. OpenRouter, #21031), while
+ * excluding Antigravity/Gemini edit targets that explicitly reject masks.
  */
 function maskHonoringEditTargets(targets: EditComboTarget[], hasMask: boolean): EditComboTarget[] {
   if (!hasMask) return targets;
   const honoring = targets.filter(({ providerConfig }) =>
     isBuiltinOpenAIEditProvider(providerConfig)
   );
-  return honoring.length > 0 ? honoring : targets;
+  if (honoring.length > 0) return honoring;
+  return targets.filter(
+    ({ parsed, providerConfig }) => !isGeminiImageEditTarget(parsed, providerConfig)
+  );
 }
 
 function prepareOpenAIComboEdit(
@@ -626,11 +705,16 @@ async function executeImageEditCombo(comboName: string, ctx: ImageEditContext): 
   const scoped = await scopeComboTargetsForKey(editTargets, ctx.keyScope, comboName);
   if (scoped.rejection) return scoped.rejection;
 
+  const maskFilteredTargets = maskHonoringEditTargets(scoped.targets, ctx.hasMask);
+  if (ctx.hasMask && maskFilteredTargets.length === 0) {
+    return errorResponse(HTTP_STATUS.BAD_REQUEST, GEMINI_EDIT_MASK_UNSUPPORTED_ERROR);
+  }
+
   const orderedTargets = orderCapabilityTargets({
     comboName,
     endpoint: "image-edits",
     strategy: projected.combo.strategy,
-    targets: maskHonoringEditTargets(scoped.targets, ctx.hasMask).filter(
+    targets: maskFilteredTargets.filter(
       ({ providerConfig }) =>
         !isBuiltinOpenAIEditProvider(providerConfig) ||
         ctx.imageInputCount <= MAX_OPENAI_EDIT_REFERENCES
@@ -838,8 +922,10 @@ async function postHandler(request: Request, _context?: unknown) {
 
   // Firefly nano/gpt-image, fal edit models and Antigravity Gemini image accept multiple
   // reference images; other non-Codex stay at 1.
-  const isGeminiImageEdit =
-    providerConfig?.format === "gemini-image" || parsed.provider === "antigravity";
+  const isGeminiImageEdit = isGeminiImageEditTarget(parsed, providerConfig);
+  if (isGeminiImageEdit && hasMask) {
+    return errorResponse(HTTP_STATUS.BAD_REQUEST, GEMINI_EDIT_MASK_UNSUPPORTED_ERROR);
+  }
   const maxRefsForProvider =
     providerConfig?.format === "adobe-firefly-image"
       ? 4
@@ -1213,6 +1299,7 @@ async function postHandler(request: Request, _context?: unknown) {
             prompt,
             size: size ?? undefined,
             response_format: responseFormat ?? undefined,
+            ...(isGeminiImageEdit ? geminiEditBodyOptions(input.options) : {}),
             n: 1,
             imageBytes,
             imageMime,
@@ -1220,6 +1307,7 @@ async function postHandler(request: Request, _context?: unknown) {
           },
           credentials: creds,
           log,
+          signal: request.signal,
         }),
     });
 
