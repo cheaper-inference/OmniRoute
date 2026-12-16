@@ -486,7 +486,8 @@ async function readLatestRefreshToken(connectionId: string): Promise<string | nu
 }
 
 function runReactiveRefresh({
-  refresh,
+  executor,
+  credentials,
   persist,
   connectionId,
   attemptedRefreshToken,
@@ -495,7 +496,8 @@ function runReactiveRefresh({
   breaker,
   signal,
 }: {
-  refresh: () => Promise<Record<string, unknown> | null>;
+  executor: { refreshCredentials: (credentials: unknown, log: unknown) => Promise<unknown> };
+  credentials: unknown;
   persist: Parameters<typeof runWithOnPersist>[0];
   connectionId: string;
   attemptedRefreshToken: string | null;
@@ -513,7 +515,10 @@ function runReactiveRefresh({
     : null;
   return raceClientAbort(
     refreshWithRetry(
-      () => runWithCasGuard(casGuard, () => runWithOnPersist(persist, refresh)),
+      () =>
+        runWithCasGuard(casGuard, () =>
+          runWithOnPersist(persist, () => executor.refreshCredentials(credentials, log))
+        ),
       3,
       log,
       provider,
@@ -3247,7 +3252,8 @@ async function handleChatCoreInner({
       ? clientRawRequest.signal
       : streamController.signal;
     const newCredentials = await runReactiveRefresh({
-      refresh: () => executor.refreshCredentials(targetCredentials, log),
+      executor,
+      credentials: targetCredentials,
       persist: persistFn,
       connectionId: casConnectionId,
       attemptedRefreshToken,
