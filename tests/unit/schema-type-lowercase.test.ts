@@ -1,8 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const { filterToOpenAIFormat, normalizeToolSchemaTypes } = await import(
+const { filterToOpenAIFormat } = await import(
   "../../open-sse/translator/helpers/openaiHelper.ts"
+);
+const { normalizeToolSchemaTypes } = await import(
+  "../../open-sse/translator/helpers/toolSchemaTypeNormalizer.ts"
 );
 const { translateRequest } = await import("../../open-sse/translator/index.ts");
 const { FORMATS } = await import("../../open-sse/translator/formats.ts");
