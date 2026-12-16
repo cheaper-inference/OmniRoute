@@ -3,37 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b415",
+    "batchId": "b416",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b415-9e0bf9191ddf",
-    "candidateSha": "9e0bf9191ddffb13aa945a1f5147bd35745dc873",
-    "baseSha": "305c91d072fb1b4d6df9c2696c8a993a942128e6",
-    "treeSha": "502ac501a698e0a28486a5de7c283b8e4f35b5f6",
+    "candidateRef": "omni-queue/release-v3.8.56/b416-edd239e3823f",
+    "candidateSha": "edd239e3823fcfc3d2d5a33e01e0cb0d4ae9c4ca",
+    "baseSha": "9e0bf9191ddffb13aa945a1f5147bd35745dc873",
+    "treeSha": "7fb0adedf3b99d1b5d0250859c8168ef8be1bbaa",
     "prs": [
       {
-        "n": 20305,
-        "head": "e78b548a655eb598515deb0f6b1150535188df68",
-        "title": "fix(routing): preserve Claude session affinity during auto-combo selection",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-16T22:03:36Z"
-      },
-      {
-        "n": 23122,
-        "head": "4a6272c1ae4a784e683c16d6897bf1bdf9cb589c",
-        "title": "docs(readme): link the community Linux tray app",
+        "n": 23105,
+        "head": "7ab38e0dea5dcb59e48e0b9ce9aedbe01d22c44e",
+        "title": "fix(devin-desktop): carry the measured 1024-token output ceiling as a capability",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T22:05:06Z"
-      },
-      {
-        "n": 23120,
-        "head": "ea5a05d1d20d4dc06735193b63815dec4a0eee6b",
-        "title": "test(cli): stop launch gateway test processes without cutting their coverage file",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T22:05:16Z"
+        "labeledAt": "2026-12-16T22:22:41Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T22:13:04.656Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T22:23:56.254Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "9445ced969df5a65187e46d8001ba588e636dcb3",
@@ -184,11 +170,38 @@
         "title": "fix(sse): normalize Mistral chat schema fields and retry 422 field rejections",
         "author": "RayJW",
         "labeledAt": "2026-12-16T21:03:36Z"
+      },
+      {
+        "n": 20305,
+        "head": "e78b548a655eb598515deb0f6b1150535188df68",
+        "title": "fix(routing): preserve Claude session affinity during auto-combo selection",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-16T22:03:36Z"
+      },
+      {
+        "n": 23122,
+        "head": "4a6272c1ae4a784e683c16d6897bf1bdf9cb589c",
+        "title": "docs(readme): link the community Linux tray app",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T22:05:06Z"
+      },
+      {
+        "n": 23120,
+        "head": "ea5a05d1d20d4dc06735193b63815dec4a0eee6b",
+        "title": "test(cli): stop launch gateway test processes without cutting their coverage file",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T22:05:16Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "9e0bf9191ddffb13aa945a1f5147bd35745dc873",
+      "ref": "omni-queue/release-v3.8.56/b415-9e0bf9191ddf",
+      "status": "green",
+      "startedAt": "2026-12-16T22:13:04.656Z",
+      "signatures": []
+    },
     {
       "baseSha": "305c91d072fb1b4d6df9c2696c8a993a942128e6",
       "ref": "omni-queue/release-v3.8.56/b414-305c91d072fb",
@@ -251,81 +264,21 @@
       "status": "green",
       "startedAt": "2026-12-16T18:18:15.951Z",
       "signatures": []
-    },
-    {
-      "baseSha": "1d803885258037a4cdd9b99854b1ea987493bd22",
-      "ref": "omni-queue/release-v3.8.56/b405-1d8038852580",
-      "status": "green",
-      "startedAt": "2026-12-16T18:00:22.163Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 416,
-    "ciRuns": 293,
-    "landedPrs": 681,
-    "landedBatches": 267,
+    "batchSeq": 417,
+    "ciRuns": 294,
+    "landedPrs": 684,
+    "landedBatches": 268,
     "redBatches": 30,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T08:50:20.581Z",
-      "type": "land-blessed",
-      "batchId": "b368",
-      "prs": [
-        22470,
-        21343,
-        23026,
-        23005,
-        22549
-      ],
-      "sha": "5e44e2dccbc78c5e2e6a59263db305da5fe54362",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49757181288"
-    },
-    {
-      "at": "2026-12-16T08:50:24.455Z",
-      "type": "landed",
-      "batchId": "b368",
-      "prs": [
-        22470,
-        21343,
-        23026,
-        23005,
-        22549
-      ],
-      "sha": "5e44e2dccbc78c5e2e6a59263db305da5fe54362",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49757181288"
-    },
-    {
-      "at": "2026-12-16T08:51:19.293Z",
-      "type": "batch-started",
-      "batchId": "b370",
-      "prs": [
-        18562,
-        20060,
-        20149,
-        20150,
-        20185
-      ],
-      "sha": "ec15b76bf37a1ddd5aec5664d6e65da2bc27792d",
-      "detail": "5 PR(s) on 2e05a175f75d; window 9; stacked on b369, compared with b6f49fc8ecde",
-      "labeledAt": {
-        "18562": "2026-12-16T08:40:47Z",
-        "20060": "2026-12-16T08:43:28Z",
-        "20149": "2026-12-16T08:46:11Z",
-        "20150": "2026-12-16T08:47:59Z",
-        "20185": "2026-12-16T08:50:24Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49757181288"
-    },
     {
       "at": "2026-12-16T08:57:01.616Z",
       "type": "checks-green",
@@ -3350,9 +3303,60 @@
       ],
       "sha": "9e0bf9191ddffb13aa945a1f5147bd35745dc873",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49922521922"
+    },
+    {
+      "at": "2026-12-16T22:37:11.480Z",
+      "type": "land-blessed",
+      "batchId": "b415",
+      "prs": [
+        20305,
+        23122,
+        23120
+      ],
+      "sha": "9e0bf9191ddffb13aa945a1f5147bd35745dc873",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49922521922"
+    },
+    {
+      "at": "2026-12-16T22:37:13.852Z",
+      "type": "landed",
+      "batchId": "b415",
+      "prs": [
+        20305,
+        23122,
+        23120
+      ],
+      "sha": "9e0bf9191ddffb13aa945a1f5147bd35745dc873",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49922521922"
+    },
+    {
+      "at": "2026-12-16T22:38:06.972Z",
+      "type": "batch-started",
+      "batchId": "b417",
+      "prs": [
+        23123,
+        23127,
+        23128,
+        23121,
+        23124,
+        23125
+      ],
+      "sha": "1a46cc73db819f51d9409b2b9e636bd1a3bb9cea",
+      "detail": "6 PR(s) on edd239e3823f; window 10; stacked on b416, compared with 9445ced969df",
+      "labeledAt": {
+        "23121": "2026-12-16T22:26:23Z",
+        "23123": "2026-12-16T22:23:30Z",
+        "23124": "2026-12-16T22:27:03Z",
+        "23125": "2026-12-16T22:34:01Z",
+        "23127": "2026-12-16T22:24:55Z",
+        "23128": "2026-12-16T22:25:42Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49922521922"
     }
   ],
-  "updatedAt": "2026-12-16T22:37:09.122Z",
+  "updatedAt": "2026-12-16T22:38:08.366Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3363,22 +3367,57 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T22:23:22.276Z",
+  "lastFullReadAt": "2026-12-16T22:37:25.416Z",
   "stack": [
     {
-      "batchId": "b416",
-      "candidateRef": "omni-queue/release-v3.8.56/b416-edd239e3823f",
-      "candidateSha": "edd239e3823fcfc3d2d5a33e01e0cb0d4ae9c4ca",
-      "baseSha": "9e0bf9191ddffb13aa945a1f5147bd35745dc873",
+      "batchId": "b417",
+      "candidateRef": "omni-queue/release-v3.8.56/b417-1a46cc73db81",
+      "candidateSha": "1a46cc73db819f51d9409b2b9e636bd1a3bb9cea",
+      "baseSha": "edd239e3823fcfc3d2d5a33e01e0cb0d4ae9c4ca",
       "compareSha": "9445ced969df5a65187e46d8001ba588e636dcb3",
-      "treeSha": "7fb0adedf3b99d1b5d0250859c8168ef8be1bbaa",
+      "treeSha": "d624aaf702017e52a17ef6c97dfccd1d828da7e8",
       "prs": [
         {
-          "n": 23105,
-          "head": "7ab38e0dea5dcb59e48e0b9ce9aedbe01d22c44e",
-          "title": "fix(devin-desktop): carry the measured 1024-token output ceiling as a capability",
+          "n": 23123,
+          "head": "6d35d7cf9cb4e52dbc968225e42a9b1eccdeea91",
+          "title": "fix(routing): keep provider-policy media and batch-only models out of auto pools",
           "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T22:22:41Z"
+          "labeledAt": "2026-12-16T22:23:30Z"
+        },
+        {
+          "n": 23127,
+          "head": "22acdb2524d476b04fc2f610be278fbde7772339",
+          "title": "fix(routing): keep native images on every vision-category auto route",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T22:24:55Z"
+        },
+        {
+          "n": 23128,
+          "head": "be124658a0a0c572ea4f3940c09a1e85d6852caa",
+          "title": "fix(dashboard): translate the security tier descriptions and the services auto-restart setting",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T22:25:42Z"
+        },
+        {
+          "n": 23121,
+          "head": "19aac4d5d85d107aa1c91db1789c8e4ff78d38ec",
+          "title": "fix(sse): log the upstream URL without its query string",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T22:26:23Z"
+        },
+        {
+          "n": 23124,
+          "head": "e95dd0b8aba3d44c5788f674b67064df52c5308c",
+          "title": "fix(quality): derive session-affinity and Codex trace fingerprints through the helper",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T22:27:03Z"
+        },
+        {
+          "n": 23125,
+          "head": "ac79ad17bb0a3c86da2c9cba2575bb5427f5bf1c",
+          "title": "fix(deps): update vite to 8.3.8 for the dev server RCE advisory",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T22:34:01Z"
         }
       ],
       "chainPrs": [
@@ -3549,14 +3588,17 @@
           "title": "test(cli): stop launch gateway test processes without cutting their coverage file",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-16T22:05:16Z"
+        },
+        {
+          "n": 23105,
+          "head": "7ab38e0dea5dcb59e48e0b9ce9aedbe01d22c44e",
+          "title": "fix(devin-desktop): carry the measured 1024-token output ceiling as a capability",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T22:22:41Z"
         }
       ],
-      "startedAt": "2026-12-16T22:23:56.254Z",
+      "startedAt": "2026-12-16T22:38:03.115Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T22:37:09.122Z"
-  }
+  ]
 }
