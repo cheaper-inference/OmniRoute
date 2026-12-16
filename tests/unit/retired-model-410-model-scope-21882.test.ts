@@ -63,13 +63,13 @@ test("#21882: end-to-end handleChat — 410 on ollama-cloud model A locks A for 
   const conn = await seedConnection("ollama-cloud", "ollama-cloud-single");
   const modelA = "glm-5.1";
   const modelB = "glm-5.2";
-  const upstreamModelsSeen: string[] = [];
+  const upstreamRequests: Array<{ url: string; model: string }> = [];
 
-  globalThis.fetch = (async (_input: unknown, init?: RequestInit) => {
+  globalThis.fetch = async (input, init) => {
     const rawBody = typeof init?.body === "string" ? init.body : "";
     const parsed = rawBody ? (JSON.parse(rawBody) as { model?: string }) : {};
     const requestedModel = String(parsed.model || "");
-    upstreamModelsSeen.push(requestedModel);
+    upstreamRequests.push({ url: String(input), model: requestedModel });
 
     if (requestedModel === modelA) {
       return new Response(
@@ -83,24 +83,15 @@ test("#21882: end-to-end handleChat — 410 on ollama-cloud model A locks A for 
       );
     }
 
-    return new Response(
-      JSON.stringify({
-        id: "chatcmpl-live-b",
-        object: "chat.completion",
-        created: Math.floor(Date.now() / 1000),
-        model: requestedModel,
-        choices: [
-          {
-            index: 0,
-            message: { role: "assistant", content: "alive from model B" },
-            finish_reason: "stop",
-          },
-        ],
-        usage: { prompt_tokens: 4, completion_tokens: 4, total_tokens: 8 },
-      }),
-      { status: 200, headers: { "content-type": "application/json" } }
-    );
-  }) as typeof fetch;
+    return Response.json({
+      model: requestedModel,
+      message: { role: "assistant", content: "alive from model B" },
+      done: true,
+      done_reason: "stop",
+      prompt_eval_count: 4,
+      eval_count: 4,
+    });
+  };
 
   // 1. Request retired model A -> upstream 410.
   const resA = await handleChat(
@@ -149,7 +140,10 @@ test("#21882: end-to-end handleChat — 410 on ollama-cloud model A locks A for 
   assert.equal(resB.status, 200, "sibling model B on the same connection must still return 200");
   const bodyB = (await resB.json()) as { choices?: Array<{ message?: { content?: string } }> };
   assert.equal(bodyB.choices?.[0]?.message?.content, "alive from model B");
-  assert.deepEqual(upstreamModelsSeen, [modelA, modelB]);
+  assert.deepEqual(upstreamRequests, [
+    { url: "https://ollama.com/api/chat", model: modelA },
+    { url: "https://ollama.com/api/chat", model: modelB },
+  ]);
   assert.equal(
     fallback.isModelLocked("ollama-cloud", conn.id, modelA),
     true,

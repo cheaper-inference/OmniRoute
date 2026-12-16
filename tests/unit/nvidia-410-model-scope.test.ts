@@ -138,6 +138,18 @@ test("other providers with a retired model also keep 410 model-scoped (#21882)",
     assert.equal(after?.testStatus, "active");
     assert.equal(fallback.isModelLocked(provider, connection.id, DEAD_MODEL), true);
     assert.equal(fallback.isModelLocked(provider, connection.id, HEALTHY_MODEL), false);
+
+    const healthyCredentials = await auth.getProviderCredentials(
+      provider,
+      null,
+      null,
+      HEALTHY_MODEL
+    );
+    assert.equal(
+      healthyCredentials?.connectionId,
+      connection.id,
+      `the same ${provider} connection must remain selectable for a healthy sibling model`
+    );
   }
 });
 

@@ -176,10 +176,18 @@ test("other providers with a retired model also lock only that model (#21882)", 
   );
 
   assert.equal(result.shouldFallback, true);
+  assert.equal(result.cooldownMs, ONE_DAY_MS, "the retired Gemini model should report a 24h lock");
 
   const after = await providersDb.getProviderConnectionById(connection.id);
   assert.equal(after?.rateLimitedUntil ?? null, null);
   assert.equal(after?.testStatus, "active");
   assert.equal(fallback.isModelLocked("gemini", connection.id, DEAD_MODEL), true);
   assert.equal(fallback.isModelLocked("gemini", connection.id, HEALTHY_MODEL), false);
+
+  const healthyCredentials = await auth.getProviderCredentials("gemini", null, null, HEALTHY_MODEL);
+  assert.equal(
+    healthyCredentials?.connectionId,
+    connection.id,
+    "the same Gemini connection must remain selectable for a healthy sibling model"
+  );
 });
