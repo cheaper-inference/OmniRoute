@@ -348,7 +348,7 @@ async function callBoundUpstreamResponsesApi(params: {
   options?: { fetchFn?: FetchLike; timeoutMs?: number };
 }): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; response: Response }> {
   const bound = await resolveBoundConnectionCredentials(params.record.connectionId);
-  if (!bound.ok) return bound;
+  if (bound.ok === false) return bound;
 
   const url = buildPublicUpstreamResponsesUrl(
     bound.connection.providerSpecificData?.baseUrl,
@@ -427,7 +427,7 @@ export async function retrievePersistentResponse(
     method: "GET",
     options,
   });
-  if (!upstream.ok) return upstream.response;
+  if (upstream.ok === false) return upstream.response;
 
   if (typeof upstream.data.status === "string" && upstream.data.status !== record.status) {
     updatePersistentResponseStatus(responseId, ownerKeyId, { status: upstream.data.status });
@@ -473,7 +473,7 @@ export async function cancelPersistentResponse(
     method: "POST",
     options,
   });
-  if (!upstream.ok) return upstream.response;
+  if (upstream.ok === false) return upstream.response;
 
   const nextStatus = typeof upstream.data.status === "string" ? upstream.data.status : "cancelled";
   updatePersistentResponseStatus(responseId, ownerKeyId, { status: nextStatus });
