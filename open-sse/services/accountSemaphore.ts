@@ -32,6 +32,8 @@ export interface SemaphoreRequirement {
 export type AcquireManyOptions = Omit<AcquireAccountSemaphoreOptions, "maxConcurrency">;
 
 interface AcquireRequest {
+  /** Arrival order; a scoped drain admits its candidates oldest first. */
+  seq: number;
   keys: string[];
   resolve: (release: () => void) => void;
   reject: (error: Error) => void;
@@ -64,6 +66,10 @@ const DEFAULT_TIMEOUT_MS = 30_000;
 const DEFAULT_MAX_QUEUE_SIZE = 20;
 const gates = new Map<string, AccountGate>();
 const queuedRequests = new Set<AcquireRequest>();
+// Keys of gates that were blocked. A drain re-checks them, so a waiter on a gate whose
+// block has expired is still woken by the next drain anywhere (as the full rescan did).
+const blockedKeys = new Set<string>();
+let nextRequestSeq = 0;
 
 export function buildAccountSemaphoreKey({
   provider,
@@ -181,15 +187,16 @@ function removeRequest(request: AcquireRequest): void {
   }
 }
 
+/**
+ * Whether every gate the request needs has a free slot right now. Order between
+ * waiters comes from drainQueues walking them oldest first, not from each
+ * gate's queue head: a waiter stuck on its own full account must not hold a
+ * shared parent gate (global, provider) shut for requests that could run.
+ */
 function canAcquire(request: AcquireRequest): boolean {
   return request.keys.every((key) => {
     const gate = gates.get(key);
-    return (
-      gate != null &&
-      !isBlocked(gate) &&
-      gate.running < gate.maxConcurrency &&
-      gate.queue[0]?.request === request
-    );
+    return gate != null && !isBlocked(gate) && gate.running < gate.maxConcurrency;
   });
 }
 
@@ -202,7 +209,7 @@ function createCompositeReleaseFn(keys: string[]): () => void {
       const gate = gates.get(key);
       if (gate && gate.running > 0) gate.running--;
     }
-    drainQueues();
+    drainQueues(keys);
     for (const key of keys) {
       const gate = gates.get(key);
       if (gate && gate.running === 0 && gate.queue.length === 0) scheduleCleanup(key);
@@ -210,16 +217,80 @@ function createCompositeReleaseFn(keys: string[]): () => void {
   };
 }
 
-function drainQueues(): void {
+function admitRequest(request: AcquireRequest): void {
+  request.settled = true;
+  removeRequest(request);
+  for (const key of request.keys) gates.get(key)!.running++;
+  request.resolve(createCompositeReleaseFn(request.keys));
+}
+
+function gateHasRoom(key: string): boolean {
+  const gate = gates.get(key);
+  return gate != null && !isBlocked(gate) && gate.running < gate.maxConcurrency;
+}
+
+/** The changed keys plus every gate whose block has expired since the last drain. */
+function collectDirtyKeys(keys: Iterable<string>): string[] {
+  const dirty = new Set(keys);
+  for (const key of blockedKeys) {
+    const gate = gates.get(key);
+    if (gate && isBlocked(gate)) continue;
+    blockedKeys.delete(key);
+    dirty.add(key);
+  }
+  return [...dirty];
+}
+
+/** Oldest not-yet-seen request across the snapshotted queues (each one is in arrival order). */
+function takeOldest(
+  queues: AcquireRequest[][],
+  cursors: number[],
+  seen: Set<AcquireRequest>
+): AcquireRequest | null {
+  let best = -1;
+  for (let i = 0; i < queues.length; i++) {
+    while (cursors[i] < queues[i].length && seen.has(queues[i][cursors[i]])) cursors[i]++;
+    const head = queues[i][cursors[i]];
+    if (head && (best < 0 || head.seq < queues[best][cursors[best]].seq)) best = i;
+  }
+  if (best < 0) return null;
+  const request = queues[best][cursors[best]++];
+  seen.add(request);
+  return request;
+}
+
+/**
+ * Admit every queued request that can run, oldest first (#21820): a waiter stuck on its own
+ * full gate does not hold a shared gate shut for the waiters behind it.
+ *
+ * With `keys`, only waiters of those gates (and of gates whose block expired) are checked.
+ * Between drains no queued request can run, and admitting one only takes seats, so a waiter
+ * that touches none of the changed gates still cannot run and is skipped. The walk stops as
+ * soon as no changed gate has room. Without `keys`, every queued request is checked.
+ */
+function drainQueues(keys?: Iterable<string>): void {
+  if (keys === undefined) {
+    drainAllQueues();
+    return;
+  }
+  const dirty = collectDirtyKeys(keys);
+  const queues = dirty.map((key) => (gates.get(key)?.queue ?? []).map((queued) => queued.request));
+  const cursors = queues.map(() => 0);
+  const seen = new Set<AcquireRequest>();
+  while (dirty.some(gateHasRoom)) {
+    const request = takeOldest(queues, cursors, seen);
+    if (!request) return;
+    if (!request.settled && canAcquire(request)) admitRequest(request);
+  }
+}
+
+function drainAllQueues(): void {
   let progressed = true;
   while (progressed) {
     progressed = false;
     for (const request of queuedRequests) {
       if (request.settled || !canAcquire(request)) continue;
-      request.settled = true;
-      removeRequest(request);
-      for (const key of request.keys) gates.get(key)!.running++;
-      request.resolve(createCompositeReleaseFn(request.keys));
+      admitRequest(request);
       progressed = true;
       break;
     }
@@ -294,9 +365,12 @@ export function acquireMany(
     clearCleanupTimer(gate);
   }
 
+  // Let older waiters that can run take their slots first, so a new request
+  // only skips the queue past waiters that are blocked by some other gate.
+  drainQueues();
   const canAcquireImmediately = keys.every((key) => {
     const gate = gates.get(key)!;
-    return gate.queue.length === 0 && gate.running < gate.maxConcurrency && !isBlocked(gate);
+    return gate.running < gate.maxConcurrency && !isBlocked(gate);
   });
   if (canAcquireImmediately) {
     for (const key of keys) gates.get(key)!.running++;
@@ -308,6 +382,7 @@ export function acquireMany(
 
   return new Promise((resolve, reject) => {
     const request: AcquireRequest = {
+      seq: nextRequestSeq++,
       keys,
       resolve,
       reject,
@@ -326,7 +401,7 @@ export function acquireMany(
           `Semaphore timeout after ${timeoutMs}ms for ${keys.join(",")}`
         )
       );
-      drainQueues();
+      drainQueues(keys);
     }, timeoutMs);
     request.timer.unref?.();
     if (signal) {
@@ -335,13 +410,13 @@ export function acquireMany(
         request.settled = true;
         removeRequest(request);
         reject(makeAbortError(signal));
-        drainQueues();
+        drainQueues(keys);
       };
       signal.addEventListener("abort", request.abortListener, { once: true });
     }
     queuedRequests.add(request);
     for (const key of keys) gates.get(key)!.queue.push({ request });
-    drainQueues();
+    drainQueues(keys);
   });
 }
 
@@ -356,14 +431,26 @@ export function markBlocked(key: string, until: Date | string | number): void {
   const gate = ensureGate(key, gates.get(key)?.maxConcurrency ?? 1);
   clearCleanupTimer(gate);
   gate.blockedUntil = untilMs;
+  blockedKeys.add(key);
 }
 
 export function unblock(key: string): void {
   const gate = gates.get(key);
   if (!gate) return;
   gate.blockedUntil = null;
-  drainQueues();
+  drainQueues([key]);
   cleanupGateIfIdle(key);
+}
+
+/**
+ * Release the quota block on one provider account's gate. Called by the quota
+ * recovery paths: a QUOTA_EXHAUSTED 429 parks the gate until the upstream reset,
+ * so once recovery is proven (usage poll, headroom snapshot, manual release) the
+ * gate must open too, or every request waits out the queue timeout.
+ */
+export function unblockAccount({ provider, accountKey }: AccountSemaphoreKeyParts): void {
+  if (!provider || !accountKey) return;
+  unblock(buildAccountSemaphoreKey({ provider, accountKey }));
 }
 
 export function getStats(): Record<string, AccountSemaphoreStatsEntry> {
@@ -406,7 +493,7 @@ export function reset(key: string): void {
   }
   gates.delete(key);
   for (const request of rejections) request.reject(error);
-  drainQueues();
+  drainQueues(rejections.flatMap((request) => request.keys));
 }
 
 export function resetAll(): void {
@@ -421,5 +508,6 @@ export function resetAll(): void {
   for (const gate of gates.values()) clearCleanupTimer(gate);
   gates.clear();
   queuedRequests.clear();
+  blockedKeys.clear();
   for (const request of rejections) request.reject(error);
 }

@@ -4,9 +4,9 @@
 
 ---
 
-> **Neyin nerede yaşadığı: izlenen her üst düzey dizin ve kök dosya, tek satırlık bir amaçla.** Son güncelleme: 2026-11-13 (OmniRoute v3.8.54)
+> **Neyin nerede yaşadığı: tek satırlık bir amaçla izlenen her üst düzey dizin ve kök dosya.**
 >
-> Kod tabanında yolunuzu bulmak için bu haritayı kullanın, ardından özel dokümanlara giden bağlantıları izleyin. Dosya sayıları yukarıdaki tarihte `git ls-files` ile ölçülmüştür. Neredeyse her sürümde değişirler, bu nedenle bunları büyüklük sıraları olarak ele alın.
+> Kod tabanında yolunuzu bulmak için bu haritayı kullanın, ardından özel dokümanlara giden bağlantıları izleyin. Dosya sayıları `git ls-files` gelir ve neredeyse her sürümde değişir. Onlara büyüklük sıraları olarak davranın.
 
 ## Üst düzey ağaç
 
@@ -212,7 +212,7 @@ src/
 
 | Yol                                                                 | Amaç                                                                                                                                                                                                           |
 | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app/api/v1/`                                                       | Herkese açık OpenAI uyumlu API: sohbet, tamamlamalar, yanıtlar, mesajlar, yerleştirmeler, resimler, ses, videolar, müzik, yeniden sıralama, denetlemeler, arama, dosyalar, gruplar, ws, modeller, …            |
+| `app/api/v1/`                                                       | Herkese açık OpenAI uyumlu API: sohbet, tamamlamalar, yanıtlar, mesajlar, yerleştirmeler, resimler, ses, videolar, müzik, yeniden sıralama, denetlemeler, arama, dosyalar, gruplar, ws, modeller,…             |
 | `app/api/v1beta/`                                                   | Gemini tarzı uç noktalar                                                                                                                                                                                       |
 | `app/api/` (diğer klasörler)                                        | Yönetim ve yönetici yolları: sağlayıcılar, kombinasyonlar, ayarlar, anahtarlar, kullanım, günlükler, mcp, a2a, acp, bellek, beceriler, değerlendirmeler, web kancaları, tüneller, eklentiler, radar, araçlar,… |
 | `app/api/tools/agent-bridge/`                                       | AgentBridge REST API — bkz [AGENTBRIDGE.md](../frameworks/AGENTBRIDGE.md)                                                                                                                                      |
@@ -224,6 +224,8 @@ src/
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Hata sınırları ve geri dönüşler                                                                                                                                                                                |
 
 API rotaları `Route → CORS → Zod validation → optional auth → policy → handler` takip eder; [ARCHITECTURE.md](ARCHITECTURE.md) ve [API_REFERENCE.md'ye](../reference/API_REFERENCE.md) bakın.
+
+Radar ekranları varsayılan olarak görünür durumdadır. Feed senkronizasyonu, Radar veya Ücretsiz Katmanlar ekranından izin alındıktan sonra başlar. Bkz. [Radar aktivasyonu](../frameworks/RADAR.md#flag-radar_enabled-default-off).
 
 ### `src/lib/` — sunucu kitaplıkları
 
@@ -237,8 +239,8 @@ Yaklaşık 90 alt klasör artı yaklaşık 90 üst düzey modül. Ana gruplar:
 | OAuth ve kimlik bilgileri          | `oauth/` (sağlayıcılar/, hizmetler/, yardımcılar/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`        | `resolvePublicCred()` (operatör belgesi, kamuya açıklanmaz)                                                                                    |
 | Güvenlik ve yönetim                | `guardrails/`, `compliance/`, `pii/`, `security/`                                                                   | [GUARDRAILS.md](../security/GUARDRAILS.md), [COMPLIANCE.md](../security/COMPLIANCE.md)                                                         |
 | Temsilci özellikleri               | `a2a/`, `acp/`, `cloudAgent/`, `memory/`, `skills/`, `agentSkills/`                                                 | [AGENT_PROTOCOLS_GUIDE.md](../frameworks/AGENT_PROTOCOLS_GUIDE.md), [MEMORY.md](../frameworks/MEMORY.md), [SKILLS.md](../frameworks/SKILLS.md) |
-| Eklentiler ve hizmetler            | `plugins/`, `services/` (yerleşik hizmet yükleyicileri ve denetçisi)                                                | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                             |
-| Yönlendirme ve dayanıklılık        | `combos/`, `routing/`, `resilience/`, `reasoningRouting/`, `promptCache/`                                           | [RESILIENCE_GUIDE.md](RESILIENCE_GUIDE.md)                                                                                                     |
+| Eklentiler ve hizmetler            | `plugins/`, `services/` (yerleşik hizmet yükleyicileri ve denetleyici)                                              | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                             |
+| Yönlendirme ve esneklik            | `combos/`, `routing/`, `resilience/`, `reasoningRouting/`, `promptCache/`                                           | [RESILIENCE_GUIDE.md](RESILIENCE_GUIDE.md)                                                                                                     |
 | Proxy'ler ve ağ oluşturma          | `proxyHealth/`, `proxySubscription/`, `proxyRelay/`, `proxyEvents/`, tünel modülleri                                | [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md), [TUNNELS_GUIDE.md](../ops/TUNNELS_GUIDE.md)                                                           |
 | İşler ve zamanlama                 | `jobs/`, `jobRegistry/`, `warmupScheduler/`                                                                         |                                                                                                                                                |
 | Gözlemlenebilirlik ve dışa aktarma | `monitoring/`, `logExport/`, `webhooks/`, `audit/`, `events/`                                                       | [LOG-EXPORT.md](../frameworks/LOG-EXPORT.md), [WEBHOOKS.md](../frameworks/WEBHOOKS.md)                                                         |
@@ -260,14 +262,14 @@ Bilmeye değer üst düzey modüller:
 
 ### `src/lib/db/` — veritabanı
 
-| Yol                   | Amaç                                                                                                                                 |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `db/core.ts`          | `getDbInstance()` singleton (WAL günlük kaydı)                                                                                       |
-| `db/migrations/`      | Numaralandırılmış, bağımsız `.sql` geçişleri (yazma sırasında 236 dosya; `check-migration-numbering.mjs` numaralandırmayı korur)     |
-| `db/migrationRunner/` | Taşıma koşucusu                                                                                                                      |
-| `db/adapters/`        | SQLite sürücü adaptörleri (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                          |
-| `db/repositories/`    | SQLite deposu uygulamaları (kombinasyonlar, oyun alanı ön ayarları, yönlendirme yapılandırması)                                      |
-| `db/<domain>.ts`      | Yaklaşık 175 etki alanı modülü (sağlayıcılar, kombinasyonlar, apiKeys, ayarlar, kullanım,…) — bunları her zaman doğrudan içe aktarır |
+| Yol                   | Amaç                                                                                                                               |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `db/core.ts`          | `getDbInstance()` singleton (WAL günlük kaydı)                                                                                     |
+| `db/migrations/`      | Numaralandırılmış, bağımsız `.sql` geçişleri (yazma sırasında 236 dosya; `check-migration-numbering.mjs` numaralandırmayı korur)   |
+| `db/migrationRunner/` | Taşıma koşucusu                                                                                                                    |
+| `db/adapters/`        | SQLite sürücü adaptörleri (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                        |
+| `db/repositories/`    | SQLite deposu uygulamaları (kombinasyonlar, oyun alanı ön ayarları, yönlendirme yapılandırması)                                    |
+| `db/<domain>.ts`      | Yaklaşık 175 alan adı modülü (sağlayıcılar, kombinasyonlar, apiKeys, ayarlar, kullanım,…) — bunları her zaman doğrudan içe aktarır |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -284,7 +286,7 @@ Bilmeye değer üst düzey modüller:
 | `shared/constants/`                                            | Sağlayıcı kataloğu (`providers.ts`), yönlendirme stratejileri, CLI araçları, simge haritası, yukarı akış başlığı reddetme listesi,…                      |
 | `shared/validation/`                                           | Zod şemaları ve doğrulama yardımcıları                                                                                                                   |
 | `shared/utils/`                                                | Devre kesici, API anahtarı kimlik doğrulaması, zaman aşımlarını getirme, özellik işaretleri,…                                                            |
-| `shared/middleware/`, `network/`, `services/`, `hooks/`        | Sohbete giriş ara yazılımı, ağ yardımcıları, istemci hizmetleri, React kancaları                                                                         |
+| `shared/middleware/`, `network/`, `services/`, `hooks/`        | Sohbete giriş ara yazılımı, ağ yardımcıları, müşteri hizmetleri, React kancaları                                                                         |
 
 ---
 
@@ -454,12 +456,13 @@ Sık kullanılan giriş noktaları:
 | Senaryo                                                             | Amaç                                                                                                           |
 | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` koşucusu                                                                           |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (Next.js bağımsız yapı)                                                                        |
+| `build/build-next-isolated.mjs`                                     | `npm run build` ve `npm run build:fast` yerel bağımlılık kontrolünden sonra Next.js oluşturur                  |
+| `build/colocate-standalone.mjs`                                     | Next.js `npm run build` başarılı olduktan sonra bağımsız çalışanları paketler                                  |
 | `build/prepublish.ts`                                               | `npm run build:cli`: npm `dist/` birleştirir                                                                   |
 | `build/postinstall.mjs`                                             | npm `postinstall` kancası                                                                                      |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                                   |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` ( PROVIDER_REFERENCE.md'yi yeniden oluşturur)                                 |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` ( `src/app/docs/lib/openapi.generated.ts` üretir)                                              |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` ( `src/app/docs/lib/openapi.generated.ts` üretir)                                         |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (belge aynaları)                                                                            |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                                      |
 | `release/aggregate-changelog.mjs`                                   | `changelog.d/` parçalarını `CHANGELOG.md` katlar                                                               |

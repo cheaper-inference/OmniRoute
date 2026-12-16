@@ -208,9 +208,8 @@ export default function AddCompatibleProviderModal({
   const hasRequiredFields = Boolean(
     formData.name.trim() && formData.prefix.trim() && formData.baseUrl.trim()
   );
-  const canValidate = Boolean(
-    (checkKey.trim() || (isCustomJson && customJson.authType === "none")) && formData.baseUrl.trim()
-  );
+  const checkKeyOptional = isCustomJson ? customJson.authType === "none" : mode !== "cc";
+  const canValidate = Boolean(formData.baseUrl.trim() && (checkKeyOptional || checkKey.trim()));
   // Custom JSON API nodes take the complete endpoint URL: never prefill the OpenAI one.
   const changeApiType = (apiType: string) => {
     const leaving = formData.apiType === CUSTOM_JSON_API_TYPE;
@@ -485,7 +484,12 @@ export default function AddCompatibleProviderModal({
 
         <div className="flex gap-2">
           <Input
-            label={t("apiKeyForCheck")}
+            label={
+              checkKeyOptional
+                ? `${t("apiKeyForCheck")} (${t("optional").toLowerCase()})`
+                : t("apiKeyForCheck")
+            }
+            hint={checkKeyOptional ? t("apiKeyOptionalHint") : undefined}
             type="password"
             value={checkKey}
             onChange={(e) => setCheckKey(e.target.value)}

@@ -1,3 +1,5 @@
+import { requireRosebudLocalPeer, requireRosebudSyncAccess } from "@/lib/rosebud/authorization";
+import { discoverRosebud } from "@/lib/rosebud/provider";
 import { NextResponse } from "next/server";
 import { defaultLogger as log } from "@omniroute/open-sse/utils/logger";
 import { getCachedProviderConnectionById } from "@/lib/db/readCache";
@@ -16,6 +18,7 @@ import { createModelSyncTimings } from "@/lib/providerModels/modelSyncTimings";
 import { saveCallLog } from "@/lib/usage/callLogs";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { AUTHZ_HEADER_PEER_LOCALITY } from "@/server/authz/headers";
+import { getProcessStore } from "@/shared/utils/processSingleton";
 import {
   buildModelSyncInternalHeaders,
   fetchModelSyncInternal,
@@ -425,6 +428,20 @@ async function fetchProviderModelsForSync(
   });
 }
 
+// Discovery itself can write a connection catalog, and managed imports also write
+// provider-wide custom models and aliases. Order both phases against scheduled syncs.
+async function acquireProviderSync(provider: string): Promise<() => void> {
+  const queue = getProcessStore("providerModelSync.queue", () => new Map<string, Promise<void>>());
+  const previous = queue.get(provider);
+  const { promise, resolve } = Promise.withResolvers<void>();
+  queue.set(provider, promise);
+  await previous;
+  return () => {
+    if (queue.get(provider) === promise) queue.delete(provider);
+    resolve();
+  };
+}
+
 /**
  * POST /api/providers/[id]/sync-models
  *
@@ -452,6 +469,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const quiet = requestUrl.searchParams.get("quiet") === "1";
   let logProvider = "unknown";
   let channelLabel: string | null = null;
+  let releaseSync: (() => void) | undefined;
 
   try {
     if (!isModelSyncInternalRequest(request)) {
@@ -464,8 +482,24 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: "Connection not found" }, { status: 404 });
     }
 
+    if (connection.provider === "rosebud") {
+      const denied = await requireRosebudSyncAccess(request, id);
+      if (denied) return denied;
+      const remote = requireRosebudLocalPeer(request);
+      if (remote) return remote;
+      const catalog = await discoverRosebud(id);
+      const images = catalog.models.filter((model) => model.type === "image");
+      return NextResponse.json({
+        ok: true,
+        provider: "rosebud",
+        syncedModels: images.length,
+        availableModelsCount: catalog.models.length,
+        importedModels: images,
+      });
+    }
     logProvider = toNonEmptyString(connection.provider) || "unknown";
     channelLabel = getModelSyncChannelLabel(connection);
+    releaseSync = await acquireProviderSync(logProvider);
 
     // Volcano Ark plan providers: discover models live from the console API
     // (cookie+csrf captured at bind time). The chat API has no /models
@@ -915,6 +949,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       { status: 500 }
     );
   } finally {
+    releaseSync?.();
     timings.finish();
   }
 }
