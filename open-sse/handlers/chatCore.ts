@@ -1,3 +1,21 @@
+import {
+  captureOrchestrationUsage,
+  currentOrchestrationInvocationId,
+  currentOrchestrationPhase,
+  orchestrationCacheScope,
+  orchestrationRequestActive,
+  runWithOrchestrationCall,
+  withOrchestrationSignal,
+} from "../services/orchestrationRequest.ts";
+import { currentAgentRequestContext } from "../services/agentRequestContext.ts";
+import {
+  applyProfileEffort,
+  ProfileEffortConflict,
+  readProfileCallerReasoning,
+  resolveProfileEffort,
+  type ProfileEffortResolution,
+} from "../services/orchestration/profileEffort.ts";
+import { deriveProfileCacheScope } from "../services/orchestration/profileCacheScope.ts";
 import type {
   HttpAttemptSelection,
   HttpAttemptRejectionSlot,
@@ -19,6 +37,7 @@ import {
 } from "./chatCore/openAICompatibleTools.ts";
 import {
   buildFailureUsageRecord,
+  reportedFailureUsage,
   readCpaAuthIndex,
   type FailureUsageAggregate,
 } from "./chatCore/failureUsage.ts";
@@ -128,7 +147,10 @@ import { applyCustomSystemPrompt } from "./chatCore/customSystemPrompt.ts";
 import { applyProviderSystemTransforms } from "../services/systemTransforms.ts";
 import { translateRequest } from "../translator/index.ts";
 import { applyReasoningRuleDirective } from "@/lib/reasoningRouting/policy";
-import { withReasoningRuleContext } from "../utils/reasoningRuleContext.ts";
+import {
+  getForcedReasoningEffort,
+  withReasoningRuleContext,
+} from "../utils/reasoningRuleContext.ts";
 import { FORMATS } from "../translator/formats.ts";
 import { collectCustomToolNamesForSourceFormat } from "../translator/request/openai-responses/additionalTools.ts";
 import { THINKING_MARKER_HEADER } from "../utils/thinkCloseMarker.ts";
@@ -246,7 +268,7 @@ import {
 } from "@/lib/usage/pendingRequestScope";
 import { recordChatCallCost, buildCostCtx } from "@/domain/costRules";
 import { attachOmniRouteMetaToResponse as attachRouteMeta } from "@/domain/omnirouteResponseMeta";
-import { calculateCostDetailed } from "@/lib/usage/costCalculator";
+import { calculateCostDetailed, orchestrationPricing } from "@/lib/usage/costCalculator";
 import {
   createDisabledCompressionConfig,
   resolveCompressionSettings,
@@ -312,6 +334,7 @@ import { indexModelRequestDefaults } from "../config/modelRequestDefaults.ts";
 import { resolveToolDisclosureConfig } from "../utils/toolDisclosure.ts";
 import {
   applyApiKeyCodexServiceMode,
+  getApiKeyCodexServiceTier,
   withApiKeyCodexServiceMode,
 } from "@/lib/providers/codexApiKeyServiceMode";
 import { applyCodexGlobalFastServiceTier } from "@/lib/providers/codexFastTier";
@@ -456,13 +479,15 @@ export async function handleChatCore(args: Parameters<typeof handleChatCoreInner
       return createErrorResult(409, error.message, null, error.code);
     throw error;
   }
-  return runWithCodexConnectionFence(fence, async () => {
-    const result = await withResilienceActionsContext([args], (forwarded) =>
-      handleChatCoreInner(forwarded)
-    );
-    if (result?.response) bindCodexResponseFence(result.response, fence);
-    return result;
-  });
+  return runWithOrchestrationCall(() =>
+    runWithCodexConnectionFence(fence, async () => {
+      const result = await withResilienceActionsContext([args], (forwarded) =>
+        handleChatCoreInner(forwarded)
+      );
+      if (result?.response) bindCodexResponseFence(result.response, fence);
+      return result;
+    })
+  );
 }
 
 // Index of the first message whose content[] holds a null entry, or -1. The translators read
@@ -617,6 +642,12 @@ async function handleChatCoreInner({
   // the idempotency / semantic cache writes are skipped. Read here, while the request scope is
   // live; the streaming tail runs after it.
   const piiTokensMinted = hasMintedPiiTokens();
+  const orchestrationTurn = orchestrationRequestActive();
+  const orchestrationScope = orchestrationCacheScope();
+  const agentProfile = currentAgentRequestContext();
+  const profilePhase = agentProfile ? currentOrchestrationPhase() : undefined;
+  const profileCaller = agentProfile ? readProfileCallerReasoning(body) : null;
+  let profileEffort: ProfileEffortResolution | undefined;
   // resume flag from chat.ts, noted under the attempt store opened above.
   notePreviousResponseResumed(previousResponseResumed);
   const resilienceSettings = resolveResilienceSettings(cachedSettings);
@@ -724,12 +755,14 @@ async function handleChatCoreInner({
   // header is present; null for every other request, so their session_tag is unchanged.
   const launchSessionTag = resolveLaunchSessionTag(clientRawRequest?.headers, apiKeyInfo);
   // The usage builder is pure. This closure reads the active connection and writes the row.
+  const recordFailedRoleUsage = captureOrchestrationUsage();
   const persistFailureUsage = (
     statusCode: number,
     errorCode?: string | null,
     aggregate?: FailureUsageAggregate | null,
     servedModel?: string
   ) => {
+    recordFailedRoleUsage(reportedFailureUsage(aggregate), statusCode);
     saveRequestUsage(
       buildFailureUsageRecord({
         provider,
@@ -789,7 +822,10 @@ async function handleChatCoreInner({
     log,
     videoTranscriptSensitive: videoBridgeObserved,
   };
-  const { hit: idempotencyHit, idempotencyKey } = await checkIdempotencyCache(idempotencyContext);
+  const { hit: idempotencyHit, idempotencyKey } =
+    orchestrationTurn || agentProfile
+      ? { hit: null, idempotencyKey: null }
+      : await checkIdempotencyCache(idempotencyContext);
   if (idempotencyHit) {
     return idempotencyHit;
   }
@@ -935,6 +971,7 @@ async function handleChatCoreInner({
     log
   );
   if (routedLifecycleError) return routedLifecycleError;
+  const profileTargetModel = effectiveModel;
 
   // Effort-variant model ids: the Claude / Claude-Code model picker (e.g. VS Code's
   // "Effort" slider) advertises claude-...-{low,medium,high,xhigh,max}. Anthropic has
@@ -994,6 +1031,33 @@ async function handleChatCoreInner({
     provider,
     targetFormat
   );
+  if (agentProfile) {
+    try {
+      const policyEffort = getForcedReasoningEffort(
+        withReasoningRuleContext(credentials, reasoningRuleDirective)
+      );
+      profileEffort = resolveProfileEffort(
+        {
+          provider,
+          model: profileTargetModel,
+          resolvedThinkingEffort,
+          modelServiceTierEffort: modelServiceTier?.effort,
+          defaultThinkingEffort,
+        },
+        profilePhase?.profileReasoning ?? null,
+        profileCaller?.effort ?? null,
+        policyEffort,
+        profileCaller?.nativeThinkingDisabled &&
+          sourceFormat === FORMATS.CLAUDE && targetFormat === FORMATS.CLAUDE
+      );
+      const resolvedBody = { ...body };
+      delete resolvedBody._omnirouteReasoningRule;
+      body = applyProfileEffort(resolvedBody, profileEffort, sourceFormat);
+    } catch (error) {
+      if (!(error instanceof ProfileEffortConflict)) throw error;
+      return createErrorResult(error.status, error.message, null, error.code, "invalid_request_error");
+    }
+  }
   // Track pending requests before slower optional enrichment (settings, logging,
   // compression) so internal usage/runtime counters stay accurate even when
   // upstream never returns response headers.
@@ -1039,7 +1103,7 @@ async function handleChatCoreInner({
       sourceFormat,
       targetFormat,
       nativeCodexPassthrough: nativeResponsesPassthrough,
-      interceptSearchOverride,
+      interceptSearchOverride: orchestrationTurn ? false : interceptSearchOverride,
     });
   if (webSearchFallbackPlan.enabled) {
     body = bodyWithWebSearchFallback as typeof body;
@@ -1072,7 +1136,7 @@ async function handleChatCoreInner({
       sourceFormat,
       targetFormat,
       nativeCodexPassthrough: nativeResponsesPassthrough,
-      interceptFetchOverride,
+      interceptFetchOverride: orchestrationTurn ? false : interceptFetchOverride,
     });
   if (webFetchFallbackPlan.enabled) {
     body = bodyWithWebFetchFallback as typeof body;
@@ -1150,11 +1214,22 @@ async function handleChatCoreInner({
           "x-omniroute-session-id"
         )) || null;
   const pipelineSessionId = explicitSessionIdHeader || skillRequestId;
-  const reasoningReplaySessionKey = sessionAffinityKey || explicitSessionIdHeader;
+  const actorCacheScope = agentProfile
+    ? deriveProfileCacheScope(
+        agentProfile,
+        profilePhase,
+        { provider, model: effectiveModel, connectionId: pendingConnId },
+        body,
+        profileEffort?.effectiveEffort
+      )
+    : null;
+  const scopeSession = (key: string | null) =>
+    actorCacheScope ?? (key && orchestrationScope ? JSON.stringify([key, orchestrationScope]) : key);
+  const reasoningReplaySessionKey = scopeSession(sessionAffinityKey || explicitSessionIdHeader);
   // One upstream Antigravity session per conversation (prompt-cache scope); the
   // non-streaming server-tool follow-up leg must reuse it, or it falls back to the
   // account-wide session and evicts parallel conversations' caches.
-  const antigravitySessionKey = conversationId || sessionAffinityKey || null;
+  const antigravitySessionKey = scopeSession(conversationId || sessionAffinityKey || null);
   const reasoningCacheScope = buildReasoningCacheScope(
     apiKeyInfo?.id,
     reasoningReplaySessionKey ? String(reasoningReplaySessionKey) : null
@@ -1167,6 +1242,7 @@ async function handleChatCoreInner({
   let contextTokenProvenance: ContextTokenProvenance | undefined;
   // persistAttemptLogs extracted to chatCore/attemptLogging.ts (#3501); bind the per-request context
   // once so the 16 call sites keep passing only the per-attempt args (byte-identical).
+  const orchestrationInvocationId = currentOrchestrationInvocationId();
   const persistAttemptLogs = (args: PersistAttemptLogsArgs) => {
     if (isScopedGeminiCacheTarget && args.geminiPromptCache === undefined) {
       args.geminiPromptCache = buildCacheUsageLogMeta(
@@ -1178,6 +1254,8 @@ async function handleChatCoreInner({
     }
     return persistAttemptLogsFor(args, {
       traceId,
+      orchestrationInvocationId,
+      orchestrationActivityRequestId: agentProfile?.activity ? agentProfile.requestId : undefined,
       httpAttempts: providerRequestCapture.httpAttempts,
       provider,
       connectionId,
@@ -1314,7 +1392,7 @@ async function handleChatCoreInner({
   // ("settings has already been declared") and the production build. Reuse it.
   // Absorb request-selected overrides before default selection and cache lookup.
   body = applyModelServiceTier(body, modelServiceTier, credentials?.providerSpecificData);
-  body = applyModelReasoningEffort(body, modelServiceTier?.effort, sourceFormat);
+  if (!profileEffort) body = applyModelReasoningEffort(body, modelServiceTier?.effort, sourceFormat);
   credentials = applyCodexGlobalFastServiceTier(provider, credentials, settings, {
     model: requestedModel,
     body: body && typeof body === "object" ? (body as Record<string, unknown>) : null,
@@ -1328,7 +1406,10 @@ async function handleChatCoreInner({
   // A fallback can have its own defaults, and the existing cache keys do not cover
   // all of these parameters. Keep requests for this provider out of response reuse.
   const semanticCacheEnabled =
-    modelRequestDefaultsById.size === 0 && isSemanticCacheEnabled(settings, apiKeyInfo);
+    !orchestrationTurn &&
+    !agentProfile &&
+    modelRequestDefaultsById.size === 0 &&
+    isSemanticCacheEnabled(settings, apiKeyInfo);
 
   const reqLogger = await createRequestLogger(sourceFormat, targetFormat, model, {
     enabled: detailedLoggingEnabled && !videoBridgeObserved,
@@ -1372,7 +1453,7 @@ async function handleChatCoreInner({
 
   log?.debug?.("FORMAT", `${sourceFormat} → ${targetFormat} | stream=${stream}`);
 
-  if (reasoningRuleDirective) {
+  if (reasoningRuleDirective && !profileEffort) {
     // Cache identity must use the effective effort, not the overridden client value.
     // Retain the directive for the translation step, where general thinking defaults run.
     body = {
@@ -1445,7 +1526,7 @@ async function handleChatCoreInner({
   // Clients that manage their own context send `x-omniroute-no-memory: true`, and Claude
   // Code's classifier turns are excluded (a null owner disables both branches in
   // injectMemoryAndSkills plus extraction). See PRD-2026-06-19-no-memory-header.
-  const memoryOwnerId = resolveRequestMemoryOwnerId({
+  const memoryOwnerId = orchestrationTurn ? null : resolveRequestMemoryOwnerId({
     apiKeyInfo: apiKeyInfo as Record<string, unknown> | null,
     headers: clientRawRequest?.headers ?? null,
     sourceFormat,
@@ -2448,6 +2529,7 @@ async function handleChatCoreInner({
     resolvedThinkingEffort,
     defaultThinkingEffort,
     modelServiceTier,
+    profileEffort,
     modelRequestDefaultsById,
     modelRequestDefaultsOutputLimit: Math.min(
       modelOutputCap ?? Infinity,
@@ -2955,7 +3037,7 @@ async function handleChatCoreInner({
     connectionId,
     pendingRequestId,
     clientResponseFormat,
-    clientAbortSignal: clientRawRequest?.signal,
+    clientAbortSignal: withOrchestrationSignal(clientRawRequest?.signal),
     allowCompletedToolHandoffGrace: isCodexResponsesEcho,
   });
 
@@ -2974,6 +3056,8 @@ async function handleChatCoreInner({
   // A request-scoped deadline changes the executor contract; never let it
   // join, or be joined by, an ordinary request through in-flight deduplication.
   const dedupEnabled =
+    !orchestrationTurn &&
+    !agentProfile &&
     modelRequestDefaultsById.size === 0 &&
     requestUpstreamStartTimeoutMs === undefined &&
     shouldDeduplicate(dedupRequestBody);
@@ -2991,9 +3075,11 @@ async function handleChatCoreInner({
     : null;
 
   const toolDisclosure = resolveToolDisclosureConfig(settings);
-  const cachePrincipalId = apiKeyInfo?.id ? String(apiKeyInfo.id) : null;
+  const cachePrincipalId = apiKeyInfo?.id ? scopeSession(String(apiKeyInfo.id)) : null;
   const executeProviderRequestDeps = {
     cachePrincipalId,
+    orchestrationPricing,
+    getApiKeyCodexServiceTier,
     agentGoalPolicy,
     assertManagedLeaseFence,
     buildUpstreamHeadersForExecute,

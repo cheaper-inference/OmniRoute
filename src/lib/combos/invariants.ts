@@ -1,3 +1,5 @@
+import { getOrchestrationPlanIssue } from "@omniroute/open-sse/services/combo/orchestrationRoles.ts";
+
 type JsonRecord = Record<string, unknown>;
 
 export class ComboInvariantError extends Error {}
@@ -34,6 +36,9 @@ export function modelFamily(model: string): string | null {
 }
 
 export function validateComboInvariant(combo: JsonRecord): void {
+  const orchestrationIssue = getOrchestrationPlanIssue(combo);
+  if (orchestrationIssue) throw new ComboInvariantError(orchestrationIssue.message);
+
   const invariant =
     combo.invariant && typeof combo.invariant === "object" && !Array.isArray(combo.invariant)
       ? (combo.invariant as JsonRecord)

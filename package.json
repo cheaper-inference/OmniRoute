@@ -60,6 +60,7 @@
     "README.md",
     "LICENSE",
     "!**/node_modules/**",
+    "!@omniroute/claude-code-orchestrator/**",
     "THIRD_PARTY_NOTICES.md",
     "!**/__tests__/**",
     "!**/*.test.ts",

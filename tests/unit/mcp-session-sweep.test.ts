@@ -75,7 +75,9 @@ test("MCP_SESSION_IDLE_MS is 5 minutes (5 * 60 * 1000)", () => {
 // ── Source-level invariant: createStreamableSession sets lastActivityAt ───────
 
 test("createStreamableSession initializes lastActivityAt to Date.now()", () => {
-  const fnBlock = src.match(/function createStreamableSession\(\)[\s\S]*?return session;\s*\}/);
+  const fnBlock = src.match(
+    /function createStreamableSession\([^)]*\)[\s\S]*?return session;\s*\}/
+  );
   assert.ok(fnBlock, "createStreamableSession function must exist");
   assert.ok(
     fnBlock[0].includes("lastActivityAt: Date.now()"),

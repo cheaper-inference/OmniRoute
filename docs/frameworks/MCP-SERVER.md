@@ -515,6 +515,35 @@ caller with narrow key scopes from the mandatory check.
 
 ---
 
+### Orchestration profile and activity tools
+
+These tools are available on the authenticated HTTP MCP transports. Use the
+same stored OmniRoute API key for the MCP connection and for inference. Grant
+`mcp:connect` for the transport and only the exact permissions the client needs.
+
+| Scope                         | Tools                                                                           |
+| ----------------------------- | ------------------------------------------------------------------------------- |
+| `read:orchestration-profile`  | `omniroute_orchestration_get_profile`                                           |
+| `write:orchestration-profile` | `omniroute_orchestration_patch_profile`, `omniroute_orchestration_bind_session` |
+| `read:orchestration-trace`    | `omniroute_orchestration_get_activity`                                          |
+| `cancel:orchestration-scope`  | `omniroute_orchestration_cancel_scope`                                          |
+
+The control tools check these exact grants on every call. They do not accept
+a wildcard, management credential, or client metadata as a substitute for a
+profile grant. The caller can access only its own profile and activity.
+
+A profile update requires its current revision. Start with revision zero and
+omit the profile ID to create one. Binding a profile to a native session stays
+pending until authenticated inference presents the matching session ID. A new
+prompt receives the current profile revision. A prompt already bound keeps the
+revision it started with, subject to the key's current authorization.
+
+A profile read keeps the saved revision visible if a required target is
+unavailable. The capability status explains the problem. Removing a native
+reviewer uses `nativeRoleAliases.reviewer: null`. Session activity lists
+accept the previous page's `nextCursor` to continue through that session's
+bindings.
+
 ## Environment Variables
 
 | Variable                                | Default                            | Purpose                                                                                                                                                                                                                 |

@@ -1,4 +1,8 @@
-import { selectHttpResponse, type HttpAttemptSelection } from "../../utils/providerHttpAttempts.ts";
+import {
+  retainHttpResponse,
+  selectHttpResponse,
+  type HttpAttemptSelection,
+} from "../../utils/providerHttpAttempts.ts";
 // Pure streaming pass-through helpers for the Antigravity executor (#7408):
 // tap an upstream Gemini SSE Response through a credits-extraction
 // TransformStream instead of buffering the whole body in the executor, so
@@ -215,13 +219,15 @@ export function buildSsePassthroughResult(
   const tapped = abortAwareBody.pipeThrough(
     createCreditsExtractionTransform(accountId, onCreditsUpdate, 16 * 1024)
   );
+  const response = new Response(tapped, {
+    status: upstream.status,
+    statusText: upstream.statusText,
+    headers: upstream.headers,
+  });
+  retainHttpResponse(upstream, response);
   return {
     upstreamHttpSelection: selectHttpResponse(upstream),
-    response: new Response(tapped, {
-      status: upstream.status,
-      statusText: upstream.statusText,
-      headers: upstream.headers,
-    }),
+    response,
     url,
     headers: outHeaders,
     transformedBody,

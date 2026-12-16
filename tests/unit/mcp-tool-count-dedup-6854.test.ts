@@ -5,13 +5,14 @@ import assert from "node:assert/strict";
 // plain additive sum across all registered tool collections. Three tools
 // (omniroute_agent_skills_list/get/coverage) are intentionally defined in BOTH
 // MCP_TOOLS (open-sse/mcp-server/schemas/tools.ts) and agentSkillTools
-// (open-sse/mcp-server/tools/agentSkillTools.ts), so the additive sum reported 121
-// while only 109 distinct tool names actually exist. countUniqueMcpTools
-// (open-sse/mcp-server/toolCount.ts) fixes this by unioning tool names from every
-// registered collection into a Set, so each user-visible tool is counted once.
+// (open-sse/mcp-server/tools/agentSkillTools.ts), so the additive sum counted
+// them twice. countUniqueMcpTools (open-sse/mcp-server/toolCount.ts) unions the
+// registered names into a Set so each user-visible tool is counted once.
 
 const { countUniqueMcpTools } = await import("../../open-sse/mcp-server/toolCount.ts");
 const { MCP_TOOLS } = await import("../../open-sse/mcp-server/schemas/tools.ts");
+const { ORCHESTRATION_PROFILE_MCP_TOOLS } =
+  await import("../../open-sse/mcp-server/schemas/orchestrationProfiles.ts");
 const { memoryTools } = await import("../../open-sse/mcp-server/tools/memoryTools.ts");
 const { skillTools } = await import("../../open-sse/mcp-server/tools/skillTools.ts");
 const { agentSkillTools } = await import("../../open-sse/mcp-server/tools/agentSkillTools.ts");
@@ -59,8 +60,10 @@ test("#6854: countUniqueMcpTools de-duplicates tools registered in multiple coll
     compressionTools: compressionTools as unknown as Record<string, NamedTool>,
   };
 
+  for (const { name } of ORCHESTRATION_PROFILE_MCP_TOOLS) {
+    assert.ok(mcpToolsNames.includes(name), `The declared MCP inventory must include ${name}`);
+  }
   const total = countUniqueMcpTools(collections);
-  assert.equal(total, 110, "the published MCP inventory must match the registered tool set");
 
   // Independently compute the "true" unique count by unioning every collection's
   // tool names into a Set — this must equal countUniqueMcpTools's own result AND

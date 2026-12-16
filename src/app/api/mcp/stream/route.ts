@@ -11,6 +11,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCachedSettings } from "@/lib/db/settings";
 import { handleMcpStreamableHTTP } from "../../../../../open-sse/mcp-server/httpTransport";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
+import { orchestrationMcpControl } from "@/lib/combos/orchestrationMcpControl";
 
 async function guardEnabled(): Promise<NextResponse | null> {
   const settings = await getCachedSettings();
@@ -37,7 +38,7 @@ export async function POST(request: NextRequest) {
   if (authError) return authError;
   const blocked = await guardEnabled();
   if (blocked) return blocked;
-  return handleMcpStreamableHTTP(request);
+  return handleMcpStreamableHTTP(request, orchestrationMcpControl);
 }
 
 export async function GET(request: NextRequest) {
@@ -45,7 +46,7 @@ export async function GET(request: NextRequest) {
   if (authError) return authError;
   const blocked = await guardEnabled();
   if (blocked) return blocked;
-  return handleMcpStreamableHTTP(request);
+  return handleMcpStreamableHTTP(request, orchestrationMcpControl);
 }
 
 export async function DELETE(request: NextRequest) {
@@ -53,5 +54,5 @@ export async function DELETE(request: NextRequest) {
   if (authError) return authError;
   const blocked = await guardEnabled();
   if (blocked) return blocked;
-  return handleMcpStreamableHTTP(request);
+  return handleMcpStreamableHTTP(request, orchestrationMcpControl);
 }

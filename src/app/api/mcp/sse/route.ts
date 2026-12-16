@@ -10,6 +10,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCachedSettings } from "@/lib/db/settings";
 import { handleMcpSSE } from "../../../../../open-sse/mcp-server/httpTransport";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
+import { orchestrationMcpControl } from "@/lib/combos/orchestrationMcpControl";
 
 async function guardEnabled(): Promise<NextResponse | null> {
   const settings = await getCachedSettings();
@@ -34,7 +35,7 @@ export async function GET(request: NextRequest) {
   if (authError) return authError;
   const blocked = await guardEnabled();
   if (blocked) return blocked;
-  return handleMcpSSE(request);
+  return handleMcpSSE(request, orchestrationMcpControl);
 }
 
 export async function POST(request: NextRequest) {
@@ -42,5 +43,5 @@ export async function POST(request: NextRequest) {
   if (authError) return authError;
   const blocked = await guardEnabled();
   if (blocked) return blocked;
-  return handleMcpSSE(request);
+  return handleMcpSSE(request, orchestrationMcpControl);
 }

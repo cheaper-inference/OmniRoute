@@ -10,6 +10,8 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 process.env.API_KEY_SECRET = "test-antigravity-executor";
 
 const { AntigravityExecutor } = await import("../../open-sse/executors/antigravity.ts");
+const { isDefinitelyUnsentProviderResponse } =
+  await import("../../open-sse/services/providerDispatchEvidence.ts");
 const { translateRequest } = await import("../../open-sse/translator/index.ts");
 const { FORMATS } = await import("../../open-sse/translator/formats.ts");
 const { setCliCompatProviders } = await import("../../open-sse/config/cliFingerprints.ts");
@@ -1063,12 +1065,14 @@ test("AntigravityExecutor.execute does not resend a request Antigravity refused 
   try {
     const first = await run("refused body");
     assert.equal(first.response.status, 429);
+    assert.equal(isDefinitelyUnsentProviderResponse(first.response), false);
     assert.equal(calls.length, 2, "the call plus one retry, then the 429 goes back");
     assert.ok(calls.every((url) => new URL(url).hostname === "daily-cloudcode-pa.googleapis.com"));
 
     // The client re-sends the same body: answered locally, nothing reaches Google.
     const resend = await run("refused body");
     assert.equal(resend.response.status, 429);
+    assert.equal(isDefinitelyUnsentProviderResponse(resend.response), true);
     assert.equal(calls.length, 2, "an identical re-send must not reach the upstream");
     assert.ok(Number(resend.response.headers.get("Retry-After")) > 60);
     const payload = (await resend.response.json()) as ErrorPayload;

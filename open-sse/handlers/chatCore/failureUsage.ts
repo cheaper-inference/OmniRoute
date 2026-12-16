@@ -8,6 +8,7 @@
  * `latencyMs` (Date.now() - startTime) and fires the fire-and-forget saveRequestUsage(...).catch().
  */
 
+import { hasEstimatedUsageEvidence, type UsageEvidence } from "../../utils/usageEvidence.ts";
 import { buildErrorBody } from "../../utils/error.ts";
 import { type AgentContext } from "./agentContext.ts";
 
@@ -32,19 +33,17 @@ export interface FailureUsageAggregate {
   cache_read_input_tokens?: number;
   cache_creation_input_tokens?: number;
   reasoning_tokens?: number;
+  estimated?: boolean;
+  usage_evidence?: UsageEvidence;
+}
+
+/** Keep failure counters for history, but never settle a role reservation with local estimates. */
+export function reportedFailureUsage(aggregate?: FailureUsageAggregate | null) {
+  return aggregate?.estimated === true || hasEstimatedUsageEvidence(aggregate) ? null : aggregate;
 }
 
 export function toFailureUsageAggregate(
-  usage:
-    | {
-        prompt_tokens?: number;
-        completion_tokens?: number;
-        cache_read_input_tokens?: number;
-        cache_creation_input_tokens?: number;
-        reasoning_tokens?: number;
-      }
-    | null
-    | undefined
+  usage: FailureUsageAggregate | null | undefined
 ): FailureUsageAggregate | undefined {
   if (!usage) return undefined;
   return {
@@ -53,6 +52,8 @@ export function toFailureUsageAggregate(
     cache_read_input_tokens: usage.cache_read_input_tokens,
     cache_creation_input_tokens: usage.cache_creation_input_tokens,
     reasoning_tokens: usage.reasoning_tokens,
+    ...(usage.estimated && { estimated: true }),
+    ...(usage.usage_evidence && { usage_evidence: usage.usage_evidence }),
   };
 }
 

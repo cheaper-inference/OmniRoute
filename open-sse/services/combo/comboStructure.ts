@@ -18,6 +18,7 @@ import { getHiddenModelsByProvider } from "../../../src/lib/db/models";
 import {
   getComboModelString,
   implicitPinAllowlist,
+  normalizeComboModels,
   normalizeComboStep,
 } from "../../../src/lib/combos/steps.ts";
 import { getProviderByAlias, getProviderById } from "../../../src/shared/constants/providers.ts";
@@ -33,6 +34,7 @@ import {
 import { getResolvedModelCapabilities } from "../modelCapabilities.ts";
 import { parseModel, stripContextWindowSuffix } from "../model.ts";
 import { dedupeTargetsByExecutionKey, isRecord } from "./comboData.ts";
+import { indexComboDag } from "./comboDag.ts";
 import { isComboModelVisible } from "./comboVisibility.ts";
 import { getTargetProvider, MAX_COMBO_DEPTH } from "./comboPredicates.ts";
 import { evaluateContextLimit, getModelContextOverrideValue } from "./contextOverrideGate.ts";
@@ -60,7 +62,7 @@ import type {
   ResolvedComboUnit,
 } from "./types.ts";
 
-export { getComboModelString, normalizeComboStep };
+export { getComboModelString, normalizeComboModels, normalizeComboStep };
 export type { CompatFilterOptions } from "./outputLimitPolicy.ts";
 export type { ComboStep } from "../../../src/lib/combos/steps.ts";
 
@@ -395,26 +397,14 @@ export function validateComboDAG(
   depth = 0,
   maxDepth: number = MAX_COMBO_DEPTH
 ): void {
-  if (depth > maxDepth) {
-    throw new Error(`Max combo nesting depth (${maxDepth}) exceeded at "${comboName}"`);
-  }
-  if (visited.has(comboName)) {
-    throw new Error(`Circular combo reference detected: ${comboName}`);
-  }
-  visited.add(comboName);
+  createComboDagValidator(allCombos, visited)(comboName, maxDepth, depth);
+}
 
-  const combos = getCombosArray(allCombos);
-  const combo = combos.find((c) => c.name === comboName);
-  if (!combo?.models) return;
-
-  for (const entry of combo.models) {
-    const modelName = normalizeModelEntry(entry).model;
-    // Check if this model name is itself a combo (not a provider/model pattern)
-    const nestedCombo = combos.find((c) => c.name === modelName);
-    if (nestedCombo) {
-      validateComboDAG(modelName, combos, new Set(visited), depth + 1, maxDepth);
-    }
-  }
+export function createComboDagValidator(
+  allCombos: ComboCollectionLike,
+  visited = new Set<string>()
+) {
+  return indexComboDag(getCombosArray(allCombos), visited);
 }
 
 /**

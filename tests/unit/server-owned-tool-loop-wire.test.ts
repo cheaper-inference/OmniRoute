@@ -9,6 +9,14 @@ import type {
   NonStreamingProviderLegResult,
   ProviderLegReceipt,
 } from "../../src/lib/skills/toolLoopTypes.ts";
+import {
+  captureOrchestrationUsage,
+  runWithOrchestrationCall,
+  runWithOrchestrationPhase,
+  runWithOrchestrationProvider,
+  runWithOrchestrationRequest,
+} from "../../open-sse/services/orchestrationRequest.ts";
+import { getComboTrace, startComboTrace } from "../../open-sse/services/combo/decisionTrace.ts";
 import { FORMATS } from "../../open-sse/translator/formats.ts";
 
 function receipt(index: number): ProviderLegReceipt {
@@ -313,4 +321,100 @@ for (const [costs, expected] of [
     );
     assert.equal(result.usage?.prompt_tokens, 14);
   });
+}
+
+for (const failed of [false, true]) {
+  test(
+    "role accounting isolates the initial leg from a " +
+      (failed ? "failed" : "successful") +
+      " tool follow-up",
+    async () => {
+      const invocationId = "loop-legs-" + failed;
+      startComboTrace(invocationId, { strategy: "pipeline" });
+      const phase = { role: "executor", phase: "execute", target: "openai/gpt-4o" } as const;
+      const send = (status: number) =>
+        runWithOrchestrationProvider(
+          { provider: "openai", model: "gpt-4o", connectionId: "conn-1" },
+          async () => 0.8,
+          async (_destination, usage) => ({
+            costUsd: Number(usage.cost_usd),
+            source: "provider-reported",
+          }),
+          async () => new Response(null, { status })
+        );
+      await runWithOrchestrationRequest(
+        { maxEstimatedCostUsd: 1 },
+        null,
+        () =>
+          runWithOrchestrationPhase(phase, () =>
+            runWithOrchestrationCall(async () => {
+              const recordFailure = captureOrchestrationUsage();
+              const initialLeg = okLeg({
+                upstreamResponse: await send(200),
+                billingUsage: { prompt_tokens: 10, completion_tokens: 5, cost_usd: 0.1 },
+              });
+              const result = await applyServerOwnedToolLoopIfNeeded({
+                enabled: true,
+                stream: false,
+                isResponsesEndpoint: false,
+                sourceFormat: FORMATS.OPENAI,
+                initialLeg,
+                sourceBody: { model: "gpt-4o", messages: [{ role: "user", content: "hi" }] },
+                skillsModelId: "openai",
+                executionContext: {
+                  apiKeyId: "k",
+                  sessionId: "s",
+                  requestId: "r",
+                  builtinToolNames: ["memory_search"],
+                },
+                expectedConnectionId: "conn-1",
+                followUpLeg: async () => {
+                  const response = await send(failed ? 429 : 200);
+                  if (failed)
+                    return {
+                      kind: "error",
+                      result: { success: false, status: 429, response, error: "rate limited" },
+                      receipt: { ...receipt(1), httpStatus: 429, usage: null },
+                      usage: null,
+                    };
+                  const usage = { prompt_tokens: 4, completion_tokens: 2, total_tokens: 6 };
+                  return okLeg({
+                    upstreamResponse: response,
+                    response: {
+                      choices: [
+                        { message: { role: "assistant", content: "done" }, finish_reason: "stop" },
+                      ],
+                    },
+                    usage,
+                    billingUsage: { ...usage, cost_usd: 0.2 },
+                    receipt: { ...receipt(1), usage },
+                  });
+                },
+                logReceipt: () => {},
+                executeServerOwned: async (calls) =>
+                  calls.map((c) => ({
+                    id: c.id,
+                    name: c.name,
+                    result: { hits: [] },
+                    replayed: false,
+                  })),
+              });
+              assert.equal(result.kind, failed ? "error" : "ok");
+              if (result.kind === "error") recordFailure(result.loop.cumulativeUsage, 429);
+              if (result.kind === "ok") assert.equal(result.usage?.prompt_tokens, 14);
+            })
+          ),
+        { invocationId, configIdentity: "tool-loop" }
+      );
+      const attempts = getComboTrace(invocationId)?.orchestrationAttempts;
+      assert.deepEqual(
+        attempts?.map((attempt) => [
+          attempt.status,
+          attempt.reportedUsage?.prompt_tokens,
+          attempt.costUsd,
+        ]),
+        [[200, 10, 0.1], failed ? [429, undefined, null] : [200, 4, 0.2]]
+      );
+    }
+  );
 }

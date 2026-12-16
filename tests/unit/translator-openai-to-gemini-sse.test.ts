@@ -294,3 +294,77 @@ test("transformOpenAISSEToGeminiSSE: usage on the finish chunk carries cachedCon
     cachedContentTokenCount: 3,
   });
 });
+
+test("transformOpenAISSEToGeminiSSE preserves separate IDs for fragmented calls to the same function", async () => {
+  const first = {
+    choices: [
+      {
+        delta: {
+          tool_calls: [
+            { index: 0, id: "call_blue", function: { name: "lookup", arguments: "{" } },
+            { index: 1, id: "call_green", function: { name: "lookup", arguments: "{" } },
+          ],
+        },
+      },
+    ],
+  };
+  const second = {
+    choices: [
+      {
+        delta: {
+          tool_calls: [
+            { index: 1, function: { arguments: '"color":"green"}' } },
+            { index: 0, function: { arguments: '"color":"blue"}' } },
+          ],
+        },
+      },
+    ],
+  };
+  const upstream = makeOpenAISSEResponse([
+    `data: ${JSON.stringify(first)}`,
+    `data: ${JSON.stringify(second)}`,
+    'data: {"choices":[{"delta":{},"finish_reason":"tool_calls"}]}',
+    "data: [DONE]",
+  ]);
+  const events = await readGeminiSSE(transformOpenAISSEToGeminiSSE(upstream, "fallback"));
+  assert.deepEqual(events, [
+    {
+      candidates: [
+        {
+          content: {
+            role: "model",
+            parts: [
+              { functionCall: { id: "call_blue", name: "lookup", args: { color: "blue" } } },
+              { functionCall: { id: "call_green", name: "lookup", args: { color: "green" } } },
+            ],
+          },
+          index: 0,
+          finishReason: "STOP",
+        },
+      ],
+    },
+  ]);
+});
+
+test("convertOpenAIResponseToGemini keeps existing function call IDs and leaves missing IDs unset", async () => {
+  const upstream = Response.json({
+    choices: [
+      {
+        message: {
+          role: "assistant",
+          tool_calls: [
+            { id: "call_blue", function: { name: "lookup", arguments: '{"color":"blue"}' } },
+            { function: { name: "lookup", arguments: '{"color":"green"}' } },
+          ],
+        },
+        finish_reason: "tool_calls",
+      },
+    ],
+  });
+  const response = await convertOpenAIResponseToGemini(upstream, "fallback");
+  const body = await response.json();
+  assert.deepEqual(body.candidates[0].content.parts, [
+    { functionCall: { id: "call_blue", name: "lookup", args: { color: "blue" } } },
+    { functionCall: { name: "lookup", args: { color: "green" } } },
+  ]);
+});

@@ -1,3 +1,8 @@
+import { SharedOrchestrationLimitError } from "../../services/orchestrationTaskBudget.ts";
+import { OrchestrationLimitError } from "../../services/orchestrationLimitError.ts";
+import { dispatchOrchestrationProvider } from "./orchestrationDispatch.ts";
+import { orchestrationPricing } from "@/lib/usage/costCalculator";
+import { getApiKeyCodexServiceTier } from "@/lib/providers/codexApiKeyServiceMode";
 import type {
   HttpAttemptSelection,
   HttpAttemptRejectionSlot,
@@ -477,6 +482,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
           providerUrl,
         },
       };
+    if (error instanceof SharedOrchestrationLimitError) throw error;
     // isSemaphoreCapacityError already reads the code through getSafeErrorMetadata,
     // so a hostile rejection cannot escape this classification.
     if (isSemaphoreCapacityError(error)) {
@@ -834,27 +840,46 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
           clientRawRequest,
           toolDisclosure,
         });
-        assertManagedLeaseFence(getExecutionConnectionId(getExecutionCredentials()));
+        const retryCredentials = getExecutionCredentials();
+        const retryConnectionId = getExecutionConnectionId(retryCredentials);
+        assertManagedLeaseFence(retryConnectionId);
         const retryResult = normalizeExecutorResult(
           await runWithCapture(providerRequestCapture, () =>
-            executor.execute({
-              model: retryModelId,
-              body: retryBody,
-              stream: upstreamStream,
-              credentials: getExecutionCredentials(),
-              signal: streamController.signal,
-              log,
-              extendedContext,
-              upstreamExtraHeaders: buildUpstreamHeadersForExecute(retryModelId),
-              clientHeaders: getExecutorClientHeaders(),
-              clientResponseFormat,
-              onCredentialsRefreshed: isPassiveCodex(provider)
-                ? handleCredentialsRefreshed
-                : onCredentialsRefreshed,
-              skipUpstreamRetry: isCombo,
-              contextEditing: { enabled: contextEditingEnabled },
-              correlationId,
-            })
+            dispatchOrchestrationProvider(
+              {
+                provider,
+                model: retryModelId,
+                connectionId: retryConnectionId,
+                body: retryBody,
+                providerSpecificData: retryCredentials?.providerSpecificData,
+                apiKeyServiceTier: getApiKeyCodexServiceTier(retryCredentials),
+                effort: trustedEffortContext?.profileEffort,
+              },
+              orchestrationPricing,
+              (signal) => {
+                // Shared admission can await pricing after the original lease check.
+                assertManagedLeaseFence(retryConnectionId);
+                return executor.execute({
+                  model: retryModelId,
+                  body: retryBody,
+                  stream: upstreamStream,
+                  credentials: retryCredentials,
+                  signal: signal ?? streamController.signal,
+                  log,
+                  extendedContext,
+                  upstreamExtraHeaders: buildUpstreamHeadersForExecute(retryModelId),
+                  clientHeaders: getExecutorClientHeaders(),
+                  clientResponseFormat,
+                  onCredentialsRefreshed: isPassiveCodex(provider)
+                    ? handleCredentialsRefreshed
+                    : onCredentialsRefreshed,
+                  skipUpstreamRetry: isCombo,
+                  contextEditing: { enabled: contextEditingEnabled },
+                  correlationId,
+                });
+              },
+              streamController.signal
+            )
           )
         );
 
@@ -874,6 +899,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
           });
         }
       } catch (retryErr) {
+        if (retryErr instanceof OrchestrationLimitError) throw retryErr;
         const retryLeaseFenceCode = getManagedLeaseFenceErrorCode(
           getUpstreamErrorIdentifier(retryErr)
         );

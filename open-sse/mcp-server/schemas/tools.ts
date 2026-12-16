@@ -15,6 +15,7 @@ import { toolSearchTool } from "./toolSearch.ts";
 import { pickFastestModelTool } from "./pickFastestModel.ts";
 import { getActiveSearchProviders } from "./providerEnums";
 import { CCR_MCP_TOOLS } from "./ccrTools.ts";
+import { ORCHESTRATION_PROFILE_MCP_TOOLS } from "./orchestrationProfiles.ts";
 import { radarCatalogTool } from "./radarCatalog.ts";
 import { listModelsCatalogTool } from "./listModelsCatalog.ts";
 import {
@@ -1567,6 +1568,7 @@ export const MCP_TOOLS = [
   listCompressionCombosTool,
   compressionComboStatsTool,
   ...CCR_MCP_TOOLS,
+  ...ORCHESTRATION_PROFILE_MCP_TOOLS,
   oneproxyFetchTool,
   oneproxyRotateTool,
   oneproxyStatsTool,

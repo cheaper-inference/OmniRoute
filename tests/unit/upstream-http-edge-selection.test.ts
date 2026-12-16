@@ -291,8 +291,12 @@ test("non-handoff lease rejection drains observed sends without a logical row an
   const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
   const { getExecutor } = await import("../../open-sse/executors/index.ts");
   const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
-  const { acquireExclusiveConnectionLease } =
+  const { acquireExclusiveConnectionLease, releaseExclusiveConnectionLease } =
     await import("../../src/lib/db/exclusiveConnectionLeases.ts");
+  const { orchestrationPricing } = await import("../../src/lib/usage/costCalculator.ts");
+  const { bindAgentRequestContext, runWithAgentRequestContext } =
+    await import("../../open-sse/services/agentRequestContext.ts");
+  const originalEstimate = orchestrationPricing.estimate;
   const { HttpAttemptCollector } = await import("../../open-sse/utils/providerHttpAttempts.ts");
   const executor = await getExecutor("openai");
   const originalRefresh = Object.getOwnPropertyDescriptor(executor, "refreshCredentials");
@@ -302,7 +306,7 @@ test("non-handoff lease rejection drains observed sends without a logical row an
   executor.refreshCredentials = async () =>
     ++refreshCalls === 1 ? NO_REFRESH_NEEDED : { accessToken: "fresh-fixture" };
   try {
-    for (const mode of ["observed", "no-send", "logging-failure"] as const) {
+    for (const mode of ["observed", "no-send", "logging-failure", "pricing-fence"] as const) {
       const f = fixture();
       const account = await createProviderConnection({
         provider: "openai",
@@ -322,6 +326,19 @@ test("non-handoff lease rejection drains observed sends without a logical row an
       assert.equal(lease.kind, "ACQUIRED");
       if (lease.kind !== "ACQUIRED") continue;
       let sends = 0;
+      if (mode === "pricing-fence") {
+        orchestrationPricing.estimate = async () => {
+          if (refreshCalls > 1) {
+            const released = releaseExclusiveConnectionLease({
+              leaseOwnerId: owner,
+              apiKeyId: f.id,
+              generation: lease.lease.generation,
+            });
+            assert.equal(released.kind, "RELEASED");
+          }
+          return 0.01;
+        };
+      }
       globalThis.fetch = (async () => {
         sends++;
         return Response.json({ error: { message: "expired token" } }, { status: 401 });
@@ -344,7 +361,7 @@ test("non-handoff lease rejection drains observed sends without a logical row an
             context: { leaseOwnerId: owner, generation: lease.lease.generation },
           },
           onCredentialsRefreshed: async () => {
-            credentials.connectionId = "unleased-fixture";
+            if (mode !== "pricing-fence") credentials.connectionId = "unleased-fixture";
           },
           beforeUpstreamAttempt:
             mode === "no-send"
@@ -370,9 +387,57 @@ test("non-handoff lease rejection drains observed sends without a logical row an
         HttpAttemptCollector.prototype.drain = () => {
           throw new Error("fixture logging failure");
         };
-      const result = await run();
+      const finished: import("../../open-sse/services/orchestrationTaskBudget.ts").SharedAttemptFinish[] =
+        [];
+      const result = await (mode === "pricing-fence"
+        ? runWithAgentRequestContext(() => {
+            bindAgentRequestContext({
+              namespaceRef: f.id,
+              conversationRef: f.id,
+              actorRef: f.id,
+              parentActorRef: null,
+              requestId: f.id,
+              requestClass: "main",
+              profileId: f.id,
+              profileRevision: 1,
+              ownerMode: "native",
+              scopeId: f.id,
+              requestedRoute: "openai/gpt-4o-mini",
+              admission: {
+                scopeId: f.id,
+                mode: "native-prompt-enforcement",
+                deadlineAt: null,
+                maxEstimatedCostUsd: 1,
+                reserve: ({ id }) => ({ attemptId: id, fence: 0, expiresAt: 1000 }),
+                beginSend() {},
+                reprice() {},
+                finish(_lease, outcome) {
+                  finished.push(outcome);
+                },
+                reconcile() {},
+                checkAndRenew() {},
+              },
+            });
+            return run();
+          })
+        : run());
+      if (mode === "pricing-fence")
+        assert.equal(sends, 1, "a cleared lease must not send the credential retry");
       assert.equal(result.status, 409);
-      assert.equal(result.errorCode, "LEASE_CONNECTION_MISMATCH");
+      assert.equal(
+        result.errorCode,
+        mode === "pricing-fence" ? "LEASE_REQUIRED" : "LEASE_CONNECTION_MISMATCH"
+      );
+      if (mode === "pricing-fence") {
+        assert.equal(
+          finished.length,
+          2,
+          "both the observed original and reserved retry reach terminal accounting"
+        );
+        assert.ok(
+          finished.every((outcome) => !outcome.definitelyUnsent && !outcome.trustedLocalRefusal)
+        );
+      }
       HttpAttemptCollector.prototype.drain = originalDrain;
       if (mode === "logging-failure") {
         const repeated = await run();
@@ -395,6 +460,7 @@ test("non-handoff lease rejection drains observed sends without a logical row an
       );
     }
   } finally {
+    orchestrationPricing.estimate = originalEstimate;
     HttpAttemptCollector.prototype.drain = originalDrain;
     if (originalRefresh) Object.defineProperty(executor, "refreshCredentials", originalRefresh);
     else Reflect.deleteProperty(executor, "refreshCredentials");

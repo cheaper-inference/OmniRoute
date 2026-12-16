@@ -17,6 +17,7 @@ import { stripDeadComboConfigKeys } from "@/lib/combos/deadConfigKeys";
 import {
   comboWithCapabilityRouteSteps,
   normalizeComboCapabilityRoutes,
+  synchronizeOrchestrationChatPlan,
 } from "@/lib/combos/capabilityRoutes";
 import { withBatchOnlyComboMembers } from "@/lib/combos/batchOnlyComboMembers";
 import { withHiddenComboMembers } from "@/lib/combos/hiddenComboMembers";
@@ -79,7 +80,7 @@ export async function POST(request) {
       // `normalizeComboModels` but TS does not infer the relationship.
       allCombos: allCombos as never,
     });
-    const comboInput = {
+    const comboInput = synchronizeOrchestrationChatPlan({
       ...validation.data,
       models: normalizedModels,
       ...(validation.data.routes
@@ -90,7 +91,7 @@ export async function POST(request) {
             }),
           }
         : {}),
-    };
+    });
     if (comboInput.config && typeof comboInput.config === "object") {
       comboInput.config = stripDeadComboConfigKeys(comboInput.config);
     }

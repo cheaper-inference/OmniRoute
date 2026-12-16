@@ -620,9 +620,23 @@ test("managed request surfaces are fenced centrally or rejected before independe
     "utf8"
   );
   assert.match(eprSource, /assertManagedLeaseFence\(attemptConnectionId\)/);
+  const refreshRetry = streamingLeg.match(
+    /const retryCredentials = getExecutionCredentials\(\);[\s\S]*?(?=\s+providerResponse = retryResult\.response;)/
+  )?.[0];
+  assert.ok(refreshRetry, "the streaming refresh must capture its retry credentials");
   assert.match(
-    streamingLeg,
-    /assertManagedLeaseFence\(getExecutionConnectionId\(getExecutionCredentials\(\)\)\)/
+    refreshRetry,
+    /const retryConnectionId = getExecutionConnectionId\(retryCredentials\);\s*assertManagedLeaseFence\(retryConnectionId\);\s*const retryResult =/
+  );
+  assert.match(
+    refreshRetry,
+    /dispatchOrchestrationProvider\(\s*\{\s*provider,\s*model: retryModelId,\s*connectionId: retryConnectionId,/
+  );
+  // Shared admission can await pricing. The wire callback checks again before
+  // calling the executor with the same credential snapshot.
+  assert.match(
+    refreshRetry,
+    /orchestrationPricing,\s*\(signal\) => \{\s*(?:\/\/[^\r\n]*\s*)?assertManagedLeaseFence\(retryConnectionId\);\s*return executor\.execute\(\{[^}]*credentials: retryCredentials,/
   );
   // #12867 (d6f315018) extracted codex 429 / antigravity 422 account rotation out
   // of chatCore.ts into the provider execution pipeline. The managed-lease fence was

@@ -1,10 +1,17 @@
 import { z } from "zod";
+import {
+  recordAcceptedModelResponse,
+  type RecordObservation,
+} from "./modelAvailabilityResponse.ts";
+export {
+  acceptModelAvailabilityResponse,
+  inheritModelAvailabilityEvidence,
+} from "./modelAvailabilityResponse.ts";
 import { wasProviderResponseRedirected } from "../executors/dispatchPin.ts";
 import { readErrorBodyText } from "../utils/error.ts";
 import type {
   ModelAvailabilityConnection,
   ModelAvailabilityDispatch,
-  ModelAvailabilityObservation,
   ModelAvailabilityScope,
 } from "../utils/modelAvailabilityTypes.ts";
 
@@ -59,17 +66,6 @@ export function endpointKindFromUrl(
   const parsed = URL.parse(url);
   return parsed ? endpointKindFromPath(parsed.pathname) : undefined;
 }
-
-type RecordObservation = (
-  scope: ModelAvailabilityScope,
-  observation: ModelAvailabilityObservation
-) => void;
-type AcceptedEvidence = {
-  scope: ModelAvailabilityScope;
-  startedAtMs: number;
-  record: RecordObservation;
-};
-const acceptedEvidence = new WeakMap<Response, AcceptedEvidence>();
 
 function readWireModel(body: RequestInit["body"]): string | null {
   if (typeof body !== "string") return null;
@@ -153,7 +149,7 @@ export function createModelAvailabilityDispatch({
     const startedAtMs = Date.now();
     const response = await dispatch();
     if (wasProviderResponseRedirected(response) || init.signal?.aborted) return response;
-    if (response.ok) acceptedEvidence.set(response, { scope, startedAtMs, record });
+    if (response.ok) recordAcceptedModelResponse(response, { scope, startedAtMs, record });
     else if (!isProbe()) {
       await recordRawModelAbsence({
         response,
@@ -166,25 +162,4 @@ export function createModelAvailabilityDispatch({
     }
     return response;
   };
-}
-
-export function inheritModelAvailabilityEvidence(from: Response, to: Response): Response {
-  const evidence = acceptedEvidence.get(from);
-  if (evidence && from !== to) {
-    acceptedEvidence.delete(from);
-    acceptedEvidence.set(to, evidence);
-  }
-  return to;
-}
-
-export function acceptModelAvailabilityResponse(response: Response | null | undefined): void {
-  if (!response) return;
-  const evidence = acceptedEvidence.get(response);
-  if (!evidence) return;
-  acceptedEvidence.delete(response);
-  evidence.record(evidence.scope, {
-    kind: "accepted",
-    startedAtMs: evidence.startedAtMs,
-    observedAtMs: Date.now(),
-  });
 }

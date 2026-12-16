@@ -40,6 +40,17 @@ import Input from "@/shared/components/Input";
 import Modal from "@/shared/components/Modal";
 import Select from "@/shared/components/Select";
 import ComboStepSelectors from "./ComboStepSelectors";
+import OrchestratorSettings from "./OrchestratorSettings";
+import {
+  disableEditorOrchestration,
+  identifyOrchestrationTargets,
+  removeEditorReviewer,
+} from "./orchestratorEditorState";
+import {
+  getOrchestrationPlanIssue,
+  type AgenticOrchestrationConfig,
+} from "@omniroute/open-sse/services/combo/orchestrationRoles.ts";
+import type { ComboBuilderOptionsPayload } from "@/lib/combos/builderOptions";
 import Textarea from "@/shared/components/Textarea";
 import Toggle from "@/shared/components/Toggle";
 import Tooltip from "@/shared/components/Tooltip";
@@ -2570,7 +2581,9 @@ function ComboFormModal({
   const [pricingByProvider, setPricingByProvider] = useState({});
   const [modelAliases, setModelAliases] = useState({});
   const [providerNodes, setProviderNodes] = useState([]);
-  const [builderOptions, setBuilderOptions] = useState({ providers: [], comboRefs: [] });
+  const [builderOptions, setBuilderOptions] = useState<
+    Pick<ComboBuilderOptionsPayload, "providers" | "comboRefs">
+  >({ providers: [], comboRefs: [] });
   const [staleModels, setStaleModels] = useState<Set<string>>(() => new Set());
   // null until the builder payload arrives, so the list response can mark
   // members immediately. A successful fetch replaces it, including with [].
@@ -2601,6 +2614,12 @@ function ComboFormModal({
     (config.modelSort as { method?: unknown } | undefined)?.method
   );
   const [sortMethod, setSortMethod] = useState<SortMethod>(initialSortMethod);
+  const [inactiveChatOrchestrationIssue, setInactiveChatOrchestrationIssue] = useState(false);
+  const orchestrationConfig = config.agenticOrchestration;
+  const hasOrchestrationIssue =
+    activeEndpoint === "chat"
+      ? getOrchestrationPlanIssue({ models, strategy, config }) !== null
+      : inactiveChatOrchestrationIssue;
   // Sync point: when the combo identity changes, re-derive sort method — state
   // adjustment during render (react-hooks/set-state-in-effect). Manual edits via
   // handleSortChange already set sortMethod inside resetFormForCombo; this guards the
@@ -2622,6 +2641,11 @@ function ComboFormModal({
   const switchCapability = useCallback(
     (endpoint: ComboEndpoint) => {
       if (endpoint === activeEndpoint) return;
+      if (activeEndpoint === "chat") {
+        setInactiveChatOrchestrationIssue(
+          getOrchestrationPlanIssue({ models, strategy, config }) !== null
+        );
+      }
       capabilityDraftsRef.current[activeEndpoint] = {
         models: models as ComboStep[],
         strategy,
@@ -2708,6 +2732,7 @@ function ComboFormModal({
         )
       );
       setActiveEndpoint("chat");
+      setInactiveChatOrchestrationIssue(false);
       const nextDefaults =
         nextCombo || comboDefaults
           ? {
@@ -2731,7 +2756,10 @@ function ComboFormModal({
       setDescription(nextCombo?.description || "");
       // Branch so only one setModels runs (no raw-then-sorted double set).
       // Score branch is async; guard with generation + cancelled from the caller's effect.
-      if (loadedMethod === "manual") {
+      if (
+        loadedMethod === "manual" ||
+        (nextChat.strategy === "pipeline" && nextConfig.agenticOrchestration?.enabled)
+      ) {
         setModels(nextChat.models);
       } else if (loadedMethod === "score") {
         const base = nextChat.models;
@@ -2751,7 +2779,7 @@ function ComboFormModal({
       }
       setStrategy(nextChat.strategy);
       setConfig(nextConfig);
-      setShowAdvanced(isExpertMode);
+      setShowAdvanced(false);
       setNameError("");
       setContextLengthError("");
       setAgentSystemMessage(nextCombo?.system_message || "");
@@ -2759,7 +2787,7 @@ function ComboFormModal({
       setAgentContextCache(!!nextCombo?.context_cache_protection);
       setContextLength(nextCombo?.context_length || undefined);
     },
-    [isExpertMode, setAgentContextCache, setContextLength]
+    [setAgentContextCache, setContextLength]
   );
 
   useEffect(() => {
@@ -2929,7 +2957,8 @@ function ComboFormModal({
     saving ||
     hasNoModels ||
     hasInvalidWeightedTotal ||
-    hasCostOptimizedWithoutPricing;
+    hasCostOptimizedWithoutPricing ||
+    hasOrchestrationIssue;
   const readinessChecks = [
     {
       id: "name",
@@ -2983,6 +3012,7 @@ function ComboFormModal({
       )
     );
   }
+  if (hasOrchestrationIssue) saveBlockers.push(t("orchestrator.validation"));
   const showInlineReadinessPanel = !isExpertMode || saveBlockers.length > 0;
 
   const fetchModalData = async () => {
@@ -3076,7 +3106,7 @@ function ComboFormModal({
           draft.models.length === 0 &&
           draft.strategy === "priority" &&
           Object.keys(draft.config || {}).length === 0 &&
-          (draft.showAdvanced === false || (isExpertMode && draft.showAdvanced === true)) &&
+          !draft.showAdvanced &&
           draft.nameError.length === 0 &&
           draft.agentSystemMessage.length === 0 &&
           draft.agentToolFilter.length === 0 &&
@@ -3108,7 +3138,7 @@ function ComboFormModal({
     return () => {
       cancelled = true;
     };
-  }, [combo, getEmptyCreateDraftSnapshot, isExpertMode, isOpen, resetFormForCombo]);
+  }, [combo, getEmptyCreateDraftSnapshot, isOpen, resetFormForCombo]);
 
   // Default to the only available provider — self-extinguishing state adjustment
   // during render (react-hooks/set-state-in-effect).
@@ -3477,8 +3507,18 @@ function ComboFormModal({
     { model: "antigravity/gemini-pro-agent", weight: 0 },
   ];
 
+  const selectStrategy = (next: string) => {
+    setStrategy(next);
+    if (activeEndpoint === "chat" && next !== "pipeline" && orchestrationConfig?.enabled) {
+      setConfig((prev) => ({
+        ...prev,
+        agenticOrchestration: disableEditorOrchestration(orchestrationConfig),
+      }));
+    }
+  };
+
   const applyTemplate = (template) => {
-    setStrategy(template.strategy);
+    selectStrategy(template.strategy);
     setConfig((prev) => ({ ...prev, ...template.config }));
     if (!name.trim()) setName(template.suggestedName);
     if (template.id === "free-stack") {
@@ -3500,6 +3540,51 @@ function ComboFormModal({
     },
     [builderProviders, emailsVisible, providerNodes]
   );
+
+  const roleModels =
+    activeEndpoint === "chat" && strategy === "pipeline"
+      ? identifyOrchestrationTargets<ComboStep>(models, orchestrationConfig)
+      : [];
+  const orchestrationTargets = roleModels.map((entry) => {
+    const target = getComboStepTarget(entry) ?? "";
+    const label = formatModelDisplay(entry);
+    if (entry.kind === "combo-ref") {
+      const comboRef = builderOptions.comboRefs.find(({ name }) => name === target);
+      return {
+        id: entry.id,
+        label,
+        target,
+        isModel: false,
+        efforts: comboRef?.supportedThinkingEfforts ?? [],
+        unavailable: Boolean(comboRef?.isOrchestrator) || (hiddenComboRefs !== null && !comboRef),
+      };
+    }
+    const model = parseQualifiedModel(target);
+    const provider = builderProviders.find(({ providerId, prefix, alias }) =>
+      [providerId, prefix, alias].includes(entry.providerId ?? model?.providerId)
+    );
+    const catalogModel = provider?.models.find(({ id }) => id === model?.modelId);
+    return {
+      id: entry.id,
+      label,
+      target,
+      isModel: entry.kind !== "provider-wildcard",
+      efforts: catalogModel?.supportedThinkingEfforts ?? [],
+      unavailable: isStaleComboStep(entry, staleModels) || isHiddenComboStep(entry, hiddenModels),
+    };
+  });
+
+  const setOrchestration = (next: AgenticOrchestrationConfig, saveTargetIds?: boolean) => {
+    if (saveTargetIds) setModels(roleModels);
+    setConfig((current) => ({ ...current, agenticOrchestration: next }));
+  };
+
+  const removeOrchestrationReviewer = () => {
+    if (!orchestrationConfig) return;
+    const next = removeEditorReviewer(orchestrationConfig, models);
+    setModels(next.steps);
+    setOrchestration(next.config);
+  };
 
   const handleMoveUp = (index) => {
     if (index === 0) return;
@@ -3591,6 +3676,7 @@ function ComboFormModal({
       setBuilderError(t("endpointChatTargetRequired"));
       return;
     }
+    if (getOrchestrationPlanIssue(chatDraft)) return;
     if (hasInvalidWeightedRoute(drafts)) {
       setBuilderError(t("endpointWeightedRouteTotalInvalid"));
       return;
@@ -3908,7 +3994,7 @@ function ComboFormModal({
               <RadioGroup
                 aria-labelledby={strategyLabelId}
                 value={strategy}
-                onValueChange={setStrategy}
+                onValueChange={selectStrategy}
                 className="[&>.ci-radio-group__items]:grid-cols-2 [&>.ci-radio-group__items]:gap-1.5 sm:[&>.ci-radio-group__items]:grid-cols-3"
               >
                 {availableStrategyOptions.map((s) => (
@@ -3933,6 +4019,16 @@ function ComboFormModal({
                   </div>
                 ))}
               </RadioGroup>
+              {activeEndpoint === "chat" && strategy === "pipeline" && (
+                <OrchestratorSettings
+                  config={orchestrationConfig}
+                  targets={orchestrationTargets}
+                  hasIssue={hasOrchestrationIssue}
+                  onChange={setOrchestration}
+                  onRemoveReviewer={removeOrchestrationReviewer}
+                  onManageTargets={isExpertMode ? undefined : () => setBuilderStage("steps")}
+                />
+              )}
               {strategy === "jev" && (
                 <div className="mt-2 flex flex-col gap-2">
                   <div className="rounded-md border border-primary/20 bg-primary/5 px-2.5 py-2">
@@ -5278,7 +5374,9 @@ function ComboFormModal({
 
               <Card.Section>
                 <p className="text-xs font-semibold text-text-main">
-                  {getI18nOrFallback(t, "reviewSequence", "Execution sequence")}
+                  {activeEndpoint === "chat" && orchestrationConfig?.enabled
+                    ? t("orchestrator.configuredTargets")
+                    : getI18nOrFallback(t, "reviewSequence", "Execution sequence")}
                 </p>
                 <div className="mt-2 flex flex-col gap-1.5 max-h-[260px] overflow-y-auto">
                   {models.length === 0 ? (
