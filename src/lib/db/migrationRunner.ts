@@ -763,6 +763,14 @@ function isSchemaAlreadyApplied(
         hasColumn(db, "usage_history", "billing_quantity") &&
         hasColumn(db, "usage_history", "billing_unit_price_usd")
       );
+    case "20261130222148":
+      // The call-log column healer may have installed these ahead of the migration ledger.
+      return (
+        migration.name === "call_logs_quota_metadata" &&
+        ["quota_id", "quota_window", "retry_delay_ms", "reset_at"].every((column) =>
+          hasColumn(db, "call_logs", column)
+        )
+      );
     default:
       return false;
   }

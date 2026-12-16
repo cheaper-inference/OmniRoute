@@ -17,7 +17,7 @@ den 403-Zweig, der sie verwendet.
 
 ## Integrierte Schlüsselwörter
 
-Diese 7 Teilzeichenfolgen werden unabhängig von benutzerdefinierten Listen immer berücksichtigt (Groß-/Kleinschreibung wird ignoriert):
+Diese 7 Teilzeichenfolgen gelten immer (ohne Berücksichtigung der Groß-/Kleinschreibung), unabhängig von einer benutzerdefinierten Liste:
 
 ```
 account_deactivated
@@ -29,73 +29,42 @@ this service has been disabled in this account for violation    (Antigravity)
 this service has been disabled in this account                  (Antigravity)
 ```
 
-> Diese Liste wird angepasst, wenn Anbieter den Wortlaut ihrer Sperrmeldungen ändern. Die maßgebliche
-> Fassung ist `ACCOUNT_DEACTIVATED_SIGNALS` in `open-sse/services/accountFallback.ts`;
-> betrachten Sie den obigen Block als Momentaufnahme.
+> Diese Liste wird weiterentwickelt, wenn die Anbieter ihre Verbotsformulierung ändern. Die maßgebliche Kopie ist `ACCOUNT_DEACTIVATED_SIGNALS` in `open-sse/services/accountFallback.ts`; Behandeln Sie den obigen Block als Momentaufnahme.
 
-### Keine Sperre: Verifizierungsaufforderungen, bei denen ein Eingreifen des Betreibers möglich ist
+### Kein Verbot: Vom Bediener umsetzbare Verifizierungsaufforderungen
 
-`verify your account to continue` stand **früher** in der obigen Liste. Diese Formulierung ist kein
-Sperrsignal und befindet sich jetzt in `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, wodurch sie als
-wiederherstellbarer `PROJECT_ROUTE_ERROR` klassifiziert wird, anstatt die Verbindung endgültig zu beenden.
+`verify your account to continue`** Früher war es** in der Liste oben. Es ist kein Verbotssignal und befindet sich jetzt in `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, das als wiederherstellbares `PROJECT_ROUTE_ERROR` klassifiziert wird, anstatt die Verbindung zu beenden.
 
-Google Cloud Code / Antigravity geben dies als `403 VALIDATION_REQUIRED` zurück. Der Fehler ist
-**vorübergehend und tritt bei funktionierenden Konten mit vollständig verfügbarem Kontingent auf** — gemessen in einer aktiven
-Bereitstellung (2026-09-25, `proxy_logs`): Eine Antigravity-Verbindung gab innerhalb von 10 Minuten 33 dieser
-403-Fehler zurück und blieb `active`, während eine parallele Verbindung, deren Kontingent in allen
-17 Zeitfenstern zu 100 % verfügbar war, durch einen **einzigen** solchen Fehler dauerhaft gesperrt wurde. Der einzige
-Unterschied bestand darin, welcher Versuch zufällig verarbeitet wurde.
+Google Cloud Code / Antigravity gibt es als `403 VALIDATION_REQUIRED` zurück. Es ist** vorübergehend und Brände auf gesunden, vollkontingentierten Konten** — hat bei einer Live-Bereitstellung gemessen (25.09.2026, `proxy_logs`): Eine Antigravity -Verbindung gab 33 dieser 403 innerhalb von 10 Minuten zurück und blieb `active`, während eine Geschwisterverbindung, die 100 % ihres Kontingents in allen 17 Fenstern hielt, dauerhaft von a gesperrt wurde** einzel** eins. Der einzige Unterschied bestand darin, welcher Versuch gerade zugestellt wurde.
 
-Diese Unterscheidung ist wichtig, da eine endgültige Übereinstimmung `permanent: true` ergibt (einjährige Abklingzeit,
-keine automatische Wiederherstellung), während der Betreiber eine Verifizierungsaufforderung in einem Browser erledigen kann.
-Wenn die Formulierung in der Sperrliste verbleibt, ist außerdem der wiederherstellbare Cloud-Code-403-Zweig in
-`classifyProviderError` für diesen Wortlaut nicht erreichbar, da `accountDeactivated` zuerst
-ausgewertet wird — sodass die in
-[#868](https://github.com/diegosouzapw/OmniRoute/pull/868) und
-[#6452](https://github.com/diegosouzapw/OmniRoute/pull/6452) hinzugefügte Projektrouten-Wiederherstellung für Gemini Code Assist niemals ausgeführt werden konnte.
+Die Unterscheidung ist wichtig, da eine Endübereinstimmung `permanent: true` ist (1 Jahr Abklingzeit, nie automatische Wiederherstellung), während der Bediener eine Bestätigungsaufforderung in einem Browser löscht. Durch die Beibehaltung des Satzes in der Verbotsliste war auch der wiederherstellbare Cloud-Code-403-Zweig in `classifyProviderError` für diesen Wortlaut nicht erreichbar, da `accountDeactivated` zuerst — ausgewertet wird, sodass die für Gemini Code Assist in [#868](https://github.com/cheaper-inference/OmniRoute/pull/868) und [#6452](https://github.com/cheaper-inference/OmniRoute/pull/6452) hinzugefügte Projektroutenwiederherstellung nie ausgeführt werden konnte.
 
-Drei angrenzende, **separate** Signaltabellen sind _nicht_ Teil der Erkennung gesperrter Schlüsselwörter:
+Drei benachbarte,** separate** Signaltabellen sind _nicht_ Teil der Erkennung gesperrter Schlüsselwörter:
 
-- `CREDITS_EXHAUSTED_SIGNALS` — Guthaben/Kontingent aufgebraucht (`insufficient_quota`,
-  `credit_balance_too_low`, `payment required`, …) → endgültig `credits_exhausted`.
-- `OAUTH_INVALID_TOKEN_SIGNALS` — **nicht endgültig**; eine Token-Aktualisierung kann den Zustand beheben.
-- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` — **nicht endgültig**; der Betreiber muss
-  das Konto beim vorgelagerten Anbieter erneut verifizieren. Befindet sich in `open-sse/services/errorClassifier.ts`
-  (die anderen beiden befinden sich in `accountFallback.ts`). Siehe den obigen Abschnitt.
+- `CREDITS_EXHAUSTED_SIGNALS` — billing/quota erschöpft (`insufficient_quota`, `credit_balance_too_low`, `payment required`, …) → Terminal `credits_exhausted`.
+- `OAUTH_INVALID_TOKEN_SIGNALS` —** nicht terminal** ; Eine Token-Aktualisierung kann wiederhergestellt werden.
+- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` —** nicht terminal** ; Der Betreiber muss das Konto vorab erneut verifizieren. Lebt in `open-sse/services/errorClassifier.ts` (die anderen beiden leben in `accountFallback.ts`). Siehe Abschnitt oben.
 
-Hinweis: Häufige vorübergehende Formulierungen wie **`rate limit`** / `429` werden über den
-Ratenbegrenzungs-/Verbindungsabklingzeit-Pfad verarbeitet und sind **keine** Sperrsignale.
+Hinweis: gängige vorübergehende Ausdrücke wie**`rate limit`** / `429` werden vom Rate-Limit-/Connection-Cooldown-Pfad behandelt und sind** nicht** Verbotssignale.
 
-## Erkennungsablauf
+## Erkennungsfluss
 
 ```
-Upstream-Fehlerantwort
-  → Body in Zeichenfolge umgewandelt + in Kleinschreibung konvertiert
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [Teilzeichenfolgenabgleich]
-  → Treffer?
-      → testStatus der Verbindung = "banned"      (dauerhaft — 1 Jahr Cooldown, keine automatische Wiederherstellung)
-      → wenn die Einstellung `autoDisableBannedAccounts` aktiviert ist und `autoDisableBannedScope`
-        diese Verbindung einschließt (`all` oder `subscription` für OAuth/Cookie/Sitzung)
-        → zusätzlich isActive = false. Prepaid-API-Schlüssel bleiben aktiv, wenn der Geltungsbereich
-        `subscription` ist.
-      → Verbindung wird bei der Kontoauswahl übersprungen (kombinierte QUOTA_BLOCKING-Status)
+upstream error response
+  → body stringified + lowercased
+  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → match?
+      → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
+      → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
+        includes this connection (`all`, or `subscription` for OAuth/cookie/session)
+        → also isActive = false. Prepaid API keys stay active when scope is
+        `subscription`.
+      → connection is skipped during account selection (combo QUOTA_BLOCKING statuses)
 ```
 
-- Der Abgleich ist eine Suche nach **Teilzeichenfolgen ohne Beachtung der Groß-/Kleinschreibung** im **Body** der Antwort
-  (`isAccountDeactivated`, `accountFallback.ts`).
-- Die dauerhafte Terminalisierung als `banned` wird bei einem Body mit Sperrsignal bei **jedem
-  HTTP-Status** ausgelöst (über `markAccountUnavailable` → `checkFallbackError`). Die
-  engere Kennzeichnung **`deactivated`** (`isActive=false`, wenn die Verbindung keine
-  zusätzlichen API-Schlüssel hat) wird vom Inline-Pfad `chatCore.ts` bei **HTTP 401 / 403**
-  geschrieben (klassifiziert über `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Beachten Sie,
-  dass der Pfad `markAccountUnavailable()` für dasselbe `ACCOUNT_DEACTIVATED`-Signal einen
-  _anderen_ terminalen Status — **`expired`** — schreibt (über
-  `resolveTerminalConnectionStatus`), sodass dieselbe Sperre entweder als
-  `deactivated` oder `expired` erscheinen kann, je nachdem, welcher Pfad die Antwort verarbeitet hat. (Der
-  ältere Codekommentar lautet „wenn ein 401-Body diese Zeichenfolgen enthält“ — das
-  beschreibt das aktuelle Verhalten nur unzureichend.)
-- Eine Verbindung mit dem Status `banned` wird überall dort von der Auswahl ausgeschlossen, wo terminale Status
-  herausgefiltert werden (`isTerminalConnectionStatus`, kombinierte `QUOTA_BLOCKING_CONNECTION_STATUSES`).
+- Das Spiel ist ein** Teilzeichenfolge ohne Berücksichtigung der Groß- und Kleinschreibung** Suchen Sie nach der Antwort** Körper** (`isAccountDeactivated`, `accountFallback.ts`).
+- Die permanente `banned` -Terminalisierung feuert bei jedem HTTP -Status auf einen verbotenen Signalkörper** außer 408, 429 und 5xx** (Ein vorübergehender Status, der nur eine Verbotsphrase zitiert, ist kein Verbot), über `markAccountUnavailable` → `checkFallbackError`. Je schmaler**`deactivated`** Die Bezeichnung (`isActive=false` wenn die Verbindung keine freien API -Schlüssel hat) wird vom Inline- `chatCore.ts` Pfad geschrieben**HTTP 401 / 403** (klassifiziert über `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Beachten Sie, dass der `markAccountUnavailable()` Pfad einen _anderen_ Terminalstatus — schreibt**`expired`** — für dasselbe `ACCOUNT_DEACTIVATED` Signal (über `resolveTerminalConnectionStatus`), sodass derselbe Ban entweder als `deactivated` oder `expired` angezeigt werden kann, je nachdem, welcher Pfad die Antwort verarbeitet hat. (Der ältere Codekommentar lautet „Wenn ein 401-Körper diese Zeichenfolgen enthält“, — was das aktuelle Verhalten unterschätzt.)
+- Eine `banned` -Verbindung wird überall dort von der Auswahl ausgeschlossen, wo Terminalstatus gefiltert werden (`isTerminalConnectionStatus`, Combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
 ## Geltungsbereich — welche Anbieter geprüft werden
 

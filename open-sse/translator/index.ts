@@ -756,12 +756,14 @@ export function translateRequest(
       preserveReasoningContent: isReasoner,
       // Per-provider/model preserveVideoUrl flag from compat overrides.
       // Falls back to true for moonshot/kimi when unset (legacy behavior).
+      // gemini-web uploads video parts itself (open-sse/executors/gemini-web/attachments.ts).
       preserveVideoUrl:
         getModelPreserveVideoUrl(normalizedProvider, normalizedModel) ??
         (normalizedProvider === "moonshot" ||
           normalizedProvider === "kimi" ||
           normalizedProvider === "cheaperinference" ||
-          normalizedProvider === "cinf"),
+          normalizedProvider === "cinf" ||
+          normalizedProvider === "gemini-web"),
       // Same decision normalizeRoles made above — never undo it here.
       preserveDeveloperRole: resolvePreserveDeveloperRole(preserveDeveloperRole, provider),
     });
@@ -1058,13 +1060,13 @@ function mergeResponsesWebSearchCall(evidence, call) {
 // merges instead of duplicating the call.
 function accumulateResponsesWebSearchEvidence(state, chunk) {
   if (!state || typeof state !== "object") return;
-  const { call, citations, revokeCallId } = extractResponsesWebSearchEvidence(chunk);
-  if (!call && citations.length === 0 && !revokeCallId) return;
+  const { call, citations, revokeCallId, revokeCallIds } = extractResponsesWebSearchEvidence(chunk);
+  const revokedCallIds = revokeCallIds ?? (revokeCallId ? [revokeCallId] : []);
+  if (!call && citations.length === 0 && revokedCallIds.length === 0) return;
   const evidence = getResponsesWebSearchEvidence(state);
-  // A call whose `done` reported a non-completed status never ran: drop the entry
-  // the `added` event recorded, so no (empty) search pair is emitted for it.
-  if (revokeCallId) {
-    evidence.calls = evidence.calls.filter((entry) => entry.id !== revokeCallId);
+  // Drop placeholders resolved as unfinished calls or non-search actions before emitting.
+  if (revokedCallIds.length > 0) {
+    evidence.calls = evidence.calls.filter((entry) => !revokedCallIds.includes(entry.id));
   }
   if (call) mergeResponsesWebSearchCall(evidence, call);
   for (const citation of citations) evidence.citations.push(citation);

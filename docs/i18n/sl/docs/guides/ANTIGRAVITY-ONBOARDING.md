@@ -47,53 +47,63 @@ Oba ponudnika uporabljata **isto Googlovo zaledje** — enakega odjemalca OAuth,
 
 ---
 
-## 2. Google One AI Pro: Sistem kvot
+## 2. Google One AI Pro: sistem kvot
 
-> Za uradne podrobnosti o kvotah glejte [Dokumentacija Antigravity: Paketi](https://antigravity.google/docs/plans), za najnovejše posodobitve cen pa [Spremembe paketov Antigravity](https://antigravity.google/blog/changes-to-antigravity-plans).
+> Oglejte si [dokumente Antigravity : Načrti](https://antigravity.google/docs/plans) za uradne podrobnosti o kvotah in [Spremembe načrtov Antigravity](https://antigravity.google/blog/changes-to-antigravity-plans) za najnovejše posodobitve cen.
 
-Google Antigravity uporablja **dvostopenjsko kvoto**, ki temelji na »opravljenem delu« (računski zahtevnosti), ne na številu sporočil.
+Google Antigravity uporablja a** dvoslojna kvota** temelji na "opravljenem delu" (računska teža), ne na številu sporočil.
 
-### Dve stopnji
+### Google One AI krediti
 
-| Stopnja             | Kaj predstavlja                     | Cikel osveževanja                                                                                   |
-| ------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------- |
-| **5-urni interval** | Trenutna zaloga »opravljenega dela« | Ponastavi se 5 ur po prvi zahtevi v seji                                                            |
-| **7-dnevna osnova** | Tedenska stroga omejitev            | Če je dosežena, preglasi 5-urno osveževanje; dostop je onemogočen do naslednjega 7-dnevnega obdobja |
+notri** Nadzorna plošča → Nastavitve → Usmerjanje → Antigravity Google One AI Krediti** , izberite, kdaj OmniRoute uporablja kredite za Antigravity in Antigravity CLI:
 
-**Kako se izračuna »opravljeno delo«**: Opravila, ki intenzivno uporabljajo agente (npr. »Preoblikuj celotno skladišče«), porabijo kvoto veliko hitreje kot preprosta opravila (npr. »Popravi to funkcijo«). Nadzorna plošča, ki bi prikazovala porabo v realnem času, ne obstaja.
+- **Onemogočeno (privzeto)** (`off`): ne uporabljajte kreditov Google One AI.
+- **Poizkusi znova ob izčrpanju kvote** (`retry`): najprej poskusite z običajno kvoto, nato poskusite znova s krediti šele, ko je HTTP 429 izčrpana primerna kvota.
+- **Vedno (najprej krediti)** (`always`): zahtevajte kredite ob prvi zahtevi. To lahko takoj porabi plačane kredite, tudi med preverjanjem kreditnega stanja. Preglejte pogoje za Google in tveganje izvršbe na računu, preden omogočite uporabo kredita.
 
-### Ravni paketov
+Shranjena izbira, vključno z** Onemogočen** , velja brez ponovnega zagona in preglasi `ANTIGRAVITY_CREDITS`. Preden shranite izbiro, nadzorna plošča prikaže efektivno vrednost, podedovano iz te spremenljivke okolja, oz** Onemogočen** če spremenljivka manjka ali je neveljavna.
 
-| Paket        | Cena          | Kvota                                   | Tedenska omejitev                             |
-| ------------ | ------------- | --------------------------------------- | --------------------------------------------- |
-| Brezplačni   | $0            | Znatna kvota, osvežena tedensko         | Da                                            |
-| AI Pro       | $19.99/mesec  | Visoka kvota, tekoče 5-urno osveževanje | Da (če je dosežena, preglasi 5-urno omejitev) |
-| AI Ultra 5x  | $99.99/mesec  | 5-kratna kvota paketa Pro               | Brez tedenske omejitve                        |
-| AI Ultra 20x | $199.99/mesec | 20-kratna kvota paketa Pro              | Brez tedenske omejitve                        |
+### Dve plasti
 
-### Modeli Gemini in drugi modeli
+| Plast                  | kaj je                               | Cikel osveževanja                                                       |
+| ---------------------- | ------------------------------------ | ----------------------------------------------------------------------- |
+| **5-urni sprint**      | Takojšnja zbirka "opravljenega dela" | Ponastavi se 5 ur po prvi zahtevi v seji                                |
+| **7-dnevno izhodišče** | Tedenska trda kapa                   | Preglasi 5-urno osvežitev, če je zadeta; se zaklene do naslednjih 7 dni |
 
-- **Modeli Gemini** (Flash + Pro): Souporabljajo eno omejitev hitrosti, ki se zmanjšuje glede na cene API-ja. Če je Flash 8-krat cenejši od Pro, dobite 8-krat več žetonov Flash.
-- **Modeli, ki niso Gemini** (Claude, GPT-OSS): Imajo **ločene** omejitve hitrosti. Morda ostanejo na voljo tudi, ko je dostop do Gemini onemogočen.
+**Kako se izračuna »Opravljeno delo«.** : Agentsko težka opravila (npr. »Refaktoriraj to celotno skladišče«) porabijo kvoto veliko hitreje kot preprosta opravila (npr. »Popravi to funkcijo«). Ni nadzorne plošče v realnem času, ki bi prikazovala porabo.
 
-### Dobroimetje AI (prekoračitev)
+### Stopnje načrtovanja
 
-> Za informacije o delovanju dobroimetja glejte [Dobroimetje Google One AI](https://support.google.com/googleone/answer/14534406).
+| Načrtujte    | Cena       | Kvota                                   | Tedenska omejitev              |
+| ------------ | ---------- | --------------------------------------- | ------------------------------ |
+| Brezplačno   | $0         | Pomembna kvota, osvežena tedensko       | ja                             |
+| AI Pro       | $19.99/mo  | Visoka kvota, 5-urno tekoče osveževanje | Da (če zadene preglasi 5-urno) |
+| AI Ultra 5x  | $99.99/mo  | 5x Pro kvota                            | Brez tedenske omejitve         |
+| AI Ultra 20x | $199.99/mo | 20x Pro kvota                           | Brez tedenske omejitve         |
+
+### Gemini v primerjavi z modeli ne-Dvojčkov
+
+- **modeli Gemini** (Flash + Pro): Delite eno omejitev stopnje, znižano s cenami API. Če je Flash 8-krat cenejši od Pro-ja, dobite 8-krat več žetonov Flash.
+- **Modeli, ki niso dvojčki** (Claude, GPT-OSS): Imeti** ločiti** meje stopnje. Lahko ostane na voljo tudi, ko je Gemini zaklenjen.
+
+### krediti AI (presežek)
+
+> Oglejte si [kredite Google One AI](https://support.google.com/googleone/answer/14534406), kako delujejo krediti.
 
 Ko je osnovna kvota izčrpana:
 
-- **Nikoli**: Počakajte, da se kvota osveži; prikazano je »Dosežena je osnovna kvota modela«
-- **Vedno**: Samodejno uporabi dobroimetje AI; ob osvežitvi znova preklopi na osnovno kvoto
+- **Nikoli** : počakajte, da se kvota osveži; prikazuje "dosežena kvota osnovnega modela"
+- **Vedno** : Samodejna uporaba kreditov AI ; preklopi nazaj na osnovno linijo, ko se osveži
 
-Dobroimetje se kupi ločeno in se odšteva po standardnih cenah API-ja.
+Krediti se kupijo ločeno in se odštejejo po standardni ceni API.
 
 ### Ključne podrobnosti
 
-- Kvota je **skupna na ravni računa** — isti Google račun v okolju Antigravity IDE, CLI in OmniRoute uporablja skupno zalogo kvote
-- Vsak Google račun ima svojo neodvisno kvoto — več računov pomeni več zalog kvote
-- Uporabniki paketa AI Pro so poročali o **7-dnevnih onemogočenjih dostopa** namesto 5-urnih ponastavitev, ko je dosežena tedenska osnovna omejitev (Google je potrdil, da je to zaradi velikega povpraševanja predvideno delovanje)
+- Kvota je** v skupni rabi na ravni računa** — isti račun Google v Antigravity IDE, CLI in OmniRoute delijo eno skupino kvot
+- Vsak račun Google ima svojo neodvisno kvoto — več računov = več skupin kvot
+- Uporabniki AI Pro so poročali** 7-dnevne blokade** namesto 5-urnih ponastavitev, ko je dosežena tedenska osnovna vrednost (Google je potrdil, da je to zasnovano za veliko povpraševanje)
 
-**Ko je kvota vašega računa izčrpana**: OmniRoute samodejno znova poskusi z naslednjim razpoložljivim računom v kombinirani poti. Ročno posredovanje ni potrebno.
+**Ko je vaš račun izčrpan** : OmniRoute samodejno znova poskusi z naslednjim razpoložljivim računom v kombinirani poti. Ročno posredovanje ni potrebno.
 
 ---
 
@@ -261,16 +271,12 @@ Račun ne deluje?
 
 ---
 
-## Kratek pregled
+## Hitra referenca
 
-| Opravilo                   | Ukaz / URL                                                                                      |
-| -------------------------- | ----------------------------------------------------------------------------------------------- |
-| Sprememba regije računa    | [Obrazec Google Country Association Form](https://policies.google.com/country-association-form) |
-| Prijava v agy CLI          | `agy login`                                                                                     |
-| Preverjanje projectId v DB | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                        |
-| Preverjanje dnevnikov      | `podman logs omniroute 2>&1 \| grep projectId`                                                  |
-| Osvežitev žetona           | Nadzorna plošča → Ponudniki → agy → Kliknite ikono za osvežitev                                 |
-
----
-
-_Zadnja posodobitev: 2026-07-31. Temelji na OmniRoute v3.8.50._
+| Naloga                   | Ukaz / URL                                                                       |
+| ------------------------ | -------------------------------------------------------------------------------- |
+| Spremenite regijo računa | [Google Obrazec za državo](https://policies.google.com/country-association-form) |
+| agy CLI prijava          | `agy login`                                                                      |
+| Preverite projectId v DB | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`         |
+| Preverite dnevnike       | `podman logs omniroute 2>&1 \| grep projectId`                                   |
+| Osveži žeton             | Nadzorna plošča Ponudniki → → agy → Kliknite ikono za osvežitev                  |

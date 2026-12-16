@@ -1,1 +1,0 @@
-- Preserve the head of queued nightly derived refresh PRs for up to 72 hours so nightly runs keep their queue approval.
