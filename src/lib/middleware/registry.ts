@@ -52,13 +52,44 @@ function getRegistryState() {
 }
 
 /**
- * A hook that throws or times out this many times in a row is switched off (in memory) with a
- * named `lastError`, so one broken hook stops costing every request up to
- * HOOK_EXECUTION_TIMEOUT_MS of blocked event loop. Keyed by the config object: saving the
- * hook again (updateHook) makes a new object and so resets the count.
+ * A hook that times out this many times in a row is paused for HOOK_COOLDOWN_MS, so one slow hook
+ * stops costing every request up to HOOK_EXECUTION_TIMEOUT_MS of blocked event loop. Only
+ * timeouts count: a hook that throws is skipped for that one request, so request input cannot
+ * switch an operator's hook off for everyone. The pause shows as `disabledUntil` on the hook
+ * (the operator's `enabled` switch is not touched) and ends by itself. Keyed by the config
+ * object: saving the hook again (updateHook) makes a new object and so lifts the pause.
  */
-const MAX_CONSECUTIVE_HOOK_FAILURES = 5;
-const consecutiveHookFailures = new WeakMap<HookConfig, number>();
+const MAX_CONSECUTIVE_HOOK_TIMEOUTS = 5;
+const HOOK_COOLDOWN_MS = 5 * 60 * 1000;
+const VM_TIMEOUT_CODE = "ERR_SCRIPT_EXECUTION_TIMEOUT";
+const consecutiveHookTimeouts = new WeakMap<HookConfig, number>();
+
+/** True while the hook sits out its cool-down; an ended cool-down is cleared. */
+function isPaused(hook: HookConfig): boolean {
+  if (!hook.disabledUntil) return false;
+  if (Date.parse(hook.disabledUntil) > Date.now()) return true;
+  delete hook.disabledUntil;
+  return false;
+}
+
+/** An error raised by the vm execution limit (an own `code`, so it also works across realms). */
+function isTimeoutError(err: unknown): boolean {
+  if (typeof err !== "object" || err === null) return false;
+  return Object.getOwnPropertyDescriptor(err, "code")?.value === VM_TIMEOUT_CODE;
+}
+
+/** Count consecutive timeouts of a hook (any other failure resets the count) and pause it at the limit. */
+function noteHookFailure(hook: HookConfig, err: unknown, message: string): void {
+  if (!isTimeoutError(err)) {
+    consecutiveHookTimeouts.delete(hook);
+    return;
+  }
+  const timeouts = (consecutiveHookTimeouts.get(hook) ?? 0) + 1;
+  consecutiveHookTimeouts.set(hook, timeouts);
+  if (timeouts < MAX_CONSECUTIVE_HOOK_TIMEOUTS) return;
+  hook.disabledUntil = new Date(Date.now() + HOOK_COOLDOWN_MS).toISOString();
+  hook.lastError = `Hook paused until ${hook.disabledUntil} after ${timeouts} consecutive timeouts: ${message}`;
+}
 
 // ── Compile hook code into middleware function ────────────────────────────
 
@@ -240,8 +271,10 @@ function compileHookCode(code: string, hookName: string): HookMiddleware {
       script.runInContext(vmContext, { timeout: HOOK_EXECUTION_TIMEOUT_MS });
     } catch (err: unknown) {
       // A vm timeout / realm error: its constructor is not the host Error. Normalize
-      // to a readable host Error without calling into the realm.
-      throw new Error(ownStringMessage(err) ?? `Hook "${hookName}" failed`);
+      // to a readable host Error without calling into the realm; keep the timeout code.
+      const failure = new Error(ownStringMessage(err) ?? `Hook "${hookName}" failed`);
+      if (isTimeoutError(err)) Object.assign(failure, { code: VM_TIMEOUT_CODE });
+      throw failure;
     }
 
     const raw = readHookOutput(sandbox);
@@ -327,7 +360,12 @@ export function updateHook(name: string, updates: Partial<HookConfig>): boolean 
   const existing = state.hooks.get(name);
   if (!existing) return false;
 
-  const updated = { ...existing, ...updates, updatedAt: new Date().toISOString() };
+  const updated = {
+    ...existing,
+    ...updates,
+    disabledUntil: undefined,
+    updatedAt: new Date().toISOString(),
+  };
   state.hooks.set(name, updated);
 
   // Recompile if code changed
@@ -349,6 +387,16 @@ export function updateHook(name: string, updates: Partial<HookConfig>): boolean 
  */
 export function getHook(name: string): HookConfig | undefined {
   return getRegistryState().hooks.get(name);
+}
+
+/**
+ * A saved hook row with the live pause state of the registry (the registry holds it; the saved
+ * rows do not). The hooks API returns this so a dashboard can show a paused hook.
+ */
+export function withPauseState(hook: HookConfig): HookConfig {
+  const live = getRegistryState().hooks.get(hook.name);
+  if (!live || !isPaused(live)) return hook;
+  return { ...hook, disabledUntil: live.disabledUntil, lastError: live.lastError };
 }
 
 /**
@@ -396,6 +444,7 @@ export async function runHooks(
     .filter(
       (h) =>
         h.enabled &&
+        !isPaused(h) &&
         (h.scope.type === "global" ||
           (h.scope.type === "combo" && comboId && h.scope.comboId === comboId))
     )
@@ -425,7 +474,7 @@ export async function runHooks(
 
       // Update run count
       hook.runCount = (hook.runCount || 0) + 1;
-      consecutiveHookFailures.delete(hook);
+      consecutiveHookTimeouts.delete(hook);
 
       // Record execution log
       const logEntry: HookLogEntry = {
@@ -456,12 +505,7 @@ export async function runHooks(
       const message = err instanceof Error ? err.message : "Unknown error";
       hook.lastError = message;
       hook.runCount = (hook.runCount || 0) + 1;
-      const failures = (consecutiveHookFailures.get(hook) ?? 0) + 1;
-      consecutiveHookFailures.set(hook, failures);
-      if (failures >= MAX_CONSECUTIVE_HOOK_FAILURES) {
-        hook.enabled = false;
-        hook.lastError = `Hook disabled after ${failures} consecutive failures: ${message}`;
-      }
+      noteHookFailure(hook, err, message);
 
       state.logs.push({
         id: `${hook.name}-err-${Date.now()}`,
