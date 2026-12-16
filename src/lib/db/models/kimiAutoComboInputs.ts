@@ -194,7 +194,7 @@ export async function getNativeAutoComboCandidates(
   providerId: string,
   connections: readonly NativeConnection[],
   registryModels: readonly { id: string }[],
-  yieldIfDue: (() => Promise<void>) | null = null
+  yieldIfDue: (() => Promise<void> | null) | null = null
 ): Promise<Array<{ modelId: string; allowedConnectionIds: string[] }>> {
   if (!hasNativeAutoComboInventory(providerId)) return [];
   const inputs = await getKimiAutoComboInputs(new Set(connections.map(({ id }) => id)));
@@ -216,7 +216,7 @@ export async function getKimiAutoComboCandidates(
   inputs: KimiInputs,
   connections: readonly NativeConnection[],
   registryModels: readonly { id: string }[],
-  yieldIfDue: (() => Promise<void>) | null = null
+  yieldIfDue: (() => Promise<void> | null) | null = null
 ): Promise<Array<{ modelId: string; allowedConnectionIds: string[] }>> {
   const custom = modelRows(inputs.customModels);
   const registry = new Map(registryModels.map((row) => [row.id, row]));
