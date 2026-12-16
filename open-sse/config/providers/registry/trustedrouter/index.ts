@@ -6,7 +6,7 @@ import { buildOpenAiCompatibleRegistryEntry } from "../../shared.ts";
  * gateway running inside hardware-attested Confidential Space TEEs with Bearer
  * API keys from https://trustedrouter.com/console/api-keys.
  *
- * Serves `/v1/chat/completions`, `/v1/responses`, `/v1/embeddings`, and a public
+ * OmniRoute uses its `/v1/chat/completions` and `/v1/embeddings` endpoints and a public
  * `GET /v1/models` catalog (~600+ rows across chat, responses, embeddings, rerank,
  * video, and decision models). Because `GET /v1/models` is public (200 with any or
  * no key), key validation uses the authenticated `GET /v1/key` endpoint instead
@@ -23,7 +23,6 @@ export const trustedrouterProvider: RegistryEntry = buildOpenAiCompatibleRegistr
   id: "trustedrouter",
   alias: "trustedrouter",
   baseUrl: "https://api.trustedrouter.com/v1/chat/completions",
-  responsesBaseUrl: "https://api.trustedrouter.com/v1/responses",
   testKeyModelsUrl: "https://api.trustedrouter.com/v1/key",
   defaultContextLength: 128000,
   passthroughModels: true,

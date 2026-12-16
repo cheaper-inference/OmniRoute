@@ -1,9 +1,21 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import dns from "node:dns";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
 import { trustedrouterProvider } from "../../open-sse/config/providers/registry/trustedrouter/index.ts";
+
+// The validation path opens the SQLite store: keep it in a throwaway DATA_DIR.
+const TEST_DATA_DIR = mkdtempSync(join(tmpdir(), "omniroute-trustedrouter-"));
+process.env.DATA_DIR = TEST_DATA_DIR;
+const core = await import("../../src/lib/db/core.ts");
+
+test.after(() => {
+  core.resetDbInstance();
+  rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+});
 
 const { REGISTRY } = await import("../../open-sse/config/providerRegistry.ts");
 const { DefaultExecutor, getExecutor } = await import("../../open-sse/executors/index.ts");
@@ -22,12 +34,24 @@ const { NAMED_OPENAI_STYLE_PROVIDERS } =
 const { validateProviderApiKey } = await import("../../src/lib/providers/validation.ts");
 
 const CHAT_URL = "https://api.trustedrouter.com/v1/chat/completions";
-const RESPONSES_URL = "https://api.trustedrouter.com/v1/responses";
 const EMBEDDINGS_URL = "https://api.trustedrouter.com/v1/embeddings";
 const MODELS_URL = "https://api.trustedrouter.com/v1/models";
 const KEY_CHECK_URL = "https://api.trustedrouter.com/v1/key";
 const GOOD_KEY = "tr-valid-test-key";
 const BAD_KEY = "tr-invalid-test-key";
+
+/**
+ * Answer the outbound guard's DNS check with a public address, so key validation never
+ * queries real DNS. t.mock restores the resolver when the test ends.
+ */
+function mockPublicDns(t: { mock: { method: typeof test.mock.method } }) {
+  const lookups: string[] = [];
+  t.mock.method(dns.promises, "lookup", async (hostname: string) => {
+    lookups.push(hostname);
+    return [{ address: "93.184.216.34", family: 4 }];
+  });
+  return lookups;
+}
 
 /**
  * Stub fetch with live TrustedRouter API behavior: /v1/models is public (200 for
@@ -68,7 +92,7 @@ function stubTrustedRouterApi() {
   };
 }
 
-test("trustedrouter is an OpenAI-compatible Bearer registry entry with Responses and key validation", () => {
+test("trustedrouter is an OpenAI-compatible Bearer registry entry with key validation", () => {
   assert.equal(trustedrouterProvider.id, "trustedrouter");
   assert.equal(trustedrouterProvider.alias, "trustedrouter");
   assert.equal(trustedrouterProvider.format, "openai");
@@ -76,7 +100,8 @@ test("trustedrouter is an OpenAI-compatible Bearer registry entry with Responses
   assert.equal(trustedrouterProvider.authType, "apikey");
   assert.equal(trustedrouterProvider.authHeader, "bearer");
   assert.equal(trustedrouterProvider.baseUrl, CHAT_URL);
-  assert.equal(trustedrouterProvider.responsesBaseUrl, RESPONSES_URL);
+  // OmniRoute routes TrustedRouter through /chat/completions only: no native /responses route.
+  assert.equal(trustedrouterProvider.responsesBaseUrl, undefined);
   assert.equal(trustedrouterProvider.testKeyModelsUrl, KEY_CHECK_URL);
   assert.equal(trustedrouterProvider.passthroughModels, true);
   assert.equal(trustedrouterProvider.defaultContextLength, 128000);
@@ -241,25 +266,29 @@ test("trustedrouter discovery returns empty array for malformed payloads", () =>
   );
 });
 
-test("trustedrouter marks a bad key invalid via /v1/key even though /v1/models is public", async () => {
+test("trustedrouter marks a bad key invalid via /v1/key even though /v1/models is public", async (t) => {
+  const lookups = mockPublicDns(t);
   const stub = stubTrustedRouterApi();
   try {
     const result = await validateProviderApiKey({ provider: "trustedrouter", apiKey: BAD_KEY });
     assert.equal(result.valid, false);
     assert.equal(result.error, "Invalid API key");
     assert.deepEqual(stub.calls, [KEY_CHECK_URL]);
+    assert.ok(lookups.includes("api.trustedrouter.com"), "the DNS check must hit the mock");
   } finally {
     stub.restore();
   }
 });
 
-test("trustedrouter marks a good key valid via /v1/key", async () => {
+test("trustedrouter marks a good key valid via /v1/key", async (t) => {
+  const lookups = mockPublicDns(t);
   const stub = stubTrustedRouterApi();
   try {
     const result = await validateProviderApiKey({ provider: "trustedrouter", apiKey: GOOD_KEY });
     assert.equal(result.valid, true);
     assert.equal(result.error, null);
     assert.deepEqual(stub.calls, [KEY_CHECK_URL]);
+    assert.ok(lookups.includes("api.trustedrouter.com"), "the DNS check must hit the mock");
   } finally {
     stub.restore();
   }
