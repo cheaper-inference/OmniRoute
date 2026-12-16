@@ -37,17 +37,20 @@ test("composite restores node_modules via actions/cache with an exact, fully-qua
     "steps.node.outputs.version",
     "package-lock.json",
     ".npmrc",
+    "ignore-scripts-v1",
+    "inputs.install-scripts-profile",
   ]) {
     assert.ok(w.key.includes(input), `cache key must include ${input}`);
   }
-  // Every postinstall script that mutates node_modules must be part of the key.
+  // Include the policy and code that prepare and verify the dependency tree.
   for (const script of [
-    "scripts/build/postinstall.mjs",
-    "scripts/build/postinstallSupport.mjs",
-    "scripts/build/colocateOptionals.mjs",
-    "scripts/build/wreqJsNative.mjs",
-    "scripts/build/fixPlaywrightAndroid.mjs",
-    "scripts/build/native-binary-compat.mjs",
+    "config/quality/npm-install-scripts.json",
+    "scripts/ci/prepare-install-scripts.mjs",
+    "scripts/check/check-install-scripts.mjs",
+    "scripts/lib/is-main-module.mjs",
+    "scripts/build/buildToolRunner.mjs",
+    "scripts/ci/npm-cli-entry.mjs",
+    "scripts/ci/verify-ci-install.mjs",
   ]) {
     assert.ok(w.key.includes(script), `cache key must include ${script}`);
     assert.ok(
@@ -67,7 +70,7 @@ test("npm ci is the cache-miss path and still retries", () => {
   assert.ok(install);
   assert.equal(install!.if, "steps.node-modules.outputs.cache-hit != 'true'");
   assert.match(String(install!.run), /max_attempts=3/);
-  assert.match(String(install!.run), /npm ci --no-audit --no-fund/);
+  assert.match(String(install!.run), /npm ci --ignore-scripts --no-audit --no-fund/);
 });
 
 test("cache can be disabled per caller and defaults on", () => {
@@ -75,16 +78,20 @@ test("cache can be disabled per caller and defaults on", () => {
   assert.equal(step("node-modules")!.if, "inputs.cache == 'true'");
 });
 
-test("every postinstall helper imported by postinstall.mjs is in the cache key", () => {
-  const post = fs.readFileSync(
-    path.resolve(import.meta.dirname, "../../../scripts/build/postinstall.mjs"),
-    "utf8"
-  );
-  const imports = [...post.matchAll(/from "\.\/([a-zA-Z-]+\.mjs)"/g)].map(
-    (m) => `scripts/build/${m[1]}`
-  );
-  assert.ok(imports.length >= 4, "expected postinstall.mjs to import its helpers");
-  const key = (step("node-modules")!.with as Record<string, string>).key;
-  for (const imp of imports)
-    assert.ok(key.includes(imp), `postinstall imports ${imp} but the cache key omits it`);
+test("the profile is prepared on a miss and verified on a restored tree", () => {
+  const steps = action.runs.steps;
+  const install = steps.findIndex((s) => String(s.name).startsWith("npm ci"));
+  const prepare = steps.findIndex((s) => s.name === "Prepare approved install scripts");
+  const cached = steps.findIndex((s) => s.name === "Verify restored profile binaries");
+  const verify = steps.findIndex((s) => s.id === "verify-install");
+  assert.ok(install >= 0 && install < prepare && prepare < cached && cached < verify);
+  assert.match(String(steps[prepare].if), /cache-hit != 'true'/);
+  assert.match(String(steps[cached].if), /cache-hit == 'true'/);
+  for (const index of [prepare, cached]) {
+    assert.match(String(steps[index].if), /inputs\.install-scripts-profile != ''/);
+    assert.match(String(steps[index].run), /--profile "\$PROFILE"/);
+    assert.deepEqual(steps[index].env, { PROFILE: "${{ inputs.install-scripts-profile }}" });
+  }
+  assert.match(String(steps[cached].run), /--verify/);
+  assert.equal(steps[verify].if, undefined);
 });

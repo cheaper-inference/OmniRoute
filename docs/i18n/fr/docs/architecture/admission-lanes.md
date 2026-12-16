@@ -91,22 +91,10 @@ les voies adaptatives limitent le coût de répartition par locataire. Le critè
 (« la rafale d’une session ne provoque pas d’erreur 503 pour une autre ») est appliqué
 systématiquement par le système 1, et par le système 2 une fois celui-ci activé explicitement.
 
-## 4. `/v1/responses` long dans un seul processus (marge de capacité saine)
+## 4. `/v1/responses` long en un seul processus (marge saine)
 
-[#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) a ajouté
-`tryAcquireHealthyHeadroom` afin qu’une deuxième requête structurellement lourde soit admise
-lorsque le tas se situe sous `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. Le chemin BYTE
-utilisé par `admitChatRequest` (corps ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`,
-256 Kio par défaut, y compris `POST /v1/responses`) utilise le **même** mécanisme de dérogation.
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) a ajouté `tryAcquireHealthyHeadroom` afin qu'une deuxième requête structurellement lourde soit admise lorsque le tas est inférieur à `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. Le chemin BYTE utilisé par `admitChatRequest` (corps ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, par défaut 256 KiB, y compris `POST /v1/responses`) utilise le** même** s'échapper.
 
-Voici la recette **à processus unique** prise en charge pour exécuter plus de deux longues
-connexions SSE `/v1/responses` simultanées : augmentez les limites principale et de marge de
-capacité saine uniquement dans la mesure permise par le tas et par le budget d’octets en vol
-à l’échelle du processus (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110). La prise en charge
-de dizaines de clients SSE de longue durée (40 à 50) relève de ce budget mémoire, et non
-d’une limite stricte du produit à « 2 maximum ». Un tas sous pression continue à délester
-la charge avec une erreur `503` réessayable afin que #7849 ne réapparaisse pas.
+C'est le supporté** un seul processus** recette pour plus de deux SSE `/v1/responses` longs simultanés : augmentez la marge saine + primaire uniquement dans la mesure où le tas et le budget d'octets en vol à l'échelle du processus (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) le permettent. Des dizaines de clients SSE longs (40 à 50) sont une question de budget mémoire, et non une limite stricte de produits « max 2 ». Un tas sous pression perd toujours du `503` réessayable, donc #7849 ne revient pas.
 
-Pour **multiplier les tas**, exécutez N `DATA_DIR` indépendants (#11024). N’utilisez jamais
-`replicas > 1` avec un seul fichier SQLite (#10350). Cette section ne remet pas en question
-la recette de mise à l’échelle horizontale basée sur DATA_DIR.
+À** multiplier les tas** , exécutez N `DATA_DIR` s indépendants (#11024). Ne `replicas > 1` jamais sur un seul fichier SQLite (#10350). Cette section n'est pas une réouverture de la recette de mise à l'échelle DATA_DIR.

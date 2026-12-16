@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { gotoDashboardRoute } from "./helpers/dashboardAuth";
+import {
+  chooseSearchableOption,
+  expectPickerWheelToStayInsideList,
+} from "./helpers/searchableSelect";
 
 async function mockCombosPageApis(page: import("@playwright/test").Page) {
   await page.route("**/api/combos", async (route) => {
@@ -165,18 +169,61 @@ test.describe("Combo Unification", () => {
     await expect(sidebar.getByText("Auto Combo")).toHaveCount(0);
   });
 
+  test("keeps mouse-wheel scrolling inside the provider and model option lists", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 520 });
+    await page.route(/\/api\/settings$/, (route) =>
+      route.fulfill({ json: { comboConfigMode: "guided" } })
+    );
+    const models = Array.from({ length: 24 }, (_, index) => ({
+      id: `scroll-model-${index}`,
+      name: `Scroll model ${index}`,
+      supportedEndpoints: ["chat"],
+    }));
+    const providers = Array.from({ length: 24 }, (_, index) => ({
+      providerId: index === 0 ? "openai" : `scroll-provider-${index}`,
+      displayName: index === 0 ? "OpenAI" : `Scroll provider ${index}`,
+      connectionCount: 1,
+      models: index === 0 ? models : models.slice(0, 1),
+      connections: [{ id: `conn-scroll-${index}`, label: "Test account", status: "active" }],
+    }));
+    await page.route("**/api/combos/builder/options", (route) =>
+      route.fulfill({ json: { providers, comboRefs: [] } })
+    );
+
+    await gotoDashboardRoute(page, "/dashboard/combos");
+    await page.getByRole("button", { name: /create combo/i }).click();
+    const modal = page.getByRole("dialog", { name: "Create Combo", exact: true });
+    const modalBody = modal.locator('[data-slot="modal-body"]');
+    await modal.getByRole("textbox", { name: /combo name/i }).fill("wheel-scroll-builder");
+    await modal.getByTestId("combo-builder-next").click();
+
+    const provider = modal.getByTestId("combo-builder-provider");
+    await provider.click();
+    const list = page.getByRole("listbox");
+    await expectPickerWheelToStayInsideList(page, list, modalBody);
+    await list.getByRole("option", { name: /^OpenAI\b/ }).click();
+
+    await modal.getByTestId("combo-builder-model").click();
+    await page.getByRole("combobox", { name: "Search", exact: true }).fill("scroll model");
+    await expectPickerWheelToStayInsideList(page, list, modalBody);
+  });
+
   test("builder shows intelligent step when auto strategy is selected", async ({ page }) => {
     await gotoDashboardRoute(page, "/dashboard/combos");
 
     await page.getByRole("button", { name: /create combo/i }).click();
-    await page.getByLabel(/combo name/i).waitFor({ state: "visible" });
-    await page.getByLabel(/combo name/i).fill("e2e-auto-builder");
+    // By role: the "Copy combo name" buttons on the combo cards also match a label lookup.
+    const comboName = page.getByRole("textbox", { name: /combo name/i });
+    await comboName.waitFor({ state: "visible" });
+    await comboName.fill("e2e-auto-builder");
     await page.getByTestId("combo-builder-next").click();
 
     await page.getByTestId("combo-builder-provider").waitFor({ state: "visible" });
-    await page.getByTestId("combo-builder-provider").selectOption("openai");
+    await chooseSearchableOption(page, page.getByTestId("combo-builder-provider"), "openai");
     await page.getByTestId("combo-builder-model").waitFor({ state: "attached" });
-    await page.getByTestId("combo-builder-model").selectOption("gpt-4o-mini");
+    await chooseSearchableOption(page, page.getByTestId("combo-builder-model"), "gpt-4o-mini");
     await page.getByTestId("combo-builder-add-step").click();
     await page.getByTestId("combo-builder-next").click();
 

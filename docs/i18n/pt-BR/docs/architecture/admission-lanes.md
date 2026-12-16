@@ -88,21 +88,10 @@ As faixas em nível de byte limitam o caminho de análise/compressão que consom
 limitam o custo de despacho por tenant. O critério 1 do #9654 ("a rajada de uma sessão não faz
 outra receber 503") é imposto incondicionalmente pelo sistema 1 e pelo sistema 2 assim que a adesão opcional é habilitada.
 
-## 4. `/v1/responses` longas em um único processo (folga saudável)
+## 4. `/v1/responses` longo de um processo (headroom saudável)
 
-O [#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) adicionou
-`tryAcquireHealthyHeadroom` para que uma segunda solicitação estruturalmente pesada seja admitida
-quando o heap estiver abaixo de `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. O caminho BYTE
-usado por `admitChatRequest` (corpos ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`,
-padrão de 256 KiB, incluindo `POST /v1/responses`) usa a **mesma** exceção.
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) adicionou `tryAcquireHealthyHeadroom` para que uma segunda solicitação estruturalmente pesada seja admitida quando o heap estiver abaixo de `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. O caminho BYTE usado por `admitChatRequest` (corpos ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, padrão 256 KiB, incluindo `POST /v1/responses`) usa o** mesmo** escapar.
 
-Esta é a receita com suporte para **um único processo** para mais de duas conexões SSE
-`/v1/responses` longas simultâneas: aumente a capacidade primária + a folga saudável apenas até onde o heap
-e o orçamento de bytes em trânsito de todo o processo (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`
-/ #10110) permitirem. Dezenas de clientes SSE de longa duração (40–50) são uma questão desse orçamento
-de memória, não um limite rígido de produto de “no máximo 2”. Um heap sob pressão ainda rejeita solicitações
-com um `503` passível de nova tentativa, para que o #7849 não retorne.
+Este é o suportado** processo único** receita para mais de dois SSE longos simultâneos `/v1/responses`: aumente o headroom saudável + primário apenas até onde o heap e o orçamento de bytes em andamento de todo o processo (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) permitirem. Dezenas de clientes SSE longos (40–50) são essa questão de orçamento de memória, não um limite rígido de produto “máximo de 2”. Um heap pressionado ainda é eliminado com `503` reutilizável, então #7849 não retorna.
 
-Para **multiplicar os heaps**, execute N `DATA_DIR`s independentes (#11024). Nunca use
-`replicas > 1` em um único arquivo SQLite (#10350). Esta seção não reabre
-a receita de expansão horizontal com DATA_DIR.
+Para** multiplicar montes** , execute N `DATA_DIR` s independentes (#11024). Nunca `replicas > 1` em um arquivo SQLite (#10350). Esta seção não é uma reabertura da receita de expansão horizontal DATA_DIR.
