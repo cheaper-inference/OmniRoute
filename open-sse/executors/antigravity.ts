@@ -298,6 +298,15 @@ function applyAntigravityGenerationDefaults(
       : null;
   const thinkingBudget = Number(thinkingConfig?.thinkingBudget);
   const maxOutputTokens = Number(generationConfig.maxOutputTokens);
+  // Gemini 4 rejects the MINIMAL thinking level ("Invalid Argument");
+  // downgrade it to low before the request leaves the executor.
+  if (
+    typeof thinkingConfig?.thinkingLevel === "string" &&
+    thinkingConfig.thinkingLevel.trim().toUpperCase() === "MINIMAL" &&
+    /gemini-4/i.test(String(modelId || ""))
+  ) {
+    thinkingConfig.thinkingLevel = "low";
+  }
   if (
     Number.isFinite(thinkingBudget) &&
     thinkingBudget > 0 &&
