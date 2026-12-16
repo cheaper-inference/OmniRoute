@@ -2883,6 +2883,10 @@ function ComboFormModal({
   const pricingCoveragePercent =
     models.length > 0 ? Math.round((pricedModelCount / models.length) * 100) : 0;
   const hasNoModels = models.length === 0;
+  // #22406: a combo may serve only capability routes, so saving needs a target on some
+  // endpoint, not on the tab that happens to be open.
+  const hasNoTargets =
+    hasNoModels && !Array.from(configuredEndpoints).some((endpoint) => endpoint !== activeEndpoint);
   const hasRoundRobinSingleModel = strategy === "round-robin" && models.length === 1;
   const hasCostOptimizedWithoutPricing =
     strategy === "cost-optimized" && models.length > 0 && pricedModelCount === 0;
@@ -2927,7 +2931,7 @@ function ComboFormModal({
     !!nameError ||
     !!contextLengthError ||
     saving ||
-    hasNoModels ||
+    hasNoTargets ||
     hasInvalidWeightedTotal ||
     hasCostOptimizedWithoutPricing;
   const readinessChecks = [
@@ -2938,7 +2942,7 @@ function ComboFormModal({
     },
     {
       id: "models",
-      ok: !hasNoModels,
+      ok: !hasNoTargets,
       label: getI18nOrFallback(t, "readinessCheckModels", "At least one model is selected"),
     },
     {
@@ -2964,7 +2968,7 @@ function ComboFormModal({
   } else if (nameError) {
     saveBlockers.push(nameError);
   }
-  if (hasNoModels) {
+  if (hasNoTargets) {
     saveBlockers.push(getI18nOrFallback(t, "saveBlockModels", "Add at least one model."));
   }
   if (hasInvalidWeightedTotal) {
@@ -3587,8 +3591,10 @@ function ComboFormModal({
       },
     };
     const chatDraft = drafts.chat;
-    if (!chatDraft || chatDraft.models.length === 0) {
-      setBuilderError(t("endpointChatTargetRequired"));
+    // #22406: a combo may serve only capability routes (an embeddings-only combo, say), so the
+    // Chat plan can stay empty while another endpoint has a target.
+    if (!Object.values(drafts).some((draft) => draft && draft.models.length > 0)) {
+      setBuilderError(getI18nOrFallback(t, "saveBlockModels", "Add at least one model."));
       return;
     }
     if (hasInvalidWeightedRoute(drafts)) {
@@ -3598,7 +3604,11 @@ function ComboFormModal({
     setSaving(true);
 
     const routes = buildCapabilityRoutes(drafts, isExpertMode);
-    const savedChat = routes.chat!;
+    const savedChat: CapabilityDraft = routes.chat ?? {
+      models: [],
+      strategy: chatDraft?.strategy || "priority",
+      config: chatDraft?.config ?? {},
+    };
 
     const saveData: any = {
       name: name.trim(),

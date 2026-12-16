@@ -2,8 +2,9 @@
 /**
  * #22406: the dashboard refused to save a combo without a Chat target, but the
  * warning only rendered inside the Steps panel, so from the Review stage the
- * Create button silently did nothing. The error must be visible beside the
- * modal actions.
+ * Create button silently did nothing. A combo may now serve only capability
+ * routes (an embeddings-only combo), and save errors render beside the modal
+ * actions.
  */
 import React from "react";
 import "@testing-library/jest-dom/vitest";
@@ -71,42 +72,85 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("embeddings-only combo creation error visibility", { timeout: 90_000 }, () => {
-  it("shows a visible Chat target error beside the Create action on embeddings-only save", async () => {
-    render(<CombosPage />);
-    const create = await screen.findAllByRole("button", { name: /create combo/i });
-    await act(async () => {
-      fireEvent.click(create[0]);
+async function openCreateDialog(): Promise<HTMLElement> {
+  render(<CombosPage />);
+  const create = await screen.findAllByRole("button", { name: /create combo/i });
+  await act(async () => {
+    fireEvent.click(create[0]);
+  });
+  const dialog = await screen.findByRole("dialog");
+  await within(dialog).findByTestId("combo-manual-model-input");
+  await act(async () => {
+    fireEvent.change(within(dialog).getByTestId("combo-name-input"), {
+      target: { value: "embeddings-only" },
     });
-    const dialog = await screen.findByRole("dialog");
-    await within(dialog).findByTestId("combo-manual-model-input");
+  });
+  return dialog;
+}
 
-    await act(async () => {
-      fireEvent.change(within(dialog).getByTestId("combo-name-input"), {
-        target: { value: "embeddings-only" },
-      });
+async function addManualModel(dialog: HTMLElement, value: string) {
+  await act(async () => {
+    fireEvent.change(within(dialog).getByTestId("combo-manual-model-input"), {
+      target: { value },
     });
-    await act(async () => {
-      fireEvent.click(within(dialog).getByRole("tab", { name: /embeddings/i }));
-    });
-    await act(async () => {
-      fireEvent.change(within(dialog).getByTestId("combo-manual-model-input"), {
-        target: { value: "cx/qwen-embedding" },
-      });
-    });
-    await act(async () => {
-      fireEvent.click(within(dialog).getByTestId("combo-manual-model-add"));
-    });
+  });
+  await act(async () => {
+    fireEvent.click(within(dialog).getByTestId("combo-manual-model-add"));
+  });
+}
 
-    const save = await within(dialog).findByRole("button", { name: /^Create Combo$/i });
-    await waitFor(() => expect(save).toBeEnabled());
-    await act(async () => {
-      fireEvent.click(save);
-    });
+async function openEmbeddingsTab(dialog: HTMLElement) {
+  await act(async () => {
+    fireEvent.click(within(dialog).getByRole("tab", { name: /embeddings/i }));
+  });
+}
 
-    expect(vi.mocked(fetch).mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
+async function clickCreate(dialog: HTMLElement) {
+  const save = await within(dialog).findByRole("button", { name: /^Create Combo$/i });
+  await waitFor(() => expect(save).toBeEnabled());
+  await act(async () => {
+    fireEvent.click(save);
+  });
+}
+
+function postedBodies(): Array<Record<string, any>> {
+  return vi
+    .mocked(fetch)
+    .mock.calls.filter(([, init]) => init?.method === "POST")
+    .map(([, init]) => JSON.parse(String(init?.body)));
+}
+
+describe("embeddings-only combo creation", { timeout: 90_000 }, () => {
+  it("saves a combo whose only target is on the Embeddings tab", async () => {
+    const dialog = await openCreateDialog();
+    await openEmbeddingsTab(dialog);
+    await addManualModel(dialog, "cx/qwen-embedding");
+    await clickCreate(dialog);
+
+    await waitFor(() => expect(postedBodies()).toHaveLength(1));
+    const [sent] = postedBodies();
+    expect(sent.name).toBe("embeddings-only");
+    expect(sent.models).toEqual([]);
+    expect(sent.routes.chat).toBeUndefined();
+    expect(sent.routes.embeddings.models).toHaveLength(1);
+    expect(screen.queryByTestId("combo-builder-error")).toBeNull();
+  });
+
+  it("shows a save error beside the Create action", async () => {
+    const dialog = await openCreateDialog();
+    // A weighted Chat route whose weights do not reach 100% blocks the save only once the
+    // user moves to another tab, where the Create action stays enabled.
+    await addManualModel(dialog, "cx/gpt-5");
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole("radio", { name: /^weighted$/i }));
+    });
+    await openEmbeddingsTab(dialog);
+    await addManualModel(dialog, "cx/qwen-embedding");
+    await clickCreate(dialog);
+
+    expect(postedBodies()).toHaveLength(0);
     expect(await within(dialog).findByTestId("combo-builder-error")).toHaveTextContent(
-      /Add at least one Chat target/i
+      /total weight of 100%/i
     );
   });
 });
