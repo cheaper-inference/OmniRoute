@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 408,
-    "ciRuns": 285,
+    "batchSeq": 409,
+    "ciRuns": 286,
     "landedPrs": 660,
     "landedBatches": 260,
     "redBatches": 28,
@@ -108,46 +108,6 @@
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T06:48:45.991Z",
-      "type": "checks-red",
-      "batchId": "b359",
-      "prs": [
-        22956,
-        22960,
-        22722,
-        19632,
-        19756,
-        21716,
-        22587,
-        22588,
-        22057
-      ],
-      "sha": "2576db69e9ae1970186d6100067f354d7c287629",
-      "detail": "Candidate Pre-flight (static); re-run skipped: deterministic failure in Candidate Pre-flight (static)",
-      "failedChecks": [
-        {
-          "name": "Candidate Pre-flight (static)",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "skipped-deterministic",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49738020084",
-      "suspects": [
-        {
-          "job": "Candidate Pre-flight (static)",
-          "rule": "R1",
-          "prs": [
-            22956,
-            22960,
-            22722,
-            22587,
-            22057
-          ],
-          "evidence": "cited: open-sse/handlers/chatCore/pluginRequestGate.ts"
-        }
-      ]
-    },
     {
       "at": "2026-12-16T06:49:06.983Z",
       "type": "bisect-split",
@@ -3219,9 +3179,27 @@
       "kind": "root",
       "window": 10,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49883165303"
+    },
+    {
+      "at": "2026-12-16T19:36:47.200Z",
+      "type": "batch-started",
+      "batchId": "b409",
+      "prs": [
+        21642,
+        23071
+      ],
+      "sha": "2f198506bf4a5fdca2f88f4dc38504548ff121d9",
+      "detail": "2 PR(s) on 69113ec43dcc; window 10; stacked on b408, compared with 9445ced969df",
+      "labeledAt": {
+        "21642": "2026-12-16T19:29:10Z",
+        "23071": "2026-12-16T19:33:22Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49886339031"
     }
   ],
-  "updatedAt": "2026-12-16T19:29:15.478Z",
+  "updatedAt": "2026-12-16T19:36:48.760Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3232,5 +3210,42 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T19:29:10.507Z"
+  "lastFullReadAt": "2026-12-16T19:36:20.125Z",
+  "stack": [
+    {
+      "batchId": "b409",
+      "candidateRef": "omni-queue/release-v3.8.56/b409-2f198506bf4a",
+      "candidateSha": "2f198506bf4a5fdca2f88f4dc38504548ff121d9",
+      "baseSha": "69113ec43dcca08e62ecf2ebecc3939ab80302d9",
+      "compareSha": "9445ced969df5a65187e46d8001ba588e636dcb3",
+      "treeSha": "55c8f1adf7fbaf925768fac6a275ded31dec3b96",
+      "prs": [
+        {
+          "n": 21642,
+          "head": "c80dbcfcb868f38ee575567ecc21c0258b86eaa7",
+          "title": "fix(deploy): do not cache a mutable image tag in either install path",
+          "author": "abhisheksharma2411",
+          "labeledAt": "2026-12-16T19:29:10Z"
+        },
+        {
+          "n": 23071,
+          "head": "1da0b0591c15ff7d04021fddb8a1a975fd54f9db",
+          "title": "fix(executors): drop the Fireworks reasoning fields it rejects (split from #22862)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T19:33:22Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22912,
+          "head": "478d6e58b8b2bb3d3d478543a4e67bc386b018b4",
+          "title": "fix(cli-tools): write API-key config files owner-only and drop unread key copies",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-16T19:20:38Z"
+        }
+      ],
+      "startedAt": "2026-12-16T19:36:43.347Z",
+      "status": "testing"
+    }
+  ]
 }
