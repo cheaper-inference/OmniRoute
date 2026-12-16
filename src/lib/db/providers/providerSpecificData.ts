@@ -3,6 +3,7 @@ import { WEB_COOKIE_PROVIDERS } from "@/shared/constants/providers";
 import { getDisabledMediaKinds, type ConnectionMediaKind } from "@/shared/constants/serviceKinds";
 import { withDerivedCookieExpiry } from "@/shared/utils/webCookieExpiry";
 import { ensureCodexFingerprintSeed } from "@omniroute/open-sse/config/codexIdentity.ts";
+import { isValidCliUserID } from "@omniroute/open-sse/executors/claudeIdentity.ts";
 
 type Metadata = Record<string, unknown>;
 
@@ -33,7 +34,23 @@ export function applyConnectionMediaSettings(
   metadata.disabledKinds = [...disabled];
 }
 
-/** OAuth refreshes cannot reset operator quota controls they do not supply. */
+/**
+ * Operator-set controls a fresh OAuth payload never carries (#20620): the quota controls
+ * every provider honours, plus the Claude opt-ins edited in the connection modal.
+ * A key is kept only when the incoming payload lacks it, so an explicit write still wins.
+ */
+const OPERATOR_CONTROL_KEYS = [
+  "limitPolicy",
+  "quotaPreflightEnabled",
+  "allowPaidCredits",
+  "blockExtraUsage",
+  "lowPriorityMode",
+  "autoLimitReset",
+  "keepMidConversationSystem",
+  "peakHourProtection",
+] as const;
+
+/** OAuth refreshes cannot reset operator controls they do not supply. */
 export function normalizeConnectionProviderSpecificData(
   provider: string | null,
   providerSpecificData: unknown,
@@ -49,11 +66,10 @@ export function normalizeConnectionProviderSpecificData(
   ) {
     withExpiry.disabledKinds = existingProviderSpecificData.disabledKinds;
   }
-  if (provider !== "codex") return withExpiry;
 
+  // `null` / a non-object payload is an explicit clear, so no operator control is carried over.
   if (isMetadata(providerSpecificData) && isMetadata(existingProviderSpecificData)) {
-    // Operator controls a fresh OAuth payload never carries: keep them across re-login.
-    for (const key of ["limitPolicy", "quotaPreflightEnabled", "allowPaidCredits"] as const) {
+    for (const key of OPERATOR_CONTROL_KEYS) {
       if (
         !Object.hasOwn(providerSpecificData, key) &&
         Object.hasOwn(existingProviderSpecificData, key)
@@ -61,7 +77,13 @@ export function normalizeConnectionProviderSpecificData(
         withExpiry[key] = existingProviderSpecificData[key];
       }
     }
+    // A fresh Claude login always mints a new device id; keep the one already in use.
+    if (provider === "claude" && isValidCliUserID(existingProviderSpecificData.cliUserID)) {
+      withExpiry.cliUserID = existingProviderSpecificData.cliUserID;
+    }
   }
+  if (provider !== "codex") return withExpiry;
+
   return ensureCodexFingerprintSeed(
     withExpiry,
     credentials,
