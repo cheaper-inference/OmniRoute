@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"compress/gzip"
+	"context"
 	"crypto/tls"
 	"encoding/json"
 	"errors"
@@ -246,7 +247,7 @@ func TestSocks5HandshakeWithMockServer(t *testing.T) {
 	}()
 
 	proxyURL, _ := url.Parse("socks5h://" + ln.Addr().String())
-	conn, err := dialViaSocks5(t.Context(), proxyURL, "tcp", "example.com:443", true, &net.Dialer{})
+	conn, err := dialViaSocks5(context.Background(), proxyURL, "tcp", "example.com:443", true, &net.Dialer{})
 	if err != nil {
 		t.Fatalf("dialViaSocks5: %v", err)
 	}
