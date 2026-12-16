@@ -58,7 +58,7 @@ import {
 import { applyReasoningInputPolicy } from "../services/reasoningInputPolicy.ts";
 import { normalizeReasoningRequest } from "@/shared/reasoning/effortStandardization";
 import { hoistSystemDirectiveEffort } from "./request/claude-to-openai.ts";
-import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
+import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
 
 bootstrapTranslatorRegistry();
 export { register } from "./registry.ts";
@@ -474,7 +474,7 @@ export function translateRequest(
   // Opt-in: Qoder's HTTP route takes the client's assistant reasoning_content as history.
   // Only the field is kept; the replay pass (cache lookups, placeholders) stays off.
   const keepClientReasoning =
-    normalizedProvider === "qoder" && isFeatureFlagEnabled("QODER_REASONING_PASSTHROUGH");
+    normalizedProvider === "qoder" && isRegisteredFeatureFlagEnabled("QODER_REASONING_PASSTHROUGH");
   const requiresExplicitReasoningReplay = requiresReasoningReplay({
     ...replayRequirements,
     allowLegacyFallback: false,
