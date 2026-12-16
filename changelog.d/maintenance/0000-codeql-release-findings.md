@@ -1,0 +1,1 @@
+- **fix(quality):** clear CodeQL findings on the release branch: the omp settings route trims trailing slashes without a regular expression, and two tests compare strings directly instead of building a regular expression or hashing
