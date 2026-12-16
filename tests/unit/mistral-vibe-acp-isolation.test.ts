@@ -183,7 +183,14 @@ test("vibe-acp gets an allowlisted environment, not a copy of the server's", asy
       "NO_COLOR",
       "MISTRAL_API_KEY",
     ]);
-    const unexpected = record.envKeys.filter((key) => !allowed.has(key) && !key.startsWith("LC_"));
+    // Node itself adds NODE_V8_COVERAGE to every child when the test runner
+    // collects coverage, even with an explicit env (lib/child_process.js,
+    // "process.env.NODE_V8_COVERAGE always propagates"): the runner's coverage
+    // directory, not a value the proxy passes.
+    const addedByNode = new Set(["NODE_V8_COVERAGE"]);
+    const unexpected = record.envKeys.filter(
+      (key) => !allowed.has(key) && !addedByNode.has(key) && !key.startsWith("LC_")
+    );
     assert.deepEqual(unexpected, [], `keys outside the allowlist reached vibe-acp`);
     assert.ok(record.envKeys.includes("MISTRAL_API_KEY"));
     assert.ok(record.envKeys.includes("VIBE_HOME"));
