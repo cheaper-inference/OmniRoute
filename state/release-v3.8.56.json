@@ -3,37 +3,65 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b386",
+    "batchId": "b387",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b386-435a6e84071c",
-    "candidateSha": "435a6e84071cec967f53ccbf827c1684fc75e32f",
-    "baseSha": "190cc5ca4df92b182269d9941ab0bd67a3695664",
-    "treeSha": "f2362485a8a2b06685c1aa29e02106210177b4f1",
+    "candidateRef": "omni-queue/release-v3.8.56/b387-0129a330db75",
+    "candidateSha": "0129a330db755e01bdc04ef6b8ea6009545363a1",
+    "baseSha": "435a6e84071cec967f53ccbf827c1684fc75e32f",
+    "treeSha": "f182e01baf589d271fda88511e15f542255dc023",
     "prs": [
       {
-        "n": 20519,
-        "head": "527f372adf69c3caa5c258cc8b1ff544e6694205",
-        "title": "feat(dashboard): optional auto-compact window in Claude onboarding snippet",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-16T13:08:07Z"
+        "n": 21444,
+        "head": "ef4c5b6b54e46920fec48181bea2f674d0e77c88",
+        "title": "fix(translator): parse base64 data URLs without full-payload regex and log truncated RangeError stack",
+        "author": "VIOLETee0",
+        "labeledAt": "2026-12-16T13:12:16Z"
       },
       {
-        "n": 20668,
-        "head": "574c870f3930e1116932b72d16734a11518a1297",
-        "title": "feat(providers): add opt-in Responses format for Kimi Code connections",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-16T13:09:40Z"
+        "n": 19963,
+        "head": "6a20daf25373dc1d9a7a0a80d1e9b03c39ba0599",
+        "title": "fix(api): distinguish provider access refusal from invalid key in key validation",
+        "author": "insoln",
+        "labeledAt": "2026-12-16T13:13:52Z"
       },
       {
-        "n": 20485,
-        "head": "88ae90c48e5a0cf2fb75ce3c83bf193a87396d77",
-        "title": "fix(api): clear inherited typecheck debt and repair request contracts",
-        "author": "adevwithpurpose",
-        "labeledAt": "2026-12-16T13:11:09Z"
+        "n": 23034,
+        "head": "937bafb0436011e2a22d4c63687bd2bb99dd6b93",
+        "title": "fix(routing): sweep idle post-output failure streaks (split from #19687)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T13:15:01Z"
+      },
+      {
+        "n": 23036,
+        "head": "94c6d4d37875808d41aedfb501821030e8bb14d1",
+        "title": "fix(claude): drop trailing thinking from past assistant turns (split from #19687)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T13:16:22Z"
+      },
+      {
+        "n": 21849,
+        "head": "83cc842f1d2b6293e4d1a77e56e4162571657a03",
+        "title": "fix(resilience): upstream-declared lockouts survive successes; internal probes clear nothing",
+        "author": "jjxyxsjr",
+        "labeledAt": "2026-12-16T13:18:37Z"
+      },
+      {
+        "n": 19725,
+        "head": "427c0d6cae3f71459bbc00d758f10a7bd130bdb1",
+        "title": "fix: plugins: 2 fixes",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-16T13:19:43Z"
+      },
+      {
+        "n": 21885,
+        "head": "f938557a402ccbcd56f839190e698f801431d77a",
+        "title": "fix(api-bridge): strip RFC 9110 hop-by-hop headers on request and response relay",
+        "author": "VIOLETee0",
+        "labeledAt": "2026-12-16T13:21:00Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T13:12:40.739Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T13:24:50.661Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "593d25106f20745ebd3e5662b05e72cd2106a09e",
@@ -233,11 +261,38 @@
         "title": "fix(sse): reserve the client's output limit under every wire name in the adaptive context budget",
         "author": "jjxyxsjr",
         "labeledAt": "2026-12-16T12:42:01Z"
+      },
+      {
+        "n": 20519,
+        "head": "527f372adf69c3caa5c258cc8b1ff544e6694205",
+        "title": "feat(dashboard): optional auto-compact window in Claude onboarding snippet",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-16T13:08:07Z"
+      },
+      {
+        "n": 20668,
+        "head": "574c870f3930e1116932b72d16734a11518a1297",
+        "title": "feat(providers): add opt-in Responses format for Kimi Code connections",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-16T13:09:40Z"
+      },
+      {
+        "n": 20485,
+        "head": "88ae90c48e5a0cf2fb75ce3c83bf193a87396d77",
+        "title": "fix(api): clear inherited typecheck debt and repair request contracts",
+        "author": "adevwithpurpose",
+        "labeledAt": "2026-12-16T13:11:09Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "435a6e84071cec967f53ccbf827c1684fc75e32f",
+      "ref": "omni-queue/release-v3.8.56/b386-435a6e84071c",
+      "status": "green",
+      "startedAt": "2026-12-16T13:12:40.739Z",
+      "signatures": []
+    },
     {
       "baseSha": "190cc5ca4df92b182269d9941ab0bd67a3695664",
       "ref": "omni-queue/release-v3.8.56/b385-190cc5ca4df9",
@@ -300,68 +355,21 @@
       "status": "green",
       "startedAt": "2026-12-16T11:15:18.442Z",
       "signatures": []
-    },
-    {
-      "baseSha": "593d25106f20745ebd3e5662b05e72cd2106a09e",
-      "ref": "omni-queue/release-v3.8.56/b376-593d25106f20",
-      "status": "green",
-      "startedAt": "2026-12-16T10:06:37.605Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 387,
-    "ciRuns": 264,
-    "landedPrs": 565,
-    "landedBatches": 238,
+    "batchSeq": 388,
+    "ciRuns": 265,
+    "landedPrs": 568,
+    "landedBatches": 239,
     "redBatches": 25,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T00:38:08.869Z",
-      "type": "checks-green",
-      "batchId": "b336",
-      "prs": [
-        22986,
-        22985,
-        22990,
-        22987
-      ],
-      "sha": "3a08d1ec08c8fe81ddb2b109a23e104277f8ca08",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49685192413"
-    },
-    {
-      "at": "2026-12-16T00:38:29.838Z",
-      "type": "land-blessed",
-      "batchId": "b336",
-      "prs": [
-        22986,
-        22985,
-        22990,
-        22987
-      ],
-      "sha": "3a08d1ec08c8fe81ddb2b109a23e104277f8ca08",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49685192413"
-    },
-    {
-      "at": "2026-12-16T00:38:33.469Z",
-      "type": "landed",
-      "batchId": "b336",
-      "prs": [
-        22986,
-        22985,
-        22990,
-        22987
-      ],
-      "sha": "3a08d1ec08c8fe81ddb2b109a23e104277f8ca08",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49685192413"
-    },
     {
       "at": "2026-12-16T01:08:03.871Z",
       "type": "batch-started",
@@ -3683,9 +3691,60 @@
       ],
       "sha": "435a6e84071cec967f53ccbf827c1684fc75e32f",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49809164907"
+    },
+    {
+      "at": "2026-12-16T13:36:05.483Z",
+      "type": "land-blessed",
+      "batchId": "b386",
+      "prs": [
+        20519,
+        20668,
+        20485
+      ],
+      "sha": "435a6e84071cec967f53ccbf827c1684fc75e32f",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49809164907"
+    },
+    {
+      "at": "2026-12-16T13:36:08.942Z",
+      "type": "landed",
+      "batchId": "b386",
+      "prs": [
+        20519,
+        20668,
+        20485
+      ],
+      "sha": "435a6e84071cec967f53ccbf827c1684fc75e32f",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49809164907"
+    },
+    {
+      "at": "2026-12-16T13:37:05.890Z",
+      "type": "batch-started",
+      "batchId": "b388",
+      "prs": [
+        21427,
+        23039,
+        23040,
+        23041,
+        21553,
+        19626
+      ],
+      "sha": "8276c86b58b5eeed7915895ebca50d3be540f9f8",
+      "detail": "6 PR(s) on 0129a330db75; window 9; stacked on b387, compared with 593d25106f20",
+      "labeledAt": {
+        "19626": "2026-12-16T13:35:58Z",
+        "21427": "2026-12-16T13:29:58Z",
+        "21553": "2026-12-16T13:34:40Z",
+        "23039": "2026-12-16T13:31:08Z",
+        "23040": "2026-12-16T13:32:17Z",
+        "23041": "2026-12-16T13:33:28Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49809164907"
     }
   ],
-  "updatedAt": "2026-12-16T13:36:02.551Z",
+  "updatedAt": "2026-12-16T13:37:07.483Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3696,64 +3755,57 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T13:24:11.728Z",
+  "lastFullReadAt": "2026-12-16T13:36:22.045Z",
   "stack": [
     {
-      "batchId": "b387",
-      "candidateRef": "omni-queue/release-v3.8.56/b387-0129a330db75",
-      "candidateSha": "0129a330db755e01bdc04ef6b8ea6009545363a1",
-      "baseSha": "435a6e84071cec967f53ccbf827c1684fc75e32f",
+      "batchId": "b388",
+      "candidateRef": "omni-queue/release-v3.8.56/b388-8276c86b58b5",
+      "candidateSha": "8276c86b58b5eeed7915895ebca50d3be540f9f8",
+      "baseSha": "0129a330db755e01bdc04ef6b8ea6009545363a1",
       "compareSha": "593d25106f20745ebd3e5662b05e72cd2106a09e",
-      "treeSha": "f182e01baf589d271fda88511e15f542255dc023",
+      "treeSha": "3e3f0e470c8b399a1c912808424fdffb0736129b",
       "prs": [
         {
-          "n": 21444,
-          "head": "ef4c5b6b54e46920fec48181bea2f674d0e77c88",
-          "title": "fix(translator): parse base64 data URLs without full-payload regex and log truncated RangeError stack",
+          "n": 21427,
+          "head": "65f0433e12148f7b75c5a51d01602467a8266d05",
+          "title": "fix(sse): propagate client abort to token refresh retries and quota-share pre-hook",
           "author": "VIOLETee0",
-          "labeledAt": "2026-12-16T13:12:16Z"
+          "labeledAt": "2026-12-16T13:29:58Z"
         },
         {
-          "n": 19963,
-          "head": "6a20daf25373dc1d9a7a0a80d1e9b03c39ba0599",
-          "title": "fix(api): distinguish provider access refusal from invalid key in key validation",
-          "author": "insoln",
-          "labeledAt": "2026-12-16T13:13:52Z"
-        },
-        {
-          "n": 23034,
-          "head": "937bafb0436011e2a22d4c63687bd2bb99dd6b93",
-          "title": "fix(routing): sweep idle post-output failure streaks (split from #19687)",
+          "n": 23039,
+          "head": "23af714542d70554e1afc344b46cebf8eb095f2c",
+          "title": "fix(sessions): ignore the rotating billing line in the session id (split from #20228)",
           "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T13:15:01Z"
+          "labeledAt": "2026-12-16T13:31:08Z"
         },
         {
-          "n": 23036,
-          "head": "94c6d4d37875808d41aedfb501821030e8bb14d1",
-          "title": "fix(claude): drop trailing thinking from past assistant turns (split from #19687)",
+          "n": 23040,
+          "head": "cabd934ee08ec41bbe15fcd98e176ffda8650e5e",
+          "title": "fix(providers): send Gemini 4 Argon on Vertex to a served location (split from #20228)",
           "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T13:16:22Z"
+          "labeledAt": "2026-12-16T13:32:17Z"
         },
         {
-          "n": 21849,
-          "head": "83cc842f1d2b6293e4d1a77e56e4162571657a03",
-          "title": "fix(resilience): upstream-declared lockouts survive successes; internal probes clear nothing",
-          "author": "jjxyxsjr",
-          "labeledAt": "2026-12-16T13:18:37Z"
+          "n": 23041,
+          "head": "f6176825e5f864005ec7864d0b64a25f0e3fe330",
+          "title": "fix(mitm): stream the HTTP proxy response to the client (split from #20228)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T13:33:28Z"
         },
         {
-          "n": 19725,
-          "head": "427c0d6cae3f71459bbc00d758f10a7bd130bdb1",
-          "title": "fix: plugins: 2 fixes",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-16T13:19:43Z"
+          "n": 21553,
+          "head": "e5adfa1f27556cfd739cf91c4132d36d131284b7",
+          "title": "fix(capabilities): map cloudflare models.dev entries to cloudflare-ai provider id (#21533)",
+          "author": "rafacpti23",
+          "labeledAt": "2026-12-16T13:34:40Z"
         },
         {
-          "n": 21885,
-          "head": "f938557a402ccbcd56f839190e698f801431d77a",
-          "title": "fix(api-bridge): strip RFC 9110 hop-by-hop headers on request and response relay",
-          "author": "VIOLETee0",
-          "labeledAt": "2026-12-16T13:21:00Z"
+          "n": 19626,
+          "head": "e3a0343b2176baf183cc84bb120a8f27d077b027",
+          "title": "fix(kiro): one Kiro IDE identity for every Kiro request; keep the version gate recoverable",
+          "author": "glud123",
+          "labeledAt": "2026-12-16T13:35:58Z"
         }
       ],
       "chainPrs": [
@@ -3973,14 +4025,59 @@
           "title": "fix(api): clear inherited typecheck debt and repair request contracts",
           "author": "adevwithpurpose",
           "labeledAt": "2026-12-16T13:11:09Z"
+        },
+        {
+          "n": 21444,
+          "head": "ef4c5b6b54e46920fec48181bea2f674d0e77c88",
+          "title": "fix(translator): parse base64 data URLs without full-payload regex and log truncated RangeError stack",
+          "author": "VIOLETee0",
+          "labeledAt": "2026-12-16T13:12:16Z"
+        },
+        {
+          "n": 19963,
+          "head": "6a20daf25373dc1d9a7a0a80d1e9b03c39ba0599",
+          "title": "fix(api): distinguish provider access refusal from invalid key in key validation",
+          "author": "insoln",
+          "labeledAt": "2026-12-16T13:13:52Z"
+        },
+        {
+          "n": 23034,
+          "head": "937bafb0436011e2a22d4c63687bd2bb99dd6b93",
+          "title": "fix(routing): sweep idle post-output failure streaks (split from #19687)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T13:15:01Z"
+        },
+        {
+          "n": 23036,
+          "head": "94c6d4d37875808d41aedfb501821030e8bb14d1",
+          "title": "fix(claude): drop trailing thinking from past assistant turns (split from #19687)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T13:16:22Z"
+        },
+        {
+          "n": 21849,
+          "head": "83cc842f1d2b6293e4d1a77e56e4162571657a03",
+          "title": "fix(resilience): upstream-declared lockouts survive successes; internal probes clear nothing",
+          "author": "jjxyxsjr",
+          "labeledAt": "2026-12-16T13:18:37Z"
+        },
+        {
+          "n": 19725,
+          "head": "427c0d6cae3f71459bbc00d758f10a7bd130bdb1",
+          "title": "fix: plugins: 2 fixes",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-16T13:19:43Z"
+        },
+        {
+          "n": 21885,
+          "head": "f938557a402ccbcd56f839190e698f801431d77a",
+          "title": "fix(api-bridge): strip RFC 9110 hop-by-hop headers on request and response relay",
+          "author": "VIOLETee0",
+          "labeledAt": "2026-12-16T13:21:00Z"
         }
       ],
-      "startedAt": "2026-12-16T13:24:50.661Z",
+      "startedAt": "2026-12-16T13:37:01.166Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T13:36:02.551Z"
-  }
+  ]
 }
