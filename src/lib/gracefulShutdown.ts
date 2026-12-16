@@ -12,6 +12,8 @@
  * @module lib/gracefulShutdown
  */
 
+import { setTimeout as delay } from "node:timers/promises";
+
 import { markServerStopping } from "@/lib/serverLifecycle";
 
 /** Grace period before forced exit (default 30s, configurable) */
@@ -101,6 +103,33 @@ async function waitForDrain(): Promise<void> {
 }
 
 /**
+ * Wait for the follow-ups a request started after answering (a new connection's auto-test and
+ * auto-sync) before cleanup closes the database they write to — within the same shutdown budget.
+ */
+async function waitForConnectionFollowUpsBefore(deadline: number): Promise<void> {
+  const { getPendingConnectionFollowUpCount, waitForConnectionFollowUps } =
+    await import("@/lib/providers/connectionFollowUps");
+  const pending = getPendingConnectionFollowUpCount();
+  if (pending === 0) return;
+  console.log(`[Shutdown] Waiting for ${pending} connection follow-up(s)...`);
+  if (await waitForConnectionFollowUps(Math.max(0, deadline - Date.now()))) {
+    console.log("[Shutdown] Connection follow-ups settled.");
+  } else {
+    console.warn(
+      `[Shutdown] Timeout with ${getPendingConnectionFollowUpCount()} connection follow-up(s) still running. Continuing.`
+    );
+  }
+}
+
+async function stopWebhookDeliveriesBefore(deadline: number): Promise<void> {
+  const { stopWebhookDeliveryWorker } = await import("@/lib/webhooks/webhookQueue");
+  await Promise.race([
+    stopWebhookDeliveryWorker(),
+    delay(Math.max(0, deadline - Date.now()), undefined, { ref: false }),
+  ]).catch(() => console.warn("[Shutdown] Webhook delivery worker could not finish"));
+}
+
+/**
  * Perform cleanup: close DB connections, flush logs.
  */
 async function cleanup(): Promise<void> {
@@ -185,7 +214,12 @@ export function requestGracefulShutdown(signal: string): Promise<void> {
   state.shutdownPromise = (async () => {
     console.log(`\n[Shutdown] Received ${signal}. Draining ${state.activeRequests} request(s)...`);
 
+    const deadline = Date.now() + SHUTDOWN_TIMEOUT_MS;
     await waitForDrain();
+    await Promise.all([
+      waitForConnectionFollowUpsBefore(deadline),
+      stopWebhookDeliveriesBefore(deadline),
+    ]);
     await cleanup();
 
     console.log("[Shutdown] Bye.");

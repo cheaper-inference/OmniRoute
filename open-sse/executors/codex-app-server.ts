@@ -14,9 +14,11 @@ import {
 import {
   translateNotification,
   translateToolCall,
+  dynamicToolWireName,
   type DynamicToolCallLike,
 } from "./codex/appServerEvents.ts";
 import { splitCodexReasoningSuffix } from "./codex/reasoningSuffix.ts";
+import { stripInvalidSchemaConstructs } from "../translator/helpers/schemaCoercion.ts";
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
 const SSE_HEADERS = {
@@ -96,20 +98,26 @@ function extractEffort(body: unknown): string | undefined {
 }
 
 /** A codex app-server DynamicToolSpec (experimental-api) advertised on thread/start. */
-interface DynamicToolFunctionSpec {
+export interface DynamicToolFunctionSpec {
   type: "function";
   name: string;
   description: string;
   inputSchema: Record<string, unknown>;
 }
 
-interface AppServerToolMaps {
+export interface AppServerToolMaps {
   /** wireName -> {namespace, name} for restoring MCP namespaced calls in the bridge. */
   namespace: Map<string, { namespace: string; name: string }>;
   /** wireNames the bridge must relay as custom_tool_call (freeform, e.g. apply_patch). */
   freeform: Set<string>;
   /** wireNames the bridge must relay as tool_search_call. */
   toolSearch: Set<string>;
+  /**
+   * codex spec name -> harness wire name, for the entries codex could not accept
+   * under the harness's own name (see toCodexDynamicToolName). Absent keys are
+   * advertised verbatim and need no translation.
+   */
+  specToHarness: Map<string, string>;
   /** DynamicToolSpecs to advertise to codex on thread/start (experimental-api). */
   specs: DynamicToolFunctionSpec[];
 }
@@ -120,6 +128,56 @@ const FREEFORM_INPUT_SCHEMA: Record<string, unknown> = {
   properties: { input: { type: "string", description: "Raw tool input." } },
   required: ["input"],
 };
+
+/**
+ * `thread/start` dynamicTools constraints, verified live against codex-cli 0.172.0
+ * (the same WS path that rejected the 2026-11-29 turn, card t_a49bee33):
+ *
+ * - a wire name starting with `mcp__` is refused with
+ *   `-32600 dynamic tool name is reserved: <name>` — codex claims that prefix for
+ *   its OWN MCP passthrough, so a harness MCP tool must not be advertised under it
+ *   (verified: `mcp__a` and `mcp___a` rejected, `mcp_x` / `Mcp__a__b` accepted);
+ * - the name must match `^[a-zA-Z0-9_-]+$` "to match Responses API" (`codex_app.x`
+ *   is refused);
+ * - every spec needs a `description` field — an EMPTY string is accepted, omission
+ *   is a `missing field description` error;
+ * - the inputSchema must deserialize into codex's strict JSON Schema struct, so a
+ *   deep-truncated harness schema (`enum` / `required` / `anyOf` collapsed to the
+ *   string "[MaxDepth]", or an index-keyed object where an array belongs) is
+ *   refused with `dynamic tool input schema is not supported for <name>: …`.
+ *
+ * A harness name codex would refuse is rewritten into a legal one; specToHarness
+ * records the mapping so the name codex echoes back on `item/tool/call` is
+ * translated to the harness's own name again.
+ */
+const CODEX_RESERVED_TOOL_NAME_PREFIX = /^mcp_{2,}/;
+const CODEX_TOOL_NAME_DISALLOWED = /[^a-zA-Z0-9_-]/g;
+const FALLBACK_TOOL_NAME = "tool";
+
+/** Rewrite one harness wire name into a name codex accepts, uniquely per thread. */
+function toCodexDynamicToolName(harnessName: string, used: Set<string>): string {
+  const base = harnessName.replace(CODEX_TOOL_NAME_DISALLOWED, "_") || FALLBACK_TOOL_NAME;
+  // `mcp__server__tool` becomes `mcp_server__tool`, preserving the namespace.
+  let candidate = base.replace(CODEX_RESERVED_TOOL_NAME_PREFIX, "mcp_");
+  for (let suffix = 2; used.has(candidate); suffix++) {
+    // The suffix can introduce a reserved prefix, e.g. `mcp_` + `_2`.
+    candidate = `${base}_${suffix}`.replace(CODEX_RESERVED_TOOL_NAME_PREFIX, "mcp_");
+  }
+  used.add(candidate);
+  return candidate;
+}
+
+/**
+ * Coerce a harness tool schema into a shape codex's DynamicToolSpec accepts.
+ * Reuses the repo's shared truncation-placeholder sanitizer: it drops an invalid
+ * non-array `enum` / `required` / `anyOf` / `oneOf` / `allOf` / `prefixItems`,
+ * replaces a placeholder in a subschema slot (`items`, `additionalProperties`, a
+ * `properties` entry, …) with the permissive `{}`, and coerces index-keyed objects
+ * back into arrays.
+ */
+function codexDynamicToolInputSchema(schema: Record<string, unknown>): Record<string, unknown> {
+  return asRecord(stripInvalidSchemaConstructs(schema)) ?? EMPTY_OBJECT_SCHEMA;
+}
 
 function asRecord(v: unknown): Record<string, unknown> | null {
   return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
@@ -188,13 +246,28 @@ function buildAppServerToolMaps(body: unknown): AppServerToolMaps {
   const namespace = new Map<string, { namespace: string; name: string }>();
   const freeform = new Set<string>();
   const toolSearch = new Set<string>();
+  const specToHarness = new Map<string, string>();
   const specs: DynamicToolFunctionSpec[] = [];
+  const usedSpecNames = new Set<string>();
 
   const rec = asRecord(body);
   const tools = rec && Array.isArray(rec.tools) ? (rec.tools as unknown[]) : [];
 
+  /**
+   * Advertise one harness tool to codex. The bridge keeps keying toolNsMap /
+   * freeform / toolSearch by the HARNESS wire name (that is what the executor
+   * translates an inbound item/tool/call back to), while the spec name is what
+   * codex will echo — so a rewritten name is recorded in specToHarness.
+   */
   const pushFn = (name: string, description: string, inputSchema: Record<string, unknown>) => {
-    specs.push({ type: "function", name, description, inputSchema });
+    const specName = toCodexDynamicToolName(name, usedSpecNames);
+    if (specName !== name) specToHarness.set(specName, name);
+    specs.push({
+      type: "function",
+      name: specName,
+      description,
+      inputSchema: codexDynamicToolInputSchema(inputSchema),
+    });
   };
 
   for (const raw of tools) {
@@ -246,7 +319,7 @@ function buildAppServerToolMaps(body: unknown): AppServerToolMaps {
     // web_search / image_generation are OpenAI-hosted server-side tools — not relayable.
   }
 
-  return { namespace, freeform, toolSearch, specs };
+  return { namespace, freeform, toolSearch, specToHarness, specs };
 }
 
 /**
@@ -331,11 +404,34 @@ export class CodexAppServerExecutor extends BaseExecutor {
         events.close();
         markTerminated();
       };
+      const failTurn = (err: unknown) => {
+        if (terminated) return;
+        const message = sanitizeErrorMessage(err instanceof Error ? err.message : err);
+        const status = drainAwareFailureStatus(502);
+        events.push({
+          type: "error",
+          message,
+          status,
+          errorType: status === 499 ? "client_disconnected" : "provider_error",
+          code: status === 499 ? "client_disconnected" : "codex_app_server_turn_failed",
+        });
+        events.close();
+        markTerminated();
+      };
+      // Socket callbacks run outside this function's catch: a push that overflows the event
+      // backlog must still end the turn with an error the consumer sees.
+      const pushEvent = (event: AdapterEvent) => {
+        try {
+          events.push(event);
+        } catch (err) {
+          failTurn(err);
+        }
+      };
       try {
         // Setup responses and socket closure can arrive in the same frame batch.
         client.onNotification((method, params) => {
           if (terminated) return;
-          const isTerminal = translateNotification(method, params, (event) => events.push(event));
+          const isTerminal = translateNotification(method, params, pushEvent);
           if (isTerminal) {
             events.close();
             markTerminated();
@@ -394,7 +490,17 @@ export class CodexAppServerExecutor extends BaseExecutor {
           const toolParams = (
             params && typeof params === "object" ? params : {}
           ) as DynamicToolCallLike;
-          translateToolCall(toolParams, (event) => events.push(event));
+          // codex echoes the spec name it was given, which differs from the
+          // harness wire name whenever the harness used the reserved `mcp__`
+          // prefix or a character outside [a-zA-Z0-9_-]. Translate back so the
+          // bridge's toolNsMap / freeform / toolSearch keys still match and the
+          // harness receives its own tool name.
+          const specName = dynamicToolWireName(toolParams.namespace, toolParams.tool);
+          const harnessName = toolMaps.specToHarness.get(specName);
+          translateToolCall(
+            harnessName ? { ...toolParams, namespace: null, tool: harnessName } : toolParams,
+            pushEvent
+          );
           // Settle the app-server request so the socket does not stall. The router
           // does not have the tool output (the harness will produce it next turn),
           // so we report the passthrough as an unsuccessful in-line result and end
@@ -447,19 +553,7 @@ export class CodexAppServerExecutor extends BaseExecutor {
         // down the socket mid-turn and the queue never closes (request hangs).
         await turnDone;
       } catch (err) {
-        if (!terminated) {
-          const message = sanitizeErrorMessage(err instanceof Error ? err.message : err);
-          const status = drainAwareFailureStatus(502);
-          events.push({
-            type: "error",
-            message,
-            status,
-            errorType: status === 499 ? "client_disconnected" : "provider_error",
-            code: status === 499 ? "client_disconnected" : "codex_app_server_turn_failed",
-          });
-          events.close();
-          markTerminated();
-        }
+        failTurn(err);
       } finally {
         client.close();
       }
@@ -469,20 +563,8 @@ export class CodexAppServerExecutor extends BaseExecutor {
       const running = run();
       const collected = await events.collect();
       await running;
-      const drainFailure = collected.find(
-        (event) => event.type === "error" && event.status === 499
-      );
-      if (drainFailure?.type === "error") {
-        // Our own shutdown tore the app-server down under a request that was still
-        // in flight: the turn was never really served by the provider. Answer 499
-        // (client_disconnected) with the canonical body of the repo's errorResponse
-        // helper, so the runtime does not read our own teardown as provider ill
-        // health (see open-sse/utils/drainStatus.ts).
-        return {
-          response: canonicalErrorResponse(499, drainFailure.message),
-          url: config.url,
-        };
-      }
+      const failureResponse = nonStreamFailureResponse(collected);
+      if (failureResponse) return { response: failureResponse, url: config.url };
       const response = buildResponseJSON(collected, input.model, {
         toolNsMap: toolMaps.namespace,
         freeformToolNames: toolMaps.freeform,
@@ -509,6 +591,27 @@ export class CodexAppServerExecutor extends BaseExecutor {
       url: config.url,
     };
   }
+}
+
+/**
+ * The failures a non-streaming turn must answer with their own HTTP status, instead
+ * of the 200 Responses body that `buildResponseJSON` would wrap them in.
+ */
+function nonStreamFailureResponse(collected: AdapterEvent[]): Response | null {
+  for (const event of collected) {
+    if (event.type !== "error") continue;
+    // Our own shutdown tore the app-server down under a request that was still
+    // in flight: the turn was never really served by the provider. Answer 499
+    // (client_disconnected) with the canonical body of the repo's errorResponse
+    // helper, so the runtime does not read our own teardown as provider ill
+    // health (see open-sse/utils/drainStatus.ts).
+    if (event.status === 499) return canonicalErrorResponse(499, event.message);
+    // An exhausted account (usageLimitExceeded) has to reach the runtime as a 429:
+    // inside a 200 body the combo reads it as a quality failure, skips the quota
+    // cooldown and retries every sibling variant of the model (#19255).
+    if (event.status === 429) return canonicalErrorResponse(429, event.message);
+  }
+  return null;
 }
 
 function errorResponse(status: number, message: string, code: string): Response {

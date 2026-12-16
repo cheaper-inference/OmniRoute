@@ -12,10 +12,16 @@ import {
 } from "../../open-sse/services/cache/semanticCacheManager.ts";
 import { storeSemanticCacheResponse } from "../../open-sse/handlers/chatCore/semanticCacheStore.ts";
 import { storeStreamingSemanticCacheResponse } from "../../open-sse/handlers/chatCore/streamingSemanticCacheStore.ts";
+import { resolveSemanticCacheConfig } from "../../open-sse/config/semanticCacheConfig.ts";
 
 const messages = [{ role: "user", content: "Return two plus two." }];
 const signature = (body: Record<string, unknown>, key = "synthetic-key") =>
-  generateSignature("synthetic-model", messages, 0, 1, key, outputContractOf(body));
+  generateSignature("synthetic-model", messages, 0, 1, key, outputContractOf(body), {
+    // #22632: the stores under test are called without a provider, so production
+    // scopes their legacy key to the shared "*" bucket; mirror that here.
+    provider: undefined,
+    cacheByProvider: resolveSemanticCacheConfig().cacheByProvider,
+  });
 const direct = (body: Record<string, unknown>) =>
   generateDirectHash("synthetic-model", messages, 0, 1, {}, outputContractOf(body));
 
@@ -180,7 +186,14 @@ test("both stores use the read identity; complete replies cannot cross controls 
               deps
             );
       store(complete);
-      assert.deepEqual(entries.get(signature(body)), complete);
+      // The streaming store wraps the assembled body as a complete chat.completion.
+      const stored = entries.get(signature(body)) as { choices?: unknown; object?: unknown };
+      if (streaming) {
+        assert.equal(stored.object, "chat.completion");
+        assert.deepEqual(stored.choices, [{ index: 0, ...complete.choices[0] }]);
+      } else {
+        assert.deepEqual(stored, complete);
+      }
       assert.equal(entries.get(signature({ ...body, reasoning_effort: "low" })), undefined);
       assert.equal(entries.get(signature({ ...body, max_tokens: 2048 })), undefined);
       entries.clear();

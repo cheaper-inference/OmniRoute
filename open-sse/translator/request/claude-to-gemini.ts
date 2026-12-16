@@ -7,6 +7,7 @@ import {
   geminiModelRejectsThinkingConfig,
 } from "../helpers/geminiHelper.ts";
 import { buildGeminiTools, sanitizeGeminiToolName } from "../helpers/geminiToolsSanitizer.ts";
+import { inferMediaMimeTypeFromUrl } from "../helpers/mediaMime.ts";
 import {
   isGeminiTrailingModelTurnRejectingModel,
   stripTrailingGeminiModelTurns,
@@ -15,6 +16,8 @@ import {
   isClaudeServerWebSearchTool,
   isSoleClaudeServerWebSearchTool,
 } from "../helpers/claudeServerWebSearch.ts";
+import { readClaudeOutputSchema } from "../helpers/claudeOutputFormat.ts";
+import { createSchemaBudget } from "../helpers/schemaBudget.ts";
 import {
   buildGeminiThoughtSignatureKey,
   resolveGeminiThoughtSignature,
@@ -55,11 +58,43 @@ function isUrlImageBlock(block) {
 /**
  * Gemini cannot take a remote image as inlineData, which is base64-only, but its Part schema
  * accepts `fileData: { fileUri }` and fetches the asset itself — the same mapping
- * `helpers/geminiHelper.ts` uses for an OpenAI `image_url` that is a URL (#2807), including its
- * `image/*` MIME placeholder, since a Claude URL source carries no media type.
+ * `helpers/geminiHelper.ts` uses for an OpenAI `image_url` that is a URL (#2807). A Claude URL
+ * source carries no media type, and Gemini rejects the `image/*` wildcard with
+ * `400 Unsupported mime type` (#22148), so the concrete type is inferred from the URL path.
  */
 function urlImagePart(url) {
-  return { fileData: { fileUri: url, mimeType: "image/*" } };
+  return { fileData: { fileUri: url, mimeType: inferMediaMimeTypeFromUrl(url) } };
+}
+
+/**
+ * A Claude `document` block (PDF etc.) maps to Gemini the same way the Claude ->
+ * OpenAI -> Gemini route maps it: base64 -> inlineData, an HTTPS URL -> fileData
+ * (HTTPS only, same rule as isUrlImageBlock), a text source -> plain text.
+ * Without this case the block was dropped in user turns, so an attached PDF never
+ * reached the model.
+ */
+function documentPart(block): { inlineData?: unknown; fileData?: unknown; text?: string } | null {
+  const source = block?.source;
+  if (source?.type === "base64") return base64DocumentPart(source);
+  if (source?.type === "url") return urlDocumentPart(source);
+  if (source?.type === "text" && typeof source.data === "string" && source.data) {
+    return { text: source.data };
+  }
+  return null;
+}
+
+function base64DocumentPart(source) {
+  if (typeof source.data !== "string" || !source.data) return null;
+  return {
+    inlineData: { mimeType: source.media_type || "application/pdf", data: source.data },
+  };
+}
+
+function urlDocumentPart(source) {
+  if (typeof source.url !== "string" || !/^https:\/\//i.test(source.url)) return null;
+  return {
+    fileData: { fileUri: source.url, mimeType: source.media_type || "application/pdf" },
+  };
 }
 
 function isPlainTextPart(part: { text?: unknown }): boolean {
@@ -71,10 +106,13 @@ function appendTextToFunctionResponse(
   textParts: string[]
 ): boolean {
   const response = part.functionResponse?.response;
-  if (!response || typeof response.result !== "string") return false;
+  // A failed tool_result carries its text in `error`, a successful one in `result`.
+  const key = typeof response?.result === "string" ? "result" : "error";
+  const current = response?.[key];
+  if (!response || typeof current !== "string") return false;
   const combinedText = textParts.join("\n");
   if (!combinedText) return false;
-  response.result = response.result ? `${response.result}\n${combinedText}` : combinedText;
+  response[key] = current ? `${current}\n${combinedText}` : combinedText;
   return true;
 }
 
@@ -127,6 +165,10 @@ function mergeTrailingTextIntoFunctionResponses(contents: GeminiContent[]) {
     for (const index of leadingIndexes.reverse()) content.parts.splice(index, 1);
   }
 }
+
+// Every turn re-sends all earlier tool_result images; keep only the newest few.
+const MAX_TOOL_RESULT_IMAGES = 5;
+const TOOL_RESULT_IMAGE_PLACEHOLDER = "[Earlier tool result image omitted to bound request size]";
 
 type ToolUseOccurrence = { name: string; signature: string | null };
 
@@ -188,6 +230,7 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
       googleSearch?: Record<string, unknown>;
       googleSearchRetrieval?: Record<string, unknown>;
     }>;
+    toolConfig?: { functionCallingConfig: Record<string, unknown> };
     _toolNameMap?: Map<string, string>;
   } = {
     model: model,
@@ -215,9 +258,14 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
       result.generationConfig.maxOutputTokens = maxOutputTokens;
     }
   }
-  if (body.stop_sequences !== undefined || body.stop !== undefined) {
-    const rawStop = body.stop_sequences ?? body.stop;
-    result.generationConfig.stopSequences = Array.isArray(rawStop) ? rawStop : [rawStop];
+  // A null stop (how many clients serialize "no stop") is dropped rather than sent as
+  // `stopSequences: [null]`, which Gemini rejects with a 400 (as in openai-to-gemini.ts).
+  const rawStop = body.stop_sequences ?? body.stop;
+  const stopSequences = (Array.isArray(rawStop) ? rawStop : [rawStop]).filter(
+    (value) => typeof value === "string" && value !== ""
+  );
+  if (stopSequences.length > 0) {
+    result.generationConfig.stopSequences = stopSequences;
   }
 
   // ── System instruction ─────────────────────────────────────────
@@ -276,6 +324,8 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
     // matching tool_result becomes text instead of a Gemini-400'd functionResponse.
     const omittedToolCallIds = new Set<string>();
     const toolUseOccurrences = createToolUseOccurrenceQueue();
+    // Base64 tool_result image parts in request order, for the cap after the loop.
+    const toolResultInlineImages: Array<Record<string, unknown>> = [];
     for (const msg of body.messages) {
       const parts = [];
       // Images returned inside tool_result blocks go right after the last tool response,
@@ -335,24 +385,43 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
                 // A base64 image (the Read tool on a PNG, an MCP screenshot) becomes an
                 // inlineData part, as claude-to-openai.ts lifts it into an image turn
                 // (#5100); JSON.stringify would hand Gemini the base64 as text.
+                // Documents follow the same rule — a PDF inside a tool result is
+                // attached as a part, never serialized into the text.
                 const textParts = [];
                 let hasImage = false;
+                let hasDocument = false;
                 for (const c of content) {
                   if (c.type === "image" && c.source?.type === "base64") {
-                    toolResultImageParts.push({
+                    const imagePart = {
                       inlineData: { mimeType: c.source.media_type, data: c.source.data },
-                    });
+                    };
+                    toolResultImageParts.push(imagePart);
+                    toolResultInlineImages.push(imagePart);
                     hasImage = true;
                   } else if (isUrlImageBlock(c)) {
                     toolResultImageParts.push(urlImagePart(c.source.url));
                     hasImage = true;
+                  } else if (c.type === "document") {
+                    const document = documentPart(c);
+                    if (document && (document.inlineData || document.fileData)) {
+                      toolResultImageParts.push(document);
+                      hasDocument = true;
+                    } else if (document?.text !== undefined) {
+                      textParts.push(document.text);
+                    } else {
+                      textParts.push(JSON.stringify(c));
+                    }
                   } else {
                     textParts.push(c.type === "text" ? c.text : JSON.stringify(c));
                   }
                 }
                 content =
                   textParts.join("\n") ||
-                  (hasImage ? "[tool returned an image; see attached]" : "");
+                  (hasImage
+                    ? "[tool returned an image; see attached]"
+                    : hasDocument
+                      ? "[tool returned a document; see attached]"
+                      : "");
               }
               const toolUseId = block.tool_use_id;
               // Pair with this id's oldest unconsumed tool_use; the id-keyed maps
@@ -370,7 +439,7 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
               // signed functionCall (#8979 / #3688).
               if (!hasSignedToolUse) {
                 parts.push({
-                  text: buildHistoricalToolResultContext(name, content),
+                  text: buildHistoricalToolResultContext(name, content, block.is_error === true),
                 });
                 afterLastToolResult = parts.length;
                 break;
@@ -380,7 +449,10 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
                 functionResponse: {
                   ...(stripFunctionCallId ? {} : { id: toolUseId }),
                   name,
-                  response: { result: sanitizeFunctionResponseData(content) },
+                  response: {
+                    [block.is_error === true ? "error" : "result"]:
+                      sanitizeFunctionResponseData(content),
+                  },
                 },
               });
               afterLastToolResult = parts.length;
@@ -400,6 +472,12 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
                 parts.push(urlImagePart(block.source.url));
               }
               break;
+
+            case "document": {
+              const document = documentPart(block);
+              if (document) parts.push(document);
+              break;
+            }
           }
         }
       } else if (typeof msg.content === "string" && msg.content) {
@@ -414,6 +492,17 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
         const geminiRole = msg.role === "assistant" ? "model" : "user";
         result.contents.push({ role: geminiRole, parts });
       }
+    }
+    // Turn the oldest images into text in place, so part order stays valid.
+    const droppedImages = toolResultInlineImages.slice(0, -MAX_TOOL_RESULT_IMAGES);
+    for (const part of droppedImages) {
+      delete part.inlineData;
+      part.text = TOOL_RESULT_IMAGE_PLACEHOLDER;
+    }
+    if (droppedImages.length > 0) {
+      console.warn(
+        `TOOL_RESULT_IMAGE_CAP kept=${MAX_TOOL_RESULT_IMAGES} dropped=${droppedImages.length}`
+      );
     }
   }
 
@@ -430,11 +519,60 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
       ? [{ type: "web_search" }]
       : body.tools.filter((tool) => !isClaudeServerWebSearchTool(tool))
     : body.tools;
+  const schemaBudget = createSchemaBudget();
   const geminiTools = buildGeminiTools(geminiToolsInput, {
     toolNameMap,
+    schemaBudget,
   });
   if (geminiTools) {
     result.tools = geminiTools;
+  }
+
+  const outputSchema = readClaudeOutputSchema(body);
+  if (outputSchema) {
+    result.generationConfig.responseMimeType = "application/json";
+    result.generationConfig.responseSchema = cleanJSONSchemaForAntigravity(outputSchema, {
+      preserveNullable: true,
+      budget: schemaBudget,
+      location: "output_config.format",
+    });
+  }
+
+  // ── Tool choice ────────────────────────────────────────────────
+  // Claude tool_choice -> Gemini toolConfig. "auto" is Gemini's default, so it sets nothing.
+  const declaredNames = (geminiTools ?? []).flatMap((tool) =>
+    (tool.functionDeclarations ?? []).map((declaration) => declaration.name as string)
+  );
+  const choice = body.tool_choice;
+  const choiceType = typeof choice === "string" ? choice : choice?.type;
+  // A forced Claude server web search tool was dropped above (or became googleSearch).
+  const forcesServerTool =
+    choiceType === "tool" &&
+    Array.isArray(body.tools) &&
+    body.tools.some((tool) => isClaudeServerWebSearchTool(tool) && tool.name === choice.name);
+  if (choiceType === "none") {
+    // No tool call is wanted, so a native search tool (googleSearch) goes too.
+    if (declaredNames.length > 0) {
+      result.toolConfig = { functionCallingConfig: { mode: "NONE" } };
+    } else {
+      delete result.tools;
+    }
+  } else if (
+    declaredNames.length > 0 &&
+    (choiceType === "any" || (choiceType === "tool" && !forcesServerTool))
+  ) {
+    const functionCallingConfig: Record<string, unknown> = { mode: "ANY" };
+    if (choiceType === "tool") {
+      const forcedName = typeof choice.name === "string" ? sanitizeToolName(choice.name) : "";
+      if (!declaredNames.includes(forcedName)) {
+        throw Object.assign(
+          new Error(`tool_choice names "${choice.name}", which is not in the tools list.`),
+          { statusCode: 400, errorType: "invalid_request_error" }
+        );
+      }
+      functionCallingConfig.allowedFunctionNames = [forcedName];
+    }
+    result.toolConfig = { functionCallingConfig };
   }
 
   // ── Thinking config ────────────────────────────────────────────
@@ -449,6 +587,27 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
     result.generationConfig.thinkingConfig = nativeThinking;
   } else if (model.startsWith("gemma-4") || rejectsThinkingConfig) {
     // gemma-4 models returns - 400: Thinking budget is not supported for this model
+  } else if (
+    body.thinking?.type === "disabled" ||
+    // An enabled numeric budget keeps its priority over effort (see the priority note above).
+    (!(body.thinking?.type === "enabled" && typeof body.thinking.budget_tokens === "number") &&
+      typeof body.output_config?.effort === "string" &&
+      body.output_config.effort.toLowerCase() === "none")
+  ) {
+    // The client asked for no thinking. Gemini 2.5 thinks dynamically when no thinkingConfig is
+    // sent, so switch it off explicitly, as the OpenAI path does for reasoning_effort "none".
+    // Models with a thinking-level knob or a zero budget cap (gemini-3 style) have no numeric
+    // off switch and reject a zero budget: leave them on the upstream default. Gemini 2.5 Pro
+    // cannot switch thinking off either (budget 128..32768, a zero budget answers 400).
+    const spec = getModelSpec(model);
+    if (
+      !isGeminiThinkingLevelModel(model) &&
+      !spec?.geminiThinkingLevels?.length &&
+      spec?.thinkingBudgetCap !== 0 &&
+      !/gemini-2\.5-pro/i.test(model)
+    ) {
+      result.generationConfig.thinkingConfig = buildGeminiThinkingConfig(model, 0, false);
+    }
   } else if (body.thinking?.type === "enabled" && typeof body.thinking.budget_tokens === "number") {
     // typeof check ensures only numeric budget_tokens triggers the thinking path;
     // non-numeric values (e.g. string "auto") fall through to the effort-based path.

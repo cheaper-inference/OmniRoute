@@ -31,8 +31,10 @@
  * of truth once it exists.
  */
 
+import { isDeepStrictEqual } from "node:util";
 import { getDbInstance } from "./core";
 import { readCallArtifact } from "../usage/callLogArtifacts";
+import { isEncryptedReasoningOmissionMarker } from "../logPayloads";
 
 export type ResponsesContinuationState = {
   input: unknown[];
@@ -156,9 +158,28 @@ function extractContinuationState(
   // response OmniRoute had just served and cost the client a full resend.
   const status = clientResponse?.summary?.status ?? clientResponse?.status;
   if (clientResponse?._truncated === true && status !== "completed") return null;
-  if (output.length === 0) return null;
+  const replayableOutput = withoutOmittedEncryptedReasoning(output);
+  if (replayableOutput.length === 0) return null;
 
-  return { input, output };
+  return { input: withoutOmittedEncryptedReasoning(input), output: replayableOutput };
+}
+
+/**
+ * The stored copy holds a marker instead of encrypted reasoning (the ciphertext is not kept
+ * on disk). Replaying it would send the marker upstream as `encrypted_content`, so the marker
+ * is removed. A reasoning item left with no plaintext and no summary has nothing to replay and
+ * is dropped.
+ */
+function withoutOmittedEncryptedReasoning(items: unknown[]): unknown[] {
+  return items.flatMap((item) => {
+    if (!isPlainRecord(item) || !isEncryptedReasoningOmissionMarker(item.encrypted_content)) {
+      return [item];
+    }
+    const { encrypted_content: _marker, ...rest } = item;
+    const hasContent = Array.isArray(rest.content) && rest.content.length > 0;
+    const hasSummary = Array.isArray(rest.summary) && rest.summary.length > 0;
+    return hasContent || hasSummary ? [rest] : [];
+  });
 }
 
 type PendingContinuationEntry = {
@@ -302,6 +323,27 @@ export function resolvePreviousResponseState(
     artifact.pipeline as ContinuationPipeline,
     row.video_content_removed === 1
   );
+}
+
+/**
+ * True when a continuation request already starts with the stored history, so
+ * appending it again would show the upstream every turn twice. Equal text alone
+ * proves nothing (a user may repeat a sentence): every stored item must match in
+ * order AND the stored output region must carry an id or call_id.
+ */
+function carriesStoredPrefix(delta: unknown[], prefix: unknown[], output: unknown[]): boolean {
+  if (prefix.length === 0 || delta.length < prefix.length) return false;
+  const hasId = output.some((item) => {
+    const record = item as { id?: unknown; call_id?: unknown } | null;
+    return typeof record?.id === "string" || typeof record?.call_id === "string";
+  });
+  return hasId && isDeepStrictEqual(delta.slice(0, prefix.length), prefix);
+}
+
+/** The full input for a continuation: stored history first, unless the request already carries it. */
+export function withStoredHistory(delta: unknown[], stored: ResponsesContinuationState): unknown[] {
+  const prefix = [...stored.input, ...stored.output];
+  return carriesStoredPrefix(delta, prefix, stored.output) ? delta : [...prefix, ...delta];
 }
 
 /**

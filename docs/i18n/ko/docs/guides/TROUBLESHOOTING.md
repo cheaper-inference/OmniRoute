@@ -99,48 +99,43 @@ npm install -g omniroute --legacy-peer-deps
 
 <a name="npm-install-scripts-blocked-warning-global-install"></a>
 
-`npm install -g omniroute`를 실행할 때 최신 npm 버전(v11+ 및 v12+)은 기본적으로 패키지 수명 주기 스크립트를 차단하고 install-scripts 경고를 표시합니다.
-
-```
-npm warn install-scripts allowScripts에 포함되지 않아 7개 패키지의 설치 스크립트가 차단되었습니다:
-  omniroute@<version> (postinstall: node scripts/build/postinstall.mjs)
-  keytar, @parcel/watcher, @swc/core, protobufjs, esbuild, onnxruntime-node
-```
-
-### 이 경고를 무시해도 되나요?
-
-**부분적으로는 가능하지만, 스크립트 없이 실행하는 것은 권장하지 않습니다.** OmniRoute에는 단계적 대체 기능이 포함되어 있습니다. 독립 실행형 번들에서 네이티브 `better-sqlite3` 바인딩을 불러올 수 없는 경우, 애플리케이션은 `node:sqlite` 또는 `sql.js`와 같은 대체 드라이버를 차례로 사용합니다([SQLite 런타임 해석](../ops/SQLITE_RUNTIME.md) 참조). 서버는 계속 시작되지만, `sql.js`와 같은 WASM 대체 구현을 사용하면 SQLite WAL(Write-Ahead Logging) 모드가 비활성화되고 메모리 및 디스크 동기화 오버헤드가 증가합니다.
-
-### 실제로 필요한 스크립트는 무엇인가요?
-
-차단된 모든 스크립트가 OmniRoute 실행에 필수적인 것은 아닙니다.
-
-- **필수(`omniroute`, `better-sqlite3`):** OmniRoute는 Next.js 독립 실행형 애플리케이션 번들(`dist/`)에서 실행됩니다. 설치 중에 npm은 최상위 `node_modules/better-sqlite3/`에 호스트별 네이티브 SQLite 드라이버를 다운로드하거나 컴파일합니다. 그런 다음 OmniRoute의 `postinstall` 스크립트(`scripts/build/postinstall.mjs`)가 이러한 호스트별 바이너리를 확인하고 `dist/node_modules/`로 복사하여 독립 실행형 서버가 해당 바이너리에 접근할 수 있도록 합니다. `omniroute`의 postinstall 스크립트가 차단되면 이 복사 단계가 건너뛰어집니다.
-- **선택 사항/전이적 종속성(`keytar`, `@parcel/watcher`, `@swc/core`, `protobufjs`, `esbuild`):** 빌드 도우미, 감시 도구 또는 시스템 키체인 유틸리티입니다. 이를 허용하면 빌드 경고를 방지할 수 있지만, 핵심 라우팅 기능에는 필요하지 않습니다.
-- **제외(`onnxruntime-node`):** 로컬 AI 임베딩을 위한 선택적 종속성이며 OmniRoute 실행에 **필요하지 않습니다**. 이 패키지의 postinstall 스크립트는 NuGet에서 약 300MB의 CUDA 에셋을 다운로드합니다. 지원되는 하드웨어에서 로컬 ONNX 가속을 명시적으로 사용하려는 경우가 아니라면 허용 목록에 포함하지 마세요.
-
-### 권장 해결 방법
-
-전역 설치 중 필요한 설치 스크립트를 허용하고 경고가 표시되지 않도록 하려면 OmniRoute와 해당 네이티브 종속성을 `--allow-scripts`에 지정하세요.
+최신 npm 버전에서는 차단된 종속성 후크에 대해 경고할 수 있습니다. 플랫폼 옵션을 활성화하고 수명 주기 후크를 차단한 상태로 설치합니다.
 
 ```bash
-npm install -g omniroute --allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-또는 사용자 계정의 모든 전역 설치에 영구적으로 적용하려면 다음과 같이 구성하세요.
+진단 출력의 `better-sqlite3.serverReady` 는 서버가 npm 설치에서 `better-sqlite3` 로드하고 `:memory:` 열고 쿼리를 완료할 수 있는지 여부를 보고합니다. 게시된 패키지는 소비자의 `node_modules` 에서 종속성을 해결합니다. 일치하는 wreq 바인딩은 플랫폼 선택 사항으로 제공됩니다.
+
+### 시스템 키체인의 기존 자격 증명
+
+이미 CLI 자격 증명용 키체인을 사용하고 있는 경우 해당 컨텍스트를 사용하기 전에 설치된 `keytar@7.9.0` 바인딩을 준비하십시오.
 
 ```bash
-npm config set allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-npm install -g omniroute
+omniroute runtime repair --keytar
 ```
 
-### 설치 확인
-
-설치 후 내장 진단 도구를 실행하여 네이티브 바인딩과 런타임 환경이 정상인지 확인하세요.
+이 명시적 호환성 작업은 npm의 패키지 무결성 검사 외부의 GitHub 에서 keytar의 사전 빌드를 가져올 수 있습니다. 사전 빌드를 사용할 수 없는 경우 keytar 후크는 로컬 도구 체인을 사용할 수 있습니다. npm 12에서는 전역 설치 중에 검토된 버전만 선택할 수 있습니다.
 
 ```bash
-omniroute doctor
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
 ```
+
+### 선택적 ONNX CPU 런타임
+
+ONNX 패키지에는 CPU 바이너리가 포함되어 있습니다. 수명주기가 활성화된 이전 npm 릴리스에서는 Linux x64 ONNX 후크가 NuGet 에서 CUDA 다운로드를 시도할 수 있습니다. 후크가 실패하면 npm은 선택적 종속성 체인을 삭제할 수 있습니다. 패키지된 CPU 런타임을 사용하려면 `--ignore-scripts --include=optional` 로 다시 설치하세요. 레거시 수명주기를 활성화한 상태에서 테스트해야 하는 경우 npm을 실행하기 전에 환경 변수 `ONNXRUNTIME_NODE_INSTALL=skip` 설정하세요.
+
+ONNX 런타임 1.30.0에는 x64 및 arm64의 Linux glibc 및 Windows, arm64의 macOS 에 대한 CPU 바인딩이 있습니다. Intel macOS, Linux musl 및 Android/Termux 는 CPU 바이너리 세트 외부에 있습니다. 선택적 런타임을 사용할 수 없으면 LLMLingua 압축이 열리지 않습니다. 코어 서버와 wreq는 독립적으로 작동할 수 있습니다.
+
+### 소스 체크아웃에서
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+체크아웃은 기본적으로 수명 주기 후크를 차단합니다. `setup:dev` 검토된 개발 도구를 준비하고, 기본 종속성을 검증하고, `.env.example` 에서 `.env` 동기화하고, Git 후크를 설치합니다.
 
 ---
 
@@ -178,74 +173,49 @@ npx playwright install chromium
 
 ---
 
-## 백신 오탐
+## 바이러스 백신 오탐지
 
 <a name="antivirus-false-positives"></a>
 
-### Avast/AVG가 `README.md`를 `MD:HttpRequest-inf[Susp]`로 격리하는 문제
+### Avast/AVG 격리 `README.md` 와 `MD:HttpRequest-inf[Susp]`
 
-**이는 오탐입니다. 어떤 파일도 감염되지 않았으며 별도의 조치가 필요하지 않습니다.**
+**이는 거짓 긍정입니다. 아무것도 감염되지 않았으며 조치가 필요하지 않습니다.**
 
-Avast와 AVG는 HTTP 요청처럼 보이는 링크가 많이 포함된 일반 텍스트/Markdown 파일을 탐지하는 휴리스틱을 실행합니다. OmniRoute의 `README.md`는 npm 패키지에 포함되어 배포되므로(`package.json` → `files`에 나열됨), 전역 설치 시 `node_modules/omniroute/README.md`에 저장됩니다. 이 파일에는 약 15개의 `http://localhost:20128/...` 예시(MCP HTTP/SSE 엔드포인트, A2A `.well-known` URL 및 `curl` 예시)가 포함되어 있습니다. 이러한 링크 밀도만으로도 휴리스틱이 작동할 수 있습니다.
+Avast와 AVG HTTP 요청으로 보이는 링크가 많이 포함된 plain-text/Markdown 파일에 플래그를 지정하는 경험적 방법을 실행합니다. OmniRoute 의 `README.md` 는 npm 패키지( `package.json` → `files` 에 나열되어 있음) 내에 포함되어 있으므로 — 전역 설치 시 `node_modules/omniroute/README.md` 에 위치하며 ~ 15 `http://localhost:20128/...` 예제( MCP HTTP/SSE 엔드포인트, A2A `.well-known` URL 및 `curl` 스니펫)를 포함합니다. 해당 링크 밀도는 휴리스틱을 실행하기에 충분합니다.
 
-이 문제가 최근에야 발생하기 시작했다면, 파일의 성격이 바뀐 것은 아닙니다. README의 엔드포인트 표에 MCP HTTP + SSE + A2A가 추가되고 `curl` 예시가 늘어나면서 탐지 임계값을 넘게 된 것입니다.
+최근에 시작된 경우: 파일의 종류가 변경되지 않았습니다. README 는 엔드포인트 테이블(MCP HTTP + SSE + A2A 추가됨)과 더 많은 `curl` 예제를 늘려 임계값을 넘어섰습니다.
 
-이 파일은 실행 가능한 콘텐츠가 전혀 없는 단순 문서입니다. 격리된 파일을 안전하게 복원할 수 있습니다.
+파일은 실행 가능한 콘텐츠가 전혀 없는 비활성 문서입니다. 격리에서 안전하게 복원할 수 있습니다.
 
-**조치 방법:**
+**해야 할 일:**
 
-1. **알림 중지** — 백신 프로그램에서 설치 디렉터리를 제외 항목으로 추가합니다
-   (Avast: 설정 → 예외). 전역 `node_modules` 경로 및/또는 OmniRoute 데이터 디렉터리
-   (`~/.omniroute/`)를 추가하세요.
-2. **오탐 신고** — <https://www.avast.com/false-positive-file-form.php>에서
-   격리된 `README.md`를 첨부해 신고하세요. 텍스트 파일에 과도하게 반응하는 공급업체의
-   휴리스틱이 원인이므로, 이 방법이 모든 사용자에게 도움이 되는 근본적인 해결책입니다.
+1. **알림을 중지하세요** — 바이러스 백신(Avast: 설정 → 예외)에서 설치 디렉터리를 제외하고 전역 `node_modules` 경로 and/or OmniRoute 데이터 디렉터리(`~/.omniroute/`)에 추가합니다.
+2. **오탐지 신고** — <https://www.avast.com/false-positive-file-form.php>, 격리된 `README.md` 첨부. 이는 텍스트 파일에 대한 공급업체의 경험적 과잉 반응이므로 모든 사람에게 도움이 되는 수정 사항입니다.
 
-**이 문제를 프로젝트 측에서 "수정"하지 않는 이유:** 모든 예시는 `http://localhost`를 사용하며,
-localhost에서 `https`를 사용하려면 자체 서명 인증서로 인한 불편이 발생합니다. 특정 공급업체의
-휴리스틱을 피하기 위해 문서를 변형한다면, 스캐너 버그에 맞추려고 모든 독자의 사용성을 해치게 됩니다.
+**우리 측에서 이 문제를 "수정"하지 않는 이유:** 예는 모두 `http://localhost` 이며, 자체 서명 인증서 마찰 없이는 localhost가 `https` 될 수 없습니다. 한 공급업체의 경험적 방법을 피하기 위해 문서를 조작하는 것은 스캐너 버그를 만족시키기 위해 모든 독자에게 해를 끼칠 수 있습니다.
 
-### Kaspersky가 데스크톱 앱을 `PDM:Trojan.Win32.Generic`으로 탐지하는 문제
+### Kaspersky는 데스크톱 앱을 `PDM:Trojan.Win32.Generic` 로 표시합니다.
 
-**이는 동작 기반 휴리스틱으로 인한 오탐입니다. 어떤 파일도 감염되지 않았습니다.** Kaspersky의
-`PDM:` 접두사는 알려진 악성코드와 일치하는지 확인한 결과가 아니라, 설치 프로그램이 _수행하는 작업_을
-판단하는 Proactive Defense Module(System Watcher)에서 나온 판정임을 의미합니다. 이 탐지가 발생하면
-Kaspersky는 전체 설치를 "롤백"하여 이미 작성된 파일까지 삭제하므로, 앱이 손상되거나 사라지게 됩니다.
+**이는 행동 휴리스틱의 잘못된 긍정입니다. 아무것도 감염되지 않았습니다.** Kaspersky의 `PDM:` 접두어는 사전 방어 모듈(시스템 감시자)에서 판정이 내려진다는 의미입니다. 이 모듈은 알려진 악성 코드와 비교하는 대신 설치 프로그램이 _하는 일_을 판단합니다. 실행되면 Kaspersky는 전체 설치 — "롤백"하여 이미 — 작성한 파일을 삭제하므로 앱이 손상되거나 누락됩니다.
 
-탐지되는 파일은 데스크톱 앱에 번들로 포함된, 명시된 오픈 소스 의존성의 표준 구성 요소입니다. 예를 들면 다음과 같습니다.
+플래그가 지정된 파일은 데스크톱 앱과 함께 번들로 제공되는 선언된 오픈 소스 종속성의 기본 부분입니다. 예를 들면 다음과 같습니다.
 
-- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` 및
-  `workerProcessEntry.js` — 앱 내 공급자 로그인과 브라우저 기반 채팅에 사용되는 브라우저 자동화
-  라이브러리인 [Playwright](https://playwright.dev).
-- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node`
-  — 웹 쿠키 공급자에서 브라우저 지문을 적용한 HTTP 통신에 사용되는 고정 버전의 `wreq-js`
-  네이티브 바인딩(`<arch>`는 `x64` 또는 `arm64`).
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` 및 `workerProcessEntry.js` — [Playwright](https://playwright.dev), 인앱 제공자 로그인 및 브라우저 지원 채팅에 사용되는 브라우저 자동화 라이브러리입니다.
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — 웹 쿠키 공급자의 브라우저 지문 HTTP 에 사용되는 고정된 `wreq-js` 기본 바인딩입니다(`<arch>` 는 `x64` 또는 `arm64` 입니다).
 
-**탐지되는 이유:** Windows 설치 프로그램이 **아직 코드 서명되지 않았기 때문에**, 서명되지 않은 NSIS
-설치 프로그램은 평판이 전혀 없으며 동작 기반 휴리스틱이 최대 수준으로 엄격하게 작동합니다. 여기에
-번들로 포함된 네이티브 DLL과 `%LOCALAPPDATA%\Programs\OmniRoute` 아래에 작성되는 수백 개의
-`.js` 파일(Next.js 독립 실행형 빌드에서 생성되는 해시 접미사 패키지 디렉터리 포함)이 결합되면
-휴리스틱이 작동하기에 충분합니다. 코드 서명은 예정되어 있으며, 적용되기 전까지는 새 릴리스에서도
-이 문제가 반복될 수 있습니다.
+**왜 발생합니까?** Windows 설치 프로그램은** 아직 코드 서명되지 않음** , 따라서 서명되지 않은 NSIS 설치 프로그램은 평판이 전혀 없으며 행동 경험적 접근은 최대 공격으로 실행됩니다. 번들로 제공되는 네이티브 DLL 및 `%LOCALAPPDATA%\Programs\OmniRoute` 아래에 작성된 수백 개의 `.js` 파일( Next.js 독립 실행형 빌드의 해시 접미사 패키지 디렉터리 포함)과 결합하면 경험적 접근을 시도하기에 충분합니다. 코드 서명이 계획되어 있습니다. 출시될 때까지 새 릴리스에서는 이를 반복할 수 있습니다.
 
-**조치 방법:**
+**해야 할 일:**
 
-1. **먼저 다운로드 파일을 검증하세요**(파일 변조 가능성을 배제할 수 있습니다). 모든 릴리스에는
-   `OmniRoute.Setup.<version>.exe` 설치 프로그램을 대상으로 하는 base64 형식의 `sha512`
-   필드가 포함된 `latest.yml`이 게시됩니다. PowerShell에서 설치 프로그램이 있는 폴더로 이동한 후
-   다음을 실행하세요.
+1. **먼저 다운로드를 확인하세요** (무단 변경된 파일은 제외). 모든 릴리스에서는 `sha512` 필드(base64)가 `OmniRoute.Setup.<version>.exe` 설치 프로그램을 다루는 `latest.yml` 게시합니다. PowerShell 의 설치 프로그램이 포함된 폴더에서:
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   출력값은 `latest.yml` → `sha512`와 일치해야 합니다. 일치하지 않으면 파일을 삭제하고
-   [GitHub 릴리스 페이지](https://github.com/diegosouzapw/OmniRoute/releases)에서만 다시 다운로드하세요.
-2. **복원 + 제외 설정** — 롤백되어 격리된 항목을 복원하고
-   `%LOCALAPPDATA%\Programs\OmniRoute`를 제외 항목으로 추가한 다음
-   (Kaspersky → 설정 → 위협 및 제외) 다시 설치하세요.
-3. **오탐 신고** — <https://opentip.kaspersky.com/>에서 신고하세요. 사용자가 제출한 오탐
-   신고는 실제로 허용 목록 등록 속도를 높이는 데 도움이 됩니다.
+   출력은 `latest.yml` → `sha512` 와 일치해야 합니다. 그렇지 않은 경우 파일을 삭제하고 [GitHub 릴리스 페이지](https://github.com/cheaper-inference/OmniRoute/releases) 에서만 다시 다운로드하십시오.
+2. **+ 제외 복원** — 격리에서 롤백된 항목을 복원하고 `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → 설정 → 위협 및 제외)에 대한 제외를 추가한 다음 다시 설치합니다.
+3. **오탐지 신고** — <https://opentip.kaspersky.com/>. 사용자가 제출한 FP 보고서는 실제로 허용 목록 작성 속도를 높입니다.
 
 ---
 
@@ -253,84 +223,57 @@ Kaspersky는 전체 설치를 "롤백"하여 이미 작성된 파일까지 삭�
 
 <a name="nodejs-compatibility"></a>
 
-### 로그인 페이지가 중단되거나 "Module self-registration" 오류가 표시됨
+### 로그인 페이지가 충돌하거나 "모듈 자체 등록" 오류가 표시됩니다.
 
-**원인:** OmniRoute가 승인한 보안 런타임 최소 기준을 벗어난 Node.js 버전을 사용하고 있습니다. 가장 흔한 경우는 OmniRoute가 요구하는 보안 패치 최소 기준보다 낮은 이전 Node 22 또는 24 패치 버전을 사용하는 것입니다.
+**원인:** OmniRoute 의 승인된 보안 런타임 플로어 외부에서 Node.js 버전을 실행하고 있습니다. 가장 일반적인 경우는 OmniRoute 요구하는 패치된 보안 수준보다 낮은 이전 Node 22 또는 24 패치 수준을 실행하는 것입니다.
 
 **증상:**
 
-- 로그인 페이지에 빈 화면이나 서버 오류가 표시됨
-- 콘솔에 `Error: Module did not self-register` 또는 이와 유사한 네이티브 바인딩 오류가 표시됨
-- 런타임이 지원되는 보안 정책 범위를 벗어나면 로그인 페이지에 사용 중인 Node 버전과 함께 **주황색 경고 배너**가 표시됨
+- 로그인 페이지에 빈 화면이 표시되거나 서버 오류가 표시됨
+- 콘솔에 `Error: Module did not self-register` 또는 유사한 기본 바인딩 오류가 표시됨
+- 로그인 페이지에 다음이 표시됩니다.** 주황색 경고 배너** 런타임이 지원되는 보안 정책을 벗어나는 경우 Node 버전으로
 
-**해결 방법:**
+**고치다:**
 
 1. 지원되는 Node.js LTS 릴리스를 설치합니다(권장: Node.js 24.x):
    ```bash
    nvm install 24
    nvm use 24
    ```
-2. 버전을 확인합니다. `node --version`은 24.x LTS 계열에서 `v24.0.0` 이상을 표시해야 합니다
-3. OmniRoute를 다시 설치합니다: `npm install -g omniroute`
-4. 다시 시작합니다: `omniroute`
+2. 버전 확인: `node --version` 24.x LTS 라인에 `v24.0.0` 이상을 표시해야 합니다.
+3. OmniRoute 재설치 : `npm install -g omniroute`
+4. 다시 시작: `omniroute`
 
-> **지원되는 보안 버전:** `>=22.22.2 <23` 또는 `>=24.0.0 <27`. Node.js 24.x LTS (Krypton)와 Node.js 26은 완전히 지원됩니다.
+> **지원되는 보안 버전:** `>=22.22.2 <23` 또는 `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) 및 Node.js 26이 완벽하게 지원됩니다.
 
-### npm v11+: `better-sqlite3`가 설치되지 않음(Cannot find module)
+### npm v11 +: `better-sqlite3` 설치되지 않음(모듈을 찾을 수 없음)
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-**원인:** npm v11(Node.js 24+에 포함됨)은 기본적으로 선택적
-종속성의 설치 스크립트를 차단합니다. `better-sqlite3`는 `optionalDependencies`에
-등록되어 있고 네이티브 컴파일(`node-gyp rebuild`)이 필요하므로 npm이 이를 별도 알림 없이 건너뜁니다.
+설치 시 선택적 종속성을 생략한 경우 선택적 패키지가 누락될 수 있습니다. 지원되는 플랫폼 및 아키텍처에 대해 사용 가능한 사전 빌드가 `better-sqlite3` 패키지에 제공됩니다.
 
-**증상:**
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
 
-- 서버가 시작될 때 `Cannot find module 'better-sqlite3'` 오류와 함께 중단됨
-- `ls node_modules/better-sqlite3` 실행 시 "No such file or directory"가 표시됨
-- `npm ls better-sqlite3` 실행 시 `(empty)`가 표시됨
+예상 패키지가 설치되고 기본 쿼리가 실패하면 서버를 중지하고 `omniroute runtime repair` 실행하세요. 설치된 SQLite 패키지 내에서 검토된 소스 빌드를 실행하고 결과 바인딩을 확인합니다. 소스 빌드에는 해당 패키지, C ++ 툴체인 및 Node.js 헤더에 대한 쓰기 액세스 권한이 필요합니다. Termux에서 복구를 요청하기 전에 로컬 빌드 도구(`pkg install python clang make`)를 설치하세요.
 
-**해결 방법:**
+OmniRoute 사용 가능한 다른 SQLite 드라이버로 대체될 수 있습니다. 대체 순서는 [SQLite 런타임 해상도를](../ops/SQLITE_RUNTIME.md) 참조하세요.
 
-1. 설치 스크립트를 승인하고 다시 설치합니다:
-   ```bash
-   npm approve-scripts better-sqlite3
-   npm install
-   ```
-2. 또는 사전 빌드된 패키지를 수동으로 설치합니다:
-   ```bash
-   npm pack better-sqlite3@13.0.1
-   tar -xzf better-sqlite3-*.tgz -C node_modules
-   mv node_modules/package node_modules/better-sqlite3
-   rm better-sqlite3-*.tgz
-   ```
-3. 정상적으로 작동하는지 확인합니다: `node -e "require('better-sqlite3')(':memory:').close(); console.log('OK')"`
-
-### macOS: `dlopen` / "slice is not valid mach-o file"
+### macOS: `dlopen` / "슬라이스는 유효한 mach-o 파일이 아닙니다."
 
 <a name="macos-native-module-rebuild"></a>
 
-**원인:** 전역 `npm install -g omniroute`를 실행한 후 패키지 내부의 `better-sqlite3` 네이티브 바이너리가 로컬에서 실행 중인 환경과 다른 아키텍처 또는 Node.js ABI용으로 컴파일되었을 수 있습니다. 사전 빌드된 바이너리가 환경과 일치하지 않을 때 macOS(Apple Silicon 및 Intel 모두)에서 흔히 발생합니다.
-
-**증상:**
-
-- 서버가 시작 즉시 `dlopen` 오류와 함께 중단됨
-- 오류에 `slice is not valid mach-o file`이 포함됨
-- 전체 예시:
-
-```
-dlopen(/Users/<user>/.nvm/versions/node/v24.14.1/lib/node_modules/omniroute/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node, 0x0001): tried: '...' (slice is not valid mach-o file)
-```
-
-**해결 방법 — 로컬 환경에 맞게 다시 빌드합니다(Node.js 다운그레이드 불필요):**
+다른 CPU 아키텍처의 바인딩은 `slice is not valid mach-o file` 로 인해 실패할 수 있습니다. 설치 및 제공에 동일한 Node.js 아키텍처를 사용합니다. Apple Silicon에서는 재설치하기 전에 `process.arch` 확인하세요.
 
 ```bash
-cd $(npm root -g)/omniroute/app
-npm rebuild better-sqlite3
-omniroute
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-> **참고:** 이 작업은 로컬 Node.js 버전 및 CPU 아키텍처에 맞춰 네이티브 바인딩을 다시 컴파일하여 바이너리 불일치 문제를 해결합니다. 공식적으로 지원되는 런타임 범위는 **`>=22.22.2 <23` 또는 `>=24.0.0 <27`**입니다(`src/shared/utils/nodeRuntimeSupport.ts`의 `SUPPORTED_NODE_RANGE`, `package.json`의 `engines` 필드와 일치). Node.js 24.x LTS (Krypton)와 Node.js 26은 `better-sqlite3` v12.x에서 완전히 지원됩니다.
+예상되는 SQLite 패키지가 있고 바인딩이 여전히 쿼리에 실패하는 경우 Xcode 명령줄 도구를 설치하고 `omniroute runtime repair` 실행하세요.
 
 ---
 
@@ -454,7 +397,7 @@ v3.8.0 _이전_에 가져온 연결에는 연결별 클라이언트
 2. **영구적인 해결 방법:** `docker run` 명령에서 `-p 127.0.0.1:20128:20128`을 사용하여 IPv4에 명시적으로 바인딩합니다:
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
-     -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data diegosouzapw/omniroute:latest
+     -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
    이렇게 하면 IPv4 바인딩을 강제하고 모든 호스트 인터페이스에 프록시가 노출되는 것도 방지할 수 있습니다.
 
@@ -838,13 +781,13 @@ omniroute serve --ready-timeout 180000
 
 압축 CCR (`ccr`) 및 `session-dedup` 도구에 대한 진단 매트릭스입니다. 전체 연산자 참조(마커, 전제 조건, 도구별 범위, 검색 페이지 매김)는 [압축 엔진 → 전제 조건 / 연산자 가이드를](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup) 참조하세요.
 
-| 징후                                                                                          | 가능한 원인                                                                                                                             | 확인하다                                                                                                         | 고치다                                                                                                                                                                                                                                          |
-| --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **MCP 403** — `403 LOCAL_ONLY`                                                                | 전송 버그가 아닌 경로 보호 루프백 인증입니다. `Bearer` 없거나 `mcp:connect`/`manage`/`admin` 없는 키가 `/api/mcp/` 경로에 도달했습니다. | 요청에 no/invalid `Authorization` 헤더가 포함되었습니다.                                                         | 유효한 `Bearer` 키를 보내세요. 원격 키는 `mcp:connect` ( `/api/mcp/` 로컬 전용 분할 승인)와 필요한 특정 read/write 범위를 보유할 수 있습니다.                                                                                                   |
-| **블록을 찾을 수 없습니다** — `omniroute_ccr_retrieve` 해시를 거부합니다.                     | 해시가 24-16진수 값이 아니거나 잘못 복사되었거나 블록이 이미 만료되었거나 제거되었습니다.                                               | 해시를 `[CCR retrieve hash=…]` 마커의 24-16진수 값과 비교합니다. 저장소 상태는 `omniroute_ccr_stats` 확인하세요. | 마커에서 24-16진수 해시를 그대로 복사합니다. 블록이 실제로 사라진 경우 해당 TTL 지났거나 내구성 있는 저장소에 도달하지 못한 것입니다(512 KB 초과하는 블록과 클라우드 런타임의 모든 블록은 메모리만 유지되며 다시 시작해도 유지되지 않습니다).   |
-| **CCR 무작동** — 블록은 압축되지 않습니다(텍스트는 변경되지 않은 상태로 돌아옵니다).          | 압축 임계값 아래로 차단하거나 CCR 엔진/모드가 비활성화됩니다.                                                                           | 활성 압축 `strategy`/`enabled` 및 블록 크기와 임계값을 확인하세요.                                               | CCR (또는 이를 실행하는 스택 모드)를 활성화하고 블록이 저장할 가치가 있을 만큼 충분히 큰지 확인합니다. no-op는 오류 — 아니며 "압축할 항목이 없습니다."                                                                                          |
-| **중복 제거 마커** — `[dedup:ref sha=…]` 출력에 나타납니다.                                   | **의도적인 되돌아보기** , 손실이나 오류가 아닙니다. `session-dedup` 동일한 세션의 이전 단계에서 이미 전송된 텍스트를 삭제했습니다.      | 세션 초기에 동일한 텍스트가 나타나는지 확인합니다.                                                               | 아무것도 하지 마세요. 도구를 — 하거나 재구성하려고 하지 마세요. 첫 번째 항목은 정식 복사본입니다. 현재 턴은 다시 작성되지 않으며 이후 턴에서 중복이 제거됩니다.                                                                                 |
-| **코드 모드** — `tools[]` 에 없는 `omniroute_ccr_*` 도구 / CCR 명령이 삽입되지 않음(OpenCode) | OpenCode 코드 모드(기본값)는 기본 도구만 모델에 알리고 `tools[]` 에서 MCP 도구를 숨깁니다.                                              | `codemode` 에 대한 OpenCode MCP 서버 항목을 확인하세요.                                                          | 서버 항목에 `codemode: false` 설정합니다(a** 고객** 설정) 따라서 MCP 도구가 광고됩니다. CCR 검색 프로토콜 명령은 꺼진 상태로 유지됩니다. `omniroute` 라는 서버는 `omniroute_omniroute_ccr_retrieve` 노출하고 `_` 일치하는 구분 기호가 아닙니다. |
+| 징후                                                                                          | 가능한 원인                                                                                                                             | 확인하다                                                                                                         | 고치다                                                                                                                                                                                                                                                            |
+| --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **MCP 403** — `403 LOCAL_ONLY`                                                                | 전송 버그가 아닌 경로 보호 루프백 인증입니다. `Bearer` 없거나 `mcp:connect`/`manage`/`admin` 없는 키가 `/api/mcp/` 경로에 도달했습니다. | 요청에 no/invalid `Authorization` 헤더가 포함되었습니다.                                                         | 유효한 `Bearer` 키를 보내세요. 원격 키는 `mcp:connect` ( `/api/mcp/` 로컬 전용 분할 승인)와 필요한 특정 read/write 범위를 보유할 수 있습니다.                                                                                                                     |
+| **블록을 찾을 수 없습니다** — `omniroute_ccr_retrieve` 해시를 거부합니다.                     | 해시가 24-16진수 값이 아니거나 잘못 복사되었거나 블록이 이미 만료되었거나 제거되었습니다.                                               | 해시를 `[CCR retrieve hash=…]` 마커의 24-16진수 값과 비교합니다. 저장소 상태는 `omniroute_ccr_stats` 확인하세요. | 마커에서 24-16진수 해시를 그대로 복사합니다. 블록이 실제로 사라진 경우 해당 TTL 지났거나 내구성 있는 저장소에 도달하지 못한 것입니다(512 KB 초과하는 블록과 클라우드 런타임의 모든 블록은 메모리만 유지되며 다시 시작해도 유지되지 않습니다).                     |
+| **CCR 무작동** — 블록은 압축되지 않습니다(텍스트는 변경되지 않은 상태로 돌아옵니다).          | 압축 임계값 아래로 차단하거나 CCR 엔진/모드가 비활성화됩니다.                                                                           | 활성 압축 `strategy`/`enabled` 및 블록 크기와 임계값을 확인하세요.                                               | CCR (또는 이를 실행하는 스택 모드)를 활성화하고 블록이 저장할 가치가 있을 만큼 충분히 큰지 확인합니다. no-op는 오류 — 아니며 "압축할 항목이 없습니다."                                                                                                            |
+| **중복 제거 마커** — `[dedup:ref sha=…]` 출력에 나타납니다.                                   | **의도적인 되돌아보기** , 손실이나 오류가 아닙니다. `session-dedup` 동일한 세션의 이전 단계에서 이미 전송된 텍스트를 삭제했습니다.      | 세션 초기에 동일한 텍스트가 나타나는지 확인합니다.                                                               | 아무것도 하지 마세요. 도구를 — 하거나 재구성하려고 하지 마세요. 첫 번째 항목은 정식 복사본입니다. 현재 턴은 다시 작성되지 않으며 이후 턴에서 중복이 제거됩니다.                                                                                                   |
+| **코드 모드** — `tools[]` 에 없는 `omniroute_ccr_*` 도구 / CCR 명령이 삽입되지 않음(OpenCode) | OpenCode 코드 모드(기본값)는 기본 도구만 모델에 알리고 `tools[]` 에서 MCP 도구를 숨깁니다.                                              | `codemode` 에 대한 OpenCode MCP 서버 항목을 확인하세요.                                                          | 서버 항목에 `codemode: false` 설정합니다(a** 고객** 설정) 따라서 MCP 도구가 광고됩니다. `omniroute` 라는 서버는 `omniroute_omniroute_ccr_retrieve` 노출합니다. `_` 는 일치하는 구분 기호이므로 요청에 CCR 마커가 포함되면 CCR 명령이 해당 이름 아래에 삽입됩니다. |
 
 추가 증상:
 
@@ -858,10 +801,10 @@ omniroute serve --ready-timeout 180000
 
 ---
 
-## 여전히 해결되지 않나요?
+## 아직도 막혔나요?
 
-- **GitHub 이슈**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
-- **아키텍처**: 내부 세부 정보는 [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md)를 참조하세요
-- **API 레퍼런스**: 모든 엔드포인트는 [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md)를 참조하세요
-- **상태 대시보드**: 실시간 시스템 상태는 **Dashboard → Health**에서 확인하세요
-- **변환기**: 형식 문제를 디버깅하려면 **Dashboard → Translator**를 사용하세요
+- **GitHub 문제** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
+- **건축학** : 내부 세부정보는 [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) 참조하세요.
+- **API 참조** : 모든 엔드포인트에 대해서는 [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) 참조하세요.
+- **건강 대시보드** : 확인하다** 대시보드 → 건강** 실시간 시스템 상태
+- **역자** : 사용** 대시보드 → 번역기** 형식 문제를 디버깅하려면

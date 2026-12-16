@@ -12,262 +12,218 @@ OmniRoute üç fərqli, lakin əlaqəli möhkəmlik mexanizminə malikdir. Hər 
 
 > **Dayanıqlıq keçidləri üçün Env-vs-dashboard üstünlüyü.** Mühitdən səpilən — `QUOTA_PREFLIGHT_CUTOFF_ENABLED`, `PROVIDER_COOLDOWN_ENABLED`, `STREAM_RECOVERY_ENABLED`, `STREAM_RECOVERY_MIDSTREAM_ENABLED`, `STREAM_THROUGHPUT_WATCHDOG_ENABLED` — yalnız _default_ (`DEFAULT_RESILIENCE_SETTINGS`, `src/lib/resilience/settings.ts`) təmin edir. Boolean `resilienceSettings` -də davam etdi (Dashboard →** Parametrlər → Resilience** / `PATCH /api/resilience`, `key_value`-də saxlanılır) env dəyəri üzərində qalib gəlir: normallaşdırma (`toBoolean`, `src/lib/resilience/settings/normalize.ts`) mövcud olduqda saxlanılan mantiqi saxlayır. İdarə panelinin artıq saxlanmış `false` olduğu yerləşdirmədə belə bir env var-ın `true` olaraq təyin edilməsi heç nəyi dəyişmir — keçidi çevirin** Parametrlər → Dayanıqlıq** (və ya saxlanılan sahəni təmizləyin) əvəzinə.
 
-## 1. Provayder Circuit Breaker-i
+## 1. Provayderin dövrə açarı
 
-**Əhatə dairəsi:** bütöv provayder (məs., `glm`, `openai`, `anthropic`).
+**Əhatə dairəsi:** bütün provayder (məsələn, `glm`, `openai`, `anthropic`).
 
-**Məqsəd:** yuxarı axın/xidmət səviyyəsində dəfələrlə uğursuz olan provayderə trafik göndərməyi dayandırmaq.
+**Məqsəd:** upstream/service səviyyəsində dəfələrlə uğursuz olan bir provayderə trafik göndərməyi dayandırın.
 
-**İmplementasiya:**
+**İcra:**
 
 - Əsas sinif: `src/shared/utils/circuitBreaker.ts`
-- Bağlantı (wiring): `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
-- Status API-si: `GET /api/monitoring/health`
-- Sıfırlama API-si: `POST /api/resilience/reset`
-- Wrapper-lər: `open-sse/services/accountFallback.ts`
+- Naqillər: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
+- Vəziyyət API: `GET /api/monitoring/health`
+- API nı sıfırlayın: `POST /api/resilience/reset`
+- Sarmalayıcılar: `open-sse/services/accountFallback.ts`
 - DB cədvəli: `domain_circuit_breakers`
 
-**Vəziyyətlər:**
+**Dövlətlər:**
 
 - `CLOSED` — normal trafikə icazə verilir
-- `DEGRADED` — trafikə hələ də icazə verilir, lakin provayderin artan uğursuzluqları izlənilir; kifayət qədər uğur, etibarlı bağlantı testi və ya son uğursuzluq növü üçün ən uzun `OPEN` saxlanma müddətindən (həmin növün `cooldownByKind` dəyəri, əks halda `resetTimeout`, × `maxBackoffMultiplier`, ən azı bir cooldown) sonra yeni uğursuzluq olmadıqda `CLOSED` vəziyyətinə qayıdır
-- `OPEN` — provayder müvəqqəti bloklanıb; combo marşrutlaşdırma onu ötürür
-- `HALF_OPEN` — sıfırlama vaxtı bitib; yoxlama (probe) sorğusuna icazə verilir
+- `DEGRADED` — trafikinə hələ də icazə verilir, lakin yüksək provayder nasazlıqları izlənilir; kifayət qədər müvəffəqiyyət, etibarlı əlaqə testində və ya sonuncu uğursuzluq növü üçün ən uzun `OPEN` gözləməsindən sonra (onun `cooldownByKind` dəyəri, başqa `resetTimeout`, × `maxBackoffMultiplier`, ən azı bir soyutma müddəti) yeni uğursuzluq olmadan `CLOSED` yə qayıdır
+- `OPEN` — provayderi müvəqqəti olaraq bloklanıb; Combo marşrutlaşdırma onu ötür
+- `HALF_OPEN` — sıfırlama vaxtı keçdi; araşdırma tələbinə icazə verilir
 
-**Konfiqurasiya edilə bilən standart dəyərlər (`open-sse/config/constants.ts`, Dashboard → Settings → Resilience bölməsində göstərilir):**
+**Konfiqurasiya edilə bilən defoltlar (`open-sse/config/constants.ts`, İdarə Paneli → Parametrlərində → Dayanıqlığında nümayiş olunur):**
 
-| Sinif   | DEGRADED həddi | Açılma həddi  | Sıfırlama vaxtı |
-| ------- | -------------- | ------------- | --------------- |
-| OAuth   | 5 uğursuzluq   | 8 uğursuzluq  | 60s             |
-| API-key | 7 uğursuzluq   | 12 uğursuzluq | 30s             |
-| Lokal   | hesablanır     | 2 uğursuzluq  | 15s             |
+| Sinif     | deqradasiyaya uğradı | Açılır        | Vaxt aşımını sıfırlayın |
+| --------- | -------------------- | ------------- | ----------------------- |
+| OAuth     | 5 uğursuzluq         | 8 uğursuzluq  | 60-lar                  |
+| API açarı | 7 uğursuzluq         | 12 uğursuzluq | 30s                     |
 
-`degradationThreshold` provayderin `DEGRADED` vəziyyətinə nə vaxt keçəcəyini idarə edir; `failureThreshold` isə onun nə vaxt açılacağını və ötürüləcəyini idarə edir. Lokal provayder profilləri hələlik Resilience parametrləri səhifəsində göstərilmir.
+`degradationThreshold` provayder `DEGRADED` daxil olduqda nəzarət edir; `failureThreshold` açıldıqda və atlandıqda nəzarət edir. `PROVIDER_PROFILES.local` (2 uğursuzluq / 15s) `open-sse/config/constants.ts` ilə müəyyən edilir, lakin** hələ simli deyil** : `getProviderCategory()` yalnız `oauth` və ya `apikey` qaytarır, buna görə də yerli provayderlər OAuth və ya API açar profilindən istifadə edirlər.
 
-**İşə düşmə kodları:** yalnız provayder səviyyəli statuslar `[408, 500, 502, 503, 504]`. Hesab səviyyəli xətalara görə işə DÜŞMƏYİN (əksər 401/403/429 — onlar cooldown və ya bloklanma (lockout) mexanizmlərinə aiddir).
+**Səyahət kodları:** yalnız provayder səviyyəli statuslar `[408, 500, 502, 503, 504]`. Hesab səviyyəli səhvlər üçün NOT səfəri edin (əksər 401/403/429 — soyutma və ya bloklamaya aiddir).
 
-**Tənbəl bərpa (lazy recovery):** `OPEN` müddəti bitdikdə `getStatus()`, `canExecute()`, `getRetryAfterMs()` vəziyyəti `HALF_OPEN`-ə yeniləyir. Eyni oxumalar (və növbəti uğursuzluq) köhnəlmiş `DEGRADED`-i tədricən `CLOSED`-ə qaytarır. Fon taymerinə ehtiyac yoxdur.
+**Tənbəl bərpa:** `OPEN` müddəti bitdikdə, `getStatus()`, `canExecute()`, `getRetryAfterMs()` vəziyyətini `HALF_OPEN` yə yeniləyin. Eyni oxuyur (və növbəti uğursuzluq) köhnə `DEGRADED` `CLOSED`-ə qaytarır. Fon taymerinə ehtiyac yoxdur.
 
 ---
 
-### Seçimə bağlı qlobal Provider Cooldown (pəncərə qapısı)
+### Qlobal Provayderin İstifadəsi (pəncərə qapısı)
 
-Dördüncü, **seçimə bağlı** qat (`PROVIDER_COOLDOWN_ENABLED`, standart olaraq **söndürülüb**) uğursuz olan provayderlərin sorğulararası yaddaşını `open-sse/services/providerCooldownTracker.ts` faylında saxlayır; combo hədəf seçimi ona müraciət edir ki, ardıcıl combo sorğuları təzəcə uğursuz olmuş provayderi təkrar-təkrar gəzməsin. Provayder səviyyəli qeydlər `PROVIDER_PROFILES` pəncərə qapısına riayət edir:
+Dördüncü,** daxil olun** qat (`PROVIDER_COOLDOWN_ENABLED`, default** off** ) `open-sse/services/providerCooldownTracker.ts`-də uğursuz provayderlərin çarpaz sorğu yaddaşını saxlayır, birləşmiş hədəf həlli ilə məsləhətləşir, beləliklə, ardıcıl birləşmiş sorğular uğursuz olan provayderi yenidən gəzməyi dayandırır. Provayder səviyyəli girişlər `PROVIDER_PROFILES` pəncərə qapısına hörmət edir:
 
-| Profil  | işə düşmə həddi (`providerFailureThreshold`) | pəncərənin içində (`providerFailureWindowMs`) | soyuma müddəti (`providerCooldownMs`) |
-| ------- | -------------------------------------------: | --------------------------------------------: | ------------------------------------: |
-| OAuth   |                                         `10` |                                       `15min` |                                `5min` |
-| API key |                                         `15` |                                       `30min` |                               `10min` |
+| Profil    | sonra səfərlər (`providerFailureThreshold`) | içəridə (`providerFailureWindowMs`) | üçün soyuyur (`providerCooldownMs`) |
+| --------- | ------------------------------------------: | ----------------------------------: | ----------------------------------: |
+| OAuth     |                                        `10` |                             `15min` |                              `5min` |
+| API açarı |                                        `15` |                             `30min` |                             `10min` |
 
-Həddin altında provayder soyuma hesab **edilmir**; uğurlu nəticə pəncərəni təmizləyir. Bağlantı səviyyəli qeydlər (`provider:connectionId`) əvəzində eksponensial `minRetryCooldownMs → maxRetryCooldownMs` geri çəkilməsini (backoff) saxlayır. Üstələmələr: `OMNIROUTE_PROVIDER_BREAKER_{OAUTH,API_KEY}_{FAILURE_THRESHOLD,FAILURE_WINDOW_MS,COOLDOWN_MS}`.
-Reqressiya mühafizəsi: `tests/unit/provider-cooldown-window-gate.test.ts`.
+Provayder həddən aşağıdır** yox** soyutma hesab olunur; uğur pəncərəni təmizləyir. Bağlantı səviyyəli girişlər (`provider:connectionId`) əvəzinə eksponensial `minRetryCooldownMs → maxRetryCooldownMs` geri çəkilməsini saxlayır. Ləğv edilir: `OMNIROUTE_PROVIDER_BREAKER_{OAUTH,API_KEY}_{FAILURE_THRESHOLD,FAILURE_WINDOW_MS,COOLDOWN_MS}`. Reqressiya qoruyucusu: `tests/unit/provider-cooldown-window-gate.test.ts`.
 
-## 2. Bağlantı soyutlaması
+## 2. Bağlantının soyudulması
 
-**Əhatə dairəsi:** tək provayder bağlantısı/hesabı/açarı.
+**Əhatə dairəsi:** tək provayder connection/account/key.
 
-**Məqsəd:** eyni provayder üçün digər bağlantılar xidmət göstərməyə davam edərkən işləməyən bir açarı ötürmək.
+**Məqsəd:** eyni provayder üçün digər bağlantılar xidmət etməyə davam edərkən bir pis açarı keçin.
 
-**Tətbiq:**
+**İcra:**
 
-- Əlçatmaz kimi işarələ: `src/sse/services/auth.ts::markAccountUnavailable()`
-- Seçim: eyni fayldakı `getProviderCredentials*`
-- Soyutlama hesablanması: `open-sse/services/accountFallback.ts::checkFallbackError()`
+- Əlçatmaz olaraq qeyd edin: `src/sse/services/auth.ts::markAccountUnavailable()`
+- Seçim: eyni faylda `getProviderCredentials*`
+- Soyuducu hesablama: `open-sse/services/accountFallback.ts::checkFallbackError()`
 - Parametrlər: `src/lib/resilience/settings.ts`
 
-**Hər bağlantı üçün sahələr:**
+**Əlaqə başına sahələr:**
 
-- `rateLimitedUntil` — soyutlamanın başa çatdığı vaxt damğası
+- soyutma müddəti bitənə qədər `rateLimitedUntil` — vaxt damğası
 - `testStatus: "unavailable"`
 - `lastError`, `lastErrorType`, `errorCode`
-- `backoffLevel` — eksponensial soyutlama sayğacı
+- `backoffLevel` — eksponensial geri çəkilmə sayğacı
 
-**Standart soyutlama müddətləri:**
+**Defolt soyutma müddəti:**
 
 - OAuth bazası: 5s
 - API açarı bazası: 3s
-- API açarı 429: upstream `Retry-After`/sıfırlama başlıqlarına/parse edilə bilən sıfırlama mətninə üstünlük verir
+- API açarı 429: yuxarı `Retry-After`/ sıfırlama headers/parseable sıfırlama mətninə üstünlük verir
 - Geri çəkilmə: `baseCooldownMs * 2 ** failureIndex`
 
-**Provayder üzrə yenidən cəhd gecikməsi.** Provayder təfərrüatları səhifəsində **Retry delay** seçimi (Auto,
-15s-dən 1h-dək) var. Bu seçim `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds`
-sahəsini (`PATCH /api/resilience` vasitəsilə 1–21600) yadda saxlayır. Rate-limit xətası upstream yenidən cəhd
-işarəsi daşımadıqda, həmin dəyər provayder üçün miqyaslandırılmış geri çəkilməni əvəz edir və
-`backoffLevel` dəyərini 0-a sıfırlayır (`open-sse/services/rotationConfig.ts::overrideFor`). Rate-limit xətası üçün
-üstünlük sırası (ən yüksəkdən başlayaraq): upstream yenidən cəhd işarəsi, sonra bağlantıya xas
-`providerSpecificData.rotationOverrides.rateLimitResetSeconds`, sonra provayder üzrə yenidən cəhd gecikməsi,
-sonra `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS` mühit dəyişəni, daha sonra isə miqyaslandırılmış geri çəkilmədir.
-Auto sahəni silir. Bu yalnız rate-limit səbəbinə təsir edir, heç vaxt terminal vəziyyətlərə təsir etmir.
+**Hər provayder üçün təkrar cəhd gecikməsi.** Provayderin ətraflı səhifəsində a var** Yenidən cəhd gecikməsi** seçin (Avtomatik, 15 saniyədən 1 saata qədər). `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` qənaət edir (1–21600, `PATCH /api/resilience` vasitəsilə). Məzənnə limiti xətası yuxarı axın təkrar cəhd göstərişi daşımadıqda, bu dəyər provayder üçün miqyaslı geri çəkilməni əvəz edir və `backoffLevel` 0-a sıfırlayır (`open-sse/services/rotationConfig.ts::overrideFor`). Məhdud dərəcəsi xətası üçün üstünlük, əvvəlcə ən yüksək: yuxarı axın üzrə təkrar cəhd göstərişi, sonra hər bağlantı üzrə `providerSpecificData.rotationOverrides.rateLimitResetSeconds`, sonra hər provayder üçün təkrar cəhd gecikməsi, sonra env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`, sonra miqyaslı geri çəkilmə. Sahəni avtomatik silir. Bu, yalnız tarif limiti səbəbinə təsir edir, heç vaxt terminal vəziyyətlərinə təsir etmir.
 
-**Anti-thundering-herd qoruması:** eyni vaxtda baş verən xətaların soyutmanı həddindən artıq uzatmasının və
-`backoffLevel` dəyərinin iki dəfə artırılmasının qarşısını alır.
+**Provayder üçün daxili `Retry-After` tavanı.** İsteğe bağlı `resilienceSettings.providerQuotaOverrides[<providerId>].retryAfterHeaderMaxSeconds` (tam ədəd, 1–2592000, `PATCH /api/resilience`, defolt olaraq boş) yuxarı axın `Retry-After` başlığından gələn NEW daxili gözləmə müddətini bağlayır: `checkFallbackError()`-də connection/model soyudulması, axın və axın olmayan xəta yolları tərəfindən oxunan daxili gözləmə Codex `internalRetryAfterMs` və fırlanma paqith ), Effektiv profilə `retryAfterHeaderMaxMs` (`open-sse/services/upstreamRetryAfter.ts`) kimi həll olunur. Qaydalar:
 
-**Concurrency-limit 429-ları geri çəkilmə pilləsində yüksəlmir.** Gövdəsi
-concurrency limitini bildirən ("too many concurrent requests", "concurrency limit", "parallel request
-limit", GLM `并发数过高`) `429` hesabın sağlam, lakin məşğul olması deməkdir.
-`checkFallbackError()` `concurrency_limited` səbəbini qaytarır: dərhal növbəti bağlantıya keçin, bu bağlantını sabit
-`CONCURRENCY_LIMIT_COOLDOWN_MS` (1s) müddətinə və ya upstream yenidən cəhd işarəsinə qədər soyudun,
-`backoffLevel` dəyərini dəyişmədən saxlayın və `skipProviderBreaker` təyin edin.
-Açıq quota gövdəsi yenə də üstün sayılır, buna görə quota nümunəsinə də uyğun gələn gövdə quota hökmü olaraq qalır.
-Aşkarlama: `src/shared/utils/classify429.ts` daxilində `looksLikeConcurrencyLimit()`;
-hökm: `open-sse/services/accountFallback/concurrencyLimit429.ts`. `classify429()` (breaker-in
-`FailureKind` dəyəri) dəyişməz qalır və bu gövdələr üçün hələ də `rate_limit` oxuyur.
+- Yalnız parametr saxlandıqdan sonra yaradılan gözləmələr məhdudlaşdırılır; artıq saxlanan soyuducuların vaxtı ilkin vaxtda bitir.
+- Tavan dəsti ilə `Retry-After` ciddi şəkildə oxunur: müsbət tam saniyələr və ya gələcək HTTP tarixi. `60junk`, `-1`, `0`, `1.5` və vaxtı keçmiş tarixlər ləğv edilir və etibarlı `X-RateLimit-Reset` orijinal müddəti ilə hələ də tətbiq olunur (heç vaxt məhdudlaşdırılmır).
+- Açıq qayda soyutma müddəti, gündəlik (TPD), həftəlik və sessiya kvota yolları, body/`RetryInfo` göstərişləri və sintetik şlüz öz son tarixlərini saxlayır.
+- Müştərilərə geri göndərilən `Retry-After`, axın və ya axın olmayan xətalarda bu parametrlə məhdudlaşdırılmır, həm axınla, həm də axın etməyən xətalarda: o, yalnız `CLIENT_RETRY_AFTER_MAX_SECONDS` ə tabe olaraq, yuxarıya göndərildiyi kimi qalır.
+- Heç bir dəyəri olmayan bir provayder əvvəlki davranışı tam olaraq saxlayır. Xüsusiyyət bayrağı yoxdur.
 
-**Axın məzmununun dayanması hesabı soyutmur.** Məzmun dayanması nəzarətçisi
-(`open-sse/utils/streamHandler.ts`) vaxtında heç bir model çıxışı göndərməyən axından imtina etdikdə,
-`markAccountUnavailable()` xətanı bağlantıda qeyd edir, lakin soyutma təyin etmir: dayanma həmin sorğuya aiddir və
-ən çox ehtimal olunan səbəb hələ çıxış verməyən uzun düşünmə növbəsidir. Operatorlar
-`resilienceSettings.streamStallCooldown.enabled` (standart olaraq `false`) vasitəsilə bu davranışı könüllü aktivləşdirə bilərlər.
+**Göy gurultusuna qarşı mühafizəçi:** soyutma müddətini həddən artıq uzatmaq və ya `backoffLevel` ikiqat artırmaqdan paralel uğursuzluqların qarşısını alır.
 
-**`p2c` hesab seçimi üçün könüllü gecikmə siqnalı.** Göndərilən hər cəhd hər bağlantı (həmçinin bağlantı + model)
-üzrə ilk bayta qədər olan vaxtı və nəticəni yaddaşdaxili sürüşən pəncərədə qeyd edir: son 15 dəqiqə ərzində
-son 20 nümunə (`open-sse/services/connectionLatencyTracker.ts`, `src/sse/handlers/chatHelpers.ts` daxilində
-`safeLogEvents()` tərəfindən qeyd olunur). `resilienceSettings.p2cLatency.weight` `0`-dan yuxarı olduqda
-(aralıq 0-20, standart `0` = deaktiv), `src/sse/services/auth.ts` daxilində
-`compareP2CConnections()` cütlükdəki hər namizədə `weight`-ə qədər xal əlavə edir. Bunun yarısı daha sürətli namizədə
-nisbət kimi gecikmədən gəlir (iki dəfə yavaş olmaq tam yarını alır), digər yarısı isə sürüşən xəta dərəcəsindən gəlir.
-Bu termin yalnız hər iki namizədin ən azı 3 nümunəsi olduqda tətbiq edilir; beləliklə yeni hesablar cəzalandırılmır və
-onun maksimumu quota ilə bloklanmış və quota-sı tükənmiş namizədlər üçün cəzalardan aşağı olaraq qalır.
-Bu, özünəməxsus circuit yaratmır: xətalı hesablar hələ də soyutma, kilidləmə və breaker qatları tərəfindən idarə olunur.
-Bunu `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }` ilə təyin edin.
+**Paralellik limiti 429-lar geri çəkilmə nərdivanına qalxmır.** Bədəni paralellik limitini bildirən `429` (“çox sayda paralel sorğu”, “koncurrency limit”, “paralel sorğu limiti”, GLM `并发数过高`) hesabın sağlam, lakin məşğul olduğunu bildirir. `checkFallbackError()` `concurrency_limited` səbəbini qaytarır: indi növbəti əlaqəyə keçin, bunu sabit `CONCURRENCY_LIMIT_COOLDOWN_MS` (1s) və ya yuxarı axının təkrar cəhdi üçün sərinləyin, `backoffLevel` dəyişməz saxlayın və `skipProviderBreaker` təyin edin. Açıq kvota orqanı hələ də qalib gəlir, buna görə də kvota nümunəsinə uyğun gələn orqan kvota hökmü olaraq qalır. Aşkarlama: `looksLikeConcurrencyLimit()` in `src/shared/utils/classify429.ts`; hökm: `open-sse/services/accountFallback/concurrencyLimit429.ts`. `classify429()` (qırıcının `FailureKind`) dəyişməzdir və hələ də bu orqanlar üçün `rate_limit` oxuyur.
 
-**Reasoning çərçivələri məzmun dayanması büdcəsini yenidən başladır.** Reasoning modeli ilk görünən tokenindən əvvəl
-dəqiqələrlə düşünə bilər: Claude düşünmə mətni boş ola bilən `thinking_delta` çərçivələrini axınla göndərir və
-Responses API bir-birinin ardınca reasoning elementləri göndərir. `isReasoningProgressFrame()`
-(`open-sse/utils/streamReadiness.ts`) bu çərçivələri tanıyır və nəzarətçi növbəni ləğv etmək əvəzinə
-hər birində öz büdcəsini yenidən başladır. Bunlar hələ də model çıxışı deyil; buna görə yalnız reasoning ilə
-başa çatan növbə yenə də boş kimi bildirilir, reasoning dayandıqdan sonra yalnız heartbeat göndərən növbə isə
-nəzarətçini yenə işə salır.
+**Axın məzmunu stendləri hesabı soyutmur.** Məzmun-stall nəzarətçisi (`open-sse/utils/streamHandler.ts`) vaxtında heç bir model çıxışı göndərməyən axından imtina etdikdə, `markAccountUnavailable()` əlaqədə xətanı qeyd edir, lakin heç bir soyuma müddəti təyin etmir: stall həmin sorğuya aiddir, çox vaxt hələ heç bir çıxışı olmayan uzun əsaslandırma dönüşü. Operatorlar `resilienceSettings.streamStallCooldown.enabled` ilə yenidən daxil ola bilər (defolt `false`).
 
-Kiro-nun boş olmayan imzaya malik ikili `reasoningContentEvent` çərçivələri bu reasoning fəaliyyətini executor
-vasitəsilə boş `reasoning_content` delta-sı kimi qoruyur. İmza ötürülmür. Metadata, natamam çərçivələr və boş
-imzalar məzmun büdcəsini yenidən başlatmır; müstəqil aktiv axın vaxt limiti və müştəri ləğvi yenə də tətbiq olunur
-(`open-sse/executors/kiro/reasoning.ts`).
+**`p2c` hesabı seçimi üçün gecikmə siqnalı daxil olun.** Göndərilən hər bir cəhd yaddaşdaxili dönmə pəncərəsində onun ilk bayta qədər vaxtını və hər bir əlaqəyə (və hər bir əlaqə + modelinə) nəticəni qeyd edir: 15 dəqiqə ərzində son 20 nümunə (`open-sse/services/connectionLatencyTracker.ts`, `safeLogEvents()` dən `src/sse/handlers/chatHelpers.ts`-də qeydə alınıb). `resilienceSettings.p2cLatency.weight` `0` dən yuxarı olduqda (diapazon 0-20, defolt `0` = deaktiv), `src/sse/services/auth.ts` -da `compareP2CConnections()` cütün hər bir namizədinə `weight` bal əlavə edir. Bunun yarısı gecikmənin daha sürətli namizədə nisbətindən (iki dəfə yavaş tam yarısını alır) və yarısı isə yuvarlanan səhv nisbətindən gəlir. Termin yalnız hər iki namizəddə ən azı 3 nümunə olduqda tətbiq edilir, beləliklə, yeni hesablar cəzalandırılmır və onun tavanı kvota ilə bloklanmış və kvota tükənmiş cəzalardan aşağıda qalır. O, özünə məxsus heç bir dövrə əlavə etmir: uğursuz hesablar hələ də soyutma, bloklama və kəsici təbəqələr tərəfindən idarə olunur. `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }` ilə təyin edin.
 
-**Terminal vəziyyətlər (soyutma DEYİL):**
+**Mühakimə çərçivələri məzmun bloku büdcəsini yenidən işə salır.** Mühakimə modeli ilk görünən işarədən əvvəl bir neçə dəqiqə düşünə bilər: Claude düşüncə mətni boş ola bilən `thinking_delta` çərçivələrini yayımlayır və API Cavabları bir-birinin ardınca əsaslandırma elementlərini yayımlayır. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) bu kadrları tanıyır və gözətçi növbəni ləğv etmək əvəzinə hər biri üzrə öz büdcəsini yenidən işə salır. Onlar hələ də model çıxışı deyillər, ona görə də yalnız əsaslandırma ilə bitən növbə hələ də boş olaraq bildirilir və əsaslandırmanı dayandıran və yalnız ürək döyüntüləri göndərən növbə hələ də nəzarətçi iti itələyir.
 
-- `banned` — qadağan olunmuş açar söz / hesab qadağası aşkarlanması ilə təyin edilir (bax: [BAN_DETECTION](../security/BAN_DETECTION.md)). Upstream sorğu üzrə imtinalar (`request_rejected`, məsələn Anthropic OAuth 403 "Request not allowed") bunu heç vaxt təyin etmir: onlar bağlantı və model üzrə hesablanır və böyüyən soyutma ilə həmin modeli rotasiyadan çıxarır; bu soyutma `REQUEST_REJECTED_MAX_COOLDOWN_MS` (1 h) ilə məhdudlaşır və ya model məlum olmadıqda bağlantını soyudur — `open-sse/services/requestRejectedStreak.ts`
-- `expired` (məhdud sayda yenidən cəhddən sonra terminal vəziyyətə keçir — eksponensial geri çəkilmə ilə `EXPIRED_RETRY_MAX = 3`; beləliklə müvəqqəti OAuth xətaları hesab həmişəlik deaktiv edilməzdən əvvəl öz-özünə bərpa oluna bilər)
+Kiro-nın boş olmayan imzası olan ikili `reasoningContentEvent` çərçivələri icraçı vasitəsilə bu əsaslandırma fəaliyyətini boş `reasoning_content` deltası kimi qoruyur. İmza ötürülmür. Metadata, natamam çərçivələr və boş imzalar məzmun büdcəsini yenidən başlatmır; müstəqil aktiv axın fasiləsi və müştərinin ləğvi hələ də tətbiq olunur (`open-sse/executors/kiro/reasoning.ts`).
+
+**Terminal vəziyyətləri (NOT soyutma müddəti):**
+
+- `banned` — qadağan edilmiş açar söz / hesab qadağasının aşkarlanması ilə təyin olunur (bax [BAN_DETECTION](../security/BAN_DETECTION.md) ). Upstream hər sorğuya rədd cavabı (`request_rejected`, məsələn Anthropic OAuth 403 "Sorğu icazə verilmir") onu heç vaxt təyin etmir: onlar hər bir əlaqə və model üzrə sayılır və `REQUEST_REJECTED_MAX_COOLDOWN_MS` (1 saat) ilə məhdudlaşan artan soyuma müddəti ilə həmin modeli fırlanmadan çıxarın və ya heç bir model məlum olmayan — `open-sse/services/requestRejectedStreak.ts` əlaqəni soyudun
+- `expired` (məhdudlaşdırılmış təkrar cəhdlərdən sonra terminala keçid — `EXPIRED_RETRY_MAX = 3` eksponensial geri çəkilmə ilə — beləliklə keçici OAuth xətaları hesab həmişəlik deaktiv edilməzdən əvvəl özünü sağalda bilər)
 - `credits_exhausted`
 
-Bunlar etimadnamələr dəyişdirilənə və ya operator onları sıfırlayana qədər qalır. Terminal vəziyyətlərini müvəqqəti soyuma vəziyyəti ilə əvəzləməyin.
+Bunlar etimadnamələr dəyişənə və ya operator onları sıfırlayana qədər davam edir. Keçici soyutma vəziyyəti ilə terminal vəziyyətlərinin üzərinə yazmayın.
 
-**Tənbəl bərpa:** `rateLimitedUntil` keçmişdirsə, bağlantı yenidən uyğun vəziyyətə gəlir. Uğurlu istifadədən sonra `clearAccountError()` bütün xəta sahələrini təmizləyir.
+**Tənbəl bərpa:** `rateLimitedUntil` keçmişdə, əlaqə yenidən uyğun olur. Uğurlu istifadə zamanı `clearAccountError()` bütün xəta sahələrini təmizləyir.
 
-### Claude OAuth istifadə limiti: aşağı prioritetli zolaq + sessiya limiti sıfırlaması
+### Claude OAuth istifadə divarı: aşağı prioritet zolağı + sessiya limitinin sıfırlanması
 
-**Əhatə dairəsi:** bir Claude abunəliyi (OAuth) bağlantısı. Hər iki funksiya **bağlantı üzrə ayrıca aktivləşdirilir** (Edit connection → Claude bölməsi → `providerSpecificData` daxilində `lowPriorityMode` / `autoLimitReset`; hər ikisi standart olaraq söndürülüb) və Claude Code-un `/low-priority` və `/limit-reset` əmrlərini əks etdirir (wire contract Claude Code 2.1.263-dən götürülüb).
-
-**İcra:**
-
-- Vəziyyət maşını + cavabların təsnifatı: `open-sse/services/claudeLowPriority.ts`
-- Sıfırlama statusu/iddia klienti: `open-sse/services/claudeLimitReset.ts`
-- İcraçı hook-u (başlıq əlavə edilməsi + eyni hesabla yenidən cəhd): `open-sse/executors/base.ts::execute()`
-- Aktivləşdirmənin saxlanması: `src/lib/providers/requestDefaults.ts::normalizeProviderSpecificData()`
-
-**Tətikləyici:** 5 saatlıq istifadə limiti — başlıqlarında
-`anthropic-ratelimit-unified-status: rejected` və hesab uyğun olduqda
-`anthropic-ratelimit-unified-slow-offer: treatment` daşıyan `429`. İlk limit divarındakı
-429-dan əvvəl heç nə göndərilmir; vahid başlıqlar olmadan baş verən partlayış tipli 429 normal soyuma yoluna keçir.
-
-**Aşağı prioritetli zolaq** (`lowPriorityMode`):
-
-- Limit divarındakı 429 zamanı icraçı təklifi qəbul edir və dərhal **eyni**
-  hesabla `anthropic-usage-limit: slow` başlığı ilə yenidən cəhd edir; elan edilmiş
-  `anthropic-ratelimit-unified-reset` (+60 saniyə güzəşt) vaxtına qədər zolaq aktiv qalır
-  və həmin müddətdə hər sorğu bu başlığı daşıyır. Tutulan 429 `handleChatCore`-a heç vaxt
-  çatmır, buna görə bağlantı **soyuma vəziyyətinə keçirilməyir** və başqa bağlantıya dəyişdirilmir.
-- Sonrakı cavablardakı `anthropic-ratelimit-unified-slow-status`: `active` / `not_needed`
-  zolağı saxlayır; `slot_busy` (429) və ya `529` serverin
-  `anthropic-ratelimit-unified-slow-retry-after` dəyərini gözləyir (standart 20 saniyə,
-  5–600 saniyə aralığında məhdudlaşdırılır, ±30% təsadüfi dəyişmə ilə) və yenidən cəhd edir.
-  Bu proses `anthropic-ratelimit-unified-slow-max-wait` ilə məhdudlaşdırılır (standart 20 dəqiqə,
-  1 dəqiqə–6 saat aralığında məhdudlaşdırılır) — bu müddət keçdikdə zolaq başa çatır və
-  yenidən qəbul edilməni 10 dəqiqəlik soyuma müddəti bloklayır. Gözləmə, sorğunun öz
-  upstream-start timeout müddətində qalan vaxtla da məhdudlaşdırılır
-  (`resolveFetchStartTimeout`, standart olaraq 10 dəqiqə) və bundan 5 saniyə çıxılır:
-  bu məhdudiyyət olmasaydı, standart 20 dəqiqəlik max-wait sorğunun müddətini aşar və yuxu
-  müddəti gözləmə ortasında dayandırılaraq uğurlu `max_wait` sonu + soyuma əvəzinə
-  `TimeoutError` üzə çıxardı.
-- `weekly_limit` / `budget_exhausted` / `off` / `ineligible`, 5 saatlıq pəncərənin
-  dəyişməsi və ya `ineligible` + `anthropic-ratelimit-unified-overage-in-use: true`
-  (ödənişli artıq istifadə artıq limiti qarşıladığı üçün bunu istənilən statusda
-  `extra_usage` kimi başa çatdırır) zolağı bitirir; bundan sonra cavab normal soyuma yoluna
-  keçir. `budget_exhausted` elan edilmiş büdcə sıfırlanmasına qədər (≤ 8 gün) yadda saxlanılır.
-- Limit divarı yoxlaması icraçının öz 400 səbəbli cəhd daxilindəki yenidən cəhdlərindən
-  (kontekstin redaktəsi, düşünmə/effort məhdudiyyətləri, parametrin avtomatik öyrənilməsi)
-  sonra icra olunur; buna görə yalnız bu yenidən cəhdlərdən birində üzə çıxan limit divarı
-  429-u da soyuma yoluna çatmadan tutulur.
-- Vəziyyət hər bağlantı üzrə yaddaşda saxlanılır (yenidən başlatma yenidən qəbul üçün
-  əlavə bir limit divarı 429-u tələb edir).
-
-**Sessiya limitinin sıfırlanması** (`autoLimitReset`, hər ikisi aktiv olduqda zolaqdan əvvəl sınanır):
-
-- `GET https://api.anthropic.com/api/oauth/usage?at_wall=1&skip_spend=1` → `juniper_tide`
-  bloku; `arm: "reset"` və `available: true` olduqda,
-  `POST https://api.anthropic.com/api/organizations/{orgUUID}/reset_rate_limits` sorğusu
-  `{ "program": "juniper_tide" }` gövdəsi ilə göndərilir (`providerSpecificData.organizationUUID`
-  daxilindəki təşkilat UUID-si, bootstrap ehtiyat variantı).
-- `result: reset|not_limited` → sorğu tam sürətlə (slow başlığı olmadan) yenidən icra edilir.
-  `already_used` / `not_offered` `next_available_at` dəyərini yadda saxlayır (standart olaraq
-  bir həftə); istənilən xəta 15 dəqiqəlik geriçəkilmə tətbiq edir. Sıfırlama həftədə bir dəfə
-  mümkündür və yenə də həftəlik limitə daxil edilir.
-
-Reqressiya qoruyucuları: `tests/unit/claude-low-priority-mode.test.ts`,
-`tests/unit/claude-limit-reset.test.ts`, `tests/unit/claude-low-priority-executor.test.ts`.
-
-### Sessiya bağlılığı (#7274)
-
-**Əhatə dairəsi:** istənilən provayder üçün bir klient sessiyası
-(`X-Session-Id` / `x-codex-session-id` / `x-omniroute-session` başlığı) bir bağlantıya bağlanır.
-
-**Məqsəd:** çoxaddımlı agenti (Claude Code, aider, xüsusi agentlər) sorğular arasında eyni
-hesabda saxlamaq; beləliklə, hesablar arasında kontekst itkisini və hər hesaba məxsus
-sessiya vəziyyəti olan provayderlərdə təkrarlanan ilkin 429-ları azaltmaq.
+**Əhatə dairəsi:** bir Claude abunə (OAuth) bağlantısı. Hər iki xüsusiyyət var** hər bir əlaqə üçün daxil olun** ( `autoLimitReset` `providerSpecificData` Claude → → `lowPriorityMode` ikisi defoltdur) və güzgü Claude Kodunun `/low-priority` və `/limit-reset` əmrlərini ( Claude Code 2.1.263-dən götürülmüş naqil müqaviləsi).
 
 **İcra:**
 
-- TTL-nin həlli: `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
-- Bağlantının seçilməsi/yaradılması: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
+- Dövlət maşını + cavab təsnifatı: `open-sse/services/claudeLowPriority.ts`
+- status/claim müştərisini sıfırlayın: `open-sse/services/claudeLimitReset.ts`
+- İcraçı çəngəl (başlıq injection + eyni hesabın təkrar cəhdi): `open-sse/executors/base.ts::execute()`
+- Daxil olmaq əzmkarlığı: `src/lib/providers/requestDefaults.ts::normalizeProviderSpecificData()`
+
+**Tətik:** başlıqları `anthropic-ratelimit-unified-status: rejected` daşıyan 5 saatlıq istifadə divarı — a `429` və hesab uyğun olduqda `anthropic-ratelimit-unified-slow-offer: treatment`. O ilk divardan əvvəl heç nə göndərilmir 429; vahid başlıqları olmayan partlayış 429 normal soyutma yolundan keçir.
+
+**Aşağı prioritet zolaq** (`lowPriorityMode`):
+
+- Divarda 429 icraçı təklifi qəbul edir və dərhal yenidən cəhd edir** eyni** `anthropic-usage-limit: slow` ilə hesab; zolaq elan edilən `anthropic-ratelimit-unified-reset` (+ 60s grace) qədər aktiv qalır və həmin pəncərədəki hər sorğu başlığı daşıyır. Tutulan 429 heç vaxt `handleChatCore` çatmır, deməli, əlaqə belədir** yox** soyumağa qoyun və fırlanmır.
+- `anthropic-ratelimit-unified-slow-status` on later responses: `active` / `not_needed` keep the lane; `slot_busy` (429) or a `529` wait the server's `anthropic-ratelimit-unified-slow-retry-after` (default 20s, clamp 5–600s, ±30% jitter) and retry, bounded by `anthropic-ratelimit-unified-slow-max-wait` (default 20 min, clamp 1 min–6 h) — past that the lane ends and a 10-minute cool-off blocks re-acceptance. The wait is additionally capped by what is left of the request's own upstream-start timeout (`resolveFetchStartTimeout`, 10 min by default) minus a 5 s margin: without that cap the 20-minute default max-wait would outlive the request and the sleep would be aborted mid-wait, surfacing a `TimeoutError` instead of the graceful `max_wait` end + cool-off.
+- `weekly_limit` / `budget_exhausted` / `off` / `ineligible`, 5 saatlıq pəncərə sürüşməsi və ya `ineligible` + `anthropic-ratelimit-unified-overage-in-use: true` (hər hansı bir statusda onu `extra_usage` kimi bitirir, çünki ödənilmiş həddən artıq ödəniş artıq divarı əhatə edir) zolağı bitirir; cavab sonra normal soyutma yoluna axır. `budget_exhausted` elan edilmiş büdcə sıfırlanmasına qədər yadda qalır (≤ 8 gün).
+- Divar yoxlaması icraçının özünün 400-dən çox idarə etdiyi daxili cəhddən (kontekstdə redaktə, thinking/effort sıxacları, parametr avtomatik öyrənmə) sonra həyata keçirilir, beləliklə, soyutma yoluna çatmaq əvəzinə, yalnız bu cəhdlərdən birində səthlər olan divar 429 hələ də kəsilir.
+- Vəziyyət hər bir əlaqə üçün yaddaşdadır (yenidən işə salınma yenidən qəbul etmək üçün əlavə bir divara 429 baha başa gəlir).
+
+**Sessiya limitinin sıfırlanması** (`autoLimitReset`, hər ikisi açıq olduqda zolaqdan əvvəl cəhd edildi):
+
+- `GET https://api.anthropic.com/api/oauth/usage?at_wall=1&skip_spend=1` → `juniper_tide` bloku; `arm: "reset"` və `available: true` olduqda, `{ "program": "juniper_tide" }` ilə `POST https://api.anthropic.com/api/organizations/{orgUUID}/reset_rate_limits` ( `providerSpecificData.organizationUUID` dən UUID təşkilatı, bootstrap geri qaytarılması).
+- `result: reset|not_limited` → sorğu tam sürətlə təkrar sınanır (yavaş başlıq yoxdur). `already_used` / `not_offered` memoise `next_available_at` (standart bir həftə); hər hansı bir uğursuzluq 15 dəqiqə geri çəkilir. Sıfırlama həftədə bir dəfədir və yenə də həftəlik limitə hesablanır.
+
+Reqressiya qoruyucuları: `tests/unit/claude-low-priority-mode.test.ts`, `tests/unit/claude-limit-reset.test.ts`, `tests/unit/claude-low-priority-executor.test.ts`.
+
+### Banklaşdırılmış sıfırlamaları avtomatik tətbiq edin
+
+**Əhatə dairəsi:** Codex və Claude abunə (OAuth) əlaqələri.** Daxil olun** : `bankedResetAutoApply` parametri defolt olaraq söndürülüb və `dry-run` rejimindədir (Parametrlər → AI → Banklaşdırılmış sıfırlamaları avtomatik tətbiq edin).
+
+**Məqsəd:** operatorun Provayder Limitləri səhifəsində "Geri Al" düyməsini basmasını gözləmək əvəzinə, hesab istifadə divarına dəyəndə banklaşdırılmış sıfırlamaları özbaşına xərcləyin.
+
+| Kredit növü (`creditTypes`) | Nə geri alınır                                            | Harada qaçır                                            |
+| --------------------------- | --------------------------------------------------------- | ------------------------------------------------------- |
+| `codexCredits`              | Codex kreditləri sıfırlayın                               | fon işi, hər 60 s                                       |
+| `claudeCredits`             | Claude bank qrantları (`GRANT` kreditləri)                | fon işi, hər 60 s                                       |
+| `claudeSessionReset`        | Claude həftəlik sessiya limitinin sıfırlanması (yuxarıda) | hər hesab keçidi ilə eyni siyasət vasitəsilə sorğu yolu |
+
+**İcra:**
+
+- Təmiz qərar (hər iki yol üçün müəyyən edilmiş bir qayda): `src/lib/usage/bankedResetPolicy.ts::decideBankedReset()`
+- Əsas iş: `src/lib/services/bankedResetAutoApply.ts` ( `src/instrumentation-node.ts`-da başladı)
+- Claude sorğu yolu qapısı: `src/lib/usage/claudeSessionResetPolicy.ts`, `open-sse/services/claudeLimitReset.ts`-də `setClaudeLimitResetPolicy()` vasitəsilə qeydiyyatdan keçmişdir
+- Tarix, caps və webhook: `src/lib/usage/bankedResetAudit.ts`
+- Tarix API: `GET /api/settings/banked-reset-auto/history?limit=50` (idarəetmə auth)
+
+**Qərar əmri** (birinci uğursuz qayda qeydə alınmış səbəbdir):
+
+1. Xüsusiyyət deaktivdir, kredit növü deaktivdir və ya hesab əhatə dairəsindən kənardır (`accountScope` `all` / `selected` plus hər hesab üçün `connections` xəritəsi).
+2. Əlavə UTC cədvəlindən kənarda (`startHourUtc` > `endHourUtc` gecə yarısını keçir).
+3. Son 24 saat ərzində böyük hərflər: `maxPerAccountPerDay` (1), `maxPerDay` (3) və `minSpacingMinutes` (30) istənilən iki ödəniş arasında.
+4. Tətik: divarlı `session` və ya `weekly` pəncərəsi (yalnız xərclənən hər pəncərə ilə hesab haqqında hesabat verən `isAccountQuotaExhausted()` deyil, `getQuotaWindowStatus().reachedThreshold` dən oxuyun) və ya ən azı `expiringCreditMinUsedPercent` (50) istifadə etmiş hesabda `expiringCreditHours` (24) daxilində müddəti bitən kredit.
+5. Təbii sıfırlama qoruyucusu: divarlı 5 saatlıq pəncərə `sessionResetGuardMinutes` (90) daxilində və ya divarlı həftəlik pəncərə `weeklyResetGuardHours` (12) daxilində sıfırlandıqda keçin.
+6. Həftəlik mərtəbə: həftəlik qalan `weeklyFloorPercent` (10) aşağı olduqda 5 saatlıq sıfırlamanı atlayın.
+7. `last-resort` rejimi: eyni provayderin digər əhatə dairəsi hesabında hər iki pəncərədə ən azı `poolHeadroomPercent` (10) qaldıqda keçin. Müddəti bitən kredit tətikləri bundan yan keçir.
+8. `dry-run` sıra qeyd edir və heç nə geri qaytarmır; `last-resort` və `eager` geri qaytarın.
+
+Çatışmayan kvota datası heç vaxt ödənişin kilidini açmır: naməlum sıfırlama vaxtı və ya həftəlik istifadə atlanır.
+
+**Claude sessiyasının sıfırlanması:** xüsusiyyət söndürüldükdə və ya `claudeSessionReset` söndürüldükdə, hesab başına `autoLimitReset` keçidi əvvəlki kimi tam olaraq qərar verir. Hər ikisi aktiv olduqda, funksiya hər hesab üçün keçidləri əvəz edir: əhatə dairəsi daxilində hesab yalnız siyasət buna icazə verdikdə iddia edə bilər və `dry-run` rejimində heç bir iddia irəli sürülmür.
+
+**Təhlükəsizlik:** iş hər bir işarə üçün ən çox bir kredit geri alır, kreditləri siyahıya salmazdan əvvəl qərar verir (keçilmiş hesab heç vaxt siyahıya alınmır), `auto-reset:<connectionId>:<yyyy-mm-dd>:<n>` idempotency açarlarından istifadə edir və uğursuz siyahı və ya ödənişdən sonra 1 saat ərzində hesabı söndürür. Hər bir satınalma, uğursuzluq və quru iş qərarı `audit_log` -ə yazılır (`action: "bankedReset.redeem"`, token və ya kredit identifikatoru yoxdur); qapaqlar həmin cərgələrdən sayılır, ona görə də onlar yenidən işə salındıqda sağ qalırlar. Uğurlu ödənişlər həmçinin `provider.reset_redeemed` webhook-u işə salır.
+
+Reqressiya qoruyucuları: `tests/unit/banked-reset-policy.test.ts`, `tests/unit/banked-reset-auto-apply.test.ts`, `tests/unit/claude-limit-reset-policy-gate.test.ts`, `tests/unit/banked-reset-history-route.test.ts`.
+
+### Sessiya yaxınlığı (#7274)
+
+**Əhatə dairəsi:** bir əlaqəyə bərkidilmiş bir müştəri sessiyası (`X-Session-Id` / `x-codex-session-id` / `x-omniroute-session` başlığı),** hər hansı** provayder.
+
+**Məqsəd:** Çoxdövrəli agenti (Claude Kodu, köməkçi, xüsusi agentlər) sorğular üzrə eyni hesabda saxlayın, hesablar arası kontekst itkisini və hər hesab sessiyası vəziyyətinə malik provayderlərdə təkrar soyuq başlanğıc 429-ları azaldın.
+
+**İcra:**
+
+- TTL həlli: `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
+- Pin selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
+- Yeni pinlər: `fill-first`, `priority` və `cost-optimized` yeni sessiyanı birinci uyğun hesaba prioritet sırasına uyğunlaşdırın (hesabları paralellik həddi ilə atlayın), beləliklə, daha aşağı prioritetlər yalnız uğursuzluq olaraq qalır. Digər hesab strategiyaları onu ən az istifadə edilən hesaba (`startsNewSessionsOnLru()`) bağlayır.
 - Başlığın çıxarılması (ümumi, istənilən provayder): `src/sse/services/auth.ts::extractSessionAffinityKey()`
-- Saxlanılan bağlama cədvəli: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
-- Parametr: `sessionAffinityTtlMs` (millisaniyə ilə qlobal TTL, `0` söndürür) —
-  `src/lib/db/settings.ts`. Yalnız Codex üçün olan `codexSessionAffinityTtlMs` adından
-  `124_generic_session_affinity_ttl.sql` miqrasiyası ilə dəyişdirilib; bu miqrasiya əvvəllər
-  konfiqurasiya edilmiş istənilən Codex TTL-ni yeni standart dəyər kimi qoruyur.
+- Davamlı pin cədvəli: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
+- Parametr: `sessionAffinityTtlMs` (ms-də qlobal TTL, `0` söndürür) — `src/lib/db/settings.ts`. Yeni defolt olaraq əvvəllər konfiqurasiya edilmiş hər hansı Codex TTL daşıyan `124_generic_session_affinity_ttl.sql` miqrasiya yolu ilə yalnız Codex-dən `codexSessionAffinityTtlMs` -dən adlandırıldı.
 
-#7274-dən əvvəl `resolveSessionAffinityTtlMs()` `codex` istisna olmaqla hər provayder üçün
-birbaşa `0` qaytarırdı; buna görə TTL parametri (və sessiya başlıqları) başqa heç bir yerdə
-təsir göstərmirdi, baxmayaraq ki, bağlama mexanizmi və başlığın çıxarılması artıq provayderdən
-asılı deyildi. Düzəliş bu erkən qaytarılmanı aradan qaldırdı; qlobal olaraq `0`-dan böyük
-dəyərə təyin edildikdə TTL indi bütün provayderlərə eyni qaydada tətbiq olunur.
+#7274 əvvəl `resolveSessionAffinityTtlMs()` `codex` istisna olmaqla, hər bir provayder üçün `0` -ə bərkidilmişdi, ona görə də TTL parametrinin (və sessiya başlıqlarının) heç bir yerdə təsiri yox idi, baxmayaraq ki, bağlama mexanizmi və başlığın çıxarılması artıq provayder-aqnostik idi. Düzəltmə erkən geri dönüşü aradan qaldırdı; TTL indi qlobal miqyasda `0` dən yuxarı təyin edilmiş hər bir provayderə eyni şəkildə tətbiq edilir.
 
-Üç sessiya bağlılığı başlığı heç vaxt upstream-ə ötürülmür — icraçılar klient başlıqlarını
-ötürmək əvəzinə öz upstream başlıqlarını sıfırdan qurur, buna görə bu, yalnız daxili
-korrelyasiya identifikatoru olaraq qalır.
+Üç sessiyaya yaxınlıq başlığı heç vaxt ötürülmür, — icraçıları müştəri başlıqlarını ötürməkdənsə, öz yuxarı başlıqlarını sıfırdan qurur, buna görə də bu, yalnız daxili korrelyasiya id olaraq qalır.
 
 ### Eksklüziv idarə olunan sessiya bağlantısı icarələri
 
-**Əhatə dairəsi:** bir aktiv idarə olunan HTTP müştərisi/sessiyası bir uyğun OmniRoute bağlantısına sahibdir.
+**Əhatə dairəsi:** bir aktiv idarə olunan HTTP client/session bir uyğun OmniRoute bağlantısına malikdir.
 
-**Məqsəd:** sorğular arasında sərt marşrutlaşdırma sərhədinə ehtiyacı olan müştərilər üçün davamlı, eksklüziv bağlantı sahibliyini təmin etmək. Bu, yumşaq davamlılıq üstünlüyü olan sessiya yaxınlığından fərqlənir:
-eksklüziv icarə SQLite-da həyat dövrü vəziyyətini saxlayır, qlobal aktiv sahiblik və
-aktiv bağlantı unikallığını tətbiq edir və provayderə göndərilməzdən əvvəl köhnəlmiş generasiyanı rədd edir.
+**Məqsəd:** sorğular arasında sərt marşrutlama hasarına ehtiyacı olan müştərilər üçün davamlı eksklüziv əlaqə mülkiyyətini təmin edin. Bu, yumşaq davamlılıq üstünlükləri olan sessiya yaxınlığından fərqlənir: eksklüziv icarə SQLite-da həyat dövrü vəziyyətini davam etdirir, qlobal aktiv sahib və aktiv əlaqə unikallığını tətbiq edir və provayderin göndərilməsindən əvvəl köhnəlmiş nəsli rədd edir.
 
-Bu funksiya hər API açarı üçün ayrıca aktivləşdirilir. İdarə olunan açar `lease:exclusive` əhatə dairəsinə və açıq, boş olmayan `allowedConnections` siyahısına malik olmalıdır. İstənilən HTTP müştərisi həyat dövrü son nöqtəsindən istifadə edə bilər; heç bir müştəri adı, user-agent, provayder, OAuth metodu və ya model tələb olunmur. İcarə modelə deyil, bağlantıya sahib olur; buna görə bağlantı adi qaydada uyğun olaraq qaldığı müddətdə modelin dəyişdirilməsi əlaqələndirməni saxlayır. Adi model, kvota, sağlamlıq, soyutma müddəti və icazə siyahısı qaydaları üstün olaraq qüvvədə qalır və eyni generasiyanı başqa boş, uyğun bağlantıya keçirə bilər.
+Bu xüsusiyyət hər API açarına daxil olmaqdır. İdarə olunan açarın `lease:exclusive` əhatə dairəsi və açıq boş olmayan `allowedConnections` siyahısı olmalıdır. İstənilən HTTP müştərisi həyat dövrünün son nöqtəsindən istifadə edə bilər; heç bir müştəri adı, istifadəçi agenti, provayder, OAuth metodu və ya modeli tələb olunmur. İcarə modelə deyil, əlaqəyə sahibdir, ona görə də model dəyişikliyi əlaqə adi qaydada uyğun olaraq qaldığı halda bağlamanı saxlayır. Normal model, kvota, sağlamlıq, soyuma müddəti və icazə siyahısı qaydaları etibarlı olaraq qalır və eyni nəsli başqa bir pulsuz uyğun əlaqəyə keçə bilər.
 
-Həyat dövrü `POST /api/v1/session-leases` ünvanında `acquire`, `renew` və `release` JSON əməliyyatları ilə idarə olunur.
-İdarə olunan inferens sorğuları qeyri-şəffaf `X-OmniRoute-Lease-Owner` dəyərini və dəqiq
-`X-OmniRoute-Lease-Generation` dəyərini təqdim edir. Sahib `vlo_` prefiksindən və 43 base64url simvolundan ibarətdir; yalnız onun SHA-256 heşi saxlanılır. Hər son göndəriş sərhədi həm autentifikasiya olunmuş API açarı ID-sini, həm də aktiv bağlantı ID-sini əlaqələndirir. İcarə idarəetmə başlıqları jurnallardan, saxlanılan sorğu görüntülərindən və yuxarı axın icraçısının başlıqlarından silinir.
+Həyat dövrü `acquire`, `renew` və `release` JSON hərəkətləri ilə `POST /api/v1/session-leases`. İdarə olunan nəticə sorğuları qeyri-şəffaf `X-OmniRoute-Lease-Owner` dəyərini və dəqiq `X-OmniRoute-Lease-Generation` təqdim edir. Sahib `vlo_` və ardınca 43 base64url simvolundan istifadə edir; yalnız onun SHA-256 hashı saxlanılır. Hər bir son göndərmə çəpəri həmçinin təsdiqlənmiş API açarı ID və aktiv əlaqə ID birləşdirir. İcarəyə nəzarət başlıqları jurnallardan, saxlanılan sorğu anlıq görüntülərindən və yuxarı axın icraçı başlıqlarından silinir.
 
-Adi marşrutlaşdırmanın uyğun idarə olunan namizədləri olduğu, lakin hər boş namizədin xarici aktiv icarə tərəfindən tutulduğu halda, OmniRoute HTTP `429`, lease-capacity-unavailable kodunu, waiting-for-capacity vəziyyətini və ən erkən uyğun bitmə müddətindən hesablanan məhdud `Retry-After` dəyərini qaytarır.
-Adi uyğun namizədlərin olmaması icarə mübahisəsi sayılmır və mövcud marşrutlaşdırma xətası semantikasını saxlayır.
+Adi marşrutlaşdırmada uyğun idarə olunan namizədlər varsa, lakin hər bir pulsuz namizəd xarici aktiv icarə ilə məşğuldursa, OmniRoute HTTP `429`, icarəyə götürülmüş tutumun əlçatmaz kodunu, tutum üçün gözləmə vəziyyətini və ən erkən müvafiq müddətdən əldə edilən məhdud `Retry-After` qaytarır. Adi boş uyğunluq icarə mübahisəsi deyil və mövcud marşrut xətası semantikasını saxlayır.
 
-Əlaqəli mexanizmlər ayrı olaraq qalır:
+Əlaqədar mexanizmlər ayrı qalır:
 
-- OAuth sessiya tutulması OAuth hesabları üçün prosesdaxili yumşaq paylanmadır.
-- Hesab semaforları sorğu paralelliyi icazələrini verir və sorğu tamamlandıqda başa çatır.
-- Eksklüziv idarə olunan sessiya icarələri generasiya sərhədinə malik davamlı həyat dövrü sahibliyidir.
+- OAuth sessiyasının məşğulluğu OAuth hesabları üçün proses-lokal yumşaq paylamadır.
+- Hesab semaforları sorğuya uyğunluq icazələri verir və sorğu tamamlandıqda sona çatır.
+- Eksklüziv idarə olunan sessiya icarələri nəsil hasarına malik davamlı həyat dövrü mülkiyyətidir.
+
+---
 
 ## 3. Model Kilidlənməsi
 
@@ -366,26 +322,17 @@ saxlanılmır — yenidən başladıldıqda itirilir. _Parametrlər_ saxlanılı
 
 ---
 
-## 4. Kvota-paylaşımı üzrə paralellik nəzarəti (v3.8.36)
+## 4. Kvota-Paylaşma Paralelliyinə Nəzarət (v3.8.36)
 
-Abunə hesabları (GLM, MiniMax və s.) çox vaxt yalnız ~1–3 paralel
-sorğunu qəbul edir; limiti aşmaq 429 xətalarını və soyuma müddətlərini
-işə salır. Bu hal bir neçə API açarının eyni upstream hesabını paylaşdığı
-**kvota-paylaşımı** (`qtSd/…`) kombinasiyalarında xüsusilə kəskindir. Üç
-qat mexanizm paylaşılan hesabın həddən artıq sorğu ilə yüklənməsinin qarşısını alır.
+Abunə hesabları (GLM, MiniMax və s. ) çox vaxt yalnız ~ 1–3 paralel sorğuları qəbul edir; bunun aşılması 429 saniyə və soyuma müddətini tetikler. Bu altında kəskindir** kvota payı** (`qtSd/…`) kombinləri, burada bir neçə API düyməsi bir yuxarı hesab paylaşır. Üç qat paylaşılan hesabı su altında saxlamaqdan qoruyur.
 
-### Bağlantı üzrə paralellik limiti (`max_concurrent`)
+### Hər bağlantı üzrə paralellik həddi (`max_concurrent`)
 
-Hər provayder bağlantısı `max_concurrent` limiti elan edə bilər
-(`provider_connections.max_concurrent`, bağlantı modalında / API-də / DB-də
-təyin edilir). Limit istəmirsinizsə, sahəni boş saxlayın. Bu, aşağıda
-izah olunan seriallaşdırma qatını idarə edən əsas parametrdir — onu hesabın
-real paralellik səviyyəsinə uyğun təyin edin (məsələn, GLM ~1, MiniMax ~2).
+Hər bir provayder bağlantısı `max_concurrent` tavanı elan edə bilər (`provider_connections.max_concurrent`, əlaqə modal / API / DB). Heç bir məhdudiyyət olmadan boş buraxın. Bu, — altındakı seriallaşdırma qatını idarə edən tək düymədir, onu hesabın real paralelliyinə təyin edir (məsələn, GLM ~ 1, MiniMax ~ 2).
 
-### Model üzrə paralellik limitləri (`modelConcurrency`)
+### Hər model üçün uyğunluq hədləri (`modelConcurrency`)
 
-Bağlantı əlavə olaraq `rateLimitOverrides` xəritəsində hər model üçün dəqiq
-paralellik limitləri elan edə bilər:
+Bağlantı əlavə olaraq öz `rateLimitOverrides` xəritəsində hər model üzrə dəqiq paralellik tavanlarını elan edə bilər:
 
 ```json
 {
@@ -396,89 +343,32 @@ paralellik limitləri elan edə bilər:
 }
 ```
 
-Bunu bağlantı modalında (**Rate limit overrides → Per-model
-concurrency caps**, hər sətirdə bir `model=cap`) və ya eyni JSON strukturu ilə
-`PATCH /api/providers/[id]` vasitəsilə təyin edin. Əsas semantika:
+Onu əlaqə modalında təyin edin (** Məzənnə limiti → Hər modelin paralellik hədlərini ləğv edir** , hər sətir üçün bir `model=cap` ) və ya eyni JSON forması ilə `PATCH /api/providers/[id]` vasitəsilə. Əsas semantika:
 
-- **Bağlantı üzrə və modelə xas:** `maxConcurrent` bütün bağlantı üçün ortaq
-  limit olaraq qalır. Hər ikisi tətbiq edildikdə, eyni kompozit kiliddə
-  (`global → provider → account → model`) hər iki kilid atomik şəkildə
-  əldə edilir; effektiv davranışı tətbiq olunan daha sərt limit müəyyən edir.
-- **Model açarının dəqiq uyğunluğu:** açar marşrutlaşdırma həll edildikdən sonra
-  icraçıya ötürülən model sətridir — adətən upstream model identifikatorunun
-  özüdür (`glm-5`), müştəri tərəfli `provider/model` alias-ı deyil
-  (`zai/glm-5`, `glm-5` ilə uyğun gəlmir). Dəyərlər müsbət tam ədədlə
-  ifadə olunan paralel sorğu limitləridir.
-- **Yerli növbəyə yerləşdirmə, aşkarlama yoxdur:** artıq sorğular mövcud
-  növbə/zaman aşımı semantikası ilə yerli növbəyə yerləşdirilir (tipli
-  `SEMAPHORE_TIMEOUT` / `SEMAPHORE_QUEUE_FULL` qəbul xətaları). OmniRoute
-  upstream siyasətini aşkar etmir və ya çıxarmır — operatorun konfiqurasiya
-  etdiyi dəqiq limitləri tətbiq edir. Dolu model kilidi provayderi heç vaxt
-  deaktiv etmir və model üçün daimi bloklanma yaratmır; upstream 429/soyuma/
-  ehtiyat keçidi davranışı xəta zamanı ehtiyat mexanizm olaraq qalır.
-- **Bağlantı və proses üzrə əhatə dairəsi:** limitlər hər verilənlər bazası
-  bağlantısı üçün ayrıdır və yaddaşda saxlanılır; buna görə eyni upstream API
-  açarını yenidən istifadə edən iki bağlantı bir-biri ilə koordinasiya olunmur.
-- **Konfiqurasiya edilmədikdə dəyişiklik yoxdur:** xəritənin buraxılması (və ya
-  idarə panelindəki sahənin boş saxlanması) model kilidi əlavə etmir. Heç bir
-  universal provayder limiti təsdiqləməyən nümunə konfiqurasiya:
+- **Bağlantı miqyasında və modelə xas:** `maxConcurrent` paylaşılan əlaqənin geniş tavanı olaraq qalır. Hər ikisi tətbiq edildikdə, hər iki qapı eyni kompozit qapıda (`global → provider → account → model`) atomik şəkildə alınır; effektiv davranış daha sərt tətbiq olunan hədddir.
+- **Exact model-key match:** the key is the model string passed to the executor after routing resolution — normally the bare upstream model id (`glm-5`), not a client-side `provider/model` alias (`zai/glm-5` does not match `glm-5`). Values are positive-integer concurrent-request ceilings.
+- **Yerli növbə, aşkarlama yoxdur:** artıq sorğular mövcud queue/timeout semantikası ilə yerli növbəyə (yazılmış `SEMAPHORE_TIMEOUT` / `SEMAPHORE_QUEUE_FULL` qəbul xətaları) malikdir. OmniRoute yuxarı siyasəti aşkar etmir və ya nəticə çıxarmır — o, operatorun konfiqurasiya etdiyi dəqiq tavanları tətbiq edir. Doymuş model qapısı heç vaxt provayderi deaktiv etmir və heç vaxt daimi model blokirovkası yaratmır; upstream 429/cooldown/fallback davranışı səhv backstop olaraq qalır.
+- **Hər bir əlaqə, hər bir proses əhatəsi:** qapaqlar verilənlər bazası bağlantısı üzrədir və yaddaşda saxlanılır, buna görə də eyni yuxarı axın API düyməsini təkrar istifadə edən iki əlaqə bir-biri ilə əlaqələndirilmir.
+- **Konfiqurasiya edilməmiş, dəyişməmiş deməkdir:** xəritəni buraxmaq (və ya tablosunu boş qoymaq) heç bir model qapısı əlavə etmir. Heç bir universal provayder məhdudiyyəti qoymadan konfiqurasiya nümunəsi:
 
 ```text
 glm-5=1
 glm-4.7=3
 ```
 
-### Kvota-paylaşımı sorğularının seriallaşdırılması
+### Kvota-paylaşma sorğusunun seriallaşdırılması
 
-Kvota-paylaşımı dispetçerliyi müsbət `max_concurrent` elan edən bağlantını
-hədəflədikdə, həmin **hesaba** yönələn paralel sorğular bağlantı üzrə
-semafor vasitəsilə (`qsconn:<connectionId>` açarı) seriallaşdırılır: artıq
-sorğular hesabı həddən artıq yükləmək əvəzinə **növbədə gözləyir**. Bu
-mexanizm **fail-open** rejimində işləyir — dolu növbə və ya zaman aşımı
-slot əldə edilmədən davam edir və dispetç edilə bilən sorğunu heç vaxt
-rədd etmir. Parametri **Settings → Resilience → Quota-share per-connection
-concurrency** bölməsindən dəyişin
-(`resilienceSettings.quotaShareConcurrencyLimit.enabled`, standart olaraq
-aktivdir). `max_concurrent` limiti olmadıqda davranış dəyişmir.
+Kvota payı göndərilməsi müsbət `max_concurrent` elan edən əlaqəni hədəflədikdə, ona paralel sorğular** hesab** hər bir əlaqə semaforu (açar `qsconn:<connectionId>`) vasitəsilə seriallaşdırılır: artıq sorğular** növbədə gözləyin** hesabı doldurmaq əvəzinə. elədir** uğursuz-açıq** — doymuş növbə və ya vaxt aşımı göndərilə bilən sorğunu heç vaxt rədd etmək əvəzinə boşluq olmadan davam edir. Daxil edin** Parametrlər → Dayanıqlılıq → Kvota-paylaşma hər bağlantı üzrə paralellik** (`resilienceSettings.quotaShareConcurrencyLimit.enabled`, defolt aktivdir). `max_concurrent` qapağı olmadan davranış dəyişməzdir.
 
-> Kvota-paylaşımı marşrutlaşdırma kilidi (`selectQuotaShareTarget`, DRR + P2C)
-> özü də **fail-open** rejimində işləyir və limitə çatmış bağlantının yalnız
-> _prioritetini azaldır_ — bir bağlantılı hovuzda sərt limit tətbiq edə bilməz;
-> buna görə yüklənməni faktiki olaraq məhdudlaşdıran məhz bu semafordur.
+> Kvota payı yönləndirmə qapısının (`selectQuotaShareTarget`, DRR + P2C) özü uğursuzdur və yalnız bir bağlantı hovuzu olan — at-cap bağlantısını _deprioritizasiya edir, onu məhdudlaşdıra bilməz, ona görə də bu semafor əslində daşqını ehtiva edir.
 
-### Kombinasiya üzrə soyuma müddətini nəzərə alan yenidən cəhd
+### Kombo soyutma müddətindən xəbərdar olan yenidən cəhd edin
 
-Bütün kombinasiya strategiyaları üçün (aktiv olduqda), qısa müddətli
-müvəqqəti soyuma müddəti səbəbindən 429 ilə nəticələnəcək sorğu 429 qaytarmaq
-əvəzinə həmin müddətin bitməsini gözləyir və yenidən dispetç edilir — buna
-çoxmodeli kombinasiyalarda Gemini sinfi TPM/RPM pəncərələri (~60 saniyəlik
-retry-after) də daxildir; məsələn, 2 modeldən ibarət kombinasiyanın hər iki
-hədəfi model üzrə sürət limitinə çatdıqda. Bu davranış **Settings →
-Resilience** bölməsindəki `comboCooldownWait` (`enabled`, `maxWaitMs`,
-`maxAttempts`, `budgetMs`) ilə məhdudlaşdırılır. `quota_exhausted` səbəbinə
-görə (gecəyarısına qədər bloklanmış) və ya autentifikasiya/tapılmama
-səbəblərinə görə heç vaxt gözləmir.
+Hər bir kombinasiya strategiyası üçün (aktiv olduqda) SHORT müvəqqəti soyutma müddəti üçün 429-u kristallaşdıran sorğu onu gözləyir və 429 — qaytarmaq əvəzinə yenidən göndərilir, bu, Gemini sinif TPM/RPM pəncərələrini (~ 60-ların təkrar cəhdindən sonra) əhatə edir, hər iki kombo-model kombinasiyası, dərəcə həddi. `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`) ilə məhdudlaşır** Parametrlər → Dayanıqlıq** . Heç vaxt `quota_exhausted` (gecə yarısına qədər kilidlənir) və ya auth/not-found səbəbləri ilə gözləmir. `comboTimeoutMs` dəsti ilə, bu son tarixdən əvvəl başa çata bilməyən gözləmə başlamaz (#18998): Combo `COMBO_TIMEOUT` 504 əvəzinə terminal cavabı ilə dərhal cavab verir.
 
-Kombinasiya `config.comboCooldownWaitEnabled: false` ilə bu funksiyanı
-söndürə bilər. Yalnız literal `false` bu ortaq kombinasiya gözləmələrini
-(dispetçerlikdən sonrakı soyuma müddəti və dispetçerlikdən əvvəlki dövrə
-açıq/model kilidi gözləmələri) və gözləmə büdcəsi üçün zaman aşımı alt
-həddinin genişləndirilməsini deaktiv edir. Dəyərin olmaması və ya `true`
-qlobal siyasəti saxlayır; `true` qlobal olaraq deaktiv edilmiş gözləməni
-aktivləşdirə bilməz. Açıq şəkildə təyin edilmiş `targetTimeoutMs` yenə də
-üstün sayılır. Bu seçim ayrıca native-Codex növbə-pin dispetçerlikdən əvvəlki
-gözləməsini dəyişmir.
+Kombo `config.comboCooldownWaitEnabled: false` ilə imtina edə bilər. Yalnız literal `false` bu paylaşılan kombinasiya gözləmələrini (göndərmədən sonrakı soyuma və göndərilmədən əvvəl circuit-open/model-lock gözləmələri) və onların gözləmə-büdcə müddətinin uzadılmasını deaktiv edir. Eksik və ya `true` qlobal siyasəti qoruyur; `true` qlobal olaraq deaktiv edilmiş gözləməni aktivləşdirə bilməz. Açıq `targetTimeoutMs` hələ də qalib gəlir. Bu imtina ayrı-ayrı yerli-Codex dönmə sancağı göndərilmədən əvvəl gözləmə müddətini dəyişmir.
 
-Eyni kilid dispetçerlikdən əvvəlki halı da əhatə edir (#16319): cəhd
-edilməzdən əvvəl kombinasiyanın bütün hədəfləri model qısa müddətli
-müvəqqəti bloklanmada olduğuna görə buraxıldıqda, sıfır cəhdli yol kilidin
-bitməsini eyni limitlər çərçivəsində gözləyir və işarəsiz
-`503 ALL_TARGETS_SKIPPED` cavabı vermək əvəzinə yenidən dispetç edir.
-Gözləməyə icazə verilmədikdə (limit, cəhd və ya büdcə tükəndikdə, yaxud
-funksiya söndürüldükdə) terminal cavab ən erkən müvəqqəti kilidin bitmə
-vaxtından `retry_after` / `reset_at` daşıyan
-`429 rate_limit_error` cavabına yüksəldilir; kvota, autentifikasiya və
-tapılmama kilidləri isə işarəsiz 503 olaraq qalır.
+Eyni darvaza göndərilmə qabağı qutunu (#16319) əhatə edir: hər hansı bir cəhd edilməzdən əvvəl kombinasiyanın hər hədəfi atlandıqda, onun modeli qısa keçici blokada oturur, sıfır cəhd yolu eyni tavanlar altında kilidi gözləyir və işarəsiz `503 ALL_TARGETS_SKIPPED` a cavab vermək əvəzinə yenidən göndərilir. Heç bir gözləməyə icazə verilmədikdə (tavan, cəhd və ya büdcə tükəndikdə və ya funksiya sönür), terminal cavabı ən erkən keçid kilidinin bitməsindən etibarən `retry_after` / `reset_at` daşıyan `429 rate_limit_error` səviyyəsinə yüksəlir; kvota, auth və tapılmayan kilidlər işarəsiz 503-ü saxlayır.
 
 ```text
 #16319 · comboCooldownWait · pre-dispatch (attempts = 0)
@@ -850,13 +740,28 @@ qaydaya icazə verilir.
 - **Egress IP rotasiyası, hər iki istiqamətdə**: axtarış pəncərəsi (24 saat) egress-IP keşinin TTL-indən (5 dəqiqə) xeyli genişdir, buna görə “son məlum IP” cari vəziyyət deyil, tarixçəyə əsaslanır. Bağlantının proksisi həmin pəncərə ərzində rotasiya edibsə, kilid həqiqətən paylaşılmış IP-ni **qaçıra** bilər (qeyd edilmiş IP yeni, tükənməmiş IP-dir) — və simmetrik olaraq, tükənmiş IP-dən sonra rotasiya etmiş qardaşı da **soyuda** bilər. İkinci hal həmin qardaşa bir soyutma pəncərəsinə başa gəlir; hər ikisi tarixçəyə əsaslanan axtarışın qəbul edilən ən yaxşı səy məhdudiyyətləridir.
 - **Maya dəyəri**: yalnız 429 tezliyində `proxy_logs` cədvəlində iki məhdud skan (pəncərə `idx_pl_timestamp` vasitəsilə filtrlənir). Yeni indeks yoxdur (miqrasiya 134 YAGNI). Orta ölçülü, real trafikə malik verilənlər bazası nüsxəsində ölçülüb; yüksək ötürmə qabiliyyətli instans eyni pəncərədə mütənasib olaraq daha çox sətir saxlayır.
 
-## Digər Dayanıqlılıq Xüsusiyyətləri
+## Digər Dözümlülük Xüsusiyyətləri
 
-- **20 marşrutlaşdırma strategiyası** (priority, weighted, round-robin, context-relay, fill-first, p2c, random, least-used, cost-optimized, reset-aware, reset-window, headroom, quota-weighted, strict-random, auto, lkgp, context-optimized, cache-optimized, fusion, pipeline) — baxın: [AUTO-COMBO.md](../routing/AUTO-COMBO.md).
-- **Sıfırlanmadan xəbərdar marşrutlaşdırma** (v3.8.0) — kvota sıfırlanma vaxtına görə bağlantıları prioritetləşdirir.
-- **Arxa plan rejiminin degradasiyası** — Responses API-də `background: true` xəbərdarlıqla sinxron rejimə endirilir.
-- **Dinamik alət limiti aşkarlanması** — alət sayı limitlərinə çatıldıqda provayderləri geri çəkir.
-- **Təcili ehtiyat (fallback)** — `OMNIROUTE_EMERGENCY_FALLBACK` ilə idarə olunur; operatorlar onu yenidən başlatma tələb etmədən Feature Flags səhifəsindən üstələyə bilərlər.
+- **22 marşrutlaşdırma strategiyası** (prioritet, ağırlıqlı, dairəvi sistem, kontekst-rele, birinci doldur, p2c, təsadüfi, ən az istifadə edilən, xərc optimallaşdırılmış, sıfırlanaraq xəbərdar olan, sıfırlama-pəncərə, ilk istifadə müddəti, boşluq, kvota ilə ölçülmüş, ciddi-təsadüfi, avtomatik, lkgp, kontekst-optimallaşdırılmış, jest-optimallaşdırılmış, keşiş-optimallaşdırılmış, cache-optimallaşdırılmış) — [AUTO-COMBO.md](../routing/AUTO-COMBO.md)
+- **Yenidən qurulan marşrutlaşdırma** (v3.8.0) — kvota sıfırlama vaxtı ilə əlaqələrə üstünlük verir.
+- **Fon rejiminin pozulması** — Cavabları API `background: true` xəbərdarlıqla sinxronlaşdırılmaq üçün pisləşdi.
+- **Dinamik alət limitinin aşkarlanması** — alət sayı limitlərinə çatdıqda provayderləri geri götürür.
+- **Təcili dönüş** — `OMNIROUTE_EMERGENCY_FALLBACK` tərəfindən idarə olunur; operatorlar onu yenidən başlatmadan Xüsusiyyət Bayraqları səhifəsindən ləğv edə bilər.
+
+---
+
+## OmniRoute özü əlçatmaz olduqda
+
+Provayderin dövrə açarı, əlaqənin soyudulması və modelin kilidlənməsi şlüzün içərisində işləyir. Müştəri şlüzə çata bilmirsə, əlaqə xətası alır. OmniRoute bu uğursuzluğun qarşısını ala bilməz. Müştəri yenidən cəhd edib-etməmək və hansı mesajı göstərməyə qərar verir.
+
+OmniRoute hazırda heç bir müştəri tərəfində geri dönüş təmin etmir və bunun üçün heç bir siyasət müəyyən etmir. Müştəridə və ya şlüz qarşısında istənilən alternativ marşrutu konfiqurasiya edin.
+
+- `GET /api/health` autentifikasiya olmadan canlılığı yoxlayır.
+- `GET /api/health/ping` bazanın cavab verib-verməməsi daxil olmaqla, hazırlığı yoxlayır.
+- `GET /api/monitoring/health` təsdiqlənmiş zəng edənlərə sağlamlıq haqqında daha ətraflı məlumat verir.
+- `omniroute launch <tool>` müştərini işə salmazdan əvvəl `/api/monitoring/health` yoxlayır. O, avtomatik olaraq yerli şlüzə başlaya bilər. `--no-start` ilə əlçatmaz şlüz `GatewayUnreachable` və çıxış kodu `69` ilə nəticələnir.
+
+Müştərinin OmniRoute ilə əlaqəsini kəsmək üçün [Müştərinin konfiqurasiyasını bərpa edin](../guides/UNINSTALL.md#revert-client-configuration).
 
 ---
 
@@ -871,93 +776,74 @@ qaydaya icazə verilir.
 
 ---
 
-## Runtime vəziyyəti — agent üçün sürətli arayış
+## Təsdiqlənmiş modelin mövcud olmaması
 
-> `AGENTS.md` → "Resilience Runtime State" bölməsindən (PR #12743) sözbəsöz köçürülüb ki,
-> agent bələdçisi 40k kontekst büdcəsi daxilində qalsın. Bu, yuxarıdakı bölmələrin
-> sıxılmış, agentə yönəlmiş görünüşüdür; nömrələnmiş bölmələr tam arayış olaraq qalır.
+`MODEL_AVAILABILITY_EVIDENCE_ENABLED` defolt olaraq söndürülüb və yenidən başlamadan aktivləşdirilə bilər. Bu, davamlı, tək açarlı OpenAI bağlantılarına və yoxlanıla bilən yuxarı axın çatı tamamlamaları və ya Cavablar son nöqtəsi ilə uyğun bağlantılara aiddir. Açıq HTTP 404 yuxarı axına göndərilən dəqiq modeli müəyyən etməlidir. 24 saat ərzində iki müstəqil sorğu həmin əlaqə, təftiş, son nöqtə və model üçün olmamasını təsdiqləyir. Təsdiq ikinci müşahidədən 30 gün sonra başa çatır. Eyni əhatə dairəsi üçün qəbul edilmiş uğurlu cavab onu təmizləyir və etimadnamə və ya son nöqtə dəyişiklikləri yenilənmiş əlaqəyə yeni revizyon verir. Zondlar hələ də modeli yoxlaya bilir və onların uğursuzluqları təsdiqlənməyə kömək etmir.
 
-OmniRoute-da əlaqəli, lakin fərqli üç müvəqqəti uğursuzluq mexanizmi var.
-Marşrutlaşdırma davranışını sazlayarkən onların əhatə dairələrini ayrı saxlayın.
-Bir baxışda xəritə üçün [3 qatlı dayanıqlılıq diaqramına](../diagrams/exported/resilience-3layers.svg)
-(mənbə: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd))
-baxın.
+Marşrutlama təsdiqlənmiş hədəfləri ötür və yenə də başqa əlaqə və ya kombinasiya hədəfi seçə bilər. Təsdiqlənmiş yoxluğa görə heç bir hədəf uyğun qalmazsa, birbaşa söhbət `404 model_not_found` qaytarır. İstifadə müddəti heç vaxt müştəri ilə `Retry-After` təmin etmir. Kataloqun görünməsi və adi soyuducu müddətlər ayrıca idarə olunur.
 
-### Provayder Dövrə Qırıcısı
+## Runtime status — agent sürətli istinad
 
-**Əhatə**: bütöv provayder, məs. `glm`, `openai`, `anthropic`.
+> Agent bələdçisi 40k kontekst büdcəsi altında qalması üçün `AGENTS.md` → "Davamlılıq İş Zamanı Vəziyyəti"ndən (PR #12743) sözün əsl mənasında köçürüldü. Bu, yuxarıdakı bölmələrin sıxlaşdırılmış, agentə baxan görünüşüdür; nömrələnmiş bölmələr tam istinad olaraq qalır.
 
-**Məqsəd**: yuxarı axın/xidmət səviyyəsində təkrarlanan uğursuzluqlar yaşayan
-provayderə trafik göndərməyi dayandırmaq ki, sağlam olmayan bir provayder hər sorğunu ləngitməsin.
+OmniRoute üç əlaqəli, lakin fərqli müvəqqəti uğursuzluq mexanizmi var. Marşrutlaşdırma davranışını sazlayarkən onların əhatə dairəsini ayrı saxlayın. Bir baxışda xəritə üçün [3 qatlı möhkəmlik diaqramına](../diagrams/exported/resilience-3layers.svg) (mənbə: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd) ) baxın.
 
-**Tətbiq**:
+### Təchizatçı Circuit Breaker
+
+**Əhatə dairəsi** : bütün provayder, məsələn `glm`, `openai`, `anthropic`.
+
+**Məqsəd** : upstream/service səviyyəsində dəfələrlə uğursuz olan provayderə trafik göndərilməsini dayandırın, beləliklə, bir qeyri-sağlam provayder hər sorğunu yavaşlatmır.
+
+**İcra** :
 
 - Əsas sinif: `src/shared/utils/circuitBreaker.ts`
-- Chat qapısı/icra bağlanması: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
-- Runtime status API: `src/app/api/monitoring/health/route.ts`
-- Paylaşılan wrapper-lər: `open-sse/services/accountFallback.ts`
-- Saxlanılan vəziyyət cədvəli: `domain_circuit_breakers`
+- Chat gate/execution naqilləri: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
+- İcra vəziyyəti API: `src/app/api/monitoring/health/route.ts`
+- Paylaşılan sarğılar: `open-sse/services/accountFallback.ts`
+- Davamlı vəziyyət cədvəli: `domain_circuit_breakers`
 
-**Vəziyyətlər** (4 — `src/shared/utils/circuitBreaker.ts`):
+**dövlətlər** (4 — `src/shared/utils/circuitBreaker.ts`):
 
 - `CLOSED`: normal trafikə icazə verilir.
-- `DEGRADED`: erkən xəbərdarlıq zolağı — uğursuzluqlar degradasiya həddini keçib, amma hələ
-  qırıcı həddini yox; trafik hələ də axır, idarə panelləri xəbərdarlığı göstərir. Etibarlı
-  bağlantı testi və ya yeni uğursuzluq olmayan sakit pəncərə onu `CLOSED` vəziyyətinə qaytarır
-  (pəncərə `docs/architecture/RESILIENCE_GUIDE.md` faylında göstərilib).
-- `OPEN`: provayder müvəqqəti bloklanıb; çağıranlar provayder-dövrəsi-açıq cavabı alır
-  və ya kombo marşrutlaşdırması başqa hədəfə keçir.
-- `HALF_OPEN`: sıfırlanma müddəti bitib; sınaq sorğusuna icazə verilir. Uğur qırıcını
-  bağlayır, uğursuzluq onu yenidən açır.
+- `DEGRADED`: erkən xəbərdarlıq zolağı — uğursuzluqları deqradasiya həddini keçib, lakin hələ kəsici həddi keçməyib; trafik hələ də axır, tablosunda xəbərdarlıq göstərilir. Etibarlı əlaqə testi və ya yeni nasazlığı olmayan sakit pəncərə onu `CLOSED` yə qaytarır (`docs/architecture/RESILIENCE_GUIDE.md` pəncərəsi var).
+- `OPEN`: provayder müvəqqəti olaraq bloklanıb; zəng edənlər provayder-circuit-açıq cavab alır və ya birləşmiş marşrutlaşdırma başqa bir hədəfə keçir.
+- `HALF_OPEN`: sıfırlama vaxtı keçdi; araşdırma sorğusuna icazə verin. Uğur sındırıcını bağlayır, uğursuzluq yenidən açır.
 
-**Defolt dəyərlər** (`open-sse/config/constants.ts` → `PROVIDER_PROFILES`, `src/lib/resilience/settings.ts` faylındakı
-`DEFAULT_RESILIENCE_SETTINGS.providerBreaker` vasitəsilə istehlak olunur →
-`src/sse/handlers/chatHelpers.ts` faylındakı `getCircuitBreaker(provider, …)`). Bütöv-provayder
-qırıcısı `circuitBreakerThreshold` / `circuitBreakerReset` əsasında işləyir:
+**Defoltlar** (`open-sse/config/constants.ts` → `PROVIDER_PROFILES`, `DEFAULT_RESILIENCE_SETTINGS.providerBreaker` -da `src/lib/resilience/settings.ts` → `getCircuitBreaker(provider, …)` -da `src/sse/handlers/chatHelpers.ts` vasitəsilə istehlak olunur). Bütün provayder açarı `circuitBreakerThreshold` / `circuitBreakerReset` üzərində işləyir:
 
-| Profil    | degradasiya həddi | açılma həddi (`circuitBreakerThreshold`) | sıfırlanma (`circuitBreakerReset`) |
-| --------- | ----------------: | ---------------------------------------: | ---------------------------------: |
-| OAuth     |               `5` |                                      `8` |                              `60s` |
-| API açarı |               `7` |                                     `12` |                              `30s` |
-| Yerli     |      (törədilmiş) |                                      `2` |                              `15s` |
+| Profil    | da pisləşir | (`circuitBreakerThreshold`) da açılır | sıfırla (`circuitBreakerReset`) |
+| --------- | ----------: | ------------------------------------: | ------------------------------: |
+| OAuth     |         `5` |                                   `8` |                           `60s` |
+| API açarı |         `7` |                                  `12` |                           `30s` |
 
-`PROVIDER_PROFILES` həmçinin `providerFailureThreshold` (10/15/2),
-`providerFailureWindowMs` (15/30/5 dəq) və `providerCooldownMs` (5/10/1 dəq) təyin edir: bunlar
-**opt-in qlobal Provider Cooldown-un pəncərə qapısını** (`PROVIDER_COOLDOWN_ENABLED`, defolt olaraq
-söndürülüb) təmin edir — `open-sse/services/providerCooldownTracker.ts` faylındakı provayder səviyyəli
-qeyd yalnız `providerFailureWindowMs` daxilində `providerFailureThreshold` qədər uğursuzluqdan sonra
-soyuyur sayılır və sonra `providerCooldownMs` müddətinə soyuyur. Bunlar canlı qırıcının həddləri
-DEYİL — qırıcı davranışı gözləyərək onları tənzimləməyin. Hər bir defolt dəyər
-`OMNIROUTE_PROVIDER_BREAKER_*` və `OMNIROUTE_CIRCUIT_BREAKER_*` mühit dəyişənləri ilə üstələnə bilər;
-runtime-a dəqiq uyğun arayış cədvəli `docs/architecture/RESILIENCE_GUIDE.md` faylında yerləşir.
+`local` profili (`2` uğursuzluqları / `15s`) `PROVIDER_PROFILES`-də də mövcuddur, lakin o, kəsiciyə qoşulmayıb: `buildProviderProfile()` (`open-sse/services/accountFallback.ts`) yalnız `oauth` və ya `apikey` qəbul edir və `getProviderCategory()` (`open-sse/config/providerRegistry.ts`) bu ikisindən birini qaytarır (qeydiyyatdan keçməmiş provayderlər `apikey` alır).
 
-Provayder qırıcısını yalnız provayder səviyyəli uğursuzluq statusları işə salmalıdır:
+`PROVIDER_PROFILES` həmçinin `providerFailureThreshold` (10/15/2), `providerFailureWindowMs` (15/30/5 min ) və `providerCooldownMs` (5/10/1 min ) — OAuth/API key/local, burada yerli dəyərlər yuxarıda göstərilən səbəbə görə inertdir: bunlar güc** qoşulmaq üçün qlobal Provayderin Cooldown pəncərə qapısı** (`PROVIDER_COOLDOWN_ENABLED`, default off) — `open-sse/services/providerCooldownTracker.ts` -də provayder səviyyəli giriş yalnız `providerFailureWindowMs` daxilində `providerFailureThreshold` uğursuzluqlarından sonra soyutma kimi sayılır və sonra `providerCooldownMs` üçün soyuyur. Onlar NOT canlı kəsicinin eşikləri — kəsici davranışı gözləyərək onları tənzimləmir. Hər bir defolt `OMNIROUTE_PROVIDER_BREAKER_*` və `OMNIROUTE_CIRCUIT_BREAKER_*` env varları vasitəsilə ləğv edilə bilər; iş vaxtı-dəqiq istinad cədvəli `docs/architecture/RESILIENCE_GUIDE.md`-da yaşayır.
+
+Yalnız provayder səviyyəsində nasazlıq statusları provayder açarını söndürməlidir:
 
 ```ts
 (408, 500, 502, 503, 504);
 ```
 
-Çox `401`, `403` və ya `429` halları kimi normal hesab/açar/model xətaları üçün
-bütöv-provayder qırıcısını işə salmayın. Bunlar adətən bağlantı soyudulması və ya model
-kilidlənməsinə aiddir. Ümumi API açarı provayderinin `403` xətası, terminal provayder/hesab
-xətası kimi təsnif edilmədikcə, bərpa edilə bilən olmalıdır.
+Əksər `401`, `403` və ya `429` halları kimi normal account/key/model xətaları üçün bütün provayder açarını söndürməyin. Bunlar adətən əlaqənin soyudulması və ya modelin bloklanmasına aiddir. Ümumi API açarı provayderi `403` terminal provider/account xətası kimi təsnif edilmədiyi halda bərpa edilə bilən olmalıdır.
 
-Breaker fon taymeri yox, tənbəl (lazy) bərpa mexanizmi istifadə edir. `OPEN` müddəti bitdikdə, `getStatus()`, `canExecute()` və `getRetryAfterMs()` kimi oxuma əməliyyatları vəziyyəti `HALF_OPEN` olaraq yeniləyir, beləcə panel lövhələri (dashboards) və kombo namizəd qurucuları müddəti bitmiş provayderi əbədi olaraq istisna etmir.
+Qırıcı fon taymerindən deyil, tənbəl bərpadan istifadə edir. `OPEN` müddəti bitdikdə, `getStatus()`, `canExecute()` və `getRetryAfterMs()` kimi oxunuşlar vəziyyəti `HALF_OPEN` olaraq yeniləyir, beləliklə, idarə panelləri və kombinə namizəd qurucuları vaxtı keçmiş provayderi həmişəlik istisna etmirlər.
 
-### Bağlantı soyuma müddəti (Connection Cooldown)
+### Bağlantının soyudulması
 
-**Əhatə**: bir provayder bağlantısı/hesabı/açarı.
+**Əhatə dairəsi** : bir provayder connection/account/key.
 
-**Məqsəd**: eyni provayderin digər bağlantılarına sorğulara xidmət etməyə davam etməyə icazə verərkən, bir problemli açarı/hesabı müvəqqəti olaraq atlamaq.
+**Məqsəd** : eyni provayder üçün digər bağlantıların sorğulara xidmət etməyə davam etməsinə icazə verərkən müvəqqəti olaraq bir pis key/account keçin.
 
-**Tətbiq**:
+**İcra** :
 
-- Yazma/yeniləmə yolu: `src/sse/services/auth.ts::markAccountUnavailable()`
-- Hesab seçimi/filtrasiyası: `src/sse/services/auth.ts::getProviderCredentials...`
-- Soyuma müddətinin hesablanması: `open-sse/services/accountFallback.ts::checkFallbackError()`
+- Write/update yolu: `src/sse/services/auth.ts::markAccountUnavailable()`
+- Hesab selection/filtering: `src/sse/services/auth.ts::getProviderCredentials...`
+- Soyutma müddətinin hesablanması: `open-sse/services/accountFallback.ts::checkFallbackError()`
 - Parametrlər: `src/lib/resilience/settings.ts`
 
-Provayder bağlantılarındakı vacib sahələr:
+Provayder əlaqələrində vacib sahələr:
 
 ```ts
 rateLimitedUntil;
@@ -968,50 +854,50 @@ errorCode;
 backoffLevel;
 ```
 
-Hesab seçimi zamanı bağlantı aşağıdakı halda atlanır:
+Hesab seçimi zamanı əlaqə aşağıdakı hallarda atlanır:
 
 ```ts
 new Date(rateLimitedUntil).getTime() > Date.now();
 ```
 
-Soyuma müddətləri də tənbəldir: `rateLimitedUntil` keçmişdə qaldıqda, bağlantı yenidən uyğun olur. Uğurlu istifadə zamanı `clearAccountError()` `testStatus`, `rateLimitedUntil`, xəta sahələrini və `backoffLevel`-i təmizləyir.
+Cooldowns da tənbəldir: `rateLimitedUntil` keçmişdə olduqda, əlaqə yenidən uyğun olur. Uğurlu istifadə zamanı `clearAccountError()` `testStatus`, `rateLimitedUntil`, xəta sahələrini və `backoffLevel` təmizləyir.
 
-Defolt bağlantı soyuma davranışı:
+Defolt bağlantının soyuducu davranışı:
 
-- OAuth baza soyuma müddəti: `5s`.
-- API-açarı baza soyuma müddəti: `3s`.
-- API-açarı `429` halı mövcud olduqda yuxarı axının (upstream) təkrar cəhd göstərişlərinə (`Retry-After`, sıfırlanma başlıqları və ya təhlil edilə bilən sıfırlanma mətni) üstünlük verməlidir.
-- Təkrarlanan bərpa edilə bilən uğursuzluqlar eksponensial geri çəkilmə (exponential backoff) istifadə edir:
+- OAuth əsas soyutma: `5s`.
+- API açarının soyudulması: `3s`.
+- API açarı `429` mövcud olduqda yuxarı təkrar cəhd göstərişlərinə (`Retry-After`, sıfırlama başlıqları və ya təhlil edilə bilən sıfırlama mətni) üstünlük verməlidir.
+- Təkrarlanan bərpa edilə bilən uğursuzluqlar eksponensial geriləmədən istifadə edir:
 
 ```ts
 baseCooldownMs * 2 ** failureIndex;
 ```
 
-Anti-thundering-herd mühafizəsi eyni bağlantıda paralel uğursuzluqların soyuma müddətini təkrar-təkrar uzatmasının və ya `backoffLevel`-i ikiqat artırmasının qarşısını alır.
+Göy gurultusuna qarşı qoruyucu eyni əlaqədə eyni vaxtda baş verən nasazlıqların soyuma müddətini təkrar-təkrar uzatmasının və ya ikiqat artan `backoffLevel` qarşısını alır.
 
-Terminal vəziyyətlər soyuma müddəti deyil. `banned`, `expired` (yalnız `EXPIRED_RETRY_MAX` vasitəsilə N sayda məhdud təkrar cəhddən sonra terminal olur) və `credits_exhausted` vəziyyətləri kimlik məlumatları/parametrlər dəyişənə və ya operator onları sıfırlayana qədər əlçatan olmamaq üçün nəzərdə tutulub. Terminal vəziyyətləri müvəqqəti soyuma vəziyyəti ilə üstələməyin.
+Terminal vəziyyətləri soyuducu deyil. `banned`, `expired` (yalnız `EXPIRED_RETRY_MAX` vasitəsilə N məhdudlu təkrar cəhddən sonra terminal olur) və `credits_exhausted` credentials/settings dəyişənə və ya operator onları sıfırlayana qədər əlçatmaz qalması nəzərdə tutulur. Keçici soyutma vəziyyəti ilə terminal vəziyyətlərinin üzərinə yazmayın.
 
-### Model kilidlənməsi (Model Lockout)
+### Model kilidi
 
-**Əhatə**: provayder + bağlantı + model.
+**Əhatə dairəsi** : provayder + bağlantısı + modeli.
 
-**Məqsəd**: həmin bağlantı üçün yalnız bir model əlçatan olmadıqda və ya kvota ilə məhdudlaşdırıldıqda bütöv bağlantını söndürməkdən qaçınmaq.
+**Məqsəd** : yalnız bir model mövcud olmadıqda və ya bu əlaqə üçün kvota məhdud olduqda bütün əlaqəni söndürməkdən çəkinin.
 
 Nümunələr:
 
-- Hər model üzrə kvota tətbiq edən və `429` qaytaran provayderlər.
-- Çatışmayan bir model üçün `404` qaytaran lokal provayderlər.
-- Seçilmiş Grok rejimləri kimi provayderə xas rejim/model icazəsi uğursuzluqları.
+- Hər model üçün kvota təminatçıları `429` qaytarır.
+- Yerli provayderlər bir itkin model üçün `404` qaytarır.
+- Seçilmiş Grok rejimləri kimi provayderə xas mode/model icazə xətaları.
 
-Model kilidlənməsi `open-sse/services/accountFallback.ts`-də yerləşir və eyni bağlantının digər modellərə xidmət etməyə davam etməsinə imkan verir.
+Model lokavt `open-sse/services/accountFallback.ts` -da yaşayır və eyni əlaqənin digər modellərə xidmət etməyə davam etməsinə imkan verir.
 
-### Xəta ayıqlama təlimatları
+### Sazlama Bələdçisi
 
-- Bir provayderin bütün açarları atlanırsa, həm provayder breaker vəziyyətini, həm də hər bağlantının `rateLimitedUntil`/`testStatus` dəyərlərini yoxlayın.
-- Sıfırlanma pəncərəsindən sonra provayder daimi istisna olunmuş görünürsə, kodun `getStatus()`/`canExecute()` əvəzinə xam `state` oxuyub-oxumadığını yoxlayın.
-- Bir provayder açarı uğursuz olarsa, lakin digərləri işləməlidirsə, provayder breaker əvəzinə bağlantı soyuma müddətinə üstünlük verin.
-- Yalnız bir model uğursuz olarsa, bağlantı soyuma müddəti əvəzinə model kilidlənməsinə üstünlük verin.
-- Bir vəziyyət özünü bərpa etməlidirsə, gələcək vaxt möhürü/sıfırlanma taym-autu və müddəti bitmiş vəziyyəti yeniləyən oxuma yolu olmalıdır. Daimi statuslar əl ilə kimlik məlumatı və ya konfiqurasiya dəyişiklikləri tələb edir.
+- Əgər provayder üçün bütün açarlar buraxılıbsa, həm provayderin kəsici vəziyyətini, həm də hər bir əlaqənin `rateLimitedUntil`/`testStatus` yoxlayın.
+- Sıfırlama pəncərəsindən sonra provayder həmişəlik xaric edilmiş görünürsə, kodun `getStatus()`/`canExecute()` istifadə etmək əvəzinə raw `state` oxuduğunu yoxlayın.
+- Bir provayder açarı uğursuz olarsa, lakin digərləri işləməlidirsə, provayder açarı ilə müqayisədə əlaqənin soyumasına üstünlük verin.
+- Yalnız bir model uğursuz olarsa, əlaqənin soyudulması əvəzinə modelin kilidlənməsinə üstünlük verin.
+- Əgər dövlət özünü bərpa etməlidirsə, onun gələcək timestamp/reset vaxt aşımı və vaxtı keçmiş vəziyyəti yeniləyən oxuma yolu olmalıdır. Daimi statuslar əl ilə etimadnaməsini və ya konfiqurasiya dəyişikliklərini tələb edir.
 
 ---
 

@@ -4,11 +4,9 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../guides/FEATURES.md) · 🇪🇹 [am](../../../am/docs/guides/FEATURES.md) · 🇸🇦 [ar](../../../ar/docs/guides/FEATURES.md) · 🇦🇿 [az](../../../az/docs/guides/FEATURES.md) · 🇧🇬 [bg](../../../bg/docs/guides/FEATURES.md) · 🇧🇩 [bn](../../../bn/docs/guides/FEATURES.md) · 🇧🇦 [bs](../../../bs/docs/guides/FEATURES.md) · 🇨🇿 [cs](../../../cs/docs/guides/FEATURES.md) · 🇩🇰 [da](../../../da/docs/guides/FEATURES.md) · 🇩🇪 [de](../../../de/docs/guides/FEATURES.md) · 🇬🇷 [el](../../../el/docs/guides/FEATURES.md) · 🇪🇸 [es](../../../es/docs/guides/FEATURES.md) · 🇪🇪 [et](../../../et/docs/guides/FEATURES.md) · 🇮🇷 [fa](../../../fa/docs/guides/FEATURES.md) · 🇫🇮 [fi](../../../fi/docs/guides/FEATURES.md) · 🇫🇷 [fr](../../../fr/docs/guides/FEATURES.md) · 🇮🇪 [ga](../../../ga/docs/guides/FEATURES.md) · 🇮🇳 [gu](../../../gu/docs/guides/FEATURES.md) · 🇳🇬 [ha](../../../ha/docs/guides/FEATURES.md) · 🇮🇱 [he](../../../he/docs/guides/FEATURES.md) · 🇮🇳 [hi](../../../hi/docs/guides/FEATURES.md) · 🇭🇷 [hr](../../../hr/docs/guides/FEATURES.md) · 🇭🇺 [hu](../../../hu/docs/guides/FEATURES.md) · 🇦🇲 [hy](../../../hy/docs/guides/FEATURES.md) · 🇮🇩 [id](../../../id/docs/guides/FEATURES.md) · 🇳🇬 [ig](../../../ig/docs/guides/FEATURES.md) · 🇮🇹 [it](../../../it/docs/guides/FEATURES.md) · 🇯🇵 [ja](../../../ja/docs/guides/FEATURES.md) · 🇬🇪 [ka](../../../ka/docs/guides/FEATURES.md) · 🇰🇭 [km](../../../km/docs/guides/FEATURES.md) · 🇮🇳 [kn](../../../kn/docs/guides/FEATURES.md) · 🇰🇷 [ko](../../../ko/docs/guides/FEATURES.md) · 🇱🇹 [lt](../../../lt/docs/guides/FEATURES.md) · 🇱🇻 [lv](../../../lv/docs/guides/FEATURES.md) · 🇮🇳 [ml](../../../ml/docs/guides/FEATURES.md) · 🇮🇳 [mr](../../../mr/docs/guides/FEATURES.md) · 🇲🇾 [ms](../../../ms/docs/guides/FEATURES.md) · 🇲🇹 [mt](../../../mt/docs/guides/FEATURES.md) · 🇲🇲 [my](../../../my/docs/guides/FEATURES.md) · 🇳🇵 [ne](../../../ne/docs/guides/FEATURES.md) · 🇳🇱 [nl](../../../nl/docs/guides/FEATURES.md) · 🇳🇴 [no](../../../no/docs/guides/FEATURES.md) · 🇮🇳 [or](../../../or/docs/guides/FEATURES.md) · 🇮🇳 [pa](../../../pa/docs/guides/FEATURES.md) · 🇵🇭 [phi](../../../phi/docs/guides/FEATURES.md) · 🇵🇱 [pl](../../../pl/docs/guides/FEATURES.md) · 🇵🇹 [pt](../../../pt/docs/guides/FEATURES.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/guides/FEATURES.md) · 🇷🇴 [ro](../../../ro/docs/guides/FEATURES.md) · 🇷🇺 [ru](../../../ru/docs/guides/FEATURES.md) · 🇱🇰 [si](../../../si/docs/guides/FEATURES.md) · 🇸🇰 [sk](../../../sk/docs/guides/FEATURES.md) · 🇸🇮 [sl](../../../sl/docs/guides/FEATURES.md) · 🇷🇸 [sr](../../../sr/docs/guides/FEATURES.md) · 🇸🇪 [sv](../../../sv/docs/guides/FEATURES.md) · 🇰🇪 [sw](../../../sw/docs/guides/FEATURES.md) · 🇮🇳 [ta](../../../ta/docs/guides/FEATURES.md) · 🇮🇳 [te](../../../te/docs/guides/FEATURES.md) · 🇹🇭 [th](../../../th/docs/guides/FEATURES.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/guides/FEATURES.md) · 🇵🇰 [ur](../../../ur/docs/guides/FEATURES.md) · 🇺🇿 [uz](../../../uz/docs/guides/FEATURES.md) · 🇻🇳 [vi](../../../vi/docs/guides/FEATURES.md) · 🇳🇬 [yo](../../../yo/docs/guides/FEATURES.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/guides/FEATURES.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/guides/FEATURES.md)
+🌐 **Diller:** 🇺🇸 [İngilizce](./FEATURES.md) | 🇪🇹 [Amharca](../i18n/am/docs/guides/FEATURES.md) | 🇸🇦 [Arapça](../i18n/ar/docs/guides/FEATURES.md) | 🇦🇿 [Azerbaycan Türkçesi](../i18n/az/docs/guides/FEATURES.md) | 🇧🇬 [Bulgarca](../i18n/bg/docs/guides/FEATURES.md) | 🇧🇩 [Bengalce](../i18n/bn/docs/guides/FEATURES.md) | 🇧🇦 [Boşnakça](../i18n/bs/docs/guides/FEATURES.md) | 🇨🇿 [Çekçe](../i18n/cs/docs/guides/FEATURES.md) | 🇩🇰 [Danca](../i18n/da/docs/guides/FEATURES.md) | 🇩🇪 [Almanca](../i18n/de/docs/guides/FEATURES.md) | 🇬🇷 [Yunanca](../i18n/el/docs/guides/FEATURES.md) | 🇪🇸 [İspanyolca](../i18n/es/docs/guides/FEATURES.md) | 🇪🇪 [Estonca](../i18n/et/docs/guides/FEATURES.md) | 🇮🇷 [Farsça](../i18n/fa/docs/guides/FEATURES.md) | 🇫🇮 [Fince](../i18n/fi/docs/guides/FEATURES.md) | 🇫🇷 [Fransızca](../i18n/fr/docs/guides/FEATURES.md) | 🇮🇪 [İrlandaca](../i18n/ga/docs/guides/FEATURES.md) | 🇮🇳 [Guceratça](../i18n/gu/docs/guides/FEATURES.md) | 🇳🇬 [Hausa](../i18n/ha/docs/guides/FEATURES.md) | 🇮🇱 [İbranice](../i18n/he/docs/guides/FEATURES.md) | 🇮🇳 [Hintçe](../i18n/hi/docs/guides/FEATURES.md) | 🇭🇷 [Hırvatça](../i18n/hr/docs/guides/FEATURES.md) | 🇭🇺 [Macarca](../i18n/hu/docs/guides/FEATURES.md) | 🇦🇲 [Ermenice](../i18n/hy/docs/guides/FEATURES.md) | 🇮🇩 [Endonezce](../i18n/id/docs/guides/FEATURES.md) | 🇳🇬 [İgbo](../i18n/ig/docs/guides/FEATURES.md) | 🇮🇹 [İtalyanca](../i18n/it/docs/guides/FEATURES.md) | 🇯🇵 [Japonca](../i18n/ja/docs/guides/FEATURES.md) | 🇬🇪 [Gürcüce](../i18n/ka/docs/guides/FEATURES.md) | 🇰🇭 [Kmerce](../i18n/km/docs/guides/FEATURES.md) | 🇮🇳 [Kannada](../i18n/kn/docs/guides/FEATURES.md) | 🇰🇷 [Korece](../i18n/ko/docs/guides/FEATURES.md) | 🇱🇹 [Litvanca](../i18n/lt/docs/guides/FEATURES.md) | 🇱🇻 [Letonca](../i18n/lv/docs/guides/FEATURES.md) | 🇮🇳 [Malayalamca](../i18n/ml/docs/guides/FEATURES.md) | 🇮🇳 [Marathi](../i18n/mr/docs/guides/FEATURES.md) | 🇲🇾 [Malayca](../i18n/ms/docs/guides/FEATURES.md) | 🇲🇹 [Maltaca](../i18n/mt/docs/guides/FEATURES.md) | 🇲🇲 [Birmanca](../i18n/my/docs/guides/FEATURES.md) | 🇳🇵 [Nepalce](../i18n/ne/docs/guides/FEATURES.md) | 🇳🇱 [Felemenkçe](../i18n/nl/docs/guides/FEATURES.md) | 🇳🇴 [Norveççe](../i18n/no/docs/guides/FEATURES.md) | 🇮🇳 [Odiya](../i18n/or/docs/guides/FEATURES.md) | 🇮🇳 [Pencapça](../i18n/pa/docs/guides/FEATURES.md) | 🇵🇭 [Filipince](../i18n/phi/docs/guides/FEATURES.md) | 🇵🇱 [Lehçe](../i18n/pl/docs/guides/FEATURES.md) | 🇵🇹 [Portekizce (Portekiz)](../i18n/pt/docs/guides/FEATURES.md) | 🇧🇷 [Portekizce (Brezilya)](../i18n/pt-BR/docs/guides/FEATURES.md) | 🇷🇴 [Romence](../i18n/ro/docs/guides/FEATURES.md) | 🇷🇺 [Rusça](../i18n/ru/docs/guides/FEATURES.md) | 🇱🇰 [Seylanca](../i18n/si/docs/guides/FEATURES.md) | 🇸🇰 [Slovakça](../i18n/sk/docs/guides/FEATURES.md) | 🇸🇮 [Slovence](../i18n/sl/docs/guides/FEATURES.md) | 🇷🇸 [Sırpça](../i18n/sr/docs/guides/FEATURES.md) | 🇸🇪 [İsveççe](../i18n/sv/docs/guides/FEATURES.md) | 🇰🇪 [Svahili](../i18n/sw/docs/guides/FEATURES.md) | 🇮🇳 [Tamilce](../i18n/ta/docs/guides/FEATURES.md) | 🇮🇳 [Teluguca](../i18n/te/docs/guides/FEATURES.md) | 🇹🇭 [Tayca](../i18n/th/docs/guides/FEATURES.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/guides/FEATURES.md) | 🇺🇦 [Ukraynaca](../i18n/uk-UA/docs/guides/FEATURES.md) | 🇵🇰 [Urduca](../i18n/ur/docs/guides/FEATURES.md) | 🇺🇿 [Özbekçe](../i18n/uz/docs/guides/FEATURES.md) | 🇻🇳 [Vietnamca](../i18n/vi/docs/guides/FEATURES.md) | 🇳🇬 [Yorubaca](../i18n/yo/docs/guides/FEATURES.md) | 🇨🇳 [Çince (Basitleştirilmiş)](../i18n/zh-CN/docs/guides/FEATURES.md) | 🇹🇼 [Çince (Geleneksel)](../i18n/zh-TW/docs/guides/FEATURES.md)
 
-OmniRoute kontrol panelinin her bölümüne ilişkin görsel rehber.
-
-> 📅 **Son güncelleme:** 2026-06-28 — **v3.8.40**
+OmniRoute panosunun her bölümünü görsel olarak açıklayan kılavuz.
 
 ---
 
@@ -57,29 +55,19 @@ OpenRouter bağlantıları, Advanced Settings bölümünde bağlantı başına b
 
 ---
 
-## 🎨 Kombolar
+## 🎨 Kombinasyonları
 
-19 herkese açık stratejiyle model yönlendirme komboları oluşturun: öncelik, ağırlıklı, round-robin, bağlam aktarma, önce doldurma, p2c (iki seçenekten güçlü olan), rastgele, en az kullanılan, maliyet optimizasyonlu, sıfırlama duyarlı, sıfırlama penceresi, kullanılabilir kapasite, katı rastgele, otomatik, lkgp (son bilinen iyi sağlayıcı), bağlam optimizasyonlu, önbellek optimizasyonlu, **fusion** (bir model paneline paralel olarak dağıtım yapar, ardından bir hakem aracılığıyla tek bir yanıt sentezler) ve **pipeline**. Her kombo, otomatik yedeklemeyle birden fazla modeli zincirler ve hızlı şablonlar ile hazırlık kontrolleri içerir.
+22 genel stratejiyle model yönlendirme kombinasyonları oluşturun: öncelik, ağırlıklı, hepsini bir kez deneme, bağlam aktarımı, önce doldurma, p2c (iki seçeneğin gücü), rastgele, en az kullanılan, maliyet açısından optimize edilmiş, sıfırlamaya duyarlı, sıfırlama penceresi, önce sona erme, boşluk payı, kota ağırlıklı, katı rastgele, otomatik, lkgp (son bilinen iyi sağlayıcı), bağlam açısından optimize edilmiş, önbellek için optimize edilmiş,** füzyon** (paralel olarak modellerden oluşan bir panele dağılın, ardından bir cevabı jüri aracılığıyla sentezleyin),** boru hattı** , Ve** jev** (sıralanmış listeniz üzerinden isteğe bağlı bir TypeSafe Jev girişi). Her bir kombinasyon birden fazla modeli otomatik geri dönüşle zincirler ve hızlı şablonlar ve hazırlık kontrolleri içerir.
 
 Son kombo iyileştirmeleri:
 
-- **Yapılandırılmış kombo oluşturucu** — sağlayıcıyı, modeli ve tam hesabı/bağlantıyı seçerek her adımı oluşturun
-- **Tekrarlanan sağlayıcı desteği** — `(provider, model, connection)` demeti benzersiz olduğu sürece aynı sağlayıcıyı tek bir komboda birden çok kez yeniden kullanın
-- **Kombo hedefi sağlığı** — analiz ve sistem sağlığı yüzeyleri artık her şeyi model dizgelerinde birleştirmek yerine ayrı kombo hedeflerini/adımlarını birbirinden ayırır
-- **Bileşik katman sıralaması** — `defaultTier -> fallbackTier` artık üst düzey kombo adımlarının çalışma zamanı yürütme/yedekleme sırasını etkiler
-- **Sistem istemi şablonları** — kombo `system_message`, sunucu tarafında
-  `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}` ve `{{FINGERPRINT}}`
-  yer tutucularını destekler; bunlar gönderimden hemen önce fiilen yönlendirilen hedeften genişletilir.
-  İzin verilenler listesiyle sınırlıdır ve özyinelemeli değildir; bilinmeyen yer tutucular değişmeden kalır; boş değerler
-  boş olarak genişletilir; istemci sistem istemleri asla yeniden yazılmaz. `{{FINGERPRINT}}`
-  yalnızca sabitlenmiş veya otomatik olarak döndürülen parmak izine sahip, parmak izi tabanlı ücretsiz sağlayıcılarda
-  çözümlenir — diğer durumlarda boş olarak genişletilir (ör.
-  tek parmak izli bağlantılar, fp olmayan sağlayıcılar). Genişletme;
-  standart gönderim döngüsünü, round-robin yöntemini ve sabitlenmiş bağlam önbelleği oturumlarını kapsar;
-  fusion, chaos, pipeline ve iç içe execute stratejileri henüz
-  yer tutucuları genişletmez.
+- **Yapılandırılmış kombo oluşturucu** — sağlayıcıyı, modeli ve tam account/connection seçerek her adımı oluşturur
+- **Tekrarlanan sağlayıcı desteği** `(provider, model, connection)` tuple'ı benzersiz olduğu sürece — aynı sağlayıcıyı tek bir kombinasyonda birçok kez yeniden kullanır
+- **Birleşik hedef sağlığı** — analitiği ve sağlık yüzeyleri artık her şeyi model dizelerine daraltmak yerine bireysel kombo targets/steps ayırt ediyor
+- **Bileşik katman sıralaması** — `defaultTier -> fallbackTier` artık üst düzey birleşik adımlar için çalışma zamanı execution/fallback sırasını etkiliyor
+- **Sistem istemi şablonları** — açılan `system_message` sevkıyattan hemen önce gerçekte yönlendirilen hedeften genişletilen sunucu tarafı `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}` ve `{{FINGERPRINT}}` yer tutucularını destekler. İzin verilenler listesinde yer alan ve yinelenmeyen; bilinmeyen yer tutucular gerçek anlamda kalır; boş değerler boş değerlere genişler; istemci sistemi istemleri hiçbir zaman yeniden yazılmaz. `{{FINGERPRINT}}` yalnızca sabitlenmiş veya otomatik olarak döndürülmüş parmak izine sahip parmak izi tabanlı ücretsiz sağlayıcılar için çözümlenir — başka yerlerde boşalacak şekilde genişler (örn. tek parmak izi bağlantıları, fp olmayan sağlayıcılar). Genişletme, standart gönderme döngüsünü, hepsini bir kez denemeyi ve sabitlenmiş bağlam önbellek oturumlarını kapsar; füzyon, kaos, ardışık düzen ve iç içe yürütme stratejileri henüz yer tutucuları genişletmiyor.
 
-![Kombolar Panosu](../screenshots/02-combos.png)
+![Combos Dashboard](../screenshots/02-combos.png)
 
 ---
 
@@ -200,13 +188,13 @@ OAuth hesaplarının e-posta adresleri, ekran görüntüleri paylaşılırken ve
 
 ---
 
-## 👁️ Model Görünürlüğü Anahtarı _(v3.5.6+)_
+## 👁️ Model Görünürlük Geçişi _(v3.5.6 +)_
 
-Sağlayıcı sayfasındaki model listesi artık şunları içeriyor:
+Sağlayıcı sayfası modeli listesi artık şunları içeriyor:
 
-- **Gerçek zamanlı arama/filtreleme çubuğu** — Belirli modelleri hızla bulun
-- **Model başına görünürlük anahtarı** (👁 simgesi) — Gizli modeller soluk gösterilir ve `/v1/models` kataloğuna dahil edilmez
-- **Etkin sayı rozeti** (`N/M etkin`) — Kaç modelin etkin olduğunu ve toplam model sayısını bir bakışta gösterir
+- **Gerçek zamanlı search/filter çubuğu** — Belirli modelleri hızlıca bulun
+- **Model başına görünürlük geçişi** (👁 simgesi) — Gizli modeller gri renkte gösterilir ve `/v1/models` kataloğunun dışında bırakılır
+- **Aktif sayım rozeti** (`N/M active`) — Bir bakışta toplamda kaç modelin etkinleştirildiğini gösterir
 
 ---
 
@@ -316,14 +304,14 @@ Yapılandırma paketi `src/lib/sync/bundle.ts` tarafından oluşturulur. İstemc
 
 ---
 
-## 🛡️ Güvenli Giden İstekler ve SSRF Koruması _(v3.6.6+)_
+## 🛡️ Güvenli Giden Alma ve SSRF Koruması _(v3.6.6 +)_
 
-Tüm sağlayıcı doğrulama ve model keşfi çağrıları artık iki katmanlı bir giden istek korumasından geçer:
+Tüm sağlayıcı doğrulama ve model bulma çağrıları artık iki katmanlı bir giden korumadan geçiyor:
 
-1. **URL koruması** (`src/shared/network/outboundUrlGuard.ts`) — Soket açılmadan önce özel/geri döngü/yerel bağlantı IP aralıklarını engeller.
-2. **Güvenli fetch sarmalayıcısı** (`src/shared/network/safeOutboundFetch.ts`) — URL korumasını uygular, zaman aşımlarını standartlaştırır ve geçici hatalarda üstel geri çekilmeyle yeniden dener.
+1. **URL muhafızı** (`src/shared/network/outboundUrlGuard.ts`) — Hedefin ana bilgisayar adını veya IP değişmez bilgisini ilk yazıldığı şekliyle kontrol eder; yalnızca herkese açık modda güvenli getirme sarmalayıcısı aynı zamanda adı çözümler ve özel yanıtları reddeder. Varsayılan olarak, tüm 169.254.0.0/16 artı bilinen meta veri ana bilgisayar — bulut meta veri uç noktalarını engeller; `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false` özel ve geridöngü ana bilgisayarlarını da engeller; `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS=true` (veya eski `OUTBOUND_SSRF_GUARD_ENABLED=false`) kontrolleri kapatır. Bir bayrağın gösterge panosundaki geçişten kaydedilen bir değer, değişkenine göre önceliklidir ve yerleşik yerel sağlayıcılar, anahtar doğrulama sırasında korumayı atlar. Bkz `docs/reference/ENVIRONMENT.md`.
+2. **Güvenli getirme ambalajı** (`src/shared/network/safeOutboundFetch.ts`) — URL korumasını uygular, zaman aşımlarını normalleştirir ve üstel geri çekilmeyle geçici hataları yeniden dener.
 
-Koruma ihlalleri HTTP 422 (`URL_GUARD_BLOCKED`) olarak gösterilir ve `providerAudit.ts` aracılığıyla uyumluluk denetim günlüğüne yazılır.
+Koruma ihlalleri, `getSafeOutboundFetchErrorStatus` aracılığıyla `URL_GUARD_BLOCKED` — HTTP 503 olarak ortaya çıkar (model keşif yolunda 400) — ve doğrulama sırasında orijinal SSRF blokları, denetim günlüğüne `provider.validation.ssrf_blocked` olayları olarak yazılır.
 
 ---
 

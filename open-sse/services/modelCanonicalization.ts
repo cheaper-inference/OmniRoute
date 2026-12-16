@@ -40,6 +40,7 @@ const PROVIDER_MODEL_ALIASES: ProviderModelAliasMap = {
   deepseek: {
     "deepseek-v4.1-flash": "deepseek-flash",
     "deepseek-4.1-flash": "deepseek-flash",
+    "deepseek-v4-1-flash": "deepseek-flash",
   },
   // The first-party Anthropic registry lists dotted ids (and /v1/models exposes them), but the
   // Messages API only accepts the dashed form; a dotted id 404s upstream (#16406).
@@ -53,6 +54,11 @@ const PROVIDER_MODEL_ALIASES: ProviderModelAliasMap = {
     "claude-haiku-4.5": "claude-haiku-4-5",
   },
   kiro: {
+    // Kiro's own id. Without this entry the global cross-proxy alias rewrites it to
+    // claude-opus-4-5-20251101, which no Kiro catalog lists ("not available in the
+    // active live catalog").
+    "claude-opus-4.5": "claude-opus-4.5",
+    "claude-opus-4-5": "claude-opus-4.5",
     "claude-opus-4-7": "claude-opus-4.7",
     "claude-opus-4-6": "claude-opus-4.6",
     "claude-sonnet-4-6": "claude-sonnet-4.6",

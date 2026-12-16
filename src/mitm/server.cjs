@@ -227,10 +227,12 @@ const stats = {
   activeConnections: 0,
   lastRequestAt: null,
   lastInterceptAt: null,
+  ingestFailures: 0,
 };
 
 function writeStats() {
   try {
+    stats.ingestFailures = ingestShim.getIngestFailureCount();
     fs.writeFileSync(STATS_FILE, JSON.stringify(stats, null, 2));
   } catch {
     // Stats are best-effort and should not affect proxy traffic.
@@ -425,7 +427,15 @@ function getMappedOverride(model, agentId = "antigravity") {
 
 async function passthrough(req, res, bodyBuffer) {
   const targetHost = getTargetHost(req);
-  const targetIP = await resolveTargetIP(targetHost);
+  let targetIP;
+  try {
+    targetIP = await resolveTargetIP(targetHost);
+  } catch (err) {
+    console.error(`❌ Cannot resolve ${targetHost}: ${err?.code || "error"} — refusing to forward`);
+    if (!res.headersSent) res.writeHead(502);
+    res.end("Bad Gateway");
+    return;
+  }
 
   // Defense-in-depth loop guard (Gap 14). The x-omniroute-source header is the
   // primary guard; this is a structural backstop for when it is stripped: if
@@ -497,7 +507,10 @@ function captureToInspector(o) {
       proxyLatencyMs: o.proxyLatencyMs,
       upstreamLatencyMs: o.upstreamLatencyMs,
     });
-    void ingestShim.postIngestEntry(ROUTER_BASE_URL, INGEST_TOKEN, entry);
+    // A failed post finishes after the request handler, so it must trigger its own stats write.
+    void ingestShim.postIngestEntry(ROUTER_BASE_URL, INGEST_TOKEN, entry).then((ok) => {
+      if (!ok) writeStats();
+    });
   } catch {
     // capture is best-effort — never break proxy traffic
   }
@@ -679,7 +692,13 @@ async function startMitmServer() {
     stats.lastRequestAt = new Date().toISOString();
     writeStats();
 
-    const bodyBuffer = await collectBodyRaw(req);
+    // A client that aborts mid-body rejects here; the socket is already gone, so just stop.
+    let bodyBuffer;
+    try {
+      bodyBuffer = await collectBodyRaw(req);
+    } catch {
+      return;
+    }
     const host = String(req.headers.host || "")
       .split(":")[0]
       .toLowerCase();
@@ -943,6 +962,11 @@ async function startMitmServer() {
       console.error(`❌ ${error.message}`);
     }
     process.exit(1);
+  });
+
+  // Log, do not exit: one stray rejection must not stop interception for every client.
+  process.on("unhandledRejection", (err) => {
+    console.error("[MITM] unhandled rejection:", err?.message || err);
   });
 
   process.on("SIGTERM", () => {

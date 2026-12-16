@@ -6,6 +6,10 @@ const OPENAI_FINISH_REASONS = new Set([
   "function_call",
 ]);
 
+export function isIncompleteFinishReason(reason: unknown): boolean {
+  return reason === "length" || reason === "content_filter";
+}
+
 const SAFETY_FINISH_REASONS = new Set([
   "safety",
   "recitation",
@@ -14,6 +18,8 @@ const SAFETY_FINISH_REASONS = new Set([
   "content_filtered",
   "policy_violation",
   "malformed_response",
+  "spii",
+  "image_safety",
 ]);
 
 // Claude/Anthropic `stop_reason` values that have an exact OpenAI equivalent.

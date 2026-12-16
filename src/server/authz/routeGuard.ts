@@ -51,6 +51,7 @@ export const LOCAL_ONLY_API_PREFIXES: ReadonlyArray<string> = [
   "/api/cli-tools/claude-settings", // spawns via getCliRuntimeStatus() to detect the `claude` CLI install (Hard Rules #15 + #17, GHSA-35fw-cv32-2373)
   "/api/cli-tools/cline-settings", // spawns via getCliRuntimeStatus() to detect the `cline` CLI install (Hard Rules #15 + #17, GHSA-35fw-cv32-2373)
   "/api/cli-tools/codewhale-settings", // spawns via getCliRuntimeStatus() to detect the `codewhale` CLI install (Hard Rules #15 + #17, GHSA-35fw-cv32-2373)
+  "/api/cli-tools/codex-profiles", // PUT rebuilds the managed catalog and reloads the Codex daemon.
   "/api/cli-tools/codex-settings", // spawns via getCliRuntimeStatus() to detect the `codex` CLI install (Hard Rules #15 + #17, GHSA-35fw-cv32-2373)
   "/api/cli-tools/crush-settings", // spawns via getCliRuntimeStatus() to detect the `crush` CLI install (Hard Rules #15 + #17, GHSA-35fw-cv32-2373)
   "/api/cli-tools/deepseek-tui-settings", // spawns via getCliRuntimeStatus() to detect the `deepseek-tui` CLI install (Hard Rules #15 + #17, GHSA-35fw-cv32-2373)
@@ -89,7 +90,7 @@ export const LOCAL_ONLY_API_PREFIXES: ReadonlyArray<string> = [
   "/api/headroom/stop", // Headroom token-saver proxy lifecycle: sends SIGTERM/SIGKILL to managed PID (Hard Rules #15 + #17)
   "/api/jobs", // JobRegistry control (enable/disable/run-now) + run history - runtime job administration, loopback-only (Hard Rules #15 + #17)
   "/api/jobs/", // sub-paths: /api/jobs/:id/{runs,enable,disable,run-now} (the bare `/api/jobs` above matches the list route; this matches children)
-  "/api/oauth/cursor/auto-import", // spawns execFile("which", argv-array-of-one-arg "cursor") to verify a local Cursor install before importing creds — RCE-via-tunnel surface (Hard Rules #15 + #17, found by 6A.8 route-guard gate). Specific path only: the rest of /api/oauth/ (browser redirect/callback flows) must stay remote-reachable. Note: this comment intentionally avoids a literal closing square bracket character — check-openapi-security-tiers.mjs's naive regex parser for this array stops at the first one it finds, silently truncating its view of every entry after this one.
+  "/api/oauth/cursor/auto-import", // spawns execFile("which", argv-array-of-one-arg "cursor") to verify a local Cursor install before importing creds — RCE-via-tunnel surface (Hard Rules #15 + #17, found by 6A.8 route-guard gate). Specific path only: the rest of /api/oauth/ (browser redirect/callback flows) must stay remote-reachable. Note: this comment avoids a literal closing square bracket character only as a leftover of an older parser; check-openapi-security-tiers.mjs now anchors on the closing line instead of the first bracket, so entries after this one are read reliably.
   "/api/oauth/kiro/auto-import", // reads host-local Kiro credential files (homedir kiro-cli data) — must reach the loopback-only gate, not the PUBLIC /api/oauth/ prefix (GHSA-wgwc-crjm-pmwv, GHSA-gxv4-955v-v6cm). Excluded from PUBLIC in publicApiRoutes.ts.
   "/api/skills/collect/", // Skill Collector CLI detection: GET .../detect probes getCliRuntimeStatus() per CLI_TOOL_IDS entry, which spawns a child process to check each tool — RCE-via-tunnel surface (Hard Rules #15 + #17, PR #6294 review).
   "/api/skills/install", // POST stores the request's handlerCode verbatim as the skill handler with no allowlist; a value equal to the built-in `execute_command` / `eval_code` name aliases the real sandboxed built-in (src/lib/skills/executor.ts -> builtins.ts -> sandbox.ts childProcess.spawn). Transitive spawn the 6A.8 source-scan cannot see. Same class as /api/acp/agents (Hard Rules #15 + #17, GHSA-jx89-f37j-pq89)
@@ -97,7 +98,7 @@ export const LOCAL_ONLY_API_PREFIXES: ReadonlyArray<string> = [
   "/api/discovery/", // Discovery tool (opt-in provider scanner): the scan route makes outbound probes to provider endpoints (SSRF-adjacent) and the whole surface is an admin research tool — strict-loopback only, no manage-scope bypass (NOT in LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES). See _tasks/features-v3.8.42/gaps/DISCOVERY_TOOL_DESIGN.md.
   VNC_ROUTE_PREFIX, // #7892: /api/vnc-session/* spawns Docker containers via child_process.spawn (src/lib/vncSession/service.ts) — RCE-via-tunnel surface (Hard Rules #15 + #17), same CVE class (GHSA-fhh6-4qxv-rpqj).
   "/api/acp/agents", // ACP custom-agent registry: POST registers a client-chosen `binary`; GET / POST {action:"refresh"} runs detectInstalledAgents() -> execFileSync(probe.command, probe.args, { shell }) transitively (src/lib/acp/registry.ts) — RCE-via-tunnel surface (Hard Rules #15 + #17, #7948)
-  "/api/resilience/connections", // Per-account resilience state. NOTE: prefix matching also gates future /api/resilience/connections-* paths.
+  "/api/resilience/connections", // Per-account resilience state. Spawns nothing, so it is in the default manage-scope bypass list below: a remote caller needs an authenticated dashboard session or a manage-scope key, and an anonymous one still gets 403 (KEA-9357). NOTE: prefix matching also gates future /api/resilience/connections-* paths.
   // Dashboard HTML stays out of this list: a reverse proxy is not loopback, so
   // gating the page logged the session out. The JSON API above stays local-only.
   "/api/providers/agy-auth/apply-local", // spawns `secret-tool` through detectLocalAgyTokenRaw() and reads host-local token files (Hard Rules #15 + #17). Exact entry on purpose: the sibling import, import-bulk and zip-extract routes only parse what the request carries, and tunnel-served dashboards use them.
@@ -172,11 +173,25 @@ export { SPAWN_CAPABLE_PREFIXES, SPAWN_CAPABLE_PATTERNS };
  * consult this constant — it reads `getAuthzBypassSnapshot().prefixes`,
  * which is hot-reloaded on every settings PATCH.
  */
-export const LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES: ReadonlyArray<string> = ["/api/mcp/"];
+export const LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES: ReadonlyArray<string> = [
+  "/api/mcp/",
+  // Read-only JSON behind Resilience > Connections. Without it the page can never
+  // load on a remote dashboard (managed instance, tunnel, reverse proxy): KEA-9357.
+  "/api/resilience/connections",
+];
 
 export const ALWAYS_PROTECTED_API_PATHS: ReadonlyArray<string> = [
   "/api/shutdown",
+  // Skill writers. generate with prune=true deletes every non-catalog directory under
+  // skills/ on the host; the two install routes register a global, enabled, auto-mode
+  // skill that is injected into every key's requests. Their handlers checked auth only
+  // when login was on, so requireLogin=false left them anonymous.
+  "/api/agent-skills/generate",
+  "/api/skills/marketplace/install",
+  "/api/skills/skillssh/install",
   "/api/providers/health-autopilot/actions",
+  // Enabling daily check-in authorizes background writes to connected provider accounts.
+  "/api/settings/checkin",
   "/api/settings/database",
   // Full-database export/import: a credential dump and an irreversible replace.
   // Must stay authenticated even under requireLogin=false, for the same reason
@@ -380,6 +395,11 @@ export function isPrivateLanHost(hostHeader: string | null): boolean {
  *   bifrost/dario/mux/openwa call `getLatestVersion()` → `npm view` (execFile) on
  *   a cache miss, which a remote caller must never trigger (Hard Rules #15/#17),
  *   and 9router also supports `?reveal=key` (plaintext service credential).
+ *   /api/skills/executions — GET lists stored execution rows (two SQLite reads in
+ *   skillExecutor.listExecutions/countExecutions); only POST runs a skill and reaches
+ *   the sandbox container spawn (GHSA-jx89-f37j-pq89), and it stays LOCAL_ONLY.
+ *   Without the exemption Skills > Executions can never load on a remote dashboard
+ *   (KEA-9359). Same shape as the /api/mcp/audit exemption (#13941).
  */
 export const LOCAL_ONLY_API_GET_EXEMPTIONS: ReadonlySet<string> = new Set([
   "/api/system/version",
@@ -395,10 +415,15 @@ export const LOCAL_ONLY_API_GET_EXEMPTIONS: ReadonlySet<string> = new Set([
   "/api/mcp/audit",
   "/api/mcp/audit/stats",
   "/api/services/cliproxy/status",
+  "/api/skills/executions",
 ]);
 
 /** Safe HTTP methods that can be exempted for read-only paths. */
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+const LOCAL_ONLY_API_METHODS: ReadonlyMap<string, ReadonlySet<string>> = new Map([
+  ["/api/cli-tools/codex-profiles", new Set(["PUT"])],
+]);
 
 /**
  * Returns true when `path` is a local-only route that must be blocked from
@@ -415,6 +440,9 @@ const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
  *                conservative classification used by `check-route-guard-membership`.
  */
 export function isLocalOnlyPath(path: string, method?: string): boolean {
+  const scopedMethods = LOCAL_ONLY_API_METHODS.get(path.replace(/\/$/, ""));
+  if (method && scopedMethods) return scopedMethods.has(method.toUpperCase());
+
   // Method-aware GET exemption: only exact-match paths in the exemption set
   // are eligible; prefix/wildcard matching is intentionally NOT used to avoid
   // accidentally opening sub-paths of a spawn-capable route.

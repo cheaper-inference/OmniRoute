@@ -6,259 +6,263 @@
 
 ## 概要
 
-OmniRoute のすべての管理 API ルートは、3 つの保護階層のいずれかに分類されます。分類は静的で、`src/server/authz/routeGuard.ts` で定義されており、他の認証分岐が実行される前に評価されます。
+すべての OmniRoute 管理 API ルートは、3 つの保護ティアのいずれかに分類されます。分類は静的で、`src/server/authz/routeGuard.ts` で定義され、他の認証分岐が実行される前に評価されます。
 
 ## ティア
 
 ### ティア 1 — LOCAL_ONLY
 
-**強制元:** `isLocalOnlyPath(path)` → ループバックホストチェック
-**バイパス:** デフォルトではなし。リクエストが `manage` スコープを持つ有効な
-API キーを携えている場合に限り、`LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`
-内のパスに対する限定的な例外が存在する([manage スコープの例外](#manage-scope-carve-out)を参照)。
+**適用:** `isLocalOnlyPath(path)` → ループバックホストチェック  
+**バイパス:** デフォルトではなし。リクエストに `manage` スコープを持つ有効な API キーが含まれている場合、`LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` 内のパスに対して限定的な例外が適用されます（[Manage スコープの例外](#manage-scope-carve-out) を参照）。
 
-これらのルートは子プロセスを生成するか、ランタイムコードを実行する。これらを
-ループバック以外のトラフィックに公開すると、有効な JWT を入手した攻撃者(例:
-Cloudflared/Ngrok トンネル経由)がプロセス生成をトリガーできてしまう。これは既知の
-CVE クラスである([GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj))。
+これらのルートは子プロセスを起動するか、ランタイムコードを実行します。これらをループバック以外のトラフィックに公開すると、有効な JWT を取得した攻撃者（例: Cloudflared/Ngrok トンネル経由）がプロセス起動をトリガーできるようになります。これは既知の CVE クラスです（[GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj)）。
 
-**GHSA-fhh6-4qxv-rpqj とは何か(攻撃クラス):** 管理/エージェントサーバーが
-サブプロセスを起動するエンドポイント(`npm install`、`node`、ブラウザー、
-プロキシ、`git`、`tar` ……)を公開している状況を指す。そのエンドポイントがホスト外から
-到達可能な場合――運用者が OmniRoute を nginx/Cloudflare/Tailscale トンネルの背後に
-配置していて JWT が漏洩した場合や、認証の設定を誤った場合――攻撃者は「API を呼び出す」
-ことを「ホスト上でコマンドを実行する」ことに変えてしまう(リモートコード実行)。
-OmniRoute は、プロセス生成が可能なすべてのルートに対して、**認証チェックよりも前に、
-無条件でループバックホストチェックを強制する**ことでこの問題を防いでいる。
-トンネル経由でトークンが漏洩しても、プロセス生成には到達できない。
+**GHSA-fhh6-4qxv-rpqj とは（攻撃クラス）:** 管理/エージェントサーバーが、サブプロセス（`npm install`、`node`、ブラウザー、プロキシ、`git`、`tar` など）を起動するエンドポイントを公開します。オペレーターが OmniRoute を nginx/Cloudflare/Tailscale トンネルの背後に配置し、JWT が漏洩した場合や、認証が誤設定されていた場合などに、そのエンドポイントがホスト外から到達可能になると、攻撃者は「API を呼び出す」ことを「ホスト上でコマンドを実行する」ことに変えられます（リモートコード実行）。OmniRoute は、すべてのプロセス起動可能なルートに対して、**いかなる認証チェックよりも前に、無条件でループバックホストチェックを適用する**ことでこれを防ぎます。トンネル経由でトークンが漏洩しても、攻撃者はプロセス起動エンドポイントに到達できません。
 
-**LOCAL_ONLY の完全なセット。** 信頼できる情報源(authoritative source)は
-`src/server/authz/routeGuard.ts` 内の `LOCAL_ONLY_API_PREFIXES` /
-`LOCAL_ONLY_API_PATTERNS` であり、以下の表は現在の状態を反映したものである。
-`check-route-guard-membership` ゲートは、プロセス生成可能なプレフィックス配下の
-すべての `route.ts` を列挙し、そのいずれかが local-only に分類されていない場合に
-CI を失敗させる。
+**LOCAL_ONLY の完全なセット。** 信頼できる情報源は、`src/server/authz/routeGuard.ts` にある `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` です。以下の表は現在の状態を反映しています。`check-route-guard-membership` ゲートは、プロセス起動可能なプレフィックス配下にあるすべての `route.ts` を列挙し、いずれかが local-only として分類されていない場合は CI を失敗させます。
 
-| Prefix / pattern                                                                                         | Why it's local-only                                                                                                     |
-| -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `/api/mcp/`                                                                                              | MCP サーバー — stdio ブリッジと SSE ハンドラーを spawn する                                                             |
-| `/api/cli-tools/runtime/`                                                                                | CLI ツールランタイム — 任意のプラグインコードを実行する                                                                 |
-| `/api/cli-tools/{omp,letta,grok-build,forge,jcode,qwen}-settings`                                        | ホスト上のツールバイナリ/設定を変更できる、ツールごとの設定書き込み処理                                                 |
-| `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | 上記の 6 つの兄弟と同じ `getCliRuntimeStatus()` の spawn(GHSA-35fw-cv32-2373)                                           |
-| `/api/cli-tools/{all-statuses,status,detect}`                                                            | CLI インベントリのプローブ — ツールごとに `command -v` / `--version` を spawn(GHSA-35fw-cv32-2373)                      |
-| `/api/cli-tools/antigravity-mitm`                                                                        | Antigravity MITM プロキシ制御(システムプロキシの spawn/向け先変更)                                                      |
-| `/api/modality-bridge/video/`                                                                            | 厳格な信頼済みループバックの Video Bridge ランタイムプローブと内部抽出ブリッジ                                          |
-| `/api/services/`                                                                                         | 組み込みサービス(9Router / CLIProxy / Bifrost / Mux / Dario)— `npm install` + spawn                                     |
-| `/dashboard/providers/services/`                                                                         | 組み込みサービス UI へのリバースプロキシ                                                                                |
-| `/api/tunnels/cloudflared`                                                                               | cloudflared バイナリをインストール/spawn する                                                                           |
-| `/api/tunnels/tailscale/{install,enable,disable,login,start-daemon}`                                     | ホスト上の tailscaled をインストール/制御する                                                                           |
-| `/api/copilot/`                                                                                          | 認証なしの LLM ドライバー — デフォルトで CLI 専用                                                                       |
-| `/api/tools/agent-bridge/`                                                                               | AgentBridge — MITM サーバーの spawn + DNS 編集                                                                          |
-| `/api/tools/traffic-inspector/`                                                                          | Traffic Inspector — http-proxy リスナー + システムプロキシ                                                              |
-| `/api/settings/mitm`                                                                                     | MITM インターセプトを有効化する(システムレベルのプロキシ状態)                                                           |
-| `/api/issue-agent/`                                                                                      | Issue エージェント — リポジトリに対してローカルツールを spawn する                                                      |
-| `/api/plugins/`, `/api/plugins`                                                                          | プラグイン — `worker_threads` + `child_process` 経由で読み込み/実行                                                     |
-| `/api/middleware/`                                                                                       | ユーザーミドルウェア — オペレーターのコードをプロセス内で読み込み/実行する                                              |
-| `/api/system/version`                                                                                    | 自動更新(POST のみ。GET/HEAD/OPTIONS は除外)— `git checkout` + `npm install` を spawn する                              |
-| `/api/db-backups/exportAll`                                                                              | エクスポートアーカイブのために `tar` を spawn する                                                                      |
-| `/api/local/`                                                                                            | ワンクリックのローカルランチャー(現在は Redis)— podman/docker を spawn する                                             |
-| `/api/headroom/start`, `/api/headroom/stop`                                                              | Headroom プロキシのライフサイクル — python CLI の spawn / PID へのシグナル送信                                          |
-| `/api/jobs`, `/api/jobs/`                                                                                | ジョブランナー制御 — スケジュールされたホスト側の処理を実行する                                                         |
-| `/api/oauth/cursor/auto-import`                                                                          | 認証情報のインポート前に `execFile("which", ["cursor"])`                                                                |
-| `/api/oauth/kiro/auto-import`                                                                            | ホストから Kiro CLI の認証情報ファイルを読み取る                                                                        |
-| `/api/skills/collect/`                                                                                   | スキル収集 — ローカルツールを検出/インストールする                                                                      |
-| `/api/skills/install`, `/api/skills/executions`                                                          | スキルハンドラーの登録と実行 — サンドボックスコンテナのスポーンに到達する (GHSA-jx89)                                   |
-| `/api/discovery/`                                                                                        | ローカルネットワーク/プロバイダーのディスカバリープローブ                                                               |
-| `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | 対話的ログイン用にヘッドフルブラウザ + VNC セッションをスポーンする                                                     |
-| `/api/acp/agents`                                                                                        | ACP — ローカルの CLI エージェントバイナリを検出してスポーンする                                                         |
-| `/api/resilience/connections`                                                                            | アカウントごとのレジリエンス JSON(クールダウン、ブレーカー、ロックアウト)。ダッシュボード HTML はローカル限定ではない。 |
-| `/api/providers/cursor/agent-availability`                                                               | ダッシュボードのインストール誘導チェック — `cursor-agent status --format json` をスポーンする                           |
-| `/api/providers/{id}/login` (regex)                                                                      | Web Cookie ログイン用にヘッドフルの Playwright Chromium を起動する                                                      |
-| `/api/providers/volcengine-plan/connect` (regex)                                                         | 手動ヘッドフルフロー + セッションベースの電話/SMS 自動ログイン(Playwright をスポーンする)                               |
-| `/api/providers/{id}/refresh-cursor` (regex)                                                             | 手動での Cursor セッション更新 — `cursor-agent` を促す                                                                  |
-| `/api/providers/{id}/chatgpt-web-codex-doctor` (regex)                                                   | ローカルの Codex CLI インストールを診断する(バイナリをスポーンする)                                                     |
+| Prefix / pattern                                                                                         | ローカル専用である理由                                                                                                          |
+| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/mcp/`                                                                                              | MCP サーバー — stdio ブリッジと SSE ハンドラーを起動                                                                            |
+| `/api/cli-tools/runtime/`                                                                                | CLI ツールランタイム — 任意のプラグインコードを実行                                                                             |
+| `/api/cli-tools/{omp,letta,grok-build,forge,jcode,qwen}-settings`                                        | ホスト上のツールバイナリや設定にアクセスできるツールごとの設定ライター                                                          |
+| `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | 上記の 6 つの兄弟エンドポイントと同じ `getCliRuntimeStatus()` の起動（GHSA-35fw-cv32-2373）                                     |
+| `/api/cli-tools/{all-statuses,status,detect}`                                                            | CLI インベントリプローブ — ツールごとに `command -v` / `--version` を起動（GHSA-35fw-cv32-2373）                                |
+| `/api/cli-tools/antigravity-mitm`                                                                        | Antigravity MITM プロキシ制御（システムプロキシを起動・指定）                                                                   |
+| `/api/modality-bridge/video/`                                                                            | 厳密に信頼されたループバック Video Bridge ランタイムプローブおよび内部抽出ブリッジ                                              |
+| `/api/services/`                                                                                         | 組み込みサービス（9Router / CLIProxy / Bifrost / Mux / Dario）— `npm install` + 起動                                            |
+| `/dashboard/providers/services/`                                                                         | 組み込みサービス UI へのリバースプロキシ                                                                                        |
+| `/api/tunnels/cloudflared`                                                                               | cloudflared バイナリをインストール・起動                                                                                        |
+| `/api/tunnels/tailscale/{install,enable,disable,login,start-daemon}`                                     | ホスト上の tailscaled をインストール・制御                                                                                      |
+| `/api/copilot/`                                                                                          | 認証されていない LLM ドライバー — デフォルトでは CLI 専用                                                                       |
+| `/api/tools/agent-bridge/`                                                                               | AgentBridge — MITM サーバーの起動と DNS 編集                                                                                    |
+| `/api/tools/traffic-inspector/`                                                                          | Traffic Inspector — http-proxy リスナーとシステムプロキシ                                                                       |
+| `/api/settings/mitm`                                                                                     | MITM インターセプトを有効化（システムレベルのプロキシ状態）                                                                     |
+| `/api/issue-agent/`                                                                                      | Issue agent — リポジトリに対してローカルツールを起動                                                                            |
+| `/api/plugins/`, `/api/plugins`                                                                          | プラグイン — `worker_threads` + `child_process` を介して読み込み・実行                                                          |
+| `/api/middleware/`                                                                                       | ユーザーミドルウェア — オペレーターコードをプロセス内で読み込み・実行                                                           |
+| `/api/system/version`                                                                                    | 自動更新（POST のみ。GET/HEAD/OPTIONS は除外）— `git checkout` + `npm install` を起動                                           |
+| `/api/db-backups/exportAll`                                                                              | エクスポートアーカイブ用に `tar` を起動                                                                                         |
+| `/api/local/`                                                                                            | ワンクリックのローカルランチャー（現在は Redis）— podman/docker を起動                                                          |
+| `/api/headroom/start`, `/api/headroom/stop`                                                              | Headroom プロキシのライフサイクル — python CLI を起動・PID にシグナルを送信                                                     |
+| `/api/jobs`, `/api/jobs/`                                                                                | ジョブランナー制御 — ホスト側でスケジュールされた作業を実行                                                                     |
+| `/api/oauth/cursor/auto-import`                                                                          | 認証情報をインポートする前に `execFile("which", ["cursor"])` を実行                                                             |
+| `/api/oauth/kiro/auto-import`                                                                            | ホストから Kiro CLI の認証情報ファイルを読み取る                                                                                |
+| `/api/skills/collect/`                                                                                   | スキル収集 — ローカルツールを検出・インストール                                                                                 |
+| `/api/skills/install`, `/api/skills/executions`                                                          | スキルハンドラーの登録 + 実行 — サンドボックスコンテナの起動に到達（GHSA-jx89）                                                 |
+| `/api/discovery/`                                                                                        | ローカルネットワーク/プロバイダー検出プローブ                                                                                   |
+| `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | 対話型ログイン用のヘッドフルブラウザー + VNC セッションを起動                                                                   |
+| `/api/acp/agents`                                                                                        | ACP — ローカル CLI エージェントバイナリを検出して起動                                                                           |
+| `/api/resilience/connections`                                                                            | アカウントごとのレジリエンス JSON（クールダウン、ブレーカー、ロックアウト）。ダッシュボード HTML はローカル限定ではありません。 |
+| `/api/providers/cursor/agent-availability`                                                               | ダッシュボードのインストール促進チェック — `cursor-agent status --format json` を起動                                           |
+| `/api/providers/{id}/login` (regex)                                                                      | Web Cookie ログイン用にヘッドフル Playwright Chromium を起動                                                                    |
+| `/api/providers/volcengine-plan/connect` (regex)                                                         | 手動のヘッドフルフロー + セッションベースの電話/SMS 自動ログイン（Playwright を起動）                                           |
+| `/api/providers/{id}/refresh-cursor` (regex)                                                             | 手動の Cursor セッション更新 — `cursor-agent` を促進                                                                            |
+| `/api/providers/{id}/chatgpt-web-codex-doctor` (regex)                                                   | ローカル Codex CLI のインストールを診断（バイナリを起動）                                                                       |
 
 **違反時のレスポンス:** `403 LOCAL_ONLY`
 
-#### manage スコープの例外
+#### 管理スコープの例外
 
-LOCAL_ONLY パスの一部は、リクエストが `manage` スコープ(または `admin`)をメタデータに含む
-`Authorization: Bearer <api-key>` を携えている場合に限り、非ループバックからもアクセスできる。
-この例外は `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` によってパスごとに明示的にゲートされているため、
-新しい LOCAL_ONLY パスのデフォルトは厳格なループバックのままとなる。未認証のリクエストや
-manage 以外のキーを持つリクエストは、引き続き `403 LOCAL_ONLY` で拒否される。
+LOCAL_ONLY パスの一部は、リクエストに `manage` スコープ（または
+`admin`）を含むメタデータを持つ `Authorization: Bearer <api-key>` が付与されている場合に限り、
+ループバック以外からもアクセスできます。この例外は
+`LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` によってパスごとに明示的に制御されるため、
+新しい LOCAL_ONLY パスのデフォルトは引き続き厳格なループバック限定になります。
+認証されていないリクエスト、および manage 以外のキーを使用したリクエストは、引き続き
+`403 LOCAL_ONLY` で拒否されます。
 
-現時点でバイパス可能なプレフィックスは `/api/mcp/` のみである。`/api/cli-tools/runtime/` と
-`/api/services/` は、任意のサブプロセス(`npm install`、`node`)をスポーンできるため意図的に
-除外されている。これはまさに LOCAL_ONLY 層が防止するために存在する CVE クラスである。
+デフォルトでバイパス可能なプレフィックスは `/api/mcp/` と
+`/api/resilience/connections` です。後者は何も起動しない読み取り専用 JSON です。
+認証済みダッシュボードセッションまたは `manage` キーで、リモートダッシュボード（管理対象
+インスタンス、トンネル、リバースプロキシ）上の Resilience > Connections が読み込まれるよう
+リストに含まれています。一方、匿名のリモート呼び出し元には、`requireLogin=false` の場合でも
+`403 LOCAL_ONLY` が返されます。インストール時に独自のリストを保存していた場合は、そのリストが
+維持されます。
+`/api/cli-tools/runtime/` と `/api/services/` は意図的に除外されています。これらは任意の
+サブプロセス（`npm install`、`node`）を起動でき、LOCAL_ONLY ティアが防止する対象である
+CVE クラスそのものだからです。
 
-**#7895 — `mcp:connect` ナロースコープ:** `/api/mcp/` の例外は、狭い `mcp:connect` スコープ
-(`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`)を持つ Bearer キーも受け入れる。
-これは `src/server/authz/policies/management.ts` 内の `hasMcpConnectOrManageScope()` でチェックされる。
-この適用範囲は `/api/mcp/` のみ — `mcp:connect` は他のいかなる管理ルート
-(将来追加される可能性のある他の LOCAL_ONLY バイパスプレフィックスをすべて含む)でも何も許可せず、
-`MANAGEMENT_API_KEY_SCOPES` からも意図的に除外されている。`manage`/`admin` を持つキーは
-これまで通り例外を通過する。`mcp:connect` は、広範な管理アクセスを必要としない
-リモートの MCP 専用呼び出し元のための、より低権限の代替手段である。
+#### 読み取りメソッドの例外
 
-| リクエスト                                           | パス                       | 結果             |
-| ---------------------------------------------------- | -------------------------- | ---------------- |
-| 非ループバック、Bearer なし                          | `/api/mcp/*`               | 403 LOCAL_ONLY   |
-| 非ループバック、`manage` スコープ付き Bearer         | `/api/mcp/*`               | 許可             |
-| 非ループバック、`mcp:connect` スコープ付き Bearer    | `/api/mcp/*`               | 許可             |
-| 非ループバック、`manage`/`mcp:connect` なしの Bearer | `/api/mcp/*`               | 403 LOCAL_ONLY   |
-| 非ループバック、`mcp:connect` スコープ付き Bearer    | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY   |
-| 非ループバック、`manage` スコープ付き Bearer         | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY   |
-| ループバック、Bearer あり/なし                       | 任意の LOCAL_ONLY          | 許可(ゲート通過) |
+一部の LOCAL_ONLY パスは、正確なパスに基づき、`GET`/`HEAD`/`OPTIONS` の場合にのみ例外となります
+（`LOCAL_ONLY_API_GET_EXEMPTIONS`）。読み取り処理では起動が行われませんが、書き込みメソッドでは
+起動が行われます。`GET /api/skills/executions` はその一つです。保存された実行行を一覧表示する
+だけ（SQLite の読み取り 2 回）なので、リモートダッシュボード上で Skills > Executions が
+読み込まれます。一方、スキルを実行してサンドボックスコンテナの起動に到達する
+`POST /api/skills/executions` は、引き続きループバック限定です。例外対象の読み取りは
+MANAGEMENT ティアに移行します。
 
-#### オペレーターガイダンスと監査
+**#7895 — `mcp:connect` の限定スコープ:** `/api/mcp/` の例外は、限定された
+`mcp:connect` スコープ（`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`）を
+保持する Bearer キーも受け入れます。これは
+`src/server/authz/policies/management.ts` の `hasMcpConnectOrManageScope()` を通じて
+チェックされます。このスコープは `/api/mcp/` **のみ**に適用されます。`mcp:connect` は
+他の管理ルート（将来追加される場合の、その他すべての LOCAL_ONLY バイパスプレフィックスを
+含む）では何も許可せず、意図的に `MANAGEMENT_API_KEY_SCOPES` から除外されています。
+`manage`/`admin` を保持するキーは、これまでどおり例外を通過します。`mcp:connect` は、
+広範な管理アクセスを必要としないリモート MCP 専用の呼び出し元向けの、より低い権限の代替です。
 
-OmniRoute をリバースプロキシやトンネル(nginx、Caddy、Cloudflare
-Tunnel、Tailscale、Ngrok)の背後で運用している場合でも、ループバックチェックは上記の
-スポーン可能なルートを保護する — クライアントアドレスが非ループバックのリクエストは
-**認証が実行される前に** `403 LOCAL_ONLY` で拒否されるため、漏洩した JWT はスポーンに到達できない。
-オペレーターの責任は2つ残る:
+| リクエスト                                             | パス                       | 結果                 |
+| ------------------------------------------------------ | -------------------------- | -------------------- |
+| ループバック以外、Bearer なし                          | `/api/mcp/*`               | 403 LOCAL_ONLY       |
+| ループバック以外、`manage` スコープ付き Bearer         | `/api/mcp/*`               | 許可                 |
+| ループバック以外、`mcp:connect` スコープ付き Bearer    | `/api/mcp/*`               | 許可                 |
+| ループバック以外、`manage`/`mcp:connect` なしの Bearer | `/api/mcp/*`               | 403 LOCAL_ONLY       |
+| ループバック以外、`mcp:connect` スコープ付き Bearer    | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY       |
+| ループバック以外、`manage` スコープ付き Bearer         | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY       |
+| ループバック、Bearer の有無を問わない                  | 任意の LOCAL_ONLY          | 許可（ゲートを通過） |
 
-- **クライアント IP を loopback に偽装して 403 を「修正」しないでください。**
-  `X-Forwarded-For: 127.0.0.1` を設定したり、送信元アドレスを loopback に書き換えるプロキシは、このティアが閉じたはずの RCE クラスをまさに再び開くことになります。ダッシュボード/API はプロキシ経由で公開してください — spawn 可能なルートは決して公開してはいけません。
-- **manage スコープのバイパスは最小限に保ってください。** バイパス可能なのは `/api/mcp/` のみで、`manage` スコープの API キーを持つ場合に限られます。`SPAWN_CAPABLE_PREFIXES` をバイパスリストに追加することは決してできません — zod スキーマが拒否し、`isLocalOnlyBypassableByManageScope` がランタイムで拒否します(多層防御)。これがダッシュボードで「cannot be made bypassable」(バイパス可能にできない)と表示される意味です。同じ拒否リストには、spawn は行わないもののリモートから到達できてはならない LOCAL_ONLY ルートもいくつか含まれています — `/api/oauth/kiro/auto-import`(ホストローカルの Kiro 認証情報ファイルを読み取る)、`/api/discovery/`、および `/api/issue-agent/` です。ランタイムのスナップショットローダーも、保存された設定行からこのようなエントリを削除し、レガシー JSON インポート(`/api/settings/import-json`)がバイパスキーを書き込むことはありません。すべての `LOCAL_ONLY_API_PREFIXES` エントリは、拒否リストに含まれるか、バイパス適格としてレビューされている必要があります(`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`)。`/api/providers/` 配下の動的セグメントおよび静的パスの spawn 可能ルート(例:`/login`、`/refresh-cursor`)は、フラットな `SPAWN_CAPABLE_PREFIXES` 配列ではなく、`src/shared/constants/spawnCapablePrefixes.ts` 内の正規表現ベースの `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` という対応する仕組みでカバーされています — フラット配列でこれらを捕捉しようとすると `/api/providers/` プレフィックス全体をカバーする必要があり、リモートダッシュボードがプロバイダ CRUD のために正当に使用するルートツリーを過度に広げてしまうためです。
+#### オペレーター向けガイダンスと監査
 
-**アクセスの監査** — ホスト外からこれらのルートに到達していないことを確認するには:
+OmniRoute をリバースプロキシまたはトンネル（nginx、Caddy、Cloudflare
+Tunnel、Tailscale、Ngrok）の背後で実行する場合でも、ループバックチェックにより、上記の
+起動可能なルートは引き続き保護されます。クライアントアドレスがループバック以外である
+リクエストは、認証の実行**前に** `403 LOCAL_ONLY` で拒否されるため、漏洩した JWT でも
+起動に到達することはできません。オペレーターには、引き続き次の 2 つの責任があります。
 
-- `/dashboard/settings/security` の **Authorization Inventory**(認可インベントリ)を開きます: 現在の LOCAL_ONLY プレフィックスリスト、どのプレフィックスがバイパス可能か、コンパイル時の spawn 可能(「cannot be made bypassable」)セットが表示されます。
-- リバースプロキシ / アクセスログを grep して、上記のプレフィックスと非 loopback クライアントアドレスの組み合わせを探してください。そのようなヒットが `403 LOCAL_ONLY` ではなく `200` を返している場合、プロキシが実際のクライアント IP を隠蔽していることを意味します — プロキシを修正してください。
-- これらのパスに対する OmniRoute のログ内の `403 LOCAL_ONLY` は、ガードが意図どおりに機能していることを示しており、抑制すべきエラーではありません。
+- **ループバックとしてクライアント IP を偽装して 403 を「修正」しないでください。** `X-Forwarded-For: 127.0.0.1` を設定したり、送信元アドレスをループバックに書き換えるプロキシを使用したりすると、この層が阻止する RCE クラスをまさに再び開くことになります。ダッシュボード/API はプロキシ経由で公開し、spawn が可能なルートは決して公開しないでください。
+- **manage スコープのバイパスは最小限に保ってください。** デフォルトでは `/api/mcp/` と読み取り専用の `/api/resilience/connections` のみがバイパス可能であり、`manage` スコープの API キーまたは認証済みダッシュボードセッションがある場合に限られます。`SPAWN_CAPABLE_PREFIXES` は決してバイパスリストに追加できません。zod スキーマがこれらを拒否し、`isLocalOnlyBypassableByManageScope` が実行時にも拒否するためです（多層防御）。これが、ダッシュボードで「バイパス可能にできない」と表示される意味です。同じ拒否リストには、spawn は行わないものの、リモートから決して到達可能にしてはならないいくつかの LOCAL_ONLY ルートも含まれます — `/api/oauth/kiro/auto-import`（ホストローカルの Kiro 認証情報ファイルを読み取る）、`/api/discovery/`、`/api/issue-agent/` です。実行時のスナップショットローダーも、保存済みの settings 行からそのようなエントリを削除します。また、従来の JSON インポート（`/api/settings/import-json`）がバイパスキーを書き込むことはありません。すべての `LOCAL_ONLY_API_PREFIXES` エントリは、拒否リストに含めるか、バイパス対象として適格であることをレビューする必要があります（`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`）。`/api/providers/` 配下の動的セグメントおよび静的パスの spawn 可能なルート（例: `/login`、`/refresh-cursor`）は、フラットな `SPAWN_CAPABLE_PREFIXES` 配列ではなく、`src/shared/constants/spawnCapablePrefixes.ts` にある正規表現ベースの `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` という補助定義でカバーされます。これらを捕捉するにはフラット配列で `/api/providers/` プレフィックス全体をカバーする必要があり、リモートダッシュボードがプロバイダー CRUD に正当に使用するルートツリーまで過剰に対象化してしまうためです。
 
-#### コールサイトのプローブゲートを持つリモート到達可能ルート
+**アクセスの監査** — これらのルートにホスト外からアクセスされていないことを確認するには、次の手順を実行します。
 
-一部のルートは、リモートダッシュボードから到達可能なままである必要がありますが、ローカルの呼び出し元に対してはホスト側プローブ(`which <binary>`、`<binary> --version`、`tailscale status --json`)を実行します。これらは `GET` に対して LOCAL_ONLY ではありません。代わりに、ハンドラが `getRequestPeerLocality()`(`src/shared/utils/apiAuth.ts`)で信頼されたピア判定を読み取り、`loopback` / `lan` の呼び出し元に対してのみプローブを実行します。`remote` の呼び出し元は、spawn を行わないソース(永続化された状態、設定、fs チェック)から構築された同じレスポンス形状を受け取り、`probed: false` とフラグ付けされます。
+- `/dashboard/settings/security` で **Authorization Inventory** を開きます。ここには、現在の LOCAL_ONLY プレフィックス一覧、バイパス可能なプレフィックス、コンパイル時の spawn 可能（「バイパス可能にできない」）セットが表示されます。
+- リバースプロキシまたはアクセスログで、上記のプレフィックスとループバック以外のクライアントアドレスが組み合わされた記録を grep します。そのようなリクエストが `403 LOCAL_ONLY` ではなく `200` を返している場合、プロキシが実際のクライアント IP を隠しています — プロキシを修正してください。
+- これらのパスのいずれかについて OmniRoute のログに `403 LOCAL_ONLY` が記録されている場合、それはガードが意図どおり動作していることを示しており、抑制すべきエラーではありません。
 
-| ルート                                                           | リモート呼び出し元でスキップされるプローブ                                      |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI ランタイムプローブ(`allowLocalRuntimeProbe`)および CLI フォールバック spawn |
-| `GET /api/headroom/status`                                       | `which headroom` および python の `--version` プローブ                          |
-| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`               |
-| `GET /api/tunnels/cloudflared`(LOCAL_ONLY から GET 免除)         | `which cloudflared` の PATH 検索                                                |
+#### コールサイトのプローブゲートを備えたリモート到達可能なルート
 
-ホストをプローブする新しい読み取りルートは、同じパターンに従うか、完全に LOCAL_ONLY に分類されます。
+一部のルートはリモートダッシュボードから到達可能な状態を維持する必要がありますが、ローカルの呼び出し元に対してホスト側のプローブ（`which <binary>`、`<binary> --version`、`tailscale status --json`）を実行します。これらは `GET` では LOCAL_ONLY ではありません。代わりに、ハンドラーは `getRequestPeerLocality()`（`src/shared/utils/apiAuth.ts`）で信頼できるピア判定を読み取り、`loopback` / `lan` の呼び出し元に対してのみプローブを実行します。`remote` の呼び出し元には、spawn を行わないソース（永続化された状態、settings、fs チェック）から構築された同じレスポンス形式が返され、`probed: false` が設定されます。
 
-### ティア 2 — ALWAYS_PROTECTED
+| ルート                                                           | リモート呼び出し元でスキップされるプローブ                                        |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `POST /api/providers/{id}/test`、`/api/providers/test-batch`     | CLI ランタイムプローブ（`allowLocalRuntimeProbe`）および CLI フォールバック spawn |
+| `GET /api/headroom/status`                                       | `which headroom` および Python の `--version` プローブ                            |
+| `GET /api/tunnels/tailscale`、`GET /api/tunnels/tailscale/check` | `which tailscale`、`tailscale status/funnel --json`、`which brew`                 |
+| `GET /api/tunnels/cloudflared`（LOCAL_ONLY の `GET` 例外）       | `which cloudflared` PATH ルックアップ                                             |
 
-**強制方法:** `isAlwaysProtectedPath(path)` → `requireLogin=false` バイパスをスキップ
-**バイパス:** `requireLogin=false` の場合はなし。JWT が常に必須
+ホストをプローブする新しい読み取りルートも同じパターンに従うか、完全に LOCAL_ONLY に分類します。
 
-これらのルートは破壊的または不可逆的です。「パスワードなし」のインストールでこれらを許可すると、同じ LAN 上の誰でもデータベースを消去したり、サーバープロセスを停止したりできることを意味します。
+### Tier 2 — ALWAYS_PROTECTED
 
-| パス                                      | 理由                                                              |
-| ----------------------------------------- | ----------------------------------------------------------------- |
-| `/api/shutdown`                           | サーバープロセスを終了する                                        |
-| `/api/settings/database`                  | データベースのエクスポート、インポート、および消去                |
-| `/api/db-backups`                         | データベース全体のバックアップアーカイブへのアクセス              |
-| `/api/settings/export-json`               | 設定ブロブ全体をエクスポート(シークレットを含む)                  |
-| `/api/settings/import-json`               | 設定ブロブ全体を置き換える                                        |
-| `/api/providers/health-autopilot/actions` | オートパイロットの修復アクションを実行する                        |
-| `/api/settings/obsidian`                  | 任意の vault ルートに対して再利用可能な WebDAV 認証情報を発行する |
-| `/api/relay/tokens`                       | リレートークンの発行、一覧表示、編集、および失効                  |
-| `/api/cli-tools/apply`                    | オペレーターのホスト CLI 設定を書き換える                         |
-| `/api/cli-tools/guide-settings`           | ガイド駆動の CLI 設定ファイルを書き込む                           |
-| `/api/cli-tools/hermes-agent-settings`    | Hermes エージェント設定を書き込む                                 |
-| `/api/cli-tools/backups`                  | CLI 設定バックアップの復元と削除                                  |
-| `/api/log-export`                         | 呼び出しログを設定された宛先に送信する                            |
-| `/api/restart`                            | サーバープロセスを再起動する                                      |
+**適用:** `isAlwaysProtectedPath(path)` → `requireLogin=false` のバイパスをスキップ  
+**バイパス:** `requireLogin=false` の場合はなし。JWT が常に必要です
+
+これらのルートは破壊的、または不可逆的な操作を行います。「パスワードなし」のインストールでこれらを許可すると、同じ LAN 上の誰もがデータベースを消去したり、サーバープロセスを終了したりできてしまいます。
+
+| Path                                      | Reason                                                        |
+| ----------------------------------------- | ------------------------------------------------------------- |
+| `/api/shutdown`                           | サーバープロセスを終了する                                    |
+| `/api/settings/database`                  | データベースのエクスポート、インポート、消去                  |
+| `/api/db-backups`                         | データベース全体のバックアップアーカイブへのアクセス          |
+| `/api/settings/export-json`               | 設定全体の blob（シークレットを含む）をエクスポート           |
+| `/api/settings/import-json`               | 設定全体の blob を置き換える                                  |
+| `/api/providers/health-autopilot/actions` | 自動修復アクションを実行する                                  |
+| `/api/settings/obsidian`                  | 任意の vault ルート用の再利用可能な WebDAV 認証情報を発行する |
+| `/api/relay/tokens`                       | relay トークンを発行、一覧表示、編集、失効させる              |
+| `/api/agent-skills/generate`              | ホスト上のスキルフォルダーを書き込み、不要なものを削除する    |
+| `/api/skills/marketplace/install`         | すべてのキーに対してグローバルスキルをインストールする        |
+| `/api/skills/skillssh/install`            | すべてのキーに対してグローバルスキルをインストールする        |
+| `/api/cli-tools/apply`                    | オペレーターのホスト CLI 設定を書き換える                     |
+| `/api/cli-tools/guide-settings`           | ガイドに基づく CLI 設定ファイルを書き込む                     |
+| `/api/cli-tools/hermes-agent-settings`    | Hermes エージェント設定を書き込む                             |
+| `/api/cli-tools/backups`                  | CLI 設定のバックアップを復元および削除する                    |
+| `/api/log-export`                         | 呼び出しログを設定済みの送信先に送信する                      |
+| `/api/restart`                            | サーバープロセスを再起動する                                  |
 
 **違反時のレスポンス:** `401 Authentication required`
 
-`/api/settings/obsidian` はその子である `/webdav` をカバーします: `POST` は WebDAV ファイルサービス(Next.js の前段にあるカスタム Node レイヤーによって提供され、このパイプラインの外側にある)を呼び出し元が選択したルートに向け、新たに発行された Basic 認証情報を返します。`DELETE` はそれらをローテーションし、親の `POST` は Obsidian REST API トークンを保存します。GHSA-62vw は `GET` のパスワード露出を覆い隠しただけで、発行は依然としてフェイルオープンのティアにありました (GHSA-7pq4-8pvv-rx7r)。`enableObsidianVaultSync()` はさらに、データディレクトリそのものであるか、その内部にあるか、それを含むボールトを拒否します。
+`/api/settings/obsidian` はその `/webdav` 子パスを対象とします。`POST` は、カスタム Node レイヤーによって Next.js より前に提供され、このパイプラインの外部にある WebDAV ファイルサービスを、呼び出し元が選択したルートに向け、新しく発行した Basic 認証情報を返します。`DELETE` はそれらをローテーションし、親の `POST` は Obsidian REST API トークンを保存します。GHSA-62vw がマスクしたのは `GET` によるパスワードの公開だけであり、発行処理は引き続き fail-open ティア（GHSA-7pq4-8pvv-rx7r）にありました。さらに `enableObsidianVaultSync()` は、データディレクトリである vault、その内部にある vault、またはデータディレクトリを含む vault を拒否します。
 
 #### 認証情報のエクスポートと復元はオペレーター専用
 
-上記のティアは、_何らかの_ 認証情報が必要かどうかを決定するだけです。保存された認証情報をダウンロードするルートは、ハンドラー内に第 2 のチェックを追加します: `GET /api/settings/export-json`(復号化されたプロバイダー接続と生の API キー)、`GET /api/db-backups/export`(SQLite ファイル)、`GET /api/db-backups/exportAll`(完全なアーカイブ)は `requireOperatorCredential()`(`src/lib/api/operatorCredential.ts`)を呼び出します。これはダッシュボードセッション、ローカル CLI サブジェクト、またはログインが無効化されたインスタンスを受け入れ、あらゆるスコープ(`manage` や `admin` を含む)の API キーと `oma_` アクセストークンには `403` を返します。破壊的な対応ルートも同じ境界を維持します: `POST /api/db-backups/import`(アップロードされた `.sqlite`、`dryRun=true` を含む)、`POST /api/db-backups`(ID による保存済みバックアップの復元)、`POST /api/settings/import-json`(レガシー JSON 復元)は、稼働中のデータベースまたは設定/接続/API キーのセット全体を置き換えるため、マシン認証情報でもこれらをトリガーできません。復元ポイントの破棄も同じ境界を維持します: `DELETE /api/db-backups`(クリーンアップ — 最新の N 件を保持 / D 日より古いものを削除)と `PATCH /api/db-backups`(保持設定)。これは、永続化された保持設定こそが `cleanupDbBackups()` が自動バックアップのたびに適用するものであるため(`src/lib/db/backup.ts`)、`keepLatest: 1` を保存できるマシン認証情報があれば、次のスナップショットですべてが削除されてしまいます。バックアップの一覧取得と作成(`GET`/`PUT /api/db-backups`)は、通常の管理認証のままです。同期トークンの発行(`POST /api/sync/tokens`)は同じヘルパーに加えて、信頼されたループバックの内部サービストークンを使用します。
+上記のティアは、_何らかの_認証情報が必要かどうかだけを決定します。保存された認証情報をダウンロードするルートでは、ハンドラー内で 2 つ目のチェックが追加されます。`GET /api/settings/export-json`（復号化されたプロバイダー接続情報と生の API キー）、`GET /api/db-backups/export`（SQLite ファイル）、`GET /api/db-backups/exportAll`（アーカイブ全体）は `requireOperatorCredential()`（`src/lib/api/operatorCredential.ts`）を呼び出します。これはダッシュボードセッション、ローカル CLI subject、またはログインが無効化されたインスタンスを受け入れ、任意のスコープ（`manage` や `admin` を含む）の API キーおよび `oma_` アクセストークンには `403` を返します。破壊的な対となる操作も同じ境界を維持します。`POST /api/db-backups/import`（アップロードされた `.sqlite`。`dryRun=true` を含む）、`POST /api/db-backups`（ID による保存済みバックアップの復元）、`POST /api/settings/import-json`（レガシー JSON の復元）は、稼働中のデータベースまたは設定／接続情報／API キーのセット全体を置き換えるため、マシン認証情報でも実行できません。復元ポイントの破棄も同じ境界を維持します。`DELETE /api/db-backups`（クリーンアップ — 最新の N 件を保持／D 日より古いものを削除）および `PATCH /api/db-backups`（保持設定）が該当します。永続化された保持設定は、すべての自動バックアップ後に `cleanupDbBackups()`（`src/lib/db/backup.ts`）が適用する設定そのものであり、`keepLatest: 1` を保存できるマシン認証情報があれば、次のスナップショットですべてを削除できてしまうためです。バックアップの一覧表示と作成（`GET`／`PUT /api/db-backups`）には通常の管理認証が引き続き適用されます。同期トークンの発行（`POST /api/sync/tokens`）では同じヘルパーに加え、信頼された loopback 内部サービス トークンを使用します。
 
-### 新規インストールのブートストラップはループバックのみ — `Host` ではなく実際のピアで判定
+### 新規インストール時のブートストラップは loopback 専用 — `Host` ではなく実際のピアによる判定
 
-管理パスワードが設定されていない場合(`INITIAL_PASSWORD` もない場合)、`src/shared/utils/apiAuth.ts` の `isAuthRequired()` は匿名ブートストラップを**ループバックピアのみ**に開放します。ループバックは信頼されたピアシグナルから順に判定されます: トークンでスタンプされた実際の TCP ピア(`PEER_IP_HEADER` + `VIA_PROXY_HEADER`、ポリシーが見るもの)、パイプライン自身の `AUTHZ_HEADER_PEER_LOCALITY` 判定(ルートハンドラーが見るもので、`OMNIROUTE_PEER_STAMP_TOKEN` が設定されている間のみ信頼される)、または直接の呼び出し元の場合は実際のソケットピア。`Host` / `nextUrl.hostname` が参照されることは一切なく、最初のパスワードの書き込み(`POST /api/settings/require-login`)も、すべてのネットワークピアに開放されるのではなく同じ制約の下にあります (GHSA-7pq4-8pvv-rx7r)。`managementPolicy` は自身の `peerContext` 判定を明示的に下位に渡すため、元の(除去前の)リクエストのヘッダーがそれを決定することはありません。
+管理パスワードが設定されていない場合（および `INITIAL_PASSWORD` がない場合）、`src/shared/utils/apiAuth.ts` の `isAuthRequired()` は匿名ブートストラップを **loopback ピアに対してのみ** 開放します。loopback は、信頼されたピアシグナルから次の順序で判定されます。トークンによってスタンプされた実際の TCP ピア（`PEER_IP_HEADER` + `VIA_PROXY_HEADER`。ポリシーが認識するもの）、パイプライン独自の `AUTHZ_HEADER_PEER_LOCALITY` 判定（ルートハンドラーが認識するもの。`OMNIROUTE_PEER_STAMP_TOKEN` が設定されている間のみ信頼される）、または直接の呼び出し元の実際のソケットピアです。`Host`／`nextUrl.hostname` は決して参照されません。また、最初のパスワード書き込み（`POST /api/settings/require-login`）にも同じ制約が適用され、すべてのネットワークピアに開放されているわけではありません（GHSA-7pq4-8pvv-rx7r）。`managementPolicy` は独自の `peerContext` 判定結果を明示的に下流へ渡すため、ORIGINAL（除去前）のリクエストヘッダーがこの判定を決定することはありません。
 
-### ティア 3 — MANAGEMENT(デフォルト)
+### ティア 3 — MANAGEMENT（デフォルト）
 
-その他すべての管理ルート。`requireLogin=false` が設定されていない限り、認証が必要です。CLI トークンはこれらのルートを認証できます(ループバック + 有効な HMAC)。
+その他すべての管理ルート。`requireLogin=false` が設定されていない限り、認証が必要です。CLI トークンはこれらのルートを認証できます（loopback + 有効な HMAC）。
 
 ## 評価順序
 
 ```
 managementPolicy.evaluate(ctx)
   1. isLocalOnlyPath(path)?
-     → ループバック                                  → 次へ進む
-     → 非ループバック、manage スコープの Bearer
-        かつ isLocalOnlyBypassableByManageScope      → 許可 (management_key)
-     → それ以外                                      → 拒否 403 LOCAL_ONLY
+     → loopback                                  → fall through
+     → non-loopback, manage-scope Bearer
+        AND isLocalOnlyBypassableByManageScope   → allow (management_key)
+     → otherwise                                  → reject 403 LOCAL_ONLY
   2. isInternalModelSyncRequest(ctx)?
-     → 許可 (system)
+     → allow (system)
   3. hasValidCliToken(headers)?
-     → 許可 (cli) [ループバック + timingSafeEqual による HMAC チェック]
-  4. isAlwaysProtectedPath(path) または requireLogin=true?
+     → allow (cli) [loopback + timingSafeEqual HMAC check]
+  4. isAlwaysProtectedPath(path) or requireLogin=true?
      → isDashboardSessionAuthenticated?
-        → 許可 (dashboard_session)
-     → バイパス不可のパスで manage スコープの Bearer?
-        → 許可 (management_key)
-     → 拒否 401/403
+        → allow (dashboard_session)
+     → manage-scope Bearer on a non-bypassable path?
+        → allow (management_key)
+     → reject 401/403
   5. requireLogin=false?
-     → 許可 (anonymous)
+     → allow (anonymous)
 ```
 
-ステップ 1 の manage スコープ分岐は、LOCAL_ONLY ルートの条件を満たせる唯一の認証済み経路です。認証バックエンドで障害が発生した場合は 403 ではなく 503 を返すため、期限切れの DB によって暗黙的に「拒否」へダウングレードされることはありません。
+Step 1 の manage-scope ブランチは、LOCAL_ONLY ルートを満たせる唯一の認証済みパスです。auth-backend の失敗モードは 503（403 ではない）を返すため、期限切れの DB が暗黙的に「拒否」へダウングレードされることはありません。
 
-## 新しい spawn 対応ルートの追加
+## spawn-capable ルートの追加
 
-1. `src/server/authz/routeGuard.ts` の `LOCAL_ONLY_API_PREFIXES` にパスプレフィックスを追加する
-2. `tests/unit/authz/routeGuard.test.ts` に、新しいプレフィックスに対して `isLocalOnlyPath()` が true を返すことを確認するテストを追加する
-3. **この手順は絶対に省略しないでください** — `CLAUDE.md` のハードルール #15 を参照してください
-4. 判断する：このルートは `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` にも含めるべきか？
-   デフォルトの回答は **いいえ** です。manage スコープ保持者に公開しても安全なルート（すなわち、ユーザーが制御できる任意のコードを spawn しないルート）に限って明示的に追加してください。
+1. パスプレフィックスを `src/server/authz/routeGuard.ts` の `LOCAL_ONLY_API_PREFIXES` に追加する
+2. `tests/unit/authz/routeGuard.test.ts` にテストを追加し、新しいプレフィックスに対して `isLocalOnlyPath()` が true を返すことをアサートする
+3. **この手順を絶対に省略しないこと** — `CLAUDE.md` の Hard Rule #15 を参照
+4. このルートを `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` にも含めるかを判断する
+   デフォルトの回答は **no** です。manage-scope 保持者に公開しても安全な場合（つまり、ユーザーが制御する任意のコードを spawn しない場合）にのみオプトインしてください。
 
-## manage スコープでバイパス可能なパスの追加
+## manage-scope-bypassable パスの追加
 
-1. そのルートがユーザー指定のコードやコマンドを実行しないことを確認します。実行する場合は中止してください。この例外措置は適切な手段ではありません。
-2. `src/server/authz/routeGuard.ts` の `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` にプレフィックスを追加する
-3. `tests/unit/authz/management-policy.test.ts` に、4 種類すべてのリクエスト形式についてテストを追加する：Bearer なし（403）、manage Bearer（許可）、manage 以外の Bearer（403）、および manage Bearer がある場合でも `/api/cli-tools/runtime/*` が厳格なループバック限定のままであることを確認するプレフィックス単位のリグレッションテスト
+1. そのルートがユーザー提供のコードやコマンドを実行しないことを確認する。実行する場合は中止してください — この特例は適切な手段ではありません。
+2. プレフィックスを `src/server/authz/routeGuard.ts` の `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` に追加する
+3. `tests/unit/authz/management-policy.test.ts` に、4 種類すべてのリクエスト形式に対するカバレッジを追加する: Bearer なし（403）、manage Bearer（allow）、non-manage Bearer（403）、および manage Bearer があっても `/api/cli-tools/runtime/*` が strict-loopback のままであることを確認するプレフィックス単位の回帰テスト
 
 ## ファイル
 
-| ファイル                                     | 目的                           |
-| -------------------------------------------- | ------------------------------ |
-| `src/server/authz/routeGuard.ts`             | 定数およびヘルパー関数         |
-| `src/server/authz/policies/management.ts`    | 評価ロジック                   |
-| `tests/unit/authz/routeGuard.test.ts`        | ティアヘルパーのユニットテスト |
-| `tests/unit/authz/management-policy.test.ts` | evaluate() のユニットテスト    |
+| ファイル                                     | 目的                       |
+| -------------------------------------------- | -------------------------- |
+| `src/server/authz/routeGuard.ts`             | 定数とヘルパー関数         |
+| `src/server/authz/policies/management.ts`    | 評価ロジック               |
+| `tests/unit/authz/routeGuard.test.ts`        | ティアヘルパーの単体テスト |
+| `tests/unit/authz/management-policy.test.ts` | evaluate() の単体テスト    |
 
 ## OpenAPI でのセキュリティティアの文書化
 
-`docs/openapi.yaml` に新しいルートを追加する際、そのルートが `routeGuard.ts` によって分類されている場合は、対応するベンダー拡張を適用してください。
+`docs/openapi.yaml` に新しいルートを追加する際、そのルートが `routeGuard.ts` によって分類される場合は、対応するベンダー拡張を適用してください。
 
-| routeGuard.ts の分類         | YAML アノテーション        | 適用される制約                                       |
-| ---------------------------- | -------------------------- | ---------------------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`    | `x-loopback-only: true`    | 非ループバックからのアクセスを無条件でブロック       |
-| `ALWAYS_PROTECTED_API_PATHS` | `x-always-protected: true` | `requireLogin=false` の場合でも認証が必要            |
-| 内部管理/debug ルート        | `x-internal: true`         | デフォルトで /dashboard/api-endpoints に表示されない |
-| なし（公開 / 標準認証）      | （アノテーション不要）     | 標準の `requireLogin` によって制御されるアクセス     |
+| routeGuard.ts の分類           | YAML アノテーション        | 適用内容                                               |
+| ------------------------------ | -------------------------- | ------------------------------------------------------ |
+| `LOCAL_ONLY_API_PREFIXES`      | `x-loopback-only: true`    | non-loopback から無条件にブロックする                  |
+| `ALWAYS_PROTECTED_API_PATHS`   | `x-always-protected: true` | `requireLogin=false` の場合でも認証を要求する          |
+| 内部 admin/debug ルート        | `x-internal: true`         | デフォルトで /dashboard/api-endpoints から非表示にする |
+| なし（public / standard auth） | （アノテーション不要）     | 標準の `requireLogin` 制御によるアクセス               |
 
 ### 検証
 
-2 つのスクリプトにより、YAML アノテーションと `routeGuard.ts` の整合性が強制されます。
+次の 2 つのスクリプトが、YAML アノテーションと `routeGuard.ts` の整合性を検証します。
 
-- `scripts/check/check-openapi-coverage.mjs` — カバレッジが 99% 未満の場合に失敗
+- `scripts/check/check-openapi-coverage.mjs` — カバレッジが 99% 未満の場合に失敗する
 - `scripts/check/check-openapi-security-tiers.mjs` — `x-loopback-only` または
-  `x-always-protected` のアノテーションがコンパイル時定数と一致しない場合に失敗
+  `x-always-protected` アノテーションがコンパイル時定数と一致しない場合に失敗する
 
-両方のスクリプトは、pre-commit フックおよび CI で実行されます。
+両方のスクリプトは pre-commit hook と CI で実行されます。
 
-### 誤検出に関するルール
+### False Positive ルール
 
-`routeGuard.ts` の定数に含まれていないルートに `x-always-protected` または `x-loopback-only` が付与されている場合、カバレッジスクリプトは失敗します。修正方法は常に、YAML を `routeGuard.ts` が実際に適用している内容に合わせることです。適用ロジックも実装せずにルートを `routeGuard.ts` へ追加してはいけません。
+`routeGuard.ts` の定数に存在しないルートに `x-always-protected` または `x-loopback-only` を付けると、カバレッジスクリプトが失敗します。修正方法は常に、YAML を `routeGuard.ts` が実際に適用している内容に合わせることです — 強制ロジックを実装せずに `routeGuard.ts` へルートを追加してはいけません。
 
 ---
 
-## 関連項目
+## 参考情報
 
 - `docs/security/CLI_TOKEN.md` — CLI マシン ID トークン
-- `docs/architecture/AUTHZ_GUIDE.md` — 認可パイプライン全体
+- `docs/architecture/AUTHZ_GUIDE.md` — 認可パイプラインの全体
 - `docs/frameworks/MCP-SERVER.md` — MCP サーバーのトランスポートとスコープ

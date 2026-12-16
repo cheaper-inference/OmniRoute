@@ -14,9 +14,33 @@
 import { DEFAULT_MAX_TOKENS } from "../../config/constants.ts";
 import { FORMATS } from "../../translator/formats.ts";
 import { enforceOutputTokenBudget } from "./outputTokenBudget.ts";
+import { estimateFinalInputTokenBreakdown } from "./contextEstimation.ts";
 
 type LoggerLike =
   { info?: (...args: unknown[]) => void; warn?: (...args: unknown[]) => void } | null | undefined;
+
+type RejectedBudget = {
+  estimatedInputTokens: number;
+  contextLimit: number;
+  maxInputTokens?: number;
+};
+
+function rejectionMessage(
+  budget: RejectedBudget,
+  provider: string,
+  effectiveModel: string
+): string {
+  const exceededInputCap = budget.maxInputTokens !== undefined;
+  return (
+    `Input exceeds ${exceededInputCap ? "maximum input tokens" : "context window"} for ${provider}/${effectiveModel}: ` +
+    `estimated ${budget.estimatedInputTokens} input tokens, ${exceededInputCap ? `max input ${budget.maxInputTokens}` : `limit ${budget.contextLimit}`}. ` +
+    `Reduce the prompt or route to a model with a larger ${exceededInputCap ? "input limit" : "context window"}.`
+  );
+}
+
+function claudeOverflowMessage(budget: RejectedBudget): string {
+  return `prompt is too long: ${budget.estimatedInputTokens} tokens > ${budget.maxInputTokens ?? budget.contextLimit} maximum`;
+}
 
 export function enforceFinalOutputTokenBudget({
   body,
@@ -33,7 +57,8 @@ export function enforceFinalOutputTokenBudget({
 }: {
   body: Record<string, unknown>;
   finalEstimatedInputTokens: number;
-  finalContextLimit: number;
+  /** null: the window is an unsourced placeholder, so only `effectiveInputCap` can reject. */
+  finalContextLimit: number | null;
   contextWindowChecksDisabled: boolean;
   modelOutputCap: number | null;
   effectiveInputCap: number | null;
@@ -42,23 +67,41 @@ export function enforceFinalOutputTokenBudget({
   sourceFormat: string;
   targetFormat: string;
   log?: LoggerLike;
-}): { ok: false; message: string } | { ok: true; body: Record<string, unknown> } {
+}):
+  | { ok: false; message: string }
+  | { ok: true; body: Record<string, unknown>; availableOutputTokens: number } {
   const outputBudget = enforceOutputTokenBudget(
     body as Record<string, unknown>,
     finalEstimatedInputTokens,
-    contextWindowChecksDisabled ? Number.MAX_SAFE_INTEGER : finalContextLimit,
+    contextWindowChecksDisabled || finalContextLimit == null
+      ? Number.MAX_SAFE_INTEGER
+      : finalContextLimit,
     targetFormat === FORMATS.CLAUDE && sourceFormat !== FORMATS.CLAUDE ? DEFAULT_MAX_TOKENS : 0,
     modelOutputCap,
     effectiveInputCap
   );
   if (outputBudget.ok === false) {
-    const exceededInputCap = outputBudget.maxInputTokens !== undefined;
-    const message =
-      `Input exceeds ${exceededInputCap ? "maximum input tokens" : "context window"} for ${provider}/${effectiveModel}: ` +
-      `estimated ${outputBudget.estimatedInputTokens} input tokens, ${exceededInputCap ? `max input ${outputBudget.maxInputTokens}` : `limit ${outputBudget.contextLimit}`}. ` +
-      `Reduce the prompt or route to a model with a larger ${exceededInputCap ? "input limit" : "context window"}.`;
-    log?.warn?.("CONTEXT", message);
-    return { ok: false, message };
+    const message = rejectionMessage(outputBudget, provider, effectiveModel);
+    // #21840: a rejection whose number sits far above what this body can produce is otherwise
+    // undiagnosable from the operator's side. Re-scan only on this (rare) path and log the
+    // per-section breakdown plus the guard/raw ratio the calibration applied.
+    const breakdown = estimateFinalInputTokenBreakdown(body);
+    const factor =
+      breakdown.total > 0
+        ? (outputBudget.estimatedInputTokens / breakdown.total).toFixed(2)
+        : "n/a";
+    log?.warn?.(
+      "CONTEXT",
+      `${message} [breakdown: messages=${breakdown.messages} tools=${breakdown.tools} ` +
+        `system=${breakdown.system} instructions=${breakdown.instructions} ` +
+        `rawTotal=${breakdown.total} guardTotal=${outputBudget.estimatedInputTokens} ` +
+        `factor=${factor}]`
+    );
+    // Claude Code compacts only on Anthropic's own overflow wording and reads both counts from it.
+    return {
+      ok: false,
+      message: sourceFormat === FORMATS.CLAUDE ? claudeOverflowMessage(outputBudget) : message,
+    };
   }
   if (outputBudget.adjustedFields.length > 0) {
     // A field can also be adjusted by *removal* (invalid/non-positive value), which
@@ -75,5 +118,9 @@ export function enforceFinalOutputTokenBudget({
           : "")
     );
   }
-  return { ok: true, body: outputBudget.body };
+  return {
+    ok: true,
+    body: outputBudget.body,
+    availableOutputTokens: outputBudget.availableOutputTokens,
+  };
 }

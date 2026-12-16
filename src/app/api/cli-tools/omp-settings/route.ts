@@ -12,6 +12,7 @@ import { ompSettingsSchema } from "@/shared/validation/schemas/cli";
 import { getOmpCredentials, saveOmpCredentials, deleteOmpCredentials } from "@/lib/db/omp";
 import { requireCliToolsAuth } from "@/lib/api/requireCliToolsAuth";
 import { createBackup } from "@/shared/services/backupService";
+import { maskCliConfigSecrets } from "../_lib/maskCliConfig";
 import { OMP_ROLE_IDS, type OmpRoleId } from "@/shared/constants/ompRoles";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import {
@@ -183,7 +184,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json({
       installed: true,
-      config: {
+      config: maskCliConfigSecrets({
         providers: {
           [PROVIDER_ID]: {
             baseUrl: ymlProvider?.baseUrl || creds.baseUrl,
@@ -192,7 +193,7 @@ export async function GET(request: Request) {
           },
         },
         modelRoles: getRouterRoles(configYml),
-      },
+      }),
       hasOmniRoute: !!(ymlProvider || creds.hasOmniRoute),
       configPath: getOmpModelsYmlPath(),
     });

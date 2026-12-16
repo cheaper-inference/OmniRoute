@@ -52,7 +52,7 @@ test("v1 search GET lists all search providers", async () => {
 
   assert.equal(response.status, 200);
   assert.equal(body.object, "list");
-  assert.equal(body.data.length, 23);
+  assert.equal(body.data.length, 25);
   assert.deepEqual(ids, [
     "serper-search",
     "brave-search",
@@ -76,8 +76,38 @@ test("v1 search GET lists all search providers", async () => {
     "xquik-search",
     "anysearch-search",
     "parallel-search",
+    "keenable-search",
+    "aimlapi-search",
     "codex-search",
   ]);
+});
+
+test("v1 search uses the existing AI/ML API connection and rejects caller endpoint overrides", async (t) => {
+  await seedConnection("aimlapi", { apiKey: "aimlapi-test-key" });
+  const fetch = t.mock.method(globalThis, "fetch", async (input: string, init: RequestInit) => {
+    assert.equal(input, "https://tools.aimlapi.com/v1/tools/run");
+    assert.equal(new Headers(init.headers).get("authorization"), "Bearer aimlapi-test-key");
+    return Response.json({ status: "completed", output: { results: [] } });
+  });
+  const request = (providerOptions?: Record<string, string>) =>
+    new Request("http://localhost/api/v1/search", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        query: "AI/ML API Toolbox test",
+        provider: "aimlapi",
+        provider_options: providerOptions,
+      }),
+    });
+
+  const response = await searchRoute.POST(request());
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).provider, "aimlapi-search");
+  assert.equal(fetch.mock.callCount(), 1);
+
+  const blocked = await searchRoute.POST(request({ baseUrl: "https://override.example" }));
+  assert.equal(blocked.status, 400);
+  assert.equal(fetch.mock.callCount(), 1);
 });
 
 test("v1 search POST uses stored Linkup credentials and returns normalized results", async () => {
@@ -273,7 +303,7 @@ test("v1 search POST uses stored You.com credentials and returns unified news re
   }
 });
 
-test("v1 search POST accepts authless SearXNG with provider_options baseUrl", async () => {
+test("v1 search POST accepts authless SearXNG with a public provider_options baseUrl", async () => {
   const originalFetch = globalThis.fetch;
   let capturedUrl = "";
 
@@ -304,7 +334,7 @@ test("v1 search POST accepts authless SearXNG with provider_options baseUrl", as
           provider: "searxng-search",
           search_type: "news",
           provider_options: {
-            baseUrl: "http://127.0.0.1:9090/custom-search",
+            baseUrl: "https://searx.example.org/custom-search",
           },
         }),
       })
@@ -314,11 +344,39 @@ test("v1 search POST accepts authless SearXNG with provider_options baseUrl", as
     assert.equal(response.status, 200);
     assert.equal(
       capturedUrl,
-      "http://127.0.0.1:9090/custom-search/search?q=self+hosted+meta+search&format=json&categories=news"
+      "https://searx.example.org/custom-search/search?q=self+hosted+meta+search&format=json&categories=news"
     );
     assert.equal(body.provider, "searxng-search");
     assert.equal(body.results[0].title, "SearXNG result");
     assert.equal(body.results[0].citation.provider, "searxng-search");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("v1 search POST refuses a loopback provider_options baseUrl without fetching it", async () => {
+  const originalFetch = globalThis.fetch;
+  let fetched = 0;
+  globalThis.fetch = async () => {
+    fetched++;
+    return new Response("{}", { status: 200 });
+  };
+
+  try {
+    const response = await searchRoute.POST(
+      new Request("http://localhost/api/v1/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          query: "internal probe",
+          provider: "searxng-search",
+          provider_options: { baseUrl: "http://127.0.0.1:9090" },
+        }),
+      })
+    );
+
+    assert.notEqual(response.status, 200);
+    assert.equal(fetched, 0);
   } finally {
     globalThis.fetch = originalFetch;
   }

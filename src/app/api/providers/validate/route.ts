@@ -58,9 +58,11 @@ export async function POST(request) {
       provider,
       apiKey,
       validationModelId,
+      endpointMode,
       customUserAgent,
       baseUrl: bodyBaseUrl,
       region,
+      projectId,
       accessKeyId,
       sessionToken,
       cx,
@@ -68,12 +70,14 @@ export async function POST(request) {
       tunnelId,
       connectorName,
       zdrEnabled,
+      accountId,
     } = validation.data;
 
     const retirementResponse = rejectRetiredCommonChatGptWebProvider(provider);
     if (retirementResponse) return retirementResponse;
 
     let providerSpecificData: any = { validationModelId };
+    if (endpointMode) providerSpecificData.endpointMode = endpointMode;
     if (customUserAgent) {
       providerSpecificData.customUserAgent = customUserAgent;
     }
@@ -83,6 +87,7 @@ export async function POST(request) {
     if (region) {
       providerSpecificData.region = region;
     }
+    if (projectId) providerSpecificData.projectId = projectId;
     if (accessKeyId) {
       providerSpecificData.accessKeyId = accessKeyId;
     }
@@ -96,6 +101,7 @@ export async function POST(request) {
     if (tunnelId) providerSpecificData.tunnelId = tunnelId;
     if (connectorName) providerSpecificData.connectorName = connectorName;
     if (zdrEnabled === true) providerSpecificData.zdrEnabled = true;
+    if (accountId) providerSpecificData.accountId = accountId;
 
     if (isOpenAICompatibleProvider(provider) || isAnthropicCompatibleProvider(provider)) {
       const node: any = await getProviderNodeById(provider);
@@ -116,6 +122,7 @@ export async function POST(request) {
         apiType: node.apiType,
         chatPath: node.chatPath,
         modelsPath: node.modelsPath,
+        ...(node.customJsonConfig ? { customJson: node.customJsonConfig } : {}),
       };
     }
 

@@ -7,6 +7,7 @@ import { invalidateDbCache } from "../readCache";
 import { backupDbFile } from "../backup";
 import { bumpProxyConfigGeneration } from "../settings";
 import { stripCodexChildCooldownsFromConnection } from "./codexAccountState";
+import { withCodexConnectionWrite } from "../codexConnectionFences";
 
 interface StatementLike<TRow = unknown> {
   all: (...params: unknown[]) => TRow[];
@@ -41,9 +42,14 @@ export function setConnectionRateLimitUntil(connectionId: string, until: number 
     return;
   }
   const db = getDbInstance() as unknown as DbLike;
-  db.prepare(
-    "UPDATE provider_connections SET rate_limited_until = ?, updated_at = ? WHERE id = ?"
-  ).run(until, new Date().toISOString(), connectionId);
+  const applied = withCodexConnectionWrite(connectionId, () =>
+    db
+      .prepare(
+        "UPDATE provider_connections SET rate_limited_until = ?, updated_at = ? WHERE id = ?"
+      )
+      .run(until, new Date().toISOString(), connectionId)
+  );
+  if (!applied) return;
   // Routing-only write (rate_limited_until) — the /v1/models builder never reads
   // it, so bust the connections read cache without dropping the catalog cache.
   invalidateDbCache("connections", connectionId, { skipModelCatalog: true });
@@ -255,8 +261,8 @@ export function clearStaleCrashCooldowns(): { cleared: number } {
  * window in the quota-recovery path.
  *
  * CAS token = (test_status, last_error_at, rate_limited_until).
- * Nested Codex child cooldown maps are stripped in the same UPDATE so a
- * concurrent writer cannot re-persist them between two statements.
+ * Nested Codex child cooldown maps are stripped in the same UPDATE unless
+ * the caller requested a parent-only recovery.
  */
 export async function clearConnectionErrorIfUnchanged(
   id: string,
@@ -264,13 +270,15 @@ export async function clearConnectionErrorIfUnchanged(
     testStatus: string | null | undefined;
     lastErrorAt: string | null | undefined;
     rateLimitedUntil: string | null | undefined;
-  }
+  },
+  options: { preserveCodexScopes?: boolean } = {}
 ): Promise<boolean> {
   const db = getDbInstance() as unknown as DbLike;
   backupDbFile("pre-write");
-  const result = db
-    .prepare(
-      `
+  const result = withCodexConnectionWrite(id, () =>
+    db
+      .prepare(
+        `
     UPDATE provider_connections SET
       test_status = 'active',
       last_error = NULL,
@@ -281,7 +289,7 @@ export async function clearConnectionErrorIfUnchanged(
       rate_limited_until = NULL,
       backoff_level = 0,
       provider_specific_data = CASE
-        WHEN provider = 'codex' AND json_valid(provider_specific_data)
+        WHEN ? = 0 AND provider = 'codex' AND json_valid(provider_specific_data)
           THEN json_remove(
             provider_specific_data,
             '$.codexScopeRateLimitedUntil',
@@ -295,15 +303,17 @@ export async function clearConnectionErrorIfUnchanged(
       AND IFNULL(last_error_at, '') = ?
       AND IFNULL(rate_limited_until, '') = ?
     `
-    )
-    .run(
-      new Date().toISOString(),
-      id,
-      expected.testStatus ?? "",
-      expected.lastErrorAt ?? "",
-      expected.rateLimitedUntil ?? ""
-    );
-  const applied = (result.changes ?? 0) > 0;
+      )
+      .run(
+        Number(options.preserveCodexScopes === true),
+        new Date().toISOString(),
+        id,
+        expected.testStatus ?? "",
+        expected.lastErrorAt ?? "",
+        expected.rateLimitedUntil ?? ""
+      )
+  );
+  const applied = (result?.changes ?? 0) > 0;
   if (applied) {
     // Routing/health-only fields + codex-scope cooldown keys — none are read by
     // the /v1/models builder (it only reads providerSpecificData.excludedModels).

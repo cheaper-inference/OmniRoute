@@ -17,20 +17,12 @@
  * `open-sse/handlers/chatCore.ts` (empty content → retryable 502), and the
  * #8649 disconnect-aware wrapper's "Provider returned empty content" outcome.
  */
+import { recordEmptyTurn } from "./emptyTurnStats.ts";
 import { buildErrorBody } from "./error.ts";
 import type { StreamFailureSnapshot } from "./streamErrorFormat.ts";
 import { buildStreamFailureSnapshot } from "./streamFailureSnapshot.ts";
-import { buildStreamSummaryFromEvents } from "./streamPayloadCollector.ts";
-
-type StructuredSSEEventLike = {
-  index: number;
-  timestamp?: string;
-  event?: string;
-  data: unknown;
-};
 
 type StructuredSSECollectorLike = {
-  getEvents: () => StructuredSSEEventLike[];
   getEventCount: () => number;
   getSummary: () => unknown;
   build: (summary?: unknown, opts?: { includeEvents?: boolean }) => unknown;
@@ -88,6 +80,11 @@ export function isEmptyTurnCore(forwardedValuableChunk: boolean, hasValidUsage: 
  */
 export function rejectEmptyChoicesStream(ctx: EmptyChoicesRejectContext): boolean {
   if (!isEmptyTurnCore(ctx.forwardedValuableChunk, ctx.hasValidUsage)) return false;
+  try {
+    recordEmptyTurn({ model: ctx.model, source: "empty_stream" });
+  } catch {
+    // Best-effort counter for the stream error path.
+  }
   const error = new Error(
     "Provider returned empty content — stream forwarded no valuable chunks"
   ) as Error & { statusCode: number; code: string };
@@ -117,11 +114,7 @@ export function rejectEmptyChoicesStream(ctx: EmptyChoicesRejectContext): boolea
         error: error.message,
         errorCode: "empty_content",
         providerPayload: ctx.providerPayloadCollector.build(
-          buildStreamSummaryFromEvents(
-            ctx.providerPayloadCollector.getEvents(),
-            ctx.targetFormat,
-            ctx.model
-          ),
+          ctx.providerPayloadCollector.getSummary(),
           { includeEvents: false }
         ),
         clientPayload: ctx.clientPayloadCollector.build(errorBody, { includeEvents: false }),

@@ -3,6 +3,12 @@ import { backupDbFile } from "../backup";
 import { getDbInstance, rowToCamel } from "../core";
 import { invalidateDbCache } from "../readCache";
 import { toRecord } from "./columns";
+import { mayWriteCodexConnection } from "../codexConnectionFences";
+import { unblockAccount } from "@omniroute/open-sse/services/accountSemaphore.ts";
+import {
+  hasActiveCodexScopeCooldown,
+  QUOTA_RESET_CLOCK_SKEW_GRACE_MS,
+} from "./codexAccountRecovery";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -20,7 +26,7 @@ type CodexScopedQuotaPatch = {
   quotaState?: JsonRecord;
   exhaustedWindow?: "5h" | "7d" | null;
   rateLimitedUntil?: string | null;
-  rateLimitSource?: "fallback" | "quota_reset";
+  rateLimitSource?: "fallback" | "quota_reset" | "quota_preflight";
 };
 
 const CODEX_CHILD_COOLDOWN_KEYS = [
@@ -67,6 +73,7 @@ export function stripCodexChildCooldownsFromConnection(
 ): void {
   if (typeof id !== "string" || id.length === 0) return;
   const db = getDbInstance() as unknown as DbLike;
+  if (!mayWriteCodexConnection(id)) return;
   const alsoClearTopLevel = options?.alsoClearTopLevel === true;
   const candidate = db.prepare("SELECT provider FROM provider_connections WHERE id = ?").get(id);
   const isCodex = toRecord(candidate).provider === "codex";
@@ -74,6 +81,7 @@ export function stripCodexChildCooldownsFromConnection(
 
   backupDbFile("pre-write");
   const wrote = db.transaction(() => {
+    if (!mayWriteCodexConnection(id)) return false;
     const existing = db
       .prepare("SELECT provider, provider_specific_data FROM provider_connections WHERE id = ?")
       .get(id);
@@ -145,6 +153,7 @@ export async function updateCodexScopedQuotaState(
 
   backupDbFile("pre-write");
   const persisted = db.transaction(() => {
+    if (!mayWriteCodexConnection(id)) return null;
     const existing = db.prepare("SELECT * FROM provider_connections WHERE id = ?").get(id);
     if (!existing) return null;
 
@@ -179,11 +188,14 @@ export async function updateCodexScopedQuotaState(
           typeof scopeCooldowns[scope] === "string"
             ? new Date(scopeCooldowns[scope] as string).getTime()
             : NaN;
+        // A local text quota preflight must not downgrade an existing upstream
+        // or legacy cooldown; only another preflight may replace a preflight.
         const existingIsAuthoritative =
-          sourceByScope[scope] === "quota_reset" &&
-          patch.rateLimitSource !== "quota_reset" &&
           Number.isFinite(existingCooldownMs) &&
-          existingCooldownMs > Date.now();
+          existingCooldownMs > Date.now() &&
+          ((sourceByScope[scope] === "quota_reset" && patch.rateLimitSource !== "quota_reset") ||
+            (patch.rateLimitSource === "quota_preflight" &&
+              sourceByScope[scope] !== "quota_preflight"));
         scopeCooldowns[scope] = existingIsAuthoritative
           ? scopeCooldowns[scope]
           : patch.rateLimitedUntil;
@@ -216,9 +228,6 @@ export async function updateCodexScopedQuotaState(
   return persisted;
 }
 
-/** Grace window absorbing clock skew against the upstream quota server. */
-const QUOTA_RESET_CLOCK_SKEW_GRACE_MS = 30_000;
-
 /** Cheap probe: does this connection+scope currently carry a child cooldown? */
 export function hasCodexScopeCooldown(id: string, scope: "codex" | "spark"): boolean {
   if (typeof id !== "string" || id.length === 0) return false;
@@ -248,7 +257,9 @@ export function liftCodexScopeCooldownOnHeadroom(id: string, scope: "codex" | "s
   if (!hasCodexScopeCooldown(id, scope)) return false;
 
   backupDbFile("pre-write");
+  let gateReleasable = false;
   const wrote = db.transaction(() => {
+    if (!mayWriteCodexConnection(id)) return false;
     const existing = db
       .prepare("SELECT provider, provider_specific_data FROM provider_connections WHERE id = ?")
       .get(id);
@@ -284,6 +295,8 @@ export function liftCodexScopeCooldownOnHeadroom(id: string, scope: "codex" | "s
     const nextSources = omitEmptyRecord(currentSources);
     if (nextCooldowns) nextPsd.codexScopeRateLimitedUntil = nextCooldowns;
     else delete nextPsd.codexScopeRateLimitedUntil;
+    gateReleasable =
+      !nextCooldowns || !hasActiveCodexScopeCooldown(nextCooldowns, nextSources ?? {});
     if (nextSources) nextPsd.codexScopeRateLimitSource = nextSources;
     else delete nextPsd.codexScopeRateLimitSource;
 
@@ -311,6 +324,9 @@ export function liftCodexScopeCooldownOnHeadroom(id: string, scope: "codex" | "s
   // Codex-scope cooldown/exhaustion keys only — routing metadata the
   // /v1/models builder never reads.
   if (wrote) invalidateDbCache("connections", id, { skipModelCatalog: true });
+  // The quota 429 also blocked the in-memory account gate; release it with
+  // the last scope cooldown.
+  if (wrote && gateReleasable) unblockAccount({ provider: "codex", accountKey: id });
   return wrote;
 }
 
@@ -318,10 +334,11 @@ export function liftCodexScopeCooldownOnHeadroom(id: string, scope: "codex" | "s
 export async function updateCodexScopeCooldown(
   id: string,
   scope: "codex" | "spark",
-  rateLimitedUntil: string
+  rateLimitedUntil: string,
+  source: "fallback" | "quota_preflight" = "fallback"
 ): Promise<JsonRecord | null> {
   return updateCodexScopedQuotaState(id, scope, {
     rateLimitedUntil,
-    rateLimitSource: "fallback",
+    rateLimitSource: source,
   });
 }

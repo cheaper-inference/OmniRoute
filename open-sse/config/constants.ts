@@ -22,6 +22,10 @@ export const FETCH_TIMEOUT_MS = upstreamTimeouts.fetchTimeoutMs;
 // idle for this duration. Override with STREAM_IDLE_TIMEOUT_MS env var.
 export const STREAM_IDLE_TIMEOUT_MS = upstreamTimeouts.streamIdleTimeoutMs;
 
+// Responses clients: how long a finish_reason waits for a trailing usage chunk before
+// response.completed is sent anyway (shared by the transformer and the live SSE stream).
+export const RESPONSES_DEFERRED_COMPLETION_GRACE_MS = 3000;
+
 // Grace period (ms) a client-disconnect finalization waits for the stream's own
 // completion bookkeeping to land before persisting a 499. See #9653 — a client
 // that closes right after reading a fully-completed SSE stream can otherwise
@@ -326,8 +330,9 @@ export const PROVIDER_PROFILES = {
     ),
   },
   // Local providers (localhost inference backends like Ollama, LM Studio, oMLX).
-  // Not yet wired into getProviderProfile() — will be used when local provider_nodes
-  // are integrated into the resilience layer. Kept here to avoid a second constants change.
+  // markAccountUnavailable (src/sse/services/auth.ts) reads rateLimitCooldown as the longest
+  // bench for a key whose base URL is loopback or private. The rest is not wired into
+  // getProviderProfile() yet.
   local: {
     transientCooldown: 2000, // 2s (local — very fast recovery)
     rateLimitCooldown: 5000, // 5s (local — no real rate limits)

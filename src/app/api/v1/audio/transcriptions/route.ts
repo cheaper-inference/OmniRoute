@@ -35,13 +35,19 @@ import {
   isAllRateLimitedCredentials,
   rateLimitedProviderResponse,
 } from "@/app/api/v1/_shared/rateLimit";
-import { attachOmniRouteMetaToResponse } from "@/domain/omnirouteResponseMeta";
+import {
+  attachMediaResponseMeta,
+  normalizeMediaUsage,
+  priceMediaRequest,
+  recordMediaRequest,
+} from "@/lib/usage/mediaRequestAccounting";
 import { generateRequestId } from "@/shared/utils/requestId";
 import { getComboByName, getCombos } from "@/lib/db/combos";
 import { getUserDatabaseSettings } from "@/lib/db/databaseSettings";
 import { handleComboChat } from "@omniroute/open-sse/services/combo.ts";
 import { log } from "@omniroute/open-sse/utils/logger.ts";
 import { saveCallLog } from "@/lib/usageDb";
+import { createCodexAccountRunner } from "./codexAccounts";
 
 /**
  * Best-effort peek at a successful transcription response for upstream duration
@@ -65,6 +71,16 @@ export async function peekDurationUsage(
     // Best-effort only — the transcription response itself already succeeded.
   }
   return undefined;
+}
+
+async function peekBillingUsage(response: Response): Promise<Record<string, unknown>> {
+  try {
+    if (!response.headers.get("content-type")?.includes("application/json")) return {};
+    const parsed = await response.clone().json();
+    return normalizeMediaUsage(parsed?.usage ?? { seconds: parsed?.duration });
+  } catch {
+    return {};
+  }
 }
 
 /**
@@ -146,7 +162,9 @@ async function transcribeWithModel(
     credentials = await getProviderCredentialsWithQuotaPreflight(
       credentialKey,
       null,
-      allowedConnections
+      allowedConnections,
+      null,
+      { serviceKind: "stt" }
     );
     // Prefix match wins (`deepgram/nova-3` → native Deepgram). If that
     // provider has no credentials, retry gateways that list the same nested
@@ -163,7 +181,9 @@ async function transcribeWithModel(
         const alternateCredentials = await getProviderCredentialsWithQuotaPreflight(
           alternate.provider,
           null,
-          allowedConnections
+          allowedConnections,
+          null,
+          { serviceKind: "stt" }
         );
         if (
           alternateCredentials &&
@@ -199,11 +219,26 @@ async function transcribeWithModel(
     // keyless providers or an in-scope connection serves it (chat's #9057).
     const keylessCredentialKey = providerConfig.credentialProviderId || provider;
     const keylessRejection = await keylessProviderRejection(provider, allowedConnections, () =>
-      getProviderCredentialsWithQuotaPreflight(keylessCredentialKey, null, allowedConnections)
+      getProviderCredentialsWithQuotaPreflight(
+        keylessCredentialKey,
+        null,
+        allowedConnections,
+        null,
+        { serviceKind: "stt" }
+      )
     );
     if (keylessRejection) return keylessRejection;
   }
 
+  const codexAccounts =
+    providerConfig?.format === "codex-stt"
+      ? createCodexAccountRunner(
+          credentials,
+          allowedConnections,
+          apiKeyId ?? undefined,
+          resolvedModel
+        )
+      : null;
   let response = await handleAudioTranscription({
     formData,
     credentials,
@@ -211,25 +246,48 @@ async function transcribeWithModel(
     resolvedModel,
     remoteMediaFetcher: fetchRemoteMedia,
     signal,
+    runCodexAccounts: codexAccounts?.run,
   });
 
+  if (codexAccounts) credentials = codexAccounts.lastAccount();
   const connectionId = (credentials as { connectionId?: string } | null)?.connectionId || undefined;
   const logModel = `${provider}/${resolvedModel}`;
 
   if (response?.ok) {
     await clearRecoveredProviderState(credentials);
+    const usage = await peekBillingUsage(response);
     const durationUsage = await peekDurationUsage(response);
-    // No per-second pricing rule exists yet for transcription duration → cost 0
-    // (ADD-only headers, body intact). The upstream usage is still persisted on
-    // the call_logs row below so it is auditable ahead of that pricing rule.
-    response = attachOmniRouteMetaToResponse(response, {
+    const requestId = generateRequestId();
+    const bill = await priceMediaRequest({
       provider,
       model: resolvedModel,
-      costUsd: 0,
+      unit: "second",
+      quantity: typeof usage.seconds === "number" ? usage.seconds : null,
+      usage,
+    });
+    await recordMediaRequest(
+      {
+        provider,
+        model: resolvedModel,
+        connectionId,
+        apiKeyId,
+        apiKeyName,
+        startTime,
+        requestId,
+        endpoint: "/v1/audio/transcriptions",
+      },
+      bill
+    );
+    response = attachMediaResponseMeta(response, {
+      provider,
+      model: resolvedModel,
+      costUsd: bill.costUsd,
+      usage,
       latencyMs: Date.now() - startTime,
-      requestId: generateRequestId(),
+      requestId,
     });
     saveCallLog({
+      id: requestId,
       method: "POST",
       path: "/v1/audio/transcriptions",
       status: 200,
@@ -237,7 +295,9 @@ async function transcribeWithModel(
       provider,
       connectionId,
       duration: Date.now() - startTime,
-      responseBody: durationUsage ? { usage: durationUsage } : undefined,
+      responseBody: Object.keys(usage).length
+        ? { usage: { ...durationUsage, ...usage } }
+        : undefined,
       apiKeyId: apiKeyId || undefined,
       apiKeyName: apiKeyName || undefined,
     }).catch(() => {});
@@ -288,7 +348,7 @@ async function transcribeWithAlias(
   if (
     resolvedModel !== modelStr &&
     apiKey &&
-    !(await isModelAllowedForKey(apiKey, modelStr, resolvedModel))
+    !(await isModelAllowedForKey(apiKey, modelStr, resolvedModel, apiKeyId ?? undefined))
   ) {
     return errorResponse(HTTP_STATUS.FORBIDDEN, "API key is not allowed to use the resolved model");
   }
@@ -358,6 +418,7 @@ export async function POST(request) {
         } catch {}
 
         return handleComboChat({
+          endpointCapability: "audio-transcriptions",
           body: { model: modelStr } as any,
           combo: combo as any,
           handleSingleModel: async (_reqBody: any, targetModelStr: string) =>

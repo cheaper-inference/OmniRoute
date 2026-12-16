@@ -1,0 +1,4 @@
+- **fix(sse):** a Chat Completions `delta.refusal` now reaches a Responses client as a `refusal` part (`response.refusal.delta` and `.done`) instead of an empty successful response
+- **fix(sse):** a repeated `response.output_item.done` for a finished tool call no longer opens a second tool call at a new index for a Chat client
+- **fix(sse):** with the new `RESPONSES_FAIL_ON_ABORT_FINISH` flag on (off by default), a Gemini turn that ends with an abort finish reason (such as `FINISH_REASON_UNSPECIFIED`) ends a Responses stream with `response.failed` instead of `response.completed`
+- **fix(sse):** a Responses `custom_tool_call` (for example `apply_patch`) now reaches a Chat or Claude client as a tool call instead of being dropped ([#22154](https://github.com/cheaper-inference/OmniRoute/pull/22154))

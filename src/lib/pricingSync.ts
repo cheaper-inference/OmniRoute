@@ -10,10 +10,12 @@
  * Opt-in via PRICING_SYNC_ENABLED=true (default: false).
  */
 
-import { getDbInstance } from "./db/core";
+import { MAX_TIMER_TIMEOUT_MS } from "@/shared/utils/runtimeTimeouts";
+import type { SyncedPricingRepository } from "@/domain/persistence/syncedPricingRepository";
 import { invalidateDbCache, getModelCatalogCacheVersion } from "./db/readCache";
 import { backupDbFile } from "./db/backup";
 import { LITELLM_PROVIDER_MAP, remapHistoricalLitellmRows } from "./litellmProviderMap";
+import { syncedPricingRepositories } from "./db/repositories/syncedPricingRepositories";
 
 // ─── Types ───────────────────────────────────────────────
 
@@ -36,6 +38,7 @@ type PricingEntry = {
   output_cost_per_video_per_second?: number;
   search_unit_cost?: number;
   ocr_cost_per_page?: number;
+  ocr_cost_per_annotated_page?: number;
 };
 
 type PricingModels = Record<string, PricingEntry>;
@@ -61,6 +64,8 @@ interface LiteLLMModelInfo {
   output_cost_per_video_per_second?: number;
   search_unit_cost?: number;
   ocr_cost_per_page?: number;
+  ocr_cost_per_annotated_page?: number;
+  annotation_cost_per_page?: number;
 }
 
 interface SyncStatus {
@@ -88,8 +93,11 @@ const SUPPORTED_SOURCES = ["litellm"] as const;
 type SupportedSource = (typeof SUPPORTED_SOURCES)[number];
 
 const parsedInterval = parseInt(process.env.PRICING_SYNC_INTERVAL || "86400", 10);
+// Node arms a delay above MAX_TIMER_TIMEOUT_MS as 1ms, which would sync every millisecond.
 const SYNC_INTERVAL_MS =
-  Number.isFinite(parsedInterval) && parsedInterval > 0 ? parsedInterval * 1000 : 86400 * 1000;
+  Number.isFinite(parsedInterval) && parsedInterval > 0
+    ? Math.min(parsedInterval * 1000, MAX_TIMER_TIMEOUT_MS)
+    : 86400 * 1000;
 const SYNC_SOURCES = (process.env.PRICING_SYNC_SOURCES || "litellm")
   .split(",")
   .map((s) => s.trim())
@@ -151,10 +159,14 @@ export function transformToOmniRoute(raw: Record<string, LiteLLMModelInfo>): Pri
       "output_cost_per_video_per_second",
       "search_unit_cost",
       "ocr_cost_per_page",
+      "ocr_cost_per_annotated_page",
     ] as const;
 
     const hasToken = info.input_cost_per_token != null || info.output_cost_per_token != null;
-    const hasNonToken = NON_TOKEN_FIELDS.some((f) => info[f] != null);
+    const annotationRate = info.annotation_cost_per_page;
+    const hasAnnotationRate =
+      typeof annotationRate === "number" && Number.isFinite(annotationRate) && annotationRate >= 0;
+    const hasNonToken = NON_TOKEN_FIELDS.some((f) => info[f] != null) || hasAnnotationRate;
     if (!hasToken && !hasNonToken) continue;
 
     const inputCost = (info.input_cost_per_token || 0) * 1_000_000;
@@ -177,6 +189,10 @@ export function transformToOmniRoute(raw: Record<string, LiteLLMModelInfo>): Pri
     for (const f of NON_TOKEN_FIELDS) {
       const v = info[f];
       if (typeof v === "number" && Number.isFinite(v)) entry[f] = v;
+    }
+    // LiteLLM's upstream spelling differs; retain an explicit canonical value, including zero.
+    if (entry.ocr_cost_per_annotated_page === undefined && hasAnnotationRate) {
+      entry.ocr_cost_per_annotated_page = annotationRate;
     }
 
     // Extract model name (strip provider prefix from key)
@@ -204,9 +220,17 @@ export function transformToOmniRoute(raw: Record<string, LiteLLMModelInfo>): Pri
 }
 
 // ─── DB: Synced pricing namespace ────────────────────────
+//
+// Persistence lives behind SyncedPricingRepository. The functions below stay
+// synchronous (SQLite-only legacy access): getSyncedPricing() is on the per-model
+// pricing lookup path, and every write is followed by its backup and cache
+// invalidation in the same turn. This module keeps the memo, the truncation guard,
+// the backup and the cache invalidation.
+const legacy = syncedPricingRepositories.legacySync;
 
-function toRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" ? (value as Record<string, unknown>) : {};
+/** Async persistence contract; it never backs up, invalidates caches or remaps aliases. */
+export function getSyncedPricingRepository(): SyncedPricingRepository {
+  return syncedPricingRepositories.syncedPricing;
 }
 
 // getSyncedPricing() re-ran the SELECT + JSON.parse of the pricing_synced
@@ -230,44 +254,41 @@ export function getSyncedPricing(): PricingByProvider {
     return pricingMemo;
   }
 
-  const db = getDbInstance();
-  const rows = db
-    .prepare("SELECT key, value FROM key_value WHERE namespace = 'pricing_synced'")
-    .all();
-  const synced: PricingByProvider = {};
-  for (const row of rows) {
-    const record = toRecord(row);
-    const key = typeof record.key === "string" ? record.key : null;
-    const rawValue = typeof record.value === "string" ? record.value : null;
-    if (!key || rawValue === null) continue;
-    try {
-      synced[key] = JSON.parse(rawValue) as PricingModels;
-    } catch {
-      console.warn(`[PRICING_SYNC] Corrupted data for provider "${key}", skipping`);
-    }
-  }
+  const synced = readStoredPricingRows();
   remapHistoricalLitellmRows(synced);
   pricingMemo = synced;
   pricingMemoVersion = currentVersion;
   return synced;
 }
 
+/** The `pricing_synced` rows as stored: no alias remap, so each model is present once. */
+function readStoredPricingRows(): PricingByProvider {
+  return legacy.list() as PricingByProvider;
+}
+
+function countPricingModels(map: PricingByProvider): number {
+  return Object.values(map).reduce((sum, models) => sum + Object.keys(models).length, 0);
+}
+
+/**
+ * A truncated upstream file must not replace a good map: saveSyncedPricing() is a full
+ * replace. Half the stored size still passes, so real removals sync. The stored side is
+ * counted before the historical-alias remap, which would list some models twice.
+ */
+function assertFetchedPriceMapNotTruncated(modelCount: number): void {
+  const storedCount = countPricingModels(readStoredPricingRows());
+  if (modelCount === 0 || modelCount * 2 < storedCount) {
+    throw new Error(
+      `Fetched price map rejected: ${modelCount} models, stored map has ${storedCount}`
+    );
+  }
+}
+
 /**
  * Save synced pricing to `pricing_synced` namespace (full replace).
  */
 export function saveSyncedPricing(data: PricingByProvider): void {
-  const db = getDbInstance();
-  const del = db.prepare("DELETE FROM key_value WHERE namespace = 'pricing_synced'");
-  const insert = db.prepare(
-    "INSERT INTO key_value (namespace, key, value) VALUES ('pricing_synced', ?, ?)"
-  );
-  const tx = db.transaction(() => {
-    del.run();
-    for (const [provider, models] of Object.entries(data)) {
-      insert.run(provider, JSON.stringify(models));
-    }
-  });
-  tx();
+  legacy.replaceAll(data);
   backupDbFile("pre-write");
   invalidateDbCache("pricing");
 }
@@ -276,8 +297,7 @@ export function saveSyncedPricing(data: PricingByProvider): void {
  * Clear all synced pricing data.
  */
 export function clearSyncedPricing(): void {
-  const db = getDbInstance();
-  db.prepare("DELETE FROM key_value WHERE namespace = 'pricing_synced'").run();
+  legacy.clear();
   backupDbFile("pre-write");
   invalidateDbCache("pricing");
 }
@@ -291,40 +311,15 @@ export function clearSyncedPricing(): void {
 // `lastSyncModelCount`) are therefore invisible across those instances;
 // persisting them to the DB lets any instance read the real status.
 
-const SYNC_STATUS_NAMESPACE = "pricing_sync_status";
-const SYNC_STATUS_KEY = "last_sync";
+// The record (`pricing_sync_status` / `last_sync`) is read and written through
+// SyncedPricingRepository's status operations.
 
 function readPersistedSyncStatus(): { lastSyncTime: string; lastSyncModelCount: number } | null {
-  const db = getDbInstance();
-  const row = db
-    .prepare("SELECT value FROM key_value WHERE namespace = ? AND key = ?")
-    .get(SYNC_STATUS_NAMESPACE, SYNC_STATUS_KEY);
-  const record = toRecord(row);
-  const rawValue = typeof record.value === "string" ? record.value : null;
-  if (!rawValue) return null;
-  try {
-    const parsed = JSON.parse(rawValue) as { lastSyncTime?: string; lastSyncModelCount?: number };
-    if (typeof parsed.lastSyncTime !== "string") return null;
-    return {
-      lastSyncTime: parsed.lastSyncTime,
-      lastSyncModelCount:
-        typeof parsed.lastSyncModelCount === "number" ? parsed.lastSyncModelCount : 0,
-    };
-  } catch {
-    return null;
-  }
+  return legacy.readStatus();
 }
 
 function writePersistedSyncStatus(lastSync: string, modelCount: number): void {
-  const db = getDbInstance();
-  db.prepare(
-    "INSERT INTO key_value (namespace, key, value) VALUES (?, ?, ?) " +
-      "ON CONFLICT(namespace, key) DO UPDATE SET value = excluded.value"
-  ).run(
-    SYNC_STATUS_NAMESPACE,
-    SYNC_STATUS_KEY,
-    JSON.stringify({ lastSyncTime: lastSync, lastSyncModelCount: modelCount })
-  );
+  legacy.writeStatus(lastSync, modelCount);
 }
 
 // ─── Main sync function ─────────────────────────────────
@@ -373,13 +368,11 @@ export async function syncPricingFromSources(opts?: {
       }
     }
 
-    const modelCount = Object.values(aggregated).reduce(
-      (sum, models) => sum + Object.keys(models).length,
-      0
-    );
+    const modelCount = countPricingModels(aggregated);
     const providerCount = Object.keys(aggregated).length;
 
     if (!dryRun) {
+      assertFetchedPriceMapNotTruncated(modelCount);
       saveSyncedPricing(aggregated);
       lastSyncTime = new Date().toISOString();
       lastSyncModelCount = modelCount;

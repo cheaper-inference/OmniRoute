@@ -4,20 +4,15 @@
 
 ---
 
-> **Nguồn tham chiếu chính xác:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
-> **Cập nhật lần cuối:** 2026-06-28 — v3.8.40
+> **Nguồn của sự thật:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
 
-OmniRoute có thể đưa máy chủ cục bộ (`http://localhost:20128`) ra internet công
-khai thông qua ba backend đường hầm. Điều này hữu ích cho:
+OmniRoute có thể hiển thị máy chủ cục bộ của nó (`http://localhost:20128`) với Internet công cộng thông qua ba đường hầm phụ trợ. Điều này hữu ích cho:
 
-- Các callback OAuth từ nhà cung cấp đám mây (Antigravity, Gemini, Cursor) cần
-  một URL chuyển hướng có thể truy cập công khai.
-- Chia sẻ phiên bản cục bộ của bạn với đồng đội mà không cần triển khai máy ảo.
-- Kiểm thử trên thiết bị di động, từ xa hoặc xuyên mạng.
+- lệnh gọi lại OAuth từ các nhà cung cấp đám mây (Antigravity, Gemini, Cursor) cần chuyển hướng URL có thể truy cập công khai.
+- Chia sẻ phiên bản cục bộ của bạn với đồng đội mà không cần triển khai VM.
+- Thử nghiệm trên thiết bị di động, từ xa hoặc qua mạng.
 
-Cả ba backend đều được quản lý trong tiến trình — OmniRoute khởi động/dừng tệp
-nhị phân hoặc SDK nền từ bảng điều khiển hay REST API. Không cần thiết lập
-reverse proxy hoặc systemd.
+Tất cả ba chương trình phụ trợ đều được quản lý trong quá trình — OmniRoute starts/stops nhị phân cơ bản hoặc SDK từ bảng điều khiển hoặc REST API. Không cần thiết lập proxy ngược hoặc systemd.
 
 ## Tổng quan về các backend
 

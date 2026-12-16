@@ -1,20 +1,27 @@
 "use client";
 
+import { useState, useEffect, type CSSProperties } from "react";
+import Image from "next/image";
+import { useTranslations } from "next-intl";
+import { brandTintVars } from "@omniroute/ui-kit/brand-tint";
+import { CheckboxGroup } from "@omniroute/ui-kit/checkbox";
 import { Disclosure, DisclosureContent, DisclosureTrigger } from "@omniroute/ui-kit/disclosure";
-import { useState, useEffect } from "react";
-import type { CSSProperties } from "react";
+import { InlineCode } from "@omniroute/ui-kit/inline-code";
+
 import Icon from "@/shared/components/Icon";
 import { Spinner } from "@/shared/components/Loading";
 import { Card, Button } from "@/shared/components";
 import Input from "@/shared/components/Input";
+import NumberInput from "@/shared/components/NumberInput";
 import Select from "@/shared/components/Select";
-import Image from "next/image";
-import { useTranslations } from "next-intl";
-import { CheckboxGroup } from "@omniroute/ui-kit/checkbox";
 import { matchesSearch } from "@/shared/utils/turkishText";
 import { cn } from "@/shared/utils/cn";
-import { brandTintVars } from "@omniroute/ui-kit/brand-tint";
 import Checkbox from "@/shared/components/Checkbox";
+import Badge from "@/shared/components/Badge";
+import Notice from "@/shared/components/Notice";
+import { CardSection } from "@/shared/components/Card";
+import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
+
 import { CARD_TOGGLE_CLASS, cardToggleProps } from "./cardToggle";
 
 /**
@@ -37,7 +44,7 @@ export default function CopilotToolCard({
   batchStatus,
 }) {
   const t = useTranslations("cliTools");
-  const [copiedField, setCopiedField] = useState<string | null>(null);
+  const { copied, copy } = useCopyToClipboard();
   const [selectedModels, setSelectedModels] = useState<Set<string>>(() => {
     if (typeof window === "undefined") return new Set<string>();
     try {
@@ -169,12 +176,6 @@ export default function CopilotToolCard({
     return [config, responsesConfig].map((entry) => JSON.stringify(entry, null, 2)).join(",\n");
   };
 
-  const handleCopy = async (text: string, field: string) => {
-    await navigator.clipboard.writeText(text);
-    setCopiedField(field);
-    setTimeout(() => setCopiedField(null), 2000);
-  };
-
   const handleApiKeyChange = (value: string) => {
     setSelectedApiKeyId(value);
     if (value) localStorage.setItem("omniroute-cli-key-copilot", value);
@@ -203,11 +204,12 @@ export default function CopilotToolCard({
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h3 className="font-medium text-sm">{tool.name}</h3>
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-medium rounded-full bg-info/10 text-info">
-                <span className="size-1.5 rounded-full bg-info" />
+              <h3 className="ci-heading" data-size="sm">
+                {tool.name}
+              </h3>
+              <Badge variant="info" size="sm" dot>
                 {t("guide")}
-              </span>
+              </Badge>
             </div>
             <p className="text-xs text-text-muted truncate">{t("toolDescriptions.copilot")}</p>
           </div>
@@ -224,28 +226,19 @@ export default function CopilotToolCard({
         <div className="mt-6 pt-6 border-t border-border">
           <div className="flex flex-col gap-5">
             {/* Info box */}
-            <div className="flex items-start gap-3 p-3 bg-info/10 border border-info/30 rounded-lg">
-              <Icon name="info" size={18} className="text-info" />
-              <div className="text-sm text-info">
-                <p className="font-medium">{t("copilotConfigGenerator")}</p>
-                <p className="mt-1 text-xs opacity-80">
-                  {t("copilotGeneratorDescriptionPrefix")}{" "}
-                  <code className="px-1 py-0.5 rounded bg-bg-subtle">chatLanguageModels.json</code>{" "}
-                  {t("copilotGeneratorDescriptionSuffix")}
-                </p>
-              </div>
-            </div>
+            <Notice variant="info" icon="info" title={t("copilotConfigGenerator")}>
+              {t("copilotGeneratorDescriptionPrefix")}{" "}
+              <InlineCode>chatLanguageModels.json</InlineCode>{" "}
+              {t("copilotGeneratorDescriptionSuffix")}
+            </Notice>
 
             {/* Version compatibility warning */}
-            <div className="flex items-start gap-3 p-3 bg-warning/10 border border-warning/30 rounded-lg">
-              <Icon name="warning" size={18} className="text-warning" />
-              <p className="text-xs text-warning">
-                {t.rich("copilotCompatibilityWarning", {
-                  vscode: (chunks) => <strong>{chunks}</strong>,
-                  copilot: (chunks) => <strong>{chunks}</strong>,
-                })}
-              </p>
-            </div>
+            <Notice variant="warning" icon="warning">
+              {t.rich("copilotCompatibilityWarning", {
+                vscode: (chunks) => <strong>{chunks}</strong>,
+                copilot: (chunks) => <strong>{chunks}</strong>,
+              })}
+            </Notice>
 
             {/* Step 2: API Key (if cloud enabled) */}
             {cloudEnabled && apiKeys?.length > 0 && (
@@ -317,10 +310,9 @@ export default function CopilotToolCard({
                   <span>{t("loadingModels")}</span>
                 </div>
               ) : availableModels.length === 0 && allModels.length === 0 ? (
-                <div className="flex items-center gap-2 p-3 bg-warning/10 border border-warning/30 rounded-lg">
-                  <Icon name="warning" size={18} className="text-warning" />
-                  <p className="text-sm text-warning">{t("noActiveProviders")}</p>
-                </div>
+                <Notice variant="warning" icon="warning">
+                  {t("noActiveProviders")}
+                </Notice>
               ) : (
                 <CheckboxGroup
                   aria-label={t("copilotSelectModels", {
@@ -347,17 +339,17 @@ export default function CopilotToolCard({
               <DisclosureTrigger>{t("advancedOptions")}</DisclosureTrigger>
               {/* keepMounted: the fields keep their state while collapsed, as in the old details element. */}
               <DisclosureContent keepMounted className="mt-3 grid grid-cols-2 gap-3 pl-6">
-                <Input
+                <NumberInput
                   label={t("copilotMaxInputTokens")}
-                  type="number"
+                  min={0}
                   value={maxInputTokens}
-                  onChange={(e) => setMaxInputTokens(Number(e.target.value) || 128000)}
+                  onValueChange={(value) => setMaxInputTokens(value || 128000)}
                 />
-                <Input
+                <NumberInput
                   label={t("copilotMaxOutputTokens")}
-                  type="number"
+                  min={0}
                   value={maxOutputTokens}
-                  onChange={(e) => setMaxOutputTokens(Number(e.target.value) || 16000)}
+                  onValueChange={(value) => setMaxOutputTokens(value || 16000)}
                 />
                 <Checkbox
                   checked={toolCalling}
@@ -390,14 +382,14 @@ export default function CopilotToolCard({
                   <Button
                     variant="primary"
                     size="sm"
-                    onClick={() => handleCopy(generateConfig(), "config")}
+                    onClick={() => void copy(generateConfig(), "config")}
                   >
                     <Icon
-                      name={copiedField === "config" ? "check" : "content_copy"}
+                      name={copied === "config" ? "check" : "content_copy"}
                       size={14}
                       className="mr-1"
                     />
-                    {copiedField === "config" ? t("copied") : t("copyConfig")}
+                    {copied === "config" ? t("copied") : t("copyConfig")}
                   </Button>
                 </div>
                 <pre className="p-4 bg-bg-subtle rounded-lg border border-border overflow-x-auto max-h-80">
@@ -407,15 +399,13 @@ export default function CopilotToolCard({
                 </pre>
 
                 {/* Usage instructions */}
-                <div className="mt-3 p-3 bg-bg-subtle rounded-lg border border-border">
+                <CardSection className="mt-3">
                   <p className="text-xs text-text-muted">
                     <span className="font-medium text-text-main">{t("copilotPasteInto")} </span>
-                    <code className="px-1 py-0.5 rounded bg-bg-subtle">
-                      ~/.config/Code/User/chatLanguageModels.json
-                    </code>
+                    <InlineCode>~/.config/Code/User/chatLanguageModels.json</InlineCode>
                   </p>
                   <p className="text-xs text-text-muted mt-1">{t("copilotReloadInstruction")}</p>
-                </div>
+                </CardSection>
               </div>
             )}
           </div>

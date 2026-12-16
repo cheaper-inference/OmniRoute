@@ -8,7 +8,10 @@ import {
   stripDotsToolCallBlocks,
 } from "../utils/dotsToolCalls.ts";
 import { stripInternalReasoningPlaceholder } from "../utils/reasoningPlaceholder.ts";
-import { normalizeOpenAICompatibleFinishReason } from "../utils/finishReason.ts";
+import {
+  isIncompleteFinishReason,
+  normalizeOpenAICompatibleFinishReason,
+} from "../utils/finishReason.ts";
 import {
   collapseExcessiveNewlines,
   extractThinkingFromContent,
@@ -252,7 +255,8 @@ export function sanitizeOpenAIResponse(
         message &&
         Array.isArray(message.tool_calls) &&
         message.tool_calls.length > 0 &&
-        sanitizedChoice.finish_reason !== "tool_calls"
+        sanitizedChoice.finish_reason !== "tool_calls" &&
+        !isIncompleteFinishReason(sanitizedChoice.finish_reason)
       ) {
         sanitizedChoice.finish_reason = "tool_calls";
       }
@@ -419,8 +423,7 @@ function applyTextualToolCallSanitization(sanitized: JsonRecord, msgRecord: Json
 function applyDotsToolCallSanitization(sanitized: JsonRecord, msgRecord: JsonRecord): void {
   if (typeof sanitized.content !== "string" || !hasDotsToolCalls(sanitized.content)) return;
   // Non-streaming body only: a whole message, so nothing is held back for a later chunk.
-  // finish_reason belongs to the choice; sanitizeOpenAIResponse promotes it to
-  // "tool_calls" once the message carries tool_calls.
+  // sanitizeOpenAIResponse normalizes the choice's finish_reason after parsing the calls.
   const dotsResult = parseDotsToolCalls(sanitized.content, { final: true });
   if (dotsResult.toolCalls.length > 0 && !msgRecord.tool_calls && !sanitized.tool_calls) {
     sanitized.content = dotsResult.content || null;
@@ -471,6 +474,14 @@ function sanitizeMessage(msg: unknown, options: ParseOptions = {}): unknown {
 /**
  * Sanitize usage object — keep only standard fields.
  */
+/** Keep DigitalOcean's cache-write alias under the standard internal counter. */
+function applyCacheCreatedAliasToUsage(usageRecord: JsonRecord, sanitized: JsonRecord): void {
+  const cacheCreated = toNumber(usageRecord.cache_created_input_tokens);
+  if (cacheCreated !== undefined && cacheCreated >= 0) {
+    sanitized.cache_creation_input_tokens ??= cacheCreated;
+  }
+}
+
 function sanitizeUsage(usage: unknown): unknown {
   const usageRecord = toRecord(usage);
   if (!usageRecord) return usage;
@@ -493,6 +504,7 @@ function sanitizeUsage(usage: unknown): unknown {
     }
   }
   applyCacheHitTokensToUsage(usageRecord, sanitized); // DeepSeek/MiniMax/Bedrock cache-hit passthrough (#8171)
+  applyCacheCreatedAliasToUsage(usageRecord, sanitized);
   // OpenRouter's provider-billed USD cost: keep it only as a finite bare number.
   const reportedCost = usageRecord.cost;
   if (typeof reportedCost === "number" && Number.isFinite(reportedCost) && reportedCost >= 0) {
@@ -622,6 +634,24 @@ function normalizeResponsesId(id: unknown): string {
   }
   if (id.startsWith("resp_")) return id;
   return `resp_${id}`;
+}
+
+const TOOL_CALL_BASE_KEYS = new Set(["index", "id", "type", "function"]);
+
+/**
+ * False for a streamed tool_call placeholder that carries nothing: no id, name,
+ * argument text, non-function type or extension key. Such items made the stream
+ * count a phantom call, mint an id for it and rewrite the finish to tool_calls.
+ */
+function isNonEmptyToolCallDelta(tc: unknown): boolean {
+  const t = toRecord(tc);
+  if (!t) return true;
+  if (t.id != null && t.id !== "") return true;
+  if (t.type != null && t.type !== "function") return true;
+  const fn = toRecord(t.function);
+  if (fn?.name) return true;
+  if (fn?.arguments != null && fn.arguments !== "") return true;
+  return Object.entries(t).some(([key, value]) => value != null && !TOOL_CALL_BASE_KEYS.has(key));
 }
 
 /**
@@ -1163,18 +1193,21 @@ export function sanitizeStreamingChunk(parsed: unknown): unknown {
             }
           }
           if (deltaRecord.tool_calls !== undefined) {
-            delta.tool_calls = Array.isArray(deltaRecord.tool_calls)
-              ? deltaRecord.tool_calls.map((tc) => {
-                  const t = toRecord(tc);
-                  if (!t) return tc;
-                  const strippedToolCall = stripZeroWidthToolCallArguments(t);
-                  const strippedRecord = toRecord(strippedToolCall) || t;
-                  if (t.id !== undefined && t.id !== null && typeof t.id !== "string") {
-                    return { ...strippedRecord, id: String(t.id) };
-                  }
-                  return strippedRecord;
-                })
-              : deltaRecord.tool_calls;
+            if (!Array.isArray(deltaRecord.tool_calls)) {
+              delta.tool_calls = deltaRecord.tool_calls;
+            } else {
+              const toolCalls = deltaRecord.tool_calls.filter(isNonEmptyToolCallDelta).map((tc) => {
+                const t = toRecord(tc);
+                if (!t) return tc;
+                const strippedToolCall = stripZeroWidthToolCallArguments(t);
+                const strippedRecord = toRecord(strippedToolCall) || t;
+                if (t.id !== undefined && t.id !== null && typeof t.id !== "string") {
+                  return { ...strippedRecord, id: String(t.id) };
+                }
+                return strippedRecord;
+              });
+              if (toolCalls.length > 0) delta.tool_calls = toolCalls;
+            }
           }
           if (deltaRecord.function_call !== undefined)
             delta.function_call = stripZeroWidthFunctionArguments(deltaRecord.function_call);

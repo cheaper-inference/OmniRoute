@@ -1,18 +1,25 @@
 /**
  * Shared combo (model combo) handling with fallback support
  * Supports: priority, weighted, round-robin, random, least-used, cost-optimized,
- * reset-aware, reset-window, strict-random, auto, fill-first, p2c, lkgp,
+ * reset-aware, reset-window, expiry-first, strict-random, auto, fill-first, p2c, lkgp,
  * context-optimized, context-relay, and fusion strategies
  */
 
-import { errorResponse, errorResponseWithComboDiagnostics } from "../utils/error.ts";
+import {
+  errorResponse,
+  errorResponseWithComboDiagnostics,
+  sanitizeErrorMessage,
+} from "../utils/error.ts";
+import { logger } from "../utils/logger.ts";
 import { isProviderSafetyStopsEnabled } from "../utils/providerSafety.ts";
 import { createChaosHeaderBarrier } from "./combo/chaosHeaderBarrier.ts";
 import { runComboWithSafetyLatch } from "./combo/safetyStopLatch.ts";
+import { runComboWithNoReplayLatch } from "./combo/noReplayLatch.ts";
 
 import { recordComboFailure } from "./combo/failureTracker.ts";
 import { buildRecoveryHint } from "./combo/pinRecovery.ts";
 import { buildTargetTimeoutRunner } from "./combo/targetTimeoutRunner.ts";
+import { resolveCandidateBudget } from "./combo/candidateBudget.ts";
 import { costKey, resolvePoolCosts } from "./combo/candidateCost.ts";
 import { getComboMetrics } from "./comboMetrics.ts";
 import { qualityScoreFor } from "./routing/index.ts";
@@ -29,6 +36,7 @@ import {
 } from "./comboConfig.ts";
 import { getModelTimeoutMs } from "../config/providerModels.ts";
 import { getRegistryEntry } from "../config/providerRegistry.ts";
+import { projectComboChatOptions } from "./combo/endpointCapabilities.ts";
 
 import { getHiddenModelsByProvider } from "@/models";
 import { getHiddenChatModels } from "../../src/lib/hiddenChatModels";
@@ -249,6 +257,36 @@ const DEFAULT_MODEL_P95_MS: Record<string, number> = {
   "deepseek-chat": 2000,
 };
 const MIN_HISTORY_SAMPLES = 10;
+const AUTO_LATENCY_STATS_CACHE_MS = 10_000;
+let autoLatencyStatsCache: {
+  stats: Record<string, HistoricalLatencyStatsEntry>;
+  expiresAt: number;
+} | null = null;
+let autoLatencyStatsInFlight: Promise<Record<string, HistoricalLatencyStatsEntry>> | null = null;
+
+/** Test-only: forget the cached 24-hour latency stats read. */
+export function resetAutoLatencyStatsCache(): void {
+  autoLatencyStatsCache = null;
+}
+
+async function loadAutoLatencyStats(): Promise<Record<string, HistoricalLatencyStatsEntry>> {
+  if (autoLatencyStatsCache && autoLatencyStatsCache.expiresAt > Date.now()) {
+    return autoLatencyStatsCache.stats;
+  }
+  if (!autoLatencyStatsInFlight) {
+    autoLatencyStatsInFlight = (async () => {
+      const { getModelLatencyStats } = await import("../../src/lib/usageDb");
+      return getModelLatencyStats({ windowHours: 24, minSamples: 3, maxRows: 10000 });
+    })();
+  }
+  try {
+    const stats = await autoLatencyStatsInFlight;
+    autoLatencyStatsCache = { stats, expiresAt: Date.now() + AUTO_LATENCY_STATS_CACHE_MS };
+    return stats;
+  } finally {
+    autoLatencyStatsInFlight = null;
+  }
+}
 
 function calculateTargetContextAffinity(
   target: ResolvedComboTarget,
@@ -347,13 +385,16 @@ export function maybeWarnBootstrapDominant(hasStats: boolean): void {
   console.warn(formatBootstrapWarning());
 }
 
+const scopeReadLog = logger("COMBO_AUTO");
+
 export async function buildAutoCandidates(
   targets: ResolvedComboTarget[],
   comboName: string,
   sessionId: string | null | undefined = null,
   resetWindowConfig: ResetWindowConfig = resolveAutoResetWindowConfig(null),
   resilienceSettings: ResilienceSettings | null = null,
-  apiKeyAllowedConnections: string[] | null = null
+  apiKeyAllowedConnections: string[] | null = null,
+  occupancySessionKey?: string | null
 ): Promise<AutoProviderCandidate[]> {
   const hiddenModelsMap = getHiddenModelsByProvider();
   const metrics = getComboMetrics(comboName);
@@ -366,12 +407,7 @@ export async function buildAutoCandidates(
   const quotaPromises = new Map<string, Promise<unknown>>();
   let historicalLatencyStats: Record<string, HistoricalLatencyStatsEntry> = {};
   try {
-    const { getModelLatencyStats } = await import("../../src/lib/usageDb");
-    historicalLatencyStats = await getModelLatencyStats({
-      windowHours: 24,
-      minSamples: 3,
-      maxRows: 10000,
-    });
+    historicalLatencyStats = await loadAutoLatencyStats();
   } catch {
     // keep empty stats — auto-combo will use runtime + bootstrap signals
   }
@@ -396,8 +432,14 @@ export async function buildAutoCandidates(
         for (const connection of connections) connectionById.set(connection.id, connection);
       }
       targetsForExpansion = expandTargetsWithinConnectionScope(targets, grouped, connectionScope);
-    } catch {
-      targetsForExpansion = [];
+    } catch (error) {
+      // Fail open like the unscoped branch below. The caller already bound `targets` to
+      // permitted connections (expandAutoComboCandidatePool), and credential selection
+      // enforces the key's allowlist again at dispatch, so this only keeps scoring alive.
+      scopeReadLog.warn("Scoped auto candidates: active connection read failed; keeping targets", {
+        scopeSize: connectionScope.size,
+        error: sanitizeErrorMessage(error instanceof Error ? error.message : String(error)),
+      });
     }
   } else {
     const uniqueProviders = Array.from(
@@ -522,7 +564,9 @@ export async function buildAutoCandidates(
       const connection = target.connectionId ? connectionById.get(target.connectionId) : undefined;
       const authType = typeof connection?.authType === "string" ? connection.authType : null;
       const sessionAvailability =
-        authType === "oauth" ? getOAuthSessionAvailability(target.connectionId, sessionId) : 1;
+        authType === "oauth"
+          ? getOAuthSessionAvailability(target.connectionId, occupancySessionKey ?? sessionId)
+          : 1;
       // Gate the terminal-status cutoff behind the same opt-in as the quota-percent
       // cutoff (#4483): when quota cutoff is disabled, a connection in a terminal
       // testStatus must still fall through to normal connection-cooldown / model-lockout
@@ -770,7 +814,13 @@ function resolveRegistryDeclaredTimeoutMs(provider: string, modelStr: string): n
  * per-target decisions is possible; the finalized summary is also emitted as
  * one metadata-only log line for durability across restarts.
  */
-export async function handleComboChat(options: HandleComboChatOptions): Promise<Response> {
+export async function handleComboChat(
+  requested: HandleComboChatOptions,
+  scheduleTime = Date.now()
+): Promise<Response> {
+  const projected = projectComboChatOptions(requested, scheduleTime);
+  if (projected instanceof Response) return projected;
+  const { options, hasScheduleExclusions } = projected;
   const comboInvocationId = (options.combo as { traceInvocationId?: unknown } | null | undefined)
     ?.traceInvocationId;
   const traceInvocationId =
@@ -780,25 +830,46 @@ export async function handleComboChat(options: HandleComboChatOptions): Promise<
       : createInvocationId());
   // PROVIDER_SAFETY_STOPS_TERMINAL (#17049, default off): latch explicit provider safety
   // stops as terminal for this invocation. Off, the combo runs exactly as before.
-  const response = isProviderSafetyStopsEnabled()
-    ? await runComboWithSafetyLatch(
-        { ...options, invocationId: traceInvocationId },
-        traceInvocationId,
-        handleComboChatInner
-      )
-    : await handleComboChatInner({ ...options, invocationId: traceInvocationId });
+  // Custom JSON API nodes: a marked business response is final, never replayed elsewhere.
+  const inner = (opts: HandleComboChatOptions) =>
+    runComboWithNoReplayLatch(opts, (latchedOptions) =>
+      handleComboChatInner({ ...latchedOptions, scheduleTime, hasScheduleExclusions })
+    );
+  let response: Response;
+  try {
+    response = isProviderSafetyStopsEnabled()
+      ? await runComboWithSafetyLatch(
+          { ...options, invocationId: traceInvocationId },
+          traceInvocationId,
+          inner
+        )
+      : await inner({ ...options, invocationId: traceInvocationId });
+  } catch (error) {
+    // A combo that throws would otherwise leave its trace unfinished: terminal null reads as
+    // "still running". Record it as a server error and keep the error moving to the caller.
+    try {
+      logComboTrace(options, traceInvocationId, 500);
+    } catch {
+      // Bookkeeping must never replace the error that is already on its way out.
+    }
+    throw error;
+  }
   response.headers.set("X-OmniRoute-Combo-Trace", traceInvocationId);
+  logComboTrace(options, traceInvocationId, response.status);
+  return response;
+}
+
+function logComboTrace(options: HandleComboChatOptions, traceInvocationId: string, status: number) {
   const trace = getComboTrace(traceInvocationId);
   // A failed set can still retry; only the final response determines terminal status.
   finishComboTrace(traceInvocationId, {
-    status: response.status,
+    status,
     errorClass: trace?.terminal?.errorClass,
   });
   options.log.info(
     "COMBO",
     `combo trace ${traceInvocationId} terminal=${JSON.stringify(trace?.terminal ?? null)} decisions=${trace?.decisions.length ?? 0}`
   );
-  return response;
 }
 
 async function handleComboChatInner({
@@ -818,10 +889,14 @@ async function handleComboChatInner({
   perTargetAdmission = null,
   deferContextOverflowWhenCompressible = false,
   compressionExclusions,
+  disableFallbackCompression = false,
   sourceFormat = null,
   endpointPath = null,
   requestHeaders = null,
   invocationId,
+  endpointCapability = "chat",
+  scheduleTime = Date.now(),
+  hasScheduleExclusions = false,
 }: HandleComboChatOptions): Promise<Response> {
   hiddenModelsByProvider ??= await getHiddenChatModels();
   const handleSingleModel = withComboServiceTier(dispatchSingleModel, combo);
@@ -833,15 +908,20 @@ async function handleComboChatInner({
     universalHandoffConfig,
     effectiveSessionId,
     pinnedModel,
+    pinnedModelUsedAtMs,
+    pinnedModelSinceMs,
     clientRequestedStream,
     config: setupConfig,
     comboTargetTimeoutMs,
     reasoningTokenBufferEnabled,
   } = phaseComboSetup(comboCtx);
   body = comboCtx.body;
-  const hasAccountPreferences =
-    strategy === "auto" && Object.keys(parseAutoConfig(combo, []).accountPreferences).length > 0;
-  const config = accountPreferenceAttemptConfig(setupConfig, hasAccountPreferences);
+  const autoConfig = strategy === "auto" ? parseAutoConfig(combo, []) : null;
+  const hasAccountPreferences = Object.keys(autoConfig?.accountPreferences ?? {}).length > 0;
+  const config = accountPreferenceAttemptConfig(
+    disableFallbackCompression ? { ...setupConfig, fallbackCompressionMode: "off" } : setupConfig,
+    hasAccountPreferences
+  );
 
   // #10681: opaque per-invocation decision trace (safe routing metadata only).
   const traceInvocationId = invocationId ?? createInvocationId();
@@ -880,6 +960,8 @@ async function handleComboChatInner({
       body,
       combo,
       pinnedModel,
+      pinnedModelUsedAtMs,
+      pinnedModelSinceMs,
       allCombos,
       config,
       clientRequestedStream,
@@ -887,6 +969,7 @@ async function handleComboChatInner({
       log,
       hiddenModelsByProvider,
       preContentTransportRecovery: resilienceSettings.streamRecovery.enabled === true,
+      enforceComboMembership: hasScheduleExclusions,
       signal,
     });
     if (pinnedDispatch) return pinnedDispatch;
@@ -916,7 +999,11 @@ async function handleComboChatInner({
     sourceFormat,
     endpointPath,
     requestHeaders,
-    runCombo: handleComboChat,
+    runCombo: (nestedOptions) =>
+      handleComboChat(
+        { ...nestedOptions, endpointCapability, disableFallbackCompression },
+        scheduleTime
+      ),
   });
   if (fusionDispatch) return fusionDispatch;
 
@@ -928,6 +1015,7 @@ async function handleComboChatInner({
     body.stream === true && isProviderSafetyStopsEnabled()
       ? createChaosHeaderBarrier(handleSingleModelWithTimeout, perTargetAdmission, signal)
       : null;
+  const chaosBudget = autoConfig && resolveCandidateBudget(autoConfig, relayOptions);
   const chaosDispatch = hasAccountPreferences
     ? null
     : dispatchChaosFromCombo({
@@ -940,6 +1028,8 @@ async function handleComboChatInner({
         ).map((target) => target.modelStr),
         comboName: combo.name,
         body,
+        strictBudgetCap:
+          chaosBudget?.budgetFallback === "strict" ? chaosBudget.budgetCap : undefined,
         handleSingleModel: chaosHeaders?.handleSingleModel ?? handleSingleModelWithTimeout,
         log,
         perTargetAdmission: chaosHeaders?.perTargetAdmission ?? perTargetAdmission,
@@ -965,8 +1055,8 @@ async function handleComboChatInner({
         hiddenModelsByProvider,
       });
   if (pipelineDispatch) return pipelineDispatch;
-
   const runtimeUnitDispatch = await tryRuntimeUnitDispatch({
+    invocationId: traceInvocationId,
     body,
     combo,
     config,
@@ -978,6 +1068,7 @@ async function handleComboChatInner({
     isModelAvailable,
     log,
     settings,
+    resilienceSettings,
     relayOptions,
     signal,
     apiKeyAllowedConnections,
@@ -988,7 +1079,11 @@ async function handleComboChatInner({
     sourceFormat,
     endpointPath,
     requestHeaders,
-    runCombo: handleComboChat,
+    runCombo: (nestedOptions) =>
+      handleComboChat(
+        { ...nestedOptions, endpointCapability, disableFallbackCompression },
+        scheduleTime
+      ),
   });
   if (runtimeUnitDispatch) return runtimeUnitDispatch;
 
@@ -1020,6 +1115,7 @@ async function handleComboChatInner({
     const roundRobinResponse = await handleRoundRobinCombo({
       body,
       combo,
+      invocationId: traceInvocationId,
       handleSingleModel: handleSingleModelWithTimeout,
       isModelAvailable,
       log,
@@ -1037,6 +1133,7 @@ async function handleComboChatInner({
       relayOptions,
       perTargetAdmission,
       heldAttempt,
+      scheduleTime,
     });
     return resolveHeldTruncatedResponse(heldAttempt, roundRobinResponse);
   }
@@ -1057,6 +1154,9 @@ async function handleComboChatInner({
     allCombos,
     relayOptions,
     signal,
+    nativeTurnPin: activeNativeTurnPin,
+    deferContextOverflowWhenCompressible,
+    sourceFormat,
     apiKeyAllowedConnections,
     log,
     resilienceSettings,
@@ -1064,6 +1164,7 @@ async function handleComboChatInner({
     handleSingleModelWithTimeout,
     buildAutoCandidates,
     hiddenModelsByProvider,
+    traceInvocationId,
   });
   if ("earlyResponse" in targetResolution) return targetResolution.earlyResponse;
   const { stickyWeightedLimit, getWeightedStepKeyForTarget, preScreenMap, compatRejectedTargets } =
@@ -1213,7 +1314,7 @@ async function handleComboChatInner({
     targetResolution.quotaShareRelease?.();
     return errorResponseWithComboDiagnostics(
       404,
-      "Combo has no executable targets",
+      "This model has no executable targets",
       {
         poolSize: 0,
         attempted: 0,
@@ -1231,7 +1332,7 @@ async function handleComboChatInner({
       combo,
       config,
       body,
-      resolveShadowTargets(combo, config, allCombos, hiddenModelsByProvider),
+      resolveShadowTargets(combo, config, allCombos, hiddenModelsByProvider, scheduleTime),
       handleSingleModel,
       isModelAvailable,
       strategy,

@@ -47,12 +47,12 @@
     },
     "azure-ai": {
       "className": "AzureAiExecutor",
-      "configSource": "openai",
+      "configSource": "<custom-config>",
       "provider": "azure-ai"
     },
     "azure-openai": {
       "className": "AzureOpenAIExecutor",
-      "configSource": "openai",
+      "configSource": "<custom-config>",
       "provider": "azure-openai"
     },
     "bb-web": {
@@ -79,6 +79,11 @@
       "className": "CodeBuddyCnExecutor",
       "configSource": "codebuddy-cn",
       "provider": "codebuddy-cn"
+    },
+    "cerebrium": {
+      "className": "CerebriumExecutor",
+      "configSource": "cerebrium",
+      "provider": "cerebrium"
     },
     "cf": {
       "className": "CloudflareAIExecutor",
@@ -400,10 +405,20 @@
       "configSource": "<custom-config>",
       "provider": "inner-ai"
     },
+    "inferbase": {
+      "className": "InferbaseExecutor",
+      "configSource": "inferbase",
+      "provider": "inferbase"
+    },
     "inner-ai": {
       "className": "InnerAiExecutor",
       "configSource": "<custom-config>",
       "provider": "inner-ai"
+    },
+    "jamaibase": {
+      "className": "JamaiBaseExecutor",
+      "configSource": "jamaibase",
+      "provider": "jamaibase"
     },
     "kimi": {
       "className": "MoonshotExecutor",
@@ -510,6 +525,11 @@
       "configSource": "opencode-go",
       "provider": "opencode-go"
     },
+    "opencode-server": {
+      "className": "OpencodeServerExecutor",
+      "configSource": "opencode-server",
+      "provider": "opencode-server"
+    },
     "opencode-zen": {
       "className": "OpencodeExecutor",
       "configSource": "opencode-zen",
@@ -554,6 +574,21 @@
       "className": "QoderExecutor",
       "configSource": "qoder",
       "provider": "qoder"
+    },
+    "qwenwork": {
+      "className": "QwenworkExecutor",
+      "configSource": "qwenwork",
+      "provider": "qwenwork"
+    },
+    "qwenwork-enterprise": {
+      "className": "QwenworkExecutor",
+      "configSource": "qwenwork-enterprise",
+      "provider": "qwenwork-enterprise"
+    },
+    "replicate": {
+      "className": "ReplicateExecutor",
+      "configSource": "replicate",
+      "provider": "replicate"
     },
     "stx": {
       "className": "SyntxExecutor",
@@ -716,6 +751,6 @@
       "provider": "zai-web"
     }
   },
-  "keyCount": 143,
+  "keyCount": 150,
   "sharedInstances": []
 }

@@ -8,6 +8,7 @@
  */
 
 import { isDecisionsOnlyProvider } from "../config/decisionsProviders.ts";
+import { MARTLLM_IMAGE_PROVIDER } from "../config/providers/registry/martllm/imageModels.ts";
 
 export type ModelEndpointKind =
   "chat" | "image" | "video" | "embedding" | "rerank" | "non-chat" | "unknown";
@@ -109,18 +110,27 @@ function classifyOpenRouterModel(modelId: string): ModelEndpointDecision | null 
     : null;
 }
 
+function isMartllmImageModel(provider: string | undefined, modelId: string): boolean {
+  const { id, alias, models } = MARTLLM_IMAGE_PROVIDER;
+  return (provider === id || provider === alias) && models.some((model) => model.id === modelId);
+}
+
 export function getModelEndpointDecision(
   provider: string | null | undefined,
   modelId: string,
   supportedEndpoints?: readonly string[]
 ): ModelEndpointDecision {
   const explicit = classifyExplicitEndpoints(supportedEndpoints);
+  const providerId = provider?.trim().toLowerCase();
   // Decisions-only providers (TypeSafe Jev, #14498) are never chat models, even
   // when a stored row carries the synthetic `["chat"]` default.
   if (isDecisionsOnlyProvider(provider)) {
     return { kind: "non-chat", chatSelectable: false, reason: "provider-policy" };
   }
-  if (provider?.trim().toLowerCase() === "openrouter") {
+  if (isMartllmImageModel(providerId, modelId)) {
+    return { kind: "image", chatSelectable: false, reason: "provider-policy" };
+  }
+  if (providerId === "openrouter") {
     // Unconditional, unlike the OpenAI branch below: there is no "batch"
     // endpoint name an upstream could declare alongside a chat one, and the
     // rows already stored for these carry the synthetic `["chat"]` default --
@@ -128,7 +138,7 @@ export function getModelEndpointDecision(
     const openRouterDecision = classifyOpenRouterModel(modelId);
     if (openRouterDecision) return openRouterDecision;
   }
-  if (provider?.trim().toLowerCase() === "openai") {
+  if (providerId === "openai") {
     const openAiDecision = classifyOpenAiModel(modelId);
     if (openAiDecision) {
       // Old imported rows were persisted with `["chat"]` as a synthetic default
@@ -146,8 +156,7 @@ export function getModelEndpointDecision(
     }
   }
 
-  if (explicit) return explicit;
-  return { kind: "unknown", chatSelectable: true, reason: "unclassified" };
+  return explicit ?? { kind: "unknown", chatSelectable: true, reason: "unclassified" };
 }
 
 /**
@@ -162,6 +171,20 @@ export function declaresOnlyNonChatEndpoints(supportedEndpoints: unknown): boole
     (endpoint): endpoint is string => typeof endpoint === "string"
   );
   return classifyExplicitEndpoints(endpoints)?.chatSelectable === false;
+}
+
+/**
+ * True when the provider's own policy excludes the model from every endpoint
+ * OmniRoute serves (OpenRouter's Batch-API-only `:batch` variants). Unlike a
+ * provider-policy media decision (an OpenAI image, video or embedding model),
+ * such a model must not be imported on any surface.
+ */
+export function isProviderExcludedModel(
+  provider: string | null | undefined,
+  model: EndpointAwareModel
+): boolean {
+  const decision = getModelEndpointDecision(provider, model.id, model.supportedEndpoints);
+  return decision.reason === "provider-policy" && decision.kind === "non-chat";
 }
 
 export function isChatSelectableModel(

@@ -2,7 +2,11 @@ import fs from "node:fs";
 import path from "node:path";
 import type { RequestPipelinePayloads } from "@omniroute/open-sse/utils/requestLogger.ts";
 import { resolveWritableDataDir } from "../dataPaths.ts";
-import { getCallLogPipelineMaxSizeBytes, isChatDebugFileEnabled } from "../logEnv.ts";
+import {
+  getCallLogMinFreeDiskBytes,
+  getCallLogPipelineMaxSizeBytes,
+  isChatDebugFileEnabled,
+} from "../logEnv.ts";
 import {
   CALL_LOG_SIZE_LIMIT_REASON as SIZE_LIMIT_EXCEEDED_REASON,
   CALL_LOG_BODY_OMITTED_FOR_SIZE_LIMIT as OMITTED_FOR_SIZE_LIMIT,
@@ -137,6 +141,17 @@ export type PurgeCallLogArtifactDirectoryResult = {
   deletedArtifacts: number;
   errors: number;
 };
+
+/**
+ * Absolute path of `relativePath` under `baseDir`, or null when it would leave `baseDir`.
+ * `artifact_relpath` is read from SQLite, which an operator can restore from a file, so
+ * every join of it onto the call_logs directory goes through here.
+ */
+export function resolveInsideBase(baseDir: string, relativePath: string): string | null {
+  const root = path.resolve(baseDir);
+  const absPath = path.join(root, relativePath);
+  return absPath.startsWith(root + path.sep) ? absPath : null;
+}
 
 export function buildArtifactRelativePath(timestamp: string, id: string) {
   const parsed = new Date(timestamp);
@@ -316,6 +331,48 @@ function serializeArtifactForStorage(artifact: CallLogArtifact): string {
   });
 }
 
+let freeBytesProbe: ((dir: string) => number) | null = null;
+let lastLowDiskWarningAt = 0;
+
+/** Test hook: replace the free-space probe (null restores statfs). */
+export function setFreeBytesProbeForTest(probe: ((dir: string) => number) | null): void {
+  freeBytesProbe = probe;
+}
+
+function readFreeBytes(dir: string): number {
+  if (freeBytesProbe) return freeBytesProbe(dir);
+  const stats = fs.statfsSync(dir);
+  return stats.bavail * stats.bsize;
+}
+
+/**
+ * False when the volume that holds the call_logs directory (and, normally, storage.sqlite)
+ * has less free space than the floor. Artifacts must not take the last bytes that the usage
+ * ledger and call log row writes need. Fails open: a probe error never drops a log.
+ */
+export function hasRoomForCallLogArtifact(): boolean {
+  const floor = getCallLogMinFreeDiskBytes();
+  const logsDir = getCallLogsDir();
+  if (floor === 0 || !logsDir) return true;
+  try {
+    // call_logs is created on the first write: measure the nearest existing parent.
+    let dir = logsDir;
+    while (!fs.existsSync(dir) && path.dirname(dir) !== dir) dir = path.dirname(dir);
+    const free = readFreeBytes(dir);
+    if (free >= floor) return true;
+    const now = Date.now();
+    if (now - lastLowDiskWarningAt > 60_000) {
+      lastLowDiskWarningAt = now;
+      console.warn(
+        `[callLogs] Low disk space (${free} bytes free, floor ${floor}); call log details are skipped.`
+      );
+    }
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 export function writeCallArtifact(
   artifact: CallLogArtifact,
   relativePath = buildArtifactRelativePath(artifact.summary.timestamp, artifact.summary.id)
@@ -323,7 +380,8 @@ export function writeCallArtifact(
   const logsDir = getCallLogsDir();
   if (!logsDir || isBuildPhase) return null;
 
-  const absPath = path.join(logsDir, relativePath);
+  const absPath = resolveInsideBase(logsDir, relativePath);
+  if (!absPath) return null;
   const tmpPath = `${absPath}.${process.pid}.${Date.now()}.tmp`;
 
   try {
@@ -367,8 +425,8 @@ export function readCallArtifact(relativePath: string | null): {
   }
 
   try {
-    const absPath = path.join(logsDir, relativePath);
-    if (!fs.existsSync(absPath)) {
+    const absPath = resolveInsideBase(logsDir, relativePath);
+    if (!absPath || !fs.existsSync(absPath)) {
       return { artifact: null, state: "missing" };
     }
     return {
@@ -389,8 +447,8 @@ export function deleteCallArtifact(
 
   try {
     const resolvedBaseDir = path.resolve(baseDir);
-    const absPath = path.join(resolvedBaseDir, relativePath);
-    if (!fs.existsSync(absPath)) return false;
+    const absPath = resolveInsideBase(resolvedBaseDir, relativePath);
+    if (!absPath || !fs.existsSync(absPath)) return false;
     fs.rmSync(absPath, { force: true });
     const parentDir = path.dirname(absPath);
     if (parentDir !== resolvedBaseDir) {

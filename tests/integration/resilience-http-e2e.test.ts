@@ -279,16 +279,14 @@ async function waitForServer(
 }
 
 async function stopProcess(child: ReturnType<typeof spawn>) {
-  if (child.killed) return;
+  const hasExited = () => child.exitCode !== null || child.signalCode !== null;
+  if (hasExited()) return;
+  const exited = new Promise<boolean>((resolve) => child.once("exit", () => resolve(true)));
   child.kill("SIGTERM");
-  const exited = await Promise.race([
-    new Promise<boolean>((resolve) => child.once("exit", () => resolve(true))),
-    sleep(5_000).then(() => false),
-  ]);
-  if (!exited && !child.killed) {
-    child.kill("SIGKILL");
-    await new Promise<void>((resolve) => child.once("exit", () => resolve()));
-  }
+  const stopped = await Promise.race([exited, sleep(5_000).then(() => false)]);
+  if (stopped || hasExited()) return;
+  child.kill("SIGKILL");
+  await Promise.race([exited, sleep(5_000)]);
 }
 
 async function seedCompatibleProvider(prefix: string, apiKey: string, baseUrl: string) {
@@ -532,7 +530,14 @@ test.before(async () => {
   core.closeDbInstance();
 
   app = createServerProcess(TEST_DATA_DIR, DASHBOARD_PORT);
-  await waitForServer(app.baseUrl, app);
+  try {
+    await waitForServer(app.baseUrl, app);
+  } catch (error) {
+    console.error(
+      `[resilience-http-e2e.test.ts] server failed to start: ${error instanceof Error ? error.message : String(error)}`
+    );
+    throw error;
+  }
 
   await patchResilience(app.baseUrl, buildResilienceConfig());
 
@@ -563,12 +568,18 @@ test("resilience API only exposes configuration, not runtime breaker state", asy
   // `p2cLatency` is the opt-in latency weight for p2c account selection.
   // `streamRecovery` joined the projection with this change: the route stores the
   // block on every PATCH, so GET exposes it like every other stored block.
+  // `antigravityTimingTelemetry` is the stored opt-in for sanitized physical-send timing
+  // (`{ enabled }`, open-sse/services/antigravityTimingConfig.ts), not runtime state.
+  // `preferredAccountFailover` is the stored per provider/model failover preference
+  // added in #19259, also configuration rather than runtime state.
   assert.deepEqual(Object.keys(json).sort(), [
+    "antigravityTimingTelemetry",
     "comboCooldownWait",
     "connectionCooldown",
     "credentialHealthCheck",
     "legacy",
     "p2cLatency",
+    "preferredAccountFailover",
     "providerBreaker",
     "providerCooldown",
     "providerQuotaOverrides",

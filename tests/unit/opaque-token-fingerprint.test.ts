@@ -79,6 +79,7 @@ test("migrated call sites stay byte-identical to the helper", () => {
 // Regression guard: once a call site has moved to the helper it must not grow its own
 // sha256 sink back — that is exactly what re-opens one CodeQL alert per file.
 const MIGRATED_FILES = [
+  "open-sse/executors/codex/promptCacheKey.ts",
   "open-sse/executors/venice-web-auth.ts",
   "open-sse/services/claudeUsageCooldown.ts",
   "open-sse/services/combo/promptCacheAffinity.ts",
@@ -110,6 +111,17 @@ test("migrated call sites import the helper instead of hashing inline", () => {
       `${rel} is expected to use opaqueTokenFingerprint()`
     );
   }
+});
+
+test("fal idempotency keys and Codex auto-spend keys are derived through the helper", () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+  // fal.ts keeps createHash for the request-content fingerprint; only the key lookup moves.
+  const fal = readFileSync(path.join(root, "src/lib/db/fal.ts"), "utf8");
+  assert.ok(fal.includes("opaqueTokenFingerprint(`${owner}:${idempotencyKey}`)"));
+  assert.ok(!/createHash\("sha256"\)\.update\(`\$\{owner\}:\$\{idempotencyKey\}`\)/.test(fal));
+  const credits = readFileSync(path.join(root, "src/lib/usage/codexResetCredits.ts"), "utf8");
+  assert.ok(!/createHash\(|createHmac\(/.test(credits));
+  assert.ok(credits.includes("opaqueTokenFingerprint(`auto-spend:"));
 });
 
 test("the Z Code per-key state map is keyed through the helper", () => {

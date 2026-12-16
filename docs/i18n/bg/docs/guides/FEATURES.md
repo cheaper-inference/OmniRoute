@@ -4,11 +4,9 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../guides/FEATURES.md) · 🇪🇹 [am](../../../am/docs/guides/FEATURES.md) · 🇸🇦 [ar](../../../ar/docs/guides/FEATURES.md) · 🇦🇿 [az](../../../az/docs/guides/FEATURES.md) · 🇧🇩 [bn](../../../bn/docs/guides/FEATURES.md) · 🇧🇦 [bs](../../../bs/docs/guides/FEATURES.md) · 🇨🇿 [cs](../../../cs/docs/guides/FEATURES.md) · 🇩🇰 [da](../../../da/docs/guides/FEATURES.md) · 🇩🇪 [de](../../../de/docs/guides/FEATURES.md) · 🇬🇷 [el](../../../el/docs/guides/FEATURES.md) · 🇪🇸 [es](../../../es/docs/guides/FEATURES.md) · 🇪🇪 [et](../../../et/docs/guides/FEATURES.md) · 🇮🇷 [fa](../../../fa/docs/guides/FEATURES.md) · 🇫🇮 [fi](../../../fi/docs/guides/FEATURES.md) · 🇫🇷 [fr](../../../fr/docs/guides/FEATURES.md) · 🇮🇪 [ga](../../../ga/docs/guides/FEATURES.md) · 🇮🇳 [gu](../../../gu/docs/guides/FEATURES.md) · 🇳🇬 [ha](../../../ha/docs/guides/FEATURES.md) · 🇮🇱 [he](../../../he/docs/guides/FEATURES.md) · 🇮🇳 [hi](../../../hi/docs/guides/FEATURES.md) · 🇭🇷 [hr](../../../hr/docs/guides/FEATURES.md) · 🇭🇺 [hu](../../../hu/docs/guides/FEATURES.md) · 🇦🇲 [hy](../../../hy/docs/guides/FEATURES.md) · 🇮🇩 [id](../../../id/docs/guides/FEATURES.md) · 🇳🇬 [ig](../../../ig/docs/guides/FEATURES.md) · 🇮🇹 [it](../../../it/docs/guides/FEATURES.md) · 🇯🇵 [ja](../../../ja/docs/guides/FEATURES.md) · 🇬🇪 [ka](../../../ka/docs/guides/FEATURES.md) · 🇰🇭 [km](../../../km/docs/guides/FEATURES.md) · 🇮🇳 [kn](../../../kn/docs/guides/FEATURES.md) · 🇰🇷 [ko](../../../ko/docs/guides/FEATURES.md) · 🇱🇹 [lt](../../../lt/docs/guides/FEATURES.md) · 🇱🇻 [lv](../../../lv/docs/guides/FEATURES.md) · 🇮🇳 [ml](../../../ml/docs/guides/FEATURES.md) · 🇮🇳 [mr](../../../mr/docs/guides/FEATURES.md) · 🇲🇾 [ms](../../../ms/docs/guides/FEATURES.md) · 🇲🇹 [mt](../../../mt/docs/guides/FEATURES.md) · 🇲🇲 [my](../../../my/docs/guides/FEATURES.md) · 🇳🇵 [ne](../../../ne/docs/guides/FEATURES.md) · 🇳🇱 [nl](../../../nl/docs/guides/FEATURES.md) · 🇳🇴 [no](../../../no/docs/guides/FEATURES.md) · 🇮🇳 [or](../../../or/docs/guides/FEATURES.md) · 🇮🇳 [pa](../../../pa/docs/guides/FEATURES.md) · 🇵🇭 [phi](../../../phi/docs/guides/FEATURES.md) · 🇵🇱 [pl](../../../pl/docs/guides/FEATURES.md) · 🇵🇹 [pt](../../../pt/docs/guides/FEATURES.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/guides/FEATURES.md) · 🇷🇴 [ro](../../../ro/docs/guides/FEATURES.md) · 🇷🇺 [ru](../../../ru/docs/guides/FEATURES.md) · 🇱🇰 [si](../../../si/docs/guides/FEATURES.md) · 🇸🇰 [sk](../../../sk/docs/guides/FEATURES.md) · 🇸🇮 [sl](../../../sl/docs/guides/FEATURES.md) · 🇷🇸 [sr](../../../sr/docs/guides/FEATURES.md) · 🇸🇪 [sv](../../../sv/docs/guides/FEATURES.md) · 🇰🇪 [sw](../../../sw/docs/guides/FEATURES.md) · 🇮🇳 [ta](../../../ta/docs/guides/FEATURES.md) · 🇮🇳 [te](../../../te/docs/guides/FEATURES.md) · 🇹🇭 [th](../../../th/docs/guides/FEATURES.md) · 🇹🇷 [tr](../../../tr/docs/guides/FEATURES.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/guides/FEATURES.md) · 🇵🇰 [ur](../../../ur/docs/guides/FEATURES.md) · 🇺🇿 [uz](../../../uz/docs/guides/FEATURES.md) · 🇻🇳 [vi](../../../vi/docs/guides/FEATURES.md) · 🇳🇬 [yo](../../../yo/docs/guides/FEATURES.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/guides/FEATURES.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/guides/FEATURES.md)
+🌐** Езици:** 🇺🇸 [Английски](./FEATURES.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/guides/FEATURES.md) | 🇸🇦 [العربية](../i18n/ar/docs/guides/FEATURES.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/guides/FEATURES.md) | 🇧🇬 [Български](../i18n/bg/docs/guides/FEATURES.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/guides/FEATURES.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/guides/FEATURES.md) | 🇨🇿 [Čeština](../i18n/cs/docs/guides/FEATURES.md) | 🇩🇰 [Dansk](../i18n/da/docs/guides/FEATURES.md) | 🇩🇪 [Deutsch](../i18n/de/docs/guides/FEATURES.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/guides/FEATURES.md) | 🇪🇸 [Español](../i18n/es/docs/guides/FEATURES.md) | 🇪🇪 [Eesti](../i18n/et/docs/guides/FEATURES.md) | 🇮🇷 [فارسی](../i18n/fa/docs/guides/FEATURES.md) | 🇫🇮 [Suomi](../i18n/fi/docs/guides/FEATURES.md) | 🇫🇷 [Français](../i18n/fr/docs/guides/FEATURES.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/guides/FEATURES.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/guides/FEATURES.md) | 🇳🇬 [хауса](../i18n/ha/docs/guides/FEATURES.md) | 🇮🇱 [עברית](../i18n/he/docs/guides/FEATURES.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/guides/FEATURES.md) | 🇭🇷 [хърватски](../i18n/hr/docs/guides/FEATURES.md) | 🇭🇺 [маджарски](../i18n/hu/docs/guides/FEATURES.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/guides/FEATURES.md) | 🇮🇩 [индонезия](../i18n/id/docs/guides/FEATURES.md) | 🇳🇬 [игбо](../i18n/ig/docs/guides/FEATURES.md) | 🇮🇹 [Italiano](../i18n/it/docs/guides/FEATURES.md) | 🇯🇵[日本語](../i18n/ja/docs/guides/FEATURES.md)| 🇬🇪 [ქართული](../i18n/ka/docs/guides/FEATURES.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/guides/FEATURES.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/guides/FEATURES.md) | 🇰🇷 [한국어](../i18n/ko/docs/guides/FEATURES.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/guides/FEATURES.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/guides/FEATURES.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/guides/FEATURES.md) | 🇮🇳 [मराठी](../i18n/mr/docs/guides/FEATURES.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/guides/FEATURES.md) | 🇲🇹 [малтийски](../i18n/mt/docs/guides/FEATURES.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/guides/FEATURES.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/guides/FEATURES.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/guides/FEATURES.md) | 🇳🇴 [Norsk](../i18n/no/docs/guides/FEATURES.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/guides/FEATURES.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/guides/FEATURES.md) | 🇵🇭 [Филипински](../i18n/phi/docs/guides/FEATURES.md) | 🇵🇱 [Полски](../i18n/pl/docs/guides/FEATURES.md) | 🇵🇹 [Português (Португалия)](../i18n/pt/docs/guides/FEATURES.md) | 🇧🇷 [Português (Бразилия)](../i18n/pt-BR/docs/guides/FEATURES.md) | 🇷🇴 [Română](../i18n/ro/docs/guides/FEATURES.md) | 🇷🇺 [Русский](../i18n/ru/docs/guides/FEATURES.md) | 🇱🇰 [සිංහල](../i18n/si/docs/guides/FEATURES.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/guides/FEATURES.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/guides/FEATURES.md) | 🇷🇸 [Сръбски](../i18n/sr/docs/guides/FEATURES.md) | 🇸🇪 [Svenska](../i18n/sv/docs/guides/FEATURES.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/guides/FEATURES.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/guides/FEATURES.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/guides/FEATURES.md) | 🇹🇭 [ไทย](../i18n/th/docs/guides/FEATURES.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/guides/FEATURES.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/guides/FEATURES.md) | 🇵🇰 [اردو](../i18n/ur/docs/guides/FEATURES.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/guides/FEATURES.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/guides/FEATURES.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/guides/FEATURES.md) | 🇨🇳[中文 (简体)](../i18n/zh-CN/docs/guides/FEATURES.md) | 🇹🇼[中文 (繁體)](../i18n/zh-TW/docs/guides/FEATURES.md)
 
-Визуално ръководство за всеки раздел на таблото за управление на OmniRoute.
-
-> 📅 **Последна актуализация:** 2026-06-28 — **v3.8.40**
+Визуално ръководство за всеки раздел на таблото за управление OmniRoute.
 
 ---
 
@@ -57,29 +55,19 @@
 
 ---
 
-## 🎨 Комбинации
+## 🎨 комбинации
 
-Създавайте комбинации за маршрутизиране на модели с 19 публични стратегии: приоритетна, претеглена, циклична, предаване на контекст, запълване на първия, p2c (избор между две опции), произволна, най-малко използван, оптимизирана по разходи, съобразена с нулирането, прозорец за нулиране, свободен капацитет, строго произволна, автоматична, lkgp (последен известен работещ доставчик), оптимизирана по контекст, оптимизирана за кеш, **fusion** (паралелно разпращане към група модели, след което синтезиране на един отговор чрез модел-съдия) и **pipeline**. Всяка комбинация свързва последователно множество модели с автоматично резервно превключване и включва бързи шаблони и проверки за готовност.
+Създайте комбинации за маршрутизиране на модели с 22 публични стратегии: приоритет, претеглена, кръгова, контекстно препредаване, първо попълване, p2c (мощност на две възможности за избор), произволна, най-малко използвана, оптимизирана за разходи, нулиране, прозорец за нулиране, първо изтичане, височина, квотно претеглено, строго произволно, автоматично, lkgp (последен-известен-добър-доставчик), оптимизиран за контекст, оптимизиран за кеш,** синтез** (разпръснете паралелно към панел от модели, след което синтезирайте един отговор чрез съдия),** тръбопровод** , и** джев** (приемане на TypeSafe Jev за включване пред вашия класиран списък). Всяка комбинация свързва няколко модела с автоматичен резервен вариант и включва бързи шаблони и проверки за готовност.
 
-Последни подобрения на комбинациите:
+Скорошни комбо подобрения:
 
-- **Структуриран конструктор на комбинации** — създавайте всяка стъпка, като изберете доставчик, модел и точен акаунт/връзка
-- **Поддръжка на повторно използване на доставчик** — използвайте многократно един и същ доставчик в една комбинация, стига кортежът `(provider, model, connection)` да е уникален
-- **Състояние на целите в комбинацията** — анализите и екраните за състоянието вече разграничават отделните цели/стъпки в комбинацията, вместо да обединяват всичко в низове за модели
-- **Композитно подреждане на нивата** — `defaultTier -> fallbackTier` вече влияе върху реда за изпълнение/резервно превключване по време на работа за стъпките от най-високо ниво в комбинацията
-- **Шаблони за системни подкани** — `system_message` на комбинацията поддържа сървърни
-  заместители `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}` и `{{FINGERPRINT}}`,
-  които се разгръщат от действително маршрутизираната цел непосредствено преди изпращането.
-  Разрешени са само предварително одобрени заместители и няма рекурсивно разгръщане; неизвестните заместители остават непроменени; празните стойности
-  се разгръщат до празен низ; клиентските системни подкани никога не се пренаписват. `{{FINGERPRINT}}`
-  се разрешава само за безплатни доставчици, базирани на цифров отпечатък, със фиксиран или
-  автоматично ротиран цифров отпечатък — на други места се разгръща до празен низ (напр.
-  връзки с един цифров отпечатък, доставчици без fp). Разгръщането обхваща
-  стандартния цикъл за изпращане, цикличното разпределяне и фиксираните сесии с контекстен кеш;
-  стратегиите fusion, chaos, pipeline и nested-execute все още не разгръщат
-  заместители.
+- **Конструктор на структуриран комбо** — създайте всяка стъпка, като изберете доставчик, модел и точен account/connection
+- **Многократна поддръжка на доставчика** — използва повторно един и същ доставчик много пъти в една комбинация, стига кортежът `(provider, model, connection)` да е уникален
+- **Здраве на комбинирана цел** — анализите и здравните повърхности вече разграничават отделни комбинации targets/steps вместо да свиват всичко в моделни низове
+- **Подреждане на комбинирани нива** — `defaultTier -> fallbackTier` сега влияе върху реда execution/fallback по време на изпълнение за комбинирани стъпки от най-високо ниво
+- **Шаблони за системни подкани** — combo `system_message` поддържа `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}` и `{{FINGERPRINT}}` контейнери от страна на сървъра, разширени от действително маршрутизираната цел точно преди изпращане. Позволени и нерекурсивни; неизвестните заместители остават буквални; празните стойности се разширяват до празни; подканите на клиентската система никога не се пренаписват. `{{FINGERPRINT}}` разрешава само за безплатни доставчици, базирани на пръстов отпечатък, с фиксиран или автоматично завъртян пръстов отпечатък — той се разширява до празен на друго място (напр. връзки с един пръстов отпечатък, не-fp доставчици). Разширението обхваща стандартния цикъл на изпращане, кръгови сесии и сесии с фиксиран контекстен кеш; стратегиите за сливане, хаос, конвейер и вложено изпълнение все още не разширяват контейнери.
 
-![Табло за управление на комбинациите](../screenshots/02-combos.png)
+![Combos Dashboard](../screenshots/02-combos.png)
 
 ---
 
@@ -210,13 +198,13 @@
 
 ---
 
-## 🔧 Поправка на OAuth средата _(v3.6.1+)_
+## 🔧 OAuth Env Repair _(v3.6.1 +)_
 
-Действие „Поправка на средата“ с едно щракване за OAuth доставчици, което възстановява липсващи променливи на средата и коригира нарушено състояние на удостоверяването. Достъпно от `Табло → Доставчици → [OAuth доставчик] → Поправка на средата`. Автоматично открива и поправя:
+Действие с едно щракване „Repair env“ за доставчици OAuth, което възстановява липсващи променливи на средата и поправя нарушено състояние на удостоверяване. Достъпно от `Dashboard → Providers → [OAuth Provider] → Repair env`. Автоматично открива и поправя:
 
-- Липсващи клиентски идентификационни данни за OAuth
-- Повредени записи във файла на средата
-- Санитизиране на пътя за резервни копия
+- Липсват идентификационни данни на OAuth клиент
+- Повредени записи на env файл
+- Дезинфекция на резервния път
 
 ---
 
@@ -316,14 +304,14 @@ OmniRoute вече поддържа **съвместими с OpenAI WebSocket �
 
 ---
 
-## 🛡️ Безопасни изходящи заявки и защита срещу SSRF _(v3.6.6+)_
+## 🛡️ Safe Outbound Fetch & SSRF Guard _(v3.6.6 +)_
 
-Всички извиквания за валидиране на доставчици и откриване на модели вече преминават през двуслойна защита на изходящите заявки:
+Всички повиквания за валидиране на доставчик и откриване на модел вече преминават през двуслойна изходяща защита:
 
-1. **Защита на URL адреси** (`src/shared/network/outboundUrlGuard.ts`) — Блокира частни, loopback и link-local диапазони от IP адреси, преди сокетът да бъде отворен.
-2. **Безопасна обвивка за заявки** (`src/shared/network/safeOutboundFetch.ts`) — Прилага защитата на URL адреси, уеднаквява времената за изчакване и повтаря заявките при временни грешки с експоненциално нарастващо изчакване.
+1. **URL пазач** (`src/shared/network/outboundUrlGuard.ts`) — Проверява името на хоста на целта или IP литерала, както е написано първо; в публичен режим обвивката за безопасно извличане също разрешава името и отказва частни отговори. По подразбиране той блокира крайните точки на облачни метаданни — всички 169.254.0.0/16 плюс известните имена на хостове на метаданни; `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false` също блокира частни и loopback хостове; `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS=true` (или наследеното `OUTBOUND_SSRF_GUARD_ENABLED=false`) изключва отметките. Стойност, запазена от превключвателя на таблото за управление на флага, има предимство пред своята променлива и вградените местни доставчици пропускат защитата по време на проверката на ключа. Вижте `docs/reference/ENVIRONMENT.md`.
+2. **Опаковка за безопасно извличане** (`src/shared/network/safeOutboundFetch.ts`) — Прилага URL предпазителя, нормализира изчакванията и прави повторен опит за преходни грешки с експоненциално забавяне.
 
-Нарушенията на защитата се връщат като HTTP 422 (`URL_GUARD_BLOCKED`) и се записват в регистрационния файл за одит на съответствието чрез `providerAudit.ts`.
+Нарушенията на Guard се появяват като `URL_GUARD_BLOCKED` — HTTP 503 чрез `getSafeOutboundFetchErrorStatus` (400 по пътя за откриване на модел) — и истинските SSRF блокове по време на валидиране се записват в журнала за проверка като `provider.validation.ssrf_blocked` събития.
 
 ---
 

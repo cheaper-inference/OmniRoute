@@ -1,5 +1,11 @@
+import {
+  normalizeAntigravityCreditsOverride,
+  type CreditsMode,
+} from "@omniroute/open-sse/config/antigravityCreditsMode.ts";
+import { setAntigravityCreditsMode } from "@omniroute/open-sse/services/antigravityCredits.ts";
 import { clearHealthCheckLogCache } from "@/lib/tokenHealthCheck";
 import { setCustomBannedSignals } from "@omniroute/open-sse/services/accountFallback.ts";
+import { setOpencodeServerSettings } from "@omniroute/open-sse/services/opencodeServerSettings.ts";
 import {
   setOperatorProviderErrorDefaults,
   setOperatorProviderErrorRules,
@@ -7,12 +13,12 @@ import {
   type OperatorProviderErrorRule,
 } from "@omniroute/open-sse/config/providerErrorRules.ts";
 import { isAutomatedTestProcess } from "@/shared/utils/testProcess";
+import { isSpawnCapableBypassPrefix } from "@/shared/constants/spawnCapablePrefixes";
 import {
   normalizeCliVersionOverrides,
   setCliVersionOverrides,
   type CliVersionOverrides,
 } from "@omniroute/open-sse/config/cliVersions.ts";
-import { isSpawnCapableBypassPrefix } from "@/shared/constants/spawnCapablePrefixes";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -25,6 +31,7 @@ export type RuntimeReloadSection =
   | "usageTracking"
   | "healthCheckLogs"
   | "thoughtSignature"
+  | "antigravityCredits"
   | "modelsDevSync"
   | "corsOrigins"
   | "ccBridgeTransforms"
@@ -32,6 +39,7 @@ export type RuntimeReloadSection =
   | "systemPrompt"
   | "authzBypass"
   | "bannedSignals"
+  | "opencodeServer"
   | "cliVersionOverrides";
 
 export interface RuntimeReloadChange {
@@ -51,6 +59,7 @@ interface RuntimeSettingsSnapshot {
   cliCompatProviders: string[];
   alwaysPreserveClientCache: string;
   antigravitySignatureCacheMode: string;
+  antigravityCreditsMode: CreditsMode | null;
   usageTokenBuffer: unknown;
   hideHealthCheckLogs: boolean;
   modelsDevSyncEnabled: boolean;
@@ -62,16 +71,19 @@ interface RuntimeSettingsSnapshot {
   authzBypass: AuthzBypassSnapshot;
   customBannedSignals: string[];
   providerErrorRules: Record<string, OperatorProviderErrorRule[]> | null;
+  opencodeServerUrl: string;
   providerErrorDefaults: Record<string, OperatorProviderErrorDefault> | null;
   cliVersionOverrides: CliVersionOverrides;
 }
 
-// Default bypass policy: kill-switch on, `/api/mcp/` bypassable. Mirrors the
-// pre-T-011 compile-time constant so the route guard works identically before
-// the first `applyRuntimeSettings` call (e.g. cold-boot requests).
+// Default bypass policy: kill-switch on, `/api/mcp/` and the read-only
+// `/api/resilience/connections` bypassable. Mirrors the compile-time constant
+// `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` (routeGuard.ts) and the stored default
+// in `src/lib/db/settings.ts`, so the route guard works identically before the
+// first `applyRuntimeSettings` call (e.g. cold-boot requests).
 const DEFAULT_AUTHZ_BYPASS_SNAPSHOT: AuthzBypassSnapshot = {
   enabled: true,
-  prefixes: ["/api/mcp/"],
+  prefixes: ["/api/mcp/", "/api/resilience/connections"],
 };
 
 const DEFAULT_RUNTIME_SETTINGS_SNAPSHOT: RuntimeSettingsSnapshot = {
@@ -81,6 +93,7 @@ const DEFAULT_RUNTIME_SETTINGS_SNAPSHOT: RuntimeSettingsSnapshot = {
   cliCompatProviders: [],
   alwaysPreserveClientCache: "auto",
   antigravitySignatureCacheMode: "enabled",
+  antigravityCreditsMode: null,
   usageTokenBuffer: null,
   hideHealthCheckLogs: false,
   modelsDevSyncEnabled: false,
@@ -92,6 +105,7 @@ const DEFAULT_RUNTIME_SETTINGS_SNAPSHOT: RuntimeSettingsSnapshot = {
   authzBypass: DEFAULT_AUTHZ_BYPASS_SNAPSHOT,
   customBannedSignals: [],
   providerErrorRules: null,
+  opencodeServerUrl: "",
   providerErrorDefaults: null,
   cliVersionOverrides: {},
 };
@@ -325,6 +339,7 @@ export function buildRuntimeSettingsSnapshot(
       typeof settings.antigravitySignatureCacheMode === "string"
         ? settings.antigravitySignatureCacheMode
         : DEFAULT_RUNTIME_SETTINGS_SNAPSHOT.antigravitySignatureCacheMode,
+    antigravityCreditsMode: normalizeAntigravityCreditsOverride(settings.antigravityCreditsMode),
     usageTokenBuffer: settings.usageTokenBuffer ?? null,
     hideHealthCheckLogs: settings.hideHealthCheckLogs === true,
     modelsDevSyncEnabled: settings.modelsDevSyncEnabled === true,
@@ -338,6 +353,8 @@ export function buildRuntimeSettingsSnapshot(
     authzBypass: normalizeAuthzBypass(settings),
     customBannedSignals: normalizeStringArray(settings.customBannedSignals),
     providerErrorRules: normalizeOperatorProviderErrorRules(settings.providerErrorRules),
+    opencodeServerUrl:
+      typeof settings.opencode_server_url === "string" ? settings.opencode_server_url.trim() : "",
     providerErrorDefaults: normalizeOperatorProviderErrorDefaults(settings.providerErrorDefaults),
     cliVersionOverrides: normalizeCliVersionOverrides(settings.cliVersionOverrides),
   };
@@ -530,6 +547,20 @@ async function applyModelsDevSyncSection(
   }
 }
 
+function applyAntigravityCreditsSection(
+  settings: JsonRecord,
+  currentMode: CreditsMode | null,
+  previousMode: CreditsMode | null,
+  force: boolean,
+  markChanged: (section: RuntimeReloadSection) => void
+): void {
+  // Full DB snapshots provide null for inherited mode. A partial reload that
+  // omits the field must not clear an existing override.
+  if (settings.antigravityCreditsMode === undefined) return;
+  setAntigravityCreditsMode(currentMode);
+  if (force || currentMode !== previousMode) markChanged("antigravityCredits");
+}
+
 export async function applyRuntimeSettings(
   settings: Record<string, unknown>,
   options: { force?: boolean; source?: string } = {}
@@ -547,6 +578,14 @@ export async function applyRuntimeSettings(
 
   const hasChanged = <T>(currentValue: T, previousValue: T) =>
     stableSerialize(currentValue) !== stableSerialize(previousValue);
+
+  applyAntigravityCreditsSection(
+    settings,
+    currentSnapshot.antigravityCreditsMode,
+    previousSnapshot.antigravityCreditsMode,
+    force,
+    markChanged
+  );
 
   if (force || hasChanged(currentSnapshot.payloadRules, previousSnapshot.payloadRules)) {
     await applyPayloadRulesSection(currentSnapshot.payloadRules);
@@ -663,6 +702,11 @@ export async function applyRuntimeSettings(
     setOperatorProviderErrorRules(currentSnapshot.providerErrorRules ?? undefined);
   }
 
+  if (force || hasChanged(currentSnapshot.opencodeServerUrl, previousSnapshot.opencodeServerUrl)) {
+    setOpencodeServerSettings({ url: currentSnapshot.opencodeServerUrl });
+    markChanged("opencodeServer");
+  }
+
   if (
     force ||
     hasChanged(currentSnapshot.providerErrorDefaults, previousSnapshot.providerErrorDefaults)
@@ -694,4 +738,5 @@ export async function applyRuntimeSettings(
 export function resetRuntimeSettingsStateForTests() {
   lastAppliedSnapshot = null;
   setCurrentAuthzBypass(DEFAULT_AUTHZ_BYPASS_SNAPSHOT);
+  setAntigravityCreditsMode(null);
 }

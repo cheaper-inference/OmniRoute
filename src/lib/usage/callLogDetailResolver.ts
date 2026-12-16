@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { SqliteAdapter } from "../db/adapters/types";
 import { parseStoredPayload } from "./parseStoredPayload";
+import { resolveInsideBase } from "./callLogArtifacts";
 
 /** Read-only surface shared by the dashboard and isolated export process. */
 export interface CallLogReadDb {
@@ -107,8 +108,14 @@ async function readArtifactPayload(
     pipelinePayloads: null,
   };
   if (!relPath || !baseDir) return unchanged;
+  const absPath = resolveInsideBase(baseDir, relPath);
   try {
-    const payload = JSON.parse(await io.readFile(path.join(baseDir, relPath))) as DetailPayload;
+    // A stored path that leaves the log directory is a missing artifact, never a read.
+    if (!absPath)
+      throw Object.assign(new Error("artifact path is outside the log directory"), {
+        code: "ENOENT",
+      });
+    const payload = JSON.parse(await io.readFile(absPath)) as DetailPayload;
     if (!payload) return unchanged;
     return {
       payload,

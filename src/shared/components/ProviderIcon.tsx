@@ -226,6 +226,8 @@ const LOCAL_SVG_ALIASES: Record<string, string> = {
   "cursor-api": "cursor",
   "qwen-cloud": "qwencloud",
   "qwen-cloud-token-plan": "qwencloud",
+  qwenwork: "qwen",
+  "qwenwork-enterprise": "qwen",
 };
 
 // These provider IDs remain fully available, but their former bundled logos are not shipped
@@ -342,6 +344,7 @@ const THEMED_SVGS: Record<string, { light: string; dark: string }> = {
 const PROVIDER_ICON_ALIASES: Record<string, string> = {
   "opencode-go": "opencode",
   "opencode-zen": "opencode",
+  "opencode-server": "opencode",
   "poe-web": "poe",
 };
 

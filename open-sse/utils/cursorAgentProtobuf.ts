@@ -384,9 +384,15 @@ function resolveGrokRequestedModel(
 
   const effortSplit = splitCursorEffortSuffix(id, prefix, "effort");
   if (effortSplit) {
+    const parameters = [...effortSplit.parameters, ...extraParams];
+    // Cursor may default Grok 4.7 to Fast. A standard effort alias must opt
+    // out explicitly; only an alias with the -fast suffix should enable it.
+    if (/^(?:cursor-)?grok-4\.7$/.test(effortSplit.modelId) && extraParams.length === 0) {
+      parameters.push({ id: "fast", value: "false" });
+    }
     return {
       modelId: effortSplit.modelId,
-      parameters: [...effortSplit.parameters, ...extraParams],
+      parameters,
     };
   }
   if (extraParams.length > 0) {
@@ -562,13 +568,35 @@ export function openAIToolsToMcpDefs(tools: OpenAITool[]): McpToolDefinition[] {
   });
 }
 
+/** Encode an AgentRun request with the model fields Cursor uses to select the speed tier. */
 export function encodeAgentRunRequest(input: AgentRunInput): Buffer {
   const conversationId = input.conversationId || crypto.randomUUID();
   const messageId = input.messageId || crypto.randomUUID();
-  const { modelId, parameters } = applyCursorReasoningEffort(
+  const { modelId, parameters: resolvedParameters } = applyCursorReasoningEffort(
     resolveRequestedModel(input.modelId, { liveCatalogIds: input.liveCatalogIds }),
     input.reasoningEffort
   );
+
+  // Cursor can classify synthetic Grok 4.7 aliases as Fast when the legacy
+  // ModelDetails envelope accompanies an effort variant. Restrict this wire
+  // format to Cursor's synthetic aliases; direct OpenAI requests for grok-4.7
+  // must retain the regular "effort" ModelParameter.
+  // Both 256K and 500K synthetic ids resolve to the canonical grok-4.7 model.
+  const isGrok47 = modelId === "grok-4.7";
+  const normalizedInputModelId = normalizeCursorModelId(input.modelId);
+  const isSyntheticGrokEffortAlias =
+    /^(?:cursor-)?grok-4\.7-(?:low|medium|high|xhigh|max)(?:-fast)?(?:-(?:256k|500k))?$/.test(
+      normalizedInputModelId
+    );
+  const useStandardGrok =
+    isGrok47 &&
+    isSyntheticGrokEffortAlias &&
+    resolvedParameters.some((parameter) => parameter.id === "effort");
+  const parameters = useStandardGrok
+    ? resolvedParameters.map((parameter) =>
+        parameter.id === "effort" ? { ...parameter, id: "reasoning_effort" } : parameter
+      )
+    : resolvedParameters;
 
   // UserMessage { text, message_id, selected_context, mode=1 }.
   // selected_context is normally an empty placeholder (required by the server
@@ -649,7 +677,7 @@ export function encodeAgentRunRequest(input: AgentRunInput): Buffer {
   const agentRunRequest = [
     conversationState,
     action,
-    modelDetails,
+    ...(useStandardGrok ? [] : [modelDetails]),
     mcpToolsBlock,
     encodeString(ARR_CONVERSATION_ID, conversationId),
     requestedModel,

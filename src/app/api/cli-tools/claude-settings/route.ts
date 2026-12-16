@@ -10,12 +10,14 @@ import {
   getCliRuntimeStatus,
 } from "@/shared/services/cliRuntime";
 import { createBackup } from "@/shared/services/backupService";
+import { CLAUDE_GATEWAY_ENV_KEYS } from "@/shared/constants/claudeGatewayEnv";
 import { normalizeClaudeBaseUrl } from "@/shared/services/claudeCliConfig";
 import { saveCliToolLastConfigured, deleteCliToolLastConfigured } from "@/lib/db/cliToolState";
 import { cliSettingsEnvSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { getApiKeyById } from "@/lib/db/apiKeys";
 import { readJsoncConfig } from "../_lib/jsoncConfig";
+import { maskCliConfigSecrets } from "../_lib/maskCliConfig";
 
 // Get claude settings path based on OS
 const getClaudeSettingsPath = () => getCliPrimaryConfigPath("claude");
@@ -63,7 +65,7 @@ export async function GET(request: Request) {
       commandPath: runtime.commandPath,
       runtimeMode: runtime.runtimeMode,
       reason: runtime.reason,
-      settings: settings,
+      settings: maskCliConfigSecrets(settings),
       hasOmniRoute: hasOmniRoute,
       settingsPath: getClaudeSettingsPath(),
     });
@@ -177,17 +179,6 @@ export async function POST(request: Request) {
   }
 }
 
-// Fields to remove when resetting
-const RESET_ENV_KEYS = [
-  "ANTHROPIC_BASE_URL",
-  "ANTHROPIC_AUTH_TOKEN",
-  "ANTHROPIC_API_KEY",
-  "ANTHROPIC_DEFAULT_OPUS_MODEL",
-  "ANTHROPIC_DEFAULT_SONNET_MODEL",
-  "ANTHROPIC_DEFAULT_HAIKU_MODEL",
-  "API_TIMEOUT_MS",
-];
-
 // DELETE - Reset settings (remove env fields)
 export async function DELETE(request: Request) {
   const authError = await requireCliToolsAuth(request);
@@ -221,7 +212,7 @@ export async function DELETE(request: Request) {
 
     // Remove specified env fields
     if (currentSettings.env) {
-      RESET_ENV_KEYS.forEach((key) => {
+      CLAUDE_GATEWAY_ENV_KEYS.forEach((key) => {
         delete currentSettings.env[key];
       });
 

@@ -1,6 +1,7 @@
 // Gemini helper functions for translator
 
 import { safeParseJSON } from "./jsonUtil.ts";
+import { inferMediaMimeTypeFromUrl } from "./mediaMime.ts";
 import { videoPartToGemini } from "./mediaContentParts.ts";
 import { coerceSchemaValueShapes } from "./schemaValueShapes.ts";
 import { createSchemaBudget, createSchemaMeter } from "./schemaBudget.ts";
@@ -375,10 +376,11 @@ export function convertOpenAIContentToParts(content: unknown): JsonRecord[] {
           // but Gemini's Part schema natively accepts `fileData: { fileUri }` for
           // HTTP/HTTPS sources — the model fetches the asset itself. Pass the URL
           // through instead of dropping it (#2807; ported from upstream PR #344).
-          // The MIME type is intentionally `image/*` because we do not block on
-          // a HEAD request to sniff it; Gemini infers the concrete type on fetch.
+          // `fileData.mimeType` is an IANA media type, so infer a concrete one from
+          // the URL path (no HEAD request: this helper is synchronous). A literal
+          // `image/*` is rejected upstream with "Unsupported mime type" (#22148).
           parts.push({
-            fileData: { fileUri: fileData, mimeType: "image/*" },
+            fileData: { fileUri: fileData, mimeType: inferMediaMimeTypeFromUrl(fileData) },
             ...(mediaResolution ? { mediaResolution } : {}),
           });
         }
@@ -881,7 +883,7 @@ function flattenAnyOfOneOf(obj: unknown): void {
       const bestIdx = selectBest(nonNullSchemas);
       const selected = nonNullSchemas[bestIdx];
       delete record.anyOf;
-      Object.assign(record, toRecord(selected));
+      mergeBranchIntoRecord(record, selected);
     }
   }
 
@@ -891,11 +893,32 @@ function flattenAnyOfOneOf(obj: unknown): void {
       const bestIdx = selectBest(nonNullSchemas);
       const selected = nonNullSchemas[bestIdx];
       delete record.oneOf;
-      Object.assign(record, toRecord(selected));
+      mergeBranchIntoRecord(record, selected);
     }
   }
 
   forEachSubschema(record, flattenAnyOfOneOf);
+}
+
+// A branch may carry its own `properties`/`required` ("at least one of" constraint
+// branches, oneOf variants that add fields); Object.assign would clobber the
+// parent's, silently dropping mandatory parameters, so merge those two keys and
+// assign the rest as before.
+function mergeBranchIntoRecord(record: JsonRecord, selected: unknown): void {
+  const branch = toRecord(selected);
+  const parentProperties = record.properties;
+  const parentRequired = record.required;
+  for (const key of Object.keys(branch)) {
+    if (key === "properties" && parentProperties) {
+      record.properties = { ...toRecord(parentProperties), ...toRecord(branch.properties) };
+    } else if (key === "required" && Array.isArray(parentRequired)) {
+      record.required = Array.from(
+        new Set([...parentRequired, ...(Array.isArray(branch.required) ? branch.required : [])])
+      );
+    } else {
+      record[key] = branch[key];
+    }
+  }
 }
 
 // Gemini only accepts `items` on an ARRAY node and `properties` on an OBJECT node

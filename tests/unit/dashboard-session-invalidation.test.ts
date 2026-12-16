@@ -268,7 +268,7 @@ test("a failed revocation returns a retryable error and keeps the browser cookie
   }
 });
 
-test("the legacy revoked-session list drops expired entries and duplicates without evicting live sessions", () => {
+test("the revoked-session list drops expired entries, deduplicates and stays bounded", () => {
   const now = 1_000;
   const list = addRevokedSession(
     [
@@ -287,7 +287,7 @@ test("the legacy revoked-session list drops expired entries and duplicates witho
 
   let big: unknown = [];
   for (let i = 0; i < 600; i += 1) big = addRevokedSession(big, { jti: `s${i}`, exp: 5_000 }, now);
-  assert.equal((big as unknown[]).length, 600);
+  assert.equal((big as unknown[]).length, 500);
   assert.equal((big as Array<{ jti: string }>).at(-1)?.jti, "s599");
 });
 
@@ -365,4 +365,75 @@ test("concurrent sign-outs persist independent session rows", async () => {
   assert.deepEqual(deleted, [DASHBOARD_SESSION_COOKIE, DASHBOARD_SESSION_COOKIE]);
   assert.equal(await verifyDashboardSessionToken(first), null);
   assert.equal(await verifyDashboardSessionToken(second), null);
+});
+
+test("a refresh racing a sign-out over a failed durable write issues no cookie and revokes nothing", async () => {
+  const old = await new SignJWT({ authenticated: true })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt(nowSeconds() - 29 * 24 * 60 * 60)
+    .setJti(crypto.randomUUID())
+    .setExpirationTime("1d")
+    .sign(secret);
+  const db = core.getDbInstance();
+  const originalPrepare = db.prepare;
+  const deleted: string[] = [];
+
+  const [refreshed, signedOut] = await withLogoutInternals(
+    {
+      getCookieStore: (async () =>
+        cookieStoreFor(old, deleted)) as LogoutInternals["getCookieStore"],
+    },
+    async () => {
+      // Every write to the per-session rows fails, as on a full disk; other writes go through.
+      db.prepare = function (sql: string) {
+        const statement = originalPrepare.call(this, sql);
+        if (!sql.startsWith("INSERT INTO key_value")) return statement;
+        return new Proxy(statement, {
+          get(target, property) {
+            if (property === "run") {
+              return (...args: unknown[]) => {
+                if (args[0] === "dashboardSessionLifetimes") throw new Error("SQLITE_FULL fixture");
+                return target.run(...args);
+              };
+            }
+            const value = Reflect.get(target, property, target);
+            return typeof value === "function" ? value.bind(target) : value;
+          },
+        });
+      } as typeof db.prepare;
+      try {
+        return await Promise.all([
+          pipeline.runAuthzPipeline(
+            new NextRequest("http://localhost/dashboard", {
+              headers: { cookie: `auth_token=${old}` },
+            }),
+            { enforce: true }
+          ),
+          logoutRoute.POST(new Request("http://localhost/api/auth/logout", { method: "POST" })),
+        ]);
+      } finally {
+        db.prepare = originalPrepare;
+      }
+    }
+  );
+
+  assert.equal(refreshed.status, 200, "the request itself is still served");
+  assert.equal(
+    refreshed.headers.get("set-cookie"),
+    null,
+    "no renewed cookie without its reservation"
+  );
+  assert.equal(signedOut.status, 503, "the sign-out says it was not saved");
+  assert.deepEqual(deleted, [], "the browser keeps the cookie to retry the sign-out");
+  assert.ok(await verifyDashboardSessionToken(old), "no half-written row ended the session");
+
+  const retried = await withLogoutInternals(
+    {
+      getCookieStore: (async () =>
+        cookieStoreFor(old, deleted)) as LogoutInternals["getCookieStore"],
+    },
+    () => logoutRoute.POST(new Request("http://localhost/api/auth/logout", { method: "POST" }))
+  );
+  assert.equal(retried.status, 200);
+  assert.equal(await verifyDashboardSessionToken(old), null, "the retried sign-out ends it");
 });

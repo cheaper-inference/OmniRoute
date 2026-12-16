@@ -7,6 +7,7 @@ import {
 } from "./helpers/toolCallHelper.ts";
 import {
   NON_ANTHROPIC_THINKING_PLACEHOLDER,
+  enforceCacheControlBlockLimit,
   prepareClaudeRequest,
 } from "./helpers/claudeHelper.ts";
 import { filterToOpenAIFormat } from "./helpers/openaiHelper.ts";
@@ -40,20 +41,23 @@ import { normalizeRoles, resolvePreserveDeveloperRole } from "../services/roleNo
 import { hoistLeadingSystemMessage } from "./helpers/strictSystemHoist.ts";
 import { ensurePoeUserTurnHasText } from "./helpers/poeImageOnlyUserTurn.ts";
 import { acceptsInlineToolAdditions, hoistToolAdditions } from "./helpers/claudeDeferredTools.ts";
+import { ownMessages } from "./helpers/callerMessages.ts";
 import { isStrictResponsesToolHistoryEnabled } from "./helpers/responsesToolHistory.ts";
 import {
   buildAssistantMessageCacheKey,
+  buildToolCallCacheKey,
   lookupReasoning,
   recordReplay,
   requiresReasoningReplay,
 } from "../services/reasoningCache.ts";
 import {
-  normalizeResponsesReasoningEffort,
+  mergeResponsesReasoningEffort,
   REASONING_SUMMARY_OPT_OUT_MARKER,
   RESPONSES_STORE_MARKER,
 } from "./request/openai-responses/helpers.ts";
 import { applyReasoningInputPolicy } from "../services/reasoningInputPolicy.ts";
 import { normalizeReasoningRequest } from "@/shared/reasoning/effortStandardization";
+import { hoistSystemDirectiveEffort } from "./request/claude-to-openai.ts";
 
 bootstrapTranslatorRegistry();
 export { register } from "./registry.ts";
@@ -84,37 +88,26 @@ function normalizeResponsesInputItem(item) {
   return item;
 }
 
-// Promote a stray top-level Chat-Completions-shaped `reasoning_effort` into the
-// Responses-shaped `reasoning:{effort}` object, in place, removing the top-level key.
-// No-op when `reasoning` is already present (an explicit Responses-shaped value always
-// wins) or when `reasoning_effort` is absent.
-//
-// This exists for the SAME-FORMAT lane (source === target === OPENAI_RESPONSES), where
-// translateRequest's hub-and-spoke translation block is skipped entirely (#7631): a
-// caller that lands a top-level `reasoning_effort` there — e.g. applyNoThinkingAlias
-// on the OpenAI path, which runs upstream of model-format resolution and cannot know
-// yet whether the target lane is Responses-native — would otherwise reach the upstream
-// with BOTH an unrecognized top-level field AND no `reasoning.effort`, so suppression
-// silently does not take effect. The cross-format path (openai -> openai-responses)
-// already performs the equivalent promotion in toResponses.ts; this covers the lane
-// that promotion never runs on.
-function promoteStrayReasoningEffort(body) {
-  if (!body || typeof body !== "object") return body;
-  if (body.reasoning !== undefined) return body;
-  if (body.reasoning_effort === undefined) return body;
-
-  const effort = normalizeResponsesReasoningEffort(body.reasoning_effort);
-  if (effort) {
-    body.reasoning = { effort };
-  }
+// Fold a stray top-level Chat-Completions-shaped `reasoning_effort` into the Responses-shaped
+// `reasoning.effort`, in place, and drop the top-level key. An explicit nested effort wins; the
+// other `reasoning` fields are kept. This exists for the SAME-FORMAT lane (source === target ===
+// OPENAI_RESPONSES), where translateRequest skips the Chat-to-Responses converter (#7631).
+function promoteStrayReasoningEffort(body, model: unknown) {
+  if (!Object.hasOwn(body, "reasoning_effort")) return body;
+  const reasoning = mergeResponsesReasoningEffort(
+    body.reasoning,
+    body.reasoning_effort,
+    model ?? body.model
+  );
+  if (reasoning !== undefined) body.reasoning = reasoning;
   delete body.reasoning_effort;
   return body;
 }
 
-function normalizeOpenAIResponsesRequest(body) {
+function normalizeOpenAIResponsesRequest(body, model: unknown) {
   if (!body || typeof body !== "object") return body;
 
-  const normalized = promoteStrayReasoningEffort({ ...body });
+  const normalized = promoteStrayReasoningEffort({ ...body }, model);
 
   // #10165 safety net: if a chat-shaped body reached Responses normalization
   // without input, promote messages → input and map token/format fields.
@@ -287,7 +280,7 @@ function replayOpenAIReasoningMessage(
       : null;
   const cacheKey = hasToolCalls
     ? typeof firstToolCall?.id === "string"
-      ? firstToolCall.id
+      ? buildToolCallCacheKey(options.reasoningCacheScope, firstToolCall.id)
       : ""
     : buildAssistantMessageCacheKey(options.reasoningCacheScope, messages, messageIndex);
   if (cacheKey && !options.videoTranscriptSensitive) {
@@ -345,6 +338,12 @@ const OPENAI_INCOMPATIBLE_ECHO_FIELDS = [
   "cache_control",
 ];
 
+/** A top-level `thread` object marks a Claude message-threads delta body. */
+function carriesMessageThread(body: unknown): boolean {
+  const thread = (body as { thread?: unknown } | null)?.thread;
+  return thread !== null && typeof thread === "object" && !Array.isArray(thread);
+}
+
 /**
  * Translate a request between protocols, applying target-specific compatibility rules and
  * enforcing attachment preservation for CI dispatch.
@@ -376,8 +375,27 @@ export function translateRequest(
     /** UA-detected GitHub Copilot client. Forwarded to translators via the
      *  transient `_copilotClient` credential flag (see openai-responses → openai). */
     copilotClient?: boolean;
+    /** Per-conversation key for the Antigravity upstream sessionId (prompt-cache scope). */
+    antigravitySessionKey?: string | null;
   }
 ) {
+  if (sourceFormat === FORMATS.OPENAI_RESPONSE) sourceFormat = FORMATS.OPENAI_RESPONSES;
+  if (targetFormat === FORMATS.OPENAI_RESPONSE) targetFormat = FORMATS.OPENAI_RESPONSES;
+
+  // Only Anthropic holds message-thread state. A `thread` delta (the message-threads beta) omits
+  // the earlier turns, so a translated route would answer with no history. Refuse it with the
+  // code that makes Claude Code resend the full conversation. Same gate as the tool additions.
+  if (
+    sourceFormat === FORMATS.CLAUDE &&
+    !(targetFormat === FORMATS.CLAUDE && acceptsInlineToolAdditions(provider)) &&
+    carriesMessageThread(body)
+  ) {
+    throw Object.assign(new Error("message threads are not supported on translated routes"), {
+      statusCode: 400,
+      errorType: "invalid_request_error",
+      details: { error_code: "thread_unsupported_request" },
+    });
+  }
   // Claude Code inline-tools `tool_addition` blocks only reach Anthropic-native targets;
   const originalCIMedia =
     provider === "cheaperinference" || provider === "cinf" ? requestMediaRefs(body) : null;
@@ -385,9 +403,8 @@ export function translateRequest(
   const hoistDeferredTools =
     sourceFormat === FORMATS.CLAUDE &&
     !(targetFormat === FORMATS.CLAUDE && acceptsInlineToolAdditions(provider));
-  let result = normalizeReasoningRequest(
-    hoistDeferredTools ? hoistToolAdditions(body) : body,
-    provider
+  let result = ownMessages(
+    normalizeReasoningRequest(hoistDeferredTools ? hoistToolAdditions(body) : body, provider)
   );
   const use9CharId = options?.normalizeToolCallId === true;
   const preserveDeveloperRole = options?.preserveDeveloperRole;
@@ -407,6 +424,20 @@ export function translateRequest(
   const isGlmFamilyUpstream =
     ["opencode-go", "opencode-zen"].includes(normalizedProvider) ||
     /glm|zhipu|z-ai/i.test(normalizedModel);
+
+  // Claude → OpenAI shaped targets take the turn's effort from the last system directive.
+  // The steps below read only the top-level effort, so move it there first. A `default` rule
+  // was matched without seeing the directive and would overwrite it: the directive stays in
+  // the messages and the translator reads it from there.
+  if (
+    sourceFormat === FORMATS.CLAUDE &&
+    targetFormat !== FORMATS.CLAUDE &&
+    (targetFormat === FORMATS.OPENAI || !getRequestTranslator(sourceFormat, targetFormat)) &&
+    (result as { _omnirouteReasoningRule?: { effortMode?: string } })._omnirouteReasoningRule
+      ?.effortMode !== "default"
+  ) {
+    result = hoistSystemDirectiveEffort(result);
+  }
 
   // Phase 2: Apply thinking budget control before normalization. Gemini targets receive
   // the model so a native thinkingLevel reaches the translator instead of a lossy budget.
@@ -534,10 +565,12 @@ export function translateRequest(
       // thoughtSignature on tool-use history (#8979 / #2504 parity with the hub path).
       const hasNs = options?.signatureNamespace != null;
       const hasProvider = provider != null;
+      const agySessionKey = options?.antigravitySessionKey || null;
       const directCredentials =
-        hasNs || hasProvider
+        hasNs || hasProvider || agySessionKey
           ? {
               ...(credentials && typeof credentials === "object" ? credentials : {}),
+              ...(agySessionKey ? { _antigravitySessionKey: agySessionKey } : {}),
               ...(hasProvider ? { _provider: provider } : {}),
               ...(hasNs
                 ? {
@@ -566,7 +599,7 @@ export function translateRequest(
           // stripped.
           const preserveCacheControl =
             options?.preserveCacheControl === true &&
-            providerHonorsOpenAIFormatCacheControl(provider, connectionCacheOverride);
+            providerHonorsOpenAIFormatCacheControl(provider, connectionCacheOverride, model);
           // Routed provider id lets claudeToOpenAIRequest keep service_tier only for
           // targets that accept it.
           const hasStep1Provider = provider != null;
@@ -648,10 +681,17 @@ export function translateRequest(
           const hasCopilot = options?.copilotClient === true;
           const hasProvider = provider != null;
           const videoSensitive = options?.videoTranscriptSensitive === true;
+          const agySessionKey = options?.antigravitySessionKey || null;
           const translationCredentials =
-            hasNs || hasPreCompression || hasCopilot || hasProvider || videoSensitive
+            hasNs ||
+            hasPreCompression ||
+            hasCopilot ||
+            hasProvider ||
+            videoSensitive ||
+            agySessionKey
               ? {
                   ...(credentials && typeof credentials === "object" ? credentials : {}),
+                  ...(agySessionKey ? { _antigravitySessionKey: agySessionKey } : {}),
                   ...(hasNs
                     ? {
                         _signatureNamespace: scopeGeminiThoughtSignatureNamespace(
@@ -705,25 +745,33 @@ export function translateRequest(
     // #2069 — preserve client cache_control breakpoints only for providers that
     // honor explicit OpenAI-format markers (DashScope/alibaba, Xiaomi MiMo) when
     // requested upstream; generic/implicit-cache OpenAI providers stay stripped.
+    const preserveOpenAICacheControl =
+      options?.preserveCacheControl === true &&
+      providerHonorsOpenAIFormatCacheControl(provider, connectionCacheOverride, model);
     result = filterToOpenAIFormat(result, {
       normalizeFileUrls: normalizedProvider === "cheaperinference" || normalizedProvider === "cinf",
-      preserveCacheControl:
-        options?.preserveCacheControl === true &&
-        providerHonorsOpenAIFormatCacheControl(provider, connectionCacheOverride),
+      preserveCacheControl: preserveOpenAICacheControl,
       preservePromptCacheBreakpoint: providerAcceptsPromptCacheBreakpoint(provider),
       // #4849 regression guard: keep client reasoning_content for replay providers.
       preserveReasoningContent: isReasoner,
       // Per-provider/model preserveVideoUrl flag from compat overrides.
       // Falls back to true for moonshot/kimi when unset (legacy behavior).
+      // gemini-web uploads video parts itself (open-sse/executors/gemini-web/attachments.ts).
       preserveVideoUrl:
         getModelPreserveVideoUrl(normalizedProvider, normalizedModel) ??
         (normalizedProvider === "moonshot" ||
           normalizedProvider === "kimi" ||
           normalizedProvider === "cheaperinference" ||
-          normalizedProvider === "cinf"),
+          normalizedProvider === "cinf" ||
+          normalizedProvider === "gemini-web"),
       // Same decision normalizeRoles made above — never undo it here.
       preserveDeveloperRole: resolvePreserveDeveloperRole(preserveDeveloperRole, provider),
     });
+    // OpenRouter relays explicit breakpoints to Anthropic, which allows 4 at most. The Claude
+    // path enforces this in prepareClaudeRequest; this OpenAI-format path had no cap.
+    if (preserveOpenAICacheControl && normalizedProvider === "openrouter") {
+      enforceCacheControlBlockLimit(result);
+    }
   }
 
   // Final step: prepare request for Claude format endpoints
@@ -739,12 +787,13 @@ export function translateRequest(
     const preserveCache = isClaudePassthrough || options?.preserveCacheControl === true;
     result = prepareClaudeRequest(result, provider, preserveCache, model, {
       fallbackToHeuristicWhenNoMarkers: true,
+      reasoningCacheScope: options?.reasoningCacheScope,
     });
   }
 
   // Normalize openai-responses input shape for providers that require list input.
   if (targetFormat === FORMATS.OPENAI_RESPONSES) {
-    result = normalizeOpenAIResponsesRequest(result);
+    result = normalizeOpenAIResponsesRequest(result, model);
     // #12128: Sanitize reasoning input items for Responses targets (strip plaintext content for opaque backends)
     applyReasoningInputPolicy(result as Record<string, unknown>, "responses", {
       provider,
@@ -880,7 +929,9 @@ export function translateRequest(
         // Client reasoning wins above. Otherwise try authentic replay before
         // retaining Kimi Code's empty protocol marker as the final fallback.
         if (firstToolUseId && !options?.videoTranscriptSensitive) {
-          const cached = lookupReasoning(firstToolUseId);
+          const cached = lookupReasoning(
+            buildToolCallCacheKey(options?.reasoningCacheScope, firstToolUseId)
+          );
           if (cached) {
             if (thinkingBlock) {
               thinkingBlock.type = "thinking";
@@ -1009,13 +1060,13 @@ function mergeResponsesWebSearchCall(evidence, call) {
 // merges instead of duplicating the call.
 function accumulateResponsesWebSearchEvidence(state, chunk) {
   if (!state || typeof state !== "object") return;
-  const { call, citations, revokeCallId } = extractResponsesWebSearchEvidence(chunk);
-  if (!call && citations.length === 0 && !revokeCallId) return;
+  const { call, citations, revokeCallId, revokeCallIds } = extractResponsesWebSearchEvidence(chunk);
+  const revokedCallIds = revokeCallIds ?? (revokeCallId ? [revokeCallId] : []);
+  if (!call && citations.length === 0 && revokedCallIds.length === 0) return;
   const evidence = getResponsesWebSearchEvidence(state);
-  // A call whose `done` reported a non-completed status never ran: drop the entry
-  // the `added` event recorded, so no (empty) search pair is emitted for it.
-  if (revokeCallId) {
-    evidence.calls = evidence.calls.filter((entry) => entry.id !== revokeCallId);
+  // Drop placeholders resolved as unfinished calls or non-search actions before emitting.
+  if (revokedCallIds.length > 0) {
+    evidence.calls = evidence.calls.filter((entry) => !revokedCallIds.includes(entry.id));
   }
   if (call) mergeResponsesWebSearchCall(evidence, call);
   for (const citation of citations) evidence.citations.push(citation);

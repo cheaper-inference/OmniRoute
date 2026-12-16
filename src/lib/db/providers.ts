@@ -3,18 +3,30 @@
  */
 
 import { v4 as uuidv4 } from "uuid";
+import * as codexFences from "./codexConnectionFences";
+import {
+  mayWriteCodexConnection,
+  isCodexConnectionFenceCurrent,
+  readCodexConnectionFence,
+  type CodexConnectionFence,
+} from "./codexConnectionFences";
 
 import { isCommonChatGptWebRetiredProviderId } from "@/shared/constants/chatgptWebRetirement";
+import type { ConnectionMediaKind } from "@/shared/constants/serviceKinds";
 import { getDbInstance, rowToCamel, cleanNulls } from "./core";
 import { backupDbFile } from "./backup";
 import { encryptConnectionFields, decryptConnectionFields } from "./encryption";
-import { createLazyRowProxy } from "./providers/lazyConnectionView";
+import { createLazyRowProxy, modelAvailabilityRevision } from "./providers/lazyConnectionView";
 import { invalidateDbCache, getCachedRawProviderConnections } from "./readCache";
 import { invalidateConnectionUpdate, type UpdateOpts } from "./readCache";
 import { reorderConnections } from "./providers/deletion";
 import { findChatGptConnectionByRegistration } from "./chatgpt";
 import { sanitizeMergedConnectionOverrides } from "./providers/connectionUpdateSanitize";
-import { normalizeConnectionProviderSpecificData } from "./providers/providerSpecificData";
+import {
+  applyConnectionMediaSettings,
+  normalizeConnectionProviderSpecificData,
+  type MediaServiceChange,
+} from "./providers/providerSpecificData";
 import { mergeConnectionProviderSpecificData } from "./providers/providerSpecificDataMerge";
 import { registerConnectionStore } from "@omniroute/open-sse/utils/registeredConnectionStore.ts";
 import { applyAutomaticDisableMarker } from "@/lib/providers/operatorDisable";
@@ -39,7 +51,12 @@ import { isMicrosoftDesignerWebRetiredProviderId } from "@/shared/constants/desi
 import { reconcileCodexUsageHistory } from "./providers/usageIdentityReconciliation";
 import { isRuntimeRetiredProviderId } from "@/shared/constants/providerRetirement";
 import { applyCodexChildCooldownClearOnUpdate } from "./providers/codexAccountState";
+import { sameQwenworkEnterpriseIdentity } from "@/lib/providers/qwenworkIdentity";
 import { sameM365Account } from "@/lib/providers/m365Identity";
+import {
+  notifyOnExpiredTransition,
+  type ConnectionAuthFailureContext,
+} from "@/lib/webhooks/connectionAuthFailed";
 
 import {
   withNullableMaxConcurrent,
@@ -274,13 +291,17 @@ export async function getRawProviderConnections(
   const rows = db.prepare(sql).all(params);
   return rows.map((r) => {
     const camelRow = rowToCamel(r);
-    return withNullableRateLimitOverrides(
+    const connection = withNullableRateLimitOverrides(
       withNullableQuotaWindowThresholds(
         withNullableMaxConcurrent(cleanNulls(camelRow), camelRow),
         camelRow
       ),
       camelRow
     );
+    Object.defineProperty(connection, modelAvailabilityRevision, {
+      value: (r as JsonRecord).model_availability_revision,
+    });
+    return connection;
   });
 }
 
@@ -318,7 +339,7 @@ export async function getProviderConnectionById(id: string) {
   if (!row) return null;
 
   const camelRow = rowToCamel(row);
-  return decryptConnectionFields(
+  const connection = decryptConnectionFields(
     withNullableRateLimitOverrides(
       withNullableQuotaWindowThresholds(
         withNullableMaxConcurrent(cleanNulls(camelRow), camelRow),
@@ -327,6 +348,11 @@ export async function getProviderConnectionById(id: string) {
       camelRow
     )
   );
+
+  Object.defineProperty(connection, modelAvailabilityRevision, {
+    value: (row as JsonRecord).model_availability_revision,
+  });
+  return connection;
 }
 
 export interface ProviderConnectionDisplayMetadata {
@@ -512,6 +538,17 @@ export async function createProviderConnection(data: JsonRecord) {
           data
         )
       ) || null;
+  } else if (data.authType === "oauth" && data.provider === "qwenwork-enterprise") {
+    const candidates = db
+      .prepare("SELECT * FROM provider_connections WHERE provider = ? AND auth_type = 'oauth'")
+      .all(data.provider) as JsonRecord[];
+    existing =
+      candidates.find((row) =>
+        sameQwenworkEnterpriseIdentity(
+          parseProviderSpecificData(row.provider_specific_data),
+          providerSpecificData
+        )
+      ) || null;
   } else if (data.authType === "oauth" && data.provider === "codex" && chatgptUserId) {
     const strongSql = workspaceId
       ? "SELECT * FROM provider_connections WHERE provider = ? AND auth_type = 'oauth' AND json_extract(provider_specific_data, '$.workspaceId') = ? AND json_extract(provider_specific_data, '$.chatgptUserId') = ?"
@@ -637,6 +674,20 @@ export async function createProviderConnection(data: JsonRecord) {
     // oauth connection for the same account.
   }
 
+  // Opt-in: only an explicit `allowOverwrite: false` refuses to replace a stored connection.
+  // Omitted keeps the upsert. The flag is a request switch, never persisted.
+  if (data.allowOverwrite !== undefined) {
+    const { allowOverwrite, ...rest } = data;
+    data = rest;
+    if (allowOverwrite === false && existing) {
+      throw Object.assign(new Error("A connection with this name or key already exists"), {
+        code: "PROVIDER_NAME_CONFLICT",
+        existingId: toStringOrNull(existing.id),
+        existingName: toStringOrNull(existing.name),
+      });
+    }
+  }
+
   if (existing) {
     const existingId = toStringOrNull(existing.id);
     if (!existingId) return null;
@@ -748,6 +799,7 @@ export async function createProviderConnection(data: JsonRecord) {
     "lastErrorAt",
     "lastErrorType",
     "lastErrorSource",
+    "backoffLevel",
     "rateLimitedUntil",
     "expiresIn",
     "errorCode",
@@ -797,11 +849,12 @@ export async function createProviderConnection(data: JsonRecord) {
     connection.rateLimitOverrides = result.sanitized;
   }
 
-  _insertConnectionRow(db, encryptConnectionFields({ ...connection }));
   const providerId = toStringOrNull(data.provider);
-  if (providerId) {
-    reorderConnections(db, providerId);
-  }
+  // One transaction: a failed renumber must not leave a half-renumbered pool behind the new row.
+  db.transaction(() => {
+    _insertConnectionRow(db, encryptConnectionFields({ ...connection }));
+    if (providerId) reorderConnections(db, providerId);
+  })();
   backupDbFile("pre-write");
   invalidateDbCache("connections"); // Bust connections read cache
 
@@ -993,9 +1046,110 @@ function _updateConnectionRow(db: DbLike, id: string, data: JsonRecord) {
 }
 
 export type ProviderConnectionUpdateOpts = UpdateOpts & {
+  disabledMediaKinds?: ConnectionMediaKind[];
+  mediaServiceChange?: MediaServiceChange;
   /** #16190: this isActive:false write is the permanent-ban auto-disable (never retested). */
   permanentBan?: boolean;
+  /** Stage/status of the auth failure behind a write that may park the account as expired. */
+  authFailure?: ConnectionAuthFailureContext;
+  expectedCodexFence?: CodexConnectionFence;
+  /**
+   * Apply the write only while providerSpecificData still holds this exact
+   * (decrypted) value. The comparison runs inside the same transaction as the
+   * write, so a rotation that finishes after the caller read the row cannot
+   * overwrite a credential an operator replaced in the meantime.
+   */
+  expectedProviderSpecificData?: Record<string, unknown>;
+  /** Internal token rotation: the exact version committed by this write, never a later reread. */
+  onCodexFenceCommitted?: (fence: CodexConnectionFence) => void;
 };
+
+function preserveCodexFailureState(merged: JsonRecord, existing: JsonRecord): void {
+  for (const key of [
+    "testStatus",
+    "isActive",
+    "lastError",
+    "lastErrorAt",
+    "lastErrorType",
+    "lastErrorSource",
+    "errorCode",
+    "rateLimitedUntil",
+    "backoffLevel",
+  ]) {
+    merged[key] = existing[key] ?? null;
+  }
+  const latestData = toRecord(existing.providerSpecificData);
+  const nextData = { ...toRecord(merged.providerSpecificData) };
+  for (const key of [
+    "codexScopeRateLimitedUntil",
+    "codexScopeRateLimitSource",
+    "codexQuotaState",
+    "codexQuotaStateByScope",
+    "codexExhaustedWindow",
+    "codexExhaustedWindowByScope",
+  ]) {
+    if (Object.hasOwn(latestData, key)) nextData[key] = latestData[key];
+    else delete nextData[key];
+  }
+  merged.providerSpecificData = nextData;
+}
+
+function canApplyCodexConnectionUpdate(
+  id: string,
+  merged: JsonRecord,
+  existing: JsonRecord,
+  fence?: CodexConnectionFence
+): boolean {
+  if (!fence) return mayWriteCodexConnection(id);
+  // Token rotation survives newer failures, never owner/token replacement.
+  if (!isCodexConnectionFenceCurrent(fence)) return false;
+  if (!isCodexConnectionFenceCurrent(fence, true)) preserveCodexFailureState(merged, existing);
+  return true;
+}
+
+function buildMergedConnectionUpdate(
+  data: JsonRecord,
+  existingCamel: JsonRecord,
+  opts?: ProviderConnectionUpdateOpts
+): JsonRecord {
+  const merged: JsonRecord = {
+    ...existingCamel,
+    ...data,
+    updatedAt: new Date().toISOString(),
+  };
+  merged.providerSpecificData = applyCodexChildCooldownClearOnUpdate(
+    data,
+    normalizeConnectionProviderSpecificData(
+      toStringOrNull(merged.provider),
+      merged.providerSpecificData,
+      merged,
+      existingCamel.providerSpecificData
+    )
+  );
+  sanitizeMergedConnectionOverrides(merged);
+  // #16190: with CREDENTIAL_HEALTH_RETEST_AUTO_DISABLED on, an automated switch-off is
+  // marked so the health sweep can retest it; a permanent-ban switch-off is always marked
+  // so that sweep never retests it, whenever the flag is turned on.
+  if (typeof data.isActive === "boolean") {
+    merged.providerSpecificData = applyAutomaticDisableMarker(
+      merged.providerSpecificData,
+      existingCamel.isActive,
+      data.isActive,
+      undefined,
+      {
+        stampAutomatic: data.isActive === false && isRetestAutoDisabledEnabled(),
+        permanentBan: opts?.permanentBan === true,
+      }
+    );
+  }
+  applyConnectionMediaSettings(
+    toRecord(merged.providerSpecificData),
+    existingCamel.providerSpecificData,
+    opts?.disabledMediaKinds,
+    opts?.mediaServiceChange
+  );
+  return merged;
+}
 
 export async function updateProviderConnection(
   id: string,
@@ -1009,53 +1163,46 @@ export async function updateProviderConnection(
   // to prevent -- and re-checking the merged value would spend a bcrypt round
   // on every unrelated field edit.
   await assertApiKeyIsNotManagementPassword(data.apiKey);
-
   // Read only after asynchronous validation, inside the write transaction.
   // Otherwise a metadata update can snapshot old credentials, yield to a rotation,
   // and then write the consumed refresh token back over its replacement.
-  const persisted = db.transaction(() => {
+  // Version checks, read/merge and write share one lock. A newer failure may
+  // arrive during validation; it must survive even when a valid token rotates.
+  const applied = db.transaction(() => {
     const existing = db.prepare("SELECT * FROM provider_connections WHERE id = ?").get(id);
     if (!existing) return null;
+
     const existingCamel = toRecord(rowToCamel(existing));
-    const merged: JsonRecord = {
-      ...existingCamel,
-      ...data,
-      updatedAt: new Date().toISOString(),
-    };
-    merged.providerSpecificData = applyCodexChildCooldownClearOnUpdate(
-      data,
-      normalizeConnectionProviderSpecificData(
-        toStringOrNull(merged.provider),
-        merged.providerSpecificData,
-        merged,
-        existingCamel.providerSpecificData
-      )
-    );
-    sanitizeMergedConnectionOverrides(merged);
-    if (typeof data.isActive === "boolean") {
-      merged.providerSpecificData = applyAutomaticDisableMarker(
-        merged.providerSpecificData,
-        existingCamel.isActive,
-        data.isActive,
-        undefined,
-        {
-          stampAutomatic: data.isActive === false && isRetestAutoDisabledEnabled(),
-          permanentBan: opts?.permanentBan === true,
-        }
-      );
-    }
+    const merged = buildMergedConnectionUpdate(data, existingCamel, opts);
     const existingRecord = toRecord(existing);
 
+    if (!canApplyCodexConnectionUpdate(id, merged, existingCamel, opts?.expectedCodexFence)) {
+      return null;
+    }
+    if (opts?.expectedProviderSpecificData) {
+      const currentProviderSpecificData = toRecord(
+        decryptConnectionFields({ ...existingCamel }).providerSpecificData
+      );
+      if (
+        JSON.stringify(currentProviderSpecificData) !==
+        JSON.stringify(opts.expectedProviderSpecificData)
+      ) {
+        return null;
+      }
+    }
     reconcileCodexUsageHistory(db, {
       connectionId: id,
       existing: existingRecord,
       merged,
     });
     _updateConnectionRow(db, id, encryptConnectionFields({ ...merged }));
-    return { existing, merged };
+    const committedFence = opts?.onCodexFenceCommitted ? readCodexConnectionFence(id) : null;
+    return { existing, existingCamel, merged, committedFence };
   })();
-  if (!persisted) return null;
-  const { existing, merged } = persisted;
+  if (!applied) return null;
+  const { existing, existingCamel, merged, committedFence } = applied;
+  if (committedFence) opts?.onCodexFenceCommitted?.(committedFence);
+  notifyOnExpiredTransition(existingCamel, merged, data, opts?.authFailure);
   backupDbFile("pre-write");
   invalidateConnectionUpdate(id, data, opts);
   bumpProxyConfigGeneration();
@@ -1071,6 +1218,10 @@ export async function updateProviderConnection(
     reorderConnections(db, providerId);
     return getProviderConnectionById(id);
   }
+
+  // Owner-change triggers strip the previous owner's scoped evidence atomically.
+  // Return the committed metadata, not the pre-trigger merged snapshot.
+  if (merged.provider === "codex") return getProviderConnectionById(id);
 
   // The write path keeps existing ciphertext in merged.providerSpecificData
   // to avoid re-encrypting unchanged values. Return a decrypted copy instead:
@@ -1096,7 +1247,10 @@ export async function updateProviderConnection(
   return returnedConnection;
 }
 
-export { mergeConnectionProviderSpecificData } from "./providers/providerSpecificDataMerge";
+export {
+  mergeConnectionProviderSpecificData,
+  persistConnectionProjectId,
+} from "./providers/providerSpecificDataMerge";
 
 // open-sse may not import this module (boundary ratchet). Code there that reads
 // one connection by id and patches its providerSpecificData gets both functions
@@ -1104,6 +1258,7 @@ export { mergeConnectionProviderSpecificData } from "./providers/providerSpecifi
 registerConnectionStore({
   getProviderConnectionById,
   mergeConnectionProviderSpecificData,
+  codexFences,
 });
 
 export {
@@ -1151,7 +1306,7 @@ export async function touchConnectionLastUsed(
  * silently pinned routing to that point-in-time snapshot with no staleness
  * check. Lightweight targeted UPDATE, mirrors touchConnectionLastUsed.
  */
-export async function touchConnectionSyncedModelsAt(id: string): Promise<void> {
+export function touchConnectionSyncedModelsAt(id: string): void {
   if (!id) return;
   const db = getDbInstance() as unknown as DbLike;
   const now = new Date().toISOString();
