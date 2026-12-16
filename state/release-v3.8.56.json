@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 377,
-    "ciRuns": 254,
+    "batchSeq": 378,
+    "ciRuns": 255,
     "landedPrs": 537,
     "landedBatches": 229,
     "redBatches": 25,
@@ -108,17 +108,6 @@
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-14T12:38:24.433Z",
-      "type": "landed",
-      "batchId": "b326",
-      "prs": [
-        22868,
-        22867
-      ],
-      "sha": "e78369b51c62d2012dd5c6fdb946ad1da474b9c4",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49287902383"
-    },
     {
       "at": "2026-12-15T02:27:26.235Z",
       "type": "batch-started",
@@ -3373,9 +3362,25 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49783514392"
+    },
+    {
+      "at": "2026-12-16T11:21:50.857Z",
+      "type": "batch-started",
+      "batchId": "b378",
+      "prs": [
+        21836
+      ],
+      "sha": "893ec2b387f12410c3d9d574053716560c08706b",
+      "detail": "1 PR(s) on 4bd4cf4ac6f9; window 9; stacked on b377, compared with 593d25106f20",
+      "labeledAt": {
+        "21836": "2026-12-16T11:20:29Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49784639261"
     }
   ],
-  "updatedAt": "2026-12-16T11:15:24.102Z",
+  "updatedAt": "2026-12-16T11:21:52.760Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3385,5 +3390,36 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  }
+  },
+  "lastFullReadAt": "2026-12-16T11:21:14.366Z",
+  "stack": [
+    {
+      "batchId": "b378",
+      "candidateRef": "omni-queue/release-v3.8.56/b378-893ec2b387f1",
+      "candidateSha": "893ec2b387f12410c3d9d574053716560c08706b",
+      "baseSha": "4bd4cf4ac6f9e1e02d47f69c62e0e69a95d054a4",
+      "compareSha": "593d25106f20745ebd3e5662b05e72cd2106a09e",
+      "treeSha": "bf32fd2c95b1e4478b44c02821cd47dc32b9f4bb",
+      "prs": [
+        {
+          "n": 21836,
+          "head": "fb7f664c99c22344dd2a659eb7e1ecd170b495b9",
+          "title": "fix(combo): keep the same-model retry on the last target when a model lockout applies",
+          "author": "MikeTuev",
+          "labeledAt": "2026-12-16T11:20:29Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23027,
+          "head": "33367f4a383056dd267339435a9af51d9534f510",
+          "title": "feat(ci): refuse workflow changes from fork pull requests",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T11:14:28Z"
+        }
+      ],
+      "startedAt": "2026-12-16T11:21:47.259Z",
+      "status": "testing"
+    }
+  ]
 }
