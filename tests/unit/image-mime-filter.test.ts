@@ -31,8 +31,8 @@ function userParts(body: Rec): Rec[] {
 function assertPlaceholder(part: Rec, mime: string, target: string): void {
   assert.ok(part.type === "text" || part.type === "input_text", `placeholder type ${part.type}`);
   const text = String(part.text);
-  assert.match(text, new RegExp(mime.replace(/[+/]/g, "\\$&")));
-  assert.match(text, new RegExp(target));
+  assert.ok(text.includes(mime), `placeholder names ${mime}: ${text}`);
+  assert.ok(text.includes(target), `placeholder names ${target}: ${text}`);
   assert.doesNotMatch(text, /AAAA/, "the image bytes must not be echoed");
 }
 
