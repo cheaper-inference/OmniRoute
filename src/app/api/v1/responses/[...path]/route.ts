@@ -1,7 +1,15 @@
 import { handleChat } from "@/sse/handlers/chat";
 import { initTranslators } from "@omniroute/open-sse/translator/index.ts";
+import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { withChatAdmission } from "@/shared/middleware/withChatAdmission";
 import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
+import {
+  cancelPersistentResponse,
+  parseResponsesLifecycleSubpath,
+  resolveVerifiedResponseOwner,
+  retrievePersistentResponse,
+  steerPersistentResponse,
+} from "@/lib/responses/persistentLifecycle";
 
 let initialized = false;
 
@@ -23,19 +31,51 @@ export async function OPTIONS() {
 }
 
 /**
- * POST /v1/responses/:path* - OpenAI Responses subpaths
- * Reuses the shared chat handler so native Codex passthrough can keep
- * arbitrary Responses suffixes all the way to the upstream provider.
+ * GET /v1/responses/:id - Retrieve an owner-scoped Background or Persistent response.
  */
-async function postHandler(request) {
+async function getHandler(request: Request) {
+  const authRejection = await enforceClientApiRouteAuth(request);
+  if (authRejection) return authRejection;
+
+  const parsed = parseResponsesLifecycleSubpath(request.url);
+  if (parsed.kind !== "retrieve") {
+    return errorResponse(404, "Response endpoint not found.");
+  }
+
+  const owner = await resolveVerifiedResponseOwner(request);
+  return await retrievePersistentResponse(parsed.responseId, owner.ownerKeyId);
+}
+
+/**
+ * POST /v1/responses/:path* - OpenAI Responses lifecycle actions (`cancel`, `steer`)
+ * and general Responses subpaths (e.g. `compact`) via native passthrough.
+ */
+async function postHandler(request: Request) {
   // Defense-in-depth: the authz proxy (src/proxy.ts) is the primary gate, but
   // its matcher can miss path variants (e.g. uppercase /V1/ aliases), so the
   // handler enforces authentication independently.
   const authRejection = await enforceClientApiRouteAuth(request);
   if (authRejection) return authRejection;
 
+  const parsed = parseResponsesLifecycleSubpath(request.url);
+  if (parsed.kind === "cancel") {
+    const owner = await resolveVerifiedResponseOwner(request);
+    return await cancelPersistentResponse(parsed.responseId, owner.ownerKeyId);
+  }
+  if (parsed.kind === "steer") {
+    const owner = await resolveVerifiedResponseOwner(request);
+    let rawBody: unknown = null;
+    try {
+      rawBody = await request.json();
+    } catch {
+      return errorResponse(400, "Invalid JSON body");
+    }
+    return await steerPersistentResponse(parsed.responseId, owner.ownerKeyId, rawBody);
+  }
+
   await ensureInitialized();
   return await handleChat(request);
 }
 
+export const GET = getHandler;
 export const POST = withChatAdmission(postHandler);

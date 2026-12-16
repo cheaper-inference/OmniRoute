@@ -25,7 +25,11 @@ import {
   restorePlaygroundImageResponse,
 } from "@/shared/utils/playgroundImageStream";
 import type { StreamMetrics } from "@/shared/schemas/playground";
-import { buildReasoningRequestFields } from "../reasoningControlUtils";
+import {
+  buildReasoningRequestFields,
+  extractPersistentOutputText,
+  isPersistentActiveStatus,
+} from "../reasoningControlUtils";
 import {
   buildNativeCodexPlaygroundRequest,
   buildNonChatRequestBody,
@@ -67,9 +71,27 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
   const [error, setError] = useState<string | null>(null);
   const [responseStatus, setResponseStatus] = useState<number | null>(null);
   const [responseDuration, setResponseDuration] = useState<number | null>(null);
+  const [activePersistentTask, setActivePersistentTask] = useState<{
+    id: string;
+    status: string;
+  } | null>(null);
+  const persistentPollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const nativeCodexThreadRef = useRef<string>(crypto.randomUUID());
+
+  const stopPersistentPolling = () => {
+    if (persistentPollRef.current) {
+      clearInterval(persistentPollRef.current);
+      persistentPollRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      stopPersistentPolling();
+    };
+  }, []);
 
   // Scroll to bottom on new messages
   useEffect(() => {
@@ -99,33 +121,59 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
     return out;
   }
 
+  const handleCancelPersistentTask = async () => {
+    const task = activePersistentTask;
+    if (!task) return;
+    stopPersistentPolling();
+    try {
+      const res = await fetch(`/api/v1/responses/${encodeURIComponent(task.id)}/cancel`, {
+        method: "POST",
+      });
+      const data = (await res.json().catch(() => null)) as { status?: string } | null;
+      setActivePersistentTask({
+        id: task.id,
+        status: typeof data?.status === "string" ? data.status : "cancelled",
+      });
+    } catch {
+      setActivePersistentTask({ id: task.id, status: "cancelled" });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   // Build the request body from configState + messages
   function buildRequestBody(chatMessages: Message[]): Record<string, unknown> {
-    const body: Record<string, unknown> = {
-      model: configState.model,
-      messages: buildApiMessages(chatMessages),
-      stream: true,
-    };
-
     const p = configState.params;
-    if (p.temperature !== 1.0) body.temperature = p.temperature;
-    if (p.max_tokens !== 1024) body.max_tokens = p.max_tokens;
-    if (p.top_p !== 1.0) body.top_p = p.top_p;
-    if (p.presence_penalty !== 0) body.presence_penalty = p.presence_penalty;
-    if (p.frequency_penalty !== 0) body.frequency_penalty = p.frequency_penalty;
-    if (p.seed !== null) body.seed = p.seed;
-    if (p.stop.trim()) body.stop = p.stop;
-    if (p.jsonMode) body.response_format = { type: "json_object" };
-
-    // #6241: fold the canonical effort / thinking params onto the body — gated to models that
-    // support thinking (via the resolved reasoning spec) and to valid effort tiers.
-    Object.assign(
-      body,
-      buildReasoningRequestFields(
-        { effort: p.effort, thinking: p.thinking },
-        configState.reasoning ?? { show: false, effortOptions: [] }
-      )
+    const reasoningFields = buildReasoningRequestFields(
+      { effort: p.effort, thinking: p.thinking, persistent: p.persistent },
+      configState.reasoning ?? { show: false, effortOptions: [] }
     );
+    const isPersistentMode = reasoningFields.persistent_mode === true;
+    const body: Record<string, unknown> = isPersistentMode
+      ? {
+          model: configState.model,
+          input: buildApiMessages(chatMessages),
+          stream: false,
+        }
+      : {
+          model: configState.model,
+          messages: buildApiMessages(chatMessages),
+          stream: true,
+        };
+
+    if (!isPersistentMode) {
+      if (p.temperature !== 1.0) body.temperature = p.temperature;
+      if (p.max_tokens !== 1024) body.max_tokens = p.max_tokens;
+      if (p.top_p !== 1.0) body.top_p = p.top_p;
+      if (p.presence_penalty !== 0) body.presence_penalty = p.presence_penalty;
+      if (p.frequency_penalty !== 0) body.frequency_penalty = p.frequency_penalty;
+      if (p.seed !== null) body.seed = p.seed;
+      if (p.stop.trim()) body.stop = p.stop;
+      if (p.jsonMode) body.response_format = { type: "json_object" };
+    }
+
+    // #6241: fold the canonical effort / thinking / opt-in persistent params onto the body.
+    Object.assign(body, reasoningFields);
 
     return body;
   }
@@ -136,6 +184,8 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
       return;
     }
 
+    stopPersistentPolling();
+    setActivePersistentTask(null);
     setLoading(true);
     setError(null);
     setResponseStatus(null);
@@ -163,17 +213,23 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
       const chatEndpoint = isChatCompletionsEndpoint(configState.endpoint);
       const nativeCodex = isNativeCodexPlaygroundModel(configState.model);
       const imageEndpoint = configState.endpoint === "images" && !nativeCodex;
+      const persistentEnabled = Boolean(
+        configState.params.persistent && configState.reasoning?.supportsPersistent
+      );
       const nativeCodexTurnId = nativeCodex ? crypto.randomUUID() : "";
       if (nativeCodex) fetchHeaders.Originator = "codex_omniroute_playground";
       if (imageEndpoint) fetchHeaders[PLAYGROUND_IMAGE_STREAM_HEADER] = "1";
       const requestBody = nativeCodex
-        ? buildNativeCodexPlaygroundRequest({
-            model: configState.model,
-            messages: buildApiMessages(chatMessages),
-            threadId: nativeCodexThreadRef.current,
-            turnId: nativeCodexTurnId,
-            maxOutputTokens: configState.params.max_tokens,
-          })
+        ? {
+            ...buildNativeCodexPlaygroundRequest({
+              model: configState.model,
+              messages: buildApiMessages(chatMessages),
+              threadId: nativeCodexThreadRef.current,
+              turnId: nativeCodexTurnId,
+              maxOutputTokens: configState.params.max_tokens,
+            }),
+            ...(persistentEnabled ? { persistent_mode: true, background: true } : {}),
+          }
         : chatEndpoint
           ? buildRequestBody(chatMessages)
           : buildNonChatRequestBody(
@@ -183,7 +239,9 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
             );
 
       let res = await fetch(
-        nativeCodex ? "/api/v1/responses" : resolveChatTabRequestPath(configState.endpoint),
+        nativeCodex || persistentEnabled
+          ? "/api/v1/responses"
+          : resolveChatTabRequestPath(configState.endpoint),
         {
           method: "POST",
           headers: fetchHeaders,
@@ -206,6 +264,70 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
         setMessages((prev) => prev.slice(0, targetIndex));
         setLoading(false);
         setResponseDuration(Date.now() - startTime);
+        streamMetrics.reset();
+        return;
+      }
+
+      if (persistentEnabled && res.headers.get("content-type")?.includes("application/json")) {
+        const data = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+        const responseId = typeof data?.id === "string" ? data.id : "";
+        const status = typeof data?.status === "string" ? data.status : "completed";
+        const initialText = extractPersistentOutputText(data);
+        setMessages((prev) => {
+          const next = [...prev];
+          const idx = appendIndex !== undefined ? appendIndex : next.length - 1;
+          next[idx] = {
+            ...next[idx],
+            content: initialText || `[${status}]`,
+          };
+          return next;
+        });
+        if (responseId) {
+          setActivePersistentTask({ id: responseId, status });
+        }
+        if (responseId && isPersistentActiveStatus(status)) {
+          persistentPollRef.current = setInterval(() => {
+            void (async () => {
+              try {
+                const pollRes = await fetch(
+                  `/api/v1/responses/${encodeURIComponent(responseId)}`
+                );
+                if (!pollRes.ok) {
+                  stopPersistentPolling();
+                  setLoading(false);
+                  return;
+                }
+                const polled = (await pollRes.json().catch(() => null)) as Record<
+                  string,
+                  unknown
+                > | null;
+                const nextStatus =
+                  typeof polled?.status === "string" ? polled.status : status;
+                setActivePersistentTask({ id: responseId, status: nextStatus });
+                const polledText = extractPersistentOutputText(polled);
+                if (polledText) {
+                  setMessages((prev) => {
+                    const next = [...prev];
+                    const idx = appendIndex !== undefined ? appendIndex : next.length - 1;
+                    if (next[idx]) next[idx] = { ...next[idx], content: polledText };
+                    return next;
+                  });
+                }
+                if (!isPersistentActiveStatus(nextStatus)) {
+                  stopPersistentPolling();
+                  setLoading(false);
+                  setResponseDuration(Date.now() - startTime);
+                }
+              } catch {
+                stopPersistentPolling();
+                setLoading(false);
+              }
+            })();
+          }, 2000);
+          return;
+        }
+        setResponseDuration(Date.now() - startTime);
+        setLoading(false);
         streamMetrics.reset();
         return;
       }
@@ -407,6 +529,26 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
             </Badge>
           )}
           {responseDuration !== null && <span>{responseDuration}ms</span>}
+          {activePersistentTask && (
+            <div className="flex items-center gap-2 ml-2">
+              <Badge
+                size="sm"
+                variant={isPersistentActiveStatus(activePersistentTask.status) ? "warning" : "info"}
+              >
+                {t("persistentModeStatus", { status: activePersistentTask.status })}
+              </Badge>
+              {isPersistentActiveStatus(activePersistentTask.status) && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => void handleCancelPersistentTask()}
+                  className="text-xs text-error"
+                >
+                  {t("persistentModeCancel")}
+                </Button>
+              )}
+            </div>
+          )}
         </div>
         <div className="flex items-center gap-2">
           {hasAssistantMessage && !loading && (

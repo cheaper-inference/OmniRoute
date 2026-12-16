@@ -25,10 +25,21 @@ function effortLabel(value: string): string {
 
 export default function ReasoningControls({ spec, params, setParams }: ReasoningControlsProps) {
   const t = useTranslations("playground");
-  if (!spec.show) return null;
+  if (!spec.show && !spec.persistentUnavailableReason) return null;
 
   function update<K extends keyof PlaygroundParams>(key: K, value: PlaygroundParams[K]) {
     setParams({ ...params, [key]: value });
+  }
+
+  const persistentActive = Boolean(params.persistent && spec.supportsPersistent);
+
+  function togglePersistent() {
+    const nextPersistent = !params.persistent;
+    setParams({
+      ...params,
+      persistent: nextPersistent,
+      effort: nextPersistent ? "" : params.effort,
+    });
   }
 
   return (
@@ -37,31 +48,58 @@ export default function ReasoningControls({ spec, params, setParams }: Reasoning
         {t("reasoningLabel")}
       </span>
 
-      {/* Thinking toggle */}
-      <div className="flex items-center justify-between">
-        <span className="text-xs text-text-muted font-medium">{t("thinking")}</span>
-        <Toggle
-          size="sm"
-          checked={params.thinking}
-          ariaLabel={t("thinking")}
-          onChange={() => update("thinking", !params.thinking)}
-        />
-      </div>
+      {spec.show && (
+        <>
+          {/* Thinking toggle */}
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-text-muted font-medium">{t("thinking")}</span>
+            <Toggle
+              size="sm"
+              checked={params.thinking}
+              ariaLabel={t("thinking")}
+              onChange={() => update("thinking", !params.thinking)}
+            />
+          </div>
 
-      {/* Effort selector (native kit select: the "" default option stays a real choice) */}
-      <Select
-        label={t("effort")}
-        value={params.effort}
-        onChange={(e) => update("effort", e.target.value)}
-        nativeSize="xs"
-      >
-        <option value="">{t("effortDefault")}</option>
-        {spec.effortOptions.map((opt) => (
-          <option key={opt} value={opt}>
-            {effortLabel(opt)}
-          </option>
-        ))}
-      </Select>
+          {/* Effort selector (native kit select: disabled when opt-in Persistent mode is active) */}
+          <Select
+            label={t("effort")}
+            value={persistentActive ? "" : params.effort}
+            onChange={(e) => setParams({ ...params, effort: e.target.value, persistent: false })}
+            nativeSize="xs"
+            disabled={persistentActive}
+          >
+            <option value="">{t("effortDefault")}</option>
+            {spec.effortOptions.map((opt) => (
+              <option key={opt} value={opt}>
+                {effortLabel(opt)}
+              </option>
+            ))}
+          </Select>
+        </>
+      )}
+
+      {/* Opt-in Persistent mode (24h): exposed ONLY when positive capability is verified */}
+      {spec.supportsPersistent && (
+        <div className="flex flex-col gap-1 pt-1 border-t border-border/60">
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-text-muted font-medium">{t("persistentMode")}</span>
+            <Toggle
+              size="sm"
+              checked={Boolean(params.persistent)}
+              ariaLabel={t("persistentMode")}
+              onChange={togglePersistent}
+            />
+          </div>
+          <p className="text-[11px] leading-snug text-text-muted">{t("persistentModeHint")}</p>
+        </div>
+      )}
+
+      {!spec.supportsPersistent && spec.persistentUnavailableReason && (
+        <p className="text-[11px] leading-snug text-text-muted">
+          {spec.persistentUnavailableReason}
+        </p>
+      )}
     </div>
   );
 }

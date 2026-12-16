@@ -1,7 +1,11 @@
 import { bridgeToResponsesSSE, buildResponseJSON } from "../vendor/codex-chatgpt-web/bridge.ts";
 import { AsyncEventQueue } from "../vendor/codex-chatgpt-web/event-queue.ts";
 import type { AdapterEvent } from "../vendor/codex-chatgpt-web/types.ts";
-import { errorResponse as canonicalErrorResponse, sanitizeErrorMessage } from "../utils/error.ts";
+import {
+  buildErrorBody,
+  errorResponse as canonicalErrorResponse,
+  sanitizeErrorMessage,
+} from "../utils/error.ts";
 import { drainAwareFailureStatus } from "../utils/drainStatus.ts";
 import { PROVIDERS } from "../config/constants.ts";
 import { BaseExecutor, type ExecuteInput, type ExecutorExecuteResult } from "./base.ts";
@@ -12,12 +16,29 @@ import {
   type CodexAppServerConfig,
 } from "./codex/appServerConfig.ts";
 import {
+  CODEX_APPSERVER_METHODS,
+  mapUsage,
   translateNotification,
   translateToolCall,
   dynamicToolWireName,
   type DynamicToolCallLike,
 } from "./codex/appServerEvents.ts";
 import { splitCodexReasoningSuffix } from "./codex/reasoningSuffix.ts";
+import {
+  PERSISTENT_DEADLINE_SUPPORTED,
+  PERSISTENT_REASONING_EFFORT,
+  asAppServerEligibilityFailure,
+  asPersistentValidationFailure,
+  evaluateCodexAppServerPersistentEligibility,
+  validateCodexAppServerPersistentRequest,
+} from "./codex/persistentMode.ts";
+import {
+  createPersistentResponseId,
+  getAppServerPersistentContext,
+  invalidateCodexAppServerCapability,
+  persistentTurnRegistry,
+  probeCodexAppServerPersistentCapability,
+} from "./codex/appServerPersistent.ts";
 import { stripInvalidSchemaConstructs } from "../translator/helpers/schemaCoercion.ts";
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
@@ -416,10 +437,53 @@ export class CodexAppServerExecutor extends BaseExecutor {
     const promptImages = extractPromptImages(input.body);
     const replayItems = extractReplayItems(input.body);
     const { baseModel, effort: suffixEffort } = splitCodexReasoningSuffix(input.model);
+    const persistentValidation = validateCodexAppServerPersistentRequest(input.body);
+    const persistentFailure = asPersistentValidationFailure(persistentValidation);
+    if (persistentFailure) {
+      return {
+        response: Response.json(
+          buildErrorBody(persistentFailure.status, persistentFailure.message, undefined, {
+            code: persistentFailure.code,
+          }),
+          { status: persistentFailure.status }
+        ),
+        url: config.url,
+      };
+    }
+
+    const isPersistent = persistentValidation.ok && persistentValidation.intent.active;
+    if (isPersistent) {
+      const capabilitySnapshot = await probeCodexAppServerPersistentCapability(config, {
+        websocketFn: this.clientOptions.websocketFn,
+      });
+      const eligibility = evaluateCodexAppServerPersistentEligibility({
+        model: baseModel,
+        capabilitySnapshot,
+      });
+      const eligibilityFailure = asAppServerEligibilityFailure(eligibility);
+      if (eligibilityFailure) {
+        if (eligibilityFailure.code === "persistent_access_revoked") {
+          invalidateCodexAppServerCapability(config.url);
+        }
+        return {
+          response: Response.json(
+            buildErrorBody(eligibilityFailure.status, eligibilityFailure.message, undefined, {
+              code: eligibilityFailure.code,
+            }),
+            { status: eligibilityFailure.status }
+          ),
+          url: config.url,
+        };
+      }
+    }
+
     const bodyEffort = extractEffort(input.body);
     // Explicit model suffix selection (e.g. gpt-5.5-high) represents an explicit
     // user/combo choice and overrides client-injected defaults in the request body (#2331, #14277).
-    const effort = suffixEffort || bodyEffort;
+    const effort = isPersistent ? PERSISTENT_REASONING_EFFORT : suffixEffort || bodyEffort;
+    const isBackgroundPersistent =
+      isPersistent && persistentValidation.ok && persistentValidation.intent.background && !input.stream;
+    const persistentMeta = input.persistentContext ?? getAppServerPersistentContext();
     const toolMaps = buildAppServerToolMaps(input.body);
     const hasTools = toolMaps.specs.length > 0;
     const events = new AsyncEventQueue<AdapterEvent>();
@@ -428,8 +492,11 @@ export class CodexAppServerExecutor extends BaseExecutor {
       autoApproveApprovals: policy.autoApprove,
     });
 
-    const run = async () => {
+    const run = async (backgroundResponseId?: string): Promise<ExecutorExecuteResult | null> => {
       let terminated = false;
+      let handedOffToBackground = false;
+      let activeThreadId = "";
+      let activeTurnId = "";
       // Resolves when the turn reaches a terminal state (turn/completed, error,
       // or an item/tool/call passthrough). `turn/start` resolving only means the
       // turn was ACCEPTED (status: inProgress) — the model's output arrives later
@@ -457,6 +524,12 @@ export class CodexAppServerExecutor extends BaseExecutor {
         if (terminated) return;
         const message = sanitizeErrorMessage(err instanceof Error ? err.message : err);
         const status = drainAwareFailureStatus(502);
+        if (backgroundResponseId) {
+          persistentTurnRegistry.markTerminal(backgroundResponseId, {
+            status: "failed",
+            error: { message, code: "codex_app_server_turn_failed" },
+          });
+        }
         events.push({
           type: "error",
           message,
@@ -480,6 +553,85 @@ export class CodexAppServerExecutor extends BaseExecutor {
         // Setup responses and socket closure can arrive in the same frame batch.
         client.onNotification((method, params) => {
           if (terminated) return;
+          const p = (params && typeof params === "object" ? params : {}) as Record<string, unknown>;
+          if (method === "turn/started") {
+            const startedTurn =
+              p.turn && typeof p.turn === "object"
+                ? (p.turn as Record<string, unknown>)
+                : null;
+            const startedId =
+              typeof startedTurn?.id === "string"
+                ? startedTurn.id
+                : typeof p.turnId === "string"
+                  ? p.turnId
+                  : "";
+            if (startedId) {
+              activeTurnId = startedId;
+              if (backgroundResponseId) {
+                persistentTurnRegistry.setTurnId(backgroundResponseId, startedId);
+              }
+            }
+          }
+          if (backgroundResponseId) {
+            if (method === CODEX_APPSERVER_METHODS.agentMessageDelta && typeof p.delta === "string") {
+              persistentTurnRegistry.appendText(backgroundResponseId, p.delta);
+            } else if (method === CODEX_APPSERVER_METHODS.turnCompleted) {
+              const turnObj =
+                p.turn && typeof p.turn === "object"
+                  ? (p.turn as Record<string, unknown>)
+                  : null;
+              const rawStatus = typeof turnObj?.status === "string" ? turnObj.status : "completed";
+              const termStatus =
+                rawStatus === "incomplete"
+                  ? "incomplete"
+                  : rawStatus === "failed"
+                    ? "failed"
+                    : rawStatus === "cancelled"
+                      ? "cancelled"
+                      : "completed";
+              const rawIncomplete =
+                turnObj?.incomplete_details && typeof turnObj.incomplete_details === "object"
+                  ? (turnObj.incomplete_details as Record<string, unknown>)
+                  : null;
+              const incompleteDetails =
+                rawIncomplete && typeof rawIncomplete.reason === "string"
+                  ? { reason: rawIncomplete.reason }
+                  : termStatus === "incomplete"
+                    ? { reason: "reasoning_deadline_exceeded" }
+                    : null;
+              const rawUsage =
+                turnObj?.usage ?? turnObj?.tokenUsage ?? turnObj?.token_usage ?? p.usage;
+              const mappedUsage = mapUsage(rawUsage);
+              persistentTurnRegistry.markTerminal(backgroundResponseId, {
+                status: termStatus,
+                usage: mappedUsage ? { ...mappedUsage } : null,
+                incompleteDetails,
+              });
+              markTerminated();
+              return;
+            } else if (method === "__transport_closed__" || method === CODEX_APPSERVER_METHODS.error) {
+              if (method === CODEX_APPSERVER_METHODS.error && p.willRetry === true) return;
+              const errRec =
+                p.error && typeof p.error === "object"
+                  ? (p.error as Record<string, unknown>)
+                  : null;
+              const rawErrMsg =
+                typeof p.reason === "string"
+                  ? p.reason
+                  : typeof errRec?.message === "string"
+                    ? errRec.message
+                    : "Codex app-server reported an error";
+              persistentTurnRegistry.markTerminal(backgroundResponseId, {
+                status: "failed",
+                error: {
+                  message: sanitizeErrorMessage(rawErrMsg),
+                  code: "codex_app_server_turn_failed",
+                },
+              });
+              markTerminated();
+              return;
+            }
+          }
           const isTerminal = translateNotification(method, params, pushEvent);
           if (isTerminal) {
             events.close();
@@ -487,7 +639,7 @@ export class CodexAppServerExecutor extends BaseExecutor {
           }
         });
         await client.connect(config.url, config.token);
-        if (terminated) return;
+        if (terminated) return null;
         await client.request("initialize", {
           clientInfo: {
             name: "omniroute-codex-app-server",
@@ -497,9 +649,10 @@ export class CodexAppServerExecutor extends BaseExecutor {
           // Harness function tools are advertised via thread/start's `dynamicTools`,
           // which is an EXPERIMENTAL app-server field: opt into experimental API so
           // codex accepts it (and can emit the item/tool/call ServerRequest).
-          capabilities: hasTools ? { experimentalApi: true, requestAttestation: false } : null,
+          capabilities:
+            hasTools || isPersistent ? { experimentalApi: true, requestAttestation: false } : null,
         });
-        if (terminated) return;
+        if (terminated) return null;
         const threadResult = (await client.request("thread/start", {
           cwd: config.cwd,
           // OmniRoute is a router: the HARNESS that consumes OmniRoute owns tool
@@ -522,8 +675,9 @@ export class CodexAppServerExecutor extends BaseExecutor {
           // to the client (DynamicToolCallParams), which we PASS THROUGH.
           ...(hasTools ? { dynamicTools: toolMaps.specs } : {}),
         })) as { thread?: { id?: unknown }; threadId?: unknown };
-        if (terminated) return;
+        if (terminated) return null;
         const threadId = appServerThreadId(threadResult);
+        activeThreadId = threadId;
 
         // OUTBOUND codex tool call → harness. codex asks us to execute a harness
         // tool via the `item/tool/call` ServerRequest. OmniRoute is a STATELESS
@@ -568,7 +722,7 @@ export class CodexAppServerExecutor extends BaseExecutor {
 
         const onAbort = () => {
           try {
-            client.notify("turn/interrupt", { threadId, turnId: "" });
+            client.notify("turn/interrupt", { threadId: activeThreadId, turnId: activeTurnId });
           } catch {
             /* interrupt best-effort */
           }
@@ -580,21 +734,75 @@ export class CodexAppServerExecutor extends BaseExecutor {
             markTerminated();
           }
         };
-        input.signal?.addEventListener("abort", onAbort, { once: true });
+        if (!backgroundResponseId) {
+          input.signal?.addEventListener("abort", onAbort, { once: true });
+        }
 
         if (replayItems) {
           await client.request("thread/inject_items", { threadId, items: replayItems });
         }
-        if (terminated) return;
+        if (terminated) return null;
         const turnInput: CodexUserInput[] = replayItems
           ? []
           : [{ type: "text", text: promptText, text_elements: [] }, ...promptImages];
-        await client.request("turn/start", {
+
+        if (backgroundResponseId) {
+          const ownerKeyId = persistentMeta?.ownerKeyId ?? null;
+          const nowMs = Date.now();
+          persistentTurnRegistry.register({
+            responseId: backgroundResponseId,
+            ownerKeyId,
+            connectionId: input.credentials?.connectionId ?? null,
+            model: input.model,
+            threadId,
+            turnId: activeTurnId,
+            deadline:
+              (persistentValidation.ok && persistentValidation.intent.deadline) ||
+              PERSISTENT_DEADLINE_SUPPORTED,
+            noLog: persistentMeta?.noLog === true,
+            status: "in_progress",
+            textOutput: "",
+            usage: null,
+            incompleteDetails: null,
+            error: null,
+            createdAt: nowMs,
+            updatedAt: nowMs,
+            client,
+          });
+        }
+
+        const turnResult = (await client.request("turn/start", {
           threadId,
           input: turnInput,
           model: baseModel,
           ...(effort ? { effort } : {}),
-        });
+        })) as { turn?: { id?: unknown }; turnId?: unknown } | undefined;
+        const returnedTurnId =
+          typeof turnResult?.turn?.id === "string"
+            ? turnResult.turn.id
+            : typeof turnResult?.turnId === "string"
+              ? turnResult.turnId
+              : "";
+        if (returnedTurnId) {
+          activeTurnId = returnedTurnId;
+          if (backgroundResponseId) {
+            persistentTurnRegistry.setTurnId(backgroundResponseId, returnedTurnId);
+          }
+        }
+
+        if (backgroundResponseId) {
+          const ownerKeyId = persistentMeta?.ownerKeyId ?? null;
+          handedOffToBackground = true;
+          void turnDone.finally(() => {
+            client.close();
+          });
+          const snapshot = persistentTurnRegistry.getSnapshot(backgroundResponseId, ownerKeyId);
+          return {
+            response: new Response(JSON.stringify(snapshot), { status: 200, headers: JSON_HEADERS }),
+            url: config.url,
+          };
+        }
+
         // `turn/start` resolving only ACCEPTS the turn (status: inProgress). The
         // model's output (agentMessage deltas) and the terminal turn/completed
         // arrive AFTER, as notifications. Wait for the terminal signal before
@@ -602,11 +810,35 @@ export class CodexAppServerExecutor extends BaseExecutor {
         // down the socket mid-turn and the queue never closes (request hangs).
         await turnDone;
       } catch (err) {
+        if (backgroundResponseId && !handedOffToBackground) {
+          persistentTurnRegistry.remove(backgroundResponseId);
+        }
         failTurn(err);
       } finally {
-        client.close();
+        if (!handedOffToBackground) {
+          client.close();
+        }
       }
+      return null;
     };
+
+    if (isBackgroundPersistent) {
+      const responseId = createPersistentResponseId();
+      const bgResult = await run(responseId);
+      if (bgResult) return bgResult;
+      const collected = await events.collect();
+      const failureResponse = nonStreamFailureResponse(collected);
+      if (failureResponse) return { response: failureResponse, url: config.url };
+      const response = buildResponseJSON(collected, input.model, {
+        toolNsMap: toolMaps.namespace,
+        freeformToolNames: toolMaps.freeform,
+        toolSearchToolNames: toolMaps.toolSearch,
+      });
+      return {
+        response: new Response(JSON.stringify(response), { status: 200, headers: JSON_HEADERS }),
+        url: config.url,
+      };
+    }
 
     if (!input.stream) {
       const running = run();

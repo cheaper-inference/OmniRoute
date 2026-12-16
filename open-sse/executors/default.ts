@@ -25,7 +25,12 @@ import {
   resolveAnthropicMessagesUrl,
 } from "../config/anthropicMessagesUrl.ts";
 import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
-import { errorResponse } from "../utils/error.ts";
+import { buildErrorBody, errorResponse } from "../utils/error.ts";
+import {
+  asPersistentValidationFailure,
+  materializePublicPersistentBody,
+  validatePublicResponsesPersistentRequest,
+} from "./codex/persistentMode.ts";
 import { applyProviderRequestDefaults } from "../services/providerRequestDefaults.ts";
 import { stripUnsupportedParams } from "../translator/paramSupport.ts";
 import { applyToolNameLengthAliases, resolveToolNameMaxLength } from "./toolNameLengthAlias.ts";
@@ -1192,6 +1197,38 @@ export class DefaultExecutor extends BaseExecutor {
   }
 
   async execute(input: ExecuteInput) {
+    const persistentValidation = validatePublicResponsesPersistentRequest(
+      input.body,
+      this.provider
+    );
+    const persistentFailure = asPersistentValidationFailure(persistentValidation);
+    if (persistentFailure) {
+      return {
+        response: Response.json(
+          buildErrorBody(persistentFailure.status, persistentFailure.message, undefined, {
+            code: persistentFailure.code,
+          }),
+          { status: persistentFailure.status }
+        ),
+      };
+    }
+    if (persistentValidation.ok && persistentValidation.intent.active) {
+      const rawBody =
+        input.body && typeof input.body === "object" && !Array.isArray(input.body)
+          ? (input.body as Record<string, unknown>)
+          : {};
+      const nextBody = materializePublicPersistentBody(rawBody, persistentValidation.intent);
+      const nextCredentials = input.credentials
+        ? {
+            ...input.credentials,
+            providerSpecificData: {
+              ...(input.credentials.providerSpecificData || {}),
+              _omnirouteForceResponsesUpstream: true,
+            },
+          }
+        : input.credentials;
+      input = { ...input, body: nextBody, credentials: nextCredentials };
+    }
     if (!this.hasUpstreamUrl(input)) {
       return { response: errorResponse(400, `No upstream URL configured for ${this.provider}`) };
     }

@@ -272,6 +272,8 @@ export type ExecuteInput = {
    * `context_management.clear_tool_uses` strategy so the provider clears stale
    * tool-use blocks server-side. Honored only on the genuine `claude` path. */
   contextEditing?: { enabled: boolean } | null;
+  /** Request-scoped owner & privacy context for Persistent background lifecycle. */
+  persistentContext?: { ownerKeyId?: string | null; noLog?: boolean } | null;
 };
 
 export type CountTokensInput = {

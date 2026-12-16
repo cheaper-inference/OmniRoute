@@ -29,6 +29,12 @@ import { detectFormatFromEndpoint } from "@omniroute/open-sse/services/provider.
 import { parseModelServiceTier } from "@omniroute/open-sse/utils/modelServiceTier.ts";
 import { resolveChatCoreTargetFormat } from "@omniroute/open-sse/handlers/chatCore/targetFormat.ts";
 import { handleChatCore } from "@omniroute/open-sse/handlers/chatCore.ts";
+import { isCodexAppServerRequired } from "@omniroute/open-sse/executors/codex/appServerTransport.ts";
+import { runWithAppServerPersistentContext } from "@omniroute/open-sse/executors/codex/appServerPersistent.ts";
+import {
+  getPersistentDispatchCapture,
+  recordPersistentDispatchMetadata,
+} from "@/lib/responses/persistentDispatchContext";
 import {
   checkResourcePressureGuard,
   recordBackgroundPressureShed,
@@ -574,10 +580,31 @@ export async function executeChatWithBreaker({
   }
 
   try {
+    const dispatchCapture = getPersistentDispatchCapture();
+    const persistentOwnerKeyId =
+      dispatchCapture?.ownerKeyId ??
+      (apiKeyInfo && typeof (apiKeyInfo as { id?: unknown }).id === "string"
+        ? ((apiKeyInfo as { id: string }).id as string)
+        : null);
+    const persistentNoLog = dispatchCapture?.noLog ?? false;
+    const isAppServerTransport = isCodexAppServerRequired(refreshedCredentials ?? credentials);
+    if (dispatchCapture) {
+      recordPersistentDispatchMetadata({
+        provider,
+        connectionId: (refreshedCredentials ?? credentials)?.connectionId ?? null,
+        model,
+        transport: isAppServerTransport ? "codex-app-server" : "openai-responses",
+        noLog: persistentNoLog,
+      });
+    }
+
     const chatFn = () =>
       capture(() =>
         runWithProxyContext(proxyInfo?.proxy || null, () =>
-          (handleChatCore as any)({
+          runWithAppServerPersistentContext(
+            { ownerKeyId: persistentOwnerKeyId, noLog: persistentNoLog },
+            () =>
+              (handleChatCore as any)({
             body: { ...body, model: `${provider}/${model}` },
             // Preserve the resolved catalog metadata and per-model wire format
             // through the dispatch boundary, including native reasoning tiers.
@@ -645,6 +672,17 @@ export async function executeChatWithBreaker({
               const served = refreshedCredentials?.connectionId
                 ? refreshedCredentials
                 : credentials;
+              if (dispatchCapture) {
+                recordPersistentDispatchMetadata({
+                  provider,
+                  connectionId: served.connectionId ?? null,
+                  model,
+                  transport: isCodexAppServerRequired(served)
+                    ? "codex-app-server"
+                    : "openai-responses",
+                  noLog: persistentNoLog,
+                });
+              }
               // Only a real success ends the per-request refusal streak (#12859), and only for
               // the model that succeeded: a sibling model's success must not reset another
               // model's refusal count (the streak is keyed by connection + model).
@@ -722,6 +760,7 @@ export async function executeChatWithBreaker({
               );
             },
           })
+          )
         )
       );
 
