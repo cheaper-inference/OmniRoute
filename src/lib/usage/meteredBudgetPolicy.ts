@@ -38,6 +38,8 @@
  */
 
 import { checkBudget } from "@/domain/costRules";
+import { checkBudgetRules } from "@/lib/budget/enforce";
+import { describeBudgetVerdict } from "./budgetRuleLimits";
 import { isFlatRateProvider } from "./flatRateProviders";
 import type { CostCalculationResult } from "./costCalculator";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
@@ -90,6 +92,8 @@ export interface MeteredBudgetDecision {
   allowed: boolean;
   /** Client-facing reason, present only when `allowed` is false. */
   reason?: string;
+  /** Reset of the last window that refuses the request. */
+  blockedUntil?: number | null;
 }
 
 const ALLOWED: MeteredBudgetDecision = { allowed: true };
@@ -103,7 +107,8 @@ const ALLOWED: MeteredBudgetDecision = { allowed: true };
  * single authority over which eligible candidate is used.
  *
  * A key with no budget configured, or with budget remaining, is allowed for
- * every provider. A key whose allowance is spent is allowed only for providers
+ * every provider. A key whose allowance is spent — the key budget or a Budget
+ * Rule (per-person allowance or shared pool) — is allowed only for providers
  * that do not consume it.
  */
 export function checkMeteredBudgetForProvider(
@@ -113,8 +118,15 @@ export function checkMeteredBudgetForProvider(
   if (!apiKeyId) return ALLOWED;
   if (!consumesMeteredBudget(providerId)) return ALLOWED;
   const budget = checkBudget(apiKeyId);
-  if (budget.allowed) return ALLOWED;
-  return { allowed: false, reason: budget.reason || "Budget limit exceeded" };
+  if (!budget.allowed) {
+    return {
+      allowed: false,
+      reason: budget.reason || "Budget limit exceeded",
+      blockedUntil: budget.blockedUntil ?? budget.budgetResetAt,
+    };
+  }
+  const rules = checkBudgetRules(apiKeyId);
+  return rules.allowed ? ALLOWED : { allowed: false, reason: describeBudgetVerdict(rules) };
 }
 
 /**
@@ -137,5 +149,6 @@ export function rejectIfMeteredBudgetExceeded(
   );
   return errorResponse(HTTP_STATUS.RATE_LIMITED, decision.reason || "Budget limit exceeded", {
     code: "BUDGET_EXCEEDED",
+    retryAfter: decision.blockedUntil,
   });
 }

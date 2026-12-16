@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TOKEN_LIMIT_METRICS } from "@/shared/constants/tokenLimitMetrics";
 import { API_KEY_CODEX_SERVICE_MODES } from "../../constants/codexServiceMode";
 import { accessScheduleSchema } from "./misc.ts";
 import {
@@ -116,13 +117,21 @@ const tokenLimitSchema = z
   .object({
     scopeType: z.enum(["model", "provider", "global"]),
     scopeValue: z.string().trim(),
-    tokenLimit: z.number().int().positive(),
+    metric: z.enum(TOKEN_LIMIT_METRICS).optional(),
+    tokenLimit: z.number().int().nonnegative(),
     resetInterval: resetIntervalSchema,
     resetTime: hhmmSchema.nullable(),
     enabled: z.boolean(),
   })
   .strict()
   .superRefine((value, ctx) => {
+    if (value.tokenLimit === 0 && value.metric !== "input" && value.metric !== "output") {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "A total token limit must be greater than zero",
+        path: ["tokenLimit"],
+      });
+    }
     if (value.scopeType !== "global" && value.scopeValue.length === 0) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -206,7 +215,12 @@ export const keyTemplateRelatedPolicySchema = z
     duplicate(
       "tokenLimits",
       value.tokenLimits.map((l) =>
-        JSON.stringify([l.scopeType, l.scopeType === "global" ? "" : l.scopeValue, l.resetInterval])
+        JSON.stringify([
+          l.scopeType,
+          l.scopeType === "global" ? "" : l.scopeValue,
+          l.resetInterval,
+          l.metric ?? "total",
+        ])
       ),
       "Duplicate token limit for the same scope and window"
     );

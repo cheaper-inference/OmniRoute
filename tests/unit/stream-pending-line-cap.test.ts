@@ -189,6 +189,55 @@ test("a chunk that takes the pending line over the cap and ends it with a newlin
   assert.ok(!text.includes("yyyyyyyy"), "the oversize line itself is never forwarded");
 });
 
+test("a later complete or pending line over the cap is refused before the next event is parsed", async () => {
+  const cap = 64 * 1024 * 1024;
+  const over = new Uint8Array(cap + 1);
+  over.fill(120);
+  const hello = textEncoder.encode(contentFrame("Hello "));
+  const after = textEncoder.encode('data: {"after":true}\n\n');
+  const cases = [
+    { name: "lf closed", end: textEncoder.encode("\n"), close: true },
+    { name: "cr closed", end: textEncoder.encode("\r"), close: true },
+    { name: "crlf closed", end: textEncoder.encode("\r\n"), close: true },
+    { name: "lf pending", end: textEncoder.encode("\n"), close: false },
+    { name: "cr pending", end: textEncoder.encode("\r"), close: false },
+    { name: "crlf pending", end: textEncoder.encode("\r\n"), close: false },
+  ];
+  for (const item of cases) {
+    const head = textEncoder.encode('data: {"a":1}');
+    const marker = textEncoder.encode("data: ");
+    const parts = [head, item.end, marker, over];
+    if (item.close) parts.push(item.end);
+    parts.push(after);
+    const chunk = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+    let offset = 0;
+    for (const part of parts) {
+      chunk.set(part, offset);
+      offset += part.length;
+    }
+    const failures: string[] = [];
+    const source = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(hello);
+        controller.enqueue(chunk);
+        controller.close();
+      },
+    });
+    const { text } = await readAll(
+      source.pipeThrough(
+        makeStream((payload) => {
+          failures.push(String(payload.code));
+          return false;
+        })
+      )
+    );
+    assert.deepEqual(failures, ["invalid_sse_payload"], item.name);
+    assert.match(text, /"content":"Hello "/, item.name);
+    assert.equal(text.includes('"after":true'), false, item.name);
+    assert.equal(text.includes("xxx"), false, item.name);
+  }
+});
+
 test("normal multi-chunk lines under the cap are unchanged", async () => {
   const big = "y".repeat(3 * CHUNK_CHARS);
   const frame = contentFrame(big);
