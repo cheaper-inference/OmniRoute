@@ -3,58 +3,35 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b360",
+    "batchId": "b363",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b360-e7852c1df5aa",
-    "candidateSha": "e7852c1df5aabdd41b0f51464fac81b2efc1f448",
-    "baseSha": "a448ee7c8d7a20081d77c735cb56c58dcb8caf73",
-    "treeSha": "7f21c480a20c57558046a76c6a37ff1fa22f130e",
+    "candidateRef": "omni-queue/release-v3.8.56/b363-697061af41ff",
+    "candidateSha": "697061af41ff82c0688fc56e8f9f5c9e74a832cf",
+    "baseSha": "e7852c1df5aabdd41b0f51464fac81b2efc1f448",
+    "treeSha": "c125668cf871ea7dbf00067ce81c85fc943ece8d",
     "prs": [
       {
-        "n": 22956,
-        "head": "e3d811f9e4934080cd0d8e4ca6d39039d3b1ed35",
-        "title": "fix(api): scope search analytics, plugin request hooks and call-log artifact paths",
+        "n": 19632,
+        "head": "8b1b6e17bef5cf60d7029a31833b26ad9e01a4b3",
+        "title": "fix: resilience env override warning, admission rejection key usage, hot-reload debounce, self-hosted backoff cap",
         "author": "serenity-X",
-        "labeledAt": "2026-12-16T06:30:24Z"
+        "labeledAt": "2026-12-16T06:30:48Z"
       },
       {
-        "n": 22960,
-        "head": "3ff4d9ed41fdde9b3956d030d1a496f0ec0ece46",
-        "title": "fix(mcp): bind gamification debits, restart and skill tool lists to the calling key",
+        "n": 19756,
+        "head": "5473825b64d3117d6eea004ac082ee594fea7779",
+        "title": "fix(quota): hold a per-key rpm slot from admission until the call ends",
         "author": "serenity-X",
-        "labeledAt": "2026-12-16T06:30:32Z"
+        "labeledAt": "2026-12-16T06:32:03Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T06:49:18.830Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T07:12:05.621Z",
     "attempts": 0,
     "bisect": {
       "rootBatchId": "b359",
       "segments": [
         [
-          {
-            "n": 22956,
-            "head": "e3d811f9e4934080cd0d8e4ca6d39039d3b1ed35",
-            "title": "fix(api): scope search analytics, plugin request hooks and call-log artifact paths",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-16T06:30:24Z"
-          },
-          {
-            "n": 22960,
-            "head": "3ff4d9ed41fdde9b3956d030d1a496f0ec0ece46",
-            "title": "fix(mcp): bind gamification debits, restart and skill tool lists to the calling key",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-16T06:30:32Z"
-          }
-        ],
-        [
-          {
-            "n": 22722,
-            "head": "58a4ae106dadd6a4c2dc866f16a8d32aeb13855e",
-            "title": "fix(sse): preserve per-target effort and keep reasoning summaries out of chat content",
-            "author": "tiangao88",
-            "labeledAt": "2026-12-16T06:30:41Z"
-          },
           {
             "n": 19632,
             "head": "8b1b6e17bef5cf60d7029a31833b26ad9e01a4b3",
@@ -68,6 +45,15 @@
             "title": "fix(quota): hold a per-key rpm slot from admission until the call ends",
             "author": "serenity-X",
             "labeledAt": "2026-12-16T06:32:03Z"
+          }
+        ],
+        [
+          {
+            "n": 22722,
+            "head": "58a4ae106dadd6a4c2dc866f16a8d32aeb13855e",
+            "title": "fix(sse): preserve per-target effort and keep reasoning summaries out of chat content",
+            "author": "tiangao88",
+            "labeledAt": "2026-12-16T06:30:41Z"
           }
         ],
         [
@@ -102,18 +88,22 @@
         ]
       ],
       "culprits": [],
-      "landed": [],
-      "steps": 3,
-      "hang": false,
-      "knownRed": [
-        22722,
-        19632,
-        19756
-      ]
-    },
-    "landAttempts": 1
+      "landed": [
+        22956,
+        22960
+      ],
+      "steps": 4,
+      "hang": false
+    }
   },
   "baseChecks": [
+    {
+      "baseSha": "e7852c1df5aabdd41b0f51464fac81b2efc1f448",
+      "ref": "omni-queue/release-v3.8.56/b360-e7852c1df5aa",
+      "status": "green",
+      "startedAt": "2026-12-16T06:49:18.830Z",
+      "signatures": []
+    },
     {
       "baseSha": "a448ee7c8d7a20081d77c735cb56c58dcb8caf73",
       "ref": "omni-queue/release-v3.8.56/b358-a448ee7c8d7a",
@@ -176,102 +166,21 @@
       "status": "green",
       "startedAt": "2026-12-16T03:15:22.867Z",
       "signatures": []
-    },
-    {
-      "baseSha": "f358f3ff8bc428b732812f7061ff757bb5fb456e",
-      "ref": "omni-queue/release-v3.8.56/b345-f358f3ff8bc4",
-      "status": "green",
-      "startedAt": "2026-12-16T02:50:26.778Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 362,
-    "ciRuns": 239,
-    "landedPrs": 491,
-    "landedBatches": 215,
+    "batchSeq": 363,
+    "ciRuns": 240,
+    "landedPrs": 493,
+    "landedBatches": 216,
     "redBatches": 24,
     "bisections": 6,
     "culprits": 5
   },
   "history": [
-    {
-      "at": "2026-12-14T02:16:57.116Z",
-      "type": "land-blessed",
-      "batchId": "b311",
-      "prs": [
-        22334,
-        22254,
-        21933,
-        22580
-      ],
-      "sha": "2d653f638bff6f2d4110904ba8b88545dc456b1c",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49197218075"
-    },
-    {
-      "at": "2026-12-14T02:17:00.421Z",
-      "type": "landed",
-      "batchId": "b311",
-      "prs": [
-        22334,
-        22254,
-        21933,
-        22580
-      ],
-      "sha": "2d653f638bff6f2d4110904ba8b88545dc456b1c",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49197218075"
-    },
-    {
-      "at": "2026-12-14T02:36:11.507Z",
-      "type": "batch-started",
-      "batchId": "b312",
-      "prs": [
-        22831,
-        22363
-      ],
-      "sha": "de64795626792e52a83b6cfb25953c23f77b2071",
-      "detail": "2 PR(s) on 2d653f638bff; window 9",
-      "labeledAt": {
-        "22363": "2026-12-14T02:35:08Z",
-        "22831": "2026-12-14T02:24:25Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49199427093"
-    },
-    {
-      "at": "2026-12-14T02:39:25.007Z",
-      "type": "checks-red",
-      "batchId": "b312",
-      "prs": [
-        22831,
-        22363
-      ],
-      "sha": "de64795626792e52a83b6cfb25953c23f77b2071",
-      "detail": "Candidate Pre-flight (static); re-run skipped: deterministic failure in Candidate Pre-flight (static)",
-      "failedChecks": [
-        {
-          "name": "Candidate Pre-flight (static)",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "skipped-deterministic",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49199804619",
-      "suspects": [
-        {
-          "job": "Candidate Pre-flight (static)",
-          "rule": "R1",
-          "prs": [
-            22831
-          ],
-          "evidence": "cited: docs/diagrams/cli-terminal.svg"
-        }
-      ]
-    },
     {
       "at": "2026-12-14T02:39:31.731Z",
       "type": "root-hint",
@@ -3369,9 +3278,62 @@
       "sha": "e7852c1df5aabdd41b0f51464fac81b2efc1f448",
       "detail": "prefix of 2 green, lands first; the culprit is within #22722, #19632, #19756",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49741370560"
+    },
+    {
+      "at": "2026-12-16T07:11:36.204Z",
+      "type": "land-blessed",
+      "batchId": "b360",
+      "prs": [
+        22956,
+        22960
+      ],
+      "sha": "e7852c1df5aabdd41b0f51464fac81b2efc1f448",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49741370560"
+    },
+    {
+      "at": "2026-12-16T07:11:39.581Z",
+      "type": "landed",
+      "batchId": "b360",
+      "prs": [
+        22956,
+        22960
+      ],
+      "sha": "e7852c1df5aabdd41b0f51464fac81b2efc1f448",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49741370560"
+    },
+    {
+      "at": "2026-12-16T07:11:50.663Z",
+      "type": "bisect-split",
+      "batchId": "b359",
+      "prs": [
+        22722,
+        19632,
+        19756
+      ],
+      "detail": "known red range of 3: #22722 named by the suspects; testing #19632, #19756 first, #22722 last",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49741370560"
+    },
+    {
+      "at": "2026-12-16T07:12:09.620Z",
+      "type": "batch-started",
+      "batchId": "b363",
+      "prs": [
+        19632,
+        19756
+      ],
+      "sha": "697061af41ff82c0688fc56e8f9f5c9e74a832cf",
+      "detail": "bisect of b359: 2 PR(s) on e7852c1df5aa",
+      "labeledAt": {
+        "19632": "2026-12-16T06:30:48Z",
+        "19756": "2026-12-16T06:32:03Z"
+      },
+      "kind": "segment",
+      "root": "b359",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49741370560"
     }
   ],
-  "updatedAt": "2026-12-16T07:11:34.141Z",
+  "updatedAt": "2026-12-16T07:12:18.897Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3381,9 +3343,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T07:11:34.141Z"
   }
 }
