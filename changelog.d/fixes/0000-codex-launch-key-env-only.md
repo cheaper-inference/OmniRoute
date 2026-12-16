@@ -1,0 +1,1 @@
+- **fix(cli):** `omniroute launch codex` with `OMNIROUTE_CODEX_NATIVE_IMAGES` on no longer passes the gateway key in the Codex process arguments (`-c shell_environment_policy.set.OPENAI_API_KEY=...`), where other users of the machine could read it. The key stays in the Codex child's environment, which Codex hands to its image subprocesses
