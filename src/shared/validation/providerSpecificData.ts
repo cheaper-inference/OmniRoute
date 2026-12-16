@@ -859,4 +859,33 @@ export function validateProviderSpecificData(
       });
     }
   }
+
+  validateStreamReadinessTimeout(data.streamReadinessTimeoutMs, ctx);
+}
+
+function isBoundedTimeoutMs(value: unknown): boolean {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 1 &&
+    value <= MAX_PROVIDER_SPECIFIC_TIMEOUT_MS
+  );
+}
+
+// First-event window for this connection: one integer for every model, or a map
+// keyed by `provider/model`, `model` or `*` (open-sse resolveConnectionStreamReadinessTimeoutMs).
+function validateStreamReadinessTimeout(value: unknown, ctx: z.RefinementCtx): void {
+  if (value === undefined || value === null) return;
+  const isMap = typeof value === "object" && !Array.isArray(value);
+  const valid = isMap
+    ? Object.entries(value as Record<string, unknown>).every(
+        ([key, ms]) => key.trim().length > 0 && isBoundedTimeoutMs(ms)
+      )
+    : isBoundedTimeoutMs(value);
+  if (valid) return;
+  ctx.addIssue({
+    code: z.ZodIssueCode.custom,
+    message: `providerSpecificData.streamReadinessTimeoutMs must be an integer between 1 and ${MAX_PROVIDER_SPECIFIC_TIMEOUT_MS}, or an object mapping model ids (or "*") to such integers`,
+    path: ["streamReadinessTimeoutMs"],
+  });
 }

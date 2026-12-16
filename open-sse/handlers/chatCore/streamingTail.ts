@@ -71,6 +71,7 @@ import { resolveSessionTurn } from "./agentContext.ts";
 import { maybeSyncClaudeExtraUsageState } from "./telemetryHelpers.ts";
 import {
   getExecutorTimeoutMs,
+  resolveConnectionStreamReadinessTimeoutMs,
   resolveConnectionTimeoutMs,
   resolveTargetStreamActiveTimeoutMs,
 } from "./upstreamTimeouts.ts";
@@ -203,22 +204,32 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     providerResponse,
     inheritCodexResponseFence(providerResponse, jsonConversion.response)
   );
-  const streamReadinessPolicy = resolveStreamReadinessTimeout({
-    baseTimeoutMs: STREAM_READINESS_TIMEOUT_MS,
-    provider,
-    model,
-    body: (finalBody || translatedBody) as Record<string, unknown> | null | undefined,
-    sourceBody: body as Record<string, unknown> | null | undefined,
-    maxTimeoutMs: agentGoalPolicy.detected
-      ? Math.max(STREAM_READINESS_MAX_TIMEOUT_MS, agentGoalPolicy.readinessMaxTimeoutMs)
-      : STREAM_READINESS_MAX_TIMEOUT_MS,
-    cascadeTimeoutMs: getExecutorTimeoutMs(
-      executor,
+  // Retries and token refreshes change `credentials` in place, so every use
+  // resolves the window again for the connection that is serving at that point.
+  const readinessBody = finalBody || translatedBody;
+  const resolveReadinessPolicy = () =>
+    resolveStreamReadinessTimeout({
+      baseTimeoutMs: STREAM_READINESS_TIMEOUT_MS,
       provider,
       model,
-      resolveConnectionTimeoutMs(credentials?.providerSpecificData)
-    ),
-  });
+      body: readinessBody as Record<string, unknown> | null | undefined,
+      sourceBody: body as Record<string, unknown> | null | undefined,
+      maxTimeoutMs: agentGoalPolicy.detected
+        ? Math.max(STREAM_READINESS_MAX_TIMEOUT_MS, agentGoalPolicy.readinessMaxTimeoutMs)
+        : STREAM_READINESS_MAX_TIMEOUT_MS,
+      cascadeTimeoutMs: getExecutorTimeoutMs(
+        executor,
+        provider,
+        model,
+        resolveConnectionTimeoutMs(credentials?.providerSpecificData)
+      ),
+      overrideTimeoutMs: resolveConnectionStreamReadinessTimeoutMs(
+        credentials?.providerSpecificData,
+        provider,
+        model
+      ),
+    });
+  const streamReadinessPolicy = resolveReadinessPolicy();
   if (streamReadinessPolicy.timeoutMs !== streamReadinessPolicy.baseTimeoutMs) {
     log?.debug?.(
       "STREAM",
@@ -251,6 +262,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     failedBody: providerResponse,
     currentModel,
     streamReadinessPolicy,
+    resolveReadinessPolicy,
     provider,
     model,
     log,
@@ -385,6 +397,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
         isAborted: () => clientRawRequest?.signal?.aborted === true,
         timeoutMs: streamReadinessPolicy.timeoutMs,
         maxTimeoutMs: streamReadinessPolicy.maxTimeoutMs,
+        resolveTimeouts: resolveReadinessPolicy,
         maxRetries: STREAM_RECOVERY.EMPTY_TURN_RETRY_MAX,
         translatedBody,
         finalBody,
@@ -937,7 +950,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     // reasoning models that legitimately take a while to say anything keep
     // that same patience for their first REAL content, not just their first
     // lifecycle frame. See pipeWithDisconnect's own doc comment.
-    contentStallTimeoutMs: streamReadinessPolicy.timeoutMs,
+    contentStallTimeoutMs: resolveReadinessPolicy().timeoutMs,
     // The same target the readiness gate priced above. With STREAM_ACTIVE_TIMEOUT_MS
     // unset, a budget it declared (connection, then model, then provider) can raise
     // the default cap; an operator's positive value is a hard cap; 0 disables it.

@@ -30,6 +30,8 @@ export type ReadinessFallbackRequest = {
   failedBody: Response;
   currentModel: string;
   streamReadinessPolicy: { timeoutMs: number; maxTimeoutMs: number };
+  /** Window for the connection serving the retry; defaults to streamReadinessPolicy. */
+  resolveReadinessPolicy?: () => { timeoutMs: number; maxTimeoutMs: number };
   provider: string | null | undefined;
   model: string | null | undefined;
   log?: LoggerLike;
@@ -107,12 +109,16 @@ async function dispatchRetryLeg(
 
 async function checkRetriedBody(
   leg: RetryLeg,
-  args: Pick<ReadinessFallbackRequest, "streamReadinessPolicy" | "provider" | "model" | "log">
+  args: Pick<
+    ReadinessFallbackRequest,
+    "streamReadinessPolicy" | "resolveReadinessPolicy" | "provider" | "model" | "log"
+  >
 ): Promise<StreamReadinessResult | null> {
   if (!leg.preparedOk || !leg.prepared) return null;
+  const policy = args.resolveReadinessPolicy?.() ?? args.streamReadinessPolicy;
   return ensureStreamReadiness(leg.prepared, {
-    timeoutMs: args.streamReadinessPolicy.timeoutMs,
-    maxTimeoutMs: args.streamReadinessPolicy.maxTimeoutMs,
+    timeoutMs: policy.timeoutMs,
+    maxTimeoutMs: policy.maxTimeoutMs,
     provider: args.provider,
     model: args.model,
     log: args.log,
@@ -204,6 +210,8 @@ export type ReadinessFallbackContext = {
   failedBody: Response;
   currentModel: string;
   streamReadinessPolicy: { timeoutMs: number; maxTimeoutMs: number };
+  /** Window for the connection serving the retry; defaults to streamReadinessPolicy. */
+  resolveReadinessPolicy?: () => { timeoutMs: number; maxTimeoutMs: number };
   provider: string | null | undefined;
   model: string | null | undefined;
   log?: LoggerLike;
@@ -263,6 +271,7 @@ export async function maybeFallbackAfterReadiness(ctx: ReadinessFallbackContext)
     failedBody: ctx.failedBody,
     currentModel: ctx.currentModel,
     streamReadinessPolicy: ctx.streamReadinessPolicy,
+    resolveReadinessPolicy: ctx.resolveReadinessPolicy,
     provider: ctx.provider,
     model: ctx.model,
     log: ctx.log,
