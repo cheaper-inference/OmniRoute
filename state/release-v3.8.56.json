@@ -3,72 +3,65 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b339",
+    "batchId": "b340",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b339-e7d984578dd2",
-    "candidateSha": "e7d984578dd2c2642206e914baa6638b1901c99f",
-    "baseSha": "c311de135b6fc30b8f8157190a0f8f4fc2a99e9a",
-    "treeSha": "82e412cce8bdf67582e89687d41527a53cae9622",
+    "candidateRef": "omni-queue/release-v3.8.56/b340-2bb1f408e890",
+    "candidateSha": "2bb1f408e890b06f70fdcb45813556e5f4923ad1",
+    "baseSha": "e7d984578dd2c2642206e914baa6638b1901c99f",
+    "treeSha": "445711d15b0c64825d899a428d78e3d73fd3c758",
     "prs": [
       {
-        "n": 22813,
-        "head": "2491fd42c6728743d69d1a5762448751fafa4b74",
-        "title": "test(rate-limit): check concurrent request spacing with a controlled clock",
+        "n": 22860,
+        "head": "d6806ebf7e69052fb8028af43a113dbb8e0f11b4",
+        "title": "fix(usage): stop pinning flat-rate plans at a stored $0 provider cost",
+        "author": "TuanNancy",
+        "labeledAt": "2026-12-16T01:35:09Z"
+      },
+      {
+        "n": 21922,
+        "head": "6a614e6d17d3d9288ebb6e1a04ff041f0371d64e",
+        "title": "fix(admission): share the heavyweight controller across server bundle copies",
+        "author": "Bl0ck154",
+        "labeledAt": "2026-12-16T01:35:15Z"
+      },
+      {
+        "n": 21925,
+        "head": "2b0a4f23ff42626af7866b73d297d050c820aac3",
+        "title": "fix(codex): bypass transport replay on explicit model overload",
+        "author": "Bl0ck154",
+        "labeledAt": "2026-12-16T01:35:21Z"
+      },
+      {
+        "n": 22768,
+        "head": "95e81e7a70471966423ce4f5b768e924604b6a89",
+        "title": "fix(routing): retain the serving model on shared round-robin accounts",
         "author": "KiaroSama",
-        "labeledAt": "2026-12-16T01:16:05Z"
+        "labeledAt": "2026-12-16T01:35:28Z"
       },
       {
-        "n": 22890,
-        "head": "add8d6d9d4210cadffcac19b17bb693b90462a67",
-        "title": "fix(providers): keep New models groups readable when the inbox scrolls",
-        "author": "KiaroSama",
-        "labeledAt": "2026-12-16T01:16:13Z"
+        "n": 22841,
+        "head": "cf811fc5885d931cf3722f711ec106d64ebfebee",
+        "title": "fix(providers): probe Zylo keys with a model it still serves",
+        "author": "0xvectr",
+        "labeledAt": "2026-12-16T01:35:33Z"
       },
       {
-        "n": 22865,
-        "head": "1454d0e1f911b9657c3d4b08b41f8d3628e6edf6",
-        "title": "fix(healthz): report the pre-freeze in-flight count on event-loop stalls",
-        "author": "dankarization",
-        "labeledAt": "2026-12-16T01:16:20Z"
+        "n": 21897,
+        "head": "7ccb3ae84ec2bc17080aa3c9ce67dfb9d1e183a6",
+        "title": "fix(sse): serve queued waiters when a semaphore cooldown has lapsed",
+        "author": "abhisheksharma2411",
+        "labeledAt": "2026-12-16T01:35:40Z"
       },
       {
-        "n": 22963,
-        "head": "57a0d3e0e3e37e26e010860e81a59859a7f71447",
-        "title": "fix(gemini-web): match model menu sublabels with normalized whitespace",
-        "author": "lorenzozanee",
-        "labeledAt": "2026-12-16T01:16:26Z"
-      },
-      {
-        "n": 22678,
-        "head": "7ff895efe56329f8fcb9efe91ce8e4a7c5ddbb8d",
-        "title": "fix(dashboard): size the Playground studio to the dashboard content box",
-        "author": "lorenzozanee",
-        "labeledAt": "2026-12-16T01:16:33Z"
-      },
-      {
-        "n": 22759,
-        "head": "411ec0d0e0967d0c7c2363fd2f3e6202fae59e7b",
-        "title": "fix(providers): point veoaifree-web users to the optional cookie",
-        "author": "lorenzozanee",
-        "labeledAt": "2026-12-16T01:16:40Z"
-      },
-      {
-        "n": 22494,
-        "head": "d48fb427f16cffc4017a82d346917852267a2ede",
-        "title": "perf(skills): skip context tokenization when no skills are enabled",
-        "author": "Ardem2025",
-        "labeledAt": "2026-12-16T01:16:49Z"
-      },
-      {
-        "n": 22988,
-        "head": "54359cdcf80db353ad7496b1aa0e963f4e26974a",
-        "title": "fix(api): accept the documented prompt field on /v1/chat/completions (KEA-10842)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T01:27:46Z"
+        "n": 22895,
+        "head": "8547fc714eea9e615b81ae9a9fb477d5ee63a26a",
+        "title": "fix(cinf): route unlisted Claude ids to the native Messages API",
+        "author": "Sunny2172",
+        "labeledAt": "2026-12-16T01:35:46Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T01:32:23.290Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T01:37:22.008Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "3a08d1ec08c8fe81ddb2b109a23e104277f8ca08",
@@ -184,11 +177,73 @@
         "title": "test(usage): separate stream recording from minute window decay",
         "author": "KiaroSama",
         "labeledAt": "2026-12-16T01:12:03Z"
+      },
+      {
+        "n": 22813,
+        "head": "2491fd42c6728743d69d1a5762448751fafa4b74",
+        "title": "test(rate-limit): check concurrent request spacing with a controlled clock",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-16T01:16:05Z"
+      },
+      {
+        "n": 22890,
+        "head": "add8d6d9d4210cadffcac19b17bb693b90462a67",
+        "title": "fix(providers): keep New models groups readable when the inbox scrolls",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-16T01:16:13Z"
+      },
+      {
+        "n": 22865,
+        "head": "1454d0e1f911b9657c3d4b08b41f8d3628e6edf6",
+        "title": "fix(healthz): report the pre-freeze in-flight count on event-loop stalls",
+        "author": "dankarization",
+        "labeledAt": "2026-12-16T01:16:20Z"
+      },
+      {
+        "n": 22963,
+        "head": "57a0d3e0e3e37e26e010860e81a59859a7f71447",
+        "title": "fix(gemini-web): match model menu sublabels with normalized whitespace",
+        "author": "lorenzozanee",
+        "labeledAt": "2026-12-16T01:16:26Z"
+      },
+      {
+        "n": 22678,
+        "head": "7ff895efe56329f8fcb9efe91ce8e4a7c5ddbb8d",
+        "title": "fix(dashboard): size the Playground studio to the dashboard content box",
+        "author": "lorenzozanee",
+        "labeledAt": "2026-12-16T01:16:33Z"
+      },
+      {
+        "n": 22759,
+        "head": "411ec0d0e0967d0c7c2363fd2f3e6202fae59e7b",
+        "title": "fix(providers): point veoaifree-web users to the optional cookie",
+        "author": "lorenzozanee",
+        "labeledAt": "2026-12-16T01:16:40Z"
+      },
+      {
+        "n": 22494,
+        "head": "d48fb427f16cffc4017a82d346917852267a2ede",
+        "title": "perf(skills): skip context tokenization when no skills are enabled",
+        "author": "Ardem2025",
+        "labeledAt": "2026-12-16T01:16:49Z"
+      },
+      {
+        "n": 22988,
+        "head": "54359cdcf80db353ad7496b1aa0e963f4e26974a",
+        "title": "fix(api): accept the documented prompt field on /v1/chat/completions (KEA-10842)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T01:27:46Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "e7d984578dd2c2642206e914baa6638b1901c99f",
+      "ref": "omni-queue/release-v3.8.56/b339-e7d984578dd2",
+      "status": "green",
+      "startedAt": "2026-12-16T01:32:23.290Z",
+      "signatures": []
+    },
     {
       "baseSha": "c311de135b6fc30b8f8157190a0f8f4fc2a99e9a",
       "ref": "omni-queue/release-v3.8.56/b338-c311de135b6f",
@@ -251,61 +306,21 @@
       "status": "green",
       "startedAt": "2026-12-15T03:53:36.138Z",
       "signatures": []
-    },
-    {
-      "baseSha": "79df668f09304bcc3ec8ef7104d26af62280c689",
-      "ref": "omni-queue/release-v3.8.56/b329-79df668f0930",
-      "status": "green",
-      "startedAt": "2026-12-15T03:44:33.765Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 340,
-    "ciRuns": 217,
-    "landedPrs": 395,
-    "landedBatches": 199,
+    "batchSeq": 341,
+    "ciRuns": 218,
+    "landedPrs": 403,
+    "landedBatches": 200,
     "redBatches": 21,
     "bisections": 4,
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-11T22:13:23.882Z",
-      "type": "landed",
-      "batchId": "b290",
-      "prs": [
-        22616
-      ],
-      "sha": "89eb563d39fd6fd3005905da7ea134de9c984746",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48886782306"
-    },
-    {
-      "at": "2026-12-11T22:20:05.897Z",
-      "type": "checks-green",
-      "batchId": "b291",
-      "prs": [
-        22625,
-        22677
-      ],
-      "sha": "590c5dd0a59680276e3f90fe48fc08a4c5514b2e",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48887910257"
-    },
-    {
-      "at": "2026-12-11T22:20:23.118Z",
-      "type": "land-blessed",
-      "batchId": "b291",
-      "prs": [
-        22625,
-        22677
-      ],
-      "sha": "590c5dd0a59680276e3f90fe48fc08a4c5514b2e",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48887910257"
-    },
     {
       "at": "2026-12-11T22:20:26.525Z",
       "type": "landed",
@@ -2931,9 +2946,60 @@
       ],
       "sha": "e7d984578dd2c2642206e914baa6638b1901c99f",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49696926103"
+    },
+    {
+      "at": "2026-12-16T01:56:04.529Z",
+      "type": "land-blessed",
+      "batchId": "b339",
+      "prs": [
+        22813,
+        22890,
+        22865,
+        22963,
+        22678,
+        22759,
+        22494,
+        22988
+      ],
+      "sha": "e7d984578dd2c2642206e914baa6638b1901c99f",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49696926103"
+    },
+    {
+      "at": "2026-12-16T01:56:07.932Z",
+      "type": "landed",
+      "batchId": "b339",
+      "prs": [
+        22813,
+        22890,
+        22865,
+        22963,
+        22678,
+        22759,
+        22494,
+        22988
+      ],
+      "sha": "e7d984578dd2c2642206e914baa6638b1901c99f",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49696926103"
+    },
+    {
+      "at": "2026-12-16T01:57:08.687Z",
+      "type": "batch-started",
+      "batchId": "b341",
+      "prs": [
+        22997
+      ],
+      "sha": "0265024ae9454dc8b8da318e7da4422e5ebc593a",
+      "detail": "1 PR(s) on 2bb1f408e890; window 9; stacked on b340, compared with 3a08d1ec08c8",
+      "labeledAt": {
+        "22997": "2026-12-16T01:54:00Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49696926103"
     }
   ],
-  "updatedAt": "2026-12-16T01:56:02.394Z",
+  "updatedAt": "2026-12-16T01:57:10.090Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2944,64 +3010,22 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T01:36:47.158Z",
+  "lastFullReadAt": "2026-12-16T01:56:32.386Z",
   "stack": [
     {
-      "batchId": "b340",
-      "candidateRef": "omni-queue/release-v3.8.56/b340-2bb1f408e890",
-      "candidateSha": "2bb1f408e890b06f70fdcb45813556e5f4923ad1",
-      "baseSha": "e7d984578dd2c2642206e914baa6638b1901c99f",
+      "batchId": "b341",
+      "candidateRef": "omni-queue/release-v3.8.56/b341-0265024ae945",
+      "candidateSha": "0265024ae9454dc8b8da318e7da4422e5ebc593a",
+      "baseSha": "2bb1f408e890b06f70fdcb45813556e5f4923ad1",
       "compareSha": "3a08d1ec08c8fe81ddb2b109a23e104277f8ca08",
-      "treeSha": "445711d15b0c64825d899a428d78e3d73fd3c758",
+      "treeSha": "d59b05d8bb23de7f454da23541f5f22230117ccd",
       "prs": [
         {
-          "n": 22860,
-          "head": "d6806ebf7e69052fb8028af43a113dbb8e0f11b4",
-          "title": "fix(usage): stop pinning flat-rate plans at a stored $0 provider cost",
-          "author": "TuanNancy",
-          "labeledAt": "2026-12-16T01:35:09Z"
-        },
-        {
-          "n": 21922,
-          "head": "6a614e6d17d3d9288ebb6e1a04ff041f0371d64e",
-          "title": "fix(admission): share the heavyweight controller across server bundle copies",
-          "author": "Bl0ck154",
-          "labeledAt": "2026-12-16T01:35:15Z"
-        },
-        {
-          "n": 21925,
-          "head": "2b0a4f23ff42626af7866b73d297d050c820aac3",
-          "title": "fix(codex): bypass transport replay on explicit model overload",
-          "author": "Bl0ck154",
-          "labeledAt": "2026-12-16T01:35:21Z"
-        },
-        {
-          "n": 22768,
-          "head": "95e81e7a70471966423ce4f5b768e924604b6a89",
-          "title": "fix(routing): retain the serving model on shared round-robin accounts",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-16T01:35:28Z"
-        },
-        {
-          "n": 22841,
-          "head": "cf811fc5885d931cf3722f711ec106d64ebfebee",
-          "title": "fix(providers): probe Zylo keys with a model it still serves",
-          "author": "0xvectr",
-          "labeledAt": "2026-12-16T01:35:33Z"
-        },
-        {
-          "n": 21897,
-          "head": "7ccb3ae84ec2bc17080aa3c9ce67dfb9d1e183a6",
-          "title": "fix(sse): serve queued waiters when a semaphore cooldown has lapsed",
-          "author": "abhisheksharma2411",
-          "labeledAt": "2026-12-16T01:35:40Z"
-        },
-        {
-          "n": 22895,
-          "head": "8547fc714eea9e615b81ae9a9fb477d5ee63a26a",
-          "title": "fix(cinf): route unlisted Claude ids to the native Messages API",
-          "author": "Sunny2172",
-          "labeledAt": "2026-12-16T01:35:46Z"
+          "n": 22997,
+          "head": "edecf8d90e06c174bfe128ba068a95a0b6a1dd11",
+          "title": "chore(docs): refresh derived numbers on release/v3.8.56",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T01:54:00Z"
         }
       ],
       "chainPrs": [
@@ -3172,14 +3196,59 @@
           "title": "fix(api): accept the documented prompt field on /v1/chat/completions (KEA-10842)",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-16T01:27:46Z"
+        },
+        {
+          "n": 22860,
+          "head": "d6806ebf7e69052fb8028af43a113dbb8e0f11b4",
+          "title": "fix(usage): stop pinning flat-rate plans at a stored $0 provider cost",
+          "author": "TuanNancy",
+          "labeledAt": "2026-12-16T01:35:09Z"
+        },
+        {
+          "n": 21922,
+          "head": "6a614e6d17d3d9288ebb6e1a04ff041f0371d64e",
+          "title": "fix(admission): share the heavyweight controller across server bundle copies",
+          "author": "Bl0ck154",
+          "labeledAt": "2026-12-16T01:35:15Z"
+        },
+        {
+          "n": 21925,
+          "head": "2b0a4f23ff42626af7866b73d297d050c820aac3",
+          "title": "fix(codex): bypass transport replay on explicit model overload",
+          "author": "Bl0ck154",
+          "labeledAt": "2026-12-16T01:35:21Z"
+        },
+        {
+          "n": 22768,
+          "head": "95e81e7a70471966423ce4f5b768e924604b6a89",
+          "title": "fix(routing): retain the serving model on shared round-robin accounts",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-16T01:35:28Z"
+        },
+        {
+          "n": 22841,
+          "head": "cf811fc5885d931cf3722f711ec106d64ebfebee",
+          "title": "fix(providers): probe Zylo keys with a model it still serves",
+          "author": "0xvectr",
+          "labeledAt": "2026-12-16T01:35:33Z"
+        },
+        {
+          "n": 21897,
+          "head": "7ccb3ae84ec2bc17080aa3c9ce67dfb9d1e183a6",
+          "title": "fix(sse): serve queued waiters when a semaphore cooldown has lapsed",
+          "author": "abhisheksharma2411",
+          "labeledAt": "2026-12-16T01:35:40Z"
+        },
+        {
+          "n": 22895,
+          "head": "8547fc714eea9e615b81ae9a9fb477d5ee63a26a",
+          "title": "fix(cinf): route unlisted Claude ids to the native Messages API",
+          "author": "Sunny2172",
+          "labeledAt": "2026-12-16T01:35:46Z"
         }
       ],
-      "startedAt": "2026-12-16T01:37:22.008Z",
+      "startedAt": "2026-12-16T01:57:05.604Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T01:56:02.393Z"
-  }
+  ]
 }
