@@ -1,1 +1,0 @@
-- **fix(executors):** strip replayed `messages[].reasoning_content` before sending requests to Cerebras, avoiding its 400 `wrong_api_format` response.
