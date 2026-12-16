@@ -12,13 +12,13 @@ export const ANTIGRAVITY_VERSION_FETCH_TIMEOUT_MS = 5_000;
 // A failed lookup (e.g. a rate-limited or unreachable feed) is not retried before this, so the
 // version probe cannot add a refused round trip to every chat request.
 export const ANTIGRAVITY_VERSION_FAILURE_BACKOFF_MS = 15 * 60 * 1000;
-// Version floor for the IDE fingerprint: the hub version shipped with the CLI floor below
-// (captured live from the IDE, 2026-12-05). Cloud Code's fetchAvailableModels only returns
+// Version floor for the IDE fingerprint: current hub 2.41.0 from the updater feed
+// (captured live, 2026-12-15). Cloud Code's fetchAvailableModels only returns
 // quota buckets for newer models to clients >= 2.5.5, so the resolver never reports less.
-export const ANTIGRAVITY_IDE_FALLBACK_VERSION = "2.38.0";
+export const ANTIGRAVITY_IDE_FALLBACK_VERSION = "2.41.0";
 // CLI floor: the newest CLI updater-feed release at the time it was pinned. The live release
 // still wins whenever the lookup succeeds; this is only what a failed lookup reports.
-export const ANTIGRAVITY_CLI_FALLBACK_VERSION = "1.5.25";
+export const ANTIGRAVITY_CLI_FALLBACK_VERSION = "1.5.31";
 // Upper bound on a version response body; the feeds answer with a few KiB.
 export const ANTIGRAVITY_VERSION_MAX_RESPONSE_BYTES = 512 * 1024;
 

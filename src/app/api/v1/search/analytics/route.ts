@@ -10,12 +10,13 @@ import {
   SEARCH_PROVIDERS,
   summarizeSearchFreeQuotas,
 } from "@omniroute/open-sse/config/searchRegistry.ts";
-import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
+import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { getSearchAggregateStats, getSearchProviderCounts } from "@/lib/db/callLogStats";
 
 export async function GET(req: Request) {
-  const policy = await enforceApiKeyPolicy(req, "analytics");
-  if (policy.rejection) return policy.rejection;
+  // Instance-wide totals (all keys): a dashboard session or a manage-scope key only.
+  const authError = await requireManagementAuth(req);
+  if (authError) return authError;
 
   try {
     // Single aggregated query for all scalar metrics — replaces 5 separate round-trips

@@ -89,6 +89,7 @@ test("OpenAI completion_tokens_details.reasoning_tokens is kept on state.usage",
     state
   );
   assert.deepEqual(state.usage, {
+    prompt_tokens: 40,
     input_tokens: 40,
     output_tokens: 300,
     reasoning_tokens: 200,
@@ -137,7 +138,7 @@ test("zero/absent reasoning does not add a reasoning_tokens key", () => {
     },
     state
   );
-  assert.deepEqual(state.usage, { input_tokens: 10, output_tokens: 5 });
+  assert.deepEqual(state.usage, { prompt_tokens: 10, input_tokens: 10, output_tokens: 5 });
 });
 
 test("message_delta.usage keeps the Anthropic shape when reasoning is present", () => {

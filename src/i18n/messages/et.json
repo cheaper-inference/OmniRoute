@@ -11549,6 +11549,7 @@
     "editCutoffs": "Muuda piirmäärasid",
     "forceRefresh": "Värskenda kohe",
     "resetCreditsLabel": "Lähtestuskrediidid",
+    "resetCreditsAwaitingRefresh": "Ootab värskendust",
     "redeemResetCredit": "Lunasta lähtestamine",
     "manageResetCredits": "Vaata krediite",
     "viewResetCredits": "Vaata lähtestuskrediite",
@@ -12469,8 +12470,10 @@
     "privacyDataApiKeysDesc": "krüpteeritakse ja salvestatakse lokaalselt tehisintellekti teenusepakkujate juures autentimiseks",
     "privacyDataUsageLogsDesc": "päringute arv, tokenikasutus, mudelite nimed, ajatemplid ja vastuseajad",
     "privacyDataApplicationSettingsDesc": "teemaeelistused, marsruutimisstrateegia ja kombinatsioonide konfiguratsioonid",
+    "privacyDataRadarStar": "<strong>Radari tähe avamine</strong>, ainult siis, kui avasite: teie GitHub kasutajanime, pääsme ja GitHub -volituse, nii et OmniRoute saab pääsme uuendada umbes 7 päeva enne selle aegumist ilma teilt uuesti küsimata. Pääs ja autoriseerimine krüpteeritakse samamoodi nagu pakkuja mandaadid.",
     "privacySection3Title": "3. Telemeetria puudub",
     "privacySection3Text": "OmniRoute ei kogu telemeetriat, analüütikaandmeid ega krahhiaruandeid. Meile ega ühelegi kolmandale osapoolele ei saadeta mingeid andmeid. Teie kasutusmustrid, API-kutsed ja konfiguratsioonid jäävad täielikult privaatseks.",
+    "privacyRadarStarSent": "<strong>Radari tähega avamine (ainult siis, kui otsustate avada).</strong> Radar võib enne otsekanalite saatmist küsida OmniRoute hoidlasse GitHub tähte. Kui otsustate avada, palub OmniRoute teil selle saidil github.com volitada; see ei nõua lisaõigusi (ilma OAuth ulatuseta), seega annab volitus ainult lugemisõiguse avalikule teabele. OmniRoute saadab selle volituse üks kord aadressile radar.omniroute.online, et teie tähte kontrollida. Meie server kasutab seda, et küsida GitHub teie konto ID, teie kasutajanime ja seda, kas märkisite hoidla tärniga, ning seejärel loobub sellest: meie tarkvara ei salvesta ega logi seda. Kui tähistasite tärniga, tagastab meie server allkirjastatud pääsme, mis sisaldab teie GitHub konto ID ja kasutajanime, hoidlat ning selle väljaandmise ja aegumise aegu. Pääse kehtib 30 päeva. Meie server ei hoia sellest koopiat. Teie OmniRoute saadab pääsme päringu päises iga Radari voo päringuga ja meie tarkvara ei salvesta seda. Meie hostiteenuse pakkuja Vercel hoiab standardseid päringuloge (päringu meetod, tee, päringu parameetrid, olekukood, aeg, kasutajaagent ja piirkond) kuni 1 päev; ei luba ega pass ei kuulu nendesse logidesse. Vercel võib teenuse pakkumiseks ja kaitsmiseks töödelda ka teie IP -aadressi oma privaatsuspoliitika alusel. GitHub töötleb volitusi oma privaatsusavalduse alusel.",
     "privacySection4Title": "4. Kolmandatest osapooltest tehisintellekti teenusepakkujad",
     "privacySection4Text": "Kui teete OmniRoute'i kaudu API-kutseid, edastatakse teie päringud teie seadistatud tehisintellekti teenusepakkujatele (näiteks OpenAI, Anthropic, Google). Neil teenusepakkujatel on oma privaatsuspoliitikad, mis reguleerivad teie andmete töötlemist. Palun tutvuge nendega:",
     "privacyOpenAiPolicy": "OpenAI privaatsuspoliitika",
@@ -12483,6 +12486,7 @@
     "privacySection7Title": "7. Teie õigused",
     "privacySection7TextStart": "Kuna kõik andmed salvestatakse lokaalselt, on teil nende üle täielik kontroll. Saate oma andmed igal ajal kustutada, eemaldades",
     "privacySection7TextEnd": "kataloogi või kasutades juhtpaneeli andmebaasi varundamise ja taastamise funktsioone.",
+    "privacyRadarStarForget": "Radari väljalülitamine või <code>omniroute radari täht --forget</code> käivitamine kustutab teie masinast kasutajanime, pääsme ja GitHub -volituse. Samuti GitHub volituse tühistamiseks eemaldage see oma GitHub seadetes jaotises Rakendused.",
     "termsSection1Title": "1. Ülevaade",
     "termsSection1Text": "OmniRoute on lokaalsust eelistav tehisintellekti API puhverserver-ruuter, mis töötab täielikult teie arvutis. See marsruudib päringuid mitmele tehisintellekti teenusepakkujale, kasutades koormuse tasakaalustamist, tõrkesiiret ja kasutuse jälgimist.",
     "termsSection2Title": "2. Kasutaja kohustused",
@@ -15926,6 +15930,10 @@
         "label": "Kataloogipeegelduste täiustused",
         "description": "Täpsusta claude/ tuvastuse ja funktsionaalse lüüsi (functional-gateway) peegeldusi teekonnal /v1/models. Vaikimisi väljas: mõlemad peegelduskäigud käituvad täpselt nagu varem. Sees: claude/ tuvastuspeegeldused hõlmavad ka loetletud reasoning-effort variante (-low/-medium/-high/-xhigh), jätavad vahele sisseehitatud auto/* id-d, mida päringutee ei suuda materialiseerida, ja jätavad vahele juba loetletud aliase; funktsionaalse lüüsi peegeldused jätavad vahele kombinatsioonid ja OmniRoute'i sünteesitud id-d (claude/, no-think/), võtavad omaniku väljalt owned_by, ei kasuta kunagi omanikku tema enda lüüsina ning jätavad vahele loendis blockedProviders keelatud lüüsid ja mudelid väljaspool lüüsi autoriteetset reaalajas kataloogi."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash sunnitud adaptiivne mõtlemine",
+        "description": "MiniMax-M3.1-Flash taotluste puhul jõustage mudeli adaptiivne mõtlemine: jätke mõtlemine.type \"disabled\", et mudeli adaptiivne vaikeseade rakenduks, kirjutage \"enabled\" ümber \"adaptiivseks\", jätke eelarve_tokens ja max_tokens mõtlemisest välja ning tõstke argumentatsiooni_pingutus olematu, väljas või minimaalne madalale. Seejärel esitab taotlus põhjendused isegi siis, kui klient seda ei küsi, mis lisab väljundmärgid, latentsusaja ja maksumuse. Vaikimisi väljas: päring jõuab MiniMax koos kliendi saadetud mõtlemis- ja arutlusjõupingutusega (ultra on mõlemal juhul endiselt maksimaalselt kinnitatud)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Puhverserveri tervis: keeldumine lähtestab tõrkejada",
         "description": "Puhverserveri tervisekontrollis lase sihtmärgi tagasilükatud kontrollpäringul (401/403/429: puhverserver edastas, sihtkoht lükkas selle väljuva IP tagasi) lähtestada puhverserveri järjestikuste tõrgete jada, sarnaselt vastatud kontrollpäringule. Vaikimisi väljas: keeldumine jääb neutraalseks ja säilitab jada (#10654). Kood 5xx jääb mõlemal juhul ebaselgeks ning keeldumine ei eemalda, keela ega taasaktiveeri puhverserverit kunagi."
@@ -15957,6 +15965,22 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "Auto-Combo: Võtmetu transpordi värav",
         "description": "Hoidke võtmetuid (autentimata) pakkujaid, kelle transport vajab kohalikku brauserit (browserBacked) või kohalikult paigaldatud CLI-d (isLocalCli), auto/* kandidaatide kogust välja, et ripub oleku liige ei saaks auto taotlust per-target ajalimiidi (#17036) saamiseni seisma jätta. Väärtus on vaikimisi välja: iga autentimata pakkuja, kellel on emuleeritud tööriistade kõned, jääb kogusse täpselt varasema kujul. Otse '<alias>'/'<model>' kõned toimivad mõlemal juhul."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Vastused: ebaõnnestunud pöörded, mis lõpevad lõpetamise katkestamisega",
+        "description": "Lõpetage vastuste voog vastusega vastuse.failid (502 upstream_aborted), kui ülesvoolu pööre lõpeb katkestamise lõpetamise põhjusega (nt Gemini FINISH_REASON_UNSPECIFIED või OTHER, mitte vastuse.lõpetatud osalise tekstiga (#22154). Klient võib neid pöördeid uuesti proovida. Vaikimisi väljas: sellised pöörded lõpevad nagu varemgi."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex App Serveri lähtestamine vabastab jahtumise",
+        "description": "Laske kinnitatud Codex App Serveri lähtestamiskrediidi lunastusel kustutada ühenduse kohaliku Codex kvoodi jahtumine ja selle kvoodipere mudel varakult, kui sama deemoni ja konto värske lugemine ütleb, et tavakasutus on taas lubatud. Väljas: kasutuskuva ja lunastamine töötavad endiselt ning jahtumine aegub iseenesest."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Gemini Web range tööriistade sidumine",
+        "description": "Aktsepteerige Gemini veebitööriista kutset ainult tööriista ümbrikuna oma real, väljaspool koodiplokke, mis kannab praeguse pöörde sidumist, nimetab nõutud tööriista ja argumentidega, mis läbivad tööriista deklareeritud JSON skeemi. Kõik muu tagastatakse lihttekstina. Väljas: kasutatakse eelmist tööriistakutse parserit. Kõne ID ja tekstiparandused kehtivad mõlemal viisil."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: Ebaõnnestunud vastused lõigatud enne viimast kaadrit",
+        "description": "Käsitlege SYNTX vastust, mis lõpeb enne selle usage_final või [DONE] kaadrit, kui ebaõnnestunud ülesvoolu lugemist: mittevoopäring vastab 502 ja voopäringu vead, nii et katkenud ühendust saab uuesti proovida või see langeb järgmisele kombineeritud sihtmärgile (#22162). Vaikimisi väljas: lõigatud vastus tagastatakse valmis vastusena, nagu varemgi."
       },
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Terminali põhjenduse kokkuvõtte taastamine",
