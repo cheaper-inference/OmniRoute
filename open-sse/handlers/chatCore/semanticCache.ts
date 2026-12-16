@@ -1,6 +1,6 @@
 import {
   generateSignature,
-  getCachedResponse,
+  getCachedResponseEntry,
   isCacheableForRead,
   recordSemanticCacheHit,
   outputContractOf,
@@ -53,6 +53,7 @@ export async function checkSemanticCache({
   clientRawRequest,
   model,
   provider,
+  comboStrategy,
   stream,
   reqLogger,
   effectiveServiceTier,
@@ -71,6 +72,7 @@ export async function checkSemanticCache({
   clientRawRequest: { headers?: unknown; endpoint?: unknown } | null;
   model: string;
   provider: string;
+  comboStrategy?: string | null;
   stream: boolean;
   reqLogger: { logConvertedResponse: (response: Record<string, unknown>) => void };
   effectiveServiceTier: string | null | undefined;
@@ -98,11 +100,13 @@ export async function checkSemanticCache({
     });
 
     let cached: Record<string, unknown> | null = null;
+    let originalCostUsd: number | null | undefined;
     let hitType: "exact" | "semantic" = "exact";
     let similarity: number | undefined;
 
     if (managerResult.hit && managerResult.entry) {
       cached = managerResult.entry.response;
+      originalCostUsd = managerResult.entry.originalCostUsd;
       hitType = managerResult.type || "exact";
       similarity = managerResult.similarity;
     } else {
@@ -118,10 +122,10 @@ export async function checkSemanticCache({
         apiKeyId ?? undefined,
         outputContractOf(body)
       );
-      const legacyCached = getCachedResponse(signature);
-      if (legacyCached) {
-        cached = legacyCached as Record<string, unknown>;
-        hitType = "exact";
+      const legacyEntry = getCachedResponseEntry(signature);
+      if (legacyEntry) {
+        cached = legacyEntry.response as Record<string, unknown>;
+        originalCostUsd = legacyEntry.originalCostUsd;
       }
     }
 
@@ -148,11 +152,14 @@ export async function checkSemanticCache({
       const cachedUsage =
         extractUsageFromResponse(cached, provider) ||
         (cached?.usage as Record<string, unknown> | undefined);
-      const cachedCost = cachedUsage
-        ? await calculateCost(provider, model, cachedUsage as Record<string, number>, {
-            serviceTier: effectiveServiceTier,
-          })
-        : 0;
+      // Older entries and streaming writes can lack the original cost.
+      const cachedCost =
+        originalCostUsd ??
+        (cachedUsage
+          ? await calculateCost(provider, model, cachedUsage as Record<string, number>, {
+              serviceTier: effectiveServiceTier,
+            })
+          : 0);
       persistAttemptLogs({
         status: 200,
         tokens: cached?.usage,
@@ -233,6 +240,7 @@ export async function checkSemanticCache({
       attachOmniRouteMetaHeaders(headers, {
         provider,
         model,
+        strategy: comboStrategy ?? "single",
         cacheHit: true,
         latencyMs: Date.now() - startTime,
         usage: cachedUsage,

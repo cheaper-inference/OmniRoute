@@ -96,52 +96,47 @@ npm install -g omniroute --legacy-peer-deps
 
 ---
 
-## npm install-scripts અવરોધિત ચેતવણી (વૈશ્વિક ઇન્સ્ટોલેશન)
+## npm install-scripts અવરોધિત ચેતવણી (ગ્લોબલ ઇન્સ્ટોલ)
 
 <a name="npm-install-scripts-blocked-warning-global-install"></a>
 
-`npm install -g omniroute` ચલાવતી વખતે, npm ની નવી આવૃત્તિઓ (v11+ અને v12+) ડિફૉલ્ટ રૂપે પૅકેજ લાઇફસાઇકલ સ્ક્રિપ્ટ્સને અવરોધે છે અને install-scripts ચેતવણી દર્શાવે છે:
-
-```
-npm warn install-scripts 7 packages had install scripts blocked because they are not covered by allowScripts:
-  omniroute@<version> (postinstall: node scripts/build/postinstall.mjs)
-  keytar, @parcel/watcher, @swc/core, protobufjs, esbuild, onnxruntime-node
-```
-
-### શું આ ચેતવણીને અવગણી શકાય છે?
-
-**આંશિક રીતે, પરંતુ સ્ક્રિપ્ટ્સ વિના ચલાવવાની ભલામણ કરવામાં આવતી નથી.** OmniRoute માં સુગમ ફૉલબૅક્સ સામેલ છે: જો standalone bundle માંથી મૂળ `better-sqlite3` bindings લોડ ન થઈ શકે, તો ઍપ્લિકેશન `node:sqlite` અથવા `sql.js` જેવા વૈકલ્પિક drivers નો ઉપયોગ કરે છે (જુઓ [SQLite રનટાઇમ રિઝોલ્યુશન](../ops/SQLITE_RUNTIME.md)). સર્વર હજુ પણ શરૂ થશે, પરંતુ `sql.js` જેવા WASM ફૉલબૅક્સ પર ચલાવવાથી SQLite WAL (Write-Ahead Logging) મોડ અક્ષમ થાય છે અને મેમરી તથા disk-sync ઓવરહેડ વધે છે.
-
-### કઈ સ્ક્રિપ્ટ્સ ખરેખર જરૂરી છે?
-
-OmniRoute ચલાવવા માટે બધી અવરોધિત સ્ક્રિપ્ટ્સ આવશ્યક નથી:
-
-- **આવશ્યક (`omniroute`, `better-sqlite3`):** OmniRoute Next.js standalone application bundle (`dist/`) માંથી ચાલે છે. ઇન્સ્ટોલેશન દરમિયાન, npm ટોચના સ્તરના `node_modules/better-sqlite3/` માં હોસ્ટ-વિશિષ્ટ મૂળ SQLite driver ડાઉનલોડ અથવા કમ્પાઇલ કરે છે. ત્યારબાદ OmniRoute ની `postinstall` સ્ક્રિપ્ટ (`scripts/build/postinstall.mjs`) આ હોસ્ટ-વિશિષ્ટ binaries ને ચકાસે છે અને `dist/node_modules/` માં કૉપિ કરે છે, જેથી standalone server તેમને ઍક્સેસ કરી શકે. જો `omniroute` ની postinstall સ્ક્રિપ્ટ અવરોધિત હોય, તો આ કૉપિ પગલું છોડી દેવામાં આવે છે.
-- **વૈકલ્પિક/પરોક્ષ (`keytar`, `@parcel/watcher`, `@swc/core`, `protobufjs`, `esbuild`):** આ build helpers, watcher tools અથવા system keychain utilities છે. તેમને મંજૂરી આપવાથી build ચેતવણીઓ અટકે છે, પરંતુ core routing કાર્યક્ષમતા માટે તેઓ જરૂરી નથી.
-- **બાકાત (`onnxruntime-node`):** આ સ્થાનિક AI embeddings માટેની વૈકલ્પિક dependency છે અને OmniRoute ચલાવવા માટે **જરૂરી નથી**. તેની postinstall સ્ક્રિપ્ટ NuGet માંથી આશરે 300MB ની CUDA assets ડાઉનલોડ કરે છે; જ્યાં સુધી તમે સમર્થિત હાર્ડવેર પર સ્થાનિક ONNX acceleration નો સ્પષ્ટપણે ઉપયોગ કરવા ન ઇચ્છતા હો, ત્યાં સુધી તેને allow-list માં સામેલ કરશો નહીં.
-
-### ભલામણ કરેલો ઉકેલ
-
-વૈશ્વિક ઇન્સ્ટોલેશન દરમિયાન જરૂરી install scripts ને મંજૂરી આપવા અને ચેતવણીઓ બંધ કરવા માટે, OmniRoute અને તેની મૂળ dependencies માટે `--allow-scripts` પાસ કરો:
+નવા npm સંસ્કરણો અવરોધિત નિર્ભરતા હુક્સ વિશે ચેતવણી આપી શકે છે. પ્લેટફોર્મ વૈકલ્પિક સક્ષમ અને લાઇફસાઇકલ હુક્સ અવરોધિત સાથે ઇન્સ્ટોલ કરો.
 
 ```bash
-npm install -g omniroute --allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-વૈકલ્પિક રીતે, તમારા વપરાશકર્તા ખાતા પરના તમામ વૈશ્વિક ઇન્સ્ટોલેશન્સ માટે આને કાયમી રીતે ગોઠવવા માટે:
+ડાયગ્નોસ્ટિક આઉટપુટમાં`better-sqlite3.serverReady` અહેવાલ આપે છે કે શું સર્વર npm ઇન્સ્ટોલમાંથી `better-sqlite3` લોડ કરી શકે છે, `:memory:` ખોલી શકે છે અને ક્વેરી પૂર્ણ કરી શકે છે. પ્રકાશિત પેકેજ ઉપભોક્તાની `node_modules` થી નિર્ભરતાને ઉકેલે છે. મેચિંગ wreq બંધનકર્તા પ્લેટફોર્મ વૈકલ્પિક તરીકે આવે છે.
+
+### સિસ્ટમ કીચેનમાં અસ્તિત્વમાં રહેલા ઓળખપત્રો
+
+જો તમે પહેલેથી જ CLI ઓળખપત્રો માટે કીચેનનો ઉપયોગ કરો છો, તો તે સંદર્ભોનો ઉપયોગ કરતા પહેલા ઇન્સ્ટોલ કરેલ `keytar@7.9.0` બાઈન્ડિંગ તૈયાર કરો:
 
 ```bash
-npm config set allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-npm install -g omniroute
+omniroute runtime repair --keytar
 ```
 
-### તમારું ઇન્સ્ટોલેશન ચકાસો
-
-ઇન્સ્ટોલેશન પછી, મૂળ bindings અને runtime environment યોગ્ય રીતે કાર્ય કરી રહ્યાં છે તેની ખાતરી કરવા માટે બિલ્ટ-ઇન diagnostic tool ચલાવો:
+આ સ્પષ્ટ સુસંગતતા કામગીરી npm ના પેકેજ-ઈંટીગ્રિટી ચેકની બહાર GitHub માંથી કીટારના પ્રીબિલ્ડને મેળવી શકે છે. જો પ્રીબિલ્ડ અનુપલબ્ધ હોય, તો કીટાર હૂક સ્થાનિક ટૂલચેનનો ઉપયોગ કરી શકે છે. npm 12 પર, તમે તેના બદલે વૈશ્વિક ઇન્સ્ટોલ દરમિયાન માત્ર રિવ્યુ કરેલ વર્ઝનને પસંદ કરી શકો છો.
 
 ```bash
-omniroute doctor
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
 ```
+
+### વૈકલ્પિક ONNX CPU રનટાઇમ
+
+ONNX પેકેજમાં તેની CPU દ્વિસંગીઓનો સમાવેશ થાય છે. લાઇફસાઇકલ સક્ષમ સાથે જૂના npm રિલીઝ પર, Linux x64 ONNX હૂક NuGet પરથી CUDA ડાઉનલોડ કરવાનો પ્રયાસ કરી શકે છે. જો હૂક નિષ્ફળ જાય તો npm તે વૈકલ્પિક નિર્ભરતા સાંકળને છોડી શકે છે. પેકેજ્ડ CPU રનટાઇમનો ઉપયોગ કરવા માટે `--ignore-scripts --include=optional` સાથે ફરીથી ઇન્સ્ટોલ કરો. જો તમારે લેગસી લાઇફસાઇકલ સક્રિય સાથે પરીક્ષણ કરવાની જરૂર હોય, તો npm ચલાવતા પહેલા પર્યાવરણ ચલ `ONNXRUNTIME_NODE_INSTALL=skip` સેટ કરો.
+
+ONNX રનટાઇમ 1.30.0 પાસે Linux glibc અને Windows માટે x64 અને arm64 પર CPU અને arm64 પર macOS છે. Intel macOS, Linux musl અને Android/Termux તે CPU બાઈનરી સેટની બહાર છે. LLMLingua કમ્પ્રેશન નિષ્ફળ જાય છે જો તેનો વૈકલ્પિક રનટાઇમ અનુપલબ્ધ હોય. કોર સર્વર અને wreq સ્વતંત્ર રીતે કામ કરી શકે છે.
+
+### સ્ત્રોત ચેકઆઉટમાંથી
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+ચેકઆઉટ મૂળભૂત રીતે જીવનચક્રના હુક્સને અવરોધે છે. `setup:dev` સમીક્ષા કરેલ dev ટૂલ્સ તૈયાર કરે છે, મૂળ નિર્ભરતાને માન્ય કરે છે, `.env.example` થી `.env` સમન્વયિત કરે છે, અને Git હુક્સ ઇન્સ્ટોલ કરે છે.
 
 ---
 
@@ -185,84 +180,49 @@ Docker ઇમેજમાંથી OmniRoute ચલાવતા હો, તો `
 
 ---
 
-## એન્ટિવાયરસના ખોટા પોઝિટિવ
+## એન્ટિવાયરસ ખોટા હકારાત્મક
 
 <a name="antivirus-false-positives"></a>
 
-### Avast/AVG `README.md` ને `MD:HttpRequest-inf[Susp]` તરીકે ક્વોરન્ટાઇન કરે છે
+### `MD:HttpRequest-inf[Susp]` સાથેAvast/AVG સંસર્ગનિષેધ `README.md`
 
-**આ ખોટો પોઝિટિવ છે. કંઈપણ સંક્રમિત નથી અને કોઈ કાર્યવાહી જરૂરી નથી.**
+**આ ખોટા હકારાત્મક છે. કંઈપણ ચેપ લાગતું નથી, અને કોઈ પગલાંની જરૂર નથી.**
 
-Avast અને AVG એવી હ્યુરિસ્ટિક ચલાવે છે જે ઘણા HTTP વિનંતી જેવા દેખાતા લિંક્સ ધરાવતી
-પ્લેઇન-ટેક્સ્ટ/Markdown ફાઇલોને ફ્લૅગ કરે છે. OmniRoute નું `README.md` npm પૅકેજની અંદર આવે છે (તે
-`package.json` → `files` માં સૂચિબદ્ધ છે), તેથી વૈશ્વિક ઇન્સ્ટોલેશન વખતે તે
-`node_modules/omniroute/README.md` પર પહોંચે છે — અને તેમાં ~15 `http://localhost:20128/...`
-ઉદાહરણો (MCP HTTP/SSE એન્ડપોઇન્ટ્સ, A2A `.well-known` URL અને `curl` સ્નિપેટ્સ) છે. લિંકની આટલી
-ઘનતા હ્યુરિસ્ટિકને ટ્રિગર કરવા માટે પૂરતી છે.
+Avast and AVG run a heuristic that flags plain-text/Markdown files containing many HTTP-request-looking links. OmniRoute's `README.md` ships inside the npm package (it is listed in `package.json` → `files`), so it lands at `node_modules/omniroute/README.md` on a global install — and it contains ~15 `http://localhost:20128/...` examples (the MCP HTTP/SSE endpoints, the A2A `.well-known` URL, and `curl` snippets). That link density is enough to trip the heuristic.
 
-જો આ સમસ્યા તાજેતરમાં જ શરૂ થઈ હોય: ફાઇલના પ્રકારમાં કોઈ ફેરફાર થયો નથી. README માં તેની
-એન્ડપોઇન્ટ્સ ટેબલનો વિસ્તાર થયો (MCP HTTP + SSE + A2A ઉમેરવામાં આવ્યા) અને વધુ `curl`
-ઉદાહરણો ઉમેરાયાં, જેના કારણે તે મર્યાદા વટાવી ગઈ.
+જો આ હમણાં જ શરૂ થયું છે: ફાઇલ પ્રકારમાં બદલાઈ નથી. README એ તેના એન્ડપોઇન્ટ ટેબલમાં વધારો કર્યો (MCP HTTP + SSE + A2A ઉમેરવામાં આવ્યા હતા) અને વધુ `curl` ઉદાહરણો, જેણે તેને થ્રેશોલ્ડથી આગળ ધકેલી દીધું.
 
-આ ફાઇલ કોઈપણ એક્ઝિક્યુટેબલ સામગ્રી વિનાનું નિષ્ક્રિય દસ્તાવેજીકરણ છે. તમે તેને
-ક્વોરન્ટાઇનમાંથી સુરક્ષિત રીતે પુનઃસ્થાપિત કરી શકો છો.
+ફાઇલ શૂન્ય એક્ઝિક્યુટેબલ સામગ્રી સાથે નિષ્ક્રિય દસ્તાવેજીકરણ છે. તમે તેને સંસર્ગનિષેધમાંથી સુરક્ષિત રીતે પુનઃસ્થાપિત કરી શકો છો.
 
 **શું કરવું:**
 
-1. **સૂચનાઓ બંધ કરો** — તમારા એન્ટિવાયરસમાં ઇન્સ્ટોલેશન ડિરેક્ટરીને બાકાત રાખો
-   (Avast: Settings → Exceptions), અને તેમાં તમારો વૈશ્વિક `node_modules` પાથ અને/અથવા
-   OmniRoute ડેટા ડિર (`~/.omniroute/`) ઉમેરો.
-2. **ખોટા પોઝિટિવની જાણ કરો** — <https://www.avast.com/false-positive-file-form.php>,
-   અને ક્વોરન્ટાઇન કરેલું `README.md` જોડો. આ એવો ઉપાય છે જે દરેકને મદદ કરે છે, કારણ કે અહીં
-   વેન્ડરની હ્યુરિસ્ટિક ટેક્સ્ટ ફાઇલ પર અતિશય પ્રતિક્રિયા આપી રહી છે.
+1. **સૂચનાઓ રોકો** — તમારા એન્ટિવાયરસમાં ઇન્સ્ટોલ ડિરેક્ટરીને બાકાત રાખો (Avast: સેટિંગ્સ → અપવાદો), તમારા વૈશ્વિક `node_modules` પાથ and/or ધ OmniRoute ડેટા ડીર (`~/.omniroute/`) ઉમેરીને.
+2. **ખોટા પોઝિટિવની જાણ કરો** — <https://www.avast.com/false-positive-file-form.php>, ક્વોરેન્ટાઇન કરેલ `README.md` ને જોડીને. આ તે સુધારો છે જે દરેકને મદદ કરે છે, કારણ કે તે ટેક્સ્ટ ફાઇલ પર વિક્રેતાની હ્યુરિસ્ટિક ઓવરરિએક્ટ છે.
 
-**અમે અમારી તરફથી આને શા માટે "સુધારતા" નથી:** બધા ઉદાહરણો `http://localhost` છે અને
-સ્વ-હસ્તાક્ષરિત પ્રમાણપત્રની અડચણ વિના localhost ને `https` બનાવી શકાતું નથી. એક વેન્ડરની
-હ્યુરિસ્ટિકથી બચવા માટે દસ્તાવેજોને વિકૃત કરવાથી સ્કૅનરની ખામીને સંતોષવા માટે દરેક વાચકને
-નુકસાન થશે.
+**શા માટે આપણે આને અમારી બાજુએ "ફિક્સ" કરતા નથી:** ઉદાહરણો બધા `http://localhost` છે, અને લોકલહોસ્ટ સ્વ-સહી-પ્રમાણપત્ર ઘર્ષણ વિના `https` હોઈ શકતું નથી. એક વિક્રેતાના હ્યુરિસ્ટિકને ડોજ કરવા માટે ડૉક્સને ખોળવાથી સ્કેનર બગને સંતોષવા માટે દરેક વાચકને નુકસાન થશે.
 
-### Kaspersky Desktop ઍપને `PDM:Trojan.Win32.Generic` તરીકે ફ્લૅગ કરે છે
+### Kaspersky ડેસ્કટોપ એપ્લિકેશનને `PDM:Trojan.Win32.Generic` તરીકે ફ્લેગ કરે છે
 
-**આ વર્તણૂક-આધારિત હ્યુરિસ્ટિકમાંથી આવતો ખોટો પોઝિટિવ છે. કંઈપણ સંક્રમિત નથી.** Kaspersky નો
-`PDM:` પ્રીફિક્સ દર્શાવે છે કે નિર્ણય તેના Proactive Defense Module (System Watcher) માંથી
-આવે છે, જે ઇન્સ્ટોલર જાણીતા માલવેર સાથે મેળ ખાય છે કે નહીં તેના બદલે તે શું _કરે છે_ તેનું
-મૂલ્યાંકન કરે છે. જ્યારે તે ટ્રિગર થાય છે, ત્યારે Kaspersky સમગ્ર ઇન્સ્ટોલેશનને "રોલ બૅક"
-કરે છે — તેણે અગાઉ લખેલી ફાઇલોને કાઢી નાખે છે — તેથી ઍપ અંતે ખરાબ થઈ જાય છે અથવા ગુમ થઈ જાય છે.
+**આ વર્તણૂકીય સંશોધનાત્મક દ્વારા ખોટા હકારાત્મક છે. કંઈપણ ચેપ નથી.** કેસ્પર્સકીના `PDM:` ઉપસર્ગનો અર્થ છે કે ચુકાદો તેના પ્રોએક્ટિવ ડિફેન્સ મોડ્યુલ (સિસ્ટમ વોચર) પરથી આવે છે, જે નક્કી કરે છે કે જાણીતા માલવેર સામે તેને મેચ કરવાને બદલે ઇન્સ્ટોલર શું કરે છે. જ્યારે તે ફાયર થાય છે, ત્યારે કેસ્પરસ્કી સંપૂર્ણ ઇન્સ્ટોલેશન — "રોલ બેક" કરે છે અને તેણે પહેલેથી જ — લખેલી ફાઇલો કાઢી નાખે છે જેથી એપ્લિકેશન તૂટી જાય અથવા ગુમ થઈ જાય.
 
-તે જે ફાઇલોને ફ્લૅગ કરે છે તે Desktop ઍપ સાથે બંડલ કરેલી જાહેર કરાયેલી, ઓપન-સોર્સ
-ડિપેન્ડન્સીઝના પ્રમાણભૂત ભાગો છે, ઉદાહરણ તરીકે:
+તે જે ફાઇલોને ફ્લેગ કરે છે તે ડેસ્કટૉપ એપ્લિકેશન સાથે બંડલ થયેલ જાહેર કરેલ, ઓપન-સોર્સ ડિપેન્ડન્સીના સ્ટોક ભાગો છે, ઉદાહરણ તરીકે:
 
-- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` અને
-  `workerProcessEntry.js` — [Playwright](https://playwright.dev), ઍપમાં પ્રોવાઇડર લૉગિન અને
-  બ્રાઉઝર-આધારિત ચૅટ માટે વપરાતી બ્રાઉઝર-ઑટોમેશન લાઇબ્રેરી.
-- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node`
-  — વેબ-કૂકી પ્રોવાઇડર્સ પર બ્રાઉઝર-ફિંગરપ્રિન્ટેડ HTTP માટે વપરાતું પિન કરેલું `wreq-js`
-  નેટિવ બાઇન્ડિંગ (`<arch>` એ `x64` અથવા `arm64` છે).
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` અને `workerProcessEntry.js` — [Playwright](https://playwright.dev), ઇન-એપ પ્રદાતા લોગિન અને બ્રાઉઝર-બેક્ડ ચેટ માટે ઉપયોગમાં લેવાતી બ્રાઉઝર-ઓટોમેશન લાઇબ્રેરી.
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — એ પિન કરેલ `wreq-js` નેટીવ બાઈન્ડીંગ છે જેનો ઉપયોગ વેબ-કુકી પ્રદાતાઓ પર બ્રાઉઝર-ફિંગરપ્રિન્ટેડ HTTP માટે થાય છે (`<arch>` એ `x64` અથવા `arm64` છે).
 
-**તે શા માટે ટ્રિગર થાય છે:** Windows ઇન્સ્ટોલર હજી સુધી **કોડ-સાઇન્ડ નથી**, તેથી અનસાઇન્ડ
-NSIS ઇન્સ્ટોલરની કોઈ પ્રતિષ્ઠા હોતી નથી અને વર્તણૂક-આધારિત હ્યુરિસ્ટિક્સ મહત્તમ આક્રમકતા સાથે
-ચાલે છે. બંડલ કરેલી નેટિવ DLL અને `%LOCALAPPDATA%\Programs\OmniRoute` હેઠળ લખાતી સેંકડો `.js`
-ફાઇલો (Next.js સ્ટૅન્ડઅલોન બિલ્ડમાંથી હૅશ-સફિક્સ ધરાવતી પૅકેજ ડિરેક્ટરીઝ સહિત) સાથે મળીને,
-આ હ્યુરિસ્ટિકને ટ્રિગર કરવા માટે પૂરતું છે. કોડ સાઇનિંગની યોજના છે; તે અમલમાં ન આવે ત્યાં સુધી,
-નવી રિલીઝમાં આ ફરી થઈ શકે છે.
+**તે શા માટે આગ લાગે છે:** Windows ઇન્સ્ટોલર છે** હજુ સુધી કોડ સહી કરેલ નથી** , તેથી સહી વિનાના NSIS ઇન્સ્ટોલર પાસે શૂન્ય પ્રતિષ્ઠા છે અને વર્તણૂકીય હ્યુરિસ્ટિક્સ મહત્તમ આક્રમકતા પર ચાલે છે. બંડલ કરેલ મૂળ DLL અને `%LOCALAPPDATA%\Programs\OmniRoute` હેઠળ લખેલી સેંકડો `.js` ફાઇલો ( Next.js સ્ટેન્ડઅલોન બિલ્ડમાંથી હેશ-સફિક્સ્ડ પેકેજ ડિરેક્ટરીઓ સહિત) સાથે સંયુક્ત, તે હ્યુરિસ્ટિકની સફર કરવા માટે પૂરતું છે. કોડ પર હસ્તાક્ષર કરવાની યોજના છે; જ્યાં સુધી તે ઉતરે નહીં, ત્યાં સુધી નવી રીલીઝ તેનું પુનરાવર્તન કરી શકે છે.
 
 **શું કરવું:**
 
-1. **પહેલાં તમારું ડાઉનલોડ ચકાસો** (આનાથી ચેડાં કરેલી ફાઇલની શક્યતા નકારી શકાય છે). દરેક રિલીઝ
-   `latest.yml` પ્રકાશિત કરે છે, જેનું `sha512` ફીલ્ડ (base64) `OmniRoute.Setup.<version>.exe`
-   ઇન્સ્ટોલરને આવરી લે છે. PowerShell માં, ઇન્સ્ટોલર ધરાવતા ફોલ્ડરમાંથી:
+1. **પહેલા તમારું ડાઉનલોડ ચકાસો** (ટેમ્પર કરેલી ફાઇલને નકારી કાઢે છે). દરેક પ્રકાશન `latest.yml` પ્રકાશિત કરે છે, જેનું `sha512` ફીલ્ડ (base64) `OmniRoute.Setup.<version>.exe` ઇન્સ્ટોલરને આવરી લે છે. PowerShell માં, ઇન્સ્ટોલર ધરાવતા ફોલ્ડરમાંથી:
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   આઉટપુટ `latest.yml` → `sha512` સાથે મેળ ખાતું હોવું જોઈએ. જો તેમ ન હોય, તો ફાઇલ કાઢી નાખો અને
-   ફક્ત [GitHub releases page](https://github.com/diegosouzapw/OmniRoute/releases) પરથી ફરી ડાઉનલોડ કરો.
-2. **પુનઃસ્થાપિત કરો + બાકાત રાખો** — રોલ બૅક કરેલી આઇટમ્સને ક્વોરન્ટાઇનમાંથી પુનઃસ્થાપિત કરો અને
-   `%LOCALAPPDATA%\Programs\OmniRoute` માટે એક્સક્લૂઝન ઉમેરો (Kaspersky → Settings → Threats and Exclusions),
-   પછી ફરીથી ઇન્સ્ટોલ કરો.
-3. **ખોટા પોઝિટિવની જાણ કરો** — <https://opentip.kaspersky.com/>. વપરાશકર્તાઓ દ્વારા સબમિટ કરાયેલા FP
-   રિપોર્ટ્સ ખરેખર અલાઉલિસ્ટિંગને ઝડપી બનાવે છે.
+   આઉટપુટ `latest.yml` → `sha512` સાથે મેળ ખાતું હોવું જોઈએ. જો તે ન થાય, તો ફાઇલને કાઢી નાખો અને ફક્ત [GitHub પ્રકાશન પૃષ્ઠ](https://github.com/cheaper-inference/OmniRoute/releases) પરથી જ ફરીથી ડાઉનલોડ કરો.
+2. **પુનઃસ્થાપિત + બાકાત** — ક્વોરેન્ટાઇનમાંથી રોલ્ડ-બેક વસ્તુઓને પુનઃસ્થાપિત કરો અને `%LOCALAPPDATA%\Programs\OmniRoute` (કેસ્પરસ્કી → સેટિંગ્સ → થ્રેટ્સ અને એક્સક્લુઝન) માટે એક બાકાત ઉમેરો, પછી ફરીથી ઇન્સ્ટોલ કરો.
+3. **ખોટા પોઝિટિવની જાણ કરો** — <https://opentip.kaspersky.com/>. વપરાશકર્તા દ્વારા સબમિટ કરાયેલા FP અહેવાલો વાસ્તવમાં મંજૂર સૂચિને ઝડપી બનાવે છે.
 
 ---
 
@@ -270,84 +230,57 @@ NSIS ઇન્સ્ટોલરની કોઈ પ્રતિષ્ઠા હ
 
 <a name="nodejs-compatibility"></a>
 
-### લૉગિન પેજ ક્રૅશ થાય છે અથવા "Module self-registration" ભૂલ દર્શાવે છે
+### લૉગિન પૃષ્ઠ ક્રેશ થાય છે અથવા "મોડ્યુલ સ્વ-નોંધણી" ભૂલ બતાવે છે
 
-**કારણ:** તમે OmniRoute દ્વારા મંજૂર સુરક્ષિત રનટાઇમની લઘુતમ મર્યાદાની બહારનું Node.js વર્ઝન ચલાવી રહ્યા છો. સૌથી સામાન્ય કિસ્સો Node 22 અથવા 24નું એવું જૂનું પૅચ લેવલ ચલાવવાનો છે, જે OmniRoute માટે જરૂરી પૅચ કરેલી સુરક્ષા મર્યાદાથી નીચે હોય.
+**કારણ:** તમે OmniRoute ના માન્ય સુરક્ષિત રનટાઇમ ફ્લોરની બહાર Node.js વર્ઝન ચલાવી રહ્યા છો. સૌથી સામાન્ય કેસ એ જૂના નોડ 22 અથવા 24 પેચ લેવલને ચલાવવાનો છે જે પેચ કરેલ સુરક્ષા માળખું OmniRoute માટે જરૂરી છે તેની નીચે આવે છે.
 
 **લક્ષણો:**
 
-- લૉગિન પેજ ખાલી સ્ક્રીન અથવા સર્વર ભૂલ દર્શાવે છે
-- કન્સોલમાં `Error: Module did not self-register` અથવા તેના જેવી નેટિવ બાઇન્ડિંગ ભૂલો દેખાય છે
-- જો રનટાઇમ સમર્થિત સુરક્ષા નીતિની બહાર હોય, તો લૉગિન પેજ તમારા Node વર્ઝન સાથે **નારંગી ચેતવણી બૅનર** દર્શાવે છે
+- લોગિન પૃષ્ઠ ખાલી સ્ક્રીન અથવા સર્વર ભૂલ બતાવે છે
+- કન્સોલ `Error: Module did not self-register` અથવા સમાન મૂળ બંધનકર્તા ભૂલો બતાવે છે
+- લૉગિન પેજ બતાવે છે** નારંગી ચેતવણી બેનર** તમારા નોડ સંસ્કરણ સાથે જો રનટાઇમ સપોર્ટેડ સુરક્ષિત નીતિની બહાર હોય
 
-**ઉકેલ:**
+**ઠીક કરો:**
 
-1. સમર્થિત Node.js LTS રિલીઝ ઇન્સ્ટૉલ કરો (ભલામણ કરેલ: Node.js 24.x):
+1. સપોર્ટેડ Node.js LTS રિલીઝ ઇન્સ્ટોલ કરો (ભલામણ કરેલ: Node.js 24.x):
    ```bash
    nvm install 24
    nvm use 24
    ```
-2. તમારું વર્ઝન ચકાસો: `node --version` એ 24.x LTS શ્રેણીમાં `v24.0.0` અથવા તેનાથી નવું વર્ઝન દર્શાવવું જોઈએ
-3. OmniRoute ફરીથી ઇન્સ્ટૉલ કરો: `npm install -g omniroute`
-4. ફરી શરૂ કરો: `omniroute`
+2. તમારું સંસ્કરણ ચકાસો: `node --version` 24.x LTS લાઇન પર `v24.0.0` અથવા નવું બતાવવું જોઈએ
+3. OmniRoute પુનઃસ્થાપિત કરો : `npm install -g omniroute`
+4. પુનઃપ્રારંભ કરો: `omniroute`
 
-> **સમર્થિત સુરક્ષિત વર્ઝન:** `>=22.22.2 <23` અથવા `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) અને Node.js 26 સંપૂર્ણપણે સમર્થિત છે.
+> **સમર્થિત સુરક્ષિત સંસ્કરણો:** `>=22.22.2 <23` અથવા `>=24.0.0 <27`. Node.js 24.x LTS (ક્રિપ્ટોન) અને Node.js 26 સંપૂર્ણપણે સપોર્ટેડ છે.
 
-### npm v11+: `better-sqlite3` ઇન્સ્ટૉલ થયેલું નથી (Cannot find module)
+### npm v11 +: `better-sqlite3` ઇન્સ્ટોલ કરેલ નથી (મોડ્યુલ શોધી શકાતું નથી)
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-**કારણ:** npm v11 (Node.js 24+ સાથે સમાવિષ્ટ) ડિફૉલ્ટ રૂપે વૈકલ્પિક
-ડિપેન્ડન્સીઓ માટેની ઇન્સ્ટૉલ સ્ક્રિપ્ટ્સને અવરોધે છે. `better-sqlite3`ને `optionalDependencies`
-માં સૂચિબદ્ધ કરવામાં આવ્યું છે અને તેને નેટિવ કમ્પાઇલેશન (`node-gyp rebuild`) જરૂરી હોવાથી, npm તેને કોઈ સૂચના આપ્યા વિના છોડી દે છે.
+વૈકલ્પિક પેકેજ ગુમ થઈ શકે છે જો ઇન્સ્ટોલે વૈકલ્પિક અવલંબન છોડી દીધું હોય. સપોર્ટેડ પ્લેટફોર્મ અને આર્કિટેક્ચર માટે `better-sqlite3` પેકેજમાં ઉપયોગી પ્રીબિલ્ડ આવે છે.
 
-**લક્ષણો:**
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
 
-- સર્વર શરૂ થતી વખતે `Cannot find module 'better-sqlite3'` સાથે ક્રૅશ થાય છે
-- `ls node_modules/better-sqlite3` ચલાવવાથી "No such file or directory" દેખાય છે
-- `npm ls better-sqlite3` ચલાવવાથી `(empty)` દેખાય છે
+જો અપેક્ષિત પેકેજ ઇન્સ્ટોલ કરેલ હોય અને તેની મૂળ ક્વેરી નિષ્ફળ જાય, તો સર્વરને બંધ કરો અને `omniroute runtime repair` ચલાવો. આ ઇન્સ્ટોલ કરેલ SQLite પેકેજની અંદર રિવ્યુ કરેલ સોર્સ બિલ્ડને ચલાવે છે અને પરિણામી બાઈન્ડીંગને તપાસે છે. સોર્સ બિલ્ડને તે પેકેજ, C ++ ટૂલચેન અને Node.js હેડરોની લખવાની ઍક્સેસની જરૂર છે. ટર્મક્સ પર, સમારકામની વિનંતી કરતા પહેલા સ્થાનિક બિલ્ડ ટૂલ્સ (`pkg install python clang make`) ઇન્સ્ટોલ કરો.
 
-**ઉકેલ:**
+OmniRoute અન્ય ઉપલબ્ધ SQLite ડ્રાઇવરો પર પાછા આવી શકે છે. ફોલબેક ઓર્ડર માટે [SQLite રનટાઇમ રિઝોલ્યુશન](../ops/SQLITE_RUNTIME.md) જુઓ.
 
-1. ઇન્સ્ટૉલ સ્ક્રિપ્ટ્સને મંજૂરી આપો અને ફરીથી ઇન્સ્ટૉલ કરો:
-   ```bash
-   npm approve-scripts better-sqlite3
-   npm install
-   ```
-2. અથવા પૂર્વનિર્મિત પૅકેજને મૅન્યુઅલી ઇન્સ્ટૉલ કરો:
-   ```bash
-   npm pack better-sqlite3@13.0.1
-   tar -xzf better-sqlite3-*.tgz -C node_modules
-   mv node_modules/package node_modules/better-sqlite3
-   rm better-sqlite3-*.tgz
-   ```
-3. તે કાર્ય કરે છે તેની ખાતરી કરો: `node -e "require('better-sqlite3')(':memory:').close(); console.log('OK')"`
-
-### macOS: `dlopen` / "slice is not valid mach-o file"
+### macOS: `dlopen` / "સ્લાઇસ માન્ય mach-o ફાઇલ નથી"
 
 <a name="macos-native-module-rebuild"></a>
 
-**કારણ:** વૈશ્વિક `npm install -g omniroute` પછી, પૅકેજની અંદરની `better-sqlite3` નેટિવ બાઇનરી સ્થાનિક રીતે ચાલી રહેલા આર્કિટેક્ચર અથવા Node.js ABI કરતાં અલગ આર્કિટેક્ચર અથવા ABI માટે કમ્પાઇલ થયેલી હોઈ શકે છે. જ્યારે પૂર્વનિર્મિત બાઇનરી તમારા પર્યાવરણ સાથે મેળ ખાતી નથી ત્યારે macOS પર (Apple Silicon અને Intel બંનેમાં) આવું સામાન્ય રીતે બને છે.
-
-**લક્ષણો:**
-
-- સર્વર શરૂ થતાની સાથે જ `dlopen` ભૂલ સાથે નિષ્ફળ જાય છે
-- ભૂલમાં `slice is not valid mach-o file` હોય છે
-- સંપૂર્ણ ઉદાહરણ:
-
-```
-dlopen(/Users/<user>/.nvm/versions/node/v24.14.1/lib/node_modules/omniroute/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node, 0x0001): tried: '...' (slice is not valid mach-o file)
-```
-
-**ઉકેલ — તમારા સ્થાનિક પર્યાવરણ માટે ફરીથી બિલ્ડ કરો (Node.js ડાઉનગ્રેડ કરવાની જરૂર નથી):**
+અલગ CPU આર્કિટેક્ચરનું બંધન `slice is not valid mach-o file` સાથે નિષ્ફળ થઈ શકે છે. ઇન્સ્ટોલ અને સર્વ કરવા માટે સમાન Node.js આર્કિટેક્ચરનો ઉપયોગ કરો. Apple Silicon પર, પુનઃસ્થાપિત કરતા પહેલા `process.arch` તપાસો.
 
 ```bash
-cd $(npm root -g)/omniroute/app
-npm rebuild better-sqlite3
-omniroute
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-> **નોંધ:** આ તમારા સ્થાનિક Node.js વર્ઝન અને CPU આર્કિટેક્ચર માટે નેટિવ બાઇન્ડિંગને ફરીથી કમ્પાઇલ કરે છે, જેનાથી બાઇનરીનો મેળ ન ખાવાની સમસ્યા ઉકેલાય છે. અધિકૃત રીતે સમર્થિત રનટાઇમ શ્રેણી **`>=22.22.2 <23` અથવા `>=24.0.0 <27`** છે (`src/shared/utils/nodeRuntimeSupport.ts`માં `SUPPORTED_NODE_RANGE`, જે `package.json`ના `engines` ફીલ્ડ સાથે સુસંગત છે). Node.js 24.x LTS (Krypton) અને Node.js 26, `better-sqlite3` v12.x સાથે સંપૂર્ણપણે સમર્થિત છે.
+જો અપેક્ષિત SQLite પેકેજ હાજર હોય અને બંધનકર્તા હજુ પણ તેની ક્વેરી નિષ્ફળ જાય, તો Xcode કમાન્ડ લાઇન ટૂલ્સ ઇન્સ્ટોલ કરો અને `omniroute runtime repair` ચલાવો.
 
 ---
 
@@ -470,7 +403,7 @@ v3.8.0 _પહેલાં_ ઇમ્પોર્ટ કરાયેલા ક�
 2. **કાયમી ઉકેલ:** તમારા `docker run` કમાન્ડમાં `-p 127.0.0.1:20128:20128` વાપરીને સ્પષ્ટપણે IPv4 સાથે બાઇન્ડ કરો:
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
-     -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data diegosouzapw/omniroute:latest
+     -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
    આ IPv4 બાઇન્ડને ફરજિયાત બનાવે છે અને પ્રૉક્સીને હોસ્ટનાં તમામ ઇન્ટરફેસ પર ખુલ્લું મૂકવાનું પણ ટાળે છે.
 
@@ -867,10 +800,10 @@ omniroute serve --ready-timeout 180000
 | `Failed to open SSE stream`                                                                            | ક્લાયન્ટે ટ્રાન્સપોર્ટ `streamable` હોવા છતાં લેગસી `/api/mcp/sse` સિંગલટનનો ઉપયોગ કર્યો.                                                                                               | ક્લાયન્ટને `/api/mcp/sse` ને બદલે `/api/mcp/stream` (streamable endpoint) પર નિર્દેશિત કરો.                                                                                                        |
 | **Dead stdio heartbeat** — `mcp-heartbeat.json` shows `pidAlive: false` while the HTTP transport is up | હાર્ટબીટ ફાઇલ stdioનો અવશેષ છે (જૂનું PID અથવા અલગ વર્ઝન); HTTP ટ્રાન્સપોર્ટ્સ પ્રક્રિયાની અંદર ચાલે છે અને તેના બદલે `getMcpHttpStatus()`માંથી સ્થિતિ દર્શાવે છે (કોઈ ફાઇલ લખાતી નથી). | કોઈ કાર્યવાહી જરૂરી નથી — ટ્રાન્સપોર્ટ સ્વસ્થ છે. સાચી માહિતી `/api/mcp/status` માંથી `httpTransport.online` / `startedAt` છે, હાર્ટબીટ ફાઇલમાંથી નહીં. સર્વર પુનઃશરૂ કરશો નહીં કે કી ફેરવશો નહીં. |
 
-## હજુ પણ અટવાયેલા છો?
+## હજુ અટવાયું છે?
 
-- **GitHub Issues**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
-- **આર્કિટેક્ચર**: આંતરિક વિગતો માટે [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) જુઓ
-- **API સંદર્ભ**: બધા એન્ડપૉઇન્ટ્સ માટે [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) જુઓ
-- **હેલ્થ ડૅશબોર્ડ**: રીઅલ-ટાઇમ સિસ્ટમ સ્થિતિ માટે **Dashboard → Health** તપાસો
-- **અનુવાદક**: ફૉર્મેટ સંબંધિત સમસ્યાઓ ડિબગ કરવા માટે **Dashboard → Translator** નો ઉપયોગ કરો
+- **GitHub મુદ્દાઓ** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
+- **આર્કિટેક્ચર** : આંતરિક વિગતો માટે [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) જુઓ
+- **API સંદર્ભ** : બધા અંતિમ બિંદુઓ માટે [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) જુઓ
+- **આરોગ્ય ડેશબોર્ડ** : તપાસો** ડેશબોર્ડ → આરોગ્ય** રીઅલ-ટાઇમ સિસ્ટમ સ્થિતિ માટે
+- **અનુવાદક** : ઉપયોગ કરો** ડેશબોર્ડ → અનુવાદક** ફોર્મેટ સમસ્યાઓ ડીબગ કરવા માટે

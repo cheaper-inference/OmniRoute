@@ -106,15 +106,47 @@ export function isModelsDevSyncEnvForcedOn(): boolean {
 }
 
 // ─── Periodic sync state ─────────────────────────────────
+//
+// #22427: Next serves the instrumentation bundle and the management-route bundle from
+// separately evaluated module instances in the same process. Module-local scheduler
+// state therefore gives each bundle its own timer: boot starts one, `POST
+// /api/settings/models-dev` starts a second, and stopping through either only clears
+// one of them. The timer is a process-wide resource, so keep it on globalThis. A
+// Symbol.for key is stable across bundle boundaries and across separately evaluated
+// copies of this module.
+type ModelsDevPeriodicState = {
+  timer: ReturnType<typeof setInterval> | null;
+  abortController: AbortController | null;
+  promise: Promise<SyncResult> | null;
+  token: { stopped: boolean } | null;
+  lastSyncTime: string | null;
+  lastSyncModelCount: number;
+  lastSyncCapabilityCount: number;
+  intervalMs: number;
+};
 
-let syncTimer: ReturnType<typeof setInterval> | null = null;
-let activeSyncAbortController: AbortController | null = null;
-let activeSyncPromise: Promise<SyncResult> | null = null;
-let activePeriodicSyncToken: { stopped: boolean } | null = null;
-let lastSyncTime: string | null = null;
-let lastSyncModelCount = 0;
-let lastSyncCapabilityCount = 0;
-let activeSyncIntervalMs = SYNC_INTERVAL_MS;
+const MODELS_DEV_PERIODIC_STATE = Symbol.for("omniroute.modelsDev.periodicState");
+
+function modelsDevPeriodicState(): ModelsDevPeriodicState {
+  const store = globalThis as unknown as Record<symbol, ModelsDevPeriodicState | undefined>;
+  let state = store[MODELS_DEV_PERIODIC_STATE];
+  if (!state) {
+    state = {
+      timer: null,
+      abortController: null,
+      promise: null,
+      token: null,
+      lastSyncTime: null,
+      lastSyncModelCount: 0,
+      lastSyncCapabilityCount: 0,
+      intervalMs: SYNC_INTERVAL_MS,
+    };
+    store[MODELS_DEV_PERIODIC_STATE] = state;
+  }
+  return state;
+}
+
+const periodicSync = modelsDevPeriodicState();
 let cachedData: ModelsDevData | null = null;
 let cacheTime = 0;
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
@@ -494,6 +526,12 @@ function lookupSyncedCapabilityWithFallbacks(
   return null;
 }
 
+const CAPABILITY_MEMO_MAX = 4096;
+const lookupMemo = new Map<string, ModelCapabilityEntry | null>();
+let memoDb: unknown = null;
+let memoVersion = -1;
+let tableEnsuredDb: unknown = null;
+
 export function getSyncedCapability(
   provider: string,
   modelId: string,
@@ -513,17 +551,36 @@ export function getSyncedCapability(
     );
   }
 
-  // Cold path: hit SQLite. Prepare the statement once, reuse for every alias.
+  // Cold path: hit SQLite once per (provider, model), misses included. Every capability
+  // write calls invalidateDbCache("model-capabilities"), which moves the catalog version.
   const db = getDbInstance();
-  ensureCapabilitiesTable();
+  const version = getModelCatalogCacheVersion();
+  if (memoDb !== db || memoVersion !== version) {
+    lookupMemo.clear();
+    memoDb = db;
+    memoVersion = version;
+  }
+  const memoKey = `${provider}\0${modelId}`;
+  const memoized = lookupMemo.get(memoKey);
+  if (memoized !== undefined) return memoized;
+
+  if (tableEnsuredDb !== db) {
+    ensureCapabilitiesTable();
+    tableEnsuredDb = db;
+  }
+  // Prepare the statement once, reuse for every alias.
   const stmt = db.prepare(
     "SELECT * FROM model_capabilities WHERE provider = ? AND model_id = ? LIMIT 1"
   );
-  return lookupSyncedCapabilityWithFallbacks(provider, (p) => {
+  const found = lookupSyncedCapabilityWithFallbacks(provider, (p) => {
     const row = stmt.get(p, modelId);
     if (!row) return null;
     return mapCapabilityRecord(toRecord(row));
   });
+  // Model names come from request bodies: bound the memo (drop it whole when full).
+  if (lookupMemo.size >= CAPABILITY_MEMO_MAX) lookupMemo.clear();
+  lookupMemo.set(memoKey, found);
+  return found;
 }
 
 /**
@@ -751,9 +808,9 @@ export async function syncModelsDev(opts?: {
           saveModelsDevCapabilities(capabilities);
           _triggerTierRebuild("syncModelsDev");
         }
-        lastSyncTime = new Date().toISOString();
-        lastSyncModelCount = modelCount;
-        lastSyncCapabilityCount = capabilityCount;
+        periodicSync.lastSyncTime = new Date().toISOString();
+        periodicSync.lastSyncModelCount = modelCount;
+        periodicSync.lastSyncCapabilityCount = capabilityCount;
       }
 
       return {
@@ -807,12 +864,12 @@ export async function syncModelsDev(opts?: {
  * Start periodic models.dev sync (non-blocking).
  */
 export function startPeriodicSync(intervalMs?: number): void {
-  if (syncTimer) return; // Already running
+  if (periodicSync.timer) return; // Already running
 
   const interval = intervalMs ?? SYNC_INTERVAL_MS;
-  activeSyncIntervalMs = interval;
+  periodicSync.intervalMs = interval;
   const syncToken = { stopped: false };
-  activePeriodicSyncToken = syncToken;
+  periodicSync.token = syncToken;
   console.log(`[MODELS_DEV] Starting periodic sync every ${interval / 1000}s`);
 
   const launchSync = () => {
@@ -820,19 +877,19 @@ export function startPeriodicSync(intervalMs?: number): void {
       return Promise.resolve(createAbortedSyncResult(false));
     }
 
-    if (activeSyncPromise) return activeSyncPromise;
+    if (periodicSync.promise) return periodicSync.promise;
 
     const controller = new AbortController();
-    activeSyncAbortController = controller;
+    periodicSync.abortController = controller;
     const promise = syncModelsDev({ signal: controller.signal }).finally(() => {
-      if (activeSyncAbortController === controller) {
-        activeSyncAbortController = null;
+      if (periodicSync.abortController === controller) {
+        periodicSync.abortController = null;
       }
-      if (activeSyncPromise === promise) {
-        activeSyncPromise = null;
+      if (periodicSync.promise === promise) {
+        periodicSync.promise = null;
       }
     });
-    activeSyncPromise = promise;
+    periodicSync.promise = promise;
     return promise;
   };
 
@@ -849,7 +906,7 @@ export function startPeriodicSync(intervalMs?: number): void {
       console.warn("[MODELS_DEV] Initial sync error:", err instanceof Error ? err.message : err);
     });
 
-  syncTimer = setInterval(() => {
+  periodicSync.timer = setInterval(() => {
     launchSync()
       .then((result) => {
         if (result.success) {
@@ -861,8 +918,12 @@ export function startPeriodicSync(intervalMs?: number): void {
       });
   }, interval);
 
-  if (syncTimer && typeof syncTimer === "object" && "unref" in syncTimer) {
-    (syncTimer as { unref?: () => void }).unref?.();
+  if (
+    periodicSync.timer &&
+    typeof periodicSync.timer === "object" &&
+    "unref" in periodicSync.timer
+  ) {
+    (periodicSync.timer as { unref?: () => void }).unref?.();
   }
 }
 
@@ -870,19 +931,19 @@ export function startPeriodicSync(intervalMs?: number): void {
  * Stop periodic sync and cleanup timer.
  */
 export function stopPeriodicSync(): void {
-  if (activePeriodicSyncToken) {
-    activePeriodicSyncToken.stopped = true;
-    activePeriodicSyncToken = null;
+  if (periodicSync.token) {
+    periodicSync.token.stopped = true;
+    periodicSync.token = null;
   }
 
-  if (activeSyncAbortController) {
-    activeSyncAbortController.abort();
-    activeSyncAbortController = null;
+  if (periodicSync.abortController) {
+    periodicSync.abortController.abort();
+    periodicSync.abortController = null;
   }
 
-  if (syncTimer) {
-    clearInterval(syncTimer);
-    syncTimer = null;
+  if (periodicSync.timer) {
+    clearInterval(periodicSync.timer);
+    periodicSync.timer = null;
     console.log("[MODELS_DEV] Periodic sync stopped");
   }
 }
@@ -892,17 +953,19 @@ export function stopPeriodicSync(): void {
  */
 export function getSyncStatus(): SyncStatus {
   // If the sync timer is active, it's enabled.
-  const enabled = syncTimer !== null;
+  const enabled = periodicSync.timer !== null;
   return {
     enabled,
-    lastSync: lastSyncTime,
-    lastSyncModelCount,
-    lastSyncCapabilityCount,
+    lastSync: periodicSync.lastSyncTime,
+    lastSyncModelCount: periodicSync.lastSyncModelCount,
+    lastSyncCapabilityCount: periodicSync.lastSyncCapabilityCount,
     nextSync:
-      syncTimer && lastSyncTime
-        ? new Date(new Date(lastSyncTime).getTime() + activeSyncIntervalMs).toISOString()
+      periodicSync.timer && periodicSync.lastSyncTime
+        ? new Date(
+            new Date(periodicSync.lastSyncTime).getTime() + periodicSync.intervalMs
+          ).toISOString()
         : null,
-    intervalMs: activeSyncIntervalMs,
+    intervalMs: periodicSync.intervalMs,
   };
 }
 

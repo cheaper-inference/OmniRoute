@@ -1,4 +1,5 @@
 /** Round-robin combo dispatcher. Lift-as-is from combo.ts. @internal */
+import { createRoundRobinTrace } from "./roundRobinTrace.ts";
 import { cloneForQuality } from "./preContentTransportFailure.ts";
 import {
   checkFallbackError,
@@ -23,7 +24,7 @@ import {
 } from "./pinRecovery.ts";
 import { buildContextBudgetResponse } from "./budgetExhaustion.ts";
 import { formatExhaustedConnectionKey } from "./comboDiagFormat.ts";
-import { collectQuotaWindowExclusions, formatQuotaSkipMessage } from "./quotaSkipDiagnostics.ts";
+import { recordRoundRobinRequest, roundRobinExhaustedResponse } from "./roundRobinExhaustion.ts";
 import { recordComboRequest, recordPersistedSkipBypass } from "../comboMetrics.ts";
 import {
   expandComboSystemPromptIfPresent,
@@ -50,6 +51,7 @@ import { orderTargetsByEvalScores } from "../evalRouting.ts";
 import {
   applyPromptCacheAffinity,
   expandPromptCacheAffinityTargets,
+  findSameStepIndex,
   resolvePromptCacheAffinityKey,
 } from "./promptCacheAffinity.ts";
 import {
@@ -65,7 +67,7 @@ import {
   resolveResilienceSettings,
   type ResilienceSettings,
 } from "../../../src/lib/resilience/settings";
-import { resolveReasoningBufferedMaxTokens, toPositiveInteger } from "../reasoningTokenBuffer.ts";
+import { applyReasoningBufferToBody } from "../reasoningTokenBuffer.ts";
 import type {
   ComboLike,
   ComboRetryAfter,
@@ -148,10 +150,11 @@ import {
   computeCompatRejectedTargets,
   deriveRequestCompatibilityRequirements,
   describeCapabilityFilterExhaustion,
-  filterTargetsByRequestCompatibility,
+  resolveTargetRequestCompatibility,
   partitionConfirmedVisionTargets,
   resolveComboTargets,
 } from "./comboStructure.ts";
+import { resolveOutputLimitPolicy } from "./outputLimitPolicy.ts";
 import { releaseStickyPinOnFailure, clearStaleLKGP } from "../combo.ts";
 import { resolveComboDailyReset } from "./comboDailyResetClock.ts";
 import { resolveTargetTokenLimit } from "./targetTokenLimit.ts";
@@ -171,6 +174,7 @@ import { recordLocalCircuitRefusal } from "./localCircuitRefusal.ts";
  */
 export async function handleRoundRobinCombo({
   body,
+  invocationId,
   combo,
   handleSingleModel,
   isModelAvailable,
@@ -184,13 +188,14 @@ export async function handleRoundRobinCombo({
   clientManagedResponsesContext: _clientManagedResponsesContext,
   deferContextOverflowWhenCompressible: _deferContextOverflowWhenCompressible = false,
   compressionExclusions: _compressionExclusions,
-  sourceFormat: _sourceFormat = null,
+  sourceFormat = null,
   endpointPath: _endpointPath = null,
   requestHeaders: _requestHeaders = null,
   relayOptions,
   perTargetAdmission = null,
   heldAttempt = {},
-}: HandleRoundRobinOptions): Promise<Response> {
+  scheduleTime = Date.now(),
+}: HandleRoundRobinOptions & { scheduleTime?: number }): Promise<Response> {
   const config = settings
     ? resolveComboConfig(combo, settings)
     : {
@@ -270,17 +275,14 @@ export async function handleRoundRobinCombo({
     (config as { compatFilterFailOpen?: unknown }).compatFilterFailOpen === true ||
     (settings as { compatFilterFailOpen?: unknown } | null | undefined)?.compatFilterFailOpen ===
       true;
-  let filteredTargets = filterTargetsByRequestCompatibility(
+  const compatibility = resolveTargetRequestCompatibility(
     evalRankedTargets,
     body,
     log,
     "Context-aware round-robin fallback",
     {
       failOpen: rrCompatFailOpen,
-      outputLimitAdvisory:
-        (config as { outputLimitAdvisory?: unknown }).outputLimitAdvisory === true ||
-        (settings as { outputLimitAdvisory?: unknown } | null | undefined)?.outputLimitAdvisory ===
-          true,
+      ...resolveOutputLimitPolicy(config, settings, sourceFormat),
     }
   );
   // #6238: keep the targets the compat pre-filter rejected so they can serve as a
@@ -288,11 +290,11 @@ export async function handleRoundRobinCombo({
   // BEFORE availability is known; if every compat-kept target then turns out to be
   // runtime-unavailable, we must reconsider these before returning 503, instead of
   // permanently dropping a compat-rejected-but-healthy provider.
-  const compatRejectedTargets = computeCompatRejectedTargets(
-    evalRankedTargets,
-    filteredTargets,
-    body
-  );
+  // Automatic cap fallback is intentionally restricted to its safe subset.
+  let filteredTargets = compatibility.targets;
+  const compatRejectedTargets = compatibility.usedAutomaticOutputCapFallback
+    ? []
+    : computeCompatRejectedTargets(evalRankedTargets, filteredTargets, body);
   let modelCount = filteredTargets.length;
   if (modelCount === 0) {
     const exhaustion = describeCapabilityFilterExhaustion(
@@ -314,14 +316,14 @@ export async function handleRoundRobinCombo({
         { code: "capability_mismatch", type: "invalid_request_error" }
       );
     }
-    return comboModelNotFoundResponse("Round-robin combo has no executable targets");
+    return comboModelNotFoundResponse("This model has no executable targets (round-robin)");
   }
 
   scheduleShadowRouting(
     combo,
     config,
     body,
-    resolveShadowTargets(combo, config, allCombos, hiddenModelsByProvider),
+    resolveShadowTargets(combo, config, allCombos, hiddenModelsByProvider, scheduleTime),
     handleSingleModel,
     isModelAvailable,
     "round-robin",
@@ -399,9 +401,10 @@ export async function handleRoundRobinCombo({
   if (!rrCounters.has(combo.name)) {
     rrCounters.set(combo.name, 0);
   }
+  const initialTargets = [...filteredTargets];
   const { startIndex, counter } = getStickyRoundRobinStartIndex(
     combo.name,
-    filteredTargets,
+    initialTargets,
     stickyLimit
   );
   if (!stickyRoundRobinEnabled) {
@@ -441,7 +444,7 @@ export async function handleRoundRobinCombo({
     filteredTargets,
     body,
     rrAffinityEnabled,
-    "global",
+    "model",
     relayOptions?.sessionId
   );
   if (rrAffinity.applied) {
@@ -455,14 +458,16 @@ export async function handleRoundRobinCombo({
       targetCount: filteredTargets.length,
     });
   }
-  let rrStartIndex = startIndex;
-  if (rrAffinity.applied) {
-    rrStartIndex = 0;
+  const scheduledTarget = initialTargets[startIndex % initialTargets.length];
+  let rrStartIndex = scheduledTarget
+    ? findSameStepIndex(filteredTargets, scheduledTarget)
+    : startIndex % filteredTargets.length;
+  if (rrStartIndex < 0) {
+    rrStartIndex = startIndex % filteredTargets.length;
   }
   if (_rrSessionSticky.stuck) {
-    const stickyIdx = filteredTargets.findIndex(
-      (t) => t.connectionId === _rrSessionSticky.targets[0]?.connectionId
-    );
+    // Several models can share an account. Start at the exact eligible target.
+    const stickyIdx = filteredTargets.indexOf(_rrSessionSticky.targets[0]);
     if (stickyIdx >= 0) rrStartIndex = stickyIdx;
   }
 
@@ -500,6 +505,20 @@ export async function handleRoundRobinCombo({
   // terminal message lists each distinct reason separately (see the quality path
   // and the "Done with this model" path below), mirroring handleComboChat.
   const rrOutcomes: Array<ComboErrorEntry> = [];
+
+  const trace = createRoundRobinTrace(invocationId);
+  // The loop's finally is not the end of the function: a compat-rejected target can still
+  // serve the request afterwards. Finalize where every exit has already run, so that
+  // dispatch — and the targets skipped on the way to it — are in the record.
+  // The compat-rejected set can still serve the request, so its targets belong to the same
+  // candidate list: otherwise the trace would show a request that dispatched nothing.
+  const traceTargets = () =>
+    [...filteredTargets, ...compatRejectedTargets].map((t) => ({
+      executionKey: t.executionKey,
+      modelStr: t.modelStr,
+    }));
+  let loopExhausted = false;
+  const finalizeTrace = () => trace.finalize(traceTargets());
   // #11134: operator-configurable shared attempt budget (clamped to the hard
   // cap). Defaults to MAX_GLOBAL_ATTEMPTS when unset.
   const maxGlobalAttempts = clampGlobalAttempts(config.maxGlobalAttempts);
@@ -606,6 +625,7 @@ export async function handleRoundRobinCombo({
       const modelStr = target.modelStr;
       const provider = target.provider;
       if (rejectedModelKeys.has(requestScopedReplayKey(modelStr))) {
+        trace.skip(target, modelStr, "request_exhaustion");
         log.info("COMBO-RR", `Skipping ${modelStr} — same request already refused request-scoped`);
         fallbackCount++;
         continue;
@@ -628,6 +648,7 @@ export async function handleRoundRobinCombo({
           allowRateLimitedConnection
         );
         if (persistedSkip) {
+          trace.skip(target, modelStr, "provider_cooldown");
           log.info("COMBO-RR", persistedSkip);
           clearStaleLKGP(
             combo.name,
@@ -651,6 +672,7 @@ export async function handleRoundRobinCombo({
       if (isModelAvailable) {
         const available = await isModelAvailable(modelStr, targetForAttempt);
         if (available !== true) {
+          trace.skip(target, modelStr, "availability");
           log.debug?.(
             "COMBO-RR",
             `Skipping ${modelStr} — no credentials available or model excluded`
@@ -678,6 +700,7 @@ export async function handleRoundRobinCombo({
           resilienceSettings
         )
       ) {
+        trace.skip(target, modelStr, "provider_cooldown");
         log.info("COMBO-RR", `Skipping ${modelStr} — provider ${provider} in global cooldown`);
         clearStaleLKGP(
           combo.name,
@@ -699,6 +722,7 @@ export async function handleRoundRobinCombo({
         exhaustedConnections
       );
       if (exhaustedSkip) {
+        trace.skip(target, modelStr, "request_exhaustion");
         log.info("COMBO-RR", exhaustedSkip);
         clearStaleLKGP(
           combo.name,
@@ -719,6 +743,7 @@ export async function handleRoundRobinCombo({
         perTargetAdmission &&
         !(await perTargetAdmission({ modelStr, executionKey: target.executionKey, body }))
       ) {
+        trace.skip(target, modelStr, "admission_lane");
         log.info("COMBO-RR", `Skipping ${modelStr} — admission lane full (#9654)`);
         fallbackCount++;
         continue;
@@ -737,6 +762,9 @@ export async function handleRoundRobinCombo({
       } catch (err) {
         const errCode = isRecord(err) && typeof err.code === "string" ? err.code : null;
         if (errCode === "SEMAPHORE_TIMEOUT" || errCode === "SEMAPHORE_QUEUE_FULL") {
+          // Blocked by the concurrency gate, not by upstream: without this the
+          // target would fall through to not_reached and read as never visited.
+          trace.skip(target, modelStr, "concurrency_cap");
           log.warn(
             "COMBO-RR",
             `Semaphore ${errCode === "SEMAPHORE_QUEUE_FULL" ? "queue full" : "timeout"} for ${modelStr}, trying next model`
@@ -773,6 +801,7 @@ export async function handleRoundRobinCombo({
               recovery: buildRecoveryHint("max_attempts_exceeded"),
             });
           }
+          if (retry === 0) trace.dispatched(target, modelStr);
           if (retry > 0) {
             log.info(
               "COMBO-RR",
@@ -810,22 +839,14 @@ export async function handleRoundRobinCombo({
           let attemptBody = { ...(body as Record<string, unknown>) } as typeof body;
           {
             const bodyRecord = attemptBody as Record<string, unknown>;
-            const currentMaxTokens = toPositiveInteger(bodyRecord.max_tokens);
-            const bufferedMaxTokens = resolveReasoningBufferedMaxTokens(
-              modelStr,
-              bodyRecord.max_tokens,
-              { enabled: reasoningTokenBufferEnabled }
-            );
-            if (
-              currentMaxTokens !== null &&
-              bufferedMaxTokens !== null &&
-              bufferedMaxTokens !== currentMaxTokens
-            ) {
-              // Safe to write in place: bodyRecord is the per-attempt copy above, not the caller's.
-              bodyRecord.max_tokens = bufferedMaxTokens;
+            const buffered = applyReasoningBufferToBody(bodyRecord, modelStr, {
+              enabled: reasoningTokenBufferEnabled,
+            });
+            if (buffered && buffered.buffered !== buffered.current) {
+              // Safe to have written in place: bodyRecord is the per-attempt copy above.
               log.info(
                 "COMBO-RR",
-                `Reasoning model ${modelStr}: adjusted max_tokens ${currentMaxTokens} -> ${bufferedMaxTokens}`
+                `Reasoning model ${modelStr}: adjusted ${buffered.field} ${buffered.current} -> ${buffered.buffered}`
               );
             }
           }
@@ -1051,23 +1072,24 @@ export async function handleRoundRobinCombo({
               );
             }
 
+            // #948, #20191: advance past the target that ACTUALLY served, in initialTargets space
+            // (exact entry first; only an affinity-expanded step@account maps back to its step).
+            // Read side applies `% initialTargets.length`, so servedIndex + 1 is correct.
+            const servedIndex = findSameStepIndex(initialTargets, target);
             if (stickyRoundRobinEnabled) {
-              recordStickyRoundRobinSuccess(combo.name, target, stickyLimit, filteredTargets);
-            } else {
-              // #948: true round-robin (stickyLimit <= 1). The counter was advanced
-              // eagerly (+1 from the scheduled start index) before this loop ran, so
-              // when the scheduled model failed and a *different* model served via
-              // fallback, the next request reused the fallback-served model. Advance
-              // the pointer past the model that ACTUALLY served (modelIndex) instead,
-              // mirroring recordStickyRoundRobinSuccess's served-index logic. Read
-              // side applies `% modelCount`, so storing modelIndex + 1 is correct.
-              rrCounters.set(combo.name, modelIndex + 1);
+              const servedStep = initialTargets[servedIndex] ?? target;
+              recordStickyRoundRobinSuccess(combo.name, servedStep, stickyLimit, initialTargets);
+            } else if (offset > 0) {
+              // Only a fallback needs the correction. A first-try success was already counted
+              // by the increment at request start, and writing an absolute index here would
+              // rewind the pointer past any request that started and finished meanwhile.
+              rrCounters.set(combo.name, servedIndex >= 0 ? servedIndex + 1 : counter + 1);
             }
 
             // #3825: (re)record the sticky binding so the next turn re-pins (prompt-cache).
-            if (_rrSessionSticky.messageHash) {
-              const stickyConn = effectiveConnectionId || target.connectionId;
-              if (stickyConn) recordStickyBinding(_rrSessionSticky.messageHash, stickyConn);
+            const { messageHash } = _rrSessionSticky;
+            if (messageHash && effectiveConnectionId) {
+              recordStickyBinding(messageHash, effectiveConnectionId, combo.name, modelStr);
             }
 
             if (provider) {
@@ -1420,6 +1442,7 @@ export async function handleRoundRobinCombo({
         release();
       }
     }
+    loopExhausted = true;
   } catch (err) {
     // G4: unexpected exception in the round-robin loop must never crash the
     // request silently — surface a 500 instead of hanging the client.
@@ -1430,11 +1453,16 @@ export async function handleRoundRobinCombo({
       clearTimeout(rrLoopSafetyTimer);
       rrLoopSafetyTimer = null;
     }
+    // A request that returned from inside the loop passes here: targets after it were
+    // never reached and the trace has to say so. Exhaustion is finalized below, once the
+    // compat-rejected fallback has had its turn.
+    if (!loopExhausted) finalizeTrace();
   }
 
   // G4: if the safety timer fired between iterations (no race captured it),
   // terminate with the actionable 504 instead of the generic exhaustion path.
   if (rrExpired) {
+    finalizeTrace();
     return errorResponse(
       504,
       `Round-robin combo exceeded ${rrLoopSafetyMs}ms without a terminal response`
@@ -1449,70 +1477,48 @@ export async function handleRoundRobinCombo({
   // the compat pre-filter rejected — a compat-rejected-but-healthy provider is a
   // valid last-resort fallback tier, not a permanently dropped target.
   if (recordedAttempts === 0 && compatRejectedTargets.length > 0) {
-    const compatFallbackResult = await attemptCompatRejectedFallback(compatRejectedTargets, body, {
-      handleSingleModel,
-      isModelAvailable,
-      isProviderInCooldown: (target) =>
-        resilienceSettings.providerCooldown.enabled &&
-        Boolean(target.provider && target.provider !== "unknown") &&
-        isProviderInCooldown(
-          target.provider as string,
-          target.connectionId as string | undefined,
-          resilienceSettings
-        ),
-      log,
-      strategy: "round-robin",
-    });
-    if (compatFallbackResult) {
-      if (!compatFallbackResult.ok) return compatFallbackResult;
-      recordComboRequest(combo.name, null, {
-        success: true,
-        latencyMs: Date.now() - startTime,
-        fallbackCount,
+    let compatFallbackResult: Response | null = null;
+    try {
+      compatFallbackResult = await attemptCompatRejectedFallback(compatRejectedTargets, body, {
+        handleSingleModel,
+        isModelAvailable,
+        isProviderInCooldown: (target) =>
+          resilienceSettings.providerCooldown.enabled &&
+          Boolean(target.provider && target.provider !== "unknown") &&
+          isProviderInCooldown(
+            target.provider as string,
+            target.connectionId as string | undefined,
+            resilienceSettings
+          ),
+        log,
         strategy: "round-robin",
+        onDispatch: (target, modelStr) => trace.dispatched(target, modelStr),
+        onSkip: (target, modelStr, reason) => trace.skip(target, modelStr, reason),
       });
+    } finally {
+      // A throw inside the fallback leaves the function without reaching the finalize calls
+      // below, and the trace would stay open.
+      finalizeTrace();
+    }
+    if (compatFallbackResult) {
+      if (!compatFallbackResult.ok) {
+        finalizeTrace();
+        return compatFallbackResult;
+      }
+      recordRoundRobinRequest(combo.name, true, Date.now() - startTime, fallbackCount);
+      finalizeTrace();
       return compatFallbackResult;
     }
   }
 
   if (recordedAttempts === 0) {
-    recordComboRequest(combo.name, null, {
-      success: false,
-      latencyMs,
-      fallbackCount,
-      strategy: "round-robin",
-    });
+    recordRoundRobinRequest(combo.name, false, latencyMs, fallbackCount);
   }
 
   if (!lastStatus) {
-    if (recordedAttempts === 0) {
-      const quotaExcluded = collectQuotaWindowExclusions(filteredTargets);
-      const quotaSkip = formatQuotaSkipMessage(quotaExcluded);
-      return errorResponseWithComboDiagnostics(
-        503,
-        quotaSkip
-          ? `Service temporarily unavailable: all targets were skipped by pre-dispatch filters (${quotaSkip})`
-          : "Service temporarily unavailable: all targets were skipped by pre-dispatch filters",
-        {
-          poolSize: filteredTargets.length,
-          attempted: 0,
-          excluded: quotaExcluded,
-          attemptOrder: [],
-          terminalReason: "all_targets_skipped",
-        },
-        { code: "ALL_TARGETS_SKIPPED", type: "service_unavailable" }
-      );
-    }
-    return new Response(
-      JSON.stringify({
-        error: {
-          message: "Service temporarily unavailable: all upstream accounts are inactive",
-          type: "service_unavailable",
-          code: "ALL_ACCOUNTS_INACTIVE",
-        },
-      }),
-      { status: 503, headers: { "Content-Type": "application/json" } }
-    );
+    finalizeTrace();
+    // Every branch of the builder applies once nothing was dispatched and no status arrived.
+    return roundRobinExhaustedResponse(filteredTargets, recordedAttempts, lastStatus) as Response;
   }
 
   // #10501: same terminal-status policy as handleComboChat — see
@@ -1526,10 +1532,12 @@ export async function handleRoundRobinCombo({
   if (earliestRetryAfter && isRetryAfterEligibleStatus(status)) {
     const retryHuman = formatRetryAfter(toRetryAfterDisplayValue(earliestRetryAfter));
     log.warn("COMBO-RR", `All models failed | ${msg} (${retryHuman})`);
+    finalizeTrace();
     return unavailableResponse(status, msg, earliestRetryAfter, retryHuman);
   }
 
   log.warn("COMBO-RR", `All models failed | ${msg}`);
+  finalizeTrace();
   return errorResponse(status, msg, {
     code: resolveComboTerminalCode(rrOutcomes, status),
   });

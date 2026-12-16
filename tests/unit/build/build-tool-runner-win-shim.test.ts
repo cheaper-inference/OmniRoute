@@ -198,7 +198,7 @@ test("colocate-standalone.mjs never spawns the node_modules/.bin shim again", ()
 
   assert.ok(
     !/\.bin["'\s,]+["']esbuild/.test(source),
-    "the postbuild hook must not reference node_modules/.bin/esbuild — that path is Windows-fatal"
+    "colocate-standalone.mjs must avoid the extensionless esbuild shim on Windows"
   );
   assert.match(
     source,

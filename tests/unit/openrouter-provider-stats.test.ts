@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { setImmediate } from "node:timers/promises";
 
 import {
   computeProviderPopularity,
@@ -145,6 +146,43 @@ describe("getOpenRouterProviderStats / refreshOpenRouterProviderStats (cache + T
     if (originalTtl === undefined) delete process.env.OPENROUTER_PROVIDER_STATS_TTL_MS;
     else process.env.OPENROUTER_PROVIDER_STATS_TTL_MS = originalTtl;
   });
+
+  for (const [store, name] of [
+    [true, "Store skips OpenRouter stats boot sync and fetches stats on demand"],
+    [false, "standard edition starts the initial OpenRouter stats fetch and daily timer"],
+  ] as const) {
+    it(name, async (t) => {
+      const originalStore = process.env.OMNIROUTE_STORE_EDITION;
+      const originalEnabled = process.env.OPENROUTER_PROVIDER_STATS_ENABLED;
+      process.env.OMNIROUTE_STORE_EDITION = store ? "true" : "false";
+      process.env.OPENROUTER_PROVIDER_STATS_ENABLED = "true";
+      t.after(() => {
+        if (originalStore === undefined) delete process.env.OMNIROUTE_STORE_EDITION;
+        else process.env.OMNIROUTE_STORE_EDITION = originalStore;
+        if (originalEnabled === undefined) delete process.env.OPENROUTER_PROVIDER_STATS_ENABLED;
+        else process.env.OPENROUTER_PROVIDER_STATS_ENABLED = originalEnabled;
+      });
+      const setInterval = t.mock.method(globalThis, "setInterval", () => ({ unref() {} }));
+      const fetch = t.mock.method(globalThis, "fetch", async () => jsonResponse({ data: [] }));
+      const { initOpenRouterProviderStatsSync } = await import(
+        `../../src/lib/catalog/openrouterProviderStats.ts?store=${store}`
+      );
+
+      const started = initOpenRouterProviderStatsSync();
+      await setImmediate();
+
+      assert.deepEqual(
+        { started, fetches: fetch.mock.callCount(), timers: setInterval.mock.callCount() },
+        { started: !store, fetches: store ? 0 : 3, timers: store ? 0 : 1 }
+      );
+      if (store) {
+        assert.equal((await getOpenRouterProviderStats()).fromCache, false);
+        assert.equal(fetch.mock.callCount(), 3);
+      } else {
+        assert.equal(setInterval.mock.calls[0].arguments[1], 24 * 60 * 60 * 1000);
+      }
+    });
+  }
 
   it("fetches fresh data on first call and writes it to the on-disk cache", async () => {
     mockFetch(async (url: string) => {
