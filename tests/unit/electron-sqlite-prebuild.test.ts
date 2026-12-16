@@ -10,6 +10,7 @@ const {
   SQLITE_PREBUILD_PLATFORMS,
   isSqlitePrebuildSupported,
   sqlitePrebuildFileName,
+  verifyElectronSqlitePrebuilds,
 } = prebuildPlan;
 
 // Since better-sqlite3 v13 (issue #10321 Stage 6) the Electron packaging no
@@ -25,6 +26,57 @@ test("prebuild file name mirrors better-sqlite3 lib/binding.js selection", () =>
   assert.equal(sqlitePrebuildFileName("darwin", "x64"), "darwin-x64.node");
   assert.equal(sqlitePrebuildFileName("win32", "x64"), "win32-x64.node");
   assert.equal(sqlitePrebuildFileName("win32", "arm64"), "win32-arm64.node");
+});
+
+test("Electron staging requires the SQLite package and both host and target prebuilds", (t) => {
+  const moduleDir = fs.mkdtempSync(path.join(os.tmpdir(), "electron-sqlite-prebuild-"));
+  t.after(() => fs.rmSync(moduleDir, { recursive: true, force: true }));
+  const options = {
+    hostPlatform: "linux",
+    hostArch: "x64",
+    hostReportHeader: {},
+    targetPlatform: "linux",
+    targetArchs: "x64,arm64",
+  };
+  assert.throws(
+    () => verifyElectronSqlitePrebuilds(moduleDir, options),
+    /better-sqlite3 package missing/
+  );
+
+  fs.writeFileSync(path.join(moduleDir, "package.json"), '{"name":"better-sqlite3"}');
+  const prebuildDir = path.join(moduleDir, "prebuilds");
+  fs.mkdirSync(prebuildDir);
+  for (const name of ["linux-x64.node", "linuxmusl-arm64.node"]) {
+    fs.writeFileSync(path.join(prebuildDir, name), "napi");
+  }
+  assert.throws(() => verifyElectronSqlitePrebuilds(moduleDir, options), /linuxmusl-x64\.node/);
+
+  fs.writeFileSync(path.join(prebuildDir, "linuxmusl-x64.node"), "napi");
+  const target = path.join(prebuildDir, "linux-arm64.node");
+  fs.mkdirSync(target);
+  assert.throws(() => verifyElectronSqlitePrebuilds(moduleDir, options), /linux-arm64\.node/);
+  fs.rmdirSync(target);
+  fs.writeFileSync(target, "napi");
+  assert.deepEqual(verifyElectronSqlitePrebuilds(moduleDir, options), [
+    "linuxmusl-x64.node",
+    "linux-x64.node",
+    "linux-arm64.node",
+  ]);
+});
+
+test("Electron staging rejects a typo or an incomplete explicit packaging target", () => {
+  assert.throws(
+    () => verifyElectronSqlitePrebuilds("unused", { targetPlatform: "linux" }),
+    /ELECTRON_TARGET_PLATFORM and ELECTRON_TARGET_ARCHS must be set together/
+  );
+  assert.throws(
+    () =>
+      verifyElectronSqlitePrebuilds("unused", {
+        targetPlatform: "linux",
+        targetArchs: "x64,arm46",
+      }),
+    /unsupported SQLite packaging target linux-arm46/
+  );
 });
 
 test("linux resolves to the musl prebuild when glibcVersionRuntime is absent", () => {

@@ -1,0 +1,1 @@
+- **startup:** The model-catalog warmup no longer logs "Model catalog cache warmed" when `/v1/models` requires authentication and the anonymous warmup request got a 401; it logs that it skipped, and any other non-200 is logged as a warning

@@ -193,6 +193,12 @@ export const ERROR_CODES: Record<string, ErrorCodeDef> = {
     httpStatus: 400,
     category: "COMBO",
   },
+  COMBO_009: {
+    code: "COMBO_009",
+    message: "This combo is still referenced by another combo",
+    httpStatus: 409,
+    category: "COMBO",
+  },
 
   // ── Internal ──
   INTERNAL_001: {

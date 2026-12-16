@@ -54,7 +54,7 @@ import { rankByHeadroom, type HeadroomSaturation } from "./headroomRanking.ts";
 import { resolveQuotaWeightedScoring, scoreQuotaPace } from "./quotaPaceScoring.ts";
 import { resolvePlanCapacity } from "./quotaPlanCapacity.ts";
 import { isRecord } from "./comboData.ts";
-import { getInflight, incrementInflight } from "./quotaShareInflight.ts";
+import { getInflight, reserveInflight } from "./quotaShareInflight.ts";
 import { preferAntigravityConnectionsWithStoredProject } from "../antigravityProjectPersist.ts";
 import { getQuotaFetchScope, quotaWindowNamesForScope } from "../antigravityQuotaFamily.ts";
 import { getCodexQuotaWindowFilterForModel } from "../../config/codexQuotaScopes.ts";
@@ -65,6 +65,129 @@ import {
   getQuotaCache,
   isQuotaRefusalMarked,
 } from "../../../src/domain/quotaCache.ts";
+
+export type SyncedAvailableModelEntry = string | { id?: unknown; name?: unknown; model?: unknown };
+
+export type SyncedAvailableModelsReader = (
+  providerId: string
+) => Promise<Record<string, SyncedAvailableModelEntry[]> | null | undefined>;
+
+let syncedAvailableModelsReader: SyncedAvailableModelsReader | null = null;
+
+export function registerSyncedAvailableModelsReader(
+  reader: SyncedAvailableModelsReader | null
+): void {
+  syncedAvailableModelsReader = reader;
+}
+
+function normalizeSyncedModelId(modelId: string): string {
+  let normalized = modelId.trim().toLowerCase();
+  if (!normalized) return "";
+  if (normalized.endsWith("[1m]")) {
+    normalized = normalized.slice(0, -4).trim();
+  }
+  const slashIdx = normalized.indexOf("/");
+  if (slashIdx !== -1) {
+    normalized = normalized.slice(slashIdx + 1).trim();
+  }
+  return normalized;
+}
+
+function extractSyncedModelEntryName(entry: unknown): string {
+  if (typeof entry === "string") return entry;
+  if (!isRecord(entry)) return "";
+  if (typeof entry.id === "string") return entry.id;
+  if (typeof entry.name === "string") return entry.name;
+  if (typeof entry.model === "string") return entry.model;
+  return "";
+}
+
+function extractSyncedModelSet(entries: unknown): Set<string> | null {
+  if (!Array.isArray(entries) || entries.length === 0) return null;
+  const set = new Set<string>();
+  for (const entry of entries) {
+    const normalized = normalizeSyncedModelId(extractSyncedModelEntryName(entry));
+    if (normalized) set.add(normalized);
+  }
+  return set.size > 0 ? set : null;
+}
+
+function getSyncedProviderKeys(provider: string): string[] {
+  return provider === "agy" || provider === "antigravity" ? ["agy", "antigravity"] : [provider];
+}
+
+async function mergeSyncedModelsFromReader(
+  key: string,
+  result: Map<string, Set<string>>
+): Promise<void> {
+  if (!syncedAvailableModelsReader) return;
+  try {
+    const byConn = await syncedAvailableModelsReader(key);
+    if (!byConn || typeof byConn !== "object") return;
+    for (const [connId, entries] of Object.entries(byConn)) {
+      if (result.has(connId)) continue;
+      const modelSet = extractSyncedModelSet(entries);
+      if (modelSet) result.set(connId, modelSet);
+    }
+  } catch {
+    // Fail open if synced model inventory cannot be read.
+  }
+}
+
+async function loadSyncedModelsByConnectionForProvider(
+  provider: string,
+  cache: Map<string, Map<string, Set<string>>>
+): Promise<Map<string, Set<string>>> {
+  const cached = cache.get(provider);
+  if (cached) return cached;
+
+  const result = new Map<string, Set<string>>();
+  cache.set(provider, result);
+  if (!syncedAvailableModelsReader) return result;
+
+  for (const key of getSyncedProviderKeys(provider)) {
+    await mergeSyncedModelsFromReader(key, result);
+  }
+  return result;
+}
+
+function resolveSyncedProviderKey(target: ResolvedComboTarget): string | null {
+  const targetProvider = getResetAwareProvider(target);
+  const rawProvider = (target.providerId || target.provider || "").toLowerCase();
+  if (rawProvider === "agy") return "agy";
+  if (targetProvider === "antigravity" || targetProvider === "agy") return targetProvider;
+  return rawProvider === "antigravity" ? "antigravity" : null;
+}
+
+async function buildSyncedModelExclusionSet(
+  target: ResolvedComboTarget,
+  connectionIds: string[],
+  poolIds: Set<unknown>,
+  syncedModelsCache: Map<string, Map<string, Set<string>>>
+): Promise<Set<string> | null> {
+  const syncedProviderKey = resolveSyncedProviderKey(target);
+  if (!syncedProviderKey) return null;
+  const syncedByConn = await loadSyncedModelsByConnectionForProvider(
+    syncedProviderKey,
+    syncedModelsCache
+  );
+  const requestedModel = normalizeSyncedModelId(
+    parseModel(target.modelStr).model || target.modelStr || ""
+  );
+  if (!requestedModel) return null;
+  const anyAdvertises = connectionIds.some(
+    (id) => poolIds.has(id) && syncedByConn.get(id)?.has(requestedModel)
+  );
+  if (!anyAdvertises) return null;
+  const excluded = new Set<string>();
+  for (const id of connectionIds) {
+    const advertised = syncedByConn.get(id);
+    if (advertised && advertised.size > 0 && !advertised.has(requestedModel)) {
+      excluded.add(id);
+    }
+  }
+  return excluded;
+}
 
 /**
  * How long a stored quota snapshot stays good enough to be counted as confident
@@ -199,6 +322,7 @@ export async function expandTargetsByQuotaAwareConnections(
 }> {
   const connectionCache = new Map<string, Array<Record<string, unknown>>>();
   const connectionLoadPromises = new Map<string, Promise<Array<Record<string, unknown>>>>();
+  const syncedModelsCache = new Map<string, Map<string, Set<string>>>();
   const connectionById = new Map<string, Record<string, unknown>>();
   const expandedTargets: ResolvedComboTarget[] = [];
   const exclusions: PreDispatchExclusion[] = [];
@@ -240,10 +364,18 @@ export async function expandTargetsByQuotaAwareConnections(
     }
 
     const poolIds = new Set(connections.map((connection) => connection.id));
+    const syncedExcludedIds = await buildSyncedModelExclusionSet(
+      target,
+      connectionIds,
+      poolIds,
+      syncedModelsCache
+    );
+
     for (const connectionId of connectionIds) {
       const provider = getResetAwareProvider(target);
       const connection = connectionById.get(connectionId);
       if (provider && getQuotaFetcher(provider) && !poolIds.has(connectionId)) continue;
+      if (syncedExcludedIds?.has(connectionId)) continue;
       const quotaExhausted = Boolean(
         provider &&
         isQuotaExhaustedForRequest(
@@ -263,7 +395,10 @@ export async function expandTargetsByQuotaAwareConnections(
           .toLowerCase();
         // Terminal or exhausted accounts do not recover merely because this
         // timer expires. ACL and pool membership were already checked above.
-        if (!quotaExhausted && !["banned", "expired", "credits_exhausted"].includes(status)) {
+        if (
+          !quotaExhausted &&
+          !["banned", "deactivated", "expired", "credits_exhausted"].includes(status)
+        ) {
           exclusions.push({
             provider: target.provider,
             model: parseModel(target.modelStr).model || target.modelStr,
@@ -1082,6 +1217,17 @@ function overlayQuotaSnapshot<
   });
 }
 
+// The draw reserves an in-flight slot; its release travels beside the returned
+// list so the signature stays a plain target list.
+const quotaWeightedReleases = new WeakMap<ResolvedComboTarget[], () => void>();
+
+/** The release for the slot reserved by the draw that produced `orderedTargets`, or null. */
+export function getQuotaWeightedInflightRelease(
+  orderedTargets: ResolvedComboTarget[]
+): (() => void) | null {
+  return quotaWeightedReleases.get(orderedTargets) ?? null;
+}
+
 export async function orderTargetsByQuotaWeighted(
   targets: ResolvedComboTarget[],
   comboName: string,
@@ -1163,7 +1309,7 @@ export async function orderTargetsByQuotaWeighted(
   // cannot observe inflight=0 on the same account. JS is single-threaded;
   // yielding between pick and increment is what lets two pipelines collide.
   const winnerId = winner.target.connectionId ?? "";
-  if (winnerId) incrementInflight(winnerId);
+  const release = reserveInflight(winnerId);
   const unusedSelected = selected
     .filter((_, i) => i !== pickIndex)
     .slice()
@@ -1172,5 +1318,9 @@ export async function orderTargetsByQuotaWeighted(
   const unusedB = fromA ? poolB.slice().sort(sortByScoreThenIndex) : [];
   const unusedCredits = fromCredits ? [] : creditsOnly.slice().sort(sortByDrawWeightThenIndex);
 
-  return [winner, ...unusedSelected, ...unusedB, ...unusedCredits].map((entry) => entry.target);
+  const ordered = [winner, ...unusedSelected, ...unusedB, ...unusedCredits].map(
+    (entry) => entry.target
+  );
+  if (winnerId) quotaWeightedReleases.set(ordered, release);
+  return ordered;
 }

@@ -14,7 +14,12 @@ import {
 import { isProxySkipRecentlyFailedEnabled } from "@/shared/utils/featureFlags";
 import { invalidateDbCache } from "./readCache";
 import { encrypt, decrypt } from "./encryption";
-import { getProxyRegistryGeneration, resolveProxyForScopeFromRegistry } from "./proxies";
+import {
+  getProxyRegistryGeneration,
+  hasBlockingProxyAssignment,
+  resolveProxyForScopeFromRegistry,
+} from "./proxies";
+import { syncRotatingEgressExemptions } from "./proxies/rotatingEgress";
 import { isEgressBucketedLockScope } from "@omniroute/open-sse/config/providerErrorRules.ts";
 import { getComboModelProvider as getComboEntryProvider } from "@/lib/combos/steps";
 import {
@@ -46,6 +51,11 @@ type ProxyResolutionResult = {
   level: string;
   levelId: string | null;
   source?: string;
+  // Set when "direct" is a decision rather than the absence of a proxy, so a
+  // consumer that has a fallback scope knows not to override the decision.
+  directBy?: "global-disabled" | "connection-disabled";
+  // Present only when a pool's `session` strategy chose the member from a session key.
+  rotationStrategy?: "session";
 };
 // State observed when a resolution started; an entry is stored only if it still holds.
 type ProxyResolutionStamp = {
@@ -166,9 +176,34 @@ function applySessionAffinityLegacyFallback(settings: Record<string, unknown>): 
   }
 }
 
+/**
+ * Merge stored rows over the defaults. `databaseSettings` rows go first and only fill keys the
+ * defaults already know (#20191), so a `settings` row for the same key always wins.
+ */
+function applyStoredSettingRows(settings: Record<string, unknown>, rows: unknown[]): void {
+  const isFallbackRow = (row: unknown) => toRecord(row).namespace === "databaseSettings";
+  const ordered = [...rows.filter(isFallbackRow), ...rows.filter((row) => !isFallbackRow(row))];
+  for (const row of ordered) {
+    const record = toRecord(row);
+    const key = typeof record.key === "string" ? record.key : null;
+    const rawValue = typeof record.value === "string" ? record.value : null;
+    if (!key || rawValue === null || key.startsWith("_")) continue;
+    if (isFallbackRow(row) && !(key in settings)) continue;
+    try {
+      settings[key] = JSON.parse(rawValue);
+    } catch {
+      settings[key] = rawValue;
+    }
+  }
+}
+
 export async function getSettings() {
   const db = getDbInstance();
-  const rows = db.prepare("SELECT key, value FROM key_value WHERE namespace = 'settings'").all();
+  const rows = db
+    .prepare(
+      "SELECT namespace, key, value FROM key_value WHERE namespace IN ('settings', 'databaseSettings')"
+    )
+    .all() as Array<{ namespace?: string; key?: string; value?: string }>;
   const settings: Record<string, unknown> = {
     cloudEnabled: false,
     tailscaleEnabled: false,
@@ -177,10 +212,6 @@ export async function getSettings() {
     disableSessionStickiness: false,
     // Global connection-aware expansion fallback for group-B combo strategies is opt-in.
     connectionAwareExpansion: false,
-    // Keep combo targets whose known output ceiling is below the request's
-    // max_tokens instead of treating output_tokens as a hard compatibility
-    // mismatch; the upstream then applies its own ceiling.
-    outputLimitAdvisory: false,
     promptCacheAffinityEnabled: true,
     geminiPromptCacheMode: "off",
     comboStrategy: "fallback",
@@ -203,7 +234,11 @@ export async function getSettings() {
     requestRetry: 3,
     maxRetryIntervalSec: 30,
     antigravitySignatureCacheMode: "enabled",
+    // Null means inherit ANTIGRAVITY_CREDITS. Keep it distinct from a saved "off".
+    antigravityCreditsMode: null,
     requireLogin: true,
+    // Passkey sign-in is opt-in. "off" leaves password login exactly as it is.
+    passkeyMode: "off",
     oidcEnabled: false,
     oidcDisablePasswordLogin: false,
     oidcIssuer: "",
@@ -224,6 +259,15 @@ export async function getSettings() {
     entraDefaultKeyGroupId: null, // null = users matching no mapping are denied
     entraGraphFallbackEnabled: false,
     entraGraphClientSecret: "",
+    // Generic OIDC inference auth for /v1/* (see
+    // src/server/authz/oidcInference/). Off by default: enabling only ADDS a
+    // way to authenticate — static API keys keep working.
+    oidcInferenceEnabled: false,
+    oidcInferenceIssuer: "",
+    oidcInferenceAudience: "",
+    oidcInferenceAllowedAzp: [],
+    oidcInferenceRoleMappings: [],
+    oidcInferenceDefaultKeyGroupId: null, // null = users with no mapped role are denied
     mcpEnabled: false,
     a2aEnabled: false,
     hiddenSidebarItems: [],
@@ -281,8 +325,11 @@ export async function getSettings() {
     // Operators flip the kill-switch to false (or drop the prefix) via the
     // Settings UI; the change hot-reloads through `applyRuntimeSettings` →
     // `applyAuthzBypassSection` → `getAuthzBypassSnapshot()`.
+    // `/api/resilience/connections` is read-only JSON (no spawn): bypassable by
+    // default so Resilience > Connections loads on a remote dashboard. An install
+    // that already stored its own list keeps that list.
     localOnlyManageScopeBypassEnabled: true,
-    localOnlyManageScopeBypassPrefixes: ["/api/mcp/"],
+    localOnlyManageScopeBypassPrefixes: ["/api/mcp/", "/api/resilience/connections"],
     customBannedSignals: [],
     autoDisableBannedScope: "all",
     proxyEnabled: true,
@@ -311,6 +358,13 @@ export async function getSettings() {
     // Opt-in: the public /v1/models listing advertises only combos (user combos +
     // auto/*). Catalog-only — explicit provider/model ids still route.
     exposeCombosOnly: false,
+    // Opt-in "lean catalog" (#9418): one switch that applies hideAutoCombos +
+    // hideNoThinkVariants + no effort-suffix variants + canonical-only prefixes to
+    // /v1/models. Catalog-only — hidden ids still route when sent explicitly.
+    leanCatalog: false,
+    // Opt-in: end every provider row's `name` with " · <Provider>" in /v1/models so
+    // name-only clients show which route a row uses. Default off = output unchanged.
+    catalogProviderInName: false,
     // #11481: Opt-in explicit model exposure allow/deny list, mirrored into the
     // auto/* combo candidate pool (open-sse/services/autoCombo/modelExposureFilter.ts)
     // so a denied model can't sneak back in via combo routing — the same trap
@@ -326,6 +380,7 @@ export async function getSettings() {
     // connection on, since pinging burns a small amount of real quota (Hard Rule #20
     // spirit: never mutate/consume on the operator's behalf by default).
     codexAutoPing: { connections: {} },
+    antigravityAutoPing: { connections: {} },
     // Opt-in auto-apply of banked resets (Codex credits, Claude grants, Claude weekly
     // session reset). OFF and dry-run by default — never redeems on the operator's behalf
     // until enabled. Stored values are merged with these defaults by
@@ -349,17 +404,7 @@ export async function getSettings() {
     // override: resolution falls back to the env var, then the captured pin.
     cliVersionOverrides: {},
   };
-  for (const row of rows) {
-    const record = toRecord(row);
-    const key = typeof record.key === "string" ? record.key : null;
-    const rawValue = typeof record.value === "string" ? record.value : null;
-    if (!key || rawValue === null || key.startsWith("_")) continue;
-    try {
-      settings[key] = JSON.parse(rawValue);
-    } catch {
-      settings[key] = rawValue;
-    }
-  }
+  applyStoredSettingRows(settings, rows);
 
   for (const encryptedKey of ENCRYPTED_SETTING_KEYS) {
     if (typeof settings[encryptedKey] === "string") {
@@ -643,10 +688,14 @@ function requiresStableEgress(provider: string | null): boolean {
 // which re-invokes resolveProxyForScopeFromRegistry and applies the pool's own selection
 // strategy (round-robin advances, sticky holds until its window elapses, random reshuffles) —
 // no new strategy is introduced here.
+// One exception for an egress-bucketed provider: when its pool runs the `session` strategy
+// and the request carries a session key, each conversation already gets one stable member,
+// so the cascade re-runs to hash this key. grok-web stays pinned whatever the strategy.
 function isCachedPoolMemberDue(
   entry: ProxyResolutionCacheEntry,
   db: ReturnType<typeof getDbInstance>,
-  connectionId: string
+  connectionId: string,
+  sessionKey?: string | null
 ): boolean {
   const { result } = entry;
   if (result.source !== "registry" || result.proxy == null) return false;
@@ -654,14 +703,30 @@ function isCachedPoolMemberDue(
     .prepare("SELECT provider FROM provider_connections WHERE id = ?")
     .get(connectionId) as { provider?: string } | undefined;
   const provider = typeof row?.provider === "string" ? row.provider : null;
-  return !requiresStableEgress(provider);
+  if (!requiresStableEgress(provider)) return true;
+  return (
+    Boolean(sessionKey) &&
+    result.rotationStrategy === "session" &&
+    isEgressBucketedLockScope(provider)
+  );
+}
+
+/** Resolve the connection's proxy and reject when an unavailable assignment blocks direct egress. */
+export async function resolveAssignedConnectionProxy(connectionId: string): Promise<ProxyValue> {
+  const { proxy } = await resolveProxyForConnection(connectionId);
+  if (!proxy && hasBlockingProxyAssignment(connectionId)) {
+    throw new Error("The assigned proxy is unavailable");
+  }
+  return proxy;
 }
 
 export async function resolveProxyForConnection(
   connectionId: string,
   apiKeyId?: string,
-  providerId?: string
+  providerId?: string,
+  options?: { sessionKey?: string | null }
 ) {
+  const sessionKey = options?.sessionKey ?? null;
   const cacheKey = providerId
     ? `${connectionId}:${apiKeyId || ""}:${providerId}`
     : apiKeyId
@@ -673,13 +738,14 @@ export async function resolveProxyForConnection(
     refusalSeq: getProxyRefusalSeq(),
   };
   const db = getDbInstance();
+  syncRotatingEgressExemptions();
   const cached = proxyResolutionCache.get(cacheKey);
   if (
     cached &&
     cached.generation === stamp.generation &&
     cached.registryGeneration === stamp.registryGeneration &&
     !isCachedPoolMemberSetAside(cached) &&
-    !isCachedPoolMemberDue(cached, db, connectionId)
+    !isCachedPoolMemberDue(cached, db, connectionId, sessionKey)
   ) {
     return cached.result;
   }
@@ -699,7 +765,12 @@ export async function resolveProxyForConnection(
   }
 
   if (!globalProxyEnabled) {
-    const result: ProxyResolutionResult = { proxy: null, level: "direct", levelId: null };
+    const result: ProxyResolutionResult = {
+      proxy: null,
+      level: "direct",
+      levelId: null,
+      directBy: "global-disabled",
+    };
     // Do not cache the "direct" result when global toggle is off so that
     // toggling it back on takes effect immediately without a generation bump.
     return result;
@@ -727,7 +798,12 @@ export async function resolveProxyForConnection(
   // source for this connection, including account, provider, global, and automatic
   // fallback candidates from the proxy pool.
   if (connectionRecord && !connectionProxyEnabled) {
-    const result: ProxyResolutionResult = { proxy: null, level: "direct", levelId: null };
+    const result: ProxyResolutionResult = {
+      proxy: null,
+      level: "direct",
+      levelId: null,
+      directBy: "connection-disabled",
+    };
     cacheProxyResolution(cacheKey, stamp, result);
     return result;
   }
@@ -800,7 +876,9 @@ export async function resolveProxyForConnection(
   }
 
   // Step 3: Account-level registry
-  const registryAccount = await resolveProxyForScopeFromRegistry("account", connectionId);
+  const registryAccount = await resolveProxyForScopeFromRegistry("account", connectionId, {
+    sessionKey,
+  });
   if (registryAccount?.proxy) {
     cacheProxyResolution(cacheKey, stamp, registryAccount);
     return registryAccount;
@@ -823,7 +901,8 @@ export async function resolveProxyForConnection(
     if (connectionProvider && connectionProxyEnabled) {
       const registryProvider = await resolveProxyForScopeFromRegistry(
         "provider",
-        connectionProvider
+        connectionProvider,
+        { sessionKey }
       );
       if (registryProvider?.proxy) {
         cacheProxyResolution(cacheKey, stamp, registryProvider);
@@ -854,7 +933,9 @@ export async function resolveProxyForConnection(
           );
           if (!usesProvider) continue;
 
-          const registryCombo = await resolveProxyForScopeFromRegistry("combo", comboId);
+          const registryCombo = await resolveProxyForScopeFromRegistry("combo", comboId, {
+            sessionKey,
+          });
           if (registryCombo?.proxy) {
             cacheProxyResolution(cacheKey, stamp, registryCombo);
             return registryCombo;
@@ -901,7 +982,7 @@ export async function resolveProxyForConnection(
   }
 
   // Step 9: Global registry
-  const registryGlobal = await resolveProxyForScopeFromRegistry("global");
+  const registryGlobal = await resolveProxyForScopeFromRegistry("global", null, { sessionKey });
   if (registryGlobal?.proxy) {
     cacheProxyResolution(cacheKey, stamp, registryGlobal);
     return registryGlobal;

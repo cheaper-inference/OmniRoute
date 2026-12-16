@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 
 import { normalizeCodexSessionId } from "./codexClient.ts";
 import { isCrossAccountCodexTurnState, readCodexTurnStateHeader } from "./codexTurnState.ts";
+import { isSynthesizedSessionPromptCacheKey } from "../handlers/chatCore/sessionPromptCacheKey.ts";
 
 const CODEX_INSTALLATION_SALT = "omniroute-codex-installation";
 const CODEX_SESSION_SEED_PREFIX = "omniroute:codex-session-id:v1:";
@@ -43,6 +44,12 @@ export type CodexClientIdentity = {
   turnId: string;
   windowId: string;
   turnStartedAtUnixMs: number;
+  /**
+   * Normalized per-session ID extracted from inbound client headers (when present).
+   * Used so `transformRequest()` can derive a per-session `prompt_cache_key` without
+   * falling back to the account-wide `workspaceId`.
+   */
+  clientSessionId?: string | null;
   /**
    * True when the inbound request already carried a Codex client identity
    * header. Only then may the session-scoped carriers be converged/rewritten;
@@ -335,6 +342,7 @@ export function createCodexClientIdentity(
     options.mode ?? getCodexFingerprintMode(providerSpecificData, options.isOAuth ?? true);
   if (mode === "off") return null;
 
+  const normalizedClientSessionId = normalizeCodexSessionId(clientSessionId);
   const installationId = getCodexInstallationId(providerSpecificData, options.accountKey);
   const clientPresentedIdentity = options.clientPresentedIdentity ?? true;
   if (mode === "device") {
@@ -346,6 +354,7 @@ export function createCodexClientIdentity(
       turnId: "",
       windowId: "",
       turnStartedAtUnixMs: Date.now(),
+      clientSessionId: normalizedClientSessionId,
       clientPresentedIdentity,
     };
   }
@@ -354,8 +363,11 @@ export function createCodexClientIdentity(
   const threadId =
     mode === "full"
       ? sessionId
-      : getCodexConvergedThreadId(clientSessionId, providerSpecificData, options.accountKey) ||
-        sessionId;
+      : getCodexConvergedThreadId(
+          normalizedClientSessionId,
+          providerSpecificData,
+          options.accountKey
+        ) || sessionId;
 
   return {
     mode,
@@ -365,6 +377,7 @@ export function createCodexClientIdentity(
     turnId: randomUUID(),
     windowId: `${threadId}:0`,
     turnStartedAtUnixMs: Date.now(),
+    clientSessionId: normalizedClientSessionId,
     clientPresentedIdentity,
   };
 }
@@ -464,8 +477,12 @@ export function hasCodexIdentityHeaders(
 function getClientBodySessionId(body: unknown): string | null {
   if (!body || typeof body !== "object" || Array.isArray(body)) return null;
   const record = body as Record<string, unknown>;
+  // OmniRoute's synthesized authenticated-session key is not a session the client presented.
+  const promptCacheKey = isSynthesizedSessionPromptCacheKey(record.prompt_cache_key)
+    ? null
+    : record.prompt_cache_key;
   return (
-    normalizeCodexSessionId(record.prompt_cache_key) ||
+    normalizeCodexSessionId(promptCacheKey) ||
     normalizeCodexSessionId(record.session_id) ||
     normalizeCodexSessionId(record.conversation_id) ||
     null

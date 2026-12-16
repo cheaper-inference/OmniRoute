@@ -4,7 +4,7 @@
 
 ---
 
-> **Gerçeğin kaynağı:** `electron/` çalışma alanı** Son güncelleme:** 2026-06-28 — v3.8.40
+> **Gerçeğin kaynağı:** `electron/` çalışma alanı
 
 OmniRoute platformlar arası bir masaüstü uygulaması (Windows / macOS / Linux) üzerine kurulu olarak gelir**Electron 41** +** elektron oluşturucu 26.10** . Masaüstü uygulaması Next.js bağımsız sunucusunu bir alt süreç olarak oluşturur, ona bir `BrowserWindow` işaret eder ve bir sistem tepsisi, otomatik güncelleyici, IPC köprüsü ve sıfır yapılandırmalı gizli önyükleme ekler.
 
@@ -149,6 +149,16 @@ spawn(process.execPath, [serverScript], {
 - `before-quit` zarif SIGTERM (WAL kontrol noktası) için 5 saniyeye kadar bekler ve ardından SIGKILL gönderir.
 - Tepsideki bağlantı noktası değiştirici (`20128`, `3000`, `8080`) sunucuyu durdurup yeniden başlatır ve ardından BrowserWindow yeniden yükler.
 
+### Sonraki ücretsiz bağlantı noktası (katılma)
+
+Varsayılan olarak katıştırılmış sunucu `20128` bağlantı noktasını sorar ve orada durur. `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (yeniden başlatma gerektiren bir özellik işareti, varsayılan olarak kapalı) ile meşgul bir `20128`, uygulamanın teker teker `20129` ile `20133` arasında denemesini ve bağlayabildiği ilkini kullanmasını sağlar.
+
+- **Bayrağın okunduğu yer.** Electron ana işlemi CommonJS ve herhangi bir veritabanı veya kontrol paneli mevcut olmadan önce sunucuyu başlatır, dolayısıyla kendi ortamından bayrağı okur: işlem ortamından, `<DATA_DIR>/.env` veya `<DATA_DIR>/server.env`. Bayrağın kontrol panelinde geçersiz kılınması ana işlem tarafından okunmaz; ortam değişkenini ayarlayın ve uygulamayı yeniden başlatın. Paketlenmiş uygulamanın zod bağımlılığı yoktur, dolayısıyla bayrak değeri ve IPC olayları `electron/lib/localServerStartup.js` (katı tür, bağlantı noktası aralığı, sınırlı kod, eşleşen belirteç) elle doğrulanır.
+- **Yalnızca onaylanmış bir bağlama sayılır.** Sunucu sarmalayıcısı (`server-ws.mjs`), `listening` veya dinleme hatasını, kabuğun ortamdan (`OMNIROUTE_EMBEDDED_BIND_TOKEN`) geçtiği deneme başına bir belirteçle etiketlenen özel bir IPC kanalı üzerinden kabuğa bildirir. Kabuk, yalnızca aktif çocuk tarafından bildirilen bir `EADDRINUSE` ve o çocuğun çıkışından sonra bir sonraki bağlantı noktasına geçer. `20128` üzerinde `200` yanıtını veren başka bir program hiçbir zaman hiçbir şeyi yetkilendirmez: URL penceresi, tepsi, `port-changed`, `server-status`, `get-app-info` ve sunucunun `PORT`/`OMNIROUTE_PORT` tümü, etkin çocuğun onayladığı (ve sağlık kontrolünden geçtiği) bağlantı noktasını takip eder.
+- **Kapsam.** Yalnızca varsayılan bağlantı noktasıyla yerel grafik modu. Açık bir `PORT` veya `OMNIROUTE_PORT`, bölünmüş bir `API_PORT`/`DASHBOARD_PORT`, uzak bir sunucu, geliştirme modu ve başsız mod, tek bağlantı noktalı başlatmayı korur. Yeniden başlatır ve tepsi bağlantı noktası değiştirici, onaylanmış bağlantı noktasını kullanmaya devam eder ve bir daha asla arama yapmaz. Rastgele bağlantı noktası geri dönüşü yoktur.
+- **Her bağlantı noktası meşgul olduğunda** (veya bağlama `EACCES` gibi başka bir nedenden dolayı başarısız olursa) uygulama bir pencere açmak yerine bir hata kutusu görüntüler ve çıkar.
+- **Eski paketler.** `server-ws.mjs` bağlamasını rapor etmeyen bir paket (eski yapılar veya çıplak `server.js`) bir bağlantı noktasını onaylayamaz, dolayısıyla arama kapalı kalır ve başlangıç eski olandır.
+
 ## Sıfır Yapılandırmalı Gizli Önyükleme
 
 İlk başlatmada ana süreç, eksik sırları otomatik olarak oluşturur ve devam ettirir:
@@ -198,18 +208,24 @@ Ana süreç yalnızca o dosyayı okur; daha sonraki adaylar birleştirilmez. Sun
 
 ## Otomatik güncelleme
 
-`electron-updater` GitHub sağlayıcısıyla (`diegosouzapw/OmniRoute`) kullanır.
+`electron-updater` GitHub sağlayıcısıyla (`cheaper-inference/OmniRoute`) kullanır.
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - Oluşturucuya `update-status` IPC aracılığıyla iletilen olaylar: `checking`, `available`, `not-available`, `downloading` ( `percent` ile), `downloaded`, `error`
 - `installUpdate()` sunucuyu öldürür ve ardından `autoUpdater.quitAndInstall()` çağırır
 - Geliştirme modunda atlandı (`!app.isPackaged`)
 
-## Ardışık Düzen Oluştur
+## Boru Hattı Oluşturun
 
 1. `npm run build` → Next.js `.next/standalone` bağımsız.
 2. `prepare-electron-standalone.mjs` → `.next/electron-standalone` olarak yeniden aşamalandırılır ve `server.js` + `required-server-files.json` içindeki mutlak yolları yeniden yazar, böylece paket yeniden konumlandırılabilir olur.
 3. `electron-builder` paketleri `main.js`, `preload.js`, `node_modules` ve `extraResources: { ../.next/electron-standalone → app }`.
+
+### Yaşam döngüsü komut dosyaları devre dışı bırakılarak yükleme
+
+`electron/` `npm ci --ignore-scripts` çalıştırın. Masaüstü kilit dosyasında onaylanmış kurulum kancası yok. Sürüm iş akışı, paylaşılan bağımsız ve her çalıştırıcı için geri dönüş için aynı kodsuz kök kurulumunu kullanır ve ardından paketlemeden önce platform seçeneklerini nemlendirir.
+
+`prepare:bundle` ana bilgisayar için aşamalı `better-sqlite3` paketini ve Node-API ön yapısını gerektirir. Çapraz paketleme için `ELECTRON_TARGET_PLATFORM` ve `ELECTRON_TARGET_ARCHS` yükleyici hedefleriyle eşleşecek şekilde ayarlayın. Linux sürümü, her iki glibc ön yapısını kontrol etmek için `linux` ve `x64,arm64` kullanır.
 
 ### Hedefler oluşturun
 
@@ -273,7 +289,7 @@ Eserler `electron/dist-electron/` iniyor:
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-Sürümler, aynı zamanda `electron-updater` yeni sürümleri kontrol ettiği GitHub Sürümlerine (`diegosouzapw/OmniRoute`) yayınlanır.
+Sürümler, aynı zamanda `electron-updater` yeni sürümleri kontrol ettiği GitHub Sürümlerine (`cheaper-inference/OmniRoute`) yayınlanır.
 
 ## Sorun giderme
 
