@@ -141,6 +141,8 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     color: "#FC6D26",
     textIcon: "GL",
     website: "https://docs.gitlab.com/user/duo_agent_platform/code_suggestions/",
+    freeNote:
+      "The 30-day GitLab Ultimate trial includes 16 GitLab Credits per user for GitLab Duo Agent Platform.",
     authHint:
       "GitLab personal access token for the public Code Suggestions API. Configure a self-hosted base URL when not using gitlab.com.",
   },
@@ -200,6 +202,22 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     textIcon: "SQ",
     website: "https://subq.ai",
     notice: { apiKeyUrl: "https://console.subq.ai" },
+  },
+  nace: {
+    id: "nace",
+    serviceKinds: [],
+    alias: "nace",
+    name: "Nace (Drex Decisions API)",
+    icon: "psychology",
+    color: "#0F766E",
+    textIcon: "NA",
+    website: "https://www.nace.ai",
+    notice: { apiKeyUrl: "https://console.nace.ai" },
+    hasFree: true,
+    freeNote:
+      "$5 signup credit valid for 3 months, plus $5 every month. Requires sign-in with Google, a GitHub account at least 30 days old, or a card check. Drex decisions API.",
+    apiHint:
+      "Use a Drex API key from your own Nace account. Offering Nace as a standalone API to third parties requires a separate agreement with Nace.",
   },
   "fal-ai": {
     id: "fal-ai",
@@ -326,7 +344,8 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
       "Bearer API key for r.jina.ai URL-to-markdown (/v1/web/fetch only). Does not serve /v1/embeddings or /v1/rerank. The same Jina token as Foundation API works; OmniRoute reuses a jina-ai dashboard key or JINA_AI_API_KEY when this card is empty.",
     hasFree: true,
     notice: {
-      text: "Reader / r.jina.ai only — not embeddings or rerank. Free tier: 1M fetches/month.",
+      // https://jina.ai/api-dashboard/pricing/
+      text: "Reader (r.jina.ai) allows 20 requests per minute without a key and 500 with a standard key. A new key includes 10 million tokens once, shared across Jina APIs.",
       apiKeyUrl: "https://jina.ai/api-dashboard",
     },
     serviceKinds: ["webFetch"],
@@ -369,6 +388,7 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     color: "#18181B",
     textIcon: "DE",
     website: "https://deapi.ai",
+    freeNote: "New accounts receive $5 in API credits at sign-up with no credit card required.",
     authHint:
       "Use your deAPI API key (sk-dp-<id>-<secret>) from deapi.ai. OmniRoute sends it as Authorization: Bearer <key>.",
     apiHint:

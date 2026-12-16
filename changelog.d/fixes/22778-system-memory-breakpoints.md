@@ -1,0 +1,1 @@
+- Preserve explicit cache breakpoints in system blocks when adding retrieved memory. The original blocks, marker lifetimes and tool pairs stay in place.
