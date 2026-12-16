@@ -10,7 +10,7 @@
   "batch": {
     "maxSize": 12,
     "minSize": 1,
-    "maxWaitMinutes": 10,
+    "maxWaitMinutes": 3,
     "adaptive": true,
     "startSize": 6,
     "windowFloor": 4,
@@ -35,10 +35,11 @@
     "Docs Lint (prose — advisory)",
     "i18n Validation (all languages)",
     "SonarQube",
-    "PR Coverage Comment"
+    "PR Coverage Comment",
+    "Impacted unit tests (TIA shadow)"
   ],
   "aggregateChecks": ["Gate / CI", "Gate / Quality"],
-  "checksTimeoutMinutes": 240,
+  "checksTimeoutMinutes": 120,
   "infraRetries": 1,
   "flakyReruns": 1,
   "deterministicChecks": [
@@ -47,10 +48,12 @@
     "Docs Sync (Strict)",
     "i18n UI Coverage",
     "i18n Glossary (zh-CN, ko)",
-    "No new ESLint warnings",
-    "Docs Gates (fast-path)"
+    "Docs Gates (fast-path)",
+    "Candidate Pre-flight (static)",
+    "Install-scripts policy"
   ],
   "confirmedRetryChecks": ["Unit Tests"],
+  "confirmedRetryProof": false,
   "reuse": { "enabled": false, "maxAgeMinutes": 120 },
   "dependsOn": false,
   "preferGreenPrChecks": true,
@@ -59,11 +62,23 @@
   "lanes": {
     "hotfixLabel": "omni-queue-hotfix",
     "baseRepairLabel": "omni-queue-base-repair",
-    "maxConsecutive": 3
+    "maxConsecutive": 2
   },
   "parallel": {
     "prefixes": 3,
-    "stacked": 1
+    "stacked": 2,
+    "secondSignal": true,
+    "elimination": false,
+    "suspectFirst": true,
+    "rootHint": "shadow",
+    "stackReadMinutes": 5
+  },
+  "preflight": {
+    "enabled": false,
+    "checks": ["Lint", "Candidate Pre-flight (static)"],
+    "maxAgeMinutes": 60,
+    "maxPendingMinutes": 30,
+    "concurrency": 4
   },
   "protectedPaths": [
     "**/AGENTS.md",
@@ -72,7 +87,6 @@
     ".agents/**",
     ".claude/**",
     "skills/**/SKILL.md",
-    "config/quality/skill-templates/**",
     "**/llm.txt",
     ".github/copilot-instructions.md",
     ".github/instructions/**",
@@ -84,11 +98,24 @@
     ".github/actions/**",
     "scripts/merge-queue/**",
     "config/merge-queue/**",
-    ".mergify.yml"
+    ".mergify.yml",
+    "scripts/release/derived-refresh-*",
+    "config/quality/derived-paths/**",
+    "scripts/check/check-pr-derived-paths.mjs",
+    "scripts/docs/freeTierProviderTable.mjs",
+    "scripts/ci/select-v8-coverage.mjs",
+    "scripts/ci/prepare-v8-coverage.mjs"
   ],
   "protectedSurfaceFromBase": true,
+  "landingProtectedCheck": true,
   "mode": "live",
+  "approvalClasses": {
+    "enabled": true,
+    "classes": ["L0"],
+    "maxPerRun": 10
+  },
   "voice": "owner",
   "snapshotConcurrency": 4,
-  "inFlightSnapshot": "batch"
+  "inFlightSnapshot": "batch",
+  "localConflictCheck": true
 }

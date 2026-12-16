@@ -110,6 +110,14 @@ jobs:
         with:
           cache: false
 
+      # Read the site's public reach.json. An unavailable or rejected source keeps the snapshot
+      # and lets the refresh continue. A nonzero exit fails this step.
+      - name: Read the reach metrics
+        if: steps.base.outputs.skip == 'false'
+        run: |
+          set -euo pipefail
+          node scripts/release/reach-facts.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+
       # UI keys added or rewritten since the last release are translated in the same run: the
       # refresh never writes __MISSING__ markers without a backend (they fail
       # i18n-vi-completeness and the ratio gate on the base). Same engine rule as

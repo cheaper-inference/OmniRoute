@@ -16,6 +16,7 @@ import {
   mergeModelCompatOverride,
   resetModelEndpointOverride,
   getHiddenModelsByProvider,
+  getModelIsHidden,
   type ModelCompatPatch,
 } from "@/lib/db/models";
 import { clearModelCompatOverrides } from "@/lib/db/models/compat";
@@ -43,6 +44,49 @@ export const dynamic = "force-dynamic";
 import { providerModelMutationSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { normalizeNodeModelId } from "@/lib/providerModels/modelIdNormalization";
+import { getCachedProviderNodes } from "@/lib/db/readCache";
+import { resolveChatCoreTargetFormat } from "@omniroute/open-sse/handlers/chatCore/targetFormat";
+import { describeModelRequestDefaults } from "@omniroute/open-sse/services/modelRequestDefaults";
+import { getOpenAICompatibleType } from "@omniroute/open-sse/services/provider";
+import { getModelSpec } from "@/shared/constants/modelSpecs";
+
+async function readModelRequestDefaultsProfile(provider: string, modelId: string) {
+  const storedId = await normalizeNodeModelId(provider, modelId);
+  const [models, nodes] = await Promise.all([getCustomModels(provider), getCachedProviderNodes()]);
+  const custom = Array.isArray(models) ? models.find((row) => row.id === storedId) : undefined;
+  const override = getModelCompatOverrides(provider).find((row) => row.id === storedId);
+  const providerNode = nodes.find((node) => node?.id === provider);
+  const apiFormat = custom?.apiFormat ?? override?.apiFormat;
+  const nodeApiType = isOpenAICompatibleProvider(provider)
+    ? getOpenAICompatibleType(provider, providerNode)
+    : null;
+  if (
+    (apiFormat && !["chat-completions", "responses"].includes(apiFormat)) ||
+    (nodeApiType && !["chat", "responses"].includes(nodeApiType))
+  ) {
+    return describeModelRequestDefaults(
+      provider,
+      storedId,
+      "",
+      undefined,
+      override?.requestDefaults
+    );
+  }
+  const { targetFormat } = resolveChatCoreTargetFormat({
+    provider,
+    resolvedModel: storedId,
+    apiFormat,
+    customModelTargetFormat: custom?.targetFormat ?? override?.targetFormat,
+    providerSpecificData: providerNode,
+  });
+  return describeModelRequestDefaults(
+    provider,
+    storedId,
+    targetFormat,
+    getModelSpec(storedId),
+    override?.requestDefaults
+  );
+}
 
 function normalizeRequestedModelIds(
   searchParams: URLSearchParams,
@@ -72,6 +116,57 @@ async function tryEachIdForm(
 ): Promise<boolean> {
   if (await action(submittedId)) return true;
   return normalizedId !== submittedId && (await action(normalizedId));
+}
+
+/**
+ * Modalities a write can flip for one stored id. A scoped write touches only
+ * that modality; a global write reconciles every per-modality entry, so it can
+ * flip any scoped key plus the unscoped fallback ("chat" stands in for the
+ * usual default, the sentinel for any other modality not explicitly scoped).
+ * A global write only drops keys (reconcileHiddenModalities filters), so the
+ * pre-write keys cover every modality the post-write read can see.
+ */
+function writeModalitiesForRow(
+  modality: string | undefined,
+  compatRows: Array<{ id: string; hiddenModalities?: Record<string, boolean> }>,
+  storedId: string
+): string[] {
+  if (modality) return [modality];
+  const scoped = Object.keys(compatRows.find((row) => row.id === storedId)?.hiddenModalities ?? {});
+  let fallback = "__unscoped__";
+  while (scoped.includes(fallback)) fallback += "_";
+  return Array.from(new Set(["chat", ...scoped, fallback]));
+}
+
+/** Snapshot effective visibility for each stored id across its candidate modalities. */
+function snapshotHidden(
+  provider: string,
+  storedIds: string[],
+  modalitiesByStoredId: Map<string, string[]>
+): Map<string, boolean[]> {
+  return new Map(
+    storedIds.map((storedId) => [
+      storedId,
+      (modalitiesByStoredId.get(storedId) ?? []).map((entry) =>
+        getModelIsHidden(provider, storedId, entry)
+      ),
+    ])
+  );
+}
+
+/** Count stored ids whose visibility changed on any candidate modality. */
+function countVisibilityChanges(
+  provider: string,
+  storedIds: string[],
+  modalitiesByStoredId: Map<string, string[]>,
+  hiddenBefore: Map<string, boolean[]>
+): number {
+  return storedIds.filter((storedId) => {
+    const before = hiddenBefore.get(storedId) ?? [];
+    return (modalitiesByStoredId.get(storedId) ?? []).some(
+      (entry, index) => before[index] !== getModelIsHidden(provider, storedId, entry)
+    );
+  }).length;
 }
 
 /**
@@ -133,6 +228,17 @@ export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
     const provider = searchParams.get("provider");
+    const requestDefaultsFor = searchParams.get("requestDefaultsFor");
+    if (requestDefaultsFor !== null) {
+      const query = validateBody(
+        providerModelMutationSchema.pick({ provider: true, modelId: true }),
+        { provider, modelId: requestDefaultsFor }
+      );
+      if (isValidationFailure(query)) return Response.json({ error: query.error }, { status: 400 });
+      return Response.json(
+        await readModelRequestDefaultsProfile(query.data.provider, query.data.modelId)
+      );
+    }
 
     const models = provider ? await getCustomModels(provider) : await getAllCustomModels();
     const modelCompatOverrides = provider ? getModelCompatOverrides(provider) : [];
@@ -354,6 +460,7 @@ export async function PUT(request) {
       maxOutputTokenOverride,
       supportsVision,
       thinkingReplay,
+      requestDefaults,
       generationConfig,
       isFree,
     } = validation.data;
@@ -402,16 +509,24 @@ export async function PUT(request) {
       }
     }
 
-    // A body whose only mutable keys are `contextWindowOverride` and/or
-    // `thinkingReplay` edits overlay records alone (`model_context_overrides`,
+    // A body with only context or model request settings edits overlay records
+    // alone (`model_context_overrides`,
     // the modelCompatOverrides entry). It must not upsert a customModels row:
     // that would turn a native/synced catalog model into a "custom" one
     // (/v1/models overlay, apiFormat flip, availability under a live catalog).
     const contextOnly =
-      ("contextWindowOverride" in raw || "thinkingReplay" in raw) &&
+      ["contextWindowOverride", "thinkingReplay", "requestDefaults"].some((key) => key in raw) &&
       Object.keys(raw).every((k) =>
-        ["provider", "modelId", "contextWindowOverride", "thinkingReplay"].includes(k)
+        [
+          "provider",
+          "modelId",
+          "contextWindowOverride",
+          "thinkingReplay",
+          "requestDefaults",
+        ].includes(k)
       );
+    const requestSettings = { thinkingReplay, requestDefaults };
+    const hasRequestSettings = Object.values(requestSettings).some((value) => value !== undefined);
 
     const model = await updateCustomModel(provider, storedModelId, updates, {
       createIfMissing:
@@ -441,6 +556,7 @@ export async function PUT(request) {
             "targetFormat",
             "supportsVision",
             "thinkingReplay",
+            "requestDefaults",
           ].includes(k)
         ) &&
         ("normalizeToolCallId" in raw ||
@@ -452,7 +568,7 @@ export async function PUT(request) {
           "apiFormat" in raw ||
           "targetFormat" in raw ||
           "supportsVision" in raw ||
-          "thinkingReplay" in raw);
+          hasRequestSettings);
       if (compatOnly) {
         const knownProvider =
           !!provider &&
@@ -468,7 +584,7 @@ export async function PUT(request) {
             { status: 400 }
           );
         }
-        const patch: ModelCompatPatch = {};
+        const patch: ModelCompatPatch = hasRequestSettings ? requestSettings : {};
         if ("normalizeToolCallId" in raw && typeof normalizeToolCallId === "boolean") {
           patch.normalizeToolCallId = normalizeToolCallId;
         }
@@ -499,9 +615,6 @@ export async function PUT(request) {
               ? supportsVision
               : undefined;
         }
-        if ("thinkingReplay" in raw && thinkingReplay !== undefined) {
-          patch.thinkingReplay = thinkingReplay;
-        }
         if (Object.keys(patch).length > 0) {
           mergeModelCompatOverride(provider, storedModelId, patch);
         }
@@ -520,10 +633,9 @@ export async function PUT(request) {
       );
     }
 
-    // thinkingReplay has no customModels home: the translator reads it from the
-    // modelCompatOverrides entry only, so persist it there for custom rows too.
-    if ("thinkingReplay" in raw && thinkingReplay !== undefined) {
-      mergeModelCompatOverride(provider, storedModelId, { thinkingReplay });
+    // Model request settings live in the compat overlay for custom rows too.
+    if (hasRequestSettings) {
+      mergeModelCompatOverride(provider, storedModelId, requestSettings);
     }
 
     return Response.json({
@@ -540,6 +652,92 @@ export async function PUT(request) {
       { status: 500 }
     );
   }
+}
+
+type VisibilityPatch =
+  | { error: Response }
+  | {
+      provider: string;
+      isHidden: boolean;
+      modality: string | undefined;
+      modelIds: string[];
+    };
+
+/** Parse + validate the PATCH visibility body; returns a 400 response on bad input. */
+function parseVisibilityPatch(searchParams: URLSearchParams, rawBody: unknown): VisibilityPatch {
+  const provider = searchParams.get("provider");
+  if (!provider) {
+    return {
+      error: Response.json(
+        { error: { message: "provider query param is required", type: "validation_error" } },
+        { status: 400 }
+      ),
+    };
+  }
+
+  const body =
+    rawBody && typeof rawBody === "object" && !Array.isArray(rawBody)
+      ? (rawBody as Record<string, unknown>)
+      : {};
+
+  if (typeof body.isHidden !== "boolean") {
+    return {
+      error: Response.json(
+        { error: { message: "isHidden boolean is required", type: "validation_error" } },
+        { status: 400 }
+      ),
+    };
+  }
+
+  // #12172: optional modality scope (e.g. "chat", "images") so hiding a model on one
+  // registry surface does not also hide an identically-ID'd model on another one.
+  // Omitted = legacy "hide everywhere" behavior, unchanged for existing callers.
+  if (typeof body.modality !== "undefined" && typeof body.modality !== "string") {
+    return {
+      error: Response.json(
+        { error: { message: "modality must be a string when provided", type: "validation_error" } },
+        { status: 400 }
+      ),
+    };
+  }
+  const modality = typeof body.modality === "string" && body.modality ? body.modality : undefined;
+
+  const modelIds = normalizeRequestedModelIds(searchParams, body);
+  if (modelIds.length === 0) {
+    return {
+      error: Response.json(
+        {
+          error: {
+            message: "modelId query param or body.modelIds is required",
+            type: "validation_error",
+          },
+        },
+        { status: 400 }
+      ),
+    };
+  }
+  return { provider, isHidden: body.isHidden, modality, modelIds };
+}
+
+/** Managed alias bookkeeping that mirrors the hide/show write. */
+async function aliasChangesForHidden(
+  provider: string,
+  aliasTargetIds: string[],
+  isHidden: boolean
+) {
+  return isHidden
+    ? {
+        removed: await deleteManagedAvailableModelAliases(provider, aliasTargetIds),
+        assigned: [],
+      }
+    : {
+        removed: [],
+        assigned: (
+          await syncManagedAvailableModelAliases(provider, aliasTargetIds, {
+            pruneMissing: false,
+          })
+        ).assignedAliases,
+      };
 }
 
 /**
@@ -562,69 +760,42 @@ export async function PATCH(request) {
 
   try {
     const { searchParams } = new URL(request.url);
-    const provider = searchParams.get("provider");
-    const body =
-      rawBody && typeof rawBody === "object" && !Array.isArray(rawBody)
-        ? (rawBody as Record<string, unknown>)
-        : {};
+    const parsed = parseVisibilityPatch(searchParams, rawBody);
+    if ("error" in parsed) return parsed.error;
+    const { provider, isHidden, modality, modelIds } = parsed;
 
-    if (!provider) {
-      return Response.json(
-        { error: { message: "provider query param is required", type: "validation_error" } },
-        { status: 400 }
-      );
-    }
+    // #22046: the write path stores the node-normalized (bare) id, so the
+    // before snapshot and the recount must read under the same stored id or a
+    // prefixed paste misses the row it just wrote.
+    const storedIds = await Promise.all(
+      modelIds.map((modelId) => normalizeNodeModelId(provider, modelId))
+    );
+    const uniqueStoredIds = Array.from(new Set(storedIds));
 
-    if (typeof body.isHidden !== "boolean") {
-      return Response.json(
-        { error: { message: "isHidden boolean is required", type: "validation_error" } },
-        { status: 400 }
-      );
-    }
-
-    // #12172: optional modality scope (e.g. "chat", "images") so hiding a model on one
-    // registry surface does not also hide an identically-ID'd model on another one.
-    // Omitted = legacy "hide everywhere" behavior, unchanged for existing callers.
-    if (typeof body.modality !== "undefined" && typeof body.modality !== "string") {
-      return Response.json(
-        { error: { message: "modality must be a string when provided", type: "validation_error" } },
-        { status: 400 }
-      );
-    }
-    const modality = typeof body.modality === "string" && body.modality ? body.modality : undefined;
-
-    const modelIds = normalizeRequestedModelIds(searchParams, body);
-    if (modelIds.length === 0) {
-      return Response.json(
-        {
-          error: {
-            message: "modelId query param or body.modelIds is required",
-            type: "validation_error",
-          },
-        },
-        { status: 400 }
-      );
-    }
-
-    const aliasTargetIds = await setHiddenByStoredIds(provider, modelIds, body.isHidden, modality);
-    const aliasChanges =
-      body.isHidden === true
-        ? {
-            removed: await deleteManagedAvailableModelAliases(provider, aliasTargetIds),
-            assigned: [],
-          }
-        : {
-            removed: [],
-            assigned: (
-              await syncManagedAvailableModelAliases(provider, aliasTargetIds, {
-                pruneMissing: false,
-              })
-            ).assignedAliases,
-          };
+    // #22042: `updated` used to mirror the request length, so a no-op write
+    // (the stale-scoped-entry bug) reported success. Snapshot the effective
+    // state (per #22046 over every modality a global write can flip) and count
+    // what actually changed.
+    const compatRowsBefore = getModelCompatOverrides(provider);
+    const modalitiesByStoredId = new Map(
+      uniqueStoredIds.map((storedId) => [
+        storedId,
+        writeModalitiesForRow(modality, compatRowsBefore, storedId),
+      ])
+    );
+    const hiddenBefore = snapshotHidden(provider, uniqueStoredIds, modalitiesByStoredId);
+    const aliasTargetIds = await setHiddenByStoredIds(provider, modelIds, isHidden, modality);
+    const aliasChanges = await aliasChangesForHidden(provider, aliasTargetIds, isHidden);
 
     return Response.json({
       ok: true,
-      updated: modelIds.length,
+      updated: countVisibilityChanges(
+        provider,
+        uniqueStoredIds,
+        modalitiesByStoredId,
+        hiddenBefore
+      ),
+      requested: modelIds.length,
       aliasChanges,
       models: await getCustomModels(provider),
       modelCompatOverrides: getModelCompatOverrides(provider),

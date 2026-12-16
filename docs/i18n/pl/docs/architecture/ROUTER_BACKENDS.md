@@ -1,20 +1,12 @@
+# Router Backends & Embedded Services — architecture contract (ADR) (Polski)
+
+🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ROUTER_BACKENDS.md) · 🇪🇹 [am](../../../am/docs/architecture/ROUTER_BACKENDS.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ROUTER_BACKENDS.md) · 🇦🇿 [az](../../../az/docs/architecture/ROUTER_BACKENDS.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ROUTER_BACKENDS.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ROUTER_BACKENDS.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ROUTER_BACKENDS.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ROUTER_BACKENDS.md) · 🇩🇰 [da](../../../da/docs/architecture/ROUTER_BACKENDS.md) · 🇩🇪 [de](../../../de/docs/architecture/ROUTER_BACKENDS.md) · 🇬🇷 [el](../../../el/docs/architecture/ROUTER_BACKENDS.md) · 🇪🇸 [es](../../../es/docs/architecture/ROUTER_BACKENDS.md) · 🇪🇪 [et](../../../et/docs/architecture/ROUTER_BACKENDS.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ROUTER_BACKENDS.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ROUTER_BACKENDS.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ROUTER_BACKENDS.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ROUTER_BACKENDS.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ROUTER_BACKENDS.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ROUTER_BACKENDS.md) · 🇮🇱 [he](../../../he/docs/architecture/ROUTER_BACKENDS.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ROUTER_BACKENDS.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ROUTER_BACKENDS.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ROUTER_BACKENDS.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ROUTER_BACKENDS.md) · 🇮🇩 [id](../../../id/docs/architecture/ROUTER_BACKENDS.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ROUTER_BACKENDS.md) · 🇮🇹 [it](../../../it/docs/architecture/ROUTER_BACKENDS.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ROUTER_BACKENDS.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ROUTER_BACKENDS.md) · 🇰🇭 [km](../../../km/docs/architecture/ROUTER_BACKENDS.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ROUTER_BACKENDS.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ROUTER_BACKENDS.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ROUTER_BACKENDS.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ROUTER_BACKENDS.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ROUTER_BACKENDS.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ROUTER_BACKENDS.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ROUTER_BACKENDS.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ROUTER_BACKENDS.md) · 🇲🇲 [my](../../../my/docs/architecture/ROUTER_BACKENDS.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ROUTER_BACKENDS.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ROUTER_BACKENDS.md) · 🇳🇴 [no](../../../no/docs/architecture/ROUTER_BACKENDS.md) · 🇮🇳 [or](../../../or/docs/architecture/ROUTER_BACKENDS.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ROUTER_BACKENDS.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ROUTER_BACKENDS.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ROUTER_BACKENDS.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ROUTER_BACKENDS.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ROUTER_BACKENDS.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ROUTER_BACKENDS.md) · 🇱🇰 [si](../../../si/docs/architecture/ROUTER_BACKENDS.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ROUTER_BACKENDS.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ROUTER_BACKENDS.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ROUTER_BACKENDS.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ROUTER_BACKENDS.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ROUTER_BACKENDS.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ROUTER_BACKENDS.md) · 🇮🇳 [te](../../../te/docs/architecture/ROUTER_BACKENDS.md) · 🇹🇭 [th](../../../th/docs/architecture/ROUTER_BACKENDS.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ROUTER_BACKENDS.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ROUTER_BACKENDS.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ROUTER_BACKENDS.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ROUTER_BACKENDS.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ROUTER_BACKENDS.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ROUTER_BACKENDS.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ROUTER_BACKENDS.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ROUTER_BACKENDS.md)
+
 ---
-title: "Backendy routera i usługi osadzone (ADR)"
-version: 3.8.43
-lastUpdated: 2026-07-02
----
 
-# Backendy routera i usługi osadzone — kontrakt architektoniczny (ADR)
+> **Status:** Zaakceptowano ·** Kontekst:** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670), [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) ·** Umowa:** `domain/routing/routerBackends.ts` (wpisany kod rejestru — ląduje na [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) )
 
-> **Status:** Accepted · **Context:** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670),
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **Contract:** `domain/routing/routerBackends.ts`
-> (typed registry — kod ląduje wraz z [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868))
-
-Ten ADR precyzuje, jak silniki `ts` (native), `bifrost`, `cliproxy`, `9router` oraz
-kompatybilne z VibeProxy odnoszą się do siebie, aby kontrybutorzy przestali
-mieszać dwie rzeczy, które są architektonicznie odrębne. Dokumentuje typed
-registry wprowadzony w ramach prac router-backend-registry jako jedyne źródło
-prawdy dla tego modelu.
+To ADR określa, w jaki sposób silniki `ts` (natywne), `bifrost`, `cliproxy`, `9router` i silniki kompatybilne z VibeProxy odnoszą się do siebie nawzajem, więc współautorzy przestają łączyć dwie rzeczy, które są architektonicznie odrębne. Dokumentuje rejestr maszynowy wprowadzony przez rejestr zaplecza routera jako jedyne źródło prawdy dla tego modelu.
 
 ## Kluczowe rozróżnienie — dwie ortogonalne osie
 
@@ -38,31 +30,21 @@ providera konsumowane przez natywny pipeline**, a nie alternatywny backend dyspo
 relay. `bifrost` to odwrotność — backend dyspozycji relay, który (historycznie)
 był wyłącznie `external`.
 
-## Rejestr — jedyne źródło prawdy
+## Rejestr — jedynym źródłem prawdy
 
-Kontrakt `domain/routing/routerBackends.ts` (kod ląduje wraz z
-[#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868)) deklaruje każdy silnik raz, z jego
-lifecycle, capabilities, tożsamością usługi, domyślnym portem, konfiguracją health oraz
-wsparciem telemetrii. Konsumenci wyszukują silniki przez `getRouterBackend(id)`,
-`listRouterBackends()` oraz `listRouterBackendsByCapability(cap)` zamiast
-obsługiwać każdy sidecar osobno.
+Umowa `domain/routing/routerBackends.ts` (kod ląduje z [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ) deklaruje każdy silnik raz, wraz z jego cyklem życia, możliwościami, tożsamością usługi, domyślnym portem, konfiguracją kondycji i obsługą telemetrii. Konsumenci szukają silników za pomocą `getRouterBackend(id)`, `listRouterBackends()` i `listRouterBackendsByCapability(cap)` zamiast umieszczać specjalną obudowę każdego wózka bocznego.
 
-| Backend     | Lifecycle    | Service (oś A) | Relay backend (oś B) | Health        | Default port |
-| ----------- | ------------ | -------------- | -------------------- | ------------- | ------------ |
-| `ts`        | `in-process` | —              | `ts` (native)        | —             | —            |
-| `bifrost`   | `external`¹  | —¹             | `bifrost` / `auto`   | `/health`     | —            |
-| `cliproxy`  | `supervised` | `cliproxy`     | — (provider)         | `/v1/models`  | 8317         |
-| `9router`   | `supervised` | `9router`      | — (provider)         | `/api/health` | 20130        |
-| `vibeproxy` | `external`   | —              | — (provider adapter) | `/v1/models`  | —            |
+| Zaplecze    | Cykl życia   | Serwis (oś A) | Zaplecze przekaźnikowe (oś B) | Zdrowie       | Domyślny port |
+| ----------- | ------------ | ------------- | ----------------------------- | ------------- | ------------- |
+| `ts`        | `in-process` | —             | `ts` (rodzimy)                | —             | —             |
+| `bifrost`   | `external`¹  | —¹            | `bifrost` / `auto`            | `/health`     | —             |
+| `cliproxy`  | `supervised` | `cliproxy`    | — (dostawca)                  | `/v1/models`  | 8317          |
+| `9router`   | `supervised` | `9router`     | — (dostawca)                  | `/api/health` | 20130         |
+| `vibeproxy` | `external`   | —             | — (adapter dostawcy)          | `/v1/models`  | —             |
 
-¹ Promocja Bifrost do osadzonej usługi `supervised` (instalowalnej/uruchamialnej
-z `/api/services/bifrost/`) jest śledzona w
-[#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817); do czasu merge
-Bifrost jest wyłącznie `external` (osiągalny tylko przez `BIFROST_BASE_URL`).
+¹ Awans Bifrost do usługi wbudowanej `supervised` (installable/startable z `/api/services/bifrost/`) jest śledzony w [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) ; dopóki się nie połączy, Bifrost to `external` -only (dostępny wyłącznie poprzez `BIFROST_BASE_URL`).
 
-`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`,
-`oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) pozwalają wywołującym
-filtrować według tego, co silnik faktycznie potrafi, zamiast hardkodować gałęzie per-id.
+`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) pozwalają dzwoniącym filtrować według tego, co silnik faktycznie może zrobić, zamiast kodować na stałe gałęzie według identyfikatorów.
 
 ## Oś A — usługi osadzone (strona procesu supervised)
 
@@ -107,27 +89,18 @@ maszynowo użytecznym dyskryminatorem. Komunikaty są wstępnie sanityzowane
 **przed auth**, ponieważ te trasy spawn’ują procesy potomne (Hard Rules 15
 i 17). Dostęp przez publiczny tunnel to `403` z założenia.
 
-## Oś B — backend routingu relay (strona dyspozycji)
+## Zaplecze routingu przekaźników Osi B — (strona wysyłkowa)
 
-Tylko ścieżka proxy relay `/api/v1/relay/chat/completions` wybiera backend
-dyspozycji; główna powierzchnia `/api/v1/chat/completions` nigdy nie konsultuje
-`routingBackend.ts`.
+Tylko ścieżka proxy przekaźnika `/api/v1/relay/chat/completions` wybiera backend wysyłki; główna powierzchnia `/api/v1/chat/completions` nigdy nie konsultuje się `routingBackend.ts`.
 
-- **Selection** (`resolveRelayRoutingBackend`): jeden globalny przełącznik env —
-  `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}.
-  Jeśli nieustawiony: `auto` gdy Bifrost jest skonfigurowany+włączony, w przeciwnym razie `ts`.
-- **Behavior:**
-  - `bifrost` (forced): awaria Bifrost → twarde `502`, bez fallbacku.
-  - `auto`: spróbuj Bifrost; przy awarii/cooldown cicho przejdź na native.
-  - `ts` / post-fallback: natywny pipeline translator/executor `open-sse`.
-- **Cooldown:** cooldown awarii per-`baseUrl` w `bifrostCooldown.ts`.
+- **Wybór** (`resolveRelayRoutingBackend`): pojedynczy globalny przełącznik środowiska — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Jeśli nieustawione, `auto` gdy Bifrost jest skonfigurowany + włączone, w przeciwnym razie `ts`.
+- **Zachowanie:**
+  - `bifrost` (wymuszone): Awaria Bifrost → hard `502`, brak powrotu.
+  - `auto`: wypróbuj Bifrost, na failure/cooldown po cichu przejdź do natywnego.
+  - `ts` / post-fallback: natywny potok `open-sse` translator/executor.
+- **Czas odnowienia:** per-`baseUrl` czas odnowienia awarii w `bifrostCooldown.ts`.
 
-Selection jest **dziś wszystko-albo-nic na poziomie relay** — na `release/v3.8.43` nie ma
-podmiany silnika per-provider ani per-request. Bramka per-request jest dodawana
-w ramach prac sidecar-manifest
-([#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) manifest +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`),
-która pozwala `auto` kierować przez Bifrost tylko providery kwalifikujące się według manifestu.
+Wybór jest** Dziś na poziomie sztafety wszystko albo nic** — na `release/v3.8.43` nie ma możliwości zamiany silnika na dostawcę ani na żądanie. Bramka na żądanie jest dodawana przez pracę manifestu bocznego ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), która pozwala `auto` kierować przez Bifrost tylko dostawców kwalifikujących się do manifestu.
 
 ## Integracja z dashboardem
 

@@ -1,4 +1,5 @@
 import type { ProviderConnectionView } from "@/lib/db/providers/lazyConnectionView";
+import type { ConnectionMediaKind } from "@/shared/constants/serviceKinds";
 import type {
   ModelAvailabilityConnection,
   ModelAvailabilityObserver,
@@ -31,13 +32,21 @@ export interface ModelAvailabilitySelectionHooks {
 }
 
 export interface CredentialSelectionOptions {
+  serviceKind?: ConnectionMediaKind;
   modelAvailability?: ModelAvailabilitySelectionHooks;
   /** Provenance of the effective allowlist; does not alter authorization. */
   connectionRestrictionSources?: readonly ConnectionRestrictionSource[];
   /** Exclude credential-specific transports that cannot serve caller tools or image input. */
   requireToolCalling?: boolean;
+  /** Qoder Cloud Agents only accepts a raw PAT on the selected connection. */
+  requireQoderImagePat?: boolean;
   allowSuppressedConnections?: boolean;
   allowRateLimitedConnections?: boolean;
+  /**
+   * Keep connections whose requested model is locked. Set only for a combo's
+   * same-model retry on its last target; terminal, cooldown and quota filters stay.
+   */
+  allowModelLockedConnections?: boolean;
   bypassQuotaPolicy?: boolean;
   /** Image operations on Codex require a paid workspace; do not choose a free plan first. */
   requirePaidCodexPlan?: boolean;

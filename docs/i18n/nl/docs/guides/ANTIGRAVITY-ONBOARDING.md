@@ -49,51 +49,61 @@ Beide providers gebruiken **dezelfde Google-backend** — identieke OAuth-client
 
 ## 2. Google One AI Pro: quotasysteem
 
-> Zie [Antigravity-documentatie: abonnementen](https://antigravity.google/docs/plans) voor officiële quotadetails en [Wijzigingen in Antigravity-abonnementen](https://antigravity.google/blog/changes-to-antigravity-plans) voor de nieuwste prijsupdates.
+> Zie [Antigravity Documenten: Abonnementen](https://antigravity.google/docs/plans) voor officiële quotagegevens en [Wijzigingen in Antigravity -abonnementen](https://antigravity.google/blog/changes-to-antigravity-plans) voor de nieuwste prijsupdates.
 
-Google Antigravity gebruikt een **quotum met twee lagen**, gebaseerd op "Uitgevoerd werk" (computele belasting), niet op het aantal berichten.
+Google Antigravity gebruikt a** dubbellaags quotum** gebaseerd op "Werk gedaan" (rekengewicht), niet op het aantal berichten.
+
+### Google Eén AI credits
+
+In** Dashboard → Instellingen → Routing → Antigravity Google Eén AI -credits** , kies wanneer OmniRoute credits gebruikt voor Antigravity en Antigravity CLI:
+
+- **Uitgeschakeld (standaard)** (`off`): gebruik geen Google Eén AI -credits.
+- **Probeer het opnieuw nadat de quota zijn uitgeput** (`retry`): probeer eerst het normale quotum en probeer het pas opnieuw met credits nadat een in aanmerking komende quotum HTTP 429 is uitgeput.
+- **Altijd (credits eerst)** (`always`): credits aanvragen op eerste aanvraag. Hierdoor kunnen betaalde tegoeden onmiddellijk worden verbruikt, ook tijdens kredietcontroles. Controleer de voorwaarden van Google en het risico van accountafdwinging voordat u kredietgebruik inschakelt.
+
+Een bewaarde keuze, incl** Gehandicapt** , is van toepassing zonder opnieuw op te starten en heeft voorrang op `ANTIGRAVITY_CREDITS`. Voordat u een keuze opslaat, toont het dashboard de effectieve waarde die is geërfd van die omgevingsvariabele, of** Gehandicapt** als de variabele ontbreekt of ongeldig is.
 
 ### De twee lagen
 
-| Laag                        | Wat het is                                       | Vernieuwingscyclus                                                                                                 |
-| --------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| **Sprint van 5 uur**        | Direct beschikbare hoeveelheid "uitgevoerd werk" | Wordt 5 uur na de eerste aanvraag in een sessie opnieuw ingesteld                                                  |
-| **Basislimiet van 7 dagen** | Harde wekelijkse limiet                          | Overschrijft de vernieuwing na 5 uur als deze wordt bereikt; blokkeert toegang tot de volgende periode van 7 dagen |
+| Laag                      | Wat het is                                  | Vernieuwingscyclus                                                                                                     |
+| ------------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| **Sprint van 5 uur**      | Onmiddellijke verzameling van "werk gedaan" | Wordt 5 uur na het eerste verzoek in een sessie gereset                                                                |
+| **Basislijn van 7 dagen** | Wekelijkse harde dop                        | Overschrijft de vernieuwing van 5 uur als dit wordt bereikt; wordt vergrendeld tot de volgende periode van zeven dagen |
 
-**Hoe "Uitgevoerd werk" wordt berekend**: Taken waarbij agents intensief worden gebruikt (bijv. "Herstructureer deze volledige repository") verbruiken het quotum veel sneller dan eenvoudige taken (bijv. "Herstel deze functie"). Er is geen realtime dashboard waarop het verbruik wordt weergegeven.
+**Hoe 'Werk gedaan' wordt berekend** : Taken die veel agenten bevatten (bijvoorbeeld "Deze hele repository opnieuw inrichten") verbruiken veel sneller quota dan eenvoudige taken (bijvoorbeeld "Deze functie repareren"). Er is geen realtime dashboard dat het verbruik weergeeft.
 
-### Abonnementsniveaus
+### Planniveaus
 
-| Abonnement   | Prijs      | Quotum                                        | Wekelijkse limiet                                |
-| ------------ | ---------- | --------------------------------------------- | ------------------------------------------------ |
-| Free         | $0         | Substantieel quotum, wekelijks vernieuwd      | Ja                                               |
-| AI Pro       | $19.99/mo  | Hoog quotum, doorlopende vernieuwing na 5 uur | Ja (overschrijft de 5-uurslimiet indien bereikt) |
-| AI Ultra 5x  | $99.99/mo  | 5x het Pro-quotum                             | Geen wekelijkse limiet                           |
-| AI Ultra 20x | $199.99/mo | 20x het Pro-quotum                            | Geen wekelijkse limiet                           |
+| Plan         | Prijs      | Quotum                                              | Wekelijkse limiet               |
+| ------------ | ---------- | --------------------------------------------------- | ------------------------------- |
+| Vrij         | $0         | Betekenisvolle quota, wekelijks vernieuwd           | Ja                              |
+| AI Pro       | $19.99/mo  | Hoog quotum, voortschrijdende vernieuwing van 5 uur | Ja (overschrijft 5 uur bij hit) |
+| AI Ultra 5x  | $99.99/mo  | 5x Pro-quotum                                       | Geen wekelijkse limiet          |
+| AI Ultra 20x | $199.99/mo | 20x Pro-quotum                                      | Geen wekelijkse limiet          |
 
-### Gemini- versus niet-Gemini-modellen
+### Gemini versus niet-Gemini-modellen
 
-- **Gemini-modellen** (Flash + Pro): Delen één snelheidslimiet, die wordt verbruikt op basis van API-prijzen. Als Flash 8x goedkoper is dan Pro, krijgt u 8x meer Flash-tokens.
-- **Niet-Gemini-modellen** (Claude, GPT-OSS): Hebben **afzonderlijke** snelheidslimieten. Ze kunnen beschikbaar blijven, zelfs wanneer Gemini is geblokkeerd.
+- **Gemini modellen** (Flash + Pro): Deel een enkele tarieflimiet, gebaseerd op API prijzen. Als Flash 8x goedkoper is dan Pro, krijg je 8x meer Flash-tokens.
+- **Niet-Gemini-modellen** (Claude, GPT-OSS): Hebben** verschillend** tarieflimieten. Kan beschikbaar blijven, zelfs als Gemini is vergrendeld.
 
-### AI-tegoeden (extra verbruik)
+### AI -credits (overschot)
 
-> Zie [Google One AI-tegoeden](https://support.google.com/googleone/answer/14534406) voor informatie over hoe tegoeden werken.
+> Zie [Google One AI credits](https://support.google.com/googleone/answer/14534406) voor hoe credits werken.
 
 Wanneer het basisquotum is opgebruikt:
 
-- **Nooit**: Wacht totdat het quotum wordt vernieuwd; toont "Basisquotum voor model bereikt"
-- **Altijd**: Gebruikt automatisch AI-tegoeden; schakelt terug naar het basisquotum wanneer dit wordt vernieuwd
+- **Nooit** : wacht tot het quotum is vernieuwd; toont "quotum basismodel bereikt"
+- **Altijd** : AI -credits automatisch gebruiken; schakelt terug naar de basislijn wanneer het wordt vernieuwd
 
-Tegoeden worden afzonderlijk aangeschaft en tegen de standaard API-prijzen afgeschreven.
+Credits worden apart aangeschaft en afgetrokken tegen de standaard API prijzen.
 
-### Belangrijke details
+### Belangrijkste details
 
-- Het quotum wordt **op accountniveau gedeeld** — hetzelfde Google-account in Antigravity IDE, CLI en OmniRoute deelt één quotumpool
-- Elk Google-account heeft een eigen onafhankelijk quotum — meerdere accounts = meerdere quotumpools
-- AI Pro-gebruikers hebben melding gemaakt van **blokkeringen van 7 dagen** in plaats van resets na 5 uur wanneer de wekelijkse basislimiet wordt bereikt (Google heeft bevestigd dat dit vanwege de grote vraag zo is ontworpen)
+- Quotum is** gedeeld op accountniveau** — hetzelfde Google account in Antigravity IDE, CLI en OmniRoute deelt één quotapool
+- Elke Google account heeft zijn eigen onafhankelijke quota — meerdere accounts = meerdere quotapools
+- AI Pro-gebruikers hebben gerapporteerd** Uitsluitingen van 7 dagen** in plaats van resets van 5 uur wanneer de wekelijkse basislijn wordt bereikt (Google bevestigde dat dit inherent is aan de grote vraag)
 
-**Wanneer het quotum van uw account is opgebruikt**: OmniRoute probeert het automatisch opnieuw met het volgende beschikbare account in de combinatieroute. Handmatige tussenkomst is niet nodig.
+**Wanneer uw account is uitgeput** : OmniRoute probeert het automatisch opnieuw met het volgende beschikbare account in de comboroute. Geen handmatige tussenkomst nodig.
 
 ---
 
@@ -261,16 +271,12 @@ Werkt het account niet?
 
 ---
 
-## Beknopt overzicht
+## Snelle referentie
 
-| Taak                        | Opdracht / URL                                                                              |
-| --------------------------- | ------------------------------------------------------------------------------------------- |
-| Accountregio wijzigen       | [Google-formulier voor landkoppeling](https://policies.google.com/country-association-form) |
-| Aanmelden via agy CLI       | `agy login`                                                                                 |
-| projectId controleren in DB | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                    |
-| Logboeken controleren       | `podman logs omniroute 2>&1 \| grep projectId`                                              |
-| Token vernieuwen            | Dashboard → Providers → agy → Klik op het vernieuwingspictogram                             |
-
----
-
-_Laatst bijgewerkt: 2026-07-31. Gebaseerd op OmniRoute v3.8.50._
+| Taak                       | Commando / URL                                                                           |
+| -------------------------- | ---------------------------------------------------------------------------------------- |
+| Accountregio wijzigen      | [Google -landverenigingsformulier](https://policies.google.com/country-association-form) |
+| agy CLI inloggen           | `agy login`                                                                              |
+| Controleer projectId in DB | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                 |
+| Controleer logboeken       | `podman logs omniroute 2>&1 \| grep projectId`                                           |
+| Vernieuwingstoken          | Dashboard → Providers → agy → Klik op het vernieuwingspictogram                          |

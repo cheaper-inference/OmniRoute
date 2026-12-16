@@ -44,7 +44,7 @@ const BASELINE_PATH = path.join(ROOT, "config/quality/quality-baseline.json");
 // The bounded CI scan covers source, deployment and configuration directories.
 // A full directory walk reads node_modules before applying path allowlists and
 // has timed out in CI. The staged scan below covers the index across all paths.
-const SECRET_SCAN_DIRS = [
+export const SECRET_SCAN_DIRS = [
   "src",
   "open-sse",
   "bin",
@@ -208,11 +208,12 @@ export function findGitleaks() {
 // ---------------------------------------------------------------------------
 
 // Wall-clock limit for one `gitleaks dir` run. Measured on the Fast Quality Gates job
-// (quality.yml, 2026-11-29): every directory but config/ scans in under 7 s; config/ also holds
-// the generated config/quality/test-impact-map.json (~630 MB, gitignored, built earlier in the
-// same job) and scans in 83-84 s on a fast runner, ~126 s projected on the slowest runner seen
-// (src/ 1.5x slower), past the old 90 s limit. 240 s leaves ~1.9x headroom over that, and two
-// attempts (480 s) still fit inside the workflow's 10 min per-gate limit (GATE_TIMEOUT).
+// (quality.yml, 2026-11-29): every directory but config/ scans in under 7 s; config/ then also
+// held the generated test impact map (~630 MB, gitignored, built earlier in the same job) and
+// scanned in 83-84 s on a fast runner, ~126 s projected on the slowest runner seen (src/ 1.5x
+// slower), past the old 90 s limit. The map is now written to .artifacts/, outside
+// SECRET_SCAN_DIRS. 240 s leaves ~1.9x headroom over the old worst case, and two attempts
+// (480 s) still fit inside the workflow's 10 min per-gate limit (GATE_TIMEOUT).
 export const DEFAULT_DIR_TIMEOUT_MS = 240_000;
 
 // Ceiling for the CHECK_SECRETS_DIR_TIMEOUT_MS override: two attempts at 600 s each already

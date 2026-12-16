@@ -1,0 +1,1 @@
+- **fix(executors):** The executor starts cancelling the body of a discarded 429 before retrying the same URL. The retry wait remains abortable while cleanup is pending. ([#22200](https://github.com/cheaper-inference/OmniRoute/pull/22200))

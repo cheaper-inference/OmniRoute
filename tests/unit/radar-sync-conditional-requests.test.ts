@@ -53,6 +53,9 @@ function response(body: Buffer, headers: Record<string, string>, status: number)
 
 function recordingFetch(seen: SeenRequest[], reply: () => Response): typeof globalThis.fetch {
   return ((input: RequestInfo | URL, init?: RequestInit) => {
+    if (new URL(String(input)).pathname === "/health") {
+      return Promise.resolve(new Response(null, { status: 404 }));
+    }
     seen.push({ url: String(input), init });
     return Promise.resolve(reply());
   }) as unknown as typeof globalThis.fetch;
@@ -94,10 +97,8 @@ test("syncRadar: the first feed request carries no conditional header", async ()
     assert.equal(result.status, "updated");
     assert.equal(seen.length, 1);
     assertUnconditional(seen[0]);
-    assert.equal(
-      new Headers(seen[0].init?.headers).get("authorization"),
-      supporterKey ? `Bearer ${supporterKey}` : null
-    );
+    // Radar is free for everyone: a key stored by an older version is never sent.
+    assert.equal(new Headers(seen[0].init?.headers).get("authorization"), null);
   }
 });
 

@@ -18,23 +18,32 @@ import { lruMap } from "../utils/lruMap.ts";
 // clamp-and-retry round-trip to learn its ceiling again.
 const learnedCaps = lruMap<number>(1000);
 
-function capKey(provider: string | null | undefined, model: string | null | undefined): string {
-  return `${(provider || "").toLowerCase()}::${(model || "").toLowerCase()}`;
+// `connectionId` scopes a cap to one account: plans of one provider differ in their ceiling, so a
+// ceiling learned from one connection must not clamp another. Without it the key stays per model.
+function capKey(
+  provider: string | null | undefined,
+  model: string | null | undefined,
+  connectionId?: string | null
+): string {
+  const key = `${(provider || "").toLowerCase()}::${(model || "").toLowerCase()}`;
+  return connectionId ? `${key}::${connectionId}` : key;
 }
 
 export function getLearnedMaxTokensCap(
   provider: string | null | undefined,
-  model: string | null | undefined
+  model: string | null | undefined,
+  connectionId?: string | null
 ): number | null {
-  return learnedCaps.get(capKey(provider, model)) ?? null;
+  return learnedCaps.get(capKey(provider, model, connectionId)) ?? null;
 }
 
 export function recordLearnedMaxTokensCap(
   provider: string | null | undefined,
   model: string | null | undefined,
-  cap: number
+  cap: number,
+  connectionId?: string | null
 ): number {
-  const key = capKey(provider, model);
+  const key = capKey(provider, model, connectionId);
   const existing = learnedCaps.get(key);
   if (existing !== undefined && existing <= cap) {
     return existing; // already learned an equal-or-lower ceiling; keep it
