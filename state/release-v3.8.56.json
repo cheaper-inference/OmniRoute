@@ -100,8 +100,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 418,
-    "ciRuns": 295,
+    "batchSeq": 419,
+    "ciRuns": 296,
     "landedPrs": 691,
     "landedBatches": 270,
     "redBatches": 30,
@@ -109,32 +109,6 @@
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T09:16:04.179Z",
-      "type": "batch-started",
-      "batchId": "b372",
-      "prs": [
-        20791,
-        20995,
-        21029,
-        21030,
-        21497,
-        21512
-      ],
-      "sha": "fed3d140a9ed984b45967036bd0fa5ad7ac07b1f",
-      "detail": "6 PR(s) on a727975cf933; window 9; stacked on b371, compared with b6f49fc8ecde",
-      "labeledAt": {
-        "20791": "2026-12-16T09:03:51Z",
-        "20995": "2026-12-16T09:05:47Z",
-        "21029": "2026-12-16T09:07:32Z",
-        "21030": "2026-12-16T09:09:16Z",
-        "21497": "2026-12-16T09:10:38Z",
-        "21512": "2026-12-16T09:12:08Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49761552060"
-    },
     {
       "at": "2026-12-16T09:20:37.378Z",
       "type": "checks-green",
@@ -3180,9 +3154,25 @@
       "kind": "root",
       "lane": "hotfix",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49927261545"
+    },
+    {
+      "at": "2026-12-16T23:21:06.202Z",
+      "type": "batch-started",
+      "batchId": "b419",
+      "prs": [
+        21835
+      ],
+      "sha": "fef48ae2d69531ae1970697d75139c8e3c926fce",
+      "detail": "1 PR(s) on fcbb9954faa7; window 10; stacked on b418, compared with 1a46cc73db81",
+      "labeledAt": {
+        "21835": "2026-12-16T23:19:54Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49930361441"
     }
   ],
-  "updatedAt": "2026-12-16T23:11:47.780Z",
+  "updatedAt": "2026-12-16T23:21:07.939Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3193,6 +3183,35 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "laneStreak": 1,
-  "lastFullReadAt": "2026-12-16T23:11:42.306Z"
+  "lastFullReadAt": "2026-12-16T23:20:32.437Z",
+  "stack": [
+    {
+      "batchId": "b419",
+      "candidateRef": "omni-queue/release-v3.8.56/b419-fef48ae2d695",
+      "candidateSha": "fef48ae2d69531ae1970697d75139c8e3c926fce",
+      "baseSha": "fcbb9954faa7ef1ee3cef4a946a7e682730596bb",
+      "compareSha": "1a46cc73db819f51d9409b2b9e636bd1a3bb9cea",
+      "treeSha": "2ea041ddeeb784a0118137b0c93ab6abb81f37c4",
+      "prs": [
+        {
+          "n": 21835,
+          "head": "44d822f6861c393c57f06db3ece93229442feea6",
+          "title": "fix(resilience): make disableCooling keep a connection routable through every transient mechanism",
+          "author": "MikeTuev",
+          "labeledAt": "2026-12-16T23:19:54Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23129,
+          "head": "2a3d0b2cf05665012a5c77a5baa35e8e30004735",
+          "title": "ci(lint): pull the pinned hadolint image from ghcr.io",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T22:55:11Z"
+        }
+      ],
+      "startedAt": "2026-12-16T23:21:02.411Z",
+      "status": "testing"
+    }
+  ]
 }
