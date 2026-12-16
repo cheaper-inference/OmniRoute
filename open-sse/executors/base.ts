@@ -111,6 +111,7 @@ import {
   getClaudeCodeVersion,
   CLAUDE_CODE_STAINLESS_VERSION,
   buildUserIdJson,
+  claudeIdentitySeed,
   getSessionId,
   parseUpstreamMetadataUserId,
   passthroughUpstreamSessionId,
@@ -1285,13 +1286,8 @@ export class BaseExecutor {
               .summarizeThinking === true
           );
 
-          // The connection id is stable across a token refresh; the access token is not, so a
-          // token seed gave every refresh a new session id (and a new lazy device id).
-          const seed =
-            activeCredentials?.connectionId ||
-            activeCredentials?.accessToken ||
-            activeCredentials?.apiKey ||
-            "anon";
+          // The connection plus its stored account survives a token refresh; see claudeIdentitySeed.
+          const seed = claudeIdentitySeed(activeCredentials);
           const psd = activeCredentials?.providerSpecificData as
             Record<string, unknown> | undefined;
 

@@ -220,6 +220,45 @@ async function backgroundFetchAccountUUID(accessToken: string, seed: string): Pr
   }
 }
 
+/** The account UUID stored on the connection (from the bootstrap at login), if any. */
+function persistedAccountUUID(
+  providerSpecificData: Record<string, unknown> | null | undefined
+): string | null {
+  const camel = providerSpecificData?.accountUUID;
+  if (typeof camel === "string" && camel.length >= 32) return camel;
+  const snake = providerSpecificData?.account_uuid;
+  if (typeof snake === "string" && snake.length >= 32) return snake;
+  return null;
+}
+
+/**
+ * Seed of the in-memory identity caches (session id, lazy device id, account uuid).
+ *
+ * The connection id survives a token refresh, but the OAuth management route can also put
+ * another account's token on an existing connection, and it keeps the connection's
+ * cliUserID (#10143). So the connection seeds the caches only together with the account
+ * UUID stored on it: a new account is a new seed and a fresh identity, and a bootstrap
+ * still in flight for the old account writes under the old seed. Without a stored account
+ * UUID (a setup token, an older connection) the token stays the seed.
+ */
+export function claudeIdentitySeed(
+  credentials:
+    | {
+        connectionId?: string | null;
+        accessToken?: string | null;
+        apiKey?: string | null;
+        providerSpecificData?: Record<string, unknown> | null;
+      }
+    | null
+    | undefined
+): string {
+  const accountUUID = persistedAccountUUID(credentials?.providerSpecificData);
+  if (credentials?.connectionId && accountUUID) {
+    return `connection:${credentials.connectionId}:${accountUUID}`;
+  }
+  return credentials?.accessToken || credentials?.apiKey || "anon";
+}
+
 /** Format-correct UUIDv4 from a 64-hex hash (deterministic fallback shape). */
 export function uuidV4FromHash(hex64: string): string {
   return [
@@ -244,10 +283,8 @@ export function resolveAccountUUID(
   seed: string,
   accessToken?: string
 ): string {
-  const camel = providerSpecificData?.accountUUID;
-  if (typeof camel === "string" && camel.length >= 32) return camel;
-  const snake = providerSpecificData?.account_uuid;
-  if (typeof snake === "string" && snake.length >= 32) return snake;
+  const persisted = persistedAccountUUID(providerSpecificData);
+  if (persisted) return persisted;
 
   const cached = accountUuidCache.get(seed);
   if (cached?.uuid) return cached.uuid;
