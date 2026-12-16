@@ -22,7 +22,7 @@
 // 2. `X-OmniRoute-Effort: auto` request header (per-request opt-in; mirrors
 //    the #6023/#6024/#6025 `X-OmniRoute-Mode`/`-Budget` controls pattern).
 // 3. `ModelSpec.defaultReasoningEffort: "auto"` (per-model opt-in, #6879).
-import { hasOnlyReasoningExclusion } from "@/shared/reasoning/effortStandardization.ts";
+import { hasOnlyReasoningExclusion } from "../utils/reasoningControlFields.ts";
 import { estimateMessageTokens } from "./specificityRules";
 
 export const ADAPTIVE_EFFORT = "auto";

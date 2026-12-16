@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { hasCompetingReasoningControl } from "@omniroute/open-sse/utils/reasoningControlFields.ts";
+
 /**
  * Standardization layer for the canonical `effort` + `thinking` request params (#6241).
  *
@@ -155,50 +157,6 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 /** Read a request body's `model` field when it is a usable string. */
 function asModelId(value: unknown): string | undefined {
   return typeof value === "string" && value.trim() ? value : undefined;
-}
-
-function hasCompetingReasoningControl(
-  body: Record<string, unknown>,
-  reasoning: Record<string, unknown>
-): boolean {
-  const outputConfig = isPlainObject(body.output_config) ? body.output_config : null;
-  const templateKwargs = isPlainObject(body.chat_template_kwargs)
-    ? body.chat_template_kwargs
-    : null;
-  const generationConfig = isPlainObject(body.generationConfig) ? body.generationConfig : null;
-  return (
-    body.reasoningEffort !== undefined ||
-    body.thinking !== undefined ||
-    body.thinkingLevel !== undefined ||
-    body.thinking_level !== undefined ||
-    body.thinking_budget !== undefined ||
-    body.thinkingBudget !== undefined ||
-    outputConfig?.effort !== undefined ||
-    reasoning.budget_tokens !== undefined ||
-    reasoning.budgetTokens !== undefined ||
-    reasoning.max_tokens !== undefined ||
-    typeof templateKwargs?.thinking === "boolean" ||
-    typeof templateKwargs?.enable_thinking === "boolean" ||
-    generationConfig?.thinkingConfig !== undefined ||
-    generationConfig?.thinking_config !== undefined
-  );
-}
-
-/** A lone boolean exclude controls visibility, not how much reasoning to request. */
-export function hasOnlyReasoningExclusion(body: Record<string, unknown>): boolean {
-  const reasoning = body.reasoning;
-  const generation = isPlainObject(body.generation_config) ? body.generation_config : null;
-  return (
-    isPlainObject(reasoning) &&
-    typeof reasoning.exclude === "boolean" &&
-    Object.keys(reasoning).length === 1 &&
-    body.reasoning_effort === undefined &&
-    body.effort === undefined &&
-    body.enable_thinking === undefined &&
-    generation?.thinking_config === undefined &&
-    generation?.thinkingConfig === undefined &&
-    !hasCompetingReasoningControl(body, reasoning)
-  );
 }
 
 /** Whether OpenRouter's disabled toggle is the request's only reasoning control. */
