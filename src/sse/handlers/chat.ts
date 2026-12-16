@@ -5,6 +5,7 @@ import { randomUUID } from "crypto";
 import { resolveChatRequestBody } from "./requestBody";
 import { getComboCredentialAvailability } from "./comboCredentialAvailability.ts";
 import {
+  comboDispatchConnectionOptions,
   comboExpandedConnectionOption,
   comboTargetConnectionOptions,
 } from "../services/freshSessionAdmission";
@@ -1364,7 +1365,6 @@ async function handleAdmittedChat(
         target?: {
           allowRateLimitedConnection?: boolean;
           connectionId?: string | null;
-          expandedConnection?: boolean;
           executionKey?: string | null;
           stepId?: string | null;
           allowedConnectionIds?: string[] | null;
@@ -1397,8 +1397,7 @@ async function handleAdmittedChat(
               isVirtualAutoCombo
             ),
             isVirtualAutoCombo,
-            forcedConnectionId: target?.connectionId ?? null,
-            ...comboExpandedConnectionOption(target),
+            ...comboDispatchConnectionOptions(target),
             allowedConnectionIds: target?.allowedConnectionIds ?? null,
             emptyTurnConnectionId: target?.emptyTurnConnectionId ?? null,
             comboStepId: target?.stepId || null,

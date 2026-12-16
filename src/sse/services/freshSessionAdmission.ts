@@ -39,6 +39,16 @@ export function comboExpandedConnectionOption(
     : { comboExpandedConnection: true };
 }
 
+/** A combo target's account as the single-model dispatch options (null when the step has none). */
+export function comboDispatchConnectionOptions(
+  target: ComboConnectionTarget | null | undefined
+): ComboConnectionMarkers & { forcedConnectionId: string | null } {
+  return {
+    forcedConnectionId: target?.connectionId ?? null,
+    ...comboExpandedConnectionOption(target),
+  };
+}
+
 /** The combo target's account as credential-selection options (none for a provider-level target). */
 export function comboTargetConnectionOptions(
   target: ComboConnectionTarget | null | undefined
