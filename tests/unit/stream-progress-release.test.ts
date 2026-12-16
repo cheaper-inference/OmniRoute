@@ -646,6 +646,30 @@ test("empty lifecycle split over several chunks still fails over", async () => {
   }
 });
 
+test("empty OpenAI turn is delivered when its terminal event arrives after the grace", async () => {
+  const src = scriptedStream([
+    { text: OPENAI_ROLE_ONLY },
+    { delayMs: GRACE + 500, text: OPENAI_STOP_EMPTY },
+    { text: OPENAI_DONE },
+    { close: true },
+  ]);
+  let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
+  try {
+    const q = await validateResponseQuality(sseResponse(src.stream), true, silentLog);
+    assert.equal(q.valid, true, "a stream released by the grace does not fail over");
+    assert.equal(src.emittedAt[1], undefined, "the peek releases before the terminal event");
+
+    reader = bodyOf(q.clonedResponse).getReader();
+    const got = await readAll(reader, GRACE + 2000);
+    assert.equal(got.done, true);
+    assert.equal(got.text, OPENAI_ROLE_ONLY + OPENAI_STOP_EMPTY + OPENAI_DONE);
+    assert.ok(src.emittedAt[1] - src.emittedAt[0] > GRACE, "the terminal event arrives late");
+  } finally {
+    quietCancel(reader);
+    src.stop();
+  }
+});
+
 test("OpenAI shapes: role-only first chunk released by the grace; empty turn fails over; reasoning is immediate", async () => {
   // (a) role-only chunk, content only after TEXT_DELAY → released by the grace.
   const srcA = scriptedStream([
