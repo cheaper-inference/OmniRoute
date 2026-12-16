@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { CORS_HEADERS, handleCorsOptions } from "@/shared/utils/cors";
-import { handleChat } from "@/sse/handlers/chat";
+import { handleChat, normalizeChatPrompt } from "@/sse/handlers/chat";
 import { logAdmissionRejection } from "@/sse/handlers/admissionRejectionLog";
 import { generateRequestId } from "@/shared/utils/requestId";
 import { resolveIncomingCorrelationId } from "@/shared/utils/correlationPreserve.ts";
@@ -213,6 +213,11 @@ export async function POST(request) {
               errorResponse(400, `${field}: ${issue?.message ?? "Invalid request"}`)
             );
           }
+
+          // Normalize before dispatch paths that may answer without calling handleChat.
+          const normalized = normalizeChatPrompt(parsedBody);
+          if (normalized instanceof Response) return finishAdmission(normalized);
+          parsedBody = normalized;
 
           // Self-hosted unified entry (D4 — RIC-738): when a provider config is
           // present, divert BEFORE the cloud-only model retirement/alias checks so

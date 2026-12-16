@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { getComboPreflightModelInfo } from "./chat/comboPreflightModelInfo.ts";
 import { requiresQoderHttpTransport } from "@omniroute/open-sse/services/qoderCapabilities";
 import { randomUUID } from "crypto";
@@ -51,6 +52,7 @@ import { isInternalAdmissionBypass } from "@/shared/middleware/chatAdmissionIden
 import { ASSESSMENT_PROBE_MARK, refuseUnisolatedChatProbe } from "@/lib/providers/chatProbePolicy";
 import { acceptHeaderForcesStream } from "@omniroute/open-sse/utils/aiSdkCompat.ts";
 import { normalizeVisionImagesInBody } from "@omniroute/open-sse/utils/visionImageNormalization.ts";
+import { translateOllamaChatRequest } from "@omniroute/open-sse/utils/ollamaRequest.ts";
 import {
   isAntigravityRefusalReplay,
   usesAntigravity429Budget,
@@ -78,6 +80,7 @@ import {
   getTargetFormat,
   detectFormatFromEndpoint,
   detectFormatFromUrl,
+  isOllamaChatEndpoint,
 } from "@omniroute/open-sse/services/provider.ts";
 import {
   getModelTargetFormat,
@@ -425,6 +428,25 @@ async function handleChatImplementation(...args: Parameters<typeof handleAdmitte
   return runWithConnectionSlot(signal, () => handleAdmittedChat(...args), log);
 }
 
+const chatPromptSchema = z
+  .union([z.string(), z.array(z.string())])
+  .transform((prompt) => (Array.isArray(prompt) ? prompt.join("\n") : prompt))
+  .pipe(z.string().min(1));
+
+export function normalizeChatPrompt(
+  body: Record<string, unknown>
+): Record<string, unknown> | Response {
+  if (!("prompt" in body) || "messages" in body || "input" in body) return body;
+
+  const { prompt, ...rest } = body;
+  const parsed = chatPromptSchema.safeParse(prompt);
+  if (!parsed.success) {
+    return errorResponse(HTTP_STATUS.BAD_REQUEST, "prompt: Expected a non-empty string");
+  }
+
+  return { ...rest, messages: [{ role: "user", content: parsed.data }] };
+}
+
 async function handleAdmittedChat(
   request: any,
   clientRawRequest: any = null,
@@ -458,6 +480,26 @@ async function handleAdmittedChat(
   // Only the server's policy resolver may attach execution directives or route traces.
   // Discard lookalike JSON fields supplied by callers before evaluating any rule.
   body = discardServerOnlyBodyFields(body);
+
+  const url = new URL(request.url);
+  if (isOllamaChatEndpoint(url.pathname)) {
+    body = translateOllamaChatRequest(body as Record<string, unknown>);
+  }
+
+  if ("prompt" in body && /\/chat\/completions\/?$/i.test(new URL(request.url).pathname)) {
+    const normalized = normalizeChatPrompt(body);
+    if (normalized instanceof Response) {
+      return logHandlerRejection(normalized, {
+        path: new URL(request.url).pathname,
+        model: typeof body?.model === "string" && body.model ? body.model : "-",
+        requestBody: body,
+        apiKeyId: null,
+        apiKeyName: null,
+        correlationId: reqId,
+      });
+    }
+    body = normalized;
+  }
 
   const sourceFormat = detectFormatFromUrl(body, request.url);
 
@@ -619,9 +661,6 @@ async function handleAdmittedChat(
       "Accept: text/event-stream header → overriding stream=true (body had no stream field)"
     );
   }
-
-  // Log request endpoint and model
-  const url = new URL(request.url);
 
   // No-thinking gateway alias (Fase 8.1): `no-think/<provider>/<model>`
   // resolves back to the real model with reasoning suppressed in place, before any
