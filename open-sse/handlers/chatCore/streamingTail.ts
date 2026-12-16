@@ -2,6 +2,7 @@ import {
   acceptModelAvailabilityResponse,
   inheritModelAvailabilityEvidence,
 } from "../../services/modelAvailabilityEvidence.ts";
+import { bindEndUserAttribution } from "../../utils/endUserAttributionContext.ts";
 import { readStreamBuyerCost } from "../../utils/buyerCostMicro.ts";
 import { inheritEmptyTurnPolicy } from "../../utils/emptyTurnPolicy.ts";
 import { getCodexClientSessionId } from "../../config/codexIdentity.ts";
@@ -460,7 +461,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
 
   // Callback to save call log when stream completes (include responseBody when provided by stream)
   let streamTimingOriginOffsetMs: number | null = null; // startTime → StreamTiming start
-  const onStreamComplete = ({
+  const completeStream = ({
     status: streamStatus,
     usage: streamUsage,
     buyerCostMicro,
@@ -749,6 +750,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     });
   };
 
+  const onStreamComplete = bindEndUserAttribution(completeStream);
   const streamFailureFinalizers = streamFailure.createStreamFailureFinalizers({
     isFailureCompletionRecorded: () => streamFailureCompletionRecorded,
     isStreamCompletionRecorded: () => streamCompletionRecorded,

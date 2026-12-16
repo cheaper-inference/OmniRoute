@@ -3,6 +3,7 @@ import { getRequestedModelEndpointMismatch } from "@/lib/providerModels/modelEnd
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import * as log from "@/sse/utils/logger";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
+import { withEndUserAttribution } from "@/lib/usage/verifiedEndUser";
 import {
   createComboTargetKeyGate,
   resolveKeyConnectionScope,
@@ -95,4 +96,4 @@ async function postHandler(request, context) {
   });
 }
 
-export const POST = withInjectionGuard(postHandler);
+export const POST = withEndUserAttribution(withInjectionGuard(postHandler));

@@ -13,6 +13,7 @@ import { parseOcrModel } from "@omniroute/open-sse/config/ocrRegistry.ts";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
+import { withEndUserAttribution } from "@/lib/usage/verifiedEndUser";
 import {
   isKeyScopeBlockedCredentials,
   keyScopeBlockedResponse,
@@ -178,4 +179,4 @@ async function postHandler(request, _context) {
   });
 }
 
-export const POST = withInjectionGuard(postHandler);
+export const POST = withEndUserAttribution(withInjectionGuard(postHandler));

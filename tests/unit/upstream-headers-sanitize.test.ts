@@ -67,6 +67,21 @@ test("sanitizeUpstreamHeadersMap: drops values with CR/LF", () => {
   assert.deepEqual(out, { Good: "a" });
 });
 
+test("native user identity cannot be configured as an upstream or provider custom header", () => {
+  const protectedHeaders = {
+    "X-OpenWebUI-User-Jwt": "synthetic-assertion",
+    "X-OPENWEBUI-USER-EMAIL": "synthetic@example.invalid",
+    "x-openwebui-user-id": "synthetic-id",
+  };
+  for (const name of Object.keys(protectedHeaders)) {
+    assert.equal(isForbiddenUpstreamHeaderName(name), true);
+    assert.equal(isForbiddenCustomHeaderName(name), true);
+  }
+  assert.deepEqual(sanitizeUpstreamHeadersMap({ ...protectedHeaders, "X-Custom": "kept" }), {
+    "X-Custom": "kept",
+  });
+});
+
 test("sanitizeUpstreamHeadersMap: caps count at 16", () => {
   const raw = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`H${i}`, String(i)]));
   const out = sanitizeUpstreamHeadersMap(raw);

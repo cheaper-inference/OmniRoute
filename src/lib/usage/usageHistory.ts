@@ -12,6 +12,7 @@ import { getDbInstance } from "../db/core";
 import type { UsageEntry } from "./usageEntry";
 export type { UsageEntry } from "./usageEntry";
 import { normalizePayloadForLog, protectPayloadForLog } from "../logPayloads";
+import { getVerifiedEndUserId } from "@omniroute/open-sse/utils/endUserAttributionContext.ts";
 import {
   redactUrlQuerySecrets,
   sanitizeErrorMessage,
@@ -965,12 +966,14 @@ function observeMediaUsage(entry: UsageEntry, mediaWrites: CallLogApiKeyContext[
 function resolveUsageAttribution(entry: UsageEntry) {
   const apiKeyContext = getCallLogApiKeyContext();
   const mediaWrites = apiKeyContext?.mediaWrites;
+  const apiKeyId = entry.apiKeyId || apiKeyContext?.apiKeyId || null;
   observeMediaUsage(entry, mediaWrites);
   return {
     ...entry,
     timestamp: entry.timestamp || new Date().toISOString(),
-    apiKeyId: entry.apiKeyId || apiKeyContext?.apiKeyId || null,
+    apiKeyId,
     apiKeyName: entry.apiKeyName || apiKeyContext?.apiKeyName || null,
+    endUserId: getVerifiedEndUserId(apiKeyId),
     connectionId: entry.connectionId ?? (mediaWrites ? apiKeyContext?.connectionId : undefined),
   };
 }

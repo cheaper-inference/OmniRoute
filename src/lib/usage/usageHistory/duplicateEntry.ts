@@ -18,6 +18,7 @@ export function backfillDuplicateUsageEntry(
          AND COALESCE(model, '')        = COALESCE(?, '')
          AND COALESCE(connection_id, '') = COALESCE(?, '')
          AND COALESCE(api_key_id, '')   = COALESCE(?, '')
+         AND end_user_id IS ?
          AND tokens_input  = ?
          AND tokens_output = ?
        ORDER BY id DESC LIMIT 1`
@@ -28,6 +29,7 @@ export function backfillDuplicateUsageEntry(
       entry.model || null,
       entry.connectionId || null,
       entry.apiKeyId || null,
+      entry.endUserId ?? null,
       tokensInput,
       tokensOutput
     ) as { id: number; endpoint: string | null; cpa_auth_index: string | null } | undefined;

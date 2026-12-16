@@ -11,6 +11,8 @@
 import type { CompressionEngineId } from "@omniroute/open-sse/services/compression/types.ts";
 import { extractApiKey } from "@/sse/services/auth";
 import { resolveClientApiKey } from "@/sse/services/clientApiKeyResolver";
+import { resolveNoLogEnabled } from "@omniroute/open-sse/handlers/chatCore/headers.ts";
+import { admitEndUserKey } from "@omniroute/open-sse/utils/endUserAttributionContext.ts";
 import { getApiKeyMetadata, isModelAllowedForKey, getApiKeyById } from "@/lib/db/apiKeys";
 import {
   getApiKeySelfServiceSettings,
@@ -1272,6 +1274,10 @@ async function validateFalReceiptPolicy(context: PolicyContext) {
   );
 }
 
+function admitEndUserIfLoggable(apiKeyInfo: ApiKeyMetadata, request: Request): void {
+  if (!resolveNoLogEnabled(apiKeyInfo, request.headers)) admitEndUserKey(apiKeyInfo.id);
+}
+
 async function enforceResolvedApiKeyPolicy(
   request: Request,
   modelStr: string | null,
@@ -1332,6 +1338,7 @@ async function enforceResolvedApiKeyPolicy(
   const limitRejection = await runLimitValidators(context, options);
   if (limitRejection) return { apiKey, apiKeyInfo, rejection: limitRejection };
 
+  admitEndUserIfLoggable(apiKeyInfo, request);
   return { apiKey, apiKeyInfo, rejection: null };
 }
 
