@@ -56,11 +56,31 @@ const FREE_BUDGETS = FREE_MODEL_BUDGETS.filter((m) => grantsFreeAccess(m.freeTyp
 /** Provider ids that have at least one documented free model. */
 // SiliconFlow has a live free-labelled catalog but the shipped ten-flagship list
 // was actually billable (#17028). Accept only verified per-model live evidence.
-// Nous Research lists zero-price `:free` models in its public /models payload; no static
-// rows are shipped for it, so the payload is the only evidence.
-const LIVE_EVIDENCE_ONLY_PROVIDERS = ["siliconflow", "nous-research"] as const;
-const isLiveEvidenceOnlyProvider = (provider: string): boolean =>
-  (LIVE_EVIDENCE_ONLY_PROVIDERS as readonly string[]).includes(resolveProviderId(provider));
+const LIVE_EVIDENCE_ONLY_PROVIDERS = ["siliconflow"] as const;
+
+// Nous Portal marks its free models in its own /models list (`isFree`, `:free` ids), but
+// the shipped Hermes-4 rows had no evidence and were removed (#16781/#16791), so it has no
+// catalog rows either. Only the free-only import reads that live evidence (#19562); Nous stays
+// out of PROVIDERS_WITH_FREE_MODELS, so isPaidModelTarget, the hide-paid filters and the
+// Auto-Combo free tier do not treat it as a free-tier provider.
+const LIVE_EVIDENCE_IMPORT_ONLY_PROVIDERS: readonly string[] = ["nous-research"];
+
+function isLiveEvidenceImportOnlyProvider(provider: string | undefined | null): boolean {
+  if (typeof provider !== "string") return false;
+  return (
+    LIVE_EVIDENCE_IMPORT_ONLY_PROVIDERS.includes(provider) ||
+    LIVE_EVIDENCE_IMPORT_ONLY_PROVIDERS.includes(resolveProviderId(provider))
+  );
+}
+
+/** Whether discovery must keep the per-model free evidence (no catalog rows to fall back on). */
+export function requiresLiveFreeEvidence(provider: string): boolean {
+  return (
+    (LIVE_EVIDENCE_ONLY_PROVIDERS as readonly string[]).includes(provider) ||
+    isLiveEvidenceImportOnlyProvider(provider)
+  );
+}
+
 export const PROVIDERS_WITH_FREE_MODELS: Set<string> = new Set([
   ...FREE_BUDGETS.map((m) => m.provider),
   ...LIVE_EVIDENCE_ONLY_PROVIDERS,
@@ -116,8 +136,8 @@ export function isCatalogFreeModel(provider: string, modelId: unknown): boolean 
 export function isFreeModel(provider: string, model: FreeModelCandidate): boolean {
   // Live paid evidence overrides catalog entries and optimistic free markers (#17028).
   if (hasPayloadPaidEvidence(model)) return false;
-  // These providers require affirmative live evidence; catalog membership is insufficient.
-  if (isLiveEvidenceOnlyProvider(provider)) {
+  // SiliconFlow requires affirmative live evidence; catalog membership is insufficient.
+  if (resolveProviderId(provider) === "siliconflow") {
     return hasPayloadFreeEvidence(model);
   }
   if (isCatalogFreeModel(provider, model.id)) return true;
@@ -181,7 +201,7 @@ export function isModelFreeBadge(
   // Both badge modes honor client eligibility and the free-only import paid veto.
   if (hasFreeBadgeVeto(provider, model)) return false;
   const candidate = toFreeModelCandidate(model);
-  if (isLiveEvidenceOnlyProvider(provider)) {
+  if (resolveProviderId(provider) === "siliconflow") {
     return isFreeModel(provider, candidate);
   }
   if (!options.strict) {
@@ -241,7 +261,11 @@ export function isCompatibleFreeImportProvider(provider: string | undefined | nu
 
 /** Whether the "import only free models" connection option applies to this provider. */
 export function providerSupportsFreeOnlyImport(provider: string | undefined | null): boolean {
-  return providerHasFreeModels(provider) || isCompatibleFreeImportProvider(provider);
+  return (
+    providerHasFreeModels(provider) ||
+    isCompatibleFreeImportProvider(provider) ||
+    isLiveEvidenceImportOnlyProvider(provider)
+  );
 }
 
 /** `providers.*` i18n key for the toggle hint: compatible nodes explain the payload rule. */
@@ -277,9 +301,10 @@ export function selectModelsForImport<T extends FreeModelCandidate>(
   if (!importFreeOnly) {
     return { models: fetchedModels, freeFilterEmpty: false };
   }
-  const isFree = isCompatibleFreeImportProvider(provider)
-    ? isFreeForCompatibleImport
-    : (m: T) => isFreeModel(provider, m);
+  const isFree =
+    isCompatibleFreeImportProvider(provider) || isLiveEvidenceImportOnlyProvider(provider)
+      ? isFreeForCompatibleImport
+      : (m: T) => isFreeModel(provider, m);
   const models = fetchedModels.filter((m) => isFree(m));
   const freeFilterEmpty = fetchedModels.length > 0 && models.length === 0;
   return { models, freeFilterEmpty };
