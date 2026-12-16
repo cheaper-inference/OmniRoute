@@ -358,6 +358,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mb"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("chatgpt"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("trustedrouter"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("inf-code"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("infc"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("cheapaimodel"), true);
 });
 

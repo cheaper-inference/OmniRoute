@@ -373,9 +373,11 @@ test("provider bundle retires exactly the 78 unresolved assets and keeps the gen
   // non-blocking) ships in the bundle — 146 → 147.
   // trustedrouter: contributor-supplied official logomark with a provenance record
   // (unresolved status, non-blocking) ships in the bundle — 146 → 147.
-  assert.equal(distributedAssets.length, 147, "all 147 non-target assets must remain");
   // FlexAI: its black/white logomarks, each with a proven provenance record (SVG
   // path-data match), ship in the bundle — 146 → 148.
+  // inf-code: logomark built from the official Token Infinity InfCode vector
+  // logo, with a provenance record (unresolved status, non-blocking) ships
+  // in the bundle — 146 → 147.
   assert.equal(distributedAssets.length, 148, "all 148 non-target assets must remain");
   assert.ok(distributedAssets.includes("cli-generic.svg"));
 });

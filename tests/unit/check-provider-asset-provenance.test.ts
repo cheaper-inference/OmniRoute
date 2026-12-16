@@ -623,6 +623,8 @@ test("repository provider asset manifest covers the audited 147-file snapshot", 
     // ModAPI adds one unresolved logomark supplied by its team: 146 → 147.
     // trustedrouter adds one unresolved contributor-supplied logomark: 146 → 147.
     // FlexAI adds its black/white logomarks, proven by SVG path-data match: 146 → 148.
+    // inf-code adds one unresolved logomark built from the official Token
+    // Infinity InfCode vector logo: 146 → 147, unresolved 3 → 4.
     /147\/147 registered; proven=72 probable=72 unresolved=3; duplicate-groups=1/
   );
 });
