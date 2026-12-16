@@ -3,65 +3,37 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b414",
+    "batchId": "b415",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b414-305c91d072fb",
-    "candidateSha": "305c91d072fb1b4d6df9c2696c8a993a942128e6",
-    "baseSha": "407c1db199b5247045bf42fbaf8a6b873520c66c",
-    "treeSha": "ffce9a87c82c168a28592c0367f7763111c6d6f2",
+    "candidateRef": "omni-queue/release-v3.8.56/b415-9e0bf9191ddf",
+    "candidateSha": "9e0bf9191ddffb13aa945a1f5147bd35745dc873",
+    "baseSha": "305c91d072fb1b4d6df9c2696c8a993a942128e6",
+    "treeSha": "502ac501a698e0a28486a5de7c283b8e4f35b5f6",
     "prs": [
       {
-        "n": 23112,
-        "head": "d5b508a02af1514978b776ea77fb54504d2df3ca",
-        "title": "fix(resilience): pass a duration to markBlocked from the pipeline semaphore hook",
-        "author": "gaurav0107",
-        "labeledAt": "2026-12-16T20:31:21Z"
+        "n": 20305,
+        "head": "e78b548a655eb598515deb0f6b1150535188df68",
+        "title": "fix(routing): preserve Claude session affinity during auto-combo selection",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-16T22:03:36Z"
       },
       {
-        "n": 23016,
-        "head": "44e3a0d804d38f2893db5c3403ac2f31d3c1ff61",
-        "title": "feat(resilience): opt-in control of account failover after a revoked credential",
-        "author": "gabrielalberton",
-        "labeledAt": "2026-12-16T20:40:45Z"
-      },
-      {
-        "n": 21499,
-        "head": "095fa217fad75ef553324a9f5812d0c91df788af",
-        "title": "fix(routing): honor Kimi account caps and queue transient contention",
-        "author": "same7soliman",
-        "labeledAt": "2026-12-16T20:45:13Z"
-      },
-      {
-        "n": 23115,
-        "head": "9fa30cb60a0f612263670dae1f9783daaf10385e",
-        "title": "fix(quality): key legacy dashboard sessions through the fingerprint helper",
+        "n": 23122,
+        "head": "4a6272c1ae4a784e683c16d6897bf1bdf9cb589c",
+        "title": "docs(readme): link the community Linux tray app",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T20:48:00Z"
+        "labeledAt": "2026-12-16T22:05:06Z"
       },
       {
-        "n": 20607,
-        "head": "01318b99860fcc07f7e7eea79c25ed2a6cdda8a8",
-        "title": "Fix/memory key injection orphan",
-        "author": "mystyc",
-        "labeledAt": "2026-12-16T20:50:30Z"
-      },
-      {
-        "n": 23117,
-        "head": "c103e3b981b2d7be4685426d5a1e6048b2609325",
-        "title": "perf(sse): weigh CJK tokens with a UTF-16 fast path",
+        "n": 23120,
+        "head": "ea5a05d1d20d4dc06735193b63815dec4a0eee6b",
+        "title": "test(cli): stop launch gateway test processes without cutting their coverage file",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T20:51:32Z"
-      },
-      {
-        "n": 20112,
-        "head": "7827a98ce899bac169e47ea3609e21b91da53da9",
-        "title": "fix(sse): normalize Mistral chat schema fields and retry 422 field rejections",
-        "author": "RayJW",
-        "labeledAt": "2026-12-16T21:03:36Z"
+        "labeledAt": "2026-12-16T22:05:16Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T21:51:22.821Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T22:13:04.656Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "9445ced969df5a65187e46d8001ba588e636dcb3",
@@ -163,11 +135,66 @@
         "title": "chore(release): prov2 train of 8 PRs for v3.8.56 (2026-12-16)",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-16T20:24:33Z"
+      },
+      {
+        "n": 23112,
+        "head": "d5b508a02af1514978b776ea77fb54504d2df3ca",
+        "title": "fix(resilience): pass a duration to markBlocked from the pipeline semaphore hook",
+        "author": "gaurav0107",
+        "labeledAt": "2026-12-16T20:31:21Z"
+      },
+      {
+        "n": 23016,
+        "head": "44e3a0d804d38f2893db5c3403ac2f31d3c1ff61",
+        "title": "feat(resilience): opt-in control of account failover after a revoked credential",
+        "author": "gabrielalberton",
+        "labeledAt": "2026-12-16T20:40:45Z"
+      },
+      {
+        "n": 21499,
+        "head": "095fa217fad75ef553324a9f5812d0c91df788af",
+        "title": "fix(routing): honor Kimi account caps and queue transient contention",
+        "author": "same7soliman",
+        "labeledAt": "2026-12-16T20:45:13Z"
+      },
+      {
+        "n": 23115,
+        "head": "9fa30cb60a0f612263670dae1f9783daaf10385e",
+        "title": "fix(quality): key legacy dashboard sessions through the fingerprint helper",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T20:48:00Z"
+      },
+      {
+        "n": 20607,
+        "head": "01318b99860fcc07f7e7eea79c25ed2a6cdda8a8",
+        "title": "Fix/memory key injection orphan",
+        "author": "mystyc",
+        "labeledAt": "2026-12-16T20:50:30Z"
+      },
+      {
+        "n": 23117,
+        "head": "c103e3b981b2d7be4685426d5a1e6048b2609325",
+        "title": "perf(sse): weigh CJK tokens with a UTF-16 fast path",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T20:51:32Z"
+      },
+      {
+        "n": 20112,
+        "head": "7827a98ce899bac169e47ea3609e21b91da53da9",
+        "title": "fix(sse): normalize Mistral chat schema fields and retry 422 field rejections",
+        "author": "RayJW",
+        "labeledAt": "2026-12-16T21:03:36Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "305c91d072fb1b4d6df9c2696c8a993a942128e6",
+      "ref": "omni-queue/release-v3.8.56/b414-305c91d072fb",
+      "status": "green",
+      "startedAt": "2026-12-16T21:51:22.821Z",
+      "signatures": []
+    },
     {
       "baseSha": "407c1db199b5247045bf42fbaf8a6b873520c66c",
       "ref": "omni-queue/release-v3.8.56/b413-407c1db199b5",
@@ -230,13 +257,6 @@
       "status": "green",
       "startedAt": "2026-12-16T18:00:22.163Z",
       "signatures": []
-    },
-    {
-      "baseSha": "f61eb5eba6e323f4cf98092ea2170ce655d07005",
-      "ref": "omni-queue/release-v3.8.56/b404-f61eb5eba6e3",
-      "status": "green",
-      "startedAt": "2026-12-16T17:53:29.231Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -245,31 +265,13 @@
   "counters": {
     "batchSeq": 415,
     "ciRuns": 292,
-    "landedPrs": 674,
-    "landedBatches": 266,
+    "landedPrs": 681,
+    "landedBatches": 267,
     "redBatches": 30,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T08:32:07.512Z",
-      "type": "error",
-      "detail": "GET /repos/cheaper-inference/OmniRoute/issues/22779/comments?per_page=100 → 503: No server is currently available to service your request. Sorry about that. Please try resubmitting your request and contact us if the problem persists.",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49754007636"
-    },
-    {
-      "at": "2026-12-16T08:32:34.790Z",
-      "type": "landed",
-      "batchId": "b367",
-      "prs": [
-        22779,
-        22892,
-        22256
-      ],
-      "sha": "609e39ebe192335f0b7339f79b7882b4dcbb61b3",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49754170172"
-    },
     {
       "at": "2026-12-16T08:33:23.468Z",
       "type": "batch-started",
@@ -3318,9 +3320,42 @@
       ],
       "sha": "305c91d072fb1b4d6df9c2696c8a993a942128e6",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49918653755"
+    },
+    {
+      "at": "2026-12-16T22:17:08.171Z",
+      "type": "land-blessed",
+      "batchId": "b414",
+      "prs": [
+        23112,
+        23016,
+        21499,
+        23115,
+        20607,
+        23117,
+        20112
+      ],
+      "sha": "305c91d072fb1b4d6df9c2696c8a993a942128e6",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49918653755"
+    },
+    {
+      "at": "2026-12-16T22:17:12.151Z",
+      "type": "landed",
+      "batchId": "b414",
+      "prs": [
+        23112,
+        23016,
+        21499,
+        23115,
+        20607,
+        23117,
+        20112
+      ],
+      "sha": "305c91d072fb1b4d6df9c2696c8a993a942128e6",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49918653755"
     }
   ],
-  "updatedAt": "2026-12-16T22:17:05.576Z",
+  "updatedAt": "2026-12-16T22:17:39.448Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3331,193 +3366,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T22:12:26.474Z",
-  "stack": [
-    {
-      "batchId": "b415",
-      "candidateRef": "omni-queue/release-v3.8.56/b415-9e0bf9191ddf",
-      "candidateSha": "9e0bf9191ddffb13aa945a1f5147bd35745dc873",
-      "baseSha": "305c91d072fb1b4d6df9c2696c8a993a942128e6",
-      "compareSha": "9445ced969df5a65187e46d8001ba588e636dcb3",
-      "treeSha": "502ac501a698e0a28486a5de7c283b8e4f35b5f6",
-      "prs": [
-        {
-          "n": 20305,
-          "head": "e78b548a655eb598515deb0f6b1150535188df68",
-          "title": "fix(routing): preserve Claude session affinity during auto-combo selection",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-16T22:03:36Z"
-        },
-        {
-          "n": 23122,
-          "head": "4a6272c1ae4a784e683c16d6897bf1bdf9cb589c",
-          "title": "docs(readme): link the community Linux tray app",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T22:05:06Z"
-        },
-        {
-          "n": 23120,
-          "head": "ea5a05d1d20d4dc06735193b63815dec4a0eee6b",
-          "title": "test(cli): stop launch gateway test processes without cutting their coverage file",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T22:05:16Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 22912,
-          "head": "478d6e58b8b2bb3d3d478543a4e67bc386b018b4",
-          "title": "fix(cli-tools): write API-key config files owner-only and drop unread key copies",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-16T19:20:38Z"
-        },
-        {
-          "n": 21642,
-          "head": "c80dbcfcb868f38ee575567ecc21c0258b86eaa7",
-          "title": "fix(deploy): do not cache a mutable image tag in either install path",
-          "author": "abhisheksharma2411",
-          "labeledAt": "2026-12-16T19:29:10Z"
-        },
-        {
-          "n": 23071,
-          "head": "1da0b0591c15ff7d04021fddb8a1a975fd54f9db",
-          "title": "fix(executors): drop the Fireworks reasoning fields it rejects (split from #22862)",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T19:33:22Z"
-        },
-        {
-          "n": 23101,
-          "head": "91bb1af7df9087e9debabdfc0c8528db624c208a",
-          "title": "docs(api): mark the root /api/tags route as legacy",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T19:37:59Z"
-        },
-        {
-          "n": 23074,
-          "head": "4ee771ade549bc556c420f19ca4fb704c37d36af",
-          "title": "fix(providers): add an opt-in flag so the Antigravity family quota total does not exclude an account alone",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T19:42:28Z"
-        },
-        {
-          "n": 23103,
-          "head": "a43047d77a48200c413f24dc4c2db47a0c83929c",
-          "title": "fix(deps): update the OpenCode plugin v2 semver copy to 7.8.6",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T19:43:42Z"
-        },
-        {
-          "n": 23106,
-          "head": "e6fc525dfd8f72259dca8cbc6b67280672110077",
-          "title": "docs(digitalocean): run the OPERATIONS.md volume helpers on redis:8.8.5-alpine",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T19:44:08Z"
-        },
-        {
-          "n": 23064,
-          "head": "31473d2a5fa47d7c75a09edd8969bfddff23e6ab",
-          "title": "fix(translator): flatten Chat-nested function tools on the Responses lane",
-          "author": "lepkov",
-          "labeledAt": "2026-12-16T19:46:38Z"
-        },
-        {
-          "n": 21164,
-          "head": "4bb3609768131a5a93f1af7d13b845ddc3ff0b25",
-          "title": "feat(providers): Vercel AI Gateway speech (TTS)",
-          "author": "BACbKA84-AI",
-          "labeledAt": "2026-12-16T20:09:32Z"
-        },
-        {
-          "n": 20407,
-          "head": "2246e2f7734cbc1fad5c08e7528a6565cc619e90",
-          "title": "fix(oauth): recheck stale Codex quota before terminal rejection",
-          "author": "stanleytejakusuma",
-          "labeledAt": "2026-12-16T20:15:05Z"
-        },
-        {
-          "n": 21445,
-          "head": "c31e17384970a494f6fe746f5623c2149af398b3",
-          "title": "perf(modelsdev): diff-based pricing and capability saves instead of full replace",
-          "author": "SecInsight",
-          "labeledAt": "2026-12-16T20:17:39Z"
-        },
-        {
-          "n": 21485,
-          "head": "76696581010fe0948d589bed619c3c145324509f",
-          "title": "fix(combo): fail fast when no remaining target fits an oversized payload",
-          "author": "nareshh74",
-          "labeledAt": "2026-12-16T20:21:54Z"
-        },
-        {
-          "n": 23097,
-          "head": "ccc5a0f89dfd13c6cc571b5e5a05c2223c6c1ff0",
-          "title": "fix(quality): do not block release merges on secrets already on the release",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T20:22:45Z"
-        },
-        {
-          "n": 23104,
-          "head": "aeb8771fefb735c103e8952f492b39a627f76d4a",
-          "title": "chore(release): prov2 train of 8 PRs for v3.8.56 (2026-12-16)",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T20:24:33Z"
-        },
-        {
-          "n": 23112,
-          "head": "d5b508a02af1514978b776ea77fb54504d2df3ca",
-          "title": "fix(resilience): pass a duration to markBlocked from the pipeline semaphore hook",
-          "author": "gaurav0107",
-          "labeledAt": "2026-12-16T20:31:21Z"
-        },
-        {
-          "n": 23016,
-          "head": "44e3a0d804d38f2893db5c3403ac2f31d3c1ff61",
-          "title": "feat(resilience): opt-in control of account failover after a revoked credential",
-          "author": "gabrielalberton",
-          "labeledAt": "2026-12-16T20:40:45Z"
-        },
-        {
-          "n": 21499,
-          "head": "095fa217fad75ef553324a9f5812d0c91df788af",
-          "title": "fix(routing): honor Kimi account caps and queue transient contention",
-          "author": "same7soliman",
-          "labeledAt": "2026-12-16T20:45:13Z"
-        },
-        {
-          "n": 23115,
-          "head": "9fa30cb60a0f612263670dae1f9783daaf10385e",
-          "title": "fix(quality): key legacy dashboard sessions through the fingerprint helper",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T20:48:00Z"
-        },
-        {
-          "n": 20607,
-          "head": "01318b99860fcc07f7e7eea79c25ed2a6cdda8a8",
-          "title": "Fix/memory key injection orphan",
-          "author": "mystyc",
-          "labeledAt": "2026-12-16T20:50:30Z"
-        },
-        {
-          "n": 23117,
-          "head": "c103e3b981b2d7be4685426d5a1e6048b2609325",
-          "title": "perf(sse): weigh CJK tokens with a UTF-16 fast path",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T20:51:32Z"
-        },
-        {
-          "n": 20112,
-          "head": "7827a98ce899bac169e47ea3609e21b91da53da9",
-          "title": "fix(sse): normalize Mistral chat schema fields and retry 422 field rejections",
-          "author": "RayJW",
-          "labeledAt": "2026-12-16T21:03:36Z"
-        }
-      ],
-      "startedAt": "2026-12-16T22:13:04.656Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T22:17:05.576Z"
-  }
+  "lastFullReadAt": "2026-12-16T22:17:34.026Z"
 }
