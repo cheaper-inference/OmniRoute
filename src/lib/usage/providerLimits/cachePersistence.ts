@@ -65,6 +65,57 @@ function servePreviousLimitsCache(
   return { connection, usage: staleUsage, cache: served };
 }
 
+type PersistedLimits = {
+  connection: ProviderConnectionLike;
+  usage: JsonRecord;
+  cache: ProviderLimitsCacheEntry;
+};
+
+/** A later flight already stored a newer read: serve that read instead of this one. */
+function serveNewerStoredRead(
+  connection: ProviderConnectionLike,
+  usage: JsonRecord,
+  previous: ProviderLimitsCacheEntry
+): PersistedLimits {
+  return {
+    connection,
+    usage: {
+      ...usage,
+      quotas: previous.quotas,
+      fetchedAt: previous.fetchedAt,
+      source: previous.source,
+      oauthUsageFetchedAt: previous.oauthUsageFetchedAt,
+    },
+    cache: previous,
+  };
+}
+
+/** Codex serves the row as stored now, and drops the quota cache once this read is the current one. */
+function serveCodexCurrentRead(
+  connectionId: string,
+  connection: ProviderConnectionLike,
+  usage: JsonRecord,
+  mergedUsage: JsonRecord,
+  cache: ProviderLimitsCacheEntry
+): PersistedLimits {
+  const current = getProviderLimitsCache(connectionId) ?? cache;
+  if (!usage._stale && !usage.message && current.fetchedAt === cache.fetchedAt) {
+    invalidateCodexQuotaCache(connectionId);
+  }
+  const { quotas, fetchedAt, source: cacheSource, oauthUsageFetchedAt } = current;
+  return {
+    connection,
+    usage: {
+      ...mergedUsage,
+      quotas,
+      fetchedAt,
+      source: cacheSource,
+      oauthUsageFetchedAt,
+    },
+    cache: current,
+  };
+}
+
 export function persistMergedProviderLimitsCache(
   connectionId: string,
   connection: ProviderConnectionLike,
@@ -92,17 +143,7 @@ export function persistMergedProviderLimitsCache(
     previous &&
     isOlderThanStoredRead(connectionId, newCache.fetchedAt)
   ) {
-    return {
-      connection,
-      usage: {
-        ...usage,
-        quotas: previous.quotas,
-        fetchedAt: previous.fetchedAt,
-        source: previous.source,
-        oauthUsageFetchedAt: previous.oauthUsageFetchedAt,
-      },
-      cache: previous,
-    };
+    return serveNewerStoredRead(connection, usage, previous);
   }
 
   const mergedUsage: JsonRecord = {
@@ -122,22 +163,7 @@ export function persistMergedProviderLimitsCache(
     return { connection, usage: { ...stored }, cache: stored };
   }
   if (connection.provider === "codex") {
-    const current = getProviderLimitsCache(connectionId) ?? cache;
-    if (!usage._stale && !usage.message && current.fetchedAt === cache.fetchedAt) {
-      invalidateCodexQuotaCache(connectionId);
-    }
-    const { quotas, fetchedAt, source: cacheSource, oauthUsageFetchedAt } = current;
-    return {
-      connection,
-      usage: {
-        ...mergedUsage,
-        quotas,
-        fetchedAt,
-        source: cacheSource,
-        oauthUsageFetchedAt,
-      },
-      cache: current,
-    };
+    return serveCodexCurrentRead(connectionId, connection, usage, mergedUsage, cache);
   }
   return { connection, usage: mergedUsage, cache };
 }
