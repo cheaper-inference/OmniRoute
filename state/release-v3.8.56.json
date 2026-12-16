@@ -3,13 +3,55 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b379",
+    "batchId": "b380",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b379-54b797e9a89b",
-    "candidateSha": "54b797e9a89bce0dda6423f88d37140427df3538",
-    "baseSha": "893ec2b387f12410c3d9d574053716560c08706b",
-    "treeSha": "a7905bf2fb59004b77836e234ddfe9da5428821e",
+    "candidateRef": "omni-queue/release-v3.8.56/b380-2629dbb36377",
+    "candidateSha": "2629dbb36377fe4590c8cfede0c5ead92d56e258",
+    "baseSha": "54b797e9a89bce0dda6423f88d37140427df3538",
+    "treeSha": "900d8806d3642ed79c77713c82c2ed76d9c8a2f8",
     "prs": [
+      {
+        "n": 22774,
+        "head": "0a1f813df4f0b79d48a6c74af6fb279afdef5291",
+        "title": "fix(cache): keep the direct DeepSeek prefix stable when memory changes",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-16T11:46:43Z"
+      },
+      {
+        "n": 21159,
+        "head": "aa2fecd1182d59d7e8ee4d07f34c9ee437a0fc56",
+        "title": "db: release an exclusive SQLite lock by closing the holder",
+        "author": "HouMinXi",
+        "labeledAt": "2026-12-16T11:49:12Z"
+      },
+      {
+        "n": 22365,
+        "head": "e07469c98be6e6cfc118809a215315b3ea69a12a",
+        "title": "fix(sse): preserve Codex agent_message items on native OpenAI-compatible Responses passthrough",
+        "author": "msolnik",
+        "labeledAt": "2026-12-16T11:52:37Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-16T11:54:01.052Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "593d25106f20745ebd3e5662b05e72cd2106a09e",
+    "chainPrs": [
+      {
+        "n": 23027,
+        "head": "33367f4a383056dd267339435a9af51d9534f510",
+        "title": "feat(ci): refuse workflow changes from fork pull requests",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T11:14:28Z"
+      },
+      {
+        "n": 21836,
+        "head": "fb7f664c99c22344dd2a659eb7e1ecd170b495b9",
+        "title": "fix(combo): keep the same-model retry on the last target when a model lockout applies",
+        "author": "MikeTuev",
+        "labeledAt": "2026-12-16T11:20:29Z"
+      },
       {
         "n": 23044,
         "head": "6d418a7252b08dd6f007a076d23345fd2fc1ecdb",
@@ -66,31 +108,16 @@
         "author": "fabioKoruja00",
         "labeledAt": "2026-12-16T11:36:31Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T11:38:19.245Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "593d25106f20745ebd3e5662b05e72cd2106a09e",
-    "chainPrs": [
-      {
-        "n": 23027,
-        "head": "33367f4a383056dd267339435a9af51d9534f510",
-        "title": "feat(ci): refuse workflow changes from fork pull requests",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T11:14:28Z"
-      },
-      {
-        "n": 21836,
-        "head": "fb7f664c99c22344dd2a659eb7e1ecd170b495b9",
-        "title": "fix(combo): keep the same-model retry on the last target when a model lockout applies",
-        "author": "MikeTuev",
-        "labeledAt": "2026-12-16T11:20:29Z"
-      }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "54b797e9a89bce0dda6423f88d37140427df3538",
+      "ref": "omni-queue/release-v3.8.56/b379-54b797e9a89b",
+      "status": "green",
+      "startedAt": "2026-12-16T11:38:19.245Z",
+      "signatures": []
+    },
     {
       "baseSha": "893ec2b387f12410c3d9d574053716560c08706b",
       "ref": "omni-queue/release-v3.8.56/b378-893ec2b387f1",
@@ -153,65 +180,21 @@
       "status": "green",
       "startedAt": "2026-12-16T08:51:14.128Z",
       "signatures": []
-    },
-    {
-      "baseSha": "2e05a175f75d6ba7f892f523ca594381362c6629",
-      "ref": "omni-queue/release-v3.8.56/b369-2e05a175f75d",
-      "status": "green",
-      "startedAt": "2026-12-16T08:33:18.720Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 380,
-    "ciRuns": 257,
-    "landedPrs": 539,
-    "landedBatches": 231,
+    "batchSeq": 381,
+    "ciRuns": 258,
+    "landedPrs": 547,
+    "landedBatches": 232,
     "redBatches": 25,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-15T03:53:40.442Z",
-      "type": "batch-started",
-      "batchId": "b330",
-      "prs": [
-        21031
-      ],
-      "sha": "81493484e99f9c1b1bb5cc0317d314908f16af43",
-      "detail": "1 PR(s) on 79df668f0930; window 8; stacked on b329, compared with 4681558dd819",
-      "labeledAt": {
-        "21031": "2026-12-15T03:47:48Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49458519002"
-    },
-    {
-      "at": "2026-12-15T04:07:58.213Z",
-      "type": "checks-green",
-      "batchId": "b329",
-      "prs": [
-        22898
-      ],
-      "sha": "79df668f09304bcc3ec8ef7104d26af62280c689",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49460501474"
-    },
-    {
-      "at": "2026-12-15T04:08:14.979Z",
-      "type": "land-blessed",
-      "batchId": "b329",
-      "prs": [
-        22898
-      ],
-      "sha": "79df668f09304bcc3ec8ef7104d26af62280c689",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49460501474"
-    },
     {
       "at": "2026-12-15T04:08:18.274Z",
       "type": "landed",
@@ -3464,9 +3447,66 @@
       ],
       "sha": "54b797e9a89bce0dda6423f88d37140427df3538",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49791893057"
+    },
+    {
+      "at": "2026-12-16T12:03:26.045Z",
+      "type": "land-blessed",
+      "batchId": "b379",
+      "prs": [
+        23044,
+        12816,
+        20444,
+        21557,
+        20239,
+        20798,
+        22947,
+        22587
+      ],
+      "sha": "54b797e9a89bce0dda6423f88d37140427df3538",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49791893057"
+    },
+    {
+      "at": "2026-12-16T12:03:30.923Z",
+      "type": "landed",
+      "batchId": "b379",
+      "prs": [
+        23044,
+        12816,
+        20444,
+        21557,
+        20239,
+        20798,
+        22947,
+        22587
+      ],
+      "sha": "54b797e9a89bce0dda6423f88d37140427df3538",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49791893057"
+    },
+    {
+      "at": "2026-12-16T12:04:43.940Z",
+      "type": "batch-started",
+      "batchId": "b381",
+      "prs": [
+        22392,
+        22954,
+        21846,
+        20165
+      ],
+      "sha": "b97aab00f60d2e57b2fba1dd2444542421f7c129",
+      "detail": "4 PR(s) on 2629dbb36377; window 9; stacked on b380, compared with 593d25106f20",
+      "labeledAt": {
+        "20165": "2026-12-16T12:00:39Z",
+        "21846": "2026-12-16T11:57:37Z",
+        "22392": "2026-12-16T11:54:10Z",
+        "22954": "2026-12-16T11:55:49Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49791893057"
     }
   ],
-  "updatedAt": "2026-12-16T12:03:23.037Z",
+  "updatedAt": "2026-12-16T12:04:45.580Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3477,36 +3517,43 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T11:53:23.880Z",
+  "lastFullReadAt": "2026-12-16T12:04:07.196Z",
   "stack": [
     {
-      "batchId": "b380",
-      "candidateRef": "omni-queue/release-v3.8.56/b380-2629dbb36377",
-      "candidateSha": "2629dbb36377fe4590c8cfede0c5ead92d56e258",
-      "baseSha": "54b797e9a89bce0dda6423f88d37140427df3538",
+      "batchId": "b381",
+      "candidateRef": "omni-queue/release-v3.8.56/b381-b97aab00f60d",
+      "candidateSha": "b97aab00f60d2e57b2fba1dd2444542421f7c129",
+      "baseSha": "2629dbb36377fe4590c8cfede0c5ead92d56e258",
       "compareSha": "593d25106f20745ebd3e5662b05e72cd2106a09e",
-      "treeSha": "900d8806d3642ed79c77713c82c2ed76d9c8a2f8",
+      "treeSha": "033427d4292b80b812b3150d712d8248fc2d3956",
       "prs": [
         {
-          "n": 22774,
-          "head": "0a1f813df4f0b79d48a6c74af6fb279afdef5291",
-          "title": "fix(cache): keep the direct DeepSeek prefix stable when memory changes",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-16T11:46:43Z"
+          "n": 22392,
+          "head": "4bd1862201bc3683488c4da2fa86060a3e1b6387",
+          "title": "docs(skills): fix CLI command roots in the CLI skills table",
+          "author": "kevinWangSheng",
+          "labeledAt": "2026-12-16T11:54:10Z"
         },
         {
-          "n": 21159,
-          "head": "aa2fecd1182d59d7e8ee4d07f34c9ee437a0fc56",
-          "title": "db: release an exclusive SQLite lock by closing the holder",
-          "author": "HouMinXi",
-          "labeledAt": "2026-12-16T11:49:12Z"
+          "n": 22954,
+          "head": "aad2fe187823b76de9a4033628339cca785cd2a1",
+          "title": "fix(skills): bound sandbox output and encrypt stored proxy and webhook secrets",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-16T11:55:49Z"
         },
         {
-          "n": 22365,
-          "head": "e07469c98be6e6cfc118809a215315b3ea69a12a",
-          "title": "fix(sse): preserve Codex agent_message items on native OpenAI-compatible Responses passthrough",
-          "author": "msolnik",
-          "labeledAt": "2026-12-16T11:52:37Z"
+          "n": 21846,
+          "head": "6120e85bbf7dc92e36f1cb6b594ef062b296edd6",
+          "title": "fix(sse): close cleanly when the upstream resets after the turn's terminal",
+          "author": "TuanNancy",
+          "labeledAt": "2026-12-16T11:57:37Z"
+        },
+        {
+          "n": 20165,
+          "head": "49e49d51c2ef087a0f277e6341fd7d723c233bc1",
+          "title": "fix(backend): download the aarch64 CLIProxyAPI asset on ARM64 hosts",
+          "author": "gaurav0107",
+          "labeledAt": "2026-12-16T12:00:39Z"
         }
       ],
       "chainPrs": [
@@ -3579,14 +3626,31 @@
           "title": "fix(routing): honor soft budgets throughout Auto Combo dispatch",
           "author": "fabioKoruja00",
           "labeledAt": "2026-12-16T11:36:31Z"
+        },
+        {
+          "n": 22774,
+          "head": "0a1f813df4f0b79d48a6c74af6fb279afdef5291",
+          "title": "fix(cache): keep the direct DeepSeek prefix stable when memory changes",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-16T11:46:43Z"
+        },
+        {
+          "n": 21159,
+          "head": "aa2fecd1182d59d7e8ee4d07f34c9ee437a0fc56",
+          "title": "db: release an exclusive SQLite lock by closing the holder",
+          "author": "HouMinXi",
+          "labeledAt": "2026-12-16T11:49:12Z"
+        },
+        {
+          "n": 22365,
+          "head": "e07469c98be6e6cfc118809a215315b3ea69a12a",
+          "title": "fix(sse): preserve Codex agent_message items on native OpenAI-compatible Responses passthrough",
+          "author": "msolnik",
+          "labeledAt": "2026-12-16T11:52:37Z"
         }
       ],
-      "startedAt": "2026-12-16T11:54:01.052Z",
+      "startedAt": "2026-12-16T12:04:38.153Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T12:03:23.037Z"
-  }
+  ]
 }
