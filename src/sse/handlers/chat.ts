@@ -30,6 +30,7 @@ import { resolveClientApiKey } from "../services/clientApiKeyResolver";
 import {
   getRuntimeProviderProfile,
   clearModelLock,
+  clearModelLockExemptingUpstreamResets,
   lockModel,
   recordModelLockoutFailure,
   isDailyQuotaExhausted,
@@ -45,7 +46,7 @@ import { getCombo } from "../services/model";
 import { stripContextWindowSuffix } from "@omniroute/open-sse/services/model.ts";
 import { parseModelServiceTier } from "@omniroute/open-sse/utils/modelServiceTier.ts";
 import { resolveBareModelToConnectionDefault } from "@omniroute/open-sse/services/model.ts";
-import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
+import { errorResponse, sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 import { resolveRequestPriorityClass } from "@omniroute/open-sse/utils/requestPriority.ts";
 import { trustedInternalTestMark } from "@omniroute/open-sse/utils/selfHop.ts";
 import { isInternalAdmissionBypass } from "@/shared/middleware/chatAdmissionIdentity.ts";
@@ -234,6 +235,7 @@ import { generateRequestId } from "../../shared/utils/requestId";
 import { logAuditEvent } from "../../lib/compliance/index";
 import { authorizeRequiredApiKeyStream } from "@/shared/utils/requiredApiKeyTransport";
 import { enforceApiKeyPolicy } from "../../shared/utils/apiKeyPolicy";
+import { bindKeyQuotaReservation } from "../../domain/keyQuota";
 import { rejectIfMeteredBudgetExceeded } from "@/lib/usage/meteredBudgetPolicy";
 import { hasProviderQuotaBypassScope } from "../../shared/constants/apiKeyPolicyScopes";
 import { cloneBoundedForLog } from "@omniroute/open-sse/utils/requestLogger.ts";
@@ -409,9 +411,35 @@ function hasAgentGuardLiveTestExemption(options: {
   return options.forceLiveComboTest === true || options.agentGuardTrustedLiveTest === true;
 }
 
+/** The credential-selection flags a combo target may carry. */
+type ComboTargetSelectionFlags = {
+  allowRateLimitedConnection?: boolean;
+  allowModelLockedConnection?: boolean;
+};
+
+/**
+ * Credential-selection allowances a combo target may carry: a transiently
+ * rate-limited provider, and the last target's same-model retry past the model
+ * lock its own first failure created.
+ */
+function comboTargetSelectionAllowances(target: ComboTargetSelectionFlags) {
+  return {
+    ...(target.allowRateLimitedConnection ? { allowRateLimitedConnections: true } : {}),
+    ...(target.allowModelLockedConnection ? { allowModelLockedConnections: true } : {}),
+  };
+}
+
 /** A combo target's traffic type: shadow targets meet the agent guard without recording state. */
 function trafficTypeOf(target: { trafficType?: "production" | "shadow" } | undefined) {
   return target?.trafficType;
+}
+
+/** A combo target's selection flags as the booleans handleSingleModelChat takes. */
+function comboTargetSelectionOptions(target?: ComboTargetSelectionFlags) {
+  return {
+    allowRateLimitedConnection: target?.allowRateLimitedConnection === true,
+    allowModelLockedConnection: target?.allowModelLockedConnection === true,
+  };
 }
 
 function logBreakerStateChange(name: string, from: string, to: string): void {
@@ -807,7 +835,14 @@ async function handleAdmittedChat(
   telemetry.startPhase("policy");
   const tierModifier = parseModelServiceTier(modelStr);
   const policyModel = tierModifier && !(await getCombo(modelStr)) ? tierModifier.model : modelStr;
-  const policy = await enforceApiKeyPolicy(request, policyModel, DEFER_METERED_BUDGET);
+  const policy = await enforceApiKeyPolicy(request, policyModel, {
+    ...DEFER_METERED_BUDGET,
+    reserveKeyQuota: true,
+  });
+  if (policy.keyQuotaReservation) {
+    admissionContext.holdKeyQuota(policy.keyQuotaReservation);
+    if (policy.apiKeyInfo) bindKeyQuotaReservation(policy.apiKeyInfo, policy.keyQuotaReservation);
+  }
   if (policy.rejection) {
     log.warn(
       "POLICY",
@@ -1338,8 +1373,7 @@ async function handleAdmittedChat(
       handleSingleModel: (
         b: any,
         m: string,
-        target?: {
-          allowRateLimitedConnection?: boolean;
+        target?: ComboTargetSelectionFlags & {
           connectionId?: string | null;
           executionKey?: string | null;
           stepId?: string | null;
@@ -1379,7 +1413,7 @@ async function handleAdmittedChat(
             comboStepId: target?.stepId || null,
             comboExecutionKey: target?.executionKey || target?.stepId || null,
             skipUpstreamRetry: target?.failoverBeforeRetry ?? false,
-            allowRateLimitedConnection: target?.allowRateLimitedConnection === true,
+            ...comboTargetSelectionOptions(target),
             preselectedCredentials: (() => {
               const key = getComboCredentialCacheKey(m, target);
               const credentials = comboPreselectedCredentials.get(key);
@@ -1614,9 +1648,10 @@ async function handleAdmittedChat(
       ),
   });
   recordTelemetry(telemetry);
+  const clientResponse = await withUpstreamNotFoundContext(response);
   return withModalityBridgeHeader(
     withConversationId(
-      withCorrelationId(withSessionHeader(response, sessionId), reqId),
+      withCorrelationId(withSessionHeader(clientResponse, sessionId), reqId),
       conversationId
     ),
     modalityBridgeHeader
@@ -1639,12 +1674,66 @@ export async function handleChat(...args: Parameters<typeof handleChatWithAdmiss
   return withOmniRouteVersionHeader(await handleChatWithAdmission(...args));
 }
 
+// Provider failover inspects the original response body before this context is added.
+const upstreamNotFoundContext = new WeakMap<Response, string>();
+
+async function withUpstreamNotFoundContext(response: Response): Promise<Response> {
+  const context = upstreamNotFoundContext.get(response);
+  if (!context) return response;
+
+  const body = await response
+    .clone()
+    .json()
+    .catch(() => null);
+  const error = typeof body?.error?.message === "string" ? body.error : body;
+  const field = typeof error?.message === "string" ? "message" : "_rawText";
+  const message = error?.[field];
+  if (typeof message !== "string") return response;
+
+  error[field] = `${message} ${sanitizeErrorMessage(context)}`;
+  const headers = new Headers(response.headers);
+  headers.delete("Content-Length");
+  return Response.json(body, { status: response.status, statusText: response.statusText, headers });
+}
+
 function readEmptyStreamSiblingRecoveryFlag(): boolean {
   try {
     return isFeatureFlagEnabled("EMPTY_STREAM_SIBLING_RECOVERY_ENABLED");
   } catch {
     return false;
   }
+}
+
+/** #21849: off by default; see settleLockoutsAfterSuccess. */
+const UPSTREAM_RESET_LOCKOUT_GUARD_FLAG = "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED";
+
+/**
+ * Success path for model lockouts and quota health. With UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED off (the
+ * default), every success clears the model lockout and marks quota healthy, as before. On, a
+ * success does not prove a rate/quota window reopened, since walls routinely let small or
+ * test-shaped requests through while still rejecting real traffic:
+ * (A) a lockout whose cooldown IS a verified upstream reset declaration (Retry-After /
+ *     X-RateLimit-Reset / RetryInfo) stays until its declared instant; every other lockout
+ *     clears exactly as before;
+ * (B) an internal live-test probe (the model/combo/connection test routes self-loop through
+ *     this handler with the self-hop-vouched internal-test mark) proves the credential
+ *     answers, not that quota is healthy: it clears no lockout and never marks quota healthy,
+ *     the same ruling the test routes apply to a future rate_limited_until.
+ */
+function settleLockoutsAfterSuccess(
+  provider: string,
+  connectionId: string,
+  model: string | null | undefined,
+  headers: Parameters<typeof trustedInternalTestMark>[0] | undefined
+): void {
+  if (!isFeatureFlagEnabled(UPSTREAM_RESET_LOCKOUT_GUARD_FLAG)) {
+    clearModelLock(provider, connectionId, model);
+    markQuotaHealthy(connectionId);
+    return;
+  }
+  if (trustedInternalTestMark(headers) !== null) return;
+  clearModelLockExemptingUpstreamResets(provider, connectionId, model);
+  markQuotaHealthy(connectionId);
 }
 
 /** Handle one resolved model through gates, credentials, and retry/fallback. */
@@ -1671,6 +1760,7 @@ async function handleSingleModelChat(
     comboExecutionKey?: string | null;
     skipUpstreamRetry?: boolean;
     allowRateLimitedConnection?: boolean;
+    allowModelLockedConnection?: boolean;
     preselectedCredentials?: any;
     cachedSettings?: any;
     providerId?: string | null;
@@ -2049,6 +2139,12 @@ async function handleSingleModelChat(
     response: Response,
     connectionId: string | null | undefined
   ): Response => withSelectedConnectionHeader(response, connectionId, routingTelemetry());
+  const markUpstreamNotFound = (response: Response): Response => {
+    if (comboName === null && response.status === HTTP_STATUS.NOT_FOUND) {
+      upstreamNotFoundContext.set(response, `(provider: ${provider}, model: ${model})`);
+    }
+    return response;
+  };
   const occupancySessionKey =
     runtimeOptions.sessionAffinityKey ?? runtimeOptions.sessionId ?? `request:${randomUUID()}`;
   let initialPreselectedCredentials = runtimeOptions.preselectedCredentials;
@@ -2110,9 +2206,7 @@ async function handleSingleModelChat(
             reserveOAuthSession: true,
             ...(hasForcedConnection && !isCombo ? { explicitConnectionPin: true } : {}),
             ...(agy.on ? { reserveAntigravityLease: true, routingRequestId: agy.requestId } : {}),
-            ...(runtimeOptions.allowRateLimitedConnection
-              ? { allowRateLimitedConnections: true }
-              : {}),
+            ...comboTargetSelectionAllowances(runtimeOptions),
             ...(forceLiveComboTest
               ? { allowSuppressedConnections: true, bypassQuotaPolicy: true }
               : {}),
@@ -2282,7 +2376,13 @@ async function handleSingleModelChat(
             : null;
         // No account was selected for this response; don't report a previous attempt's plan.
         selectedConnectionPlan = null;
-        return withRoutingTelemetry(noCredsRes, lastFailedConnectionId);
+        const response = withRoutingTelemetry(noCredsRes, lastFailedConnectionId);
+        // Cooldown responses already name the provider/model, and catalog 404s are local.
+        return lastStatus === HTTP_STATUS.NOT_FOUND &&
+          !credentials?.allRateLimited &&
+          !credentials?.modelUnavailable
+          ? markUpstreamNotFound(response)
+          : response;
       }
 
       if (pendingFallback !== null) {
@@ -2632,8 +2732,7 @@ async function handleSingleModelChat(
       const servedConnectionId = refreshedCredentials?.connectionId || credentials.connectionId;
       if (result.success) {
         if (isCodexResponseCurrent(result.response, true)) {
-          clearModelLock(provider, servedConnectionId, model);
-          markQuotaHealthy(servedConnectionId);
+          settleLockoutsAfterSuccess(provider, servedConnectionId, model, request?.headers);
         }
         // Acquired probes were settled inside execute(); other successes settle here or in combo.
         if (
@@ -2706,7 +2805,7 @@ async function handleSingleModelChat(
         }
         if (muse.museFailureMarksAccount(result)) {
           await markAccountUnavailable(
-            credentials.connectionId,
+            servedConnectionId,
             result.status,
             String(result.rawMessage ?? result.error ?? ""),
             provider,
@@ -2724,7 +2823,7 @@ async function handleSingleModelChat(
             breaker._onFailure();
           }
         }
-        return muse.museFailureResponse(museOwner, result);
+        return markUpstreamNotFound(muse.museFailureResponse(museOwner, result));
       }
 
       // A hard-lease rejection must not mutate account state or retry.
@@ -3103,13 +3202,15 @@ async function handleSingleModelChat(
         const match = errorStr.match(/today's quota for model ([^,]+)/);
         const limitedModel = match ? match[1].trim() : model;
 
-        const mlSettings = resolveModelLockoutSettings(runtimeOptions.cachedSettings);
+        // A direct single-model request carries no cachedSettings; use the settings this
+        // handler already resolved for the request (#23005 follow-up).
+        const mlSettings = resolveModelLockoutSettings(cachedRuntimeSettings);
         if (mlSettings.enabled && mlSettings.errorCodes.includes(result.status)) {
           // Lock until tomorrow 00:00. Antigravity meters per exact model (#8630).
           const lockScope = provider === "antigravity" ? "exact" : undefined;
           const lockResult = recordModelLockoutFailure(
             provider,
-            credentials.connectionId,
+            servedConnectionId,
             limitedModel,
             "quota_exhausted",
             result.status,
@@ -3121,7 +3222,7 @@ async function handleSingleModelChat(
           log.info(
             "MODEL_DAILY_QUOTA",
             JSON.stringify({
-              connection: credentials.connectionId.slice(0, 8),
+              connection: servedConnectionId.slice(0, 8),
               model: limitedModel,
               cooldownMs: lockResult.cooldownMs,
               failureCount: lockResult.failureCount,
@@ -3134,7 +3235,7 @@ async function handleSingleModelChat(
 
       if (!dailyQuotaExhausted && !isRefusalReplay) {
         await maybeMarkChatAccountExhaustedFrom429({
-          connectionId: credentials.connectionId,
+          connectionId: servedConnectionId,
           provider,
           status: result.status,
           errorText: errorStr,
@@ -3214,7 +3315,7 @@ async function handleSingleModelChat(
         ? { shouldFallback: false, cooldownMs: 0 }
         : await runWithCodexResponseFence(result.response, () =>
             markAccountUnavailable(
-              credentials.connectionId,
+              servedConnectionId,
               result.status,
               errorStr,
               provider,
@@ -3265,7 +3366,7 @@ async function handleSingleModelChat(
             const evicted = evictSessionAccountAffinityForConnection(
               runtimeOptions.sessionAffinityKey,
               provider,
-              credentials.connectionId
+              servedConnectionId
             );
             if (evicted instanceof Promise) await evicted;
           } catch {
@@ -3278,7 +3379,7 @@ async function handleSingleModelChat(
             : "upstream_error",
           credentials.connectionId
         );
-        excludedConnectionIds.add(credentials.connectionId);
+        excludedConnectionIds.add(credentials.connectionId).add(servedConnectionId);
         lastError = result.error;
         lastStatus = result.status;
         requestRetryLastError = result.error;
@@ -3297,7 +3398,7 @@ async function handleSingleModelChat(
         breaker._onFailure();
       }
 
-      return withRoutingTelemetry(result.response, credentials?.connectionId);
+      return markUpstreamNotFound(withRoutingTelemetry(result.response, credentials?.connectionId));
     }
   }
 }

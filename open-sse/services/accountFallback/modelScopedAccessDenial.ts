@@ -1,17 +1,15 @@
 /**
- * ModelScope lists models that individual keys cannot access in its public catalog.
- * Its `401 { error: { code: "invalid_model" } }` reports a MODEL denial, not a
- * revoked credential. Kilo answers `PAID_MODEL_AUTH_REQUIRED` when a caller without
- * an entitled account asks for a paid model: the free models on the same connection
- * still work. Scope each exception to its known wire signature; an ordinary 401/403
- * must still expire or cool the credentials as usual.
+ * A 401/403 with the exact `invalid_model` code or model-access message scopes
+ * the denial to the requested model across providers. Explicit credential
+ * failures take precedence. Kilo also uses `PAID_MODEL_AUTH_REQUIRED` for paid
+ * models unavailable to the account, leaving its free models accessible.
  */
 import { resolveProviderId } from "../../../src/shared/constants/providers";
 import { getM365FailureScope } from "../m365ErrorPolicy.ts";
 
-const MODELSCOPE_MODEL_MESSAGE =
+const MODEL_ACCESS_DENIAL_MESSAGE =
   /the model does not exist or you do not have access to it(?:[.!?\s]|$)/i;
-const MODELSCOPE_JSON_CODE = /["']code["']\s*:\s*["']invalid_model["']/i;
+const INVALID_MODEL_JSON_CODE = /["']code["']\s*:\s*["']invalid_model["']/i;
 const INVALID_CREDENTIAL_MESSAGE =
   /\b(?:invalid|expired|revoked|missing)\s+(?:api[ -]?key|access[ -]?token|bearer[ -]?token)\b|\bauthentication expired\b/i;
 
@@ -32,7 +30,7 @@ export function isModelScopedAccessDenial(
   if (getM365FailureScope(provider, status, errorText, structuredError) === "model") return true;
   if (isKiloPaidModelAuthRequired(provider, status, errorText, structuredError, upstreamErrorBody))
     return true;
-  return isModelScopeAccessDenial(provider, status, errorText, structuredError);
+  return isInvalidModelAccessDenial(status, errorText, structuredError);
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -88,15 +86,12 @@ function isKiloPaidModelAuthRequired(
   ].some((value) => typeof value === "string" && value.trim().toLowerCase() === expected);
 }
 
-function isModelScopeAccessDenial(
-  provider: string | null | undefined,
+function isInvalidModelAccessDenial(
   status: number,
   errorText: unknown,
   structuredError?: StructuredUpstreamError
 ): boolean {
-  if (provider?.toLowerCase() !== "modelscope" || (status !== 401 && status !== 403)) {
-    return false;
-  }
+  if (status !== 401 && status !== 403) return false;
   let text = "";
   if (typeof errorText === "string") text = errorText;
   else {
@@ -112,7 +107,7 @@ function isModelScopeAccessDenial(
   return (
     (typeof structuredError?.code === "string" &&
       structuredError.code.toLowerCase() === "invalid_model") ||
-    MODELSCOPE_JSON_CODE.test(text) ||
-    MODELSCOPE_MODEL_MESSAGE.test(text)
+    INVALID_MODEL_JSON_CODE.test(text) ||
+    MODEL_ACCESS_DENIAL_MESSAGE.test(text)
   );
 }
