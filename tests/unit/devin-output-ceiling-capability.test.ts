@@ -23,13 +23,16 @@ const ORIGINAL_DATA_DIR = process.env.DATA_DIR;
 process.env.DATA_DIR = TEST_DATA_DIR;
 
 const core = await import("../../src/lib/db/core.ts");
-const { getResolvedModelCapabilitiesWithLimitSources } =
+const { getExplicitModelOutputCap, getResolvedModelCapabilitiesWithLimitSources } =
   await import("../../src/lib/modelCapabilities.ts");
+const { saveModelsDevCapabilities, clearModelsDevCapabilities } =
+  await import("../../src/lib/modelsDevSync.ts");
 const { filterTargetsByRequestCompatibility } = await import("../../open-sse/services/combo.ts");
 const { getObservedOutputCeiling, OBSERVED_OUTPUT_CEILINGS } =
   await import("../../open-sse/config/observedOutputCeilings.ts");
 
 test.after(() => {
+  clearModelsDevCapabilities();
   core.resetDbInstance();
   if (ORIGINAL_DATA_DIR === undefined) {
     delete process.env.DATA_DIR;
@@ -165,4 +168,90 @@ test("the advisory opt-in keeps the capped target even for large-output requests
     out.map((entry) => entry.modelStr),
     ["devin-desktop/swe-2-flash-medium"]
   );
+});
+
+test("the dispatch cap agrees with the measured ceiling for both Devin plans", () => {
+  assert.equal(
+    getExplicitModelOutputCap({ provider: "devin-desktop", model: "swe-2-flash-medium" }),
+    1024
+  );
+  assert.equal(
+    getExplicitModelOutputCap({ provider: "devin-desktop", model: "swe-1-6-slow" }),
+    1024
+  );
+  // A Devin model without a measured row keeps its catalog cap.
+  assert.equal(getExplicitModelOutputCap({ provider: "devin-desktop", model: "swe-1-7" }), 128_000);
+});
+
+/** A synced row that knows the window and advertises more output than the plan allows. */
+function saveAdvertisedDevinLimits() {
+  const advertised = (model: string) => ({
+    tool_call: true,
+    reasoning: false,
+    attachment: false,
+    structured_output: true,
+    temperature: true,
+    modalities_input: JSON.stringify(["text"]),
+    modalities_output: JSON.stringify(["text"]),
+    knowledge_cutoff: null,
+    release_date: null,
+    last_updated: null,
+    status: null,
+    family: model,
+    open_weights: false,
+    limit_context: 200_000,
+    limit_input: 200_000,
+    limit_output: 131_072,
+    interleaved_field: null,
+  });
+  saveModelsDevCapabilities({
+    "devin-desktop": {
+      "swe-2-flash-medium": advertised("swe-2-flash-medium"),
+      "swe-1-6-slow": advertised("swe-1-6-slow"),
+    },
+  });
+}
+
+const claudeCodeBody = {
+  messages: [{ role: "user", content: "fix the failing test" }],
+  max_tokens: 32_000,
+};
+
+test("an automatic Anthropic max_tokens ceiling clamps an all-Devin pool instead of rejecting it", () => {
+  saveAdvertisedDevinLimits();
+  try {
+    const targets = [
+      target("devin-desktop/swe-2-flash-medium"),
+      target("devin-desktop/swe-1-6-slow"),
+    ];
+    const out = filterTargetsByRequestCompatibility(
+      targets,
+      claudeCodeBody,
+      noopLog,
+      "unit-devin-claude-auto",
+      { sourceFormat: "claude" }
+    );
+    assert.deepEqual(
+      out.map((entry) => entry.modelStr),
+      ["devin-desktop/swe-2-flash-medium", "devin-desktop/swe-1-6-slow"]
+    );
+  } finally {
+    clearModelsDevCapabilities();
+  }
+});
+
+test("explicit strict mode still rejects an all-Devin pool for a large max_tokens", () => {
+  saveAdvertisedDevinLimits();
+  try {
+    const out = filterTargetsByRequestCompatibility(
+      [target("devin-desktop/swe-2-flash-medium"), target("devin-desktop/swe-1-6-slow")],
+      claudeCodeBody,
+      noopLog,
+      "unit-devin-claude-strict",
+      { sourceFormat: "claude", outputLimitAdvisory: false }
+    );
+    assert.deepEqual(out, []);
+  } finally {
+    clearModelsDevCapabilities();
+  }
 });
