@@ -1099,7 +1099,7 @@ test("Chat -> Responses prefers max_completion_tokens over max_tokens when both 
 test("Responses -> Chat drops `reasoning` and promotes effort to reasoning_effort even without Copilot marker", () => {
   // Updated per upstream PR decolua/9router#1817 (ryanngit): the OpenAI-native
   // `reasoning_effort` hint is always preserved across the Responses -> Chat
-  // hop; only the Copilot-specific `summary` -> Claude marker stays gated.
+  // hop.
   const result = openaiResponsesToOpenAIRequest(
     "claude-opus-4-7",
     {
