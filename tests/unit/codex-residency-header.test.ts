@@ -1,7 +1,7 @@
 /**
  * Region-pinned ChatGPT workspaces answer 401 `Workspace is not authorized in this region` when a
- * Codex request does not declare the workspace's residency. Codex-compatible clients (Hermes 0.23,
- * Kilo 7.8, Oh My Pi 19.4) read it from the OAuth access token's `https://api.openai.com/auth`
+ * Codex request does not declare the workspace's residency. Codex-compatible clients
+ * (several open-source agent clients) read it from the OAuth access token's `https://api.openai.com/auth`
  * claim (`chatgpt_data_residency`, else `chatgpt_compute_residency`) and send it as
  * `x-openai-internal-codex-residency`. OmniRoute sent only `chatgpt-account-id`.
  *
