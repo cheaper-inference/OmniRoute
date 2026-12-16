@@ -145,6 +145,7 @@ import {
 import { copilotRejectionFlag, lockCopilotModelNotSupported } from "./copilotModelNotSupportedLock";
 import { isSharedWalletCredits402 } from "@omniroute/open-sse/services/accountFallback/sharedWalletCredits.ts";
 import { resolveAvalancheCooldownMs } from "@omniroute/open-sse/services/accountFallback/antiAvalanche.ts";
+import { recordCrossKeyModelFailure } from "@omniroute/open-sse/services/accountFallback/crossKeyModelCooldown.ts";
 import { isModelScopedAccessDenial } from "@omniroute/open-sse/services/accountFallback/modelScopedAccessDenial.ts";
 import {
   isModelUnsupported401,
@@ -3262,6 +3263,12 @@ export async function markAccountUnavailable(
       );
       return { shouldFallback: true, cooldownMs: 0 };
     }
+
+    // Opt-in cross-key model cooldown (off by default): count this connection's
+    // qualifying transient server failure per (provider, model). Distinct
+    // connection ids within the window cool the model across every key until
+    // the short cooldown expires; sibling models stay routable.
+    recordCrossKeyModelFailure({ provider, connectionId, model, status });
 
     // Native M365 mixes model licences/budgets and per-account throttling. Honor
     // the classified scope before generic auth/ban and passthrough quota handling.
