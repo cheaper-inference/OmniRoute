@@ -15,6 +15,8 @@ import { isBuiltInAutoRoute } from "@omniroute/open-sse/services/autoCombo/built
 import { getSettings as defaultGetSettings } from "@/lib/db/settings";
 import { getResolvedModelCapabilities } from "@/lib/modelCapabilities";
 import { hasOwnedCompatibleNodeVision } from "@/lib/providerModels/visionOverrides";
+// Installs the native-vision rule the combo engine reads (auto/vision target filter).
+import "@/lib/providerModels/nativeVision";
 import { isCompatibleProviderConnectionId } from "@/shared/utils/compatibleProviderId";
 import {
   extractImageParts,

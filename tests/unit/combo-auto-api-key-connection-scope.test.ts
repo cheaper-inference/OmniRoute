@@ -17,6 +17,9 @@ const { resolveAutoStrategyOrder } =
   await import("../../open-sse/services/combo/resolveAutoStrategy.ts");
 const { getResolvedModelCapabilities } = await import("../../src/lib/modelCapabilities.ts");
 const { DEFAULT_RESILIENCE_SETTINGS } = await import("../../src/lib/resilience/settings.ts");
+// The server loads the native-vision rule through the chat handler and the vision-bridge
+// guardrail; this test drives the combo engine directly, so it installs the rule itself.
+await import("../../src/lib/providerModels/nativeVision.ts");
 
 function resetStorage() {
   core.resetDbInstance();

@@ -1,9 +1,6 @@
 import { containsMediaKind, type MediaKind } from "../../utils/mediaParts.ts";
 import { ciTransportSupportsInput } from "../../utils/ciTransportInput.ts";
-import { getProviderNodeIdByPrefixSync } from "@/lib/db/providers/nodePrefix";
-import { hasOwnedCompatibleNodeVision } from "@/lib/providerModels/visionOverrides";
-import { isVisionBridgeForcedModel } from "@/shared/constants/visionBridgeDefaults";
-import { isCompatibleProviderConnectionId } from "@/shared/utils/compatibleProviderId";
+import { getRegisteredNativeVisionCheck } from "../../utils/registeredNativeVisionCheck.ts";
 import {
   getInputModalities,
   getResolvedModelCapabilities,
@@ -44,23 +41,22 @@ export function hasMediaRequirements(requirements: RequestCompatibilityRequireme
   );
 }
 
-/** Require a concrete model that can receive images over its own transport. */
+/**
+ * Require a concrete model that can receive images over its own transport. The full rule
+ * (compatible-node vision, vision-bridge forced models) lives in
+ * src/lib/providerModels/nativeVision.ts and is read through the registry. Without it, only a
+ * resolved model that declares vision on a transport that carries images qualifies.
+ */
 export function supportsNativeVision(provider: string | null | undefined, model: string): boolean {
+  const registered = getRegisteredNativeVisionCheck();
+  if (registered) return registered(provider, model);
   const caps = getResolvedModelCapabilities(provider ? { provider, model } : model);
-  if (
-    !caps.provider ||
-    !caps.model ||
-    isTextOnlyChatTransport(caps.provider) ||
-    isVisionBridgeForcedModel(`${caps.provider}/${caps.model}`)
-  ) {
-    return false;
-  }
-  const nodeId = isCompatibleProviderConnectionId(caps.provider)
-    ? caps.provider
-    : getProviderNodeIdByPrefixSync(caps.provider);
-  return nodeId && isCompatibleProviderConnectionId(nodeId)
-    ? hasOwnedCompatibleNodeVision(nodeId, model, { includeCapabilityOverride: true })
-    : caps.supportsVision === true;
+  return Boolean(
+    caps.provider &&
+    caps.model &&
+    !isTextOnlyChatTransport(caps.provider) &&
+    caps.supportsVision === true
+  );
 }
 
 /** Find required media the transport denies, preserving unknown non-CI PDF/file eligibility. */

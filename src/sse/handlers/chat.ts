@@ -1203,6 +1203,14 @@ async function handleAdmittedChat(
       modelString: string,
       target?: { connectionId?: string | null; executionKey?: string | null }
     ) => `${target?.executionKey || target?.connectionId || ""}:${modelString}`;
+    const takeComboPreselectedCredentials = (
+      ...args: Parameters<typeof getComboCredentialCacheKey>
+    ) => {
+      const key = getComboCredentialCacheKey(...args);
+      const credentials = comboPreselectedCredentials.get(key);
+      comboPreselectedCredentials.delete(key);
+      return credentials;
+    };
     const availabilityForTarget = (modelString: string) =>
       modelAvailabilitySelectionOptions(
         new URL(request.url).pathname,
@@ -1383,12 +1391,7 @@ async function handleAdmittedChat(
             comboExecutionKey: target?.executionKey || target?.stepId || null,
             skipUpstreamRetry: target?.failoverBeforeRetry ?? false,
             allowRateLimitedConnection: target?.allowRateLimitedConnection === true,
-            preselectedCredentials: (() => {
-              const key = getComboCredentialCacheKey(m, target);
-              const credentials = comboPreselectedCredentials.get(key);
-              comboPreselectedCredentials.delete(key);
-              return credentials;
-            })(),
+            preselectedCredentials: takeComboPreselectedCredentials(m, target),
             cachedSettings: settings,
             providerId: comboTargetCredentialProviderId(target),
             correlationId: reqId,
