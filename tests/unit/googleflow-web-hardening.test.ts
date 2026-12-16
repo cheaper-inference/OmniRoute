@@ -18,6 +18,7 @@ import {
 } from "../../open-sse/executors/googleflow-web/flowClient.ts";
 import {
   flowErrorStatus,
+  FlowQuotaExhaustedError,
   isFlowImageMediaUrl,
   isFlowSignedOutUrl,
   isFlowVideoMediaUrl,
@@ -377,10 +378,25 @@ test("handler helpers read the aspect ratio, cookie credentials and error status
   });
   assert.deepEqual(toFlowCredentials(null), { apiKey: undefined, accessToken: undefined });
 
-  assert.equal(flowErrorStatus("Google Flow quota exhausted (3 Veo credits remaining)"), 429);
+  assert.equal(flowErrorStatus(new FlowQuotaExhaustedError(3, 20)), 429);
   assert.equal(
-    flowErrorStatus("Google Flow session is expired or requires re-authentication"),
+    flowErrorStatus(new Error("Google Flow session is expired or requires re-authentication")),
     401
   );
-  assert.equal(flowErrorStatus("Polling loop finished without finding video asset"), 502);
+  assert.equal(
+    flowErrorStatus(new Error("Polling loop finished without finding video asset")),
+    502
+  );
+});
+
+test("quota exhaustion is the structured error, not page text in any language", () => {
+  const error = new FlowQuotaExhaustedError(15, 20);
+  assert.equal(error.code, "flow_quota_exhausted");
+  assert.equal(error.credits, 15);
+  assert.equal(error.required, 20);
+  assert.equal(
+    flowErrorStatus(new Error("Google Flow quota exhausted (3 Veo credits remaining)")),
+    502
+  );
+  assert.equal(flowErrorStatus(new Error("Бонусы закончились")), 502);
 });

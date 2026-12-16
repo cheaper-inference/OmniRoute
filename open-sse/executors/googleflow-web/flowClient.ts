@@ -8,6 +8,7 @@ import {
   enterFlowWorkspace,
   finishFlowRun,
   FLOW_HOME_URL,
+  FlowQuotaExhaustedError,
   isFlowImageMediaUrl,
   isFlowVideoMediaUrl,
   isSignedFlowVideoMediaUrl,
@@ -228,9 +229,7 @@ function watchVideoResponses(page: Page, run: FlowRun, state: VideoRunState): Pr
 async function assertVideoCredits(cookieHeader: string): Promise<void> {
   const creditsInfo = await fetchFlowCredits(cookieHeader).catch(() => null);
   if (creditsInfo && creditsInfo.credits < VIDEO_CREDITS_REQUIRED) {
-    throw new Error(
-      `Google Flow quota exhausted (${creditsInfo.credits} Veo credits remaining, ${VIDEO_CREDITS_REQUIRED} required for video generation)`
-    );
+    throw new FlowQuotaExhaustedError(creditsInfo.credits, VIDEO_CREDITS_REQUIRED);
   }
 }
 

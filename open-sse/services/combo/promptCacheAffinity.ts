@@ -2,7 +2,7 @@ import { opaqueTokenFingerprint } from "../../utils/opaqueTokenFingerprint.ts";
 import { analyzePrefix } from "../../../src/lib/promptCache/prefixAnalyzer.ts";
 import { getCachedProviderPoolConnections } from "../providerConnectionPool.ts";
 import { parseModel } from "../model.ts";
-import type { ResolvedComboTarget } from "./types.ts";
+import type { ComboRelayOptions, ResolvedComboTarget } from "./types.ts";
 import { getStrategyTraits } from "./strategyRegistry.ts";
 import { getOAuthSessionAvailability } from "../oauthSessionOccupancy.ts";
 
@@ -33,47 +33,69 @@ function asRecord(value: unknown): Record<string, unknown> | null {
     : null;
 }
 
-function normalizeMessageContent(value: unknown): string | unknown[] {
-  if (typeof value === "string" || Array.isArray(value)) return value;
-  try {
-    return JSON.stringify(value) || "";
-  } catch {
-    return "";
-  }
+// Affinity is a routing hint. Ignore oversized prefixes rather than truncating
+// two distinct instructions to one key or walking the entire conversation.
+const MAX_PREFIX_CHARS = 256 * 1024;
+const MAX_PREFIX_PARTS = 256;
+type PrefixBudget = { chars: number; parts: number };
+type PrefixMessage = { role: string; content: string | unknown[] };
+
+// Empty top-level placeholders are absent (undefined). Malformed or oversized
+// content makes the complete prefix unsuitable for affinity (null).
+function takeText(value: unknown, budget: PrefixBudget): string | null | undefined {
+  if (typeof value !== "string" || value.length > budget.chars || budget.parts === 0) return null;
+  budget.parts--;
+  budget.chars -= value.length;
+  return value.trim() ? value : undefined;
 }
 
-function normalizeResponsesInput(body: Record<string, unknown>): Array<{
-  role: string;
-  content: string | unknown[];
-}> | null {
-  if (Array.isArray(body.messages) && body.messages.length > 0) {
-    return body.messages
-      .map((item) => {
-        const record = asRecord(item);
-        return record && typeof record.role === "string"
-          ? { role: record.role, content: normalizeMessageContent(record.content) }
-          : null;
-      })
-      .filter((item): item is { role: string; content: string | unknown[] } => item !== null);
+function prefixContent(value: unknown, budget: PrefixBudget, gemini = false) {
+  if (!gemini && typeof value === "string") return takeText(value, budget);
+  if (!Array.isArray(value) || value.length > budget.parts) return null;
+  if (!value.length) return undefined;
+  const blocks: Array<{ type: unknown; text: string }> = [];
+  for (const item of value) {
+    const block = asRecord(item);
+    const text = takeText(block?.text, budget);
+    if (!text) return null;
+    const type = block?.type;
+    if (gemini ? type !== undefined : type !== "text" && type !== "input_text") return null;
+    blocks.push({ type, text });
   }
+  return blocks;
+}
 
-  if (typeof body.input === "string" && body.input.length > 0) {
-    return [{ role: "user", content: body.input }];
+function nativeInstruction(body: Record<string, unknown>, budget: PrefixBudget) {
+  if (body.system != null) return prefixContent(body.system, budget);
+  if (body.instructions != null) return takeText(body.instructions, budget);
+  const nested = asRecord(body.request);
+  const gemini =
+    body.systemInstruction ??
+    body.system_instruction ??
+    nested?.systemInstruction ??
+    nested?.system_instruction;
+  if (gemini == null) return undefined;
+  return prefixContent(asRecord(gemini)?.parts, budget, true);
+}
+
+function affinityPrefix(body: Record<string, unknown>): PrefixMessage[] | null {
+  const budget = { chars: MAX_PREFIX_CHARS, parts: MAX_PREFIX_PARTS };
+  const messages: PrefixMessage[] = [];
+  const instruction = nativeInstruction(body, budget);
+  if (instruction === null) return null;
+  if (instruction !== undefined) messages.push({ role: "system", content: instruction });
+
+  const turns = Array.isArray(body.messages) && body.messages.length ? body.messages : body.input;
+  if (!Array.isArray(turns)) return messages;
+  for (const item of turns) {
+    const turn = asRecord(item);
+    const role = turn?.role === "developer" ? "system" : turn?.role;
+    if (role !== "system" && role !== "assistant" && role !== "tool") break;
+    const content = prefixContent(turn?.content, budget);
+    if (!content) return null;
+    messages.push({ role, content });
   }
-
-  if (Array.isArray(body.input) && body.input.length > 0) {
-    return body.input
-      .map((item) => {
-        if (typeof item === "string") return { role: "user", content: item };
-        const record = asRecord(item);
-        return record && typeof record.role === "string"
-          ? { role: record.role, content: normalizeMessageContent(record.content) }
-          : null;
-      })
-      .filter((item): item is { role: string; content: string | unknown[] } => item !== null);
-  }
-
-  return null;
+  return messages;
 }
 
 function readExplicitPromptCacheKey(body: Record<string, unknown>): string | null {
@@ -99,7 +121,7 @@ export function resolvePromptCacheAffinityKey(
   const explicit = readExplicitPromptCacheKey(body);
   let key = explicit;
   if (!key) {
-    const messages = normalizeResponsesInput(body);
+    const messages = affinityPrefix(body);
     const prefixAnalysis = messages ? analyzePrefix(messages) : null;
     // The analyzer intentionally returns a legacy empty-content hash for callers
     // that need that historical value. Affinity must not use it: a request with
@@ -132,6 +154,18 @@ const MAX_RENDEZVOUS_HIGH_BITS = (1n << 64n) - 1n;
 
 function normalizedRendezvousScore(key: string, identity: string): number {
   return Number(rendezvousScore(key, identity) >> 64n) / Number(MAX_RENDEZVOUS_HIGH_BITS);
+}
+
+/**
+ * A first-input hash can match several conversations. Keep the conversation ID for
+ * occupancy scoring in that case and for callers that supply no reservation key.
+ */
+export function resolveOccupancySessionKey(
+  options?: Pick<ComboRelayOptions, "occupancySessionKey" | "sessionId"> | null
+): string | null | undefined {
+  const key = options?.occupancySessionKey;
+  if (key?.startsWith("input:sha256:")) return options?.sessionId;
+  return key ?? options?.sessionId;
 }
 
 function combinedAffinityScore(
@@ -223,6 +257,22 @@ export function expandPromptCacheAffinityTargetsFromConnections(
   apiKeyAllowedConnectionIds: string[] | null = null
 ): ResolvedComboTarget[] {
   const expandedTargets: ResolvedComboTarget[] = [];
+  // One id -> connection index per provider, built on first use. The first entry
+  // wins for a duplicate id, like the linear find it replaces.
+  const indexByProvider = new Map<string, Map<string, Record<string, unknown>>>();
+  const findConnection = (provider: string, connectionId: string) => {
+    let index = indexByProvider.get(provider);
+    if (!index) {
+      index = new Map();
+      for (const candidate of connectionsByProvider.get(provider) || []) {
+        if (typeof candidate?.id === "string" && !index.has(candidate.id)) {
+          index.set(candidate.id, candidate);
+        }
+      }
+      indexByProvider.set(provider, index);
+    }
+    return index.get(connectionId);
+  };
   // Cache affinity must never introduce account candidates outside the caller's key scope.
   const apiKeyScope =
     apiKeyAllowedConnectionIds === null ? null : new Set(apiKeyAllowedConnectionIds);
@@ -233,9 +283,7 @@ export function expandPromptCacheAffinityTargetsFromConnections(
         parseModel(target.modelStr).provider ||
         parseModel(target.modelStr).providerAlias ||
         "unknown";
-      const connection = (connectionsByProvider.get(provider) || []).find(
-        (candidate) => candidate?.id === target.connectionId
-      );
+      const connection = findConnection(provider, target.connectionId);
       expandedTargets.push({
         ...target,
         authType: typeof connection?.authType === "string" ? connection.authType : target.authType,
@@ -267,9 +315,7 @@ export function expandPromptCacheAffinityTargetsFromConnections(
       continue;
     }
     for (const connectionId of scopedConnectionIds) {
-      const connection = (connectionsByProvider.get(provider) || []).find(
-        (candidate) => candidate?.id === connectionId
-      );
+      const connection = findConnection(provider, connectionId);
       expandedTargets.push({
         ...target,
         connectionId,

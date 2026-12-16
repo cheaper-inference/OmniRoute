@@ -68,6 +68,6 @@ export async function handleGoogleFlowWebImageGeneration({
     const raw = err instanceof Error ? err.message : "";
     const message = sanitizeErrorMessage(raw || "Google Flow image generation failed");
     log?.error?.("IMAGE", `Google Flow image generation error: ${message}`);
-    return { success: false, status: flowErrorStatus(message), error: message };
+    return { success: false, status: flowErrorStatus(err), error: message };
   }
 }

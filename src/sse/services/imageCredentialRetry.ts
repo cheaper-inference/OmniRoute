@@ -88,10 +88,19 @@ function finalImageRetryFailure(
   );
 }
 
+/** Google Flow Web (`googleflow-web`, alias `gflow`); not the Google Flow video provider (`googleflow`/`flow`). */
+const GOOGLE_FLOW_WEB_IDS = new Set(["googleflow-web", "gflow"]);
+
+/** Video jobs are paid and not idempotent; only Google Flow Web retries on another account. */
+export function videoProviderRotatesAccounts(provider: string): boolean {
+  return GOOGLE_FLOW_WEB_IDS.has(provider);
+}
+
 /**
  * Image generation is non-idempotent, so account rotation stays deliberately
  * narrower than chat failover. Antigravity's explicit exhausted-quota signal
- * and Google Flow quota exhaustion are safe to retry on another account.
+ * and Google Flow Web's credit refusal (a 429 its handler sets only for that) are safe to
+ * retry on another account.
  */
 export function isMediaQuotaExhausted(provider: string, result: ImageGenerationResult): boolean {
   let errorText = "";
@@ -106,18 +115,7 @@ export function isMediaQuotaExhausted(provider: string, result: ImageGenerationR
     if (provider === "antigravity") {
       return classify429(errorText) === "quota_exhausted";
     }
-    if (
-      provider === "googleflow-web" ||
-      provider === "googleflow" ||
-      provider === "gflow" ||
-      provider === "flow"
-    ) {
-      return (
-        errorText.includes("quota exhausted") ||
-        errorText.includes("credits remaining") ||
-        errorText.includes("Бонусы")
-      );
-    }
+    if (GOOGLE_FLOW_WEB_IDS.has(provider)) return true;
   }
   return false;
 }

@@ -383,9 +383,25 @@ export function toFlowCredentials(credentials: Record<string, unknown> | null): 
   };
 }
 
+/** Flow's credit balance (read from its credits RPC) is below what the job needs. */
+export class FlowQuotaExhaustedError extends Error {
+  readonly code = "flow_quota_exhausted";
+
+  constructor(
+    readonly credits: number,
+    readonly required: number
+  ) {
+    super(
+      `Google Flow quota exhausted (${credits} Veo credits remaining, ${required} required for video generation)`
+    );
+    this.name = "FlowQuotaExhaustedError";
+  }
+}
+
 /** HTTP status for a Flow failure: 429 for exhausted credits, 401 for a dead session. */
-export function flowErrorStatus(message: string): number {
-  if (message.includes("quota exhausted") || message.includes("credits remaining")) return 429;
+export function flowErrorStatus(error: unknown): number {
+  if (error instanceof FlowQuotaExhaustedError) return 429;
+  const message = error instanceof Error ? error.message : String(error ?? "");
   if (message.includes("session is expired") || message.includes("re-authentication")) return 401;
   return 502;
 }

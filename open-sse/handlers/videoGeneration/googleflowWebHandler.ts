@@ -67,6 +67,6 @@ export async function handleGoogleFlowWebVideoGeneration({
     const raw = err instanceof Error ? err.message : "";
     const message = sanitizeErrorMessage(raw || "Google Flow video generation failed");
     log?.error?.("VIDEO", `Google Flow video generation error: ${message}`);
-    return { success: false, status: flowErrorStatus(message), error: message };
+    return { success: false, status: flowErrorStatus(err), error: message };
   }
 }
