@@ -3,58 +3,79 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b358",
+    "batchId": "b359",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b358-a448ee7c8d7a",
-    "candidateSha": "a448ee7c8d7a20081d77c735cb56c58dcb8caf73",
-    "baseSha": "49ee2ad70aefadc9b2a94d1637f9935f656370f0",
-    "treeSha": "39c331c54c25c94d270fec0183e9c16da0842213",
+    "candidateRef": "omni-queue/release-v3.8.56/b359-2576db69e9ae",
+    "candidateSha": "2576db69e9ae1970186d6100067f354d7c287629",
+    "baseSha": "a448ee7c8d7a20081d77c735cb56c58dcb8caf73",
+    "treeSha": "a28967b170ee25bed5bd15ad7d7a4fe6d661f870",
     "prs": [
       {
-        "n": 22819,
-        "head": "711d89d7770f71d479d9823c166c560be5b36c6a",
-        "title": "fix(classify429): classify SenseNova token plan entitlement exhaustion as quota (#22816)",
-        "author": "tadatrolai",
-        "labeledAt": "2026-12-16T06:20:28Z"
+        "n": 22956,
+        "head": "e3d811f9e4934080cd0d8e4ca6d39039d3b1ed35",
+        "title": "fix(api): scope search analytics, plugin request hooks and call-log artifact paths",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-16T06:30:24Z"
       },
       {
-        "n": 22046,
-        "head": "a77ba38a3cbe84e221bff42ce7d31903b23edc01",
-        "title": "fix(api): reconcile per-modality hidden entries on a global hide/show (#22042)",
-        "author": "audioscavenger",
-        "labeledAt": "2026-12-16T06:21:20Z"
+        "n": 22960,
+        "head": "3ff4d9ed41fdde9b3956d030d1a496f0ec0ece46",
+        "title": "fix(mcp): bind gamification debits, restart and skill tool lists to the calling key",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-16T06:30:32Z"
       },
       {
-        "n": 21806,
-        "head": "2beb37e6b2bd2ecd78272cc7dcdd21c39744aafa",
-        "title": "fix(kiro): route paid models only to accounts whose catalog lists them",
-        "author": "mrcsmcl",
-        "labeledAt": "2026-12-16T06:22:17Z"
+        "n": 22722,
+        "head": "58a4ae106dadd6a4c2dc866f16a8d32aeb13855e",
+        "title": "fix(sse): preserve per-target effort and keep reasoning summaries out of chat content",
+        "author": "tiangao88",
+        "labeledAt": "2026-12-16T06:30:41Z"
       },
       {
-        "n": 21807,
-        "head": "d0681669814aafab0a80c395a5cff20a3795854a",
-        "title": "fix(sse): keep credits_exhausted until the quota poll shows balance again",
-        "author": "mrcsmcl",
-        "labeledAt": "2026-12-16T06:23:07Z"
+        "n": 19632,
+        "head": "8b1b6e17bef5cf60d7029a31833b26ad9e01a4b3",
+        "title": "fix: resilience env override warning, admission rejection key usage, hot-reload debounce, self-hosted backoff cap",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-16T06:30:48Z"
       },
       {
-        "n": 21811,
-        "head": "28bc632dd27f33468b93917098f97fdf3fede913",
-        "title": "fix(kiro): count active bonus credits as their own quota window",
-        "author": "mrcsmcl",
-        "labeledAt": "2026-12-16T06:24:02Z"
+        "n": 19756,
+        "head": "5473825b64d3117d6eea004ac082ee594fea7779",
+        "title": "fix(quota): hold a per-key rpm slot from admission until the call ends",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-16T06:32:03Z"
       },
       {
-        "n": 21575,
-        "head": "40d06bdd0806b1bd97ba0a8a4e5439958e7cf2b7",
-        "title": "fix(testing): give a streaming model probe room for hidden thinking",
-        "author": "ZanDev32",
-        "labeledAt": "2026-12-16T06:24:52Z"
+        "n": 21716,
+        "head": "002a0fb274efafc8e52924f5f51623599a225369",
+        "title": "fix(sse): accept Codex harness MCP dynamic tools on the app-server transport",
+        "author": "lepkov",
+        "labeledAt": "2026-12-16T06:32:11Z"
+      },
+      {
+        "n": 22587,
+        "head": "e2a7500d1e8f442becfa39acda171156c4469221",
+        "title": "fix(routing): honor soft budgets throughout Auto Combo dispatch",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-16T06:32:18Z"
+      },
+      {
+        "n": 22588,
+        "head": "111f7577f4f2ecbaeb66c841d0a27c062f0ca18f",
+        "title": "fix(usage): keep usage_history rows a running usage limit still counts",
+        "author": "abhisheksharma2411",
+        "labeledAt": "2026-12-16T06:32:26Z"
+      },
+      {
+        "n": 22057,
+        "head": "481761fff069d5c245b866fbe9e82da6a67f2ab0",
+        "title": "fix(sse): deliver config, payloads and metadata to disk-installed plugins",
+        "author": "aymanher99-lang",
+        "labeledAt": "2026-12-16T06:33:23Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T06:25:48.847Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T06:42:51.712Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "39a76332402c9c6022f69647c4447ce6bdca571a",
@@ -205,11 +226,59 @@
         "title": "fix(sse): preserve live context limits and capabilities in Copilot model discovery",
         "author": "nareshh74",
         "labeledAt": "2026-12-16T05:59:15Z"
+      },
+      {
+        "n": 22819,
+        "head": "711d89d7770f71d479d9823c166c560be5b36c6a",
+        "title": "fix(classify429): classify SenseNova token plan entitlement exhaustion as quota (#22816)",
+        "author": "tadatrolai",
+        "labeledAt": "2026-12-16T06:20:28Z"
+      },
+      {
+        "n": 22046,
+        "head": "a77ba38a3cbe84e221bff42ce7d31903b23edc01",
+        "title": "fix(api): reconcile per-modality hidden entries on a global hide/show (#22042)",
+        "author": "audioscavenger",
+        "labeledAt": "2026-12-16T06:21:20Z"
+      },
+      {
+        "n": 21806,
+        "head": "2beb37e6b2bd2ecd78272cc7dcdd21c39744aafa",
+        "title": "fix(kiro): route paid models only to accounts whose catalog lists them",
+        "author": "mrcsmcl",
+        "labeledAt": "2026-12-16T06:22:17Z"
+      },
+      {
+        "n": 21807,
+        "head": "d0681669814aafab0a80c395a5cff20a3795854a",
+        "title": "fix(sse): keep credits_exhausted until the quota poll shows balance again",
+        "author": "mrcsmcl",
+        "labeledAt": "2026-12-16T06:23:07Z"
+      },
+      {
+        "n": 21811,
+        "head": "28bc632dd27f33468b93917098f97fdf3fede913",
+        "title": "fix(kiro): count active bonus credits as their own quota window",
+        "author": "mrcsmcl",
+        "labeledAt": "2026-12-16T06:24:02Z"
+      },
+      {
+        "n": 21575,
+        "head": "40d06bdd0806b1bd97ba0a8a4e5439958e7cf2b7",
+        "title": "fix(testing): give a streaming model probe room for hidden thinking",
+        "author": "ZanDev32",
+        "labeledAt": "2026-12-16T06:24:52Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "a448ee7c8d7a20081d77c735cb56c58dcb8caf73",
+      "ref": "omni-queue/release-v3.8.56/b358-a448ee7c8d7a",
+      "status": "green",
+      "startedAt": "2026-12-16T06:25:48.847Z",
+      "signatures": []
+    },
     {
       "baseSha": "49ee2ad70aefadc9b2a94d1637f9935f656370f0",
       "ref": "omni-queue/release-v3.8.56/b357-49ee2ad70aef",
@@ -272,13 +341,6 @@
       "status": "green",
       "startedAt": "2026-12-16T02:50:26.778Z",
       "signatures": []
-    },
-    {
-      "baseSha": "c12188ca648edb424c8473eb0019dc53e3d4e433",
-      "ref": "omni-queue/release-v3.8.56/b344-c12188ca648e",
-      "status": "green",
-      "startedAt": "2026-12-16T02:50:20.140Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -287,36 +349,13 @@
   "counters": {
     "batchSeq": 359,
     "ciRuns": 236,
-    "landedPrs": 485,
-    "landedBatches": 214,
+    "landedPrs": 491,
+    "landedBatches": 215,
     "redBatches": 23,
     "bisections": 5,
     "culprits": 5
   },
   "history": [
-    {
-      "at": "2026-12-14T00:45:20.120Z",
-      "type": "checks-green",
-      "batchId": "b308",
-      "prs": [
-        22823,
-        22809
-      ],
-      "sha": "1d89d4a7c274a5608a243a600182838d0f5ed9f9",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49187062757"
-    },
-    {
-      "at": "2026-12-14T00:45:37.994Z",
-      "type": "land-blessed",
-      "batchId": "b308",
-      "prs": [
-        22823,
-        22809
-      ],
-      "sha": "1d89d4a7c274a5608a243a600182838d0f5ed9f9",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49187062757"
-    },
     {
       "at": "2026-12-14T00:45:40.814Z",
       "type": "landed",
@@ -3388,9 +3427,40 @@
       ],
       "sha": "a448ee7c8d7a20081d77c735cb56c58dcb8caf73",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49737848608"
+    },
+    {
+      "at": "2026-12-16T06:47:46.169Z",
+      "type": "land-blessed",
+      "batchId": "b358",
+      "prs": [
+        22819,
+        22046,
+        21806,
+        21807,
+        21811,
+        21575
+      ],
+      "sha": "a448ee7c8d7a20081d77c735cb56c58dcb8caf73",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49737848608"
+    },
+    {
+      "at": "2026-12-16T06:47:49.997Z",
+      "type": "landed",
+      "batchId": "b358",
+      "prs": [
+        22819,
+        22046,
+        21806,
+        21807,
+        21811,
+        21575
+      ],
+      "sha": "a448ee7c8d7a20081d77c735cb56c58dcb8caf73",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49737848608"
     }
   ],
-  "updatedAt": "2026-12-16T06:47:43.640Z",
+  "updatedAt": "2026-12-16T06:48:20.630Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3401,277 +3471,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T06:42:04.001Z",
-  "stack": [
-    {
-      "batchId": "b359",
-      "candidateRef": "omni-queue/release-v3.8.56/b359-2576db69e9ae",
-      "candidateSha": "2576db69e9ae1970186d6100067f354d7c287629",
-      "baseSha": "a448ee7c8d7a20081d77c735cb56c58dcb8caf73",
-      "compareSha": "39a76332402c9c6022f69647c4447ce6bdca571a",
-      "treeSha": "a28967b170ee25bed5bd15ad7d7a4fe6d661f870",
-      "prs": [
-        {
-          "n": 22956,
-          "head": "e3d811f9e4934080cd0d8e4ca6d39039d3b1ed35",
-          "title": "fix(api): scope search analytics, plugin request hooks and call-log artifact paths",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-16T06:30:24Z"
-        },
-        {
-          "n": 22960,
-          "head": "3ff4d9ed41fdde9b3956d030d1a496f0ec0ece46",
-          "title": "fix(mcp): bind gamification debits, restart and skill tool lists to the calling key",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-16T06:30:32Z"
-        },
-        {
-          "n": 22722,
-          "head": "58a4ae106dadd6a4c2dc866f16a8d32aeb13855e",
-          "title": "fix(sse): preserve per-target effort and keep reasoning summaries out of chat content",
-          "author": "tiangao88",
-          "labeledAt": "2026-12-16T06:30:41Z"
-        },
-        {
-          "n": 19632,
-          "head": "8b1b6e17bef5cf60d7029a31833b26ad9e01a4b3",
-          "title": "fix: resilience env override warning, admission rejection key usage, hot-reload debounce, self-hosted backoff cap",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-16T06:30:48Z"
-        },
-        {
-          "n": 19756,
-          "head": "5473825b64d3117d6eea004ac082ee594fea7779",
-          "title": "fix(quota): hold a per-key rpm slot from admission until the call ends",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-16T06:32:03Z"
-        },
-        {
-          "n": 21716,
-          "head": "002a0fb274efafc8e52924f5f51623599a225369",
-          "title": "fix(sse): accept Codex harness MCP dynamic tools on the app-server transport",
-          "author": "lepkov",
-          "labeledAt": "2026-12-16T06:32:11Z"
-        },
-        {
-          "n": 22587,
-          "head": "e2a7500d1e8f442becfa39acda171156c4469221",
-          "title": "fix(routing): honor soft budgets throughout Auto Combo dispatch",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-16T06:32:18Z"
-        },
-        {
-          "n": 22588,
-          "head": "111f7577f4f2ecbaeb66c841d0a27c062f0ca18f",
-          "title": "fix(usage): keep usage_history rows a running usage limit still counts",
-          "author": "abhisheksharma2411",
-          "labeledAt": "2026-12-16T06:32:26Z"
-        },
-        {
-          "n": 22057,
-          "head": "481761fff069d5c245b866fbe9e82da6a67f2ab0",
-          "title": "fix(sse): deliver config, payloads and metadata to disk-installed plugins",
-          "author": "aymanher99-lang",
-          "labeledAt": "2026-12-16T06:33:23Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 22875,
-          "head": "3755bbf8eafdd5db4a194099b414431e94b89ee3",
-          "title": "fix(cursor): report a resumed segment's own prompt in prompt_tokens",
-          "author": "fidelix",
-          "labeledAt": "2026-12-16T03:51:10Z"
-        },
-        {
-          "n": 21323,
-          "head": "3b6d7aa0eb4844ead95a868ca6538e4ea7cb18cd",
-          "title": "fix(sse): preserve supported Anthropic API system turn order",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-16T03:51:16Z"
-        },
-        {
-          "n": 22769,
-          "head": "74ecdda3846bdc940f9993bbc59bb74f5020b5f8",
-          "title": "fix(routing): recognize native instruction prefixes within account scope",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-16T03:51:22Z"
-        },
-        {
-          "n": 22777,
-          "head": "5ca137acf3a97ba58c01857517b4d1476e823fde",
-          "title": "fix(routing): keep concurrent turns on the eligible warm account",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-16T03:51:27Z"
-        },
-        {
-          "n": 21046,
-          "head": "29037a918a7ce79f72515309634aa2f99e2b8612",
-          "title": "refactor(db): move startup secrets behind a repository",
-          "author": "xiaoyaner0201",
-          "labeledAt": "2026-12-16T05:24:31Z"
-        },
-        {
-          "n": 20062,
-          "head": "9d17eedd7980e7441f4c15af88d8ecfc9fdaeb9b",
-          "title": "fix(security): reject non-token upstream header names on write and read",
-          "author": "markberlinos-code",
-          "labeledAt": "2026-12-16T05:24:37Z"
-        },
-        {
-          "n": 22397,
-          "head": "155d12b92be2799508db57076616ecb66ac57421",
-          "title": "fix(api): answer 400 instead of 500 when a cloud-agent v1 request body is not JSON",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-16T05:24:43Z"
-        },
-        {
-          "n": 22462,
-          "head": "233178346e829ef6c77a9b07cadd23b233261734",
-          "title": "fix(sync): stop a pricing, models.dev or Arena ELO sync interval past the timer range from looping every millisecond",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-16T05:24:49Z"
-        },
-        {
-          "n": 22915,
-          "head": "2ac2d30fecf4ca465e7d939fc3ac257ec731cbdb",
-          "title": "fix(providers): register OpenRouter Sunburst and Nano Banana 3",
-          "author": "tiangao88",
-          "labeledAt": "2026-12-16T05:24:55Z"
-        },
-        {
-          "n": 22388,
-          "head": "e11e93c7aa4389fdc1e1e487ffa6665482a40457",
-          "title": "fix(auth): keep a model cooldown that ends during selection retryable",
-          "author": "gaurav0107",
-          "labeledAt": "2026-12-16T05:25:04Z"
-        },
-        {
-          "n": 22520,
-          "head": "0592fc3dfbb874c4338c65fcdfde69ee91a2b2c4",
-          "title": "fix(providers): publish opencode-plugin-v2 combo effort_tiers as variants",
-          "author": "jeethgame",
-          "labeledAt": "2026-12-16T05:25:12Z"
-        },
-        {
-          "n": 21140,
-          "head": "f2c2f7f13babb1e02980aeb23711522b9b586d86",
-          "title": "fix(sse): cancel abandoned recovery streams",
-          "author": "jonxsong",
-          "labeledAt": "2026-12-16T05:25:20Z"
-        },
-        {
-          "n": 22468,
-          "head": "0687da924d5a3c0b8eeccfb6e301188f53a0337c",
-          "title": "fix(providers): drop dead model IDs from six static registry lists",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T05:43:33Z"
-        },
-        {
-          "n": 20629,
-          "head": "eda0503b8b25d692686ae565f4dd680247613162",
-          "title": "fix(ci): diff the OpenCode plugins against the commit npm last published",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T05:44:36Z"
-        },
-        {
-          "n": 21862,
-          "head": "8482b9c15ae41fb70131ba10c6c435469788f2b3",
-          "title": "fix(usage): preserve the full prompt total when translating streams to Claude",
-          "author": "jjxyxsjr",
-          "labeledAt": "2026-12-16T05:58:32Z"
-        },
-        {
-          "n": 22667,
-          "head": "aeef00a4c1f29d3bbf91ec54e7f6381817c25197",
-          "title": "fix(cache): scope the legacy semantic-cache signature by provider",
-          "author": "TuanNancy",
-          "labeledAt": "2026-12-16T05:58:39Z"
-        },
-        {
-          "n": 21824,
-          "head": "2e115a4300ba0e21ff847ea8e73a3d10a566afd9",
-          "title": "fix(resilience): restore a breaker's configured timing after a restart",
-          "author": "abhisheksharma2411",
-          "labeledAt": "2026-12-16T05:58:46Z"
-        },
-        {
-          "n": 21895,
-          "head": "2771239ea0aa277d7cd3697ea0c8b653907affd5",
-          "title": "fix(resilience): lock only the missing model on a 404, not its quota family",
-          "author": "abhisheksharma2411",
-          "labeledAt": "2026-12-16T05:58:54Z"
-        },
-        {
-          "n": 22437,
-          "head": "c9cbbdc4089670804b0bca88fd4254a445186218",
-          "title": "fix(sse): cool the account that served when a stream fails after a rotation",
-          "author": "abhisheksharma2411",
-          "labeledAt": "2026-12-16T05:59:00Z"
-        },
-        {
-          "n": 22991,
-          "head": "f6c103bd18fae0b891d1991df87098880d43289b",
-          "title": "fix(reasoning): send off to Command Code models that can turn thinking off",
-          "author": "abhisheksharma2411",
-          "labeledAt": "2026-12-16T05:59:08Z"
-        },
-        {
-          "n": 22424,
-          "head": "f8a30c391b4ccbb62cdf572e98d5f22c1022864d",
-          "title": "fix(sse): preserve live context limits and capabilities in Copilot model discovery",
-          "author": "nareshh74",
-          "labeledAt": "2026-12-16T05:59:15Z"
-        },
-        {
-          "n": 22819,
-          "head": "711d89d7770f71d479d9823c166c560be5b36c6a",
-          "title": "fix(classify429): classify SenseNova token plan entitlement exhaustion as quota (#22816)",
-          "author": "tadatrolai",
-          "labeledAt": "2026-12-16T06:20:28Z"
-        },
-        {
-          "n": 22046,
-          "head": "a77ba38a3cbe84e221bff42ce7d31903b23edc01",
-          "title": "fix(api): reconcile per-modality hidden entries on a global hide/show (#22042)",
-          "author": "audioscavenger",
-          "labeledAt": "2026-12-16T06:21:20Z"
-        },
-        {
-          "n": 21806,
-          "head": "2beb37e6b2bd2ecd78272cc7dcdd21c39744aafa",
-          "title": "fix(kiro): route paid models only to accounts whose catalog lists them",
-          "author": "mrcsmcl",
-          "labeledAt": "2026-12-16T06:22:17Z"
-        },
-        {
-          "n": 21807,
-          "head": "d0681669814aafab0a80c395a5cff20a3795854a",
-          "title": "fix(sse): keep credits_exhausted until the quota poll shows balance again",
-          "author": "mrcsmcl",
-          "labeledAt": "2026-12-16T06:23:07Z"
-        },
-        {
-          "n": 21811,
-          "head": "28bc632dd27f33468b93917098f97fdf3fede913",
-          "title": "fix(kiro): count active bonus credits as their own quota window",
-          "author": "mrcsmcl",
-          "labeledAt": "2026-12-16T06:24:02Z"
-        },
-        {
-          "n": 21575,
-          "head": "40d06bdd0806b1bd97ba0a8a4e5439958e7cf2b7",
-          "title": "fix(testing): give a streaming model probe room for hidden thinking",
-          "author": "ZanDev32",
-          "labeledAt": "2026-12-16T06:24:52Z"
-        }
-      ],
-      "startedAt": "2026-12-16T06:42:51.712Z",
-      "status": "red"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T06:47:43.640Z"
-  }
+  "lastFullReadAt": "2026-12-16T06:42:04.001Z"
 }
