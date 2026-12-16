@@ -37,6 +37,7 @@ import {
 } from "./comboStructure.ts";
 import { resolveOutputLimitPolicy } from "./outputLimitPolicy.ts";
 import { hasMediaRequirements, supportsNativeVision } from "./mediaCompatibility.ts";
+import { isVisionCategoryAutoRoute } from "../autoCombo/builtinCatalog.ts";
 import {
   calculatePromptCacheAffinityScores,
   promptCacheTargetIdentity,
@@ -380,7 +381,7 @@ export async function resolveAutoStrategyOrder(
     if (
       mediaRequirements.requiresVision &&
       combo.type === "auto" &&
-      combo.id?.toLowerCase() === "auto/vision"
+      isVisionCategoryAutoRoute(combo.id)
     ) {
       eligibleTargets = eligibleTargets.filter((target) =>
         supportsNativeVision(target.providerId || target.provider, target.modelStr)
