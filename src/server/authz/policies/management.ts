@@ -28,6 +28,7 @@ import {
   isAlwaysProtectedPath,
   isLocalOnlyBypassableByManageScope,
   isLocalOnlyPath,
+  requiresAuthOffLoopback,
 } from "../routeGuard";
 import { isStoreEditionBlocked } from "../storeEditionGuard";
 
@@ -268,7 +269,14 @@ export const managementPolicy: RoutePolicy = {
     // ORIGINAL request still carries every client-supplied header at this point,
     // and the Host header was how a remote caller reached the anonymous
     // POST /api/settings/require-login write (GHSA-7pq4-8pvv-rx7r).
+    //
+    // Open mode also never waives auth for a caller off loopback on the routes that spawn
+    // processes or on the MCP transport (requiresAuthOffLoopback): the LOCAL_ONLY gate lets a
+    // private-LAN peer reach them, so such a caller falls through to the credential checks.
+    const offLoopbackNeedsAuth =
+      !isLoopbackRequest(ctx) && requiresAuthOffLoopback(path, ctx.request?.method);
     if (
+      !offLoopbackNeedsAuth &&
       !isAlwaysProtectedPath(path) &&
       !(await isAuthRequired(ctx.request, { loopback: isLoopbackRequest(ctx) }))
     ) {
