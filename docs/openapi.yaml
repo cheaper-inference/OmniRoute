@@ -20623,6 +20623,9 @@ components:
         path:
           type: string
           minLength: 1
+          description: |
+            Dot path into the request body; a numeric segment indexes an array. A condition reads a
+            single value, so a `*` segment is not expanded here.
         op:
           type: string
           enum: [eq, neq, in, exists, missing]
@@ -20642,6 +20645,11 @@ components:
           type: object
           minProperties: 1
           additionalProperties: true
+          description: |
+            Map of dot path to value. A numeric segment indexes an array (`input.0.role`). A segment
+            that is exactly `*` addresses every element of the array at that point
+            (`tools.*.strict`); it never creates the array, skips elements that are not objects when
+            more segments follow, and on a plain object it is an ordinary key named `*`.
         when:
           type: array
           minItems: 1
@@ -20662,6 +20670,10 @@ components:
         params:
           type: array
           minItems: 1
+          description: |
+            Dot paths to remove. A numeric segment indexes an array. A segment that is exactly `*`
+            addresses every element of the array at that point, so `input.*.encrypted_content`
+            removes that field from every `input` item; on a plain object `*` is an ordinary key.
           items:
             type: string
             minLength: 1
