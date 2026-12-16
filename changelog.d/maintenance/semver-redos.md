@@ -1,0 +1,1 @@
+- **fix(deps):** Update the transitive `semver` copies to 7.8.6, 6.3.2 and 5.7.3 to fix the range-parsing ReDoS (GHSA-rfgr-cjwv-66j6). Two copies in the Electron packaging tree stay on 7.7.4 because electron-builder pins `~7.7.3`.
