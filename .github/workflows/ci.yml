@@ -1013,6 +1013,15 @@ jobs:
           node-version: ${{ env.CI_NODE_VERSION }}
       - name: Fetch base branch
         run: git fetch --no-tags origin "${GITHUB_BASE_REF}"
+      # A pull_request run executes the PR's own workflow files, so a workflow that a fork adds
+      # runs on its first push. Workflow changes come from maintainers; the merge queue refuses
+      # them without protected-approved, and this step turns the PR red at once. The repository
+      # names arrive through env, never inlined into the script.
+      - name: Workflow changes from forks are refused
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+        run: node scripts/check/check-fork-workflow-changes.mjs
       # Plan 2026-11-13 (derived files are written at release): translation mirrors, the
       # non-English UI/CLI catalogs, generated docs and quality baselines each have ONE writer
       # (a translation wave, `release:refresh-derived`, a nightly refresh PR). A feature PR that
