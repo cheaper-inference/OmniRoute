@@ -32,7 +32,7 @@ export async function generateCert(options?: {
   }
 
   if (!fs.existsSync(certDir)) {
-    fs.mkdirSync(certDir, { recursive: true });
+    fs.mkdirSync(certDir, { recursive: true, mode: 0o700 });
   }
 
   // Dynamic import for optional dependency
@@ -52,7 +52,10 @@ export async function generateCert(options?: {
     ],
   });
 
-  fs.writeFileSync(keyPath, pems.private);
+  // Owner-only from creation. The chmod also tightens a key left by an older version, because
+  // the file mode of an existing file is not changed by a rewrite. No-ops on Windows.
+  fs.writeFileSync(keyPath, pems.private, { mode: 0o600 });
+  fs.chmodSync(keyPath, 0o600);
   fs.writeFileSync(certPath, pems.cert);
 
   console.log(`✅ Generated SSL certificate for ${TARGET_HOSTS.join(", ")}`);

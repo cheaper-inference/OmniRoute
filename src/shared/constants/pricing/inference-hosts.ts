@@ -67,6 +67,8 @@ export const DEFAULT_PRICING_INFERENCE = {
     "jev-latest": { input: 0.042, output: 0, cached: 0.042, reasoning: 0 },
     "jev-preview": { input: 0.042, output: 0, cached: 0.042, reasoning: 0 },
     "jev-1.13.0": { input: 0.042, output: 0, cached: 0.042, reasoning: 0 },
+    // Not a published TypeSafe rate: copied from jev-latest, which resolves to jev-1.14.0 (#22901).
+    "jev-1.14.0": { input: 0.042, output: 0, cached: 0.042, reasoning: 0 },
   },
   agentrouter: {
     auto: { input: 2.0, output: 8.0 },

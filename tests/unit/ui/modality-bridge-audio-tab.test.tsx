@@ -183,7 +183,7 @@ describe("ModalityBridgeAudioTab", () => {
     );
   });
 
-  it("runs the Audio Bridge self-test with an input_audio part", async () => {
+  it("runs the Audio Bridge self-test with a nonempty WAV clip", async () => {
     const el = await render();
     const button = Array.from(el.querySelectorAll("button")).find((candidate) =>
       candidate.textContent?.includes("modalityBridgeAudioTestButton")
@@ -196,10 +196,20 @@ describe("ModalityBridgeAudioTab", () => {
 
     const call = fetchMock.mock.calls.find(([url]) => String(url).includes("/api/guardrails/test"));
     const body = JSON.parse(String(call?.[1]?.body)) as {
-      input?: { messages?: Array<{ content?: Array<{ type?: string }> }> };
+      input?: {
+        messages?: Array<{
+          content?: Array<{ type?: string; input_audio?: { data: string; format: string } }>;
+        }>;
+      };
     };
-    expect(body.input?.messages?.[0]?.content?.some((part) => part.type === "input_audio")).toBe(
-      true
-    );
+    const audio = body.input?.messages?.[0]?.content?.find((part) => part.type === "input_audio");
+    expect(audio?.input_audio?.format).toBe("wav");
+    const wav = Buffer.from(audio?.input_audio?.data ?? "", "base64");
+    expect(wav.toString("ascii", 0, 4)).toBe("RIFF");
+    expect(wav.toString("ascii", 8, 12)).toBe("WAVE");
+    expect(wav.toString("ascii", 36, 40)).toBe("data");
+    expect(wav.readUInt32LE(40)).toBe(wav.length - 44);
+    expect(wav.readUInt32LE(40) / wav.readUInt32LE(28)).toBe(0.2);
+    expect(wav.subarray(44).every((value) => value === 0)).toBe(true);
   });
 });

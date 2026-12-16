@@ -46,15 +46,15 @@ function withEnv(vars: Record<string, string | undefined>, fn: () => void | Prom
 }
 
 test("formatCursorAgentClientVersion prefixes cli-", () => {
-  assert.equal(formatCursorAgentClientVersion("2026.07.08-0c04a8a"), "cli-2026.07.08-0c04a8a");
+  assert.equal(formatCursorAgentClientVersion("2026.12.04-3564be9"), "cli-2026.12.04-3564be9");
 });
 
 test("extractVersionIdFromResolvedPath reads versions/<id>", () => {
   assert.equal(
     extractVersionIdFromResolvedPath(
-      "/home/u/.local/share/cursor-agent/versions/2026.07.08-0c04a8a/cursor-agent"
+      "/home/u/.local/share/cursor-agent/versions/2026.12.04-3564be9/cursor-agent"
     ),
-    "2026.07.08-0c04a8a"
+    "2026.12.04-3564be9"
   );
   assert.equal(extractVersionIdFromResolvedPath("/tmp/not-an-agent"), null);
 });
@@ -63,10 +63,10 @@ test("newestVersionInDir picks lexicographically newest matching child", () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "cursor-cli-ver-dir-"));
   try {
     fs.mkdirSync(path.join(tmp, "2026.05.24-dda726e"));
-    fs.mkdirSync(path.join(tmp, "2026.07.08-0c04a8a"));
+    fs.mkdirSync(path.join(tmp, "2026.12.04-3564be9"));
     fs.writeFileSync(path.join(tmp, "not-a-version"), "x");
     fs.mkdirSync(path.join(tmp, "3.9.0"));
-    assert.equal(newestVersionInDir(tmp), "2026.07.08-0c04a8a");
+    assert.equal(newestVersionInDir(tmp), "2026.12.04-3564be9");
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
@@ -172,10 +172,7 @@ test("getCursorAgentCliVersion reads CURSOR_DATA_DIR via isolated HOME", async (
       async () => {
         resetCursorAgentCliVersionCache();
         assert.equal(await getCursorAgentCliVersion(), id);
-        assert.equal(
-          formatCursorAgentClientVersion(await getCursorAgentCliVersion()),
-          `cli-${id}`
-        );
+        assert.equal(formatCursorAgentClientVersion(await getCursorAgentCliVersion()), `cli-${id}`);
       }
     );
   } finally {
@@ -198,7 +195,7 @@ test("disk cache hit serves immediately without blocking on network", async () =
   const cacheDir = fs.mkdtempSync(path.join(os.tmpdir(), "cursor-cli-cache-hit-"));
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "cursor-cli-home-cache-"));
   let fetchCalls = 0;
-  const cachedId = "2026.08.02-aabbcc1";
+  const cachedId = "2027.01.02-aabbcc1";
   try {
     configureCursorAgentCliVersionForTests({
       cacheDir,
@@ -235,7 +232,7 @@ test("disk cache hit serves immediately without blocking on network", async () =
 
 test("refreshCursorAgentCliVersionFromInstaller writes disk cache from HTML", async () => {
   const cacheDir = fs.mkdtempSync(path.join(os.tmpdir(), "cursor-cli-cache-refresh-"));
-  const scrapedId = "2026.08.03-1122334";
+  const scrapedId = "2027.01.03-1122334";
   try {
     configureCursorAgentCliVersionForTests({
       cacheDir,
@@ -264,7 +261,8 @@ test("invalid installer HTML falls through to pin", async () => {
   try {
     configureCursorAgentCliVersionForTests({
       cacheDir,
-      fetchImpl: (async () => new Response("<html>no lab url</html>", { status: 200 })) as typeof fetch,
+      fetchImpl: (async () =>
+        new Response("<html>no lab url</html>", { status: 200 })) as typeof fetch,
     });
     await withEnv(
       {
@@ -294,11 +292,12 @@ function installerHtml(id: string): string {
 test("fetched install version newer than the pin is returned", async () => {
   const cacheDir = fs.mkdtempSync(path.join(os.tmpdir(), "cursor-cli-cache-newer-"));
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "cursor-cli-home-newer-"));
-  const fetchedId = "2026.10.01-e373342";
+  const fetchedId = "2027.02.01-e373342";
   try {
     configureCursorAgentCliVersionForTests({
       cacheDir,
-      fetchImpl: (async () => new Response(installerHtml(fetchedId), { status: 200 })) as typeof fetch,
+      fetchImpl: (async () =>
+        new Response(installerHtml(fetchedId), { status: 200 })) as typeof fetch,
     });
     await withEnv(
       {
@@ -309,7 +308,7 @@ test("fetched install version newer than the pin is returned", async () => {
       },
       async () => {
         resetCursorAgentCliVersionCache();
-        assert.equal(await getCursorAgentCliVersion(), "2026.07.08-0c04a8a");
+        assert.equal(await getCursorAgentCliVersion(), CURSOR_AGENT_CLI_VERSION);
         assert.equal(await refreshCursorAgentCliVersionFromInstaller(), fetchedId);
         assert.equal(await getCursorAgentCliVersion(), fetchedId);
       }
