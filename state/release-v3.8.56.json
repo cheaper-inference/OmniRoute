@@ -158,8 +158,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 412,
-    "ciRuns": 289,
+    "batchSeq": 413,
+    "ciRuns": 290,
     "landedPrs": 668,
     "landedBatches": 264,
     "redBatches": 28,
@@ -167,17 +167,6 @@
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T07:33:06.213Z",
-      "type": "landed",
-      "batchId": "b363",
-      "prs": [
-        19632,
-        19756
-      ],
-      "sha": "697061af41ff82c0688fc56e8f9f5c9e74a832cf",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49744611214"
-    },
     {
       "at": "2026-12-16T07:33:32.631Z",
       "type": "batch-started",
@@ -3199,9 +3188,33 @@
       ],
       "sha": "6cf7c5af5ca85b1e16d13d7e89720ac70b5b9a0b",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49896495122"
+    },
+    {
+      "at": "2026-12-16T20:27:09.948Z",
+      "type": "batch-started",
+      "batchId": "b413",
+      "prs": [
+        20407,
+        21445,
+        21485,
+        23097,
+        23104
+      ],
+      "sha": "407c1db199b5247045bf42fbaf8a6b873520c66c",
+      "detail": "5 PR(s) on c5e53e3deabb; window 10; stacked on b412, compared with 9445ced969df",
+      "labeledAt": {
+        "20407": "2026-12-16T20:15:05Z",
+        "21445": "2026-12-16T20:17:39Z",
+        "21485": "2026-12-16T20:21:54Z",
+        "23097": "2026-12-16T20:22:45Z",
+        "23104": "2026-12-16T20:24:33Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49896775204"
     }
   ],
-  "updatedAt": "2026-12-16T20:26:07.159Z",
+  "updatedAt": "2026-12-16T20:27:11.619Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3212,5 +3225,119 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T20:11:41.774Z"
+  "lastFullReadAt": "2026-12-16T20:26:36.064Z",
+  "stack": [
+    {
+      "batchId": "b413",
+      "candidateRef": "omni-queue/release-v3.8.56/b413-407c1db199b5",
+      "candidateSha": "407c1db199b5247045bf42fbaf8a6b873520c66c",
+      "baseSha": "c5e53e3deabb240a3b84382900c1ea24417c293e",
+      "compareSha": "9445ced969df5a65187e46d8001ba588e636dcb3",
+      "treeSha": "da417b4e7e8602441bd17405affa5376dfda844f",
+      "prs": [
+        {
+          "n": 20407,
+          "head": "2246e2f7734cbc1fad5c08e7528a6565cc619e90",
+          "title": "fix(oauth): recheck stale Codex quota before terminal rejection",
+          "author": "stanleytejakusuma",
+          "labeledAt": "2026-12-16T20:15:05Z"
+        },
+        {
+          "n": 21445,
+          "head": "c31e17384970a494f6fe746f5623c2149af398b3",
+          "title": "perf(modelsdev): diff-based pricing and capability saves instead of full replace",
+          "author": "SecInsight",
+          "labeledAt": "2026-12-16T20:17:39Z"
+        },
+        {
+          "n": 21485,
+          "head": "76696581010fe0948d589bed619c3c145324509f",
+          "title": "fix(combo): fail fast when no remaining target fits an oversized payload",
+          "author": "nareshh74",
+          "labeledAt": "2026-12-16T20:21:54Z"
+        },
+        {
+          "n": 23097,
+          "head": "ccc5a0f89dfd13c6cc571b5e5a05c2223c6c1ff0",
+          "title": "fix(quality): do not block release merges on secrets already on the release",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T20:22:45Z"
+        },
+        {
+          "n": 23104,
+          "head": "aeb8771fefb735c103e8952f492b39a627f76d4a",
+          "title": "chore(release): prov2 train of 8 PRs for v3.8.56 (2026-12-16)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T20:24:33Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22912,
+          "head": "478d6e58b8b2bb3d3d478543a4e67bc386b018b4",
+          "title": "fix(cli-tools): write API-key config files owner-only and drop unread key copies",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-16T19:20:38Z"
+        },
+        {
+          "n": 21642,
+          "head": "c80dbcfcb868f38ee575567ecc21c0258b86eaa7",
+          "title": "fix(deploy): do not cache a mutable image tag in either install path",
+          "author": "abhisheksharma2411",
+          "labeledAt": "2026-12-16T19:29:10Z"
+        },
+        {
+          "n": 23071,
+          "head": "1da0b0591c15ff7d04021fddb8a1a975fd54f9db",
+          "title": "fix(executors): drop the Fireworks reasoning fields it rejects (split from #22862)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T19:33:22Z"
+        },
+        {
+          "n": 23101,
+          "head": "91bb1af7df9087e9debabdfc0c8528db624c208a",
+          "title": "docs(api): mark the root /api/tags route as legacy",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T19:37:59Z"
+        },
+        {
+          "n": 23074,
+          "head": "4ee771ade549bc556c420f19ca4fb704c37d36af",
+          "title": "fix(providers): add an opt-in flag so the Antigravity family quota total does not exclude an account alone",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T19:42:28Z"
+        },
+        {
+          "n": 23103,
+          "head": "a43047d77a48200c413f24dc4c2db47a0c83929c",
+          "title": "fix(deps): update the OpenCode plugin v2 semver copy to 7.8.6",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T19:43:42Z"
+        },
+        {
+          "n": 23106,
+          "head": "e6fc525dfd8f72259dca8cbc6b67280672110077",
+          "title": "docs(digitalocean): run the OPERATIONS.md volume helpers on redis:8.8.5-alpine",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T19:44:08Z"
+        },
+        {
+          "n": 23064,
+          "head": "31473d2a5fa47d7c75a09edd8969bfddff23e6ab",
+          "title": "fix(translator): flatten Chat-nested function tools on the Responses lane",
+          "author": "lepkov",
+          "labeledAt": "2026-12-16T19:46:38Z"
+        },
+        {
+          "n": 21164,
+          "head": "4bb3609768131a5a93f1af7d13b845ddc3ff0b25",
+          "title": "feat(providers): Vercel AI Gateway speech (TTS)",
+          "author": "BACbKA84-AI",
+          "labeledAt": "2026-12-16T20:09:32Z"
+        }
+      ],
+      "startedAt": "2026-12-16T20:27:04.351Z",
+      "status": "testing"
+    }
+  ]
 }
