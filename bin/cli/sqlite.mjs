@@ -139,6 +139,11 @@ async function openSqliteDatabase(dbPath, options = {}) {
   }
 }
 
+/** A project worker requires the existing server schema. Never bootstrap or repair it. */
+export async function openProjectJobDb() {
+  return openSqliteDatabase(resolveStoragePath(resolveDataDir()), { fileMustExist: true });
+}
+
 export async function openOmniRouteDb() {
   const dataDir = resolveDataDir();
   const dbPath = resolveStoragePath(dataDir);

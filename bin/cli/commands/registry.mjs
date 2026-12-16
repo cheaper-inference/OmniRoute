@@ -1,3 +1,4 @@
+import { registerSchedules } from "./schedules.ts";
 import { registerMemory } from "./memory.mjs";
 import { registerSkills } from "./skills.mjs";
 import { registerAudit } from "./audit.mjs";
@@ -92,6 +93,7 @@ import { registerRadar } from "./radar.mjs";
 import { registerPacks } from "./packs.mjs";
 
 export function registerCommands(program, { operatorAgyEnv } = {}) {
+  registerSchedules(program);
   registerMemory(program);
   registerSkills(program);
   registerAudit(program);

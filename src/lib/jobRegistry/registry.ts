@@ -24,6 +24,10 @@ function errMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
+function idleClock(jobId: string, result: HandlerResult) {
+  return jobId === "project:clock" && result.success && !result.recordsAffected;
+}
+
 export class JobRegistry {
   private timers = new Map<string, ReturnType<typeof setTimeout>>();
   private running = new Set<string>();
@@ -77,6 +81,18 @@ export class JobRegistry {
     }
   }
 
+  // A failed startup read needs a retry even if all other jobs started.
+  // Share timer ownership with stopAll and dispose.
+  retryStart(jobId: string, retry: () => void, delay: number) {
+    if (this.timers.has(jobId)) return;
+    const timer = setTimeout(() => {
+      this.timers.delete(jobId);
+      retry();
+    }, delay);
+    timer.unref?.();
+    this.timers.set(jobId, timer);
+  }
+
   stop(jobId: string): void {
     const timer = this.timers.get(jobId);
     if (timer) {
@@ -91,7 +107,9 @@ export class JobRegistry {
       throw new Error("[JobRegistry] No handlers registered. Call register() before startAll().");
     }
     await cleanupOrphanedRuns();
-    const jobs = getAllJobs().filter((j) => j.enabled);
+    const jobs = getAllJobs().filter(
+      (j) => j.enabled && (!j.id.startsWith("project:") || this.handlers.has(j.id))
+    );
     // start() is synchronous and can throw (getJob reads the DB), so each call
     // needs its own try/catch. Collecting them with Promise.allSettled would not
     // work: the callback returns void, every entry settles as fulfilled, and a
@@ -163,10 +181,14 @@ export class JobRegistry {
   }
 
   listJobs(): JobDefinition[] {
-    return getAllJobs().map((job) => ({
-      ...job,
-      handler: this.handlers.get(job.id) ?? (() => Promise.resolve({ success: true })),
-    }));
+    // Project records can include approved prompts. They have a separate
+    // owner-scoped local API and never enter maintenance controls.
+    return getAllJobs()
+      .filter((job) => !job.id.startsWith("project:"))
+      .map((job) => ({
+        ...job,
+        handler: this.handlers.get(job.id) ?? (() => Promise.resolve({ success: true })),
+      }));
   }
 
   private getJobConfig(jobId: string): Record<string, unknown> | null {
@@ -179,6 +201,7 @@ export class JobRegistry {
     this.running.add(jobId);
     const startedAt = new Date().toISOString();
     const start = Date.now();
+    let idle = false;
     try {
       let result: HandlerResult;
       let errorMessage: string | undefined;
@@ -189,6 +212,8 @@ export class JobRegistry {
         result = { success: false };
         errorMessage = sanitizeErrorMessage(errMessage(err));
       }
+      idle = idleClock(jobId, result);
+      if (idle) return;
       try {
         await recordRun(jobId, result.success ? "success" : "failure", {
           startedAt,
@@ -208,7 +233,7 @@ export class JobRegistry {
         for (const resolve of ws) resolve();
       }
       try {
-        await pruneRuns(jobId);
+        if (!idle) await pruneRuns(jobId);
       } catch (err) {
         // Timer dispatch is fire-and-forget; pruning errors must not escape it.
         console.error(`[JobRegistry] Failed to prune runs for ${jobId}:`, errMessage(err));

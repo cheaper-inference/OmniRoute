@@ -78,6 +78,7 @@ export const APP_STAGING_ALLOWED_EXACT_PATHS: string[] = [
   "systemd-notify.mjs",
   "responses-ws-proxy.mjs",
   "bin/chatgpt-web-codex-mcp.mjs",
+  "scheduled-claude.mjs",
   "scripts/dev/sync-env.mjs",
   "scripts/dev/tls-options.mjs",
   "server.js",
@@ -286,6 +287,7 @@ export const PACK_ARTIFACT_REQUIRED_PATHS: string[] = [
   // Cleartext h2c upgrade guard (dist/server-ws.mjs import) — same boot-crash class as above.
   "dist/h2c-upgrade-guard.cjs",
   "dist/webdav-handler.mjs",
+  "dist/scheduled-claude.mjs",
   "bin/cli/program.mjs",
   // Direct imports of bin/omniroute.mjs — bin/cli/ is only an allowlist PREFIX, so a
   // file vanishing from the tarball never fails the unexpected-paths check; only these

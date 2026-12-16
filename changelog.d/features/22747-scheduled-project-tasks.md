@@ -1,0 +1,1 @@
+- **feat(jobs):** Local schedules pin a project, model, budget and deadline and retain outcomes for review. ([#22747](https://github.com/cheaper-inference/OmniRoute/pull/22747) — thanks @KiaroSama)

@@ -2,7 +2,7 @@
 import { useCallback, useMemo } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { PageHeader } from "@omniroute/ui-kit/page-header";
+import { PageHeader as KitPageHeader, type PageHeaderProps } from "@omniroute/ui-kit/page-header";
 import { Tabs, TabsList, TabsTrigger } from "@omniroute/ui-kit/tabs";
 import { useLiveComboStatus } from "@/hooks/useLiveDashboard";
 import { useProviderBreakerHealth } from "@/hooks/useProviderBreakerHealth";
@@ -12,6 +12,7 @@ import { RoutingTab } from "./tabs/RoutingTab";
 import { OverviewTab } from "./tabs/OverviewTab";
 import { HistoryTab } from "./tabs/HistoryTab";
 import { OrchestrationDrawer } from "./drawer/OrchestrationDrawer";
+import { ProjectSchedules } from "./ProjectSchedules";
 import { OrchestrationToolbar } from "./OrchestrationToolbar";
 import { collectProviderKeys, filterSnapshot } from "./model/filterSnapshot";
 import { parseCsvSet, toggleCsv } from "./model/urlParams";
@@ -31,6 +32,10 @@ const TAB_KEY: Record<Tab, string> = {
   overview: "tabOverview",
   history: "tabHistory",
 };
+
+function PageHeader({ compact, title }: Pick<PageHeaderProps, "compact" | "title">) {
+  return <KitPageHeader compact={compact} title={title} actions={<ProjectSchedules />} />;
+}
 
 /**
  * The page's entire URL state (tab / selected node / filters / collapsed groups) plus the

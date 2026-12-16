@@ -9,6 +9,8 @@ import {
   getDbBackupRetentionDays,
   setDbBackupRetentionDays,
 } from "@/lib/db/backup";
+import { getJobRegistry } from "@/lib/jobRegistry";
+import { registerProjectClock } from "@/lib/jobs/projectClock";
 import { dbBackupCleanupSchema, dbBackupRestoreSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { isAuthenticated } from "@/shared/utils/apiAuth";
@@ -90,6 +92,16 @@ export async function GET(request: NextRequest) {
   }
 }
 
+// The backup library is shared with standalone workers. Only the server owns timers.
+function reconcileProjectClock() {
+  try {
+    registerProjectClock(getJobRegistry(), true);
+  } catch {
+    // The database swap has committed. A service failure must not invite a second restore.
+    console.warn(new Date().toISOString(), "WARNING", "Project clock unavailable after restore");
+  }
+}
+
 /**
  * POST /api/db-backups — Restore a specific backup.
  * Body: { backupId: "db_2026-02-11T14-00-00-000Z_pre-write.json" }
@@ -127,6 +139,7 @@ export async function POST(request: NextRequest) {
     const { backupId } = validation.data;
 
     const result = await restoreDbBackup(backupId);
+    reconcileProjectClock();
     return NextResponse.json(result);
   } catch (error) {
     console.error("[API] Error restoring DB backup:", error);
