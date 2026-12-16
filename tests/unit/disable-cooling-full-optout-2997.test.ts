@@ -436,3 +436,37 @@ test("an Antigravity verification challenge still pauses an opted-out connection
   assert.ok(psd.verificationCooldownUntil, "the verification pause is recorded");
   assert.equal(await selectableId("agy", off.id), undefined, "routing must skip it until verified");
 });
+
+test("disableCooling never bypasses an active cross-key model cooldown (#23010)", async () => {
+  // The opt-out covers this connection's own cooling. A cross-key cooldown is a
+  // provider+model verdict built from other keys failing, like the provider breaker,
+  // so it still applies to an opted-out connection.
+  const crossKey = await import("../../open-sse/services/accountFallback/crossKeyModelCooldown.ts");
+  const off = await seed("openai", true);
+  const previous = process.env.OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_ENABLED;
+  process.env.OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_ENABLED = "true";
+  crossKey.resetCrossKeyModelCooldowns();
+  try {
+    for (const connectionId of ["sibling-key-a", "sibling-key-b"]) {
+      crossKey.recordCrossKeyModelFailure({
+        provider: "openai",
+        connectionId,
+        model: "gpt-4.1",
+        status: 503,
+      });
+    }
+    assert.equal(fallback.isModelLocked("openai", off.id, "gpt-4.1"), true);
+    const info = fallback.getModelLockoutInfo("openai", off.id, "gpt-4.1");
+    assert.equal(info?.reason, crossKey.CROSS_KEY_MODEL_COOLDOWN_REASON);
+    assert.ok((info?.remainingMs ?? 0) > 0);
+
+    // The connection's own model lockouts are still skipped.
+    fallback.lockModel("openai", off.id, "gpt-4.1-mini", "rate_limit", 60_000);
+    assert.equal(fallback.isModelLocked("openai", off.id, "gpt-4.1-mini"), false);
+    assert.equal(fallback.getModelLockoutInfo("openai", off.id, "gpt-4.1-mini"), null);
+  } finally {
+    if (previous === undefined) delete process.env.OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_ENABLED;
+    else process.env.OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_ENABLED = previous;
+    crossKey.resetCrossKeyModelCooldowns();
+  }
+});

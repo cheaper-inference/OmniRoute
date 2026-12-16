@@ -682,6 +682,70 @@ export function hasNativeCodexTurnBinding(body: unknown): boolean {
   );
 }
 
+export type CodexRequestTraceMetadata = {
+  requestKind: "thread_title" | "user_turn" | "other";
+  threadTag: string;
+  turnTag: string;
+  sessionTag?: string;
+  toolCount: number;
+  strictJson: boolean;
+};
+
+function trimmedTraceString(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+/** Thread and turn ids from `x-codex-turn-metadata` (object or JSON string), or null. */
+function readCodexTraceTurnIds(
+  clientMetadata: Record<string, unknown> | null | undefined
+): { threadId: string; turnId: string } | null {
+  const rawTurn = clientMetadata?.["x-codex-turn-metadata"];
+  let turn = asRecord(rawTurn);
+  if (typeof rawTurn === "string") {
+    try {
+      turn = asRecord(JSON.parse(rawTurn));
+    } catch {
+      return null;
+    }
+  }
+  const threadId = trimmedTraceString(turn?.thread_id);
+  const turnId = trimmedTraceString(turn?.turn_id);
+  return threadId && turnId ? { threadId, turnId } : null;
+}
+
+function codexTraceRequestKind(source: unknown): CodexRequestTraceMetadata["requestKind"] {
+  if (source === "thread_title") return "thread_title";
+  return source === "user" ? "user_turn" : "other";
+}
+
+function codexTraceTag(value: string): string {
+  return createHash("sha256").update(value).digest("hex").slice(0, 12);
+}
+
+/** Safe request-correlation fields for diagnostics; never returns prompts or raw IDs. */
+export function projectCodexRequestTraceMetadata(
+  body: unknown,
+  headers?: Headers | Record<string, unknown> | null
+): CodexRequestTraceMetadata | null {
+  if (!isCodexOriginatedHeaders(headers)) return null;
+  const bodyRecord = asRecord(body);
+  const clientMetadata = asRecord(bodyRecord?.client_metadata);
+  const ids = readCodexTraceTurnIds(clientMetadata);
+  if (!ids) return null;
+  const sessionId =
+    readNamedHeader(headers, "x-codex-session-id") ||
+    trimmedTraceString(clientMetadata?.session_id);
+  const format = asRecord(asRecord(bodyRecord?.text)?.format);
+  return {
+    requestKind: codexTraceRequestKind(clientMetadata?.thread_source),
+    threadTag: codexTraceTag(ids.threadId),
+    turnTag: codexTraceTag(ids.turnId),
+    ...(sessionId ? { sessionTag: codexTraceTag(sessionId) } : {}),
+    toolCount: Array.isArray(bodyRecord?.tools) ? bodyRecord.tools.length : 0,
+    strictJson: format?.type === "json_schema" && format.strict === true,
+  };
+}
+
 export function isVerifiedNativeCodexRequest(
   body: unknown,
   headers: Headers | Record<string, unknown> | null | undefined

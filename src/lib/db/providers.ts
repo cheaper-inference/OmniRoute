@@ -706,11 +706,13 @@ export async function createProviderConnection(data: JsonRecord) {
     const rawExisting = toRecord(rowToCamel(existing));
     const decryptedExisting = decryptConnectionFields({ ...rawExisting });
     const merged: JsonRecord = { ...decryptedExisting, ...data, updatedAt: now };
+    // An upsert onto an existing row is a re-login/re-import of that account, never an edit.
     merged.providerSpecificData = normalizeConnectionProviderSpecificData(
       toStringOrNull(merged.provider),
       merged.providerSpecificData,
       merged,
-      decryptedExisting.providerSpecificData
+      decryptedExisting.providerSpecificData,
+      { relogin: true }
     );
     const persistence: JsonRecord = { ...merged };
     for (const field of CONNECTION_CREDENTIAL_FIELDS) {
@@ -1072,6 +1074,12 @@ export type ProviderConnectionUpdateOpts = UpdateOpts & {
   authFailure?: ConnectionAuthFailureContext;
   expectedCodexFence?: CodexConnectionFence;
   /**
+   * The write carries a fresh sign-in for the account this connection already holds
+   * (OAuth re-login): operator settings its providerSpecificData omits are kept.
+   * Connection edits leave this unset, so omitting a setting there still clears it.
+   */
+  relogin?: boolean;
+  /**
    * Apply the write only while providerSpecificData still holds this exact
    * (decrypted) value. The comparison runs inside the same transaction as the
    * write, so a rotation that finishes after the caller read the row cannot
@@ -1080,6 +1088,7 @@ export type ProviderConnectionUpdateOpts = UpdateOpts & {
   expectedProviderSpecificData?: Record<string, unknown>;
   /** Internal token rotation: the exact version committed by this write, never a later reread. */
   onCodexFenceCommitted?: (fence: CodexConnectionFence) => void;
+  mergeApiKey?: (currentApiKey: string | null, incomingApiKey: string) => string;
 };
 
 function preserveCodexFailureState(merged: JsonRecord, existing: JsonRecord): void {
@@ -1141,7 +1150,8 @@ function buildMergedConnectionUpdate(
       toStringOrNull(merged.provider),
       merged.providerSpecificData,
       merged,
-      existingCamel.providerSpecificData
+      existingCamel.providerSpecificData,
+      { relogin: opts?.relogin === true }
     )
   );
   sanitizeMergedConnectionOverrides(merged);
@@ -1179,6 +1189,24 @@ function syncCoolingOptOutTransition(id: string, wasOptedOut: boolean, isOptedOu
   if (isOptedOut) notifyCoolingOptOutEnabled(id);
 }
 
+/**
+ * Let a provider combine the incoming apiKey with the stored one (decrypted) inside
+ * the write transaction, so a field another writer rotated meanwhile is kept.
+ */
+function applyApiKeyMerge(
+  data: JsonRecord,
+  existingCamel: JsonRecord,
+  mergeApiKey: ProviderConnectionUpdateOpts["mergeApiKey"] | undefined
+): JsonRecord {
+  const incomingApiKey = data.apiKey;
+  if (typeof incomingApiKey !== "string" || !mergeApiKey) return data;
+  const currentApiKey =
+    typeof existingCamel.apiKey === "string"
+      ? (decryptConnectionFields({ apiKey: existingCamel.apiKey }).apiKey ?? null)
+      : null;
+  return { ...data, apiKey: mergeApiKey(currentApiKey, incomingApiKey) };
+}
+
 export async function updateProviderConnection(
   id: string,
   data: JsonRecord,
@@ -1201,7 +1229,8 @@ export async function updateProviderConnection(
     if (!existing) return null;
 
     const existingCamel = toRecord(rowToCamel(existing));
-    const merged = buildMergedConnectionUpdate(data, existingCamel, opts);
+    const updateData = applyApiKeyMerge(data, existingCamel, opts?.mergeApiKey);
+    const merged = buildMergedConnectionUpdate(updateData, existingCamel, opts);
     const existingRecord = toRecord(existing);
 
     if (!canApplyCodexConnectionUpdate(id, merged, existingCamel, opts?.expectedCodexFence)) {
