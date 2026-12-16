@@ -1,6 +1,6 @@
 import { updateProviderConnection } from "@/lib/db/providers";
 import { EXPIRED_REPROBE_BLOCKLIST } from "@/lib/quota/connectionRecovery";
-import { OPERATOR_DISABLED_AT_KEY } from "@/lib/providers/operatorDisable";
+import { isOperatorDisabled } from "@/lib/providers/operatorDisable";
 
 export const EXPLICIT_PROBE_BLOCKLIST = EXPIRED_REPROBE_BLOCKLIST;
 
@@ -26,7 +26,7 @@ export function isRecoverableInactiveConnection(
   if (conn.isActive !== false) return false;
   // An operator switched this connection off on purpose: a pinned request must neither
   // probe it nor turn it back on. Only gateway-made disables are recoverable here.
-  if (isOperatorDisabled(conn.providerSpecificData)) return false;
+  if (isOperatorDisabled(conn)) return false;
   const status = (conn.testStatus || "").trim().toLowerCase();
   if (status === "banned") return false;
   const err = (conn.lastErrorType || "").trim().toLowerCase();
@@ -79,12 +79,6 @@ export function selectExplicitInactiveProbe(params: {
     return { kind: "suppressed" };
   }
   return { kind: "probe" };
-}
-
-function isOperatorDisabled(providerSpecificData: unknown): boolean {
-  if (!providerSpecificData || typeof providerSpecificData !== "object") return false;
-  const marker = (providerSpecificData as Record<string, unknown>)[OPERATOR_DISABLED_AT_KEY];
-  return typeof marker === "string" && marker.length > 0;
 }
 
 export const EXPLICIT_INACTIVE_PROBE_INTERVAL_MS = 60_000;
