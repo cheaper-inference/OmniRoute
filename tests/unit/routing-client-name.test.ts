@@ -29,6 +29,8 @@ const CASES = [
   { userAgent: "claude-cli/2.1.300 (external, cli)", client: "claude-code" },
   { userAgent: "codex-tui/0.162.1 (Linux 6.17; x86_64)", client: "codex" },
   { userAgent: "My-Agent/1.2 (build 77)", client: "my-agent" },
+  // A known client name anywhere in the header wins over the first product (documented).
+  { userAgent: "curl/8.0 (claude-code)", client: "claude-code" },
   { userAgent: "", client: null },
 ];
 

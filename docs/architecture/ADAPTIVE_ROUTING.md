@@ -243,8 +243,11 @@ Files: `open-sse/services/routing/otel.ts`
   plane.
 - `omniroute.client` is the client tool, for example `claude-code`, `codex` or `opencode`. For
   a request from an `omniroute launch` session, it is the launched tool, whatever the
-  `User-Agent` header says. For other requests, it is the product name from that header. The
-  version, comments and other products in the header are not exported.
+  `User-Agent` header says. For other requests, the value comes from that header, in lowercase:
+  `claude-code` if the header starts with `claude-cli/` or contains `claude-code` anywhere (also
+  in a comment), `codex` or `opencode` if the header starts with that name, otherwise the first
+  product name, at most 40 characters. The value is a label for grouping, not proof of the
+  client. Only this value is exported, never the full header.
 - **Disabled unless configured.** `OMNIROUTE_OTEL_ENDPOINT` (or
   `OTEL_EXPORTER_OTLP_ENDPOINT`) must be set; otherwise the sink is not
   registered and zero OTel code runs.
