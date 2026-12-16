@@ -42,9 +42,11 @@ interface WebhookRow {
 }
 
 function rowToWebhook(row: WebhookRow): Webhook {
+  const secret = row.secret === null ? null : decryptSecretColumn(row.secret);
   return {
     ...row,
-    secret: row.secret === null ? null : decryptSecretColumn(row.secret),
+    secret,
+    ...(row.secret !== null && secret === null ? { secretUnreadable: true as const } : {}),
     kind: (row.kind as WebhookKind) || "custom",
     events: JSON.parse(row.events || '["*"]'),
     enabled: row.enabled === 1,
