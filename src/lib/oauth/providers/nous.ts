@@ -29,6 +29,8 @@ const KEEP_POLLING = new Set(["authorization_pending", "slow_down"]);
 
 type NousConfig = typeof NOUS_CONFIG;
 
+type PollResult = { ok: boolean; data: Record<string, unknown> };
+
 function form(fields: Record<string, string>): URLSearchParams {
   return new URLSearchParams(fields);
 }
@@ -64,6 +66,59 @@ async function readOAuthResponse(response: Response): Promise<Record<string, unk
   } catch {
     return { error: "invalid_response", error_description: text.slice(0, 200) };
   }
+}
+
+/** A transport or body-read failure is not a denial — the ticket stays alive. */
+function pendingPollWithDetail(error: unknown): PollResult {
+  return {
+    ok: false,
+    data: { error: "authorization_pending", error_description: String(error).slice(0, 200) },
+  };
+}
+
+function pendingPoll(): PollResult {
+  return { ok: false, data: { error: "authorization_pending" } };
+}
+
+function pollSuccess(data: Record<string, unknown>, config: NousConfig): PollResult {
+  return {
+    ok: true,
+    data: {
+      access_token: String(data.access_token),
+      refresh_token: data.refresh_token ? String(data.refresh_token) : null,
+      expires_in: Number(data.expires_in ?? 3599),
+      token_type: String(data.token_type ?? "Bearer"),
+      scope: data.scope ? String(data.scope) : config.scope,
+    },
+  };
+}
+
+/** 408 / 429 / 5xx with a non-OAuth body: transient, so keep polling. */
+function isTransientStatus(status: number): boolean {
+  return status === 408 || status === 429 || status >= 500;
+}
+
+function classifyPollFailure(response: Response, data: Record<string, unknown>): PollResult {
+  const code = String(data.error ?? "");
+  if (KEEP_POLLING.has(code)) {
+    return { ok: false, data: { error: code } };
+  }
+
+  // A parse failure is reported as `invalid_response`, which must take the
+  // transient path too (an HTML 503 or an empty 429 is exactly that case).
+  if ((!code || code === "invalid_response") && isTransientStatus(response.status)) {
+    return pendingPoll();
+  }
+
+  return {
+    ok: false,
+    data: {
+      // The Portal answers `invalid_grant` for an expired or reused device
+      // code; surface it as the RFC name so the UI messaging is right.
+      error: code === "invalid_grant" ? "expired_token" : code || "poll_failed",
+      error_description: String(data.error_description ?? `poll failed (${response.status})`),
+    },
+  };
 }
 
 export const nous = {
@@ -119,10 +174,7 @@ export const nous = {
       );
     } catch (error) {
       // A transport blip is not a denial — keep the ticket alive.
-      return {
-        ok: false,
-        data: { error: "authorization_pending", error_description: String(error).slice(0, 200) },
-      };
+      return pendingPollWithDetail(error);
     }
 
     let data: Record<string, unknown>;
@@ -131,49 +183,14 @@ export const nous = {
     } catch (error) {
       // Headers arrived, then the connection dropped while reading the body.
       // The ticket is still alive; keep polling instead of rejecting.
-      return {
-        ok: false,
-        data: { error: "authorization_pending", error_description: String(error).slice(0, 200) },
-      };
+      return pendingPollWithDetail(error);
     }
 
     if (response.ok && data.access_token) {
-      return {
-        ok: true,
-        data: {
-          access_token: String(data.access_token),
-          refresh_token: data.refresh_token ? String(data.refresh_token) : null,
-          expires_in: Number(data.expires_in ?? 3599),
-          token_type: String(data.token_type ?? "Bearer"),
-          scope: data.scope ? String(data.scope) : config.scope,
-        },
-      };
+      return pollSuccess(data, config);
     }
 
-    const code = String(data.error ?? "");
-    if (KEEP_POLLING.has(code)) {
-      return { ok: false, data: { error: code } };
-    }
-
-    // 408 / 429 / 5xx with a non-OAuth body: transient, so keep polling rather
-    // than burning the user's ticket on a provider hiccup. A parse failure is
-    // reported as `invalid_response`, which must take this path too (an HTML
-    // 503 or an empty 429 is exactly that case).
-    const transientStatus =
-      response.status === 408 || response.status === 429 || response.status >= 500;
-    if ((!code || code === "invalid_response") && transientStatus) {
-      return { ok: false, data: { error: "authorization_pending" } };
-    }
-
-    return {
-      ok: false,
-      data: {
-        // The Portal answers `invalid_grant` for an expired or reused device
-        // code; surface it as the RFC name so the UI messaging is right.
-        error: code === "invalid_grant" ? "expired_token" : code || "poll_failed",
-        error_description: String(data.error_description ?? `poll failed (${response.status})`),
-      },
-    };
+    return classifyPollFailure(response, data);
   },
 
   mapTokens: (tokens: Record<string, unknown>) => ({

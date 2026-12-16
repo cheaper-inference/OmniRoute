@@ -27,6 +27,72 @@ const NOUS_TOKEN_URL = "https://portal.nousresearch.com/api/oauth/token";
  */
 const TERMINAL_CODES = new Set(["invalid_grant", "invalid_token", "expired_token"]);
 
+type NousTokenResponse = {
+  access_token?: string;
+  refresh_token?: string;
+  expires_in?: number;
+};
+
+type NousRefreshResult =
+  | { accessToken: string; refreshToken: string; expiresIn?: number }
+  | { error: "unrecoverable_refresh_error"; code: string }
+  | null;
+
+/** Classify a non-OK refresh response: dead grant → unrecoverable sentinel, else transient. */
+async function classifyRefreshError(
+  response: Response,
+  log: RefreshLogger
+): Promise<NousRefreshResult> {
+  const { rawText, code } = await readRefreshErrorBody(response);
+  log?.error?.("TOKEN_REFRESH", "Failed to refresh Nous token", {
+    status: response.status,
+    error: rawText.slice(0, 300),
+  });
+  if (code && TERMINAL_CODES.has(code)) {
+    return { error: "unrecoverable_refresh_error", code };
+  }
+  return null;
+}
+
+/** Classify a 2xx refresh body into the rotated pair or an unrecoverable sentinel. */
+function classifyRefreshPayload(
+  tokens: NousTokenResponse,
+  log: RefreshLogger
+): NousRefreshResult {
+  if (!tokens.access_token) {
+    log?.error?.("TOKEN_REFRESH", "Nous refresh returned no access token", {});
+    return null;
+  }
+
+  // The refresh token is single-use: if the response omits the replacement,
+  // the one we sent is already consumed and must not be handed back as
+  // usable. Ask for a fresh sign-in instead of failing an hour later.
+  if (!tokens.refresh_token) {
+    log?.error?.(
+      "TOKEN_REFRESH",
+      "Nous refresh returned no replacement refresh token; the consumed token cannot be reused",
+      {}
+    );
+    return { error: "unrecoverable_refresh_error", code: "missing_rotated_refresh_token" };
+  }
+
+  log?.info?.("TOKEN_REFRESH", "Successfully refreshed Nous token", {
+    hasNewAccessToken: true,
+    hasNewRefreshToken: true,
+    expiresIn: tokens.expires_in,
+  });
+
+  return {
+    accessToken: tokens.access_token,
+    refreshToken: tokens.refresh_token,
+    expiresIn: tokens.expires_in,
+  };
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 export async function refreshNousToken(
   refreshToken: string,
   log: RefreshLogger,
@@ -52,56 +118,12 @@ export async function refreshNousToken(
     );
 
     if (!response.ok) {
-      const { rawText, code } = await readRefreshErrorBody(response);
-      log?.error?.("TOKEN_REFRESH", "Failed to refresh Nous token", {
-        status: response.status,
-        error: rawText.slice(0, 300),
-      });
-      if (code && TERMINAL_CODES.has(code)) {
-        return { error: "unrecoverable_refresh_error", code };
-      }
-      return null;
+      return classifyRefreshError(response, log);
     }
 
-    const tokens = (await response.json()) as {
-      access_token?: string;
-      refresh_token?: string;
-      expires_in?: number;
-    };
-
-    if (!tokens.access_token) {
-      log?.error?.("TOKEN_REFRESH", "Nous refresh returned no access token", {});
-      return null;
-    }
-
-    // The refresh token is single-use: if the response omits the replacement,
-    // the one we sent is already consumed and must not be handed back as
-    // usable. Ask for a fresh sign-in instead of failing an hour later.
-    if (!tokens.refresh_token) {
-      log?.error?.(
-        "TOKEN_REFRESH",
-        "Nous refresh returned no replacement refresh token; the consumed token cannot be reused",
-        {}
-      );
-      return { error: "unrecoverable_refresh_error", code: "missing_rotated_refresh_token" };
-    }
-
-    log?.info?.("TOKEN_REFRESH", "Successfully refreshed Nous token", {
-      hasNewAccessToken: true,
-      hasNewRefreshToken: true,
-      expiresIn: tokens.expires_in,
-    });
-
-    return {
-      accessToken: tokens.access_token,
-      refreshToken: tokens.refresh_token,
-      expiresIn: tokens.expires_in,
-    };
+    return classifyRefreshPayload((await response.json()) as NousTokenResponse, log);
   } catch (error) {
-    log?.error?.(
-      "TOKEN_REFRESH",
-      `Network error refreshing Nous token: ${error instanceof Error ? error.message : String(error)}`
-    );
+    log?.error?.("TOKEN_REFRESH", `Network error refreshing Nous token: ${errorMessage(error)}`);
     return null;
   }
 }
