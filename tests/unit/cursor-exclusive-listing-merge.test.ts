@@ -97,7 +97,7 @@ describe("mergeProviderModelListing (cursor exclusive)", () => {
       {
         id: "shared",
         name: "Operator name",
-        source: "imported",
+        source: "custom",
         supportsVision: false,
         contextLength: 128000,
       },

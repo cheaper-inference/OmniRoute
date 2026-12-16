@@ -6,6 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  isSyntheticOverrideRow,
   mergeCustomModelMetadata,
   mergeModelsWithCustomPrecedence,
 } from "../../src/lib/providers/modelMetadataPrecedence.ts";
@@ -207,4 +208,43 @@ test("mergeModelsWithCustomPrecedence preserves base model source when overlaid 
   assert.equal(merged[0].contextWindowOverride, 1048576);
   assert.equal(merged[1].source, "imported");
   assert.equal(merged[1].contextWindowOverride, 1000000);
+});
+
+test("a real custom row over a discovered model keeps its own source (#21284)", () => {
+  const base: Record<string, unknown> = {
+    id: "nvidia/minimax-m3.1-flash",
+    name: "minimax-m3.1-flash",
+    source: "imported",
+  };
+  const custom = {
+    id: "nvidia/minimax-m3.1-flash",
+    name: "MiniMax for long context",
+    source: "manual",
+    contextWindowOverride: 1048576,
+  };
+  const merged = mergeCustomModelMetadata(base, custom);
+  assert.equal(merged.source, "manual");
+  assert.equal(merged.name, "MiniMax for long context");
+  assert.equal(merged.contextWindowOverride, 1048576);
+});
+
+test("a synthetic override of a built-in model keeps the custom row's source (#21284)", () => {
+  const base: Record<string, unknown> = { id: "gpt-4o", name: "GPT-4o", source: "system" };
+  const merged = mergeCustomModelMetadata(base, {
+    id: "gpt-4o",
+    name: "gpt-4o",
+    source: "manual",
+    contextWindowOverride: 64000,
+  });
+  assert.equal(merged.source, "manual");
+  assert.equal(merged.contextWindowOverride, 64000);
+});
+
+test("isSyntheticOverrideRow tells an override row from a real custom row (#21284)", () => {
+  assert.equal(isSyntheticOverrideRow({ id: "m", source: "endpoint-override" }), true);
+  assert.equal(isSyntheticOverrideRow({ id: "m", source: "manual" }), true);
+  assert.equal(isSyntheticOverrideRow({ id: "m", name: "m", source: "manual" }), true);
+  assert.equal(isSyntheticOverrideRow({ id: "m", name: "My model", source: "manual" }), false);
+  assert.equal(isSyntheticOverrideRow({ id: "m", name: "m", source: "custom" }), false);
+  assert.equal(isSyntheticOverrideRow({ id: "m", name: "m" }), false);
 });

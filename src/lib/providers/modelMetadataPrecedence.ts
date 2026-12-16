@@ -39,6 +39,16 @@ export function customEndpointsYieldToDiscovered(
 }
 
 /**
+ * A custom row that only holds an operator override for a model it does not define
+ * (#21284): the endpoint-only overlay, or the "manual" row PUT /api/provider-models
+ * creates with the model id as its name. A row with its own name is a real custom model.
+ */
+export function isSyntheticOverrideRow(custom: Record<string, unknown>): boolean {
+  if (custom.source === "endpoint-override") return true;
+  return custom.source === "manual" && (custom.name === undefined || custom.name === custom.id);
+}
+
+/**
  * Overlay fields explicitly stored on a custom model without erasing richer
  * discovered metadata fields the custom row does not define.
  *
@@ -61,9 +71,9 @@ export function mergeCustomModelMetadata<T extends Record<string, unknown>>(
     if (definedCustom.apiFormat === "chat-completions") delete definedCustom.apiFormat;
   }
 
-  // #21284: An imported or discovered model should not be demoted to "manual",
-  // "custom", or "endpoint-override" provenance when an operator custom overlay is applied.
-  if (base.source !== undefined && definedCustom.source !== undefined) {
+  // #21284: a synthetic override keeps a discovered model's provenance. A real custom row,
+  // and any row over a built-in model, still brings its own source.
+  if (base.source === "imported" && isSyntheticOverrideRow(definedCustom)) {
     delete definedCustom.source;
   }
 
