@@ -11,76 +11,23 @@
 import { redactSecrets } from "@/shared/utils/logRedaction";
 import { resolveRegisteredFeatureFlag } from "@/shared/utils/featureFlagResolverBridge";
 
-export interface CredentialHealthStatus {
-  connectionId: string;
-  provider: string;
-  /** "active" | "error" | "unknown" — mirrors testStatus from provider_connections */
-  status: "active" | "error" | "unknown";
-  lastTested: Date;
-  lastError?: string;
-  lastErrorType?: string;
-  lastErrorSource?: string;
-  /** Consecutive failures since last success */
-  consecutiveFailures: number;
-  /** Response time of the last test in ms */
-  responseTimeMs?: number;
-}
+import {
+  DEFAULT_TTL_MS,
+  getCredentialHealth,
+  getCredentialHealthCacheState,
+  type CredentialHealthStatus,
+} from "@omniroute/open-sse/utils/credentialHealthStore.ts";
+export {
+  getCredentialHealth,
+  setCredentialHealth,
+  type CredentialHealthStatus,
+  type CredentialCacheEntry,
+} from "@omniroute/open-sse/utils/credentialHealthStore.ts";
 
-export interface CredentialCacheEntry {
-  status: CredentialHealthStatus;
-  /** Expiry timestamp (epoch ms) */
-  expiresAt: number;
-}
-
-// ── Config ────────────────────────────────────────────────────────────────
-
-const DEFAULT_TTL_MS = 5 * 60 * 1000; // 5 minutes
 const STALE_THRESHOLD_MS = 10 * 60 * 1000; // 10 minutes — considered stale
-const MAX_ENTRIES = 500;
 /** Bound the monitoring-health failed list so huge fleets stay scrape-safe. */
 export const CREDENTIAL_HEALTH_FAILED_LIST_CAP = 32;
 const FAILED_ERROR_MAX_LEN = 200;
-
-// ── State (globalThis singleton) ──────────────────────────────────────────
-
-declare global {
-  var __omnirouteCredentialCache:
-    | {
-        initialized: boolean;
-        cache: Map<string, CredentialCacheEntry>;
-      }
-    | undefined;
-}
-
-function getCacheState() {
-  if (!globalThis.__omnirouteCredentialCache) {
-    globalThis.__omnirouteCredentialCache = {
-      initialized: false,
-      cache: new Map(),
-    };
-  }
-  return globalThis.__omnirouteCredentialCache;
-}
-
-// ── Public API ────────────────────────────────────────────────────────────
-
-/**
- * Get cached credential health for a connection.
- * Returns undefined if not cached or expired.
- */
-export function getCredentialHealth(connectionId: string): CredentialHealthStatus | undefined {
-  const state = getCacheState();
-  const entry = state.cache.get(connectionId);
-
-  if (!entry) return undefined;
-  if (Date.now() > entry.expiresAt) {
-    // Expired — remove and return undefined
-    state.cache.delete(connectionId);
-    return undefined;
-  }
-
-  return entry.status;
-}
 
 /**
  * Diagnoses that prove the credential itself is bad. `token_refresh_failed` belongs here:
@@ -176,54 +123,10 @@ export function isCredentialStale(connectionId: string): boolean {
 }
 
 /**
- * Update the cached health status for a connection.
- */
-export function setCredentialHealth(
-  connectionId: string,
-  provider: string,
-  status: "active" | "error" | "unknown",
-  lastError?: string,
-  lastErrorType?: string,
-  lastErrorSource?: string,
-  responseTimeMs?: number
-): void {
-  const state = getCacheState();
-
-  // Enforce max entries (evict oldest if full)
-  if (state.cache.size >= MAX_ENTRIES) {
-    const oldest = state.cache.entries().next().value;
-    if (oldest) state.cache.delete(oldest[0]);
-  }
-
-  const prev = state.cache.get(connectionId);
-  const consecutiveFailures =
-    status === "error"
-      ? (prev?.status.consecutiveFailures ?? 0) + 1
-      : status === "active"
-        ? 0
-        : (prev?.status.consecutiveFailures ?? 0);
-
-  state.cache.set(connectionId, {
-    status: {
-      connectionId,
-      provider,
-      status,
-      lastTested: new Date(),
-      lastError,
-      lastErrorType,
-      lastErrorSource,
-      consecutiveFailures,
-      responseTimeMs,
-    },
-    expiresAt: Date.now() + DEFAULT_TTL_MS,
-  });
-}
-
-/**
  * Remove a connection from the cache (e.g., connection deleted).
  */
 export function removeCredentialHealth(connectionId: string): void {
-  const state = getCacheState();
+  const state = getCredentialHealthCacheState();
   state.cache.delete(connectionId);
 }
 
@@ -231,7 +134,7 @@ export function removeCredentialHealth(connectionId: string): void {
  * Get all cached credential health statuses (for monitoring API).
  */
 export function getAllCredentialHealth(): Record<string, CredentialHealthStatus> {
-  const state = getCacheState();
+  const state = getCredentialHealthCacheState();
   const result: Record<string, CredentialHealthStatus> = {};
 
   for (const [id, entry] of state.cache.entries()) {
@@ -287,7 +190,7 @@ export function sanitizeCredentialHealthLastError(raw: string | undefined): stri
  * background scheduler refreshes them (#12532).
  */
 export function getCachedCredentialHealthSummary(): CredentialHealthSummary {
-  const state = getCacheState();
+  const state = getCredentialHealthCacheState();
   const now = Date.now();
   let total = 0;
   let healthy = 0;
@@ -357,7 +260,7 @@ export function __test_putCredentialHealth(entry: {
   lastError?: string;
   lastErrorType?: string;
 }): void {
-  const state = getCacheState();
+  const state = getCredentialHealthCacheState();
   state.cache.set(entry.connectionId, {
     status: {
       connectionId: entry.connectionId,
@@ -376,5 +279,5 @@ export function __test_putCredentialHealth(entry: {
  * Mark cache as initialized (called by scheduler on startup).
  */
 export function initCredentialCache(): void {
-  getCacheState().initialized = true;
+  getCredentialHealthCacheState().initialized = true;
 }

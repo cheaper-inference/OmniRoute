@@ -315,6 +315,7 @@ interface QuotaCacheView {
 function normalizeStatus(value: string | null): string {
   return (value || "").trim().toLowerCase();
 }
+
 // OpenRouter's paid balance and catalogued free-access models are billed
 // separately — a paid-model 402 locks the connection as credits_exhausted,
 // but that lock must not block catalogued free-access requests, or combo

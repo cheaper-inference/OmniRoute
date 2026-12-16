@@ -6,6 +6,7 @@
  * `resolvePublicOwnerId`), never the raw node id.
  */
 
+import { TERMINAL_TEST_STATUSES } from "@/shared/utils/parkedStatus";
 import {
   buildAliasMaps,
   getProviderPrefixes,
@@ -40,17 +41,16 @@ type ResolveContext = {
 };
 
 /**
- * Terminal connection states, matching `isTerminalConnectionStatus` in src/sse/services/auth.ts:
- * getProviderCredentials never selects such a connection, so it cannot serve a launch. The one
- * exemption auth.ts makes (openrouter credits_exhausted still serves catalogued free models) is
- * kept, so a key that only has free access left still counts as connected.
+ * Terminal connection states, read from the shared parked vocabulary: getProviderCredentials never
+ * selects such a connection, so it cannot serve a launch. The one exemption auth.ts makes
+ * (openrouter credits_exhausted still serves catalogued free models) is kept, so a key that only
+ * has free access left still counts as connected.
  */
-const TERMINAL_STATUSES = new Set(["banned", "expired", "credits_exhausted"]);
 
 function isUsableConnection(connection: ConnectionLike): boolean {
   if (connection.isActive === false) return false;
   const status = (connection.testStatus || "").trim().toLowerCase();
-  if (!TERMINAL_STATUSES.has(status)) return true;
+  if (!TERMINAL_TEST_STATUSES.has(status)) return true;
   return connection.provider === "openrouter" && status === "credits_exhausted";
 }
 

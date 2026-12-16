@@ -1,4 +1,5 @@
 import { getResourcePressureSignalsSnapshot } from "@omniroute/open-sse/utils/resourcePressure.ts";
+import { TERMINAL_TEST_STATUSES } from "@/shared/utils/parkedStatus";
 import {
   createCodexAccountPool,
   getCodexParentAccountDiagnostic,
@@ -277,14 +278,7 @@ function limitMonitors(monitors: QuotaMonitorSnapshot[], maxItems = 8): QuotaMon
  * SQLite `test_status` values that stay sticky on active rows even when the
  * in-memory probe-cache gauge reports failed=0 (expired / quota / banned).
  */
-const STICKY_DB_NON_OK_TEST_STATUS = new Set([
-  "error",
-  "expired",
-  "credits_exhausted",
-  "banned",
-  "deactivated",
-  "unavailable",
-]);
+const STICKY_DB_NON_OK_TEST_STATUS = new Set([...TERMINAL_TEST_STATUSES, "error", "unavailable"]);
 
 /**
  * Count is_active=1 (or unset) rows whose persisted test_status is a known
