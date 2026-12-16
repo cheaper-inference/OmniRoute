@@ -3,23 +3,72 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b342",
+    "batchId": "b343",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b342-125bebaa2170",
-    "candidateSha": "125bebaa217087526573fbf4e340496fbb854d61",
-    "baseSha": "0265024ae9454dc8b8da318e7da4422e5ebc593a",
-    "treeSha": "d84c2d35ebc827eee174b4e719d018f037b84606",
+    "candidateRef": "omni-queue/release-v3.8.56/b343-c8b50250c762",
+    "candidateSha": "c8b50250c76291d3a250eea023b2e65d54d46b29",
+    "baseSha": "125bebaa217087526573fbf4e340496fbb854d61",
+    "treeSha": "f392b18af18183bb26146efd6b870ef2f5582f83",
     "prs": [
       {
-        "n": 22984,
-        "head": "cde714d8d0db3963c75a32f6e247bcc18448f6c6",
-        "title": "fix(api): keep X-OmniRoute-* headers on Gemini /v1beta responses (KEA-10843)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T02:04:01Z"
+        "n": 20525,
+        "head": "3e05b2cfe0542da509ef4b24b3485ece8b2a3d75",
+        "title": "fix(codex): guard OAuth account identity during refresh and quota fetch",
+        "author": "Bl0ck154",
+        "labeledAt": "2026-12-16T02:11:58Z"
+      },
+      {
+        "n": 20482,
+        "head": "74458626c4699c6ff7382b08143bcd9801f3ac7d",
+        "title": "fix(executors): keep the connect-time guard working on Bun (#20442)",
+        "author": "costajohnt",
+        "labeledAt": "2026-12-16T02:12:06Z"
+      },
+      {
+        "n": 22913,
+        "head": "64b1a295756a341ae26d129dbc05802b1a7dc27c",
+        "title": "fix(cli-tools): mask API keys in CLI tool settings responses",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-16T02:12:15Z"
+      },
+      {
+        "n": 22957,
+        "head": "a77b57f4bb3b50cddf12cfeef0f64bf8898967c9",
+        "title": "fix(sse): scope session-affinity pins to the calling API key",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-16T02:12:22Z"
+      },
+      {
+        "n": 22958,
+        "head": "b02ef4b8c1caa7643da99ae1bff89538f2293d79",
+        "title": "fix(cursor): scope the Cursor CLI passthrough to the key's connections and documented paths",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-16T02:12:29Z"
+      },
+      {
+        "n": 22911,
+        "head": "73bfe49a7f7f3c4256617e1b4d877a44c96aad39",
+        "title": "fix(mitm): create the CA and per-host key files owner-only",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-16T02:12:35Z"
+      },
+      {
+        "n": 22959,
+        "head": "64c665130657d9b0a7b8121e08426ef19bef4928",
+        "title": "fix(mitm): keep the standalone proxy up on a bad Host or aborted body, and validate custom hosts",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-16T02:12:41Z"
+      },
+      {
+        "n": 22439,
+        "head": "c4f78288919747449cf0661e4b98441de753c1f7",
+        "title": "fix(sse): save refreshed tokens on the account that served after a rotation",
+        "author": "abhisheksharma2411",
+        "labeledAt": "2026-12-16T02:15:24Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T02:08:40.268Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T02:24:09.272Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "3a08d1ec08c8fe81ddb2b109a23e104277f8ca08",
@@ -247,11 +296,24 @@
         "title": "chore(docs): refresh derived numbers on release/v3.8.56",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-16T01:54:00Z"
+      },
+      {
+        "n": 22984,
+        "head": "cde714d8d0db3963c75a32f6e247bcc18448f6c6",
+        "title": "fix(api): keep X-OmniRoute-* headers on Gemini /v1beta responses (KEA-10843)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T02:04:01Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "125bebaa217087526573fbf4e340496fbb854d61",
+      "ref": "omni-queue/release-v3.8.56/b342-125bebaa2170",
+      "status": "green",
+      "startedAt": "2026-12-16T02:08:40.268Z",
+      "signatures": []
+    },
     {
       "baseSha": "0265024ae9454dc8b8da318e7da4422e5ebc593a",
       "ref": "omni-queue/release-v3.8.56/b341-0265024ae945",
@@ -314,13 +376,6 @@
       "status": "green",
       "startedAt": "2026-12-15T21:16:50.559Z",
       "signatures": []
-    },
-    {
-      "baseSha": "3b71f1c0e8c5a1ad5534c50d89525f09fe60e134",
-      "ref": "omni-queue/release-v3.8.56/b332-3b71f1c0e8c5",
-      "status": "green",
-      "startedAt": "2026-12-15T16:28:08.524Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -329,42 +384,13 @@
   "counters": {
     "batchSeq": 343,
     "ciRuns": 220,
-    "landedPrs": 411,
-    "landedBatches": 202,
+    "landedPrs": 412,
+    "landedBatches": 203,
     "redBatches": 21,
     "bisections": 4,
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-12T04:12:42.183Z",
-      "type": "batch-started",
-      "batchId": "b294",
-      "prs": [
-        22642,
-        22693
-      ],
-      "sha": "99679d186522c4c4cc555731b9e4530f13a9b1b7",
-      "detail": "2 PR(s) on d2c44510cac2; window 9",
-      "labeledAt": {
-        "22642": "2026-12-12T03:55:36Z",
-        "22693": "2026-12-12T04:11:36Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48929338706"
-    },
-    {
-      "at": "2026-12-12T04:35:27.051Z",
-      "type": "checks-green",
-      "batchId": "b294",
-      "prs": [
-        22642,
-        22693
-      ],
-      "sha": "99679d186522c4c4cc555731b9e4530f13a9b1b7",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48931530087"
-    },
     {
       "at": "2026-12-12T04:35:41.900Z",
       "type": "land-blessed",
@@ -3028,9 +3054,30 @@
       ],
       "sha": "125bebaa217087526573fbf4e340496fbb854d61",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49702605997"
+    },
+    {
+      "at": "2026-12-16T02:34:31.436Z",
+      "type": "land-blessed",
+      "batchId": "b342",
+      "prs": [
+        22984
+      ],
+      "sha": "125bebaa217087526573fbf4e340496fbb854d61",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49702605997"
+    },
+    {
+      "at": "2026-12-16T02:34:33.644Z",
+      "type": "landed",
+      "batchId": "b342",
+      "prs": [
+        22984
+      ],
+      "sha": "125bebaa217087526573fbf4e340496fbb854d61",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49702605997"
     }
   ],
-  "updatedAt": "2026-12-16T02:34:29.328Z",
+  "updatedAt": "2026-12-16T02:34:53.918Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3041,312 +3088,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T02:23:35.831Z",
-  "stack": [
-    {
-      "batchId": "b343",
-      "candidateRef": "omni-queue/release-v3.8.56/b343-c8b50250c762",
-      "candidateSha": "c8b50250c76291d3a250eea023b2e65d54d46b29",
-      "baseSha": "125bebaa217087526573fbf4e340496fbb854d61",
-      "compareSha": "3a08d1ec08c8fe81ddb2b109a23e104277f8ca08",
-      "treeSha": "f392b18af18183bb26146efd6b870ef2f5582f83",
-      "prs": [
-        {
-          "n": 20525,
-          "head": "3e05b2cfe0542da509ef4b24b3485ece8b2a3d75",
-          "title": "fix(codex): guard OAuth account identity during refresh and quota fetch",
-          "author": "Bl0ck154",
-          "labeledAt": "2026-12-16T02:11:58Z"
-        },
-        {
-          "n": 20482,
-          "head": "74458626c4699c6ff7382b08143bcd9801f3ac7d",
-          "title": "fix(executors): keep the connect-time guard working on Bun (#20442)",
-          "author": "costajohnt",
-          "labeledAt": "2026-12-16T02:12:06Z"
-        },
-        {
-          "n": 22913,
-          "head": "64b1a295756a341ae26d129dbc05802b1a7dc27c",
-          "title": "fix(cli-tools): mask API keys in CLI tool settings responses",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-16T02:12:15Z"
-        },
-        {
-          "n": 22957,
-          "head": "a77b57f4bb3b50cddf12cfeef0f64bf8898967c9",
-          "title": "fix(sse): scope session-affinity pins to the calling API key",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-16T02:12:22Z"
-        },
-        {
-          "n": 22958,
-          "head": "b02ef4b8c1caa7643da99ae1bff89538f2293d79",
-          "title": "fix(cursor): scope the Cursor CLI passthrough to the key's connections and documented paths",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-16T02:12:29Z"
-        },
-        {
-          "n": 22911,
-          "head": "73bfe49a7f7f3c4256617e1b4d877a44c96aad39",
-          "title": "fix(mitm): create the CA and per-host key files owner-only",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-16T02:12:35Z"
-        },
-        {
-          "n": 22959,
-          "head": "64c665130657d9b0a7b8121e08426ef19bef4928",
-          "title": "fix(mitm): keep the standalone proxy up on a bad Host or aborted body, and validate custom hosts",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-16T02:12:41Z"
-        },
-        {
-          "n": 22439,
-          "head": "c4f78288919747449cf0661e4b98441de753c1f7",
-          "title": "fix(sse): save refreshed tokens on the account that served after a rotation",
-          "author": "abhisheksharma2411",
-          "labeledAt": "2026-12-16T02:15:24Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 22390,
-          "head": "82ecbb6df08b8ba0dea2a5d92242d740927c67a1",
-          "title": "fix(gamification): stop dropping earned badges when the badge catalog was never seeded",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-16T01:06:29Z"
-        },
-        {
-          "n": 22393,
-          "head": "e7d728787cd68cd73e35d0c2f5a187a04d194133",
-          "title": "fix(replicate): stop gluing two SSE events when a CRLF pair is split across chunks",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-16T01:06:35Z"
-        },
-        {
-          "n": 22394,
-          "head": "e17a6bc8d8b39cfd946d37241ca72ae216385053",
-          "title": "fix(devin): decode agentic stdout as a stream so split UTF-8 characters survive",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-16T01:06:42Z"
-        },
-        {
-          "n": 22395,
-          "head": "bdec444f31f2a0a1513c2689bd534676ef24327c",
-          "title": "fix(api): answer 400 for a non-integer limit or offset on quota pools and reasoning cache",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-16T01:06:49Z"
-        },
-        {
-          "n": 22398,
-          "head": "c5c16e9578103b72c651784ec2e5d6cc0c81aadb",
-          "title": "fix(rerank): rebuild NVIDIA rerank document text from the request documents",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-16T01:06:55Z"
-        },
-        {
-          "n": 22401,
-          "head": "b4b04a60d3c91b539b061d96954d908d9973f4c4",
-          "title": "fix(jobs): accept 7 as Sunday in the cron day-of-week field",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-16T01:07:04Z"
-        },
-        {
-          "n": 22402,
-          "head": "89fe001b0fb9f1c44ea924dd64693dd60f1bdaa6",
-          "title": "fix(auggie): decode CLI stdout as one UTF-8 stream",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-16T01:07:12Z"
-        },
-        {
-          "n": 22403,
-          "head": "b50a2b95c3d8b4bd545886a7472c45e8a19c24b9",
-          "title": "fix(skills): decode sandbox output as one UTF-8 stream",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-16T01:07:19Z"
-        },
-        {
-          "n": 22404,
-          "head": "584d5fa0b1ac3b2b1c1f6c3083b28b3fb6fe55db",
-          "title": "fix(devin-cli): decode ACP stdout as one UTF-8 stream",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-16T01:11:10Z"
-        },
-        {
-          "n": 22430,
-          "head": "6a5c9d7a99fb5439daa0509870355c441ea9b948",
-          "title": "fix(health-check): stop a model health check interval past the timer range from looping every millisecond",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-16T01:11:17Z"
-        },
-        {
-          "n": 22680,
-          "head": "80f8cb34356eb9225ffb419bfe496461cc5e579b",
-          "title": "fix(translator): keep Gemini thought tokens once in Claude output_tokens across usage snapshots",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-16T01:11:23Z"
-        },
-        {
-          "n": 22704,
-          "head": "ae34cb64c2eb43afdad16159b57145e9a53dac36",
-          "title": "fix(translator): drop a null stop in the Claude to Gemini request instead of sending stopSequences [null]",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-16T01:11:30Z"
-        },
-        {
-          "n": 22384,
-          "head": "9b79cb7137cc508da9fc3d70053086b16e8ca377",
-          "title": "fix(docker): exit cleanly when the launcher cannot re-raise a signal",
-          "author": "TuanNancy",
-          "labeledAt": "2026-12-16T01:11:35Z"
-        },
-        {
-          "n": 22708,
-          "head": "89cda96166be1fcd5d6966ef0b64898806e13320",
-          "title": "test(api): keep the cursor locality fixture free of the machine-id subprocess",
-          "author": "TuanNancy",
-          "labeledAt": "2026-12-16T01:11:43Z"
-        },
-        {
-          "n": 21928,
-          "head": "8f24c3d7b1d19ba92bd61611874512c6904256ed",
-          "title": "fix(observability): include reservation size and wait in admission shed diagnostics",
-          "author": "Bl0ck154",
-          "labeledAt": "2026-12-16T01:11:52Z"
-        },
-        {
-          "n": 22806,
-          "head": "cc599577565e5acf2136e63b18365a06cf6095aa",
-          "title": "test(usage): separate stream recording from minute window decay",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-16T01:12:03Z"
-        },
-        {
-          "n": 22813,
-          "head": "2491fd42c6728743d69d1a5762448751fafa4b74",
-          "title": "test(rate-limit): check concurrent request spacing with a controlled clock",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-16T01:16:05Z"
-        },
-        {
-          "n": 22890,
-          "head": "add8d6d9d4210cadffcac19b17bb693b90462a67",
-          "title": "fix(providers): keep New models groups readable when the inbox scrolls",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-16T01:16:13Z"
-        },
-        {
-          "n": 22865,
-          "head": "1454d0e1f911b9657c3d4b08b41f8d3628e6edf6",
-          "title": "fix(healthz): report the pre-freeze in-flight count on event-loop stalls",
-          "author": "dankarization",
-          "labeledAt": "2026-12-16T01:16:20Z"
-        },
-        {
-          "n": 22963,
-          "head": "57a0d3e0e3e37e26e010860e81a59859a7f71447",
-          "title": "fix(gemini-web): match model menu sublabels with normalized whitespace",
-          "author": "lorenzozanee",
-          "labeledAt": "2026-12-16T01:16:26Z"
-        },
-        {
-          "n": 22678,
-          "head": "7ff895efe56329f8fcb9efe91ce8e4a7c5ddbb8d",
-          "title": "fix(dashboard): size the Playground studio to the dashboard content box",
-          "author": "lorenzozanee",
-          "labeledAt": "2026-12-16T01:16:33Z"
-        },
-        {
-          "n": 22759,
-          "head": "411ec0d0e0967d0c7c2363fd2f3e6202fae59e7b",
-          "title": "fix(providers): point veoaifree-web users to the optional cookie",
-          "author": "lorenzozanee",
-          "labeledAt": "2026-12-16T01:16:40Z"
-        },
-        {
-          "n": 22494,
-          "head": "d48fb427f16cffc4017a82d346917852267a2ede",
-          "title": "perf(skills): skip context tokenization when no skills are enabled",
-          "author": "Ardem2025",
-          "labeledAt": "2026-12-16T01:16:49Z"
-        },
-        {
-          "n": 22988,
-          "head": "54359cdcf80db353ad7496b1aa0e963f4e26974a",
-          "title": "fix(api): accept the documented prompt field on /v1/chat/completions (KEA-10842)",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T01:27:46Z"
-        },
-        {
-          "n": 22860,
-          "head": "d6806ebf7e69052fb8028af43a113dbb8e0f11b4",
-          "title": "fix(usage): stop pinning flat-rate plans at a stored $0 provider cost",
-          "author": "TuanNancy",
-          "labeledAt": "2026-12-16T01:35:09Z"
-        },
-        {
-          "n": 21922,
-          "head": "6a614e6d17d3d9288ebb6e1a04ff041f0371d64e",
-          "title": "fix(admission): share the heavyweight controller across server bundle copies",
-          "author": "Bl0ck154",
-          "labeledAt": "2026-12-16T01:35:15Z"
-        },
-        {
-          "n": 21925,
-          "head": "2b0a4f23ff42626af7866b73d297d050c820aac3",
-          "title": "fix(codex): bypass transport replay on explicit model overload",
-          "author": "Bl0ck154",
-          "labeledAt": "2026-12-16T01:35:21Z"
-        },
-        {
-          "n": 22768,
-          "head": "95e81e7a70471966423ce4f5b768e924604b6a89",
-          "title": "fix(routing): retain the serving model on shared round-robin accounts",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-16T01:35:28Z"
-        },
-        {
-          "n": 22841,
-          "head": "cf811fc5885d931cf3722f711ec106d64ebfebee",
-          "title": "fix(providers): probe Zylo keys with a model it still serves",
-          "author": "0xvectr",
-          "labeledAt": "2026-12-16T01:35:33Z"
-        },
-        {
-          "n": 21897,
-          "head": "7ccb3ae84ec2bc17080aa3c9ce67dfb9d1e183a6",
-          "title": "fix(sse): serve queued waiters when a semaphore cooldown has lapsed",
-          "author": "abhisheksharma2411",
-          "labeledAt": "2026-12-16T01:35:40Z"
-        },
-        {
-          "n": 22895,
-          "head": "8547fc714eea9e615b81ae9a9fb477d5ee63a26a",
-          "title": "fix(cinf): route unlisted Claude ids to the native Messages API",
-          "author": "Sunny2172",
-          "labeledAt": "2026-12-16T01:35:46Z"
-        },
-        {
-          "n": 22997,
-          "head": "edecf8d90e06c174bfe128ba068a95a0b6a1dd11",
-          "title": "chore(docs): refresh derived numbers on release/v3.8.56",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T01:54:00Z"
-        },
-        {
-          "n": 22984,
-          "head": "cde714d8d0db3963c75a32f6e247bcc18448f6c6",
-          "title": "fix(api): keep X-OmniRoute-* headers on Gemini /v1beta responses (KEA-10843)",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T02:04:01Z"
-        }
-      ],
-      "startedAt": "2026-12-16T02:24:09.272Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T02:34:29.327Z"
-  }
+  "lastFullReadAt": "2026-12-16T02:34:41.391Z"
 }
