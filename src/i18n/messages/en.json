@@ -40,6 +40,139 @@
     "error": "Could not load accounts. Reopen the editor to retry.",
     "missing": "Unavailable account ({id})"
   },
+  "budgetRules": {
+    "tabGroups": "Group rules",
+    "tabPeople": "People",
+    "loading": "Loading…",
+    "retry": "Try again",
+    "cancel": "Cancel",
+    "save": "Save",
+    "close": "Close",
+    "errorfailed": "Something went wrong. Please try again.",
+    "errorunauthorized": "Your session has expired. Sign in again.",
+    "errorforbidden": "You do not have permission to do this.",
+    "errornotFound": "That item no longer exists. Refresh the page.",
+    "errorconflict": "A rule for this group and period already exists.",
+    "unit_daily": "day",
+    "unit_weekly": "week",
+    "unit_monthly": "month",
+    "unit_total": "in total",
+    "resets_daily": "Every day",
+    "resets_weekly": "Every week",
+    "resets_monthly": "Every month",
+    "resets_total": "Never",
+    "periodOption_daily": "Every day",
+    "periodOption_weekly": "Every week",
+    "periodOption_monthly": "Every month",
+    "periodOption_total": "One total, never resets",
+    "perUnit": "{amount} / {unit}",
+    "perTotal": "{amount} in total",
+    "groupsIntro": "A group budget gives every member the same allowance, or one shared pool for the whole group.",
+    "addRule": "Add rule",
+    "editRule": "Edit rule",
+    "deleteRule": "Delete",
+    "edit": "Edit",
+    "colGroup": "Applies to",
+    "colType": "Type",
+    "colAmount": "Amount",
+    "colResets": "Resets",
+    "colMembers": "Members",
+    "colActions": "Actions",
+    "kindPerMember": "Each person",
+    "kindPooled": "Shared pool",
+    "groupsEmpty": "No group rules yet. Add one to give a whole group a budget.",
+    "groupsEmptyNoGroups": "There are no groups yet. Create a group on the API keys page first.",
+    "formGroup": "Group",
+    "formGroupPlaceholder": "Choose a group",
+    "formKind": "Budget type",
+    "formKindPerMember": "Each member can spend …",
+    "formKindPooled": "Group total (shared) …",
+    "formAmount": "Amount (USD)",
+    "formPeriod": "Resets",
+    "formMembers": "{count, plural, one {# member in this group} other {# members in this group}}",
+    "formGroupNote": "Groups also control which models their members can use. Turning a group off switches off its budget too.",
+    "invalidGroup": "Choose a group.",
+    "invalidAmount": "Enter an amount above zero.",
+    "deleteTitle": "Delete this rule?",
+    "deleteBody": "People in {group} will no longer get this budget.",
+    "deleteConfirm": "Delete rule",
+    "inactiveOption": "{name} (off)",
+    "inactiveGroup": "Group is off, so this budget is off",
+    "peopleIntro": "See what each person can spend. Set a personal budget to replace their group's budget.",
+    "search": "Search people",
+    "filterLabel": "Show",
+    "filterAll": "Everyone",
+    "filterOverride": "Has a personal budget",
+    "filterExpiring": "Ends soon",
+    "filterNear": "Close to the limit",
+    "filterBlocked": "Blocked",
+    "colPerson": "Person",
+    "colUsage": "Spent",
+    "colBudget": "Budget",
+    "colStatus": "Status",
+    "statusOk": "OK",
+    "statusNear": "Close to limit",
+    "statusBlocked": "Blocked",
+    "statusExempt": "No limit",
+    "noBudget": "No budget",
+    "personal": "Personal",
+    "selectPerson": "Select {name}",
+    "selectAll": "Select everyone on this page",
+    "setBudget": "Set personal budget",
+    "removeBudget": "Remove personal budget",
+    "removeTitle": "Remove personal budgets?",
+    "removeBody": "{count, plural, one {# person will lose their personal budget} other {# people will lose their personal budget}}. Their group's rule applies again.",
+    "bulkSelected": "{count, plural, one {# person selected} other {# people selected}}",
+    "bulkSet": "Set budget",
+    "bulkClear": "Clear selection",
+    "peopleEmpty": "No people match.",
+    "peopleEmptyFilter": "No one matches this filter. Try Everyone.",
+    "peopleEmptyNone": "There are no API keys yet.",
+    "prev": "Previous",
+    "next": "Next",
+    "pageOf": "Page {page} of {pages}",
+    "unnamed": "Unnamed key",
+    "personTitle": "Personal budget",
+    "personTitleBulk": "Personal budget for {count} people",
+    "personFor": "For {name}",
+    "modeSet": "Set a budget",
+    "modeAdd": "Add to current budget",
+    "modeNone": "No limit",
+    "modeBlock": "Block spending",
+    "modeNoneHint": "This person can spend freely, whatever their group's rule says.",
+    "modeBlockHint": "This person cannot spend anything until the block is removed.",
+    "modeAddHint": "Adds this amount on top of what they can spend now.",
+    "personMode": "Budget",
+    "thisPerson": "This person",
+    "personAmount": "Amount (USD)",
+    "personAmountAdd": "Add (USD)",
+    "personPeriod": "Resets",
+    "personEndsAt": "Ends on (optional)",
+    "personEndsAtHint": "After this date the group budget applies again.",
+    "invalidEndsAt": "Pick a date in the future.",
+    "applied": "Saved for {count, plural, one {# person} other {# people}}.",
+    "skipped": "{count} skipped (key not found).",
+    "removed": "Personal budget removed.",
+    "cardTitle": "What this person can spend",
+    "cardEmpty": "No budget applies to this person.",
+    "cardLoadError": "Could not load this person's budget.",
+    "cardExempt": "{name} has no spending limit.",
+    "cardCanSpend": "{name} can spend {amount}",
+    "cardReplaces": "replaces {label} {amount}",
+    "cardFrom": "from {label}",
+    "cardSpent": "Spent {amount}",
+    "cardRemaining": "{amount} left",
+    "cardResets": "Resets {date}",
+    "cardNeverResets": "Never resets",
+    "cardPool": "{label} shared pool: {remaining} left of {amount}",
+    "cardPoolEmpty": "{label} shared pool is used up",
+    "cardOthers": "Other limits also apply: {list}",
+    "other_team_budget": "team budget",
+    "other_key_usage_limit": "usage limit on the key",
+    "other_key_quota": "key quota",
+    "other_dollar_budget": "old Budget page limit",
+    "personalLabel": "Personal budget"
+  },
   "teamCosts": {
     "title": "Team costs",
     "subtitle": "Manage shared soft budgets and catalog cost estimates.",
@@ -1387,6 +1520,7 @@
     "analyticsComboHealth": "Combo Health",
     "analyticsCompression": "Compression",
     "costsBudget": "Budget",
+    "costsBudgetRules": "Budget rules",
     "costsFreeTiers": "Free-Tier Budget",
     "costsFreeTiersSubtitle": "Monthly free-token allowances",
     "freeProviderRankings": "Free Provider Rankings",
@@ -1474,6 +1608,7 @@
     "healthSubtitle": "System health check",
     "costsPricingSubtitle": "Per-model pricing rules",
     "costsBudgetSubtitle": "Budget limits",
+    "costsBudgetRulesSubtitle": "Spending per person",
     "costsQuotaShareSubtitle": "Share provider quotas across keys",
     "auditLogSubtitle": "Authorization audit",
     "auditMcpSubtitle": "MCP server audit",
@@ -1882,6 +2017,7 @@
     "analyticsComboHealthDescription": "Real-time health and performance of combo routing configurations",
     "analyticsCompressionDescription": "Context compression analytics and token savings",
     "costsBudgetDescription": "Budget limits and spending alerts per API key and provider",
+    "costsBudgetRulesDescription": "Set how much each person can spend, from group rules or a personal budget",
     "costsPricingDescription": "Custom pricing configuration for token cost calculations",
     "logsProxyDescription": "Upstream proxy request logs and traffic inspection",
     "logsConsoleDescription": "Application console output and debug logs",
@@ -2583,9 +2719,9 @@
     "searchAnalyticsQueries": "queries",
     "searchAnalyticsEmptyDescription": "Use <code>POST /v1/search</code> to start routing web searches.",
     "searchAnalyticsFreeTier": "<strong>Free tier available:</strong> Serper (2,500/mo), Brave (2,000/mo), Exa (1,000/mo), Tavily (1,000/mo) — total 6,500+ free searches/month with automatic failover.",
+    "searchAnalyticsFreeTierSummary": "These providers offer up to {total} free searches per month combined. {list}.",
     "autoRoutingNoDataAvailable": "No auto-routing analytics available. Make requests using the auto/ prefix to see metrics.",
-    "defaultVariantLabel": "Default",
-    "freeTierAvailable": "Free tier available"
+    "defaultVariantLabel": "Default"
   },
   "apiManager": {
     "tabGeneral": "General",
@@ -3293,6 +3429,38 @@
     "compareEmptyDescription": "Results will be shown side by side with latency, cost, and URL overlap"
   },
   "cliTools": {
+    "ompRoleDefault": "Default",
+    "ompRoleDefaultDesc": "Main model for every omp chat and agent turn",
+    "ompRoleSmol": "Fast (smol)",
+    "ompRoleSmolDesc": "Quick work: the sonic subagent, prewalk, skill descriptions; commit fallback",
+    "ompRoleSlow": "Thinking (slow)",
+    "ompRoleSlowDesc": "Deep reasoning model (omp --slow / --model slow)",
+    "ompRolePlan": "Architect (plan)",
+    "ompRolePlanDesc": "Planning and architecture (omp --plan / plan mode)",
+    "ompRoleVision": "Vision",
+    "ompRoleVisionDesc": "Describes attached images when the active model is text-only",
+    "ompRoleTask": "Subtask (task)",
+    "ompRoleTaskDesc": "General-purpose subagents spawned by the task tool",
+    "ompRoleAdvisor": "Advisor",
+    "ompRoleAdvisorDesc": "Advisor runtime that reviews each turn and injects notes",
+    "ompRoleCommit": "Commit",
+    "ompRoleCommitDesc": "omp commit message generation (falls back to smol)",
+    "ompRoleTiny": "Tiny",
+    "ompRoleTinyDesc": "Session titles and background classification (falls back to commit, then smol)",
+    "ompRoleMemory": "Memory",
+    "ompRoleMemoryDesc": "Background memory tasks (omp memory role)",
+    "ompUnset": "Not set (omp fallback)",
+    "ompOnDisk": "On disk",
+    "ompPending": "Pending",
+    "ompVerified": "Verified on disk",
+    "ompApply": "Apply to Oh My Pi",
+    "ompConfirmApply": "Write {count} role change(s) to {path}? A timestamped backup is kept.",
+    "ompSavedVerified": "Saved to {path} and verified on disk ({count} role(s) changed). New omp sessions use the new models.",
+    "ompSavedUnverified": "Saved to {path}, but the read-back did not match — check the file.",
+    "ompRolesWillUpdate": "{count} role(s) will update",
+    "ompNoModels": "No active OmniRoute models to choose from. Connect a provider first.",
+    "ompNotInstalled": "Oh My Pi config not found at {path}.",
+    "ompSaveDescription": "Writes the omniroute provider to ~/.omp/agent/models.yml and only the OmniRoute-owned modelRoles values in ~/.omp/agent/config.yml (timestamped backups are kept; an unparsable file is never overwritten). Roles that point at other providers are left untouched. A project's own .omp/config.yml still overrides these inside that project.",
     "title": "CLI Tools",
     "classifierCompatTitle": "Auto-permission classifier compatibility",
     "classifierCompatDescription": "Short-circuit Claude Code’s <code>--permission-mode auto</code> security classifier with a synthetic allow response so fallback routes do not fail closed. Off by default.",
@@ -3634,6 +3802,36 @@
         "notes": {
           "0": "OpenCode requires API key configuration.",
           "1": "Set the base URL to your OmniRoute endpoint."
+        }
+      },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "Install Oh My Pi",
+            "desc": "Install via curl: curl -fsSL https://omp.sh/install | sh (or via bun: bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "API Key"
+          },
+          "3": {
+            "title": "Configure OmniRoute",
+            "desc": "Run: omniroute setup-omp — writes the omniroute provider into ~/.omp/agent/models.yml and model roles into ~/.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "Select Model"
+          },
+          "5": {
+            "title": "Verify Setup",
+            "desc": "List the models Oh My Pi discovered from OmniRoute: omp models omniroute"
+          },
+          "6": {
+            "title": "Run"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi reads custom OpenAI-compatible providers from ~/.omp/agent/models.yml. OmniRoute adds itself as a provider with auto-discovery — models appear automatically in omp's /model menu.",
+          "1": "Config paths: ~/.omp/agent/models.yml (providers) and ~/.omp/agent/config.yml (model roles).",
+          "2": "omp's /model picker mirrors OmniRoute's /v1/models one-to-one (combos and image/free-tier catalogs included). Narrow it with `omp models find PATTERN` or pin roles with `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
       },
       "kiro": {
@@ -7921,7 +8119,21 @@
     "customJsonFieldInvalidJson": "Field {name} must contain valid JSON.",
     "customJsonTemplateInvalidJson": "The request template must be valid JSON.",
     "customJsonConfigInvalid": "Invalid custom JSON configuration: {detail}",
-    "customJsonFieldsModeUnavailable": "This template does not send the default model and messages fields; keep editing it as full JSON."
+    "customJsonFieldsModeUnavailable": "This template does not send the default model and messages fields; keep editing it as full JSON.",
+    "rosebudPanel": {
+      "title": "Rosebud subscription",
+      "description": "Authorize each account once. Creating images, sound or video spends that account's existing Rosebud credits.",
+      "connect": "Connect Rosebud account",
+      "approve": "Approve on Rosebud",
+      "checkAccount": "Check authorization and credits",
+      "reauthorize": "Reauthorize",
+      "refreshModels": "Refresh models",
+      "defaultAccountName": "Rosebud account",
+      "balanceUnavailable": "unavailable",
+      "accountStatus": "{status}: {account} — {balance} credits",
+      "modelsDiscovered": "{count} models discovered. Prices are in Rosebud credits.",
+      "requestFailed": "Unable to complete this request. Rosebud authorization runs on the OmniRoute server and requires local or LAN access."
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8442,6 +8654,7 @@
     "vercelRelayTokenHint": "Token is used only during deploy — never stored.",
     "denoRelayTokenRequired": "Deno Deploy token is required",
     "denoRelayOrgDomainRequired": "Organization domain is required",
+    "denoRelaySuccess": "Deno relay deployed",
     "denoRelayDeployFailed": "Deno Deploy failed",
     "denoRelayTokenHint": "Organization token (prefix ddo_) from console.deno.com → Organization → Settings → Organization Tokens. Used once for deploy and never stored.",
     "denoRelayOrgDomainHint": "Your Deno Deploy organization's default domain (e.g. acme.deno.net). The relay will be reachable at https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net.",
@@ -9896,8 +10109,8 @@
     "disableSessionStickinessDesc": "Round-robin and random combos rotate to a different connection on every request instead of pinning a whole conversation to one connection by the first-message hash. Leave off to preserve prompt-cache hits for multi-turn chats. Per-combo overrides take precedence.",
     "promptCacheAffinity": "Prompt-cache locality routing",
     "promptCacheAffinityDesc": "Prefer the same provider account for matching prompt-cache keys while preserving health and quota failover.",
-    "geminiPromptCacheMode": "Antigravity Gemini implicit prompt caching",
-    "geminiPromptCacheModeDesc": "Off by default. When on, Antigravity Gemini requests use implicit prompt caching and compression keeps their cacheable system prompt intact.",
+    "geminiPromptCacheMode": "Gemini implicit prompt-cache protection",
+    "geminiPromptCacheModeDesc": "Off by default. When enabled, compression protects the cacheable prefix for Gemini, Vertex AI Gemini, and Antigravity Gemini requests. Live-zone compression keeps earlier turns intact on a cache miss.",
     "reasoningTokenBuffer": "Reasoning token buffer",
     "reasoningTokenBufferDesc": "Allow combo routing to add max_tokens headroom only for known reasoning models when the full buffer fits inside a known output cap.",
     "zeroLatencyOptimizations": "Zero-latency optimizations",
@@ -10071,9 +10284,11 @@
     "qdrantCollection": "Collection",
     "catalogVisibilityHint": "Hidden model IDs remain callable with the same access permissions.",
     "exposeCombosOnly": "List only combos in /v1/models",
+    "exposeCombosOnlyDesc": "Clients that auto-discover models see your combos (and auto/* unless hidden) instead of raw provider models. Explicit provider/model ids keep routing.",
     "leanCatalog": "Lean catalog in /v1/models",
     "leanCatalogDesc": "One switch for a clean list: hides auto/*, no-think/* and effort-suffix ids (-low/-medium/-high) and lists each model once under its canonical provider prefix. Your own combos stay. Hidden ids keep routing when sent explicitly.",
-    "exposeCombosOnlyDesc": "Clients that auto-discover models see your combos (and auto/* unless hidden) instead of raw provider models. Explicit provider/model ids keep routing.",
+    "catalogProviderInName": "Show provider in model names",
+    "catalogProviderInNameDesc": "Ends every model name in /v1/models with the provider that serves it, for example \"Claude Haiku 5.5 · OpenRouter\". Helps clients that only show the name. Ids and routing are unchanged.",
     "catalogScopeTitle": "Models API listing",
     "catalogScopeDesc": "What GET /v1/models advertises for this key. Narrowing the list never changes what the key can call.",
     "catalogScopeAll": "Both",
@@ -11411,6 +11626,7 @@
     "editCutoffs": "Edit cutoffs",
     "forceRefresh": "Refresh now",
     "resetCreditsLabel": "Reset credits",
+    "resetCreditsAwaitingRefresh": "Awaiting refresh",
     "redeemResetCredit": "Redeem reset",
     "manageResetCredits": "View credits",
     "viewResetCredits": "View reset credits",
@@ -12331,8 +12547,10 @@
     "privacyDataApiKeysDesc": "encrypted and stored locally for authenticating with AI providers",
     "privacyDataUsageLogsDesc": "request counts, token usage, model names, timestamps, and response times. By default the content of each request and response is also saved, as files in the call_logs folder of the data directory, and deleted after 7 days (see section 6)",
     "privacyDataApplicationSettingsDesc": "theme preferences, routing strategy, and combo configurations",
+    "privacyDataRadarStar": "<strong>Radar star unlock</strong>, only if you unlocked: your GitHub username, the pass, and the GitHub authorization, so OmniRoute can renew the pass about 7 days before it expires without asking you again. The pass and the authorization are encrypted the same way as provider credentials.",
     "privacySection3Title": "3. Telemetry and Outbound Connections",
     "privacySection3Text": "OmniRoute does not send analytics, telemetry, or crash reports to us. Without any optional feature turned on, it still makes some outbound requests on its own. These include: checking the npm registry and GitHub for new versions and release announcements; downloading a public model ranking (the Arena leaderboard, with Hugging Face as a fallback source); downloading public provider statistics from OpenRouter; downloading the public list of image models from AI Horde, a free provider that is available without an account, when the model list is built; and, when you open the built-in documentation in a language other than English, downloading that page from GitHub. These requests do not contain your prompts, responses, API keys, or configuration; like any internet request, they show your IP address to the service that receives them. The ranking and statistics downloads can be turned off with the environment variables ARENA_ELO_SYNC_ENABLED=false and OPENROUTER_PROVIDER_STATS_ENABLED=false, and the version check of the server and CLI with OMNIROUTE_NO_UPDATE_NOTIFIER=1. The desktop app checks GitHub for updates when it starts.",
+    "privacyRadarStarSent": "<strong>Radar star unlock (only if you choose to unlock).</strong> Radar may ask for a GitHub star on the OmniRoute repository before it sends the live feeds. If you choose to unlock, OmniRoute asks you to authorize it on github.com; it requests no extra permissions (no OAuth scopes), so the authorization only gives read access to public information. OmniRoute sends that authorization to radar.omniroute.online once to check your star. Our server uses it to ask GitHub for your account ID, your username and whether you starred the repository, and then discards it: our software does not store or log it. If you starred, our server returns a signed pass that contains your GitHub account ID and username, the repository, and the times it was issued and expires. A pass is valid for 30 days. Our server keeps no copy of it. Your OmniRoute sends the pass in a request header with each Radar feed request, and our software does not record it. Our hosting provider, Vercel, keeps standard request logs (request method, path, query parameters, status code, time, user agent and region) for up to 1 day; neither the authorization nor the pass is part of those logs. Vercel may also process your IP address to deliver and protect the service, under its own privacy policy. GitHub processes the authorization under its own privacy statement.",
     "privacySection4Title": "4. Third-Party AI Providers",
     "privacySection4Text": "When you make API calls through OmniRoute, your requests are forwarded to the AI providers you use (for example: OpenAI, Anthropic, Google). These providers have their own privacy policies that govern how they handle your data. When a request contains an image or audio that the model you chose cannot process, or an image for a model whose image support OmniRoute cannot confirm, OmniRoute by default sends that image or audio to another model that your connections give access to, and continues with the resulting description or transcript. By default, it also sends up to the first 500 characters of your latest message along with an image, so the description focuses on what you asked. In some cases, for example when you use automatic model selection, the whole request is sent to a model that can read images instead. Either way, the content can reach a provider other than the one you selected. You can turn these bridges off in the settings. Please review:",
     "privacyOpenAiPolicy": "OpenAI Privacy Policy",
@@ -12345,6 +12563,7 @@
     "privacySection7Title": "7. Your Rights",
     "privacySection7TextStart": "Since all data is stored locally, you have full control. You can delete your data at any time by removing the",
     "privacySection7TextEnd": "directory or using the database backup and restore features in the dashboard.",
+    "privacyRadarStarForget": "Turning Radar off, or running <code>omniroute radar star --forget</code>, deletes the username, the pass and the GitHub authorization from your machine. To revoke the authorization on GitHub as well, remove it in your GitHub settings under Applications.",
     "termsSection1Title": "1. Overview",
     "termsSection1Text": "OmniRoute is a local-first AI API proxy router that operates entirely on your machine. It routes requests to multiple AI providers with load balancing, failover, and usage tracking.",
     "termsSection2Title": "2. User Responsibilities",
@@ -14883,7 +15102,7 @@
       },
       "omni-mcp": {
         "name": "MCP Server",
-        "description": "Connect to the OmniRoute MCP server (110 tools, 3 transports: SSE/stdio/HTTP). Covers routing, cache, compression, memory, skills, providers, and audit tools across 33 permission scopes."
+        "description": "Connect to the OmniRoute MCP server (129 tools, 3 transports: SSE/stdio/HTTP). Covers routing, cache, compression, memory, skills, providers, and audit tools across 34 permission scopes."
       },
       "omni-agents-a2a": {
         "name": "Agents & A2A Protocol",
@@ -15788,6 +16007,10 @@
         "label": "Catalog Mirror Refinements",
         "description": "Refine the claude/ discovery and functional-gateway mirrors on /v1/models. Off by default: both mirror passes behave exactly as before. On: claude/ discovery mirrors also cover listed reasoning-effort variants (-low/-medium/-high/-xhigh), skip built-in auto/* ids the request path cannot materialize and skip an alias already listed; functional-gateway mirrors skip combos and OmniRoute-synthesized ids (claude/, no-think/), take the owner from owned_by, never use the owner as its own gateway, skip gateways disabled in blockedProviders and models outside a gateway's authoritative live catalog."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash Forced Adaptive Thinking",
+        "description": "For MiniMax-M3.1-Flash requests, enforce the model's adaptive-only thinking: drop thinking.type \"disabled\" so the model's adaptive default applies, rewrite \"enabled\" to \"adaptive\", drop budget_tokens and max_tokens from thinking, and raise reasoning_effort none, off or minimal to low. The request then produces reasoning even when the client asked for none, which adds output tokens, latency and cost. Off by default: the request reaches MiniMax with the thinking and reasoning_effort the client sent (ultra is still clamped to max either way)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Proxy Health: Refusal Resets Failure Streak",
         "description": "In the proxy health sweep, let a probe the target refused (401/403/429: the proxy relayed, the destination refused this egress IP) reset the proxy's consecutive-failure streak, like a served probe. Off by default: a refusal stays neutral and keeps the streak (#10654). A 5xx stays inconclusive either way, and a refusal never removes, disables or re-activates a proxy."
@@ -15820,6 +16043,30 @@
         "label": "Auto-Combo: Keyless Transport Gate",
         "description": "Hold keyless (no-auth) providers whose transport needs a local browser (browserBacked) or a locally installed CLI (isLocalCli) out of the auto/* candidate pool, so a hung member cannot stall an auto request until the per-target timeout (#17036). Off by default: every no-auth provider with emulated tool calling stays in the pool exactly as before. Direct '<alias>'/'<model>' calls work either way."
       },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Responses: Fail Turns That End With an Abort Finish Reason",
+        "description": "End a Responses stream with response.failed (502 upstream_aborted) when the upstream turn ends with an abort finish reason such as Gemini FINISH_REASON_UNSPECIFIED or OTHER, instead of response.completed with partial text (#22154). A client may retry those turns. Off by default: such turns still end as completed, as before."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex App Server reset releases cooldown",
+        "description": "Let a confirmed Codex App Server reset-credit redemption clear the connection's local Codex quota cooldown and its quota-family model lock early, once a fresh reading from the same daemon and account says ordinary usage is allowed again. Off: the usage display and the redemption still work, and the cooldown expires on its own."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Gemini Web strict tool binding",
+        "description": "Accept a Gemini Web tool call only as a tool envelope on its own line, outside code blocks, carrying the current turn's binding, naming a requested tool, and with arguments that pass the tool's declared JSON Schema. Anything else is returned as plain text. Off: the previous tool-call parser is used. The call id and text fixes apply either way."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: Fail Replies Cut Before the Final Frame",
+        "description": "Treat a SYNTX reply that ends before its usage_final or [DONE] frame as a failed upstream read: a non-stream request answers 502 and a stream request errors, so a dropped connection can be retried or fall to the next combo target (#22162). Off by default: a cut reply is returned as a finished answer, as before."
+      },
+      "TERMINAL_REASONING_RECOVERY_ENABLED": {
+        "label": "Terminal Reasoning Summary Recovery",
+        "description": "Stream reasoning summaries that first appear in the terminal response.completed snapshot of an OpenAI Responses stream, and on Claude-format clients hold reasoning that arrives while tool calls are open until those tool blocks close. Off by default: reasoning seen only in response.completed is not streamed, and Claude clients get thinking deltas as they arrive."
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "Anthropic Account Headers on Non-Streaming Messages",
+        "description": "Also forward the upstream anthropic-ratelimit-* and anthropic-organization-id headers on non-streaming /v1/messages responses, under the same per-key policy as streaming (forward, auto or strip). Off by default: non-streaming responses carry no upstream Anthropic account headers, as before."
+      },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Inline Reasoning Replay",
         "description": "For codebuddy-cn thinking models (the DeepSeek-V4 / Kimi-K2 families that need reasoning replay), inline each replayed assistant reasoning_content as a visible '<thought>' block at the front of the message content, so it survives a gateway that drops the reasoning_content field (#13632). Off by default: codebuddy-cn requests are sent unchanged; the reasoning_content field itself is always kept."
@@ -15834,7 +16081,7 @@
       },
       "CREDENTIAL_GATE_AUTH_DIAGNOSES_ONLY": {
         "label": "Credential Gate: Auth Diagnoses Only",
-        "description": "Narrow the combo credential gate so a cached failed credential probe blocks a connection only when its diagnosis proves bad credentials (upstream_auth_error, auth_missing, token_expired, token_refresh_failed, reauth_required, account_deactivated, auth_required). Inconclusive failures (timeouts, rate limits, outages, unsupported probes and untyped scheduler errors) are then treated as unknown and the connection keeps receiving traffic. Off by default: any cached probe error blocks the connection for the cache TTL (5 minutes)."
+        "description": "Narrow the combo credential gate so a cached failed credential probe blocks a connection only when its diagnosis proves bad credentials (upstream_auth_error, auth_missing, token_expired, token_refresh_failed, reauth_required, account_deactivated, auth_required). Inconclusive failures (timeouts, rate limits, outages, unsupported probes and untyped scheduler errors) are then treated as unknown and the connection keeps receiving traffic. On by default (#20256): set to false to restore strict legacy gate where any cached probe error blocks the connection for the cache TTL (5 minutes)."
       },
       "CONTENT_POLICY_REFUSAL_COMBO_STOP_ENABLED": {
         "label": "Combo: Stop on Content-Policy Refusal",
@@ -16127,18 +16374,18 @@
       "bigNote": "* Sum of every row in the catalog, ended offers included, the way free-tier catalogs count. Counting each shared quota once, one account per provider reaches about {real} a month today.",
       "realOnly": "{real} free tokens / month, each shared quota counted once",
       "howWeCount": "How we count →",
-      "freeHere": "Everything here is free. No paywall.",
-      "priceCompare": "Other catalogs charge from US$ {yearly} a year to US$ {lifetime} for lifetime access to live data. Here everything is free.",
+      "freeHere": "Everything here is free. The live catalog asks for one GitHub star.",
+      "priceCompare": "Other catalogs charge from US$ {yearly} a year to US$ {lifetime} for lifetime access to live data. Here it costs one GitHub star.",
       "priceCheckedOn": "Prices checked on {date}.",
-      "starInvite": "Like it? Star us on GitHub",
+      "starInvite": "Unlock with GitHub",
       "growth": "New free offers and promotions are added every week. Watch the real number grow on the Radar.",
       "socialGated": "+{tokens}/mo more behind a phone, Telegram or Discord sign-up, not counted above",
       "methodTitle": "How we count",
       "methodReal": "Recurring allowances from each provider's own pricing page. No card, deposit or ID check, and no time-limited promotions.",
       "methodLive": "{tokens} for the live catalog alone, with every listed model row counted separately",
       "methodRetiredShare": "{share} of the larger figure comes from offers that ended in the last 12 months",
-      "bannerTitle": "Keep this page up to date. Free, signed and read-only.",
-      "bannerBody": "OmniRoute Radar downloads the signed free-tier catalog about once a day. Nothing about you, your keys or your traffic is sent.",
+      "bannerTitle": "Keep this page up to date with the signed Radar catalog.",
+      "bannerBody": "The live catalog asks for one GitHub star. Your installation checks for signed updates about once a day. Radar receives your GitHub token to verify your star and a pass containing your GitHub user ID and username with each protected sync.",
       "bannerAccept": "Keep it updated",
       "bannerDecline": "Not now",
       "bannerFooter": "You can turn this off any time in Radar settings.",
@@ -16446,14 +16693,14 @@
     "feedVersion": "Feed version",
     "feedFetched": "Last fetched",
     "activateTitle": "Activate Radar",
-    "activateDescription": "Radar downloads the signed free-tier catalog, offers and Intel about once a day, and referral links every few hours. It's free for everyone and sends nothing about you, your keys or your traffic.",
+    "activateDescription": "The live Radar catalog and the offers club are free. In return, we ask for a star on GitHub. Radar checks for signed catalog, offers and Intel updates about once a day and checks for referral links every few hours.",
     "accessScaleTitle": "What Radar gives you",
-    "accessScaleIntro": "Radar makes no network calls until you turn it on. After that, every installation gets the same data.",
-    "accessEveryoneRule": "Everyone gets the live signed catalog, offers and Intel. No key, no paid tier, no delay.",
+    "accessScaleIntro": "Radar makes no network calls until you turn it on. A GitHub star unlocks live updates. The catalog shipped with your release remains available.",
+    "accessEveryoneRule": "A GitHub star unlocks the signed live catalog, promotions, offers and Intel. There is no charge or waiting period. Referral links remain open.",
     "accessOffersRule": "A person checks each offer before it appears. Offers disappear when they expire.",
     "privacyTitle": "What Radar exchanges",
     "privacyDownloadsRule": "Downloads: signed catalog, referral, offer and Intel files. Your installation checks every signature before using them.",
-    "privacySendsRule": "Sends: a plain HTTPS request, with no key, account or identifier.",
+    "privacySendsRule": "Radar receives your GitHub token when it verifies your star and a pass containing your GitHub user ID and username with each protected sync. The GitHub sign-in requests no permissions. Radar does not store the token or pass on its servers.",
     "privacyNeverRule": "Never collected — prompts, responses, conversations, provider credentials, model traffic, uptime, latency, and local provider configuration are never sent to Radar.",
     "activateButton": "Keep the catalog updated",
     "activating": "Activating...",
@@ -16501,15 +16748,15 @@
     "intel": "Intel"
   },
   "starInvite": {
-    "title": "Everything here is free. No paywall.",
-    "body": "If OmniRoute saves you time or money, a star on GitHub helps other people find it.",
-    "button": "Like it? Star us on GitHub",
+    "title": "Unlock the live catalog with a GitHub star",
+    "body": "The live Radar catalog and the offers club are free. In return, we ask for a star on GitHub. We request no permissions and keep neither the token nor the pass on our servers.",
+    "button": "Unlock with GitHub",
     "reportChange": "Found a free tier that changed? Tell us",
     "dismiss": "Dismiss"
   },
   "starUnlock": {
     "title": "Unlock the live catalog with a GitHub star",
-    "body": "The live Radar catalog and the offers club are free. We ask one thing in return: a star on GitHub. We request no permissions and store nothing on our servers.",
+    "body": "The live Radar catalog and the offers club are free. In return, we ask for a star on GitHub. We request no permissions and keep neither the token nor the pass on our servers.",
     "button": "Unlock with GitHub",
     "announced": "From {date}, live Radar updates will ask for a GitHub star. Unlock now to keep them.",
     "deviceCode": "Enter this code on GitHub:",
@@ -17087,7 +17334,9 @@
     "headersAfter": "Headers after",
     "firstChunkAfter": "First chunk after",
     "servedBy": "Served by",
-    "correlationId": "Correlation ID"
+    "correlationId": "Correlation ID",
+    "attemptNumber": "Attempt",
+    "attemptIssue": "{issue, select, served {served} abandoned {abandoned} other {—}}"
   },
   "requestTimeline": {
     "title": "Request Timeline",

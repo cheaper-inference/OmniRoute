@@ -251,8 +251,50 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // Radar v2 plan 09 W02 adds eight distinct prefixes with matching IDs and aliases (504 → 512).
   // Plan 05 W17 adds nine prefixes with matching IDs and aliases (512 → 521).
   // Plan 05 W18 reserves five provider IDs as aliases (521 → 526).
-  assert.equal(RESERVED_PREFIX_COUNT, 526);
+  // Plan 05 W19 adds nine providers whose aliases match their IDs (526 → 535).
+  // PiAPI, GoAPI and LaoZhang reserve their IDs and the pi/ggo/lz aliases (+6: 535 → 541).
+  // Plan 05 W20b: Nace uses the same provider ID and alias (541 → 542).
+  // Plan 05 W20c reserves the ScaleDown ID as its alias (542 → 543).
+  // W15 (C2) adds six API-key providers (543 → 549).
+  // Radar v2 plan 09 W05 adds six API-key providers (549 → 555).
+  // Radar v2 plan 09 W03 and W04 add four API-key providers (555 → 559).
+  // Plan 05 W20 adds five providers whose aliases match their IDs (559 → 564).
+  // Plan 05 W22 adds six providers whose aliases match their IDs (564 → 570).
+  // Plan 05 W23 adds five providers whose aliases match their IDs (570 → 575).
+  // Rosebud registers id and alias "rosebud" (+1: 575 → 576).
+  assert.equal(RESERVED_PREFIX_COUNT, 576);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("rosebud"), true);
+  for (const id of ["getnadir", "vispark-in", "zerogpu", "darkbloom", "clfaigateway"]) {
+    assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
+  }
+  for (const id of [
+    "pipellm",
+    "matrixorigin",
+    "jiekou",
+    "tokenfactory",
+    "tokenplus",
+    "tokenflux",
+  ]) {
+    assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
+  }
+  for (const id of ["merkium", "gonka-broker", "moark", "munito", "experiential-labs"]) {
+    assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
+  }
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("scaledown"), true);
   for (const id of ["bilibili-index-translate", "hanzo", "unisound", "infini-ai", "router9"]) {
+    assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
+  }
+  for (const id of [
+    "compactif",
+    "helicone",
+    "therouter",
+    "hostinger",
+    "inferenceapis",
+    "parasail",
+    "prisminference",
+    "openinfer",
+    "scx",
+  ]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
   for (const id of ["gizmo", "kiosapi", "plugsky", "septor"]) {
@@ -268,6 +310,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("cloudgpu"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("cgpu"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("subq"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("nace"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("llmtr"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("lt"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("martllm"), true);
