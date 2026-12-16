@@ -37,6 +37,10 @@ export function isClientAbortError(error: unknown): boolean {
   return error instanceof Error && error.name === "AbortError";
 }
 
+export function throwIfClientAborted(signal?: AbortSignal | null): void {
+  if (signal?.aborted) throw createClientAbortError(signal);
+}
+
 export function raceClientAbort<T>(promise: Promise<T>, signal?: AbortSignal | null): Promise<T> {
   if (!signal) return promise;
   if (signal.aborted) {

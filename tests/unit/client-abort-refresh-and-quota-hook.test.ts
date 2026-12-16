@@ -14,6 +14,7 @@ import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.t
 const h = await createChatPipelineHarness("client-abort-refresh-quota-hook");
 
 const { BaseExecutor } = await import("../../open-sse/executors/base.ts");
+const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
 const { getCircuitBreakerStatus, refreshWithRetry } =
   await import("../../open-sse/services/tokenRefresh/circuitBreaker.ts");
 const { admitQuotaShareRotation, runQuotaSharePreHook } =
@@ -723,6 +724,70 @@ test("refreshWithRetry: passive Codex synchronous abort before microtask prevent
 });
 
 // ─── 5. End-to-end chatCore reactive 401 refresh abort ──────────────────────
+
+test("handleChatCore parks a revoked Codex connection when the client aborts as refresh settles", async () => {
+  const connection = await providersDb.createProviderConnection({
+    provider: "codex",
+    authType: "oauth",
+    name: "codex-revoked-refresh-abort",
+    accessToken: "expired-access",
+    refreshToken: "revoked-refresh",
+    expiresAt: new Date(Date.now() + 3600_000).toISOString(),
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: { autoFetchModels: false },
+  });
+  const ac = new AbortController();
+  let refreshCalls = 0;
+  let upstreamCalls = 0;
+  globalThis.fetch = async (input) => {
+    const url = String(input instanceof Request ? input.url : input);
+    if (url.includes("auth.openai.com/oauth/token")) {
+      refreshCalls += 1;
+      return Response.json({ error: { code: "refresh_token_invalidated" } }, { status: 401 });
+    }
+    if (url.includes("chatgpt.com/backend-api/codex/responses")) {
+      upstreamCalls += 1;
+      return Response.json({ error: { message: "Unauthorized" } }, { status: 401 });
+    }
+    return Response.json({}, { status: 404 });
+  };
+
+  const result = await handleChatCore({
+    body: { model: "gpt-5.6-luna", input: "hello", stream: true },
+    modelInfo: { provider: "codex", model: "gpt-5.6-luna", extendedContext: false },
+    credentials: {
+      connectionId: connection.id,
+      accessToken: connection.accessToken,
+      refreshToken: connection.refreshToken,
+      expiresAt: connection.expiresAt,
+      providerSpecificData: connection.providerSpecificData,
+    },
+    connectionId: connection.id,
+    clientRawRequest: {
+      endpoint: "/v1/responses",
+      headers: new Headers(),
+      body: {},
+      signal: ac.signal,
+    },
+    log: {
+      ...silentLog,
+      warn(scope: string, message: string) {
+        if (scope === "TOKEN_REFRESH" && message.startsWith("Unrecoverable refresh error")) {
+          // Let the sentinel win the promise race, then abort before chatCore resumes.
+          queueMicrotask(() => queueMicrotask(() => ac.abort("client_gone")));
+        }
+      },
+    },
+  });
+
+  assert.equal(result.status, 499);
+  assert.equal(refreshCalls, 1);
+  assert.equal(upstreamCalls, 1);
+  const stored = await providersDb.getProviderConnectionById(connection.id);
+  assert.equal(stored?.isActive, false, "revoked connection must be inactive after client abort");
+  assert.equal(stored?.testStatus, "expired");
+});
 
 for (const stream of [false, true]) {
   const mode = stream ? "streaming" : "non-streaming";

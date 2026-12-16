@@ -19,23 +19,13 @@ import {
   createClientAbortError,
   isClientAbortError,
   raceClientAbort,
+  throwIfClientAborted,
 } from "../../utils/clientAbort.ts";
 
 type LoggerLike =
   { info?: (...args: unknown[]) => void; warn?: (...args: unknown[]) => void } | null | undefined;
 
-export async function runQuotaSharePreHook({
-  apiKeyInfo,
-  credentials,
-  provider,
-  model,
-  isCombo,
-  comboStepId,
-  comboExecutionKey,
-  finalizePendingRequest,
-  log,
-  signal,
-}: {
+type QuotaSharePreHookParams = {
   apiKeyInfo: { id?: string } | null | undefined;
   credentials: { connectionId?: string } | null | undefined;
   provider: string;
@@ -46,12 +36,31 @@ export async function runQuotaSharePreHook({
   finalizePendingRequest: () => void;
   log?: LoggerLike;
   signal?: AbortSignal | null;
-}): Promise<ReturnType<typeof createErrorResult> | null> {
-  if (signal?.aborted) {
-    const { createErrorResult } = await import("../../utils/error.ts");
-    finalizePendingRequest();
-    return createErrorResult(499, "Request aborted");
-  }
+};
+
+async function abortQuotaShareRequest(finalizePendingRequest: () => void) {
+  const { createErrorResult } = await import("../../utils/error.ts");
+  finalizePendingRequest();
+  return createErrorResult(499, "Request aborted");
+}
+
+export async function runQuotaSharePreHook(params: QuotaSharePreHookParams) {
+  if (params.signal?.aborted) return abortQuotaShareRequest(params.finalizePendingRequest);
+  return enforceRequestQuotaShare(params);
+}
+
+async function enforceRequestQuotaShare({
+  apiKeyInfo,
+  credentials,
+  provider,
+  model,
+  isCombo,
+  comboStepId,
+  comboExecutionKey,
+  finalizePendingRequest,
+  log,
+  signal,
+}: QuotaSharePreHookParams): Promise<ReturnType<typeof createErrorResult> | null> {
   let quotaSoftDeprioritize = false;
   if (apiKeyInfo?.id && credentials?.connectionId) {
     try {
@@ -112,9 +121,7 @@ export async function runQuotaSharePreHook({
       }
     } catch (err) {
       if (signal?.aborted || isClientAbortError(err)) {
-        const { createErrorResult } = await import("../../utils/error.ts");
-        finalizePendingRequest();
-        return createErrorResult(499, "Request aborted");
+        return abortQuotaShareRequest(finalizePendingRequest);
       }
       // Outer fail-open guard — should not be reached (inner .catch covers it)
       log?.warn?.(
@@ -156,9 +163,7 @@ export async function admitQuotaShareRotation({
   model: string;
   signal?: AbortSignal | null;
 }): Promise<boolean> {
-  if (signal?.aborted) {
-    throw createClientAbortError(signal);
-  }
+  throwIfClientAborted(signal);
   if (!apiKeyInfo?.id || !connectionId) return true;
   try {
     const { enforceQuotaShare } = await import("@/lib/quota/enforce");

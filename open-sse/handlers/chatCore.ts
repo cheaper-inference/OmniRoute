@@ -142,8 +142,10 @@ import {
   runWithCasGuard,
   isUnrecoverableRefreshError,
 } from "../services/tokenRefresh.ts";
+import type { TokenRefreshBreakerOptions } from "../services/tokenRefresh/circuitBreaker.ts";
+import type { RefreshLogger } from "../services/tokenRefresh/shared.ts";
 import { wasRefreshTokenRotated } from "../services/refreshSerializer.ts";
-import { createClientAbortError, raceClientAbort } from "../utils/clientAbort.ts";
+import { raceClientAbort, throwIfClientAborted } from "../utils/clientAbort.ts";
 import { createRequestLogger } from "../utils/requestLogger.ts";
 import { createPreparedRequestLogger } from "../utils/providerRequestLogging.ts";
 import { summarizeToolSources } from "../utils/toolSources.ts";
@@ -481,6 +483,50 @@ function indexOfMessageWithNullContentPart(body: unknown): number {
 async function readLatestRefreshToken(connectionId: string): Promise<string | null> {
   const latest = await getProviderConnectionById(connectionId);
   return typeof latest?.refreshToken === "string" ? latest.refreshToken : null;
+}
+
+function runReactiveRefresh({
+  refresh,
+  persist,
+  connectionId,
+  attemptedRefreshToken,
+  log,
+  provider,
+  breaker,
+  signal,
+}: {
+  refresh: () => Promise<Record<string, unknown> | null>;
+  persist: Parameters<typeof runWithOnPersist>[0];
+  connectionId: string;
+  attemptedRefreshToken: string | null;
+  log: RefreshLogger | undefined;
+  provider: string;
+  breaker: TokenRefreshBreakerOptions;
+  signal: AbortSignal;
+}): Promise<Record<string, unknown> | null> {
+  throwIfClientAborted(signal);
+  const casGuard = connectionId
+    ? {
+        expectedRefreshToken: attemptedRefreshToken,
+        reread: () => readLatestRefreshToken(connectionId),
+      }
+    : null;
+  return raceClientAbort(
+    refreshWithRetry(
+      () => runWithCasGuard(casGuard, () => runWithOnPersist(persist, refresh)),
+      3,
+      log,
+      provider,
+      {
+        ...(connectionId ? { connectionId } : {}),
+        scope: breaker.scope,
+        failureThreshold: breaker.failureThreshold,
+        cooldownMs: breaker.cooldownMs,
+        signal,
+      }
+    ),
+    signal
+  ) as Promise<Record<string, unknown> | null>;
 }
 
 // Path of the first assistant tool_call whose function.name is present but not a string, or null.
@@ -3197,41 +3243,22 @@ async function handleChatCoreInner({
       typeof targetCredentials?.connectionId === "string"
         ? targetCredentials.connectionId.trim()
         : "";
-    const casReread = casConnectionId ? () => readLatestRefreshToken(casConnectionId) : null;
-
     const refreshSignal = clientRawRequest?.signal?.aborted
       ? clientRawRequest.signal
       : streamController.signal;
-    if (refreshSignal.aborted) {
-      throw createClientAbortError(refreshSignal);
-    }
-
-    const newCredentials = (await raceClientAbort(
-      refreshWithRetry(
-        () =>
-          runWithCasGuard(
-            casReread ? { expectedRefreshToken: attemptedRefreshToken, reread: casReread } : null,
-            () =>
-              runWithOnPersist(persistFn, () => executor.refreshCredentials(targetCredentials, log))
-          ),
-        3,
-        log,
-        provider,
-        {
-          ...(casConnectionId ? { connectionId: casConnectionId } : {}),
-          scope: resilienceSettings.tokenRefreshBreaker.scope,
-          failureThreshold: resilienceSettings.tokenRefreshBreaker.failureThreshold,
-          cooldownMs: resilienceSettings.tokenRefreshBreaker.cooldownMs,
-          signal: refreshSignal,
-        }
-      ),
-      refreshSignal
-    )) as null | Record<string, unknown>;
-    if (refreshSignal.aborted) {
-      throw createClientAbortError(refreshSignal);
-    }
+    const newCredentials = await runReactiveRefresh({
+      refresh: () => executor.refreshCredentials(targetCredentials, log),
+      persist: persistFn,
+      connectionId: casConnectionId,
+      attemptedRefreshToken,
+      log,
+      provider,
+      breaker: resilienceSettings.tokenRefreshBreaker,
+      signal: refreshSignal,
+    });
 
     if (newCredentials?.accessToken || newCredentials?.copilotToken) {
+      throwIfClientAborted(refreshSignal);
       const adoption = adoptRefreshedCodexCredentials({
         provider,
         refreshFence,
@@ -3255,7 +3282,9 @@ async function handleChatCoreInner({
       }
       return newCredentials;
     }
+    // A disconnect must not prevent a revoked refresh token from parking the connection.
     await deactivateOnRevokedRefresh(newCredentials, casConnectionId, attemptedRefreshToken);
+    throwIfClientAborted(refreshSignal);
     return null;
   };
 
