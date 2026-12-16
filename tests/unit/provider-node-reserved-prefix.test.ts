@@ -304,6 +304,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   for (const id of ["merkium", "gonka-broker", "moark", "munito", "experiential-labs"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("aigrow"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("scaledown"), true);
   for (const id of ["bilibili-index-translate", "hanzo", "unisound", "infini-ai", "router9"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
