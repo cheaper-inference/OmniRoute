@@ -1394,5 +1394,14 @@
     "verifyOk": "gach paicéad suiteáilte deimhnithe",
     "verifyFailed": "{count} paicéad(-a) theip ar a ndeimhniú",
     "noneInstalled": "níl aon phaicéid roghnach suiteáilte"
+  },
+  "uninstall": {
+    "description": "Díshuiteáil OmniRoute: stop an próiseas PM2 agus bain an pacáiste npm domhanda",
+    "full": "Chomh maith leis sin scrios an t-eolaire sonraí, tar éis a chóipeáil an gcliant cúltacaí chumraíocht as é",
+    "yes": "Scrios an t-eolaire sonraí le --full gan fiafraí",
+    "needsYes": "scriosann --full {dataDir}. Rith an t-ordú arís le --yes chun a dhearbhú.",
+    "confirmFull": "Scrios an t-eolaire sonraí {dataDir}? Déantar cúltacaí cumraíochta an chliaint a chóipeáil amach ar dtús.",
+    "cancelled": "Díshuiteáil cealaithe. Níor athraíodh aon rud.",
+    "failed": "Níorbh fhéidir an díshuiteálaí a rith: {reason}"
   }
 }

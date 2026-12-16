@@ -93,8 +93,11 @@ const P = await import("../../src/shared/constants/providers.ts");
 // Radar v2 plan 09 W05 adds six API-key providers (345 → 351).
 // Radar v2 plan 09 W03 and W04 add four API-key providers (351 → 355).
 // Radar v2 plan 08 D1 adds five OCR providers in apikey/coverage-d1.ts (355 → 360).
-// bf16.ai extracts one API-key gateway into apikey/bf16.ts (360 → 361).
-const APIKEY_PROVIDER_COUNT = 361;
+// Plan 05 W20 adds five registry-only API-key providers in apikey/coverage-c5.ts (360 → 365).
+// Plan 05 W22 adds six registry-only API-key providers in apikey/coverage-c6.ts (365 → 371).
+// Plan 05 W23 adds five API-key providers in apikey/coverage-n4.ts (371 → 376).
+// bf16.ai extracts one API-key gateway into apikey/bf16.ts (376 → 377).
+const APIKEY_PROVIDER_COUNT = 377;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
@@ -145,7 +148,10 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
     ["coverage-inferbase", "APIKEY_PROVIDERS_COVERAGE_INFERBASE"],
     ["coverage-jamaibase", "APIKEY_PROVIDERS_COVERAGE_JAMAIBASE"],
     ["coverage-c4", "APIKEY_PROVIDERS_COVERAGE_C4"],
+    ["coverage-c5", "APIKEY_PROVIDERS_COVERAGE_C5"],
+    ["coverage-c6", "APIKEY_PROVIDERS_COVERAGE_C6"],
     ["coverage-d1", "APIKEY_PROVIDERS_COVERAGE_D1"],
+    ["coverage-n4", "APIKEY_PROVIDERS_COVERAGE_N4"],
     ["radar-v2-09-w01", "APIKEY_PROVIDERS_RADAR_V2_09_W01"],
     ["radar-v2-09-w02", "APIKEY_PROVIDERS_RADAR_V2_09_W02"],
     ["coverage-w20c", "APIKEY_PROVIDERS_COVERAGE_W20C"],

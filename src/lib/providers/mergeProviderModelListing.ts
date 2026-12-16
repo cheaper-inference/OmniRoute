@@ -49,6 +49,20 @@ function normalizeCustomSource(source: unknown): "imported" | "custom" {
   return source === "imported" ? "imported" : "custom";
 }
 
+// "manual" and "endpoint-override" rows enter the merge as stored, so a synthetic override of
+// a discovered row keeps "imported" (#21284); whatever is left of them lists as "custom".
+function customSourceForMerge(source: unknown): string {
+  return source === "manual" || source === "endpoint-override"
+    ? source
+    : normalizeCustomSource(source);
+}
+
+function finishCustomSource(model: ProviderListingModel): ProviderListingModel {
+  return model.source === "manual" || model.source === "endpoint-override"
+    ? { ...model, source: "custom" }
+    : model;
+}
+
 function dedupeById(models: ProviderListingModel[]): ProviderListingModel[] {
   const deduped = new Map<string, ProviderListingModel>();
   for (const m of models) {
@@ -96,9 +110,11 @@ export function mergeProviderModelListing(
         ...model,
         id: model.id,
         name: model.name || model.id,
-        source: normalizeCustomSource(model.source),
+        source: customSourceForMerge(model.source),
       }));
-    const exclusiveMerged = dedupeById(mergeModelsWithCustomPrecedence(withAuto, normalizedCustom));
+    const exclusiveMerged = dedupeById(
+      mergeModelsWithCustomPrecedence(withAuto, normalizedCustom)
+    ).map(finishCustomSource);
     // Codex is exclusive since #15132, but the tier variants #13224 derives from the
     // account's own discovered reasoning levels are live data, not static aliases:
     // keep them, as /v1/models does.
@@ -128,12 +144,12 @@ export function mergeProviderModelListing(
     ...model,
     id: model.id,
     name: model.name || model.id,
-    source: normalizeCustomSource(model.source),
+    source: customSourceForMerge(model.source),
   }));
 
   const merged = dedupeById(
     mergeModelsWithCustomPrecedence([...builtInModels, ...syncedExtras], normalizedCustom)
-  );
+  ).map(finishCustomSource);
   return input.providerId === "codex"
     ? appendSyncedEffortVariants(merged.map((model) => ({ ...model, owned_by: "codex" })))
     : merged;
