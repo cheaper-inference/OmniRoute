@@ -34,7 +34,6 @@ const FETCH_PROVIDERS: FetchProviderDef[] = [
     id: "deepseek-search",
     name: "DeepSeek Fetch",
     costPerQuery: 0.00075,
-    freeMonthlyQuota: 0,
     fetchFormats: ["markdown"],
   },
   {
