@@ -46,8 +46,8 @@ test("estimateTokens: multi-MB (~2M-token) payload matches the code-point oracle
 
   // Exact parity with the code-point rule on every branch of the UTF-16 walk: ASCII, Hangul, BMP
   // Han and kana, CJK compatibility ideographs, supplementary Han (surrogate pairs), a
-  // supplementary character past the Han range, an emoji, lone surrogates in the middle, and a
-  // lone high surrogate at the very end, where no unit follows it.
+  // supplementary character above U+2FA1F (outside the counted ranges), an emoji, lone surrogates
+  // in the middle, and a lone high surrogate at the very end, where no unit follows it.
   for (const text of [
     "Hello 世界 こんにちは 한국어 \u{20000} \u{2FA1F} \u{1F600} \ud83d \udc00",
     "\uf900\ufaff \u{30000} ASCII after",
