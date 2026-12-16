@@ -1,6 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import type { GuardrailContext } from "../../src/lib/guardrails/base.ts";
+
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-pii-request-fields-"));
+const originalDataDir = process.env.DATA_DIR;
+process.env.DATA_DIR = dataDir;
 
 const { PIIMaskerGuardrail } = await import("../../src/lib/guardrails/piiMasker.ts");
 const { GuardrailRegistry } = await import("../../src/lib/guardrails/registry.ts");
@@ -63,6 +70,9 @@ test.afterEach(() => {
 test.after(() => {
   clearAllFeatureFlagOverrides();
   resetDbInstance();
+  if (originalDataDir === undefined) delete process.env.DATA_DIR;
+  else process.env.DATA_DIR = originalDataDir;
+  fs.rmSync(dataDir, { recursive: true, force: true });
 });
 
 const fields = [

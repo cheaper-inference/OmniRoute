@@ -37,6 +37,7 @@ type Turn = {
   history: Body;
   added: View | null;
   reversible: boolean;
+  unmaskedLegacy?: true;
 };
 
 /** Returned by route() when a frame names a response this owner already finished;
@@ -285,6 +286,38 @@ export class ResponseOwner {
     this.pending = null;
   }
 
+  /** Track timing and usage for a fresh unbound turn when masking is off. */
+  trackUnmasked(clientRequest: Body, reply: Body) {
+    const pending = this.pending;
+    check(!this.closed && pending && this.epoch === pending.correlation.epoch);
+    this.pending = null;
+    this.turns.add({
+      turnId: pending.turnId,
+      stream: pending.stream,
+      response: null,
+      view: null,
+      added: null,
+      reversible: false,
+      unmaskedLegacy: true,
+      lanes: null,
+      items: new Set(),
+      indexes: new Set(),
+      started: pending.started,
+      first: null,
+      history: Object.freeze({
+        clientRequest,
+        providerRequest: object(reply.response),
+        connectionId: reply.connectionId,
+        upstreamUrl: reply.upstreamUrl,
+        provider: reply.provider,
+        model: reply.model,
+        requestedModel: clientRequest.model,
+        reasoningRouting: reply.reasoningRouting,
+        serviceTier: clientRequest.service_tier ?? clientRequest.serviceTier,
+      }),
+    });
+  }
+
   adopt(reply: Body, binding: WsBinding) {
     const pending = this.pending;
     check(!this.closed && pending && this.epoch === pending.correlation.epoch);
@@ -313,6 +346,22 @@ export class ResponseOwner {
     return { view, drain: [] };
   }
 
+  /** Record only timing for an unlabelled delta on a lone plain turn. */
+  private trackUnlabelledOutput(frame: FrameIds, terminal: boolean, carriesOutput: boolean) {
+    if (
+      !carriesOutput ||
+      terminal ||
+      frame.rid ||
+      frame.item ||
+      frame.stream ||
+      this.turns.size !== 1
+    ) {
+      return;
+    }
+    const only = this.turns.values().next().value;
+    if (only?.unmaskedLegacy) only.first ??= Date.now();
+  }
+
   /** Attribute the event before advancing any buffer, clock or identifier. */
   route(event: Body, terminal: boolean, success: boolean, carriesOutput: boolean) {
     const frame = readFrameIds(event);
@@ -322,8 +371,12 @@ export class ResponseOwner {
     // its type: forwarding it raw would skip the detokenizer, and nothing more for
     // that response is expected to reach the client.
     if (frame.rid && this.anchors.has(frame.rid)) return DROP_FRAME;
-    const turn = this.attribute(frame, event.type === "response.created");
-    if (!turn || !this.accepts(event, frame, turn)) return null;
+    const turn = this.attribute(frame, event.type === "response.created", terminal);
+    if (!turn) {
+      this.trackUnlabelledOutput(frame, terminal, carriesOutput);
+      return null;
+    }
+    if (!this.accepts(event, frame, turn)) return null;
     this.track(turn, frame, carriesOutput);
     const tails = terminal ? drainTurn(turn) : [];
     const downstream = this.transform(event, frame.response, turn, terminal, tails);
@@ -342,17 +395,21 @@ export class ResponseOwner {
   }
 
   /** Which live turn, if any, this frame belongs to. */
-  private attribute(frame: FrameIds, created: boolean): Turn | null {
+  private attribute(frame: FrameIds, created: boolean, terminal: boolean): Turn | null {
     const live = [...this.turns];
     const streams = frame.stream ? live.filter((t) => t.stream === frame.stream) : null;
     if (streams && streams.length !== 1) return null;
     const byStream = streams?.[0];
     const byResponse = frame.rid ? live.find((t) => t.response === frame.rid) : undefined;
     const byItem = frame.item ? live.find((t) => t.items.has(frame.item)) : undefined;
-    const turn = byResponse ?? byItem ?? byStream ?? loneTurn(live, frame, created);
+    // Legacy unmasked providers may reply with only a terminal frame. This is accounting only;
+    // never infer a masked turn's identity without its normal response.created correlation.
+    const opensLegacyTurn = terminal && isLoneUnmaskedTurn(live);
+    const opensTurn = created || opensLegacyTurn;
+    const turn = byResponse ?? byItem ?? byStream ?? loneTurn(live, frame, opensTurn);
     if (!turn) return null;
     if (conflicts(turn, byItem, byStream)) return null;
-    return admitsResponse(frame, turn, byResponse, created) ? turn : null;
+    return admitsResponse(frame, turn, byResponse, opensTurn) ? turn : null;
   }
 
   /** Identity and per-turn uniqueness the lane transform depends on. */
@@ -524,6 +581,10 @@ function buildTurn(
       serviceTier: clientRequest.service_tier ?? clientRequest.serviceTier,
     }),
   };
+}
+
+function isLoneUnmaskedTurn(live: readonly Turn[]): boolean {
+  return live.length === 1 && live[0].unmaskedLegacy === true;
 }
 
 function conflicts(turn: Turn, byItem?: Turn, byStream?: Turn): boolean {

@@ -49,6 +49,7 @@
 import fs from "node:fs/promises";
 import fsSync from "node:fs";
 import path from "node:path";
+import { buildResponsesPii, RESPONSES_PII_BUNDLE } from "../dev/responses-pii.mjs";
 import { writePublicOpenApi } from "./publicOpenApi.mjs";
 import { colocateLlmlinguaOptionals, SEED_PACKAGES } from "./colocateOptionals.mjs";
 import { WREQ_JS_NATIVE_BINDINGS } from "./wreqJsNative.mjs";
@@ -604,9 +605,7 @@ async function writeResponsesPiiBundle(projectRoot, outDir, fsImpl, log) {
   if (typeof fsImpl.writeFile !== "function") return false;
   const entry = path.join(projectRoot, "src", "lib", "ws", "responsesPii.ts");
   if (!(await exists(entry))) return false;
-  const { buildResponsesPii, RESPONSES_PII_BUNDLE } =
-    await import("../../scripts/dev/responses-pii.mjs");
-  const { bytes } = await buildResponsesPii(projectRoot);
+  const { bytes } = buildResponsesPii(projectRoot);
   const destPath = path.join(outDir, RESPONSES_PII_BUNDLE);
   await fsImpl.writeFile(destPath, bytes);
   log.log("[assembleStandalone] Built responses-pii bundle");
@@ -875,6 +874,12 @@ function copyNativeAssetsAndExtraModules(projectRoot, resolvedOutDir) {
     fsSync.mkdirSync(path.dirname(dest), { recursive: true });
     fsSync.cpSync(src, dest, { recursive: true, force: true });
     console.log(`[assembleStandalone] Synced module: ${mod.label}`);
+  }
+
+  if (fsSync.existsSync(path.join(projectRoot, "src", "lib", "ws", "responsesPii.ts"))) {
+    const { bytes } = buildResponsesPii(projectRoot);
+    fsSync.writeFileSync(path.join(resolvedOutDir, RESPONSES_PII_BUNDLE), bytes);
+    console.log("[assembleStandalone] Built responses-pii bundle");
   }
 }
 
