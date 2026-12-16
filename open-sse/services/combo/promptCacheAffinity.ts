@@ -2,7 +2,7 @@ import { opaqueTokenFingerprint } from "../../utils/opaqueTokenFingerprint.ts";
 import { analyzePrefix } from "../../../src/lib/promptCache/prefixAnalyzer.ts";
 import { getCachedProviderPoolConnections } from "../providerConnectionPool.ts";
 import { parseModel } from "../model.ts";
-import type { ResolvedComboTarget } from "./types.ts";
+import type { ComboRelayOptions, ResolvedComboTarget } from "./types.ts";
 import { getStrategyTraits } from "./strategyRegistry.ts";
 import { getOAuthSessionAvailability } from "../oauthSessionOccupancy.ts";
 
@@ -154,6 +154,18 @@ const MAX_RENDEZVOUS_HIGH_BITS = (1n << 64n) - 1n;
 
 function normalizedRendezvousScore(key: string, identity: string): number {
   return Number(rendezvousScore(key, identity) >> 64n) / Number(MAX_RENDEZVOUS_HIGH_BITS);
+}
+
+/**
+ * A first-input hash can match several conversations. Keep the conversation ID for
+ * occupancy scoring in that case and for callers that supply no reservation key.
+ */
+export function resolveOccupancySessionKey(
+  options?: Pick<ComboRelayOptions, "occupancySessionKey" | "sessionId"> | null
+): string | null | undefined {
+  const key = options?.occupancySessionKey;
+  if (key?.startsWith("input:sha256:")) return options?.sessionId;
+  return key ?? options?.sessionId;
 }
 
 function combinedAffinityScore(
