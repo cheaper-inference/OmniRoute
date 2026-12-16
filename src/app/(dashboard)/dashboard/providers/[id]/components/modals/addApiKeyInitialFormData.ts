@@ -1,4 +1,5 @@
 import { CHATGPT_WEB_CODEX_CONNECTOR_NAME } from "@/shared/constants/chatgptWebCodex";
+import { resolveByteplusEndpointMode } from "@omniroute/open-sse/config/byteplus.ts";
 import { defaultValidationModelIdForProvider } from "../../providerPageHelpers";
 import { computeConnectionDefaultName } from "./computeConnectionDefaultName";
 import { EMPTY_QUOTA_SCRAPING_FIELDS } from "./QuotaScrapingFields";
@@ -37,9 +38,12 @@ export function createInitialAddApiKeyFormData({
     baseUrl: initialBaseUrl || defaultBaseUrl,
     cx: "",
     region: showsRegion ? defaultRegion : "",
+    vertexProjectId: "",
+    jamaibaseProjectId: "",
     awsAccessKeyId: "",
     awsSessionToken: "",
     apiRegion: "international",
+    endpointMode: resolveByteplusEndpointMode(undefined),
     validationModelId: defaultValidationModelIdForProvider(provider), // #5446 item 4 — Modal probe model pre-fill
     routingTags: "",
     excludedModels: "",
@@ -58,6 +62,7 @@ export function createInitialAddApiKeyFormData({
     ccCompatibleSummarizeThinking: false,
     passthroughModels: false,
     importFreeModelsOnly: false,
+    cacheControlPassthroughEnabled: false,
     commandCodeZdrEnabled: false,
     tunnelId: "",
     runtimeKey: "",

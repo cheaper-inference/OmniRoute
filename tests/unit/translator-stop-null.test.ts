@@ -5,6 +5,8 @@ const { openaiToClaudeRequest } =
   await import("../../open-sse/translator/request/openai-to-claude.ts");
 const { openaiToGeminiRequest } =
   await import("../../open-sse/translator/request/openai-to-gemini.ts");
+const { claudeToGeminiRequest } =
+  await import("../../open-sse/translator/request/claude-to-gemini.ts");
 
 // OpenAI-compatible clients routinely serialize an unset `stop` as an explicit
 // `"stop": null`. The upstream APIs only accept strings in stop_sequences /
@@ -47,4 +49,26 @@ test("openaiToGeminiRequest keeps string stop values and drops non-string entrie
     false
   );
   assert.deepEqual(list.generationConfig.stopSequences, ["A", "B"]);
+});
+
+test("claudeToGeminiRequest omits stopSequences when stop_sequences or stop is null", () => {
+  for (const field of ["stop_sequences", "stop"]) {
+    const result = claudeToGeminiRequest("gemini-2.5-flash", { ...baseBody(), [field]: null }, false);
+    assert.equal("stopSequences" in result.generationConfig, false, field);
+  }
+});
+
+test("claudeToGeminiRequest keeps string stop values and drops non-string entries", () => {
+  const single = claudeToGeminiRequest("gemini-2.5-flash", { ...baseBody(), stop: "END" }, false);
+  assert.deepEqual(single.generationConfig.stopSequences, ["END"]);
+
+  const list = claudeToGeminiRequest(
+    "gemini-2.5-flash",
+    { ...baseBody(), stop_sequences: ["A", null, "", "B"] },
+    false
+  );
+  assert.deepEqual(list.generationConfig.stopSequences, ["A", "B"]);
+
+  const empty = claudeToGeminiRequest("gemini-2.5-flash", { ...baseBody(), stop_sequences: [] }, false);
+  assert.equal("stopSequences" in empty.generationConfig, false);
 });

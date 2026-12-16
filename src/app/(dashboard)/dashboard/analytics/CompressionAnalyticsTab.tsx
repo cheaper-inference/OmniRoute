@@ -17,6 +17,7 @@ import { useProviderNodeMap, resolveProviderName } from "@/lib/display/useProvid
 import SegmentedControl from "@/shared/components/SegmentedControl";
 import Card from "@/shared/components/Card";
 import Icon from "@/shared/components/Icon";
+import ContextTokenChart from "./ContextTokenChart";
 
 interface CompressionAnalyticsSummary {
   totalRequests: number;
@@ -250,6 +251,8 @@ export default function CompressionAnalyticsTab() {
         />
       </StatRow>
 
+      <ContextTokenChart />
+
       {stats.realUsage.requestsWithReceipts > 0 && (
         <Card className="p-5">
           <h3 className="text-text-main mb-4 flex items-center gap-2">
@@ -354,7 +357,7 @@ export default function CompressionAnalyticsTab() {
             role="region"
             aria-label={t("compressionAnalyticsLast24HoursActivity")}
             tabIndex={0}
-            className="min-w-0 overflow-x-auto pt-6 pb-6 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+            className="min-w-0 overflow-x-auto pt-6 pb-6 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
             <div className="flex items-end gap-2 h-48 min-w-[36rem]">
               {stats.last24h.map((entry, idx) => {

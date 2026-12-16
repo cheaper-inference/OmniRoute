@@ -31,10 +31,7 @@ import {
 } from "../../config/constants.ts";
 import { injectCreditsField, handleCreditsFailure } from "../../services/antigravityCredits.ts";
 import { sanitizeAntigravityToolPayload } from "../../config/toolCloaking.ts";
-import {
-  applyAntigravityClientProfileHeaders,
-  removeHeaderCaseInsensitive,
-} from "../../services/antigravityClientProfile.ts";
+import { applyAntigravityClientProfileHeaders } from "../../services/antigravityClientProfile.ts";
 import * as prl from "../../utils/providerRequestLogging.ts";
 import { withAntigravityTiming, timeAntigravityFetch } from "../../services/antigravityTiming.ts";
 import * as timingLog from "@/sse/utils/logger";
@@ -195,7 +192,7 @@ async function observeTimedAntigravitySend(
  * `fetch()` wrapper that aborts if the upstream never returns response headers
  * within `timeoutMs` (default FETCH_TIMEOUT_MS, the global startup budget).
  * SSE readiness is checked separately after headers arrive.
- * Shared by every fetch attempt in executeOnce() (initial, 403-retry, credits-retry).
+ * Shared by every fetch attempt in executeOnce() (initial, 404 resync retry, credits retry).
  */
 export async function fetchAntigravityWithReadinessTimeout(
   url: string,
@@ -386,10 +383,8 @@ function dumpAntigravityRequestDebug(
 
 /**
  * Send one Antigravity request attempt: serialize + apply the client-profile
- * fingerprint, debug-dump the outgoing envelope, fetch with a readiness timeout,
- * and transparently retry once without `x-goog-user-project` on a 403 (some
- * projects reject that header). Returns the (possibly 403-retried) response
- * plus the headers actually used for it.
+ * fingerprint, debug-dump the outgoing envelope, and fetch with a readiness timeout.
+ * Returns the response plus the headers actually used for it.
  */
 export async function sendAntigravityRequest(
   provider: string,
@@ -412,11 +407,7 @@ export async function sendAntigravityRequest(
 }> {
   const serializedRequest = serializeAntigravityRequest(provider, headers, transformedBody);
   let finalHeaders = serializedRequest.headers;
-  const clientProfile = applyAntigravityClientProfileHeaders(
-    finalHeaders,
-    credentials,
-    transformedBody
-  );
+  const clientProfile = applyAntigravityClientProfileHeaders(finalHeaders, credentials);
 
   log.debug(
     "TELEMETRY",
@@ -457,37 +448,6 @@ export async function sendAntigravityRequest(
     return { response, finalHeaders, upstreamHttpSelection: selectHttpResponse(response) };
   }
 
-  if (response.status === HTTP_STATUS.FORBIDDEN && finalHeaders["x-goog-user-project"]) {
-    const retryHeaders = { ...finalHeaders };
-    removeHeaderCaseInsensitive(retryHeaders, "x-goog-user-project");
-    log.debug("RETRY", "403 with x-goog-user-project, retrying once without it");
-    await prl.captureCurrentProviderBody(url, retryHeaders, serializedRequest.bodyString, log);
-    const retryPhysicalSendOrdinal = ++physicalSendCounter.value;
-    log.debug(
-      "TELEMETRY",
-      `[Antigravity] PhysicalSend - RequestId: ${correlationId ?? "none"}, URL: ${url}, Model: ${model}, PhysicalSend: ${retryPhysicalSendOrdinal}, RetryAttempt: ${retryAttempt}, Cause: x-goog-user-project-403`
-    );
-    response = await fetchAntigravityWithReadinessTimeout(
-      url,
-      {
-        method: "POST",
-        headers: retryHeaders,
-        body: serializedRequest.bodyString,
-        signal,
-      },
-      FETCH_TIMEOUT_MS,
-      {
-        provider,
-        model: getRequestTargetModel(transformedBody),
-        connectionId: credentials.connectionId ?? null,
-        endpoint: "antigravity_generate",
-        retryReason: "quota_header_removed_after_403",
-      },
-      { correlationId, ordinal: retryPhysicalSendOrdinal }
-    );
-    finalHeaders = retryHeaders;
-  }
-
   if (!response.ok) {
     log.warn(
       "TELEMETRY",
@@ -520,7 +480,7 @@ export async function sendAntigravityRequest(
           };
           const reSerialized = serializeAntigravityRequest(provider, headers, retryBody);
           const retryHeaders = reSerialized.headers;
-          applyAntigravityClientProfileHeaders(retryHeaders, credentials, retryBody);
+          applyAntigravityClientProfileHeaders(retryHeaders, credentials);
 
           log.info(
             "RETRY",
@@ -623,7 +583,7 @@ export async function tryCreditsRetry(
   );
   const serializedCreditsRequest = serializeAntigravityRequest(provider, headers, creditsBody);
   const finalCreditsHeaders = serializedCreditsRequest.headers;
-  applyAntigravityClientProfileHeaders(finalCreditsHeaders, credentials, creditsBody);
+  applyAntigravityClientProfileHeaders(finalCreditsHeaders, credentials);
   try {
     await prl.captureCurrentProviderBody(
       url,
