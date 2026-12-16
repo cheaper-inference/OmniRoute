@@ -42,6 +42,11 @@ export interface CredentialSelectionOptions {
   requireQoderImagePat?: boolean;
   allowSuppressedConnections?: boolean;
   allowRateLimitedConnections?: boolean;
+  /**
+   * Keep connections whose requested model is locked. Set only for a combo's
+   * same-model retry on its last target; terminal, cooldown and quota filters stay.
+   */
+  allowModelLockedConnections?: boolean;
   bypassQuotaPolicy?: boolean;
   /** Image operations on Codex require a paid workspace; do not choose a free plan first. */
   requirePaidCodexPlan?: boolean;
@@ -50,6 +55,10 @@ export interface CredentialSelectionOptions {
   preferredConnectionIds?: string[] | null;
   /** The pin was chosen by the operator for this request (x-omniroute-connection), not derived by a combo. */
   explicitConnectionPin?: boolean;
+  /** forcedConnectionId came from a combo's per-account expansion: fresh-session admission applies. */
+  comboExpandedConnection?: boolean;
+  /** The combo's session stickiness bound this conversation to forcedConnectionId. */
+  comboStickyConnection?: boolean;
   excludeConnectionIds?: string[] | null;
   sessionKey?: string | null;
   sessionAffinityTtlMs?: number | null;
