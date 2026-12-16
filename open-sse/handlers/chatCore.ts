@@ -778,6 +778,7 @@ async function handleChatCoreInner({
     clientRawRequest,
     provider,
     model,
+    comboStrategy,
     // NEXA fusion-idempotency fix: body.messages feeds the key digest so combo-internal sub-requests
     // (fusion panel + judge share the client's headers) never collide on the raw header key.
     body,
@@ -1401,6 +1402,7 @@ async function handleChatCoreInner({
     clientRawRequest,
     model,
     provider,
+    comboStrategy,
     stream: !!stream,
     reqLogger,
     effectiveServiceTier,
