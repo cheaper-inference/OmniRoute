@@ -12,6 +12,7 @@ import {
 } from "./helpers/claudeHelper.ts";
 import { filterToOpenAIFormat } from "./helpers/openaiHelper.ts";
 import { foldResponsesOutputLimit } from "./helpers/outputLimitFields.ts";
+import { flattenRequestToolsInPlace } from "./helpers/responsesToolFlatten.ts";
 import {
   providerHonorsOpenAIFormatCacheControl,
   providerAcceptsPromptCacheBreakpoint,
@@ -109,6 +110,8 @@ function normalizeOpenAIResponsesRequest(body, model: unknown) {
   if (!body || typeof body !== "object") return body;
 
   const normalized = promoteStrayReasoningEffort({ ...body }, model);
+
+  flattenRequestToolsInPlace(normalized);
 
   // #10165 safety net: if a chat-shaped body reached Responses normalization
   // without input, promote messages → input and map token/format fields.
