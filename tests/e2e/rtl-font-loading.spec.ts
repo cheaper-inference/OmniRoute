@@ -3,10 +3,9 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
-// Browser-level proof that Vazirmatn is downloaded ONLY by RTL documents. Self-contained: it
-// serves the kit's real Switzer face, the real @fontsource stylesheets/woff2 files and the real font
-// rules of src/app/globals.css from a routed fake origin, so it measures Chromium's own lazy font
-// loading instead of a mocked one. Static contract: tests/unit/rtl-font-stack.test.ts.
+// Browser-level proof of the app's Inter and RTL-only Vazirmatn loading. A routed origin serves
+// the font imports and token rules from globals.css along with their real font files, so Chromium
+// decides which subsets to fetch. Static contract: tests/unit/rtl-font-stack.test.ts.
 
 const ROOT = process.cwd();
 const ORIGIN = "http://fonts.test";
@@ -14,21 +13,13 @@ const requireFromRoot = createRequire(path.join(ROOT, "package.json"));
 const read = (p: string) => fs.readFileSync(path.join(ROOT, p), "utf8");
 
 const GLOBALS_CSS = read("src/app/globals.css").replace(/\/\*[\s\S]*?\*\//g, "");
-// The stack LTR pages really use: globals.css puts the Inter script fallback after the kit's Switzer.
 const APP_FONT_UI = /--ci-font-ui:\s*([^;]+);/.exec(GLOBALS_CSS)?.[1];
 // Every rule of globals.css that names Vazirmatn (comments stripped), copied verbatim.
 const VAZIRMATN_RULES = GLOBALS_CSS.match(/[^{};]+\{[^{}]*Vazirmatn[^{}]*\}/g);
 
-const KIT_FONTS = "packages/ui-kit/src/";
 const STYLESHEETS = [
-  `${KIT_FONTS}ci-fonts.css`,
-  "@fontsource/inter/400.css",
-  "@fontsource/inter/600.css",
-  "@fontsource/vazirmatn/400.css",
-  "@fontsource/vazirmatn/500.css",
-  "@fontsource/vazirmatn/600.css",
-  "@fontsource/vazirmatn/700.css",
-];
+  ...GLOBALS_CSS.matchAll(/@import "(@fontsource\/(?:inter|vazirmatn)\/[^"]+\.css)";/g),
+].map(([, specifier]) => specifier);
 
 const CONTENT_TYPES: Record<string, string> = {
   ".css": "text/css",
@@ -56,7 +47,7 @@ async function loadAndCollectFontRequests(page: Page, html: string) {
       return;
     }
     const spec = decodeURIComponent(pathname.slice(1));
-    const file = spec.startsWith(KIT_FONTS) ? path.join(ROOT, spec) : requireFromRoot.resolve(spec);
+    const file = requireFromRoot.resolve(spec);
     await route.fulfill({
       contentType: CONTENT_TYPES[path.extname(file)] ?? "application/octet-stream",
       body: fs.readFileSync(file),
@@ -73,7 +64,7 @@ async function loadAndCollectFontRequests(page: Page, html: string) {
 }
 
 test.beforeAll(() => {
-  expect(APP_FONT_UI, "app --ci-font-ui stack").toMatch(/^\s*"Switzer",\s*"Inter",/);
+  expect(APP_FONT_UI, "app --ci-font-ui stack").toMatch(/^\s*"Inter",/);
   expect(VAZIRMATN_RULES?.length ?? 0, "globals.css names Vazirmatn").toBeGreaterThan(0);
 });
 
@@ -83,12 +74,24 @@ test("an LTR page never downloads Vazirmatn, even with Arabic-script text on scr
   // The language switcher shows the RTL locales' native names on every LTR page.
   const { requested, faces } = await loadAndCollectFontRequests(
     page,
-    documentFor("en", "ltr", "Providers · فارسی · العربية · اردو · עברית")
+    documentFor("en", "ltr", "Providers · <em>Models</em> · فارسی · العربية · اردو · עברית")
   );
-  expect(requested.some((u) => /Switzer-Variable/.test(u))).toBe(true);
+  expect(requested.some((u) => /inter-latin-400-normal\.woff2$/.test(u))).toBe(true);
+  expect(requested.some((u) => /inter-latin-600-normal\.woff2$/.test(u))).toBe(true);
+  expect(requested.some((u) => /inter-latin-400-italic\.woff2$/.test(u))).toBe(true);
   expect(requested.filter((u) => /vazirmatn/i.test(u))).toEqual([]);
   expect(faces.length).toBeGreaterThan(0);
   expect(faces.every((s) => s === "unloaded")).toBe(true);
+});
+
+test("Greek, Cyrillic and Vietnamese text load the matching Inter subsets", async ({ page }) => {
+  const { requested } = await loadAndCollectFontRequests(
+    page,
+    documentFor("en", "ltr", "Πάροχοι · Провайдеры · ả")
+  );
+  expect(requested.some((u) => /inter-greek-400-normal\.woff2$/.test(u))).toBe(true);
+  expect(requested.some((u) => /inter-cyrillic-400-normal\.woff2$/.test(u))).toBe(true);
+  expect(requested.some((u) => /inter-vietnamese-400-normal\.woff2$/.test(u))).toBe(true);
 });
 
 test("an RTL Persian page downloads only the arabic Vazirmatn subset", async ({ page }) => {
@@ -99,8 +102,8 @@ test("an RTL Persian page downloads only the arabic Vazirmatn subset", async ({ 
   const vazirmatn = requested.filter((u) => /vazirmatn/i.test(u));
   expect(vazirmatn.some((u) => /vazirmatn-arabic-400-normal\.woff2$/.test(u))).toBe(true);
   expect(vazirmatn.some((u) => /vazirmatn-arabic-600-normal\.woff2$/.test(u))).toBe(true);
-  // Latin ("gpt-4o") stays on Switzer: the latin Vazirmatn files are never fetched.
-  expect(requested.some((u) => /Switzer-Variable/.test(u))).toBe(true);
+  // Latin ("gpt-4o") uses Inter even on an Arabic-script page.
+  expect(requested.some((u) => /inter-latin-400-normal\.woff2$/.test(u))).toBe(true);
   expect(vazirmatn.filter((u) => /vazirmatn-latin/.test(u))).toEqual([]);
   expect(faces).toContain("loaded");
   expect(await page.evaluate(() => document.fonts.check('16px "Vazirmatn"', "فارسی"))).toBe(true);

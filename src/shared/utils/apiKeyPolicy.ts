@@ -8,6 +8,7 @@
  * @module shared/utils/apiKeyPolicy
  */
 
+import type { CompressionEngineId } from "@omniroute/open-sse/services/compression/types.ts";
 import { extractApiKey } from "@/sse/services/auth";
 import { resolveClientApiKey } from "@/sse/services/clientApiKeyResolver";
 import { getApiKeyMetadata, isModelAllowedForKey, getApiKeyById } from "@/lib/db/apiKeys";
@@ -15,11 +16,14 @@ import {
   getApiKeySelfServiceSettings,
   type AnthropicRateLimitHeaderMode,
 } from "@/lib/db/apiKeySelfServiceSettings";
+import { isReservedComboName } from "@/lib/combos/autoNames";
+import { resolveStoredAutoCombo } from "@/lib/combos/storedAutoCombo";
+import { isBuiltInAutoRoute } from "@omniroute/open-sse/services/autoCombo/builtinCatalog";
 import { getCachedComboByName, getCachedComboForModel } from "@/lib/db/readCache";
 import { isDashboardSessionAuthenticated } from "./apiAuth";
 import { isAnthropicMessagesRequest } from "./anthropicErrorEnvelope";
 import { checkBudget } from "@/domain/costRules";
-import { checkKeyQuota } from "@/domain/keyQuota";
+import { checkKeyQuota, type KeyQuotaReservation } from "@/domain/keyQuota";
 import { checkTokenLimits } from "@omniroute/open-sse/services/tokenLimitCounter.ts";
 import {
   errorResponse,
@@ -28,7 +32,12 @@ import {
 } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import * as log from "@/sse/utils/logger";
-import { getSsoShadowSecret } from "@/lib/db/ssoIdentities";
+import {
+  getSsoShadowSecret,
+  hasOidcGroupBinding,
+  oidcIdentityForApiKeyId,
+  ssoOidForApiKeyId,
+} from "@/lib/db/ssoIdentities";
 import { AUTHZ_HEADER_AUTH_ID, AUTHZ_HEADER_AUTH_KIND } from "@/server/authz/headers";
 import { checkRateLimit, RateLimitRule } from "./rateLimiter";
 import {
@@ -39,10 +48,18 @@ import { resolveQuotaKeyScope } from "@/lib/quota/quotaKey";
 import { isQuotaModelName, parseQuotaModelName } from "@/lib/quota/quotaModelNaming";
 import { buildApiKeyUsageLimitPolicyRejection } from "@/lib/usage/apiKeyUsageLimits";
 import { buildTeamUsageLimitPolicyRejection } from "@/lib/usage/teamUsageLimits";
+import { buildBudgetRulePolicyRejection } from "@/lib/usage/budgetRuleLimits";
+import { checkBudgetRules } from "@/lib/budget/enforce";
 import { ALL_COMBOS_ACCESS_RULE } from "@/shared/constants/comboAccess";
 import { hasApiKeyModelRestrictions } from "./resolvedModelAccess";
 import { resolveSelfLoopBearer } from "@/shared/middleware/chatAdmissionIdentity";
 import { timingSafeCompare } from "./timingSafeCompare";
+import {
+  SELF_LOOP_KEY_ID_HEADER,
+  requiredApiKeyUnavailable,
+  resolveRequiredApiKey,
+  resolveRequiredApiKeyChild,
+} from "./requiredApiKeyContext";
 
 // Default to no per-key request cap. API keys can still opt into explicit
 // limits via Settings/API Keys, while provider/account quota controls remain
@@ -99,6 +116,7 @@ export interface ApiKeyMetadata {
   usedBudget?: number;
   isActive?: boolean;
   isBanned?: boolean;
+  revokedAt?: string | null;
   expiresAt?: string | null;
   accessSchedule?: AccessSchedule | null;
   maxRequestsPerDay?: number | null;
@@ -115,6 +133,7 @@ export interface ApiKeyMetadata {
   weeklyUsageLimitUsd?: number | null;
   fiveHourUsageLimitUsd?: number | null;
   compressionEnabled?: boolean;
+  compressionEngines?: CompressionEngineId[] | null;
   allowAutoCombos?: boolean;
   catalogScope?: "all" | "combos" | "models";
   forcedModel?: string | null;
@@ -264,6 +283,12 @@ function policyErrorResponse(
 }
 
 async function resolveRequestedComboName(modelStr: string): Promise<string | null> {
+  if (isBuiltInAutoRoute(modelStr)) return modelStr.toLowerCase();
+  if (isReservedComboName(modelStr)) {
+    const combo = await resolveStoredAutoCombo(modelStr);
+    return typeof combo?.name === "string" ? combo.name : null;
+  }
+
   const exact = await getCachedComboByName(modelStr);
   if (exact && typeof exact.name === "string") return exact.name;
 
@@ -279,14 +304,14 @@ async function resolveRequestedComboName(modelStr: string): Promise<string | nul
 }
 
 /**
- * Built-in virtual routes (`auto/*`, `qtSd/*`) dispatch like combos but are not
+ * Quota virtual routes (`qtSd/*`) dispatch like combos but are not
  * persisted combo rows, so `resolveRequestedComboName` cannot find them. They
  * must still be matched against the key's combo allow-list; otherwise a key
  * restricted to one named combo could reach every provider through them
  * (GHSA-7j4q-6gx6-pg77).
  */
-function isVirtualComboModel(modelStr: string): boolean {
-  return modelStr.startsWith("auto/") || modelStr.startsWith("qtSd/");
+function isQuotaVirtualComboModel(modelStr: string): boolean {
+  return modelStr.startsWith("qtSd/");
 }
 
 async function isComboAllowedForKey(
@@ -295,11 +320,22 @@ async function isComboAllowedForKey(
 ): Promise<{ allowed: boolean; comboName: string | null }> {
   const comboName =
     (await resolveRequestedComboName(modelStr)) ??
-    (isVirtualComboModel(modelStr) ? modelStr : null);
+    (isQuotaVirtualComboModel(modelStr) ? modelStr : null);
   if (!comboName) return { allowed: true, comboName: null };
 
-  const allowed = allowedCombos.some((rule) => matchesComboAccessRule(comboName, modelStr, rule));
+  const allowed = matchesRequestedComboAccess(allowedCombos, comboName, modelStr);
   return { allowed, comboName };
+}
+
+function matchesRequestedComboAccess(
+  allowedCombos: string[],
+  comboName: string,
+  modelStr: string
+): boolean {
+  // A fuzzy legacy request only grants the saved combo the key actually permits.
+  const requestedName =
+    isReservedComboName(modelStr) && !isBuiltInAutoRoute(modelStr) ? comboName : modelStr;
+  return allowedCombos.some((rule) => matchesComboAccessRule(comboName, requestedName, rule));
 }
 
 function quotaPolicyResponse(message: string, code: string): Response {
@@ -384,10 +420,7 @@ async function validateStandardRoutingTarget(
     }
   }
 
-  const hasModelRestrictions = hasApiKeyModelRestrictions(apiKeyInfo);
-  if (!requestedComboName && hasModelRestrictions && modelStr.startsWith("auto/")) {
-    requestedComboName = modelStr;
-  }
+  const hasModelRestrictions = requiresModelPermissionCheck(apiKeyInfo);
   if (!requestedComboName && hasModelRestrictions) {
     try {
       requestedComboName = await resolveRequestedComboName(modelStr);
@@ -431,6 +464,9 @@ export async function validateApiKeyRoutingTarget(
   const allowedQuotas = Array.isArray(apiKeyInfo.allowedQuotas) ? apiKeyInfo.allowedQuotas : [];
   const quotaRejection = await validateQuotaRoutingTarget(modelStr, allowedQuotas);
   if (quotaRejection || allowedQuotas.length > 0) return quotaRejection;
+  if (isAutoComboDeniedForKey(apiKeyInfo, modelStr)) {
+    return autoComboDeniedResponse(request, modelStr);
+  }
   return validateStandardRoutingTarget(request, apiKey, apiKeyInfo, modelStr);
 }
 
@@ -441,14 +477,32 @@ export interface ApiKeyPolicyResult {
   apiKeyInfo: ApiKeyMetadata | null;
   /** If set, the request should be rejected with this Response */
   rejection: Response | null;
+  /**
+   * The key-quota rpm slot this call holds (only with `reserveKeyQuota`). The caller owns it
+   * and must release it on every way the call can end.
+   */
+  keyQuotaReservation?: KeyQuotaReservation;
 }
 
 type PolicyValidationStage =
-  "validateEndpointAccess" | "validateTeamUsage" | "validateQuotaAccess" | "validateModelAccess";
+  | "validateEndpointAccess"
+  | "validateTeamUsage"
+  | "validateBudgetRules"
+  | "validateQuotaAccess"
+  | "validateModelAccess";
 
 export interface EnforceApiKeyPolicyOptions {
+  /** The caller can dispatch without running the native combo router. */
+  directModelDispatch?: boolean;
   /** Existing fal jobs do not dispatch inference. Authorization still applies after spend limits. */
   existingFalJob?: boolean;
+  /**
+   * Hold a key-quota rpm slot for the admitted call and return it as `keyQuotaReservation`.
+   * Only a caller that releases the slot on every exit and records the call's usage may set
+   * this (chat does). Other callers get a check that counts slots held by calls in flight but
+   * takes none, so a route that never records usage cannot lock a key out.
+   */
+  reserveKeyQuota?: boolean;
   /**
    * Where the metered dollar budget is enforced for this request.
    *
@@ -494,39 +548,84 @@ export interface EnforceApiKeyPolicyOptions {
  *  test the policy for (never the key secret). */
 const PLAYGROUND_KEY_ID_HEADER = "x-omniroute-playground-key-id";
 
+type PlaygroundKeySelection =
+  | { status: "absent" }
+  | { status: "selected"; apiKey: string; apiKeyInfo: ApiKeyMetadata }
+  | { status: "rejected"; rejection: Response };
+
+function rejectPlaygroundKeySelection(
+  message = "Selected Playground API key is unavailable"
+): PlaygroundKeySelection {
+  return {
+    status: "rejected",
+    rejection: errorResponse(HTTP_STATUS.FORBIDDEN, message),
+  };
+}
+
 /**
- * Dashboard playground support. An authenticated admin session may test a
- * specific API key's policy (allowed_models, budget, …) WITHOUT putting the key
- * secret on the wire: the browser sends only the key id via
- * `x-omniroute-playground-key-id` and we resolve the secret server-side.
- *
- * Security: honored ONLY for authenticated dashboard sessions, and only as a
- * fallback when no bearer key was presented — so it can never bypass auth or
- * escalate privileges, it only applies (narrows to) the selected key's policy.
+ * A dashboard session can select an ordinary key by ID. Once the selector is
+ * used, the request requires that specific key and its current policy.
  */
-export async function resolvePlaygroundTestKey(request: Request): Promise<string | null> {
-  const keyId = request.headers.get(PLAYGROUND_KEY_ID_HEADER);
-  if (!keyId) return null;
-  if (!(await isDashboardSessionAuthenticated(request))) return null;
+async function resolvePlaygroundKeySelection(request: Request): Promise<PlaygroundKeySelection> {
+  const header = request.headers.get(PLAYGROUND_KEY_ID_HEADER);
+  if (header === null) return { status: "absent" };
+  const keyId = header.trim();
+  if (!keyId) return rejectPlaygroundKeySelection();
+  if (!(await isDashboardSessionAuthenticated(request))) {
+    return rejectPlaygroundKeySelection(
+      "Testing with a selected API key requires a signed-in dashboard session"
+    );
+  }
+
   try {
     const row = await getApiKeyById(keyId);
-    return typeof row?.key === "string" ? row.key : null;
+    const apiKey = row?.key;
+    if (typeof apiKey !== "string" || apiKey === "") return rejectPlaygroundKeySelection();
+
+    const apiKeyInfo = await getApiKeyMetadata(apiKey, { bypassCache: true });
+    if (
+      apiKeyInfo?.id !== keyId ||
+      apiKeyInfo.isActive === false ||
+      apiKeyInfo.isBanned ||
+      apiKeyInfo.revokedAt ||
+      (apiKeyInfo.expiresAt && !(Date.parse(apiKeyInfo.expiresAt) > Date.now()))
+    ) {
+      return rejectPlaygroundKeySelection();
+    }
+    return { status: "selected", apiKey, apiKeyInfo };
   } catch {
-    return null;
+    return {
+      status: "rejected",
+      rejection: errorResponse(HTTP_STATUS.SERVICE_UNAVAILABLE, "API key policy unavailable"),
+    };
   }
 }
 
+export async function resolvePlaygroundTestKey(request: Request): Promise<string | null> {
+  const selection = await resolvePlaygroundKeySelection(request);
+  return selection.status === "selected" ? selection.apiKey : null;
+}
+
 type PolicyContext = {
+  scopedKeyId?: string;
   request: Request;
   apiKey: string;
   apiKeyInfo: ApiKeyMetadata;
   modelStr: string | null;
+  directModelDispatch?: boolean;
 };
+
+function isRevokedTimestamp(revokedAt: string | null | undefined): boolean {
+  return typeof revokedAt === "string" && revokedAt.trim() !== "";
+}
 
 function validateKeyStatus(context: PolicyContext): Response | null {
   const { apiKeyInfo } = context;
   if (apiKeyInfo.isActive === false) {
     return errorResponse(HTTP_STATUS.FORBIDDEN, "This API key is disabled");
+  }
+  if (isRevokedTimestamp(apiKeyInfo.revokedAt)) {
+    return errorResponse(HTTP_STATUS.FORBIDDEN, "This API key has been revoked");
   }
   if (apiKeyInfo.isBanned === true) {
     return errorResponse(HTTP_STATUS.FORBIDDEN, "This API key is banned due to policy violations");
@@ -577,6 +676,21 @@ async function validateTeamUsage(context: PolicyContext): Promise<Response | nul
     log.error("API_POLICY", "Team shared usage limit check failed. Request blocked.", { error });
     return errorResponse(HTTP_STATUS.SERVICE_UNAVAILABLE, "Team usage limit unavailable");
   }
+}
+
+/**
+ * Budget Rules (per-person allowances and shared pools). Reads that cannot dispatch
+ * (GET/HEAD/OPTIONS) are never blocked; a deferred caller re-checks per candidate in
+ * `checkMeteredBudgetForProvider`. `checkBudgetRules` fails open, so no 503 path here.
+ */
+function validateBudgetRules(
+  context: PolicyContext,
+  options: EnforceApiKeyPolicyOptions | undefined
+): Response | null {
+  if (options?.meteredBudget === "defer-to-candidate") return null;
+  if (["GET", "HEAD", "OPTIONS"].includes(context.request.method)) return null;
+  const verdict = checkBudgetRules(context.apiKeyInfo.id);
+  return verdict.allowed ? null : buildBudgetRulePolicyRejection(context.request, verdict);
 }
 
 function validateEndpointAccess(context: PolicyContext): Response | null {
@@ -634,23 +748,12 @@ async function validateQuotaAccess(context: PolicyContext): Promise<Response | n
   }
 }
 
-/**
- * Whether this key is barred from the built-in `auto` / `auto/*` combos.
- *
- * Built-in auto ids are virtual, so they resolve to no stored combo and
- * `isComboAllowedForKey()` fails open on them; `validateModelAccess()` then
- * returns before the allow/deny model lists are consulted. This flag is the
- * only per-key gate that reaches them. It defaults to allowed (undefined) so
- * existing keys are unaffected.
- */
+/** Whether this key opted out of built-in automatic routes. */
 export function isAutoComboDeniedForKey(
   apiKeyInfo: { allowAutoCombos?: boolean } | null | undefined,
-  modelStr: string | null | undefined,
-  resolvedComboName: string | null = null
+  modelStr: string | null | undefined
 ): boolean {
-  if (!modelStr || (modelStr !== "auto" && !modelStr.startsWith("auto/"))) return false;
-  if (modelStr === "auto" && resolvedComboName === "auto") return false;
-  return apiKeyInfo?.allowAutoCombos === false;
+  return apiKeyInfo?.allowAutoCombos === false && !!modelStr && isBuiltInAutoRoute(modelStr);
 }
 
 function autoComboDeniedResponse(request: Request, modelStr: string): Response {
@@ -664,54 +767,66 @@ function autoComboDeniedResponse(request: Request, modelStr: string): Response {
   );
 }
 
-/**
- * Bare `auto` falls through to the built-in router only when no persisted
- * combo literally named "auto" exists, so resolve the combo before deciding
- * whether `allowAutoCombos=false` applies. Resolution failure fails closed.
- */
-async function resolveBareAutoPolicy(
-  context: PolicyContext,
-  requestedComboName: string | null
-): Promise<{ comboName: string | null; rejection: Response | null }> {
-  const { request, apiKeyInfo, modelStr } = context;
-  let comboName = requestedComboName;
-  if (!comboName && isAutoComboDeniedForKey(apiKeyInfo, modelStr)) {
-    try {
-      comboName = await resolveRequestedComboName(String(modelStr));
-    } catch (error) {
-      log.error("API_POLICY", "Bare auto combo resolution failed. Request blocked.", { error });
-      return {
-        comboName: null,
-        rejection: errorResponse(
-          HTTP_STATUS.SERVICE_UNAVAILABLE,
-          "API key combo policy unavailable"
-        ),
-      };
-    }
-  }
-  if (isAutoComboDeniedForKey(apiKeyInfo, modelStr, comboName)) {
-    return { comboName, rejection: autoComboDeniedResponse(request, String(modelStr)) };
-  }
-  return { comboName, rejection: null };
+/** Authorize the selected combo even if a routing override or combo edit changed the target. */
+export function validateResolvedAutoComboAccess(
+  request: Request,
+  apiKeyInfo: ApiKeyMetadata | null | undefined,
+  modelStr: string,
+  comboName: string
+): Response | null {
+  if (!apiKeyInfo || !isReservedComboName(modelStr)) return null;
+  if (isAutoComboDeniedForKey(apiKeyInfo, modelStr))
+    return autoComboDeniedResponse(request, modelStr);
+  const rules = apiKeyInfo.allowedCombos;
+  if (!Array.isArray(rules) || matchesRequestedComboAccess(rules, comboName, modelStr)) return null;
+  return errorResponse(HTTP_STATUS.FORBIDDEN, comboCannotBeUsedMessage(modelStr, comboName));
+}
+
+function shouldDeferAutoComboModelCheck(context: PolicyContext, modelStr: string): boolean {
+  if (context.directModelDispatch || !isReservedComboName(modelStr)) return false;
+  const pathname = resolveCanonicalEndpointPath(new URL(context.request.url).pathname);
+  return (
+    resolveEndpointCategory(pathname) === "chat" &&
+    pathname.replace(/\/+$/, "") !== "/v1/responses/input_tokens"
+  );
+}
+
+function isOidcShadowRequest(request: Request): boolean {
+  return (
+    request.headers.get(AUTHZ_HEADER_AUTH_KIND) === "sso_user" &&
+    request.headers.get(AUTHZ_HEADER_AUTH_ID)?.startsWith("oidc:") === true
+  );
+}
+
+function requiresModelPermissionCheck(info: ApiKeyMetadata): boolean {
+  // Shadow keys can carry model rules only through their groups. The batch
+  // worker presents these keys directly, so the request may have no SSO stamp.
+  return hasApiKeyModelRestrictions(info) || ssoOidForApiKeyId(info.id) !== null;
+}
+
+function oidcGroupBindingRejection(request: Request, apiKeyInfo?: ApiKeyMetadata): Response | null {
+  const oid = isOidcShadowRequest(request)
+    ? request.headers.get(AUTHZ_HEADER_AUTH_ID)?.trim()
+    : apiKeyInfo && oidcIdentityForApiKeyId(apiKeyInfo.id);
+  if (!oid || hasOidcGroupBinding(oid)) return null;
+  return errorResponse(HTTP_STATUS.FORBIDDEN, "SSO group binding is unavailable");
 }
 
 async function validateModelAccess(context: PolicyContext): Promise<Response | null> {
   const { request, apiKey, apiKeyInfo, modelStr } = context;
   if (!modelStr || apiKeyInfo.allowedQuotas?.length) return null;
-  // `auto/*` always denotes the built-in virtual router; bare `auto` is
-  // resolved against persisted combos in resolveBareAutoPolicy() below.
-  if (modelStr !== "auto" && isAutoComboDeniedForKey(apiKeyInfo, modelStr)) {
+  if (isAutoComboDeniedForKey(apiKeyInfo, modelStr)) {
     return autoComboDeniedResponse(request, modelStr);
   }
   const comboAccess = await validateComboAccess(apiKeyInfo.allowedCombos, modelStr);
   if (comboAccess.rejection) return comboAccess.rejection;
-  const autoPolicy = await resolveBareAutoPolicy(context, comboAccess.comboName);
-  if (autoPolicy.rejection) return autoPolicy.rejection;
-  let requestedComboName = autoPolicy.comboName;
+  // The native chat router reports unknown reserved IDs after combo authorization.
+  if (shouldDeferAutoComboModelCheck(context, modelStr)) return null;
+  let requestedComboName = comboAccess.comboName;
 
-  const hasModelRestrictions = hasApiKeyModelRestrictions(apiKeyInfo);
+  const hasModelRestrictions = requiresModelPermissionCheck(apiKeyInfo);
   if (!requestedComboName && hasModelRestrictions) {
-    if (isVirtualComboModel(modelStr)) {
+    if (isQuotaVirtualComboModel(modelStr)) {
       requestedComboName = modelStr;
     } else {
       try {
@@ -722,7 +837,7 @@ async function validateModelAccess(context: PolicyContext): Promise<Response | n
     }
   }
   if (requestedComboName || !hasModelRestrictions) return null;
-  if (await isModelAllowedForKey(apiKey, modelStr)) return null;
+  if (await isModelAllowedForKey(apiKey, modelStr, undefined, context.scopedKeyId)) return null;
   return policyErrorResponse(
     request,
     HTTP_STATUS.FORBIDDEN,
@@ -784,14 +899,16 @@ function validateBudget(context: PolicyContext): Response | null {
   try {
     const budgetOk = checkBudget(apiKeyInfo.id);
     if (budgetOk.allowed) return null;
-    const resetSuffix = formatResetDurationSuffix(budgetOk.budgetResetAt);
+    // The reset of the limit that refuses the key, not always the resetInterval one.
+    const resetAt = budgetOk.blockedUntil ?? budgetOk.budgetResetAt;
+    const resetSuffix = formatResetDurationSuffix(resetAt);
     const reason = budgetOk.reason || "Budget limit exceeded";
     return errorResponse(
       HTTP_STATUS.RATE_LIMITED,
       resetSuffix ? `${reason} ${resetSuffix}` : reason,
       {
         code: "budget_exceeded",
-        retryAfter: budgetOk.budgetResetAt,
+        retryAfter: resetAt,
       }
     );
   } catch (error) {
@@ -803,6 +920,7 @@ function validateBudget(context: PolicyContext): Response | null {
 function validateTokenLimit(context: PolicyContext): Response | null {
   const { apiKeyInfo, modelStr } = context;
   if (!apiKeyInfo.id) return null;
+  if (["GET", "HEAD", "OPTIONS"].includes(context.request.method)) return null;
   try {
     const breach = checkTokenLimits(apiKeyInfo.id, undefined, modelStr ?? undefined);
     if (!breach) return null;
@@ -811,7 +929,7 @@ function validateTokenLimit(context: PolicyContext): Response | null {
     const resetSuffix = formatResetDurationSuffix(breach.nextResetAt) || "Please try again later.";
     return errorResponse(
       HTTP_STATUS.RATE_LIMITED,
-      `Token limit exceeded for ${scopeLabel}: ${breach.tokensUsed}/${breach.limitValue} tokens used in the current window. ${resetSuffix}`,
+      `Token limit exceeded for ${scopeLabel}: ${breach.tokensUsed}/${breach.limitValue} ${breach.metric ? `${breach.metric} ` : ""}tokens used in the current window. ${resetSuffix}`,
       { code: "token_limit_exceeded", retryAfter: breach.nextResetAt }
     );
   } catch (error) {
@@ -820,16 +938,26 @@ function validateTokenLimit(context: PolicyContext): Response | null {
   }
 }
 
-function validateKeyQuota(context: PolicyContext): Response | null {
+function validateKeyQuota(
+  context: PolicyContext,
+  reserve: boolean
+): { rejection: Response | null; reservation?: KeyQuotaReservation } {
   const { apiKeyInfo } = context;
-  if (!apiKeyInfo.id) return null;
+  if (!apiKeyInfo.id) return { rejection: null };
   try {
-    const verdict = checkKeyQuota(apiKeyInfo.id);
-    if (verdict.allowed) return null;
-    return errorResponse(HTTP_STATUS.RATE_LIMITED, verdict.reason || "API key quota exceeded");
+    const verdict = checkKeyQuota(apiKeyInfo.id, { reserve });
+    if (verdict.allowed) return { rejection: null, reservation: verdict.reservation };
+    return {
+      rejection: errorResponse(
+        HTTP_STATUS.RATE_LIMITED,
+        verdict.reason || "API key quota exceeded"
+      ),
+    };
   } catch (error) {
     log.error("API_POLICY", "API key quota check failed. Request blocked.", { error });
-    return errorResponse(HTTP_STATUS.SERVICE_UNAVAILABLE, "API key quota policy unavailable");
+    return {
+      rejection: errorResponse(HTTP_STATUS.SERVICE_UNAVAILABLE, "API key quota policy unavailable"),
+    };
   }
 }
 
@@ -948,24 +1076,41 @@ function resolveSsoApiKeySecret(request: Request): string | null {
 }
 
 /**
- * The API key the policy layer evaluates for a request. The credential that
+ * The bound API key takes precedence. Without a binding, the credential that
  * actually validated wins (a stale Bearer sent next to a valid x-api-key must
- * not hide that key's policy); then a real bearer key; then a bare
- * x-api-key/x-goog-api-key that auth accepted but extractApiKey() gates out;
- * otherwise an authenticated dashboard playground may test a specific key's
- * policy by id (resolved server-side, secret never sent).
+ * not hide that key's policy). Without a validated credential, an explicit
+ * Playground selection must resolve before applying the legacy client
+ * behavior for unvalidated credential headers.
  */
 export async function resolvePolicyApiKey(request: Request): Promise<string | null> {
+  const requiredKey = resolveRequiredApiKey();
+  if (requiredKey) return (await requiredKey)?.apiKey ?? null;
+  return (await resolveUnboundPolicyKey(request)).apiKey;
+}
+
+async function resolveUnboundPolicyKey(request: Request): Promise<{
+  apiKey: string | null;
+  apiKeyInfo?: ApiKeyMetadata;
+  rejection: Response | null;
+}> {
   // SSO first: its bearer is a JWT, not a key, and must map to the shadow key.
   const ssoSecret = resolveSsoApiKeySecret(request);
-  if (ssoSecret) return ssoSecret;
+  if (ssoSecret) return { apiKey: ssoSecret, rejection: null };
   const resolved = await resolveClientApiKey(request);
-  return (
-    (resolved.valid ? resolved.apiKey : null) ||
-    extractApiKey(request) ||
-    extractUngatedClientApiKey(request) ||
-    (await resolvePlaygroundTestKey(request))
-  );
+  if (resolved.rejection) return { apiKey: null, rejection: resolved.rejection };
+  if (resolved.valid) return { apiKey: resolved.apiKey, rejection: null };
+
+  const selection = await resolvePlaygroundKeySelection(request);
+  if (selection.status === "selected") {
+    return { apiKey: selection.apiKey, apiKeyInfo: selection.apiKeyInfo, rejection: null };
+  }
+  if (selection.status === "rejected") {
+    return { apiKey: null, rejection: selection.rejection };
+  }
+  return {
+    apiKey: extractApiKey(request) || extractUngatedClientApiKey(request),
+    rejection: null,
+  };
 }
 
 /**
@@ -989,13 +1134,7 @@ export async function checkApiKeyAuthorization(
   );
 }
 
-/**
- * Header an internal self-loop sub-request (the Vision Bridge describe call)
- * uses to scope itself to the caller's API key.
- */
-const SELF_LOOP_KEY_ID_HEADER = "x-omniroute-self-loop-key-id";
-
-type SelfLoopScope = { key: string | null; rejection: Response | null };
+type SelfLoopScope = { key: string | null; rejection: Response | null; requiredBinding?: boolean };
 const NO_SELF_LOOP_SCOPE: SelfLoopScope = { key: null, rejection: null };
 
 /**
@@ -1036,13 +1175,41 @@ async function resolveSelfLoopScopedKey(
  * to a caller's key — that caller's key. On a scope rejection the presented key
  * is kept so the result still names what the client sent.
  */
-export async function resolveEnforcedPolicyKey(
-  request: Request
-): Promise<{ apiKey: string | null; selfLoopScope: SelfLoopScope }> {
-  const presentedKey = await resolvePolicyApiKey(request);
+export async function resolveEnforcedPolicyKey(request: Request): Promise<{
+  apiKey: string | null;
+  selfLoopScope: SelfLoopScope;
+  apiKeyInfo?: ApiKeyMetadata;
+  rejection: Response | null;
+}> {
+  const requiredKey = resolveRequiredApiKey();
+  const requiredChild = requiredKey ? undefined : resolveRequiredApiKeyChild(request);
+  const binding = requiredKey ?? requiredChild;
+  if (binding) {
+    const resolved = await binding;
+    if (!resolved) {
+      return {
+        apiKey: null,
+        selfLoopScope: NO_SELF_LOOP_SCOPE,
+        rejection: requiredApiKeyUnavailable(),
+      };
+    }
+    const selfLoopScope = requiredChild
+      ? { key: resolved.apiKey, rejection: null, requiredBinding: true }
+      : NO_SELF_LOOP_SCOPE;
+    return { ...resolved, selfLoopScope, rejection: null };
+  }
+
+  const unbound = await resolveUnboundPolicyKey(request);
+  if (unbound.rejection || unbound.apiKeyInfo) {
+    return { ...unbound, selfLoopScope: NO_SELF_LOOP_SCOPE };
+  }
+  const presentedKey = unbound.apiKey;
   const selfLoopScope = await resolveSelfLoopScopedKey(request, presentedKey);
-  if (selfLoopScope.rejection || !selfLoopScope.key) return { apiKey: presentedKey, selfLoopScope };
-  return { apiKey: selfLoopScope.key, selfLoopScope };
+  return {
+    apiKey: selfLoopScope.key ?? presentedKey,
+    selfLoopScope,
+    rejection: selfLoopScope.rejection,
+  };
 }
 
 /**
@@ -1055,8 +1222,8 @@ function unresolvedScopedKeyRejection(selfLoopScope: SelfLoopScope): Response | 
 }
 
 /**
- * Endpoint, Team usage, quota and model access checks, in this fixed order (endpoint
- * authorization must precede any Team budget lookup). The first rejection wins.
+ * Endpoint, Team usage, Budget Rules, quota and model access checks, in this fixed order
+ * (endpoint authorization must precede any budget lookup). The first rejection wins.
  */
 async function runAccessValidators(
   context: PolicyContext,
@@ -1065,6 +1232,7 @@ async function runAccessValidators(
   const stages: Array<[PolicyValidationStage, () => Response | null | Promise<Response | null>]> = [
     ["validateEndpointAccess", () => validateEndpointAccess(context)],
     ["validateTeamUsage", () => validateTeamUsage(context)],
+    ["validateBudgetRules", () => validateBudgetRules(context, options)],
     ["validateQuotaAccess", () => validateQuotaAccess(context)],
     ["validateModelAccess", () => validateModelAccess(context)],
   ];
@@ -1076,15 +1244,40 @@ async function runAccessValidators(
   return null;
 }
 
+async function runLimitValidators(
+  context: PolicyContext,
+  options?: EnforceApiKeyPolicyOptions
+): Promise<{ rejection: Response | null; reservation?: KeyQuotaReservation }> {
+  const budgetRejection = validateBudgetUnlessDeferred(context, options);
+  if (budgetRejection) return { rejection: budgetRejection };
+  const keyQuota = validateKeyQuota(context, options?.reserveKeyQuota === true);
+  if (keyQuota.rejection) return keyQuota;
+  try {
+    const rejection = validateTokenLimit(context) ?? (await validateRateLimitAndThrottle(context));
+    if (!rejection) return keyQuota;
+    keyQuota.reservation?.release();
+    return { rejection };
+  } catch (error) {
+    keyQuota.reservation?.release();
+    throw error;
+  }
+}
+
 /**
  * Internal sub-request of a parent request that already passed the full policy
  * (schedule, budget, limits): re-check authorization only, so the key's
  * allowances are not charged twice.
  */
 async function validateSelfLoopScopedAccess(
-  context: Parameters<typeof validateQuotaAccess>[0]
+  context: PolicyContext,
+  requiredBinding?: boolean
 ): Promise<Response | null> {
-  return (await validateQuotaAccess(context)) ?? (await validateModelAccess(context));
+  const endpointRejection = requiredBinding ? validateEndpointAccess(context) : null;
+  return (
+    endpointRejection ??
+    (await validateQuotaAccess(context)) ??
+    (await validateModelAccess(context))
+  );
 }
 
 function isFalReceiptRead(request: Request, options?: EnforceApiKeyPolicyOptions): boolean {
@@ -1107,25 +1300,18 @@ async function validateFalReceiptPolicy(context: PolicyContext) {
   );
 }
 
-export async function enforceApiKeyPolicy(
+async function enforceResolvedApiKeyPolicy(
   request: Request,
   modelStr: string | null,
   options?: EnforceApiKeyPolicyOptions
 ): Promise<ApiKeyPolicyResult> {
-  const { apiKey, selfLoopScope } = await resolveEnforcedPolicyKey(request);
-  if (selfLoopScope.rejection) {
-    return { apiKey, apiKeyInfo: null, rejection: selfLoopScope.rejection };
-  }
+  const identity = await resolveEnforcedPolicyKey(request);
+  const { apiKey, selfLoopScope, rejection } = identity;
+  if (rejection || !apiKey) return { apiKey, apiKeyInfo: null, rejection };
 
-  // No API key = local/session mode, skip policy checks
-  if (!apiKey) {
-    return { apiKey: null, apiKeyInfo: null, rejection: null };
-  }
-
-  // Fetch key metadata (includes allowedModels)
-  let apiKeyInfo: ApiKeyMetadata | null = null;
+  let apiKeyInfo: ApiKeyMetadata | null;
   try {
-    apiKeyInfo = await getApiKeyMetadata(apiKey);
+    apiKeyInfo = identity.apiKeyInfo ?? (await getApiKeyMetadata(apiKey));
   } catch (error) {
     // Fail-closed: if policy backend fails, reject the request
     log.error("API_POLICY", "Failed to fetch API key metadata. Request blocked.", { error });
@@ -1142,7 +1328,14 @@ export async function enforceApiKeyPolicy(
   }
   apiKeyInfo = withSelfServiceSettings(apiKeyInfo);
 
-  const context = { request, apiKey, apiKeyInfo, modelStr };
+  const context = {
+    request,
+    apiKey,
+    apiKeyInfo,
+    modelStr,
+    directModelDispatch: options?.directModelDispatch,
+    scopedKeyId: selfLoopScope.requiredBinding ? apiKeyInfo.id : undefined,
+  };
   const statusRejection = validateKeyStatus(context);
   if (statusRejection) return { apiKey, apiKeyInfo, rejection: statusRejection };
   if (isFalReceiptRead(request, options)) {
@@ -1150,21 +1343,36 @@ export async function enforceApiKeyPolicy(
     return { apiKey, apiKeyInfo, rejection: await validateFalReceiptPolicy(context) };
   }
   if (selfLoopScope.key) {
-    return { apiKey, apiKeyInfo, rejection: await validateSelfLoopScopedAccess(context) };
+    return {
+      apiKey,
+      apiKeyInfo,
+      rejection: await validateSelfLoopScopedAccess(context, selfLoopScope.requiredBinding),
+    };
   }
   const scheduleRejection = await validateKeyScheduleAndUsage(context);
   if (scheduleRejection) return { apiKey, apiKeyInfo, rejection: scheduleRejection };
-  const accessRejection = await runAccessValidators(context, options);
+  // The validators await combo/model resolution. Recheck the binding after
+  // that work so a deleted or changed group cannot turn the key unrestricted.
+  const accessRejection =
+    (await runAccessValidators(context, options)) ?? oidcGroupBindingRejection(request, apiKeyInfo);
   if (accessRejection) return { apiKey, apiKeyInfo, rejection: accessRejection };
 
-  const budgetRejection = validateBudgetUnlessDeferred(context, options);
-  if (budgetRejection) return { apiKey, apiKeyInfo, rejection: budgetRejection };
-  const keyQuotaRejection = validateKeyQuota(context);
-  if (keyQuotaRejection) return { apiKey, apiKeyInfo, rejection: keyQuotaRejection };
-  const tokenRejection = validateTokenLimit(context);
-  if (tokenRejection) return { apiKey, apiKeyInfo, rejection: tokenRejection };
-  const rateRejection = await validateRateLimitAndThrottle(context);
-  if (rateRejection) return { apiKey, apiKeyInfo, rejection: rateRejection };
+  const limits = await runLimitValidators(context, options);
+  return {
+    apiKey,
+    apiKeyInfo,
+    rejection: limits.rejection,
+    keyQuotaReservation: limits.reservation,
+  };
+}
 
-  return { apiKey, apiKeyInfo, rejection: null };
+export async function enforceApiKeyPolicy(
+  request: Request,
+  modelStr: string | null,
+  options?: EnforceApiKeyPolicyOptions
+): Promise<ApiKeyPolicyResult> {
+  // OIDC groups are a security boundary. Never fall back to an unscoped raw JWT.
+  const rejection = oidcGroupBindingRejection(request);
+  if (rejection) return { apiKey: null, apiKeyInfo: null, rejection };
+  return enforceResolvedApiKeyPolicy(request, modelStr, options);
 }

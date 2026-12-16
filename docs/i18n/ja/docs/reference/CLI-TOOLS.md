@@ -4,17 +4,15 @@
 
 ---
 
-最終更新日: 2026-08-23
+OmniRoute は、3 つの専用ダッシュボードページに分かれた、3 つのカテゴリの CLI ツールと統合します。
 
-OmniRoute 、3 つの専用ダッシュボード ページにまたがる 3 つのカテゴリのCLIツールと統合します。
+| ページ         | ルート                  | 概念                                                                              | 件数             |
+| -------------- | ----------------------- | --------------------------------------------------------------------------------- | ---------------- |
+| **CLI Code's** | `/dashboard/cli-code`   | OmniRoute を指定先にするコーディングツール（Client → CLI → OmniRoute → Provider） | 26               |
+| **CLI Agents** | `/dashboard/cli-agents` | OmniRoute を指定先にする自律エージェント（同じフロー、より広い範囲）              | 11               |
+| **ACP Agents** | `/dashboard/acp-agents` | OmniRoute が stdio/ACP 経由でバックエンドとして起動する CLI（逆方向のフロー）     | レジストリを参照 |
 
-| ページ              | ルート                  | コンセプト                                                                            | カウント         |
-| ------------------- | ----------------------- | ------------------------------------------------------------------------------------- | ---------------- |
-| **CLIコード**       | `/dashboard/cli-code`   | OmniRoute (クライアント→ CLI → OmniRoute →プロバイダー) で指定するコーディング ツール | 26               |
-| **CLIエージェント** | `/dashboard/cli-agents` | OmniRouteを指す自律エージェント (同じフロー、より広い範囲)                            | 11               |
-| **ACPエージェント** | `/dashboard/acp-agents` | stdio/ACP経由でOmniRouteバックエンドとして生成されるCLIs (逆フロー)                   | レジストリを参照 |
-
-レガシー ルートは 308 経由でリダイレクトします: `/dashboard/cli-tools` → `/dashboard/cli-code`、 `/dashboard/agents` → `/dashboard/acp-agents`。
+レガシールートは 308 でリダイレクトされます：`/dashboard/cli-tools` → `/dashboard/cli-code`、`/dashboard/agents` → `/dashboard/acp-agents`。
 
 ---
 
@@ -43,9 +41,11 @@ ACP Agents（逆方向の起動フロー）:
 
 ---
 
-## `setup-*`による自動構成
+## `setup-*` で自動設定
 
-各ツールの構成を手動で記述する必要はありません。 OmniRouteはCLI `setup-*`に、**ライブ**実行中のOmniRoute (ローカルまたはリモート) からモデル カタログを取得し、ツール独自の構成をマシンに書き込みます。
+各ツールの設定を手作業で書く必要はありません。OmniRoute には、サポート対象の CLI ごとに `setup-*`
+コマンドが用意されています。このコマンドは、実行中の OmniRoute（ローカルまたはリモート）から**現在の**
+モデルカタログを読み取り、ツール独自の設定をマシン上に書き込みます。
 
 ```bash
 omniroute setup-codex        omniroute setup-claude       omniroute setup-opencode
@@ -56,15 +56,48 @@ omniroute setup-5dive        omniroute setup-zed
 omniroute setup-whycodes
 ```
 
-それぞれが`--remote <url> --api-key <key>` (リモートOmniRouteに対してローカル ツールを構成)、 `--dry-run` (書き込みなしでプレビュー)、および`--port`を受け入れます。モデル自動検出のないツール (Cline、 Kilo、Roo、 Goose、Aider、 Qwen、 5dive、 WhyCodes) は`--model <id>` (および非対話型実行の場合は`--yes` ) を使用します。 `setup-5dive`は、 `$HOME`の下に書き込まない 1 つのレシピです。これは、ルート所有の認証プロファイルをフリート ホストに書き込むことによって 5dive エージェント フリートを構成するため、 `sudo`を通じて再実行され、独自のリモート モードはありません。適切な環境が挿入され、構成がまったく書き込まれていない状態でCLI起動するには、汎用の`omniroute run <target>`ランチャー (claude、codex、aider、goose、opencode、qwen、gemini、whycodes — ターゲットとエイリアスは`bin/cli/cli-manifest.mjs`から取得されます) を使用します。従来のツールごとのランチャー`omniroute launch` (Claudeコード) および`omniroute launch-codex` (Codex) は引き続き使用できます。 Gemini CLIは起動専用です。zqv ターゲットですが、 `omniroute run` /`configure`レシピ`setup-*`ありません。
+各コマンドは、`--remote <url> --api-key <key>`（リモート OmniRoute に対してローカルツールを設定）、
+`--dry-run`（書き込みを行わずプレビュー）、`--port` を受け付けます。モデルの自動検出に対応していない
+ツール（Cline、Kilo、Roo、Goose、Aider、Qwen、5dive、WhyCodes）では `--model <id>`（および
+非対話的な実行用の `--yes`）を指定します。`setup-5dive` は `$HOME` 配下に書き込まない唯一の
+レシピです。フリートホスト上で root 所有の認証プロファイルを書き込むことにより 5dive エージェント
+フリートを設定するため、`sudo` 経由で再実行され、独自のリモートモードはありません。正しい環境変数を
+注入して CLI を起動し、設定ファイルを一切書き込みたくない場合は、汎用の
+`omniroute run <target>` ランチャー（claude、codex、aider、goose、opencode、qwen、
+gemini、whycodes — ターゲットとエイリアスは `bin/cli/cli-manifest.mjs` から取得）を使用します。
+従来のツールごとのランチャー `omniroute launch`（Claude Code）と `omniroute launch-codex`
+（Codex）も引き続き利用できます。Gemini CLI は起動専用です。`omniroute run` のターゲットでは
+ありますが、`setup-*`/`configure` レシピはありません。
 
-> **完全な参照:**マスター テーブル — 各コマンドが書き込む内容、すべてのフラグ、ローカルとリモート、および`/v1`サフィックスが必要なツール — が存在します。** [CLI統合](../guides/CLI-INTEGRATIONS.md)**。
+> **完全なリファレンス:** 各コマンドが書き込む内容、すべてのフラグ、ローカルとリモートの違い、
+> `/v1` サフィックスを必要とするツールは、マスターテーブルの
+> **[CLI Integrations](../guides/CLI-INTEGRATIONS.md)** に記載されています。
 
-### これらをコンテナ内で実行する
+### コンテナ内で実行する場合
 
-OmniRouteコンテナ内で実行される`setup-*`コマンドは、コンテナ自体のホームに書き込みます。ホストCLIはホームを読み取らず、コンテナとともに消去されます。 OmniRouteそれを検出し、書き込みではなく命令で`2`終了します。サポートされている 2 つの方法 - ホストにCLIをインストールし、コンテナーに`omniroute connect`をインストールするか、構成ディレクトリをバインドマウントして`CLI_CONFIG_HOME` ( `host`構成プロファイル) を設定します。すべての`setup-*`コマンド、さらに`omniroute configure`および`omniroute config set`、コンテナー独自のCLIsを構成するときに`--allow-container-write`を受け入れます。これが実際の意味です。 `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true`サーバーに対して同じことを行います。 [Dockerガイド→ホストCLIツールの構成」を](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker)参照してください。
+OmniRoute コンテナ内で実行した `setup-*` コマンドは、コンテナ独自のホームディレクトリに書き込みます。
+この設定を読み取るホスト CLI はなく、コンテナの破棄時に設定も消失します。OmniRoute はこの状況を検出し、
+書き込みを行う代わりに、手順を示して `2` で終了します。サポートされている方法は 2 つあります。
+ホストに CLI をインストールしてコンテナに `omniroute connect` する方法、または設定ディレクトリを
+バインドマウントして `CLI_CONFIG_HOME` を設定する方法（compose の `host` プロファイル）です。
+コンテナ独自の CLI を設定することが本来の目的である場合は、すべての `setup-*` コマンドに加えて
+`omniroute configure` と `omniroute config set` でも `--allow-container-write` を使用できます。
+サーバー側では `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` で同じ動作になります。詳しくは
+[Docker Guide → ホスト CLI ツールの設定](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker)を参照してください。
 
-ダッシュボードの**エンドポイントの適用**(`POST /api/cli-tools/apply`) は同じガードを適用します。コンテナ内では、ターゲットがホストからバインドマウントされていない書き込みが応答されます。**`422`** `containerEphemeralTarget: true`、安全なエラー テキスト、およびホスト レシピ (claude、codex、opencode、cline、kilo、Continue) を持つツールの場合 - 代わりにホスト上で実行する`hostSetupCommand` (例`omniroute setup-opencode`)。何も書かれていない。 `dryRun: true`コンテナ モードで動作し続け、ディスクに触れることなく編集されたプレビュー+ターゲット パスを返します。プレビュー コンテンツは、コピーまたはインポートできる資格情報を含む構成ではありません。ホスト上の元のtool/base URL/API key/model入力を使用して適用するか、示されたホスト側のセットアップ コマンドを使用します。プレビュー ヘッダーとリクエスト コントラクトについては、 [CLI構成セキュリティ」](../security/CLI-CONFIGURATION.md)を参照してください。この動作は意図的であり、 `tests/unit/api/cli-tools/apply-container-guard.test.ts`によって回帰保護されています。ガードを削除して 422 を「修正」しないでください。
+ダッシュボードの**適用エンドポイント**（`POST /api/cli-tools/apply`）にも同じガードが適用されます。
+コンテナ内では、書き込み先がホストからバインドマウントされていない場合、書き込みに対して安全な
+エラーテキストとともに **`422`** を返し、`containerEphemeralTarget: true` を示します。また、ホスト用
+レシピがあるツール（claude、codex、opencode、cline、kilo、continue）では、代わりにホスト上で
+実行する `hostSetupCommand`（例: `omniroute setup-opencode`）も返します。何も書き込まれません。
+`dryRun: true` はコンテナモードでも機能し続け、ディスクに触れることなく、秘匿化されたプレビューと
+ターゲットパスを返します。プレビューの内容は、認証情報を含む設定としてコピーまたはインポートする
+ためのものではありません。元のツール、ベース URL、API キー、モデルの入力値を使用してホスト上で適用
+するか、指定されたホスト側のセットアップコマンドを使用してください。プレビューのヘッダーと
+リクエストの仕様については、[CLI configuration security](../security/CLI-CONFIGURATION.md)を参照してください。
+この動作は意図されたものであり、
+`tests/unit/api/cli-tools/apply-container-guard.test.ts` によってリグレッションが防止されています。
+`422` を解消するためにガードを削除するような「修正」は絶対に行わないでください。
 
 ---
 

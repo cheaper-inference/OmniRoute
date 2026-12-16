@@ -118,6 +118,7 @@ import { getDbInstance, ensureDbInitialized } from "../../src/lib/db/core.ts";
 import { isMcpScopeEnforcementEnabled } from "../../src/shared/utils/featureFlags.ts";
 import { toSafeMcpErrorMessage } from "./errorMessage.ts";
 import { registerRadarCatalogTool } from "./radarCatalog.ts";
+import { installScopeFilteredToolsList, recordToolScopes } from "./scopeToolsList.ts";
 import type { TextToolResult } from "./toolResult.ts";
 export { getMcpModelsCatalog } from "./catalog.ts";
 
@@ -191,6 +192,7 @@ function withScopeEnforcement(
   handler: (args: unknown, extra?: McpToolExtraLike) => Promise<TextToolResult>,
   toolScopes?: readonly string[]
 ) {
+  recordToolScopes(toolName, toolScopes);
   return async (args: unknown, extra?: McpToolExtraLike): Promise<TextToolResult> => {
     const scopeContext = resolveCallerScopeContext(extra, Array.from(MCP_ALLOWED_SCOPES));
     const scopeCheck = evaluateToolScopes(
@@ -270,6 +272,11 @@ export function createMcpServer(options?: CreateMcpServerOptions): McpServer {
             args,
             extra
           );
+          if (name === "omniroute_ccr_retrieve") {
+            const { mode } = toRecord(args);
+            // The retrieval handler enforces its own byte limit for full blocks.
+            if (mode === undefined || mode === "full") return result;
+          }
           if (Array.isArray(result?.content)) {
             for (const block of result.content) {
               if (block && block.type === "text" && typeof block.text === "string") {
@@ -984,50 +991,89 @@ export function createMcpServer(options?: CreateMcpServerOptions): McpServer {
   // ── Dynamic Skill Tools (from skills table) ──
   const skillToMcpToolName = (skill: { name: string }) =>
     `skill_${skill.name.replace(/[^a-z0-9_-]/gi, "_")}`;
+  // Tools are registered once for the server, but tools/list is answered per caller: a skill's
+  // name and description go only to its owner, and global skills go to everyone.
+  const skillToolOwners = new Map<string, string>();
   try {
     const enabledSkills = skillRegistry.list().filter((s) => s.enabled);
     for (const skill of enabledSkills) {
       const toolName = skillToMcpToolName(skill);
       if (RESERVED_MCP_NAMES.has(toolName)) continue;
 
-      server.registerTool(
-        toolName,
-        {
-          description: skill.description,
-          inputSchema: z.object({}).passthrough(),
-        },
-        withScopeEnforcement(
+      // One bad skill (e.g. a duplicate tool name) must not stop the later skills.
+      try {
+        server.registerTool(
           toolName,
-          async (args, extra) => {
-            const apiKeyId = (await resolveMcpToolOwnerId(extra)) ?? "mcp";
-            try {
-              const execution = await skillExecutor.execute(
-                skill.name,
-                (args ?? {}) as Record<string, unknown>,
-                { apiKeyId }
-              );
-              return {
-                content: [
-                  { type: "text" as const, text: JSON.stringify(execution.output, null, 2) },
-                ],
-              };
-            } catch (err) {
-              const msg = toSafeMcpErrorMessage(err, "Skill execution failed");
-              return {
-                content: [{ type: "text" as const, text: `Error: ${msg}` }],
-                isError: true,
-              };
-            }
+          {
+            description: skill.description,
+            inputSchema: z.object({}).passthrough(),
           },
-          ["execute:skills"]
-        )
-      );
+          withScopeEnforcement(
+            toolName,
+            async (args, extra) => {
+              const apiKeyId = (await resolveMcpToolOwnerId(extra)) ?? "mcp";
+              try {
+                const execution = await skillExecutor.execute(
+                  skill.name,
+                  (args ?? {}) as Record<string, unknown>,
+                  { apiKeyId }
+                );
+                return {
+                  content: [
+                    { type: "text" as const, text: JSON.stringify(execution.output, null, 2) },
+                  ],
+                };
+              } catch (err) {
+                const msg = toSafeMcpErrorMessage(err, "Skill execution failed");
+                return {
+                  content: [{ type: "text" as const, text: `Error: ${msg}` }],
+                  isError: true,
+                };
+              }
+            },
+            ["execute:skills"]
+          )
+        );
+        // Recorded only after the tool registered: a skipped duplicate keeps the first owner.
+        if (!skillRegistry.isGlobalOwner(skill.apiKeyId))
+          skillToolOwners.set(toolName, skill.apiKeyId);
+      } catch (err) {
+        console.error(
+          `[MCP] Skipping skill tool ${toolName} (duplicate or invalid):`,
+          toSafeMcpErrorMessage(err, "registration failed")
+        );
+      }
     }
   } catch {
     // Skills not loaded yet — skip dynamic registration until next reconnect
   }
+  if (skillToolOwners.size > 0) hideOtherOwnersSkillTools(server, skillToolOwners);
 
+  installScopeFilteredToolsList(server, Array.from(MCP_ALLOWED_SCOPES));
   return server;
+}
+
+/** Wraps the SDK's tools/list so a caller never sees another owner's private skill tool. */
+function hideOtherOwnersSkillTools(server: McpServer, owners: Map<string, string>): void {
+  const handlers = (
+    server.server as unknown as {
+      _requestHandlers: Map<
+        string,
+        (request: unknown, extra: McpToolExtraLike) => Promise<unknown>
+      >;
+    }
+  )._requestHandlers;
+  const list = handlers.get("tools/list");
+  // Fail closed: if the SDK ever stops exposing its handler table, do not serve an unfiltered list.
+  if (!list) throw new Error("MCP SDK tools/list handler not found; cannot scope skill tools");
+  handlers.set("tools/list", async (request, extra) => {
+    const result = (await list(request, extra)) as { tools: Array<{ name: string }> };
+    const caller = await resolveMcpToolOwnerId(extra);
+    return {
+      ...result,
+      tools: result.tools.filter((t) => !owners.has(t.name) || owners.get(t.name) === caller),
+    };
+  });
 }
 
 // ============ Main Entry Point (stdio) ============
