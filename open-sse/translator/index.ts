@@ -92,24 +92,9 @@ function normalizeResponsesInputItem(item) {
 // `reasoning.effort`, in place, and drop the top-level key. An explicit nested effort wins; the
 // other `reasoning` fields are kept. This exists for the SAME-FORMAT lane (source === target ===
 // OPENAI_RESPONSES), where translateRequest skips the Chat-to-Responses converter (#7631).
-function promoteStrayReasoningEffort(body, model: unknown) {
-  if (!Object.hasOwn(body, "reasoning_effort")) return body;
-  const reasoning = mergeResponsesReasoningEffort(
-    body.reasoning,
-    body.reasoning_effort,
-    model ?? body.model
-  );
-  if (reasoning !== undefined) body.reasoning = reasoning;
-  delete body.reasoning_effort;
-  return body;
-}
 
-function normalizeOpenAIResponsesRequest(body, model: unknown) {
-// DEVINFRA_RESPONSES_TOOL_NAME_FLATTEN — the Responses wire requires function tools in
-// the flat shape { type: "function", name, description, parameters }. The Chat Completions
-// shape nests them ({ type: "function", function: { name, ... } }) and a Responses upstream
-// rejects the whole body with 400 Missing required parameter: 'tools[N].name'.
-function __devInfraFlattenResponsesTools(tools) {
+// Flatten Chat-nested function tools before Responses targets are normalized.
+function flattenResponsesFunctionTools(tools) {
   if (!Array.isArray(tools)) return tools;
   const flattened = [];
   for (const value of tools) {
@@ -135,12 +120,30 @@ function __devInfraFlattenResponsesTools(tools) {
   }
   return flattened;
 }
+function normalizeFlattenedToolsInPlace(normalized) {
+  if (normalized.tools !== undefined) {
+    normalized.tools = flattenResponsesFunctionTools(normalized.tools);
+  }
+}
 
+function promoteStrayReasoningEffort(body, model: unknown) {
+  if (!Object.hasOwn(body, "reasoning_effort")) return body;
+  const reasoning = mergeResponsesReasoningEffort(
+    body.reasoning,
+    body.reasoning_effort,
+    model ?? body.model
+  );
+  if (reasoning !== undefined) body.reasoning = reasoning;
+  delete body.reasoning_effort;
+  return body;
+}
+
+function normalizeOpenAIResponsesRequest(body, model: unknown) {
   if (!body || typeof body !== "object") return body;
 
   const normalized = promoteStrayReasoningEffort({ ...body }, model);
 
-  normalized.tools = __devInfraFlattenResponsesTools(normalized.tools);
+  normalizeFlattenedToolsInPlace(normalized);
 
   // #10165 safety net: if a chat-shaped body reached Responses normalization
   // without input, promote messages → input and map token/format fields.
