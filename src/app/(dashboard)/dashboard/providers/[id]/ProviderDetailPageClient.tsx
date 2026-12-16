@@ -40,7 +40,7 @@ import {
   resolveProviderHeaderLinks,
   resolveProviderOAuthBackendId,
 } from "../providerPageUtils";
-import { findDefaultReferral } from "@/lib/radar/referrals";
+import { findDefaultReferral, withRadarOfficialUrl } from "@/lib/radar/referrals";
 import {
   RadarReferralsFeedSchema,
   referralDisclosureOf,
@@ -89,7 +89,6 @@ import AnonymousFallbackToggle from "./components/AnonymousFallbackToggle";
 import ProviderRetryDelaySelect from "./components/ProviderRetryDelaySelect";
 import OpenRouterRoutingCard from "./components/OpenRouterRoutingCard";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
-// providerText used by UpstreamProxyCard (Phase 1t.7)
 
 const FixedReferralsResponseSchema = RadarReferralsFeedSchema.shape.referrals.pick({ fixed: true });
 
@@ -118,16 +117,20 @@ function useProviderRadarReferral(providerId: string) {
   }, [providerId]);
 
   return radarReferral?.provider === providerId
-    ? { ...radarReferral, disclosure: referralDisclosureOf(radarReferral.requiredAction) }
+    ? {
+        ...withRadarOfficialUrl(radarReferral),
+        disclosure: referralDisclosureOf(radarReferral.requiredAction),
+      }
     : null;
 }
 
 export default function ProviderDetailPageClient() {
-  const params = useParams();
-  const searchParams = useSearchParams();
-  const providerId = params.id as string;
+  const providerId = useParams().id as string;
+  return <ProviderDetail key={providerId} providerId={providerId} />;
+}
 
-  // ── UI-only modal state (not owned by hooks) ─────────────────────────────
+function ProviderDetail({ providerId }: { providerId: string }) {
+  const searchParams = useSearchParams();
   const [showOAuthModal, _setShowOAuthModal] = useState(false);
   const [reauthConnection, setReauthConnection] = useState<ConnectionRowConnection | null>(null);
   const [showKimiAuthMethodModal, setShowKimiAuthMethodModal] = useState(false);
@@ -198,6 +201,8 @@ export default function ProviderDetailPageClient() {
     setBatchTestResults,
     setProviderNode,
     fetchConnections: fetchConnectionsWithResult,
+    refreshConnectionsWithoutResult: fetchConnections,
+    beginConnectionSave,
     refreshProxyState,
     deleteConfirm,
     handleUpdateConnectionStatus,
@@ -227,9 +232,6 @@ export default function ProviderDetailPageClient() {
     getAttachmentFilename,
     PAGE_SIZE,
   } = useProviderConnections(providerId, isCompatible || isSystemOne, hidesModelCatalog);
-  const fetchConnections = useCallback(async () => {
-    await fetchConnectionsWithResult();
-  }, [fetchConnectionsWithResult]);
 
   const {
     codexGlobalServiceMode,
@@ -523,20 +525,19 @@ export default function ProviderDetailPageClient() {
     notify,
   });
 
-  // Phase 1s: handleSaveApiKey extracted to hooks/useApiKeySave.ts
   const { handleSaveApiKey } = useApiKeySave({
     providerId,
+    beginConnectionSave,
     fetchConnections,
     fetchProviderModelMeta,
     setImportProgress,
     setShowImportModal,
-    setShowAddApiKeyModal,
-    setSiliconFlowInitialBaseUrl,
+    showAddApiKeyModal,
+    onClose: handleCloseAddApiKeyModal,
     notify,
     t,
   });
 
-  // ── Phase 1t.4: node/connection update handlers ──────────────────────────
   const { handleUpdateNode, handleUpdateConnection } = useProviderNodeActions({
     providerId,
     fetchConnections,
@@ -547,7 +548,6 @@ export default function ProviderDetailPageClient() {
     t,
   });
 
-  // Phase 1j: auth file handlers
   const {
     applyingCodexAuthId,
     applyCodexModalConnectionId,
@@ -1003,6 +1003,7 @@ export default function ProviderDetailPageClient() {
         commandCodeAuthState={commandCodeAuthState}
         handleStartCommandCodeAuth={handleStartCommandCodeAuth}
         handleSaveApiKey={handleSaveApiKey}
+        beginConnectionSave={beginConnectionSave}
         handleCloseAddApiKeyModal={handleCloseAddApiKeyModal}
         batchDeleteConfirmOpen={batchDeleteConfirmOpen}
         setBatchDeleteConfirmOpen={setBatchDeleteConfirmOpen}
