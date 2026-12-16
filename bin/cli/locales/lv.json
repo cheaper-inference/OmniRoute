@@ -1394,5 +1394,14 @@
     "verifyOk": "visas instalētās pakotnes pārbaudītas",
     "verifyFailed": "{count} pakotnes neizturēja pārbaudi",
     "noneInstalled": "nav instalētu izvēles pakotņu"
+  },
+  "uninstall": {
+    "description": "Atinstalējiet OmniRoute: apturiet PM2 procesu un noņemiet globālo npm pakotni",
+    "full": "Izdzēsiet arī datu direktoriju pēc klienta konfigurācijas dublējumkopiju kopēšanas no tā",
+    "yes": "Izdzēsiet datu direktoriju ar --full bez prasīšanas",
+    "needsYes": "--full izdzēš {dataDir}. Palaidiet komandu vēlreiz ar --yes, lai apstiprinātu.",
+    "confirmFull": "Vai dzēst datu direktoriju {dataDir}? Vispirms tiek kopētas klienta konfigurācijas dublējumkopijas.",
+    "cancelled": "Atinstalēšana ir atcelta. Nekas netika mainīts.",
+    "failed": "Nevarēja palaist atinstalētāju: {reason}"
   }
 }

@@ -1675,7 +1675,7 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
                           className="max-w-[140px] truncate px-3 py-2 text-text-muted"
                           title={log.apiKeyName || log.apiKeyId || t("noApiKey")}
                         >
-                          {isActive ? (
+                          {isActive && !log.apiKeyName && !log.apiKeyId ? (
                             <span className="text-3xs text-text-muted">—</span>
                           ) : (
                             formatApiKeyLabel(log.apiKeyName, log.apiKeyId)
