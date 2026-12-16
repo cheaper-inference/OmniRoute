@@ -2,7 +2,117 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b360",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b360-e7852c1df5aa",
+    "candidateSha": "e7852c1df5aabdd41b0f51464fac81b2efc1f448",
+    "baseSha": "a448ee7c8d7a20081d77c735cb56c58dcb8caf73",
+    "treeSha": "7f21c480a20c57558046a76c6a37ff1fa22f130e",
+    "prs": [
+      {
+        "n": 22956,
+        "head": "e3d811f9e4934080cd0d8e4ca6d39039d3b1ed35",
+        "title": "fix(api): scope search analytics, plugin request hooks and call-log artifact paths",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-16T06:30:24Z"
+      },
+      {
+        "n": 22960,
+        "head": "3ff4d9ed41fdde9b3956d030d1a496f0ec0ece46",
+        "title": "fix(mcp): bind gamification debits, restart and skill tool lists to the calling key",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-16T06:30:32Z"
+      }
+    ],
+    "stage": "landing",
+    "startedAt": "2026-12-16T06:49:18.830Z",
+    "attempts": 0,
+    "bisect": {
+      "rootBatchId": "b359",
+      "segments": [
+        [
+          {
+            "n": 22956,
+            "head": "e3d811f9e4934080cd0d8e4ca6d39039d3b1ed35",
+            "title": "fix(api): scope search analytics, plugin request hooks and call-log artifact paths",
+            "author": "serenity-X",
+            "labeledAt": "2026-12-16T06:30:24Z"
+          },
+          {
+            "n": 22960,
+            "head": "3ff4d9ed41fdde9b3956d030d1a496f0ec0ece46",
+            "title": "fix(mcp): bind gamification debits, restart and skill tool lists to the calling key",
+            "author": "serenity-X",
+            "labeledAt": "2026-12-16T06:30:32Z"
+          }
+        ],
+        [
+          {
+            "n": 22722,
+            "head": "58a4ae106dadd6a4c2dc866f16a8d32aeb13855e",
+            "title": "fix(sse): preserve per-target effort and keep reasoning summaries out of chat content",
+            "author": "tiangao88",
+            "labeledAt": "2026-12-16T06:30:41Z"
+          },
+          {
+            "n": 19632,
+            "head": "8b1b6e17bef5cf60d7029a31833b26ad9e01a4b3",
+            "title": "fix: resilience env override warning, admission rejection key usage, hot-reload debounce, self-hosted backoff cap",
+            "author": "serenity-X",
+            "labeledAt": "2026-12-16T06:30:48Z"
+          },
+          {
+            "n": 19756,
+            "head": "5473825b64d3117d6eea004ac082ee594fea7779",
+            "title": "fix(quota): hold a per-key rpm slot from admission until the call ends",
+            "author": "serenity-X",
+            "labeledAt": "2026-12-16T06:32:03Z"
+          }
+        ],
+        [
+          {
+            "n": 21716,
+            "head": "002a0fb274efafc8e52924f5f51623599a225369",
+            "title": "fix(sse): accept Codex harness MCP dynamic tools on the app-server transport",
+            "author": "lepkov",
+            "labeledAt": "2026-12-16T06:32:11Z"
+          },
+          {
+            "n": 22587,
+            "head": "e2a7500d1e8f442becfa39acda171156c4469221",
+            "title": "fix(routing): honor soft budgets throughout Auto Combo dispatch",
+            "author": "fabioKoruja00",
+            "labeledAt": "2026-12-16T06:32:18Z"
+          },
+          {
+            "n": 22588,
+            "head": "111f7577f4f2ecbaeb66c841d0a27c062f0ca18f",
+            "title": "fix(usage): keep usage_history rows a running usage limit still counts",
+            "author": "abhisheksharma2411",
+            "labeledAt": "2026-12-16T06:32:26Z"
+          },
+          {
+            "n": 22057,
+            "head": "481761fff069d5c245b866fbe9e82da6a67f2ab0",
+            "title": "fix(sse): deliver config, payloads and metadata to disk-installed plugins",
+            "author": "aymanher99-lang",
+            "labeledAt": "2026-12-16T06:33:23Z"
+          }
+        ]
+      ],
+      "culprits": [],
+      "landed": [],
+      "steps": 3,
+      "hang": false,
+      "knownRed": [
+        22722,
+        19632,
+        19756
+      ]
+    },
+    "landAttempts": 1
+  },
   "baseChecks": [
     {
       "baseSha": "a448ee7c8d7a20081d77c735cb56c58dcb8caf73",
@@ -88,32 +198,6 @@
     "culprits": 5
   },
   "history": [
-    {
-      "at": "2026-12-14T02:10:02.856Z",
-      "type": "landed",
-      "batchId": "b310",
-      "prs": [
-        22794,
-        22116,
-        22125,
-        22238
-      ],
-      "sha": "bf120ca0a57374dc5220f693889cfc6e3ae8df0c",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49196426674"
-    },
-    {
-      "at": "2026-12-14T02:16:18.184Z",
-      "type": "checks-green",
-      "batchId": "b311",
-      "prs": [
-        22334,
-        22254,
-        21933,
-        22580
-      ],
-      "sha": "2d653f638bff6f2d4110904ba8b88545dc456b1c",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49197218075"
-    },
     {
       "at": "2026-12-14T02:16:57.116Z",
       "type": "land-blessed",
@@ -3254,9 +3338,40 @@
       "sha": "17870db3614284d74a9a43ae24096a3ddf6013ad",
       "detail": "prefix 7 of 9 (parallel round); failed: Candidate Pre-flight (static)",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49739234668"
+    },
+    {
+      "at": "2026-12-16T07:11:16.760Z",
+      "type": "checks-green",
+      "batchId": "b360",
+      "prs": [
+        22956,
+        22960
+      ],
+      "sha": "e7852c1df5aabdd41b0f51464fac81b2efc1f448",
+      "detail": "prefix 2 of 9 (parallel round)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49741370560"
+    },
+    {
+      "at": "2026-12-16T07:11:16.761Z",
+      "type": "bisect-split",
+      "batchId": "b360",
+      "prs": [
+        22956,
+        22960,
+        22722,
+        19632,
+        19756,
+        21716,
+        22587,
+        22588,
+        22057
+      ],
+      "sha": "e7852c1df5aabdd41b0f51464fac81b2efc1f448",
+      "detail": "prefix of 2 green, lands first; the culprit is within #22722, #19632, #19756",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49741370560"
     }
   ],
-  "updatedAt": "2026-12-16T06:57:30.896Z",
+  "updatedAt": "2026-12-16T07:11:34.141Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3267,337 +3382,8 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "round": {
-    "rootBatchId": "b359",
-    "segment": [
-      {
-        "n": 22956,
-        "head": "e3d811f9e4934080cd0d8e4ca6d39039d3b1ed35",
-        "title": "fix(api): scope search analytics, plugin request hooks and call-log artifact paths",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-16T06:30:24Z"
-      },
-      {
-        "n": 22960,
-        "head": "3ff4d9ed41fdde9b3956d030d1a496f0ec0ece46",
-        "title": "fix(mcp): bind gamification debits, restart and skill tool lists to the calling key",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-16T06:30:32Z"
-      },
-      {
-        "n": 22722,
-        "head": "58a4ae106dadd6a4c2dc866f16a8d32aeb13855e",
-        "title": "fix(sse): preserve per-target effort and keep reasoning summaries out of chat content",
-        "author": "tiangao88",
-        "labeledAt": "2026-12-16T06:30:41Z"
-      },
-      {
-        "n": 19632,
-        "head": "8b1b6e17bef5cf60d7029a31833b26ad9e01a4b3",
-        "title": "fix: resilience env override warning, admission rejection key usage, hot-reload debounce, self-hosted backoff cap",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-16T06:30:48Z"
-      },
-      {
-        "n": 19756,
-        "head": "5473825b64d3117d6eea004ac082ee594fea7779",
-        "title": "fix(quota): hold a per-key rpm slot from admission until the call ends",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-16T06:32:03Z"
-      },
-      {
-        "n": 21716,
-        "head": "002a0fb274efafc8e52924f5f51623599a225369",
-        "title": "fix(sse): accept Codex harness MCP dynamic tools on the app-server transport",
-        "author": "lepkov",
-        "labeledAt": "2026-12-16T06:32:11Z"
-      },
-      {
-        "n": 22587,
-        "head": "e2a7500d1e8f442becfa39acda171156c4469221",
-        "title": "fix(routing): honor soft budgets throughout Auto Combo dispatch",
-        "author": "fabioKoruja00",
-        "labeledAt": "2026-12-16T06:32:18Z"
-      },
-      {
-        "n": 22588,
-        "head": "111f7577f4f2ecbaeb66c841d0a27c062f0ca18f",
-        "title": "fix(usage): keep usage_history rows a running usage limit still counts",
-        "author": "abhisheksharma2411",
-        "labeledAt": "2026-12-16T06:32:26Z"
-      },
-      {
-        "n": 22057,
-        "head": "481761fff069d5c245b866fbe9e82da6a67f2ab0",
-        "title": "fix(sse): deliver config, payloads and metadata to disk-installed plugins",
-        "author": "aymanher99-lang",
-        "labeledAt": "2026-12-16T06:33:23Z"
-      }
-    ],
-    "bisect": {
-      "rootBatchId": "b359",
-      "segments": [
-        [
-          {
-            "n": 22956,
-            "head": "e3d811f9e4934080cd0d8e4ca6d39039d3b1ed35",
-            "title": "fix(api): scope search analytics, plugin request hooks and call-log artifact paths",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-16T06:30:24Z"
-          },
-          {
-            "n": 22960,
-            "head": "3ff4d9ed41fdde9b3956d030d1a496f0ec0ece46",
-            "title": "fix(mcp): bind gamification debits, restart and skill tool lists to the calling key",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-16T06:30:32Z"
-          },
-          {
-            "n": 22722,
-            "head": "58a4ae106dadd6a4c2dc866f16a8d32aeb13855e",
-            "title": "fix(sse): preserve per-target effort and keep reasoning summaries out of chat content",
-            "author": "tiangao88",
-            "labeledAt": "2026-12-16T06:30:41Z"
-          },
-          {
-            "n": 19632,
-            "head": "8b1b6e17bef5cf60d7029a31833b26ad9e01a4b3",
-            "title": "fix: resilience env override warning, admission rejection key usage, hot-reload debounce, self-hosted backoff cap",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-16T06:30:48Z"
-          },
-          {
-            "n": 19756,
-            "head": "5473825b64d3117d6eea004ac082ee594fea7779",
-            "title": "fix(quota): hold a per-key rpm slot from admission until the call ends",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-16T06:32:03Z"
-          },
-          {
-            "n": 21716,
-            "head": "002a0fb274efafc8e52924f5f51623599a225369",
-            "title": "fix(sse): accept Codex harness MCP dynamic tools on the app-server transport",
-            "author": "lepkov",
-            "labeledAt": "2026-12-16T06:32:11Z"
-          },
-          {
-            "n": 22587,
-            "head": "e2a7500d1e8f442becfa39acda171156c4469221",
-            "title": "fix(routing): honor soft budgets throughout Auto Combo dispatch",
-            "author": "fabioKoruja00",
-            "labeledAt": "2026-12-16T06:32:18Z"
-          },
-          {
-            "n": 22588,
-            "head": "111f7577f4f2ecbaeb66c841d0a27c062f0ca18f",
-            "title": "fix(usage): keep usage_history rows a running usage limit still counts",
-            "author": "abhisheksharma2411",
-            "labeledAt": "2026-12-16T06:32:26Z"
-          },
-          {
-            "n": 22057,
-            "head": "481761fff069d5c245b866fbe9e82da6a67f2ab0",
-            "title": "fix(sse): deliver config, payloads and metadata to disk-installed plugins",
-            "author": "aymanher99-lang",
-            "labeledAt": "2026-12-16T06:33:23Z"
-          }
-        ]
-      ],
-      "culprits": [],
-      "landed": [],
-      "steps": 0,
-      "hang": false,
-      "knownRed": [
-        22956,
-        22960,
-        22722,
-        19632,
-        19756,
-        21716,
-        22587,
-        22588,
-        22057
-      ]
-    },
-    "onto": null,
-    "startedAt": "2026-12-16T06:50:05.089Z",
-    "probes": [
-      {
-        "batchId": "b360",
-        "candidateRef": "omni-queue/release-v3.8.56/b360-e7852c1df5aa",
-        "candidateSha": "e7852c1df5aabdd41b0f51464fac81b2efc1f448",
-        "baseSha": "a448ee7c8d7a20081d77c735cb56c58dcb8caf73",
-        "treeSha": "7f21c480a20c57558046a76c6a37ff1fa22f130e",
-        "prs": [
-          {
-            "n": 22956,
-            "head": "e3d811f9e4934080cd0d8e4ca6d39039d3b1ed35",
-            "title": "fix(api): scope search analytics, plugin request hooks and call-log artifact paths",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-16T06:30:24Z"
-          },
-          {
-            "n": 22960,
-            "head": "3ff4d9ed41fdde9b3956d030d1a496f0ec0ece46",
-            "title": "fix(mcp): bind gamification debits, restart and skill tool lists to the calling key",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-16T06:30:32Z"
-          }
-        ],
-        "size": 2,
-        "startedAt": "2026-12-16T06:49:18.830Z",
-        "status": "testing"
-      },
-      {
-        "batchId": "b361",
-        "candidateRef": "omni-queue/release-v3.8.56/b361-e10030fb3a2c",
-        "candidateSha": "e10030fb3a2c6a39c1a2a5c79f605d9fe454ff6f",
-        "baseSha": "a448ee7c8d7a20081d77c735cb56c58dcb8caf73",
-        "treeSha": "5467ea531e5202cb0ee9df2ac389b463ce136987",
-        "prs": [
-          {
-            "n": 22956,
-            "head": "e3d811f9e4934080cd0d8e4ca6d39039d3b1ed35",
-            "title": "fix(api): scope search analytics, plugin request hooks and call-log artifact paths",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-16T06:30:24Z"
-          },
-          {
-            "n": 22960,
-            "head": "3ff4d9ed41fdde9b3956d030d1a496f0ec0ece46",
-            "title": "fix(mcp): bind gamification debits, restart and skill tool lists to the calling key",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-16T06:30:32Z"
-          },
-          {
-            "n": 22722,
-            "head": "58a4ae106dadd6a4c2dc866f16a8d32aeb13855e",
-            "title": "fix(sse): preserve per-target effort and keep reasoning summaries out of chat content",
-            "author": "tiangao88",
-            "labeledAt": "2026-12-16T06:30:41Z"
-          },
-          {
-            "n": 19632,
-            "head": "8b1b6e17bef5cf60d7029a31833b26ad9e01a4b3",
-            "title": "fix: resilience env override warning, admission rejection key usage, hot-reload debounce, self-hosted backoff cap",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-16T06:30:48Z"
-          },
-          {
-            "n": 19756,
-            "head": "5473825b64d3117d6eea004ac082ee594fea7779",
-            "title": "fix(quota): hold a per-key rpm slot from admission until the call ends",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-16T06:32:03Z"
-          }
-        ],
-        "size": 5,
-        "startedAt": "2026-12-16T06:49:39.279Z",
-        "status": "red",
-        "failedChecks": [
-          "Candidate Pre-flight (static)"
-        ],
-        "passedChecks": [
-          "Bun SQLite Compatibility (ubuntu-latest)",
-          "Bun SQLite Compatibility (windows-latest)",
-          "Change Classification",
-          "Docs Gates (fast-path)",
-          "Docs Lint (prose — advisory)",
-          "Docs Sync (Strict)",
-          "Ecosystem E2E (live server)",
-          "Fast Quality Gates",
-          "i18n Glossary (zh-CN, ko)",
-          "i18n UI Coverage",
-          "i18n Validation (all languages)",
-          "Install-scripts policy",
-          "Merge integrity (changelog + generated skills)",
-          "Protocol Clients E2E (live server, advisory)",
-          "Quality Gates (Extended)",
-          "Security Tests"
-        ]
-      },
-      {
-        "batchId": "b362",
-        "candidateRef": "omni-queue/release-v3.8.56/b362-17870db36142",
-        "candidateSha": "17870db3614284d74a9a43ae24096a3ddf6013ad",
-        "baseSha": "a448ee7c8d7a20081d77c735cb56c58dcb8caf73",
-        "treeSha": "868a9c3b2da68dc887905f97553c3fce2fd20b7a",
-        "prs": [
-          {
-            "n": 22956,
-            "head": "e3d811f9e4934080cd0d8e4ca6d39039d3b1ed35",
-            "title": "fix(api): scope search analytics, plugin request hooks and call-log artifact paths",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-16T06:30:24Z"
-          },
-          {
-            "n": 22960,
-            "head": "3ff4d9ed41fdde9b3956d030d1a496f0ec0ece46",
-            "title": "fix(mcp): bind gamification debits, restart and skill tool lists to the calling key",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-16T06:30:32Z"
-          },
-          {
-            "n": 22722,
-            "head": "58a4ae106dadd6a4c2dc866f16a8d32aeb13855e",
-            "title": "fix(sse): preserve per-target effort and keep reasoning summaries out of chat content",
-            "author": "tiangao88",
-            "labeledAt": "2026-12-16T06:30:41Z"
-          },
-          {
-            "n": 19632,
-            "head": "8b1b6e17bef5cf60d7029a31833b26ad9e01a4b3",
-            "title": "fix: resilience env override warning, admission rejection key usage, hot-reload debounce, self-hosted backoff cap",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-16T06:30:48Z"
-          },
-          {
-            "n": 19756,
-            "head": "5473825b64d3117d6eea004ac082ee594fea7779",
-            "title": "fix(quota): hold a per-key rpm slot from admission until the call ends",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-16T06:32:03Z"
-          },
-          {
-            "n": 21716,
-            "head": "002a0fb274efafc8e52924f5f51623599a225369",
-            "title": "fix(sse): accept Codex harness MCP dynamic tools on the app-server transport",
-            "author": "lepkov",
-            "labeledAt": "2026-12-16T06:32:11Z"
-          },
-          {
-            "n": 22587,
-            "head": "e2a7500d1e8f442becfa39acda171156c4469221",
-            "title": "fix(routing): honor soft budgets throughout Auto Combo dispatch",
-            "author": "fabioKoruja00",
-            "labeledAt": "2026-12-16T06:32:18Z"
-          }
-        ],
-        "size": 7,
-        "startedAt": "2026-12-16T06:50:00.206Z",
-        "status": "red",
-        "failedChecks": [
-          "Candidate Pre-flight (static)"
-        ],
-        "passedChecks": [
-          "Bun SQLite Compatibility (ubuntu-latest)",
-          "Bun SQLite Compatibility (windows-latest)",
-          "Change Classification",
-          "Docs Gates (fast-path)",
-          "Docs Lint (prose — advisory)",
-          "Docs Sync (Strict)",
-          "Ecosystem E2E (live server)",
-          "i18n Glossary (zh-CN, ko)",
-          "i18n UI Coverage",
-          "i18n Validation (all languages)",
-          "Install-scripts policy",
-          "Integration Tests (1/2)",
-          "Merge integrity (changelog + generated skills)",
-          "Protocol Clients E2E (live server, advisory)",
-          "Quality Gates (Extended)",
-          "Security Tests"
-        ]
-      }
-    ]
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-16T07:11:34.141Z"
   }
 }
