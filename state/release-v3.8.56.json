@@ -3,36 +3,41 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b353",
+    "batchId": "b354",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b353-ae05fabace50",
-    "candidateSha": "ae05fabace50925d20816d92d00a551e73d8be72",
+    "candidateRef": "omni-queue/release-v3.8.56/b354-39a76332402c",
+    "candidateSha": "39a76332402c9c6022f69647c4447ce6bdca571a",
     "baseSha": "75d4e5711a23a9290705a9c45883ef0230d3d5ad",
-    "treeSha": "9439c4a9d729022e84e24ad3d6237b4a35173d13",
+    "treeSha": "9d909eb36ce21add7f0284212a5d6148608fe7a8",
     "prs": [
       {
-        "n": 21836,
-        "head": "c88318f7d41334641ab2c4fd9d5e2ecfccca282f",
-        "title": "fix(combo): keep the same-model retry on the last target when a model lockout applies",
+        "n": 22516,
+        "head": "224858deafee45bad40b7febb86d805ce26be855",
+        "title": "fix(translator): normalize Gemini OpenAPI-subset tool schemas to JSON Schema",
         "author": "MikeTuev",
-        "labeledAt": "2026-12-16T03:43:37Z"
+        "labeledAt": "2026-12-16T03:43:44Z"
+      },
+      {
+        "n": 20287,
+        "head": "7e0c9e711f6549be75bfc19e734ae35fdd7bd49c",
+        "title": "fix(resilience): default CREDENTIAL_GATE_AUTH_DIAGNOSES_ONLY to true (#20256)",
+        "author": "rafacpti23",
+        "labeledAt": "2026-12-16T03:43:48Z"
+      },
+      {
+        "n": 21614,
+        "head": "e226e669ffd1389740c542482e0fa7493d095f81",
+        "title": "fix(providers): discover live authenticated models for qwen-cloud-token-plan (#21409)",
+        "author": "rafacpti23",
+        "labeledAt": "2026-12-16T03:43:54Z"
       }
     ],
     "stage": "testing",
-    "startedAt": "2026-12-16T04:47:17.454Z",
+    "startedAt": "2026-12-16T05:29:50.261Z",
     "attempts": 0,
     "bisect": {
       "rootBatchId": "b349",
       "segments": [
-        [
-          {
-            "n": 21836,
-            "head": "c88318f7d41334641ab2c4fd9d5e2ecfccca282f",
-            "title": "fix(combo): keep the same-model retry on the last target when a model lockout applies",
-            "author": "MikeTuev",
-            "labeledAt": "2026-12-16T03:43:37Z"
-          }
-        ],
         [
           {
             "n": 22516,
@@ -40,9 +45,7 @@
             "title": "fix(translator): normalize Gemini OpenAPI-subset tool schemas to JSON Schema",
             "author": "MikeTuev",
             "labeledAt": "2026-12-16T03:43:44Z"
-          }
-        ],
-        [
+          },
           {
             "n": 20287,
             "head": "7e0c9e711f6549be75bfc19e734ae35fdd7bd49c",
@@ -59,30 +62,23 @@
           }
         ]
       ],
-      "culprits": [],
+      "culprits": [
+        {
+          "n": 21836,
+          "head": "c88318f7d41334641ab2c4fd9d5e2ecfccca282f",
+          "title": "fix(combo): keep the same-model retry on the last target when a model lockout applies",
+          "author": "MikeTuev",
+          "labeledAt": "2026-12-16T03:43:37Z"
+        }
+      ],
       "landed": [
         22020,
         22005,
         19627,
         20337
       ],
-      "steps": 4,
+      "steps": 5,
       "hang": false
-    },
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.56/b353-ae05fabace50",
-      "requestedAt": "2026-12-16T05:08:09.833Z",
-      "afterMs": 1797397662000,
-      "runIds": [
-        49721057005,
-        49721057021
-      ],
-      "jobs": [
-        "Gate / CI",
-        "Gate / Quality",
-        "Unit Tests (8/16)",
-        "Fast Quality Gates"
-      ]
     }
   },
   "baseChecks": [
@@ -161,58 +157,15 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 353,
-    "ciRuns": 230,
+    "batchSeq": 354,
+    "ciRuns": 231,
     "landedPrs": 461,
     "landedBatches": 210,
     "redBatches": 23,
     "bisections": 5,
-    "culprits": 4
+    "culprits": 5
   },
   "history": [
-    {
-      "at": "2026-12-13T20:37:33.522Z",
-      "type": "land-blessed",
-      "batchId": "b303",
-      "prs": [
-        22789
-      ],
-      "sha": "a81becaaddde374d56e5a65bbd4383c30a57a8d3",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49160716459"
-    },
-    {
-      "at": "2026-12-13T20:37:36.588Z",
-      "type": "landed",
-      "batchId": "b303",
-      "prs": [
-        22789
-      ],
-      "sha": "a81becaaddde374d56e5a65bbd4383c30a57a8d3",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49160716459"
-    },
-    {
-      "at": "2026-12-13T21:10:15.657Z",
-      "type": "checks-red",
-      "batchId": "b304",
-      "prs": [
-        22790
-      ],
-      "sha": "9a00b7035317afc51eea6d4d127b18cb1256b639",
-      "detail": "Gate / CI, Unit Tests (8/16)",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Unit Tests",
-          "conclusion": "cancelled"
-        }
-      ],
-      "rerun": "none",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49164216572"
-    },
     {
       "at": "2026-12-13T21:10:30.585Z",
       "type": "infra-retry",
@@ -3130,9 +3083,69 @@
       "sha": "ae05fabace50925d20816d92d00a551e73d8be72",
       "detail": "re-running the failed jobs of b353 once (Gate / CI, Gate / Quality, Unit Tests (8/16), Fast Quality Gates) before dequeuing #21836",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49723799092"
+    },
+    {
+      "at": "2026-12-16T05:29:27.520Z",
+      "type": "checks-red",
+      "batchId": "b353",
+      "prs": [
+        21836
+      ],
+      "sha": "ae05fabace50925d20816d92d00a551e73d8be72",
+      "detail": "Gate / Quality, Fast Quality Gates",
+      "failedChecks": [
+        {
+          "name": "Gate / Quality",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Fast Quality Gates",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "none",
+      "afterRerun": true,
+      "rerunChecks": [
+        "Gate / CI",
+        "Gate / Quality",
+        "Unit Tests",
+        "Fast Quality Gates"
+      ],
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49726789862"
+    },
+    {
+      "at": "2026-12-16T05:29:30.246Z",
+      "type": "culprit-found",
+      "batchId": "b353",
+      "prs": [
+        21836
+      ],
+      "sha": "ae05fabace50925d20816d92d00a551e73d8be72",
+      "detail": "Gate / Quality, Fast Quality Gates",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49726789862"
+    },
+    {
+      "at": "2026-12-16T05:29:54.685Z",
+      "type": "batch-started",
+      "batchId": "b354",
+      "prs": [
+        22516,
+        20287,
+        21614
+      ],
+      "sha": "39a76332402c9c6022f69647c4447ce6bdca571a",
+      "detail": "bisect of b349: 3 PR(s) on 75d4e5711a23",
+      "labeledAt": {
+        "20287": "2026-12-16T03:43:48Z",
+        "21614": "2026-12-16T03:43:54Z",
+        "22516": "2026-12-16T03:43:44Z"
+      },
+      "kind": "segment",
+      "root": "b349",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49726789862"
     }
   ],
-  "updatedAt": "2026-12-16T05:08:21.123Z",
+  "updatedAt": "2026-12-16T05:30:04.100Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
