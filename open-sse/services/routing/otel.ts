@@ -46,13 +46,15 @@ function collectorBaseUrl(endpoint: string): string {
 /**
  * Headers for the trace exporter. `OTEL_EXPORTER_OTLP_TRACES_HEADERS` wins over
  * `OTEL_EXPORTER_OTLP_HEADERS`. The shared variable belongs to the collector in
- * `OTEL_EXPORTER_OTLP_ENDPOINT`, so it is not sent when `OMNIROUTE_OTEL_ENDPOINT` names a
- * different one. A malformed value is ignored: spans are still exported, without it.
+ * `OTEL_EXPORTER_OTLP_ENDPOINT`. When `OMNIROUTE_OTEL_ENDPOINT` is set, it is sent only if
+ * `OTEL_EXPORTER_OTLP_ENDPOINT` names the same collector: another exporter (for example usage
+ * metrics with its own endpoint) can use it without that variable. A malformed value is
+ * ignored: spans are still exported, without it.
  */
 export function resolveRoutingOtelHeaders(env: NodeJS.ProcessEnv = process.env): Headers {
   const own = collectorBaseUrl(env.OMNIROUTE_OTEL_ENDPOINT ?? "");
   const shared = collectorBaseUrl(env.OTEL_EXPORTER_OTLP_ENDPOINT ?? "");
-  const sameCollector = !own || !shared || own === shared;
+  const sameCollector = !own || own === shared;
   const raw =
     env.OTEL_EXPORTER_OTLP_TRACES_HEADERS ??
     (sameCollector ? env.OTEL_EXPORTER_OTLP_HEADERS : undefined) ??

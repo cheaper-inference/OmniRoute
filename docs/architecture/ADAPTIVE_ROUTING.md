@@ -312,13 +312,13 @@ fully with the evaluator absent.
 
 ## 8. Configuration reference
 
-| Variable                            | Default     | Effect                                                                                                                                   |
-| ----------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_OTEL_ENDPOINT`           | unset       | When set, enables the OTLP/HTTP traces exporter (e.g. `http://collector:4318`). Redirects are not followed.                              |
-| `OTEL_EXPORTER_OTLP_ENDPOINT`       | unset       | Fallback alias for the OTLP endpoint.                                                                                                    |
-| `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | unset       | Headers for the traces exporter, as `name=value` pairs with percent-encoded values.                                                      |
-| `OTEL_EXPORTER_OTLP_HEADERS`        | unset       | Fallback for the traces headers. Not sent when `OMNIROUTE_OTEL_ENDPOINT` names a different collector than `OTEL_EXPORTER_OTLP_ENDPOINT`. |
-| `OTEL_SERVICE_NAME`                 | `omniroute` | `service.name` resource attribute.                                                                                                       |
+| Variable                            | Default     | Effect                                                                                                                                       |
+| ----------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_OTEL_ENDPOINT`           | unset       | When set, enables the OTLP/HTTP traces exporter (e.g. `http://collector:4318`). Redirects are not followed.                                  |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`       | unset       | Fallback alias for the OTLP endpoint.                                                                                                        |
+| `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | unset       | Headers for the traces exporter, as `name=value` pairs with percent-encoded values.                                                          |
+| `OTEL_EXPORTER_OTLP_HEADERS`        | unset       | Fallback for the traces headers. When `OMNIROUTE_OTEL_ENDPOINT` is set, sent only if `OTEL_EXPORTER_OTLP_ENDPOINT` names the same collector. |
+| `OTEL_SERVICE_NAME`                 | `omniroute` | `service.name` resource attribute.                                                                                                           |
 
 ## 9. Tests
 

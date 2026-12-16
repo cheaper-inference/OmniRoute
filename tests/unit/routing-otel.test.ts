@@ -247,11 +247,19 @@ test("resolveRoutingOtelHeaders keeps shared credentials away from a different c
     const same = { ...env, OMNIROUTE_OTEL_ENDPOINT: endpoint };
     assert.equal(resolveRoutingOtelHeaders(same).get("authorization"), "Bearer shared", endpoint);
   }
+  // Without OTEL_EXPORTER_OTLP_ENDPOINT, nothing shows that the shared headers belong to the
+  // routing collector: usage metrics can send them to OTEL_EXPORTER_OTLP_METRICS_ENDPOINT.
   const onlyOwn = {
     OMNIROUTE_OTEL_ENDPOINT: "http://traces:4318",
+    OTEL_EXPORTER_OTLP_METRICS_ENDPOINT: "http://metrics:4318/v1/metrics",
     OTEL_EXPORTER_OTLP_HEADERS: "authorization=Bearer%20shared",
   };
-  assert.equal(resolveRoutingOtelHeaders(onlyOwn).get("authorization"), "Bearer shared");
+  assert.equal(resolveRoutingOtelHeaders(onlyOwn).get("authorization"), null);
+  const granted = {
+    ...onlyOwn,
+    OTEL_EXPORTER_OTLP_TRACES_HEADERS: "authorization=Bearer%20traces",
+  };
+  assert.equal(resolveRoutingOtelHeaders(granted).get("authorization"), "Bearer traces");
 });
 
 test("resolveRoutingOtelHeaders ignores a malformed value without logging it", (t) => {
@@ -275,7 +283,7 @@ test("initRoutingObservability sends the configured headers to the collector", a
   resetRoutingObservability();
   initRoutingObservability({
     OMNIROUTE_OTEL_ENDPOINT: "http://collector:4318",
-    OTEL_EXPORTER_OTLP_HEADERS: "x-otlp-token=abc%3D123,content-type=text/plain",
+    OTEL_EXPORTER_OTLP_TRACES_HEADERS: "x-otlp-token=abc%3D123,content-type=text/plain",
   });
   emitRoutingEvent(event());
   resetRoutingObservability(); // stops the sink, which flushes it
