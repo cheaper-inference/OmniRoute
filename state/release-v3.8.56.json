@@ -3,78 +3,27 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b351",
+    "batchId": "b353",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b351-75d4e5711a23",
-    "candidateSha": "75d4e5711a23a9290705a9c45883ef0230d3d5ad",
-    "baseSha": "f65447042cd647f95139bfb4a4dc516ef1df91ef",
-    "treeSha": "09f64e9b40c53ed9a5d4f78bf874a8da9b6cd5ff",
+    "candidateRef": "omni-queue/release-v3.8.56/b353-ae05fabace50",
+    "candidateSha": "ae05fabace50925d20816d92d00a551e73d8be72",
+    "baseSha": "75d4e5711a23a9290705a9c45883ef0230d3d5ad",
+    "treeSha": "9439c4a9d729022e84e24ad3d6237b4a35173d13",
     "prs": [
       {
-        "n": 22020,
-        "head": "5532b2d6cc228a2ad40a5acd5860d2bd7b8814fa",
-        "title": "fix(autoCombo): stop advertising a context-sized output limit",
-        "author": "TuanNancy",
-        "labeledAt": "2026-12-16T03:43:14Z"
-      },
-      {
-        "n": 22005,
-        "head": "ceee16886f0808ce22b47aec53282a0ad4314a90",
-        "title": "fix(dashboard): derive the provider referral official page from requiredAction",
-        "author": "TuanNancy",
-        "labeledAt": "2026-12-16T03:43:19Z"
-      },
-      {
-        "n": 19627,
-        "head": "a06ae9c18c528638731b5568b28823c859fc3749",
-        "title": "fix(sse): translator fixes: NVIDIA reasoning alias, OpenCode Go deepseek response_format",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-16T03:43:26Z"
-      },
-      {
-        "n": 20337,
-        "head": "0b4a1ab8a0eedd543ae45ced76fa6a689f9f3f2e",
-        "title": "fix(executors): report the body that was sent last after a recovery retry",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-16T03:43:32Z"
+        "n": 21836,
+        "head": "c88318f7d41334641ab2c4fd9d5e2ecfccca282f",
+        "title": "fix(combo): keep the same-model retry on the last target when a model lockout applies",
+        "author": "MikeTuev",
+        "labeledAt": "2026-12-16T03:43:37Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T04:23:53.074Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T04:47:17.454Z",
     "attempts": 0,
     "bisect": {
       "rootBatchId": "b349",
       "segments": [
-        [
-          {
-            "n": 22020,
-            "head": "5532b2d6cc228a2ad40a5acd5860d2bd7b8814fa",
-            "title": "fix(autoCombo): stop advertising a context-sized output limit",
-            "author": "TuanNancy",
-            "labeledAt": "2026-12-16T03:43:14Z"
-          },
-          {
-            "n": 22005,
-            "head": "ceee16886f0808ce22b47aec53282a0ad4314a90",
-            "title": "fix(dashboard): derive the provider referral official page from requiredAction",
-            "author": "TuanNancy",
-            "labeledAt": "2026-12-16T03:43:19Z"
-          },
-          {
-            "n": 19627,
-            "head": "a06ae9c18c528638731b5568b28823c859fc3749",
-            "title": "fix(sse): translator fixes: NVIDIA reasoning alias, OpenCode Go deepseek response_format",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-16T03:43:26Z"
-          },
-          {
-            "n": 20337,
-            "head": "0b4a1ab8a0eedd543ae45ced76fa6a689f9f3f2e",
-            "title": "fix(executors): report the body that was sent last after a recovery retry",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-16T03:43:32Z"
-          }
-        ],
         [
           {
             "n": 21836,
@@ -82,7 +31,9 @@
             "title": "fix(combo): keep the same-model retry on the last target when a model lockout applies",
             "author": "MikeTuev",
             "labeledAt": "2026-12-16T03:43:37Z"
-          },
+          }
+        ],
+        [
           {
             "n": 22516,
             "head": "224858deafee45bad40b7febb86d805ce26be855",
@@ -109,17 +60,24 @@
         ]
       ],
       "culprits": [],
-      "landed": [],
-      "steps": 3,
-      "hang": false,
-      "knownRed": [
-        21836,
-        22516
-      ]
-    },
-    "landAttempts": 1
+      "landed": [
+        22020,
+        22005,
+        19627,
+        20337
+      ],
+      "steps": 4,
+      "hang": false
+    }
   },
   "baseChecks": [
+    {
+      "baseSha": "75d4e5711a23a9290705a9c45883ef0230d3d5ad",
+      "ref": "omni-queue/release-v3.8.56/b351-75d4e5711a23",
+      "status": "green",
+      "startedAt": "2026-12-16T04:23:53.074Z",
+      "signatures": []
+    },
     {
       "baseSha": "f65447042cd647f95139bfb4a4dc516ef1df91ef",
       "ref": "omni-queue/release-v3.8.56/b348-f65447042cd6",
@@ -182,67 +140,21 @@
       "status": "green",
       "startedAt": "2026-12-16T01:37:22.008Z",
       "signatures": []
-    },
-    {
-      "baseSha": "e7d984578dd2c2642206e914baa6638b1901c99f",
-      "ref": "omni-queue/release-v3.8.56/b339-e7d984578dd2",
-      "status": "green",
-      "startedAt": "2026-12-16T01:32:23.290Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 352,
-    "ciRuns": 229,
-    "landedPrs": 457,
-    "landedBatches": 209,
+    "batchSeq": 353,
+    "ciRuns": 230,
+    "landedPrs": 461,
+    "landedBatches": 210,
     "redBatches": 22,
     "bisections": 5,
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-13T16:51:33.561Z",
-      "type": "land-blessed",
-      "batchId": "b302",
-      "prs": [
-        22783,
-        22784
-      ],
-      "sha": "7ee32f198c8c5ace2530564f9adcc6bad2e2a41d",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49136636983"
-    },
-    {
-      "at": "2026-12-13T16:51:35.718Z",
-      "type": "landed",
-      "batchId": "b302",
-      "prs": [
-        22783,
-        22784
-      ],
-      "sha": "7ee32f198c8c5ace2530564f9adcc6bad2e2a41d",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49136636983"
-    },
-    {
-      "at": "2026-12-13T20:15:39.357Z",
-      "type": "batch-started",
-      "batchId": "b303",
-      "prs": [
-        22789
-      ],
-      "sha": "a81becaaddde374d56e5a65bbd4383c30a57a8d3",
-      "detail": "1 PR(s) on 7ee32f198c8c; window 9",
-      "labeledAt": {
-        "22789": "2026-12-13T20:10:31Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49158322565"
-    },
     {
       "at": "2026-12-13T20:28:12.050Z",
       "type": "batch-started",
@@ -3145,9 +3057,52 @@
       "sha": "75d4e5711a23a9290705a9c45883ef0230d3d5ad",
       "detail": "prefix of 4 green, lands first; the culprit is within #21836, #22516",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49720855050"
+    },
+    {
+      "at": "2026-12-16T04:46:43.149Z",
+      "type": "land-blessed",
+      "batchId": "b351",
+      "prs": [
+        22020,
+        22005,
+        19627,
+        20337
+      ],
+      "sha": "75d4e5711a23a9290705a9c45883ef0230d3d5ad",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49720855050"
+    },
+    {
+      "at": "2026-12-16T04:46:47.763Z",
+      "type": "landed",
+      "batchId": "b351",
+      "prs": [
+        22020,
+        22005,
+        19627,
+        20337
+      ],
+      "sha": "75d4e5711a23a9290705a9c45883ef0230d3d5ad",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49720855050"
+    },
+    {
+      "at": "2026-12-16T04:47:22.000Z",
+      "type": "batch-started",
+      "batchId": "b353",
+      "prs": [
+        21836
+      ],
+      "sha": "ae05fabace50925d20816d92d00a551e73d8be72",
+      "detail": "bisect of b349: 1 PR(s) on 75d4e5711a23",
+      "labeledAt": {
+        "21836": "2026-12-16T03:43:37Z"
+      },
+      "kind": "segment",
+      "root": "b349",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49720855050"
     }
   ],
-  "updatedAt": "2026-12-16T04:46:40.901Z",
+  "updatedAt": "2026-12-16T04:47:31.610Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3157,9 +3112,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T04:46:40.901Z"
   }
 }
