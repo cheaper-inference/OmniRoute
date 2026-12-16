@@ -78,6 +78,7 @@ import {
   isTpmExhausted,
 } from "./geminiRateLimitTracker.ts";
 import { setConnectionRateLimitUntil } from "@/lib/db/providers";
+import { isConnectionCoolingDisabled } from "./coolingOptOut.ts";
 import {
   parseDetailedRetryHintFromJsonBody,
   parseDelayString,
@@ -986,6 +987,9 @@ export function lockModel(
   options: { authoritativeReset?: boolean; status?: number } = {}
 ): void {
   if (!model) return; // No model → skip model-level locking
+  // #2997 follow-up: an operator who opted this connection out of cooling gets no
+  // model lockout either; terminal account states are handled elsewhere.
+  if (isConnectionCoolingDisabled(connectionId)) return;
   ensureCleanupTimer();
   // Pass the status through: getModelLockKey narrows a 404 to the bare model, and
   // without it a 404 recorded with reason "unknown" locked the whole quota family.
@@ -1031,12 +1035,16 @@ export function lockModel(
 }
 
 // Lock only this exact provider/account/model tuple, never a quota family — see exactModelLock.ts.
-export const lockExactModel = exactModelLock.createLockExactModel(
+const lockExactModelTuple = exactModelLock.createLockExactModel(
   modelLockouts,
   ensureCleanupTimer,
   cleanupModelLockKey,
   getCanonicalLockProvider
 );
+export const lockExactModel: typeof lockExactModelTuple = (provider, connectionId, ...rest) => {
+  if (isConnectionCoolingDisabled(connectionId)) return;
+  lockExactModelTuple(provider, connectionId, ...rest);
+};
 
 /**
  * Pick the `exactCooldownMs` to apply to a model lockout (#1308).
@@ -1053,6 +1061,10 @@ export function selectLockoutCooldownMs(
     return parsedCooldownMs;
   }
   return settings.useExponentialBackoff ? 0 : settings.baseCooldownMs;
+}
+
+function noModelLockoutResult() {
+  return { cooldownMs: 0, failureCount: 0, resetAfterMs: 0 };
 }
 
 export function recordModelLockoutFailure(
@@ -1087,6 +1099,8 @@ export function recordModelLockoutFailure(
     authoritativeBodyReset?: boolean;
   } = {}
 ) {
+  // #2997 follow-up: no lockout and no escalation state for an opted-out connection.
+  if (isConnectionCoolingDisabled(connectionId)) return noModelLockoutResult();
   ensureCleanupTimer();
   const scope = exactModelLock.resolveLockoutScope(status, options.scope);
   const key =
@@ -1287,6 +1301,8 @@ export function lockModelIfPerModelQuota(
   // Skip model-level lock if the entire provider is in circuit-breaker cooldown.
   // The provider cooldown already prevents all requests, so a model lock is redundant.
   if (isProviderInCooldown(provider)) return false;
+  // #2997: lockModel/lockExactModel skip an opted-out connection, so report no lock.
+  if (isConnectionCoolingDisabled(connectionId)) return false;
   const lockFn = getCanonicalLockProvider(provider) === "antigravity" ? lockExactModel : lockModel;
   lockFn(provider, connectionId, model, reason, cooldownMs, metadata);
   return true;
@@ -1435,7 +1451,7 @@ export function isModelLocked(
 ): boolean {
   if (!model) return false;
   if (isCrossKeyModelCoolingDown(provider, model)) return true;
-  if (modelLockouts.size === 0) return false;
+  if (modelLockouts.size === 0 || isConnectionCoolingDisabled(connectionId)) return false;
   return exactModelLock.isAnyKeyLocked(
     modelLockouts,
     cleanupModelLockKey,
@@ -1454,7 +1470,7 @@ export function getModelLockoutInfo(
   if (!model) return null;
   const crossKeyInfo = getCrossKeyModelCooldownInfo(provider, model);
   const entry =
-    modelLockouts.size === 0
+    modelLockouts.size === 0 || isConnectionCoolingDisabled(connectionId)
       ? undefined
       : exactModelLock.findLatestLockEntry(
           modelLockouts,
@@ -1618,7 +1634,8 @@ export function isProviderInCooldown(
   if (!provider) return false;
   const providerBreaker = getProviderBreaker(provider);
   if (providerBreaker && !providerBreaker.canExecute()) return true;
-  if (!connectionId) return false;
+  // #2997: the connection-scoped breaker never parks an opted-out connection.
+  if (!connectionId || isConnectionCoolingDisabled(connectionId)) return false;
   return !getCircuitBreaker(connectionCircuitBreakerName(provider, connectionId)).canExecute();
 }
 
@@ -1688,11 +1705,11 @@ export function recordProviderFailure(
     pruneConnectionFailureDedupeEntries();
   }
 
-  const breaker = configureProviderBreaker(
-    provider,
-    profile,
-    failureCircuitBreakerName(provider, connectionId, opts?.isNetworkError)
-  );
+  const breakerName = failureCircuitBreakerName(provider, connectionId, opts?.isNetworkError);
+  // #2997: an opted-out connection does not feed its own breaker (provider-wide
+  // network failures still count toward the provider breaker).
+  if (connectionId && breakerName !== provider && isConnectionCoolingDisabled(connectionId)) return;
+  const breaker = configureProviderBreaker(provider, profile, breakerName);
   if (!breaker) return;
   if (breaker.name === provider && breaker.getStatus().state === "HALF_OPEN") return;
   if (!breaker.canExecute()) return;

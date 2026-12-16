@@ -206,6 +206,7 @@ import { COOLDOWN_MS, HTTP_STATUS } from "../config/constants.ts";
 import { resolveResilienceSettings } from "@/lib/resilience/settings";
 import { classifyProviderError, PROVIDER_ERROR_TYPES } from "../services/errorClassifier.ts";
 import { updateProviderConnection, getProviderConnectionById } from "@/lib/db/providers";
+import { isConnectionCoolingDisabled } from "../services/coolingOptOut.ts";
 
 import { connectionHasExtraKeys } from "../services/apiKeyRotator.ts";
 import { shouldKeepConnectionActiveOnRateLimit } from "./chatCore/rateLimitConnectionGuard.ts";
@@ -347,6 +348,7 @@ import { isKimiCapacityObservation } from "../services/kimiConcurrency.ts";
 import { markBlocked as markAccountSemaphoreBlocked } from "../services/accountSemaphore.ts";
 import {
   getCanonicalLockProvider,
+  hasPerModelQuota,
   lockModel,
   lockModelIfPerModelQuota,
   recordCoreOwnedAntigravityQuotaState,
@@ -3645,7 +3647,9 @@ async function handleChatCoreInner({
               connectionId: errorConnectionId,
               credentials,
             });
-            if (accountSemaphoreKey && !deferAntigravityQuotaStateToCaller) {
+            // #2997: an opted-out connection is never blocked on the account semaphore.
+            const semaphoreBlockAllowed = !isConnectionCoolingDisabled(errorConnectionId);
+            if (accountSemaphoreKey && !deferAntigravityQuotaStateToCaller && semaphoreBlockAllowed) {
               markAccountSemaphoreBlocked(accountSemaphoreKey, quotaCooldownMs);
             }
             if (deferAntigravityQuotaStateToCaller) {
@@ -3706,6 +3710,20 @@ async function handleChatCoreInner({
               const quotaScope = getQuotaScopeLabelForProvider(provider, targetModel);
               console.warn(
                 `[provider] Node ${errorConnectionId} ${quotaScope}-only quota exhausted (${statusCode}) for ${targetModel} - ${Math.ceil(quotaCooldownMs / 1000)}s (cooldown_scope=${quotaScope}, ttl_source=${retryAfterMs ? "upstream" : "inferred"}, connection stays active)`
+              );
+            } else if (
+              // #2997: lockModelIfPerModelQuota reports false for an opted-out connection,
+              // but a per-model quota refusal is still no account verdict: record it only.
+              hasPerModelQuota(provider, model) &&
+              isConnectionCoolingDisabled(errorConnectionId)
+            ) {
+              await updateProviderConnection(errorConnectionId, {
+                lastErrorType: errorType,
+                lastError: persistentMessage,
+                errorCode: statusCode,
+              });
+              console.warn(
+                `[provider] Node ${errorConnectionId} model-scoped quota exhausted (${statusCode}) for ${targetModel} -- cooling opted out, connection stays active`
               );
             } else if (shouldKeepConnectionActiveOnRateLimit(credentials, errorConnectionId)) {
               // A 429 on one key must not disable a connection whose extra keys

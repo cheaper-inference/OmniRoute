@@ -91,6 +91,8 @@ const MIGRATED_FILES = [
   "src/sse/services/credentialSelectionDiagnostics.ts",
   "open-sse/services/tokenRefresh/passiveCodex.ts",
   "src/sse/services/museSessionOwnership.ts",
+  // Session-affinity account identity: a fingerprint of the connection's account key.
+  "src/lib/db/sessionAffinity/accountIdentity.ts",
   "src/server/authz/entra/evaluate.ts",
   "open-sse/executors/m365ImageGeneration.ts",
   "open-sse/services/combo/handoffSessionScope.ts",
@@ -149,4 +151,14 @@ test("the Z Code per-key state map is keyed through the helper", () => {
   // The file keeps createHash for the upstream proof-of-work; only the key fingerprint moves.
   assert.ok(source.includes("opaqueTokenFingerprint(apiKey)"));
   assert.ok(!/createHash\("sha256"\)\.update\(apiKey\)/.test(source));
+});
+
+test("the Codex trace tags are derived through the helper", () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+  const source = readFileSync(path.join(root, "open-sse/config/codexIdentity.ts"), "utf8");
+  // The file keeps createHash for its other digests; only the diagnostic trace tag moves.
+  assert.ok(source.includes("opaqueTokenFingerprint(value, { length: 12 })"));
+  assert.ok(
+    !/createHash\("sha256"\)\.update\(value\)\.digest\("hex"\)\.slice\(0, 12\)/.test(source)
+  );
 });
