@@ -3,44 +3,44 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b397",
+    "batchId": "b398",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b397-92bc4c9b777e",
-    "candidateSha": "92bc4c9b777e2e4da1b02d163e74facf25095a6c",
-    "baseSha": "fce59b3672396744faf4ef6d13513919ab157186",
-    "treeSha": "b6952a692e703077a32f7c112f631fb2d78ce669",
+    "candidateRef": "omni-queue/release-v3.8.56/b398-2dd07b14364c",
+    "candidateSha": "2dd07b14364cf75b6285b8556f045bf35541f342",
+    "baseSha": "92bc4c9b777e2e4da1b02d163e74facf25095a6c",
+    "treeSha": "11605ae70d7b65a1a1047ed1561199a9f6d57c35",
     "prs": [
       {
-        "n": 23061,
-        "head": "d6b34a629c61b03111f8f5647ae9d3c1ab8aa228",
-        "title": "fix(combos): give Muse Ember health probes minimal reasoning and token headroom",
-        "author": "lepkov",
-        "labeledAt": "2026-12-16T15:36:39Z"
+        "n": 21338,
+        "head": "16432acb69637a114c979ee8b635c12c55441bc7",
+        "title": "feat(api): route liquid/<model> decisions to Liquid AI's native System One API",
+        "author": "PixmaNts",
+        "labeledAt": "2026-12-16T16:02:04Z"
       },
       {
-        "n": 23062,
-        "head": "edcfecd673a55fce90d9138da6cc329ef3bdd436",
-        "title": "fix(combos): raise Muse Ember probe timeout floor to 180s",
-        "author": "lepkov",
-        "labeledAt": "2026-12-16T15:37:25Z"
-      },
-      {
-        "n": 23080,
-        "head": "c68a499d1c631f2f921afebecb1661e67711d93d",
-        "title": "fix(quality): clear CodeQL findings in omp settings and two tests",
+        "n": 23078,
+        "head": "8d32916e4663a2d7ae902618877d01f4bb29fd0c",
+        "title": "chore(plugin-v2): apply prettier to combos-map.ts",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T15:42:22Z"
+        "labeledAt": "2026-12-16T16:04:20Z"
       },
       {
-        "n": 23083,
-        "head": "de87c7478cb3525495ef430476ec68893c6e61b6",
-        "title": "test: use fixtures that do not look like API keys",
+        "n": 23086,
+        "head": "d44987c8ffab013478ea3f1a053eeec555a1833a",
+        "title": "chore(release): prov1b train of 7 PRs for v3.8.56 (2026-12-16)",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T15:44:19Z"
+        "labeledAt": "2026-12-16T16:05:29Z"
+      },
+      {
+        "n": 23082,
+        "head": "459f5e655b24a8f725ccb31f8ececb95f4d1cebf",
+        "title": "test(api): stub the live AI Horde catalog in catalog-provider-in-name",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T16:06:27Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T15:56:49.163Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T16:07:56.753Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "53b37cf257bf20ae590ce4f8b2b082d727929d20",
@@ -317,11 +317,45 @@
         "title": "fix(stream-recovery): parse Gemini terminal finishReason from complete SSE events",
         "author": "lepkov",
         "labeledAt": "2026-12-16T15:35:53Z"
+      },
+      {
+        "n": 23061,
+        "head": "d6b34a629c61b03111f8f5647ae9d3c1ab8aa228",
+        "title": "fix(combos): give Muse Ember health probes minimal reasoning and token headroom",
+        "author": "lepkov",
+        "labeledAt": "2026-12-16T15:36:39Z"
+      },
+      {
+        "n": 23062,
+        "head": "edcfecd673a55fce90d9138da6cc329ef3bdd436",
+        "title": "fix(combos): raise Muse Ember probe timeout floor to 180s",
+        "author": "lepkov",
+        "labeledAt": "2026-12-16T15:37:25Z"
+      },
+      {
+        "n": 23080,
+        "head": "c68a499d1c631f2f921afebecb1661e67711d93d",
+        "title": "fix(quality): clear CodeQL findings in omp settings and two tests",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T15:42:22Z"
+      },
+      {
+        "n": 23083,
+        "head": "de87c7478cb3525495ef430476ec68893c6e61b6",
+        "title": "test: use fixtures that do not look like API keys",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T15:44:19Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "92bc4c9b777e2e4da1b02d163e74facf25095a6c",
+      "ref": "omni-queue/release-v3.8.56/b397-92bc4c9b777e",
+      "status": "green",
+      "startedAt": "2026-12-16T15:56:49.163Z",
+      "signatures": []
+    },
     {
       "baseSha": "fce59b3672396744faf4ef6d13513919ab157186",
       "ref": "omni-queue/release-v3.8.56/b396-fce59b367239",
@@ -384,93 +418,21 @@
       "status": "green",
       "startedAt": "2026-12-16T13:37:01.166Z",
       "signatures": []
-    },
-    {
-      "baseSha": "0129a330db755e01bdc04ef6b8ea6009545363a1",
-      "ref": "omni-queue/release-v3.8.56/b387-0129a330db75",
-      "status": "green",
-      "startedAt": "2026-12-16T13:24:50.661Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 398,
-    "ciRuns": 275,
-    "landedPrs": 622,
-    "landedBatches": 249,
+    "batchSeq": 399,
+    "ciRuns": 276,
+    "landedPrs": 626,
+    "landedBatches": 250,
     "redBatches": 26,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T03:48:23.419Z",
-      "type": "land-blessed",
-      "batchId": "b347",
-      "prs": [
-        22837,
-        22891,
-        22166,
-        22525,
-        22626,
-        22668,
-        21896,
-        22634
-      ],
-      "sha": "fcea3b13150c343d2b0b8ba68a49b9580b8bc0b3",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49712882633"
-    },
-    {
-      "at": "2026-12-16T03:48:25.694Z",
-      "type": "landed",
-      "batchId": "b347",
-      "prs": [
-        22837,
-        22891,
-        22166,
-        22525,
-        22626,
-        22668,
-        21896,
-        22634
-      ],
-      "sha": "fcea3b13150c343d2b0b8ba68a49b9580b8bc0b3",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49712882633"
-    },
-    {
-      "at": "2026-12-16T03:49:39.230Z",
-      "type": "batch-started",
-      "batchId": "b349",
-      "prs": [
-        22020,
-        22005,
-        19627,
-        20337,
-        21836,
-        22516,
-        20287,
-        21614
-      ],
-      "sha": "bd5d918bcd0ee93424597978279b8b9771260ae8",
-      "detail": "8 PR(s) on f65447042cd6; window 10; stacked on b348, compared with c8b50250c762",
-      "labeledAt": {
-        "19627": "2026-12-16T03:43:26Z",
-        "20287": "2026-12-16T03:43:48Z",
-        "20337": "2026-12-16T03:43:32Z",
-        "21614": "2026-12-16T03:43:54Z",
-        "21836": "2026-12-16T03:43:37Z",
-        "22005": "2026-12-16T03:43:19Z",
-        "22020": "2026-12-16T03:43:14Z",
-        "22516": "2026-12-16T03:43:44Z"
-      },
-      "kind": "root",
-      "window": 10,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49712882633"
-    },
     {
       "at": "2026-12-16T04:04:03.991Z",
       "type": "checks-green",
@@ -3705,9 +3667,52 @@
       ],
       "sha": "92bc4c9b777e2e4da1b02d163e74facf25095a6c",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49844878762"
+    },
+    {
+      "at": "2026-12-16T16:22:23.657Z",
+      "type": "land-blessed",
+      "batchId": "b397",
+      "prs": [
+        23061,
+        23062,
+        23080,
+        23083
+      ],
+      "sha": "92bc4c9b777e2e4da1b02d163e74facf25095a6c",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49844878762"
+    },
+    {
+      "at": "2026-12-16T16:22:27.413Z",
+      "type": "landed",
+      "batchId": "b397",
+      "prs": [
+        23061,
+        23062,
+        23080,
+        23083
+      ],
+      "sha": "92bc4c9b777e2e4da1b02d163e74facf25095a6c",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49844878762"
+    },
+    {
+      "at": "2026-12-16T16:23:18.649Z",
+      "type": "batch-started",
+      "batchId": "b399",
+      "prs": [
+        23073
+      ],
+      "sha": "b4991eaa567692ea79a63603db5c16bbebf8c083",
+      "detail": "1 PR(s) on 2dd07b14364c; window 10; stacked on b398, compared with 53b37cf257bf",
+      "labeledAt": {
+        "23073": "2026-12-16T16:08:13Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49844878762"
     }
   ],
-  "updatedAt": "2026-12-16T16:22:20.873Z",
+  "updatedAt": "2026-12-16T16:23:20.199Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3718,43 +3723,22 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T16:07:28.648Z",
+  "lastFullReadAt": "2026-12-16T16:22:42.255Z",
   "stack": [
     {
-      "batchId": "b398",
-      "candidateRef": "omni-queue/release-v3.8.56/b398-2dd07b14364c",
-      "candidateSha": "2dd07b14364cf75b6285b8556f045bf35541f342",
-      "baseSha": "92bc4c9b777e2e4da1b02d163e74facf25095a6c",
+      "batchId": "b399",
+      "candidateRef": "omni-queue/release-v3.8.56/b399-b4991eaa5676",
+      "candidateSha": "b4991eaa567692ea79a63603db5c16bbebf8c083",
+      "baseSha": "2dd07b14364cf75b6285b8556f045bf35541f342",
       "compareSha": "53b37cf257bf20ae590ce4f8b2b082d727929d20",
-      "treeSha": "11605ae70d7b65a1a1047ed1561199a9f6d57c35",
+      "treeSha": "e1a5223312d1ec535e3ab28bbac00ffc2610c85e",
       "prs": [
         {
-          "n": 21338,
-          "head": "16432acb69637a114c979ee8b635c12c55441bc7",
-          "title": "feat(api): route liquid/<model> decisions to Liquid AI's native System One API",
-          "author": "PixmaNts",
-          "labeledAt": "2026-12-16T16:02:04Z"
-        },
-        {
-          "n": 23078,
-          "head": "8d32916e4663a2d7ae902618877d01f4bb29fd0c",
-          "title": "chore(plugin-v2): apply prettier to combos-map.ts",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T16:04:20Z"
-        },
-        {
-          "n": 23086,
-          "head": "d44987c8ffab013478ea3f1a053eeec555a1833a",
-          "title": "chore(release): prov1b train of 7 PRs for v3.8.56 (2026-12-16)",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T16:05:29Z"
-        },
-        {
-          "n": 23082,
-          "head": "459f5e655b24a8f725ccb31f8ececb95f4d1cebf",
-          "title": "test(api): stub the live AI Horde catalog in catalog-provider-in-name",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T16:06:27Z"
+          "n": 23073,
+          "head": "956ae6f326219130de59f6c80b4bc9debfd544ee",
+          "title": "fix(sse): strip obfuscation joiners from native Claude tool arguments",
+          "author": "gaurav0107",
+          "labeledAt": "2026-12-16T16:08:13Z"
         }
       ],
       "chainPrs": [
@@ -4058,14 +4042,38 @@
           "title": "test: use fixtures that do not look like API keys",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-16T15:44:19Z"
+        },
+        {
+          "n": 21338,
+          "head": "16432acb69637a114c979ee8b635c12c55441bc7",
+          "title": "feat(api): route liquid/<model> decisions to Liquid AI's native System One API",
+          "author": "PixmaNts",
+          "labeledAt": "2026-12-16T16:02:04Z"
+        },
+        {
+          "n": 23078,
+          "head": "8d32916e4663a2d7ae902618877d01f4bb29fd0c",
+          "title": "chore(plugin-v2): apply prettier to combos-map.ts",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T16:04:20Z"
+        },
+        {
+          "n": 23086,
+          "head": "d44987c8ffab013478ea3f1a053eeec555a1833a",
+          "title": "chore(release): prov1b train of 7 PRs for v3.8.56 (2026-12-16)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T16:05:29Z"
+        },
+        {
+          "n": 23082,
+          "head": "459f5e655b24a8f725ccb31f8ececb95f4d1cebf",
+          "title": "test(api): stub the live AI Horde catalog in catalog-provider-in-name",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T16:06:27Z"
         }
       ],
-      "startedAt": "2026-12-16T16:07:56.753Z",
+      "startedAt": "2026-12-16T16:23:14.772Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T16:22:20.873Z"
-  }
+  ]
 }
