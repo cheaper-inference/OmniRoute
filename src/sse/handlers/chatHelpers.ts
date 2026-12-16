@@ -50,6 +50,7 @@ import {
 import { inheritTrustedLocalRateLimitResponse } from "@omniroute/open-sse/services/rateLimitManager/errors.ts";
 import { isRequestScopedUpstreamFailure } from "./comboFailureLogging";
 import { evictAffinityAfterStreamFailure } from "./chat/streamFailureAffinity";
+import { markCredentialRefreshRejected } from "./chat/revokedCredentialFailover";
 import { isCodexNativeResponsesRequest } from "./requestShapeGuards";
 import { resolveClaudeCodeAutoCombo } from "./claudeCodeAuto";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
@@ -109,10 +110,10 @@ const NON_OAUTH_MODEL_PREFIX = /^(deepseek|qwen|kimi|glm|minimax|mimo)/i;
 const PREFERRED_BY_FAMILY: Record<string, string> = {
   deepseek: "deepseek",
   qwen: "bailian",
-  kimi: "moonshot",
+  kimi: "kimi",
   glm: "zhipu",
   minimax: "minimax",
-  mimo: "moonshot",
+  mimo: "kimi",
 };
 
 const CODEX_NATIVE_RESPONSES_MODELS = new Set(["gpt-5.5"]);
@@ -534,6 +535,7 @@ export async function executeChatWithBreaker({
   // #12150 P1b: additive, optional video-bridge log/Memory shadow — undefined for every
   // non-video request. Passed straight through to handleChatCore; see its own destructure default.
   videoBridgeLog = undefined,
+  checkVisionUrls = false,
   fallbackAttempts = undefined,
   requestUpstreamStartTimeoutMs = undefined,
   forcedConnectionId = null,
@@ -577,6 +579,8 @@ export async function executeChatWithBreaker({
   }
 
   try {
+    // Set when the token endpoint rejects this attempt's refresh token (revokedCredentialFailover).
+    let credentialRefreshRejected = false;
     const chatFn = () =>
       capture(() =>
         runWithProxyContext(proxyInfo?.proxy || null, () =>
@@ -617,6 +621,7 @@ export async function executeChatWithBreaker({
             managedLease,
             beforeUpstreamAttempt,
             videoBridgeLog,
+            checkVisionUrls,
             previousResponseResumed,
             fallbackAttempts,
             requestUpstreamStartTimeoutMs,
@@ -624,22 +629,30 @@ export async function executeChatWithBreaker({
             allowedConnections,
             trustedComboLiveTest,
             skipResourcePressureGuard: true,
+            onCredentialRefreshRejected: () => {
+              credentialRefreshRejected = true;
+            },
             onCredentialsRefreshed: async (newCreds: any) => {
               // An in-pipeline account rotation rewrites refreshedCredentials: the tokens just
               // refreshed belong to that account, not to the one selected first.
               const servedId = refreshedCredentials?.connectionId || credentials.connectionId;
-              await updateProviderCredentials(servedId, {
-                accessToken: newCreds.accessToken,
-                refreshToken: newCreds.refreshToken,
-                expiresIn: newCreds.expiresIn,
-                expiresAt: newCreds.expiresAt,
-                providerSpecificData: newCreds.providerSpecificData,
-                // Cookie/session providers may rotate apiKey mid-request; forward it so the DB
-                // credential doesn't go stale after Set-Cookie rotation.
-                apiKey: newCreds.apiKey,
-                testStatus: newCreds.testStatus ?? "active",
-                isActive: newCreds.isActive,
-              });
+              await updateProviderCredentials(
+                servedId,
+                {
+                  accessToken: newCreds.accessToken,
+                  refreshToken: newCreds.refreshToken,
+                  expiresIn: newCreds.expiresIn,
+                  expiresAt: newCreds.expiresAt,
+                  providerSpecificData: newCreds.providerSpecificData,
+                  // Cookie/session providers may rotate apiKey mid-request; forward it so the DB
+                  // credential doesn't go stale after Set-Cookie rotation.
+                  apiKey: newCreds.apiKey,
+                  testStatus: newCreds.testStatus ?? "active",
+                  isActive: newCreds.isActive,
+                },
+                undefined,
+                provider
+              );
             },
             onRequestSuccess: async () => {
               if (isShadowTraffic) return;
@@ -726,7 +739,7 @@ export async function executeChatWithBreaker({
             },
           })
         )
-      );
+      ).then((result) => markCredentialRefreshRejected(result, credentialRefreshRejected));
 
     const tlsTrackingIdentity = {
       provider,

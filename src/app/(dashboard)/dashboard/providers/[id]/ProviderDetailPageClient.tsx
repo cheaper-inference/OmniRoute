@@ -254,6 +254,7 @@ function ProviderDetail({ providerId }: { providerId: string }) {
     modelMeta,
     syncedAvailableModels,
     syncedCatalogAuthoritative,
+    liveCatalog,
     modelAliases,
     fetchProviderModelMeta,
     fetchAliases,
@@ -367,6 +368,7 @@ function ProviderDetail({ providerId }: { providerId: string }) {
       registryModels,
       syncedModels: syncedAvailableModels,
       syncedCatalogAuthoritative,
+      liveCatalog,
       customModels: (modelMeta.customModels || []).map((cm) => ({
         ...cm,
         id: cm.id,
@@ -381,6 +383,7 @@ function ProviderDetail({ providerId }: { providerId: string }) {
     syncedAvailableModels,
     modelMeta.customModels,
     syncedCatalogAuthoritative,
+    liveCatalog,
     usesCuratedModelsOnly,
   ]);
   const isUpstreamProxyProvider = providerInfo?.category === "upstream-proxy";

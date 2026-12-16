@@ -4,6 +4,7 @@ import { getEmbeddingProvider } from "@omniroute/open-sse/config/embeddingRegist
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
 import { buildJamaiBaseProjectHeaders } from "@omniroute/open-sse/config/providers/registry/jamaibase/index.ts";
 import { MARTLLM_API_BASE_URL } from "@omniroute/open-sse/config/providers/registry/martllm/index.ts";
+import { resolveAnthropicMessagesUrl } from "@omniroute/open-sse/config/anthropicMessagesUrl.ts";
 import {
   GITLAWB_CHAT_URL,
   GITLAWB_MIMO_PRO_ID,
@@ -19,6 +20,12 @@ import {
   WEB_COOKIE_PROVIDERS,
 } from "@/shared/constants/providers";
 import { MODAL_DEFAULT_VALIDATION_MODEL_ID } from "@/shared/constants/modal";
+import {
+  INFOMANIAK_BASE_URL_EXAMPLE,
+  INFOMANIAK_DEFAULT_VALIDATION_MODEL_ID,
+  INFOMANIAK_HTTPS_REQUIRED_MESSAGE,
+  isHttpsBaseUrl,
+} from "@/shared/constants/infomaniak";
 import { validateImageProviderApiKey } from "@/lib/providers/imageValidation";
 import { usesCcWireImage } from "@omniroute/open-sse/services/ccWireImageBuiltins.ts";
 import {
@@ -125,6 +132,7 @@ import { validateZyloApiProvider } from "./validation/zylo";
 import { validateDotHooshProvider } from "./validation/dothoosh";
 import { validateInceptionProvider } from "./validation/inception";
 import { validateLlmtrProvider } from "./validation/llmtr";
+import { validateParetoProvider } from "./validation/pareto";
 import { validateClineProvider } from "./validation/cline";
 import { validateKilocodeProvider } from "./validation/kilocode";
 import { validateMegabrainProvider } from "./validation/megabrain";
@@ -384,6 +392,10 @@ async function dispatchProviderValidation({
     inception: validateInceptionProvider,
     dothoosh: validateDotHooshProvider,
     llmtr: validateLlmtrProvider,
+    // Pareto Inference serves GET /v1/models without authentication, so the generic probe
+    // would green any key. Its chat route authenticates first (401) and refuses a non-streamed
+    // request with 400 streaming_only before holding credits, so the probe is never billed.
+    pareto: validateParetoProvider,
     // Cline and ClinePass serve unauthenticated GET /v1/models (open catalog returning 200 for any key)
     // and require streaming + Cline client headers on /chat/completions. Probe the authenticated route.
     cline: validateClineProvider,
@@ -452,6 +464,41 @@ async function dispatchProviderValidation({
         providerSpecificData,
         baseUrl: normalizeBaseUrl(baseUrl),
         modelId: MODAL_DEFAULT_VALIDATION_MODEL_ID,
+        isLocal,
+      });
+    },
+    /**
+     * Infomaniak AI Tools: the account's product id lives in the Base URL path, so a missing
+     * or non-https Base URL is rejected without a request; otherwise probes `<baseUrl>/models`.
+     */
+    infomaniak: ({ apiKey, providerSpecificData }: any) => {
+      // The endpoint path carries the account's AI Tools product id; without a Base URL
+      // the probe would hit the registry placeholder.
+      const baseUrl = (providerSpecificData?.baseUrl || "").trim();
+      if (!baseUrl) {
+        return {
+          valid: false,
+          error: `Infomaniak requires a Base URL with your AI Tools product id (e.g. ${INFOMANIAK_BASE_URL_EXAMPLE}).`,
+        };
+      }
+      // The API key goes out as a Bearer token, so never probe over plain http.
+      if (!isHttpsBaseUrl(baseUrl)) {
+        return { valid: false, error: INFOMANIAK_HTTPS_REQUIRED_MESSAGE };
+      }
+      // A models URL override replaces the probe endpoint verbatim, so it needs the same check.
+      const modelsUrl =
+        typeof providerSpecificData?.modelsUrl === "string"
+          ? providerSpecificData.modelsUrl.trim()
+          : "";
+      if (modelsUrl && !isHttpsBaseUrl(modelsUrl)) {
+        return { valid: false, error: INFOMANIAK_HTTPS_REQUIRED_MESSAGE };
+      }
+      return validateOpenAILikeProvider({
+        provider: "infomaniak",
+        apiKey,
+        providerSpecificData,
+        baseUrl: normalizeBaseUrl(baseUrl),
+        modelId: INFOMANIAK_DEFAULT_VALIDATION_MODEL_ID,
         isLocal,
       });
     },
@@ -648,7 +695,16 @@ async function dispatchProviderValidation({
         });
       }
 
-      const requestBaseUrl = `${baseUrl}${entry.urlSuffix || ""}`;
+      const stockMessagesUrl = `${entry.baseUrl || ""}${entry.urlSuffix || ""}`;
+      const requestBaseUrl =
+        provider === "anthropic"
+          ? resolveAnthropicMessagesUrl(
+              typeof providerSpecificData?.baseUrl === "string"
+                ? providerSpecificData.baseUrl
+                : null,
+              stockMessagesUrl
+            )
+          : `${baseUrl}${entry.urlSuffix || ""}`;
       const requestHeaders = {
         ...(entry.headers || {}),
       };

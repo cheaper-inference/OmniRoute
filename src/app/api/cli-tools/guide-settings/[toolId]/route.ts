@@ -6,6 +6,7 @@ import * as yaml from "js-yaml";
 import { requireCliToolsAuth } from "@/lib/api/requireCliToolsAuth";
 import { getRuntimePorts } from "@/lib/runtime/ports";
 import { getCliPrimaryConfigPath, getOpenCodeConfigPath } from "@/shared/services/cliRuntime";
+import { writeOwnerOnlyFile } from "@/lib/cli-helper/writeOwnerOnlyFile";
 import { mergeOpenCodeConfigText } from "@/shared/services/opencodeConfig";
 import { guideSettingsSaveSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
@@ -195,7 +196,7 @@ async function saveContinueConfig({ baseUrl, apiKey, model }) {
   existingConfig.models = models;
 
   // Write back
-  await fs.writeFile(configPath, JSON.stringify(existingConfig, null, 2), "utf-8");
+  await writeOwnerOnlyFile(configPath, JSON.stringify(existingConfig, null, 2));
 
   return NextResponse.json({
     success: true,
@@ -240,7 +241,7 @@ async function saveOpenCodeConfig({ baseUrl, apiKey, model, models, modelLabels,
     catalog,
   });
 
-  await fs.writeFile(configPath, nextConfigText, "utf-8");
+  await writeOwnerOnlyFile(configPath, nextConfigText);
 
   return NextResponse.json({
     success: true,
@@ -302,7 +303,7 @@ async function saveHermesConfig({ baseUrl, apiKey, model }) {
     },
   };
 
-  await fs.writeFile(configPath, yaml.dump(nextConfig, { lineWidth: -1 }), "utf-8");
+  await writeOwnerOnlyFile(configPath, yaml.dump(nextConfig, { lineWidth: -1 }));
 
   return NextResponse.json({
     success: true,

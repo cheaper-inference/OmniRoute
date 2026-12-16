@@ -338,6 +338,18 @@ Before #7274, `resolveSessionAffinityTtlMs()` hard-bailed to `0` for every provi
 
 The three session-affinity headers are never forwarded upstream — executors build their own upstream headers from scratch rather than passing client headers through, so this stays an internal correlation id only.
 
+### Failover after a revoked credential (`revokedCredentialFailover`)
+
+**Scope:** one client request (every target of a combo request shares it). Opt-in; absent or `any-account` keeps the default failover.
+
+**Purpose:** when an account answers with a revocation-class 401 (`token_invalidated`, `token_revoked`, a rejected refresh token, a deactivated account), the default router replays the request on the next account. For OAuth seats that share one upstream workspace (for example several ChatGPT Business/Team seats), that replays a conversation that started on the revoked seat on a sibling seat of the same workspace. Operators who would rather surface the 401 can limit or turn off that failover.
+
+- Setting: `revokedCredentialFailover: { mode, providers }` — `mode` is `any-account` (default), `other-workspace` (skip accounts with the same `providerSpecificData.workspaceId`, the value Codex sends as `chatgpt-account-id`) or `none` (no other account of the provider; the client gets the 401). `providers` overrides `mode` per provider id. Schema: `src/shared/validation/settingsSchemas.ts`; resolution: `src/shared/constants/revokedCredentialFailover.ts::resolveRevokedCredentialFailoverMode()`.
+- Enforcement: `src/sse/handlers/chat/revokedCredentialFailover.ts` (classifier and request-scoped guard), wired into `handleSingleModelChat` in `src/sse/handlers/chat.ts`. A combo target the guard blocks is answered locally with `revoked_credential_failover_blocked`, a request-scoped code, so the account it never dialed is not cooled down.
+- Only the in-request failover changes. The revoked account is still marked by `markAccountUnavailable` and the refresh path as before, and a later request is routed normally. Accounts without a workspace id are never treated as sharing one; use `none` when that is too permissive.
+
+Regression guard: `tests/unit/revoked-credential-failover.test.ts`.
+
 ### Exclusive managed session connection leases
 
 **Scope:** one active managed HTTP client/session owns one eligible OmniRoute connection.
@@ -474,6 +486,44 @@ entry is deleted entirely. The counterpart `recordModelLockoutFailure()`
 increments the count (and escalates the cooldown) on failures within the
 escalation window. This success-decay is in addition to plain timer expiry —
 either path can re-enable a model.
+
+### Cross-Key Model Cooldown (opt-in, off by default)
+
+**Scope:** provider + model, across every connection/key of that provider.
+
+**Purpose:** stop a single transient upstream outage from being multiplied by the
+size of the key pool. When several distinct keys of a provider answer the same
+model with a transient server error, rotating through the remaining keys just
+burns every attempt on the same failure. Once the guard trips it cools the model
+on ALL keys for a short period so routing advances to a sibling model or target
+immediately; other models on the same provider stay eligible.
+
+**Implementation:** `open-sse/services/accountFallback/crossKeyModelCooldown.ts`
+(state/pruning/config), recorded from `markAccountUnavailable()` in
+`src/sse/services/auth.ts`, consulted by `isModelLocked()` /
+`getModelLockoutInfo()` / `scanTransientModelLock()` in
+`open-sse/services/accountFallback.ts`, and cleared by `clearModelLock()`,
+`decayModelFailureCount()` (healthy response) and `clearAllModelLockouts()`.
+`scanTransientModelLock()` and the combo cooldown helper classify the reason
+`cross_key_model_cooldown` as transient for short combo retry waits.
+
+**Invariants:**
+
+- Off unless `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_ENABLED=true` (default `false`).
+- Trips only after >= `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_THRESHOLD` (default `2`)
+  **distinct** `connectionId`s fail the same `(provider, model)` with a qualifying
+  status within `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_WINDOW_MS` (default `120000`).
+- One key failing repeatedly never trips it; the failure window resets when the
+  cooldown trips.
+- `429` is never counted, even if listed; only transient 5xx codes are accepted
+  (default `502,503,504`).
+- Cooldown duration is `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_MS` (default `45000`);
+  expiry is lazy and stale failures/entries are pruned on read and write, with a
+  bounded map so state cannot leak memory.
+- Optional provider filter: `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_PROVIDERS`
+  (comma-separated canonical ids, unset = all providers).
+
+Regression guard: `tests/unit/cross-key-model-cooldown.test.ts`.
 
 **State:** lockouts are held **in-memory** (per-process `Map`s of
 `ModelLockoutEntry` keyed by `provider:connectionId:model`, exact-scope locks by

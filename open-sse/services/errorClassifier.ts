@@ -278,6 +278,141 @@ function isFreeTierClientRefusal(bodyStr: string): boolean {
   return FREE_TIER_REFUSAL_SIGNALS.some((signal) => lower.includes(signal));
 }
 
+// Relay providers increasingly allowlist the CLIENT instead of serving any API
+// key: they answer 403 with a notice naming the official coding CLIs they
+// accept and refusing everything else. The credential is healthy and every
+// sibling connection receives the same verdict, because nothing about the
+// account is being judged. Measured bodies (2026-12-13, two relays) carried the
+// Chinese wording below.
+//
+// The recognition is worded, not coded: the structured `client_not_allowed` code
+// alone is NOT evidence, because relays echo it inside ban notices and inside
+// unrelated errors. Both languages need a restriction shape, so a ban notice that
+// merely tells the user to switch clients does not match.
+//
+// The clause window is bounded (character-class steps, like the neighbouring 403
+// patterns in this file) so an upstream body cannot make it expensive, and it
+// steps over list punctuation only where a list actually continues:
+// "Codex, Claude Code", "Codex，Claude Code", and versions such as "0.150" or
+// "1.x". Ordinary clause and sentence breaks still end the window, and the
+// Chinese negation forms 不仅支持 / 并非仅支持 / 不仅仅是仅支持 / 并不是仅支持 are excluded.
+const CHINESE_ALLOWLIST_REFUSAL_PATTERN =
+  /(?<!不)(?<!非)(?<!是)(?<!不仅)仅支持(?:(?![，,。.！!？?；;：:…\n\r\\])[\s\S]|,[ \t]?(?=[A-Za-z0-9])|，[ \t]?(?=[A-Za-z0-9])|\.(?=\d)|(?<=\d)\.(?=[A-Za-z])){0,160}官方编程客户端/g;
+
+// English relays say the same thing in prose: "official clients only", "only the
+// official coding CLIs are supported", or the word allowlist. The noun on its own
+// is not enough — ban notices tell users to switch to the official client too.
+// The qualifier has to describe what the endpoint accepts. An imperative telling
+// the caller to switch clients ("Only use the official client.") is advice, not a
+// restriction, so it does not match.
+const ENGLISH_ALLOWLIST_REFUSAL_PATTERNS = [
+  /\bofficial (?:coding )?(?:cli|client)s?\b[^.!?\n,;:，；：]{0,20}\b(?:only|are (?:the )?only)\b|\b(?:only|just)\b[^.!?\n,;:，；：]{0,40}\bofficial (?:coding )?(?:cli|client)s?\b[^.!?\n,;:，；：]{0,12}\b(?:accepted|allowed|permitted|supported)\b|\b(?:only|just)\b[^.!?\n,;:，；：]{0,40}\bofficial (?:coding )?(?:cli|client)s?\b[^.!?\n,;:，；：]{0,20}\b(?:are|is)\s+(?:the\s+)?(?:only|accepted|allowed|permitted|supported)\b/i,
+  /\bclient\s+allowlist\b/i,
+];
+
+// A body that announces a penalty applied to the caller is a ban, not a client
+// allowlist, even when it also carries allowlist wording. The cue is a phrase
+// shape rather than a word list, so "account has been permanently banned" and
+// "you have been banned" count while "unofficial clients are banned" (a warning
+// about callers, not about this account) does not.
+const ACCOUNT_PENALTY_SUBJECT =
+  /\b(?:accounts?|you|keys?|users?|subscriptions?)\b|(?:账号|账户|您|你|用户|密钥)/i;
+const PENALTY_VERB_PATTERN =
+  /\b(?:ban|banned|banning|suspended|suspending|terminated|deactivated|disabled|blocked|revoked|blacklisted)\b|(?:封禁|封号|停用|冻结|禁用)/gi;
+
+// A negated penalty says the opposite ("your account is not blocked"). The check is
+// per verb and clause-scoped, so a body that denies one penalty and states another
+// still parks the credential, and a negation in a neighbouring clause is ignored.
+const PENALTY_NEGATION_BEFORE =
+  /(?:\b(?:not|never|no longer)\b(?:\s+(?!but\b)\S+){0,3}\s*|\b(?:is|are|was|were|has|have|had|do|does|did|can|could|would|should|must|wo|will)n't(?:\s+(?!but\b)\S+){0,3}\s*|(?:不|未|没有|尚未)\S{0,6})$/i;
+
+const CLAUSE_BREAK = /[，,。.！!？?；;：:…\n\r]|\\[nr]/;
+
+// A coordinated client clause has its own subject, not the earlier account.
+const CLIENT_SUBJECT_CLAUSE =
+  /\b(?:and|but)\s+(?=(?:unofficial\s+(?:clients?|clis?)|scripts?)\s+(?:is|are|was|were|has|have)\b)/i;
+const LATER_PENALTY_CLAUSE = /\band\s+(?:later|then|subsequently)\s+/i;
+
+function hasAccountPenalty(bodyStr: string): boolean {
+  // Clause-scoped: a subject and a penalty verb must share one clause, and that
+  // clause must not negate the verb. Keeping the subject close is deliberate —
+  // pairing a subject with a verb across a clause break is what turns a warning
+  // about callers into a phantom ban and parks a healthy credential.
+  for (const clauseText of normaliseBody(bodyStr)
+    .split(CLAUSE_BREAK)
+    .flatMap((part) => part.split(CLIENT_SUBJECT_CLAUSE))) {
+    if (!ACCOUNT_PENALTY_SUBJECT.test(clauseText)) continue;
+    for (const verb of clauseText.matchAll(PENALTY_VERB_PATTERN)) {
+      if (verb.index === undefined) continue;
+      const before = clauseText.slice(Math.max(0, verb.index - 48), verb.index);
+      const clause = before.split(LATER_PENALTY_CLAUSE).pop() ?? "";
+      if (PENALTY_NEGATION_BEFORE.test(clause)) continue;
+      return true;
+    }
+  }
+  return false;
+}
+
+const EVIDENCE_NEGATION = /\b(?:not|never)\b|n't|不|并非|未|没有|从未|并未/i;
+
+// A raw JSON body carries newlines, tabs and carriage returns as the two
+// characters backslash+n/r/t, which glues them to the following word and defeats
+// word boundaries. Matching runs on a normalised copy where those escapes are
+// spaces.
+function normaliseBody(bodyStr: string): string {
+  // Escaped newlines become real ones so they still end a clause and restore the
+  // word boundary; a tab becomes a space.
+  return bodyStr.replace(/\\n|\\r/g, "\n").replace(/\\t/g, " ");
+}
+
+function hasClientAllowlistEvidence(bodyStr: string): boolean {
+  const text = normaliseBody(bodyStr);
+  for (const chinese of text.matchAll(CHINESE_ALLOWLIST_REFUSAL_PATTERN)) {
+    const start = chinese.index ?? 0;
+    const runUp = text
+      .slice(Math.max(0, start - 8), start)
+      .split(CLAUSE_BREAK)
+      .pop();
+    if (!EVIDENCE_NEGATION.test(runUp ?? "")) return true;
+  }
+  return ENGLISH_ALLOWLIST_REFUSAL_PATTERNS.some((pattern) => {
+    const global = new RegExp(pattern.source, `${pattern.flags}g`);
+    for (const match of text.matchAll(global)) {
+      // "official clients are not the only ones we allow" and "we do not accept
+      // that official clients only" both say the opposite, so the run-up before the
+      // match counts too.
+      // Only the run-up inside the same clause counts: a negation that denied a
+      // different clause must not cancel the evidence.
+      const start = match.index ?? 0;
+      const runUp = text
+        .slice(Math.max(0, start - 24), start)
+        .split(CLAUSE_BREAK)
+        .pop();
+      // A negator can also follow the qualifier ("official clients are not
+      // supported"), so a short tail is part of the context too.
+      const tail =
+        text.slice(start + match[0].length, start + match[0].length + 20).split(CLAUSE_BREAK)[0] ??
+        "";
+      // A complete exclusion of scripts reinforces "official clients only".
+      // Other trailing negations still have to be checked.
+      const excludesScripts =
+        /\bonly$/i.test(match[0]) && /^\s+and\s+not\s+scripts?\s*$/i.test(tail);
+      if (!EVIDENCE_NEGATION.test(`${runUp ?? ""}${match[0]}${excludesScripts ? "" : tail}`))
+        return true;
+    }
+    return false;
+  });
+}
+
+function isClientAllowlistRefusal(bodyStr: string): boolean {
+  if (!hasClientAllowlistEvidence(bodyStr)) return false;
+  // A penalty on the account wins wherever it sits in the body: parking a dead
+  // credential costs a retry loop, while parking a healthy one costs a year-long
+  // cooldown, and the cue shapes below are account-scoped enough that a warning
+  // about callers does not trip them.
+  return !hasAccountPenalty(bodyStr);
+}
+
 function isGeoBlockEligibleProvider(provider?: string | null): boolean {
   const p = (provider || "").toLowerCase();
   if (
@@ -708,7 +843,21 @@ export function classifyProviderError(
       return PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR;
     }
 
-    if (provider && getProviderCategory(provider) === "apikey") {
+    // An explicit client allowlist refusal is a route error, not an account
+    // auth error. Without this label, the generic API-key 403 below returns
+    // null and falls back to auth_error with a short (3 s) cooldown.
+    // Preserve the route-error classification for connection diagnostics and
+    // call logs; this does not alter the provider's client access policy.
+    // Gated to apikey providers, like the free-tier check is gated to opencode:
+    // an OAuth 403 keeps the existing handling, which for an unrecognised body
+    // is the terminal FORBIDDEN class. The category is read once for this gate
+    // and the short-circuit below.
+    const isApiKeyProvider = !!provider && getProviderCategory(provider) === "apikey";
+    if (isApiKeyProvider && isClientAllowlistRefusal(bodyStr)) {
+      return PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR;
+    }
+
+    if (isApiKeyProvider) {
       return null;
     }
     // No-credential ("authType: none") providers — free, stateless per-request

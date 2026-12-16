@@ -1784,7 +1784,7 @@ These endpoints mirror Gemini's API format for clients that expect native Gemini
 | Endpoint                 | Method | Description                                            |
 | ------------------------ | ------ | ------------------------------------------------------ |
 | `/api/init`              | GET    | Start background sync services (management auth)       |
-| `/api/tags`              | GET    | Ollama-compatible model tags (for Ollama clients)      |
+| `/api/tags`              | GET    | Legacy fixed Ollama tags list; use `/v1/api/tags`      |
 | `/api/restart`           | POST   | Trigger graceful server restart                        |
 | `/api/shutdown`          | POST   | Trigger graceful server shutdown                       |
 | `/api/system/env/repair` | POST   | Repair OAuth provider environment variables            |
@@ -1940,9 +1940,11 @@ POST /v1/api/chat
 # Model listing for Ollama clients using an API key, including OmniRoute Cloud
 GET /v1/api/tags
 
-# Legacy model listing (Ollama format)
+# Legacy model listing (Ollama format): deprecated, use /v1/api/tags
 GET /api/tags
 ```
+
+`GET /api/tags` at the root is legacy. It returns a fixed sample list (`open-sse/config/ollamaModels.ts`), not the model catalog, and it sits in the management route tier, so an inference API key does not authorize it. Ollama clients should use `/v1/api/tags`.
 
 Set the Ollama base URL to `https://your-host.example/v1` and send
 `Authorization: Bearer YOUR_API_KEY` to list models from the same catalog as `/v1/models`.

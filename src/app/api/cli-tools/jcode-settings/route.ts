@@ -11,6 +11,7 @@ import {
   getCliRuntimeStatus,
 } from "@/shared/services/cliRuntime";
 import { createBackup } from "@/shared/services/backupService";
+import { writeOwnerOnlyFile } from "@/lib/cli-helper/writeOwnerOnlyFile";
 import { saveCliToolLastConfigured, deleteCliToolLastConfigured } from "@/lib/db/cliToolState";
 import { cliMultiModelConfigSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
@@ -216,7 +217,7 @@ export async function POST(request: Request) {
     const block = renderManagedBlock(baseUrl, apiKey, models);
     const updated = base ? `${base}\n\n${block}\n` : `${block}\n`;
 
-    await fs.writeFile(configPath, updated, "utf-8");
+    await writeOwnerOnlyFile(configPath, updated);
 
     // Persist last-configured timestamp
     try {
@@ -267,7 +268,7 @@ export async function DELETE(request: Request) {
     if (!remaining.trim()) {
       await fs.rm(configPath, { force: true });
     } else {
-      await fs.writeFile(configPath, remaining, "utf-8");
+      await writeOwnerOnlyFile(configPath, remaining);
     }
 
     // Clear last-configured timestamp
