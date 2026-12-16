@@ -268,6 +268,45 @@ test("Firefly edit rejects a target that would silently drop a supplied referenc
   assert.deepEqual(urls, []);
 });
 
+test("Firefly edit gives the seedream-4 alias the same one-reference limit as its canonical variant", async () => {
+  await seedAdobeFireflyConnection();
+  const urls: string[] = [];
+  globalThis.fetch = async (url) => {
+    urls.push(String(url));
+    if (String(url) === ADOBE_FIREFLY_IMAGE_UPLOAD_URL) {
+      return Response.json({ images: [{ id: `alias-reference-${urls.length}` }] });
+    }
+    if (String(url) === ADOBE_FIREFLY_IMAGE_SUBMIT_URL) {
+      return Response.json({ links: { result: "https://poll.example/job/alias" } });
+    }
+    assert.equal(String(url), "https://poll.example/job/alias");
+    return Response.json({
+      status: "COMPLETED",
+      outputs: [{ image: { presignedUrl: "https://cdn.example/alias.png" } }],
+    });
+  };
+
+  const response = await imageEditRoute.POST(
+    new Request("http://localhost/api/v1/images/edits", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        model: "adobe-firefly/seedream-4",
+        prompt: "combine both references",
+        images: [REF_A, REF_B],
+      }),
+    })
+  );
+  const body = (await response.json()) as ErrorResponseBody;
+  assert.equal(response.status, 422, JSON.stringify(body));
+  assert.equal(body.error.code, "unsupported_reference_count");
+  assert.equal(
+    body.error.message,
+    "Selected Adobe Firefly model cannot use all supplied edit images"
+  );
+  assert.deepEqual(urls, []);
+});
+
 test("Firefly edit never turns a reference into text-only generation", async () => {
   await seedAdobeFireflyConnection();
   const paths: string[] = [];

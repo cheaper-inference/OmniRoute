@@ -180,12 +180,29 @@ interface ResolvedAdobeImageModel {
   supportedSizes?: string[];
 }
 
+/** A local reference limit, lowered to the one Adobe advertises when it advertises one. */
+function capAdobeReferenceLimit(limit: number, advertised: number | null): number {
+  return advertised !== null && advertised >= 0 ? Math.min(limit, advertised) : limit;
+}
+
 function resolveBuiltInAdobeImage(id: string): ResolvedAdobeImageModel | null {
   const legacy = id.match(/^firefly-(.+?)(?:-\d+k)?-\d+x\d+$/)?.[1];
   const builtIn = Object.hasOwn(ADOBE_FIREFLY_IMAGE_MODELS, id) ? id : legacy;
   if (!builtIn || !Object.hasOwn(ADOBE_FIREFLY_IMAGE_MODELS, builtIn)) return null;
   const resolved = resolveAdobeImageModel(builtIn);
-  return { spec: resolved.spec, maxReferences: /nano-banana|gpt-image/.test(resolved.id) ? 4 : 2 };
+  const { upstreamModelId, upstreamModelVersion } = resolved.spec;
+  // An alias keeps the limit of the bundled variant of the same upstream model
+  // (seedream-4 and seedream-seedream-v4 both take one reference).
+  const bundled = getAdobeFireflyFallbackCatalog("image").find(
+    (entry) =>
+      entry.upstreamModelId === upstreamModelId &&
+      entry.upstreamModelVersion === upstreamModelVersion
+  );
+  const limit = /nano-banana|gpt-image/.test(resolved.id) ? 4 : 2;
+  return {
+    spec: resolved.spec,
+    maxReferences: capAdobeReferenceLimit(limit, bundled?.capabilities.maxReferenceItems ?? null),
+  };
 }
 
 async function discoverExactAdobeImage(
@@ -225,11 +242,9 @@ function adobeImageSpec(
   if (!family) throw new AdobeFireflyError("Unsupported Adobe Firefly image model family", 400);
 
   const limit = family === "generic" ? 2 : 4;
-  const advertisedLimit = entry.capabilities.maxReferenceItems;
   return {
     spec: { upstreamModelId, upstreamModelVersion: entry.upstreamModelVersion, family },
-    maxReferences:
-      advertisedLimit !== null && advertisedLimit >= 0 ? Math.min(limit, advertisedLimit) : limit,
+    maxReferences: capAdobeReferenceLimit(limit, entry.capabilities.maxReferenceItems),
     supportedSizes: entry.capabilities.supportedSizes,
   };
 }
