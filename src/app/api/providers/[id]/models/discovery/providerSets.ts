@@ -143,6 +143,10 @@ export const NAMED_OPENAI_STYLE_PROVIDERS = new Set([
   // ParalonCloud — GET https://paraloncloud.com/v1/models is key-gated; the registry
   // seed is only the offline fallback.
   "paraloncloud",
+  // xKiro is an OpenAI-compatible gateway on https://api.xkiro.com/v1/chat/completions
+  // whose live /v1/models catalog is keyed; the registry seed stays as the offline
+  // fallback.
+  "xkiro",
 ]);
 
 export function isNamedOpenAIStyleProvider(provider: string): boolean {
