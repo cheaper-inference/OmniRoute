@@ -3,23 +3,30 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b419",
+    "batchId": "b420",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b419-fef48ae2d695",
-    "candidateSha": "fef48ae2d69531ae1970697d75139c8e3c926fce",
-    "baseSha": "fcbb9954faa7ef1ee3cef4a946a7e682730596bb",
-    "treeSha": "2ea041ddeeb784a0118137b0c93ab6abb81f37c4",
+    "candidateRef": "omni-queue/release-v3.8.56/b420-e790ea189cd3",
+    "candidateSha": "e790ea189cd306e655cb04044a79f05e840cfd6f",
+    "baseSha": "fef48ae2d69531ae1970697d75139c8e3c926fce",
+    "treeSha": "3f4245e1c9c574c8c348b7e933e59c923bd4486c",
     "prs": [
       {
-        "n": 21835,
-        "head": "44d822f6861c393c57f06db3ece93229442feea6",
-        "title": "fix(resilience): make disableCooling keep a connection routable through every transient mechanism",
-        "author": "MikeTuev",
-        "labeledAt": "2026-12-16T23:19:54Z"
+        "n": 23131,
+        "head": "6e406a25661e78525e36398ea1e71aacd45caf68",
+        "title": "fix(sse): keep images from Ollama chat messages on /api/chat",
+        "author": "nurlanmnn",
+        "labeledAt": "2026-12-16T23:20:26Z"
+      },
+      {
+        "n": 23132,
+        "head": "47fa59e9f9dde0a22cadd2afb9d68caa9aacdb87",
+        "title": "test(sse): compare the whole field-downgrade warning line",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T23:20:35Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T23:21:02.411Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T23:37:04.530Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "1a46cc73db819f51d9409b2b9e636bd1a3bb9cea",
@@ -30,11 +37,24 @@
         "title": "ci(lint): pull the pinned hadolint image from ghcr.io",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-16T22:55:11Z"
+      },
+      {
+        "n": 21835,
+        "head": "44d822f6861c393c57f06db3ece93229442feea6",
+        "title": "fix(resilience): make disableCooling keep a connection routable through every transient mechanism",
+        "author": "MikeTuev",
+        "labeledAt": "2026-12-16T23:19:54Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "fef48ae2d69531ae1970697d75139c8e3c926fce",
+      "ref": "omni-queue/release-v3.8.56/b419-fef48ae2d695",
+      "status": "green",
+      "startedAt": "2026-12-16T23:21:02.411Z",
+      "signatures": []
+    },
     {
       "baseSha": "fcbb9954faa7ef1ee3cef4a946a7e682730596bb",
       "ref": "omni-queue/release-v3.8.56/b418-fcbb9954faa7",
@@ -97,13 +117,6 @@
       "status": "green",
       "startedAt": "2026-12-16T19:46:46.416Z",
       "signatures": []
-    },
-    {
-      "baseSha": "2f198506bf4a5fdca2f88f4dc38504548ff121d9",
-      "ref": "omni-queue/release-v3.8.56/b409-2f198506bf4a",
-      "status": "green",
-      "startedAt": "2026-12-16T19:36:43.347Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -112,50 +125,13 @@
   "counters": {
     "batchSeq": 420,
     "ciRuns": 297,
-    "landedPrs": 692,
-    "landedBatches": 271,
+    "landedPrs": 693,
+    "landedBatches": 272,
     "redBatches": 31,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T09:40:05.346Z",
-      "type": "batch-started",
-      "batchId": "b374",
-      "prs": [
-        20412,
-        20460,
-        20597,
-        20797,
-        20983,
-        21438
-      ],
-      "sha": "95d808b15543e6f8f7bbb1d65c50ff76b724a691",
-      "detail": "6 PR(s) on 51dbf60dc9d9; window 9; stacked on b373, compared with b6f49fc8ecde",
-      "labeledAt": {
-        "20412": "2026-12-16T09:25:29Z",
-        "20460": "2026-12-16T09:26:34Z",
-        "20597": "2026-12-16T09:27:48Z",
-        "20797": "2026-12-16T09:28:52Z",
-        "20983": "2026-12-16T09:30:06Z",
-        "21438": "2026-12-16T09:31:27Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49765986053"
-    },
-    {
-      "at": "2026-12-16T09:44:37.479Z",
-      "type": "checks-green",
-      "batchId": "b373",
-      "prs": [
-        21551,
-        21663
-      ],
-      "sha": "51dbf60dc9d99e7147d6045b8a6dd969c480af21",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49767048734"
-    },
     {
       "at": "2026-12-16T09:45:06.362Z",
       "type": "land-blessed",
@@ -3177,9 +3153,30 @@
       ],
       "sha": "fef48ae2d69531ae1970697d75139c8e3c926fce",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49934627356"
+    },
+    {
+      "at": "2026-12-16T23:45:38.560Z",
+      "type": "land-blessed",
+      "batchId": "b419",
+      "prs": [
+        21835
+      ],
+      "sha": "fef48ae2d69531ae1970697d75139c8e3c926fce",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49934627356"
+    },
+    {
+      "at": "2026-12-16T23:45:42.579Z",
+      "type": "landed",
+      "batchId": "b419",
+      "prs": [
+        21835
+      ],
+      "sha": "fef48ae2d69531ae1970697d75139c8e3c926fce",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49934627356"
     }
   ],
-  "updatedAt": "2026-12-16T23:45:36.359Z",
+  "updatedAt": "2026-12-16T23:45:54.049Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3190,53 +3187,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T23:36:35.050Z",
-  "stack": [
-    {
-      "batchId": "b420",
-      "candidateRef": "omni-queue/release-v3.8.56/b420-e790ea189cd3",
-      "candidateSha": "e790ea189cd306e655cb04044a79f05e840cfd6f",
-      "baseSha": "fef48ae2d69531ae1970697d75139c8e3c926fce",
-      "compareSha": "1a46cc73db819f51d9409b2b9e636bd1a3bb9cea",
-      "treeSha": "3f4245e1c9c574c8c348b7e933e59c923bd4486c",
-      "prs": [
-        {
-          "n": 23131,
-          "head": "6e406a25661e78525e36398ea1e71aacd45caf68",
-          "title": "fix(sse): keep images from Ollama chat messages on /api/chat",
-          "author": "nurlanmnn",
-          "labeledAt": "2026-12-16T23:20:26Z"
-        },
-        {
-          "n": 23132,
-          "head": "47fa59e9f9dde0a22cadd2afb9d68caa9aacdb87",
-          "title": "test(sse): compare the whole field-downgrade warning line",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T23:20:35Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 23129,
-          "head": "2a3d0b2cf05665012a5c77a5baa35e8e30004735",
-          "title": "ci(lint): pull the pinned hadolint image from ghcr.io",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T22:55:11Z"
-        },
-        {
-          "n": 21835,
-          "head": "44d822f6861c393c57f06db3ece93229442feea6",
-          "title": "fix(resilience): make disableCooling keep a connection routable through every transient mechanism",
-          "author": "MikeTuev",
-          "labeledAt": "2026-12-16T23:19:54Z"
-        }
-      ],
-      "startedAt": "2026-12-16T23:37:04.530Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T23:45:36.359Z"
-  }
+  "lastFullReadAt": "2026-12-16T23:45:49.237Z"
 }
