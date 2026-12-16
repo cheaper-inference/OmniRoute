@@ -7,6 +7,7 @@ import { REGISTRY } from "../../open-sse/config/providerRegistry.ts";
 import { bharatcodeProvider } from "../../open-sse/config/providers/registry/bharatcode/index.ts";
 import { parseModel } from "../../open-sse/services/model.ts";
 import { DefaultExecutor, getExecutor } from "../../open-sse/executors/index.ts";
+import { handleChatCore } from "../../open-sse/handlers/chatCore.ts";
 import { validateProviderApiKey } from "../../src/lib/providers/validation.ts";
 import { ALIAS_TO_PROVIDER_ID } from "../../open-sse/services/providerAlias.ts";
 import { PROVIDER_ENDPOINTS } from "../../src/shared/constants/config.ts";
@@ -151,6 +152,46 @@ test("BharatCode forwards the chat body and returns the upstream completion unch
   const received = await (result.response as Response).json();
   assert.equal(received.choices[0].message.content, "pong");
   assert.equal(received.model, "glm-5.3-flash");
+  assert.equal(received.usage.total_tokens, 4);
+});
+
+test("BharatCode chat path translates the request and response through handleChatCore", async (t) => {
+  const upstream = {
+    id: "chatcmpl-bc-chat",
+    object: "chat.completion",
+    model: "glm-5.3-flash",
+    choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: "pong" } }],
+    usage: { prompt_tokens: 3, completion_tokens: 1, total_tokens: 4 },
+  };
+  const fetchMock = t.mock.method(globalThis, "fetch", async () => Response.json(upstream));
+  const body = {
+    model: "bharatcode/glm-5.3-flash",
+    stream: false,
+    messages: [{ role: "user", content: "ping" }],
+  };
+
+  const result = await handleChatCore({
+    body: structuredClone(body),
+    modelInfo: { provider: "bharatcode", model: "glm-5.3-flash", extendedContext: false },
+    credentials: { apiKey: TEST_CREDENTIAL, providerSpecificData: {} },
+    log: { debug() {}, info() {}, warn() {}, error() {} },
+    clientRawRequest: {
+      endpoint: "/v1/chat/completions",
+      body: structuredClone(body),
+      headers: new Headers({ "content-type": "application/json" }),
+    },
+  } as Parameters<typeof handleChatCore>[0]);
+
+  const [url, init] = fetchMock.mock.calls[0].arguments;
+  assert.equal(String(url), `${API_ROOT}/chat/completions`);
+  assert.equal(new Headers(init?.headers).get("authorization"), `Bearer ${TEST_CREDENTIAL}`);
+  const sent = JSON.parse(String(init?.body));
+  assert.equal(sent.model, "glm-5.3-flash");
+  assert.deepEqual(sent.messages, [{ role: "user", content: "ping" }]);
+
+  assert.equal(result.success, true);
+  const received = await (result.response as Response).json();
+  assert.equal(received.choices[0].message.content, "pong");
   assert.equal(received.usage.total_tokens, 4);
 });
 
