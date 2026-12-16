@@ -715,7 +715,8 @@ export function openaiResponsesToOpenAIRequest(
       itemType === "tool_search_call" ||
       itemType === "tool_search_result" ||
       itemType === "web_search_call" ||
-      itemType === "image_generation_call"
+    itemType === "image_generation_call" ||
+    itemType === "compaction"
     ) {
       continue;
     }

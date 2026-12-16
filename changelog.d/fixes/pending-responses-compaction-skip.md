@@ -1,0 +1,1 @@
+- **fix(responses):** Opaque replayed `compaction` input items are skipped in Responses-to-Chat conversion instead of throwing an unsupported-feature error that failed the whole follow-up turn
