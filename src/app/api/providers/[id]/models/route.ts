@@ -1,3 +1,5 @@
+import { requireRosebudAccess, requireRosebudLocalPeer } from "@/lib/rosebud/authorization";
+import { discoverRosebud, projectRosebudCatalog } from "@/lib/rosebud/provider";
 import { NextResponse } from "next/server";
 import { isQwenworkProvider } from "@omniroute/open-sse/services/qwenwork.ts";
 import { getQwenworkCatalog } from "@omniroute/open-sse/services/qwenworkCatalog.ts";
@@ -281,6 +283,15 @@ export async function GET(
     const codexFence = provider === "codex" ? captureCodexConnectionFence(connection, id) : null;
     if (!provider) {
       return NextResponse.json({ error: "Invalid connection provider" }, { status: 400 });
+    }
+    if (provider === "rosebud") {
+      const denied = await requireRosebudAccess(request, id);
+      if (denied) return denied;
+      const remote = requireRosebudLocalPeer(request);
+      if (remote) return remote;
+      return NextResponse.json(
+        projectRosebudCatalog(await discoverRosebud(id), { chatOnly, excludeHidden })
+      );
     }
     const usesCuratedModelsOnly = providerUsesCuratedModelsOnly(provider);
     const isDotHoosh = provider === "dothoosh";
@@ -2578,7 +2589,12 @@ export async function GET(
 
     // Build request URL
     let url = config.url;
-    if (provider === "alibaba" || provider === "alibaba-cn" || provider === "qwen-cloud") {
+    if (
+      provider === "alibaba" ||
+      provider === "alibaba-cn" ||
+      provider === "qwen-cloud" ||
+      provider === "qwen-cloud-token-plan"
+    ) {
       url = resolveAlibabaProviderModelsUrl(
         provider,
         connection.providerSpecificData,

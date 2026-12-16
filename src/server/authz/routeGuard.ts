@@ -32,6 +32,8 @@ import { VNC_ROUTE_PREFIX } from "@/lib/vncSession/manifest";
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
 
 export const LOCAL_ONLY_API_PREFIXES: ReadonlyArray<string> = [
+  "/api/rosebud/", // Official local CLI process execution and account authorization.
+
   "/api/mcp/",
   "/api/cli-tools/runtime/",
   "/api/cli-tools/omp-settings", // spawns `which omp` to detect the CLI install (Hard Rules #15 + #17, #6318)
@@ -495,5 +497,20 @@ export function isAlwaysProtectedPath(path: string): boolean {
   return (
     ALWAYS_PROTECTED_API_PATHS.some((p) => path === p || path.startsWith(p)) ||
     ALWAYS_PROTECTED_API_PATTERNS.some((re) => re.test(path))
+  );
+}
+
+/**
+ * Whether a caller that is not on loopback must authenticate on `path` even when login is
+ * off. LOCAL_ONLY lets private-LAN peers through, but being on the LAN says nothing about who
+ * the caller is: on the routes that spawn processes and on the MCP transport, open mode
+ * trusts only the loopback operator. The GETs that LOCAL_ONLY exempts stay open.
+ */
+export function requiresAuthOffLoopback(path: string, method?: string): boolean {
+  if (!isLocalOnlyPath(path, method)) return false;
+  return (
+    path.startsWith("/api/mcp/") ||
+    SPAWN_CAPABLE_PREFIXES.some((p) => path === p || path.startsWith(p)) ||
+    SPAWN_CAPABLE_PATTERNS.some((re) => re.test(path))
   );
 }

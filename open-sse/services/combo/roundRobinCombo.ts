@@ -52,6 +52,7 @@ import {
   applyPromptCacheAffinity,
   expandPromptCacheAffinityTargets,
   findSameStepIndex,
+  resolveOccupancySessionKey,
   resolvePromptCacheAffinityKey,
 } from "./promptCacheAffinity.ts";
 import {
@@ -425,7 +426,10 @@ export async function handleRoundRobinCombo({
   );
   const rrAffinityEnabled = settings?.promptCacheAffinityEnabled !== false;
   if (rrAffinityEnabled && resolvePromptCacheAffinityKey(body)) {
-    filteredTargets = await expandPromptCacheAffinityTargets(filteredTargets);
+    filteredTargets = await expandPromptCacheAffinityTargets(
+      filteredTargets,
+      apiKeyAllowedConnections
+    );
     modelCount = filteredTargets.length;
   }
   if (disableSessionStickiness) {
@@ -445,7 +449,7 @@ export async function handleRoundRobinCombo({
     body,
     rrAffinityEnabled,
     "model",
-    relayOptions?.sessionId
+    resolveOccupancySessionKey(relayOptions)
   );
   if (rrAffinity.applied) {
     const stickyFirst = _rrSessionSticky.stuck ? _rrSessionSticky.targets[0] : null;
