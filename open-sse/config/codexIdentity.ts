@@ -691,14 +691,14 @@ export type CodexRequestTraceMetadata = {
   strictJson: boolean;
 };
 
-/** Safe request-correlation fields for diagnostics; never returns prompts or raw IDs. */
-export function projectCodexRequestTraceMetadata(
-  body: unknown,
-  headers?: Headers | Record<string, unknown> | null
-): CodexRequestTraceMetadata | null {
-  if (!isCodexOriginatedHeaders(headers)) return null;
-  const bodyRecord = asRecord(body);
-  const clientMetadata = asRecord(bodyRecord?.client_metadata);
+function trimmedTraceString(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+/** Thread and turn ids from `x-codex-turn-metadata` (object or JSON string), or null. */
+function readCodexTraceTurnIds(
+  clientMetadata: Record<string, unknown> | null | undefined
+): { threadId: string; turnId: string } | null {
   const rawTurn = clientMetadata?.["x-codex-turn-metadata"];
   let turn = asRecord(rawTurn);
   if (typeof rawTurn === "string") {
@@ -708,24 +708,39 @@ export function projectCodexRequestTraceMetadata(
       return null;
     }
   }
-  const threadId = typeof turn?.thread_id === "string" ? turn.thread_id.trim() : "";
-  const turnId = typeof turn?.turn_id === "string" ? turn.turn_id.trim() : "";
-  if (!threadId || !turnId) return null;
-  const tag = (value: string) => createHash("sha256").update(value).digest("hex").slice(0, 12);
-  const source = clientMetadata?.thread_source;
-  const requestKind =
-    source === "thread_title" ? "thread_title" : source === "user" ? "user_turn" : "other";
-  const headerSessionId = readNamedHeader(headers, "x-codex-session-id");
-  const bodySessionId =
-    typeof clientMetadata?.session_id === "string" ? clientMetadata.session_id.trim() : "";
+  const threadId = trimmedTraceString(turn?.thread_id);
+  const turnId = trimmedTraceString(turn?.turn_id);
+  return threadId && turnId ? { threadId, turnId } : null;
+}
+
+function codexTraceRequestKind(source: unknown): CodexRequestTraceMetadata["requestKind"] {
+  if (source === "thread_title") return "thread_title";
+  return source === "user" ? "user_turn" : "other";
+}
+
+function codexTraceTag(value: string): string {
+  return createHash("sha256").update(value).digest("hex").slice(0, 12);
+}
+
+/** Safe request-correlation fields for diagnostics; never returns prompts or raw IDs. */
+export function projectCodexRequestTraceMetadata(
+  body: unknown,
+  headers?: Headers | Record<string, unknown> | null
+): CodexRequestTraceMetadata | null {
+  if (!isCodexOriginatedHeaders(headers)) return null;
+  const bodyRecord = asRecord(body);
+  const clientMetadata = asRecord(bodyRecord?.client_metadata);
+  const ids = readCodexTraceTurnIds(clientMetadata);
+  if (!ids) return null;
+  const sessionId =
+    readNamedHeader(headers, "x-codex-session-id") ||
+    trimmedTraceString(clientMetadata?.session_id);
   const format = asRecord(asRecord(bodyRecord?.text)?.format);
   return {
-    requestKind,
-    threadTag: tag(threadId),
-    turnTag: tag(turnId),
-    ...(headerSessionId || bodySessionId
-      ? { sessionTag: tag(headerSessionId || bodySessionId) }
-      : {}),
+    requestKind: codexTraceRequestKind(clientMetadata?.thread_source),
+    threadTag: codexTraceTag(ids.threadId),
+    turnTag: codexTraceTag(ids.turnId),
+    ...(sessionId ? { sessionTag: codexTraceTag(sessionId) } : {}),
     toolCount: Array.isArray(bodyRecord?.tools) ? bodyRecord.tools.length : 0,
     strictJson: format?.type === "json_schema" && format.strict === true,
   };

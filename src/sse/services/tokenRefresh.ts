@@ -273,6 +273,29 @@ function applyRefreshedExpiry(updates: Record<string, any>, newCredentials: any)
   }
 }
 
+/**
+ * ChatGPT Web (Codex): a cookie rotation carries the browser session only. Keep the
+ * runtime key stored on the connection, read inside the write transaction.
+ */
+function mergeChatGptWebCodexApiKey(currentApiKey: string | null, incomingApiKey: string): string {
+  const current = currentApiKey ? decodeChatGptWebCodexSecrets(currentApiKey) : {};
+  const incoming = decodeChatGptWebCodexSecrets(incomingApiKey);
+  return encodeChatGptWebCodexSecrets({
+    ...(incoming.cookie ? { cookie: incoming.cookie } : {}),
+    ...(incoming.storageState ? { storageState: incoming.storageState } : {}),
+    ...(current.runtimeKey ? { runtimeKey: current.runtimeKey } : {}),
+  });
+}
+
+function apiKeyMergeOpts(
+  newCredentials: { apiKey?: unknown },
+  provider: string | undefined
+): { mergeApiKey?: typeof mergeChatGptWebCodexApiKey } {
+  return newCredentials.apiKey && provider === "chatgpt-web-codex"
+    ? { mergeApiKey: mergeChatGptWebCodexApiKey }
+    : {};
+}
+
 // Local-specific: Update credentials in localDb
 export async function updateProviderCredentials(
   connectionId: string,
@@ -357,19 +380,7 @@ export async function updateProviderCredentials(
     preserveNewerRefreshFailure(updates, fence);
     const result = await updateProviderConnection(connectionId, updates, {
       ...(catalogRelevant ? {} : { skipModelCatalog: true }),
-      ...(newCredentials.apiKey && provider === "chatgpt-web-codex"
-        ? {
-            mergeApiKey: (currentApiKey, incomingApiKey) => {
-              const current = currentApiKey ? decodeChatGptWebCodexSecrets(currentApiKey) : {};
-              const incoming = decodeChatGptWebCodexSecrets(incomingApiKey);
-              return encodeChatGptWebCodexSecrets({
-                ...(incoming.cookie ? { cookie: incoming.cookie } : {}),
-                ...(incoming.storageState ? { storageState: incoming.storageState } : {}),
-                ...(current.runtimeKey ? { runtimeKey: current.runtimeKey } : {}),
-              });
-            },
-          }
-        : {}),
+      ...apiKeyMergeOpts(newCredentials, provider),
       ...(fence ? { expectedCodexFence: fence, onCodexFenceCommitted } : {}),
     });
     log.info("TOKEN_REFRESH", "Credentials updated in localDb", {

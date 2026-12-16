@@ -1152,6 +1152,24 @@ function buildMergedConnectionUpdate(
   return merged;
 }
 
+/**
+ * Let a provider combine the incoming apiKey with the stored one (decrypted) inside
+ * the write transaction, so a field another writer rotated meanwhile is kept.
+ */
+function applyApiKeyMerge(
+  data: JsonRecord,
+  existingCamel: JsonRecord,
+  mergeApiKey: ProviderConnectionUpdateOpts["mergeApiKey"] | undefined
+): JsonRecord {
+  const incomingApiKey = data.apiKey;
+  if (typeof incomingApiKey !== "string" || !mergeApiKey) return data;
+  const currentApiKey =
+    typeof existingCamel.apiKey === "string"
+      ? (decryptConnectionFields({ apiKey: existingCamel.apiKey }).apiKey ?? null)
+      : null;
+  return { ...data, apiKey: mergeApiKey(currentApiKey, incomingApiKey) };
+}
+
 export async function updateProviderConnection(
   id: string,
   data: JsonRecord,
@@ -1174,18 +1192,7 @@ export async function updateProviderConnection(
     if (!existing) return null;
 
     const existingCamel = toRecord(rowToCamel(existing));
-    const currentApiKey =
-      opts?.mergeApiKey && typeof existingCamel.apiKey === "string"
-        ? (decryptConnectionFields({ apiKey: existingCamel.apiKey }).apiKey ?? null)
-        : null;
-    const incomingApiKey = data.apiKey;
-    const updateData =
-      typeof incomingApiKey === "string" && opts?.mergeApiKey
-        ? {
-            ...data,
-            apiKey: opts.mergeApiKey(currentApiKey, incomingApiKey),
-          }
-        : data;
+    const updateData = applyApiKeyMerge(data, existingCamel, opts?.mergeApiKey);
     const merged = buildMergedConnectionUpdate(updateData, existingCamel, opts);
     const existingRecord = toRecord(existing);
 

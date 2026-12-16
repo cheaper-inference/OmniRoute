@@ -532,6 +532,26 @@ export class ChatGptWebCodexExecutor extends BaseExecutor {
         headers: headersFromRecord(input.clientHeaders),
         abortSignal: input.signal ?? undefined,
       };
+      // The browser may rotate cookies during the turn; hand the new storage state
+      // (with the unchanged runtime key) back to the credential store.
+      const persistBrowserStorageState = async () => {
+        try {
+          const storageState = readConnectionStorageState(storageStatePath);
+          await input.onCredentialsRefreshed?.({
+            apiKey: encodeChatGptWebCodexSecrets({
+              storageState,
+              runtimeKey: secrets.runtimeKey,
+            }),
+          });
+        } catch (refreshError) {
+          input.log?.warn?.(
+            "CHATGPT_WEB_CODEX",
+            sanitizeErrorMessage(
+              refreshError instanceof Error ? refreshError.message : refreshError
+            )
+          );
+        }
+      };
       const run = async () => {
         input.log?.info?.("CODEX_REQUEST_TRACE", `phase=browser_turn_started ${traceFields}`);
         try {
@@ -552,22 +572,7 @@ export class ChatGptWebCodexExecutor extends BaseExecutor {
             code: status === 499 ? "client_disconnected" : "chatgpt_web_codex_turn_failed",
           });
         } finally {
-          try {
-            const storageState = readConnectionStorageState(storageStatePath);
-            await input.onCredentialsRefreshed?.({
-              apiKey: encodeChatGptWebCodexSecrets({
-                storageState,
-                runtimeKey: secrets.runtimeKey,
-              }),
-            });
-          } catch (refreshError) {
-            input.log?.warn?.(
-              "CHATGPT_WEB_CODEX",
-              sanitizeErrorMessage(
-                refreshError instanceof Error ? refreshError.message : refreshError
-              )
-            );
-          }
+          await persistBrowserStorageState();
           events.close();
         }
       };
