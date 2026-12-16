@@ -4836,7 +4836,7 @@
       "claim": "recurring-free-access",
       "verifiedBy": "OmniRoute maintainers",
       "summary": "The public Kilo model feed lists this exact model id with isFree:true and zero prompt/completion prices.",
-      "limitations": "Requires a Kilo account (OAuth or API key). The free tier is rate-limited with no published token allowance or hard stop; Kilo may train on prompts."
+      "limitations": "The free tier is rate-limited with no published token allowance or hard stop; Kilo may train on prompts."
     },
     {
       "provider": "kilocode",
@@ -4848,7 +4848,7 @@
       "claim": "recurring-free-access",
       "verifiedBy": "OmniRoute maintainers",
       "summary": "The public Kilo model feed lists this exact model id with isFree:true and zero prompt/completion prices.",
-      "limitations": "Requires a Kilo account (OAuth or API key). The free tier is rate-limited with no published token allowance or hard stop; Kilo may train on prompts."
+      "limitations": "The free tier is rate-limited with no published token allowance or hard stop; Kilo may train on prompts."
     },
     {
       "provider": "kilocode",
@@ -4860,7 +4860,7 @@
       "claim": "recurring-free-access",
       "verifiedBy": "OmniRoute maintainers",
       "summary": "The public Kilo model feed lists this exact model id with isFree:true and zero prompt/completion prices.",
-      "limitations": "Requires a Kilo account (OAuth or API key). The free tier is rate-limited with no published token allowance or hard stop; Kilo may train on prompts."
+      "limitations": "The free tier is rate-limited with no published token allowance or hard stop; Kilo may train on prompts."
     },
     {
       "provider": "kilocode",
@@ -4872,7 +4872,7 @@
       "claim": "recurring-free-access",
       "verifiedBy": "OmniRoute maintainers",
       "summary": "The public Kilo model feed lists this exact model id with isFree:true and zero prompt/completion prices.",
-      "limitations": "Requires a Kilo account (OAuth or API key). The free tier is rate-limited with no published token allowance or hard stop; Kilo may train on prompts."
+      "limitations": "The free tier is rate-limited with no published token allowance or hard stop; Kilo may train on prompts."
     },
     {
       "provider": "kilocode",
@@ -4884,7 +4884,7 @@
       "claim": "recurring-free-access",
       "verifiedBy": "OmniRoute maintainers",
       "summary": "The public Kilo model feed lists this exact model id with isFree:true and zero prompt/completion prices.",
-      "limitations": "Requires a Kilo account (OAuth or API key). The free tier is rate-limited with no published token allowance or hard stop; Kilo may train on prompts."
+      "limitations": "The free tier is rate-limited with no published token allowance or hard stop; Kilo may train on prompts."
     },
     {
       "provider": "kilocode",
@@ -4896,7 +4896,7 @@
       "claim": "recurring-free-access",
       "verifiedBy": "OmniRoute maintainers",
       "summary": "The public Kilo model feed lists this exact model id with isFree:true and zero prompt/completion prices.",
-      "limitations": "Requires a Kilo account (OAuth or API key). The free tier is rate-limited with no published token allowance or hard stop; Kilo may train on prompts."
+      "limitations": "The free tier is rate-limited with no published token allowance or hard stop; Kilo may train on prompts."
     },
     {
       "provider": "kilocode",
@@ -4908,7 +4908,7 @@
       "claim": "recurring-free-access",
       "verifiedBy": "OmniRoute maintainers",
       "summary": "The public Kilo model feed lists this exact model id with isFree:true and zero prompt/completion prices.",
-      "limitations": "Requires a Kilo account (OAuth or API key). The free tier is rate-limited with no published token allowance or hard stop; Kilo may train on prompts."
+      "limitations": "The free tier is rate-limited with no published token allowance or hard stop; Kilo may train on prompts."
     },
     {
       "provider": "kilocode",
@@ -4920,7 +4920,7 @@
       "claim": "recurring-free-access",
       "verifiedBy": "OmniRoute maintainers",
       "summary": "The public Kilo model feed lists this exact model id with isFree:true and zero prompt/completion prices.",
-      "limitations": "Requires a Kilo account (OAuth or API key). The free tier is rate-limited with no published token allowance or hard stop; Kilo may train on prompts."
+      "limitations": "The free tier is rate-limited with no published token allowance or hard stop; Kilo may train on prompts."
     },
     {
       "provider": "kilocode",
@@ -4932,7 +4932,7 @@
       "claim": "recurring-free-access",
       "verifiedBy": "OmniRoute maintainers",
       "summary": "The public Kilo model feed lists this exact model id with isFree:true and zero prompt/completion prices.",
-      "limitations": "Requires a Kilo account (OAuth or API key). The free tier is rate-limited with no published token allowance or hard stop; Kilo may train on prompts."
+      "limitations": "The free tier is rate-limited with no published token allowance or hard stop; Kilo may train on prompts."
     },
     {
       "provider": "kilocode",
@@ -4944,7 +4944,7 @@
       "claim": "recurring-free-access",
       "verifiedBy": "OmniRoute maintainers",
       "summary": "The public Kilo model feed lists this exact model id with isFree:true and zero prompt/completion prices.",
-      "limitations": "Requires a Kilo account (OAuth or API key). The free tier is rate-limited with no published token allowance or hard stop; Kilo may train on prompts."
+      "limitations": "The free tier is rate-limited with no published token allowance or hard stop; Kilo may train on prompts."
     },
     {
       "provider": "kilocode",
@@ -4956,7 +4956,7 @@
       "claim": "recurring-free-access",
       "verifiedBy": "OmniRoute maintainers",
       "summary": "The public Kilo model feed lists this exact model id with isFree:true and zero prompt/completion prices.",
-      "limitations": "Requires a Kilo account (OAuth or API key). The free tier is rate-limited with no published token allowance or hard stop; Kilo may train on prompts."
+      "limitations": "The free tier is rate-limited with no published token allowance or hard stop; Kilo may train on prompts."
     },
     {
       "provider": "kilocode",
@@ -4968,7 +4968,7 @@
       "claim": "recurring-free-access",
       "verifiedBy": "OmniRoute maintainers",
       "summary": "The public Kilo model feed lists this exact model id with isFree:true and zero prompt/completion prices.",
-      "limitations": "Requires a Kilo account (OAuth or API key). The free tier is rate-limited with no published token allowance or hard stop; Kilo may train on prompts."
+      "limitations": "The free tier is rate-limited with no published token allowance or hard stop; Kilo may train on prompts."
     },
     {
       "provider": "nvidia",
