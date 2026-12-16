@@ -89,7 +89,7 @@ async function applyAutoLearnRecovery(
         const retryBody = await serializeBody(body);
         log?.info?.(
           "AUTO_LEARN",
-          `Auto-learned "${autoLearned}" for provider ${provider} (model: ${model}) from 400 on ${url} — retrying`
+          `Auto-learned "${autoLearned}" for provider ${provider} (model: ${model}) from 400 on ${urlForLog(url)} — retrying`
         );
         response = await fetchFn(url, { ...fetchOptions, body: retryBody });
       }
@@ -126,7 +126,7 @@ async function applyThinkingUnsupportedRecovery(
   const retryBody = await serializeBody(body);
   log?.info?.(
     "THINKING_UNSUPPORTED",
-    `Upstream 400: ${model} has no thinking mode on ${url} — retrying without ${thinkingFields.join(", ")}`
+    `Upstream 400: ${model} has no thinking mode on ${urlForLog(url)} — retrying without ${thinkingFields.join(", ")}`
   );
   return fetchFn(url, { ...fetchOptions, body: retryBody });
 }
