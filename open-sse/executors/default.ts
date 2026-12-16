@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { BaseExecutor, type ExecuteInput, type ProviderCredentials } from "./base.ts";
 import { mapNvidiaGlm52ReasoningParams } from "./base/reasoningEffort.ts";
 import { mapBasetenReasoningParams } from "./base/basetenReasoning.ts";
-import { PROVIDERS, OAUTH_ENDPOINTS } from "../config/constants.ts";
+import { PROVIDERS } from "../config/constants.ts";
 import { getByteplusBaseUrl } from "../config/byteplus.ts";
 import { getAccessToken, NO_REFRESH_NEEDED } from "../services/tokenRefresh.ts";
 
@@ -25,12 +25,8 @@ import {
   resolveAnthropicMessagesUrl,
 } from "../config/anthropicMessagesUrl.ts";
 import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
-import { buildErrorBody, errorResponse } from "../utils/error.ts";
-import {
-  asPersistentValidationFailure,
-  materializePublicPersistentBody,
-  validatePublicResponsesPersistentRequest,
-} from "./codex/persistentMode.ts";
+import { errorResponse } from "../utils/error.ts";
+import { preparePublicPersistentExecution } from "./codex/persistentMode.ts";
 import { applyProviderRequestDefaults } from "../services/providerRequestDefaults.ts";
 import { stripUnsupportedParams } from "../translator/paramSupport.ts";
 import { applyToolNameLengthAliases, resolveToolNameMaxLength } from "./toolNameLengthAlias.ts";
@@ -1196,54 +1192,35 @@ export class DefaultExecutor extends BaseExecutor {
     );
   }
 
-  async execute(input: ExecuteInput) {
-    const persistentValidation = validatePublicResponsesPersistentRequest(
-      input.body,
-      this.provider
+  private async resolveOpenRouterExecuteInput(
+    input: ExecuteInput
+  ): Promise<{ input: ExecuteInput } | { errorResponse: Response }> {
+    const body = input.body as Record<string, unknown>;
+    const preset =
+      body.preset === undefined
+        ? getOpenRouterConnectionPreset(input.credentials?.providerSpecificData)
+        : body.preset;
+    const routing = await applyOpenRouterRouting(
+      { ...body, model: body.model ?? input.model, ...(preset ? { preset } : {}) },
+      "completion"
     );
-    const persistentFailure = asPersistentValidationFailure(persistentValidation);
-    if (persistentFailure) {
-      return {
-        response: Response.json(
-          buildErrorBody(persistentFailure.status, persistentFailure.message, undefined, {
-            code: persistentFailure.code,
-          }),
-          { status: persistentFailure.status }
-        ),
-      };
+    if ("error" in routing) {
+      return { errorResponse: errorResponse(routing.status, routing.error) };
     }
-    if (persistentValidation.ok && persistentValidation.intent.active) {
-      const rawBody =
-        input.body && typeof input.body === "object" && !Array.isArray(input.body)
-          ? (input.body as Record<string, unknown>)
-          : {};
-      const nextBody = materializePublicPersistentBody(rawBody, persistentValidation.intent);
-      const nextCredentials = input.credentials
-        ? {
-            ...input.credentials,
-            providerSpecificData: {
-              ...(input.credentials.providerSpecificData || {}),
-              _omnirouteForceResponsesUpstream: true,
-            },
-          }
-        : input.credentials;
-      input = { ...input, body: nextBody, credentials: nextCredentials };
-    }
+    return { input: { ...input, body: routing.body } };
+  }
+
+  async execute(input: ExecuteInput) {
+    const persistent = preparePublicPersistentExecution(input, this.provider);
+    if (persistent.errorResponse) return { response: persistent.errorResponse };
+    input = persistent.input;
     if (!this.hasUpstreamUrl(input)) {
       return { response: errorResponse(400, `No upstream URL configured for ${this.provider}`) };
     }
     if (this.provider === "openrouter") {
-      const body = input.body as Record<string, unknown>;
-      const preset =
-        body.preset === undefined
-          ? getOpenRouterConnectionPreset(input.credentials?.providerSpecificData)
-          : body.preset;
-      const routing = await applyOpenRouterRouting(
-        { ...body, model: body.model ?? input.model, ...(preset ? { preset } : {}) },
-        "completion"
-      );
-      if ("error" in routing) return { response: errorResponse(routing.status, routing.error) };
-      input = { ...input, body: routing.body };
+      const resolved = await this.resolveOpenRouterExecuteInput(input);
+      if ("errorResponse" in resolved) return { response: resolved.errorResponse };
+      input = resolved.input;
     }
     // Custom JSON API nodes keep their immutable openai-compatible id; the stored apiType
     // (copied from the node onto each connection) selects the business-endpoint executor.

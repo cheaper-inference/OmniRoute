@@ -91,14 +91,12 @@ export default function ReasoningControls({ spec, params, setParams }: Reasoning
               onChange={togglePersistent}
             />
           </div>
-          <p className="text-[11px] leading-snug text-text-muted">{t("persistentModeHint")}</p>
+          <p className="text-xs leading-snug text-text-muted">{t("persistentModeHint")}</p>
         </div>
       )}
 
       {!spec.supportsPersistent && spec.persistentUnavailableReason && (
-        <p className="text-[11px] leading-snug text-text-muted">
-          {spec.persistentUnavailableReason}
-        </p>
+        <p className="text-xs leading-snug text-text-muted">{spec.persistentUnavailableReason}</p>
       )}
     </div>
   );

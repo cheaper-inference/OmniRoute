@@ -5,17 +5,21 @@
  */
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
-import {
-  CodexAppServerClient,
-  type CodexAppServerWebsocketFn,
-} from "./appServerClient.ts";
+import { buildErrorBody, sanitizeErrorMessage } from "../../utils/error.ts";
+import { CodexAppServerClient, type CodexAppServerWebsocketFn } from "./appServerClient.ts";
 import type { CodexAppServerConfig } from "./appServerConfig.ts";
+import { CODEX_APPSERVER_METHODS, mapUsage } from "./appServerEvents.ts";
 import {
   PERSISTENT_CAPABILITY_DEFAULT_TTL_MS,
   PERSISTENT_DEADLINE_SUPPORTED,
+  asAppServerEligibilityFailure,
+  asPersistentValidationFailure,
+  evaluateCodexAppServerPersistentEligibility,
   extractCodexCliVersion,
+  validateCodexAppServerPersistentRequest,
   type CodexAppServerPersistentCapability,
   type PersistentModeFailureCode,
+  type PersistentModeIntent,
 } from "./persistentMode.ts";
 
 export interface AppServerPersistentExecutionContext {
@@ -23,8 +27,7 @@ export interface AppServerPersistentExecutionContext {
   noLog?: boolean;
 }
 
-const persistentContextStorage =
-  new AsyncLocalStorage<AppServerPersistentExecutionContext>();
+const persistentContextStorage = new AsyncLocalStorage<AppServerPersistentExecutionContext>();
 
 /** Run a callback with owner/noLog metadata for app-server Persistent tracking. */
 export function runWithAppServerPersistentContext<T>(
@@ -52,7 +55,40 @@ function asRecord(value: unknown): Record<string, unknown> | null {
     : null;
 }
 
-function parseModelList(rawResult: unknown): Map<string, { supportedEfforts: string[]; showInPicker?: boolean }> {
+function extractSupportedEfforts(rawEfforts: unknown): string[] {
+  if (!Array.isArray(rawEfforts)) return [];
+  const efforts: string[] = [];
+  for (const opt of rawEfforts) {
+    if (typeof opt === "string" && opt.trim().length > 0) {
+      efforts.push(opt.trim());
+      continue;
+    }
+    const optRec = asRecord(opt);
+    const eff = nonEmptyString(optRec?.reasoningEffort) ?? nonEmptyString(optRec?.effort);
+    if (eff) efforts.push(eff);
+  }
+  return efforts;
+}
+
+function parseModelListEntry(
+  item: unknown
+): { id: string; supportedEfforts: string[]; showInPicker: boolean } | null {
+  const rec = asRecord(item);
+  if (!rec) return null;
+  const id = nonEmptyString(rec.model) ?? nonEmptyString(rec.id);
+  if (!id) return null;
+  const showInPicker =
+    rec.hidden === true ? false : typeof rec.showInPicker === "boolean" ? rec.showInPicker : true;
+  return {
+    id,
+    supportedEfforts: extractSupportedEfforts(rec.supportedReasoningEfforts),
+    showInPicker,
+  };
+}
+
+function parseModelList(
+  rawResult: unknown
+): Map<string, { supportedEfforts: string[]; showInPicker?: boolean }> {
   const models = new Map<string, { supportedEfforts: string[]; showInPicker?: boolean }>();
   const resultRec = asRecord(rawResult);
   const rawList = Array.isArray(resultRec?.data)
@@ -64,34 +100,13 @@ function parseModelList(rawResult: unknown): Map<string, { supportedEfforts: str
         : [];
 
   for (const item of rawList) {
-    const rec = asRecord(item);
-    if (!rec) continue;
-    const modelId = nonEmptyString(rec.model) ?? nonEmptyString(rec.id);
-    if (!modelId) continue;
-
-    const rawEfforts = Array.isArray(rec.supportedReasoningEfforts)
-      ? rec.supportedReasoningEfforts
-      : [];
-    const supportedEfforts: string[] = [];
-    for (const opt of rawEfforts) {
-      if (typeof opt === "string" && opt.trim().length > 0) {
-        supportedEfforts.push(opt.trim());
-        continue;
-      }
-      const optRec = asRecord(opt);
-      const eff =
-        nonEmptyString(optRec?.reasoningEffort) ?? nonEmptyString(optRec?.effort);
-      if (eff) supportedEfforts.push(eff);
+    const parsed = parseModelListEntry(item);
+    if (parsed) {
+      models.set(parsed.id, {
+        supportedEfforts: parsed.supportedEfforts,
+        showInPicker: parsed.showInPicker,
+      });
     }
-
-    const showInPicker =
-      rec.hidden === true
-        ? false
-        : typeof rec.showInPicker === "boolean"
-          ? rec.showInPicker
-          : true;
-
-    models.set(modelId, { supportedEfforts, showInPicker });
   }
   return models;
 }
@@ -122,58 +137,19 @@ export function seedCodexAppServerCapabilityForTest(
   storeCapabilityCache(url, snapshot);
 }
 
-/**
- * Probe a live `codex-app-server` endpoint for version, authentication state, and
- * advertised `model/list` reasoning capabilities, with bounded TTL caching.
- */
-export async function probeCodexAppServerPersistentCapability(
+async function runCapabilityProbeRpc(
   config: CodexAppServerConfig,
-  options?: {
-    websocketFn?: CodexAppServerWebsocketFn | null;
-    timeoutMs?: number;
-    forceRefresh?: boolean;
-    maxAgeMs?: number;
-    nowFn?: () => number;
-  }
+  websocketFn: CodexAppServerWebsocketFn,
+  timeoutMs: number,
+  nowFn: () => number
 ): Promise<CodexAppServerPersistentCapability> {
-  const nowFn = options?.nowFn ?? (() => Date.now());
-  const timeoutMs = options?.timeoutMs ?? 8000;
-  const maxAgeMs = options?.maxAgeMs ?? PERSISTENT_CAPABILITY_DEFAULT_TTL_MS;
-
-  if (!options?.forceRefresh) {
-    const cached = capabilityCache.get(config.url);
-    if (cached && nowFn() - cached.discoveredAtMs <= maxAgeMs) {
-      return cached;
-    }
-  }
-
-  const websocketFn = options?.websocketFn ?? null;
-  if (!websocketFn) {
-    return {
-      authState: "unknown",
-      cliVersion: null,
-      models: new Map(),
-      discoveredAtMs: nowFn(),
-      url: config.url,
-      reason: "Codex app-server WebSocket transport is unavailable.",
-    };
-  }
-
-  const client = new CodexAppServerClient({
-    websocketFn,
-    defaultTimeoutMs: timeoutMs,
-  });
-
+  const client = new CodexAppServerClient({ websocketFn, defaultTimeoutMs: timeoutMs });
   try {
     await client.connect(config.url, config.token);
     const initRes = await client.request(
       "initialize",
       {
-        clientInfo: {
-          name: "omniroute-codex-app-server-discovery",
-          title: null,
-          version: "1.0",
-        },
+        clientInfo: { name: "omniroute-codex-app-server-discovery", title: null, version: "1.0" },
         capabilities: { experimentalApi: true, requestAttestation: false },
       },
       timeoutMs
@@ -184,9 +160,7 @@ export async function probeCodexAppServerPersistentCapability(
     );
 
     const accountRes = await client.request("account/read", {}, timeoutMs);
-    const accountRec = asRecord(accountRes);
-    const account = asRecord(accountRec?.account);
-    if (!account) {
+    if (!asRecord(asRecord(accountRes)?.account)) {
       const revoked: CodexAppServerPersistentCapability = {
         authState: "logged_out",
         cliVersion,
@@ -200,11 +174,10 @@ export async function probeCodexAppServerPersistentCapability(
     }
 
     const modelsRes = await client.request("model/list", { includeHidden: false }, timeoutMs);
-    const models = parseModelList(modelsRes);
     const snapshot: CodexAppServerPersistentCapability = {
       authState: "authenticated",
       cliVersion,
-      models,
+      models: parseModelList(modelsRes),
       discoveredAtMs: nowFn(),
       url: config.url,
     };
@@ -221,21 +194,112 @@ export async function probeCodexAppServerPersistentCapability(
       url: config.url,
       reason: msg,
     };
-    if (isAuthFailure) {
-      storeCapabilityCache(config.url, failureSnapshot);
-    }
+    if (isAuthFailure) storeCapabilityCache(config.url, failureSnapshot);
     return failureSnapshot;
   } finally {
     client.close();
   }
 }
 
+/**
+ * Probe a live `codex-app-server` endpoint for version, authentication state, and
+ * advertised `model/list` reasoning capabilities, with bounded TTL caching.
+ */
+export async function probeCodexAppServerPersistentCapability(
+  config: CodexAppServerConfig,
+  options?: {
+    websocketFn?: CodexAppServerWebsocketFn | null;
+    timeoutMs?: number;
+    forceRefresh?: boolean;
+    maxAgeMs?: number;
+    nowFn?: () => number;
+  }
+): Promise<CodexAppServerPersistentCapability> {
+  const nowFn = options?.nowFn ?? (() => Date.now());
+  const maxAgeMs = options?.maxAgeMs ?? PERSISTENT_CAPABILITY_DEFAULT_TTL_MS;
+  if (!options?.forceRefresh) {
+    const cached = capabilityCache.get(config.url);
+    if (cached && nowFn() - cached.discoveredAtMs <= maxAgeMs) return cached;
+  }
+  const websocketFn = options?.websocketFn ?? null;
+  if (!websocketFn) {
+    return {
+      authState: "unknown",
+      cliVersion: null,
+      models: new Map(),
+      discoveredAtMs: nowFn(),
+      url: config.url,
+      reason: "Codex app-server WebSocket transport is unavailable.",
+    };
+  }
+  return runCapabilityProbeRpc(config, websocketFn, options?.timeoutMs ?? 8000, nowFn);
+}
+
+/** Validate and verify app-server Persistent eligibility prior to launching a turn. */
+export async function preflightAppServerPersistentTurn(params: {
+  body: unknown;
+  baseModel: string;
+  config: CodexAppServerConfig;
+  websocketFn?: CodexAppServerWebsocketFn | null;
+}): Promise<{
+  intent?: PersistentModeIntent;
+  errorResponse?: Response;
+}> {
+  const validation = validateCodexAppServerPersistentRequest(params.body);
+  const valFailure = asPersistentValidationFailure(validation);
+  if (valFailure) {
+    return {
+      errorResponse: Response.json(
+        buildErrorBody(valFailure.status, valFailure.message, undefined, { code: valFailure.code }),
+        { status: valFailure.status }
+      ),
+    };
+  }
+  if (!validation.ok || !validation.intent.active) {
+    return {
+      intent: validation.ok
+        ? validation.intent
+        : {
+            active: false,
+            source: "none",
+            hasExplicitExperimental: false,
+            hasClockTool: false,
+            hasFixedEffort: false,
+            hasTruncation: false,
+            hasConversation: false,
+            background: false,
+            hasConfigurationUpdateRenewal: false,
+          },
+    };
+  }
+
+  const snapshot = await probeCodexAppServerPersistentCapability(params.config, {
+    websocketFn: params.websocketFn,
+  });
+  const eligibility = evaluateCodexAppServerPersistentEligibility({
+    model: params.baseModel,
+    capabilitySnapshot: snapshot,
+  });
+  const eligFailure = asAppServerEligibilityFailure(eligibility);
+  if (eligFailure) {
+    if (eligFailure.code === "persistent_access_revoked") {
+      invalidateCodexAppServerCapability(params.config.url);
+    }
+    return {
+      errorResponse: Response.json(
+        buildErrorBody(eligFailure.status, eligFailure.message, undefined, {
+          code: eligFailure.code,
+        }),
+        { status: eligFailure.status }
+      ),
+    };
+  }
+
+  return { intent: validation.intent };
+}
+
 export type PersistentTurnLifecycleStatus =
-  | "in_progress"
-  | "completed"
-  | "incomplete"
-  | "failed"
-  | "cancelled";
+  "in_progress" | "completed" | "incomplete" | "failed" | "cancelled";
 
 export interface RegisteredAppServerTurn {
   responseId: string;
@@ -290,8 +354,7 @@ export type RegistryActionFailure = {
 };
 
 export type RegistryActionResult =
-  | { ok: true; response: PersistentResponseView }
-  | RegistryActionFailure;
+  { ok: true; response: PersistentResponseView } | RegistryActionFailure;
 
 /** Narrowing helper compatible with non-strict `strictNullChecks: false` workspaces. */
 export function asRegistryActionFailure(
@@ -350,7 +413,7 @@ function toResponseView(turn: RegisteredAppServerTurn): PersistentResponseView {
 class CodexAppServerPersistentRegistry {
   private readonly turns = new Map<string, RegisteredAppServerTurn>();
 
-  private prune(nowMs: number): void {
+  private evictExpiredTerminalTurns(nowMs: number): number {
     let terminalCount = 0;
     for (const [id, turn] of this.turns) {
       if (turn.status === "in_progress") continue;
@@ -360,19 +423,22 @@ class CodexAppServerPersistentRegistry {
         terminalCount++;
       }
     }
-    if (terminalCount > MAX_TERMINAL_TURNS) {
-      for (const [id, turn] of this.turns) {
-        if (turn.status !== "in_progress") {
-          this.turns.delete(id);
-          terminalCount--;
-          if (terminalCount <= MAX_TERMINAL_TURNS) break;
-        }
-      }
+    return terminalCount;
+  }
+
+  private evictExcessTerminalTurns(terminalCount: number): void {
+    let remaining = terminalCount;
+    for (const [id, turn] of this.turns) {
+      if (remaining <= MAX_TERMINAL_TURNS) break;
+      if (turn.status === "in_progress") continue;
+      this.turns.delete(id);
+      remaining--;
     }
   }
 
   register(turn: RegisteredAppServerTurn): void {
-    this.prune(Date.now());
+    const surviving = this.evictExpiredTerminalTurns(Date.now());
+    if (surviving > MAX_TERMINAL_TURNS) this.evictExcessTerminalTurns(surviving);
     this.turns.set(turn.responseId, turn);
   }
 
@@ -491,10 +557,7 @@ class CodexAppServerPersistentRegistry {
     const activeClient = turn.client;
     // Mark terminal BEFORE closing the socket so synchronous onclose -> __transport_closed__
     // notifications never overwrite "cancelled" with "failed".
-    this.markTerminal(responseId, {
-      status: "cancelled",
-      error: null,
-    });
+    this.markTerminal(responseId, { status: "cancelled", error: null });
     if (activeClient) {
       try {
         activeClient.notify("turn/interrupt", {
@@ -518,3 +581,81 @@ class CodexAppServerPersistentRegistry {
 }
 
 export const persistentTurnRegistry = new CodexAppServerPersistentRegistry();
+
+/** Extract `turnId` from `turn/started` or `turn/start` payloads. */
+export function extractAppServerTurnId(payload: unknown): string {
+  const p = asRecord(payload);
+  const turn = asRecord(p?.turn);
+  return nonEmptyString(turn?.id) ?? nonEmptyString(p?.turnId) ?? "";
+}
+
+function resolveCompletedTurnStatus(
+  rawStatus: string
+): Exclude<PersistentTurnLifecycleStatus, "in_progress"> {
+  if (rawStatus === "incomplete" || rawStatus === "failed" || rawStatus === "cancelled") {
+    return rawStatus;
+  }
+  return "completed";
+}
+
+function resolveIncompleteDetails(
+  turnObj: Record<string, unknown> | null,
+  termStatus: Exclude<PersistentTurnLifecycleStatus, "in_progress">
+): { reason: string } | null {
+  const rawInc = asRecord(turnObj?.incomplete_details);
+  const explicitReason = nonEmptyString(rawInc?.reason);
+  if (explicitReason) return { reason: explicitReason };
+  return termStatus === "incomplete" ? { reason: "reasoning_deadline_exceeded" } : null;
+}
+
+function handleCompletedBackgroundTurn(
+  responseId: string,
+  p: Record<string, unknown>,
+  markTerminated: () => void
+): void {
+  const turnObj = asRecord(p.turn);
+  const rawStatus = nonEmptyString(turnObj?.status) ?? "completed";
+  const termStatus = resolveCompletedTurnStatus(rawStatus);
+  const incompleteDetails = resolveIncompleteDetails(turnObj, termStatus);
+  const rawUsage = turnObj?.usage ?? turnObj?.tokenUsage ?? turnObj?.token_usage ?? p.usage;
+  const mappedUsage = mapUsage(rawUsage);
+  persistentTurnRegistry.markTerminal(responseId, {
+    status: termStatus,
+    usage: mappedUsage ? { ...mappedUsage } : null,
+    incompleteDetails,
+  });
+  markTerminated();
+}
+
+/** Handle one JSON-RPC notification for an active background Persistent turn. */
+export function handleBackgroundPersistentNotification(
+  responseId: string,
+  method: string,
+  params: unknown,
+  markTerminated: () => void
+): boolean {
+  const p = asRecord(params) ?? {};
+  if (method === CODEX_APPSERVER_METHODS.agentMessageDelta && typeof p.delta === "string") {
+    persistentTurnRegistry.appendText(responseId, p.delta);
+    return true;
+  }
+  if (method === CODEX_APPSERVER_METHODS.turnCompleted) {
+    handleCompletedBackgroundTurn(responseId, p, markTerminated);
+    return true;
+  }
+  if (method === "__transport_closed__" || method === CODEX_APPSERVER_METHODS.error) {
+    if (method === CODEX_APPSERVER_METHODS.error && p.willRetry === true) return true;
+    const errRec = asRecord(p.error);
+    const rawMsg =
+      nonEmptyString(p.reason) ??
+      nonEmptyString(errRec?.message) ??
+      "Codex app-server reported an error";
+    persistentTurnRegistry.markTerminal(responseId, {
+      status: "failed",
+      error: { message: sanitizeErrorMessage(rawMsg), code: "codex_app_server_turn_failed" },
+    });
+    markTerminated();
+    return true;
+  }
+  return false;
+}

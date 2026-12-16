@@ -29,6 +29,7 @@ import {
   updatePersistentResponseStatus,
   type PersistentResponseRecord,
 } from "@/lib/db/persistentResponses";
+import { runWithPersistentDispatchCapture } from "@/lib/responses/persistentDispatchContext";
 import { AUTHZ_HEADER_AUTH_ID, AUTHZ_HEADER_AUTH_KIND } from "@/server/authz/headers";
 import { resolveClientApiKey } from "@/sse/services/clientApiKeyResolver";
 import { isDashboardSessionAuthenticated } from "@/shared/utils/apiAuth";
@@ -55,9 +56,7 @@ export async function resolveVerifiedResponseOwner(
 ): Promise<ResolvedResponseOwner> {
   if (request.headers.get(AUTHZ_HEADER_AUTH_KIND) === "sso_user") {
     const oid = request.headers.get(AUTHZ_HEADER_AUTH_ID)?.trim();
-    if (oid) {
-      return { ownerKeyId: `sso:${oid}`, noLog: false };
-    }
+    if (oid) return { ownerKeyId: `sso:${oid}`, noLog: false };
   }
 
   const resolvedKey = await resolveClientApiKey(request);
@@ -74,6 +73,60 @@ export async function resolveVerifiedResponseOwner(
   }
 
   return { ownerKeyId: "anonymous:local", noLog: false };
+}
+
+function asBodyRecord(body: unknown): Record<string, unknown> | null {
+  return body && typeof body === "object" && !Array.isArray(body)
+    ? (body as Record<string, unknown>)
+    : null;
+}
+
+function buildRecordCreatedInput(params: {
+  response: Response;
+  owner: { ownerKeyId: string; noLog: boolean };
+  captureMeta: {
+    provider?: string;
+    connectionId?: string | null;
+    model?: string;
+    transport?: "openai-responses" | "codex-app-server";
+  } | null;
+  bodyRec: Record<string, unknown> | null;
+  intent: { active: boolean; deadline?: string | null };
+}) {
+  const { captureMeta, bodyRec, intent } = params;
+  return {
+    response: params.response,
+    ownerKeyId: params.owner.ownerKeyId,
+    noLog: params.owner.noLog,
+    provider: captureMeta?.provider || "openai",
+    connectionId: captureMeta?.connectionId ?? null,
+    model: captureMeta?.model || (typeof bodyRec?.model === "string" ? bodyRec.model : ""),
+    transport: captureMeta?.transport || "openai-responses",
+    persistentMode: intent.active,
+    deadline: intent.deadline ?? null,
+    background: bodyRec?.background === true,
+  };
+}
+
+/** Wrap a `/v1/responses` dispatch and persist background/Persistent tracking metadata. */
+export async function dispatchWithPersistentLifecycle(
+  request: Request,
+  body: unknown,
+  dispatchFn: () => Promise<Response>
+): Promise<Response> {
+  const intent = parsePersistentModeIntent(body);
+  const bodyRec = asBodyRecord(body);
+  if (!intent.active && bodyRec?.background !== true) {
+    return await dispatchFn();
+  }
+
+  const owner = await resolveVerifiedResponseOwner(request);
+  const capture = { ownerKeyId: owner.ownerKeyId, noLog: owner.noLog, meta: null };
+  const response = await runWithPersistentDispatchCapture(capture, dispatchFn);
+  await recordCreatedPersistentResponse(
+    buildRecordCreatedInput({ response, owner, captureMeta: capture.meta, bodyRec, intent })
+  );
+  return response;
 }
 
 /** Parse `{ action, responseId }` from `/responses/:id`, `/responses/:id/cancel`, or `/responses/:id/steer`. */
@@ -107,11 +160,9 @@ export function parseResponsesLifecycleSubpath(
       : { kind: "invalid" };
   }
 
-  if (segments.length === 2) {
-    const [id, action] = segments;
-    if (!SAFE_RESPONSE_ID_RE.test(id)) return { kind: "invalid" };
-    if (action === "cancel") return { kind: "cancel", responseId: id };
-    if (action === "steer") return { kind: "steer", responseId: id };
+  if (segments.length === 2 && SAFE_RESPONSE_ID_RE.test(segments[0])) {
+    if (segments[1] === "cancel") return { kind: "cancel", responseId: segments[0] };
+    if (segments[1] === "steer") return { kind: "steer", responseId: segments[0] };
   }
 
   return { kind: "passthrough" };
@@ -142,19 +193,17 @@ function jsonError(status: number, message: string, code: string): Response {
 
 export type FetchLike = typeof fetch;
 
+function readSteerItemText(item: unknown): string {
+  if (typeof item === "string") return item.trim();
+  if (!item || typeof item !== "object") return "";
+  const rec = item as Record<string, unknown>;
+  const raw = typeof rec.text === "string" ? rec.text : rec.content;
+  return typeof raw === "string" ? raw.trim() : "";
+}
+
 function extractSteerText(input: string | unknown[]): string {
   if (typeof input === "string") return input.trim();
-  const chunks: string[] = [];
-  for (const item of input) {
-    if (typeof item === "string" && item.trim()) {
-      chunks.push(item.trim());
-    } else if (item && typeof item === "object") {
-      const rec = item as Record<string, unknown>;
-      if (typeof rec.text === "string" && rec.text.trim()) chunks.push(rec.text.trim());
-      else if (typeof rec.content === "string" && rec.content.trim()) chunks.push(rec.content.trim());
-    }
-  }
-  return chunks.join("\n").trim();
+  return input.map(readSteerItemText).filter(Boolean).join("\n").trim();
 }
 
 function mapStoredSnapshot(record: PersistentResponseRecord): Record<string, unknown> {
@@ -175,6 +224,33 @@ function mapStoredSnapshot(record: PersistentResponseRecord): Record<string, unk
   };
 }
 
+async function parseJsonRecord(response: Response): Promise<Record<string, unknown> | null> {
+  try {
+    const raw = await response.clone().json();
+    return raw && typeof raw === "object" && !Array.isArray(raw)
+      ? (raw as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function extractOptionalStringField(
+  obj: Record<string, unknown> | null,
+  key: string
+): string | null {
+  const val = obj?.[key];
+  return typeof val === "string" ? val : null;
+}
+
+function isAsyncCreatedResponse(
+  status: string,
+  background: boolean,
+  persistentMode: boolean
+): boolean {
+  return background || persistentMode || status === "queued" || status === "in_progress";
+}
+
 /** Persist response metadata created by a `POST /v1/responses` turn when async/persistent. */
 export async function recordCreatedPersistentResponse(params: {
   response: Response;
@@ -192,42 +268,26 @@ export async function recordCreatedPersistentResponse(params: {
   const contentType = params.response.headers.get("content-type") || "";
   if (!contentType.includes("application/json")) return null;
 
-  let parsed: Record<string, unknown> | null = null;
-  try {
-    const raw = await params.response.clone().json();
-    parsed =
-      raw && typeof raw === "object" && !Array.isArray(raw)
-        ? (raw as Record<string, unknown>)
-        : null;
-  } catch {
-    return null;
-  }
+  const parsed = await parseJsonRecord(params.response);
+  const rawId = typeof parsed?.id === "string" ? parsed.id.trim() : "";
+  if (!rawId || !SAFE_RESPONSE_ID_RE.test(rawId)) return null;
 
-  const responseId = typeof parsed?.id === "string" ? parsed.id.trim() : "";
-  if (!responseId || !SAFE_RESPONSE_ID_RE.test(responseId)) return null;
+  const status = extractOptionalStringField(parsed, "status") ?? "in_progress";
+  if (!isAsyncCreatedResponse(status, params.background, params.persistentMode)) return null;
 
-  const status = typeof parsed?.status === "string" ? parsed.status : "in_progress";
-  const shouldTrack =
-    params.background || params.persistentMode || status === "queued" || status === "in_progress";
-  if (!shouldTrack) return null;
-
-  const meta =
-    parsed?.metadata && typeof parsed.metadata === "object"
-      ? (parsed.metadata as Record<string, unknown>)
-      : null;
-
+  const meta = asBodyRecord(parsed?.metadata);
   return recordPersistentResponse({
-    responseId,
+    responseId: rawId,
     ownerKeyId: params.ownerKeyId,
     provider: params.provider,
     connectionId: params.connectionId,
-    model: typeof parsed?.model === "string" ? parsed.model : params.model,
+    model: extractOptionalStringField(parsed, "model") ?? params.model,
     transport: params.transport,
     persistentMode: params.persistentMode,
     deadline: params.deadline,
     status,
-    threadId: typeof meta?.thread_id === "string" ? meta.thread_id : null,
-    turnId: typeof meta?.turn_id === "string" ? meta.turn_id : null,
+    threadId: extractOptionalStringField(meta, "thread_id"),
+    turnId: extractOptionalStringField(meta, "turn_id"),
     noLog: params.noLog,
   });
 }
@@ -271,6 +331,71 @@ async function resolveBoundConnectionCredentials(connectionId: string | null) {
   return { ok: true as const, connection, token };
 }
 
+function readUpstreamErrorMessage(data: unknown, status: number): string {
+  if (data && typeof data === "object") {
+    const err = (data as { error?: { message?: unknown } }).error;
+    if (typeof err?.message === "string" && err.message.trim()) {
+      return err.message;
+    }
+  }
+  return `Upstream lifecycle request returned HTTP ${status}`;
+}
+
+async function callBoundUpstreamResponsesApi(params: {
+  record: PersistentResponseRecord;
+  suffix: "" | "/cancel";
+  method: "GET" | "POST";
+  options?: { fetchFn?: FetchLike; timeoutMs?: number };
+}): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; response: Response }> {
+  const bound = await resolveBoundConnectionCredentials(params.record.connectionId);
+  if (!bound.ok) return bound;
+
+  const url = buildPublicUpstreamResponsesUrl(
+    bound.connection.providerSpecificData?.baseUrl,
+    params.record.provider,
+    params.record.responseId,
+    params.suffix
+  );
+  const fetchFn = params.options?.fetchFn ?? fetch;
+  const timeoutMs = params.options?.timeoutMs ?? DEFAULT_LIFECYCLE_FETCH_TIMEOUT_MS;
+
+  try {
+    const upstreamRes = await fetchFn(url, {
+      method: params.method,
+      headers: {
+        Authorization: `Bearer ${bound.token}`,
+        "Content-Type": "application/json",
+      },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    const data = await upstreamRes.json().catch(() => null);
+    if (!upstreamRes.ok) {
+      return {
+        ok: false,
+        response: jsonError(
+          upstreamRes.status,
+          readUpstreamErrorMessage(data, upstreamRes.status),
+          "upstream_error"
+        ),
+      };
+    }
+    const dataRec =
+      data && typeof data === "object" && !Array.isArray(data)
+        ? (data as Record<string, unknown>)
+        : {};
+    return { ok: true, data: dataRec };
+  } catch (err) {
+    return {
+      ok: false,
+      response: jsonError(
+        504,
+        err instanceof Error ? err.message : "Timed out contacting upstream response.",
+        "timeout_error"
+      ),
+    };
+  }
+}
+
 /** Retrieve current state for an owned background or Persistent response without re-dispatching. */
 export async function retrievePersistentResponse(
   responseId: string,
@@ -289,65 +414,27 @@ export async function retrievePersistentResponse(
     }
     return Response.json(liveSnapshot, { status: 200 });
   }
-
   if (!record) {
     return jsonError(404, `Response "${responseId}" was not found.`, "not_found");
   }
-
   if (record.transport === "codex-app-server") {
     return Response.json(mapStoredSnapshot(record), { status: 200 });
   }
 
-  const bound = await resolveBoundConnectionCredentials(record.connectionId);
-  if (!bound.ok) return bound.response;
+  const upstream = await callBoundUpstreamResponsesApi({
+    record,
+    suffix: "",
+    method: "GET",
+    options,
+  });
+  if (!upstream.ok) return upstream.response;
 
-  const url = buildPublicUpstreamResponsesUrl(
-    bound.connection.providerSpecificData?.baseUrl,
-    record.provider,
-    responseId
-  );
-  const fetchFn = options?.fetchFn ?? fetch;
-  const timeoutMs = options?.timeoutMs ?? DEFAULT_LIFECYCLE_FETCH_TIMEOUT_MS;
-
-  try {
-    const upstreamRes = await fetchFn(url, {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${bound.token}`,
-        "Content-Type": "application/json",
-      },
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-
-    const data = await upstreamRes.json().catch(() => null);
-    if (!upstreamRes.ok) {
-      const msg =
-        (data &&
-          typeof data === "object" &&
-          typeof (data as { error?: { message?: unknown } }).error?.message === "string" &&
-          (data as { error: { message: string } }).error.message) ||
-        `Upstream retrieve returned HTTP ${upstreamRes.status}`;
-      return jsonError(upstreamRes.status, msg, "upstream_error");
-    }
-
-    const dataRec =
-      data && typeof data === "object" && !Array.isArray(data)
-        ? (data as Record<string, unknown>)
-        : {};
-    if (typeof dataRec.status === "string" && dataRec.status !== record.status) {
-      updatePersistentResponseStatus(responseId, ownerKeyId, { status: dataRec.status });
-    }
-    if (record.noLog) {
-      return Response.json({ ...dataRec, output: [] }, { status: 200 });
-    }
-    return Response.json(dataRec, { status: 200 });
-  } catch (err) {
-    return jsonError(
-      504,
-      err instanceof Error ? err.message : "Timed out retrieving upstream response.",
-      "timeout_error"
-    );
+  if (typeof upstream.data.status === "string" && upstream.data.status !== record.status) {
+    updatePersistentResponseStatus(responseId, ownerKeyId, { status: upstream.data.status });
   }
+  return Response.json(record.noLog ? { ...upstream.data, output: [] } : upstream.data, {
+    status: 200,
+  });
 }
 
 /** Cancel an owned in-progress background or Persistent response on its bound upstream/turn. */
@@ -368,70 +455,32 @@ export async function cancelPersistentResponse(
     }
     return Response.json(liveResult.response, { status: 200 });
   }
-
   if (!record) {
     return jsonError(404, `Response "${responseId}" was not found.`, "not_found");
   }
-
   if (record.transport === "codex-app-server") {
-    if (record.status === "completed" || record.status === "cancelled" || record.status === "failed") {
-      return Response.json(mapStoredSnapshot(record), { status: 200 });
-    }
-    updatePersistentResponseStatus(responseId, ownerKeyId, { status: "cancelled" });
-    return Response.json(
-      mapStoredSnapshot({ ...record, status: "cancelled" }),
-      { status: 200 }
-    );
-  }
-
-  const bound = await resolveBoundConnectionCredentials(record.connectionId);
-  if (!bound.ok) return bound.response;
-
-  const url = buildPublicUpstreamResponsesUrl(
-    bound.connection.providerSpecificData?.baseUrl,
-    record.provider,
-    responseId,
-    "/cancel"
-  );
-  const fetchFn = options?.fetchFn ?? fetch;
-  const timeoutMs = options?.timeoutMs ?? DEFAULT_LIFECYCLE_FETCH_TIMEOUT_MS;
-
-  try {
-    const upstreamRes = await fetchFn(url, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${bound.token}`,
-        "Content-Type": "application/json",
-      },
-      signal: AbortSignal.timeout(timeoutMs),
+    const isFinal =
+      record.status === "completed" || record.status === "cancelled" || record.status === "failed";
+    if (!isFinal) updatePersistentResponseStatus(responseId, ownerKeyId, { status: "cancelled" });
+    return Response.json(mapStoredSnapshot(isFinal ? record : { ...record, status: "cancelled" }), {
+      status: 200,
     });
-
-    const data = await upstreamRes.json().catch(() => null);
-    if (!upstreamRes.ok) {
-      const msg =
-        (data &&
-          typeof data === "object" &&
-          typeof (data as { error?: { message?: unknown } }).error?.message === "string" &&
-          (data as { error: { message: string } }).error.message) ||
-        `Upstream cancel returned HTTP ${upstreamRes.status}`;
-      return jsonError(upstreamRes.status, msg, "upstream_error");
-    }
-
-    const dataRec =
-      data && typeof data === "object" && !Array.isArray(data)
-        ? (data as Record<string, unknown>)
-        : { id: responseId, status: "cancelled" };
-    const nextStatus =
-      typeof dataRec.status === "string" ? dataRec.status : "cancelled";
-    updatePersistentResponseStatus(responseId, ownerKeyId, { status: nextStatus });
-    return Response.json(dataRec, { status: 200 });
-  } catch (err) {
-    return jsonError(
-      504,
-      err instanceof Error ? err.message : "Timed out cancelling upstream response.",
-      "timeout_error"
-    );
   }
+
+  const upstream = await callBoundUpstreamResponsesApi({
+    record,
+    suffix: "/cancel",
+    method: "POST",
+    options,
+  });
+  if (!upstream.ok) return upstream.response;
+
+  const nextStatus = typeof upstream.data.status === "string" ? upstream.data.status : "cancelled";
+  updatePersistentResponseStatus(responseId, ownerKeyId, { status: nextStatus });
+  return Response.json(
+    Object.keys(upstream.data).length > 0 ? upstream.data : { id: responseId, status: nextStatus },
+    { status: 200 }
+  );
 }
 
 /** Mid-turn steering (`turn/steer`) for active owned `codex-app-server` Persistent turns. */
@@ -451,20 +500,13 @@ export async function steerPersistentResponse(
 
   const inputText = extractSteerText(parsed.data.input);
   if (!inputText) {
-    return jsonError(
-      400,
-      "Steer `input` must contain non-empty text instructions.",
-      "bad_request"
-    );
+    return jsonError(400, "Steer `input` must contain non-empty text instructions.", "bad_request");
   }
 
   const liveResult = await persistentTurnRegistry.steerTurn(responseId, ownerKeyId, inputText);
   const liveFailure = asRegistryActionFailure(liveResult);
   if (!liveFailure) {
-    return Response.json(
-      (liveResult as { ok: true; response: unknown }).response,
-      { status: 200 }
-    );
+    return Response.json((liveResult as { ok: true; response: unknown }).response, { status: 200 });
   }
 
   const record = getPersistentResponseByIdForOwner(responseId, ownerKeyId);

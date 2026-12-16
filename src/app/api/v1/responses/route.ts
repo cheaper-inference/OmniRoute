@@ -1,11 +1,6 @@
 import { z } from "zod";
 import { handleChat } from "@/sse/handlers/chat";
-import { runWithPersistentDispatchCapture } from "@/lib/responses/persistentDispatchContext";
-import {
-  inspectPersistentRequestIntent,
-  recordCreatedPersistentResponse,
-  resolveVerifiedResponseOwner,
-} from "@/lib/responses/persistentLifecycle";
+import { dispatchWithPersistentLifecycle } from "@/lib/responses/persistentLifecycle";
 import { maybeQueueQuotaSessionRecovery } from "@/lib/quota/quotaSessionRecovery";
 import { logAdmissionRejection } from "@/sse/handlers/admissionRejectionLog";
 import { CORS_HEADERS } from "@/shared/utils/cors";
@@ -147,45 +142,16 @@ async function respondWithoutTransportStream(ctx: {
   finishAdmission: (response: Response) => Response | Promise<Response>;
 }): Promise<Response> {
   const { request, resolved, body, correlationId, accept } = ctx;
-  const persistentIntent = inspectPersistentRequestIntent(body);
-  const bodyRec =
-    body && typeof body === "object" && !Array.isArray(body)
-      ? (body as Record<string, unknown>)
-      : null;
-  const shouldTrackLifecycle = persistentIntent.active || bodyRec?.background === true;
-
-  const answer = (async () => {
-    const owner = shouldTrackLifecycle ? await resolveVerifiedResponseOwner(resolved) : null;
-    const capture = owner
-      ? { ownerKeyId: owner.ownerKeyId, noLog: owner.noLog, meta: null }
-      : null;
-    const handlerResponse = capture
-      ? await runWithPersistentDispatchCapture(capture, () =>
-          handleChat(resolved, null, body, correlationId)
-        )
-      : await handleChat(resolved, null, body, correlationId);
-    const recovered = await maybeQueueQuotaSessionRecovery({
+  const answer = dispatchWithPersistentLifecycle(resolved, body, () =>
+    handleChat(resolved, null, body, correlationId)
+  ).then((handlerResponse) =>
+    maybeQueueQuotaSessionRecovery({
       request: resolved,
       body,
       response: handlerResponse,
       endpoint: "responses",
-    });
-    if (capture && owner) {
-      await recordCreatedPersistentResponse({
-        response: recovered,
-        ownerKeyId: owner.ownerKeyId,
-        noLog: owner.noLog,
-        provider: capture.meta?.provider || "openai",
-        connectionId: capture.meta?.connectionId ?? null,
-        model: capture.meta?.model || (typeof bodyRec?.model === "string" ? bodyRec.model : ""),
-        transport: capture.meta?.transport || "openai-responses",
-        persistentMode: persistentIntent.active,
-        deadline: persistentIntent.deadline ?? null,
-        background: bodyRec?.background === true,
-      });
-    }
-    return recovered;
-  })();
+    })
+  );
   const userAgent = request.headers.get("user-agent");
   if (resolveClientStreamFlag(body, accept, "openai-responses", userAgent)) {
     return ctx.finishAdmission(await answer);

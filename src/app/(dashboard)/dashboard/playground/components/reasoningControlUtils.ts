@@ -47,6 +47,21 @@ const HIDDEN_SPEC: ReasoningControlSpec = {
   effortOptions: [],
 };
 
+function readPersistentCapabilities(caps: ModelReasoningCapabilities): {
+  supportsPersistent: boolean;
+  persistentUnavailableReason: string | null;
+  persistentTransport: "openai-responses" | "codex-app-server" | null;
+} {
+  const reason = caps.persistentUnavailableReason;
+  const transport = caps.persistentTransport;
+  return {
+    supportsPersistent: caps.supportsPersistent === true,
+    persistentUnavailableReason: typeof reason === "string" && reason.trim() ? reason.trim() : null,
+    persistentTransport:
+      transport === "openai-responses" || transport === "codex-app-server" ? transport : null,
+  };
+}
+
 /**
  * Resolve which reasoning controls to render for a model's capability object.
  * - Hidden (`show: false`) when the model does not support thinking (or caps is missing).
@@ -57,17 +72,8 @@ export function resolveReasoningControls(
   caps: ModelReasoningCapabilities | null | undefined
 ): ReasoningControlSpec {
   if (!caps) return HIDDEN_SPEC;
-  const supportsPersistent = caps.supportsPersistent === true;
-  const persistentUnavailableReason =
-    typeof caps.persistentUnavailableReason === "string" && caps.persistentUnavailableReason.trim()
-      ? caps.persistentUnavailableReason.trim()
-      : null;
-  const persistentTransport =
-    caps.persistentTransport === "openai-responses" ||
-    caps.persistentTransport === "codex-app-server"
-      ? caps.persistentTransport
-      : null;
-
+  const { supportsPersistent, persistentUnavailableReason, persistentTransport } =
+    readPersistentCapabilities(caps);
   const persistentExtras = {
     ...(supportsPersistent ? { supportsPersistent: true } : {}),
     ...(persistentUnavailableReason ? { persistentUnavailableReason } : {}),
@@ -102,6 +108,20 @@ export interface PersistentPlaygroundRequestFields {
   tools?: Array<{ type: "clock" }>;
 }
 
+function buildPersistentRequestFields(
+  spec: ReasoningControlSpec
+): PersistentPlaygroundRequestFields {
+  if (spec.persistentTransport === "codex-app-server") {
+    return { persistent_mode: true, background: true };
+  }
+  return {
+    persistent_mode: true,
+    background: true,
+    reasoning: { experimental: { persistent: { deadline: "24h" } } },
+    tools: [{ type: "clock" }],
+  };
+}
+
 /**
  * Build the reasoning fields to fold onto the chat request body from the current params + the
  * resolved control spec. Emits nothing when the model does not support thinking; includes
@@ -111,27 +131,10 @@ export interface PersistentPlaygroundRequestFields {
 export function buildReasoningRequestFields(
   params: ReasoningParams,
   spec: ReasoningControlSpec
-): ({ effort?: string; thinking?: boolean } & PersistentPlaygroundRequestFields) {
+): { effort?: string; thinking?: boolean } & PersistentPlaygroundRequestFields {
   if (!spec.show) return {};
   if (params.persistent && spec.supportsPersistent) {
-    if (spec.persistentTransport === "codex-app-server") {
-      return {
-        persistent_mode: true,
-        background: true,
-      };
-    }
-    return {
-      persistent_mode: true,
-      background: true,
-      reasoning: {
-        experimental: {
-          persistent: {
-            deadline: "24h",
-          },
-        },
-      },
-      tools: [{ type: "clock" }],
-    };
+    return buildPersistentRequestFields(spec);
   }
   const out: { effort?: string; thinking?: boolean } = {};
   if (params.effort && spec.effortOptions.includes(params.effort)) {
@@ -148,6 +151,17 @@ export function isPersistentActiveStatus(status: unknown): boolean {
   return status === "queued" || status === "in_progress";
 }
 
+function collectOutputItemTexts(item: unknown, parts: string[]): void {
+  if (!item || typeof item !== "object") return;
+  const content = (item as Record<string, unknown>).content;
+  if (!Array.isArray(content)) return;
+  for (const part of content) {
+    if (!part || typeof part !== "object") continue;
+    const text = (part as Record<string, unknown>).text;
+    if (typeof text === "string" && text) parts.push(text);
+  }
+}
+
 /** Extract assistant output text from an OpenAI Responses API JSON payload. */
 export function extractPersistentOutputText(responseJson: unknown): string {
   if (!responseJson || typeof responseJson !== "object") return "";
@@ -156,15 +170,7 @@ export function extractPersistentOutputText(responseJson: unknown): string {
   if (!Array.isArray(rec.output)) return "";
   const parts: string[] = [];
   for (const item of rec.output) {
-    if (!item || typeof item !== "object") continue;
-    const itemRec = item as Record<string, unknown>;
-    if (!Array.isArray(itemRec.content)) continue;
-    for (const part of itemRec.content) {
-      if (part && typeof part === "object") {
-        const text = (part as Record<string, unknown>).text;
-        if (typeof text === "string" && text) parts.push(text);
-      }
-    }
+    collectOutputItemTexts(item, parts);
   }
   return parts.join("\n");
 }

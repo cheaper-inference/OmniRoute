@@ -1,11 +1,7 @@
 import { bridgeToResponsesSSE, buildResponseJSON } from "../vendor/codex-chatgpt-web/bridge.ts";
 import { AsyncEventQueue } from "../vendor/codex-chatgpt-web/event-queue.ts";
 import type { AdapterEvent } from "../vendor/codex-chatgpt-web/types.ts";
-import {
-  buildErrorBody,
-  errorResponse as canonicalErrorResponse,
-  sanitizeErrorMessage,
-} from "../utils/error.ts";
+import { errorResponse as canonicalErrorResponse, sanitizeErrorMessage } from "../utils/error.ts";
 import { drainAwareFailureStatus } from "../utils/drainStatus.ts";
 import { PROVIDERS } from "../config/constants.ts";
 import { BaseExecutor, type ExecuteInput, type ExecutorExecuteResult } from "./base.ts";
@@ -16,8 +12,6 @@ import {
   type CodexAppServerConfig,
 } from "./codex/appServerConfig.ts";
 import {
-  CODEX_APPSERVER_METHODS,
-  mapUsage,
   translateNotification,
   translateToolCall,
   dynamicToolWireName,
@@ -27,17 +21,14 @@ import { splitCodexReasoningSuffix } from "./codex/reasoningSuffix.ts";
 import {
   PERSISTENT_DEADLINE_SUPPORTED,
   PERSISTENT_REASONING_EFFORT,
-  asAppServerEligibilityFailure,
-  asPersistentValidationFailure,
-  evaluateCodexAppServerPersistentEligibility,
-  validateCodexAppServerPersistentRequest,
 } from "./codex/persistentMode.ts";
 import {
   createPersistentResponseId,
+  extractAppServerTurnId,
   getAppServerPersistentContext,
-  invalidateCodexAppServerCapability,
+  handleBackgroundPersistentNotification,
   persistentTurnRegistry,
-  probeCodexAppServerPersistentCapability,
+  preflightAppServerPersistentTurn,
 } from "./codex/appServerPersistent.ts";
 import { stripInvalidSchemaConstructs } from "../translator/helpers/schemaCoercion.ts";
 
@@ -437,52 +428,24 @@ export class CodexAppServerExecutor extends BaseExecutor {
     const promptImages = extractPromptImages(input.body);
     const replayItems = extractReplayItems(input.body);
     const { baseModel, effort: suffixEffort } = splitCodexReasoningSuffix(input.model);
-    const persistentValidation = validateCodexAppServerPersistentRequest(input.body);
-    const persistentFailure = asPersistentValidationFailure(persistentValidation);
-    if (persistentFailure) {
-      return {
-        response: Response.json(
-          buildErrorBody(persistentFailure.status, persistentFailure.message, undefined, {
-            code: persistentFailure.code,
-          }),
-          { status: persistentFailure.status }
-        ),
-        url: config.url,
-      };
+    const preflight = await preflightAppServerPersistentTurn({
+      body: input.body,
+      baseModel,
+      config,
+      websocketFn: this.clientOptions.websocketFn,
+    });
+    if (preflight.errorResponse) {
+      return { response: preflight.errorResponse, url: config.url };
     }
 
-    const isPersistent = persistentValidation.ok && persistentValidation.intent.active;
-    if (isPersistent) {
-      const capabilitySnapshot = await probeCodexAppServerPersistentCapability(config, {
-        websocketFn: this.clientOptions.websocketFn,
-      });
-      const eligibility = evaluateCodexAppServerPersistentEligibility({
-        model: baseModel,
-        capabilitySnapshot,
-      });
-      const eligibilityFailure = asAppServerEligibilityFailure(eligibility);
-      if (eligibilityFailure) {
-        if (eligibilityFailure.code === "persistent_access_revoked") {
-          invalidateCodexAppServerCapability(config.url);
-        }
-        return {
-          response: Response.json(
-            buildErrorBody(eligibilityFailure.status, eligibilityFailure.message, undefined, {
-              code: eligibilityFailure.code,
-            }),
-            { status: eligibilityFailure.status }
-          ),
-          url: config.url,
-        };
-      }
-    }
-
+    const isPersistent = preflight.intent?.active === true;
     const bodyEffort = extractEffort(input.body);
     // Explicit model suffix selection (e.g. gpt-5.5-high) represents an explicit
     // user/combo choice and overrides client-injected defaults in the request body (#2331, #14277).
     const effort = isPersistent ? PERSISTENT_REASONING_EFFORT : suffixEffort || bodyEffort;
     const isBackgroundPersistent =
-      isPersistent && persistentValidation.ok && persistentValidation.intent.background && !input.stream;
+      isPersistent && preflight.intent?.background === true && !input.stream;
+    const persistentDeadline = preflight.intent?.deadline || PERSISTENT_DEADLINE_SUPPORTED;
     const persistentMeta = input.persistentContext ?? getAppServerPersistentContext();
     const toolMaps = buildAppServerToolMaps(input.body);
     const hasTools = toolMaps.specs.length > 0;
@@ -493,329 +456,74 @@ export class CodexAppServerExecutor extends BaseExecutor {
     });
 
     const run = async (backgroundResponseId?: string): Promise<ExecutorExecuteResult | null> => {
-      let terminated = false;
-      let handedOffToBackground = false;
-      let activeThreadId = "";
-      let activeTurnId = "";
-      // Resolves when the turn reaches a terminal state (turn/completed, error,
-      // or an item/tool/call passthrough). `turn/start` resolving only means the
-      // turn was ACCEPTED (status: inProgress) — the model's output arrives later
-      // as notifications. run() MUST await this before the finally-block closes
-      // the client, otherwise the socket is torn down mid-turn and the event
-      // queue never receives its terminal event (the request then hangs until the
-      // caller's timeout). See translateNotification: it returns true on the
-      // terminal notification, which is where we settle this.
-      let settleTurn!: () => void;
+      const state: AppServerTurnRuntime = {
+        terminated: false,
+        handedOffToBackground: false,
+        activeThreadId: "",
+        activeTurnId: "",
+        settleTurn: () => {},
+      };
       const turnDone = new Promise<void>((resolve) => {
-        settleTurn = resolve;
+        state.settleTurn = resolve;
       });
-      const markTerminated = () => {
-        if (terminated) return;
-        terminated = true;
-        settleTurn();
-      };
-      const finishTurn = () => {
-        if (terminated) return;
-        events.push({ type: "done", endTurn: true });
-        events.close();
-        markTerminated();
-      };
-      const failTurn = (err: unknown) => {
-        if (terminated) return;
-        const message = sanitizeErrorMessage(err instanceof Error ? err.message : err);
-        const status = drainAwareFailureStatus(502);
-        if (backgroundResponseId) {
-          persistentTurnRegistry.markTerminal(backgroundResponseId, {
-            status: "failed",
-            error: { message, code: "codex_app_server_turn_failed" },
-          });
-        }
-        events.push({
-          type: "error",
-          message,
-          status,
-          errorType: status === 499 ? "client_disconnected" : "provider_error",
-          code: status === 499 ? "client_disconnected" : "codex_app_server_turn_failed",
-        });
-        events.close();
-        markTerminated();
-      };
-      // Socket callbacks run outside this function's catch: a push that overflows the event
-      // backlog must still end the turn with an error the consumer sees.
-      const pushEvent = (event: AdapterEvent) => {
-        try {
-          events.push(event);
-        } catch (err) {
-          failTurn(err);
-        }
-      };
+      const lifecycle = createTurnLifecycle(events, state, backgroundResponseId);
       try {
-        // Setup responses and socket closure can arrive in the same frame batch.
-        client.onNotification((method, params) => {
-          if (terminated) return;
-          const p = (params && typeof params === "object" ? params : {}) as Record<string, unknown>;
-          if (method === "turn/started") {
-            const startedTurn =
-              p.turn && typeof p.turn === "object"
-                ? (p.turn as Record<string, unknown>)
-                : null;
-            const startedId =
-              typeof startedTurn?.id === "string"
-                ? startedTurn.id
-                : typeof p.turnId === "string"
-                  ? p.turnId
-                  : "";
-            if (startedId) {
-              activeTurnId = startedId;
-              if (backgroundResponseId) {
-                persistentTurnRegistry.setTurnId(backgroundResponseId, startedId);
-              }
-            }
-          }
-          if (backgroundResponseId) {
-            if (method === CODEX_APPSERVER_METHODS.agentMessageDelta && typeof p.delta === "string") {
-              persistentTurnRegistry.appendText(backgroundResponseId, p.delta);
-            } else if (method === CODEX_APPSERVER_METHODS.turnCompleted) {
-              const turnObj =
-                p.turn && typeof p.turn === "object"
-                  ? (p.turn as Record<string, unknown>)
-                  : null;
-              const rawStatus = typeof turnObj?.status === "string" ? turnObj.status : "completed";
-              const termStatus =
-                rawStatus === "incomplete"
-                  ? "incomplete"
-                  : rawStatus === "failed"
-                    ? "failed"
-                    : rawStatus === "cancelled"
-                      ? "cancelled"
-                      : "completed";
-              const rawIncomplete =
-                turnObj?.incomplete_details && typeof turnObj.incomplete_details === "object"
-                  ? (turnObj.incomplete_details as Record<string, unknown>)
-                  : null;
-              const incompleteDetails =
-                rawIncomplete && typeof rawIncomplete.reason === "string"
-                  ? { reason: rawIncomplete.reason }
-                  : termStatus === "incomplete"
-                    ? { reason: "reasoning_deadline_exceeded" }
-                    : null;
-              const rawUsage =
-                turnObj?.usage ?? turnObj?.tokenUsage ?? turnObj?.token_usage ?? p.usage;
-              const mappedUsage = mapUsage(rawUsage);
-              persistentTurnRegistry.markTerminal(backgroundResponseId, {
-                status: termStatus,
-                usage: mappedUsage ? { ...mappedUsage } : null,
-                incompleteDetails,
-              });
-              markTerminated();
-              return;
-            } else if (method === "__transport_closed__" || method === CODEX_APPSERVER_METHODS.error) {
-              if (method === CODEX_APPSERVER_METHODS.error && p.willRetry === true) return;
-              const errRec =
-                p.error && typeof p.error === "object"
-                  ? (p.error as Record<string, unknown>)
-                  : null;
-              const rawErrMsg =
-                typeof p.reason === "string"
-                  ? p.reason
-                  : typeof errRec?.message === "string"
-                    ? errRec.message
-                    : "Codex app-server reported an error";
-              persistentTurnRegistry.markTerminal(backgroundResponseId, {
-                status: "failed",
-                error: {
-                  message: sanitizeErrorMessage(rawErrMsg),
-                  code: "codex_app_server_turn_failed",
-                },
-              });
-              markTerminated();
-              return;
-            }
-          }
-          const isTerminal = translateNotification(method, params, pushEvent);
-          if (isTerminal) {
-            events.close();
-            markTerminated();
-          }
+        attachTurnNotificationListener({
+          client,
+          events,
+          state,
+          lifecycle,
+          backgroundResponseId,
         });
-        await client.connect(config.url, config.token);
-        if (terminated) return null;
-        await client.request("initialize", {
-          clientInfo: {
-            name: "omniroute-codex-app-server",
-            title: null,
-            version: "1.0",
-          },
-          // Harness function tools are advertised via thread/start's `dynamicTools`,
-          // which is an EXPERIMENTAL app-server field: opt into experimental API so
-          // codex accepts it (and can emit the item/tool/call ServerRequest).
-          capabilities:
-            hasTools || isPersistent ? { experimentalApi: true, requestAttestation: false } : null,
+        const threadId = await initializeAndStartThread({
+          client,
+          config,
+          policy,
+          hasTools,
+          isPersistent,
+          dynamicTools: toolMaps.specs,
+          state,
         });
-        if (terminated) return null;
-        const threadResult = (await client.request("thread/start", {
-          cwd: config.cwd,
-          // OmniRoute is a router: the HARNESS that consumes OmniRoute owns tool
-          // execution and policy. codex must therefore NEVER block a turn waiting
-          // on its own interactive approval (approvalPolicy "never"). Its own
-          // sandbox defaults to "workspace-write" (hardened after the #11205
-          // security review; WAS "danger-full-access") so codex-decided host
-          // commands are confined to the turn's cwd tree — widen only via an
-          // explicit operator override. Server→client approval prompts (codex's
-          // own command/file/permission requests, NOT the harness tool
-          // passthrough) are auto-DENIED by the client unless the operator opted
-          // into auto-approval (see CodexAppServerClient).
-          approvalPolicy: policy.approvalPolicy,
-          sandbox: policy.sandbox,
-          // INBOUND harness tools → codex. The client tells the app-server which
-          // function tools are available for the thread via the `dynamicTools`
-          // field on thread/start (a DynamicToolSpec[] under the experimental API,
-          // verified from the real codex binary; see appServerEvents.ts). codex
-          // then invokes them by sending the `item/tool/call` ServerRequest back
-          // to the client (DynamicToolCallParams), which we PASS THROUGH.
-          ...(hasTools ? { dynamicTools: toolMaps.specs } : {}),
-        })) as { thread?: { id?: unknown }; threadId?: unknown };
-        if (terminated) return null;
-        const threadId = appServerThreadId(threadResult);
-        activeThreadId = threadId;
+        if (!threadId) return null;
 
-        // OUTBOUND codex tool call → harness. codex asks us to execute a harness
-        // tool via the `item/tool/call` ServerRequest. OmniRoute is a STATELESS
-        // ROUTER and CANNOT execute the harness's tool (the tool body lives in the
-        // harness downstream). So we PASS IT THROUGH: emit tool_call_* AdapterEvents
-        // (the bridge renders a Responses function_call / custom_tool_call /
-        // tool_search_call), settle the app-server request with a benign
-        // DynamicToolCallResponse so codex does not hang, and COMPLETE the turn.
-        // The harness runs the tool and replays the result in a fresh /v1/responses
-        // request (the stateless-full-history contract every OmniRoute provider uses).
-        client.onToolCall((_id, params, api) => {
-          if (terminated) return;
-          const toolParams = (
-            params && typeof params === "object" ? params : {}
-          ) as DynamicToolCallLike;
-          // codex echoes the spec name it was given, which differs from the
-          // harness wire name whenever the harness used the reserved `mcp__`
-          // prefix or a character outside [a-zA-Z0-9_-]. Translate back so the
-          // bridge's toolNsMap / freeform / toolSearch keys still match and the
-          // harness receives its own tool name.
-          const specName = dynamicToolWireName(toolParams.namespace, toolParams.tool);
-          const harnessName = toolMaps.specToHarness.get(specName);
-          translateToolCall(
-            harnessName ? { ...toolParams, namespace: null, tool: harnessName } : toolParams,
-            pushEvent
-          );
-          // Settle the app-server request so the socket does not stall. The router
-          // does not have the tool output (the harness will produce it next turn),
-          // so we report the passthrough as an unsuccessful in-line result and end
-          // the turn — the function_call has already been surfaced to the harness.
-          api.respond({
-            contentItems: [
-              {
-                type: "inputText",
-                text: "router: tool executed by harness; call surfaced as function_call",
-              },
-            ],
-            success: false,
-          });
-          finishTurn();
-        });
-
-        const onAbort = () => {
-          try {
-            client.notify("turn/interrupt", { threadId: activeThreadId, turnId: activeTurnId });
-          } catch {
-            /* interrupt best-effort */
-          }
-          // Unblock run() so the finally-block can tear down the client. Without
-          // this, an aborted request would wait on turnDone until the terminal
-          // notification that will never come.
-          if (!terminated) {
-            events.close();
-            markTerminated();
-          }
-        };
+        attachTurnToolCallHandler(client, toolMaps, state, lifecycle);
         if (!backgroundResponseId) {
-          input.signal?.addEventListener("abort", onAbort, { once: true });
+          bindTurnAbortListener(input.signal, client, state, events, lifecycle.markTerminated);
         }
 
         if (replayItems) {
           await client.request("thread/inject_items", { threadId, items: replayItems });
         }
-        if (terminated) return null;
+        if (state.terminated) return null;
+
         const turnInput: CodexUserInput[] = replayItems
           ? []
           : [{ type: "text", text: promptText, text_elements: [] }, ...promptImages];
-
-        if (backgroundResponseId) {
-          const ownerKeyId = persistentMeta?.ownerKeyId ?? null;
-          const nowMs = Date.now();
-          persistentTurnRegistry.register({
-            responseId: backgroundResponseId,
-            ownerKeyId,
-            connectionId: input.credentials?.connectionId ?? null,
-            model: input.model,
-            threadId,
-            turnId: activeTurnId,
-            deadline:
-              (persistentValidation.ok && persistentValidation.intent.deadline) ||
-              PERSISTENT_DEADLINE_SUPPORTED,
-            noLog: persistentMeta?.noLog === true,
-            status: "in_progress",
-            textOutput: "",
-            usage: null,
-            incompleteDetails: null,
-            error: null,
-            createdAt: nowMs,
-            updatedAt: nowMs,
-            client,
-          });
-        }
-
-        const turnResult = (await client.request("turn/start", {
+        const startedBgResult = await startAndMaybeHandoffTurn({
+          client,
+          config,
           threadId,
-          input: turnInput,
-          model: baseModel,
-          ...(effort ? { effort } : {}),
-        })) as { turn?: { id?: unknown }; turnId?: unknown } | undefined;
-        const returnedTurnId =
-          typeof turnResult?.turn?.id === "string"
-            ? turnResult.turn.id
-            : typeof turnResult?.turnId === "string"
-              ? turnResult.turnId
-              : "";
-        if (returnedTurnId) {
-          activeTurnId = returnedTurnId;
-          if (backgroundResponseId) {
-            persistentTurnRegistry.setTurnId(backgroundResponseId, returnedTurnId);
-          }
-        }
+          turnInput,
+          baseModel,
+          effort,
+          requestModel: input.model,
+          connectionId: input.credentials?.connectionId ?? null,
+          backgroundResponseId,
+          persistentDeadline,
+          persistentMeta,
+          state,
+          turnDone,
+        });
+        if (startedBgResult) return startedBgResult;
 
-        if (backgroundResponseId) {
-          const ownerKeyId = persistentMeta?.ownerKeyId ?? null;
-          handedOffToBackground = true;
-          void turnDone.finally(() => {
-            client.close();
-          });
-          const snapshot = persistentTurnRegistry.getSnapshot(backgroundResponseId, ownerKeyId);
-          return {
-            response: new Response(JSON.stringify(snapshot), { status: 200, headers: JSON_HEADERS }),
-            url: config.url,
-          };
-        }
-
-        // `turn/start` resolving only ACCEPTS the turn (status: inProgress). The
-        // model's output (agentMessage deltas) and the terminal turn/completed
-        // arrive AFTER, as notifications. Wait for the terminal signal before
-        // falling through to the finally-block — otherwise client.close() tears
-        // down the socket mid-turn and the queue never closes (request hangs).
         await turnDone;
       } catch (err) {
-        if (backgroundResponseId && !handedOffToBackground) {
+        if (backgroundResponseId && !state.handedOffToBackground) {
           persistentTurnRegistry.remove(backgroundResponseId);
         }
-        failTurn(err);
+        lifecycle.failTurn(err);
       } finally {
-        if (!handedOffToBackground) {
+        if (!state.handedOffToBackground) {
           client.close();
         }
       }
@@ -826,35 +534,14 @@ export class CodexAppServerExecutor extends BaseExecutor {
       const responseId = createPersistentResponseId();
       const bgResult = await run(responseId);
       if (bgResult) return bgResult;
-      const collected = await events.collect();
-      const failureResponse = nonStreamFailureResponse(collected);
-      if (failureResponse) return { response: failureResponse, url: config.url };
-      const response = buildResponseJSON(collected, input.model, {
-        toolNsMap: toolMaps.namespace,
-        freeformToolNames: toolMaps.freeform,
-        toolSearchToolNames: toolMaps.toolSearch,
-      });
-      return {
-        response: new Response(JSON.stringify(response), { status: 200, headers: JSON_HEADERS }),
-        url: config.url,
-      };
+      return buildNonStreamTurnResult(events, input.model, toolMaps, config.url);
     }
 
     if (!input.stream) {
       const running = run();
-      const collected = await events.collect();
+      const result = await buildNonStreamTurnResult(events, input.model, toolMaps, config.url);
       await running;
-      const failureResponse = nonStreamFailureResponse(collected);
-      if (failureResponse) return { response: failureResponse, url: config.url };
-      const response = buildResponseJSON(collected, input.model, {
-        toolNsMap: toolMaps.namespace,
-        freeformToolNames: toolMaps.freeform,
-        toolSearchToolNames: toolMaps.toolSearch,
-      });
-      return {
-        response: new Response(JSON.stringify(response), { status: 200, headers: JSON_HEADERS }),
-        url: config.url,
-      };
+      return result;
     }
 
     void run();
@@ -872,6 +559,293 @@ export class CodexAppServerExecutor extends BaseExecutor {
       url: config.url,
     };
   }
+}
+
+interface AppServerTurnRuntime {
+  terminated: boolean;
+  handedOffToBackground: boolean;
+  activeThreadId: string;
+  activeTurnId: string;
+  settleTurn: () => void;
+}
+
+interface TurnLifecycle {
+  markTerminated: () => void;
+  finishTurn: () => void;
+  failTurn: (err: unknown) => void;
+  pushEvent: (event: AdapterEvent) => void;
+}
+
+function createTurnLifecycle(
+  events: AsyncEventQueue<AdapterEvent>,
+  state: AppServerTurnRuntime,
+  backgroundResponseId?: string
+): TurnLifecycle {
+  const markTerminated = () => {
+    if (state.terminated) return;
+    state.terminated = true;
+    state.settleTurn();
+  };
+  const finishTurn = () => {
+    if (state.terminated) return;
+    events.push({ type: "done", endTurn: true });
+    events.close();
+    markTerminated();
+  };
+  const failTurn = (err: unknown) => {
+    if (state.terminated) return;
+    const message = sanitizeErrorMessage(err instanceof Error ? err.message : err);
+    const status = drainAwareFailureStatus(502);
+    if (backgroundResponseId) {
+      persistentTurnRegistry.markTerminal(backgroundResponseId, {
+        status: "failed",
+        error: { message, code: "codex_app_server_turn_failed" },
+      });
+    }
+    events.push({
+      type: "error",
+      message,
+      status,
+      errorType: status === 499 ? "client_disconnected" : "provider_error",
+      code: status === 499 ? "client_disconnected" : "codex_app_server_turn_failed",
+    });
+    events.close();
+    markTerminated();
+  };
+  const pushEvent = (event: AdapterEvent) => {
+    try {
+      events.push(event);
+    } catch (err) {
+      failTurn(err);
+    }
+  };
+  return { markTerminated, finishTurn, failTurn, pushEvent };
+}
+
+function attachTurnNotificationListener(params: {
+  client: CodexAppServerClient;
+  events: AsyncEventQueue<AdapterEvent>;
+  state: AppServerTurnRuntime;
+  lifecycle: TurnLifecycle;
+  backgroundResponseId?: string;
+}): void {
+  const { client, events, state, lifecycle, backgroundResponseId } = params;
+  client.onNotification((method, msgParams) => {
+    if (state.terminated) return;
+    if (method === "turn/started") {
+      const startedId = extractAppServerTurnId(msgParams);
+      if (startedId) {
+        state.activeTurnId = startedId;
+        if (backgroundResponseId) {
+          persistentTurnRegistry.setTurnId(backgroundResponseId, startedId);
+        }
+      }
+    }
+    if (
+      backgroundResponseId &&
+      handleBackgroundPersistentNotification(
+        backgroundResponseId,
+        method,
+        msgParams,
+        lifecycle.markTerminated
+      )
+    ) {
+      return;
+    }
+    if (translateNotification(method, msgParams, lifecycle.pushEvent)) {
+      events.close();
+      lifecycle.markTerminated();
+    }
+  });
+}
+
+async function initializeAndStartThread(params: {
+  client: CodexAppServerClient;
+  config: CodexAppServerConfig;
+  policy: ReturnType<typeof resolveThreadStartPolicy>;
+  hasTools: boolean;
+  isPersistent: boolean;
+  dynamicTools: ReturnType<typeof buildAppServerToolMaps>["specs"];
+  state: AppServerTurnRuntime;
+}): Promise<string | null> {
+  const { client, config, policy, hasTools, isPersistent, dynamicTools, state } = params;
+  await client.connect(config.url, config.token);
+  if (state.terminated) return null;
+  await client.request("initialize", {
+    clientInfo: {
+      name: "omniroute-codex-app-server",
+      title: null,
+      version: "1.0",
+    },
+    capabilities:
+      hasTools || isPersistent ? { experimentalApi: true, requestAttestation: false } : null,
+  });
+  if (state.terminated) return null;
+  const threadResult = (await client.request("thread/start", {
+    cwd: config.cwd,
+    approvalPolicy: policy.approvalPolicy,
+    sandbox: policy.sandbox,
+    ...(hasTools ? { dynamicTools } : {}),
+  })) as { thread?: { id?: unknown }; threadId?: unknown };
+  if (state.terminated) return null;
+  const threadId = appServerThreadId(threadResult);
+  state.activeThreadId = threadId;
+  return threadId;
+}
+
+function attachTurnToolCallHandler(
+  client: CodexAppServerClient,
+  toolMaps: ReturnType<typeof buildAppServerToolMaps>,
+  state: AppServerTurnRuntime,
+  lifecycle: TurnLifecycle
+): void {
+  client.onToolCall((_id, params, api) => {
+    if (state.terminated) return;
+    const toolParams = (params && typeof params === "object" ? params : {}) as DynamicToolCallLike;
+    const specName = dynamicToolWireName(toolParams.namespace, toolParams.tool);
+    const harnessName = toolMaps.specToHarness.get(specName);
+    translateToolCall(
+      harnessName ? { ...toolParams, namespace: null, tool: harnessName } : toolParams,
+      lifecycle.pushEvent
+    );
+    api.respond({
+      contentItems: [
+        {
+          type: "inputText",
+          text: "router: tool executed by harness; call surfaced as function_call",
+        },
+      ],
+      success: false,
+    });
+    lifecycle.finishTurn();
+  });
+}
+
+function bindTurnAbortListener(
+  signal: AbortSignal | null | undefined,
+  client: CodexAppServerClient,
+  state: AppServerTurnRuntime,
+  events: AsyncEventQueue<AdapterEvent>,
+  markTerminated: () => void
+): void {
+  signal?.addEventListener(
+    "abort",
+    () => {
+      try {
+        client.notify("turn/interrupt", {
+          threadId: state.activeThreadId,
+          turnId: state.activeTurnId,
+        });
+      } catch {
+        /* interrupt best-effort */
+      }
+      if (!state.terminated) {
+        events.close();
+        markTerminated();
+      }
+    },
+    { once: true }
+  );
+}
+
+async function startAndMaybeHandoffTurn(params: {
+  client: CodexAppServerClient;
+  config: CodexAppServerConfig;
+  threadId: string;
+  turnInput: CodexUserInput[];
+  baseModel: string;
+  effort: string | undefined;
+  requestModel: string;
+  connectionId: string | null;
+  backgroundResponseId: string | undefined;
+  persistentDeadline: string;
+  persistentMeta: ReturnType<typeof getAppServerPersistentContext>;
+  state: AppServerTurnRuntime;
+  turnDone: Promise<void>;
+}): Promise<ExecutorExecuteResult | null> {
+  const {
+    client,
+    config,
+    threadId,
+    turnInput,
+    baseModel,
+    effort,
+    requestModel,
+    connectionId,
+    backgroundResponseId,
+    persistentDeadline,
+    persistentMeta,
+    state,
+    turnDone,
+  } = params;
+  const ownerKeyId = persistentMeta?.ownerKeyId ?? null;
+  if (backgroundResponseId) {
+    const nowMs = Date.now();
+    persistentTurnRegistry.register({
+      responseId: backgroundResponseId,
+      ownerKeyId,
+      connectionId,
+      model: requestModel,
+      threadId,
+      turnId: state.activeTurnId,
+      deadline: persistentDeadline,
+      noLog: persistentMeta?.noLog === true,
+      status: "in_progress",
+      textOutput: "",
+      usage: null,
+      incompleteDetails: null,
+      error: null,
+      createdAt: nowMs,
+      updatedAt: nowMs,
+      client,
+    });
+  }
+
+  const turnResult = await client.request("turn/start", {
+    threadId,
+    input: turnInput,
+    model: baseModel,
+    ...(effort ? { effort } : {}),
+  });
+  const returnedTurnId = extractAppServerTurnId(turnResult);
+  if (returnedTurnId) {
+    state.activeTurnId = returnedTurnId;
+    if (backgroundResponseId) {
+      persistentTurnRegistry.setTurnId(backgroundResponseId, returnedTurnId);
+    }
+  }
+
+  if (!backgroundResponseId) return null;
+
+  state.handedOffToBackground = true;
+  void turnDone.finally(() => {
+    client.close();
+  });
+  const snapshot = persistentTurnRegistry.getSnapshot(backgroundResponseId, ownerKeyId);
+  return {
+    response: new Response(JSON.stringify(snapshot), { status: 200, headers: JSON_HEADERS }),
+    url: config.url,
+  };
+}
+
+async function buildNonStreamTurnResult(
+  events: AsyncEventQueue<AdapterEvent>,
+  model: string,
+  toolMaps: ReturnType<typeof buildAppServerToolMaps>,
+  url: string
+): Promise<ExecutorExecuteResult> {
+  const collected = await events.collect();
+  const failureResponse = nonStreamFailureResponse(collected);
+  if (failureResponse) return { response: failureResponse, url };
+  const response = buildResponseJSON(collected, model, {
+    toolNsMap: toolMaps.namespace,
+    freeformToolNames: toolMaps.freeform,
+    toolSearchToolNames: toolMaps.toolSearch,
+  });
+  return {
+    response: new Response(JSON.stringify(response), { status: 200, headers: JSON_HEADERS }),
+    url,
+  };
 }
 
 /**

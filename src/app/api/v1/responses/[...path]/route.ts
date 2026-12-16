@@ -8,6 +8,7 @@ import {
   parseResponsesLifecycleSubpath,
   resolveVerifiedResponseOwner,
   retrievePersistentResponse,
+  steerBodySchema,
   steerPersistentResponse,
 } from "@/lib/responses/persistentLifecycle";
 
@@ -70,7 +71,14 @@ async function postHandler(request: Request) {
     } catch {
       return errorResponse(400, "Invalid JSON body");
     }
-    return await steerPersistentResponse(parsed.responseId, owner.ownerKeyId, rawBody);
+    const validated = steerBodySchema.safeParse(rawBody);
+    if (!validated.success) {
+      return errorResponse(
+        400,
+        "Invalid steer payload: expected non-empty `input` string or item array."
+      );
+    }
+    return await steerPersistentResponse(parsed.responseId, owner.ownerKeyId, validated.data);
   }
 
   await ensureInitialized();
