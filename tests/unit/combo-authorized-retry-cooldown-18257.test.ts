@@ -1,4 +1,4 @@
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -423,14 +423,48 @@ test("fresh cooldown extensions are reread without spending another logical retr
   assert.ok(calls[1].at >= until);
 });
 
+// These cases need three orderings in time: the retry rereads the row while the cooldown is
+// still active, the prohibition lands during the wait, and the cooldown has ended by the reread
+// after the wait. On real timers a stalled runner breaks the first one: when the event loop
+// pauses from the cooldown write until past its end, the retry delay fires first, finds an
+// expired cooldown and no prohibition yet, and dispatches (CI, a 5857 ms run: 200 !== 502).
+// On the mocked clock time moves only when runOnMockedClock() ticks it, and the row reads and
+// writes on this path settle in microtasks, so each tick finishes before the next one.
+const MOCKED_CLOCK_LIMIT_MS = 10 * DEFAULT_WAIT_LIMIT_MS * TIME_SCALE;
+async function runOnMockedClock(t: TestContext, options: Parameters<typeof run>[0]) {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: Date.now() });
+  let settled = false;
+  const result = run(options);
+  result.then(
+    () => (settled = true),
+    () => (settled = true)
+  );
+  for (let elapsedMs = 0; !settled; elapsedMs++) {
+    assert.ok(elapsedMs < MOCKED_CLOCK_LIMIT_MS, "run() must settle on the mocked clock");
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    t.mock.timers.tick(1);
+  }
+  return result;
+}
+
+test("on the mocked clock the retry still waits out the cooldown and dispatches", async (t) => {
+  const { response, calls, until } = await runOnMockedClock(t, {});
+  assert.equal(response.status, 200);
+  assert.deepEqual(
+    calls.map(({ model }) => model),
+    [primary, primary]
+  );
+  assert.ok(calls[1].at >= until, "the authorized retry must dispatch only after expiry");
+});
+
 for (const change of [
   { testStatus: "banned" },
   { testStatus: "credits_exhausted", lastErrorType: "quota_exhausted" },
   { lastErrorType: "auth_error", errorCode: "401" },
   { isActive: false },
 ]) {
-  test(`a fresh prohibition during the wait prevents retry: ${JSON.stringify(change)}`, async () => {
-    const { response, calls } = await run({ changeAfterMs: 65, change });
+  test(`a fresh prohibition during the wait prevents retry: ${JSON.stringify(change)}`, async (t) => {
+    const { response, calls } = await runOnMockedClock(t, { changeAfterMs: 65, change });
     assert.equal(response.status, 502);
     assert.equal(calls.length, 1);
   });
