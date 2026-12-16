@@ -89,17 +89,6 @@
   },
   "history": [
     {
-      "at": "2026-12-13T15:17:15.395Z",
-      "type": "land-blessed",
-      "batchId": "b301",
-      "prs": [
-        22453
-      ],
-      "sha": "9e3e09f7b658f0db7805c71a6d951c171919ac72",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49126658891"
-    },
-    {
       "at": "2026-12-13T15:17:18.755Z",
       "type": "landed",
       "batchId": "b301",
@@ -3019,9 +3008,25 @@
       "sha": "f65447042cd647f95139bfb4a4dc516ef1df91ef",
       "detail": "round of 3 prefixes of 8 PRs (2, 4, 6), all on f65447042cd6",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49717746114"
+    },
+    {
+      "at": "2026-12-16T04:30:51.846Z",
+      "type": "checks-red",
+      "batchId": "b352",
+      "prs": [
+        22020,
+        22005,
+        19627,
+        20337,
+        21836,
+        22516
+      ],
+      "sha": "0106a7a050845f88a8a5b5963cae322c210372d6",
+      "detail": "prefix 6 of 8 (parallel round); failed: Gate / Quality,Fast Quality Gates",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49718770320"
     }
   ],
-  "updatedAt": "2026-12-16T04:24:37.224Z",
+  "updatedAt": "2026-12-16T04:31:08.157Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3290,7 +3295,28 @@
         ],
         "size": 6,
         "startedAt": "2026-12-16T04:24:11.244Z",
-        "status": "testing"
+        "status": "red",
+        "failedChecks": [
+          "Fast Quality Gates"
+        ],
+        "passedChecks": [
+          "Bun SQLite Compatibility (ubuntu-latest)",
+          "Bun SQLite Compatibility (windows-latest)",
+          "Candidate Pre-flight (static)",
+          "Change Classification",
+          "Docs Gates (fast-path)",
+          "Docs Lint (prose — advisory)",
+          "Docs Sync (Strict)",
+          "Ecosystem E2E (live server)",
+          "i18n Glossary (zh-CN, ko)",
+          "i18n UI Coverage",
+          "i18n Validation (all languages)",
+          "Install-scripts policy",
+          "Merge integrity (changelog + generated skills)",
+          "Protocol Clients E2E (live server, advisory)",
+          "Quality Gates (Extended)",
+          "Security Tests"
+        ]
       }
     ]
   }
