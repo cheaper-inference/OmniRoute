@@ -4,9 +4,9 @@
 
 ---
 
-> **Vir resnice:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`** Zadnja posodobitev:** 2026-06-28 — v3.8.40
+> **Vir resnice:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`
 
-OmniRoute zajame pomočnika `reasoning_content` ki ga ustvarijo modeli načina razmišljanja, in ga pregledno predvaja na zahtevah z več obrati, ko to zahteva ponudnik navzgor. To odpravlja napake HTTP 400, ki jih sprožijo strogi ponudniki, ko v zgodovini odjemalčevih pogovorov manjka obrazložitev predhodnega obrata.
+OmniRoute zajame pomočnika `reasoning_content` ki ga ustvarijo modeli načina razmišljanja, in ga pregledno ponovno predvaja na zahtevah z več obrati, ko to zahteva ponudnik navzgor. To odpravlja napake HTTP 400, ki jih sprožijo strogi ponudniki, ko v zgodovini odjemalčevih pogovorov manjka obrazložitev predhodnega obrata.
 
 ## Zakaj to obstaja
 
@@ -177,6 +177,22 @@ Muse (`muse-code`) vrne neprozorno razmišljanje, vezano na klicatelja (`encrypt
 - Vse zahteve `muse-code` obidejo branje in pisanje semantičnega predpomnilnika, vključno s pretočnim pisanjem, zato predpomnjeni neprozorni izhod ne more pridobiti drugega lastnika seje.
 
 Regresijska varovala: `tests/unit/muse-session-ownership.test.ts`, `tests/unit/muse-session-ownership-retention.test.ts`, `tests/unit/muse-empty-response-retry.test.ts` in `tests/unit/chatcore-semantic-cache.test.ts`.
+
+## Nadaljevanje izrezanega toka pri naslednjem cilju (priglasitev)
+
+Kombinacija zaveže cilj pretakanja takoj, ko proizvede izhod, tako da se izrez, ki pride pozneje, uporabi za doseganje odjemalca kot napaka. Pri kombinacijah, ki se vključijo, lahko kombinacija sama nadaljuje z odgovorom pri naslednjem cilju. To je ločeno od zgornjega predpomnilnika sklepanja (nikoli ne piše vanj) in od obnovitve istega cilja v `open-sse/services/streamRecovery.ts`.
+
+- **Omogoči:** zastavica funkcije `COMBO_STREAM_CHECKPOINT_ENABLED` (privzeto** izklopljeno** ) in v kombinacijah** lasten** config, `resumeStreamFromCheckpoint: true` in neprazen `reasoningCheckpointProviders`. Nastavitve → Combo privzete vrednosti nikoli ne odobrijo nobenega.
+- **Področje uporabe:** pretočna zahteva za dokončanje klepeta z eno izbiro z zgodovino navadnega besedila (brez orodij, rezultatov orodij ali medijev), brez vezane seje ali pripetega modela, zaporednega odpošiljanja (brez varovanja pred tveganjem, brez zaščitenega prednostnega cilja) in kasnejšim ciljem, katerega ponudnik je naveden. Karkoli drugega ohranja današnje vedenje. Odzivi, sporočila in izvorni tokovi Gemini se ne nadaljujejo.
+- **Kontrolna točka:** medtem ko tok teče, se vsak celoten dogodek posreduje nespremenjen, njegovo besedilo in preprosto sklepanje pa se hranijo v pomnilniku (največ** 64 KiB** , nikoli zabeležen). Podpisano, šifrirano ali skrito sklepanje označi kontrolno točko kot nedokončano in nepopolna kontrolna točka ni nikoli posredovana.
+- **Rez:** okvir `stream_error` prehoda, napaka pri transportu ali telo, ki se konča brez terminala. Ta napaka je zadržana, dokler kombinacija ne izve, ali je nadaljevanje delovalo. Klic orodja, zavrnitev, več možnosti, zakonit terminal, prekinitev povezave z odjemalcem ali kateri koli okvir, ki ga kombinacija ne prepozna, konča zahtevek: tok se nadaljuje nedotaknjen.
+- **Zamenjava:** eno pošiljanje, do naslednjega navedenega cilja, ki ga običajna vrata kombinacije dopuščajo, z uporabo ene reže skupnega proračuna za poskus in brez ponovnega poskusa kombinacije, družine ali prevoza. Prejme dostavljeno besedilo in obrazložitev kot citirane nezaupljive podatke v vodilnem sistemskem sporočilu (redigirani nizi v obliki poverilnice) in natančen** sidro** : zadnjih 64 kodnih točk dostavljenega besedila. Če besedilo ni bilo dostavljeno, zamenjava preprosto odgovori iz obrazložitve.
+- **Šiv:** najprej se prebere celotna zamenjava (največ** 64 KiB** in** 30 s** od reza) in mora imeti znan terminal (`stop` ali `length`), brez klica orodja in eno izbiro. Ko je bilo besedilo dostavljeno, morajo biti njegovi prvi znaki natančno enaki sidru (brez Unicode ali normalizacije presledkov); odmev se enkrat odstrani. Odjemalec nato prejme le besede za sidrom, v identiteti (`id`, `model`, `created`) toka, ki ga je že bral, en kos terminala, napovednik uporabe zamenjave, če ga je poslal, in en sam `[DONE]`. Utemeljitev zamenjave ni posredovana.
+- **Ko ne deluje:** ni navedene tarče, manjkajoče sidro, neuspešna ali prevelika zamenjava ali nepopolna kontrolna točka. Odjemalec obdrži predpono, ki jo že ima, in prejme prvotno, že sanirano napako.
+- **Prednost:** če je obnovitev istega cilja že razrešila rez, kombinacija ne vidi nobenega reza in ne naredi ničesar. Pri izrezu, ko se kombinacija lahko nadaljuje, ima nadaljevanje kombinacije prednost pred nadaljevanjem srednjega toka z istim ciljem (`STREAM_RECOVERY_MIDSTREAM_ENABLED`): kombinacija označi pošiljanje z notranjim telesnim poljem, ki je odstranjeno pred zahtevo navzgor, in upravljavec navzgor to nadaljevanje preskoči (ponovni poskus, preden noben izhod ni prizadet).
+- **Računovodstvo:** vsak resnični poskus, vključno z zamenjavo, ki odjemalcu ne prinese ničesar, se pošlje po običajni poti enega modela in zabeleži kot kombinirana zahteva.
+
+Varovalo za regresijo: `tests/unit/combo-stream-checkpoint.test.ts`.
 
 ## Glej tudi
 

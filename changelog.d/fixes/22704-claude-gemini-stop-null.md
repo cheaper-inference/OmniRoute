@@ -1,0 +1,1 @@
+- **fix(translator):** Claude-format requests routed to Gemini no longer send `stopSequences: [null]` when `stop_sequences` or `stop` is null; null and empty entries are dropped, as on the OpenAI → Gemini path ([#22704](https://github.com/cheaper-inference/OmniRoute/pull/22704))

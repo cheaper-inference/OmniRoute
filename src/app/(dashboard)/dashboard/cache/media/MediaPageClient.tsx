@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Alert } from "@omniroute/ui-kit/alert";
 import { Field } from "@omniroute/ui-kit/field";
 import { PageHeader } from "@omniroute/ui-kit/page-header";
+import { InlineCode } from "@omniroute/ui-kit/inline-code";
 import Button from "@/shared/components/Button";
 import Card from "@/shared/components/Card";
 import Icon from "@/shared/components/Icon";
@@ -32,6 +33,7 @@ import {
   type MediaProviderConnectionState,
   type MediaProviderRegistry,
 } from "./mediaProviderConnection";
+import { awsPollyVoiceList } from "./awsPollyVoices";
 
 type Modality = "image" | "video" | "music" | "speech" | "transcription";
 type GenerationResult = {
@@ -371,8 +373,12 @@ function getSpeechFormats(providerId: string): string[] {
   return providerFormats?.length ? providerFormats : SPEECH_FORMATS;
 }
 
-function getVoiceList(providerId: string) {
-  return VOICE_PRESETS[providerId] ?? VOICE_PRESETS.default;
+function getVoiceList(providerId: string, modelId = "") {
+  if (providerId === "aws-polly") return awsPollyVoiceList(modelId);
+  const presets = VOICE_PRESETS[providerId];
+  if (presets) return presets;
+  const defaultVoice = AUDIO_SPEECH_PROVIDERS[providerId]?.defaultVoice;
+  return defaultVoice ? [{ id: defaultVoice, label: defaultVoice }] : VOICE_PRESETS.default;
 }
 
 /** Parse a human-readable error from the API error response */
@@ -491,7 +497,7 @@ function ImageResults({ data }: { data: any }) {
             </a>
             {img.revised_prompt && (
               <p
-                className="text-[11px] text-text-muted px-2 py-1 bg-surface/80 truncate"
+                className="text-2xs text-text-muted px-2 py-1 bg-surface/80 truncate"
                 title={img.revised_prompt}
               >
                 {img.revised_prompt}
@@ -569,7 +575,7 @@ export default function MediaPageClient() {
     const firstModel = models[0]?.id ?? "";
     setSelectedModel(firstModel);
     if (tab === "speech") {
-      setSpeechVoice(getVoiceList(providerId)[0]?.id ?? "alloy");
+      setSpeechVoice(getVoiceList(providerId, firstModel)[0]?.id ?? "alloy");
       const formats = getSpeechFormats(providerId);
       setSpeechFormat((current) => (formats.includes(current) ? current : (formats[0] ?? "mp3")));
     }
@@ -638,7 +644,7 @@ export default function MediaPageClient() {
     const firstModel = firstProvider?.models[0]?.id ?? "";
     setSelectedModel(firstModel);
     if (tab === "speech") {
-      setSpeechVoice(getVoiceList(firstProviderId)[0]?.id ?? "alloy");
+      setSpeechVoice(getVoiceList(firstProviderId, firstModel)[0]?.id ?? "alloy");
       setSpeechFormat(getSpeechFormats(firstProviderId)[0] ?? "mp3");
     }
   };
@@ -647,6 +653,13 @@ export default function MediaPageClient() {
     providerPicked.current = true;
     applyProvider(activeTab, providerId);
   };
+
+  const voiceList = getVoiceList(selectedProvider, selectedModel);
+  // A voice the chosen model does not have (KEA-10337: a Polly engine change) gives way to the
+  // first one it does have.
+  const effectiveVoice = voiceList.some((v) => v.id === speechVoice)
+    ? speechVoice
+    : (voiceList[0]?.id ?? "");
 
   const handleGenerate = async () => {
     setLoading(true);
@@ -671,7 +684,7 @@ export default function MediaPageClient() {
           body: JSON.stringify({
             model: modelId,
             input: promptValue,
-            voice: speechVoice,
+            voice: effectiveVoice,
             response_format: speechFormat,
           }),
         });
@@ -796,7 +809,6 @@ export default function MediaPageClient() {
   };
 
   const config = MODALITY_CONFIG[activeTab];
-  const voiceList = getVoiceList(selectedProvider);
   const currentSpeechFormats = getSpeechFormats(selectedProvider);
   const isTopazImageFlow = activeTab === "image" && selectedProvider === "topaz";
   // KEA-9390: a provider that needs a connection and has none cannot run — say so and keep
@@ -907,7 +919,7 @@ export default function MediaPageClient() {
             <div className="grid grid-cols-2 gap-4">
               <Select
                 label={t("voice")}
-                value={speechVoice}
+                value={effectiveVoice}
                 onChange={(e) => setSpeechVoice(e.target.value)}
                 options={voiceList.map((v) => ({ value: v.id, label: v.label }))}
               />
@@ -1083,7 +1095,9 @@ export default function MediaPageClient() {
           <Card padding="md">
             <div className="flex items-center gap-2 mb-4">
               <Icon name={config.icon} size={20} className="text-primary" />
-              <h3 className="text-sm text-text-main">{t("result")}</h3>
+              <h3 className="ci-heading" data-size="sm">
+                {t("result")}
+              </h3>
               <span className="text-xs text-text-muted ml-auto">
                 {new Date(result.timestamp).toLocaleTimeString()}
               </span>
@@ -1116,7 +1130,7 @@ export default function MediaPageClient() {
                       {t("wordTimestamps", { count: result.data.words.length })}
                     </DisclosureTrigger>
                     <DisclosureContent keepMounted>
-                      <pre className="bg-bg-subtle rounded mt-2 p-3 text-xs text-text-muted overflow-auto max-h-48 custom-scrollbar">
+                      <pre className="bg-bg-subtle rounded mt-2 p-3 text-xs text-text-muted overflow-auto max-h-48">
                         {JSON.stringify(result.data.words, null, 2)}
                       </pre>
                     </DisclosureContent>
@@ -1124,7 +1138,7 @@ export default function MediaPageClient() {
                 )}
               </div>
             ) : (
-              <pre className="bg-bg-subtle rounded-lg p-4 text-xs text-text-muted overflow-auto max-h-96 custom-scrollbar">
+              <pre className="bg-bg-subtle rounded-lg p-4 text-xs text-text-muted overflow-auto max-h-96">
                 {JSON.stringify(result.data, null, 2)}
               </pre>
             )}
@@ -1148,9 +1162,9 @@ export default function MediaPageClient() {
               <p className="text-xs text-text-muted">
                 {t("providerCount", { count: providerCount })}
               </p>
-              <code className="block mt-2 break-all text-xs text-text-muted bg-bg-subtle rounded px-2 py-1">
+              <InlineCode className="mt-2 block break-all text-text-muted">
                 POST {cfg.endpoint}
-              </code>
+              </InlineCode>
             </Card>
           );
         })}
