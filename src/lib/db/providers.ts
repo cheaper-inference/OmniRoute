@@ -694,11 +694,13 @@ export async function createProviderConnection(data: JsonRecord) {
     const rawExisting = toRecord(rowToCamel(existing));
     const decryptedExisting = decryptConnectionFields({ ...rawExisting });
     const merged: JsonRecord = { ...decryptedExisting, ...data, updatedAt: now };
+    // An upsert onto an existing row is a re-login/re-import of that account, never an edit.
     merged.providerSpecificData = normalizeConnectionProviderSpecificData(
       toStringOrNull(merged.provider),
       merged.providerSpecificData,
       merged,
-      decryptedExisting.providerSpecificData
+      decryptedExisting.providerSpecificData,
+      { relogin: true }
     );
     const persistence: JsonRecord = { ...merged };
     for (const field of CONNECTION_CREDENTIAL_FIELDS) {
@@ -1054,6 +1056,12 @@ export type ProviderConnectionUpdateOpts = UpdateOpts & {
   authFailure?: ConnectionAuthFailureContext;
   expectedCodexFence?: CodexConnectionFence;
   /**
+   * The write carries a fresh sign-in for the account this connection already holds
+   * (OAuth re-login): operator settings its providerSpecificData omits are kept.
+   * Connection edits leave this unset, so omitting a setting there still clears it.
+   */
+  relogin?: boolean;
+  /**
    * Apply the write only while providerSpecificData still holds this exact
    * (decrypted) value. The comparison runs inside the same transaction as the
    * write, so a rotation that finishes after the caller read the row cannot
@@ -1123,7 +1131,8 @@ function buildMergedConnectionUpdate(
       toStringOrNull(merged.provider),
       merged.providerSpecificData,
       merged,
-      existingCamel.providerSpecificData
+      existingCamel.providerSpecificData,
+      { relogin: opts?.relogin === true }
     )
   );
   sanitizeMergedConnectionOverrides(merged);
