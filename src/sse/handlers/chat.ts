@@ -101,6 +101,7 @@ import * as log from "../utils/logger";
 import { checkAndRefreshToken } from "../services/tokenRefresh";
 import {
   isCodexResponseCurrent,
+  readCodexQuotaOwner,
   runWithCodexResponseFence,
   STALE_CODEX_OPERATION_CODE,
   StaleCodexOperationError,
@@ -232,6 +233,7 @@ import { shouldIsolateProbeFailures } from "@/shared/utils/probeOrigin";
 import { getCircuitBreaker, isLocalStreamLifecycleError } from "../../shared/utils/circuitBreaker";
 import { maybeMarkChatAccountExhaustedFrom429 } from "../services/chatQuotaExhaustion";
 import { markQuotaHealthy } from "../../domain/quotaCache";
+import { armCodexQuotaRecovery } from "../services/codexQuotaRecoveryRecheck";
 import {
   canReusePreselectedChatCredentials,
   getChatCredentialExclusions,
@@ -2808,6 +2810,10 @@ async function handleSingleModelChat(
       if (result.success) {
         if (isCodexResponseCurrent(result.response, true)) {
           settleLockoutsAfterSuccess(provider, servedConnectionId, model, request?.headers);
+          if (provider === "codex" && forceLiveComboTest === true) {
+            const owner = readCodexQuotaOwner(servedConnectionId);
+            if (owner) armCodexQuotaRecovery(servedConnectionId, owner.epoch);
+          }
         }
         // Acquired probes were settled inside execute(); other successes settle here or in combo.
         if (
