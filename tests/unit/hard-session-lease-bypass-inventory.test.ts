@@ -421,6 +421,11 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // `museSessionIsOwned` deciding whether provider failover may change provider.
     "src/sse/handlers/chat/museOwnership.ts": 2,
     "src/sse/handlers/chatHelpers.ts": 1,
+    // #22515: right before an explicit-pin probe turns a recovered connection back on,
+    // reactivateRecoveredConnection() re-reads that one row by id, so an operator switch-off
+    // made while the probe was in flight wins. The caller already names the connection:
+    // state read guarding a state write; no selection or dispatch (class C).
+    "src/sse/services/explicitInactiveProbe.ts": 1,
     "src/sse/services/auth.ts": 4,
   },
 };
