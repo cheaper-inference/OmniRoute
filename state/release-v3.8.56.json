@@ -3,51 +3,30 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b368",
+    "batchId": "b369",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b368-5e44e2dccbc7",
-    "candidateSha": "5e44e2dccbc78c5e2e6a59263db305da5fe54362",
-    "baseSha": "609e39ebe192335f0b7339f79b7882b4dcbb61b3",
-    "treeSha": "b9d4708dbaebe4a80b912f46a96e99ecab99742b",
+    "candidateRef": "omni-queue/release-v3.8.56/b369-2e05a175f75d",
+    "candidateSha": "2e05a175f75d6ba7f892f523ca594381362c6629",
+    "baseSha": "5e44e2dccbc78c5e2e6a59263db305da5fe54362",
+    "treeSha": "b436894147c3e02435e8cbdd676ab9aea05bf635",
     "prs": [
       {
-        "n": 22470,
-        "head": "9204f62365e6e869fa1634475a0185eae1f98f27",
-        "title": "fix(dashboard): leave deactivated accounts out of the combined quota",
-        "author": "PauloFH",
-        "labeledAt": "2026-12-16T08:17:36Z"
+        "n": 19549,
+        "head": "c8dabdedf982cee50cd9d13fa7051c2fe7541221",
+        "title": "fix(settings): keep the model catalog cache when learned rate limits persist",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-16T08:27:37Z"
       },
       {
-        "n": 21343,
-        "head": "caa9d26e7cbfd40297f2318d55dfebfb139a6d2e",
-        "title": "fix(providers): move Liquid AI to api.liquid.ai/openai/v1",
-        "author": "PixmaNts",
-        "labeledAt": "2026-12-16T08:20:59Z"
-      },
-      {
-        "n": 23026,
-        "head": "ef7bfc3cb459e1b003388223da17d0a7b218a679",
-        "title": "fix(authz): require credentials off loopback on spawn and MCP routes in open mode",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T08:23:59Z"
-      },
-      {
-        "n": 23005,
-        "head": "4b1eb5815bed6a46bc453b3727944bcbf9dee238",
-        "title": "fix(sse): cool the account that served when a request fails after an in-pipeline rotation",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T08:25:25Z"
-      },
-      {
-        "n": 22549,
-        "head": "f9ef408431f705ee5ff2beccb5a3060d4962de48",
-        "title": "docs: describe auto/offline as a scoring pack, not local-only",
-        "author": "TuanNancy",
-        "labeledAt": "2026-12-16T08:26:26Z"
+        "n": 22767,
+        "head": "df29e967df3615c02c87910251cb0461ea50c8b1",
+        "title": "fix(auth): normalize command-code Authorization token (#22710)",
+        "author": "rafacpti23",
+        "labeledAt": "2026-12-16T08:29:04Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T08:27:21.272Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T08:33:18.720Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "b6f49fc8ecde7ee38a3b9b9830f34462628ca2dc",
@@ -86,11 +65,52 @@
         "title": "fix(sse): refresh the pinned client versions sent to upstream providers",
         "author": "backryun",
         "labeledAt": "2026-12-16T08:05:37Z"
+      },
+      {
+        "n": 22470,
+        "head": "9204f62365e6e869fa1634475a0185eae1f98f27",
+        "title": "fix(dashboard): leave deactivated accounts out of the combined quota",
+        "author": "PauloFH",
+        "labeledAt": "2026-12-16T08:17:36Z"
+      },
+      {
+        "n": 21343,
+        "head": "caa9d26e7cbfd40297f2318d55dfebfb139a6d2e",
+        "title": "fix(providers): move Liquid AI to api.liquid.ai/openai/v1",
+        "author": "PixmaNts",
+        "labeledAt": "2026-12-16T08:20:59Z"
+      },
+      {
+        "n": 23026,
+        "head": "ef7bfc3cb459e1b003388223da17d0a7b218a679",
+        "title": "fix(authz): require credentials off loopback on spawn and MCP routes in open mode",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T08:23:59Z"
+      },
+      {
+        "n": 23005,
+        "head": "4b1eb5815bed6a46bc453b3727944bcbf9dee238",
+        "title": "fix(sse): cool the account that served when a request fails after an in-pipeline rotation",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T08:25:25Z"
+      },
+      {
+        "n": 22549,
+        "head": "f9ef408431f705ee5ff2beccb5a3060d4962de48",
+        "title": "docs: describe auto/offline as a scoring pack, not local-only",
+        "author": "TuanNancy",
+        "labeledAt": "2026-12-16T08:26:26Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "5e44e2dccbc78c5e2e6a59263db305da5fe54362",
+      "ref": "omni-queue/release-v3.8.56/b368-5e44e2dccbc7",
+      "status": "green",
+      "startedAt": "2026-12-16T08:27:21.272Z",
+      "signatures": []
+    },
     {
       "baseSha": "609e39ebe192335f0b7339f79b7882b4dcbb61b3",
       "ref": "omni-queue/release-v3.8.56/b367-609e39ebe192",
@@ -153,65 +173,21 @@
       "status": "green",
       "startedAt": "2026-12-16T05:54:02.169Z",
       "signatures": []
-    },
-    {
-      "baseSha": "39a76332402c9c6022f69647c4447ce6bdca571a",
-      "ref": "omni-queue/release-v3.8.56/b354-39a76332402c",
-      "status": "green",
-      "startedAt": "2026-12-16T05:29:50.261Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 369,
-    "ciRuns": 246,
-    "landedPrs": 503,
-    "landedBatches": 220,
+    "batchSeq": 370,
+    "ciRuns": 247,
+    "landedPrs": 508,
+    "landedBatches": 221,
     "redBatches": 25,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-14T04:56:11.166Z",
-      "type": "batch-started",
-      "batchId": "b319",
-      "prs": [
-        22844
-      ],
-      "sha": "5cb29de5b36109301cfa3452a8f4f263c1d71520",
-      "detail": "1 PR(s) on 2b6ecd87e96d; window 8; stacked on b318, compared with 053b89ede69e",
-      "labeledAt": {
-        "22844": "2026-12-14T04:55:03Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49215609353"
-    },
-    {
-      "at": "2026-12-14T05:07:10.850Z",
-      "type": "checks-green",
-      "batchId": "b318",
-      "prs": [
-        22350
-      ],
-      "sha": "2b6ecd87e96d11f0ad514a4f803ab375a1242fb4",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49216960518"
-    },
-    {
-      "at": "2026-12-14T05:07:27.758Z",
-      "type": "land-blessed",
-      "batchId": "b318",
-      "prs": [
-        22350
-      ],
-      "sha": "2b6ecd87e96d11f0ad514a4f803ab375a1242fb4",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49216960518"
-    },
     {
       "at": "2026-12-14T05:07:31.448Z",
       "type": "landed",
@@ -3338,9 +3314,62 @@
       ],
       "sha": "5e44e2dccbc78c5e2e6a59263db305da5fe54362",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49757181288"
+    },
+    {
+      "at": "2026-12-16T08:50:20.581Z",
+      "type": "land-blessed",
+      "batchId": "b368",
+      "prs": [
+        22470,
+        21343,
+        23026,
+        23005,
+        22549
+      ],
+      "sha": "5e44e2dccbc78c5e2e6a59263db305da5fe54362",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49757181288"
+    },
+    {
+      "at": "2026-12-16T08:50:24.455Z",
+      "type": "landed",
+      "batchId": "b368",
+      "prs": [
+        22470,
+        21343,
+        23026,
+        23005,
+        22549
+      ],
+      "sha": "5e44e2dccbc78c5e2e6a59263db305da5fe54362",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49757181288"
+    },
+    {
+      "at": "2026-12-16T08:51:19.293Z",
+      "type": "batch-started",
+      "batchId": "b370",
+      "prs": [
+        18562,
+        20060,
+        20149,
+        20150,
+        20185
+      ],
+      "sha": "ec15b76bf37a1ddd5aec5664d6e65da2bc27792d",
+      "detail": "5 PR(s) on 2e05a175f75d; window 9; stacked on b369, compared with b6f49fc8ecde",
+      "labeledAt": {
+        "18562": "2026-12-16T08:40:47Z",
+        "20060": "2026-12-16T08:43:28Z",
+        "20149": "2026-12-16T08:46:11Z",
+        "20150": "2026-12-16T08:47:59Z",
+        "20185": "2026-12-16T08:50:24Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49757181288"
     }
   ],
-  "updatedAt": "2026-12-16T08:50:17.368Z",
+  "updatedAt": "2026-12-16T08:51:21.070Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3351,29 +3380,50 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T08:32:49.047Z",
+  "lastFullReadAt": "2026-12-16T08:50:46.428Z",
   "stack": [
     {
-      "batchId": "b369",
-      "candidateRef": "omni-queue/release-v3.8.56/b369-2e05a175f75d",
-      "candidateSha": "2e05a175f75d6ba7f892f523ca594381362c6629",
-      "baseSha": "5e44e2dccbc78c5e2e6a59263db305da5fe54362",
+      "batchId": "b370",
+      "candidateRef": "omni-queue/release-v3.8.56/b370-ec15b76bf37a",
+      "candidateSha": "ec15b76bf37a1ddd5aec5664d6e65da2bc27792d",
+      "baseSha": "2e05a175f75d6ba7f892f523ca594381362c6629",
       "compareSha": "b6f49fc8ecde7ee38a3b9b9830f34462628ca2dc",
-      "treeSha": "b436894147c3e02435e8cbdd676ab9aea05bf635",
+      "treeSha": "435830d492ace3421005774f34e4afbfcd0eff7e",
       "prs": [
         {
-          "n": 19549,
-          "head": "c8dabdedf982cee50cd9d13fa7051c2fe7541221",
-          "title": "fix(settings): keep the model catalog cache when learned rate limits persist",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-16T08:27:37Z"
+          "n": 18562,
+          "head": "d49c8fea5d26822607d2e79d430ac9f64a607ee7",
+          "title": "fix(sse): frame late Chat Completions errors",
+          "author": "ahmedgo17390",
+          "labeledAt": "2026-12-16T08:40:47Z"
         },
         {
-          "n": 22767,
-          "head": "df29e967df3615c02c87910251cb0461ea50c8b1",
-          "title": "fix(auth): normalize command-code Authorization token (#22710)",
-          "author": "rafacpti23",
-          "labeledAt": "2026-12-16T08:29:04Z"
+          "n": 20060,
+          "head": "4149c2954f25bd884dc3e67dc5345efb7bd43f89",
+          "title": "fix(providers): align free payload readers on paid veto",
+          "author": "aldoeliacim",
+          "labeledAt": "2026-12-16T08:43:28Z"
+        },
+        {
+          "n": 20149,
+          "head": "ba710683326c82d4d007e1e37502b1fd4a070b57",
+          "title": "fix(sse): preserve delayed tool names in stream summaries",
+          "author": "marcello-pichini",
+          "labeledAt": "2026-12-16T08:46:11Z"
+        },
+        {
+          "n": 20150,
+          "head": "7573ef4d7ae4edb7f84e70af67f50a9364e0f6a6",
+          "title": "fix(sse): preserve Dots numeric values and tool-local schemas",
+          "author": "marcello-pichini",
+          "labeledAt": "2026-12-16T08:47:59Z"
+        },
+        {
+          "n": 20185,
+          "head": "9f029a3219394c29832c8689351a0ec1732f9653",
+          "title": "fix(sse): honor xhigh direct response-start budget",
+          "author": "marcello-pichini",
+          "labeledAt": "2026-12-16T08:50:24Z"
         }
       ],
       "chainPrs": [
@@ -3446,14 +3496,24 @@
           "title": "docs: describe auto/offline as a scoring pack, not local-only",
           "author": "TuanNancy",
           "labeledAt": "2026-12-16T08:26:26Z"
+        },
+        {
+          "n": 19549,
+          "head": "c8dabdedf982cee50cd9d13fa7051c2fe7541221",
+          "title": "fix(settings): keep the model catalog cache when learned rate limits persist",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-16T08:27:37Z"
+        },
+        {
+          "n": 22767,
+          "head": "df29e967df3615c02c87910251cb0461ea50c8b1",
+          "title": "fix(auth): normalize command-code Authorization token (#22710)",
+          "author": "rafacpti23",
+          "labeledAt": "2026-12-16T08:29:04Z"
         }
       ],
-      "startedAt": "2026-12-16T08:33:18.720Z",
+      "startedAt": "2026-12-16T08:51:14.128Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T08:50:17.367Z"
-  }
+  ]
 }
