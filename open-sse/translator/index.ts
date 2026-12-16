@@ -11,6 +11,7 @@ import {
   prepareClaudeRequest,
 } from "./helpers/claudeHelper.ts";
 import { filterToOpenAIFormat } from "./helpers/openaiHelper.ts";
+import { foldResponsesOutputLimit } from "./helpers/outputLimitFields.ts";
 import { flattenRequestToolsInPlace } from "./helpers/responsesToolFlatten.ts";
 import {
   providerHonorsOpenAIFormatCacheControl,
@@ -118,18 +119,7 @@ function normalizeOpenAIResponsesRequest(body, model: unknown) {
     normalized.input = normalized.messages;
     delete normalized.messages;
   }
-  if (normalized.max_output_tokens == null) {
-    if (normalized.max_completion_tokens != null) {
-      normalized.max_output_tokens = normalized.max_completion_tokens;
-      delete normalized.max_completion_tokens;
-    } else if (normalized.max_tokens != null) {
-      normalized.max_output_tokens = normalized.max_tokens;
-      delete normalized.max_tokens;
-    }
-  } else {
-    delete normalized.max_tokens;
-    delete normalized.max_completion_tokens;
-  }
+  foldResponsesOutputLimit(normalized);
   if (normalized.response_format != null && normalized.text == null) {
     normalized.text = { format: normalized.response_format };
     delete normalized.response_format;

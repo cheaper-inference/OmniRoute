@@ -218,6 +218,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       model,
       resolveConnectionTimeoutMs(credentials?.providerSpecificData)
     ),
+    declaredTimeoutMs: resolveConnectionTimeoutMs(credentials?.providerSpecificData),
   });
   if (streamReadinessPolicy.timeoutMs !== streamReadinessPolicy.baseTimeoutMs) {
     log?.debug?.(

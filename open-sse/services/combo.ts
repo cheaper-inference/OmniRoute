@@ -167,6 +167,7 @@ import {
   normalizeAutoConnectionScope,
   permittedActiveConnections,
 } from "./combo/autoConnectionScope.ts";
+import { withComboFamilyBudget } from "./combo/familyRecoveryBudget.ts";
 import { resolveComboTargetPipeline } from "./combo/targetResolution.ts";
 import { dispatchWithCooldownRetry } from "./combo/comboAttemptLoop.ts";
 import {
@@ -872,6 +873,12 @@ function logComboTrace(options: HandleComboChatOptions, traceInvocationId: strin
   );
 }
 
+/** Database prices for family-recovery budgets, injected into combo/familyRecoveryBudget.ts. */
+async function getSettingsPricing(provider: string, model: string) {
+  const { getPricingForModel } = await import("@/lib/db/settings");
+  return getPricingForModel(provider, model);
+}
+
 async function handleComboChatInner({
   body,
   combo,
@@ -1468,7 +1475,11 @@ async function handleComboChatInner({
   try {
     return resolveHeldTruncatedResponse(
       state,
-      await dispatchWithCooldownRetry({ state, deps, extra })
+      await withComboFamilyBudget(
+        targetResolution.familyRecoveryBudget,
+        () => dispatchWithCooldownRetry({ state, deps, extra }),
+        getSettingsPricing
+      )
     );
   } finally {
     quotaShareConcurrencyRelease?.();
