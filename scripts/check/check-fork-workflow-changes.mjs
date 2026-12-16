@@ -56,11 +56,17 @@ export function classifyPrOrigin({ eventName, headRepo, baseRepo } = {}) {
   return head === base ? "same-repo" : "fork";
 }
 
+/** Code-point order, the same on every machine and locale. */
+function compareCodePoints(a, b) {
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
+}
+
 /** Verdict for one pull request: "ok", "skip" or "refused" with the workflow paths it touches. */
 export function evaluateForkWorkflowChanges({ origin, files = [] }) {
   if (origin === "no-pr-context") return { verdict: "skip", paths: [] };
   if (origin !== "fork") return { verdict: "ok", paths: [] };
-  const paths = [...new Set(files.filter(isWorkflowPath))].sort();
+  const paths = [...new Set(files.filter(isWorkflowPath))].sort(compareCodePoints);
   return { verdict: paths.length ? "refused" : "ok", paths };
 }
 
@@ -104,11 +110,13 @@ function readFilesOption(argv) {
     .filter(Boolean);
 }
 
+const DEFAULT_IO = { out: process.stdout, err: process.stderr };
+
 export function main(
   argv = process.argv.slice(2),
   env = process.env,
   cwd = process.cwd(),
-  io = { out: process.stdout, err: process.stderr }
+  io = DEFAULT_IO
 ) {
   const origin = classifyPrOrigin({
     eventName: env.GITHUB_EVENT_NAME,
