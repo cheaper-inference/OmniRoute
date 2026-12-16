@@ -1,4 +1,5 @@
 "use client";
+import RosebudPanel from "./components/RosebudPanel";
 
 // Issue #3501 strangler-fig decomposition — Phase 1t (final push)
 import { useState, useEffect, useCallback, useMemo } from "react";
@@ -973,6 +974,9 @@ function ProviderDetail({ providerId }: { providerId: string }) {
       {isSearchProvider && <SearchProviderCard providerId={providerId} t={t} />}
 
       {/* Playground + param filters — extracted to components/ProviderExtraPanels.tsx (#6649) */}
+      {providerId === "rosebud" && (
+        <RosebudPanel connections={connections} refresh={fetchConnections} />
+      )}
       {!isSystemOne && <ProviderExtraPanels providerId={providerId} />}
 
       <ProviderModalsPanel

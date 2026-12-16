@@ -1,5 +1,6 @@
 import { canonicalKimiProvider } from "@omniroute/open-sse/config/kimiProvider.ts";
 import { decrypt, looksEncrypted } from "../encryption";
+import { decryptSecretColumn } from "../secretColumns";
 import { decodeUserinfo } from "@/shared/utils/decodeUserinfo";
 import type {
   JsonRecord,
@@ -22,7 +23,7 @@ export function mapProxyRow(row: unknown): ProxyRegistryRecord {
     host: typeof r.host === "string" ? r.host : "",
     port: Number(r.port) || 0,
     username: typeof r.username === "string" ? r.username : "",
-    password: typeof r.password === "string" ? r.password : "",
+    password: decryptSecretColumn(r.password) ?? "",
     region: typeof r.region === "string" ? r.region : null,
     notes: typeof r.notes === "string" ? r.notes : null,
     status: typeof r.status === "string" ? r.status : "active",

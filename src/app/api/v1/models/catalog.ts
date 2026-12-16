@@ -35,6 +35,10 @@ import {
   SUBQ_SYSTEMONE_PROVIDER_ID,
 } from "@omniroute/open-sse/config/providers/registry/subq/index.ts";
 import {
+  TYPESAFE_SYSTEMONE_MODELS,
+  TYPESAFE_SYSTEMONE_PROVIDER_ID,
+} from "@omniroute/open-sse/config/systemOneRegistry.ts";
+import {
   NACE_SYSTEMONE_MODELS,
   NACE_SYSTEMONE_PROVIDER_ID,
 } from "@omniroute/open-sse/config/providers/registry/nace/index.ts";
@@ -2050,6 +2054,11 @@ async function prepareCatalogBuild(
   const nativeDecisionsModels = [
     { provider: SUBQ_SYSTEMONE_PROVIDER_ID, ...SUBQ_SYSTEMONE_MODEL },
     ...NACE_SYSTEMONE_MODELS.map((model) => ({ provider: NACE_SYSTEMONE_PROVIDER_ID, ...model })),
+    // #22901: TypeSafe has no models endpoint, so its Jev list is advertised here.
+    ...TYPESAFE_SYSTEMONE_MODELS.map((model) => ({
+      provider: TYPESAFE_SYSTEMONE_PROVIDER_ID,
+      ...model,
+    })),
   ];
   for (const { provider, id: model, name } of nativeDecisionsModels) {
     if (!isProviderActive(provider) || !providerSupportsModel(provider, model)) continue;
