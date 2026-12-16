@@ -8,6 +8,7 @@
 
 import { markServerReady, markServerStarting } from "@/lib/serverLifecycle";
 import { isBackgroundServicesDisabled } from "@/lib/env/backgroundServices";
+import { isStoreEdition } from "@/lib/env/storeEdition";
 import { normalizeBootError } from "@/lib/instrumentationBootError";
 import { isHeadless, skipInHeadless } from "@/lib/system/headless";
 
@@ -181,7 +182,7 @@ async function ensureSecrets(): Promise<void> {
 export async function warmModelCatalogCache(): Promise<void> {
   try {
     const { warmUnifiedModelsCatalogBase } = await import("@/app/api/v1/models/catalog");
-    await warmUnifiedModelsCatalogBase();
+    await warmUnifiedModelsCatalogBase({ refreshAiHorde: !isStoreEdition() });
     console.log("[STARTUP] Model catalog cache warmed");
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
@@ -438,8 +439,8 @@ export const OPTIONAL_BOOT_SUBSYSTEMS: ReadonlyArray<OptionalBootSubsystem> = [
         }),
   },
   // OpenRouter provider stats sync: provider directory + popularity enrichment
-  // for the dashboard Providers page. On by default; opt out with
-  // OPENROUTER_PROVIDER_STATS_ENABLED=false. Non-blocking, never fatal.
+  // for the dashboard Providers page. On by default outside the Store edition;
+  // opt out with OPENROUTER_PROVIDER_STATS_ENABLED=false. Non-blocking, never fatal.
   {
     name: "openrouter-provider-stats",
     start: () =>
@@ -616,6 +617,20 @@ export async function registerNodejs(): Promise<void> {
   // free no-op re-read of the same connection — no double-init cost.
   await ensureDbReadyForBoot();
 
+  if (isStoreEdition()) {
+    try {
+      const { registerStoreEditionClientVersionLookupGate } =
+        await import("@/lib/storeEdition/clientVersionLookupGate");
+      registerStoreEditionClientVersionLookupGate();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn(
+        "[STARTUP] Could not register the Store client version lookup gate (non-fatal):",
+        msg
+      );
+    }
+  }
+
   await ensureSecrets();
   await Promise.all([
     import("@/lib/env/runtimeEnv").then(({ enforceWebRuntimeEnv }) => enforceWebRuntimeEnv()),
@@ -654,6 +669,26 @@ export async function registerNodejs(): Promise<void> {
     console.warn("[STARTUP] Could not clear stale crash cooldowns (non-fatal):", msg);
   }
 
+  // Restore in-memory model lockouts from the persisted snapshot, then keep it
+  // refreshed. Lockout maps are module state — without this, every restart
+  // wiped them and the first request after boot re-entered each still-cooling
+  // target once (wasted upstream call, escalation reset to failureCount 1).
+  // Connection-level cooldowns already survive via DB rate_limited_until
+  // (#3625); this is the model-level counterpart. Non-fatal: a failed restore
+  // only costs the one re-hit the old behavior already paid.
+  try {
+    const { restoreModelLockoutsFromDb, startModelLockoutSnapshotInterval } =
+      await import("@/sse/services/modelLockoutPersistence");
+    const restored = restoreModelLockoutsFromDb();
+    if (restored > 0) {
+      console.log(`[STARTUP] Restored ${restored} model lockout(s) from persisted state`);
+    }
+    startModelLockoutSnapshotInterval();
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.warn("[STARTUP] Could not restore model lockouts (non-fatal):", msg);
+  }
+
   await scanComboModelNameCollisionsAtBoot();
   try {
     const { warnProviderPrefixCollisionsAtBoot } =
@@ -663,6 +698,13 @@ export async function registerNodejs(): Promise<void> {
     console.warn("[STARTUP] Could not scan provider-prefix collisions (non-fatal).");
   }
   await warmAdaptiveVirtualLanesIntoRuntime();
+  try {
+    const { warnResilienceEnvOverridesAtBoot } =
+      await import("@/lib/resilience/envOverrideWarning");
+    await warnResilienceEnvOverridesAtBoot();
+  } catch {
+    console.warn("[STARTUP] Could not check resilience env overrides (non-fatal).");
+  }
 
   const [
     { initGracefulShutdown },

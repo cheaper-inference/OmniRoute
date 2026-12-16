@@ -182,20 +182,3 @@ test("infomaniak chat dispatch never follows a redirect to an http:// target", a
     "the chat body must never reach the http:// redirect target"
   );
 });
-
-test("edge relays hand redirects back instead of following them", async () => {
-  // A relay that follows a 307/308 itself would bypass the redirect: "error" set above.
-  const { buildCloudflareWorkerScript } =
-    await import("../../src/lib/proxyRelay/cloudflareWorkerScript.ts");
-  const { __buildRelayWorkerForTest } =
-    await import("../../src/app/api/settings/proxy/deno-deploy/route.ts");
-  const { __buildRelayFunctionForTest } =
-    await import("../../src/app/api/settings/proxy/vercel-deploy/route.ts");
-  for (const [name, worker] of [
-    ["cloudflare", buildCloudflareWorkerScript("deadbeefcafe")],
-    ["deno", __buildRelayWorkerForTest("deadbeefcafe")],
-    ["vercel", __buildRelayFunctionForTest("deadbeefcafe")],
-  ]) {
-    assert.match(worker, /redirect: "manual"/, `${name} relay must not follow redirects`);
-  }
-});

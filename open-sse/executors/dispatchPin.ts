@@ -4,8 +4,7 @@ import {
   parseAndValidatePublicUrl,
 } from "@/shared/network/outboundUrlGuard";
 import { getProviderValidationGuard } from "@/shared/network/outboundUrlGuardPolicy";
-import { getGuardedDispatcher } from "../utils/connectGuardDispatcher.ts";
-import { REDIRECT_STATUSES, redirectHopOptions } from "../utils/redirectHop.ts";
+import { fetchWithConnectGuard } from "../utils/connectGuardDispatcher.ts";
 import {
   hasAmbientProxyContext,
   isDirectFetchContext,
@@ -71,9 +70,10 @@ type DispatchCredentials = { providerSpecificData?: { baseUrl?: unknown } } | nu
  * node gets its host. Built-in providers' hosts are fixed registry values, so they keep the
  * ordinary pooled dispatcher (and its retry policy).
  *
- * For an operator URL the call goes through the AMBIENT global `fetch` — the patched one from
- * `proxyFetch.ts`, or whatever a test stubbed in — carrying a `dispatcher` whose connections are
- * validated at connect time (`getGuardedDispatcher`). No DNS lookup happens here, so stubbed
+ * For an operator URL the call goes through `fetchWithConnectGuard`: on Node, the AMBIENT global
+ * `fetch` — the patched one from `proxyFetch.ts`, or whatever a test stubbed in — carrying a
+ * `dispatcher` whose connections are validated at connect time; on Bun, whose fetch ignores
+ * dispatchers, the real undici package with the same guard. No DNS lookup happens here, so stubbed
  * fetches never touch DNS. Nothing is guarded (string-level check only) when the provider is
  * exempt, the guard is `"none"`, or {@link canGuardDirectConnection} says a proxy /
  * TLS-impersonation / explicit-direct route applies — when in doubt we do NOT swap the transport.
@@ -108,15 +108,43 @@ function dispatchOnce(
   ) {
     return fetch(url, init);
   }
-  const dispatcher = getGuardedDispatcher(guard, new URL(url).hostname);
-  return fetch(url, { ...init, dispatcher } as RequestInit);
+  return fetchWithConnectGuard(url, init, guard);
 }
 
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 const MAX_REDIRECTS = 5;
 const redirectedResponses = new WeakSet<Response>();
 
 export function wasProviderResponseRedirected(response: Response): boolean {
   return response.redirected || redirectedResponses.has(response);
+}
+
+const CREDENTIAL_HEADER = /^(authorization|proxy-authorization|cookie)$|key|token|secret/i;
+const BODY_HEADERS = ["content-type", "content-length", "content-encoding", "content-language"];
+
+/** Request options for the next hop: drops credentials across origins, applies Fetch method rules. */
+function redirectHopOptions(
+  options: RequestInit,
+  status: number,
+  fromUrl: string,
+  toUrl: string
+): RequestInit {
+  const headers = new Headers(options.headers);
+  if (new URL(toUrl).origin !== new URL(fromUrl).origin) {
+    for (const name of [...headers.keys()]) {
+      if (CREDENTIAL_HEADER.test(name)) headers.delete(name);
+    }
+  }
+  const method = (options.method || "GET").toUpperCase();
+  const switchesToGet = status === 303 ? method !== "HEAD" : status <= 302 && method === "POST";
+  if (!switchesToGet) return { ...options, headers: Object.fromEntries(headers.entries()) };
+  for (const name of BODY_HEADERS) headers.delete(name);
+  return {
+    ...options,
+    method: "GET",
+    body: undefined,
+    headers: Object.fromEntries(headers.entries()),
+  };
 }
 
 /**

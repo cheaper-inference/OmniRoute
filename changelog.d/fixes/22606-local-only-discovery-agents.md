@@ -1,0 +1,1 @@
+- **fix(dashboard):** On a remote dashboard, Provider Discovery and Local agents now show the "Only available on the local machine" notice instead of the raw "This endpoint requires localhost access" text or an empty agent list; Discovery keeps its scan form visible but disabled ([#22606](https://github.com/cheaper-inference/OmniRoute/pull/22606))
