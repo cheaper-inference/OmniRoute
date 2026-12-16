@@ -420,6 +420,14 @@ export function acquireMany(
   });
 }
 
+/**
+ * Block one gate until a deadline. Queued and new requests wait until the block
+ * ends or the gate is reset.
+ *
+ * @param key - Semaphore gate key.
+ * @param until - A `number` is a duration in milliseconds from now. A `Date` or
+ *   date string is an absolute deadline. Never pass an epoch timestamp as a number.
+ */
 export function markBlocked(key: string, until: Date | string | number): void {
   const untilMs =
     until instanceof Date
@@ -433,6 +441,12 @@ export function markBlocked(key: string, until: Date | string | number): void {
   gate.blockedUntil = untilMs;
   blockedKeys.add(key);
 }
+
+/**
+ * How long the provider pipeline's `markAccountSemaphoreBlocked` hook blocks an
+ * account gate. It is a duration for `markBlocked`, not an epoch deadline (#23107).
+ */
+export const PIPELINE_ACCOUNT_BLOCK_MS = 60_000;
 
 export function unblock(key: string): void {
   const gate = gates.get(key);

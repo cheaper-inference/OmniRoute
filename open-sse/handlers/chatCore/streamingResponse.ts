@@ -113,7 +113,10 @@ import {
 
 import { updateFromHeaders, updateFromResponseBody } from "../../services/rateLimitManager.ts";
 import * as localLimiterErrors from "../../services/rateLimitManager/errors.ts";
-import { markBlocked as markAccountSemaphoreBlocked } from "../../services/accountSemaphore.ts";
+import {
+  markBlocked as markAccountSemaphoreBlocked,
+  PIPELINE_ACCOUNT_BLOCK_MS,
+} from "../../services/accountSemaphore.ts";
 import { lockModel, recordCoreOwnedAntigravityQuotaState } from "../../services/accountFallback.ts";
 
 import {
@@ -359,7 +362,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
         lockModel,
         recordAntigravityQuotaState: recordCoreOwnedAntigravityQuotaState,
         markAccountSemaphoreBlocked: (key) => {
-          markAccountSemaphoreBlocked(key, Date.now() + 60_000);
+          markAccountSemaphoreBlocked(key, PIPELINE_ACCOUNT_BLOCK_MS);
         },
         isolateProbeFailures: () => shouldIsolateProbeFailures(),
         onCodexScopeRateLimited: async (params) => {
