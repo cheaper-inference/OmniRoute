@@ -28,14 +28,19 @@ import { isDevinLiteralModelIdProvider } from "../../utils/devinLiteralModelIds.
 /**
  * True when the client already supplied an explicit reasoning effort (top-level reasoning_effort,
  * reasoning.effort, or output_config.effort) — in which case the stripped suffix must not overwrite
- * it. A blank string counts as "not supplied".
+ * it. A blank string counts as "not supplied". Each field is checked on its own, so a blank
+ * reasoning_effort does not hide an explicit output_config.effort.
  */
+function isExplicitEffortValue(value: unknown): boolean {
+  return value !== undefined && value !== null && value !== "";
+}
+
 function hasExplicitClaudeEffort(claudeBody: Record<string, unknown>): boolean {
-  const explicitEffort =
-    claudeBody.reasoning_effort ??
-    (claudeBody.reasoning as Record<string, unknown> | undefined)?.effort ??
-    (claudeBody.output_config as Record<string, unknown> | undefined)?.effort;
-  return !(explicitEffort === undefined || explicitEffort === null || explicitEffort === "");
+  return [
+    claudeBody.reasoning_effort,
+    (claudeBody.reasoning as Record<string, unknown> | undefined)?.effort,
+    (claudeBody.output_config as Record<string, unknown> | undefined)?.effort,
+  ].some(isExplicitEffortValue);
 }
 
 function isCursorProvider(provider: string | null | undefined): boolean {
@@ -54,6 +59,21 @@ function isAdaptiveClaudeThinking(body: Record<string, unknown>): boolean {
   );
 }
 
+/**
+ * True when a catalog entry says which efforts the model accepts. An entry without this metadata
+ * (for example a Vertex listing of a Claude model) cannot decide, so the lookup goes on to the
+ * claude and anthropic catalogs.
+ */
+function hasEffortMetadata(entry: {
+  supportedThinkingEfforts?: unknown;
+  supportsXHighEffort?: unknown;
+}): boolean {
+  return (
+    (Array.isArray(entry.supportedThinkingEfforts) && entry.supportedThinkingEfforts.length > 0) ||
+    typeof entry.supportsXHighEffort === "boolean"
+  );
+}
+
 function isEffortSupportedForClaudeModel(
   provider: string | null | undefined,
   model: string,
@@ -62,7 +82,7 @@ function isEffortSupportedForClaudeModel(
   for (const candidate of [provider, "claude", "anthropic"]) {
     if (!candidate) continue;
     const entry = getModelsByProviderId(candidate).find((item) => item.id === model);
-    if (!entry) continue;
+    if (!entry || !hasEffortMetadata(entry)) continue;
     if (Array.isArray(entry.supportedThinkingEfforts) && entry.supportedThinkingEfforts.length) {
       return entry.supportedThinkingEfforts.some(
         (supported) => String(supported).toLowerCase() === effort

@@ -110,3 +110,52 @@ test("non-native source formats keep the reasoning_effort carrier", () => {
   assert.equal(body.reasoning_effort, "medium");
   assert.equal(body.output_config, undefined);
 });
+
+test("a blank reasoning_effort does not hide an explicit output_config.effort", () => {
+  const body: Record<string, unknown> = {
+    model: "claude-opus-5-5-medium",
+    thinking: { type: "adaptive" },
+    reasoning_effort: "",
+    output_config: { effort: "low" },
+    messages: [],
+  };
+  applyClaudeEffortVariant({
+    provider: "claude",
+    effectiveModel: String(body.model),
+    body,
+    sourceFormat: FORMATS.CLAUDE,
+  });
+  assert.equal(body.model, "claude-opus-5-5");
+  assert.deepEqual(body.output_config, { effort: "low" });
+});
+
+test("a provider entry without effort metadata defers to the Claude catalog", () => {
+  // Vertex lists claude-sonnet-4-6 without effort metadata; the Claude catalog marks it without xhigh.
+  const unsupported: Record<string, unknown> = {
+    model: "claude-sonnet-4-6-xhigh",
+    thinking: { type: "adaptive" },
+    messages: [],
+  };
+  applyClaudeEffortVariant({
+    provider: "vertex",
+    effectiveModel: String(unsupported.model),
+    body: unsupported,
+    sourceFormat: FORMATS.CLAUDE,
+  });
+  assert.equal(unsupported.model, "claude-sonnet-4-6");
+  assert.equal(unsupported.output_config, undefined);
+
+  const supported: Record<string, unknown> = {
+    model: "claude-sonnet-4-6-high",
+    thinking: { type: "adaptive" },
+    messages: [],
+  };
+  applyClaudeEffortVariant({
+    provider: "vertex",
+    effectiveModel: String(supported.model),
+    body: supported,
+    sourceFormat: FORMATS.CLAUDE,
+  });
+  assert.equal(supported.model, "claude-sonnet-4-6");
+  assert.deepEqual(supported.output_config, { effort: "high" });
+});
