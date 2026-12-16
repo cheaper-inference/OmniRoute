@@ -17,6 +17,7 @@ import { resolveApiKey } from "@/shared/services/apiKeyResolver";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import { readJsoncConfig } from "../_lib/jsoncConfig";
 import { cliModelLabel } from "../_lib/modelLabel";
+import { maskCliConfigSecrets } from "../_lib/maskCliConfig";
 import {
   configClobberRefusalResponse,
   parseJsoncObject,
@@ -87,7 +88,7 @@ export async function GET(request: Request) {
       commandPath: runtime.commandPath,
       runtimeMode: runtime.runtimeMode,
       reason: runtime.reason,
-      settings,
+      settings: maskCliConfigSecrets(settings),
       hasOmniRoute: hasOmniRouteConfig(settings),
       settingsPath: getOpenClawSettingsPath(),
     });

@@ -11549,6 +11549,7 @@
     "editCutoffs": "Grenzwerte bearbeiten",
     "forceRefresh": "Jetzt aktualisieren",
     "resetCreditsLabel": "Reset-Credits",
+    "resetCreditsAwaitingRefresh": "Warten auf Aktualisierung",
     "redeemResetCredit": "Reset einlösen",
     "manageResetCredits": "Credits anzeigen",
     "viewResetCredits": "Reset-Credits anzeigen",
@@ -12469,8 +12470,10 @@
     "privacyDataApiKeysDesc": "verschlüsselt und lokal gespeichert zur Authentifizierung bei KI-Anbietern",
     "privacyDataUsageLogsDesc": "Anzahl der Anfragen, Token-Nutzung, Modellnamen, Zeitstempel und Antwortzeiten",
     "privacyDataApplicationSettingsDesc": "Theme-Einstellungen, Routing-Strategie und Kombinationskonfigurationen",
+    "privacyDataRadarStar": "<strong>Radarstern freischalten</strong>, nur wenn Sie Folgendes freigeschaltet haben: Ihren GitHub Benutzernamen, den Pass und die GitHub Autorisierung, sodass OmniRoute den Pass etwa 7 Tage vor Ablauf erneuern kann, ohne Sie erneut zu fragen. Der Pass und die Autorisierung werden auf die gleiche Weise verschlüsselt wie die Anmeldeinformationen des Anbieters.",
     "privacySection3Title": "3. Keine Telemetrie",
     "privacySection3Text": "OmniRoute sammelt keine Telemetrie-, Analyse- oder Absturzberichte. Es werden keine Daten an uns oder Dritte übermittelt. Ihre Nutzungsmuster, API-Aufrufe und Konfigurationen bleiben vollständig privat.",
+    "privacyRadarStarSent": "<strong>Radarstern-Freischaltung (nur wenn Sie sich für die Freischaltung entscheiden).</strong> Radar fragt möglicherweise nach einem GitHub Stern im OmniRoute Repository, bevor es die Live-Feeds sendet. Wenn Sie sich für die Entsperrung entscheiden, werden Sie OmniRoute aufgefordert, dies auf github.com zu autorisieren. Es werden keine zusätzlichen Berechtigungen (keine OAuth Bereiche) angefordert, sodass die Autorisierung nur Lesezugriff auf öffentliche Informationen gewährt. OmniRoute sendet diese Autorisierung einmal an radar.omniroute.online, um Ihren Stern zu überprüfen. Unser Server fragt GitHub damit nach Ihrem Konto ID, Ihrem Benutzernamen und ob Sie das Repository markiert haben, und verwirft es dann: Unsere Software speichert oder protokolliert es nicht. Wenn Sie markiert haben, gibt unser Server einen signierten Pass zurück, der Ihr GitHub -Konto ID und Ihren Benutzernamen, das Repository sowie die Ausstellungs- und Ablaufzeiten enthält. Ein Pass ist 30 Tage gültig. Unser Server speichert keine Kopie davon. Ihr OmniRoute sendet den Pass in einem Anfrageheader mit jeder Radar-Feed-Anfrage, und unsere Software zeichnet ihn nicht auf. Unser Hosting-Anbieter Vercel speichert Standardanfrageprotokolle (Anfragemethode, Pfad, Abfrageparameter, Statuscode, Zeit, Benutzeragent und Region) bis zu 1 Tag lang; Weder die Autorisierung noch der Pass sind Teil dieser Protokolle. Vercel kann im Rahmen seiner eigenen Datenschutzrichtlinie auch Ihre IP -Adresse verarbeiten, um den Dienst bereitzustellen und zu schützen. GitHub verarbeitet die Autorisierung im Rahmen seiner eigenen Datenschutzerklärung.",
     "privacySection4Title": "4. KI-Drittanbieter",
     "privacySection4Text": "Wenn Sie API-Aufrufe über OmniRoute durchführen, werden Ihre Anfragen an die von Ihnen konfigurierten KI-Anbieter weitergeleitet (z. B. OpenAI, Anthropic, Google). Diese Anbieter haben eigene Datenschutzrichtlinien, die den Umgang mit Ihren Daten regeln. Bitte überprüfen Sie:",
     "privacyOpenAiPolicy": "OpenAI-Datenschutzrichtlinie",
@@ -12483,6 +12486,7 @@
     "privacySection7Title": "7. Ihre Rechte",
     "privacySection7TextStart": "Da alle Daten lokal gespeichert werden, haben Sie die volle Kontrolle. Sie können Ihre Daten jederzeit löschen, indem Sie das entfernen",
     "privacySection7TextEnd": "Verzeichnis oder mithilfe der Datenbanksicherungs- und -wiederherstellungsfunktionen im Dashboard.",
+    "privacyRadarStarForget": "Wenn Sie Radar ausschalten oder <code>Omniroute-Radar Star --forget</code> ausführen, werden der Benutzername, der Pass und die GitHub -Autorisierung von Ihrem Computer gelöscht. Um die Autorisierung auch auf GitHub zu widerrufen, entfernen Sie sie in Ihren GitHub Einstellungen unter Anwendungen.",
     "termsSection1Title": "1. Übersicht",
     "termsSection1Text": "OmniRoute ist ein Local-First-AI-API-Proxy-Router, der vollständig auf Ihrem Computer ausgeführt wird. Es leitet Anfragen mit Lastausgleich, Failover und Nutzungsverfolgung an mehrere KI-Anbieter weiter.",
     "termsSection2Title": "2. Verantwortlichkeiten des Benutzers",
@@ -15926,6 +15930,10 @@
         "label": "Katalog-Mirror-Verfeinerungen",
         "description": "Verfeinert die claude/-Discovery- und Functional-Gateway-Mirrors unter /v1/models. Standardmäßig deaktiviert: Beide Mirror-Durchläufe verhalten sich exakt wie zuvor. Aktiviert: claude/-Discovery-Mirrors decken auch aufgelistete reasoning-effort-Varianten ab (-low/-medium/-high/-xhigh), überspringen integrierte auto/*-IDs, die der Anfragepfad nicht materialisieren kann, und überspringen bereits aufgelistete Aliase; Functional-Gateway-Mirrors überspringen Kombinationen und von OmniRoute synthetisierte IDs (claude/, no-think/), übernehmen den Eigentümer aus owned_by, verwenden den Eigentümer niemals als sein eigenes Gateway, überspringen in blockedProviders deaktivierte Gateways sowie Modelle außerhalb des maßgeblichen Live-Katalogs eines Gateways."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash Forciertes adaptives Denken",
+        "description": "Erzwingen Sie für MiniMax-M3.1-Flash-Anfragen das nur adaptive Denken des Modells: Löschen Sie thinking.type „disabled“, damit die adaptive Standardeinstellung des Modells gilt, schreiben Sie „enabled“ in „adaptiv“ um, entfernen Sie budget_tokens und max_tokens aus dem Denken und erhöhen Sie reasoning_effort „none“, „off“ oder „minimal“ auf „low“. Die Anfrage liefert dann eine Begründung, selbst wenn der Client keine verlangt, was zu zusätzlichen Ausgabetokens, Latenz und Kosten führt. Standardmäßig deaktiviert: Die Anfrage erreicht MiniMax mit der Denk- und Argumentationsleistung, die der Client gesendet hat (Ultra ist in beiden Fällen immer noch auf Maximum beschränkt)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Proxy-Health: Ablehnung setzt Fehlschlagsserie zurück",
         "description": "Lässt bei der Proxy-Health-Prüfung eine vom Ziel abgelehnte Testanfrage (401/403/429: Der Proxy hat weitergeleitet, das Ziel hat diese Egress-IP abgelehnt) die Serie aufeinanderfolgender Fehlschläge des Proxys wie eine erfolgreiche Testanfrage zurücksetzen. Standardmäßig deaktiviert: Eine Ablehnung bleibt neutral und behält die Serie bei (#10654). Ein 5xx bleibt in jedem Fall unschlüssig, und eine Ablehnung entfernt, deaktiviert oder reaktiviert einen Proxy niemals."
@@ -15957,6 +15965,22 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "Auto-Combo: Schlüsselloser Transport-Gate",
         "description": "Hält schlüssellose (nicht-authentifizierte) Provider, deren Transport einen lokalen Browser (browserBacked) oder ein lokal installiertes CLI (isLocalCli) benötigt, aus dem Kandidatenpool für auto/* heraus, damit ein hängender Member eine auto-Anfrage nicht bis zum Timeout pro Ziel blockieren kann (#17036). Standardmäßig deaktiviert: Jeder nicht-authentifizierte Provider mit emuliertem Tool-Calling bleibt genau wie zuvor im Pool. Direkte Aufrufe von '<alias>'/'<model>' funktionieren in beiden Fällen."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Antworten: Fehlgeschlagene Runden, die mit einem Abbruch-Beendigungsgrund enden",
+        "description": "Beenden Sie einen Responses-Stream mit „response.failed“ (502 „upstream_aborted“), wenn der Upstream-Turn mit einem Abbruchgrund wie „Gemini FINISH_REASON_UNSPECIFIED oder OTHER endet, statt mit „response.completed“ mit Teiltext (#22154). Ein Kunde kann diese Runden wiederholen. Standardmäßig deaktiviert: Solche Runden enden weiterhin als abgeschlossen, wie zuvor."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Das Zurücksetzen Codex App-Servers löst eine Abklingzeit aus",
+        "description": "Lassen Sie eine bestätigte Codex -App-Server-Reset-Credit-Einlösung die Abklingzeit des lokalen Codex Kontingents der Verbindung und die Sperre des Kontingentfamilienmodells vorzeitig löschen, sobald ein neuer Messwert vom gleichen Daemon und Konto besagt, dass die normale Nutzung wieder zulässig ist. Aus: Die Verbrauchsanzeige und die Einlösung funktionieren weiterhin und die Abklingzeit läuft von selbst ab."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Strenge Toolbindung für Gemini Web",
+        "description": "Akzeptieren Sie einen Gemini-Web-Tool-Aufruf nur als Tool-Umschlag in einer eigenen Zeile außerhalb von Codeblöcken, der die Bindung des aktuellen Zugs trägt, ein angefordertes Tool benennt und mit Argumenten, die das deklarierte JSON Schema des Tools übergeben. Alles andere wird als Klartext zurückgegeben. Aus: Der vorherige Tool-Call-Parser wird verwendet. Die Anruf-ID- und Textkorrekturen gelten in beiden Fällen."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: Fehlgeschlagene Antworten werden vor dem letzten Frame abgeschnitten",
+        "description": "Behandeln Sie eine SYNTX Antwort, die vor ihrem „usage_final“- oder [DONE]-Frame endet, als fehlgeschlagenen Upstream-Lesevorgang: Eine Nicht-Stream-Anfrage antwortet mit 502 und eine Stream-Anfrage mit Fehlern, sodass eine unterbrochene Verbindung erneut versucht werden oder auf das nächste Kombinationsziel (#22162) fallen kann. Standardmäßig deaktiviert: Eine ausgeschnittene Antwort wird wie zuvor als fertige Antwort zurückgegeben."
       },
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Wiederherstellung der Zusammenfassung der Terminalbegründung",
