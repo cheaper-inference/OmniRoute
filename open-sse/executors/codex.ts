@@ -47,6 +47,7 @@ import {
 import { getAccessToken } from "../services/tokenRefresh.ts";
 import {
   applyCodexAccountHeaders,
+  applyCodexResidencyHeader,
   CODEX_PAT_REPLACEMENT_MESSAGE,
   isCodexPatCredentials,
 } from "../services/codexAccountHeaders.ts";
@@ -77,6 +78,7 @@ export {
   getCodexDualWindowCooldownMs,
 } from "./codex/quota.ts";
 import { isCodexFreePlan, normalizeCodexTools } from "./codex/tools.ts";
+import { replaceUnsupportedImages } from "../utils/imageMimeFilter.ts";
 import {
   ensureCodexCompactionReplayTools,
   isCodexCompactionWebReplay,
@@ -1273,6 +1275,7 @@ export class CodexExecutor extends BaseExecutor {
       headers["chatgpt-account-id"] = workspaceId;
     }
     applyCodexAccountHeaders(headers, credentials?.providerSpecificData);
+    applyCodexResidencyHeader(headers, credentials?.accessToken);
     const clientIdentity = credentials?.providerSpecificData?.codexClientIdentity as
       CodexClientIdentity | null | undefined;
     const originalIdentityHeaders = credentials?.providerSpecificData
@@ -1611,6 +1614,9 @@ export class CodexExecutor extends BaseExecutor {
       preserveEncryptedReasoning:
         credentials?.providerSpecificData?.preserveEncryptedReasoning === true,
     });
+
+    const imageFiltered = replaceUnsupportedImages(body, "codex");
+    if (imageFiltered !== body) body.input = imageFiltered.input;
 
     if (nativeCodexPassthrough) {
       return body;

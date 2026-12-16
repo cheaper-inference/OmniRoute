@@ -23,6 +23,7 @@ import {
   requireChatGptWebCodexRoute,
 } from "../../open-sse/executors/chatgpt-web-codex/models.ts";
 import {
+  connectionRuntimePaths,
   ensureConnectionStorageState,
   readConnectionStorageState,
 } from "../../open-sse/executors/chatgpt-web-codex/storageState.ts";
@@ -128,7 +129,7 @@ test("#12024 Docker browser find pattern matches both chrome-linux and chrome-li
   const matcher = new RegExp(
     `^${glob.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")}$`
   );
-  // playwright:v1.62.0-noble ships Chrome for Testing, which extracts to chrome-linux64/.
+  // playwright:v1.65.2-resolute ships Chrome for Testing, which extracts to chrome-linux64/.
   assert.match("/ms-playwright/chromium-1234/chrome-linux64/chrome", matcher);
   // Older images keep the legacy chrome-linux/ directory.
   assert.match("/ms-playwright/chromium-1234/chrome-linux/chrome", matcher);
@@ -468,6 +469,12 @@ test("tunnel status is ready only when the process is running and healthy", () =
       .ok,
     false
   );
+});
+
+test("tool broker uses a Windows named pipe endpoint on Windows", () => {
+  const paths = connectionRuntimePaths("synthetic-connection", "win32");
+  assert.match(paths.brokerSocketPath, /^\\\\\.\\pipe\\codex-chatgpt-web-[a-f0-9]{20}$/);
+  assert.doesNotMatch(paths.brokerSocketPath, /turn-broker\.sock$/);
 });
 
 test("tunnel runtime status and stop use only flags accepted by alias commands", () => {

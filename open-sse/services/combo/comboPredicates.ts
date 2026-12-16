@@ -28,6 +28,7 @@ import {
   PARAM_VALIDATION_PATTERNS,
   RATE_LIMIT_TEXT_PATTERNS,
   AUTH_CREDENTIAL_ERROR_PATTERNS,
+  isModelPermanentlyUnavailable,
   isProviderModelUnsupported400,
   cooldownUntilMs,
 } from "../accountFallback.ts";
@@ -198,6 +199,8 @@ export function hasIdenticalModelErrorStreak(
   const tail = comboErrors.slice(-streak);
   const [first, ...rest] = tail;
   if (first.kind !== "model" || first.status !== 400) return false;
+  // Media support varies by selected transport, even when several targets decline it.
+  if (tail.some((error) => error.code === "unsupported_media_input")) return false;
   return rest.every(
     (e) => e.kind === first.kind && e.status === first.status && e.error === first.error
   );
@@ -682,15 +685,20 @@ export function shouldSkipConnDisable(
     // #14815: translation fails locally on the client's body — no account is at fault.
     result.errorCode === TRANSLATION_FAILURE_CODE ||
     (is401 && hasExtraKeys) ||
-    // Cursor's typed model-unavailable 404 is not a malformed request. Reuse
-    // the same model attribution predicate as failure persistence; ordinary
+    // Cursor's typed model-unavailable 404 and retired-model 410 / permanent-404
+    // responses (#21882) are model-scoped lockouts, not malformed requests: let them
+    // reach markAccountUnavailable so only the dead model is locked while ordinary
     // invalid_request_error (including 400) remains request-scoped.
     (isRequestScopedUpstreamFailure({
       code: result.errorCode,
       type: result.errorType,
       status: result.status,
     }) &&
-      !(provider === "cursor" && isModelNotFound404(result.status, errorText))) ||
+      !(provider === "cursor" && isModelNotFound404(result.status, errorText)) &&
+      !(
+        result.status === 410 ||
+        (result.status === 404 && isModelPermanentlyUnavailable(errorText))
+      )) ||
     isSelfInflictedUpstreamTimeout(result.status, result.errorType, provider) ||
     // #14948: a ChatGPT Web browser-bridge failure is local, not an account failure.
     isChatGptWebBridgeFailure(provider, result.error) ||

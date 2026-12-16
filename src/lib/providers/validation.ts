@@ -4,6 +4,7 @@ import { getEmbeddingProvider } from "@omniroute/open-sse/config/embeddingRegist
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
 import { buildJamaiBaseProjectHeaders } from "@omniroute/open-sse/config/providers/registry/jamaibase/index.ts";
 import { MARTLLM_API_BASE_URL } from "@omniroute/open-sse/config/providers/registry/martllm/index.ts";
+import { resolveAnthropicMessagesUrl } from "@omniroute/open-sse/config/anthropicMessagesUrl.ts";
 import {
   GITLAWB_CHAT_URL,
   GITLAWB_MIMO_PRO_ID,
@@ -74,6 +75,7 @@ import {
 } from "./validation/cloudProviders";
 import {
   validateDeepgramProvider,
+  validateAzureSpeechProvider,
   validateAssemblyAIProvider,
   validateRevAiProvider,
   validateSonioxProvider,
@@ -335,6 +337,7 @@ async function dispatchProviderValidation({
     datalab: validateDatalabProvider,
     unstructured: validateUnstructuredProvider,
     nutrient: validateOcrWithoutKeyProbe,
+    "azure-speech": validateAzureSpeechProvider,
     "cloudflare-ai": validateCloudflareAiProvider,
     "v0-vercel": ({ apiKey, providerSpecificData }: any) =>
       validateV0VercelProvider({ apiKey, providerSpecificData, isLocal }),
@@ -500,6 +503,15 @@ async function dispatchProviderValidation({
         modelId: embeddingProvider?.models?.[0]?.id || "voyage-4-lite",
       });
     },
+    assetfeed: ({ apiKey, providerSpecificData }: any) => {
+      const embeddingProvider = getEmbeddingProvider("assetfeed");
+      return validateEmbeddingApiProvider({
+        apiKey,
+        providerSpecificData,
+        url: embeddingProvider?.baseUrl,
+        modelId: embeddingProvider?.models?.[0]?.id || "assetfeed/assetfeed-embed-v1.3",
+      });
+    },
     "jina-ai": ({ apiKey, providerSpecificData }: any) =>
       validateJinaFoundationProvider({ apiKey, providerSpecificData }),
     gitlab: ({ apiKey, providerSpecificData }: any) =>
@@ -637,7 +649,16 @@ async function dispatchProviderValidation({
         });
       }
 
-      const requestBaseUrl = `${baseUrl}${entry.urlSuffix || ""}`;
+      const stockMessagesUrl = `${entry.baseUrl || ""}${entry.urlSuffix || ""}`;
+      const requestBaseUrl =
+        provider === "anthropic"
+          ? resolveAnthropicMessagesUrl(
+              typeof providerSpecificData?.baseUrl === "string"
+                ? providerSpecificData.baseUrl
+                : null,
+              stockMessagesUrl
+            )
+          : `${baseUrl}${entry.urlSuffix || ""}`;
       const requestHeaders = {
         ...(entry.headers || {}),
       };

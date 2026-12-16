@@ -221,7 +221,36 @@ const RESPONSES_INCOMPLETE_MARKER = "response.incomplete";
 // and never emits `data: [DONE]`. Without this, any short or buffered Gemini turn that
 // finishes within the 750ms/64KB holdback window (such as thinking + tool-call turns) is
 // misclassified as `TruncatedStreamError` and replayed `EARLY_RETRY_MAX` (4) extra times.
-const GEMINI_FINISH_REASON_PATTERN = /"finishReason"\s*:\s*"[^"]+"/;
+// Gemini terminal events are JSON, including the Cloud Code response wrapper.
+function hasGeminiTerminalEvent(text: string): boolean {
+  // Inspect complete SSE events only; quoted JSON inside model text is not metadata.
+  const events = text.split(/\r?\n\r?\n/);
+  events.pop();
+  return events.some((event) => {
+    const data = event
+      .split(/\r?\n/)
+      .filter((line) => line.startsWith("data:"))
+      .map((line) => line.slice(5).replace(/^ /, ""))
+      .join("\n");
+    try {
+      const parsed = JSON.parse(data);
+      const candidates = (parsed?.response ?? parsed)?.candidates;
+      return (
+        Array.isArray(candidates) &&
+        candidates.length > 0 &&
+        candidates.every(
+          (candidate) =>
+            typeof candidate?.finishReason === "string" &&
+            candidate.finishReason.length > 0 &&
+            candidate.finishReason !== "FINISH_REASON_UNSPECIFIED"
+        )
+      );
+    } catch {
+      return false;
+    }
+  });
+}
+
 
 /**
  * Heuristic check for a terminal SSE marker in the buffered opening window. Used to
@@ -255,7 +284,7 @@ export function textCarriesTerminal(text: string): boolean {
     text.includes(RESPONSES_COMPLETED_MARKER) ||
     text.includes(RESPONSES_FAILED_MARKER) ||
     text.includes(RESPONSES_INCOMPLETE_MARKER) ||
-    GEMINI_FINISH_REASON_PATTERN.test(text)
+    hasGeminiTerminalEvent(text)
   );
 }
 
