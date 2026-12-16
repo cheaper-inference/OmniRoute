@@ -1360,6 +1360,7 @@ test("specialty validators cover remaining status branches for Deepgram, Assembl
 });
 
 test("specialty validators cover Heroku, Databricks, Snowflake and GigaChat success paths", async () => {
+  const gigachatCustomBaseUrl = "https://gigachat.example.com/v1";
   const seen = [];
   globalThis.fetch = async (url, init = {}) => {
     const target = String(url);
@@ -1394,7 +1395,10 @@ test("specialty validators cover Heroku, Databricks, Snowflake and GigaChat succ
       );
       return new Response(JSON.stringify({ error: "bad request" }), { status: 400 });
     }
-    if (target === "https://gigachat.devices.sberbank.ru/api/v1/chat/completions") {
+    if (
+      target === "https://api.giga.chat/v1/chat/completions" ||
+      target === `${gigachatCustomBaseUrl}/chat/completions`
+    ) {
       assert.equal(init.headers.Authorization, "Bearer gigachat-access-token");
       return new Response(JSON.stringify({ error: "bad request" }), { status: 400 });
     }
@@ -1423,11 +1427,23 @@ test("specialty validators cover Heroku, Databricks, Snowflake and GigaChat succ
     provider: "gigachat",
     apiKey: "gigachat-basic-creds",
   });
+  const gigachatCustom = await validateProviderApiKey({
+    provider: "gigachat",
+    apiKey: "gigachat-basic-creds",
+    providerSpecificData: { baseUrl: gigachatCustomBaseUrl },
+  });
 
   assert.equal(heroku.valid, true);
   assert.equal(databricks.valid, true);
   assert.equal(snowflake.valid, true);
-  assert.equal(gigachat.valid, true);
+  assert.equal(gigachat.valid, true, gigachat.error ?? undefined);
+  assert.equal(gigachatCustom.valid, true, gigachatCustom.error ?? undefined);
+  assert.deepEqual(
+    seen
+      .filter(({ headers }) => headers.Authorization === "Bearer gigachat-access-token")
+      .map(({ url }) => url),
+    ["https://api.giga.chat/v1/chat/completions", `${gigachatCustomBaseUrl}/chat/completions`]
+  );
   assert.equal(
     seen.some((call) => call.url === "https://ngw.devices.sberbank.ru:9443/api/v2/oauth"),
     true
@@ -2259,7 +2275,7 @@ test("validateCommandCodeProvider falls back to /alpha/generate when /provider/v
   assert.ok(calls[0].url.includes("/provider/v1/chat/completions"));
   assert.ok(calls[1].url.includes("/alpha/generate"));
   assert.equal(calls[1].headers["x-cli-environment"], "production");
-  assert.equal(calls[1].headers["x-command-code-version"], "1.88.0");
+  assert.equal(calls[1].headers["x-command-code-version"], "1.96.2");
   assert.equal(calls[1].body.config.environment, "external");
 });
 

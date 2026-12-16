@@ -10,6 +10,7 @@ import {
   type ResponsesPreviousResponseIdMode,
 } from "@/shared/constants/responsesPreviousResponseId";
 import IconChip from "@/shared/components/IconChip";
+import { useResetTimeout } from "@/shared/hooks/useResetTimeout";
 
 const MODE_SET = new Set<string>(RESPONSES_PREVIOUS_RESPONSE_ID_MODES);
 
@@ -26,6 +27,7 @@ export default function ResponsesStatePolicyTab() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<"" | "saved" | "error">("");
+  const { schedule } = useResetTimeout();
   const t = useTranslations("settings");
 
   useEffect(() => {
@@ -64,7 +66,7 @@ export default function ResponsesStatePolicyTab() {
         return;
       }
       setStatus("saved");
-      setTimeout(() => setStatus(""), 2000);
+      schedule(() => setStatus(""), 2000);
     } catch {
       setMode(previousMode);
       setStatus("error");

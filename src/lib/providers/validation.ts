@@ -2,6 +2,7 @@ import { getCodeBuddyApiKey } from "@omniroute/open-sse/executors/codebuddy/cred
 import { probeCodeBuddyApiKey } from "@omniroute/open-sse/services/usage/codebuddyConfig.ts";
 import { getEmbeddingProvider } from "@omniroute/open-sse/config/embeddingRegistry.ts";
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
+import { buildJamaiBaseProjectHeaders } from "@omniroute/open-sse/config/providers/registry/jamaibase/index.ts";
 import { MARTLLM_API_BASE_URL } from "@omniroute/open-sse/config/providers/registry/martllm/index.ts";
 import {
   GITLAWB_CHAT_URL,
@@ -129,6 +130,12 @@ import { validateMegabrainProvider } from "./validation/megabrain";
 import { validateCloudgpuProvider } from "./validation/cloudgpu";
 import { validateAdobeFireflyProvider } from "./validation/adobeFirefly";
 import { validateByteplusProvider } from "./validation/byteplus";
+import {
+  validateDatalabProvider,
+  validateLlamaParseProvider,
+  validateOcrWithoutKeyProbe,
+  validateUnstructuredProvider,
+} from "./validation/mediaCoverageProviders";
 import {
   validateV0VercelProvider,
   validateAuggieProvider,
@@ -274,6 +281,11 @@ export async function validateProviderApiKey({
 
   // ── Specialty provider validation ──
   const SPECIALTY_VALIDATORS = {
+    "ocr-space": validateOcrWithoutKeyProbe,
+    llamaparse: validateLlamaParseProvider,
+    datalab: validateDatalabProvider,
+    unstructured: validateUnstructuredProvider,
+    nutrient: validateOcrWithoutKeyProbe,
     "cloudflare-ai": validateCloudflareAiProvider,
     "v0-vercel": ({ apiKey, providerSpecificData }: any) =>
       validateV0VercelProvider({ apiKey, providerSpecificData, isLocal }),
@@ -541,7 +553,12 @@ export async function validateProviderApiKey({
       return await validateOpenAILikeProvider({
         apiKey,
         baseUrl,
-        headers: entry.headers || {},
+        headers: {
+          ...entry.headers,
+          ...(provider === "jamaibase"
+            ? buildJamaiBaseProjectHeaders(providerSpecificData?.projectId)
+            : {}),
+        },
         providerSpecificData,
         modelId,
         modelsUrl: usesAlibabaRegionalEndpoint ? "" : entry.testKeyModelsUrl || entry.modelsUrl,

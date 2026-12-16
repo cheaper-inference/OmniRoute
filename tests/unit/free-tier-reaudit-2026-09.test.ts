@@ -170,8 +170,9 @@ test("modelscope: 250 魔粒/day → 6M/month, one pool, behind mainland real-na
   }
   const t = computeFreeModelTotals();
   // https://www.aionlabs.ai/docs/rate-limits/ (2026-11-27): Aion adds 0.6M behind a card.
-  assert.equal(t.gatedRecurringTokens, 6_600_000);
-  assert.deepEqual(t.gatedProviders, ["aion", "modelscope"]);
+  // W12 (2026-12-07): GigaChat adds 5,416,666 behind a phone and region check.
+  assert.equal(t.gatedRecurringTokens, 12_016_666);
+  assert.deepEqual(t.gatedProviders, ["aion", "gigachat", "modelscope"]);
   assert.ok(!t.uncappedProviders.includes("modelscope"));
 });
 

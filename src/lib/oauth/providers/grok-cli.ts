@@ -245,7 +245,6 @@ function extractTokenAndRefresh(input: unknown): {
   tokenType: string | null;
   scope: string | null;
   oauthExpiresIn: number | null;
-  rawAuthJson: Record<string, unknown> | null;
   expiresAt: string | null;
 } {
   // Direct JWT string
@@ -254,7 +253,6 @@ function extractTokenAndRefresh(input: unknown): {
       ...EMPTY_STANDARD_TOKEN_FIELDS,
       accessToken: input,
       refreshToken: null,
-      rawAuthJson: null,
       expiresAt: null,
     };
 
@@ -272,7 +270,6 @@ function extractTokenAndRefresh(input: unknown): {
           typeof obj.expires_in === "number" && Number.isFinite(obj.expires_in)
             ? obj.expires_in
             : null,
-        rawAuthJson: null,
         expiresAt: null,
       };
     }
@@ -300,7 +297,6 @@ function extractTokenAndRefresh(input: unknown): {
               ...EMPTY_STANDARD_TOKEN_FIELDS,
               accessToken: e.key,
               refreshToken: typeof e.refresh_token === "string" ? e.refresh_token : null,
-              rawAuthJson: inner as Record<string, unknown>,
               expiresAt: typeof e.expires_at === "string" ? e.expires_at : null,
             };
           }
@@ -314,7 +310,6 @@ function extractTokenAndRefresh(input: unknown): {
         ...EMPTY_STANDARD_TOKEN_FIELDS,
         accessToken: obj.accessToken,
         refreshToken: typeof obj.refreshToken === "string" ? obj.refreshToken : null,
-        rawAuthJson: null,
         expiresAt: null,
       };
     }
@@ -324,7 +319,6 @@ function extractTokenAndRefresh(input: unknown): {
     ...EMPTY_STANDARD_TOKEN_FIELDS,
     accessToken: "",
     refreshToken: null,
-    rawAuthJson: null,
     expiresAt: null,
   };
 }
@@ -413,7 +407,6 @@ function mapImportedToken(token: unknown) {
       principalType: identity.principalType,
       principalId: identity.principalId,
       organizationId: identity.organizationId,
-      rawAuthJson: extracted.rawAuthJson || undefined,
       autoSync: true,
     },
   };
