@@ -262,6 +262,7 @@ import { duckduckgo_webProvider } from "./registry/duckduckgo-web/index.ts";
 import { xaiProvider, xai_oauthProvider } from "./registry/xai/index.ts";
 import { morphProvider } from "./registry/morph/index.ts";
 import { siliconflowProvider } from "./registry/siliconflow/index.ts";
+import { infomaniakProvider } from "./registry/infomaniak/index.ts";
 import { gitlab_duoProvider } from "./registry/gitlab-duo/index.ts";
 import { command_codeProvider } from "./registry/command-code/index.ts";
 import { novitaProvider } from "./registry/novita/index.ts";
@@ -376,6 +377,7 @@ import { greenptProvider } from "./registry/greenpt/index.ts";
 import { ainetcafeProvider } from "./registry/ainetcafe/index.ts";
 import { evrenProvider } from "./registry/evren/index.ts";
 import { cheapaimodelProvider } from "./registry/cheapaimodel/index.ts";
+import { obscurifyProvider } from "./registry/obscurify/index.ts";
 import { onomeoProvider } from "./registry/onomeo/index.ts";
 import { eurouterProvider } from "./registry/eurouter/index.ts";
 import { unificallyProvider } from "./registry/unifically/index.ts";
@@ -413,8 +415,10 @@ import { syntxProvider } from "./registry/syntx/index.ts";
 import { daoxeProvider } from "./registry/daoxe/index.ts";
 import { gisooProvider } from "./registry/gisoo/index.ts";
 import { atlascloudProvider } from "./registry/atlascloud/index.ts";
+import { paretoProvider } from "./registry/pareto/index.ts";
 import { demonrouteProvider } from "./registry/demonroute/index.ts";
 import { megabrainProvider } from "./registry/megabrain/index.ts";
+import { nodecodeProvider } from "./registry/nodecode/index.ts";
 import { paraloncloudProvider } from "./registry/paraloncloud/index.ts";
 import { empiriolabsProvider } from "./registry/empiriolabs/index.ts";
 import { ttokenProvider } from "./registry/ttoken/index.ts";
@@ -423,7 +427,9 @@ import { subqProvider } from "./registry/subq/index.ts";
 import { naceProvider } from "./registry/nace/index.ts";
 import { llmtrProvider } from "./registry/llmtr/index.ts";
 import { martllmProvider } from "./registry/martllm/index.ts";
+import { lunomiProvider } from "./registry/lunomi/index.ts";
 import { scaledownProvider } from "./registry/scaledown/index.ts";
+import { iteracomputeProvider } from "./registry/iteracompute/index.ts";
 
 export const REGISTRY: Record<string, RegistryEntry> = {
   aimlapi: aimlapiProvider,
@@ -585,6 +591,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   "xai-oauth": xai_oauthProvider,
   morph: morphProvider,
   siliconflow: siliconflowProvider,
+  infomaniak: infomaniakProvider,
   "gitlab-duo": gitlab_duoProvider,
   "command-code": command_codeProvider,
   novita: novitaProvider,
@@ -804,6 +811,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   ainetcafe: ainetcafeProvider,
   evren: evrenProvider,
   cheapaimodel: cheapaimodelProvider,
+  obscurify: obscurifyProvider,
   onomeo: onomeoProvider,
   eurouter: eurouterProvider,
   unifically: unificallyProvider,
@@ -840,6 +848,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   syntx: syntxProvider,
   daoxe: daoxeProvider,
   gisoo: gisooProvider,
+  pareto: paretoProvider,
   demonroute: demonrouteProvider,
   paraloncloud: paraloncloudProvider,
   empiriolabs: empiriolabsProvider,
@@ -850,7 +859,10 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   nace: naceProvider,
   llmtr: llmtrProvider,
   martllm: martllmProvider,
+  lunomi: lunomiProvider,
   scaledown: scaledownProvider,
+  iteracompute: iteracomputeProvider,
+  nodecode: nodecodeProvider,
   // Last, so its bare upstream ids (anthropic/…, z-ai/…) never shadow another
   // provider's; address them as megabrain/<model>.
   megabrain: megabrainProvider,

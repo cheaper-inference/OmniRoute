@@ -10,6 +10,7 @@ import type {
  * through deps.
  */
 import { markEmptyTurnExecution, inheritEmptyTurnPolicy } from "../../utils/emptyTurnPolicy.ts";
+import { canDispatchQueuedAccount } from "../../services/combo/accountQueue.ts";
 import { noteUpstreamDispatch } from "../../utils/proxyFetch.ts";
 
 import type { BaseExecutor } from "../../executors/base.ts";
@@ -64,7 +65,8 @@ import {
   withRateLimit,
   resolveRequestQueueMaxWaitMs,
 } from "../../services/rateLimitManager.ts";
-import { acquireMany as acquireConcurrencyGates } from "../../services/accountSemaphore.ts";
+import { acquireAccountQueueGates as acquireConcurrencyGates } from "../../services/combo/accountQueueTurn.ts";
+import { getAccountQueuePolicy } from "../../services/accountQueuePolicy.ts";
 import {
   resolveConnectionConcurrencyCap,
   recordAdaptiveConnectionResponse,
@@ -371,7 +373,8 @@ export async function executeProviderRequest(
             typeof attemptConnectionId === "string" && isRateLimitEnabled(attemptConnectionId);
           const configuredAccountConcurrency = resolveAccountSemaphoreMaxConcurrency(
             execCreds,
-            rateLimitProtectionEnabled
+            rateLimitProtectionEnabled,
+            provider
           );
           const accountSemaphoreKey = resolveAccountSemaphoreKey({
             provider,
@@ -417,11 +420,31 @@ export async function executeProviderRequest(
               stage: "waiting_account_slot",
             });
           }
-          const maxWaitMs = resolveRequestQueueMaxWaitMs(
+          const configuredWait = resolveRequestQueueMaxWaitMs(
             provider,
             undefined,
             attemptConnectionId ?? undefined
           );
+          const accountQueuePolicy = getAccountQueuePolicy(provider);
+          const maxWaitMs =
+            accountQueuePolicy && configuredWait === 0
+              ? accountQueuePolicy.maxWaitMs
+              : configuredWait;
+          const accountDispatchQueue = (startedAt: number) => {
+            if (!accountQueuePolicy || typeof attemptConnectionId !== "string") {
+              return undefined;
+            }
+            return {
+              deadline: startedAt + (maxWaitMs || accountQueuePolicy.maxWaitMs),
+              maxQueueSize:
+                resilienceSettings.requestQueue.maxQueueDepth || accountQueuePolicy.maxDepth,
+              onDispatch: noteUpstreamDispatch,
+              canDispatch: () => {
+                assertManagedLeaseFence(attemptConnectionId);
+                return canDispatchQueuedAccount(attemptConnectionId, modelToCall);
+              },
+            };
+          };
           const gateStartedAt = Date.now();
           const releaseAccountSemaphore = await acquireConcurrencyGates(
             [
@@ -444,9 +467,12 @@ export async function executeProviderRequest(
             ],
             {
               timeoutMs: maxWaitMs,
-              maxQueueSize: resilienceSettings.requestQueue.maxQueueDepth,
+              maxQueueSize:
+                resilienceSettings.requestQueue.maxQueueDepth ||
+                (accountQueuePolicy?.maxDepth ?? 0),
               signal: streamController.signal,
-            }
+            },
+            accountSemaphoreKey
           ).catch(rethrowAdmissionError);
           const remainingAfterGate = remainingQueueBudgetMs(maxWaitMs, gateStartedAt);
           trace("post_semaphore", { maxWaitMs, remainingAfterGate });
@@ -478,8 +504,10 @@ export async function executeProviderRequest(
                   log,
                   execute: (signal) =>
                     runWithCapture(providerRequestCapture, () => {
-                      noteUpstreamDispatch();
+                      const accountQueue = accountDispatchQueue(gateStartedAt);
+                      if (!accountQueue) noteUpstreamDispatch();
                       return executor.execute({
+                        ...(accountQueue && { accountQueue }),
                         model: modelToCall,
                         body: bodyToSend,
                         stream: upstreamStream,
@@ -702,8 +730,10 @@ export async function executeProviderRequest(
                     log,
                     execute: (signal) =>
                       runWithCapture(providerRequestCapture, () => {
-                        noteUpstreamDispatch();
+                        const accountQueue = accountDispatchQueue(Date.now());
+                        if (!accountQueue) noteUpstreamDispatch();
                         return executor.execute({
+                          ...(accountQueue && { accountQueue }),
                           model: modelToCall,
                           body,
                           stream: upstreamStream,
