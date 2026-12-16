@@ -358,7 +358,9 @@ export async function executeWebSearch(
       offset: input.offset,
       time_range: input.time_range,
       // A scoped result must not be served to another scope (or to an unscoped caller).
-      connection_scope: allowedConnections ? [...allowedConnections].sort() : undefined,
+      connection_scope: allowedConnections
+        ? [...allowedConnections].sort((a, b) => a.localeCompare(b))
+        : undefined,
     }
   );
   const ttl = providerConfig.cacheTTLMs ?? SEARCH_CACHE_DEFAULT_TTL_MS;
