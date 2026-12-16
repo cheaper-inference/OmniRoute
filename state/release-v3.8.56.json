@@ -3,23 +3,51 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b405",
+    "batchId": "b406",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b405-1d8038852580",
-    "candidateSha": "1d803885258037a4cdd9b99854b1ea987493bd22",
-    "baseSha": "f61eb5eba6e323f4cf98092ea2170ce655d07005",
-    "treeSha": "2d96be685819bce71fc2f47a21fd4e86789beb9e",
+    "candidateRef": "omni-queue/release-v3.8.56/b406-264c1c1ba100",
+    "candidateSha": "264c1c1ba100cf28e38b647b245797db7db7a6cf",
+    "baseSha": "1d803885258037a4cdd9b99854b1ea987493bd22",
+    "treeSha": "ec071696687096daf114b43a02781ba0e3e6ffa5",
     "prs": [
       {
-        "n": 23096,
-        "head": "b459f000991a548cfed7ccc9d39fc88313d6351e",
-        "title": "docs(cli): use a placeholder for the tokenized URL examples",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T17:58:38Z"
+        "n": 23012,
+        "head": "c1e975af154a37efa17833d4d092a8e5f619dc35",
+        "title": "fix(oauth): keep operator connection settings across OAuth re-login",
+        "author": "gabrielalberton",
+        "labeledAt": "2026-12-16T18:00:17Z"
+      },
+      {
+        "n": 23091,
+        "head": "87f8a60f2c496afabd61de1b1b8f302149d16b99",
+        "title": "fix(translator): keep functionResponse last after tool-result media",
+        "author": "70nyIT",
+        "labeledAt": "2026-12-16T18:01:59Z"
+      },
+      {
+        "n": 23094,
+        "head": "6197ab548affde7fa4b82b03971b51df1e31cfe9",
+        "title": "fix(images): preserve supported Antigravity edit options and reject unsupported masks",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-16T18:03:39Z"
+      },
+      {
+        "n": 23095,
+        "head": "461ab92c6b285d98c7187920ec4703d4d9097b12",
+        "title": "refactor(images): isolate Codex Images transport from persistent state",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-16T18:05:19Z"
+      },
+      {
+        "n": 20090,
+        "head": "a676f3f6d91a11d546081015e56a71abf70005b0",
+        "title": "fix(providers): consolidate Kimi API identity",
+        "author": "AiCaptain357",
+        "labeledAt": "2026-12-16T18:16:55Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T18:00:22.163Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T18:18:15.951Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "b4991eaa567692ea79a63603db5c16bbebf8c083",
@@ -142,23 +170,24 @@
         "title": "fix(sse): frame antigravity mid-stream errors as a Google SSE error",
         "author": "lepkov",
         "labeledAt": "2026-12-16T17:43:31Z"
+      },
+      {
+        "n": 23096,
+        "head": "b459f000991a548cfed7ccc9d39fc88313d6351e",
+        "title": "docs(cli): use a placeholder for the tokenized URL examples",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T17:58:38Z"
       }
-    ],
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.56/b405-1d8038852580",
-      "requestedAt": "2026-12-16T18:23:53.711Z",
-      "afterMs": 1797445426000,
-      "runIds": [
-        49866234260
-      ],
-      "jobs": [
-        "Gate / CI",
-        "Unit Tests (10/16)"
-      ]
-    },
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "1d803885258037a4cdd9b99854b1ea987493bd22",
+      "ref": "omni-queue/release-v3.8.56/b405-1d8038852580",
+      "status": "green",
+      "startedAt": "2026-12-16T18:00:22.163Z",
+      "signatures": []
+    },
     {
       "baseSha": "f61eb5eba6e323f4cf98092ea2170ce655d07005",
       "ref": "omni-queue/release-v3.8.56/b404-f61eb5eba6e3",
@@ -221,83 +250,21 @@
       "status": "green",
       "startedAt": "2026-12-16T15:37:05.877Z",
       "signatures": []
-    },
-    {
-      "baseSha": "3f102770dc711a060d92a5da3e7e6c29e83b8a62",
-      "ref": "omni-queue/release-v3.8.56/b395-3f102770dc71",
-      "status": "green",
-      "startedAt": "2026-12-16T15:29:38.890Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 406,
-    "ciRuns": 283,
-    "landedPrs": 648,
-    "landedBatches": 257,
+    "batchSeq": 407,
+    "ciRuns": 284,
+    "landedPrs": 649,
+    "landedBatches": 258,
     "redBatches": 28,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T06:19:19.781Z",
-      "type": "land-blessed",
-      "batchId": "b356",
-      "prs": [
-        22388,
-        22520,
-        21140,
-        22468,
-        20629
-      ],
-      "sha": "363e63283b19978feffc6bce39c3e55f69baa8b4",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49733593477"
-    },
-    {
-      "at": "2026-12-16T06:19:23.199Z",
-      "type": "landed",
-      "batchId": "b356",
-      "prs": [
-        22388,
-        22520,
-        21140,
-        22468,
-        20629
-      ],
-      "sha": "363e63283b19978feffc6bce39c3e55f69baa8b4",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49733593477"
-    },
-    {
-      "at": "2026-12-16T06:25:53.299Z",
-      "type": "batch-started",
-      "batchId": "b358",
-      "prs": [
-        22819,
-        22046,
-        21806,
-        21807,
-        21811,
-        21575
-      ],
-      "sha": "a448ee7c8d7a20081d77c735cb56c58dcb8caf73",
-      "detail": "6 PR(s) on 49ee2ad70aef; window 10; stacked on b357, compared with 39a76332402c",
-      "labeledAt": {
-        "21575": "2026-12-16T06:24:52Z",
-        "21806": "2026-12-16T06:22:17Z",
-        "21807": "2026-12-16T06:23:07Z",
-        "21811": "2026-12-16T06:24:02Z",
-        "22046": "2026-12-16T06:21:20Z",
-        "22819": "2026-12-16T06:20:28Z"
-      },
-      "kind": "root",
-      "window": 10,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49734515828"
-    },
     {
       "at": "2026-12-16T06:40:58.617Z",
       "type": "checks-green",
@@ -3384,9 +3351,56 @@
         "Unit Tests"
       ],
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49875132798"
+    },
+    {
+      "at": "2026-12-16T18:43:28.009Z",
+      "type": "land-blessed",
+      "batchId": "b405",
+      "prs": [
+        23096
+      ],
+      "sha": "1d803885258037a4cdd9b99854b1ea987493bd22",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49875132798"
+    },
+    {
+      "at": "2026-12-16T18:43:31.124Z",
+      "type": "landed",
+      "batchId": "b405",
+      "prs": [
+        23096
+      ],
+      "sha": "1d803885258037a4cdd9b99854b1ea987493bd22",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49875132798"
+    },
+    {
+      "at": "2026-12-16T18:44:27.627Z",
+      "type": "batch-started",
+      "batchId": "b407",
+      "prs": [
+        23099,
+        20065,
+        21207,
+        22722,
+        23021,
+        22787
+      ],
+      "sha": "9445ced969df5a65187e46d8001ba588e636dcb3",
+      "detail": "6 PR(s) on 264c1c1ba100; window 10; stacked on b406, compared with b4991eaa5676",
+      "labeledAt": {
+        "20065": "2026-12-16T18:23:10Z",
+        "21207": "2026-12-16T18:25:06Z",
+        "22722": "2026-12-16T18:27:29Z",
+        "22787": "2026-12-16T18:32:38Z",
+        "23021": "2026-12-16T18:30:10Z",
+        "23099": "2026-12-16T18:22:06Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49875132798"
     }
   ],
-  "updatedAt": "2026-12-16T18:43:25.537Z",
+  "updatedAt": "2026-12-16T18:44:29.128Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3397,50 +3411,57 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T18:17:43.505Z",
+  "lastFullReadAt": "2026-12-16T18:43:37.885Z",
   "stack": [
     {
-      "batchId": "b406",
-      "candidateRef": "omni-queue/release-v3.8.56/b406-264c1c1ba100",
-      "candidateSha": "264c1c1ba100cf28e38b647b245797db7db7a6cf",
-      "baseSha": "1d803885258037a4cdd9b99854b1ea987493bd22",
+      "batchId": "b407",
+      "candidateRef": "omni-queue/release-v3.8.56/b407-9445ced969df",
+      "candidateSha": "9445ced969df5a65187e46d8001ba588e636dcb3",
+      "baseSha": "264c1c1ba100cf28e38b647b245797db7db7a6cf",
       "compareSha": "b4991eaa567692ea79a63603db5c16bbebf8c083",
-      "treeSha": "ec071696687096daf114b43a02781ba0e3e6ffa5",
+      "treeSha": "e007a6b1a15c740bc60370572418e8db43ef0a80",
       "prs": [
         {
-          "n": 23012,
-          "head": "c1e975af154a37efa17833d4d092a8e5f619dc35",
-          "title": "fix(oauth): keep operator connection settings across OAuth re-login",
-          "author": "gabrielalberton",
-          "labeledAt": "2026-12-16T18:00:17Z"
+          "n": 23099,
+          "head": "73d7f86062be766c6858f168fb4b02bf667d72a5",
+          "title": "fix(quality): route four sha256 fingerprints through opaqueTokenFingerprint",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T18:22:06Z"
         },
         {
-          "n": 23091,
-          "head": "87f8a60f2c496afabd61de1b1b8f302149d16b99",
-          "title": "fix(translator): keep functionResponse last after tool-result media",
-          "author": "70nyIT",
-          "labeledAt": "2026-12-16T18:01:59Z"
+          "n": 20065,
+          "head": "6cb2eb3d68508bf1545a7f8bbfb6bdf54f68472f",
+          "title": "fix(dashboard): flag built-in models missing from an authoritative live catalog",
+          "author": "markberlinos-code",
+          "labeledAt": "2026-12-16T18:23:10Z"
         },
         {
-          "n": 23094,
-          "head": "6197ab548affde7fa4b82b03971b51df1e31cfe9",
-          "title": "fix(images): preserve supported Antigravity edit options and reject unsupported masks",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-16T18:03:39Z"
+          "n": 21207,
+          "head": "e3f303ea352445714b445cf5919d8f685b01e143",
+          "title": "fix(resilience): release the combo quality peek after lifecycle progress",
+          "author": "hazem3500",
+          "labeledAt": "2026-12-16T18:25:06Z"
         },
         {
-          "n": 23095,
-          "head": "461ab92c6b285d98c7187920ec4703d4d9097b12",
-          "title": "refactor(images): isolate Codex Images transport from persistent state",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-16T18:05:19Z"
+          "n": 22722,
+          "head": "a6a235216412a26f9281e65801a0b240ab731923",
+          "title": "fix(sse): preserve per-target effort and keep reasoning summaries out of chat content",
+          "author": "tiangao88",
+          "labeledAt": "2026-12-16T18:27:29Z"
         },
         {
-          "n": 20090,
-          "head": "a676f3f6d91a11d546081015e56a71abf70005b0",
-          "title": "fix(providers): consolidate Kimi API identity",
-          "author": "AiCaptain357",
-          "labeledAt": "2026-12-16T18:16:55Z"
+          "n": 23021,
+          "head": "aa4b39b6ff76523fda3b11fe7e9dbd30cbffc4cc",
+          "title": "fix(dashboard): surface combo Chat target error and allow routes-only capability combos (#22406)",
+          "author": "TuanNancy",
+          "labeledAt": "2026-12-16T18:30:10Z"
+        },
+        {
+          "n": 22787,
+          "head": "aa2405f62fc7c95ec71c5273a9b47c5a3a9f28a8",
+          "title": "fix(chatgpt-web-codex): validate tunnel startup and trace Codex turns",
+          "author": "anonimanonymus007229",
+          "labeledAt": "2026-12-16T18:32:38Z"
         }
       ],
       "chainPrs": [
@@ -3569,14 +3590,45 @@
           "title": "docs(cli): use a placeholder for the tokenized URL examples",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-16T17:58:38Z"
+        },
+        {
+          "n": 23012,
+          "head": "c1e975af154a37efa17833d4d092a8e5f619dc35",
+          "title": "fix(oauth): keep operator connection settings across OAuth re-login",
+          "author": "gabrielalberton",
+          "labeledAt": "2026-12-16T18:00:17Z"
+        },
+        {
+          "n": 23091,
+          "head": "87f8a60f2c496afabd61de1b1b8f302149d16b99",
+          "title": "fix(translator): keep functionResponse last after tool-result media",
+          "author": "70nyIT",
+          "labeledAt": "2026-12-16T18:01:59Z"
+        },
+        {
+          "n": 23094,
+          "head": "6197ab548affde7fa4b82b03971b51df1e31cfe9",
+          "title": "fix(images): preserve supported Antigravity edit options and reject unsupported masks",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-16T18:03:39Z"
+        },
+        {
+          "n": 23095,
+          "head": "461ab92c6b285d98c7187920ec4703d4d9097b12",
+          "title": "refactor(images): isolate Codex Images transport from persistent state",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-16T18:05:19Z"
+        },
+        {
+          "n": 20090,
+          "head": "a676f3f6d91a11d546081015e56a71abf70005b0",
+          "title": "fix(providers): consolidate Kimi API identity",
+          "author": "AiCaptain357",
+          "labeledAt": "2026-12-16T18:16:55Z"
         }
       ],
-      "startedAt": "2026-12-16T18:18:15.951Z",
+      "startedAt": "2026-12-16T18:44:20.577Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T18:43:25.537Z"
-  }
+  ]
 }
