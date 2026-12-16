@@ -4,11 +4,9 @@
 
 ---
 
-> **Statut :** Accepté · **Contexte :** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670),
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **Contrat :** `domain/routing/routerBackends.ts`
-> (registre typé — le code sera intégré avec [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868))
+> **Statut:** Accepté ·** Contexte:** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670), [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) ·** Contracter:** `domain/routing/routerBackends.ts` (le code — du registre tapé arrive avec [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) )
 
-Cet ADR définit précisément les relations entre les moteurs `ts` (natif), `bifrost`, `cliproxy`, `9router` et les moteurs compatibles avec VibeProxy, afin que les contributeurs cessent de confondre deux concepts architecturalement distincts. Il désigne le registre typé introduit par les travaux sur le registre des backends de routage comme source unique de vérité pour ce modèle.
+Ce ADR précise comment les moteurs compatibles `ts` (natif), `bifrost`, `cliproxy`, `9router` et VibeProxy sont liés les uns aux autres, afin que les contributeurs arrêtent de confondre deux choses qui sont architecturalement distinctes. Il documente le registre typé introduit par le travail de registre du routeur-backend comme source unique de vérité pour ce modèle.
 
 ## La distinction fondamentale — deux axes orthogonaux
 
@@ -25,86 +23,60 @@ Le rôle d'un moteur est décrit selon **deux axes indépendants**, encodés con
 
 L'erreur à éviter consiste à traiter « service embarqué » et « backend de routage » comme une seule et même liste. Ce n'est pas le cas. Un moteur `supervised` (9router/cliproxy) est une **connexion de fournisseur utilisée par le pipeline natif**, et non un backend alternatif de distribution du relais. `bifrost` est l'inverse : un backend de distribution du relais qui, historiquement, était uniquement `external`.
 
-## Le registre — source unique de vérité
+## Le registre — une source unique de vérité
 
-Le contrat `domain/routing/routerBackends.ts` (dont le code sera intégré avec [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868)) déclare chaque moteur une seule fois, avec son cycle de vie, ses capacités, son identité de service, son port par défaut, sa configuration de contrôle d'état et sa prise en charge de la télémétrie. Les consommateurs recherchent les moteurs via `getRouterBackend(id)`, `listRouterBackends()` et `listRouterBackendsByCapability(cap)`, au lieu de traiter chaque service auxiliaire comme un cas particulier.
+Le contrat `domain/routing/routerBackends.ts` (le code atterrit avec [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ) déclare chaque moteur une fois, avec son cycle de vie, ses capacités, son identité de service, son port par défaut, sa configuration d'intégrité et sa prise en charge de la télémétrie. Les consommateurs recherchent les moteurs via `getRouterBackend(id)`, `listRouterBackends()` et `listRouterBackendsByCapability(cap)` au lieu de créer un boîtier spécial pour chaque side-car.
 
-| Backend     | Cycle de vie | Service (axe A) | Backend du relais (axe B)  | Contrôle d'état | Port par défaut |
-| ----------- | ------------ | --------------- | -------------------------- | --------------- | --------------- |
-| `ts`        | `in-process` | —               | `ts` (natif)               | —               | —               |
-| `bifrost`   | `external`¹  | —¹              | `bifrost` / `auto`         | `/health`       | —               |
-| `cliproxy`  | `supervised` | `cliproxy`      | — (fournisseur)            | `/v1/models`    | 8317            |
-| `9router`   | `supervised` | `9router`       | — (fournisseur)            | `/api/health`   | 20130           |
-| `vibeproxy` | `external`   | —               | — (adaptateur fournisseur) | `/v1/models`    | —               |
+| Back-end    | Cycle de vie | Service (axe A) | Backend de relais (axe B)  | Santé         | Port par défaut |
+| ----------- | ------------ | --------------- | -------------------------- | ------------- | --------------- |
+| `ts`        | `in-process` | —               | `ts` (natif)               | —             | —               |
+| `bifrost`   | `external`¹  | —¹              | `bifrost` / `auto`         | `/health`     | —               |
+| `cliproxy`  | `supervised` | `cliproxy`      | — (fournisseur)            | `/v1/models`  | 8317            |
+| `9router`   | `supervised` | `9router`       | — (fournisseur)            | `/api/health` | 20130           |
+| `vibeproxy` | `external`   | —               | — (adaptateur fournisseur) | `/v1/models`  | —               |
 
-¹ La promotion de Bifrost en service embarqué `supervised` (installable et démarrable depuis `/api/services/bifrost/`) est suivie dans [#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817) ; jusqu'à son intégration, Bifrost est uniquement `external` (accessible exclusivement via `BIFROST_BASE_URL`).
+¹ La promotion de Bifrost vers un service intégré `supervised` (installable/startable from `/api/services/bifrost/`) est suivie dans [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) ; jusqu'à sa fusion, Bifrost est `external` -only (accessible uniquement via `BIFROST_BASE_URL`).
 
-Les `capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) permettent aux appelants de filtrer selon ce qu'un moteur peut réellement faire, plutôt que de coder en dur des branches propres à chaque identifiant.
+`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) permet aux appelants de filtrer en fonction de ce qu'un moteur peut réellement faire plutôt que de coder en dur les branches par identifiant.
 
-## Axe A — services intégrés (côté processus supervisé)
+## Services embarqués Axis A — (côté processus supervisé)
 
-- **Registre des processus supervisés :** `src/lib/services/bootstrap.ts` `SERVICES[]`
-  (actuellement : `9router`, `cliproxy`).
-- **Responsable du cycle de vie :** `src/lib/services/ServiceSupervisor.ts` — `start()` lance le
-  processus enfant, attend la validation de `waitForHealthy()`, redirige stdout/stderr vers un tampon circulaire ;
-  `stop()` effectue SIGTERM→SIGKILL ; toutes les opérations sont sérialisées à l’aide d’un verrou.
-- **Union d’états** (`src/lib/services/types.ts`) :
-  `not_installed | stopped | starting | running | stopping | error`, avec en plus un
-  `HealthState = healthy | unhealthy | unknown` orthogonal.
-- **Pourquoi un processus séparé (et non un SDK intégré au processus) ?** L’isolation des processus permet
-  de contrôler indépendamment l’installation, le démarrage, l’arrêt, l’état de santé et les journaux de chaque sidecar, et permet
-  l’application de la protection de lancement en boucle locale. La modélisation d’un adaptateur intégré au processus est prévue ultérieurement — l’indicateur de capacité
-  `native-hot-path` est l’endroit où cela serait exprimé.
+- **Registre des processus supervisés :** `src/lib/services/bootstrap.ts` `SERVICES[]` (aujourd'hui : `9router`, `cliproxy`).
+- **Propriétaire du cycle de vie :** `src/lib/services/ServiceSupervisor.ts` — `start()` engendre l'enfant, se lance sur `waitForHealthy()`, tape stdout/stderr dans un tampon en anneau ; `stop()` SIGTERM→SIGKILL; le tout sérialisé sous une serrure.
+- **Union d'État** (`src/lib/services/types.ts`) : `not_installed | stopped | starting | running | stopping | error`, plus un `HealthState = healthy | unhealthy | unknown` orthogonal.
+- **Pourquoi un processus séparé (pas un SDK in-proc) ?** L'isolation des processus est ce qui rend install/start/stop/health/logs contrôlable indépendamment par side-car et permet au spawn-guard de bouclage de s'appliquer. La modélisation d'un adaptateur in-proc est un travail futur — l'indicateur de capacité `native-hot-path` est l'endroit où cela serait exprimé.
 
-### Contrat des routes de cycle de vie (`/api/services/<tool>/…`)
+### Contrat de parcours de vie (`/api/services/<tool>/…`)
 
-Les codes de statut sont **spécifiques à l’état, au verbe et au chemin par conception** — il s’agit du contrat, et non
-d’une incohérence :
+Les codes d'état sont**state/verb/path-specific par conception** — c'est le contrat, pas une incohérence :
 
-| Appel                        | Condition                             | Statut                                |
-| ---------------------------- | ------------------------------------- | ------------------------------------- |
-| `POST .../start`             | service `not_installed`               | **409** (précondition)                |
-| `POST .../stop`              | déjà arrêté                           | **200** (opération nulle idempotente) |
-| `GET .../status`             | OK                                    | **200** (`live ?? row ?? "unknown"`)  |
-| `POST .../start`             | échec du lancement                    | **503** (transitoire)                 |
-| `GET .../status`, `.../stop` | erreur non interceptée                | **500**                               |
-| `GET /api/services/<x>/logs` | outil `<x>` inconnu                   | **404** `Service '<x>' not found`     |
-| `GET .../status?reveal=key`  | `X-Reveal-Confirm: yes` manquant      | **403** (9router uniquement)          |
-| **toute** `/api/services/*`  | appelant hors boucle locale/LAN privé | **403 LOCAL_ONLY**                    |
+| Appel                                  | Condition                                 | Statut                               |
+| -------------------------------------- | ----------------------------------------- | ------------------------------------ |
+| `POST .../start`                       | service `not_installed`                   | **409** (condition préalable)        |
+| `POST .../stop`                        | déjà arrêté                               | **200** (idempotent sans opération)  |
+| `GET .../status`                       | OK                                        | **200** (`live ?? row ?? "unknown"`) |
+| `POST .../start`                       | échec d'apparition                        | **503** (transitoire)                |
+| `GET .../status`, `.../stop`           | erreur non détectée                       | **500**                              |
+| `GET /api/services/<x>/logs`           | outil inconnu `<x>`                       | **404** `Service '<x>' not found`    |
+| `GET .../status?reveal=key`            | `X-Reveal-Confirm: yes` manquant          | **403** (9routeur uniquement)        |
+| **n'importe lequel** `/api/services/*` | l'appelant n'est pas loopback/private-LAN | **403 LOCAL_ONLY**                   |
 
-Tous les corps d’erreur sont structurés par `createErrorResponse()` →
-`{ error: { message, type }, requestId }`, où `type` est dérivé du statut
-(`500→server_error`, `404→not_found`, `409→conflict`, sinon `invalid_request`) et constitue
-le discriminant exploitable par la machine. Les messages sont préalablement assainis
-(`sanitizeErrorMessage()`, règle stricte nº 12).
+Tous les corps d'erreur sont façonnés par `createErrorResponse()` → `{ error: { message, type }, requestId }`, où `type` est dérivé du statut (`500→server_error`, `404→not_found`, `409→conflict`, else `invalid_request`) et est le discriminateur exploitable par la machine. Les messages sont pré-assainis (`sanitizeErrorMessage()`, Hard Rule #12).
 
-**La protection de la boucle locale** est la source la plus courante d’un `403` : `/api/services/` figure dans
-`LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`) et
-`src/server/authz/policies/management.ts` rejette tout appelant qui ne provient pas de la boucle locale ou d’un LAN privé
-**avant l’authentification**, car ces routes lancent des processus enfants (règles strictes 15
-et 17). Y accéder au moyen d’un tunnel public renvoie un `403` par conception.
+**La garde de bouclage** est la source la plus courante d'un `403`: `/api/services/` est dans `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`) et `src/server/authz/policies/management.ts` rejette tout appelant sans bouclage/non-LAN privé** avant l'authentification** , car ces routes génèrent des processus enfants (Règles strictes 15 et 17). Les atteindre via un tunnel public est `403` par conception.
 
-## Axe B — backend de routage du relais (côté répartition)
+## Backend de routage de relais — l'axe B (côté expédition)
 
-Seul le chemin du proxy de relais `/api/v1/relay/chat/completions` sélectionne un backend
-de répartition ; l’interface principale `/api/v1/chat/completions` ne consulte jamais
-`routingBackend.ts`.
+Seul le chemin du proxy relais `/api/v1/relay/chat/completions` sélectionne un backend de répartition ; la surface principale `/api/v1/chat/completions` ne consulte jamais `routingBackend.ts`.
 
-- **Sélection** (`resolveRelayRoutingBackend`) : une seule variable d’environnement globale —
-  `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}.
-  Si elle n’est pas définie, la valeur est `auto` lorsque Bifrost est configuré et activé, sinon `ts`.
-- **Comportement :**
-  - `bifrost` (forcé) : échec de Bifrost → erreur ferme `502`, sans repli.
-  - `auto` : essaie Bifrost puis, en cas d’échec ou de temporisation, bascule silencieusement vers l’implémentation native.
-  - `ts` / après repli : le pipeline natif de traduction et d’exécution `open-sse`.
-- **Temporisation :** temporisation après échec propre à chaque `baseUrl` dans `bifrostCooldown.ts`.
+- **Sélection** (`resolveRelayRoutingBackend`) : une seule bascule d'environnement globale — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. S'il n'est pas défini, `auto` lorsque Bifrost est configuré + activé, sinon `ts`.
+- **Comportement:**
+  - `bifrost` (forcé) : échec du Bifrost → hard `502`, pas de repli.
+  - `auto`: essayez Bifrost, sur failure/cooldown passez silencieusement au mode natif.
+  - `ts` / post-fallback : le pipeline natif `open-sse` translator/executor.
+- **Refroidir:** par-`baseUrl` échec de refroidissement dans `bifrostCooldown.ts`.
 
-La sélection fonctionne **en tout ou rien au niveau du relais à l’heure actuelle** — il n’existe aucun changement de moteur
-par fournisseur ou par requête dans `release/v3.8.43`. Le filtrage par requête est en cours d’ajout
-dans le cadre des travaux sur le manifeste des sidecars
-([#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) manifeste +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`),
-ce qui permet à `auto` d’acheminer via Bifrost uniquement les fournisseurs admissibles selon le manifeste.
+La sélection est** tout ou rien au niveau relais aujourd'hui** — il n'y a pas d'échange de moteur par fournisseur ou par demande sur `release/v3.8.43`. La porte par requête est ajoutée par le travail de manifeste side-car ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), qui permet `auto` d'acheminer uniquement les fournisseurs éligibles au manifeste via Bifrost.
 
 ## Intégration au tableau de bord
 

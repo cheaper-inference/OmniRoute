@@ -5,19 +5,12 @@
 ---
 
 > **Patiesības avots:** `src/lib/cloudAgent/` un `src/app/api/v1/agents/tasks/`
-> **Pēdējoreiz atjaunināts:** 2026-06-28 — v3.8.40 (frontmatter atsvaidzināšana; 4 aģenti, tostarp cursor-cloud)
 
-OmniRoute vada trešo pušu mākoņvidē mitinātus programmēšanas aģentus (Codex Cloud, Cursor,
-Devin, Jules) kā ilgstošus uzdevumus. Katrs aģents ir ietverts aiz vienotas saskarnes, lai
-klienti varētu iesniegt uzvedni un repozitorija URL un saņemt rezultātus bez nepieciešamības
-strādāt ar konkrētiem pakalpojumu sniedzēju API.
+OmniRoute organizē trešo pušu mākoņa mitinātos kodēšanas aģentus (Codex Cloud, Cursor, Devin, Jules) kā ilgstošus uzdevumus. Katrs aģents ir iesaiņots aiz vienotas saskarnes, lai klienti varētu iesniegt tūlītēju + repo URL un saņemt rezultātus, neizmantojot pakalpojumu sniedzējam specifisku APIs.
 
-Mākoņa aģenta uzdevums **nav** parasta tērzēšanas pabeigšana. Tā ir noturīga, vairāku darbību
-darba vienība, kuras izpilde var ilgt no dažām minūtēm līdz vairākām stundām, kura kā
-artefaktu var izveidot Pull Request un kura atbalsta turpmākus ziņojumus un (dažiem
-pakalpojumu sniedzējiem) plāna apstiprināšanas posmus.
+Cloud Agent uzdevums ir** nē** regulāra tērzēšanas pabeigšana. Tā ir izturīga, daudzpakāpju darba vienība, kas var ilgt no minūtēm līdz stundām, var izveidot Pull Request kā savu artefaktu un atbalsta papildu ziņojumus un (dažos pakalpojumu sniedzēju) plānu apstiprināšanas vārtus.
 
-![Mākoņa aģenta uzdevuma dzīves cikls](../diagrams/exported/cloud-agent-flow.svg)
+![Cloud Agent task lifecycle](../diagrams/exported/cloud-agent-flow.svg)
 
 > Avots: [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
 
@@ -330,19 +323,16 @@ atgriež maskētu priekšskatījumu (`maskedApiKey`: līdz 4 rakstzīmēm katrā
 atslēgai un nevienu atslēgām ar 8 vai mazāk rakstzīmēm) un savienojuma `projectId`. Abi lauki tiek
 izlaisti no atbildes jebkurai citai atslēgai.
 
-## Akreditācijas datu noteikšana
+## Akreditācijas datu izšķirtspēja
 
-`getCloudAgentCredentials(providerId)` failā `src/lib/cloudAgent/api.ts`:
+`getCloudAgentCredentials(providerId)` `src/lib/cloudAgent/api.ts`:
 
-1. Ielādē aktīvos pakalpojumu sniedzēju savienojumus, izmantojot `getProviderConnections({ provider: providerId, isActive: true })`.
-2. Katram savienojumam priekšroka tiek dota `apiKey` (ar noņemtām atstarpēm). Ja tā nav pieejama, izmanto `accessToken`.
-3. Atgriež pirmo netukšo pilnvaru, kas ietverta objektā `{ apiKey: token }`.
-4. Atgriež `null`, ja netiek atrasta neviena izmantojama pilnvara — API atbild ar `400` un
-   `"Mākoņa aģenta pakalpojumu sniedzējam nav konfigurēti aktīvi akreditācijas dati: <id>"`.
+1. Ielādē aktīvos pakalpojumu sniedzēja savienojumus, izmantojot `getProviderConnections({ provider: providerId, isActive: true })`.
+2. Katram savienojumam dod priekšroku `apiKey` (apgriezts). Atgriežas `accessToken`.
+3. Atgriež pirmo netukšo marķieri, kas iesaiņots kā `{ apiKey: token }`.
+4. Atgriež `null`, ja netiek atrasts lietojams marķieris — API atbild `400` ar `"No active credentials configured for cloud agent provider: <id>"`.
 
-Tas nozīmē, ka mākoņa aģenti atkārtoti izmanto to pašu pakalpojumu sniedzēju savienojumu tabulu, ko parastie LLM
-pakalpojumu sniedzēji. Lai iespējotu Jules, izveidojiet aktīvu savienojumu ar `provider: "jules"`
-un aizpildītu `apiKey`.
+Tas nozīmē, ka mākoņa aģenti atkārtoti izmanto to pašu pakalpojumu sniedzēja savienojuma tabulu, ko parastie LLM pakalpojumu sniedzēji. Lai iespējotu Jules, izveidojiet aktīvu savienojumu ar `provider: "jules"` un aizpildītu `apiKey`.
 
 ## Informācijas panelis
 

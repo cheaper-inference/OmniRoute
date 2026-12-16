@@ -13,7 +13,13 @@ const SINGLE_MODE_OF: Record<string, string> = {
 };
 
 export type CompressionSource =
-  "request-header" | "routing-override" | "active-profile" | "auto-trigger" | "default" | "off";
+  | "request-header"
+  | "api-key"
+  | "routing-override"
+  | "active-profile"
+  | "auto-trigger"
+  | "default"
+  | "off";
 
 export interface DerivedPlan {
   mode: string;

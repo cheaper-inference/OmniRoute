@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it, type TestContext } from "node:test";
 import {
   createResourcePressureRuntime,
   type ResourcePressureRuntime,
@@ -38,6 +38,92 @@ async function settleRefresh(runtime: ResourcePressureRuntime): Promise<void> {
   await runtime.whenRefreshSettled();
   await Promise.resolve();
 }
+
+function setThresholdEnv(t: TestContext, env: Record<string, string>): void {
+  for (const [key, value] of Object.entries(env)) {
+    const previous = process.env[key];
+    t.after(() => {
+      if (previous === undefined) delete process.env[key];
+      else process.env[key] = previous;
+    });
+    process.env[key] = value;
+  }
+}
+
+describe("ResourcePressureRuntime environment thresholds", () => {
+  it("uses the configured critical ratio and sample count on the first refresh", async (t) => {
+    setThresholdEnv(t, {
+      OMNIROUTE_PRESSURE_CRITICAL_RATIO: "0.88",
+      OMNIROUTE_PRESSURE_SUSTAINED_SAMPLES_CRITICAL: "1",
+    });
+
+    const runtime = createResourcePressureRuntime({
+      heapThresholdMb: null,
+      rssThresholdMb: null,
+      sample: async () => signals(1, 890),
+      selfRestart: { enabled: false },
+    });
+    t.after(() => runtime.dispose());
+
+    assert.equal(runtime.check(), null);
+    await settleRefresh(runtime);
+    assert.equal(runtime.getObservation().state.reason, "v8_heap_ratio");
+    assert.equal(runtime.getObservation().state.severity, "critical");
+    assert.equal(runtime.check()?.status, 503);
+  });
+
+  it("warns without logging raw env values and discards all overrides when one is invalid", async (t) => {
+    const invalidValue = "private-config-value";
+    setThresholdEnv(t, {
+      OMNIROUTE_PRESSURE_RECOVERY_RATIO: invalidValue,
+      OMNIROUTE_PRESSURE_SUSTAINED_SAMPLES_CRITICAL: "1",
+    });
+    const warn = t.mock.method(console, "warn", () => {});
+    const runtime = createResourcePressureRuntime({
+      heapThresholdMb: null,
+      rssThresholdMb: null,
+      staleAfterMs: 0,
+      sample: async () => signals(1, 940),
+      selfRestart: { enabled: false },
+    });
+    t.after(() => runtime.dispose());
+
+    runtime.check();
+    await settleRefresh(runtime);
+    assert.equal(runtime.getObservation().state.severity, "normal");
+    runtime.check();
+    await settleRefresh(runtime);
+    assert.equal(runtime.getObservation().state.severity, "critical");
+    // The critical transition also logs its own diagnostics line through console.warn.
+    const thresholdWarnings = warn.mock.calls
+      .map((call) => JSON.stringify(call.arguments))
+      .filter((line) => line.includes("invalid resource pressure environment thresholds"));
+    assert.equal(thresholdWarnings.length, 1);
+    assert.match(thresholdWarnings[0], /OMNIROUTE_PRESSURE_RECOVERY_RATIO/);
+    for (const call of warn.mock.calls) {
+      assert.ok(!JSON.stringify(call.arguments).includes(invalidValue));
+    }
+  });
+
+  it("allows explicit runtime thresholds to override individual env thresholds", async (t) => {
+    setThresholdEnv(t, {
+      OMNIROUTE_PRESSURE_CRITICAL_RATIO: "0.96",
+      OMNIROUTE_PRESSURE_SUSTAINED_SAMPLES_CRITICAL: "1",
+    });
+    const runtime = createResourcePressureRuntime({
+      thresholds: { criticalRatio: 0.9 },
+      heapThresholdMb: null,
+      rssThresholdMb: null,
+      sample: async () => signals(1, 910),
+      selfRestart: { enabled: false },
+    });
+    t.after(() => runtime.dispose());
+
+    runtime.check();
+    await settleRefresh(runtime);
+    assert.equal(runtime.getObservation().state.severity, "critical");
+  });
+});
 
 describe("ResourcePressureRuntime stale-while-revalidate cache", () => {
   it("advances opt-in self-restart for sampled absolute heap pressure", async () => {

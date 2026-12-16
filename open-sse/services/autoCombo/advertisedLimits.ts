@@ -31,6 +31,14 @@ import { getTokenLimit } from "../contextManager";
  */
 const DEFAULT_ADVERTISED_MAX_OUTPUT_TOKENS = 8192;
 
+/**
+ * Per-response output ceiling advertised for an auto combo. Catalog rows that
+ * set `max_output_tokens` equal to the full context window (or above this cap)
+ * are not a usable per-request limit; advertising them makes clients request
+ * `max_tokens` no eligible target can honor (#21930).
+ */
+const MAX_ADVERTISED_OUTPUT_TOKENS = 262_144;
+
 type AdvertisedLimitCandidate = {
   provider: string;
   model: string;
@@ -75,6 +83,22 @@ function foldIntoMax(runningMax: number | null, resolved: unknown): number | nul
   return runningMax === null ? resolved : Math.max(runningMax, resolved);
 }
 
+/**
+ * Clamp one candidate's output limit to a per-response value a client can
+ * actually request. A catalog entry whose output equals its context window is
+ * conflating the two fields (106 models on 3.8.52; #21930), so ignore it rather
+ * than letting one bogus 1M/2M row raise the whole auto combo. Values above the
+ * ceiling are clamped instead of dropped so a genuinely large output model
+ * still advertises a usable limit.
+ */
+function clampAdvertisedOutput(output: unknown, context: unknown): number | null {
+  if (!isPositiveFiniteNumber(output)) return null;
+  if (isPositiveFiniteNumber(context) && output === context) {
+    return null;
+  }
+  return Math.min(output, MAX_ADVERTISED_OUTPUT_TOKENS);
+}
+
 /** True when at least one candidate still needs a capability lookup. */
 function needsCapabilityLookup(candidates: AdvertisedLimitCandidate[]): boolean {
   return candidates.some(
@@ -104,13 +128,14 @@ export function computeAdvertisedLimits(
   let contextLength: number | null = null;
   let maxOutputTokens: number | null = null;
   for (const candidate of candidates) {
-    contextLength = foldIntoMax(
-      contextLength,
-      resolveCandidateContextLength(candidate, resolutionSnapshot)
-    );
+    const candidateContext = resolveCandidateContextLength(candidate, resolutionSnapshot);
+    contextLength = foldIntoMax(contextLength, candidateContext);
     maxOutputTokens = foldIntoMax(
       maxOutputTokens,
-      resolveCandidateMaxOutputTokens(candidate, resolutionSnapshot)
+      clampAdvertisedOutput(
+        resolveCandidateMaxOutputTokens(candidate, resolutionSnapshot),
+        candidateContext
+      )
     );
   }
   return {

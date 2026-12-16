@@ -26,6 +26,7 @@ import { useTranslations } from "next-intl";
 import { z } from "zod";
 import { useNotificationStore } from "@/store/notificationStore";
 import { isClaudeCodeCompatibleProvider } from "@/shared/constants/providers";
+import { omitMediaServiceSettings } from "@/shared/constants/serviceKinds";
 import { readCompatibleQuotaCheck } from "@/shared/utils/compatibleQuotaCheck";
 import type { ConnectionRowConnection } from "../components/ConnectionRow";
 import {
@@ -546,7 +547,10 @@ export function useProviderConnections(
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          providerSpecificData: { ...providerSpecificData, blockExtraUsage: enabled },
+          providerSpecificData: {
+            ...omitMediaServiceSettings(providerSpecificData),
+            blockExtraUsage: enabled,
+          },
         }),
       });
 
@@ -645,7 +649,10 @@ export function useProviderConnections(
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          providerSpecificData: { ...providerSpecificData, codexLimitPolicy: nextPolicy },
+          providerSpecificData: {
+            ...omitMediaServiceSettings(providerSpecificData),
+            codexLimitPolicy: nextPolicy,
+          },
         }),
       });
 
