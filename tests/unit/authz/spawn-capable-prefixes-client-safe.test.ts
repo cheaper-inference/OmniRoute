@@ -143,6 +143,7 @@ test("SPAWN_CAPABLE_PREFIXES is defined in the server-free constants leaf with t
   // + 1 host-credential read (/api/oauth/kiro/auto-import) that must never be bypassable.
   // + 1 (whycodes-settings, #14107).
   // + 1 (codex-profiles activation rebuilds the catalog and restarts Codex).
+  // + 1 (/api/rosebud/, every action runs the Rosebud CLI).
   // qwen-settings is the one pre-existing entry not enumerated above.
-  assert.equal(SPAWN_CAPABLE_PREFIXES.length, 54);
+  assert.equal(SPAWN_CAPABLE_PREFIXES.length, 55);
 });
