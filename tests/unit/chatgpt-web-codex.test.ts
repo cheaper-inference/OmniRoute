@@ -23,10 +23,6 @@ import {
   requireChatGptWebCodexRoute,
 } from "../../open-sse/executors/chatgpt-web-codex/models.ts";
 import {
-  fallbackUnavailableLunaThinkMode,
-  resolveChatGptWebModelMode,
-} from "../../open-sse/vendor/codex-chatgpt-web/adapters/chatgpt-web/model.ts";
-import {
   connectionRuntimePaths,
   ensureConnectionStorageState,
   readConnectionStorageState,
@@ -110,17 +106,6 @@ test("registers the additive ChatGPT Web Codex provider and current fixed routes
 
 test("runs the ChatGPT browser headed so Cloudflare sees the verified browser shape", () => {
   assert.equal(CHATGPT_WEB_CODEX_RUNTIME_HEADED, true);
-});
-
-test("Think route falls back to Luna when the logged-in account has no Think control", () => {
-  const capabilities = { localToolsEnabled: true, solAvailable: false, proAvailable: false };
-  const requested = resolveChatGptWebModelMode("gpt-5.6-luna", "medium", capabilities);
-  const effective = fallbackUnavailableLunaThinkMode(requested, false);
-  assert.equal(effective.effort, "low");
-  assert.equal(effective.displayLabel, "Luna");
-  assert.equal(effective.thinkEnabled, false);
-  assert.equal(effective.localTools, true);
-  assert.equal(fallbackUnavailableLunaThinkMode(requested, true), requested);
 });
 
 test("runs the Docker browser headed inside a private Xvfb display", () => {

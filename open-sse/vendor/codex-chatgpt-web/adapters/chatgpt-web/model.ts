@@ -22,22 +22,6 @@ export interface ChatGptWebModelMode {
   localTools: boolean;
 }
 
-/** Keep Think-routed turns usable when this account exposes Luna but no Think toggle. */
-export function fallbackUnavailableLunaThinkMode(
-  mode: ChatGptWebModelMode,
-  thinkControlAvailable: boolean
-): ChatGptWebModelMode {
-  if (mode.modelId !== CHATGPT_WEB_LUNA_MODEL_ID || !mode.thinkEnabled || thinkControlAvailable) {
-    return mode;
-  }
-  return {
-    ...mode,
-    effort: "low",
-    displayLabel: "Luna",
-    thinkEnabled: false,
-  };
-}
-
 export function resolveChatGptWebModelMode(
   modelId: string,
   reasoning: string | undefined,
