@@ -107,6 +107,10 @@ test("a non-SSE error body that finishes in time is still framed as one error ev
   });
   const body = await readAll(result);
 
-  assert.match(body, /data: \{"error":\{"message":"upstream_busy","type":"rate_limit"\}\}\n\n/);
+  // The tip reshapes a late Chat error (#18557): the lost HTTP status travels in-band, then [DONE].
+  assert.match(
+    body,
+    /data: \{"error":\{"message":"upstream_busy","type":"rate_limit","status":429\}\}\n\ndata: \[DONE\]\n\n/
+  );
   assert.equal(deadlineController.signal.aborted, false, "no abort when the body ends in time");
 });
