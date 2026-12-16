@@ -3,346 +3,69 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b389",
+    "batchId": "b390",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b389-53b37cf257bf",
-    "candidateSha": "53b37cf257bf20ae590ce4f8b2b082d727929d20",
-    "baseSha": "8276c86b58b5eeed7915895ebca50d3be540f9f8",
-    "treeSha": "210aa082af7fcd92ca5d746b1222b0ba728e70d5",
+    "candidateRef": "omni-queue/release-v3.8.56/b390-9d1702b38eaf",
+    "candidateSha": "9d1702b38eaf31bc91f97db360f7b64853aa2e51",
+    "baseSha": "53b37cf257bf20ae590ce4f8b2b082d727929d20",
+    "treeSha": "a5cd2803e95a8877064b4c3503a14973cc8d0fdd",
     "prs": [
       {
-        "n": 23043,
-        "head": "2c254899787b49520ebe70e75536f4c8ba1b1eaa",
-        "title": "fix(resilience): treat the invalid_model 401/403 signature as a model denial on every provider",
+        "n": 23046,
+        "head": "c5492712b5826c6ae35775103484e2acc160e9de",
+        "title": "fix(sse): lock the model on a daily-quota 429 for direct model requests",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T13:37:17Z"
+        "labeledAt": "2026-12-16T13:55:27Z"
       },
       {
-        "n": 21889,
-        "head": "01e8f4527b68ad4f46c72304ef29f5b6fcadbbb4",
-        "title": "fix(resilience): scope 410 and retired-model 404 lockouts to the retired model instead of cooling the connection",
-        "author": "VIOLETee0",
-        "labeledAt": "2026-12-16T13:38:40Z"
+        "n": 23048,
+        "head": "df988f04cd8a12959e09c9c69aaacf4e6d9d43bc",
+        "title": "fix(oauth): treat a dead Kiro social refresh token as unrecoverable",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T13:56:13Z"
+      },
+      {
+        "n": 23059,
+        "head": "eba9bec42e325be3a6ab5541c9d855a9aa1d7a87",
+        "title": "fix(combo): trust only a manual context override near the boundary",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T13:57:04Z"
+      },
+      {
+        "n": 22007,
+        "head": "91fead942e3ef78d8e76db2cacb8e143320471c3",
+        "title": "fix(kimi): unify API-key quota refresh, snapshot labels, preflight defaults, and dashboard grouping",
+        "author": "same7soliman",
+        "labeledAt": "2026-12-16T13:57:56Z"
+      },
+      {
+        "n": 21919,
+        "head": "ccef2e6241d8a1ccb178090ad4fb9f95e88da2f3",
+        "title": "fix(resilience): make 429 retry policy provider-subcode aware",
+        "author": "jjxyxsjr",
+        "labeledAt": "2026-12-16T13:59:08Z"
+      },
+      {
+        "n": 19758,
+        "head": "c951f321aa9560117589052cc7b186b4d33aebf9",
+        "title": "fix(call-logs): verify the artifact checksum when a call-log detail is read",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-16T14:00:15Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T13:51:02.338Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T14:17:02.314Z",
     "attempts": 0,
-    "bisect": null,
-    "stackBase": "593d25106f20745ebd3e5662b05e72cd2106a09e",
-    "chainPrs": [
-      {
-        "n": 23027,
-        "head": "33367f4a383056dd267339435a9af51d9534f510",
-        "title": "feat(ci): refuse workflow changes from fork pull requests",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T11:14:28Z"
-      },
-      {
-        "n": 21836,
-        "head": "fb7f664c99c22344dd2a659eb7e1ecd170b495b9",
-        "title": "fix(combo): keep the same-model retry on the last target when a model lockout applies",
-        "author": "MikeTuev",
-        "labeledAt": "2026-12-16T11:20:29Z"
-      },
-      {
-        "n": 23044,
-        "head": "6d418a7252b08dd6f007a076d23345fd2fc1ecdb",
-        "title": "test(cli): use fixtures that do not look like API keys",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T11:21:12Z"
-      },
-      {
-        "n": 12816,
-        "head": "4e01066aa6fad4e00e123db03868e0e208e30476",
-        "title": "feat(cli): add Oh My Pi (omp) CLI integration — setup-omp, run omp, configure omp",
-        "author": "krzemienski",
-        "labeledAt": "2026-12-16T11:23:18Z"
-      },
-      {
-        "n": 20444,
-        "head": "e494c56a931af0b7fd3e3e25be5fd1a672c58156",
-        "title": "feat(providers): integrate native Rosebud asset generation",
-        "author": "CompleteDotTech",
-        "labeledAt": "2026-12-16T11:25:01Z"
-      },
-      {
-        "n": 21557,
-        "head": "bb7b5084353cb907294debe4d587669dd6f1c571",
-        "title": "fix(providers): preserve imported model provenance when custom overlays are applied (#21284)",
-        "author": "rafacpti23",
-        "labeledAt": "2026-12-16T11:26:29Z"
-      },
-      {
-        "n": 20239,
-        "head": "b920963afee1d6c0115c8f7d4497c5f9b59fd418",
-        "title": "fix(claude): key the OAuth identity cache by connection, not access token",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-16T11:27:51Z"
-      },
-      {
-        "n": 20798,
-        "head": "9978be2edf97e2c41b246f8beea96f612c636c44",
-        "title": "fix(proxy): reject oversized SOCKS5 credentials before dialing",
-        "author": "HouMinXi",
-        "labeledAt": "2026-12-16T11:29:55Z"
-      },
-      {
-        "n": 22947,
-        "head": "cf3f3d25a83ca45dc8e7f3b63427c7babcfac653",
-        "title": "fix(catalog): advertise TypeSafe Jev decision models in systemone catalog",
-        "author": "TuanNancy",
-        "labeledAt": "2026-12-16T11:32:40Z"
-      },
-      {
-        "n": 22587,
-        "head": "044168aa6f091455dc736ad3e0be19e4820d4b4d",
-        "title": "fix(routing): honor soft budgets throughout Auto Combo dispatch",
-        "author": "fabioKoruja00",
-        "labeledAt": "2026-12-16T11:36:31Z"
-      },
-      {
-        "n": 22774,
-        "head": "0a1f813df4f0b79d48a6c74af6fb279afdef5291",
-        "title": "fix(cache): keep the direct DeepSeek prefix stable when memory changes",
-        "author": "KiaroSama",
-        "labeledAt": "2026-12-16T11:46:43Z"
-      },
-      {
-        "n": 21159,
-        "head": "aa2fecd1182d59d7e8ee4d07f34c9ee437a0fc56",
-        "title": "db: release an exclusive SQLite lock by closing the holder",
-        "author": "HouMinXi",
-        "labeledAt": "2026-12-16T11:49:12Z"
-      },
-      {
-        "n": 22365,
-        "head": "e07469c98be6e6cfc118809a215315b3ea69a12a",
-        "title": "fix(sse): preserve Codex agent_message items on native OpenAI-compatible Responses passthrough",
-        "author": "msolnik",
-        "labeledAt": "2026-12-16T11:52:37Z"
-      },
-      {
-        "n": 22392,
-        "head": "4bd1862201bc3683488c4da2fa86060a3e1b6387",
-        "title": "docs(skills): fix CLI command roots in the CLI skills table",
-        "author": "kevinWangSheng",
-        "labeledAt": "2026-12-16T11:54:10Z"
-      },
-      {
-        "n": 22954,
-        "head": "aad2fe187823b76de9a4033628339cca785cd2a1",
-        "title": "fix(skills): bound sandbox output and encrypt stored proxy and webhook secrets",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-16T11:55:49Z"
-      },
-      {
-        "n": 21846,
-        "head": "6120e85bbf7dc92e36f1cb6b594ef062b296edd6",
-        "title": "fix(sse): close cleanly when the upstream resets after the turn's terminal",
-        "author": "TuanNancy",
-        "labeledAt": "2026-12-16T11:57:37Z"
-      },
-      {
-        "n": 20165,
-        "head": "49e49d51c2ef087a0f277e6341fd7d723c233bc1",
-        "title": "fix(backend): download the aarch64 CLIProxyAPI asset on ARM64 hosts",
-        "author": "gaurav0107",
-        "labeledAt": "2026-12-16T12:00:39Z"
-      },
-      {
-        "n": 20352,
-        "head": "f1c9e31716c808528cfe9656fa7f34223ed93e5e",
-        "title": "feat(auth): opt-in shorter dashboard session lifetime via DASHBOARD_SESSION_MAX_AGE_HOURS",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-16T12:05:01Z"
-      },
-      {
-        "n": 19752,
-        "head": "4a1962468f51ecf15cc97f1aaeca324834afe053",
-        "title": "fix(combo): preserve quota-weighted circuit-open exclusions",
-        "author": "AiCaptain357",
-        "labeledAt": "2026-12-16T12:21:50Z"
-      },
-      {
-        "n": 22429,
-        "head": "eb6bb76449362d6850ba581f767d12d5a4d4f47d",
-        "title": "fix(translator): drop the empty-response placeholder next to tool_use when content is null",
-        "author": "jayhemnani9910",
-        "labeledAt": "2026-12-16T12:22:41Z"
-      },
-      {
-        "n": 23033,
-        "head": "36e7dd362f71466a2adc039a77302c61ec7c4790",
-        "title": "fix(providers): a Gemini CachedContent 403 does not ban the account (split from #19687)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T12:23:43Z"
-      },
-      {
-        "n": 21087,
-        "head": "33b245e156ba1349cd3c6528c605affa0588d34d",
-        "title": "fix(api): keep slow non-streaming responses alive behind proxies",
-        "author": "fouadSalkini",
-        "labeledAt": "2026-12-16T12:24:52Z"
-      },
-      {
-        "n": 19729,
-        "head": "4689bb64974fa5909d21b36630aa25b4ffc3eb04",
-        "title": "fix: src/lib modules: 4 fixes",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-16T12:26:09Z"
-      },
-      {
-        "n": 22448,
-        "head": "c553db9dbb95929930bc57e133d9ba27e663363f",
-        "title": "fix(sse): cache bodyBytes per body to avoid per-chunk JSON.stringify in native Claude usage path",
-        "author": "audioscavenger",
-        "labeledAt": "2026-12-16T12:27:15Z"
-      },
-      {
-        "n": 23035,
-        "head": "0114402244478aead2cbb74e18357a31a2474154",
-        "title": "fix(sse): name the provider and model in a single-model upstream 404",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T12:30:11Z"
-      },
-      {
-        "n": 22720,
-        "head": "ab8ea998176fc88cae4a9cc77b8a665d609dae35",
-        "title": "feat(sse): accept provider_options.keenable.objective on /v1/search",
-        "author": "wshuai190",
-        "labeledAt": "2026-12-16T12:33:26Z"
-      },
-      {
-        "n": 22515,
-        "head": "69e249fa6cba55b96f644aafd601c71694e3e631",
-        "title": "fix(routing): do not probe or re-enable a connection the operator switched off",
-        "author": "MikeTuev",
-        "labeledAt": "2026-12-16T12:35:07Z"
-      },
-      {
-        "n": 21987,
-        "head": "f2bfaf1029c70c22fc32f2ebd5286dbc406d5232",
-        "title": "fix(sse): reserve the client's output limit under every wire name in the adaptive context budget",
-        "author": "jjxyxsjr",
-        "labeledAt": "2026-12-16T12:42:01Z"
-      },
-      {
-        "n": 20519,
-        "head": "527f372adf69c3caa5c258cc8b1ff544e6694205",
-        "title": "feat(dashboard): optional auto-compact window in Claude onboarding snippet",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-16T13:08:07Z"
-      },
-      {
-        "n": 20668,
-        "head": "574c870f3930e1116932b72d16734a11518a1297",
-        "title": "feat(providers): add opt-in Responses format for Kimi Code connections",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-16T13:09:40Z"
-      },
-      {
-        "n": 20485,
-        "head": "88ae90c48e5a0cf2fb75ce3c83bf193a87396d77",
-        "title": "fix(api): clear inherited typecheck debt and repair request contracts",
-        "author": "adevwithpurpose",
-        "labeledAt": "2026-12-16T13:11:09Z"
-      },
-      {
-        "n": 21444,
-        "head": "ef4c5b6b54e46920fec48181bea2f674d0e77c88",
-        "title": "fix(translator): parse base64 data URLs without full-payload regex and log truncated RangeError stack",
-        "author": "VIOLETee0",
-        "labeledAt": "2026-12-16T13:12:16Z"
-      },
-      {
-        "n": 19963,
-        "head": "6a20daf25373dc1d9a7a0a80d1e9b03c39ba0599",
-        "title": "fix(api): distinguish provider access refusal from invalid key in key validation",
-        "author": "insoln",
-        "labeledAt": "2026-12-16T13:13:52Z"
-      },
-      {
-        "n": 23034,
-        "head": "937bafb0436011e2a22d4c63687bd2bb99dd6b93",
-        "title": "fix(routing): sweep idle post-output failure streaks (split from #19687)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T13:15:01Z"
-      },
-      {
-        "n": 23036,
-        "head": "94c6d4d37875808d41aedfb501821030e8bb14d1",
-        "title": "fix(claude): drop trailing thinking from past assistant turns (split from #19687)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T13:16:22Z"
-      },
-      {
-        "n": 21849,
-        "head": "83cc842f1d2b6293e4d1a77e56e4162571657a03",
-        "title": "fix(resilience): upstream-declared lockouts survive successes; internal probes clear nothing",
-        "author": "jjxyxsjr",
-        "labeledAt": "2026-12-16T13:18:37Z"
-      },
-      {
-        "n": 19725,
-        "head": "427c0d6cae3f71459bbc00d758f10a7bd130bdb1",
-        "title": "fix: plugins: 2 fixes",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-16T13:19:43Z"
-      },
-      {
-        "n": 21885,
-        "head": "f938557a402ccbcd56f839190e698f801431d77a",
-        "title": "fix(api-bridge): strip RFC 9110 hop-by-hop headers on request and response relay",
-        "author": "VIOLETee0",
-        "labeledAt": "2026-12-16T13:21:00Z"
-      },
-      {
-        "n": 21427,
-        "head": "65f0433e12148f7b75c5a51d01602467a8266d05",
-        "title": "fix(sse): propagate client abort to token refresh retries and quota-share pre-hook",
-        "author": "VIOLETee0",
-        "labeledAt": "2026-12-16T13:29:58Z"
-      },
-      {
-        "n": 23039,
-        "head": "23af714542d70554e1afc344b46cebf8eb095f2c",
-        "title": "fix(sessions): ignore the rotating billing line in the session id (split from #20228)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T13:31:08Z"
-      },
-      {
-        "n": 23040,
-        "head": "cabd934ee08ec41bbe15fcd98e176ffda8650e5e",
-        "title": "fix(providers): send Gemini 4 Argon on Vertex to a served location (split from #20228)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T13:32:17Z"
-      },
-      {
-        "n": 23041,
-        "head": "f6176825e5f864005ec7864d0b64a25f0e3fe330",
-        "title": "fix(mitm): stream the HTTP proxy response to the client (split from #20228)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T13:33:28Z"
-      },
-      {
-        "n": 21553,
-        "head": "e5adfa1f27556cfd739cf91c4132d36d131284b7",
-        "title": "fix(capabilities): map cloudflare models.dev entries to cloudflare-ai provider id (#21533)",
-        "author": "rafacpti23",
-        "labeledAt": "2026-12-16T13:34:40Z"
-      },
-      {
-        "n": 19626,
-        "head": "e3a0343b2176baf183cc84bb120a8f27d077b027",
-        "title": "fix(kiro): one Kiro IDE identity for every Kiro request; keep the version gate recoverable",
-        "author": "glud123",
-        "labeledAt": "2026-12-16T13:35:58Z"
-      }
-    ],
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "53b37cf257bf20ae590ce4f8b2b082d727929d20",
+      "ref": "omni-queue/release-v3.8.56/b389-53b37cf257bf",
+      "status": "green",
+      "startedAt": "2026-12-16T13:51:02.338Z",
+      "signatures": []
+    },
     {
       "baseSha": "8276c86b58b5eeed7915895ebca50d3be540f9f8",
       "ref": "omni-queue/release-v3.8.56/b388-8276c86b58b5",
@@ -405,90 +128,21 @@
       "status": "green",
       "startedAt": "2026-12-16T11:54:01.052Z",
       "signatures": []
-    },
-    {
-      "baseSha": "54b797e9a89bce0dda6423f88d37140427df3538",
-      "ref": "omni-queue/release-v3.8.56/b379-54b797e9a89b",
-      "status": "green",
-      "startedAt": "2026-12-16T11:38:19.245Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 389,
-    "ciRuns": 266,
-    "landedPrs": 581,
-    "landedBatches": 241,
+    "batchSeq": 390,
+    "ciRuns": 267,
+    "landedPrs": 583,
+    "landedBatches": 242,
     "redBatches": 25,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T01:36:23.444Z",
-      "type": "landed",
-      "batchId": "b338",
-      "prs": [
-        22404,
-        22430,
-        22680,
-        22704,
-        22384,
-        22708,
-        21928,
-        22806
-      ],
-      "sha": "c311de135b6fc30b8f8157190a0f8f4fc2a99e9a",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49694032740"
-    },
-    {
-      "at": "2026-12-16T01:37:25.732Z",
-      "type": "batch-started",
-      "batchId": "b340",
-      "prs": [
-        22860,
-        21922,
-        21925,
-        22768,
-        22841,
-        21897,
-        22895
-      ],
-      "sha": "2bb1f408e890b06f70fdcb45813556e5f4923ad1",
-      "detail": "7 PR(s) on e7d984578dd2; window 9; stacked on b339, compared with 3a08d1ec08c8",
-      "labeledAt": {
-        "21897": "2026-12-16T01:35:40Z",
-        "21922": "2026-12-16T01:35:15Z",
-        "21925": "2026-12-16T01:35:21Z",
-        "22768": "2026-12-16T01:35:28Z",
-        "22841": "2026-12-16T01:35:33Z",
-        "22860": "2026-12-16T01:35:09Z",
-        "22895": "2026-12-16T01:35:46Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49694032740"
-    },
-    {
-      "at": "2026-12-16T01:55:30.004Z",
-      "type": "checks-green",
-      "batchId": "b339",
-      "prs": [
-        22813,
-        22890,
-        22865,
-        22963,
-        22678,
-        22759,
-        22494,
-        22988
-      ],
-      "sha": "e7d984578dd2c2642206e914baa6638b1901c99f",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49696926103"
-    },
     {
       "at": "2026-12-16T01:56:04.529Z",
       "type": "land-blessed",
@@ -3746,9 +3400,58 @@
       ],
       "sha": "53b37cf257bf20ae590ce4f8b2b082d727929d20",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49817066888"
+    },
+    {
+      "at": "2026-12-16T14:16:04.655Z",
+      "type": "land-blessed",
+      "batchId": "b389",
+      "prs": [
+        23043,
+        21889
+      ],
+      "sha": "53b37cf257bf20ae590ce4f8b2b082d727929d20",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49817066888"
+    },
+    {
+      "at": "2026-12-16T14:16:09.481Z",
+      "type": "landed",
+      "batchId": "b389",
+      "prs": [
+        23043,
+        21889
+      ],
+      "sha": "53b37cf257bf20ae590ce4f8b2b082d727929d20",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49817066888"
+    },
+    {
+      "at": "2026-12-16T14:17:09.828Z",
+      "type": "batch-started",
+      "batchId": "b390",
+      "prs": [
+        23046,
+        23048,
+        23059,
+        22007,
+        21919,
+        19758
+      ],
+      "sha": "9d1702b38eaf31bc91f97db360f7b64853aa2e51",
+      "detail": "6 PR(s) on 53b37cf257bf; window 9",
+      "labeledAt": {
+        "19758": "2026-12-16T14:00:15Z",
+        "21919": "2026-12-16T13:59:08Z",
+        "22007": "2026-12-16T13:57:56Z",
+        "23046": "2026-12-16T13:55:27Z",
+        "23048": "2026-12-16T13:56:13Z",
+        "23059": "2026-12-16T13:57:04Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49817066888"
     }
   ],
-  "updatedAt": "2026-12-16T14:16:01.633Z",
+  "updatedAt": "2026-12-16T14:17:11.609Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3758,10 +3461,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-16T14:03:59.684Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T14:16:01.633Z"
   }
 }
