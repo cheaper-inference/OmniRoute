@@ -196,38 +196,52 @@ export function resolveCrossKeyModelCooldownSettings(): CrossKeyModelCooldownSet
  * failure window reaches the configured threshold; the failure window is consumed
  * so a single key failing after expiry cannot immediately re-trip the cooldown.
  */
-export function recordCrossKeyModelFailure(
-  input: CrossKeyModelFailureInput
-): CrossKeyModelFailureResult {
-  const notCounted: CrossKeyModelFailureResult = {
-    counted: false,
-    distinctKeys: 0,
-    cooldownTriggered: false,
-    until: null,
-  };
-  const settings = resolveCrossKeyModelCooldownSettings();
+function trimmedOrEmpty(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+/**
+ * The tracking key, connection and status of a failure that qualifies for the guard,
+ * or null when the guard is off, the status does not qualify, an identifier is missing
+ * or the provider is filtered out.
+ */
+function qualifyingFailure(
+  input: CrossKeyModelFailureInput,
+  settings: CrossKeyModelCooldownSettings
+): { key: string; connectionId: string; status: number } | null {
   const status = Number(input.status);
-  const now = input.now ?? Date.now();
-  if (!settings.enabled || status === 429 || !settings.statusCodes.has(status)) return notCounted;
-
-  const provider = typeof input.provider === "string" ? input.provider.trim() : "";
-  const connectionId = typeof input.connectionId === "string" ? input.connectionId.trim() : "";
-  const model = typeof input.model === "string" ? input.model.trim() : "";
-  if (!provider || !connectionId || !model) return notCounted;
-
+  if (!settings.enabled || status === 429 || !settings.statusCodes.has(status)) return null;
+  const provider = trimmedOrEmpty(input.provider);
+  const connectionId = trimmedOrEmpty(input.connectionId);
+  const model = trimmedOrEmpty(input.model);
+  if (!provider || !connectionId || !model) return null;
   const canonicalProvider = canonicalProviderId(provider);
-  if (settings.providers && !settings.providers.has(canonicalProvider)) return notCounted;
+  if (settings.providers && !settings.providers.has(canonicalProvider)) return null;
+  return { key: buildKey(canonicalProvider, model), connectionId, status };
+}
 
-  pruneAllEntries(settings.windowMs, now);
-  const key = buildKey(canonicalProvider, model);
+function getOrCreateTrackedModel(key: string): TrackedModel {
   let tracked = state.entries.get(key);
   if (!tracked) {
     if (state.entries.size >= CROSS_KEY_MODEL_COOLDOWN_STATE_LIMIT) evictOldestEntry();
     tracked = { failures: new Map() };
     state.entries.set(key, tracked);
   }
+  return tracked;
+}
 
-  tracked.failures.set(connectionId, now);
+export function recordCrossKeyModelFailure(
+  input: CrossKeyModelFailureInput
+): CrossKeyModelFailureResult {
+  const settings = resolveCrossKeyModelCooldownSettings();
+  const failure = qualifyingFailure(input, settings);
+  if (!failure) return { counted: false, distinctKeys: 0, cooldownTriggered: false, until: null };
+
+  const now = input.now ?? Date.now();
+  pruneAllEntries(settings.windowMs, now);
+  const tracked = getOrCreateTrackedModel(failure.key);
+
+  tracked.failures.set(failure.connectionId, now);
   const distinctKeys = tracked.failures.size;
   if (distinctKeys < settings.distinctKeyThreshold) {
     return {
@@ -241,7 +255,7 @@ export function recordCrossKeyModelFailure(
   const existingUntil =
     tracked.cooldown && tracked.cooldown.until > now ? tracked.cooldown.until : 0;
   const until = Math.max(existingUntil, now + settings.cooldownMs);
-  tracked.cooldown = { until, lockedAt: now, distinctKeys, statusCode: status };
+  tracked.cooldown = { until, lockedAt: now, distinctKeys, statusCode: failure.status };
   tracked.failures.clear();
   return { counted: true, distinctKeys, cooldownTriggered: true, until };
 }
