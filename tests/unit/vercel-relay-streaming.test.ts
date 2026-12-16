@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { timingSafeEqual } from "node:crypto";
 import test from "node:test";
 import vm from "node:vm";
 import {
@@ -50,12 +51,15 @@ function loadRelay(send: typeof fetch) {
     Response,
     Headers,
     URL,
+    Buffer,
+    timingSafeEqual,
+    dnsLookup: async () => [{ address: "93.184.216.34", family: 4 }],
     fetch: send,
     Agent: class {},
     handler: undefined,
   };
   vm.runInNewContext(
-    source.replace(/^import .* from "undici";/m, "").replace("export default ", "handler = "),
+    source.replace(/^import .* from ".*";\r?\n?/gm, "").replace("export default ", "handler = "),
     context
   );
   return (context.handler as unknown as { fetch: (request: Request) => Promise<Response> }).fetch;

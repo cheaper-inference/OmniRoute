@@ -27,20 +27,31 @@ function buildRelayFunction(relayAuth: string): string {
   // call site below resolves even when the SWC-minified standalone build mangles
   // the source function's own name in `.toString()` output (#6149).
   // Undici otherwise times out after 300 seconds waiting for headers or a chunk.
-  return `import { Agent, fetch } from "undici";
+  return `import { timingSafeEqual } from "node:crypto";
+import { lookup as dnsLookup } from "node:dns/promises";
+import { Agent, fetch } from "undici";
 
 const upstreamAgent = new Agent({
   headersTimeout: ${VERCEL_RELAY_MAX_MS},
   bodyTimeout: ${VERCEL_RELAY_MAX_MS},
 });
 
+const EXPECTED_AUTH = Buffer.from("${relayAuth}", "utf8");
+
+function isAuthorized(headerValue) {
+  if (typeof headerValue !== "string") return false;
+  const candidate = Buffer.from(headerValue, "utf8");
+  return candidate.length === EXPECTED_AUTH.length && timingSafeEqual(candidate, EXPECTED_AUTH);
+}
+
 const resolveRelayTarget = ${resolveRelayTarget.toString()};
 
 const isPrivateHostname = ${isPrivateRelayHostname.toString()};
 
 async function handler(req) {
-  const auth = req.headers.get("x-relay-auth");
-  if (auth !== "${relayAuth}") return new Response("Unauthorized", { status: 401 });
+  if (!isAuthorized(req.headers.get("x-relay-auth"))) {
+    return new Response("Unauthorized", { status: 401 });
+  }
   const target = req.headers.get("x-relay-target");
   if (!target) return new Response("missing x-relay-target", { status: 400 });
   let targetUrl;
@@ -58,6 +69,20 @@ async function handler(req) {
   const resolved = resolveRelayTarget(target, relayPath);
   if (!resolved.ok) {
     return new Response(resolved.reason, { status: resolved.status });
+  }
+  const resolvedHost = new URL(resolved.url).hostname;
+  let addresses;
+  try {
+    addresses = await dnsLookup(resolvedHost, { all: true });
+  } catch {
+    return new Response("forbidden x-relay-target (dns lookup failed)", { status: 403 });
+  }
+  if (
+    !Array.isArray(addresses) ||
+    addresses.length === 0 ||
+    addresses.some((entry) => isPrivateHostname(entry.address))
+  ) {
+    return new Response("forbidden x-relay-target (private/loopback resolved address)", { status: 403 });
   }
   const headers = new Headers(req.headers);
   [

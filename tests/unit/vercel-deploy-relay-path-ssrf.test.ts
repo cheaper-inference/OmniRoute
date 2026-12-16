@@ -15,6 +15,8 @@
 // function); here we focus on the Vercel worker wiring.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { timingSafeEqual } from "node:crypto";
+import vm from "node:vm";
 import { resolveRelayTarget } from "../../src/app/api/settings/proxy/deno-deploy/route";
 import { __buildRelayFunctionForTest } from "../../src/app/api/settings/proxy/vercel-deploy/route";
 
@@ -82,5 +84,138 @@ describe("buildRelayFunction — generated Vercel worker has no string-concat SS
     assert.ok(worker.includes("export default { fetch: handler }"));
     assert.ok(worker.includes('from "undici"'));
     assert.ok(!worker.includes('runtime: "edge"'));
+  });
+});
+
+function loadVercelHandler(
+  relayAuth: string,
+  {
+    dnsLookup,
+    fetchImpl,
+  }: {
+    dnsLookup: (
+      hostname: string,
+      options: { all: true }
+    ) => Promise<Array<{ address: string; family: number }>>;
+    fetchImpl: typeof fetch;
+  }
+) {
+  const source = __buildRelayFunctionForTest(relayAuth)
+    .replace(/^import .* from ".*";\r?\n?/gm, "")
+    .replace("export default ", "__exported = ");
+  const context: Record<string, unknown> = {
+    Request,
+    Response,
+    Headers,
+    URL,
+    Buffer,
+    Agent: class {},
+    dnsLookup,
+    timingSafeEqual,
+    fetch: fetchImpl,
+    __exported: undefined,
+  };
+  vm.runInNewContext(source, context);
+  return (context.__exported as { fetch: (req: Request) => Promise<Response> }).fetch;
+}
+
+describe("buildRelayFunction — DNS SSRF and timing-safe auth guards", () => {
+  it("uses dns.lookup({ all: true }) and crypto.timingSafeEqual in generated code", () => {
+    const worker = __buildRelayFunctionForTest("deadbeefcafe");
+    assert.match(worker, /dnsLookup\([^)]*\{\s*all:\s*true\s*\}/);
+    assert.match(worker, /timingSafeEqual\(/);
+  });
+
+  it("refuses hostnames that resolve to loopback or private IPs (e.g. 127.0.0.1.nip.io)", async () => {
+    for (const addresses of [
+      [{ address: "127.0.0.1", family: 4 }],
+      [
+        { address: "93.184.216.34", family: 4 },
+        { address: "::1", family: 6 },
+      ],
+      [{ address: "10.0.0.5", family: 4 }],
+      [],
+    ]) {
+      let fetched = 0;
+      const handler = loadVercelHandler("deadbeefcafe", {
+        dnsLookup: async (_host, opts) => {
+          assert.deepEqual(opts, { all: true });
+          return addresses;
+        },
+        fetchImpl: async () => {
+          fetched++;
+          return new Response("ok", { status: 200 });
+        },
+      });
+      const res = await handler(
+        new Request("https://relay.example", {
+          headers: {
+            "x-relay-target": "https://127.0.0.1.nip.io",
+            "x-relay-path": "/v1/messages",
+            "x-relay-auth": "deadbeefcafe",
+          },
+        })
+      );
+      assert.equal(res.status, 403);
+      assert.equal(fetched, 0);
+    }
+  });
+
+  it("refuses target when dnsLookup rejects", async () => {
+    let fetched = 0;
+    const handler = loadVercelHandler("deadbeefcafe", {
+      dnsLookup: async () => {
+        throw Object.assign(new Error("ENOTFOUND"), { code: "ENOTFOUND" });
+      },
+      fetchImpl: async () => {
+        fetched++;
+        return new Response("ok", { status: 200 });
+      },
+    });
+    const res = await handler(
+      new Request("https://relay.example", {
+        headers: {
+          "x-relay-target": "https://missing.example",
+          "x-relay-path": "/v1/messages",
+          "x-relay-auth": "deadbeefcafe",
+        },
+      })
+    );
+    assert.equal(res.status, 403);
+    assert.equal(fetched, 0);
+  });
+
+  it("checks x-relay-auth with timingSafeEqual semantics and forwards public hosts", async () => {
+    let fetched = 0;
+    const handler = loadVercelHandler("deadbeefcafe", {
+      dnsLookup: async () => [{ address: "93.184.216.34", family: 4 }],
+      fetchImpl: async () => {
+        fetched++;
+        return new Response("ok", { status: 200 });
+      },
+    });
+    for (const badAuth of ["", "short", "deadbeefcaff", "deadbeefcafee"]) {
+      const res = await handler(
+        new Request("https://relay.example", {
+          headers: {
+            "x-relay-target": "https://api.anthropic.com",
+            "x-relay-path": "/v1/messages",
+            ...(badAuth ? { "x-relay-auth": badAuth } : {}),
+          },
+        })
+      );
+      assert.equal(res.status, 401);
+    }
+    const ok = await handler(
+      new Request("https://relay.example", {
+        headers: {
+          "x-relay-target": "https://api.anthropic.com",
+          "x-relay-path": "/v1/messages",
+          "x-relay-auth": "deadbeefcafe",
+        },
+      })
+    );
+    assert.equal(ok.status, 200);
+    assert.equal(fetched, 1);
   });
 });

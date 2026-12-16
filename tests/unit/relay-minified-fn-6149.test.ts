@@ -23,6 +23,7 @@
 // `const resolveRelayTarget =` binding) backs it up.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { timingSafeEqual } from "node:crypto";
 import vm from "node:vm";
 import { resolveRelayTarget } from "../../src/app/api/settings/proxy/deno-deploy/route";
 import { __buildRelayFunctionForTest } from "../../src/app/api/settings/proxy/vercel-deploy/route";
@@ -89,6 +90,9 @@ function minify(worker: string): string {
 async function runWorker(worker: string, kind: "vercel" | "deno"): Promise<FakeResponse> {
   const ctx: Record<string, unknown> = {
     URL,
+    Buffer,
+    timingSafeEqual,
+    dnsLookup: async () => [{ address: "93.184.216.34", family: 4 }],
     Agent: class {},
     Headers: FakeHeaders,
     Response: FakeResponse,
@@ -102,7 +106,7 @@ async function runWorker(worker: string, kind: "vercel" | "deno"): Promise<FakeR
   let code = worker;
   if (kind === "vercel") {
     code = code
-      .replace(/^import .* from "undici";/m, "")
+      .replace(/^import .* from ".*";\r?\n?/gm, "")
       .replace("export default ", "__vercelHandler = ");
   }
   vm.runInContext(code, ctx);
