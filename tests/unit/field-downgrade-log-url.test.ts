@@ -57,8 +57,9 @@ test("the model-has-no-thinking retry logs the URL without its query string", as
   });
   assert.deepEqual(calls, [URL_WITH_QUERY], "the retry still goes to the full URL");
   const logged = lines.filter((line) => line.includes("has no thinking mode"));
-  assert.equal(logged.length, 1);
-  assert.ok(logged[0].includes("https://upstream.example/v1/chat/completions"));
+  assert.deepEqual(logged, [
+    "Upstream 400: m has no thinking mode on https://upstream.example/v1/chat/completions — retrying without thinking",
+  ]);
   assert.ok(!lines.some((line) => line.includes("fixture-secret")));
 });
 
@@ -70,7 +71,8 @@ test("the auto-learn retry logs the URL without its query string", async () => {
   });
   assert.deepEqual(calls, [URL_WITH_QUERY], "the retry still goes to the full URL");
   const logged = lines.filter((line) => line.includes('Auto-learned "frobnicate"'));
-  assert.equal(logged.length, 1);
-  assert.ok(logged[0].includes("https://upstream.example/v1/chat/completions"));
+  assert.deepEqual(logged, [
+    `Auto-learned "frobnicate" for provider ${PROVIDER} (model: m) from 400 on https://upstream.example/v1/chat/completions — retrying`,
+  ]);
   assert.ok(!lines.some((line) => line.includes("fixture-secret")));
 });
