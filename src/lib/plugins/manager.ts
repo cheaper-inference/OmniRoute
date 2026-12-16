@@ -109,6 +109,13 @@ function assertEntryPointWithinDest(destDir: string, entryPoint: string): void {
   }
 }
 
+/** Fail when the plugin found in a source holds another name than the caller expected. */
+function assertExpectedPluginName(found: string, expected: string | undefined): void {
+  if (expected !== undefined && found !== expected) {
+    throw new Error(`Plugin source holds '${found}', expected '${expected}'`);
+  }
+}
+
 class PluginManager {
   private static instance: PluginManager;
   private loadedPlugins: Map<string, LoadedPlugin> = new Map();
@@ -145,8 +152,12 @@ class PluginManager {
    * Copies to a staging dir first, validates manifest.main containment, then
    * atomically renames into place. Cleans up staging dir on any failure.
    * `autoActivate: false` ignores the manifest's `enabledByDefault` (marketplace installs).
+   * `expectedName` fails the install when the plugin found in sourceDir has another name.
    */
-  async install(sourceDir: string, { autoActivate = true } = {}): Promise<PluginRow> {
+  async install(
+    sourceDir: string,
+    { autoActivate = true, expectedName }: { autoActivate?: boolean; expectedName?: string } = {}
+  ): Promise<PluginRow> {
     // Check if sourceDir itself contains plugin.json (direct plugin dir)
     const { safeValidateManifest } = await import("./manifest");
     const { readFile: readFileFs } = await import("fs/promises");
@@ -185,6 +196,7 @@ class PluginManager {
 
     const discovered = plugins[0];
     const { name, manifest, pluginDir: srcDir } = discovered;
+    assertExpectedPluginName(name, expectedName);
 
     // If already installed, auto-upgrade when source is strictly newer; reject otherwise.
     if (pluginExists(name)) {

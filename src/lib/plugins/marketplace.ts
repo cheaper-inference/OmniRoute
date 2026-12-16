@@ -3,6 +3,7 @@ import dns from "node:dns/promises";
 import { isPrivateHost } from "@/shared/network/outboundUrlGuard";
 import { safeOutboundFetch } from "@/shared/network/safeOutboundFetch";
 import { pluginManager } from "./manager";
+import { safeValidateManifest } from "./manifest";
 import { createHash, type KeyObject } from "node:crypto";
 import { mkdir, mkdtemp, readFile, writeFile, rm } from "node:fs/promises";
 import { dirname, join, resolve, sep } from "node:path";
@@ -584,10 +585,13 @@ async function extractPluginArchive(archive: Buffer, destDir: string): Promise<v
   }
 }
 
-/** `name` in the extracted archive's plugin.json (undefined when it is missing or unreadable). */
-async function readArchiveManifestName(dir: string): Promise<unknown> {
+/** `name` of the archive's root plugin.json, only when it passes the manifest check install() applies (else undefined). */
+async function readArchiveManifestName(dir: string): Promise<string | undefined> {
   try {
-    return JSON.parse(await readFile(join(dir, "plugin.json"), "utf8")).name;
+    const result = safeValidateManifest(
+      JSON.parse(await readFile(join(dir, "plugin.json"), "utf8"))
+    );
+    return result.success ? result.data.name : undefined;
   } catch {
     return undefined;
   }
@@ -660,7 +664,11 @@ async function installUnverifiedMarketplacePlugin(
     }
 
     // Install inactive: a listing must not activate code on its own, whatever its manifest asks.
-    const result = await pluginManager.install(stagingDir, { autoActivate: false });
+    // expectedName: install() must not fall back to a plugin it finds in a subfolder.
+    const result = await pluginManager.install(stagingDir, {
+      autoActivate: false,
+      expectedName: entry.name,
+    });
     return { name: result.name, version: result.version };
   } finally {
     // Cleanup temp dir

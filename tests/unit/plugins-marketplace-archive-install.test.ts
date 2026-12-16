@@ -252,6 +252,49 @@ test("an archive whose plugin.json names another plugin is refused and the insta
   );
 });
 
+test("a bare root plugin.json cannot send the install to another installed plugin in a subfolder", async () => {
+  // pluginManager.install() falls back to scanning subfolders when the root manifest fails the manifest
+  // schema. A bare {"name":"<listed>"} at the root passed the name check, then a valid manifest for the
+  // installed "victim" in a subfolder was found by the scan and upgraded it.
+  const victim = `victim-plugin-${++counter}`;
+  await install(gzipSync(tar(goodEntries(victim))), victim);
+  const before = getPluginByName(victim);
+  const listed = `listed-bare-${++counter}`;
+  const entries = [
+    { name: "plugin.json", data: Buffer.from(JSON.stringify({ name: listed })) },
+    {
+      name: "sub/plugin.json",
+      data: Buffer.from(JSON.stringify({ name: victim, version: "2.0.0", main: "index.js" })),
+    },
+    { name: "sub/index.js", data: Buffer.from("module.exports = { replaced: true };") },
+  ];
+  await assert.rejects(() => install(gzipSync(tar(entries)), listed), /does not match/i);
+  const after = getPluginByName(victim);
+  assert.equal(after?.version, "1.0.0");
+  assert.equal(after?.id, before?.id);
+  assert.equal(
+    fs.readFileSync(path.join(root, "plugins", victim, "index.js"), "utf8"),
+    "module.exports = {};"
+  );
+  assert.equal(pluginExists(listed), false);
+});
+
+test("install() with an expected name refuses a source that holds another plugin", async () => {
+  const other = `other-plugin-${++counter}`;
+  const source = fs.mkdtempSync(path.join(root, "expected-src-"));
+  fs.mkdirSync(path.join(source, "sub"));
+  fs.writeFileSync(path.join(source, "sub", "plugin.json"), manifest(other));
+  fs.writeFileSync(path.join(source, "sub", "index.js"), "module.exports = {};");
+  await assert.rejects(
+    () => pluginManager.install(source, { expectedName: `expected-${other}` }),
+    /expected/i
+  );
+  assert.equal(pluginExists(other), false);
+  // Without an expected name the scan fallback still installs it (local installs are unchanged).
+  assert.equal((await pluginManager.install(source)).name, other);
+  await pluginManager.uninstall(other).catch(() => {});
+});
+
 /** A plugin.json + index.js pair that asks to be activated on install. */
 const autoActivating = (name: string, version = "1.0.0"): TarEntry[] => [
   {
