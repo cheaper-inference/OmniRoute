@@ -766,7 +766,7 @@ export function buildCosyHeadersForValidation(bodyStr: string, token: string) {
     version: "v1",
     requestId: crypto.randomUUID(),
     info: ciphertext,
-    cosyVersion: "0.12.3",
+    cosyVersion: "1.1.112",
     ideVersion: "",
   });
   const payloadB64 = Buffer.from(payloadStr).toString("base64");
