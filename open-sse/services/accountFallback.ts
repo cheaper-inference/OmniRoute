@@ -417,6 +417,11 @@ export const CONTEXT_OVERFLOW_PATTERNS = [
   /\bprompt is too long\b/i,
   /\bcontext window/i,
   /\bmaximum context/i,
+  // "The prompt is longer than the model's context length" (Kimi/Moonshot and gateways in front of
+  // it) and "exceeds the context length". Not a bare `context length`: a validation echo such as
+  // "context length must be an integer" is not an overflow.
+  /\blonger than\b[^.]*\bcontext[ _-]?length\b/i,
+  /\bexceed(?:s|ed|ing)?\b[^.]*\bcontext[ _-]?length\b/i,
   // Safe: every consumer routes through isContextOverflowText(), which excludes TPM/RPM wording first.
   /\bmax.*token/i,
   /\btoken limit/i,

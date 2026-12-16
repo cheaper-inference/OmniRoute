@@ -1,10 +1,12 @@
 import { BaseExecutor, type ExecutorLog, type ProviderCredentials } from "./base.ts";
+import type { KeyHealth } from "../services/apiKeyRotator.ts";
 import { PROVIDERS } from "../config/constants.ts";
 import { getModelTargetFormat } from "../config/providerModels.ts";
 import { isResponsesEndpointPath } from "../utils/responsesEndpoint.ts";
 import { chatRequestToXaiResponses } from "@/lib/providers/xai/translators/openai-chat.ts";
 import { capXaiRequestHistory } from "../services/xaiMessageCap.ts";
 import { flattenNamespaceToolName } from "../translator/request/openai-responses/namespaceFlatten.ts";
+import { stableSessionUuid } from "../utils/stableSessionUuid.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -273,6 +275,27 @@ export class XaiExecutor extends BaseExecutor {
       return this.config.responsesBaseUrl || this.config.baseUrl;
     }
     return this.config.baseUrl;
+  }
+
+  // xAI routes a request to the server that holds the conversation's cached prefix by the
+  // `x-grok-conv-id` header (same effect as `prompt_cache_key`, on Chat and Responses). One id per
+  // conversation and account; a request with no conversation identity sends none.
+  buildHeaders(
+    credentials: ProviderCredentials,
+    stream = true,
+    clientHeaders?: Record<string, string> | null,
+    model?: string,
+    health?: Record<string, KeyHealth>,
+    body?: unknown
+  ): Record<string, string> {
+    const headers = super.buildHeaders(credentials, stream, clientHeaders, model, health, body);
+    const convId = stableSessionUuid(
+      `${this.provider}:${credentials.connectionId ?? ""}`,
+      body,
+      clientHeaders
+    );
+    if (convId) headers["x-grok-conv-id"] = convId;
+    return headers;
   }
 
   async refreshCredentials(
