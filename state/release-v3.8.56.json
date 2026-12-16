@@ -148,8 +148,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 337,
-    "ciRuns": 214,
+    "batchSeq": 338,
+    "ciRuns": 215,
     "landedPrs": 379,
     "landedBatches": 197,
     "redBatches": 21,
@@ -157,16 +157,6 @@
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-11T21:33:55.780Z",
-      "type": "checks-green",
-      "batchId": "b286",
-      "prs": [
-        22474
-      ],
-      "sha": "d08a33b23c12def02eda75f0e4486920094a523e",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48880425876"
-    },
     {
       "at": "2026-12-11T21:34:13.423Z",
       "type": "land-blessed",
@@ -2723,9 +2713,39 @@
       "kind": "root",
       "window": 8,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49689762060"
+    },
+    {
+      "at": "2026-12-16T01:13:44.180Z",
+      "type": "batch-started",
+      "batchId": "b338",
+      "prs": [
+        22404,
+        22430,
+        22680,
+        22704,
+        22384,
+        22708,
+        21928,
+        22806
+      ],
+      "sha": "c311de135b6fc30b8f8157190a0f8f4fc2a99e9a",
+      "detail": "8 PR(s) on 5fe45a4653db; window 8; stacked on b337, compared with 3a08d1ec08c8",
+      "labeledAt": {
+        "21928": "2026-12-16T01:11:52Z",
+        "22384": "2026-12-16T01:11:35Z",
+        "22404": "2026-12-16T01:11:10Z",
+        "22430": "2026-12-16T01:11:17Z",
+        "22680": "2026-12-16T01:11:23Z",
+        "22704": "2026-12-16T01:11:30Z",
+        "22708": "2026-12-16T01:11:43Z",
+        "22806": "2026-12-16T01:12:03Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49690554527"
     }
   ],
-  "updatedAt": "2026-12-16T01:08:05.440Z",
+  "updatedAt": "2026-12-16T01:13:45.791Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2735,5 +2755,134 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  }
+  },
+  "lastFullReadAt": "2026-12-16T01:13:00.546Z",
+  "stack": [
+    {
+      "batchId": "b338",
+      "candidateRef": "omni-queue/release-v3.8.56/b338-c311de135b6f",
+      "candidateSha": "c311de135b6fc30b8f8157190a0f8f4fc2a99e9a",
+      "baseSha": "5fe45a4653db4c39bcae53bf97ba16a821af1ed0",
+      "compareSha": "3a08d1ec08c8fe81ddb2b109a23e104277f8ca08",
+      "treeSha": "69e0d93eb3ee1c2fd9be086742f9df182c5a0f21",
+      "prs": [
+        {
+          "n": 22404,
+          "head": "584d5fa0b1ac3b2b1c1f6c3083b28b3fb6fe55db",
+          "title": "fix(devin-cli): decode ACP stdout as one UTF-8 stream",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-16T01:11:10Z"
+        },
+        {
+          "n": 22430,
+          "head": "6a5c9d7a99fb5439daa0509870355c441ea9b948",
+          "title": "fix(health-check): stop a model health check interval past the timer range from looping every millisecond",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-16T01:11:17Z"
+        },
+        {
+          "n": 22680,
+          "head": "80f8cb34356eb9225ffb419bfe496461cc5e579b",
+          "title": "fix(translator): keep Gemini thought tokens once in Claude output_tokens across usage snapshots",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-16T01:11:23Z"
+        },
+        {
+          "n": 22704,
+          "head": "ae34cb64c2eb43afdad16159b57145e9a53dac36",
+          "title": "fix(translator): drop a null stop in the Claude to Gemini request instead of sending stopSequences [null]",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-16T01:11:30Z"
+        },
+        {
+          "n": 22384,
+          "head": "9b79cb7137cc508da9fc3d70053086b16e8ca377",
+          "title": "fix(docker): exit cleanly when the launcher cannot re-raise a signal",
+          "author": "TuanNancy",
+          "labeledAt": "2026-12-16T01:11:35Z"
+        },
+        {
+          "n": 22708,
+          "head": "89cda96166be1fcd5d6966ef0b64898806e13320",
+          "title": "test(api): keep the cursor locality fixture free of the machine-id subprocess",
+          "author": "TuanNancy",
+          "labeledAt": "2026-12-16T01:11:43Z"
+        },
+        {
+          "n": 21928,
+          "head": "8f24c3d7b1d19ba92bd61611874512c6904256ed",
+          "title": "fix(observability): include reservation size and wait in admission shed diagnostics",
+          "author": "Bl0ck154",
+          "labeledAt": "2026-12-16T01:11:52Z"
+        },
+        {
+          "n": 22806,
+          "head": "cc599577565e5acf2136e63b18365a06cf6095aa",
+          "title": "test(usage): separate stream recording from minute window decay",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-16T01:12:03Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22390,
+          "head": "82ecbb6df08b8ba0dea2a5d92242d740927c67a1",
+          "title": "fix(gamification): stop dropping earned badges when the badge catalog was never seeded",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-16T01:06:29Z"
+        },
+        {
+          "n": 22393,
+          "head": "e7d728787cd68cd73e35d0c2f5a187a04d194133",
+          "title": "fix(replicate): stop gluing two SSE events when a CRLF pair is split across chunks",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-16T01:06:35Z"
+        },
+        {
+          "n": 22394,
+          "head": "e17a6bc8d8b39cfd946d37241ca72ae216385053",
+          "title": "fix(devin): decode agentic stdout as a stream so split UTF-8 characters survive",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-16T01:06:42Z"
+        },
+        {
+          "n": 22395,
+          "head": "bdec444f31f2a0a1513c2689bd534676ef24327c",
+          "title": "fix(api): answer 400 for a non-integer limit or offset on quota pools and reasoning cache",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-16T01:06:49Z"
+        },
+        {
+          "n": 22398,
+          "head": "c5c16e9578103b72c651784ec2e5d6cc0c81aadb",
+          "title": "fix(rerank): rebuild NVIDIA rerank document text from the request documents",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-16T01:06:55Z"
+        },
+        {
+          "n": 22401,
+          "head": "b4b04a60d3c91b539b061d96954d908d9973f4c4",
+          "title": "fix(jobs): accept 7 as Sunday in the cron day-of-week field",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-16T01:07:04Z"
+        },
+        {
+          "n": 22402,
+          "head": "89fe001b0fb9f1c44ea924dd64693dd60f1bdaa6",
+          "title": "fix(auggie): decode CLI stdout as one UTF-8 stream",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-16T01:07:12Z"
+        },
+        {
+          "n": 22403,
+          "head": "b50a2b95c3d8b4bd545886a7472c45e8a19c24b9",
+          "title": "fix(skills): decode sandbox output as one UTF-8 stream",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-16T01:07:19Z"
+        }
+      ],
+      "startedAt": "2026-12-16T01:13:40.178Z",
+      "status": "testing"
+    }
+  ]
 }
