@@ -605,46 +605,34 @@ export function getSyncedCapability(
  * parsed array on one side and an array on the other, so both are canonicalized
  * through JSON.stringify before comparing.
  */
+const CAPABILITY_COMPARE_FIELDS = [
+  "tool_call",
+  "reasoning",
+  "attachment",
+  "structured_output",
+  "temperature",
+  "modalities_input",
+  "modalities_output",
+  "knowledge_cutoff",
+  "release_date",
+  "last_updated",
+  "status",
+  "family",
+  "open_weights",
+  "limit_context",
+  "limit_input",
+  "limit_output",
+  "interleaved_field",
+] as const satisfies ReadonlyArray<keyof ModelCapabilityEntry>;
+
 function capabilityEntriesEqual(a: ModelCapabilityEntry, b: ModelCapabilityEntry): boolean {
   return (
-    a.tool_call === b.tool_call &&
-    a.reasoning === b.reasoning &&
-    a.attachment === b.attachment &&
-    a.structured_output === b.structured_output &&
-    a.temperature === b.temperature &&
-    a.modalities_input === b.modalities_input &&
-    a.modalities_output === b.modalities_output &&
-    a.knowledge_cutoff === b.knowledge_cutoff &&
-    a.release_date === b.release_date &&
-    a.last_updated === b.last_updated &&
-    a.status === b.status &&
-    a.family === b.family &&
-    a.open_weights === b.open_weights &&
-    a.limit_context === b.limit_context &&
-    a.limit_input === b.limit_input &&
-    a.limit_output === b.limit_output &&
-    a.interleaved_field === b.interleaved_field &&
+    CAPABILITY_COMPARE_FIELDS.every((field) => a[field] === b[field]) &&
     JSON.stringify(a.reasoning_efforts ?? null) === JSON.stringify(b.reasoning_efforts ?? null)
   );
 }
 
-/**
- * Save synced capabilities to `model_capabilities` table.
- *
- * Diff-based: only rows that are new, semantically changed (last_synced is
- * excluded from the comparison, so a refresh-only pass is a no-op), or removed
- * from models.dev are written. The full replace this used to perform deleted
- * and re-inserted the entire table (11k+ rows) on every boot and every 6h
- * cycle, pinning the event loop and forcing a models_dev_tier rebuild for zero
- * semantic change. The null-safe `WHERE ... IS NOT` predicate from
- * upsertSyncedCapabilities is reused so stale rows are never counted as
- * changes.
- */
-export function saveModelsDevCapabilities(data: CapabilitiesByProvider): ModelsDevSaveResult {
-  const db = getDbInstance();
-  ensureCapabilitiesTable();
-
-  const upsert = db.prepare(`
+const CAPABILITY_DIFF_UPSERT_SQL = `
     INSERT INTO model_capabilities (
       provider, model_id, tool_call, reasoning, attachment, structured_output,
       temperature, modalities_input, modalities_output, knowledge_cutoff,
@@ -689,23 +677,89 @@ export function saveModelsDevCapabilities(data: CapabilitiesByProvider): ModelsD
       excluded.limit_context, excluded.limit_input, excluded.limit_output,
       excluded.interleaved_field, excluded.reasoning_efforts
     )
-  `);
-  const del = db.prepare("DELETE FROM model_capabilities WHERE provider = ? AND model_id = ?");
+  `;
 
-  const target = new Map<string, { provider: string; modelId: string; cap: ModelCapabilityEntry }>();
+type CapabilityTarget = { provider: string; modelId: string; cap: ModelCapabilityEntry };
+
+function toSqliteBool(value: boolean | null): number | null {
+  return value === null ? null : value ? 1 : 0;
+}
+
+/** Positional parameters for CAPABILITY_DIFF_UPSERT_SQL, in column order. */
+function capabilityUpsertParams(
+  provider: string,
+  modelId: string,
+  cap: ModelCapabilityEntry,
+  now: string
+): unknown[] {
+  return [
+    provider,
+    modelId,
+    toSqliteBool(cap.tool_call),
+    toSqliteBool(cap.reasoning),
+    toSqliteBool(cap.attachment),
+    toSqliteBool(cap.structured_output),
+    toSqliteBool(cap.temperature),
+    cap.modalities_input,
+    cap.modalities_output,
+    cap.knowledge_cutoff,
+    cap.release_date,
+    cap.last_updated,
+    cap.status,
+    cap.family,
+    toSqliteBool(cap.open_weights),
+    cap.limit_context,
+    cap.limit_input,
+    cap.limit_output,
+    cap.interleaved_field,
+    cap.reasoning_efforts ? JSON.stringify(cap.reasoning_efforts) : null,
+    now,
+  ];
+}
+
+function buildCapabilityTargets(data: CapabilitiesByProvider): Map<string, CapabilityTarget> {
+  const target = new Map<string, CapabilityTarget>();
   for (const [provider, models] of Object.entries(data)) {
     for (const [modelId, cap] of Object.entries(models)) {
       target.set(`${provider}|${modelId}`, { provider, modelId, cap });
     }
   }
+  return target;
+}
 
+function loadExistingCapabilities(
+  db: ReturnType<typeof getDbInstance>
+): Map<string, ModelCapabilityEntry> {
   const existing = new Map<string, ModelCapabilityEntry>();
   for (const row of db.prepare("SELECT * FROM model_capabilities").all() as Array<
     Record<string, unknown>
   >) {
-    const entry = mapCapabilityRecord(row);
-    existing.set(`${row.provider}|${row.model_id}`, entry);
+    existing.set(`${row.provider}|${row.model_id}`, mapCapabilityRecord(row));
   }
+  return existing;
+}
+
+/**
+ * Save synced capabilities to `model_capabilities` table.
+ *
+ * Diff-based: only rows that are new, semantically changed (last_synced is
+ * excluded from the comparison, so a refresh-only pass is a no-op), or removed
+ * from models.dev are written. The full replace this used to perform deleted
+ * and re-inserted the entire table (11k+ rows) on every boot and every 6h
+ * cycle, pinning the event loop and forcing a models_dev_tier rebuild for zero
+ * semantic change. The null-safe `WHERE ... IS NOT` predicate from
+ * upsertSyncedCapabilities is reused so stale rows are never counted as
+ * changes.
+ */
+export function saveModelsDevCapabilities(data: CapabilitiesByProvider): ModelsDevSaveResult {
+  const db = getDbInstance();
+  ensureCapabilitiesTable();
+
+  const upsert = db.prepare(CAPABILITY_DIFF_UPSERT_SQL);
+  const del = db.prepare("DELETE FROM model_capabilities WHERE provider = ? AND model_id = ?");
+
+  const target = buildCapabilityTargets(data);
+  const existing = loadExistingCapabilities(db);
 
   const now = new Date().toISOString();
   let added = 0;
@@ -715,29 +769,7 @@ export function saveModelsDevCapabilities(data: CapabilitiesByProvider): ModelsD
     for (const [pk, { provider, modelId, cap }] of target) {
       const prev = existing.get(pk);
       if (prev && capabilityEntriesEqual(prev, cap)) continue;
-      upsert.run(
-        provider,
-        modelId,
-        cap.tool_call === null ? null : cap.tool_call ? 1 : 0,
-        cap.reasoning === null ? null : cap.reasoning ? 1 : 0,
-        cap.attachment === null ? null : cap.attachment ? 1 : 0,
-        cap.structured_output === null ? null : cap.structured_output ? 1 : 0,
-        cap.temperature === null ? null : cap.temperature ? 1 : 0,
-        cap.modalities_input,
-        cap.modalities_output,
-        cap.knowledge_cutoff,
-        cap.release_date,
-        cap.last_updated,
-        cap.status,
-        cap.family,
-        cap.open_weights === null ? null : cap.open_weights ? 1 : 0,
-        cap.limit_context,
-        cap.limit_input,
-        cap.limit_output,
-        cap.interleaved_field,
-        cap.reasoning_efforts ? JSON.stringify(cap.reasoning_efforts) : null,
-        now
-      );
+      upsert.run(...capabilityUpsertParams(provider, modelId, cap, now));
       if (prev) updated += 1;
       else added += 1;
     }
