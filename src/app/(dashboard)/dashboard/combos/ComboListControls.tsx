@@ -5,6 +5,7 @@ import type { useTranslations } from "next-intl";
 import Button from "@/shared/components/Button";
 import Checkbox from "@/shared/components/Checkbox";
 import Pager from "@/shared/components/Pager";
+import Input from "@/shared/components/Input";
 import Select from "@/shared/components/Select";
 import { getI18nOrFallback } from "./comboPageHelpers";
 import { BULK_STRATEGY_LABELS, type BulkComboStrategy } from "./useComboBulkActions";
@@ -92,6 +93,9 @@ type ComboListToolbarProps = {
   reordering: boolean;
   savingOrder: boolean;
   onToggleReorder: () => void;
+  /** Search box above the list. Shown only when `onSearchChange` is given. */
+  searchQuery?: string;
+  onSearchChange?: (query: string) => void;
   bulk: Omit<ComboBulkControlsProps, "t" | "total">;
 };
 
@@ -105,6 +109,8 @@ export function ComboListToolbar({
   reordering,
   savingOrder,
   onToggleReorder,
+  searchQuery = "",
+  onSearchChange,
   bulk,
 }: ComboListToolbarProps) {
   const summary = reordering
@@ -134,6 +140,19 @@ export function ComboListToolbar({
           <ComboBulkControls t={t} total={filteredCount} {...bulk} />
         )}
       </div>
+      {onSearchChange && (
+        <Input
+          type="search"
+          size="sm"
+          icon="search"
+          value={searchQuery}
+          onChange={(event) => onSearchChange(event.target.value)}
+          placeholder={getI18nOrFallback(t, "searchCombos", "Search combos by name or model")}
+          aria-label={getI18nOrFallback(t, "searchCombos", "Search combos by name or model")}
+          className="w-full sm:max-w-xs"
+          data-testid="combo-list-search"
+        />
+      )}
       {comboCount > 1 && (
         <Button
           size="sm"
