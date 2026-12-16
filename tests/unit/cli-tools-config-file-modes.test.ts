@@ -50,7 +50,7 @@ const core = await import("../../src/lib/db/core.ts");
 const { getCliPrimaryConfigPath, getOpenCodeConfigPath } =
   await import("../../src/shared/services/cliRuntime.ts");
 const { getPiModelsPath } = await import("../../src/shared/services/piConfig.ts");
-const { createBackup } = await import("../../src/shared/services/backupService.ts");
+const { createBackup, restoreBackup } = await import("../../src/shared/services/backupService.ts");
 
 const route = {
   claude: await import("../../src/app/api/cli-tools/claude-settings/route.ts"),
@@ -361,3 +361,47 @@ test("backup directory is created owner-only", { skip: !posix }, async () => {
   assert.equal(modeOf(toolDir).toString(8), "700", "per-tool backup directory");
   assert.equal(modeOf(path.dirname(toolDir)).toString(8), "700", "backups root directory");
 });
+
+test(
+  "a backup directory that already exists with a looser mode is tightened to owner-only",
+  { skip: !posix },
+  async () => {
+    const backupsRoot = path.join(ENV_OVERRIDES.DATA_DIR as string, "backups");
+    const toolDir = path.join(backupsRoot, "claude");
+    fs.rmSync(backupsRoot, { recursive: true, force: true });
+    fs.mkdirSync(toolDir, { recursive: true });
+    fs.chmodSync(backupsRoot, 0o755);
+    fs.chmodSync(toolDir, 0o755);
+
+    const source = home(".claude", "settings.json");
+    fs.mkdirSync(path.dirname(source), { recursive: true });
+    fs.writeFileSync(source, "{}");
+    assert.ok(await createBackup("claude", source), "a backup file is created");
+
+    assert.equal(modeOf(toolDir).toString(8), "700", "existing per-tool backup directory");
+    assert.equal(modeOf(backupsRoot).toString(8), "700", "existing backups root directory");
+  }
+);
+
+test(
+  "restoring a backup taken before the mode change leaves the live config owner-only",
+  { skip: !posix },
+  async () => {
+    const source = home(".claude", "settings.json");
+    fs.mkdirSync(path.dirname(source), { recursive: true });
+    fs.writeFileSync(source, '{"saved":true}');
+    const backupPath = (await createBackup("claude", source, {
+      at: new Date("2026-01-01T00:00:00.000Z"),
+    })) as string;
+    // A backup written by an older version: the copy kept the 0644 source mode.
+    fs.chmodSync(backupPath, 0o644);
+
+    fs.writeFileSync(source, '{"saved":false}');
+    fs.chmodSync(source, 0o644);
+
+    const restored = await restoreBackup("claude", path.basename(backupPath));
+    assert.equal(restored.restored, true);
+    assert.equal(fs.readFileSync(source, "utf-8"), '{"saved":true}');
+    assert.equal(modeOf(source).toString(8), "600", "restored live config");
+  }
+);
