@@ -131,7 +131,7 @@ import {
   getSyncedAvailableModels,
   getCustomModels,
   getModelIsHidden,
-  replaceSyncedAvailableModelsForConnection,
+  removeSyncedAvailableModelsForConnection,
 } from "@/lib/db/models";
 import { isConnectionUnavailableToAuxiliaryActivity } from "@/lib/exclusiveLeaseIsolation";
 import { AUTHZ_HEADER_PEER_LOCALITY } from "@/server/authz/headers";
@@ -2349,13 +2349,18 @@ export async function GET(
         staticCodexCatalog,
         codexDiscoveryMode
       );
+      // Only the retired ids leave, from the rows stored now: discovery waits for the upstream, and
+      // a refresh that stored a newer catalog in that time must keep it.
       const dropRetiredStoredModels = async (catalog: ReturnType<typeof reconcileCodexCatalog>) => {
-        const retained = selectRetainedCodexModels(cachedDiscoveryModels, catalog);
-        if (retained.length === cachedDiscoveryModels.length) return;
+        const retained = new Set(
+          selectRetainedCodexModels(cachedDiscoveryModels, catalog).map((model) => model.id)
+        );
+        const retiredIds = cachedDiscoveryModels
+          .map((model) => model.id)
+          .filter((id) => !retained.has(id));
+        if (retiredIds.length === 0) return;
         await runWithCodexConnectionFence(codexFence, () =>
-          replaceSyncedAvailableModelsForConnection(provider, connectionId, retained, {
-            keepSyncedAt: true,
-          })
+          removeSyncedAvailableModelsForConnection(provider, connectionId, retiredIds)
         );
       };
 

@@ -890,6 +890,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       source: modelSource,
       ...(modelsData.intentional === true ? { intentional: true } : {}),
       ...(modelWarning ? { warning: modelWarning } : {}),
+      // Not a refresh: discovery kept the stored catalog (see the models route).
+      ...(keptSyncedModels ? { storedCatalogKept: true } : {}),
       addedModelIds: modelIdsMissingFrom(catalogBefore, catalogAfter),
       removedModelIds: modelIdsMissingFrom(catalogAfter, catalogBefore),
       importFreeOnly,

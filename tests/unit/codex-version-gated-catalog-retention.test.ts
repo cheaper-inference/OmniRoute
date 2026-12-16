@@ -27,12 +27,15 @@ const { setSafeOutboundPinnedFetchTestOverride } =
   await import("../../src/shared/network/safeOutboundFetch.ts");
 const { invalidateDbCache } = await import("../../src/lib/db/readCache.ts");
 const { getModelInfo } = await import("../../src/sse/services/model.ts");
+const { scrubCodexPersistedCatalogs } =
+  await import("../../src/shared/services/codexCatalogRevalidation.ts");
 
 const originalFetch = globalThis.fetch;
 
 const GATED = "gpt-9.1-gated";
 const OPEN = "gpt-9.0-open";
 const RETIRED = "gpt-5.4";
+const NEW_LIVE = "gpt-9.2-new";
 
 type ModelsBody = {
   source: string;
@@ -144,6 +147,7 @@ async function syncModels(id: string) {
     syncedModels: number;
     availableModelsCount: number;
     removedModelIds: string[];
+    storedCatalogKept?: boolean;
   };
 }
 
@@ -193,9 +197,11 @@ test("model sync does not import the trimmed list while the client version is a 
   // The backend answers, and hides the gated model from the outdated client version.
   mockUpstreams(() => liveList(OPEN));
 
-  await syncModels(id);
+  const report = await syncModels(id);
   // The retired row goes, the version-gated row stays.
   assert.deepEqual(await storedIds(id), [OPEN, GATED]);
+  // Startup revalidation reads this: the catalog was kept, not refreshed.
+  assert.equal(report.storedCatalogKept, true);
 });
 
 test("a healthy live catalog stays authoritative and removes a model it no longer lists", async () => {
@@ -208,9 +214,42 @@ test("a healthy live catalog stays authoritative and removes a model it no longe
   assert.deepEqual(await storedIds(id), [OPEN]);
 });
 
+test("model sync with a healthy client version is a refresh", async () => {
+  process.env.CODEX_CLIENT_VERSION = "9.9.9";
+  resetCodexClientVersionCacheForTests();
+  const id = await seed(catalog());
+  mockUpstreams(() => liveList(OPEN));
+
+  const report = await syncModels(id);
+  assert.equal(report.storedCatalogKept, undefined);
+});
+
+test("discovery cleanup keeps a catalog that another refresh stored while it waited", async () => {
+  const id = await seed(catalog());
+  const newer = [storedRow(OPEN), storedRow(NEW_LIVE)];
+  mockUpstreams(() => {
+    // Another refresh of this connection commits while discovery waits for the backend.
+    void modelsDb.replaceSyncedAvailableModelsForConnection("codex", id, newer);
+    return liveList(OPEN);
+  });
+
+  await readModels(id, "?refresh=true");
+  // The cleanup removes only the retired row, from the newer catalog, and does not restore GATED.
+  assert.deepEqual(await storedIds(id), [OPEN, NEW_LIVE].sort());
+});
+
+test("the startup scrub removes a retired row without renewing the sync time", async () => {
+  const id = await seed(catalog());
+  const before = expireCatalog(id);
+
+  const result = await scrubCodexPersistedCatalogs();
+  assert.equal(result.connectionsChanged, 1);
+  assert.deepEqual(await storedIds(id), [OPEN, GATED]);
+  assert.equal(syncedAt(id), before);
+});
+
 // Removing a retired row, or keeping the stored rows, learns nothing about the account. If it renewed
 // the sync time, an expired catalog would gate routing again and reject models the backend lists.
-const NEW_LIVE = "gpt-9.2-new";
 const unconfirmed: [string, (id: string) => Promise<unknown>][] = [
   ["a cached read", (id) => readModels(id)],
   ["a refresh with a fallback client version", (id) => readModels(id, "?refresh=true")],
