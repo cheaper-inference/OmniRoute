@@ -497,3 +497,18 @@ export function isAlwaysProtectedPath(path: string): boolean {
     ALWAYS_PROTECTED_API_PATTERNS.some((re) => re.test(path))
   );
 }
+
+/**
+ * Whether a caller that is not on loopback must authenticate on `path` even when login is
+ * off. LOCAL_ONLY lets private-LAN peers through, but being on the LAN says nothing about who
+ * the caller is: on the routes that spawn processes and on the MCP transport, open mode
+ * trusts only the loopback operator. The GETs that LOCAL_ONLY exempts stay open.
+ */
+export function requiresAuthOffLoopback(path: string, method?: string): boolean {
+  if (!isLocalOnlyPath(path, method)) return false;
+  return (
+    path.startsWith("/api/mcp/") ||
+    SPAWN_CAPABLE_PREFIXES.some((p) => path === p || path.startsWith(p)) ||
+    SPAWN_CAPABLE_PATTERNS.some((re) => re.test(path))
+  );
+}
