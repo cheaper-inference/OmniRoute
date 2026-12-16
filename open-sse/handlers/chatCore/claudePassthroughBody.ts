@@ -40,8 +40,9 @@ const BILLING_LINE = /^x-anthropic-billing-header:[^\n]*(?:\r?\n)?/i;
 
 // Claude Code's billing line rotates every turn. A non-Claude target cannot use it, and it breaks
 // that target's prompt-cache prefix. Replace the system value; never mutate the client's array.
-// shortcut: Anthropic-shape means provider claude/anthropic/anthropic-compatible-* or a "claude"
-// model name; a custom host that proxies real Claude under another name keeps losing the line.
+// shortcut: the line stays for provider claude/anthropic or a "claude" model name, so an
+// anthropic-compatible-* target keeps it only for a Claude model; a custom host that proxies
+// real Claude under another name keeps losing the line.
 function dropBillingLine(body: Record<string, unknown>): void {
   const { system } = body;
   if (typeof system === "string") {
