@@ -547,3 +547,39 @@ test("ProviderLimits UI helpers: unify kimi-coding-apikey under Kimi Coding", ()
     ["codex", "kimi-coding", "claude"]
   );
 });
+
+test("provider registry declares the quota threshold parent as data (#22007)", async () => {
+  const registry = await import("../../open-sse/config/providerRegistry.ts");
+  assert.equal(registry.getQuotaThresholdParent("kimi-coding-apikey"), "kimi-coding");
+  assert.equal(registry.getQuotaThresholdParent("kmca"), "kimi-coding");
+  assert.equal(registry.getQuotaThresholdParent("kimi-coding"), null);
+  assert.equal(registry.getQuotaThresholdParent("openrouter"), null);
+  assert.equal(registry.getQuotaThresholdParent("no-such-provider"), null);
+});
+
+test("quota threshold inheritance follows the registry field, not a provider name (#22007)", async (t) => {
+  enableApikeyQuotaFlag(t);
+  const registry = await import("../../open-sse/config/providerRegistry.ts");
+  const entry = registry.getRegistryEntry("openrouter");
+  assert.ok(entry);
+  const previous = entry.quotaThresholdParent;
+  entry.quotaThresholdParent = "parent-under-test";
+  t.after(() => {
+    if (previous === undefined) delete entry.quotaThresholdParent;
+    else entry.quotaThresholdParent = previous;
+  });
+  const policy = {
+    enabled: false,
+    defaultThresholdPercent: 2,
+    providerWindowDefaults: { "parent-under-test": { code_5h: 30 } },
+  };
+  const connection = { provider: "openrouter", quotaWindowThresholds: null };
+  assert.equal(
+    quotaPreflightPolicy.resolveMinRemainingPercent("openrouter", connection, policy, "code_5h"),
+    30
+  );
+  const thresholds = quotaExhaustionCutoff.buildAutoQuotaThresholds("openrouter", {}, {
+    quotaPreflight: policy,
+  } as Parameters<typeof quotaExhaustionCutoff.buildAutoQuotaThresholds>[2]);
+  assert.equal(thresholds.resolveMinRemainingPercent("code_5h"), 30);
+});

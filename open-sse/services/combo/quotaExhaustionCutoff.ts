@@ -27,8 +27,9 @@ import {
 import { fetchResetAwareQuotaWithCache } from "./quotaStrategies.ts";
 import type { ResetWindowConfig } from "./quotaScoring.ts";
 import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
+import { getQuotaThresholdParent } from "../../config/providerRegistry.ts";
 
-// Off by default: kimi-coding-apikey uses only its own window thresholds (#22007).
+// Off by default: a provider uses only its own window thresholds (#22007).
 const APIKEY_QUOTA_REFRESH_FLAG = "APIKEY_QUOTA_REFRESH_ENABLED";
 
 function asThresholdMap(value: unknown): Record<string, number> {
@@ -41,19 +42,18 @@ function asThresholdMap(value: unknown): Record<string, number> {
   return result;
 }
 
-/** kimi-coding-apikey inherits kimi-coding's window thresholds only with the flag on (#22007). */
+/**
+ * A provider inherits the window thresholds of its registry `quotaThresholdParent`
+ * only with the flag on; its own thresholds win per window (#22007).
+ */
 function providerWindowThresholds(
   provider: string,
   defaults: Record<string, unknown> | null | undefined
 ): Record<string, number> {
   const own = asThresholdMap(defaults?.[provider]);
-  if (
-    provider !== "kimi-coding-apikey" ||
-    !isRegisteredFeatureFlagEnabled(APIKEY_QUOTA_REFRESH_FLAG)
-  ) {
-    return own;
-  }
-  return { ...asThresholdMap(defaults?.["kimi-coding"]), ...own };
+  const parent = getQuotaThresholdParent(provider);
+  if (!parent || !isRegisteredFeatureFlagEnabled(APIKEY_QUOTA_REFRESH_FLAG)) return own;
+  return { ...asThresholdMap(defaults?.[parent]), ...own };
 }
 
 function quotaWindowLookupNames(provider: string, windowName: string): string[] {
