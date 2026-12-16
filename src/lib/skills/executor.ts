@@ -19,6 +19,10 @@ const log = logger("SKILLS_EXECUTOR");
 const SKILL_EXECUTION_MAX_JSON_BYTES = 64 * 1024;
 const SKILL_EXECUTION_MAX_AGE_DAYS = 30;
 const SKILL_EXECUTION_MAX_ROWS = 10_000;
+// Prune on the first insert of a database connection, then on every Nth one, not on every insert.
+// The row cap can overshoot by up to N - 1 rows in between.
+const SKILL_EXECUTION_PRUNE_EVERY = 100;
+const insertsSincePrune = new WeakMap<object, number>();
 
 function toStoredJson(value: unknown): string {
   // History must never fail the call: a value JSON cannot represent (BigInt, a cycle, a bare
@@ -37,6 +41,9 @@ function toStoredJson(value: unknown): string {
 }
 
 function pruneSkillExecutions(db: ReturnType<typeof getDbInstance>): void {
+  const count = insertsSincePrune.get(db) ?? 0;
+  insertsSincePrune.set(db, (count + 1) % SKILL_EXECUTION_PRUNE_EVERY);
+  if (count !== 0) return;
   try {
     const cutoff = new Date(Date.now() - SKILL_EXECUTION_MAX_AGE_DAYS * 86_400_000).toISOString();
     db.prepare("DELETE FROM skill_executions WHERE created_at < ?").run(cutoff);

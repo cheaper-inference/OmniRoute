@@ -1,4 +1,4 @@
-import test from "node:test";
+import test, { mock } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -161,4 +161,29 @@ test("skill_executions keeps only the newest rows once over the row cap", async 
   assert.ok(skillExecutor.getExecution(fresh.id), "newest row survives");
   assert.equal(skillExecutor.getExecution("seed-0"), undefined, "oldest row is gone");
   assert.ok(skillExecutor.getExecution(`seed-${cap + 49}`), "newest seed survives");
+});
+
+test("skill_executions pruning does not run its two DELETEs on every execution", async () => {
+  await registerEchoSkill();
+  skillExecutor.registerHandler("echo-handler", async () => ({ echoed: "ok" }));
+  const every = 100; // SKILL_EXECUTION_PRUNE_EVERY in executor.ts
+
+  const db = coreDb.getDbInstance();
+  const prepare = db.prepare.bind(db);
+  let deletes = 0;
+  mock.method(db, "prepare", (sql: string) => {
+    if (/DELETE FROM skill_executions/.test(sql)) deletes++;
+    return prepare(sql);
+  });
+  try {
+    for (let i = 0; i < every; i++) {
+      await skillExecutor.execute("echo@1.0.0", {}, { apiKeyId: "key-a" });
+    }
+  } finally {
+    mock.restoreAll();
+  }
+
+  // At most one prune (age + row cap) per `every` executions, not one per execution.
+  assert.ok(deletes >= 1, "the history is still pruned");
+  assert.ok(deletes <= 2, `${deletes} DELETE statements for ${every} executions`);
 });
