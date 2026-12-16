@@ -1,0 +1,1 @@
+- **fix(executors):** keep replayed `messages[].reasoning_content` on Fireworks while stripping the mirrored `messages[].reasoning`. When both `reasoning_effort` and `thinking` are set, send only `reasoning_effort`.

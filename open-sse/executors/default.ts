@@ -174,6 +174,12 @@ function normalizeNvidiaToolCallIds(body: unknown): void {
   }
 }
 
+/** Per-message reasoning fields a provider's endpoint rejects with a 4xx (see transformRequest). */
+const REJECTED_MESSAGE_REASONING_FIELDS: Readonly<Record<string, readonly string[]>> = {
+  mistral: ["reasoning_content"],
+  fireworks: ["reasoning"],
+};
+
 export class DefaultExecutor extends BaseExecutor {
   constructor(provider) {
     super(
@@ -893,15 +899,11 @@ export class DefaultExecutor extends BaseExecutor {
       }
     }
 
-    // 9router#1649: Mistral's API returns 422 (extra_forbidden) when an
-    // assistant message carries a `reasoning_content` field (replayed thinking
-    // from a prior turn, e.g. via the Codex /responses path). The field is
-    // nested per-message, so the generic top-level 400/field-downgrade retry
-    // doesn't cover it. Strip it from every message before sending — scoped to
-    // Mistral so DeepSeek (which *requires* replayed reasoning_content) is
-    // unaffected.
+    // The generic top-level 400/field-downgrade retry does not reach per-message fields.
+    // 9router#1649: Mistral answers 422 extra_forbidden to `reasoning_content`.
+    const rejectedMessageFields = REJECTED_MESSAGE_REASONING_FIELDS[this.provider];
     if (
-      this.provider === "mistral" &&
+      Array.isArray(rejectedMessageFields) &&
       withDefaults &&
       typeof withDefaults === "object" &&
       !Array.isArray(withDefaults) &&
@@ -911,17 +913,12 @@ export class DefaultExecutor extends BaseExecutor {
       const messages = record.messages as unknown[];
       let mutated = false;
       const cleaned = messages.map((msg) => {
-        if (
-          msg &&
-          typeof msg === "object" &&
-          !Array.isArray(msg) &&
-          Object.prototype.hasOwnProperty.call(msg, "reasoning_content")
-        ) {
-          mutated = true;
-          const { reasoning_content: _dropped, ...rest } = msg as Record<string, unknown>;
-          return rest;
-        }
-        return msg;
+        if (!msg || typeof msg !== "object" || Array.isArray(msg)) return msg;
+        if (!rejectedMessageFields.some((field) => Object.hasOwn(msg, field))) return msg;
+        mutated = true;
+        const rest = { ...(msg as Record<string, unknown>) };
+        for (const field of rejectedMessageFields) delete rest[field];
+        return rest;
       });
       if (mutated) {
         withDefaults = { ...record, messages: cleaned };
