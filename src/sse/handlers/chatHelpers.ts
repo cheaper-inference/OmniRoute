@@ -625,7 +625,10 @@ export async function executeChatWithBreaker({
             trustedComboLiveTest,
             skipResourcePressureGuard: true,
             onCredentialsRefreshed: async (newCreds: any) => {
-              await updateProviderCredentials(credentials.connectionId, {
+              // An in-pipeline account rotation rewrites refreshedCredentials: the tokens just
+              // refreshed belong to that account, not to the one selected first.
+              const servedId = refreshedCredentials?.connectionId || credentials.connectionId;
+              await updateProviderCredentials(servedId, {
                 accessToken: newCreds.accessToken,
                 refreshToken: newCreds.refreshToken,
                 expiresIn: newCreds.expiresIn,
@@ -710,7 +713,9 @@ export async function executeChatWithBreaker({
               }
               const streamOutputEmitted = failure?.outputEmitted === true;
               await markAccountUnavailable(
-                credentials.connectionId,
+                // Like onRequestSuccess: an in-pipeline account rotation rewrites
+                // refreshedCredentials, and the account that served (and failed) is the one to cool.
+                refreshedCredentials?.connectionId || credentials.connectionId,
                 Number(failure?.status || HTTP_STATUS.BAD_GATEWAY),
                 String(failure?.message || failure?.code || "stream failure"),
                 provider,

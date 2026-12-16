@@ -1394,5 +1394,14 @@
     "verifyOk": "alle installerte pakker er verifisert",
     "verifyFailed": "{count} pakke(r) besto ikke verifiseringen",
     "noneInstalled": "ingen valgfrie pakker er installert"
+  },
+  "uninstall": {
+    "description": "Avinstaller OmniRoute: stopp PM2 prosessen og fjern den globale npm-pakken",
+    "full": "Slett også datakatalogen etter å ha kopiert klientkonfigurasjonssikkerhetskopiene ut av den",
+    "yes": "Slett datakatalogen med --full uten å spørre",
+    "needsYes": "--full sletter {dataDir}. Kjør kommandoen igjen med --yes for å bekrefte.",
+    "confirmFull": "Slett datakatalogen {dataDir}? Klientkonfigurasjonssikkerhetskopiene kopieres først.",
+    "cancelled": "Avinstallering avbrutt. Ingenting ble endret.",
+    "failed": "Kunne ikke kjøre avinstalleringsprogrammet: {reason}"
   }
 }

@@ -6,7 +6,7 @@ import {
   getMiddlewareHook,
   getHookLogs,
 } from "@/lib/db/middleware";
-import { registerHook, getAllHooks } from "@/lib/middleware/registry";
+import { registerHook, getAllHooks, withPauseState } from "@/lib/middleware/registry";
 import type { HookConfig, CreateHookRequest } from "@/lib/middleware/types";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
@@ -48,14 +48,14 @@ export async function GET(request: Request) {
         return NextResponse.json({ error: "Hook not found" }, { status: 404 });
       }
 
-      const result: Record<string, unknown> = { hook };
+      const result: Record<string, unknown> = { hook: withPauseState(hook) };
       if (includeLogs) {
         result.logs = getHookLogs(hookName, logLimit);
       }
       return NextResponse.json(result);
     }
 
-    const hooks = getAllMiddlewareHooks();
+    const hooks = getAllMiddlewareHooks().map(withPauseState);
     const registryHooks = getAllHooks();
 
     return NextResponse.json({

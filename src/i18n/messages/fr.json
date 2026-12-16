@@ -11549,6 +11549,7 @@
     "editCutoffs": "Modifier les seuils",
     "forceRefresh": "Actualiser maintenant",
     "resetCreditsLabel": "Crédits de réinitialisation",
+    "resetCreditsAwaitingRefresh": "En attente d'actualisation",
     "redeemResetCredit": "Utiliser la réinitialisation",
     "manageResetCredits": "Afficher les crédits",
     "viewResetCredits": "Afficher les crédits de réinitialisation",
@@ -12469,8 +12470,10 @@
     "privacyDataApiKeysDesc": "crypté et stocké localement pour l'authentification auprès des fournisseurs d'IA",
     "privacyDataUsageLogsDesc": "nombre de requêtes, utilisation des jetons, noms de modèles, horodatages et temps de réponse",
     "privacyDataApplicationSettingsDesc": "préférences de thème, stratégie de routage et configurations combo",
+    "privacyDataRadarStar": "<strong>Déverrouillage de l'étoile radar</strong>, uniquement si vous avez déverrouillé : votre nom d'utilisateur GitHub, le pass et l'autorisation GitHub, afin que OmniRoute puisse renouveler le pass environ 7 jours avant son expiration sans vous le demander à nouveau. Le pass et l'autorisation sont cryptés de la même manière que les informations d'identification du fournisseur.",
     "privacySection3Title": "3. Pas de télémétrie",
     "privacySection3Text": "OmniRoute ne collecte pas de rapports de télémétrie, d'analyse ou d'erreur. Aucune donnée n'est envoyée à nous ou à un tiers. Vos modèles d'utilisation, appels API et configurations restent entièrement privés.",
+    "privacyRadarStarSent": "<strong>Déverrouillage de l'étoile radar (uniquement si vous choisissez de déverrouiller).</strong> Radar peut demander une étoile GitHub sur le référentiel OmniRoute avant d'envoyer les flux en direct. Si vous choisissez de déverrouiller, OmniRoute vous demande de l'autoriser sur github.com ; il ne demande aucune autorisation supplémentaire (pas de portée OAuth ), de sorte que l'autorisation ne donne qu'un accès en lecture aux informations publiques. OmniRoute envoie cette autorisation à radar.omniroute.online une fois pour vérifier votre étoile. Notre serveur l'utilise pour demander à GitHub votre compte ID, votre nom d'utilisateur et si vous avez suivi le référentiel, puis le supprime : notre logiciel ne le stocke ni ne l'enregistre. Si vous avez joué, notre serveur renvoie un pass signé qui contient votre compte GitHub ID et votre nom d'utilisateur, le référentiel ainsi que les heures d'émission et d'expiration. Un pass est valable 30 jours. Notre serveur n'en conserve aucune copie. Votre OmniRoute envoie le pass dans un en-tête de requête à chaque demande de flux Radar, et notre logiciel ne l'enregistre pas. Notre fournisseur d'hébergement, Vercel, conserve les journaux de requêtes standard (méthode de requête, chemin, paramètres de requête, code d'état, heure, agent utilisateur et région) pendant 1 jour maximum ; ni l'autorisation ni le laissez-passer ne font partie de ces journaux. Vercel peut également traiter votre adresse IP pour fournir et protéger le service, dans le cadre de sa propre politique de confidentialité. GitHub traite l'autorisation selon sa propre déclaration de confidentialité.",
     "privacySection4Title": "4. Fournisseurs d'IA tiers",
     "privacySection4Text": "Lorsque vous effectuez des appels API via OmniRoute, vos requêtes sont transmises aux fournisseurs d'IA que vous avez configurés (par exemple : OpenAI, Anthropic, Google). Ces fournisseurs ont leurs propres politiques de confidentialité qui régissent la manière dont ils traitent vos données. Veuillez consulter :",
     "privacyOpenAiPolicy": "Politique de confidentialité d'OpenAI",
@@ -12483,6 +12486,7 @@
     "privacySection7Title": "7. Vos droits",
     "privacySection7TextStart": "Puisque toutes les données sont stockées localement, vous avez le contrôle total. Vous pouvez supprimer vos données à tout moment en supprimant le",
     "privacySection7TextEnd": "répertoire ou en utilisant les fonctionnalités de sauvegarde et de restauration de la base de données dans le tableau de bord.",
+    "privacyRadarStarForget": "La désactivation de Radar ou l'exécution <code>étoile radar omniroute --forget</code> supprime le nom d'utilisateur, le pass et l'autorisation GitHub de votre machine. Pour révoquer également l'autorisation sur GitHub, supprimez-la dans vos paramètres GitHub sous Applications.",
     "termsSection1Title": "1. Aperçu",
     "termsSection1Text": "OmniRoute est un premier routeur proxy API AI local qui fonctionne entièrement sur votre machine. Il achemine les requêtes vers plusieurs fournisseurs d'IA avec équilibrage de charge, basculement et suivi de l'utilisation.",
     "termsSection2Title": "2. Responsabilités de l'utilisateur",
@@ -15926,6 +15930,10 @@
         "label": "Affinements des miroirs de catalogue",
         "description": "Affine les miroirs de découverte claude/ et de passerelle fonctionnelle sur /v1/models. Désactivé par défaut : les deux passes de miroir se comportent exactement comme auparavant. Activé : les miroirs de découverte claude/ couvrent également les variantes listées de reasoning-effort (-low/-medium/-high/-xhigh), ignorent les identifiants intégrés auto/* que le chemin de requête ne peut pas matérialiser et ignorent un alias déjà listé ; les miroirs de passerelle fonctionnelle ignorent les combinaisons et les identifiants synthétisés par OmniRoute (claude/, no-think/), récupèrent le propriétaire depuis owned_by, n'utilisent jamais le propriétaire comme sa propre passerelle, ignorent les passerelles désactivées dans blockedProviders et les modèles hors du catalogue en direct faisant autorité d'une passerelle."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash Pensée adaptative forcée",
+        "description": "Pour les requêtes MiniMax-M3.1-Flash, appliquez la pensée adaptative uniquement du modèle : supprimez thinking.type \"disabled\" pour que la valeur adaptative par défaut du modèle s'applique, réécrivez \"enabled\" en \"adaptive\", supprimez budget_tokens et max_tokens de la réflexion et augmentez Reasoning_effort none, off ou minimal à faible. La requête produit alors un raisonnement même lorsque le client n’en demande aucun, ce qui ajoute des jetons de sortie, de la latence et du coût. Désactivé par défaut : la requête atteint MiniMax avec l'effort de réflexion et de raisonnement envoyé par le client (ultra est toujours limité au maximum dans les deux cas)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Santé du proxy : un refus réinitialise la série d'échecs",
         "description": "Lors du contrôle de santé des proxys, permet à une sonde refusée par la cible (401/403/429 : le proxy a relayé, la destination a refusé cette IP de sortie) de réinitialiser la série d'échecs consécutifs du proxy, tout comme une sonde traitée. Désactivé par défaut : un refus reste neutre et conserve la série (#10654). Une erreur 5xx reste non concluante dans les deux cas, et un refus ne supprime, ne désactive ni ne réactive jamais un proxy."
@@ -15957,6 +15965,22 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "Auto-Combo : Passerelle de transport sans clé",
         "description": "Retenir les fournisseurs sans clé (sans authentification) dont le transport nécessite un navigateur local (browserBacked) ou un CLI installé localement (isLocalCli), afin qu’ils soient exclus du pool de candidats auto/*, empêchant ainsi qu’un membre suspendu ne bloque une demande auto jusqu’à l’expiration du délai par cible (#17036). Désactivé par défaut : chaque fournisseur sans authentification avec un appel d’outils émulé reste dans le pool exactement comme avant. Les appels directs '<alias>'/'<model>' fonctionnent dans les deux cas."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Réponses : tours d'échec qui se terminent par une raison de fin d'abandon",
+        "description": "Terminez un flux de réponses avec Response.failed (502 Upstream_aborted) lorsque le tour en amont se termine avec une raison de fin d'abandon telle que Gemini FINISH_REASON_UNSPECIFIED ou OTHER, au lieu de Response.completed avec un texte partiel (#22154). Un client peut réessayer ces tours. Désactivé par défaut : ces tours se terminent toujours comme terminés, comme auparavant."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "La réinitialisation du serveur d'applications Codex libère le temps de recharge",
+        "description": "Laissez un rachat de crédit de réinitialisation confirmé du serveur d'applications Codex effacer le temps de recharge du quota Codex local de la connexion et le verrouillage de son modèle de famille de quotas plus tôt, une fois qu'une nouvelle lecture du même démon et du même compte indique que l'utilisation ordinaire est à nouveau autorisée. Désactivé : l'affichage de l'utilisation et l'échange fonctionnent toujours, et le temps de recharge expire tout seul."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Liaison stricte de l'outil Gemini Web",
+        "description": "Acceptez un appel d'outil Web Gemini uniquement en tant qu'enveloppe d'outil sur sa propre ligne, en dehors des blocs de code, portant la liaison du tour en cours, nommant un outil demandé et avec des arguments qui transmettent le schéma JSON déclaré de l'outil. Tout le reste est renvoyé sous forme de texte brut. Désactivé : l'analyseur d'appel d'outil précédent est utilisé. Les correctifs d’identification d’appel et de texte s’appliquent dans les deux cas."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: réponses d'échec coupées avant l'image finale",
+        "description": "Traitez une réponse SYNTX qui se termine avant sa trame usage_final ou [DONE] comme une lecture en amont ayant échoué : une demande sans flux répond à 502 et une erreur de demande de flux, de sorte qu'une connexion interrompue peut être réessayée ou tomber vers la cible combinée suivante (#22162). Désactivé par défaut : une réponse coupée est renvoyée comme une réponse terminée, comme auparavant."
       },
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Récupération du résumé du raisonnement du terminal",
