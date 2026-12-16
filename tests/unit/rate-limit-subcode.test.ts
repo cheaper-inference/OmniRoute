@@ -55,22 +55,31 @@ test("iid 271: every Ark code maps to its documented class (operator table verif
     AccountQuotaExceeded: "quota-park",
   };
   for (const [code, cls] of Object.entries(expected)) {
-    assert.equal(classifyRateLimitCode("ark", code), cls, code);
+    assert.equal(classifyRateLimitCode("volcengine", code), cls, code);
   }
   // the table itself must cover all six classes (no dead class, no missing class)
-  const covered = new Set(Object.values(RATE_LIMIT_SUBCODE_TABLE.ark));
+  const covered = new Set(Object.values(RATE_LIMIT_SUBCODE_TABLE.volcengine));
   assert.deepEqual([...covered].sort(), [...RATE_LIMIT_SUBCODE_CLASSES].sort());
 });
 
 test("iid 271: code matching tolerates vendor spelling variants but never substrings", () => {
-  assert.equal(classifyRateLimitCode("ark", " modelaccountrpmratelimitexceeded "), "account-rpm");
-  assert.equal(classifyRateLimitCode("ark", "RateLimitExceededEndpointRPMExceeded"), "endpoint-limit");
-  assert.equal(classifyRateLimitCode("ark", "rate_limit_exceeded.endpoint_rpm_exceeded"), "endpoint-limit");
-  assert.equal(classifyRateLimitCode("ARK", "SetLimitExceeded"), "quota-park"); // provider case-folded
+  assert.equal(
+    classifyRateLimitCode("volcengine", " modelaccountrpmratelimitexceeded "),
+    "account-rpm"
+  );
+  assert.equal(
+    classifyRateLimitCode("volcengine", "RateLimitExceededEndpointRPMExceeded"),
+    "endpoint-limit"
+  );
+  assert.equal(
+    classifyRateLimitCode("volcengine", "rate_limit_exceeded.endpoint_rpm_exceeded"),
+    "endpoint-limit"
+  );
+  assert.equal(classifyRateLimitCode("VOLCENGINE", "SetLimitExceeded"), "quota-park"); // provider case-folded
   assert.equal(normalizeRateLimitCode("  A.b_c-D E "), "abcde");
   // not a substring match: a code that merely CONTAINS a known code is unknown
-  assert.equal(classifyRateLimitCode("ark", "SetLimitExceededWarning"), null);
-  assert.equal(classifyRateLimitCode("ark", "PrefixModelAccountRpmRateLimitExceeded"), null);
+  assert.equal(classifyRateLimitCode("volcengine", "SetLimitExceededWarning"), null);
+  assert.equal(classifyRateLimitCode("volcengine", "PrefixModelAccountRpmRateLimitExceeded"), null);
 });
 
 test("iid 271: opt-in — unregistered provider, missing provider, or non-string code is never classified", () => {
@@ -79,10 +88,10 @@ test("iid 271: opt-in — unregistered provider, missing provider, or non-string
   assert.equal(classifyRateLimitCode("", "SetLimitExceeded"), null);
   assert.equal(classifyRateLimitCode(null, "SetLimitExceeded"), null);
   assert.equal(classifyRateLimitCode(undefined, "SetLimitExceeded"), null);
-  assert.equal(classifyRateLimitCode("ark", ""), null);
-  assert.equal(classifyRateLimitCode("ark", null), null);
-  assert.equal(classifyRateLimitCode("ark", 429), null);
-  assert.equal(classifyRateLimitCode("ark", { code: "SetLimitExceeded" }), null);
+  assert.equal(classifyRateLimitCode("volcengine", ""), null);
+  assert.equal(classifyRateLimitCode("volcengine", null), null);
+  assert.equal(classifyRateLimitCode("volcengine", 429), null);
+  assert.equal(classifyRateLimitCode("volcengine", { code: "SetLimitExceeded" }), null);
   assert.equal(resolveRateLimitSubcode("openai", "SetLimitExceeded"), null);
 });
 
@@ -119,7 +128,7 @@ test("iid 271: class → policy → params (one knob per policy, operator semant
   assert.equal(halt.cooldownMs, SPEND_CAP_COOLDOWN_MS);
   assert.equal(halt.cooldownMs, 24 * 60 * 60 * 1000);
   // resolveRateLimitSubcode composes the three
-  const v = resolveRateLimitSubcode("ark", "ModelAccountConcurrentRequestsLimitExceeded");
+  const v = resolveRateLimitSubcode("volcengine", "ModelAccountConcurrentRequestsLimitExceeded");
   assert.deepEqual(v, {
     class: "account-concurrency",
     policy: "concurrency-hold",
@@ -132,12 +141,36 @@ test("iid 271: class → policy → params (one knob per policy, operator semant
 const generic = (provider: string, code: string | null) =>
   checkFallbackError(429, ARK_429_TEXT, 0, null, provider, null, null, code ? { code } : null);
 
+test("iid 271: every Ark-platform provider is classified through checkFallbackError; unregistered `ark` is not", () => {
+  assert.deepEqual(Object.keys(RATE_LIMIT_SUBCODE_TABLE).sort(), [
+    "byteplus",
+    "doubao",
+    "volcengine",
+  ]);
+  for (const provider of ["volcengine", "doubao", "byteplus"]) {
+    const park = generic(provider, "SetLimitExceeded");
+    assert.equal(park.rateLimitClass, "quota-park", provider);
+    assert.equal(park.rateLimitPolicy, "halt-alert", provider);
+    assert.equal(park.haltRetry, true, provider);
+    assert.equal(park.cooldownMs, SPEND_CAP_COOLDOWN_MS, provider);
+    const hold = generic(provider, "ModelAccountConcurrentRequestsLimitExceeded");
+    assert.equal(hold.rateLimitClass, "account-concurrency", provider);
+    assert.equal(hold.reason, "concurrency_limited", provider);
+    assert.equal(hold.cooldownMs, CONCURRENCY_HOLD_COOLDOWN_MS, provider);
+  }
+  // No provider is registered as `ark`: its 429 keeps the generic path.
+  const ark = generic("ark", "SetLimitExceeded");
+  assert.equal(ark.rateLimitClass, undefined);
+  assert.equal(ark.haltRetry, undefined);
+  assert.deepEqual(ark, generic("ark", null));
+});
+
 test("iid 271: spend cap (SetLimitExceeded) parks the connection for a day and halts retries", () => {
-  const r = checkFallbackError(429, ARK_429_TEXT, 0, null, "ark", null, null, {
+  const r = checkFallbackError(429, ARK_429_TEXT, 0, null, "volcengine", null, null, {
     code: "SetLimitExceeded",
   });
   // plan-quota walls park the same way (Ark Coding/Agent Plan quotas carry reset times we do not parse yet)
-  const q = generic("ark", "QuotaExceeded");
+  const q = generic("volcengine", "QuotaExceeded");
   assert.equal(q.rateLimitClass, "quota-park");
   assert.equal(q.rateLimitPolicy, "halt-alert");
   assert.equal(r.shouldFallback, true);
@@ -152,7 +185,7 @@ test("iid 271: spend cap (SetLimitExceeded) parks the connection for a day and h
 });
 
 test("iid 271: concurrency-full fails over on the FIRST refusal — short cooldown, ladder untouched, no breaker", () => {
-  const r = checkFallbackError(429, ARK_429_TEXT, 3, null, "ark", null, null, {
+  const r = checkFallbackError(429, ARK_429_TEXT, 3, null, "volcengine", null, null, {
     code: "ModelAccountConcurrentRequestsLimitExceeded",
   });
   assert.equal(r.shouldFallback, true);
@@ -176,10 +209,17 @@ test("iid 271: RPM/TPM/endpoint limits take the generic ladder, one step slower"
     "ModelAccountTpmRateLimitExceeded",
     "RateLimitExceeded.EndpointRPMExceeded",
   ]) {
-    const baseline = generic("ark", "SomeUnknownCode");
+    const baseline = generic("volcengine", "SomeUnknownCode");
     assert.equal(baseline.rateLimitClass, undefined, "baseline must be the generic path");
-    const r = generic("ark", code);
-    assert.equal(r.rateLimitClass, code.startsWith("RateLimitExceeded") ? "endpoint-limit" : code.includes("Tpm") ? "account-tpm" : "account-rpm");
+    const r = generic("volcengine", code);
+    assert.equal(
+      r.rateLimitClass,
+      code.startsWith("RateLimitExceeded")
+        ? "endpoint-limit"
+        : code.includes("Tpm")
+          ? "account-tpm"
+          : "account-rpm"
+    );
     assert.equal(r.rateLimitPolicy, "backoff-slow");
     assert.equal(r.shouldFallback, true);
     assert.equal(r.reason, baseline.reason);
@@ -193,8 +233,8 @@ test("iid 271: RPM/TPM/endpoint limits take the generic ladder, one step slower"
 
 test("iid 271: platform overload backs off four steps slower and spares the breaker", () => {
   for (const code of ["ServerOverloaded", "RequestBurstTooFast"]) {
-    const baseline = generic("ark", "SomeUnknownCode");
-    const r = generic("ark", code);
+    const baseline = generic("volcengine", "SomeUnknownCode");
+    const r = generic("volcengine", code);
     assert.equal(r.rateLimitClass, "platform-overload");
     assert.equal(r.rateLimitPolicy, "backoff-long");
     assert.equal(r.cooldownMs, baseline.cooldownMs * 4, code);
@@ -209,7 +249,7 @@ test("iid 271: an upstream Retry-After hint stays authoritative — the slower l
     ARK_429_TEXT,
     0,
     null,
-    "ark",
+    "volcengine",
     { "retry-after": "7" },
     null,
     { code: "ModelAccountRpmRateLimitExceeded" }
@@ -232,19 +272,19 @@ test("iid 271: zero regression — unregistered provider or unknown code is byte
   assert.equal(openaiKnown.rateLimitClass, undefined);
   assert.equal(openaiKnown.haltRetry, undefined);
   // opted-in provider, unknown code → identical to no code at all
-  const arkUnknown = generic("ark", "TotallyUnknown");
-  const arkNoCode = generic("ark", null);
+  const arkUnknown = generic("volcengine", "TotallyUnknown");
+  const arkNoCode = generic("volcengine", null);
   assert.deepEqual(arkUnknown, arkNoCode);
   assert.equal(arkUnknown.rateLimitClass, undefined);
   // only 429 is classified: a 500 carrying a known code keeps the generic 5xx path
-  const r500 = checkFallbackError(500, ARK_429_TEXT, 0, null, "ark", null, null, {
+  const r500 = checkFallbackError(500, ARK_429_TEXT, 0, null, "volcengine", null, null, {
     code: "SetLimitExceeded",
   });
   assert.equal(r500.rateLimitClass, undefined);
   assert.equal(r500.haltRetry, undefined);
   // quota-exhaustion text still wins for a registered provider when the code is absent:
   // nothing in this change reorders the pre-existing text rules
-  const quotaText = checkFallbackError(429, "quota exceeded", 0, null, "ark");
+  const quotaText = checkFallbackError(429, "quota exceeded", 0, null, "volcengine");
   assert.equal(quotaText.reason, "quota_exhausted");
   assert.equal(quotaText.rateLimitClass, undefined);
 });

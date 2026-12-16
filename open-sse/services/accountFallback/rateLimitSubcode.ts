@@ -79,48 +79,49 @@ export const SPEND_CAP_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 /** Concurrency-full: same fixed short cooldown as the text-based concurrency-limit verdict. */
 export const CONCURRENCY_HOLD_COOLDOWN_MS = 1_000;
 
-export const RATE_LIMIT_POLICY_PARAMS: Readonly<Record<RateLimitRetryPolicy, RateLimitPolicyParams>> =
-  {
-    "backoff-slow": {
-      cooldownMultiplier: 2,
-      cooldownMs: 0,
-      failOverImmediately: false,
-      skipProviderBreaker: false,
-      halt: false,
-      alert: false,
-      concurrencyScale: 1,
-    },
-    "concurrency-hold": {
-      cooldownMultiplier: 0,
-      cooldownMs: CONCURRENCY_HOLD_COOLDOWN_MS,
-      failOverImmediately: true,
-      skipProviderBreaker: true,
-      halt: false,
-      alert: false,
-      concurrencyScale: 0.8,
-    },
-    "backoff-long": {
-      cooldownMultiplier: 4,
-      cooldownMs: 0,
-      failOverImmediately: false,
-      skipProviderBreaker: true,
-      halt: false,
-      alert: false,
-      concurrencyScale: 0.5,
-    },
-    "halt-alert": {
-      cooldownMultiplier: 0,
-      cooldownMs: SPEND_CAP_COOLDOWN_MS,
-      failOverImmediately: true,
-      skipProviderBreaker: true,
-      halt: true,
-      alert: true,
-      concurrencyScale: 1,
-    },
-  };
+export const RATE_LIMIT_POLICY_PARAMS: Readonly<
+  Record<RateLimitRetryPolicy, RateLimitPolicyParams>
+> = {
+  "backoff-slow": {
+    cooldownMultiplier: 2,
+    cooldownMs: 0,
+    failOverImmediately: false,
+    skipProviderBreaker: false,
+    halt: false,
+    alert: false,
+    concurrencyScale: 1,
+  },
+  "concurrency-hold": {
+    cooldownMultiplier: 0,
+    cooldownMs: CONCURRENCY_HOLD_COOLDOWN_MS,
+    failOverImmediately: true,
+    skipProviderBreaker: true,
+    halt: false,
+    alert: false,
+    concurrencyScale: 0.8,
+  },
+  "backoff-long": {
+    cooldownMultiplier: 4,
+    cooldownMs: 0,
+    failOverImmediately: false,
+    skipProviderBreaker: true,
+    halt: false,
+    alert: false,
+    concurrencyScale: 0.5,
+  },
+  "halt-alert": {
+    cooldownMultiplier: 0,
+    cooldownMs: SPEND_CAP_COOLDOWN_MS,
+    failOverImmediately: true,
+    skipProviderBreaker: true,
+    halt: true,
+    alert: true,
+    concurrencyScale: 1,
+  },
+};
 
 /**
- * provider → upstream `error.code` → class. Keys are matched after
+ * Ark platform `error.code` → class. Keys are matched after
  * normalizeRateLimitCode(); keep the vendor's documented spelling here.
  *
  * Volcano Engine Ark (方舟) codes — verified against the official error-code
@@ -130,52 +131,61 @@ export const RATE_LIMIT_POLICY_PARAMS: Readonly<Record<RateLimitRetryPolicy, Rat
  * (Managed Agent sessions) is deliberately omitted — it limits concurrent
  * agent sessions, not model-call rate.
  */
+const ARK_PLATFORM_SUBCODES: Readonly<Record<string, RateLimitSubcodeClass>> = {
+  // account × model per-minute rates (RPM/TPM/Flex TPM/IPM) — slow backoff
+  ModelAccountRpmRateLimitExceeded: "account-rpm",
+  ModelAccountTpmRateLimitExceeded: "account-tpm",
+  ModelAccountFlexTpmRateLimitExceeded: "account-tpm",
+  ModelAccountIpmRateLimitExceeded: "account-rpm",
+  APIAccountRpmRateLimitExceeded: "account-rpm",
+  AccountRateLimitExceeded: "account-rpm",
+  // account concurrent cap — hold concurrency, fail over, no retry storm
+  ModelAccountConcurrentRequestsLimitExceeded: "account-concurrency",
+  // endpoint-level limits (incl. Flex TPM) — slow backoff
+  "RateLimitExceeded.EndpointRPMExceeded": "endpoint-limit",
+  "RateLimitExceeded.EndpointTPMExceeded": "endpoint-limit",
+  "RateLimitExceeded.EndpointFlexTPMExceeded": "endpoint-limit",
+  // platform overload / burst protection — long backoff
+  ServerOverloaded: "platform-overload",
+  RequestBurstTooFast: "platform-overload",
+  // hard quota walls — stop retrying and park (SetLimitExceeded = the
+  // operator-configured usage cap; QuotaExceeded = plan/TPD quota with reset)
+  SetLimitExceeded: "quota-park",
+  QuotaExceeded: "quota-park",
+  "QuotaExceeded.AgentPlanQuotaExceeded": "quota-park",
+  ModelAccountTpdRateLimitExceeded: "quota-park",
+  AccountQuotaExceeded: "quota-park",
+};
+
+/**
+ * provider → upstream `error.code` → class, keyed by the registered providers that the Ark
+ * platform serves. No provider is registered as `ark`.
+ */
 export const RATE_LIMIT_SUBCODE_TABLE: Readonly<
   Record<string, Readonly<Record<string, RateLimitSubcodeClass>>>
 > = {
-  ark: {
-    // account × model per-minute rates (RPM/TPM/Flex TPM/IPM) — slow backoff
-    ModelAccountRpmRateLimitExceeded: "account-rpm",
-    ModelAccountTpmRateLimitExceeded: "account-tpm",
-    ModelAccountFlexTpmRateLimitExceeded: "account-tpm",
-    ModelAccountIpmRateLimitExceeded: "account-rpm",
-    APIAccountRpmRateLimitExceeded: "account-rpm",
-    AccountRateLimitExceeded: "account-rpm",
-    // account concurrent cap — hold concurrency, fail over, no retry storm
-    ModelAccountConcurrentRequestsLimitExceeded: "account-concurrency",
-    // endpoint-level limits (incl. Flex TPM) — slow backoff
-    "RateLimitExceeded.EndpointRPMExceeded": "endpoint-limit",
-    "RateLimitExceeded.EndpointTPMExceeded": "endpoint-limit",
-    "RateLimitExceeded.EndpointFlexTPMExceeded": "endpoint-limit",
-    // platform overload / burst protection — long backoff
-    ServerOverloaded: "platform-overload",
-    RequestBurstTooFast: "platform-overload",
-    // hard quota walls — stop retrying and park (SetLimitExceeded = the
-    // operator-configured usage cap; QuotaExceeded = plan/TPD quota with reset)
-    SetLimitExceeded: "quota-park",
-    QuotaExceeded: "quota-park",
-    "QuotaExceeded.AgentPlanQuotaExceeded": "quota-park",
-    ModelAccountTpdRateLimitExceeded: "quota-park",
-    AccountQuotaExceeded: "quota-park",
-  },
+  volcengine: ARK_PLATFORM_SUBCODES,
+  doubao: ARK_PLATFORM_SUBCODES,
+  byteplus: ARK_PLATFORM_SUBCODES,
 };
 
 export function normalizeRateLimitCode(code: unknown): string {
   if (typeof code !== "string") return "";
-  return code.trim().toLowerCase().replace(/[._\s-]+/g, "");
+  return code
+    .trim()
+    .toLowerCase()
+    .replace(/[._\s-]+/g, "");
 }
 
 type ProviderSubcodes = Readonly<Map<string, RateLimitSubcodeClass>>;
 type SubcodeTable = Readonly<Map<string, ProviderSubcodes>>;
 
 const normalizedTable: SubcodeTable = new Map(
-    Object.entries(RATE_LIMIT_SUBCODE_TABLE).map(([provider, codes]) => [
-      provider.toLowerCase(),
-      new Map(
-        Object.entries(codes).map(([code, cls]) => [normalizeRateLimitCode(code), cls])
-      ),
-    ])
-  );
+  Object.entries(RATE_LIMIT_SUBCODE_TABLE).map(([provider, codes]) => [
+    provider.toLowerCase(),
+    new Map(Object.entries(codes).map(([code, cls]) => [normalizeRateLimitCode(code), cls])),
+  ])
+);
 
 /** class for a provider's structured 429 code; null when the provider is not opted in or the code is unknown. */
 export function classifyRateLimitCode(
