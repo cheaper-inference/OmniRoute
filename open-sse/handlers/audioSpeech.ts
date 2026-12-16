@@ -29,6 +29,10 @@ import { GttsUpstreamError, normalizeGttsLang, synthesizeGtts } from "../executo
 import { handleFishAudioSpeech } from "../executors/fishAudioTts.ts";
 import { handleDashscopeTtsSpeech } from "../executors/dashscopeTts.ts";
 import { errorResponse } from "../utils/error.ts";
+import {
+  ASSIGNED_PROXY_UNAVAILABLE,
+  runWithAssignedConnectionProxy,
+} from "../utils/assignedConnectionProxy.ts";
 import { handleGrokSpeech } from "./grokMedia.ts";
 import { resolveElevenLabsVoiceId } from "./elevenLabsVoiceMap.ts";
 import {
@@ -818,6 +822,43 @@ async function handleMinimaxSpeech(providerConfig, body, modelId, token) {
   });
 }
 
+/** Ollama speech (Phonon): only wav and pcm are served; anything else is a 400 before any call. */
+async function handleOllamaSpeech(providerConfig, body, modelId) {
+  const requested = typeof body.response_format === "string" ? body.response_format : "";
+  // Missing, mp3 and wav all map to wav (a choice, not a vendor rule; the vendor documents wav and pcm only).
+  const format =
+    requested === "pcm"
+      ? "pcm"
+      : requested === "" || requested === "mp3" || requested === "wav"
+        ? "wav"
+        : null;
+  if (!format) {
+    return errorResponse(400, "Ollama speech supports response_format wav or pcm only");
+  }
+
+  const res = await fetch(providerConfig.baseUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: modelId,
+      input: body.input,
+      voice: body.voice || providerConfig.defaultVoice || "default",
+      response_format: format,
+    }),
+  });
+
+  if (!res.ok) {
+    return upstreamErrorResponse(res, await res.text());
+  }
+
+  return new Response(res.body, {
+    status: 200,
+    headers: {
+      "Content-Type": format === "pcm" ? "audio/L16" : "audio/wav",
+    },
+  });
+}
+
 /**
  * Handle Coqui TTS (local, no auth)
  * POST {baseUrl} with { text, speaker_id } → WAV audio
@@ -907,6 +948,23 @@ function googleSpeechStyleOptions(body: Record<string, unknown>): {
   };
 }
 
+async function handleAudioSpeechWithProxy(options: Parameters<typeof handleAudioSpeech>[0]) {
+  return runWithAssignedConnectionProxy(
+    options.credentials?.connectionId,
+    () => handleAudioSpeech(options),
+    () => audioErrorResponse(ASSIGNED_PROXY_UNAVAILABLE.status, ASSIGNED_PROXY_UNAVAILABLE.error)
+  );
+}
+
+export { handleAudioSpeechWithProxy as handleAudioSpeech };
+
+function isOpenRouterSpeech(config: { id: string; baseUrl: string }): boolean {
+  return (
+    config.id === "openrouter" ||
+    URL.parse(config.baseUrl)?.href === "https://openrouter.ai/api/v1/audio/speech"
+  );
+}
+
 /**
  * Handle audio speech (TTS) request
  *
@@ -916,14 +974,7 @@ function googleSpeechStyleOptions(body: Record<string, unknown>): {
  * @returns {Response}
  */
 /** @returns {Promise<unknown>} */
-function isOpenRouterSpeech(config: { id: string; baseUrl: string }): boolean {
-  return (
-    config.id === "openrouter" ||
-    URL.parse(config.baseUrl)?.href === "https://openrouter.ai/api/v1/audio/speech"
-  );
-}
-
-export async function handleAudioSpeech({
+async function handleAudioSpeech({
   body,
   credentials,
   resolvedProvider = null,
@@ -1079,6 +1130,10 @@ export async function handleAudioSpeech({
 
     if (providerConfig.format === "renderhour-tts") {
       return handleRenderhourSpeech({ providerConfig, body, modelId, credentials });
+    }
+
+    if (providerConfig.format === "ollama-tts") {
+      return handleOllamaSpeech(providerConfig, body, modelId);
     }
 
     if (providerConfig.format === "syntx-audio") {
