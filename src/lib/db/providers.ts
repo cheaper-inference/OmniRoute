@@ -1171,6 +1171,14 @@ function buildMergedConnectionUpdate(
   return stripTransientCoolingForOptOut(merged);
 }
 
+function syncCoolingOptOutTransition(id: string, wasOptedOut: boolean, isOptedOut: boolean): void {
+  if (wasOptedOut === isOptedOut) return;
+  // #2997: the cached verdict must follow the flag at once, and in-memory engine
+  // state written before the opt-out (semaphore block, limiter pause) is dropped.
+  invalidateCoolingOptOutCache(id);
+  if (isOptedOut) notifyCoolingOptOutEnabled(id);
+}
+
 export async function updateProviderConnection(
   id: string,
   data: JsonRecord,
@@ -1223,12 +1231,7 @@ export async function updateProviderConnection(
   })();
   if (!applied) return null;
   const { existing, existingCamel, merged, committedFence } = applied;
-  if (applied.wasOptedOut !== applied.isOptedOut) {
-    // #2997: the cached verdict must follow the flag at once, and in-memory engine
-    // state written before the opt-out (semaphore block, limiter pause) is dropped.
-    invalidateCoolingOptOutCache(id);
-    if (applied.isOptedOut) notifyCoolingOptOutEnabled(id);
-  }
+  syncCoolingOptOutTransition(id, applied.wasOptedOut, applied.isOptedOut);
   if (committedFence) opts?.onCodexFenceCommitted?.(committedFence);
   notifyOnExpiredTransition(existingCamel, merged, data, opts?.authFailure);
   backupDbFile("pre-write");

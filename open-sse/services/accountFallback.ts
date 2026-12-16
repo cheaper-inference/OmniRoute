@@ -1048,6 +1048,10 @@ export function selectLockoutCooldownMs(
   return settings.useExponentialBackoff ? 0 : settings.baseCooldownMs;
 }
 
+function noModelLockoutResult() {
+  return { cooldownMs: 0, failureCount: 0, resetAfterMs: 0 };
+}
+
 export function recordModelLockoutFailure(
   provider: string,
   connectionId: string,
@@ -1081,9 +1085,7 @@ export function recordModelLockoutFailure(
   } = {}
 ) {
   // #2997 follow-up: no lockout and no escalation state for an opted-out connection.
-  if (isConnectionCoolingDisabled(connectionId)) {
-    return { cooldownMs: 0, failureCount: 0, resetAfterMs: 0 };
-  }
+  if (isConnectionCoolingDisabled(connectionId)) return noModelLockoutResult();
   ensureCleanupTimer();
   const scope = exactModelLock.resolveLockoutScope(status, options.scope);
   const key =
