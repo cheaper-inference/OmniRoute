@@ -126,8 +126,14 @@ let remoteServerUrl = resolveRemoteServerUrl({
   prefsPath: REMOTE_SERVER_PREFS_PATH,
 });
 
+// The window and the browser stay on localhost: the dashboard's auth_token cookie and
+// localStorage belong to that origin.
 const getServerUrl = () => remoteServerUrl || `http://localhost:${serverPort}`;
-const getServerReadinessUrl = () => buildReadinessUrl(getServerUrl());
+// Probes go to IPv4 loopback (127.0.0.1) to match HOSTNAME: "127.0.0.1" below and avoid
+// Windows IPv6 ::1 -> IPv4 fallback delays (~2s) on "localhost" that previously caused
+// readiness probes and health checks to time out.
+const getProbeBaseUrl = () => remoteServerUrl || `http://127.0.0.1:${serverPort}`;
+const getServerReadinessUrl = () => buildReadinessUrl(getProbeBaseUrl());
 
 function isHeadlessMode() {
   return (
@@ -1087,7 +1093,7 @@ function startEmbeddedWithPortSearch({ nodeExecutable, serverScript, buildChildE
       }
     },
     waitUntilReady: (port, timeoutMs) =>
-      waitForServer(buildReadinessUrl(`http://localhost:${port}`), timeoutMs),
+      waitForServer(buildReadinessUrl(`http://127.0.0.1:${port}`), timeoutMs),
     publish: (port) => {
       const previousPort = serverPort;
       serverPort = port;

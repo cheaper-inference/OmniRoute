@@ -15,6 +15,7 @@ import { createBackup } from "@/shared/services/backupService";
 import { maskCliConfigSecrets } from "../_lib/maskCliConfig";
 import { OMP_ROLE_IDS, type OmpRoleId } from "@/shared/constants/ompRoles";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
+import { stripTrailingSlashes } from "@omniroute/open-sse/utils/urlSanitize.ts";
 import { rewriteModelRolesBlock, writeFileAtomic } from "@/lib/cli-helper/ompConfigText";
 import {
   ConfigClobberRefusedError,
@@ -226,7 +227,7 @@ export async function GET(request: Request) {
 
 /** `<baseUrl>/v1`, with trailing slashes dropped first. */
 const normalizeOmpBaseUrl = (baseUrl: string): string => {
-  const trimmed = baseUrl.replace(/\/+$/, "");
+  const trimmed = stripTrailingSlashes(baseUrl);
   return trimmed.endsWith("/v1") ? trimmed : `${trimmed}/v1`;
 };
 

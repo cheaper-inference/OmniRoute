@@ -74,6 +74,7 @@ import {
 } from "./validation/cloudProviders";
 import {
   validateDeepgramProvider,
+  validateAzureSpeechProvider,
   validateAssemblyAIProvider,
   validateRevAiProvider,
   validateSonioxProvider,
@@ -335,6 +336,7 @@ async function dispatchProviderValidation({
     datalab: validateDatalabProvider,
     unstructured: validateUnstructuredProvider,
     nutrient: validateOcrWithoutKeyProbe,
+    "azure-speech": validateAzureSpeechProvider,
     "cloudflare-ai": validateCloudflareAiProvider,
     "v0-vercel": ({ apiKey, providerSpecificData }: any) =>
       validateV0VercelProvider({ apiKey, providerSpecificData, isLocal }),
@@ -498,6 +500,15 @@ async function dispatchProviderValidation({
         providerSpecificData,
         url: embeddingProvider?.baseUrl,
         modelId: embeddingProvider?.models?.[0]?.id || "voyage-4-lite",
+      });
+    },
+    assetfeed: ({ apiKey, providerSpecificData }: any) => {
+      const embeddingProvider = getEmbeddingProvider("assetfeed");
+      return validateEmbeddingApiProvider({
+        apiKey,
+        providerSpecificData,
+        url: embeddingProvider?.baseUrl,
+        modelId: embeddingProvider?.models?.[0]?.id || "assetfeed/assetfeed-embed-v1.3",
       });
     },
     "jina-ai": ({ apiKey, providerSpecificData }: any) =>
