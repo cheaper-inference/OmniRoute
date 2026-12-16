@@ -1,13 +1,7 @@
 {
   "version": 1,
   "base": "release/v3.8.56",
-  "paused": {
-    "reason": "manual",
-    "since": "2026-12-16T20:41:23.400Z",
-    "baseSha": null,
-    "detail": "infra: hadolint/semgrep docker pull recusado nos runners (authentication required) desde 20:19Z; b412/b413 Lint vermelho só nesse passo; retomar quando um run novo mostrar hadolint verde",
-    "issue": null
-  },
+  "paused": null,
   "inFlight": {
     "batchId": "b412",
     "kind": "batch",
@@ -185,16 +179,6 @@
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T07:38:14.785Z",
-      "type": "pr-dequeued",
-      "batchId": "b359",
-      "prs": [
-        22587
-      ],
-      "detail": "withdrawn: queue label removed",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49745474279"
-    },
     {
       "at": "2026-12-16T07:38:32.901Z",
       "type": "batch-started",
@@ -3224,9 +3208,15 @@
       "type": "paused",
       "detail": "infra: hadolint/semgrep docker pull recusado nos runners (authentication required) desde 20:19Z; b412/b413 Lint vermelho só nesse passo; retomar quando um run novo mostrar hadolint verde",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49899841858"
+    },
+    {
+      "at": "2026-12-16T21:45:48.698Z",
+      "type": "resumed",
+      "detail": "manual resume (was manual)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49912592684"
     }
   ],
-  "updatedAt": "2026-12-16T21:45:34.580Z",
+  "updatedAt": "2026-12-16T21:46:33.507Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
