@@ -16,7 +16,11 @@ import type { ConnectionMediaKind } from "@/shared/constants/serviceKinds";
 import { getDbInstance, rowToCamel, cleanNulls } from "./core";
 import { backupDbFile } from "./backup";
 import { encryptConnectionFields, decryptConnectionFields } from "./encryption";
-import { createLazyRowProxy, modelAvailabilityRevision } from "./providers/lazyConnectionView";
+import {
+  createLazyRowProxy,
+  modelAvailabilityRevision,
+  type ProviderConnectionRecord,
+} from "./providers/lazyConnectionView";
 import { invalidateDbCache, getCachedRawProviderConnections } from "./readCache";
 import { invalidateConnectionUpdate, type UpdateOpts } from "./readCache";
 import { reorderConnections } from "./providers/deletion";
@@ -332,7 +336,9 @@ export function getProviderConnectionsCount(filter: JsonRecord = {}): number {
   return row.cnt;
 }
 
-export async function getProviderConnectionById(id: string) {
+export async function getProviderConnectionById(
+  id: string
+): Promise<ProviderConnectionRecord | null> {
   const db = getDbInstance() as unknown as DbLike;
   ensureProviderSpecificDataSecretsEncrypted(db);
   const row = db.prepare("SELECT * FROM provider_connections WHERE id = ?").get(id);
@@ -352,7 +358,7 @@ export async function getProviderConnectionById(id: string) {
   Object.defineProperty(connection, modelAvailabilityRevision, {
     value: (row as JsonRecord).model_availability_revision,
   });
-  return connection;
+  return connection as ProviderConnectionRecord;
 }
 
 export interface ProviderConnectionDisplayMetadata {
@@ -733,10 +739,13 @@ export async function createProviderConnection(data: JsonRecord) {
       isCommonChatGptWebRetiredProviderId(merged.provider)
     ) {
       invalidateDbCache("connections");
-      return (await getProviderConnectionById(existingId)) ?? returnedConnection;
+      return (
+        (await getProviderConnectionById(existingId)) ??
+        (returnedConnection as ProviderConnectionRecord)
+      );
     }
 
-    return returnedConnection;
+    return returnedConnection as ProviderConnectionRecord;
   }
 
   // Generate name: prefer explicit name, then email, then a stable short-ID label.
@@ -871,10 +880,13 @@ export async function createProviderConnection(data: JsonRecord) {
     isRuntimeRetiredProviderId(providerId) ||
     isCommonChatGptWebRetiredProviderId(providerId)
   ) {
-    return (await getProviderConnectionById(String(connection.id))) ?? returnedConnection;
+    return (
+      (await getProviderConnectionById(String(connection.id))) ??
+      (returnedConnection as ProviderConnectionRecord)
+    );
   }
 
-  return returnedConnection;
+  return returnedConnection as ProviderConnectionRecord;
 }
 
 function _insertConnectionRow(db: DbLike, conn: JsonRecord) {
@@ -1261,10 +1273,12 @@ export async function updateProviderConnection(
     isRuntimeRetiredProviderId(merged.provider) ||
     isCommonChatGptWebRetiredProviderId(merged.provider)
   ) {
-    return (await getProviderConnectionById(id)) ?? returnedConnection;
+    return (
+      (await getProviderConnectionById(id)) ?? (returnedConnection as ProviderConnectionRecord)
+    );
   }
 
-  return returnedConnection;
+  return returnedConnection as ProviderConnectionRecord;
 }
 
 export {

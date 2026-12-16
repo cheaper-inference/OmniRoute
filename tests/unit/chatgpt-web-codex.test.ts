@@ -28,6 +28,7 @@ import {
   requireChatGptWebCodexRoute,
 } from "../../open-sse/executors/chatgpt-web-codex/models.ts";
 import {
+  connectionRuntimePaths,
   ensureConnectionStorageState,
   readConnectionStorageState,
 } from "../../open-sse/executors/chatgpt-web-codex/storageState.ts";
@@ -715,12 +716,16 @@ test("failed tunnel-client startup returns a useful cause without echoing the ru
 
 test("timed-out tunnel-client startup reports a sanitized recovery hint", async () => {
   const child = mockTunnelChild();
-  const started = ensureTunnelRuntimeReady(
-    testTunnelConfig("test-timeout-runtime-key"),
-    10,
-    { start: async () => child as never }
-  );
+  const started = ensureTunnelRuntimeReady(testTunnelConfig("test-timeout-runtime-key"), 10, {
+    start: async () => child as never,
+  });
   await assert.rejects(started, /timed out.*Tunnel ID and runtime key match/i);
+});
+
+test("tool broker uses a Windows named pipe endpoint on Windows", () => {
+  const paths = connectionRuntimePaths("synthetic-connection", "win32");
+  assert.match(paths.brokerSocketPath, /^\\\\\.\\pipe\\codex-chatgpt-web-[a-f0-9]{20}$/);
+  assert.doesNotMatch(paths.brokerSocketPath, /turn-broker\.sock$/);
 });
 
 test("tunnel runtime status and stop use only flags accepted by alias commands", () => {
