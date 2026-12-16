@@ -199,6 +199,44 @@ test("Cheaper Inference Messages respects explicit reasoning and forced tool cho
   }
 });
 
+test("MiniMax-M3.1-Flash thinking constraints follow MINIMAX_M31_FORCE_ADAPTIVE_THINKING (#22009)", async () => {
+  const flag = "MINIMAX_M31_FORCE_ADAPTIVE_THINKING";
+  const previous = process.env[flag];
+  const prepare = (thinking: Record<string, unknown>) =>
+    prepareUpstreamBody({
+      translatedBody: {
+        model: "MiniMax-M3.1-Flash",
+        max_tokens: 32000,
+        messages: [{ role: "user", content: "hi" }],
+        thinking,
+      },
+      provider: "minimax",
+      targetFormat: "claude",
+      credentials: null,
+      originModel: "MiniMax-M3.1-Flash",
+      modelToCall: "MiniMax-M3.1-Flash",
+    });
+  try {
+    // Off (the default): the request keeps the thinking the client sent.
+    delete process.env[flag];
+    assert.deepEqual((await prepare({ type: "disabled" })).thinking, { type: "disabled" });
+    assert.deepEqual((await prepare({ type: "enabled", budget_tokens: 8192 })).thinking, {
+      type: "enabled",
+      budget_tokens: 8192,
+    });
+
+    // On: disabled thinking is dropped and manual thinking collapses to adaptive.
+    process.env[flag] = "true";
+    assert.equal(Object.hasOwn(await prepare({ type: "disabled" }), "thinking"), false);
+    assert.deepEqual((await prepare({ type: "enabled", budget_tokens: 8192 })).thinking, {
+      type: "adaptive",
+    });
+  } finally {
+    if (previous === undefined) delete process.env[flag];
+    else process.env[flag] = previous;
+  }
+});
+
 test("attempt constraints rewrite Claude fields without changing the source", async () => {
   const source = {
     thinking: { type: "enabled", budget_tokens: 10000 },
