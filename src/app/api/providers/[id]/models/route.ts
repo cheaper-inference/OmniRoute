@@ -150,7 +150,7 @@ import {
   enrichLiveModelsWithDiscoveredCapabilities,
   buildOptionalBearerHeaders,
   buildNamedOpenAiStyleHeaders,
-  enrichOllamaLocalModels,
+  enrichOllamaModels,
 } from "./discovery/helpers";
 import {
   fetchAntigravityDiscoveryModelsCached,
@@ -1065,7 +1065,7 @@ export async function GET(
               ? normalizeOpenAiLikeModelsResponse(data, provider)
               : data.data || data.models || [];
             if (provider === "ollama-local")
-              models = await enrichOllamaLocalModels(models, baseUrl, proxy, token);
+              models = await enrichOllamaModels(models, baseUrl, proxy, token);
             break; // Success!
           }
 
@@ -2743,6 +2743,11 @@ export async function GET(
       console.log(
         `[models] ${provider}: fetched ${allModels.length} models across ${pageCount} pages`
       );
+    }
+    if (provider === "ollama-cloud") {
+      // #22994: /api/tags carries no window; /api/show does (<arch>.context_length).
+      const showBase = paginationBaseUrl.replace(/\/api\/tags(?:\?.*)?$/, "");
+      allModels = await enrichOllamaModels(allModels, showBase, proxy, token, "cloud");
     }
 
     if (getProviderConnectionFamilyIds("alibaba").includes(provider)) {
