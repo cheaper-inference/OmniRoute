@@ -5,9 +5,9 @@
  * one call is what produced GHSA-3f8g-pfh9-j687:
  *
  *   - `providerSpecificData` is the stored provider connection
- *     (`credentials?.providerSpecificData`) — OPERATOR config. Honored under
- *     block-metadata, so a self-hosted SearXNG on loopback/LAN keeps working
- *     while cloud metadata (IMDS credential theft) stays rejected (GHSA-j7j4).
+ *     (`credentials?.providerSpecificData`) — OPERATOR config. Self-hosted
+ *     SearXNG may use loopback/LAN. Firecrawl requires an explicit opt-in for
+ *     private hosts. Cloud metadata stays blocked in both cases (GHSA-j7j4).
  *   - `providerOptions` is `body.provider_options` — CALLER input. Honored only
  *     by a provider that is keyless AND opted in via
  *     `allowClientBaseUrlOverride`. A keyed builder attaches the OPERATOR's key
@@ -28,6 +28,8 @@ import {
   parseAndValidateNonMetadataUrl,
   parseAndValidatePublicUrl,
 } from "@/shared/network/outboundUrlGuard";
+import { getProviderOutboundGuard } from "@/shared/network/outboundUrlGuardPolicy";
+import { isLoopbackHost } from "@/shared/network/privateHost";
 import type { SearchProviderConfig } from "../../config/searchRegistry.ts";
 
 interface BaseUrlParams {
@@ -35,10 +37,29 @@ interface BaseUrlParams {
   providerSpecificData?: Record<string, unknown>;
 }
 
-/** Read one string setting from a SINGLE source, so callers can distinguish trust. */
+type FirecrawlBaseUrlParams = Pick<BaseUrlParams, "providerSpecificData"> & { baseUrl?: string };
+
+function nonBlankString(value: unknown): string | undefined {
+  return typeof value === "string" ? value.trim() || undefined : undefined;
+}
+
+/** Read one string setting from a single source, so callers can distinguish trust. */
 function readSetting(source: Record<string, unknown> | undefined, key: string): string | undefined {
-  const value = source?.[key];
-  return typeof value === "string" && value.trim().length > 0 ? value.trim() : undefined;
+  return nonBlankString(source?.[key]);
+}
+
+/** Select the Firecrawl override in request order and record who controls it. */
+export function resolveFirecrawlBaseUrl(
+  params: FirecrawlBaseUrlParams
+): { url: string; operatorConfigured: boolean } | undefined {
+  const envBaseUrl = nonBlankString(process.env.FIRECRAWL_BASE_URL);
+  if (envBaseUrl) return { url: envBaseUrl, operatorConfigured: true };
+
+  const callerBaseUrl = nonBlankString(params.baseUrl);
+  if (callerBaseUrl) return { url: callerBaseUrl, operatorConfigured: false };
+
+  const storedBaseUrl = readSetting(params.providerSpecificData, "baseUrl");
+  return storedBaseUrl ? { url: storedBaseUrl, operatorConfigured: true } : undefined;
 }
 
 /** Refusal for a caller-supplied `provider_options.baseUrl` (GHSA-3f8g-pfh9-j687). */
@@ -78,16 +99,32 @@ export function resolveSearchBaseUrl(config: SearchProviderConfig, params: BaseU
   return config.baseUrl.replace(/\/+$/, "");
 }
 
-export type SearchUrlGuard = "public-only" | "block-metadata";
+export type SearchUrlGuard = "public-only" | "local-only" | "block-metadata";
+
+export function firecrawlSearchUrlGuard(): SearchUrlGuard {
+  switch (getProviderOutboundGuard({ allowLocalByDefault: false })) {
+    case "none":
+      return "block-metadata";
+    case "block-metadata":
+      return "local-only";
+    case "public-only":
+      return "public-only";
+  }
+}
 
 /**
- * Guard for every hop of a request: `public-only` when the base URL came from the
- * caller, so neither its DNS answer nor a redirect can lead to loopback/LAN.
+ * Guard for every hop of a request. Firecrawl uses public-only for the default
+ * endpoint and caller URLs. Operator overrides can opt into loopback or private hosts.
  */
 export function searchBaseUrlGuard(
   config: SearchProviderConfig,
-  params: BaseUrlParams
+  params: BaseUrlParams & FirecrawlBaseUrlParams
 ): SearchUrlGuard {
+  if (config.id === "firecrawl") {
+    return resolveFirecrawlBaseUrl(params)?.operatorConfigured
+      ? firecrawlSearchUrlGuard()
+      : "public-only";
+  }
   if (config.fixedBaseUrl) return "block-metadata";
   if (readSetting(params.providerSpecificData, "baseUrl")) return "block-metadata";
   return readSetting(params.providerOptions, "baseUrl") && config.allowClientBaseUrlOverride
@@ -95,13 +132,18 @@ export function searchBaseUrlGuard(
     : "block-metadata";
 }
 
-/**
- * The same name check as the base URL, for each redirect Location
- * (./redirectGuard.ts). Defined here so this directory keeps a single import
- * of the shared URL guard.
- */
+/** Apply the search host policy to a configured endpoint or redirect target. */
+export function validateSearchUrl(url: string | URL, guard: SearchUrlGuard): URL {
+  const parsedUrl = parseAndValidateNonMetadataUrl(url);
+  if (
+    guard === "block-metadata" ||
+    (guard === "local-only" && isLoopbackHost(parsedUrl.hostname))
+  ) {
+    return parsedUrl;
+  }
+  return parseAndValidatePublicUrl(parsedUrl);
+}
+
 export function validateSearchRedirectUrl(url: URL, guard: SearchUrlGuard = "block-metadata"): URL {
-  return guard === "public-only"
-    ? parseAndValidatePublicUrl(url)
-    : parseAndValidateNonMetadataUrl(url);
+  return validateSearchUrl(url, guard);
 }

@@ -23,7 +23,7 @@ import { randomUUID } from "crypto";
  */
 
 export { resolveSearchBaseUrl, SearchBaseUrlOverrideError } from "./search/baseUrl.ts";
-import { resolveSearchBaseUrl, searchBaseUrlGuard } from "./search/baseUrl.ts";
+import { resolveSearchBaseUrl, searchBaseUrlGuard, type SearchUrlGuard } from "./search/baseUrl.ts";
 import type { SearchUsage } from "./search/reportedCost.ts";
 import {
   getSearchProvider,
@@ -1846,8 +1846,10 @@ async function tryProvider(
 
   let url = "";
   let init: RequestInit = {};
+  let guard: SearchUrlGuard;
   try {
     ({ url, init } = buildRequest(config, { ...params, token, providerSpecificData }));
+    guard = searchBaseUrlGuard(config, { ...params, providerSpecificData });
   } catch (err: any) {
     return {
       success: false,
@@ -1875,7 +1877,7 @@ async function tryProvider(
     config,
     url,
     init,
-    guard: searchBaseUrlGuard(config, { ...params, providerSpecificData }),
+    guard,
     controller,
     timer,
     query,
