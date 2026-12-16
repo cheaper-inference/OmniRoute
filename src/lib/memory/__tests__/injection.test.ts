@@ -221,7 +221,9 @@ describe("injectMemory — Claude-family cache-safe splice gate (#11290)", () =>
     // with HTTP 400, #11290). Memory is merged into the leading system message instead.
     expect(result.messages).toHaveLength(4);
     expect(result.messages[0].role).toBe("system");
-    expect(result.messages[0].content).toContain("Memory context: dark mode");
+    expect(result.messages[0].content).toContain(
+      "Memory context:\nKey: test-key\nValue: dark mode"
+    );
     expect(result.messages[0].content).toContain("SYSTEM PROMPT");
     expect(result.messages[2]).toEqual({ role: "assistant", content: "turn 1 answer" });
     expect(result.messages[3]).toEqual({ role: "user", content: "turn 2 question" });
