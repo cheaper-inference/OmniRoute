@@ -16,9 +16,9 @@ function sanitizeCredentialValue(value: string): string {
   return masked === value ? "[REDACTED]" : masked;
 }
 
-export function sanitizeHeaders(
-  headers: IncomingHttpHeaders | Record<string, string | string[] | undefined>
-): Record<string, string> {
+type HeaderInput = IncomingHttpHeaders | Record<string, string | string[] | undefined>;
+
+function sanitize(headers: HeaderInput, maskByName: boolean): Record<string, string> {
   const sanitized: Record<string, string> = {};
   for (const [rawName, rawValue] of Object.entries(headers)) {
     const name = rawName.trim().toLowerCase();
@@ -32,9 +32,27 @@ export function sanitizeHeaders(
 
     const value = Array.isArray(rawValue) ? rawValue.join(", ") : rawValue;
     sanitized[name] =
-      MASKED_CREDENTIAL_HEADERS.has(name) || isCredentialName(name)
+      MASKED_CREDENTIAL_HEADERS.has(name) || (maskByName && isCredentialName(name))
         ? sanitizeCredentialValue(value)
         : value;
   }
   return sanitized;
+}
+
+/**
+ * The copy of a request's headers that the Traffic Inspector shows and exports: also masks any
+ * header whose name says it is a credential.
+ */
+export function sanitizeHeaders(headers: HeaderInput): Record<string, string> {
+  return sanitize(headers, true);
+}
+
+/**
+ * The headers `MitmHandlerBase.fetchRouter` forwards to the router. These are request data, so a
+ * header the client chose keeps its value (an Idempotency-Key must stay distinct per request);
+ * only the fixed credential, cookie and hop-by-hop headers are changed, as before name-based
+ * masking was added for the display copy.
+ */
+export function sanitizeForwardedHeaders(headers: HeaderInput): Record<string, string> {
+  return sanitize(headers, false);
 }
