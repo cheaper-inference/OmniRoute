@@ -7,6 +7,7 @@ import { randomUUID } from "crypto";
 import { getDbInstance } from "./core";
 import { parseProxyUrl } from "../../../open-sse/utils/executorProxy";
 import { backupDbFile } from "./backup";
+import { encryptSecretColumn } from "./secretColumns";
 import type {
   JsonRecord,
   ProxyRegistryRecord,
@@ -156,7 +157,7 @@ function insertProxyRow(
     payload.host,
     Number(payload.port),
     payload.username || "",
-    payload.password || "",
+    encryptSecretColumn(payload.password || ""),
     payload.region || null,
     payload.notes || null,
     payload.status || "active",
@@ -176,13 +177,10 @@ function insertProxyRow(
 function mergePreservedProxyFields(existing: ProxyRegistryRecord, payload: Partial<ProxyPayload>) {
   const incomingUsername =
     typeof payload.username === "string" ? payload.username.trim() : undefined;
-  const incomingPassword =
-    typeof payload.password === "string" ? payload.password.trim() : undefined;
 
   return {
     // Omitted credentials mean preserve; explicitly provided blanks clear stored auth.
     username: incomingUsername === undefined ? existing.username : incomingUsername,
-    password: incomingPassword === undefined ? existing.password : incomingPassword,
     // subscription_id: only override when the caller explicitly passes it (string|null);
     // otherwise preserve whatever the existing row already carries.
     subscriptionId:
@@ -199,6 +197,8 @@ function updateProxyRow(
   payload: Partial<ProxyPayload>,
   now: string
 ) {
+  const incomingPassword =
+    typeof payload.password === "string" ? payload.password.trim() : undefined;
   const merged = {
     ...existing,
     ...payload,
@@ -208,7 +208,7 @@ function updateProxyRow(
 
   db.prepare(
     `UPDATE proxy_registry
-       SET name = ?, type = ?, host = ?, port = ?, username = ?, password = ?, region = ?, notes = ?, status = ?, source = ?, family = ?, subscription_id = ?, rotating_egress = ?, updated_at = ?
+       SET name = ?, type = ?, host = ?, port = ?, username = ?, password = COALESCE(?, password), region = ?, notes = ?, status = ?, source = ?, family = ?, subscription_id = ?, rotating_egress = ?, updated_at = ?
      WHERE id = ?`
   ).run(
     merged.name,
@@ -216,7 +216,8 @@ function updateProxyRow(
     merged.host,
     Number(merged.port),
     merged.username || "",
-    merged.password || "",
+    // null (password omitted) keeps the stored value as is, envelope or legacy plaintext.
+    incomingPassword === undefined ? null : encryptSecretColumn(incomingPassword),
     merged.region || null,
     merged.notes || null,
     merged.status || "active",

@@ -94,7 +94,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // #21031: the built-in OpenAI edit uses the same scoped quota-preflight selector (class B).
     "src/app/api/v1/images/edits/openAIEdit.ts": 1,
     "src/app/api/v1/images/edits/route.ts": 7,
-    "src/app/api/v1/images/generations/route.ts": 3,
+    // #18577: Rosebud selection has its own lookup, limited to the accounts whose catalog supports
+    // the model and to any pinned retry account. Same quota-preflight lookup (class B).
+    "src/app/api/v1/images/generations/route.ts": 4,
     "src/app/api/v1/images/upscale/route.ts": 1,
     "src/app/api/v1/messages/count_tokens/route.ts": 1,
     "src/app/api/v1/moderations/route.ts": 1,
@@ -359,6 +361,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "src/lib/providers/volcenginePlanBinding.ts": 1,
     "src/lib/proxyEgress.ts": 1,
     "src/lib/quota/connectionRecovery.ts": 2,
+    // #18577: reads a Rosebud connection's profile, activation and cached catalog. It selects nothing
+    // for dispatch: paid image requests run only on the connection the route's fenced lookup returned,
+    // so this is a state read (class C).
+    "src/lib/rosebud/provider.ts": 6,
     // #18630: the opt-in reset-credit auto-spend sweep lists the active Codex OAuth
     // connections only to hand each id to spendExpiringResetCredits() in
     // codexResetCredits.ts, whose loadCodexConnection() carries the auxiliary-lease
