@@ -74,7 +74,7 @@
         "labeledAt": "2026-12-16T14:54:25Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-16T15:04:25.189Z",
     "attempts": 0,
     "bisect": null,
@@ -192,7 +192,8 @@
         "author": "EslamOsama00",
         "labeledAt": "2026-12-16T14:34:14Z"
       }
-    ]
+    ],
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -279,24 +280,6 @@
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T02:49:22.877Z",
-      "type": "land-blessed",
-      "batchId": "b343",
-      "prs": [
-        20525,
-        20482,
-        22913,
-        22957,
-        22958,
-        22911,
-        22959,
-        22439
-      ],
-      "sha": "c8b50250c76291d3a250eea023b2e65d54d46b29",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49704666860"
-    },
     {
       "at": "2026-12-16T02:49:26.022Z",
       "type": "landed",
@@ -3629,9 +3612,27 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49828886604"
+    },
+    {
+      "at": "2026-12-16T15:27:45.367Z",
+      "type": "checks-green",
+      "batchId": "b393",
+      "prs": [
+        22788,
+        22934,
+        22940,
+        21996,
+        22535,
+        20688,
+        21179,
+        22072,
+        23009
+      ],
+      "sha": "e5d313484a38cb74f248b05ca8eaa07d5aac4255",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49832861294"
     }
   ],
-  "updatedAt": "2026-12-16T15:12:04.392Z",
+  "updatedAt": "2026-12-16T15:28:26.072Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3840,5 +3841,9 @@
       "startedAt": "2026-12-16T15:11:59.014Z",
       "status": "testing"
     }
-  ]
+  ],
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-16T15:28:26.072Z"
+  }
 }
