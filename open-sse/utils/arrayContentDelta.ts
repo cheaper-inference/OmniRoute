@@ -15,6 +15,8 @@
  * `content` (some Cloudflare Workers AI models stream digits as JSON numbers) becomes its string.
  */
 
+import { getAnyReasoningValue } from "./reasoningFields.ts";
+
 type JsonRecord = Record<string, unknown>;
 
 function isRecord(value: unknown): value is JsonRecord {
@@ -41,6 +43,31 @@ function splitContentParts(parts: unknown[]): { text: string; thinking: string }
     }
   }
   return { text, thinking };
+}
+
+function normalizeArrayContentMessage(message: JsonRecord): void {
+  const parts = message.content;
+  if (!Array.isArray(parts) || parts.length === 0) return;
+  // A string cannot represent image, audio, or other structured parts.
+  if (
+    !parts.every((part) => isRecord(part) && (part.type === "text" || part.type === "thinking"))
+  ) {
+    return;
+  }
+
+  const { text, thinking } = splitContentParts(parts);
+  message.content = text || null;
+  if (thinking) message.reasoning_content = getAnyReasoningValue(message) || thinking;
+}
+
+/** Normalize plain typed content in each message of a Mistral Chat Completions response. */
+export function normalizeArrayContentCompletion(completion: JsonRecord): void {
+  if (!Array.isArray(completion.choices)) return;
+  for (const choice of completion.choices) {
+    if (isRecord(choice) && isRecord(choice.message)) {
+      normalizeArrayContentMessage(choice.message);
+    }
+  }
 }
 
 /** Normalize one `delta` object. Returns true when it was changed. */

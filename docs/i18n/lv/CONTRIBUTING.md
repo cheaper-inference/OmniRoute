@@ -15,119 +15,106 @@ ar to līgumiem, mērķētiem testiem, CI pārklājumu un saskaņošanas darbīb
 
 ## Izstrādes iestatīšana
 
-### Priekšnosacījumi
+### Priekšnoteikumi
 
-- **Node.js** `>=22.22.2 <23`, vai `>=24.0.0 <27` (ieteicams: 24 LTS)
-- **npm** 10+
+- **Node.js** `>=22.22.2 <23` vai `>=24.0.0 <27` (ieteicams: 24 LTS)
+- **npm** 10 +
 
-> **Windows ar Node 24:** izmantojiet pašreizējo 24 LTS labojumversiju (vismaz 24.20.0).
-> Vecākas versijas var pārtraukt darbību pēc veiksmīgiem testiem, kad `--test-force-exit` aizver
-> procesu. Node [Windows libuv labojums](https://github.com/nodejs/node/pull/61999) novērš
-> šo izpildlaika avāriju; atstājiet testu apgalvojumu un izpildītāja iziešanas pārbaudes iespējotas.
-
-> **npm v11+ lietotāji (Node 24+):** pēc `npm install` pārbaudiet, vai vietējie moduļi tika instalēti:
-> `node -e "require('better-sqlite3')"`. Ja komanda neizdodas ar `MODULE_NOT_FOUND`,
-> izpildiet `npm approve-scripts better-sqlite3 && npm install`. Skatiet
-> [Problēmu novēršana](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module).
+> **Windows ar 24. mezglu:** izmantojiet pašreizējo 24 LTS ielāpu (vismaz 24.20.0). Agrākie laidieni var tikt pārtraukti pēc veiksmīgiem testiem, kad `--test-force-exit` aizver procesu. Node's [Windows libuv fix](https://github.com/nodejs/node/pull/61999) risina šo izpildlaika avāriju; saglabājiet iespējotus testa apgalvojumus un skrējēja izejas pārbaudes.
 
 - **Git**
 
-### Klonēšana un instalēšana
+### Klonēt un instalēt
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+Instalēšanai izmantojiet kasi ar savu atkarības koku. Lai atbilstu CI npm versijai, izmantojiet [config/ci/toolchain.json](config/ci/toolchain.json) tapu.
+
+`setup:dev` sagatavo bloķēto Bun izpildāmo failu, pārbauda instalētos vietējos izpildlaikus, sinhronizē `.env` un instalē Husky āķus. Sagatavojiet OpenCode izpildāmo failu pirms integrācijas komplekta lokālas palaišanas.
+
+```bash
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
 ### Vides mainīgie
 
-```bash
-# Izveidojiet .env no veidnes
-cp .env.example .env
+Palaidiet `npm run env:sync`, lai izveidotu `.env` no veidnes vai pievienotu trūkstošos ierakstus. Tas ģenerē mašīnas ID sāli jaunai videi un saglabā esošās vērtības. Serveris nodrošina JWT un API atslēgas noslēpumus pirmajā palaišanas reizē.
 
-# Ģenerējiet nepieciešamos noslēpumus
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
-```
+Galvenie attīstības mainīgie:
 
-Galvenie izstrādes mainīgie:
-
-| Mainīgais              | Noklusējuma vērtība izstrādē | Apraksts                      |
+| Mainīgs                | Izstrādes noklusējums        | Apraksts                      |
 | ---------------------- | ---------------------------- | ----------------------------- |
 | `PORT`                 | `20128`                      | Servera ports                 |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`     | Frontend pamata URL           |
-| `JWT_SECRET`           | (ģenerējiet iepriekš)        | JWT parakstīšanas noslēpums   |
-| `INITIAL_PASSWORD`     | `CHANGEME`                   | Pirmās pieteikšanās parole    |
-| `APP_LOG_LEVEL`        | `info`                       | Žurnāla detalizācijas līmenis |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`     | Pamata URL priekšgalam        |
+| `JWT_SECRET`           | (ģenerēts startēšanas laikā) | JWT parakstīšanas noslēpums   |
+| `INITIAL_PASSWORD`     | `CHANGEME`                   | Pirmā pieteikšanās parole     |
+| `APP_LOG_LEVEL`        | `info`                       | Žurnāla daudzveidības līmenis |
 
 ### Informācijas paneļa iestatījumi
 
-Informācijas panelī ir pieejami lietotāja saskarnes slēdži funkcijām, kuras var konfigurēt arī, izmantojot vides mainīgos:
+Informācijas panelis nodrošina UI pārslēgšanu funkcijām, kuras var konfigurēt arī, izmantojot vides mainīgos:
 
-| Iestatījuma atrašanās vieta | Slēdzis            | Apraksts                                         |
-| --------------------------- | ------------------ | ------------------------------------------------ |
-| Settings → Advanced         | Debug Mode         | Iespējot atkļūdošanas pieprasījumu žurnālus (UI) |
-| Settings → General          | Sidebar Visibility | Rādīt/slēpt sānjoslas sadaļas                    |
+| Atrašanās vietas iestatīšana | Pārslēgt            | Apraksts                                         |
+| ---------------------------- | ------------------- | ------------------------------------------------ |
+| Iestatījumi → Advanced       | Atkļūdošanas režīms | Iespējot atkļūdošanas pieprasījumu žurnālus (UI) |
+| Iestatījumi → General        | Sānjoslas redzamība | Show/hide sānjoslas sadaļas                      |
 
-Šie iestatījumi tiek glabāti datubāzē un saglabājas pēc atkārtotas palaišanas, ja tie ir iestatīti, ignorējot vides mainīgo noklusējuma vērtības.
+Šie iestatījumi tiek glabāti datu bāzē un tiek saglabāti visā restartēšanas laikā, iestatot env var noklusējuma iestatījumus.
 
-### Palaišana lokāli
+### Skriešana lokāli
 
 ```bash
-# Izstrādes režīms (automātiska pārlāde)
+# Development mode (hot reload)
 npm run dev
 
-# Produkcijas būvējums
+# Production build
 npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# Ātra aizmugursistēmas/API kompilācija līdzautoru izmaiņām
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# Izlaides būvējums (tīra pārbūve + HEAD marķieris — nepieciešams izvietošanai)
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
 npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# Izplatīta porta konfigurācija
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-Līdzautoru būvējums veic tikai kompilācijas validāciju: tas neizveido atsevišķo
-distribūciju un nebūvē neobligātos vietējās pakotnes līdzekļus. Izmantojiet parasto produkcijas būvējumu,
-ja nepieciešams validēt publicējamo pakotni.
+Līdzautora būvējums veic tikai kompilēšanas validāciju: tā nemontē atsevišķu izplatīšanu vai neveido izvēles vietējā iepakojuma līdzekļus. Izmantojiet parasto ražošanas versiju, ja nepieciešams apstiprināt nosūtāmo komplektu.
 
-### Būvējuma izvades izkārtojums
+### Veidot izvades izkārtojumu
 
-| Direktorija | Saturs                                                                           | Izsekota |
-| ----------- | -------------------------------------------------------------------------------- | -------- |
-| `src/`      | Lietotnes pirmkods (TypeScript / TSX)                                            | Jā       |
-| `.build/`   | Starpfaili — `next build` izvade (ignorēta Git sistēmā, `distDir = .build/next`) | Nē       |
-| `dist/`     | Publicējamā pakotne — izveidota ar `assembleStandalone` (ignorēta Git sistēmā)   | Nē       |
+| Direktorija | Saturs                                                                    | Izsekots |
+| ----------- | ------------------------------------------------------------------------- | -------- |
+| `src/`      | Lietojumprogrammas avots (TypeScript / TSX)                               | Jā       |
+| `.build/`   | Starpprodukti — `next build` izvade (gitignored, `distDir = .build/next`) | Nē       |
+| `dist/`     | Nosūtāms — komplekts, ko montējis `assembleStandalone` (gitignorēts)      | Nē       |
 
-Būvēšanas process notiek vienā piegājienā:
+Celtniecības cauruļvads ir vienā piegājienā:
 
 ```
 npm run build
-  └─ next build → .build/next/standalone  (Next.js izvade)
-  └─ assembleStandalone()                 (kopē standalone + static + public + native assets)
+  └─ next build → .build/next/standalone  (Next.js output)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
        └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-`npm run build:release` papildus vispirms notīra abas direktorijas un ieraksta
-`dist/BUILD_SHA` (= `git rev-parse --short HEAD`) kā izvietošanas integritātes marķieri.
+`npm run build:release` papildus vispirms iztīra abus direktorijus un ieraksta `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) kā izvietošanas integritātes kontrolieri.
 
-`npm run build:contributor` izmanto tikai aizmugursistēmas būvējuma profilu. Būvēšanas laikā
-tas īslaicīgi aizstāj informācijas paneļa UI failus ar tukšiem failiem, saglabā API maršrutu
-apstrādātājus un pēc būvējuma atjauno sākotnējos failus. Izmantojiet `npm run build`, ja izmaiņas
-ietekmē informācijas paneļa UI, vai pilnai izlaides validācijai; līdzautoru profils neaizstāj izlaides būvējumu.
+`npm run build:contributor` izmanto tikai aizmugursistēmas veidošanas profilu. Veidošanas laikā tas īslaicīgi aptur informācijas paneļa UI failus, saglabā API maršruta apstrādātājus un atjauno sākotnējos failus pēc izveides. Izmantojiet `npm run build`, lai veiktu izmaiņas, kas ietekmē informācijas paneli UI, vai pilnīgai laidiena validācijai; līdzautora profils neaizstāj laidiena būvējumu.
 
-> **Piezīme par VPS izvietošanu:** attālā attēla direktorija `/usr/lib/node_modules/omniroute/app/`
-> paliek nemainīta. Izvietošanas prasmes tajā sinhronizē `dist/` saturu, izmantojot rsync.
-> Mainīts ir tikai repozitorijā esošais būvējuma izvades ceļš (`app/` → `dist/`).
+> **VPS izvietošanas piezīme:** attālais attēlu direktorijs `/usr/lib/node_modules/omniroute/app/` nav mainīts. Izvietošanas prasmes rsync tajā `dist/` saturu. Pārvietots tikai repo būves izvades ceļš (`app/` → `dist/`).
 
-Noklusējuma URL:
+Noklusējuma URLs:
 
-- **Informācijas panelis**: `http://localhost:20128/dashboard`
+- **Informācijas panelis** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
 
 ---
@@ -177,89 +164,85 @@ Tvērumi (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`
 
 ---
 
-## Testu izpilde
+## Skriešanas testi
 
 ```bash
-# Visi testi (vienībtesti + vitest + ekosistēma + e2e)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# Atsevišķs testa fails (Node.js iebūvētais testu izpildītājs — to izmanto lielākā daļa testu)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# Tikai jūsu izmaiņu ietekmētie vienībtesti (tas pats TIA atlasītājs kā CI pārbaudē, #8084)
-npm run test:scoped            # izmaiņas pēdējā komitā (vai darba kokā)
-npm run test:scoped:staged     # tikai sagatavotās izmaiņas — labi sader ar izpildi pirms komita
-npm run test:scoped:full       # vispirms no jauna izveido importēšanas grafa karti (pēc failu pievienošanas/pārvietošanas)
-# Izejas kods 1 + "izpildiet pilno komplektu" nozīmē, ka ir mainīts centrmezgla fails (tsconfig, package.json, …) vai
-# nekartēts avota fails — atlasītājs droši pārtrauc darbu un nekad klusām neizlaiž testus.
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
-# Vitest (MCP serveris, autoCombo, kešatmiņa)
+# Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# E2E testi (nepieciešams Playwright)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
-# Protokolu klientu E2E (MCP transporti, A2A)
+# Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# Ekosistēmas saderības testi
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Pārklājuma slieksnis: 60% priekšrakstu/rindu/funkciju/zaru
+# Coverage gate: 60% statements/lines/functions/branches
 npm run test:coverage
 npm run coverage:report
 
-# Lintēšanas un formatējuma pārbaude
+# Lint + format check
 npm run lint
 npm run check
 
-# Ar slēdzi iespējota reālās augšupstraumes combo ātrā pārbaude (nepieciešama VPS piekļuve un reālu pakalpojumu sniedzēju kredīti)
-# Izmanto REĀLUS pakalpojumu sniedzējus — rada nelielas izmaksas. NEKAD netiek izpildīta CI. Ja slēdzis nav iestatīts, tiek korekti izlaista.
-# Nepieciešama: ssh root@192.168.0.15 piekļuve (no VPS tiek ielādēts tikai lasāms DB momentuzņēmums).
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# 3. posma VPS tiešā ātrā pārbaude — vienkārši Node ESM skripti, kas tieši izmanto aktīvo .15 serveri.
-# Nepieciešama: ssh root@192.168.0.15 piekļuve (combo tiek izveidoti/noņemti, izmantojot SSH sqlite).
-# Izmanto REĀLUS pakalpojumu sniedzējus (nelielas izmaksas). Izveido/dzēš tikai __live_test__* combo. NEKAD netiek izpildīta CI.
-# .15 serverī ir REQUIRE_API_KEY=false, tāpēc API atslēga nav nepieciešama, taču, ja iestatīti COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY, tie tiek ievēroti.
-npm run test:combo:live:vps              # 7 HTTP scenāriji (prioritāte/cikliska atlase/svēršana/izmaksas/apvienošana/automātiska atlase + darbspēja)
-npm run test:combo:live:vps:failover     # pievieno reālu kļūmjpārlēces scenāriju starp pakalpojumu sniedzējiem (kopā 8)
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
-Piezīmes par pārklājumu:
+Pārklājuma piezīmes:
 
-- `npm run test:coverage` mēra avota pārklājumu galvenajam vienībtestu komplektam, izslēdz `tests/**` un iekļauj `open-sse/**`
-- Izmaiņu pieprasījumos ir jāsaglabā vismaz **60%** priekšrakstu/rindu/funkciju/zaru pārklājuma slieksnis
-- Ja PR maina produkcijas kodu mapē `src/`, `open-sse/`, `electron/` vai `bin/`, tajā pašā PR ir jāpievieno vai jāatjaunina automatizētie testi
-- `npm run coverage:report` izdrukā jaunākās pārklājuma izpildes detalizētu pārskatu par katru failu
-- `npm run test:coverage:legacy` saglabā vecāko metriku vēsturiskai salīdzināšanai
-- Pakāpeniskā pārklājuma uzlabošanas ceļvedi skatiet failā `docs/ops/COVERAGE_PLAN.md`
+- `npm run test:coverage` notīra `coverage/` pirms `c8` palaišanas. Tas mēra avota pārklājumu galvenajai vienības testa komplektam, neietver `tests/**` un ietver `open-sse/**`.
+- Izvilkšanas pieprasījumiem ir jāsaglabā pārklājuma vārti** 60%+** statements/lines/functions/branches
+- Ja PR maina ražošanas kodu `src/`, `open-sse/`, `electron/` vai `bin/`, tai ir jāpievieno vai jāatjaunina automatizētie testi tajā pašā PR
+- `npm run coverage:report` izdrukā detalizētu ziņojumu par katru failu no jaunākās pārklājuma darbības
+- `npm run test:coverage:legacy` saglabā vecāko metriku vēsturiskam salīdzinājumam
+- Skatiet `docs/ops/COVERAGE_PLAN.md`, lai uzzinātu pakāpenisku pārklājuma uzlabošanas ceļvedi
 
-### Izmaiņu pieprasījuma prasības
+### Izvilkšanas pieprasījuma prasības
 
-Pirms PR atvēršanas izmantojiet
-[ieteicamo ieguldījumu procesu](docs/ops/CONTRIBUTION_GOLDEN_PATH.md), lai izpildītu mērķēto ciklu
-jūsu veiktajām izmaiņām. Par pilno vienībtestu komplektu (4 CI daļas), Vitest, **60%+** pārklājuma slieksni un
-produkcijas būvējumu atbild CI — to lokāla izpilde nesniedz nekādu papildu informāciju, ko PR
-pārbaudes jau nesniegtu, un mazāk jaudīgās iekārtās tā var pārslogot sistēmu (#8084):
+Pirms PR atvēršanas izmantojiet [ieguldījumu zelta ceļu](docs/ops/CONTRIBUTION_GOLDEN_PATH.md), lai palaistu fokusēto cilpu par izmaiņām. Pilns komplekts (4 CI shards), Vitest,** 60%+** Pārklājuma vārti, un par ražošanas būvniecību ir atbildīgs CI— to palaišana lokāli nedod nekādu signālu, ko PR pārbaudes jau nedos, un mazākās iekārtās tas var piesātināt resursdatoru (#8084):
 
-- Izpildiet testa failus, kas pārbauda jūsu izmaiņas: `node --import tsx/esm --test tests/unit/<file>.test.ts`
-- Izpildiet `npm run lint`
-- Ikreiz, kad mainās produkcijas kods, tajā pašā PR iekļaujiet vai atjauniniet automatizētos testus
-- `node:test` failos katru augstākā līmeņa `await` (piemēram, `await import(...)`) novietojiet pirms pirmā `test()` / `describe()`: izmantojot `--test-force-exit`, pēc tā reģistrētie testi var klusām vispār netikt izpildīti (#18045; to nodrošina `npm run check:test-tla-order`)
-- Ja ir mainīts produkcijas kods, PR aprakstā norādiet mainītos vai pievienotos testa failus
-- Ja projektam CI vidē ir konfigurēti noslēpumi, pārbaudiet PR SonarQube rezultātu
+- Palaidiet testa failus, kas aptver izmaiņas: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Palaist `npm run lint`
+- Ikreiz, kad mainās ražošanas kods, iekļaujiet vai atjauniniet automatizētos testus tajā pašā PR
+- `node:test` failos ievietojiet katru augstākā līmeņa `await` (piemēram, `await import(...)`) pirms pirmā `test()` / `describe()`: zem `--test-force-exit` testi, kas reģistrēti pēc tā, nevar klusi darboties nekad (#18045; uzspiež `npm run check:test-tla-order`)
+- Mainot ražošanas kodu, iekļaujiet mainītos vai pievienotos testa failus PR aprakstā
+- Pārbaudiet SonarQube rezultātu PR, kad CI ir konfigurēti projekta noslēpumi
 
-Pašreizējais testu statuss: **122 vienībtestu faili**, kas aptver:
+Pašreizējais pārbaudes statuss:** 122 vienību testa faili** pārklājums:
 
-- Pakalpojumu sniedzēju tulkotājus un formātu pārveidošanu
-- Ātruma ierobežošanu, ķēdes pārtraucēju un noturību
-- Semantisko kešatmiņu, idempotenci un progresa izsekošanu
-- Datubāzes operācijas un shēmu (21 DB modulis)
-- OAuth plūsmas un autentifikāciju
-- API galapunktu validāciju (Zod v4)
-- MCP servera rīkus un tvēruma ierobežojumu piemērošanu
-- Memory un Skills sistēmas
+- Nodrošinātājs tulkotāji un formātu konvertēšana
+- Ātruma ierobežošana, ķēdes pārtraucējs un elastība
+- Semantiskā kešatmiņa, idempotence, progresa izsekošana
+- Datu bāzes darbības un shēma (21 DB modulis)
+- OAuth plūsmas un autentifikācija
+- API galapunkta validācija (Zod v4)
+- MCP servera rīki un tvēruma izpilde
+- Atmiņas un prasmju sistēmas
 
 ---
 
@@ -400,6 +383,32 @@ Uzrakstiet vienību testus direktorijā `tests/unit/`, kas aptver vismaz:
 
 ---
 
+## Labojiet bezmaksas plānu 10 minūšu laikā
+
+1. Atveriet pakalpojumu sniedzēja oficiālo lapu. Kopējiet teikumu vai JSON lauku, kas parāda izmaiņas.
+2. Atrodiet rindu `open-sse/config/freeModelCatalog.data.ts`. Atjauniniet `monthlyTokens`, `freeType` vai IDs pēc vajadzības. Atjauniniet `// evidence:` komentāru ar URL, datumu un citātu. Iestatiet `FREE_CATALOG_CURATED_AT` uz datumu, kad pārbaudījāt avotu.
+3. Rindai, kas joprojām nodrošina bezmaksas piekļuvi, palaidiet palīgu ar atjaunināto nodrošinātāju un modeli IDs un oficiālo avotu URL.
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   Pievienojiet JSON `evidence` masīvam `config/quality/free-catalog-evidence.json`, aizstājot jebkuru šīs rindas ierakstu. Aizpildiet katru `TODO` ar avota izrakstu, ja tas tiek pieprasīts, kopsavilkumu, ierobežojumus un savu vārdu vai GitHub rokturi. Noņemiet rindas veco atslēgu no `debt` ja tāda ir. Noņemiet novecojušos ierakstus modelim IDs, kas tika noņemti, pārdēvēti vai atzīmēti `discontinued`.
+
+4. Tajā pašā PR atjauniniet pakalpojumu sniedzēja zondi `scripts/quality/catalog-drift/manifest.json`. Atjauniniet paredzamo frāzi vai JSON apgalvojumu, `excerpt.sha256_16` un `backs`, ja nepieciešams. Pievienojiet zondi, ja pakalpojumu sniedzējam tādas nav. Izmantojiet publisku GET lapai vai API pakalpojumu sniedzēja domēnā. Ja šodienas avots ir pretrunā ar katalogu un labojums ir jāgaida, nemainiet `backs`, lai to paslēptu. Sakiet to izdevumā un PR aprakstā. Ja zonde joprojām konstatē tās pašas izmaiņas pēc problēmas slēgšanas, detektors komentē, ka zonde joprojām redz veco bāzes līniju.
+5. Palaidiet abas pārbaudes.
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. Atveriet PR un pievienojiet `Closes #<issue>` tā aprakstam.
+
+[Ziņot par izmaiņām bezmaksas plānā](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml). Kad problēmu rakstīšana ir iespējota, ikdienas detektors atklāj `catalog-drift` problēmas, kuras var uztvert ikviens.
+
+---
+
 ## Pull Request Checklist
 
 - [ ] Pārbaudes nokārtotas (`npm test`)
@@ -431,8 +440,8 @@ Pēc tam izmantojiet `/deploy-vps-*-cc` prasmes, kas ar rsync sinhronizē `dist/
 
 ## Palīdzības saņemšana
 
-- **Arhitektūra**: Skatiet [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
-- **API atsauce**: Skatiet [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
-- **Drošības dokumentācija**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **Ekspluatācijas dokumentācija**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **Problēmas**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **Arhitektūra** : Skatiet [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
+- **API atsauce** : Skatiet [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
+- **Drošības dokumenti** : [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **Ops dokumenti** : [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **problēmas** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

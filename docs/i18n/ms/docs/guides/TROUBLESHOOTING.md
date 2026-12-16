@@ -96,52 +96,47 @@ Amaran tersebut berpunca daripada julat kebergantungan setara yang lapuk dalam p
 
 ---
 
-## Amaran npm install-scripts Disekat (pemasangan global)
+## npm install-scripts Amaran Disekat (pemasangan global)
 
 <a name="npm-install-scripts-blocked-warning-global-install"></a>
 
-Apabila menjalankan `npm install -g omniroute`, versi npm yang lebih baharu (v11+ dan v12+) menyekat skrip kitar hayat pakej secara lalai dan memaparkan amaran install-scripts:
-
-```
-npm warn install-scripts 7 packages had install scripts blocked because they are not covered by allowScripts:
-  omniroute@<version> (postinstall: node scripts/build/postinstall.mjs)
-  keytar, @parcel/watcher, @swc/core, protobufjs, esbuild, onnxruntime-node
-```
-
-### Bolehkah amaran ini diabaikan?
-
-**Sebahagiannya, tetapi menjalankan aplikasi tanpa skrip tidak disyorkan.** OmniRoute menyediakan mekanisme sandaran yang baik: jika pengikatan natif `better-sqlite3` tidak dapat dimuatkan daripada berkas kendiri, aplikasi akan beralih kepada pemacu alternatif seperti `node:sqlite` atau `sql.js` (lihat [Penyelesaian Masa Jalan SQLite](../ops/SQLITE_RUNTIME.md)). Pelayan masih akan dimulakan, tetapi penggunaan mekanisme sandaran WASM seperti `sql.js` akan menyahdayakan mod WAL (Write-Ahead Logging) SQLite serta meningkatkan penggunaan memori dan overhed penyegerakan cakera.
-
-### Skrip manakah yang sebenarnya diperlukan?
-
-Bukan semua skrip yang disekat penting untuk menjalankan OmniRoute:
-
-- **Penting (`omniroute`, `better-sqlite3`):** OmniRoute dijalankan daripada berkas aplikasi kendiri Next.js (`dist/`). Semasa pemasangan, npm memuat turun atau menyusun pemacu SQLite natif khusus hos dalam `node_modules/better-sqlite3/` peringkat teratas. Skrip `postinstall` OmniRoute (`scripts/build/postinstall.mjs`) kemudian mengesahkan dan menyalin perduaan khusus hos ini ke dalam `dist/node_modules/` supaya pelayan kendiri boleh mengaksesnya. Jika skrip postinstall `omniroute` disekat, langkah penyalinan ini akan dilangkau.
-- **Pilihan/transitif (`keytar`, `@parcel/watcher`, `@swc/core`, `protobufjs`, `esbuild`):** Ini ialah pembantu binaan, alat pemantau atau utiliti rantai kunci sistem. Membenarkannya akan mengelakkan amaran binaan, tetapi pakej tersebut tidak diperlukan untuk fungsi penghalaan teras.
-- **Dikecualikan (`onnxruntime-node`):** Kebergantungan pilihan untuk pembenaman AI setempat dan **tidak** diperlukan untuk menjalankan OmniRoute. Skrip postinstall pakej ini memuat turun aset CUDA bersaiz ~300MB daripada NuGet; jangan masukkannya dalam senarai dibenarkan melainkan anda memang berhasrat untuk menggunakan pecutan ONNX setempat pada perkakasan yang disokong.
-
-### Penyelesaian yang disyorkan
-
-Untuk membenarkan skrip pemasangan yang diperlukan semasa pemasangan global dan menyenyapkan amaran, gunakan `--allow-scripts` untuk OmniRoute dan kebergantungan natifnya:
+Versi npm yang lebih baharu boleh memberi amaran tentang cangkuk pergantungan yang disekat. Pasang dengan pilihan platform didayakan dan cangkuk kitaran hayat disekat.
 
 ```bash
-npm install -g omniroute --allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-Sebagai alternatif, untuk mengkonfigurasi tetapan ini secara kekal bagi semua pemasangan global dalam akaun pengguna anda:
+`better-sqlite3.serverReady` dalam output diagnostik melaporkan sama ada pelayan boleh memuatkan `better-sqlite3` daripada pemasangan npm, buka `:memory:` dan melengkapkan pertanyaan. Pakej yang diterbitkan menyelesaikan kebergantungan daripada `node_modules` pengguna. Pengikatan wreq yang sepadan tiba sebagai pilihan platform.
+
+### Bukti kelayakan sedia ada dalam rantai kunci sistem
+
+Jika anda sudah menggunakan rantai kunci untuk bukti kelayakan CLI, sediakan pengikatan `keytar@7.9.0` yang dipasang sebelum menggunakan konteks tersebut:
 
 ```bash
-npm config set allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-npm install -g omniroute
+omniroute runtime repair --keytar
 ```
 
-### Sahkan pemasangan anda
-
-Selepas pemasangan, jalankan alat diagnostik terbina dalam untuk memastikan pengikatan natif dan persekitaran masa jalan berada dalam keadaan baik:
+Operasi keserasian eksplisit ini boleh mengambil prebuild keytar daripada GitHub di luar semakan integriti pakej npm. Jika prabina tidak tersedia, cangkuk keytar boleh menggunakan rantai alat tempatan. Pada npm 12, anda boleh mengikut serta versi yang disemak sahaja semasa pemasangan global.
 
 ```bash
-omniroute doctor
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
 ```
+
+### Masa jalan ONNX CPU pilihan
+
+Pakej ONNX termasuk binari CPU. Pada keluaran npm lama dengan kitaran hayat didayakan, cangkuk Linux x64 ONNX boleh mencuba muat turun CUDA daripada NuGet. npm boleh menggugurkan rantai pergantungan pilihan itu jika cangkuk gagal. Pasang semula dengan `--ignore-scripts --include=optional` untuk menggunakan masa jalan CPU yang dibungkus. Jika anda perlu menguji dengan kitaran hayat warisan aktif, tetapkan pembolehubah persekitaran `ONNXRUNTIME_NODE_INSTALL=skip` sebelum menjalankan npm.
+
+ONNX Runtime 1.30.0 mempunyai pengikatan CPU untuk Linux glibc dan Windows pada x64 dan arm64 serta macOS pada arm64. Intel macOS, Linux musl dan Android/Termux berada di luar set binari CPU itu. mampatan LLMLingua gagal dibuka jika masa jalan pilihannya tidak tersedia. Pelayan teras dan wreq boleh beroperasi secara bebas.
+
+### Daripada pembayaran sumber
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+Pembayaran menyekat cangkuk kitaran hayat secara lalai. `setup:dev` menyediakan alat dev yang disemak, mengesahkan kebergantungan asli, menyegerakkan `.env` daripada `.env.example`, dan memasang cangkuk Git.
 
 ---
 
@@ -185,168 +180,107 @@ merangkuminya.
 
 ---
 
-## Positif Palsu Antivirus
+## Antivirus Positif Palsu
 
 <a name="antivirus-false-positives"></a>
 
-### Avast/AVG mengkuarantin `README.md` dengan `MD:HttpRequest-inf[Susp]`
+### Avast/AVG kuarantin `README.md` dengan `MD:HttpRequest-inf[Susp]`
 
-**Ini ialah positif palsu. Tiada apa-apa yang dijangkiti dan tiada tindakan diperlukan.**
+**Ini adalah positif palsu. Tiada apa-apa yang dijangkiti, dan tiada tindakan diperlukan.**
 
-Avast dan AVG menjalankan heuristik yang menandai fail teks biasa/Markdown yang mengandungi banyak
-pautan yang kelihatan seperti permintaan HTTP. `README.md` OmniRoute disertakan dalam pakej npm (ia
-disenaraikan dalam `package.json` → `files`), maka ia ditempatkan di `node_modules/omniroute/README.md` semasa
-pemasangan global — dan ia mengandungi kira-kira 15 contoh `http://localhost:20128/...` (titik akhir
-HTTP/SSE MCP, URL `.well-known` A2A dan petikan `curl`). Kepadatan pautan tersebut
-mencukupi untuk mencetuskan heuristik itu.
+Avast dan AVG menjalankan heuristik yang membenderakan fail plain-text/Markdown yang mengandungi banyak pautan yang kelihatan seperti permintaan HTTP. OmniRoute `README.md` dihantar ke dalam pakej npm (ia disenaraikan dalam `package.json` → `files`), jadi ia mendarat di `node_modules/omniroute/README.md` pada — pemasangan global dan ia mengandungi ~ 15 `http://localhost:20128/...` contoh (titik akhir MCP HTTP/SSE, A2A `.well-known` URL dan coretan `curl` ). Ketumpatan pautan itu sudah cukup untuk menghalang heuristik.
 
-Jika perkara ini baru berlaku kebelakangan ini: jenis fail tersebut tidak berubah. README telah menambah
-jadual titik akhirnya (MCP HTTP + SSE + A2A telah ditambahkan) dan lebih banyak contoh `curl`, yang menyebabkannya
-melepasi ambang.
+Jika ini bermula baru-baru ini: fail tidak berubah dalam bentuk. README meningkatkan jadual titik akhirnya (MCP HTTP + SSE + A2A telah ditambah) dan lebih banyak contoh `curl`, yang menolaknya melepasi ambang.
 
-Fail tersebut ialah dokumentasi pasif tanpa sebarang kandungan boleh laku. Anda boleh memulihkannya
-daripada kuarantin dengan selamat.
+Fail adalah dokumentasi lengai dengan kandungan boleh laku sifar. Anda boleh memulihkannya dengan selamat daripada kuarantin.
 
-**Tindakan yang perlu diambil:**
+**Apa yang perlu dilakukan:**
 
-1. **Hentikan pemberitahuan** — kecualikan direktori pemasangan dalam antivirus anda
-   (Avast: Settings → Exceptions), dengan menambahkan laluan `node_modules` global anda dan/atau
-   direktori data OmniRoute (`~/.omniroute/`).
-2. **Laporkan positif palsu** — <https://www.avast.com/false-positive-file-form.php>,
-   dengan melampirkan `README.md` yang dikuarantin. Inilah pembaikan yang membantu semua orang kerana
-   heuristik vendor tersebut bertindak secara berlebihan terhadap fail teks.
+1. **Hentikan pemberitahuan** — mengecualikan direktori pemasangan dalam antivirus anda (Avast: Tetapan → Pengecualian), menambah laluan `node_modules` global anda and/or dir data OmniRoute (`~/.omniroute/`).
+2. **Laporkan positif palsu** — <https://www.avast.com/false-positive-file-form.php>, melampirkan `README.md` yang dikuarantin . Ini adalah pembetulan yang membantu semua orang, kerana ia adalah heuristik vendor yang bertindak balas berlebihan terhadap fail teks.
 
-**Mengapa kami tidak "membetulkan" perkara ini di pihak kami:** semua contoh menggunakan `http://localhost`, dan
-localhost tidak boleh menggunakan `https` tanpa kerumitan sijil ditandatangani sendiri. Mengubah suai dokumentasi untuk
-mengelakkan heuristik satu vendor akan menyusahkan setiap pembaca semata-mata untuk memenuhi kehendak pepijat pengimbas.
+**Mengapa kami tidak "membetulkan" perkara ini di pihak kami:** contohnya semua `http://localhost`, dan localhost tidak boleh menjadi `https` tanpa geseran sijil yang ditandatangani sendiri. Mengganggu dokumen untuk mengelak heuristik satu vendor akan menyakiti setiap pembaca untuk memenuhi pepijat pengimbas.
 
-### Kaspersky menandai aplikasi Desktop sebagai `PDM:Trojan.Win32.Generic`
+### Kaspersky membenderakan apl Desktop sebagai `PDM:Trojan.Win32.Generic`
 
-**Ini ialah positif palsu daripada heuristik tingkah laku. Tiada apa-apa yang dijangkiti.** Awalan
-`PDM:` Kaspersky bermaksud keputusan tersebut datang daripada Proactive Defense Module (System Watcher),
-yang menilai perkara yang _dilakukan_ oleh pemasang dan bukannya memadankannya dengan perisian hasad yang diketahui. Apabila
-ia dicetuskan, Kaspersky "mengembalikan" keseluruhan pemasangan — dengan memadamkan fail yang telah
-ditulis — maka aplikasi akhirnya rosak atau hilang.
+**Ini adalah positif palsu daripada heuristik tingkah laku. Tiada yang dijangkiti.** Awalan `PDM:` Kaspersky bermaksud keputusan itu datang daripada Modul Pertahanan Proaktifnya (Pemerhati Sistem), yang menilai perkara yang _lakukan_ oleh pemasang dan bukannya memadankannya dengan perisian hasad yang diketahui. Apabila ia menyala, Kaspersky "memusingkan" keseluruhan pemasangan — yang memadamkan fail yang telah ditulisnya — supaya apl itu akhirnya rosak atau hilang.
 
-Fail yang ditandainya ialah komponen standard bagi kebergantungan sumber terbuka yang diisytiharkan dan disertakan bersama
-aplikasi desktop, contohnya:
+Fail yang dibenderakannya ialah bahagian stok kebergantungan sumber terbuka yang diisytiharkan yang digabungkan dengan apl desktop, contohnya:
 
-- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` dan
-  `workerProcessEntry.js` — [Playwright](https://playwright.dev), pustaka automasi
-  pelayar yang digunakan untuk log masuk penyedia dalam aplikasi dan sembang berasaskan pelayar.
-- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node`
-  — pengikatan natif `wreq-js` yang versinya ditetapkan, digunakan untuk HTTP dengan cap jari pelayar pada penyedia
-  berasaskan kuki web (`<arch>` ialah `x64` atau `arm64`).
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` dan `workerProcessEntry.js` — [Playwright](https://playwright.dev), pustaka automasi penyemak imbas yang digunakan untuk log masuk pembekal dalam apl dan sembang yang disokong penyemak imbas.
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — ikatan asli `wreq-js` yang disematkan digunakan untuk HTTP cap jari pelayar pada penyedia kuki web (`<arch>` ialah `x64` atau `arm64`).
 
-**Mengapa ia dicetuskan:** pemasang Windows **belum ditandatangani dengan kod**, maka pemasang NSIS
-yang tidak ditandatangani tidak mempunyai reputasi dan heuristik tingkah laku berjalan dengan tahap keagresifan maksimum. Apabila digabungkan
-dengan DLL natif yang disertakan dan ratusan fail `.js` yang ditulis di bawah
-`%LOCALAPPDATA%\Programs\OmniRoute` (termasuk direktori pakej dengan akhiran cincangan daripada binaan
-kendiri Next.js), hal ini mencukupi untuk mencetuskan heuristik tersebut. Penandatanganan kod telah dirancang;
-sehingga ia dilaksanakan, keluaran baharu mungkin mengulangi perkara ini.
+**Mengapa ia menyala:** pemasang Windows ialah** belum ditandatangani kod** , jadi pemasang NSIS yang tidak ditandatangani mempunyai reputasi sifar dan heuristik tingkah laku dijalankan pada pencerobohan maksimum. Digabungkan dengan DLL asli yang digabungkan dan beratus-ratus fail `.js` yang ditulis di bawah `%LOCALAPPDATA%\Programs\OmniRoute` (termasuk direktori pakej akhiran cincang daripada binaan kendiri Next.js ), itu sudah cukup untuk menghalang heuristik. Penandatanganan kod dirancang; sehingga ia mendarat, keluaran baharu boleh mengulangi perkara ini.
 
-**Tindakan yang perlu diambil:**
+**Apa yang perlu dilakukan:**
 
-1. **Sahkan muat turun anda terlebih dahulu** (untuk menolak kemungkinan fail telah diusik). Setiap keluaran menerbitkan
-   `latest.yml`, yang medan `sha512`-nya (base64) merangkumi pemasang `OmniRoute.Setup.<version>.exe`.
-   Dalam PowerShell, dari folder yang mengandungi pemasang:
+1. **Sahkan muat turun anda dahulu** (menolak fail yang diusik). Setiap keluaran menerbitkan `latest.yml`, yang medan `sha512` (base64) meliputi pemasang `OmniRoute.Setup.<version>.exe`. Dalam PowerShell, dari folder yang mengandungi pemasang:
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   Output mesti sepadan dengan `latest.yml` → `sha512`. Jika tidak sepadan, padamkan fail tersebut dan
-   muat turun semula hanya daripada [halaman keluaran GitHub](https://github.com/diegosouzapw/OmniRoute/releases).
-2. **Pulihkan + kecualikan** — pulihkan item yang dikembalikan daripada kuarantin dan tambahkan pengecualian
-   untuk `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Settings → Threats and Exclusions),
-   kemudian pasang semula.
-3. **Laporkan positif palsu** — <https://opentip.kaspersky.com/>. Laporan positif palsu
-   yang dihantar oleh pengguna benar-benar mempercepat proses penyenaraian dibenarkan.
+   Keluaran mesti sepadan dengan `latest.yml` → `sha512`. Jika tidak, padamkan fail dan muat turun semula hanya dari [halaman keluaran GitHub](https://github.com/cheaper-inference/OmniRoute/releases).
+2. **Pulihkan + exclude** — memulihkan item yang digulung semula daripada kuarantin dan tambah pengecualian untuk `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Tetapan → Ancaman dan Pengecualian), kemudian pasang semula.
+3. **Laporkan positif palsu** — <https://opentip.kaspersky.com/>. Laporan FP yang diserahkan pengguna benar-benar mempercepatkan penyenaraian dibenarkan.
 
 ---
 
-## Keserasian Node.js
+## Node.js Keserasian
 
 <a name="nodejs-compatibility"></a>
 
-### Halaman log masuk ranap atau memaparkan ralat "Module self-registration"
+### Halaman log masuk ranap atau menunjukkan ralat "pendaftaran diri modul".
 
-**Punca:** Anda menjalankan versi Node.js di luar tahap minimum persekitaran masa jalan selamat yang diluluskan oleh OmniRoute. Kes yang paling lazim ialah menjalankan tahap tampalan Node 22 atau 24 yang lebih lama dan berada di bawah tahap minimum keselamatan bertampal yang diperlukan oleh OmniRoute.
+**Punca:** Anda menjalankan versi Node.js di luar tingkat masa jalan selamat yang diluluskan oleh OmniRoute. Kes yang paling biasa ialah menjalankan tahap tampalan Node 22 atau 24 yang lebih lama yang berada di bawah aras tampalan keselamatan yang diperlukan oleh OmniRoute.
 
-**Gejala:**
+**simptom:**
 
-- Halaman log masuk memaparkan skrin kosong atau ralat pelayan
-- Konsol memaparkan `Error: Module did not self-register` atau ralat pengikatan natif yang serupa
-- Halaman log masuk memaparkan **sepanduk amaran berwarna jingga** berserta versi Node anda jika persekitaran masa jalan berada di luar dasar selamat yang disokong
+- Halaman log masuk menunjukkan skrin kosong atau ralat pelayan
+- Konsol menunjukkan `Error: Module did not self-register` atau ralat pengikatan asli yang serupa
+- Halaman log masuk menunjukkan a** sepanduk amaran oren** dengan versi Node anda jika masa jalan di luar dasar selamat yang disokong
 
-**Penyelesaian:**
+**Betulkan:**
 
 1. Pasang keluaran Node.js LTS yang disokong (disyorkan: Node.js 24.x):
    ```bash
    nvm install 24
    nvm use 24
    ```
-2. Sahkan versi anda: `node --version` sepatutnya memaparkan `v24.0.0` atau lebih baharu dalam siri 24.x LTS
+2. Sahkan versi anda: `node --version` harus menunjukkan `v24.0.0` atau lebih baharu pada baris 24.x LTS
 3. Pasang semula OmniRoute: `npm install -g omniroute`
 4. Mulakan semula: `omniroute`
 
 > **Versi selamat yang disokong:** `>=22.22.2 <23` atau `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) dan Node.js 26 disokong sepenuhnya.
 
-### npm v11+: `better-sqlite3` tidak dipasang (Cannot find module)
+### npm v11 +: `better-sqlite3` tidak dipasang (Tidak dapat mencari modul)
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-**Punca:** npm v11 (disertakan dengan Node.js 24+) menyekat skrip pemasangan untuk kebergantungan
-pilihan secara lalai. Oleh sebab `better-sqlite3` disenaraikan dalam `optionalDependencies`
-dan memerlukan pengkompilan natif (`node-gyp rebuild`), npm melangkaunya secara senyap.
+Pakej pilihan boleh hilang jika pemasangan meninggalkan kebergantungan pilihan. Prabina yang boleh digunakan terdapat dalam pakej `better-sqlite3` untuk platform dan seni bina yang disokong.
 
-**Gejala:**
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
 
-- Pelayan ranap semasa permulaan dengan `Cannot find module 'better-sqlite3'`
-- `ls node_modules/better-sqlite3` memaparkan "No such file or directory"
-- `npm ls better-sqlite3` memaparkan `(empty)`
+Jika pakej yang dijangka dipasang dan pertanyaan asalnya gagal, hentikan pelayan dan jalankan `omniroute runtime repair`. Ini menjalankan binaan sumber yang disemak di dalam pakej SQLite yang dipasang dan menyemak pengikatan yang terhasil. Binaan sumber memerlukan akses tulis kepada pakej itu, rantai alat C ++ dan pengepala Node.js. Pada Termux, pasang alat bina tempatan (`pkg install python clang make`) sebelum meminta pembaikan.
 
-**Penyelesaian:**
-
-1. Luluskan skrip pemasangan dan pasang semula:
-   ```bash
-   npm approve-scripts better-sqlite3
-   npm install
-   ```
-2. Atau pasang binaan siap secara manual:
-   ```bash
-   npm pack better-sqlite3@13.0.1
-   tar -xzf better-sqlite3-*.tgz -C node_modules
-   mv node_modules/package node_modules/better-sqlite3
-   rm better-sqlite3-*.tgz
-   ```
-3. Sahkan bahawa ia berfungsi: `node -e "require('better-sqlite3')(':memory:').close(); console.log('OK')"`
+OmniRoute boleh kembali kepada pemandu SQLite lain yang tersedia. Lihat [SQLite Runtime Resolution](../ops/SQLITE_RUNTIME.md) untuk susunan sandaran.
 
 ### macOS: `dlopen` / "slice is not valid mach-o file"
 
 <a name="macos-native-module-rebuild"></a>
 
-**Punca:** Selepas `npm install -g omniroute` global, perduaan natif `better-sqlite3` di dalam pakej mungkin telah dikompil untuk seni bina atau ABI Node.js yang berbeza daripada yang sedang dijalankan secara setempat. Perkara ini lazim berlaku pada macOS (Apple Silicon dan Intel) apabila perduaan siap bina tidak sepadan dengan persekitaran anda.
-
-**Gejala:**
-
-- Pelayan gagal serta-merta semasa permulaan dengan ralat `dlopen`
-- Ralat mengandungi `slice is not valid mach-o file`
-- Contoh penuh:
-
-```
-dlopen(/Users/<user>/.nvm/versions/node/v24.14.1/lib/node_modules/omniroute/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node, 0x0001): tried: '...' (slice is not valid mach-o file)
-```
-
-**Penyelesaian — bina semula untuk persekitaran setempat anda (penurunan taraf Node.js tidak diperlukan):**
+Ikatan daripada seni bina CPU yang berbeza boleh gagal dengan `slice is not valid mach-o file`. Gunakan seni bina Node.js yang sama untuk memasang dan berkhidmat. Pada Apple Silicon, semak `process.arch` sebelum memasang semula.
 
 ```bash
-cd $(npm root -g)/omniroute/app
-npm rebuild better-sqlite3
-omniroute
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-> **Nota:** Langkah ini mengkompil semula pengikatan natif berdasarkan versi Node.js dan seni bina CPU setempat anda, sekali gus menyelesaikan ketidakpadanan perduaan. Julat persekitaran masa jalan yang disokong secara rasmi ialah **`>=22.22.2 <23` atau `>=24.0.0 <27`** (`SUPPORTED_NODE_RANGE` dalam `src/shared/utils/nodeRuntimeSupport.ts`, diselaraskan dengan medan `engines` dalam `package.json`). Node.js 24.x LTS (Krypton) dan Node.js 26 disokong sepenuhnya dengan `better-sqlite3` v12.x.
+Jika pakej SQLite yang dijangka hadir dan pengikatan masih gagal pertanyaannya, pasang Alat Baris Perintah Xcode dan jalankan `omniroute runtime repair`.
 
 ---
 
@@ -873,10 +807,10 @@ Lebih banyak gejala:
 
 ---
 
-## Masih Tersekat?
+## Masih Terperangkap?
 
-- **Isu GitHub**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
-- **Seni Bina**: Lihat [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) untuk butiran dalaman
-- **Rujukan API**: Lihat [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) untuk semua titik akhir
-- **Papan Pemuka Kesihatan**: Semak **Papan Pemuka → Kesihatan** untuk status sistem masa nyata
-- **Penterjemah**: Gunakan **Papan Pemuka → Penterjemah** untuk menyahpepijat isu format
+- **GitHub Isu** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
+- **Seni bina** : Lihat [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) untuk butiran dalaman
+- **API Rujukan** : Lihat [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) untuk semua titik akhir
+- **Papan Pemuka Kesihatan** : Semak** Papan pemuka → Kesihatan** untuk status sistem masa nyata
+- **Penterjemah** : Gunakan** Penterjemah → papan pemuka** untuk menyahpepijat isu format

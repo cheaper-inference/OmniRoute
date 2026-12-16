@@ -86,10 +86,10 @@ The working directory differs between machines, so the same repository can show 
 paths. Send the project explicitly instead: Claude Code adds any headers listed in
 `ANTHROPIC_CUSTOM_HEADERS` to every model request, and OmniRoute reads two of them:
 
-| Header                     | Value                                                       |
-| -------------------------- | ----------------------------------------------------------- |
-| `x-omniroute-project`      | Project name, e.g. `omniroute`                              |
-| `x-omniroute-project-repo` | Normalized remote, e.g. `github.com/diegosouzapw/OmniRoute` |
+| Header                     | Value                                                            |
+| -------------------------- | ---------------------------------------------------------------- |
+| `x-omniroute-project`      | Project name, e.g. `omniroute`                                   |
+| `x-omniroute-project-repo` | Normalized remote, e.g. `github.com/cheaper-inference/OmniRoute` |
 
 Both are only read for attribution; they are never forwarded to the upstream provider.
 
@@ -308,6 +308,23 @@ extra flags needed. Override per-invocation with `--remote` / `--api-key`.
 
 ## Troubleshooting
 
+### Deferred tool definitions rejected by Anthropic
+
+A mid-conversation `tool_addition` that carries a full tool definition requires
+Anthropic's `inline-tools-2026-09-15` beta. When OmniRoute sends that block to the
+official Anthropic Messages endpoint, it keeps the required beta on the final request even when
+an operator configures other beta tokens. This also applies to compatible connections that
+point directly at Anthropic's official endpoint.
+A reference to a tool already declared in the request can instead keep the
+client-negotiated `mid-conversation-tool-changes-2026-07-01` beta, which OmniRoute
+forwards only to the official Anthropic Messages endpoint.
+
+For third-party Anthropic-compatible endpoints, OmniRoute forwards supported
+client-negotiated betas except `mid-conversation-tool-changes-2026-07-01`, and does not
+infer inline-tools support from the request.
+See [Anthropic's mid-conversation tool changes guide](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages)
+for availability and supported formats.
+
 **Claude Code ignores the gateway** — confirm `ANTHROPIC_BASE_URL` has **no
 `/v1`** and restart `claude` (env is read once at startup). `omniroute launch`
 handles this for you.
@@ -321,11 +338,15 @@ v2.1.219+ and `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Only `claude*` /
 model IDs (e.g. `claude-opus-4-8`), so when both the Claude Code (`cc/…`) and
 Claude (`claude/…`) providers are connected the bare id matches two routes and
 OmniRoute refuses to guess. Fix it either way: pin a prefixed id with
-`ANTHROPIC_MODEL=cc/claude-opus-4-8`, or enable **Prefer Claude Code for
-unprefixed Claude models** — the toggle on the Claude provider page, or
+`ANTHROPIC_MODEL=cc/claude-opus-4-8`, or turn on **Claude Code default** — the
+toggle on the Claude Code provider page, or
 `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (default off;
 see [Environment](../reference/ENVIRONMENT.md)) — which routes bare `claude-*`
-IDs to Claude Code instead. Explicit provider prefixes always win.
+IDs to Claude Code instead. Explicit provider prefixes always win. With neither
+connected, a hyphenated id such as `claude-sonnet-4-6` also matches the dotted
+form other providers list (`claude-sonnet-4.6`): one active provider serving it
+gets the request, and when several do, Anthropic gets it if it is one of them
+([how a bare model id picks its provider](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider)).
 
 **"auto mode … this session isn't eligible" (classifier requests billed)** — in
 auto mode Claude Code asks the server to review actions inside its own model

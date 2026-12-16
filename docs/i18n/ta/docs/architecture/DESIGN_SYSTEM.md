@@ -16,97 +16,137 @@
 > Cyrillic, Greek மற்றும் Vietnamese மொழிகளுக்கு Inter பயன்படுத்தப்படுகிறது; மேலும் `html[dir="rtl"]` என்பதன் கீழ் மட்டும் Arabic script-க்கு Vazirmatn பயன்படுத்தப்படுகிறது.
 > ஒவ்வொரு icon-உம் ஒரு Lucide glyph ஆகும்.
 
-## 1. விஷயங்கள் எங்கு உள்ளன
+## 1. கூறுகள் எங்கு உள்ளன
 
-- **கிட்.** `packages/ui-kit/src` என்பது `packages/ui-kit/UPSTREAM.md`-ல் குறிப்பிடப்பட்ட commit-இல் உள்ள upstream `src/`-ன் byte-for-byte நகலாகும் (அதே கோப்பில் license authorization-உம் பதிவு செய்யப்பட்டுள்ளது); `PATCHES.md` உள்ளூர் patches-ஐப் பட்டியலிடுகிறது (எதுவுமில்லை). இது source ஆகவே பயன்படுத்தப்படுகிறது, build எதுவுமில்லை: `next.config.mjs` இதை transpile செய்கிறது, மேலும் `tsconfig.json` `@omniroute/ui-kit` → `packages/ui-kit/src` மற்றும் `@omniroute/ui-kit/*` → `packages/ui-kit/src/*` என map செய்கிறது (`vitest.config.ts` மற்றும் `vitest.mcp.config.ts`-லும் அதே alias உள்ளது). கிட் component-ஐ அதன் subpath மூலம் (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`…) import செய்யவும்; `@omniroute/ui-kit` barrel வழியாக ஒருபோதும் import செய்ய வேண்டாம்: barrel ஒவ்வொரு importer-க்குள்ளும் ஒவ்வொரு component-ஐயும் (date picker உட்பட) இழுக்கிறது. கிட் stylesheet `src/app/globals.css` வழியாக வருகிறது (`@import "../../packages/ui-kit/src/ci-styles.css"`, முழுமையான sheet: core `ci-ui.css` மற்றும் ஒவ்வொரு pattern family-யும்).
-- **Tokens.** `packages/ui-kit/src/ci-tokens.css` `--ci-*` tokens-ஐ அறிவிக்கிறது; `src/app/globals.css` அவற்றை legacy OmniRoute பெயர்களுடன் (`--color-*`, `--radius-*`, `--font-sans`/`--font-mono`, `--table-*`, `--orch-status-*`, `--color-fd-*`) இணைக்கிறது. இதனால் ஏற்கனவே உள்ள `var(--color-*)` வாசிப்புகளும் Tailwind utilities-யும் தொடர்ந்து செயல்படும். புதிய code, Tailwind utilities (`bg-surface`, `text-text-muted`, `border-border`, `text-success`, `bg-success-bg`, `bg-chart-1`…) அல்லது kit classes-ஐப் பயன்படுத்த வேண்டும் — hex value-ஐ ஒருபோதும் பயன்படுத்தக் கூடாது (`tests/unit/design-kit-bridge.test.ts` இந்த bridge-ஐ அமல்படுத்துகிறது). `text-primary` `--text-color-primary` வழியாக `--color-primary-ink`-க்கு resolve ஆகிறது; எனவே primary text வாசிக்கக்கூடியதாகவே இருக்கும், அதே நேரத்தில் `bg-primary`/`border-primary` accent surface-ஐத் தக்கவைக்கின்றன: Editions-ல் அது கிட்-இன் `--ci-color-accent-active` (light-ல் ஆழமான copper `#99562f`, dark-ல் copper accent); Classic-ல் light-ல் lime-800 மற்றும் dark-ல் lime accent. Chart series `--color-chart-1` … `--color-chart-8`-ஐப் பயன்படுத்துகின்றன; ஒவ்வொன்றுக்கும் text-safe `--color-chart-N-ink` மற்றும் opaque `--color-chart-N-subtle` chip tint உள்ளது, மேலும் அவை கிட் series வரிசையில் (`ciChartSeriesOrder`) ஒதுக்கப்படுகின்றன.
-- **Themes.** `<html className="ci-theme">` (`src/app/layout.tsx`) ஆவணத்தை kit theme-க்கு உட்படுத்துகிறது. Preference `light`, `dark` அல்லது `system` ஆகும் (`src/shared/constants/appConfig.ts`-ல் `THEME_CONFIG.defaultTheme = "system"`; `system`, `prefers-color-scheme`-ஐப் பின்பற்றுகிறது). `src/store/themeStore.ts`-ல் உள்ள `applyTheme()` (hydration-க்கு முன் இயங்கும், `src/app/layout.tsx`-ல் inline செய்யப்பட்ட `THEME_BOOT_SCRIPT` மூலம் mirror செய்யப்படுகிறது) `data-theme="dark"|"light"`-ஐ அமைத்து, `<html>` மீது `.dark` class-ஐயும் ஒரே நேரத்தில் toggle செய்கிறது. கிட்-இன் dark token set `data-theme="dark"`-ஐ அடிப்படையாகக் கொண்டது (`packages/ui-kit/src/ci-tokens.css`); OmniRoute-இன் சொந்த dark overrides (`globals.css`-இல் உள்ள `.dark` block) மற்றும் legacy Tailwind `dark:` utilities `.dark` class-ஐ அடிப்படையாகக் கொண்டுள்ளன. Accent color presets எதுவுமில்லை: accent எப்போதும் kit-இலிருந்தே வருகிறது, மேலும் பழைய build-இலிருந்து persist செய்யப்பட்ட preset store load ஆகும்போது நீக்கப்படும்.
-- **Palettes.** இரண்டும் kit-இலிருந்து வருகின்றன (`src/shared/constants/appearancePalette.ts`): இயல்புநிலையான `editions` மற்றும் `classic`. `<html>` மீது கிட்-இன் `data-ci-appearance="editions"` attribute இருப்பது Editions ஆகும்; `ci-ui.css`-ஆல் import செய்யப்பட்ட `ci-editions.css`, அதை `data-theme` உடன் இணைக்கிறது; Classic என்பது அந்த attribute இல்லாத நிலை. Root layout இந்த attribute-ஐ server-render செய்கிறது. எனவே எதுவும் சேமிக்காத visitor-க்கும் (அல்லது JS இல்லாத visitor-க்கும்) dashboard, login, `/status`, error pages, `/docs` மற்றும் PWA ஆகிய அனைத்து surfaces-லும் Editions கிடைக்கும். இந்தத் தேர்வு theme-உடன் அதே `theme` store-ல் persist செய்யப்படுகிறது (`palette`, `setPalette()`, `applyPalette()` `src/store/themeStore.ts`-ல்), மேலும் `THEME_BOOT_SCRIPT` மூலம் paint-க்கு முன் பயன்படுத்தப்படுகிறது (`src/shared/utils/themeBootScript.ts`, layout-ன் `<head>`-ல் inline செய்யப்பட்டுள்ளது); சேமிக்கப்பட்ட palette `"classic"` ஆக இருக்கும்போது மட்டுமே இது attribute-ஐ நீக்குகிறது; root layout-க்கு வெளியே உள்ள `src/app/global-error.tsx`, அதே store-இலிருந்து இதைப் பயன்படுத்துகிறது. வேறு எந்த element-லும் `data-ci-appearance`-ஐ வைக்க வேண்டாம்: கிட் இதை `html:root:has([data-ci-appearance="editions"])` மூலம் match செய்கிறது, எனவே ஒரு descendant கூட முழு document-ஐ மாற்றிவிடும். Editions `data-ci-editions-variant="landing"` variant marketing pages-க்கானது, dashboard-க்கானதல்ல. Browser chrome: server இயல்புநிலை Editions-ஐ `viewport.themeColor`-ல் (ஒவ்வொரு `prefers-color-scheme`-க்கும் ஒரு tag) மற்றும் web manifest-ல் render செய்கிறது — `src/shared/constants/pwaThemeColors.ts`-ல் உள்ள `PWA_THEME_COLORS`, Editions `--ci-color-background` (`#f3f1e9` / `#11120f`)-ன் ஒரே mirror ஆகும், மேலும் `tests/unit/pwa-theme-colors.test.ts` மூலம் `ci-editions.css`-க்கு pin செய்யப்பட்டுள்ளது. பின்னர் live `<meta name="theme-color">` சேமிக்கப்பட்ட palette மற்றும் mode-ஐப் பின்பற்றுகிறது: `THEME_BOOT_SCRIPT` paint-க்கு முன் tags-ஐ rewrite செய்கிறது, மேலும் theme store-ன் actions ஒவ்வொரு மாற்றத்திலும் இதைச் செய்கின்றன (`src/shared/utils/themeColorMeta.ts`-ல் உள்ள `resolveThemeColor()` / `applyThemeColor()`, `ciTokens`-இலிருந்து வாசிக்கப்படும் `CLASSIC_PAGE_BACKGROUND` உடன்). Explicit light/dark theme ஒவ்வொரு tag-ஐயும் அந்த mode-க்கு அமைக்கிறது; `system`, ஒவ்வொரு scheme-க்கும் ஒரு colour-ஐ வைத்திருக்கிறது. Manifest Editions-ஆகவே இருக்கும்: அது install ஒன்றுக்கு ஒருமுறை fetch செய்யப்படுகிறது, preference இல்லாமல். Monaco அதன் colours-ஐ probe-இலிருந்து வாசிக்கிறது (`monacoKitTheme.ts`); Editions-ன் கீழ், kit root-இலிருந்து Editions light/dark-ஐ resolve செய்வதால், probe read ஒரு synchronous pass-க்காக root `data-theme`-ஐ மாற்றுகிறது.
-- **Components (adapters).** `src/shared/components/index.tsx` OmniRoute component API-ஐ (அதே names, default exports மற்றும் props) தக்கவைக்கிறது; அதன் பின்னுள்ள primitives kit-ன் மீது அமைந்த adapters ஆகும்: forms (`Button`, `Input`, `Textarea`, `Checkbox`, `Select`, `Toggle`, `Badge`, `Card`), overlays மற்றும் feedback (`Modal`/`ConfirmModal`, `Tooltip`/`InfoTooltip`, `NotificationToast`, `EmptyState`, `Loading`), structure (`Collapsible`, `CollapsibleSection`, `SegmentedControl`, `Breadcrumbs`, `Avatar`) மற்றும் tables (`DataTable`, `FilterBar`, `ColumnToggle`, `FilterPills`, `PresetSlider`). ஒரு adapter, kit component-ஐ subpath மூலம் import செய்து legacy props-ஐ அதற்கேற்ப map செய்கிறது — உதாரணமாக `Button variant="primary"` என்பது kit-இன் `default` button (`--ci-button-primary-*`: light-ல் inverse surface, dark-ல் அதன் `--ci-color-accent-foreground` ink-உடன் accent), `danger` என்பது `destructive`, மேலும் `warning` என்பது kit `warning` button ஆகும். `Badge` status variants kit tones ஆகும், மேலும் `<option>` children உடன் உள்ள `Select`, kit `NativeSelect`-ஐ render செய்கிறது.
-  இரண்டு adapters index-இலிருந்து அல்ல, path மூலம் import செய்யப்படுகின்றன: `InteractiveTableRow` (`src/shared/components/InteractiveTableRow.tsx`), `onActivate` மற்றும் `selected`-ஐப் பெறும் kit `TableRow`; இது Tab, Enter மற்றும் Space ஆகியவற்றுக்கு பதிலளிக்கிறது. மற்றொன்று `CodePreview` (`src/shared/components/CodePreview.tsx`), copy labels மொழிபெயர்க்கப்பட்ட kit code block ஆகும். `tests/unit/ui/adapters/*.test.tsx` ஒவ்வொரு adapter-ஐயும் pin செய்கின்றன.
-- **ஷெல்.** `src/app/(dashboard)/layout.tsx` ஆனது `DashboardLayout`-ஐ ரெண்டர் செய்கிறது; அது
-  `src/shared/components/layouts/DashboardShell.tsx`-ஐ ரெண்டர் செய்கிறது: கிட்-இன் `SidebarProvider` / `Sidebar` /
-  `SidebarInset` (`packages/ui-kit/src/sidebar.tsx`), மேலும் OmniRoute-இன் வழிசெலுத்தல் தர்க்கம்
-  `src/shared/components/Sidebar.tsx`-ல் உள்ளது. `#main-content`-க்கு "உள்ளடக்கத்திற்குச் செல்லவும்" என்ற இணைப்பு,
-  focus செய்யக்கூடிய முதல் உறுப்பாகும். `src/shared/components/Header.tsx`-ல் கிட்-இன் `SidebarTrigger`
-  (ஷெல்-இன் ஒரே sidebar மாற்றி), Keak-இன் `ProductSwitcher` மற்றும் command-palette திறப்பான் உள்ளன;
-  `#main-content`-க்குள் கிட்-இன் `PageHeader` (`.ci-page-header`) எதுவும் mount செய்யப்படாதபோது மட்டுமே
-  அது route தலைப்பைக் காட்டும்; எனவே சொந்த `PageHeader` கொண்ட பக்கத்தில் ஒரு `h1` மட்டுமே இருக்கும்.
-  `src/shared/components/CommandPalette.tsx` என்பது கிட்-இன் `Dialog` ஆகும்.
-- **ஐகான்கள்.** `<Icon name="material_name">` (`src/shared/components/Icon.tsx`) என்பது, திரைகள் பயன்படுத்தும்
-  Material Symbols சொற்களஞ்சியத்தில் உள்ள பெயரை, `ICON_MAP` (`src/shared/constants/iconMap.ts`) வழியாக
-  Lucide glyph-ஆகத் தீர்மானிக்கிறது. Material Symbols எழுத்துருவும் package-உம் அகற்றப்பட்டுள்ளன:
-  map-ல் இல்லாத பெயர் ஒன்று நடுநிலை placeholder glyph-ஐ (`data-icon-missing="true"`) ரெண்டர் செய்து,
-  production-க்கு வெளியே console எச்சரிக்கையையும் பதிவு செய்கிறது. `npm run gen:icon-map` map-ல் இல்லாத,
-  பயன்பாட்டில் உள்ள பெயர்களை அச்சிடுகிறது (`tests/unit/icon-map-coverage.test.ts`-ல் Lucide icon இல்லாத
-  எந்தப் பெயருக்கும் சோதனை தோல்வியடைகிறது; lookup objects-ல் சேமிக்கப்பட்டுள்ள பெயர்களை
-  `tests/unit/icon-map-object-values.test.ts` உள்ளடக்குகிறது);
-  `scripts/dev/codemod-material-icons.mjs <dir|file>... [--write]` என்பது எழுத்துருவாக உள்ள
-  `<span className="material-symbols-outlined">` span-களை `<Icon>` ஆக மீண்டும் எழுதுகிறது.
-- **பிராண்ட்.** `src/shared/components/OmniRouteLogo.tsx` கிட்-ஐச் சுற்றி அமைக்கிறது: இயல்புநிலை export ஆன
-  `OmniRouteLogo`, `ProductIcon product="omniroute" variant="glyph"`-ஐ (inline SVG, `basePath`-க்கு பாதுகாப்பானது)
-  ரெண்டர் செய்கிறது; `OmniRouteLockup`, `ProductLockup product="omniroute"`-ஐ (அணுகக்கூடிய பெயர்
-  "Keak OmniRoute") அல்லது white-label operator-களுக்காக அவர்களின் சொந்த `name`/`logoSrc`-ஐ ரெண்டர் செய்கிறது.
+- **கிட்.** `packages/ui-kit/src` என்பது `packages/ui-kit/UPSTREAM.md` இல் pin செய்யப்பட்ட commit-இல் உள்ள upstream `src/`-ன் byte-for-byte நகலாகும் (அதே கோப்பு உரிம அனுமதியையும் பதிவு செய்கிறது); `PATCHES.md` உள்ளூர் patches-ஐப் பட்டியலிடுகிறது (எதுவும் இல்லை). இது build இன்றி source ஆகப் பயன்படுத்தப்படுகிறது: `next.config.mjs` இதை transpile செய்கிறது, மேலும் `tsconfig.json` `@omniroute/ui-kit` → `packages/ui-kit/src` மற்றும் `@omniroute/ui-kit/*` → `packages/ui-kit/src/*` என mapping செய்கிறது (`vitest.config.ts` மற்றும் `vitest.mcp.config.ts` ஆகியவையும் இதே alias-ஐக் கொண்டுள்ளன). கிட் component-ஐ அதன் subpath மூலம் (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`…) import செய்யவும்; `@omniroute/ui-kit` barrel வழியாக ஒருபோதும் import செய்ய வேண்டாம்: barrel ஒவ்வொரு importer-லும் அனைத்து component-களையும் (date picker உட்பட) இழுத்துவருகிறது. கிட் stylesheet `src/app/globals.css` வழியாக சேர்க்கப்படுகிறது (`@import "../../packages/ui-kit/src/ci-styles.css"`, முழுமையான sheet: core `ci-ui.css` மற்றும் ஒவ்வொரு pattern family-யும்).
+- **Tokens.** `packages/ui-kit/src/ci-tokens.css` `--ci-*` tokens-ஐ அறிவிக்கிறது; `src/app/globals.css` அவற்றை legacy OmniRoute பெயர்களுடன் (`--color-*`, `--radius-*`, `--font-sans`/`--font-mono`, `--table-*`, `--orch-status-*`, `--color-fd-*`) இணைக்கிறது, இதனால் ஏற்கனவே உள்ள `var(--color-*)` reads மற்றும் Tailwind utilities தொடர்ந்து செயல்படும். புதிய code Tailwind utilities (`bg-surface`, `text-text-muted`, `border-border`, `text-success`, `bg-success-bg`, `bg-chart-1`…) அல்லது kit classes-ஐப் பயன்படுத்த வேண்டும் — hex value-ஐ ஒருபோதும் பயன்படுத்தக்கூடாது (`tests/unit/design-kit-bridge.test.ts` இந்த bridge-ஐ அமல்படுத்துகிறது). `text-primary` என்பது `--text-color-primary` வழியாக `--color-primary-ink`-ஐத் தீர்மானிக்கிறது; ஆகவே primary text வாசிக்கக்கூடியதாக இருக்கும், அதேவேளையில் `bg-primary`/`border-primary` accent surface-ஐத் தக்கவைக்கின்றன: Editions-இல் அது கிட்-இன் `--ci-color-accent-active` (light-இல் ஆழமான copper `#99562f`, dark-இல் copper accent); Classic-இல் light-இல் lime-800 மற்றும் dark-இல் lime accent. Chart series `--color-chart-1` … `--color-chart-8`-ஐப் பயன்படுத்துகின்றன; ஒவ்வொன்றுக்கும் text-safe `--color-chart-N-ink` மற்றும் opaque `--color-chart-N-subtle` chip tint உள்ளது, இவை கிட் series வரிசையில் (`ciChartSeriesOrder`) ஒதுக்கப்படுகின்றன.
+- **Themes.** `<html className="ci-theme ci-scrollbars">` (`src/app/layout.tsx`) ஆவணத்தை kit theme-க்கும் kit scrollbars-க்கும் (`--ci-scrollbar-*` tokens) opt செய்கிறது (`globals.css`-இல் தனிப்பட்ட scrollbar rule எதுவும் இல்லை; மேலும் எந்த element-உம் `scrollbar-width` அல்லது `scrollbar-color` அமைக்கக்கூடாது, அவ்வாறு செய்தால் Chromium மற்றும் Safari-இல் kit styling அகற்றப்படும்; `tests/unit/design-kit-bridge.test.ts` இரண்டையும் பாதுகாக்கிறது). Preference `light`, `dark` அல்லது `system` ஆகும் (`src/shared/constants/appConfig.ts`-இல் `THEME_CONFIG.defaultTheme = "system"`); `system`, `prefers-color-scheme`-ஐப் பின்பற்றுகிறது. `src/store/themeStore.ts`-இல் உள்ள `applyTheme()` (`src/app/layout.tsx`-இல் inline செய்யப்பட்ட `THEME_BOOT_SCRIPT` மூலம் mirror செய்யப்படுகிறது; இது hydration-க்கு முன் இயங்குகிறது) `data-theme="dark"|"light"`-ஐ அமைத்து, `<html>`-இல் `.dark` class-ஐ ஒரே நேரத்தில் toggle செய்கிறது. கிட்-இன் dark token set `data-theme="dark"`-ஐ அடிப்படையாகக் கொண்டது (`packages/ui-kit/src/ci-tokens.css`); OmniRoute-இன் சொந்த dark overrides (`globals.css`-இல் உள்ள `.dark` block) மற்றும் legacy Tailwind `dark:` utilities `.dark` class-ஐ அடிப்படையாகக் கொண்டுள்ளன. Accent color presets எதுவும் இல்லை: accent எப்போதும் kit-இலிருந்தே வருகிறது; பழைய build-இலிருந்து சேமிக்கப்பட்ட preset store load ஆகும்போது நீக்கப்படுகிறது.
+- **Palettes.** இரண்டும் kit-இலிருந்து வரும் இரண்டு palettes (`src/shared/constants/appearancePalette.ts`): இயல்புநிலையான `editions` மற்றும் `classic`. Editions என்பது `<html>`-இல் kit-இன் `data-ci-appearance="editions"` attribute ஆகும்; `ci-ui.css` மூலம் import செய்யப்படும் `ci-editions.css`, இதை `data-theme` உடன் இணைக்கிறது. Classic என்பது அந்த attribute இல்லாத நிலை. Root layout இந்த attribute-ஐ server-render செய்கிறது; ஆகவே எதுவும் சேமிக்காத (அல்லது JS இல்லாத) visitor ஒவ்வொரு surface-லும் — dashboard, login, `/status`, error pages, `/docs` மற்றும் PWA — Editions-ஐப் பெறுகிறார். இந்தத் தேர்வு அதே `theme` store-இல் theme-க்கு அடுத்ததாகச் சேமிக்கப்படுகிறது (`palette`, `setPalette()`, `applyPalette()` in `src/store/themeStore.ts`) மேலும் `THEME_BOOT_SCRIPT` (`src/shared/utils/themeBootScript.ts`, layout-இன் `<head>`-இல் inline செய்யப்பட்டது) மூலம் paint-க்கு முன் பயன்படுத்தப்படுகிறது; சேமிக்கப்பட்ட palette `"classic"` ஆக இருக்கும்போது மட்டும் attribute-ஐ நீக்குகிறது; root layout-க்கு வெளியே உள்ள `src/app/global-error.tsx`, இதே store-இலிருந்து அதைப் பயன்படுத்துகிறது. `data-ci-appearance`-ஐ வேறு எந்த element-லும் வைக்க வேண்டாம்: கிட் இதை `html:root:has([data-ci-appearance="editions"])` மூலம் பொருத்துகிறது; எனவே ஒரே descendant முழு ஆவணத்தையும் மாற்றிவிடும். Editions `data-ci-editions-variant="landing"` variant marketing pages-க்கானது, dashboard-க்கானது அல்ல. Browser chrome: server default-ஆன Editions-ஐ `viewport.themeColor` (ஒவ்வொரு `prefers-color-scheme`-க்கும் ஒரு tag) மற்றும் web manifest-இல் render செய்கிறது — `src/shared/constants/pwaThemeColors.ts`-இல் உள்ள `PWA_THEME_COLORS`, Editions `--ci-color-background` (`#f3f1e9` / `#11120f`)-ன் ஒரே mirror, `tests/unit/pwa-theme-colors.test.ts` மூலம் `ci-editions.css`-க்கு pinned செய்யப்பட்டுள்ளது. பின்னர் live `<meta name="theme-color">`, சேமிக்கப்பட்ட palette மற்றும் mode-ஐப் பின்பற்றுகிறது: `THEME_BOOT_SCRIPT` paint-க்கு முன் tags-ஐ rewrite செய்கிறது, மேலும் theme store-இன் actions ஒவ்வொரு மாற்றத்திலும் இதைச் செய்கின்றன (`src/shared/utils/themeColorMeta.ts`-இல் `resolveThemeColor()` / `applyThemeColor()`, `ciTokens`-இலிருந்து `CLASSIC_PAGE_BACKGROUND` வாசிக்கப்படுகிறது). வெளிப்படையான light/dark theme ஒவ்வொரு tag-ஐயும் அந்த mode-க்கு அமைக்கிறது; `system` ஒவ்வொரு scheme-க்கும் ஒரு colour-ஐத் தக்கவைக்கிறது. Manifest Editions-ஆகவே இருக்கும்: இது ஒவ்வொரு install-க்கும் ஒருமுறை fetch செய்யப்படுகிறது, preference இன்றி. Monaco தனது colours-ஐ probe (`monacoKitTheme.ts`) மூலம் வாசிக்கிறது; Editions-இன் கீழ், kit root-இலிருந்து Editions light/dark-ஐத் தீர்மானிப்பதால், probe read ஒரு synchronous pass-க்கு root `data-theme`-ஐ மாற்றுகிறது.
+- **Components (adapters).** `src/shared/components/index.tsx` OmniRoute component API-ஐ (அதே names, default exports மற்றும் props) தக்கவைக்கிறது; அதன் பின்னுள்ள primitives kit-இன் மேல் அமைந்த adapters ஆகும்: forms (`Button`, `Input`, `Textarea`, `Checkbox`, `Select`, `Toggle`, `Badge`, `Card`), overlays மற்றும் feedback (`Modal`/`ConfirmModal`, `Tooltip`/`InfoTooltip`, `NotificationToast`, `EmptyState`, `Loading`), structure (`Collapsible`, `CollapsibleSection`, `SegmentedControl`, `Breadcrumbs`, `Avatar`) மற்றும் tables (`DataTable`, `FilterBar`, `ColumnToggle`, `FilterPills`, `PresetSlider`). ஒரு adapter kit component-ஐ subpath மூலம் import செய்து, legacy props-ஐ அதற்கேற்ப mapping செய்கிறது — உதாரணமாக `Button variant="primary"` என்பது kit-இன் `default` button (`--ci-button-primary-*`: light-இல் inverse surface, dark-இல் அதன் `--ci-color-accent-foreground` ink-உடன் accent), `danger` என்பது `destructive`, மேலும் `warning` என்பது kit `warning` button. `Badge` status variants kit tones ஆகும், மேலும் `<option>` children கொண்ட `Select`, kit `NativeSelect`-ஐ render செய்கிறது.
+  ஒரு adapter index-இலிருந்து அல்ல, path மூலம் import செய்யப்படுகிறது: `CodePreview` (`src/shared/components/CodePreview.tsx`), copy labels மொழிபெயர்க்கப்பட்ட kit code block. Click செய்யக்கூடிய table row-க்கு adapter எதுவும் இல்லை: அது `onActivate` மற்றும் `selected` உடன் கூடிய kit `TableRow` ஆகும். `tests/unit/ui/adapters/*.test.tsx` ஒவ்வொரு adapter-ஐயும் pin செய்கின்றன.
+- **ஷெல்.** `src/app/(dashboard)/layout.tsx` ஆனது `DashboardLayout`-ஐ வழங்குகிறது; இது ஷெல்லை
+  `KitLabelsProvider`-ல் (ஒவ்வொரு திரைக்கும் ஒருமுறை அமைக்கப்படும் kit உரைகள்: ஒரு அட்டவணையின்
+  நிலையான உருள்பட்டையைப் பெயரிடும் மொழிபெயர்க்கப்பட்ட வாக்கியம்) சுற்றி, பின்னர்
+  `src/shared/components/layouts/DashboardShell.tsx`-ஐ வழங்குகிறது: kit-இன் `SidebarProvider` /
+  `Sidebar` / `SidebarInset` (`packages/ui-kit/src/sidebar.tsx`), மேலும் OmniRoute-இன் வழிசெலுத்தல்
+  தர்க்கம் `src/shared/components/Sidebar.tsx`-ல் உள்ளது. `#main-content`-க்கான
+  "உள்ளடக்கத்திற்குச் செல்" இணைப்பு, கவனம் செலுத்தக்கூடிய முதல் உறுப்பாகும்.
+  `src/shared/components/Header.tsx`-ல் kit-இன் `SidebarTrigger` (ஷெல்லின் ஒரே sidebar மாற்றி),
+  Keak-இன் `ProductSwitcher` மற்றும் command-palette திறப்பி உள்ளன; `#main-content`-ன் உள்ளே எந்த
+  kit `PageHeader` (`.ci-page-header`) மவுண்ட் செய்யப்படாதபோது மட்டுமே அது route தலைப்பைக்
+  காட்டுகிறது. ஆகவே, தனக்கென `PageHeader` கொண்ட பக்கத்தில் ஒரே ஒரு `h1` இருக்கும்.
+  `src/shared/components/CommandPalette.tsx` என்பது kit-இன் `Dialog` ஆகும்.
+- **ஐகான்கள்.** `<Icon name="material_name">` (`src/shared/components/Icon.tsx`) ஆனது, திரைகள்
+  பயன்படுத்தும் Material Symbols சொற்களஞ்சியமான பெயரை, `ICON_MAP`
+  (`src/shared/constants/iconMap.ts`) வழியாக Lucide glyph-ஆகத் தீர்மானிக்கிறது. Material Symbols
+  எழுத்துருவும் package-மும் நீக்கப்பட்டுவிட்டன: map-ல் இல்லாத பெயர் நடுநிலை placeholder glyph-ஐ
+  (`data-icon-missing="true"`) வழங்கும்; production-க்கு வெளியே console எச்சரிக்கையையும் பதிவு
+  செய்யும். `npm run gen:icon-map` map-ல் இல்லாத, பயன்பாட்டில் உள்ள பெயர்களை அச்சிடுகிறது
+  (`tests/unit/icon-map-coverage.test.ts` எந்தப் பெயருக்கும் Lucide icon இல்லாவிட்டால் தோல்வியடையும்;
+  lookup objects-ல் சேமிக்கப்பட்டுள்ள பெயர்களை `tests/unit/icon-map-object-values.test.ts`
+  சரிபார்க்கிறது); `scripts/dev/codemod-material-icons.mjs <dir|file>... [--write]` என்ற
+  கட்டளை literal `<span className="material-symbols-outlined">` spans-ஐ `<Icon>` ஆக
+  மறுஎழுதுகிறது.
+- **பிராண்ட்.** `src/shared/components/OmniRouteLogo.tsx` ஆனது kit-ஐச் சுற்றி அமைக்கிறது:
+  இயல்புநிலை export `OmniRouteLogo`, `ProductIcon product="omniroute" variant="glyph"`-ஐ
+  (inline SVG, `basePath`-க்கு பாதுகாப்பானது) வழங்குகிறது; `OmniRouteLockup` ஆனது
+  `ProductLockup product="omniroute"`-ஐ (அணுகலுக்கான பெயர் "Keak OmniRoute") அல்லது
+  white-label operator-களுக்காக அவர்களுடைய சொந்த `name`/`logoSrc`-ஐ வழங்குகிறது.
   Product-switcher இலக்குகள் `src/shared/constants/keakProducts.ts`-ல்
   (`KEAK_PRODUCT_LINKS`, `KEAK_ACTIVE_PRODUCT`) உள்ளன. தனித்த திரைகளான
   `src/app/login/page.tsx`, `src/app/status/page.tsx`, `src/app/maintenance/page.tsx`,
-  `src/app/offline/page.tsx`, `src/app/not-found.tsx` மற்றும் `src/shared/components/ErrorPageScaffold.tsx`
-  lockup-ஐக் காட்டுகின்றன; `tests/unit/brand-pages-static.test.ts` இதைப் பாதுகாக்கிறது.
+  `src/app/offline/page.tsx`, `src/app/not-found.tsx` மற்றும்
+  `src/shared/components/ErrorPageScaffold.tsx` ஆகியவை lockup-ஐக் காட்டுகின்றன;
+  `tests/unit/brand-pages-static.test.ts` இதைப் பாதுகாக்கிறது.
 
 ## 2. விதிகள்
 
-1. டோக்கன்கள், ஒருபோதும் லிட்டரல்கள் அல்ல. வேண்டுமென்றே வைத்திருக்கும் விதிவிலக்குகள்: எப்போதும் இருண்ட console terminal மற்றும்
-   `STATUS_HEX` (`src/shared/constants/statusColors.ts`), லிட்டரல் hex தேவைப்படும் caller-களுக்கான kit status
-   palette-இன் resolved-hex mirror. Categorical palette-களும் இனி விதிவிலக்கல்ல:
-   அவை kit-இன் எட்டு chart token-களில் (`--color-chart-1..8`, மேலும் `-ink`/`-subtle`), kit series
-   வரிசையில், `src/shared/utils/categoricalPalette.ts` மற்றும் routing strategies-க்கு
-   `src/app/(dashboard)/dashboard/combos/strategyPalette.ts` வழியாகச் செயல்படுகின்றன; ReactFlow edges மற்றும் orchestration
-   canvas ஆகியவை theme-aware `--orch-status-*` variable-களைப் படிக்கின்றன
+1. டோக்கன்கள் மட்டுமே; எழுத்துருக்கள் (literals) ஒருபோதும் இல்லை. வேண்டுமென்றே வைக்கப்பட்ட விதிவிலக்குகள்: எப்போதும் இருண்ட நிலையில் இருக்கும் கன்சோல் டெர்மினலும்
+   `STATUS_HEX` (`src/shared/constants/statusColors.ts`) என்பதும் — எழுத்துரு hex மதிப்பு தேவைப்படும்
+   அழைப்பாளர்களுக்காக kit-இன் நிலைத் தட்டு (status palette) பிரதிபலிக்கும் resolved-hex மதிப்பு. வகைப்பாட்டு
+   தட்டுகளும் இனி விதிவிலக்கல்ல: அவை kit-இன் எட்டு chart டோக்கன்களை
+   (`--color-chart-1..8`, மேலும் `-ink`/`-subtle`) kit series வரிசையில்,
+   `src/shared/utils/categoricalPalette.ts` வழியாகவும், routing strategies-க்கு
+   `src/app/(dashboard)/dashboard/combos/strategyPalette.ts` வழியாகவும் பயன்படுத்துகின்றன; ReactFlow
+   edges மற்றும் orchestration canvas, theme-aware `--orch-status-*` மாறிகளைப் படிக்கின்றன
    (`src/shared/components/flow/edgeStyles.ts`).
-2. `packages/ui-kit/src`-ஐ கையால் ஒருபோதும் patch செய்ய வேண்டாம்: `scripts/dev/sync-ui-kit.sh <commit>` மூலம் sync செய்யவும்;
-   pinned upstream commit-இலிருந்து வேறுபடும் எந்த byte-க்கும் pre-commit gate `npm run check:ui-kit-snapshot`
-   (`.husky/pre-commit`) தோல்வியடையும் (upstream clone,
-   `UI_KIT_CLONE` அல்லது `_references/cheaper-inference-ui-kit` இல்லாதபோது warning உடன் அது skip ஆகும்). Kit-ல் ஏதேனும்
-   இல்லையெனில், அதை adapter அல்லது screen-ல் workaround செய்து, upstream-இல் அதற்கான கோரிக்கையைச் சமர்ப்பிக்கவும்.
-3. Kit text defaults ஆங்கிலத்தில் உள்ளன (`label = "Loading"`, `loadingLabel = "Loading table"`…) — kit component text-ஐ render
-   செய்யும் போதெல்லாம் `useTranslations(...)` மூலம் மொழிபெயர்க்கப்பட்ட strings-ஐ அனுப்பவும்.
-4. Kit component classes-ஐ விட Tailwind utilities-க்கே முன்னுரிமை உண்டு (kit
-   `@layer theme, base, components, utilities`-ஐ declare செய்கிறது, மேலும் அதன் rules `components`-ல் உள்ளன) — kit components-ஐ
-   மறுநிறம் தீட்டாமல் spacing மற்றும் layout-க்கு utilities-ஐப் பயன்படுத்தவும். Typography மட்டும் விதிவிலக்கு:
-   `packages/ui-kit/src/ci-typography.css` எந்த layer-க்கும் வெளியே import செய்யப்படுகிறது, எனவே அதன் tag rules
-   utilities-ஐ வெல்கின்றன. Weight, `tracking-*` மற்றும் `leading-*` classes-க்கு `h1`–`h6` மீது எந்த விளைவும் இல்லை, table cells-ல்
-   weight மற்றும் `tracking-*`-க்கு எந்த விளைவும் இல்லை, buttons-ல் weight-க்கு எந்த விளைவும் இல்லை
-   (`tests/unit/dead-typography-classes.test.ts` இவற்றை அங்கே நிராகரிக்கிறது); `font-mono`-க்கு
-   `th`, `td`, `button`, `input` மற்றும் `textarea` மீது எந்த விளைவும் இல்லை. Size, colour மற்றும் `uppercase` utilities
-   இன்னும் செயல்படும்.
-5. Headings: page மற்றும் section titles-க்கு `.ci-heading`; error-page status code போன்ற பெரிய, இடைவெளி அதிகமான
-   display text-க்கு மட்டும் `.ci-dashboard-display`. இரண்டும் Switzer-ஐப் பயன்படுத்துகின்றன.
-6. `tests/unit/dashboard-kit-sweep.test.ts` kit adoption-ஐக் கண்காணிக்கிறது: `src/app` அல்லது `src/shared/components` கீழ் Material ligature span இருக்கக்கூடாது; dashboard tree-ல் (`src/app/(dashboard)` மற்றும் `src/shared/components`) raw `<select>`, `<textarea>` அல்லது `<table>` இருக்கக்கூடாது, மேலும் பட்டியலிடப்பட்ட exceptions-க்கு வெளியே கையால் உருவாக்கப்பட்ட
-   `role="dialog"` இருக்கக்கூடாது (அந்த exceptions: `Select` adapter-இன் native branch,
-   `RequestLoggerDetail`); அங்கே உள்ள ஒவ்வொரு raw `<button>` அல்லது `<input>`-க்கும் அதற்கு அதிகபட்சம் 3 lines மேலாக முடியும்,
-   காரணத்தைக் கொண்ட `kit-exception:` comment தேவை; palette hues மற்றும் `dark:` variants test பட்டியலிடும் files-ல் மட்டும் இருக்கலாம்.
-7. PR-க்கு முன் இரண்டு themes-ஐயும் 390 px viewport-ஐயும் சரிபார்க்கவும் (screenshots); `tests/e2e/a11y.spec.ts` axe-ஐ இயக்குகிறது.
-8. ஒரு colour utility, `src/app/globals.css`-இல் உள்ள `@theme` block-இன் token-ஐக் குறிப்பிட வேண்டும்: அங்கே இல்லாத பெயர்
-   (`text-text`, `bg-bg-muted`, `text-danger`…) CSS எதையும் உருவாக்காது, எனவே element inherited colour-ஐத் தொடர்ந்து பயன்படுத்தும்
-   (`tests/unit/theme-color-classes.test.ts`). `card` class எதுவும் இல்லை: `Card` adapter-ஐப் பயன்படுத்தவும்
-   (`tests/unit/no-bare-card-class.test.ts`). Chart colour-ல் உள்ள text-க்கு `text-chart-N-ink` பயன்படுத்தவும்; icons மற்றும் strokes-க்கு
-   `text-chart-N` பயன்படுத்த வேண்டும்
-   (`tests/unit/chart-ink-for-text.test.ts`). ஒளிபுகும் colour-ஐ `color-mix` மூலம் உருவாக்க வேண்டும்; `var()` ஆக இருக்கக்கூடிய value-க்கு
-   hex alpha-வைச் சேர்த்து ஒருபோதும் உருவாக்கக்கூடாது
+2. `packages/ui-kit/src`-ஐ கையால் ஒருபோதும் மாற்றாதீர்கள்: `scripts/dev/sync-ui-kit.sh <commit>` மூலம்
+   ஒத்திசைக்கவும்; pre-commit gate ஆன `npm run check:ui-kit-snapshot` (`.husky/pre-commit`), pinned
+   upstream commit-இலிருந்து வேறுபடும் எந்த byte-க்கும் தோல்வியடையும் (upstream clone,
+   `UI_KIT_CLONE` அல்லது `_references/cheaper-inference-ui-kit` இல்லாதபோது, எச்சரிக்கையுடன்
+   skip செய்யும்). kit-இல் ஏதேனும் இல்லாதபோது, adapter அல்லது screen-இல் workaround செய்து,
+   அதை upstream-இல் கேளுங்கள்.
+3. Kit text defaults ஆங்கிலத்தில் உள்ளன (`label = "Loading"`, `loadingLabel = "Loading table"`…) —
+   kit component ஏதேனும் text-ஐ render செய்யும் போதெல்லாம் `useTranslations(...)` இலிருந்து
+   மொழிபெயர்க்கப்பட்ட strings-ஐ அனுப்புங்கள்.
+4. Tailwind utilities, kit component classes-ஐ விட முன்னுரிமை பெறுகின்றன (kit,
+   `@layer theme, base, components, utilities`-ஐ அறிவிக்கிறது; அதன் rules `components`-இல் உள்ளன) —
+   kit components-ஐ மறுநிறமிட utilities-ஐ பயன்படுத்தாமல், spacing மற்றும் layout-க்கு utilities-ஐ
+   பயன்படுத்துங்கள். Typography மட்டும் விதிவிலக்கு:
+   `packages/ui-kit/src/ci-typography.css` எந்த layer-க்கும் வெளியே import செய்யப்படுவதால், அதன் tag
+   defaults utilities-ஐ விட முன்னுரிமை பெறுகின்றன. Weight, `tracking-*` மற்றும் `leading-*` classes,
+   `h1`–`h6` மீது எந்த விளைவையும் ஏற்படுத்தாது; table cells மீது weight மற்றும் `tracking-*`-க்கும்
+   விளைவு இல்லை; buttons மீது weight-க்கும் விளைவு இல்லை
+   (`tests/unit/dead-typography-classes.test.ts` இவற்றை நிராகரிக்கிறது); `font-mono`, `th`, `td`,
+   `button`, `input` மற்றும் `textarea` மீது எந்த விளைவையும் ஏற்படுத்தாது. Size, colour மற்றும்
+   `uppercase` utilities இன்னும் செயல்படும்.
+   Tag defaults-க்கு இரண்டு வெளியேறும் வழிகள் உள்ளன; அவற்றில் எதுவும் weight அல்லது tracking-ஐ
+   அமைக்க utility-ஐ பயன்படுத்தும் வழியாகாது:
+   - Kit type class-ஐ கொண்டிருக்கும் element, tag defaults-ஆல் skip செய்யப்படுகிறது; ஆகவே அந்த class
+     எந்த tag-இலும் ஒரே விதமாகப் படிக்கும். Role classes (`type-heading`, `type-body`, `type-reading`,
+     `type-control`, `type-data`, `type-caption`) கூட unlayered ஆக உள்ளதால், utilities அவற்றுக்கு
+     அடுத்த நிலையில் தோற்கின்றன. `ci-eyebrow` என்பது `components` rule ஆகும்:
+     `<h3 className="ci-eyebrow">` இப்போது eyebrow type-ஐ பெறுகிறது, மேலும் அதன் utility
+     செயல்படும் (guard அதைக் flag செய்யாது); இருப்பினும் eyebrow-இன் சொந்த `data-size` மற்றும்
+     `data-weight`-ஐ விரும்பிப் பயன்படுத்துங்கள். `ci-heading` ஒரு வெளியேறும் வழி அல்ல: heading
+     default இன்னும் செயல்படும்.
+   - ஒரு container மீது `data-ci-type-roles="layered"` அமைத்தால், அதன் கீழுள்ள அனைத்தின் tag
+     defaults, host utilities-க்குக் கீழே உள்ள `@layer utilities.ci-type-roles`-க்குள் நகர்த்தப்படும்.
+     Dashboard இதை அமைக்காது: இதை அமைத்தால் அதன் கீழுள்ள ஒவ்வொரு weight, tracking மற்றும் leading
+     utility-யும் உடனடியாகச் செயல்படும்; எனவே இந்த rule-உம் guard-உம் ஒரே மாற்றத்தில்
+     மதிப்பாய்வு செய்யப்பட வேண்டும் (`src/`-இன் கீழ் attribute தோன்றும்போது guard தோல்வியடையும்).
+5. Headings: page மற்றும் section titles-க்கு `.ci-heading`; error-page status code போன்ற பெரிய,
+   இடைவெளி அதிகமுள்ள display text-க்கு மட்டும் `.ci-dashboard-display`. இரண்டும் Switzer-ஐப்
+   பயன்படுத்துகின்றன.
+6. `tests/unit/dashboard-kit-sweep.test.ts` kit adoption-ஐக் கண்காணிக்கிறது:
+   `src/app` அல்லது `src/shared/components`-இன் கீழ் Material ligature span இருக்கக்கூடாது;
+   dashboard tree-இல் (`src/app/(dashboard)` மற்றும் `src/shared/components`) raw `<select>`,
+   `<textarea>` அல்லது `<table>` இருக்கக்கூடாது; மேலும் பட்டியலிடப்பட்ட exceptions
+   (`Select` adapter-இன் native branch, `RequestLoggerDetail`) தவிர hand-rolled
+   `role="dialog"` இருக்கக்கூடாது; அங்கு உள்ள ஒவ்வொரு raw `<button>` அல்லது `<input>`-க்கும்
+   `kit-exception:` கொண்ட comment (reason உடன்), அதற்கு அதிகபட்சம் 3 lines மேலே முடிவடையும்
+   வகையில் இருக்க வேண்டும்; palette hues மற்றும் `dark:` variants, test பட்டியலிடும் files-இல்
+   மட்டுமே இருக்க வேண்டும்.
+7. PR-க்கு முன் இரு themes-ஐயும் 390 px viewport-ஐயும் சரிபார்க்கவும் (screenshots);
+   `tests/e2e/a11y.spec.ts` axe-ஐ இயக்குகிறது.
+8. ஒரு colour utility, `src/app/globals.css`-இன் `@theme` block-இல் உள்ள token-ஐப் பெயரிட
+   வேண்டும்: அங்கு இல்லாத பெயர் (`text-text`, `bg-bg-muted`, `text-danger`…) எந்த CSS-ஐயும்
+   உருவாக்காது; element inherited colour-ஐயே வைத்திருக்கும்
+   (`tests/unit/theme-color-classes.test.ts`). `card` class எதுவும் இல்லை: `Card` adapter-ஐப்
+   பயன்படுத்துங்கள் (`tests/unit/no-bare-card-class.test.ts`). Chart colour-இல் உள்ள text,
+   `text-chart-N-ink`-ஐப் பயன்படுத்தும்; `text-chart-N` icons மற்றும் strokes-க்காகும்
+   (`tests/unit/chart-ink-for-text.test.ts`). Translucent colour, `color-mix` மூலம் உருவாக்கப்பட
+   வேண்டும்; `var()` ஆக இருக்கக்கூடிய value-க்கு hex alpha-ஐச் சேர்ப்பதன் மூலம் ஒருபோதும் உருவாக்கக்கூடாது
    (`tests/unit/color-alpha-concatenation.test.ts`).
-9. Tables: ஒவ்வொரு kit `Table`-உம் `scrollLabel`, அதன் scroll region-இன் பெயர், மேலும் persistent scrollbar-ஐ draw செய்யும் போது
-   `scrollbarLabel` ஆகியவற்றை அனுப்ப வேண்டும்
-   (`tests/unit/kit-tables-have-accessible-name.test.ts`). Click செய்யக்கூடிய row என்பது `onActivate` கொண்ட
-   `InteractiveTableRow` ஆக இருக்க வேண்டும்; ஒருபோதும் `<TableRow onClick>` ஆக இருக்கக்கூடாது
-   (`tests/unit/table-row-click-needs-keyboard.test.ts`). Card-க்குள் அல்லது bordered box ஏதேனும் ஒன்றுக்குள் இருக்கும் table,
-   `containerClassName="rounded-none border-0"` மூலம் தன் சொந்த frame-ஐ நீக்க வேண்டும்
+9. Tables: ஒவ்வொரு kit `Table`-உம் `scrollLabel`-ஐ, அதன் scroll region-இன் பெயரையும், persistent
+   scrollbar-ஐ வரையும்போது `scrollbarLabel`-ஐயும் அனுப்ப வேண்டும்
+   (`tests/unit/kit-tables-have-accessible-name.test.ts`). Click செய்யக்கூடிய row என்பது kit-இன்
+   `<TableRow onActivate>` ஆகும் (tab stop, click, Enter மற்றும் Space; row-க்குள் உள்ள control,
+   அதிலிருந்து திறக்கப்படும் portal, மேலும் text selection-ஐ முடிக்கும் click ஆகியவை அதை activate
+   செய்யாது); தேர்ந்தெடுக்கப்பட்ட row-க்கு `selected`-ஐ பயன்படுத்தவும்; pointer-only
+   `<TableRow onClick>`-ஐ ஒருபோதும் பயன்படுத்தாதீர்கள்
+   (`tests/unit/table-row-click-needs-keyboard.test.ts`). Card-க்குள் அல்லது bordered box-க்குள்
+   இருக்கும் table, தனது சொந்த frame-ஐ நீக்க வேண்டும்: kit `Table` அல்லது `DataTableShell` மீது
+   `variant="plain"`; `DataTable` adapter-ல் `framed={false}` (`containerClassName="rounded-none border-0"`
+   என்பது பழைய spelling; இன்னும் ஏற்கப்படுகிறது)
    (`tests/unit/datatable-not-framed-inside-card.test.ts`).
-10. ஒரு அளவைக் காட்டும் bar என்பது kit `Progress` ஆக இருக்க வேண்டும்; அல்லது kit bar அதை வரைய முடியாதபோது பெயரும் value-உம் கொண்ட
-    `role="progressbar"`-ஐக் கொண்டிருக்க வேண்டும்
-    (`tests/unit/progress-bars-have-semantics.test.ts`). Menus, popovers மற்றும் tooltips kit-இலிருந்தே வர வேண்டும்
-    (`Popover`, `SearchableSelect`, `Tooltip` adapter); local state மூலம் திறக்கப்படும் absolutely positioned panel-களிலிருந்து வரக்கூடாது
+10. Amount-ஐக் காட்டும் bar, kit `Progress` ஆக இருக்க வேண்டும்; அல்லது kit bar-ஆல் அதை வரைய
+    முடியாதபோது, name மற்றும் value உடன் `role="progressbar"`-ஐக் கொண்டிருக்க வேண்டும்
+    (`tests/unit/progress-bars-have-semantics.test.ts`). Menus, popovers மற்றும் tooltips kit-இலிருந்து
+    (`Popover`, `SearchableSelect`, `Tooltip` adapter) வர வேண்டும்; local state மூலம் திறக்கப்படும்
+    absolutely positioned panel-இலிருந்து வரக்கூடாது
     (`tests/unit/hand-positioned-overlays.test.ts`).
-11. `Input` adapter-ல் `className` field wrapper-ஐ style செய்கிறது; control-க்காக நினைக்கப்பட்ட class-ஐ `inputClassName`-ல் இட வேண்டும்
+11. `Input` அடாப்டரில், `className` புலத்தின் wrapper-க்குப் பாணிகளைப் பயன்படுத்துகிறது; கட்டுப்பாட்டுக்காகக் குறிக்கப்பட்ட class `inputClassName`-ல் இடம் பெறும்
     (`tests/unit/input-adapter-classname-destination.test.ts`).
 
 ## 3. திரையைச் சேர்த்தல்

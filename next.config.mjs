@@ -11,6 +11,10 @@ import {
   nonPageRoutePrefixes,
   resolveDashboardEmbedMode,
 } from "./scripts/build/dashboardEmbed.mjs";
+import {
+  applyQuotaWidgetEmbedHeaders,
+  configuredQuotaWidgetEmbedOrigins,
+} from "./scripts/build/quotaWidgetEmbed.mjs";
 import { shouldBuildStandalone } from "./scripts/build/backendOnlyPages.mjs";
 import {
   filterKnownInfrastructureWarnings,
@@ -82,6 +86,9 @@ const isMinimalBuild = process.env.OMNIROUTE_BUILD_PROFILE === "minimal";
 // time like every other knob in this file (OMNIROUTE_BASE_PATH, OMNIROUTE_BUILD_PROFILE, …),
 // so changing it requires a rebuild. See scripts/build/dashboardEmbed.mjs.
 const dashboardEmbedMode = resolveDashboardEmbedMode(process.env);
+// Quota-tracker embed. Empty unless QUOTA_WIDGET_EMBED_ORIGINS names explicit
+// http(s) origins. Read when this config loads, same as DASHBOARD_ALLOW_EMBED.
+const quotaWidgetEmbedOrigins = configuredQuotaWidgetEmbedOrigins(process.env);
 
 const minimalBuildAliases = isMinimalBuild
   ? {
@@ -205,6 +212,9 @@ const nextConfig = {
     // macOS development only: avoid the EBADF spawn failures of Next's TypeScript
     // CLI and static-path worker (see scripts/build/macosDevWorkaround.mjs).
     ...macosDevExperimentalOverrides(),
+    // Load each route module on its first request instead of compiling all
+    // ~1,000 route entries on the main thread at server start (BOOT-CPU).
+    preloadEntriesOnStart: false,
     serverActions: {
       bodySizeLimit: process.env.OMNIROUTE_SERVER_ACTIONS_BODY_LIMIT || "50mb",
     },
@@ -273,6 +283,9 @@ const nextConfig = {
     // and break standalone copies when broad NFT tracing pulls the whole repository into memory.
     // Using "**/*" ensures the exclusion applies across all app and API routes, not just "/".
     "**/*": [
+      // The env repair route bundles its helpers. npm packaging copies the template separately.
+      "./.env.example",
+      "./scripts/dev/sync-env.mjs",
       "**/.git/**",
       "**/.eslintcache",
       "**/_tasks/**",
@@ -344,6 +357,14 @@ const nextConfig = {
     // resolves the same circular graph via live bindings, so keep the SDK
     // out of the webpack server bundle.
     "@modelcontextprotocol/sdk",
+    // @simplewebauthn/server reaches tsyringe through its nested @peculiar/x509 2.x,
+    // which needs the reflect-metadata polyfill loaded first; the library's own
+    // certificate helpers import it right before @peculiar/x509. Turbopack's
+    // production scope hoisting merges tsyringe with @peculiar/asn1-schema into one
+    // module group, so an earlier asn1 import evaluates tsyringe before that
+    // polyfill import and page-data collection for /api/auth/passkey/* fails with
+    // "tsyringe requires a reflect polyfill". Node's loader keeps the import order.
+    "@simplewebauthn/server",
     "child_process",
     "fs",
     "path",
@@ -505,6 +526,12 @@ const nextConfig = {
   },
   images: {
     unoptimized: true,
+    // #20818: Next builds an ImageOptimizerCache for every /_next/image request, before it
+    // checks `unoptimized`, and that constructor starts a disk LRU that mkdirs
+    // <distDir>/cache/images. On a global npm install served by an account that cannot write
+    // the install tree (systemd ProtectSystem=full), that mkdir fails inside the package. With
+    // unoptimized images the disk cache is never read or written, so 0 turns it off.
+    maximumDiskCacheSize: 0,
   },
 
   async headers() {
@@ -521,8 +548,15 @@ const nextConfig = {
       securityHeaders,
       prefixes: dashboardEmbedMode ? nonPageRoutePrefixes(await nextConfig.rewrites()) : [],
     });
+    // The quota widget path is the only extra framing exception. Dashboard and API
+    // rules stay strict; this rewrites the catch-all so X-Frame-Options: DENY does
+    // not also apply to /embed/quota when an origin allowlist is configured.
+    const securedRules = applyQuotaWidgetEmbedHeaders(embedRules, {
+      allowedOrigins: quotaWidgetEmbedOrigins,
+      securityHeaders,
+    });
     return [
-      ...embedRules,
+      ...securedRules,
       // G-10: allow OmniRoute's own dashboard to embed the 9Router UI via our reverse proxy.
       // `frame-ancestors 'self'` overrides the global `frame-ancestors 'none'` only for this
       // path. The route is already LOCAL_ONLY (routeGuard.ts) so remote origins cannot reach it.
