@@ -295,3 +295,77 @@ test("enabling the opt-out evicts the connection's limiter (drained reservoir, r
   );
   rl.disableRateLimitProtection(conn.id);
 });
+
+test("an opted-out connection still learns rate-limit headers from a 2xx response", async () => {
+  // Review of #21835: 2xx x-ratelimit-* headers pace requests before a 429, so the
+  // opt-out must not stop the limiter from learning them; it only skips upstream pauses.
+  const rl = await import("../../open-sse/services/rateLimitManager.ts");
+  const conn = await seed("openai", true);
+  rl.enableRateLimitProtection(conn.id);
+  try {
+    rl.updateFromHeaders(
+      "openai",
+      conn.id,
+      {
+        "x-ratelimit-limit-requests": "10",
+        "x-ratelimit-remaining-requests": "0",
+        "x-ratelimit-reset-requests": "60s",
+      },
+      200,
+      "gpt-4.1-mini"
+    );
+    const state = await rl.__getLimiterStateForTests("openai", conn.id, "gpt-4.1-mini");
+    assert.equal(state?.reservoir, 0, "the 2xx headers must still pace the connection");
+  } finally {
+    rl.disableRateLimitProtection(conn.id);
+  }
+});
+
+test("lockModelIfPerModelQuota reports false when the opt-out skips the lock", async () => {
+  const off = await seed("gemini", true);
+  const on = await seed("gemini", false);
+  const lock = (id: string) =>
+    fallback.lockModelIfPerModelQuota("gemini", id, "gemini-2.5-pro", "quota_exhausted", 60_000);
+  assert.equal(lock(off.id), false, "no lock was written, so the caller must not act as if it was");
+  assert.equal(fallback.isModelLocked("gemini", off.id, "gemini-2.5-pro"), false);
+  assert.equal(lock(on.id), true);
+  assert.equal(fallback.isModelLocked("gemini", on.id, "gemini-2.5-pro"), true);
+});
+
+test("a model-scoped quota error on an opted-out per-model-quota connection never parks it as terminal", async () => {
+  // lockModelIfPerModelQuota now reports false for an opted-out connection. chatCore's
+  // QUOTA_EXHAUSTED chain must not read that as "account quota exhausted": a per-model
+  // quota provider answers a model-scoped refusal, never an account verdict.
+  const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
+  const conn = await seed("gemini", true);
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async () =>
+    Response.json({ error: { message: "payment required" } }, { status: 402 })) as typeof fetch;
+  const body = {
+    model: "gemini-2.5-pro",
+    max_tokens: 20,
+    messages: [{ role: "user", content: "hi" }],
+  };
+  try {
+    await handleChatCore({
+      body: structuredClone(body),
+      modelInfo: { provider: "gemini", model: "gemini-2.5-pro", extendedContext: false },
+      credentials: { apiKey: "sk-optout-402", connectionId: conn.id, providerSpecificData: {} },
+      connectionId: conn.id,
+      log: { debug() {}, info() {}, warn() {}, error() {} },
+      clientRawRequest: {
+        endpoint: "/v1/chat/completions",
+        body: structuredClone(body),
+        headers: new Headers({ accept: "application/json" }),
+      },
+      userAgent: "test-client/1.0",
+    } as never);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+  const after = (await providers.getProviderConnectionById(conn.id)) as Record<string, unknown>;
+  assert.notEqual(after.testStatus, "credits_exhausted");
+  assert.equal(after.isActive, true);
+  assert.equal(Number(after.errorCode), 402, "the failure stays visible to the operator");
+  assert.equal(fallback.isModelLocked("gemini", conn.id, "gemini-2.5-pro"), false);
+});

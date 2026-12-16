@@ -1282,6 +1282,8 @@ export function lockModelIfPerModelQuota(
   // Skip model-level lock if the entire provider is in circuit-breaker cooldown.
   // The provider cooldown already prevents all requests, so a model lock is redundant.
   if (isProviderInCooldown(provider)) return false;
+  // #2997: lockModel/lockExactModel skip an opted-out connection, so report no lock.
+  if (isConnectionCoolingDisabled(connectionId)) return false;
   const lockFn = getCanonicalLockProvider(provider) === "antigravity" ? lockExactModel : lockModel;
   lockFn(provider, connectionId, model, reason, cooldownMs, metadata);
   return true;

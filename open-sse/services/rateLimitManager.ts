@@ -558,6 +558,16 @@ function acceptsUpstreamPause(connectionId): boolean {
   return enabledConnections.has(connectionId) && !isConnectionCoolingDisabled(connectionId);
 }
 
+/**
+ * Rate-limit headers are learned for every protected connection, opted-out ones included
+ * (#2997): 2xx x-ratelimit-* headers pace requests before a 429. Only a 429, which resets
+ * the limiter and drops its queue, is ignored for an opted-out connection.
+ */
+function acceptsHeaderSignal(connectionId, status): boolean {
+  if (!enabledConnections.has(connectionId)) return false;
+  return status !== 429 || !isConnectionCoolingDisabled(connectionId);
+}
+
 /** A remembered upstream pause never holds back an opted-out connection (#2997). */
 function honoursRememberedPause(connectionId, queueWaitDisabled: boolean): boolean {
   return !queueWaitDisabled && !isConnectionCoolingDisabled(connectionId);
@@ -942,7 +952,7 @@ export async function withRateLimit(
  * @param {string} model - Model name
  */
 export function updateFromHeaders(provider, connectionId, headers, status, model = null) {
-  if (!acceptsUpstreamPause(connectionId)) return;
+  if (!acceptsHeaderSignal(connectionId, status)) return;
   if (!headers) return;
 
   const plainHeaders = toPlainHeaders(headers);
