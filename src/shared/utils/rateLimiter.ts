@@ -124,9 +124,10 @@ export function computeFixedWindowResetAt(nowSeconds: number, windowSeconds: num
 const RATE_LIMIT_SCRIPT = `
 local key_prefix = KEYS[1]
 local current_time = tonumber(ARGV[1])
+local count_request = ARGV[2] == "1"
 
 local rules = {}
-for i = 2, #ARGV, 2 do
+for i = 3, #ARGV, 2 do
   table.insert(rules, {
     limit = tonumber(ARGV[i]),
     window = tonumber(ARGV[i+1])
@@ -144,6 +145,9 @@ for i, rule in ipairs(rules) do
     return { 0, rule.window, reset_at } -- Reject: failed window + reset instant (epoch-ms)
   end
 end
+
+-- A Realtime handshake checks capacity without consuming a generation.
+if not count_request then return { 1, 0 } end
 
 -- Second pass: increment all rules
 for i, rule in ipairs(rules) do
@@ -209,7 +213,8 @@ export function setRateLimiterTestMode(enabled: boolean) {
 function checkInMemoryRateLimit(
   store: Map<string, number>,
   keyId: string,
-  rules: RateLimitRule[]
+  rules: RateLimitRule[],
+  countRequest: boolean
 ): RateLimitResult {
   const now = Math.floor(Date.now() / 1000);
 
@@ -231,6 +236,8 @@ function checkInMemoryRateLimit(
     }
   }
 
+  if (!countRequest) return { allowed: true };
+
   for (const rule of rules) {
     const currentWindow = Math.floor(now / rule.window);
     const windowKey = `rl:api_key:${keyId}:${rule.window}:${currentWindow}`;
@@ -242,7 +249,8 @@ function checkInMemoryRateLimit(
 
 export async function checkRateLimit(
   keyId: string,
-  rules: RateLimitRule[]
+  rules: RateLimitRule[],
+  countRequest = true
 ): Promise<RateLimitResult> {
   if (!rules || rules.length === 0) return { allowed: true };
 
@@ -252,16 +260,16 @@ export async function checkRateLimit(
   const isTestMode = explicitTestMode || process.env.NODE_ENV === "test";
 
   if (isTestMode) {
-    return checkInMemoryRateLimit(TEST_MEMORY_STORE, keyId, rules);
+    return checkInMemoryRateLimit(TEST_MEMORY_STORE, keyId, rules, countRequest);
   }
 
   if (!isRedisConfigured()) {
-    return checkInMemoryRateLimit(FALLBACK_MEMORY_STORE, keyId, rules);
+    return checkInMemoryRateLimit(FALLBACK_MEMORY_STORE, keyId, rules, countRequest);
   }
 
   const redis = await getRedisClient();
 
-  const args: (string | number)[] = [Math.floor(Date.now() / 1000)];
+  const args: (string | number)[] = [Math.floor(Date.now() / 1000), countRequest ? 1 : 0];
 
   for (const rule of rules) {
     args.push(rule.limit, rule.window);
@@ -289,6 +297,6 @@ export async function checkRateLimit(
       "[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting:",
       error
     );
-    return checkInMemoryRateLimit(FALLBACK_MEMORY_STORE, keyId, rules);
+    return checkInMemoryRateLimit(FALLBACK_MEMORY_STORE, keyId, rules, countRequest);
   }
 }

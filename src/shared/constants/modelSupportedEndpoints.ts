@@ -1,6 +1,7 @@
 export const MODEL_SUPPORTED_ENDPOINT_VALUES = [
   "chat",
   "responses",
+  "realtime",
   "embeddings",
   "rerank",
   "images",
@@ -40,7 +41,16 @@ export function normalizeModelSupportedEndpoints(endpoints: readonly string[]): 
 }
 
 export function classifyModelSupportedEndpoints(endpoints: readonly string[]): {
-  type?: "embedding" | "rerank" | "image" | "video" | "audio" | "music" | "ocr" | "decisions";
+  type?:
+    | "embedding"
+    | "rerank"
+    | "image"
+    | "video"
+    | "audio"
+    | "music"
+    | "ocr"
+    | "decisions"
+    | "realtime";
   subtype?: "speech" | "transcription";
 } {
   // "chat" and "responses" are text-conversation endpoints; they carry no
@@ -51,6 +61,7 @@ export function classifyModelSupportedEndpoints(endpoints: readonly string[]): {
   // the request is {state, questions} and the response is typed answers with
   // calibrated probabilities (#13987).
   if (endpoints.includes("decisions")) return { type: "decisions" };
+  if (endpoints.includes("realtime")) return { type: "realtime" };
   const primary = (
     [
       ["embeddings", "embedding"],
