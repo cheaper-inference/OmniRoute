@@ -331,10 +331,18 @@ export async function executeProviderFetch(
     const normalized = normalize(config.id, data, query, searchType);
     const results = normalized.results.slice(0, maxResults);
     const duration = Date.now() - startTime;
+    const usage = resolveSearchUsage(
+      config,
+      data,
+      costTrusted,
+      log,
+      computeSearchCostUsd(config, init.body, normalized.results.length)
+    );
 
     logCall({
       status: 200,
       duration,
+      costUsd: usage.search_cost_usd,
       tokens: { prompt_tokens: 0, completion_tokens: 0 },
       responseBody: { results_count: results.length, cached: false },
     });
@@ -353,13 +361,7 @@ export async function executeProviderFetch(
         query,
         results,
         answer: null,
-        usage: resolveSearchUsage(
-          config,
-          data,
-          costTrusted,
-          log,
-          computeSearchCostUsd(config, init.body, normalized.results.length)
-        ),
+        usage,
         metrics: {
           response_time_ms: duration,
           upstream_latency_ms: duration,
