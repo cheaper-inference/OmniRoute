@@ -3,13 +3,76 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b337",
+    "batchId": "b338",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b337-5fe45a4653db",
-    "candidateSha": "5fe45a4653db4c39bcae53bf97ba16a821af1ed0",
-    "baseSha": "3a08d1ec08c8fe81ddb2b109a23e104277f8ca08",
-    "treeSha": "af9cc1b800011a932de29d4e1400d0e7b93bfdce",
+    "candidateRef": "omni-queue/release-v3.8.56/b338-c311de135b6f",
+    "candidateSha": "c311de135b6fc30b8f8157190a0f8f4fc2a99e9a",
+    "baseSha": "5fe45a4653db4c39bcae53bf97ba16a821af1ed0",
+    "treeSha": "69e0d93eb3ee1c2fd9be086742f9df182c5a0f21",
     "prs": [
+      {
+        "n": 22404,
+        "head": "584d5fa0b1ac3b2b1c1f6c3083b28b3fb6fe55db",
+        "title": "fix(devin-cli): decode ACP stdout as one UTF-8 stream",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-16T01:11:10Z"
+      },
+      {
+        "n": 22430,
+        "head": "6a5c9d7a99fb5439daa0509870355c441ea9b948",
+        "title": "fix(health-check): stop a model health check interval past the timer range from looping every millisecond",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-16T01:11:17Z"
+      },
+      {
+        "n": 22680,
+        "head": "80f8cb34356eb9225ffb419bfe496461cc5e579b",
+        "title": "fix(translator): keep Gemini thought tokens once in Claude output_tokens across usage snapshots",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-16T01:11:23Z"
+      },
+      {
+        "n": 22704,
+        "head": "ae34cb64c2eb43afdad16159b57145e9a53dac36",
+        "title": "fix(translator): drop a null stop in the Claude to Gemini request instead of sending stopSequences [null]",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-16T01:11:30Z"
+      },
+      {
+        "n": 22384,
+        "head": "9b79cb7137cc508da9fc3d70053086b16e8ca377",
+        "title": "fix(docker): exit cleanly when the launcher cannot re-raise a signal",
+        "author": "TuanNancy",
+        "labeledAt": "2026-12-16T01:11:35Z"
+      },
+      {
+        "n": 22708,
+        "head": "89cda96166be1fcd5d6966ef0b64898806e13320",
+        "title": "test(api): keep the cursor locality fixture free of the machine-id subprocess",
+        "author": "TuanNancy",
+        "labeledAt": "2026-12-16T01:11:43Z"
+      },
+      {
+        "n": 21928,
+        "head": "8f24c3d7b1d19ba92bd61611874512c6904256ed",
+        "title": "fix(observability): include reservation size and wait in admission shed diagnostics",
+        "author": "Bl0ck154",
+        "labeledAt": "2026-12-16T01:11:52Z"
+      },
+      {
+        "n": 22806,
+        "head": "cc599577565e5acf2136e63b18365a06cf6095aa",
+        "title": "test(usage): separate stream recording from minute window decay",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-16T01:12:03Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-16T01:13:40.178Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "3a08d1ec08c8fe81ddb2b109a23e104277f8ca08",
+    "chainPrs": [
       {
         "n": 22390,
         "head": "82ecbb6df08b8ba0dea2a5d92242d740927c67a1",
@@ -66,14 +129,16 @@
         "author": "pacocartones",
         "labeledAt": "2026-12-16T01:07:19Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T01:07:59.423Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "5fe45a4653db4c39bcae53bf97ba16a821af1ed0",
+      "ref": "omni-queue/release-v3.8.56/b337-5fe45a4653db",
+      "status": "green",
+      "startedAt": "2026-12-16T01:07:59.423Z",
+      "signatures": []
+    },
     {
       "baseSha": "3a08d1ec08c8fe81ddb2b109a23e104277f8ca08",
       "ref": "omni-queue/release-v3.8.56/b336-3a08d1ec08c8",
@@ -136,59 +201,21 @@
       "status": "green",
       "startedAt": "2026-12-15T02:35:37.239Z",
       "signatures": []
-    },
-    {
-      "baseSha": "acb4d45aa42e28f63614e9a1bf912e48d854feae",
-      "ref": "omni-queue/release-v3.8.56/b327-acb4d45aa42e",
-      "status": "green",
-      "startedAt": "2026-12-15T02:27:22.113Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 338,
-    "ciRuns": 215,
-    "landedPrs": 379,
-    "landedBatches": 197,
+    "batchSeq": 339,
+    "ciRuns": 216,
+    "landedPrs": 387,
+    "landedBatches": 198,
     "redBatches": 21,
     "bisections": 4,
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-11T21:34:16.917Z",
-      "type": "landed",
-      "batchId": "b286",
-      "prs": [
-        22474
-      ],
-      "sha": "d08a33b23c12def02eda75f0e4486920094a523e",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48880425876"
-    },
-    {
-      "at": "2026-12-11T21:46:40.457Z",
-      "type": "checks-green",
-      "batchId": "b289",
-      "prs": [
-        22645
-      ],
-      "sha": "a9956a40695e34aff9b0d5125362a42cbc3b41a4",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48882532772"
-    },
-    {
-      "at": "2026-12-11T21:46:57.764Z",
-      "type": "land-blessed",
-      "batchId": "b289",
-      "prs": [
-        22645
-      ],
-      "sha": "a9956a40695e34aff9b0d5125362a42cbc3b41a4",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48882532772"
-    },
     {
       "at": "2026-12-11T21:47:00.957Z",
       "type": "landed",
@@ -2750,10 +2777,75 @@
       ],
       "sha": "5fe45a4653db4c39bcae53bf97ba16a821af1ed0",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49693307356"
+    },
+    {
+      "at": "2026-12-16T01:31:14.870Z",
+      "type": "land-blessed",
+      "batchId": "b337",
+      "prs": [
+        22390,
+        22393,
+        22394,
+        22395,
+        22398,
+        22401,
+        22402,
+        22403
+      ],
+      "sha": "5fe45a4653db4c39bcae53bf97ba16a821af1ed0",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49693307356"
+    },
+    {
+      "at": "2026-12-16T01:31:18.031Z",
+      "type": "landed",
+      "batchId": "b337",
+      "prs": [
+        22390,
+        22393,
+        22394,
+        22395,
+        22398,
+        22401,
+        22402,
+        22403
+      ],
+      "sha": "5fe45a4653db4c39bcae53bf97ba16a821af1ed0",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49693307356"
+    },
+    {
+      "at": "2026-12-16T01:32:28.246Z",
+      "type": "batch-started",
+      "batchId": "b339",
+      "prs": [
+        22813,
+        22890,
+        22865,
+        22963,
+        22678,
+        22759,
+        22494,
+        22988
+      ],
+      "sha": "e7d984578dd2c2642206e914baa6638b1901c99f",
+      "detail": "8 PR(s) on c311de135b6f; window 9; stacked on b338, compared with 3a08d1ec08c8",
+      "labeledAt": {
+        "22494": "2026-12-16T01:16:49Z",
+        "22678": "2026-12-16T01:16:33Z",
+        "22759": "2026-12-16T01:16:40Z",
+        "22813": "2026-12-16T01:16:05Z",
+        "22865": "2026-12-16T01:16:20Z",
+        "22890": "2026-12-16T01:16:13Z",
+        "22963": "2026-12-16T01:16:26Z",
+        "22988": "2026-12-16T01:27:46Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49693307356"
     }
   ],
-  "updatedAt": "2026-12-16T01:31:12.601Z",
-  "batchWindow": 8,
+  "updatedAt": "2026-12-16T01:32:29.581Z",
+  "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
     "mode": "shadow",
@@ -2763,71 +2855,71 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T01:13:00.546Z",
+  "lastFullReadAt": "2026-12-16T01:31:42.238Z",
   "stack": [
     {
-      "batchId": "b338",
-      "candidateRef": "omni-queue/release-v3.8.56/b338-c311de135b6f",
-      "candidateSha": "c311de135b6fc30b8f8157190a0f8f4fc2a99e9a",
-      "baseSha": "5fe45a4653db4c39bcae53bf97ba16a821af1ed0",
+      "batchId": "b339",
+      "candidateRef": "omni-queue/release-v3.8.56/b339-e7d984578dd2",
+      "candidateSha": "e7d984578dd2c2642206e914baa6638b1901c99f",
+      "baseSha": "c311de135b6fc30b8f8157190a0f8f4fc2a99e9a",
       "compareSha": "3a08d1ec08c8fe81ddb2b109a23e104277f8ca08",
-      "treeSha": "69e0d93eb3ee1c2fd9be086742f9df182c5a0f21",
+      "treeSha": "82e412cce8bdf67582e89687d41527a53cae9622",
       "prs": [
         {
-          "n": 22404,
-          "head": "584d5fa0b1ac3b2b1c1f6c3083b28b3fb6fe55db",
-          "title": "fix(devin-cli): decode ACP stdout as one UTF-8 stream",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-16T01:11:10Z"
-        },
-        {
-          "n": 22430,
-          "head": "6a5c9d7a99fb5439daa0509870355c441ea9b948",
-          "title": "fix(health-check): stop a model health check interval past the timer range from looping every millisecond",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-16T01:11:17Z"
-        },
-        {
-          "n": 22680,
-          "head": "80f8cb34356eb9225ffb419bfe496461cc5e579b",
-          "title": "fix(translator): keep Gemini thought tokens once in Claude output_tokens across usage snapshots",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-16T01:11:23Z"
-        },
-        {
-          "n": 22704,
-          "head": "ae34cb64c2eb43afdad16159b57145e9a53dac36",
-          "title": "fix(translator): drop a null stop in the Claude to Gemini request instead of sending stopSequences [null]",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-16T01:11:30Z"
-        },
-        {
-          "n": 22384,
-          "head": "9b79cb7137cc508da9fc3d70053086b16e8ca377",
-          "title": "fix(docker): exit cleanly when the launcher cannot re-raise a signal",
-          "author": "TuanNancy",
-          "labeledAt": "2026-12-16T01:11:35Z"
-        },
-        {
-          "n": 22708,
-          "head": "89cda96166be1fcd5d6966ef0b64898806e13320",
-          "title": "test(api): keep the cursor locality fixture free of the machine-id subprocess",
-          "author": "TuanNancy",
-          "labeledAt": "2026-12-16T01:11:43Z"
-        },
-        {
-          "n": 21928,
-          "head": "8f24c3d7b1d19ba92bd61611874512c6904256ed",
-          "title": "fix(observability): include reservation size and wait in admission shed diagnostics",
-          "author": "Bl0ck154",
-          "labeledAt": "2026-12-16T01:11:52Z"
-        },
-        {
-          "n": 22806,
-          "head": "cc599577565e5acf2136e63b18365a06cf6095aa",
-          "title": "test(usage): separate stream recording from minute window decay",
+          "n": 22813,
+          "head": "2491fd42c6728743d69d1a5762448751fafa4b74",
+          "title": "test(rate-limit): check concurrent request spacing with a controlled clock",
           "author": "KiaroSama",
-          "labeledAt": "2026-12-16T01:12:03Z"
+          "labeledAt": "2026-12-16T01:16:05Z"
+        },
+        {
+          "n": 22890,
+          "head": "add8d6d9d4210cadffcac19b17bb693b90462a67",
+          "title": "fix(providers): keep New models groups readable when the inbox scrolls",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-16T01:16:13Z"
+        },
+        {
+          "n": 22865,
+          "head": "1454d0e1f911b9657c3d4b08b41f8d3628e6edf6",
+          "title": "fix(healthz): report the pre-freeze in-flight count on event-loop stalls",
+          "author": "dankarization",
+          "labeledAt": "2026-12-16T01:16:20Z"
+        },
+        {
+          "n": 22963,
+          "head": "57a0d3e0e3e37e26e010860e81a59859a7f71447",
+          "title": "fix(gemini-web): match model menu sublabels with normalized whitespace",
+          "author": "lorenzozanee",
+          "labeledAt": "2026-12-16T01:16:26Z"
+        },
+        {
+          "n": 22678,
+          "head": "7ff895efe56329f8fcb9efe91ce8e4a7c5ddbb8d",
+          "title": "fix(dashboard): size the Playground studio to the dashboard content box",
+          "author": "lorenzozanee",
+          "labeledAt": "2026-12-16T01:16:33Z"
+        },
+        {
+          "n": 22759,
+          "head": "411ec0d0e0967d0c7c2363fd2f3e6202fae59e7b",
+          "title": "fix(providers): point veoaifree-web users to the optional cookie",
+          "author": "lorenzozanee",
+          "labeledAt": "2026-12-16T01:16:40Z"
+        },
+        {
+          "n": 22494,
+          "head": "d48fb427f16cffc4017a82d346917852267a2ede",
+          "title": "perf(skills): skip context tokenization when no skills are enabled",
+          "author": "Ardem2025",
+          "labeledAt": "2026-12-16T01:16:49Z"
+        },
+        {
+          "n": 22988,
+          "head": "54359cdcf80db353ad7496b1aa0e963f4e26974a",
+          "title": "fix(api): accept the documented prompt field on /v1/chat/completions (KEA-10842)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T01:27:46Z"
         }
       ],
       "chainPrs": [
@@ -2886,14 +2978,66 @@
           "title": "fix(skills): decode sandbox output as one UTF-8 stream",
           "author": "pacocartones",
           "labeledAt": "2026-12-16T01:07:19Z"
+        },
+        {
+          "n": 22404,
+          "head": "584d5fa0b1ac3b2b1c1f6c3083b28b3fb6fe55db",
+          "title": "fix(devin-cli): decode ACP stdout as one UTF-8 stream",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-16T01:11:10Z"
+        },
+        {
+          "n": 22430,
+          "head": "6a5c9d7a99fb5439daa0509870355c441ea9b948",
+          "title": "fix(health-check): stop a model health check interval past the timer range from looping every millisecond",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-16T01:11:17Z"
+        },
+        {
+          "n": 22680,
+          "head": "80f8cb34356eb9225ffb419bfe496461cc5e579b",
+          "title": "fix(translator): keep Gemini thought tokens once in Claude output_tokens across usage snapshots",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-16T01:11:23Z"
+        },
+        {
+          "n": 22704,
+          "head": "ae34cb64c2eb43afdad16159b57145e9a53dac36",
+          "title": "fix(translator): drop a null stop in the Claude to Gemini request instead of sending stopSequences [null]",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-16T01:11:30Z"
+        },
+        {
+          "n": 22384,
+          "head": "9b79cb7137cc508da9fc3d70053086b16e8ca377",
+          "title": "fix(docker): exit cleanly when the launcher cannot re-raise a signal",
+          "author": "TuanNancy",
+          "labeledAt": "2026-12-16T01:11:35Z"
+        },
+        {
+          "n": 22708,
+          "head": "89cda96166be1fcd5d6966ef0b64898806e13320",
+          "title": "test(api): keep the cursor locality fixture free of the machine-id subprocess",
+          "author": "TuanNancy",
+          "labeledAt": "2026-12-16T01:11:43Z"
+        },
+        {
+          "n": 21928,
+          "head": "8f24c3d7b1d19ba92bd61611874512c6904256ed",
+          "title": "fix(observability): include reservation size and wait in admission shed diagnostics",
+          "author": "Bl0ck154",
+          "labeledAt": "2026-12-16T01:11:52Z"
+        },
+        {
+          "n": 22806,
+          "head": "cc599577565e5acf2136e63b18365a06cf6095aa",
+          "title": "test(usage): separate stream recording from minute window decay",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-16T01:12:03Z"
         }
       ],
-      "startedAt": "2026-12-16T01:13:40.178Z",
+      "startedAt": "2026-12-16T01:32:23.290Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T01:31:12.600Z"
-  }
+  ]
 }
