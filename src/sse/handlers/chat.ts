@@ -247,6 +247,11 @@ import { maybeMarkChatAccountExhaustedFrom429 } from "../services/chatQuotaExhau
 import { markQuotaHealthy } from "../../domain/quotaCache";
 import { armCodexQuotaRecovery } from "../services/codexQuotaRecoveryRecheck";
 import {
+  lookupSessionAffinityConnectionId,
+  resolveSessionAffinityTtlMs,
+  type AffinityPinSettings,
+} from "../services/sessionAffinityPin.ts";
+import {
   canReusePreselectedChatCredentials,
   getChatCredentialExclusions,
   modelAvailabilitySelectionOptions,
@@ -496,6 +501,10 @@ export function normalizeChatPrompt(
 
   return { ...rest, messages: [{ role: "user", content: parsed.data }] };
 }
+
+/** Non-OAuth combo preflight credentials are cached only when no affinity binding is pending. */
+const canCacheComboCredentials = (creds: object, affinityBindingPending: boolean) =>
+  "authType" in creds && creds.authType !== "oauth" && !affinityBindingPending;
 
 async function handleAdmittedChat(
   request: any,
@@ -1281,6 +1290,12 @@ async function handleAdmittedChat(
         modelString,
         isAutomatedProbe
       );
+    const affinityTtlMs = resolveSessionAffinityTtlMs(
+      "",
+      {},
+      (settings || {}) as AffinityPinSettings
+    );
+    const affinityBindingPending = Boolean(sessionAffinityKey && affinityTtlMs > 0);
     // An owned Muse session continues on its owner: not a fresh admission (#22553).
     const museAdmissionTarget = <T extends { expandedConnection?: boolean }>(
       target: T | null | undefined,
@@ -1365,6 +1380,7 @@ async function handleAdmittedChat(
           connectionRestrictionSources: restrictions.sources,
           requireToolCalling: requiresQoderHttpTransport(body),
           sessionKey: sessionAffinityKey,
+          affinityReadOnly: true,
           preferredConnectionIds: apiKeyInfo?.preferredConnections ?? null,
           ...(target?.allowRateLimitedConnection ? { allowRateLimitedConnections: true } : {}),
           ...comboTargetConnectionOptions(await museAdmissionTarget(target, provider)),
@@ -1378,9 +1394,11 @@ async function handleAdmittedChat(
       // OAuth selection must happen atomically with occupancy reservation in the
       // actual dispatch. Availability preflight may finish well before a combo
       // target runs, so caching OAuth credentials here would reintroduce a race.
-      if ("authType" in creds && creds.authType !== "oauth") {
+      // The preflight also selects with affinityReadOnly, so with session affinity
+      // on it never created or refreshed the binding: dispatch must re-select so
+      // the account that actually serves the request is the one bound.
+      if (canCacheComboCredentials(creds, affinityBindingPending))
         comboPreselectedCredentials.set(getComboCredentialCacheKey(modelString, target), creds);
-      }
       return true;
     };
 
@@ -1394,6 +1412,12 @@ async function handleAdmittedChat(
     const relayOptions = {
       sessionId,
       occupancySessionKey: sessionAffinityKey,
+      ...(affinityBindingPending
+        ? {
+            lookupSessionAffinityConnectionId: (provider: string) =>
+              lookupSessionAffinityConnectionId(provider, sessionAffinityKey, affinityTtlMs),
+          }
+        : {}),
       apiKeyId: apiKeyInfo?.id ?? null,
       ...(combo.strategy === "context-relay" ? { config: relayConfig } : {}),
       ...(bypassProviderQuotaPolicy ? { bypassProviderQuotaPolicy: true } : {}),
