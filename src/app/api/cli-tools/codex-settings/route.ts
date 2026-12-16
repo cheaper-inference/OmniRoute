@@ -12,6 +12,7 @@ import {
   getCliRuntimeStatus,
 } from "@/shared/services/cliRuntime";
 import { createMultiBackup } from "@/shared/services/backupService";
+import { writeOwnerOnlyFile } from "@/lib/cli-helper/writeOwnerOnlyFile";
 import { saveCliToolLastConfigured, deleteCliToolLastConfigured } from "@/lib/db/cliToolState";
 import { codexSettingsConfigSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
@@ -105,7 +106,7 @@ async function registerDesktopProvider(baseUrl: string) {
       model_catalog_url: getCodexDesktopCatalogUrl(normalizedBaseUrl),
     },
   };
-  await fs.writeFile(configPath, stringifyCodexConfig(doc));
+  await writeOwnerOnlyFile(configPath, stringifyCodexConfig(doc));
   recordCodexConfigured();
   return NextResponse.json({ success: true, configPath });
 }
@@ -213,7 +214,7 @@ async function removeCodexAuthKey(authPath: string) {
     if (Object.keys(authData).length === 0) {
       await fs.unlink(authPath);
     } else {
-      await fs.writeFile(authPath, JSON.stringify(authData, null, 2));
+      await writeOwnerOnlyFile(authPath, JSON.stringify(authData, null, 2));
     }
   } catch {
     /* No auth file */
@@ -370,11 +371,11 @@ async function applySettings(request: Request) {
 
     // Write merged config
     const configContent = stringifyCodexConfig(doc);
-    await fs.writeFile(configPath, configContent);
+    await writeOwnerOnlyFile(configPath, configContent);
 
     // Update auth.json with OPENAI_API_KEY (Codex reads this first)
     authData.OPENAI_API_KEY = apiKey;
-    await fs.writeFile(authPath, JSON.stringify(authData, null, 2));
+    await writeOwnerOnlyFile(authPath, JSON.stringify(authData, null, 2));
 
     const daemonReload = contextChanged
       ? { daemonRestarted: await restartRunningCodexDaemon(codexDir) }
@@ -468,7 +469,7 @@ async function resetSettings() {
 
     // Write updated config
     const configContent = stringifyCodexConfig(doc);
-    await fs.writeFile(configPath, configContent);
+    await writeOwnerOnlyFile(configPath, configContent);
 
     if (legacyAuth) await removeCodexAuthKey(getCodexAuthPath());
     await removeCodexModelCatalog(codexDir);

@@ -1,4 +1,8 @@
 import {
+  canonicalAutoComboProviderId,
+  hasNativeAutoComboInventory,
+} from "../../config/providerRegistry.ts";
+import {
   BROWSER_BACKED_NOAUTH_PROVIDER_IDS,
   getAutoRoutableEmulatedNoAuthProviders,
 } from "./emulatedNoAuthAllowlist";
@@ -37,6 +41,7 @@ import type { AutoVariant } from "./autoPrefix";
 import { buildFamilyCandidateFilter, type ModelFamily } from "./modelFamily";
 import { getHiddenModelsByProvider } from "@/models";
 import {
+  getNativeAutoComboCandidates,
   admitSyncedModelsByConnection,
   getActiveConnectionAdmissionRefs,
   readAutoComboModelCatalog,
@@ -620,9 +625,10 @@ export async function prepareVirtualAutoComboInputs(
   const connectionsByProvider = new Map<string, VirtualFactoryConn[]>();
   for (const conn of validConnections) {
     if (registry[resolveProviderId(conn.provider)]?.manualRoutingOnly) continue;
-    const providerConnections = connectionsByProvider.get(conn.provider) ?? [];
+    const providerKey = canonicalAutoComboProviderId(conn.provider);
+    const providerConnections = connectionsByProvider.get(providerKey) ?? [];
     providerConnections.push(conn);
-    connectionsByProvider.set(conn.provider, providerConnections);
+    connectionsByProvider.set(providerKey, providerConnections);
   }
 
   // Build one logical candidate per provider/model and keep account fallback as an
@@ -633,6 +639,34 @@ export async function prepareVirtualAutoComboInputs(
   const candidateBuildYield = createCooperativeYieldBudget();
   for (const [providerId, providerConnections] of connectionsByProvider) {
     const providerInfo = registry[providerId];
+    if (hasNativeAutoComboInventory(providerId)) {
+      try {
+        const models = (providerInfo?.models ?? []).flatMap((model) =>
+          typeof model?.id === "string" && model.id.trim()
+            ? [{ ...model, id: model.id.trim() }]
+            : []
+        );
+        for (const candidate of await getNativeAutoComboCandidates(
+          providerId,
+          providerConnections,
+          models,
+          () => candidateBuildYield.yieldIfDue()
+        )) {
+          await candidateBuildYield.yieldIfDue();
+          candidatePool.push({
+            provider: providerId,
+            connectionId: null,
+            allowedConnectionIds: candidate.allowedConnectionIds,
+            model: candidate.modelId,
+            modelStr: providerId + "/" + candidate.modelId,
+            costPer1MTokens: resolveVirtualCost(providerId, candidate.modelId),
+          });
+        }
+      } catch {
+        // An unreadable native inventory does not widen that group or suppress other providers.
+      }
+      continue;
+    }
     const registryModelIds = Array.isArray(providerInfo?.models)
       ? providerInfo.models
           .map((model) => (typeof model?.id === "string" ? model.id.trim() : ""))
