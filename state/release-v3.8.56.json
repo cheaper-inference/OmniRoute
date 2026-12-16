@@ -3,72 +3,72 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b347",
+    "batchId": "b348",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b347-fcea3b13150c",
-    "candidateSha": "fcea3b13150c343d2b0b8ba68a49b9580b8bc0b3",
-    "baseSha": "5576c83f4a13c67c0720fbb2dd16cb0ad75cee15",
-    "treeSha": "6be21be0cc0b5e676b41d25141d98fd14a065e38",
+    "candidateRef": "omni-queue/release-v3.8.56/b348-f65447042cd6",
+    "candidateSha": "f65447042cd647f95139bfb4a4dc516ef1df91ef",
+    "baseSha": "fcea3b13150c343d2b0b8ba68a49b9580b8bc0b3",
+    "treeSha": "ea31dc23387552efec77191d65d3cb7dfc835d69",
     "prs": [
       {
-        "n": 22837,
-        "head": "c476b72371c135921a7aea49b6cb10e6928537cf",
-        "title": "fix(dashboard): refresh proxy lists after deploying, creating or adding a proxy",
-        "author": "KiaroSama",
-        "labeledAt": "2026-12-16T03:18:46Z"
+        "n": 20410,
+        "head": "fee3b416c11c2c6cfa60645718cb451321491a3a",
+        "title": "fix(db): index agentic_conversations by (fingerprint_hash, last_seen_at) so conversation tracking stops stalling the event loop",
+        "author": "mikney",
+        "labeledAt": "2026-12-16T03:28:11Z"
       },
       {
-        "n": 22891,
-        "head": "bf8a3fd118bd7848ff8b8c3e6d7978bd7f703933",
-        "title": "fix(providers): show Codex quota refresh beside account usage",
-        "author": "KiaroSama",
-        "labeledAt": "2026-12-16T03:18:52Z"
-      },
-      {
-        "n": 22166,
-        "head": "8c1311554dfe7334229560acb823b0adbe807dc5",
-        "title": "fix(handlers): fail UC text-to-speech when the socket errors after partial audio",
+        "n": 22971,
+        "head": "a936d05a8196e31787749b19fdace78ac205d24d",
+        "title": "fix(zed-hosted): retry a Zed completion only on an error status, and accept pasted null",
         "author": "serenity-X",
-        "labeledAt": "2026-12-16T03:19:00Z"
+        "labeledAt": "2026-12-16T03:28:17Z"
       },
       {
-        "n": 22525,
-        "head": "ab62aeb3078e53d8508cc6dfbee82923c1c00ff8",
-        "title": "fix(dashboard): show connection-scoped circuit breaker state",
+        "n": 20692,
+        "head": "d1ccb6519fb2c09d9c82d17a2ded1c468f00c0c7",
+        "title": "fix(db): keep Claude device identity and operator settings across OAuth re-login (#20620)",
+        "author": "AndresDiagoM",
+        "labeledAt": "2026-12-16T03:28:24Z"
+      },
+      {
+        "n": 19837,
+        "head": "d4ed4e7931b168706c8e4612edd06a34b69eabb2",
+        "title": "feat(providers): accept Nous Portal live free models in free-only import (#19562)",
+        "author": "AndresDiagoM",
+        "labeledAt": "2026-12-16T03:28:30Z"
+      },
+      {
+        "n": 22491,
+        "head": "11c488058cf8da152f1c68f9a8f192a47a36b98b",
+        "title": "perf(context): use binary search in purifyHistory",
+        "author": "Ardem2025",
+        "labeledAt": "2026-12-16T03:28:37Z"
+      },
+      {
+        "n": 22492,
+        "head": "6014d45ae741ee982f62b10435e67a1305bb9687",
+        "title": "fix(resilience): share modelLockouts and modelFailureState across bundles",
+        "author": "Ardem2025",
+        "labeledAt": "2026-12-16T03:28:43Z"
+      },
+      {
+        "n": 22754,
+        "head": "fd65cacadf6ba9b9e882fa97fd7507c8366c98e6",
+        "title": "fix(opencode): refresh catalogs in each loaded location",
         "author": "fabioKoruja00",
-        "labeledAt": "2026-12-16T03:19:11Z"
+        "labeledAt": "2026-12-16T03:28:49Z"
       },
       {
-        "n": 22626,
-        "head": "47d4c24454d42d5f417c3e7c12abcf15e91a7504",
-        "title": "fix(images): forward background-only generation options",
-        "author": "fabioKoruja00",
-        "labeledAt": "2026-12-16T03:19:17Z"
-      },
-      {
-        "n": 22668,
-        "head": "c3d5ab05c8ed72023123bb1452c1018d73c201a1",
-        "title": "fix(audio): send a valid WAV from transcription probes",
-        "author": "fabioKoruja00",
-        "labeledAt": "2026-12-16T03:19:24Z"
-      },
-      {
-        "n": 21896,
-        "head": "1da9a0e9e3e7cb23cd1a5523fe002ec2ad17a61e",
-        "title": "fix(logs): show the API key on active request rows",
-        "author": "MikeTuev",
-        "labeledAt": "2026-12-16T03:19:32Z"
-      },
-      {
-        "n": 22634,
-        "head": "45ef3e6a3e86741af0bb1882a70ed47ccdbee983",
-        "title": "fix(sse): release the client-abort listener when no stream takes the turn",
-        "author": "fidelix",
-        "labeledAt": "2026-12-16T03:19:37Z"
+        "n": 22016,
+        "head": "f2b1bc25145f3a9ddc4a1f9e0a3b8a53652f5fa6",
+        "title": "fix(resilience): treat every Codex 401 as a credential failure",
+        "author": "TuanNancy",
+        "labeledAt": "2026-12-16T03:28:56Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T03:25:18.352Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T03:39:45.654Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "c8b50250c76291d3a250eea023b2e65d54d46b29",
@@ -219,11 +219,73 @@
         "title": "fix(i18n): reject unknown options and untranslated translation output",
         "author": "maxmad64bis",
         "labeledAt": "2026-12-16T02:57:25Z"
+      },
+      {
+        "n": 22837,
+        "head": "c476b72371c135921a7aea49b6cb10e6928537cf",
+        "title": "fix(dashboard): refresh proxy lists after deploying, creating or adding a proxy",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-16T03:18:46Z"
+      },
+      {
+        "n": 22891,
+        "head": "bf8a3fd118bd7848ff8b8c3e6d7978bd7f703933",
+        "title": "fix(providers): show Codex quota refresh beside account usage",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-16T03:18:52Z"
+      },
+      {
+        "n": 22166,
+        "head": "8c1311554dfe7334229560acb823b0adbe807dc5",
+        "title": "fix(handlers): fail UC text-to-speech when the socket errors after partial audio",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-16T03:19:00Z"
+      },
+      {
+        "n": 22525,
+        "head": "ab62aeb3078e53d8508cc6dfbee82923c1c00ff8",
+        "title": "fix(dashboard): show connection-scoped circuit breaker state",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-16T03:19:11Z"
+      },
+      {
+        "n": 22626,
+        "head": "47d4c24454d42d5f417c3e7c12abcf15e91a7504",
+        "title": "fix(images): forward background-only generation options",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-16T03:19:17Z"
+      },
+      {
+        "n": 22668,
+        "head": "c3d5ab05c8ed72023123bb1452c1018d73c201a1",
+        "title": "fix(audio): send a valid WAV from transcription probes",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-16T03:19:24Z"
+      },
+      {
+        "n": 21896,
+        "head": "1da9a0e9e3e7cb23cd1a5523fe002ec2ad17a61e",
+        "title": "fix(logs): show the API key on active request rows",
+        "author": "MikeTuev",
+        "labeledAt": "2026-12-16T03:19:32Z"
+      },
+      {
+        "n": 22634,
+        "head": "45ef3e6a3e86741af0bb1882a70ed47ccdbee983",
+        "title": "fix(sse): release the client-abort listener when no stream takes the turn",
+        "author": "fidelix",
+        "labeledAt": "2026-12-16T03:19:37Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "fcea3b13150c343d2b0b8ba68a49b9580b8bc0b3",
+      "ref": "omni-queue/release-v3.8.56/b347-fcea3b13150c",
+      "status": "green",
+      "startedAt": "2026-12-16T03:25:18.352Z",
+      "signatures": []
+    },
     {
       "baseSha": "5576c83f4a13c67c0720fbb2dd16cb0ad75cee15",
       "ref": "omni-queue/release-v3.8.56/b346-5576c83f4a13",
@@ -286,60 +348,21 @@
       "status": "green",
       "startedAt": "2026-12-16T01:13:40.178Z",
       "signatures": []
-    },
-    {
-      "baseSha": "5fe45a4653db4c39bcae53bf97ba16a821af1ed0",
-      "ref": "omni-queue/release-v3.8.56/b337-5fe45a4653db",
-      "status": "green",
-      "startedAt": "2026-12-16T01:07:59.423Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 348,
-    "ciRuns": 225,
-    "landedPrs": 441,
-    "landedBatches": 207,
+    "batchSeq": 349,
+    "ciRuns": 226,
+    "landedPrs": 449,
+    "landedBatches": 208,
     "redBatches": 21,
     "bisections": 4,
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-12T09:46:04.340Z",
-      "type": "landed",
-      "batchId": "b297",
-      "prs": [
-        22709,
-        22454
-      ],
-      "sha": "83815c236869269c0cb7796ec1f5de0b2d668be0",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48959415485"
-    },
-    {
-      "at": "2026-12-12T09:59:56.179Z",
-      "type": "checks-green",
-      "batchId": "b298",
-      "prs": [
-        22715
-      ],
-      "sha": "d3983541c8aefc3681bbc36049ff8b1cc2c4114a",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48960657465"
-    },
-    {
-      "at": "2026-12-12T10:00:12.305Z",
-      "type": "land-blessed",
-      "batchId": "b298",
-      "prs": [
-        22715
-      ],
-      "sha": "d3983541c8aefc3681bbc36049ff8b1cc2c4114a",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48960657465"
-    },
     {
       "at": "2026-12-12T10:00:16.243Z",
       "type": "landed",
@@ -3100,9 +3123,74 @@
       ],
       "sha": "fcea3b13150c343d2b0b8ba68a49b9580b8bc0b3",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49712882633"
+    },
+    {
+      "at": "2026-12-16T03:48:23.419Z",
+      "type": "land-blessed",
+      "batchId": "b347",
+      "prs": [
+        22837,
+        22891,
+        22166,
+        22525,
+        22626,
+        22668,
+        21896,
+        22634
+      ],
+      "sha": "fcea3b13150c343d2b0b8ba68a49b9580b8bc0b3",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49712882633"
+    },
+    {
+      "at": "2026-12-16T03:48:25.694Z",
+      "type": "landed",
+      "batchId": "b347",
+      "prs": [
+        22837,
+        22891,
+        22166,
+        22525,
+        22626,
+        22668,
+        21896,
+        22634
+      ],
+      "sha": "fcea3b13150c343d2b0b8ba68a49b9580b8bc0b3",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49712882633"
+    },
+    {
+      "at": "2026-12-16T03:49:39.230Z",
+      "type": "batch-started",
+      "batchId": "b349",
+      "prs": [
+        22020,
+        22005,
+        19627,
+        20337,
+        21836,
+        22516,
+        20287,
+        21614
+      ],
+      "sha": "bd5d918bcd0ee93424597978279b8b9771260ae8",
+      "detail": "8 PR(s) on f65447042cd6; window 10; stacked on b348, compared with c8b50250c762",
+      "labeledAt": {
+        "19627": "2026-12-16T03:43:26Z",
+        "20287": "2026-12-16T03:43:48Z",
+        "20337": "2026-12-16T03:43:32Z",
+        "21614": "2026-12-16T03:43:54Z",
+        "21836": "2026-12-16T03:43:37Z",
+        "22005": "2026-12-16T03:43:19Z",
+        "22020": "2026-12-16T03:43:14Z",
+        "22516": "2026-12-16T03:43:44Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49712882633"
     }
   ],
-  "updatedAt": "2026-12-16T03:48:21.230Z",
+  "updatedAt": "2026-12-16T03:49:41.140Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3113,71 +3201,71 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T03:39:07.688Z",
+  "lastFullReadAt": "2026-12-16T03:48:53.438Z",
   "stack": [
     {
-      "batchId": "b348",
-      "candidateRef": "omni-queue/release-v3.8.56/b348-f65447042cd6",
-      "candidateSha": "f65447042cd647f95139bfb4a4dc516ef1df91ef",
-      "baseSha": "fcea3b13150c343d2b0b8ba68a49b9580b8bc0b3",
+      "batchId": "b349",
+      "candidateRef": "omni-queue/release-v3.8.56/b349-bd5d918bcd0e",
+      "candidateSha": "bd5d918bcd0ee93424597978279b8b9771260ae8",
+      "baseSha": "f65447042cd647f95139bfb4a4dc516ef1df91ef",
       "compareSha": "c8b50250c76291d3a250eea023b2e65d54d46b29",
-      "treeSha": "ea31dc23387552efec77191d65d3cb7dfc835d69",
+      "treeSha": "668621e621e389a2eda11dcf79b9fd580ef5645d",
       "prs": [
         {
-          "n": 20410,
-          "head": "fee3b416c11c2c6cfa60645718cb451321491a3a",
-          "title": "fix(db): index agentic_conversations by (fingerprint_hash, last_seen_at) so conversation tracking stops stalling the event loop",
-          "author": "mikney",
-          "labeledAt": "2026-12-16T03:28:11Z"
-        },
-        {
-          "n": 22971,
-          "head": "a936d05a8196e31787749b19fdace78ac205d24d",
-          "title": "fix(zed-hosted): retry a Zed completion only on an error status, and accept pasted null",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-16T03:28:17Z"
-        },
-        {
-          "n": 20692,
-          "head": "d1ccb6519fb2c09d9c82d17a2ded1c468f00c0c7",
-          "title": "fix(db): keep Claude device identity and operator settings across OAuth re-login (#20620)",
-          "author": "AndresDiagoM",
-          "labeledAt": "2026-12-16T03:28:24Z"
-        },
-        {
-          "n": 19837,
-          "head": "d4ed4e7931b168706c8e4612edd06a34b69eabb2",
-          "title": "feat(providers): accept Nous Portal live free models in free-only import (#19562)",
-          "author": "AndresDiagoM",
-          "labeledAt": "2026-12-16T03:28:30Z"
-        },
-        {
-          "n": 22491,
-          "head": "11c488058cf8da152f1c68f9a8f192a47a36b98b",
-          "title": "perf(context): use binary search in purifyHistory",
-          "author": "Ardem2025",
-          "labeledAt": "2026-12-16T03:28:37Z"
-        },
-        {
-          "n": 22492,
-          "head": "6014d45ae741ee982f62b10435e67a1305bb9687",
-          "title": "fix(resilience): share modelLockouts and modelFailureState across bundles",
-          "author": "Ardem2025",
-          "labeledAt": "2026-12-16T03:28:43Z"
-        },
-        {
-          "n": 22754,
-          "head": "fd65cacadf6ba9b9e882fa97fd7507c8366c98e6",
-          "title": "fix(opencode): refresh catalogs in each loaded location",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-16T03:28:49Z"
-        },
-        {
-          "n": 22016,
-          "head": "f2b1bc25145f3a9ddc4a1f9e0a3b8a53652f5fa6",
-          "title": "fix(resilience): treat every Codex 401 as a credential failure",
+          "n": 22020,
+          "head": "5532b2d6cc228a2ad40a5acd5860d2bd7b8814fa",
+          "title": "fix(autoCombo): stop advertising a context-sized output limit",
           "author": "TuanNancy",
-          "labeledAt": "2026-12-16T03:28:56Z"
+          "labeledAt": "2026-12-16T03:43:14Z"
+        },
+        {
+          "n": 22005,
+          "head": "ceee16886f0808ce22b47aec53282a0ad4314a90",
+          "title": "fix(dashboard): derive the provider referral official page from requiredAction",
+          "author": "TuanNancy",
+          "labeledAt": "2026-12-16T03:43:19Z"
+        },
+        {
+          "n": 19627,
+          "head": "a06ae9c18c528638731b5568b28823c859fc3749",
+          "title": "fix(sse): translator fixes: NVIDIA reasoning alias, OpenCode Go deepseek response_format",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-16T03:43:26Z"
+        },
+        {
+          "n": 20337,
+          "head": "0b4a1ab8a0eedd543ae45ced76fa6a689f9f3f2e",
+          "title": "fix(executors): report the body that was sent last after a recovery retry",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-16T03:43:32Z"
+        },
+        {
+          "n": 21836,
+          "head": "c88318f7d41334641ab2c4fd9d5e2ecfccca282f",
+          "title": "fix(combo): keep the same-model retry on the last target when a model lockout applies",
+          "author": "MikeTuev",
+          "labeledAt": "2026-12-16T03:43:37Z"
+        },
+        {
+          "n": 22516,
+          "head": "224858deafee45bad40b7febb86d805ce26be855",
+          "title": "fix(translator): normalize Gemini OpenAPI-subset tool schemas to JSON Schema",
+          "author": "MikeTuev",
+          "labeledAt": "2026-12-16T03:43:44Z"
+        },
+        {
+          "n": 20287,
+          "head": "7e0c9e711f6549be75bfc19e734ae35fdd7bd49c",
+          "title": "fix(resilience): default CREDENTIAL_GATE_AUTH_DIAGNOSES_ONLY to true (#20256)",
+          "author": "rafacpti23",
+          "labeledAt": "2026-12-16T03:43:48Z"
+        },
+        {
+          "n": 21614,
+          "head": "e226e669ffd1389740c542482e0fa7493d095f81",
+          "title": "fix(providers): discover live authenticated models for qwen-cloud-token-plan (#21409)",
+          "author": "rafacpti23",
+          "labeledAt": "2026-12-16T03:43:54Z"
         }
       ],
       "chainPrs": [
@@ -3383,14 +3471,66 @@
           "title": "fix(sse): release the client-abort listener when no stream takes the turn",
           "author": "fidelix",
           "labeledAt": "2026-12-16T03:19:37Z"
+        },
+        {
+          "n": 20410,
+          "head": "fee3b416c11c2c6cfa60645718cb451321491a3a",
+          "title": "fix(db): index agentic_conversations by (fingerprint_hash, last_seen_at) so conversation tracking stops stalling the event loop",
+          "author": "mikney",
+          "labeledAt": "2026-12-16T03:28:11Z"
+        },
+        {
+          "n": 22971,
+          "head": "a936d05a8196e31787749b19fdace78ac205d24d",
+          "title": "fix(zed-hosted): retry a Zed completion only on an error status, and accept pasted null",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-16T03:28:17Z"
+        },
+        {
+          "n": 20692,
+          "head": "d1ccb6519fb2c09d9c82d17a2ded1c468f00c0c7",
+          "title": "fix(db): keep Claude device identity and operator settings across OAuth re-login (#20620)",
+          "author": "AndresDiagoM",
+          "labeledAt": "2026-12-16T03:28:24Z"
+        },
+        {
+          "n": 19837,
+          "head": "d4ed4e7931b168706c8e4612edd06a34b69eabb2",
+          "title": "feat(providers): accept Nous Portal live free models in free-only import (#19562)",
+          "author": "AndresDiagoM",
+          "labeledAt": "2026-12-16T03:28:30Z"
+        },
+        {
+          "n": 22491,
+          "head": "11c488058cf8da152f1c68f9a8f192a47a36b98b",
+          "title": "perf(context): use binary search in purifyHistory",
+          "author": "Ardem2025",
+          "labeledAt": "2026-12-16T03:28:37Z"
+        },
+        {
+          "n": 22492,
+          "head": "6014d45ae741ee982f62b10435e67a1305bb9687",
+          "title": "fix(resilience): share modelLockouts and modelFailureState across bundles",
+          "author": "Ardem2025",
+          "labeledAt": "2026-12-16T03:28:43Z"
+        },
+        {
+          "n": 22754,
+          "head": "fd65cacadf6ba9b9e882fa97fd7507c8366c98e6",
+          "title": "fix(opencode): refresh catalogs in each loaded location",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-16T03:28:49Z"
+        },
+        {
+          "n": 22016,
+          "head": "f2b1bc25145f3a9ddc4a1f9e0a3b8a53652f5fa6",
+          "title": "fix(resilience): treat every Codex 401 as a credential failure",
+          "author": "TuanNancy",
+          "labeledAt": "2026-12-16T03:28:56Z"
         }
       ],
-      "startedAt": "2026-12-16T03:39:45.654Z",
+      "startedAt": "2026-12-16T03:49:33.530Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T03:48:21.230Z"
-  }
+  ]
 }
