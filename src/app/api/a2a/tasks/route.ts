@@ -5,6 +5,7 @@ import { z } from "zod";
 import { getTaskManager, type TaskState } from "@/lib/a2a/taskManager";
 import { authorizeA2ATaskRoute } from "@/app/api/a2a/_auth";
 import { createConductorTask } from "@/lib/conductor/hubProxy";
+import { dashboardActivity } from "@/lib/orchestration/activityAudience";
 import { getSettings } from "@/lib/db/settings";
 import { isRequireApiKeyEnabled } from "@/shared/utils/featureFlags";
 
@@ -45,12 +46,14 @@ export async function GET(request: Request) {
     const total = tm.countTasks({ state, skill });
     const tasks = tm.listTasks({ state, skill, limit, offset }, auth.owner);
 
-    return NextResponse.json({
-      tasks,
-      total,
-      limit,
-      offset,
-    });
+    const result = { tasks, total, limit, offset };
+    if (searchParams.get("inbox") !== "1" || auth.owner !== undefined) {
+      return NextResponse.json(result);
+    }
+    return NextResponse.json(
+      { ...result, inbox: await dashboardActivity(request) },
+      { headers: { "Cache-Control": "private, no-store" } }
+    );
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to list A2A tasks";
     return NextResponse.json({ error: message }, { status: 500 });

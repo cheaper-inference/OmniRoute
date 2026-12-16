@@ -725,6 +725,39 @@ test("runAuthzPipeline refreshes dashboard JWTs near expiry", async () => {
   assert.match(response.headers.get("set-cookie") || "", /auth_token=/);
 });
 
+test("dashboard renewal keeps the signed inbox scope while rotating the token ID", async () => {
+  await forceAuthRequired();
+  const session = await import("../../../src/shared/utils/dashboardSessionToken.ts");
+  const secret = new TextEncoder().encode(process.env.JWT_SECRET);
+  const initial = await session.verifyDashboardSessionToken(
+    await session.mintDashboardSessionToken(secret),
+    secret
+  );
+  const second = await session.verifyDashboardSessionToken(
+    await session.mintDashboardSessionToken(secret),
+    secret
+  );
+  assert.ok(initial?.inboxScope);
+  assert.notEqual(second?.inboxScope, initial.inboxScope);
+  for (const scope of [undefined, initial.inboxScope]) {
+    const id = crypto.randomUUID();
+    const expiring = await new SignJWT({ authenticated: true, inboxScope: scope })
+      .setProtectedHeader({ alg: "HS256" })
+      .setIssuedAt()
+      .setJti(id)
+      .setExpirationTime("1h")
+      .sign(secret);
+    const response = await pipeline.runAuthzPipeline(
+      request("http://localhost/dashboard", { headers: { cookie: "auth_token=" + expiring } }),
+      { enforce: true }
+    );
+    const cookie = /auth_token=([^;]+)/.exec(response.headers.get("set-cookie") || "")?.[1];
+    const fresh = await session.verifyDashboardSessionToken(cookie, secret);
+    assert.notEqual(fresh?.jti, id);
+    assert.equal(fresh?.inboxScope, scope ?? id);
+  }
+});
+
 test("runAuthzPipeline keeps the passkey binding when it refreshes a dashboard JWT", async () => {
   await forceAuthRequired();
   const passkeysDb = await import("../../../src/lib/db/passkeys.ts");
