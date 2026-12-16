@@ -183,5 +183,3 @@ export const nous = {
     email: null,
   }),
 };
-
-export default nous;
