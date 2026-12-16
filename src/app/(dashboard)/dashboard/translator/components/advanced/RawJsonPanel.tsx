@@ -3,20 +3,26 @@
 // Direct module import: tests stub the barrel Button with a reduced prop set.
 import IconButton from "@/shared/components/Button";
 import Icon from "@/shared/components/Icon";
+import Notice from "@/shared/components/Notice";
 import { Spinner } from "@/shared/components/Loading";
 import { cn } from "@/shared/utils/cn";
 
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Card, Button, Select, Badge } from "@/shared/components";
 import Collapsible from "@/shared/components/Collapsible";
 import Editor from "@/shared/components/MonacoEditor";
 import { getExampleTemplates, FORMAT_META, FORMAT_OPTIONS } from "../../exampleTemplates";
-import type { AdvancedAccordionProps } from "../../types";
+import type { AdvancedAccordionProps, RawJsonSeed } from "../../types";
 
 /** Props specific to RawJsonPanel (extends shared accordion props). */
 export interface RawJsonPanelProps extends Omit<AdvancedAccordionProps, "slug"> {
   slug?: AdvancedAccordionProps["slug"];
+  /**
+   * KEA-10222: the simple tab's request and translation to open the editors on. Read once, on
+   * mount: the shell remounts the panel (new `key`) for each "see translated JSON".
+   */
+  seed?: RawJsonSeed | null;
 }
 
 /**
@@ -46,6 +52,7 @@ export default function RawJsonPanel({
   forceOpen = false,
   onOpenChange,
   defaultOpen = false,
+  seed = null,
 }: RawJsonPanelProps) {
   const t = useTranslations("translator");
   const tc = useTranslations("common");
@@ -83,17 +90,19 @@ export default function RawJsonPanel({
   );
 
   // ── Translator state (copied from PlaygroundMode.tsx) ──────────────────────
-  const [sourceFormat, setSourceFormat] = useState("claude");
-  const [targetFormat, setTargetFormat] = useState("openai");
-  const [inputContent, setInputContent] = useState("");
-  const [outputContent, setOutputContent] = useState("");
-  const [intermediateContent, setIntermediateContent] = useState("");
-  const [translationPath, setTranslationPath] = useState("");
+  const [sourceFormat, setSourceFormat] = useState<string>(seed?.sourceFormat ?? "claude");
+  const [targetFormat, setTargetFormat] = useState<string>(seed?.targetFormat ?? "openai");
+  const [inputContent, setInputContent] = useState(seed?.input ?? "");
+  const [outputContent, setOutputContent] = useState(seed?.output ?? "");
+  const [intermediateContent, setIntermediateContent] = useState(seed?.intermediate ?? "");
+  const [translationPath, setTranslationPath] = useState<string>(seed?.path ?? "");
   const [detectedFormat, setDetectedFormat] = useState<string | null>(null);
   const [translating, setTranslating] = useState(false);
   const [detecting, setDetecting] = useState(false);
   const [activeTemplate, setActiveTemplate] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // KEA-10222: true while the input is still the untouched seeded request (see auto-detect below).
+  const seedUntouched = useRef(seed != null);
 
   const templates = useMemo(() => getExampleTemplates(t), [t]);
 
@@ -124,11 +133,18 @@ export default function RawJsonPanel({
   }, []);
 
   useEffect(() => {
+    // KEA-10222: the seeded request keeps the source format of the run that translated it (wrapped
+    // free text would detect as OpenAI). Detection resumes once the user edits the input, and stays
+    // on even if the edit later returns to the seed text.
+    if (seedUntouched.current) {
+      if (seed && inputContent === seed.input) return;
+      seedUntouched.current = false;
+    }
     const timer = setTimeout(() => {
       detectFormatFromInput(inputContent);
     }, 600);
     return () => clearTimeout(timer);
-  }, [inputContent, detectFormatFromInput]);
+  }, [inputContent, detectFormatFromInput, seed]);
 
   // ── Translate handler ──────────────────────────────────────────────────────
   const handleTranslate = async () => {
@@ -287,10 +303,9 @@ export default function RawJsonPanel({
           <>
             {/* Error banner */}
             {errorMessage && (
-              <div className="flex items-start gap-2 px-3 py-2 rounded-lg bg-error/10 border border-error/20 text-sm text-error">
-                <Icon name="error" size={16} className="mt-0.5" />
-                <span>{errorMessage}</span>
-              </div>
+              <Notice variant="critical" icon="error">
+                {errorMessage}
+              </Notice>
             )}
 
             {/* Format Controls Bar */}
@@ -423,7 +438,9 @@ export default function RawJsonPanel({
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Icon name="input" size={18} className="text-text-muted" />
-                      <h3 className="text-sm text-text-main">{tr("input", "Input")}</h3>
+                      <h3 className="ci-heading" data-size="sm">
+                        {tr("input", "Input")}
+                      </h3>
                       {detectedFormat && (
                         <Badge variant="info" size="sm" dot>
                           {FORMAT_META[detectedFormat]?.label ?? detectedFormat}
@@ -486,7 +503,7 @@ export default function RawJsonPanel({
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <Icon name="hub" size={18} className="text-warning" />
-                        <h3 className="text-sm text-text-main">
+                        <h3 className="ci-heading" data-size="sm">
                           {tr("openaiIntermediatePanel", "OpenAI Intermediate")}
                         </h3>
                         <Badge variant="warning" size="sm">
@@ -530,7 +547,9 @@ export default function RawJsonPanel({
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Icon name="output" size={18} className="text-text-muted" />
-                      <h3 className="text-sm text-text-main">{tr("output", "Output")}</h3>
+                      <h3 className="ci-heading" data-size="sm">
+                        {tr("output", "Output")}
+                      </h3>
                       {outputContent && (
                         <Badge variant="success" size="sm" dot>
                           {FORMAT_META[targetFormat]?.label ?? targetFormat}
@@ -573,7 +592,7 @@ export default function RawJsonPanel({
               <div className="p-4 space-y-3">
                 <div className="flex items-center gap-2">
                   <Icon name="library_books" size={18} className="text-primary" />
-                  <h3 className="text-sm text-text-main">
+                  <h3 className="ci-heading" data-size="sm">
                     {tr("exampleTemplates", "Example Templates")}
                   </h3>
                   <span className="text-xs text-text-muted">

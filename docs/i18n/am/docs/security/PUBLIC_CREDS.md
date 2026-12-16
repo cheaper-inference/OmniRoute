@@ -4,28 +4,24 @@
 
 ---
 
-> **የእውነት ዋና ምንጭ:** `open-sse/utils/publicCreds.ts`
-> **ሙከራዎች:** `tests/unit/publicCreds.test.ts`
-> **ለመጨረሻ ጊዜ የተዘመነው:** 2026-08-07 — v3.8.50
-> **ታዳሚዎች:** በይፋዊ CLIs ውስጥ ይፋዊ OAuth client_id / client_secret / Firebase Web API ቁልፎችን የሚያቀርቡ አቅራቢዎችን የሚያዋህዱ መሐንዲሶች።
-> **ሁኔታ:** የውጭ ምንጭ መለያዎችን ለሚክት አዲስ ኮድ ሁሉ **ግዴታ** ነው።
+> **የእውነት ምንጭ፡-** `open-sse/utils/publicCreds.ts`** ሙከራዎች፡-** `tests/unit/publicCreds.test.ts`** ታዳሚዎች፡-** ይፋዊ OAuth client_id / client_secret / Firebase Web API ቁልፎችን CLIs የሚልኩ መሐንዲሶች አቅራቢዎችን በማዋሃድ ላይ።** ሁኔታ፡****MANDATORY** የላይ ዥረት መለያዎችን ለሚያካትት ለሁሉም አዲስ ኮድ።
 
 ## ይህ ለምን አለ
 
-- [OAuth 2.0 ለአገር በቀል መተግበሪያዎች (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — ለተጫኑ መተግበሪያዎች የOAuth client_id / client_secret ይፋዊ ናቸው፤ ትክክለኛውን ደህንነት PKCE ያቀርባል።
-- [Firebase API ቁልፎች](https://firebase.google.com/docs/projects/api-keys) — Web ደንበኛ መለያዎች በንድፍ ይፋዊ ናቸው።
+- [OAuth 2.0 ለቤተኛ መተግበሪያዎች (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id/ለተጫኑ መተግበሪያዎች የደንበኛ_ሚስጥር ይፋዊ ነው፤ PKCE ትክክለኛውን ደህንነት ያቀርባል.
+- [Firebase API ቁልፎች](https://firebase.google.com/docs/projects/api-keys) — የድር ደንበኛ መለያዎች በንድፍ ይፋዊ ናቸው።
 
-`.env` ያላዋቀሩ ተጠቃሚዎችም ያለተጨማሪ ውቅር የሚሠራ OAuth ፍሰት እንዲያገኙ OmniRoute እነዚህን እሴቶች በውስጡ ማካተት አለበት። በውስጡ የተካተተ ተተኪ እሴት ከሌለ፣ “clone ብቻ አድርገው ያስኪዱ” የሚለውን መንገድ ለሚከተሉ ተጠቃሚዎች ሁሉ Gemini / Antigravity አቅራቢዎች መሥራት ያቆማሉ።
+OmniRoute እነዚህን እሴቶች መክተት አለበት ስለዚህ `.env` ያላዋቀሩ ተጠቃሚዎች አሁንም የሚሰራ OAuth ፍሰት ከሳጥኑ ውስጥ ያገኛሉ። ያለ የተካተተ ውድቀት፣ የ Gemini / Antigravity አቅራቢዎች የ" just clone and run" መንገድን ለሚከተል ለማንኛውም ተጠቃሚ መስራት ያቆማሉ።
 
-ሆኖም፣ እንደ `AIzaSy…`፣ `GOCSPX-…`፣ `…apps.googleusercontent.com` ያሉ ቀጥተኛ እሴቶች በ**GitHub Secret Scanning**፣ **Semgrep** እና ተመሳሳይ የስርዓተ ጥለት ስካነሮች ይዛመዳሉ። እያንዳንዱ ልቀት ብዙ የሐሰት አዎንታዊ ማንቂያዎች ያሉበት የሚያውክ ፍሰት ይሆናል፣ push protection ሕጋዊ commitsን ያግዳል፣ እና ኦፕሬተሮች የማንቂያ ፍሰቱን ማመን ያቆማሉ።
+ነገር ግን፣ እንደ `AIzaSy…`፣ `GOCSPX-…`፣ `…apps.googleusercontent.com` ያሉ ትክክለኛ እሴቶች ይዛመዳሉ**GitHub ሚስጥራዊ ቅኝት** ,** ሴምግሬፕ** ፣ እና ተመሳሳይ የስርዓተ-ጥለት ስካነሮች። እያንዳንዱ ልቀት የውሸት አወንታዊ ጫጫታ ይሆናል፣ ከለላ ህጋዊ ድርጊቶችን ያግዳል፣ እና ኦፕሬተሮች የማንቂያ ምግቡን ማመን ያቆማሉ።
 
-የ`open-sse/utils/publicCreds.ts` ረዳት ሁለቱንም ገደቦች በአንድ ጊዜ ይፈታል፦
+የ `open-sse/utils/publicCreds.ts` ረዳት ሁለቱንም ገደቦች በአንድ ጊዜ ይፈታል፡-
 
-- ይፋዊ መለያውን እንደ **XOR የተሸፈነ የባይት ቅደም ተከተል** በውስጡ ያካትታል (በምንጭ ኮድ ውስጥ የስካነር ስርዓተ ጥለት አይኖርም)።
-- በሂደት ጊዜ `decodePublicCred` / `resolvePublicCred` በመጠቀም ዲኮድ ያደርጋል።
-- ታዋቂ ቅድመ ቅጥያዎችን (`AIza`፣ `GOCSPX-`፣ `<digits>-<32hex>.apps.googleusercontent.com`፣ `Iv1.<hex>`) አስቀድመው የሚከተሉ ጥሬ እሴቶችን ይለያል እና ሳይለውጣቸው ያስተላልፋል፤ በዚህም በነባር `.env` ውስጥ ጥሬ እሴቶች ያሏቸው ተጠቃሚዎች **ምንም ፍልሰት ሳያስፈልጋቸው** መጠቀማቸውን ይቀጥላሉ።
+- የህዝብ መለያውን እንደ ሀ** የXOR-ጭንብል ባይት ቅደም ተከተል** (ምንጭ ውስጥ የስካነር ንድፍ የለም)።
+- በማሄድ ጊዜ በ `decodePublicCred` / `resolvePublicCred`.
+- ቀደም ሲል የታወቁ ቅድመ ቅጥያዎችን (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) የሚከተሉ ጥሬ እሴቶችን ፈልጎ በማውጣት ያልተለወጠ ያልፋል፣ ስለዚህ በነባር `.env` ውስጥ ጥሬ እሴት ያላቸው ተጠቃሚዎች ከዚህ ጋር መስራታቸውን ይቀጥላሉ** ዜሮ ፍልሰት** .
 
-ይህ **ማደብዘዝ እንጂ ምስጠራ አይደለም።** ምንጩን የሚያነብ ማንኛውም ሰው እሴቱን መልሶ ማግኘት ይችላል — እሴቱ በንድፍ ይፋዊ ስለሆነ ይህ ችግር የለውም። ብቸኛው ግብ ከስካነር regex ማዛመጃዎች መራቅ ነው።
+ይህ ነው** መደበቅ እንጂ ማመስጠር አይደለም።** ምንጩን የሚያነብ ማንኛውም ሰው የ — እሴት መልሶ ማግኘት ይችላል ይህም ጥሩ ነው ምክንያቱም እሴቱ በንድፍ ይፋዊ ነው። ብቸኛው ግብ ስካነር regex ግጥሚያዎችን ማስወገድ ነው።
 
 ## ግዴታዊው ስርዓተ ጥለት
 

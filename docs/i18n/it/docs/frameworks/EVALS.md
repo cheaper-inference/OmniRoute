@@ -4,19 +4,17 @@
 
 ---
 
-> **Fonte di riferimento:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
-> **Ultimo aggiornamento:** 2026-06-28 — v3.8.40
+> **Fonte della verità:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
 
-OmniRoute include un framework di valutazione generico che può essere utilizzato per confrontare configurazioni di routing, singoli provider/modelli o le suite "golden set" incluse.
-Usalo per verificare le modifiche al routing, convalidare nuovi provider e autorizzare i rilasci prima di promuoverli al traffico di produzione.
+OmniRoute fornisce un framework di valutazione generico che è possibile utilizzare per confrontare le configurazioni di routing, il singolo providers/models o le suite "golden set" in bundle. Usalo per verificare le modifiche al routing, convalidare nuovi fornitori e rilasci di gate prima di promuoverli al traffico di produzione.
 
-Il framework è implementato come segue:
+Il quadro è implementato come:
 
-- Un runner puro (`src/lib/evals/evalRunner.ts`) che registra in memoria le suite integrate, valuta gli output in base ai criteri attesi e aggrega le schede di valutazione.
-- Un livello di persistenza (`src/lib/db/evals.ts`) per le suite personalizzate (definite dagli utenti) e le esecuzioni storiche in SQLite.
-- Un livello di orchestrazione (`src/lib/evals/runtime.ts`) che esegue ogni caso inviando chiamate reali a `POST /v1/chat/completions`, acquisisce latenza e output e rende persistente l'esecuzione.
-- Endpoint REST in `/api/evals/*` (solo con autenticazione di gestione).
-- Un'interfaccia della dashboard in `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
+- Un pure runner (`src/lib/evals/evalRunner.ts`) che registra le suite integrate in memoria, valuta gli output rispetto ai criteri previsti e aggrega le scorecard.
+- Un livello di persistenza (`src/lib/db/evals.ts`) per suite personalizzate (definite dall'utente) ed esecuzioni storiche in SQLite.
+- Un livello di orchestrazione (`src/lib/evals/runtime.ts`) che esegue ogni caso inviando chiamate reali a `POST /v1/chat/completions`, acquisisce latenza e output e mantiene l'esecuzione.
+- Endpoint REST in `/api/evals/*` (solo autenticazione di gestione).
+- Una superficie del cruscotto in `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
 
 ## Concetti
 
@@ -159,19 +157,15 @@ curl -X POST http://localhost:20128/api/evals/suites \
 
 I casi vengono eseguiti **in sequenza**. Attualmente non esiste alcun flag per la concorrenza.
 
-## Dashboard
+## Pannello di controllo
 
-L'interfaccia utente si trova in `Dashboard → Utilizzo → Valutazioni`
-(`src/app/(dashboard)/dashboard/usage/components/EvalsTab.tsx`). Da qui è
-possibile:
+La UI abita a `Dashboard → Usage → Evals` (`src/app/(dashboard)/dashboard/usage/components/EvalsTab.tsx`). Da lì puoi:
 
-- Esplorare le suite integrate e personalizzate con un'anteprima caso per caso.
-- Creare/modificare/eliminare suite personalizzate con il generatore di casi.
-- Scegliere una destinazione (valori predefiniti della suite / modello / combinazione), facoltativamente una seconda
-  `compareTarget` e, sempre facoltativamente, una chiave API, quindi avviare l'esecuzione su richiesta.
-- Esaminare la cronologia delle esecuzioni, l'esito positivo/negativo di ogni caso, la latenza e gli output acquisiti.
-- Visualizzare il prospetto progressivo aggregato in base all'ultima esecuzione per ogni ambito
-  `(suite, target)`.
+- Sfoglia le suite integrate e personalizzate con l'anteprima caso per caso.
+- Create/edit/delete suite personalizzate con il case builder.
+- Scegli un target (predefiniti della suite/modello/combo), facoltativamente un secondo `compareTarget`, facoltativamente una chiave API, quindi esegui su richiesta.
+- Esamina la cronologia delle esecuzioni, pass/fail per caso, la latenza e gli output acquisiti.
+- Visualizza la scorecard mobile aggregata nell'ultima esecuzione per ambito `(suite, target)`.
 
 ## Relazione con la RFC Auto-Assessment
 

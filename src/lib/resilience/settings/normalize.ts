@@ -497,11 +497,23 @@ function normalizeProviderQuotaOverrideEntry(raw: unknown): ProviderQuotaOverrid
   if (concurrency !== undefined) out.concurrency = concurrency;
   const providerConcurrency = pickTruncated(record.providerConcurrency, (n) => n >= 0);
   if (providerConcurrency !== undefined) out.providerConcurrency = providerConcurrency;
+  const defaultConnectionConcurrency = pickTruncated(
+    record.defaultConnectionConcurrency,
+    (n) => n >= 1 && n <= 10_000
+  );
+  if (defaultConnectionConcurrency !== undefined)
+    out.defaultConnectionConcurrency = defaultConnectionConcurrency;
   // Per-provider rate-limit retry delay: <=0/non-finite means "Auto" (dropped); capped at 6h.
   const cooldownSeconds = pickTruncated(record.rateLimitCooldownSeconds, (n) => n >= 1);
   if (cooldownSeconds !== undefined) {
     out.rateLimitCooldownSeconds = Math.min(cooldownSeconds, 21_600);
   }
+  // Internal Retry-After ceiling: out-of-range values are dropped (no cap), never clamped.
+  const retryAfterMaxSeconds = pickTruncated(
+    record.retryAfterHeaderMaxSeconds,
+    (n) => n >= 1 && n <= 2_592_000
+  );
+  if (retryAfterMaxSeconds !== undefined) out.retryAfterHeaderMaxSeconds = retryAfterMaxSeconds;
   return Object.keys(out).length > 0 ? out : null;
 }
 
