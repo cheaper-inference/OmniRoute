@@ -2,7 +2,7 @@
 
 **Purpose**: the service modules (top-level) powering request routing, rate limiting, quota management, token refresh, fallback strategies, and runtime state. The combo routing engine (`combo.ts`) is the core; supporting services handle resilience, accounting, and decision-making.
 
-Live count: `ls open-sse/services/*.ts | wc -l` (currently 293). More including sub-dirs like `autoCombo/` and `compression/`.
+Live count: `ls open-sse/services/*.ts | wc -l` (currently 329). More including sub-dirs like `autoCombo/` and `compression/`.
 
 ---
 
@@ -20,6 +20,7 @@ Live count: `ls open-sse/services/*.ts | wc -l` (currently 293). More including 
 - **`usage.ts`** — Per-request token/cost consumption tracking.
 - **`quotaCache.ts`** — In-memory quota snapshots, pre-loaded at startup.
 - **`ollamaPurchasedCredits.ts`** — Recognizes verified purchased USD balances before included-plan quota enforcement.
+- **`mistralSubscriptionFetcher.ts`** — Org plan label for the Mistral Vibe fingerprint's `metadata.user_plan`: `GET api.mistral.ai/v1/billing/subscription` with the connection's own Bearer key. Hooked fire-and-forget in `BaseExecutor.execute` (only when the Vibe fingerprint is enabled AND the effective upstream is the official `https://api.mistral.ai`, via the dispatcher-aware transport); in-memory bounded plan cache (10k, positive 1h refresh / negative 5 min TTL, coalesced in-flight); resolved labels persist to `provider_specific_data.mistralUserPlan` through the registered connection store. NOT part of quotaMonitor scheduling — the broader quota feature is a separate future PR.
 
 ### Account & Token Management
 

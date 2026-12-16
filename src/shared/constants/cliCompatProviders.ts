@@ -7,6 +7,7 @@ export const IMPLEMENTED_CLI_FINGERPRINT_PROVIDER_IDS = [
   "codex",
   "github",
   "antigravity",
+  "mistral",
 ] as const;
 
 export const CLI_COMPAT_DISPLAY_PROVIDER_IDS = [
@@ -14,6 +15,7 @@ export const CLI_COMPAT_DISPLAY_PROVIDER_IDS = [
   "codex",
   "copilot",
   "antigravity",
+  "mistral",
 ] as const;
 
 /**
@@ -78,5 +80,9 @@ export const CLI_COMPAT_PROVIDER_DISPLAY: Record<
   antigravity: {
     name: "Antigravity",
     description: "Google Antigravity IDE compatibility",
+  },
+  mistral: {
+    name: "Mistral Vibe",
+    description: "Mistral Vibe CLI compatibility",
   },
 };

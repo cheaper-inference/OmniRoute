@@ -14,6 +14,8 @@ import {
   getAntigravityUserAgent,
   getGitHubCopilotChatUserAgent,
 } from "./providerHeaderProfiles.ts";
+import { injectMistralVibeBodyFields } from "./mistralVibeIdentity.ts";
+import { getMistralVibeUserAgent } from "./mistralVibeClient";
 import { normalizeCliCompatProviderId } from "@/shared/utils/cliCompat";
 
 export interface CliFingerprint {
@@ -25,6 +27,58 @@ export interface CliFingerprint {
   userAgent?: string | (() => string);
   /** Extra headers to add */
   extraHeaders?: Record<string, string>;
+  /**
+   * Inject fingerprint-owned top-level body fields (e.g. CLI identity metadata)
+   * before the body-field reorder. The returned record is assigned onto the
+   * LIVE body object, so it survives later re-serializations of that object.
+   *
+   * Must be IDEMPOTENT: retries re-serialize the same live body through
+   * applyFingerprint (`serializeRetryBody` in executors/base.ts), so a re-run
+   * on an already-injected body must keep (not overwrite) the fields a
+   * previous pass or the client set. Return nothing to leave the body as-is.
+   */
+  injectBodyFields?: (ctx: CliFingerprintBodyInjectionContext) => Record<string, unknown> | void;
+  /**
+   * Shape gate for the BODY-side treatment (injectBodyFields + bodyFieldOrder):
+   * return false to leave the body untouched (original field order, no
+   * injection). Headers (User-Agent override, extraHeaders, header order) still
+   * apply — they are shape-independent identity. Use this for fingerprints
+   * whose wire capture is chat-completions-only when the provider can also
+   * serve other formats (e.g. mistral Responses passthrough, which 422s on
+   * unknown top-level fields).
+   */
+  appliesToBody?: (body: Record<string, unknown>) => boolean;
+}
+
+/** Inputs a fingerprint's injectBodyFields callback receives. */
+export interface CliFingerprintBodyInjectionContext {
+  /** Outbound upstream headers at fingerprint time (post UA / extra-header application). */
+  headers: Record<string, string>;
+  /** The live top-level request body object about to be ordered and serialized. */
+  body: Record<string, unknown>;
+  /**
+   * The connection serving this request (executor credentials), when known.
+   * Identity-only — never a secret. Lets an injection callback read per-connection
+   * caches (e.g. the mistral Vibe user_plan label).
+   */
+  connectionId?: string | null;
+  /**
+   * Request-scoped field rejection: true when `field` must NOT be injected —
+   * because the upstream rejected it earlier in this request (the executor's
+   * fieldDowngradeRecovery records stripped fields) or because a configured
+   * provider/model param filter blocklists it. Absent = no rejection state
+   * known; an injection may proceed.
+   */
+  isFieldRejected?: (field: string) => boolean;
+  /**
+   * Per-target memoization for request-scoped identity values: the factory runs
+   * only on the first injection for this fallback-URL target; intra-URL retries
+   * (429/WAF loops) rebuild the body from the original input, and ids minted on
+   * the previous attempt must be reused for the wire identity to stay stable.
+   * Absent (direct applyFingerprint calls, tests) = mint fresh every run, the
+   * historical single-shot behavior.
+   */
+  memoize?: <T>(key: string, factory: () => T) => T;
 }
 
 /**
@@ -194,6 +248,53 @@ export const CLI_FINGERPRINTS: Record<string, CliFingerprint> = {
     ],
     userAgent: getAntigravityUserAgent,
   },
+  mistral: {
+    // Mistral "Vibe" CLI (Rust client, captured wire `client_name: vibe_rs`).
+    // Header order from the Vibe 3.2.2 mitmproxy capture (win32/x64): the
+    // client-set headers are user-agent, x-affinity, accept, content-type,
+    // Authorization. No X-Stainless-* reaches this point:
+    // stripStainlessHeadersForOpenAICompat (executors/base.ts) runs before the
+    // fingerprint and covers both mistral targets (/v1/chat/completions and
+    // /v1/responses). Host/Content-Length are transport-added (undici) and stay
+    // unlisted so they keep their natural positions; the capture's lowercase
+    // header names are preserved by the transport, the fingerprint layer orders
+    // but does not rewrite casing.
+    headerOrder: [
+      "User-Agent",
+      "x-affinity",
+      "Accept",
+      "Content-Type",
+      "Authorization",
+      "Accept-Encoding",
+      "Connection",
+    ],
+    // Vibe's wire order: the identity metadata block sits after the sampling
+    // params, before the tooling params. Unlisted fields (stream_options etc.)
+    // keep their original positions at the end.
+    bodyFieldOrder: [
+      "model",
+      "messages",
+      "temperature",
+      "stream",
+      "metadata",
+      "tools",
+      "parallel_tool_calls",
+      "tool_choice",
+      "reasoning_effort",
+      "top_p",
+      "max_tokens",
+    ],
+    userAgent: getMistralVibeUserAgent,
+    // Chat-completions capture only. A Responses-format body (mistral's native
+    // /v1/responses passthrough — `input`, no `messages`) must NOT receive the
+    // chat-completions metadata block or field order: Mistral 422s on unknown
+    // top-level fields. The header identity (User-Agent) still applies — it is
+    // shape-independent and matches the client identity on both formats.
+    appliesToBody: (body) => Array.isArray(body.messages),
+    // Attaches the Vibe metadata block (agent/client identity, platform,
+    // session id). Idempotent — see mistralVibeIdentity.ts.
+    injectBodyFields: injectMistralVibeBodyFields,
+  },
 };
 
 /**
@@ -316,10 +417,34 @@ export function stripInternalBodyFields(
   return body;
 }
 
+/** Per-request options for applyFingerprint; all fields optional. */
+export interface ApplyFingerprintOptions {
+  /**
+   * The connection serving this request, when known. Threaded through to
+   * injectBodyFields so per-connection identity caches resolve for the CURRENT
+   * connection. Never a secret.
+   */
+  connectionId?: string | null;
+  /**
+   * Request-scoped field rejection (stripped by fieldDowngradeRecovery, or
+   * blocklisted by a configured provider/model param filter). Threaded through
+   * to injectBodyFields so a rejected field is not re-injected on the retry —
+   * re-adding it would recreate the exact 400 the recovery just removed.
+   */
+  isFieldRejected?: (field: string) => boolean;
+  /**
+   * Per-target memoization for request-scoped identity values (see the context
+   * field of the same name): the executor keys it by fallback-URL target so
+   * intra-URL retries reuse the ids minted on the first attempt.
+   */
+  memoize?: <T>(key: string, factory: () => T) => T;
+}
+
 export function applyFingerprint(
   provider: string,
   headers: Record<string, string>,
-  body: unknown
+  body: unknown,
+  options: ApplyFingerprintOptions = {}
 ): { headers: Record<string, string>; bodyString: string } {
   body = stripInternalBodyFields(body);
   const normalizedProvider = normalizeCliCompatProviderId(provider || "");
@@ -343,14 +468,41 @@ export function applyFingerprint(
     Object.assign(headers, fingerprint.extraHeaders);
   }
 
+  // Shape gate: a fingerprint may apply only to a specific request shape
+  // (e.g. chat-completions `messages`, not Responses `input`). When the body
+  // does not match, the body-side treatment below is skipped entirely — the
+  // header identity above still applies.
+  const bodyIsEligibleForFingerprint =
+    body !== null &&
+    body !== undefined &&
+    typeof body === "object" &&
+    !Array.isArray(body) &&
+    (!fingerprint.appliesToBody || fingerprint.appliesToBody(body as Record<string, unknown>));
+
+  // Inject fingerprint-owned body fields (e.g. CLI identity metadata) before
+  // the reorder below so they land at their captured position on the wire.
+  // The callback is idempotent by contract; the assign mutates the LIVE body
+  // so retries re-serializing the same object keep the injected fields.
+  if (fingerprint.injectBodyFields && bodyIsEligibleForFingerprint) {
+    const injected = fingerprint.injectBodyFields({
+      headers,
+      body: body as Record<string, unknown>,
+      connectionId: options.connectionId,
+      isFieldRejected: options.isFieldRejected,
+      memoize: options.memoize,
+    });
+    if (injected) {
+      Object.assign(body as Record<string, unknown>, injected);
+    }
+  }
+
   // Reorder headers
   const orderedHeaders = orderHeaders(headers, fingerprint.headerOrder);
 
-  // Reorder body fields
-  const orderedBody =
-    body && typeof body === "object" && !Array.isArray(body)
-      ? orderFields(body as Record<string, unknown>, fingerprint.bodyFieldOrder)
-      : body;
+  // Reorder body fields — only for bodies the fingerprint's shape gate accepts.
+  const orderedBody = bodyIsEligibleForFingerprint
+    ? orderFields(body as Record<string, unknown>, fingerprint.bodyFieldOrder)
+    : body;
 
   return {
     headers: orderedHeaders,
