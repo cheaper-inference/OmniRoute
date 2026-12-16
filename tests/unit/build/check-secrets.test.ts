@@ -549,6 +549,136 @@ test(
   }
 );
 
+// A merge of a release branch stages every line the release changed since the branch point.
+// Findings that come unchanged from the release side must not block; what the resolution writes must.
+function commitAll(dir: string, message: string) {
+  runGit(
+    dir,
+    "-c",
+    "user.name=Test",
+    "-c",
+    "user.email=test@example.com",
+    "commit",
+    "-qm",
+    message
+  );
+}
+
+function mergeNoCommit(dir: string, ref: string) {
+  // A conflicting merge exits 1 and leaves MERGE_HEAD in place, which is the state the hook sees.
+  const result = spawnSync(
+    "git",
+    [
+      "-c",
+      "user.name=Test",
+      "-c",
+      "user.email=test@example.com",
+      "merge",
+      "--no-commit",
+      "--no-ff",
+      ref,
+    ],
+    { cwd: dir, encoding: "utf8" }
+  );
+  assert.ifError(result.error);
+  assert.ok(fs.existsSync(path.join(dir, ".git", "MERGE_HEAD")), result.stderr + result.stdout);
+}
+
+/** feature and release fork from one base; release adds a test fixture and edits src/shared.ts. */
+function setUpReleaseMerge(dir: string, { publishRelease }: { publishRelease: boolean }) {
+  initScanRepo(dir);
+  runGit(dir, "checkout", "-q", "-b", "feature");
+  writeStagedFixture(dir, "src/shared.ts", "export const shared = 1;\n");
+  commitAll(dir, "base");
+  runGit(dir, "checkout", "-q", "-b", "release");
+  const value = createHash("sha256").update("release-fixture").digest("hex");
+  const fixtureLine = `const api_key = "${value}";`;
+  writeStagedFixture(dir, "tests/fixture.test.ts", `${fixtureLine}\n`);
+  writeStagedFixture(dir, "src/shared.ts", `export const shared = 2;\n${fixtureLine}\n`);
+  commitAll(dir, "release work");
+  if (publishRelease) runGit(dir, "update-ref", "refs/remotes/origin/release/v1", "release");
+  runGit(dir, "checkout", "-q", "feature");
+  writeStagedFixture(dir, "src/shared.ts", "export const shared = 3;\n");
+  commitAll(dir, "feature work");
+  return { value, fixtureLine };
+}
+
+test(
+  "--staged release merge: a fixture in a file identical to the release does not block",
+  { skip: !hasGitleaks },
+  () => {
+    withStagedScanRepo((dir) => {
+      const { value, fixtureLine } = setUpReleaseMerge(dir, { publishRelease: true });
+      mergeNoCommit(dir, "release");
+      // Resolve the conflict by keeping the release's lines.
+      writeStagedFixture(dir, "src/shared.ts", `export const shared = 2;\n${fixtureLine}\n`);
+
+      const result = scanStaged(dir);
+      assert.equal(result.status, 0, result.stderr);
+      assert.doesNotMatch(result.stderr, /BLOQUEADO/);
+      assert.match(result.stderr, /HERDADO[^\n]*— 2 achado/);
+      assert.ok(result.stderr.includes("[generic-api-key] tests/fixture.test.ts:1"), result.stderr);
+      assert.ok(result.stderr.includes("[generic-api-key] src/shared.ts:2"), result.stderr);
+      assert.ok(!result.stderr.includes(value));
+    });
+  }
+);
+
+test(
+  "--staged release merge: the same secret on a line the resolution writes still blocks",
+  { skip: !hasGitleaks },
+  () => {
+    withStagedScanRepo((dir) => {
+      const { value, fixtureLine } = setUpReleaseMerge(dir, { publishRelease: true });
+      mergeNoCommit(dir, "release");
+      writeStagedFixture(
+        dir,
+        "src/shared.ts",
+        `export const shared = 3;\n${fixtureLine}\nconst other_api_key = "${value}";\n`
+      );
+
+      const result = scanStaged(dir);
+      assert.equal(result.status, 1, result.stderr);
+      assert.match(result.stderr, /BLOQUEADO[^\n]*\n[^\n]*\[generic-api-key\] src\/shared\.ts:3/);
+      assert.match(result.stderr, /BLOQUEADO — 1 achado/);
+      assert.match(result.stderr, /HERDADO[^\n]*\n(?:[^\n]*\n)*?[^\n]*src\/shared\.ts:2/);
+    });
+  }
+);
+
+test(
+  "--staged merge of a branch no release contains blocks as before",
+  { skip: !hasGitleaks },
+  () => {
+    withStagedScanRepo((dir) => {
+      const { fixtureLine } = setUpReleaseMerge(dir, { publishRelease: false });
+      mergeNoCommit(dir, "release");
+      writeStagedFixture(dir, "src/shared.ts", `export const shared = 2;\n${fixtureLine}\n`);
+
+      const result = scanStaged(dir);
+      assert.equal(result.status, 1, result.stderr);
+      assert.match(result.stderr, /\[generic-api-key\] tests\/fixture\.test\.ts:1/);
+      assert.doesNotMatch(result.stderr, /HERDADO/);
+    });
+  }
+);
+
+test(
+  "--staged outside a merge blocks a fixture even when the release already has it",
+  { skip: !hasGitleaks },
+  () => {
+    withStagedScanRepo((dir) => {
+      const { fixtureLine } = setUpReleaseMerge(dir, { publishRelease: true });
+      writeStagedFixture(dir, "tests/fixture.test.ts", `${fixtureLine}\n`);
+
+      const result = scanStaged(dir);
+      assert.equal(result.status, 1, result.stderr);
+      assert.match(result.stderr, /BLOQUEADO[^\n]*\n[^\n]*tests\/fixture\.test\.ts:1/);
+      assert.doesNotMatch(result.stderr, /HERDADO/);
+    });
+  }
+);
+
 test("--staged allows the documented curl placeholder", { skip: !hasGitleaks }, () => {
   withStagedScanRepo((dir) => {
     initScanRepo(dir);
