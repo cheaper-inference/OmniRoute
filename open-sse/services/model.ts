@@ -1,5 +1,6 @@
 import { hasUnsafeModelIdSyntax } from "../utils/modelIdSafety.ts";
 import { PROVIDER_ID_TO_ALIAS, PROVIDER_MODELS } from "../config/providerModels.ts";
+import { getRegistryEntry } from "../config/providerRegistry.ts";
 import { GPT_6_2_MODEL_IDS, splitGpt62ReasoningSelector } from "../config/gpt62Models.ts";
 import { ALIAS_TO_PROVIDER_ID, resolveProviderAlias } from "./providerAlias.ts";
 import { resolveWildcardAlias } from "./wildcardRouter.ts";
@@ -284,7 +285,9 @@ function normalizeProviderScopedModelId(provider: string | null, modelId: string
 }
 
 function getInferredProvidersForModel(modelId: string, dynamicProviders: string[] = []) {
-  return Array.from(new Set([...(MODEL_TO_PROVIDERS.get(modelId) || []), ...dynamicProviders]));
+  return Array.from(
+    new Set([...(MODEL_TO_PROVIDERS.get(modelId) || []), ...dynamicProviders])
+  ).filter((provider) => !getRegistryEntry(provider)?.manualRoutingOnly);
 }
 
 /** Claude Code's hyphenated version (claude-opus-5-5) in the dotted form other catalogs use (claude-opus-5.5). */
@@ -293,10 +296,15 @@ function dottedClaudeVersionId(modelId: string): string | null {
   return match ? `${match[1]}.${match[2]}` : null;
 }
 
+/** The provider of the company that makes the Claude models. */
+const CLAUDE_MAKER_PROVIDER = "anthropic";
+
 /**
  * KEA-9951: a bare hyphenated Claude id with no active static candidate resolves to the one
- * active connection that serves the same model under its dotted id. Zero or several such
- * connections return null, so the caller keeps the "ambiguous" answer.
+ * active connection that serves the same model under its dotted id. When several active
+ * connections serve it, the model maker's own provider keeps it, so connecting another
+ * provider does not take a request away from the one that served it alone. Several servers
+ * without the maker, or none, return null, so the caller keeps the "ambiguous" answer.
  */
 async function resolveSingleActiveDottedClaudeModel(
   modelId: string,
@@ -313,7 +321,9 @@ async function resolveSingleActiveDottedClaudeModel(
       .map((p) => resolveProviderAlias(p))
       .filter((p): p is string => typeof p === "string" && activeProviders.has(p))
   );
-  return active.size === 1 ? { provider: [...active][0], model: dotted } : null;
+  if (active.size === 1) return { provider: [...active][0], model: dotted };
+  if (active.has(CLAUDE_MAKER_PROVIDER)) return { provider: CLAUDE_MAKER_PROVIDER, model: dotted };
+  return null;
 }
 
 function isProviderConnectionActive(connection: ProviderConnectionLike) {
