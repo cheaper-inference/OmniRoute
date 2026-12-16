@@ -263,7 +263,9 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // Plan 05 W23 adds five providers whose aliases match their IDs (570 → 575).
   // Rosebud registers id and alias "rosebud" (+1: 575 → 576).
   // #14308 registers Ashna, GapGPT and Hooshyar (id == alias each): +3 (576 → 579).
-  assert.equal(RESERVED_PREFIX_COUNT, 579);
+  // The prov1b train registers EVREN (#18365), cheapaimodel (#18408), fal-openrouter (#18877)
+  // and BharatCode (#22528), each id == alias: +4 (579 → 583).
+  assert.equal(RESERVED_PREFIX_COUNT, 583);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("rosebud"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("evren"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("fal-openrouter"), true);
