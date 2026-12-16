@@ -1904,7 +1904,9 @@
     "obscurify",
     "infomaniak",
     "lunomi",
-    "nodecode"
+    "nodecode",
+    "pareto",
+    "desearch-search"
   ],
   "factsByProvider": {
     "nutrient": {

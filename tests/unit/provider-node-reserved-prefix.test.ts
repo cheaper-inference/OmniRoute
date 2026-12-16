@@ -265,7 +265,10 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // #14308 registers Ashna, GapGPT and Hooshyar (id == alias each): +3 (576 → 579).
   // The prov1b train registers EVREN (#18365), cheapaimodel (#18408), fal-openrouter (#18877)
   // and BharatCode (#22528), each id == alias: +4 (579 → 583).
-  assert.equal(RESERVED_PREFIX_COUNT, 583);
+  // The prov2 train registers Obscurify (#18463), Pareto (#19238), Lunomi (#22689) and
+  // Nodecode (#22917), each id == alias (+4), plus Infomaniak (#19770, alias imk) and
+  // IteraCompute (#21998, alias ic), id and alias each (+4): 583 → 591.
+  assert.equal(RESERVED_PREFIX_COUNT, 591);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("rosebud"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("evren"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("fal-openrouter"), true);
