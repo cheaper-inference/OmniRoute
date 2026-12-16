@@ -15,6 +15,8 @@ import {
   resolvePreviousResponseState,
   withStoredHistory,
 } from "@/lib/db/responsesContinuationStore";
+import { resolveContinuation } from "@/lib/db/responsesContinuationStoreOwn";
+import { resolveItemReferences } from "@/lib/db/responsesOutputItems";
 import { normalizeResponsesPreviousResponseIdMode } from "@omniroute/open-sse/utils/responsesStatePolicy.ts";
 import { FORMATS } from "@omniroute/open-sse/translator/formats.ts";
 import { resolveRoutingModel, RoutingModelOps } from "./resolveRoutingModel";
@@ -42,6 +44,11 @@ import {
 import { estimateTokens } from "@omniroute/open-sse/services/contextManager.ts";
 import { getCodexPlanType } from "@omniroute/open-sse/services/codexPlanEligibility.ts";
 import { getCombo } from "../services/model";
+import {
+  listStoreEnabledConnectionIds,
+  narrowToStoreEnabledConnections,
+  PREVIOUS_RESPONSE_PASSTHROUGH_FIELD,
+} from "./chat/previousResponsePassthrough.ts";
 import { stripContextWindowSuffix } from "@omniroute/open-sse/services/model.ts";
 import { parseModelServiceTier } from "@omniroute/open-sse/utils/modelServiceTier.ts";
 import { resolveBareModelToConnectionDefault } from "@omniroute/open-sse/services/model.ts";
@@ -885,28 +892,56 @@ async function handleAdmittedChat(
   ) {
     const previousResponseId = (body as { previous_response_id: string }).previous_response_id;
     const detailedLoggingEnabled = await isDetailedLoggingEnabled();
-    const stored = detailedLoggingEnabled
-      ? resolvePreviousResponseState(previousResponseId, apiKeyInfo?.id ?? null)
-      : null;
+    // The own store (RESPONSES_CONTINUATION_STORE_ENABLED) works with call logging off; the
+    // call-log artifact stays the fallback, exactly as before.
+    const stored =
+      resolveContinuation(previousResponseId, apiKeyInfo?.id ?? null) ??
+      (detailedLoggingEnabled
+        ? resolvePreviousResponseState(previousResponseId, apiKeyInfo?.id ?? null)
+        : null);
     // resume flag for the attempt store in handleChatCore (best-effort).
     if (!stored) {
-      return previousResponseNotFoundRejection({
-        path: new URL(request.url).pathname,
-        model: modelStr,
-        requestBody: body ?? null,
-        apiKeyId: apiKeyInfo?.id ?? null,
-        apiKeyName: apiKeyInfo?.name ?? null,
-        correlationId: reqId,
-      });
+      // The id may live upstream: keep it for a connection that stores Responses state, and fail
+      // only when no such connection can be selected (checked per target at selection).
+      if (!(await listStoreEnabledConnectionIds(null, apiKeyInfo?.allowedConnections)).length) {
+        return previousResponseNotFoundRejection({
+          path: new URL(request.url).pathname,
+          model: modelStr,
+          requestBody: body ?? null,
+          apiKeyId: apiKeyInfo?.id ?? null,
+          apiKeyName: apiKeyInfo?.name ?? null,
+          correlationId: reqId,
+        });
+      }
+      body = { ...body, [PREVIOUS_RESPONSE_PASSTHROUGH_FIELD]: true };
+    } else {
+      const deltaInput = Array.isArray((body as { input?: unknown }).input)
+        ? (body as { input: unknown[] }).input
+        : [];
+      body = { ...body, input: withStoredHistory(deltaInput, stored) };
+      delete (body as { previous_response_id?: unknown }).previous_response_id;
+      // resume flag for the attempt store in handleChatCore (inherited downstream via body).
+      (body as { _omniroutePreviousResponseResumed?: boolean })._omniroutePreviousResponseResumed =
+        true;
     }
-    const deltaInput = Array.isArray((body as { input?: unknown }).input)
-      ? (body as { input: unknown[] }).input
-      : [];
-    body = { ...body, input: withStoredHistory(deltaInput, stored) };
-    delete (body as { previous_response_id?: unknown }).previous_response_id;
-    // resume flag for the attempt store in handleChatCore (inherited downstream via body).
-    (body as { _omniroutePreviousResponseResumed?: boolean })._omniroutePreviousResponseResumed =
-      true;
+  }
+
+  // Opt-in (RESPONSES_ITEM_REFERENCE_RESOLVE): expand item_reference input items to the output
+  // items this API key was served before. Unknown ids stay and are dropped later, as before.
+  // Skipped in "preserve" mode, like the continuation above: the upstream resolves them itself.
+  if (
+    previousResponseIdMode !== "preserve" &&
+    sourceFormat === FORMATS.OPENAI_RESPONSES &&
+    Array.isArray((body as { input?: unknown }).input)
+  ) {
+    const referenced = resolveItemReferences((body as { input: unknown[] }).input, apiKeyInfo?.id);
+    if (referenced.resolved + referenced.unresolved > 0) {
+      body = { ...body, input: referenced.input };
+      log.info(
+        "CHAT",
+        `item_reference: ${referenced.resolved} expanded, ${referenced.unresolved} not found (dropped)`
+      );
+    }
   }
 
   // KEA-9162: a verified self-hop already passed the outer admission; skip the pressure fuse.
@@ -1909,7 +1944,25 @@ async function handleSingleModelChat(
     apiKeyInfo?.allowedQuotas,
     antigravityEffort?.connectionIds
   );
-  const effectiveAllowedConnections = restrictions.allowedConnections;
+  const effectiveAllowedConnections = await narrowToStoreEnabledConnections(
+    body,
+    provider,
+    restrictions.allowedConnections,
+    runtimeOptions.managedLease?.context.leaseOwnerId
+  );
+  if (
+    effectiveAllowedConnections !== restrictions.allowedConnections &&
+    !effectiveAllowedConnections?.length
+  ) {
+    return previousResponseNotFoundRejection({
+      path: new URL(request.url).pathname,
+      model: modelStr,
+      requestBody: body ?? null,
+      apiKeyId: apiKeyInfo?.id ?? null,
+      apiKeyName: apiKeyInfo?.name ?? null,
+      correlationId: runtimeOptions.correlationId,
+    });
+  }
 
   const bypassReason = forceLiveComboTest
     ? "combo live test"

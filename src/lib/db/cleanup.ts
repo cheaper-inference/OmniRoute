@@ -12,6 +12,8 @@ import { purgeCallLogArtifactDirectory } from "@/lib/usage/callLogArtifacts";
 
 import { DATA_DIR, DB_BACKUPS_DIR, getDbInstance } from "./core";
 import { deleteAgentSessionMessagesBefore } from "./agentSessionMessages";
+import { purgeExpiredResponsesOutputItems } from "./responsesOutputItems";
+import { purgeExpiredContinuations } from "./responsesContinuationStoreOwn";
 import { removeStaleSnapshotTemps } from "./backupRetention";
 import { getUserDatabaseSettings } from "./databaseSettings";
 import { maintainSqlitePlannerStats } from "./sqlitePlannerStats";
@@ -159,6 +161,22 @@ export async function cleanupAgentSessionMessages(): Promise<CleanupResult> {
   } catch (err) {
     result.errors++;
     console.error("[Cleanup] Error cleaning agent_session_messages:", err);
+  }
+  return result;
+}
+
+/**
+ * Clean up expired Responses output items and continuations (RESPONSES_ITEM_REFERENCE_RESOLVE,
+ * RESPONSES_CONTINUATION_STORE_ENABLED). Runs whatever the
+ * flag says, so rows left behind by a flag that was turned off still expire.
+ */
+export async function cleanupResponsesOutputItems(): Promise<CleanupResult> {
+  const result: CleanupResult = { deleted: 0, errors: 0 };
+  try {
+    result.deleted = purgeExpiredResponsesOutputItems() + purgeExpiredContinuations();
+  } catch (err) {
+    result.errors++;
+    console.error("[Cleanup] Error cleaning responses_output_items:", err);
   }
   return result;
 }
@@ -824,6 +842,7 @@ export async function runAutoCleanup(): Promise<{
     callLogs: await cleanupCallLogs(),
     usageHistory: await cleanupUsageHistory(),
     agentSessionMessages: await cleanupAgentSessionMessages(),
+    responsesOutputItems: await cleanupResponsesOutputItems(),
     compressionAnalytics: await cleanupCompressionAnalytics(),
     compressionEngineBreakdown: await cleanupCompressionEngineBreakdown(),
     mcpAudit: await cleanupMcpAudit(),

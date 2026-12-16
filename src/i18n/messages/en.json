@@ -15630,6 +15630,14 @@
       "RESPONSES_PASSTHROUGH_DROP_COMMENTARY": {
         "description": "Remove internal commentary-phase output items from Responses API passthrough streams before forwarding them to clients. Disable this flag to receive raw upstream commentary."
       },
+      "RESPONSES_ITEM_REFERENCE_RESOLVE": {
+        "label": "Responses: Resolve item_reference",
+        "description": "Keep the output items served on the Responses API for 7 days (1000 per API key, 64 KiB each) and expand a later input item_reference to the stored item, for the key that received it. The AI SDK sends earlier assistant output as item_reference by default. An unknown, expired, other-key or oversized id is dropped as before and counted in a log line. Items are stored as sent to the client, whatever the call-log setting says. Encrypted reasoning, no-log keys and requests without an API key are not stored or expanded. Off by default: nothing is stored and every item_reference is dropped."
+      },
+      "RESPONSES_CONTINUATION_STORE_ENABLED": {
+        "label": "Responses: Continuation store",
+        "description": "Keep the conversation text of each Responses reply (the request input and the output items, without encrypted reasoning) for 7 days, up to 200 per API key and 1 MiB each, so a later request with previous_response_id can be rebuilt without turning call logging on. It stores conversation text in the database whatever the call-log setting says. No-log keys and requests without an API key are not stored. Off by default: nothing is stored and a previous_response_id is resolved from call logs as before."
+      },
       "OMNIROUTE_MCP_ENFORCE_SCOPES": {
         "description": "Enforce scope restrictions for MCP tool access."
       },
@@ -15770,6 +15778,10 @@
       "OPENCODE_TRANSIENT_FAILOVER_BACKOFF": {
         "label": "OpenCode Transient Failover Backoff",
         "description": "For the OpenCode multi-account rotation, pause before dispatching to the next account once two consecutive attempts failed with a transient upstream error (5xx or an empty 400 rejection). The pause starts at 1.5s, doubles per further consecutive failure, is capped at 6s per pause and 10s per request, is skipped when the client disconnects, and the failed response body is released before waiting. Off by default: failover stays immediate."
+      },
+      "GEMINI_SIGNATURE_SENTINEL_ENABLED": {
+        "label": "Gemini: Replay Tool Calls With The Signature Sentinel",
+        "description": "On the direct Gemini API path (not Vertex, not Antigravity), send a historical tool call that has no stored thought signature as a native functionCall carrying Google's documented `skip_thought_signature_validator` sentinel on the first call of each model turn, with its result as a native functionResponse. Gemini CLI, opencode and the Vercel AI SDK do the same when they have no signature. Off by default: such a call is dropped and its result is sent as context text. A real stored signature always wins, and `ANTIGRAVITY_ALLOW_SIGNATURE_BYPASS=0` also switches the sentinel off here."
       },
       "FLUSH_EMPTY_RETRY_ENABLED": {
         "label": "Flush Empty Turn Retry",
@@ -15991,6 +16003,10 @@
         "label": "CodeBuddy CN: Inline Reasoning Replay",
         "description": "For codebuddy-cn thinking models (the DeepSeek-V4 / Kimi-K2 families that need reasoning replay), inline each replayed assistant reasoning_content as a visible '<thought>' block at the front of the message content, so it survives a gateway that drops the reasoning_content field (#13632). Off by default: codebuddy-cn requests are sent unchanged; the reasoning_content field itself is always kept."
       },
+      "KIMI_CODING_PROMPT_CACHE_MARKERS": {
+        "label": "Kimi Coding: Prompt-Cache Markers",
+        "description": "Add prompt-cache markers (cache_control ephemeral, 5m, no ttl field) to Claude Messages requests sent to the kimi-coding and kimi-coding-apikey providers: the last system block, the last tool and the last message block, as Kimi Code's own Anthropic client does. Off by default: every marker is removed from these requests, as before. The cache hit rate at Kimi is not confirmed yet."
+      },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Provider Safety Stops: Terminal",
         "description": "Keep an explicit provider safety stop (misalignment_policy_violation, content_policy_violation, or the exact legacy 'blocked by our safety systems' rejection labelled provider_safety_rejection) as a terminal, request-scoped refusal: its code is preserved through HTTP, Responses, WebSocket and completed-stream errors, and a combo stops at it instead of retrying other targets, cancelling admitted siblings (#17049). Off by default: these errors keep their existing handling and combo routing is unchanged."
@@ -16022,6 +16038,22 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde Image Catalog Background Refresh",
         "description": "List AI Horde image models from the last successful snapshot while the catalog refreshes in the background. AI Horde image models are absent from the list until the first refresh succeeds. Off by default."
+      },
+      "OPENAI_FORMAT_EXPLICIT_CACHE_MARKERS_ENABLED": {
+        "label": "Explicit Cache Markers For OpenAI-Format Targets",
+        "description": "For Bedrock, OpenRouter anthropic/* models and Xiaomi MiMo, which cache only up to explicit cache_control markers, add ephemeral markers to a request that carries none: the last system message, the second-to-last user turn and the last assistant turn with text. Bedrock turns them into Converse cache points. Off by default: no marker is added and requests are unchanged. A body that already has a marker, and a connection with cache.supportsPromptCaching false or cacheControlPassthrough strip, are never changed. DashScope (alibaba, alibaba-cn, qwen-cloud) is not covered; it has its own flag."
+      },
+      "OLLAMA_NATIVE_CHAT_ENABLED": {
+        "label": "Ollama: Native Chat API",
+        "description": "Send ollama-local chat requests to Ollama's native /api/chat instead of its OpenAI-compatible /v1/chat/completions, so options.num_ctx is honoured. The value comes from the client's options.num_ctx, else from the model's known context limit (CONTEXT_LENGTH_OLLAMA_LOCAL, a per-model override or the discovered window); with neither, Ollama keeps its own default. Text, tools, tool history and base64 images are mapped; a request that uses anything else (a remote image URL, tool_choice other than auto, response_format, reasoning effort) stays on /v1/chat/completions. Off by default: Ollama's /v1 endpoint ignores num_ctx and truncates a long prompt without an error."
+      },
+      "CURSOR_PREFIX_STABLE_FLATTEN": {
+        "label": "Cursor: Prefix-Stable History Layout",
+        "description": "Make the Cursor prompt of call N a byte prefix of call N+1, so a growing conversation only appends. The first user message stays plain text, exactly as in a single-message request today, and every later message keeps its User, Assistant and Tool label. Today the first message gets a User label once a second message exists, which changes the start of the prompt. The trailing output-constraints block (response_format, max_tokens, stop) is still appended last, so a request that sets one is not a prefix of the next. Off by default: that first message is labeled once the conversation has more than one."
+      },
+      "KIRO_REPLAY_SENT_TURNS": {
+        "label": "Kiro: Replay Sent Turns",
+        "description": "Keep earlier turns of a Kiro conversation byte-identical between calls. OmniRoute adds a clock line and, for adaptive-thinking models, a thinking directive to the newest user turn, and the client never resends them, so the next call rebuilds that turn without them. With the flag on, OmniRoute remembers those lines in memory only (200 conversations, one hour, least recently used first; lost on restart) and puts them back when the turn returns as history. It keeps the lines and a digest of the turn, not its text. Off by default: history is rebuilt without them."
       }
     }
   },

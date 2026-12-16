@@ -429,6 +429,12 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // owner's connection id — so this is a state read (class C). Two reads: the claim, and
     // `museSessionIsOwned` deciding whether provider failover may change provider.
     "src/sse/handlers/chat/museOwnership.ts": 2,
+    // A previous_response_id the local store cannot resolve goes only to connections that store
+    // Responses state. The one listing reads the active rows for their `openaiStoreEnabled` flag and
+    // returns ids; chat.ts narrows the routing allowlist with them, and a managed request keeps only
+    // its leased connection (narrowToStoreEnabledConnections). Selection and dispatch still run
+    // through getProviderCredentials and its lease policy, so this is a state read (class C).
+    "src/sse/handlers/chat/previousResponsePassthrough.ts": 1,
     "src/sse/handlers/chatHelpers.ts": 1,
     "src/sse/services/auth.ts": 4,
     // #20525: Codex OAuth refresh reads the *already-selected* connection's row
