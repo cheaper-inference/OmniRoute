@@ -3,36 +3,41 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b364",
+    "batchId": "b365",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b364-9fb6ca2aae2c",
-    "candidateSha": "9fb6ca2aae2c8653a01e98c53b7ff0c8f7d5ad0a",
+    "candidateRef": "omni-queue/release-v3.8.56/b365-b6f49fc8ecde",
+    "candidateSha": "b6f49fc8ecde7ee38a3b9b9830f34462628ca2dc",
     "baseSha": "697061af41ff82c0688fc56e8f9f5c9e74a832cf",
-    "treeSha": "5467ea531e5202cb0ee9df2ac389b463ce136987",
+    "treeSha": "b3e150ecf86c4c23250fa0e78ddaa53422313a40",
     "prs": [
       {
-        "n": 22722,
-        "head": "58a4ae106dadd6a4c2dc866f16a8d32aeb13855e",
-        "title": "fix(sse): preserve per-target effort and keep reasoning summaries out of chat content",
-        "author": "tiangao88",
-        "labeledAt": "2026-12-16T06:30:41Z"
+        "n": 21716,
+        "head": "002a0fb274efafc8e52924f5f51623599a225369",
+        "title": "fix(sse): accept Codex harness MCP dynamic tools on the app-server transport",
+        "author": "lepkov",
+        "labeledAt": "2026-12-16T06:32:11Z"
+      },
+      {
+        "n": 22588,
+        "head": "111f7577f4f2ecbaeb66c841d0a27c062f0ca18f",
+        "title": "fix(usage): keep usage_history rows a running usage limit still counts",
+        "author": "abhisheksharma2411",
+        "labeledAt": "2026-12-16T06:32:26Z"
+      },
+      {
+        "n": 22057,
+        "head": "481761fff069d5c245b866fbe9e82da6a67f2ab0",
+        "title": "fix(sse): deliver config, payloads and metadata to disk-installed plugins",
+        "author": "aymanher99-lang",
+        "labeledAt": "2026-12-16T06:33:23Z"
       }
     ],
     "stage": "testing",
-    "startedAt": "2026-12-16T07:33:28.295Z",
+    "startedAt": "2026-12-16T07:38:28.689Z",
     "attempts": 0,
     "bisect": {
       "rootBatchId": "b359",
       "segments": [
-        [
-          {
-            "n": 22722,
-            "head": "58a4ae106dadd6a4c2dc866f16a8d32aeb13855e",
-            "title": "fix(sse): preserve per-target effort and keep reasoning summaries out of chat content",
-            "author": "tiangao88",
-            "labeledAt": "2026-12-16T06:30:41Z"
-          }
-        ],
         [
           {
             "n": 21716,
@@ -40,13 +45,6 @@
             "title": "fix(sse): accept Codex harness MCP dynamic tools on the app-server transport",
             "author": "lepkov",
             "labeledAt": "2026-12-16T06:32:11Z"
-          },
-          {
-            "n": 22587,
-            "head": "e2a7500d1e8f442becfa39acda171156c4469221",
-            "title": "fix(routing): honor soft budgets throughout Auto Combo dispatch",
-            "author": "fabioKoruja00",
-            "labeledAt": "2026-12-16T06:32:18Z"
           },
           {
             "n": 22588,
@@ -64,14 +62,22 @@
           }
         ]
       ],
-      "culprits": [],
+      "culprits": [
+        {
+          "n": 22722,
+          "head": "58a4ae106dadd6a4c2dc866f16a8d32aeb13855e",
+          "title": "fix(sse): preserve per-target effort and keep reasoning summaries out of chat content",
+          "author": "tiangao88",
+          "labeledAt": "2026-12-16T06:30:41Z"
+        }
+      ],
       "landed": [
         22956,
         22960,
         19632,
         19756
       ],
-      "steps": 5,
+      "steps": 6,
       "hang": false
     }
   },
@@ -151,63 +157,15 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 364,
-    "ciRuns": 241,
+    "batchSeq": 365,
+    "ciRuns": 242,
     "landedPrs": 495,
     "landedBatches": 217,
-    "redBatches": 24,
+    "redBatches": 25,
     "bisections": 6,
-    "culprits": 5
+    "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-14T02:43:07.899Z",
-      "type": "culprit-found",
-      "batchId": "b313",
-      "prs": [
-        22831
-      ],
-      "sha": "7339547c51d3d2275bf6759c8ddd01dc3f9dc422",
-      "detail": "Candidate Pre-flight (static)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49200268139"
-    },
-    {
-      "at": "2026-12-14T02:43:26.931Z",
-      "type": "batch-started",
-      "batchId": "b314",
-      "prs": [
-        22363
-      ],
-      "sha": "07c070231e2c6dd7229b9a2a55bbb17ee395755e",
-      "detail": "bisect of b312: 1 PR(s) on 2d653f638bff",
-      "labeledAt": {
-        "22363": "2026-12-14T02:35:08Z"
-      },
-      "kind": "segment",
-      "root": "b312",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49200268139"
-    },
-    {
-      "at": "2026-12-14T03:05:10.758Z",
-      "type": "checks-green",
-      "batchId": "b314",
-      "prs": [
-        22363
-      ],
-      "sha": "07c070231e2c6dd7229b9a2a55bbb17ee395755e",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49202783708"
-    },
-    {
-      "at": "2026-12-14T03:05:24.525Z",
-      "type": "land-blessed",
-      "batchId": "b314",
-      "prs": [
-        22363
-      ],
-      "sha": "07c070231e2c6dd7229b9a2a55bbb17ee395755e",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49202783708"
-    },
     {
       "at": "2026-12-14T03:05:28.078Z",
       "type": "landed",
@@ -3294,9 +3252,68 @@
       "kind": "segment",
       "root": "b359",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49744611214"
+    },
+    {
+      "at": "2026-12-16T07:38:02.311Z",
+      "type": "checks-red",
+      "batchId": "b364",
+      "prs": [
+        22722
+      ],
+      "sha": "9fb6ca2aae2c8653a01e98c53b7ff0c8f7d5ad0a",
+      "detail": "Candidate Pre-flight (static); re-run skipped: deterministic failure in Candidate Pre-flight (static)",
+      "failedChecks": [
+        {
+          "name": "Candidate Pre-flight (static)",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "skipped-deterministic",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49745474279"
+    },
+    {
+      "at": "2026-12-16T07:38:05.434Z",
+      "type": "culprit-found",
+      "batchId": "b364",
+      "prs": [
+        22722
+      ],
+      "sha": "9fb6ca2aae2c8653a01e98c53b7ff0c8f7d5ad0a",
+      "detail": "Candidate Pre-flight (static)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49745474279"
+    },
+    {
+      "at": "2026-12-16T07:38:14.785Z",
+      "type": "pr-dequeued",
+      "batchId": "b359",
+      "prs": [
+        22587
+      ],
+      "detail": "withdrawn: queue label removed",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49745474279"
+    },
+    {
+      "at": "2026-12-16T07:38:32.901Z",
+      "type": "batch-started",
+      "batchId": "b365",
+      "prs": [
+        21716,
+        22588,
+        22057
+      ],
+      "sha": "b6f49fc8ecde7ee38a3b9b9830f34462628ca2dc",
+      "detail": "bisect of b359: 3 PR(s) on 697061af41ff",
+      "labeledAt": {
+        "21716": "2026-12-16T06:32:11Z",
+        "22057": "2026-12-16T06:33:23Z",
+        "22588": "2026-12-16T06:32:26Z"
+      },
+      "kind": "segment",
+      "root": "b359",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49745474279"
     }
   ],
-  "updatedAt": "2026-12-16T07:33:42.033Z",
+  "updatedAt": "2026-12-16T07:38:41.790Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
