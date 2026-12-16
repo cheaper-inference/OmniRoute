@@ -3,65 +3,58 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b387",
+    "batchId": "b388",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b387-0129a330db75",
-    "candidateSha": "0129a330db755e01bdc04ef6b8ea6009545363a1",
-    "baseSha": "435a6e84071cec967f53ccbf827c1684fc75e32f",
-    "treeSha": "f182e01baf589d271fda88511e15f542255dc023",
+    "candidateRef": "omni-queue/release-v3.8.56/b388-8276c86b58b5",
+    "candidateSha": "8276c86b58b5eeed7915895ebca50d3be540f9f8",
+    "baseSha": "0129a330db755e01bdc04ef6b8ea6009545363a1",
+    "treeSha": "3e3f0e470c8b399a1c912808424fdffb0736129b",
     "prs": [
       {
-        "n": 21444,
-        "head": "ef4c5b6b54e46920fec48181bea2f674d0e77c88",
-        "title": "fix(translator): parse base64 data URLs without full-payload regex and log truncated RangeError stack",
+        "n": 21427,
+        "head": "65f0433e12148f7b75c5a51d01602467a8266d05",
+        "title": "fix(sse): propagate client abort to token refresh retries and quota-share pre-hook",
         "author": "VIOLETee0",
-        "labeledAt": "2026-12-16T13:12:16Z"
+        "labeledAt": "2026-12-16T13:29:58Z"
       },
       {
-        "n": 19963,
-        "head": "6a20daf25373dc1d9a7a0a80d1e9b03c39ba0599",
-        "title": "fix(api): distinguish provider access refusal from invalid key in key validation",
-        "author": "insoln",
-        "labeledAt": "2026-12-16T13:13:52Z"
-      },
-      {
-        "n": 23034,
-        "head": "937bafb0436011e2a22d4c63687bd2bb99dd6b93",
-        "title": "fix(routing): sweep idle post-output failure streaks (split from #19687)",
+        "n": 23039,
+        "head": "23af714542d70554e1afc344b46cebf8eb095f2c",
+        "title": "fix(sessions): ignore the rotating billing line in the session id (split from #20228)",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T13:15:01Z"
+        "labeledAt": "2026-12-16T13:31:08Z"
       },
       {
-        "n": 23036,
-        "head": "94c6d4d37875808d41aedfb501821030e8bb14d1",
-        "title": "fix(claude): drop trailing thinking from past assistant turns (split from #19687)",
+        "n": 23040,
+        "head": "cabd934ee08ec41bbe15fcd98e176ffda8650e5e",
+        "title": "fix(providers): send Gemini 4 Argon on Vertex to a served location (split from #20228)",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T13:16:22Z"
+        "labeledAt": "2026-12-16T13:32:17Z"
       },
       {
-        "n": 21849,
-        "head": "83cc842f1d2b6293e4d1a77e56e4162571657a03",
-        "title": "fix(resilience): upstream-declared lockouts survive successes; internal probes clear nothing",
-        "author": "jjxyxsjr",
-        "labeledAt": "2026-12-16T13:18:37Z"
+        "n": 23041,
+        "head": "f6176825e5f864005ec7864d0b64a25f0e3fe330",
+        "title": "fix(mitm): stream the HTTP proxy response to the client (split from #20228)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T13:33:28Z"
       },
       {
-        "n": 19725,
-        "head": "427c0d6cae3f71459bbc00d758f10a7bd130bdb1",
-        "title": "fix: plugins: 2 fixes",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-16T13:19:43Z"
+        "n": 21553,
+        "head": "e5adfa1f27556cfd739cf91c4132d36d131284b7",
+        "title": "fix(capabilities): map cloudflare models.dev entries to cloudflare-ai provider id (#21533)",
+        "author": "rafacpti23",
+        "labeledAt": "2026-12-16T13:34:40Z"
       },
       {
-        "n": 21885,
-        "head": "f938557a402ccbcd56f839190e698f801431d77a",
-        "title": "fix(api-bridge): strip RFC 9110 hop-by-hop headers on request and response relay",
-        "author": "VIOLETee0",
-        "labeledAt": "2026-12-16T13:21:00Z"
+        "n": 19626,
+        "head": "e3a0343b2176baf183cc84bb120a8f27d077b027",
+        "title": "fix(kiro): one Kiro IDE identity for every Kiro request; keep the version gate recoverable",
+        "author": "glud123",
+        "labeledAt": "2026-12-16T13:35:58Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T13:24:50.661Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T13:37:01.166Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "593d25106f20745ebd3e5662b05e72cd2106a09e",
@@ -282,11 +275,66 @@
         "title": "fix(api): clear inherited typecheck debt and repair request contracts",
         "author": "adevwithpurpose",
         "labeledAt": "2026-12-16T13:11:09Z"
+      },
+      {
+        "n": 21444,
+        "head": "ef4c5b6b54e46920fec48181bea2f674d0e77c88",
+        "title": "fix(translator): parse base64 data URLs without full-payload regex and log truncated RangeError stack",
+        "author": "VIOLETee0",
+        "labeledAt": "2026-12-16T13:12:16Z"
+      },
+      {
+        "n": 19963,
+        "head": "6a20daf25373dc1d9a7a0a80d1e9b03c39ba0599",
+        "title": "fix(api): distinguish provider access refusal from invalid key in key validation",
+        "author": "insoln",
+        "labeledAt": "2026-12-16T13:13:52Z"
+      },
+      {
+        "n": 23034,
+        "head": "937bafb0436011e2a22d4c63687bd2bb99dd6b93",
+        "title": "fix(routing): sweep idle post-output failure streaks (split from #19687)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T13:15:01Z"
+      },
+      {
+        "n": 23036,
+        "head": "94c6d4d37875808d41aedfb501821030e8bb14d1",
+        "title": "fix(claude): drop trailing thinking from past assistant turns (split from #19687)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T13:16:22Z"
+      },
+      {
+        "n": 21849,
+        "head": "83cc842f1d2b6293e4d1a77e56e4162571657a03",
+        "title": "fix(resilience): upstream-declared lockouts survive successes; internal probes clear nothing",
+        "author": "jjxyxsjr",
+        "labeledAt": "2026-12-16T13:18:37Z"
+      },
+      {
+        "n": 19725,
+        "head": "427c0d6cae3f71459bbc00d758f10a7bd130bdb1",
+        "title": "fix: plugins: 2 fixes",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-16T13:19:43Z"
+      },
+      {
+        "n": 21885,
+        "head": "f938557a402ccbcd56f839190e698f801431d77a",
+        "title": "fix(api-bridge): strip RFC 9110 hop-by-hop headers on request and response relay",
+        "author": "VIOLETee0",
+        "labeledAt": "2026-12-16T13:21:00Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "0129a330db755e01bdc04ef6b8ea6009545363a1",
+      "ref": "omni-queue/release-v3.8.56/b387-0129a330db75",
+      "status": "green",
+      "startedAt": "2026-12-16T13:24:50.661Z",
+      "signatures": []
+    },
     {
       "baseSha": "435a6e84071cec967f53ccbf827c1684fc75e32f",
       "ref": "omni-queue/release-v3.8.56/b386-435a6e84071c",
@@ -349,93 +397,21 @@
       "status": "green",
       "startedAt": "2026-12-16T11:21:47.259Z",
       "signatures": []
-    },
-    {
-      "baseSha": "4bd4cf4ac6f9e1e02d47f69c62e0e69a95d054a4",
-      "ref": "omni-queue/release-v3.8.56/b377-4bd4cf4ac6f9",
-      "status": "green",
-      "startedAt": "2026-12-16T11:15:18.442Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 388,
-    "ciRuns": 265,
-    "landedPrs": 568,
-    "landedBatches": 239,
+    "batchSeq": 389,
+    "ciRuns": 266,
+    "landedPrs": 575,
+    "landedBatches": 240,
     "redBatches": 25,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T01:13:44.180Z",
-      "type": "batch-started",
-      "batchId": "b338",
-      "prs": [
-        22404,
-        22430,
-        22680,
-        22704,
-        22384,
-        22708,
-        21928,
-        22806
-      ],
-      "sha": "c311de135b6fc30b8f8157190a0f8f4fc2a99e9a",
-      "detail": "8 PR(s) on 5fe45a4653db; window 8; stacked on b337, compared with 3a08d1ec08c8",
-      "labeledAt": {
-        "21928": "2026-12-16T01:11:52Z",
-        "22384": "2026-12-16T01:11:35Z",
-        "22404": "2026-12-16T01:11:10Z",
-        "22430": "2026-12-16T01:11:17Z",
-        "22680": "2026-12-16T01:11:23Z",
-        "22704": "2026-12-16T01:11:30Z",
-        "22708": "2026-12-16T01:11:43Z",
-        "22806": "2026-12-16T01:12:03Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49690554527"
-    },
-    {
-      "at": "2026-12-16T01:30:41.573Z",
-      "type": "checks-green",
-      "batchId": "b337",
-      "prs": [
-        22390,
-        22393,
-        22394,
-        22395,
-        22398,
-        22401,
-        22402,
-        22403
-      ],
-      "sha": "5fe45a4653db4c39bcae53bf97ba16a821af1ed0",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49693307356"
-    },
-    {
-      "at": "2026-12-16T01:31:14.870Z",
-      "type": "land-blessed",
-      "batchId": "b337",
-      "prs": [
-        22390,
-        22393,
-        22394,
-        22395,
-        22398,
-        22401,
-        22402,
-        22403
-      ],
-      "sha": "5fe45a4653db4c39bcae53bf97ba16a821af1ed0",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49693307356"
-    },
     {
       "at": "2026-12-16T01:31:18.031Z",
       "type": "landed",
@@ -3729,9 +3705,60 @@
       ],
       "sha": "0129a330db755e01bdc04ef6b8ea6009545363a1",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49811780572"
+    },
+    {
+      "at": "2026-12-16T13:50:02.050Z",
+      "type": "land-blessed",
+      "batchId": "b387",
+      "prs": [
+        21444,
+        19963,
+        23034,
+        23036,
+        21849,
+        19725,
+        21885
+      ],
+      "sha": "0129a330db755e01bdc04ef6b8ea6009545363a1",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49811780572"
+    },
+    {
+      "at": "2026-12-16T13:50:06.628Z",
+      "type": "landed",
+      "batchId": "b387",
+      "prs": [
+        21444,
+        19963,
+        23034,
+        23036,
+        21849,
+        19725,
+        21885
+      ],
+      "sha": "0129a330db755e01bdc04ef6b8ea6009545363a1",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49811780572"
+    },
+    {
+      "at": "2026-12-16T13:51:06.438Z",
+      "type": "batch-started",
+      "batchId": "b389",
+      "prs": [
+        23043,
+        21889
+      ],
+      "sha": "53b37cf257bf20ae590ce4f8b2b082d727929d20",
+      "detail": "2 PR(s) on 8276c86b58b5; window 9; stacked on b388, compared with 593d25106f20",
+      "labeledAt": {
+        "21889": "2026-12-16T13:38:40Z",
+        "23043": "2026-12-16T13:37:17Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49811780572"
     }
   ],
-  "updatedAt": "2026-12-16T13:49:59.471Z",
+  "updatedAt": "2026-12-16T13:51:08.024Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3742,57 +3769,29 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T13:36:22.045Z",
+  "lastFullReadAt": "2026-12-16T13:50:30.729Z",
   "stack": [
     {
-      "batchId": "b388",
-      "candidateRef": "omni-queue/release-v3.8.56/b388-8276c86b58b5",
-      "candidateSha": "8276c86b58b5eeed7915895ebca50d3be540f9f8",
-      "baseSha": "0129a330db755e01bdc04ef6b8ea6009545363a1",
+      "batchId": "b389",
+      "candidateRef": "omni-queue/release-v3.8.56/b389-53b37cf257bf",
+      "candidateSha": "53b37cf257bf20ae590ce4f8b2b082d727929d20",
+      "baseSha": "8276c86b58b5eeed7915895ebca50d3be540f9f8",
       "compareSha": "593d25106f20745ebd3e5662b05e72cd2106a09e",
-      "treeSha": "3e3f0e470c8b399a1c912808424fdffb0736129b",
+      "treeSha": "210aa082af7fcd92ca5d746b1222b0ba728e70d5",
       "prs": [
         {
-          "n": 21427,
-          "head": "65f0433e12148f7b75c5a51d01602467a8266d05",
-          "title": "fix(sse): propagate client abort to token refresh retries and quota-share pre-hook",
+          "n": 23043,
+          "head": "2c254899787b49520ebe70e75536f4c8ba1b1eaa",
+          "title": "fix(resilience): treat the invalid_model 401/403 signature as a model denial on every provider",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T13:37:17Z"
+        },
+        {
+          "n": 21889,
+          "head": "01e8f4527b68ad4f46c72304ef29f5b6fcadbbb4",
+          "title": "fix(resilience): scope 410 and retired-model 404 lockouts to the retired model instead of cooling the connection",
           "author": "VIOLETee0",
-          "labeledAt": "2026-12-16T13:29:58Z"
-        },
-        {
-          "n": 23039,
-          "head": "23af714542d70554e1afc344b46cebf8eb095f2c",
-          "title": "fix(sessions): ignore the rotating billing line in the session id (split from #20228)",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T13:31:08Z"
-        },
-        {
-          "n": 23040,
-          "head": "cabd934ee08ec41bbe15fcd98e176ffda8650e5e",
-          "title": "fix(providers): send Gemini 4 Argon on Vertex to a served location (split from #20228)",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T13:32:17Z"
-        },
-        {
-          "n": 23041,
-          "head": "f6176825e5f864005ec7864d0b64a25f0e3fe330",
-          "title": "fix(mitm): stream the HTTP proxy response to the client (split from #20228)",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T13:33:28Z"
-        },
-        {
-          "n": 21553,
-          "head": "e5adfa1f27556cfd739cf91c4132d36d131284b7",
-          "title": "fix(capabilities): map cloudflare models.dev entries to cloudflare-ai provider id (#21533)",
-          "author": "rafacpti23",
-          "labeledAt": "2026-12-16T13:34:40Z"
-        },
-        {
-          "n": 19626,
-          "head": "e3a0343b2176baf183cc84bb120a8f27d077b027",
-          "title": "fix(kiro): one Kiro IDE identity for every Kiro request; keep the version gate recoverable",
-          "author": "glud123",
-          "labeledAt": "2026-12-16T13:35:58Z"
+          "labeledAt": "2026-12-16T13:38:40Z"
         }
       ],
       "chainPrs": [
@@ -4061,14 +4060,52 @@
           "title": "fix(api-bridge): strip RFC 9110 hop-by-hop headers on request and response relay",
           "author": "VIOLETee0",
           "labeledAt": "2026-12-16T13:21:00Z"
+        },
+        {
+          "n": 21427,
+          "head": "65f0433e12148f7b75c5a51d01602467a8266d05",
+          "title": "fix(sse): propagate client abort to token refresh retries and quota-share pre-hook",
+          "author": "VIOLETee0",
+          "labeledAt": "2026-12-16T13:29:58Z"
+        },
+        {
+          "n": 23039,
+          "head": "23af714542d70554e1afc344b46cebf8eb095f2c",
+          "title": "fix(sessions): ignore the rotating billing line in the session id (split from #20228)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T13:31:08Z"
+        },
+        {
+          "n": 23040,
+          "head": "cabd934ee08ec41bbe15fcd98e176ffda8650e5e",
+          "title": "fix(providers): send Gemini 4 Argon on Vertex to a served location (split from #20228)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T13:32:17Z"
+        },
+        {
+          "n": 23041,
+          "head": "f6176825e5f864005ec7864d0b64a25f0e3fe330",
+          "title": "fix(mitm): stream the HTTP proxy response to the client (split from #20228)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T13:33:28Z"
+        },
+        {
+          "n": 21553,
+          "head": "e5adfa1f27556cfd739cf91c4132d36d131284b7",
+          "title": "fix(capabilities): map cloudflare models.dev entries to cloudflare-ai provider id (#21533)",
+          "author": "rafacpti23",
+          "labeledAt": "2026-12-16T13:34:40Z"
+        },
+        {
+          "n": 19626,
+          "head": "e3a0343b2176baf183cc84bb120a8f27d077b027",
+          "title": "fix(kiro): one Kiro IDE identity for every Kiro request; keep the version gate recoverable",
+          "author": "glud123",
+          "labeledAt": "2026-12-16T13:35:58Z"
         }
       ],
-      "startedAt": "2026-12-16T13:37:01.166Z",
+      "startedAt": "2026-12-16T13:51:02.338Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T13:49:59.471Z"
-  }
+  ]
 }
