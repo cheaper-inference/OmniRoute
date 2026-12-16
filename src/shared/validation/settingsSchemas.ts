@@ -20,6 +20,10 @@ import { HIDEABLE_SIDEBAR_ITEM_IDS, SIDEBAR_SECTIONS } from "@/shared/constants/
 import { ACCOUNT_FALLBACK_STRATEGY_VALUES } from "@/shared/constants/routingStrategies";
 import { RESPONSES_PREVIOUS_RESPONSE_ID_MODES } from "@/shared/constants/responsesPreviousResponseId";
 import {
+  REVOKED_CREDENTIAL_FAILOVER_MAX_PROVIDER_OVERRIDES,
+  REVOKED_CREDENTIAL_FAILOVER_MODES,
+} from "@/shared/constants/revokedCredentialFailover";
+import {
   VIDEO_BRIDGE_TIMEOUT_MAX_MS,
   VIDEO_BRIDGE_TIMEOUT_MIN_MS,
 } from "@/shared/constants/modalityBridgeDefaults";
@@ -471,6 +475,32 @@ export const updateSettingsSchema = z.object({
         expiryFirstDeadlineTieMinutes: z.number().finite().min(0).max(1440).optional(),
       })
     )
+    .optional(),
+  /**
+   * Opt-in: where a request may fail over after its account answers with a
+   * revocation-class 401 (token invalidated/revoked, refresh token rejected,
+   * account deactivated). Absent or "any-account" keeps the default failover;
+   * "other-workspace" skips accounts of the same workspaceId; "none" returns the
+   * 401 without trying another account of the provider. `providers` overrides
+   * `mode` per provider id. Kept out of `providerStrategies` because the routing
+   * card rewrites those entries with its own fields only.
+   * See src/shared/constants/revokedCredentialFailover.ts.
+   */
+  revokedCredentialFailover: z
+    .object({
+      mode: z.enum(REVOKED_CREDENTIAL_FAILOVER_MODES).optional(),
+      providers: z
+        .record(z.string().trim().min(1).max(100), z.enum(REVOKED_CREDENTIAL_FAILOVER_MODES))
+        .refine(
+          (providers) =>
+            Object.keys(providers).length <= REVOKED_CREDENTIAL_FAILOVER_MAX_PROVIDER_OVERRIDES,
+          {
+            message: `revokedCredentialFailover.providers: at most ${REVOKED_CREDENTIAL_FAILOVER_MAX_PROVIDER_OVERRIDES} entries`,
+          }
+        )
+        .optional(),
+    })
+    .strict()
     .optional(),
   /**
    * Operator-declared per-provider error rules. Consulted BEFORE the built-in
