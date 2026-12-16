@@ -37,6 +37,53 @@ function decodeJwtPayload(token: string): Record<string, unknown> | null {
   }
 }
 
+function assertValidGoogleAiUltraIdToken(
+  claims: Record<string, unknown>,
+  clientId: string,
+  state: string | undefined
+): void {
+  if (!ID_TOKEN_ISSUERS.has(String(claims.iss || ""))) {
+    throw new Error("Google AI Ultra token exchange returned an ID token from another issuer.");
+  }
+  if (claims.aud && String(claims.aud) !== clientId) {
+    throw new Error("Google AI Ultra ID token was issued for another client.");
+  }
+  const exp = Number(claims.exp);
+  if (Number.isFinite(exp) && exp * 1000 < Date.now()) {
+    throw new Error("Google AI Ultra ID token is already expired.");
+  }
+  if (state && claims.nonce && String(claims.nonce) !== state) {
+    throw new Error("Google AI Ultra ID token nonce does not match this sign-in.");
+  }
+}
+
+function assertValidGoogleAiUltraTokenResponse(
+  response: Response,
+  body: TokenBody,
+  clientId: string,
+  state: string | undefined
+): void {
+  if (!response.ok) {
+    const code_ = String(body.error || "");
+    throw new Error(
+      `Google AI Ultra token exchange was rejected (HTTP ${response.status}${code_ ? `, ${code_}` : ""}).`
+    );
+  }
+  if (!String(body.access_token || "") || !String(body.refresh_token || "")) {
+    throw new Error("Google AI Ultra token exchange returned no usable token.");
+  }
+  const claims = body.id_token ? decodeJwtPayload(String(body.id_token)) : null;
+  if (claims) {
+    assertValidGoogleAiUltraIdToken(claims, clientId, state);
+  }
+  const grantedScopes = String(body.scope || "").split(" ");
+  if (grantedScopes.length && !grantedScopes.includes(QUOTA_SCOPE)) {
+    throw new Error(
+      "Google AI Ultra sign-in did not grant the per-user quota scope; sign in again with every permission allowed."
+    );
+  }
+}
+
 /**
  * The code exchange. `state` doubles as the OIDC nonce the authorize URL
  * carried — the core does not round-trip a separate one, and state is already
@@ -71,41 +118,7 @@ async function exchangeGoogleAiUltraToken(
     signal: AbortSignal.timeout(30_000),
   });
   const body = (await response.json().catch(() => ({}))) as TokenBody;
-  if (!response.ok) {
-    const code_ = String(body.error || "");
-    throw new Error(
-      `Google AI Ultra token exchange was rejected (HTTP ${response.status}${code_ ? `, ${code_}` : ""}).`
-    );
-  }
-  const accessToken = String(body.access_token || "");
-  const refreshToken = String(body.refresh_token || "");
-  if (!accessToken || !refreshToken) {
-    throw new Error("Google AI Ultra token exchange returned no usable token.");
-  }
-
-  const claims = body.id_token ? decodeJwtPayload(String(body.id_token)) : null;
-  if (claims) {
-    if (!ID_TOKEN_ISSUERS.has(String(claims.iss || ""))) {
-      throw new Error("Google AI Ultra token exchange returned an ID token from another issuer.");
-    }
-    if (claims.aud && String(claims.aud) !== client.clientId) {
-      throw new Error("Google AI Ultra ID token was issued for another client.");
-    }
-    const exp = Number(claims.exp);
-    if (Number.isFinite(exp) && exp * 1000 < Date.now()) {
-      throw new Error("Google AI Ultra ID token is already expired.");
-    }
-    if (state && claims.nonce && String(claims.nonce) !== state) {
-      throw new Error("Google AI Ultra ID token nonce does not match this sign-in.");
-    }
-  }
-
-  const grantedScopes = String(body.scope || "").split(" ");
-  if (grantedScopes.length && !grantedScopes.includes(QUOTA_SCOPE)) {
-    throw new Error(
-      "Google AI Ultra sign-in did not grant the per-user quota scope; sign in again with every permission allowed."
-    );
-  }
+  assertValidGoogleAiUltraTokenResponse(response, body, client.clientId, state);
 
   return {
     ...body,
