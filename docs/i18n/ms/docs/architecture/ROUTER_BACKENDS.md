@@ -4,15 +4,9 @@
 
 ---
 
-> **Status:** Diterima · **Konteks:** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670),
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **Kontrak:** `domain/routing/routerBackends.ts`
-> (daftar berjenis — kod disertakan dalam [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868))
+> **Status:** Diterima ·** Konteks:** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670), [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) ·** Kontrak:** `domain/routing/routerBackends.ts` (kod — pendaftaran ditaip mendarat dengan [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) )
 
-ADR ini menetapkan cara enjin `ts` (asli), `bifrost`, `cliproxy`, `9router`, dan
-yang serasi dengan VibeProxy saling berkaitan, supaya penyumbang tidak lagi
-mencampuradukkan dua perkara yang berbeza dari segi seni bina. Ia mendokumenkan
-daftar berjenis yang diperkenalkan oleh kerja router-backend-registry sebagai
-satu-satunya sumber kebenaran untuk model tersebut.
+ADR ini menyematkan cara enjin yang serasi `ts` (asli), `bifrost`, `cliproxy`, `9router` dan VibeProxy berkait antara satu sama lain, jadi penyumbang berhenti menggabungkan dua perkara yang berbeza dari segi seni bina. Ia mendokumenkan pendaftaran yang ditaip yang diperkenalkan oleh kerja-kerja pendaftaran penghala-belakang sebagai sumber tunggal kebenaran untuk model itu.
 
 ## Perbezaan teras — dua paksi ortogon
 
@@ -36,31 +30,21 @@ penyedia yang digunakan oleh saluran paip asli**, bukannya bahagian belakang alt
 `bifrost` pula adalah sebaliknya — bahagian belakang penghantaran geganti yang (dari segi sejarah)
 hanya bersifat `external`.
 
-## Daftar — satu-satunya sumber kebenaran
+## Pendaftaran — sumber tunggal kebenaran
 
-Kontrak `domain/routing/routerBackends.ts` (kod disertakan dalam
-[#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868)) mengisytiharkan setiap enjin sekali, berserta
-kitar hayat, keupayaan, identiti perkhidmatan, port lalai, konfigurasi kesihatan dan
-sokongan telemetrinya. Pengguna mendapatkan enjin melalui `getRouterBackend(id)`,
-`listRouterBackends()`, dan `listRouterBackendsByCapability(cap)` dan bukannya
-mengendalikan setiap proses sampingan secara khusus.
+Kontrak `domain/routing/routerBackends.ts` (kod mendarat dengan [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ) mengisytiharkan setiap enjin sekali, dengan kitaran hayat, keupayaan, identiti perkhidmatan, port lalai, konfigurasi kesihatan dan sokongan telemetrinya. Pengguna melihat enjin melalui `getRouterBackend(id)`, `listRouterBackends()`, dan `listRouterBackendsByCapability(cap)` dan bukannya sarung khas setiap kereta sampingan.
 
-| Bahagian belakang | Kitar hayat  | Perkhidmatan (paksi A) | Bahagian belakang geganti (paksi B) | Kesihatan     | Port lalai |
-| ----------------- | ------------ | ---------------------- | ----------------------------------- | ------------- | ---------- |
-| `ts`              | `in-process` | —                      | `ts` (asli)                         | —             | —          |
-| `bifrost`         | `external`¹  | —¹                     | `bifrost` / `auto`                  | `/health`     | —          |
-| `cliproxy`        | `supervised` | `cliproxy`             | — (penyedia)                        | `/v1/models`  | 8317       |
-| `9router`         | `supervised` | `9router`              | — (penyedia)                        | `/api/health` | 20130      |
-| `vibeproxy`       | `external`   | —                      | — (penyesuai penyedia)              | `/v1/models`  | —          |
+| Bahagian belakang | Kitaran hayat | Perkhidmatan (paksi A) | Bahagian belakang geganti (paksi B) | Kesihatan     | Port lalai |
+| ----------------- | ------------- | ---------------------- | ----------------------------------- | ------------- | ---------- |
+| `ts`              | `in-process`  | —                      | `ts` (asli)                         | —             | —          |
+| `bifrost`         | `external`¹   | —¹                     | `bifrost` / `auto`                  | `/health`     | —          |
+| `cliproxy`        | `supervised`  | `cliproxy`             | — (penyedia)                        | `/v1/models`  | 8317       |
+| `9router`         | `supervised`  | `9router`              | — (penyedia)                        | `/api/health` | 20130      |
+| `vibeproxy`       | `external`    | —                      | — (penyesuai pembekal)              | `/v1/models`  | —          |
 
-¹ Penaiktarafan Bifrost kepada perkhidmatan terbenam `supervised` (boleh dipasang/dimulakan
-daripada `/api/services/bifrost/`) dijejaki dalam
-[#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817); sehingga ia digabungkan,
-Bifrost hanya bersifat `external` (boleh dicapai semata-mata melalui `BIFROST_BASE_URL`).
+¹ Promosi Bifrost kepada perkhidmatan terbenam `supervised` (installable/startable daripada `/api/services/bifrost/`) dijejaki dalam [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) ; sehingga ia bergabung, Bifrost ialah `external` -only (boleh dicapai semata-mata melalui `BIFROST_BASE_URL`).
 
-`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`,
-`oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) membolehkan pemanggil
-menapis berdasarkan perkara yang benar-benar boleh dilakukan oleh sesuatu enjin dan bukannya mengekod keras cabang bagi setiap ID.
+`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) membenarkan pemanggil menapis mengikut perkara yang sebenarnya boleh dilakukan oleh enjin dan bukannya pengekodan keras cawangan per-id.
 
 ## Paksi A — perkhidmatan terbenam (bahagian proses terselia)
 
@@ -105,27 +89,18 @@ pembezalayan yang boleh diambil tindakan oleh mesin. Mesej telah disanitasi terl
 **sebelum pengesahan**, kerana laluan ini mencetuskan proses anak (Peraturan Tegas 15
 dan 17). Mengaksesnya melalui terowong awam akan menghasilkan `403` mengikut reka bentuk.
 
-## Paksi B — bahagian belakang penghalaan geganti (bahagian penghantaran)
+## Bahagian belakang penghalaan geganti Axis B — (sebelah penghantaran)
 
-Hanya laluan proksi geganti `/api/v1/relay/chat/completions` memilih bahagian belakang
-penghantaran; permukaan utama `/api/v1/chat/completions` tidak pernah merujuk
-`routingBackend.ts`.
+Hanya laluan proksi geganti `/api/v1/relay/chat/completions` memilih hujung belakang penghantaran; permukaan `/api/v1/chat/completions` utama tidak pernah merujuk kepada `routingBackend.ts`.
 
-- **Pemilihan** (`resolveRelayRoutingBackend`): satu togol persekitaran global —
-  `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}.
-  Jika tidak ditetapkan, `auto` apabila Bifrost dikonfigurasikan+diaktifkan, jika tidak `ts`.
-- **Tingkah laku:**
-  - `bifrost` (dipaksa): kegagalan Bifrost → `502` mutlak, tiada sandaran.
-  - `auto`: cuba Bifrost, jika berlaku kegagalan/tempoh bertenang, beralih secara senyap kepada natif.
-  - `ts` / selepas sandaran: talian paip penterjemah/pelaksana `open-sse` natif.
-- **Tempoh bertenang:** tempoh bertenang kegagalan per-`baseUrl` dalam `bifrostCooldown.ts`.
+- **Pemilihan** (`resolveRelayRoutingBackend`): togol env global tunggal — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Jika tidak ditetapkan, `auto` apabila Bifrost dikonfigurasikan + didayakan, jika tidak `ts`.
+- **Kelakuan:**
+  - `bifrost` (terpaksa): Kegagalan bifrost → hard `502`, tiada sandaran.
+  - `auto`: cuba Bifrost, pada failure/cooldown secara senyap jatuh ke asli.
+  - `ts` / post-fallback: saluran paip `open-sse` translator/executor.
+- **Cooldown:** per-`baseUrl` kegagalan cooldown dalam `bifrostCooldown.ts`.
 
-Pemilihan adalah **semua-atau-tiada pada peringkat geganti buat masa ini** — tiada pertukaran enjin
-bagi setiap penyedia atau setiap permintaan pada `release/v3.8.43`. Get setiap permintaan sedang ditambahkan
-oleh kerja manifes proses sampingan
-([#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) manifes +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`),
-yang membolehkan `auto` menghalakan hanya penyedia yang layak berdasarkan manifes melalui Bifrost.
+Pemilihan adalah** semua-atau-tiada pada tahap relay hari ini** — tiada pertukaran enjin setiap pembekal atau setiap permintaan pada `release/v3.8.43`. Gerbang setiap permintaan sedang ditambah oleh kerja manifes sidecar ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifes + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), yang membenarkan `auto` menghalakan hanya pembekal yang layak nyata melalui Bifrost.
 
 ## Integrasi papan pemuka
 

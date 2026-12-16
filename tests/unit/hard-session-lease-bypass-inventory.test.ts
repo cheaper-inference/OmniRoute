@@ -78,6 +78,8 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "src/app/api/v1/audio/speech/route.ts": 2,
     "src/app/api/v1/_shared/videoModelResolution.ts": 1,
     "src/app/api/v1/audio/transcriptions/route.ts": 3,
+    // Codex STT fallback stays on the transcription route's API-key connection scope.
+    "src/app/api/v1/audio/transcriptions/codexAccounts.ts": 1,
     "src/app/api/v1/audio/translations/route.ts": 2,
     "src/app/api/v1/classify/route.ts": 1,
     // v3.8.51 #11754: the second resolveImageRouteModel() call (a duplicate
@@ -89,6 +91,8 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // shape as the sibling provider branches, 7->8.
     // #14619 extracted Firefly's credential lookup into adobeFireflyEdit.ts;
     // the same class-B site moves with it, 8->7 here and 0->1 in the helper.
+    // #21031: the built-in OpenAI edit uses the same scoped quota-preflight selector (class B).
+    "src/app/api/v1/images/edits/openAIEdit.ts": 1,
     "src/app/api/v1/images/edits/route.ts": 7,
     "src/app/api/v1/images/generations/route.ts": 3,
     "src/app/api/v1/images/upscale/route.ts": 1,
@@ -131,7 +135,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "src/lib/memory/embedding/index.ts": 2,
     "src/lib/search/executeWebSearch.ts": 2,
     "src/lib/skills/webFetchExecution.ts": 1,
-    "src/sse/handlers/chat.ts": 2,
+    "src/sse/handlers/chat.ts": 1,
+    // The chat dispatch credential selection moved out of chat.ts into this helper (model
+    // availability evidence, opt-in): same class-A site, same allowlist and quota preflight.
+    "src/sse/handlers/chatCredentialSelection.ts": 1,
     "src/sse/services/auth.ts": 4,
     "src/sse/services/imageCredentialRetry.ts": 1,
   },
@@ -171,6 +178,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // clearAntigravityFamilyCooldown, which reads the row to drop one saved family deadline
     // after a passing quota probe: a PSD state write as well, no dispatch.
     "open-sse/services/antigravityFamilyCooldown.ts": 2,
+    // The quota fetcher re-reads the connection row before writing back a rotated
+    // token (the same shape as the family-cooldown persist above). It never picks a
+    // connection for dispatch: the caller names the connection it already holds.
+    "open-sse/services/sensenovaQuotaFetcher.ts": 1,
     // #12864: on the first REQUEST_REJECTED refusal seen by this process the
     // streak seeder reads the row's lastErrorType/lastErrorAt so a crash loop
     // cannot reset the backoff count on every boot — a state read, not dispatch.
@@ -254,6 +265,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // +1: creating a key on a compatible node reads its sibling rows to copy the
     // node's "Quota check" preset — a state read, not dispatch (class C).
     "src/app/api/providers/route.ts": 5,
+    // Bulk model sync lists the active connections of the selected providers to run the
+    // existing per-connection import on each — a state read, not dispatch (class C).
+    "src/app/api/providers/sync-models/route.ts": 1,
     "src/app/api/providers/test-batch/route.ts": 2,
     "src/app/api/rate-limits/route.ts": 1,
     "src/app/api/services/dario/admin/import-from-omniroute/route.ts": 2,
@@ -271,11 +285,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "src/app/api/translator/send/route.ts": 1,
     "src/app/api/translator/translate/route.ts": 1,
     "src/app/api/usage/call-logs/route.ts": 1,
-    // v3.8.51 #12805 (c042a5188): the reset-credit endpoint now serves codex and
-    // grok-cli, so it reads the connection once only to decide which handler runs
-    // (resolveResetCreditProvider). Read-only lookup behind requireManagementAuth;
-    // the handlers it delegates to carry the auxiliary-lease fence themselves. It
-    // never selects a connection to serve a request, so it stays class C.
+    // The reset-credit endpoint reads the requested connection to route the operation.
+    // It applies management auth and checks the auxiliary lease before App Server list
+    // or redeem. The other handlers enforce their own lease checks. The lookup never
+    // selects a connection for inference (class C).
     "src/app/api/usage/codex-reset-credit/route.ts": 1,
     // #15201: connection-local usage summary looks the row up by id behind management
     // auth to bound the result to a real ChatGPT connection — a state read (class C).
@@ -351,6 +364,8 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // codexResetCredits.ts, whose loadCodexConnection() carries the auxiliary-lease
     // fence (class B there). The listing itself never selects or dispatches (class C).
     "src/lib/services/codexResetCreditAutospend.ts": 1,
+    // The daily credit sweep rechecks the auxiliary lease before any provider call.
+    "src/lib/services/dailyCheckIn.ts": 1,
     "src/lib/sync/bundle.ts": 1,
     // #11495: verify-only sweep queries oauth + cookie connections
     // #13874: the health check re-reads the row inside the refresh lane to see whether
@@ -368,6 +383,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // isConnectionUnavailableToAuxiliaryActivity() gates the lookup, so an ACTIVE
     // exclusive lease defers list/redeem (409 exclusive_lease_active).
     "src/lib/usage/claudeResetCredits.ts": 1,
+    // #22278: re-read the same connection after the authenticated, lease-gated reset
+    // operation to check its daemon binding before publishing quota or clearing a local
+    // cooldown. This lookup neither selects credentials nor dispatches inference (class C).
+    "src/lib/usage/codexAppServerReset.ts": 1,
     "src/lib/usage/codexResetCredits.ts": 1,
     // #17974: the combo health report reads the active connections once to decide which
     // targets still have an eligible, model-advertising account — a read-only monitoring
@@ -412,6 +431,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "src/sse/handlers/chat/museOwnership.ts": 2,
     "src/sse/handlers/chatHelpers.ts": 1,
     "src/sse/services/auth.ts": 4,
+    // #20525: Codex OAuth refresh reads the *already-selected* connection's row
+    // before persisting a rotated token, solely to reject an owner mismatch.
+    // No credential selection or model dispatch occurs here (class C).
+    "src/sse/services/tokenRefresh.ts": 1,
   },
 };
 
@@ -422,6 +445,7 @@ const CLASSIFICATION: Record<InventoryKind, Record<string, BypassClass>> = {
       file === "open-sse/handlers/chatCore/emptyTurnRetryLoop.ts" ||
       file === "src/app/api/v1/session-leases/route.ts" ||
       file === "src/sse/handlers/chat.ts" ||
+      file === "src/sse/handlers/chatCredentialSelection.ts" ||
       file === "src/sse/services/auth.ts"
         ? "A"
         : "B",
@@ -453,6 +477,7 @@ const CLASSIFICATION: Record<InventoryKind, Record<string, BypassClass>> = {
         "src/lib/modelValidation/runner.ts",
         "src/lib/providers/volcPlanAutoSyncBackfill.ts",
         "src/lib/providers/volcenginePlanBinding.ts",
+        "src/lib/services/dailyCheckIn.ts",
         "src/lib/services/quotaAutoPing.ts",
         "src/lib/usage/claudeResetCredits.ts",
         "src/lib/usage/codexResetCredits.ts",
@@ -561,6 +586,7 @@ test("managed request surfaces are fenced centrally or rejected before independe
   const internalKeys = fs.readFileSync(path.join(REPO_ROOT, "src/lib/db/apiKeys.ts"), "utf8");
   const auxiliaryIsolationSources = [
     "src/app/api/providers/[id]/models/route.ts",
+    "src/app/api/usage/codex-reset-credit/route.ts",
     "src/app/api/translator/send/route.ts",
     "src/app/api/translator/translate/route.ts",
     "src/lib/api/modelTestRunner.ts",
@@ -638,6 +664,16 @@ test("managed request surfaces are fenced centrally or rejected before independe
   // the exclusive-lease auxiliary fence that blocks model tests, translation, VNC,
   // reset-credits, and warmup.
   assert.doesNotMatch(unfencedUsageRefreshSource, /isConnectionUnavailableToAuxiliaryActivity/);
+
+  const appServerResetReadBack = fs.readFileSync(
+    path.join(REPO_ROOT, "src/lib/usage/codexAppServerReset.ts"),
+    "utf8"
+  );
+  assert.match(appServerResetReadBack, /getProviderConnectionById\(evidence\.connectionId\)/);
+  assert.match(
+    appServerResetReadBack,
+    /codexAppServerQuotaBinding\(connection\) === evidence\.binding/
+  );
 });
 
 test("SQLite claim-race retry removes only the lost candidate from the same policy-valid set", () => {

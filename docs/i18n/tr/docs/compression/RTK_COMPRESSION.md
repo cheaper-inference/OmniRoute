@@ -4,23 +4,23 @@
 
 ---
 
-RTK sıkıştırması, terminal ve araç çıktıları için OmniRoute'un komut farkındalığına sahip sıkıştırma motorudur. Bağlam büyümesinin büyük bölümünün test günlüklerinden, derleme çıktılarından, paket yöneticisi gürültüsünden, kabuk dökümlerinden, Docker çıktılarından, git çıktılarından ve yığın izlerinden kaynaklandığı kodlama aracısı oturumları için tasarlanmıştır.
+RTK sıkıştırması, OmniRoute terminal ve araç çıkışı için komuta duyarlı sıkıştırma motorudur. Bağlam büyümesinin çoğunun test günlüklerinden, derleme çıktısından, paket yöneticisi gürültüsünden, kabuk transkriptlerinden, Docker çıktısından, git çıktısından ve yığın izlerinden geldiği kodlama aracısı oturumları için tasarlanmıştır.
 
-RTK, doğrudan `defaultMode: "rtk"` ile veya genellikle aşağıdaki gibi yığınlanmış bir işlem hattının ilk adımı olarak çalışabilir:
+RTK doğrudan `defaultMode: "rtk"` ile veya yığılmış bir ardışık düzende ilk adım olarak çalıştırılabilir, genellikle:
 
 ```txt
 rtk -> caveman
 ```
 
-Bu sıralama önce gürültülü makine çıktısını sıkıştırır, ardından Caveman'in kalan düz yazıyı yoğunlaştırmasını sağlar.
+Bu düzen önce gürültülü makine çıktısını sıkıştırır, ardından Caveman'in kalan düzyazıyı yoğunlaştırmasına olanak tanır.
 
-Üst kaynak RTK, komut çıktısında `%60-90` tasarruf bildirmektedir. README dosyasındaki örnek oturum, `~118,000` standart tokendan `~23,900` RTK tokenına düşerek `%79.7` (`~%80`) tasarruf sağlamaktadır. OmniRoute, Caveman girdi sıkıştırmasıyla birlikte yığınlanmış tasarruf hesaplaması için bu üst kaynak ortalamasını kullanır:
+Upstream RTK `60-90%` komut çıkışı tasarruflarını bildirir. README örnek oturumu, `~118,000` standart belirteçlerinden, `79.7%` olarak kaydedilen (`~80%`) `~23,900` RTK belirteçlerine gider. OmniRoute Caveman giriş sıkıştırmasıyla yığılmış tasarruf hesaplaması için bu yukarı akış ortalamasını kullanır:
 
 ```txt
-RTK ortalaması:  %80 tasarruf
-Caveman girdisi: %46 tasarruf
-Yığınlanmış:     1 - (1 - 0.80) * (1 - 0.46) = %89.2 tasarruf
-Aralık:          1 - (1 - 0.60..0.90) * (1 - 0.46) = %78.4-94.6
+RTK average:    80% saved
+Caveman input: 46% saved
+Stacked:       1 - (1 - 0.80) * (1 - 0.46) = 89.2% saved
+Range:         1 - (1 - 0.60..0.90) * (1 - 0.46) = 78.4-94.6%
 ```
 
 ## Neyi Sıkıştırır
@@ -137,6 +137,67 @@ Filtre başına geçiş önce (filtrenin içinde), motor genelindeki geçiş ise
 ## Satır Gruplama (`enableGrouping`)
 
 `rtkConfig.enableGrouping`, `true` olduğunda (varsayılan `false`), RTK tekilleştirme sonrası sonuç üzerinde, art arda gelen _neredeyse eşdeğer_ (bayt düzeyinde aynı olmayan) satır dizilerini birleştiren ek bir `groupSimilarLines` geçişi çalıştırır. `rtkConfig.groupingThreshold` (varsayılan `3`), gruplamayı tetikleyen en düşük dizi uzunluğudur. Bu, `deduplicateThreshold` ayarının yapısal karşılığıdır: tekilleştirme tam tekrarları, gruplama ise "küçük farklılıklarla aynı yapıya sahip" satırları işler. Her iki bayrak da `key_value` tablosunda kalıcı olarak saklanan `rtkConfig` JSON'unun bir parçasıdır (yukarıdaki Yapılandırma bölümüne bakın); dolayısıyla ayar yeniden başlatmalardan sonra korunur.
+
+## Yapısal Oluşturucular (katılma)
+
+Bir araç sonucu, filtrelerle kesilmek yerine formatına göre özetlenebilir. Bu, varsayılan olarak kapalıdır ve aşağıdakilerin tümüne ihtiyaç duyar: `OMNIROUTE_RTK_STRUCTURAL_RENDERERS_ENABLED` özellik bayrağı (bkz. [Özellik Bayrakları](../reference/FEATURE_FLAGS.md) ), `rtkConfig.enableRenderers: true`, `rtkConfig.applyToToolResults: true` ve sıkıştırma politikası RTK izin veren bir istek ( `safe` isteği hiçbir zaman RTK çalıştırmaz, dolayısıyla bu yola asla ulaşmaz). Bunlardan herhangi biri kapalıyken çıktı, eski ardışık düzen ile bayt bakımından aynıdır. Bayrak, sıkıştırma giriş noktasında istek başına bir kez okunur ve istekle birlikte not alma anahtarına ve sıkıştırma çalışanına gider; `stepConfig` ayarlanamaz.
+
+İlk format birleştirilmiş `git diff` (`engines/rtk/renderers/gitDiff.ts`, `renderUnifiedDiff`). Her dosya başlığını, önemli meta verileri (oluşturulan, silinen, yeniden adlandırılan, kopyalanan ve modu değiştirilmiş dosyalar), her parça başlığını ve değiştirilen her satırı tutar, tüm girdiden hesaplanan dosya başına bir `# +N -M` sayısı ekler ve blob kimliklerini ve değişmeyen bağlamı bırakır. Dispatch `engines/rtk/renderers/structural.ts` yaşıyor:
+
+- Herhangi bir filtreden, tekilleştirmeden veya kesmeden önce orijinal çıktıda çalışır. Kabul edilen bir özet doğrudan token muhasebesine ve ham çıktı saklamaya gider.
+- Biçim, varsa ilişkili kabuk komutundan (`git diff` / `git show`) gelir, aksi takdirde ilk satırdaki fark imzasından gelir. Kabuk olmayan araçlar, yardımcı metin ve kod blokları bir istisna dışında hiçbir zaman buraya yönlendirilmez: araç adına göre seçilen yerel `Grep` aracı (aşağıdaki "Eşleşmeleri arama" konusuna bakın); Yanıtlar gövdesinde yalnızca uygun bir `local_shell_call_output` bulunur. `is_error: true` işaretli veya `cache_control` taşıyan Anthropic `tool_result` blokları, daha önce olduğu gibi dokunulmadan döndürülür.
+- Aslına uygun olarak özetlenemeyen tanınmış bir fark döndürülür** değişmedi** : birleştirilmiş (birleştirilmiş) farklar, çakışma işaretleri, ikili bölümler (`Binary files … differ`, `GIT binary patch`), bildirilen satır sayıları eşleşmeyen parçalar, kelime farkı çıktısı (`--word-diff`, `--color-words` veya değiştirilmemiş satırı olan bir parça), kesilmiş bölümler veya sondaki metin. Özet `maxLinesPerResult` / `maxCharsPerResult` aştığında (hiçbir zaman bir satırın altına düşmeyen `effectiveMaxLines` yoğunluk ölçeklendirmesinden sonra, dolayısıyla `0` `maxLinesPerResult` burada tam olarak eski yolda olduğu gibi tek satırlık bir bütçedir) veya belirteç bakımından daha küçük olmadığında da aynı durum geçerlidir.
+- Analiz tavanı: 512 KiB, 8.192 satır veya 16 KiB (UTF-8 bayt) üzerindeki giriş ayrıştırıcıyı atlar ve eski RTK kullanır; görülme sıklığının ölçülebilmesi için `rtk:structural:over-budget` kuralı kaydedilir.
+- Komutla eşleşen bir proje veya genel filtre, açıkça etkinleştirilmiş herhangi bir filtre veya açıkça devre dışı bırakılan eşleşen filtre, eski yolu korur. `rtkConfig.renderers` izin verilenler listesi, biçim adıyla (`git-diff`, `shell-grep`, `git-status`, `docker-logs`, `json-output`, `aws`, test çıktısı için bir çalıştırıcı adı ve aşağıdaki listeleme biçimleri) eşleştirilir.
+
+### Dosya listeleri
+
+`engines/rtk/renderers/fileListing.ts` dizin ve dosya listelerini özetler. Her isim ve yol korunur; yalnızca yol bilgisi taşımayan sütunlar bırakılır. Parantez içindeki adları izin verilenler listesine ekleyin.
+
+| Kaynak (`rtkConfig.renderers` adı)                 | Tarafından tanınan                                                                                                                                               | Özet                                                                                                                                                                                                                                                                                                    |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ls -l` (`shell-ls`)                               | `l` içeren kısa seçenek kümesiyle ilişkili komut                                                                                                                 | `total` satırı, ardından giriş başına `mode size name` (sembolik bağlantılar `name -> target` korur). Bağlantı sayıları ve tarihler kaldırıldı; her satırdaki aynı owner/group bir `owner:group` satırı haline gelir, aksi takdirde giriş başına kalır.                                                 |
+| `find` (`shell-find`)                              | ilişkili komut                                                                                                                                                   | İlk görünüm sırasına göre `dir/ (N)` artı N girintili ad olarak dizine göre gruplandırılmış yollar. 3'ten az girişi olan bir dizin tam yollarını korur.                                                                                                                                                 |
+| `tree` (`shell-tree`)                              | ilişkili komut veya (komut yok) bir kök satır, 2. satırdaki bir bağlayıcı ve sayıları eşleşen bir alt bilgi                                                      | Karakter çizmek yerine seviye başına iki boşluk (Unicode, ASCII ve aralıksız boşluk düzenleri), `/` sonra çocukları olan bir dizinden sonra, altbilgi kelimesi kelimesine tutuldu.                                                                                                                      |
+| Yerel `Glob` ve dizin listeleri (`native-listing`) | araç adı `glob`, `glob_file_search`, `ls`, `list`, `list_dir`, `list_directory`, `listfiles`, `list_files`, `find_files`, `file_search` veya `dir` (her durumda) | Satır başına bir yol; isteğe bağlı olarak sayısı eşleşmesi gereken bir `Found N files` başlığının arkasında. `find` için olduğu gibi gruplandırılmıştır, ancak Glob sonucunun sırası anlamlı olduğundan, dizin değiştiğinde bir dizi yol sona erer. `tool_result` / tool mesaj zarfına asla dokunulmaz. |
+
+Bir liste döndürülür** değişmedi** herhangi bir satır sınıflandırılmadığında: bir teşhis (`find: …: Permission denied`, `ls: cannot open …`), bir kesme notu, arama eşleşmeleri (`path:12:text`), yanlış bir `Found N` veya ağaç alt bilgisi sayısı, karışık CRLF/LF sonları (yalnız bir CR bir adın parçası olabilir) veya düzeni değiştiren bir seçenek (`ls -i`/`-R`/`--full-time`, `find -exec` /`-printf`/`-print0`/`-ls`, `tree -f`/`-F`/`-s`/`-J`) ). CRLF listeleri LF ile okunur ve özetlenir. `-l` olmadan `ls`, `head`/`tail`/`sort`/`uniq`/`cat` dışında herhangi bir şeye giden bir kanal ve ilişkili bir komutun olmadığı bir `find` veya `ls` sonucu eski yolda kalır. Belirteçlerden tasarruf edilmeden veya RTK satırı ve karakter sınırlarının üzerinde bir tasarruf yapılmadan orijinal de korunur.
+
+### Arama eşleşmeleri (`rg`, `grep`, `ag`, yerel `Grep`)
+
+`renderSearchMatches` (`renderers/searchMatches.ts`, format `shell-grep`), her satırın `path:line:text` (`rg -n`, `grep -rn`) olduğu içerik modu arama çıktısını özetler. Dosya başına, ilk görülme sırasına göre yolu, toplam eşleşme sayısını, ilk beş eşleşmeyi kelimesi kelimesine (satır numarası dahil) ve `(+N omitted)` sayısını tutar; tek satırlık bir `N matches in M files` başlığı özeti açar. Komut, ilişkili kabuk çağrısından (`rg`, `grep`, `ag`) tanınır ve çıktının da bir eşleşme listesi gibi açılması gerekir, aksi takdirde eski yol çalışır. `rg` ve `grep` için komutun ayrıca satır numaralarını da sorması gerekir (`-n`, `--line-number`, `--vimgrep`; `-n` / `-N` / `--no-line-number` sonuncusu kazanır): bunlar olmadan sayısal önek bir konum değil dosya içeriğidir, dolayısıyla çıktı değişmeden geri gelir.
+
+Yerel `Grep` aracı, `structural.ts` içindeki `NATIVE_TOOL_ROUTES` aracılığıyla araç adıyla (büyük/küçük harfe duyarlı olmayan) yönlendirilir, çünkü RTK kabuk filtrelerini hiçbir zaman kabuk olmayan araçlarda çalıştırmaz. İçerik modu çıktısı aynı şekilde özetlenir; isteğe bağlı bir `Found N matches` üstbilgisi ve bir `[Showing results with pagination = …]` altbilgisi kelimesi kelimesine tutulur, böylece zarf hayatta kalır. `files_with_matches`, count ve "eşleşme yok" çıktıları eşleşme listesi gibi açılmaz ve eski yolda kalır.
+
+Oluşturucu tüm listeyi doğrular ve uymayan ilk satırı reddeder: bir bağlam satırı (`path-12-text`) veya `--` ayırıcısı, bir `Binary file … matches` bildirimi, `rg: … No such file or directory` gibi bir I/O hatası, boş bir satır, sayısal olmayan bir satır alanı veya belirsiz iki nokta üst üste içeren bir yol ( Windows sürücü yolu). Bu nedenle, geçerli olarak başlayan ve bilinmeyen bir satırla biten bir liste, hiçbir zaman kısmi sayımla değil, tam olarak döndürülür.
+
+### Git durumu (`git status --porcelain`, `--short`)
+
+`renderGitStatus` (`renderers/gitStatus.ts`, format `git-status`) yalnızca metinsel v1 şeklini kabul eder: isteğe bağlı bir `## branch` satırı, ardından `XY path` girişleri. Dal hattını kelimesi kelimesine tutar ve girişleri her biri toplamı ile birlikte `staged`, `unstaged`, `unmerged`, `untracked` ve `ignored` olarak böler. Her iki eksende de değiştirilmiş bir dosya (`MM`), her ikisinin altında, her eksenin harfiyle birlikte görünür; yeniden adlandırmalar ve kopyalar her iki tarafı da korur (`R old.ts -> new.ts`). Aşamalı, aşamasız ve birleştirilmemiş girişler tam olarak listelenir; izlenmeyen ve yoksayılan dosyalar, toplam ve ilk üç adla birlikte dizine göre gruplandırılır. Alıntılanan yollar (boşluklu veya özel baytlı adlar) yazılı olarak listelenir, asla yeniden gruplandırılmaz.
+
+Komut bu formatı istemelidir (`--porcelain`, `--porcelain=v1`, `-s`, `--short`); insan tarafından okunabilen `git status` eski yolda kalır. `-z` çıktısı (NUL ayrılmış), porselen v2, renk kodları, bilinmeyen durum harfleri, her iki tarafı olmayan bir yeniden adlandırma, ilk satırdan sonraki bir `##` satırı veya herhangi bir başıboş satır tam olarak döndürülür: `-z` ve v2 yalnızca komuttan tanınır, böylece hiçbir zaman kesme filtresine ulaşmazlar.
+
+### Test çalıştırıcısı çıktısı (Vitest, Jest, pytest)
+
+`renderTestSummary` (`engines/rtk/renderers/testGreen.ts`), başarılı olduğu kanıtlanan bir test çalışmasını özetler. Format, ilişkili komutla adlandırılır (`vitest`, `jest`, `pytest`, ayrıca `npx`, `pnpm exec`, `yarn`, `python -m` ve `uv run` de arkasındadır); `npm test` gibi bir paket betiği yalnızca çıktının kendisi çalıştırıcıyı tanımladığında yönlendirme yapar. Komut olmadan hiçbir şey tahmin edilemez. `rtkConfig.renderers` izin verilenler listesi adları `test-vitest`, `test-jest` ve `test-pytest` ve kabul edilen özet `rtk-render:test-summary` olarak etiketlenir.
+
+- **Tutulmuş:** koşucunun kendi toplamları (Vitest `Test Files` / `Tests` / `Snapshots` / `Start at` / `Duration`; Jest `Test Suites` / `Tests` / `Snapshots` / `Time` / `Ran all test suites`; pytest `collected N items` ve son `N passed, M skipped in Xs` satırı), atlanan ilerleme satırlarının sayısını içeren tek satırlık bir notun arkasında. Dosya başına, test başına geçme ve ilerleme nokta çizgileri kaldırıldı.
+- **Sınıflandırma katıdır.** Çıktı ANSI kodları kaldırılarak okunur (özet hiçbir şey taşımaz) ve boş olmayan her satır, koşucunun geçen bir koşu için yazdırdığı satır olmalıdır. Koşucunun sayımları birbirleriyle (beyan edilen toplamlar sonuçlara eşittir) ve ilerleme çizgileriyle (son sayımlara karşı pytest noktaları ve `PASSED` çizgileri, dosya ve paket sayılarına karşı dosya başına Vitest ve Jest satırları) uyumlu olmalıdır ve son özet mevcut olmalıdır. `failed: 0` / `0 failed` kabul edilir; sıfırın üzerindeki herhangi bir başarısız veya hata sayısı değildir. `renderTestGreen` (`hasFailureSignal`) arıza korumaları tutulan hatların üzerinden geçer.
+- **Diğer her şey bütün olarak iade edilir** , eski filtrelere aktarılmaz: bir hata, anlık görüntü farkı veya yığın izleme, bir konsol veya `stdout |` bloğu, pytest uyarıları, kapsam tabloları, eksik veya kesilmiş bir özet, ayrıntılı Jest başlıkları, xdist veya izleme modu çıkışı, terminal yeniden çizim kodları (imleç hareketi, satırı silme), karışık bir koşucu formatı veya toplanmayan sayımlar.
+- Yukarıdaki analiz tavanı üzerindeki giriş hala eski RTK kullanıyor (tavan kayıtları üzerindeki bir test komutu `rtk:structural:over-budget`).
+
+**Tekrarlanan günlükler** (`docker logs`, `docker compose logs`; `engines/rtk/renderers/repeatedLogs.ts`, biçim adı `docker-logs`). Biçim yalnızca ilişkili komuttan gelir. Oluşturucu, bayt bakımından aynı, ardışık ve rutin olan bir dizi `>= 3` satırını ( `TRACE`, `DEBUG`, `INFO`, `NOTICE` düzeyleri, isteğe bağlı bir oluşturma öneki ve zaman damgasıyla birlikte) ilk satır artı `[N repetições omitidas]` daraltır; burada `N` bırakılan satır sayısıdır. Çıkışı değişmeyen, eski veri tekilleştiricinin kullandığı aynı yardımcıyla (`identicalRunLength`) yapılan çalışmaları sayar. Geriye kalan her şey kelimesi kelimesine ve sırayla kopyalanır: tanılama seviyeleri (`WARN`, `ERROR`, `FATAL`, ...) tekrarlandığında bile, paylaşılan önem derecesi sözlüğünden bir hata sözcüğünden bahseden veya bir sonuç taşıyan rutin satırlar (`started`, `finished`, `listening`, ...), devam satırları (yığın çerçeveleri, yükler, boş satırlar) ve devam satırlarına sahip olan bir rutin kayıt. Başka herhangi bir çizgiyle ayrılan iki patlama ayrı ayrı sayılır. Halihazırda atlama işaretleyicisi şeklinde bir çizgi içeren bir girdi belirsizdir ve daraltılacak herhangi bir metni olmayan herhangi bir metin gibi değişmeden döndürülür.
+
+### JSON (`json-output`, `aws`)
+
+`engines/rtk/renderers/jsonOutput.ts` (`renderJsonOutput`), girintili bir JSON belgesini sıkıştırır. Metnin tamamını `JSON.parse` ile doğrular ve ardından doğrusal dize duyarlı bir taramayla yalnızca belirteçler arasındaki boşlukları (boşluk, sekme, CR, LF) kaldırır, böylece çıktı yeniden serileştirme değildir: anahtar sırası, yinelenen anahtarlar, sayı sözcük birimleri (`9007199254740993`, `1.50`, `1E+400`) ve dize çıkışları, bayt bayt olarak ortaya çıkar ve dizelerin içindeki boşluk tutulur.
+
+- Yönlendirme: ilişkili komut `--output` bayrağı veya `--output json` olmadan `jq`, `cat <file>.json` veya `aws` olmalıdır (diğer `--output` eski yolda kalır). Metin `{` veya `[` ile başlamalıdır. Komutu olmayan bir çağrı asla JSON yönlendirilmez. `rtkConfig.renderers` izin verilenler listesi, eski algılayıcının kullandığı adlarla aynı olan `jq`/`cat` için `json-output` ve `aws` için `aws` ile eşleşir.
+- Zaten kompakt JSON veya kaldırılacak boşluk içermeyen bir belge döndürülüyor** değişmedi** . Örnekleme veya çıkarma modu yoktur.
+- Tam olarak tek bir geçerli belge olmayan metin (kesilmiş, sondaki virgül, birkaç birleştirilmiş belge, sondaki sözcükler) değiştirilmeden döndürülür.
+- `maxCharsPerResult` uymayan sıkıştırılmış bir belge, diğer formatlarda olduğu gibi değişmeden döndürülür.
+- Analiz tavanı üzerindeki girdi (512 KiB, 8.192 satır, bir satırda 16 KiB ), ayrıştırıcı (`rtk:structural:over-budget`) çağrılmadan eski RTK gider.
+- Yapısal yol açıkken, JSON yönlendirilen bir çağrı artık eski `structured-table` oluşturucuya ulaşmaz: bir JSON nesneleri dizisi, bir tablo halinde kesilmek yerine her satır ve sütunla sıkıştırılır veya olduğu gibi tutulur. Tablo oluşturucu değişmemiştir ve diğer tüm durumlara hizmet etmeye devam etmektedir (işaretin kaldırılması, bütçe aşımı girişi, farklı bir komut).
 
 ## Kod Yorumlarını Kaldırma (`stripCodeComments` / `preserveDocstrings`)
 
