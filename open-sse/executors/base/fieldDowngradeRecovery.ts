@@ -46,6 +46,16 @@ export interface FieldDowngradeParams {
   log?: FieldDowngradeLog;
 }
 
+/** The upstream URL without its query string, which can carry credentials. */
+export function urlForLog(url: string): string {
+  try {
+    const parsed = new URL(url);
+    return parsed.origin + parsed.pathname;
+  } catch {
+    return "(url)";
+  }
+}
+
 function isProtectedField(params: FieldDowngradeParams, field: string): boolean {
   if (params.protectedFields?.includes(field)) return true;
   if (params.provider !== "openrouter" || field !== "provider") return false;
@@ -78,7 +88,7 @@ async function applyAutoLearnRecovery(
         const retryBody = await serializeBody(body);
         log?.info?.(
           "AUTO_LEARN",
-          `Auto-learned "${autoLearned}" for provider ${provider} (model: ${model}) from 400 on ${url} — retrying`
+          `Auto-learned "${autoLearned}" for provider ${provider} (model: ${model}) from 400 on ${urlForLog(url)} — retrying`
         );
         response = await fetchFn(url, { ...fetchOptions, body: retryBody });
       }
@@ -115,7 +125,7 @@ async function applyThinkingUnsupportedRecovery(
   const retryBody = await serializeBody(body);
   log?.info?.(
     "THINKING_UNSUPPORTED",
-    `Upstream 400: ${model} has no thinking mode on ${url} — retrying without ${thinkingFields.join(", ")}`
+    `Upstream 400: ${model} has no thinking mode on ${urlForLog(url)} — retrying without ${thinkingFields.join(", ")}`
   );
   return fetchFn(url, { ...fetchOptions, body: retryBody });
 }
