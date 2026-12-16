@@ -1869,7 +1869,8 @@
     "rosebud",
     "ashna",
     "gapgpt",
-    "hooshyar"
+    "hooshyar",
+    "azure-speech"
   ],
   "factsByProvider": {
     "nutrient": {

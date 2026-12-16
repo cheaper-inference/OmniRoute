@@ -74,6 +74,7 @@ import {
 } from "./validation/cloudProviders";
 import {
   validateDeepgramProvider,
+  validateAzureSpeechProvider,
   validateAssemblyAIProvider,
   validateRevAiProvider,
   validateSonioxProvider,
@@ -335,6 +336,7 @@ async function dispatchProviderValidation({
     datalab: validateDatalabProvider,
     unstructured: validateUnstructuredProvider,
     nutrient: validateOcrWithoutKeyProbe,
+    "azure-speech": validateAzureSpeechProvider,
     "cloudflare-ai": validateCloudflareAiProvider,
     "v0-vercel": ({ apiKey, providerSpecificData }: any) =>
       validateV0VercelProvider({ apiKey, providerSpecificData, isLocal }),
