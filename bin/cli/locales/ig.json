@@ -1394,5 +1394,14 @@
     "verifyOk": "a nyochachara ngwugwu niile arụnyere nke ọma",
     "verifyFailed": "ngwugwu {count} dara na nnyocha",
     "noneInstalled": "ọ dịghị ngwugwu nhọrọ arụnyere"
+  },
+  "uninstall": {
+    "description": "Wepu OmniRoute: kwụsị usoro PM2 wee wepụ ngwugwu npm zuru ụwa ọnụ",
+    "full": "Ihichapụkwa ndekọ ndekọ data, mgbe i depụtasịrị nkwado ndabere nke ndị ahịa site na ya",
+    "yes": "Jiri --full hichapụ ndekọ data na-ajụghị",
+    "needsYes": "--full na-ehichapụ {dataDir}. Jiri --yes gbaa iwu ahụ ọzọ iji kwado.",
+    "confirmFull": "Hichapụ ndekọ ndekọ {dataDir}? A na-ebu ụzọ depụtaghachi nkwado ndabere nke ndị ahịa.",
+    "cancelled": "A kagbuola iwepụ. Ọ dịghị ihe gbanwere.",
+    "failed": "Enweghị ike ịgba ọsọ ngwa ngwa: {reason}"
   }
 }

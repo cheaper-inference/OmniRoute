@@ -75,8 +75,9 @@ test("toolConfig mode ANY becomes tool_choice required, or the one allowed funct
   });
 });
 
-test("toolConfig modes AUTO and VALIDATED, or a bad value, set no tool_choice", () => {
-  for (const value of [{ mode: "AUTO" }, { mode: "VALIDATED" }, { mode: 1 }, {}, null]) {
+test("toolConfig mode AUTO becomes tool_choice auto; VALIDATED or a bad value sets none", () => {
+  assert.equal(mode({ mode: "AUTO" }).tool_choice, "auto");
+  for (const value of [{ mode: "VALIDATED" }, { mode: 1 }, {}, null]) {
     assert.equal("tool_choice" in mode(value), false, JSON.stringify(value));
   }
   assert.equal("tool_choice" in convert({ tools }), false);

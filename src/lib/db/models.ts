@@ -39,6 +39,7 @@ import {
   removeModelCompatOverride,
   mergeModelCompatOverride,
   isOverrideHiddenForModality,
+  reconcileHiddenModalities,
   type CompatByProtocolMap,
   type ModelCompatProtocolKey,
   type ModelCompatOverride,
@@ -1260,6 +1261,9 @@ export function setModelIsHidden(
   if (hidden) {
     const prev = idx >= 0 ? list[idx] : { id: modelId };
     const next: ModelCompatOverride = { ...prev, id: modelId, isHidden: true };
+    // #22042: a stale `hiddenModalities[modality] = false` would keep the model
+    // visible to every reader, so a global hide drops the contradicting scopes.
+    reconcileHiddenModalities(next, true);
     if (idx >= 0) list[idx] = next;
     else list.push(next);
     writeCompatList(providerId, list);
@@ -1267,13 +1271,17 @@ export function setModelIsHidden(
   }
 
   if (idx < 0) return;
-  if (Object.keys(list[idx]).length <= 1) {
+  const entry = list[idx];
+  delete entry.isHidden;
+  // #22042 mirror: a scoped `true` left behind would keep a "show everywhere"
+  // no-op, so drop the scopes that contradict the global visible state.
+  reconcileHiddenModalities(entry, false);
+  if (Object.keys(entry).length <= 1) {
     // Only `id` left; drop the entry entirely.
     const filtered = list.filter((_, i) => i !== idx);
     writeCompatList(providerId, filtered);
     return;
   }
-  delete list[idx].isHidden;
   writeCompatList(providerId, list);
 }
 

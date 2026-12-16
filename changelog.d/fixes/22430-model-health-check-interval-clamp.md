@@ -1,0 +1,1 @@
+- **fix(health-check):** a `MODEL_HEALTH_CHECK_INTERVAL_HOURS` above 596 is clamped to the longest timer Node can arm, so the check runs about every 24.9 days: a value of 720 does not give a monthly check. Before, Node armed such a value as 1ms, so the scheduler probed every opted-in model back to back. ([#22430](https://github.com/cheaper-inference/OmniRoute/pull/22430))
