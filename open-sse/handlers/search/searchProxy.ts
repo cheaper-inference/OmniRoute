@@ -339,7 +339,7 @@ export async function executeProviderFetch(
       computeSearchCostUsd(config, init.body, normalized.results.length)
     );
 
-    logCall({
+    void logCall({
       status: 200,
       duration,
       costUsd: usage.search_cost_usd,
