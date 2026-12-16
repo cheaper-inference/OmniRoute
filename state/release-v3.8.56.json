@@ -3,13 +3,41 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b366",
+    "batchId": "b367",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b366-ae7d2dbce52b",
-    "candidateSha": "ae7d2dbce52b3cd81ad5b46ced3dba6a6300399a",
-    "baseSha": "b6f49fc8ecde7ee38a3b9b9830f34462628ca2dc",
-    "treeSha": "b4f59acd0d14332f338bb360a194f8a7ab7bfb7b",
+    "candidateRef": "omni-queue/release-v3.8.56/b367-609e39ebe192",
+    "candidateSha": "609e39ebe192335f0b7339f79b7882b4dcbb61b3",
+    "baseSha": "ae7d2dbce52b3cd81ad5b46ced3dba6a6300399a",
+    "treeSha": "7c6247f5428c6f3b9a55525a481dcd0671d40a5f",
     "prs": [
+      {
+        "n": 22779,
+        "head": "406e21b9f92ce2f2b23e4cea2c65e0e3c1ef0c7a",
+        "title": "fix(memory): place retrieved context after explicit system cache breakpoints",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-16T08:04:18Z"
+      },
+      {
+        "n": 22892,
+        "head": "4f4846c6552b3735687752a3a080d1c209ebb265",
+        "title": "fix(dashboard): show provider connections after saving keys",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-16T08:04:28Z"
+      },
+      {
+        "n": 22256,
+        "head": "4235e859b0fe7aa6b4fcd68309122708042092f6",
+        "title": "fix(sse): refresh the pinned client versions sent to upstream providers",
+        "author": "backryun",
+        "labeledAt": "2026-12-16T08:05:37Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-16T08:09:06.591Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "b6f49fc8ecde7ee38a3b9b9830f34462628ca2dc",
+    "chainPrs": [
       {
         "n": 21971,
         "head": "99ba11ce8b4f00611ff4dd72b6488240c18e95f6",
@@ -24,14 +52,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-16T07:32:03Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T08:02:12.325Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "ae7d2dbce52b3cd81ad5b46ced3dba6a6300399a",
+      "ref": "omni-queue/release-v3.8.56/b366-ae7d2dbce52b",
+      "status": "green",
+      "startedAt": "2026-12-16T08:02:12.325Z",
+      "signatures": []
+    },
     {
       "baseSha": "b6f49fc8ecde7ee38a3b9b9830f34462628ca2dc",
       "ref": "omni-queue/release-v3.8.56/b365-b6f49fc8ecde",
@@ -94,65 +124,21 @@
       "status": "green",
       "startedAt": "2026-12-16T04:23:53.074Z",
       "signatures": []
-    },
-    {
-      "baseSha": "f65447042cd647f95139bfb4a4dc516ef1df91ef",
-      "ref": "omni-queue/release-v3.8.56/b348-f65447042cd6",
-      "status": "green",
-      "startedAt": "2026-12-16T03:39:45.654Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 367,
-    "ciRuns": 244,
-    "landedPrs": 498,
-    "landedBatches": 218,
+    "batchSeq": 368,
+    "ciRuns": 245,
+    "landedPrs": 500,
+    "landedBatches": 219,
     "redBatches": 25,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-14T03:28:16.035Z",
-      "type": "batch-started",
-      "batchId": "b317",
-      "prs": [
-        22831
-      ],
-      "sha": "053b89ede69e20872940878646ad194e27b890fd",
-      "detail": "1 PR(s) on 2ac6566fa3ed; window 8; stacked on b316, compared with 07c070231e2c",
-      "labeledAt": {
-        "22831": "2026-12-14T03:23:28Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49205363391"
-    },
-    {
-      "at": "2026-12-14T03:38:12.592Z",
-      "type": "checks-green",
-      "batchId": "b316",
-      "prs": [
-        22162
-      ],
-      "sha": "2ac6566fa3eda37f432a200ec87f129b33cd1f32",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49206661049"
-    },
-    {
-      "at": "2026-12-14T03:38:31.731Z",
-      "type": "land-blessed",
-      "batchId": "b316",
-      "prs": [
-        22162
-      ],
-      "sha": "2ac6566fa3eda37f432a200ec87f129b33cd1f32",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49206661049"
-    },
     {
       "at": "2026-12-14T03:38:34.408Z",
       "type": "landed",
@@ -3264,9 +3250,56 @@
       ],
       "sha": "ae7d2dbce52b3cd81ad5b46ced3dba6a6300399a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49753096206"
+    },
+    {
+      "at": "2026-12-16T08:26:24.175Z",
+      "type": "land-blessed",
+      "batchId": "b366",
+      "prs": [
+        21971,
+        23024
+      ],
+      "sha": "ae7d2dbce52b3cd81ad5b46ced3dba6a6300399a",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49753096206"
+    },
+    {
+      "at": "2026-12-16T08:26:28.127Z",
+      "type": "landed",
+      "batchId": "b366",
+      "prs": [
+        21971,
+        23024
+      ],
+      "sha": "ae7d2dbce52b3cd81ad5b46ced3dba6a6300399a",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49753096206"
+    },
+    {
+      "at": "2026-12-16T08:27:27.291Z",
+      "type": "batch-started",
+      "batchId": "b368",
+      "prs": [
+        22470,
+        21343,
+        23026,
+        23005,
+        22549
+      ],
+      "sha": "5e44e2dccbc78c5e2e6a59263db305da5fe54362",
+      "detail": "5 PR(s) on 609e39ebe192; window 9; stacked on b367, compared with b6f49fc8ecde",
+      "labeledAt": {
+        "21343": "2026-12-16T08:20:59Z",
+        "22470": "2026-12-16T08:17:36Z",
+        "22549": "2026-12-16T08:26:26Z",
+        "23005": "2026-12-16T08:25:25Z",
+        "23026": "2026-12-16T08:23:59Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49753096206"
     }
   ],
-  "updatedAt": "2026-12-16T08:26:21.367Z",
+  "updatedAt": "2026-12-16T08:27:28.978Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3277,16 +3310,67 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T08:08:13.329Z",
+  "lastFullReadAt": "2026-12-16T08:26:40.392Z",
   "stack": [
     {
-      "batchId": "b367",
-      "candidateRef": "omni-queue/release-v3.8.56/b367-609e39ebe192",
-      "candidateSha": "609e39ebe192335f0b7339f79b7882b4dcbb61b3",
-      "baseSha": "ae7d2dbce52b3cd81ad5b46ced3dba6a6300399a",
+      "batchId": "b368",
+      "candidateRef": "omni-queue/release-v3.8.56/b368-5e44e2dccbc7",
+      "candidateSha": "5e44e2dccbc78c5e2e6a59263db305da5fe54362",
+      "baseSha": "609e39ebe192335f0b7339f79b7882b4dcbb61b3",
       "compareSha": "b6f49fc8ecde7ee38a3b9b9830f34462628ca2dc",
-      "treeSha": "7c6247f5428c6f3b9a55525a481dcd0671d40a5f",
+      "treeSha": "b9d4708dbaebe4a80b912f46a96e99ecab99742b",
       "prs": [
+        {
+          "n": 22470,
+          "head": "9204f62365e6e869fa1634475a0185eae1f98f27",
+          "title": "fix(dashboard): leave deactivated accounts out of the combined quota",
+          "author": "PauloFH",
+          "labeledAt": "2026-12-16T08:17:36Z"
+        },
+        {
+          "n": 21343,
+          "head": "caa9d26e7cbfd40297f2318d55dfebfb139a6d2e",
+          "title": "fix(providers): move Liquid AI to api.liquid.ai/openai/v1",
+          "author": "PixmaNts",
+          "labeledAt": "2026-12-16T08:20:59Z"
+        },
+        {
+          "n": 23026,
+          "head": "ef7bfc3cb459e1b003388223da17d0a7b218a679",
+          "title": "fix(authz): require credentials off loopback on spawn and MCP routes in open mode",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T08:23:59Z"
+        },
+        {
+          "n": 23005,
+          "head": "4b1eb5815bed6a46bc453b3727944bcbf9dee238",
+          "title": "fix(sse): cool the account that served when a request fails after an in-pipeline rotation",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T08:25:25Z"
+        },
+        {
+          "n": 22549,
+          "head": "f9ef408431f705ee5ff2beccb5a3060d4962de48",
+          "title": "docs: describe auto/offline as a scoring pack, not local-only",
+          "author": "TuanNancy",
+          "labeledAt": "2026-12-16T08:26:26Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 21971,
+          "head": "99ba11ce8b4f00611ff4dd72b6488240c18e95f6",
+          "title": "fix(compression): reuse large LiveZone prefixes across turns",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-16T06:44:36Z"
+        },
+        {
+          "n": 23024,
+          "head": "000ddebcb3a5d42aeded67b9a6b79246a7be156b",
+          "title": "fix(oauth): keep only the tokens from an imported Grok Build auth.json",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T07:32:03Z"
+        },
         {
           "n": 22779,
           "head": "406e21b9f92ce2f2b23e4cea2c65e0e3c1ef0c7a",
@@ -3309,28 +3393,8 @@
           "labeledAt": "2026-12-16T08:05:37Z"
         }
       ],
-      "chainPrs": [
-        {
-          "n": 21971,
-          "head": "99ba11ce8b4f00611ff4dd72b6488240c18e95f6",
-          "title": "fix(compression): reuse large LiveZone prefixes across turns",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-16T06:44:36Z"
-        },
-        {
-          "n": 23024,
-          "head": "000ddebcb3a5d42aeded67b9a6b79246a7be156b",
-          "title": "fix(oauth): keep only the tokens from an imported Grok Build auth.json",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T07:32:03Z"
-        }
-      ],
-      "startedAt": "2026-12-16T08:09:06.591Z",
+      "startedAt": "2026-12-16T08:27:21.272Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T08:26:21.367Z"
-  }
+  ]
 }
