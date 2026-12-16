@@ -31,6 +31,12 @@ export interface AudioProvider {
    * id already is the credential key.
    */
   credentialProviderId?: string;
+  /**
+   * Models are reached only as `provider/model` (or the provider alias). A gateway whose
+   * catalog ids look like `creator/model` sets this so a bare id never matches it before
+   * a custom provider node with that prefix.
+   */
+  requireProviderPrefix?: boolean;
   alias?: string;
   baseUrl: string;
   authType: string;
@@ -717,6 +723,7 @@ export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
     authType: "apikey",
     authHeader: "bearer",
     format: "vercel-ai-gateway-speech",
+    requireProviderPrefix: true,
     supportedFormats: ["mp3", "wav", "opus", "aac", "flac", "pcm"],
     models: [
       { id: "spacexai/grok-tts", name: "Grok TTS" },
@@ -901,6 +908,7 @@ function parseAudioModel(
 
   // Phase 2: bare model lookup in hardcoded registry
   for (const [providerId, config] of Object.entries(registry)) {
+    if (config.requireProviderPrefix) continue;
     if (config.models.some((m) => m.id === modelStr)) {
       return { provider: providerId, model: modelStr };
     }

@@ -42,7 +42,7 @@ const audioReply = () =>
     headers: { "content-type": "application/json" },
   });
 
-test("speech model ids resolve to vercel-ai-gateway by id, alias and bare catalog id", () => {
+test("speech model ids resolve to vercel-ai-gateway by provider id and alias only", () => {
   assert.deepEqual(parseSpeechModel("vercel-ai-gateway/spacexai/grok-tts"), {
     provider: "vercel-ai-gateway",
     model: "spacexai/grok-tts",
@@ -51,14 +51,30 @@ test("speech model ids resolve to vercel-ai-gateway by id, alias and bare catalo
     provider: "vercel-ai-gateway",
     model: "spacexai/grok-tts",
   });
-  // No native "spacexai" provider exists, so the bare catalog id finds the gateway.
+  // Gateway speech needs the vercel-ai-gateway/ or vag/ prefix: a bare catalog id is not routed.
   assert.deepEqual(parseSpeechModel("spacexai/grok-tts"), {
-    provider: "vercel-ai-gateway",
+    provider: null,
     model: "spacexai/grok-tts",
   });
   // A native provider's own prefix still wins over the gateway listing.
   assert.equal(parseSpeechModel("openai/tts-1").provider, "openai");
   assert.ok(getRegistryMediaKinds("vercel-ai-gateway").includes("tts"));
+});
+
+test("an existing custom speech node keeps its model ids that look like gateway catalog ids", () => {
+  const node = {
+    id: "spacexai",
+    baseUrl: "https://speech.example.test/v1",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [],
+  };
+  for (const model of ["spacexai/grok-tts", "spacexai/other-voice"]) {
+    assert.deepEqual(parseSpeechModel(model, [node]), {
+      provider: "spacexai",
+      model: model.slice("spacexai/".length),
+    });
+  }
 });
 
 test("handleAudioSpeech sends the gateway speech protocol and decodes the base64 audio", async () => {
