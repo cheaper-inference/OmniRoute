@@ -3,13 +3,69 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b367",
+    "batchId": "b368",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b367-609e39ebe192",
-    "candidateSha": "609e39ebe192335f0b7339f79b7882b4dcbb61b3",
-    "baseSha": "ae7d2dbce52b3cd81ad5b46ced3dba6a6300399a",
-    "treeSha": "7c6247f5428c6f3b9a55525a481dcd0671d40a5f",
+    "candidateRef": "omni-queue/release-v3.8.56/b368-5e44e2dccbc7",
+    "candidateSha": "5e44e2dccbc78c5e2e6a59263db305da5fe54362",
+    "baseSha": "609e39ebe192335f0b7339f79b7882b4dcbb61b3",
+    "treeSha": "b9d4708dbaebe4a80b912f46a96e99ecab99742b",
     "prs": [
+      {
+        "n": 22470,
+        "head": "9204f62365e6e869fa1634475a0185eae1f98f27",
+        "title": "fix(dashboard): leave deactivated accounts out of the combined quota",
+        "author": "PauloFH",
+        "labeledAt": "2026-12-16T08:17:36Z"
+      },
+      {
+        "n": 21343,
+        "head": "caa9d26e7cbfd40297f2318d55dfebfb139a6d2e",
+        "title": "fix(providers): move Liquid AI to api.liquid.ai/openai/v1",
+        "author": "PixmaNts",
+        "labeledAt": "2026-12-16T08:20:59Z"
+      },
+      {
+        "n": 23026,
+        "head": "ef7bfc3cb459e1b003388223da17d0a7b218a679",
+        "title": "fix(authz): require credentials off loopback on spawn and MCP routes in open mode",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T08:23:59Z"
+      },
+      {
+        "n": 23005,
+        "head": "4b1eb5815bed6a46bc453b3727944bcbf9dee238",
+        "title": "fix(sse): cool the account that served when a request fails after an in-pipeline rotation",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T08:25:25Z"
+      },
+      {
+        "n": 22549,
+        "head": "f9ef408431f705ee5ff2beccb5a3060d4962de48",
+        "title": "docs: describe auto/offline as a scoring pack, not local-only",
+        "author": "TuanNancy",
+        "labeledAt": "2026-12-16T08:26:26Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-16T08:27:21.272Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "b6f49fc8ecde7ee38a3b9b9830f34462628ca2dc",
+    "chainPrs": [
+      {
+        "n": 21971,
+        "head": "99ba11ce8b4f00611ff4dd72b6488240c18e95f6",
+        "title": "fix(compression): reuse large LiveZone prefixes across turns",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-16T06:44:36Z"
+      },
+      {
+        "n": 23024,
+        "head": "000ddebcb3a5d42aeded67b9a6b79246a7be156b",
+        "title": "fix(oauth): keep only the tokens from an imported Grok Build auth.json",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T07:32:03Z"
+      },
       {
         "n": 22779,
         "head": "406e21b9f92ce2f2b23e4cea2c65e0e3c1ef0c7a",
@@ -31,31 +87,16 @@
         "author": "backryun",
         "labeledAt": "2026-12-16T08:05:37Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T08:09:06.591Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "b6f49fc8ecde7ee38a3b9b9830f34462628ca2dc",
-    "chainPrs": [
-      {
-        "n": 21971,
-        "head": "99ba11ce8b4f00611ff4dd72b6488240c18e95f6",
-        "title": "fix(compression): reuse large LiveZone prefixes across turns",
-        "author": "KiaroSama",
-        "labeledAt": "2026-12-16T06:44:36Z"
-      },
-      {
-        "n": 23024,
-        "head": "000ddebcb3a5d42aeded67b9a6b79246a7be156b",
-        "title": "fix(oauth): keep only the tokens from an imported Grok Build auth.json",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T07:32:03Z"
-      }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "609e39ebe192335f0b7339f79b7882b4dcbb61b3",
+      "ref": "omni-queue/release-v3.8.56/b367-609e39ebe192",
+      "status": "green",
+      "startedAt": "2026-12-16T08:09:06.591Z",
+      "signatures": []
+    },
     {
       "baseSha": "ae7d2dbce52b3cd81ad5b46ced3dba6a6300399a",
       "ref": "omni-queue/release-v3.8.56/b366-ae7d2dbce52b",
@@ -118,49 +159,21 @@
       "status": "green",
       "startedAt": "2026-12-16T05:29:50.261Z",
       "signatures": []
-    },
-    {
-      "baseSha": "75d4e5711a23a9290705a9c45883ef0230d3d5ad",
-      "ref": "omni-queue/release-v3.8.56/b351-75d4e5711a23",
-      "status": "green",
-      "startedAt": "2026-12-16T04:23:53.074Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 368,
-    "ciRuns": 245,
-    "landedPrs": 500,
-    "landedBatches": 219,
+    "batchSeq": 369,
+    "ciRuns": 246,
+    "landedPrs": 503,
+    "landedBatches": 220,
     "redBatches": 25,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-14T03:52:40.584Z",
-      "type": "land-blessed",
-      "batchId": "b317",
-      "prs": [
-        22831
-      ],
-      "sha": "053b89ede69e20872940878646ad194e27b890fd",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49208257022"
-    },
-    {
-      "at": "2026-12-14T03:52:43.410Z",
-      "type": "landed",
-      "batchId": "b317",
-      "prs": [
-        22831
-      ],
-      "sha": "053b89ede69e20872940878646ad194e27b890fd",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49208257022"
-    },
     {
       "at": "2026-12-14T04:44:20.844Z",
       "type": "batch-started",
@@ -3296,9 +3309,39 @@
       "type": "error",
       "detail": "GET /repos/cheaper-inference/OmniRoute/issues/22779/comments?per_page=100 → 503: No server is currently available to service your request. Sorry about that. Please try resubmitting your request and contact us if the problem persists.",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49754007636"
+    },
+    {
+      "at": "2026-12-16T08:32:34.790Z",
+      "type": "landed",
+      "batchId": "b367",
+      "prs": [
+        22779,
+        22892,
+        22256
+      ],
+      "sha": "609e39ebe192335f0b7339f79b7882b4dcbb61b3",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49754170172"
+    },
+    {
+      "at": "2026-12-16T08:33:23.468Z",
+      "type": "batch-started",
+      "batchId": "b369",
+      "prs": [
+        19549,
+        22767
+      ],
+      "sha": "2e05a175f75d6ba7f892f523ca594381362c6629",
+      "detail": "2 PR(s) on 5e44e2dccbc7; window 9; stacked on b368, compared with b6f49fc8ecde",
+      "labeledAt": {
+        "19549": "2026-12-16T08:27:37Z",
+        "22767": "2026-12-16T08:29:04Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49754170172"
     }
   ],
-  "updatedAt": "2026-12-16T08:32:07.512Z",
+  "updatedAt": "2026-12-16T08:33:25.004Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3309,50 +3352,29 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T08:26:40.392Z",
+  "lastFullReadAt": "2026-12-16T08:32:49.047Z",
   "stack": [
     {
-      "batchId": "b368",
-      "candidateRef": "omni-queue/release-v3.8.56/b368-5e44e2dccbc7",
-      "candidateSha": "5e44e2dccbc78c5e2e6a59263db305da5fe54362",
-      "baseSha": "609e39ebe192335f0b7339f79b7882b4dcbb61b3",
+      "batchId": "b369",
+      "candidateRef": "omni-queue/release-v3.8.56/b369-2e05a175f75d",
+      "candidateSha": "2e05a175f75d6ba7f892f523ca594381362c6629",
+      "baseSha": "5e44e2dccbc78c5e2e6a59263db305da5fe54362",
       "compareSha": "b6f49fc8ecde7ee38a3b9b9830f34462628ca2dc",
-      "treeSha": "b9d4708dbaebe4a80b912f46a96e99ecab99742b",
+      "treeSha": "b436894147c3e02435e8cbdd676ab9aea05bf635",
       "prs": [
         {
-          "n": 22470,
-          "head": "9204f62365e6e869fa1634475a0185eae1f98f27",
-          "title": "fix(dashboard): leave deactivated accounts out of the combined quota",
-          "author": "PauloFH",
-          "labeledAt": "2026-12-16T08:17:36Z"
+          "n": 19549,
+          "head": "c8dabdedf982cee50cd9d13fa7051c2fe7541221",
+          "title": "fix(settings): keep the model catalog cache when learned rate limits persist",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-16T08:27:37Z"
         },
         {
-          "n": 21343,
-          "head": "caa9d26e7cbfd40297f2318d55dfebfb139a6d2e",
-          "title": "fix(providers): move Liquid AI to api.liquid.ai/openai/v1",
-          "author": "PixmaNts",
-          "labeledAt": "2026-12-16T08:20:59Z"
-        },
-        {
-          "n": 23026,
-          "head": "ef7bfc3cb459e1b003388223da17d0a7b218a679",
-          "title": "fix(authz): require credentials off loopback on spawn and MCP routes in open mode",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T08:23:59Z"
-        },
-        {
-          "n": 23005,
-          "head": "4b1eb5815bed6a46bc453b3727944bcbf9dee238",
-          "title": "fix(sse): cool the account that served when a request fails after an in-pipeline rotation",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T08:25:25Z"
-        },
-        {
-          "n": 22549,
-          "head": "f9ef408431f705ee5ff2beccb5a3060d4962de48",
-          "title": "docs: describe auto/offline as a scoring pack, not local-only",
-          "author": "TuanNancy",
-          "labeledAt": "2026-12-16T08:26:26Z"
+          "n": 22767,
+          "head": "df29e967df3615c02c87910251cb0461ea50c8b1",
+          "title": "fix(auth): normalize command-code Authorization token (#22710)",
+          "author": "rafacpti23",
+          "labeledAt": "2026-12-16T08:29:04Z"
         }
       ],
       "chainPrs": [
@@ -3390,16 +3412,45 @@
           "title": "fix(sse): refresh the pinned client versions sent to upstream providers",
           "author": "backryun",
           "labeledAt": "2026-12-16T08:05:37Z"
+        },
+        {
+          "n": 22470,
+          "head": "9204f62365e6e869fa1634475a0185eae1f98f27",
+          "title": "fix(dashboard): leave deactivated accounts out of the combined quota",
+          "author": "PauloFH",
+          "labeledAt": "2026-12-16T08:17:36Z"
+        },
+        {
+          "n": 21343,
+          "head": "caa9d26e7cbfd40297f2318d55dfebfb139a6d2e",
+          "title": "fix(providers): move Liquid AI to api.liquid.ai/openai/v1",
+          "author": "PixmaNts",
+          "labeledAt": "2026-12-16T08:20:59Z"
+        },
+        {
+          "n": 23026,
+          "head": "ef7bfc3cb459e1b003388223da17d0a7b218a679",
+          "title": "fix(authz): require credentials off loopback on spawn and MCP routes in open mode",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T08:23:59Z"
+        },
+        {
+          "n": 23005,
+          "head": "4b1eb5815bed6a46bc453b3727944bcbf9dee238",
+          "title": "fix(sse): cool the account that served when a request fails after an in-pipeline rotation",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T08:25:25Z"
+        },
+        {
+          "n": 22549,
+          "head": "f9ef408431f705ee5ff2beccb5a3060d4962de48",
+          "title": "docs: describe auto/offline as a scoring pack, not local-only",
+          "author": "TuanNancy",
+          "labeledAt": "2026-12-16T08:26:26Z"
         }
       ],
-      "startedAt": "2026-12-16T08:27:21.272Z",
+      "startedAt": "2026-12-16T08:33:18.720Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T08:31:33.529Z"
-  },
-  "failedTicks": 1,
-  "failedSince": "2026-12-16T08:32:07.512Z"
+  ]
 }
