@@ -2,7 +2,123 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b351",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b351-75d4e5711a23",
+    "candidateSha": "75d4e5711a23a9290705a9c45883ef0230d3d5ad",
+    "baseSha": "f65447042cd647f95139bfb4a4dc516ef1df91ef",
+    "treeSha": "09f64e9b40c53ed9a5d4f78bf874a8da9b6cd5ff",
+    "prs": [
+      {
+        "n": 22020,
+        "head": "5532b2d6cc228a2ad40a5acd5860d2bd7b8814fa",
+        "title": "fix(autoCombo): stop advertising a context-sized output limit",
+        "author": "TuanNancy",
+        "labeledAt": "2026-12-16T03:43:14Z"
+      },
+      {
+        "n": 22005,
+        "head": "ceee16886f0808ce22b47aec53282a0ad4314a90",
+        "title": "fix(dashboard): derive the provider referral official page from requiredAction",
+        "author": "TuanNancy",
+        "labeledAt": "2026-12-16T03:43:19Z"
+      },
+      {
+        "n": 19627,
+        "head": "a06ae9c18c528638731b5568b28823c859fc3749",
+        "title": "fix(sse): translator fixes: NVIDIA reasoning alias, OpenCode Go deepseek response_format",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-16T03:43:26Z"
+      },
+      {
+        "n": 20337,
+        "head": "0b4a1ab8a0eedd543ae45ced76fa6a689f9f3f2e",
+        "title": "fix(executors): report the body that was sent last after a recovery retry",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-16T03:43:32Z"
+      }
+    ],
+    "stage": "landing",
+    "startedAt": "2026-12-16T04:23:53.074Z",
+    "attempts": 0,
+    "bisect": {
+      "rootBatchId": "b349",
+      "segments": [
+        [
+          {
+            "n": 22020,
+            "head": "5532b2d6cc228a2ad40a5acd5860d2bd7b8814fa",
+            "title": "fix(autoCombo): stop advertising a context-sized output limit",
+            "author": "TuanNancy",
+            "labeledAt": "2026-12-16T03:43:14Z"
+          },
+          {
+            "n": 22005,
+            "head": "ceee16886f0808ce22b47aec53282a0ad4314a90",
+            "title": "fix(dashboard): derive the provider referral official page from requiredAction",
+            "author": "TuanNancy",
+            "labeledAt": "2026-12-16T03:43:19Z"
+          },
+          {
+            "n": 19627,
+            "head": "a06ae9c18c528638731b5568b28823c859fc3749",
+            "title": "fix(sse): translator fixes: NVIDIA reasoning alias, OpenCode Go deepseek response_format",
+            "author": "serenity-X",
+            "labeledAt": "2026-12-16T03:43:26Z"
+          },
+          {
+            "n": 20337,
+            "head": "0b4a1ab8a0eedd543ae45ced76fa6a689f9f3f2e",
+            "title": "fix(executors): report the body that was sent last after a recovery retry",
+            "author": "serenity-X",
+            "labeledAt": "2026-12-16T03:43:32Z"
+          }
+        ],
+        [
+          {
+            "n": 21836,
+            "head": "c88318f7d41334641ab2c4fd9d5e2ecfccca282f",
+            "title": "fix(combo): keep the same-model retry on the last target when a model lockout applies",
+            "author": "MikeTuev",
+            "labeledAt": "2026-12-16T03:43:37Z"
+          },
+          {
+            "n": 22516,
+            "head": "224858deafee45bad40b7febb86d805ce26be855",
+            "title": "fix(translator): normalize Gemini OpenAPI-subset tool schemas to JSON Schema",
+            "author": "MikeTuev",
+            "labeledAt": "2026-12-16T03:43:44Z"
+          }
+        ],
+        [
+          {
+            "n": 20287,
+            "head": "7e0c9e711f6549be75bfc19e734ae35fdd7bd49c",
+            "title": "fix(resilience): default CREDENTIAL_GATE_AUTH_DIAGNOSES_ONLY to true (#20256)",
+            "author": "rafacpti23",
+            "labeledAt": "2026-12-16T03:43:48Z"
+          },
+          {
+            "n": 21614,
+            "head": "e226e669ffd1389740c542482e0fa7493d095f81",
+            "title": "fix(providers): discover live authenticated models for qwen-cloud-token-plan (#21409)",
+            "author": "rafacpti23",
+            "labeledAt": "2026-12-16T03:43:54Z"
+          }
+        ]
+      ],
+      "culprits": [],
+      "landed": [],
+      "steps": 3,
+      "hang": false,
+      "knownRed": [
+        21836,
+        22516
+      ]
+    },
+    "landAttempts": 1
+  },
   "baseChecks": [
     {
       "baseSha": "f65447042cd647f95139bfb4a4dc516ef1df91ef",
@@ -88,45 +204,6 @@
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-13T15:17:18.755Z",
-      "type": "landed",
-      "batchId": "b301",
-      "prs": [
-        22453
-      ],
-      "sha": "9e3e09f7b658f0db7805c71a6d951c171919ac72",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49126658891"
-    },
-    {
-      "at": "2026-12-13T16:27:20.287Z",
-      "type": "batch-started",
-      "batchId": "b302",
-      "prs": [
-        22783,
-        22784
-      ],
-      "sha": "7ee32f198c8c5ace2530564f9adcc6bad2e2a41d",
-      "detail": "2 PR(s) on 9e3e09f7b658; window 9",
-      "labeledAt": {
-        "22783": "2026-12-13T16:15:46Z",
-        "22784": "2026-12-13T16:16:36Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49134059468"
-    },
-    {
-      "at": "2026-12-13T16:51:14.308Z",
-      "type": "checks-green",
-      "batchId": "b302",
-      "prs": [
-        22783,
-        22784
-      ],
-      "sha": "7ee32f198c8c5ace2530564f9adcc6bad2e2a41d",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49136636983"
-    },
     {
       "at": "2026-12-13T16:51:33.561Z",
       "type": "land-blessed",
@@ -3024,9 +3101,53 @@
       "sha": "0106a7a050845f88a8a5b5963cae322c210372d6",
       "detail": "prefix 6 of 8 (parallel round); failed: Gate / Quality,Fast Quality Gates",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49718770320"
+    },
+    {
+      "at": "2026-12-16T04:46:14.326Z",
+      "type": "checks-green",
+      "batchId": "b350",
+      "prs": [
+        22020,
+        22005
+      ],
+      "sha": "ba898c509c906ce8a71e6ffe902875f1070b46aa",
+      "detail": "prefix 2 of 8 (parallel round)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49720855050"
+    },
+    {
+      "at": "2026-12-16T04:46:17.160Z",
+      "type": "checks-green",
+      "batchId": "b351",
+      "prs": [
+        22020,
+        22005,
+        19627,
+        20337
+      ],
+      "sha": "75d4e5711a23a9290705a9c45883ef0230d3d5ad",
+      "detail": "prefix 4 of 8 (parallel round)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49720855050"
+    },
+    {
+      "at": "2026-12-16T04:46:17.161Z",
+      "type": "bisect-split",
+      "batchId": "b351",
+      "prs": [
+        22020,
+        22005,
+        19627,
+        20337,
+        21836,
+        22516,
+        20287,
+        21614
+      ],
+      "sha": "75d4e5711a23a9290705a9c45883ef0230d3d5ad",
+      "detail": "prefix of 4 green, lands first; the culprit is within #21836, #22516",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49720855050"
     }
   ],
-  "updatedAt": "2026-12-16T04:31:08.157Z",
+  "updatedAt": "2026-12-16T04:46:40.901Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3037,287 +3158,8 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "round": {
-    "rootBatchId": "b349",
-    "segment": [
-      {
-        "n": 22020,
-        "head": "5532b2d6cc228a2ad40a5acd5860d2bd7b8814fa",
-        "title": "fix(autoCombo): stop advertising a context-sized output limit",
-        "author": "TuanNancy",
-        "labeledAt": "2026-12-16T03:43:14Z"
-      },
-      {
-        "n": 22005,
-        "head": "ceee16886f0808ce22b47aec53282a0ad4314a90",
-        "title": "fix(dashboard): derive the provider referral official page from requiredAction",
-        "author": "TuanNancy",
-        "labeledAt": "2026-12-16T03:43:19Z"
-      },
-      {
-        "n": 19627,
-        "head": "a06ae9c18c528638731b5568b28823c859fc3749",
-        "title": "fix(sse): translator fixes: NVIDIA reasoning alias, OpenCode Go deepseek response_format",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-16T03:43:26Z"
-      },
-      {
-        "n": 20337,
-        "head": "0b4a1ab8a0eedd543ae45ced76fa6a689f9f3f2e",
-        "title": "fix(executors): report the body that was sent last after a recovery retry",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-16T03:43:32Z"
-      },
-      {
-        "n": 21836,
-        "head": "c88318f7d41334641ab2c4fd9d5e2ecfccca282f",
-        "title": "fix(combo): keep the same-model retry on the last target when a model lockout applies",
-        "author": "MikeTuev",
-        "labeledAt": "2026-12-16T03:43:37Z"
-      },
-      {
-        "n": 22516,
-        "head": "224858deafee45bad40b7febb86d805ce26be855",
-        "title": "fix(translator): normalize Gemini OpenAPI-subset tool schemas to JSON Schema",
-        "author": "MikeTuev",
-        "labeledAt": "2026-12-16T03:43:44Z"
-      },
-      {
-        "n": 20287,
-        "head": "7e0c9e711f6549be75bfc19e734ae35fdd7bd49c",
-        "title": "fix(resilience): default CREDENTIAL_GATE_AUTH_DIAGNOSES_ONLY to true (#20256)",
-        "author": "rafacpti23",
-        "labeledAt": "2026-12-16T03:43:48Z"
-      },
-      {
-        "n": 21614,
-        "head": "e226e669ffd1389740c542482e0fa7493d095f81",
-        "title": "fix(providers): discover live authenticated models for qwen-cloud-token-plan (#21409)",
-        "author": "rafacpti23",
-        "labeledAt": "2026-12-16T03:43:54Z"
-      }
-    ],
-    "bisect": {
-      "rootBatchId": "b349",
-      "segments": [
-        [
-          {
-            "n": 22020,
-            "head": "5532b2d6cc228a2ad40a5acd5860d2bd7b8814fa",
-            "title": "fix(autoCombo): stop advertising a context-sized output limit",
-            "author": "TuanNancy",
-            "labeledAt": "2026-12-16T03:43:14Z"
-          },
-          {
-            "n": 22005,
-            "head": "ceee16886f0808ce22b47aec53282a0ad4314a90",
-            "title": "fix(dashboard): derive the provider referral official page from requiredAction",
-            "author": "TuanNancy",
-            "labeledAt": "2026-12-16T03:43:19Z"
-          },
-          {
-            "n": 19627,
-            "head": "a06ae9c18c528638731b5568b28823c859fc3749",
-            "title": "fix(sse): translator fixes: NVIDIA reasoning alias, OpenCode Go deepseek response_format",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-16T03:43:26Z"
-          },
-          {
-            "n": 20337,
-            "head": "0b4a1ab8a0eedd543ae45ced76fa6a689f9f3f2e",
-            "title": "fix(executors): report the body that was sent last after a recovery retry",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-16T03:43:32Z"
-          },
-          {
-            "n": 21836,
-            "head": "c88318f7d41334641ab2c4fd9d5e2ecfccca282f",
-            "title": "fix(combo): keep the same-model retry on the last target when a model lockout applies",
-            "author": "MikeTuev",
-            "labeledAt": "2026-12-16T03:43:37Z"
-          },
-          {
-            "n": 22516,
-            "head": "224858deafee45bad40b7febb86d805ce26be855",
-            "title": "fix(translator): normalize Gemini OpenAPI-subset tool schemas to JSON Schema",
-            "author": "MikeTuev",
-            "labeledAt": "2026-12-16T03:43:44Z"
-          },
-          {
-            "n": 20287,
-            "head": "7e0c9e711f6549be75bfc19e734ae35fdd7bd49c",
-            "title": "fix(resilience): default CREDENTIAL_GATE_AUTH_DIAGNOSES_ONLY to true (#20256)",
-            "author": "rafacpti23",
-            "labeledAt": "2026-12-16T03:43:48Z"
-          },
-          {
-            "n": 21614,
-            "head": "e226e669ffd1389740c542482e0fa7493d095f81",
-            "title": "fix(providers): discover live authenticated models for qwen-cloud-token-plan (#21409)",
-            "author": "rafacpti23",
-            "labeledAt": "2026-12-16T03:43:54Z"
-          }
-        ]
-      ],
-      "culprits": [],
-      "landed": [],
-      "steps": 0,
-      "hang": false,
-      "knownRed": [
-        22020,
-        22005,
-        19627,
-        20337,
-        21836,
-        22516,
-        20287,
-        21614
-      ]
-    },
-    "onto": null,
-    "startedAt": "2026-12-16T04:24:15.592Z",
-    "probes": [
-      {
-        "batchId": "b350",
-        "candidateRef": "omni-queue/release-v3.8.56/b350-ba898c509c90",
-        "candidateSha": "ba898c509c906ce8a71e6ffe902875f1070b46aa",
-        "baseSha": "f65447042cd647f95139bfb4a4dc516ef1df91ef",
-        "treeSha": "c13c3876617e8b534f5fffb2ddbb67bf66ade63c",
-        "prs": [
-          {
-            "n": 22020,
-            "head": "5532b2d6cc228a2ad40a5acd5860d2bd7b8814fa",
-            "title": "fix(autoCombo): stop advertising a context-sized output limit",
-            "author": "TuanNancy",
-            "labeledAt": "2026-12-16T03:43:14Z"
-          },
-          {
-            "n": 22005,
-            "head": "ceee16886f0808ce22b47aec53282a0ad4314a90",
-            "title": "fix(dashboard): derive the provider referral official page from requiredAction",
-            "author": "TuanNancy",
-            "labeledAt": "2026-12-16T03:43:19Z"
-          }
-        ],
-        "size": 2,
-        "startedAt": "2026-12-16T04:23:35.736Z",
-        "status": "testing"
-      },
-      {
-        "batchId": "b351",
-        "candidateRef": "omni-queue/release-v3.8.56/b351-75d4e5711a23",
-        "candidateSha": "75d4e5711a23a9290705a9c45883ef0230d3d5ad",
-        "baseSha": "f65447042cd647f95139bfb4a4dc516ef1df91ef",
-        "treeSha": "09f64e9b40c53ed9a5d4f78bf874a8da9b6cd5ff",
-        "prs": [
-          {
-            "n": 22020,
-            "head": "5532b2d6cc228a2ad40a5acd5860d2bd7b8814fa",
-            "title": "fix(autoCombo): stop advertising a context-sized output limit",
-            "author": "TuanNancy",
-            "labeledAt": "2026-12-16T03:43:14Z"
-          },
-          {
-            "n": 22005,
-            "head": "ceee16886f0808ce22b47aec53282a0ad4314a90",
-            "title": "fix(dashboard): derive the provider referral official page from requiredAction",
-            "author": "TuanNancy",
-            "labeledAt": "2026-12-16T03:43:19Z"
-          },
-          {
-            "n": 19627,
-            "head": "a06ae9c18c528638731b5568b28823c859fc3749",
-            "title": "fix(sse): translator fixes: NVIDIA reasoning alias, OpenCode Go deepseek response_format",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-16T03:43:26Z"
-          },
-          {
-            "n": 20337,
-            "head": "0b4a1ab8a0eedd543ae45ced76fa6a689f9f3f2e",
-            "title": "fix(executors): report the body that was sent last after a recovery retry",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-16T03:43:32Z"
-          }
-        ],
-        "size": 4,
-        "startedAt": "2026-12-16T04:23:53.074Z",
-        "status": "testing"
-      },
-      {
-        "batchId": "b352",
-        "candidateRef": "omni-queue/release-v3.8.56/b352-0106a7a05084",
-        "candidateSha": "0106a7a050845f88a8a5b5963cae322c210372d6",
-        "baseSha": "f65447042cd647f95139bfb4a4dc516ef1df91ef",
-        "treeSha": "88b60a7f2abcbdd9bdebf2d76df0d73160405131",
-        "prs": [
-          {
-            "n": 22020,
-            "head": "5532b2d6cc228a2ad40a5acd5860d2bd7b8814fa",
-            "title": "fix(autoCombo): stop advertising a context-sized output limit",
-            "author": "TuanNancy",
-            "labeledAt": "2026-12-16T03:43:14Z"
-          },
-          {
-            "n": 22005,
-            "head": "ceee16886f0808ce22b47aec53282a0ad4314a90",
-            "title": "fix(dashboard): derive the provider referral official page from requiredAction",
-            "author": "TuanNancy",
-            "labeledAt": "2026-12-16T03:43:19Z"
-          },
-          {
-            "n": 19627,
-            "head": "a06ae9c18c528638731b5568b28823c859fc3749",
-            "title": "fix(sse): translator fixes: NVIDIA reasoning alias, OpenCode Go deepseek response_format",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-16T03:43:26Z"
-          },
-          {
-            "n": 20337,
-            "head": "0b4a1ab8a0eedd543ae45ced76fa6a689f9f3f2e",
-            "title": "fix(executors): report the body that was sent last after a recovery retry",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-16T03:43:32Z"
-          },
-          {
-            "n": 21836,
-            "head": "c88318f7d41334641ab2c4fd9d5e2ecfccca282f",
-            "title": "fix(combo): keep the same-model retry on the last target when a model lockout applies",
-            "author": "MikeTuev",
-            "labeledAt": "2026-12-16T03:43:37Z"
-          },
-          {
-            "n": 22516,
-            "head": "224858deafee45bad40b7febb86d805ce26be855",
-            "title": "fix(translator): normalize Gemini OpenAPI-subset tool schemas to JSON Schema",
-            "author": "MikeTuev",
-            "labeledAt": "2026-12-16T03:43:44Z"
-          }
-        ],
-        "size": 6,
-        "startedAt": "2026-12-16T04:24:11.244Z",
-        "status": "red",
-        "failedChecks": [
-          "Fast Quality Gates"
-        ],
-        "passedChecks": [
-          "Bun SQLite Compatibility (ubuntu-latest)",
-          "Bun SQLite Compatibility (windows-latest)",
-          "Candidate Pre-flight (static)",
-          "Change Classification",
-          "Docs Gates (fast-path)",
-          "Docs Lint (prose — advisory)",
-          "Docs Sync (Strict)",
-          "Ecosystem E2E (live server)",
-          "i18n Glossary (zh-CN, ko)",
-          "i18n UI Coverage",
-          "i18n Validation (all languages)",
-          "Install-scripts policy",
-          "Merge integrity (changelog + generated skills)",
-          "Protocol Clients E2E (live server, advisory)",
-          "Quality Gates (Extended)",
-          "Security Tests"
-        ]
-      }
-    ]
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-16T04:46:40.901Z"
   }
 }
