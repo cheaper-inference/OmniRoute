@@ -232,3 +232,62 @@ test("a 504 after a 422 rotation A -> B cools the model on B", async () => {
     globalThis.fetch = originalFetch;
   }
 });
+
+test("a daily-quota 429 after a 422 rotation A -> B locks the model on B, not A", async () => {
+  const a = await createAccount("rotation-quota-a", A, 1);
+  const b = await createAccount("rotation-quota-b", B, 2);
+  const model = "gemini-2.5-flash";
+  const modelCalls: string[] = [];
+  let byopCooldown: string | undefined;
+
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    const request = input instanceof Request ? input : new Request(input, init);
+    const token = bearer(request);
+    if (request.url.endsWith(":loadCodeAssist")) {
+      return token === A.access
+        ? json({})
+        : json({ cloudaicompanionProject: "projects/b-project" });
+    }
+    if (request.url.endsWith(":onboardUser")) {
+      return token === A.access
+        ? json({ done: true })
+        : json({ done: true, cloudaicompanionProject: { name: "projects/b-project" } });
+    }
+    if (new URL(request.url).pathname.endsWith(":streamGenerateContent")) {
+      modelCalls.push(token);
+      byopCooldown ??= (await readRow(a)).rateLimitedUntil;
+      return new Response(
+        JSON.stringify({
+          error: {
+            code: 429,
+            message: `You have exhausted today's quota for model ${model}, try again tomorrow.`,
+            status: "RESOURCE_EXHAUSTED",
+          },
+        }),
+        { status: 429, headers: { "Content-Type": "application/json" } }
+      );
+    }
+    throw new Error(`Unexpected external fetch: ${request.url}`);
+  };
+
+  try {
+    const response = await handleChat(
+      buildRequest({
+        body: {
+          model: `antigravity/${model}`,
+          stream: false,
+          messages: [{ role: "user", content: "hello" }],
+        },
+      })
+    );
+    await response.text();
+    assert.equal(modelCalls[0], B.access, "B was reached after A's BYOP rejection");
+    assert.ok(byopCooldown, "A was already cooled by its own BYOP rejection");
+    assert.ok(getModelLockoutInfo("antigravity", b, model), "B's exhausted model is locked");
+    assert.equal(getModelLockoutInfo("antigravity", a, model), null, "A's model is not locked");
+    assert.equal((await readRow(a)).rateLimitedUntil, byopCooldown, "A keeps its BYOP cooldown");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
