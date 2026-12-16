@@ -31,7 +31,7 @@ import { fileURLToPath } from "node:url";
 function resolveRootDir(rootDir) {
   if (rootDir) return rootDir;
   try {
-    return dirname(dirname(fileURLToPath(import.meta.url)));
+    return resolve(dirname(fileURLToPath(import.meta.url)), "../..");
   } catch {
     return process.cwd();
   }

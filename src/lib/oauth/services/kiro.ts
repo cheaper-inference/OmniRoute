@@ -8,6 +8,7 @@ import {
   KIRO_PROFILE_REGIONS,
   kiroApiKeyRuntimeHost,
 } from "@omniroute/open-sse/services/kiroRegion.ts";
+import { buildKiroIdentityHeaders } from "@omniroute/open-sse/shared/kiroIdentity.ts";
 
 /**
  * Kiro OAuth Service
@@ -497,6 +498,7 @@ export class KiroService {
         "x-amz-target": "AmazonCodeWhispererService.ListAvailableProfiles",
         Accept: "application/json",
         tokentype: "API_KEY",
+        ...buildKiroIdentityHeaders({ apiKey: accessToken }),
       },
       body: JSON.stringify({ maxResults: 10 }),
       signal: AbortSignal.timeout(KIRO_API_KEY_VALIDATION_TIMEOUT_MS),
@@ -532,6 +534,7 @@ export class KiroService {
             Authorization: `Bearer ${apiKey}`,
             tokentype: "API_KEY",
             Accept: "application/json",
+            ...buildKiroIdentityHeaders({ apiKey }),
           },
           signal: AbortSignal.timeout(KIRO_API_KEY_VALIDATION_TIMEOUT_MS),
         }

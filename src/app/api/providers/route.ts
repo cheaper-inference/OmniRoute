@@ -80,6 +80,11 @@ import {
   isCompatibleQuotaProvider,
 } from "@/shared/utils/compatibleQuotaCheck";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
+import { getProviderNodeById } from "@/lib/db/providers/nodes";
+import {
+  SYSTEM_ONE_NODE_ID_PREFIX,
+  SYSTEM_ONE_NODE_TYPE,
+} from "@/shared/constants/systemOneProvider";
 import { parseM365RefreshToken } from "@/lib/providers/m365RefreshToken";
 import { runConnectionFollowUp } from "@/lib/providers/connectionFollowUps";
 
@@ -219,6 +224,22 @@ export async function GET(request: Request) {
   }
 }
 
+/** 409 for an `allowOverwrite: false` request that matched a stored connection, else null. */
+function providerNameConflictResponse(error: unknown): NextResponse | null {
+  const { code, existingId } = (error ?? {}) as { code?: unknown; existingId?: unknown };
+  if (code !== "PROVIDER_NAME_CONFLICT") return null;
+  return NextResponse.json(
+    {
+      error: {
+        message: "A connection with this name or key already exists",
+        code: "PROVIDER_NAME_CONFLICT",
+        existingId: typeof existingId === "string" ? existingId : null,
+      },
+    },
+    { status: 409 }
+  );
+}
+
 // POST /api/providers - Create new connection (API Key only, OAuth via separate flow)
 export async function POST(request: Request) {
   const authError = await requireManagementAuth(request);
@@ -244,6 +265,7 @@ export async function POST(request: Request) {
       testStatus,
       providerSpecificData: incomingPsd,
       allowNoCredential,
+      allowOverwrite,
       proxyEnabled,
     } = validation.data;
     const provider = resolveProviderId(requestedProvider);
@@ -276,6 +298,7 @@ export async function POST(request: Request) {
       isManagedProviderConnectionId(provider) ||
       isOpenAICompatibleProvider(provider) ||
       isAnthropicCompatibleProvider(provider) ||
+      String(provider).startsWith(SYSTEM_ONE_NODE_ID_PREFIX) ||
       isNoAuthProvider;
 
     if (!isValidProvider) {
@@ -350,7 +373,7 @@ export async function POST(request: Request) {
             error:
               error instanceof Error
                 ? error.message
-                : "Die ChatGPT-Browserprüfung konnte nicht abgeschlossen werden.",
+                : "The ChatGPT browser validation could not be completed.",
           },
           { status: 400 }
         );
@@ -390,6 +413,13 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: sanitizeErrorMessage(hydrated.error) }, { status: 400 });
       }
       providerSpecificData = hydrated.data;
+    } else if (String(provider).startsWith(SYSTEM_ONE_NODE_ID_PREFIX)) {
+      const node = (await getProviderNodeById(provider)) as { type?: unknown } | null;
+      if (node?.type !== SYSTEM_ONE_NODE_TYPE) {
+        return NextResponse.json({ error: "System One provider node not found" }, { status: 404 });
+      }
+      // The System One route takes its destination from the node configuration.
+      providerSpecificData = null;
     }
 
     if (isCompatibleQuotaProvider(provider) && providerSpecificData) {
@@ -409,6 +439,7 @@ export async function POST(request: Request) {
     const newConnection = await createProviderConnection({
       provider,
       ...(proxyEnabled !== undefined ? { proxyEnabled } : {}),
+      ...(allowOverwrite === false ? { allowOverwrite } : {}),
       authType: "apikey",
       name,
       apiKey: persistedApiKey,
@@ -503,6 +534,8 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ connection: result }, { status: 201 });
   } catch (error) {
+    const conflict = providerNameConflictResponse(error);
+    if (conflict) return conflict;
     console.log("Error creating provider:", error);
     return NextResponse.json({ error: "Failed to create provider" }, { status: 500 });
   }

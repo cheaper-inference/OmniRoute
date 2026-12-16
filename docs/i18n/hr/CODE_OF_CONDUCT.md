@@ -60,18 +60,13 @@ Primjeri predstavljanja naše zajednice uključuju korištenje službene e-mail 
 objavljivanje putem službenog računa na društvenim mrežama ili djelovanje kao
 imenovani predstavnik na mrežnom ili izvanmrežnom događaju.
 
-## Provedba
+## Ovrha
 
-Slučajevi zlostavljajućeg, uznemiravajućeg ili na drugi način neprihvatljivog
-ponašanja mogu se prijaviti voditeljima zajednice odgovornim za provedbu
-otvaranjem privatnog sigurnosnog upozorenja na
-<https://github.com/diegosouzapw/OmniRoute/security/advisories/new>
-ili slanjem e-maila voditelju održavanja na diegosouza.pw@outlook.com.
-Za sigurnosno osjetljive incidente, pogledajte [`SECURITY.md`](SECURITY.md).
-Sve pritužbe bit će pravodobno i pravedno pregledane i istražene.
+Slučajevi zlostavljanja, uznemiravanja ili na neki drugi način neprihvatljivog ponašanja mogu se prijaviti vođama zajednice odgovornim za provedbu otvaranjem privatnog sigurnosnog savjetovališta na
+<https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
+ili slanjem e-pošte održavatelju na diegosouza.pw@outlook.com. Za sigurnosno osjetljive incidente pogledajte [`SECURITY.md`](SECURITY.md). Sve pritužbe bit će pregledane i istražene brzo i pošteno.
 
-Svi voditelji zajednice obvezni su poštovati privatnost i sigurnost
-prijavitelja svakog incidenta.
+Svi čelnici zajednica dužni su poštivati privatnost i sigurnost prijavitelja svakog incidenta.
 
 ## Smjernice za Provedbu
 

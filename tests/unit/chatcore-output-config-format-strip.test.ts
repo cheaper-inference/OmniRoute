@@ -74,6 +74,14 @@ test("claude OAuth provider keeps output_config.format (control)", () => {
   assert.deepEqual(body.output_config, { effort: "high", format: TITLE_SCHEMA });
 });
 
+test("Cheaper Inference (cheaperinference and its cinf alias) keeps output_config.format (KEA-10155)", () => {
+  for (const id of ["cheaperinference", "cinf"]) {
+    const body = titleGenBody();
+    stripOutputConfigFormatForCompat(body, id);
+    assert.deepEqual(body.output_config, { effort: "high", format: TITLE_SCHEMA });
+  }
+});
+
 test("Claude-compatible gateway strips format and keeps effort", () => {
   const body = titleGenBody();
   stripOutputConfigFormatForCompat(body, "anthropic-compatible-xyz");
