@@ -410,15 +410,18 @@ function hasAgentGuardLiveTestExemption(options: {
   return options.forceLiveComboTest === true || options.agentGuardTrustedLiveTest === true;
 }
 
+/** The credential-selection flags a combo target may carry. */
+type ComboTargetSelectionFlags = {
+  allowRateLimitedConnection?: boolean;
+  allowModelLockedConnection?: boolean;
+};
+
 /**
  * Credential-selection allowances a combo target may carry: a transiently
  * rate-limited provider, and the last target's same-model retry past the model
  * lock its own first failure created.
  */
-function comboTargetSelectionAllowances(target: {
-  allowRateLimitedConnection?: boolean;
-  allowModelLockedConnection?: boolean;
-}) {
+function comboTargetSelectionAllowances(target: ComboTargetSelectionFlags) {
   return {
     ...(target.allowRateLimitedConnection ? { allowRateLimitedConnections: true } : {}),
     ...(target.allowModelLockedConnection ? { allowModelLockedConnections: true } : {}),
@@ -428,6 +431,14 @@ function comboTargetSelectionAllowances(target: {
 /** A combo target's traffic type: shadow targets meet the agent guard without recording state. */
 function trafficTypeOf(target: { trafficType?: "production" | "shadow" } | undefined) {
   return target?.trafficType;
+}
+
+/** A combo target's selection flags as the booleans handleSingleModelChat takes. */
+function comboTargetSelectionOptions(target?: ComboTargetSelectionFlags) {
+  return {
+    allowRateLimitedConnection: target?.allowRateLimitedConnection === true,
+    allowModelLockedConnection: target?.allowModelLockedConnection === true,
+  };
 }
 
 function logBreakerStateChange(name: string, from: string, to: string): void {
@@ -1361,9 +1372,7 @@ async function handleAdmittedChat(
       handleSingleModel: (
         b: any,
         m: string,
-        target?: {
-          allowRateLimitedConnection?: boolean;
-          allowModelLockedConnection?: boolean;
+        target?: ComboTargetSelectionFlags & {
           connectionId?: string | null;
           executionKey?: string | null;
           stepId?: string | null;
@@ -1403,8 +1412,7 @@ async function handleAdmittedChat(
             comboStepId: target?.stepId || null,
             comboExecutionKey: target?.executionKey || target?.stepId || null,
             skipUpstreamRetry: target?.failoverBeforeRetry ?? false,
-            allowRateLimitedConnection: target?.allowRateLimitedConnection === true,
-            allowModelLockedConnection: target?.allowModelLockedConnection === true,
+            ...comboTargetSelectionOptions(target),
             preselectedCredentials: (() => {
               const key = getComboCredentialCacheKey(m, target);
               const credentials = comboPreselectedCredentials.get(key);
