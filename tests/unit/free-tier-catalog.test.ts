@@ -21,7 +21,8 @@ test("FREE_TIER_BUDGETS holds positive integer monthly-token budgets", () => {
   // W10 adds Inferbase: 27 → 28.
   // W11 adds JamAI Base: 28 → 29.
   // Radar v2 plan 09 W01 adds DreamPrompting and Rewind: 29 → 31.
-  assert.equal(Object.keys(FREE_TIER_BUDGETS).length, 31);
+  // W18 adds Hanzo's daily request quota: https://docs.hanzo.ai/docs/agents/ (2026-12-07).
+  assert.equal(Object.keys(FREE_TIER_BUDGETS).length, 32);
   for (const [id, tokens] of Object.entries(FREE_TIER_BUDGETS)) {
     assert.ok(Number.isInteger(tokens) && tokens > 0, `${id} must be a positive integer`);
   }
@@ -47,6 +48,7 @@ test("FREE_TIER_BUDGETS holds positive integer monthly-token budgets", () => {
     "zai",
     "dahl",
     "regolo",
+    "gonkarouter",
     "alibaba",
     "alibaba-cn",
     "bigmodel",
@@ -80,17 +82,19 @@ test("computeFreeTierTotals sums the documented budgets", () => {
   // W10 adds Inferbase's estimated 1.2M.
   // W11 adds the 3M JamAI Base pool.
   // Radar v2 plan 09 W01 adds 15.15M across two provider budgets.
-  assert.equal(t.providerCount, 31);
-  assert.equal(t.documentedMonthlyTokens, 134_211_000);
+  // W18 adds Hanzo's estimated 1.2M: https://docs.hanzo.ai/docs/agents/ (2026-12-07).
+  assert.equal(t.providerCount, 32);
+  assert.equal(t.documentedMonthlyTokens, 135_411_000);
   assert.equal(typeof t.headline, "string");
-  assert.match(t.headline, /over 134M /);
+  assert.match(t.headline, /over 135M /);
 });
 
 test("computeFreeTierTotals can exclude ToS-avoid providers", () => {
   const all = computeFreeTierTotals();
   const clean = computeFreeTierTotals({ excludeTosAvoid: true });
   assert.equal(all.documentedMonthlyTokens - clean.documentedMonthlyTokens, 25_000);
-  assert.equal(clean.documentedMonthlyTokens, 134_186_000);
-  // 31 legacy provider budgets, minus one ToS-avoid provider.
-  assert.equal(clean.providerCount, 30);
+  // W18 adds one caution-rated Hanzo budget: https://docs.hanzo.ai/docs/agents/ (2026-12-07).
+  assert.equal(clean.documentedMonthlyTokens, 135_386_000);
+  // 32 legacy provider budgets, minus one ToS-avoid provider.
+  assert.equal(clean.providerCount, 31);
 });

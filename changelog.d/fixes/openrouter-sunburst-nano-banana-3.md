@@ -1,0 +1,1 @@
+- **fix(providers):** Register GPT Image 2.6 Sunburst and Nano Banana 3 for OpenRouter image generation and reference-image editing, including both routes through image combos.

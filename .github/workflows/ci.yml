@@ -741,12 +741,12 @@ jobs:
           OMNIROUTE_GATE_MODE: ${{ github.event_name == 'workflow_dispatch' && github.ref_name != 'main' && !startsWith(github.ref_name, 'release/v') && 'pr' || '' }}
       # Previously-orphaned contract gates (existed as files, never wired anywhere).
       # All exit 0 today: cli-i18n is a hard gate, openapi-coverage is a ratchet
-      # (floor ~36), openapi-security-tiers is advisory (Hard Rules #15/#17).
+      # (floor ~36), openapi-security-tiers fails on annotations that contradict GET exemptions (Hard Rules #15/#17).
       - name: CLI i18n consistency
         run: npm run check:cli-i18n
       - name: OpenAPI route coverage (ratchet)
         run: npm run check:openapi-coverage
-      - name: OpenAPI security-tier consistency (advisory)
+      - name: OpenAPI security-tier consistency
         run: npm run check:openapi-security-tiers
       # One FS inventory of src/app/api for both anti-hallucination directions.
       - name: API docs refs (openapi + prose → routes)
@@ -1013,6 +1013,15 @@ jobs:
           node-version: ${{ env.CI_NODE_VERSION }}
       - name: Fetch base branch
         run: git fetch --no-tags origin "${GITHUB_BASE_REF}"
+      # A pull_request run executes the PR's own workflow files, so a workflow that a fork adds
+      # runs on its first push. Workflow changes come from maintainers; the merge queue refuses
+      # them without protected-approved, and this step turns the PR red at once. The repository
+      # names arrive through env, never inlined into the script.
+      - name: Workflow changes from forks are refused
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+        run: node scripts/check/check-fork-workflow-changes.mjs
       # Plan 2026-11-13 (derived files are written at release): translation mirrors, the
       # non-English UI/CLI catalogs, generated docs and quality baselines each have ONE writer
       # (a translation wave, `release:refresh-derived`, a nightly refresh PR). A feature PR that

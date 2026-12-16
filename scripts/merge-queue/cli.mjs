@@ -26,6 +26,7 @@
 //                                       the open PRs ready for the label, pinned to their head
 //                                       SHAs (JSON + numbered markdown); changes nothing
 //   npm run queue -- approve --list <file.json> [--only 1,3,5] [--dry-run]
+//                            [--class]
 //                            [--include-agent-surface]
 //                                       label the items of a ready list whose head is still the
 //                                       listed SHA and that are still ready (ready.mjs)
@@ -84,9 +85,9 @@ import {
   createRequestCounter,
   graphqlVia,
   loadHolds,
-  defaultPlansDir,
   defaultReadyDir,
   readPrGates,
+  remoteReviewPlans,
 } from "./ready.mjs";
 import { buildEntries, collectPulls, summarize } from "./approval-shadow.mjs";
 
@@ -142,15 +143,18 @@ export const USAGE = [
   "                                           written for an older head (a plan that records no",
   "                                           head keeps the PR in, marked 'head not recorded');",
   "                                           default: our own PRs",
-  "        [--plans <dir>]                    review plans (default: _tasks/pipeline/prs/1-analyzed",
-  "                                           of the main checkout; read-only)",
+  "        [--plans <dir>]                    read review plans from this directory on disk",
+  "                                           (default: fetch _tasks origin main and read",
+  "                                           pipeline/prs/1-analyzed/ from origin/main)",
   '        [--holds <file>]                   held PRs, one "#N reason" per line (default:',
   "                                           holds.txt next to the lists); also for approve",
   "  approve --list <file.json>               label the listed PRs whose head is still the listed",
   "                                           SHA and that are still ready; protected-approved",
   "                                           first when needed; stops at the first problem",
   "        [--only 1,3,5]                     only those items of the list",
-  "        [--dry-run]                        say what would be labeled, label nothing",
+  "        [--dry-run]                        preview writes nothing to GitHub and no audit line",
+  "                                           may fetch git objects locally, as ready does",
+  "        [--class]                          approve eligible L0/L1 PRs by class (off by default)",
   "        [--include-agent-surface]          allow items that touch an agent surface (owner OK",
   "                                           by name, with --only)",
   "        [--allow-codeql-red]               allow items whose CodeQL failed or reports a new",
@@ -199,6 +203,7 @@ const BOOLEAN_FLAGS = [
   "--archive",
   "--bisections",
   "--allow-codeql-red",
+  "--class",
   "--dry-run",
   "--external",
   "--include-agent-surface",
@@ -226,6 +231,7 @@ const ALLOWED_FLAGS = {
   approve: [
     "--list",
     "--only",
+    "--class",
     "--dry-run",
     "--include-agent-surface",
     "--allow-codeql-red",
@@ -1145,7 +1151,7 @@ async function gitCommonDir(exec) {
 /**
  * `ready` and `approve` (ready.mjs) with the CLI's context plus: the chain checker (git in the
  * current checkout; deps.chain replaces it, null skips the chain), the Sonar fetch (deps.fetch),
- * the review plans and output directories (next to the main checkout unless --plans / --out).
+ * the review plan source and output directories (next to the main checkout unless --plans / --out).
  */
 async function runReadyCommand(command, ctx, deps) {
   if (ctx.positionals.length) throw new UsageError(`${command} takes no positional arguments`);
@@ -1156,6 +1162,7 @@ async function runReadyCommand(command, ctx, deps) {
   const readyDir = deps.readyDir ?? defaultReadyDir(home);
   const outDir = deps.outDir ?? readyDir;
   const holdsPath = ctx.flags.holds ? resolve(ctx.flags.holds) : join(readyDir, "holds.txt");
+  const reloadHolds = () => loadHolds(holdsPath, { required: Boolean(ctx.flags.holds) });
   const readyCtx = {
     ...ctx,
     eligibility,
@@ -1166,8 +1173,11 @@ async function runReadyCommand(command, ctx, deps) {
     graphql: deps.graphql ?? graphqlVia(ctx.gh),
     counter: deps.counter ?? ctx.gh.requestCounter ?? null,
     fetchFn: deps.fetch ?? globalThis.fetch,
-    plansDir: ctx.flags.plans ? resolve(ctx.flags.plans) : defaultPlansDir(common),
-    holds: loadHolds(holdsPath, { required: Boolean(ctx.flags.holds) }),
+    loadPlans: () =>
+      ctx.flags.plans ? resolve(ctx.flags.plans) : remoteReviewPlans(common, ctx.err),
+    holds: reloadHolds(),
+    reloadHolds,
+    readyDir,
     defaultOutDir: outDir,
     loadState: (base) => loadState(ctx.gh, base),
     usage: (message) => new UsageError(message),

@@ -137,9 +137,9 @@ export const ciTokens = {
     },
   },
   font: {
-    ui: '"Switzer", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif',
-    display: '"Switzer", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif',
-    mono: '"Switzer", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif',
+    ui: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif',
+    display: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif',
+    mono: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif',
     size: {
       10: "0.625rem",
       11: "0.6875rem",

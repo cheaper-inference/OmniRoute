@@ -45,6 +45,9 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     color: "#2563EB",
     textIcon: "KIE",
     website: "https://kie.ai",
+    hasFree: true,
+    freeNote:
+      "New users receive 80 free credits for testing models and workflows, once (https://kie.ai FAQ, checked 2026-12-07).",
   },
   pollinations: {
     id: "pollinations",
@@ -138,6 +141,8 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     color: "#FC6D26",
     textIcon: "GL",
     website: "https://docs.gitlab.com/user/duo_agent_platform/code_suggestions/",
+    freeNote:
+      "The 30-day GitLab Ultimate trial includes 16 GitLab Credits per user for GitLab Duo Agent Platform.",
     authHint:
       "GitLab personal access token for the public Code Suggestions API. Configure a self-hosted base URL when not using gitlab.com.",
   },
@@ -152,7 +157,8 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     website: "https://www.voyageai.com",
     authHint: "Bearer API key for Voyage AI embeddings and rerank APIs.",
     hasFree: true,
-    freeNote: "200M free tokens for embeddings and reranking",
+    freeNote:
+      "Eligible embedding and rerank models include up to 200M free tokens per account (50M on some specialized models), once (https://docs.voyageai.com/docs/pricing, checked 2026-12-07).",
   },
   "jina-ai": {
     id: "jina-ai",
@@ -166,7 +172,8 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     authHint:
       "Bearer API key for api.jina.ai — embeddings, rerank, classify, segment, and search. Dashboard keys take precedence over JINA_AI_API_KEY. This is not the Reader / r.jina.ai card and does not fetch URLs.",
     hasFree: true,
-    freeNote: "10M free tokens on signup (non-commercial), no credit card required",
+    freeNote:
+      "Each new API key includes 10M free tokens, once, for non-commercial use (https://jina.ai/reader/, checked 2026-12-07).",
   },
   // Decision / evaluation API (System One / Jev). Not a chat provider — no
   // chat models in the registry. Used by the jev combo strategy (#15276) and
@@ -196,6 +203,22 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     website: "https://subq.ai",
     notice: { apiKeyUrl: "https://console.subq.ai" },
   },
+  nace: {
+    id: "nace",
+    serviceKinds: [],
+    alias: "nace",
+    name: "Nace (Drex Decisions API)",
+    icon: "psychology",
+    color: "#0F766E",
+    textIcon: "NA",
+    website: "https://www.nace.ai",
+    notice: { apiKeyUrl: "https://console.nace.ai" },
+    hasFree: true,
+    freeNote:
+      "$5 signup credit valid for 3 months, plus $5 every month. Requires sign-in with Google, a GitHub account at least 30 days old, or a card check. Drex decisions API.",
+    apiHint:
+      "Use a Drex API key from your own Nace account. Offering Nace as a standalone API to third parties requires a separate agreement with Nace.",
+  },
   "fal-ai": {
     id: "fal-ai",
     serviceKinds: [],
@@ -215,6 +238,9 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     color: "#8B5CF6",
     textIcon: "SA",
     website: "https://stability.ai",
+    hasFree: true,
+    freeNote:
+      "New accounts receive 25 free credits for initial testing and evaluation, once (Stability AI help center, checked 2026-12-07).",
   },
   "black-forest-labs": {
     id: "black-forest-labs",
@@ -259,8 +285,9 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
       "Use your Segmind API key in the x-api-key header. OmniRoute targets https://api.segmind.com/v1/<model> and returns the generated image/video bytes directly.",
     apiHint:
       "Segmind exposes 200+ hosted image and video models (Flux, SDXL, SD3, Kandinsky, Wan, Hunyuan, LTX, Kling, ...) under a single POST /v1/<model> REST call per model. OmniRoute ships a curated starter subset for each modality; more models can be routed by using their Segmind slug as the model id.",
-    hasFree: true,
-    freeNote: "Free trial credits on signup, no credit card required (per Segmind's public docs).",
+    hasFree: false,
+    freeNote:
+      'No signup credit (Segmind blog, checked 2026-12-07: "There is no automatic signup credit on Segmind"); API calls need a $10 minimum top-up.',
   },
   dify: {
     id: "dify",
@@ -272,7 +299,8 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     textIcon: "DF",
     website: "https://dify.ai",
     hasFree: true,
-    freeNote: "Free open-source AI app builder + RAG platform.",
+    freeNote:
+      "Dify Cloud Sandbox includes 200 message credits, once, with no monthly reset (https://dify.ai/pricing/dify-cloud, checked 2026-12-07).",
     passthroughModels: true,
     authHint: "Get API key from your Dify instance.",
   },
@@ -300,7 +328,8 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     textIcon: "MB",
     website: "https://www.mixedbread.com",
     hasFree: true,
-    freeNote: "Free-tier API key via signup, no credit card required.",
+    freeNote:
+      "Starter includes $5 in one-time credits with no card required; the direct embedding and rerank APIs are legacy (https://www.mixedbread.com/pricing, checked 2026-12-07).",
     authHint: "Bearer API key for the Mixedbread embeddings API.",
   },
   "jina-reader": {
@@ -315,7 +344,8 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
       "Bearer API key for r.jina.ai URL-to-markdown (/v1/web/fetch only). Does not serve /v1/embeddings or /v1/rerank. The same Jina token as Foundation API works; OmniRoute reuses a jina-ai dashboard key or JINA_AI_API_KEY when this card is empty.",
     hasFree: true,
     notice: {
-      text: "Reader / r.jina.ai only — not embeddings or rerank. Free tier: 1M fetches/month.",
+      // https://jina.ai/api-dashboard/pricing/
+      text: "Reader (r.jina.ai) allows 20 requests per minute without a key and 500 with a standard key. A new key includes 10 million tokens once, shared across Jina APIs.",
       apiKeyUrl: "https://jina.ai/api-dashboard",
     },
     serviceKinds: ["webFetch"],
@@ -358,6 +388,7 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     color: "#18181B",
     textIcon: "DE",
     website: "https://deapi.ai",
+    freeNote: "New accounts receive $5 in API credits at sign-up with no credit card required.",
     authHint:
       "Use your deAPI API key (sk-dp-<id>-<secret>) from deapi.ai. OmniRoute sends it as Authorization: Bearer <key>.",
     apiHint:

@@ -54,18 +54,8 @@
       "count": 1
     }
   },
-  "open-sse/executors/claude-web.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "open-sse/executors/cliproxyapi.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
-  "open-sse/executors/codex.ts": {
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
   },
@@ -353,7 +343,7 @@
   },
   "open-sse/services/batchProcessor.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 17
+      "count": 14
     },
     "no-restricted-syntax": {
       "count": 1
@@ -955,11 +945,6 @@
   },
   "src/app/api/v1/images/edits/route.ts": {
     "no-restricted-imports": {
-      "count": 1
-    }
-  },
-  "src/app/api/v1/images/generations/route.ts": {
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
   },
@@ -1940,11 +1925,6 @@
     }
   },
   "tests/integration/traffic-inspector-error-sanitization.test.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "tests/integration/upstream-cli-smoke.int.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
@@ -3990,9 +3970,6 @@
   "tests/unit/proxy-registry.test.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 54
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     }
   },
   "tests/unit/proxy-resolution-status-filter.test.ts": {

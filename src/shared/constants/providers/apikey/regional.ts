@@ -66,7 +66,7 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     icon: "psychology",
     color: "#1D4ED8",
     textIcon: "GT",
-    website: "https://open.bigmodel.cn",
+    website: "https://z.ai/subscribe",
     apiHint: "Preset GLM profile with higher token budget, thinking enabled, and longer timeout.",
   },
   "bailian-coding-plan": {
@@ -253,6 +253,8 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#DC2626",
     textIcon: "VE",
     website: "https://www.volcengine.com",
+    freeNote:
+      "New Volcengine Ark accounts receive a one-time inference token allowance per model. Continuing after it runs out requires identity verification.",
   },
   "volcengine-agent-plan": {
     id: "volcengine-agent-plan",
@@ -336,7 +338,8 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     textIcon: "TC",
     website: "https://hunyuan.tencent.com",
     hasFree: true,
-    freeNote: "Free Hunyuan Lite models. WeChat ecosystem.",
+    freeNote:
+      "Hunyuan Lite is no longer free. TokenHub gives a one-time 1M-token trial on language models to verified Tencent Cloud accounts: claim by 2026-12-31, valid one year after claiming (https://cloud.tencent.com/document/product/1823/130053, checked 2026-12-07).",
     passthroughModels: true,
     authHint: "Get API key at console.cloud.tencent.com",
   },
@@ -383,6 +386,11 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     textIcon: "YI",
     website: "https://01.ai",
     hasFree: false,
+    subscriptionRisk: true,
+    riskNoticeVariant: "deprecated",
+    deprecated: true,
+    deprecationReason:
+      "01.AI stopped the public Yi API on 2026-09-03; api.lingyiwanwu.com/v1/models returns 410 Gone (checked 2026-12-07).",
     freeNote:
       "No free API tier (2026) — Yi-Light retired; platform.01.ai is pay-as-you-go (Yi-Lightning paid). Open weights are download-only.",
     passthroughModels: true,
@@ -568,6 +576,8 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#03C75A",
     textIcon: "CS",
     website: "https://api.ncloud-docs.com/docs/en/ai-naver-clovastudio-summary",
+    freeNote:
+      "New Naver Cloud customers can apply for KRW 100,000 in cloud credits valid for three months after registering a payment method.",
     apiHint:
       "OmniRoute routes chat traffic to the native Chat Completions v3 API (/v3/chat-completions/{model}), not the OpenAI-compatibility shim. All three v3 models are served: HCX-007 (reasoning, text only), HCX-005 (vision — accepts both public image URLs and inline base64 images), and HCX-DASH-002 (lightweight, text only). Requests stream upstream and are accumulated into a JSON body when the client asks for a non-streaming response.",
   },
@@ -612,7 +622,8 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     apiHint:
       "Sarvam AI is OpenAI-compatible on /v1. OmniRoute probes /v1/models and routes chat traffic to /v1/chat/completions. Models are tuned for Indic languages.",
     hasFree: true,
-    freeNote: "₹1,000 in free signup credits — never expire",
+    freeNote:
+      "Verified users get ₹100 in one-time signup credits that never expire (https://docs.sarvam.ai/api/getting-started/pricing, checked 2026-12-07).",
   },
   plamo: {
     id: "plamo",
