@@ -106,8 +106,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 366,
-    "ciRuns": 243,
+    "batchSeq": 367,
+    "ciRuns": 244,
     "landedPrs": 498,
     "landedBatches": 218,
     "redBatches": 25,
@@ -115,19 +115,6 @@
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-14T03:27:23.680Z",
-      "type": "land-blessed",
-      "batchId": "b315",
-      "prs": [
-        21131,
-        22009,
-        20390
-      ],
-      "sha": "b067e5f893874ab8818ae57681cf574d0e12f625",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49205363391"
-    },
     {
       "at": "2026-12-14T03:27:27.793Z",
       "type": "landed",
@@ -3257,9 +3244,29 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49748970865"
+    },
+    {
+      "at": "2026-12-16T08:09:11.716Z",
+      "type": "batch-started",
+      "batchId": "b367",
+      "prs": [
+        22779,
+        22892,
+        22256
+      ],
+      "sha": "609e39ebe192335f0b7339f79b7882b4dcbb61b3",
+      "detail": "3 PR(s) on ae7d2dbce52b; window 9; stacked on b366, compared with b6f49fc8ecde",
+      "labeledAt": {
+        "22256": "2026-12-16T08:05:37Z",
+        "22779": "2026-12-16T08:04:18Z",
+        "22892": "2026-12-16T08:04:28Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49750164467"
     }
   ],
-  "updatedAt": "2026-12-16T08:02:17.495Z",
+  "updatedAt": "2026-12-16T08:09:13.396Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3269,5 +3276,57 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  }
+  },
+  "lastFullReadAt": "2026-12-16T08:08:13.329Z",
+  "stack": [
+    {
+      "batchId": "b367",
+      "candidateRef": "omni-queue/release-v3.8.56/b367-609e39ebe192",
+      "candidateSha": "609e39ebe192335f0b7339f79b7882b4dcbb61b3",
+      "baseSha": "ae7d2dbce52b3cd81ad5b46ced3dba6a6300399a",
+      "compareSha": "b6f49fc8ecde7ee38a3b9b9830f34462628ca2dc",
+      "treeSha": "7c6247f5428c6f3b9a55525a481dcd0671d40a5f",
+      "prs": [
+        {
+          "n": 22779,
+          "head": "406e21b9f92ce2f2b23e4cea2c65e0e3c1ef0c7a",
+          "title": "fix(memory): place retrieved context after explicit system cache breakpoints",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-16T08:04:18Z"
+        },
+        {
+          "n": 22892,
+          "head": "4f4846c6552b3735687752a3a080d1c209ebb265",
+          "title": "fix(dashboard): show provider connections after saving keys",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-16T08:04:28Z"
+        },
+        {
+          "n": 22256,
+          "head": "4235e859b0fe7aa6b4fcd68309122708042092f6",
+          "title": "fix(sse): refresh the pinned client versions sent to upstream providers",
+          "author": "backryun",
+          "labeledAt": "2026-12-16T08:05:37Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 21971,
+          "head": "99ba11ce8b4f00611ff4dd72b6488240c18e95f6",
+          "title": "fix(compression): reuse large LiveZone prefixes across turns",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-16T06:44:36Z"
+        },
+        {
+          "n": 23024,
+          "head": "000ddebcb3a5d42aeded67b9a6b79246a7be156b",
+          "title": "fix(oauth): keep only the tokens from an imported Grok Build auth.json",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T07:32:03Z"
+        }
+      ],
+      "startedAt": "2026-12-16T08:09:06.591Z",
+      "status": "testing"
+    }
+  ]
 }
