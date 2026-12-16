@@ -810,6 +810,8 @@ async function handleChatCoreInner({
   const releaseTurnExecution = turnExecution.release;
   let turnExecutionHandedOffToStream = false;
   let drainUnpersistedHttpAttempts = () => {};
+  // Set once the stream controller exists; see releaseClientAbortListener in streamHandler.ts.
+  let releaseClientAbortListener = () => {};
 
   // Preserve chatCore's canonical formatting while the guarded body remains byte-stable.
   // prettier-ignore
@@ -2961,6 +2963,7 @@ async function handleChatCoreInner({
     clientAbortSignal: clientRawRequest?.signal,
     allowCompletedToolHandoffGrace: isCodexResponsesEcho,
   });
+  releaseClientAbortListener = streamController.releaseClientAbortListener;
 
   const dedupRequestBody: Record<string, unknown> = {
     ...translatedBody,
@@ -4018,6 +4021,11 @@ async function handleChatCoreInner({
     if (!turnExecutionHandedOffToStream) {
       try {
         drainUnpersistedHttpAttempts();
+      } catch {}
+      // No stream took the turn, so nothing will end the controller: drop its client-abort
+      // listener here or the request stays reachable from a pinned combo abort signal.
+      try {
+        releaseClientAbortListener();
       } catch {}
       releaseTurnExecution();
     }
