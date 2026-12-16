@@ -1,38 +1,46 @@
-export function flattenResponsesFunctionTools(tools: unknown): unknown {
-  if (!Array.isArray(tools)) return tools;
-  const flattened = [];
-  for (const value of tools) {
-    if (!value || typeof value !== "object" || Array.isArray(value)) continue;
-    const tool = value as Record<string, unknown>;
-    if (tool.type !== "function") {
-      flattened.push(tool);
-      continue;
-    }
-    const name = typeof tool.name === "string" ? tool.name.trim() : "";
-    if (name) {
-      flattened.push(tool);
-      continue;
-    }
-    const nested = tool.function;
-    const nestedName =
-      nested && typeof nested === "object" && !Array.isArray(nested)
-        ? (nested as Record<string, unknown>).name
-        : undefined;
-    const resolvedName = typeof nestedName === "string" ? nestedName.trim() : "";
-    if (!resolvedName || !nested || typeof nested !== "object" || Array.isArray(nested)) continue;
-    const nestedRecord = nested as Record<string, unknown>;
-    const flat: Record<string, unknown> = { ...tool, type: "function", name: resolvedName };
-    delete flat.function;
-    if (flat.description === undefined && typeof nestedRecord.description === "string") {
-      flat.description = nestedRecord.description;
-    }
-    if (flat.parameters === undefined && nestedRecord.parameters !== undefined) {
-      flat.parameters = nestedRecord.parameters;
-    }
-    if (flat.strict === undefined && nestedRecord.strict !== undefined) {
-      flat.strict = nestedRecord.strict;
-    }
-    flattened.push(flat);
+type ToolRecord = Record<string, unknown>;
+
+function asRecord(value: unknown): ToolRecord | null {
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as ToolRecord) : null;
+}
+
+function trimmedName(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+/** Copy description, parameters and strict from the nested function when the tool lacks them. */
+function copyMissingNestedFields(flat: ToolRecord, nested: ToolRecord): void {
+  if (flat.description === undefined && typeof nested.description === "string") {
+    flat.description = nested.description;
   }
-  return flattened;
+  for (const key of ["parameters", "strict"] as const) {
+    if (flat[key] === undefined && nested[key] !== undefined) flat[key] = nested[key];
+  }
+}
+
+/**
+ * Flatten one Chat-nested function tool (`{ type, function: { name, ... } }`) into the Responses
+ * shape. Anything it cannot flatten — a non-object entry, a non-function tool, a tool already
+ * named at the top level, or a function tool with no name at either level — passes through
+ * unchanged, so the upstream still reports a bad tool instead of it vanishing silently.
+ */
+function flattenFunctionTool(value: unknown): unknown {
+  const tool = asRecord(value);
+  if (!tool || tool.type !== "function" || trimmedName(tool.name)) return value;
+  const nested = asRecord(tool.function);
+  const resolvedName = trimmedName(nested?.name);
+  if (!nested || !resolvedName) return value;
+  const flat: ToolRecord = { ...tool, type: "function", name: resolvedName };
+  delete flat.function;
+  copyMissingNestedFields(flat, nested);
+  return flat;
+}
+
+export function flattenResponsesFunctionTools(tools: unknown): unknown {
+  return Array.isArray(tools) ? tools.map(flattenFunctionTool) : tools;
+}
+
+/** Flatten `body.tools` in place, only when the request carries a `tools` key. */
+export function flattenRequestToolsInPlace(body: Record<string, unknown>): void {
+  if (Object.hasOwn(body, "tools")) body.tools = flattenResponsesFunctionTools(body.tools);
 }

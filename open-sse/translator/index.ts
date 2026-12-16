@@ -11,7 +11,7 @@ import {
   prepareClaudeRequest,
 } from "./helpers/claudeHelper.ts";
 import { filterToOpenAIFormat } from "./helpers/openaiHelper.ts";
-import { flattenResponsesFunctionTools } from "./helpers/responsesToolFlatten.ts";
+import { flattenRequestToolsInPlace } from "./helpers/responsesToolFlatten.ts";
 import {
   providerHonorsOpenAIFormatCacheControl,
   providerAcceptsPromptCacheBreakpoint,
@@ -93,8 +93,6 @@ function normalizeResponsesInputItem(item) {
 // `reasoning.effort`, in place, and drop the top-level key. An explicit nested effort wins; the
 // other `reasoning` fields are kept. This exists for the SAME-FORMAT lane (source === target ===
 // OPENAI_RESPONSES), where translateRequest skips the Chat-to-Responses converter (#7631).
-
-
 function promoteStrayReasoningEffort(body, model: unknown) {
   if (!Object.hasOwn(body, "reasoning_effort")) return body;
   const reasoning = mergeResponsesReasoningEffort(
@@ -112,7 +110,7 @@ function normalizeOpenAIResponsesRequest(body, model: unknown) {
 
   const normalized = promoteStrayReasoningEffort({ ...body }, model);
 
-  normalized.tools = flattenResponsesFunctionTools(normalized.tools);
+  flattenRequestToolsInPlace(normalized);
 
   // #10165 safety net: if a chat-shaped body reached Responses normalization
   // without input, promote messages → input and map token/format fields.
