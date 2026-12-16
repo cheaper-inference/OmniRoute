@@ -129,8 +129,8 @@ export function formatMemoryContext(memories: Memory[]): string {
   if (!memories || memories.length === 0) return "";
 
   const content = memories
+    .filter((m) => m.content.trim())
     .map((m) => (m.key ? `Key: ${m.key}\nValue: ${m.content.trim()}` : m.content.trim()))
-    .filter(Boolean)
     .join("\n\n");
 
   return content ? `Memory context:\n${content}` : "";
