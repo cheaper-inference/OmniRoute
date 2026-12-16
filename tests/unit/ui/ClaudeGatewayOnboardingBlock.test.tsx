@@ -91,6 +91,10 @@ describe("ClaudeGatewayOnboardingBlock — opt-in CLAUDE_CODE_AUTO_COMPACT_WINDO
   it("leaves CLAUDE_CODE_AUTO_COMPACT_WINDOW out of the snippet while the field is empty", async () => {
     const container = await renderBlock();
 
+    // The field starts empty and the preview is rendered, so the absence below is not vacuous.
+    expect(container.querySelector<HTMLInputElement>("input")?.value).toBe("");
+    expect(container.querySelector("pre"), "the preview must render").not.toBeNull();
+    expect(snippetText(container)).toContain("ANTHROPIC_BASE_URL");
     expect(snippetText(container)).not.toContain("CLAUDE_CODE_AUTO_COMPACT_WINDOW");
   });
 
