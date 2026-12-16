@@ -7,6 +7,8 @@ import assert from "node:assert/strict";
 
 const { claudeToGeminiRequest } =
   await import("../../open-sse/translator/request/claude-to-gemini.ts");
+const { buildGeminiThoughtSignatureKey, storeGeminiThoughtSignature } =
+  await import("../../open-sse/services/geminiThoughtSignatureStore.ts");
 
 type Part = Record<string, unknown> & {
   text?: string;
@@ -71,5 +73,55 @@ test("document with a text source becomes a text part", () => {
   assert.ok(
     allParts(out).some((p) => p.text === "release notes"),
     JSON.stringify(allParts(out))
+  );
+});
+
+// Regression: a Read tool result on PDFs used to emit the two inlineData parts AFTER
+// the functionResponse. Gemini 4 (and Vertex 3.8+) rejects a user turn whose last part
+// is not a functionResponse with the misleading 400 "Requests ending with a model turn
+// are not supported" — the turn role is user, the last part is the problem.
+test("signed tool_result with two PDFs keeps the functionResponse last", () => {
+  const namespace = "doc-order-gemini-4";
+  storeGeminiThoughtSignature(buildGeminiThoughtSignatureKey(namespace, "tu_pdf"), "SIG_PDF");
+  const pdf = (data: string) => ({
+    type: "document",
+    source: { type: "base64", media_type: "application/pdf", data },
+  });
+
+  const out = claudeToGeminiRequest(
+    "gemini-4-neon",
+    {
+      messages: [
+        {
+          role: "assistant",
+          content: [{ type: "tool_use", id: "tu_pdf", name: "read", input: {} }],
+        },
+        {
+          role: "user",
+          content: [
+            {
+              type: "tool_result",
+              tool_use_id: "tu_pdf",
+              content: [
+                { type: "text", text: "PDF read successfully" },
+                pdf("JVBERi0xLjQ="),
+                pdf("JVBERi0xLjU="),
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    false,
+    { _signatureNamespace: namespace, _provider: "vertex" }
+  ) as Out;
+
+  const turn = out.contents.find((c) => c.parts.some((p) => "functionResponse" in p));
+  assert.ok(turn, JSON.stringify(out.contents));
+  const kinds = turn!.parts.map((p) => Object.keys(p)[0]);
+  assert.deepEqual(
+    kinds,
+    ["inlineData", "inlineData", "functionResponse"],
+    `Gemini 4 requires the functionResponse last, got: ${kinds.join(",")}`
   );
 });
