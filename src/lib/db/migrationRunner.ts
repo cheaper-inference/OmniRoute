@@ -46,6 +46,7 @@ import {
   isTimestampVersion,
 } from "./migrationRunner/ordering";
 import { migrationConsole as console } from "./migrationRunner/logger";
+import { migrateConnectionBreakerKeys } from "./migrationRunner/connectionBreakerKeys";
 import { acquireSnapshotLease } from "./backupRetention";
 import {
   createPreMigrationBackup,
@@ -1315,6 +1316,11 @@ function runMigrationsLeased(
         applyCompressionReceiptsMigration(db);
       } else if (migration.version === "042") {
         applyCompressionCombosMigration(db, migration.path);
+      } else if (
+        migration.version === "20261216152100" &&
+        migration.name === "connection_breaker_keys_v2"
+      ) {
+        migrateConnectionBreakerKeys(db);
       } else {
         if (migration.name === "remove_opencode_free_provider") {
           ensureOpencodeFreeRemovalColumns(db);

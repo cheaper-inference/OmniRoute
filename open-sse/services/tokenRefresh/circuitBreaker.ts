@@ -10,6 +10,7 @@
 // deactivate the account instead of looping every 60s.
 import { createHash } from "node:crypto";
 import { raceClientAbort, sleepWithAbort, throwIfClientAborted } from "../../utils/clientAbort.ts";
+import { connectionCircuitBreakerName } from "../connectionCircuitBreaker.ts";
 import { isPassiveCodex } from "./passiveCodex.ts";
 import type { RefreshLogger } from "./shared.ts";
 import { isUnrecoverableRefreshError, NO_REFRESH_NEEDED } from "./shared.ts";
@@ -67,8 +68,8 @@ function breakerKey(
   scope: TokenRefreshBreakerScope
 ): string {
   if (scope !== "connection") return provider;
-  const trimmed = typeof connectionId === "string" ? connectionId.trim() : "";
-  return trimmed ? `${provider}::conn::${trimmed}` : provider;
+  const raw = typeof connectionId === "string" ? connectionId : "";
+  return raw ? connectionCircuitBreakerName(provider, raw) : provider;
 }
 
 function evictExpiredBreakerEntries(now: number): void {
