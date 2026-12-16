@@ -43,7 +43,11 @@ import {
 } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
+import {
+  isQwenworkProvider,
+  qwenworkEnterpriseDomainSchema,
+} from "@omniroute/open-sse/services/qwenwork.ts";
+import { errorResponse, sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { GITLAB_DUO_OAUTH_SETUP_MESSAGE } from "@/shared/constants/gitlabDuoSetupMessage";
 import { keychainImportOnlyGuard } from "./keychainImportOnly";
 import { buildRemoteOAuthHint } from "./remoteOAuthHint";
@@ -104,19 +108,6 @@ const IMPORT_TOKEN_PROVIDERS = new Set([
   "agy",
   "mistral-vibe",
 ]);
-
-/**
- * #10143: re-importing a token onto an existing connection must keep its persisted
- * device identity, or the account presents to the upstream as a new device.
- */
-function keepDeviceIdentity<T extends { providerSpecificData?: Record<string, unknown> }>(
-  tokenData: T,
-  existing: { providerSpecificData?: Record<string, unknown> | null } | undefined
-): T {
-  const cliUserID = existing?.providerSpecificData?.cliUserID;
-  if (typeof cliUserID !== "string" || !tokenData.providerSpecificData) return tokenData;
-  return { ...tokenData, providerSpecificData: { ...tokenData.providerSpecificData, cliUserID } };
-}
 
 /**
  * Constant-time string comparison to prevent timing-oracle attacks (CWE-208).
@@ -234,6 +225,15 @@ export async function GET(
           { error: "Provider does not support device code flow" },
           { status: 400 }
         );
+      }
+
+      if (isQwenworkProvider(provider)) {
+        const domain = qwenworkEnterpriseDomainSchema.safeParse(searchParams.get("domain"));
+        if (provider === "qwenwork-enterprise" && !domain.success) {
+          return errorResponse(400, "Enter a valid HTTPS enterprise hostname.");
+        }
+        const device = await requestDeviceCode(provider, null, { enterpriseDomain: domain.data });
+        return NextResponse.json(device);
       }
 
       const authData = generateAuthData(provider, null);
@@ -945,7 +945,7 @@ export async function POST(
               ? { ...tokenData, name: match?.name || "Mistral Vibe CLI" }
               : tokenData;
           connection = await updateProviderConnection(matchId, {
-            ...buildOAuthTokenUpdate(keepDeviceIdentity(tokensForUpdate, match), expiresAt, match),
+            ...buildOAuthTokenUpdate(tokensForUpdate, expiresAt, match),
             ...(degradedProject ? antigravityPersistStatus(degradedProject) : {}),
             isActive: true,
           });

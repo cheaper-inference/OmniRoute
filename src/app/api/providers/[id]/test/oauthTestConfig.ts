@@ -1,3 +1,9 @@
+import {
+  fetchQwenwork,
+  isQwenworkProvider,
+  QWENWORK_ACCOUNT_PATH,
+  qwenworkOrigin,
+} from "@omniroute/open-sse/services/qwenwork.ts";
 import { buildGitLabOAuthEndpoints, resolveGitLabOAuthBaseUrl } from "@/lib/oauth/gitlab";
 import { mistralVibeUserAgent } from "@omniroute/open-sse/config/mistralVibe.ts";
 import { ANTIGRAVITY_RUNTIME_BASE_URLS } from "@omniroute/open-sse/config/antigravityUpstream.ts";
@@ -11,6 +17,8 @@ import {
   ensureAntigravityProjectAssigned,
   ANTIGRAVITY_REQUIRES_MANUAL_PROJECT,
 } from "@omniroute/open-sse/services/antigravityProjectBootstrap.ts";
+import { recordAntigravityVerificationUrl } from "@omniroute/open-sse/handlers/chatCore/antigravityVerificationState.ts";
+import { getCodexUserAgent } from "@omniroute/open-sse/config/codexClient.ts";
 import { isGeoBlockedError } from "@omniroute/open-sse/services/errorClassifier.ts";
 
 // Real model-surface probe for antigravity/agy. The previous probe only hit the
@@ -24,7 +32,7 @@ import { isGeoBlockedError } from "@omniroute/open-sse/services/errorClassifier.
 // Mirrors AntigravityExecutor.buildUrl/buildHeaders so the probe exercises the
 // exact same surface as real requests.
 async function buildAntigravityProbe(
-  connection: { providerSpecificData?: unknown },
+  connection: { id?: string; provider?: string; providerSpecificData?: unknown },
   accessToken: string
 ) {
   const profile = getAntigravityClientProfile(connection as never);
@@ -48,7 +56,18 @@ async function buildAntigravityProbe(
         accessToken,
         fetch,
         profile,
-        AbortSignal.timeout(8000)
+        AbortSignal.timeout(8000),
+        async (upstreamErrorBody) => {
+          if (!connection.id) return;
+          await recordAntigravityVerificationUrl({
+            provider: connection.provider,
+            connectionId: connection.id,
+            upstreamErrorBody,
+            message: "",
+          }).catch(() => {
+            console.warn("[OAuthTest] Could not store the antigravity age verification link");
+          });
+        }
       );
       if (discoveredProjectId && discoveredProjectId !== ANTIGRAVITY_REQUIRES_MANUAL_PROJECT) {
         projectId = discoveredProjectId;
@@ -131,6 +150,7 @@ export interface OAuthTestConfigEntry {
   checkExpiry?: boolean;
   refreshable?: boolean;
   getUrl?: (connection: any) => string;
+  fetchProbe?: (url: string, init: RequestInit) => Promise<Response>;
   buildProbe?: (
     connection: any,
     accessToken: string
@@ -170,6 +190,23 @@ export function classifyOAuthProbeInconclusive(
   };
 }
 
+const QWENWORK_OAUTH_TEST_CONFIG: OAuthTestConfigEntry = {
+  getUrl(connection: { provider: string; providerSpecificData?: Record<string, unknown> }) {
+    const provider = connection.provider;
+    const origin =
+      isQwenworkProvider(provider) &&
+      qwenworkOrigin(provider, connection.providerSpecificData?.enterpriseHost);
+    if (!origin) throw new Error("QwenWork sign-in is required.");
+    return new URL(QWENWORK_ACCOUNT_PATH, origin).href;
+  },
+  fetchProbe: (url, init) => fetchQwenwork(new URL(url), init),
+  method: "GET",
+  authHeader: "Authorization",
+  authPrefix: "Bearer ",
+  extraHeaders: { Accept: "application/json" },
+  refreshable: true,
+};
+
 export const OAUTH_TEST_CONFIG: Record<string, OAuthTestConfigEntry> = {
   chatgpt: {
     // Sign in with ChatGPT (#15201): testOAuthConnection() runs the live-catalog probe
@@ -199,7 +236,10 @@ export const OAUTH_TEST_CONFIG: Record<string, OAuthTestConfigEntry> = {
     extraHeaders: {
       "Content-Type": "application/json",
       originator: "codex-cli",
-      "User-Agent": "codex-cli/1.0.18 (macOS; arm64)",
+      // Same User-Agent as inference, read per test so it follows the live client version.
+      get "User-Agent"() {
+        return getCodexUserAgent();
+      },
     },
     // Minimal invalid body — triggers a fast 400 without consuming quota.
     // #7521: probe with a ChatGPT-account-supported model. "gpt-5.3-codex" is a
@@ -248,6 +288,8 @@ export const OAUTH_TEST_CONFIG: Record<string, OAuthTestConfigEntry> = {
     authPrefix: "Bearer ",
     refreshable: true,
   },
+  qwenwork: QWENWORK_OAUTH_TEST_CONFIG,
+  "qwenwork-enterprise": QWENWORK_OAUTH_TEST_CONFIG,
   cursor: {
     checkExpiry: true,
   },

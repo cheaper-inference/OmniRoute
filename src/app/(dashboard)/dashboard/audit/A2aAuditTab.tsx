@@ -12,10 +12,10 @@ import {
   TableHeader,
   TableRow,
 } from "@omniroute/ui-kit/table";
-import { TableLoadingState } from "@omniroute/ui-kit/table-loading";
+import type { A2ATask, TaskState } from "@/lib/a2a/taskManager";
 import { Badge, Button, EmptyState, Input, Select } from "@/shared/components";
 import Pager from "@/shared/components/Pager";
-import type { A2ATask, TaskState } from "@/lib/a2a/taskManager";
+import AuditTableSkeletonRows from "./AuditTableSkeletonRows";
 
 type TaskListResponse = {
   tasks: A2ATask[];
@@ -91,7 +91,7 @@ export default function A2aAuditTab() {
           <Button
             variant="outline"
             icon="refresh"
-            loading={loading}
+            disabled={loading}
             onClick={() => void fetchTasks()}
           >
             {t("refresh")}
@@ -157,12 +157,11 @@ export default function A2aAuditTab() {
           />
         }
       >
-        {loading ? (
-          <TableLoadingState label={t("a2aLoadingTasks")} />
-        ) : data.tasks.length === 0 ? (
+        {!loading && data.tasks.length === 0 ? (
           <EmptyState icon="device_hub" title={t("a2aNoTasks")} />
         ) : (
           <Table
+            aria-busy={loading}
             scrollbarLabel={t("a2aAudit")}
             scrollLabel={t("a2aAudit")}
             className="min-w-[760px]"
@@ -179,25 +178,29 @@ export default function A2aAuditTab() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {data.tasks.map((task) => (
-                <TableRow key={task.id}>
-                  <TableCell className="font-mono text-text-muted">
-                    {new Date(task.createdAt).toLocaleString()}
-                  </TableCell>
-                  <TableCell className="font-mono text-text-muted">
-                    {task.id.slice(0, 8)}&hellip;
-                  </TableCell>
-                  <TableCell className="font-mono text-text-main">{task.skill}</TableCell>
-                  <TableCell>
-                    <Badge size="sm" variant={STATE_TONES[task.state]}>
-                      {t(`a2aState${task.state.charAt(0).toUpperCase()}${task.state.slice(1)}`)}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-text-muted">{taskDuration(task)}</TableCell>
-                  <TableCell className="text-text-muted">{task.events.length}</TableCell>
-                  <TableCell className="text-text-muted">{task.artifacts.length}</TableCell>
-                </TableRow>
-              ))}
+              {loading ? (
+                <AuditTableSkeletonRows columns={7} />
+              ) : (
+                data.tasks.map((task) => (
+                  <TableRow key={task.id}>
+                    <TableCell className="font-mono text-text-muted">
+                      {new Date(task.createdAt).toLocaleString()}
+                    </TableCell>
+                    <TableCell className="font-mono text-text-muted">
+                      {task.id.slice(0, 8)}&hellip;
+                    </TableCell>
+                    <TableCell className="font-mono text-text-main">{task.skill}</TableCell>
+                    <TableCell>
+                      <Badge size="sm" variant={STATE_TONES[task.state]}>
+                        {t(`a2aState${task.state.charAt(0).toUpperCase()}${task.state.slice(1)}`)}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-text-muted">{taskDuration(task)}</TableCell>
+                    <TableCell className="text-text-muted">{task.events.length}</TableCell>
+                    <TableCell className="text-text-muted">{task.artifacts.length}</TableCell>
+                  </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
         )}

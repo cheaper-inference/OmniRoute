@@ -9,6 +9,7 @@ import { buildErrorBody } from "@omniroute/open-sse/utils/error.ts";
 import { requireCliToolsAuth } from "@/lib/api/requireCliToolsAuth";
 import { CLI_TOOLS } from "@/shared/constants/cliTools";
 import {
+  ensureCliLookupPaths,
   getCliConfigHome,
   getCliRuntimeStatus,
   getCliPrimaryConfigPath,
@@ -194,6 +195,9 @@ export async function GET(request: Request): Promise<Response> {
         await slots.acquire();
 
         try {
+          // The shared PATH probes have their own timeouts. Keep the per-tool
+          // budget for detection after both probes have settled.
+          await ensureCliLookupPaths();
           const runtimePromise = Promise.race<Awaited<ReturnType<typeof getCliRuntimeStatus>>>([
             getCliRuntimeStatus(toolId),
             new Promise<never>((_, reject) =>
@@ -229,7 +233,7 @@ export async function GET(request: Request): Promise<Response> {
               installed: runtime.installed,
               runnable: runtime.runnable,
               version: (runtime as Record<string, unknown>).version as string | undefined,
-              command: runtime.command ?? undefined,
+              command: "command" in runtime ? runtime.command : undefined,
               commandPath: (runtime as Record<string, unknown>).commandPath as string | undefined,
               reason: runtime.reason ?? undefined,
             },

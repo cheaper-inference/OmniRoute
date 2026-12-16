@@ -23,5 +23,7 @@ runs:
     - uses: ./.github/actions/npm-ci-retry
       with:
         cache: ${{ inputs.cache }}
+        # The unit suite spawns the lockfile-pinned Bun; prepare it after --ignore-scripts.
+        install-scripts-profile: ci-bun-gates
     - shell: bash
       run: npm run check:node-runtime

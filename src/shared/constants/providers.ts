@@ -1,7 +1,12 @@
 // Re-export service kinds from leaf module (avoids circular dep with providerSchema)
 export type { ServiceKind } from "./serviceKinds";
 export type RiskNoticeVariant =
-  "oauth" | "webCookie" | "deprecated" | "embedded-service" | "official-client-only";
+  | "oauth"
+  | "webCookie"
+  | "deprecated"
+  | "embedded-service"
+  | "official-client-only"
+  | "unofficial-service";
 
 import { NOAUTH_PROVIDERS } from "./providers/noauth";
 export { supportsNoAuthProviderProxy } from "./providers/noauth";
@@ -132,6 +137,70 @@ export const IMAGE_ONLY_PROVIDER_IDS = new Set([
 ]);
 
 export const AGGREGATOR_PROVIDER_IDS = new Set([
+  "gizmo",
+  "kiosapi",
+  "plugsky",
+  "septor",
+  "meldport",
+  "lucidity",
+  "cherryin",
+  "neosantara",
+  "shengsuanyun",
+  "nabh-cloud",
+  "apertis",
+  "modelverse",
+  "kymaapi",
+  "aihubmix",
+  "infron",
+  "impossibl",
+  "vectoree",
+  "routerplex",
+  "standardcompute",
+  "the-grid",
+  "cometapi",
+  "edenai-run",
+  "cortecs",
+  "hanzo",
+  "unisound",
+  "infini-ai",
+  "router9",
+  "inferbase",
+  "jamaibase",
+  "helicone",
+  "therouter",
+  "hostinger",
+  "inferenceapis",
+  "getnadir",
+  "clfaigateway",
+  "pipellm",
+  "matrixorigin",
+  "jiekou",
+  "tokenfactory",
+  "tokenplus",
+  "tokenflux",
+  "moark",
+  "experiential-labs",
+  "crazyrouter",
+  "dreamprompting",
+  "rewind",
+  "netwrck",
+  "amux",
+  "apimart",
+  "ospreyai",
+  "refuseless",
+  "cubence",
+  "fenno",
+  "packycode",
+  "closeai-proxy",
+  "dmxapi",
+  "88api",
+  "aicodewith",
+  "aigocode",
+  "aigc2d",
+  "aicoming-top",
+  "alltokens",
+  "teamorouter",
+  "apito",
   "openrouter",
   "synthetic",
   "kilo-gateway",
@@ -195,9 +264,14 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "seekai",
   "tokenmarket",
   "tokenharbor",
+  "jembatanai",
   "demonroute",
   "daoxe",
   "gisoo",
+  "atlascloud",
+  "llmtr",
+  "martllm",
+  "cheapaimodel",
 ]);
 
 export const ENTERPRISE_CLOUD_PROVIDER_IDS = new Set([
@@ -237,7 +311,7 @@ export const VIDEO_PROVIDER_IDS = new Set([
 // instead of "OAuth Providers" to avoid visual duplication.
 export const IDE_PROVIDER_IDS = new Set(["cursor", "zed", "trae"]);
 
-export const EMBEDDING_RERANK_PROVIDER_IDS = new Set(["voyage-ai", "jina-ai"]);
+export const EMBEDDING_RERANK_PROVIDER_IDS = new Set(["voyage-ai", "jina-ai", "assetfeed"]);
 
 // Local / Self-Hosted Providers
 
@@ -281,6 +355,11 @@ export const SELF_HOSTED_CHAT_PROVIDER_IDS = new Set([
   "docker-model-runner",
   "xinference",
   "oobabooga",
+  "jan",
+  "koboldcpp",
+  "gpt4all",
+  "sglang",
+  "tabbyapi",
   "opencode-server",
 ]);
 
@@ -299,6 +378,8 @@ const EXPLICIT_OPTIONAL_APIKEY_PROVIDER_IDS = new Set([
   "huggingchat",
   "gitlawb",
   "gitlawb-gmi",
+  "vertex",
+  "vertex-partner",
 ]);
 
 export function providerAllowsOptionalApiKey(providerId: unknown): boolean {

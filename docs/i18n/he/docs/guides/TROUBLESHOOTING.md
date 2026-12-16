@@ -96,52 +96,47 @@ npm install -g omniroute --legacy-peer-deps
 
 ---
 
-## אזהרת חסימת npm install-scripts (התקנה גלובלית)
+## npm install-scripts אזהרה חסומה (התקנה גלובלית)
 
 <a name="npm-install-scripts-blocked-warning-global-install"></a>
 
-בעת הרצת `npm install -g omniroute`, גרסאות חדשות יותר של npm ‏(v11+ ו-v12+) חוסמות כברירת מחדל סקריפטים של מחזור חיי החבילה ומציגות אזהרת install-scripts:
-
-```
-npm warn install-scripts 7 packages had install scripts blocked because they are not covered by allowScripts:
-  omniroute@<version> (postinstall: node scripts/build/postinstall.mjs)
-  keytar, @parcel/watcher, @swc/core, protobufjs, esbuild, onnxruntime-node
-```
-
-### האם ניתן להתעלם מאזהרה זו?
-
-**באופן חלקי, אך הפעלה ללא הסקריפטים אינה מומלצת.** OmniRoute כולל מנגנוני גיבוי הדרגתיים: אם לא ניתן לטעון את הקישורים המקוריים של `better-sqlite3` מהחבילה העצמאית, היישום עובר למנהלי התקנים חלופיים כגון `node:sqlite` או `sql.js` (ראו [פתרון סביבת הריצה של SQLite](../ops/SQLITE_RUNTIME.md)). השרת עדיין יופעל, אך שימוש במנגנוני גיבוי מבוססי WASM כגון `sql.js` משבית את מצב WAL (רישום מקדים, Write-Ahead Logging) של SQLite ומגדיל את תקורת הזיכרון והסנכרון לדיסק.
-
-### אילו סקריפטים נדרשים בפועל?
-
-לא כל הסקריפטים שנחסמו חיוניים להפעלת OmniRoute:
-
-- **חיוניים (`omniroute`, `better-sqlite3`):** OmniRoute פועל מתוך חבילת יישום עצמאית של Next.js ‏(`dist/`). במהלך ההתקנה, npm מוריד או מהדר את מנהל ההתקן המקורי של SQLite המותאם למחשב המארח אל `node_modules/better-sqlite3/` ברמה העליונה. לאחר מכן, סקריפט ה-`postinstall` של OmniRoute ‏(`scripts/build/postinstall.mjs`) מאמת ומעתיק את הקבצים הבינאריים המותאמים למחשב המארח אל `dist/node_modules/`, כדי שהשרת העצמאי יוכל לגשת אליהם. אם סקריפט ה-postinstall של `omniroute` נחסם, שלב ההעתקה הזה ידולג.
-- **אופציונליים/עקיפים (`keytar`, `@parcel/watcher`, `@swc/core`, `protobufjs`, `esbuild`):** אלה הם כלי עזר לבנייה, כלי מעקב אחר שינויים או כלי עזר לצרור המפתחות של המערכת. מתן הרשאה עבורם מונע אזהרות בנייה, אך הם אינם נדרשים לפונקציונליות הניתוב המרכזית.
-- **לא נכלל (`onnxruntime-node`):** זוהי תלות אופציונלית עבור הטמעות AI מקומיות, והיא **אינה** נדרשת להפעלת OmniRoute. סקריפט ה-postinstall שלה מוריד מ-NuGet נכסי CUDA בנפח של כ-300MB; אין לכלול אותה ברשימת ההרשאות, אלא אם בכוונתכם המפורשת להשתמש בהאצת ONNX מקומית בחומרה נתמכת.
-
-### התיקון המומלץ
-
-כדי לאפשר את סקריפטי ההתקנה הנדרשים במהלך התקנה גלובלית ולהשתיק את האזהרות, העבירו את `--allow-scripts` עבור OmniRoute והתלויות המקוריות שלו:
+גרסאות npm חדשות יותר יכולות להתריע על ווים תלות חסומים. התקן כשהאפשרויות האופציונליות של הפלטפורמה מופעלות והווי מחזור החיים חסומים.
 
 ```bash
-npm install -g omniroute --allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-לחלופין, כדי להגדיר זאת באופן קבוע עבור כל ההתקנות הגלובליות בחשבון המשתמש שלכם:
+`better-sqlite3.serverReady` בפלט האבחון מדווח אם השרת יכול לטעון `better-sqlite3` מהתקנת npm, לפתוח `:memory:` ולהשלים שאילתה. החבילה שפורסמה פותרת תלות מה- `node_modules` של הצרכן. כריכת wreq התואמת מגיעה כפלטפורמה אופציונלית.
+
+### אישורים קיימים במחזיק מפתחות המערכת
+
+אם אתה כבר משתמש במחזיק המפתחות עבור אישורי CLI, הכן את כריכת `keytar@7.9.0` המותקנת לפני השימוש בהקשרים אלה:
 
 ```bash
-npm config set allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-npm install -g omniroute
+omniroute runtime repair --keytar
 ```
 
-### אימות ההתקנה
-
-לאחר ההתקנה, הפעילו את כלי האבחון המובנה כדי לוודא שהקישורים המקוריים וסביבת הריצה תקינים:
+פעולת התאימות המפורשת הזו יכולה להביא את הבנייה המוקדמת של keytar מ- GitHub מחוץ לבדיקת תקינות החבילה של npm. אם הבנייה המוקדמת אינה זמינה, וו keytar יכול להשתמש בשרשרת כלים מקומית. ב-npm 12, אתה יכול במקום זאת להצטרף רק לגרסה שנבדקה במהלך התקנה גלובלית.
 
 ```bash
-omniroute doctor
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
 ```
+
+### זמן ריצה אופציונלי ONNX CPU
+
+חבילת ONNX כוללת את CPU הבינאריים שלה. במהדורות ישנות יותר של npm עם מחזורי חיים מופעלים, ה- Linux x64 ONNX hook יכול לנסות להוריד CUDA מ- NuGet. npm יכול להוריד את שרשרת התלות האופציונלית הזו אם ה-hook נכשל. התקן מחדש עם `--ignore-scripts --include=optional` כדי להשתמש בזמן הריצה CPU הארוז. אם אתה צריך לבדוק עם מחזורי חיים מדור קודם פעילים, הגדר את משתנה הסביבה `ONNXRUNTIME_NODE_INSTALL=skip` לפני הפעלת npm.
+
+ONNX Runtime 1.30.0 יש כריכות CPU עבור Linux glibc ו- Windows ב-x64 ו-arm64, ו- macOS ב-arm64. Intel macOS, Linux musl ו- Android/Termux נמצאים מחוץ לסט הבינארי CPU. דחיסת LLMLingua נכשלת בפתיחה אם זמן הריצה האופציונלי שלה אינו זמין. שרת הליבה וה-wreq יכולים לפעול באופן עצמאי.
+
+### מתשלום מקור
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+הקופה חוסמת ווים של מחזור חיים כברירת מחדל. `setup:dev` מכין את כלי הפיתוח שנבדקו, מאמת תלות מקורית, מסנכרן `.env` מ- `.env.example`, ומתקין את ה-Git hooks.
 
 ---
 
@@ -185,167 +180,107 @@ npx playwright install chromium
 
 ---
 
-## זיהויים חיוביים שגויים של אנטי-וירוס
+## אנטי וירוס חיוביות כוזבות
 
 <a name="antivirus-false-positives"></a>
 
-### Avast/AVG מעבירים את `README.md` להסגר עם `MD:HttpRequest-inf[Susp]`
+### Avast/AVG להסגר `README.md` עם `MD:HttpRequest-inf[Susp]`
 
-**זהו זיהוי חיובי שגוי. שום דבר אינו נגוע, ולא נדרשת כל פעולה.**
+**זוהי חיובית כוזבת. שום דבר לא נגוע, ואין צורך בפעולה.**
 
-Avast ו-AVG מפעילים מנגנון היוריסטי שמסמן קובצי טקסט רגיל/Markdown המכילים קישורים רבים
-שנראים כמו בקשות HTTP. הקובץ `README.md` של OmniRoute כלול בחבילת npm (הוא
-מופיע ב-`package.json` ← `files`), ולכן בהתקנה גלובלית הוא מגיע אל
-`node_modules/omniroute/README.md` — והוא מכיל כ-15 דוגמאות של `http://localhost:20128/...`
-(נקודות הקצה HTTP/SSE של MCP, כתובת ה-URL מסוג `.well-known` של A2A וקטעי `curl`).
-צפיפות הקישורים הזו מספיקה כדי להפעיל את המנגנון ההיוריסטי.
+Avast ו- AVG מריצים יוריסטיקה המסמנת קבצי plain-text/Markdown המכילים קישורים רבים בעלי מראה בקשות HTTP. OmniRoute של `README.md` נשלח בתוך חבילת npm (הוא רשום ב- `package.json` → `files`), אז הוא נוחת ב- `node_modules/omniroute/README.md` בהתקנה גלובלית — והוא מכיל ~ 15 דוגמאות `http://localhost:20128/...` (נקודות הקצה MCP HTTP/SSE, A2A `.well-known` URL ו- `curl` snippets). מספיקה צפיפות הקישור כדי להכשיל את ההיוריסטיקה.
 
-אם זה החל רק לאחרונה: אופי הקובץ לא השתנה. טבלת נקודות הקצה בקובץ README הורחבה
-(MCP HTTP + SSE + A2A נוספו), וכן נוספו דוגמאות `curl`, מה שגרם לו לעבור את הסף.
+אם זה התחיל רק לאחרונה: הקובץ לא השתנה בעין. ה- README הגדיל את טבלת נקודות הקצה שלו (נוספו MCP HTTP + SSE + A2A ) ועוד דוגמאות `curl`, שדחפו אותו מעבר לסף.
 
-הקובץ הוא תיעוד בלתי פעיל, ללא כל תוכן בר-הרצה. ניתן לשחזר אותו בבטחה
-מההסגר.
+הקובץ הוא תיעוד אינרטי עם אפס תוכן בר הפעלה. אתה יכול לשחזר אותו בבטחה מהסגר.
 
 **מה לעשות:**
 
-1. **הפסיקו את ההתראות** — החריגו את ספריית ההתקנה באנטי-וירוס שלכם
-   (Avast: הגדרות ← חריגים), והוסיפו את נתיב `node_modules` הגלובלי שלכם ו/או את
-   ספריית הנתונים של OmniRoute (`~/.omniroute/`).
-2. **דווחו על הזיהוי החיובי השגוי** — <https://www.avast.com/false-positive-file-form.php>,
-   וצרפו את `README.md` שהועבר להסגר. זהו התיקון שמסייע לכולם, מכיוון שמדובר
-   בתגובת יתר של המנגנון ההיוריסטי של הספק לקובץ טקסט.
+1. **עצור את ההתראות** — אל תכלול את ספריית ההתקנה באנטי-וירוס שלך (Avast: הגדרות → חריגות), הוספת נתיב `node_modules` הגלובלי שלך and/or את OmniRoute data dir (`~/.omniroute/`).
+2. **דווח על חיובי כוזב** — <https://www.avast.com/false-positive-file-form.php>, מצרף את `README.md` בהסגר . זה התיקון שעוזר לכולם, מכיוון שזו תגובת יתר היוריסטית של הספק לקובץ טקסט.
 
-**מדוע איננו "מתקנים" זאת בצד שלנו:** כל הדוגמאות הן `http://localhost`, ולא ניתן
-להשתמש ב-`https` עבור localhost ללא הסרבול הכרוך באישור בחתימה עצמית. עיוות התיעוד כדי
-לעקוף את המנגנון ההיוריסטי של ספק אחד יפגע בכל הקוראים רק כדי לרצות באג בסורק.
+**למה אנחנו לא "מתקנים" את זה בצד שלנו:** הדוגמאות הן כולן `http://localhost`, ו-localhost לא יכול להיות `https` ללא חיכוך של אישור חתום עצמי. שיבוש המסמכים כדי להתחמק מהיוריסטיקה של ספק אחד יפגע בכל קורא לספק באג בסורק.
 
-### Kaspersky מסמן את יישום שולחן העבודה בתור `PDM:Trojan.Win32.Generic`
+### קספרסקי מסמן את אפליקציית שולחן העבודה כ- `PDM:Trojan.Win32.Generic`
 
-**זהו זיהוי חיובי שגוי שמקורו במנגנון היוריסטי התנהגותי. שום דבר אינו נגוע.** התחילית
-`PDM:` של Kaspersky פירושה שהקביעה מגיעה מ-Proactive Defense Module (System Watcher),
-אשר שופט מה תוכנית ההתקנה _עושה_, במקום להשוות אותה לתוכנות זדוניות מוכרות. כאשר
-המנגנון מופעל, Kaspersky "מחזיר לאחור" את ההתקנה כולה — ומוחק קבצים שכבר נכתבו —
-כך שהיישום נותר פגום או חסר.
+**זוהי חיובית שגויה מהיוריסטיקה התנהגותית. שום דבר לא נגוע.** הקידומת `PDM:` של קספרסקי פירושה שפסק הדין מגיע ממודול ההגנה הפרואקטיבית שלו (System Watcher), השופט מה המתקין _עושה_ במקום להתאים אותו מול תוכנות זדוניות ידועות. כאשר הוא נדלק, קספרסקי "מחזירה לאחור" את כל ההתקנה — מוחקת קבצים שכבר כתבה — כך שהאפליקציה בסופו של דבר נשברה או חסרה.
 
-הקבצים שהוא מסמן הם רכיבים רגילים של תלויות מוצהרות בקוד פתוח המצורפות ליישום
-שולחן העבודה, לדוגמה:
+הקבצים שהוא מסמן הם חלקי מניות של תלות מוצהרת בקוד פתוח המצורפות עם אפליקציית שולחן העבודה, למשל:
 
-- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` ו-
-  `workerProcessEntry.js` — [Playwright](https://playwright.dev), ספריית אוטומציית הדפדפן
-  המשמשת להתחברות לספקים מתוך היישום ולצ'אט מבוסס דפדפן.
-- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node`
-  — הקישור הטבעי המקובע של `wreq-js`, המשמש ל-HTTP עם טביעת אצבע של דפדפן אצל ספקים
-  המבוססים על קובצי Cookie מהאינטרנט (`<arch>` הוא `x64` או `arm64`).
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` ו- `workerProcessEntry.js` — [Playwright](https://playwright.dev), ספריית האוטומציה של הדפדפן המשמשת לכניסה של ספקים בתוך האפליקציה וצ'אט מגובה דפדפן.
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — הכריכה המקורית של `wreq-js` המוצמדת המשמשת עבור HTTP עם טביעת אצבע של דפדפן בספקי עוגיות אינטרנט (`<arch>` הוא `x64` או `arm64`).
 
-**מדוע הוא מופעל:** תוכנית ההתקנה של Windows **עדיין אינה חתומה דיגיטלית**, ולכן
-לתוכנית התקנה לא חתומה מסוג NSIS אין כלל מוניטין, והמנגנונים ההיוריסטיים ההתנהגותיים
-פועלים ברמת האגרסיביות המרבית. בשילוב עם DLL טבעי מצורף ומאות קובצי `.js` שנכתבים תחת
-`%LOCALAPPDATA%\Programs\OmniRoute` (כולל ספריות חבילות עם סיומות גיבוב מבניית
-ה-standalone של Next.js), די בכך כדי להפעיל את המנגנון ההיוריסטי. חתימת קוד מתוכננת;
-עד שתיושם, הדבר עלול לחזור על עצמו במהדורות חדשות.
+**למה זה נורה:** מתקין Windows הוא** עדיין לא חתום בקוד** , כך שלמתקין NSIS לא חתום יש אפס מוניטין והיוריסטיקה התנהגותית פועלת בתוקפנות מירבית. בשילוב עם DLL מקורי מצורף ומאות קבצי `.js` שנכתבו תחת `%LOCALAPPDATA%\Programs\OmniRoute` (כולל ספריות חבילות עם סיומת hash מה- Next.js העצמאי), זה מספיק כדי להרוס את ההיוריסטיקה. מתוכננת חתימת קוד; עד שזה נוחת, מהדורות חדשות יכולות לחזור על זה.
 
 **מה לעשות:**
 
-1. **אמתו תחילה את ההורדה שלכם** (כדי לשלול קובץ שעבר שינוי זדוני). כל מהדורה מפרסמת
-   את `latest.yml`, שהשדה `sha512` שלו (base64) מכסה את תוכנית ההתקנה
-   `OmniRoute.Setup.<version>.exe`. ב-PowerShell, מתוך התיקייה שמכילה את תוכנית ההתקנה:
+1. **אמת את ההורדה שלך תחילה** (שולל קובץ מבולבל). כל מהדורה מפרסמת `latest.yml`, ששדה ה- `sha512` שלו (base64) מכסה את מתקין `OmniRoute.Setup.<version>.exe`. ב- PowerShell, מהתיקייה המכילה את המתקין:
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   הפלט חייב להתאים אל `latest.yml` ← `sha512`. אם הוא אינו תואם, מחקו את הקובץ
-   והורידו אותו מחדש רק מ[דף המהדורות ב-GitHub](https://github.com/diegosouzapw/OmniRoute/releases).
-2. **שחזרו + החריגו** — שחזרו מההסגר את הפריטים שהוסרו במהלך ההחזרה לאחור והוסיפו החרגה
-   עבור `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky ← הגדרות ← איומים והחרגות),
-   ולאחר מכן התקינו מחדש.
-3. **דווחו על הזיהוי החיובי השגוי** — <https://opentip.kaspersky.com/>. דוחות על זיהויים
-   חיוביים שגויים שנשלחים על ידי משתמשים אכן מאיצים את ההוספה לרשימת ההיתרים.
+   הפלט חייב להתאים ל- `latest.yml` → `sha512`. אם לא, מחק את הקובץ והורד מחדש רק [מדף ההפצות GitHub](https://github.com/cheaper-inference/OmniRoute/releases).
+2. **שחזור + exclude** — לשחזר את הפריטים שהוחזרו מההסגר ולהוסיף אי הכללה עבור `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Settings → Threats and Exclusions), ולאחר מכן התקן מחדש.
+3. **דווח על חיובי כוזב** — <https://opentip.kaspersky.com/>. דוחות FP שנשלחו על ידי משתמשים מאיצים את הרישום ההיתרים באמת.
 
 ---
 
-## תאימות ל-Node.js
+## Node.js
 
 <a name="nodejs-compatibility"></a>
 
-### דף הכניסה קורס או מציג שגיאת "Module self-registration"
+### דף ההתחברות קורס או מציג שגיאת "רישום עצמי של מודול".
 
-**הסיבה:** אתם מריצים גרסת Node.js שאינה עומדת ברף זמן הריצה המאובטח המאושר של OmniRoute. המקרה הנפוץ ביותר הוא הפעלת גרסת תיקון ישנה יותר של Node 22 או 24, הנמוכה מרף האבטחה המתוקן הנדרש על ידי OmniRoute.
+**לִגרוֹם:** אתה מפעיל גרסת Node.js מחוץ לרצפת זמן הריצה המאובטחת המאושרת של OmniRoute. המקרה הנפוץ ביותר הוא הפעלת רמת תיקון Node 22 או 24 ישנה יותר שיורדת מתחת לרצפת האבטחה המתוקנת OmniRoute דורשת.
 
 **תסמינים:**
 
 - דף הכניסה מציג מסך ריק או שגיאת שרת
-- המסוף מציג `Error: Module did not self-register` או שגיאות דומות של קישור מקורי
-- דף הכניסה מציג **כרזת אזהרה כתומה** עם גרסת ה-Node שלכם אם סביבת זמן הריצה אינה עומדת במדיניות המאובטחת הנתמכת
+- המסוף מציג שגיאות כריכה מקוריות `Error: Module did not self-register` או דומות
+- דף הכניסה מציג** כרזת אזהרה כתומה** עם גרסת ה-Node שלך אם זמן הריצה הוא מחוץ למדיניות המאובטחת הנתמכת
 
-**תיקון:**
+**לִקְבּוֹעַ:**
 
-1. התקינו מהדורת LTS נתמכת של Node.js (מומלץ: Node.js 24.x):
+1. התקן גרסה נתמכת של Node.js LTS (מומלץ: Node.js 24.x):
    ```bash
    nvm install 24
    nvm use 24
    ```
-2. אמתו את הגרסה שלכם: `node --version` אמור להציג `v24.0.0` או גרסה חדשה יותר בסדרת LTS של 24.x
-3. התקינו מחדש את OmniRoute: `npm install -g omniroute`
-4. הפעילו מחדש: `omniroute`
+2. אמת את הגרסה שלך: `node --version` צריך להראות `v24.0.0` או חדש יותר בקו 24.x LTS
+3. התקן מחדש OmniRoute: `npm install -g omniroute`
+4. הפעלה מחדש: `omniroute`
 
-> **גרסאות מאובטחות נתמכות:** `>=22.22.2 <23` או `>=24.0.0 <27`. קיימת תמיכה מלאה ב-Node.js 24.x LTS (Krypton) וב-Node.js 26.
+> **גרסאות מאובטחות נתמכות:** `>=22.22.2 <23` או `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) ו- Node.js 26 נתמכים באופן מלא.
 
-### npm v11+: ‏`better-sqlite3` אינו מותקן (Cannot find module)
+### npm v11 +: `better-sqlite3` לא מותקן (לא ניתן למצוא מודול)
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-**הסיבה:** npm v11 (המסופק עם Node.js 24 ומעלה) חוסם כברירת מחדל סקריפטים להתקנה עבור
-תלויות אופציונליות. מכיוון ש-`better-sqlite3` מופיע ב-`optionalDependencies`
-ודורש הידור מקורי (`node-gyp rebuild`), npm מדלג עליו ללא הודעה.
+החבילה האופציונלית יכולה להיות חסרה אם ההתקנה השמיטה תלות אופציונלית. בנייה מוקדמת שמישה מגיעה בחבילת `better-sqlite3` עבור הפלטפורמה והארכיטקטורה הנתמכים.
 
-**תסמינים:**
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
 
-- השרת קורס בעת ההפעלה עם `Cannot find module 'better-sqlite3'`
-- `ls node_modules/better-sqlite3` מציג "No such file or directory"
-- `npm ls better-sqlite3` מציג `(empty)`
+אם החבילה הצפויה מותקנת והשאילתה המקורית שלה נכשלת, עצור את השרת והפעל `omniroute runtime repair`. זה מפעיל את בניית המקור הנבדק בתוך חבילת SQLite המותקנת ובודק את הקישור שנוצר. בניית מקור צריכה גישת כתיבה לאותה חבילה, שרשרת כלי C ++ וכותרות Node.js. ב-Termux, התקן את כלי הבנייה המקומיים (`pkg install python clang make`) לפני שתבקש תיקון.
 
-**תיקון:**
+OmniRoute יכול לחזור למנהלי ההתקן הזמינים SQLite האחרים. ראה [SQLite Runtime Resolution](../ops/SQLITE_RUNTIME.md) עבור סדר החזרה.
 
-1. אשרו את סקריפטי ההתקנה והתקינו מחדש:
-   ```bash
-   npm approve-scripts better-sqlite3
-   npm install
-   ```
-2. לחלופין, התקינו ידנית את הגרסה שהודרה מראש:
-   ```bash
-   npm pack better-sqlite3@13.0.1
-   tar -xzf better-sqlite3-*.tgz -C node_modules
-   mv node_modules/package node_modules/better-sqlite3
-   rm better-sqlite3-*.tgz
-   ```
-3. ודאו שההתקנה פועלת: `node -e "require('better-sqlite3')(':memory:').close(); console.log('OK')"`
-
-### macOS: ‏`dlopen` / "slice is not valid mach-o file"
+### macOS: `dlopen` / "הפרוסה אינה קובץ mach-o חוקי"
 
 <a name="macos-native-module-rebuild"></a>
 
-**הסיבה:** לאחר `npm install -g omniroute` גלובלי, ייתכן שהקובץ הבינארי המקורי של `better-sqlite3` שבתוך החבילה הודר עבור ארכיטקטורה או ABI של Node.js השונים מאלה שפועלים באופן מקומי. מצב זה נפוץ ב-macOS (הן ב-Apple Silicon והן ב-Intel) כאשר הקובץ הבינארי שהודר מראש אינו תואם לסביבה שלכם.
-
-**תסמינים:**
-
-- השרת נכשל מיד בעת ההפעלה עם שגיאת `dlopen`
-- השגיאה מכילה `slice is not valid mach-o file`
-- דוגמה מלאה:
-
-```
-dlopen(/Users/<user>/.nvm/versions/node/v24.14.1/lib/node_modules/omniroute/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node, 0x0001): tried: '...' (slice is not valid mach-o file)
-```
-
-**תיקון — הדרו מחדש עבור הסביבה המקומית שלכם (אין צורך בשדרוג לאחור של Node.js):**
+כריכה מארכיטקטורת CPU אחרת יכולה להיכשל עם `slice is not valid mach-o file`. השתמש באותה ארכיטקטורת Node.js עבור התקנה והגשה. ב-Apple Silicon, בדוק את `process.arch` לפני ההתקנה מחדש.
 
 ```bash
-cd $(npm root -g)/omniroute/app
-npm rebuild better-sqlite3
-omniroute
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-> **הערה:** פעולה זו מהדרת מחדש את הקישור המקורי בהתאם לגרסת Node.js ולארכיטקטורת המעבד המקומיות שלכם, וכך פותרת את אי-ההתאמה הבינארית. טווח זמן הריצה הנתמך רשמית הוא **`>=22.22.2 <23` או `>=24.0.0 <27`** (`SUPPORTED_NODE_RANGE` בתוך `src/shared/utils/nodeRuntimeSupport.ts`, בהתאמה לשדה `engines` של `package.json`). קיימת תמיכה מלאה ב-Node.js 24.x LTS (Krypton) וב-Node.js 26 עם `better-sqlite3` v12.x.
+אם חבילת SQLite הצפויה קיימת והאיגוד עדיין נכשל בשאילתה, התקן את Xcode Command Line Tools והפעל `omniroute runtime repair`.
 
 ---
 
@@ -867,10 +802,10 @@ omniroute serve --ready-timeout 180000
 
 ---
 
-## עדיין תקועים?
+## עדיין תקוע?
 
-- **תקלות ב-GitHub**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
-- **ארכיטקטורה**: לפרטים פנימיים, ראו [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md)
-- **חומר עזר ל-API**: לכל נקודות הקצה, ראו [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md)
-- **לוח בקרת תקינות**: בדקו את **לוח הבקרה → תקינות** לקבלת מצב המערכת בזמן אמת
-- **מתרגם**: השתמשו ב-**לוח הבקרה → מתרגם** כדי לנפות בעיות עיצוב
+- **בעיות GitHub** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
+- **אַדְרִיכָלוּת** : ראה [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) לפרטים פנימיים
+- **API** : ראה [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) עבור כל נקודות הקצה
+- **לוח מחוונים לבריאות** : בדוק** לוח המחוונים → Health** למצב מערכת בזמן אמת
+- **מְתוּרגְמָן** : השתמש** לוח מחוונים → מתרגם** כדי לנפות באגים בפורמט
