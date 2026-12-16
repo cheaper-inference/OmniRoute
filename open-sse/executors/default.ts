@@ -67,10 +67,12 @@ import { defaultPerplexityAgentMaxOutputTokens } from "./default/perplexityAgent
 import { resolveZaiUrl, usesZaiStandardApi } from "./default/zaiFormatOverride.ts";
 import { normalizePoolConfig, rejectStrictPool } from "./default/poolConfig.ts";
 import { isForceStreamProvider } from "./default/forceStreamBody.ts";
+import { applyStreamUsageOptions } from "./streamUsageOptions.ts";
 import { acquireNvidiaConcurrencySlot } from "./default/nvidiaConcurrencyGate.ts";
 import { applyNvidiaNimChatContract } from "./default/nvidiaNimChatContract.ts";
 import { hoistOpenAIResponsesInstructionsToInput } from "./default/openaiResponsesInstructions.ts";
 import { normalizeOpenAIToolCallIds } from "./default/openaiToolCallIds.ts";
+import { replaceUnsupportedImages } from "../utils/imageMimeFilter.ts";
 import { applyCustomHeaders } from "./default/customHeaders.ts";
 import { executeCustomJson } from "./customJson.ts";
 import { isCustomJsonProviderData } from "../utils/customJson.ts";
@@ -172,6 +174,12 @@ function normalizeNvidiaToolCallIds(body: unknown): void {
     }
   }
 }
+
+/** Per-message reasoning fields a provider's endpoint rejects with a 4xx (see transformRequest). */
+const REJECTED_MESSAGE_REASONING_FIELDS: Readonly<Record<string, readonly string[]>> = {
+  mistral: ["reasoning_content"],
+  cerebras: ["reasoning_content"],
+};
 
 export class DefaultExecutor extends BaseExecutor {
   constructor(provider) {
@@ -839,6 +847,7 @@ export class DefaultExecutor extends BaseExecutor {
       withDefaults = normalizeOpenAIToolCallIds(withDefaults);
       withDefaults = hoistOpenAIResponsesInstructionsToInput(withDefaults);
     }
+    if (this.provider === "openai") withDefaults = replaceUnsupportedImages(withDefaults, "openai");
 
     // Port of decolua/9router commit d652300e:
     // Cerebras returns 400 (wrong_api_format), Mistral returns 422
@@ -892,15 +901,11 @@ export class DefaultExecutor extends BaseExecutor {
       }
     }
 
-    // 9router#1649: Mistral's API returns 422 (extra_forbidden) when an
-    // assistant message carries a `reasoning_content` field (replayed thinking
-    // from a prior turn, e.g. via the Codex /responses path). The field is
-    // nested per-message, so the generic top-level 400/field-downgrade retry
-    // doesn't cover it. Strip it from every message before sending — scoped to
-    // Mistral so DeepSeek (which *requires* replayed reasoning_content) is
-    // unaffected.
+    // The generic top-level 400/field-downgrade retry does not reach per-message fields.
+    // 9router#1649: Mistral answers 422 extra_forbidden to `reasoning_content`.
+    const rejectedMessageFields = REJECTED_MESSAGE_REASONING_FIELDS[this.provider];
     if (
-      this.provider === "mistral" &&
+      Array.isArray(rejectedMessageFields) &&
       withDefaults &&
       typeof withDefaults === "object" &&
       !Array.isArray(withDefaults) &&
@@ -910,17 +915,12 @@ export class DefaultExecutor extends BaseExecutor {
       const messages = record.messages as unknown[];
       let mutated = false;
       const cleaned = messages.map((msg) => {
-        if (
-          msg &&
-          typeof msg === "object" &&
-          !Array.isArray(msg) &&
-          Object.prototype.hasOwnProperty.call(msg, "reasoning_content")
-        ) {
-          mutated = true;
-          const { reasoning_content: _dropped, ...rest } = msg as Record<string, unknown>;
-          return rest;
-        }
-        return msg;
+        if (!msg || typeof msg !== "object" || Array.isArray(msg)) return msg;
+        if (!rejectedMessageFields.some((field) => Object.hasOwn(msg, field))) return msg;
+        mutated = true;
+        const rest = { ...(msg as Record<string, unknown>) };
+        for (const field of rejectedMessageFields) delete rest[field];
+        return rest;
       });
       if (mutated) {
         withDefaults = { ...record, messages: cleaned };
@@ -949,24 +949,13 @@ export class DefaultExecutor extends BaseExecutor {
           defaultsRecord.stream !== undefined &&
           defaultsRecord.stream !== true;
         if (bodyDisablesStreamOptions) {
-          if (Object.prototype.hasOwnProperty.call(defaultsRecord, "stream_options")) {
-            const withoutStreamOptions = { ...defaultsRecord };
-            delete withoutStreamOptions.stream_options;
-            withDefaults = withoutStreamOptions;
+          withDefaults = applyStreamUsageOptions(defaultsRecord, false);
+        } else {
+          const disableStreamOptions = credentials?.providerSpecificData?.disableStreamOptions;
+          withDefaults = applyStreamUsageOptions(defaultsRecord, true, disableStreamOptions);
+          if (!disableStreamOptions) {
+            withDefaults = { ...(withDefaults as Record<string, unknown>), stream: true };
           }
-        } else if (!credentials?.providerSpecificData?.disableStreamOptions) {
-          withDefaults = {
-            ...withDefaults,
-            stream: true,
-            stream_options: {
-              ...((defaultsRecord.stream_options as object) || {}),
-              include_usage: true,
-            },
-          };
-        } else if (Object.prototype.hasOwnProperty.call(withDefaults, "stream_options")) {
-          const withoutStreamOptions = { ...withDefaults } as Record<string, unknown>;
-          delete withoutStreamOptions.stream_options;
-          withDefaults = withoutStreamOptions;
         }
         // #18007: stream_options opt-out must not leave a client stream:false on the wire.
         if (!bodyDisablesStreamOptions && isForceStreamProvider(this.provider)) {

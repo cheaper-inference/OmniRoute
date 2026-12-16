@@ -14,6 +14,7 @@ import {
 import { isProxySkipRecentlyFailedEnabled } from "@/shared/utils/featureFlags";
 import { invalidateDbCache } from "./readCache";
 import { encrypt, decrypt } from "./encryption";
+import { decryptSecretColumn } from "./secretColumns";
 import {
   getProxyRegistryGeneration,
   hasBlockingProxyAssignment,
@@ -484,7 +485,11 @@ export async function updateSettings(
     insert.run(SETTINGS_REVISION_KEY, JSON.stringify(currentRevision + 1));
   });
   tx();
-  invalidateDbCache("settings"); // Bust the read cache immediately
+  // learnedRateLimits is runtime-only (no catalog reader): keep the /v1/models cache for it.
+  const updateKeys = Object.keys(updates);
+  const skipModelCatalog =
+    updateKeys.length > 0 && updateKeys.every((k) => k === "learnedRateLimits");
+  invalidateDbCache("settings", undefined, { skipModelCatalog }); // Bust the read cache immediately
 
   // Bust proxy resolution cache when proxy toggle settings change
   const PROXY_TOGGLE_KEYS = ["proxyEnabled", "perKeyProxyEnabled"];
@@ -858,7 +863,7 @@ export async function resolveProxyForConnection(
                 host: proxyRow.host,
                 port: proxyRow.port,
                 username: proxyRow.username,
-                password: proxyRow.password,
+                password: decryptSecretColumn(proxyRow.password) ?? "",
                 family: typeof proxyRow.family === "string" ? proxyRow.family : "auto",
               },
               level: "apiKey" as const,

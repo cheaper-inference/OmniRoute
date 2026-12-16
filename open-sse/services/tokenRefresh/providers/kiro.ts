@@ -6,6 +6,18 @@ import { runCommittedWithProxyContext } from "../../../utils/proxyFetch.ts";
 import { buildExternalIdpRefreshParams, isExternalIdpAuthMethod } from "../../kiroExternalIdp.ts";
 import { safeAwsRegion } from "../../kiroRegion.ts";
 
+// Kiro's social token endpoint answers 401 `{"message":"Bad credentials"}` once the refresh
+// token itself is dead, typically because the first automatic refresh ran while the account's
+// proxies were unreachable, so the token never rotated and was later rejected. No retry can
+// recover that: only re-authentication can. Any 401 is terminal; a 400 or 403 only when the
+// body names the dead credential.
+const KIRO_SOCIAL_BAD_CREDENTIALS = /bad credentials|invalid[_ -]?grant|invalid[_ -]?token/i;
+
+function isKiroSocialRefreshRejected(status: number, body: string): boolean {
+  if (status === 401) return true;
+  return (status === 400 || status === 403) && KIRO_SOCIAL_BAD_CREDENTIALS.test(body);
+}
+
 /**
  * Specialized refresh for Kiro (AWS CodeWhisperer) tokens
  * Supports both AWS SSO OIDC (Builder ID/IDC) and Social Auth (Google/GitHub)
@@ -274,6 +286,21 @@ export async function refreshKiroToken(
         }
       } catch {
         // not JSON — fall through
+      }
+
+      // Report a dead social refresh token as unrecoverable so the health-check loop stops
+      // retrying it (and hammering the proxy pool) every cycle.
+      if (isKiroSocialRefreshRejected(response.status, errorText)) {
+        log?.error?.(
+          "TOKEN_REFRESH",
+          "Kiro social refresh token rejected. Re-authentication required.",
+          { status: response.status }
+        );
+        return {
+          error: "unrecoverable_refresh_error",
+          code: "bad_credentials",
+          status: response.status,
+        };
       }
 
       log?.error?.("TOKEN_REFRESH", "Failed to refresh Kiro social token", {
