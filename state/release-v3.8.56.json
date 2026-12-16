@@ -3,72 +3,51 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b395",
+    "batchId": "b396",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b395-3f102770dc71",
-    "candidateSha": "3f102770dc711a060d92a5da3e7e6c29e83b8a62",
-    "baseSha": "bf664f6e99523d968fec36e6116f02a595eb638d",
-    "treeSha": "3909e98ef814782e902f794c64440400b5d2c3cc",
+    "candidateRef": "omni-queue/release-v3.8.56/b396-fce59b367239",
+    "candidateSha": "fce59b3672396744faf4ef6d13513919ab157186",
+    "baseSha": "3f102770dc711a060d92a5da3e7e6c29e83b8a62",
+    "treeSha": "3d71c1d5a7e05cca505fdac5c2ec13644335ac83",
     "prs": [
       {
-        "n": 23075,
-        "head": "30da637114f7bcf3a1654fadd04cc926a72b4228",
-        "title": "fix(settings): stop PATCH /api/settings from accepting ACP custom agents",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T15:15:24Z"
+        "n": 23052,
+        "head": "0dbf30acdec5d77ced8a3aecfab1ff91f6184069",
+        "title": "fix(providers): enable live model discovery for xKiro",
+        "author": "lepkov",
+        "labeledAt": "2026-12-16T15:32:28Z"
       },
       {
-        "n": 22554,
-        "head": "133e3bcfb299742ece869706a34f6b85ac5dfb9e",
-        "title": "fix(routing): apply new-session admission to combo-expanded accounts",
-        "author": "xiaoyaner0201",
-        "labeledAt": "2026-12-16T15:18:29Z"
+        "n": 23051,
+        "head": "f65c0f82c5a99694e6f31367353b6f8bba4aacfd",
+        "title": "fix(antigravity): downgrade MINIMAL thinking level to low on gemini-4",
+        "author": "lepkov",
+        "labeledAt": "2026-12-16T15:33:22Z"
       },
       {
-        "n": 22458,
-        "head": "727fcec85c26f5ec6892553ca82ff5e84e02170b",
-        "title": "fix(providers): give each Bedrock stream its own chunk id (#22412)",
-        "author": "mynotwo",
-        "labeledAt": "2026-12-16T15:19:38Z"
+        "n": 23054,
+        "head": "bcde2ac24b1b6fce79b29572782c9979d1324ede",
+        "title": "fix(sse): keep output_index aligned with response.output after dropping commentary",
+        "author": "RaviTharuma",
+        "labeledAt": "2026-12-16T15:34:06Z"
       },
       {
-        "n": 23028,
-        "head": "910c19a84b13b941b732b37ffe08617a6679cacf",
-        "title": "fix(resilience): opt-in one-sided p2c latency floor for untried connections",
-        "author": "gaurav0107",
-        "labeledAt": "2026-12-16T15:20:59Z"
+        "n": 23056,
+        "head": "1b209309a03698c3df9550d1b20babaab58ac735",
+        "title": "fix(translator): honor reasoning.summary for Claude targets from every Responses client",
+        "author": "RaviTharuma",
+        "labeledAt": "2026-12-16T15:34:59Z"
       },
       {
-        "n": 22456,
-        "head": "ca27ecf6776bd7ade1f723f7168288a2a46feae5",
-        "title": "fix(plugin-v2): keep limit.output in mapped OpenCode models when max_output_tokens is omitted",
-        "author": "ElNeMeR70",
-        "labeledAt": "2026-12-16T15:22:14Z"
-      },
-      {
-        "n": 22191,
-        "head": "747926800d0af8dcfab5e24f2e1d919f6df2fcd6",
-        "title": "fix(sse): validate Claude framing in the shared SSE normalizer",
-        "author": "aldoeliacim",
-        "labeledAt": "2026-12-16T15:23:58Z"
-      },
-      {
-        "n": 20758,
-        "head": "cf10e35e4160b2b30e8306f355e7cd5f0088b174",
-        "title": "docs(src): translate non-English source comments to English",
-        "author": "chirag127",
-        "labeledAt": "2026-12-16T15:25:05Z"
-      },
-      {
-        "n": 23076,
-        "head": "fde75cf6642550f6e47049c3f85e8cd75e845f10",
-        "title": "fix(cache): make semantic embedding dimension settable and effective",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T15:26:10Z"
+        "n": 23057,
+        "head": "bbcf5fbb9fafccf7ecfcbede94c85ac20d5f3d6a",
+        "title": "fix(stream-recovery): parse Gemini terminal finishReason from complete SSE events",
+        "author": "lepkov",
+        "labeledAt": "2026-12-16T15:35:53Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T15:29:38.890Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T15:37:05.877Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "53b37cf257bf20ae590ce4f8b2b082d727929d20",
@@ -254,11 +233,73 @@
         "title": "fix(search): keep hosted web search inside the caller key's connection scope",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-16T15:09:49Z"
+      },
+      {
+        "n": 23075,
+        "head": "30da637114f7bcf3a1654fadd04cc926a72b4228",
+        "title": "fix(settings): stop PATCH /api/settings from accepting ACP custom agents",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T15:15:24Z"
+      },
+      {
+        "n": 22554,
+        "head": "133e3bcfb299742ece869706a34f6b85ac5dfb9e",
+        "title": "fix(routing): apply new-session admission to combo-expanded accounts",
+        "author": "xiaoyaner0201",
+        "labeledAt": "2026-12-16T15:18:29Z"
+      },
+      {
+        "n": 22458,
+        "head": "727fcec85c26f5ec6892553ca82ff5e84e02170b",
+        "title": "fix(providers): give each Bedrock stream its own chunk id (#22412)",
+        "author": "mynotwo",
+        "labeledAt": "2026-12-16T15:19:38Z"
+      },
+      {
+        "n": 23028,
+        "head": "910c19a84b13b941b732b37ffe08617a6679cacf",
+        "title": "fix(resilience): opt-in one-sided p2c latency floor for untried connections",
+        "author": "gaurav0107",
+        "labeledAt": "2026-12-16T15:20:59Z"
+      },
+      {
+        "n": 22456,
+        "head": "ca27ecf6776bd7ade1f723f7168288a2a46feae5",
+        "title": "fix(plugin-v2): keep limit.output in mapped OpenCode models when max_output_tokens is omitted",
+        "author": "ElNeMeR70",
+        "labeledAt": "2026-12-16T15:22:14Z"
+      },
+      {
+        "n": 22191,
+        "head": "747926800d0af8dcfab5e24f2e1d919f6df2fcd6",
+        "title": "fix(sse): validate Claude framing in the shared SSE normalizer",
+        "author": "aldoeliacim",
+        "labeledAt": "2026-12-16T15:23:58Z"
+      },
+      {
+        "n": 20758,
+        "head": "cf10e35e4160b2b30e8306f355e7cd5f0088b174",
+        "title": "docs(src): translate non-English source comments to English",
+        "author": "chirag127",
+        "labeledAt": "2026-12-16T15:25:05Z"
+      },
+      {
+        "n": 23076,
+        "head": "fde75cf6642550f6e47049c3f85e8cd75e845f10",
+        "title": "fix(cache): make semantic embedding dimension settable and effective",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T15:26:10Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "3f102770dc711a060d92a5da3e7e6c29e83b8a62",
+      "ref": "omni-queue/release-v3.8.56/b395-3f102770dc71",
+      "status": "green",
+      "startedAt": "2026-12-16T15:29:38.890Z",
+      "signatures": []
+    },
     {
       "baseSha": "bf664f6e99523d968fec36e6116f02a595eb638d",
       "ref": "omni-queue/release-v3.8.56/b394-bf664f6e9952",
@@ -321,85 +362,21 @@
       "status": "green",
       "startedAt": "2026-12-16T13:12:40.739Z",
       "signatures": []
-    },
-    {
-      "baseSha": "190cc5ca4df92b182269d9941ab0bd67a3695664",
-      "ref": "omni-queue/release-v3.8.56/b385-190cc5ca4df9",
-      "status": "green",
-      "startedAt": "2026-12-16T13:01:31.140Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 396,
-    "ciRuns": 273,
-    "landedPrs": 609,
-    "landedBatches": 247,
+    "batchSeq": 397,
+    "ciRuns": 274,
+    "landedPrs": 617,
+    "landedBatches": 248,
     "redBatches": 26,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T03:16:19.509Z",
-      "type": "land-blessed",
-      "batchId": "b345",
-      "prs": [
-        22998,
-        21048,
-        21417,
-        21486
-      ],
-      "sha": "f358f3ff8bc428b732812f7061ff757bb5fb456e",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49708326230"
-    },
-    {
-      "at": "2026-12-16T03:16:22.993Z",
-      "type": "landed",
-      "batchId": "b345",
-      "prs": [
-        22998,
-        21048,
-        21417,
-        21486
-      ],
-      "sha": "f358f3ff8bc428b732812f7061ff757bb5fb456e",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49708326230"
-    },
-    {
-      "at": "2026-12-16T03:25:22.742Z",
-      "type": "batch-started",
-      "batchId": "b347",
-      "prs": [
-        22837,
-        22891,
-        22166,
-        22525,
-        22626,
-        22668,
-        21896,
-        22634
-      ],
-      "sha": "fcea3b13150c343d2b0b8ba68a49b9580b8bc0b3",
-      "detail": "8 PR(s) on 5576c83f4a13; window 10; stacked on b346, compared with c8b50250c762",
-      "labeledAt": {
-        "21896": "2026-12-16T03:19:32Z",
-        "22166": "2026-12-16T03:19:00Z",
-        "22525": "2026-12-16T03:19:11Z",
-        "22626": "2026-12-16T03:19:17Z",
-        "22634": "2026-12-16T03:19:37Z",
-        "22668": "2026-12-16T03:19:24Z",
-        "22837": "2026-12-16T03:18:46Z",
-        "22891": "2026-12-16T03:18:52Z"
-      },
-      "kind": "root",
-      "window": 10,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49709695566"
-    },
     {
       "at": "2026-12-16T03:38:06.094Z",
       "type": "checks-green",
@@ -3663,9 +3640,66 @@
       ],
       "sha": "3f102770dc711a060d92a5da3e7e6c29e83b8a62",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49838787885"
+    },
+    {
+      "at": "2026-12-16T15:55:32.801Z",
+      "type": "land-blessed",
+      "batchId": "b395",
+      "prs": [
+        23075,
+        22554,
+        22458,
+        23028,
+        22456,
+        22191,
+        20758,
+        23076
+      ],
+      "sha": "3f102770dc711a060d92a5da3e7e6c29e83b8a62",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49838787885"
+    },
+    {
+      "at": "2026-12-16T15:55:35.890Z",
+      "type": "landed",
+      "batchId": "b395",
+      "prs": [
+        23075,
+        22554,
+        22458,
+        23028,
+        22456,
+        22191,
+        20758,
+        23076
+      ],
+      "sha": "3f102770dc711a060d92a5da3e7e6c29e83b8a62",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49838787885"
+    },
+    {
+      "at": "2026-12-16T15:56:53.878Z",
+      "type": "batch-started",
+      "batchId": "b397",
+      "prs": [
+        23061,
+        23062,
+        23080,
+        23083
+      ],
+      "sha": "92bc4c9b777e2e4da1b02d163e74facf25095a6c",
+      "detail": "4 PR(s) on fce59b367239; window 10; stacked on b396, compared with 53b37cf257bf",
+      "labeledAt": {
+        "23061": "2026-12-16T15:36:39Z",
+        "23062": "2026-12-16T15:37:25Z",
+        "23080": "2026-12-16T15:42:22Z",
+        "23083": "2026-12-16T15:44:19Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49838787885"
     }
   ],
-  "updatedAt": "2026-12-16T15:55:29.585Z",
+  "updatedAt": "2026-12-16T15:56:55.460Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3676,50 +3710,43 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T15:36:19.153Z",
+  "lastFullReadAt": "2026-12-16T15:56:05.177Z",
   "stack": [
     {
-      "batchId": "b396",
-      "candidateRef": "omni-queue/release-v3.8.56/b396-fce59b367239",
-      "candidateSha": "fce59b3672396744faf4ef6d13513919ab157186",
-      "baseSha": "3f102770dc711a060d92a5da3e7e6c29e83b8a62",
+      "batchId": "b397",
+      "candidateRef": "omni-queue/release-v3.8.56/b397-92bc4c9b777e",
+      "candidateSha": "92bc4c9b777e2e4da1b02d163e74facf25095a6c",
+      "baseSha": "fce59b3672396744faf4ef6d13513919ab157186",
       "compareSha": "53b37cf257bf20ae590ce4f8b2b082d727929d20",
-      "treeSha": "3d71c1d5a7e05cca505fdac5c2ec13644335ac83",
+      "treeSha": "b6952a692e703077a32f7c112f631fb2d78ce669",
       "prs": [
         {
-          "n": 23052,
-          "head": "0dbf30acdec5d77ced8a3aecfab1ff91f6184069",
-          "title": "fix(providers): enable live model discovery for xKiro",
+          "n": 23061,
+          "head": "d6b34a629c61b03111f8f5647ae9d3c1ab8aa228",
+          "title": "fix(combos): give Muse Ember health probes minimal reasoning and token headroom",
           "author": "lepkov",
-          "labeledAt": "2026-12-16T15:32:28Z"
+          "labeledAt": "2026-12-16T15:36:39Z"
         },
         {
-          "n": 23051,
-          "head": "f65c0f82c5a99694e6f31367353b6f8bba4aacfd",
-          "title": "fix(antigravity): downgrade MINIMAL thinking level to low on gemini-4",
+          "n": 23062,
+          "head": "edcfecd673a55fce90d9138da6cc329ef3bdd436",
+          "title": "fix(combos): raise Muse Ember probe timeout floor to 180s",
           "author": "lepkov",
-          "labeledAt": "2026-12-16T15:33:22Z"
+          "labeledAt": "2026-12-16T15:37:25Z"
         },
         {
-          "n": 23054,
-          "head": "bcde2ac24b1b6fce79b29572782c9979d1324ede",
-          "title": "fix(sse): keep output_index aligned with response.output after dropping commentary",
-          "author": "RaviTharuma",
-          "labeledAt": "2026-12-16T15:34:06Z"
+          "n": 23080,
+          "head": "c68a499d1c631f2f921afebecb1661e67711d93d",
+          "title": "fix(quality): clear CodeQL findings in omp settings and two tests",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T15:42:22Z"
         },
         {
-          "n": 23056,
-          "head": "1b209309a03698c3df9550d1b20babaab58ac735",
-          "title": "fix(translator): honor reasoning.summary for Claude targets from every Responses client",
-          "author": "RaviTharuma",
-          "labeledAt": "2026-12-16T15:34:59Z"
-        },
-        {
-          "n": 23057,
-          "head": "bbcf5fbb9fafccf7ecfcbede94c85ac20d5f3d6a",
-          "title": "fix(stream-recovery): parse Gemini terminal finishReason from complete SSE events",
-          "author": "lepkov",
-          "labeledAt": "2026-12-16T15:35:53Z"
+          "n": 23083,
+          "head": "de87c7478cb3525495ef430476ec68893c6e61b6",
+          "title": "test: use fixtures that do not look like API keys",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T15:44:19Z"
         }
       ],
       "chainPrs": [
@@ -3960,14 +3987,45 @@
           "title": "fix(cache): make semantic embedding dimension settable and effective",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-16T15:26:10Z"
+        },
+        {
+          "n": 23052,
+          "head": "0dbf30acdec5d77ced8a3aecfab1ff91f6184069",
+          "title": "fix(providers): enable live model discovery for xKiro",
+          "author": "lepkov",
+          "labeledAt": "2026-12-16T15:32:28Z"
+        },
+        {
+          "n": 23051,
+          "head": "f65c0f82c5a99694e6f31367353b6f8bba4aacfd",
+          "title": "fix(antigravity): downgrade MINIMAL thinking level to low on gemini-4",
+          "author": "lepkov",
+          "labeledAt": "2026-12-16T15:33:22Z"
+        },
+        {
+          "n": 23054,
+          "head": "bcde2ac24b1b6fce79b29572782c9979d1324ede",
+          "title": "fix(sse): keep output_index aligned with response.output after dropping commentary",
+          "author": "RaviTharuma",
+          "labeledAt": "2026-12-16T15:34:06Z"
+        },
+        {
+          "n": 23056,
+          "head": "1b209309a03698c3df9550d1b20babaab58ac735",
+          "title": "fix(translator): honor reasoning.summary for Claude targets from every Responses client",
+          "author": "RaviTharuma",
+          "labeledAt": "2026-12-16T15:34:59Z"
+        },
+        {
+          "n": 23057,
+          "head": "bbcf5fbb9fafccf7ecfcbede94c85ac20d5f3d6a",
+          "title": "fix(stream-recovery): parse Gemini terminal finishReason from complete SSE events",
+          "author": "lepkov",
+          "labeledAt": "2026-12-16T15:35:53Z"
         }
       ],
-      "startedAt": "2026-12-16T15:37:05.877Z",
+      "startedAt": "2026-12-16T15:56:49.163Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T15:55:29.585Z"
-  }
+  ]
 }
