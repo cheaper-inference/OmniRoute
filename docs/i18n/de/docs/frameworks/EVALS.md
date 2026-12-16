@@ -4,27 +4,17 @@
 
 ---
 
-> **Maßgebliche Quelle:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
-> **Zuletzt aktualisiert:** 2026-06-28 — v3.8.40
+> **Quelle der Wahrheit:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
 
-OmniRoute enthält ein generisches Evaluierungsframework, mit dem Sie Routing-
-Konfigurationen, einzelne Anbieter/Modelle oder die enthaltenen „Golden Set“-Suiten
-benchmarken können. Verwenden Sie es, um Routing-Änderungen zu überprüfen, neue
-Anbieter zu validieren und Releases abzusichern, bevor sie für den
-Produktivverkehr freigegeben werden.
+OmniRoute liefert ein generisches Evaluierungsframework, das Sie zum Benchmarking von Routing-Konfigurationen, einzelnen providers/models oder den gebündelten „Golden Set“-Suites verwenden können. Verwenden Sie es, um Routing-Änderungen zu überprüfen, neue Anbieter zu validieren und Freigaben zu ermöglichen, bevor Sie sie in den Produktionsverkehr übertragen.
 
-Das Framework besteht aus:
+Das Framework wird wie folgt implementiert:
 
-- Einem reinen Runner (`src/lib/evals/evalRunner.ts`), der integrierte Suiten
-  im Arbeitsspeicher registriert, Ausgaben anhand erwarteter Kriterien bewertet
-  und Scorecards aggregiert.
-- Einer Persistenzschicht (`src/lib/db/evals.ts`) für benutzerdefinierte Suiten
-  und historische Ausführungen in SQLite.
-- Einer Orchestrierungsschicht (`src/lib/evals/runtime.ts`), die jeden Fall
-  ausführt, indem sie echte Aufrufe an `POST /v1/chat/completions` sendet,
-  Latenz und Ausgaben erfasst und die Ausführung persistiert.
-- REST-Endpunkten unter `/api/evals/*` (nur mit Verwaltungs-Authentifizierung).
-- Einer Dashboard-Ansicht unter `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
+- Ein reiner Läufer (`src/lib/evals/evalRunner.ts`), der im Speicher integrierte Suiten registriert, Ausgaben anhand erwarteter Kriterien bewertet und Scorecards aggregiert.
+- Eine Persistenzschicht (`src/lib/db/evals.ts`) für benutzerdefinierte (benutzerdefinierte) Suiten und historische Ausführungen in SQLite.
+- Eine Orchestrierungsschicht (`src/lib/evals/runtime.ts`), die jeden Fall ausführt, indem sie echte Aufrufe an `POST /v1/chat/completions` sendet, Latenz und Ausgaben erfasst und die Ausführung beibehält.
+- REST Endpunkte unter `/api/evals/*` (nur Management-Auth).
+- Eine Dashboard-Oberfläche bei `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
 
 ## Konzepte
 
