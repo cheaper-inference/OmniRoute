@@ -10,7 +10,11 @@ import {
   createClaudeTailCacheControl,
   createDefaultClaudeCacheControl,
 } from "../helpers/claudeHelper.ts";
-import { restoreClaudeThinkingBlocks } from "../../services/claudeThinkingStore.ts";
+import { getThinkingReplayOverride } from "../helpers/thinkingReplayMode.ts";
+import {
+  dropTrailingHistoricalThinking,
+  restoreClaudeThinkingBlocks,
+} from "../../services/claudeThinkingStore.ts";
 import { fitThinkingToMaxTokens } from "./openai-to-claude/thinkingBudget.ts";
 import { claudeThinkingFromOpenAIRequest } from "./openai-to-claude/thinkingConfig.ts";
 import { enforceToolResultAdjacency } from "./openai-to-claude/toolResultAdjacency.ts";
@@ -421,6 +425,13 @@ export function openaiToClaudeRequest(
     }
 
     flushCurrentMessage();
+
+    // Anthropic 400s on a past assistant turn that ends in thinking; an emptied turn goes below.
+    // A "none" node declared that it does not validate thinking: drop nothing (same as
+    // prepareClaudeRequest on the Claude-to-Claude path).
+    if (getThinkingReplayOverride(routedProvider, model) !== "none") {
+      result.messages = dropTrailingHistoricalThinking(result.messages);
+    }
 
     // Remove assistant messages with empty content (can happen when all tool_use blocks were skipped)
     result.messages = result.messages.filter((msg) => {
