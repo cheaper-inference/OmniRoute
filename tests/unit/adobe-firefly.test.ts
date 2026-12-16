@@ -1324,3 +1324,142 @@ test("unsupported Firefly video exits before authentication, upload or job submi
   assert.equal(result.error, "Unsupported Adobe Firefly video model");
   assert.deepEqual(calls, []);
 });
+
+test("Firefly honors requested quality and exact supported dimensions", async () => {
+  const model = "gemini-flash-nano-banana-3";
+  const choices = [
+    [{ quality: "4k" }, { width: 4096, height: 4096 }],
+    [{ quality: "2k" }, { width: 2048, height: 2048 }],
+    [{ quality: "1k" }, { width: 1024, height: 1024 }],
+    [
+      { quality: "4k", size: "1024x1024" },
+      { width: 1024, height: 1024 },
+    ],
+  ] as const;
+  const sent: Array<{ size: { width: number; height: number } }> = [];
+  const fetchImpl: typeof fetch = async (url, init) => {
+    if (String(url).endsWith("/generate-async")) {
+      sent.push(JSON.parse(String(init?.body)));
+      return jsonResponse(200, { links: { result: "https://poll.example/job/quality" } });
+    }
+    assert.equal(String(url), "https://poll.example/job/quality");
+    return jsonResponse(200, {
+      status: "COMPLETED",
+      outputs: [{ image: { presignedUrl: "https://cdn.example/selected.png" } }],
+    });
+  };
+  for (const [body] of choices) {
+    const result = await handleAdobeFireflyImageGeneration({
+      model,
+      provider: "adobe-firefly",
+      credentials: { apiKey: userImsJwt() },
+      body: { prompt: "offline quality", ...body },
+      fetchImpl,
+    });
+    assert.equal(result.success, true, JSON.stringify(result));
+  }
+  assert.deepEqual(
+    sent.map((v) => v.size),
+    choices.map(([, size]) => size)
+  );
+});
+
+test("Firefly refuses to replace an explicit aspect ratio with a square", async () => {
+  const urls: string[] = [];
+  const result = await handleAdobeFireflyImageGeneration({
+    model: "gemini-flash-nano-banana-3",
+    provider: "adobe-firefly",
+    credentials: { apiKey: userImsJwt() },
+    body: { prompt: "offline ratio", aspect_ratio: "1:4", quality: "2k" },
+    fetchImpl: async (url) => {
+      urls.push(String(url));
+      throw new Error("No upstream submit expected");
+    },
+  });
+  assert.equal(result.status, 400);
+  assert.deepEqual(urls, []);
+});
+
+test("Firefly chooses a lower advertised tier without changing the model's default shape", async () => {
+  const payloads: Array<{
+    size: { width: number; height: number };
+    modelSpecificPayload: { aspectRatio: string };
+  }> = [];
+  const result = await handleAdobeFireflyImageGeneration({
+    model: "gemini-flash-nano-banana-portrait-proof",
+    provider: "adobe-firefly",
+    credentials: { apiKey: userImsJwt() },
+    body: { prompt: "offline fallback", quality: "4k" },
+    fetchImpl: async (url, init) => {
+      if (String(url).endsWith("/models/discovery")) {
+        return jsonResponse(200, {
+          models: [
+            {
+              modelId: "gemini-flash",
+              modelVersions: {
+                "nano-banana-portrait-proof": {
+                  outputModality: ["image"],
+                  requestSchema: {
+                    properties: {
+                      prompt: { type: "string" },
+                      size: {
+                        enum: [
+                          { width: 768, height: 1360 },
+                          { width: 1536, height: 2752 },
+                        ],
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          ],
+        });
+      }
+      if (String(url).endsWith("/generate-async")) {
+        payloads.push(JSON.parse(String(init?.body)));
+        return jsonResponse(200, { links: { result: "https://poll.example/job/portrait" } });
+      }
+      assert.equal(String(url), "https://poll.example/job/portrait");
+      return jsonResponse(200, {
+        status: "COMPLETED",
+        outputs: [{ image: { presignedUrl: "https://cdn.example/portrait.png" } }],
+      });
+    },
+  });
+  assert.equal(result.success, true, JSON.stringify(result));
+  assert.deepEqual(payloads[0].size, { width: 1536, height: 2752 });
+  assert.equal(payloads[0].modelSpecificPayload.aspectRatio, "9:16");
+});
+
+test("Firefly text generation retains the existing best-effort reference cap", async () => {
+  let uploads = 0;
+  const references = [
+    "data:image/png;base64,iVBORw0KGgoBAg==",
+    "data:image/png;base64,iVBORw0KGgoBAw==",
+  ];
+  const result = await handleAdobeFireflyImageGeneration({
+    model: "seedream-seedream-v4",
+    provider: "adobe-firefly",
+    credentials: { apiKey: userImsJwt() },
+    body: { prompt: "generate a new image", images: references },
+    fetchImpl: async (url, init) => {
+      if (String(url).endsWith("/v2/storage/image")) {
+        uploads += 1;
+        return Response.json({ images: [{ id: "generation-reference" }] });
+      }
+      if (String(url).endsWith("/generate-async")) {
+        const outbound = JSON.parse(String(init?.body));
+        assert.equal(outbound.referenceBlobs.length, 1);
+        return Response.json({ links: { result: "https://poll.example/job/generation" } });
+      }
+      assert.equal(String(url), "https://poll.example/job/generation");
+      return Response.json({
+        status: "COMPLETED",
+        outputs: [{ image: { presignedUrl: "https://cdn.example/generated.png" } }],
+      });
+    },
+  });
+  assert.equal(result.success, true, JSON.stringify(result));
+  assert.equal(uploads, 1);
+});
