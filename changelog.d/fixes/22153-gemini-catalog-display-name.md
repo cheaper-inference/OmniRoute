@@ -1,1 +1,0 @@
-- **fix(api):** Honor operator display names for advertised Google AI Studio models without changing catalog eligibility or discovered capabilities. ([#22153](https://github.com/cheaper-inference/OmniRoute/pull/22153)) — thanks @domenicomassafra

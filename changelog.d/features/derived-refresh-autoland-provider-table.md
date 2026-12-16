@@ -1,1 +1,0 @@
-- **feat(ci):** Let derived-refresh robot PRs autoland with a regenerated free-tier provider table when every cell matches the generator's vocabulary and surrounding edits change only digits.

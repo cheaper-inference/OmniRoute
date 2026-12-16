@@ -150,6 +150,8 @@ export interface InjectMemoryOptions {
    * contextualizes the current turn.
    */
   cacheSafe?: boolean;
+  /** Gemini translates the top-level system field as a single instruction prefix. */
+  appendToSystem?: boolean;
 }
 
 /**
@@ -221,6 +223,29 @@ function endsWithServerToolResult(message: ChatMessage | undefined): boolean {
 }
 
 /**
+ * True for a user turn that carries a tool result rather than the user's own words:
+ * a Claude-native `tool_result` block, or an OpenAI-format `role: "tool"` message.
+ */
+function isToolResultTurn(message: ChatMessage): boolean {
+  if ((message.role as string) === "tool") return true;
+  const content = message.content as unknown;
+  return (
+    Array.isArray(content) &&
+    content.some((block) => (block as { type?: unknown } | null)?.type === "tool_result")
+  );
+}
+
+/**
+ * #3890 cache-safe anchor: the last user turn that is NOT a tool result. In an agent
+ * loop the newest user turn usually only answers the preceding tool_use; splicing
+ * memory before it would separate the call from its result, and OpenAI-format
+ * upstreams then treat the call as unanswered.
+ */
+function findCacheSafeIndex(messages: ChatMessage[]): number {
+  return messages.findLastIndex((m) => m.role === "user" && !isToolResultTurn(m));
+}
+
+/**
  * Place a memory message at the #3890 cache-safe anchor (just before the last
  * user turn) when one exists, else prepend it. Shared by the system and user
  * injection strategies to keep injectMemory flat.
@@ -237,6 +262,16 @@ function placeMessage(
     return { ...request, messages: next };
   }
   return { ...request, messages: [msg, ...messages] };
+}
+
+function mergeSystemMemory(request: ChatRequest, memoryText: string, append: boolean): ChatRequest {
+  if (typeof request.system === "string") {
+    const system = append ? `${request.system}\n${memoryText}` : `${memoryText}\n${request.system}`;
+    return { ...request, system };
+  }
+  const blocks = request.system ?? [];
+  const block = { type: "text", text: memoryText };
+  return { ...request, system: append ? [...blocks, block] : [block, ...blocks] };
 }
 
 export function injectMemory(
@@ -261,7 +296,7 @@ export function injectMemory(
   // #3890: in a caching context, anchor the injection just before the LAST user message so
   // the cacheable prefix (system prompt + prior turns) is preserved byte-for-byte. Falls
   // back to a leading message when caching is off or there is no user turn to anchor on.
-  const cacheSafeIndex = options.cacheSafe ? messages.findLastIndex((m) => m.role === "user") : -1;
+  const cacheSafeIndex = options.cacheSafe ? findCacheSafeIndex(messages) : -1;
 
   const supportsSystem = providerSupportsSystemMessage(provider);
 
@@ -295,10 +330,7 @@ export function injectMemory(
   // request already has a top-level `system` field, merge memory there instead
   // of prepending a `{role:"system"}` at messages[0] — Anthropic rejects that.
   if (supportsSystem && (typeof request.system === "string" || Array.isArray(request.system))) {
-    if (typeof request.system === "string") {
-      return { ...request, system: `${memoryText}\n${request.system}` };
-    }
-    return { ...request, system: [{ type: "text", text: memoryText }, ...request.system] };
+    return mergeSystemMemory(request, memoryText, options.appendToSystem === true);
   }
 
   // Strategy 1 (system): prepend before existing system messages, preserving the

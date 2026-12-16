@@ -8,6 +8,7 @@ import { ESTIMATED_USAGE_SQL, UNKNOWN_USAGE_SQL } from "../db/usageEvidenceAggre
 
 import { getDbInstance } from "../db/core";
 import { getUserDatabaseSettings } from "../db/databaseSettings";
+import { getEffectiveUsageHistoryRetentionDays } from "./usageHistoryRetention";
 import { calculateCost } from "./costCalculator";
 import {
   advanceUsageCountedThrough,
@@ -303,8 +304,8 @@ export async function rollupUsageHistoryBeforeDate(beforeDate: string): Promise<
     const rows = db
       .prepare(
         `SELECT
-          LOWER(provider) as provider,
-          LOWER(model) as model,
+          COALESCE(NULLIF(LOWER(provider), ''), 'unknown') as provider,
+          COALESCE(NULLIF(LOWER(model), ''), 'unknown') as model,
           DATE(timestamp) as date,
           COALESCE(NULLIF(service_tier, ''), 'standard') as serviceTier,
           COUNT(*) as totalRequests,
@@ -325,8 +326,6 @@ export async function rollupUsageHistoryBeforeDate(beforeDate: string): Promise<
           COALESCE(SUM(COALESCE(provider_cost_usd, calculated_cost_usd)), 0) as storedCost
         FROM usage_history
         WHERE ((timestamp < ? AND DATE(timestamp) >= ?) OR (DATE(timestamp) < ? AND id > ? AND id <= ?))
-          AND provider IS NOT NULL AND provider != ''
-          AND model IS NOT NULL AND model != ''
         GROUP BY LOWER(provider), LOWER(model), DATE(timestamp), serviceTier,
           requestInputTokens, requestOutputTokens, requestCacheReadTokens,
           requestCacheCreationTokens, requestReasoningTokens, hasStoredCost`
@@ -522,7 +521,9 @@ export async function getRawDataCutoffDate(): Promise<string> {
   // Using rawDataRetentionDays (default 7 per migration 046) creates a gap:
   // analytics floors raw data at day-7 while cleanup doesn't roll up until
   // day-30, so the window [day-30, day-7) is excluded from BOTH UNION legs.
-  const rawDataRetentionDays = getUserDatabaseSettings().retention.usageHistory;
+  const rawDataRetentionDays = getEffectiveUsageHistoryRetentionDays(
+    getUserDatabaseSettings().retention.usageHistory
+  );
 
   const cutoffDate = new Date();
   cutoffDate.setDate(cutoffDate.getDate() - rawDataRetentionDays);

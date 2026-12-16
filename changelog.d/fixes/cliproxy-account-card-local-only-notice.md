@@ -1,1 +1,0 @@
-- **fix(dashboard):** On a remote session the CLIProxyAPI account card shows the local-only notice instead of "Management API is unreachable", and the accounts and logs endpoints are listed as blocked before the first request (KEA-9385)

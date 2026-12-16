@@ -1,1 +1,0 @@
-- **test:** Build the remaining credential-shaped test fixtures (quota self-service keys, API_KEY_SECRET values, CLI parent keys and the embed WebSocket nonce, among others) at runtime, so the staged secret scan no longer blocks old branches that merge the release tip.

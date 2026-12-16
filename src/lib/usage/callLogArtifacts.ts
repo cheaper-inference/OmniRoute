@@ -142,6 +142,17 @@ export type PurgeCallLogArtifactDirectoryResult = {
   errors: number;
 };
 
+/**
+ * Absolute path of `relativePath` under `baseDir`, or null when it would leave `baseDir`.
+ * `artifact_relpath` is read from SQLite, which an operator can restore from a file, so
+ * every join of it onto the call_logs directory goes through here.
+ */
+export function resolveInsideBase(baseDir: string, relativePath: string): string | null {
+  const root = path.resolve(baseDir);
+  const absPath = path.join(root, relativePath);
+  return absPath.startsWith(root + path.sep) ? absPath : null;
+}
+
 export function buildArtifactRelativePath(timestamp: string, id: string) {
   const parsed = new Date(timestamp);
   const safeTimestamp = (
@@ -369,7 +380,8 @@ export function writeCallArtifact(
   const logsDir = getCallLogsDir();
   if (!logsDir || isBuildPhase) return null;
 
-  const absPath = path.join(logsDir, relativePath);
+  const absPath = resolveInsideBase(logsDir, relativePath);
+  if (!absPath) return null;
   const tmpPath = `${absPath}.${process.pid}.${Date.now()}.tmp`;
 
   try {
@@ -413,8 +425,8 @@ export function readCallArtifact(relativePath: string | null): {
   }
 
   try {
-    const absPath = path.join(logsDir, relativePath);
-    if (!fs.existsSync(absPath)) {
+    const absPath = resolveInsideBase(logsDir, relativePath);
+    if (!absPath || !fs.existsSync(absPath)) {
       return { artifact: null, state: "missing" };
     }
     return {
@@ -435,8 +447,8 @@ export function deleteCallArtifact(
 
   try {
     const resolvedBaseDir = path.resolve(baseDir);
-    const absPath = path.join(resolvedBaseDir, relativePath);
-    if (!fs.existsSync(absPath)) return false;
+    const absPath = resolveInsideBase(resolvedBaseDir, relativePath);
+    if (!absPath || !fs.existsSync(absPath)) return false;
     fs.rmSync(absPath, { force: true });
     const parentDir = path.dirname(absPath);
     if (parentDir !== resolvedBaseDir) {
