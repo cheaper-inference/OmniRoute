@@ -80,7 +80,19 @@
         "author": "lepkov",
         "labeledAt": "2026-12-16T19:46:38Z"
       }
-    ]
+    ],
+    "rerun": {
+      "ref": "omni-queue/release-v3.8.56/b412-c5e53e3deabb",
+      "requestedAt": "2026-12-16T20:37:49.894Z",
+      "afterMs": 1797453443000,
+      "runIds": [
+        49893907854
+      ],
+      "jobs": [
+        "Gate / CI",
+        "Lint"
+      ]
+    }
   },
   "baseChecks": [
     {
@@ -162,45 +174,11 @@
     "ciRuns": 290,
     "landedPrs": 668,
     "landedBatches": 264,
-    "redBatches": 28,
+    "redBatches": 29,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T07:33:32.631Z",
-      "type": "batch-started",
-      "batchId": "b364",
-      "prs": [
-        22722
-      ],
-      "sha": "9fb6ca2aae2c8653a01e98c53b7ff0c8f7d5ad0a",
-      "detail": "bisect of b359: 1 PR(s) on 697061af41ff",
-      "labeledAt": {
-        "22722": "2026-12-16T06:30:41Z"
-      },
-      "kind": "segment",
-      "root": "b359",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49744611214"
-    },
-    {
-      "at": "2026-12-16T07:38:02.311Z",
-      "type": "checks-red",
-      "batchId": "b364",
-      "prs": [
-        22722
-      ],
-      "sha": "9fb6ca2aae2c8653a01e98c53b7ff0c8f7d5ad0a",
-      "detail": "Candidate Pre-flight (static); re-run skipped: deterministic failure in Candidate Pre-flight (static)",
-      "failedChecks": [
-        {
-          "name": "Candidate Pre-flight (static)",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "skipped-deterministic",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49745474279"
-    },
     {
       "at": "2026-12-16T07:38:05.434Z",
       "type": "culprit-found",
@@ -3212,9 +3190,42 @@
       "kind": "root",
       "window": 10,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49896775204"
+    },
+    {
+      "at": "2026-12-16T20:37:49.895Z",
+      "type": "checks-red",
+      "batchId": "b412",
+      "prs": [
+        21164
+      ],
+      "sha": "c5e53e3deabb240a3b84382900c1ea24417c293e",
+      "detail": "Gate / CI, Lint",
+      "failedChecks": [
+        {
+          "name": "Gate / CI",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Lint",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "requested",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49899110270"
+    },
+    {
+      "at": "2026-12-16T20:37:49.895Z",
+      "type": "flaky-rerun",
+      "batchId": "b412",
+      "prs": [
+        21164
+      ],
+      "sha": "c5e53e3deabb240a3b84382900c1ea24417c293e",
+      "detail": "re-running the failed jobs of b412 once (Gate / CI, Lint) before dequeuing #21164",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49899110270"
     }
   ],
-  "updatedAt": "2026-12-16T20:27:11.619Z",
+  "updatedAt": "2026-12-16T20:38:04.990Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3337,7 +3348,7 @@
         }
       ],
       "startedAt": "2026-12-16T20:27:04.351Z",
-      "status": "testing"
+      "status": "red"
     }
   ]
 }
