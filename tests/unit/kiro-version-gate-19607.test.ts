@@ -42,6 +42,7 @@ import { checkFallbackError } from "../../open-sse/services/accountFallback.ts";
 import { kiroRuntimeHost } from "../../open-sse/services/kiroRegion.ts";
 import { fetchKiroAvailableModels } from "../../open-sse/services/kiroModels.ts";
 import { buildKiroIdentityHeaders } from "../../open-sse/shared/kiroIdentity.ts";
+import { nativeCoverageArgs } from "../_helpers/nativeCoverageArgs.ts";
 
 /**
  * Kiro IDE version floor to stay above: 0.11.133 since 2026-11-09 (kirodotdev/Kiro#11335),
@@ -377,7 +378,7 @@ test("kiro usage fetches keep codewhisperer.us-east-1 in us-east-1", () => {
   );
   const result = spawnSync(
     process.execPath,
-    ["--import", "tsx/esm", "--test", "--test-force-exit", fixture],
+    [...nativeCoverageArgs(), "--import", "tsx/esm", "--test", "--test-force-exit", fixture],
     {
       cwd: REPO_ROOT,
       encoding: "utf8",
