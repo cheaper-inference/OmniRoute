@@ -339,6 +339,15 @@ export class CodeBuddyBaseExecutor extends DefaultExecutor {
     }
     const out = transformed as Record<string, unknown>;
     out.stream = true;
+    // The upstream stream is forced even for a stream:false caller, and DefaultExecutor only adds
+    // include_usage when the caller streamed. Without it the stream carries no usage or cached tokens.
+    const callerStreamOptions = out.stream_options;
+    out.stream_options = {
+      ...(callerStreamOptions && typeof callerStreamOptions === "object"
+        ? callerStreamOptions
+        : {}),
+      include_usage: true,
+    };
     if (Array.isArray(out.tools) && out.tools.length === 0) delete out.tools;
 
     const eff = out.reasoning_effort;

@@ -144,7 +144,7 @@ export async function enrichWithAntigravityBackend(
   const loadController = new AbortController();
   const loadTimer = setTimeout(() => loadController.abort(), 8000);
   try {
-    const headers = getAntigravityContentHeaders("cli", parsed.accessToken);
+    const headers = getAntigravityContentHeaders("cli", parsed.accessToken, parsed.authMethod);
     const metadata = getAntigravityLoadCodeAssistMetadata("cli");
     for (const endpoint of AGY_CONFIG.loadCodeAssistEndpoints) {
       try {

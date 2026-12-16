@@ -206,7 +206,10 @@ test("getUsageForProvider(antigravity) merges weekly quotas with the selected CL
     projectId: "test-project",
   };
 
-  const result = await getUsageForProvider(connection, { forceRefresh: true });
+  const result = await getUsageForProvider(connection, {
+    forceRefresh: true,
+    includeWeeklySummary: true,
+  });
   assert.ok(result && "quotas" in result, "should return quotas");
   const quotas = (result as UsageResult).quotas;
 
@@ -251,7 +254,10 @@ test("getUsageForProvider(antigravity) is unaffected when retrieveUserQuotaSumma
     projectId: "test-project",
   };
 
-  const result = await getUsageForProvider(connection, { forceRefresh: true });
+  const result = await getUsageForProvider(connection, {
+    forceRefresh: true,
+    includeWeeklySummary: true,
+  });
   const quotas = (result as UsageResult).quotas;
   assert.ok(quotas["gemini-3.8-flash-high"], "per-model quota still present without weekly data");
   assert.equal(quotas.gemini_weekly, undefined, "no weekly key when the RPC is unavailable");

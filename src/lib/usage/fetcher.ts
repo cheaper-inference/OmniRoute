@@ -268,7 +268,11 @@ async function getAntigravityUsage(
       try {
         res = await fetch(endpoint, {
           method: "POST",
-          headers: getAntigravityContentHeaders(clientProfile, accessToken),
+          headers: getAntigravityContentHeaders(
+            clientProfile,
+            accessToken,
+            providerSpecificData.authMethod
+          ),
           body: JSON.stringify({}),
           signal: AbortSignal.timeout(15_000),
         });

@@ -66,7 +66,8 @@ async function buildAntigravityProbe(
           }).catch(() => {
             console.warn("[OAuthTest] Could not store the antigravity age verification link");
           });
-        }
+        },
+        providerSpecificData?.authMethod
       );
       if (discoveredProjectId && discoveredProjectId !== ANTIGRAVITY_REQUIRES_MANUAL_PROJECT) {
         projectId = discoveredProjectId;
@@ -84,7 +85,7 @@ async function buildAntigravityProbe(
       Authorization: `Bearer ${accessToken}`,
       "Content-Type": "application/json",
       Accept: "text/event-stream",
-      ...getAntigravityContentHeaders(profile, accessToken),
+      ...getAntigravityContentHeaders(profile, accessToken, providerSpecificData?.authMethod),
     },
     body: JSON.stringify({
       ...(projectId ? { project: projectId } : {}),
