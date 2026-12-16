@@ -714,9 +714,9 @@ function done() {
   return encoder.encode("data: [DONE]\n\n");
 }
 
-function openAIChunk(model, delta, finishReason = null, usage = undefined) {
+function openAIChunk(id, model, delta, finishReason = null, usage = undefined) {
   const chunk: Record<string, unknown> = {
-    id: `chatcmpl-bedrock-${model}`,
+    id,
     object: "chat.completion.chunk",
     created: Math.floor(Date.now() / 1000),
     model,
@@ -797,11 +797,11 @@ function bedrockToolArgumentFragment(current, incoming) {
   return { next, fragment };
 }
 
-function emitBedrockToolHeader(model, tool, enqueue) {
+function emitBedrockToolHeader(id, model, tool, enqueue) {
   if (tool.emitted) return;
   tool.emitted = true;
   enqueue(
-    openAIChunk(model, {
+    openAIChunk(id, model, {
       tool_calls: [
         {
           index: tool.index,
@@ -814,17 +814,17 @@ function emitBedrockToolHeader(model, tool, enqueue) {
   );
 }
 
-function enqueueBedrockToolArgument(model, tool, incoming, enqueue) {
+function enqueueBedrockToolArgument(id, model, tool, incoming, enqueue) {
   if (incoming == null) return;
   const { next, fragment } = bedrockToolArgumentFragment(tool.args, incoming);
   tool.args = next;
   if (!fragment) return;
 
   // A delta can arrive without contentBlockStart. Still surface the call.
-  emitBedrockToolHeader(model, tool, enqueue);
+  emitBedrockToolHeader(id, model, tool, enqueue);
 
   enqueue(
-    openAIChunk(model, {
+    openAIChunk(id, model, {
       tool_calls: [{ index: tool.index, function: { arguments: fragment } }],
     })
   );
@@ -832,6 +832,7 @@ function enqueueBedrockToolArgument(model, tool, incoming, enqueue) {
 
 function createOpenAIStreamFromBedrock(stream, model) {
   const toolState = createBedrockToolStreamState();
+  const responseId = `chatcmpl-bedrock-${randomUUID()}`;
   let finishReason = "stop";
   let finalUsage = null;
 
@@ -839,7 +840,7 @@ function createOpenAIStreamFromBedrock(stream, model) {
     async start(controller) {
       const enqueue = (chunk) => controller.enqueue(sse(chunk));
       try {
-        enqueue(openAIChunk(model, { role: "assistant" }));
+        enqueue(openAIChunk(responseId, model, { role: "assistant" }));
         for await (const event of stream || []) {
           const exception = streamExceptionPayload(event);
           if (exception) {
@@ -863,9 +864,15 @@ function createOpenAIStreamFromBedrock(stream, model) {
             // Zero-parameter tools send "" or no input delta. Emit the header
             // on contentBlockStart, as the release tip does, so a blank call
             // is kept instead of dropped or failed as an empty-arguments 502.
-            emitBedrockToolHeader(model, tool, enqueue);
+            emitBedrockToolHeader(responseId, model, tool, enqueue);
             if (blockStart.start.toolUse.input != null) {
-              enqueueBedrockToolArgument(model, tool, blockStart.start.toolUse.input, enqueue);
+              enqueueBedrockToolArgument(
+                responseId,
+                model,
+                tool,
+                blockStart.start.toolUse.input,
+                enqueue
+              );
             }
             continue;
           }
@@ -873,17 +880,19 @@ function createOpenAIStreamFromBedrock(stream, model) {
           if (event.contentBlockDelta?.delta) {
             const delta = event.contentBlockDelta.delta;
             if (typeof delta.text === "string" && delta.text.length > 0) {
-              enqueue(openAIChunk(model, { content: delta.text }));
+              enqueue(openAIChunk(responseId, model, { content: delta.text }));
             }
             if (typeof delta.reasoningContent?.text === "string" && delta.reasoningContent.text) {
-              enqueue(openAIChunk(model, { reasoning_content: delta.reasoningContent.text }));
+              enqueue(
+                openAIChunk(responseId, model, { reasoning_content: delta.reasoningContent.text })
+              );
             }
             if (delta.toolUse && "input" in delta.toolUse) {
               const tool = bedrockToolForBlock(
                 toolState,
                 event.contentBlockDelta.contentBlockIndex
               );
-              enqueueBedrockToolArgument(model, tool, delta.toolUse.input, enqueue);
+              enqueueBedrockToolArgument(responseId, model, tool, delta.toolUse.input, enqueue);
             }
             continue;
           }
@@ -898,7 +907,7 @@ function createOpenAIStreamFromBedrock(stream, model) {
           }
         }
 
-        enqueue(openAIChunk(model, {}, finishReason, finalUsage || undefined));
+        enqueue(openAIChunk(responseId, model, {}, finishReason, finalUsage || undefined));
         controller.enqueue(done());
         controller.close();
       } catch (error) {
