@@ -26,9 +26,9 @@ Prioridad: la lista de rechazados se verifica primero (una entrada denegada siem
 
 ## Dos cuellos de botella, no uno
 
-La lección del n.º #6512 (un filtro de catálogo `hidePaidModels` -only aún permite que `auto/*` se enrute a un modelo pago, ya que el grupo de candidatos combinados se creó de forma independiente) se aplica de manera idéntica aquí. El predicado coincidente `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) se llama desde BOTH:
+La lección de #6512 (un filtro de catálogo `hidePaidModels` -only aún permite que `auto/*` se enrute a un modelo pago, ya que el grupo de candidatos combinados se creó de forma independiente) se aplica de manera idéntica aquí. El predicado coincidente `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) se llama desde BOTH:
 
-- `src/app/api/v1/models/catalog.ts` — el listado de `/v1/models` en sí, en los mismos 5 puntos de estrangulamiento por fuente `shouldHidePaid()` ya controla ( `PROVIDER_MODELS` estático, filas de proveedores sincronizadas, filas personalizadas, filas respaldadas por alias, filas de respaldo administrado).
+- `src/app/api/v1/models/catalog.ts` — la lista de `/v1/models` en sí, en los mismos 5 puntos de estrangulamiento por fuente `shouldHidePaid()` ya controla ( `PROVIDER_MODELS` estático, filas de proveedores sincronizadas, filas personalizadas, filas respaldadas por alias, filas de reserva administradas), además del bucle de ID desnudo nativo del Codex (`CODEX_NATIVE_UNPREFIXED_MODELS`) y las filas de chat del catálogo en vivo OpenRouter (#20970).
 - `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — llamó desde `virtualFactory.ts::buildPreparedPool`, inmediatamente después de la llamada `filterPaidOnlyCandidates()` equivalente, por lo que un modelo denegado nunca podrá seleccionarse en un grupo de candidatos `auto/*` tampoco.
 
 ## ¿Qué se filtra NOT
@@ -48,3 +48,16 @@ Al igual que las listas anteriores, solo cambia la publicidad:
 - aún se envía una identificación `provider/model` explícita y `GET /v1/models/{id}` aún lo resuelve;
 - el catálogo del tablero (`GET /api/models/catalog`, utilizado por los seleccionadores de modelos) no está limitado;
 - no se refleja en los grupos de candidatos `auto/*`, por lo que los combos `auto/*` mantienen su grupo completo.
+
+## Catálogo ajustado (`leanCatalog`)
+
+Un tercer booleano de inclusión, `false` por defecto, para clientes que se ahogan con una larga lista de `/v1/models` llena de variantes sintéticas (#9418, #13562). Se aplica un cambio, solo al listado público:
+
+- `hideAutoCombos` — los combos `auto/*` integrados no se anuncian;
+- `hideNoThinkVariants` — los mirrors `no-think/*` no se anuncian;
+- sin variantes de sufijo de esfuerzo (`-low` / `-medium` / `-high`), el mismo efecto que `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- prefijos canónicos solo — cada modelo aparece una vez bajo su ID de proveedor real en lugar de dos veces (alias + canonical). Una consulta `?prefix=alias|canonical|dual` explícita aún gana.
+
+Tus propios combos permanecen en la lista. Activarlo** Configuraciones → Enrutamiento → Modelos listado API** , o con `PATCH /api/settings {"leanCatalog": true}`.
+
+Al igual que las otras listas en esta página, solo cambia la publicidad: cada identificación oculta aún se enruta cuando se envía explícitamente y el catálogo del panel (`GET /api/models/catalog`) no se reduce.

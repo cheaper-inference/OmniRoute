@@ -76,6 +76,22 @@ export const RENAMED_MIGRATION_COMPATIBILITY = [
     toName: "skills_unique_owner_name_version",
   },
   {
+    // An earlier #14864 build kept agent_session_messages at 237. Free that slot before the
+    // usage_history_calculated_cost entries below rehome a legacy 236 row into it.
+    fromVersion: "237",
+    fromName: "agent_session_messages",
+    toVersion: "20261115231913",
+    toName: "agent_session_messages",
+  },
+  {
+    // The last numbered #14864 build kept agent_session_messages at 238, which the base gives
+    // to codex_connection_fences. Move it to the timestamped file so 238 runs there.
+    fromVersion: "238",
+    fromName: "agent_session_messages",
+    toVersion: "20261115231913",
+    toName: "agent_session_messages",
+  },
+  {
     // Earlier revisions used 228, 231, 233 or 236; canonical upstream rows stay put.
     // Match the name too: canonical cleanup/cache rows must never be rehomed.
     fromVersion: "228",
@@ -759,6 +775,45 @@ export const RENAMED_MIGRATION_COMPATIBILITY = [
     toVersion: "235",
     toName: "usage_history_agent_session_id",
   },
+  // Message-capture builds (#14864) shipped agent_session_messages as 199, 200, 210, 216, 231,
+  // 232, 237 and 238 (the 237 and 238 entries sit near the top of this list). Upstream owns all
+  // of those slots; the migration now lives at 20261115231913. Name-locked.
+  {
+    fromVersion: "199",
+    fromName: "agent_session_messages",
+    toVersion: "20261115231913",
+    toName: "agent_session_messages",
+  },
+  {
+    fromVersion: "200",
+    fromName: "agent_session_messages",
+    toVersion: "20261115231913",
+    toName: "agent_session_messages",
+  },
+  {
+    fromVersion: "210",
+    fromName: "agent_session_messages",
+    toVersion: "20261115231913",
+    toName: "agent_session_messages",
+  },
+  {
+    fromVersion: "216",
+    fromName: "agent_session_messages",
+    toVersion: "20261115231913",
+    toName: "agent_session_messages",
+  },
+  {
+    fromVersion: "231",
+    fromName: "agent_session_messages",
+    toVersion: "20261115231913",
+    toName: "agent_session_messages",
+  },
+  {
+    fromVersion: "232",
+    fromName: "agent_session_messages",
+    toVersion: "20261115231913",
+    toName: "agent_session_messages",
+  },
 ] as const;
 
 export const LEGACY_VERSION_SLOT_MIGRATIONS = [
@@ -795,10 +850,18 @@ export const LEGACY_VERSION_SLOT_MIGRATIONS = [
   { version: "140", name: "ccr_blocks" },
   { version: "141", name: "api_key_cache_default_mode" },
   { version: "142", name: "connection_runtime_state" },
+  // Older downstream builds used 170/194 for preferred connections. Release the
+  // slots so the official export destination and proxy timing SQL can run.
+  { version: "170", name: "api_key_preferred_connections" },
   { version: "176", name: "provider_connection_synced_models_at" },
   { version: "177", name: "xp_action_counts" },
   { version: "178", name: "memory_fts_skip_access_updates" },
+  { version: "194", name: "api_key_preferred_connections" },
   { version: "197", name: "model_capabilities_reasoning_efforts" },
+  // Downstream timing used 223/224 before those slots became queue-wait and egress IPs.
+  // Rehome by exact name, then replay the canonical files (all additive).
+  { version: "223", name: "proxy_logs_attempt_timing" },
+  { version: "224", name: "proxy_logs_attempt_timing" },
 ] as const;
 
 export const SUPERSEDED_DUPLICATE_MIGRATIONS = [

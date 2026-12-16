@@ -10,7 +10,7 @@ import {
 const MODEL_LIST_API = "zeldaEasy.bmp.bmpTokenPlanServcie.modelIdList";
 
 export function isTokenPlanCatalogProvider(provider: string): boolean {
-  return provider === "qwen-cloud-token-plan" || provider === "bailian-coding-plan";
+  return provider === "bailian-coding-plan";
 }
 
 type TokenPlanCatalogScope = "connection" | "product";

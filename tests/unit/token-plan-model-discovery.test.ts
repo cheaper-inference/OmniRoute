@@ -54,6 +54,7 @@ test("Beijing keeps its regional public catalog without forwarding credentials",
     const data = JSON.parse(new URLSearchParams(request.init.body).get("params")!).Data;
     assert.equal(data.edition, "PERSONAL");
   }
+  assert.equal(isTokenPlanCatalogProvider("qwen-cloud-token-plan"), false);
   assert.equal(isTokenPlanCatalogProvider("qwen-cloud"), false);
   assert.equal(isTokenPlanCatalogProvider("alibaba"), false);
   assert.throws(() => buildTokenPlanCatalogRequest("alibaba", {}, ""));
