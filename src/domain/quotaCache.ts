@@ -29,7 +29,10 @@ import { isCompleteUsageReading } from "@/lib/usage/usageReading";
 import { resolveProxyForConnection } from "@/lib/db/settings";
 import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
 import { safePercentage } from "@/shared/utils/formatting";
-import { isQuotaWindowBoundedParkEnabled } from "@/shared/utils/featureFlags";
+import {
+  isAntigravityFamilyAggregateAdvisoryEnabled,
+  isQuotaWindowBoundedParkEnabled,
+} from "@/shared/utils/featureFlags";
 import { getLatestQuotaSnapshotsForConnection } from "@/lib/db/quotaSnapshots";
 import { runQuotaSnapshotCleanup } from "./quotaSnapshotCleanup";
 import {
@@ -304,13 +307,6 @@ export function __clearForTests() {
   getState().cache.clear();
 }
 
-function resolveAntigravityQuotaWindowsForModel(
-  quotaNames: string[],
-  requestedModel: string
-): string[] {
-  return selectAntigravityQuotaWindowNames(quotaNames, requestedModel);
-}
-
 // Automatic exhaustion is not the operator's optional usage cutoff — but Antigravity's
 // own remaining-fraction math can land a fully-used window at e.g. 0.0000017% instead
 // of an exact 0 (floating-point noise), so the "fully depleted" line sits a hair below
@@ -327,9 +323,9 @@ function isAntigravityQuotaExhausted(
   if (!requestedModel) return entry.exhausted;
   const quotaNames = Object.keys(entry.quotas || {});
   if (quotaNames.length === 0) return entry.exhausted;
-  const matchingWindows = resolveAntigravityQuotaWindowsForModel(quotaNames, requestedModel);
-  // Antigravity enforces both 5h and weekly windows for a family. A remaining
-  // 5h bucket cannot make an account usable when weekly is exhausted (or vice versa).
+  const matchingWindows = selectAntigravityQuotaWindowNames(quotaNames, requestedModel, {
+    modelOnly: isAntigravityFamilyAggregateAdvisoryEnabled(),
+  });
   return (
     matchingWindows.length > 0 &&
     matchingWindows.some(
