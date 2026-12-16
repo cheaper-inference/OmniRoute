@@ -269,6 +269,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("rosebud"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("evren"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("fal-openrouter"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("obscurify"), true);
   for (const id of ["getnadir", "vispark-in", "zerogpu", "darkbloom", "clfaigateway"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
@@ -322,7 +323,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mll"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("opencode-server"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ocs"), true);
-  for (const id of ["replicate", "cerebrium", "hetzner", "grokified"]) {
+  for (const id of ["replicate", "cerebrium", "hetzner", "grokified", "obscurify"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true);
   }
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ainetcafe"), true);

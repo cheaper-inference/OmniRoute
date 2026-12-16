@@ -124,6 +124,7 @@ export const PROVIDER_ENDPOINTS = {
   ainetcafe: "https://microquickjs.com/v1/chat/completions",
   evren: "https://evren-llmapi.ssyz.org.tr/v1/chat/completions",
   cheapaimodel: "https://api.cheapaimodel.ai/v1/chat/completions",
+  obscurify: "https://obscurify.ai/v1/chat/completions",
   onomeo: "https://onomeo.com/v1/chat/completions",
   eurouter: "https://api.eurouter.ai/v1/chat/completions",
   unifically: "https://api.unifically.com/v1/chat/completions",
