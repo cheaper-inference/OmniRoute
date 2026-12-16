@@ -140,87 +140,48 @@ Claude Code selama 30 minit berubah daripada `~118,000` token kepada `~23,900`, 
 
 ## LLMLingua-2 (Pemangkasan Semantik)
 
-Mod LLMLingua-2 melakukan **pemangkasan token semantik** pada prosa menggunakan pengelas token ONNX
-yang kecil, melengkapi enjin Caveman dan RTK berasaskan peraturan:
+mod LLMLingua-2 berfungsi** pemangkasan token semantik** pada prosa menggunakan pengelas token ONNX kecil, melengkapkan enjin Caveman dan RTK berasaskan peraturan:
 
-- memampatkan prosa dalam mesej bukan sistem sahaja; blok kod berpagar dan binaan lain yang dikekalkan
-  tidak pernah diubah
-- menjalankan bahagian belakang `@atjsh/llmlingua-2` (ONNX melalui `@huggingface/transformers`) dalam
-  bebenang pekerja, supaya inferens model tidak pernah menyekat gelung peristiwa permintaan
-- **boleh ditindan** (`stackPriority` 35): dalam saluran paip bertindan, ia berjalan selepas
-  enjin struktur (CCR, session-dedup, headroom, Caveman) tetapi sebelum `ultra`, kerana
-  pemangkasan semantik paling berkesan pada teks yang telah dimampatkan secara struktur — contohnya
-  `rtk -> caveman -> llmlingua`
-- **membuka laluan jika berlaku sebarang ralat** (kebergantungan pilihan tiada, penghasilan pekerja, pemuatan model, inferens
-  atau tamat masa) → teks asal dikembalikan tanpa perubahan, bukan ralat
+- memampatkan prosa dalam mesej bukan sistem sahaja; blok kod berpagar dan binaan lain yang dipelihara tidak pernah diubah
+- menjalankan bahagian belakang `@atjsh/llmlingua-2` (ONNX melalui `@huggingface/transformers`) dalam urutan pekerja, jadi inferens model tidak pernah menyekat gelung peristiwa permintaan
+- ialah** boleh bertindan** (`stackPriority` 35): dalam saluran paip bertindan ia berjalan selepas enjin struktur (CCR, session-dedup, headroom, Caveman) tetapi sebelum `ultra`, memandangkan pemangkasan semantik paling berkesan pada teks yang sudah dimampatkan secara struktur — cth `rtk -> caveman -> llmlingua`
+- **fail-dibuka pada sebarang ralat** (deps pilihan tiada, spawn pekerja, beban model, inferens atau tamat masa) → teks asal dikembalikan tidak berubah, tidak pernah berlaku ralat
 
-Lokasi enjin: `open-sse/services/compression/engines/llmlingua/`. Permukaan papan pemuka
-ialah `Dashboard -> Context & Cache -> LLMLingua`.
+Lokasi enjin: `open-sse/services/compression/engines/llmlingua/`. Permukaan papan pemuka ialah `Dashboard -> Context & Cache -> LLMLingua`.
 
-### Model
+### model
 
-Model lalai ialah **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-pantas). Model **BERT-base** dengan ketepatan lebih tinggi (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) tersedia melalui medan `model` dalam konfigurasi enjin. `@huggingface/transformers`
-memuat turun model yang dipilih secara malas daripada HuggingFace Hub ke dalam
-`${DATA_DIR}/models/llmlingua` pada panggilan pertama (`modelStore.ts`); penggantian konfigurasi `modelPath`
-mengarahkan ia kepada salinan setempat (pemasangan luar talian / terasing daripada rangkaian).
+Model lalai ialah**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, cepat). Ketepatan yang lebih tinggi** pangkalan BERT** model (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) tersedia melalui medan `model` konfigurasi enjin. `@huggingface/transformers` memuat turun model yang dipilih dengan malas dari Hab HuggingFace ke `${DATA_DIR}/models/llmlingua` pada panggilan pertama (`modelStore.ts`); penggantian konfigurasi `modelPath` menghalakannya pada salinan tempatan sebaliknya (pemasangan luar talian / ruang udara).
 
 ### Kebergantungan pilihan & pemasangan atas permintaan
 
-Tindanan rakan setara masa jalan LLMLingua yang boleh dipangkas adalah **pilihan**. Dua pakej diisytiharkan sebagai
-`optionalDependencies` dalam `package.json` dan dikekalkan sebagai **luaran** oleh binaan pengeluaran
-(`scripts/build/prepublish.ts` tidak menggabungkannya):
+Timbunan rakan masa jalanan LLMLingua yang boleh dipangkas ialah** pilihan** . Dua pakej diisytiharkan sebagai `optionalDependencies` dalam `package.json` dan disimpan** luaran** oleh binaan pengeluaran (`scripts/build/prepublish.ts` tidak menggabungkannya):
 
-| Pakej                | Versi (ditetapkan) | Catatan                                                         |
-| -------------------- | ------------------ | --------------------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`            | Pakej kemasukan; mengisytiharkan yang lain sebagai rakan setara |
-| `js-tiktoken`        | `^1.0.20`          | Pentoken                                                        |
+| Pakej                | Versi (pin) | Nota                                                            |
+| -------------------- | ----------- | --------------------------------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`     | Pakej kemasukan; mengisytiharkan yang lain sebagai rakan sebaya |
+| `js-tiktoken`        | `^1.0.20`   | Tokenizer                                                       |
 
-`@huggingface/transformers` ditetapkan pada `^4.2.0` (dikongsi dengan laluan pembenaman setempat dan
-turut dijejaki ke dalam berkas kendiri); `@atjsh/llmlingua-2@2.0.5` bergantung secara rakan setara padanya dengan
-`"^3.5.2 || ^4.0.0"`, maka kedua-dua Transformers.js v3 dan v4 disokong. Sejak 2.0.4,
-`@atjsh/llmlingua-2` tidak lagi memerlukan `@tensorflow/tfjs`, yang menyingkirkan penyumbang tunggal
-terbesar (TensorFlow.js) daripada tindanan SLM. Hanya dua pakej di atas merupakan rakan setara SLM
-yang boleh dipangkas. `npm install` standard (pembangunan) memasang tindanan pilihan secara automatik melainkan kebergantungan
-pilihan dikecualikan.
+`@huggingface/transformers` disematkan pada `^4.2.0` (dikongsi dengan laluan embeddings tempatan dan turut dikesan ke dalam himpunan kendiri); `@atjsh/llmlingua-2@2.0.5` menyamainya dengan `"^3.5.2 || ^4.0.0"`, jadi kedua-dua Transformers.js v3 dan v4 disokong. Sejak 2.0.4, `@atjsh/llmlingua-2` tidak lagi memerlukan `@tensorflow/tfjs`, yang mengalih keluar penyumbang tunggal terbesar (TensorFlow.js) daripada tindanan SLM. Hanya dua pakej di atas adalah peer SLM yang boleh dipangkas. `npm install` standard (dev) memasang timbunan pilihan secara automatik melainkan kebergantungan pilihan ditinggalkan.
 
-**Mengapa atas permintaan:** pakej yang diterbitkan di npm, berkas kendiri dan imej Docker
-dihantar **tanpa** kebergantungan ini untuk kekal ringan. Apabila kebergantungan tersebut tiada, pagar kebergantungan
-pekerja (prob penyelesaian `@atjsh/llmlingua-2` dalam `worker.ts`) gagal dan enjin
-**membuka laluan secara senyap** — pemilihan LLMLingua tidak melakukan apa-apa (teks dikembalikan tanpa perubahan, tiada
-ralat dicatat). Untuk mengaktifkannya dalam persekitaran yang dipangkas, pasang tindanan pilihan:
+**Mengapa atas permintaan:** pakej terbitan npm, himpunan kendiri dan kapal imej Docker** tanpa** deps ini untuk kekal langsing. Apabila mereka tidak hadir, pintu pergantungan pekerja (probe penyelesaian `@atjsh/llmlingua-2` dalam `worker.ts`) gagal dan enjin** gagal-membuka senyap** — memilih LLMLingua menjadi no-op (teks dikembalikan tidak berubah, tiada ralat dilog). Untuk mengaktifkannya dalam persekitaran yang dipangkas, pasangkan timbunan pilihan:
 
 ```bash
-# tetapkan kepada versi yang diisytiharkan dalam optionalDependencies package.json
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-Penyingkiran `@tensorflow/tfjs` (2.0.4+) menghapuskan penyumbang ~800 MB yang sebelum ini dominan
-— jejak yang tinggal terdiri daripada masa jalan transformers.js + onnxruntime-node,
-serta model TinyBERT (~57 MB) yang dimuat turun pada penggunaan pertama (bukan melalui npm).
+Penyingkiran `@tensorflow/tfjs` (2.0.4 +) menghapuskan penyumbang ~ 800 MB yang dominan sebelum ini — jejak yang tinggal ialah masa jalan nod onnxruntime transformers.js +, ditambah model TinyBERT (~ 57 MB) yang dimuat turun pada penggunaan pertama (bukan melalui npm).
 
-Mengikut persekitaran:
+Setiap persekitaran:
 
-- **Pembangunan / `npm install`** — dipasang secara automatik melainkan anda memberikan `--omit=optional`
-  (atau `--no-optional`). Tiada tindakan diperlukan.
-- **npm global (`npm i -g omniroute`) / kendiri** — jalankan perintah pemasangan di atas dalam
-  direktori pakej yang dipasang, atau pasang semula tanpa mengecualikan dependensi pilihan.
-- **Docker** — tambahkan perintah pemasangan dalam lapisan imej terbitan; imej yang diterbitkan
-  direka agar ringkas.
-- **VPS (PM2)** — pasang ke dalam `node_modules` aplikasi, kemudian mulakan semula proses supaya
-  worker menguji semula get tersebut.
-- **Next kendiri mentah (`npm run build` → `.build/next/standalone/server.js`)** — surihan
-  kendiri tidak menyertakan SAMA ADA worker ATAU dependensi pilihan, maka enjin beralih secara
-  senyap kepada mod benarkan apabila gagal. `scripts/build/colocate-standalone.mjs` menerapkan semula kedua-duanya (esbuild worker +
-  penutupan dependensi pilihan ke dalam pepohon kendiri); ia berjalan secara automatik melalui
-  cangkuk npm `postbuild` selepas setiap binaan. Idempoten dan gagal secara lembut apabila dependensi tiada.
+- **Dev / `npm install`** — dipasang secara automatik melainkan anda melepasi `--omit=optional` (atau `--no-optional`). Tiada tindakan diperlukan.
+- **npm global (`npm i -g omniroute`) / kendiri** — jalankan arahan pemasangan di atas di dalam direktori pakej yang dipasang, atau pasang semula tanpa meninggalkan deps pilihan.
+- **Docker** — tambah arahan pemasangan dalam lapisan imej terbitan; imej yang diterbitkan dihantar tipis dengan reka bentuk.
+- **VPS (PM2)** — pasang ke dalam `node_modules` apl , kemudian mulakan semula proses supaya pekerja menyiasat semula pintu masuk.
+- **Next.js berdiri sendiri (`npm run build` → `.build/next/standalone/server.js`)** . Perintah itu menyemak kebergantungan asli, membina Next.js, kemudian menjalankan `scripts/build/colocate-standalone.mjs` selepas binaan berjaya. Skrip colocation menghimpunkan pekerja dengan esbuild dan menyalin kebergantungan pilihannya ke dalam pepohon kendiri kerana surih Next.js meninggalkannya. Colocation adalah idempoten, dan enjin gagal dibuka apabila kebergantungannya tiada.
 
-**Sahkan ia aktif:** apabila LLMLingua dipilih, prosa sebenar benar-benar mengecil (enjin
-berhenti beralih kepada mod benarkan apabila gagal), dan permintaan pertama mencetuskan muat turun model ke dalam
-`${DATA_DIR}/models/llmlingua`. Get tersebut sengaja menguji hanya `@atjsh/llmlingua-2` —
-peer yang lain hanya menyokong ESM dan `require.resolve` menghasilkan ralat untuknya walaupun tersedia — maka
-worker masih beralih kepada mod benarkan apabila gagal jika mana-mana peer benar-benar tiada semasa `import()`.
+**Sahkan ia aktif:** dengan LLMLingua dipilih, prosa sebenar sebenarnya mengecut (enjin berhenti gagal dibuka), dan permintaan pertama mencetuskan muat turun model ke `${DATA_DIR}/models/llmlingua`. Gerbang sengaja menyiasat hanya `@atjsh/llmlingua-2` — rakan sebaya yang lain adalah ESM sahaja dan `require.resolve` melemparkannya walaupun ketika — hadir supaya pekerja masih gagal-membuka jika mana-mana rakan sebaya benar-benar hilang pada waktu `import()`.
 
 ## Talian Paip Bertindan
 

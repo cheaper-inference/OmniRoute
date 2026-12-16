@@ -4,9 +4,9 @@
 
 ---
 
-- **Status:** Foreslått — krever godkjenning fra en vedlikeholder før arbeid på kjøretidsmiljøet påbegynnes
-- **Sporingssak:** [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075)
-- **Omfang:** Kun persistensarkitektur; denne beslutningen legger ikke til eller velger en ekstern database
+- **Status:** Foreslått — krever vedlikeholders godkjenning før kjøretidsarbeidet begynner
+- **Sporingsproblem:** [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075)
+- **Omfang:** Bare utholdenhetsarkitektur; denne avgjørelsen legger ikke til eller velger en ekstern database
 
 ## Kontekst
 

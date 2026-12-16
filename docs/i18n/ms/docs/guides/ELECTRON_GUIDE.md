@@ -4,7 +4,7 @@
 
 ---
 
-> **Sumber kebenaran:** ruang kerja `electron/`** Kemas kini terakhir:** 2026-06-28 — v3.8.40
+> **Sumber kebenaran:** ruang kerja `electron/`
 
 OmniRoute menghantar apl desktop merentas platform (Windows / macOS / Linux) yang dibina pada**Electron 41** +** pembina elektron 26.10** . Apl desktop menghasilkan pelayan kendiri Next.js sebagai proses anak, menunjuk `BrowserWindow` padanya dan menambah dulang sistem, pengemas kini automatik, jambatan IPC dan tali but rahsia konfigurasi sifar.
 
@@ -145,9 +145,19 @@ spawn(process.execPath, [serverScript], {
 Sorotan:
 
 - `waitForServer()` meninjau URL sehingga 30 saat sebelum menunjukkan tetingkap (tiada skrin kosong pada permulaan sejuk).
-- `stdio: "pipe"` menangkap stdout/stderr; frasa sedia (`Ready` / `listening`) mengeluarkan `server-status: running` atas IPC.
+- `stdio: "pipe"` tangkap stdout/stderr; frasa sedia (`Ready` / `listening`) mengeluarkan `server-status: running` atas IPC.
 - `before-quit` menunggu sehingga 5 saat untuk SIGTERM yang anggun ( pusat pemeriksaan WAL ) kemudian menghantar SIGKILL.
 - Penukar port dalam dulang (`20128`, `3000`, `8080`) berhenti dan memulakan semula pelayan, kemudian muat semula BrowserWindow.
+
+### Port percuma seterusnya (ikut serta)
+
+Secara lalai pelayan terbenam meminta port `20128` dan berhenti di situ. Dengan `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (bendera ciri yang diperlukan semula, lalai dimatikan), `20128` yang sibuk membuatkan apl mencuba `20129` ke `20133`, satu demi satu dan menggunakan yang pertama yang boleh diikat.
+
+- **Di mana bendera dibaca.** Proses utama Electron ialah CommonJS dan memulakan pelayan sebelum sebarang pangkalan data atau papan pemuka wujud, jadi ia membaca bendera daripada persekitarannya: persekitaran proses, `<DATA_DIR>/.env` atau `<DATA_DIR>/server.env`. Penggantian papan pemuka bendera tidak dibaca oleh proses utama; tetapkan pembolehubah persekitaran dan mulakan semula apl. Apl berpakej tidak mempunyai pergantungan zod, jadi nilai bendera dan acara IPC disahkan dengan tangan dalam `electron/lib/localServerStartup.js` (jenis ketat, julat port, kod terhad, token sepadan).
+- **Hanya ikatan yang disahkan dikira.** Pembalut pelayan (`server-ws.mjs`) melaporkan `listening` atau ralat mendengar kepada shell melalui saluran IPC peribadi, ditandakan dengan token setiap percubaan bahawa shell itu melalui persekitaran (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). Cangkang bergerak ke port seterusnya hanya selepas `EADDRINUSE` dilaporkan oleh kanak-kanak aktif dan kanak-kanak itu keluar. Satu lagi program menjawab `200` pada `20128` tidak pernah membenarkan apa-apa: tetingkap URL, dulang, `port-changed`, `server-status`, `get-app-info` dan `PORT`/`OMNIROUTE_PORT` pelayan semuanya mengikut port yang disahkan oleh kanak-kanak aktif (dan lulus pemeriksaan kesihatannya).
+- **Skop.** Mod grafik tempatan dengan port lalai sahaja. `PORT` atau `OMNIROUTE_PORT` eksplisit, `API_PORT`/`DASHBOARD_PORT` berpecah, pelayan jauh, mod dev dan mod tanpa kepala mengekalkan permulaan port tunggal. Dimulakan semula dan penukar port dulang terus menggunakan port yang disahkan dan tidak pernah mencari lagi. Tiada sandaran port rawak.
+- **Apabila setiap pelabuhan sibuk** (atau ikatan gagal atas sebab lain seperti `EACCES`) apl menunjukkan kotak ralat dan berhenti daripada membuka tetingkap.
+- **Himpunan warisan.** Himpunan yang `server-ws.mjs` tidak melaporkan ikatannya (binaan yang lebih lama, atau `server.js` kosong ) tidak boleh mengesahkan port, jadi carian dihentikan dan permulaan adalah yang lama.
 
 ## Bootstrap Rahsia konfigurasi sifar
 
@@ -198,7 +208,7 @@ Tetapkan melalui `session.defaultSession.webRequest.onHeadersReceived`. Arahan y
 
 ## Kemas kini automatik
 
-Menggunakan `electron-updater` dengan pembekal GitHub (`diegosouzapw/OmniRoute`).
+Menggunakan `electron-updater` dengan pembekal GitHub (`cheaper-inference/OmniRoute`).
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - Acara dimajukan kepada pemapar melalui `update-status` IPC: `checking`, `available`, `not-available`, `downloading` (dengan `percent`), `downloaded`, `error`
@@ -211,15 +221,21 @@ Menggunakan `electron-updater` dengan pembekal GitHub (`diegosouzapw/OmniRoute`)
 2. `prepare-electron-standalone.mjs` → berperingkat semula menjadi `.next/electron-standalone` dan menulis semula laluan mutlak di dalam `server.js` + `required-server-files.json` supaya berkas boleh dipindahkan.
 3. pakej `electron-builder` `main.js`, `preload.js`, `node_modules` dan `extraResources: { ../.next/electron-standalone → app }`.
 
+### Pasang dengan skrip kitaran hayat dilumpuhkan
+
+Jalankan `npm ci --ignore-scripts` dalam `electron/`. Fail kunci desktop tidak mempunyai cangkuk pemasangan yang diluluskan. Aliran kerja keluaran menggunakan pemasangan akar bebas skrip yang sama untuk kendiri yang dikongsi dan sandaran setiap pelari, kemudian menghidratkan pilihan platform sebelum pembungkusan.
+
+`prepare:bundle` memerlukan pakej `better-sqlite3` berperingkat dan prabinaan Node-API untuk hos. Untuk pembungkusan silang, tetapkan `ELECTRON_TARGET_PLATFORM` dan `ELECTRON_TARGET_ARCHS` agar sepadan dengan sasaran pemasang. Keluaran Linux menggunakan `linux` dan `x64,arm64` untuk menyemak kedua-dua prebuild glibc.
+
 ### Bina sasaran
 
-| OS      | Sasaran                                   |
-| ------- | ----------------------------------------- |
-| Windows | pemasang NSIS + mudah alih (x64)          |
-| macOS   | DMG (Intel + arm64, drag-to-Applications) |
-| Linux   | AppImage + DEB (x64 + lengan64)           |
+| OS      | Sasaran                                |
+| ------- | -------------------------------------- |
+| Windows | pemasang NSIS + mudah alih (x64)       |
+| macOS   | DMG (Intel + arm64, seret ke Aplikasi) |
+| Linux   | AppImage + DEB (x64 + lengan64)        |
 
-NSIS settings: `oneClick: false`, membenarkan pengguna memilih direktori pemasangan, mencipta pintasan Desktop dan Start-Menu.
+tetapan NSIS : `oneClick: false`, membenarkan pengguna memilih direktori pemasangan, mencipta pintasan Desktop dan Menu Mula.
 
 ## Binaan Berbungkus Ujian Asap
 
@@ -273,7 +289,7 @@ Artifak mendarat di `electron/dist-electron/`:
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-Keluaran diterbitkan ke GitHub Releases (`diegosouzapw/OmniRoute`), yang juga merupakan tempat `electron-updater` menyemak versi baharu.
+Keluaran diterbitkan kepada GitHub Releases (`cheaper-inference/OmniRoute`), yang juga merupakan tempat `electron-updater` menyemak versi baharu.
 
 ## Menyelesaikan masalah
 
