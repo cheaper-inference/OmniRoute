@@ -261,7 +261,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // Plan 05 W20 adds five providers whose aliases match their IDs (559 → 564).
   // Plan 05 W22 adds six providers whose aliases match their IDs (564 → 570).
   // Plan 05 W23 adds five providers whose aliases match their IDs (570 → 575).
-  assert.equal(RESERVED_PREFIX_COUNT, 575);
+  // google-ai-ultra-hermes (alias gau) adds two reserved prefixes (575 → 577).
+  assert.equal(RESERVED_PREFIX_COUNT, 577);
   for (const id of ["getnadir", "vispark-in", "zerogpu", "darkbloom", "clfaigateway"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }

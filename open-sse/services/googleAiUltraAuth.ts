@@ -13,12 +13,14 @@
  * returns.
  */
 import { createHash, createPrivateKey, generateKeyPairSync, randomBytes, sign } from "node:crypto";
+import { decodePublicCred } from "../utils/publicCreds.ts";
 
 export const GOOGLE_AI_ULTRA_TOKEN_URL = "https://oauth2.googleapis.com/token";
 export const GOOGLE_AI_ULTRA_CONFIG_URL =
   "https://portal.nousresearch.com/api/oauth/gemini-auth/desktop-config";
-export const GOOGLE_AI_ULTRA_DEFAULT_CLIENT_ID =
-  "362107531596-6im69aj88ts1deig50d8gqr3b5k3664j.apps.googleusercontent.com";
+export const GOOGLE_AI_ULTRA_DEFAULT_CLIENT_ID = decodePublicCred(
+  "XFtcWEJYQEdUGElDT1oADhtPUAVVVh0BXhERDEpFRQZUDhJfRVNaBl1fRFsfWgRdAAZMCwYMShpUGh4LGxEAGwAAQwRbAQME"
+);
 
 const CONFIG_CACHE_TTL_MS = 300_000;
 const CONFIG_MIN_TTL_MS = 30_000;

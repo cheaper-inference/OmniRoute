@@ -25,7 +25,7 @@ import {
   MINIMAX_CODE_SCOPE,
   resolveMinimaxCodeAccountBase,
 } from "@omniroute/open-sse/config/minimaxCode.ts";
-import { resolvePublicCred } from "@omniroute/open-sse/utils/publicCreds.ts";
+import { decodePublicCred, resolvePublicCred } from "@omniroute/open-sse/utils/publicCreds.ts";
 import { CURSOR_AGENT_CLI_VERSION } from "@omniroute/open-sse/utils/cursorAgentCliVersionPin.ts";
 import { buildGitLabOAuthEndpoints, GITLAB_DUO_DEFAULT_BASE_URL } from "../gitlab";
 
@@ -363,7 +363,9 @@ export const AGY_CONFIG = {
 export const GOOGLE_AI_ULTRA_CONFIG = {
   clientId:
     process.env.GOOGLE_AI_ULTRA_CLIENT_ID ||
-    "362107531596-6im69aj88ts1deig50d8gqr3b5k3664j.apps.googleusercontent.com",
+    decodePublicCred(
+      "XFtcWEJYQEdUGElDT1oADhtPUAVVVh0BXhERDEpFRQZUDhJfRVNaBl1fRFsfWgRdAAZMCwYMShpUGh4LGxEAGwAAQwRbAQME"
+    ),
   clientSecret: process.env.GOOGLE_AI_ULTRA_CLIENT_SECRET || "",
   authorizeUrl: "https://accounts.google.com/o/oauth2/v2/auth",
   tokenUrl: "https://oauth2.googleapis.com/token",
@@ -657,4 +659,5 @@ export const PROVIDERS = {
   MUSE_CODE: "muse-code",
   MINIMAX_CODE: "minimax-code",
   COPILOT_M365_WEB: "copilot-m365-web",
+  GOOGLE_AI_ULTRA_HERMES: "google-ai-ultra-hermes",
 };

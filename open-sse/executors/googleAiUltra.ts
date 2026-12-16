@@ -609,6 +609,11 @@ export class GoogleAiUltraExecutor extends BaseExecutor {
     return getAccessToken("google-ai-ultra-hermes", credentials, log);
   }
 
+  /**
+   * @executorRecovery native
+   * @executorRecoveryReason Speaks the proprietary Google AI Ultra Interactions wire format instead of standard OpenAI/Gemini chat payloads, so BaseExecutor reasoning/budget recovery rewrites are inapplicable and retries/errors are handled per interaction step.
+   * @executorRecoveryTest tests/unit/google-ai-ultra-executor.test.ts
+   */
   override async execute(input: ExecuteInput): Promise<ExecutorExecuteResult> {
     let credentials = input.credentials;
     if (this.needsRefresh(credentials)) {

@@ -6,6 +6,7 @@ import {
 } from "@omniroute/open-sse/services/qwenwork.ts";
 import { buildGitLabOAuthEndpoints, resolveGitLabOAuthBaseUrl } from "@/lib/oauth/gitlab";
 import { ANTIGRAVITY_RUNTIME_BASE_URLS } from "@omniroute/open-sse/config/antigravityUpstream.ts";
+import { ULTRA_USAGE_URL } from "@omniroute/open-sse/services/googleAiUltraQuotaFetcher.ts";
 import { getAntigravityContentHeaders } from "@omniroute/open-sse/services/antigravityHeaders.ts";
 import { getAntigravityClientProfile } from "@omniroute/open-sse/services/antigravityClientProfile.ts";
 import {
@@ -206,6 +207,15 @@ const QWENWORK_OAUTH_TEST_CONFIG: OAuthTestConfigEntry = {
 };
 
 export const OAUTH_TEST_CONFIG: Record<string, OAuthTestConfigEntry> = {
+  "google-ai-ultra-hermes": {
+    url: ULTRA_USAGE_URL,
+    authHeader: "Authorization",
+    authPrefix: "Bearer ",
+    method: "GET",
+    extraHeaders: { "User-Agent": "Hermes-Agent" },
+    refreshable: true,
+    inconclusiveStatuses: [429, 500, 502, 503, 504],
+  },
   chatgpt: {
     // Sign in with ChatGPT (#15201): testOAuthConnection() runs the live-catalog probe
     // (chatgptTest.ts) first, which reports expired/revoked registrations precisely. This

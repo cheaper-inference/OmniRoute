@@ -24,7 +24,8 @@ import {
 import { registerMonitorFetcher } from "./quotaMonitor.ts";
 import { throttleQuotaFetch } from "./quotaFetchThrottle.ts";
 
-const ULTRA_USAGE_URL = "https://generativelanguage.googleapis.com/v1alpha:getUsagePerUserQuota";
+export const ULTRA_USAGE_URL =
+  "https://generativelanguage.googleapis.com/v1alpha:getUsagePerUserQuota";
 const CACHE_TTL_MS = 120_000;
 
 export interface GoogleAiUltraQuota extends QuotaInfo {
@@ -96,8 +97,9 @@ async function requestUsage(connectionId: string): Promise<GoogleAiUltraQuota | 
   const row = (await getProviderConnectionById(connectionId)) as Record<string, unknown> | null;
   if (!row) return null;
   const psd = toRecord(row.providerSpecificData);
-  const persist = async (result: unknown) =>
-    updateProviderCredentials(connectionId, result as Record<string, unknown>);
+  const persist = async (result: unknown): Promise<void> => {
+    await updateProviderCredentials(connectionId, result as Record<string, unknown>);
+  };
   const credentials = (force: boolean) => ({
     connectionId,
     accessToken: typeof psd.accessToken === "string" ? psd.accessToken : null,
