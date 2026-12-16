@@ -80,6 +80,7 @@ import {
   shouldUseNativeXaiResponsesPassthrough,
   shouldUseNativeOpenAICompatibleResponsesPassthrough,
   stampNativeResponsesPassthroughBody,
+  connectionPreservesAgentMessageItems,
   redactPassthroughThinkingSignatures,
   isClaudeCodeSemanticPassthroughRequest,
 } from "./chatCore/passthroughHelpers.ts";
@@ -117,7 +118,10 @@ import { getRegisteredDotHooshModelResolver } from "../utils/registeredDotHooshM
 import { resolveChatCoreTargetFormat } from "./chatCore/targetFormat.ts";
 import { resolveOmniGlyphTransport } from "../services/compression/imageTransportPolicy.ts";
 import { usesClaudeBridge } from "./chatCore/agentRouterProtocol.ts";
-import { normalizeUpstreamRequestParams } from "./chatCore/upstreamRequestParams.ts";
+import {
+  forwardedOutputLimit,
+  normalizeUpstreamRequestParams,
+} from "./chatCore/upstreamRequestParams.ts";
 import {
   getComboFirstOutputHook,
   shouldStreamUpstreamForFirstOutput,
@@ -1855,15 +1859,18 @@ async function handleChatCoreInner({
         }
       }
       const compressionInputBody = body as Record<string, unknown>;
-      // Adaptive context-budget (Sub-project C): model context window + request max_tokens drive
-      // the budget target. Reuse the same resolution that set contextLimitEnforced, so a
-      // CONTEXT_LENGTH_* env change mid-request cannot swap in the placeholder window.
+      // Adaptive context-budget (Sub-project C): model context window + the client's output
+      // limit drive the budget target. Reuse the same resolution that set contextLimitEnforced,
+      // so a CONTEXT_LENGTH_* env change mid-request cannot swap in the placeholder window.
+      // The limit is the one the request is forwarded with: the field the target reads, chosen
+      // as normalizeUpstreamRequestParams does below (same supportsMaxTokens answer).
       const adaptiveModelContextLimit =
         provider && effectiveModel && contextLimitEnforced ? ownTokenLimit.limit : null;
-      const requestMaxTokens =
-        typeof (compressionInputBody as Record<string, unknown>)?.max_tokens === "number"
-          ? ((compressionInputBody as Record<string, unknown>).max_tokens as number)
-          : null;
+      const requestMaxTokens = forwardedOutputLimit(compressionInputBody, {
+        targetFormat,
+        modelSupportsMaxTokens: supportsMaxTokens({ provider, model }),
+        provider,
+      });
       let adaptiveTelemetry:
         import("../services/compression/adaptiveCompression/types.ts").AdaptiveTelemetry | null =
         null;
@@ -2570,6 +2577,7 @@ async function handleChatCoreInner({
         ...options,
         provider,
         sourceFormat,
+        model: effectiveModel,
         // #16236: in-place mid-conversation system turns are a per-connection opt-in.
         providerSpecificData: credentials?.providerSpecificData,
       },
@@ -2587,7 +2595,12 @@ async function handleChatCoreInner({
           ? "codex"
           : nativeXaiResponsesPassthrough
             ? "xai"
-            : "openai-compatible"
+            : "openai-compatible",
+        {
+          preserveAgentMessageItems: connectionPreservesAgentMessageItems(
+            credentials?.providerSpecificData
+          ),
+        }
       );
       log?.debug?.(
         "FORMAT",
@@ -2744,6 +2757,7 @@ async function handleChatCoreInner({
       model,
       provider,
       apiKeyInfo,
+      headers: clientRawRequest?.headers,
       log,
     });
     trackPendingRequest(model, provider, pendingConnId, false, undefined, pendingRequestOwner ?? pendingRequestId);
@@ -2827,6 +2841,7 @@ async function handleChatCoreInner({
       model,
       provider,
       apiKeyInfo,
+      headers: clientRawRequest?.headers,
       log,
     });
   }
@@ -3637,7 +3652,15 @@ async function handleChatCoreInner({
             label: "GCP project required",
             suffix: "routing to other accounts (enter a Project ID to restore)",
           });
-        } else if (errorType === PROVIDER_ERROR_TYPES.MODEL_NOT_FOUND) {
+        } else if (
+          errorType === PROVIDER_ERROR_TYPES.MODEL_NOT_FOUND &&
+          // Codex can return this refusal between successful calls on the same account.
+          !(
+            provider === "codex" &&
+            statusCode === 400 &&
+            message.includes("model is not supported when using Codex with a ChatGPT account")
+          )
+        ) {
           const notFoundCooldownMs = COOLDOWN_MS.notFound;
           if (!(await shouldIsolateProbeFailures())) {
             const modelToLock = targetModel || model;

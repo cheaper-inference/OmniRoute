@@ -195,6 +195,16 @@ export const IMAGE_MODEL_ALIASES: Record<string, ImageModelAliasEntry> = {
 };
 
 export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
+  rosebud: {
+    id: "rosebud",
+    alias: "rosebud",
+    baseUrl: "rosebud://assets",
+    authType: "cli",
+    authHeader: "none",
+    format: "rosebud-assets",
+    models: [],
+    supportedSizes: [],
+  },
   qoder: QODER_IMAGE_PROVIDER,
   zenmux: ZENMUX_IMAGE_PROVIDER,
   "muse-code": MUSE_CODE_IMAGE_PROVIDER,
@@ -582,6 +592,11 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
         name: "Nano Banana 2.1 (via OpenRouter)",
         inputModalities: ["text", "image"],
       },
+      {
+        id: "google/gemini-nano-banana-3",
+        name: "Nano Banana 3 (via OpenRouter)",
+        inputModalities: ["text", "image"],
+      },
       { id: "google/gemini-3-pro-image-preview", name: "Nano Banana Pro (via OpenRouter)" },
       {
         id: "krea/k3-edit",
@@ -596,6 +611,11 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
       { id: "black-forest-labs/flux.2-flex", name: "FLUX.2 Flex (via OpenRouter)" },
       { id: "openai/gpt-image-2.5-sunburst", name: "GPT Image 2.5 Sunburst (via OpenRouter)" },
       { id: "openai/gpt-image-2.5-flare", name: "GPT Image 2.5 Flare (via OpenRouter)" },
+      {
+        id: "openai/gpt-image-2.6-sunburst",
+        name: "GPT Image 2.6 Sunburst (via OpenRouter)",
+        inputModalities: ["text", "image"],
+      },
       { id: "microsoft/mai-image-2.6", name: "MAI Image 2.6 (via OpenRouter)" },
       { id: "microsoft/mai-image-2.6-flash", name: "MAI Image 2.6 Flash (via OpenRouter)" },
     ],
