@@ -833,10 +833,13 @@ test("the panel port answers with its own keep-alive, not the main port's", asyn
     assert.doesNotMatch(panelAnswer.keepAlive, /timeout=65/);
     assert.match(panelAnswer.keepAlive, /^timeout=5\b/);
     assert.equal(panelAnswer.connection.toLowerCase(), "keep-alive");
-    // The API role still copies the main port's answer.
+    // The API role strips the upstream hop-by-hop values too, so it also answers
+    // with its own listener's keep-alive rather than copying the main port's.
     const apiAnswer = await keepAliveOf(apiPort, "/v1/models");
     assert.equal(apiAnswer.status, 200);
-    assert.match(apiAnswer.keepAlive, /timeout=65/);
+    assert.doesNotMatch(apiAnswer.keepAlive, /timeout=65/);
+    assert.match(apiAnswer.keepAlive, /^timeout=5\b/);
+    assert.equal(apiAnswer.connection.toLowerCase(), "keep-alive");
   } finally {
     shut(panelFront, apiFront, upstream);
   }
