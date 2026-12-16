@@ -3,72 +3,72 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b346",
+    "batchId": "b347",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b346-5576c83f4a13",
-    "candidateSha": "5576c83f4a13c67c0720fbb2dd16cb0ad75cee15",
-    "baseSha": "f358f3ff8bc428b732812f7061ff757bb5fb456e",
-    "treeSha": "9155cfc0c5341d51e67a9720a94b8423137865b7",
+    "candidateRef": "omni-queue/release-v3.8.56/b347-fcea3b13150c",
+    "candidateSha": "fcea3b13150c343d2b0b8ba68a49b9580b8bc0b3",
+    "baseSha": "5576c83f4a13c67c0720fbb2dd16cb0ad75cee15",
+    "treeSha": "6be21be0cc0b5e676b41d25141d98fd14a065e38",
     "prs": [
       {
-        "n": 20409,
-        "head": "ffc3e5ae3103ac6d4ea2755ec58e349963bc137d",
-        "title": "fix(combo): record per-target decisions in the round-robin leg",
-        "author": "HouMinXi",
-        "labeledAt": "2026-12-16T02:53:24Z"
-      },
-      {
-        "n": 22497,
-        "head": "871cb86b7b18d0db5fa2c1fce45c234320483815",
-        "title": "fix(compliance): batch retention deletes and yield event loop",
-        "author": "Ardem2025",
-        "labeledAt": "2026-12-16T02:53:29Z"
-      },
-      {
-        "n": 22770,
-        "head": "4480f13a939fd3ddb609823ff8ecd54abaa44efc",
-        "title": "fix(sse): preserve tool history IDs across repeated requests",
+        "n": 22837,
+        "head": "c476b72371c135921a7aea49b6cb10e6928537cf",
+        "title": "fix(dashboard): refresh proxy lists after deploying, creating or adding a proxy",
         "author": "KiaroSama",
-        "labeledAt": "2026-12-16T02:53:35Z"
+        "labeledAt": "2026-12-16T03:18:46Z"
       },
       {
-        "n": 21851,
-        "head": "efc5c7d33fa89a51f9d4415856130c3a8135b2e1",
-        "title": "fix(db): reclaim known downstream preferred-connection and proxy timing migration slots",
-        "author": "Bl0ck154",
-        "labeledAt": "2026-12-16T02:53:41Z"
-      },
-      {
-        "n": 22354,
-        "head": "f9d8ad38a9e8cd44f054a7682c421ba77c29c84b",
-        "title": "fix(ui): restore scrolling in combo provider and model pickers",
+        "n": 22891,
+        "head": "bf8a3fd118bd7848ff8b8c3e6d7978bd7f703933",
+        "title": "fix(providers): show Codex quota refresh beside account usage",
         "author": "KiaroSama",
-        "labeledAt": "2026-12-16T02:53:47Z"
+        "labeledAt": "2026-12-16T03:18:52Z"
       },
       {
-        "n": 22428,
-        "head": "3a7841cb0a5b221e4131adc3a11aed3ee47e3c1b",
-        "title": "fix(logging): color the full completed stream line green",
-        "author": "KiaroSama",
-        "labeledAt": "2026-12-16T02:53:53Z"
+        "n": 22166,
+        "head": "8c1311554dfe7334229560acb823b0adbe807dc5",
+        "title": "fix(handlers): fail UC text-to-speech when the socket errors after partial audio",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-16T03:19:00Z"
       },
       {
-        "n": 20420,
-        "head": "4aba2ac2db192d85465f87163244a69823cf986e",
-        "title": "fix(dashboard): show proxy log attempt rank and outcome",
-        "author": "maxmad64bis",
-        "labeledAt": "2026-12-16T02:56:26Z"
+        "n": 22525,
+        "head": "ab62aeb3078e53d8508cc6dfbee82923c1c00ff8",
+        "title": "fix(dashboard): show connection-scoped circuit breaker state",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-16T03:19:11Z"
       },
       {
-        "n": 20784,
-        "head": "91bf8cbe49f61a775f2fa9a8895b12be6b55b465",
-        "title": "fix(i18n): reject unknown options and untranslated translation output",
-        "author": "maxmad64bis",
-        "labeledAt": "2026-12-16T02:57:25Z"
+        "n": 22626,
+        "head": "47d4c24454d42d5f417c3e7c12abcf15e91a7504",
+        "title": "fix(images): forward background-only generation options",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-16T03:19:17Z"
+      },
+      {
+        "n": 22668,
+        "head": "c3d5ab05c8ed72023123bb1452c1018d73c201a1",
+        "title": "fix(audio): send a valid WAV from transcription probes",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-16T03:19:24Z"
+      },
+      {
+        "n": 21896,
+        "head": "1da9a0e9e3e7cb23cd1a5523fe002ec2ad17a61e",
+        "title": "fix(logs): show the API key on active request rows",
+        "author": "MikeTuev",
+        "labeledAt": "2026-12-16T03:19:32Z"
+      },
+      {
+        "n": 22634,
+        "head": "45ef3e6a3e86741af0bb1882a70ed47ccdbee983",
+        "title": "fix(sse): release the client-abort listener when no stream takes the turn",
+        "author": "fidelix",
+        "labeledAt": "2026-12-16T03:19:37Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T03:15:22.867Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T03:25:18.352Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "c8b50250c76291d3a250eea023b2e65d54d46b29",
@@ -163,11 +163,73 @@
         "title": "fix(providers): let nous-research list and route its live model catalog",
         "author": "THEROCKSSS",
         "labeledAt": "2026-12-16T02:45:47Z"
+      },
+      {
+        "n": 20409,
+        "head": "ffc3e5ae3103ac6d4ea2755ec58e349963bc137d",
+        "title": "fix(combo): record per-target decisions in the round-robin leg",
+        "author": "HouMinXi",
+        "labeledAt": "2026-12-16T02:53:24Z"
+      },
+      {
+        "n": 22497,
+        "head": "871cb86b7b18d0db5fa2c1fce45c234320483815",
+        "title": "fix(compliance): batch retention deletes and yield event loop",
+        "author": "Ardem2025",
+        "labeledAt": "2026-12-16T02:53:29Z"
+      },
+      {
+        "n": 22770,
+        "head": "4480f13a939fd3ddb609823ff8ecd54abaa44efc",
+        "title": "fix(sse): preserve tool history IDs across repeated requests",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-16T02:53:35Z"
+      },
+      {
+        "n": 21851,
+        "head": "efc5c7d33fa89a51f9d4415856130c3a8135b2e1",
+        "title": "fix(db): reclaim known downstream preferred-connection and proxy timing migration slots",
+        "author": "Bl0ck154",
+        "labeledAt": "2026-12-16T02:53:41Z"
+      },
+      {
+        "n": 22354,
+        "head": "f9d8ad38a9e8cd44f054a7682c421ba77c29c84b",
+        "title": "fix(ui): restore scrolling in combo provider and model pickers",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-16T02:53:47Z"
+      },
+      {
+        "n": 22428,
+        "head": "3a7841cb0a5b221e4131adc3a11aed3ee47e3c1b",
+        "title": "fix(logging): color the full completed stream line green",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-16T02:53:53Z"
+      },
+      {
+        "n": 20420,
+        "head": "4aba2ac2db192d85465f87163244a69823cf986e",
+        "title": "fix(dashboard): show proxy log attempt rank and outcome",
+        "author": "maxmad64bis",
+        "labeledAt": "2026-12-16T02:56:26Z"
+      },
+      {
+        "n": 20784,
+        "head": "91bf8cbe49f61a775f2fa9a8895b12be6b55b465",
+        "title": "fix(i18n): reject unknown options and untranslated translation output",
+        "author": "maxmad64bis",
+        "labeledAt": "2026-12-16T02:57:25Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "5576c83f4a13c67c0720fbb2dd16cb0ad75cee15",
+      "ref": "omni-queue/release-v3.8.56/b346-5576c83f4a13",
+      "status": "green",
+      "startedAt": "2026-12-16T03:15:22.867Z",
+      "signatures": []
+    },
     {
       "baseSha": "f358f3ff8bc428b732812f7061ff757bb5fb456e",
       "ref": "omni-queue/release-v3.8.56/b345-f358f3ff8bc4",
@@ -230,73 +292,21 @@
       "status": "green",
       "startedAt": "2026-12-16T01:07:59.423Z",
       "signatures": []
-    },
-    {
-      "baseSha": "3a08d1ec08c8fe81ddb2b109a23e104277f8ca08",
-      "ref": "omni-queue/release-v3.8.56/b336-3a08d1ec08c8",
-      "status": "green",
-      "startedAt": "2026-12-16T00:16:38.232Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 347,
-    "ciRuns": 224,
-    "landedPrs": 433,
-    "landedBatches": 206,
+    "batchSeq": 348,
+    "ciRuns": 225,
+    "landedPrs": 441,
+    "landedBatches": 207,
     "redBatches": 21,
     "bisections": 4,
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-12T09:23:31.922Z",
-      "type": "batch-started",
-      "batchId": "b297",
-      "prs": [
-        22709,
-        22454
-      ],
-      "sha": "83815c236869269c0cb7796ec1f5de0b2d668be0",
-      "detail": "2 PR(s) on 25148cc8ec8e; window 9",
-      "labeledAt": {
-        "22454": "2026-12-12T09:22:35Z",
-        "22709": "2026-12-12T09:20:01Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48957321111"
-    },
-    {
-      "at": "2026-12-12T09:37:09.420Z",
-      "type": "batch-started",
-      "batchId": "b298",
-      "prs": [
-        22715
-      ],
-      "sha": "d3983541c8aefc3681bbc36049ff8b1cc2c4114a",
-      "detail": "1 PR(s) on 83815c236869; window 9; stacked on b297, compared with 25148cc8ec8e",
-      "labeledAt": {
-        "22715": "2026-12-12T09:36:00Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48958559906"
-    },
-    {
-      "at": "2026-12-12T09:45:43.026Z",
-      "type": "checks-green",
-      "batchId": "b297",
-      "prs": [
-        22709,
-        22454
-      ],
-      "sha": "83815c236869269c0cb7796ec1f5de0b2d668be0",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48959415485"
-    },
     {
       "at": "2026-12-12T09:46:01.242Z",
       "type": "land-blessed",
@@ -3019,9 +3029,74 @@
       ],
       "sha": "5576c83f4a13c67c0720fbb2dd16cb0ad75cee15",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49711590828"
+    },
+    {
+      "at": "2026-12-16T03:38:41.757Z",
+      "type": "land-blessed",
+      "batchId": "b346",
+      "prs": [
+        20409,
+        22497,
+        22770,
+        21851,
+        22354,
+        22428,
+        20420,
+        20784
+      ],
+      "sha": "5576c83f4a13c67c0720fbb2dd16cb0ad75cee15",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49711590828"
+    },
+    {
+      "at": "2026-12-16T03:38:43.945Z",
+      "type": "landed",
+      "batchId": "b346",
+      "prs": [
+        20409,
+        22497,
+        22770,
+        21851,
+        22354,
+        22428,
+        20420,
+        20784
+      ],
+      "sha": "5576c83f4a13c67c0720fbb2dd16cb0ad75cee15",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49711590828"
+    },
+    {
+      "at": "2026-12-16T03:39:48.868Z",
+      "type": "batch-started",
+      "batchId": "b348",
+      "prs": [
+        20410,
+        22971,
+        20692,
+        19837,
+        22491,
+        22492,
+        22754,
+        22016
+      ],
+      "sha": "f65447042cd647f95139bfb4a4dc516ef1df91ef",
+      "detail": "8 PR(s) on fcea3b13150c; window 10; stacked on b347, compared with c8b50250c762",
+      "labeledAt": {
+        "19837": "2026-12-16T03:28:30Z",
+        "20410": "2026-12-16T03:28:11Z",
+        "20692": "2026-12-16T03:28:24Z",
+        "22016": "2026-12-16T03:28:56Z",
+        "22491": "2026-12-16T03:28:37Z",
+        "22492": "2026-12-16T03:28:43Z",
+        "22754": "2026-12-16T03:28:49Z",
+        "22971": "2026-12-16T03:28:17Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49711590828"
     }
   ],
-  "updatedAt": "2026-12-16T03:38:39.395Z",
+  "updatedAt": "2026-12-16T03:39:50.471Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3032,71 +3107,71 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T03:24:37.955Z",
+  "lastFullReadAt": "2026-12-16T03:39:07.688Z",
   "stack": [
     {
-      "batchId": "b347",
-      "candidateRef": "omni-queue/release-v3.8.56/b347-fcea3b13150c",
-      "candidateSha": "fcea3b13150c343d2b0b8ba68a49b9580b8bc0b3",
-      "baseSha": "5576c83f4a13c67c0720fbb2dd16cb0ad75cee15",
+      "batchId": "b348",
+      "candidateRef": "omni-queue/release-v3.8.56/b348-f65447042cd6",
+      "candidateSha": "f65447042cd647f95139bfb4a4dc516ef1df91ef",
+      "baseSha": "fcea3b13150c343d2b0b8ba68a49b9580b8bc0b3",
       "compareSha": "c8b50250c76291d3a250eea023b2e65d54d46b29",
-      "treeSha": "6be21be0cc0b5e676b41d25141d98fd14a065e38",
+      "treeSha": "ea31dc23387552efec77191d65d3cb7dfc835d69",
       "prs": [
         {
-          "n": 22837,
-          "head": "c476b72371c135921a7aea49b6cb10e6928537cf",
-          "title": "fix(dashboard): refresh proxy lists after deploying, creating or adding a proxy",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-16T03:18:46Z"
+          "n": 20410,
+          "head": "fee3b416c11c2c6cfa60645718cb451321491a3a",
+          "title": "fix(db): index agentic_conversations by (fingerprint_hash, last_seen_at) so conversation tracking stops stalling the event loop",
+          "author": "mikney",
+          "labeledAt": "2026-12-16T03:28:11Z"
         },
         {
-          "n": 22891,
-          "head": "bf8a3fd118bd7848ff8b8c3e6d7978bd7f703933",
-          "title": "fix(providers): show Codex quota refresh beside account usage",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-16T03:18:52Z"
-        },
-        {
-          "n": 22166,
-          "head": "8c1311554dfe7334229560acb823b0adbe807dc5",
-          "title": "fix(handlers): fail UC text-to-speech when the socket errors after partial audio",
+          "n": 22971,
+          "head": "a936d05a8196e31787749b19fdace78ac205d24d",
+          "title": "fix(zed-hosted): retry a Zed completion only on an error status, and accept pasted null",
           "author": "serenity-X",
-          "labeledAt": "2026-12-16T03:19:00Z"
+          "labeledAt": "2026-12-16T03:28:17Z"
         },
         {
-          "n": 22525,
-          "head": "ab62aeb3078e53d8508cc6dfbee82923c1c00ff8",
-          "title": "fix(dashboard): show connection-scoped circuit breaker state",
+          "n": 20692,
+          "head": "d1ccb6519fb2c09d9c82d17a2ded1c468f00c0c7",
+          "title": "fix(db): keep Claude device identity and operator settings across OAuth re-login (#20620)",
+          "author": "AndresDiagoM",
+          "labeledAt": "2026-12-16T03:28:24Z"
+        },
+        {
+          "n": 19837,
+          "head": "d4ed4e7931b168706c8e4612edd06a34b69eabb2",
+          "title": "feat(providers): accept Nous Portal live free models in free-only import (#19562)",
+          "author": "AndresDiagoM",
+          "labeledAt": "2026-12-16T03:28:30Z"
+        },
+        {
+          "n": 22491,
+          "head": "11c488058cf8da152f1c68f9a8f192a47a36b98b",
+          "title": "perf(context): use binary search in purifyHistory",
+          "author": "Ardem2025",
+          "labeledAt": "2026-12-16T03:28:37Z"
+        },
+        {
+          "n": 22492,
+          "head": "6014d45ae741ee982f62b10435e67a1305bb9687",
+          "title": "fix(resilience): share modelLockouts and modelFailureState across bundles",
+          "author": "Ardem2025",
+          "labeledAt": "2026-12-16T03:28:43Z"
+        },
+        {
+          "n": 22754,
+          "head": "fd65cacadf6ba9b9e882fa97fd7507c8366c98e6",
+          "title": "fix(opencode): refresh catalogs in each loaded location",
           "author": "fabioKoruja00",
-          "labeledAt": "2026-12-16T03:19:11Z"
+          "labeledAt": "2026-12-16T03:28:49Z"
         },
         {
-          "n": 22626,
-          "head": "47d4c24454d42d5f417c3e7c12abcf15e91a7504",
-          "title": "fix(images): forward background-only generation options",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-16T03:19:17Z"
-        },
-        {
-          "n": 22668,
-          "head": "c3d5ab05c8ed72023123bb1452c1018d73c201a1",
-          "title": "fix(audio): send a valid WAV from transcription probes",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-16T03:19:24Z"
-        },
-        {
-          "n": 21896,
-          "head": "1da9a0e9e3e7cb23cd1a5523fe002ec2ad17a61e",
-          "title": "fix(logs): show the API key on active request rows",
-          "author": "MikeTuev",
-          "labeledAt": "2026-12-16T03:19:32Z"
-        },
-        {
-          "n": 22634,
-          "head": "45ef3e6a3e86741af0bb1882a70ed47ccdbee983",
-          "title": "fix(sse): release the client-abort listener when no stream takes the turn",
-          "author": "fidelix",
-          "labeledAt": "2026-12-16T03:19:37Z"
+          "n": 22016,
+          "head": "f2b1bc25145f3a9ddc4a1f9e0a3b8a53652f5fa6",
+          "title": "fix(resilience): treat every Codex 401 as a credential failure",
+          "author": "TuanNancy",
+          "labeledAt": "2026-12-16T03:28:56Z"
         }
       ],
       "chainPrs": [
@@ -3246,14 +3321,66 @@
           "title": "fix(i18n): reject unknown options and untranslated translation output",
           "author": "maxmad64bis",
           "labeledAt": "2026-12-16T02:57:25Z"
+        },
+        {
+          "n": 22837,
+          "head": "c476b72371c135921a7aea49b6cb10e6928537cf",
+          "title": "fix(dashboard): refresh proxy lists after deploying, creating or adding a proxy",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-16T03:18:46Z"
+        },
+        {
+          "n": 22891,
+          "head": "bf8a3fd118bd7848ff8b8c3e6d7978bd7f703933",
+          "title": "fix(providers): show Codex quota refresh beside account usage",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-16T03:18:52Z"
+        },
+        {
+          "n": 22166,
+          "head": "8c1311554dfe7334229560acb823b0adbe807dc5",
+          "title": "fix(handlers): fail UC text-to-speech when the socket errors after partial audio",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-16T03:19:00Z"
+        },
+        {
+          "n": 22525,
+          "head": "ab62aeb3078e53d8508cc6dfbee82923c1c00ff8",
+          "title": "fix(dashboard): show connection-scoped circuit breaker state",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-16T03:19:11Z"
+        },
+        {
+          "n": 22626,
+          "head": "47d4c24454d42d5f417c3e7c12abcf15e91a7504",
+          "title": "fix(images): forward background-only generation options",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-16T03:19:17Z"
+        },
+        {
+          "n": 22668,
+          "head": "c3d5ab05c8ed72023123bb1452c1018d73c201a1",
+          "title": "fix(audio): send a valid WAV from transcription probes",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-16T03:19:24Z"
+        },
+        {
+          "n": 21896,
+          "head": "1da9a0e9e3e7cb23cd1a5523fe002ec2ad17a61e",
+          "title": "fix(logs): show the API key on active request rows",
+          "author": "MikeTuev",
+          "labeledAt": "2026-12-16T03:19:32Z"
+        },
+        {
+          "n": 22634,
+          "head": "45ef3e6a3e86741af0bb1882a70ed47ccdbee983",
+          "title": "fix(sse): release the client-abort listener when no stream takes the turn",
+          "author": "fidelix",
+          "labeledAt": "2026-12-16T03:19:37Z"
         }
       ],
-      "startedAt": "2026-12-16T03:25:18.352Z",
+      "startedAt": "2026-12-16T03:39:45.654Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T03:38:39.395Z"
-  }
+  ]
 }
