@@ -26,6 +26,21 @@ test("resolveAnthropicMessagesUrl keeps explicit query params and adds beta only
   );
 });
 
+test("resolveAnthropicMessagesUrl appends beta without re-encoding an encoded query", () => {
+  assert.equal(
+    resolveAnthropicMessagesUrl("https://gateway.example/v1/messages?sig=a%20b%2Fc&x=1", STOCK),
+    "https://gateway.example/v1/messages?sig=a%20b%2Fc&x=1&beta=true"
+  );
+  assert.equal(
+    resolveAnthropicMessagesUrl("https://gateway.example/v1/messages?sig=a%20b&beta=false", STOCK),
+    "https://gateway.example/v1/messages?sig=a%20b&beta=false"
+  );
+  assert.equal(
+    resolveAnthropicMessagesUrl("https://gateway.example/v1/messages", STOCK),
+    "https://gateway.example/v1/messages?beta=true"
+  );
+});
+
 test("DefaultExecutor uses the configured Anthropic Messages endpoint and keeps the stock default", () => {
   const executor = new DefaultExecutor("anthropic");
   const credentials = {
@@ -54,6 +69,35 @@ test("DefaultExecutor uses the configured Anthropic Messages endpoint and keeps 
         providerSpecificData: { baseUrl: ":::" },
       }),
     /Invalid Anthropic/
+  );
+});
+
+test("Claude OAuth credentials keep the stock Messages endpoint; API keys use the configured one", () => {
+  const executor = new DefaultExecutor("anthropic");
+  const providerSpecificData = {
+    baseUrl: "https://gateway.example/v1/messages?deployment=blue",
+  };
+
+  assert.equal(
+    executor.buildUrl("claude-opus-5-5", false, 0, {
+      apiKey: "sk-ant-oat01-test",
+      providerSpecificData,
+    }),
+    STOCK
+  );
+  assert.equal(
+    executor.buildUrl("claude-opus-5-5", false, 0, {
+      accessToken: "oauth-access-token",
+      providerSpecificData,
+    }),
+    STOCK
+  );
+  assert.equal(
+    executor.buildUrl("claude-opus-5-5", false, 0, {
+      apiKey: "sk-ant-api03-test",
+      providerSpecificData,
+    }),
+    "https://gateway.example/v1/messages?deployment=blue&beta=true"
   );
 });
 

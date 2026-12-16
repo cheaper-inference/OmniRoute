@@ -20,7 +20,10 @@ import {
   maybeAppendSkillsBeta,
 } from "../config/anthropicHeaders.ts";
 import { isOfficialAnthropicBaseUrl } from "../utils/anthropicHost.ts";
-import { resolveAnthropicMessagesUrl } from "../config/anthropicMessagesUrl.ts";
+import {
+  anthropicMessagesOverride,
+  resolveAnthropicMessagesUrl,
+} from "../config/anthropicMessagesUrl.ts";
 import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
 import { errorResponse } from "../utils/error.ts";
 import { applyProviderRequestDefaults } from "../services/providerRequestDefaults.ts";
@@ -418,11 +421,7 @@ export class DefaultExecutor extends BaseExecutor {
       case "anthropic": {
         const entry = getRegistryEntry("anthropic");
         const stockUrl = `${this.config.baseUrl ?? ""}${entry?.urlSuffix ?? ""}`;
-        const customBaseUrl =
-          typeof credentials?.providerSpecificData?.baseUrl === "string"
-            ? credentials.providerSpecificData.baseUrl
-            : null;
-        return resolveAnthropicMessagesUrl(customBaseUrl, stockUrl);
+        return resolveAnthropicMessagesUrl(anthropicMessagesOverride(credentials), stockUrl);
       }
       case "claude":
       case "glm":
