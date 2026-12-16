@@ -1902,7 +1902,8 @@
     "fal-openrouter",
     "assetfeed",
     "obscurify",
-    "infomaniak"
+    "infomaniak",
+    "lunomi"
   ],
   "factsByProvider": {
     "nutrient": {
