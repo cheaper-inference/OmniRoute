@@ -98,3 +98,19 @@ test("Codex readiness and live sync resolve the same dashboard loopback port", a
 
   assert.deepEqual(calls, ["http://127.0.0.1:22128/api/providers/__readiness_probe__/models"]);
 });
+
+test("live Codex revalidation does not count a sync that only kept the stored catalog", async () => {
+  await providersDb.createProviderConnection({
+    provider: "codex",
+    authType: "oauth",
+    name: "Codex Kept Catalog",
+    accessToken: "test-token",
+    isActive: true,
+  });
+  globalThis.fetch = async () => Response.json({ ok: true, storedCatalogKept: true });
+
+  const result = await revalidation.liveResyncCodexConnections("http://127.0.0.1:7777");
+
+  // Not complete: the version marker is not written and the next start runs the revalidation again.
+  assert.deepEqual(result, { attempted: 1, succeeded: 0 });
+});

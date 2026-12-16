@@ -465,6 +465,13 @@ export async function getSyncedAvailableModelsForConnection(
   providerId: string,
   connectionId: string
 ): Promise<SyncedAvailableModel[]> {
+  return readSyncedAvailableModelsForConnection(providerId, connectionId);
+}
+
+function readSyncedAvailableModelsForConnection(
+  providerId: string,
+  connectionId: string
+): SyncedAvailableModel[] {
   const db = getDbInstance();
   const key = `${providerId}:${connectionId}`;
   const row = db
@@ -701,6 +708,32 @@ export async function replaceSyncedAvailableModelsForConnection(
   notifyQuotaCombosForProvider(providerId);
   // Return the full unioned list for the provider
   return getSyncedAvailableModels(providerId);
+}
+
+/**
+ * Remove models from the stored list of one connection and return how many it removed.
+ *
+ * A cleanup learned nothing from the provider, so it keeps the sync time: a renewed time makes an
+ * expired catalog authoritative again. It reads the current rows in the same transaction as the
+ * write, so a catalog that another refresh stored in the meantime is not replaced by an old copy.
+ */
+export async function removeSyncedAvailableModelsForConnection(
+  providerId: string,
+  connectionId: string,
+  modelIds: Iterable<string>
+): Promise<number> {
+  const remove = new Set(modelIds);
+  const key = `${providerId}:${connectionId}`;
+  const removed = withCodexConnectionWrite(connectionId, () => {
+    const current = readSyncedAvailableModelsForConnection(providerId, connectionId);
+    const kept = current.filter((model) => !remove.has(model.id));
+    if (kept.length === current.length) return 0;
+    persistCanonicalSyncedAvailableModels(key, kept, normalizeSyncedAvailableModels);
+    return current.length - kept.length;
+  });
+  if (removed === null) throw new StaleCodexOperationError();
+  if (removed > 0) notifyQuotaCombosForProvider(providerId);
+  return removed;
 }
 
 /**

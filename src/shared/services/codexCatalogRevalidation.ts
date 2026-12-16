@@ -14,7 +14,7 @@ import path from "node:path";
 import { isCodexDiscoveryModelExcluded } from "@/shared/services/codexDiscoveryPolicy";
 import {
   getSyncedAvailableModelsForConnection,
-  replaceSyncedAvailableModelsForConnection,
+  removeSyncedAvailableModelsForConnection,
   type SyncedAvailableModel,
 } from "@/lib/db/models";
 import { getProviderConnections } from "@/lib/db/providers";
@@ -135,9 +135,10 @@ export async function scrubCodexPersistedCatalogs(): Promise<CodexCatalogScrubRe
     if (!connectionId) continue;
     const existing = await getSyncedAvailableModelsForConnection("codex", connectionId);
     if (existing.length === 0) continue;
-    const { kept, removedIds: removed } = scrubSyncedModelsWithCodexDenylist(existing);
+    const { removedIds: removed } = scrubSyncedModelsWithCodexDenylist(existing);
     if (removed.length === 0) continue;
-    await replaceSyncedAvailableModelsForConnection("codex", connectionId, kept);
+    // Keeps the sync time: the scrub learned nothing from the account.
+    await removeSyncedAvailableModelsForConnection("codex", connectionId, removed);
     connectionsChanged += 1;
     for (const id of removed) removedIds.add(id);
   }
@@ -224,6 +225,10 @@ export async function liveResyncCodexConnections(
       if (!res.ok) {
         throw new Error(`HTTP ${res.status}`);
       }
+      // The sync kept the stored catalog over a short live list (fallback client version): the
+      // catalog is not refreshed, so the next start must try again.
+      const body = (await res.json().catch(() => null)) as { storedCatalogKept?: unknown } | null;
+      if (body?.storedCatalogKept === true) throw new Error("stored catalog kept");
       return true;
     })
   );
