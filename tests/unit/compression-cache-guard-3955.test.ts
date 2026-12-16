@@ -23,6 +23,11 @@ import {
 import type { CachingDetectionContext } from "../../open-sse/services/compression/cachingAware.ts";
 import { resolveCacheAwareConfig } from "../../open-sse/services/compression/strategySelector.ts";
 import type { CompressionConfig } from "../../open-sse/services/compression/types.ts";
+import {
+  providerHonorsOpenAIFormatCacheControl,
+  providerSupportsCaching,
+  providerUsesAutomaticPrefixCaching,
+} from "../../open-sse/utils/cacheControlPolicy.ts";
 
 const LONG_SYSTEM_PROMPT =
   "You are a meticulous coding assistant. ".repeat(64) +
@@ -110,6 +115,67 @@ describe("#3955 automatic-cache prefix protection (no explicit cache_control)", 
     assert.equal(out.preserveSystemPrompt, true);
   });
 
+  for (const provider of ["gemini", "vertex", "vertex-partner"]) {
+    it(`applies implicit Gemini cache protection on ${provider}`, () => {
+      const model = "gemini-4-neon";
+      const targetFormat = "gemini";
+      const geminiPromptCacheMode = "implicit";
+      const body = autoCacheBody(model);
+      const context = { provider, model, targetFormat, geminiPromptCacheMode } as const;
+      const denied = { supportsPromptCaching: false };
+      const allowed = { supportsPromptCaching: true };
+
+      assert.equal(providerSupportsCaching(provider, targetFormat, null, model, "implicit"), true);
+      assert.equal(providerUsesAutomaticPrefixCaching(provider, null, model, "implicit"), true);
+      assert.equal(detectCachingContext(body, context).isCachingProvider, true);
+      assert.equal(detectCachingContext(body, context).usesAutomaticPrefixCaching, true);
+      assert.equal(
+        resolveCacheAwareConfig(cfg({ preserveSystemPrompt: false }), body, context)
+          .preserveSystemPrompt,
+        true
+      );
+
+      assert.equal(
+        providerSupportsCaching(provider, targetFormat, denied, model, "implicit"),
+        false
+      );
+      assert.equal(providerUsesAutomaticPrefixCaching(provider, denied, model, "implicit"), false);
+      assert.equal(providerHonorsOpenAIFormatCacheControl(provider, null, model), false);
+
+      const off = { ...context, geminiPromptCacheMode: "off" } as const;
+      assert.equal(detectCachingContext(body, off).isCachingProvider, false);
+      assert.equal(detectCachingContext(body, off).usesAutomaticPrefixCaching, false);
+      assert.equal(
+        detectCachingContext(body, { ...off, connectionCacheOverride: allowed }).isCachingProvider,
+        true
+      );
+    });
+  }
+
+  it("keeps Vertex Claude and non-Gemini Google models out of implicit prefix caching", () => {
+    for (const provider of ["vertex", "vertex-partner"]) {
+      const claude = detectCachingContext(autoCacheBody("claude-opus-4-6"), {
+        provider,
+        targetFormat: "claude",
+        geminiPromptCacheMode: "implicit",
+      });
+      assert.equal(claude.isCachingProvider, true);
+      assert.equal(claude.usesAutomaticPrefixCaching, false);
+    }
+    for (const [provider, model, targetFormat] of [
+      ["gemini", "models/gemma-3-27b-it", "gemini"],
+      ["vertex", "publishers/anthropic/models/claude-opus-4-6", "claude"],
+      ["vertex-partner", "publishers/mistralai/models/mistral-large", "openai"],
+    ]) {
+      const context = detectCachingContext(autoCacheBody(model), {
+        provider,
+        targetFormat,
+        geminiPromptCacheMode: "implicit",
+      });
+      assert.equal(context.usesAutomaticPrefixCaching, false, `${provider}/${model}`);
+    }
+  });
+
   it("keeps unrelated provider protection unchanged when Gemini mode is off", () => {
     const ctx = detectCachingContext(autoCacheBody("openai/gpt-4o"), {
       provider: "openai",
@@ -124,27 +190,79 @@ describe("#3955 automatic-cache prefix protection (no explicit cache_control)", 
   });
 
   it("defaults Gemini mode to off and never protects an Antigravity Gemini prefix", () => {
-    const body = autoCacheBody("gemini-3.7-flash");
-    const ctx = detectCachingContext(body, {
-      provider: "antigravity",
-      model: "antigravity/gemini-3.7-flash-tiered",
+    for (const context of [undefined, { geminiPromptCacheMode: null }]) {
+      for (const model of ["antigravity/gemini-4-hydrogen-high", "agy/gemini-3.8-flash"]) {
+        const body = autoCacheBody(model);
+        const ctx = detectCachingContext(body, context);
+        assert.equal(ctx.hasCacheControl, false, model);
+        assert.equal(ctx.isCachingProvider, false, model);
+        assert.equal(ctx.usesAutomaticPrefixCaching, false, model);
+        assert.equal(
+          resolveCacheAwareConfig(cfg({ preserveSystemPrompt: false }), body, context)
+            .preserveSystemPrompt,
+          false,
+          model
+        );
+      }
+    }
+  });
+
+  it("protects the Antigravity Gemini system prefix once implicit mode is switched on", () => {
+    for (const model of ["antigravity/gemini-4-hydrogen-high", "agy/gemini-3.8-flash"]) {
+      const body = autoCacheBody(model);
+      const context = { geminiPromptCacheMode: "implicit" } as const;
+      const detected = detectCachingContext(body, context);
+      assert.equal(detected.hasCacheControl, false, model);
+      assert.equal(detected.isCachingProvider, true, model);
+      assert.equal(detected.usesAutomaticPrefixCaching, true, model);
+      assert.equal(
+        resolveCacheAwareConfig(cfg({ preserveSystemPrompt: false }), body, context)
+          .preserveSystemPrompt,
+        true,
+        model
+      );
+    }
+  });
+
+  it("keeps explicit off and non-Gemini models out of Antigravity prefix protection", () => {
+    for (const [model, geminiPromptCacheMode] of [
+      ["antigravity/gemini-4-hydrogen-high", "off"],
+      ["agy/claude-sonnet-4-6", "implicit"],
+      ["antigravity/gpt-5.5", "implicit"],
+    ] as const) {
+      const body = autoCacheBody(model);
+      const context = { geminiPromptCacheMode };
+      const ctx = detectCachingContext(body, context);
+      assert.equal(ctx.isCachingProvider, false, model);
+      assert.equal(ctx.usesAutomaticPrefixCaching, false, model);
+      assert.equal(
+        resolveCacheAwareConfig(cfg({ preserveSystemPrompt: false }), body, context)
+          .preserveSystemPrompt,
+        false,
+        model
+      );
+    }
+  });
+
+  it("preserves explicit connection behavior independently of automatic eligibility", () => {
+    const body = autoCacheBody("agy/gemini-3.8-flash");
+    const connectionCacheOverride = {
+      supportsPromptCaching: true,
+      cacheControlPassthrough: "claude-format",
+    } as const;
+    const explicit = detectCachingContext(body, {
+      connectionCacheOverride,
+      geminiPromptCacheMode: "implicit",
     });
-    assert.equal(ctx.isCachingProvider, false);
-    assert.equal(
-      resolveCacheAwareConfig(cfg({ preserveSystemPrompt: false }), body, {
-        provider: "antigravity",
-        model: "antigravity/gemini-3.7-flash-tiered",
-      }).preserveSystemPrompt,
-      false
-    );
-    assert.equal(
-      detectCachingContext(body, {
-        provider: "antigravity",
-        model: "claude-sonnet-4-6",
-        geminiPromptCacheMode: "implicit",
-      }).isCachingProvider,
-      false
-    );
+    assert.equal(explicit.isCachingProvider, true);
+    assert.equal(explicit.usesAutomaticPrefixCaching, false);
+
+    const disabled = detectCachingContext(body, {
+      connectionCacheOverride: { supportsPromptCaching: false },
+      geminiPromptCacheMode: "implicit",
+    });
+    assert.equal(disabled.isCachingProvider, false);
+    assert.equal(disabled.usesAutomaticPrefixCaching, false);
   });
 
   it("leaves a NON-caching provider unaffected (no prefix protection without cache_control)", () => {

@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 
-import { useNotificationStore } from "@/store/notificationStore";
+import { useNotificationStore, type NotificationStore } from "@/store/notificationStore";
 import { canProviderRedeemResetCredit, getResetCreditEndpoint, parseQuotaData } from "./utils";
 import type { UsageTranslationValues } from "./i18nFallback";
 
@@ -28,6 +28,8 @@ interface ResetCreditPickerState {
 type SetErrors = React.Dispatch<React.SetStateAction<Record<string, string | null>>>;
 type SetQuotaData = React.Dispatch<React.SetStateAction<Record<string, any>>>;
 type SetLastRefreshedAt = React.Dispatch<React.SetStateAction<Record<string, string>>>;
+type AcceptAppServerResetSnapshot = (observedAt: string, refreshPending: boolean) => boolean;
+type BeginAppServerReset = (connectionId: string) => AcceptAppServerResetSnapshot;
 
 interface ResetCreditRequestState {
   idempotencyKeysRef: React.MutableRefObject<Record<string, string>>;
@@ -39,6 +41,7 @@ interface ResetCreditRequestState {
   setRedeemingResetCreditId: React.Dispatch<React.SetStateAction<string | null>>;
   setResetCreditPicker: React.Dispatch<React.SetStateAction<ResetCreditPickerState | null>>;
   onConfirmedChange?: (connectionId: string) => void;
+  beginAppServerReset?: BeginAppServerReset;
   tr: TranslateUsage;
 }
 
@@ -177,6 +180,82 @@ function useOpenCodexResetCredits(
   );
 }
 
+function applyResetCreditUsage(
+  setQuotaData: SetQuotaData,
+  picker: ResetCreditPickerState,
+  usage: any
+) {
+  setQuotaData((prev) => ({
+    ...prev,
+    [picker.connectionId]: {
+      quotas: parseQuotaData(picker.provider, usage),
+      plan: usage.plan || null,
+      message: usage.message || null,
+      raw: usage,
+      stale: usage._stale ? { since: usage._staleSince, reason: usage._staleReason } : null,
+    },
+  }));
+}
+
+function applyPendingResetCreditFallback(
+  setQuotaData: SetQuotaData,
+  connectionId: string,
+  outcome: unknown
+) {
+  // An idempotent reply may refer to a credit already removed from this snapshot.
+  if (outcome === "alreadyRedeemed") return;
+  setQuotaData((prev) => {
+    const entry = prev[connectionId];
+    return entry ? { ...prev, [connectionId]: applyCommittedResetCreditFallback(entry) } : prev;
+  });
+}
+
+function applyConfirmedResetCredit(
+  state: ResetCreditRequestState,
+  picker: ResetCreditPickerState,
+  data: { usage?: Record<string, unknown>; outcome?: unknown },
+  refreshPending: boolean
+) {
+  if (refreshPending) {
+    applyPendingResetCreditFallback(state.setQuotaData, picker.connectionId, data.outcome);
+  } else {
+    applyResetCreditUsage(state.setQuotaData, picker, data.usage || {});
+  }
+  state.setLastRefreshedAt((prev) => ({
+    ...prev,
+    [picker.connectionId]: new Date().toISOString(),
+  }));
+}
+
+async function settleResetCreditResponse(
+  state: ResetCreditRequestState,
+  picker: ResetCreditPickerState,
+  response: Response,
+  selectionToken: string,
+  notify: Pick<NotificationStore, "error" | "success">,
+  acceptSnapshot: AcceptAppServerResetSnapshot | undefined
+) {
+  const data = await response.json().catch(() => ({}));
+  const refreshPending = response.ok && data.refreshPending === true && !data.usage;
+  const applySnapshot =
+    typeof data.appServerCacheFloorAt !== "string" ||
+    acceptSnapshot?.(data.appServerCacheFloorAt, refreshPending) !== false;
+  if (!response.ok) {
+    if (data.usage && typeof data.usage === "object") {
+      if (applySnapshot) applyResetCreditUsage(state.setQuotaData, picker, data.usage);
+      state.setResetCreditPicker(null);
+      notify.error(data.error || response.statusText);
+      return;
+    }
+    throw new Error(data.error || response.statusText);
+  }
+  state.onConfirmedChange?.(picker.connectionId);
+  if (applySnapshot) applyConfirmedResetCredit(state, picker, data, refreshPending);
+  state.setResetCreditPicker(null);
+  resetIdempotencyKey(state.idempotencyKeysRef, picker.connectionId, selectionToken);
+  notify.success(state.tr("resetCreditRedeemed", "Reset redeemed"));
+}
+
 function useRedeemCodexResetCredit(state: ResetCreditRequestState) {
   const notify = useNotificationStore();
   return useCallback(
@@ -193,6 +272,7 @@ function useRedeemCodexResetCredit(state: ResetCreditRequestState) {
       try {
         const endpoint = getResetCreditEndpoint(picker.provider);
         if (!endpoint) return;
+        const acceptSnapshot = state.beginAppServerReset?.(picker.connectionId);
         const response = await fetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -202,40 +282,14 @@ function useRedeemCodexResetCredit(state: ResetCreditRequestState) {
             creditId: selectionToken,
           }),
         });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error || response.statusText);
-        state.onConfirmedChange?.(picker.connectionId);
-        const refreshPending = data.refreshPending === true && !data.usage;
-        if (refreshPending) {
-          // The upstream redemption already committed but the post-commit quota
-          // refresh failed: keep the existing windows and only decrement the
-          // consumed reset-credit count so success is not reported as failure.
-          state.setQuotaData((prev) => {
-            const entry = prev[picker.connectionId];
-            return entry
-              ? { ...prev, [picker.connectionId]: applyCommittedResetCreditFallback(entry) }
-              : prev;
-          });
-        } else {
-          const usage = data.usage || {};
-          state.setQuotaData((prev) => ({
-            ...prev,
-            [picker.connectionId]: {
-              quotas: parseQuotaData(picker.provider, usage),
-              plan: usage.plan || null,
-              message: usage.message || null,
-              raw: usage,
-              stale: usage._stale ? { since: usage._staleSince, reason: usage._staleReason } : null,
-            },
-          }));
-        }
-        state.setLastRefreshedAt((prev) => ({
-          ...prev,
-          [picker.connectionId]: new Date().toISOString(),
-        }));
-        state.setResetCreditPicker(null);
-        resetIdempotencyKey(state.idempotencyKeysRef, picker.connectionId, selectionToken);
-        notify.success(state.tr("resetCreditRedeemed", "Reset redeemed"));
+        await settleResetCreditResponse(
+          state,
+          picker,
+          response,
+          selectionToken,
+          notify,
+          acceptSnapshot
+        );
       } catch (error) {
         const message = getRequestErrorMessage(
           error,
@@ -256,7 +310,8 @@ export function useCodexResetCreditRedemption(
   setErrors: React.Dispatch<React.SetStateAction<Record<string, string | null>>>,
   setQuotaData: React.Dispatch<React.SetStateAction<Record<string, any>>>,
   setLastRefreshedAt: React.Dispatch<React.SetStateAction<Record<string, string>>>,
-  onConfirmedChange?: (connectionId: string) => void
+  onConfirmedChange?: (connectionId: string) => void,
+  beginAppServerReset?: BeginAppServerReset
 ) {
   const [redeemingResetCreditId, setRedeemingResetCreditId] = useState<string | null>(null);
   const [loadingResetCreditsId, setLoadingResetCreditsId] = useState<string | null>(null);
@@ -282,6 +337,7 @@ export function useCodexResetCreditRedemption(
     setRedeemingResetCreditId,
     setResetCreditPicker,
     onConfirmedChange,
+    beginAppServerReset,
     tr,
   });
 

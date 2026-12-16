@@ -28,6 +28,8 @@
  *     discovered ARN's region then drives every runtime call.
  */
 
+import { buildKiroIdentityHeaders } from "../shared/kiroIdentity.ts";
+
 // Canonical AWS region shape — kept local (identical to AWS_REGION_PATTERN in
 // src/lib/oauth/constants/oauth.ts) so this open-sse module has no cross-tree import just to
 // validate a string. Guards against SSRF via region injection (GHSA-6mwv-4mrm-5p3m): the value
@@ -171,6 +173,7 @@ async function listKiroProfileArnForRegion(
         Accept: "application/json",
         "x-amz-target": "AmazonCodeWhispererService.ListAvailableProfiles",
         Authorization: `Bearer ${accessToken}`,
+        ...buildKiroIdentityHeaders({ accessToken }),
       },
       body: JSON.stringify({ maxResults: 10 }),
       // Never let a hung/region-mismatched profile lookup block login or the quota refresh.

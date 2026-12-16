@@ -4,9 +4,9 @@
 
 ---
 
-> **Həqiqətin mənbəyi:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`** Son yeniləmə:** 28-06-2026 — v3.8.40
+> **Həqiqətin mənbəyi:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`
 
-OmniRoute düşünmə rejimi modelləri tərəfindən hazırlanmış köməkçi `reasoning_content` çəkir və yuxarı axın provayderi tələb etdikdə, çoxdövrəli sorğularda onu şəffaf şəkildə təkrarlayır. Bu, müştərinin söhbət tarixçəsində əvvəlki növbənin əsaslandırmasını əldən verdiyi zaman ciddi provayderlərin qaldırdığı HTTP 400 səhvlərini aradan qaldırır.
+OmniRoute düşünmə rejimi modelləri tərəfindən istehsal edilən köməkçi `reasoning_content` çəkir və yuxarı provayder tələb etdikdə, onu çoxdövrəli sorğularda şəffaf şəkildə təkrarlayır. Bu, müştərinin söhbət tarixçəsində əvvəlki növbənin əsaslandırmasını əldən verdiyi zaman ciddi provayderlərin qaldırdığı HTTP 400 səhvlərini aradan qaldırır.
 
 ## Bu Niyə Mövcuddur
 
@@ -177,6 +177,22 @@ Muse (`muse-code`) zəng edənə bağlı qeyri-şəffaf əsaslandırmanı (`encr
 - Bütün `muse-code` sorğuları axın yazıları da daxil olmaqla semantik keş oxunuşlarını və yazılarını yan keçir, buna görə də keşlənmiş qeyri-şəffaf çıxış başqa sessiya sahibini əldə edə bilməz.
 
 Reqressiya qoruyucuları: `tests/unit/muse-session-ownership.test.ts`, `tests/unit/muse-session-ownership-retention.test.ts`, `tests/unit/muse-empty-response-retry.test.ts`, və `tests/unit/chatcore-semantic-cache.test.ts`.
+
+## Növbəti Hədəfdə Kəsilmiş axının davam etdirilməsi (daxil olun)
+
+Combo, çıxış istehsal edən kimi bir axın hədəfini həyata keçirir, beləliklə, sonradan gələn kəsmə uğursuzluq kimi müştəriyə çatmaq üçün istifadə olunur. Daxil olan kombinlər üçün kombo özü cavabı növbəti hədəfində davam etdirə bilər. Bu, yuxarıdakı əsaslandırma keşindən (heç vaxt ona yazmır) və `open-sse/services/streamRecovery.ts`-da eyni hədəf bərpasından ayrıdır.
+
+- **Aktivləşdirin:** xüsusiyyət bayrağı `COMBO_STREAM_CHECKPOINT_ENABLED` (defolt** off** ) və kombinasiyada** sahibi** konfiqurasiya, `resumeStreamFromCheckpoint: true` plus boş olmayan `reasoningCheckpointProviders`. Parametrlər → Combo defoltları heç vaxt heç birini vermir.
+- **Əhatə dairəsi:** düz mətn tarixçəsi (alətlər, alət nəticələri və ya media yoxdur), bağlı sessiya və ya bərkidilmiş model, ardıcıl göndərmə (hedcinq yoxdur, qorunan prioritet hədəf yoxdur) və provayderi siyahıya alınmış sonrakı hədəfi olan axın, tək seçimli Çat Tamamlama sorğusu. Başqa hər şey bugünkü davranışı saxlayır. Cavablar, Mesajlar və Gemini yerli axınları bərpa edilmir.
+- **Yoxlama məntəqəsi:** axın axarkən, hər bir tam hadisə dəyişmədən ötürülür və onun mətni və sadə mülahizələri yaddaşda saxlanılır (ən çoxu** 64 KiB** , heç vaxt daxil edilməmişdir). İmzalanmış, şifrələnmiş və ya gizli əsaslandırma yoxlama məntəqəsinin natamam olduğunu göstərir və natamam yoxlama nöqtəsi heç vaxt ötürülmür.
+- **Kəsmə:** şlüzün `stream_error` çərçivəsi, nəqliyyat xətası və ya terminal olmadan bitən gövdə. Kombo bərpanın işlədiyini bilənə qədər bu uğursuzluq saxlanılır. Alət çağırışı, imtina, bir neçə seçim, qanuni terminal, müştərinin ayrılması və ya kombinin tanımadığı hər hansı çərçivə iddianı bitirir: axın toxunulmaz davam edir.
+- **Əvəzedici:** kombonun normal qapılarının qəbul etdiyi növbəti sadalanan hədəfə bir göndəriş, paylaşılan cəhd büdcəsinin bir yuvasından istifadə etməklə və heç bir kombinasiya, ailə və ya nəqliyyat təkrar cəhdi olmadan. O, çatdırılan mətni və əsaslandırmanı aparıcı sistem mesajında (etimadnamə formalı sətirlər düzəldilmiş) sitat gətirilən etibarsız məlumat kimi qəbul edir və dəqiq** lövbər** : çatdırılan mətnin son 64 kod nöqtəsi. Heç bir mətn çatdırılmasaydı, əvəz sadəcə əsaslandırmadan cavab verir.
+- **Dikiş:** əvvəlcə bütün əvəz oxunur (ən çox** 64 KiB** və** 30 s** kəsikdən) və məlum terminala (`stop` və ya `length`), alət çağırışına və tək seçimə malik olmalıdır. Mətn çatdırıldıqda, onun ilk simvolları lövbərə tam bərabər olmalıdır (Unicode və ya boşluq normallaşması yoxdur); əks-səda bir dəfə silinir. Müştəri daha sonra yalnız oxuduğu axının eyniliyində (`id`, `model`, `created`) lövbərdən sonra sözləri, bir terminal yığınını, birini göndərdiyi təqdirdə əvəzedicinin istifadə treylerini və tək `[DONE]` alır. Əvəz olunan şəxsin öz əsaslandırması irəli sürülmür.
+- **İşləmədikdə:** sadalanan hədəf yoxdur, çatışmayan lövbər, uğursuz və ya böyük ölçülü dəyişdirmə və ya natamam yoxlama məntəqəsi. Müştəri artıq malik olduğu prefiksi saxlayır və orijinal, artıq təmizlənmiş nasazlığı alır.
+- **Üstünlük:** əgər eyni məqsədli bərpa artıq kəsimi həll edibsə, kombin heç bir kəsik görmür və heç nə etmir. Kəsmə üçün kombin davam edə bilər, kombonun bərpası eyni hədəfli orta axın davamından (`STREAM_RECOVERY_MIDSTREAM_ENABLED`) üstünlük təşkil edir: kombo göndərişi yuxarı axın sorğusundan əvvəl silinmiş daxili gövdə sahəsi ilə qeyd edir və yuxarı axın işləyicisi bu davamı atlayır (hər hansı çıxışa təsir etməmişdən əvvəl təkrar cəhd).
+- **Mühasibat uçotu:** hər bir real cəhd, o cümlədən müştəri üçün heç bir nəticə verməyən əvəzetmə, adi tək model yolu ilə göndərilir və birləşmiş sorğu kimi qeydə alınır.
+
+Reqressiya qoruyucusu: `tests/unit/combo-stream-checkpoint.test.ts`.
 
 ## Həmçinin baxın
 

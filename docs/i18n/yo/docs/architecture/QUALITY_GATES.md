@@ -15,304 +15,665 @@ tí kò sinmi lé irinṣẹ́ kan pàtó fún ètò kan náà, wo
 
 ---
 
-## Oja ẹnu-bode ati awọn profaili ipaniyan
+## Àkójọpọ̀ gate àti àwọn profaili ìṣiṣẹ́
 
-### Gbigba oludije
+### Gbigba olùdíje wọlé
 
-CI ati Awọn Gates Didara n ṣiṣẹ ni ọkọọkan ṣe idajo iduroṣinṣin kan: `Gate / CI` ati `Gate / Quality`. Eto imulo gbigba wọn ti ikede ṣe iṣiro gbogbo iṣẹ oke bi o ṣe nilo tabi imọran. Iṣẹ ti o nilo gbọdọ ṣaṣeyọri: sonu, fagilee, fo, isunmọtosi ati awọn abajade aimọ ko le fi idi PASS mulẹ. Awọn iwe aṣẹ ti o wulo-nikan tabi katalogi-sọtọ le jẹ ki ọna koodu ko wulo; osere PR kii ṣe oludije ti o gba. Aami `hotfix` kan ko yọ ẹri kuro.
+Àwọn workflow CI àti Quality Gates ọkọọkan ń ṣe àfihàn ìdájọ́ tó dúró ṣinṣin: `Gate / CI` àti
+`Gate / Quality`. Ìlànà gbigba wọlé tí a fún ní ẹ̀dà máa ń ṣe àtòjọ gbogbo iṣẹ́ upstream gẹ́gẹ́ bí
+ohun tí a nílò tàbí ohun ìmọ̀ràn. Iṣẹ́ tí a nílò tí ó bá kan gbọ́dọ̀ ṣàṣeyọrí: àìsí,
+fagilé, foju kọ́, tí ń dúró, àti àwọn àbájáde tí a kò mọ̀ kò lè fi ìdí múlẹ̀ PASS. Ìpínlẹ̀ docs-only tàbí
+catalog-only tó wúlò lè mú kí code lane má kan; PR tí kò ní code nígbà náà gbọ́dọ̀ ṣe
+iṣẹ́ `test-doc-pinned` (condition `pr-without-code`) dípò rẹ̀; draft PR kì í ṣe olùdíje tí a gbà. Àkọlé
+`hotfix` kò yọ ẹ̀rí kúrò.
 
-Awọn ṣiṣan iṣẹ mejeeji bo PRs sinu awọn ẹka main/release, titari si `main`, fifiranṣẹ afọwọṣe ati awọn iṣẹlẹ akojọpọ-ẹgbẹ. Titari, firanṣẹ ati dapọ-ẹgbẹ ṣiṣe aṣayan ni kikun. Titari si `release/**` ko bẹrẹ wọn (2026-10-18): iyipada kọọkan tẹlẹ ti ṣiṣẹ matrix naa lori PR rẹ ati apapọ apapọ jẹ iṣẹ Tu-Green (`docs/ops/RUNNER_BOX.md` → Hosted lene). Awọn orita ati awọn ẹgbẹ dapọ lo awọn asare ti a ti gbalejo fun awọn iṣẹ ti bibẹẹkọ yan awọn asare ti ara ẹni; Agbara gbigbalejo ti o to gbọdọ rii daju ṣaaju yiyi.
+Àwọn workflow méjèèjì bo àwọn PR tí ń wọ àwọn ẹ̀ka main/release, àwọn push sí `main`, dispatch afọwọ́kọ
+àti àwọn ìṣẹ̀lẹ̀ merge-group. Push, dispatch àti merge-group máa ń ṣiṣẹ́ yíyan kíkún. Push sí
+`release/**` kò bẹ̀rẹ̀ wọn (2026-10-18): gbogbo ìyípadà ti ṣiṣẹ́ matrix náà tẹ́lẹ̀ lórí PR rẹ̀,
+àti Release-Green ló ń bójú tó àkópọ̀ tí a merge (`docs/ops/RUNNER_BOX.md` → Hosted lane).
+Fork àti merge group máa ń lo hosted runners fún àwọn iṣẹ́ tí yóò máa yan self-hosted
+runners lọ́nà mìíràn; a gbọ́dọ̀ ṣàyẹ̀wò pé hosted capacity tó fún rollout wà.
 
-Arinrin PR nṣiṣẹ awọn sare aṣayan. Awọn ọna `full-code` ati `full-code-e2e` ti eto imulo gbigba (E2E, isọpọ, artifact package, Electron èéfín, Bun SQLite, ilolupo eda ati awọn alabara ilana) ṣiṣẹ nikan lori apẹrẹ isinyi Mergify tabi lori ṣiṣe ni kikun: `gh workflow run ci.yml --ref <branch>`.
+PR ará déédéé máa ń ṣiṣẹ́ yíyan kíákíá. Àwọn `full-code` lanes nínú ìlànà gbigba wọlé
+(package artifact, Electron smoke, Bun SQLite, ecosystem àti protocol clients) máa ń ṣiṣẹ́ nìkan
+lórí Mergify queue draft tàbí lórí run kíkún:
+`gh workflow run ci.yml --ref <branch>`. Integration suite (`test-integration`, shards méjì) kúrò
+nínú àwọn lanes wọ̀nyí ní 2026-11-28, ó sì máa ń ṣiṣẹ́ lórí gbogbo PR code tó ti ṣetán: nígbà tí ó
+ń ṣiṣẹ́ nìkan nínú omni-queue batch, PR kan tó ba integration test jẹ́ lè jẹ́ green fúnra rẹ̀, kí ó sì
+jẹ́ red nínú batch.
 
-Iwe-ẹri JSON kọọkan n ṣe idanimọ SHA ti a ṣayẹwo-jade, ṣiṣe ṣiṣiṣẹsiṣẹ ati igbiyanju. CLI na kọ aiṣedeede checkout/event SHA kan. Awọn idanwo ṣiṣiṣẹsiṣẹpọ di ọmọ ẹgbẹ eto imulo si atokọ `needs` iṣẹ idajo nitorina ọna tuntun tabi yiyọ kuro ko le parẹ ni idakẹjẹ. Awọn owo-owo naa bo ṣiṣan iṣẹ tiwọn, kii ṣe titẹjade, imuṣiṣẹ, tabi awọn inu inu ẹrọ ọlọjẹ imọran ti o wa tẹlẹ. Ṣiṣẹ awọn orukọ ayẹwo mejeeji ni awọn ofin ẹka jẹ iyipada iṣakoso lọtọ; fifi awọn iṣẹ wọnyi kun ko ṣe aabo fun ẹka kan funrararẹ.
+Browser E2E (`test-e2e`, shards mẹ́sàn-án, condition `e2e-surface`) kúrò nínú wọn ní 2026-11-29 fún
+ìdí kan náà: #21442 yí dashboard modal padà, ó foju kọ́ E2E lórí CI tirẹ̀, ó sì kuna spec kan nínú
+omni-queue batch. Run kíkún ṣì máa ń ṣiṣẹ́ fún gbogbo diff tí ó ní code tí kì í ṣe tests-only.
+PR tó ṣetán máa ń ṣiṣẹ́ rẹ̀, `Gate / CI` sì máa ń béèrè rẹ̀, nígbà tí diff bá kan E2E surface;
+àwọn PR míì máa ń foju kọ́ ọ. Surface náà jẹ́ àbájáde classifier kan, `e2eSurface`
+(`touchesE2eSurface()` nínú `scripts/quality/classify-pr-changes.mjs`), tí `if` iṣẹ́ náà àti
+condition gbigba wọlé ń ka. Ó ń ka ohun tí PR náà yí padà lórí base tip: àwọn fáìlì merge commit
+tí run náà ṣàyẹ̀wò, ní ìfiwé sí first parent rẹ̀
+(`scripts/quality/pr-merge-files.mjs`, tí a fi `--e2e-surface-from` ránṣẹ́). Àwọn flags míì ń ka
+`base.sha..head.sha`, àti lórí PR tí ó wà lẹ́yìn base rẹ̀, diff náà tún máa ń ṣe àtòjọ, ní ìtòsí
+yípadà, ohun tí base yí padà láti branch point (#21344, commits 103 lẹ́yìn: fáìlì 333 sí 8).
+Nígbà tí a kò bá lè ka àtòjọ merge commit, `e2eSurface` máa jẹ́ `true`. Surface náà ni:
 
-### Àkópọ̀ isinyi
+- interface náà: domain ìyípadà `ui` (`src/app/(dashboard)/**` àti
+  `src/shared/components/**`), ìyókù `src/app/**` láìsí `src/app/api/**` àti láìsí route handlers
+  (àwọn ojú-ìwé tó wà lẹ́yìn dashboard, layouts, `globals.css`, àti àwọn ojú-ìwé aṣìṣe) àti kit tí a vendor
+  `packages/ui-kit/**`, nínú ọ̀kọ̀ọ̀kan wọn láìsí tests àti documents;
+- àwọn ibi tí gbogbo ojú-ìwé ń kọjá: `src/proxy.ts` àti `src/server/authz/**` (authz
+  pipeline ló ń pinnu àṣẹ sí gbogbo ojú-ìwé, títí kan ọ̀nà sí `/login`), `next.config.*`,
+  `postcss.config.*`, `package-lock.json` (ìgbésókè `next`, `react` tàbí `@playwright/test`
+  ń yí app tàbí runner suite fúnra rẹ̀ padà), `src/i18n/request.ts` àti
+  `src/i18n/routeNamespaces.generated.json`, láìsí tests àti documents wọn;
+- àwọn fáìlì suite fúnra rẹ̀: `tests/e2e/**` láìsí àwọn fáìlì `*.test.*` tó wà níbẹ̀ (`ecosystem`,
+  `protocol-clients` àti `system-failover` jẹ́ ti àwọn iṣẹ́ míì; Playwright's `testMatch` jẹ́
+  `**/*.spec.ts`, nítorí náà ohun tí ó kà ni specs àti àwọn module tó wà lẹ́gbẹ̀ẹ́ wọn tí wọ́n ń import),
+  `playwright.config.*`, `scripts/quality/balance-e2e-shards.mjs`,
+  `config/quality/e2e-timings.json` àti `scripts/dev/run-next-playwright.mjs` (server tí Playwright
+  bẹ̀rẹ̀).
 
-Aami `queue` nfi PR ranṣẹ si isinyi Mergify (`.mergify.yml`). Mergify ṣi PR osere kan lori ẹka `mergify/merge-queue/`, CI nṣiṣẹ yiyan ni kikun nibẹ, ati pe PR atilẹba dapọ nigbati `Gate / CI`, `Gate / Quality` ati `Merge integrity (changelog + generated skills)` kọja.
+A fi àwọn wọ̀nyí sílẹ̀ mọ́ọ̀mọ́, kí irú PR bẹ́ẹ̀ ṣì lè bá àwọn E2E specs pàdé kọ́kọ́ nínú omni-queue batch:
 
-Mergify kọ akopọ isinyin rẹ sinu apejuwe yiyan, ati pe awọn ohun elo miiran le ṣatunkọ paapaa. Iṣẹlẹ `pull_request` `edited` kan lori iru apẹrẹ kan gba ẹgbẹ concurrency tirẹ (`-queue-edit-<run_id>`) nitori naa ko le fagilee ṣiṣe gidi ti osere naa, o si fo ẹnu-bode ati matrix naa. Nikan `Merge integrity` ṣi nṣiṣẹ. Iṣẹ ẹnu-ọna ti o fo naa n gbe orukọ ayẹwo ti o yatọ, nitori Mergify ka `Gate / CI` ti o fo bi ayẹwo ti o kuna ati pe o yọkuro PR naa.
+- `package.json` nìkan: àwọn script rẹ̀ máa ń yí padà lọ́pọ̀, wọn kò sì yí app padà (ìgbésókè dependency
+  tún máa ń yí `package-lock.json` padà, èyí sì ń kà);
+- `public/**`: àwọn fáìlì static tí server ń pèsè gẹ́gẹ́ bí wọ́n ṣe wà;
+- `src/i18n/messages/**`: diff catalog-only kì í ṣe code, nítorí náà build tí iṣẹ́ E2E nílò kò
+  ṣiṣẹ́ fún un, translation wave náà sì jẹ́ ti release;
+- àwọn hooks àti stores tí a pín tí ó wà lẹ́yìn àwọn ọ̀nà wọ̀nyí: kò sí path prefix tí ó lè
+  pín wọn sílẹ̀ láìsí import graph;
+- backend code: `src/app/api/**` àti gbogbo Next route handler
+  (`route.ts`, `.tsx`, `.js`, `.mjs`) níbòmíràn lábẹ́ `src/app/**`, bí `src/app/a2a/route.ts`
+  àti `src/app/healthz/route.ts`. Handler kan tí ó wà lábẹ́ `src/app/(dashboard)/**` ṣì wà nínú
+  domain `ui`.
 
-Lẹhin isọdi, titari ko ni beere nigbagbogbo PR. Ọrọìwòye `@mergifyio queue` lori rẹ.
+Àwọn PR tí ó gbọ́dọ̀ ṣe shards mẹ́sàn-án kí `Gate / CI` tó lè gba wọn nítorí condition yìí, yàtọ̀ sí
+feature PR lórí surface náà:
 
-### Ẹri ti o ni idaduro ni idinku gbigba
+- release PR sí `main`, nígbà tí ó bá kúrò ní draft: merge commit rẹ̀ ní gbogbo cycle;
+- sync-back PR (`main` sínú release tó ń bọ̀ `release/vX.Y.Z`) tí merge rẹ̀ bá mú fáìlì interface
+  kan tàbí ọ̀kan lára àwọn ibi tí a darukọ lókè wá;
+- robot PR láti `chore/derived-refresh` nígbà tí ó bá yí `config/quality/e2e-timings.json` padà.
 
-`scripts/quality/validate-release-acceptance.mjs` dinku eto ti a pese ati awọn ifihan rẹ; ko ṣe fi idi rẹ mulẹ pe ero naa ni wiwa opo gigun ti itusilẹ pipe. Awọn ijabọ rẹ ṣeto `releaseAcceptance: false` ni gbangba, paapaa nigba ti ero yẹn jẹ `VERIFIED`. Ṣiṣan iṣẹ ṣiṣe `release-acceptance.yml` tun nlo awọn imuduro ojiji, kii ṣe itumọ gidi, package, bata tabi awọn owo igbega.
+Receipt JSON kọ̀ọ̀kan ń ṣe àfihàn SHA tí a ṣàyẹ̀wò, workflow run àti attempt.
+CLI máa kọ checkout/event SHA tí kò bá ara wọn mu. Àwọn workflow tests máa so ẹgbẹ́ policy
+mọ́ àtòjọ `needs` iṣẹ́ verdict, kí lane tuntun tàbí lane tí a yọ kúrò má bàa lè pòórá láìsí ìkìlọ̀.
+Àwọn receipt bo workflow tiwọn, kì í ṣe publication, deployment, tàbí inú scanner advisory tó ti wà.
+Ṣíṣiṣẹ́ àwọn check names méjèèjì nínú branch rules jẹ́ ìyípadà ìṣàkóso ọ̀tọ̀; fífi àwọn iṣẹ́ wọ̀nyí kún
+kò dáàbò bo branch fúnra rẹ̀.
 
-CLI naa nilo `--evidence-root` lati mọ daju ẹri ti o daduro. Awọn faili ti wa ni ipinnu bi `<evidence-root>/<artifact_id>/<member>` ati hashed bi SHA-256. Igbasilẹ PASS laisi ẹri, sonu tabi faili ti o yipada, ọna ti ko lewu tabi aami-ọna kan ṣe idilọwọ ijẹrisi. Awọn faili ti o nsọnu ko ṣe deede si awọn akọọlẹ aṣeyọri ofo. Awọn sọwedowo SHA/run/attempt ti o wa tẹlẹ wa ni ominira: awọn baiti ti o baamu ko le gba iwe-ẹri ti o duro duro. Iduroṣinṣin fáìlì kii ṣe ẹ̀rí ìfójútó ipaniyan tabi igbega artifact.
+### Merge queue
 
-### Iṣiro ọlọjẹ aimi
+> **2026-11-19: a ti fẹ̀yìntì ọ̀nà àpapọ̀ Mergify** (ìpinnu olùní). `.mergify.yml` kò
+> ṣàlàyé ọ̀nà àpapọ̀ mọ́, ó sì kọ àwọn àṣẹ Mergify tí ń ṣàpapọ̀ tàbí tún kọ pull request kan.
+> A máa ń ṣàpapọ̀ àwọn PR ìtúsílẹ̀ pẹ̀lú ọwọ́ lábẹ́ àkóso ibi ìpamọ́ “Require green gates on the active
+> release” (`Gate / CI` + `Gate / Quality`) títí `omni-queue` yóò fi ṣiṣẹ́ ní ipò gidi, àti
+> nípasẹ̀ `omni-queue` lẹ́yìn náà ([OMNI_QUEUE.md](../ops/OMNI_QUEUE.md)). Ìṣàkóso workflow fún àwọn
+> àkọ́kọ́ Mergify tí a ṣàpèjúwe ní ìsàlẹ̀ ṣì wà nínú `ci.yml` àti `quality.yml`, ṣùgbọ́n a kò
+> ṣí àkọ́kọ́ Mergify kankan mọ́.
 
-Oja ọja npm-alias ti ikede ati awọn ọmọ ẹgbẹ ọlọjẹ-imi gbe ni `config/quality/gate-manifest.json`. Ṣiṣe `npm run check:gate-manifest` lati fọwọsi awọn orukọ iwe afọwọkọ ati awọn aṣẹ gangan lodi si `package.json`; awọn afikun, yiyọ kuro ati pipaṣẹ fiseete kuna mejeeji kio agbegbe ati awọn iṣẹ isọdi-iyipada ni CI. Inagijẹ kii ṣe iṣẹ iṣan-iṣẹ, apẹẹrẹ matrix tabi ọran idanwo: awọn iṣiro wọnyi ko gbọdọ gbekalẹ bi paarọ.
+Ààmì `queue` ń rán PR lọ sí ọ̀nà àpapọ̀ Mergify (`.mergify.yml`). Mergify ń ṣí PR àkọ́kọ́ lórí
+ẹ̀ka `mergify/merge-queue/`, CI ń ṣiṣẹ́ yíyan kíkún níbẹ̀, PR ìpilẹ̀ṣẹ̀ sì máa ń ṣàpapọ̀
+nígbà tí `Gate / CI`, `Gate / Quality` àti `Merge integrity (changelog + generated skills)` bá kọjá.
 
-Lo `npm run quality:scan -- --list` tabi `npm run quality:scan:fast -- --list` lati ṣayẹwo awọn inagijẹ ti o yan laisi ṣiṣe wọn. Isare n pe aaye titẹsi npm, nitorinaa akoko asiko rẹ (pẹlu Bun nibiti a ti tunto) ti wa ni ipamọ. Awọn igbasilẹ ti o farahan ni ita awọn profaili wọnyẹn bi a ti pe ni lọtọ, ati awọn aṣẹ itọju jẹ eewọ ni awọn profaili ọlọjẹ kika-nikan.
+Lẹ́yìn yíyọ kúrò nínú ọ̀nà àpapọ̀, fífi ohun tuntun ránṣẹ́ kò máa ń fi PR náà sí ọ̀nà àpapọ̀
+ní gbogbo ìgbà. Kọ `@mergifyio queue` sí i nínú àbáwọlé.
 
-Awọn profaili wọnyi bo ọlọjẹ aimi nikan. Wọn ko jẹri awọn idanwo ọja, agbegbe, apoti, awọn sọwedowo ita tabi gbigba idasilẹ ni kikun ti oludije. Gbigbawọle ṣiṣan iṣẹ nlo `config/quality/admission-policy.json` ti o sopọ ati `scripts/quality/admission-verdict.mjs`. Awọn profaili oluwoye itusilẹ wa lọtọ; ṣayẹwo awọn sọwedowo ti o wulo ati awọn iwe-ẹri ni ominira. Awọn aṣẹ aimi Oluwoye ni kikun jẹ ikede ni `config/quality/release-green-static-profile.json`, pẹlu `audit:deps`, yiyan-idanwo iyipada ati awọn sọwedowo itumọ. Agberu naa fọwọsi awọn aṣẹ npm lodi si package.json ati awọn ikede CI/Quality awoṣe; o kọ fiseete dipo ti ṣiṣe awọn aami ikarahun bi awọn ariyanjiyan. Iṣẹjade SKIP/INCOMPLETE scanner ti a beere ko le fi idi PASS mulẹ. Profaili naa ṣe igbasilẹ awọn imukuro ita ati pe ko rọpo agbegbe ti o gbalejo, awọn matiri idanwo, package tabi ẹri imuṣiṣẹ. Oja prose ti o wa ni isalẹ jẹ itọkasi, kii ṣe ẹri pe ẹnu-bode kan nṣiṣẹ gangan.
+### Àtúnṣe àkọlé/ara PR àti àwọn ìfọkànsí tuntun
 
-Awọn iwe afọwọkọ n gbe labẹ `scripts/check/` (awọn ẹnubode eto imulo) ati `scripts/quality/` (ẹnjini ratchet). Orisun otitọ CI ni `.github/workflows/ci.yml`.
+`ci.yml`, `quality.yml` àti `api-route-typecheck.yml` ń tẹ́tí sí iṣẹ́ `pull_request` `edited`,
+èyí tí GitHub ń ránṣẹ́ fún ohun méjì ọ̀tọ̀:
 
-### PR -ọna-iyara silẹ (`quality.yml`)
+- **Àyípadà base** (ìfọkànsí tuntun, gẹ́gẹ́ bí ó ṣe máa ń ṣẹlẹ̀ ní gbogbo ìdádúró ìtúsílẹ̀). Iṣẹ́ náà ní
+  `changes.base`. Ìṣiṣẹ́ náà ń fọwọ́sí head lórí base tuntun rẹ̀ gẹ́gẹ́ bí `synchronize`, nínú
+  ẹgbẹ́ concurrency tí a pín, kí ó lè fagilé ìṣiṣẹ́ àtijọ́ lórí base àtijọ́.
+- **Àtúnṣe àkọlé tàbí ara** (`changes.title` tàbí `changes.body`, láìsí `changes.base`). Àwọn bot ń ṣe
+  ọ̀pọ̀ irú bẹ́ẹ̀ fún PR kọ̀ọ̀kan: Mergify ń kọ àkótán ọ̀nà àpapọ̀ rẹ̀ sínú àwọn àkọ́kọ́ rẹ̀, CodeRabbit
+  ń kọ àkótán rẹ̀, app Blacksmith sì ń fi ẹsẹ̀ rẹ̀ kún un. Iru ìṣiṣẹ́ bẹ́ẹ̀ ń gba ẹgbẹ́ concurrency
+  tirẹ̀ (`-metadata-edit-<run_id>`), nítorí náà kò lè fagilé ìṣiṣẹ́ gidi lórí head kan náà, gbogbo
+  iṣẹ́ sì máa ń fo, títí kan `Merge integrity`. Ìṣiṣẹ́ náà máa ń parí pẹ̀lú `skipped`.
 
-`.github/workflows/quality.yml` ṣe afikun CI lori main/release PRs, titari si `main`, fifiranṣẹ ati dapọ awọn ẹgbẹ. PRs lo awọn sọwedowo iyara ti a fiwe-ọna. Ikole ẹda-ara ti alaabo patapata ti yọkuro; awọn sọwedowo build/package/boot gidi wa ni CI. Suite ẹyọkan ati vitest nṣiṣẹ nikan ni CI (`Unit Tests (N/8)` ati `Vitest`).
+Iṣẹ́ `edited` tí kò mẹ́nuba àyípadà kankan ń ṣiṣẹ́ gbogbo nǹkan.
 
-| Job                                              | Ààlà                                                                                                                                     | Ìdènà             |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| `Docs Gates (fast-path)`                         | Docs/code PRs; API docs refs ati awọn docs-gbogbo                                                                                        | Bẹẹni             |
-| `Fast Quality Gates`                             | koodu PRs; awọn sọwedowo aimi, sọwedowo oriṣi, titẹ dasibodu, awọn idanwo ẹyọkan ti o ni ipa, awọn idanwo arakunrin ti o gbagbe (imọran) |
-| `No new ESLint warnings`                         | koodu PRs; suppressions-mọ lint oluso                                                                                                    | Bẹẹni, pẹlu orita |
-| `Merge integrity (changelog + generated skills)` | PRs ti kii ṣe apamọ; changelog ati ti ipilẹṣẹ olorijori ìsiṣẹpọ                                                                          | Bẹẹni, pẹlu orita |
+Orúkọ iṣẹ́ tí a fo máa ń jẹ́ orúkọ gbólóhùn `name:` tí a kò tíì ṣe àyẹ̀wò, nítorí náà iṣẹ́ kọ̀ọ̀kan
+tí oníbàárà ń ka àyẹ̀wò rẹ̀ pẹ̀lú orúkọ (`Gate / CI`, `Gate / Quality`,
+`Merge integrity (changelog + generated skills)`, `API Route Typecheck`) ní orúkọ gbólóhùn.
+Iṣẹ́ tí a fo nínú ìṣiṣẹ́ àtúnṣe kò ní gba orúkọ tí a nílò, ìṣàyẹ̀wò ìṣiṣẹ́ gidi náà sì ń dúró gẹ́gẹ́ bí
+àìpẹ́ jù lọ nínú orúkọ yẹn fún àwọn òfin ẹ̀ka, Mergify àti `omni-queue`. Ìṣàyẹ̀wò tí a fo pẹ̀lú orúkọ
+tí a nílò ni àwọn òfin ẹ̀ka máa kà sí pé ó kọjá, ṣùgbọ́n Mergify máa kà á sí pé ó kùnà; èyí ló mú
+#18961 kúrò ní ọ̀nà àpapọ̀ lẹ́ẹ̀kan (2026-11-04).
+`omni-queue` kò jẹ́ kí ìṣiṣẹ́ kan tí ó parí pẹ̀lú `skipped` rọ́pò àwọn ìṣiṣẹ́ gidi
+lórí head yẹn ([`docs/ops/OMNI_QUEUE.md`](../ops/OMNI_QUEUE.md#the-prs-own-gates-prchecksrequired)).
+Àdéhùn náà wà ní dídúróṣinṣin nínú `tests/unit/ci-mergify-candidate.test.mjs` àti
+`tests/unit/merge-queue/workflows.test.mjs`.
 
-#### Iroyin idanwo arakunrin ti o gbagbe
+### Ẹ̀rí tí a pa mọ́ nínú acceptance reducer
 
-`npm run check:forgotten-sibling-tests` nṣiṣẹ bi igbesẹ imọran ti `Fast Quality Gates` o si tun lo ipinnu agbewọle lẹhin maapu ipa-idanwo. Fun gbogbo module iṣelọpọ ti o yipada, o ṣe ijabọ awọn ẹwọn `changed module/symbol -> static consumer -> candidate sibling test` ipinnu ipinnu nigbati idanwo oludije ko si ni iyatọ ibeere-fa. Akopọ Markdown ati abajade JSON ti wa ni idaduro bi iṣẹ ọna iṣan-iṣẹ `forgotten-sibling-tests` fun isọdiwọn ṣaaju eyikeyi yiyọkuro idilọwọ.
+`scripts/quality/validate-release-acceptance.mjs` ń dín ètò tí a pèsè àti àwọn manifest rẹ̀ kù;
+kò fi ìdí múlẹ̀ pé ètò náà bo pipeline ìtúsílẹ̀ pípé. Àwọn àbájọ rẹ̀ ń ṣètò
+`releaseAcceptance: false` ní kedere, kódà nígbà tí ètò náà bá jẹ́ `VERIFIED`. Workflow
+`release-acceptance.yml` ṣì ń lo àwọn shadow fixtures, kì í ṣe àwọn receipt gidi ti build, package,
+boot tàbí promotion.
 
-Awọn agbewọle ilu okeere ati awọn agbewọle ti o ni agbara jẹ awọn iwadii ipinnu ipinnu nikan; nwọn kò ṣẹda a ìdènà wiwa. Awọn imukuro ti a ṣe ayẹwo n gbe ni `config/quality/forgotten-sibling-allowlist.json`. Titẹsi kọọkan gbọdọ lorukọ olumulo ati idanwo oludije, funni ni ọgbọn kan pato, ati sopọ ọrọ GitHub tabi ibeere fa. Awọn titẹ sii aiṣedeede kuna pipade. Awọn imukuro ko le dinku idanwo oludije ti paarẹ tabi iyatọ ti o ṣafikun `.skip`/`.todo`; irẹwẹsi irẹwẹsi ati iboju iparada miiran jẹ ohun ini nipasẹ ẹnu-ọna `check:test-masking` dina ominira.
+CLI náà nílò `--evidence-root` láti ṣàyẹ̀wò ẹ̀rí tí a pa mọ́. A máa ń yan àwọn fáìlì
+gẹ́gẹ́ bí `<evidence-root>/<artifact_id>/<member>` a sì máa ń ṣe hash wọn gẹ́gẹ́ bí SHA-256.
+Àkọsílẹ̀ PASS láìsí ẹ̀rí, fáìlì tí kò sí tàbí tí a ti yí padà, ọ̀nà tí kò ní ààbò tàbí symlink
+máa ń dá ìfọwọ́sí dúró. Àwọn fáìlì tí kò sí kò bá àwọn log aṣeyọrí òfo mu. Àwọn àyẹ̀wò SHA/run/attempt
+tí ó wà ṣáájú ṣì jẹ́ òmìnira: àwọn báítì tó bá jọra kò lè gba receipt tí ó ti di àtijọ́ là.
+Ìdúróṣinṣin fáìlì kì í ṣe ẹ̀rí pé ìṣiṣẹ́ náà jẹ́ ojúlówó tàbí pé a gbé artifact náà lélẹ̀.
 
-### Job: `lint`
+### Àkójọpọ̀ static scan
 
-Nṣiṣẹ lori gbogbo PR si `main`. Awọn bulọọki dapọ lori ikuna.
+Àkójọpọ̀ npm-alias tí a ṣe version àti ọmọ ẹgbẹ́ static-scan wà nínú
+`config/quality/gate-manifest.json`. Ṣiṣẹ́ `npm run check:gate-manifest` láti fọwọ́sí àwọn orúkọ
+script àti àwọn àṣẹ pàtó lòdì sí `package.json`; àfikún, ìyọkúrò àti ìyípadà àṣẹ máa ń kùnà
+hook agbègbè àti àwọn iṣẹ́ change-classification nínú CI.
+Alias kì í ṣe iṣẹ́ workflow, àpẹẹrẹ matrix tàbí ọ̀ràn ìdánwò: a kò gbọ́dọ̀ gbé àwọn ìkà wọ̀nyí
+kalẹ̀ bí ẹni pé wọ́n ṣe pàṣípààrò.
 
-| Iwe afọwọkọ (`npm run ...`)       | Awọn ẹtọ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Ìdènà                                         |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| `check:node-runtime`              | Ẹya Node.js wa laarin iwọn atilẹyin                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Bẹẹni                                         |
-| `check:cycles`                    | Awọn agbewọle agbewọle ipin kaakiri gbogbo `src/` + `open-sse/` (orisun AST, tsconfig `paths` pinnu). Igan jade 1 nigbakugba ti eyikeyi iyipo wa (ikuna-ni pipade lati #15281) ati ṣe atokọ SCCs. `check:cycles:ratchet` (kini CI nṣiṣẹ) awọn bulọọki nigbati iye naa ba kọja orule `metrics.cycles` ni `quality-baseline.json` — lọwọlọwọ 14, `direction: down`, nitorina o le ṣubu nikan (#15159 G-01/G-02)                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Bẹẹni (rachet)                                |
-| `check:boundary`                  | asopọ `open-sse → src` : awọn agbewọle lati ilu okeere si faili alailẹgbẹ lati inu ẹrọ sinu ohun elo (`scripts/quality/measure-boundary.mjs`; atokọ eti ni v4 core/module-split ẹhin atunṣe atunṣe). Ijabọ imọran = igboro (kanna bi `quality:boundary`). `check:boundary:ratchet` (kini CI nṣiṣẹ, tun ni `quality.yml` sare-bode ratchet loop) awọn bulọọki nigbati iye naa ba kọja orule `metrics.boundaryOpenSseToSrc` ni `quality-baseline.json` — irugbin ni iwọn 771, `direction: down`; `--update` nikan sọ ọ silẹ; ibatan-ipilẹ lori PRs (`--base-ref`, wo isalẹ)                                                                                                                                                                                                                                                                                                                | Bẹẹni (rachet)                                |
-| `check:route-validation:t06`      | Zod schemas ti o wa lori gbogbo awọn ipa ọna (ilana 6 eto imulo)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Bẹẹni                                         |
-| `check:any-budget:t11`            | Iwọn `@ts-expect-error // any` ko kọja isuna (Tier 11 catraca)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Bẹẹni                                         |
-| `check:provider-consistency`      | Gbogbo olupese ni `providers.ts` ni titẹsi ti o baamu ni `providerRegistry.ts` (ati ni idakeji, laarin atokọ iyọọda)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Bẹẹni                                         |
-| `check:model-lifecycle`           | Awọn tabili afisona ti ọwọ mẹta ti a ṣe itọju duro ni ibamu pẹlu aworan aye ti a ṣayẹwo-ni (#11503): `FITNESS_TABLE` (`taskFitness.ts`) ko si id ifẹhinti ti `REGISTRY` le ṣe; gbogbo ibi-afẹde `BUILT_IN_ALIASES` wa ni `REGISTRY` ati pe ko si si aworan ifẹhinti-id; gbogbo id ifẹhinti ti o wa ni `REGISTRY` ni a firanṣẹ siwaju tabi ṣe akojọ si ni `allowedRetiredInCatalog`; ati pe ko si orisun `DEFAULT_DEGRADATION_MAP` tabi ibi-afẹde ti o han ti fẹyìntì ni aworan fọto yẹn. Eyi ko ṣe afihan pe awoṣe lọwọlọwọ yoo ṣiṣẹ nipasẹ ṣiṣan ifiwe kan. Aisinipo — ṣe afiwe si `config/quality/model-lifecycle.json`, ti a tu pẹlu ọwọ pẹlu `npm run quality:refresh-model-lifecycle` (nẹtiwọọki; ko firanṣẹ sinu CI). `allowedRetiredInCatalog` jẹ ratchet sisun-isalẹ: ṣafikun titẹ sii nikan pẹlu ọran titele kan.                                                               | Bẹẹni                                         |
-| `check:fetch-targets`             | Gbogbo `fetch("/api/...")` ni ẹgbẹ onibara `src/` pinnu si `route.ts` gidi kan                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Bẹẹni                                         |
-| `check:deps`                      | Gbogbo `npm install` -able deps kọja gbogbo `package.json` ni repo wa ni `dependency-allowlist.json`; titun unpinned tabi slopsquatted jo ti asia                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Bẹẹni                                         |
-| `audit:deps`                      | Ayẹwo npm ti gbogbo awọn faili titiipa ominira marun (root, Electron, awọn afikun OpenCode v1/v2 ati olupese). Lominu ni awọn imọran dènà; ga Advisory wa han ikilo. Missing/failed audits ni INCOMPLETE ati Àkọsílẹ; fun-dofo titiipa hashes ati awọn iroyin ti wa ni idaduro.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Bẹẹni                                         |
-| `check:lockfile`                  | `package-lock.json` iyege — https iforukọsilẹ, iyege hashes, ko si ogun agbelẹrọ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Bẹẹni                                         |
-| `check:licenses`                  | akojọ iyọọda iwe-aṣẹ SPDX fun awọn igbẹkẹle iṣelọpọ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Bẹẹni                                         |
-| `check:tracked-artifacts`         | Ko si awọn ohun-ọṣọ ti a kọ / awọn aami `node_modules` ti o ṣe adehun (tun nṣiṣẹ ni ifaramọ husky; titari iṣaaju jẹ imomose ina — #6716)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Bẹẹni                                         |
-| `check:ai-attribution`            | Ko si AI/bot `Co-Authored-By` trailer tabi AI-iran ẹlẹsẹ ni PR dá, akọle tabi body — Lile Ofin #16 (ninu `quality.yml` sare-bode lupu fun PR→ `release/**` — kika awọn iṣẹlẹ payload, ko si-op pa PRs — ati ki o kan PR-nikan igbese ni `ci.yml` lint fun PR→ `main`; tun laaye coco `commit-msg` eniyan; #14436)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `check:vitest-exclusions`         | Gbogbo iyasoto Vitest lorukọ ọrọ ipasẹ kan ati pe o han ni `config/quality/vitest-exclusions.json` (#13204)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Bẹẹni                                         |
-| `check:file-size`                 | Awọn faili orisun (`.ts`/`.tsx` ni `src/`, `open-sse/`, `electron/`, `bin/`) duro laarin `cap` ati awọn faili idanwo (`*.test.ts(x)`) laarin `testCap`; awọn faili didi ni `file-size-baseline.json` (`frozen` / `testFrozen`) ko gbọdọ dagba kọja iwọn igbasilẹ wọn                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Bẹẹni                                         |
-| `check:error-helper`              | Awọn idahun aṣiṣe ni executors/handlers lo `buildErrorBody()` / `sanitizeErrorMessage()` (Ofin lile #12)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Bẹẹni                                         |
-| `check:migration-numbering`       | Awọn orukọ faili Iṣiwa: atijọ `001`–`241` jara ti wa ni didi ati awọn faili titun jẹ `YYYYMMDDHHMMSS_<description>.sql`. Lodi si ipilẹ PR o kọ ijira yiyọ kuro, eyi ti a tun lorukọ laisi titẹsi ibamu, ati aṣẹ ti ko ni aṣẹ tabi satunkọ eyiti ero ipari rẹ ko lọ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `check:public-creds`              | Ko si OAuth `client_id`/`client_secret` gangan tabi awọn bọtini wẹẹbu Firebase ni ita `publicCreds.ts` (Ofin lile #11)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Bẹẹni                                         |
-| `check:db-rules`                  | Ko si aise SQL ita `src/lib/db/` modulu; Ko si agba-akowọle lati `localDb.ts` (Awọn ofin lile #2/#5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Bẹẹni                                         |
-| `check:known-symbols`             | Awọn olupilẹṣẹ olupese, awọn ilana ipa ọna, ati awọn atumọ ti a forukọsilẹ ninu awọn tabili fifiranṣẹ wọn ba awọn faili lori disk — ko si alainibaba tabi awọn aami ti a ko kede                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Bẹẹni                                         |
-| `check:route-guard-membership`    | Gbogbo ipa ọna ti o fa ilana ọmọde jẹ ipin nipasẹ `isLocalOnlyPath()` (Awọn ofin Lile #15/#17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Bẹẹni                                         |
-| `check:test-discovery`            | Gbogbo faili `*.test.ts` / `*.spec.ts` ninu repo ni a gba nipasẹ o kere ju olusare idanwo kan (ratchet: atokọ orukan ni `test-discovery-baseline.json` le dinku nikan)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Bẹẹni                                         |
-| `check:test-tla-order`            | Ko si faili `node:test` labẹ `tests/unit` ti o forukọsilẹ idanwo kan, lu ipele giga `await`, lẹhinna forukọsilẹ diẹ sii (#18045; ratchet: `test-tla-order-allowlist.json` le dinku nikan)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Bẹẹni                                         |
-| `check:agent-skills-sync`         | Awọn iṣẹ-ọnà aṣoju-aṣoju ti ipilẹṣẹ ṣe ibaamu katalogi orisun wọn (ko si fiseete). Tu mode sọwedowo gbogbo olorijori; ẹya PR (ipo `pr` ) ṣayẹwo awọn ọgbọn nikan ti ọrọ ti ipilẹṣẹ ti o ṣatunkọ — wo [Awọn faili ti ipilẹṣẹ ati awọn ipilẹ ipilẹ](#generated-files-and-derived-baselines-written-at-release)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `check:provider-asset-provenance` | Olupese logos/assets gbe titẹsi provenance ti o gbasilẹ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `lint:json`                       | JSON atunto awọn faili atunto ati ni itẹlọrun awọn ofin repo lint                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `typecheck:core`                  | akopo TypeScript laisi awọn aṣiṣe (awọn ikilọ imọran nikan)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Bẹẹni                                         |
-| `typecheck:noimplicit:core`       | Ti o muna `noImplicitAny` — wiwo siwaju; ọpọlọpọ awọn aaye ipe ti o ti wa tẹlẹ si tun nilo awọn akọsilẹ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | **Igbaninimoran** (`continue-on-error: true`) |
-| `check:dashboard-typecheck`       | `tsc` scoped to `src/app/(dashboard)/**` (#7033) — `typecheck:core`'s curated 27-faili allowlist ko ni eyikeyi dasibodu TSX, ati `next build` ko ṣe-ṣayẹwo rẹ boya (`next.config.mjs` ṣeto `ignoreBuildErrors: true`), nitorina awọn iyipada-idamọ alainibaba nibẹ (#6625/#6909) jẹ alaihan si CI. Iyatọ lodi si ipilẹ kika per-file/per-TS-code tio tutunini (`config/quality/dashboard-typecheck-baseline.json`, ilana imuṣeduro stale kanna bi `check:known-symbols`) — nikan awọn aṣiṣe NEW ti o kọja iṣiro ipilẹ ti kuna ẹnu-bode; ratchet mọlẹ pẹlu `--update` nigbati aṣiṣe ti o wa tẹlẹ ti wa titi.                                                                                                                                                                                                                                                                              | Bẹẹni                                         |
-| `check:build-typecheck`           | Iru iṣelọpọ ohun elo gbogbo ṣayẹwo lori `tsconfig.build.json` (`src`, `open-sse`, `packages`, `bin`, `scripts`, `electron/**/*.d.ts`), oju-iwe `typecheck:core`'s 27-faili laaye ati ẹnu-ọna dasibodu ko bo. Iyatọ lodi si `config/quality/build-typecheck-baseline.json`; titun tabi dide fun-- (faili, koodu) kika kuna, kika kekere kan beere lọwọ rẹ lati ratchet. `--update` kọ lakoko ti ṣiṣe naa ni bata tuntun tabi dide ayafi ti `--force-regressions` ba kọja, ati kọ faili ipalọlọ tuntun ayafi ti `--force-nocheck` ba kọja, nitorinaa fifin ipilẹ ipilẹ lati gba alawọ ewe ati fifun ipalọlọ titilai jẹ awọn iṣe aimọkan lọtọ meji. A kọ `--force` igboro. Also scans the build scope for `@ts-nocheck` against `config/quality/ts-nocheck-baseline.json`, nitori faili ti o nlo rẹ ṣe ijabọ ko si awọn iwadii aisan rara ati pe bibẹẹkọ yoo jẹ alaihan si gbogbo ẹnu-bode. | Bẹẹni                                         |
+Lo `npm run quality:scan -- --list` tàbí `npm run quality:scan:fast -- --list`
+láti ṣàyẹ̀wò àwọn alias tí a yàn láìsí mímú wọn ṣiṣẹ́. Runner náà ń pe npm entrypoint,
+nítorí náà runtime rẹ̀ (pẹ̀lú Bun níbi tí a ti ṣètò rẹ̀) wà ní ìpamọ́.
+Manifest náà ń ṣàkọsílẹ̀ àwọn alias tó wà lẹ́yìn àwọn profile wọ̀nyí gẹ́gẹ́ bí àwọn tí a ń pè lọ́tọ̀,
+àwọn àṣẹ ìtọ́jú sì jẹ́ èèwọ̀ nínú àwọn profile scan tí a kàn ń kà.
 
-#### Awọn eto titẹ titẹ meji dahun oriṣiriṣi
+Àwọn profile wọ̀nyí bo static scan nìkan. Wọ́n kò jẹ́rìí fún àwọn ìdánwò ọja, coverage,
+packaging, àwọn àyẹ̀wò òde tàbí acceptance ìtúsílẹ̀ kíkún ti candidate kan.
+Gbigba workflow wọlé ń lo `config/quality/admission-policy.json` tí a sopọ̀ àti
+`scripts/quality/admission-verdict.mjs`. Àwọn profile release-observer ṣì yàtọ̀;
+ṣàyẹ̀wò àwọn àyẹ̀wò àti receipt tí ó kan wọn lọ́tọ̀. Àwọn àṣẹ static kíkún ti observer wà ní
+`config/quality/release-green-static-profile.json`, pẹ̀lú `audit:deps`, yíyan mutation-test
+àti àwọn àyẹ̀wò ìtumọ̀. Loader náà ń fọwọ́sí àwọn àṣẹ npm lòdì sí package.json àti àwọn ìkéde
+CI/Quality tí a ṣe àwòkọ́ṣe; ó kọ drift dípò kí ó ṣiṣẹ́ àwọn shell token gẹ́gẹ́ bí àríyànjiyàn.
+Àbájáde SKIP/INCOMPLETE tí scanner nílò kò lè fi PASS múlẹ̀. Profile náà ń ṣàkọsílẹ̀ àwọn
+ìyọkúrò òde rẹ̀, kò sì rọ́pò coverage tí a gbà sórí hosted, àwọn matrix ìdánwò, package tàbí
+ẹ̀rí deployment. Àkójọpọ̀ ọ̀rọ̀ tí ó wà ní ìsàlẹ̀ jẹ́ ìtọ́kasí, kì í ṣe ẹ̀rí pé gate kan ṣiṣẹ́ gan-an.
 
-`typecheck:core` ati `check:build-typecheck` ṣe akojọpọ awọn eto oriṣiriṣi labẹ awọn aṣayan oriṣiriṣi, ati pe faili kanna le jẹ mimọ ni ọkan ati kun fun awọn aṣiṣe ni ekeji.
+Àwọn script wà lábẹ́ `scripts/check/` (àwọn gate ìlànà) àti `scripts/quality/` (ẹ́ńjìnnì ratchet).
+Orísun òtítọ́ CI ni `.github/workflows/ci.yml`.
 
-`tsconfig.build.json` ṣeto `"strict": false`, nitorina `noImplicitAny` wa ni pipa. Atunto mojuto ṣe akopọ atokọ iyọọda faili 27 ti a ti sọ di mimọ pẹlu awọn aṣayan ti o muna ati tẹle awọnya agbewọle titẹ sii kọọkan, nitorinaa awọn faili ti ko han ninu eto kikọ naa tun ṣayẹwo nibẹ.
+### Ọ̀nà kíákíá Release PR (`quality.yml`)
 
-Abajade naa ṣe pataki nigbati o ba ṣe idajọ boya ti tẹ faili kan:** Ayẹwo odo labẹ `check:build-typecheck` ko tumọ si odo** . Yiyọ `@ts-nocheck` lati awọn faili 26 fihan 23 ninu wọn ti o mọ ni eto kikọ; mẹrindilogun ti awon surfaced nipa 120 implicit-eyikeyi aṣiṣe ninu awọn ti o muna ọkan. Ṣayẹwo awọn mejeeji ṣaaju pipe faili ti o mọ.
+`.github/workflows/quality.yml` ṣe àfikún sí CI lórí àwọn PR `main`/release, àwọn push sí `main`,
+dispatch àti àwọn ẹgbẹ́ merge. Àwọn PR ń lo àwọn àyẹ̀wò yíyára tí a ṣe àlẹ́mọ́ wọn nípa path. A ti yọ build àdáwòkọ tí a pa
+títí láé kúrò; àwọn àyẹ̀wò build/package/boot gidi ṣì wà nínú CI.
+Unit suite àti vitest ń ṣiṣẹ́ nínú CI nìkan (`Unit Tests (N/16)` àti `Vitest`).
+
+| Iṣẹ́                                              | Ààlà                                                                                                                                             | Dídènà                 |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------- |
+| `Docs Gates (fast-path)`                         | Àwọn PR docs/code; àwọn refs docs API àti docs-all                                                                                               | Bẹ́ẹ̀ ni                 |
+| `Fast Quality Gates`                             | Àwọn PR code; àwọn àyẹ̀wò static tí kò sí job ci.yml kankan tó ń ṣiṣẹ́, ratchets code tuntun, ratchet TS7, àwọn sibling tests tí a gbàgbé (ìmọ̀ràn) | Bẹ́ẹ̀ ni                 |
+| `Impacted unit tests (TIA shadow)`               | Àwọn PR code; àwọn unit tests tí ìyípadà náà ní ipa lórí, gẹ́gẹ́ bí ẹ̀rí fún #8084 (níta `Gate / Quality`)                                          | Rárá                   |
+| `Merge integrity (changelog + generated skills)` | Àwọn PR tí kì í ṣe draft; ìmúdójúìwọ̀n changelog àti àwọn skill tí a ṣẹ̀dá                                                                         | Bẹ́ẹ̀ ni, pẹ̀lú àwọn fork |
+
+#### Ìjábọ̀ àwọn sibling tests tí a gbàgbé
+
+`npm run check:forgotten-sibling-tests` ń ṣiṣẹ́ gẹ́gẹ́ bí ìgbésẹ̀ ìmọ̀ràn ti `Fast Quality Gates`, ó sì tún ń lo
+import resolver tó wà lẹ́yìn map ipa test.
+Fún gbogbo module production tí a yí padà, ó ń ṣàgbéjáde àwọn chain
+`changed module/symbol -> static consumer -> candidate sibling test` tí kò yí padà láìròtẹ́lẹ̀ nígbà tí candidate
+test náà kò bá sí nínú diff pull-request. A ń tọ́jú àkótán Markdown àti èsì JSON gẹ́gẹ́ bí
+artifact workflow `forgotten-sibling-tests` fún calibration kí rollout dídènà èyíkéyìí tó bẹ̀rẹ̀.
+
+Àwọn re-export barrel àti àwọn import dynamic jẹ́ diagnostics resolution nìkan; wọn kì í dá
+finding dídènà sílẹ̀ láéláé. Àwọn exception tí a ti ṣàyẹ̀wò wà nínú
+`config/quality/forgotten-sibling-allowlist.json`. Entry kọ̀ọ̀kan gbọ́dọ̀ dárúkọ consumer àti candidate
+test, pèsè rationale pàtó, kí ó sì sopọ̀ mọ́ issue GitHub tàbí pull request kan. Àwọn entry tí kò ní ìṣètò tó pé máa ń
+kùnà ní ìpo closed. Àwọn exception kò lè fi candidate test tí a parẹ́ pamọ́ tàbí diff kan tó ṣàfikún `.skip`/`.todo`;
+dídín agbára assertion kù àti masking mìíràn ṣì jẹ́ ojúṣe gate
+`check:test-masking` tó ń dí lọ́tọ̀.
+
+### Iṣẹ́: `lint`
+
+Ó ń ṣiṣẹ́ fún àwọn ìyípadà code nínú àwọn PR tí a gbà sí `main` tàbí `release/**`. Ó ń dí merge tí ó bá kùnà.
+
+| Àṣẹ (`npm run ...`)               | Ohun tí ó ń fìdí rẹ̀ múlẹ̀                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Ìdènà                                  |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| `check:node-runtime`              | Ẹ̀dà Node.js wà láàárín ààlà tí a ń ṣe àtìlẹ́yìn                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Bẹ́ẹ̀ni                                  |
+| `check:cycles`                    | Àwọn ìgbéwọlé yípo láàárín gbogbo `src/` + `open-sse/` (tí ó dá lórí AST, tí a sì ti yanjú `paths` ti tsconfig). Bare máa jáde pẹ̀lú 1 nígbàkigbà tí yípo kankan bá wà (fail-closed láti #15281) ó sì máa ṣe àtòjọ àwọn SCCs. `check:cycles:ratchet` (èyí tí CI ń ṣiṣẹ́) máa díwọ̀n nígbà tí iye náà bá kọjá àjà `metrics.cycles` nínú `quality-baseline.json` — ó jẹ́ 14 lọ́wọ́lọ́wọ́, `direction: down`, nítorí náà ó lè dín kù nìkan (#15159 G-01/G-02)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Bẹ́ẹ̀ni (ratchet)                        |
+| `check:boundary`                  | Ìsopọ̀ `open-sse → src`: àwọn ìgbéwọlé aláìlẹ́ẹ̀kan láti fáìlì sí fáìlì láti engine sí app (`scripts/quality/measure-boundary.mjs`; àtòjọ edge náà ni àkọsílẹ̀ iṣẹ́ àtúnṣe v4 core/module-split). Bare = ròyìn fún ìmọ̀ràn (kanna pẹ̀lú `quality:boundary`). `check:boundary:ratchet` (èyí tí CI ń ṣiṣẹ́, tí ó sì wà nínú ìyípo ratchet fast-gates ti `quality.yml`) máa díwọ̀n nígbà tí iye náà bá kọjá àjà `metrics.boundaryOpenSseToSrc` nínú `quality-baseline.json` — a gbìn ín sí 771 tí a díwọ̀n, `direction: down`; `--update` máa dín un kù nìkan; ó dá lórí ìyàtọ̀ sí base nínú PRs (`--base-ref`, wo ìsàlẹ̀)                                                                                                                                                                                                                                                                                                                                                                                           | Bẹ́ẹ̀ni (ratchet)                        |
+| `check:route-validation:t06`      | Àwọn àwòrán Zod wà lórí gbogbo àwọn ọ̀nà (ìlànà Tier 6)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Bẹ́ẹ̀ni                                  |
+| `check:any-budget:t11`            | Ìkà `@ts-expect-error // any` kò kọjá ààlà isuna (Tier 11 catraca)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Bẹ́ẹ̀ni                                  |
+| `check:provider-consistency`      | Gbogbo provider inú `providers.ts` ní àkọsílẹ̀ tó bá mu nínú `providerRegistry.ts` (àti ní òdìkejì, nínú allowlist)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Bẹ́ẹ̀ni                                  |
+| `check:model-lifecycle`           | Àwọn tábìlì routing mẹ́ta tí a ń tọ́jú pẹ̀lú ọwọ́ máa ń bá lifecycle snapshot tí a ṣàyẹ̀wò sínú repo (#11503) mu: `FITNESS_TABLE` (`taskFitness.ts`) kò ṣe ìṣirò fún id tí ó ti fẹ̀yìn tán tí `REGISTRY` lè route; gbogbo ibi tí `BUILT_IN_ALIASES` ń tọ́ka sí wà nínú `REGISTRY` kò sì sí nínú retired-id snapshot; gbogbo id tí ó ti fẹ̀yìn tán tí ó ṣì wà nínú `REGISTRY` ni a ń rán síwájú tàbí a ṣe àkọsílẹ̀ rẹ̀ nínú `allowedRetiredInCatalog`; àti kò sí source tàbí target `DEFAULT_DEGRADATION_MAP` tó farahàn gẹ́gẹ́ bí ẹni tí ó ti fẹ̀yìn tán nínú snapshot yẹn. Èyí kò fi hàn pé model kan ń ṣiṣẹ́ báyìí látọwọ́ upstream tó wà láàyè. Ní offline — ó ń fi wé `config/quality/model-lifecycle.json`, tí a ń tún ṣe pẹ̀lú ọwọ́ nípasẹ̀ `npm run quality:refresh-model-lifecycle` (nẹ́tíwọ̀ọ̀kì; a kò so ó mọ́ CI). `allowedRetiredInCatalog` jẹ́ burn-down ratchet: ṣàfikún àkọsílẹ̀ kan nìkan pẹ̀lú tracking issue.                                                                                                | Bẹ́ẹ̀ni                                  |
+| `check:fetch-targets`             | Gbogbo `fetch("/api/...")` nínú `src/` ní ẹ̀gbẹ́ client ń yanjú sí `route.ts` gidi                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Bẹ́ẹ̀ni                                  |
+| `check:deps`                      | Gbogbo deps tí `npm install` lè fi sílẹ̀ káàkiri gbogbo `package.json` nínú repo wà nínú `dependency-allowlist.json`; a máa tọ́ka sí àwọn package tuntun tí kò ní pinning tàbí tí a ṣe slopsquat                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Bẹ́ẹ̀ni                                  |
+| `audit:deps`                      | npm audit ti gbogbo lockfile olómìnira márùn-ún (root, Electron, OpenCode plugins v1/v2 àti provider). Àwọn ìkìlọ̀ tí ó ga àti critical máa dènà pull request tí ó bá yí `package.json` tàbí `package-lock.json` ti àwọn root wọ̀nyí padà, àti gbogbo ìṣiṣẹ́ tí kì í ṣe PR (Release-Green alẹ́ máa ń ṣí base-red); àwọn pull request mìíràn máa gba ìkìlọ̀. Àwọn ìyọkúrò ìkìlọ̀ ìgbẹ́kẹ̀lé tí a ti ṣe àyẹ̀wò tí ó sì ní ọjọ́ ìparí nínú `config/quality/dependency-audit-exceptions.json` (tí a pín pẹ̀lú `check:vuln-ratchet`) lè bo àwọn ìkìlọ̀ tí a ṣe àkọsílẹ̀, tí kì í ṣe critical, fún package dev-only; wo “Àwọn ìyọkúrò ìkìlọ̀ ìgbẹ́kẹ̀lé” ní ìsàlẹ̀. Àwọn audit tí kò sí tàbí tí ó kùnà jẹ́ KÒ PÉ, wọ́n sì máa dènà. A máa pa àwọn hash lock àti reports fún scope kọ̀ọ̀kan mọ́.                                                                                                                                                                                                                                   | Bẹ́ẹ̀ni                                  |
+| `check:lockfile`                  | Ìdúróṣinṣin `package-lock.json` — iforúkọsílẹ̀ HTTPS, àwọn hash ìdúróṣinṣin, kò sí àwọn àyípadà agbalejo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Bẹ́ẹ̀ni                                  |
+| `check:licenses`                  | Àtòjọ àwọn ìwé-àṣẹ SPDX tí a gbà fún àwọn ìgbẹ́kẹ̀lé ìṣelọpọ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Bẹ́ẹ̀ni                                  |
+| `check:tracked-artifacts`         | Kò sí àwọn àbájáde ìkọ́lé / àwọn symlink `node_modules` tí a commit sí (ó tún ń ṣiṣẹ́ nínú husky pre-commit; pre-push jẹ́ fẹ́ẹrẹ̀ mọ́ọ̀mọ̀ — #6716)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Bẹ́ẹ̀ni                                  |
+| `check:ai-attribution`            | Kò sí àfikún `Co-Authored-By` AI/bot tàbí àkọsílẹ̀ ìsàlẹ̀ fún ìṣẹ̀dá AI nínú àwọn commit PR, àkọlé tàbí ara — Ofin Líle #16 (nínú yíyí fast-gates `quality.yml` fún PR→`release/**` — ó ka ẹrù ìṣẹ̀lẹ̀, kò ṣe nǹkan kan fún àwọn ohun tí kì í ṣe PR — àti ìgbésẹ̀ kan tí ó jẹ́ ti PR nìkan nínú ìṣàyẹ̀wò `ci.yml` fún PR→`main`; pẹ̀lú hook husky `commit-msg`; àwọn alábàáṣiṣẹ́ ènìyàn gba; #14436)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `check:vitest-exclusions`         | Gbogbo ìyọkúrò Vitest gbọ́dọ̀ darúkọ issue ìtọ́pinpin kan, kí ó sì hàn nínú `config/quality/vitest-exclusions.json` (#13204)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Bẹ́ẹ̀ni                                  |
+| `check:file-size`                 | Àwọn fáìlì orísun (`.ts`/`.tsx` nínú `src/`, `open-sse/`, `electron/`, `bin/`) gbọ́dọ̀ wà láàárín `cap`, àwọn fáìlì ìdánwò (`*.test.ts(x)`) sì gbọ́dọ̀ wà láàárín `testCap`; àwọn fáìlì tí a dì sínú `file-size-baseline.json` (`frozen` / `testFrozen`) kò gbọ́dọ̀ dàgbà ju ìwọ̀n tí a gbasilẹ fún wọn lọ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Bẹ́ẹ̀ni                                  |
+| `check:error-helper`              | Àwọn ìdáhùn aṣìṣe nínú executors/handlers máa ń lo `buildErrorBody()` / `sanitizeErrorMessage()` (Ofin Líle #12)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Bẹ́ẹ̀ni                                  |
+| `check:migration-numbering`       | Àwọn orúkọ fáìlì migration: àgbà jara `001`–`241` ti di dídúró, àwọn fáìlì tuntun sì jẹ́ `YYYYMMDDHHMMSS_<description>.sql`. Nífiwé pẹ̀lú ìpìlẹ̀ PR, ó kọ migration tí a yọ kúrò, èyí tí a tún sọ orúkọ rẹ̀ láìsí àkọsílẹ̀ ìbámu, àti èyí tí ó wà ní àìtọ́ọ̀sì tàbí tí a ṣàtúnṣe tí schema ìkẹyìn rẹ̀ kò bá ara rẹ̀ mu. Ó tún ń ṣiṣẹ́ nínú hook husky pre-commit nígbà tí commit bá ń ṣètò fáìlì kan lábẹ́ `src/lib/db/migrations/` (àwọn orúkọ, àwọn ẹ̀dà àtúnṣe, àti jara tí a dì mọ́ nìkan; ìfiwé pẹ̀lú ìpìlẹ̀ náà ṣì wà nínú CI — #20578)                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `check:public-creds`              | Kò sí `client_id`/`client_secret` OAuth gidi tàbí àwọn kọ́kọ́rọ̀ wẹẹ̀bù Firebase lẹ́yìn `publicCreds.ts` (Ofin Líle #11)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Bẹ́ẹ̀ni                                  |
+| `check:db-rules`                  | Kò sí SQL aise lẹ́yìn àwọn module `src/lib/db/`; kò sí barrel-imports láti `localDb.ts` (Àwọn Ofin Líle #2/#5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Bẹ́ẹ̀ni                                  |
+| `check:known-symbols`             | Àwọn provider executors, routing strategies, àti translators tí a forúkọsílẹ̀ nínú àwọn tábìlì ìpínpin wọn bá àwọn fáìlì tó wà lórí disiki mu — kò sí symbols tí kò ní olùtọ́jú tàbí tí a kò kéde                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Bẹ́ẹ̀ni                                  |
+| `check:route-guard-membership`    | Gbogbo route tí ó ń dá child process sílẹ̀ ni a pín sí ẹ̀ka nípasẹ̀ `isLocalOnlyPath()` (Àwọn Ofin Líle #15/#17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Bẹ́ẹ̀ni                                  |
+| `check:test-discovery`            | Gbogbo fáìlì `*.test.ts` / `*.spec.ts` nínú ibi ìpamọ́ ni ó ń jẹ́ kíkó jọ nipasẹ ó kéré tán olùṣiṣẹ́ ìdánwò kan (ratchet: àtòjọ àwọn aláìní olùtọ́ka nínú `test-discovery-baseline.json` lè dín kù nìkan)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Bẹ́ẹ̀ni                                  |
+| `check:test-tla-order`            | Kò sí fáìlì `node:test` kankan lábẹ́ `tests/unit` tí ń forúkọsílẹ̀ ìdánwò, tí ó dé `await` ní ìpele gíga, lẹ́yìn náà tí ó tún forúkọsílẹ̀ àwọn ìdánwò síi (#18045; ratchet: `test-tla-order-allowlist.json` lè dín kù nìkan)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Bẹ́ẹ̀ni                                  |
+| `check:agent-skills-sync`         | Àwọn ohun-èlò agent-skills tí a ṣe jáde bá kátálógù orísun wọn mu (kò sí ìyàtọ̀). Ìpo ìtúsílẹ̀ máa ń ṣàyẹ̀wò gbogbo skill; PR ẹ̀yà-ìfihàn (`pr` mode) máa ń ṣàyẹ̀wò àwọn skill nìkan tí ó jẹ́ pé ọ̀rọ̀ tí a ṣe jáde fún wọn ni ó ṣàtúnṣe — wo [Àwọn fáìlì tí a ṣe jáde àti àwọn ìpìlẹ̀ tí a yọ jáde](#generated-files-and-derived-baselines-written-at-release)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `check:provider-asset-provenance` | Àwọn àmì/ohun-èlò provider ní àkọsílẹ̀ provenance tí a ti gbasilẹ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `lint:json`                       | Àwọn fáìlì ìṣètò JSON máa ń ṣàtúpalẹ̀ dáadáa, wọ́n sì ń tẹ̀lé àwọn òfin lint ibi ìpamọ́                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `typecheck:core`                  | Àkójọpọ̀ TypeScript láìsí àṣìṣe (àwọn ìkìlọ̀ ìmọ̀ràn nìkan)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Bẹ́ẹ̀ni                                  |
+| `typecheck:noimplicit:core`       | `noImplicitAny` tó muna — ó ń wo ọjọ́ iwájú; ọ̀pọ̀ àwọn ibi ìpè tí ó ti wà ṣáájú ṣì nílò àwọn àlàyé                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | **Ìmọ̀ràn** (`continue-on-error: true`) |
+| `check:dashboard-typecheck`       | `tsc` tí a fi sí ààlà `src/app/(dashboard)/**` (#7033) — àtòjọ àwọn fáìlì 27 tí `typecheck:core` yàn kò ní TSX dashboard kankan, `next build` náà kò sì ṣe type-check rẹ̀ rí (`next.config.mjs` ṣètò `ignoreBuildErrors: true`), nítorí náà àwọn ìpadàbọ̀sípò orphaned-identifier níbẹ̀ (#6625/#6909) kò hàn sí CI. Ó ń fi àwọn ìyípadà wé ìpìlẹ̀ tí a dì mọ́ fún iye aṣìṣe fáìlì-kọọkan/TS-code-kọọkan (`config/quality/dashboard-typecheck-baseline.json`, pẹ̀lú àpẹẹrẹ stale-enforcement kan náà bí `check:known-symbols`) — àwọn aṣìṣe TUNTUN nìkan tó ju iye tó wà nínú ìpìlẹ̀ lọ ni yóò mú kí ẹnu-ọ̀nà kọ́; lo `--update` láti dín ìpìlẹ̀ kù nígbà tí a bá ti ṣàtúnṣe aṣìṣe kan tó ti wà tẹ́lẹ̀.                                                                                                                                                                                                                                                                                                            | Bẹ́ẹ̀ni                                  |
+| `check:build-typecheck`           | Àyẹ̀wò irú-ẹ̀rọ production ti gbogbo app lórí `tsconfig.build.json` (`src`, `open-sse`, `packages`, `bin`, `scripts`, `electron/**/*.d.ts`), èyí tí àtòjọ àwọn fáìlì 27 tí `typecheck:core` bo àti ẹnu-ọ̀nà dashboard kò bo. Ó ń fi àwọn ìyípadà wé `config/quality/build-typecheck-baseline.json`; iye tuntun tàbí iye tó ga fún tọkọtaya (fáìlì, code) máa ń fa ìkùnà, iye tó kéré sì máa ń béèrè pé kí o dín ìpìlẹ̀ kù. `--update` kọ̀ láti ṣiṣẹ́ nígbà tí ìṣiṣẹ́ náà bá ní tọkọtaya tuntun tàbí tó ga, àfi tí a bá fi `--force-regressions` kọjá, ó sì kọ̀ fáìlì tuntun tí a ti dákẹ́ sílẹ̀ àfi tí a bá fi `--force-nocheck` kọjá; nítorí náà fífi ààlà ìpìlẹ̀ gbòòrò sí i láti mú kí abajade dára àti fífi ìdákẹ́jẹ̀ pẹ́ títí fún un jẹ́ ìṣe méjì ọ̀tọ̀ọ̀tọ̀ tí a pinnu sí. A kọ `--force` tí kò bá sí àfikún. Ó tún ń ṣàyẹ̀wò ààlà build fún `@ts-nocheck` lòdì sí `config/quality/ts-nocheck-baseline.json`, nítorí pé fáìlì tó ń lò ó kì í ròyìn diagnostics kankan rárá, èyí sì lè jẹ́ kí gbogbo ẹnu-ọ̀nà má rí i. | Bẹ́ẹ̀ni                                  |
+
+#### Àwọn ètò typecheck méjì ń dáhùn ní ọ̀nà ọ̀tọ̀ọ̀tọ̀
+
+`typecheck:core` àti `check:build-typecheck` ń kó àwọn program ọ̀tọ̀ọ̀tọ̀ jọ lábẹ́
+àwọn àṣàyàn ọ̀tọ̀ọ̀tọ̀, fáìlì kan náà sì lè mọ́ ní ọ̀kan kí ó sì kún fún aṣìṣe ní èkejì.
+
+`tsconfig.build.json` ṣètò `"strict": false`, nítorí náà `noImplicitAny` ti wa ni
+pipa. Àtòfigilẹ̀ core ń kó àtòjọ àwọn fáìlì 27 tí a yàn jọ pẹ̀lú àwọn àṣàyàn tó
+muna sí i, ó sì ń tẹ̀lé import graph ti àkọọ́lẹ̀ kọ̀ọ̀kan; nítorí náà àwọn fáìlì tí
+kò fara hàn nínú build program ṣì ń gba àyẹ̀wò níbẹ̀.
+
+Àbájáde náà ṣe pàtàkì nígbà tí a bá ń ṣe ìdájọ́ bóyá fáìlì kan ti ní typing: **àwọn
+diagnostics òfo lábẹ́ `check:build-typecheck` kò túmọ̀ sí pé kò sí aṣìṣe kankan**. Yíyọ
+`@ts-nocheck` kúrò nínú àwọn fáìlì 26 fi hàn pé 23 nínú wọn mọ́ nínú build program;
+mẹ́rìndínlógún nínú wọn sì ṣàfihàn nǹkan bí 120 aṣìṣe implicit-any nínú èyí tó muna.
+Ṣàyẹ̀wò méjèèjì kí o tó pè fáìlì kan ní mímọ́.
 
 ### Job: `quality-gate`
 
-Ṣiṣe lẹhin `test-coverage`. Awọn bulọọki dapọ lori ikuna.
+Ó ń ṣiṣẹ́ lẹ́yìn `lint` (ó ń ka ìròyìn ESLint ti iṣẹ́ lint), ní ìgbà kan náà pẹ̀lú àwọn
+unit shard àti `test-coverage`: kò dúró de coverage. Ó máa ń dí ìṣọ̀kan kúrò nígbà tí
+ó bá kùnà.
 
-| Iwe afọwọkọ                  | Awọn ẹtọ                                                                                                                                                | Ìdènà                  |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
-| `quality:collect`            | Emits `quality-metrics.json` (ka ikilọ ESLint, agbegbe lati ijabọ shard ti o dapọ)                                                                      | Bẹẹni (oke ti ratchet) |
-| `quality:ratchet`            | Metiriki kọọkan ni `quality-baseline.json` ko ti yipada (awọn ikilọ ESLint ≤ ipilẹ; ipilẹ ≥ agbegbe)                                                    | Bẹẹni                  |
-| `check:duplication`          | Ipilẹṣẹ koodu (jscpd@4) ko kọja ipilẹṣẹ ni `quality-baseline.json`                                                                                      | Bẹẹni                  |
-| `check:complexity`           | Idiju cyclomatic ipele-faili ko kọja fila (core ESLint `complexity` + `max-lines-per-function`)                                                         | Bẹẹni                  |
-| `check:cognitive-complexity` | ratchet complexity imo (`eslint-plugin-sonarjs`) — lọtọ ESLint kọja; CI nṣiṣẹ awọn mejeeji dapọ bi igbesẹ `check:complexity-ratchets` ẹyọkan            | Bẹẹni                  |
-| `check:dead-code`            | Awọn ọja okeere ti a ko lo / awọn faili ratchet (knip) ko tun pada la ipilẹsẹ                                                                           | Bẹẹni                  |
-| `check:compression-budget`   | Isuna funmorawon ala ibi — fun-engine tokini-fifipamọ awọn ilẹ ipakà kò gbọdọ regress                                                                   | Bẹẹni                  |
-| `check:type-coverage`        | ratchet ti a tẹ ni ogorun (`type-coverage`) ko ni pada sẹhin; ibebe subsumes `typecheck:noimplicit:core`                                                | Bẹẹni                  |
-| `check:codeql-ratchet`       | Ṣiṣii kika gbigbọn CodeQL ko ṣe atunṣe (ka nipasẹ `gh api`; oore-ọfẹ laisi ami ami) — isọdọtun cadence ati okunfa afọwọṣe: wo “CodeQL ratchet” ni isalẹ | Bẹẹni                  |
-| `check:type-scale-ratchet`   | Iwọn iru kit: awọn iwọn labẹ 12 px ati `font-bold` ni `src/` nikan lọ silẹ (`typeScaleSubFloorSizes`, `typeScaleFontBold`); tun ni awọn ami-ifaramo kio | Bẹẹni                  |
+| Script                       | Ohun tí ó ń fìdí rẹ̀ múlẹ̀                                                                                                                                                     | Ìdènà                |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| `quality:collect`            | Ó ń ṣe àgbékalẹ̀ `quality-metrics.json` (àwọn iye ìkìlọ̀/àṣìṣe ESLint láti inú ròpọ̀ iṣẹ́ lint, OpenAPI àti ìbojú UI i18n; kò sí ròpọ̀ coverage nínú iṣẹ́ yìí)                     | Bẹ́ẹ̀ni (lókè ratchet) |
+| `quality:ratchet`            | Kí metric kọ̀ọ̀kan nínú `quality-baseline.json` yàtọ̀ sí `coverage.*` má bàjẹ́ (`--allow-missing --except coverage.`; àwọn ìkìlọ̀ ESLint ≤ baseline)                              | Bẹ́ẹ̀ni                |
+| `check:duplication`          | Àtúnṣe kóòdù (jcpd@4) kò kọjá baseline nínú `quality-baseline.json`                                                                                                          | Bẹ́ẹ̀ni                |
+| `check:complexity`           | Ìṣòro cyclomatic ní ipele fáìlì kò kọjá ààlà (ESLint `complexity` pàtàkì + `max-lines-per-function`)                                                                         | Bẹ́ẹ̀ni                |
+| `check:cognitive-complexity` | Ratchet ìṣòro ìrònú (`eslint-plugin-sonarjs`) — ìgbésẹ̀ ESLint ọ̀tọ̀; CI ń ṣiṣẹ́ méjèèjì pọ̀ sílẹ̀ gẹ́gẹ́ bí ìgbésẹ̀ kan ṣoṣo `check:complexity-ratchets`                             | Bẹ́ẹ̀ni                |
+| `check:dead-code`            | Ratchet àwọn export / fáìlì tí a kò lò (knip) kò ṣe àbùkù sí baseline                                                                                                        | Bẹ́ẹ̀ni                |
+| `check:compression-budget`   | Isuna àfojúsùn compression — àwọn ààlà ìfipamọ́ token fún engine kọ̀ọ̀kan kò gbọ́dọ̀ dín kù                                                                                       | Bẹ́ẹ̀ni                |
+| `check:type-coverage`        | Ratchet ipin ohun tí a tẹ̀ (`type-coverage`) kò ṣe àbùkù; ó rọ́pò púpọ̀ nínú `typecheck:noimplicit:core`                                                                        | Bẹ́ẹ̀ni                |
+| `check:codeql-ratchet`       | Iye ìkìlọ̀ CodeQL tí ó ṣí sílẹ̀ kò ṣe àbùkù (ó ń kà á nípasẹ̀ `gh api`; ó ń fo lọ́nà àánú láìsí token) — ìṣètò àtúnṣe àti trigger àfọwọ́ṣe: wo “CodeQL ratchet” ní isalẹ          | Bẹ́ẹ̀ni                |
+| `check:type-scale-ratchet`   | Àgbékalẹ̀ irú Kit: àwọn ìwọ̀n tí ó wà lábẹ́ 12 px àti `font-bold` nínú `src/` nìkan gbọ́dọ̀ dín kù (`typeScaleSubFloorSizes`, `typeScaleFontBold`); ó tún wà nínú hook pre-commit | Bẹ́ẹ̀ni                |
+
+#### Ratchet coverage ń ṣiṣẹ́ nínú `test-coverage`
+
+A kò ṣe ìdájọ́ àwọn metric `coverage.*` ti `quality-baseline.json` nínú `quality-gate`. Iṣẹ́
+`test-coverage` (“Coverage”) ló ń ṣe ìdájọ́ wọn fúnra rẹ̀, lẹ́yìn ìgbésẹ̀ tí ń kọ́ ròpọ̀ tí a
+dàpọ̀ (`coverage/coverage-summary.json`) lẹ́sẹ̀kẹsẹ̀:
+
+```bash
+node scripts/quality/collect-metrics.mjs --only coverage.
+node scripts/quality/check-quality-ratchet.mjs --only coverage. --summary coverage/coverage-ratchet.md
+node scripts/quality/check-quality-ratchet.mjs --only coverage. --require-tighten
+```
+
+- `--only <prefix>` ń pa àwọn metric tí orúkọ wọn bẹ̀rẹ̀ pẹ̀lú prefix náà mọ́, `--except <prefix>`
+  ń pa gbogbo metric mìíràn mọ́ (`scripts/quality/lib/metric-filter.mjs`). Pẹ̀lú `--only coverage.`
+  olùkójọ náà ń ka àkótán coverage nìkan, kò sì ka ohun mìíràn: kò sí ìrìnàjò ESLint àti kò sí
+  lint artifact, nítorí náà `test-coverage` kò gbẹ́kẹ̀lé `lint`.
+- Ìṣiṣẹ́ nínú `test-coverage` jẹ́ kíkún: kò ní `--allow-missing`, nítorí náà metric `coverage.*` kan
+  nínú baseline tí ròpọ̀ kò bá ní yóò mú kí iṣẹ́ náà kùnà. Àlẹ̀mọ́ tí kò bá yan metric baseline kankan
+  (àṣìṣe nínú prefix) ń jáde pẹ̀lú 2 dípò kí ó kọjá pẹ̀lú metric òdo.
+- Metric kọ̀ọ̀kan nínú baseline ni a ṣe ìdájọ́ rẹ̀ nípasẹ̀ ọ̀kan nínú àwọn iṣẹ́ méjèèjì péré;
+  `tests/unit/build/quality-ratchet-coverage-split.test.mjs` ń ka baseline àti `ci.yml`, ó sì ń kùnà
+  nígbà tí àwọn apá méjèèjì bá bára wọn dé tàbí tí wọ́n bá fi metric kan sílẹ̀.
+
+Ìdí fún ìpín náà: `quality-gate` máa ń dúró de `test-coverage` tẹ́lẹ̀ láti kà àkótán
+coverage nìkan, èyí sì ń fi gbogbo iṣẹ́ náà sí òpin ọ̀nà pàtàkì CI, `--allow-missing` rẹ̀ sì ń
+yí ròpọ̀ coverage tí kò sí padà sí ratchet coverage tí a fo kọjá. Àwọn ratchet tó ṣeé pinnu
+nísinsìnyí ń ṣiṣẹ́ lórí ohun yòówù kí ó ṣẹlẹ̀ sí àwọn unit shard tàbí sí iṣẹ́ coverage. Ìpadà sẹ́yìn
+coverage ń fa kí iṣẹ́ `test-coverage` kùnà (ṣàyẹ̀wò “Coverage”), kì í ṣe “Quality Ratchet” mọ́.
+
+#### Coverage unit: a dàpọ̀ fún shard kọ̀ọ̀kan
+
+Shard `test-unit` kọ̀ọ̀kan ń kó coverage V8 aise tirẹ̀ jọ, `test-coverage` sì ń kó àwọn
+àbájáde 16 náà jọ sínú ròpọ̀ tí ń ṣe ìpinnu. Ní gbogbo ìṣẹ̀lẹ̀ (pull request, push,
+olùdíje omni-queue, `merge_group`, dispatch):
+
+- shard kọ̀ọ̀kan ń ṣiṣẹ́ suite pẹ̀lú coverage V8 aise, ó ń di í mọ́ (`prepare-v8-coverage.mjs pack`),
+  ó ń kó artifact tí a dì mọ́ náà sínú aggregate apá kan (`prepare-v8-coverage.mjs merge-shard`,
+  pẹ̀lú admission, verification àti fold tí `prepare` ń lò) ó sì ń gbé e sókè gẹ́gẹ́ bí
+  `coverage-partial-<attempt>-<shard>`. Partial náà ní manifest aise tí a dì mọ́ tí a fi ṣe fold
+  rẹ̀ (`pack-manifest.json`, byte fún byte). Shard tó yọrí dáadáa kì í gbé ohunkóhun mìíràn sókè;
+  shard tó pupa ṣì ń gbé àwọn fáìlì aise rẹ̀ sókè gẹ́gẹ́ bí `failed-unit-coverage-<attempt>-<shard>`;
+- `test-coverage` ń yan olùṣẹ̀dá shard kọ̀ọ̀kan pẹ̀lú `select-v8-coverage.mjs <receipt> 16
+partial` (attempt tuntun jù lọ ti shard náà, tó ṣàṣeyọrí, tí àwọn ìgbésẹ̀ packaging, merge àti upload
+  rẹ̀ ti parí: òfin tí àwọn artifact aise tẹ̀lé, lábẹ́ ìlànà receipt tirẹ̀
+  `v8-shard-partial-provenance-v1`), ó ń gba partial 16 náà jáde nípasẹ̀ artifact id, ó ń kó wọn jọ
+  (`prepare-v8-coverage.mjs combine`) ó sì ń ṣe ròpọ̀ c8 pẹ̀lú àwọn threshold àti ratchet
+  coverage tó wà lókè.
+
+Ó ń kuna ní ìpẹ̀yà. `combine` máa ń dá iṣẹ́ dúró kí c8 tó ṣiṣẹ́ nígbà tí partial kan bá sọnù, bá jẹ́ ti ìgbìyànjú, run tàbí candidate mìíràn, bá ti yí padà (packed tàbí raw hash rẹ̀), bá jẹ́ raw artifact lábẹ́ orúkọ partial kan, bá kì í ṣe èyí tí receipt yàn, bá ti darapọ̀ mọ́lẹ̀ lábẹ́ checkout root mìíràn ju àwọn yòókù lọ, tàbí bá sọ àwọn raw inputs, bytes tàbí candidate sources mìíràn ju manifest tí a fi èdìdì dì tí ó gbé lọ. `prepare` àti `merge-shard` kọ̀ partial kan tí ó wà lábẹ́ orúkọ raw artifact, àti pé shard kọ̀ọ̀kan tí a ń retí gbọ́dọ̀ mú instrumented coverage wá. Àyẹ̀wò lòdì sí manifest tí a fi èdìdì dì jẹ́ declarative: ó fi hàn pé partial àti manifest tí ó gbé bá ara wọn mu, kì í ṣe pé a ṣe partial náà láti inú àwọn raw files wọ̀nyẹn, nítorí náà partial tí a ṣe ẹ̀tàn tí a sì tún dì í pẹ̀lú manifest tó bá mu máa kọjá, gẹ́gẹ́ bí raw artifact tí a ṣe ẹ̀tàn ti kọjá tẹ́lẹ̀. `tests/unit/build/v8-shard-partials.test.mjs` àti
+`tests/unit/build/v8-partial-selection.test.mjs` ló ń fìdí àwọn ìkọ̀ náà múlẹ̀;
+`tests/unit/build/ci-coverage-per-shard.test.mjs` ló ń fìdí workflow náà múlẹ̀, ó sì ń ṣiṣẹ́ àwọn ìgbésẹ̀ rẹ̀ láti ìbẹ̀rẹ̀ dé òpin.
+
+A ṣe ìwọ̀n lórí àwọn runs gidi (46251359087 àti 46277472990): partial kan wọn 25–29 MB níbi tí
+raw artifact shard náà ti wọn 2.6–2.8 GB. Shard kan máa ń ṣiṣẹ́ fún 40–70 s síi: `merge-shard` gba
+55–90 s, nígbà tí raw upload tí ó rọ́pò gba 15–26 s. Shard tó lọra jù tí a díwọ̀n pẹ̀lú merge nínú rẹ̀ gba ìṣẹ́jú 27.8, tó fẹ́rẹ̀ẹ́ tó 7 kéré sí ààlà `test-unit` ti ìṣẹ́jú 35 (lórí gbogbo event). Ìgbésẹ̀ merge ní àjà méjì, nítorí náà merge tó dì máa ń mú kí ìgbésẹ̀ náà kuna, shard náà sì tún máa ń pa àwọn raw files rẹ̀ mọ́: àṣẹ náà ń ṣiṣẹ́ lábẹ́ `timeout --kill-after=30s 300` nínú shell iṣẹ́ náà, ààlà 6-minute `timeout-minutes` ìgbésẹ̀ náà sì ń dúró gẹ́gẹ́ bí ààbò runner agent. Ààlà agent nìkan kò ṣiṣẹ́ nígbà tí shard 3 ti candidate b156 dì (job 142010779551, tí a fagilé ní ààlà job náà lẹ́yìn ìṣẹ́jú 30). Heap rẹ̀ jẹ́ 2048 MB fún V8 isolate kọ̀ọ̀kan: main thread àti títí dé verification threads 4 máa ń wà nínú runner 16 GB náà, níbi tí 8192 MB fún ọkọ̀ọ̀kan ti jẹ́ kí ó dé 40 GB. Àkókò náà padà wá nínú `test-coverage`: kò tún ń gba àwọn raw artifacts wọlé (126–259 s; 211 MB partials dípò 21.8 GB), kò tún ń tú disk runner sílẹ̀ ní àkọ́kọ́ (52–147 s; hosted runner kan ní 87 GB ọ̀fẹ́ kí ìgbésẹ̀ náà tó ṣiṣẹ́), kò sì tún ń ṣiṣẹ́ raw fold, èyí tí ó mú kí Merge + report + gate gba 711–764 s; `combine` gba 26–29 s.
+
+**Ìyípadà kan nínú àwọn nọ́mbà.** Per-shard fold bá full fold ti gbogbo raw input mu lórí execution count ní gbogbo offset ti function kọ̀ọ̀kan (a fi functions 87,079 wé ní run yẹn, kò sí èyí tí count rẹ̀ yàtọ̀), àti bá statements, lines àti functions mu pátápátá, èyí tí gbogbo wọn jẹ́ ọ̀kan náà. Kò bá wọn mu lórí bí adjacent ranges ṣe ń nested: merge library máa ń darapọ̀ àwọn ranges tó wà lẹ́gbẹ̀ẹ́ ara wọn tí count wọn dọ́gba ní gbogbo ìgbésẹ̀, nítorí náà nesting náà dá lórí ètò tí samples fi ń pàdé ara wọn, c8 sì ń ka branch kan fún range kọ̀ọ̀kan. Ní run yẹn per-shard fold ka branches covered 1,360 síi àti branches lápapọ̀ 1,359 síi: 84.86% di 84.93% (+0.07 point). Ó jẹ́ ìyípadà ọ̀nà tí ó ṣẹlẹ̀ lẹ́ẹ̀kan, kì í ṣe ariwo: títò àwọn inputs kan náà padà nínú full fold jẹ́ kí branch count rẹ̀ yí padà pẹ̀lú 5 gẹ́gẹ́ bí ó pọ̀ jù nínú 10,838, lórí àyẹ̀wò àwọn raw files 159. Coverage ratchet kò yí padà nítorí rẹ̀:
+`coverage.branches` (baseline 65.08, direction up) máa ń kuna nìkan nígbà tí idinku bá wà, `--require-tighten` sì jẹ́ advisory nígbà tí `_policy.requireTighten` jẹ́ `false` (velocity phase). Release ló tún ń díwọ̀n baseline náà, kì í ṣe ìyípadà yìí.
+
+**Bí a ṣe pinnu switch náà.** Títí di switch náà, per-shard merge ń ṣiṣẹ́ ní shadow lórí pull requests, lẹ́gbẹ̀ẹ́ full fold, `scripts/ci/compare-v8-coverage-shadow.mjs` sì ń fi méjèèjì wé ara wọn (artifact `coverage-shadow-compare`, tí a ń pa mọ́ fún ọjọ́ 14). `acceptable` rẹ̀ tún nílò kí branch totals má bàá kọjá order noise tí a díwọ̀n (0.05% reference), èyí tí ìyàtọ̀ nesting tó wà lókè kọjá nípa ìkọ́lé rẹ̀, nítorí náà criterion switch náà ni `equivalent`: àwọn inputs, scripts, functions àti source maps kan náà, count kan náà ní gbogbo offset, àti statements, lines àti functions tí ó jọra pátápátá. Full fold náà
+(`prepare`, èyí tí `select-v8-coverage.mjs` ṣì ń pèsè nígbà tí a kò bá darúkọ kind) àti comparison náà ṣì wà fún lílo ní local: ṣe fold àwọn sealed raw artifacts kan náà ní àwọn ọ̀nà méjèèjì, kí o sì fi wé ara wọn.
+
+**Ààlà tí a mọ̀.** Partial kò gbé transform evidence kankan, nítorí náà `combine` kò lè project layout shard kan ti source kan sí shard mìíràn: ó máa ń kọ partials tí a merge lábẹ́ checkout roots ọ̀tọ̀ọ̀tọ̀ ní ìbẹ̀rẹ̀ (`partial-checkout-roots-differ`). Hosted runners máa ń checkout lábẹ́ ọ̀nà kan, nítorí náà shards níbẹ̀ kì í yàtọ̀. Repository variable tí ń rán test shards ti pull request lọ sí self-hosted slots (ó ti wa ni pipa láti 2026-10-28) máa ń ṣiṣẹ́ wọn lábẹ́ àwọn ọ̀nà ọ̀tọ̀ọ̀tọ̀: tí a bá tan an, Coverage job ti gbogbo pull request bẹ́ẹ̀ máa kuna pẹ̀lú ìkọ̀ yẹn títí tí partials fi máa gbé evidence yẹn (`docs/ops/RUNNER_BOX.md`).
+
+Ọ̀ràn kan ni a mọ̀ pé ó lè yí execution counts padà: sample ipele-function kan (kò ní block detail) tí ó gbé count kan. V8 máa ń ròyìn functions tí kò ní block detail nìkan nígbà tí wọn kò bá ṣiṣẹ́ rí, kò sì sí èyí tí ó ní count tí ó farahàn nínú 171 ẹgbẹ̀rún function samples gidi; incremental merge máa pa count ti méjì àkọ́kọ́ nínú irú samples bẹ́ẹ̀ mọ́, nítorí náà èsì náà máa dá lórí samples wo ni ó kọ́kọ́ pàdé ara wọn.
 
 ### Job: `quality-extended`
 
-Iṣẹ ti o dapọ, laisi ipele-iṣẹ `continue-on-error`: igbesẹ kan ti o kọja `--ratchet` kuna iṣẹ naa lori isọdọtun ti o ni iwọn vs `quality-baseline.json`. `check:circular-deps` nikan ati igbesẹ fifi sori ẹrọ ọlọjẹ jẹ imọran (ipele-igbesẹ `continue-on-error: true`). Awọn ọlọjẹ ita ti fi sori ẹrọ nipasẹ `gh release download`; `check:secrets` ara-skips (jade 0) nigbati gitleaks ko si, nigba ti `check:vuln-ratchet`, `check:workflows` ati `check:openapi-breaking` kuna ni pipade nigbati wiwọn wọn sonu.
+Mixed job, tí kò ní `continue-on-error` ní ipele job: ìgbésẹ̀ tí ó bá kọjá `--ratchet` máa ń mú kí job náà kuna lórí regression tí a díwọ̀n sí `quality-baseline.json`. `check:circular-deps` àti scanner install step nìkan ni advisory (`continue-on-error: true` ní ipele ìgbésẹ̀). Àwọn external scanners máa ń fi `gh release download` ṣe install; `check:secrets` máa ń fo ara rẹ̀ (exit 0) nígbà tí gitleaks kò bá sí, nígbà tí `check:vuln-ratchet`, `check:workflows` àti `check:openapi-breaking` máa ń kuna ní ìpẹ̀yà nígbà tí measurement wọn bá sọnù.
 
-| Iwe afọwọkọ              | Awọn ẹtọ                                                                                                                                                                                  | Ìdènà                                     |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| `check:circular-deps`    | Ko si awọn igbẹkẹle ipin (dpdm)                                                                                                                                                           | **Igbaninimoran**                         |
-| `check:bundle-size`      | Iwọn lapapo ko kọja fila; iwọn ti ko ni iwọn kuna tun                                                                                                                                     | **Dina pẹlu --ratchet**                   |
-| `check:secrets`          | Ṣiṣayẹwo asiri (gitleaks) — fo ti alakomeji ko ba si                                                                                                                                      | **Dina pẹlu --ratchet**                   |
-| `check:vuln-ratchet`     | Awọn ailagbara igbẹkẹle (osv-scanner) ko ṣe atunṣe — `--ratchet` kuna bi INCOMPLETE (jade 2) ti ko ba ni iwọn.                                                                            | **Dina pẹlu --ratchet**                   |
-| `check:workflows`        | Ṣiṣan lint (actionlint + zizmor); awọn aṣayẹwo missing/broken, awọn ijabọ aitọ tabi sonu ipilẹ ratchet kuna bi INCOMPLETE. Awọn awari to wulo tẹle ilana strict/advisory/ratchet ti o yan | Ipaniyan nilo; zizmor ratchet ìdènà ni CI |
-| `check:openapi-breaking` | Adehun API ti gbogbo eniyan lodi si awọn iṣẹ iṣẹlẹ ti a pinni (PR ìpapọ-ipilẹ, titari ṣaaju, ipilẹ akojọpọ-ẹgbẹ; isanwo scheduled/manual obi akọkọ); wiwọn ti a beere kuna ni pipade      | **Dina pẹlu --ratchet**                   |
+| Àkọ́kọ́                    | Ohun tí ó ń fọwọ́sí                                                                                                                                                                                                                         | Dídènà                                      |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------- |
+| `check:circular-deps`    | Kò sí àwọn ìgbẹ́kẹ̀lé yípo (dpdm)                                                                                                                                                                                                            | **Ìmọ̀ràn**                                  |
+| `check:bundle-size`      | Iwọn bundle kò kọjá ààlà; iwọn tí a kò lè díwọ̀n náà máa kuna                                                                                                                                                                               | **Dídènà pẹ̀lú --ratchet**                   |
+| `check:secrets`          | Ṣíṣàyẹ̀wò àwọn aṣírí (gitleaks) — ó máa fo kọjá bí binary kò bá sí                                                                                                                                                                          | **Dídènà pẹ̀lú --ratchet**                   |
+| `check:vuln-ratchet`     | Àwọn àìlera ìgbẹ́kẹ̀lé (osv-scanner) kò gbọdọ̀ burú síi — `--ratchet` máa kuna gẹ́gẹ́ bí INCOMPLETE (exit 2) bí a kò bá díwọ̀n rẹ̀                                                                                                                | **Dídènà pẹ̀lú --ratchet**                   |
+| `check:workflows`        | Ṣíṣàyẹ̀wò workflow (actionlint + zizmor); àwọn scanner tí kò sí/tí ó bàjẹ́, àwọn ròpọ̀ọ̀tì tí kò bófin mu tàbí baseline ratchet tí kò sí máa kuna gẹ́gẹ́ bí INCOMPLETE. Àwọn àbájáde tó bófin mu máa tẹ̀lé ìlànà strict/advisory/ratchet tí a yàn | A nílò ìmúṣẹ; zizmor ratchet máa dènà ní CI |
+| `check:openapi-breaking` | Àdéhùn API gbogbo ènìyàn lórí àwọn commit ìṣẹ̀lẹ̀ tí a pinned (merge-base PR, push ṣáájú, merge-group base; checkout tí a ṣètò/manual kọ́kọ́bí parent); ìdíwọ̀n tó pọndandan máa kuna nígbà tí kò bá pé                                         | **Dídènà pẹ̀lú --ratchet**                   |
 
-### Job: `docs-sync-strict`
+### Iṣẹ́: `docs-sync-strict`
 
-Nṣiṣẹ lori gbogbo PR si `main`. Awọn bulọọki dapọ lori ikuna.
+Ó máa ṣiṣẹ́ fún àwọn àyípadà docs tàbí kóòdù nínú àwọn PR tí a gbà sí `main` tàbí `release/**`. Ó máa dènà merge bí ó bá kuna.  
+Iṣẹ́ `docs-gates` nínú `quality.yml` tún máa ṣiṣẹ́ `check:docs-all` fún àwọn àyípadà wọ̀nyí.
 
-| Iwe afọwọkọ                    | Awọn ẹtọ                                                                                                                                                                            | Ìdènà                           |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| `check:docs-all`               | Meta-bode ti o nṣiṣẹ awọn iha-bode 6 ni isalẹ lẹsẹsẹ                                                                                                                                | Bẹẹni                           |
-| ↳ `check:docs-sync`            | CHANGELOG / OpenAPI version aitasera; Ipo idasilẹ tun awọn digi 66 `llm.txt` ati awọn apakan CHANGELOG ti a tumọ (ipo PR : awọn digi gba)                                           | Bẹẹni                           |
-| ↳ `check:docs-counts`          | Awọn kika ni prose (ka olupese, kika ijira, ati be be lo). Awọn ọna meji: `pr` lori ẹya-ara PRs, `release` ibomiiran — wo "Awọn iye ti ari" ni isalẹ                                | Bẹẹni                           |
-| ↳ `check:env-doc-sync`         | Gbogbo env var ni `.env.example` jẹ akọsilẹ ni tabili docs, ati ni idakeji                                                                                                          | Bẹẹni                           |
-| ↳ `check:deprecated-versions`  | Ko si awọn gbolohun ọrọ ti ikede ti a ti parẹ ninu awọn docs                                                                                                                        | Bẹẹni                           |
-| ↳ `check:doc-links`            | Awọn ọna asopọ isamisi inu inu ni awọn iwe aṣẹ pinnu si awọn faili gidi (fọọmu `[text]`/`(path)` )                                                                                  | Bẹẹni                           |
-| ↳ `check:fabricated-docs`      | Awọn ipa ọna, env vars, awọn pipaṣẹ CLI, awọn orukọ kio, ati awọn ọna faili ti a tọka si ninu awọn iwe aṣẹ wa ninu koodu koodu. Lile ẹnu-ọna nipasẹ `--strict`; asọ-ikuna lai flag. | Bẹẹni (nipasẹ `--strict` ni CI) |
-| `check:cli-i18n`               | awọn bọtini CLI `t()` wa ni `bin/cli/locales/en.json` (awọn ọna mejeeji); pt-BR / zh-CN / zh-TW paraty pẹlu `en.json` ni ipo idasilẹ nikan                                          | Bẹẹni                           |
-| `check:openapi-coverage`       | OpenAPI spec ni wiwa ni o kere ju ilẹ-ilẹ ti o ni iwọn ti awọn ipa-ọna gidi                                                                                                         | Bẹẹni                           |
-| `check:openapi-security-tiers` | Awọn asọye ipele aabo ni `openapi.yaml` wa ni ibamu pẹlu awọn iyasọtọ `routeGuard.ts`                                                                                               | **Igbaninimoran**               |
-| `check:openapi-routes`         | Gbogbo ọna ni `openapi.yaml` pinnu si `route.ts` gidi kan (egboogi-hallucination)                                                                                                   | Bẹẹni                           |
-| `check:docs-symbols`           | Gbogbo itọkasi `/api/...` ni `docs/**/*.md` pinnu si `route.ts` gidi (egboogi-hallucination)                                                                                        | Bẹẹni                           |
-| `i18n translation drift`       | `docs/i18n/**` digi vs `.i18n-state.json` — imọran lori PRs (awọn digi jẹ itunu nipasẹ igbi itumọ), ti o muna lori titari ati ni alẹ.                                               | **Igbaninimoran** lori PRs      |
+| Àkọ́kọ́                          | Ohun tí ó ń fọwọ́sí                                                                                                                                               | Dídènà                            |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| `check:docs-all`               | Meta-gate tí ó ń ṣiṣẹ́ àwọn sub-gate 6 tó wà ní ìsàlẹ̀ lọ́nà títọ́ lẹ́yìn ara wọn                                                                                     | Béẹ̀ni                             |
+| ↳ `check:docs-sync`            | Ìbámu ẹ̀yà CHANGELOG àti OpenAPI, àwọn àwòkọ́ `llm.txt` tó muna nígbà tí PR bá ṣàtúnṣe gbòǹgbò, àti àwọn àyẹ̀wò àwòkọ́ kíkún ní release mode                         | Béẹ̀ni                             |
+| ↳ `check:docs-counts`          | Àwọn ìkà nínú ọ̀rọ̀ (iye provider, iye migration, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ). Ó ní modes méjì: `pr` lórí feature PR, `release` níbòmíràn — wo "Àwọn iye tí a yọ̀ọ́" ní ìsàlẹ̀    | Béẹ̀ni                             |
+| ↳ `check:env-doc-sync`         | Gbogbo env var nínú `.env.example` ni a ṣàlàyé nínú tábìlì docs, àti ní òdìkejì                                                                                  | Béẹ̀ni                             |
+| ↳ `check:deprecated-versions`  | Ó ń samì àwọn ẹ̀yà tí a sọ ní kedere pé ó jẹ́ ti OmniRoute (3.6.x àti àwọn tó ṣáájú). Ó kọ́ àwọn ọjọ́ sílẹ̀.                                                          | Nìkan pẹ̀lú `--strict`             |
+| ↳ `check:doc-links`            | Àwọn ìjápọ̀ markdown inú docs máa tọ́ka sí àwọn fáìlì gidi (`[text]`/`(path)` form)                                                                                | Béẹ̀ni                             |
+| ↳ `check:fabricated-docs`      | Àwọn route, env var, àwọn àṣẹ CLI, àwọn orúkọ hook, àti àwọn ọ̀nà fáìlì tí a tọ́ka sí nínú docs wà nínú codebase. Hard gate pẹ̀lú `--strict`; soft-fail láìsí flag. | Béẹ̀ni (nípasẹ̀ `--strict` nínú CI) |
+| `check:cli-i18n`               | Àwọn kọ́kọ́rọ́ CLI `t()` wà nínú `bin/cli/locales/en.json` (àwọn mode méjèèjì); ìbámu pt-BR / zh-CN / zh-TW pẹ̀lú `en.json` ní release mode nìkan                    | Béẹ̀ni                             |
+| `check:openapi-coverage`       | Àkọsílẹ̀ OpenAPI bo ó kéré tán floor tí ratchet ti pinnu ti àwọn route gidi                                                                                       | Béẹ̀ni                             |
+| `check:openapi-security-tiers` | Àwọn àfihàn security tier nínú `openapi.yaml` bá àwọn ìpínlẹ̀ `routeGuard.ts` mu                                                                                  | **Ìmọ̀ràn**                        |
+| `check:openapi-routes`         | Gbogbo path nínú `openapi.yaml` ń tọ́ka sí `route.ts` gidi (anti-hallucination)                                                                                   | Béẹ̀ni                             |
+| `check:docs-symbols`           | Gbogbo ìtọ́kasí `/api/...` nínú `docs/**/*.md` ń tọ́ka sí `route.ts` gidi (anti-hallucination)                                                                     | Béẹ̀ni                             |
+| `i18n translation drift`       | Àwọn àwòkọ́ `docs/i18n/**` ní ìfiwéra pẹ̀lú `.i18n-state.json` — advisory lórí PR (translation wave máa tún àwọn àwòkọ́ ṣe), strict lórí push àti nightly           | **Ìmọ̀ràn** lórí PR                |
 
-#### Awọn digi itumọ jẹ awọn faili ti a mu (ipo PR vs ipo itusilẹ)
+#### Àwọn àwòkọ́ ìtumọ̀ jẹ́ àwọn fáìlì tí a yọ̀ọ́ (PR mode vs release mode)
 
-Ẹya PR kan ṣatunkọ awọn orisun Gẹẹsi nikan. Awọn digi `docs/i18n/<locale>/**` (pẹlu awọn ẹda 66 `llm.txt` ati awọn faili `CHANGELOG.md` ti a tumọ) ati `.i18n-state.json` ni a tun kọ ni igbesẹ kan nipasẹ igbi itumọ (awọn ẹka `docs/i18n-*` / `chore/i18n-*`, `i18n-mirror-refresh.yml` ti a ṣeto) ati nipasẹ itusilẹ (`npm run release:sync-changelog-i18n`). Nitorina awọn ẹnu-ọna digi nṣiṣẹ ni awọn ipo meji, ipinnu nipasẹ `scripts/check/lib/gateMode.mjs` (`--mode=pr|release`, lẹhinna `OMNIROUTE_GATE_MODE`, lẹhinna iṣẹlẹ Awọn iṣẹ; ṣiṣe agbegbe kan jẹ `release`):
+Ìgbì ìtumọ̀ (`docs/i18n-*` / `chore/i18n-*`, pẹ̀lú ètò tí a ṣètò
+`i18n-mirror-refresh.yml`) àti àtúkọsílẹ̀ ìtúnṣe ìtújáde máa ń tún àwọn àfihàn tí a túmọ̀ àti `.i18n-state.json` kọ.
+Àwọn PR iṣẹ́-ìṣe tí ń yí gbòngbò `llm.txt` padà tún máa ń ṣe commit àwọn ẹ̀dà ẹrọ rẹ̀. Àwọn ẹnu-ọ̀nà àyẹ̀wò àfihàn
+yan ìpo wọn nípasẹ̀ `scripts/check/lib/gateMode.mjs` ní títẹ̀lé ìlànà yìí: `--mode=pr|release`,
+`OMNIROUTE_GATE_MODE`, lẹ́yìn náà ìṣẹ̀lẹ̀ Actions. Àwọn ìṣiṣẹ́ agbègbè máa ń lo `release` gẹ́gẹ́ bí àìpẹ́.
 
-- `check:docs-sync` — ipo idasilẹ nṣiṣẹ gbogbo ayẹwo. ipo PR ntọju ẹya package.json/OpenAPI, awọn akọle CHANGELOG root ati oluso-docs superseded, ati tẹjade `SKIP reason=pr-mode` fun awọn ẹda digi `llm.txt` ati awọn apakan CHANGELOG ti a tumọ — ayafi ti PR kọ awọn digi: ẹka ori ti a sọ bi onkọwe ti idile `docs/i18n/**` ni `config/quality/derived-paths/*.json` ti o nṣiṣẹ mejeeji sọwedowo muna, ati pe, diff ti o yipada `docs/i18n/<locale>/llm.txt` ti ara rẹ `CHANGELOG.md` nṣiṣẹ ti o ṣayẹwo muna. Ipilẹ iyatọ ko yanju ni ibi isanwo depth-1 (iṣẹ `docs-sync-strict` ), nitorinaa ipo PR tun ṣe ayẹwo kan ti ko nilo ipilẹ: gbogbo digi `llm.txt` gbọdọ wa, tọju oluyatọ `---` rẹ ati gbe boya ara gbongbo tabi ara julọ awọn digi pin. A mimọ ti o gbe fi oju gbogbo awọn digi se stale ati ki o koja; a ọwọ satunkọ si ọkan digi kuna. Awọn faili `CHANGELOG.md` ti a tumọ ko ni iru ayẹwo ni ibi isanwo depth-1 PR kan.
-- Awọn ami-ifaramọ kio nṣiṣẹ `check-docs-sync.mjs --mode=pr`: a ṣe idajọ lori ohun ti o ṣe. Laisi asia, ṣiṣe agbegbe ni ipo itusilẹ, ati ọkan ti dapọ PR ti o ṣatunkọ `llm.txt` root yoo dina gbogbo ṣiṣe nigbamii lori ipilẹ yẹn titi ti igbi naa yoo fi ṣiṣẹ. Ofin kanna ni o wa fun eyikeyi ẹnu-ọna ti o mọ ipo kan Husky kio nṣiṣẹ: kio naa kọja `--mode=pr`, ati pe idajo ti o muna duro pẹlu ipo idasilẹ (itusilẹ PR, titari si `main`, ṣiṣe agbegbe lasan).
-- Awọn idanwo ẹyọ akoonu digi-digi (`tests/_helpers/mirrorFreshness.ts`: `cycle-docs-mirror-contract`, `resilience-pre-dispatch-docs-mirrors`, `cli-env-quality-docs-mirrors`, `docs/*-locales`) ipo itusilẹ — n ṣe afihan gbogbo agbegbe. ipo PR sọ awọn digi nikan ti o wa lọwọlọwọ pẹlu orisun Gẹẹsi ni ibamu si `.i18n-state.json` (hash gbogbo faili, tabi hash apakan ti o gbasilẹ ti apakan awọn pinni idanwo) ati fo awọn ti o duro pẹlu idi kan. Awọn sọwedowo provenance `target_hash` ṣiṣẹ fun gbogbo agbegbe ni awọn ipo mejeeji. Freshness jẹ fun abala `## `, ẹyọkan `run-translation.mjs` hashes; apakan gigun (akojoro ẹnu-bode ti faili yii jẹ nipa idaji rẹ) tumọ si eyikeyi atunṣe ninu rẹ fi oju awọn digi wọnyẹn duro, ati awọn iṣeduro ipo PR wọn fo titi di igbi ti o tẹle. Idaduro orisun Gẹẹsi ti ko si ninu rẹ ṣubu pada si lafiwe gbogbo faili.
-- `i18n translation drift` — advisory on PRs, muna lori titari, nightly ati awọn Tu ge, ki a stale digi ko le gbe ni a Tu.
+- `check:docs-sync` máa ń ṣiṣẹ́ gbogbo àyẹ̀wò ní ìpo release. Ìpo PR máa ń ṣàyẹ̀wò àwọn ẹ̀dà
+  package.json/OpenAPI, àwọn akọlé CHANGELOG gbòngbò àti àwọn docs tí a ti rọ́pò. Ẹ̀ka orí tí a kéde gẹ́gẹ́ bí òǹkọ̀wé ìtumọ̀ nínú `config/quality/derived-paths/*.json` máa ń ṣiṣẹ́ àwọn àyẹ̀wò àfihàn méjèèjì ní ìpinnu gígùn. PR tí ó bá ṣàtúnṣe
+  `llm.txt` tàbí àwọn ẹ̀dà rẹ̀ máa ń ṣiṣẹ́ àyẹ̀wò `llm.txt` gígùn, àti PR tí ó bá ṣàtúnṣe àwọn àfihàn CHANGELOG tí a túmọ̀ máa ń ṣiṣẹ́ àyẹ̀wò CHANGELOG gígùn. Àwọn iṣẹ́ docs méjèèjì máa ń lo òbí àkọ́kọ́ ti commit ìdàpọ̀ PR Actions gẹ́gẹ́ bí ìpìlẹ̀ ìyàtọ̀. Nígbà tí PR bá yí gbòngbò `llm.txt` padà, ṣiṣẹ́
+  `node scripts/i18n/sync-llm-mirrors.mjs` kí o sì ṣe commit àbájáde rẹ̀ pẹ̀lú àtúnṣe gbòngbò náà. Fún àwọn PR mìíràn, àyẹ̀wò ìbámu máa ń farada ìyapa `llm.txt` tí a jogún nígbà tí gbogbo àfihàn bá wà,
+  tí ó bá pa ìpín `---` rẹ̀ mọ́ tí ó sì ní bóyá ara gbòngbò tàbí ara tí ọ̀pọ̀ àfihàn pín.
+- `check:pr-derived-paths` máa ń gba àwọn ẹ̀dà ẹrọ wọ̀nyí láyè lẹ́gbẹ̀ẹ́ àtúnṣe gbòngbò `llm.txt` nígbà tí àwọn ẹ̀dà tí a ṣe commit bá bá àbájáde ẹ̀dà-ẹ̀dà mu láti àwọn ẹ̀dà ìpìlẹ̀, pẹ̀lú àwọn akọlé locale wọn. Àwọn ìtumọ̀ mìíràn máa ń tẹ̀lé àwọn ìlànà ẹbí derived tí ó wà tẹ́lẹ̀.
+- Àfikọ́kọ commit máa ń ṣiṣẹ́ `check-docs-sync.mjs --mode=pr` nítorí pé ìṣiṣẹ́ agbègbè lásán máa ń bẹ̀rẹ̀ ní ìpo
+  release, níbi tí àfihàn tí ó ti pé tí a jogún láti ìpìlẹ̀ yóò dí gbogbo commit tó tẹ̀ lé e dúró
+  títí ìgbì ìtumọ̀ yóò fi ṣiṣẹ́. Ìlànà kan náà kan sí ẹnu-ọ̀nà mode-aware èyíkéyìí tí àfikọ́kọ Husky bá ń ṣiṣẹ́, pẹ̀lú àfikọ́kọ tí ń kọjá `--mode=pr`, àti àwọn ìṣiṣẹ́ release-mode tí ń pèsè ìdájọ́ gígùn.
+- Àwọn àyẹ̀wò ẹ̀ka fún àkóónú àfihàn (`tests/_helpers/mirrorFreshness.ts`: `cycle-docs-mirror-contract`,
+  `resilience-pre-dispatch-docs-mirrors`, `cli-env-quality-docs-mirrors`,
+  `docs/*-locales`) — ìpo release máa ń fi gbogbo locale múlẹ̀. Ìpo PR máa ń fi àwọn àfihàn nìkan tí ó wà lọ́wọ́lọ́wọ́ pẹ̀lú orísun Gẹ̀ẹ́sì múlẹ̀ gẹ́gẹ́ bí `.i18n-state.json` ṣe sọ (hash fáìlì gbogbo, tàbí hash apá tí a gbasilẹ fún apá tí àyẹ̀wò náà so mọ́) ó sì máa ń fo àwọn tí ó ti pé kọjá pẹ̀lú ìdí. Àwọn àyẹ̀wò ìpilẹ̀ṣẹ̀ `target_hash` máa ń ṣiṣẹ́ fún gbogbo locale ní àwọn ìpo méjèèjì. Ìtuntun jẹ́ ti apá `## `
+  kọ̀ọ̀kan; ẹ̀ka `run-translation.mjs` máa ń ṣe hash; apá gígùn kan (àkójọ ẹnu-ọ̀nà gate ti fáìlì yìí jẹ́ nǹkan bí ìdajì rẹ̀) túmọ̀ sí pé àtúnṣe èyíkéyìí nínú rẹ̀ máa ń jẹ́ kí àwọn àfihàn wọ̀nyẹn di àtijọ́, àwọn ìdánwò ìpo PR wọn sì máa fo wọn títí ìgbì tó kàn. Àkọsílẹ̀ kan tí orísun Gẹ̀ẹ́sì kò ní mọ́ máa ń padà sí ìfiwéra fáìlì gbogbo.
+- `i18n translation drift` — ìmọ̀ràn lórí PR, ṣùgbọ́n gígùn lórí push, lálẹ́ àti ìpín ìtújáde, kí àfihàn tí ó ti pé kọjá má bà a ṣe ọkọ̀ nínú ìtújáde.
 
-`scripts/i18n/sync-llm-mirrors.mjs` (tun gbejade bi `syncLlmMirrors()`, pẹlu `--dry-run`) tun awọn digi `llm.txt` kọ; Itusilẹ itusilẹ, igbi itumọ ati eto `i18n-mirror-refresh.yml` ṣiṣe rẹ (itura n ṣe awari awọn digi `llm.txt` ti o duro pẹlu ṣiṣe gbigbẹ, niwọn bi ijabọ fiseete ko ṣe atokọ wọn, o si mu wọn ṣiṣẹpọ ṣaaju `check:docs-all`).
+`scripts/i18n/sync-llm-mirrors.mjs` (tí a tún ń gbéjáde gẹ́gẹ́ bí `syncLlmMirrors()`, pẹ̀lú `--dry-run`)
+máa ń tún àwọn àfihàn `llm.txt` kọ nínú PR tí ó yí orísun wọn padà. Àtúnṣe ìtújáde, ìgbì ìtumọ̀ àti ètò tí a ṣètò `i18n-mirror-refresh.yml` náà máa ń ṣiṣẹ́ rẹ̀. Àtúnṣe tí a ṣètò máa ń rí ìyapa tí a jogún pẹ̀lú ìṣiṣẹ́ gbígbẹ, ó sì máa ń muu àwọn ẹ̀dà ṣiṣẹ́ pọ̀ kí `check:docs-all` tó ṣiṣẹ́.
 
-README SVGs mejila ti o wa labẹ `docs/diagrams/` ti wa ni ipilẹṣẹ (`scripts/docs/gen-readme-<name>.mjs`; `npm run docs:readme-diagrams` tun gbogbo wọn ṣe). Kọọkan ni o ni a baiti-afiwera kuro igbeyewo (`tests/unit/docs/readme-*-svg.test.ts`, job `test-unit`) ti o kuna nigbati awọn olufaraji faili ti wa ni stale ni Tu mode; ni a PR, `check:generated-artifacts` ṣe idajọ SVG awọn atunṣe PR ati fiseete ipilẹ ti wa ni osi si isọdọtun itusilẹ (wo [Awọn faili ti ipilẹṣẹ ati awọn ipilẹ ti a mu](#generated-files-and-derived-baselines-written-at-release) ) — ati `check:docs-counts` ka awọn nọmba canonical lati awọn nodes `<text>` wọn — eyiti o jẹ idi ti igbesẹ ilana ntọju gbogbo okun ti a ṣe ilana ninu faili bi `<text>` ti a ko rii. Ayẹwo awọn nọmba SVG canonical ka awọn faili ti a ṣe akojọ si `SVG_DIAGRAM_FILES` (`scripts/check/check-docs-counts-sync.mjs`): `docs/diagrams/readme-hero.svg`, `free-tier-budget.svg`, `promise-pillars.svg`, `comparison-table.svg`, `cli-terminal.svg`, `tier-cascade.svg`, pẹlu `public/images/tier-flow-dark.svg` ati `tier-flow-light.svg`; awọn free-lailai, katalogi-titẹ sii, loorekoore-pool ati igbelewọn-okunfa nperare tun ka `promise-pillars.svg`, `free-tier-budget.svg` ati `strategies-grid.svg`. Awọn iṣiro awọn olupilẹṣẹ wọnyi fa (apapọ olupese, awọn irinṣẹ MCP, awọn ilana ipa-ọna, awọn olupese ọfẹ,…) wa lati oju aworan otitọ `docs/reference/derived-facts.json` nipasẹ `scripts/docs/readmeFacts.mjs`, kii ṣe lati awọn itumọ ọrọ gangan, nitorinaa atunbere aworan atọka lori ẹka eyikeyi n ṣe agbejade faili ifaramo naa. `free-tier-budget.svg` fa awọn ori ila rẹ lati aworan kanna (`code.freeTierBudget`, akopọ katalogi awọn igbasilẹ iwadii otitọ), nitorinaa iyipada si `FREE_MODEL_BUDGETS` de kaadi ni isọdọtun atẹle dipo titan CI pupa.
+Àwọn SVG README méjìlá tó wà lábẹ́ `docs/diagrams/` jẹ́ àwọn fáìlì tí a ń dá jáde (`scripts/docs/gen-readme-<name>.mjs`;
+`npm run docs:readme-diagrams` máa ń tún gbogbo wọn ṣe). Ọ̀kọ̀ọ̀kan ní àyẹ̀wò ẹ̀ka ìfiwéra byte
+(`tests/unit/docs/readme-*-svg.test.ts`, iṣẹ́ `test-unit`) tí ó máa ń kuna nígbà tí fáìlì tí a ṣe commit bá ti pé kọjá ní ìpo release; nínú PR, `check:generated-artifacts` máa ń ṣe ìdájọ́ SVG tí PR bá ṣàtúnṣe, a sì máa ń fi ìyapa ìpìlẹ̀ sílẹ̀ fún àtúnṣe ìtújáde (wo [Àwọn fáìlì tí a dá jáde àti àwọn ìpìlẹ̀ derived tí a kọ nígbà ìtújáde](#generated-files-and-derived-baselines-written-at-release)) — àti pé `check:docs-counts` máa ń ka àwọn nọ́mbà àṣẹ láti inú àwọn node `<text>` wọn — èyí ló dé tí ìgbésẹ̀ ìyípadà sí outline fi ń pa gbogbo ọ̀rọ̀ tí a yí padà mọ́ nínú fáìlì gẹ́gẹ́ bí `<text>` tí kò hàn. Àyẹ̀wò nọ́mbà àṣẹ SVG máa ń ka àwọn fáìlì tí a ṣe àkójọ nínú
+`SVG_DIAGRAM_FILES` (`scripts/check/check-docs-counts-sync.mjs`): `docs/diagrams/readme-hero.svg`,
+`free-tier-budget.svg`, `promise-pillars.svg`, `comparison-table.svg`, `cli-terminal.svg`,
+`tier-cascade.svg`, pẹ̀lú `public/images/tier-flow-dark.svg` àti `tier-flow-light.svg`;
+àwọn ẹ̀tọ́ free-forever, catalog-entry, recurring-pool àti scoring-factors náà máa ń ka
+`promise-pillars.svg`, `free-tier-budget.svg` àti `strategies-grid.svg`. Àwọn nọ́mbà tí
+àwọn generator wọ̀nyí ń yà (àpapọ̀ provider, àwọn irinṣẹ́ MCP, àwọn ọgbọ́n routing, àwọn provider free-forever, …) wá láti inú àwòrán facts `docs/reference/derived-facts.json` nípasẹ̀ `scripts/docs/readmeFacts.mjs`,
+kì í ṣe láti inú àwọn literal, nítorí náà títún àwòrán kan ṣe lórí ẹ̀ka èyíkéyìí máa ń tún fáìlì tí a ṣe commit ṣe pẹ̀lú àbájáde kan náà. `free-tier-budget.svg` máa ń yà àwọn ìlà rẹ̀ láti inú àwòrán kan náà (`code.freeTierBudget`, àkótán catalog tí facts probe gbasilẹ), nítorí náà àtúnṣe sí `FREE_MODEL_BUDGETS` máa ń dé sí kaadi náà ní àtúnṣe tó kàn dípò kí ó sọ CI di pupa.
 
-### Awọn iye ti ari: awọn ipo ẹnu-ọna `pr` ati `release`
+### Àwọn iye derived: àwọn ìpo gate `pr` àti `release`
 
-Ẹya kan PR ko kọ iye kan ti o da lori ipo ipilẹ rẹ: olupese, ijira, MCP-tool ati awọn iṣiro ilana, awọn nọmba README SVG, fọtoyiya awọn otitọ. Igbesẹ kan ṣe iṣiro gbogbo wọn, `npm run release:refresh-derived`, ṣiṣe nipasẹ itusilẹ ati nipasẹ awọn alẹ ti ari-refresh PR. Nitorina** laarin awọn idasilẹ ipilẹ wa lẹhin koodu ifiwe nipasẹ apẹrẹ** , ati ẹnu-ọna tabi idanwo ti o ṣe afiwe igi pẹlu koodu ifiwe yoo jẹ pupa lori gbogbo PR lẹhin ti arakunrin kan ṣafikun olupese kan. Awọn ẹnu-ọna ti o ṣe idajọ awọn iye ti a mu jade nitorinaa ṣiṣẹ ni ọkan ninu awọn ipo meji, ti o yanju nipasẹ `scripts/check/lib/gateMode.mjs` (awọn bori baramu akọkọ):
+PR iṣẹ́-ìṣe kì í kọ iye kan tí ó dale lórí ipò ìpìlẹ̀ rẹ̀: provider, migration,
+MCP-tool àti àwọn àkàǹṣe strategy, àwọn nọ́mbà README SVG, àti àwòrán facts. Ìgbésẹ̀ kan máa ń tún gbogbo wọn ṣe,
+`npm run release:refresh-derived`, èyí tí ìtújáde àti PR àtúnṣe derived lálẹ́ máa ń ṣiṣẹ́. Nítorí náà **láàárín àwọn ìtújáde, ìpìlẹ̀ máa ń wà lẹ́yìn kóòdù alààyè gẹ́gẹ́ bí a ṣe pinnu**, àti gate tàbí àyẹ̀wò tí yóò fi igi náà wé kóòdù alààyè yóò máa pupa lórí gbogbo PR lẹ́yìn tí ẹ̀ka arábìnrin kan bá fi provider kún un. Àwọn gate tí ń ṣe ìdájọ́ àwọn iye derived nítorí náà máa ń ṣiṣẹ́ ní ọ̀kan lára àwọn ìpo méjì, tí `scripts/check/lib/gateMode.mjs` ń yan (ìbámu àkọ́kọ́ ló ń borí):
 
-1. `--mode=pr|release` lori laini aṣẹ;
-2. oniyipada ayika `OMNIROUTE_GATE_MODE` (`pr` tabi `release`);
-3. laifọwọyi, lati awọn iṣẹlẹ awọn iṣẹ GitHub : `pull_request` ti ori rẹ kii ṣe `release/v*`, a `merge_group`, tabi titari si `omni-queue/**` → `pr`; ohun gbogbo miiran (titari, iṣeto, fifiranṣẹ, itusilẹ PR `release/v* → main`, ṣiṣe eyikeyi agbegbe) → `release`.
+1. `--mode=pr|release` lori laini àṣẹ;
+2. oniyipada ayíká `OMNIROUTE_GATE_MODE` (`pr` tàbí `release`);
+3. láìfọwọ́wọ́, láti inú ìṣẹ̀lẹ̀ GitHub Actions: `pull_request` tí head rẹ̀ kì í ṣe
+   `release/v*`, `merge_group`, tàbí push sí `omni-queue/**` → `pr`; gbogbo ohun mìíràn (push, schedule,
+   dispatch, release PR `release/v* → main`, run agbègbè kankan) → `release`.
 
-Kini `check:docs-counts` (`scripts/check/check-docs-counts-sync.mjs`) kuna ni ipo kọọkan:
+Ohun tí `check:docs-counts` (`scripts/check/check-docs-counts-sync.mjs`) máa ń kọ̀ ní mode kọ̀ọ̀kan:
 
-| Ipo       | Ikuna                                                                                                                                                                                                                                                                                                                                                       | Nilo awọn otitọ laaye |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| `release` | Gbogbo ayẹwo, dọgbadọgba ti o muna lodi si awọn otitọ ti a gba lati inu igi (iwa ti ẹnu-ọna nigbagbogbo ni): kika ti o duro, ẹya, ilẹ agbegbe tabi nọmba SVG jẹ fiseete STRICT                                                                                                                                                                              | Bẹẹni                 |
-| `pr`      | Nikan ohun ti iyipada ṣe, yato si ipilẹ PR pẹlu awọn olutọpa ẹtọ kanna: (1) iye iṣakoso ti ko si ni ipilẹ fun ayẹwo ati faili ("PR satunkọ nọmba iṣakoso — mu ila pada si ọrọ ipilẹ"); (2) ẹtọ ti o nilo ipilẹ ti o gbe ati ori ti sọnu. Awọn iyipada akoonu ti ko nilo awọn otitọ ṣiṣe bi ni ipo idasilẹ; awọn sọwedowo itusilẹ nikan ni a ṣe akojọ ati fo | Rara                  |
+| Mode      | Ohun tí ó máa ń kọ̀                                                                                                                                                                                                                                                                                                                                                                                                                      | Ó nílò àwọn facts gidi |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| `release` | Gbogbo àyẹ̀wò, pẹ̀lú ìdọ́gba tó muna sí àwọn facts tí a kó jọ láti inú igi náà (ìhùwàsí tí gate ti ní ní gbogbo ìgbà): iye tó ti di àtijọ́, ẹ̀yà, ààlà coverage tàbí nọ́mbà SVG jẹ́ ìyapa STRICT                                                                                                                                                                                                                                               | Bẹ́ẹ̀ni                  |
+| `pr`      | Ohun tí ìyípadà náà ṣe nìkan, tí a fi ṣe ìyàtọ̀ sí PR base pẹ̀lú àwọn claim extractor kan náà: (1) iye tí a ń ṣàkóso tí kò sí nínú base fún àyẹ̀wò àti fáìlì yẹn (“PR ṣàtúnṣe nọ́mbà tí a ń ṣàkóso — dá laini náà padà sí ọ̀rọ̀ base”); (2) claim tó yẹ tí base ní ṣùgbọ́n tí head pàdánù. Àwọn invariant akoonu tí kò nílò facts kankan ń ṣiṣẹ́ gẹ́gẹ́ bí ó ṣe rí ní mode release; a máa ṣe àkójọ àwọn àyẹ̀wò release-nìkan, a sì máa fo wọn kọjá | Rárá                   |
 
-Awọn faili aṣoju-itọnisọna gbe** rara** kika ti ari ni gbogbo: `AGENTS.md`, `llm.txt` (ati awọn ẹda `docs/i18n/*/llm.txt` rẹ), orita bs `AGENTS.md`, `open-sse/services/AGENTS.md`, `src/shared/constants/agentSkills.ts`, `skills/README.md` ati gbogbo `skills/*/SKILL.md` tọka si orisun (fun apẹẹrẹ `ROUTING_STRATEGY_VALUES` ni `src/shared/constants/routingStrategies.ts`) ati lati `npm run facts` dipo. Iyatọ “Ko si awọn iṣiro ti a mu (faili ilana-itọnisọna…)” kuna kika kan nibẹ (awọn olupese, awọn iṣipopada, awọn irinṣẹ MCP ati awọn aaye, awọn ilana ipa-ọna, awọn ifosiwewe igbelewọn, awọn akopọ ipo) ni awọn ipo mejeeji, nitorinaa isọdọtun itusilẹ ko ni lati tun atunkọ faili itọnisọna kan.
+Àwọn fáìlì ìtọ́ni agent kò ní iye tí a yọ jáde kankan rárá: `AGENTS.md`, `llm.txt` (àti àwọn
+ẹ̀dà `docs/i18n/*/llm.txt` rẹ̀), ẹ̀ka bs `AGENTS.md`, `open-sse/services/AGENTS.md`,
+`src/shared/constants/agentSkills.ts`, `skills/README.md` àti gbogbo `skills/*/SKILL.md` tọ́ka sí
+orisun náà (fún àpẹẹrẹ `ROUTING_STRATEGY_VALUES` nínú `src/shared/constants/routingStrategies.ts`) àti sí
+`npm run facts` dípò rẹ̀. Invariant “No derived counts (agent-instruction file …)” máa ń kọ̀ iye kan
+níbẹ̀ (providers, migrations, MCP tools àti scopes, routing strategies, scoring factors, mode packs)
+nínú àwọn mode méjèèjì, nítorí náà refresh release kò ní tún kọ fáìlì ìtọ́ni kankan.
 
-Ni ipo `pr` awọn ẹka onkọwe le ṣatunkọ awọn iye iṣakoso: `chore/derived-*` (itura alẹ PR), `release/v*`, ati awọn igbi itumọ `docs/i18n-*` ati `chore/i18n-*` (`scripts/check/lib/derivedClaimsDiff.mjs`). Awọn ipele Queue (`merge_group`, Mergify drafts, `omni-queue/**`) ko ṣe idajọ lẹẹkansi: wọn ṣe idajọ PRs ẹnu-ọna ti o ti ṣe idajọ ni ọkọọkan.
+Ní mode `pr`, àwọn ẹ̀ka writer lè ṣàtúnṣe àwọn iye tí a ń ṣàkóso: `chore/derived-*` (PR refresh
+alẹ́), `release/v*`, àti àwọn ìgbìmọ̀ ìtumọ̀ `docs/i18n-*` àti `chore/i18n-*`
+(`scripts/check/lib/derivedClaimsDiff.mjs`). Àwọn batch queue (`merge_group`, àwọn draft Mergify,
+`omni-queue/**`) kò tún jẹ́ àyẹ̀wò lẹ́ẹ̀kan síi: wọ́n ń kó àwọn PR tí gate ti ṣàyẹ̀wò lọ́kọ̀ọ̀kan jọ.
 
-Awọn koodu ijade: `0` mọ · `1` STRICT fiseete (tabi rirọ rirọ pẹlu `--strict`) tabi irufin iye-iṣakoso · `2` amayederun — awọn otitọ koodu ko le ṣe gbigba (iwadii tsx kuna tabi ti akoko; akoko ipari jẹ `OMNIROUTE_FACTS_TIMEOUT_MS`, aiyipada 600000 ms) tabi, ni CI, ipilẹ PR ko le yanju. Ijade 2 kii ṣe iyatọ iwe rara: tun ṣiṣẹ iṣẹ naa tabi ṣatunṣe agbegbe naa.
+Àwọn exit code: `0` mọ́ · `1` ìyapa STRICT (tàbí ìyapa rọ̀ pẹ̀lú `--strict`) tàbí ìrúfin iye tí a ń ṣàkóso · `2` amáyédẹrùn — a kò lè kó àwọn facts kóòdù jọ (probe tsx kùnà tàbí timeout ṣẹlẹ̀; timeout náà jẹ́ `OMNIROUTE_FACTS_TIMEOUT_MS`, àkọ́kọ́ rẹ̀ jẹ́ 600000 ms) tàbí, ní CI, a kò lè pinnu PR diff base. Exit 2 kì í ṣe ìyàtọ̀ ìwé-àkọsílẹ̀ rí: tún iṣẹ́ náà ṣiṣẹ́ tàbí ṣàtúnṣe àyíká náà.
 
-Nibo ni ipo kọọkan nṣiṣẹ:
+Ibi tí mode kọ̀ọ̀kan ti ń ṣiṣẹ́:
 
-| Nibo                                                                                                  | Ipo                                                                                                                                                                                          |
-| ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ẹya PR — `ci.yml` iṣẹ `docs-sync-strict`, igbesẹ `quality.yml` "ipeye awọn iwe aṣẹ"                   | `pr` (laifọwọyi); iṣẹ naa kọja ipilẹ bi `BASE_SHA` ati ṣayẹwo pẹlu `fetch-depth: 2`                                                                                                          |
-| `merge_group`, awọn oludije `omni-queue/**`, akojọpọ ẹnu-ọna ọkọ oju-irin apapọ                       | `pr`                                                                                                                                                                                         |
-| Tu silẹ PR (`release/v* → main`), awọn titari, iṣeto ati awọn ṣiṣe afọwọṣe                            | `release`                                                                                                                                                                                    |
-| Itusilẹ-Awọ ewe (`scripts/quality/validate-release-green.mjs`)                                        | awọn ohun HARD ṣiṣẹ pẹlu `OMNIROUTE_GATE_MODE=pr` ("Ṣe ipilẹ naa fọ?"); nkan DRIFT `derived-refresh` nṣiṣẹ `npm run release:refresh-derived -- --check` (iwo to muna, ko ṣi pupa-ipilẹ rara) |
-| Itusilẹ (awọn ipele `/generate-release` 0a ati 1; wiwọ imọ-ẹrọ jẹ iyipada ti a fọwọsi ti oniwun lọtọ) | `npm run release:refresh-derived` kọ awọn faili ti a ti mu; awọn sọwedowo ti ara PR ti tu silẹ lẹhinna ṣiṣe ni ipo `release`                                                                 |
-| `nightly-derived-refresh.yml` (ojoojumọ, `release/vX.Y.Z` ti o ga julọ, ti fo labẹ idasilẹ-didi)      | `npm run release:refresh-derived -- --profile=nightly`; lori iyatọ o jẹ ki ONE PR ṣii lati `chore/derived-refresh`; ko dapọ                                                                  |
+| Where                                                                                                   | Mode                                                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PR àfidámọ̀ — `ci.yml` iṣẹ́ `docs-sync-strict`, ìgbésẹ̀ "Docs accuracy" nínú `quality.yml`                 | `pr` (laifọwọ́ṣe); iṣẹ́ náà ń fi base ránṣẹ́ gẹ́gẹ́ bí `BASE_SHA`, ó sì ń ṣàyẹ̀wò pẹ̀lú `fetch-depth: 2`                                                                                                   |
+| `merge_group`, àwọn olùdíje `omni-queue/**`, àtòjọ ẹnu-ọ̀nà kíkún ti merge train                         | `pr`                                                                                                                                                                                                |
+| PR ìtúsílẹ̀ (`release/v* → main`), àwọn push, àwọn ìṣiṣẹ́ tí a ṣètò àti ọwọ́                               | `release`                                                                                                                                                                                           |
+| Release-Green (`scripts/quality/validate-release-green.mjs`)                                            | Àwọn ohun HARD ń ṣiṣẹ́ pẹ̀lú `OMNIROUTE_GATE_MODE=pr` ("ṣé base ló fa ìṣòro náà?"); ohun DRIFT `derived-refresh` ń ṣiṣẹ́ `npm run release:refresh-derived -- --check` (ìwòye líle, kò ṣí base-red láé) |
+| Release (`/generate-release` phases 0a àti 1; wiring skill jẹ́ àyípadà ọ̀tọ̀ tí owner fọwọ́sí)              | `npm run release:refresh-derived` ń kọ àwọn fáìlì derived; àwọn àyẹ̀wò ti PR ìtúsílẹ̀ fúnra rẹ̀ sì ń ṣiṣẹ́ ní mode `release`                                                                            |
+| `nightly-derived-refresh.yml` (lojoojúmọ́, `release/vX.Y.Z` tó ga jù lọ, a máa fo o lábẹ́ release-freeze) | `npm run release:refresh-derived -- --profile=nightly`; bí diff bá wà, ó máa ń pa ONE PR sílẹ̀ láti `chore/derived-refresh`; kò máa merge rí                                                         |
 
-Awọn aṣẹ lẹhin rẹ:
+Àwọn àṣẹ tó wà lẹ́yìn èyí:
 
-- `npm run facts` ṣe atẹjade gbogbo nọmba ti a mu bi JSON (`scripts/release/facts.mjs`). `--key=code.mcpTools` ṣe atẹjade iye kan, `--snapshot` ka aworan ifaramọ dipo igi laaye. Jade 2 nigbati awọn otitọ ko le gba.
-- `npm run release:refresh-derived` (`scripts/release/refresh-derived.mjs`) recomputes the derived files in one pass, in this order (step ids for `--only=`): `provider-reference` (`docs/reference/PROVIDER_REFERENCE.md`), `facts` (the snapshot), `numbers` (the counts gate's rewrite plan applied to the docs, then carried to their `docs/i18n/` mirrors), `readme-diagrams`, `skills` (generated `SKILL.md`), `e2e-timings` (skipped until the tree ships `syncE2eTimings`), `ui-keys` (prunes keys `en.json` dropped and, with `--rewritten-since=<ref>` — default `origin/main` — re-queues English values rewritten since the last release; the values are translated in the same run by the backend configured in the environment or in `.env` (`OMNIROUTE_TRANSLATION_*`, only those keys are read) or by the Google engine. Without a backend it never writes `__MISSING__` markers: the release profile fails, the nightly skips the keys, and `--allow-untranslated` writes them on purpose), `llm-mirrors` and `verify-generated` (after a write, `check:generated-artifacts` and `check:agent-skills-sync` in release mode must pass; skipped in `--check` and when `--only` leaves it out; a failure is exit 2). The `changelog` step is opt-in (`--with-changelog`, release profile only). `--profile=nightly` never touches a version claim. With `-- --check` it writes nothing and exits 1 when any file would change or a managed value needs a manual edit (listing both); exit 2 on an infrastructure failure. `--json` prints the result as JSON.
-- `docs/reference/derived-facts.json` ni aworan ti awọn otitọ isọdọtun ti o kẹhin ti a lo. Itura nikan ni o kọ ọ. Awọn olupilẹṣẹ README SVG ka rẹ, ati awọn idanwo ẹyọ-akoko PR ṣe afiwe awọn iwe adehun ti o ṣe ati ipilẹṣẹ awọn faili pẹlu — rara pẹlu koodu ifiwe. Ifiwewe ifiwe ẹyọkan ti suite naa ni “itura itusilẹ tilekun ọna” ni `tests/unit/check-docs-counts-sync.test.ts`: pẹlu awọn ododo laaye, ero atunto isọdọtun ti a lo ni iranti ko fi iṣipopada STRICT ko ṣe ijabọ, ati pe atungbero ko yipada ohunkohun.
+- `npm run facts` ń tẹ gbogbo nọ́mbà derived jáde gẹ́gẹ́ bí JSON (`scripts/release/facts.mjs`).
+  `--key=code.mcpTools` ń tẹ iye kan jáde, `--snapshot` ń ka snapshot tí a commit dípò igi live.
+  Exit 2 máa ń ṣẹlẹ̀ nígbà tí a kò bá lè kó àwọn facts jọ.
+- `npm run release:refresh-derived` (`scripts/release/refresh-derived.mjs`) tún ń ṣe àwọn fáìlì derived ní ìgbésẹ̀ kan, ní àṣẹ yìí (step ids fún `--only=`): `provider-reference`
+  (`docs/reference/PROVIDER_REFERENCE.md`), `facts` (snapshot náà), `docker-pulls`, `numbers`
+  (rewrite plan ti counts gate lò sí docs, lẹ́yìn náà a gbé e lọ sí àwọn mirror `docs/i18n/` wọn),
+  `readme-diagrams`, `skills` (`SKILL.md` tí a ṣe jáde), `e2e-timings` (a máa fo títí igi náà yóò fi gbé `syncE2eTimings`), `ui-keys` (ó ń gé àwọn kọ́kọ́rọ́ tí `en.json` yọ kúrò, àti pẹ̀lú
+  `--rewritten-since=<ref>` — àìpẹ̀yà `origin/main` — ó tún ń fi àwọn iye Gẹ̀ẹ́sì tí a tún kọ láti ìtúsílẹ̀ tó kọjá sí ìtòlẹ́sẹẹsẹ̀; backend tí a ṣètò nínú ayíká tàbí nínú `.env` ló ń túmọ̀ àwọn iye náà ní ìṣiṣẹ́ kan náà (`OMNIROUTE_TRANSLATION_*`, àwọn kọ́kọ́rọ́ wọ̀nyí nìkan ni a ń kà) tàbí engine Google. Láìsí backend, kò ní kọ àwọn àmì `__MISSING__` rí: profile ìtúsílẹ̀ máa ń kuna, nightly máa ń fo àwọn kọ́kọ́rọ́ náà, `--allow-untranslated` sì máa ń kọ wọ́n ní ìmọ̀ọ́mọ̀), `llm-mirrors` àti `verify-generated` (lẹ́yìn kíkọ, `check:generated-artifacts`
+  àti `check:agent-skills-sync` ní mode release gbọ́dọ̀ kọjá; a máa fo wọ́n nínú `--check` àti nígbà tí `--only`
+  bá yọ wọ́n sílẹ̀; ìkùnà máa ń jẹ́ exit 2). Ìgbésẹ̀
+  `changelog` jẹ́ opt-in (`--with-changelog`, profile ìtúsílẹ̀ nìkan). `--profile=nightly`
+  kò kan ìkéde version rí. Pẹ̀lú `-- --check` kò kọ ohunkóhun, ó sì máa ń jáde 1 nígbà tí fáìlì kankan bá fẹ́ yí padà tàbí tí iye tí a ń ṣàkóso bá nílò àtúnṣe ọwọ́ (ó máa ń ṣe àkójọ méjèèjì); exit 2 máa ń ṣẹlẹ̀ lórí ìkùnà amáyédẹrùn. `--json` ń tẹ àbájáde náà jáde gẹ́gẹ́ bí JSON. Ìgbésẹ̀ `docker-pulls` ń kó iye pulls ti `diegosouzapw/omniroute` àti `cheaperinference/omniroute` jọ lórí Docker Hub, ó sì ń kọ badge tí a ṣe àgbékalẹ̀ sí `docs/badges/docker-pulls.json`. A máa ń fo ìgbésẹ̀ náà nínú `--check`, refresh náà sì ń bá a lọ pẹ̀lú fáìlì badge tó wà tẹ́lẹ̀ bí ìbéèrè Docker Hub bá kuna.
+- `docs/reference/derived-facts.json` jẹ́ snapshot àwọn facts tí refresh tó kọjá lò. Refresh nìkan ló ń kọ ọ́. Àwọn olùṣẹ̀dá README SVG ló ń kà á, àwọn ìdánwò unit ní àkókò PR sì ń fi docs tí a commit àti àwọn fáìlì tí a ṣẹ̀dá wé e — kì í ṣe pẹ̀lú code live. Ìfiwéra live kan ṣoṣo nínú suite ni "release refresh closes the cycle" nínú
+  `tests/unit/check-docs-counts-sync.test.ts`: pẹ̀lú àwọn facts live, rewrite plan refresh tí a lò sínú memory kì í fi STRICT drift kankan tí kò bá ròyìn sílẹ̀, àti ìṣètò ètò lẹ́ẹ̀kansi kò yí ohunkóhun padà.
 
-Lati ṣe ẹda ni agbegbe (awọn aṣiṣe ṣiṣe agbegbe kan si `release`):
+Láti tún ṣe é ní agbègbè (ìṣiṣẹ́ agbègbè máa ń bẹ̀rẹ̀ pẹ̀lú `release`):
 
 ```bash
-npm run check:docs-counts                                       # release: strict, live facts
-node scripts/check/check-docs-counts-sync.mjs --mode=pr          # what a feature PR is judged on
+npm run check:docs-counts                                       # release: líle, àwọn facts live
+node scripts/check/check-docs-counts-sync.mjs --mode=pr          # ohun tí a máa fi ṣe ìdájọ́ PR àfidámọ̀
 OMNIROUTE_GATE_MODE=pr BASE_REF="origin/release/v$(node -p "require('./package.json').version")" npm run check:docs-counts
-npm run release:refresh-derived -- --check                       # what the release would rewrite
+npm run release:refresh-derived -- --check                       # ohun tí release máa tún kọ
 ```
 
-Laisi ipilẹ ti o le yanju (ko si `BASE_SHA`/`BASE_REF`, ko si `origin/release/v<version>` agbegbe) agbegbe `pr` kan ṣe atẹjade ikilọ kan ati fo iyatọ dipo ikuna.
+Láìsí base tí a lè yanjú (kò sí `BASE_SHA`/`BASE_REF`, kò sì sí `origin/release/v<version>` agbègbè) ìṣiṣẹ́ agbègbè
+`pr` máa ń tẹ ìkìlọ̀ jáde, ó sì máa ń fo diff dípò kí ó kuna.
 
-### Job: `i18n-ui-coverage`
+### Iṣẹ́: `i18n-ui-coverage`
 
-| Iwe afọwọkọ                    | Awọn ẹtọ                                                                                                                                                                               | Ìdènà                     |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| `check-ui-keys-coverage` (ila) | agbegbe bọtini UI i18n jẹ ≥ 65%                                                                                                                                                        | Bẹẹni (awọn ipo mejeeji)  |
-| `check:ui-icu`                 | Gbogbo ifiranṣẹ ti gbogbo UI katalogi ṣe akopọ pẹlu `IntlMessageFormat`                                                                                                                | Bẹẹni (awọn ipo mejeeji)  |
-| `check-ui-value-drift` (ila)   | Gẹẹsi ti a tun kọ** iye** fi oju ko stale translation sile                                                                                                                             | Bẹẹni (ipo itusilẹ nikan) |
-| `check-new-key-coverage` (ila) | A** titun** Bọtini Gẹẹsi jẹ itumọ ni gbogbo agbegbe — a ti kọ ami ami `__MISSING__:` kan                                                                                               | Bẹẹni (ipo itusilẹ nikan) |
-| `check-key-completeness` (ila) | Gbogbo UI katalogi (ati, pẹlu `--catalog=cli`, gbogbo CLI katalogi) gbejade gangan ṣeto bọtini ti awọn oniwe `en.json`; ni ipo `pr`, katalogi kọọkan PR yipada si ararẹ ni ipilẹ iṣọpọ | Bẹẹni (awọn ipo mejeeji)  |
-| `check-translation-ratio`      | Iwọn itumọ-gidi fun agbegbe (aami-si-Gẹẹsi / ibi ipamọ / awọn ewe ti o padanu ni ita atokọ iyọọda) ko gbọdọ kọja `config/quality/i18n-translation-baseline.json` + slack               | Bẹẹni (ipo itusilẹ nikan) |
+| Àkọsílẹ̀                           | Ohun tí ó ń fọwọ́sí                                                                                                                                                                     | Dídènà                    |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| `check-ui-keys-coverage` (inline) | Ìbòkè UI i18n key jẹ́ ≥ 65%                                                                                                                                                             | Bẹ́ẹ̀ni (àwọn ipo méjèèjì)  |
+| `check:ui-icu`                    | Gbogbo ìfiránṣẹ́ inú gbogbo kàtàlógù UI ń ṣàkójọ pẹ̀lú `IntlMessageFormat`                                                                                                               | Bẹ́ẹ̀ni (àwọn ipo méjèèjì)  |
+| `check-ui-value-drift` (inline)   | **Iye** Gẹ̀ẹ́sì tí a tún kọ kò fi ìtumọ̀ tó ti gbó sílẹ̀                                                                                                                                   | Bẹ́ẹ̀ni (ipo release nìkan) |
+| `check-new-key-coverage` (inline) | A túmọ̀ kọ́kọ́rọ́ Gẹ̀ẹ́sì **tuntun** nínú gbogbo locale — a kọ àmì `__MISSING__:`                                                                                                            | Bẹ́ẹ̀ni (ipo release nìkan) |
+| `check-key-completeness` (inline) | Gbogbo kàtàlógù UI (àti, pẹ̀lú `--catalog=cli`, gbogbo kàtàlógù CLI) gbé àkójọpọ̀ kọ́kọ́rọ́ `en.json` gan-an; ní ipo `pr`, kàtàlógù kọ̀ọ̀kan tí PR bá yí padà ni a fi wé ara rẹ̀ ní merge base | Bẹ́ẹ̀ni (àwọn ipo méjèèjì)  |
+| `check-translation-ratio`         | Ìpín ìtumọ̀ gidi fún locale kọ̀ọ̀kan (identical-to-English / placeholder / missing tí ó kù lẹ́yìn allowlist) kò gbọ́dọ̀ ju `config/quality/i18n-translation-baseline.json` + slack lọ        | Bẹ́ẹ̀ni (ipo release nìkan) |
 
-Nilo `fetch-depth: 0` — ẹnu-ọna fiseete iye yato `en.json` si ipilẹ idapọ.
+Ó nílò `fetch-depth: 0` — ẹnubodè value-drift máa ń ṣe àyẹ̀wò ìyàtọ̀ `en.json` pẹ̀lú merge base.
 
-**Awọn ipo meji (lati ọdun 2026-11-13).** Ẹya PR kan ṣafikun tabi tun awọn bọtini kọ ni `en.json` (ati `bin/cli/locales/en.json`) ko si fọwọkan agbegbe miiran; `check:pr-derived-paths` (iṣẹ `pr-test-policy`, idile `config/quality/derived-paths/translation.json`) kuna ẹya PR ti o ṣe. Awọn agbegbe miiran ti pari ni ẹẹkan fun itusilẹ nipasẹ `release:refresh-derived`, eyiti o pe `syncUiKeys()` ni `scripts/i18n/sync-ui-keys.mjs` (fikun awọn bọtini ti o padanu, awọn ti a sọ piruni, samisi awọn itumọ Gẹẹsi ti a tun kọ pẹlu `rewrittenSinceRef`, tumọ), tabi nipasẹ igbi itumọ. Awọn ẹnu-bode naa ka ipo lati `scripts/check/lib/gateMode.mjs`: ni ipo `pr` (ẹya-ara PRs, `merge_group`, `omni-queue/**`) awọn ibode ipo idasilẹ loke `SKIP reason=pr-mode` titẹjade ati jade 0; ni ipo `release` (itusilẹ PR, titari si `main`, `workflow_dispatch`, awọn ṣiṣe agbegbe) wọn muna bi ti iṣaaju, ati lori itusilẹ PR awọn ti o mọ iyatọ gba `BASE_REF=origin/main`, nitorinaa wọn ṣe idajọ gbogbo bọtini ti a fi kun tabi tun-tun. Ṣe awotẹlẹ idajọ ẹya-PR ni agbegbe pẹlu `--mode=pr`.
+**Àwọn ipo méjì (láti 2026-11-13).** PR ẹya kan máa ń fi kọ́kọ́rọ́ kún tàbí tún kọ́ wọn nínú `en.json` (àti
+`bin/cli/locales/en.json`) tí kò sì kan locale mìíràn; `check:pr-derived-paths` (iṣẹ́
+`pr-test-policy`, ẹbí `config/quality/derived-paths/translation.json`) máa ń kuna PR ẹya kan tí
+ó bá ṣe bẹ́ẹ̀. A máa ń parí àwọn locale mìíràn lẹ́ẹ̀kan fún ìtújáde kọ̀ọ̀kan nípasẹ̀
+`release:refresh-derived`, èyí tí ń pe `syncUiKeys()` nínú `scripts/i18n/sync-ui-keys.mjs` (fi kọ́kọ́rọ́
+tí kò sí kún un, yọ àwọn tí a ti ṣubú kúrò, samisi àwọn ìtumọ̀ Gẹ̀ẹ́sì tí a tún kọ pẹ̀lú
+`rewrittenSinceRef`, túmọ̀ wọn), tàbí nípasẹ̀ ìgbìmọ̀ ìtumọ̀. Àwọn ẹnubodè máa ń ka ipo náà láti
+`scripts/check/lib/gateMode.mjs`: ní ipo `pr` (PR ẹ̀yà, `merge_group`, `omni-queue/**`) àwọn ẹnubodè
+ipo-release tó wà lókè máa ń tẹ `SKIP reason=pr-mode` jáde, wọ́n sì máa ń jáde pẹ̀lú 0; ní ipo
+`release` (PR ìtújáde, àwọn ìfìwéránṣẹ́ sí `main`, `workflow_dispatch`, àwọn ìṣiṣẹ́ agbègbè) wọ́n
+gbóná gẹ́gẹ́ bí tẹ́lẹ̀, àti lórí PR ìtújáde àwọn tó mọ̀ ìyàtọ̀ máa ń gba `BASE_REF=origin/main`, kí wọ́n
+lè ṣe ìdájọ́ gbogbo kọ́kọ́rọ́ tí àyíká náà fi kún tàbí tún kọ. Ṣàgbéyẹ̀wò ìpinnu PR-ẹ̀yà ní agbègbè pẹ̀lú
+`--mode=pr`.
 
-PR ti o tun yi awọn iwe akọọlẹ agbegbe pada ni ipo `pr` (igbi itumọ kan, itusilẹ itusilẹ, atunṣe-itumọ nikan) ko fo: `check-key-completeness` ṣe idajọ katalogi kọọkan o yipada lodi si katalogi kanna ni ipilẹ iṣọpọ (`scripts/i18n/lib/touched-catalogs.mjs`) ti o kuna lori bọtini kan ti katalogi ti sọnu, bọtini `en.json` ko ni, itumọ gidi kan tabi ami ọrọ Gẹẹsi si `__MISSING__:` kan placeholders/tags ti English okun PR ko fi ọwọ kan. Katalogi tuntun ninu PR gbọdọ gbe gbogbo bọtini `en.json` ṣeto. Iyẹn ni wiwa, fun awọn katalogi a fọwọkan PR, kini ipin ati awọn ẹnu-ọna CLI-parity yoo rii.
+PR kan tí ó bá tún ń yí kàtàlógù locale padà ní ipo `pr` (ìgbìmọ̀ ìtumọ̀, ìtúnṣe ìtújáde, àtúnṣe
+tó jẹ́ ti ìtumọ̀ nìkan) kò ní fo kọjá: `check-key-completeness` máa ń ṣe ìdájọ́ kàtàlógù kọ̀ọ̀kan tí ó
+yí padà lòdì sí kàtàlógù kan náà ní merge base (`scripts/i18n/lib/touched-catalogs.mjs`), ó sì máa ń
+kuna lórí kọ́kọ́rọ́ tí kàtàlógù náà pàdánù, kọ́kọ́rọ́ tí `en.json` kò ní, ìtumọ̀ gidi tí ó yí padà sí
+àmì `__MISSING__:` tàbí sí ọ̀rọ̀ Gẹ̀ẹ́sì, tàbí iye tí kò tún ṣe àfihàn àwọn placeholder/tag tí ọ̀rọ̀
+Gẹ̀ẹ́sì kan ní tí PR kò fọwọ́ kan. Kàtàlógù tuntun nínú PR gbọ́dọ̀ gbé gbogbo àkójọpọ̀ kọ́kọ́rọ́
+`en.json`. Èyí bo ohun tí ratio àti àwọn ẹnubodè CLI-parity yóò rí fún àwọn kàtàlógù tí PR bá fọwọ́ kan.
 
-Awọn idanwo ẹyọ-ipin agbegbe (`cli-i18n-catalog`, `i18n-pt-br`, `i18n-vi-completeness`, `i18n-placeholder-parity`) tẹle awọn ipo kanna nipasẹ `tests/_helpers/localeParityMode.ts`: ni ipo `pr` wọn fo awọn iṣeduro bọtini-parity ati fi silẹ si itusilẹ tun ṣe irẹwẹsi ipo ti awọn bọtini ti Gẹẹsi ti yipada lati ipilẹ idapọ (gbogbo bọtini nigbati iṣẹ idanwo aijinile ko le ka). Oluranlọwọ naa ni** nikan** ipo ijẹniniya-fojusi: `check:test-masking` ka `.skip(` ati `{ skip: true }` ṣugbọn kii ṣe iṣiro `{ skip: "<reason>" }` o pada, nitorinaa `tests/unit/locale-parity-mode.test.ts` pin atokọ ti awọn idanwo laaye lati lo — fifi ọkan jẹ atunyẹwo atunyẹwo si atokọ yẹn.
+Àwọn ìdánwò ẹ̀ka locale-parity (`cli-i18n-catalog`, `i18n-pt-br`, `i18n-vi-completeness`,
+`i18n-placeholder-parity`) ń tẹ̀lé àwọn ipo kan náà nípasẹ̀ `tests/_helpers/localeParityMode.ts`: ní
+ipo `pr` wọ́n máa ń fo àwọn ìdánwò key-parity, wọ́n sì máa ń fi placeholder parity ti àwọn kọ́kọ́rọ́ tí
+Gẹ̀ẹ́sì wọn yí padà láti merge base sílẹ̀ fún ìtúnṣe ìtújáde (gbogbo kọ́kọ́rọ́ nígbà tí checkout tí kò jin
+ti iṣẹ́ ìdánwò ẹ̀ka kò bá lè kà á). Olùrànlọ́wọ́ náà ni ìfò conditional tó **kan ṣoṣo** tí a fọwọ́ sí
+gẹ́gẹ́ bí ipo: `check:test-masking` máa ń ka `.skip(` àti `{ skip: true }`, ṣùgbọ́n kò ka
+`{ skip: "<reason>" }` tí ó ń padà; nítorí náà, `tests/unit/locale-parity-mode.test.ts` máa ń dí àkójọ
+àwọn ìdánwò tí a gbà láyè láti lò ó mọ́ — fífi ọ̀kan kún un jẹ́ àtúnṣe tí a gbọ́dọ̀ ṣe àyẹ̀wò.
 
-#### `check-ui-value-drift` — stale-translation ẹnu-bode
+#### `check-ui-value-drift` — ẹnubodè ìtumọ̀ tó ti gbó
 
-Mu ọkan i18n ipadasẹhin awọn ẹnu-bode miiran ti iṣeto ko le rii: iye Gẹẹsi ti tun kọwe ati awọn itumọ ti o wa lati inu _previous_ Gẹẹsi duro lẹhin, nitorinaa awọn olumulo ti kii ṣe Gẹẹsi tẹsiwaju kika ni igboya-ọrọ, ẹda ti ko tọ.
+Ó ń rí ìfàsẹ́yìn i18n kan ṣoṣo tí àwọn ẹnubodè mìíràn kò lè rí nípa ìṣètò: a tún iye Gẹ̀ẹ́sì kọ́, àwọn
+ìtumọ̀ tí a dá lórí Gẹ̀ẹ́sì tó ṣáájú sì dúró sílẹ̀, nítorí náà àwọn oníṣe tí kò lo Gẹ̀ẹ́sì ṣì ń ka ẹ̀dà
+ọ̀rọ̀ tó dájú lójú ṣùgbọ́n tí kò tọ́ mọ́.
 
-Eleyi bawa fun gidi. `oauthModal.googleOAuthWarning` ni a tun kọ nigbati oluranlọwọ iwọle Antigravity de (#5203);** 39 ti 43 agbegbe** pa ọrọ sọ fun awọn oniṣẹ lati "daakọ URL ni kikun ki o si lẹẹmọ si isalẹ" — sisan ti ko le pari fun olupese naa. Ko ṣe akiyesi titi #8463 nitori pe:
+Èyí ti wọlé sí iṣẹ́ gidi. A tún `oauthModal.googleOAuthWarning` kọ́ nígbà tí olùrànlọ́wọ́
+ìwọlé Antigravity dé (#5203); **39 nínú 43 locale** ló pa ọ̀rọ̀ mọ́ tí ń sọ fún àwọn òṣìṣẹ́ pé kí wọ́n
+“copy the full URL and paste it below” — ìṣàn iṣẹ́ kan tí kò lè parí fún olùpèsè yẹn. Kò sí ẹni tó ṣàkíyèsí
+ẹ́ títí di #8463 nítorí pé:
 
-- `sync-ui-keys` nikan backfills awọn bọtini ti o jẹ** ti ko si** , kii ṣe awọn ti o jẹ** diduro** ;
-- `check-ui-keys-coverage` ka bọtini _presence_, nitorinaa awọn iṣiro itumọ ti o duro bi o ti bo;
-- `check-translation-drift` tọpa awọn digi awọn iwe aṣẹ `docs/i18n/<locale>/**.md` — ko ka `src/i18n/messages/*.json` rara. O nṣiṣẹ ni iṣẹ `docs-sync-strict`: imọran lori PRs, ti o muna lori titari ati ni alẹ; Ìgbì ìtúmọ̀ ń sọ àwọn dígí tu, kìí ṣe ẹ̀yà-ara PR.
+- `sync-ui-keys` máa ń fi àwọn kọ́kọ́rọ́ tí **kò sí** kún un nìkan, kò ṣe àwọn tí ó ti **gbó**;
+- `check-ui-keys-coverage` máa ń ka **wíwà** kọ́kọ́rọ́, nítorí náà ìtumọ̀ tó ti gbó ṣì ń gba àmì pé ó wà;
+- `check-translation-drift` máa ń tọ́pinpin àwọn àfihàn ìwé `docs/i18n/<locale>/**.md` —
+  kò ka `src/i18n/messages/*.json` rárá. Ó máa ń ṣiṣẹ́ nínú iṣẹ́ `docs-sync-strict`: ó jẹ́ ìmọ̀ràn lórí PR,
+  ó sì le lórí ìfìwéránṣẹ́ àti nightly; ìgbìmọ̀ ìtumọ̀ máa ń tún àwọn àfihàn náà ṣe, kì í ṣe PR ẹya náà.
 
-**Iyatọ-mọ, kii ṣe atilẹyin ipilẹ.** O ṣe afiwe `en.json` ni ipilẹ idapọ si igi ti n ṣiṣẹ; fun gbogbo bọtini ti iye Gẹẹsi rẹ yipada, eyikeyi agbegbe ti o tun di itumọ ti a ko fi ọwọ kan mu. Eyi mọọmọ** didi gbese ti o ti wa tẹlẹ** — a diff ko le ṣafihan iru Gẹẹsi atijọ ti itumọ pipẹ ti wa lati, nitorinaa ẹnu-bode naa ṣe idajọ kini iyipada lọwọlọwọ kan. Yiyan (ipilẹṣẹ hash-bọtini kan) yoo jẹ iye owo ~ 600 KB ti ipilẹṣẹ, 3 × ipilẹ ti o tobi julọ ti o wa tẹlẹ, ti n tẹ lori gbogbo i18n PR.
+**Ó mọ̀ ìyàtọ̀, kì í ṣe àtẹ̀jáde ìpilẹ̀lẹ̀.** Ó máa ń fi `en.json` tó wà ní merge base wé
+igi iṣẹ́; fún gbogbo kọ́kọ́rọ́ tí iye Gẹ̀ẹ́sì rẹ̀ yí padà, locale èyíkéyìí tí ó ṣì ní ìtumọ̀ tí kò
+yí padà jẹ́ àtijọ́. Èyí mọ̀ọ́mọ̀ **di gbèsè tó ti wà tẹ́lẹ̀ dúró** — ìyàtọ̀ kò lè fi hàn èwo
+Gẹ̀ẹ́sì àtijọ́ ni ìtumọ̀ pípẹ́ yẹn ti wá, nítorí náà ẹnu-ọ̀nà náà ń ṣe ìdájọ́ ohun tí ìyípadà
+lọwọ́lọ́wọ́ kan kan nìkan. Àṣàyàn kejì (hash baseline fún kọ́kọ́rọ́ kọ̀ọ̀kan) yóò ná fáìlì tí a
+ṣẹ̀dá tó tó 600 KB, ìyẹn jẹ́ ìgbà 3 tóbi ju baseline tó tóbi jù lọ lọ, tí yóò sì ń yí padà
+ní gbogbo PR i18n.
 
-Awọn ọna meji lati ni itẹlọrun:
+Àwọn ọ̀nà méjì lo wà láti tẹ́ ẹ lọ́rùn:
 
-1. ṣe imudojuiwọn awọn itumọ ti o kan, tabi
-2. ṣeto wọn si `__MISSING__:<new english>` — asiko asiko naa lẹhinna sin Gẹẹsi ti a ṣe atunṣe (`src/i18n/request.ts::deepMergeFallback`, #7258) ati awọn ila bọtini fun itumọ.
+1. ṣe àtúnṣe àwọn ìtumọ̀ tí ó kan, tàbí
+2. ṣètò wọn sí `__MISSING__:<new english>` — runtime yóò wá fi Gẹ̀ẹ́sì tí a ṣe àtúnṣe
+   náà hàn (`src/i18n/request.ts::deepMergeFallback`, #7258), kọ́kọ́rọ́ náà sì máa wà nínú ìlà
+   fún ìtumọ̀.
 
-Ti o ba ti okun** itumo** yipada, fẹ** lorukọmii bọtini** : bọtini titun ko le jogun itumọ ti o duro. Ilana #8463 ti a lo niyen.
+Tí **ìtumọ̀** gbolóhùn náà bá yí padà, ó dára ká **yí orúkọ kọ́kọ́rọ́ padà**: kọ́kọ́rọ́ tuntun
+kò lè jogún ìtumọ̀ àtijọ́. Èyí ni àpẹẹrẹ tí #8463 lò.
 
 ```bash
-npm run i18n:check-value-drift          # strict (what CI runs)
-npm run i18n:check-value-drift:warn     # report only
+npm run i18n:check-value-drift          # líle (ohun tí CI ń ṣiṣẹ́)
+npm run i18n:check-value-drift:warn     # ròyìn nìkan
 BASE_REF=origin/release/vX.Y.Z npm run i18n:check-value-drift
 ```
 
-Jade 0 pẹlu `SKIP reason=base-unresolved` nigbati awọn ipilẹ katalogi ko le wa ni ka (aijinile oniye lai ipilẹ ref), mirroring `check-openapi-breaking`. Ipo itusilẹ nikan: ẹya PR tun ṣe Gẹẹsi o duro nibẹ; Itusilẹ itusilẹ jẹ ami awọn itumọ ti o fi silẹ (`node scripts/i18n/sync-ui-keys.mjs --rewritten-since=<ref>`, `findStaleTranslations` kanna).
+Ó máa jáde pẹ̀lú 0 àti `SKIP reason=base-unresolved` nígbà tí kò bá ṣeé ka katalogi ìpilẹ̀lẹ̀
+(clone tí kò jinlẹ̀ tí kò ní base ref), gẹ́gẹ́ bí `check-openapi-breaking`. Ipo release nìkan:
+PR ẹya tuntun máa tún Gẹ̀ẹ́sì kọ́, ó sì máa dúró níbẹ̀; ìtúnṣe release máa samisi àwọn ìtumọ̀ tí
+ó fi sílẹ̀ lẹ́yìn náà (`node scripts/i18n/sync-ui-keys.mjs --rewritten-since=<ref>`, tí ó ń lo
+`findStaleTranslations` kan náà).
 
-### Job: `i18n`
+### Iṣẹ́: `i18n`
 
-Matrix i18n afọwọsi ni kikun (iṣẹ kan fun agbegbe). Gbogbo iṣẹ jẹ imọran.
+Mátiriksi ìfọwọ́sí i18n kíkún (iṣẹ́ kan fún locale kọ̀ọ̀kan). Gbogbo iṣẹ́ náà jẹ́ ìmọ̀ràn nìkan.
 
-| Iwe afọwọkọ                     | Awọn ẹtọ                | Ìdènà                                                         |
-| ------------------------------- | ----------------------- | ------------------------------------------------------------- |
-| `validate_translation.py quick` | Ipari itumọ fun agbegbe | **Igbaninimoran** (`continue-on-error: true` lori gbogbo iṣẹ) |
+| Script                          | Ohun tí ó ń fọwọ́sí            | Ìdènà                                                        |
+| ------------------------------- | ----------------------------- | ------------------------------------------------------------ |
+| `validate_translation.py quick` | Kíkún ìtumọ̀ fún locale kọ̀ọ̀kan | **Ìmọ̀ràn nìkan** (`continue-on-error: true` lórí gbogbo iṣẹ́) |
 
-### Job: `pr-test-policy`
+### Iṣẹ́: `pr-test-policy`
 
-Ṣiṣẹ lori awọn ibeere fifa nikan.
+Ó ń ṣiṣẹ́ lórí pull request nìkan.
 
-| Iwe afọwọkọ            | Awọn ẹtọ                                                                                                                             | Ìdènà |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ----- |
-| `check:pr-test-policy` | PRs ti o yi koodu iṣelọpọ pada ni `src/`, `open-sse/`, `electron/`, tabi `bin/` gbọdọ ni tabi mu awọn idanwo dojuiwọn (Ofin Lile #8) | Bẹẹni |
-| `check:test-masking`   | Awọn faili idanwo ti o yipada ko dinku iye assert net tabi ṣafikun `assert.ok(true)` tautologies                                     | Bẹẹni |
-| `check:pr-evidence`    | ara PR tọka ẹrí test/VPS fun iyipada (awọn ilana ilana Lile Ofin #18 nipasẹ grepping PR prose — ẹlẹgẹ, wo Backlog)                   | Bẹẹni |
+| Script                 | Ohun tí ó ń fọwọ́sí                                                                                                                       | Ìdènà |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| `check:pr-test-policy` | PR tó bá yí kóòdù iṣelọpọ padà nínú `src/`, `open-sse/`, `electron/`, tàbí `bin/` gbọ́dọ̀ ní àwọn ìdánwò tàbí ṣe àtúnṣe wọn (Ofin Líle #8) | Béèni |
+| `check:test-masking`   | Àwọn fáìlì ìdánwò tí a yí padà kò dín iye assert lapapọ kù, bẹ́ẹ̀ sì ni wọn kò fi tautology `assert.ok(true)` kún un                       | Béèni |
+| `check:pr-evidence`    | Ara PR ń tọ́ka sí ẹ̀rí ìdánwò/VPS fún ìyípadà náà (ó ń mú Ofin Líle #18 ṣiṣẹ́ nípa wíwa nínú ọ̀rọ̀ PR — ó lè tètè bàjẹ́, wo Backlog)           | Béèni |
 
-### Job: `test-vitest`
+### Iṣẹ́: `test-vitest`
 
-Ṣiṣe lẹhin `build`. Awọn bulọọki dapọ lori ikuna.
+Ó ń ṣiṣẹ́ lẹ́yìn `build`. Àṣìṣe máa ń dí merge lọ́wọ́.
 
-| Suite            | Awọn ẹtọ                                                      | Ìdènà                                                                                                              |
-| ---------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `test:vitest`    | olupin MCP (awọn irinṣẹ 110), autoCombo, cache — vitest asare | Bẹẹni                                                                                                              |
-| `test:vitest:ui` | UI igbeyewo — vitest Isare                                    | **Ìdènà** — awọn ikuna ti o ti wa tẹlẹ ni a yọkuro ni gbangba ni `vitest.config.ts`; awọn ikuna titun kuna iṣẹ naa |
+| Suite            | Ohun tí ó ń fọwọ́sí                                         | Ìdènà                                                                                                  |
+| ---------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `test:vitest`    | MCP server (irinṣẹ́ 110), autoCombo, cache — olùṣiṣẹ́ vitest | Béèni                                                                                                  |
+| `test:vitest:ui` | Àwọn ìdánwò ẹ̀ka UI — olùṣiṣẹ́ vitest                        | **Ìdènà** — a yọ àwọn àṣìṣe tó ti wà tẹ́lẹ̀ kúrò ní `vitest.config.ts`; àṣìṣe tuntun máa ń ba iṣẹ́ náà jẹ́ |
 
-### Awọn ṣiṣan iṣẹ ni alẹ (ṣeto, imọran)
+### Iṣẹ́: `test-doc-pinned`
 
-Iwọnyi nṣiṣẹ lori iṣeto cron (ati `workflow_dispatch`), kii ṣe lori PRs. Gbogbo wa ni imọran.
+Ó ń ṣiṣẹ́ lórí pull request tí kò ní kóòdù tó yí àwọn document tàbí katalogi ìfiranṣẹ́ padà
+(`code != 'true'` àti `docs == 'true'` tàbí `i18n == 'true'`). Àṣìṣe máa ń dí merge lọ́wọ́
+(ìpò ìwọlé `pr-without-code`, èyí tó bá `if` iṣẹ́ náà mu).
 
-| Ṣiṣan iṣẹ              | Awọn ẹtọ                                                                                                                         | Ìdènà             |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| `nightly-property`     | yara-ṣayẹwo ohun ini igbeyewo pẹlu a ID irugbin + ga ṣiṣe kika                                                                   | **Igbaninimoran** |
-| `nightly-resilience`   | ẹnu-ọna idagbasoke okiti, idarudapọ ẹbi-abẹrẹ, k6 load/soak                                                                      | **Igbaninimoran** |
-| `nightly-llm-security` | Oluso abẹrẹ kiakia (ipo idena) awọn iwadii + garak (fifo laisi aṣiri olupese)                                                    | **Igbaninimoran** |
-| `nightly-schemathesis` | OpenAPI guide fuzzing (isiro) lodi si ifiwe OmniRoute lilo `docs/openapi.yaml` — roboto spec irufin / unhanded 500s (Fase 8 B.4) | **Igbaninimoran** |
-| `nightly-mutation`     | Dimegilio iyipada-iyipada Stryker lori ọna iyara ẹyọkan — ti o yege awọn mutanti dada alailagbara awọn iṣeduro                   | **Igbaninimoran** |
-| `nightly-compat`       | Matrix ibamu ẹrọ Node kọja awọn sakani `engines.node` ti o ni atilẹyin                                                           | **Igbaninimoran** |
+Irú PR bẹ́ẹ̀ máa fo àwọn iṣẹ́ unit, Vitest àti integration kọjá, ṣùgbọ́n àwọn ìdánwò kan máa ń
+ka document tàbí katalogi kan gẹ́gẹ́ bí fáìlì (`AGENTS.md`, `docs/ops/OMNI_QUEUE.md`,
+`docs/openapi.yaml`, `src/i18n/messages/en.json`). Títí di 2026-11-28, wọ́n máa ń ṣiṣẹ́ nìkan
+nínú àkójọpọ̀ omni-queue, níbi tí docs PR tó bá ba ọ̀kan jẹ́ ti máa ń sọ gbogbo àkójọpọ̀ náà di
+pupa.
 
-Awọn ipilẹ iṣẹ ṣiṣe (okiti, TTFB, akoko kikọ) ti wa ni igbasilẹ, kii ṣe gated: wo [`PERF_BASELINE.md`](../ops/PERF_BASELINE.md) (`npm run perf:lts-baseline`).
+| Script                                        | Ohun tí ó ń ṣe                                                                                                                                |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scripts/quality/select-doc-pinned-tests.mjs` | Ó ṣe àkójọ àwọn fáìlì ìdánwò tí a tọ́pinpin tí ó mẹ́nuba document tàbí katalogi tí a yí padà, tàbí àkójọpọ̀ tó ní i nínú                         |
+| `scripts/quality/run-doc-pinned-tests.mjs`    | Ó ń ṣiṣẹ́ àkójọ yẹn pẹ̀lú àwọn àṣẹ `test:unit:ci:shard`, `test:integration:ci`, `test:vitest` àti `test:vitest:ui`, tí a kà láti `package.json` |
+
+A máa ń ka àwọn fáìlì tí a yí padà láti merge commit pull request, parent àkọ́kọ́ rẹ̀ lòdì sí
+merge (`git diff --name-only --no-renames HEAD^1 HEAD`): ohun tí PR náà yí padà lórí tip ìpilẹ̀lẹ̀,
+pẹ̀lú àwọn ọ̀nà méjèèjì fún rename. Orúkọ iṣẹ́ náà kò lo event SHA, kò sì ń gba ohunkóhun jáde,
+ó sì máa ń kùnà tí checkout kò bá jẹ́ merge tó ní parent méjì.
+
+Ìdánwò kan máa ń mẹ́nuba fáìlì kan nípasẹ̀ literal ọ̀nà kan, import (relative, tàbí nípasẹ̀ àwọn
+alias `@/` àti `@omniroute/open-sse/`), tàbí template kan pẹ̀lú interpolation, tí directory
+eékànnì rẹ̀ máa ń kà (`docs/i18n/${locale}/...` ń mẹ́nuba `docs/i18n`). A máa ń tẹ̀lé ipele
+helper kan: module tí kì í ṣe ìdánwò nínú `tests/` tàbí `scripts/` tí ó mẹ́nuba fáìlì tí a yí
+padà máa ń so gbogbo ìdánwò tó import rẹ̀ tàbí tó mẹ́nuba ọ̀nà rẹ̀ mọ́ ọn. Àṣàyàn náà máa ń
+fẹ́ sí ṣiṣe ìdánwò ju kí ó má ṣe é lọ. Fáìlì tí kò sí suite kankan nínú iṣẹ́ yìí tó kó jọ (e2e
+spec, tàbí ìdánwò sub-package) máa wà nínú àkótán iṣẹ́ náà, a kò sì ní ṣiṣẹ́ é.
+
+Àṣàyàn òfo máa ń parí iṣẹ́ náà kí fifi sori ẹrọ kankan tó ṣẹlẹ̀. Tí kóòdù bá wà nínú diff, iṣẹ́ náà máa fo: àwọn iṣẹ́ unit, Vitest àti integration máa ń ṣiṣẹ́ gbogbo ìdánwò.
+
+Ohun tí àṣàyàn náà kò tíì lè rí, tí ó sì tún máa ń ṣiṣẹ́ nínú batch nìkan:
+
+- ìwé kan tí a dé bá nípasẹ̀ àwọn modulu olùrànlọ́wọ́ méjì tàbí jù bẹ́ẹ̀ lọ (olùrànlọ́wọ́ olùrànlọ́wọ́ kan);
+- ìwé kan tí script kan tí ìdánwò náà dá sílẹ̀ kà láìsọ́ ọ̀nà script náà di literal, tàbí tí modulu kan lábẹ́ `src/` tàbí `open-sse/` tí ìdánwò náà ń wọlé sí kà.
+
+### Àwọn workflow alẹ́ (tí a ṣètò, fún ìmọ̀ràn)
+
+Àwọn wọ̀nyí máa ń ṣiṣẹ́ gẹ́gẹ́ bí ìṣètò cron (àti `workflow_dispatch`), wọn kì í ṣiṣẹ́ lórí PR. Gbogbo wọn jẹ́ fún ìmọ̀ràn.
+
+| Workflow               | Ohun tí ó ń fìdí rẹ̀ múlẹ̀                                                                                                                                            | Dídi dúró      |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| `nightly-property`     | Àwọn ìdánwò ohun-ini fast-check pẹ̀lú irúgbìn àìlera + iye ìṣiṣẹ́ gíga                                                                                                | **Fún ìmọ̀ràn** |
+| `nightly-resilience`   | Àbáwọlé ìdàgbàsókè heap, chaos fault-injection, k6 load/soak                                                                                                        | **Fún ìmọ̀ràn** |
+| `nightly-llm-security` | Ààbò abẹrẹ promptfoo (block mode) + àwọn ìwádìí garak (a máa fo wọn tí kò bá sí aṣírí provider)                                                                     | **Fún ìmọ̀ràn** |
+| `nightly-schemathesis` | OpenAPI contract fuzzing (schemathesis) lòdì sí OmniRoute tó ń ṣiṣẹ́ pẹ̀lú `docs/openapi.yaml` — ó ń ṣàfihàn àwọn ìrúfin spec / àwọn 500 tí a kò bójú tó (Fase 8 B.4) | **Fún ìmọ̀ràn** |
+| `nightly-mutation`     | Àbájáde mutation-testing Stryker lórí fast unit lane — àwọn mutants tó ṣẹ́ kù ń ṣàfihàn àwọn assert aláìlera                                                         | **Fún ìmọ̀ràn** |
+| `nightly-compat`       | Matrix ìbámu engine Node káàkiri àwọn ààlà `engines.node` tí a ń ṣètìlẹ́yìn fún                                                                                      | **Fún ìmọ̀ràn** |
+
+A máa ń gbasilẹ àwọn ìpìlẹ̀ iṣẹ́ (heap, TTFB, àkókò build), a kì í fi wọn ṣe àyẹ̀wò dídí: wo [`PERF_BASELINE.md`](../ops/PERF_BASELINE.md) (`npm run perf:lts-baseline`).
 
 ---
 
@@ -363,55 +724,109 @@ Oludije omni-queue (titari si `omni-queue/**`, wo [OMNI_QUEUE.md](../ops/OMNI_QU
 2. Pa `_policy` kuro lati `quality-baseline.json` (tun-apa `--require-tighten` ati ile-ifowopamọ alẹ), mu pada `THRESHOLD = 36` (tabi ga julọ) ni `check-openapi-coverage.mjs`.
 3. Din kọja idiwọn nibiti modularization ti sanwo: iwọn-faili `cap` pada si 1000 (tabi 800), awọn ilẹ ipakà + 5, awọn okeere okeere 0 fun awọn idii modularized.
 
-## Ipilẹ Ratchet (`quality-baseline.json`)
+## Ìpìlẹ̀ Ratchet (`quality-baseline.json`)
 
-Enjini ratchet (`scripts/quality/check-quality-ratchet.mjs`) ka `quality-baseline.json` o si ṣe afiwe rẹ si `quality-metrics.json` ti a ṣẹṣẹ gba. Metiriki eyikeyi ti o tun kọja epsilon rẹ kuna kikọ.
+Ẹ̀rọ ratchet (`scripts/quality/check-quality-ratchet.mjs`) máa ń ka `quality-baseline.json`
+ó sì máa ń fi wé `quality-metrics.json` tí a ṣẹ̀ṣẹ̀ kó jọ. Mítíríkì èyíkéyìí tí ó bá padàsẹ́yìn
+rékọjá epsilon rẹ̀ máa ń jẹ́ kí build kùnà. Nínú `ci.yml`, ẹ̀rọ náà ń ṣiṣẹ́ lẹ́ẹ̀mejì, lórí àwọn
+apá baseline tí kò bára dé: `--only coverage.` nínú `test-coverage` àti `--except coverage.` nínú
+`quality-gate` (wo [Ratchet coverage ń ṣiṣẹ́ nínú `test-coverage`](#the-coverage-ratchet-runs-in-test-coverage)).
 
-Awọn metiriki tọpa lọwọlọwọ:
+Àwọn mítíríkì tí a ń tọpinpin lọ́wọ́lọ́wọ́:
 
-| Metiriki              | Itọsọna | Itumo                            |
-| --------------------- | ------- | -------------------------------- |
-| `eslintWarnings`      | `down`  | kika ikilọ ESLint ko gbọdọ dagba |
-| `coverage.statements` | `up`    | Alaye agbegbe ko gbọdọ ṣubu      |
-| `coverage.lines`      | `up`    | Agbegbe ila ko gbọdọ ṣubu        |
-| `coverage.functions`  | `up`    | Iṣeduro iṣẹ ko gbọdọ ṣubu        |
-| `coverage.branches`   | `up`    | Agbegbe ẹka ko gbọdọ ṣubu        |
+| Mítíríkì              | Ìtọ́sọ́nà | Ìtumọ̀                               |
+| --------------------- | ------- | ----------------------------------- |
+| `eslintWarnings`      | `down`  | Iye ìkìlọ̀ ESLint kò gbọ́dọ̀ pọ̀ sí i   |
+| `coverage.statements` | `up`    | Coverage statement kò gbọ́dọ̀ lọ sílẹ̀ |
+| `coverage.lines`      | `up`    | Coverage laini kò gbọ́dọ̀ lọ sílẹ̀     |
+| `coverage.functions`  | `up`    | Coverage iṣẹ́ kò gbọ́dọ̀ lọ sílẹ̀       |
+| `coverage.branches`   | `up`    | Coverage ẹ̀ka kò gbọ́dọ̀ lọ sílẹ̀       |
 
-Lati ṣe imudojuiwọn ipilẹ-ipilẹ lẹhin ilọsiwaju tootọ:
+Láti ṣe àfihàn baseline lẹ́yìn ìmúdàgbàsókè gidi:
 
 ```bash
 npm run quality:ratchet -- --update
 git add quality-baseline.json
 ```
 
-Asia `--update` kọ awọn iye iwọn lọwọlọwọ sinu `quality-baseline.json`. Ifowopamọ ilọsiwaju jẹ iṣẹ release/nightly, kii ṣe ẹya PR's: `--require-tighten` (Fase 6A.5) kuna ilọsiwaju ti ko ni banki nikan ni ipo idasilẹ (titari, iṣeto, idasilẹ PR, awọn ṣiṣe agbegbe). Ninu ẹya PR (ipo ẹnu-ọna `pr` ) o tẹ ilọsiwaju naa bi alaye ati kọja; ipadasẹhin kuna ni awọn ipo mejeeji. Lakoko ipele iyara o jẹ imọran nibi gbogbo (`_policy.requireTighten: false`). Wo [Awọn faili ti ipilẹṣẹ ati awọn ipilẹ ti a mu jade](#generated-files-and-derived-baselines-written-at-release).
+Àṣàyàn `--update` máa ń kọ àwọn iye tí a díwọ̀n lọ́wọ́lọ́wọ́ sínú `quality-baseline.json`.
+Fífipamọ́ ìmúdàgbàsókè jẹ́ iṣẹ́ release/nightly, kì í ṣe ti PR feature: `--require-tighten`
+(Fase 6A.5) máa ń jẹ́ kí ìmúdàgbàsókè tí a kò bá fipamọ́ kùnà nìkan ní release mode (push, schedule, release PR,
+àti àwọn ìṣiṣẹ́ lágbègbè). Nínú feature PR (`pr` gate mode), ó máa ń tẹ ìmúdàgbàsókè jáde gẹ́gẹ́ bí ìwífún
+ó sì máa ń kọjá; ìpadàsẹ́yìn máa ń kùnà ní àwọn mode méjèèjì. Ní àkókò velocity, ó jẹ́ ìmọ̀ràn ní gbogbo ibi
+(`_policy.requireTighten: false`). Wo
+[Àwọn fáìlì tí a ṣe àti àwọn baseline tí a yọ jáde](#generated-files-and-derived-baselines-written-at-release).
 
-### CodeQL ratchet: sọji cadence ati Afowoyi okunfa
+### Ratchet CodeQL: ìṣètò àkókò àtúntò àti ìfọwọ́sí pẹ̀lú ọwọ́
 
-`check:codeql-ratchet`** ipinle repo, ti a tu lori iṣeto — kii ṣe fun PR.** `gh api repos/diegosouzapw/OmniRoute/code-scanning/default-setup` ṣe ijabọ `state: configured`, `schedule: weekly`: ọlọjẹ iṣeto-aiyipada GitHub, kii ṣe itupalẹ titari-kọọkan. Nitori: lẹhin ti a PR ti FIXES titaniji dapọ, awọn ratchet ntọju kika awọn atijọ, ti o ga kika titi ti nigbamii ti eto ọlọjẹ nṣiṣẹ — ki o Ijabọ a padasehin lori gbogbo ìmọ PR, pẹlu awọn ojoro PR's ti ara telẹ-ups, titi ti ọlọjẹ yẹ soke.
+**Ààlà.** Nígbà pull request kan (`CODEQL_RATCHET_SCOPE: auto` nínú `ci.yml` → `quality-gate` àti
+`quality.yml` → `lint-guard`), gate máa ń ṣe àyẹ̀wò ohun tí PR náà mú wá: àwọn ìkìlọ̀ CodeQL tí ó ṣí sílẹ̀
+nínú àyẹ̀wò ti PR fúnra rẹ̀ (`refs/pull/N/head`, ní commit orí), tí nọ́ńbà ìkìlọ̀ wọn kò sí ní ṣí sílẹ̀ lórí
+ẹ̀ka base. Ó máa ń kùnà nìkan nígbà tí PR bá mú ó kéré tán ìkìlọ̀ kan wá, tí iye base pẹ̀lú àwọn tí a mú wá bá
+kọjá `metrics.codeqlAlerts.value`. Ó máa ń dúró títí dé
+`CODEQL_RATCHET_WAIT_SECONDS` (900 nínú workflow méjèèjì; `--wait` ló bori rẹ̀), ó sì máa ń béèrè lẹ́ẹ̀kan
+ní gbogbo ìṣẹ́jú 60 fún àyẹ̀wò orí. A máa tún 5xx gbìyànjú lẹ́ẹ̀kan. Bí kò bá sí àyẹ̀wò, tàbí aṣìṣe API mìíràn
+bá wáyé, ó máa yí padà sí release scope tí ó wà ní ìsàlẹ̀, ó sì máa sọ bẹ́ẹ̀ nínú log. Nígbà tí base bá ti
+kọjá àjà `ceiling`, PR scope máa ń tẹ àfihàn `::warning` ("release over the CodeQL ceiling: N > M") jáde
+lórí àyẹ̀wò PR láì jẹ́ kí PR náà kùnà. O lè tún verdict PR ṣe ní àgbègbè pẹ̀lú
+`node scripts/check/check-codeql-ratchet.mjs --scope pr --pr <N> --head <sha> --base <branch>`.
 
-**Atunse ọwọ** : `gh workflow run codeql.yml --ref release/vX.Y.Z` tun ṣe itupalẹ naa ati tun ṣe atunjade awọn itaniji laarin awọn iṣẹju. Ka `.github/workflows/codeql.yml` akọkọ — akọsori rẹ ṣe alaye pe o jẹ `workflow_dispatch` -only** nitori pe o lodi si “iṣagbekalẹ aiyipada” GitHub** (`CodeQL analyses from advanced configurations cannot be processed when the default setup is enabled`). mimu-pada sipo `push`/`pull_request`/ `schedule` okunfa nbeere ohun** igbese eni akọkọ** : Eto → koodu aabo → CodeQL: Aiyipada → To ti ni ilọsiwaju. Maṣe ṣafikun okunfa `schedule:` laisi iyipada — yẹn yoo ṣe awọn ṣiṣe ti kuna nikan.
+**Ibi tí release scope ti ń dí.** Release scope máa ń ka àwọn ìkìlọ̀ tí ẹ̀ka àkọ́kọ́ ti ṣí sílẹ̀ sí àjà náà.
+Ó máa ń dí àwọn push sí `main` nìkan: `ci.yml` àti `quality.yml` máa ń ṣiṣẹ́ lórí push fún `main` àti
+`omni-queue/**` nìkan, ìgbésẹ̀ náà sì jẹ́ `continue-on-error` lórí olùdíje omni-queue, Release-Green sì máa
+ń forúkọ rẹ̀ sílẹ̀ gẹ́gẹ́ bí ohun DRIFT, èyí tí kì í ṣí base-red rí. Nítorí náà, kí `main` tó dé, release tí
+ó bá kọjá àjà náà kì í dí ohunkóhun: PR méjì tí ọ̀kọ̀ọ̀kan bá fi ìkìlọ̀ kan kún base kan tí ó wà ní 5 máa ń
+kọjá, release náà sì dé 7 láìsí àyẹ̀wò pupa, àfihàn `::warning` nìkan ni yóò wà lórí àwọn PR tó tẹ̀lé.
+`validate-release-green.mjs --codeql-hard` tí a yan láti mú ṣiṣẹ́ (ó wa ni pipa ní àkọ́kọ́; ẹni tó ni iṣẹ́ náà
+ló máa pinnu) máa ń jẹ́ kí iye tí a díwọ̀n tí ó bá kọjá àjà náà di HARD, ó sì máa ń ṣí issue base-red tí
+ó máa ń dá merges dúró. Ìdíwọ̀n tí a fo kọjá máa ń dúró sí DRIFT. Mímú un ṣiṣẹ́ nínú
+`nightly-release-green.yml` tún nílò `security-events: read` àti `GH_TOKEN` lórí ìgbésẹ̀ ìmúdájú náà.
+Láìsí wọn, ratchet máa ń fo ìdíwọ̀n náà kọjá, ohun náà sì máa ń ròyìn pé "not measured".
 
-**Mu ipilẹsẹ naa di lẹhin ti kika naa lọ silẹ** — `node scripts/check/check-codeql-ratchet.mjs --update` kọwe kika iwọnwọn tuntun sinu `quality-baseline.json` → `metrics.codeqlAlerts.value`, nitorinaa ratchet ko ni ipalọlọ laye ipadasẹhin pada si oke aja atijọ. Apeere ti a ṣiṣẹ (2026-09-02/03): PR #12502 titaniji 7 ti o wa titi (13 → 6 ni iwọn ṣiṣi); PR #12530 mu ipilẹ ti o tutunini di 11 → 6 lati baramu; 6 ti o ku lẹhinna ni a yọ kuro pẹlu idalare fun-ọtun si 0 ṣii.
+Release scope máa ń ka **ipò repo, tí a ń tún ṣe ní àkókò tí a ṣètò — kì í ṣe fún PR kọ̀ọ̀kan.**
+`gh api repos/cheaper-inference/OmniRoute/code-scanning/default-setup` máa ń ròyìn
+`state: configured`, `schedule: weekly`: àyẹ̀wò default-setup GitHub, kì í ṣe àyẹ̀wò fún push kọ̀ọ̀kan.
+Àbájáde rẹ̀ ni pé: lẹ́yìn PR tí ó bá **YỌ** àwọn ìkìlọ̀ kúrò tí ó sì merge, release scope máa ń bá a lọ ní kíkà
+iye àtijọ́ tí ó ga títí àyẹ̀wò tí a ṣètò tó kàn yóò fi ṣiṣẹ́. Àwọn PR tí ó ṣí sílẹ̀ ni a ń ṣe àyẹ̀wò nínú
+PR scope, nítorí náà iye release tí ó ti pẹ́ kò tún máa ń mú kí wọ́n di pupa.
 
-**Iyọkuro jẹ ipe oniṣẹ (Hard Rule #14)** — maṣe yọ titaniji CodeQL kan silẹ laisi gbigbasilẹ idalare imọ-ẹrọ ninu asọye idasile: `won't fix` fun ibeere ilana-oke, `used in tests` fun imuduro idanwo, `false positive` fun sanitizer CodeQL ko le rii (tẹlẹ: `docs/security/ERROR_SANITIZATION.md`).
+**Àtúntò pẹ̀lú ọwọ́**: `gh workflow run codeql.yml --ref release/vX.Y.Z` máa ń tún àyẹ̀wò náà ṣiṣẹ́,
+ó sì máa ń tẹ àwọn ìkìlọ̀ tuntun jáde láàárín ìṣẹ́jú díẹ̀. Kà
+`.github/workflows/codeql.yml`
+kí o tó bẹ̀rẹ̀ — akọ́lé rẹ̀ ṣàlàyé pé `workflow_dispatch`-only ni ó jẹ́ **nítorí pé ó ń bá
+"default setup" GitHub jà** (`CodeQL analyses from advanced configurations cannot be
+processed when the default setup is enabled`). Ìgbésẹ̀ ẹni tó ni iṣẹ́ náà ni a gbọ́dọ̀ ṣe **kí a tó
+padà fi àwọn trigger `push`/`pull_request`/`schedule` sílẹ̀**: Settings → Code security →
+CodeQL: Default → Advanced. Má ṣe fi trigger `schedule:` kún un láìsí ìyípadà yẹn — ó máa
+ń ṣe àwọn run tí yóò kùnà nìkan.
+
+**Mú baseline le síi lẹ́yìn tí iye bá dínkù** — `node scripts/check/check-codeql-ratchet.mjs
+--update` máa ń kọ iye tuntun tí a díwọ̀n sínú `quality-baseline.json` →
+`metrics.codeqlAlerts.value`, kí ratchet má ṣe gba ìpadàsẹ́yìn padà sí àjà àtijọ́ láìsí ariwo.
+Àpẹẹrẹ tí a ṣe (2026-09-02/03): PR #12502 tún àwọn ìkìlọ̀ gidi 7 ṣe
+(13 → 6 tí a díwọ̀n pé ó ṣí sílẹ̀); PR #12530 mú baseline tí a dì sílẹ̀ le síi láti 11 → 6 kí ó bá a mu;
+lẹ́yìn náà a yọ àwọn 6 tó kù kúrò pẹ̀lú ìdálẹ́kọ̀ọ́ fún ìkìlọ̀ kọ̀ọ̀kan, títí iye tí ó ṣí sílẹ̀ fi di 0.
+
+**Olùṣiṣẹ́ ni ó ń pinnu àwọn ìyọkúrò (Ofin Gígùn #14)** — má ṣe yọ ìkìlọ̀ CodeQL kúrò láìkọ ìdálẹ́kọ̀ọ́
+ìmọ̀ ẹ̀rọ sínú comment ìyọkúrò: `won't fix` fún ohun tí ìlànà upstream nílò, `used in tests` fún fixture
+ìdánwò, `false positive` fún sanitizer tí CodeQL kò lè rí (àpẹẹrẹ àkọ́kọ́:
+`docs/security/ERROR_SANITIZATION.md`).
 
 ---
 
-## Ìlànà Àtúndánwò Ìdánwò (WS5.4, v3.8.49)
+## Àtòjọ Ìlànà Ìgbìyànjú Àwọn Ìdánwò (WS5.4, v3.8.49)
 
-Àtúndánwò jẹ́ ti olùṣiṣẹ́ kọ̀ọ̀kan, kì í ṣe ìlànà gbogbogbò — àtúndánwò gbogbogbò máa ń sọ àwọn ìfàsẹ́yìn gidi
-di àṣìṣe aláìdúró tí a kò lè rí:
+Ìgbìyànjú jẹ́ ti runner kọ̀ọ̀kan, kì í ṣe ìgbìyànjú gbogbogbòò fún gbogbo rẹ̀ — ìgbìyànjú gbogbogbòò máa ń yí àwọn ìpadà sẹ́yìn gidi padà sí àwọn àṣìṣe tí a kò rí:
 
-| Olùṣiṣẹ́          | Ìlànà                                                                                                                                                                    | Ìdí                                                                                                                                         |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Playwright (e2e) | `retries: 1` nínú CI nìkan, pẹ̀lú `trace: on-first-retry`                                                                                                                 | Àkókò aṣàwákiri/nẹ́tíwọ́ọ̀kì kò dúró ṣinṣin ní tòótọ́; àtúndánwò kan pẹ̀lú àkọsílẹ̀ ìtẹ̀lé ń sọ àṣìṣe aláìdúró di ohun èlò tí a lè fi ṣàwárí ìṣòro |
-| Vitest           | KÒ SÍ àtúndánwò gbogbogbò. Ìdánwò tí a ti fi ẹ̀rí mú pé kò dúró ṣinṣin máa gba àtúndánwò tó ṣe kedere fún ìdánwò náà nìkan (tí a lè rí nínú diff, tí a sì ṣàyẹ̀wò nínú PR) | Èyí ń jẹ́ kí àkójọ ìyàsọ́tọ̀ wà nínú repo, kì í sì í jẹ́ ohun tí kò ṣe kedere                                                                   |
-| node:test (unit) | KÒ SÍ àtúndánwò, láéláé                                                                                                                                                  | Ìdánwò unit tí kò dúró ṣinṣin jẹ́ àbùkù nínú ìdánwò náà — tún un ṣe, má ṣe tún un yí ká                                                      |
+| Runner           | Ìlànà                                                                                                                                                                        | Ìdí                                                                                                                                                                          |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Playwright (e2e) | `retries: 2` nínú CI nìkan, pẹ̀lú `trace: on-first-retry`                                                                                                                     | Àkókò aṣàwákiri/nẹ́tíwọ̀kì kì í ṣe ohun tí a lè sọ tẹ́lẹ̀ ní gbogbo ìgbà; ìgbìyànjú èyíkéyìí pẹ̀lú trace máa ń yí àṣìṣe tí ó máa ń ṣẹlẹ̀ lẹ́ẹ̀kọ̀ọ̀kan padà sí àfihàn tí a lè ṣe àyẹ̀wò |
+| Vitest           | KÒ SÍ ìgbìyànjú gbogbogbòò. Àdánwò tí a ti fìdí rẹ̀ múlẹ̀ pé ó máa ń ṣàṣìṣe lẹ́ẹ̀kọ̀ọ̀kan gba ìgbìyànjú pàtó fún àdánwò kọ̀ọ̀kan (ó hàn gbangba nínú diff, a sì ṣe àyẹ̀wò rẹ̀ nínú PR) | Ó ń jẹ́ kí àtòjọ quarantine wà nínú repo, kì í ṣe ohun àìlóhùn tí a kò rí                                                                                                     |
+| node:test (unit) | KÒ SÍ ìgbìyànjú, láéláé                                                                                                                                                      | Àdánwò unit tí ó máa ń ṣàṣìṣe lẹ́ẹ̀kọ̀ọ̀kan jẹ́ àṣìṣe nínú àdánwò náà — tún un ṣe, má ṣe tún un yí kiri                                                                           |
 
-Àwọn SLO àfojúsùn nígbà tí telemetry àṣìṣe aláìdúró bá ti dé (WS5.2/5.3): ìwọ̀n àṣìṣe aláìdúró <1% fún ìdánwò kọ̀ọ̀kan
-(ààlà “tún ṣe nísinsìnyí”), ìwọ̀n àṣeyọrí ≥95% fún pipeline kọ̀ọ̀kan. Àwọn iye ìtọ́kasí ilé-iṣẹ́ —
-ṣe àtúnṣe ìwọ̀n wọn ní ìbámu pẹ̀lú àwọn ìwọ̀n tiwa fúnra wa.
+Àwọn SLO ibi-afẹ́de lẹ́yìn tí telemetry àṣìṣe tí ń ṣẹlẹ̀ lẹ́ẹ̀kọ̀ọ̀kan bá dé (WS5.2/5.3): <1% ìwọ̀n àṣìṣe tí ń ṣẹlẹ̀ lẹ́ẹ̀kọ̀ọ̀kan fún àdánwò kọ̀ọ̀kan
+(ààlà “tún un ṣe nísinsìnyí”), ≥95% ìwọ̀n ìkọjá fún pipeline kọ̀ọ̀kan. Àwọn iye ìtọ́kasí ilé-iṣẹ́ —
+tún wọn ṣe gẹ́gẹ́ bí àwọn ìwọ̀n tiwa.
 
 ## Ìyípadà Ratchet Ní Ìpele Ìtújáde (WS5.5, v3.8.49)
 
@@ -423,34 +838,36 @@ tí a ti ṣàkọsílẹ̀. Má ṣe gbé ìyípadà àkójọpọ̀ lé PR ol�
 rebaseline fún PR kọ̀ọ̀kan (èyí ń fi àwọn ìfàsẹ́yìn gidi pamọ́). Kọ́kọ́ ṣe ìyàtọ̀: tún àbájáde pupa náà
 hàn lórí orí mímọ́ nínú probe worktree kí o tó rò pé PR rẹ ló fà á.
 
-## Awọn faili ti a ti ipilẹṣẹ ati awọn ipilẹ ti o jẹri (ti a kọ ni itusilẹ)
+## Àwọn fáìlì tí a dá jáde àti àwọn baseline tí a yọ jáde (tí a kọ sílẹ̀ nígbà ìtújáde)
 
-Eto 2026-11-13 ("awọn nọmba ti a mu ati awọn ọrọ ti a yanju nikan ni itusilẹ"): ẹya PR kan yipada** orisun** — `src/shared/constants/providers.ts`, `docs/openapi.yaml`, katalogi ogbon, katalogi ipele-ọfẹ, alaye e2e tuntun kan. Ko ṣe atunbi awọn faili ti a ṣe iṣiro lati orisun yẹn, ati pe ko ṣe banki ilọsiwaju ti iwọn sinu ipilẹ kan. Awọn faili wọnyẹn ni a tun kọ lẹẹkan, nipasẹ isọdọtun idasilẹ (`release:refresh-derived`) tabi nipasẹ isọdọtun alẹ PR. Ṣaaju eyi, gbogbo arakunrin PR gbe ẹda atunda tirẹ ati pe o ni ikọlu pẹlu iṣọpọ atẹle (2026-11-13: 30 ti 321 ṣiṣi PRs tunkọ `PROVIDER_REFERENCE.md`, 26–28 tun awọn aworan README kọ).
+Eto 2026-11-13 (“àwọn nọ́mbà àti àwọn ọ̀rọ̀ tí a yọ jáde ni a yanjú nígbà ìtújáde nìkan”): PR àfidámọ̀ kan yí
+**orisun** — `src/shared/constants/providers.ts`, `docs/openapi.yaml`, kátálọ́ọ̀gù ọgbọ́n, kátálọ́ọ̀gù free-tier, àti spec e2e tuntun. Kò tún dá àwọn fáìlì tí a ṣe iṣiro láti inú orisun yẹn jáde, kò sì fi ìmúdàgbàsókè tí a díwọ̀n sínú baseline. A tún kọ àwọn fáìlì wọ̀nyí lẹ́ẹ̀kan ṣoṣo, nípasẹ̀ ìtúnṣe ìtújáde (`release:refresh-derived`) tàbí PR ìtúnṣe alẹ́. Ṣáájú èyí, gbogbo PR arábìnrin máa ń gbé ẹ̀dà tí a tún ṣe jáde tirẹ̀, ó sì máa ń bá ìpapọ̀ tó kàn jà (2026-11-13: 30 nínú 321 PR tí ó ṣí tún `PROVIDER_REFERENCE.md` kọ, 26–28 sì tún àwọn àwòrán README kọ).
 
-**Oluso.** `check:pr-derived-paths` (iṣẹ `pr-test-policy`) kuna ẹya PR ti o kan faili ti idile kan ni `config/quality/derived-paths/`:
+**Olùṣọ́ náà.** `check:pr-derived-paths` (iṣẹ́ `pr-test-policy`) máa ń kọ́ PR àfidámọ̀ tí ó bá kan fáìlì kan nínú ìdílé kan ní `config/quality/derived-paths/`:
 
-| Idile       | Awọn faili                                                                                                                                                                           | Atunkọ nipasẹ                                                                                                                 |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| `generated` | `docs/reference/derived-facts.json`; `docs/reference/PROVIDER_REFERENCE.md`; awọn mejila ti ipilẹṣẹ README SVGs; `skills/*/references/**`; awọn faili `SKILL.md` ti ko ni bulọki aṣa | `release:refresh-derived` (awọn otitọ), `gen:provider-reference`, `docs:readme-diagrams`, `generate-agent-skills.mjs --apply` |
-| `baselines` | `config/quality/e2e-timings.json`                                                                                                                                                    | `balance-e2e-shards.mjs --sync` (`syncE2eTimings()`)                                                                          |
+| Ìdílé       | Àwọn fáìlì                                                                                                                                                                                                                                                 | Ẹni tó tún kọ ọ́                                                                                                                                                                      |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `generated` | `docs/reference/derived-facts.json`; `docs/reference/reach-facts.json`; `docs/badges/docker-pulls.json`; `docs/reference/PROVIDER_REFERENCE.md`; àwọn SVG README méjìlá tí a dá jáde; `skills/*/references/**`; àwọn fáìlì `SKILL.md` tí kò ní àkójọpọ̀ àṣà | `release:refresh-derived` (facts, docker-pulls), `node scripts/release/reach-facts.mjs` (alẹ́), `gen:provider-reference`, `docs:readme-diagrams`, `generate-agent-skills.mjs --apply` |
+| `baselines` | `config/quality/e2e-timings.json`                                                                                                                                                                                                                          | `balance-e2e-shards.mjs --sync` (`syncE2eTimings()`)                                                                                                                                 |
 
-Awọn onkọwe (`release/v*`, `chore/derived-*`, ati `chore/bank-ratchet-*` fun awọn ipilẹsẹ) jẹ alayokuro; bẹẹ ni PR kan ti o yipada idile kan pẹlu awọn ẹlẹgbẹ rẹ (fun `generated`: awọn iwe afọwọkọ monomono, awọn idanwo wọn, awọn igbewọle ogbon-aṣoju — `src/shared/constants/agentSkills.ts`, `skills/**` docs ti a fi ọwọ kọ, `docs/openapi.yaml` — ati `changelog.d/**`), fun apẹẹrẹ iṣeto akọni kan yipada pẹlu SVG ti a tun ṣe, tabi atunṣe ọgbọn ti idanwo rẹ ti ka awọn faili `SKILL.md` naa. `SKILL.md` kan pẹlu bulọọki `<!-- skill:custom-start -->` ti a fi ọwọ kọ ko si ninu ẹbi: Àkọsílẹ aṣa rẹ duro ṣiṣatunṣe lẹgbẹẹ ẹya kan.
+Àwọn olùkọ́ (`release/v*`, `chore/derived-*`, àti `chore/bank-ratchet-*` fún baselines) kò sí lábẹ́ ìdènà; bákan náà PR kan tí ó bá yí ìdílé kan ṣoṣo padà pẹ̀lú àwọn ẹlẹ́gbẹ́ rẹ̀ ni a kò dì í mọ́lẹ̀ (fún `generated`: àwọn script tí ń dá wọn jáde, àwọn ìdánwò wọn, àwọn àbáwọlé agent-skill — `src/shared/constants/agentSkills.ts`, àwọn docs `skills/**` tí ọwọ́ kọ, `docs/openapi.yaml` — àti `changelog.d/**`), fún àpẹẹrẹ, ìyípadà ìṣètò hero pẹ̀lú SVG tí a tún dá jáde, tàbí àtúnṣe ọgbọ́n kan tí ìdánwò rẹ̀ ń ka àwọn fáìlì `SKILL.md` tí a tún dá jáde. `SKILL.md` kan tí ó bá ní àkójọpọ̀ `<!-- skill:custom-start -->` tí ọwọ́ kọ kò sí nínú ìdílé náà: àkójọpọ̀ àṣà rẹ̀ ṣì lè ṣàtúnṣe lẹ́gbẹ̀ẹ́ àfidámọ̀ kan.
 
-A ko ṣe idajọ afọmọ orukan nipasẹ awọn idile boya: PR kan le pa `docs/i18n/<locale>/<doc>` nigbati ipilẹ iṣọpọ ni digi yẹn ati `<doc>` ko si ni ori PR mọ, ati pe o le ṣatunkọ `.i18n-state.json` nikan lati ju iru awọn iwe aṣẹ silẹ lati `sources`. Ẹṣọ ṣe atokọ awọn faili wọnyẹn labẹ `orphan-cleanup`. Piparẹ digi ti iwe-ipamọ ti o wa ni ilodi si: ko si awọn orin opo gigun ti epo miiran ti o sọ, ati awọn digi `llm.txt` ati `CHANGELOG.md` ni awọn onkọwe tiwọn.
+A kì í fi ìdílé náà ṣe ìdájọ́ ìmúkúrò orphan pẹ̀lú: PR kan lè pa `docs/i18n/<locale>/<doc>` rẹ́ nígbà tí merge base bá ní mirror yẹn, tí `<doc>` kò sì sí mọ́ ní head PR náà, ó sì lè ṣàtúnṣe `.i18n-state.json` nìkan láti yọ irú àwọn document bẹ́ẹ̀ kúrò nínú `sources`. Olùṣọ́ náà máa ń ṣe àkójọ àwọn fáìlì wọ̀nyí lábẹ́ `orphan-cleanup`. Pípa mirror document kan tí ó ṣì wà jẹ́ ìrúfin: kò sí pipeline míì tó ń tọ́pinpin ipò yẹn, àwọn mirror `llm.txt` àti `CHANGELOG.md` sì ní àwọn olùkọ́ tiwọn.
 
-**Awọn sọwedowo, fun ipo ẹnu-ọna** (`scripts/check/lib/gateMode.mjs`; oluranlọwọ `scripts/check/lib/derivedArtifactScope.mjs`):
+**Àwọn àyẹ̀wò, fún mode ẹnu-ọ̀nà kọ̀ọ̀kan** (`scripts/check/lib/gateMode.mjs`; olùrànlọ́wọ́
+`scripts/check/lib/derivedArtifactScope.mjs`):
 
-| Ṣayẹwo                                                                     | `release` (titari, iṣeto, itusilẹ PR, agbegbe)                    | `pr` (ẹya-ara PR, ipele ti isinyi)                                                                                                                                                                              |
-| -------------------------------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `check:agent-skills-sync`                                                  | gbogbo olorijori gbọdọ dogba monomono o wu                        | Awọn ọgbọn nikan ti ọrọ ti ipilẹṣẹ (ni ita bulọọki aṣa) tabi `references/` awọn atunṣe PR ; bibẹkọ `SKIP reason=pr-mode`                                                                                        |
-| `check:generated-artifacts` (README SVGs + e2e timings; nilo itan kikun)   | gbogbo SVG dọgba si olupilẹṣẹ rẹ; gbogbo spec ni a timings titẹsi | nikan awọn onisebaye awọn atunṣe PR ; `SKIP reason=pr-mode` iyokù; ko si ipilẹ iyatọ → gbogbo artifact dajo (ikuna-pipade)                                                                                      |
-| README SVG baiti-fiwe awọn idanwo (`tests/unit/docs/readme-*-svg.test.ts`) | gbogbo SVG                                                        | nikan SVG awọn satunkọ PR, nigbati ipilẹ ba pinnu; isanwo PR aijinile ti `test-unit` ko ni ipilẹ, nitorinaa nibẹ ni idanwo naa fo pẹlu `SKIP reason=base-unresolved` ati `check:generated-artifacts` ni afiwera |
-| e2e timings pipe (`tests/unit/balance-e2e-shards.test.ts`)                 | gbogbo spec ni o ni ohun titẹsi                                   | Ofin kanna bi awọn idanwo SVG (apejuwe tuntun kan n ṣiṣẹ pẹlu iwuwo agbedemeji)                                                                                                                                 |
-| `check-quality-ratchet.mjs --require-tighten`                              | Ilọsiwaju ti ko ni banki kuna (ayafi ti `_policy`)                | ilọsiwaju royin, kii ṣe ikuna; a padasehin si tun kuna                                                                                                                                                          |
+| Check                                                                       | `release` (push, schedule, release PR, local)                                  | `pr` (feature PR, queue batch)                                                                                                                                                                                                      |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `check:agent-skills-sync`                                                   | gbogbo skill gbọdọ̀ dọ́gba pẹ̀lú àbájáde generator                                | àwọn skill nìkan tí PR bá ṣàtúnṣe sí ọ̀rọ̀ tí a ṣe jáde fún wọn (níta custom block) tàbí `references/`; bí kò bá rí bẹ́ẹ̀ `SKIP reason=pr-mode`                                                                                         |
+| `check:generated-artifacts` (README SVGs + e2e timings; needs full history) | gbogbo SVG gbọdọ̀ dọ́gba pẹ̀lú generator rẹ̀; gbogbo spec gbọdọ̀ ní àkọsílẹ̀ timings | àwọn artifacts nìkan tí PR bá ṣàtúnṣe sí; àwọn tó kù `SKIP reason=pr-mode`; bí diff base kò bá sí → gbogbo artifact ni a máa ṣe ìdájọ́ rẹ̀ (fail-closed)                                                                              |
+| README SVG byte-compare tests (`tests/unit/docs/readme-*-svg.test.ts`)      | gbogbo SVG                                                                     | SVG kan nìkan tí PR bá ṣàtúnṣe sí, nígbà tí base bá yanju; `test-unit` checkout PR aláìjinlẹ̀ kò ní base, nítorí náà test náà máa fo pẹ̀lú `SKIP reason=base-unresolved`, `check:generated-artifacts` sì ni ó máa bójú tó ìfiwéra náà |
+| e2e timings completeness (`tests/unit/balance-e2e-shards.test.ts`)          | gbogbo spec gbọdọ̀ ní àkọsílẹ̀ kan                                               | òfin kan náà pẹ̀lú àwọn test SVG (spec tuntun kan máa ṣiṣẹ́ pẹ̀lú ìwúwo median)                                                                                                                                                        |
+| `check-quality-ratchet.mjs --require-tighten`                               | ìdàgbàsókè tí a kò bá fi sínú banki máa kuna (ayàfi `_policy`)                 | a máa ròyìn ìdàgbàsókè, kò sì ní jẹ́ ìkùnà; ìpadàsẹ́yìn ṣì máa kuna                                                                                                                                                                   |
 
-Ipo idasilẹ ntọju awọn idajo, awọn koodu ijade ati awọn ifiranṣẹ awọn sọwedowo wọnyi ni ṣaaju pipin; ni pupọ julọ ila kan ti wa ni afikun, ti n sọ orukọ ipo ipinnu (`[agent-skills-sync] mode=release (auto: local run)`). Awọn idanwo naa fo nipasẹ node:aṣayan `{ skip: releaseOnlyUnlessTouched(...) }` idanwo, eyiti `check:test-masking` ṣe atokọ ni bulọọki ijabọ-nikan (kii ṣe `.skip(` tabi `{ skip: true }`, nitorinaa ko ka bi foo lile). `check:generated-artifacts` nṣiṣẹ nibiti ipilẹ ti o le yanju: iṣẹ `lint` (`fetch-depth: 0`), ni kete lẹhin `check:agent-skills-sync`. Ni agbegbe, `npm run check:generated-artifacts -- --mode=pr` fihan ohun ti igbese naa ṣe idajọ lori PR kan. Olupese-apapọ ayẹwo-agbelebu ti `check:docs-counts` ("Lapapọ itọkasi Olupese (doc vs live modules)") jẹ apakan ti ẹnu-ọna kika ati tẹle awọn ipo ti ẹnu-ọna tirẹ.
+Release mode ń pa àwọn verdict, exit codes àti àwọn ìfiránṣẹ́ tí àwọn check wọ̀nyí ní ṣáájú ìpín náà mọ́; ó lè fi laini kan péré kún un, tó ń darúkọ mode tí a yan (`[agent-skills-sync] mode=release (auto: local run)`). Àwọn test máa fo nípasẹ̀ aṣàyàn `{ skip: releaseOnlyUnlessTouched(...) }` ti node:test, èyí tí `check:test-masking` máa ṣe àkójọ rẹ̀ nínú block tí ó ń ròyìn nìkan (kì í ṣe `.skip(` tàbí `{ skip: true }`, nítorí náà kò kà sí fo líle). `check:generated-artifacts` máa ṣiṣẹ́ níbi tí base bá lè yanju: iṣẹ́ `lint` (`fetch-depth: 0`), lẹ́sẹ̀kẹsẹ̀ lẹ́yìn `check:agent-skills-sync`. Ní ọ̀nà àdúgbò, `npm run check:generated-artifacts -- --mode=pr` máa fi ohun tí ìgbésẹ̀ yẹn ń ṣe ìdájọ́ rẹ̀ lórí PR hàn. Àyẹ̀wò àgbéléwò provider-total ti `check:docs-counts` ("Provider reference total (doc vs live modules)") jẹ́ apá kan nínú counts gate, ó sì ń tẹ̀lé àwọn mode tirẹ̀ ti gate náà.
 
-Kii ṣe ninu ẹbi, ni idi: awọn faili eto imulo pinnu nipasẹ awọn eniyan (`gate-manifest.json`, awọn atokọ laaye, `admission-policy.json`, `provider-assets-provenance.jsonl`, `model-lifecycle.json`) ati awọn orule ẹya kan PR le ni lati ṣatunkọ papọ pẹlu koodu (awọn titẹ sii `quality-baseline.json` metric, awọn ipilẹ typecheck/file-size/complexity, `eslint-suppressions.json` — ti a ge nipasẹ iṣaju-ṣe ESLint ṣiṣe nigbati PR tunṣe kan tutunini). `src/i18n/routeNamespaces.generated.json` tun jẹ ipilẹṣẹ ṣugbọn o duro ni ẹya PRs: app naa gbe wọle ni akoko ṣiṣe, nitorinaa ko le duro fun isọdọtun.
+Kì í ṣe apá kan nínú ẹbí kan, ní ìmọ̀ọ́mọ̀: àwọn fáìlì policy tí ènìyàn pinnu (`gate-manifest.json`, àwọn allowlists, `admission-policy.json`, `provider-assets-provenance.jsonl`, `model-lifecycle.json`) àti àwọn ààlà tí feature PR lè ní láti ṣàtúnṣe pọ̀ pẹ̀lú kóòdù (`quality-baseline.json` metric entries, àwọn baselines typecheck/file-size/complexity, `eslint-suppressions.json` — ìṣiṣẹ́ pre-commit ESLint máa ń gé àwọn tí kò nílò kúrò nígbà tí PR bá tún violation tí a dì mọ́ ṣe). `src/i18n/routeNamespaces.generated.json` náà jẹ́ ohun tí a ṣe jáde, ṣùgbọ́n ó dúró nínú feature PRs: app ń kà á wọlé ní runtime, nítorí náà kò lè dúró de refresh.
 
 ## Fífipamọ́ Àwọn Ìdínkù Ratchet — ọ̀nà sísàlẹ̀ (#8584)
 
@@ -561,34 +978,58 @@ kò gbé e wọlé láìfọwọ́ṣe (ìwọ ni yóò yan afárá MCP↔LSP t�
 
 ---
 
-## Ipilẹhin Rationalization (ROI awotẹlẹ — Fase 9 Onda 3)
+## Àkójọpọ̀ Rationalization (Atunyẹwo ROI — Fásè 9 Onda 3)
 
-Oja yii jẹ ilaja lodisi `ci.yml` ni ọdun 2026-06-17 (ẹya iṣaaju ti yọkuro `audit:deps`, `check:tracked-artifacts`, `check:lockfile`, `check:licenses`, `check:dead-code`, `check:cognitive-complexity`, `check:type-coverage`, `check:codeql-ratchet`, `check:pr-evidence`). Atunyẹwo ROI ti iṣeto ti a ti laja ṣe idanimọ awọn oludije onipinpin wọnyi.** Awọn akojọpọ jẹ awọn ayipada CI darí; flips/drops jẹ awọn ipinnu eto imulo ti o wa ni ipamọ fun oniṣẹ.** Ko si ohun ti o wa ni isalẹ ti a lo sibẹsibẹ.
+A ti bá àkójọpọ̀ yìí mu pẹ̀lú `ci.yml` ní 2026-06-17 (ẹ̀dà tó ṣáájú kò ní
+`audit:deps`, `check:tracked-artifacts`, `check:lockfile`, `check:licenses`,
+`check:dead-code`, `check:cognitive-complexity`, `check:type-coverage`,
+`check:codeql-ratchet`, `check:pr-evidence`). Atunyẹwo ROI kan lórí àkójọpọ̀ tí a
+ti bá mu mọ̀ àwọn olùdíje rationalization wọ̀nyí. **Àwọn merges jẹ́ àwọn ìyípadà CI
+ẹ̀rọ; àwọn flips/drops jẹ́ àwọn ìpinnu ìlànà tí a fi pamọ́ fún oniṣẹ́.** Kò sí ohun
+tí a ti lò nínú àwọn wọ̀nyí báyìí.
 
-**Paapaa ti ko ni iwe-aṣẹ loke** (imọran, ifihan agbara kekere): iṣẹ `docs-lint` (markdownlint + Vale, gbogbo iṣẹ `continue-on-error`) ati ṣiṣan ọlọjẹ standalone `semgrep.yml` / `codeql.yml` / `scorecard.yml`. `semgrepFindings: 0` wa ni `quality-baseline.json` ṣugbọn kii ṣe ti firanṣẹ si ratchet dina ni `ci.yml` — metric ti jẹ alainibaba lọwọlọwọ.
+**Ohun tí a kò tún ṣàkọsílẹ̀ lókè** (ìmọ̀ràn, àmì kékeré): iṣẹ́ `docs-lint`
+(markdownlint + Vale, gbogbo iṣẹ́ náà `continue-on-error`) àti àwọn workflows scanner
+aláìdájọ́ `semgrep.yml` / `codeql.yml` / `scorecard.yml`. `semgrepFindings: 0` wà nínú
+`quality-baseline.json` ṣùgbọ́n a kò so ó mọ́ ratchet tó ń dí dúró nínú `ci.yml` — metric
+náà wà láìsí olùlò báyìí.
 
-### Darapọ / didasilẹ (ẹrọ, eewu kekere)
+### Merge / dedup (ẹ̀rù kékeré nípa ẹ̀rọ)
 
-Oludije kọọkan jẹ ifọwọsi ni ilodi si ipo ẹnu-ọna ifiwe ni 2026-06-17 (igbekele-ṣugbọn-ṣayẹwo); orisirisi "kedere" merges ni tan-jade lati tọju gbese ati ki o jẹ** kii ṣe** mọ silẹ-ins.
+A fìdí olùdíje kọ̀ọ̀kan múlẹ̀ lòdì sí ipò gate gidi ní 2026-06-17 (gbọ́gbọ́ ṣùgbọ́n
+jẹ́rìí); àwọn merge kan tí ó dàbí ẹni pé ó ṣe kedere fi gbèsè pamọ́, wọn kò sì
+**rọrùn láti fi sípò taara**.
 
-- **`check:docs-sync` nṣiṣẹ lemeji** — standalone ninu iṣẹ `lint` ati lẹẹkansi inu `check:docs-all` (`docs-sync-strict`) ati kio husky ami-ipinnu. ✅**DONE** — standalone `lint` epe kuro.
-- **CVE wíwo** — ❌**NOT a mọ àkópọ.** `audit:deps` ṣe idiwọ awọn imọran to ṣe pataki ati awọn iṣayẹwo ti ko pe ni gbogbo awọn faili titiipa marun, lakoko ti o ṣe ijabọ awọn imọran giga bi awọn ikilọ labẹ eto imulo lọwọlọwọ; `check:vuln-ratchet` (osv) kuna nikan lori _regression_ vs ipilẹ ti a ṣayẹwo ati kọ awọn wiwọn ti o padanu nigbati o nilo. Itumọ oriṣiriṣi — sisọ `audit:deps` yoo padanu ẹnu-ọna pataki to peye ati awọn owo-owo iṣayẹwo package ominira. Pa mejeeji.
-- **Wiwa kẹkẹ** — ✅**DONE** (#15159 G-01/G-02). Ọrọ atijọ nibi ti a npe ni `check:cycles` "alawọ ewe, curated" ẹnu-bode ati idalare fifi o ìdènà nitori `check:circular-deps` (dpdm) royin 91 iyika. Ti alawọ ewe je kan** alawọ ewe eke** : `check:cycles` ṣe ayẹwo awọn iwe-ilana 5 (awọn faili 450), ti o baamu `import|export … from` aimi nikan , o si sọ gbogbo `@/` ati `@omniroute/open-sse/` specifier silẹ, nitori naa ko le rii awọn iyipo-imu wọle + inagijẹ ti o jẹ gaba lori repo. Ti o wa titi: ẹnu-bode bayi nrin `src` + `open-sse` (awọn faili 5023), gba awọn asọye lati TypeScript AST (nitorinaa awọn iṣiro `import("…")` ati iru-ipo `typeof import("…")` ko), ati pinnu tsconfig `paths`. O wa** 14** cycles, kii ṣe 0. Nitoripe awọn iyipo ti o wa tẹlẹ 14 ko le ṣe atunṣe ni ẹnu-ọna PR, `check:cycles` jẹ bayi a** ratchet** (`--ratchet`, aja `metrics.cycles.value = 14` ni `quality-baseline.json`, `direction: down`) — o dina eyikeyi _regression_ ati pe kika le ṣubu nikan. CI nṣiṣẹ `npm run check:cycles:ratchet`. Iná-mọlẹ gigun pẹlu**A-01** . `check:circular-deps` (dpdm) duro ni imọran gẹgẹbi ero keji ti o gbooro.
-- **Idiju** — ✅**DONE** (`check:complexity-ratchets` / `eslint.complexity-ratchets.config.mjs`): ọkan ESLint rin, kika nipasẹ ruleId ki cyclomatic + max-ila ati imo baselines duro ominira; olukuluku `check:complexity` / `check:cognitive-complexity` wa fun `--update` agbegbe.
-- **`/api` egboogi-hallucination** — ✅**DONE** (`check:api-docs-refs` + `scripts/check/lib/apiRoutes.mjs`): akojo oja FS kan ti `src/app/api`, openapi-routes + docs-symbols ṣi jabo ni ominira; awọn ẹni-kọọkan wa fun awọn ṣiṣe agbegbe.
-- **`check:node-runtime` nṣiṣẹ ni 11 ise** — ⚠️** ROI kekere.** Olukuluku jẹ olusare lọtọ ati ayẹwo jẹ < 1s; lapapọ ifowopamọ ~ 10s, lodi si ọdun poku kan fun-ise oluso. Ko tọ awọn churn.
-- **`typecheck:noimplicit:core` lori CI lint** — ✅** kuro lati iṣẹ lint** (je advisory `continue-on-error`); ìdènà iru dada ni `typecheck:core` + `check:type-coverage`. Iwe afọwọkọ agbegbe ni idaduro.
+- **`check:docs-sync` ń ṣiṣẹ́ lẹ́ẹ̀mejì** — ní dádá nínú iṣẹ́ `lint` àti lẹ́ẹ̀kansi nínú `check:docs-all` (`docs-sync-strict`) àti hook husky pre-commit. ✅ **TI PARÍ** — a ti yọ ìpè standalone `lint` kúrò.
+- **Ṣíṣàyẹ̀wò CVE** — ❌ **KÒ ṢEÉ ṢE MERGE LÁìSÍ ÀTÚNṢE.** `audit:deps` ń dí àwọn ìkìlọ̀ ipele gíga àti pàtàkì (lórí àwọn run tí kì í ṣe PR àti lórí àwọn pull request tí ó yí manifest dependency padà) àti àwọn audit tí kò pé nínú gbogbo lockfile márùn-ún. `check:vuln-ratchet` (osv) máa kuna lórí _regression_ lòdì sí baseline tí a ṣàyẹ̀wò sínú repo, ó sì kọ àwọn ìwọn tí ó sọnù nígbà tí a bá nílò wọn. Ẹ jẹ́ kí àwọn méjèèjì wà láti pa threshold severity npm tí a ti ṣàtúnṣe mọ́, àwọn receipt audit package olómìnira, àti àyẹ̀wò baseline OSV.
 
-### Yipada / pinnu (ilana oniṣẹ)
+### Àwọn àyọkúrò ìmọ̀ràn dependency
 
-- `check:openapi-security-tiers` (imọran) — ❌**NOT mọto flippable.** O jade 0 ṣugbọn kilo wipe ọpọlọpọ awọn ipa ọna `traffic-inspector` labẹ `LOCAL_ONLY_API_PREFIXES` ko ni alaye `x-loopback-only: true`. Imuse rẹ nilo fifi awọn akọsilẹ wọnyẹn kun si `openapi.yaml` ni akọkọ.
-- `typecheck:noimplicit:core` (imọran) — ni pataki nipasẹ idinamọ `check:type-coverage` ratchet. Yipada si ratchet tabi ju silẹ `tsc` keji laiṣe.
-- `test:vitest:ui` (bayi** ìdènà** ) Awọn ikuna ti tẹlẹ — ti wa ni iyasọtọ ni gbangba ni `vitest.config.ts` pẹlu awọn asọye ipasẹ `// #8618` ; awọn ikuna titun kuna iṣẹ naa.
-- `check:secrets` (gitleaks, didi ratchet tio tutunini ni 3 ti o ni akọsilẹ eke-positives) — gba akojọ awọn 3 lati de ọdọ 0, tabi dinku si imọran. Ni lqkan GitHub abinibi ìkọkọ wíwo + `check:public-creds`.
-- `check:pr-evidence` (ìdènà, greps PR-body prose) — ga ewu eke-rere; ṣe irẹwẹsi ofin Lile #18 imuse ti o ba lọ silẹ, nitorinaa eyi jẹ ipe eto imulo tootọ.
-- `semgrep` (iduroṣinṣin imọran) — gberapo CodeQL fun awọn idile OWASP ; waya awọn oniwe-ipile to a ratchet tabi ju.
+`config/quality/dependency-audit-exceptions.json` ní àwọn ìmọ̀ràn tí `audit:deps` àti
+`check:vuln-ratchet` fi sílẹ̀ nígbà tí àtúnṣe kò lè dé (`scripts/lib/dependency-audit-exceptions.mjs`).
+Àkọsílẹ̀ kan ń darúkọ package kan tí ó wà ní ìsàlẹ̀ ẹ̀dà kan, àwọn GHSA ids tí ó bo,
+àwọn dev parents tí a gba láyè láti béèrè fún un, `expiresAt`, issue ìtọ́pa àti ìdí náà. Àkọsílẹ̀ kan wúlò nìkan nígbà tí:
 
----
+- gbogbo ẹ̀dà package náà tí ó wà ní ìsàlẹ̀ àtúnṣe nínú lockfile yẹn jẹ́ `dev: true` tí àwọn dev parents tí a ṣe àkọsílẹ̀ nìkan ló béèrè fún un (ọ̀nà production kan máa mú gate kuna);
+- a ṣe àtòkọ advisory náà tí kò sì ṣe pàtàkì (advisory tuntun tàbí pàtàkì ṣì máa dí);
+- kò tíì parí, àti pé àwọn ìtújáde tuntun nínú `retireWhenLatest` kò tíì gbára lé major tí a ṣàtúnṣe.
+
+Fífi àkọsílẹ̀ kan kún un tàbí fífi àkókò rẹ̀ gùn jẹ́ ìpinnu oní. Àkọsílẹ̀ tó wà báyìí: `tar` ní ìsàlẹ̀ 8.0.0 (#21921).
+
+- **Ìwádìí cycle** — ✅ **TI PARÍ** (#15159 G-01/G-02). Ọ̀rọ̀ àtijọ́ tó wà níbí pè `check:cycles` ní “green, curated” gate, ó sì ṣàlàyé pé ó yẹ kí ó máa dí dúró nítorí `check:circular-deps` (dpdm) ròyìn cycle 91. Green náà jẹ́ **green èké**: `check:cycles` ṣàyẹ̀wò àwọn abala kékeré 5 (faili 450), ó bá `import|export … from` static nìkan mu, ó sì yọ gbogbo specifier `@/` àti `@omniroute/open-sse/` kúrò, nítorí náà kò lè rí àwọn cycle dynamic-import + alias tó pọ̀ jù nínú repo. A ti ṣètúnṣe rẹ̀: gate náà ń rìn lórí `src` + `open-sse` (faili 5023), ó ń kó àwọn specifier jọ láti TypeScript AST (nítorí `import("…")` kà, ṣùgbọ́n type-position `typeof import("…")` kò kà), ó sì ń yanjú `paths` tsconfig. Ó ń rí cycle **14**, kì í ṣe 0. Nítorí a kò lè ṣàtúnṣe cycle 14 tí ó ti wà tẹ́lẹ̀ nínú gate PR, `check:cycles` ti di **ratchet** (`--ratchet`, ceiling `metrics.cycles.value = 14` nínú `quality-baseline.json`, `direction: down`) — ó máa dí regression kankan, iye náà sì lè dín kù nìkan. CI ń ṣiṣẹ́ `npm run check:cycles:ratchet`. Burn-down ń bá **A-01** lọ. `check:circular-deps` (dpdm) ṣì jẹ́ advisory gẹ́gẹ́ bí èrò kejì tó gbòòrò.
+- **Complexity** — ✅ **TI PARÍ** (`check:complexity-ratchets` / `eslint.complexity-ratchets.config.mjs`): ìrìn ESLint kan ṣoṣo, ó ń ka nípa ruleId kí àwọn baseline cyclomatic+max-lines àti cognitive lè wà lọ́tọ̀; `check:complexity` / `check:cognitive-complexity` kọ̀ọ̀kan ṣì wà fún `--update` ti àdúgbò.
+- **`/api` lòdì sí hallucination** — ✅ **TI PARÍ** (`check:api-docs-refs` + `scripts/check/lib/apiRoutes.mjs`): inventory FS kan ṣoṣo ti `src/app/api`, openapi-routes + docs-symbols ṣì ń ròyìn lọ́tọ̀; àwọn ẹni kọ̀ọ̀kan ṣì wà fún àwọn run ti àdúgbò.
+- **`check:node-runtime` ń ṣiṣẹ́ nínú iṣẹ́ 11** — ⚠️ **ROI kékeré.** Ọ̀kọ̀ọ̀kan jẹ́ runner ọ̀tọ̀, check náà sì kéré ju ìṣẹ́jú-aaya 1 lọ; ìfipamọ́ lápapọ̀ jẹ́ nǹkan bíi ìṣẹ́jú-aaya 10, ní iye tí a pàdánù guard olówó-kékeré fún iṣẹ́ kọ̀ọ̀kan. Kò yẹ fún ìyípadà tí kò nílò.
+- **`typecheck:noimplicit:core` lórí CI lint** — ✅ **A ti yọ ọ́ kúrò nínú iṣẹ́ lint** (ó jẹ́ advisory `continue-on-error` tẹ́lẹ̀); surface type tó ń dí dúró ni `typecheck:core` + `check:type-coverage`. A ti pa script àdúgbò mọ́.
+
+### Flip / pinnu (ìlànà oniṣẹ́)
+
+- `check:openapi-security-tiers` (advisory) — ❌ **Kò rọrùn láti flip.** Ó ń jáde pẹ̀lú 0 ṣùgbọ́n ó ń kìlọ̀ pé àwọn route `traffic-inspector` mélòó kan lábẹ́ `LOCAL_ONLY_API_PREFIXES` kò ní annotation `x-loopback-only: true`. Fífipá mú un nílò kí a kọ́kọ́ fi àwọn annotation yẹn kún `openapi.yaml`.
+- `typecheck:noimplicit:core` (advisory) — `check:type-coverage` ratchet tó ń dí dúró ti bo apá pàtàkì rẹ̀ púpọ̀. Yí i padà sí ratchet tàbí yọ second `tsc` pass tó tún ṣe iṣẹ́ kan náà kúrò.
+- `test:vitest:ui` (ó ti di **blocking** báyìí) — a ti yọ àwọn failure tó ti wà tẹ́lẹ̀ kúrò ní kedere nínú `vitest.config.ts` pẹ̀lú comments ìtọ́pa `// #8618`; failure tuntun máa fa kí job náà kuna.
+- `check:secrets` (gitleaks, blocking ratchet tí a dì ní 3 false-positive tí a ṣàkọsílẹ̀) — gba 3 náà sínú allowlist kí iye lè dé 0, tàbí rẹ̀ sí advisory. Ó ní àpapọ̀ pẹ̀lú GitHub native secret-scanning + `check:public-creds`.
+- `check:pr-evidence` (blocking, ó ń wa prose inú PR-body) — ewu false-positive ga; fífi í silẹ̀ máa sọ ìmúṣẹ Hard Rule #18 di aláìlágbára, nítorí náà èyí jẹ́ ìpinnu ìlànà gidi.
+- `semgrep` (advisory standalone) — ó ní àpapọ̀ pẹ̀lú CodeQL fún àwọn ẹbí OWASP; so baseline rẹ̀ mọ́ ratchet tàbí yọ ọ́ kúrò.
 
 ## Iwe ti o jọmọ
 
