@@ -30,6 +30,8 @@ export const LOCAL_ONLY_DASHBOARD_PATHS = [
   "/api/services/llmlingua/status",
   "/api/services/opencode-server/status",
   "/api/services/singbox/status",
+  "/api/discovery/results",
+  "/api/acp/agents",
 ] as const;
 
 /**

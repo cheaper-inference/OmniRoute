@@ -18,19 +18,23 @@ const KIMI_PLATFORM_AFF_URL =
 vi.mock("next-intl", () => ({ useTranslations: () => (k: string) => k }));
 vi.mock("@/shared/components/ProviderIcon", () => ({ default: () => null }));
 
-async function renderBanner(version: string): Promise<HTMLDivElement> {
+async function renderBanner(version: string, storeEdition = false): Promise<HTMLDivElement> {
   vi.resetModules();
   vi.doMock("@/shared/constants/appConfig", () => ({
     APP_CONFIG: { name: "OmniRoute", description: "AI Gateway", version },
   }));
   const { default: KimiSponsorBanner } =
     await import("../../../src/app/(dashboard)/dashboard/KimiSponsorBanner");
+  const { StoreEditionProvider } = await import("@/shared/hooks/useStoreEdition");
 
   const container = document.createElement("div");
   document.body.appendChild(container);
   const root = createRoot(container);
   act(() => {
-    root.render(<KimiSponsorBanner />);
+    const banner = <KimiSponsorBanner />;
+    root.render(
+      storeEdition ? <StoreEditionProvider value={true}>{banner}</StoreEditionProvider> : banner
+    );
   });
   return container;
 }
@@ -67,6 +71,11 @@ describe("KimiSponsorBanner", () => {
     expect(container.textContent).toContain("partnerLinkNote");
     const link = container.querySelector("a[href]");
     expect(link?.getAttribute("title")).toBe("partnerLinkNote");
+  });
+
+  it("renders nothing in the Microsoft Store edition", async () => {
+    const container = await renderBanner("3.8.49", true);
+    expect(container.innerHTML).toBe("");
   });
 
   it("keeps the partner-link note and the CTA ink at AA contrast (KEA-7886 P7)", async () => {

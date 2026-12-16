@@ -734,8 +734,23 @@ export async function getRuntimeProviderProfile(provider: string | null | undefi
 
 // ─── Per-Model Lockout Tracking ─────────────────────────────────────────────
 // In-memory map: "provider:connectionId:model" → { reason, until, lockedAt }
-const modelLockouts = new Map<string, ModelLockoutEntry>();
-const modelFailureState = new Map<string, ModelFailureState>();
+// Share across duplicated Next.js standalone bundles via Symbol.for on globalThis
+// (without importing src/shared/utils/processSingleton to keep open-sse → src edges flat).
+const MODEL_LOCKOUTS_KEY = Symbol.for("omniroute.modelLockouts");
+const MODEL_FAILURE_STATE_KEY = Symbol.for("omniroute.modelFailureState");
+const globalLockoutStore = globalThis as unknown as Record<symbol, unknown>;
+const modelLockouts =
+  (globalLockoutStore[MODEL_LOCKOUTS_KEY] as Map<string, ModelLockoutEntry> | undefined) ??
+  ((globalLockoutStore[MODEL_LOCKOUTS_KEY] = new Map<string, ModelLockoutEntry>()) as Map<
+    string,
+    ModelLockoutEntry
+  >);
+const modelFailureState =
+  (globalLockoutStore[MODEL_FAILURE_STATE_KEY] as Map<string, ModelFailureState> | undefined) ??
+  ((globalLockoutStore[MODEL_FAILURE_STATE_KEY] = new Map<string, ModelFailureState>()) as Map<
+    string,
+    ModelFailureState
+  >);
 
 // Aliases (e.g. "cx" → "codex") must share lockout state with their canonical
 // provider, otherwise a model locked via one spelling stays routable via the other.
@@ -1120,6 +1135,23 @@ export function clearModelLock(
   );
 }
 
+/** Release only a previously observed quota-family lock without touching other model locks. */
+export function clearObservedQuotaFamilyLock(lock: ModelLockoutInfo): boolean {
+  if (lock.scope !== "quota_family") return false;
+  const key = getModelLockKey(lock.provider, lock.connectionId, lock.model);
+  const current = modelLockouts.get(key);
+  if (
+    !current ||
+    current.reason !== lock.reason ||
+    current.until !== lock.until ||
+    current.lockedAt !== Date.parse(lock.lockedAt) ||
+    current.failureCount !== lock.failureCount
+  ) {
+    return false;
+  }
+  return exactModelLock.clearMultiKeyLock(modelLockouts, modelFailureState, [key]);
+}
+
 function isPassthroughCreditScope(provider: string | null | undefined): boolean {
   const canonicalId = resolveProviderId(provider ?? "");
   return isCompatibleProvider(canonicalId) || isRegistryPassthroughProvider(canonicalId);
@@ -1269,6 +1301,53 @@ export function decayModelFailureCount(
 export function clearAllModelLockouts(): void {
   modelLockouts.clear();
   modelFailureState.clear();
+}
+
+/**
+ * Restart-persistence accessors (DB I/O lives in src/lib/db/modelLockoutState.ts,
+ * orchestration in src/sse/services/modelLockoutPersistence.ts): expose the
+ * module-private maps' contents for snapshot/restore without leaking the maps
+ * themselves. Keys are opaque composite strings and are passed through verbatim.
+ */
+export function exportModelLockoutStateForPersistence(): {
+  lockouts: Array<[string, ModelLockoutEntry]>;
+  failures: Array<[string, ModelFailureState]>;
+} {
+  return {
+    lockouts: [...modelLockouts.entries()],
+    failures: [...modelFailureState.entries()],
+  };
+}
+
+/**
+ * Re-arm lockouts after a restart (entries come from a snapshot taken before
+ * the process exited). Already-expired lockouts are dropped — they are dead
+ * weight the 15s cleanup timer would delete anyway. Failure state is kept
+ * only while still inside its escalation window (`resetAfterMs` plus the
+ * last cooldown since `lastFailureAt`), mirroring the `withinWindow` check in
+ * recordModelLockoutFailure, so escalation continues instead of resetting
+ * to 1 while stale counts from long-closed windows are not resurrected.
+ *
+ * @returns number of still-active lockouts re-armed
+ */
+export function restoreModelLockoutStateForPersistence(
+  lockouts: Array<[string, ModelLockoutEntry]>,
+  failures: Array<[string, ModelFailureState]>,
+  now: number = Date.now()
+): number {
+  if (lockouts.length === 0 && failures.length === 0) return 0;
+  ensureCleanupTimer();
+  let restored = 0;
+  for (const [key, entry] of lockouts) {
+    if (entry.until <= now) continue; // expired — nothing to re-arm
+    modelLockouts.set(key, entry);
+    restored++;
+  }
+  for (const [key, state] of failures) {
+    if (now - state.lastFailureAt > state.resetAfterMs + (state.lastCooldownMs ?? 0)) continue;
+    modelFailureState.set(key, state);
+  }
+  return restored;
 }
 
 /**

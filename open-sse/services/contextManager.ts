@@ -826,7 +826,90 @@ function compressThinking(messages: Record<string, unknown>[]) {
 
 // ─── Layer 3: Aggressive Purification ───────────────────────────────────────
 
-function purifyHistory(messages: Record<string, unknown>[], targetTokens: number) {
+function hasToolRepairCandidates(messages: Record<string, unknown>[]): boolean {
+  return messages.some((m) => {
+    if (m.role === "tool") return true;
+    if (Array.isArray(m.tool_calls) && m.tool_calls.length > 0) return true;
+    if (!Array.isArray(m.content)) return false;
+    return (m.content as Record<string, unknown>[]).some(
+      (b) => b?.type === "tool_use" || b?.type === "tool_result"
+    );
+  });
+}
+
+function applyDroppedNotice(result: Record<string, unknown>[]): Record<string, unknown>[] {
+  // Byte-stable: no interpolated drop count. A per-request count here
+  // changes messages[0] on nearly every request over a growing
+  // conversation, busting the upstream provider's prefix cache anchored
+  // at index 0 (issue #14600).
+  const droppedNotice = "[Context compressed: earlier messages removed to fit context window]";
+  const first = result[0];
+  if (first && (first.role === "system" || first.role === "developer")) {
+    if (typeof first.content === "string") {
+      result[0] = {
+        ...first,
+        content: first.content ? `${droppedNotice}\n${first.content}` : droppedNotice,
+      };
+    } else if (Array.isArray(first.content)) {
+      result[0] = {
+        ...first,
+        content: [{ type: "text", text: droppedNotice }, ...(first.content as unknown[])],
+      };
+    } else {
+      result[0] = { ...first, content: droppedNotice };
+    }
+  } else {
+    result.unshift({ role: "system", content: droppedNotice });
+  }
+  return result;
+}
+
+function findMaxFittingTailCount(
+  totalCount: number,
+  targetTokens: number,
+  evaluate: (keep: number) => number,
+  nonMonotone = false
+): number {
+  if (totalCount <= 2 || evaluate(totalCount) <= targetTokens) {
+    return totalCount;
+  }
+  if (nonMonotone && totalCount <= 32) {
+    for (let k = totalCount - 1; k >= 2; k--) {
+      if (evaluate(k) <= targetTokens) return k;
+    }
+    return 2;
+  }
+  let lo = 2;
+  let hi = totalCount - 1;
+  let best = 2;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    // #8594: measure the candidate structure directly so image-bearing turns are not
+    // over-counted and pruned during the binary search.
+    if (evaluate(mid) <= targetTokens) {
+      best = mid;
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  if (nonMonotone) {
+    let probe = Math.floor(totalCount * 0.7);
+    while (probe > best) {
+      if (evaluate(probe) <= targetTokens) {
+        return probe;
+      }
+      probe = Math.floor(probe * 0.7);
+    }
+  }
+  return best;
+}
+
+export function purifyHistory(
+  messages: Record<string, unknown>[],
+  targetTokens: number,
+  options?: { onEvaluate?: (keep: number, tokens: number) => void }
+) {
   // Keep system message(s) and the last N message pairs
   const system = messages.filter((m) => m.role === "system" || m.role === "developer");
   const nonSystem = messages.filter((m) => m.role !== "system" && m.role !== "developer");
@@ -858,56 +941,26 @@ function purifyHistory(messages: Record<string, unknown>[], targetTokens: number
     // orphan tool_results that Claude rejects ("tool_result without preceding tool_use",
     // discussion #2410 — orphan tool_result -> upstream 400).
     candidate = fixToolPairs(candidate);
-    return stripTrailingAssistantOrphanToolUse(candidate);
+    candidate = stripTrailingAssistantOrphanToolUse(candidate);
+    return k < nonSystem.length ? applyDroppedNotice(candidate) : candidate;
   };
 
-  // Binary search for how many messages to keep from the end
-  let keep = nonSystem.length;
-  while (keep > 2) {
-    // #8594: measure the candidate structure directly so image-bearing turns are not
-    // over-counted and pruned during the binary search.
-    const tokens = estimateTokens(build(keep));
-    if (tokens <= targetTokens) break;
-    keep = Math.max(2, Math.floor(keep * 0.7)); // Drop 30% each iteration
-  }
+  const evaluate = (k: number) => {
+    const tokens = estimateTokens(build(k));
+    options?.onEvaluate?.(k, tokens);
+    return tokens;
+  };
 
-  const result = build(keep);
+  // O(log2 N) binary search for monotone histories, with non-monotone-safe fallback
+  // when tool-pair repair can reduce token counts at larger tail sizes.
+  const keep = findMaxFittingTailCount(
+    nonSystem.length,
+    targetTokens,
+    evaluate,
+    hasToolRepairCandidates(nonSystem)
+  );
 
-  // Add summary of dropped messages. Merge the notice INTO the leading
-  // system/developer message instead of splicing a second system-role message
-  // mid-array: strict gateways (TokenRouter confirmed live 2026-08-22, see the
-  // PROVIDERS_SYSTEM_MUST_BE_FIRST list in src/lib/memory/injection.ts) reject
-  // any system message at index > 0 with HTTP 400 "System message must be at
-  // the beginning". When there is no leading system message, prepend one --
-  // index 0 is accepted by every provider (same slot the old splice used when
-  // system[] was empty).
-  if (keep < nonSystem.length) {
-    // Byte-stable: no interpolated drop count. A per-request count here
-    // changes messages[0] on nearly every request over a growing
-    // conversation, busting the upstream provider's prefix cache anchored
-    // at index 0 (issue #14600).
-    const droppedNotice = "[Context compressed: earlier messages removed to fit context window]";
-    const first = result[0];
-    if (first && (first.role === "system" || first.role === "developer")) {
-      if (typeof first.content === "string") {
-        result[0] = {
-          ...first,
-          content: first.content ? `${droppedNotice}\n${first.content}` : droppedNotice,
-        };
-      } else if (Array.isArray(first.content)) {
-        result[0] = {
-          ...first,
-          content: [{ type: "text", text: droppedNotice }, ...(first.content as unknown[])],
-        };
-      } else {
-        result[0] = { ...first, content: droppedNotice };
-      }
-    } else {
-      result.unshift({ role: "system", content: droppedNotice });
-    }
-  }
-
-  return result;
+  return build(keep);
 }
 
 /**
