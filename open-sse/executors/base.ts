@@ -236,6 +236,13 @@ export type ExecutorLog = {
 };
 
 export type ExecuteInput = {
+  /** Set when the provider declares an account queue: the queued send rechecks its account. */
+  accountQueue?: {
+    deadline: number;
+    maxQueueSize: number;
+    canDispatch: () => Promise<boolean>;
+    onDispatch: () => void;
+  };
   model: string;
   body: unknown;
   stream: boolean;
@@ -1700,6 +1707,8 @@ export class BaseExecutor {
           headers: finalHeaders,
           body: bodyString,
           ...(nonReplayableRequest ? { [PROXY_FETCH_NO_REPLAY]: true } : {}),
+          // A followed 307/308 would re-send the chat body, even to an http:// target.
+          ...(this.provider === "infomaniak" ? { redirect: "error" as const } : {}),
         };
 
         // OpenRouter `:free`-variant local window (#6842): record every dispatch

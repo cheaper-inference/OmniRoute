@@ -11,7 +11,10 @@
 import { BaseGuardrail, type GuardrailContext, type GuardrailResult } from "./base";
 import { isReservedComboName } from "@/lib/combos/autoNames";
 import { resolveStoredAutoCombo } from "@/lib/combos/storedAutoCombo";
-import { isBuiltInAutoRoute } from "@omniroute/open-sse/services/autoCombo/builtinCatalog";
+import {
+  isBuiltInAutoRoute,
+  isVisionCategoryAutoRoute,
+} from "@omniroute/open-sse/services/autoCombo/builtinCatalog";
 import { getSettings as defaultGetSettings } from "@/lib/db/settings";
 import { getResolvedModelCapabilities } from "@/lib/modelCapabilities";
 import { hasOwnedCompatibleNodeVision } from "@/lib/providerModels/visionOverrides";
@@ -586,7 +589,7 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
         );
         // The requested vision route is already the selected destination. Let
         // its concrete target read the original image, including on follow-ups.
-        if (model.toLowerCase() === "auto/vision" && bestModel?.toLowerCase() === "auto/vision") {
+        if (isVisionCategoryAutoRoute(model) && bestModel?.toLowerCase() === model.toLowerCase()) {
           return { block: false, meta: { requireNativeVision: true } };
         }
         if (bestModel && bestModel !== model) {

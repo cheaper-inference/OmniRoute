@@ -199,9 +199,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // volcengine-plan binding/auto-sync services query connections the same
     // way as their classified siblings.
     // v3.8.51 #12746 (6b587d004) split executeTarget out of combo.ts; the
-    // persisted-cooldown gate's connection read moved here byte-identically
-    // (readConnectionForCooldownGate), so this is the same site, renamed.
-    "open-sse/services/combo/executeTargetGates.ts": 1,
+    // persisted-cooldown gate's connection read (readConnectionForCooldownGate)
+    // moved into open-sse/services/providerConnectionPool.ts (#21499), so this is
+    // the same site, renamed.
+    "open-sse/services/providerConnectionPool.ts": 1,
     // #15927: providerWildcard.ts no longer queries connections itself — the Alibaba
     // free-tier drained-model filter now reads through getCachedProviderPoolConnections()
     // (open-sse/services/providerConnectionPool.ts), which goes through the shared
@@ -439,6 +440,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // owner's connection id — so this is a state read (class C). Two reads: the claim, and
     // `museSessionIsOwned` deciding whether provider failover may change provider.
     "src/sse/handlers/chat/museOwnership.ts": 2,
+    // #23016: the opt-in revokedCredentialFailover guard lists the provider's connections only
+    // to find the revoked account's workspace siblings and add them to the selection exclusions.
+    // It never picks a connection or dispatches: selection still runs through chat.ts (class C).
+    "src/sse/handlers/chat/revokedCredentialFailover.ts": 1,
     "src/sse/handlers/chatHelpers.ts": 1,
     // #22515: right before an explicit-pin probe turns a recovered connection back on,
     // reactivateRecoveredConnection() re-reads that one row by id, so an operator switch-off
@@ -484,7 +489,7 @@ const CLASSIFICATION: Record<InventoryKind, Record<string, BypassClass>> = {
         "open-sse/handlers/chatCore/streamingResponse.ts",
         "open-sse/services/alibabaFreeTier.ts",
         "open-sse/services/alibabaFreeTierQuotaFetcher.ts",
-        "open-sse/services/combo/executeTargetGates.ts",
+        "open-sse/services/providerConnectionPool.ts",
         "open-sse/services/tokenRefresh.ts",
         "src/app/api/translator/send/route.ts",
         "src/lib/cliproxyCompat/managementApi.ts",

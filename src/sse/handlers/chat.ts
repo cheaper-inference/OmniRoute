@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { hasAccountQueue } from "@omniroute/open-sse/services/accountQueuePolicy.ts";
 import { getComboPreflightModelInfo } from "./chat/comboPreflightModelInfo.ts";
 import { requiresQoderHttpTransport } from "@omniroute/open-sse/services/qoderCapabilities";
 import { randomUUID } from "crypto";
@@ -12,6 +13,17 @@ import {
 import * as chatAdmission from "./chatAdmission.ts";
 import { buildClientRawRequest, resolveDispatchClientRawRequest } from "./chat/clientRawRequest.ts";
 import type { ComboStalledConnections } from "./chat/comboStalledConnections.ts";
+import {
+  createRevokedCredentialFailoverGuard,
+  excludeRevokedConnections,
+  recordRevokedBeforeReselect,
+  recordRevokedCredentialFailure,
+  revokedCredentialFailoverBlockedResponse,
+  revokedCredentialFailoverRefusal,
+  servedRevokedAccount,
+  startRevokedCredentialFailover,
+  type RevokedCredentialFailoverGuard,
+} from "./chat/revokedCredentialFailover.ts";
 export { buildClientRawRequest, resolveDispatchClientRawRequest };
 import { withOmniRouteVersionHeader } from "@/domain/omnirouteResponseMeta";
 import { normalizeReasoningRequest } from "@/shared/reasoning/effortStandardization";
@@ -70,6 +82,7 @@ import "./chat/syncedModelsReader";
 import type { ComboLike, SingleModelTarget } from "@omniroute/open-sse/services/combo/types.ts";
 import { mergeAbortSignals } from "@omniroute/open-sse/executors/base.ts";
 import { resolveRequestAutoControls } from "@omniroute/open-sse/services/autoCombo/requestControls.ts";
+import { isVisionCategoryAutoRoute } from "@omniroute/open-sse/services/autoCombo/builtinCatalog.ts";
 import {
   isVerifiedNativeCodexRequest,
   projectCodexRequestTraceMetadata,
@@ -101,6 +114,7 @@ import * as log from "../utils/logger";
 import { checkAndRefreshToken } from "../services/tokenRefresh";
 import {
   isCodexResponseCurrent,
+  readCodexQuotaOwner,
   runWithCodexResponseFence,
   STALE_CODEX_OPERATION_CODE,
   StaleCodexOperationError,
@@ -232,6 +246,12 @@ import { shouldIsolateProbeFailures } from "@/shared/utils/probeOrigin";
 import { getCircuitBreaker, isLocalStreamLifecycleError } from "../../shared/utils/circuitBreaker";
 import { maybeMarkChatAccountExhaustedFrom429 } from "../services/chatQuotaExhaustion";
 import { markQuotaHealthy } from "../../domain/quotaCache";
+import { armCodexQuotaRecovery } from "../services/codexQuotaRecoveryRecheck";
+import {
+  lookupSessionAffinityConnectionId,
+  resolveSessionAffinityTtlMs,
+  type AffinityPinSettings,
+} from "../services/sessionAffinityPin.ts";
 import {
   canReusePreselectedChatCredentials,
   getChatCredentialExclusions,
@@ -482,6 +502,10 @@ export function normalizeChatPrompt(
 
   return { ...rest, messages: [{ role: "user", content: parsed.data }] };
 }
+
+/** Non-OAuth combo preflight credentials are cached only when no affinity binding is pending. */
+const canCacheComboCredentials = (creds: object, affinityBindingPending: boolean) =>
+  "authType" in creds && creds.authType !== "oauth" && !affinityBindingPending;
 
 async function handleAdmittedChat(
   request: any,
@@ -1267,6 +1291,12 @@ async function handleAdmittedChat(
         modelString,
         isAutomatedProbe
       );
+    const affinityTtlMs = resolveSessionAffinityTtlMs(
+      "",
+      {},
+      (settings || {}) as AffinityPinSettings
+    );
+    const affinityBindingPending = Boolean(sessionAffinityKey && affinityTtlMs > 0);
     // An owned Muse session continues on its owner: not a fresh admission (#22553).
     const museAdmissionTarget = <T extends { expandedConnection?: boolean }>(
       target: T | null | undefined,
@@ -1351,6 +1381,7 @@ async function handleAdmittedChat(
           connectionRestrictionSources: restrictions.sources,
           requireToolCalling: requiresQoderHttpTransport(body),
           sessionKey: sessionAffinityKey,
+          affinityReadOnly: true,
           preferredConnectionIds: apiKeyInfo?.preferredConnections ?? null,
           ...(target?.allowRateLimitedConnection ? { allowRateLimitedConnections: true } : {}),
           ...comboTargetConnectionOptions(await museAdmissionTarget(target, provider)),
@@ -1364,9 +1395,11 @@ async function handleAdmittedChat(
       // OAuth selection must happen atomically with occupancy reservation in the
       // actual dispatch. Availability preflight may finish well before a combo
       // target runs, so caching OAuth credentials here would reintroduce a race.
-      if ("authType" in creds && creds.authType !== "oauth") {
+      // The preflight also selects with affinityReadOnly, so with session affinity
+      // on it never created or refreshed the binding: dispatch must re-select so
+      // the account that actually serves the request is the one bound.
+      if (canCacheComboCredentials(creds, affinityBindingPending))
         comboPreselectedCredentials.set(getComboCredentialCacheKey(modelString, target), creds);
-      }
       return true;
     };
 
@@ -1380,6 +1413,12 @@ async function handleAdmittedChat(
     const relayOptions = {
       sessionId,
       occupancySessionKey: sessionAffinityKey,
+      ...(affinityBindingPending
+        ? {
+            lookupSessionAffinityConnectionId: (provider: string) =>
+              lookupSessionAffinityConnectionId(provider, sessionAffinityKey, affinityTtlMs),
+          }
+        : {}),
       apiKeyId: apiKeyInfo?.id ?? null,
       ...(combo.strategy === "context-relay" ? { config: relayConfig } : {}),
       ...(bypassProviderQuotaPolicy ? { bypassProviderQuotaPolicy: true } : {}),
@@ -1392,6 +1431,8 @@ async function handleAdmittedChat(
     const comboCompression = await resolveComboCompressionOptions(log, apiKeyInfo);
     // Accounts this combo request's per-target timeout abandoned; later targets prefer others.
     const comboStalledConnections: ComboStalledConnections = new Map();
+    // Accounts the opt-in revokedCredentialFailover setting closed for this combo request.
+    const revokedCredentialFailoverGuard = createRevokedCredentialFailoverGuard();
     let response = await (handleComboChat as any)({
       body,
       combo,
@@ -1476,6 +1517,7 @@ async function handleAdmittedChat(
             modelAbortSignal: target?.modelAbortSignal ?? null,
             trafficType: trafficTypeOf(target),
             comboStalledConnections,
+            revokedCredentialFailoverGuard,
             fallbackAttempts: target?.fallbackAttempts,
             comboFirstOutput: target?.comboFirstOutput ?? null,
           },
@@ -1548,6 +1590,8 @@ async function handleAdmittedChat(
                 conversationId,
                 managedLease,
                 videoBridgeLog,
+                // The global fallback is still this combo request: keep its revoked accounts closed.
+                revokedCredentialFailoverGuard,
                 requireNativeVision,
               },
               combo.strategy,
@@ -1638,6 +1682,8 @@ async function handleAdmittedChat(
       headers: request?.headers ?? null,
       apiKeyId: apiKeyInfo?.id ?? null,
     }));
+  // One revokedCredentialFailover guard for every provider this request may fail over to.
+  const revokedCredentialFailoverGuard = createRevokedCredentialFailoverGuard();
   const response = await dispatchWithProviderFailover({
     modelStr: resolvedModelStr,
     apiKeyInfo,
@@ -1677,6 +1723,7 @@ async function handleAdmittedChat(
           previousResponseResumed:
             (body as { _omniroutePreviousResponseResumed?: unknown })
               ._omniroutePreviousResponseResumed === true || undefined,
+          revokedCredentialFailoverGuard,
         },
         null,
         false
@@ -1833,6 +1880,8 @@ async function handleSingleModelChat(
     modelAbortSignal?: AbortSignal | null;
     /** Accounts an earlier target of this combo request stalled on (comboStalledConnections.ts). */
     comboStalledConnections?: ComboStalledConnections | null;
+    /** Accounts a revoked credential closed earlier in this request (revokedCredentialFailover.ts). */
+    revokedCredentialFailoverGuard?: RevokedCredentialFailoverGuard | null;
     fallbackAttempts?: number;
     comboFirstOutput?: SingleModelTarget["comboFirstOutput"];
     /** A shadow target's dispatch: the agent guard decides without recording request state. */
@@ -1894,6 +1943,8 @@ async function handleSingleModelChat(
     // A combo target redirected here keeps sharing its outer combo request's record.
     const sNetStalledConnections: ComboStalledConnections =
       runtimeOptions.comboStalledConnections ?? new Map();
+    const sNetRevokedFailoverGuard =
+      runtimeOptions.revokedCredentialFailoverGuard ?? createRevokedCredentialFailoverGuard();
     // The trusted live test keeps its agent guard exemption through the redirect.
     const sNetTrustedLiveTest = hasAgentGuardLiveTestExemption(runtimeOptions);
     // Same judge pre-check as the main combo path; this combo runs with `settings: {}`.
@@ -1959,6 +2010,7 @@ async function handleSingleModelChat(
             // #7360 follow-up — see the primary handleSingleModel closure above.
             modelAbortSignal: target?.modelAbortSignal ?? null,
             comboStalledConnections: sNetStalledConnections,
+            revokedCredentialFailoverGuard: sNetRevokedFailoverGuard,
             fallbackAttempts: target?.fallbackAttempts,
             comboFirstOutput: target?.comboFirstOutput ?? null,
           },
@@ -2200,6 +2252,20 @@ async function handleSingleModelChat(
   const occupancySessionKey =
     runtimeOptions.sessionAffinityKey ?? runtimeOptions.sessionId ?? `request:${randomUUID()}`;
   let initialPreselectedCredentials = runtimeOptions.preselectedCredentials;
+  // revokedCredentialFailover (opt-in; absent or "any-account" changes nothing): a
+  // revocation-class 401 earlier in this request closes that account and, by the provider's
+  // mode, its workspace siblings or every other account of the provider.
+  const revokedFailover = startRevokedCredentialFailover(
+    cachedRuntimeSettings,
+    provider,
+    runtimeOptions.revokedCredentialFailoverGuard
+  );
+  const revokedFailoverRefusal = await revokedCredentialFailoverRefusal(revokedFailover, {
+    model,
+    forcedConnectionId: hasForcedConnection ? forcedConnectionId : null,
+    log,
+  });
+  if (revokedFailoverRefusal) return withRoutingTelemetry(revokedFailoverRefusal, null);
   // ANTIGRAVITY_ACCOUNT_LEASE_ENABLED (#10011 re-land): off ⇒ every `agy.*` branch is inert
   // and selection/dispatch behave exactly as before. `attempted` survives a loop restart.
   const agy = agyLease.startAntigravityLeaseRequest(provider, runtimeOptions.correlationId);
@@ -2224,6 +2290,11 @@ async function handleSingleModelChat(
 
   requestAttemptLoop: while (true) {
     const excludedConnectionIds = new Set<string>(agy.on ? agy.attempted : []);
+    // Empty unless revokedCredentialFailover closed accounts earlier in this request.
+    const revokedBlockedIds = await excludeRevokedConnections(
+      revokedFailover,
+      excludedConnectionIds
+    );
     let lastError = requestRetryLastError;
     let lastStatus = requestRetryLastStatus;
     let lastCooldownMs = requestRetryLastCooldownMs;
@@ -2376,6 +2447,12 @@ async function handleSingleModelChat(
             );
             continue requestAttemptLoop;
           }
+        }
+
+        // Nothing was sent by this handler (a later combo target) and every account left is
+        // closed by revokedCredentialFailover: say so instead of a generic "no credentials".
+        if (!credentials && !lastStatus && revokedBlockedIds.size > 0) {
+          return withRoutingTelemetry(revokedCredentialFailoverBlockedResponse(provider), null);
         }
 
         const breakerFailureStatus = Number(lastStatus);
@@ -2671,7 +2748,7 @@ async function handleSingleModelChat(
       if (transportRejection) return transportRejection;
       const checkVisionUrls =
         runtimeOptions.requireNativeVision ||
-        (runtimeOptions.isVirtualAutoCombo && comboName === "auto/vision");
+        (runtimeOptions.isVirtualAutoCombo && isVisionCategoryAutoRoute(comboName));
       // 4. Execute chat via core after breaker gate checks (with optional TLS tracking)
       if (telemetry) telemetry.startPhase("connect");
       let execution: Awaited<ReturnType<typeof dispatchChatWithAffinityEviction>>;
@@ -2775,6 +2852,15 @@ async function handleSingleModelChat(
               )
             : result.response;
         }
+        // A refresh the token endpoint rejected parks the account and leaves its plain 401
+        // stale: revokedCredentialFailover still applies before reselecting.
+        const revokedEnds = await recordRevokedBeforeReselect(revokedFailover, result, {
+          ...servedRevokedAccount(credentials, refreshedCredentials),
+          excluded: excludedConnectionIds,
+          model,
+          log,
+        });
+        if (revokedEnds) return withRoutingTelemetry(result.response, credentials.connectionId);
         staleCodexReselected = true;
         continue;
       }
@@ -2808,6 +2894,10 @@ async function handleSingleModelChat(
       if (result.success) {
         if (isCodexResponseCurrent(result.response, true)) {
           settleLockoutsAfterSuccess(provider, servedConnectionId, model, request?.headers);
+          if (provider === "codex" && forceLiveComboTest === true) {
+            const owner = readCodexQuotaOwner(servedConnectionId);
+            if (owner) armCodexQuotaRecovery(servedConnectionId, owner.epoch);
+          }
         }
         // Acquired probes were settled inside execute(); other successes settle here or in combo.
         if (
@@ -2899,6 +2989,25 @@ async function handleSingleModelChat(
           }
         }
         return markUpstreamNotFound(muse.museFailureResponse(museOwner, result));
+      }
+
+      if (hasAccountQueue(provider)) {
+        if (
+          result.errorType === "account_queue_admission" &&
+          result.errorCode === "QUEUED_ACCOUNT_UNAVAILABLE"
+        ) {
+          return withRoutingTelemetry(result.response, null);
+        }
+        if (result.errorType === "account_semaphore_capacity") {
+          return withRoutingTelemetry(
+            errorResponse(429, "The account request queue is full or its wait time expired.", {
+              type: "rate_limit_error",
+              code: "concurrency_limited",
+              retryAfter: 1,
+            }),
+            null
+          );
+        }
       }
 
       // A hard-lease rejection must not mutate account state or retry.
@@ -3423,6 +3532,14 @@ async function handleSingleModelChat(
         applyAvalancheSuppressionHeaders(result.response, avalancheRisk.reason);
       }
 
+      // revokedCredentialFailover (opt-in): remember a revoked account for the rest of this
+      // request. "any-account" (the default) records nothing (null) and changes nothing below.
+      const revokedFailoverBlock = recordRevokedCredentialFailure(revokedFailover, result, {
+        ...servedRevokedAccount(credentials, refreshedCredentials),
+        model,
+        log,
+      });
+
       // An explicit pin (combo step `connectionId` / `x-omniroute-connection`) is an
       // operator instruction, not a suggestion: the account cooldown above is still
       // recorded, but selection must NOT silently rotate to a sibling account of the
@@ -3430,7 +3547,8 @@ async function handleSingleModelChat(
       // to the next target — with ITS own pin. Same rule the antigravity
       // stream-readiness / pre-response-timeout and account-semaphore paths above
       // already apply.
-      if (shouldFallback && !hasForcedConnection) {
+      // "none" keeps the revoked account's 401 as this request's answer (falls through below).
+      if (shouldFallback && !hasForcedConnection && revokedFailoverBlock !== "none") {
         if (Number.isFinite(cooldownMs) && cooldownMs > 0) {
           lastCooldownMs = cooldownMs;
           requestRetryLastCooldownMs = cooldownMs;
@@ -3457,6 +3575,9 @@ async function handleSingleModelChat(
           credentials.connectionId
         );
         excludedConnectionIds.add(credentials.connectionId).add(servedConnectionId);
+        // "other-workspace": the revoked account's workspace siblings are closed as well.
+        if (revokedFailoverBlock)
+          await excludeRevokedConnections(revokedFailover, excludedConnectionIds);
         lastError = result.error;
         lastStatus = result.status;
         requestRetryLastError = result.error;

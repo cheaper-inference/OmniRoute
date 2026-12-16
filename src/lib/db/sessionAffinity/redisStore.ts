@@ -205,7 +205,8 @@ export class RedisSessionAffinityStore implements SessionAffinityStore {
     sessionKey: string,
     provider: string,
     ttlMs = 0,
-    now = Date.now()
+    now = Date.now(),
+    { readOnly = false } = {}
   ): Promise<SessionAccountAffinityRecord | null> {
     provider = canonicalKimiProvider(provider);
     if (!enabled(sessionKey, provider, ttlMs)) return Promise.resolve(null);
@@ -213,11 +214,11 @@ export class RedisSessionAffinityStore implements SessionAffinityStore {
       async (client, signal) => {
         const result = await this.read(client, sessionKey, provider);
         const record = liveRedisRecord(result, now);
-        if (!signal.aborted) this.fallback.delete(sessionKey, provider);
+        if (!readOnly && !signal.aborted) this.fallback.delete(sessionKey, provider);
         if (record) this.observations.set(record, result);
         return record;
       },
-      () => this.fallback.get(sessionKey, provider, ttlMs, now)
+      () => this.fallback.get(sessionKey, provider, ttlMs, now, { readOnly })
     );
   }
 
