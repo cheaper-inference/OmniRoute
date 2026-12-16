@@ -68,6 +68,7 @@ import { resolveProviderAlias } from "../model.ts";
 import { filterExcludedCandidates } from "./candidateOverrides";
 import { getExcludedConnectionIds } from "@/lib/db/autoCandidateOverrides";
 import { isNoAuthProviderReadyForAutoRouting } from "./noAuthReadiness";
+import { getModelEndpointDecision } from "../modelEndpointPolicy.ts";
 import {
   filterResilienceBlockedCandidates,
   buildConnectionResilienceMap,
@@ -567,6 +568,23 @@ export function isDeclaredNonChatModel(model: {
   return endpoints.length > 0 && !endpoints.some((e) => CHAT_CAPABLE_ENDPOINTS.has(e));
 }
 
+/**
+ * KEA-10934: the provider's own endpoint policy (OpenAI image/video/embedding ids,
+ * OpenRouter Batch-only `:batch` variants) keeps a model out of chat pools even when
+ * its stored row carries the synthetic `["chat"]` default or no endpoint metadata.
+ * /v1/models applies the same rule (catalogModelPolicy.ts).
+ */
+export function isProviderPolicyNonChatModel(
+  providerId: string,
+  model: { id: string; supportedEndpoints?: unknown }
+): boolean {
+  const endpoints = Array.isArray(model.supportedEndpoints)
+    ? model.supportedEndpoints.filter((e): e is string => typeof e === "string")
+    : undefined;
+  const decision = getModelEndpointDecision(providerId, model.id, endpoints);
+  return decision.reason === "provider-policy" && !decision.chatSelectable;
+}
+
 export async function prepareVirtualAutoComboInputs(
   options: {
     includeResolvedCapabilities?: boolean;
@@ -713,13 +731,20 @@ export async function prepareVirtualAutoComboInputs(
       for (const m of models) {
         if (!m.id || hiddenModels?.has(m.id)) continue;
         userVisibleIds.add(m.id);
-        if (isDeclaredNonChatModel(m)) nonChatIds.add(m.id);
+        if (isDeclaredNonChatModel(m) || isProviderPolicyNonChatModel(providerId, m)) {
+          nonChatIds.add(m.id);
+        }
       }
     }
     for (const m of customModels) {
       if (!m.id || hiddenModels?.has(m.id)) continue;
       userVisibleIds.add(m.id);
-      if (isDeclaredNonChatModel(m)) nonChatIds.add(m.id);
+      if (
+        isDeclaredNonChatModel(m) ||
+        isProviderPolicyNonChatModel(providerId, { ...m, id: m.id })
+      ) {
+        nonChatIds.add(m.id);
+      }
     }
     // Decided before dropping non-chat ids: an image-only sync must not fall back to
     // the provider's static catalog.
@@ -731,7 +756,9 @@ export async function prepareVirtualAutoComboInputs(
     for (const modelId of modelIds) {
       await candidateBuildYield.yieldIfDue();
       if (hiddenModels?.has(modelId)) continue;
-      if (nonChatIds.has(modelId)) continue;
+      if (nonChatIds.has(modelId) || isProviderPolicyNonChatModel(providerId, { id: modelId })) {
+        continue;
+      }
 
       const allowedConnectionIds = providerConnections
         .filter((conn) => {
