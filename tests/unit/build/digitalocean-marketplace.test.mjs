@@ -346,6 +346,24 @@ test("verify warns with a short detail when the listing cannot be read", async (
   }
 });
 
+test("verify reads a Version label split by whitespace and scans long whitespace in linear time", async () => {
+  const split = fakeNetwork(
+    response(200, "<strong>Version</strong>\n      <!-- -->\n      3.8.55")
+  );
+  const splitResult = await verify(snapshotsEnv, { ...split, ...captureLog() });
+  assert.deepEqual(splitResult.outputs, { listed_version: "3.8.55", current: true });
+
+  const html = `<strong>Version</strong>${" ".repeat(50_000)}x`;
+  const net = fakeNetwork(response(200, html));
+  const logger = captureLog();
+  const started = performance.now();
+  const result = await verify(snapshotsEnv, { ...net, ...logger });
+  const elapsed = performance.now() - started;
+  assert.deepEqual(result.outputs, { listed_version: "", current: false });
+  assert.match(logger.lines[0], /version not found/i);
+  assert.ok(elapsed < 1000, `verify took ${Math.round(elapsed)} ms on 50,000 spaces`);
+});
+
 test("verify rejects an invalid VERSION before making a request", async () => {
   const net = fakeNetwork();
   const logger = captureLog();
