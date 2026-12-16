@@ -29,10 +29,16 @@ const FALLBACK_ERROR_BODY = ENCODER.encode(
   })
 );
 
-/** Below Cloudflare's ~100-120 s origin read timeout, with margin. */
-export const DEFAULT_JSON_KEEPALIVE_THRESHOLD_MS = 60_000;
+/**
+ * Off by default: once the keepalive starts, the response is committed to HTTP 200 before the
+ * outcome is known, so only an operator who opts in gets it.
+ */
+export const DEFAULT_JSON_KEEPALIVE_THRESHOLD_MS = 0;
 
-/** `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`: milliseconds before the keepalive starts; 0 disables. */
+/**
+ * `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`: milliseconds before the keepalive starts. Unset, invalid
+ * or 0 keeps it off. 60000 stays below Cloudflare's ~100-120 s origin read timeout, with margin.
+ */
 export function resolveJsonKeepaliveThresholdMs(
   env: Record<string, string | undefined> = process.env
 ): number {

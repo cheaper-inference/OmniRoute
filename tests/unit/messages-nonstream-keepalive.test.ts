@@ -89,19 +89,16 @@ test("thresholdMs 0 disables the keepalive", async () => {
   assert.equal(response, original);
 });
 
-test("threshold env: 60 s default, 0 disables, invalid falls back", () => {
-  assert.equal(DEFAULT_JSON_KEEPALIVE_THRESHOLD_MS, 60_000);
-  assert.equal(resolveJsonKeepaliveThresholdMs({}), 60_000);
+test("threshold env: off by default, 0 disables, invalid stays off", () => {
+  assert.equal(DEFAULT_JSON_KEEPALIVE_THRESHOLD_MS, 0);
+  assert.equal(resolveJsonKeepaliveThresholdMs({}), 0);
   assert.equal(resolveJsonKeepaliveThresholdMs({ OMNIROUTE_NONSTREAM_KEEPALIVE_MS: "0" }), 0);
   assert.equal(
     resolveJsonKeepaliveThresholdMs({ OMNIROUTE_NONSTREAM_KEEPALIVE_MS: "45000" }),
     45_000
   );
-  assert.equal(resolveJsonKeepaliveThresholdMs({ OMNIROUTE_NONSTREAM_KEEPALIVE_MS: "-5" }), 60_000);
-  assert.equal(
-    resolveJsonKeepaliveThresholdMs({ OMNIROUTE_NONSTREAM_KEEPALIVE_MS: "soon" }),
-    60_000
-  );
+  assert.equal(resolveJsonKeepaliveThresholdMs({ OMNIROUTE_NONSTREAM_KEEPALIVE_MS: "-5" }), 0);
+  assert.equal(resolveJsonKeepaliveThresholdMs({ OMNIROUTE_NONSTREAM_KEEPALIVE_MS: "soon" }), 0);
 });
 
 test("/v1/messages non-streaming: a slow upstream gets keepalive bytes, then the message", async () => {
