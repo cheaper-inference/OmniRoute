@@ -395,7 +395,7 @@ jobs:
       # DL3016 version pinning / WORKDIR) visible without blocking; any ERROR fails.
       - name: hadolint (Dockerfile)
         if: ${{ !cancelled() }}
-        run: docker run --rm -i hadolint/hadolint@sha256:27086352fd5e1907ea2b934eb1023f217c5ae087992eb59fde121dce9c9ff21e hadolint --failure-threshold error - < Dockerfile
+        run: docker run --rm -i ghcr.io/hadolint/hadolint@sha256:27086352fd5e1907ea2b934eb1023f217c5ae087992eb59fde121dce9c9ff21e hadolint --failure-threshold error - < Dockerfile
       - run: npm run check:lockfile
         if: ${{ !cancelled() }}
       - run: npm run check:licenses
