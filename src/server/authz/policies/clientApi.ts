@@ -11,9 +11,44 @@ import { evaluateOidcInferenceAuth, looksLikeOidcJwt } from "../oidcInference/ev
 import { getOidcInferenceConfig } from "../oidcInference/config";
 import type { AuthOutcome, PolicyContext, RoutePolicy } from "../context";
 import { allow, reject } from "../context";
-import { isViaProxyRequest, requestPeerAddress } from "../peerContext";
+import { isLoopbackRequest, isViaProxyRequest, requestPeerAddress } from "../peerContext";
 
 const HANDSHAKE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+const AUTH_REQUIRED_MUTATION_PREFIXES = [
+  "/api/v1/files",
+  "/api/v1/batches",
+  "/api/v1/fal",
+] as const;
+
+const AUTH_REQUIRED_MUTATION_PATTERNS = [/^\/api\/v1\/providers\/[^/]+\/voices(?:\/|$)/] as const;
+
+/**
+ * State-mutating `/v1/*` resource paths that require authentication (valid API
+ * key, SSO user, or authenticated dashboard session) even while
+ * `REQUIRE_API_KEY=false` (#21012), unless the caller is a direct loopback peer
+ * (#22363, see `canFallbackToAnonymous`). Local-first keyless inference routes
+ * (`/v1/chat/completions`, `/v1/messages`, `/v1/responses`, `/v1/embeddings`,
+ * etc.) remain unaffected.
+ */
+export function isAuthRequiredClientMutation(normalizedPath: string, method: string): boolean {
+  if (HANDSHAKE_METHODS.has(method.toUpperCase())) return false;
+  const lowerPath = normalizedPath.toLowerCase();
+  for (const prefix of AUTH_REQUIRED_MUTATION_PREFIXES) {
+    if (lowerPath === prefix || lowerPath.startsWith(`${prefix}/`)) return true;
+  }
+  return AUTH_REQUIRED_MUTATION_PATTERNS.some((pattern) => pattern.test(lowerPath));
+}
+
+function canFallbackToAnonymous(ctx: PolicyContext): boolean {
+  if (isRequireApiKeyEnabled()) return false;
+  // #22363: a direct loopback caller (no reverse-proxy hop) keeps keyless resource mutations;
+  // LAN, tunnel and proxied callers need a key or a dashboard session.
+  return (
+    !isAuthRequiredClientMutation(ctx.classification.normalizedPath, ctx.request.method) ||
+    isLoopbackRequest(ctx)
+  );
+}
 
 /** The decoded issuer is a routing hint only; each evaluator verifies signature and claims. */
 function claimedJwtIssuer(token: string): string | null {
@@ -207,7 +242,7 @@ export const clientApiPolicy: RoutePolicy = {
         return allow({ kind: "dashboard_session", id: "dashboard" });
       }
 
-      if (!isRequireApiKeyEnabled()) {
+      if (canFallbackToAnonymous(ctx)) {
         return allow({ kind: "anonymous", id: "local" });
       }
 
@@ -237,7 +272,7 @@ export const clientApiPolicy: RoutePolicy = {
     // "anonymous traffic is allowed", so an invalid key should degrade to
     // anonymous instead of rejecting. We log a warning so the bad key is
     // still observable in the request log.
-    if (!isRequireApiKeyEnabled()) {
+    if (canFallbackToAnonymous(ctx)) {
       console.warn(
         `[clientApiPolicy] invalid bearer presented to ${ctx.classification.normalizedPath} ` +
           `but REQUIRE_API_KEY=false — falling through to anonymous (key_id=${maskKeyId(credentials[0])})`

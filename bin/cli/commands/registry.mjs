@@ -45,6 +45,7 @@ import { registerCombo } from "./combo.mjs";
 import { registerStatus } from "./status.mjs";
 import { registerLogs } from "./logs.mjs";
 import { registerUpdate } from "./update.mjs";
+import { registerUninstall } from "./uninstall.mjs";
 import { registerBackup, registerRestore } from "./backup.mjs";
 import { registerHealth } from "./health.mjs";
 import { registerQuota } from "./quota.mjs";
@@ -138,6 +139,7 @@ export function registerCommands(program, { operatorAgyEnv } = {}) {
   registerStatus(program);
   registerLogs(program);
   registerUpdate(program);
+  registerUninstall(program);
   registerBackup(program);
   registerRestore(program);
   registerHealth(program);
