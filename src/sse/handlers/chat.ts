@@ -20,6 +20,7 @@ import { FORMATS } from "@omniroute/open-sse/translator/formats.ts";
 import { resolveRoutingModel, RoutingModelOps } from "./resolveRoutingModel";
 import { resolveApiKeyForcedModel } from "./apiKeyForcedModel";
 import {
+  getProviderCredentialsWithQuotaPreflight,
   markAccountUnavailable,
   buildExhaustionOptions,
   isValidApiKey,
@@ -1287,13 +1288,12 @@ async function handleAdmittedChat(
         return false;
       }
 
-      const creds = await selectChatCredentials({
+      const creds = await getProviderCredentialsWithQuotaPreflight(
         provider,
-        model: resolvedModel,
+        null,
         allowedConnections,
-        excluded: new Set<string>(),
-        forcedConnectionId: target?.connectionId ?? null,
-        options: {
+        resolvedModel,
+        {
           ...availabilityForTarget(modelString),
           connectionRestrictionSources: restrictions.sources,
           requireToolCalling: requiresQoderHttpTransport(body),
@@ -1301,10 +1301,11 @@ async function handleAdmittedChat(
           affinityReadOnly: true,
           preferredConnectionIds: apiKeyInfo?.preferredConnections ?? null,
           ...(target?.allowRateLimitedConnection ? { allowRateLimitedConnections: true } : {}),
+          ...(target?.connectionId ? { forcedConnectionId: target.connectionId } : {}),
           ...(bypassProviderQuotaPolicy ? { bypassQuotaPolicy: true } : {}),
           ...(managedLease ? { lease: credentialLease(managedLease) } : {}),
-        },
-      });
+        }
+      );
       const availability = getComboCredentialAvailability(creds);
       if (availability !== true) return availability;
 
