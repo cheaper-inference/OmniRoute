@@ -49,7 +49,10 @@ function visibleImageProviders(): Record<string, ImageProviderConfig> {
   return { ...IMAGE_PROVIDERS, ...XAI_SUBSCRIPTION_IMAGE_PROVIDERS };
 }
 
-function resolveImageModelAlias(modelStr: string) {
+type ResolvedImageModelAlias = { provider: string; model: string };
+
+/** Resolve an exact image-model alias without applying provider-prefix fallbacks. */
+function resolveImageModelAlias(modelStr: string): ResolvedImageModelAlias | null {
   const alias = IMAGE_MODEL_ALIASES[modelStr];
   return alias ? { provider: alias.provider, model: alias.model } : null;
 }
@@ -60,11 +63,16 @@ function resolveImageModelAlias(modelStr: string) {
 // must NOT override an explicit prefix — #9982 removed the unconditional bare
 // fallback because `fal-ai/flux-2-max` was being hijacked to black-forest-labs
 // by the bare `flux-2-max` alias.
-function resolveSameProviderBareAlias(providerId: string, model: string) {
+/** Resolve a bare alias only when it remains on the explicitly selected provider. */
+function resolveSameProviderBareAlias(
+  providerId: string,
+  model: string
+): ResolvedImageModelAlias | null {
   const aliased = resolveImageModelAlias(model);
   return aliased && aliased.provider === providerId ? aliased : null;
 }
 
+/** Find a provider model by callable id or catalog id. */
 function findImageModelConfig(providerId: string, modelId: string): ImageModelEntry | null {
   const provider = visibleImageProviders()[providerId];
   if (!provider) return null;
@@ -73,6 +81,7 @@ function findImageModelConfig(providerId: string, modelId: string): ImageModelEn
   );
 }
 
+/** Convert an image catalog id to the provider's callable model id. */
 function resolveImageProviderModelId(providerId: string, modelId: string): string {
   // Fal owns both the OmniRoute provider label and some native endpoint owners.
   // Retained native registry IDs must survive removal of the outer selection prefix.
@@ -86,10 +95,11 @@ function resolveImageProviderModelId(providerId: string, modelId: string): strin
 // Kept out of getImageModelEntry() (which sits at the complexity-ratchet cap) — an
 // alias can override imageRequired directly, else it falls back to its target
 // model's own flag. Consumers coerce the result with Boolean(), so no `?? false`.
+/** Resolve whether an alias target requires an image input. */
 function resolveAliasImageRequired(
   alias: ImageModelAliasEntry,
   modelConfig: ImageModelEntry | null
-) {
+): boolean | undefined {
   return alias.imageRequired ?? modelConfig?.imageRequired;
 }
 
@@ -110,7 +120,36 @@ export function getImageProvider(providerId: string): ImageProviderConfig | null
  * Parse image model string (format: "provider/model")
  * Returns { provider, model }
  */
-export function parseImageModel(modelStr: string) {
+export type ImageModelResolveOptions = {
+  /** Bare ids that this provider also serves resolve to it. Prefixed ids are unchanged. */
+  preferProvider?: string;
+};
+
+/** A bare id served by `preferProvider`, or null when that provider does not list it. */
+function resolvePreferredBareImageModel(
+  modelStr: string,
+  preferProvider: string | undefined
+): { provider: string; model: string } | null {
+  if (!preferProvider) return null;
+  const providers = visibleImageProviders();
+  const config =
+    providers[preferProvider] ??
+    Object.values(providers).find((entry) => entry.alias === preferProvider);
+  if (!config || config.authHeader === "cookie") return null;
+  const modelConfig = config.models.find(
+    (model) => model.id === modelStr || model.catalogId === modelStr
+  );
+  if (!modelConfig && !config.routingAliases?.includes(modelStr)) return null;
+  return { provider: config.id, model: modelConfig?.id || modelStr };
+}
+
+export function parseImageModel(
+  modelStr: string | null | undefined,
+  options?: ImageModelResolveOptions
+): {
+  provider: string | null;
+  model: string | null;
+} {
   if (!modelStr || hasUnsafeModelIdSyntax(modelStr)) return { provider: null, model: null };
 
   const directAlias = resolveImageModelAlias(modelStr);
@@ -141,7 +180,12 @@ export function parseImageModel(modelStr: string) {
     }
   }
 
-  // No provider prefix — try to find the model in every provider, excluding cookie-auth (web) bridges
+  // No provider prefix — an explicit preference wins over the first scan hit.
+  // Prefixed ids already returned above, so `openai/gpt-image-2` stays on OpenAI.
+  const preferred = resolvePreferredBareImageModel(modelStr, options?.preferProvider);
+  if (preferred) return preferred;
+
+  // Try to find the model in every provider, excluding cookie-auth (web) bridges
   for (const [providerId, config] of Object.entries(visibleImageProviders())) {
     const modelConfig = config.models.find(
       (model) => model.id === modelStr || model.catalogId === modelStr
@@ -221,7 +265,14 @@ export function isRegisteredImageModel(providerId: string, modelId: string): boo
   return Boolean(findImageModelConfig(providerId, modelId));
 }
 
-export function getImageModelEntry(modelStr: string) {
+export function getImageModelEntry(modelStr: string | null | undefined): {
+  provider: string;
+  model: string;
+  inputModalities: string[];
+  imageRequired?: boolean;
+  editOnly?: boolean;
+  description?: string;
+} | null {
   if (!modelStr) return null;
 
   const alias = IMAGE_MODEL_ALIASES[modelStr];
@@ -232,6 +283,7 @@ export function getImageModelEntry(modelStr: string) {
       model: alias.model,
       inputModalities: alias.inputModalities || modelConfig?.inputModalities || ["text"],
       imageRequired: resolveAliasImageRequired(alias, modelConfig),
+      editOnly: modelConfig?.editOnly,
       description: alias.description || modelConfig?.description || undefined,
     };
   }
@@ -247,6 +299,7 @@ export function getImageModelEntry(modelStr: string) {
     model,
     inputModalities: modelConfig.inputModalities || ["text"],
     imageRequired: modelConfig.imageRequired,
+    editOnly: modelConfig.editOnly,
     description: modelConfig.description || undefined,
   };
 }

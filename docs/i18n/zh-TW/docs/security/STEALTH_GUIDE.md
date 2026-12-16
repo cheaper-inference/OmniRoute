@@ -4,11 +4,9 @@
 
 ---
 
-> **真實來源：** `open-sse/utils/tlsClient.ts`、`open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`、`open-sse/config/cliFingerprints.ts`、`src/mitm/`
-> **最後更新：** 2026-09-02 — v3.8.51
-> **適用對象：** 維護提供者特定隱匿整合的工程師。
+> **事實來源：** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`**觀眾：**工程師維護特定於提供者的隱形整合。
 
-OmniRoute 會與邊緣節點主動對非官方用戶端進行指紋辨識（TLS JA3/JA4、標頭順序、JSON 主體結構、完整性權杖）的提供者整合。本頁記錄 OmniRoute 所提供的隱匿介面，以及其實作位置。
+OmniRoute與邊緣主動識別非官方客戶端（TLS JA3/JA4、標頭排序、 JSON主體形狀、完整性令牌）的提供者整合。本頁記錄了OmniRoute所揭露的隱形表面及其實現位置。
 
 ## 法律與道德聲明
 
@@ -72,103 +70,128 @@ OmniRoute 會與邊緣節點主動對非官方用戶端進行指紋辨識（TLS 
 
 ---
 
-## Claude Code 隱匿套件
+## Claude代碼隱形捆綁包
 
-當 `cliCompatMode` 開啟時，OmniRoute 會重塑傳出的 Claude 請求，使其與 `claude-cli` 流量無法區分。由三個模組協同運作：
+當`cliCompatMode`啟動時， OmniRoute會重新調整傳出Claude請求的形狀，以便它們與`claude-cli`流量無法區分。三個模組協作：
 
 ### `claudeCodeFingerprint.ts`
 
-計算嵌入計費標頭中的 3 字元 `cc_version` 指紋：
+計算嵌入在帳單標頭中的 3 字元`cc_version`指紋：
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"`（硬編碼；與官方用戶端一致）
-- 輸入：第一則使用者訊息文字中索引 4、7、20 的字元，以及版本字串
-- 輸出：3 字元十六進位前綴
+- `FINGERPRINT_SALT = "59cf53e54c78"` （硬編碼；匹配官方客戶端）
+- 輸入：第一個用戶訊息文字+版本字串的索引 4、7、20 處的字符
+- 輸出：3 個字元的十六進位前綴
 
-### `claudeCodeCCH.ts`（用戶端內容雜湊）
+### `claudeCodeCCH.ts` （客戶端內容哈希）
 
-這是官方 Claude Code CLI 透過 Bun/Zig 計算的伺服器端完整性檢查。OmniRoute 使用 `xxhash-wasm` 重新實作：
+伺服器端完整性檢查官方Claude程式碼CLI透過Bun/Zig.計算OmniRoute使用`xxhash-wasm`重新實作：
 
-1. 使用 `cch=00000;` 預留位置序列化請求主體
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. 以零補齊為 5 字元的小寫十六進位值
-4. 將 `cch=00000;` 替換為計算出的權杖
+1. 使用`cch=00000;`佔位符序列化正文
+2. 按以下順序使用兩個純文字替換建立哈希視圖 (`hashView()`)：
+   - `/"model":"[^"]*"/g`的每個匹配都變成`"model":""` —匹配在第一個`"`停止，因此帶有轉義引號 (`"model":"a\"b"`) 的值僅清空到該引號，就像客戶端一樣
+   - `/"max_tokens":\d+,|,?"max_tokens":\d+/g`的每個匹配都被刪除—在任何深度僅數字值
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. 零填充的 5 個字元小寫十六進位
+5. 將`cch=00000;`替換為計算出的令牌
 
 常數：
 
-- 種子：`0x6e52736ac806831e`
-- 模式：`/\bcch=([0-9a-f]{5});/`
+- 種子： `0x4d659218e32a3268` （與Claude代碼 2.1.252 和 2.1.322 的環回捕獲匹配）
+- 圖案： `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-在「敏感」用戶端名稱的第一個字元後插入 Unicode **零寬連接符**（`U+200D`），使上游篩選器無法透過 grep 找到它們。預設字詞清單：
+插入 Unicode**零寬度連接符**(`U+200D`) 在「敏感」客戶端名稱的第一個字元之後，因此上游過濾器無法對它們進行 grep。預設單字列表：
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-套用於：`system` 區塊、所有 `messages[].content`，以及 `tools[].description` / `tools[].function.description`。操作者可透過 `setSensitiveWords()` 覆寫。
+應用於： `system`塊、所有`messages[].content`和`tools[].description` / `tools[].function.description`。操作員可透過`setSensitiveWords()`重寫。
 
-### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` 提供者
+### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*`提供者
 
-供僅接受「真正 Claude Code」流量的第三方 Anthropic 中繼服務使用：
+對於僅接受「真實Claude代碼」流量的第三方Anthropic中繼：
 
 - `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
 - `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
 - `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
-- `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`（預設）
-- 當 CC Compatible 上游明確要求經刪節的思考串流時，每個連線的「啟用 redact-thinking beta」切換選項會加入 `redact-thinking-2026-02-12`
-- 每個連線的「啟用摘要式思考顯示」切換選項會儲存 `providerSpecificData.requestDefaults.summarizeThinking`，並在尚未設定顯示模式的 CC Compatible 思考請求中加入 `display: "summarized"`
-- `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"`（Opus/Sonnet 4.x 系列）
-- 預設路徑：`/v1/messages?beta=true`
+- 預設為`anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
+- 當CC相容上游特別需要編輯思維流時，每個連接的「啟用編輯思維測試版」切換會添加`redact-thinking-2026-02-12`
+- 每個連接的「啟用匯總思維顯示」切換儲存`providerSpecificData.requestDefaults.summarizeThinking`並將`display: "summarized"`加入CC尚未設定顯示模式的相容思維請求
+- `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` （Opus/Sonnet 4.x 系列）
+- 預設路徑： `/v1/messages?beta=true`
 
-同一套件中的相關模組：
+同一捆綁包中的姐妹模組：
 
-- `claudeCodeConstraints.ts` — temperature 與快取控制規則
-- `claudeCodeToolRemapper.ts` — 工具名稱重新對應
-- `claudeCodeExtraRemap.ts` — 額外的承載資料正規化
+- `claudeCodeConstraints.ts` —溫度+快取控制規則
+- `claudeCodeToolRemapper.ts` —工具名稱重新映射
+- `claudeCodeExtraRemap.ts` —額外有效負載標準化
 
 ---
 
-## Antigravity 隱匿機制
+## Antigravity隱身
 
-Antigravity 請求會逐位元組保留呼叫端文字。OmniRoute 不會在提示中插入零寬字元，也不會重新命名或注入工具以模仿 IDE 用戶端。
+Antigravity請求逐字節保留呼叫者文字。 OmniRoute不會在提示或rename/inject工具中插入零寬度字元來模仿IDE客戶端。
 
 ### `antigravityHeaderScrub.ts`
 
-轉送前移除 Stainless SDK 標記（`x-stainless-lang`、`x-stainless-package-version`、`x-stainless-os`、`x-stainless-arch`、`x-stainless-runtime`、`x-stainless-runtime-version`、`x-stainless-timeout`、`x-stainless-retry-count`、`x-stainless-helper-method`）。
+在轉發之前剝離不銹鋼SDK標記（`x-stainless-lang`、 `x-stainless-package-version`、 `x-stainless-os`、 `x-stainless-arch`、 `x-stainless-runtime`、 `x-stainless-runtime-version`、 `x-stainless-timeout`、 `x-stainless-retry-count`、 `x-stainless-helper-method`）。
 
-### ⚠️ 風險：`ANTIGRAVITY_CREDITS=always`（帳號封鎖高風險點）
+### ⚠️風險： `ANTIGRAVITY_CREDITS=always` （封號熱點）
 
-`ANTIGRAVITY_CREDITS=always`（由 `open-sse/executors/antigravity.ts` 使用）會將**每一個**請求都透過 Antigravity AI Credit Overages（付費 Google 點數）路由，而不是讓 Google 的免費方案配額進行限制。這雖被記載為一項功能，但它是**我們所見最常見的單一 ToS 違規回報來源**——多個 Google Ultra 帳號在使用 `=always` 執行數小時後，遭到封鎖並收到 `403 / "service disabled for ToS violation" / insufficient_quota`。
+`ANTIGRAVITY_CREDITS=always` （由`open-sse/executors/antigravity.ts`使用）路線**每一個**透過Antigravity AI信用超額（支付Google信用）請求，而不是讓Google的免費配額限制事物。這被記錄為一項功能，但它是**我們看到的最常見的 ToS 違規報告**—多個Google Ultra 帳戶在使用`=always`運行幾個小時後已被`403 / "service disabled for ToS violation" / insufficient_quota`禁止。
 
-上游的執法發生在 **Google 端**，並非 OmniRoute 所能阻止。環境變數名稱與現有文件讓它聽起來像是可以安全切換的選項；事實並非如此。
+上游執法已開啟**Google這邊**，沒有什麼OmniRoute可以阻止的。環境變數名稱和現有文件使它聽起來像一個安全的旋鈕；事實並非如此。
 
-**為何這比僅使用免費方案更容易觸發濫用偵測：**
+**為什麼這比僅免費套餐的使用更積極地吸引濫用檢測：**
 
-- 在單一 Google 帳號上持續進行自動化消費，會產生不同於免費方案達到配額後停止的風險訊號。
-- 額外付費點數沒有速率上限，因此設定錯誤的用戶端可能在幾分鐘內消耗數百美元，並看起來像 API 金鑰轉售或機器人流量。
-- 多名 OmniRoute 使用者從相同外部 IP 平行使用額外付費點數，會進一步加重此風險訊號。
+- 單一Google帳戶上的持續自動支出與免費套餐的點擊配額和停止標記不同。
+- 信用超額沒有速率上限，因此配置錯誤的客戶端可能會在幾分鐘內耗盡數百個USD ，看起來就像 API 金鑰轉售或機器人流量。
+- 多個OmniRoute用戶從同一個外部IP並行獲得超額積分，從而複合訊號。
 
-**建議做法：**
+**推薦姿勢：**
 
-1. 除非操作者明確接受付費點數與帳號執法風險，否則請維持預設的 `ANTIGRAVITY_CREDITS=off`。`retry` 會先傳送一般請求，並只在符合條件的配額 429 發生後注入點數，且最多一次；`always` 則會在第一個請求中直接注入點數。
-2. **透過 Auto-Combo 將負載分散至多個提供者**（`model: "auto"` 或 `kr/glm/etc`-combo），而非讓單一 Antigravity 帳號飽和。
-3. **設定每個連線的 RPM 限制**，位置在 Antigravity 提供者的編輯頁面（Dashboard → Providers → Antigravity → connection → rate limit）。對於持續使用，30–60 RPM 是合理且可辯護的上限。
-4. **使用穩定且由操作者控制的上游網路**，並避免讓不相關的使用者或工作負載共用同一個帳號。
-5. **若遭封鎖**：請透過 `support.google.com` →「Restore Workspace/Account access」提出申訴，並附上 Google 傳回的完整 `quota_exceeded` / `service disabled` 回應主體。不保證一定能恢復。
+1. 保留預設`ANTIGRAVITY_CREDITS=off`除非業者明確接受付費信用和帳戶執行風險。 `retry`先發送普通請求，在達到合格配額429後最多註入一次積分； `always`在第一個請求時注入積分。
+2. **透過自動組合在提供者之間分散負載**（`model: "auto"`或`kr/glm/etc` -combo）而不是使單一Antigravity帳戶飽和。
+3. **設定每個連接的RPM限制**在Antigravity提供者的編輯頁面（儀表板→提供者→ Antigravity →連接→速率限制）。 30-60 RPM是持續使用的合理上限。
+4. **使用穩定的、運營商控制的上游網絡**避免在不相關的使用者或工作負載之間共用一個帳戶。
+5. **如果被禁止**：透過`support.google.com` → “恢復Workspace/Account訪問”進行申訴，並發送準確的`quota_exceeded` / `service disabled`回應正文Google 。無法保證恢復。
 
-環境變數參考文件說明了各種點數模式對帳號與支出的影響。
+環境參考記錄了每種積分模式的帳戶和支出影響。
 
-相關位置：
+#### 不只是`=always`：一般Antigravity OAuth路由
 
-- `open-sse/executors/antigravity.ts` — 讀取 `process.env.ANTIGRAVITY_CREDITS`
-- `src/lib/oauth/providers/antigravity.ts` — 憑證處理
-- 原始事件報告：討論 [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+暫停不僅限於信用超額。 2026 年 11 月的報告 (#19223、 #19266) 描述了多個Google帳戶在透過`antigravity`和`agy` (Antigravity CLI) 提供者進行路由時被暫停，其中：
+
+```
+403: This service has been disabled in this account for violation of Terms of Service.
+Please submit an appeal to continue using this product.
+```
+
+兩個提供者都使用Antigravity產品OAuth會話進行身份驗證，在新增連接之前，儀表板的風險通知（「此提供者使用您的官方產品session/OAuth，未授權使用proxy/router 」）會發出警告。上述建議均未授權該用途；它們只會減少一個帳戶所承載的流量。
+
+**Gemini模型的授權API介面。** Google透過其APIs提供對Gemini的程式訪問， OmniRoute支援普通 API 金鑰提供者：
+
+| 提供者 ID | 儀表板名稱                 | 憑證                                                           |
+| --------- | -------------------------- | -------------------------------------------------------------- |
+| `gemini`  | Gemini （Google AI工作室） | 來自Google AI Studio 的Gemini API密鑰（提供免費套餐）          |
+| `vertex`  | 頂點AI                     | 服務帳戶JSON、 OAuth存取權杖或 Vertex Express API金鑰 (Gemini) |
+
+與Antigravity產品會話不同，這些提供者使用Google問題的憑證進行API存取。它們不會使每種使用都合規或消除強制執行的風險：每種使用都受其自己的條款管轄，業者必須檢查其部署情況。例如，當API客戶端向歐洲經濟區、瑞士或英國的用戶提供時， [Gemini API附加服務條款](https://ai.google.dev/gemini-api/terms)僅允許付費服務，並且發送到非付費服務的內容可用於改進Google的產品。 Vertex AI屬於Google Cloud 條款（[服務特定條款](https://cloud.google.com/terms/service-terms)）。定價和配額遵循API條款，而不是Antigravity訂閱。
+
+想要避免上述Antigravity暫停的業者應在檢查其使用是否符合提供者的條款後，透過這些提供者之一而不是`antigravity` / `agy`路由Gemini流量。
+
+接觸點：
+
+- `open-sse/executors/antigravity.ts` —讀取`process.env.ANTIGRAVITY_CREDITS`
+- `src/lib/oauth/providers/antigravity.ts` —憑證管道
+- 原始事件報告：討論[#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
 
 ---
 

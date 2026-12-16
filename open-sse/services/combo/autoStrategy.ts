@@ -29,7 +29,11 @@ import type {
   HistoricalLatencyStatsEntry,
   ResolvedComboTarget,
 } from "./types.ts";
-import { extractSessionAffinityKey } from "@/sse/services/auth";
+import { extractSessionAffinityKey, getProviderCredentials } from "@/sse/services/auth";
+// Re-exported for the jev strategy's System One ask (jevAsk.ts): the strategy-ordering modules
+// share this file's existing auth import instead of each adding an open-sse → src edge
+// (boundary ratchet, quality-baseline.json).
+export { getProviderCredentials };
 import { isMicrosoftDesignerWebRetiredProviderId } from "@/shared/constants/designerWebRetirement";
 import { isRuntimeRetiredProviderId } from "@/shared/constants/providerRetirement";
 import { isCommonChatGptWebRetiredProviderId } from "@/shared/constants/chatgptWebRetirement";
@@ -56,6 +60,7 @@ import {
   unionAdmittedModels,
 } from "../../../src/lib/db/models";
 import { getProviderModels } from "../../config/providerModels.ts";
+import { getRegistryEntry } from "../../config/providerRegistry.ts";
 import {
   getConnectionRoutingTags,
   matchesRoutingTags,
@@ -518,9 +523,8 @@ export async function expandAutoComboCandidatePool(
             (p): p is string =>
               typeof p === "string" &&
               p.length > 0 &&
-              !isMicrosoftDesignerWebRetiredProviderId(p) &&
-              !isRuntimeRetiredProviderId(p) &&
-              !isCommonChatGptWebRetiredProviderId(p)
+              !isRetiredAutoProviderId(p) &&
+              !getRegistryEntry(p)?.manualRoutingOnly
           )
       ),
     ];
@@ -760,6 +764,7 @@ async function expandRestrictedAutoComboCandidatePool(
   );
   const hiddenModelsMap = getHiddenModelsByProvider();
   for (const [providerId, providerConnections] of connectionsByProvider) {
+    if (getRegistryEntry(providerId)?.manualRoutingOnly) continue;
     try {
       const modelIds = await resolveRestrictedProviderModelIds(
         providerId,

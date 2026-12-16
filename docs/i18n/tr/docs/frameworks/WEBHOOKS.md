@@ -4,48 +4,44 @@
 
 ---
 
-> **Doğruluk kaynağı:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
-> **Son güncelleme:** 2026-06-28 — v3.8.40
+> **Gerçeğin kaynağı:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
 
-OmniRoute, platform olaylarında HTTP webhook'larını tetikleyebilir. Bunları Slack, PagerDuty, Datadog, dahili uyarı hizmetleri veya herhangi bir HTTP alıcısıyla entegrasyon sağlamak için kullanın.
+OmniRoute platform etkinliklerinde HTTP web kancalarını etkinleştirebilir. Bunları Slack, PagerDuty, Datadog, dahili uyarı hizmetleri veya herhangi bir HTTP alıcısıyla entegre etmek için kullanın.
 
-Dağıtıcı, her teslimatı HMAC-SHA256 ile imzalar, geçici hatalarda yeniden dener, her webhook için teslimat durumunu izler ve sürekli başarısız olan uç noktaları otomatik olarak devre dışı bırakır.
+Dağıtıcı her teslimatı HMAC-SHA256 ile imzalar, geçici arızaları yeniden dener, web kancası başına teslimat durumunu izler ve sürekli başarısız olan uç noktaları otomatik olarak devre dışı bırakır.
 
-## Desteklenen Olaylar
+## Desteklenen Etkinlikler
 
-`WebhookEvent` türü (`src/lib/webhooks/eventDescriptions.ts`; `src/lib/webhookDispatcher.ts` tarafından kullanılır) şu anda tam olarak dört olayı modellemektedir:
+`WebhookEvent` türü (`src/lib/webhooks/eventDescriptions.ts`) desteklenen olayları tanımlar:
 
-| Olay                | Tetiklenme koşulu                                                                             |
-| ------------------- | --------------------------------------------------------------------------------------------- |
-| `request.completed` | Proxy üzerinden geçirilen bir istek başarıyla tamamlanır                                      |
-| `request.failed`    | Proxy üzerinden geçirilen bir istek tüm yeniden denemelerden/yedeklerden sonra başarısız olur |
-| `quota.exceeded`    | Bir API anahtarı bütçe/kota eşiğini aşar                                                      |
-| `test.ping`         | Test uç noktası tarafından kullanılan sentetik olay                                           |
+| Etkinlik                  | Ne zaman ateşlenir                                                                                                                |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `request.completed`       | Proxy'li istek başarıyla tamamlandı                                                                                               |
+| `request.failed`          | Tüm retries/fallback sonra proxy'li bir istek başarısız olur                                                                      |
+| `quota.exceeded`          | Bir API anahtarı budget/quota eşiğini geçiyor                                                                                     |
+| `proxy.set_aside`         | Tekrarlanan retlerden sonra bir vekil havuzu üyesi kenara alınır (yalnızca geçiş)                                                 |
+| `proxy.pool.exhausted`    | Proxy havuzu kapsamının her üyesi bir kenara bırakılır                                                                            |
+| `provider.reset_redeemed` | Banka sıfırlamalarının otomatik olarak uygulanması, sıfırlama kredisi veya Claude haftalık oturum sıfırlaması ile sonuçlandırıldı |
+| `provider.exhausted`      | Bir sağlayıcının her hesabı soğuyor (sağlayıcı başına en fazla 10 dakikada bir)                                                   |
+| `token.refresh_failed`    | Sağlayıcı bağlantısı için OAuth belirteci yenilemesi başarısız oluyor (açık abonelik gereklidir)                                  |
+| `test.ping`               | Test uç noktası tarafından kullanılan sentetik olay                                                                               |
 
-Abonelikler, her olayı almak için `"*"` sabit değerini kabul eder. `events` içindeki bilinmeyen olay adları, dağıtım sırasında yok sayılır.
+Abonelikler standart etkinlikler için `"*"` kabul eder. `"*"` ile abone olurken OAuth yenileme uyarıları almak için `"token.refresh_failed"` açıkça ekleyin. Yenileme uyarıları sağlayıcıyı, bağlantı ID ve sabit `refresh_failed` sınıflandırmasını taşır. Kimlik bilgileri ve yukarı akış hata ayrıntıları hariçtir.
 
-> Not: Dağıtıcı API'sinin bağlantıları yapılmıştır, ancak `test.ping` dışındaki
-> bazı olayların üretim çağrı noktaları hâlâ eklenme aşamasındadır. Sürümünüzde
-> dağıtıcıyı hangi yolların çağırdığını görmek için `grep dispatchEvent` komutunu kullanın.
+> Not: dağıtıcı API kabloludur, ancak `test.ping` olmayan bazı olaylar için üretim çağrısı siteleri hala bağlantı halindedir. Sürümünüzde şu anda hangi yolların dağıtıcıyı çağırdığını görmek için `grep dispatchEvent` kontrol edin.
 
-## Mimari
+## Mimarlık
 
 ```
-Çağıran (işleyici, hizmet, izleyici)
-  dispatchEvent(event, data)            [src/lib/webhookDispatcher.ts]
-    -> getEnabledWebhooks()             [src/lib/db/webhooks.ts]
-    -> webhook.events değerine göre filtrele
-    -> her eşleşme için (paralel olarak):
-       deliverWebhook(url, payload, secret)
-         yükü oluştur { event, timestamp, data }
-         gövdeyi HMAC-SHA256 ile imzala (secret mevcutsa)
-         10 sn zaman aşımıyla POST gönder
-         5xx / ağ hatasında en fazla 3 kez yeniden dene
-       recordWebhookDelivery(id, status, success)
-    -> disableWebhooksWithHighFailures(10)
+Caller (handler, service, monitor)
+  notifyWebhookEvent(event, data)       [src/lib/webhookDispatcher.ts]
+    -> enqueue matching enabled subscriptions in SQLite
+    -> worker claims due deliveries     [src/lib/webhooks/webhookQueue.ts]
+    -> POST with 10s timeout, signing custom payloads as configured
+    -> schedule retry or record final result and update failure count
 ```
 
-Dağıtım, çağıran açısından başlat-ve-unut şeklindedir: `Promise.allSettled`, webhook başına oluşan hataları yutar; böylece hatalı bir alıcı diğerlerini engelleyemez.
+Çalışan Node.js sunucusuyla başlar ve yeniden başlatmanın ardından bekleyen teslimatlara devam eder. Kuyruğa alınan her teslimat, tüm denemelerde aynı `X-Webhook-Id` taşır. Alıcının isteği kabul etmesinden sonra ve SQLite sonucu kaydetmeden önce yeniden başlatmak, kopyanın oluşmasına neden olabilir. Alıcılar tekilleştirme için ID kullanabilir.
 
 ## HMAC İmzalama
 
@@ -80,66 +76,55 @@ function verify(rawBody: string, signature: string, secret: string) {
 
 Her zaman herhangi bir JSON ayrıştırmasından önce **ham** istek gövdesine göre doğrulama yapın.
 
-## Yeniden Deneme ve Hata Politikası
+## Yeniden Deneme ve Başarısızlık Politikası
 
-`deliverWebhook(url, payload, secret, maxRetries = 3)`:
+Kuyruğa alınan teslimatlar aşağıdaki politikayı kullanır:
 
-- Her deneme için 10 saniyelik zaman aşımı (`AbortController`).
-- HTTP 2xx başarı olarak kabul edilir.
-- HTTP 3xx/4xx, yeniden denenemeyen nihai durum olarak kabul edilir — `success = res.ok`
-  ile teslim edilmiş olarak kaydedilir.
-- HTTP 5xx ve ağ hataları, üstel geri çekilme ile yeniden denenir:
-  `2^attempt * 1000 ms` (1 sn, 2 sn, 4 sn).
-- `maxRetries` sonrasında teslimat başarısız olarak kaydedilir.
-- Her teslimat `last_triggered_at`, `last_status` alanlarını günceller ve
-  `failure_count` değerini sıfırlar veya artırır.
-- Dağıtıcı, her dağıtımdan sonra `disableWebhooksWithHighFailures(10)` çağrısını
-  yapar; böylece `failure_count >= 10` olan tüm webhook'lar otomatik olarak devre dışı bırakılır.
+- Deneme başına 10 saniyelik zaman aşımı (`AbortController`).
+- HTTP 2xx başarı olarak sayılır.
+- HTTP 4xx ve engellenen hedefler yeniden denemeden başarısız oluyor. Yönlendirmeler, her atlamada giden URL koruması tarafından kontrol edilir.
+- HTTP 5xx ve ağ hataları üstel geri çekilmeyle yeniden denenir: `2^attempt * 1000 ms` (1s, 2s, 4s).
+- Dört denemeden sonra teslimat başarısız olarak kaydedilir.
+- Her teslimat `last_triggered_at` ve `last_status` günceller ve `failure_count` sıfırlar veya artırır.
+- `failure_count >= 10` içeren bir web kancası otomatik olarak devre dışı bırakılır.
 
 ## Veritabanı
 
-`webhooks` tablosu (`011_webhooks.sql` migrasyonu):
+Tablo `webhooks` (geçiş `011_webhooks.sql`):
 
-| Sütun               | Tür     | Notlar                                          |
-| ------------------- | ------- | ----------------------------------------------- |
-| `id`                | TEXT PK | UUID                                            |
-| `url`               | TEXT    | Hedef URL                                       |
-| `events`            | TEXT    | JSON dizisi; varsayılan `["*"]`                 |
-| `secret`            | TEXT    | HMAC sırrı (belirtilmezse otomatik oluşturulur) |
-| `enabled`           | INT     | 0/1; varsayılan 1                               |
-| `description`       | TEXT    | İsteğe bağlı açıklayıcı etiket                  |
-| `created_at`        | TEXT    | `datetime('now')`                               |
-| `last_triggered_at` | TEXT    | Her teslimat denemesinde güncellenir            |
-| `last_status`       | INT     | Son denemenin HTTP durumu (0 = ağ)              |
-| `failure_count`     | INT     | Başarı durumunda 0'a sıfırlanır, hatada +1      |
+| Kolon               | Tip     | Notlar                                                        |
+| ------------------- | ------- | ------------------------------------------------------------- |
+| `id`                | TEXT PK | UUID                                                          |
+| `url`               | TEXT    | Hedef URL                                                     |
+| `events`            | TEXT    | JSON dizisi; varsayılan `["*"]`                               |
+| `secret`            | TEXT    | HMAC sırrı (verilmemişse otomatik olarak oluşturulur)         |
+| `enabled`           | INT     | 0/1; varsayılan olarak 1'dir                                  |
+| `description`       | TEXT    | İsteğe bağlı insan etiketi                                    |
+| `created_at`        | TEXT    | `datetime('now')`                                             |
+| `last_triggered_at` | TEXT    | Her teslimat denemesinde güncellenir                          |
+| `last_status`       | INT     | Son denemenin HTTP durumu (0 = ağı)                           |
+| `failure_count`     | INT     | Başarı durumunda 0'a, başarısızlık durumunda + 1'e sıfırlanır |
 
-Teslimat geçmişi, `webhooks` satırındaki toplu sayaçlara ek olarak özel
-`webhook_deliveries` tablosunda kalıcı olarak saklanır (migrasyon
-`069_webhook_deliveries.sql`; her denemede
-`src/lib/db/webhookDeliveries.ts::insertDelivery` aracılığıyla yazılır).
-Tür meta verileri (Slack / Discord / Telegram / özel yük dönüştürücüleri)
-`070_webhooks_kind_metadata.sql` tarafından eklenmiştir.
+Teslimat geçmişi, `webhooks` satırındaki toplam sayaçlara ek olarak, bir teslimat nihai sonuca ulaştığında özel `webhook_deliveries` tablosunda (geçiş `069_webhook_deliveries.sql`) kalıcı hale getirilir. `webhook_delivery_queue` tablosu, tamamlanana kadar bekleyen yükleri, deneme sayımlarını ve yeniden deneme programlarını saklar. Tür meta verileri (Slack / Discord / Telegram / özel yük transformatörleri) `070_webhooks_kind_metadata.sql` tarafından eklendi.
 
 ## REST API
 
 Tüm uç noktalar yönetim kimlik doğrulaması (`requireManagementAuth`) gerektirir.
 
-| Uç nokta                        | Yöntem | Açıklama                                     |
-| ------------------------------- | ------ | -------------------------------------------- |
-| `/api/webhooks`                 | GET    | Webhook'ları listele (sırlar maskelenir)     |
-| `/api/webhooks`                 | POST   | Webhook oluştur                              |
-| `/api/webhooks/[id]`            | GET    | Webhook ayrıntısı (tam sır)                  |
-| `/api/webhooks/[id]`            | PUT    | Alanları güncelle                            |
-| `/api/webhooks/[id]`            | DELETE | Kaldır                                       |
-| `/api/webhooks/[id]/test`       | POST   | Bir `test.ping` tetikle (yeniden deneme yok) |
-| `/api/webhooks/[id]/deliveries` | GET    | Bir webhook için son teslimat denemeleri     |
-| `/api/webhooks/validate-url`    | POST   | Ön URL doğrulaması (SSRF koruması)           |
+| Uç nokta                        | Yöntem | Tanım                                                   |
+| ------------------------------- | ------ | ------------------------------------------------------- |
+| `/api/webhooks`                 | GET    | Web kancalarını listeleme (gizli sırlar maskelenmiştir) |
+| `/api/webhooks`                 | POST   | Web kancası oluştur                                     |
+| `/api/webhooks/[id]`            | GET    | Web kancası ayrıntısı (tam gizli)                       |
+| `/api/webhooks/[id]`            | PUT    | Alanları güncelle                                       |
+| `/api/webhooks/[id]`            | DELETE | Kaldırmak                                               |
+| `/api/webhooks/[id]/test`       | POST   | Bir `test.ping` ateşleyin (yeniden deneme yok)          |
+| `/api/webhooks/[id]/deliveries` | GET    | Bir webhook için son teslim denemeleri                  |
+| `/api/webhooks/validate-url`    | POST   | Uçuş öncesi URL doğrulaması (SSRF guard)                |
 
-`GET /api/webhooks`, listeleme sayfalarında sızıntıyı önlemek için sırrı
-`<ilk 10 karakter>...` biçiminde maskeler. Sırra gerçekten ihtiyacınız olduğunda
-`[id]` GET isteğini kullanın.
+`GET /api/webhooks` listeleme sayfalarına sızmayı önlemek için `<first 10 chars>...` sırrını maskeler. Sırra gerçekten ihtiyacınız olduğunda `[id]` GET kullanın.
 
-### Webhook oluşturma
+### Web kancası oluştur
 
 ```bash
 curl -X POST http://localhost:20128/api/webhooks \
@@ -153,18 +138,16 @@ curl -X POST http://localhost:20128/api/webhooks \
   }'
 ```
 
-`secret` belirtilmezse sunucu bir `whsec_<hex>` sırrı oluşturur ve bunu yanıtta
-döndürür.
+`secret` atlanırsa, sunucu bir `whsec_<hex>` sırrı oluşturur ve bunu yanıtta döndürür.
 
-### Webhook'u test etme
+### Web kancasını test edin
 
 ```bash
 curl -X POST http://localhost:20128/api/webhooks/<id>/test \
   -H "Cookie: auth_token=..."
 ```
 
-`{ delivered, status, error }` döndürür. Yeniden deneme yapılmaz; bu, alıcının
-yükü ve imzayı kabul ettiğini hızlıca doğrulamak için kullanışlıdır.
+`{ delivered, status, error }` döndürür. Alıcının yükü ve imzayı kabul ettiğini hızlı bir şekilde doğrulamak için yararlı olan hiçbir yeniden deneme — bulunulmaz.
 
 ## Kontrol Paneli
 

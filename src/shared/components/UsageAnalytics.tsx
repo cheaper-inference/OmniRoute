@@ -1,15 +1,18 @@
 "use client";
+import UsageEvidenceNotice from "./UsageEvidenceNotice";
 
 import { useState, useEffect, useCallback, useMemo, useRef, useSyncExternalStore } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
 import Button from "./Button";
 import Card from "./Card";
-import CachedInputTokens from "./CachedInputTokens";
+import TokenBreakdownCards from "./analytics/TokenBreakdownCards";
 import Icon from "./Icon";
 import { CardSkeleton } from "./Loading";
 import AnimatedNumber from "./AnimatedNumber";
 import { fmtCompact as fmt, fmtFull, fmtCost } from "@/shared/utils/formatting";
 import { readFetchErrorMessage } from "@/shared/utils/fetchError";
+import { startVisiblePolling } from "@/shared/utils/visiblePolling";
 import {
   StatCard,
   CompactStatGrid,
@@ -35,6 +38,7 @@ import {
 // ============================================================================
 
 const TOKEN_DISPLAY_MODE_KEY = "omniroute:analytics-token-display-mode";
+const ANALYTICS_REFRESH_INTERVAL_MS = 30_000;
 export type TokenDisplayMode = "compact" | "exact";
 
 const tokenDisplayListeners = new Set<() => void>();
@@ -62,8 +66,14 @@ function writeTokenDisplayMode(mode: TokenDisplayMode): void {
   for (const listener of tokenDisplayListeners) listener();
 }
 
+/**
+ * Render usage analytics for the selected date range and API keys.
+ * Fetch the corresponding usage summary and breakdowns while preserving the user's
+ * compact or exact token-display preference across filter changes.
+ */
 export default function UsageAnalytics() {
   const locale = useLocale();
+  const timeZone = useDisplayTimeZone();
   const t = useTranslations("analytics");
   const tCommon = useTranslations("common");
   const [range, setRange] = useState("30d");
@@ -91,24 +101,29 @@ export default function UsageAnalytics() {
   const [selectedApiKeys, setSelectedApiKeys] = useState<string[]>([]);
   const [availableApiKeys, setAvailableApiKeys] = useState<{ id: string; name: string }[]>([]);
 
-  const fetchAnalytics = useCallback(async () => {
-    try {
-      setLoading(true);
-      const params = new URLSearchParams();
-      params.set("range", range);
-      // This page labels the value as an estimate, so opt into token-price
-      // equivalents for flat-rate subscriptions without changing API defaults.
-      params.set("includeFlatRateEstimates", "true");
-      if (range === "custom" && customStart && customEnd) {
-        params.set("startDate", customStart);
-        params.set("endDate", customEnd);
-      }
-      if (selectedApiKeys.length > 0) {
-        params.set("apiKeyIds", selectedApiKeys.join(","));
-      }
-      const res = await fetch(`/api/usage/analytics?${params.toString()}`);
+  const analyticsQuery = useMemo(() => {
+    const params = new URLSearchParams();
+    params.set("range", range);
+    params.set("timeZone", timeZone);
+    // This page labels the value as an estimate, so opt into token-price
+    // equivalents for flat-rate subscriptions without changing API defaults.
+    params.set("includeFlatRateEstimates", "true");
+    if (range === "custom" && customStart && customEnd) {
+      params.set("startDate", customStart);
+      params.set("endDate", customEnd);
+    }
+    if (selectedApiKeys.length > 0) {
+      params.set("apiKeyIds", selectedApiKeys.join(","));
+    }
+    return params.toString();
+  }, [range, customStart, customEnd, selectedApiKeys, timeZone]);
+
+  const fetchAnalytics = useCallback(
+    async (signal: AbortSignal) => {
+      const res = await fetch(`/api/usage/analytics?${analyticsQuery}`, { signal });
       if (!res.ok) throw new Error(await readFetchErrorMessage(res, tCommon("error")));
       const data = await res.json();
+      if (signal.aborted) return;
       setAnalytics(data);
       setError(null);
 
@@ -125,25 +140,43 @@ export default function UsageAnalytics() {
         }
         setAvailableApiKeys(keys);
       }
-    } catch (err) {
-      setError((err as any).message);
-    } finally {
-      setLoading(false);
-    }
-  }, [range, customStart, customEnd, selectedApiKeys, tCommon]);
+    },
+    [analyticsQuery, selectedApiKeys.length, tCommon]
+  );
 
   useEffect(() => {
-    const timer = window.setTimeout(() => void fetchAnalytics(), 0);
-    return () => window.clearTimeout(timer);
-  }, [fetchAnalytics]);
+    const controller = new AbortController();
+    const { signal } = controller;
+    let pending = false;
+    let initial = true;
+
+    const stopPolling = startVisiblePolling(async () => {
+      if (pending) return;
+      pending = true;
+      if (initial) setLoading(true);
+      try {
+        await fetchAnalytics(signal);
+      } catch (err) {
+        // Keep the last report visible if an automatic refresh fails.
+        if (initial && !signal.aborted) {
+          setError(err instanceof Error ? err.message : tCommon("error"));
+        }
+      } finally {
+        if (initial && !signal.aborted) setLoading(false);
+        initial = false;
+        pending = false;
+      }
+    }, ANALYTICS_REFRESH_INTERVAL_MS);
+
+    return () => {
+      stopPolling();
+      controller.abort();
+    };
+  }, [fetchAnalytics, tCommon]);
 
   const handleRangeSelect = useCallback((value: string) => {
-    if (value === "custom") {
-      setShowCustomPicker(true);
-    } else {
-      setRange(value);
-      setShowCustomPicker(false);
-    }
+    setRange(value);
+    setShowCustomPicker(false);
   }, []);
 
   const handleCustomApply = useCallback((start: string, end: string) => {
@@ -159,6 +192,7 @@ export default function UsageAnalytics() {
     const fmt = (iso: string) => {
       const d = new Date(iso);
       return d.toLocaleDateString(locale, {
+        timeZone,
         month: "short",
         day: "numeric",
         hour: "2-digit",
@@ -166,7 +200,7 @@ export default function UsageAnalytics() {
       });
     };
     return `${fmt(customStart)} — ${fmt(customEnd)}`;
-  }, [range, customStart, customEnd, locale]);
+  }, [range, customStart, customEnd, locale, timeZone]);
 
   const ranges = [
     { value: "1d", label: t("period1D") },
@@ -240,9 +274,14 @@ export default function UsageAnalytics() {
 
   return (
     <div className="flex flex-col gap-5 min-w-0">
+      <UsageEvidenceNotice
+        estimated={s.estimated}
+        unknownEvidence={s.unknownEvidence}
+        hasUtcRollups={analytics?.hasUtcRollups}
+      />
       {/* Header + Filters */}
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <h2 className="text-xl font-semibold flex items-center gap-2">
+        <h2 className="text-xl flex items-center gap-2">
           <Icon name="analytics" size={22} className="text-primary" />
           {t("usageAnalyticsTitle")}
         </h2>
@@ -301,98 +340,61 @@ export default function UsageAnalytics() {
                 {r.label}
               </Button>
             ))}
-            <Button
-              size="sm"
-              variant={range === "custom" ? "primary" : "ghost"}
-              aria-pressed={range === "custom"}
-              onClick={() => handleRangeSelect("custom")}
-              className="h-7 min-h-7 px-3 text-xs gap-1"
+            {/* Custom range: the button is the trigger of the picker's kit Popover. */}
+            <CustomRangePicker
+              open={showCustomPicker}
+              onOpenChange={setShowCustomPicker}
+              start={customStart}
+              end={customEnd}
+              onApply={handleCustomApply}
             >
-              <Icon name="date_range" size={13} />
-              {customRangeLabel || t("customRange")}
-              {range === "custom" && customRangeLabel && (
-                <span
-                  role="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setRange("30d");
-                    setCustomStart("");
-                    setCustomEnd("");
-                  }}
-                  className="ml-0.5 opacity-70 hover:opacity-100"
-                >
-                  <Icon name="close" size={11} />
-                </span>
-              )}
-            </Button>
-
-            {/* Custom Range Picker Popover */}
-            {showCustomPicker && (
-              <CustomRangePicker
-                start={customStart}
-                end={customEnd}
-                onApply={handleCustomApply}
-                onClose={() => setShowCustomPicker(false)}
-              />
-            )}
+              <Button
+                size="sm"
+                variant={range === "custom" ? "primary" : "ghost"}
+                aria-pressed={range === "custom"}
+                className="h-7 min-h-7 px-3 text-xs gap-1"
+              >
+                <Icon name="date_range" size={13} />
+                {customRangeLabel || t("customRange")}
+                {range === "custom" && customRangeLabel && (
+                  <span
+                    role="button"
+                    onClick={(e) => {
+                      // Inside the popover trigger: the press does not dismiss the panel and the
+                      // stopped click does not toggle it, so close it here with the range.
+                      e.stopPropagation();
+                      setShowCustomPicker(false);
+                      setRange("30d");
+                      setCustomStart("");
+                      setCustomEnd("");
+                    }}
+                    className="ml-0.5 opacity-70 hover:opacity-100"
+                  >
+                    <Icon name="close" size={11} />
+                  </span>
+                )}
+              </Button>
+            </CustomRangePicker>
           </div>
         </div>
       </div>
 
       {/* Primary KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <StatCard
-          icon="generating_tokens"
-          label={t("totalTokens")}
-          value={
-            <AnimatedNumber
-              value={s.totalTokens}
-              format={tokenDisplayMode === "exact" ? fmtFull : fmt}
-            />
-          }
-          tooltip={tokenDisplayMode === "exact" ? `~${fmt(s.totalTokens)}` : fmtFull(s.totalTokens)}
-          subValue={`${fmtFull(s.totalRequests)} ${t("chartRequests")}`}
-        />
-        <StatCard
-          icon="input"
-          label={t("inputTokens")}
-          value={
-            <AnimatedNumber
-              value={s.promptTokens}
-              format={tokenDisplayMode === "exact" ? fmtFull : fmt}
-            />
-          }
-          tooltip={
-            tokenDisplayMode === "exact" ? `~${fmt(s.promptTokens)}` : fmtFull(s.promptTokens)
-          }
-          color="text-primary"
-          subValue={
-            <CachedInputTokens value={s.cachedInputTokens} complete={s.cachedInputTokensComplete} />
-          }
-        />
-        <StatCard
-          icon="output"
-          label={t("outputTokens")}
-          value={
-            <AnimatedNumber
-              value={s.completionTokens}
-              format={tokenDisplayMode === "exact" ? fmtFull : fmt}
-            />
-          }
-          tooltip={
-            tokenDisplayMode === "exact"
-              ? `~${fmt(s.completionTokens)}`
-              : fmtFull(s.completionTokens)
-          }
-          color="text-success"
-        />
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-3">
+        <TokenBreakdownCards summary={s} displayMode={tokenDisplayMode} />
         <StatCard
           icon="payments"
           label={t("estCost")}
-          value={<AnimatedNumber value={s.totalCost} format={fmtCost} integer={false} />}
+          value={
+            <AnimatedNumber
+              value={s.totalCost}
+              format={(value) => fmtCost(value, locale)}
+              integer={false}
+            />
+          }
           tooltip={
             s.totalCost !== undefined && s.totalCost !== null
-              ? `$${Number(s.totalCost).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 6 })}`
+              ? `cost : ${fmtCost(s.totalCost, locale, { minimumFractionDigits: 2, maximumFractionDigits: 6 })}`
               : undefined
           }
           color="text-warning"
@@ -403,14 +405,19 @@ export default function UsageAnalytics() {
       <CompactStatGrid
         sections={[
           {
-            title: t("infraTitle"),
+            // KEA-9391: these four are distinct accounts, providers, API keys and models that
+            // served a request in the selected period (and key filter), not what the workspace
+            // has configured; the heading and its sentence say so.
+            title: t("usedInPeriodTitle"),
+            description: t("usedInPeriodHint"),
+            testId: "analytics-used-in-period",
             items: [
               { icon: "group", label: t("infraAccounts"), value: s.uniqueAccounts || 0 },
               {
                 icon: "dns",
                 label: t("infraProviders"),
                 value: providerCount,
-                color: "text-chart-2",
+                color: "text-chart-2-ink",
               },
               { icon: "vpn_key", label: t("infraApiKeys"), value: s.uniqueApiKeys || 0 },
               { icon: "model_training", label: t("infraModels"), value: s.uniqueModels || 0 },
@@ -433,9 +440,9 @@ export default function UsageAnalytics() {
               {
                 icon: "request_quote",
                 label: t("perfCostReq"),
-                value: fmtCost(costPerReq),
+                value: fmtCost(costPerReq, locale),
                 tooltip: costPerReq
-                  ? `cost : $${Number(costPerReq).toLocaleString(undefined, { minimumFractionDigits: 4, maximumFractionDigits: 6 })}`
+                  ? `cost : ${fmtCost(costPerReq, locale, { minimumFractionDigits: 4, maximumFractionDigits: 6 })}`
                   : undefined,
                 color: "text-warning",
               },
@@ -443,7 +450,7 @@ export default function UsageAnalytics() {
                 icon: "compare_arrows",
                 label: t("perfIoRatio"),
                 value: `${ioRatio}x`,
-                color: "text-chart-3",
+                color: "text-chart-3-ink",
               },
               {
                 icon: "bolt",
@@ -468,13 +475,13 @@ export default function UsageAnalytics() {
                 icon: "star",
                 label: t("highlightsTopModel"),
                 value: topModel,
-                color: "text-chart-5",
+                color: "text-chart-5-ink",
               },
               {
                 icon: "cloud",
                 label: t("highlightsTopProvider"),
                 value: topProvider,
-                color: "text-chart-4",
+                color: "text-chart-4-ink",
               },
               {
                 icon: "today",

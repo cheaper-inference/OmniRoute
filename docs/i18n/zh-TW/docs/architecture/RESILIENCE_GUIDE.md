@@ -12,232 +12,216 @@ OmniRoute有三種不同但相關的彈性機制。每個都有不同的範圍�
 
 > **彈性切換的環境與儀表板優先權。**從環境— `QUOTA_PREFLIGHT_CUTOFF_ENABLED`、 `PROVIDER_COOLDOWN_ENABLED`、 `STREAM_RECOVERY_ENABLED`、 `STREAM_RECOVERY_MIDSTREAM_ENABLED`、 `STREAM_THROUGHPUT_WATCHDOG_ENABLED` —播種的選擇加入彈性切換僅提供 *default* （`DEFAULT_RESILIENCE_SETTINGS`、 `src/lib/resilience/settings.ts`）。 `resilienceSettings`中保留了一個布林值（儀表板→**設定→彈性**/ `PATCH /api/resilience`，儲存在`key_value`中）勝過 env 值：規範化（`toBoolean`， `src/lib/resilience/settings/normalize.ts`）在存在時保留儲存的布林值。在儀表板已儲存`false`部署上將這樣的環境變數設為`true`因此不會改變任何—翻轉切換**設定→彈性**（或清除儲存的欄位）。
 
-## 1. 提供者斷路器(Provider Circuit Breaker)
+## 1. 提供者熔斷機制
 
-**範圍:**整個提供者(例如 `glm`、`openai`、`anthropic`)。
+**範圍：**整個提供者（例如， `glm`、 `openai`、 `anthropic`）。
 
-**用途:**停止將流量傳送給在上游/服務層級反覆失敗的提供者。
+**目的：**停止向在upstream/service層級重複失敗的提供者發送流量。
 
-**實作:**
+**執行：**
 
-- 核心類別:`src/shared/utils/circuitBreaker.ts`
-- 串接位置:`src/sse/handlers/chatHelpers.ts`、`src/sse/handlers/chat.ts`
-- 狀態 API:`GET /api/monitoring/health`
-- 重設 API:`POST /api/resilience/reset`
-- 包裝器:`open-sse/services/accountFallback.ts`
-- 資料庫資料表:`domain_circuit_breakers`
+- 核心類別： `src/shared/utils/circuitBreaker.ts`
+- 接線： `src/sse/handlers/chatHelpers.ts`、 `src/sse/handlers/chat.ts`
+- 狀態API: `GET /api/monitoring/health`
+- 重置API: `POST /api/resilience/reset`
+- 包裝： `open-sse/services/accountFallback.ts`
+- DB表： `domain_circuit_breakers`
 
-**狀態:**
+**國家：**
 
-- `CLOSED` — 允許正常流量
-- `DEGRADED` — 仍允許流量,但正在追蹤升高的提供者失敗次數;在累積足夠的成功次數、連線測試通過,或最後一種失敗類型經過最長的 `OPEN` 保持時間(其 `cooldownByKind` 值,否則為 `resetTimeout`,× `maxBackoffMultiplier`,至少一個冷卻期)且無新失敗後,返回 `CLOSED`
-- `OPEN` — 提供者暫時被封鎖;組合路由會跳過它
-- `HALF_OPEN` — 重設逾時已屆滿;允許探測請求
+- `CLOSED` —允許正常流量
+- `DEGRADED` —流量仍然允許，但正在追蹤增加的提供者故障；在足夠成功的情況下、在有效的連接測試中或在最後一種失敗類型的最長`OPEN`保持之後（其`cooldownByKind`值，否則`resetTimeout`、 × `maxBackoffMultiplier`，至少一次冷卻）後返回`CLOSED` ，而沒有新的失敗
+- `OPEN` —提供者暫時被屏蔽；組合路由會跳過它
+- `HALF_OPEN` —重置逾時已過；允許偵測請求
 
-**可設定的預設值(`open-sse/config/constants.ts`,於儀表板 → 設定 → 韌性中公開):**
+**可設定的預設值（`open-sse/config/constants.ts`，在儀表板→設定→彈性中公開）：**
 
-| 類別    | 降級於   | 開啟於    | 重設逾時 |
-| ------- | -------- | --------- | -------- |
-| OAuth   | 5 次失敗 | 8 次失敗  | 60s      |
-| API-key | 7 次失敗 | 12 次失敗 | 30s      |
-| Local   | 衍生     | 2 次失敗  | 15s      |
+| 班級    | 降級於  | 開放時間 | 重置超時 |
+| ------- | ------- | -------- | -------- |
+| OAuth   | 5次失敗 | 8次失敗  | 60年代   |
+| API金鑰 | 7次失敗 | 12次失敗 | 30秒     |
 
-`degradationThreshold` 控制提供者何時進入 `DEGRADED`;`failureThreshold` 控制其何時開啟並被跳過。本機提供者設定檔尚未在韌性設定頁面中公開。
+`degradationThreshold`控制提供者何時進入`DEGRADED`; `failureThreshold`控制何時打開並被跳過。 `PROVIDER_PROFILES.local` （2次失敗/15秒）在`open-sse/config/constants.ts`中定義，但是**還沒接線**： `getProviderCategory()`僅傳回`oauth`或`apikey`，因此本機提供者使用OAuth或 API 金鑰設定檔。
 
-**觸發代碼:**僅提供者層級狀態碼 `[408, 500, 502, 503, 504]`。請勿因帳號層級錯誤而觸發(大多數 401/403/429 — 那些屬於冷卻或鎖定的範疇)。
+**行程代碼：**僅提供者層級的狀態`[408, 500, 502, 503, 504]`。做NOT行程為帳戶級錯誤（大多數401/403/429 —屬於冷卻或鎖定）。
 
-**延遲復原:**當 `OPEN` 到期時,`getStatus()`、`canExecute()`、`getRetryAfterMs()` 會將狀態刷新為 `HALF_OPEN`。相同的讀取(以及下一次失敗)會使過期的 `DEGRADED` 衰減回 `CLOSED`。不需要背景計時器。
+**惰性恢復：**當`OPEN`過期時， `getStatus()`、 `canExecute()`、 `getRetryAfterMs()`刷新狀態為`HALF_OPEN`。相同的讀取（以及下一次失敗）將陳舊的`DEGRADED`衰減回`CLOSED`。無需後台計時器。
 
 ---
 
-### 選擇性啟用的全域提供者冷卻(時間窗閘門)
+### 選擇加入全球提供者冷卻（窗口門）
 
-第四個**選擇性啟用**的層級(`PROVIDER_COOLDOWN_ENABLED`,預設**關閉**)在
-`open-sse/services/providerCooldownTracker.ts` 中保存失敗提供者的跨請求記憶,
-組合目標解析會查詢此記憶,使連續的組合請求不再重新走訪剛失敗的提供者。
-提供者層級項目遵循 `PROVIDER_PROFILES` 時間窗閘門:
+第四個，**選擇加入**層（`PROVIDER_COOLDOWN_ENABLED`，預設**離開**）在`open-sse/services/providerCooldownTracker.ts`中保留失敗提供者的交叉請求記憶體，並透過組合目標解析進行諮詢，以便連續的組合請求停止重新遍歷剛剛失敗的提供者。提供者層級的條目尊重`PROVIDER_PROFILES`視窗門：
 
-| 設定檔  | 觸發於(`providerFailureThreshold`) | 時間窗內(`providerFailureWindowMs`) | 冷卻時間(`providerCooldownMs`) |
-| ------- | ---------------------------------: | ----------------------------------: | -----------------------------: |
-| OAuth   |                               `10` |                             `15min` |                         `5min` |
-| API key |                               `15` |                             `30min` |                        `10min` |
+| 輪廓  | (`providerFailureThreshold`) 之後的行程 | 裡面（`providerFailureWindowMs`） | 冷卻 (`providerCooldownMs`) |
+| ----- | --------------------------------------: | --------------------------------: | --------------------------: |
+| OAuth |                                    `10` |                           `15min` |                      `5min` |
+| API鍵 |                                    `15` |                           `30min` |                     `10min` |
 
-低於閾值時,提供者**不會**被視為冷卻中;一次成功會清除該時間窗。
-連線層級項目(`provider:connectionId`)則改為保留指數式的
-`minRetryCooldownMs → maxRetryCooldownMs` 退避。覆寫方式:
-`OMNIROUTE_PROVIDER_BREAKER_{OAUTH,API_KEY}_{FAILURE_THRESHOLD,FAILURE_WINDOW_MS,COOLDOWN_MS}`。
-迴歸防護:`tests/unit/provider-cooldown-window-gate.test.ts`。
+提供者低於閾值**不是**考慮冷卻；成功清除了視窗。連接級條目 (`provider:connectionId`) 保留指數`minRetryCooldownMs → maxRetryCooldownMs`退避。覆蓋： `OMNIROUTE_PROVIDER_BREAKER_{OAUTH,API_KEY}_{FAILURE_THRESHOLD,FAILURE_WINDOW_MS,COOLDOWN_MS}`。回歸守衛： `tests/unit/provider-cooldown-window-gate.test.ts`。
 
-## 2. 連線冷卻
+## 2. 連接冷卻
 
-**範圍：** 單一提供者連線／帳戶／金鑰。
+**範圍：**單一提供者connection/account/key.
 
-**目的：** 略過一個有問題的金鑰，同時讓同一提供者的其他連線繼續提供服務。
+**目的：**跳過一個壞密鑰，同時同一提供者的其他連線繼續提供服務。
 
-**實作：**
+**執行：**
 
-- 標記為不可用：`src/sse/services/auth.ts::markAccountUnavailable()`
-- 選取：同一檔案中的 `getProviderCredentials*`
-- 冷卻計算：`open-sse/services/accountFallback.ts::checkFallbackError()`
-- 設定：`src/lib/resilience/settings.ts`
+- 標記不可用： `src/sse/services/auth.ts::markAccountUnavailable()`
+- 選擇： `getProviderCredentials*`在同一文件中
+- 冷卻時間計算： `open-sse/services/accountFallback.ts::checkFallbackError()`
+- 設定： `src/lib/resilience/settings.ts`
 
-**每個連線的欄位：**
+**每個連接的欄位：**
 
-- `rateLimitedUntil` — 冷卻到期前的時間戳記
+- `rateLimitedUntil` —時間戳記直到冷卻時間結束
 - `testStatus: "unavailable"`
-- `lastError`、`lastErrorType`、`errorCode`
-- `backoffLevel` — 指數退避計數器
+- `lastError`, `lastErrorType`, `errorCode`
+- `backoffLevel` —指數退避計數器
 
 **預設冷卻時間：**
 
-- OAuth 基準值：5s
-- API 金鑰基準值：3s
-- API 金鑰 429：優先使用上游的 `Retry-After`／重設標頭／可解析的重設文字
-- 退避：`baseCooldownMs * 2 ** failureIndex`
+- OAuth基礎：5s
+- API 金鑰基礎：3s
+- API-key 429：偏好上游`Retry-After`/reset headers/parseable重置文本
+- 退避： `baseCooldownMs * 2 ** failureIndex`
 
-**每個提供者的重試延遲。** 提供者詳細資料頁面有一個 **重試延遲** 選取欄位（自動、15s 至 1h）。它會將值儲存至
-`resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds`
-（1–21600，透過 `PATCH /api/resilience`）。當限流錯誤沒有上游重試提示時，該值會取代提供者的縮放退避時間，並將
-`backoffLevel` 重設為 0（`open-sse/services/rotationConfig.ts::overrideFor`）。對於限流錯誤，優先順序由高至低為：上游重試提示、每個連線的
-`providerSpecificData.rotationOverrides.rateLimitResetSeconds`、每個提供者的重試延遲、環境變數
-`OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`，最後是縮放退避時間。自動模式會移除該欄位。它只會影響限流原因，絕不影響終止狀態。
+**每個提供者的重試延遲。**提供者詳細資訊頁面有一個**重試延遲**選擇（自動，15 秒至 1 小時）。它保存`resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` （1–21600，到`PATCH /api/resilience`）。當速率限制錯誤不攜帶上游重試提示時，該值將替換提供者的縮放後退並將`backoffLevel`重設為 0 (`open-sse/services/rotationConfig.ts::overrideFor`)。速率限制錯誤的優先級，最高優先級：上游重試提示，然後是每個連接`providerSpecificData.rotationOverrides.rateLimitResetSeconds`，然後是每個提供者重試延遲，然後是 env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`，然後是縮放後的退避。自動刪除該欄位。它只影響速率限制原因，從不影響終端狀態。
 
-**防驚群保護：** 防止並行錯誤過度延長冷卻時間，或重複遞增 `backoffLevel`。
+**每個提供者的內部`Retry-After`上限。**可選的`resilienceSettings.providerQuotaOverrides[<providerId>].retryAfterHeaderMaxSeconds` （整數，1–2592000， `PATCH /api/resilience`，預設為空）限制來自上游`Retry-After`標頭的NEW內部等待： `checkFallbackError()`中的connection/model冷卻時間、流式和非流式錯誤路徑 (`internalRetryAfterMs`) 讀取的內部等待、key-health 暫停時間和Codex旋轉時間。它解析為有效設定檔`retryAfterHeaderMaxMs` (`open-sse/services/upstreamRetryAfter.ts`)。規則：
 
-**並行限制 429 不會提升退避階梯。** 其本文回報並行限制（「同時請求過多」、「並行限制」、「平行請求限制」、GLM 的
-`并发数过高`）的 `429`，表示帳戶健康但目前繁忙。
-`checkFallbackError()` 會回傳 `concurrency_limited` 原因：立即切換至下一個連線，讓此連線固定冷卻
-`CONCURRENCY_LIMIT_COOLDOWN_MS`（1s），或使用上游重試提示；保持 `backoffLevel` 不變，並設定
-`skipProviderBreaker`。
-明確的配額本文仍優先，因此同時符合配額模式的本文仍會判定為配額錯誤。偵測：`src/shared/utils/classify429.ts` 中的
-`looksLikeConcurrencyLimit()`；判定：`open-sse/services/accountFallback/concurrencyLimit429.ts`。
-`classify429()`（斷路器的 `FailureKind`）維持不變，對這些本文仍會讀取 `rate_limit`。
+- 僅對儲存設定後建立的等待進行限制；已儲存的冷卻時間將在其原始時間到期。
+- 設定上限後， `Retry-After`會被嚴格讀取：正整秒或未來的HTTP日期。 `60junk`、 `-1`、 `0`、 `1.5`和過期日期將被丟棄，並且有效的`X-RateLimit-Reset`仍然適用於其原始持續時間（永遠不會上限）。
+- 明確的規則冷卻時間、每日（TPD）、每周和會話配額路徑、正文/`RetryInfo`提示和綜合網關重述均保留自己的截止日期。
+- 在串流和非串流錯誤中，發送回客戶端的`Retry-After`不受此設定的限制，無論是否有值：它保持上游發送的狀態，僅受`CLIENT_RETRY_AFTER_MAX_SECONDS`影響。
+- 沒有價值的提供者會準確地保留先前的行為。沒有功能標誌。
 
-**串流內容停滯不會冷卻帳戶。** 當內容停滯監視器（`open-sse/utils/streamHandler.ts`）放棄一個在指定時間內未傳送模型輸出的串流時，
-`markAccountUnavailable()` 會在連線上記錄錯誤，但不設定冷卻時間：停滯屬於該請求，通常是因為長時間的推理回合尚未產生輸出。
-操作人員可以透過 `resilienceSettings.streamStallCooldown.enabled` 重新啟用此功能（預設為 `false`）。
+**防雷群守衛：**防止因過度延長冷卻時間或雙倍遞增`backoffLevel`而導致併發故障。
 
-**供 `p2c` 帳戶選取使用的選用延遲訊號。** 每次派送的嘗試都會針對每個連線（以及每個連線 + 模型）在記憶體中的滾動視窗記錄其
-首位元組時間與結果：15 分鐘內的最近 20 個樣本
-（`open-sse/services/connectionLatencyTracker.ts`，由 `src/sse/handlers/chatHelpers.ts` 中的
-`safeLogEvents()` 記錄）。當 `resilienceSettings.p2cLatency.weight` 大於 `0`
-（範圍為 0-20，預設 `0` = 關閉）時，`src/sse/services/auth.ts` 中的
-`compareP2CConnections()` 會為候選配對中的每個候選連線加上最多 `weight` 分。這些分數的一半來自相對於較快候選連線的延遲比例（速度慢兩倍時取得完整的一半分數），另一半來自滾動錯誤率。
-只有當兩個候選連線各自至少有 3 個樣本時才會套用此項，因此不會懲罰新帳戶；其上限也維持低於配額封鎖與配額耗盡的懲罰。
-它不會自行建立任何斷路機制：失敗的帳戶仍由冷卻、鎖定與斷路器層處理。使用以下設定：
-`PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`。
+**並發限制 429 不會爬上退避階梯。**一個`429`的主體報告並發限制（「同時請求太多」、「並發限制」、「並行請求限制」、 GLM `并发数过高`）意味著該帳戶健康但繁忙。 `checkFallbackError()`返回原因`concurrency_limited`：現在故障轉移到下一個連接，冷卻此連接以獲得固定的`CONCURRENCY_LIMIT_COOLDOWN_MS` (1s) 或上游重試提示，保持`backoffLevel`不變，並設定`skipProviderBreaker`。顯式配額主體仍獲勝，因此也符合配額模式的主體仍保留配額裁決。檢測： `looksLikeConcurrencyLimit()` in `src/shared/utils/classify429.ts`；結論： `open-sse/services/accountFallback/concurrencyLimit429.ts`。 `classify429()` （斷路器的`FailureKind`）未更改，仍然讀取這些實體的`rate_limit` 。
 
-**推理框架會重新開始計算內容停滯預算。** 推理模型可能需要數分鐘才會產生第一個可見 token：Claude 會串流
-`thinking_delta` 框架，其 thinking 文字可能為空，而 Responses API 會接連串流一個又一個推理項目。
-`isReasoningProgressFrame()`（`open-sse/utils/streamReadiness.ts`）會辨識這些框架，監視器會在每個框架上重新開始計算其預算，而不是取消該回合。
-它們仍不是模型輸出，因此只以推理結束的回合仍會回報為空白，而停止推理後只傳送心跳的回合仍會觸發監視器。
+**串流內容停滯不會讓帳戶冷卻。**當內容停頓看門狗 (`open-sse/utils/streamHandler.ts`) 放棄未及時發送模型輸出的流時， `markAccountUnavailable()`會記錄連接上的錯誤，但不設定冷卻時間：停頓屬於該請求，通常是一個尚未輸出的長時間推理回合。操作員可以選擇使用`resilienceSettings.streamStallCooldown.enabled` （預設`false`）重新加入。
 
-Kiro 的二進位 `reasoningContentEvent` 框架若具有非空簽章，會透過執行器將此推理活動保留為空的
-`reasoning_content` delta。簽章不會被轉送。中繼資料、不完整框架與空白簽章不會重新開始內容預算；獨立的作用中串流逾時與用戶端取消仍然適用（`open-sse/executors/kiro/reasoning.ts`）。
+**`p2c`帳戶選擇的選擇加入延遲訊號。**每次分派的嘗試都會在記憶體滾動視窗中記錄每個連接的首字節時間和結果（以及每個連接+模型）：15 分鐘內的最後 20 個樣本（`open-sse/services/connectionLatencyTracker.ts`，從`src/sse/handlers/chatHelpers.ts`中的`safeLogEvents()`記錄）。當`resilienceSettings.p2cLatency.weight`高於`0` （範圍0-20，預設`0` =關閉）時， `src/sse/services/auth.ts`中的`compareP2CConnections()`加起來為該對中每個候選的`weight`點。其中一半來自延遲與較快候選者的比率（慢者的兩倍佔全部一半），一半來自滾動錯誤率。該條款僅在兩位候選人都擁有至少 3 個樣本時適用，因此新帳戶不會受到處罰，並且其上限低於配額凍結和配額用盡的處罰。它沒有添加自己的電路：失敗的帳戶仍然由冷卻、鎖定和斷路器層處理。使用`PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`設定它。
 
-**終止狀態（不是冷卻）：**
+**推理框架重新啟動內容停滯預算。**推理模型可以在第一個可見標記之前思考幾分鐘： Claude流式傳輸`thinking_delta`幀，其思考文本可能為空，而回應API流式傳輸一個又一個推理項。 `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) 識別這些幀，並且看門狗在每一幀上重新啟動其預算，而不是取消回合。它們仍然不是模型輸出，因此僅以推理結束的回合仍被報告為空，而停止推理且僅發送心跳的回合仍會使看門狗跳閘。
 
-- `banned` — 由禁止關鍵字／帳戶封鎖偵測設定（請參閱 [BAN_DETECTION](../security/BAN_DETECTION.md)）。上游每個請求的拒絕（`request_rejected`，例如 Anthropic OAuth 403「Request not allowed」）絕不會設定此狀態：它們會依連線與模型分別計數，並以逐漸增加且上限為 `REQUEST_REJECTED_MAX_COOLDOWN_MS`（1 h）的冷卻時間將該模型移出輪替；若不知道模型，則會冷卻該連線 — `open-sse/services/requestRejectedStreak.ts`
-- `expired`（在有限次重試後轉換為終止狀態 — `EXPIRED_RETRY_MAX = 3` 並採用指數退避 — 因此暫時性的 OAuth 錯誤可以在帳戶永久停用前自行復原）
+Kiro的具有非空簽章的二進位`reasoningContentEvent`幀透過致動器將推理活動保留為空`reasoning_content`增量。簽名不會被轉發。元資料、不完整的框架和空簽章不會重新啟動內容預算；獨立的活動流逾時和客戶端取消仍然適用（`open-sse/executors/kiro/reasoning.ts`）。
+
+**終端狀態（NOT冷卻時間）：**
+
+- `banned` —由禁止關鍵字/帳號禁止偵測設定（請參閱[BAN_DETECTION](../security/BAN_DETECTION.md) ）。上游每個請求拒絕（`request_rejected`，例如Anthropic OAuth 403「不允許請求」）從不設定它：它們按連接和模型進行計數，並以`REQUEST_REJECTED_MAX_COOLDOWN_MS` （1 小時）為上限的不斷增長的冷卻時間使該模型停止旋轉，或者在沒有已知模型時冷卻連接— `open-sse/services/requestRejectedStreak.ts`
+- `expired` （在有界重試— `EXPIRED_RETRY_MAX = 3`和指數退避—後轉換到終端，因此瞬態OAuth錯誤可以在帳戶永久停用之前自我修復）
 - `credits_exhausted`
 
-這些狀態會持續存在，直到憑證變更或操作員將其重設。請勿以暫時性的冷卻狀態覆寫終止狀態。
+這些持續存在，直到憑證變更或操作員重置它們為止。不要用瞬態冷卻狀態覆蓋最終狀態。
 
-**延遲復原：**當 `rateLimitedUntil` 已過期時，連線會再次符合使用資格。成功使用後，`clearAccountError()` 會清除所有錯誤欄位。
+**惰性恢復：**當`rateLimitedUntil`過去時，連接再次變得合格。成功使用後， `clearAccountError()`會清除所有錯誤欄位。
 
-### Claude OAuth 用量牆：較低優先順序通道 + 工作階段限制重設
+### Claude OAuth使用牆：低優先權通道+會話限制重置
 
-**範圍：**單一 Claude 訂閱（OAuth）連線。這兩項功能皆為**每個連線選擇性啟用**
-（編輯連線 → Claude 區段 → `providerSpecificData` 中的 `lowPriorityMode` /
-`autoLimitReset`，兩者預設皆為關閉），並對應 Claude Code 的 `/low-priority` 與
-`/limit-reset` 命令（線路合約擷取自 Claude Code 2.1.263）。
+**範圍：**一個Claude訂閱 (OAuth) 連線。這兩個功能都是**每個連接選擇加入**（編輯`providerSpecificData`中的連接→ Claude部分→ `lowPriorityMode` / `autoLimitReset` ，兩者預設為關閉）並鏡像Claude Code 的`/low-priority`和`/limit-reset`命令（從Claude Code 2.1.263 捕獲的電匯合約）。
 
-**實作：**
+**執行：**
 
-- 狀態機 + 回應分類：`open-sse/services/claudeLowPriority.ts`
-- 重設狀態/領取用戶端：`open-sse/services/claudeLimitReset.ts`
-- 執行器掛鉤（標頭注入 + 相同帳戶重試）：`open-sse/executors/base.ts::execute()`
-- 選擇性啟用持久化：`src/lib/providers/requestDefaults.ts::normalizeProviderSpecificData()`
+- 狀態機+回應分類： `open-sse/services/claudeLowPriority.ts`
+- 重置status/claim客戶端： `open-sse/services/claudeLimitReset.ts`
+- 執行器hook（頭注入+同帳號重試）： `open-sse/executors/base.ts::execute()`
+- 選擇加入持久性： `src/lib/providers/requestDefaults.ts::normalizeProviderSpecificData()`
 
-**觸發條件：**5 小時用量牆 — 一個標頭帶有
-`anthropic-ratelimit-unified-status: rejected`，且當帳戶符合資格時帶有
-`anthropic-ratelimit-unified-slow-offer: treatment` 的 `429`。在第一次遇到該用量牆
-429 前不會傳送任何內容；不含統一標頭的突發 429 會走一般冷卻路徑。
+**扳機：** 5 小時使用牆— a `429` ，其標頭帶有`anthropic-ratelimit-unified-status: rejected` ，當帳戶符合條件時，帶有`anthropic-ratelimit-unified-slow-offer: treatment`。在第一牆429之前沒有發送任何內容；沒有統一標頭的突發 429 會經歷正常的冷卻路徑。
 
-**較低優先順序通道**（`lowPriorityMode`）：
+**低優先車道**（`lowPriorityMode`）：
 
-- 遇到用量牆 429 時，執行器會接受提議，並立即使用
-  `anthropic-usage-limit: slow` 重試**相同**帳戶；此通道會保持啟用，直到公告的
-  `anthropic-ratelimit-unified-reset`（+60 秒寬限期），且該時間範圍內的每個要求都會帶有
-  此標頭。遭攔截的 429 永遠不會到達 `handleChatCore`，因此連線
-  **不會**進入冷卻，也不會輪替到其他連線。
-- 後續回應中的 `anthropic-ratelimit-unified-slow-status`：`active` / `not_needed`
-  會維持此通道；`slot_busy`（429）或 `529` 會依伺服器的
-  `anthropic-ratelimit-unified-slow-retry-after` 等待（預設 20 秒，限制於 5–600 秒，±30% 抖動）
-  並重試，且受 `anthropic-ratelimit-unified-slow-max-wait` 限制（預設 20 分鐘，限制於
-  1 分鐘–6 小時）— 超過該時間後，此通道會結束，且有 10 分鐘的冷卻期阻止再次接受。
-  等待時間還會受要求本身剩餘的上游啟動逾時
-  （`resolveFetchStartTimeout`，預設 10 分鐘）減去 5 秒餘裕所限制：若無此限制，
-  預設 20 分鐘的最大等待時間會超過要求的存續時間，且休眠會在等待途中遭到中止，
-  導致浮現 `TimeoutError`，而不是正常的 `max_wait` 結束 + 冷卻。
-- `weekly_limit` / `budget_exhausted` / `off` / `ineligible`、5 小時視窗輪替，或
-  `ineligible` + `anthropic-ratelimit-unified-overage-in-use: true`（由於付費超額用量現在會涵蓋
-  用量牆，因此無論任何狀態都會以 `extra_usage` 結束）會終止此通道；之後回應會流向
-  一般冷卻路徑。`budget_exhausted` 會被記住，直到公告的預算重設時間（≤ 8 天）。
-- 用量牆檢查會在執行器自身由 400 驅動的嘗試內重試（內容編輯、
-  思考/投入程度限制、參數自動學習）之後執行，因此僅在其中一次重試中出現的用量牆 429
-  仍會遭到攔截，而不會到達冷卻路徑。
-- 狀態會依每個連線保存在記憶體中（重新啟動會多耗費一次用量牆 429 才能重新接受）。
+- 在牆上 429 執行者接受報價並立即重試**相同的**`anthropic-usage-limit: slow`帳戶；該通道保持活動狀態，直到宣布`anthropic-ratelimit-unified-reset` （+ 60s 寬限期）並且該視窗中的每個請求都帶有標頭。截獲的 429 永遠不會到達`handleChatCore`，因此連接是**不是**放入冷卻時間並且不會被旋轉走。
+- `anthropic-ratelimit-unified-slow-status`稍後回應： `active` / `not_needed`保持車道； `slot_busy` (429) 或`529`等待伺服器的`anthropic-ratelimit-unified-slow-retry-after` （預設 20 秒，限制 5–600 秒， ± 30% 抖動）並重試，以`anthropic-ratelimit-unified-slow-max-wait` （預設為 20 分鐘，限制 1 分鐘–6 小時）並重試，以— （預設為 20 分鐘，限制 1 分鐘–6 小時）並重試，重新qi 10 分鐘。等待也受到請求自身上游啟動超時（`resolveFetchStartTimeout`，預設為 10 分鐘）減去 5 秒餘量的剩餘部分的限制：如果沒有該上限，20 分鐘的預設最大等待時間將超過請求，並且睡眠將在等待中中止，出現`TimeoutError`而不是優雅的`max_wait` end +冷靜。
+- `weekly_limit` / `budget_exhausted` / `off` / `ineligible`，5小時窗口翻轉，或`ineligible` + `anthropic-ratelimit-unified-overage-in-use: true` （在任何狀態下都以`extra_usage`結束，因為付費超額現在覆蓋了牆）結束車道；然後回應流向正常的冷卻路徑。 `budget_exhausted`會被記住，直到宣布預算重置（≤ 8 天）。
+- 牆檢查在執行器自己的 400 次驅動的內部嘗試重試（上下文編輯、 thinking/effort箝位、參數自動學習）之後運行，因此僅在其中一次重試中出現的牆 429 仍然會被攔截，而不是到達冷卻路徑。
+- 每個連線的狀態都在記憶體中（重新啟動需要額外花費一面牆 429 來重新接受）。
 
-**工作階段限制重設**（`autoLimitReset`，兩者皆啟用時會在通道前先嘗試）：
+**會話限制重置**（`autoLimitReset`，在兩者都打開時在車道之前嘗試過）：
 
-- `GET https://api.anthropic.com/api/oauth/usage?at_wall=1&skip_spend=1` → `juniper_tide`
-  區塊；當 `arm: "reset"` 且 `available: true` 時，
-  `POST https://api.anthropic.com/api/organizations/{orgUUID}/reset_rate_limits`，並帶有
-  `{ "program": "juniper_tide" }`（組織 UUID 來自
-  `providerSpecificData.organizationUUID`，並有啟動程序備援）。
-- `result: reset|not_limited` → 要求會以全速重試（不帶慢速標頭）。
-  `already_used` / `not_offered` 會記憶 `next_available_at`（預設一週）；任何
-  失敗都會退避 15 分鐘。重設每週僅能執行一次，且仍會計入每週限制。
+- `GET https://api.anthropic.com/api/oauth/usage?at_wall=1&skip_spend=1` → `juniper_tide`區塊；當`arm: "reset"`和`available: true`、 `POST https://api.anthropic.com/api/organizations/{orgUUID}/reset_rate_limits`和`{ "program": "juniper_tide" }` （來自`providerSpecificData.organizationUUID`組織UUID ，引導回退）。
+- `result: reset|not_limited` →全速重試請求（無慢速標頭）。 `already_used` / `not_offered` memoise `next_available_at` （預設一週）；任何失敗都會後退 15 分鐘。重置每週一次，並且仍計入每週限制。
 
-迴歸防護：`tests/unit/claude-low-priority-mode.test.ts`、
-`tests/unit/claude-limit-reset.test.ts`、`tests/unit/claude-low-priority-executor.test.ts`。
+回歸守衛： `tests/unit/claude-low-priority-mode.test.ts`、 `tests/unit/claude-limit-reset.test.ts`、 `tests/unit/claude-low-priority-executor.test.ts`。
 
-### 工作階段親和性 (#7274)
+### 自動應用儲存重置
 
-**範圍：**將一個用戶端工作階段（`X-Session-Id` / `x-codex-session-id` / `x-omniroute-session` 標頭）固定至一個連線，適用於**任何**提供者。
+**範圍：** Codex和Claude訂閱 (OAuth) 連線。**選擇加入**： `bankedResetAutoApply`設定已關閉並預設為`dry-run`模式（設定→ AI →自動套用分組重設）。
 
-**目的：**讓多輪代理程式（Claude Code、aider、自訂代理程式）在多個要求間使用相同帳戶，減少跨帳戶內容遺失，以及在具有每帳戶工作階段狀態的提供者上重複發生冷啟動 429。
+**目的：**當帳戶達到使用限制時，銀行支出會自行重置，而不是等待操作員在提供者限制頁面上按「兌換」。
 
-**實作：**
+| 信用類型（`creditTypes`） | 贖回的是什麼                   | 它運行在哪裡                           |
+| ------------------------- | ------------------------------ | -------------------------------------- |
+| `codexCredits`            | Codex重置積分                  | 後台作業，每 60 秒                     |
+| `claudeCredits`           | Claude銀行補助（`GRANT`學分）  | 後台作業，每 60 秒                     |
+| `claudeSessionReset`      | Claude每週會話限制重置（上圖） | 請求路徑，透過與每個帳戶切換相同的策略 |
 
-- TTL 解析：`src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
-- 固定連線選擇/建立：`src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
-- 標頭擷取（通用，任何提供者）：`src/sse/services/auth.ts::extractSessionAffinityKey()`
-- 持久化固定關聯表：`sessionAccountAffinity`（`src/lib/db/sessionAccountAffinity.ts`）
-- 設定：`sessionAffinityTtlMs`（以毫秒為單位的全域 TTL，`0` 表示停用）— `src/lib/db/settings.ts`。由遷移 `124_generic_session_affinity_ttl.sql` 將僅限 Codex 的 `codexSessionAffinityTtlMs` 重新命名而來，該遷移會將先前設定的任何 Codex TTL 沿用為新的預設值。
+**執行：**
 
-在 #7274 之前，`resolveSessionAffinityTtlMs()` 對 `codex` 以外的每個提供者都會直接提早中止並傳回 `0`，因此 TTL 設定（及工作階段標頭）在其他任何地方都不會生效，儘管固定機制與標頭擷取已與提供者無關。此修正移除了該提早傳回；現在，只要全域設定為高於 `0`，TTL 就會一致套用至每個提供者。
+- 純粹決策（一條規則集適用於兩條路徑）： `src/lib/usage/bankedResetPolicy.ts::decideBankedReset()`
+- 後台作業： `src/lib/services/bankedResetAutoApply.ts` （在`src/instrumentation-node.ts`中啟動）
+- Claude請求路徑門： `src/lib/usage/claudeSessionResetPolicy.ts`，透過`setClaudeLimitResetPolicy()`在`open-sse/services/claudeLimitReset.ts`中註冊
+- 歷史、上限和 webhook： `src/lib/usage/bankedResetAudit.ts`
+- 歷史API： `GET /api/settings/banked-reset-auto/history?limit=50` （管理授權）
 
-這三個工作階段親和性標頭絕不會轉送至上游 — 執行器會從頭建構自己的上游標頭，而不是直接傳遞用戶端標頭，因此這只會作為內部關聯 ID。
+**決策順序**（第一個失敗規則是記錄的原因）：
 
-### 獨佔式受管理工作階段連線租約
+1. 功能關閉、信用類型關閉或帳戶超出範圍（`accountScope` `all` / `selected`加上每個帳戶的`connections`對應）。
+2. 在可選的UTC時間表之外（`startHourUtc` > `endHourUtc`跨越午夜）。
+3. 過去 24 小時內的上限：任兩次兌換之間的`maxPerAccountPerDay` (1)、 `maxPerDay` (3) 和`minSpacingMinutes` (30)。
+4. 觸發器：受圍牆的`session`或`weekly`視窗（從`getQuotaWindowStatus().reachedThreshold`讀取，而不是`isAccountQuotaExhausted()`，後者僅報告每個視窗花費的帳戶），或至少使用`expiringCreditMinUsedPercent` (50) 的帳戶在`expiringCreditHours` (24) 內到期的信用。
+5. 自然重置守衛：當`sessionResetGuardMinutes` (90) 內的圍牆 5 小時窗口重置或`weeklyResetGuardHours` (12) 內的圍牆每週窗口重置時跳過。
+6. 每週下限：每週剩餘時間低於`weeklyFloorPercent` (10) 時，跳過 5 小時重置。
+7. `last-resort`模式：當同一提供者的另一個範圍內帳戶在兩個視窗中至少保留`poolHeadroomPercent` (10) 時跳過。到期信用觸發器繞過了這個。
+8. `dry-run`記錄了一行並且沒有贖回任何東西； `last-resort`和`eager`兌換。
 
-**範圍：** 一個作用中的受管理 HTTP 用戶端／工作階段擁有一個符合資格的 OmniRoute 連線。
+遺失配額資料永遠無法解鎖兌換：未知的重置時間或每週使用量跳過。
 
-**目的：** 為需要跨要求維持硬性路由隔離的用戶端，提供持久且專用的連線擁有權。這不同於工作階段親和性；後者是軟性的連續性偏好：專用租約會在 SQLite 中持久化生命週期狀態、強制全域作用中擁有者與作用中連線的唯一性，並在分派至提供者前拒絕過時的世代。
+**Claude會話重置：**關閉該功能或關閉`claudeSessionReset`後，每個帳戶的`autoLimitReset`切換將按照以前的方式進行決定。啟用兩者後，此功能將取代每個帳戶的切換：範圍內的帳戶僅在策略允許時才可以提出索賠，並且在`dry-run`模式下不會提出索賠。
 
-此功能可依 API 金鑰選擇性啟用。受管理金鑰必須具有 `lease:exclusive` 範圍，以及明確且非空的 `allowedConnections` 清單。任何 HTTP 用戶端都可以使用生命週期端點；不需要用戶端名稱、user-agent、提供者、OAuth 方法或模型。租約擁有的是連線，而非模型，因此只要連線仍符合一般資格，變更模型仍會保留該連線繫結。一般的模型、配額、健康狀態、冷卻時間與允許清單規則仍具最高權威，且可能將同一世代轉移至另一個可用的符合資格連線。
+**安全：**該作業每次蜱最多兌換一個積分，在列出積分之前決定（跳過的帳戶永遠不會列出），使用冪等性密鑰`auto-reset:<connectionId>:<yyyy-mm-dd>:<n>`，並在列出或兌換失敗後將帳戶退回 1 小時。每個兌換、失敗和試運行決策都會寫入`audit_log` （`action: "bankedReset.redeem"`，無代幣或信用 ID）；上限是從這些行中計算的，因此它們在重新啟動後仍然存在。成功兌換也會觸發`provider.reset_redeemed` webhook。
 
-生命週期為 `POST /api/v1/session-leases`，搭配 `acquire`、`renew` 和 `release` JSON 動作。受管理的推論要求會提供不透明的 `X-OmniRoute-Lease-Owner` 值與完全相符的 `X-OmniRoute-Lease-Generation`。擁有者使用 `vlo_` 加上 43 個 base64url 字元；系統只會儲存其 SHA-256 雜湊。每個最終分派隔離也會繫結已驗證的 API 金鑰 ID 與作用中連線 ID。租約控制標頭會從記錄、保留的要求快照以及上游執行器標頭中移除。
+回歸守衛： `tests/unit/banked-reset-policy.test.ts`、 `tests/unit/banked-reset-auto-apply.test.ts`、 `tests/unit/claude-limit-reset-policy-gate.test.ts`、 `tests/unit/banked-reset-history-route.test.ts`。
 
-如果一般路由具有符合資格的受管理候選項目，但每個可用候選項目都已被其他擁有者的作用中租約占用，OmniRoute 會傳回 HTTP `429`、租約容量不可用代碼、等待容量狀態，以及根據最早相關到期時間計算且有上限的 `Retry-After`。一般的可用資格為空並不屬於租約爭用，仍會沿用現有的路由錯誤語意。
+### 會話關聯性 (#7274)
 
-相關機制仍彼此分離：
+**範圍：**一個客戶端會話（`X-Session-Id` / `x-codex-session-id` / `x-omniroute-session`標頭）固定到一個連接，用於**任何**提供者。
 
-- OAuth 工作階段占用是 OAuth 帳戶的程序內軟性分配。
-- 帳戶信號量會授予要求並行處理許可，並在要求完成時結束。
-- 受管理的專用工作階段租約是具持久性的生命週期擁有權，並具有世代隔離機制。
+**目的：**跨請求將多輪代理（Claude代碼、輔助程序、自訂代理）保留在同一帳戶上，從而減少跨帳戶上下文遺失以及對具有每個帳戶會話狀態的提供者重複冷啟動 429。
+
+**執行：**
+
+- TTL解析度： `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
+- 引腳selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
+- 新固定： `fill-first`、 `priority`和`cost-optimized`將新會話按優先順序固定到第一個符合條件的帳戶（在並發上限時跳過帳戶），因此較低優先順序保持僅故障轉移。其他帳戶策略將其固定到最近最少使用的帳戶（`startsNewSessionsOnLru()`）。
+- 標頭提取（通用，任何提供者）： `src/sse/services/auth.ts::extractSessionAffinityKey()`
+- 持久化引腳表： `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
+- 設定： `sessionAffinityTtlMs` （全域TTL以毫秒為單位， `0`停用） — `src/lib/db/settings.ts`。透過遷移`124_generic_session_affinity_ttl.sql`從 Codex-only `codexSessionAffinityTtlMs`重命名，它將繼承任何先前配置的Codex TTL作為新的預設值。
+
+在#7274之前， `resolveSessionAffinityTtlMs()`對於除`codex`之外的每個提供者都硬綁定到`0` ，因此TTL設定（和會話標頭）在其他任何地方都沒有效果，即使固定機制和標頭提取已經與提供者無關。此修復程式取消了提前返回的功能； TTL現在統一適用於在`0`之上全域設定的每個提供者。
+
+三個會話親和性標頭永遠不會轉發到上游—執行器從頭開始建立自己的上游標頭，而不是傳遞客戶端標頭，因此這僅保留內部相關 ID。
+
+### 獨佔託管會話連線租用
+
+**範圍：**一個主動管理的HTTP client/session擁有 1 個合格的OmniRoute連線。
+
+**目的：**為需要跨請求的硬路由圍籬的用戶端提供持久的獨佔連線所有權。這與會話親和力不同，會話親和力是一種軟連續性偏好：獨佔租約在SQLite中保留生命週期狀態，強制全域活動所有者和活動連接唯一性，並在提供者分派之前拒絕陳舊的生成。
+
+此功能是根據API密鑰選擇加入的。託管金鑰必須具有`lease:exclusive`範圍和顯式非空`allowedConnections`清單。任何HTTP客戶端都可以使用生命週期端點；不需要客戶端名稱、使用者代理、提供者、 OAuth方法或模型。租約擁有一個連接，而不是一個模型，因此模型變更會保留綁定，而連接通常仍然合格。正常模型、配額、運行狀況、冷卻時間和許可名單規則仍然具有權威性，並且可能會將同一代過渡到另一個免費的合格連接。
+
+生命週期是`POST /api/v1/session-leases`和JSON操作`acquire`、 `renew`和`release`。託管推理請求提供不透明的`X-OmniRoute-Lease-Owner`值和精確的`X-OmniRoute-Lease-Generation`。擁有者使用`vlo_`後跟 43 個 base64url 字元；僅儲存其SHA-256雜湊值。每個最終調度柵欄也綁定經過驗證的API金鑰ID和活動連接ID。租約控制標頭已從日誌、保留的請求快照和上游執行程序標頭中刪除。
+
+如果普通路由具有合格的託管候選，但每個空閒候選都被外部活動租約佔用， OmniRoute返回HTTP `429`、租約容量不可用代碼、等待容量狀態以及從最早相關到期派生的有界`Retry-After` 。普通空資格不是租約爭用，並且保留其現有的路由錯誤語意。
+
+相關機制保持獨立：
+
+- OAuth會話佔用率是OAuth帳戶的程序本機軟體分配。
+- 帳戶信號量授予請求並發許可並在請求完成時結束。
+- 獨佔託管會話租賃是具有代圍欄的持久生命週期所有權。
 
 ---
 
@@ -335,20 +319,17 @@ DB — 重新啟動後即會遺失。_設定_會持久化；作用中的鎖定_�
 
 ---
 
-## 4. 配額共用並行控制 (v3.8.36)
+## 4. 配額共享並發控制 (v3.8.36)
 
-訂閱帳戶（GLM、MiniMax 等）通常僅接受約 1–3 個並行請求；超過此數量會觸發 429 和冷卻時間。在 **配額共用** (`qtSd/…`) 組合下，這個問題尤其嚴重，因為多個 API 金鑰會共用同一個上游帳戶。以下三個層級可避免共用帳戶遭到大量請求淹沒。
+訂閱帳戶（GLM、 MiniMax等）通常只接受~ 1-3 個並發請求；超過會觸發 429 秒和冷卻時間。這是嚴重的**配額份額**(`qtSd/…`) 組合，其中多個API金鑰共用一個上游帳戶。三層保護共享帳戶不被淹沒。
 
-### 每個連線的並行上限 (`max_concurrent`)
+### 每個連接的並發上限 (`max_concurrent`)
 
-每個提供者連線都可以宣告 `max_concurrent` 上限
-（`provider_connections.max_concurrent`，可在連線對話方塊 / API / DB 中設定）。
-留空表示不限制。這是驅動下方序列化層的單一控制項 — 將其設為帳戶的實際並行數
-（例如 GLM 約為 1、MiniMax 約為 2）。
+每個提供者連接都可以宣告一個`max_concurrent`上限（`provider_connections.max_concurrent`，在連接模式 / API / DB中設定）。將其留空，沒有限制。這是驅動—下面的序列化層的單一旋鈕，將其設定為帳戶的實際並發性（例如GLM ~ 1、 MiniMax ~ 2）。
 
-### 每個模型的並行上限 (`modelConcurrency`)
+### 每個模型的同時上限 (`modelConcurrency`)
 
-連線還可以在其 `rateLimitOverrides` map 中宣告精確的每個模型並行上限：
+連接還可以在其`rateLimitOverrides`映射中聲明精確的每個模型並發上限：
 
 ```json
 {
@@ -359,54 +340,32 @@ DB — 重新啟動後即會遺失。_設定_會持久化；作用中的鎖定_�
 }
 ```
 
-可在連線對話方塊中設定（**速率限制覆寫 → 每個模型的並行上限**，每行一個
-`model=cap`），或透過具有相同 JSON 結構的
-`PATCH /api/providers/[id]` 設定。主要語意如下：
+在連接模式中設定它（**速率限制覆蓋→每個模型的並發上限**，每行一個`model=cap` ）或通過具有相同JSON形狀的`PATCH /api/providers/[id]` 。關鍵語意：
 
-- **整個連線與特定模型：** `maxConcurrent` 仍是整個共用連線的上限。兩者同時適用時，兩個閘門會在同一個複合閘門中以原子方式取得
-  （`global → provider → account → model`）；實際行為採用適用限制中較嚴格者。
-- **精確的模型金鑰比對：** 金鑰是路由解析後傳給執行器的模型字串 — 通常是上游模型的裸 ID
-  (`glm-5`)，而不是用戶端的 `provider/model` 別名（`zai/glm-5` 不會比對到
-  `glm-5`）。值必須是正整數的並行請求上限。
-- **本機排隊，不進行探索：** 超出的請求會依現有的佇列 / 逾時語意在本機排隊（具類型的 `SEMAPHORE_TIMEOUT` /
-  `SEMAPHORE_QUEUE_FULL` 准入錯誤）。OmniRoute 不會探索或推斷上游政策 — 它只會
-  強制執行操作員所設定的確切上限。已飽和的模型閘門絕不會停用提供者，也不會建立永久的模型鎖定；上游 429 / 冷卻 / 備援行為
-  仍是錯誤防線。
-- **每個連線、每個程序的範圍：** 上限以資料庫連線為單位，並保存在記憶體中，因此重複使用相同上游 API 金鑰的兩個連線彼此不會協調。
-- **未設定表示維持不變：** 省略 map（或將儀表板欄位留白）不會新增模型閘門。以下是未宣告任何通用提供者限制的範例設定：
+- **連接範圍與特定模型：** `maxConcurrent`仍然是共享連接範圍的上限。當兩者都適用時，兩個門都在同一個複合門（`global → provider → account → model`）中以原子方式獲取；有效行為是更嚴格的適用限制。
+- **精確的型號-密鑰匹配：**關鍵是路由解析—之後傳遞給執行器的模型字串，通常是裸露的上游模型 id (`glm-5`)，而不是客戶端`provider/model`別名 (`zai/glm-5`與`glm-5`不符)。值是正整數並發請求上限。
+- **本地排隊，沒有發現：**多餘的請求使用現有的queue/timeout語意在本地排隊（輸入`SEMAPHORE_TIMEOUT` / `SEMAPHORE_QUEUE_FULL`准入錯誤）。 OmniRoute不會發現或推斷上游策略—它強制執行操作員配置的確切上限。飽和的模型門永遠不會禁用提供者，也永遠不會造成永久的模型鎖定；上游429/cooldown/fallback行為仍然是錯誤後備。
+- **每個連線、每個進程範圍：** caps 是針對每個資料庫連接的，並保存在記憶體中，因此重複使用相同上游API金鑰的兩個連接不會相互協調。
+- **未配置意味著未更改：**省略地圖（或將儀表板欄位留空）不會新增模型閘。不聲明任何通用提供者限制的範例配置：
 
 ```text
 glm-5=1
 glm-4.7=3
 ```
 
-### 配額共用請求序列化
+### 配額共享請求序列化
 
-當配額共用分派的目標連線宣告了正值的
-`max_concurrent` 時，對該**帳戶**的並行請求會透過每個連線的 semaphore（索引鍵 `qsconn:<connectionId>`）進行序列化：超出的請求會**在佇列中等待**，而不是讓大量請求淹沒帳戶。這是**故障開放**（fail-open）設計 — 佇列已滿或逾時時，會不取得插槽便繼續，而不會拒絕任何原本可分派的請求。在**設定 → 復原能力 → 配額共用的每個連線並行控制**中切換
-（`resilienceSettings.quotaShareConcurrencyLimit.enabled`，預設開啟）。未設定
-`max_concurrent` 上限時，行為維持不變。
+當配額共享調度針對聲明正`max_concurrent`連接時，對該連接的並發請求**帳戶**透過每個連接信號量（鍵`qsconn:<connectionId>`）進行序列化：多餘的請求**在隊列中等待**而不是淹沒帳戶。這是**故障開放**—飽和佇列或逾時在沒有插槽的情況下繼續進行，而不是拒絕可分派請求。切換進入**設定→彈性→每個連接的配額共享並發數**（`resilienceSettings.quotaShareConcurrencyLimit.enabled`，預設開啟）。如果沒有`max_concurrent`上限，行為不會改變。
 
-> 配額共用路由閘門（`selectQuotaShareTarget`、DRR + P2C）本身也是
-> 故障開放，並且只會將已達上限的連線降低優先順序 — 在只有一個連線的
-> pool 中無法硬性限制，因此實際遏止大量請求的是這個 semaphore。
+> 配額共享路由門（`selectQuotaShareTarget`、 DRR + P2C）本身是故障開放的，並且僅_deprioritize_具有單連接池的 at-cap 連接—它無法硬限制，因此該信號量實際上包含洪水。
 
 ### 組合冷卻感知重試
 
-對於每個組合策略（啟用時），如果某個請求會因短暫冷卻而確實觸發 429，
-則會等待冷卻結束後重新分派，而不是直接傳回 429 — 這涵蓋 Gemini 類型的 TPM/RPM
-時間窗（約 60 秒的 retry-after）在多模型組合中的情況，例如 2 個模型組合的兩個目標都觸發每個模型的速率限制。此行為受**設定 → 復原能力**中的
-`comboCooldownWait`（`enabled`、`maxWaitMs`、`maxAttempts`、
-`budgetMs`）限制。對 `quota_exhausted`（鎖定至午夜）或驗證 / 找不到原因，
-絕不會等待。
+對於每個組合策略（啟用時），將具體化 429 進行SHORT短暫冷卻的請求會等待其結束並重新分派，而不是返回 429 —這涵蓋了多模型組合上的 Gemini 級TPM/RPM視窗（~ 60 秒後重試），例如 2 模型組合的兩個目標都達到了每個模型的目標速率。以`comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`) 為界**設定→彈性**。它從不等待`quota_exhausted` （鎖定到午夜）或auth/not-found原因。設定`comboTimeoutMs`後，無法在截止日期之前完成的等待不會開始 (#18998)：組合立即用其終端回應而不是`COMBO_TIMEOUT` 504 進行應答。
 
-組合可透過 `config.comboCooldownWaitEnabled: false` 選擇退出。只有字面值
-`false` 會停用這些共用組合等待（分派後冷卻，以及分派前的電路開啟 / 模型鎖定等待）及其等待預算逾時下限延伸。缺少此設定或設定為 `true` 會保留全域政策；`true` 無法在全域停用等待時啟用等待。明確設定的 `targetTimeoutMs` 仍具有優先權。此退出設定不會變更獨立的原生 Codex 回合釘選分派前等待。
+組合可以使用`config.comboCooldownWaitEnabled: false`選擇退出。只有文字`false`會停用這些共享組合等待（調度後冷卻和調度前circuit-open/model-lock等待）及其等待預算逾時下限擴展。缺失或`true`保留全域策略； `true`無法啟用全域停用等待。明確的`targetTimeoutMs`仍然獲勝。此選擇退出不會變更單獨的本機 Codex 轉針預調度等待。
 
-相同閘門也涵蓋分派前的情況（#16319）：當組合的每個目標都在尚未進行任何嘗試前，因其模型處於短暫暫時性鎖定而被略過時，零嘗試路徑會在相同上限下等待鎖定解除並重新分派，而不是回應不含提示的
-`503 ALL_TARGETS_SKIPPED`。當不允許等待時（已達上限、嘗試次數或預算耗盡，或功能已關閉），終端回應會升級為
-`429 rate_limit_error`，並從最早的暫時性鎖定到期時間攜帶
-`retry_after` / `reset_at`；配額、驗證及找不到原因的鎖定則維持不含提示的 503。
+相同的門涵蓋了預調度情況（#16319）：當組合的每個目標在進行任何嘗試之前被跳過時，因為其模型處於短暫的瞬時鎖定狀態，零嘗試路徑會在相同的上限下等待鎖定並重新調度，而不是回答無提示的`503 ALL_TARGETS_SKIPPED`。當不允許等待時（上限、嘗試或預算耗盡、或功能關閉），終端回應從最早的瞬時鎖到期開始升級為攜帶`retry_after` / `reset_at`的`429 rate_limit_error` ；配額、身份驗證和未找到鎖定保留無提示 503。
 
 ```text
 #16319 · comboCooldownWait · pre-dispatch (attempts = 0)
@@ -592,13 +551,28 @@ excludeMarkers, defaultRetryAfterMs}`），透過 `applyStatusRestatement()` 進
 - **成本**：對 `proxy_logs` 執行兩次有界掃描（透過 `idx_pl_timestamp` 篩選視窗），且只在 429 頻率下執行。不新增索引（migration 134
   YAGNI）。測量結果來自中等規模、具有實際流量的資料庫副本；高吞吐量執行個體在相同視窗中會按比例保留更多資料列。
 
-## 其他韌性功能
+## 其他彈性功能
 
-- **20 種路由策略**（priority、weighted、round-robin、context-relay、fill-first、p2c、random、least-used、cost-optimized、reset-aware、reset-window、headroom、quota-weighted、strict-random、auto、lkgp、context-optimized、cache-optimized、fusion、pipeline）— 請參閱 [AUTO-COMBO.md](../routing/AUTO-COMBO.md)。
-- **重置感知路由**（v3.8.0）— 依配額重置時間優先選擇連線。
-- **背景模式降級** — Responses API 的 `background: true` 會降級為同步模式並附上警告。
-- **動態工具上限偵測** — 達到工具數量上限時，對提供者進行退避。
-- **緊急回退** — 由 `OMNIROUTE_EMERGENCY_FALLBACK` 控制；操作人員可在功能旗標頁面覆寫此設定，無需重新啟動。
+- **22種路由策略**（優先順序、加權、循環、上下文中繼、填充優先順序、p2c、隨機、最少使用、成本優化、重置感知、重置視窗、到期優先順序、淨空、配額加權、嚴格隨機、自動、lkgp、上下文優化、快取優化、融合、管道、jev） —參見[AUTO-COMBO.md](../routing/AUTO-COMBO.md) 。
+- **重置感知路由**(v3.8.0) —依配額重置時間對連線進行優先排序。
+- **後台模式降級**—回應API `background: true`降級以與警告同步。
+- **動態刀限檢測**當工具數量達到限制時， —會拒絕提供者。
+- **緊急後備**—由`OMNIROUTE_EMERGENCY_FALLBACK`控制；操作員可以從「功能標誌」頁面覆蓋它，而無需重新啟動。
+
+---
+
+## 當OmniRoute本身不可達時
+
+提供者斷路器、連接冷卻和模型鎖定都在網關內運作。如果用戶端無法到達網關，則會出現連線錯誤。 OmniRoute無法攔截該故障。客戶端決定是否重試以及顯示什麼訊息。
+
+OmniRoute目前不提供客戶端回退，也沒有為其定義任何策略。在客戶端或網關前面設定任何備用路由。
+
+- `GET /api/health`無需身份驗證即可檢查活性。
+- `GET /api/health/ping`檢查準備情況，包括資料庫是否有回應。
+- `GET /api/monitoring/health`為經過身份驗證的呼叫者提供更深入的健康狀況概覽。
+- `omniroute launch <tool>`在啟動客戶端之前探測`/api/monitoring/health` 。它可以自動啟動本地網關。使用`--no-start`，無法存取的網關會導致`GatewayUnreachable`和退出代碼`69`。
+
+若要中斷客戶端與OmniRoute的連接，請遵循[復原客戶端設定](../guides/UNINSTALL.md#revert-client-configuration)。
 
 ---
 
@@ -613,95 +587,74 @@ excludeMarkers, defaultRetryAfterMs}`），透過 `applyStatusRestatement()` 進
 
 ---
 
-## 執行時期狀態 — 代理快速參考
+## 已確認型號不可用
 
-> 自 `AGENTS.md` →「Resilience Runtime State」逐字搬移（PR #12743），使代理
-> 指南維持在 40k 上下文預算之內。此為上述章節的精簡、面向代理版本；
-> 編號章節仍是完整參考文件。
+`MODEL_AVAILABILITY_EVIDENCE_ENABLED`預設為關閉，無需重新啟動即可啟用。它適用於持久的單鍵OpenAI連線以及與可驗證的上游聊天完成或回應端點的相容連線。顯式HTTP 404 必須辨識發送到上游的確切模型。 24 小時內的兩個獨立請求確認不存在該連線、修訂版、端點和模型。確認在第二次觀察後 30 天後到期。對於相同範圍接受的成功回應會清除它，並且憑證或端點變更將為更新的連線提供新的修訂。探針仍然可以檢查模型，而且它們的失敗不會有助於確認。
 
-OmniRoute 有三種相關但各自不同的暫時性失敗機制。除錯路由行為時，
-請務必區分它們的適用範圍。請參閱
-[三層韌性架構圖](../diagrams/exported/resilience-3layers.svg)
-（來源：[diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd)）
-以快速掌握全貌。
+路由會跳過已確認的目標，但仍可選擇另一個連線或組合目標。如果由於確認缺席而沒有目標仍然符合資格，則直接聊天將返回`404 model_not_found`。到期永遠不會提供面向客戶的`Retry-After`。目錄可見性和普通冷卻時間是分開管理的。
 
-### 提供者熔斷器
+## 運行時狀態—代理快速參考
 
-**範圍**：整個提供者，例如 `glm`、`openai`、`anthropic`。
+> 從`AGENTS.md` → 「彈性運行時狀態」(PR #12743) 中逐字移動，因此代理指南保持在 40k 上下文預算以下。這是上面各部分的面向代理人的濃縮視圖；編號部分仍然是完整的參考。
 
-**目的**：停止將流量送往在上游/服務層級持續失敗的提供者，
-避免單一不健康的提供者拖慢每一個請求。
+OmniRoute有三種相關但不同的臨時故障機制。調試路由行為時，保持它們的作用域是分開的。請參閱[3 層彈性圖](../diagrams/exported/resilience-3layers.svg)（來源： [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd) ）以取得概覽圖。
 
-**實作**：
+### 提供者斷路器
 
-- 核心類別：`src/shared/utils/circuitBreaker.ts`
-- 聊天閘門/執行接線：`src/sse/handlers/chatHelpers.ts`、`src/sse/handlers/chat.ts`
-- 執行時期狀態 API：`src/app/api/monitoring/health/route.ts`
-- 共用包裝器：`open-sse/services/accountFallback.ts`
-- 持久化狀態資料表：`domain_circuit_breakers`
+**範圍**：整個提供者，例如`glm`、 `openai`、 `anthropic`。
 
-**狀態**（4 種 — `src/shared/utils/circuitBreaker.ts`）：
+**目的**：停止向在upstream/service層級反覆失敗的提供者發送流量，因此不健康的提供者不會減慢每個請求。
+
+**執行**：
+
+- 核心類別： `src/shared/utils/circuitBreaker.ts`
+- 聊天gate/execution接線： `src/sse/handlers/chatHelpers.ts`、 `src/sse/handlers/chat.ts`
+- 運行時狀態API: `src/app/api/monitoring/health/route.ts`
+- 共享包裝器： `open-sse/services/accountFallback.ts`
+- 持久狀態表： `domain_circuit_breakers`
+
+**州**(4 — `src/shared/utils/circuitBreaker.ts`):
 
 - `CLOSED`：允許正常流量。
-- `DEGRADED`：早期警告區間 — 失敗次數已超過降級閾值，但尚未達到
-  熔斷器閾值；流量仍會通過，儀表板會顯示警告。有效的連線
-  測試或一段沒有新失敗的安靜窗口會使其回到 `CLOSED`
-  （窗口設定見 `docs/architecture/RESILIENCE_GUIDE.md`）。
-- `OPEN`：提供者暫時被封鎖；呼叫端會收到 provider-circuit-open 回應，
-  或組合路由跳至另一個目標。
-- `HALF_OPEN`：重置逾時已屆滿；允許一個探測請求。成功則關閉
-  熔斷器，失敗則再次開啟。
+- `DEGRADED`：預警帶—故障已超過降級閾值，但尚未達到斷路器閾值；交通仍暢通，儀表板顯示警告。有效的連線測試或沒有新故障的安靜視窗將其傳回給`CLOSED` （`docs/architecture/RESILIENCE_GUIDE.md`有該視窗）。
+- `OPEN`：提供者被暫時阻止；呼叫者取得提供者電路開放回應或組合路由跳到另一個目標。
+- `HALF_OPEN`: 重置逾時已過；允許偵測請求。成功關閉斷路器，失敗再次開啟斷路器。
 
-**預設值**（`open-sse/config/constants.ts` → `PROVIDER_PROFILES`，透過
-`src/lib/resilience/settings.ts` 中的 `DEFAULT_RESILIENCE_SETTINGS.providerBreaker` 使用，
-再接到 `src/sse/handlers/chatHelpers.ts` 中的 `getCircuitBreaker(provider, …)`）。
-整個提供者層級的熔斷器依據 `circuitBreakerThreshold` / `circuitBreakerReset` 運作：
+**預設值**（`open-sse/config/constants.ts` → `PROVIDER_PROFILES`，透過`DEFAULT_RESILIENCE_SETTINGS.providerBreaker` `src/lib/resilience/settings.ts` → in `src/sse/handlers/chatHelpers.ts`中的`getCircuitBreaker(provider, …)`消耗）。整體提供者斷路器在`circuitBreakerThreshold` / `circuitBreakerReset`上運作：
 
-| 設定檔   |       降級於 | 開啟於（`circuitBreakerThreshold`） | 重置（`circuitBreakerReset`） |
-| -------- | -----------: | ----------------------------------: | ----------------------------: |
-| OAuth    |          `5` |                                 `8` |                         `60s` |
-| API 金鑰 |          `7` |                                `12` |                         `30s` |
-| 本地     | （推導得出） |                                 `2` |                         `15s` |
+| 輪廓  | 降解於 | 開盤於 (`circuitBreakerThreshold`) | 重置（`circuitBreakerReset`） |
+| ----- | -----: | ---------------------------------: | ----------------------------: |
+| OAuth |    `5` |                                `8` |                         `60s` |
+| API鍵 |    `7` |                               `12` |                         `30s` |
 
-`PROVIDER_PROFILES` 也定義了 `providerFailureThreshold`（10/15/2）、
-`providerFailureWindowMs`（15/30/5 分鐘）與 `providerCooldownMs`（5/10/1 分鐘）：這些是
-**選用式全域 Provider Cooldown 的窗口閘門**（`PROVIDER_COOLDOWN_ENABLED`，預設
-關閉）的運作依據 — `open-sse/services/providerCooldownTracker.ts` 中的提供者層級
-項目，只有在 `providerFailureWindowMs` 窗口內累積 `providerFailureThreshold` 次失敗後
-才算進入冷卻，接著冷卻 `providerCooldownMs`。它們「不是」實際運作中熔斷器的
-閾值 — 請勿調整它們並期望熔斷器行為改變。所有預設值都可透過
-`OMNIROUTE_PROVIDER_BREAKER_*` 與 `OMNIROUTE_CIRCUIT_BREAKER_*` 環境變數覆寫；
-執行時期最準確的參考表位於 `docs/architecture/RESILIENCE_GUIDE.md`。
+`local`設定檔 (`2` Failures / `15s`) 也存在於`PROVIDER_PROFILES`中，但它沒有連接到斷路器： `buildProviderProfile()` (`open-sse/services/accountFallback.ts`) 只接受`oauth`或`apikey`，而`getProviderCategory()` (`open-sse/config/providerRegistry.ts`) 傳回這兩個之一（未註冊的提供者取得`apikey`）。
 
-只有提供者層級的失敗狀態碼才應觸發提供者熔斷器：
+`PROVIDER_PROFILES`也定義了`providerFailureThreshold` (10/15/2)、 `providerFailureWindowMs` (15/30/5 min) 和`providerCooldownMs` (5/10/1 min) — OAuth/API key/local，其中局部值是惰性的，原因與上述相同：這些為**選擇加入全球提供者冷卻時間的窗口**（`PROVIDER_COOLDOWN_ENABLED`，預設為關閉） — `open-sse/services/providerCooldownTracker.ts`中的提供者等級條目僅在`providerFailureWindowMs`內的`providerFailureThreshold`失敗後才算作冷卻，然後為`providerCooldownMs`冷卻。它們是NOT實時斷路器的閾值—不會根據期望的斷路器行為來調整它們。每個預設值都可以透過`OMNIROUTE_PROVIDER_BREAKER_*`和`OMNIROUTE_CIRCUIT_BREAKER_*`環境變數覆蓋；運行時精確的參考表位於`docs/architecture/RESILIENCE_GUIDE.md`。
+
+只有提供程式層級的故障狀態才應使提供者斷路器跳脫：
 
 ```ts
 (408, 500, 502, 503, 504);
 ```
 
-對於一般的帳號/金鑰/模型錯誤（例如大多數 `401`、`403` 或 `429`
-情況），請勿觸發整個提供者層級的熔斷器。這些錯誤通常屬於連線冷卻
-或模型鎖定的範疇。一般 API 金鑰提供者的 `403` 應可恢復，
-除非它被歸類為終端性的提供者/帳號錯誤。
+不要因正常的account/key/model錯誤（如大多數`401`、 `403`或`429`情況）而觸發整個提供者斷路器。這些通常屬於連接冷卻或模型鎖定。通用 API 金鑰提供者`403`應該是可恢復的，除非它被分類為終端provider/account錯誤。
 
-熔斷器採用惰性恢復（lazy recovery），而非背景計時器。當 `OPEN` 狀態過期時，諸如
-`getStatus()`、`canExecute()` 與 `getRetryAfterMs()` 這類讀取操作會將狀態刷新為
-`HALF_OPEN`，因此儀表板與組合候選建構器不會永遠持續排除一個已過期的提供者。
+斷路器使用延遲恢復，而不是後台計時器。當`OPEN`過期時， `getStatus()`、 `canExecute()`和`getRetryAfterMs()`等讀取會將狀態刷新為`HALF_OPEN`，因此儀表板和組合候選建構器不會永遠排除過期的提供者。
 
-### 連線冷卻（Connection Cooldown）
+### 連接冷卻
 
-**範圍**：單一提供者連線／帳號／金鑰。
+**範圍**： 一位提供者connection/account/key.
 
-**目的**：暫時跳過一個異常的金鑰／帳號，同時允許同一提供者的其他連線繼續服務請求。
+**目的**：暫時跳過一個壞的key/account同時允許同一提供者的其他連線繼續服務請求。
 
-**實作**：
+**執行**：
 
-- 寫入／更新路徑：`src/sse/services/auth.ts::markAccountUnavailable()`
-- 帳號選擇／過濾：`src/sse/services/auth.ts::getProviderCredentials...`
-- 冷卻時間計算：`open-sse/services/accountFallback.ts::checkFallbackError()`
-- 設定：`src/lib/resilience/settings.ts`
+- Write/update路徑： `src/sse/services/auth.ts::markAccountUnavailable()`
+- 帳號selection/filtering: `src/sse/services/auth.ts::getProviderCredentials...`
+- 冷卻時間計算： `open-sse/services/accountFallback.ts::checkFallbackError()`
+- 設定： `src/lib/resilience/settings.ts`
 
-提供者連線上的重要欄位：
+提供者連線的重要欄位：
 
 ```ts
 rateLimitedUntil;
@@ -712,52 +665,50 @@ errorCode;
 backoffLevel;
 ```
 
-在帳號選擇期間，當以下條件成立時，連線會被跳過：
+在帳戶選擇過程中，在以下情況下會跳過連線：
 
 ```ts
 new Date(rateLimitedUntil).getTime() > Date.now();
 ```
 
-冷卻同樣是惰性的：當 `rateLimitedUntil` 已成過去時間，連線便再次具備資格。成功使用後，`clearAccountError()` 會清除 `testStatus`、
-`rateLimitedUntil`、錯誤欄位以及 `backoffLevel`。
+冷卻時間也是惰性的：當`rateLimitedUntil`過去時，連接再次變得合格。成功使用後， `clearAccountError()`會清除`testStatus`、 `rateLimitedUntil`、錯誤欄位和`backoffLevel`。
 
 預設連線冷卻行為：
 
-- OAuth 基礎冷卻時間：`5s`。
-- API 金鑰基礎冷卻時間：`3s`。
-- API 金鑰的 `429` 應優先採用上游的重試提示（`Retry-After`、重置標頭，或可解析的重置文字），若有的話。
-- 重複發生的可恢復失敗會使用指數退避：
+- OAuth基礎冷卻時間： `5s`。
+- API 金鑰基礎冷卻時間： `3s`。
+- API 金鑰`429`應該更喜歡上游重試提示（`Retry-After`、重置標頭或可解析重置文字）（如果可用）。
+- 重複的可恢復故障使用指數退避：
 
 ```ts
 baseCooldownMs * 2 ** failureIndex;
 ```
 
-防驚群（anti-thundering-herd）機制可防止同一連線上的併發失敗重複延長冷卻時間或重複遞增 `backoffLevel`。
+反雷群保護可防止在同一連接上重複延長冷卻時間或雙倍遞增`backoffLevel`而發生併發故障。
 
-終態不是冷卻。`banned`、`expired`（僅在透過 `EXPIRED_RETRY_MAX` 進行 N 次有上限的重試後才會成為終態）以及 `credits_exhausted`
-旨在保持不可用狀態，直到憑證／設定變更或維運人員手動重置為止。請勿用暫時性冷卻狀態覆寫終態。
+終止狀態不是冷卻時間。 `banned`、 `expired` （僅在通過`EXPIRED_RETRY_MAX` N 次有界重試後才變為終端）和`credits_exhausted`旨在保持不可用，直到credentials/settings更改或操作員重置它們。不要用瞬態冷卻狀態覆蓋最終狀態。
 
-### 模型鎖定（Model Lockout）
+### 型號鎖定
 
-**範圍**：提供者 + 連線 + 模型。
+**範圍**：提供者+連接+模型。
 
-**目的**：當只有某個模型對該連線不可用或配額受限時，避免停用整條連線。
+**目的**：當只有一個模型無法使用或該連線受到配額限制時，避免停用整個連線。
 
 範例：
 
-- 以模型為單位計算配額的提供者回傳 `429`。
-- 本地提供者對某個缺失的模型回傳 `404`。
-- 提供者特定的模式／模型權限失敗，例如所選的 Grok 模式。
+- 每個模型的配額提供者回傳`429`。
+- 本地提供者針對一種缺失型號返回`404` 。
+- 特定於提供者的mode/model權限失敗，例如選定的Grok模式。
 
-模型鎖定位於 `open-sse/services/accountFallback.ts`，讓同一連線可繼續服務其他模型。
+模型鎖定存在於`open-sse/services/accountFallback.ts`中，並允許相同的連接繼續為其他模型提供服務。
 
-### 除錯指引
+### 調試指導
 
-- 若某提供者的所有金鑰都被跳過，請同時檢查提供者熔斷器狀態以及每條連線的 `rateLimitedUntil`／`testStatus`。
-- 若某提供者在重置窗口後仍被永久排除，請檢查程式碼是否直接讀取原始的 `state`，而非使用 `getStatus()`／`canExecute()`。
-- 若某提供者的一組金鑰失敗但其他金鑰應可運作，請優先使用連線冷卻而非提供者熔斷器。
-- 若只有一個模型失敗，請優先使用模型鎖定而非連線冷卻。
-- 若某狀態應能自我恢復，它應具備未來的時間戳／重置逾時，以及能刷新過期狀態的讀取路徑。永久狀態需要手動變更憑證或設定。
+- 如果跳過提供者的所有鍵，請檢查提供者斷路器狀態和每個連接的`rateLimitedUntil`/`testStatus`。
+- 如果提供者在重置視窗後顯示為永久排除，請檢查程式碼是否正在讀取原始`state`而不是使用`getStatus()`/`canExecute()`。
+- 如果一個提供者金鑰失敗，但其他提供者金鑰應該可以工作，則優先選擇連接冷卻而不是提供程式斷路器。
+- 如果只有一個模型失敗，則優先選擇模型鎖定而不是連接冷卻。
+- 如果一個狀態應該自我恢復，它應該有一個未來的timestamp/reset逾時和一個刷新過期狀態的讀取路徑。永久狀態需要手動憑證或設定變更。
 
 ---
 

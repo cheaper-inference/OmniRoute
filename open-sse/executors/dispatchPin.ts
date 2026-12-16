@@ -4,7 +4,7 @@ import {
   parseAndValidatePublicUrl,
 } from "@/shared/network/outboundUrlGuard";
 import { getProviderValidationGuard } from "@/shared/network/outboundUrlGuardPolicy";
-import { getGuardedDispatcher } from "../utils/connectGuardDispatcher.ts";
+import { fetchWithConnectGuard } from "../utils/connectGuardDispatcher.ts";
 import {
   hasAmbientProxyContext,
   isDirectFetchContext,
@@ -70,9 +70,10 @@ type DispatchCredentials = { providerSpecificData?: { baseUrl?: unknown } } | nu
  * node gets its host. Built-in providers' hosts are fixed registry values, so they keep the
  * ordinary pooled dispatcher (and its retry policy).
  *
- * For an operator URL the call goes through the AMBIENT global `fetch` — the patched one from
- * `proxyFetch.ts`, or whatever a test stubbed in — carrying a `dispatcher` whose connections are
- * validated at connect time (`getGuardedDispatcher`). No DNS lookup happens here, so stubbed
+ * For an operator URL the call goes through `fetchWithConnectGuard`: on Node, the AMBIENT global
+ * `fetch` — the patched one from `proxyFetch.ts`, or whatever a test stubbed in — carrying a
+ * `dispatcher` whose connections are validated at connect time; on Bun, whose fetch ignores
+ * dispatchers, the real undici package with the same guard. No DNS lookup happens here, so stubbed
  * fetches never touch DNS. Nothing is guarded (string-level check only) when the provider is
  * exempt, the guard is `"none"`, or {@link canGuardDirectConnection} says a proxy /
  * TLS-impersonation / explicit-direct route applies — when in doubt we do NOT swap the transport.
@@ -107,11 +108,17 @@ function dispatchOnce(
   ) {
     return fetch(url, init);
   }
-  return fetch(url, { ...init, dispatcher: getGuardedDispatcher(guard) } as RequestInit);
+  return fetchWithConnectGuard(url, init, guard);
 }
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 const MAX_REDIRECTS = 5;
+const redirectedResponses = new WeakSet<Response>();
+
+export function wasProviderResponseRedirected(response: Response): boolean {
+  return response.redirected || redirectedResponses.has(response);
+}
+
 const CREDENTIAL_HEADER = /^(authorization|proxy-authorization|cookie)$|key|token|secret/i;
 const BODY_HEADERS = ["content-type", "content-length", "content-encoding", "content-language"];
 
@@ -156,8 +163,13 @@ async function dispatchFollowingRedirects(
   let options: RequestInit = { ...init, redirect: "manual" };
   for (let hop = 0; ; hop++) {
     const response = await dispatchOnce(provider, currentUrl, options, credentials, hop > 0);
+    // Status first: a non-redirect answer is returned as is, whatever its headers.
+    if (!REDIRECT_STATUSES.has(response.status)) {
+      if (hop > 0) redirectedResponses.add(response);
+      return response;
+    }
     const location = response.headers.get("location");
-    if (!REDIRECT_STATUSES.has(response.status) || !location) return response;
+    if (!location) return response;
     void response.body?.cancel().catch(() => {});
     if (hop >= MAX_REDIRECTS) {
       throw new Error(`Provider dispatch stopped after ${MAX_REDIRECTS} redirects`);

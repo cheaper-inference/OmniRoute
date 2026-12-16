@@ -12,6 +12,7 @@ import Icon from "@/shared/components/Icon";
 import Modal from "@/shared/components/Modal";
 import { cn } from "@/shared/utils/cn";
 import { cumulativeXpForLevel, getLevelTier, getLevelTitle } from "@/lib/gamification/xp";
+import PasskeysCard from "./components/PasskeysCard";
 
 interface UserLevel {
   apiKeyId: string;
@@ -196,6 +197,7 @@ export default function ProfilePage() {
       {/* Kit PageHeader (its own h1): the shell drops its title while a .ci-page-header is
           mounted, so the page has one "Profile" heading (KEA-7886 P12). */}
       <PageHeader compact title={t("profile")} />
+      <PasskeysCard />
       {error && (
         <div role="alert" className="p-3 rounded-lg bg-error-bg text-error text-sm">
           {error}
@@ -212,9 +214,7 @@ export default function ProfilePage() {
               {level}
             </div>
             <div>
-              <h2 className="text-xl font-semibold">
-                {tg(`levelTitles.${getLevelTitle(level).toLowerCase()}`)}
-              </h2>
+              <h2 className="text-xl">{tg(`levelTitles.${getLevelTitle(level).toLowerCase()}`)}</h2>
               <div className="flex items-center gap-2 mt-1">
                 <Badge className={`${tierConfig.bg} ${tierConfig.color} border-0`}>
                   {tg("tierLabel", { tier: tg(tierConfig.labelKey) })}
@@ -265,7 +265,7 @@ export default function ProfilePage() {
 
       {/* Badges Grid */}
       <div>
-        <h3 className="text-lg font-semibold mb-4">
+        <h3 className="text-lg mb-4">
           {tg("badgesTitle", { earned: earnedBadges.length, total: allBadges.length })}
         </h3>
 
@@ -326,7 +326,7 @@ export default function ProfilePage() {
                   }
                 >
                   {isEarned && earnedInfo?.unlockedAt && (
-                    <span className="block text-[10px] text-text-muted">
+                    <span className="block text-3xs text-text-muted">
                       {tg("earnedDate", {
                         date: new Date(earnedInfo.unlockedAt).toLocaleDateString(locale),
                       })}

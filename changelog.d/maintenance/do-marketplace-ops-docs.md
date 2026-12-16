@@ -1,0 +1,1 @@
+- **docs(digitalocean):** `deploy/digitalocean/OPERATIONS.md`, an operator guide for the Marketplace Droplet: what runs on it, where requests and keys go, what is billed and by whom, backup and restore, upgrades, model access key rotation and removal

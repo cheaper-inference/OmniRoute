@@ -4,11 +4,9 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../guides/FEATURES.md) · 🇪🇹 [am](../../../am/docs/guides/FEATURES.md) · 🇸🇦 [ar](../../../ar/docs/guides/FEATURES.md) · 🇦🇿 [az](../../../az/docs/guides/FEATURES.md) · 🇧🇬 [bg](../../../bg/docs/guides/FEATURES.md) · 🇧🇩 [bn](../../../bn/docs/guides/FEATURES.md) · 🇧🇦 [bs](../../../bs/docs/guides/FEATURES.md) · 🇨🇿 [cs](../../../cs/docs/guides/FEATURES.md) · 🇩🇰 [da](../../../da/docs/guides/FEATURES.md) · 🇩🇪 [de](../../../de/docs/guides/FEATURES.md) · 🇬🇷 [el](../../../el/docs/guides/FEATURES.md) · 🇪🇸 [es](../../../es/docs/guides/FEATURES.md) · 🇪🇪 [et](../../../et/docs/guides/FEATURES.md) · 🇮🇷 [fa](../../../fa/docs/guides/FEATURES.md) · 🇫🇮 [fi](../../../fi/docs/guides/FEATURES.md) · 🇫🇷 [fr](../../../fr/docs/guides/FEATURES.md) · 🇮🇪 [ga](../../../ga/docs/guides/FEATURES.md) · 🇮🇳 [gu](../../../gu/docs/guides/FEATURES.md) · 🇳🇬 [ha](../../../ha/docs/guides/FEATURES.md) · 🇮🇳 [hi](../../../hi/docs/guides/FEATURES.md) · 🇭🇷 [hr](../../../hr/docs/guides/FEATURES.md) · 🇭🇺 [hu](../../../hu/docs/guides/FEATURES.md) · 🇦🇲 [hy](../../../hy/docs/guides/FEATURES.md) · 🇮🇩 [id](../../../id/docs/guides/FEATURES.md) · 🇳🇬 [ig](../../../ig/docs/guides/FEATURES.md) · 🇮🇹 [it](../../../it/docs/guides/FEATURES.md) · 🇯🇵 [ja](../../../ja/docs/guides/FEATURES.md) · 🇬🇪 [ka](../../../ka/docs/guides/FEATURES.md) · 🇰🇭 [km](../../../km/docs/guides/FEATURES.md) · 🇮🇳 [kn](../../../kn/docs/guides/FEATURES.md) · 🇰🇷 [ko](../../../ko/docs/guides/FEATURES.md) · 🇱🇹 [lt](../../../lt/docs/guides/FEATURES.md) · 🇱🇻 [lv](../../../lv/docs/guides/FEATURES.md) · 🇮🇳 [ml](../../../ml/docs/guides/FEATURES.md) · 🇮🇳 [mr](../../../mr/docs/guides/FEATURES.md) · 🇲🇾 [ms](../../../ms/docs/guides/FEATURES.md) · 🇲🇹 [mt](../../../mt/docs/guides/FEATURES.md) · 🇲🇲 [my](../../../my/docs/guides/FEATURES.md) · 🇳🇵 [ne](../../../ne/docs/guides/FEATURES.md) · 🇳🇱 [nl](../../../nl/docs/guides/FEATURES.md) · 🇳🇴 [no](../../../no/docs/guides/FEATURES.md) · 🇮🇳 [or](../../../or/docs/guides/FEATURES.md) · 🇮🇳 [pa](../../../pa/docs/guides/FEATURES.md) · 🇵🇭 [phi](../../../phi/docs/guides/FEATURES.md) · 🇵🇱 [pl](../../../pl/docs/guides/FEATURES.md) · 🇵🇹 [pt](../../../pt/docs/guides/FEATURES.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/guides/FEATURES.md) · 🇷🇴 [ro](../../../ro/docs/guides/FEATURES.md) · 🇷🇺 [ru](../../../ru/docs/guides/FEATURES.md) · 🇱🇰 [si](../../../si/docs/guides/FEATURES.md) · 🇸🇰 [sk](../../../sk/docs/guides/FEATURES.md) · 🇸🇮 [sl](../../../sl/docs/guides/FEATURES.md) · 🇷🇸 [sr](../../../sr/docs/guides/FEATURES.md) · 🇸🇪 [sv](../../../sv/docs/guides/FEATURES.md) · 🇰🇪 [sw](../../../sw/docs/guides/FEATURES.md) · 🇮🇳 [ta](../../../ta/docs/guides/FEATURES.md) · 🇮🇳 [te](../../../te/docs/guides/FEATURES.md) · 🇹🇭 [th](../../../th/docs/guides/FEATURES.md) · 🇹🇷 [tr](../../../tr/docs/guides/FEATURES.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/guides/FEATURES.md) · 🇵🇰 [ur](../../../ur/docs/guides/FEATURES.md) · 🇺🇿 [uz](../../../uz/docs/guides/FEATURES.md) · 🇻🇳 [vi](../../../vi/docs/guides/FEATURES.md) · 🇳🇬 [yo](../../../yo/docs/guides/FEATURES.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/guides/FEATURES.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/guides/FEATURES.md)
+🌐 **שפות:** 🇺🇸 [אנגלית](./FEATURES.md) | 🇪🇹 [אמהרית](../i18n/am/docs/guides/FEATURES.md) | 🇸🇦 [ערבית](../i18n/ar/docs/guides/FEATURES.md) | 🇦🇿 [אזרית](../i18n/az/docs/guides/FEATURES.md) | 🇧🇬 [בולגרית](../i18n/bg/docs/guides/FEATURES.md) | 🇧🇩 [בנגלית](../i18n/bn/docs/guides/FEATURES.md) | 🇧🇦 [בוסנית](../i18n/bs/docs/guides/FEATURES.md) | 🇨🇿 [צ'כית](../i18n/cs/docs/guides/FEATURES.md) | 🇩🇰 [דנית](../i18n/da/docs/guides/FEATURES.md) | 🇩🇪 [גרמנית](../i18n/de/docs/guides/FEATURES.md) | 🇬🇷 [יוונית](../i18n/el/docs/guides/FEATURES.md) | 🇪🇸 [ספרדית](../i18n/es/docs/guides/FEATURES.md) | 🇪🇪 [אסטונית](../i18n/et/docs/guides/FEATURES.md) | 🇮🇷 [פרסית](../i18n/fa/docs/guides/FEATURES.md) | 🇫🇮 [פינית](../i18n/fi/docs/guides/FEATURES.md) | 🇫🇷 [צרפתית](../i18n/fr/docs/guides/FEATURES.md) | 🇮🇪 [אירית](../i18n/ga/docs/guides/FEATURES.md) | 🇮🇳 [גוג'ראטית](../i18n/gu/docs/guides/FEATURES.md) | 🇳🇬 [האוסה](../i18n/ha/docs/guides/FEATURES.md) | 🇮🇱 [עברית](../i18n/he/docs/guides/FEATURES.md) | 🇮🇳 [הינדי](../i18n/hi/docs/guides/FEATURES.md) | 🇭🇷 [קרואטית](../i18n/hr/docs/guides/FEATURES.md) | 🇭🇺 [הונגרית](../i18n/hu/docs/guides/FEATURES.md) | 🇦🇲 [ארמנית](../i18n/hy/docs/guides/FEATURES.md) | 🇮🇩 [אינדונזית](../i18n/id/docs/guides/FEATURES.md) | 🇳🇬 [איגבו](../i18n/ig/docs/guides/FEATURES.md) | 🇮🇹 [איטלקית](../i18n/it/docs/guides/FEATURES.md) | 🇯🇵 [יפנית](../i18n/ja/docs/guides/FEATURES.md) | 🇬🇪 [גאורגית](../i18n/ka/docs/guides/FEATURES.md) | 🇰🇭 [חמרית](../i18n/km/docs/guides/FEATURES.md) | 🇮🇳 [קנאדה](../i18n/kn/docs/guides/FEATURES.md) | 🇰🇷 [קוריאנית](../i18n/ko/docs/guides/FEATURES.md) | 🇱🇹 [ליטאית](../i18n/lt/docs/guides/FEATURES.md) | 🇱🇻 [לטבית](../i18n/lv/docs/guides/FEATURES.md) | 🇮🇳 [מלאיאלאם](../i18n/ml/docs/guides/FEATURES.md) | 🇮🇳 [מרטהית](../i18n/mr/docs/guides/FEATURES.md) | 🇲🇾 [מלאית](../i18n/ms/docs/guides/FEATURES.md) | 🇲🇹 [מלטית](../i18n/mt/docs/guides/FEATURES.md) | 🇲🇲 [בורמזית](../i18n/my/docs/guides/FEATURES.md) | 🇳🇵 [נפאלית](../i18n/ne/docs/guides/FEATURES.md) | 🇳🇱 [הולנדית](../i18n/nl/docs/guides/FEATURES.md) | 🇳🇴 [נורווגית](../i18n/no/docs/guides/FEATURES.md) | 🇮🇳 [אודיה](../i18n/or/docs/guides/FEATURES.md) | 🇮🇳 [פנג'אבית](../i18n/pa/docs/guides/FEATURES.md) | 🇵🇭 [פיליפינית](../i18n/phi/docs/guides/FEATURES.md) | 🇵🇱 [פולנית](../i18n/pl/docs/guides/FEATURES.md) | 🇵🇹 [פורטוגזית (פורטוגל)](../i18n/pt/docs/guides/FEATURES.md) | 🇧🇷 [פורטוגזית (ברזיל)](../i18n/pt-BR/docs/guides/FEATURES.md) | 🇷🇴 [רומנית](../i18n/ro/docs/guides/FEATURES.md) | 🇷🇺 [רוסית](../i18n/ru/docs/guides/FEATURES.md) | 🇱🇰 [סינהלית](../i18n/si/docs/guides/FEATURES.md) | 🇸🇰 [סלובקית](../i18n/sk/docs/guides/FEATURES.md) | 🇸🇮 [סלובנית](../i18n/sl/docs/guides/FEATURES.md) | 🇷🇸 [סרבית](../i18n/sr/docs/guides/FEATURES.md) | 🇸🇪 [שוודית](../i18n/sv/docs/guides/FEATURES.md) | 🇰🇪 [סווהילית](../i18n/sw/docs/guides/FEATURES.md) | 🇮🇳 [טמילית](../i18n/ta/docs/guides/FEATURES.md) | 🇮🇳 [טלוגו](../i18n/te/docs/guides/FEATURES.md) | 🇹🇭 [תאית](../i18n/th/docs/guides/FEATURES.md) | 🇹🇷 [טורקית](../i18n/tr/docs/guides/FEATURES.md) | 🇺🇦 [אוקראינית](../i18n/uk-UA/docs/guides/FEATURES.md) | 🇵🇰 [אורדו](../i18n/ur/docs/guides/FEATURES.md) | 🇺🇿 [אוזבקית](../i18n/uz/docs/guides/FEATURES.md) | 🇻🇳 [וייטנאמית](../i18n/vi/docs/guides/FEATURES.md) | 🇳🇬 [יורובה](../i18n/yo/docs/guides/FEATURES.md) | 🇨🇳 [סינית (מפושטת)](../i18n/zh-CN/docs/guides/FEATURES.md) | 🇹🇼 [סינית (מסורתית)](../i18n/zh-TW/docs/guides/FEATURES.md)
 
 מדריך חזותי לכל חלק בלוח הבקרה של OmniRoute.
-
-> 📅 **עודכן לאחרונה:** 2026-06-28 — **v3.8.40**
 
 ---
 
@@ -57,29 +55,19 @@
 
 ---
 
-## 🎨 שילובים
+## 🎨 Combos
 
-צרו שילובים לניתוב מודלים באמצעות 19 אסטרטגיות ציבוריות: priority, weighted, round-robin, context-relay, fill-first, p2c (בחירה בין שתי אפשרויות), random, least-used, cost-optimized, reset-aware, reset-window, headroom, strict-random, auto, lkgp (הספק האחרון שידוע כתקין), context-optimized, cache-optimized, **fusion** (שליחה במקביל לקבוצת מודלים, ולאחר מכן סינתזה של תשובה אחת באמצעות שופט) ו-**pipeline**. כל שילוב משרשר מספר מודלים עם מעבר אוטומטי לחלופה וכולל תבניות מהירות ובדיקות מוכנות.
+צור שילובי ניתוב של מודלים עם 22 אסטרטגיות ציבוריות: עדיפות, משוקלל, סיבוב-רובין, הקשר-ממסר, מילוי-ראשון, p2c (כוח-של-שתי אפשרויות), אקראי, הכי פחות בשימוש, אופטימיזציה לעלות, מודע לאיפוס, איפוס-חלון, תפוגה-ראשון, מרווח ראש, משוקלל-מכסה אקראי, אוטומטי, קפדני, (ספק טוב-אחרון ידוע), מותאם להקשר, מותאם למטמון,** הַתָכָה** (אוורר לפאנל של דוגמניות במקביל, ואז צור תשובה אחת באמצעות שופט),** צינור** , ו** jev** (הצטרפות ל- TypeSafe Jev מעל הרשימה המדורגת שלך). כל משולבת משרשרת מספר דגמים עם נפילה אוטומטית וכוללת תבניות מהירות ובדיקות מוכנות.
 
-שיפורים אחרונים בשילובים:
+שיפורים משולבים אחרונים:
 
-- **בונה שילובים מובנה** — צרו כל שלב באמצעות בחירת ספק, מודל וחשבון/חיבור מדויק
-- **תמיכה בספק חוזר** — השתמשו שוב באותו ספק מספר פעמים בשילוב אחד, כל עוד השלשה `(provider, model, connection)` ייחודית
-- **תקינות יעדי שילוב** — תצוגות הניתוח והתקינות מבחינות כעת בין יעדים/שלבים נפרדים בשילוב, במקום לכווץ את כולם למחרוזות מודל
-- **סדר שכבות מורכב** — `defaultTier -> fallbackTier` משפיע כעת על סדר ההפעלה/המעבר לחלופה בזמן הריצה עבור שלבי שילוב ברמה העליונה
-- **תבניות להנחיית מערכת** — השדה `system_message` של שילוב תומך בצד השרת במצייני המיקום
-  `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}` ו-`{{FINGERPRINT}}`,
-  המורחבים בהתאם ליעד שנותב בפועל, ממש לפני השליחה.
-  רק מצייני מיקום מורשים נתמכים, ללא הרחבה רקורסיבית; מצייני מיקום לא מוכרים נשארים כפי שהם; ערכים ריקים
-  מורחבים לערך ריק; הנחיות מערכת של הלקוח לעולם אינן משוכתבות. `{{FINGERPRINT}}`
-  נפתר רק עבור ספקים חינמיים מבוססי טביעת אצבע, עם טביעת אצבע מוצמדת או
-  המתחלפת אוטומטית — במקומות אחרים הוא מורחב לערך ריק (למשל
-  חיבורים בעלי טביעת אצבע יחידה או ספקים שאינם מבוססי טביעת אצבע). ההרחבה חלה על
-  לולאת השליחה הרגילה, round-robin והפעלות מוצמדות של מטמון הקשר;
-  האסטרטגיות fusion, chaos, pipeline ו-nested-execute עדיין אינן מרחיבות
-  מצייני מיקום.
+- **בונה קומבו מובנה** — צור כל שלב על ידי בחירת ספק, דגם ו- account/connection מדויק
+- **תמיכה חוזרת ונשנית של ספק** — לעשות שימוש חוזר באותו ספק פעמים רבות בשילוב אחד כל עוד ה- `(provider, model, connection)` tuple ייחודי
+- **בריאות מטרה משולבת** משטחי — ניתוח ומשטחי בריאות מבחינים כעת ב- targets/steps משולבת בודדת במקום לכווץ הכל למחרוזות מודל
+- **סדר שכבות מורכב** — `defaultTier -> fallbackTier` משפיע כעת על סדר execution/fallback בזמן הריצה עבור שלבים משולבים ברמה העליונה
+- **תבניות הנחיות למערכת** — combo `system_message` תומך במצייני מקום של `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}` ו- `{{FINGERPRINT}}` בצד השרת, מורחבים מהיעד המנותב בפועל ממש לפני השיגור. רשימת ההיתרים ולא רקורסיבית; מצייני מיקום לא ידועים נשארים מילוליים; ערכים ריקים מתרחבים לריק; הנחיות מערכת הלקוח לעולם אינן נכתבות מחדש. `{{FINGERPRINT}}` פותר רק עבור ספקים חינמיים מבוססי טביעת אצבע עם טביעת אצבע מוצמדת או מסובבת אוטומטית — זה מתרחב לריק במקומות אחרים (למשל חיבורים עם טביעת אצבע בודדת, ספקי לא-fp). הרחבה מכסה את לולאת השיגור הסטנדרטית, סיבובי רובין והפעלות מטמון בהקשר מוצמד; אסטרטגיות היתוך, כאוס, צינור וביצוע מקוננות אינן מרחיבות עדיין את מצייני המיקום.
 
-![לוח הבקרה של השילובים](../screenshots/02-combos.png)
+![Combos Dashboard](../screenshots/02-combos.png)
 
 ---
 
@@ -200,23 +188,23 @@
 
 ---
 
-## 👁️ מתג נראות מודלים _(v3.5.6+)_
+## החלפת נראות דגם 👁️ _(v3.5.6 +)_
 
-רשימת המודלים בדף הספק כוללת כעת:
+רשימת דגמי דפי הספק כוללת כעת:
 
-- **סרגל חיפוש/סינון בזמן אמת** — איתור מהיר של מודלים מסוימים
-- **מתג נראות לכל מודל** (סמל 👁) — מודלים מוסתרים מוצגים באפור ואינם נכללים בקטלוג `/v1/models`
-- **תג מספר פעילים** (`N/M פעילים`) — מציג במבט חטוף כמה מודלים מופעלים מתוך המספר הכולל
+- **search/filter בר בזמן אמת** — מצא במהירות דגמים ספציפיים
+- **החלפת מצב נראות לכל דגם** ( סמל 👁 ) — דגמים מוסתרים באפור ואינם נכללים בקטלוג `/v1/models`
+- **תג ספירה פעילה** (`N/M active`) — מראה במבט חטוף כמה דגמים מופעלים לעומת סך הכל
 
 ---
 
-## 🔧 תיקון משתני OAuth _(v3.6.1+)_
+## 🔧 OAuth Env Repair _(v3.6.1 +)_
 
-פעולת "תיקון env" בלחיצה אחת עבור ספקי OAuth, המשחזרת משתני סביבה חסרים ומתקנת מצב אימות פגום. זמינה דרך `לוח הבקרה → ספקים → [ספק OAuth] → תיקון env`. מזהה ומתקנת באופן אוטומטי:
+פעולת "Repair env" בלחיצה אחת עבור ספקי OAuth המשחזרת משתני סביבה חסרים ומתקנת מצב אימות שבור. נגיש מ- `Dashboard → Providers → [OAuth Provider] → Repair env`. מזהה ומתקן באופן אוטומטי:
 
-- פרטי גישה חסרים של לקוח OAuth
-- רשומות פגומות בקובץ env
-- ניקוי נתיב הגיבוי
+- חסרים אישורי לקוח OAuth
+- ערכי קובץ env פגומים
+- חיטוי נתיב גיבוי
 
 ---
 

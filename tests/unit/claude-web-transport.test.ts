@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, it } from "node:test";
 
 import { ClaudeWebExecutor } from "../../open-sse/executors/claude-web.ts";
@@ -30,7 +31,7 @@ function textStream(text: string): ReadableStream<Uint8Array> {
 
 function validClaudeSse(answer = "answer"): ReadableStream<Uint8Array> {
   const events = [
-    { type: "message_start", message: { model: "claude-sonnet-5" } },
+    { type: "message_start", message: { model: "claude-haiku-5-5" } },
     { type: "content_block_start", index: 0, content_block: { type: "text" } },
     { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: answer } },
     { type: "content_block_stop", index: 0 },
@@ -43,7 +44,7 @@ function validClaudeSse(answer = "answer"): ReadableStream<Uint8Array> {
 function transportRequest(): ClaudeWebTransportRequest {
   const payload = transformToClaude(
     { messages: [{ role: "user", content: "hello" }] },
-    "claude-sonnet-5"
+    "claude-haiku-5-5"
   );
   const organizationId = "organization-test";
   const conversationId = "00000000-0000-4000-8000-000000000010";
@@ -123,7 +124,12 @@ describe("Claude Web direct transport", () => {
     assert.equal(capturedUrl, request.url);
     assert.equal(capturedOptions.method, "POST");
     assert.equal(capturedOptions.stream, true);
-    assert.deepEqual(JSON.parse(String(capturedOptions.body)), request.payload);
+    // The web client gzips the completion body, so the direct transport does too.
+    assert.deepEqual(
+      JSON.parse(gunzipSync(capturedOptions.body as Uint8Array).toString("utf8")),
+      request.payload
+    );
+    assert.equal((capturedOptions.headers as Record<string, string>)["content-encoding"], "gzip");
     assert.equal((capturedOptions.headers as Record<string, string>).Cookie, request.cookieString);
     assert.equal(response.status, 200);
     assert.ok(response.body);
@@ -176,7 +182,7 @@ describe("Claude Web executor transport orchestration", () => {
     });
 
     const execution = await executor.execute({
-      model: "claude-sonnet-5",
+      model: "claude-haiku-5-5",
       body: { messages: [{ role: "user", content: "hello" }] },
       stream: false,
       credentials: credentials(),
@@ -213,7 +219,7 @@ describe("Claude Web executor transport orchestration", () => {
       },
     });
     const execution = await executor.execute({
-      model: "claude-sonnet-5",
+      model: "claude-haiku-5-5",
       body: {
         messages: [{ role: "user", content: "PRIVATE_PROMPT" }],
         tools: [
@@ -257,7 +263,7 @@ describe("Claude Web executor transport orchestration", () => {
       },
     });
     const execution = await executor.execute({
-      model: "claude-sonnet-5",
+      model: "claude-haiku-5-5",
       body: { messages: [{ role: "user", content: "PRIVATE_PROMPT" }] },
       stream: false,
       credentials: credentials(),
@@ -295,7 +301,7 @@ describe("Claude Web executor transport orchestration", () => {
     });
 
     const execution = await executor.execute({
-      model: "claude-opus-4-8",
+      model: "claude-haiku-5-5",
       body: { messages: [{ role: "user", content: "hello" }] },
       stream: false,
       credentials: credentials(),
@@ -328,7 +334,7 @@ describe("Claude Web executor transport orchestration", () => {
     });
 
     const execution = await executor.execute({
-      model: "claude-sonnet-5",
+      model: "claude-haiku-5-5",
       body: { messages: [{ role: "user", content: "hello" }] },
       stream: true,
       credentials: credentials(),
@@ -366,21 +372,21 @@ describe("Claude Web executor transport orchestration", () => {
       ],
     };
     await executor.execute({
-      model: "claude-sonnet-5",
+      model: "claude-haiku-5-5",
       body: firstBody,
       stream: false,
       credentials: credentials(),
       signal: null,
     });
     const unauthorized = await executor.execute({
-      model: "claude-sonnet-5",
+      model: "claude-haiku-5-5",
       body: followUpBody,
       stream: false,
       credentials: credentials(),
       signal: null,
     });
     await executor.execute({
-      model: "claude-sonnet-5",
+      model: "claude-haiku-5-5",
       body: followUpBody,
       stream: false,
       credentials: credentials(),

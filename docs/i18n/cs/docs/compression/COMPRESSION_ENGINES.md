@@ -139,87 +139,48 @@ Upstream projektu RTK uvádí úsporu `60-90%` při kompresi výstupu příkazů
 
 ## LLMLingua-2 (sémantické prořezávání)
 
-Režim LLMLingua-2 provádí **sémantické prořezávání tokenů** v próze pomocí malého tokenového
-klasifikátoru ONNX, a doplňuje tak pravidlové enginy Caveman a RTK:
+provede se režim LLMLingua-2** prořezávání sémantických tokenů** na próze pomocí malého klasifikátoru tokenu ONNX, který doplňuje enginy Caveman a RTK založené na pravidlech:
 
-- komprimuje prózu pouze v nesystémových zprávách; ohraničené bloky kódu a další zachovávané
-  konstrukce nikdy nemění
-- spouští backend `@atjsh/llmlingua-2` (ONNX prostřednictvím `@huggingface/transformers`) v
-  pracovním vlákně, takže inference modelu nikdy neblokuje smyčku událostí požadavku
-- lze jej **kombinovat** (`stackPriority` 35): v kombinované pipeline se spouští po
-  strukturálních enginech (CCR, session-dedup, headroom, Caveman), ale před `ultra`, protože
-  sémantické prořezávání je nejúčinnější u textu, který již prošel strukturální kompresí — např.
-  `rtk -> caveman -> llmlingua`
-- při **jakékoli chybě bezpečně pokračuje bez komprese** (chybějící volitelné závislosti, spuštění pracovního procesu, načtení modelu, inference
-  nebo vypršení časového limitu) → původní text se vrátí beze změny, nikdy se nevrátí chyba
+- komprimuje prózu pouze v nesystémových zprávách; oplocené bloky kódu a další zachované konstrukce se nikdy nemění
+- spouští backend `@atjsh/llmlingua-2` (ONNX přes `@huggingface/transformers`) v pracovním vláknu, takže odvození modelu nikdy neblokuje smyčku událostí požadavku
+- je** stohovatelné** (`stackPriority` 35): ve složeném potrubí běží za strukturálními motory (CCR, session-dedup, headroom, Caveman), ale před `ultra`, protože sémantické ořezávání je nejúčinnější u již strukturálně komprimovaného textu — např. `rtk -> caveman -> llmlingua`
+- **selhání se otevře při jakékoli chybě** (chybí volitelná deps, worker spawn, model load, inference nebo timeout) → původní text je vrácen nezměněn, nikdy chyba
 
-Umístění enginu: `open-sse/services/compression/engines/llmlingua/`. V řídicím panelu jej najdete
-v `Dashboard -> Context & Cache -> LLMLingua`.
+Umístění motoru: `open-sse/services/compression/engines/llmlingua/`. Povrch palubní desky je `Dashboard -> Context & Cache -> LLMLingua`.
 
-### Modely
+### Modelky
 
-Výchozím modelem je **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-rychlý). Přesnější model **BERT-base** (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) je dostupný prostřednictvím pole `model` v konfiguraci enginu. `@huggingface/transformers`
-při prvním volání líně stáhne vybraný model z HuggingFace Hub do
-`${DATA_DIR}/models/llmlingua` (`modelStore.ts`); přepsání konfigurace pomocí `modelPath`
-jej místo toho nasměruje na místní kopii (pro offline / fyzicky izolované instalace).
+Výchozí model je**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, rychle). Vyšší přesnost** BERT-základna** model (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) je k dispozici prostřednictvím pole konfigurace motoru `model`. `@huggingface/transformers` líně stáhne vybraný model z hubu HuggingFace do `${DATA_DIR}/models/llmlingua` při prvním volání (`modelStore.ts`); přepsání konfigurace `modelPath` jej místo toho nasměruje na místní kopii (offline / instalace se vzduchovou mezerou).
 
 ### Volitelné závislosti a instalace na vyžádání
 
-Odstranitelná sada běhových peer závislostí LLMLingua je **volitelná**. Dva balíčky jsou v
-`package.json` deklarovány jako `optionalDependencies` a produkční sestavení je ponechává
-jako **externí** (`scripts/build/prepublish.ts` je nespojuje do balíčku):
+Ořezatelný LLMLingua runtime peer stack je** volitelný** . Dva balíčky jsou deklarovány jako `optionalDependencies` v `package.json` a jsou uchovávány** externí** podle produkčního sestavení (`scripts/build/prepublish.ts` je nesdružuje):
 
-| Balíček              | Verze (pevně daná) | Poznámky                                                |
-| -------------------- | ------------------ | ------------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`            | Vstupní balíček; ostatní deklaruje jako peer závislosti |
-| `js-tiktoken`        | `^1.0.20`          | Tokenizátor                                             |
+| Balík                | Verze (pin) | Poznámky                                        |
+| -------------------- | ----------- | ----------------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`     | Vstupní balíček; prohlásí ostatní za vrstevníky |
+| `js-tiktoken`        | `^1.0.20`   | Tokenizer                                       |
 
-`@huggingface/transformers` je připnutý na `^4.2.0` (sdílí se s cestou místních embeddingů a
-je také zahrnut do trasování pro samostatný balíček); `@atjsh/llmlingua-2@2.0.5` na něm závisí
-jako na peer závislosti s verzí `"^3.5.2 || ^4.0.0"`, takže jsou podporovány Transformers.js v3 i v4. Od verze 2.0.4
-již `@atjsh/llmlingua-2` nevyžaduje `@tensorflow/tfjs`, čímž byl ze sady SLM odstraněn její
-největší jednotlivý přispěvatel (TensorFlow.js). Odstranitelné peer závislosti SLM tvoří pouze
-dva výše uvedené balíčky. Standardní `npm install` (vývojové prostředí) nainstaluje volitelnou sadu automaticky, pokud nejsou volitelné
-závislosti vynechány.
+`@huggingface/transformers` je připnuto na `^4.2.0` (sdíleno s místní cestou vložení a také trasováno do samostatného balíčku); `@atjsh/llmlingua-2@2.0.5` se na něm shoduje s `"^3.5.2 || ^4.0.0"`, takže jsou podporovány Transformers.js v3 i v4. Od verze 2.0.4 již `@atjsh/llmlingua-2` nevyžaduje `@tensorflow/tfjs`, což odstranilo největšího jediného přispěvatele (TensorFlow.js) ze zásobníku SLM. Pouze dva výše uvedené balíčky jsou ořezatelné SLM peery. Standardní `npm install` (dev) nainstaluje volitelný zásobník automaticky, pokud nejsou vynechány volitelné závislosti.
 
-**Proč na vyžádání:** balíček publikovaný na npm, samostatný balíček a obraz Dockeru se
-dodávají **bez** těchto závislostí, aby zůstaly malé. Pokud chybějí, kontrola závislostí
-pracovního procesu (pokus o vyřešení `@atjsh/llmlingua-2` v `worker.ts`) selže a engine
-**tiše pokračuje bez komprese** — výběr LLMLingua neprovede žádnou operaci (text se vrátí beze změny a nezaznamená se
-žádná chyba). Chcete-li jej aktivovat v prostředí s odstraněnými závislostmi, nainstalujte volitelnou sadu:
+**Proč na vyžádání:** balíček publikovaný npm, samostatný balíček a obrazová loď Docker** bez** tyto deps zůstat štíhlý. Když nejsou přítomny, brána závislosti pracovníka (sonda rozlišení `@atjsh/llmlingua-2` v `worker.ts`) selže a motor** selhání-otevře se tiše** — výběrem LLMLingua se stane neoperace (text vrácen nezměněn, žádná chyba zaznamenána). Chcete-li jej aktivovat v ořezaném prostředí, nainstalujte volitelný zásobník:
 
 ```bash
-# připnutí k verzím deklarovaným v package.json v optionalDependencies
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-Odstranění `@tensorflow/tfjs` (2.0.4+) eliminuje dříve dominantního přispěvatele o velikosti ~800 MB
-— zbývající prostor zabírají běhová prostředí transformers.js + onnxruntime-node
-a model TinyBERT (~57 MB), který se stáhne při prvním použití (nikoli prostřednictvím npm).
+Odstranění `@tensorflow/tfjs` (2.0.4 +) eliminuje dříve dominantního přispěvatele ~ 800 MB — zbývající stopa je běhová prostředí transformers.js + onnxruntime-node plus model TinyBERT (~ 57 MB) stažený při prvním použití (ne prostřednictvím npm).
 
-Pro jednotlivá prostředí:
+Pro prostředí:
 
-- **Vývoj / `npm install`** — nainstaluje se automaticky, pokud jste nepoužili `--omit=optional`
-  (nebo `--no-optional`). Není třeba nic dělat.
-- **Globální npm (`npm i -g omniroute`) / samostatná instalace** — spusťte výše uvedený instalační příkaz
-  v adresáři nainstalovaného balíčku nebo proveďte přeinstalaci bez vynechání volitelných závislostí.
-- **Docker** — přidejte instalační příkaz do vrstvy odvozeného obrazu; publikovaný obraz
-  je záměrně minimalistický.
-- **VPS (PM2)** — nainstalujte balíček do `node_modules` aplikace a poté restartujte proces, aby
-  worker znovu zkontroloval bránu.
-- **Nezabalený samostatný Next (`npm run build` → `.build/next/standalone/server.js`)** — trasování
-  samostatného sestavení neobsahuje ANI worker, ANI volitelné závislosti, takže se engine při selhání
-  bez upozornění přepne do otevřeného režimu. `scripts/build/colocate-standalone.mjs` znovu přidá obojí (sestavení workeru pomocí esbuild +
-  uzávěr volitelných závislostí do stromu samostatného sestavení); po každém sestavení se spustí automaticky prostřednictvím
-  npm hooku `postbuild`. Je idempotentní a při chybějících závislostech ukončí běh bez fatální chyby.
+- **Dev / `npm install`** — se nainstaluje automaticky, pokud jste neprošli `--omit=optional` (nebo `--no-optional`). Není potřeba žádná akce.
+- **Globální npm (`npm i -g omniroute`) / samostatný** — spusťte výše uvedený příkaz install v adresáři nainstalovaného balíčku nebo přeinstalujte bez vynechání volitelných deps.
+- **Docker** — přidat příkaz install do odvozené vrstvy obrazu; publikovaný obrázek je navržen jako tenký.
+- **VPS (PM2)** — nainstalujte do `node_modules` aplikace a poté restartujte proces, aby pracovník znovu otestoval bránu.
+- **Next.js samostatné (`npm run build` → `.build/next/standalone/server.js`)** . Příkaz zkontroluje nativní závislosti, sestaví Next.js a po úspěšném sestavení spustí `scripts/build/colocate-standalone.mjs`. Kolokační skript spojí pracovníka s esbuild a zkopíruje jeho volitelné závislosti do samostatného stromu, protože je trasování Next.js vynechává. Kolokace je idempotentní a motor se neotevře, když chybí jeho závislosti.
 
-**Ověření aktivity:** při vybraném LLMLingua se skutečný souvislý text opravdu zkrátí (engine
-se přestane při selhání přepínat do otevřeného režimu) a první požadavek spustí stažení modelu do
-`${DATA_DIR}/models/llmlingua`. Brána záměrně kontroluje pouze `@atjsh/llmlingua-2` —
-ostatní peer závislosti podporují pouze ESM a `require.resolve` u nich vyvolá výjimku, i když jsou přítomné — takže
-se worker nadále při selhání přepne do otevřeného režimu, pokud při volání `import()` skutečně chybí některá peer závislost.
+**Ověřte, zda je aktivní:** s vybraným LLMLingua se skutečná próza ve skutečnosti zmenší (motor se zastaví při selhání otevírání) a první požadavek spustí stažení modelu do `${DATA_DIR}/models/llmlingua`. Brána záměrně sonduje pouze `@atjsh/llmlingua-2` — ostatní peery jsou pouze ESM a `require.resolve` na ně hází, i když jsou přítomny — takže pracovník stále selže a otevře se, pokud některý z peerů v době `import()` skutečně chybí.
 
 ## Zřetězené pipeline
 
@@ -331,7 +292,7 @@ Tři strážci udržují odolnou úroveň — a blok zůstává pouze v paměti,
 2. běhové prostředí je cloudové běhové prostředí (bez místního disku);
 3. `COMPRESSION_CCR_DURABLE_STORE=false`.
 
-Takže „blok zmizel“ není příběh o plošném restartu: blok sub-512 KB na místním necloudovém běhovém prostředí přežije restart přes trvanlivou vrstvu, dokud nedojde jeho TTL. Proměnnou viz [Reference prostředí](../reference/ENVIRONMENT.md).
+Takže „blok zmizel“ není příběh o plošném restartu: blok sub-512 KB na místním necloudovém běhovém prostředí přežije restart přes trvanlivou vrstvu, dokud nedojde jeho TTL, za předpokladu, že jeho trvalý zápis byl úspěšný. Tento zápis je nejlepší snaha a běží mimo cestu požadavku: je zrušen, zatímco 1 000 trvalých zápisů již čeká na vyřízení, chyba zápisu SQLite se zaprotokoluje (`[ccr] durable persist failed`) a nezkusí se znovu a zhroucení před spuštěním odloženého zápisu ji také ztratí. Takový blok zůstane pouze v paměti a po restartu zmizí. Proměnnou viz [Reference prostředí](../reference/ENVIRONMENT.md).
 
 ### Dvě značky
 
@@ -340,13 +301,13 @@ Takže „blok zmizel“ není příběh o plošném restartu: blok sub-512 KB n
 | `[CCR retrieve hash=<24hex> chars=N]` | Byl uložen velký blok s adresným obsahem.                                                                                              | Zavolejte `omniroute_ccr_retrieve` s** 24hexový hash doslovně zkopírován** získat zpět původní text.                                                                                                 |
 | `[dedup:ref sha=…]`                   | `session-dedup` elidovaný text již odeslaný v dřívějším kole stejné relace. Toto je** záměrné ohlédnutí** , není to ztráta nebo chyba. | Dělat** ne** zavolejte jakýkoli nástroj a udělejte to** ne** zkuste to "zrekonstruovat". První výskyt textu je kanonický opis; aktuální tah se nikdy nepřepisuje, při pozdějším tahu se deduplikuje. |
 
-Zpětný pohled `[dedup:ref]` je záměrné rozhodnutí protokolu — neexistuje žádná rekonstrukce před odesláním. Považujte to za „přesný text byl na drátě již dříve v této relaci“.
+Zpětný pohled `[dedup:ref]` je záměrné rozhodnutí protokolu — neexistuje žádná rekonstrukce před odesláním. Považujte to za „přesný text byl již na drátě dříve v této relaci“.
 
 ### Předpoklady klienta
 
 - **Klíč (stdio):** volající stdio nenese žádnou identitu na žádost, takže se ověřuje pomocí `OMNIROUTE_API_KEY` (nastaveno v `env` serveru MCP ). Bez něj je volající anonymní a nástroje, které vyžadují příkazce, mohou degradovat.
 - **`tools[]` je předpokladem injekce.** Instrukce CCR retrieve-protocol (#8033) je injektována** pouze** když inzerovaný `tools[]` požadavku prokáže, že klient může skutečně dosáhnout `omniroute_ccr_retrieve`. Shoda je shoda koncového segmentu ohraničená oddělovačem (`__`, `.`, `/`, `:`) — nikdy není holý podřetězec —, takže se stále počítá název se jmenným prostorem, jako je `mcp__gateway__omniroute_ccr_retrieve`. Chybějící nebo neodpovídající `tools[]` znamená, že instrukce _není_ vložena, podle návrhu.
-- **`codemode:false` (klienti OpenCode ).** OpenCode je výchozím režimem kódu, který inzeruje pouze své nativní nástroje pro model a** ne** vložte nástroje MCP do nativního seznamu `tools[]`. Nastavte `codemode: false` na záznam serveru MCP, aby byly nástroje `omniroute_ccr_*` inzerovány. Toto je a** klienta** nastavení, ne OmniRoute. Instrukce CCR ještě nebyla vložena: OpenCode pojmenovává nástroj `<server>_<tool>`, takže server zvaný `omniroute` odhaluje `omniroute_omniroute_ccr_retrieve` a `_` není jedním ze shodných oddělovačů.
+- **`codemode:false` (klienti OpenCode ).** OpenCode je výchozím režimem kódu, který inzeruje pouze své nativní nástroje pro model a** ne** vložte nástroje MCP do nativního seznamu `tools[]`. Nastavte `codemode: false` na záznam serveru MCP, aby byly nástroje `omniroute_ccr_*` inzerovány. Toto je a** klienta** nastavení, ne OmniRoute. OpenCode pojmenovává nástroj `<server>_<tool>`, takže server s názvem `omniroute` odhaluje `omniroute_omniroute_ccr_retrieve`; `_` je jedním ze shodných oddělovačů, takže instrukce CCR je vložena pod tímto jménem, když požadavek nese značku CCR.
 - **Ředitelé.** Úložiště a načítání jsou izolovány na ověřený principál (na klíč API ). Klíč vidí pouze své vlastní bloky.
 
 ### Rozsahy na nástroj
@@ -366,12 +327,12 @@ Chybějící rozsah vrátí an** výsledek chyby nástroje MCP** (`isError: true
 
 ### Klientská matice
 
-| Klient                | Doprava                                      | Konfigurace k použití                                                                                                                                                                                                                           | `tools[]` inzerováno? (Vstrčena instrukce → CCR )                                                                                                                                       |
-| --------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Claude kód            | streamovatelný-http                          | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                               | Ano — s podporou MCP; injekčně.                                                                                                                                                         |
-| Cursor / Cline        | `stdio`** nebo** `streamable-http`           | stdio: `omniroute --mcp` se `OMNIROUTE_API_KEY` v `env`; nebo vzdálený vstup MCP ukazující na `http://localhost:20128/api/mcp/stream` (viz [Průvodce nastavením → MCP Konfigurace klienta](../guides/SETUP_GUIDE.md#mcp-client-configuration) ) | Ano — inzeruje nástroje `omniroute_ccr_*`.                                                                                                                                              |
-| OpenCode              | streamovatelný-http                          | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream` plus `codemode: false`                                                                                                                                                 | Nástroje inzerované pouze u `codemode: false`; instrukce stále není vložena, protože `omniroute_omniroute_ccr_retrieve` neodpovídá (viz [Předpoklady klienta](#client-prerequisites) ). |
-| kompatibilní s OpenAI | HTTP kompatibilní s OpenAI (dokončení chatu) | standardní klient pro dokončení chatu proti koncovému bodu kompatibilnímu s OpenAI                                                                                                                                                              | **Nikdy** — obyčejnému volajícímu kompatibilnímu s OpenAI se nikdy neřekne, aby nástroj zavolal, a instrukce se nevloží.                                                                |
+| Klient                | Doprava                                      | Konfigurace k použití                                                                                                                                                                                                                           | `tools[]` inzerováno? (Vstrčena instrukce → CCR )                                                                                                                |
+| --------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude kód            | streamovatelný-http                          | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                               | Ano — s podporou MCP; injekčně.                                                                                                                                  |
+| Cursor / Cline        | `stdio`** nebo** `streamable-http`           | stdio: `omniroute --mcp` se `OMNIROUTE_API_KEY` v `env`; nebo vzdálený vstup MCP ukazující na `http://localhost:20128/api/mcp/stream` (viz [Průvodce nastavením → MCP Konfigurace klienta](../guides/SETUP_GUIDE.md#mcp-client-configuration) ) | Ano — inzeruje nástroje `omniroute_ccr_*`.                                                                                                                       |
+| OpenCode              | streamovatelný-http                          | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream` plus `codemode: false`                                                                                                                                                 | Nástroje inzerované pouze u `codemode: false`; poté vstříkne a pojmenuje `omniroute_omniroute_ccr_retrieve` (viz [Předpoklady klienta](#client-prerequisites) ). |
+| kompatibilní s OpenAI | HTTP kompatibilní s OpenAI (dokončení chatu) | standardní klient pro dokončení chatu proti koncovému bodu kompatibilnímu s OpenAI                                                                                                                                                              | **Nikdy** — obyčejnému volajícímu kompatibilnímu s OpenAI se nikdy neřekne, aby nástroj zavolal, a instrukce se nevloží.                                         |
 
 ### Limity načítání a stránkování
 
@@ -379,7 +340,7 @@ Výsledky textu nástroje MCP jsou oříznuty kolem `mcpAccessibility.maxTextCha
 
 - Základní pravidlo:**`chars > 40000` → použijte `mode`** , nikdy holý plný.
 - `mode:"grep"` — regulární výraz `pattern` spárovaný řádek po řádku, až 1 000 odpovídajících řádků (`unique: true` se opakuje), nejlevnější pro "najít jeden řádek, který potřebuji."
-- `mode:"lines"` — 1-indexovaný rozsah řádků; potřebuje `start` i `end`.
+- `mode:"lines"` — 1-indexovaný řádkový rozsah; potřebuje `start` i `end`.
 - `mode:"head"` / `mode:"tail"` — first/last `n` řádky.
 - `mode:"stats"` — počet řádků, znaků a bajtů bez těla.
 
@@ -387,7 +348,7 @@ Použijte `mode:"lines"` s `start`/`end` k procházení dlouhého bloku na strá
 
 ### Pojmenování nástroje
 
-Nástroj načítání se aktuálně jmenuje `omniroute_ccr_retrieve` (předpona `omniroute_` je zastaralé řešení pro kolize názvů mezi servery). Čistší název nástroje s omezenou příponou a oprava výsledků MCP JSON zkrácená uprostřed řetězce jsou sledovány jako upstream navazující; tato stránka dokumentuje pouze aktuální chování při dodávce.
+Nástroj načítání se aktuálně jmenuje `omniroute_ccr_retrieve` (předpona `omniroute_` je zastaralé řešení pro kolize názvů mezi servery). Čistší název nástroje s omezenou příponou a oprava pro výsledky MCP JSON zkrácené uprostřed řetězce jsou sledovány jako upstream navazující; tato stránka dokumentuje pouze aktuální chování při dodávce.
 
 ### Životní cyklus relace
 

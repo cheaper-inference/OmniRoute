@@ -4,11 +4,9 @@
 
 ---
 
-> **Isi mmalite nke eziokwu:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **Emelitere ikpeazụ:** 2026-09-02 — v3.8.51
-> **Ndị e bu n’uche:** Ndị injinia na-elekọta njikọta nzuzo pụrụ iche maka ndị na-eweta ọrụ.
+> **Isi mmalite nke eziokwu:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`** Ndị na-ege ntị:** Ndị injinia na-ejigide njikọ nzuzo nke ndị na-eweta ya.
 
-OmniRoute na-ejikọta na ndị na-eweta ọrụ nke sistemụ nsọtụ ha na-achọpụta njirimara nke ndị ahịa na-abụghị nke gọọmenti kwadoro (TLS JA3/JA4, usoro nhazi nkụnye ndị isi, ọdịdị ahụ JSON, token iguzosi ike n’ezi ihe). Ibe a na-akọwa akụkụ nzuzo ndị OmniRoute na-enye na ebe e mejuputara ha.
+OmniRoute na-ejikọta ya na ndị na-enye akụkụ ya na-arụsi ọrụ ike akara mkpisiaka ndị na-abụghị ndị ahịa (TLS JA3/JA4, nhazi nkụnye eji isi mee, ọdịdị ahụ JSON, akara nkwụsi ike). Ibe a na-edekọpụta ihe nzuzo OmniRoute na-ekpughe na ebe etinyere ya.
 
 ## Ọkwa Iwu na Ụkpụrụ Omume
 
@@ -77,103 +75,128 @@ ikike n’ụzọ doro anya tupu ikwu na ọ dakọtara na browser upstream.
 
 ---
 
-## Ngwugwu Nzuzo Claude Code
+## Claude Stealth Bundle
 
-Mgbe `cliCompatMode` dị ọkụ, OmniRoute na-agbanwe nhazi arịrịọ Claude ndị na-apụ apụ ka a ghara inwe ike ịmata ọdịiche dị n’etiti ha na okporoụzọ data `claude-cli`. Modulu atọ na-arụkọ ọrụ:
+Mgbe `cliCompatMode` dị, OmniRoute na-emegharị arịrịọ Claude na-apụ apụ ka a ghara ịmata ha na okporo ụzọ `claude-cli`. Modul atọ na-arụkọ ọrụ:
 
 ### `claudeCodeFingerprint.ts`
 
-Na-agbakọ akara mkpịsị atọ `cc_version` nke etinyere n’ime nkụnye isi ịgba ụgwọ:
+Na-agbakọ akara mkpisiaka 3-char `cc_version` agbakwunyere na nkụnye ụgwọ ịgba ụgwọ:
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"` (e dere ya ozugbo n'ime koodu; ọ dabara na klayenti gọọmentị)
-- Ntinye: mkpụrụedemede dị na ndeksi 4, 7, 20 nke ederede ozi mbụ onye ọrụ + eriri ụdị
-- Mpụta: mmalite hex nwere mkpụrụedemede atọ
+- `FINGERPRINT_SALT = "59cf53e54c78"` (hardcoded; dakọtara onye ahịa ọrụ)
+- Ntinye: chars na index 4, 7, 20 nke eriri ụdị + ozi onye ọrụ mbụ
+- Mmepụta: 3-char hex prefix
 
-### `claudeCodeCCH.ts` (Hash Ọdịnaya Klayenti)
+### `claudeCodeCCH.ts` (Hash ọdịnaya ndị ahịa)
 
-Nnyocha iguzosi ike n’ezi ihe n’akụkụ sava nke Claude Code CLI gọọmentị na-agbakọ site na Bun/Zig. OmniRoute na-eji `xxhash-wasm` megharịa ya:
+Iguzosi ike n'ezi ihe n'akụkụ nkesa lelee koodu CLI nke gọọmentị Claude na-agbakọ site na nrụgharị Bun/Zig. OmniRoute na `xxhash-wasm`:
 
-1. Hazie body ka ọ bụrụ usoro data site na iji njide ọnọdụ `cch=00000;`
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. Hex obere-mkpụrụedemede nwere mkpụrụedemede ise, nke e ji efu mejupụta n’ihu
-4. Jiri token a gbakọrọ dochie `cch=00000;`
+1. Serialize ahụ na ebe nchekwa `cch=00000;`
+2. Jiri ngbanwe ederede abụọ wuo nlele hash, n'usoro a (`hashView()`):
+   - Egwuregwu `/"model":"[^"]*"/g` ọ bụla na-aghọ `"model":""` — egwuregwu ahụ na-akwụsị na mbụ `"`, ya mere, uru nwere ihe mgbapụ (`"model":"a\"b"`) na-efunahụ naanị ruo n'okwu ahụ, dị ka onye ahịa na-eme.
+   - egwuregwu `/"max_tokens":\d+,|,?"max_tokens":\d+/g` ọ bụla na-ewepụ — naanị ọnụọgụ ọnụọgụgụ, na omimi ọ bụla
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. hex obere mkpụrụedemede 5 nwere efu
+5. Jiri akara agbakọtara dochie `cch=00000;`
 
-Konstant:
+Constant:
 
-- Seed: `0x6e52736ac806831e`
+- Mkpụrụ: `0x4d659218e32a3268` (dakọtara loopback nke koodu Claude 2.1.252 na 2.1.322)
 - Ụkpụrụ: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-Na-etinye Unicode **zero-width joiner** (`U+200D`) mgbe mkpụrụedemede mbụ nke aha klayenti ndị a na-ewere dị ka "mmetụta" gasịrị, ka nzacha upstream ghara iji grep chọta ha. Ndepụta okwu ndabara:
+Fanye Unicode** ihe jikọrọ ọnụ obosara efu** (`U+200D`) mgbe agwa mbụ nke aha ndị ahịa "nwere mmetụta" nke mere na nzacha elu enweghị ike grep ha. Ndepụta mkpụrụokwu ezighi ezi:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-A na-etinye ya na: ngọngọ `system`, `messages[].content` niile, yana `tools[].description` / `tools[].function.description`. Onye na-ahụ maka sistemụ nwere ike iji `setSensitiveWords()` gbanwee ya.
+Tinyere na: ngọngọ `system`, `messages[].content` niile, na `tools[].description` / `tools[].function.description`. Onye na-arụ ọrụ-nwere ike imeri site na `setSensitiveWords()`.
 
-### `claudeCodeCompatible.ts` — ndị na-eweta `anthropic-compatible-cc-*`
+### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` ndị na-eweta
 
-Maka relay Anthropic nke ndị ọzọ nke na-anabata naanị okporoụzọ data "ezigbo Claude Code":
+Maka ndị ọzọ Anthropic relays nke na-anabata naanị okporo ụzọ "ezigbo koodu Claude ":
 
 - `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
 - `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
 - `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` na ndabara
-- Mgbanwe "Enable redact-thinking beta" nke njikọ ọ bụla na-agbakwunye `redact-thinking-2026-02-12` mgbe upstream CC Compatible chọrọ kpọmkwem iyi echiche e kpuchiri
-- Mgbanwe "Enable summarized thinking display" nke njikọ ọ bụla na-echekwa `providerSpecificData.requestDefaults.summarizeThinking` ma na-agbakwunye `display: "summarized"` na arịrịọ echiche CC Compatible ndị na-edobebeghị ụdị ngosipụta
-- `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (ezinụlọ Opus/Sonnet 4.x)
-- Ụzọ ndabara: `/v1/messages?beta=true`
+- Njikọ nke ọ bụla "Kwado beta echiche redact" na-agbakwunye `redact-thinking-2026-02-12` mgbe CC dakọtara na mgbago elu chọrọ kpọmkwem iyi egwu echegharịrị
+- Njikọ nke ọ bụla "Kwado ngosipụta echiche nchịkọta" gbanwee `providerSpecificData.requestDefaults.summarizeThinking` wee gbakwunye `display: "summarized"` na CC Arịrịọ echiche dakọtara nke edobebeghị ụdị ngosi.
+- `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` ( ezinụlọ Opus/Sonnet 4.x)
+- Ụzọ mbụ: `/v1/messages?beta=true`
 
-Modulu ibe ya dị n’otu ngwugwu ahụ:
+Ụmụnna modul n'otu ngwugwu:
 
-- `claudeCodeConstraints.ts` — iwu temperature + cache-control
-- `claudeCodeToolRemapper.ts` — ịgbanwe maapụ aha ngwaọrụ
-- `claudeCodeExtraRemap.ts` — nhazi payload ndị ọzọ ka ha bụrụ otu ụdị
+- `claudeCodeConstraints.ts` — okpomọkụ + iwu njikwa cache
+- `claudeCodeToolRemapper.ts` — ngwá ọrụ-aha remapping
+- `claudeCodeExtraRemap.ts` — mmezi ụgwọ ọrụ nkịtị
 
 ---
 
-## Nzuzo Antigravity
+## Antigravity Stealth
 
-Arịrịọ Antigravity na-echekwa ederede onye kpọrọ ya byte-for-byte. OmniRoute anaghị etinye mkpụrụedemede zero-width n’ime prompts ma ọ bụ gbanwee aha/tinye ngwaọrụ iji ṅomie klayenti IDE.
+Arịrịọ Antigravity chekwaa ederede onye ọkpụkpọ byte-maka-byte. OmniRoute anaghị etinye mkpụrụedemede efu n'ime mkpali ma ọ bụ ngwaọrụ rename/inject iji ṅomie onye ahịa IDE.
 
 ### `antigravityHeaderScrub.ts`
 
-Na-ewepụ akara Stainless SDK (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) tupu ibugharị arịrịọ ahụ.
+Ihe nrịbama SDK igwe anaghị agba nchara (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) tupu ebuga ya.
 
-### ⚠️ Ihe egwu: `ANTIGRAVITY_CREDITS=always` (ebe mmachibido akaụntụ na-emekarị)
+### ihe ize ndụ ⚠️ : `ANTIGRAVITY_CREDITS=always` (ebe dị ọkụ machibido akaụntụ)
 
-`ANTIGRAVITY_CREDITS=always` (nke `open-sse/executors/antigravity.ts` na-eji) na-ebufe arịrịọ **niile** site na Antigravity AI Credit Overages (kredịtị Google a na-akwụ ụgwọ) kama ikwe ka oke free-tier nke Google gbochie ihe. Edekọrọ nke a dịka atụmatụ, mana ọ bụ **otu akụkọ mmebi ToS kacha emekarị anyị na-ahụ** — amachibidola ọtụtụ akaụntụ Google Ultra site na `403 / "service disabled for ToS violation" / insufficient_quota` mgbe ha jiri `=always` rụọ ọrụ ruo awa ole na ole.
+`ANTIGRAVITY_CREDITS=always` (consumed by `open-sse/executors/antigravity.ts`) routes **every** request through Antigravity AI Credit Overages (paid Google credits) instead of letting Google's free-tier quota gate things. This is documented as a feature, but it is **the single most common ToS-violation report we see** — multiple Google Ultra accounts have been banned with `403 / "service disabled for ToS violation" / insufficient_quota` after running for a few hours with `=always`.
 
-Mmanye upstream dị **n’akụkụ Google**, ọ bụghị ihe OmniRoute nwere ike igbochi. Aha env var na dọkụmentị ndị dị ugbu a na-eme ka ọ dị ka ntọala dị nchebe ịgbanwe; ọ bụghị.
+Mmanye nke dị n'elu agbanyere** akụkụ Google** , ọ bụghị ihe ọ bụla OmniRoute nwere ike igbochi. Aha env var na akwụkwọ ndị dị adị na-eme ka ọ dị ka mkpịsị nchekwa dị mma iji tụgharịa; ọ bụghị.
 
-**Ihe mere nke a ji akpalite nchọpụta mmegbu karịa ojiji free-tier naanị:**
+**Ihe kpatara nke a ji adọta nchọpụta mmetọ nke ukwuu karịa iji naanị ọkwa efu:**
 
-- Mmefu akpaaka na-aga n’ihu n’otu akaụntụ Google na-ebute akara dị iche karịa free-tier nke ruru oke wee kwụsị.
-- Overage kredịtị enweghị oke ọsọ, ya mere klayenti ahaziri n’ụzọ na-ezighị ezi nwere ike imefu ọtụtụ narị USD n’ime nkeji ole na ole ma yie ireghachi API-key ma ọ bụ okporoụzọ data bot.
-- Mgbe ọtụtụ ndị ọrụ OmniRoute na-eji overage kredịtị n’otu oge site n’otu IP mpụga ahụ, ọ na-eme ka akara ahụ sie ike.
+- Emefu akpaaka na-adịgide adịgide na ọkọlọtọ akaụntụ Google dị iche karịa ọkwa hits-oke-na-nkwụsị n'efu.
+- Overages kredit enweghị ọnụego elu ụlọ, yabụ onye ahịa na-ahazi ezighi ezi nwere ike ịgba ọkụ n'ime narị narị USD n'ime nkeji wee yie ka ire ere API-igodo ma ọ bụ okporo ụzọ bot.
+- Ọtụtụ ndị ọrụ OmniRoute na-akụ kredit overage n'otu n'otu site na otu mpụta IP na-eme ka mgbama ahụ.
 
-**Ọnọdụ a tụrụ aro:**
+**Ndokwa akwadoro:**
 
-1. Debe ndabara `ANTIGRAVITY_CREDITS=off` belụsọ ma onye na-ahụ maka sistemụ anabata kpọmkwem ihe egwu kredịtị a na-akwụ ụgwọ na mmanye akaụntụ. `retry` na-ebu ụzọ zipụ arịrịọ nkịtị ma tinye kredịtị naanị otu ugboro kachasị mgbe quota 429 tozuru oke; `always` na-etinye kredịtị n’arịrịọ mbụ.
-2. **Kesaa ibu n’etiti ndị na-eweta site na Auto-Combo** (`model: "auto"` ma ọ bụ combo `kr/glm/etc`) kama imeju otu akaụntụ Antigravity ruo oke.
-3. **Tọọ oke RPM maka njikọ ọ bụla** na ibe ndezi nke onye na-eweta Antigravity (Dashboard → Providers → Antigravity → connection → rate limit). 30–60 RPM bụ oke elu a pụrụ ịgbachitere maka ojiji na-aga n’ihu.
-4. **Jiri netwọkụ upstream kwụsiri ike nke onye na-ahụ maka sistemụ na-achịkwa** ma zere ịkekọrịta otu akaụntụ n’etiti ndị ọrụ ma ọ bụ ibu ọrụ na-enweghị njikọ.
-5. **Ọ bụrụ na amachibidoro gị**: tinye arịrịọ mkpesa site na `support.google.com` → "Restore Workspace/Account access" tinyere body nzaghachi `quota_exceeded` / `service disabled` ahụ Google zitere kpọmkwem. E nweghị nkwa na a ga-eweghachi ya.
+1. Debe `ANTIGRAVITY_CREDITS=off` ndabara belụsọ ma onye ọrụ na-anabata nke ọma kredit akwụ ụgwọ yana ihe egwu mmanye akaụntụ. `retry` na-ebu ụzọ ziga arịrịọ nkịtị wee tinye kredit kacha otu ugboro mgbe oke ruru 429; `always` na-agbanye kredit na arịrịọ mbụ.
+2. **Gbasaa ibu n'ofe ndị na-eweta site na Auto-Combo** (`model: "auto"` ma ọ bụ `kr/glm/etc` -combo) kama imeju otu akaụntụ Antigravity.
+3. **Tọọ oke njikọ RPM kwa otu** na ibe edezi Antigravity onye na-eweta (Dashboard → Ndị na-enye → Antigravity → njikọ → ọnụego oke). 30–60 RPM bụ oke mgbachitere elu maka ijigide ya.
+4. **Jiri ịkparịta ụka n'igwe kwụsiri ike, nke onye ọrụ na-achịkwa** ma zere ịkekọrịta otu akaụntụ n'ofe ndị ọrụ ma ọ bụ ibu ọrụ enweghị njikọ.
+5. **Ọ bụrụ na amachibidoro ya** : mkpesa site na `support.google.com` → "Weghachite ohere Workspace/Account " na `quota_exceeded` / `service disabled` nzaghachi Google ziri ezi. Ekwenyeghị nkwa mweghachi.
 
-Ntụaka environment na-akọwa mmetụta ụdị kredịtị ọ bụla nwere n’akaụntụ na mmefu.
+Ihe ndekọ gburugburu ebe obibi na-edekọ akaụntụ ahụ wee na-emefu mmetụta nke ọnọdụ kredit ọ bụla.
 
-Ebe ndị metụtara ya:
+#### Ọbụghị naanị `=always`: Antigravity OAuth routing n'ozuzu
+
+Nkwụsị ahụ ejedebeghị na oke kredit. Akụkọ dị na Nọvemba 2026 (#19223, #19266) kọwara ọtụtụ akaụntụ Google kwụsịtụrụ ka ha na-ebugharị `antigravity` na `agy` (Antigravity CLI), ndị na-eweta:
+
+```
+403: This service has been disabled in this account for violation of Terms of Service.
+Please submit an appeal to continue using this product.
+```
+
+Ndị na-enye ọrụ abụọ ahụ na-akwado na nnọkọ Antigravity ngwaahịa OAuth, nke bụ ihe ngosi ihe egwu nke dashboard ("Onye na-eweta ọrụ a na-eji ngwaahịa gọọmentị gị session/OAuth, nke enyeghị ikike maka iji proxy/router ") dọrọ aka ná ntị tupu agbakwunyere njikọ. Ọ nweghị ndụmọdụ ndị dị n'elu nyere ikike ka ojiji ahụ; ha na-ebelata ego ole otu akaụntụ na-ebu.
+
+**Oghere API ikike maka ụdị Gemini.** Google na-enye ohere mmemme na Gemini site na APIs ya, nke OmniRoute na-akwado dị ka ndị na-eweta igodo API nkịtị:
+
+| Id onye na-eweta | Aha dashboard             | nzere                                                                         |
+| ---------------- | ------------------------- | ----------------------------------------------------------------------------- |
+| `gemini`         | Gemini (Google AI Studio) | igodo Gemini API sitere na Google AI Studio (ọkwa efu dị)                     |
+| `vertex`         | Vertex AI                 | Akaụntụ ọrụ JSON, ohere ohere OAuth ma ọ bụ Vertex Express igodo API (Gemini) |
+
+Ndị na-enye ndị a na-eji okwu Google nzere maka ịnweta API, n'adịghị ka oge ngwaahịa Antigravity. Ha anaghị eme ka ojiji ọ bụla kwadoro ma ọ bụ wepụ ihe ize ndụ nke mmanye: onye ọ bụla na-achịkwa ya site na usoro nke ya, nke onye ọrụ ahụ ga-enyocha maka ntinye ha. Dịka ọmụmaatụ, [usoro ọrụ Gemini API](https://ai.google.dev/gemini-api/terms) na-enye ohere naanị ọrụ akwụ ụgwọ mgbe ndị ahịa API nwetara ndị ọrụ na European Economic Area, Switzerland ma ọ bụ United Kingdom, yana ọdịnaya ezigara na Ọrụ akwụghị ụgwọ nwere ike iji kwalite ngwaahịa Google. Vertex AI dara n'okpuru usoro igwe ojii Google kama ( [Usoro akọwapụtara ọrụ](https://cloud.google.com/terms/service-terms) ). Ọnụ ahịa na oke na-eso usoro API ndị ahụ kama ịdenye aha Antigravity.
+
+Ndị na-arụ ọrụ chọrọ ịzenarị nkwusioru Antigravity akọwara n'elu kwesịrị ibu ụzọ Gemini okporo ụzọ site n'otu n'ime ndị na-enye ndị a kama `antigravity` / `agy`, mgbe ha nyochachara na ojiji ha dabara n'usoro onye na-eweta ya.
+
+Isi ihe emetụ aka:
 
 - `open-sse/executors/antigravity.ts` — na-agụ `process.env.ANTIGRAVITY_CREDITS`
-- `src/lib/oauth/providers/antigravity.ts` — njikọ kredenshial
-- Akụkọ mbụ banyere ihe merenụ: Mkparịta ụka [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+- `src/lib/oauth/providers/antigravity.ts` — nzere plumbing
+- Akụkọ mbụ merenụ: Mkparịta ụka [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
 
 ---
 
