@@ -134,8 +134,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 390,
-    "ciRuns": 267,
+    "batchSeq": 391,
+    "ciRuns": 268,
     "landedPrs": 583,
     "landedBatches": 242,
     "redBatches": 25,
@@ -143,24 +143,6 @@
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T01:56:04.529Z",
-      "type": "land-blessed",
-      "batchId": "b339",
-      "prs": [
-        22813,
-        22890,
-        22865,
-        22963,
-        22678,
-        22759,
-        22494,
-        22988
-      ],
-      "sha": "e7d984578dd2c2642206e914baa6638b1901c99f",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49696926103"
-    },
     {
       "at": "2026-12-16T01:56:07.932Z",
       "type": "landed",
@@ -3449,9 +3431,27 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49817066888"
+    },
+    {
+      "at": "2026-12-16T14:24:50.525Z",
+      "type": "batch-started",
+      "batchId": "b391",
+      "prs": [
+        22995,
+        23013
+      ],
+      "sha": "72bcf022c5135b238efc21e96deb4ed49262e38c",
+      "detail": "2 PR(s) on 9d1702b38eaf; window 9; stacked on b390, compared with 53b37cf257bf",
+      "labeledAt": {
+        "22995": "2026-12-16T14:19:41Z",
+        "23013": "2026-12-16T14:20:38Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49818941441"
     }
   ],
-  "updatedAt": "2026-12-16T14:17:11.609Z",
+  "updatedAt": "2026-12-16T14:24:52.232Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3461,5 +3461,78 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  }
+  },
+  "lastFullReadAt": "2026-12-16T14:24:01.086Z",
+  "stack": [
+    {
+      "batchId": "b391",
+      "candidateRef": "omni-queue/release-v3.8.56/b391-72bcf022c513",
+      "candidateSha": "72bcf022c5135b238efc21e96deb4ed49262e38c",
+      "baseSha": "9d1702b38eaf31bc91f97db360f7b64853aa2e51",
+      "compareSha": "53b37cf257bf20ae590ce4f8b2b082d727929d20",
+      "treeSha": "dea210c26964ef948c53ee14842fd47a25c85513",
+      "prs": [
+        {
+          "n": 22995,
+          "head": "cc3396a957fdca05884cb07edf28354bec74308b",
+          "title": "fix(ollama-cloud): read model context window from /api/show on import (#22994)",
+          "author": "pandudpn",
+          "labeledAt": "2026-12-16T14:19:41Z"
+        },
+        {
+          "n": 23013,
+          "head": "845da329e7cb779c589a7e352ed5eddb81e65fb4",
+          "title": "fix(providers): share CLI version overrides across bundles so they survive a restart",
+          "author": "gabrielalberton",
+          "labeledAt": "2026-12-16T14:20:38Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23046,
+          "head": "c5492712b5826c6ae35775103484e2acc160e9de",
+          "title": "fix(sse): lock the model on a daily-quota 429 for direct model requests",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T13:55:27Z"
+        },
+        {
+          "n": 23048,
+          "head": "df988f04cd8a12959e09c9c69aaacf4e6d9d43bc",
+          "title": "fix(oauth): treat a dead Kiro social refresh token as unrecoverable",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T13:56:13Z"
+        },
+        {
+          "n": 23059,
+          "head": "eba9bec42e325be3a6ab5541c9d855a9aa1d7a87",
+          "title": "fix(combo): trust only a manual context override near the boundary",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T13:57:04Z"
+        },
+        {
+          "n": 22007,
+          "head": "91fead942e3ef78d8e76db2cacb8e143320471c3",
+          "title": "fix(kimi): unify API-key quota refresh, snapshot labels, preflight defaults, and dashboard grouping",
+          "author": "same7soliman",
+          "labeledAt": "2026-12-16T13:57:56Z"
+        },
+        {
+          "n": 21919,
+          "head": "ccef2e6241d8a1ccb178090ad4fb9f95e88da2f3",
+          "title": "fix(resilience): make 429 retry policy provider-subcode aware",
+          "author": "jjxyxsjr",
+          "labeledAt": "2026-12-16T13:59:08Z"
+        },
+        {
+          "n": 19758,
+          "head": "c951f321aa9560117589052cc7b186b4d33aebf9",
+          "title": "fix(call-logs): verify the artifact checksum when a call-log detail is read",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-16T14:00:15Z"
+        }
+      ],
+      "startedAt": "2026-12-16T14:24:47.042Z",
+      "status": "testing"
+    }
+  ]
 }
