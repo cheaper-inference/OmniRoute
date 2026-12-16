@@ -3,72 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b383",
+    "batchId": "b384",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b383-ec9fb4b14f4f",
-    "candidateSha": "ec9fb4b14f4ff96a355c6ed77a35011632aa108a",
-    "baseSha": "01785efae658112c07a04670ff636fc263976578",
-    "treeSha": "fbe7b5c30f9b5fa4028c63b6b54f1a7ab6ddc8a0",
+    "candidateRef": "omni-queue/release-v3.8.56/b384-0e332e401525",
+    "candidateSha": "0e332e401525c0a60a1d90cc609d0cc68e9fdb19",
+    "baseSha": "ec9fb4b14f4ff96a355c6ed77a35011632aa108a",
+    "treeSha": "926ef904d72b2d01e46f34b6b7fd311b7397f566",
     "prs": [
       {
-        "n": 19752,
-        "head": "4a1962468f51ecf15cc97f1aaeca324834afe053",
-        "title": "fix(combo): preserve quota-weighted circuit-open exclusions",
-        "author": "AiCaptain357",
-        "labeledAt": "2026-12-16T12:21:50Z"
-      },
-      {
-        "n": 22429,
-        "head": "eb6bb76449362d6850ba581f767d12d5a4d4f47d",
-        "title": "fix(translator): drop the empty-response placeholder next to tool_use when content is null",
-        "author": "jayhemnani9910",
-        "labeledAt": "2026-12-16T12:22:41Z"
-      },
-      {
-        "n": 23033,
-        "head": "36e7dd362f71466a2adc039a77302c61ec7c4790",
-        "title": "fix(providers): a Gemini CachedContent 403 does not ban the account (split from #19687)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T12:23:43Z"
-      },
-      {
-        "n": 21087,
-        "head": "33b245e156ba1349cd3c6528c605affa0588d34d",
-        "title": "fix(api): keep slow non-streaming responses alive behind proxies",
-        "author": "fouadSalkini",
-        "labeledAt": "2026-12-16T12:24:52Z"
-      },
-      {
-        "n": 19729,
-        "head": "4689bb64974fa5909d21b36630aa25b4ffc3eb04",
-        "title": "fix: src/lib modules: 4 fixes",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-16T12:26:09Z"
-      },
-      {
-        "n": 22448,
-        "head": "c553db9dbb95929930bc57e133d9ba27e663363f",
-        "title": "fix(sse): cache bodyBytes per body to avoid per-chunk JSON.stringify in native Claude usage path",
-        "author": "audioscavenger",
-        "labeledAt": "2026-12-16T12:27:15Z"
-      },
-      {
-        "n": 23035,
-        "head": "0114402244478aead2cbb74e18357a31a2474154",
-        "title": "fix(sse): name the provider and model in a single-model upstream 404",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-16T12:30:11Z"
-      },
-      {
-        "n": 22720,
-        "head": "ab8ea998176fc88cae4a9cc77b8a665d609dae35",
-        "title": "feat(sse): accept provider_options.keenable.objective on /v1/search",
-        "author": "wshuai190",
-        "labeledAt": "2026-12-16T12:33:26Z"
+        "n": 22515,
+        "head": "69e249fa6cba55b96f644aafd601c71694e3e631",
+        "title": "fix(routing): do not probe or re-enable a connection the operator switched off",
+        "author": "MikeTuev",
+        "labeledAt": "2026-12-16T12:35:07Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T12:35:07.496Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T12:42:33.236Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "593d25106f20745ebd3e5662b05e72cd2106a09e",
@@ -198,11 +149,73 @@
         "title": "feat(auth): opt-in shorter dashboard session lifetime via DASHBOARD_SESSION_MAX_AGE_HOURS",
         "author": "serenity-X",
         "labeledAt": "2026-12-16T12:05:01Z"
+      },
+      {
+        "n": 19752,
+        "head": "4a1962468f51ecf15cc97f1aaeca324834afe053",
+        "title": "fix(combo): preserve quota-weighted circuit-open exclusions",
+        "author": "AiCaptain357",
+        "labeledAt": "2026-12-16T12:21:50Z"
+      },
+      {
+        "n": 22429,
+        "head": "eb6bb76449362d6850ba581f767d12d5a4d4f47d",
+        "title": "fix(translator): drop the empty-response placeholder next to tool_use when content is null",
+        "author": "jayhemnani9910",
+        "labeledAt": "2026-12-16T12:22:41Z"
+      },
+      {
+        "n": 23033,
+        "head": "36e7dd362f71466a2adc039a77302c61ec7c4790",
+        "title": "fix(providers): a Gemini CachedContent 403 does not ban the account (split from #19687)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T12:23:43Z"
+      },
+      {
+        "n": 21087,
+        "head": "33b245e156ba1349cd3c6528c605affa0588d34d",
+        "title": "fix(api): keep slow non-streaming responses alive behind proxies",
+        "author": "fouadSalkini",
+        "labeledAt": "2026-12-16T12:24:52Z"
+      },
+      {
+        "n": 19729,
+        "head": "4689bb64974fa5909d21b36630aa25b4ffc3eb04",
+        "title": "fix: src/lib modules: 4 fixes",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-16T12:26:09Z"
+      },
+      {
+        "n": 22448,
+        "head": "c553db9dbb95929930bc57e133d9ba27e663363f",
+        "title": "fix(sse): cache bodyBytes per body to avoid per-chunk JSON.stringify in native Claude usage path",
+        "author": "audioscavenger",
+        "labeledAt": "2026-12-16T12:27:15Z"
+      },
+      {
+        "n": 23035,
+        "head": "0114402244478aead2cbb74e18357a31a2474154",
+        "title": "fix(sse): name the provider and model in a single-model upstream 404",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T12:30:11Z"
+      },
+      {
+        "n": 22720,
+        "head": "ab8ea998176fc88cae4a9cc77b8a665d609dae35",
+        "title": "feat(sse): accept provider_options.keenable.objective on /v1/search",
+        "author": "wshuai190",
+        "labeledAt": "2026-12-16T12:33:26Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "ec9fb4b14f4ff96a355c6ed77a35011632aa108a",
+      "ref": "omni-queue/release-v3.8.56/b383-ec9fb4b14f4f",
+      "status": "green",
+      "startedAt": "2026-12-16T12:35:07.496Z",
+      "signatures": []
+    },
     {
       "baseSha": "01785efae658112c07a04670ff636fc263976578",
       "ref": "omni-queue/release-v3.8.56/b382-01785efae658",
@@ -265,59 +278,21 @@
       "status": "green",
       "startedAt": "2026-12-16T09:40:00.187Z",
       "signatures": []
-    },
-    {
-      "baseSha": "51dbf60dc9d99e7147d6045b8a6dd969c480af21",
-      "ref": "omni-queue/release-v3.8.56/b373-51dbf60dc9d9",
-      "status": "green",
-      "startedAt": "2026-12-16T09:21:55.748Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 384,
-    "ciRuns": 261,
-    "landedPrs": 555,
-    "landedBatches": 235,
+    "batchSeq": 385,
+    "ciRuns": 262,
+    "landedPrs": 563,
+    "landedBatches": 236,
     "redBatches": 25,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-15T21:43:04.449Z",
-      "type": "checks-green",
-      "batchId": "b333",
-      "prs": [
-        22983
-      ],
-      "sha": "0fb41d211dedc22ffb30fcd8a6b704435fcddcb7",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49654637542"
-    },
-    {
-      "at": "2026-12-15T21:43:20.795Z",
-      "type": "land-blessed",
-      "batchId": "b333",
-      "prs": [
-        22983
-      ],
-      "sha": "0fb41d211dedc22ffb30fcd8a6b704435fcddcb7",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49654637542"
-    },
-    {
-      "at": "2026-12-15T21:43:24.217Z",
-      "type": "landed",
-      "batchId": "b333",
-      "prs": [
-        22983
-      ],
-      "sha": "0fb41d211dedc22ffb30fcd8a6b704435fcddcb7",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49654637542"
-    },
     {
       "at": "2026-12-15T23:53:02.819Z",
       "type": "batch-started",
@@ -3632,9 +3607,60 @@
       ],
       "sha": "ec9fb4b14f4ff96a355c6ed77a35011632aa108a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49802197801"
+    },
+    {
+      "at": "2026-12-16T13:00:01.038Z",
+      "type": "land-blessed",
+      "batchId": "b383",
+      "prs": [
+        19752,
+        22429,
+        23033,
+        21087,
+        19729,
+        22448,
+        23035,
+        22720
+      ],
+      "sha": "ec9fb4b14f4ff96a355c6ed77a35011632aa108a",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49802197801"
+    },
+    {
+      "at": "2026-12-16T13:00:03.960Z",
+      "type": "landed",
+      "batchId": "b383",
+      "prs": [
+        19752,
+        22429,
+        23033,
+        21087,
+        19729,
+        22448,
+        23035,
+        22720
+      ],
+      "sha": "ec9fb4b14f4ff96a355c6ed77a35011632aa108a",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49802197801"
+    },
+    {
+      "at": "2026-12-16T13:01:37.189Z",
+      "type": "batch-started",
+      "batchId": "b385",
+      "prs": [
+        21987
+      ],
+      "sha": "190cc5ca4df92b182269d9941ab0bd67a3695664",
+      "detail": "1 PR(s) on 0e332e401525; window 9; stacked on b384, compared with 593d25106f20",
+      "labeledAt": {
+        "21987": "2026-12-16T12:42:01Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49802197801"
     }
   ],
-  "updatedAt": "2026-12-16T12:59:58.546Z",
+  "updatedAt": "2026-12-16T13:01:40.060Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3645,22 +3671,22 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T12:41:53.533Z",
+  "lastFullReadAt": "2026-12-16T13:00:54.867Z",
   "stack": [
     {
-      "batchId": "b384",
-      "candidateRef": "omni-queue/release-v3.8.56/b384-0e332e401525",
-      "candidateSha": "0e332e401525c0a60a1d90cc609d0cc68e9fdb19",
-      "baseSha": "ec9fb4b14f4ff96a355c6ed77a35011632aa108a",
+      "batchId": "b385",
+      "candidateRef": "omni-queue/release-v3.8.56/b385-190cc5ca4df9",
+      "candidateSha": "190cc5ca4df92b182269d9941ab0bd67a3695664",
+      "baseSha": "0e332e401525c0a60a1d90cc609d0cc68e9fdb19",
       "compareSha": "593d25106f20745ebd3e5662b05e72cd2106a09e",
-      "treeSha": "926ef904d72b2d01e46f34b6b7fd311b7397f566",
+      "treeSha": "09d7dd9533e514fbe20e6d469858e9b1093d0277",
       "prs": [
         {
-          "n": 22515,
-          "head": "69e249fa6cba55b96f644aafd601c71694e3e631",
-          "title": "fix(routing): do not probe or re-enable a connection the operator switched off",
-          "author": "MikeTuev",
-          "labeledAt": "2026-12-16T12:35:07Z"
+          "n": 21987,
+          "head": "f2bfaf1029c70c22fc32f2ebd5286dbc406d5232",
+          "title": "fix(sse): reserve the client's output limit under every wire name in the adaptive context budget",
+          "author": "jjxyxsjr",
+          "labeledAt": "2026-12-16T12:42:01Z"
         }
       ],
       "chainPrs": [
@@ -3845,14 +3871,17 @@
           "title": "feat(sse): accept provider_options.keenable.objective on /v1/search",
           "author": "wshuai190",
           "labeledAt": "2026-12-16T12:33:26Z"
+        },
+        {
+          "n": 22515,
+          "head": "69e249fa6cba55b96f644aafd601c71694e3e631",
+          "title": "fix(routing): do not probe or re-enable a connection the operator switched off",
+          "author": "MikeTuev",
+          "labeledAt": "2026-12-16T12:35:07Z"
         }
       ],
-      "startedAt": "2026-12-16T12:42:33.236Z",
+      "startedAt": "2026-12-16T13:01:31.140Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T12:59:58.546Z"
-  }
+  ]
 }
