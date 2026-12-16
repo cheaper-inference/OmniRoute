@@ -18,6 +18,7 @@ import {
 } from "../../providerPageUtils";
 import { normalizeCodexLimitPolicy, providerText } from "../providerPageHelpers";
 import { useConnectionRows, type BeginConnectionSave } from "./savedConnections";
+import { MAX_BULK_IDS, useConnectionActivation } from "./useConnectionActivation";
 import { useProviderQuotaVisibility } from "./useProviderQuotaVisibility";
 import { useReorderByAvailability } from "./useReorderByAvailability";
 import { resolveBatchTestOpener, restoreBatchTestFocus } from "./batchTestFocus";
@@ -27,50 +28,6 @@ import {
   type ConnectionDeleteConfirmState,
 } from "./useConnectionDeleteConfirm";
 
-// Max connection ids accepted per bulk request — mirrors API-side cap.
-const MAX_BULK_IDS = 100;
-
-type Translate = ReturnType<typeof useTranslations>;
-
-const batchActivationReceipt = z.object({
-  updated: z.number().int().nonnegative(),
-  notFound: z.array(z.string()).optional(),
-  blocked: z.array(z.string()).optional(),
-});
-
-/** Keep acknowledged outcomes when a later request or its response fails. */
-async function patchActivationChunks(ids: string[], isActive: boolean, t: Translate) {
-  const progress = { completed: 0, updated: 0, notFound: 0, blocked: 0 };
-  for (let i = 0; i < ids.length; i += MAX_BULK_IDS) {
-    try {
-      const res = await fetch("/api/providers", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ids: ids.slice(i, i + MAX_BULK_IDS), isActive }),
-      });
-      const data = await res.json().catch(() => null);
-      const receipt = res.ok ? batchActivationReceipt.safeParse(data) : null;
-      if (!receipt?.success) {
-        const detail = data?.error?.message ?? data?.error;
-        const message =
-          typeof detail === "string" && detail
-            ? detail
-            : providerText(t, "batchUpdateFailed", "Batch update failed");
-        return { ...progress, failure: message };
-      }
-      progress.completed++;
-      progress.updated += receipt.data.updated;
-      progress.notFound += receipt.data.notFound?.length ?? 0;
-      progress.blocked += receipt.data.blocked?.length ?? 0;
-    } catch {
-      return {
-        ...progress,
-        failure: providerText(t, "batchUpdateNetworkError", "Network error during batch update"),
-      };
-    }
-  }
-  return { ...progress, failure: null };
-}
 const PAGE_SIZE = 50;
 
 // ──── module-level fetch helpers ────────────────────────────────────────────
@@ -348,17 +305,6 @@ export function useProviderConnections(
   // ── selection + batch state ─────────────────────────────────────────────
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [batchDeleting, setBatchDeleting] = useState(false);
-  // A bulk operation can span multiple requests. Serialize both activation
-  // entry points so a slow earlier request cannot win over a later intent.
-  const activationQueue = useRef<Promise<void>>(Promise.resolve());
-  const bulkActivationPending = useRef(false);
-  const enqueueActivation = (operation: () => Promise<void>) => {
-    const next = activationQueue.current.then(operation);
-    activationQueue.current = next.catch(() => {});
-    return next;
-  };
-
-  const [batchUpdating, setBatchUpdating] = useState<"activate" | "deactivate" | null>(null);
   const [batchRetesting, setBatchRetesting] = useState(false);
   const [batchDeleteConfirmOpen, setBatchDeleteConfirmOpen] = useState(false);
 
@@ -432,21 +378,47 @@ export function useProviderConnections(
   }, []);
 
   const connectionsGeneration = useRef(0);
+  // Only retain PUT receipts that raced the current read. A later read starts
+  // from server truth, and the overrides do not replace other rows in this read.
+  const activationReadOverrides = useRef<Map<string, boolean> | null>(null);
   const activeProvider = useRef<string | null>(providerId);
   const fetchConnections = useCallback(
     async (created?: readonly unknown[], request?: symbol) => {
       if (activeProvider.current !== providerId) return false;
       const generation = ++connectionsGeneration.current;
+      const overrides = new Map<string, boolean>();
+      activationReadOverrides.current = overrides;
       const read = startRead(created, request);
       const result = await loadProviderConnectionsData(providerId, isCompatible);
       if (generation !== connectionsGeneration.current) return false;
-      read.finish(result?.connections ?? null);
+      activationReadOverrides.current = null;
+      const rows = result?.connections ?? null;
+      read.finish(
+        overrides.size && rows
+          ? rows.map((row) => {
+              const isActive = overrides.get(row.id);
+              return isActive === undefined ? row : { ...row, isActive };
+            })
+          : rows
+      );
       if (result?.nodeResolved && (result.node || !read.hasPending)) setProviderNode(result.node);
       setLoading(false);
       return result?.connections != null;
     },
     [providerId, isCompatible, startRead]
   );
+  const { batchUpdating, handleBatchSetActive, handleUpdateConnectionStatus } =
+    useConnectionActivation({
+      providerId,
+      selectedIds,
+      fetchConnections,
+      applyActivation(id, isActive) {
+        activationReadOverrides.current?.set(id, isActive);
+        setConnections((prev) => prev.map((row) => (row.id === id ? { ...row, isActive } : row)));
+      },
+      notify,
+      t,
+    });
   const refreshConnectionsWithoutResult = useCallback(
     async (created?: readonly unknown[]) => {
       await fetchConnections(created);
@@ -472,6 +444,7 @@ export function useProviderConnections(
       activeProvider.current = null;
       resetPending();
       connectionsGeneration.current += 1;
+      activationReadOverrides.current = null;
     };
   }, [fetchConnections, providerId, resetPending]);
 
@@ -532,41 +505,6 @@ export function useProviderConnections(
     forgetDeleted([id]);
     await fetchConnections();
   }, notify);
-
-  const handleUpdateConnectionStatus = (id: string, isActive: boolean) =>
-    enqueueActivation(async () => {
-      try {
-        const res = await fetch(`/api/providers/${id}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ isActive }),
-        });
-        if (res.ok) {
-          const result = z
-            .object({ connection: z.object({ isActive: z.boolean() }) })
-            .safeParse(await res.json().catch(() => null));
-          if (result.success === false) {
-            notify.error(t("failedSaveConnectionRetry"));
-            return;
-          }
-          const appliedIsActive = result.data.connection.isActive;
-          setConnections((prev) =>
-            prev.map((c) => (c.id === id ? { ...c, isActive: appliedIsActive } : c))
-          );
-          if (appliedIsActive !== isActive) {
-            notify.warning(
-              providerText(
-                t,
-                "connectionActivationBlocked",
-                "Connection remains disabled because activation was blocked."
-              )
-            );
-          }
-        }
-      } catch (error) {
-        console.log("Error updating connection status:", error);
-      }
-    });
 
   const handleToggleRateLimit = async (connectionId: string, enabled: boolean) => {
     try {
@@ -1001,79 +939,6 @@ export function useProviderConnections(
     } finally {
       setBatchDeleting(false);
     }
-  };
-
-  const handleBatchSetActive = async (isActive: boolean) => {
-    if (selectedIds.size === 0 || bulkActivationPending.current) return;
-    bulkActivationPending.current = true;
-    const ids = Array.from(selectedIds);
-    setBatchUpdating(isActive ? "activate" : "deactivate");
-    await enqueueActivation(async () => {
-      try {
-        const { completed, updated, notFound, blocked, failure } = await patchActivationChunks(
-          ids,
-          isActive,
-          t
-        );
-        // The failed request may have committed before its response was lost.
-        // Always reconcile from the server and never retry the failed chunk here.
-        const refreshed = await fetchConnections().catch(() => false);
-        const unconfirmed = refreshed
-          ? ""
-          : providerText(
-              t,
-              "batchUpdateStatusUnconfirmed",
-              "Connection status is not confirmed because refresh failed."
-            );
-        if (failure !== null) {
-          const stopped =
-            completed > 0
-              ? providerText(
-                  t,
-                  "batchUpdateInterrupted",
-                  "Batch stopped: {count} updated, {blocked} blocked, {missing} no longer exist in confirmed batches. {reason}",
-                  { count: updated, blocked, missing: notFound, reason: failure }
-                )
-              : failure;
-          const message = [stopped, unconfirmed].filter(Boolean).join(" ");
-          if (completed > 0) notify.warning(message);
-          else notify.error(message);
-          return;
-        }
-        if (unconfirmed) {
-          notify.warning(unconfirmed);
-          return;
-        }
-        if (blocked > 0) {
-          notify.warning(
-            providerText(
-              t,
-              "batchUpdateBlocked",
-              "{count} updated, {blocked} blocked, {missing} no longer exist.",
-              { count: updated, blocked, missing: notFound }
-            )
-          );
-        } else if (updated === 0) {
-          notify.warning(t("batchUpdateNone"));
-        } else if (notFound > 0) {
-          notify.warning(t("batchUpdatePartial", { count: updated, skipped: notFound }));
-        } else {
-          notify.success(
-            isActive
-              ? t("batchActivateSuccess", { count: updated })
-              : t("batchDeactivateSuccess", { count: updated })
-          );
-        }
-      } catch (error: any) {
-        notify.error(
-          error?.message ||
-            providerText(t, "batchUpdateNetworkError", "Network error during batch update")
-        );
-      } finally {
-        bulkActivationPending.current = false;
-        setBatchUpdating(null);
-      }
-    });
   };
 
   // Shared runner for batch connection tests (all-for-provider or selected IDs)

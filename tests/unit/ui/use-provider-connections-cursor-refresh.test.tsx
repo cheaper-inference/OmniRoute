@@ -264,6 +264,153 @@ describe("useProviderConnections — handleRefreshToken Cursor branching (Task 6
     }
   );
 
+  it("lets Disable send during bulk reconciliation and keeps the newer result", async () => {
+    const connection = { ...OPENAI_CONNECTION, isActive: false };
+    const sibling = { ...connection, id: "another-connection" };
+    const { fn } = installFetchMock([connection, sibling], { status: 200, body: {} });
+    const fallthrough = fn.getMockImplementation()!;
+    let batchWritten = false;
+    let releaseNodes!: (response: Response) => void;
+    const blockedNodes = new Promise<Response>((resolve) => {
+      releaseNodes = resolve;
+    });
+    let reconciliationStarted!: () => void;
+    const reading = new Promise<void>((resolve) => {
+      reconciliationStarted = resolve;
+    });
+    const sent: string[] = [];
+    fn.mockImplementation(async (input, init) => {
+      if (init?.method === "PATCH") {
+        batchWritten = true;
+        sent.push("PATCH");
+        return jsonResponse(200, { updated: 2 });
+      }
+      if (init?.method === "PUT") {
+        sent.push("PUT");
+        return jsonResponse(200, { connection });
+      }
+      if (batchWritten && String(input) === "/api/provider-nodes") {
+        reconciliationStarted();
+        return blockedNodes;
+      }
+      if (batchWritten && String(input).startsWith("/api/providers")) {
+        return jsonResponse(200, {
+          connections: [
+            { ...connection, isActive: true },
+            { ...sibling, isActive: true },
+          ],
+        });
+      }
+      return fallthrough(input, init);
+    });
+    const getResult = await mountHook("openai");
+    act(() => {
+      getResult().handleToggleSelectOne(connection.id);
+      getResult().handleToggleSelectOne(sibling.id);
+    });
+    let batch!: Promise<void>;
+    await act(async () => {
+      batch = getResult().handleBatchSetActive(true);
+      await reading;
+    });
+
+    let single!: Promise<void>;
+    await act(async () => {
+      single = getResult().handleUpdateConnectionStatus(connection.id, false);
+    });
+    const sentDuringRefresh = [...sent];
+    await act(async () => {
+      releaseNodes(jsonResponse(200, { nodes: [] }));
+      await Promise.all([single, batch]);
+    });
+    expect(sentDuringRefresh).toEqual(["PATCH", "PUT"]);
+    expect(getResult().connections.find((row) => row.id === connection.id)?.isActive).toBe(false);
+    expect(getResult().connections.find((row) => row.id === sibling.id)?.isActive).toBe(true);
+  });
+
+  it("drops both kinds of queued writes when replacing the provider page", async () => {
+    const connection = { ...OPENAI_CONNECTION, isActive: true };
+    const { fn } = installFetchMock([connection], { status: 200, body: {} });
+    const fallthrough = fn.getMockImplementation()!;
+    let finishOld!: (response: Response) => void;
+    const oldReceipt = new Promise<Response>((resolve) => {
+      finishOld = resolve;
+    });
+    let stored = true;
+    const sent: string[] = [];
+    fn.mockImplementation(async (input, init) => {
+      if (init?.method === "PUT" || init?.method === "PATCH") {
+        const { isActive } = JSON.parse(String(init.body)) as { isActive: boolean };
+        sent.push(init.method + ":" + isActive);
+        stored = isActive;
+        if (sent.length === 1) return oldReceipt;
+        return init.method === "PUT"
+          ? jsonResponse(200, { connection: { ...connection, isActive } })
+          : jsonResponse(200, { updated: 1 });
+      }
+      return fallthrough(input, init);
+    });
+
+    const original = await mountHook("openai");
+    act(() => original().handleToggleSelectOne(connection.id));
+    let first!: Promise<void>;
+    let oldSingle!: Promise<void>;
+    let oldBatch!: Promise<void>;
+    await act(async () => {
+      first = original().handleUpdateConnectionStatus(connection.id, false);
+      oldSingle = original().handleUpdateConnectionStatus(connection.id, false);
+      oldBatch = original().handleBatchSetActive(false);
+    });
+    await mountHook("cursor");
+    const replacement = await mountHook("openai");
+    await act(async () => {
+      await replacement().handleUpdateConnectionStatus(connection.id, true);
+      finishOld(jsonResponse(200, { connection: { ...connection, isActive: false } }));
+      await Promise.all([first, oldSingle, oldBatch]);
+    });
+    expect(sent).toEqual(["PUT:false", "PUT:true"]);
+    expect(stored).toBe(true);
+    expect(replacement().connections.find((row) => row.id === connection.id)?.isActive).toBe(true);
+  });
+
+  it("does not send the remaining chunks of a batch after unmount", async () => {
+    const connections = Array.from({ length: 101 }, (_, i) => ({
+      ...OPENAI_CONNECTION,
+      id: "account-" + i,
+      isActive: false,
+    }));
+    const { fn } = installFetchMock(connections, { status: 200, body: {} });
+    const fallthrough = fn.getMockImplementation()!;
+    let finishFirst!: (response: Response) => void;
+    const firstReceipt = new Promise<Response>((resolve) => {
+      finishFirst = resolve;
+    });
+    const chunkSizes: number[] = [];
+    fn.mockImplementation(async (input, init) => {
+      if (init?.method === "PATCH") {
+        const { ids } = JSON.parse(String(init.body)) as { ids: string[] };
+        chunkSizes.push(ids.length);
+        return chunkSizes.length === 1 ? firstReceipt : jsonResponse(200, { updated: 1 });
+      }
+      return fallthrough(input, init);
+    });
+    const getResult = await mountHook("openai");
+    act(() => {
+      for (const row of connections) getResult().handleToggleSelectOne(row.id);
+    });
+    let batch!: Promise<void>;
+    await act(async () => {
+      batch = getResult().handleBatchSetActive(true);
+    });
+    await mountHook("cursor");
+    await act(async () => {
+      finishFirst(jsonResponse(200, { updated: 100 }));
+      await batch;
+    });
+    expect(chunkSizes).toEqual([100]);
+    expect(notify.success).not.toHaveBeenCalled();
+  });
+
   it("keeps a quarantined connection inactive when activation is clamped", async () => {
     const connection = { ...OPENAI_CONNECTION, isActive: false };
     const { fn } = installFetchMock([connection], {
