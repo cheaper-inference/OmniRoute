@@ -64,6 +64,13 @@ onRequest: (ctx) => {
 };
 ```
 
+A hook result is a patch with a fixed scope. `stream` always keeps the value the request was
+admitted with, so a hook cannot switch a call between streaming and non-streaming. A hook that
+changes `model` is checked again against the API key's model rules: a model the key may use is
+applied, and a model the key may not use blocks the request with the labelled 403 `plugin_block`
+(the log line `plugin_body_patch_denied` records it). A request with no API key, or a key with no
+model rule, is not restricted. Messages and sampling fields can still be changed.
+
 ### `addMetadata(metadata): PluginResult`
 
 Attach metadata to the request context.

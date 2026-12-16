@@ -8,6 +8,7 @@ import { registerLazyExecutor, loadRegisteredExecutor, hasRegisteredExecutor } f
 // Type-only: pulls no runtime code, keeps DefaultExecutor the only eager class.
 import type { BaseExecutor } from "./base.ts";
 import { getDefaultExecutor } from "./defaultResolver.ts";
+import { resolveProviderAlias } from "../services/providerAlias.ts";
 
 // R0.3 — declarative built-in table, made LAZY by #11220.
 //
@@ -74,6 +75,7 @@ const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   replicate: () => import("./replicate.ts").then((m) => new m.ReplicateExecutor()),
   cerebrium: () => import("./cerebrium.ts").then((m) => new m.CerebriumExecutor()),
   inferbase: () => import("./inferbase.ts").then((m) => new m.InferbaseExecutor()),
+  jamaibase: () => import("./jamaibase.ts").then((m) => new m.JamaiBaseExecutor()),
   oneminai: () => import("./oneminai.ts").then((m) => new m.OneMinAiExecutor()),
   "1min": () => import("./oneminai.ts").then((m) => new m.OneMinAiExecutor()), // Alias
   pollinations: () => import("./pollinations.ts").then((m) => new m.PollinationsExecutor()),
@@ -100,8 +102,8 @@ const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   "perplexity-web": () => import("./perplexity-web.ts").then((m) => new m.PerplexityWebExecutor()),
   "pplx-web": () => import("./perplexity-web.ts").then((m) => new m.PerplexityWebExecutor()), // Alias
   "grok-web": () => import("./grok-web.ts").then((m) => new m.GrokWebExecutor()),
-  "claude-web": () => import("./claude-web.ts").then((m) => new m.ClaudeWebExecutor()),
-  "cw-web": () => import("./claude-web.ts").then((m) => new m.ClaudeWebExecutor()), // Alias
+  "claude-web": () => import("./claude-web.ts").then((m) => m.createClaudeWebExecutor()),
+  "cw-web": () => import("./claude-web.ts").then((m) => m.createClaudeWebExecutor()), // Alias
   "gemini-web": () => import("./gemini-web.ts").then((m) => new m.GeminiWebExecutor()),
   gweb: () => import("./gemini-web.ts").then((m) => new m.GeminiWebExecutor()), // Alias
   "blackbox-web": () => import("./blackbox-web.ts").then((m) => new m.BlackboxWebExecutor()),
@@ -264,6 +266,10 @@ export async function getExecutor(provider: string): Promise<BaseExecutor> {
     (err as Error & { status?: number }).status = 400;
     throw err;
   }
+  // A provider alias (for example "opencode" for opencode-zen) uses the executor of
+  // the provider it names before falling back to the generic executor.
+  const canonical = resolveProviderAlias(provider);
+  if (canonical && canonical !== provider) return getExecutor(canonical);
   return getDefaultExecutor(provider);
 }
 

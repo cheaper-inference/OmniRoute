@@ -54,18 +54,8 @@
       "count": 1
     }
   },
-  "open-sse/executors/claude-web.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "open-sse/executors/cliproxyapi.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
-  "open-sse/executors/codex.ts": {
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
   },
@@ -353,7 +343,7 @@
   },
   "open-sse/services/batchProcessor.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 17
+      "count": 14
     },
     "no-restricted-syntax": {
       "count": 1
@@ -975,7 +965,7 @@
   },
   "src/app/api/v1/models/catalog.ts": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 10
+      "count": 8
     }
   },
   "src/app/api/v1/models/catalogOpenrouter.ts": {
@@ -1753,6 +1743,11 @@
       "count": 1
     }
   },
+  "tests/integration/cliproxy-coexistence.test.ts": {
+    "@typescript-eslint/no-unused-vars": {
+      "count": 2
+    }
+  },
   "tests/integration/combo-live/_liveHarness.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 10
@@ -1924,11 +1919,6 @@
   "tests/integration/resilience-http-e2e.test.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 3
-    }
-  },
-  "tests/integration/services/cliproxy-coexistence.test.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
     }
   },
   "tests/integration/skills-pipeline.test.ts": {
@@ -3990,9 +3980,6 @@
   "tests/unit/proxy-registry.test.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 54
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     }
   },
   "tests/unit/proxy-resolution-status-filter.test.ts": {

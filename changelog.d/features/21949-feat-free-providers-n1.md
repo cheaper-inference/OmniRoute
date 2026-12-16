@@ -1,1 +1,0 @@
-- **feat(providers):** five OpenAI-compatible providers (cheapllm-shop, gizmo, kiosapi, plugsky, septor) join with free quotas sourced from their official pages (#21949)
