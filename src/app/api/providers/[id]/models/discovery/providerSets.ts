@@ -55,6 +55,7 @@ export const NAMED_OPENAI_STYLE_PROVIDERS = new Set([
   "ovhcloud",
   "sambanova",
   "orcarouter",
+  "nodecode",
   "unorouter",
   "uncloseai",
   "opencode-go",
