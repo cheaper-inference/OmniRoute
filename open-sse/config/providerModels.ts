@@ -1,5 +1,6 @@
 import { generateModels, generateAliasMap, type RegistryModel } from "./providerRegistry.ts";
 import { getVertexModelTargetFormat } from "./vertexModels.ts";
+import { isCheaperInferenceBatchVariant } from "./providers/registry/cheaperinference/modelPolicy.ts";
 import {
   getPublishedModelNpm,
   surfaceTargetFormatForNpm,
@@ -343,10 +344,34 @@ const DIGITALOCEAN_RESPONSES_MODELS = new Set([
   "openai-gpt-6-sol",
 ]);
 
-/** DigitalOcean picks the wire per model; every other ID stays on Chat Completions. */
+/**
+ * DigitalOcean picks the wire per model: `anthropic-claude-*` uses the native Messages API
+ * (the only one that carries `cache_control`), the Responses-only IDs use /v1/responses and
+ * every other ID stays on Chat Completions.
+ */
 function digitalOceanTargetFormat(alias: string, bareModelId: string): string | null {
   if (alias !== "digitalocean") return null;
+  if (bareModelId.startsWith("anthropic-claude-")) return "claude";
   return DIGITALOCEAN_RESPONSES_MODELS.has(bareModelId) ? "openai-responses" : "openai";
+}
+
+/**
+ * Cheaper Inference serves every non-batch `claude-*` id on the native Messages API, the
+ * only surface that carries the client's `cache_control` breakpoints. The seed catalog
+ * lags the live one (claude-fable-5.2, claude-opus-5.5, ... are synced or passthrough ids),
+ * and without this an unlisted Claude id goes out as Chat Completions with no prompt cache.
+ * `-batch` ids are served only by the batch endpoint and keep the default format.
+ */
+function cheaperInferenceTargetFormat(alias: string, bareModelId: string): string | null {
+  if (alias !== "cinf" && alias !== "cheaperinference") return null;
+  if (!bareModelId.toLowerCase().startsWith("claude-")) return null;
+  return isCheaperInferenceBatchVariant(alias, bareModelId) ? null : "claude";
+}
+
+function uncataloguedIdTargetFormat(alias: string, bareModelId: string): string | null {
+  return (
+    effortBaseTargetFormat(alias, bareModelId) || cheaperInferenceTargetFormat(alias, bareModelId)
+  );
 }
 
 export function getModelTargetFormat(aliasOrId: string, modelId: string): string | null {
@@ -364,8 +389,8 @@ export function getModelTargetFormat(aliasOrId: string, modelId: string): string
   if (catalogFormat) return catalogFormat;
   const sparkFormat = museSparkTargetFormat(alias, bareModelId);
   if (sparkFormat) return sparkFormat;
-  const effortFormat = effortBaseTargetFormat(alias, bareModelId);
-  if (effortFormat) return effortFormat;
+  const uncataloguedFormat = uncataloguedIdTargetFormat(alias, bareModelId);
+  if (uncataloguedFormat) return uncataloguedFormat;
   // #5842: OpenAI "*-pro" reasoning models (o1-pro, gpt-5.x-pro) are only served by
   // the native /v1/responses endpoint — /v1/chat/completions 404s ("only supported
   // in v1/responses"). Curated catalog entries are tagged explicitly; this heuristic

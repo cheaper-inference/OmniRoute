@@ -3,9 +3,8 @@
 // (fonts included); inline data survives (rendered under camo's own Content-Security-Policy, see
 // scripts/docs/readme-svg-shots.mjs).
 //
-// Everything else in a README diagram is the kit's Switzer, and Switzer is never embedded: its
-// licence forbids subsetting (packages/ui-kit/src/fonts/FFL.txt). scripts/docs/readme-outline.mjs
-// draws those roles as vector outlines instead and calls buildFontFaceCss() with what stays text.
+// scripts/docs/readme-outline.mjs draws the Inter roles as vector outlines and calls
+// buildFontFaceCss() with what stays text.
 //
 // The file is Google's *latin* subset (@fontsource/ibm-plex-mono/unicode.json → latin): arrows and
 // geometric shapes are not in it. A code character outside it throws here; a generator draws such a

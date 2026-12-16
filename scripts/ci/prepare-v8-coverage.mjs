@@ -8,7 +8,8 @@
 // prepareCoverageShards() called as a function stays serial unless "workers" is passed.
 //
 // Memory: every worker is a V8 isolate of this process and takes the job's
-// --max-old-space-size (8192 MB in NODE_OPTIONS) as its own heap limit; resourceLimits is
+// --max-old-space-size (NODE_OPTIONS: 8192 MB in the Coverage job, 2048 MB in a unit shard's
+// merge-shard step, so 5 isolates fit its 16 GB runner) as its own heap limit; resourceLimits is
 // ignored while that flag is set. A runaway worker would therefore exhaust the runner
 // instead of failing with a message. Measured use is far from that: 0.8 GB resident with 4
 // threads over 1,528 real raw inputs, 2.1 GB at the worst observed. What bounds it is the byte

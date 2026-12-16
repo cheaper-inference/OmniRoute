@@ -93,6 +93,25 @@ test("a queued retry survives reopening SQLite and exhausts four attempts with t
   }
 });
 
+test("connection.auth_failed reaches explicit subscribers only, never the wildcard", async () => {
+  const subscribed = createWebhook({
+    url: `${url}/auth-opt-in`,
+    events: ["connection.auth_failed"],
+  });
+  const wildcard = createWebhook({ url: `${url}/auth-wildcard`, events: ["*"] });
+  try {
+    await dispatchEvent("connection.auth_failed", {
+      provider: "codex",
+      connectionId: "conn-auth",
+      needsReauth: true,
+    });
+    assert.deepEqual(received.map((hit) => hit.path).sort(), ["/auth-opt-in"]);
+  } finally {
+    deleteWebhook(subscribed.id);
+    deleteWebhook(wildcard.id);
+  }
+});
+
 test("a failed OAuth refresh emits only safe fields to explicit subscribers", async (t) => {
   const subscribed = createWebhook({ url: `${url}/opt-in`, events: ["token.refresh_failed"] });
   const wildcard = createWebhook({ url: `${url}/wildcard`, events: ["*"] });

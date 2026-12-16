@@ -3,7 +3,7 @@
  *
  * POST /v1/systemone forwards one typed-decision request — a `state` plus a
  * map of `questions` (`noul` / `choice` / `score`) — to the backend selected by
- * resolveSystemOneTarget. Both backends share the same request/response wire
+ * the decisions route. Native and custom System One runtimes share a wire
  * shape, so the proxy is a model-rewriting passthrough: answers, calibrated
  * probabilities and usage (input/output tokens, cost) flow through untouched.
  * Decisions models are NOT chat models —
@@ -27,6 +27,7 @@ import {
   unwrapCloudflareDecision,
 } from "./systemOneCloudflare.ts";
 import { buildOllamaSystemOneBody, validateOllamaSystemOneBody } from "./systemOneOllama.ts";
+import { assertDispatchUrlAllowed, dispatchGuarded } from "../executors/dispatchPin.ts";
 
 export interface SystemOneCredentials {
   apiKey?: string | null;
@@ -103,6 +104,10 @@ function buildSuccessResponse(
 /** Shortest run of a secret's characters that is treated as that secret. */
 const SECRET_FRAGMENT_LEN = 8;
 
+function shouldRedactConnectionSecrets(target: SystemOneTarget): boolean {
+  return target.backend === "cloudflare" || target.backend === "custom";
+}
+
 /**
  * Strip this connection's own secrets (token, Cloudflare account id) from text
  * that leaves the handler. Upstream errors and transport exceptions may echo
@@ -146,8 +151,7 @@ function redactConnectionSecrets(text: string, credentials: SystemOneCredentials
  * later sanitizer pass cannot turn an escaped secret back into plain text.
  */
 function safeErrorText(text: string, options: SystemOneProxyOptions): string {
-  // TypeSafe/OpenRouter keep #17994's behaviour; the Cloudflare URL carries the account id.
-  if (options.target.backend !== "cloudflare") return text;
+  if (!shouldRedactConnectionSecrets(options.target)) return text;
   // Before and after: the sanitizer both truncates and decodes escapes.
   const pre = redactConnectionSecrets(text, options.credentials);
   return redactConnectionSecrets(sanitizeErrorMessage(pre), options.credentials);
@@ -243,10 +247,28 @@ function buildDecisionRequest(
     );
   }
   if (target.backend === "ollama-local") return buildOllamaDecisionRequest(options);
+  const url = target.backend === "custom" ? resolveCustomDecisionUrl(target) : target.upstreamUrl;
+  if (!url && target.backend === "custom") {
+    return { status: 400, message: "Invalid or blocked System One base URL" };
+  }
   return {
-    url: target.upstreamUrl,
+    url,
     body: { model: target.upstreamModel, state: body.state, questions: body.questions },
   };
+}
+
+function resolveCustomDecisionUrl(target: SystemOneTarget): string {
+  try {
+    assertDispatchUrlAllowed(target.provider, target.upstreamUrl);
+    const url = new URL(target.upstreamUrl);
+    url.search = "";
+    url.hash = "";
+    const path = url.pathname.replace(/\/+$/, "");
+    url.pathname = path.endsWith("/systemone") ? path : `${path.replace(/\/v1$/, "")}/v1/systemone`;
+    return url.toString();
+  } catch {
+    return "";
+  }
 }
 
 function postDecision(
@@ -254,8 +276,7 @@ function postDecision(
   request: DecisionRequest,
   token: string | null | undefined
 ): Promise<Response> {
-  const fetchImpl: typeof fetch = options.fetchImpl ?? fetch;
-  return fetchImpl(request.url, {
+  const init: RequestInit = {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -264,6 +285,15 @@ function postDecision(
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: JSON.stringify(request.body),
+  };
+  const { target, fetchImpl } = options;
+  if (target.backend !== "custom") return (fetchImpl ?? fetch)(request.url, init);
+
+  // A configured URL must never forward the decision body or key to a redirect target.
+  init.redirect = "error";
+  if (fetchImpl) return fetchImpl(request.url, init);
+  return dispatchGuarded(target.provider, request.url, init, {
+    providerSpecificData: { baseUrl: target.upstreamUrl },
   });
 }
 
@@ -325,7 +355,7 @@ interface DecisionOutcome {
   status: number;
   ok: boolean;
   parsed: SystemOneUpstreamResponse | null;
-  /** Raw upstream text (connection secrets already removed for Cloudflare errors). */
+  /** Upstream text, with connection secrets removed from Cloudflare and custom errors. */
   text: string;
   usage: SystemOneUpstreamResponse["usage"];
   answeredModel: string;
@@ -338,12 +368,12 @@ async function readDecisionResponse(
   res: Response
 ): Promise<DecisionOutcome> {
   const raw = await res.text();
-  const isCloudflare = options.target.backend === "cloudflare";
+  const redact = shouldRedactConnectionSecrets(options.target);
   // Redact before parseUpstreamBody truncates a non-JSON error body: a secret
   // cut off at the cap would no longer match exactly. Only the connection's
   // own secrets here; the shared sanitizer runs on the extracted message, so
   // the JSON envelope stays parseable.
-  const text = res.ok || !isCloudflare ? raw : redactConnectionSecrets(raw, options.credentials);
+  const text = res.ok || !redact ? raw : redactConnectionSecrets(raw, options.credentials);
   const normalized = normalizeBackendBody(
     options.target,
     res.status,
@@ -352,9 +382,9 @@ async function readDecisionResponse(
   );
   const { parsed } = normalized;
   const ok = normalized.status >= 200 && normalized.status < 300;
-  // A failed Cloudflare call never reports an upstream-supplied model name.
+  // A failed Cloudflare or custom call never reports an upstream-supplied model name.
   const answeredModel =
-    ok || !isCloudflare
+    ok || !redact
       ? resolveAnsweredModel(parsed, options)
       : options.requestedModel || options.target.provider;
   const rawError = upstreamErrorMessage(parsed);

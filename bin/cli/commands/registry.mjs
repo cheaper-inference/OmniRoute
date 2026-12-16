@@ -45,6 +45,7 @@ import { registerCombo } from "./combo.mjs";
 import { registerStatus } from "./status.mjs";
 import { registerLogs } from "./logs.mjs";
 import { registerUpdate } from "./update.mjs";
+import { registerUninstall } from "./uninstall.mjs";
 import { registerBackup, registerRestore } from "./backup.mjs";
 import { registerHealth } from "./health.mjs";
 import { registerQuota } from "./quota.mjs";
@@ -91,7 +92,7 @@ import { registerPlugin } from "./plugin.mjs";
 import { registerRadar } from "./radar.mjs";
 import { registerPacks } from "./packs.mjs";
 
-export function registerCommands(program) {
+export function registerCommands(program, { operatorAgyEnv } = {}) {
   registerMemory(program);
   registerSkills(program);
   registerAudit(program);
@@ -120,7 +121,7 @@ export function registerCommands(program) {
   registerStream(program);
   registerSimulate(program);
   registerCost(program);
-  registerUsage(program);
+  registerUsage(program, { operatorAgyEnv });
   registerServe(program);
   registerStop(program);
   registerRestart(program);
@@ -139,6 +140,7 @@ export function registerCommands(program) {
   registerStatus(program);
   registerLogs(program);
   registerUpdate(program);
+  registerUninstall(program);
   registerBackup(program);
   registerRestore(program);
   registerHealth(program);
@@ -151,7 +153,7 @@ export function registerCommands(program) {
   registerEnv(program);
   registerTestProvider(program);
   registerCompletion(program);
-  registerRuntime(program);
+  registerRuntime(program, { operatorAgyEnv });
   registerTray(program);
   registerAutostart(program);
   registerRepl(program);

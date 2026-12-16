@@ -4,28 +4,24 @@
 
 ---
 
-> **Tushen gaskiya:** `open-sse/utils/publicCreds.ts`
-> **Gwaje-gwaje:** `tests/unit/publicCreds.test.ts`
-> **Sabuntawa na ƙarshe:** 2026-08-07 — v3.8.50
-> **Masu karatu:** Injiniyoyin da ke haɗa masu samarwa waɗanda ke rarraba OAuth client_id / client_secret / Firebase Web API keys na jama'a a cikin public CLIs ɗinsu.
-> **Matsayi:** **WAJIBI** ga duk sabon lambar da ke saka alamomin upstream.
+> **Tushen gaskiya:** `open-sse/utils/publicCreds.ts`** Gwaje-gwaje:** `tests/unit/publicCreds.test.ts`** Masu sauraro:** Injiniyoyi masu haɗawa da ke jigilar jama'a OAuth client_id / client_secret / Firebase Web API keys a cikin jama'a CLIs.** Matsayi:****MANDATORY** don duk sabon lambar da ke haɗa abubuwan ganowa na sama.
 
-## Dalilin kasancewar wannan
+## Me yasa wannan akwai
 
-- [OAuth 2.0 don native apps (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret na installed apps na jama'a ne; PKCE ne ke samar da ainihin tsaro.
-- [Firebase API keys](https://firebase.google.com/docs/projects/api-keys) — Web client identifiers na jama'a ne bisa ƙira.
+- [OAuth 2.0 don aikace-aikacen asali (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret don shigar apps na jama'a ne; PKCE yana samar da ainihin tsaro.
+- [Firebase API maɓallan](https://firebase.google.com/docs/projects/api-keys) — Masu gano abokin ciniki na Yanar gizo jama'a ne ta ƙira.
 
-Dole ne OmniRoute ya saka waɗannan ƙimomin domin masu amfani waɗanda ba su saita `.env` ba su ci gaba da samun OAuth flow mai aiki kai tsaye. Idan babu embedded fallback, masu samar da Gemini / Antigravity za su daina aiki ga duk mai amfani da ya bi hanyar "kawai yi clone sannan ka gudanar".
+OmniRoute dole ne ya haɗa waɗannan dabi'u don haka masu amfani waɗanda ba su saita `.env` ba har yanzu suna samun gudana OAuth mai aiki daga cikin akwatin. Ba tare da koma baya ba, masu samar da Gemini / Antigravity sun daina aiki ga kowane mai amfani da ke bin hanyar "kawai clone da gudu".
 
-Duk da haka, **GitHub Secret Scanning**, **Semgrep**, da makamantan pattern scanners suna gano literal values kamar `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com`. Kowace release tana zama cike da false positives masu hayaniya, push protection yana toshe halastattun commits, sannan operators su daina amincewa da alert feed.
+Duk da haka, dabi'u na zahiri kamar `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` sun dace da su**GitHub Binciken Sirrin** ,** Semgrep** , da makamantan na'urorin daukar hoto. Kowane sakin yana zama rafi mai hayaniya na tabbataccen ƙarya, tura kariya tana toshe ayyukan halal, kuma masu aiki sun daina amincewa da ciyarwar faɗakarwa.
 
-Helper ɗin `open-sse/utils/publicCreds.ts` yana warware waɗannan matsalolin biyu a lokaci guda:
+Mai taimakon `open-sse/utils/publicCreds.ts` yana magance matsalolin biyu lokaci guda:
 
-- Yana saka public identifier a matsayin **XOR-masked byte sequence** (babu scanner pattern a cikin source).
-- Yana decode a lokacin runtime ta hanyar `decodePublicCred` / `resolvePublicCred`.
-- Yana gano raw values waɗanda suka riga suka bi sanannun prefixes (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) kuma ya bar su yadda suke ba tare da canji ba, don haka masu amfani da ke da raw values a cikin `.env` ɗinsu na yanzu za su ci gaba da aiki tare da **zero migration**.
+- Haɗa mai gano jama'a azaman a** Tsarin byte mai rufe fuska ta XOR** (babu tsarin na'urar daukar hotan takardu a tushe).
+- Yana yanke hukunci a lokacin aiki ta hanyar `decodePublicCred` / `resolvePublicCred`.
+- Yana gano ɗanyen dabi'u waɗanda suka riga sun bi sanannun prefixes (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) kuma ya wuce su ta cikin waɗanda ba su canzawa ba, don haka masu amfani da ɗanyen dabi'u a cikin `.env` da suke da su suna ci gaba da aiki tare da** hijirar sifili** .
 
-Wannan **obfuscation ne, ba encryption ba.** Duk wanda ya karanta source zai iya dawo da ƙimar — kuma hakan ba matsala ba ne domin ƙimar ta jama'a ce bisa ƙira. Manufa ɗaya kawai ita ce guje wa dacewa da scanner regex.
+Wannan shine** obfuscation, ba boye-boye ba.** Duk wanda ya karanta tushen zai iya dawo da darajar — wanda yake da kyau saboda ƙimar jama'a ta ƙira ce. Manufar kawai shine a guje wa matches regex scanner.
 
 ## Tsarin da ya zama wajibi
 

@@ -245,33 +245,41 @@
 
 ---
 
-## 🎨 Kombinacije
+## 🎨 Цомбос
 
-Kombinovane kartice možete preurediti direktno u **Dashboard → Combos** povlačenjem ručke na svakoj kartici. Redosled se čuva u SQLite bazi i vraća prilikom ponovnog učitavanja.
+Можете директно да промените редослед комбинованих картица** Дасхбоард → Цомбос** превлачењем ручке на свакој картици. Налог се чува у SQLite и враћа се при поновном учитавању.
 
-### Primer 1: Maksimizujte pretplatu → Jeftina rezerva
+### Пронађите добављача, модел или налог
+
+У Цомбо-у Креирај или измени, бирачи добављача, модела, налога и комбинованих референци корак по корак укључују поље за локалну претрагу. Претражујте према приказаном имену, идентификатору, алиасу добављача или извору модела, а затим кликните на резултат или користите тастере са стрелицама и Ентер. Више термина за претрагу морају се сви подударати. Брисањем претраге или притиском на Есцапе изабрана вредност остаје непромењена.
+
+Аутоматски избор налога остаје видљив током претраге. Његова опциона листа ограничења налога има посебан филтер: изабрани налози ван видљивих резултата остају изабрани, а број их укључује. Скривени фрагменти е-поште се не могу претраживати док је приватност е-поште укључена. Додајте корак и сачувајте комбинацију као и обично; куцање упита ништа не чува нити тестира.
+
+Иста локална претрага је доступна за моделе тестирања везе, прилагођене CLI подразумеване и алиас моделе и изборе сачуваних проксија. Постојеће радње чувања, примене и тестирања остају одвојене.
+
+### Пример 1: Повећајте претплату на → Јефтину резервну копију
 
 ```
 Dashboard → Combos → Create New
 
 Name: premium-coding
 Models:
-  1. cc/claude-opus-4-7 (Primarni model iz pretplate)
-  2. glm/glm-4.7 (Jeftina rezerva, $0.6/1M)
-  3. minimax/MiniMax-M2.7 (Najjeftinija rezervna opcija, $0.3/1M)
+  1. cc/claude-opus-4-7 (Subscription primary)
+  2. glm/glm-4.7 (Cheap backup, $0.6/1M)
+  3. minimax/MiniMax-M2.7 (Cheapest fallback, $0.3/1M)
 
 Use in CLI: premium-coding
 ```
 
-### Primer 2: Samo besplatno (bez troškova)
+### Пример 2: Само бесплатно (нулта цена)
 
 ```
 Name: free-combo
 Models:
-  1. if/kimi-k2.7-code (naveden besplatan pristup; mogu se primenjivati ograničenja provajdera)
-  2. kr/qwen3-coder-next (Kiro besplatna rezerva)
+  1. if/kimi-k2.7-code (listed free access; provider limits may apply)
+  2. kr/qwen3-coder-next (Kiro free fallback)
 
-Cost: trenutno naveden kao $0; uslovi i dostupnost se mogu promeniti
+Cost: currently listed as $0; terms and availability may change
 ```
 
 ---
@@ -431,7 +439,7 @@ omniroute autostart disable
 ### VPS Деплоимент
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
 export JWT_SECRET="your-secure-secret-change-this"
@@ -513,8 +521,8 @@ depends="openssl"
 short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -628,57 +636,74 @@ post_install() {
 ## 📊 Доступни модели
 
 <details>
-<summary><b>Прикажи све доступне моделе</b></summary>
+<summary><b>Погледајте све доступне моделе</b></summary>
 
-> Списак у наставку је припремљен на основу `open-sse/config/providerRegistry.ts` за v3.8.0. Каталози у облаку (Gemini, OpenRouter итд.) синхронизују се динамички — за потпун ажурни каталог отворите **Контролна табла → Добављачи → [добављач] → Доступни модели** или позовите `GET /api/models/catalog`.
+> Листа испод је састављена од `open-sse/config/providerRegistry.ts` за в3.8.0. Каталози у облаку (Gemini, OpenRouter, итд.) се динамички синхронизују — за потпуни отворени каталог уживо** Контролна табла → Провајдери → [провајдер] → Доступни модели** или позовите `GET /api/models/catalog`.
 >
-> Ако је уграђени списак неког добављача застарео, на тој страници користите **Увези из /models** (или омогућите **Аутоматску синхронизацију**) да бисте преузели актуелни каталог са изворног сервиса. Ово је проверено у v3.8.50 за LLM7.io (`gemini-3.1-flash-lite`) и UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); анонимни приступ сервису Pollinations остао је ограничен изворним сервисом током истог циклуса тестирања.
+> Ако се уграђена листа добављача променила, користите** Увоз из /моделс** на тој страници (или омогућите** Ауто-Синц** ) да повучете узводни каталог уживо. Ово је верификовано у в3.8.50 за LLM7.ио (`gemini-3.1-flash-lite`) и UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); Анонимни приступ опрашивања остао је ограничен узводно током истог проласка теста.
 
-**Claude Code (`cc/`)** — OAuth за Pro/Max: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**Claude код (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
-**Codex (`cx/`)** — OAuth за Plus/Pro: `cx/gpt-5.5` (+ нивои напора: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
+**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ нивои напора: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
 **GitHub Copilot (`gh/`)** — OAuth: `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — БЕСПЛАТНИ OAuth: користите ажурни каталог приказан у одељку **Контролна табла → Добављачи → Kiro → Доступни модели**. Доступност зависи од налога и тарифног плана.
+**Kiro (`kr/`)** — FREE OAuth: користите каталог уживо приказан испод** Контролна табла → Провајдери → Kiro → Доступни модели** . Доступност зависи од налога и плана.
 
-**Qoder (`if/`)** — БЕСПЛАТНИ OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
+**Qoder (`if/`)** — FREE OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
 
-**GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — 0,2–0,6 USD/1M: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
+**GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — $0.2–0.6/1M: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
 
-**MiniMax (`minimax/`, `minimax-cn/`)** — 0,2 USD/1M: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
+**MiniMax (`minimax/`, `minimax-cn/`)** — $0.2/1M: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
 
-**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — 9 USD месечно или по употреби: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
+**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/mo стан или по употреби: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
 
 **DeepSeek (`ds/`)** — API кључ: `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
 
-**Groq (`groq/`)** — Ултрабрзо: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
+**Groq (`groq/`)** — Ултра-брзи: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
 
-**xAI (`xai/`)** — Изворни Grok: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
+**xAI (`xai/`)** — Grok изворни: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — Хостовано у ЕУ: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — хостује у ЕУ: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral повлачи Цодестрал 31.12.2026; OmniRoute га одбија са 410 од тог датума)
 
-**Perplexity (`pplx/`)** — Допуњено претрагом: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**збуњеност (`pplx/`)** — Проширено претраживање: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
-**Together AI (`together/`)** — Отвореног кода: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (бесплатно), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
+**Together AI (`together/`)** — Отворени извор: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (бесплатно), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
-**Fireworks AI (`fireworks/`)** — Брзо извођење: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
+**Fireworks AI (`fireworks/`)** — Брзо закључивање: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
 
-**Cerebras (`cerebras/`)** — На нивоу плочице: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
+**Cerebras (`cerebras/`)** — Ваферна скала: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
 
-**Cohere (`cohere/`)** — Усмерено на RAG: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
+**Cohere (`cohere/`)** — фокусиран на РАГ: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
 
-**NVIDIA NIM (`nvidia/`)** — За предузећа: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
+**NVIDIA NIM (`nvidia/`)** — Ентерприсе: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
 
-**Baidu Qianfan (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
+**Baidu Кианфан (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
 
-**Ollama Cloud (`ollama-cloud/`)**: `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
+**Ollama облак (`ollama-cloud/`)** : `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)**: Синхронизује се уживо за сваки API кључ са сервиса Google — нема статичког списка. Повежите кључ у одељку **Контролна табла → Добављачи**, а затим користите **Доступни модели** да бисте увезли актуелни каталог (нпр. `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
+**Gemini (Google Цлоуд `gemini/`)** : Синхронизовано уживо по API кључу са Google — без статичне листе. Повежите кључ** Контролна табла → Провајдери** затим користите** Доступни модели** да увезете тренутни каталог (нпр. `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
 
-**Други компатибилни добављачи** (изабрани): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (преко `aws-bedrock`), `azure-ai`, `openrouter` (каталог прослеђивања), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. Сваки од њих одржава сопствени списак модела у датотеци `providerRegistry.ts` и може се аутоматски синхронизовати када добављач излаже крајњу тачку `/models`.
+#### Вертек AI са подразумеваним акредитивима апликације
 
-**Напомена о ID-овима модела:** OmniRoute користи изворне ID-ове добављача (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Неки ID-ови садрже верзије са тачкама јер их изворни API тако захтева. Ако модел није наведен изнад, покрените `omniroute models --search <term>` или позовите `GET /api/models/catalog` да бисте потврдили доступност.
+ADC је подразумевано искључен. Прво поставите `OMNIROUTE_VERTEX_ADC=true` на сервер: омогућава Вертек конекцију без кључа да користи сопствени Google Цлоуд идентитет OmniRoute хоста.
+
+За локални OmniRoute сервер, покрените ове команде као корисник који покреће сервер:
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+Започните OmniRoute са тим окружењем. У** Контролна табла → Провајдери** , додати а** Вертек AI** или** Вертек AI Партнерс** везу. Оставите поље акредитива празно, унесите Google Цлоуд пројекат ID ако желите да замените пројекат сервера и изаберите регион. Подразумевани регион је `us-central1`. Користите** Провери** да потврдите да сервер може да добије токен пре чувања.
+
+Испоручени API кључ или акредитив налога услуге имају предност. Када је поље празно, OmniRoute проверава `GOOGLE_APPLICATION_CREDENTIALS` налог услуге или JSON датотеку овлашћеног корисника, затим локалну ADC датотеку коју је креирао гцлоуд, затим приложени налог услуге на Google Цлоуд-у. Покрените гцлоуд где OmniRoute процес може да прочита своју ADC датотеку. За удаљени сервер или контејнер наведите акредитиве у том окружењу.
+
+Пројекат повезивања има предност над `GOOGLE_CLOUD_PROJECT` и `GCLOUD_PROJECT`. Ако ниједна није подешена, датотека налога услуге или Google Цлоуд рунтиме може да обезбеди свој пројекат. Корисничка ADC датотека гцлоуд-а може поставити пројекат квоте одвојено од пројекта Вертек ресурса. Погледајте [Google Цлоуд водич за подешавање ADC](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) а и [захтеве пројекта за REST квоте](https://docs.cloud.google.com/docs/authentication/rest).
+
+**Други компатибилни провајдери** (изабрано): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (преко `aws-bedrock`), `azure-ai`, `openrouter` (пролазни каталог), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink` `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21` `gigachat` Сваки одржава сопствену листу модела у `providerRegistry.ts` и може се аутоматски синхронизовати када провајдер изложи `/models` крајњу тачку.
+
+**Напомена о моделу IDs:** OmniRoute користи IDs изворни провајдер (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Неки IDs укључују верзије са тачкама јер их узводни API тако очекује. Ако модел није наведен изнад, покрените `omniroute models --search <term>` или притисните `GET /api/models/catalog` да бисте потврдили доступност.
 
 </details>
 
@@ -752,7 +777,7 @@ prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (
 
 ### Ланац OmniRoute Пеерс
 
-Други OmniRoute гејтвеј се може додати као а** Прилагођени ОпенАИ-компатибилан** провајдера. Користите `/v1` базу URL партнера и наменски API кључ са најмањим привилегијама које је издао тај равноправни рачунар.
+Други OmniRoute гејтвеј се може додати као а** Прилагођени ОпенАИ-компатибилан** провајдер. Користите равноправну `/v1` базу URL и наменски API кључ са најмањим привилегијама које је издао тај равноправни рачунар.
 
 За реципрочне или вишеструке ланце, омогућите заштиту петље за избор на сваком мрежном пролазу:
 
@@ -772,7 +797,7 @@ OMNIROUTE_PEER_MAX_HOPS=4
 
 `X-OmniRoute-Peer-Trace` заглавље примају само захтеви послати на експлицитно дозвољену листу равноправних URL. Мрежни пролаз одбацује поновљене инстанце ID или исцрпљени буџет скока са HTTP `508 Loop Detected`; обични узводни провајдери не добијају метаподатке од колега.
 
-Уланчавање равноправних корисника није репликација базе података или прелазак на грешку хоста. Сваки мрежни пролаз чува независно SQLite стање, кеш меморије, бројаче стопа и сесије. Користите проверени обрнути прокси или прелазак на грешку клијента за доступност active/passive или active/active и никада не монтирајте једну SQLite базу података у више покренутих OmniRoute инстанци.
+Уланчавање равноправних корисника није репликација базе података или прелазак на грешку хоста. Сваки мрежни пролаз чува независно стање SQLite, кеш меморије, бројаче стопа и сесије. Користите проверени обрнути прокси или прелазак на грешку клијента за доступност active/passive или active/active и никада не монтирајте једну SQLite базу података у више покренутих OmniRoute инстанци.
 
 ### Руте наменских добављача
 
@@ -842,7 +867,7 @@ curl http://localhost:20128/api/models/catalog
 
 Приступ преко** Контролна табла → Транслатор** . Отклоните грешке и визуализујте како OmniRoute преводи API захтеве између провајдера.
 
-| Моде             | сврха                                                                                      |
+| Режим            | Сврха                                                                                      |
 | ---------------- | ------------------------------------------------------------------------------------------ |
 | **Игралиште**    | Изаберите source/target формате, налепите захтев и одмах погледајте преведени излаз        |
 | **Цхат Тестер**  | Шаљите поруке ћаскања уживо преко проксија и прегледајте цео request/response циклус       |
@@ -874,7 +899,7 @@ curl http://localhost:20128/api/models/catalog
 
 **Напредне комбиноване и аутоматске стратегије** (подесиво по комбинацији или преко `auto/*` префикса — погледајте [AUTO-COMBO.md](../routing/AUTO-COMBO.md) ):
 
-- `priority` — строги ред, никад кружни
+- `priority` — строги поредак, никад кружни
 - `weighted` — пропорционални саобраћај подељен по тежини по моделу
 - `fill-first` — испразните први модел док се не досегну границе
 - `round-robin` / `strict-random` / `random`
@@ -882,8 +907,8 @@ curl http://localhost:20128/api/models/catalog
 - `least-used` и `cost-optimized`
 - `auto` — на основу резултата за све кандидате
 - `lkgp` (Последњи познати добар провајдер) — закачи последњег успешног провајдера, а затим се врати на правила
-- `context-optimized` — бира модел са највећим прозором слободног контекста
-- `context-relay` — повезује моделе дугог контекста за следећа скретања
+- `context-optimized` — прво испробава модел са највећим познатим прозором контекста
+- `context-relay` — приоритетни налог плус резиме примопредаје када се разговор премести на други налог
 
 #### Екстерно лепљиво заглавље сесије
 
@@ -1045,6 +1070,8 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 **Валидација увоза:** Увезена датотека је валидирана за интегритет (SQLite прагма провера), потребне табеле (`provider_connections`, `provider_nodes`, `combos`, `api_keys`) и величину (макс. 100МБ).
 
+**Системски API кључеви:** оба преузимања изостављају тајну API кључева у власништву система (кључеви које серверска функција креира и користи само унутар сервера). `.sqlite` датотека и архива уместо тога садрже нетајни маркер, тако да након увоза преузете датотеке ти кључеви више не могу да се користе (`required_api_key_unavailable`) и функција која их поседује мора да веже нови кључ. Враћање резервне копије сервера помоћу ид-а (`POST /api/db-backups`) задржава их. Обични API кључеви се извозе као и раније.
+
 **Случајеви употребе:**
 
 - Мигрирајте OmniRoute између машина
@@ -1075,7 +1102,7 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 Приступ преко** Контролна табла → Трошкови** .
 
-| Таб         | сврха                                                                                                    |
+| Таб         | Сврха                                                                                                    |
 | ----------- | -------------------------------------------------------------------------------------------------------- |
 | **Буџет**   | Поставите ограничења потрошње по API кључу са daily/weekly/monthly буџетима и праћењем у реалном времену |
 | **Прицинг** | Прегледајте и уредите уносе цена модела — цене по 1К input/output токена по добављачу                    |
@@ -1330,34 +1357,36 @@ Pogledajte [API_REFERENCE.md](../reference/API_REFERENCE.md) za kompletan katalo
 
 ---
 
-## 💻 Interni CLI
+## 💻 Унутрашњи CLI
 
-OmniRoute dolazi sa internim CLI-jem (`omniroute …`) za podešavanje, dijagnostiku i kontrolu rada. Ovo je **odvojeno od stranice „CLI Tools” u dashboard-u**, koja konfiguriše CLI alate trećih strana (Claude Code, Cursor, Codex, Cline, …) da bi mogli da komuniciraju sa OmniRoute-om.
+OmniRoute испоручује интерни CLI (`omniroute …`) за подешавање, дијагностику и контролу времена рада. Ово је** одвојено од странице „CLI Тоолс“ на контролној табли** , који конфигурише CLIs треће стране (Claude Цоде, Cursor, Codex, Cline, …) тако да могу да разговарају са OmniRoute.
 
 ```bash
-omniroute setup                    # Interaktivni čarobnjak (lozinka, provajderi, kombinacije)
-omniroute setup --non-interactive  # Pogodno za CI
-omniroute doctor                   # Dijagnostika ispravnosti (data direktorijum, baza, provajderi, portovi)
-omniroute providers available      # Prikaz podržanih provajdera
-omniroute providers list           # Prikaz konfigurisanih konekcija
-omniroute providers test <id>      # Testiranje konekcije provajdera u realnom vremenu
-omniroute combos list              # Prikaz kombinacija
-omniroute combos switch <name>     # Postavljanje podrazumevane kombinacije
-omniroute models                   # Prikaz dostupnih modela (--json, --search)
-omniroute keys add | list | remove # Upravljanje API ključevima iz terminala
-omniroute backup                   # Snimak konfiguracije i baze podataka
-omniroute restore [<timestamp>]    # Vraćanje iz snimka
-omniroute health                   # Detaljno stanje sistema (breakeri, keš, memorija)
-omniroute quota                    # Iskorišćenost kvote provajdera
-omniroute mcp status                # Status MCP servera
-omniroute a2a status                # Status A2A servera
-omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tuneli
-omniroute reset-password           # Resetovanje admin lozinke
-omniroute --mcp                    # Pokretanje MCP servera preko stdio
-omniroute --port 3000              # Pokretanje servera na proizvoljnom portu
+omniroute setup                    # Interactive wizard (password, providers, combos)
+omniroute setup --non-interactive  # CI-friendly
+omniroute doctor                   # Local diagnostics (config, DB, ports, Node runtime, native deps)
+omniroute chat "<prompt>"          # One-shot chat prompt (also --file / --stdin)
+omniroute repl                     # Interactive terminal chat (/model, /combo, /skill, /memory)
+omniroute providers available      # List supported providers
+omniroute providers list           # List configured connections
+omniroute providers test <id>      # Live test a provider connection
+omniroute combos list              # List combos
+omniroute combos switch <name>     # Set default combo
+omniroute models                   # List available models (--json, --search)
+omniroute keys add | list | remove # Manage API keys from the terminal
+omniroute backup                   # Snapshot config + DB
+omniroute restore [<timestamp>]    # Restore from a snapshot
+omniroute health                   # Detailed health (breakers, cache, memory)
+omniroute quota                    # Provider quota usage
+omniroute mcp status               # MCP server status
+omniroute a2a status               # A2A server status
+omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tunnels
+omniroute reset-password           # Reset the admin password
+omniroute --mcp                    # Start MCP server over stdio
+omniroute --port 3000              # Start the server on a custom port
 ```
 
-Savet: kombinujte `omniroute doctor --json` sa alatom za monitoring da biste dobijali upozorenja o neispravnim konekcijama provajdera.
+Савет: упарите `omniroute doctor --json` са својим алатом за праћење да бисте упозорили на покварену локалну инсталацију. `doctor` не тестира везе провајдера; користите `omniroute providers test <id>` за то.
 
 ---
 

@@ -73,6 +73,20 @@ body:
         - label: This is not a shared key, wallet offer or multi-account trick
           required: true
 
+  - type: input
+    id: referral_link
+    attributes:
+      label: Your referral link (optional)
+      description: >-
+        If we approve this offer and the program's terms allow public posting, we show this link on the offer for 7 days. This field is public.
+
+  - type: input
+    id: referral_terms
+    attributes:
+      label: Referral program terms (optional)
+      description: >-
+        Link to the program's terms so we can check that public posting is allowed. This field is public.
+
   - type: checkboxes
     id: reward
     attributes:
