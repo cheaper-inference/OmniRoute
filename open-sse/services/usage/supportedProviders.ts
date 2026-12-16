@@ -25,6 +25,7 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   "amazon-q",
   "github",
   "codex",
+  "codex-app-server",
   "claude",
   "anthropic",
   "cursor",

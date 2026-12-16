@@ -1394,5 +1394,14 @@
     "verifyOk": "kollha tal-packs installati verifikati",
     "verifyFailed": "{count} pack(s) falla l-verifika",
     "noneInstalled": "ebda packs opzjonali installati"
+  },
+  "uninstall": {
+    "description": "Uninstall OmniRoute: waqqaf il-proċess PM2 u neħħi l-pakkett globali npm",
+    "full": "Ħassar ukoll id-direttorju tad-dejta, wara li tikkopja l-backups tal-konfigurazzjoni tal-klijent minnha",
+    "yes": "Ħassar id-direttorju tad-data bi --full mingħajr ma titlob",
+    "needsYes": "--full tħassar {dataDir}. Mexxi l-kmand mill-ġdid --yes biex tikkonferma.",
+    "confirmFull": "Ħassar id-direttorju tad-data {dataDir}? Il-backups tal-konfigurazzjoni tal-klijent jiġu kkupjati l-ewwel.",
+    "cancelled": "Iddiżinstalla ikkanċellata. Xejn ma nbidel.",
+    "failed": "Ma setgħetx tħaddem il-uninstaller: {reason}"
   }
 }

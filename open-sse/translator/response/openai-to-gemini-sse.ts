@@ -274,6 +274,22 @@ export function openAIChunkToGeminiChunk(
   return out;
 }
 
+function copyGeminiResponseHeaders(source: Headers): Headers {
+  const headers = new Headers();
+  source.forEach((value, name) => {
+    const normalized = name.toLowerCase();
+    if (
+      normalized.startsWith("x-omniroute-") ||
+      normalized === "retry-after" ||
+      normalized.includes("ratelimit") ||
+      normalized.includes("rate-limit")
+    ) {
+      headers.set(name, value);
+    }
+  });
+  return headers;
+}
+
 /**
  * Wrap an OpenAI-SSE upstream `Response` and return a new `Response` whose
  * body is the equivalent Gemini SSE stream.
@@ -371,13 +387,10 @@ export function transformOpenAISSEToGeminiSSE(upstreamResponse: Response, model:
     },
   });
 
-  return new Response(upstreamResponse.body.pipeThrough(transform), {
-    status: 200,
-    headers: {
-      "Content-Type": "text/event-stream",
-      "Cache-Control": "no-cache",
-    },
-  });
+  const headers = copyGeminiResponseHeaders(upstreamResponse.headers);
+  headers.set("Content-Type", "text/event-stream");
+  headers.set("Cache-Control", "no-cache");
+  return new Response(upstreamResponse.body.pipeThrough(transform), { status: 200, headers });
 }
 
 interface OpenAIToolCall {
@@ -394,6 +407,7 @@ interface OpenAIMessage {
 }
 
 interface OpenAINonStreamChoice {
+  index?: number;
   message?: OpenAIMessage;
   finish_reason?: string | null;
 }
@@ -416,56 +430,10 @@ interface GeminiNonStreamResponse {
   usageMetadata?: GeminiUsageMetadata;
 }
 
-/**
- * Convert an OpenAI Chat Completions JSON response into a Gemini
- * `GenerateContentResponse` JSON. Used by the non-streaming
- * `:generateContent` path.
- */
-export async function convertOpenAIResponseToGemini(
-  response: Response,
-  model: string
-): Promise<Response> {
-  if (!response.ok) return response;
-
-  let body: OpenAINonStreamResponse;
-  try {
-    body = (await response.json()) as OpenAINonStreamResponse;
-  } catch (err) {
-    // Body wasn't JSON. Surface a Gemini-shape error so the SDK doesn't
-    // choke on an unexpected payload.
-    return Response.json(
-      { error: { message: sanitizeErrorMessage(err), code: response.status } },
-      {
-        status: response.status,
-        headers: { "Content-Type": "application/json" },
-      }
-    );
-  }
-
-  // Already Gemini-shape (some upstreams may pre-translate) — pass through.
-  if (body.candidates) {
-    return Response.json(body, {
-      headers: { "Content-Type": "application/json" },
-    });
-  }
-
-  // Surface upstream error objects untouched.
-  if (body.error) {
-    return Response.json(body, {
-      status: response.status,
-      headers: { "Content-Type": "application/json" },
-    });
-  }
-
-  const choice = body.choices?.[0];
-  if (!choice || !choice.message) {
-    return Response.json(body, {
-      headers: { "Content-Type": "application/json" },
-    });
-  }
-
-  const { message, finish_reason } = choice;
-
+function openAIMessageToGeminiParts(message: OpenAIMessage): {
+  parts: GeminiPart[];
+  malformedCall: boolean;
+} {
   const parts: GeminiPart[] = [];
   const reasoningText = getReadableReasoningValue(message);
   if (reasoningText) {
@@ -484,19 +452,63 @@ export async function convertOpenAIResponseToGemini(
     if (args) parts.push({ functionCall: { name: tc.function?.name || "", args } });
     else malformedCall = true;
   }
+  return { parts, malformedCall };
+}
 
-  const finishReason = malformedCall
-    ? "MALFORMED_FUNCTION_CALL"
-    : (OPENAI_TO_GEMINI_FINISH_REASON[finish_reason ?? "stop"] ?? "STOP");
+/**
+ * Convert an OpenAI Chat Completions JSON response into a Gemini
+ * `GenerateContentResponse` JSON. Used by the non-streaming
+ * `:generateContent` path.
+ */
+export async function convertOpenAIResponseToGemini(
+  response: Response,
+  model: string
+): Promise<Response> {
+  if (!response.ok) return response;
+
+  const headers = copyGeminiResponseHeaders(response.headers);
+  let body: OpenAINonStreamResponse;
+  try {
+    body = (await response.json()) as OpenAINonStreamResponse;
+  } catch (err) {
+    // Body wasn't JSON. Surface a Gemini-shape error so the SDK doesn't
+    // choke on an unexpected payload.
+    return Response.json(
+      { error: { message: sanitizeErrorMessage(err), code: response.status } },
+      { status: response.status, headers }
+    );
+  }
+
+  // Already Gemini-shape (some upstreams may pre-translate) — pass through.
+  if (body.candidates) {
+    return Response.json(body, { headers });
+  }
+
+  // Surface upstream error objects untouched.
+  if (body.error) {
+    return Response.json(body, { status: response.status, headers });
+  }
+
+  const choices = Array.isArray(body.choices) ? body.choices : [];
+  const candidates = choices.flatMap((choice, position) => {
+    if (!choice?.message) return [];
+    const { parts, malformedCall } = openAIMessageToGeminiParts(choice.message);
+    return [
+      {
+        content: { role: "model" as const, parts },
+        finishReason: malformedCall
+          ? "MALFORMED_FUNCTION_CALL"
+          : (OPENAI_TO_GEMINI_FINISH_REASON[choice.finish_reason ?? "stop"] ?? "STOP"),
+        index: choice.index ?? position,
+      },
+    ];
+  });
+  if (!candidates.length) {
+    return Response.json(body, { headers });
+  }
 
   const geminiResponse: GeminiNonStreamResponse = {
-    candidates: [
-      {
-        content: { role: "model", parts },
-        finishReason,
-        index: 0,
-      },
-    ],
+    candidates,
     modelVersion: body.model || model,
   };
 
@@ -504,7 +516,5 @@ export async function convertOpenAIResponseToGemini(
     geminiResponse.usageMetadata = buildGeminiUsageMetadata(body.usage);
   }
 
-  return Response.json(geminiResponse, {
-    headers: { "Content-Type": "application/json" },
-  });
+  return Response.json(geminiResponse, { headers });
 }
