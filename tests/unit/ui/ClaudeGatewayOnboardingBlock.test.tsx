@@ -76,4 +76,25 @@ describe("ClaudeGatewayOnboardingBlock — opt-in CLAUDE_CODE_AUTO_COMPACT_WINDO
 
     expect(snippetText(container)).not.toContain("CLAUDE_CODE_AUTO_COMPACT_WINDOW");
   });
+
+  it("shows a message and leaves the variable out for 0", async () => {
+    const container = await renderBlock();
+
+    enterWindow(container, "0");
+
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+      "ccOnboardingWindowInvalid"
+    );
+    expect(snippetText(container)).not.toContain("CLAUDE_CODE_AUTO_COMPACT_WINDOW");
+  });
+
+  it("clears the message once the window is a positive whole number", async () => {
+    const container = await renderBlock();
+
+    enterWindow(container, "0");
+    enterWindow(container, "230000");
+
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+    expect(snippetText(container)).toContain('"CLAUDE_CODE_AUTO_COMPACT_WINDOW": "230000"');
+  });
 });

@@ -25,10 +25,15 @@ export default function ClaudeGatewayOnboardingBlock({ baseUrl }: { baseUrl: str
   // null means "not set": an empty field has no number.
   const [compactWindow, setCompactWindow] = useState<number | null>(null);
 
+  // Only a positive whole number is a usable window; anything else (0) is flagged and left out.
+  const windowValid =
+    compactWindow !== null && Number.isInteger(compactWindow) && compactWindow > 0;
+  const windowInvalid = compactWindow !== null && !windowValid;
+
   const snippet = buildClaudeDiscoverySettingsSnippet({
     baseUrl,
     apiKeyPlaceholder: t("ccOnboardingKeyPlaceholder"),
-    autoCompactWindow: compactWindow ?? undefined,
+    autoCompactWindow: windowValid ? compactWindow : undefined,
   });
 
   return (
@@ -46,6 +51,7 @@ export default function ClaudeGatewayOnboardingBlock({ baseUrl }: { baseUrl: str
         min={0}
         value={compactWindow}
         onValueChange={setCompactWindow}
+        error={windowInvalid ? t("ccOnboardingWindowInvalid") : undefined}
         className="mb-2"
       />
 
