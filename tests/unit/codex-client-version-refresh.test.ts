@@ -2,11 +2,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import * as codexClient from "../../open-sse/config/codexClient.ts";
 import { fetchCodexDiscoveryModels } from "../../src/app/api/providers/[id]/models/discovery/codex.ts";
+import { minorAbove } from "../helpers/versionAbove.ts";
 
 const REGISTRY_URL = "https://registry.npmjs.org/@openai%2Fcodex/latest";
 const originalVersion = process.env.CODEX_CLIENT_VERSION;
 const originalUserAgent = process.env.CODEX_USER_AGENT;
-const registryResponse = (version = "0.165.1") => Response.json({ name: "@openai/codex", version });
+const NEWER = minorAbove(codexClient.DEFAULT_CODEX_CLIENT_VERSION, 1);
+const NEWER_TWO = minorAbove(codexClient.DEFAULT_CODEX_CLIENT_VERSION, 2);
+const registryResponse = (version = NEWER) => Response.json({ name: "@openai/codex", version });
 
 test.beforeEach(() => {
   delete process.env.CODEX_CLIENT_VERSION;
@@ -36,15 +39,18 @@ test("refresh uses official metadata without credentials and aligns synchronous 
     assert.ok(init.signal instanceof AbortSignal);
     return registryResponse();
   };
-  assert.equal(await codexClient.refreshCodexClientVersion(fetchImpl), "0.165.1");
-  assert.equal(codexClient.getCodexClientVersion(), "0.165.1");
-  assert.equal(codexClient.getCodexDefaultHeaders().Version, "0.165.1");
-  assert.match(codexClient.getCodexUserAgent(), /^codex-cli\/0\.165\.1 /);
+  assert.equal(await codexClient.refreshCodexClientVersion(fetchImpl), NEWER);
+  assert.equal(codexClient.getCodexClientVersion(), NEWER);
+  assert.equal(codexClient.getCodexDefaultHeaders().Version, NEWER);
+  assert.match(
+    codexClient.getCodexUserAgent(),
+    new RegExp(`^codex-cli/${NEWER.replace(/\./g, "\\.")} `)
+  );
   assert.equal(
     codexClient.getCodexCliRsHeaders()["User-Agent"],
-    `${codexClient.CODEX_CLI_RS_ORIGINATOR}/0.165.1`
+    `${codexClient.CODEX_CLI_RS_ORIGINATOR}/${NEWER}`
   );
-  assert.equal(codexClient.getCodexBackendIdentityHeaders().Version, "0.165.1");
+  assert.equal(codexClient.getCodexBackendIdentityHeaders().Version, NEWER);
   assert.equal(calls, 1);
 });
 
@@ -82,9 +88,9 @@ test("fresh cache avoids lookup; expiry rechecks and concurrent callers share lo
   assert.equal(
     await codexClient.refreshCodexClientVersion(async () => {
       calls++;
-      return registryResponse("0.166.0");
+      return registryResponse(NEWER_TWO);
     }),
-    "0.166.0"
+    NEWER_TWO
   );
   assert.equal(calls, 2);
 });
@@ -106,11 +112,11 @@ test("offline refresh preserves last-known-good; failures are retried after a bo
   now += 5 * 60 * 1_000 + 1;
   assert.equal(
     await codexClient.refreshCodexClientVersion(async () => registryResponse()),
-    "0.165.1"
+    NEWER
   );
   now += 6 * 60 * 60 * 1_000 + 1;
-  assert.equal(await codexClient.refreshCodexClientVersion(offline), "0.165.1");
-  assert.equal(codexClient.getCodexClientVersion(), "0.165.1");
+  assert.equal(await codexClient.refreshCodexClientVersion(offline), NEWER);
+  assert.equal(codexClient.getCodexClientVersion(), NEWER);
 });
 
 test("malformed metadata, prereleases, HTTP errors and downgrades cannot replace a known-good version", async () => {
@@ -120,7 +126,7 @@ test("malformed metadata, prereleases, HTTP errors and downgrades cannot replace
   const invalid = [
     Response.json({ name: "wrong-package", version: "9.9.9" }),
     Response.json({ version: "9.9.9" }),
-    registryResponse("0.170.0-beta.1"),
+    registryResponse("0.180.0-beta.1"),
     registryResponse("0.01.0"),
     registryResponse("9.9.9\r\nInjected: evil"),
     registryResponse("0.9.0"),
@@ -129,7 +135,7 @@ test("malformed metadata, prereleases, HTTP errors and downgrades cannot replace
   ];
   for (const response of invalid) {
     now += 6 * 60 * 60 * 1_000 + 1;
-    assert.equal(await codexClient.refreshCodexClientVersion(async () => response), "0.165.1");
+    assert.equal(await codexClient.refreshCodexClientVersion(async () => response), NEWER);
   }
 });
 
@@ -144,9 +150,12 @@ test("discovery refreshes before authenticated model fetch and accepts remote-on
         assert.deepEqual(init.headers, { Accept: "application/json" });
         return registryResponse();
       }
-      assert.equal(new URL(url).searchParams.get("client_version"), "0.165.1");
-      assert.equal(init.headers.Version, "0.165.1");
-      assert.match(init.headers["User-Agent"], /^codex-cli\/0\.165\.1 /);
+      assert.equal(new URL(url).searchParams.get("client_version"), NEWER);
+      assert.equal(init.headers.Version, NEWER);
+      assert.match(
+        init.headers["User-Agent"],
+        new RegExp(`^codex-cli/${NEWER.replace(/\./g, "\\.")} `)
+      );
       assert.equal(init.headers.Authorization, "Bearer test-token");
       assert.equal(init.headers["chatgpt-account-id"], "test-account");
       return Response.json({
