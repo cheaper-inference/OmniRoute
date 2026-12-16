@@ -20,7 +20,11 @@ import {
 import { basename, dirname, join } from "node:path";
 import os from "node:os";
 import { printHeading, printInfo, printSuccess, printError } from "../io.mjs";
-import { configPath as contextsConfigPath, resolveActiveContext } from "../contexts.mjs";
+import {
+  configPath as contextsConfigPath,
+  contextCredentialFor,
+  resolveActiveContext,
+} from "../contexts.mjs";
 import { guardHostConfigTarget } from "../utils/config-home-guard.mjs";
 
 // Lazy like continue.ts: keeps js-yaml off the CLI cold-start path.
@@ -80,8 +84,10 @@ export function resolveOmpTarget(opts = {}) {
   let apiKey = opts.apiKey ?? opts["api-key"];
   if (!apiKey) {
     try {
+      // The context's token belongs to its own server: a --remote on another origin never
+      // receives it, and it is never written next to that URL in the OMP config.
       const c = resolveActiveContext(opts.context ?? process.env.OMNIROUTE_CONTEXT);
-      apiKey = c?.accessToken || c?.apiKey;
+      apiKey = contextCredentialFor(c, baseUrl);
     } catch {
       /* no context auth */
     }

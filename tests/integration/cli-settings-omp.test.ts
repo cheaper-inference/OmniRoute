@@ -192,7 +192,9 @@ test("omp-settings POST: writes models.yml with the env-var NAME, never a litera
   const getBody = await getRes.json();
   assert.equal(getBody.hasOmniRoute, true);
   assert.equal(getBody.config.providers.omniroute.discovery, "openai-models-list");
-  assert.equal(getBody.config.providers.omniroute.apiKey, "OMNIROUTE_API_KEY");
+  // GET masks every apiKey field (maskCliConfigSecrets), the env-var NAME included; the file
+  // itself keeps the NAME, checked above.
+  assert.equal(getBody.config.providers.omniroute.apiKey, "OMNIROUT****_KEY");
   assert.ok(
     !JSON.stringify(getBody).match(/sk-[A-Za-z0-9_-]{8,}/),
     "GET never returns a stored credential"
