@@ -94,6 +94,15 @@ import {
 } from "./accountFallback/anthropicAccountCredit.ts";
 import { isTpdRateLimit, resolveTpdCooldownMs, nextConfiguredResetMs } from "./dailyQuotaReset.ts";
 import { resolveRetryAfterHeaderMaxMs, resolveRetryAfterResetAtMs } from "./upstreamRetryAfter.ts";
+import {
+  clearCrossKeyModelCooldown,
+  getCrossKeyModelCooldownInfo,
+  isCrossKeyModelCoolingDown,
+  registerCrossKeyModelCooldownProviderResolver,
+  resetCrossKeyModelCooldowns,
+} from "./accountFallback/crossKeyModelCooldown.ts";
+
+registerCrossKeyModelCooldownProviderResolver(resolveProviderId);
 
 // Pre-compiled regex constants for hot-path retry parsing (avoid per-call compilation)
 const RETRY_AFTER_RE = /retry\s+after\s+(\d+)\s*s/i;
@@ -164,6 +173,12 @@ import { isTransientComboCooldownReason } from "./combo/comboCooldownRetry.ts";
 import { evictLockoutOverflow } from "./accountFallback/lockoutEviction.ts";
 export { MODEL_LOCKOUT_EVICTION_CAP } from "./accountFallback/lockoutEviction.ts";
 export { hasPerModelFailureScope } from "./accountFallback/perModelFailureScope.ts";
+import {
+  hasKimiAuthDenial,
+  isKimiCoding,
+  isKimiConcurrencyEnvelope,
+  isTypedKimiConcurrency,
+} from "./kimiConcurrency.ts";
 import { buildConcurrencyLimitFallback } from "./accountFallback/concurrencyLimit429.ts";
 import { CONCURRENCY_LIMITED_REASON } from "./accountFallback/concurrencyLimit429.ts";
 import {
@@ -1158,11 +1173,13 @@ export function clearModelLock(
   model: string | null | undefined
 ): boolean {
   if (!model) return false;
-  return exactModelLock.clearMultiKeyLock(
+  const clearedKeys = exactModelLock.clearMultiKeyLock(
     modelLockouts,
     modelFailureState,
     getModelLockKeys(provider, connectionId, model)
   );
+  const clearedCrossKey = clearCrossKeyModelCooldown(provider, model);
+  return clearedKeys || clearedCrossKey;
 }
 
 /**
@@ -1343,10 +1360,12 @@ export function decayModelFailureCount(
   if (!model) return { cleared: false, newFailureCount: 0 };
   // Every key shape: a 5xx lock lives under the exact key, a quota lock under the
   // family key — a healthy response must walk back whichever one is escalating.
-  return exactModelLock.decayFailureCounts(
+  const decay = exactModelLock.decayFailureCounts(
     modelFailureState,
     getModelLockKeys(provider, connectionId, model)
   );
+  const clearedCrossKey = clearCrossKeyModelCooldown(provider, model);
+  return { cleared: decay.cleared || clearedCrossKey, newFailureCount: decay.newFailureCount };
 }
 
 /**
@@ -1355,6 +1374,7 @@ export function decayModelFailureCount(
 export function clearAllModelLockouts(): void {
   modelLockouts.clear();
   modelFailureState.clear();
+  resetCrossKeyModelCooldowns();
 }
 
 /**
@@ -1413,7 +1433,9 @@ export function isModelLocked(
   connectionId: string,
   model: string | null | undefined
 ): boolean {
-  if (!model || modelLockouts.size === 0) return false;
+  if (!model) return false;
+  if (isCrossKeyModelCoolingDown(provider, model)) return true;
+  if (modelLockouts.size === 0) return false;
   return exactModelLock.isAnyKeyLocked(
     modelLockouts,
     cleanupModelLockKey,
@@ -1429,14 +1451,18 @@ export function getModelLockoutInfo(
   connectionId: string,
   model: string | null | undefined
 ) {
-  if (!model || modelLockouts.size === 0) return null;
-  const entry = exactModelLock.findLatestLockEntry(
-    modelLockouts,
-    cleanupModelLockKey,
-    getModelLockKeys(provider, connectionId, model)
-  );
-  if (!entry) return null;
-  return {
+  if (!model) return null;
+  const crossKeyInfo = getCrossKeyModelCooldownInfo(provider, model);
+  const entry =
+    modelLockouts.size === 0
+      ? undefined
+      : exactModelLock.findLatestLockEntry(
+          modelLockouts,
+          cleanupModelLockKey,
+          getModelLockKeys(provider, connectionId, model)
+        );
+  if (!entry) return crossKeyInfo;
+  const lockInfo = {
     reason: entry.reason,
     remainingMs: entry.until - Date.now(),
     lockedAt: new Date(entry.lockedAt).toISOString(),
@@ -1444,10 +1470,24 @@ export function getModelLockoutInfo(
     ...(typeof entry.lastError === "string" ? { lastError: entry.lastError } : {}),
     ...(typeof entry.errorCode === "number" ? { errorCode: entry.errorCode } : {}),
   };
+  return crossKeyInfo && crossKeyInfo.remainingMs > lockInfo.remainingMs ? crossKeyInfo : lockInfo;
 }
 
 export function scanTransientModelLock(provider: string, model: string | null | undefined) {
   if (!model) return null;
+  const now = Date.now();
+  // A cross-key cooldown blocks this model on every key, so no key is usable before
+  // it expires: report its expiry, not an earlier per-key lock, or the combo's
+  // Retry-After runs out while every key is still blocked.
+  const crossKey = getCrossKeyModelCooldownInfo(provider, model, now);
+  if (crossKey) {
+    return {
+      reason: crossKey.reason,
+      remainingMs: crossKey.remainingMs,
+      lockedAt: crossKey.lockedAt,
+      failureCount: crossKey.failureCount,
+    };
+  }
   const marker = "__omniroute_connection_probe__";
   const templates = getModelLockKeys(provider, marker, model)
     .map((key) => {
@@ -1461,7 +1501,6 @@ export function scanTransientModelLock(provider: string, model: string | null | 
     .filter((template): template is { prefix: string; suffix: string } => template !== null);
   if (templates.length === 0) return null;
 
-  const now = Date.now();
   let earliest: ModelLockoutEntry | null = null;
   for (const [key, entry] of modelLockouts) {
     cleanupModelLockKey(key, now);
@@ -2152,7 +2191,7 @@ export function checkFallbackError(
   provider: string | null = null,
   headers: Headers | Record<string, string> | null = null,
   profileOverride: ProviderProfile | null = null,
-  structuredError?: { code?: string | null; type?: string | null } | null,
+  structuredError?: { code?: string | null; type?: string | null; upstreamBody?: unknown } | null,
   rotation?: { account?: unknown } | null,
   dailyReset?: {
     timezone?: unknown;
@@ -2355,6 +2394,25 @@ export function checkFallbackError(
 
   function getUpstreamRetryHint() {
     return profile?.useUpstreamRetryHints ? detectRetryHint() : null;
+  }
+  if (
+    isTypedKimiConcurrency(
+      provider,
+      status,
+      errorStr,
+      structuredError?.code,
+      structuredError?.type
+    ) &&
+    !hasKimiAuthDenial(headers) &&
+    (structuredError?.upstreamBody === undefined ||
+      isKimiConcurrencyEnvelope(provider, structuredError.upstreamBody))
+  ) {
+    const busy = buildConcurrencyLimitFallback(
+      429,
+      "too many concurrent requests",
+      detectRetryHint
+    );
+    if (busy) return busy;
   }
 
   // Owner decision (2026-10-27): an operator catch-all default yields to a LONGER
@@ -2850,7 +2908,11 @@ export function checkFallbackError(
   }
 
   // Concurrency-limit 429: healthy-but-busy account — fail over without backoff.
-  const concurrencyFallback = buildConcurrencyLimitFallback(status, errorStr, getUpstreamRetryHint);
+  const concurrencyFallback = buildConcurrencyLimitFallback(
+    status,
+    errorStr,
+    isKimiCoding(provider) ? detectRetryHint : getUpstreamRetryHint
+  );
   if (concurrencyFallback) return concurrencyFallback;
 
   const configuredRule =

@@ -101,8 +101,7 @@ export async function validateAnthropicLikeProvider({
     // key that needs one (e.g. anthropic-workspace-id) is tested without it.
     mergeConnectionCustomHeaders(requestHeaders, providerSpecificData);
 
-    const testModelId =
-      providerSpecificData?.validationModelId || modelId || "claude-haiku-5-5";
+    const testModelId = providerSpecificData?.validationModelId || modelId || "claude-haiku-5-5";
 
     const chatResponse = await validationWrite(
       baseUrl,

@@ -12,6 +12,7 @@ import { gunzipSync } from "node:zlib";
 import { PROVIDERS } from "../config/constants.ts";
 import { buildErrorBody, sanitizeErrorMessage } from "../utils/error.ts";
 import { BaseExecutor, mergeUpstreamExtraHeaders, type ExecuteInput } from "./base.ts";
+import { getObservedOutputCeiling } from "../config/observedOutputCeilings.ts";
 
 export const DEVIN_DESKTOP_BASE_URL = "https://server.codeium.com";
 const DEVIN_DESKTOP_CHAT_PATH = "/exa.api_server_pb.ApiServerService/GetChatMessage";
@@ -30,6 +31,19 @@ const CONNECT_COMPRESSED_FLAG = 0x01;
 const CONNECT_END_STREAM_FLAG = 0x02;
 const MAX_CONNECT_FRAME_BYTES = 16 * 1024 * 1024;
 const MAX_AUTH_RESPONSE_BYTES = 1024 * 1024;
+const DEVIN_DESKTOP_PROVIDER_ID = "devin-desktop";
+
+/**
+ * Per-turn output ceiling measured on the live Devin upstream, or null when none is proven.
+ *
+ * The Connect GetChatMessage request carries no output-token field, so the account plan picks
+ * the reply budget server-side (1024 completion tokens for `swe-2-flash-medium` and
+ * `swe-1-6-slow`; the evidence is in `OBSERVED_OUTPUT_CEILINGS`). A reply cut at that
+ * ceiling still arrives with stopReason "stop".
+ */
+export function resolveDevinDesktopOutputCeiling(model: string): number | null {
+  return getObservedOutputCeiling(DEVIN_DESKTOP_PROVIDER_ID, model);
+}
 
 export function resolveDevinDesktopVersion(): string {
   const override = process.env.DEVIN_DESKTOP_VERSION?.trim() ?? "";
@@ -522,6 +536,23 @@ function finishReason(stopReason: number, hasToolCalls: boolean): string {
   return "stop";
 }
 
+/**
+ * The upstream reports "stop" even when it cut the answer at the account's output ceiling.
+ * Report "length" then, so the client can continue instead of keeping half a sentence as a
+ * finished answer.
+ */
+function reportedFinishReason(
+  stopReason: number,
+  hasToolCalls: boolean,
+  model: string,
+  usage: { outputTokens: number } | null
+): string {
+  const upstream = finishReason(stopReason, hasToolCalls);
+  if (upstream !== "stop" || usage === null) return upstream;
+  const ceiling = resolveDevinDesktopOutputCeiling(model);
+  return ceiling !== null && usage.outputTokens >= ceiling ? "length" : upstream;
+}
+
 function serviceBaseUrl(baseUrl: string): string {
   const normalized = baseUrl.replace(/\/+$/, "");
   for (const path of [DEVIN_DESKTOP_CHAT_PATH, DEVIN_DESKTOP_AUTH_PATH]) {
@@ -896,7 +927,12 @@ export class DevinDesktopExecutor extends BaseExecutor {
               {
                 index: 0,
                 delta: {},
-                finish_reason: finishReason(stopReason, toolCallIndexes.size > 0),
+                finish_reason: reportedFinishReason(
+                  stopReason,
+                  toolCallIndexes.size > 0,
+                  model,
+                  usage
+                ),
               },
             ],
           };
