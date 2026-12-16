@@ -51,7 +51,7 @@ OmniRoute puts the free tiers of dozens of AI providers behind a single `/v1` AP
 
 </div>
 
-> **Everything here is free. No paywall. Other catalogs charge from US$ 19 a year to US$ 49 for lifetime access to live data. Here everything is free forever**
+> **Everything here is free. The live catalog asks for one GitHub star. Other catalogs charge from US$ 19 a year to US$ 49 for lifetime access to live data.**
 > <br/>
 > <br/> Bring your own provider accounts.** These are third-party free tiers, not a token grant from OmniRoute. Sign up, get credentials where a provider asks for them, and connect the ones you can use. Each provider sets its own limits, availability and terms.
 > Animated summary of the live `/dashboard/free-tiers` page. How each figure is counted: **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**.
@@ -484,7 +484,7 @@ Found a bug or have feedback? Open a [Discussion](https://github.com/cheaper-inf
 
 ## OmniRoute Radar
 
-Radar is the live, signed copy of the free-tier catalog above, and it is free for everyone. There is no paywall and no waiting period. Sync is opt-in. Once it is on, OmniRoute downloads the signed feeds and the feed service sees your IP address. If you unlock Radar with a GitHub star, OmniRoute sends your GitHub token once to verify the star, then a pass with your GitHub user ID and login on each sync. Voting on a promotion sends a random installation ID. Radar never receives prompts, responses, model traffic, provider credentials or provider configuration ([what Radar receives](docs/frameworks/RADAR.md#data-sync-is-a-separate-opt-in--the-privacy-promise)).
+Radar keeps the signed free-tier catalog current between releases. The live Radar catalog and the offers club are free. In return, we ask for a star on GitHub. Sync is opt-in. Once it is on, OmniRoute downloads the signed feeds and the feed service sees your IP address. OmniRoute sends your GitHub token once to verify your star, then a pass with your GitHub user ID and login on each sync. Voting on a promotion sends a random installation ID. Radar never receives prompts, responses, model traffic, provider credentials or provider configuration ([what Radar receives](docs/frameworks/RADAR.md#data-sync-is-a-separate-opt-in--the-privacy-promise)).
 
 The numbers above come from the catalog shipped with this release. Radar can show newer data between releases. New free offers and promotions are added every week. Watch the real number grow on the Radar.
 
@@ -805,16 +805,16 @@ Provider limits and eligibility change; check the provider before you rely on a 
 
 ### Distribution snapshot
 
-Collected on 2026-12-14.
+Collected on 2026-12-15.
 
 | Measure                            |      Count | Scope                                                                                                |
 | ---------------------------------- | ---------: | ---------------------------------------------------------------------------------------------------- |
-| npm downloads, last 30 days        |   265,000+ | `omniroute`, the 30 days before the collection date                                                  |
-| Docker pulls, both images          | 2,505,000+ | `diegosouzapw/omniroute` and `cheaperinference/omniroute`, since February 2026                       |
-| All GitHub release asset downloads |   722,000+ | Installers plus update manifests, source archives, SBOMs and optional packs                          |
-| Discord members                    |      2,581 | Members of the project's Discord server                                                              |
-| Telegram members                   |      2,402 | Members of the project's Telegram group                                                              |
-| WhatsApp followers                 |        377 | Followers of the project's WhatsApp channel                                                          |
+| npm downloads, last 30 days        |   254,000+ | `omniroute`, the 30 days before the collection date                                                  |
+| Docker pulls, both images          | 2,523,000+ | `diegosouzapw/omniroute` and `cheaperinference/omniroute`, since February 2026                       |
+| All GitHub release asset downloads |   726,000+ | Installers plus update manifests, source archives, SBOMs and optional packs                          |
+| Discord members                    |      2,583 | Members of the project's Discord server                                                              |
+| Telegram members                   |      2,403 | Members of the project's Telegram group                                                              |
+| WhatsApp followers                 |        376 | Followers of the project's WhatsApp channel                                                          |
 | npm downloads since first publish  | 1,450,000+ | `omniroute`, 14 February – 15 November 2026                                                          |
 | Docker pulls, historical image     |  2,167,893 | `diegosouzapw/omniroute`, February – 29 November 2026                                                |
 | Docker pulls, organization image   |      7,906 | `cheaperinference/omniroute`, the official image, 16 – 29 November 2026                              |
@@ -1347,11 +1347,11 @@ Creator titles and captions are their own. Some promise more than OmniRoute guar
 | <img width="2000" height="0" alt=""> Platform |    Videos |    Known views |
 | --------------------------------------------- | --------: | -------------: |
 | YouTube                                       |     2,366 |     16,556,372 |
-| Instagram                                     |       644 |     18,053,798 |
-| TikTok                                        |       760 |     12,723,119 |
-| **Total**                                     | **3,770** | **47,333,289** |
+| Instagram                                     |       649 |     18,091,123 |
+| TikTok                                        |       764 |     12,810,625 |
+| **Total**                                     | **3,779** | **47,458,120** |
 
-Snapshot of 2026-12-14: **3,770 unique videos** (YouTube 2,366 · TikTok 760 · Instagram 644), **47,333,289 known views**, **2,307 channels and profiles**. Duplicates are merged by canonical URL, keeping the highest count; videos without a view count yet are not counted. Collection times vary by platform.
+Snapshot of 2026-12-15: **3,779 unique videos** (YouTube 2,366 · TikTok 764 · Instagram 649), **47,458,120 known views**, **2,313 channels and profiles**. Duplicates are merged by canonical URL, keeping the highest count; videos without a view count yet are not counted. Collection times vary by platform.
 
 ### If you made a video
 

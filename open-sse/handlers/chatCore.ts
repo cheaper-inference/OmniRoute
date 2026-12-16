@@ -778,6 +778,7 @@ async function handleChatCoreInner({
     clientRawRequest,
     provider,
     model,
+    comboStrategy,
     // NEXA fusion-idempotency fix: body.messages feeds the key digest so combo-internal sub-requests
     // (fusion panel + judge share the client's headers) never collide on the raw header key.
     body,
@@ -809,6 +810,8 @@ async function handleChatCoreInner({
   const releaseTurnExecution = turnExecution.release;
   let turnExecutionHandedOffToStream = false;
   let drainUnpersistedHttpAttempts = () => {};
+  // Set once the stream controller exists; see releaseClientAbortListener in streamHandler.ts.
+  let releaseClientAbortListener = () => {};
 
   // Preserve chatCore's canonical formatting while the guarded body remains byte-stable.
   // prettier-ignore
@@ -1009,6 +1012,9 @@ async function handleChatCoreInner({
       stage: "registered",
       correlationId,
       sessionTag: resolveCallLogSessionTag(launchSessionTag, conversationId, null),
+      // The live log row shows which key is calling while the request is in flight.
+      apiKeyId: apiKeyInfo?.id ?? null,
+      apiKeyName: apiKeyInfo?.name ?? null,
     }) || generateRequestId();
   // Capture before any await: retries can reuse the public preview ID.
   const pendingRequestGeneration = getPendingById().get(pendingRequestId)?.attemptGeneration;
@@ -1401,6 +1407,7 @@ async function handleChatCoreInner({
     clientRawRequest,
     model,
     provider,
+    comboStrategy,
     stream: !!stream,
     reqLogger,
     effectiveServiceTier,
@@ -2563,6 +2570,7 @@ async function handleChatCoreInner({
         ...options,
         provider,
         sourceFormat,
+        model: effectiveModel,
         // #16236: in-place mid-conversation system turns are a per-connection opt-in.
         providerSpecificData: credentials?.providerSpecificData,
       },
@@ -2956,6 +2964,7 @@ async function handleChatCoreInner({
     clientAbortSignal: clientRawRequest?.signal,
     allowCompletedToolHandoffGrace: isCodexResponsesEcho,
   });
+  releaseClientAbortListener = streamController.releaseClientAbortListener;
 
   const dedupRequestBody: Record<string, unknown> = {
     ...translatedBody,
@@ -4013,6 +4022,11 @@ async function handleChatCoreInner({
     if (!turnExecutionHandedOffToStream) {
       try {
         drainUnpersistedHttpAttempts();
+      } catch {}
+      // No stream took the turn, so nothing will end the controller: drop its client-abort
+      // listener here or the request stays reachable from a pinned combo abort signal.
+      try {
+        releaseClientAbortListener();
       } catch {}
       releaseTurnExecution();
     }

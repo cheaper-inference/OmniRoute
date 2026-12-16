@@ -956,7 +956,8 @@ export class CodexExecutor extends BaseExecutor {
           );
           (httpResult as { response: Response }).response = errorResponse(
             HTTP_STATUS.SERVICE_UNAVAILABLE,
-            peek.message
+            peek.message,
+            peek.matched === "server_is_overloaded" ? { code: peek.matched } : undefined
           );
         } else if (peek.timedOut) {
           // #8020: the peek's first-chunk read never returned (upstream body went

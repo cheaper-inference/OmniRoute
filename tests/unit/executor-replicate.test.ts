@@ -515,6 +515,35 @@ test("Replicate relays the native SSE stream token by token and reports real usa
   assert.equal(streamCall.headers.Authorization, undefined);
 });
 
+test("Replicate keeps SSE events apart when a CRLF pair is split across network chunks", async () => {
+  const relay = (chunks: string[]) =>
+    streamText((url) => {
+      if (isReplicateStreamUrl(url)) return sseBody(chunks);
+      if (url.endsWith("/predictions/live")) return jsonResponse({ status: "succeeded" });
+      return jsonResponse(streamingPrediction);
+    });
+  const deltasOf = (text: string) =>
+    [...text.matchAll(/"delta":\{"content":"([^"]*)"\}/g)].map((m) => m[1]);
+
+  // `\r` ends one chunk and its `\n` starts the next: two output events must stay two deltas,
+  // not one delta with a newline injected between the tokens.
+  const glued = await relay([
+    "event: output\r\ndata: Hel\r\n\r",
+    "\nevent: output\r\ndata:  lo\r\n\r\n",
+    "event: done\r\ndata: {}\r\n\r\n",
+  ]);
+  assert.deepEqual(deltasOf(glued), ["Hel", " lo"]);
+
+  // The same split before `done` must not swallow the last token.
+  const truncated = await relay([
+    "event: output\r\ndata: Hel\r\n\r\n",
+    "event: output\r\ndata:  lo\r\n\r",
+    "\nevent: done\r\ndata: {}\r\n\r\n",
+  ]);
+  assert.deepEqual(deltasOf(truncated), ["Hel", " lo"]);
+  assert.match(truncated, /"finish_reason":"stop"/);
+});
+
 test("Replicate stream surfaces an upstream error event as a sanitized error frame", async () => {
   const text = await streamText((url) =>
     isReplicateStreamUrl(url)

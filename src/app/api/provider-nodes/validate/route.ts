@@ -1,3 +1,4 @@
+import { createSilentAudioProbeWav } from "@/shared/utils/silentAudioProbe";
 import { NextResponse } from "next/server";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
@@ -119,20 +120,6 @@ function getAudioTranscriptionErrorMessage(status: number) {
   return `Audio transcription request failed (${status})`;
 }
 
-function buildTinyWavFile(): File {
-  return new File(
-    [
-      new Uint8Array([
-        0x52, 0x49, 0x46, 0x46, 0x24, 0x00, 0x00, 0x00, 0x57, 0x41, 0x56, 0x45, 0x66, 0x6d, 0x74,
-        0x20, 0x10, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x40, 0x1f, 0x00, 0x00, 0x80, 0x3e,
-        0x00, 0x00, 0x02, 0x00, 0x10, 0x00, 0x64, 0x61, 0x74, 0x61, 0x00, 0x00, 0x00, 0x00,
-      ]),
-    ],
-    "omniroute-validation.wav",
-    { type: "audio/wav" }
-  );
-}
-
 function buildProbeHeaders(apiKey?: string, anthropic = false): Record<string, string> {
   const headers: Record<string, string> = {};
   if (anthropic) headers["anthropic-version"] = "2023-06-01";
@@ -181,7 +168,10 @@ async function probeAudioTranscriptionFallback({
 }) {
   const formData = new FormData();
   formData.set("model", modelId);
-  formData.set("file", buildTinyWavFile());
+  formData.set(
+    "file",
+    new File([createSilentAudioProbeWav()], "omniroute-validation.wav", { type: "audio/wav" })
+  );
   const transcriptionUrl = `${baseUrl.replace(/\/$/, "")}/audio/transcriptions`;
   return safeOutboundFetch(transcriptionUrl, {
     ...SAFE_OUTBOUND_FETCH_PRESETS.validationRead,
