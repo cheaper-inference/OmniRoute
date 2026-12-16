@@ -53,7 +53,7 @@
         "labeledAt": "2026-12-16T18:32:38Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-16T18:44:20.577Z",
     "attempts": 0,
     "bisect": null,
@@ -220,7 +220,8 @@
         "author": "AiCaptain357",
         "labeledAt": "2026-12-16T18:16:55Z"
       }
-    ]
+    ],
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -307,38 +308,6 @@
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T06:42:58.730Z",
-      "type": "batch-started",
-      "batchId": "b359",
-      "prs": [
-        22956,
-        22960,
-        22722,
-        19632,
-        19756,
-        21716,
-        22587,
-        22588,
-        22057
-      ],
-      "sha": "2576db69e9ae1970186d6100067f354d7c287629",
-      "detail": "9 PR(s) on a448ee7c8d7a; window 10; stacked on b358, compared with 39a76332402c",
-      "labeledAt": {
-        "19632": "2026-12-16T06:30:48Z",
-        "19756": "2026-12-16T06:32:03Z",
-        "21716": "2026-12-16T06:32:11Z",
-        "22057": "2026-12-16T06:33:23Z",
-        "22587": "2026-12-16T06:32:18Z",
-        "22588": "2026-12-16T06:32:26Z",
-        "22722": "2026-12-16T06:30:41Z",
-        "22956": "2026-12-16T06:30:24Z",
-        "22960": "2026-12-16T06:30:32Z"
-      },
-      "kind": "root",
-      "window": 10,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49736935124"
-    },
     {
       "at": "2026-12-16T06:47:13.727Z",
       "type": "checks-green",
@@ -3434,9 +3403,24 @@
       ],
       "sha": "264c1c1ba100cf28e38b647b245797db7db7a6cf",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49876481445"
+    },
+    {
+      "at": "2026-12-16T19:07:42.988Z",
+      "type": "checks-green",
+      "batchId": "b407",
+      "prs": [
+        23099,
+        20065,
+        21207,
+        22722,
+        23021,
+        22787
+      ],
+      "sha": "9445ced969df5a65187e46d8001ba588e636dcb3",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49880373317"
     }
   ],
-  "updatedAt": "2026-12-16T18:57:34.970Z",
+  "updatedAt": "2026-12-16T19:08:19.719Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3447,5 +3431,9 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T18:57:27.925Z"
+  "lastFullReadAt": "2026-12-16T18:57:27.925Z",
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-16T19:08:19.719Z"
+  }
 }
