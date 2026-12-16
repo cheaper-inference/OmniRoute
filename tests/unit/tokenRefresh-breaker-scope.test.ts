@@ -6,6 +6,8 @@ import assert from "node:assert/strict";
 // provider. In the default "provider" scope, behavior is unchanged.
 const { isProviderBlocked, getCircuitBreakerStatus, refreshWithRetry } =
   await import("../../open-sse/services/tokenRefresh/circuitBreaker.ts");
+const { connectionCircuitBreakerName } =
+  await import("../../open-sse/services/connectionCircuitBreaker.ts");
 
 const silentLog = {
   info() {},
@@ -130,7 +132,7 @@ test("expired entries are purged on read so the registry returns to baseline", a
   await new Promise((r) => setTimeout(r, 150));
   assert.equal(isProviderBlocked(provider, tripOpts), false);
   assert.equal(
-    getCircuitBreakerStatus()[`${provider}::conn::short-lived`],
+    getCircuitBreakerStatus()[connectionCircuitBreakerName(provider, "short-lived")],
     undefined,
     "expired entry removed on read"
   );
@@ -155,7 +157,8 @@ test("registry stays bounded and a full blocked registry refuses new inserts", a
     `registry capped at 500, got ${Object.keys(status).length}`
   );
   assert.equal(
-    status[`${provider}::conn::cap-0`] !== undefined && status[`${provider}::conn::cap-0`].blocked,
+    status[connectionCircuitBreakerName(provider, "cap-0")] !== undefined &&
+      status[connectionCircuitBreakerName(provider, "cap-0")].blocked,
     true,
     "blocked entries are never evicted"
   );
