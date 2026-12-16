@@ -2,7 +2,76 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b337",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b337-5fe45a4653db",
+    "candidateSha": "5fe45a4653db4c39bcae53bf97ba16a821af1ed0",
+    "baseSha": "3a08d1ec08c8fe81ddb2b109a23e104277f8ca08",
+    "treeSha": "af9cc1b800011a932de29d4e1400d0e7b93bfdce",
+    "prs": [
+      {
+        "n": 22390,
+        "head": "82ecbb6df08b8ba0dea2a5d92242d740927c67a1",
+        "title": "fix(gamification): stop dropping earned badges when the badge catalog was never seeded",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-16T01:06:29Z"
+      },
+      {
+        "n": 22393,
+        "head": "e7d728787cd68cd73e35d0c2f5a187a04d194133",
+        "title": "fix(replicate): stop gluing two SSE events when a CRLF pair is split across chunks",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-16T01:06:35Z"
+      },
+      {
+        "n": 22394,
+        "head": "e17a6bc8d8b39cfd946d37241ca72ae216385053",
+        "title": "fix(devin): decode agentic stdout as a stream so split UTF-8 characters survive",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-16T01:06:42Z"
+      },
+      {
+        "n": 22395,
+        "head": "bdec444f31f2a0a1513c2689bd534676ef24327c",
+        "title": "fix(api): answer 400 for a non-integer limit or offset on quota pools and reasoning cache",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-16T01:06:49Z"
+      },
+      {
+        "n": 22398,
+        "head": "c5c16e9578103b72c651784ec2e5d6cc0c81aadb",
+        "title": "fix(rerank): rebuild NVIDIA rerank document text from the request documents",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-16T01:06:55Z"
+      },
+      {
+        "n": 22401,
+        "head": "b4b04a60d3c91b539b061d96954d908d9973f4c4",
+        "title": "fix(jobs): accept 7 as Sunday in the cron day-of-week field",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-16T01:07:04Z"
+      },
+      {
+        "n": 22402,
+        "head": "89fe001b0fb9f1c44ea924dd64693dd60f1bdaa6",
+        "title": "fix(auggie): decode CLI stdout as one UTF-8 stream",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-16T01:07:12Z"
+      },
+      {
+        "n": 22403,
+        "head": "b50a2b95c3d8b4bd545886a7472c45e8a19c24b9",
+        "title": "fix(skills): decode sandbox output as one UTF-8 stream",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-16T01:07:19Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-16T01:07:59.423Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "3a08d1ec08c8fe81ddb2b109a23e104277f8ca08",
@@ -79,8 +148,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 336,
-    "ciRuns": 213,
+    "batchSeq": 337,
+    "ciRuns": 214,
     "landedPrs": 379,
     "landedBatches": 197,
     "redBatches": 21,
@@ -88,22 +157,6 @@
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-11T21:25:29.617Z",
-      "type": "batch-started",
-      "batchId": "b289",
-      "prs": [
-        22645
-      ],
-      "sha": "a9956a40695e34aff9b0d5125362a42cbc3b41a4",
-      "detail": "1 PR(s) on d08a33b23c12; window 9; stacked on b286, compared with 6dcd3beb4d73",
-      "labeledAt": {
-        "22645": "2026-12-11T21:24:10Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48878826724"
-    },
     {
       "at": "2026-12-11T21:33:55.780Z",
       "type": "checks-green",
@@ -2640,9 +2693,39 @@
       ],
       "sha": "3a08d1ec08c8fe81ddb2b109a23e104277f8ca08",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49685192413"
+    },
+    {
+      "at": "2026-12-16T01:08:03.871Z",
+      "type": "batch-started",
+      "batchId": "b337",
+      "prs": [
+        22390,
+        22393,
+        22394,
+        22395,
+        22398,
+        22401,
+        22402,
+        22403
+      ],
+      "sha": "5fe45a4653db4c39bcae53bf97ba16a821af1ed0",
+      "detail": "8 PR(s) on 3a08d1ec08c8; window 8",
+      "labeledAt": {
+        "22390": "2026-12-16T01:06:29Z",
+        "22393": "2026-12-16T01:06:35Z",
+        "22394": "2026-12-16T01:06:42Z",
+        "22395": "2026-12-16T01:06:49Z",
+        "22398": "2026-12-16T01:06:55Z",
+        "22401": "2026-12-16T01:07:04Z",
+        "22402": "2026-12-16T01:07:12Z",
+        "22403": "2026-12-16T01:07:19Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49689762060"
     }
   ],
-  "updatedAt": "2026-12-16T00:38:50.474Z",
+  "updatedAt": "2026-12-16T01:08:05.440Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
