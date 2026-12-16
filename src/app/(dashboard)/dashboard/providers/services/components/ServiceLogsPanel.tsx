@@ -3,8 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button, Input } from "@/shared/components";
+import { LocalOnlyNotice } from "@/shared/components/LocalOnlyNotice";
+import { useLocalOnlyBlocked } from "@/shared/hooks/useLocalOnlyAccess";
 import { cn } from "@/shared/utils/cn";
-import { useServiceLogs } from "../hooks/useServiceLogs";
+import { serviceLogsPath, useServiceLogs } from "../hooks/useServiceLogs";
 import type { LogLine } from "../hooks/useServiceLogs";
 
 interface ServiceLogsPanelProps {
@@ -30,6 +32,11 @@ function LogLineRow({ line, locale }: { line: LogLine; locale: string }) {
 }
 
 export function ServiceLogsPanel({ name }: ServiceLogsPanelProps) {
+  const localOnly = useLocalOnlyBlocked(serviceLogsPath(name));
+  return localOnly ? <LocalOnlyNotice /> : <ServiceLogsStream name={name} />;
+}
+
+function ServiceLogsStream({ name }: ServiceLogsPanelProps) {
   const locale = useLocale();
   const t = useTranslations("embeddedServices");
   const [filterInput, setFilterInput] = useState("");

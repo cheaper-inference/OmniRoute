@@ -1,0 +1,1 @@
+- **fix(dashboard):** Keep late transcript and pagination responses from overwriting the selected conversation or its loading state ([#22220](https://github.com/cheaper-inference/OmniRoute/pull/22220)) — thanks @fabioKoruja00

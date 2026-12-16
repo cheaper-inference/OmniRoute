@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   DropdownMenu,
@@ -16,12 +16,12 @@ import {
   TableHeader,
   TableRow,
 } from "@omniroute/ui-kit/table";
-import { Checkbox as KitCheckbox } from "@omniroute/ui-kit/checkbox";
 import { Field } from "@omniroute/ui-kit/field";
 import {
   Badge,
   Button,
   Card,
+  Checkbox,
   EmptyState,
   Input,
   Modal,
@@ -31,7 +31,7 @@ import {
 import Icon from "@/shared/components/Icon";
 import SearchableSelectField from "@/shared/components/SearchableSelectField";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
-import { useProxyBatchOperations } from "./useProxyBatchOperations";
+import { useProxyBatchOperations, type ProxyBatchAction } from "./useProxyBatchOperations";
 import { ProxyStatusBadge } from "./ProxyStatusBadge";
 import { ProxyHealthCell } from "./ProxyHealthCell";
 import { ProxyBatchActions } from "./ProxyBatchActions";
@@ -49,6 +49,7 @@ import type { ProxyItem } from "./proxyRegistryTypes";
 import {
   BULK_IMPORT_PLACEHOLDER,
   EMPTY_FORM,
+  isInactiveProxyStatus,
   type HealthInfo,
   type ProxyRegistryManagerProps,
   type TestResult,
@@ -70,12 +71,14 @@ export default function ProxyRegistryManager({
   showCloudflareRelay = false,
   onOpenVercelRelay,
   onOpenDenoRelay,
+  registryRevision = 0,
   onOpenCloudflareRelay,
 }: ProxyRegistryManagerProps = {}) {
   const t = useTranslations("proxyRegistry");
   const { requestConfirm, confirmDialog } = useConfirmDialog();
   const settingsT = useTranslations("settings");
   const [items, setItems] = useState<ProxyItem[]>([]);
+  const [statusFilter, setStatusFilter] = useState("all");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -129,65 +132,78 @@ export default function ProxyRegistryManager({
 
   const editingId = useMemo(() => form.id || "", [form.id]);
 
-  const loadHealth = useCallback(() => loadProxyHealth(setHealthById), []);
-  const loadAllUsage = useCallback(
-    (proxyIds: string[]) => loadAllProxyUsage(proxyIds, setUsageById),
-    []
-  );
+  const activeLoad = useRef<AbortController | null>(null);
+  const loadFailure = t("errorLoadFailed");
 
   const load = useCallback(async () => {
+    activeLoad.current?.abort();
+    const controller = new AbortController();
+    activeLoad.current = controller;
+    const { signal } = controller;
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/settings/proxies");
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(data?.error?.message || t("errorLoadFailed"));
-        setItems([]);
+      const res = await fetch("/api/settings/proxies", { cache: "no-store", signal });
+      const data = await res.json();
+      if (signal.aborted) return;
+      if (!res.ok || !Array.isArray(data?.items)) {
+        setError(data?.error?.message || loadFailure);
         return;
       }
-      const stats = data?.relayProbeStats;
+      const stats = data.relayProbeStats;
       if (stats && typeof stats.tested === "number" && typeof stats.alive === "number") {
         setRelayTested(stats.tested);
         setRelayAlive(stats.alive);
       }
-      const loaded: ProxyItem[] = Array.isArray(data?.items) ? data.items : [];
+      const loaded: ProxyItem[] = data.items;
       setItems(loaded);
-      const ids = loaded.map((p) => p.id).filter(Boolean);
-      void loadHealth();
-      void loadAllUsage(ids);
-    } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : String(e);
-      setError(msg || t("errorLoadFailed"));
-      setItems([]);
+      void loadProxyHealth(setHealthById, signal);
+      void loadAllProxyUsage(loaded.map((p) => p.id).filter(Boolean), setUsageById, signal);
+    } catch {
+      if (!signal.aborted) setError(loadFailure);
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
-  }, [loadHealth, loadAllUsage, t]);
+  }, [loadFailure]);
+
+  const visibleItems = useMemo(
+    () =>
+      statusFilter === "all"
+        ? items
+        : items.filter(
+            ({ status }) => isInactiveProxyStatus(status) === (statusFilter === "inactive")
+          ),
+    [items, statusFilter]
+  );
+  const visibleIds = useMemo(() => visibleItems.map(({ id }) => id), [visibleItems]);
 
   // MUST stay after the `load` const — earlier use TDZ-crashes SSR (#5918 guard).
   const {
     selectedIds,
     setSelectedIds,
-    batchDeleting,
     autoTesting,
-    batchActivating,
-    toggleSelectAll: hookToggleSelectAll,
+    batchAction,
+    clearSelection,
+    toggleSelectAll,
     toggleSelect,
-    handleBatchDelete: hookHandleBatchDelete,
-    handleBatchActivate: hookHandleBatchActivate,
+    handleBatchAction: runBatchAction,
     handleAutoTestAll: hookHandleAutoTestAll,
-  } = useProxyBatchOperations(load);
+  } = useProxyBatchOperations(load, visibleIds);
 
-  const allSelected = items.length > 0 && items.every((item) => selectedIds.has(item.id));
+  const allSelected = visibleIds.length > 0 && selectedIds.size === visibleIds.length;
 
-  const handleBatchDelete = () => hookHandleBatchDelete(setError);
-  const handleBatchActivate = () => hookHandleBatchActivate(setError, "active");
+  const handleBatchAction = (action: ProxyBatchAction) =>
+    runBatchAction(
+      action,
+      setError,
+      t(action === "delete" ? "batchDeleteFailed" : "batchStatusFailed")
+    );
   const handleAutoTestAll = () => hookHandleAutoTestAll(setError, setTestById);
 
   useEffect(() => {
     void load();
-  }, [load]);
+    return () => activeLoad.current?.abort();
+  }, [load, registryRevision]);
 
   useEffect(() => {
     if (items.length > 0 && !bulkProxyId) {
@@ -217,7 +233,8 @@ export default function ProxyRegistryManager({
     setModalOpen(true);
   };
 
-  const loadUsage = (proxyId: string) => loadProxyUsage(proxyId, setUsageById);
+  const loadUsage = (proxyId: string) =>
+    loadProxyUsage(proxyId, setUsageById, activeLoad.current?.signal);
 
   const handleTestProxy = async (item: ProxyItem) => {
     if (testingId) return;
@@ -646,13 +663,26 @@ export default function ProxyRegistryManager({
           </div>
           <div className="w-full border-t border-border" aria-hidden="true" />
           <div className="flex w-full flex-wrap items-center justify-end gap-2">
+            <Select
+              compact
+              className="mr-auto"
+              label={t("labelStatus")}
+              aria-label={t("filterByStatus")}
+              value={statusFilter}
+              onChange={(event) => {
+                setStatusFilter(event.target.value);
+                clearSelection();
+              }}
+            >
+              <option value="all">{t("allStatuses")}</option>
+              <option value="active">{t("statusActive")}</option>
+              <option value="inactive">{t("statusInactive")}</option>
+            </Select>
             <ProxyBatchActions
-              selectedCount={selectedIds.size}
-              batchDeleting={batchDeleting}
+              selectedCount={loading ? 0 : selectedIds.size}
               autoTesting={autoTesting}
-              batchActivating={batchActivating}
-              onBatchDelete={handleBatchDelete}
-              onBatchActivate={handleBatchActivate}
+              batchAction={batchAction}
+              onBatchAction={handleBatchAction}
               onAutoTestAll={handleAutoTestAll}
             />
             <Button
@@ -766,18 +796,17 @@ export default function ProxyRegistryManager({
           <div className="text-sm text-text-muted" role="status">
             {t("loading")}
           </div>
-        ) : items.length === 0 ? (
-          <EmptyState icon="dns" title={t("noProxies")} />
+        ) : visibleItems.length === 0 ? (
+          <EmptyState icon="dns" title={t(items.length ? "noProxiesMatchStatus" : "noProxies")} />
         ) : (
           <Table scrollbarLabel={t("title")} scrollLabel={t("title")} variant="plain">
             <TableHeader>
               <TableRow>
                 <TableHead className="w-8">
-                  {/* Kit Checkbox directly: the adapter does not expose the mixed state. */}
-                  <KitCheckbox
+                  <Checkbox
                     checked={allSelected}
-                    indeterminate={!allSelected && items.some((item) => selectedIds.has(item.id))}
-                    onChange={() => hookToggleSelectAll(allSelected, items)}
+                    indeterminate={!allSelected && selectedIds.size > 0}
+                    onChange={() => toggleSelectAll(allSelected)}
                     aria-label={t("selectAllProxies")}
                   />
                 </TableHead>
@@ -790,13 +819,13 @@ export default function ProxyRegistryManager({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {items.map((item) => {
+              {visibleItems.map((item) => {
                 const health = healthById[item.id];
                 return (
                   <TableRow key={item.id}>
                     <ProxyCheckboxCell
                       checked={selectedIds.has(item.id)}
-                      onChange={() => toggleSelect(item.id)}
+                      onChange={(checked, extend) => toggleSelect(item.id, checked, extend)}
                       label={t("selectProxy", { name: item.name })}
                     />
                     <TableCell>

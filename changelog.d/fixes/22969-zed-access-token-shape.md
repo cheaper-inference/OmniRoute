@@ -1,0 +1,1 @@
+- **fix(zed):** The Zed Hosted sign-in now validates the decrypted access token: a PKCS#1 v1.5 result that is not 16 or more printable ASCII characters is refused with "Failed to decrypt Zed access token", so a callback made for another key pair no longer saves random bytes as the token ([#22969](https://github.com/cheaper-inference/OmniRoute/pull/22969))

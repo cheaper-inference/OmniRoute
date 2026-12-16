@@ -58,6 +58,8 @@ const metricsTableEmpty = ({ shadow, now, runUrl = null }) => [
   "| Approval → merge, median | — |",
   "| Approval → merge, p90 | — |",
   "",
+  "Root hint (shadow): 0 red · 0 hinted · 0 culprits named · 0 not named · 0 named landed",
+  "",
   FOOTER_NOTE,
   `<sub>Last change: ${now}${runUrl ? ` · [run](${runUrl})` : ""}</sub>`,
   "",
@@ -256,7 +258,7 @@ test("renderDashboard snapshot: idle queue (shadow mode)", () => {
       "",
       "**Mode: shadow** — candidates are composed and tested, nothing lands (would-land only).",
       "",
-      "Landing `merge-ff` · batch window 6 (max 12) · label `omni-queue`",
+      "Landing `merge-ff` · batch window 6 (max 12), one less after a red root batch · label `omni-queue`",
       "",
       ...healthSection({ status: "idle", hour: "2026-11-13 10:00Z" }),
       "### In flight",
@@ -346,7 +348,7 @@ test("renderDashboard snapshot: candidate in flight (live mode, with links)", ()
       "",
       "**Mode: live** — green candidates land on the base.",
       "",
-      "Landing `merge-ff` · batch window 6 (max 12) · label `omni-queue`",
+      "Landing `merge-ff` · batch window 6 (max 12), one less after a red root batch · label `omni-queue`",
       "",
       ...healthSection({ status: "ok", hour: "2026-11-13 10:00Z" }),
       "### In flight",
@@ -413,15 +415,21 @@ test("the batch line shows batch window W (max M): the stored window, clamped; b
   assert.equal(config.batch.adaptive, true, "the shipped config adapts");
   assert.equal(
     line(config, state()),
-    "Landing `merge-ff` · batch window 6 (max 12) · label `omni-queue`"
+    "Landing `merge-ff` · batch window 6 (max 12), one less after a red root batch · label `omni-queue`"
   );
   assert.equal(
+    line(config, state({ batchWindow: 5 })),
+    "Landing `merge-ff` · batch window 5 (max 12), one less after a red root batch · label `omni-queue`"
+  );
+  assert.equal(config.batch.windowFloor, 4, "the shipped config has a floor");
+  assert.equal(
     line(config, state({ batchWindow: 3 })),
-    "Landing `merge-ff` · batch window 3 (max 12) · label `omni-queue`"
+    "Landing `merge-ff` · batch window 4 (max 12), one less after a red root batch · label `omni-queue`",
+    "a window stored below batch.windowFloor shows as the floor"
   );
   assert.equal(
     line(config, state({ batchWindow: 40 })),
-    "Landing `merge-ff` · batch window 12 (max 12) · label `omni-queue`",
+    "Landing `merge-ff` · batch window 12 (max 12), one less after a red root batch · label `omni-queue`",
     "a window above a lowered maxSize is clamped"
   );
   const fixed = { ...config, batch: { ...config.batch, adaptive: false } };
@@ -469,7 +477,7 @@ test("only the footer line and the hourly heartbeat line depend on the clock and
   assert.equal(stableBody(a), stableBody(sameHour), "within the hour only the footer moves");
   const later = renderDashboard({
     ...inFlightInput(),
-    now: "2026-11-13T13:07:00Z",
+    now: "2026-11-13T12:07:00Z",
     runUrl: "https://github.com/acme/widget/actions/runs/101",
   });
   assert.deepEqual(diffOf(a, later), [
@@ -922,7 +930,7 @@ const entry = (number, labeledAt, eligible = true) => ({
 });
 const pause = (reason, since = T0) => ({ reason, since, baseSha: null, detail: "x", issue: null });
 const errorAt = (minutes) => ({ at: at(minutes), type: "error", detail: `boom ${minutes}` });
-/** assessHealth `minutes` after T0 (the shipped config: checksTimeoutMinutes 240, maxWait 10). */
+/** assessHealth `minutes` after T0 (the shipped config: checksTimeoutMinutes 120, maxWait 10). */
 const health = (st, { queue = [], minutes, cfg = config } = {}) =>
   assessHealth({ state: st, queue, config: cfg, now: at(minutes) });
 
@@ -978,26 +986,26 @@ test("G6 (M4): a pause with reason error or tree-divergence is a stall from the 
 test("assessHealth: in flight for checksTimeoutMinutes + 60 minutes is not stalled, 1 more is", () => {
   assert.equal(STALL_INFLIGHT_GRACE_MINUTES, 60);
   const limit = config.checksTimeoutMinutes + STALL_INFLIGHT_GRACE_MINUTES;
-  assert.equal(limit, 300);
+  assert.equal(limit, 180);
   const st = state({ inFlight: inFlight() });
   assert.deepEqual(health(st, { minutes: limit }), { status: "ok", since: null, reasons: [] });
   assert.deepEqual(health(st, { minutes: limit + 1 }), {
     status: "stalled",
     since: T0,
     reasons: [
-      "batch `b7` in flight since 2026-11-13 08:00Z, for more than 300 min " +
+      "batch `b7` in flight since 2026-11-13 08:00Z, for more than 180 min " +
         "(checksTimeoutMinutes + 60)",
     ],
   });
   // A candidate waiting for the re-run of its failed jobs is in flight like any other.
-  const rerun = state({ inFlight: inFlight({ rerun: { at: at(250) } }) });
+  const rerun = state({ inFlight: inFlight({ rerun: { at: at(150) } }) });
   assert.equal(health(rerun, { minutes: limit }).status, "ok");
   const check = state({
     inFlight: inFlight({ kind: "base-check", batchId: "basecheck-0123456789ab" }),
   });
   assert.deepEqual(health(check, { minutes: limit + 1 }).reasons, [
     "base check `basecheck-0123456789ab` in flight since 2026-11-13 08:00Z, for more than " +
-      "300 min (checksTimeoutMinutes + 60)",
+      "180 min (checksTimeoutMinutes + 60)",
   ]);
   const slow = { ...config, checksTimeoutMinutes: 30 };
   assert.equal(health(st, { minutes: 90, cfg: slow }).status, "ok");
@@ -1007,7 +1015,7 @@ test("assessHealth: in flight for checksTimeoutMinutes + 60 minutes is not stall
 test("assessHealth: eligible PRs and nothing started for maxWaitMinutes + 30 minutes is not stalled, 1 more is", () => {
   assert.equal(STALL_WAITING_GRACE_MINUTES, 30);
   const limit = config.batch.maxWaitMinutes + STALL_WAITING_GRACE_MINUTES;
-  assert.equal(limit, 40);
+  assert.equal(limit, 33);
   const queue = [entry(5, T0), entry(6, at(5)), entry(7, at(-300), false)];
   assert.deepEqual(health(state(), { queue, minutes: limit }), {
     status: "waiting",
@@ -1019,14 +1027,14 @@ test("assessHealth: eligible PRs and nothing started for maxWaitMinutes + 30 min
     since: T0,
     reasons: [
       "eligible PRs waiting with nothing in flight since 2026-11-13 08:00Z, for more than " +
-        "40 min (batch.maxWaitMinutes + 30)",
+        "33 min (batch.maxWaitMinutes + 30)",
     ],
   });
   // The wait counts from the queue's last activity when that is later than the oldest approval
   // (a batch that just ended); an error or a queue-stalled event is not activity.
   const active = state({ history: [{ at: at(30), type: "would-land", batchId: "b1", prs: [4] }] });
-  assert.equal(health(active, { queue, minutes: 70 }).status, "waiting");
-  assert.equal(health(active, { queue, minutes: 71 }).since, at(30));
+  assert.equal(health(active, { queue, minutes: 30 + limit }).status, "waiting");
+  assert.equal(health(active, { queue, minutes: 30 + limit + 1 }).since, at(30));
   const noisy = state({
     history: [errorAt(30), { at: at(31), type: "queue-stalled", detail: "x" }],
   });
@@ -1093,7 +1101,7 @@ test("assessHealth: a batch held by a release freeze is waiting, and exempt from
     since: at(600),
     reasons: [
       "batch `b7` in flight since 2026-11-13 08:00Z, held by a release freeze until " +
-        "2026-11-13 18:00Z, then for more than 300 min (checksTimeoutMinutes + 60)",
+        "2026-11-13 18:00Z, then for more than 180 min (checksTimeoutMinutes + 60)",
     ],
   });
   // A hold that ended before the batch started (a copied record) does not move the clock back.
@@ -1172,11 +1180,11 @@ test("assessHealth: idle versus waiting, and what waits without being stalled", 
 });
 
 test("assessHealth: since is the oldest stall condition, stable across ticks", () => {
-  const st = state({ paused: pause("infra", at(60)), inFlight: inFlight() });
-  const pausedOnly = health(st, { minutes: 200 });
-  assert.equal(pausedOnly.since, at(60));
+  const st = state({ paused: pause("infra", at(30)), inFlight: inFlight() });
+  const pausedOnly = health(st, { minutes: 170 });
+  assert.equal(pausedOnly.since, at(30));
   assert.equal(pausedOnly.reasons.length, 1);
-  const both = health(st, { minutes: 301 });
+  const both = health(st, { minutes: 181 });
   assert.equal(both.since, T0, "the in-flight candidate started before the pause");
   assert.deepEqual(
     both.reasons.map((r) => r.split(" ")[0]),
@@ -1245,4 +1253,334 @@ test("stalledComment mentions the approvers and lists the reasons of the episode
   assert.ok(!body.includes("not a login"), "only valid logins are mentioned");
   assert.ok(body.includes("\n- first `reason`\n- second reason\n"), body);
   assert.match(body, /once per episode/);
+});
+
+test("the dashboard shows the automatic pause probe and next check", () => {
+  const input = inFlightInput();
+  input.state.paused = {
+    reason: "error",
+    since: NOW,
+    baseSha: null,
+    detail: "landing credential rejected",
+    issue: null,
+    auto: { probe: "land-credential", attempts: 1, nextProbeAt: "2026-11-13T10:52:00Z" },
+  };
+  const body = renderDashboard(input);
+  assert.match(body, /auto-resumes: .*land-credential.*; next check 2026-11-13 10:52Z/);
+  assert.match(body, /npm run queue -- resume/);
+  assert.doesNotMatch(body, /does not lift by itself/);
+});
+
+// ───────────────────────────── pre-admission (config.preflight) ─────────────────────────────
+
+const PF_CHECKS = ["Lint", "Candidate Pre-flight (static)"];
+/** The shipped config with the pre-admission `enabled` (false, "shadow", true; "absent" = no block). */
+const withPreflight = (enabled, cfg = live) => {
+  const { preflight: _shipped, ...rest } = cfg;
+  if (enabled === "absent") return rest;
+  return {
+    ...rest,
+    preflight: {
+      enabled,
+      checks: PF_CHECKS,
+      maxAgeMinutes: 60,
+      maxPendingMinutes: 30,
+      concurrency: 4,
+    },
+  };
+};
+const PF_BASE = sha("pf-base");
+/** A stored entry of PR #n (state.preflight), with the fields of a run for every status but queued. */
+const pfEntry = (n, status, extra = {}) => {
+  const candidateSha = sha(`pf${n}`);
+  const run = {
+    batchId: `pf${n}`,
+    candidateRef: `omni-queue/release-v3.8.54/pf${n}-${candidateSha.slice(0, 12)}`,
+    candidateSha,
+    baseSha: PF_BASE,
+    startedAt: "2026-12-08T08:41:00.000Z",
+  };
+  return {
+    head: sha(`h${n}`),
+    since: "2026-12-08T08:40:00.000Z",
+    status,
+    attempt: 1,
+    labeledAt: "2026-12-08T08:39:00.000Z",
+    ...(status === "queued" ? {} : run),
+    ...(["green", "red", "infra"].includes(status)
+      ? { decidedAt: "2026-12-08T08:52:00.000Z" }
+      : {}),
+    ...extra,
+  };
+};
+const PF_STATS = {
+  since: "2026-12-08T08:00:00.000Z",
+  started: 37,
+  green: 35,
+  red: 1,
+  infra: 1,
+  expired: 2,
+  abandoned: 3,
+  falseRed: 0,
+  caught: 1,
+  missed: 0,
+};
+const pfState = () =>
+  state({
+    preflight: {
+      21345: pfEntry(21345, "testing"),
+      21350: pfEntry(21350, "testing"),
+      21351: pfEntry(21351, "queued"),
+      21352: pfEntry(21352, "queued"),
+      21353: pfEntry(21353, "queued"),
+      21354: pfEntry(21354, "green"),
+      21355: pfEntry(21355, "red", { failedChecks: [{ name: "Lint", conclusion: "failure" }] }),
+      // admitted without a verdict and without a run: nothing of it is a live ref
+      21356: pfEntry(21356, "infra", {
+        batchId: undefined,
+        candidateRef: undefined,
+        candidateSha: undefined,
+        baseSha: undefined,
+        startedAt: undefined,
+        why: `not composable on ${PF_BASE.slice(0, 12)}: it conflicts with the tip`,
+      }),
+    },
+    preflightStats: PF_STATS,
+  });
+const render = (st, cfg, queue = []) =>
+  renderDashboard({ base: BASE, state: st, queue, config: cfg, now: NOW, runUrl: null });
+/** The lines of section `heading` of a dashboard body, without the blank ones. */
+const sectionOf = (body, heading) => {
+  const lines = body.split("\n");
+  const start = lines.findIndex((line) => line.startsWith(`### ${heading}`));
+  assert.notEqual(start, -1, heading);
+  const length = lines.slice(start + 1).findIndex((line) => line.startsWith("### "));
+  return lines.slice(start + 1, length === -1 ? undefined : start + 1 + length).filter(Boolean);
+};
+
+test("In flight: one Preflight line while the pre-admission is not off: what tests, how many wait", () => {
+  for (const enabled of ["shadow", true]) {
+    const body = render(pfState(), withPreflight(enabled));
+    assert.deepEqual(
+      sectionOf(body, "In flight"),
+      ["_Nothing in flight._", "Preflight: 2 testing (#21345 pf21345, #21350 pf21350) · 3 queued"],
+      String(enabled)
+    );
+    // After the candidate in flight, when there is one; a repeat is named by its own id.
+    const busy = pfState();
+    busy.inFlight = inFlightInput().state.inFlight;
+    busy.preflight[21345].batchId = "pf21345-r1";
+    assert.equal(
+      sectionOf(render(busy, withPreflight(enabled)), "In flight").at(-1),
+      "Preflight: 2 testing (#21345 pf21345-r1, #21350 pf21350) · 3 queued"
+    );
+    // No entry at all, and a state from before the pre-admission: the line still says so.
+    assert.deepEqual(sectionOf(render(state(), withPreflight(enabled)), "In flight"), [
+      "_Nothing in flight._",
+      "Preflight: 0 testing · 0 queued",
+    ]);
+  }
+});
+
+test("In flight: an entry that names no preflight id prints its PR alone, and at most 16 are named", () => {
+  const st = state({ preflight: {} });
+  for (let n = 1; n <= 18; n++) st.preflight[n] = pfEntry(n, "testing");
+  st.preflight[1].batchId = "b12";
+  delete st.preflight[2].batchId;
+  const [, line] = sectionOf(render(st, withPreflight(true)), "In flight");
+  assert.equal(
+    line,
+    `Preflight: 18 testing (#1, #2, ${Array.from({ length: 14 }, (_, i) => `#${i + 3} pf${i + 3}`).join(", ")}, and 2 more) · 0 queued`
+  );
+});
+
+test("off: the dashboard prints no preflight line, whatever the state still holds", () => {
+  for (const enabled of [false, "absent"]) {
+    const cfg = withPreflight(enabled);
+    const body = render(pfState(), cfg);
+    assert.ok(!/preflight/i.test(body), body);
+    // Byte for byte the dashboard of a state without the two fields.
+    assert.equal(body, render(state(), cfg), String(enabled));
+  }
+  // The shipped config is off: the fixtures above render as they did before the pre-admission.
+  assert.ok(config.preflight === undefined || config.preflight.enabled === false);
+});
+
+test("Metrics: one Preflight line from preflightStats, marked (shadow) in shadow", () => {
+  const counts = "37 run · 35 green · 1 red · 1 infra · 0 false red · 1 caught · 0 missed";
+  const preflightLines = (enabled) =>
+    sectionOf(render(pfState(), withPreflight(enabled)), "Metrics").filter((line) =>
+      line.startsWith("Preflight")
+    );
+  assert.deepEqual(preflightLines("shadow"), [`Preflight (shadow) since 2026-12-08: ${counts}`]);
+  assert.deepEqual(preflightLines(true), [`Preflight since 2026-12-08: ${counts}`]);
+  // Nothing counted yet: no line, and the section is today's.
+  assert.deepEqual(
+    sectionOf(render(state(), withPreflight(true)), "Metrics"),
+    sectionOf(render(state(), withPreflight(false)), "Metrics")
+  );
+});
+
+test("Recent events: preflight-red and preflight-infra rows carry pf<N> in the Batch column", () => {
+  const commit = sha("pf21345");
+  const st = state({
+    history: [
+      {
+        at: "2026-12-08T08:52:00.000Z",
+        type: "preflight-red",
+        batchId: "pf21345",
+        prs: [21345],
+        sha: commit,
+        failedChecks: [{ name: "Lint", conclusion: "failure" }],
+        detail: `Lint; base ${PF_BASE.slice(0, 12)}`,
+      },
+      {
+        at: "2026-12-08T08:53:00.000Z",
+        type: "preflight-infra",
+        batchId: "pf21350-r1",
+        prs: [21350],
+        detail: "Lint: cancelled",
+      },
+      // no run existed: no batch id to print
+      {
+        at: "2026-12-08T08:54:00.000Z",
+        type: "preflight-infra",
+        prs: [21351],
+        detail: "could not start: push refused",
+      },
+    ],
+  });
+  assert.deepEqual(sectionOf(render(st, withPreflight("shadow")), "Recent events").slice(2), [
+    "| 2026-12-08 08:54Z | `preflight-infra` | — | #21351 | could not start: push refused |",
+    "| 2026-12-08 08:53Z | `preflight-infra` | `pf21350-r1` | #21350 | Lint: cancelled |",
+    `| 2026-12-08 08:52Z | \`preflight-red\` | \`pf21345\` | #21345 | Lint; base ${PF_BASE.slice(0, 12)} \`${commit.slice(0, 12)}\` |`,
+  ]);
+});
+
+/** A labeled PR held by the pre-admission, as the tick lists it (eligibility.preflightReason). */
+const heldEntry = (number, detail = "waiting for a slot") => ({
+  number,
+  title: `PR ${number}`,
+  author: "dev",
+  eligible: false,
+  reasons: [
+    {
+      code: "preflight-pending",
+      detail: `Lint, Candidate Pre-flight (static) on the base tip: ${detail}`,
+    },
+  ],
+  labeledAt: T0,
+  waitsOn: { who: [], since: T0, approverCodes: [] },
+});
+
+test("Queue: a PR held by the pre-admission waits on nobody, with its reason", () => {
+  const queue = [heldEntry(21345, "running since 2026-12-08T08:41:00.000Z (pf21345)")];
+  const [, , row] = sectionOf(render(pfState(), withPreflight(true), queue), "Queue");
+  assert.equal(
+    row,
+    "| 1 | #21345 PR 21345 | dev | 2026-11-13 08:00Z | ⛔ waits, nobody needs to act, since " +
+      "2026-11-13 08:00Z: `preflight-pending` Lint, Candidate Pre\\-flight \\(static\\) on the base " +
+      "tip: running since 2026\\-12\\-08T08:41:00.000Z \\(pf21345\\) |"
+  );
+});
+
+test("a queue whose labeled PRs all wait on a preflight is not stalled", () => {
+  const cfg = withPreflight(true);
+  const queue = [heldEntry(5), heldEntry(6)];
+  // Long past every limit of the stall rules: the wait is the pre-admission's, and it is bounded.
+  for (const minutes of [0, 34, 500]) {
+    assert.deepEqual(health(state(), { queue, minutes, cfg }), {
+      status: "waiting",
+      since: null,
+      reasons: [
+        "2 labeled PR(s) waiting for a preflight verdict with nothing in flight: nobody needs to act",
+      ],
+    });
+  }
+  // A PR that another rule holds too is not waiting on the preflight: alone it leaves the queue idle.
+  const draft = {
+    ...heldEntry(7),
+    reasons: [{ code: "draft", detail: "" }, ...heldEntry(7).reasons],
+  };
+  assert.equal(health(state(), { queue: [draft], minutes: 500, cfg }).status, "idle");
+  assert.match(
+    health(state(), { queue: [draft, heldEntry(5)], minutes: 500, cfg }).reasons[0],
+    /^1 /
+  );
+  // An eligible PR next to them is the waiting rule's business, as before.
+  const mixed = [heldEntry(5), entry(8, T0)];
+  assert.equal(
+    health(state(), { queue: mixed, minutes: 3, cfg }).reasons[0].slice(0, 20),
+    "eligible PRs waiting"
+  );
+  assert.equal(health(state(), { queue: mixed, minutes: 34, cfg }).status, "stalled");
+  // In flight, paused: those verdicts come first.
+  assert.equal(health(state({ inFlight: inFlight() }), { queue, minutes: 3, cfg }).status, "ok");
+  assert.match(
+    health(state({ paused: pause("manual") }), { queue, minutes: 3, cfg }).reasons[0],
+    /^paused manually/
+  );
+  // The Health section prints it.
+  const body = render(state(), cfg, queue);
+  assert.ok(
+    body.includes(
+      "Status: **waiting**\n- 2 labeled PR(s) waiting for a preflight verdict with nothing in flight: " +
+        "nobody needs to act\n"
+    ),
+    body
+  );
+});
+
+test("the shipped config prints the root hint metrics line in shadow", () => {
+  const metrics = sectionOf(render(state(), config), "Metrics");
+  assert.deepEqual(
+    metrics.filter((line) => line.startsWith("Root hint")),
+    ["Root hint (shadow): 0 red · 0 hinted · 0 culprits named · 0 not named · 0 named landed"]
+  );
+});
+
+test("Metrics: root hint counts are shown only with rootHint enabled", () => {
+  const st = state({
+    rootHintStats: {
+      since: "2026-12-10T00:00:00.000Z",
+      reds: 4,
+      hinted: 3,
+      culpritNamed: 4,
+      culpritUnnamed: 0,
+      namedLanded: 1,
+    },
+  });
+  const metrics = (rootHint) =>
+    sectionOf(render(st, { ...live, parallel: { prefixes: 3, rootHint } }), "Metrics");
+  const counts = "4 red · 3 hinted · 4 culprits named · 0 not named · 1 named landed";
+  assert.ok(metrics("shadow").includes(`Root hint (shadow) since 2026-12-10: ${counts}`));
+  assert.ok(metrics(true).includes(`Root hint since 2026-12-10: ${counts}`));
+  for (const mode of [false, undefined])
+    assert.ok(!metrics(mode).some((line) => line.startsWith("Root hint")));
+});
+
+test("In flight shows which PRs the applied root hint named", () => {
+  const input = inFlightInput();
+  const { inFlight: flight } = input.state;
+  const bisect = {
+    rootBatchId: "b6",
+    segments: [flight.prs],
+    rootHint: { named: [13, 14], checks: ["Static"], applied: true },
+  };
+  input.config = { ...live, parallel: { prefixes: 3, rootHint: true } };
+  flight.bisect = bisect;
+  const hintLine = "- Root hint: #13, #14 named";
+  const inFlightSection = () => sectionOf(renderDashboard(input), "In flight");
+  assert.ok(inFlightSection().includes(hintLine));
+  input.config.parallel.rootHint = false;
+  assert.ok(!inFlightSection().includes(hintLine));
+  input.config.parallel.rootHint = true;
+  input.state.inFlight = null;
+  input.state.round = { startedAt: NOW, segment: flight.prs, probes: [], bisect };
+  assert.ok(inFlightSection().includes(hintLine));
+  delete input.config.parallel.rootHint;
+  assert.ok(!inFlightSection().includes(hintLine));
+  input.config.parallel.rootHint = true;
+  bisect.rootHint.applied = false;
+  assert.ok(!inFlightSection().includes(hintLine));
 });

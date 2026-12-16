@@ -1,3 +1,4 @@
+import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
 /**
  * Video Generation Handler
  *
@@ -57,6 +58,10 @@ import {
 import { saveCallLog, saveRequestUsage } from "@/lib/usageDb";
 import { getAllCustomModels } from "@/lib/db/models";
 import { sanitizeErrorMessage } from "../utils/error.ts";
+import {
+  ASSIGNED_PROXY_UNAVAILABLE,
+  runWithAssignedConnectionProxy,
+} from "../utils/assignedConnectionProxy.ts";
 import {
   FetchTimeoutError,
   fetchWithTimeout,
@@ -182,10 +187,23 @@ export async function recordVideoJobCall({
   ]);
 }
 
+async function handleVideoGenerationWithProxy(
+  options: Parameters<typeof handleVideoGeneration>[0]
+) {
+  if (options.signal?.aborted) return abortedVideoResult();
+  return runWithAssignedConnectionProxy(
+    options.credentials?.connectionId,
+    () => handleVideoGeneration(options),
+    () => ASSIGNED_PROXY_UNAVAILABLE
+  );
+}
+
+export { handleVideoGenerationWithProxy as handleVideoGeneration };
+
 /**
  * Handle video generation request
  */
-export async function handleVideoGeneration({
+async function handleVideoGeneration({
   body,
   credentials,
   log,
@@ -212,6 +230,10 @@ export async function handleVideoGeneration({
     };
   }
 
+  if (provider === "openrouter") {
+    const routing = await applyOpenRouterRouting(body, "video");
+    if ("error" in routing) return { success: false, ...routing };
+  }
   const providerConfig = getVideoProvider(provider);
   if (!providerConfig) {
     if (!resolvedProvider) {
