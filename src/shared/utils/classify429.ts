@@ -21,6 +21,14 @@
 export type FailureKind = "rate_limit" | "quota_exhausted" | "transient";
 
 /**
+ * SenseNova's entitlement-exhaustion phrase, hoisted so `classify429` can check
+ * it before the sub-hour retry-hint branch (#22816): upstream answers the spent
+ * plan with "please retry in Ns", and taking that hint first mislabeled the 429
+ * as `rate_limit`, leaving the exhausted key in the short cooldown bucket.
+ */
+const ENTITLEMENT_EXHAUSTION_PATTERN = /token plan entitlement exhausted/i;
+
+/**
  * Heuristic regexes for "explicit quota exhausted" vs "rate-limited"
  * detection in 429 error bodies. A 429 alone never implies quota
  * exhausted — only an explicit keyword does.
@@ -170,6 +178,15 @@ const QUOTA_PATTERNS: ReadonlyArray<RegExp> = [
   // Korean: "할당량을 초과했습니다" / "사용 한도를 초과했습니다"
   /할당량을 초과/,
   /사용 한도를 초과/,
+
+  // SenseNova Token Plan: "token plan entitlement exhausted" — the key's prepaid
+  // token plan is spent, so a short rate-limit backoff would walk a combo through
+  // every dead key before failing over (#22816). Kept specific to that phrase so
+  // ordinary per-minute 429s stay `rate_limit`, and kept out of
+  // TERMINAL_QUOTA_PATTERNS: the account itself stays valid, only the plan's
+  // entitlement is spent, so the long quota cooldown (not a terminal state) is the
+  // right reaction.
+  ENTITLEMENT_EXHAUSTION_PATTERN,
 ];
 
 /**
@@ -438,6 +455,12 @@ export function classify429(response: {
   // Non-429 4xx/5xx responses that didn't match terminal patterns are
   // still transient (the caller has already widened the scope from 429-only).
   if (response.status !== 429) return "transient";
+  // Entitlement exhaustion beats the sub-hour retry hint: SenseNova answers the
+  // spent token plan with "please retry in Ns" (#22816), and taking that hint
+  // first parked the dead key in the short rate-limit cooldown so combos kept
+  // retrying it. Scoped to the entitlement phrase — per-minute quota messages
+  // with a sub-hour hint (#9504) still take the retry-hint branch below.
+  if (text && ENTITLEMENT_EXHAUSTION_PATTERN.test(text)) return "quota_exhausted";
   const declaredDelay = upstreamRetryDelaySeconds(response.body);
   if (declaredDelay !== null && declaredDelay < QUOTA_SCALE_RETRY_DELAY_SECONDS) {
     return "rate_limit";

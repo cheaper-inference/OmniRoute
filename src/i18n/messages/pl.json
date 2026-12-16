@@ -11549,6 +11549,7 @@
     "editCutoffs": "Edytuj punkty odcięcia",
     "forceRefresh": "Odśwież teraz",
     "resetCreditsLabel": "Resetuj kredyty",
+    "resetCreditsAwaitingRefresh": "Oczekiwanie na odświeżenie",
     "redeemResetCredit": "Zrealizuj reset",
     "manageResetCredits": "Wyświetl kredyty",
     "viewResetCredits": "Wyświetl kredyty resetujące",
@@ -12469,8 +12470,10 @@
     "privacyDataApiKeysDesc": "zaszyfrowane i przechowywane lokalnie w celu uwierzytelniania u providers AI",
     "privacyDataUsageLogsDesc": "liczba żądań, użycie tokens, nazwy models, znaczniki czasu i czasy odpowiedzi",
     "privacyDataApplicationSettingsDesc": "preferencje motywu, strategia routingu i konfiguracje combo",
+    "privacyDataRadarStar": "<strong>Odblokowanie gwiazdy radarowej</strong>, tylko jeśli odblokowałeś: swoją nazwę użytkownika GitHub, przepustkę i autoryzację GitHub, więc OmniRoute może odnowić przepustkę na około 7 dni przed jej wygaśnięciem bez ponownego pytania. Przepustka i autoryzacja są szyfrowane w taki sam sposób, jak dane uwierzytelniające dostawcy.",
     "privacySection3Title": "3. Brak telemetrii",
     "privacySection3Text": "OmniRoute nie zbiera danych telemetrycznych, analitycznych ani raportów o błędach. Żadne dane nie są wysyłane do nas ani do żadnych stron trzecich. Wzorce użycia, zapytania API i konfiguracje pozostają całkowicie prywatne.",
+    "privacyRadarStarSent": "<strong>Odblokowanie gwiazdy radarowej (tylko jeśli zdecydujesz się odblokować).</strong> Radar może poprosić o gwiazdkę GitHub w repozytorium OmniRoute przed wysłaniem transmisji na żywo. Jeśli zdecydujesz się odblokować, OmniRoute poprosi Cię o autoryzację na github.com; nie żąda żadnych dodatkowych uprawnień (żadnych zakresów OAuth ), więc autoryzacja zapewnia jedynie dostęp do odczytu informacji publicznych. OmniRoute wysyła jednorazowo tę autoryzację do radar.omniroute.online, aby sprawdzić Twoją gwiazdę. Nasz serwer używa go, aby zapytać GitHub o Twoje konto ID, Twoją nazwę użytkownika i to, czy oznaczyłeś repozytorium gwiazdką, a następnie je odrzuca: nasze oprogramowanie nie przechowuje tego ani nie rejestruje. Jeśli zaznaczyłeś gwiazdką, nasz serwer zwróci podpisaną przepustkę, która zawiera Twoje konto GitHub ID i nazwę użytkownika, repozytorium oraz godzinę jego wydania i wygaśnięcia. Karnet ważny jest 30 dni. Nasz serwer nie przechowuje ich kopii. Twój OmniRoute wysyła przepustkę w nagłówku żądania z każdym żądaniem źródła danych Radar, a nasze oprogramowanie tego nie rejestruje. Nasz dostawca usług hostingowych, Vercel, przechowuje standardowe dzienniki żądań (metoda żądania, ścieżka, parametry zapytania, kod statusu, czas, agent użytkownika i region) przez maksymalnie 1 dzień; ani autoryzacja, ani przepustka nie są częścią tych logów. Vercel może również przetwarzać Twój adres IP w celu świadczenia i ochrony usługi, zgodnie z własną polityką prywatności. GitHub przetwarza autoryzację zgodnie z własnym oświadczeniem o ochronie prywatności.",
     "privacySection4Title": "4. Zewnętrzni dostawcy AI",
     "privacySection4Text": "Podczas wykonywania połączeń API przez OmniRoute, żądania są przekazywane do skonfigurowanych providers AI (na przykład: OpenAI, Anthropic, Google). Ci providers mają własne polityki prywatności, które określają sposób przetwarzania danych. Prosimy o zapoznanie się z:",
     "privacyOpenAiPolicy": "Polityka prywatności OpenAI",
@@ -12483,6 +12486,7 @@
     "privacySection7Title": "7. Prawa użytkownika",
     "privacySection7TextStart": "Ponieważ wszystkie dane są przechowywane lokalnie, użytkownik ma pełną kontrolę. Dane można usunąć w dowolnym momencie poprzez usunięcie",
     "privacySection7TextEnd": "katalogu lub korzystając z funkcji tworzenia kopii zapasowych i przywracania bazy danych w dashboard.",
+    "privacyRadarStarForget": "Wyłączenie Radara lub uruchomienie <code>gwiazda radaru omniroute --forget</code> usuwa nazwę użytkownika, przepustkę i autoryzację GitHub z twojego komputera. Aby cofnąć autoryzację również na GitHub, usuń ją w ustawieniach GitHub w obszarze Aplikacje.",
     "termsSection1Title": "1. Przegląd",
     "termsSection1Text": "OmniRoute to lokalny (local-first) router proxy AI API, który działa całkowicie na tym urządzeniu. Kieruje żądania do wielu providers AI przy użyciu równoważenia obciążenia (load balancing), failover oraz śledzenia użycia.",
     "termsSection2Title": "2. Odpowiedzialność użytkownika",
@@ -15926,6 +15930,10 @@
         "label": "Udoskonalenia mirrorów katalogu",
         "description": "Udoskonala mirrory wykrywania claude/ oraz bram funkcjonalnych (functional-gateway) w /v1/models. Domyślnie wyłączone: oba przebiegi mirrorów zachowują się dokładnie tak jak dotychczas. Włączone: mirrory wykrywania claude/ obejmują również wymienione warianty reasoning-effort (-low/-medium/-high/-xhigh), pomijają wbudowane identyfikatory auto/*, których ścieżka żądania nie może zmaterializować, oraz pomijają już wymienione aliasy; mirrory functional-gateway pomijają kombinacje i identyfikatory syntetyzowane przez OmniRoute (claude/, no-think/), pobierają właściciela z owned_by, nigdy nie używają właściciela jako jego własnej bramy, pomijają bramy wyłączone w blockedProviders oraz modele spoza autorytatywnego katalogu na żywo danej bramy."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash Wymuszone myślenie adaptacyjne",
+        "description": "W przypadku żądań MiniMax-M3.1-Flash wymuś myślenie wyłącznie adaptacyjne modelu: wpisz „wyłączone myślenie”. wpisz „wyłączone”, aby zastosować domyślne ustawienie adaptacyjne modelu, przepisz „włączone” na „adaptacyjne”, usuń tokeny budżetowe i tokeny maksymalne_z myślenia i podnieś wysiłek rozumowania brak, wyłączony lub minimalny do niskiego. Następnie żądanie generuje uzasadnienie, nawet jeśli klient o nic nie prosił, co zwiększa tokeny wyjściowe, opóźnienia i koszty. Domyślnie wyłączone: żądanie dociera do MiniMax z wysiłkiem myślenia i rozumowania wysłanym przez klienta (ultra jest nadal ograniczona do maksimum w obu przypadkach)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Kondycja proxy: odmowa resetuje serię niepowodzeń",
         "description": "W procedurze sprawdzania kondycji proxy pozwól, aby próba odrzucona przez cel (401/403/429: proxy przekazało żądanie, cel odrzucił ten wychodzący adres IP) resetowała serię kolejnych niepowodzeń proxy, tak jak obsłużona próba. Domyślnie wyłączone: odmowa pozostaje neutralna i podtrzymuje serię (#10654). Błąd 5xx w obu przypadkach pozostaje niejednoznaczny, a odmowa nigdy nie usuwa, nie wyłącza ani nie aktywuje ponownie proxy."
@@ -15957,6 +15965,22 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "Auto-Combo: Bramka transportu bezkluczowego",
         "description": "Wstrzymuje dostawców bezkluczowych (bez uwierzytelniania), których transport wymaga lokalnej przeglądarki (browserBacked) lub lokalnie zainstalowanego CLI (isLocalCli) z puli kandydatów auto/*, aby zatrzymany węzeł nie spowalniał automatycznego żądania do czasu upływu limitu czasu dla danego celu (#17036). Wyłączone domyślnie: każdy dostawca bez uwierzytelniania z emulowanym wywoływaniem narzędzi pozostaje w puli dokładnie tak, jak wcześniej. Bezpośrednie wywołania w formacie '<alias>'/'<model>' działają w obu przypadkach."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Odpowiedzi: Zakręty zakończone niepowodzeniem, które kończą się powodem przerwania zakończenia",
+        "description": "Zakończ strumień odpowiedzi za pomocą odpowiedzi.failed (502 upstream_aborted), gdy tura w górę zakończy się z powodu przerwania zakończenia, takiego jak Gemini FINISH_REASON_UNSPECIFIED lub OTHER, zamiast odpowiedzi. uzupełnione częściowym tekstem (#22154). Klient może ponowić próbę wykonania tych tur. Domyślnie wyłączone: takie tury nadal kończą się jako ukończone, jak poprzednio."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Resetowanie serwera aplikacji Codex powoduje zwolnienie czasu odnowienia",
+        "description": "Pozwól, aby potwierdzone wykorzystanie środków przez reset serwera aplikacji Codex wyczyściło czas odnowienia lokalnego limitu przydziału Codex połączenia i jego model rodziny przydziałów wcześniej, gdy nowy odczyt z tego samego demona i konta wskaże, że zwykłe użycie jest ponownie dozwolone. Wyłączone: wyświetlanie zużycia i odkupienie nadal działają, a czas odnowienia wygasa sam."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Ścisłe wiązanie narzędzi Gemini Web",
+        "description": "Akceptuj wywołanie narzędzia Gemini Web tylko jako kopertę narzędzia we własnej linii, poza blokami kodu, niosącą powiązanie bieżącego tury, nazywającą żądane narzędzie i z argumentami, które przekazują zadeklarowany schemat JSON narzędzia. Wszystko inne jest zwracane jako zwykły tekst. Wył.: używany jest poprzedni parser wywołań narzędzi. Poprawki dotyczące identyfikatora połączenia i tekstu obowiązują w obu przypadkach."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: Odpowiedzi na niepowodzenie są wycinane przed końcową klatką",
+        "description": "Traktuj odpowiedź SYNTX, która kończy się przed ramką use_final lub [DONE] jako nieudany odczyt w górę: żądanie inne niż strumień odpowiada 502, a żądanie strumienia zawiera błędy, więc zerwane połączenie może zostać ponowione lub może przejść do następnego celu combo (#22162). Domyślnie wyłączone: obcięta odpowiedź jest zwracana jako odpowiedź gotowa, tak jak poprzednio."
       },
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Podsumowanie rozumowania terminala Odzyskiwanie",

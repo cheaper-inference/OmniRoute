@@ -11549,6 +11549,7 @@
     "editCutoffs": "Kəsmələri redaktə edin",
     "forceRefresh": "İndi yeniləyin",
     "resetCreditsLabel": "Kreditləri sıfırla",
+    "resetCreditsAwaitingRefresh": "Yeniləmə gözlənilir",
     "redeemResetCredit": "Sıfırlamadan istifadə et",
     "manageResetCredits": "Kreditlərə bax",
     "viewResetCredits": "Sıfırlama kreditlərinə bax",
@@ -12469,8 +12470,10 @@
     "privacyDataApiKeysDesc": "şifrələnir və AI provayderlərində autentifikasiya üçün lokal olaraq saxlanılır",
     "privacyDataUsageLogsDesc": "sorğu sayları, token istifadəsi, model adları, vaxt möhürləri və cavab müddətləri",
     "privacyDataApplicationSettingsDesc": "tema seçimləri, marşrutlaşdırma strategiyası və kombinasiya konfiqurasiyaları",
+    "privacyDataRadarStar": "<strong>Radar ulduzunun kilidini açın</strong>, yalnız kilidi açdığınız halda: GitHub istifadəçi adınız, keçid və GitHub icazəniz, beləliklə, OmniRoute sizdən təkrar xahiş etmədən keçid müddəti bitməzdən təxminən 7 gün əvvəl yeniləyə bilər. Keçid və icazə provayder etimadnaməsi ilə eyni şəkildə şifrələnir.",
     "privacySection3Title": "3. Telemetriya yoxdur",
     "privacySection3Text": "OmniRoute telemetriya, analitika və ya nasazlıq hesabatları toplamır. Bizə və ya hər hansı üçüncü tərəfə heç bir məlumat göndərilmir. İstifadə nümunələriniz, API çağırışlarınız və konfiqurasiyalarınız tamamilə məxfi qalır.",
+    "privacyRadarStarSent": "<strong>Radar ulduzunun kilidini açın (yalnız kilidi açmağı seçsəniz).</strong> Radar canlı yayımları göndərməzdən əvvəl OmniRoute deposunda GitHub ulduzu istəyə bilər. Kilidi açmağı seçsəniz, OmniRoute sizdən github.com saytında icazə vermənizi xahiş edir; o, heç bir əlavə icazə tələb etmir ( OAuth əhatə dairəsi yoxdur), buna görə də icazə yalnız ictimai məlumatı oxumaq imkanı verir. OmniRoute ulduzunuzu yoxlamaq üçün həmin icazəni radar.omniroute.online saytına bir dəfə göndərir. Serverimiz ondan GitHub dan hesabınız ID, istifadəçi adınızı və repozitoriyada ulduz olub-olmadığını soruşmaq üçün istifadə edir və sonra onu ləğv edir: proqram təminatımız onu saxlamır və ya daxil etmir. Ulduzlasanız, serverimiz GitHub hesabınız ID və istifadəçi adınızı, repozitoriyanı və onun verildiyi vaxtları ehtiva edən imzalanmış keçidi qaytarır və müddəti başa çatır. Pass 30 gün ərzində etibarlıdır. Serverimiz onun heç bir surətini saxlamır. Sizin OmniRoute keçidi hər bir Radar lent sorğusu ilə sorğu başlığında göndərir və proqram təminatımız onu qeyd etmir. Hostinq provayderimiz Vercel standart sorğu qeydlərini (sorğu metodu, yol, sorğu parametrləri, status kodu, vaxt, istifadəçi agenti və region) 1 günə qədər saxlayır; nə icazə, nə də keçid həmin qeydlərin bir hissəsi deyil. Vercel həmçinin öz məxfilik siyasəti çərçivəsində xidməti çatdırmaq və qorumaq üçün IP ünvanınızı emal edə bilər. GitHub icazəni öz məxfilik bəyanatı əsasında emal edir.",
     "privacySection4Title": "4. Üçüncü tərəf AI provayderləri",
     "privacySection4Text": "OmniRoute vasitəsilə API çağırışları etdiyiniz zaman sorğularınız konfiqurasiya etdiyiniz AI provayderlərinə (məsələn: OpenAI, Anthropic, Google) yönləndirilir. Bu provayderlərin məlumatlarınızı necə idarə etdiklərini tənzimləyən öz məxfilik siyasətləri var. Zəhmət olmasa, nəzərdən keçirin:",
     "privacyOpenAiPolicy": "OpenAI Məxfilik Siyasəti",
@@ -12483,6 +12486,7 @@
     "privacySection7Title": "7. Hüquqlarınız",
     "privacySection7TextStart": "Bütün məlumatlar lokal olaraq saxlandığı üçün tam nəzarət sizdədir. Məlumatlarınızı istənilən vaxt",
     "privacySection7TextEnd": "qovluğunu silməklə və ya idarəetmə panelində verilənlər bazasının ehtiyat nüsxələmə və bərpa funksiyalarından istifadə etməklə silə bilərsiniz.",
+    "privacyRadarStarForget": "Radarın söndürülməsi və ya <code>bütün marşrut radar ulduzu --forget</code> işə salınması istifadəçi adını, keçidi və GitHub icazəsini maşınınızdan silir. GitHub -də də avtorizasiyanı ləğv etmək üçün onu Proqramlar altında GitHub parametrlərində silin.",
     "termsSection1Title": "1. Ümumi baxış",
     "termsSection1Text": "OmniRoute tamamilə cihazınızda işləyən lokal-prioritetli AI API proksi marşrutlaşdırıcısıdır. O, yük balanslaşdırması, nasazlıq zamanı ehtiyat mexanizmə keçid və istifadənin izlənməsi ilə sorğuları bir neçə AI provayderinə yönləndirir.",
     "termsSection2Title": "2. İstifadəçinin öhdəlikləri",
@@ -15926,6 +15930,10 @@
         "label": "Kataloq güzgüsü təkmilləşdirmələri",
         "description": "/v1/models üzərində claude/ discovery və functional-gateway güzgülərini təkmilləşdirin. Standart olaraq qeyri-aktivdir: hər iki güzgü keçidi əvvəlki kimi davranır. Aktiv olduqda: claude/ discovery güzgüləri həmçinin siyahıya alınmış reasoning-effort variantlarını (-low/-medium/-high/-xhigh) əhatə edir, sorğu yolunun reallaşdıra bilmədiyi daxili auto/* id-lərini ötürür və artıq siyahıya alınmış alias-ı ötürür; functional-gateway güzgüləri kombinasiyaları və OmniRoute tərəfindən sintez edilmiş id-ləri (claude/, no-think/) ötürür, sahibini owned_by parametrindən götürür, heç vaxt sahibini öz şlüzü kimi istifadə etmir, blockedProviders-də qeyri-aktiv edilmiş şlüzləri və şlüzün səlahiyyətli canlı kataloqundan kənar modelləri ötürür."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash Məcburi Adaptiv Düşüncə",
+        "description": "MiniMax-M3.1-Flash sorğuları üçün modelin yalnız adaptiv düşüncə tərzini tətbiq edin: modelin adaptiv defoltunun tətbiqi üçün Think.type \"disabled\" yazın, \"enabled\"i \"adaptive\" vəziyyətinə yenidən yazın, budget_tokens və max_tokenləri düşünməkdən kənarlaşdırın və heç bir əsaslandırma_səyini söndürün və ya minimuma endirin. Müştəri heç birini istəməsə belə, sorğu nəticə çıxarır ki, bu da çıxış əlamətlərini, gecikmə müddətini və dəyəri artırır. Defolt olaraq söndürülür: sorğu müştərinin göndərdiyi düşünmə və əsaslandırma_səyləri ilə MiniMax çatır (ultra hələ də hər iki yolla maksimuma bərkidilir)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Proksi vəziyyəti: İmtina uğursuzluq seriyasını sıfırlayır",
         "description": "Proksi vəziyyətinin yoxlanışında hədəfin imtina etdiyi sınaq sorğusunun (401/403/429: proksi ötürdü, təyinat məntəqəsi bu çıxış IP-sini rədd etdi) uğurla icra edilmiş sınaq sorğusu kimi proksinin ardıcıl uğursuzluq seriyasını sıfırlamasına icazə verin. Standart olaraq qeyri-aktivdir: imtina neytral qalır və seriyanı saxlayır (#10654). 5xx hər iki halda qeyri-müəyyən qalır və imtina heç vaxt proksini silmir, qeyri-aktiv etmir və ya yenidən aktivləşdirmir."
@@ -15957,6 +15965,22 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "Auto-Combo: Keyless Transport Gate",
         "description": "Local browser (browserBacked) və ya yerli quraşdırılmış CLI (isLocalCli) tələb edən keyless (no-auth) provaydlarını auto/* namizəd havuzundan kənarda saxlayır, beləliklə asılı üzv bir auto istədiyini hədəf üçün zaman aşdımına (per-target timeout) qədər dayandıra bilməz (#17036). Standart şəkildə söndürülüb: emulyasiya edilmiş alət çağırması ilə bütün no-auth provaydlar əvvəlki kimi tamamilə havuzda qalır. Dəyişik '<alias>'/'<model>' çağırışları hər iki halda işləyir."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Cavablar: Uğursuzluq Sona Kəsmə Səbəbi ilə Dönür",
+        "description": "Cavab axınını cavab.failed (502 upstream_aborted) ilə bitirin. Upstream dönüş cavab əvəzinə Əkizlər FINISH_REASON_UNSPECIFIED və ya OTHER kimi dayandırılma səbəbi ilə bitdikdə. qismən mətnlə tamamlandı (#22154). Müştəri bu növbələri yenidən sınaya bilər. Defolt olaraq söndürülür: belə növbələr əvvəllər olduğu kimi hələ də başa çatır."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex Tətbiq Serverinin sıfırlanması soyuma müddətini buraxır",
+        "description": "Təsdiqlənmiş Codex Tətbiq Serverinin sıfırlanması-kreditin ödənilməsi ilə əlaqənin yerli Codex kvotasının soyudulması və onun kvota ailəsi modelinin erkən bağlanmasına icazə verin, eyni demon və hesabdan təzə oxunuşda adi istifadəyə yenidən icazə verildiyi bildirilir. Söndürülmüş: istifadə ekranı və ödəniş hələ də işləyir və soyutma müddəti öz-özünə bitir."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Əkizlər Web ciddi alət məcburi",
+        "description": "Əkizlər Veb aləti çağırışını yalnız öz xəttində, kod bloklarından kənarda, cari növbənin bağlanmasını daşıyan, tələb olunan aləti adlandıran və alətin elan edilmiş JSON sxemini keçən arqumentlərlə alət zərfi kimi qəbul edin. Başqa hər şey düz mətn kimi qaytarılır. Off: əvvəlki alət çağırış analizatoru istifadə olunur. Zəng id və mətn düzəlişləri hər iki şəkildə tətbiq olunur."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: Uğursuz cavablar Son Çərçivədən əvvəl kəsilir",
+        "description": "İstifadə_finalından və ya [DONE] çərçivəsindən əvvəl bitən SYNTX cavabını uğursuz yuxarı oxunma kimi qəbul edin: axınsız sorğu 502 cavab verir və yayım sorğusu xətaları verir, beləliklə kəsilmiş əlaqə yenidən cəhd edilə və ya növbəti kombinasiya hədəfinə (#22162) düşə bilər. Defolt olaraq söndürülür: kəsilmiş cavab əvvəlki kimi bitmiş cavab kimi qaytarılır."
       },
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Terminal Reasoning Xülasə Bərpası",

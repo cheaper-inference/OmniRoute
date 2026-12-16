@@ -178,6 +178,8 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "tokenfactory",
   "tokenplus",
   "tokenflux",
+  "moark",
+  "experiential-labs",
   "crazyrouter",
   "dreamprompting",
   "rewind",
