@@ -51,7 +51,7 @@ for (const [id, endpoint] of providers) {
 
 test("Wave 3 metadata preserves the audited legal, quota and privacy warnings", () => {
   assert.match(APIKEY_PROVIDERS.chatanywhere.freeNote ?? "", /commercial traffic/i);
-  assert.match(APIKEY_PROVIDERS.zerolimitai.freeNote ?? "", /3 and 7 days/i);
+  assert.match(APIKEY_PROVIDERS.zerolimitai.freeNote ?? "", /25 calls\/day for 7 days/i);
   assert.match(APIKEY_PROVIDERS.helyxai.freeNote ?? "", /100,000 tokens\/day/i);
   assert.match(
     APIKEY_PROVIDERS.auriko.freeNote ?? "",

@@ -4,14 +4,16 @@ import { translateResponse, initState } from "../translator/index.ts";
 import { FORMATS } from "../translator/formats.ts";
 import { appendRequestLog } from "@/lib/usageDb";
 import { mergeUsageEvidence } from "./usageEvidence.ts";
-import { mergeUsageSnapshot } from "./streamUsageMerge.ts";
+import { mergeResponsesUsage, mergeUsageSnapshot } from "./streamUsageMerge.ts";
 import {
   resolveStreamAccountingUsage,
+  summaryTotal,
   projectStreamingClientUsage,
   updateReportedChatTotal,
   withReportedChatTotal,
 } from "./streamAccountingUsage.ts";
 import { createGeneratedContentTracker } from "./streamGeneratedContent.ts";
+import { createClaudeStreamTextCleanup } from "./claudeStreamTextCleanup.ts";
 import { mergeCacheCreationFields } from "./cacheWriteUsage.ts";
 import type { PendingRequestIdentity } from "./pendingRequestCleanup.ts";
 import { clearPendingRequestOnce } from "./pendingRequestCleanup.ts";
@@ -783,6 +785,130 @@ const STREAM_MODE = {
   PASSTHROUGH: "passthrough", // No translation, normalize output, extract usage
 };
 
+// ── Call-log accumulation (translate mode) ──────────────────────────────────
+// The transform loop and both flush paths fold every raw provider chunk into the snapshot,
+// so a stream that ends right after its last delta still logs it (#21339). The per-format
+// readers are module-level so each stays below the complexity ratchet.
+
+type ProviderChunk = NonNullable<ReturnType<typeof parseSSELine>>;
+type CallLogAccumulationState = {
+  accumulatedContent?: string;
+  accumulatedReasoning?: string;
+} | null;
+
+/** Append visible text to the snapshot; returns its length for the content total. */
+function appendAccumulatedContent(
+  state: CallLogAccumulationState,
+  text: string,
+  field: "accumulatedContent" | "accumulatedReasoning" = "accumulatedContent"
+): number {
+  const current = state?.[field];
+  if (current !== undefined) state![field] = appendBoundedText(current, text);
+  return text.length;
+}
+
+function accumulateOpenAIText(parsed: ProviderChunk, state: CallLogAccumulationState): number {
+  const content = parsed.choices?.[0]?.delta?.content;
+  if (typeof content === "string") return appendAccumulatedContent(state, content);
+  if (!Array.isArray(content)) return 0;
+  let added = 0;
+  for (const part of content) {
+    if (typeof part?.text === "string") added += appendAccumulatedContent(state, part.text);
+  }
+  return added;
+}
+
+function accumulateOpenAIReasoning(
+  parsed: ProviderChunk,
+  state: CallLogAccumulationState,
+  mirrorAliases: boolean
+): number {
+  const delta = parsed.choices?.[0]?.delta;
+  const readable = getReadableReasoningValue(delta);
+  let added = readable ? appendAccumulatedContent(state, readable, "accumulatedReasoning") : 0;
+  // Mirror only client-unsupported reasoning aliases into `reasoning_content`.
+  // Gate on reasoning_content being ABSENT (not on getReadableReasoningValue
+  // which also includes the `reasoning` string): OpenRouter thinking models
+  // return BOTH `reasoning` and `reasoning_details[].text`, and `reasoning`
+  // alone previously skipped the mirror, dropping thinking traces for clients
+  // that only read `reasoning_content` (#12665).
+  const hasReasoningContent =
+    typeof delta?.reasoning_content === "string" && delta.reasoning_content.length > 0;
+  if (hasReasoningContent) return added;
+  const mirrored = getUnsupportedReasoningValue(delta);
+  if (typeof mirrored !== "string" || mirrored.length === 0) return added;
+  // The flush paths only fold the text into the call log. Mutating the payload there would
+  // add a thinking block the base flush never emitted (#21339 review).
+  if (mirrorAliases) {
+    parsed.choices![0].delta!.reasoning_content = mirrored;
+    delete parsed.choices![0].delta!.thinking;
+    delete parsed.choices![0].delta!.thought;
+  }
+  added += appendAccumulatedContent(state, mirrored, "accumulatedReasoning");
+  return added;
+}
+
+function accumulateGeminiText(
+  parsed: ProviderChunk,
+  targetFormat: string | undefined,
+  state: CallLogAccumulationState
+): number {
+  // Cloud Code API wraps in { response: { candidates: [...] } }, so unwrap.
+  // Only applies to Gemini-family formats — skip for OpenAI, Claude, etc.
+  if (targetFormat !== FORMATS.GEMINI && targetFormat !== FORMATS.ANTIGRAVITY) return 0;
+  const parts = unwrapGeminiChunk(parsed).candidates?.[0]?.content?.parts;
+  if (!parts) return 0;
+  let added = 0;
+  for (const part of parts) {
+    if (typeof part?.text !== "string") continue;
+    // `thought: true` reaches the client as reasoning (gemini-to-openai.ts), so the snapshot
+    // must keep it out of the visible answer.
+    added +=
+      part.thought === true
+        ? appendAccumulatedContent(state, part.text, "accumulatedReasoning")
+        : appendAccumulatedContent(state, part.text);
+  }
+  return added;
+}
+
+function responsesEventTypeOf(parsed: ProviderChunk): string | null {
+  return typeof parsed.type === "string" && parsed.type.startsWith("response.")
+    ? parsed.type
+    : null;
+}
+
+/**
+ * Responses-API upstream (e.g. grok-cli): only output_text deltas are the visible answer.
+ * Reasoning reaches accumulatedReasoning through the response translator (replayable text on
+ * output_item.done), and the `.done` events repeat the full text as snapshots, so the generic
+ * `delta`/`text` fallback must not see these events at all.
+ */
+function accumulateResponsesText(
+  parsed: ProviderChunk,
+  responsesEventType: string | null,
+  state: CallLogAccumulationState
+): number {
+  if (!responsesEventType || typeof parsed.delta !== "string") return 0;
+  return responsesEventType === "response.output_text.delta"
+    ? appendAccumulatedContent(state, parsed.delta)
+    : parsed.delta.length;
+}
+
+/** Generic fallback: delta string, top-level content/text (e.g. some SSE payloads). */
+function accumulateGenericText(
+  parsed: ProviderChunk,
+  responsesEventType: string | null,
+  state: CallLogAccumulationState
+): number {
+  if (responsesEventType || state?.accumulatedContent === undefined) return 0;
+  let added = 0;
+  for (const field of ["delta", "content", "text"] as const) {
+    const value = parsed[field];
+    if (typeof value === "string") added += appendAccumulatedContent(state, value);
+  }
+  return added;
+}
+
 /**
  * Create unified SSE transform stream with idle timeout protection.
  * If the upstream provider stops sending data for STREAM_IDLE_TIMEOUT_MS,
@@ -886,6 +1012,7 @@ export function createSSEStream(options: StreamOptions = {}) {
   // Forward a pre-encoded SSE chunk: TTFT/ITL marks + opt-in coalescing (sseOutputSink.ts).
   const outputSink = createSSEOutputSink(timing, { claudeClient: clientExpectsClaudeStream });
   const forward = outputSink.forward;
+  const claudeTextCleanup = createClaudeStreamTextCleanup();
 
   // Antigravity/cloudcode streams terminate naturally on their last
   // `data: {"response":{...}}` event, not on a `[DONE]` marker. Emitting
@@ -914,6 +1041,7 @@ export function createSSEStream(options: StreamOptions = {}) {
     const fields = mergeCacheCreationFields(usage, value);
     if (Object.keys(fields).length > 0) Object.assign((usage ??= {}), fields);
   };
+  const mergeResponseUsage = (value: unknown) => (usage = mergeResponsesUsage(usage, value));
   let lastPropagatedCacheEvidence: TranslateState["cacheEvidence"];
 
   /** Passthrough (OpenAI CC shape): saw tool_calls in stream before finish_reason */
@@ -978,6 +1106,32 @@ export function createSSEStream(options: StreamOptions = {}) {
 
   // Track content length for usage estimation (both modes)
   let totalContentLength = 0;
+  /**
+   * Accumulate a raw provider chunk into the call-log snapshot and the content length.
+   * Runs before translation, so the snapshot is independent of the translator output shape.
+   *
+   * It must also run for the two flush paths: a translated stream that ends right after its
+   * last JSON payload — with zero or one trailing newline instead of the usual blank line —
+   * delivers that delta through the held tail / partial buffer. Accumulating only in the
+   * transform loop dropped the final delta from the call log (#21339).
+   *
+   * Returns whether the chunk carried a Claude text delta (feeds `translateHasContent`).
+   */
+  const accumulateProviderChunk = (
+    parsed: ProviderChunk,
+    options: { mirrorReasoningAliases?: boolean } = {}
+  ) => {
+    const claudeDelta = collectClaudeDelta(parsed.delta, state);
+    const responsesEventType = responsesEventTypeOf(parsed);
+    totalContentLength +=
+      claudeDelta.contentLength +
+      accumulateOpenAIText(parsed, state) +
+      accumulateOpenAIReasoning(parsed, state, options.mirrorReasoningAliases !== false) +
+      accumulateGeminiText(parsed, targetFormat, state) +
+      accumulateResponsesText(parsed, responsesEventType, state) +
+      accumulateGenericText(parsed, responsesEventType, state);
+    return claudeDelta.hasText;
+  };
   const nativeClaudeUsage = createNativeClaudeUsageTracker(body);
   const nativeContent = createGeneratedContentTracker();
   const observedContentLength = () => nativeContent.getLength();
@@ -1896,13 +2050,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                     passthroughResponsesId = responseId;
                   }
                   // Responses SSE: only extract usage, forward payload as-is
-                  const extracted = extractUsage(parsed);
-                  if (extracted) {
-                    usage = {
-                      ...mergeUsageSnapshot(usage, extracted),
-                      ...mergeCacheCreationFields(usage, extracted),
-                    };
-                  }
+                  mergeResponseUsage(extractUsage(parsed));
                   // Keep generic Responses deltas for fallback usage estimates,
                   // but only visible text deltas may become assistant content in
                   // logs/replay payloads.
@@ -2668,8 +2816,14 @@ export function createSSEStream(options: StreamOptions = {}) {
               clientPayloadCollector.push(clientPayload);
             }
 
-            reqLogger?.appendConvertedChunk?.(output);
-            forward(controller, encoder.encode(output));
+            const clientOutputs =
+              clientExpectsClaudeStream && clientPayload
+                ? claudeTextCleanup.push(clientPayload as JsonRecord, output)
+                : [output];
+            for (const clientOutput of clientOutputs) {
+              reqLogger?.appendConvertedChunk?.(clientOutput);
+              forward(controller, encoder.encode(clientOutput));
+            }
             if (failurePayload) {
               abortStreamFailure(
                 controller,
@@ -2746,127 +2900,12 @@ export function createSSEStream(options: StreamOptions = {}) {
             } catch {} // best-effort bookkeeping write — a miss just skips latency correlation
           }
 
-          // Track content length and accumulate for call log (from raw provider chunk, so content is never missed)
-          // Do this before translation so we capture content regardless of translator output shape
-
-          // Claude format
-          const claudeDelta = collectClaudeDelta(parsed.delta, state);
-          totalContentLength += claudeDelta.contentLength;
-
-          // OpenAI format
-          if (parsed.choices?.[0]?.delta?.content) {
-            const c = parsed.choices[0].delta.content;
-            if (typeof c === "string") {
-              totalContentLength += c.length;
-              if (state?.accumulatedContent !== undefined)
-                state.accumulatedContent = appendBoundedText(state.accumulatedContent, c);
-            } else if (Array.isArray(c)) {
-              for (const part of c) {
-                if (part?.text && typeof part.text === "string") {
-                  totalContentLength += part.text.length;
-                  if (state?.accumulatedContent !== undefined)
-                    state.accumulatedContent = appendBoundedText(
-                      state.accumulatedContent,
-                      part.text
-                    );
-                }
-              }
-            }
-          }
-          const openAiDelta = parsed.choices?.[0]?.delta;
-          const openAiReasoning = getReadableReasoningValue(openAiDelta);
-          if (openAiReasoning) {
-            totalContentLength += openAiReasoning.length;
-            if (state?.accumulatedReasoning !== undefined)
-              state.accumulatedReasoning = appendBoundedText(
-                state.accumulatedReasoning,
-                openAiReasoning
-              );
-          }
-          // Mirror only client-unsupported reasoning aliases into `reasoning_content`.
-          // Gate on reasoning_content being ABSENT (not on getReadableReasoningValue
-          // which also includes the `reasoning` string): OpenRouter thinking models
-          // return BOTH `reasoning` and `reasoning_details[].text`, and `reasoning`
-          // alone previously skipped the mirror, dropping thinking traces for clients
-          // that only read `reasoning_content` (#12665).
-          const openAiReasoningContent =
-            typeof openAiDelta?.reasoning_content === "string" &&
-            openAiDelta.reasoning_content.length > 0
-              ? openAiDelta.reasoning_content
-              : "";
-          if (!openAiReasoningContent) {
-            const delta = openAiDelta;
-            const r = getUnsupportedReasoningValue(delta);
-            if (typeof r === "string" && r.length > 0) {
-              parsed.choices[0].delta.reasoning_content = r;
-              delete parsed.choices[0].delta.thinking;
-              delete parsed.choices[0].delta.thought;
-              totalContentLength += r.length;
-              if (state?.accumulatedReasoning !== undefined)
-                state.accumulatedReasoning = appendBoundedText(state.accumulatedReasoning, r);
-            }
-          }
-
-          // Gemini / Cloud Code format - may have multiple parts
-          // Cloud Code API wraps in { response: { candidates: [...] } }, so unwrap.
-          // Only applies to Gemini-family formats — skip for OpenAI, Claude, etc.
-          const isGeminiFormat =
-            targetFormat === FORMATS.GEMINI || targetFormat === FORMATS.ANTIGRAVITY;
-          const geminiChunk = isGeminiFormat ? unwrapGeminiChunk(parsed) : parsed;
-          if (geminiChunk.candidates?.[0]?.content?.parts) {
-            for (const part of geminiChunk.candidates[0].content.parts) {
-              if (part.text && typeof part.text === "string") {
-                totalContentLength += part.text.length;
-                if (state?.accumulatedContent !== undefined)
-                  state.accumulatedContent = appendBoundedText(state.accumulatedContent, part.text);
-              }
-            }
-          }
-
-          // Responses-API upstream (e.g. grok-cli): only output_text deltas are the
-          // visible answer. Reasoning reaches accumulatedReasoning through the response
-          // translator (replayable text on output_item.done), and the `.done` events
-          // repeat the full text as snapshots, so the generic `delta`/`text` fallback
-          // below must not see these events at all.
-          const responsesEventType =
-            typeof (parsed as JsonRecord).type === "string" &&
-            ((parsed as JsonRecord).type as string).startsWith("response.")
-              ? ((parsed as JsonRecord).type as string)
-              : null;
-          if (responsesEventType) {
-            const d = (parsed as JsonRecord).delta;
-            if (typeof d === "string") {
-              totalContentLength += d.length;
-              if (
-                responsesEventType === "response.output_text.delta" &&
-                state?.accumulatedContent !== undefined
-              ) {
-                state.accumulatedContent = appendBoundedText(state.accumulatedContent, d);
-              }
-            }
-          }
-
-          // Generic fallback: delta string, top-level content/text (e.g. some SSE payloads)
-          if (!responsesEventType && state?.accumulatedContent !== undefined) {
-            if (typeof (parsed as JsonRecord).delta === "string") {
-              const d = (parsed as JsonRecord).delta as string;
-              state.accumulatedContent = appendBoundedText(state.accumulatedContent, d);
-              totalContentLength += d.length;
-            }
-            if (typeof (parsed as JsonRecord).content === "string") {
-              const c = (parsed as JsonRecord).content as string;
-              state.accumulatedContent = appendBoundedText(state.accumulatedContent, c);
-              totalContentLength += c.length;
-            }
-            if (typeof (parsed as JsonRecord).text === "string") {
-              const t = (parsed as JsonRecord).text as string;
-              state.accumulatedContent = appendBoundedText(state.accumulatedContent, t);
-              totalContentLength += t.length;
-            }
-          }
+          // Accumulate the raw provider chunk for the call log before translation, so the
+          // snapshot captures content regardless of the translator output shape.
+          const claudeDeltaHasText = accumulateProviderChunk(parsed);
 
           const translateHasContent =
-            claudeDelta.hasText ||
+            claudeDeltaHasText ||
             typeof parsed.choices?.[0]?.delta?.content === "string" ||
             Boolean(getAnyReasoningValue(parsed.choices?.[0]?.delta));
           if (translateHasContent && !contentAfterToolSeen) {
@@ -3018,18 +3057,22 @@ export function createSSEStream(options: StreamOptions = {}) {
                 reqLogger?.appendConvertedChunk?.(output);
                 forward(controller, encoder.encode(output));
               },
+              emitClientPayloadOutput: (payload: JsonRecord, output: string) => {
+                const outputs = clientExpectsClaudeStream
+                  ? claudeTextCleanup.push(payload, output)
+                  : [output];
+                for (const clientOutput of outputs) {
+                  reqLogger?.appendConvertedChunk?.(clientOutput);
+                  forward(controller, encoder.encode(clientOutput));
+                }
+              },
               pushProviderPayload: observeProviderPayload,
               pushClientPayload: (payload: unknown) => clientPayloadCollector.push(payload),
               sanitizeUsagePayload: usageGuard.sanitizePassthrough,
               setPassthroughResponsesId: (value: string) => {
                 passthroughResponsesId = value;
               },
-              setUsage: (value: unknown) => {
-                usage = {
-                  ...mergeUsageSnapshot(usage, value as UsageLike),
-                  ...mergeCacheCreationFields(usage, value),
-                };
-              },
+              setUsage: mergeResponseUsage,
               mergeCacheCreationUsage: mergePassthroughCacheCreationUsage,
               addTotalContentLength: (value: number) => {
                 totalContentLength += value;
@@ -3115,7 +3158,8 @@ export function createSSEStream(options: StreamOptions = {}) {
                 }
                 if (usageGuard.sanitizePassthrough(bufferedPayload))
                   output = `data: ${JSON.stringify(bufferedPayload)}\n\n`;
-                mergePassthroughCacheCreationUsage(extractUsage(bufferedPayload));
+                const bufferedUsage = extractUsage(bufferedPayload);
+                mergePassthroughCacheCreationUsage(bufferedUsage);
                 if (
                   shouldInjectClaudeEmptyResponseBeforeCurrentEvent(
                     claudeEmptyResponseLifecycle,
@@ -3137,6 +3181,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                   const isResponses = flushedType.startsWith("response.");
                   const isClaude = isClaudeEventPayload(flushedParsed);
                   if (isResponses) {
+                    mergeResponseUsage(bufferedUsage);
                     const textualToolCallBackfilled =
                       flushedType === "response.completed" && passthroughToolCalls.size > 0;
                     if (textualToolCallBackfilled) {
@@ -3209,8 +3254,14 @@ export function createSSEStream(options: StreamOptions = {}) {
               if (output && !output.endsWith("\n\n")) {
                 output = output.endsWith("\n") ? `${output}\n` : `${output}\n\n`;
               }
-              reqLogger?.appendConvertedChunk?.(output);
-              forward(controller, encoder.encode(output));
+              const tailOutputs =
+                clientExpectsClaudeStream && bufferedPayload
+                  ? claudeTextCleanup.push(bufferedPayload as JsonRecord, output)
+                  : [output];
+              for (const tailOutput of tailOutputs) {
+                reqLogger?.appendConvertedChunk?.(tailOutput);
+                forward(controller, encoder.encode(tailOutput));
+              }
               if (bufferedProjectedFailure) {
                 abortStreamFailure(
                   controller,
@@ -3222,6 +3273,10 @@ export function createSSEStream(options: StreamOptions = {}) {
               }
             }
 
+            for (const pendingText of claudeTextCleanup.flush()) {
+              reqLogger?.appendConvertedChunk?.(pendingText);
+              forward(controller, encoder.encode(pendingText));
+            }
             if (passthroughUnparsableDataTail) {
               abortWithPublicStreamError(
                 controller,
@@ -3362,9 +3417,10 @@ export function createSSEStream(options: StreamOptions = {}) {
             // Notify caller for call log persistence (include full response body with accumulated content)
             if (onComplete) {
               try {
-                const u = usage as Record<string, unknown> | null;
+                const u = usage;
                 const prompt = Number(u?.prompt_tokens ?? u?.input_tokens ?? 0);
                 const completion = Number(u?.completion_tokens ?? u?.output_tokens ?? 0);
+                const total = summaryTotal(clientExpectsResponsesStream, u, prompt + completion);
                 let content = passthroughAccumulatedContent.trim() || "";
                 const finalBufferedTextualToolCall =
                   passthroughBufferedTextualToolCallContent.trim();
@@ -3438,7 +3494,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                     ...usage,
                     prompt_tokens: prompt,
                     completion_tokens: completion,
-                    total_tokens: prompt + completion,
+                    total_tokens: total,
                   },
                   _streamed: true,
                   ...summaryTextTailMarker(
@@ -3532,6 +3588,13 @@ export function createSSEStream(options: StreamOptions = {}) {
               pushProviderPayload: (payload) => {
                 observeProviderPayload(payload);
               },
+              accumulateContent: (parsed) => {
+                // Snapshot-only: the base flush never mirrored reasoning aliases into the
+                // payload, and translating here must keep the client events unchanged.
+                accumulateProviderChunk(parsed as NonNullable<ReturnType<typeof parseSSELine>>, {
+                  mirrorReasoningAliases: false,
+                });
+              },
               emitFailureAndAbort: (ctrl, parsed) =>
                 emitTranslatedFailureAndAbort(
                   ctrl as TransformStreamDefaultController<Uint8Array>,
@@ -3575,7 +3638,19 @@ export function createSSEStream(options: StreamOptions = {}) {
               observeProviderPayload(parsed);
               // Same as the live loop: an unterminated last frame is sanitized and collected too.
               sanitizeUsagePayloadForRequest(parsed, body, targetFormat, usageGuard.basis);
-              totalContentLength += collectClaudeDelta(parsed.delta, state).contentLength;
+              // A stream that ends on this partial line still delivered the delta to the
+              // client through `translateResponse` below; fold it into the call-log
+              // snapshot with the same accumulation the transform loop runs (#21339).
+              // `accumulateProviderChunk` already counts `collectClaudeDelta`, so the base
+              // branch's extra length increment must not be repeated here.
+              // A replayed Responses sequence_number was already folded by the loop, so
+              // accumulating it again would duplicate the delta in the snapshot.
+              const replayedResponsesDelta =
+                targetFormat === FORMATS.OPENAI_RESPONSES &&
+                isDuplicateResponsesSequence(parsed.sequence_number);
+              if (!replayedResponsesDelta) {
+                accumulateProviderChunk(parsed, { mirrorReasoningAliases: false });
+              }
               // Extract usage from remaining buffer — if the usage-bearing event
               // (e.g. response.completed) is the last SSE line, it ends up here
               // in the flush handler where extractUsage was not called.
@@ -3793,6 +3868,7 @@ export function createSSEStream(options: StreamOptions = {}) {
               const u = accountingUsage;
               const prompt = Number(u?.prompt_tokens ?? u?.input_tokens ?? 0);
               const completion = Number(u?.completion_tokens ?? u?.output_tokens ?? 0);
+              const total = summaryTotal(targetFormat, u, prompt + completion);
               let content = (state?.accumulatedContent ?? "").trim() || "";
               const normalizedToolCalls: ToolCall[] = state?.toolCalls?.size
                 ? [...state.toolCalls.values()]
@@ -3857,7 +3933,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                   ...accountingUsage,
                   prompt_tokens: prompt,
                   completion_tokens: completion,
-                  total_tokens: prompt + completion,
+                  total_tokens: total,
                 },
                 _streamed: true,
                 ...summaryTextTailMarker(state?.accumulatedContent, state?.accumulatedReasoning),

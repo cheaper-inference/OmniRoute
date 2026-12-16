@@ -1,5 +1,5 @@
 import { getEmptyTurnDiagnostics, hasTrustedEmptyTurn } from "./emptyTurnPolicy.ts";
-import { formatStreamStatus } from "./streamStatusColor.ts";
+import { formatStreamLogLine } from "./streamStatusColor.ts";
 import { createCompletionDrain } from "./streamCompletionDrain.ts";
 import { createClientTerminalWatcher } from "./streamTerminal.ts";
 import type { StreamControllerOptions } from "./streamControllerTypes.ts";
@@ -13,6 +13,7 @@ import { createStreamContentWatcher, type StreamContentWatcher } from "./streamR
 import { createClaudeOpenBlockTracker } from "./streamClaudeOpenBlocks.ts";
 import { hasOpenReasoning } from "./emptyTurnRetry.ts";
 import { createStallWatchdog } from "./streamStallWatchdog.ts";
+import { LATE_STREAM_VERDICT } from "./streamFailureFinalization.ts";
 import {
   buildSyntheticResponsesFailureId,
   SYNTHETIC_RESPONSES_SEQUENCE_NUMBER,
@@ -266,7 +267,10 @@ export function createStreamController({
     const duration = Date.now() - startTime;
     const p = provider?.toUpperCase() || "UNKNOWN";
     console.log(
-      `[${getTimeString()}] 🌊 [STREAM] ${p} | ${model || "unknown"} | ${duration}ms | ${formatStreamStatus(status)}`
+      formatStreamLogLine(
+        `[${getTimeString()}] 🌊 [STREAM] ${p} | ${model || "unknown"} | ${duration}ms | `,
+        status
+      )
     );
   };
 
@@ -451,6 +455,16 @@ export function createStreamController({
       cleanupClientAbortListener();
       abortController.abort();
       releaseRequestCallbacks();
+    },
+
+    // Drop the client-abort listener without ending the stream. A request that never hands a
+    // body to a stream (non-streamed answer, early error) gets no complete/error/disconnect call
+    // to do it. On a combo target the client signal is an AbortSignal.any composite, which Node
+    // keeps in gcPersistentSignals while it has a listener; this listener reaches the request
+    // (body, translated body, wire string) and the request reaches the composite's sources, so
+    // the composite never unpins and every such request stays on the heap.
+    releaseClientAbortListener: () => {
+      cleanupClientAbortListener();
     },
     clientResponseFormat,
     clientDisconnectGracePeriodMs,
@@ -922,7 +936,11 @@ export function createDisconnectAwareStream(
                 )}`
               );
               streamController.handleError(
-                Object.assign(new Error(silentClose.reason), { statusCode: 502 })
+                Object.assign(new Error(silentClose.reason), {
+                  statusCode: 502,
+                  // The flush already recorded a completion; see onPipelineStreamError.
+                  [LATE_STREAM_VERDICT]: silentClose.reason !== "Provider returned empty content",
+                })
               );
               try {
                 // Isolate generated failure from any unfinished provider data.
