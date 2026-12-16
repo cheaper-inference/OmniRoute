@@ -129,6 +129,18 @@ type ContextLimitCandidate = {
   providerId?: string | null;
 };
 
+/** A positive finite number, or `null` when the value is unknown or unusable. */
+function positiveFiniteOrNull(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
+}
+
+/** The tighter of two optional limits, or `null` when neither is known. */
+function tighterKnownLimit(a: number | null, b: number | null): number | null {
+  if (a === null) return b;
+  if (b === null) return a;
+  return Math.min(a, b);
+}
+
 /**
  * Resolve a target's effective known context/input token limit, or `null` when
  * the model has no known sourced limit (fail-open for uncataloged models).
@@ -140,10 +152,8 @@ type ContextLimitCandidate = {
  * 3. `getSourcedTokenLimit()` (env override / models.dev / registry / known provider)
  */
 export function resolveTargetKnownContextLimit(target: ContextLimitCandidate): number | null {
-  const override = getModelContextOverrideValue(target.modelStr);
-  if (typeof override === "number" && Number.isFinite(override) && override > 0) {
-    return override;
-  }
+  const override = positiveFiniteOrNull(getModelContextOverrideValue(target.modelStr));
+  if (override !== null) return override;
 
   const parsed = parseModel(target.modelStr);
   const provider =
@@ -152,28 +162,13 @@ export function resolveTargetKnownContextLimit(target: ContextLimitCandidate): n
     provider,
     model: target.modelStr,
   });
+  const capabilityLimit = tighterKnownLimit(
+    positiveFiniteOrNull(capabilities.maxInputTokens),
+    positiveFiniteOrNull(capabilities.contextWindow)
+  );
+  if (capabilityLimit !== null) return capabilityLimit;
 
-  const maxInput =
-    typeof capabilities.maxInputTokens === "number" &&
-    Number.isFinite(capabilities.maxInputTokens) &&
-    capabilities.maxInputTokens > 0
-      ? capabilities.maxInputTokens
-      : null;
-  const contextWindow =
-    typeof capabilities.contextWindow === "number" &&
-    Number.isFinite(capabilities.contextWindow) &&
-    capabilities.contextWindow > 0
-      ? capabilities.contextWindow
-      : null;
-
-  if (maxInput !== null && contextWindow !== null) {
-    return Math.min(maxInput, contextWindow);
-  }
-  if (maxInput !== null) return maxInput;
-  if (contextWindow !== null) return contextWindow;
-
-  const sourced = getSourcedTokenLimit(provider || "unknown", parsed.model ?? null);
-  return typeof sourced === "number" && Number.isFinite(sourced) && sourced > 0 ? sourced : null;
+  return positiveFiniteOrNull(getSourcedTokenLimit(provider || "unknown", parsed.model ?? null));
 }
 
 /**
@@ -196,6 +191,23 @@ export function extractEstimatedInputTokensFromOverflowText(
 }
 
 /**
+ * Whether a remaining target whose known limit is `candidateLimit` could accept the input that
+ * just overflowed. An unknown limit fails open. With an estimated input size the candidate only
+ * has to fit it: the failed target's catalogued limit can be wrong or larger than the real one,
+ * so it does not decide. Without an estimate, the candidate needs a strictly larger known limit
+ * than the failed target.
+ */
+function candidateMayAccept(
+  candidateLimit: number | null,
+  failedLimit: number | null,
+  estimatedInput: number | null
+): boolean {
+  if (candidateLimit === null) return true;
+  if (estimatedInput !== null) return candidateLimit >= estimatedInput;
+  return failedLimit !== null && candidateLimit > failedLimit;
+}
+
+/**
  * Determine whether any remaining target in `orderedTargets.slice(index + 1)`
  * could plausibly accept an input that just failed context-length validation on
  * `failedTarget`.
@@ -203,13 +215,12 @@ export function extractEstimatedInputTokensFromOverflowText(
  * Fail-open contract (#8375 / #8786 / #10734):
  * - Returns `true` (keep falling back) if ANY remaining target has an UNKNOWN
  *   context limit (`null`).
- * - Returns `true` if ANY remaining target has a strictly larger known limit
- *   than the failed target's known limit (when `estimatedInputTokens` is absent),
- *   OR has a known limit `>= estimatedInputTokens` (when `estimatedInputTokens`
- *   is known) AND strictly larger than `failedLimit` (when known).
- * - Returns `false` (safe to short-circuit) only when there are remaining
- *   targets (or none) and EVERY remaining target has a known limit that is
- *   `<= failedLimit` (or `< estimatedInputTokens` when available).
+ * - Returns `true` if ANY remaining target has a known limit `>= estimatedInputTokens`
+ *   (when `estimatedInputTokens` is known), or a strictly larger known limit than the
+ *   failed target's known limit (when it is not).
+ * - Returns `false` (safe to short-circuit) only when there are no remaining
+ *   targets, or EVERY remaining target has a known limit that is
+ *   `< estimatedInputTokens` (when known) or `<= failedLimit` (otherwise).
  */
 export function hasRemainingTargetWithLargerContext(opts: {
   orderedTargets: ContextLimitCandidate[];
@@ -224,38 +235,15 @@ export function hasRemainingTargetWithLargerContext(opts: {
   const resolveLimit = opts.resolveLimit ?? resolveTargetKnownContextLimit;
   const failedTarget = opts.failedTarget ?? opts.orderedTargets[opts.index] ?? null;
   const failedLimit = failedTarget ? resolveLimit(failedTarget) : null;
-  const estimatedInput =
-    typeof opts.estimatedInputTokens === "number" &&
-    Number.isFinite(opts.estimatedInputTokens) &&
-    opts.estimatedInputTokens > 0
-      ? opts.estimatedInputTokens
-      : null;
+  const estimatedInput = positiveFiniteOrNull(opts.estimatedInputTokens);
 
   // Without either a known failed target limit or an estimated input token count,
   // we cannot prove remaining targets are too small — fail open.
   if (failedLimit === null && estimatedInput === null) return true;
 
-  for (const candidate of remaining) {
-    const candidateLimit = resolveLimit(candidate);
-    // Unknown context limit → fail-open, preserve fallback.
-    if (candidateLimit === null) return true;
-
-    const exceedsFailedLimit = failedLimit !== null && candidateLimit > failedLimit;
-    const fitsEstimatedInput = estimatedInput !== null && candidateLimit >= estimatedInput;
-
-    if (estimatedInput !== null && failedLimit !== null) {
-      // Both the failed target's limit and the estimated input size are known:
-      // only keep falling back when a remaining target is strictly larger than
-      // the failed target AND large enough for the estimated input.
-      if (candidateLimit > failedLimit && candidateLimit >= estimatedInput) return true;
-    } else if (estimatedInput !== null) {
-      if (fitsEstimatedInput) return true;
-    } else if (exceedsFailedLimit) {
-      return true;
-    }
-  }
-
-  return false;
+  return remaining.some((candidate) =>
+    candidateMayAccept(resolveLimit(candidate), failedLimit, estimatedInput)
+  );
 }
 
 /**

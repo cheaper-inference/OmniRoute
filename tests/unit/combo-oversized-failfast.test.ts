@@ -269,3 +269,31 @@ test("hasRemainingTargetWithLargerContext & shouldAbortOnInputBoundFailure unit 
     false
   );
 });
+
+test("hasRemainingTargetWithLargerContext keeps a fallback that fits the estimated input even when its limit is not larger than the failed target's", () => {
+  const limits: Record<string, number> = { "p/a": 200_000, "p/b": 180_000 };
+  const resolveLimit = (t: { modelStr: string }) => limits[t.modelStr] ?? null;
+  const orderedTargets = [{ modelStr: "p/a" }, { modelStr: "p/b" }];
+
+  // The failed target's catalogued limit (200k) can be wrong or larger than the real one, so a
+  // remaining target that fits the estimated input (180k >= 150k) must still be tried.
+  assert.equal(
+    hasRemainingTargetWithLargerContext({
+      orderedTargets,
+      index: 0,
+      estimatedInputTokens: 150_000,
+      resolveLimit,
+    }),
+    true
+  );
+  // A remaining target smaller than the estimated input still lets the combo stop.
+  assert.equal(
+    hasRemainingTargetWithLargerContext({
+      orderedTargets,
+      index: 0,
+      estimatedInputTokens: 190_000,
+      resolveLimit,
+    }),
+    false
+  );
+});
