@@ -39,7 +39,7 @@
         "labeledAt": "2026-12-16T17:43:31Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-16T17:53:29.231Z",
     "attempts": 0,
     "bisect": null,
@@ -136,7 +136,8 @@
         "author": "HouMinXi",
         "labeledAt": "2026-12-16T17:31:48Z"
       }
-    ]
+    ],
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -223,38 +224,6 @@
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T05:54:07.345Z",
-      "type": "batch-started",
-      "batchId": "b355",
-      "prs": [
-        22875,
-        21323,
-        22769,
-        22777,
-        21046,
-        20062,
-        22397,
-        22462,
-        22915
-      ],
-      "sha": "2ddf6c70afc12b5c0fa4c70922d1788fcaa59b9f",
-      "detail": "9 PR(s) on 39a76332402c; window 9",
-      "labeledAt": {
-        "20062": "2026-12-16T05:24:37Z",
-        "21046": "2026-12-16T05:24:31Z",
-        "21323": "2026-12-16T03:51:16Z",
-        "22397": "2026-12-16T05:24:43Z",
-        "22462": "2026-12-16T05:24:49Z",
-        "22769": "2026-12-16T03:51:22Z",
-        "22777": "2026-12-16T03:51:27Z",
-        "22875": "2026-12-16T03:51:10Z",
-        "22915": "2026-12-16T05:24:55Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49729997881"
-    },
     {
       "at": "2026-12-16T05:54:16.724Z",
       "type": "batch-started",
@@ -3404,9 +3373,22 @@
       "kind": "root",
       "window": 10,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49865879994"
+    },
+    {
+      "at": "2026-12-16T18:16:52.873Z",
+      "type": "checks-green",
+      "batchId": "b404",
+      "prs": [
+        23010,
+        23030,
+        23020,
+        23050
+      ],
+      "sha": "f61eb5eba6e323f4cf98092ea2170ce655d07005",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49869676776"
     }
   ],
-  "updatedAt": "2026-12-16T18:00:28.144Z",
+  "updatedAt": "2026-12-16T18:17:21.567Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3559,5 +3541,9 @@
       "startedAt": "2026-12-16T18:00:22.163Z",
       "status": "testing"
     }
-  ]
+  ],
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-16T18:17:21.567Z"
+  }
 }
