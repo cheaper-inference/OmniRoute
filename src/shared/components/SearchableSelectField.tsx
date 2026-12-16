@@ -8,6 +8,7 @@ import {
   type ReactNode,
   type CSSProperties,
   type KeyboardEvent,
+  type SyntheticEvent,
 } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronDown, Search, X } from "lucide-react";
@@ -340,6 +341,10 @@ function OptionList({ props, state }: PartProps) {
     props.loading ? 0 : state.matches.length,
     state.activeIndex
   );
+  // The body portal is outside the dialog's scroll lock boundary. Preserve native list scrolling.
+  const keepScrollInList = state.inDialog
+    ? (event: SyntheticEvent) => event.stopPropagation()
+    : undefined;
   const rows = indexes.map((index) => (
     <OptionRow
       key={state.matches[index].value}
@@ -364,8 +369,11 @@ function OptionList({ props, state }: PartProps) {
       role="listbox"
       ref={ref}
       onScroll={onScroll}
+      onWheel={keepScrollInList}
+      onTouchMove={keepScrollInList}
       style={{
         overflowAnchor: "none",
+        overscrollBehaviorY: state.inDialog ? "contain" : undefined,
         contain: "layout paint",
         // Radix publishes available height after initial layout. Bound that first
         // layout too, before an estimated spacer can expand the viewport.

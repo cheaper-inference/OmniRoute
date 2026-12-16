@@ -9,6 +9,7 @@
 import type { CompressionExclusions } from "../compression/exclusions.ts";
 import type { ProviderCandidate } from "../autoCombo/scoring.ts";
 import type { PerTargetAdmissionHook } from "../admission/types.ts";
+import type { ComboFirstOutputHook } from "./nonStreamFirstOutput.ts";
 import type { ReasoningHoldbackRequest } from "./reasoningCheckpoint.ts";
 
 export const RESET_WINDOW_NAMES = ["weekly", "session", "monthly"] as const;
@@ -74,10 +75,16 @@ export type SingleModelTarget =
       fallbackAttempts?: number;
       /** Prefer a sibling after a pre-content empty turn; never widens target pins. */
       emptyTurnConnectionId?: string | null;
+      /** Set by targetTimeoutRunner.ts; a non-streamed dispatch reports first output here. */
+      comboFirstOutput?: ComboFirstOutputHook | null;
       /** Ask the target runner to hold reasoning back until the first answer (consumed there). */
       reasoningHoldback?: ReasoningHoldbackRequest;
     })
-  | { modelAbortSignal: AbortSignal; fallbackAttempts?: number };
+  | {
+      modelAbortSignal: AbortSignal;
+      fallbackAttempts?: number;
+      comboFirstOutput?: ComboFirstOutputHook | null;
+    };
 
 export type HandleSingleModel = (
   body: Record<string, unknown>,
@@ -112,6 +119,8 @@ export function modelAvailabilitySkipReason(
 
 export type ComboRelayOptions = {
   sessionId?: string | null;
+  /** The existing OAuth reservation key, used only to score account occupancy on this request. */
+  occupancySessionKey?: string | null;
   /** Caller's API key id; scopes session-keyed handoff and model-history rows. */
   apiKeyId?: string | null;
   config?: Record<string, unknown> | null;

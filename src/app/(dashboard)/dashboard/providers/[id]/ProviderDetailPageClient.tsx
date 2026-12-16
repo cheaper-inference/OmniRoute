@@ -40,7 +40,7 @@ import {
   resolveProviderHeaderLinks,
   resolveProviderOAuthBackendId,
 } from "../providerPageUtils";
-import { findDefaultReferral } from "@/lib/radar/referrals";
+import { findDefaultReferral, withRadarOfficialUrl } from "@/lib/radar/referrals";
 import {
   RadarReferralsFeedSchema,
   referralDisclosureOf,
@@ -118,7 +118,10 @@ function useProviderRadarReferral(providerId: string) {
   }, [providerId]);
 
   return radarReferral?.provider === providerId
-    ? { ...radarReferral, disclosure: referralDisclosureOf(radarReferral.requiredAction) }
+    ? {
+        ...withRadarOfficialUrl(radarReferral),
+        disclosure: referralDisclosureOf(radarReferral.requiredAction),
+      }
     : null;
 }
 
