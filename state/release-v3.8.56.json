@@ -3,13 +3,55 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b335",
+    "batchId": "b336",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b335-470d49b1c53d",
-    "candidateSha": "470d49b1c53dc8670a655522e9acef2e5e69854c",
-    "baseSha": "4667ea6a1b31d4b829abc81af415983b4abd0098",
-    "treeSha": "0aa4e09cb46ef3dcdc079ad400096d070daeffb6",
+    "candidateRef": "omni-queue/release-v3.8.56/b336-3a08d1ec08c8",
+    "candidateSha": "3a08d1ec08c8fe81ddb2b109a23e104277f8ca08",
+    "baseSha": "470d49b1c53dc8670a655522e9acef2e5e69854c",
+    "treeSha": "ae37ac8688e5ea93cc1b549666a59c6cac9813ff",
     "prs": [
+      {
+        "n": 22986,
+        "head": "ec064f2146f399aa2d44e0a9731ac02564d36331",
+        "title": "fix(api): honor Gemini generationConfig and toolConfig on /v1beta (KEA-10845, KEA-10846, KEA-10849, KEA-10850)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T00:00:45Z"
+      },
+      {
+        "n": 22985,
+        "head": "a7c3f44d2f54550def69b8ae9dffff9cbcbb9476",
+        "title": "fix(api): return the Ollama body for non-stream /api/chat answers (KEA-10841)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T00:01:35Z"
+      },
+      {
+        "n": 22990,
+        "head": "3b2735f866854a99a10279a482e22c4b446aa055",
+        "title": "fix(api): keep strategy= in X-OmniRoute-Decision on cache and idempotent replays (KEA-10839)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T00:02:28Z"
+      },
+      {
+        "n": 22987,
+        "head": "0da01c677509eae12d5dd6583033e05a3e242996",
+        "title": "fix(api): translate Ollama options and format on /api/chat (KEA-10844)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T00:03:29Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-16T00:16:38.232Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "0fb41d211dedc22ffb30fcd8a6b704435fcddcb7",
+    "chainPrs": [
+      {
+        "n": 22038,
+        "head": "e1acad3083af0c7939136f682d609ead38ac386a",
+        "title": "docs: say what the Radar star unlocks (K-T, merge at the cutover)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-15T23:52:02Z"
+      },
       {
         "n": 22822,
         "head": "3556c380f8505ea2742bdc485682f996942e4f05",
@@ -31,24 +73,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-15T23:54:56Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-15T23:58:36.443Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "0fb41d211dedc22ffb30fcd8a6b704435fcddcb7",
-    "chainPrs": [
-      {
-        "n": 22038,
-        "head": "e1acad3083af0c7939136f682d609ead38ac386a",
-        "title": "docs: say what the Radar star unlocks (K-T, merge at the cutover)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-15T23:52:02Z"
-      }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "470d49b1c53dc8670a655522e9acef2e5e69854c",
+      "ref": "omni-queue/release-v3.8.56/b335-470d49b1c53d",
+      "status": "green",
+      "startedAt": "2026-12-15T23:58:36.443Z",
+      "signatures": []
+    },
     {
       "baseSha": "4667ea6a1b31d4b829abc81af415983b4abd0098",
       "ref": "omni-queue/release-v3.8.56/b334-4667ea6a1b31",
@@ -111,13 +145,6 @@
       "status": "green",
       "startedAt": "2026-12-14T12:15:13.865Z",
       "signatures": []
-    },
-    {
-      "baseSha": "1c3872f8bbe940259e354dd7f16858e6f1f1d708",
-      "ref": "omni-queue/release-v3.8.56/b325-1c3872f8bbe9",
-      "status": "green",
-      "startedAt": "2026-12-14T11:56:45.341Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -126,35 +153,13 @@
   "counters": {
     "batchSeq": 336,
     "ciRuns": 213,
-    "landedPrs": 372,
-    "landedBatches": 195,
+    "landedPrs": 375,
+    "landedBatches": 196,
     "redBatches": 21,
     "bisections": 4,
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-11T20:10:48.768Z",
-      "type": "landed",
-      "batchId": "b274",
-      "prs": [
-        22686
-      ],
-      "sha": "a95cbc980669f0d40a782edb2e4fbe9bd72cd2f1",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48865921522"
-    },
-    {
-      "at": "2026-12-11T20:28:33.392Z",
-      "type": "checks-green",
-      "batchId": "b277",
-      "prs": [
-        22683,
-        22685,
-        22679
-      ],
-      "sha": "6dcd3beb4d73ac8373acd7434431c5175e2aa415",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48869116219"
-    },
     {
       "at": "2026-12-11T20:28:52.206Z",
       "type": "land-blessed",
@@ -2683,9 +2688,34 @@
       ],
       "sha": "470d49b1c53dc8670a655522e9acef2e5e69854c",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49682622756"
+    },
+    {
+      "at": "2026-12-16T00:22:27.800Z",
+      "type": "land-blessed",
+      "batchId": "b335",
+      "prs": [
+        22822,
+        22876,
+        22981
+      ],
+      "sha": "470d49b1c53dc8670a655522e9acef2e5e69854c",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49682622756"
+    },
+    {
+      "at": "2026-12-16T00:22:30.231Z",
+      "type": "landed",
+      "batchId": "b335",
+      "prs": [
+        22822,
+        22876,
+        22981
+      ],
+      "sha": "470d49b1c53dc8670a655522e9acef2e5e69854c",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49682622756"
     }
   ],
-  "updatedAt": "2026-12-16T00:22:25.457Z",
+  "updatedAt": "2026-12-16T00:22:48.756Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2696,81 +2726,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T00:16:09.025Z",
-  "stack": [
-    {
-      "batchId": "b336",
-      "candidateRef": "omni-queue/release-v3.8.56/b336-3a08d1ec08c8",
-      "candidateSha": "3a08d1ec08c8fe81ddb2b109a23e104277f8ca08",
-      "baseSha": "470d49b1c53dc8670a655522e9acef2e5e69854c",
-      "compareSha": "0fb41d211dedc22ffb30fcd8a6b704435fcddcb7",
-      "treeSha": "ae37ac8688e5ea93cc1b549666a59c6cac9813ff",
-      "prs": [
-        {
-          "n": 22986,
-          "head": "ec064f2146f399aa2d44e0a9731ac02564d36331",
-          "title": "fix(api): honor Gemini generationConfig and toolConfig on /v1beta (KEA-10845, KEA-10846, KEA-10849, KEA-10850)",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T00:00:45Z"
-        },
-        {
-          "n": 22985,
-          "head": "a7c3f44d2f54550def69b8ae9dffff9cbcbb9476",
-          "title": "fix(api): return the Ollama body for non-stream /api/chat answers (KEA-10841)",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T00:01:35Z"
-        },
-        {
-          "n": 22990,
-          "head": "3b2735f866854a99a10279a482e22c4b446aa055",
-          "title": "fix(api): keep strategy= in X-OmniRoute-Decision on cache and idempotent replays (KEA-10839)",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T00:02:28Z"
-        },
-        {
-          "n": 22987,
-          "head": "0da01c677509eae12d5dd6583033e05a3e242996",
-          "title": "fix(api): translate Ollama options and format on /api/chat (KEA-10844)",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T00:03:29Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 22038,
-          "head": "e1acad3083af0c7939136f682d609ead38ac386a",
-          "title": "docs: say what the Radar star unlocks (K-T, merge at the cutover)",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-15T23:52:02Z"
-        },
-        {
-          "n": 22822,
-          "head": "3556c380f8505ea2742bdc485682f996942e4f05",
-          "title": "docs(privacy): describe the Radar star unlock in the built-in policy",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-15T23:53:04Z"
-        },
-        {
-          "n": 22876,
-          "head": "33213077f757e9fa6d7368cd943bf9cdce6ca91f",
-          "title": "feat(providers): run HyperAgent's OpenAI models on their own runtime (#22417)",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-15T23:54:12Z"
-        },
-        {
-          "n": 22981,
-          "head": "43ae28e663715189cdde5ad5c55947d4667ad024",
-          "title": "docs(digitalocean): cover the storage key, snapshot restores and wizard reruns in the operations guide",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-15T23:54:56Z"
-        }
-      ],
-      "startedAt": "2026-12-16T00:16:38.232Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T00:22:25.457Z"
-  }
+  "lastFullReadAt": "2026-12-16T00:22:43.948Z"
 }
