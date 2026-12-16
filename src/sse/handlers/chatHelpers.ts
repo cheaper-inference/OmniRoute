@@ -47,6 +47,7 @@ import {
 import { inheritTrustedLocalRateLimitResponse } from "@omniroute/open-sse/services/rateLimitManager/errors.ts";
 import { isRequestScopedUpstreamFailure } from "./comboFailureLogging";
 import { evictAffinityAfterStreamFailure } from "./chat/streamFailureAffinity";
+import { markCredentialRefreshRejected } from "./chat/revokedCredentialFailover";
 import { isCodexNativeResponsesRequest } from "./requestShapeGuards";
 import { resolveClaudeCodeAutoCombo } from "./claudeCodeAuto";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
@@ -574,6 +575,8 @@ export async function executeChatWithBreaker({
   }
 
   try {
+    // Set when the token endpoint rejects this attempt's refresh token (revokedCredentialFailover).
+    let credentialRefreshRejected = false;
     const chatFn = () =>
       capture(() =>
         runWithProxyContext(proxyInfo?.proxy || null, () =>
@@ -621,6 +624,9 @@ export async function executeChatWithBreaker({
             forcedConnectionId,
             allowedConnections,
             skipResourcePressureGuard: true,
+            onCredentialRefreshRejected: () => {
+              credentialRefreshRejected = true;
+            },
             onCredentialsRefreshed: async (newCreds: any) => {
               // An in-pipeline account rotation rewrites refreshedCredentials: the tokens just
               // refreshed belong to that account, not to the one selected first.
@@ -728,7 +734,7 @@ export async function executeChatWithBreaker({
             },
           })
         )
-      );
+      ).then((result) => markCredentialRefreshRejected(result, credentialRefreshRejected));
 
     const tlsTrackingIdentity = {
       provider,
