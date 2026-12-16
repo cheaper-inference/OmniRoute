@@ -1,5 +1,5 @@
-import { createHash } from "node:crypto";
 import type { JWTPayload } from "jose";
+import { opaqueTokenFingerprint } from "@omniroute/open-sse/utils/opaqueTokenFingerprint.ts";
 import { getDbInstance } from "./core";
 import type { SqliteAdapter } from "./adapters/types";
 
@@ -9,7 +9,7 @@ type Lifetime = { exp: number; revoked: boolean };
 function sessionKey(payload: JWTPayload, token: string): string {
   return typeof payload.jti === "string" && payload.jti.length > 0
     ? `jti:${payload.jti}`
-    : `sha256:${createHash("sha256").update(token).digest("hex")}`;
+    : `sha256:${opaqueTokenFingerprint(token)}`;
 }
 
 function read(db: SqliteAdapter, key: string): Lifetime | null {

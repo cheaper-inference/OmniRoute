@@ -362,6 +362,18 @@ Before #7274, `resolveSessionAffinityTtlMs()` hard-bailed to `0` for every provi
 
 The three session-affinity headers are never forwarded upstream — executors build their own upstream headers from scratch rather than passing client headers through, so this stays an internal correlation id only.
 
+### Failover after a revoked credential (`revokedCredentialFailover`)
+
+**Scope:** one client request (every target of a combo request shares it). Opt-in; absent or `any-account` keeps the default failover.
+
+**Purpose:** when an account answers with a revocation-class 401 (`token_invalidated`, `token_revoked`, a rejected refresh token, a deactivated account), the default router replays the request on the next account. For OAuth seats that share one upstream workspace (for example several ChatGPT Business/Team seats), that replays a conversation that started on the revoked seat on a sibling seat of the same workspace. Operators who would rather surface the 401 can limit or turn off that failover.
+
+- Setting: `revokedCredentialFailover: { mode, providers }` — `mode` is `any-account` (default), `other-workspace` (skip accounts with the same `providerSpecificData.workspaceId`, the value Codex sends as `chatgpt-account-id`) or `none` (no other account of the provider; the client gets the 401). `providers` overrides `mode` per provider id. Schema: `src/shared/validation/settingsSchemas.ts`; resolution: `src/shared/constants/revokedCredentialFailover.ts::resolveRevokedCredentialFailoverMode()`.
+- Enforcement: `src/sse/handlers/chat/revokedCredentialFailover.ts` (classifier and request-scoped guard), wired into `handleSingleModelChat` in `src/sse/handlers/chat.ts`. A combo target the guard blocks is answered locally with `revoked_credential_failover_blocked`, a request-scoped code, so the account it never dialed is not cooled down.
+- Only the in-request failover changes. The revoked account is still marked by `markAccountUnavailable` and the refresh path as before, and a later request is routed normally. Accounts without a workspace id are never treated as sharing one; use `none` when that is too permissive.
+
+Regression guard: `tests/unit/revoked-credential-failover.test.ts`.
+
 ### Exclusive managed session connection leases
 
 **Scope:** one active managed HTTP client/session owns one eligible OmniRoute connection.

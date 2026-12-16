@@ -274,6 +274,7 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "llmtr",
   "martllm",
   "cheapaimodel",
+  "iteracompute",
 ]);
 
 export const ENTERPRISE_CLOUD_PROVIDER_IDS = new Set([
