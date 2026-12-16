@@ -98,8 +98,11 @@ import {
   clearCrossKeyModelCooldown,
   getCrossKeyModelCooldownInfo,
   isCrossKeyModelCoolingDown,
+  registerCrossKeyModelCooldownProviderResolver,
   resetCrossKeyModelCooldowns,
 } from "./accountFallback/crossKeyModelCooldown.ts";
+
+registerCrossKeyModelCooldownProviderResolver(resolveProviderId);
 
 // Pre-compiled regex constants for hot-path retry parsing (avoid per-call compilation)
 const RETRY_AFTER_RE = /retry\s+after\s+(\d+)\s*s/i;
@@ -1413,15 +1416,18 @@ export function getModelLockoutInfo(
 export function scanTransientModelLock(provider: string, model: string | null | undefined) {
   if (!model) return null;
   const now = Date.now();
+  // A cross-key cooldown blocks this model on every key, so no key is usable before
+  // it expires: report its expiry, not an earlier per-key lock, or the combo's
+  // Retry-After runs out while every key is still blocked.
   const crossKey = getCrossKeyModelCooldownInfo(provider, model, now);
-  const crossKeyCandidate = crossKey
-    ? {
-        reason: crossKey.reason,
-        remainingMs: crossKey.remainingMs,
-        lockedAt: crossKey.lockedAt,
-        failureCount: crossKey.failureCount,
-      }
-    : null;
+  if (crossKey) {
+    return {
+      reason: crossKey.reason,
+      remainingMs: crossKey.remainingMs,
+      lockedAt: crossKey.lockedAt,
+      failureCount: crossKey.failureCount,
+    };
+  }
   const marker = "__omniroute_connection_probe__";
   const templates = getModelLockKeys(provider, marker, model)
     .map((key) => {
@@ -1433,7 +1439,7 @@ export function scanTransientModelLock(provider: string, model: string | null | 
       };
     })
     .filter((template): template is { prefix: string; suffix: string } => template !== null);
-  if (templates.length === 0) return crossKeyCandidate;
+  if (templates.length === 0) return null;
 
   let earliest: ModelLockoutEntry | null = null;
   for (const [key, entry] of modelLockouts) {
@@ -1444,17 +1450,13 @@ export function scanTransientModelLock(provider: string, model: string | null | 
       continue;
     if (!earliest || entry.until < earliest.until) earliest = entry;
   }
-  if (!earliest) return crossKeyCandidate;
-  const lockoutCandidate = {
+  if (!earliest) return null;
+  return {
     reason: earliest.reason,
     remainingMs: earliest.until - now,
     lockedAt: new Date(earliest.lockedAt).toISOString(),
     failureCount: earliest.failureCount,
   };
-  if (crossKeyCandidate && crossKeyCandidate.remainingMs < lockoutCandidate.remainingMs) {
-    return crossKeyCandidate;
-  }
-  return lockoutCandidate;
 }
 
 export type ModelLockoutInfo = {

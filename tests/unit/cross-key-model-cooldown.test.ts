@@ -443,6 +443,29 @@ test("clearModelLock, success decay and clearAllModelLockouts clear cross-key co
   assert.equal(crossKey.getTrackedCrossKeyModelCooldownCount(), 0);
 });
 
+test("combo retry scan reports the cross-key expiry when it covers every key", async (t) => {
+  const clock = Date.now();
+  t.mock.method(Date, "now", () => clock);
+  enableEnv({ OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_MS: "45000" });
+
+  // conn-a also holds a shorter per-key transient lock; every key stays blocked by
+  // the cross-key cooldown until it expires, so the scan must report 45s, not 5s.
+  accountFallback.lockModel("gemini", "conn-a", "gemini-2.5-pro", "server_error", 5_000);
+  for (const connectionId of ["conn-a", "conn-b"]) {
+    crossKey.recordCrossKeyModelFailure({
+      provider: "gemini",
+      connectionId,
+      model: "gemini-2.5-pro",
+      status: 503,
+      now: clock,
+    });
+  }
+
+  const scan = accountFallback.scanTransientModelLock("gemini", "gemini-2.5-pro");
+  assert.equal(scan?.reason, "cross_key_model_cooldown");
+  assert.equal(scan?.remainingMs, 45_000);
+});
+
 test("tracked state is bounded and stale entries are pruned on write", () => {
   enableEnv();
   const now = 50_000;

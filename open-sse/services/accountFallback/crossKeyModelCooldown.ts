@@ -24,7 +24,16 @@
  * The caller supplies timestamps (`now`) where useful so tests stay deterministic.
  */
 
-import { resolveProviderId } from "../../../src/shared/constants/providers";
+// open-sse must not import src/ (boundary ratchet). accountFallback.ts already resolves
+// provider ids for every other lock, so it registers the same resolver here on load.
+let resolveProviderIdForCooldown: (provider: string) => string = (provider) => provider;
+
+/** Set the alias → canonical provider id resolver; accountFallback.ts registers it. */
+export function registerCrossKeyModelCooldownProviderResolver(
+  resolver: (provider: string) => string
+): void {
+  resolveProviderIdForCooldown = resolver;
+}
 
 export const DEFAULT_CROSS_KEY_MODEL_COOLDOWN_THRESHOLD = 2;
 export const DEFAULT_CROSS_KEY_MODEL_COOLDOWN_WINDOW_MS = 120_000;
@@ -115,7 +124,7 @@ function parseStatusCodes(raw: string | undefined): ReadonlySet<number> {
 }
 
 function canonicalProviderId(provider: string): string {
-  return resolveProviderId(provider.trim().toLowerCase()).trim().toLowerCase();
+  return resolveProviderIdForCooldown(provider.trim().toLowerCase()).trim().toLowerCase();
 }
 
 function parseProviderFilter(raw: string | undefined): ReadonlySet<string> | null {
