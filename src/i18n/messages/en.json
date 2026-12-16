@@ -6576,7 +6576,7 @@
     "mistralVibeTransportHintAcp": "Runs Mistral's official vibe-acp stdio harness so requests count against your Vibe subscription budget.",
     "mistralVibeTransportHintHttp": "Sends direct /v1/chat/completions requests to api.mistral.ai (bills against api_budget unless Vibe attribution is enabled).",
     "mistralVibeRuntimeReady": "vibe-acp ready ({command})",
-    "mistralVibeRuntimeMissing": "vibe-acp binary not detected on PATH or default install paths. Install mistral-vibe or set an explicit binary path below.",
+    "mistralVibeRuntimeMissing": "vibe-acp binary not detected on PATH or default install paths. Install mistral-vibe, or set VIBE_ACP_BIN on the server for another location.",
     "mistralVibeAcpBinaryLabel": "ACP Binary Override",
     "mistralVibeAcpBinaryPlaceholder": "vibe-acp (auto-detected)",
     "mistralVibeHomeLabel": "VIBE_HOME Override",

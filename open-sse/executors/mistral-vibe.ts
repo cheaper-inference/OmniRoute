@@ -41,10 +41,7 @@ type JsonRecord = Record<string, unknown>;
 
 export interface MistralVibeExecutorOptions {
   /** Override ACP binary / args / temp root (used by unit tests). */
-  acpOptions?: Pick<
-    VibeAcpTurnExtendedOptions,
-    "binary" | "args" | "vibeHomeParent" | "timeoutMs" | "cwd"
-  >;
+  acpOptions?: Pick<VibeAcpTurnExtendedOptions, "binary" | "args" | "vibeHomeParent" | "timeoutMs">;
 }
 
 function stripProviderPrefix(model: string): string {

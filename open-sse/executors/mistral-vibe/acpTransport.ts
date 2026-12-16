@@ -25,19 +25,25 @@
  * grants anything, so every one is answered `cancelled` — Vibe then denies the
  * tool instead of blocking the turn until the request times out.
  *
- * Two isolation rules:
+ * Isolation rules:
  *
  *   1. `session/set_config_option("model")` WRITES the model to Vibe's
  *      `config.toml` (`resources.config.write_model`). The proxy runs the agent
  *      with a throwaway `VIBE_HOME`, so routing a request never edits the
  *      operator's real `~/.vibe/config.toml`. The key reaches the agent through
  *      `MISTRAL_API_KEY` in the same environment.
- *   2. The agent is killed on abort, on turn end, and after a hard timeout, so
+ *   2. The throwaway `VIBE_HOME` gets a `config.toml` with every Vibe tool
+ *      disabled, and it is the session's working directory. The agent runs
+ *      with no tools: the proxy only relays text.
+ *   3. The agent gets an allowlisted environment (PATH, HOME, locale, the
+ *      operator's proxy and CA settings, `VIBE_HOME`, `MISTRAL_API_KEY`),
+ *      never a copy of the server's.
+ *   4. The agent is killed on abort, on turn end, and after a hard timeout, so
  *      a stuck child can never outlive the request.
  */
 
 import { spawn, type ChildProcess } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import type { ExecuteInput } from "../base.ts";
@@ -101,9 +107,22 @@ function extractContentText(content: unknown): string {
   return "";
 }
 
+/**
+ * Vibe filters tools by `enabled_tools`, then `disabled_tools` (glob patterns,
+ * `vibe/core/tools/manager.py`); `*` matches every built-in and MCP tool.
+ */
+const VIBE_TOOLS_DISABLED_CONFIG = 'disabled_tools = ["*"]\n';
+
 function createIsolatedVibeHome(parentDir?: string): string {
   const root = path.join(parentDir || os.tmpdir(), "omniroute-vibe-");
-  return mkdtempSync(root);
+  const vibeHome = mkdtempSync(root);
+  try {
+    writeFileSync(path.join(vibeHome, "config.toml"), VIBE_TOOLS_DISABLED_CONFIG, { mode: 0o600 });
+  } catch (error) {
+    removeIsolatedVibeHome(vibeHome);
+    throw error;
+  }
+  return vibeHome;
 }
 
 function removeIsolatedVibeHome(dir: string): void {
@@ -114,21 +133,54 @@ function removeIsolatedVibeHome(dir: string): void {
   }
 }
 
-function buildVibeAcpEnv(vibeHome: string, apiKey: string | null): NodeJS.ProcessEnv {
-  // The agent must never inherit a console-credential override: the connection's
-  // key is the only identity this turn may use, and VIBE_HOME keeps its writes
-  // inside the throwaway directory.
-  const env: NodeJS.ProcessEnv = {
-    ...process.env,
-    VIBE_HOME: vibeHome,
-    NO_COLOR: "1",
-  };
-  if (apiKey) {
-    env.MISTRAL_API_KEY = apiKey;
-  } else {
-    delete env.MISTRAL_API_KEY;
+/**
+ * Server env keys the agent may see: what it needs to start (PATH, HOME and
+ * their Windows forms, the temp dir), the locale, and the operator's network
+ * plumbing (proxy and CA bundle settings, so the agent reaches Mistral the way
+ * the server does). Same allowlist idea as `buildAcpChildEnv`
+ * (`src/lib/acp/launchConfig.ts`).
+ */
+const VIBE_ACP_ENV_KEYS = new Set([
+  "PATH",
+  "Path",
+  "PATHEXT",
+  "SystemRoot",
+  "HOME",
+  "USERPROFILE",
+  "TMPDIR",
+  "TEMP",
+  "TMP",
+  "LANG",
+  "LANGUAGE",
+  "HTTP_PROXY",
+  "HTTPS_PROXY",
+  "NO_PROXY",
+  "ALL_PROXY",
+  "http_proxy",
+  "https_proxy",
+  "no_proxy",
+  "all_proxy",
+  "SSL_CERT_FILE",
+  "SSL_CERT_DIR",
+  "REQUESTS_CA_BUNDLE",
+]);
+
+export function buildVibeAcpEnv(
+  vibeHome: string,
+  apiKey: string | null,
+  source: NodeJS.ProcessEnv = process.env
+): NodeJS.ProcessEnv {
+  // The connection's key is the only identity this turn may use, and VIBE_HOME
+  // keeps the agent's writes inside the throwaway directory.
+  const env: NodeJS.ProcessEnv = {};
+  for (const [key, value] of Object.entries(source)) {
+    if (value !== undefined && (VIBE_ACP_ENV_KEYS.has(key) || key.startsWith("LC_"))) {
+      env[key] = value;
+    }
   }
-  delete env.VIBE_API_KEY;
+  env.VIBE_HOME = vibeHome;
+  env.NO_COLOR = "1";
+  if (apiKey) env.MISTRAL_API_KEY = apiKey;
   return env;
 }
 
@@ -357,7 +409,7 @@ function attachAcpChildListeners(
   child.on("error", (error) => {
     const message =
       (error as NodeJS.ErrnoException).code === "ENOENT"
-        ? `Mistral Vibe ACP binary not found (${binary}). Install it with \`pip install mistral-vibe\` or set the ACP binary on the connection.`
+        ? `Mistral Vibe ACP binary not found (${binary}). Install it with \`pip install mistral-vibe\` or set VIBE_ACP_BIN on the server.`
         : `Mistral Vibe ACP process error: ${error.message}`;
     ctrl.fail(message);
     cleanup();
@@ -404,6 +456,7 @@ function attachAcpChildListeners(
 
 async function runAcpProtocolSequence(
   options: VibeAcpTurnExtendedOptions,
+  vibeHome: string,
   promptText: string,
   ctrl: AcpTurnController,
   sink: VibeAcpStreamSink
@@ -416,7 +469,7 @@ async function runAcpProtocolSequence(
     });
 
     const sessionResult = await ctrl.sendRequest("session/new", {
-      cwd: options.cwd || process.cwd(),
+      cwd: vibeHome,
       mcpServers: [],
     });
     const openedId = sessionResult.sessionId;
@@ -475,8 +528,18 @@ export function runVibeAcpTurn(
   const { model, body, credentials, signal, log } = input;
   const apiKey = resolveVibeApiKey(credentials);
   const promptText = buildVibePromptText(body);
-  const vibeHome = createIsolatedVibeHome(options.vibeHomeParent);
   const ctrl = createAcpTurnController(sink);
+  let vibeHome: string;
+  try {
+    vibeHome = createIsolatedVibeHome(options.vibeHomeParent);
+  } catch (error) {
+    ctrl.fail(
+      `Mistral Vibe ACP could not prepare its session directory: ${
+        error instanceof Error ? error.message : String(error)
+      }`
+    );
+    return { promise: ctrl.promise, cancel: ctrl.abort };
+  }
 
   const binary = options.binary || resolveVibeAcpBinary(credentials);
   const args = Array.isArray(options.args) ? options.args : [];
@@ -507,6 +570,7 @@ export function runVibeAcpTurn(
 
   try {
     const child = spawn(binary, args, {
+      cwd: vibeHome,
       env: buildVibeAcpEnv(vibeHome, apiKey),
       stdio: ["pipe", "pipe", "pipe"],
       windowsHide: true,
@@ -524,6 +588,6 @@ export function runVibeAcpTurn(
     return { promise: ctrl.promise, cancel: ctrl.abort };
   }
 
-  void runAcpProtocolSequence(options, promptText, ctrl, sink);
+  void runAcpProtocolSequence(options, vibeHome, promptText, ctrl, sink);
   return { promise: ctrl.promise, cancel: ctrl.abort };
 }

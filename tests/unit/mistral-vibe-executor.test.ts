@@ -40,7 +40,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const vibeHome = process.env.VIBE_HOME || "";
-const recordPath = process.env.VIBE_MOCK_RECORD || "";
+const recordPath = process.argv[2] || "";
 const recorded = {
   vibeHome,
   hasVibeApiKey: Object.prototype.hasOwnProperty.call(process.env, "VIBE_API_KEY"),
@@ -186,6 +186,11 @@ test("shared helpers resolve transport, allowed acpBinary, prompts, and thinking
   );
 
   assert.equal(
+    resolveVibeAcpBinary({ providerSpecificData: { acpBinary: "/usr/local/bin/vibe-acp" } }, {}),
+    "/usr/local/bin/vibe-acp"
+  );
+  // A path outside the fixed install locations is ignored
+  assert.notEqual(
     resolveVibeAcpBinary({ providerSpecificData: { acpBinary: "/opt/bin/vibe-acp" } }, {}),
     "/opt/bin/vibe-acp"
   );
@@ -334,15 +339,13 @@ test("MistralVibeExecutor ACP mode executes JSON-RPC handshake, streams/complete
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-mvibe-exec-"));
   const mockScript = writeMockAcpAgent(tmpDir);
   const recordPath = path.join(tmpDir, "recorded.json");
-  const prevRecord = process.env.VIBE_MOCK_RECORD;
   const prevVibeApiKey = process.env.VIBE_API_KEY;
-  process.env.VIBE_MOCK_RECORD = recordPath;
   process.env.VIBE_API_KEY = "should-be-stripped";
 
   const executor = new MistralVibeExecutor({
     acpOptions: {
       binary: process.execPath,
-      args: [mockScript],
+      args: [mockScript, recordPath],
       vibeHomeParent: tmpDir,
       timeoutMs: 10_000,
     },
@@ -421,8 +424,6 @@ test("MistralVibeExecutor ACP mode executes JSON-RPC handshake, streams/complete
     assert.ok(sseText.includes('"finish_reason":"stop"'));
     assert.ok(sseText.includes("data: [DONE]"));
   } finally {
-    if (prevRecord === undefined) delete process.env.VIBE_MOCK_RECORD;
-    else process.env.VIBE_MOCK_RECORD = prevRecord;
     if (prevVibeApiKey === undefined) delete process.env.VIBE_API_KEY;
     else process.env.VIBE_API_KEY = prevVibeApiKey;
     fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

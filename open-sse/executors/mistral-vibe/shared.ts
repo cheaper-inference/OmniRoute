@@ -24,8 +24,6 @@ export interface VibeAcpTurnOptions {
   thinking?: string;
   /** Turn cap handed to `set_config_option("max_turns")`. */
   maxTurns?: number;
-  /** Working directory for the ACP session. */
-  cwd?: string;
   /** Hard ceiling for the turn, in milliseconds. */
   timeoutMs?: number;
 }

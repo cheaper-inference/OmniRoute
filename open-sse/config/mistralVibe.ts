@@ -118,6 +118,36 @@ export function isAllowedVibeAcpBinaryName(candidate: string): boolean {
   return /^vibe-acp(?:\.exe)?$/i.test(base);
 }
 
+/**
+ * The install locations `pip`/`uv`/`pipx`/Homebrew use for `vibe-acp`. `~` is the
+ * server's home directory and `%APPDATA%` its roaming AppData folder; the server
+ * expands both (`open-sse/services/mistralVibeBinary.ts`). A connection may only
+ * name one of these, or the bare `vibe-acp` (looked up on the server's PATH);
+ * other installs set `VIBE_ACP_BIN` in the server env.
+ */
+export const VIBE_ACP_FIXED_LOCATIONS = {
+  posix: [
+    "~/.local/bin/vibe-acp",
+    "~/.local/share/uv/tools/mistral-vibe/bin/vibe-acp",
+    "~/.local/pipx/venvs/mistral-vibe/bin/vibe-acp",
+    "/usr/local/bin/vibe-acp",
+    "/opt/homebrew/bin/vibe-acp",
+  ],
+  win32: [
+    "~\\.local\\bin\\vibe-acp.exe",
+    "%APPDATA%\\uv\\tools\\mistral-vibe\\Scripts\\vibe-acp.exe",
+  ],
+} as const;
+
+/** True when a connection's `acpBinary` is a fixed install location or the bare name. */
+export function isFixedVibeAcpLocation(candidate: string): boolean {
+  const trimmed = candidate.trim();
+  if (/^vibe-acp(?:\.exe)?$/i.test(trimmed)) return true;
+  if ((VIBE_ACP_FIXED_LOCATIONS.posix as readonly string[]).includes(trimmed)) return true;
+  const windowsPath = trimmed.toLowerCase();
+  return VIBE_ACP_FIXED_LOCATIONS.win32.some((location) => location.toLowerCase() === windowsPath);
+}
+
 /** A console sign-in/poll URL is only trusted on the console origin. */
 export function isTrustedVibeConsoleUrl(candidate: unknown): boolean {
   return isUrlUnder(candidate, MISTRAL_VIBE_CONSOLE_ORIGIN, "/api");

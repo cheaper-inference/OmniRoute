@@ -5,7 +5,7 @@ import {
 } from "@/shared/constants/openRouterPreset";
 import { isValidGitHubCreditLimit } from "@omniroute/open-sse/services/githubCreditLimit.ts";
 import {
-  isAllowedVibeAcpBinaryName,
+  isFixedVibeAcpLocation,
   isMistralVibeTransportMode,
 } from "@omniroute/open-sse/config/mistralVibe.ts";
 
@@ -812,11 +812,12 @@ export function validateProviderSpecificData(
       key === "acpBinary" &&
       typeof value === "string" &&
       value.trim() &&
-      !isAllowedVibeAcpBinaryName(value)
+      !isFixedVibeAcpLocation(value)
     ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "providerSpecificData.acpBinary must point to a vibe-acp executable",
+        message:
+          "providerSpecificData.acpBinary must be vibe-acp or one of its standard install locations; write a location under the home directory with ~ (for example ~/.local/bin/vibe-acp), not as a full path; set VIBE_ACP_BIN on the server for another path",
         path: [key],
       });
     }
