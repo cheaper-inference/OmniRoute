@@ -12,10 +12,10 @@ import {
   TableHeader,
   TableRow,
 } from "@omniroute/ui-kit/table";
-import { TableLoadingState } from "@omniroute/ui-kit/table-loading";
 import { Badge, Button, Card, EmptyState, Input, Select } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
 import Pager from "@/shared/components/Pager";
+import AuditTableSkeletonRows from "./AuditTableSkeletonRows";
 
 type McpAuditEntry = {
   id: number;
@@ -116,7 +116,7 @@ export default function McpAuditTab() {
           <Button
             variant="outline"
             icon="refresh"
-            loading={loading}
+            disabled={loading}
             onClick={() => {
               void fetchAudit();
               void fetchStats();
@@ -226,12 +226,11 @@ export default function McpAuditTab() {
           />
         }
       >
-        {loading ? (
-          <TableLoadingState label={t("loading")} />
-        ) : data.entries.length === 0 ? (
+        {!loading && data.entries.length === 0 ? (
           <EmptyState icon="terminal" title={t("noMcpEvents")} />
         ) : (
           <Table
+            aria-busy={loading}
             scrollbarLabel={t("mcpAudit")}
             scrollLabel={t("mcpAudit")}
             className="min-w-[860px]"
@@ -247,26 +246,30 @@ export default function McpAuditTab() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {data.entries.map((entry) => (
-                <TableRow key={entry.id}>
-                  <TableCell className="font-mono text-text-muted">
-                    {new Date(entry.createdAt).toLocaleString()}
-                  </TableCell>
-                  <TableCell className="font-mono text-text-main">{entry.toolName}</TableCell>
-                  <TableCell className="text-text-muted">{entry.durationMs}ms</TableCell>
-                  <TableCell>
-                    <Badge size="sm" variant={entry.success ? "success" : "error"}>
-                      {entry.success ? t("success") : entry.errorCode || t("failure")}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="font-mono text-text-muted">
-                    {entry.apiKeyId || t("notAvailable")}
-                  </TableCell>
-                  <TableCell className="max-w-[280px] truncate text-text-muted">
-                    {entry.outputSummary || t("notAvailable")}
-                  </TableCell>
-                </TableRow>
-              ))}
+              {loading ? (
+                <AuditTableSkeletonRows columns={6} />
+              ) : (
+                data.entries.map((entry) => (
+                  <TableRow key={entry.id}>
+                    <TableCell className="font-mono text-text-muted">
+                      {new Date(entry.createdAt).toLocaleString()}
+                    </TableCell>
+                    <TableCell className="font-mono text-text-main">{entry.toolName}</TableCell>
+                    <TableCell className="text-text-muted">{entry.durationMs}ms</TableCell>
+                    <TableCell>
+                      <Badge size="sm" variant={entry.success ? "success" : "error"}>
+                        {entry.success ? t("success") : entry.errorCode || t("failure")}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="font-mono text-text-muted">
+                      {entry.apiKeyId || t("notAvailable")}
+                    </TableCell>
+                    <TableCell className="max-w-[280px] truncate text-text-muted">
+                      {entry.outputSummary || t("notAvailable")}
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
         )}

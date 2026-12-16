@@ -4,13 +4,107 @@ import { recordApiKeyAuthTouch } from "@/lib/compliance/index";
 import { classifyIpScope, getClientIpFromRequest } from "@/lib/ipUtils";
 import { isFeatureFlagEnabled, isRequireApiKeyEnabled } from "@/shared/utils/featureFlags";
 import { extractApiKeyCandidates } from "@/sse/services/clientApiKeyResolver.ts";
-import { isEntraSsoEnabled } from "../entra/config";
+import { decodeJwt } from "jose";
+import { getEntraConfig, isEntraSsoEnabled, entraIssuer } from "../entra/config";
 import { evaluateSsoAuth, looksLikeEntraJwt } from "../entra/evaluate";
+import { evaluateOidcInferenceAuth, looksLikeOidcJwt } from "../oidcInference/evaluate";
+import { getOidcInferenceConfig } from "../oidcInference/config";
 import type { AuthOutcome, PolicyContext, RoutePolicy } from "../context";
 import { allow, reject } from "../context";
-import { isViaProxyRequest, requestPeerAddress } from "../peerContext";
+import { isLoopbackRequest, isViaProxyRequest, requestPeerAddress } from "../peerContext";
 
 const HANDSHAKE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+const AUTH_REQUIRED_MUTATION_PREFIXES = [
+  "/api/v1/files",
+  "/api/v1/batches",
+  "/api/v1/fal",
+] as const;
+
+const AUTH_REQUIRED_MUTATION_PATTERNS = [/^\/api\/v1\/providers\/[^/]+\/voices(?:\/|$)/] as const;
+
+/**
+ * State-mutating `/v1/*` resource paths that require authentication (valid API
+ * key, SSO user, or authenticated dashboard session) even while
+ * `REQUIRE_API_KEY=false` (#21012), unless the caller is a direct loopback peer
+ * (#22363, see `canFallbackToAnonymous`). Local-first keyless inference routes
+ * (`/v1/chat/completions`, `/v1/messages`, `/v1/responses`, `/v1/embeddings`,
+ * etc.) remain unaffected.
+ */
+export function isAuthRequiredClientMutation(normalizedPath: string, method: string): boolean {
+  if (HANDSHAKE_METHODS.has(method.toUpperCase())) return false;
+  const lowerPath = normalizedPath.toLowerCase();
+  for (const prefix of AUTH_REQUIRED_MUTATION_PREFIXES) {
+    if (lowerPath === prefix || lowerPath.startsWith(`${prefix}/`)) return true;
+  }
+  return AUTH_REQUIRED_MUTATION_PATTERNS.some((pattern) => pattern.test(lowerPath));
+}
+
+function canFallbackToAnonymous(ctx: PolicyContext): boolean {
+  if (isRequireApiKeyEnabled()) return false;
+  // #22363: a direct loopback caller (no reverse-proxy hop) keeps keyless resource mutations;
+  // LAN, tunnel and proxied callers need a key or a dashboard session.
+  return (
+    !isAuthRequiredClientMutation(ctx.classification.normalizedPath, ctx.request.method) ||
+    isLoopbackRequest(ctx)
+  );
+}
+
+/** The decoded issuer is a routing hint only; each evaluator verifies signature and claims. */
+function claimedJwtIssuer(token: string): string | null {
+  try {
+    const issuer = decodeJwt(token).iss;
+    return typeof issuer === "string" ? issuer : null;
+  } catch {
+    return null;
+  }
+}
+
+// With OIDC inference off, Entra routing stays as it was before issuer routing: every
+// Entra-shaped JWT (RS* + kid) goes to the Entra verifier and fails closed there, so a JWT
+// from another issuer never falls back to a static x-api-key.
+async function selectEntraWithoutIssuerRouting(token: string): Promise<"entra" | null> {
+  return looksLikeEntraJwt(token) && (await isEntraSsoEnabled()) ? "entra" : null;
+}
+
+async function selectSsoEvaluator(token: string): Promise<"entra" | "oidc" | null> {
+  if (!looksLikeOidcJwt(token)) return null;
+  const oidc = await getOidcInferenceConfig();
+  if (!oidc.enabled) return selectEntraWithoutIssuerRouting(token);
+  const claimedIssuer = claimedJwtIssuer(token);
+  if (!claimedIssuer) return null;
+
+  if (await isEntraSsoEnabled()) {
+    const config = await getEntraConfig();
+    if (claimedIssuer === entraIssuer(config.tenantId, config.authorityHost)) return "entra";
+  }
+
+  if (oidc.issuer && oidc.audience && claimedIssuer === oidc.issuer) return "oidc";
+  return null;
+}
+
+async function evaluateSelectedSso(token: string): Promise<AuthOutcome | null> {
+  const evaluator = await selectSsoEvaluator(token);
+  if (evaluator === "entra") {
+    const verdict = await evaluateSsoAuth(token);
+    if (!verdict.ok) {
+      const failure = verdict as { status: number; code: string; message: string };
+      return reject(failure.status, failure.code, failure.message);
+    }
+    return allow({ kind: "sso_user", id: verdict.oid, label: verdict.upn || undefined });
+  }
+  if (evaluator === "oidc") {
+    const verdict = await evaluateOidcInferenceAuth(token);
+    if (!verdict.ok) {
+      const failure = verdict as { status: number; code: string; message: string };
+      return reject(failure.status, failure.code, failure.message);
+    }
+    // The subject id is the stable identity. Unicode display names cannot be
+    // represented as a ByteString HTTP header; omit the optional label instead.
+    return allow({ kind: "sso_user", id: verdict.oid });
+  }
+  return null;
+}
 
 function isWsHandshake(ctx: PolicyContext): boolean {
   if (ctx.classification.normalizedPath !== "/api/v1/ws") return false;
@@ -148,7 +242,7 @@ export const clientApiPolicy: RoutePolicy = {
         return allow({ kind: "dashboard_session", id: "dashboard" });
       }
 
-      if (!isRequireApiKeyEnabled()) {
+      if (canFallbackToAnonymous(ctx)) {
         return allow({ kind: "anonymous", id: "local" });
       }
 
@@ -162,19 +256,12 @@ export const clientApiPolicy: RoutePolicy = {
     // into open access. The highest-precedence credential is the one SSO
     // inspects (Claude Code's apiKeyHelper sends the JWT as both Bearer and
     // x-api-key, so it is always first).
-    const primary = credentials[0];
-    if (looksLikeEntraJwt(primary) && (await isEntraSsoEnabled())) {
-      const verdict = await evaluateSsoAuth(primary);
-      if (!verdict.ok) {
-        const failure = verdict as { status: number; code: string; message: string };
-        return reject(failure.status, failure.code, failure.message);
-      }
-      return allow({
-        kind: "sso_user",
-        id: verdict.oid,
-        label: verdict.upn || undefined,
-      });
-    }
+    // With OIDC inference on, a matching issuer claims the bearer: a bad
+    // signature/audience or IdP outage is final, never allowed to fall back to a
+    // secondary static key, and unrelated JWTs may coexist with x-api-key. With it
+    // off, Entra claims every Entra-shaped JWT, as before issuer routing.
+    const ssoOutcome = await evaluateSelectedSso(credentials[0]);
+    if (ssoOutcome) return ssoOutcome;
 
     const keyOutcome = await evaluatePresentedKeys(ctx, credentials);
     if (keyOutcome) return keyOutcome;
@@ -185,7 +272,7 @@ export const clientApiPolicy: RoutePolicy = {
     // "anonymous traffic is allowed", so an invalid key should degrade to
     // anonymous instead of rejecting. We log a warning so the bad key is
     // still observable in the request log.
-    if (!isRequireApiKeyEnabled()) {
+    if (canFallbackToAnonymous(ctx)) {
       console.warn(
         `[clientApiPolicy] invalid bearer presented to ${ctx.classification.normalizedPath} ` +
           `but REQUIRE_API_KEY=false — falling through to anonymous (key_id=${maskKeyId(credentials[0])})`

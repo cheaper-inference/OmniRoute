@@ -4,21 +4,20 @@
 
 ---
 
-> **Chanzo rasmi:** `src/lib/agentSkills/` (katalogi, jenereta, vichanganuzi) + saraka ya `skills/` (faili za SKILL.md)
-> **Ilisasishwa mara ya mwisho:** 2026-08-02 — v3.8.50
+> **Chanzo cha ukweli:** `src/lib/agentSkills/` (katalogi, jenereta, vichanganuzi) saraka + `skills/` ( faili SKILL.md )
 
-Agent Skills ni faili za SKILL.md zilizopangwa ambazo hufundisha mawakala wa nje, wateja wa MCP, na waratibu wa A2A jinsi ya kutumia REST API na CLI ya OmniRoute. Tofauti na [Omni Skills](./SKILLS.md) (ambazo ni ufafanuzi wa zana za LLM unaotekelezwa ndani ya OmniRoute), Agent Skills ni _katalogi ya nyaraka_ — markdown tuli inayoweza kuingizwa moja kwa moja katika muktadha wa wakala.
+Ujuzi wa Wakala ni faili za SKILL.md zilizoundwa ambazo hufundisha mawakala wa nje, wateja wa MCP, na waimbaji wa A2A jinsi ya kutumia OmniRoute's REST API na CLI. Tofauti na [Ujuzi wa Omni](./SKILLS.md) (ambazo ni ufafanuzi wa zana za LLM unaotekelezwa ndani ya OmniRoute), Ujuzi wa Wakala ni orodha ya _hati — alama tuli ambayo inaweza kulishwa moja kwa moja katika muktadha wa wakala.
 
 ---
 
 ## Muhtasari
 
-Katalogi ina **Agent Skills 45** (23 za REST API + 21 za CLI + 1 ya mtiririko wa usanidi). Kila skill ina:
+Katalogi ina** 45 Ujuzi wa Wakala** (23 REST API + 21 CLI + 1 mtiririko wa kazi ya usanidi). Kila ujuzi una:
 
-- **Kitambulisho rasmi** (`omni-auth`, `cli-serve`, n.k.)
-- Faili ya **SKILL.md** katika `skills/{id}/SKILL.md` yenye YAML frontmatter (`name`, `description`) + maudhui ya kina ya markdown
-- **Vituo vya REST** (skills za API) au **amri ndogo za CLI** (skills za CLI) vinavyotokana na vipimo vya OpenAPI na sajili ya CLI
-- **URL ghafi ya GitHub** kwa uchukuaji wa moja kwa moja: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- A** ID kisheria** (`omni-auth`, `cli-serve`, n.k.)
+- A**SKILL.md** faili katika `skills/{id}/SKILL.md` na YAML frontmatter (`name`, `description`) + tajiri wa alama mwili
+- **REST mwisho** (ujuzi wa API ) au** amri ndogo CLI** (ujuzi wa CLI ) unaotokana na sajili ya OpenAPI spec na CLI
+- A**GitHub mbichi URL** kwa kuleta moja kwa moja: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -207,26 +206,24 @@ Tazama [A2A-SERVER.md](./A2A-SERVER.md) kwa maelezo ya itifaki.
 
 ---
 
-## Jinsi Mawakala wa Nje Wanavyotumia Ujuzi
+## Jinsi Mawakala wa Nje Hutumia Ujuzi
 
 ### 1. Ugunduzi kupitia REST
 
 ```bash
-# Pata katalogi kamili
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# Pata SKILL.md kwa ajili ya kuingiza muktadha
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Ugunduzi kupitia MCP
 
 ```typescript
-// Katika kiteja cha Claude Desktop / Cursor MCP:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → safu ya AgentSkill yenye rawUrl kwa kila moja
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
 ### 3. Ugunduzi kupitia A2A
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table ni jedwali la markdown lenye vitambulisho vyote 45 vya ujuzi pamoja na safu wima za rawUrl
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Upakuaji wa moja kwa moja wa faili ghafi kutoka GitHub (seva haihitajiki)
+### 4. Uletaji mbichi wa GitHub moja kwa moja (hakuna seva inayohitajika)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ Jibu la kizalishaji ni `GeneratorReport`:
 
 ---
 
-## API ya Ufunikaji
+## Chanjo API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

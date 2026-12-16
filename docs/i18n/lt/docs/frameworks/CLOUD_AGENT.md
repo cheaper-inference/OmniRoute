@@ -4,19 +4,13 @@
 
 ---
 
-> **Pirminis tiesos šaltinis:** `src/lib/cloudAgent/` ir `src/app/api/v1/agents/tasks/`
-> **Paskutinį kartą atnaujinta:** 2026-06-28 — v3.8.40 (atnaujintas frontmatter; 4 agentai, įskaitant cursor-cloud)
+> **Tiesos šaltinis:** `src/lib/cloudAgent/` ir `src/app/api/v1/agents/tasks/`
 
-„OmniRoute“ koordinuoja trečiųjų šalių debesijoje veikiančius programavimo agentus („Codex Cloud“, „Cursor“,
-„Devin“, „Jules“) kaip ilgai vykdomas užduotis. Kiekvienas agentas pasiekiamas per vienodą sąsają, todėl
-klientai gali pateikti užklausą + saugyklos URL ir gauti rezultatus nesirūpindami
-konkrečių teikėjų API.
+OmniRoute organizuoja trečiųjų šalių debesyje priglobtus kodavimo agentus (Codex Cloud, Cursor, Devin, Jules) kaip ilgalaikes užduotis. Kiekvienas agentas yra apgaubtas vienoda sąsaja, todėl klientai gali pateikti greitą + repo URL ir gauti rezultatus, nesusiję su konkretaus teikėjo APIs.
 
-„Cloud Agent“ užduotis **nėra** įprastas pokalbio užbaigimas. Tai ilgalaikis, kelių etapų
-darbo vienetas, kurio vykdymas gali trukti nuo kelių minučių iki kelių valandų, kurio
-artefaktas gali būti „Pull Request“ ir kuris palaiko papildomus pranešimus bei (kai kurių teikėjų atveju) plano patvirtinimo etapus.
+„Cloud Agent“ užduotis yra** ne** reguliarus pokalbio užbaigimas. Tai patvarus, kelių etapų darbo vienetas, kuris gali užtrukti nuo kelių minučių iki valandų, gali sukurti ištraukimo užklausą kaip savo artefaktą ir palaiko tolesnius pranešimus bei (kai kuriuose teikėjuose) plano patvirtinimo vartus.
 
-![„Cloud Agent“ užduoties gyvavimo ciklas](../diagrams/exported/cloud-agent-flow.svg)
+![Cloud Agent task lifecycle](../diagrams/exported/cloud-agent-flow.svg)
 
 > Šaltinis: [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
 
