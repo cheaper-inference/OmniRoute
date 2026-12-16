@@ -7,6 +7,7 @@ import { capXaiRequestHistory } from "../services/xaiMessageCap.ts";
 import { applyStreamUsageOptions } from "./streamUsageOptions.ts";
 import { replaceUnsupportedImages } from "../utils/imageMimeFilter.ts";
 import { flattenNamespaceToolName } from "../translator/request/openai-responses/namespaceFlatten.ts";
+import { stripForeignGrokBuildReasoning } from "./grokCliReasoningReplay.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -365,6 +366,8 @@ export class XaiExecutor extends BaseExecutor {
         }
       }
       normalizeXaiResponsesBodyShape(out);
+      // xAI cannot decrypt reasoning another provider encrypted (e.g. a codex combo turn): 400.
+      if (Array.isArray(out.input)) out.input = stripForeignGrokBuildReasoning(out.input);
       // Keep model id from the routed request when the translator left it empty.
       if (out.model == null && model) out.model = model;
       // After chat→Responses expansion, `input` is what xAI counts toward 800.
