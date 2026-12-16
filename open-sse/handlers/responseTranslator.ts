@@ -5,7 +5,7 @@ import {
 } from "../translator/helpers/toolCallShim.ts";
 import { FORMATS } from "../translator/formats.ts";
 import { MalformedToolCallArgumentsError } from "./chatCore/malformedToolCallArguments.ts";
-import { cacheCreationFields } from "../utils/cacheWriteUsage.ts";
+import { applyCacheWriteAlias, cacheCreationFields } from "../utils/cacheWriteUsage.ts";
 import { readChatCacheReadCounter } from "../translator/helpers/chatCacheRead.ts";
 import {
   buildGeminiThoughtSignatureKey,
@@ -449,6 +449,7 @@ export function translateNonStreamingResponse(
             : (pickCacheCreationInPrompt(usage) ??
               (isTopLevelCacheWriteOnly(usage) ? undefined : true));
           if (writeInPrompt !== undefined) promptDetails.cache_creation_in_prompt = writeInPrompt;
+          applyCacheWriteAlias(promptDetails);
         }
       }
     }
@@ -781,7 +782,7 @@ export function translateNonStreamingResponse(
             details.cache_creation_tokens = cacheCreationTokens;
             details.cache_creation_in_prompt = false;
           }
-          usageOut.prompt_tokens_details = details;
+          usageOut.prompt_tokens_details = applyCacheWriteAlias(details);
         }
         result.usage = { ...usageOut, ...cacheCreationFields(usage) };
       }

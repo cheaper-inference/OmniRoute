@@ -59,6 +59,7 @@ import {
 import { applyReasoningInputPolicy } from "../services/reasoningInputPolicy.ts";
 import { normalizeReasoningRequest } from "@/shared/reasoning/effortStandardization";
 import { hoistSystemDirectiveEffort } from "./request/claude-to-openai.ts";
+import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 
 bootstrapTranslatorRegistry();
 export { register } from "./registry.ts";
@@ -460,6 +461,10 @@ export function translateRequest(
     interleavedField: resolvedCapabilities?.interleavedField ?? null,
   };
   const isReasoner = requiresReasoningReplay(replayRequirements);
+  // Opt-in: Qoder's HTTP route takes the client's assistant reasoning_content as history.
+  // Only the field is kept; the replay pass (cache lookups, placeholders) stays off.
+  const keepClientReasoning =
+    normalizedProvider === "qoder" && isFeatureFlagEnabled("QODER_REASONING_PASSTHROUGH");
   const requiresExplicitReasoningReplay = requiresReasoningReplay({
     ...replayRequirements,
     allowLegacyFallback: false,
@@ -743,7 +748,7 @@ export function translateRequest(
       preserveCacheControl: preserveOpenAICacheControl,
       preservePromptCacheBreakpoint: providerAcceptsPromptCacheBreakpoint(provider),
       // #4849 regression guard: keep client reasoning_content for replay providers.
-      preserveReasoningContent: isReasoner,
+      preserveReasoningContent: isReasoner || keepClientReasoning,
       // Per-provider/model preserveVideoUrl flag from compat overrides.
       // Falls back to true for moonshot/kimi when unset (legacy behavior).
       // gemini-web uploads video parts itself (open-sse/executors/gemini-web/attachments.ts).
@@ -975,6 +980,7 @@ export function translateRequest(
   ) {
     for (const msg of result.messages) {
       for (const field of OPENAI_INCOMPATIBLE_ECHO_FIELDS) {
+        if (keepClientReasoning && field === "reasoning_content") continue;
         if (msg[field] !== undefined) {
           delete msg[field];
         }

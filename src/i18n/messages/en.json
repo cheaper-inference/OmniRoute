@@ -3485,6 +3485,7 @@
     "profileSyncTitle": "CLI profile auto-sync",
     "profileSyncDescription": "After provider models are synchronized, automatically regenerate CLI tool profiles from the live catalog. Off by default — only profile files are written; the active/default configuration is never changed.",
     "profileSyncLoadFailed": "Failed to load settings",
+    "openclawApiVariant": "API",
     "codexProfiles": "Codex profiles",
     "codexProfilesDescription": "Regenerate ~/.codex/*.config.toml after model discovery.",
     "claudeProfiles": "Claude Code profiles",
@@ -3544,6 +3545,7 @@
     "cliRuntimeNotDetected": "CLI runtime not detected",
     "binary": "Binary",
     "configPath": "Config path",
+    "cliVersionMismatch": "Two copies of this CLI are installed with different versions. Update the older copy; the CLI updater only updates the copy it runs from.",
     "configPathShort": "Config",
     "failedCheckRuntimeStatus": "Failed to check runtime status.",
     "copy": "Copy",
@@ -15753,6 +15755,10 @@
       "ARENA_ELO_SYNC_ENABLED": {
         "description": "Periodically synchronize Arena AI leaderboard ELO data for model-intelligence rankings."
       },
+      "CLI_VERSION_MISMATCH_BADGE": {
+        "label": "CLI Card: Version Mismatch Warning",
+        "description": "When two OpenCode copies are installed (the one the PATH or a known path resolves, and ~/.opencode/bin/opencode), list both with their versions in the CLI runtime status and warn on the OpenCode card when the versions differ. OpenCode's own updater only updates the copy it runs from, so the other copy goes stale. Off by default: the runtime status and the card show only the one resolved copy, as before."
+      },
       "CLI_COMPAT_ALL": {
         "description": "Enable compatibility mode for all CLI clients."
       },
@@ -16077,9 +16083,21 @@
         "label": "CodeBuddy CN: Inline Reasoning Replay",
         "description": "For codebuddy-cn thinking models (the DeepSeek-V4 / Kimi-K2 families that need reasoning replay), inline each replayed assistant reasoning_content as a visible '<thought>' block at the front of the message content, so it survives a gateway that drops the reasoning_content field (#13632). Off by default: codebuddy-cn requests are sent unchanged; the reasoning_content field itself is always kept."
       },
+      "CACHE_WRITE_USAGE_ALIAS": {
+        "label": "Usage: Cache-Write Alias",
+        "description": "Also report prompt-cache writes under the OpenRouter-style name cache_write_tokens: usage.prompt_tokens_details.cache_write_tokens on Chat Completions and usage.input_tokens_details.cache_write_tokens on Responses, with the same value as cache_creation_tokens, so clients that read only that name (omp, PI, Codex, OpenCode) show cache writes. prompt_tokens does not change; Claude cache writes stay outside it. The zcode provider also reports its written tokens, counted inside prompt_tokens. Off by default: usage objects keep their current keys."
+      },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Provider Safety Stops: Terminal",
         "description": "Keep an explicit provider safety stop (misalignment_policy_violation, content_policy_violation, or the exact legacy 'blocked by our safety systems' rejection labelled provider_safety_rejection) as a terminal, request-scoped refusal: its code is preserved through HTTP, Responses, WebSocket and completed-stream errors, and a combo stops at it instead of retrying other targets, cancelling admitted siblings (#17049). Off by default: these errors keep their existing handling and combo routing is unchanged."
+      },
+      "CHAT_CHUNK_PROVIDER_FIELD": {
+        "label": "Chat Stream: Provider Field",
+        "description": "Add a top-level provider field (the resolved provider id, like OpenRouter's) to every chat.completion.chunk that OmniRoute translates for a Chat Completions client, so a client can tell which upstream served a call and notice a switch between two calls. The field names the upstream that answered, so it shows routing to the caller. Streams passed through untouched, and streams for Claude or Responses clients, are not changed. Off by default: translated chunks carry only id, object, created, model, choices and usage."
+      },
+      "QODER_CLI_NO_SESSION_PERSISTENCE": {
+        "label": "Qoder CLI: No Session Persistence",
+        "description": "Start the qodercli print runs that serve Qoder (PAT) chat requests with --no-session-persistence, so a proxied call leaves no session on disk under the Qoder CLI config directory. Needs a qodercli that knows the option (1.1.106 does); an older CLI may reject it and fail the request. The ACP transport and the model listing are not changed. Off by default: the print call keeps its arguments exactly as before."
       },
       "CREDENTIAL_HEALTH_RETEST_AUTO_DISABLED": {
         "label": "Credential Health: Retest Auto-Disabled Connections",
@@ -16105,9 +16123,21 @@
         "label": "Unpriced Usage Budget Policy",
         "description": "How per-key USD limits and shared Team budgets treat successful usage without a known cost. fail_closed (default) blocks unpriced usage. count_as_zero continues inference with an incomplete-cost warning while enforcing known spend; unknown costs may exceed the nominal cap. Known overages and fallback pricing failures still block."
       },
+      "RESPONSES_PROMPT_CACHE_KEY": {
+        "label": "Responses: Derived Prompt Cache Key",
+        "description": "Add a derived prompt_cache_key (omni- followed by a hash of the instructions and the leading system and developer items) to /v1/responses requests that go to the openai provider, as OmniRoute already does for Chat Completions and for Mistral Responses. The key stays the same while turns are appended, so related requests are routed to the same upstream cache. A key the client sent is forwarded unchanged, and a request with no instructions and no leading system or developer item gets none. Other providers are not affected. Off by default: Responses requests to openai go out without a key unless the client sent one."
+      },
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde Image Catalog Background Refresh",
         "description": "List AI Horde image models from the last successful snapshot while the catalog refreshes in the background. AI Horde image models are absent from the list until the first refresh succeeds. Off by default."
+      },
+      "QODER_REASONING_PASSTHROUGH": {
+        "label": "Qoder: Reasoning History Passthrough",
+        "description": "Keep the reasoning_content a client sent on assistant turns in the history sent to Qoder's HTTP (DashScope-compatible) route, so a thinking model sees its earlier reasoning. The reasoning parameters (reasoning_effort, enable_thinking, reasoning_budget_tokens) are always forwarded. Off by default: Qoder requests drop assistant reasoning_content exactly as before. The PAT / qodercli route is not changed."
+      },
+      "OPENCLAW_CARD_API_VARIANT_ENABLED": {
+        "label": "OpenClaw Card API Variant",
+        "description": "Let the OpenClaw card write api anthropic-messages, with a base URL without /v1, for Claude models, so OpenClaw keeps its own prompt-cache layout. The card shows an API selector only while this is on. Off by default: the card always writes openai-completions and a base URL with /v1, exactly as before."
       }
     }
   },
