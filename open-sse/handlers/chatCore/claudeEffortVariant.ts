@@ -12,7 +12,12 @@
  * optional log line are returned for the handler to apply.
  */
 
-import { splitClaudeEffortSuffix } from "../../config/providerModels.ts";
+import {
+  getModelsByProviderId,
+  splitClaudeEffortSuffix,
+  supportsClaudeMaxEffort,
+  supportsXHighEffort,
+} from "../../config/providerModels.ts";
 import { resolveProviderModelAlias } from "../../services/modelCanonicalization.ts";
 import { isClaudeCodeCompatibleProvider } from "../../services/claudeCodeCompatible.ts";
 import { FORMATS } from "../../translator/formats.ts";
@@ -37,6 +42,39 @@ function isCursorProvider(provider: string | null | undefined): boolean {
   return (
     provider === "cursor" || provider === "cu" || provider === "cursor-api" || provider === "cua"
   );
+}
+
+function isAdaptiveClaudeThinking(body: Record<string, unknown>): boolean {
+  const thinking = body.thinking;
+  return (
+    !!thinking &&
+    typeof thinking === "object" &&
+    !Array.isArray(thinking) &&
+    (thinking as Record<string, unknown>).type === "adaptive"
+  );
+}
+
+function isEffortSupportedForClaudeModel(
+  provider: string | null | undefined,
+  model: string,
+  effort: string
+): boolean {
+  for (const candidate of [provider, "claude", "anthropic"]) {
+    if (!candidate) continue;
+    const entry = getModelsByProviderId(candidate).find((item) => item.id === model);
+    if (!entry) continue;
+    if (Array.isArray(entry.supportedThinkingEfforts) && entry.supportedThinkingEfforts.length) {
+      return entry.supportedThinkingEfforts.some(
+        (supported) => String(supported).toLowerCase() === effort
+      );
+    }
+    if (effort === "xhigh" && entry.supportsXHighEffort === false) return false;
+    if (effort === "max") return supportsClaudeMaxEffort(model);
+    return true;
+  }
+  if (effort === "xhigh") return supportsXHighEffort(provider ?? "claude", model);
+  if (effort === "max") return supportsClaudeMaxEffort(model);
+  return true;
 }
 
 /**
@@ -91,15 +129,33 @@ export function applyClaudeEffortVariant(opts: {
   if (!variant) return { effectiveModel: opts.effectiveModel, log: null };
 
   const { baseModel: resolvedBase, effort } = variant;
+  let appliedVia: "reasoning_effort" | "output_config.effort" | null = null;
   if (body && typeof body === "object" && !Array.isArray(body)) {
     const claudeBody = body as Record<string, unknown>;
     claudeBody.model = resolvedBase;
-    if (sourceFormat !== FORMATS.CLAUDE && !hasExplicitClaudeEffort(claudeBody)) {
-      claudeBody.reasoning_effort = effort;
+    if (!hasExplicitClaudeEffort(claudeBody)) {
+      if (sourceFormat !== FORMATS.CLAUDE) {
+        claudeBody.reasoning_effort = effort;
+        appliedVia = "reasoning_effort";
+      } else if (
+        isAdaptiveClaudeThinking(claudeBody) &&
+        isEffortSupportedForClaudeModel(provider, resolvedBase, effort)
+      ) {
+        const existingOutputConfig =
+          claudeBody.output_config &&
+          typeof claudeBody.output_config === "object" &&
+          !Array.isArray(claudeBody.output_config)
+            ? (claudeBody.output_config as Record<string, unknown>)
+            : {};
+        claudeBody.output_config = { ...existingOutputConfig, effort };
+        appliedVia = "output_config.effort";
+      }
     }
   }
   return {
     effectiveModel: resolvedBase,
-    log: `Claude effort variant: stripped "-${effort}" → ${resolvedBase} (reasoning_effort=${effort})`,
+    log: `Claude effort variant: stripped "-${effort}" → ${resolvedBase}${
+      appliedVia ? ` (${appliedVia}=${effort})` : ""
+    }`,
   };
 }
