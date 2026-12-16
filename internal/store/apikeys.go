@@ -33,3 +33,29 @@ func GetAPIKeyByHash(db *DB, keyHash string) (*APIKey, error) {
 	k.IsActive = isActive == 1
 	return &k, nil
 }
+
+// SSOIdentity represents an SSO identity row.
+type SSOIdentity struct {
+	ID         string
+	Provider   string
+	Subject    string
+	Email      sql.NullString
+	ShadowKey  sql.NullString
+	CreatedAt  string
+	UpdatedAt  string
+}
+
+// GetSSOShadowSecret fetches the shadow secret for an SSO identity.
+func GetSSOShadowSecret(db *DB, subjectID string) (string, error) {
+	row := db.QueryRow(`
+		SELECT shadow_key FROM sso_identities WHERE id = ? AND shadow_key IS NOT NULL
+	`, subjectID)
+	var shadowKey sql.NullString
+	if err := row.Scan(&shadowKey); err != nil {
+		if err == sql.ErrNoRows {
+			return "", nil
+		}
+		return "", fmt.Errorf("sso: get shadow secret: %w", err)
+	}
+	return shadowKey.String, nil
+}
