@@ -415,11 +415,11 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
       ) {
         if (this.deps.resolveBareModelVision) {
           const customResolution = await this.deps.resolveBareModelVision(model);
-          if (typeof customResolution === "object" && customResolution !== null) {
+          if (typeof customResolution === "boolean") {
+            requestedModelVision = customResolution;
+          } else if (customResolution) {
             requestedModelVision = customResolution.supportsVision;
             bareResolvedTargetModel = customResolution.resolvedModel ?? null;
-          } else {
-            requestedModelVision = customResolution;
           }
         } else {
           const bareResolution = await resolveBareModelVisionTarget(model);

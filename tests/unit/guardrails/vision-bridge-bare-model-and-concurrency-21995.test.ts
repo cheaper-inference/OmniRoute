@@ -23,8 +23,11 @@ const { invalidateDbCache } = await import("../../../src/lib/db/readCache.ts");
 const { resetSyncedVisionVerdictMemoForTests } =
   await import("../../../src/lib/db/models/syncedAvailableModelVision.ts");
 const { VisionBridgeGuardrail } = await import("../../../src/lib/guardrails/visionBridge.ts");
-const { isVisionBridgeCircuitOrRateLimitError, resolveBareModelVisionTarget } =
-  await import("../../../src/lib/guardrails/visionBridgeDescribePool.ts");
+const {
+  isVisionBridgeCircuitOrRateLimitError,
+  resolveBareModelVisionTarget,
+  runBoundedVisionDescriptions,
+} = await import("../../../src/lib/guardrails/visionBridgeDescribePool.ts");
 const { resetGuardrailsForTests } = await import("../../../src/lib/guardrails/registry.ts");
 import type { GuardrailContext } from "../../../src/lib/guardrails/base.ts";
 import type { VisionModelConfig } from "../../../src/lib/guardrails/visionBridgeHelpers.ts";
@@ -501,6 +504,31 @@ test("#21995 review: standalone 429/503 inside non-throttle URL message does NOT
   assert.equal(result.block, false);
   assert.equal(calls, 4, "400 error mentioning 503.png must not trip circuit short-circuit");
 });
+
+for (const [message, expectedCalls] of [
+  ["Vision API error 400: failed to decode image https://example.com/503.png", [0, 1, 2]],
+  ["429.png failed to decode", [0, 1, 2]],
+  ["503.png failed to decode", [0, 1, 2]],
+  ["status 429", [0]],
+  ["HTTP 503", [0]],
+  ["error code: 429", [0]],
+  ["upstream error 503", [0]],
+] as const) {
+  test(`#21995: describe calls after ${JSON.stringify(message)}`, async () => {
+    const calls: number[] = [];
+    await runBoundedVisionDescriptions([{ index: 0 }, { index: 1 }, { index: 2 }], {
+      concurrency: 1,
+      describeUncached: async ({ index }) => {
+        calls.push(index);
+        if (index === 0) throw new Error(message);
+        return `image ${index}`;
+      },
+      formatResult: (_item, description) => description,
+    });
+
+    assert.deepEqual(calls, expectedCalls);
+  });
+}
 
 test("#21995 review: conflicting customModels entries return unknown without falling through to syncedAvailableModels", async () => {
   resetDbState();

@@ -14,7 +14,7 @@ import { listSyncedAvailableModelVision } from "@/lib/db/models/syncedAvailableM
 export const DEFAULT_VISION_DESCRIBE_CONCURRENCY = 2;
 
 const CIRCUIT_OR_RATE_LIMIT_RE =
-  /(?:^(?:429|503)\b|\b(?:(?:vision\s+api|http|upstream|api|provider)\s+error|http(?:\/\d(?:\.\d)?)?|status(?:\s+code|code)?|error\s+code)\s*[:=\s]\s*(?:429|503)\b|circuit\s*breaker|rate[\s-]?limit|too many requests|quota exceeded|no vision-capable provider connected)/i;
+  /(?:\b(?:(?:vision\s{1,8}api|http|upstream|api|provider)\s{1,8}error|http(?:\/\d(?:\.\d)?)?|status(?:\s{0,8}code)?|error\s{1,8}code)(?:\s{0,8}[:=]\s{0,8}|\s{1,8})(?:429|503)\b|circuit\s{0,8}breaker|rate[\s-]?limit|too many requests|quota exceeded|no vision-capable provider connected)/i;
 
 function extractNumericStatus(error: unknown): number | null {
   if (!error || typeof error !== "object") return null;
@@ -66,6 +66,31 @@ function findUnanimousBareVisionVerdict(
   return unanimous ? "true" : "false";
 }
 
+async function resolveRoutedVisionTarget(model: string): Promise<BareModelVisionResolution | null> {
+  try {
+    const { getModelInfo } = await import("@/sse/services/model");
+    const resolved = await getModelInfo(model);
+    const provider =
+      typeof resolved?.provider === "string" && resolved.provider.trim()
+        ? resolved.provider.trim()
+        : null;
+    const resolvedModel =
+      typeof resolved?.model === "string" && resolved.model.trim() ? resolved.model.trim() : model;
+    if (provider && provider !== "unknown") {
+      const caps = getResolvedModelCapabilities({ provider, model: resolvedModel });
+      if (typeof caps?.supportsVision === "boolean") {
+        return {
+          supportsVision: caps.supportsVision,
+          resolvedModel: `${provider}/${resolvedModel}`,
+        };
+      }
+    }
+  } catch {
+    // Fall through to DB override lookups; fail open if resolution errors.
+  }
+  return null;
+}
+
 /**
  * Resolve vision capability (and resolved `provider/model` target when known) for a
  * bare model ID (`!model.includes("/")`) whose unprefixed lookup returned `null`:
@@ -84,29 +109,8 @@ export async function resolveBareModelVisionTarget(
     return { supportsVision: null, resolvedModel: null };
   }
 
-  try {
-    const { getModelInfo } = await import("@/sse/services/model");
-    const resolved = await getModelInfo(trimmed);
-    const provider =
-      typeof resolved?.provider === "string" && resolved.provider.trim()
-        ? resolved.provider.trim()
-        : null;
-    const resolvedModel =
-      typeof resolved?.model === "string" && resolved.model.trim()
-        ? resolved.model.trim()
-        : trimmed;
-    if (provider && provider !== "unknown") {
-      const caps = getResolvedModelCapabilities({ provider, model: resolvedModel });
-      if (typeof caps?.supportsVision === "boolean") {
-        return {
-          supportsVision: caps.supportsVision,
-          resolvedModel: `${provider}/${resolvedModel}`,
-        };
-      }
-    }
-  } catch {
-    // Fall through to DB override lookups; fail open if resolution errors.
-  }
+  const routedTarget = await resolveRoutedVisionTarget(trimmed);
+  if (routedTarget) return routedTarget;
 
   const customVerdict = findUnanimousBareVisionVerdict(listCustomModelVisionOverrides(), trimmed);
   if (customVerdict === "true") {
@@ -122,10 +126,6 @@ export async function resolveBareModelVisionTarget(
   }
 
   return { supportsVision: null, resolvedModel: null };
-}
-
-export async function resolveBareModelVisionCapability(bareModel: string): Promise<boolean | null> {
-  return (await resolveBareModelVisionTarget(bareModel)).supportsVision;
 }
 
 export interface BoundedVisionDescribeItem {
