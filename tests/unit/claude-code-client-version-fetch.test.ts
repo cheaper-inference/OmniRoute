@@ -54,18 +54,58 @@ test("a fetched version newer than the pin is returned", async () => {
   const urls: string[] = [];
   const fetchMock = async (url: string | URL | Request) => {
     urls.push(String(url));
-    return jsonResponse({ version: "2.1.291" });
+    return jsonResponse({ version: "2.1.399" });
   };
 
   await withEnv({ CLAUDE_CODE_CLIENT_VERSION: undefined }, async () => {
     assert.equal(
       await canonical.refreshClaudeCodeClientVersion(fetchMock as typeof fetch),
-      "2.1.291"
+      "2.1.399"
     );
-    assert.equal(canonical.getClaudeCodeClientVersion(), "2.1.291");
+    assert.equal(canonical.getClaudeCodeClientVersion(), "2.1.399");
   });
   assert.equal(urls.length, 1);
   assert.equal(urls[0], NPM_LATEST);
+});
+
+test("after the 6h cache TTL expires, sync callers keep the last discovered version instead of dropping back to the pin", async () => {
+  const realNow = Date.now;
+  let now = realNow();
+  Date.now = () => now;
+  try {
+    await withEnv({ CLAUDE_CODE_CLIENT_VERSION: undefined }, async () => {
+      assert.equal(
+        await canonical.refreshClaudeCodeClientVersion((async () =>
+          jsonResponse({ version: "2.1.399" })) as typeof fetch),
+        "2.1.399"
+      );
+
+      // Expire the 6-hour freshness TTL without completing a new refresh yet.
+      now += canonical.CLAUDE_CODE_VERSION_CACHE_TTL_MS + 1000;
+
+      assert.equal(canonical.getClaudeCodeClientVersion(), "2.1.399");
+      assert.equal(canonical.getClaudeCodeClientVersionSource(), "discovered");
+
+      // A transient registry outage on revalidation must still retain the last discovered version.
+      assert.equal(
+        await canonical.refreshClaudeCodeClientVersion(
+          (async () => new Response("{}", { status: 503 })) as typeof fetch
+        ),
+        "2.1.399"
+      );
+      assert.equal(canonical.getClaudeCodeClientVersion(), "2.1.399");
+
+      // Once a subsequent revalidation succeeds with a newer version, the cache advances.
+      assert.equal(
+        await canonical.refreshClaudeCodeClientVersion((async () =>
+          jsonResponse({ version: "2.1.405" })) as typeof fetch),
+        "2.1.405"
+      );
+      assert.equal(canonical.getClaudeCodeClientVersion(), "2.1.405");
+    });
+  } finally {
+    Date.now = realNow;
+  }
 });
 
 test("a fetch that rejects falls back to the pin", async () => {
