@@ -9,6 +9,7 @@ import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.t
 const harness = await createChatPipelineHarness("antigravity-rotation-refresh");
 const { BaseExecutor, buildRequest, handleChat, resetStorage, settingsDb } = harness;
 const providersDb = await import("../../src/lib/db/providers.ts");
+const { getModelLockoutInfo } = await import("../../open-sse/services/accountFallback.ts");
 const { clearAntigravityProjectCache } =
   await import("../../open-sse/services/antigravityProjectBootstrap.ts");
 const { seedAntigravityIdeVersionCache, seedAntigravityCliVersionCache } =
@@ -67,7 +68,12 @@ async function createAccount(
   return connection.id as string;
 }
 
-type Row = { accessToken?: string; refreshToken?: string; email?: string };
+type Row = {
+  accessToken?: string;
+  refreshToken?: string;
+  rateLimitedUntil?: string;
+  errorCode?: string;
+};
 const readRow = async (id: string) => (await providersDb.getProviderConnectionById(id)) as Row;
 
 for (const stream of [false, true]) {
@@ -147,3 +153,150 @@ for (const stream of [false, true]) {
     assert.equal(rowB.refreshToken, B_NEW.refresh, "B stores its rotated refresh token");
   });
 }
+
+test("a 504 after a 422 rotation A -> B cools the model on B", async () => {
+  const a = await createAccount("rotation-failure-a", A, 1);
+  const b = await createAccount("rotation-failure-b", B, 2);
+  const model = "gemini-2.5-flash";
+  const modelCalls: string[] = [];
+  let byopCooldown: string | undefined;
+
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    const request = input instanceof Request ? input : new Request(input, init);
+    const token = bearer(request);
+    if (request.url.endsWith(":loadCodeAssist")) {
+      return token === A.access
+        ? json({})
+        : json({ cloudaicompanionProject: "projects/b-project" });
+    }
+    if (request.url.endsWith(":onboardUser")) {
+      return token === A.access
+        ? json({ done: true })
+        : json({ done: true, cloudaicompanionProject: { name: "projects/b-project" } });
+    }
+    if (new URL(request.url).pathname.endsWith(":streamGenerateContent")) {
+      modelCalls.push(token);
+      if (modelCalls.length > 1) {
+        return new Response(
+          'data: {"response":{"candidates":[{"content":{"parts":[{"text":"unexpected retry"}]},"finishReason":"STOP"}]}}\n\n',
+          { status: 200, headers: { "Content-Type": "text/event-stream" } }
+        );
+      }
+      byopCooldown = (await readRow(a)).rateLimitedUntil;
+      return new Response(
+        JSON.stringify({
+          error: { code: 504, message: "Gateway timeout", status: "DEADLINE_EXCEEDED" },
+        }),
+        { status: 504, headers: { "Content-Type": "application/json" } }
+      );
+    }
+    throw new Error(`Unexpected external fetch: ${request.url}`);
+  };
+
+  try {
+    const response = await handleChat(
+      buildRequest({
+        body: {
+          model: `antigravity/${model}`,
+          stream: false,
+          messages: [{ role: "user", content: "hello" }],
+        },
+      })
+    );
+    const responseBody = await response.text();
+    assert.equal(modelCalls[0], B.access, "B was reached after A's BYOP rejection");
+    assert.ok(byopCooldown, "A was already cooled by its own BYOP rejection");
+
+    assert.equal(Number((await readRow(b)).errorCode), 504, "B records its upstream failure");
+    assert.ok(getModelLockoutInfo("antigravity", b, model), "B's failed model is locked");
+    assert.equal((await readRow(a)).rateLimitedUntil, byopCooldown, "A keeps its BYOP cooldown");
+    assert.notEqual(Number((await readRow(a)).errorCode), 504, "A does not record B's failure");
+    assert.equal(getModelLockoutInfo("antigravity", a, model), null, "A's model is not locked");
+    assert.equal(response.status, 504, responseBody);
+    assert.deepEqual(modelCalls, [B.access], "the same request does not retry B");
+
+    const callsBeforeRetry = modelCalls.length;
+    const retry = await handleChat(
+      buildRequest({
+        body: {
+          model: `antigravity/${model}`,
+          stream: false,
+          messages: [{ role: "user", content: "try again" }],
+        },
+      })
+    );
+    await retry.text();
+    assert.equal(modelCalls.length, callsBeforeRetry, "the next request skips cooled accounts");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("a daily-quota 429 after a 422 rotation A -> B locks the model on B, not A", async () => {
+  const model = "gemini-2.5-flash";
+  // Model lockout is off by default, and a single-model request carries no cached settings,
+  // so the daily-quota lockout only runs for a combo target with the lockout turned on.
+  await settingsDb.updateSettings({ modelLockout: { enabled: true } });
+  await harness.combosDb.createCombo({
+    name: "rotation-quota-combo",
+    strategy: "priority",
+    config: { maxRetries: 0, retryDelayMs: 0, fallbackDelayMs: 0, hedging: false },
+    models: [`antigravity/${model}`],
+  });
+  const a = await createAccount("rotation-quota-a", A, 1);
+  const b = await createAccount("rotation-quota-b", B, 2);
+  const modelCalls: string[] = [];
+  let byopCooldown: string | undefined;
+
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    const request = input instanceof Request ? input : new Request(input, init);
+    const token = bearer(request);
+    if (request.url.endsWith(":loadCodeAssist")) {
+      return token === A.access
+        ? json({})
+        : json({ cloudaicompanionProject: "projects/b-project" });
+    }
+    if (request.url.endsWith(":onboardUser")) {
+      return token === A.access
+        ? json({ done: true })
+        : json({ done: true, cloudaicompanionProject: { name: "projects/b-project" } });
+    }
+    if (new URL(request.url).pathname.endsWith(":streamGenerateContent")) {
+      modelCalls.push(token);
+      byopCooldown ??= (await readRow(a)).rateLimitedUntil;
+      return new Response(
+        JSON.stringify({
+          error: {
+            code: 429,
+            message: `You have exhausted today's quota for model ${model}, try again tomorrow.`,
+            status: "RESOURCE_EXHAUSTED",
+          },
+        }),
+        { status: 429, headers: { "Content-Type": "application/json" } }
+      );
+    }
+    throw new Error(`Unexpected external fetch: ${request.url}`);
+  };
+
+  try {
+    const response = await handleChat(
+      buildRequest({
+        body: {
+          model: "rotation-quota-combo",
+          stream: false,
+          messages: [{ role: "user", content: "hello" }],
+        },
+      })
+    );
+    await response.text();
+    assert.equal(modelCalls[0], B.access, "B was reached after A's BYOP rejection");
+    assert.ok(byopCooldown, "A was already cooled by its own BYOP rejection");
+    assert.ok(getModelLockoutInfo("antigravity", b, model), "B's exhausted model is locked");
+    assert.equal(getModelLockoutInfo("antigravity", a, model), null, "A's model is not locked");
+    assert.equal((await readRow(a)).rateLimitedUntil, byopCooldown, "A keeps its BYOP cooldown");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
