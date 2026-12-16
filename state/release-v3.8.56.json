@@ -74,10 +74,11 @@
         "labeledAt": "2026-12-16T02:42:21Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-16T02:50:20.140Z",
     "attempts": 0,
-    "bisect": null
+    "bisect": null,
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -164,17 +165,6 @@
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-12T07:10:33.690Z",
-      "type": "flaky-rerun",
-      "batchId": "b295",
-      "prs": [
-        20296
-      ],
-      "sha": "626454ab6d9c06409495cad40e82a3e183193e6d",
-      "detail": "re-running the failed jobs of b295 once (Gate / CI, Unit Tests (1/16)) before dequeuing #20296",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48945466954"
-    },
     {
       "at": "2026-12-12T07:27:52.215Z",
       "type": "checks-green",
@@ -2877,9 +2867,27 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49704666860"
+    },
+    {
+      "at": "2026-12-16T03:13:35.047Z",
+      "type": "checks-green",
+      "batchId": "b344",
+      "prs": [
+        22969,
+        22996,
+        20336,
+        21845,
+        22382,
+        22487,
+        22488,
+        20521,
+        22992
+      ],
+      "sha": "c12188ca648edb424c8473eb0019dc53e3d4e433",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49708135723"
     }
   ],
-  "updatedAt": "2026-12-16T03:13:05.818Z",
+  "updatedAt": "2026-12-16T03:14:08.777Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2996,5 +3004,9 @@
       "startedAt": "2026-12-16T02:50:26.778Z",
       "status": "green"
     }
-  ]
+  ],
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-16T03:14:08.777Z"
+  }
 }
