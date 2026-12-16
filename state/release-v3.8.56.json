@@ -3,30 +3,44 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b403",
+    "batchId": "b404",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b403-9336f05b8124",
-    "candidateSha": "9336f05b8124fa0658f14bfd01f9414a396fd5e6",
-    "baseSha": "6d83ccf0d7f938b0c5a1dc085f665bd591ecb8cc",
-    "treeSha": "e41c69069efdceb4eab5fb57c4da1001310d4574",
+    "candidateRef": "omni-queue/release-v3.8.56/b404-f61eb5eba6e3",
+    "candidateSha": "f61eb5eba6e323f4cf98092ea2170ce655d07005",
+    "baseSha": "9336f05b8124fa0658f14bfd01f9414a396fd5e6",
+    "treeSha": "5927c770693166e680609d32b3ded98cd74523f9",
     "prs": [
       {
-        "n": 23022,
-        "head": "54376f158a0623f2ab5d5ecf726f53bc280a05a8",
-        "title": "fix(providers): catalog kilocode and live NVIDIA free models (#22966)",
-        "author": "TuanNancy",
-        "labeledAt": "2026-12-16T17:29:43Z"
+        "n": 23010,
+        "head": "decc6c25b252418ad8f7e6da5ba480b90b7bdba4",
+        "title": "feat(resilience): add opt-in cross-key model cooldown guard",
+        "author": "andrepontesmelo",
+        "labeledAt": "2026-12-16T17:35:15Z"
       },
       {
-        "n": 23006,
-        "head": "fa8d4525eea4599d73aa9921e26c966a73dbb902",
-        "title": "fix(open-sse): classify relay client-allowlist 403s as route errors",
-        "author": "HouMinXi",
-        "labeledAt": "2026-12-16T17:31:48Z"
+        "n": 23030,
+        "head": "42891c496252cc957c489f8d5caa75f72b373bf4",
+        "title": "fix(sse): preserve prompt cache hits on anthropic-compatible non-Claude models",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-16T17:38:34Z"
+      },
+      {
+        "n": 23020,
+        "head": "582662347ea22d3b636078a46855402ed96d47a5",
+        "title": "fix(providers): apply Claude effort suffixes to native adaptive requests (#22330)",
+        "author": "TuanNancy",
+        "labeledAt": "2026-12-16T17:41:16Z"
+      },
+      {
+        "n": 23050,
+        "head": "fa19d6655aeca7c53f02271c5a5372ec22936abc",
+        "title": "fix(sse): frame antigravity mid-stream errors as a Google SSE error",
+        "author": "lepkov",
+        "labeledAt": "2026-12-16T17:43:31Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T17:35:56.689Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T17:53:29.231Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "b4991eaa567692ea79a63603db5c16bbebf8c083",
@@ -107,11 +121,31 @@
         "title": "fix(media): resolve Firefly image variants and reject unverified video IDs",
         "author": "fabioKoruja00",
         "labeledAt": "2026-12-16T17:27:14Z"
+      },
+      {
+        "n": 23022,
+        "head": "54376f158a0623f2ab5d5ecf726f53bc280a05a8",
+        "title": "fix(providers): catalog kilocode and live NVIDIA free models (#22966)",
+        "author": "TuanNancy",
+        "labeledAt": "2026-12-16T17:29:43Z"
+      },
+      {
+        "n": 23006,
+        "head": "fa8d4525eea4599d73aa9921e26c966a73dbb902",
+        "title": "fix(open-sse): classify relay client-allowlist 403s as route errors",
+        "author": "HouMinXi",
+        "labeledAt": "2026-12-16T17:31:48Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "9336f05b8124fa0658f14bfd01f9414a396fd5e6",
+      "ref": "omni-queue/release-v3.8.56/b403-9336f05b8124",
+      "status": "green",
+      "startedAt": "2026-12-16T17:35:56.689Z",
+      "signatures": []
+    },
     {
       "baseSha": "6d83ccf0d7f938b0c5a1dc085f665bd591ecb8cc",
       "ref": "omni-queue/release-v3.8.56/b402-6d83ccf0d7f9",
@@ -174,65 +208,21 @@
       "status": "green",
       "startedAt": "2026-12-16T15:11:59.014Z",
       "signatures": []
-    },
-    {
-      "baseSha": "e5d313484a38cb74f248b05ca8eaa07d5aac4255",
-      "ref": "omni-queue/release-v3.8.56/b393-e5d313484a38",
-      "status": "green",
-      "startedAt": "2026-12-16T15:04:25.189Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 404,
-    "ciRuns": 281,
-    "landedPrs": 642,
-    "landedBatches": 255,
+    "batchSeq": 405,
+    "ciRuns": 282,
+    "landedPrs": 644,
+    "landedBatches": 256,
     "redBatches": 27,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T05:52:53.138Z",
-      "type": "checks-green",
-      "batchId": "b354",
-      "prs": [
-        22516,
-        20287,
-        21614
-      ],
-      "sha": "39a76332402c9c6022f69647c4447ce6bdca571a",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49729997881"
-    },
-    {
-      "at": "2026-12-16T05:53:15.581Z",
-      "type": "land-blessed",
-      "batchId": "b354",
-      "prs": [
-        22516,
-        20287,
-        21614
-      ],
-      "sha": "39a76332402c9c6022f69647c4447ce6bdca571a",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49729997881"
-    },
-    {
-      "at": "2026-12-16T05:53:19.332Z",
-      "type": "landed",
-      "batchId": "b354",
-      "prs": [
-        22516,
-        20287,
-        21614
-      ],
-      "sha": "39a76332402c9c6022f69647c4447ce6bdca571a",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49729997881"
-    },
     {
       "at": "2026-12-16T05:54:07.345Z",
       "type": "batch-started",
@@ -3375,9 +3365,48 @@
       ],
       "sha": "9336f05b8124fa0658f14bfd01f9414a396fd5e6",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49865879994"
+    },
+    {
+      "at": "2026-12-16T17:59:36.998Z",
+      "type": "land-blessed",
+      "batchId": "b403",
+      "prs": [
+        23022,
+        23006
+      ],
+      "sha": "9336f05b8124fa0658f14bfd01f9414a396fd5e6",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49865879994"
+    },
+    {
+      "at": "2026-12-16T17:59:41.346Z",
+      "type": "landed",
+      "batchId": "b403",
+      "prs": [
+        23022,
+        23006
+      ],
+      "sha": "9336f05b8124fa0658f14bfd01f9414a396fd5e6",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49865879994"
+    },
+    {
+      "at": "2026-12-16T18:00:26.156Z",
+      "type": "batch-started",
+      "batchId": "b405",
+      "prs": [
+        23096
+      ],
+      "sha": "1d803885258037a4cdd9b99854b1ea987493bd22",
+      "detail": "1 PR(s) on f61eb5eba6e3; window 10; stacked on b404, compared with b4991eaa5676",
+      "labeledAt": {
+        "23096": "2026-12-16T17:58:38Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49865879994"
     }
   ],
-  "updatedAt": "2026-12-16T17:59:34.429Z",
+  "updatedAt": "2026-12-16T18:00:28.144Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3388,43 +3417,22 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T17:52:50.037Z",
+  "lastFullReadAt": "2026-12-16T17:59:52.783Z",
   "stack": [
     {
-      "batchId": "b404",
-      "candidateRef": "omni-queue/release-v3.8.56/b404-f61eb5eba6e3",
-      "candidateSha": "f61eb5eba6e323f4cf98092ea2170ce655d07005",
-      "baseSha": "9336f05b8124fa0658f14bfd01f9414a396fd5e6",
+      "batchId": "b405",
+      "candidateRef": "omni-queue/release-v3.8.56/b405-1d8038852580",
+      "candidateSha": "1d803885258037a4cdd9b99854b1ea987493bd22",
+      "baseSha": "f61eb5eba6e323f4cf98092ea2170ce655d07005",
       "compareSha": "b4991eaa567692ea79a63603db5c16bbebf8c083",
-      "treeSha": "5927c770693166e680609d32b3ded98cd74523f9",
+      "treeSha": "2d96be685819bce71fc2f47a21fd4e86789beb9e",
       "prs": [
         {
-          "n": 23010,
-          "head": "decc6c25b252418ad8f7e6da5ba480b90b7bdba4",
-          "title": "feat(resilience): add opt-in cross-key model cooldown guard",
-          "author": "andrepontesmelo",
-          "labeledAt": "2026-12-16T17:35:15Z"
-        },
-        {
-          "n": 23030,
-          "head": "42891c496252cc957c489f8d5caa75f72b373bf4",
-          "title": "fix(sse): preserve prompt cache hits on anthropic-compatible non-Claude models",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-16T17:38:34Z"
-        },
-        {
-          "n": 23020,
-          "head": "582662347ea22d3b636078a46855402ed96d47a5",
-          "title": "fix(providers): apply Claude effort suffixes to native adaptive requests (#22330)",
-          "author": "TuanNancy",
-          "labeledAt": "2026-12-16T17:41:16Z"
-        },
-        {
-          "n": 23050,
-          "head": "fa19d6655aeca7c53f02271c5a5372ec22936abc",
-          "title": "fix(sse): frame antigravity mid-stream errors as a Google SSE error",
-          "author": "lepkov",
-          "labeledAt": "2026-12-16T17:43:31Z"
+          "n": 23096,
+          "head": "b459f000991a548cfed7ccc9d39fc88313d6351e",
+          "title": "docs(cli): use a placeholder for the tokenized URL examples",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T17:58:38Z"
         }
       ],
       "chainPrs": [
@@ -3518,14 +3526,38 @@
           "title": "fix(open-sse): classify relay client-allowlist 403s as route errors",
           "author": "HouMinXi",
           "labeledAt": "2026-12-16T17:31:48Z"
+        },
+        {
+          "n": 23010,
+          "head": "decc6c25b252418ad8f7e6da5ba480b90b7bdba4",
+          "title": "feat(resilience): add opt-in cross-key model cooldown guard",
+          "author": "andrepontesmelo",
+          "labeledAt": "2026-12-16T17:35:15Z"
+        },
+        {
+          "n": 23030,
+          "head": "42891c496252cc957c489f8d5caa75f72b373bf4",
+          "title": "fix(sse): preserve prompt cache hits on anthropic-compatible non-Claude models",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-16T17:38:34Z"
+        },
+        {
+          "n": 23020,
+          "head": "582662347ea22d3b636078a46855402ed96d47a5",
+          "title": "fix(providers): apply Claude effort suffixes to native adaptive requests (#22330)",
+          "author": "TuanNancy",
+          "labeledAt": "2026-12-16T17:41:16Z"
+        },
+        {
+          "n": 23050,
+          "head": "fa19d6655aeca7c53f02271c5a5372ec22936abc",
+          "title": "fix(sse): frame antigravity mid-stream errors as a Google SSE error",
+          "author": "lepkov",
+          "labeledAt": "2026-12-16T17:43:31Z"
         }
       ],
-      "startedAt": "2026-12-16T17:53:29.231Z",
+      "startedAt": "2026-12-16T18:00:22.163Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T17:59:34.429Z"
-  }
+  ]
 }
