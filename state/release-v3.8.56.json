@@ -332,7 +332,19 @@
         "author": "TuanNancy",
         "labeledAt": "2026-12-16T03:28:56Z"
       }
-    ]
+    ],
+    "rerun": {
+      "ref": "omni-queue/release-v3.8.56/b349-bd5d918bcd0e",
+      "requestedAt": "2026-12-16T04:13:35.811Z",
+      "afterMs": 1797394392000,
+      "runIds": [
+        49713219806
+      ],
+      "jobs": [
+        "Gate / Quality",
+        "Fast Quality Gates"
+      ]
+    }
   },
   "baseChecks": [
     {
@@ -414,32 +426,11 @@
     "ciRuns": 226,
     "landedPrs": 457,
     "landedBatches": 209,
-    "redBatches": 21,
+    "redBatches": 22,
     "bisections": 4,
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-12T10:36:25.721Z",
-      "type": "land-blessed",
-      "batchId": "b299",
-      "prs": [
-        22716
-      ],
-      "sha": "68b36bec98bfa031d391f89472a7f9b1d0182e0d",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48963980399"
-    },
-    {
-      "at": "2026-12-12T10:36:29.415Z",
-      "type": "landed",
-      "batchId": "b299",
-      "prs": [
-        22716
-      ],
-      "sha": "68b36bec98bfa031d391f89472a7f9b1d0182e0d",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48963980399"
-    },
     {
       "at": "2026-12-13T02:37:28.987Z",
       "type": "batch-started",
@@ -3260,9 +3251,56 @@
       ],
       "sha": "f65447042cd647f95139bfb4a4dc516ef1df91ef",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49715112331"
+    },
+    {
+      "at": "2026-12-16T04:13:35.812Z",
+      "type": "checks-red",
+      "batchId": "b349",
+      "prs": [
+        22020,
+        22005,
+        19627,
+        20337,
+        21836,
+        22516,
+        20287,
+        21614
+      ],
+      "sha": "bd5d918bcd0ee93424597978279b8b9771260ae8",
+      "detail": "Gate / Quality, Fast Quality Gates",
+      "failedChecks": [
+        {
+          "name": "Gate / Quality",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Fast Quality Gates",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "requested",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49716432286"
+    },
+    {
+      "at": "2026-12-16T04:13:35.812Z",
+      "type": "flaky-rerun",
+      "batchId": "b349",
+      "prs": [
+        22020,
+        22005,
+        19627,
+        20337,
+        21836,
+        22516,
+        20287,
+        21614
+      ],
+      "sha": "bd5d918bcd0ee93424597978279b8b9771260ae8",
+      "detail": "re-running the failed jobs of b349 once (Gate / Quality, Fast Quality Gates) before bisecting",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49716432286"
     }
   ],
-  "updatedAt": "2026-12-16T04:05:57.686Z",
+  "updatedAt": "2026-12-16T04:13:50.633Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3273,5 +3311,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T04:05:47.025Z"
+  "lastFullReadAt": "2026-12-16T04:13:40.195Z"
 }
