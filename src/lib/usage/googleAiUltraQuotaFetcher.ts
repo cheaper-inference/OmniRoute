@@ -20,9 +20,9 @@ import {
   registerQuotaCacheInvalidator,
   registerQuotaFetcher,
   type QuotaInfo,
-} from "./quotaPreflight.ts";
-import { registerMonitorFetcher } from "./quotaMonitor.ts";
-import { throttleQuotaFetch } from "./quotaFetchThrottle.ts";
+} from "@omniroute/open-sse/services/quotaPreflight.ts";
+import { registerMonitorFetcher } from "@omniroute/open-sse/services/quotaMonitor.ts";
+import { throttleQuotaFetch } from "@omniroute/open-sse/services/quotaFetchThrottle.ts";
 
 export const ULTRA_USAGE_URL =
   "https://generativelanguage.googleapis.com/v1alpha:getUsagePerUserQuota";
@@ -90,9 +90,9 @@ export function parseGoogleAiUltraUsageResponse(data: unknown): GoogleAiUltraQuo
 }
 
 async function requestUsage(connectionId: string): Promise<GoogleAiUltraQuota | null> {
-  const { getProviderConnectionById } = await import("../../src/lib/db/providers.ts");
-  const { getAccessToken } = await import("./tokenRefresh.ts");
-  const { updateProviderCredentials } = await import("../../src/sse/services/tokenRefresh.ts");
+  const { getProviderConnectionById } = await import("../db/providers");
+  const { getAccessToken } = await import("@omniroute/open-sse/services/tokenRefresh.ts");
+  const { updateProviderCredentials } = await import("../../sse/services/tokenRefresh");
 
   const row = (await getProviderConnectionById(connectionId)) as Record<string, unknown> | null;
   if (!row) return null;

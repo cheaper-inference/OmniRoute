@@ -159,6 +159,14 @@ function assistantSteps(message: Json, names: Map<string, string>): Json[] {
   return steps;
 }
 
+function appendUserSteps(steps: Json[], content: unknown): void {
+  const blocks = contentBlocks(content);
+  if (blocks.length === 0) return;
+  const last = steps[steps.length - 1];
+  if (last?.type === "user_input") (last.content as Json[]).push(...blocks);
+  else steps.push({ type: "user_input", content: blocks });
+}
+
 function buildSteps(messages: unknown): { steps: Json[]; system: string | null } {
   const system: string[] = [];
   const steps: Json[] = [];
@@ -173,11 +181,7 @@ function buildSteps(messages: unknown): { steps: Json[]; system: string | null }
     } else if (role === "assistant") {
       steps.push(...assistantSteps(message, names));
     } else {
-      const blocks = contentBlocks(message.content);
-      if (blocks.length === 0) continue;
-      const last = steps[steps.length - 1];
-      if (last?.type === "user_input") (last.content as Json[]).push(...blocks);
-      else steps.push({ type: "user_input", content: blocks });
+      appendUserSteps(steps, message.content);
     }
   }
   const joined = system.filter(Boolean).join("\n").trim();
@@ -227,39 +231,59 @@ function bareModel(model: string): { model: string; effort: string | null } {
   return { model, effort: null };
 }
 
-function buildRequest(input: ExecuteInput): Json {
-  const body = record(input.body);
-  const { model, effort } = bareModel(input.model);
-  const { steps, system } = buildSteps(body.messages);
-  const tools = toolsOf(body.tools);
-  const requestedEffort = typeof body.reasoning_effort === "string" ? body.reasoning_effort : null;
+function resolveThinkingLevel(
+  model: string,
+  effort: string | null,
+  rawRequested: unknown
+): string | undefined {
+  const requestedEffort = typeof rawRequested === "string" ? rawRequested : null;
   const requested = [effort, requestedEffort].find(
     (value): value is string => typeof value === "string" && THINKING_LEVELS.has(value)
   );
   // A suffix pins the level; otherwise the caller decides and an unset effort
   // takes the model's default rather than sending no thinking config at all.
   const modelThinking = THINKING_BY_MODEL[model];
-  const thinkingLevel = modelThinking
-    ? requested && modelThinking.levels.includes(requested)
-      ? requested
-      : modelThinking.fallback
-    : requested;
+  if (!modelThinking) return requested;
+  return requested && modelThinking.levels.includes(requested) ? requested : modelThinking.fallback;
+}
+
+function buildGenerationConfig(
+  body: Json,
+  model: string,
+  effort: string | null,
+  choice: Json | null
+): Json {
   const maxTokens =
     Number(body.max_tokens) || Number(body.max_completion_tokens) || DEFAULT_MAX_OUTPUT_TOKENS;
   const generation: Json = { max_output_tokens: maxTokens };
+  const thinkingLevel = resolveThinkingLevel(model, effort, body.reasoning_effort);
   if (thinkingLevel) {
     generation.thinking_level = thinkingLevel;
     generation.thinking_summaries = "auto";
   }
-  if (body.stop)
+  if (body.stop) {
     generation.stop_sequences = Array.isArray(body.stop) ? body.stop : [String(body.stop)];
-  const choice = tools.length > 0 ? toolChoiceOf(body.tool_choice) : null;
+  }
   if (choice) generation.tool_choice = choice;
-  const request: Json = { model, input: steps, store: false, generation_config: generation };
+  return generation;
+}
+
+function buildRequest(input: ExecuteInput): Json {
+  const body = record(input.body);
+  const { model, effort } = bareModel(input.model);
+  const { steps, system } = buildSteps(body.messages);
+  const tools = toolsOf(body.tools);
+  const choice = tools.length > 0 ? toolChoiceOf(body.tool_choice) : null;
+  const request: Json = {
+    model,
+    input: steps,
+    store: false,
+    generation_config: buildGenerationConfig(body, model, effort, choice),
+  };
   if (system) request.system_instruction = system;
   if (tools.length > 0) request.tools = tools;
   const format = responseFormatOf(body.response_format);
-  if (format && !(choice && (choice.allowed_tools as Json)?.mode === "any")) {
+  if (format && (choice?.allowed_tools as Json | undefined)?.mode !== "any") {
     request.response_format = format;
   }
   return request;
@@ -301,48 +325,67 @@ function thoughtText(step: Json): string {
     : "";
 }
 
-function messageOf(interaction: Json): Json {
-  const text: string[] = [];
-  const reasoning: string[] = [];
-  const toolCalls: Json[] = [];
-  let signature: string | null = null;
-  let textSignature: string | null = null;
-  for (const raw of Array.isArray(interaction.steps) ? interaction.steps : []) {
-    const step = record(raw);
-    if (step.type === "thought") {
-      reasoning.push(thoughtText(step));
-      if (typeof step.signature === "string" && step.signature) signature = step.signature;
-    } else if (step.type === "model_output") {
-      const pieces = stepText(step);
-      text.push(pieces);
-      if (pieces) textSignature = signature ?? textSignature;
-    } else if (step.type === "function_call" && typeof step.name === "string" && step.name) {
-      toolCalls.push({
-        id: typeof step.id === "string" && step.id ? step.id : `call_${toolCalls.length}`,
-        type: "function",
-        function: { name: step.name, arguments: JSON.stringify(step.arguments ?? {}) },
-        ...(signature ? { extra_content: { google: { thought_signature: signature } } } : {}),
-      });
-    }
+type InteractionStepAcc = {
+  text: string[];
+  reasoning: string[];
+  toolCalls: Json[];
+  signature: string | null;
+  textSignature: string | null;
+};
+
+function appendInteractionStep(acc: InteractionStepAcc, step: Json): void {
+  if (step.type === "thought") {
+    acc.reasoning.push(thoughtText(step));
+    if (typeof step.signature === "string" && step.signature) acc.signature = step.signature;
+    return;
   }
-  const joinedReasoning = reasoning.join("") || null;
+  if (step.type === "model_output") {
+    const pieces = stepText(step);
+    acc.text.push(pieces);
+    if (pieces) acc.textSignature = acc.signature ?? acc.textSignature;
+    return;
+  }
+  if (step.type === "function_call" && typeof step.name === "string" && step.name) {
+    const callId =
+      typeof step.id === "string" && step.id ? step.id : `call_${acc.toolCalls.length}`;
+    acc.toolCalls.push({
+      id: callId,
+      type: "function",
+      function: { name: step.name, arguments: JSON.stringify(step.arguments ?? {}) },
+      ...(acc.signature ? { extra_content: { google: { thought_signature: acc.signature } } } : {}),
+    });
+  }
+}
+
+function messageOf(interaction: Json): Json {
+  const acc: InteractionStepAcc = {
+    text: [],
+    reasoning: [],
+    toolCalls: [],
+    signature: null,
+    textSignature: null,
+  };
+  for (const raw of Array.isArray(interaction.steps) ? interaction.steps : []) {
+    appendInteractionStep(acc, record(raw));
+  }
+  const hasText = acc.text.some(Boolean);
+  const finalSignature = hasText
+    ? acc.textSignature
+    : acc.toolCalls.length > 0
+      ? null
+      : acc.signature;
   const message: Json = {
     role: "assistant",
-    content: text.join(""),
-    tool_calls: toolCalls.length > 0 ? toolCalls : null,
-    reasoning,
-    reasoning_content: joinedReasoning,
+    content: acc.text.join(""),
+    tool_calls: acc.toolCalls.length > 0 ? acc.toolCalls : null,
+    reasoning: acc.reasoning,
+    reasoning_content: acc.reasoning.join("") || null,
+    extra_content: { google: { thought_signature: finalSignature } },
   };
-  const finalSignature = text.some(Boolean)
-    ? textSignature
-    : toolCalls.length > 0
-      ? null
-      : signature;
-  message.extra_content = { google: { thought_signature: finalSignature } };
   const status = typeof interaction.status === "string" ? interaction.status : "completed";
   return {
     message,
-    finish: finishReason(status, toolCalls.length > 0),
+    finish: finishReason(status, acc.toolCalls.length > 0),
     usage: usageOf(interaction.usage),
   };
 }
@@ -388,6 +431,200 @@ function parseUpstreamEvent(payload: string): Json | null {
   }
 }
 
+type UltraSseContext = {
+  model: string;
+  steps: Map<number, Json>;
+  signature: string | null;
+  outputSignature: string | null;
+  toolCalls: number;
+  offset: number;
+  completed: boolean;
+  push: (text: string) => void;
+  done: () => void;
+};
+
+function emitSignature(ctx: UltraSseContext): void {
+  if (!ctx.signature || ctx.signature === ctx.outputSignature) return;
+  ctx.outputSignature = ctx.signature;
+  ctx.push(
+    streamChunk(ctx.model, {
+      content: null,
+      extra_content: { google: { thought_signature: ctx.signature } },
+    })
+  );
+}
+
+function pushToolDelta(ctx: UltraSseContext, slot: Json, args: string, first: boolean): void {
+  ctx.push(
+    streamChunk(ctx.model, {
+      content: null,
+      tool_calls: [
+        {
+          index: slot.index,
+          id: slot.id,
+          ...(first
+            ? { type: "function", function: { name: slot.name, arguments: args } }
+            : { function: { arguments: args } }),
+          ...(first && ctx.signature
+            ? { extra_content: { google: { thought_signature: ctx.signature } } }
+            : {}),
+        },
+      ],
+    })
+  );
+}
+
+function startFunctionCallStep(ctx: UltraSseContext, entry: Json, step: Json): void {
+  entry.index = ctx.toolCalls;
+  entry.id = typeof step.id === "string" && step.id ? step.id : `call_${ctx.toolCalls}`;
+  entry.name = typeof step.name === "string" ? step.name : "";
+  ctx.toolCalls += 1;
+  const rawArgs = step.arguments;
+  const hasArgs = rawArgs && typeof rawArgs === "object" && Object.keys(rawArgs as Json).length > 0;
+  const args = hasArgs ? JSON.stringify(rawArgs) : "";
+  entry.sent = Boolean(args);
+  pushToolDelta(ctx, entry, args, true);
+}
+
+function startModelOutputStep(ctx: UltraSseContext, step: Json): void {
+  emitSignature(ctx);
+  for (const block of Array.isArray(step.content) ? step.content : []) {
+    const text = textOf(block);
+    if (text) ctx.push(streamChunk(ctx.model, { content: text }));
+  }
+}
+
+function handleUltraStepStart(ctx: UltraSseContext, event: Json): void {
+  const step = record(event.step);
+  const entry: Json = { type: step.type };
+  ctx.steps.set(ctx.offset + (Number(event.index) || 0), entry);
+  if (step.type === "thought") {
+    if (typeof step.signature === "string" && step.signature) ctx.signature = step.signature;
+    const text = thoughtText(step);
+    if (text) ctx.push(streamChunk(ctx.model, { content: null, reasoning_content: text }));
+    return;
+  }
+  if (step.type === "model_output") return startModelOutputStep(ctx, step);
+  if (step.type === "function_call") startFunctionCallStep(ctx, entry, step);
+}
+
+function applyMetadataDelta(ctx: UltraSseContext, entry: Json, delta: Json): void {
+  if (
+    delta.type === "thought_signature" &&
+    typeof delta.signature === "string" &&
+    delta.signature
+  ) {
+    ctx.signature = delta.signature;
+    if (entry.type === "model_output") emitSignature(ctx);
+    return;
+  }
+  if (delta.type === "arguments_delta" && entry.type === "function_call" && delta.arguments) {
+    entry.sent = true;
+    pushToolDelta(ctx, entry, String(delta.arguments), false);
+  }
+}
+
+function handleUltraStepDelta(ctx: UltraSseContext, event: Json): void {
+  const entry = ctx.steps.get(ctx.offset + (Number(event.index) || 0));
+  if (!entry) return;
+  const delta = record(event.delta);
+  if (delta.type === "text" && typeof delta.text === "string" && delta.text) {
+    const key = entry.type === "thought" ? "reasoning_content" : "content";
+    ctx.push(streamChunk(ctx.model, { content: null, [key]: delta.text }));
+    return;
+  }
+  if (delta.type === "thought_summary") {
+    const text = textOf(delta.content);
+    if (text) ctx.push(streamChunk(ctx.model, { content: null, reasoning_content: text }));
+    return;
+  }
+  applyMetadataDelta(ctx, entry, delta);
+}
+
+function handleUltraStepStop(ctx: UltraSseContext, event: Json): void {
+  const entry = ctx.steps.get(ctx.offset + (Number(event.index) || 0));
+  if (entry?.type === "function_call" && !entry.sent) {
+    entry.sent = true;
+    pushToolDelta(ctx, entry, "{}", false);
+  }
+}
+
+function handleUltraCompleted(ctx: UltraSseContext, event: Json): void {
+  ctx.completed = true;
+  const interaction = record(event.interaction);
+  const status = typeof interaction.status === "string" ? interaction.status : "completed";
+  if (status === "failed") {
+    const first = record(
+      Array.isArray(interaction.errors) ? interaction.errors[0] : interaction.errors
+    );
+    ctx.push(
+      `data: ${JSON.stringify({ error: { message: String(first.message ?? "Gemini interaction failed"), type: "upstream_error" } })}\n\n`
+    );
+    ctx.done();
+    return;
+  }
+  ctx.steps.clear();
+  const finish = finishReason(status, ctx.toolCalls > 0);
+  ctx.push(streamChunk(ctx.model, { content: null }, finish, usageOf(interaction.usage)));
+  ctx.done();
+}
+
+function handleUltraEvent(ctx: UltraSseContext, event: Json): void {
+  const type = event.event_type;
+  if (type === "interaction.created") return;
+  if (type === "error") {
+    const error = record(event.error);
+    ctx.push(
+      `data: ${JSON.stringify({ error: { message: String(error.message ?? "Gemini stream error"), type: "upstream_error" } })}\n\n`
+    );
+    return;
+  }
+  if (type === "interaction.status_update") {
+    if (typeof event.continuation_token === "string") void event.continuation_token;
+    return;
+  }
+  if (type === "step.start") return handleUltraStepStart(ctx, event);
+  if (type === "step.delta") return handleUltraStepDelta(ctx, event);
+  if (type === "step.stop") return handleUltraStepStop(ctx, event);
+  if (type === "interaction.completed") return handleUltraCompleted(ctx, event);
+}
+
+function drainUltraSseLines(
+  buffer: string,
+  ctx: UltraSseContext
+): { rest: string; sawDone: boolean } {
+  let remaining = buffer;
+  let newline = remaining.indexOf("\n");
+  while (newline >= 0) {
+    const line = remaining.slice(0, newline).trimEnd();
+    remaining = remaining.slice(newline + 1);
+    if (line.startsWith("data: ")) {
+      const payload = line.slice(6);
+      if (payload === "[DONE]") return { rest: remaining, sawDone: true };
+      const event = parseUpstreamEvent(payload);
+      if (event) handleUltraEvent(ctx, event);
+    }
+    newline = remaining.indexOf("\n");
+  }
+  return { rest: remaining, sawDone: false };
+}
+
+async function consumeUltraSse(
+  body: ReadableStream<Uint8Array>,
+  decoder: TextDecoder,
+  ctx: UltraSseContext
+): Promise<void> {
+  const reader = body.getReader();
+  let buffer = "";
+  for (;;) {
+    const { done: eof, value } = await reader.read();
+    if (eof) break;
+    const drained = drainUltraSseLines(buffer + decoder.decode(value, { stream: true }), ctx);
+    buffer = drained.rest;
+    if (drained.sawDone) break;
+  }
+}
+
 function sseResponse(upstream: Response, model: string): Response {
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
@@ -403,163 +640,21 @@ function sseResponse(upstream: Response, model: string): Response {
         closed = true;
         controller.close();
       };
-      const steps = new Map<number, Json>();
-      let signature: string | null = null;
-      let outputSignature: string | null = null;
-      let toolCalls = 0;
-      let offset = 0;
-      let completed = false;
-      const emitSignature = () => {
-        if (!signature || signature === outputSignature) return;
-        outputSignature = signature;
-        push(
-          streamChunk(model, {
-            content: null,
-            extra_content: { google: { thought_signature: signature } },
-          })
-        );
-      };
-      const toolDelta = (slot: Json, args: string, first: boolean) => {
-        push(
-          streamChunk(model, {
-            content: null,
-            tool_calls: [
-              {
-                index: slot.index,
-                id: slot.id,
-                ...(first
-                  ? { type: "function", function: { name: slot.name, arguments: args } }
-                  : { function: { arguments: args } }),
-                ...(first && signature
-                  ? { extra_content: { google: { thought_signature: signature } } }
-                  : {}),
-              },
-            ],
-          })
-        );
-      };
-      const handle = (event: Json) => {
-        const type = event.event_type;
-        if (type === "interaction.created") return;
-        if (type === "error") {
-          const error = record(event.error);
-          push(
-            `data: ${JSON.stringify({ error: { message: String(error.message ?? "Gemini stream error"), type: "upstream_error" } })}\n\n`
-          );
-          return;
-        }
-        if (type === "interaction.status_update") {
-          if (typeof event.continuation_token === "string") void event.continuation_token;
-          return;
-        }
-        if (type === "step.start") {
-          const step = record(event.step);
-          const index = offset + (Number(event.index) || 0);
-          const entry: Json = { type: step.type };
-          steps.set(index, entry);
-          if (step.type === "thought") {
-            if (typeof step.signature === "string" && step.signature) signature = step.signature;
-            const text = thoughtText(step);
-            if (text) push(streamChunk(model, { content: null, reasoning_content: text }));
-          } else if (step.type === "model_output") {
-            emitSignature();
-            for (const block of Array.isArray(step.content) ? step.content : []) {
-              const text = textOf(block);
-              if (text) push(streamChunk(model, { content: text }));
-            }
-          } else if (step.type === "function_call") {
-            entry.index = toolCalls;
-            entry.id = typeof step.id === "string" && step.id ? step.id : `call_${toolCalls}`;
-            entry.name = typeof step.name === "string" ? step.name : "";
-            toolCalls += 1;
-            const args =
-              step.arguments &&
-              typeof step.arguments === "object" &&
-              Object.keys(step.arguments).length > 0
-                ? JSON.stringify(step.arguments)
-                : "";
-            entry.sent = Boolean(args);
-            toolDelta(entry, args, true);
-          }
-          return;
-        }
-        if (type === "step.delta") {
-          const entry = steps.get(offset + (Number(event.index) || 0));
-          const delta = record(event.delta);
-          if (!entry) return;
-          if (delta.type === "text" && typeof delta.text === "string" && delta.text) {
-            const key = entry.type === "thought" ? "reasoning_content" : "content";
-            push(streamChunk(model, { content: null, [key]: delta.text }));
-          } else if (delta.type === "thought_summary") {
-            const text = textOf(delta.content);
-            if (text) push(streamChunk(model, { content: null, reasoning_content: text }));
-          } else if (
-            delta.type === "thought_signature" &&
-            typeof delta.signature === "string" &&
-            delta.signature
-          ) {
-            signature = delta.signature;
-            if (entry.type === "model_output") emitSignature();
-          } else if (
-            delta.type === "arguments_delta" &&
-            entry.type === "function_call" &&
-            delta.arguments
-          ) {
-            entry.sent = true;
-            toolDelta(entry, String(delta.arguments), false);
-          }
-          return;
-        }
-        if (type === "step.stop") {
-          const entry = steps.get(offset + (Number(event.index) || 0));
-          if (entry?.type === "function_call" && !entry.sent) {
-            entry.sent = true;
-            toolDelta(entry, "{}", false);
-          }
-          return;
-        }
-        if (type === "interaction.completed") {
-          completed = true;
-          const interaction = record(event.interaction);
-          const status = typeof interaction.status === "string" ? interaction.status : "completed";
-          if (status === "failed") {
-            const first = record(
-              Array.isArray(interaction.errors) ? interaction.errors[0] : interaction.errors
-            );
-            push(
-              `data: ${JSON.stringify({ error: { message: String(first.message ?? "Gemini interaction failed"), type: "upstream_error" } })}\n\n`
-            );
-            done();
-            return;
-          }
-          steps.clear();
-          const finish = finishReason(status, toolCalls > 0);
-          push(streamChunk(model, { content: null }, finish, usageOf(interaction.usage)));
-          done();
-        }
+      const ctx: UltraSseContext = {
+        model,
+        steps: new Map<number, Json>(),
+        signature: null,
+        outputSignature: null,
+        toolCalls: 0,
+        offset: 0,
+        completed: false,
+        push,
+        done,
       };
       try {
         if (!upstream.body) throw new Error("empty upstream stream");
-        const reader = upstream.body.getReader();
-        let buffer = "";
-        for (;;) {
-          const { done: eof, value } = await reader.read();
-          if (eof) break;
-          buffer += decoder.decode(value, { stream: true });
-          let newline = buffer.indexOf("\n");
-          while (newline >= 0) {
-            const line = buffer.slice(0, newline).trimEnd();
-            buffer = buffer.slice(newline + 1);
-            if (line.startsWith("data: ")) {
-              const payload = line.slice(6);
-              if (payload === "[DONE]") break;
-              const event = parseUpstreamEvent(payload);
-              if (event) handle(event);
-            }
-            newline = buffer.indexOf("\n");
-          }
-        }
-        if (!completed) push(streamChunk(model, { content: null }, "stop"));
+        await consumeUltraSse(upstream.body, decoder, ctx);
+        if (!ctx.completed) push(streamChunk(model, { content: null }, "stop"));
         done();
       } catch (error) {
         push(
@@ -609,37 +704,42 @@ export class GoogleAiUltraExecutor extends BaseExecutor {
     return getAccessToken("google-ai-ultra-hermes", credentials, log);
   }
 
+  private async resolveFreshCredentials(input: ExecuteInput): Promise<ExecuteInput["credentials"]> {
+    let credentials = input.credentials;
+    if (!this.needsRefresh(credentials)) return credentials;
+    try {
+      const onRefresh = input.onCredentialsRefreshed;
+      const persist = onRefresh
+        ? async (patch: unknown) => {
+            await onRefresh(
+              patch as Parameters<NonNullable<ExecuteInput["onCredentialsRefreshed"]>>[0]
+            );
+          }
+        : null;
+      const updated = await runWithOnPersist(persist, () =>
+        this.refreshCredentials(credentials, input.log || null)
+      );
+      if (updated && "accessToken" in updated && updated.accessToken) {
+        credentials = { ...credentials, ...updated };
+      }
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      input.log?.warn?.("TOKEN", `google-ai-ultra-hermes proactive refresh failed: ${detail}`);
+    }
+    return credentials;
+  }
+
   /**
    * @executorRecovery native
    * @executorRecoveryReason Speaks the proprietary Google AI Ultra Interactions wire format instead of standard OpenAI/Gemini chat payloads, so BaseExecutor reasoning/budget recovery rewrites are inapplicable and retries/errors are handled per interaction step.
    * @executorRecoveryTest tests/unit/google-ai-ultra-executor.test.ts
    */
   override async execute(input: ExecuteInput): Promise<ExecutorExecuteResult> {
-    let credentials = input.credentials;
-    if (this.needsRefresh(credentials)) {
-      try {
-        const updated = await runWithOnPersist(
-          input.onCredentialsRefreshed
-            ? async (patch) => {
-                await input.onCredentialsRefreshed!(patch);
-              }
-            : null,
-          () => this.refreshCredentials(credentials, input.log || null)
-        );
-        if (updated && "accessToken" in updated && updated.accessToken) {
-          credentials = { ...credentials, ...updated };
-        }
-      } catch (error) {
-        input.log?.warn?.(
-          "TOKEN",
-          `google-ai-ultra-hermes proactive refresh failed: ${error instanceof Error ? error.message : String(error)}`
-        );
-      }
-    }
+    const credentials = await this.resolveFreshCredentials(input);
     const token = credentials.accessToken;
-    if (!token)
+    if (!token) {
       return errorResponse(401, "Google AI Ultra connection has no access token. Sign in again.");
-
+    }
     let body: Json;
     try {
       body = buildRequest({ ...input, credentials });
@@ -649,12 +749,20 @@ export class GoogleAiUltraExecutor extends BaseExecutor {
         sanitizeErrorMessage(error instanceof Error ? error.message : String(error))
       );
     }
+    return this.sendInteraction(input, credentials, token, body);
+  }
 
+  private async sendInteraction(
+    input: ExecuteInput,
+    credentials: ExecuteInput["credentials"],
+    token: string,
+    body: Json
+  ): Promise<ExecutorExecuteResult> {
     const headers: Record<string, string> = {
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
       "User-Agent": USER_AGENT,
-      ...(input.stream ? { Accept: "text/event-stream" } : { Accept: "application/json" }),
+      Accept: input.stream ? "text/event-stream" : "application/json",
       ...(input.upstreamExtraHeaders ?? {}),
     };
     let response: Response;
@@ -670,17 +778,13 @@ export class GoogleAiUltraExecutor extends BaseExecutor {
         credentials
       );
     } catch (error) {
-      return errorResponse(
-        502,
-        `Google AI Ultra connection failed: ${sanitizeErrorMessage(error instanceof Error ? error.message : String(error))}`
-      );
+      const detail = sanitizeErrorMessage(error instanceof Error ? error.message : String(error));
+      return errorResponse(502, `Google AI Ultra connection failed: ${detail}`);
     }
     if (!response.ok) return upstreamError(response);
-    if (!input.stream) {
-      const interaction = record(await response.json().catch(() => ({})));
-      return completionResponse(input.model, interaction);
-    }
-    return sseResponse(response, input.model);
+    if (input.stream) return sseResponse(response, input.model);
+    const interaction = record(await response.json().catch(() => ({})));
+    return completionResponse(input.model, interaction);
   }
 }
 

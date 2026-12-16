@@ -6,7 +6,7 @@ import {
 } from "@omniroute/open-sse/services/qwenwork.ts";
 import { buildGitLabOAuthEndpoints, resolveGitLabOAuthBaseUrl } from "@/lib/oauth/gitlab";
 import { ANTIGRAVITY_RUNTIME_BASE_URLS } from "@omniroute/open-sse/config/antigravityUpstream.ts";
-import { ULTRA_USAGE_URL } from "@omniroute/open-sse/services/googleAiUltraQuotaFetcher.ts";
+import { ULTRA_USAGE_URL } from "@/lib/usage/googleAiUltraQuotaFetcher";
 import { getAntigravityContentHeaders } from "@omniroute/open-sse/services/antigravityHeaders.ts";
 import { getAntigravityClientProfile } from "@omniroute/open-sse/services/antigravityClientProfile.ts";
 import {

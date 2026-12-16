@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 const { parseGoogleAiUltraUsageResponse } =
-  await import("../../open-sse/services/googleAiUltraQuotaFetcher.ts");
+  await import("../../src/lib/usage/googleAiUltraQuotaFetcher.ts");
 
 test("remainingPercentage maps to used percent plus the monthly window", () => {
   const quota = parseGoogleAiUltraUsageResponse({

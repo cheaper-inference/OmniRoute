@@ -98,6 +98,29 @@ function parseMaxAge(header: string | null): number {
   return Math.min(CONFIG_MAX_TTL_MS, Math.max(CONFIG_MIN_TTL_MS, seconds * 1000));
 }
 
+async function fetchPortalClient(
+  url: string,
+  now: number,
+  fetchImpl: FetchLike
+): Promise<{ clientId: string; clientSecret: string } | null> {
+  try {
+    const response = await fetchImpl(url, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) return null;
+    const body = (await response.json()) as Record<string, unknown>;
+    const clientId = String(body.client_id || "").trim();
+    const clientSecret = String(body.client_secret || "").trim();
+    if (!clientId || !clientSecret) return null;
+    const ttl = parseMaxAge(response.headers.get("cache-control"));
+    clientCache = { at: now, ttl, clientId, clientSecret };
+    return { clientId, clientSecret };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * The Desktop client pair. An explicit env override wins; otherwise the Portal
  * route is read (cached, honouring its max-age). A stale cache survives a
@@ -120,24 +143,8 @@ export async function resolveGoogleAiUltraClient(
   }
   const url = configUrl(env);
   if (url) {
-    try {
-      const response = await fetchImpl(url, {
-        headers: { Accept: "application/json" },
-        signal: AbortSignal.timeout(10_000),
-      });
-      if (response.ok) {
-        const body = (await response.json()) as Record<string, unknown>;
-        const clientId = String(body.client_id || "").trim();
-        const clientSecret = String(body.client_secret || "").trim();
-        if (clientId && clientSecret) {
-          const ttl = parseMaxAge(response.headers.get("cache-control"));
-          clientCache = { at: now, ttl, clientId, clientSecret };
-          return { clientId, clientSecret };
-        }
-      }
-    } catch {
-      /* a stale cache below is the better answer */
-    }
+    const fresh = await fetchPortalClient(url, now, fetchImpl);
+    if (fresh) return fresh;
     if (clientCache) {
       return { clientId: clientCache.clientId, clientSecret: clientCache.clientSecret };
     }
@@ -156,6 +163,105 @@ export type GoogleAiUltraRefreshResult = {
   expiresIn: number;
   providerSpecificData: Record<string, unknown>;
 };
+
+const UNRECOVERABLE_REFRESH_ERRORS = new Set([
+  "invalid_grant",
+  "unauthorized_client",
+  "invalid_client",
+]);
+
+function isDpopNonceRetry(
+  attempt: number,
+  response: Response,
+  body: Record<string, unknown>
+): boolean {
+  if (attempt !== 0 || !response.headers.get("dpop-nonce")) return false;
+  if (response.status !== 400 && response.status !== 401) return false;
+  return String(body.error || "") === "use_dpop_nonce";
+}
+
+async function postRefreshAttempt(
+  client: { clientId: string; clientSecret: string },
+  refreshToken: string,
+  nonce: string,
+  jwk: DpopPrivateJwk,
+  proxyFetch: FetchLike
+): Promise<Response | null> {
+  const form = new URLSearchParams({
+    grant_type: "refresh_token",
+    refresh_token: refreshToken,
+    client_id: client.clientId,
+  });
+  if (client.clientSecret) form.set("client_secret", client.clientSecret);
+  return proxyFetch(GOOGLE_AI_ULTRA_TOKEN_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+      Accept: "application/json",
+      DPoP: buildDpopProof(jwk, { nonce: nonce || undefined }),
+    },
+    body: form,
+    signal: AbortSignal.timeout(30_000),
+  }).catch(() => null);
+}
+
+function buildRefreshSuccess(
+  response: Response,
+  body: Record<string, unknown>,
+  settings: Record<string, unknown>,
+  refreshToken: string,
+  responseNonce: string
+): GoogleAiUltraRefreshResult | null {
+  const accessToken = String(body.access_token || "");
+  if (!accessToken) return null;
+  return {
+    accessToken,
+    refreshToken: String(body.refresh_token || refreshToken),
+    expiresIn: Number(body.expires_in) || 3599,
+    providerSpecificData: {
+      ...settings,
+      ...(response.headers.get("dpop-nonce") ? { dpopNonce: responseNonce } : {}),
+    },
+  };
+}
+
+type AttemptOutcome =
+  | { kind: "retry"; nonce: string }
+  | {
+      kind: "done";
+      result:
+        GoogleAiUltraRefreshResult | null | { error: "unrecoverable_refresh_error"; code: string };
+    };
+
+async function runRefreshAttempt(
+  client: { clientId: string; clientSecret: string },
+  refreshToken: string,
+  nonce: string,
+  jwk: DpopPrivateJwk,
+  settings: Record<string, unknown>,
+  attempt: number,
+  proxyFetch: FetchLike
+): Promise<AttemptOutcome> {
+  const response = await postRefreshAttempt(client, refreshToken, nonce, jwk, proxyFetch);
+  if (!response) return { kind: "done", result: null };
+
+  const body = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+  const responseNonce = response.headers.get("dpop-nonce") || nonce;
+  if (isDpopNonceRetry(attempt, response, body)) {
+    return { kind: "retry", nonce: responseNonce };
+  }
+  if (!response.ok) {
+    const code = String(body.error || "");
+    const result = UNRECOVERABLE_REFRESH_ERRORS.has(code)
+      ? ({ error: "unrecoverable_refresh_error", code } as const)
+      : null;
+    return { kind: "done", result };
+  }
+  return {
+    kind: "done",
+    result: buildRefreshSuccess(response, body, settings, refreshToken, responseNonce),
+  };
+}
 
 /**
  * Refresh one account. Returns null for a transient failure and an
@@ -182,53 +288,17 @@ export async function refreshGoogleAiUltraToken(
   let nonce = typeof settings.dpopNonce === "string" ? settings.dpopNonce : "";
 
   for (let attempt = 0; attempt < 2; attempt++) {
-    const form = new URLSearchParams({
-      grant_type: "refresh_token",
-      refresh_token: refreshToken,
-      client_id: client.clientId,
-    });
-    if (client.clientSecret) form.set("client_secret", client.clientSecret);
-    const response = await proxyFetch(GOOGLE_AI_ULTRA_TOKEN_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-        Accept: "application/json",
-        DPoP: buildDpopProof(jwk, { nonce: nonce || undefined }),
-      },
-      body: form,
-      signal: AbortSignal.timeout(30_000),
-    }).catch(() => null);
-    if (!response) return null;
-
-    const body = (await response.json().catch(() => ({}))) as Record<string, unknown>;
-    const responseNonce = response.headers.get("dpop-nonce") || nonce;
-    if (
-      attempt === 0 &&
-      response.headers.get("dpop-nonce") &&
-      (response.status === 400 || response.status === 401) &&
-      String(body.error || "") === "use_dpop_nonce"
-    ) {
-      nonce = responseNonce;
-      continue;
-    }
-    if (!response.ok) {
-      const code = String(body.error || "");
-      if (code === "invalid_grant" || code === "unauthorized_client" || code === "invalid_client") {
-        return { error: "unrecoverable_refresh_error", code };
-      }
-      return null;
-    }
-    const accessToken = String(body.access_token || "");
-    if (!accessToken) return null;
-    return {
-      accessToken,
-      refreshToken: String(body.refresh_token || refreshToken),
-      expiresIn: Number(body.expires_in) || 3599,
-      providerSpecificData: {
-        ...settings,
-        ...(response.headers.get("dpop-nonce") ? { dpopNonce: responseNonce } : {}),
-      },
-    };
+    const outcome = await runRefreshAttempt(
+      client,
+      refreshToken,
+      nonce,
+      jwk,
+      settings,
+      attempt,
+      proxyFetch
+    );
+    if (outcome.kind === "done") return outcome.result;
+    nonce = outcome.nonce;
   }
   return null;
 }
