@@ -1,11 +1,11 @@
 import { ainetcafeGateway } from "./ainetcafe";
-import { obscurifyGateway } from "./obscurify";
+import { APIKEY_PROVIDERS_OBSCURIFY } from "./obscurify";
 import { onomeoGateway } from "./onomeo";
 import { unificallyGateway } from "./unifically";
 /** APIKEY provider catalog — gateways family. Pure data; merged by apikey/index.ts via spread. */
 export const APIKEY_PROVIDERS_GATEWAYS = {
   ...ainetcafeGateway,
-  ...obscurifyGateway,
+  ...APIKEY_PROVIDERS_OBSCURIFY,
   ...onomeoGateway,
   ...unificallyGateway,
   martllm: {

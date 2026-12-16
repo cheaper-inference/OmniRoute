@@ -1,8 +1,9 @@
 /**
  * Obscurify.ai API-key catalog entry. Kept out of gateways.ts so that frozen file
- * does not grow past its line ceiling.
+ * does not grow past its line ceiling. The APIKEY_PROVIDERS_* name is what
+ * bin/cli/provider-catalog.mjs scans for, so the CLI lists it.
  */
-export const obscurifyGateway = {
+export const APIKEY_PROVIDERS_OBSCURIFY = {
   obscurify: {
     id: "obscurify",
     serviceKinds: ["llm"],

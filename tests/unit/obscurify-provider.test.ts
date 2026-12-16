@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import dns from "node:dns";
 import test from "node:test";
 
 import { obscurifyProvider } from "../../open-sse/config/providers/registry/obscurify/index.ts";
@@ -12,6 +13,7 @@ const { APIKEY_PROVIDERS } = await import("../../src/shared/constants/providers/
 const core = await import("../../src/lib/db/core.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
 const modelsRoute = await import("../../src/app/api/providers/[id]/models/route.ts");
+const { loadAvailableProviders } = await import("../../bin/cli/provider-catalog.mjs");
 
 // tests/_setup/isolateDataDir.ts gives this file its own temp DATA_DIR.
 test.after(() => core.resetDbInstance());
@@ -57,7 +59,18 @@ test("obscurify claims no free tier and no unexercised capability", () => {
   }
 });
 
-test("obscurify model discovery sends the connection key and lists the live catalog", async () => {
+test("the CLI provider catalog lists obscurify", () => {
+  const entry = loadAvailableProviders().find(
+    (provider: { id: string }) => provider.id === "obscurify"
+  );
+  assert.ok(entry, "bin/cli/provider-catalog.mjs must list obscurify");
+  assert.equal(entry.name, "Obscurify.ai");
+});
+
+test("obscurify model discovery sends the connection key and lists the live catalog", async (t) => {
+  // Discovery resolves obscurify.ai before fetching; a public address keeps the
+  // test independent of outbound DNS.
+  t.mock.method(dns.promises, "lookup", async () => [{ address: "93.184.216.34", family: 4 }]);
   const connection = await providersDb.createProviderConnection({
     provider: "obscurify",
     authType: "apikey",
