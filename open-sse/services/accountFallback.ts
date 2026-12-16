@@ -94,6 +94,12 @@ import {
 } from "./accountFallback/anthropicAccountCredit.ts";
 import { isTpdRateLimit, resolveTpdCooldownMs, nextConfiguredResetMs } from "./dailyQuotaReset.ts";
 import { resolveRetryAfterHeaderMaxMs, resolveRetryAfterResetAtMs } from "./upstreamRetryAfter.ts";
+import {
+  clearCrossKeyModelCooldown,
+  getCrossKeyModelCooldownInfo,
+  isCrossKeyModelCoolingDown,
+  resetCrossKeyModelCooldowns,
+} from "./accountFallback/crossKeyModelCooldown.ts";
 
 // Pre-compiled regex constants for hot-path retry parsing (avoid per-call compilation)
 const RETRY_AFTER_RE = /retry\s+after\s+(\d+)\s*s/i;
@@ -1128,11 +1134,13 @@ export function clearModelLock(
   model: string | null | undefined
 ): boolean {
   if (!model) return false;
-  return exactModelLock.clearMultiKeyLock(
+  const clearedKeys = exactModelLock.clearMultiKeyLock(
     modelLockouts,
     modelFailureState,
     getModelLockKeys(provider, connectionId, model)
   );
+  const clearedCrossKey = clearCrossKeyModelCooldown(provider, model);
+  return clearedKeys || clearedCrossKey;
 }
 
 /** Release only a previously observed quota-family lock without touching other model locks. */
@@ -1289,10 +1297,12 @@ export function decayModelFailureCount(
   if (!model) return { cleared: false, newFailureCount: 0 };
   // Every key shape: a 5xx lock lives under the exact key, a quota lock under the
   // family key — a healthy response must walk back whichever one is escalating.
-  return exactModelLock.decayFailureCounts(
+  const decay = exactModelLock.decayFailureCounts(
     modelFailureState,
     getModelLockKeys(provider, connectionId, model)
   );
+  const clearedCrossKey = clearCrossKeyModelCooldown(provider, model);
+  return { cleared: decay.cleared || clearedCrossKey, newFailureCount: decay.newFailureCount };
 }
 
 /**
@@ -1301,6 +1311,7 @@ export function decayModelFailureCount(
 export function clearAllModelLockouts(): void {
   modelLockouts.clear();
   modelFailureState.clear();
+  resetCrossKeyModelCooldowns();
 }
 
 /**
@@ -1359,7 +1370,9 @@ export function isModelLocked(
   connectionId: string,
   model: string | null | undefined
 ): boolean {
-  if (!model || modelLockouts.size === 0) return false;
+  if (!model) return false;
+  if (isCrossKeyModelCoolingDown(provider, model)) return true;
+  if (modelLockouts.size === 0) return false;
   return exactModelLock.isAnyKeyLocked(
     modelLockouts,
     cleanupModelLockKey,
@@ -1375,14 +1388,18 @@ export function getModelLockoutInfo(
   connectionId: string,
   model: string | null | undefined
 ) {
-  if (!model || modelLockouts.size === 0) return null;
-  const entry = exactModelLock.findLatestLockEntry(
-    modelLockouts,
-    cleanupModelLockKey,
-    getModelLockKeys(provider, connectionId, model)
-  );
-  if (!entry) return null;
-  return {
+  if (!model) return null;
+  const crossKeyInfo = getCrossKeyModelCooldownInfo(provider, model);
+  const entry =
+    modelLockouts.size === 0
+      ? undefined
+      : exactModelLock.findLatestLockEntry(
+          modelLockouts,
+          cleanupModelLockKey,
+          getModelLockKeys(provider, connectionId, model)
+        );
+  if (!entry) return crossKeyInfo;
+  const lockInfo = {
     reason: entry.reason,
     remainingMs: entry.until - Date.now(),
     lockedAt: new Date(entry.lockedAt).toISOString(),
@@ -1390,10 +1407,21 @@ export function getModelLockoutInfo(
     ...(typeof entry.lastError === "string" ? { lastError: entry.lastError } : {}),
     ...(typeof entry.errorCode === "number" ? { errorCode: entry.errorCode } : {}),
   };
+  return crossKeyInfo && crossKeyInfo.remainingMs > lockInfo.remainingMs ? crossKeyInfo : lockInfo;
 }
 
 export function scanTransientModelLock(provider: string, model: string | null | undefined) {
   if (!model) return null;
+  const now = Date.now();
+  const crossKey = getCrossKeyModelCooldownInfo(provider, model, now);
+  const crossKeyCandidate = crossKey
+    ? {
+        reason: crossKey.reason,
+        remainingMs: crossKey.remainingMs,
+        lockedAt: crossKey.lockedAt,
+        failureCount: crossKey.failureCount,
+      }
+    : null;
   const marker = "__omniroute_connection_probe__";
   const templates = getModelLockKeys(provider, marker, model)
     .map((key) => {
@@ -1405,9 +1433,8 @@ export function scanTransientModelLock(provider: string, model: string | null | 
       };
     })
     .filter((template): template is { prefix: string; suffix: string } => template !== null);
-  if (templates.length === 0) return null;
+  if (templates.length === 0) return crossKeyCandidate;
 
-  const now = Date.now();
   let earliest: ModelLockoutEntry | null = null;
   for (const [key, entry] of modelLockouts) {
     cleanupModelLockKey(key, now);
@@ -1417,13 +1444,17 @@ export function scanTransientModelLock(provider: string, model: string | null | 
       continue;
     if (!earliest || entry.until < earliest.until) earliest = entry;
   }
-  if (!earliest) return null;
-  return {
+  if (!earliest) return crossKeyCandidate;
+  const lockoutCandidate = {
     reason: earliest.reason,
     remainingMs: earliest.until - now,
     lockedAt: new Date(earliest.lockedAt).toISOString(),
     failureCount: earliest.failureCount,
   };
+  if (crossKeyCandidate && crossKeyCandidate.remainingMs < lockoutCandidate.remainingMs) {
+    return crossKeyCandidate;
+  }
+  return lockoutCandidate;
 }
 
 export type ModelLockoutInfo = {
