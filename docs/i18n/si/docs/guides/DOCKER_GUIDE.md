@@ -6,35 +6,31 @@
 
 > සම්පූර්ණ Docker යෙදවීම් යොමුව. ඉක්මනින් ආරම්භ කිරීම සඳහා, [README හි Docker කොටස](../README.md#-docker) බලන්න.
 
-## පටුන
+## අන්තර්ගත වගුව
 
 - [ඉක්මන් ධාවනය](#quick-run)
-- [පරිසර ගොනුවක් සමඟ](#with-environment-file)
-- [Docker Compose](#docker-compose)
-- [ලබාගත හැකි පැතිකඩ](#available-profiles)
-- [OmniRoute Docker තුළ ධාවනය වන විට සත්කාරක CLI මෙවලම් වින්යාස කිරීම](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
-- [Redis Sidecar](#redis-sidecar)
-- [නිෂ්පාදන Compose](#production-compose)
-- [Dockerfile අදියර](#dockerfile-stages)
-- [අත්යවශ්ය පරිසර විචල්ය](#critical-environment-variables)
-- [Caddy (HTTPS) සමඟ Docker Compose](#docker-compose-with-caddy-https-auto-tls)
-- [Cloudflare ඉක්මන් උමඟ](#cloudflare-quick-tunnel)
-- [Image ටැග්](#image-tags)
-- [Docker තුළ Dashboard යාවත්කාලීන](#dashboard-updates-in-docker)
-- [ලබාගත හැකි බව: පෙරනිමි SQLite එකම replica එකකට සීමා වේ](#availability-default-sqlite-is-single-replica)
-- [Docker තුළ Gemini කලාපීය දෝෂ](#gemini-regional-errors-inside-docker)
+- [පරිසර ගොනුව සමඟ](#with-environment-file)
+- [Docker රචනා කරන්න](#docker-compose)
+- [පවතින පැතිකඩ](#available-profiles)
+- [බහාලුම් දැඩි කිරීම](#container-hardening)
+- [OmniRoute Docker හි ධාවනය වන විට සත්කාරක CLI මෙවලම් වින්‍යාස කිරීම](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
+- [Redis සයිඩ්කාර්](#redis-sidecar)
+- [නිෂ්පාදන සංයුතිය](#production-compose)
+- [ඩොකර්ෆයිල් අදියර](#dockerfile-stages)
+- [විවේචනාත්මක පාරිසරික විචල්යයන්](#critical-environment-variables)
+- [Docker Caddy සමඟ රචනා කරන්න (HTTPS)](#docker-compose-with-caddy-https-auto-tls)
+- [Cloudflare ඉක්මන් උමග](#cloudflare-quick-tunnel)
+- [රූප ටැග්](#image-tags)
+- [Docker හි උපකරණ පුවරුව යාවත්කාලීන](#dashboard-updates-in-docker)
+- [ලබා ගත හැකි බව: පෙරනිමි SQLite යනු තනි අනුරුවකි](#availability-default-sqlite-is-single-replica)
+- [Gemini කලාපීය දෝෂ Docker ඇතුළත](#gemini-regional-errors-inside-docker)
 - [වැදගත් සටහන්](#important-notes)
 
 ---
 
 ## ඉක්මන් ධාවනය
 
-> **එක් විධානයකින් ස්වයං-සත්කාරක කිරීමක් අවශ්යද?**
-> [ස්වයං-සත්කාරක මාර්ගෝපදේශය](../getting-started/SELF_HOST_GUIDE.md) බලන්න —
-> `docker compose -f docker-compose.selfhost.yml up -d` (ප්රකාශිත image එකක් +
-> Redis, loopback සඳහා පමණක්, පැතිකඩ තේරීමක් නැත). පහත ඉක්මන් ධාවන ක්රමය
-> වෙනත් ස්ථානයක දැනටමත් Redis ධාවනය කරන පරිශීලකයන් සඳහා වන
-> තනි-container ක්රමයයි.
+> **එක් විධානයකින් ස්වයං-සත්කාරක ද?** [Self-Host Guide](../getting-started/SELF_HOST_GUIDE.md) — `docker compose -f docker-compose.selfhost.yml up -d` බලන්න (ප්‍රකාශිත රූපය + Redis, loopback-only, profile තේරීමක් නැත). පහත ඉක්මන් ධාවනය යනු දැනටමත් වෙනත් තැනක Redis ධාවනය කරන පරිශීලකයින් සඳහා තනි බහාලුම් මාර්ගයයි.
 
 ```bash
 docker run -d \
@@ -43,13 +39,13 @@ docker run -d \
   --stop-timeout 40 \
   -p 20128:20128 \
   -v omniroute-data:/app/data \
-  diegosouzapw/omniroute:latest
+  cheaperinference/omniroute:latest
 ```
 
-## පරිසර ගොනුවක් සමඟ
+## පරිසර ගොනුව සමඟ
 
 ```bash
-# පළමුව .env පිටපත් කර සංස්කරණය කරන්න
+# Copy and edit .env first
 cp .env.example .env
 
 docker run -d \
@@ -59,7 +55,7 @@ docker run -d \
   --env-file .env \
   -p 20128:20128 \
   -v omniroute-data:/app/data \
-  diegosouzapw/omniroute:latest
+  cheaperinference/omniroute:latest
 ```
 
 ## Docker Compose
@@ -94,6 +90,30 @@ OmniRoute ප්රධාන යෙදවුම් ආකාර සඳහා Com
 | `web`            | `omniroute-web`  | browser එකක් අවශ්ය වෙබ්-සැසි සැපයුම්කරුවන්: `gemini-web`, `claude-web`, `claude-turnstile` (`runner-web` build කරයි, Chromium ඇතුළත්ය)      | `docker compose --profile web up -d`         |
 
 > පැතිකඩ කිහිපයක් ඒකාබද්ධ කළ හැක: `docker compose --profile cli --profile cliproxyapi up -d`.
+
+## බහාලුම් දැඩි කිරීම
+
+`docker-compose.yml` හි `base`, `web`, `cli`, සහ `host` යෙදුම් සේවා `cap_drop: [ALL]` සහ `no-new-privileges:true` ආරක්ෂක විකල්පය භාවිතා කරයි. රූපය root නොවන පරිශීලක `node` ලෙස ක්‍රියා කරන අතර ඉහළ වරායන් මත සවන් දෙයි, එබැවින් එයට Linux හැකියාවන් අවශ්‍ය නොවේ. ආරක්‍ෂක විකල්පය මඟින් ක්‍රියාවලි සඳහා setuid ද්විමය හරහා වරප්‍රසාද ලබා ගැනීම වළක්වයි.
+
+ස්වයංක්‍රීය යාවත්කාලීන කිරීම සඳහා Docker සොකට් එක සවි කරන්නේ `cli` පැතිකඩ පමණි. [Escape hatch බලන්න: ආරක්ෂක ඇඟවුම් සඳහා බහාලුම්වලම CLIs වින්‍යාස කරන්න](#escape-hatch-configure-the-containers-own-clis-use-sparingly).
+
+මූල ගොනු පද්ධතිය පෙරනිමියෙන් ලිවිය හැකිව පවතී. `cli` පැතිකඩ බහාලුම්වල මුල් නාමාවලියෙහි CLI වින්‍යාසය සහ හැඹිලි ලියයි, `web` පැතිකඩ Chromium සැසි තත්ත්වය ගබඩා කරයි, සහ Next.js ධාවන කාලයට `/app/data` වලින් පිටත හැඹිලි ලිවිය හැක.
+
+`base` පැතිකඩ සමඟ කියවීමට පමණක් root ගොනු පද්ධතියක් උත්සාහ කිරීමට, මෙය `docker-compose.yml` අසල `docker-compose.override.yml` ලෙස සුරකින්න. රචනා කිරීම ප්‍රතික්‍ෂේප කිරීම ස්වයංක්‍රීයව කියවයි.
+
+```yaml
+services:
+  omniroute-base:
+    read_only: true
+    tmpfs:
+      - /tmp
+```
+
+```bash
+docker compose --profile base up -d
+```
+
+පවතින `/app/data` මවුන්ට් ලිවිය හැකිව පවතී. නිෂ්පාදනයේදී මෙම අතික්‍රමණය භාවිතා කිරීමට පෙර ඔබේ කාර්ය භාරය පරීක්ෂා කරන්න, මන්ද එයට වෙනත් මාර්ගවලට ලිවීමට අවශ්‍ය විය හැක.
 
 ## OmniRoute Docker තුළ ක්රියාත්මක වන විට host CLI මෙවලම් වින්යාස කිරීම
 
@@ -240,18 +260,18 @@ docker compose -f docker-compose.prod.yml down
 
 නිෂ්පාදන stack එක සංවර්ධන compose එක සමඟ සමාන්තරව ක්රියාත්මක වේ (වෙනස් බහාලුම් නාම, පෝට් සහ වෙළුම්), එබැවින් නිෂ්පාදන පරිසරය ක්රියාත්මකව තිබියදී ඔබට දේශීයව වැඩිදියුණු කිරීම් දිගටම කරගෙන යා හැක.
 
-## Dockerfile අදියර
+## ඩොකර්ෆයිල් අදියර
 
-ගබඩාව බහු-අදියර Dockerfile එකක් (`Dockerfile`) සමඟ නිකුත් වේ. අදියර හතරක් ලබා දී ඇත; ඔබේ භාවිත අවස්ථාව සඳහා නිවැරදි `target` එක තෝරන්න.
+ගබඩාව බහු-අදියර Dockerfile (`Dockerfile`) නැව්ගත කරයි. අදියර හතරක් නිරාවරණය වේ; ඔබගේ භාවිත අවස්ථාව සඳහා නිවැරදි `target` තෝරන්න.
 
-| අදියර         | මූලික image එක        | අරමුණ                                                                                                                                                                                                                                                                                       |
-| ------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `builder`     | `node:26-trixie-slim` | පරායත්තතා ස්ථාපනය කරයි (`npm ci --legacy-peer-deps`) සහ `npm run build` ධාවනය කරයි (පෙරනිමියෙන් Turbopack — පහත ගොඩනැගීම්-කාලීන සම්පත් බලන්න)                                                                                                                                               |
-| `runner-base` | `node:26-trixie-slim` | Next.js standalone ප්රතිදානය සහිත නිෂ්පාදන ධාවන පරිසරය. **සපයන්නන්ගේ CLI කිසිවක් ඇතුළත් නොවේ.**                                                                                                                                                                                             |
-| `runner-cli`  | `runner-base`         | `git`, `docker.io`, `docker-compose` සහ ගෝලීය CLI එක් කරයි: `@openai/codex`, `@anthropic-ai/claude-code`, `droid`, `openclaw`. **නියෝජිත-පාදක කාර්ය ප්රවාහ සඳහා මෙය තෝරන්න.**                                                                                                               |
-| `runner-web`  | `runner-base`         | වෙබ්-සැසි සපයන්නන් සඳහා Playwright + Chromium බ්රවුසරයක් (`--with-deps`) එක් කරයි: `gemini-web`, `claude-web`, `claude-turnstile`. **එම සපයන්නන් භාවිත කරන විට මෙය තෝරන්න** — මෙය නොමැතිව සාමාන්ය image එක ඉල්ලීම් සිදු කරන අවස්ථාවේ අසාර්ථක වේ (නිකුතු නාලිකා යටතේ ඇති `-web` සටහන බලන්න). |
+| වේදිකාව       | මූලික රූපය            | අරමුණ                                                                                                                                                                                                                                                                          |
+| ------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `builder`     | `node:26-trixie-slim` | deps (`npm ci --legacy-peer-deps`) ස්ථාපනය කර `npm run build` ධාවනය කරයි (Turbopack පෙරනිමියෙන් — පහතින් Build-time සම්පත් බලන්න)                                                                                                                                              |
+| `runner-base` | `node:26-trixie-slim` | Next.js ස්වාධීන ප්‍රතිදානය සමඟ නිෂ්පාදන ධාවන කාලය.** සපයන්නා CLIs බණ්ඩල් කර නැත.**                                                                                                                                                                                             |
+| `runner-cli`  | `runner-base`         | `git`, `docker.io`, `docker-compose` සහ ගෝලීය CLIs එකතු කරයි : `@openai/codex`, `@anthropic-ai/claude-code`, `droid`, `openclaw`.** නියෝජිත කාර්ය ප්‍රවාහ සඳහා මෙය තෝරන්න.**                                                                                                   |
+| `runner-web`  | `runner-base`         | වෙබ් සැසි සපයන්නන් සඳහා Playwright + Chromium බ්‍රවුසරයක් (`--with-deps`) එක් කරයි: `gemini-web`, `claude-web`, `claude-turnstile`.** ඔබ එම සපයන්නන් භාවිතා කරන විට මෙය තෝරන්න** — සරල රූපය එය නොමැතිව ඉල්ලීම් වේලාවේදී අසාර්ථක වේ (නිකුතු නාලිකා යටතේ ඇති `-web` සටහන බලන්න). |
 
-නිශ්චිත target එකක් අතින් ගොඩනඟන්න:
+නිශ්චිත ඉලක්කයක් අතින් ගොඩනඟන්න:
 
 ```bash
 docker build --target runner-base -t omniroute:base .
@@ -259,40 +279,19 @@ docker build --target runner-cli  -t omniroute:cli  .
 docker build --target runner-web  -t omniroute:web  .
 ```
 
-### ගොඩනැගීම්-කාලීන සම්පත්
+### ගොඩනැගීමේ කාල සම්පත්
 
-`builder` අදියරේ සම්පත් පිරිවැය build args තුනකින් පාලනය වේ. ඒවා ගොඩනැගීම් කාලයට පමණක් අදාළ වේ —
-`OMNIROUTE_MEMORY_MB` (පහත) යනු වෙනම ධාවන-කාලීන පාලකයකි.
+`builder` වේදිකාවේ මිල කුමක්ද යන්න ත්‍රී ගොඩනැගීමේ args පාලනය කරයි. ඒවා ගොඩ නැගීමේ කාලය පමණක් — `OMNIROUTE_MEMORY_MB` (පහළින්) යනු වෙනම, ධාවන කාල බොත්තමකි.
 
-| Build arg                   | පෙරනිමිය | බලපෑම                                                                                                          |
-| --------------------------- | -------- | -------------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_USE_TURBOPACK`   | `0`      | `0` webpack සමඟ ගොඩනඟයි: උපරිම මතක භාවිතය අඩු නමුත් මන්දගාමීය. `1` Turbopack භාවිතයට මාරු වේ.                  |
-| `OMNIROUTE_BUILD_MEMORY_MB` | `6144`   | ආරම්භ කරන ලද `next build` සඳහා V8 heap උපරිම සීමාව (`--max-old-space-size`).                                   |
-| `OMNIROUTE_BUILD_WORKERS`   | `2`      | `CIRCLE_NODE_TOTAL` වෙත අගය ලබා දෙයි; පිටු-දත්ත රැස් කිරීම සඳහා Next විසින් `workers = N - 1` ව්යුත්පන්න කරයි. |
+| arg ගොඩනඟන්න                | පෙරනිමිය | බලපෑම                                                                                     |
+| --------------------------- | -------- | ----------------------------------------------------------------------------------------- |
+| `OMNIROUTE_USE_TURBOPACK`   | `0`      | `0` webpack සමඟ ගොඩනඟයි: අඩු උපරිම මතකය, මන්දගාමී. `1` Turbopack වෙත තෝරා ගනී.            |
+| `OMNIROUTE_BUILD_MEMORY_MB` | `6144`   | පැටවූ `next build` සඳහා V8 ගොඩ සිවිලිම (`--max-old-space-size`).                          |
+| `OMNIROUTE_BUILD_WORKERS`   | `2`      | `CIRCLE_NODE_TOTAL` පෝෂණය කරයි; ඊළඟට පිටු-දත්ත එකතු කිරීම සඳහා `workers = N - 1` ලබා ගනී. |
 
-විශාල builder එකකදී වැඩි කළ යුතුත්, සීමිත සම්පත් සහිත ගොඩනැගීමක් `✓ Compiled successfully` **පසු** බිඳ වැටෙන විට සැක කළ යුතුත් විචල්යය වන්නේ `OMNIROUTE_BUILD_WORKERS` ය.
-සෑම පිටු-දත්ත worker එකක්ම වෙනම process එකක් වන අතර, මව් `next build` එකද එසේම වේ;
-සජීවී VPS ප්රතිනිෂ්පාදනයකදී (ගැටලුව #7518), `NODE_OPTIONS` heap flag එකෙන් ස්වාධීනව සෑම process එකකම උපරිම RSS අගය
-~4.5 GB ලෙස මනින ලදී (Turbopack සම්පාදනය සිදුවන්නේ V8 heap එකෙන් පිටත
-native/Rust මතකය තුළය). `2` පෙරනිමි අගය (→ worker 1ක්, සමස්ත process 2ක්)
-ප්රකාශන pipeline එක භාවිත කරන 16 GB / 4 vCPU GitHub-hosted runner සඳහා ගැළපෙන පරිදි සකසා ඇත.
-`8` දී (→ worker 7ක්) එම runner එකේ මතකය අවසන් වූ අතර
-buildkit විසින් `ResourceExhausted: ... cannot allocate memory` සමඟ පියවර අසාර්ථක කරන ලදී;
-එක්-process RSS අගය අනුමාන කිරීම වෙනුවට සෘජුවම මැනීමෙන් පසුව `3` (→ worker 2ක්) ද තවමත් ප්රමාණවත් නොවීය.
-`tests/unit/docker-build-memory-budget.test.ts`
-මනින ලද අගය මත ගණනය කිරීම් සිදු කරන අතර, එම පාලක දෙකෙන් එකක් හෝ runner එකේ ධාරිතාව ඉක්මවා ගියහොත් අසාර්ථක වේ.
+`OMNIROUTE_BUILD_WORKERS` යනු විශාල ගොඩනගන්නෙකු මත ගොඩනඟා ගැනීමට සහ සීමා සහිත ගොඩනැගීමක් මිය ගිය විට සැක කරන තැනැත්තා ය** පසු** `✓ Compiled successfully` සෑම පිටු-දත්ත සේවකයෙක්ම තමන්ගේම ක්‍රියාවලියක් වන අතර, මාපිය `next build` ද එසේමය; සජීවී VPS ප්‍රතිනිෂ්පාදනයක් (නිකුතුව #7518) `NODE_OPTIONS` heap ධජයෙන් ස්වාධීනව ~ 4.5 GB හි එක් එක් ක්‍රියාවලියේ උපරිම RSS මනිනු ලැබේ (Turbopack V8 ගොඩට පිටතින් native/Rust මතකයේ සම්පාදනය කරයි). `2` හි පෙරනිමිය (→ 1 සේවකයා, සම්පූර්ණ ක්‍රියාවලි 2) ප්‍රකාශන නල මාර්ගය භාවිතා කරන 16 GB / 4 vCPU GitHub-සත්කාරක ධාවකයන් සඳහා ප්‍රමාණ වේ. `8` හි (→ 7 කම්කරුවන්) එම ධාවකයාගේ මතකය අවසන් වූ අතර ගොඩනැගීම් කට්ටලය `ResourceExhausted: ... cannot allocate memory` සමඟ පියවර අසාර්ථක විය; `3` (→ 2 කම්කරුවන්) තවමත් එක් ක්‍රියාවලියකට RSS අනුමාන කිරීම වෙනුවට සෘජුව මනිනු ලැබූ පසු නොගැලපේ. `tests/unit/docker-build-memory-budget.test.ts` මනින ලද රූපයට එරෙහිව අංක ගණිතය සිදු කරන අතර බොත්තම් එකක් හෝ ධාවකයා අභිබවා ගියහොත් අසාර්ථක වේ.
 
-Turbopack සම්පාදනය සිදුවන්නේ V8 heap එකෙන් **පිටත** පවතින native Rust මතකය තුළ බැවින්,
-`OMNIROUTE_BUILD_MEMORY_MB` මඟින් එය සීමා නොවේ. මතක සීමාවක් ඇති host එකකදී
-ගොඩනැගීම කිසිදු දෝෂ පෙළක් නොමැතිව OOM killer විසින් SIGKILL කරනු ලැබේ — එය
-`Creating an optimized production build` අතරමැද සරලව නතර වන අතර, මතකය අවසන් වීමක් ලෙස නොව
-හිරවීමක් ලෙස පෙනේ. `npm run dev` / `npm run build` තුළ
-Turbopack කේතයේ පෙරනිමිය වුවද, `Dockerfile` එක webpack
-(`OMNIROUTE_USE_TURBOPACK=0`) පෙරනිමිය කරන්නේ එබැවිනි: build args නොමැති සරල `docker build .` එකක්
-(Railway සහ අනෙකුත් එක්-ක්ලික් host ධාවනය කරන්නේ මෙයයි) මතකය සීමා කළ builder එකකදී
-නිහඬව බිඳ වැටිය යුතු නොවේ. ප්රකාශිත images දැනටමත් `docker-publish.yml` තුළ
-`OMNIROUTE_USE_TURBOPACK=0` පැහැදිලිව ලබා දෙයි. ප්රමාණවත් RAM සහිත builder එකකදී,
-වේගවත් ගොඩනැගීමක් සඳහා Turbopack භාවිතයට මාරු වන්න:
+Turbopack සම්පාදනය කරන්නේ ස්වදේශික රස්ට් මතකයේ ජීවත් වන බවයි** පිටත** V8 ගොඩ, එබැවින් `OMNIROUTE_BUILD_MEMORY_MB` එය බැඳෙන්නේ නැත. මතක සිවිලිමක් සහිත ධාරකයක ගොඩනැංවීම OOM ඝාතකයා විසින් SIGKILLed බවට පත් කර කිසිදු දෝෂයක් නොමැතිව — එය හුදෙක් මැද-`Creating an optimized production build` නතර කරයි, එය මතකයෙන් බැහැර වීමක් වෙනුවට එල්ලීමක් මෙන් කියවේ. `Dockerfile` පෙරනිමියෙන් webpack කිරීමට (`OMNIROUTE_USE_TURBOPACK=0`), `npm run dev` / `npm run build` මෙන් නොව, Turbopack කේතය පෙරනිමිය වන්නේ එබැවිනි: ගොඩනැගීමේ args නොමැති හිස් `docker build .` (දුම්රිය සහ අනෙකුත් එක්-ක්ලික් ධාරක ධාවනය කරන) මතකය ආවරණය කරන ලද සාදන්නෙකු මත නිහඬව මිය නොයා යුතුය. ප්‍රකාශිත පින්තූර දැනටමත් `docker-publish.yml` තුළ පැහැදිලිවම `OMNIROUTE_USE_TURBOPACK=0` පසුකර ඇත. RAM ඕනෑ තරම් ඇති තනන්නා මත, වේගවත් ගොඩනැගීමක් සඳහා Turbopack වෙත තෝරා ගන්න:
 
 ```bash
 docker build --target runner-base \
@@ -300,48 +299,46 @@ docker build --target runner-base \
   -t omniroute:base .
 ```
 
-`webpackBuildWorker` සක්රීය කර ඇති බැවින්, `next build` මව් process එකක් **සහ** worker
-process එකක් ධාවනය කරන අතර, ඒ සෑම එකක්ම `OMNIROUTE_BUILD_MEMORY_MB` වෙන වෙනම පිළිපදියි. Container
-සීමාව එම අගය මෙන් එක් ගුණයකට නොව, ආසන්න වශයෙන් දෙගුණයකට වඩා ඉහළින් සකසන්න.
+`webpackBuildWorker` සබල කර ඇත, එබැවින් `next build` මාපියෙකු ධාවනය කරයි** සහ** සේවක ක්‍රියාවලියක් සහ එක් එක් ගෞරවය `OMNIROUTE_BUILD_MEMORY_MB` වෙන වෙනම. කන්ටේනර් සිවිලිම එක් වරක් නොව දළ වශයෙන් මෙන් දෙගුණයකට වඩා වැඩි කරන්න.
 
-මෙම tree එක මත මනින ලදී (`--target runner-base`, `OMNIROUTE_BUILD_MEMORY_MB=6144`):
+මෙම ගස මත මනිනු ලැබේ (`--target runner-base`, `OMNIROUTE_BUILD_MEMORY_MB=6144`):
 
-| Bundler   | Container සීමාව | ප්රතිඵලය                        |
-| --------- | --------------- | ------------------------------- |
-| Turbopack | 8 GiB / 16 GiB  | දෙකේදීම නිහඬව OOM-kill විය      |
-| webpack   | 8 GiB           | build worker එක SIGKILL විය     |
-| webpack   | 12 GiB          | සාර්ථක විය, උපරිමය 11.1 GiB විය |
+| බණ්ඩලර්   | බහාලුම් සිවිලිම | ප්රතිඵලය                                     |
+| --------- | --------------- | -------------------------------------------- |
+| Turbopack | 8 GiB / 16 GiB  | OOM-දෙදෙනාම ඝාතනය කළා, නිහඬව                 |
+| webpack   | 8 GiB           | කම්කරු SIGKILLed ගොඩනැගීම                    |
+| webpack   | 12 GiB          | සාර්ථක වූ අතර, 11.1 GiB හි උපරිමයට පැමිණියේය |
 
-### ධාවන-කාලීන පෙරනිමි
+### ධාවන කාල පෙරනිමි
 
-`runner-base` මඟින් export කරන පෙරනිමි: `PORT=20128`, `HOSTNAME=0.0.0.0`, `OMNIROUTE_MEMORY_MB=1024`, `NODE_OPTIONS=--max-old-space-size=1024`, `DATA_DIR=/app/data`, `OMNIROUTE_MIGRATIONS_DIR=/app/migrations`.
+`runner-base` විසින් අපනයනය කරන ලද පෙරනිමි: `PORT=20128`, `HOSTNAME=0.0.0.0`, `OMNIROUTE_MEMORY_MB=1024`, `NODE_OPTIONS=--max-old-space-size=1024`, `DATA_DIR=/app/data`, `OMNIROUTE_MIGRATIONS_DIR=/app/migrations`.
 
-Docker තුළ මතක හැසිරීම:
+Docker හි මතක හැසිරීම:
 
-- රූපය `OMNIROUTE_MEMORY_MB=1024` සකසන අතර එයින් `NODE_OPTIONS=--max-old-space-size=1024` ව්යුත්පන්න කරයි.
-- සැබෑ සේවාදායක ක්රියාවලිය ස්වාධීන දියත්කාරකය මඟින් ආරම්භ කරනු ලබන අතර, එය `OMNIROUTE_MEMORY_MB` කියවා `--max-old-space-size=<OMNIROUTE_MEMORY_MB>` අමුණයි.
-- Node විසින් නැවත නැවත සඳහන් වන අවසාන `--max-old-space-size` අගය භාවිත කරන බැවින්, `OMNIROUTE_MEMORY_MB` සැකසීමෙන් ඵලදායී Docker heap සීමාව පාලනය වේ.
-- රූපය සෑම විටම එය සකසන බැවින්, දියත්කාරකයේම RAM අනුව ක්රමාංකනය කළ පසුබැසීම Docker යටතේ කිසි විටෙකත් යෙදෙන්නේ නැත. වැඩභාරයට ගැළපෙන ලෙස එය පැහැදිලිවම වැඩි කරන්න (පහත වගුව බලන්න). කේතකරණ නියෝජිත `/v1/responses` සඳහා `2048` ද තවමත් ඉතා කුඩාය.
+- රූපය `OMNIROUTE_MEMORY_MB=1024` සකසා එයින් `NODE_OPTIONS=--max-old-space-size=1024` ලබා ගනී.
+- සත්‍ය සේවාදායක ක්‍රියාවලිය ආරම්භ කරනු ලබන්නේ `OMNIROUTE_MEMORY_MB` කියවන සහ `--max-old-space-size=<OMNIROUTE_MEMORY_MB>` එකතු කරන ස්වාධීන දියත් කිරීම මගිනි.
+- Node අවසාන පුනරාවර්තන `--max-old-space-size` අගය භාවිතා කරයි, එබැවින් `OMNIROUTE_MEMORY_MB` සැකසීම ඵලදායී Docker ගොඩ සීමාව පාලනය කරයි.
+- රූපය සෑම විටම එය සකසන බැවින්, දියත් කරන්නාගේම RAM-ක්‍රමාංකනය කළ පසුබැසීම කිසිවිටෙක Docker යටතේ අදාළ නොවේ. වැඩ බර සඳහා එය පැහැදිලිවම ඔසවන්න (පහත වගුව). කේතීකරණ නියෝජිත `/v1/responses` සඳහා `2048` තවමත් කුඩා වැඩිය.
 
-### කේතකරණ නියෝජිතයන් සඳහා ධාවනකාල RAM
+### කේතීකරණ නියෝජිතයන් සඳහා ධාවන කාලය RAM
 
-1 GiB Docker පෙරනිමිය නිෂ්පාදන ප්රමාණයක් නොව, උපකරණ පුවරුව/සැහැල්ලු කතාබස් සඳහා අවම සීමාවකි. දිගු `POST /v1/responses` අන්තර්ගත (පණිවිඩ සිය ගණනක් සහ මෙවලම් දස ගණනක්) සම්පීඩනය අතරතුර මතකයේ පවතින ප්රස්තාර කිහිපයක් රඳවා ගනී. එකිනෙක අතිච්ඡාදනය වන ~3 MiB / ~750k-token ඉල්ලීම් දෙකක් **12 GiB** old-space එකකදී V8 නවතා දමා ඇත (`FATAL ERROR: Reached heap limit`) සහ 16 GiB cgroup OOM සීමාවට ද ළඟා වී ඇත. [#7849](https://github.com/diegosouzapw/OmniRoute/issues/7849) බලන්න.
+1 GiB Docker පෙරනිමිය dashboard/light-chat තට්ටුවකි, නිෂ්පාදන ප්‍රමාණය නොවේ. දිගු `POST /v1/responses` සිරුරු (පණිවිඩ සිය ගණනක්, මෙවලම් දස ගණනක්) සම්පීඩනය අතරතුර බහු-මතක ප්‍රස්ථාර රඳවා ගනී. අතිච්ඡාදනය වන ~ 3 MiB / ~ 750k-ටෝකන් ඉල්ලීම් දෙකක් V8 ගබ්සා කර ඇත** 12 GiB** පැරණි අවකාශය (`FATAL ERROR: Reached heap limit`) සහ 16 GiB cgroup OOM. [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849) බලන්න.
 
-**cgroup `--memory` heap එකට වඩා වැඩි ලෙස සකසන්න** — ස්වදේශීය buffers, SQLite සහ සම්පීඩන අතරමැදි දත්ත V8 පිටත පවතී.
+ප්රමාණය** cgroup `--memory` ගොඩට ඉහළින්** — ස්වදේශීය බෆර, SQLite, සහ සම්පීඩන අතරමැදි V8 ට පිටතින් පිහිටා ඇත.
 
-| වැඩභාරය                                    | `OMNIROUTE_MEMORY_MB`        | Container / cgroup         | සටහන්                                                                                                            |
-| ------------------------------------------ | ---------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| උපකරණ පුවරුව, එක් සැහැල්ලු කතාබහක්         | `1024` (රූපයේ පෙරනිමිය)      | ≥2 GiB                     |                                                                                                                  |
-| එක් කේතකරණ නියෝජිතයෙක් (Claude/Codex/Grok) | `8192`                       | ≥10 GiB                    | සාමාන්ය තනි සැසි `/v1/responses`                                                                                 |
-| සමගාමී දිගු `/v1/responses` දෙකක්          | `10240`–`12288`              | ≥12–16 GiB                 | ~12 GiB heap එකකදී V8 නවතා දැමීම මිනුම් කර ඇත                                                                    |
-| සමගාමී දිගු සන්දර්භ තුනක් හෝ වැඩි ගණනක්    | එක් ක්රියාවලියක සිදු නොකරන්න | අනුක්රමික කරන්න / වැඩි RAM | පෙරනිමි බර වැඩභාර පිළිගැනීම එකවර ක්රියාත්මක වන 1කට සීමා වේ; RAM වැඩි නොකර එය ඉහළ දැමීමෙන් නවතා දැමීම නැවත ඇති වේ |
+| වැඩ බර                                      | `OMNIROUTE_MEMORY_MB`        | බහාලුම් / cgroup      | සටහන්                                                                                          |
+| ------------------------------------------- | ---------------------------- | --------------------- | ---------------------------------------------------------------------------------------------- |
+| උපකරණ පුවරුව, එක් සැහැල්ලු කතාබස්           | `1024` (රූපය පෙරනිමිය)       | ≥2 GiB                |                                                                                                |
+| එක් කේතීකරණ නියෝජිතයෙක් (Claude/Codex/Grok) | `8192`                       | ≥10 GiB               | සාමාන්‍ය තනි සැසි `/v1/responses`                                                              |
+| සමගාමී දිගු `/v1/responses` දෙකක්           | `10240`–`12288`              | ≥12–16 GiB            | ~ 12 GiB ගොඩකින් V8 මනින ලදී                                                                   |
+| + සමගාමී දිගු සන්දර්භ තුනක්                 | එක් ක්‍රියාවලියක් මත නොකරන්න | අනුක්‍රමික / වැඩි RAM | පෙරනිමි හෙවිවේට් ප්‍රවේශය 1 ගුවන් යානය තුළ; RAM නොමැතිව එය ඉහළ නැංවීම ගබ්සාව නැවත හඳුන්වා දෙයි |
 
-`OMNIROUTE_MEMORY_MB` **සකසා නොමැති** විට bare metal මත `omniroute serve` RAM වලින් ~35%කට ක්රමාංකනය කරයි (`[512, 4096]` පරාසයට සීමා කර). Docker සෑම විටම `1024` සකසන බැවින්, නිල රූපය තුළ එම ක්රමාංකනය කිසි විටෙකත් ක්රියාත්මක නොවේ.
+හිස් ලෝහ මත `omniroute serve` ක්‍රමාංකනය කරයි ~RAM හි 35% (clamped `[512, 4096]`) `OMNIROUTE_MEMORY_MB` වූ විට** සකස් නොකළ** . Docker සැමවිටම `1024` සකසයි, එවිට ක්‍රමාංකනය කිසි විටෙකත් නිල රූපයේ ක්‍රියාත්මක නොවේ.
 
 ```bash
 docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
   -e OMNIROUTE_MEMORY_MB=8192 --memory=10g \
-  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data diegosouzapw/omniroute:latest
+  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
 
 ## තීරණාත්මක පරිසර විචල්ය
@@ -365,20 +362,13 @@ docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
 | `PROD_DASHBOARD_PORT`         | `docker-compose.prod.yml` සඳහා ධාරක-පාර්ශ්වීය උපකරණ පුවරු පෝට් එක                                                                                                                                                                                                                         | `20130`                 |
 | `CLIPROXYAPI_PORT`            | `cliproxyapi` සයිඩ්කාර් එක සඳහා ධාරක-පාර්ශ්වීය පෝට් එක                                                                                                                                                                                                                                    | `8317`                  |
 
-## උපමාර්ගයක Reverse Proxy (Traefik / nginx)
+## උප මාර්ගයක ප්‍රතිලෝම ප්‍රොක්සි (Traefik / nginx)
 
-Next.js `basePath` එක standalone bundle එක තුළට compile කෙරේ. OmniRoute විසින් යෙදුමේ root හි ඇති sentinel ගොනුවක build කරන ලද අගය සටහන් කරයි (`npm run build` අතරතුර ලියනු ලබන අතර,
-`scripts/docker/ensure-docker-base-path.mjs` මඟින් කියවනු ලැබේ) සහ container එක ආරම්භ වන විට එය
-`OMNIROUTE_BASE_PATH` සමඟ සසඳයි. ඒවා වෙනස් වන විට සහ image එක domain root සඳහා
-build කර ඇති විට, entrypoint එක `node dev/run-standalone.mjs` ධාවනය වීමට පෙර
-standalone manifests, ඇතුළත් කර ඇති `basePath`/`assetPrefix` literals (Next 16 විසින් SSR asset URLs
-`assetPrefix` වෙතින් පමණක් render කරයි — patcher එක උපමාර්ගය එයටද පිටපත් කරයි), build කර ඇති
-`/_next/static` asset URLs (client-reference manifests, media imports, පෙර-render කළ
-error pages) සහ client `process.env` shim එක නැවත ලියයි.
+Next.js `basePath` is compiled into the standalone bundle. OmniRoute records the baked value in a sentinel file at the app root (written during `npm run build`; read by `scripts/docker/ensure-docker-base-path.mjs`) and compares it with `OMNIROUTE_BASE_PATH` when the container starts. When they differ and the image was built for the domain root, the entrypoint rewrites the standalone manifests, the embedded `basePath`/`assetPrefix` literals (Next 16 renders SSR asset URLs from `assetPrefix` alone — the patcher mirrors the subpath into it), the baked `/_next/static` asset URLs (client-reference manifests, media imports, prerendered error pages) and the client `process.env` shim before `node dev/run-standalone.mjs` runs.
 
-### Compose build (නිර්දේශිතයි)
+### ගොඩනඟන්න (නිර්දේශිත)
 
-`.env` තුළ variables දෙකම සකසා, image එක සහ runtime එක එකඟ වන පරිදි නැවත build කරන්න:
+`.env` හි විචල්‍ය දෙකම සකසන්න, ඉන්පසු රූපය සහ ධාවන කාලය එකඟ වන පරිදි නැවත ගොඩනඟන්න:
 
 ```bash
 # .env
@@ -390,70 +380,52 @@ NEXT_PUBLIC_BASE_URL=https://myhostname.example.com/omniroute
 docker compose --profile base up -d --build
 ```
 
-`docker-compose.yml` මඟින් `OMNIROUTE_BASE_PATH`, Docker build-arg එකක් ලෙසත්
-runtime environment variable එකක් ලෙසත් යොමු කරයි.
+`docker-compose.yml` `OMNIROUTE_BASE_PATH` Docker build-arg ලෙස සහ ධාවන කාල පරිසර විචල්‍යයක් ලෙස ඉදිරියට යයි.
 
-### පෙර-build කළ root image එක + runtime උපමාර්ගය
+### පෙර-සාදන ලද මූල රූපය + ධාවන කාල උපපථය
 
-ප්රකාශිත `diegosouzapw/omniroute:*` images domain root සඳහා build කර ඇත. ඔබට තවමත්
-runtime අවස්ථාවේදී `OMNIROUTE_BASE_PATH` සැකසිය හැක; container එක startup අවස්ථාවේදී bundle එක එක් වරක් patch කරයි.
-එයට ගැළපෙන public origin එකද සමඟ සකසන්න:
+ප්‍රකාශිත `cheaperinference/omniroute:*` පින්තූර වසම් මූල සඳහා ගොඩනගා ඇත. ඔබට තවමත් ධාවන වේලාවේදී `OMNIROUTE_BASE_PATH` සැකසිය හැක; කන්ටේනරය ආරම්භයේදී වරක් බණ්ඩලය පැච් කරයි. ගැළපෙන පොදු සම්භවය සමඟ එය යුගල කරන්න:
 
 ```yaml
 services:
   omniroute:
-    image: diegosouzapw/omniroute:latest
+    image: cheaperinference/omniroute:latest
     environment:
       OMNIROUTE_BASE_PATH: /omniroute
       NEXT_PUBLIC_BASE_URL: https://myhostname.example.com/omniroute
 ```
 
-**සම්පූර්ණ** බාහිර path එක forward කිරීමට reverse proxy එක වින්යාස කරන්න (prefix එක ඉවත් නොකරන්න).
-Next.js වෙත `/omniroute/...` ලැබී, assets
-`/omniroute/_next/...` වෙතින් සපයන පරිදි, Traefik විසින් `StripPrefix` නොමැතිව
-`PathPrefix(`/omniroute`)` container එක වෙත route කළ යුතුය.
+ඉදිරියට යාමට ප්‍රතිලෝම ප්‍රොක්සිය වින්‍යාස කරන්න** පූර්ණ** බාහිර මාර්ගය (උපසර්ගය ඉවත් නොකරන්න). Traefik විසින් `PathPrefix(`/ omniroute `)` `StripPrefix` නොමැතිව කන්ටේනරය වෙත යොමු කළ යුතුය, එබැවින් Next.js හට `/omniroute/...` ලැබෙන අතර `/omniroute/_next/...` වෙතින් වත්කම් සේවය කරයි.
 
-Docker healthcheck එක, සක්රිය `OMNIROUTE_BASE_PATH` prefix කර ඇති සැහැල්ලු `/healthz` lifecycle endpoint එක
-probe කරයි. මානව/dashboard diagnostics සඳහා `/api/monitoring/health` තවමත් ලබාගත හැක;
-container HEALTHCHECK එක නැවත එයට යොමු කිරීමට (උදාහරණයක් ලෙස ගැඹුරු health enforcement සඳහා),
-`OMNIROUTE_HEALTHCHECK_PATH=/api/monitoring/health` සකසන්න.
-එම path එක **ගැඹුරු** පරීක්ෂාවකි (DB + monitoring summary) — ඔබ එය නැවත සක්රිය කිරීමට තෝරාගන්නේ නම්,
-Docker හි අඩු වාර ගණනකින් ක්රියාත්මක වන `HEALTHCHECK` සඳහා සුදුසු නමුත් Kubernetes `livenessProbe`
-intervals සඳහා **සුදුසු නොවේ**.
+Docker සෞඛ්‍ය පරීක්‍ෂණය සක්‍රිය `OMNIROUTE_BASE_PATH` සමඟ උපසර්ග කර ඇති සැහැල්ලු `/healthz` ජීවන චක්‍ර අන්ත ලක්ෂ්‍යය පරීක්‍ෂා කරයි. human/dashboard රෝග විනිශ්චය සඳහා `/api/monitoring/health` ඉතිරිව ඇත; කන්ටේනරය HEALTHCHECK ආපසු ඒ දෙසට යොමු කිරීමට (උදාහරණයක් ලෙස ගැඹුරු සෞඛ්‍ය බලාත්මක කිරීම සඳහා), `OMNIROUTE_HEALTHCHECK_PATH=/api/monitoring/health` සකසන්න. එම මාර්ගය ඒ** ගැඹුරු** පරීක්ෂා කරන්න (DB + අධීක්ෂණ සාරාංශය) ඔබ ආපසු ඇතුළු වන්නේ නම්, Docker හි කලාතුරකින් සිදුවන `HEALTHCHECK` සඳහා සුදුසු —, නමුත්** නැත** Kubernetes `livenessProbe` අන්තරයන් සඳහා.
 
-orchestrators (Kubernetes, Nomad, ආදිය) සඳහා:
+වාද්‍ය වෘන්දකයන් සඳහා (කුබර්නෙට්ස්, නෝමාඩ්, ආදිය):
 
-| Probe           | වඩාත් සුදුසුයි                                                       | වළකින්න                                                 |
-| --------------- | -------------------------------------------------------------------- | ------------------------------------------------------- |
-| Liveness        | HTTP `GET /livez`, හෝ ප්රධාන port එකේ TCP (`PORT`, පෙරනිමිය `20128`) | liveness ලෙස `/api/monitoring/health`                   |
-| Readiness       | HTTP `GET /healthz`                                                  | event-loop එක කාර්යබහුල වීම dead ලෙස සලකන දැඩි timeouts |
-| Deep / blackbox | `/api/monitoring/health`                                             | —                                                       |
+| විමර්ශනය කරන්න       | කැමති                                                             | වළකින්න                                                   |
+| -------------------- | ----------------------------------------------------------------- | --------------------------------------------------------- |
+| සජීවී බව             | HTTP `GET /livez`, හෝ ප්‍රධාන වරායේ TCP (`PORT`, default `20128`) | `/api/monitoring/health` සජීවී ලෙස                        |
+| සූදානම               | HTTP `GET /healthz`                                               | කාර්යබහුල වූ Event-loop මිය ගිය ලෙස සලකන දැඩි කාල සීමාවන් |
+| ගැඹුරු / කළු පෙට්ටිය | `/api/monitoring/health`                                          | —                                                         |
 
-`/healthz` මඟින් process lifecycle එක (`ok` / `starting` / `stopping`) වාර්තා කරයි. `/livez` යනු
-process එක සජීවීද යන්න පමණක් පරීක්ෂා කිරීමකි (handler එක ධාවනය කළ හැකි සෑම අවස්ථාවකම 200; එය
-readiness සඳහා රැඳී නොසිටී). මේ දෙකම request handling ක්රියාත්මක වන Node event loop එකේම
-තවමත් ධාවනය වන බැවින්, CPU-bound catalog හෝ compression කාර්යයන්ට ඒවා ප්රමාද කළ හැක —
-කාර්යබහුල ≠ dead. HTTP probes කල් ඉකුත් වුවහොත් TCP liveness භාවිතයට ප්රමුඛත්වය දෙන්න.
-සම්පූර්ණ probe මාර්ගෝපදේශය:
-[Monitoring මාර්ගෝපදේශය — Kubernetes probe නිර්දේශ](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+`/healthz` ක්‍රියාවලි ජීවන චක්‍රය වාර්තා කරයි (`ok` / `starting` / `stopping`). `/livez` යනු ක්‍රියාවලි-සජීවී පමණි (හැසිරුම්කරුට ක්‍රියාත්මක විය හැකි සෑම විටම 200; එය සූදානම සඳහා බලා සිටින්නේ නැත). දෙකම තවමත් ඉල්ලීම් හැසිරවීම ලෙස එකම Node සිද්ධි පුඩුවක් මත ධාවනය වේ, එබැවින් CPU-බැඳි නාමාවලිය හෝ සම්පීඩන කාර්යය — කාර්යබහුල ≠ මියයාම ප්‍රමාද කළ හැක. HTTP පරීක්ෂණ කාලය අවසන් නම් TCP සජීවීතාවයට කැමති වන්න. සම්පූර්ණ පරීක්ෂණ මාර්ගෝපදේශය: [අධීක්ෂණ මාර්ගෝපදේශය — Kubernetes පරීක්ෂණ නිර්දේශ](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations).
 
-## Caddy සමඟ Docker Compose (HTTPS Auto-TLS)
+## Docker Caddy සමඟ රචනා කරන්න (HTTPS Auto-TLS)
 
-Caddy හි ස්වයංක්රීය SSL සැපයීම භාවිතයෙන් OmniRoute ආරක්ෂිතව නිරාවරණය කළ හැක. ඔබගේ වසමේ DNS A වාර්තාව ඔබගේ සේවාදායකයේ IP ලිපිනය වෙත යොමු වන බව සහතික කරගන්න.
+Caddy හි ස්වයංක්‍රීය SSL ප්‍රතිපාදන භාවිතයෙන්OmniRoute ආරක්ෂිතව නිරාවරණය කළ හැක. ඔබගේ වසමේ DNS A වාර්තාව ඔබගේ සේවාදායකයේ IP වෙත යොමු වන බව සහතික කර ගන්න.
 
 ```yaml
 services:
   omniroute:
-    image: diegosouzapw/omniroute:latest
+    image: cheaperinference/omniroute:latest
     container_name: omniroute
     restart: unless-stopped
     volumes:
       - omniroute-data:/app/data
     environment:
       - PORT=20128
-      # OAuth ආපසු කැඳවීම්, උපකරණ පුවරු සබැඳි සහ ජනනය කළ පොදු URL සඳහා බ්රවුසරය මුහුණ දෙන මූලාරම්භය.
+      # Browser-facing origin for OAuth callbacks, dashboard links, and generated public URLs.
       - NEXT_PUBLIC_BASE_URL=https://your-domain.com
-      # නියමිත කාර්යයන් / ස්වයං-ලබාගැනීම් සඳහා අභ්යන්තර සේවාදායකයෙන්-සේවාදායකයට URL එක.
+      # Internal server-to-server URL for scheduled jobs / self-fetches.
       - BASE_URL=http://omniroute:20128
       - AUTH_COOKIE_SECURE=true
 
@@ -470,12 +442,7 @@ volumes:
   omniroute-data:
 ```
 
-Caddy විසින් upstream බහාලුම සඳහා සම්මත යොමුකිරීමේ ශීර්ෂක සකසයි. OAuth ආපසු කැඳවීම් සහ ජනනය කළ පොදු
-සබැඳි සඳහා සම්මත පොදු මූලාරම්භය ලෙස OmniRoute විසින් `NEXT_PUBLIC_BASE_URL` භාවිත කරයි;
-සත්යාපිත උපකරණ පුවරු ලිවීම් එකම මූලාරම්භයේ ඉල්ලීම් සහ සැසියට බැඳුණු CSRF
-ආරක්ෂාව භාවිත කරයි. පැහැදිලි වින්යාසය වෙනුවට විශ්වාසදායක යොමු කළ ශීර්ෂකවලින් පොදු මූලාරම්භය
-ව්යුත්පන්න කිරීමට OmniRoute හිතාමතාම යොදාගන්නා උසස් යෙදවීම් සඳහා පමණක් `OMNIROUTE_TRUST_PROXY`
-සක්රීය කරන්න.
+Caddy උඩු ප්‍රවාහ කන්ටේනරය සඳහා සම්මත යොමු කිරීමේ ශීර්ෂ සකසයි. OmniRoute OAuth ඇමතුම් සහ ජනනය කරන ලද පොදු සබැඳි සඳහා කැනොනිකල් පොදු සම්භවය ලෙස `NEXT_PUBLIC_BASE_URL` භාවිතා කරයි; සත්‍යාපිත උපකරණ පුවරුව ලිවීම් එකම සම්භවයක් ඇති ඉල්ලීම් සහ සැසි-බන්ධිත CSRF ආරක්ෂාව භාවිතා කරයි. පැහැදිලි වින්‍යාස කිරීම වෙනුවට විශ්වාසදායක යොමු කළ ශීර්ෂයන්ගෙන් පොදු සම්භවය ලබා ගැනීමට ඔබට හිතාමතාම OmniRoute අවශ්‍ය නම් උසස් යෙදවුම් සඳහා පමණක් `OMNIROUTE_TRUST_PROXY` සබල කරන්න.
 
 ## Cloudflare Quick Tunnel
 
@@ -492,49 +459,51 @@ Docker යෙදවීම් සඳහා වන උපකරණ පුවරු
 - Docker අනුරූ පද්ධති CA මූලයන් සමඟ පැමිණ ඒවා කළමනාකරණය කළ `cloudflared` වෙත ලබා දෙයි; එමඟින් උමඟ බහාලුම තුළ ආරම්භ වන විට TLS විශ්වාස අසාර්ථකවීම් වළක්වයි.
 - OmniRoute විසින් එකක් බාගත කිරීම වෙනුවට පවතින ද්විමය ගොනුවක් භාවිත කිරීමට ඔබට අවශ්ය නම් `CLOUDFLARED_BIN=/absolute/path/to/cloudflared` සකසන්න.
 
-## අනුරූ ටැග
+## රූප ටැග්
 
-| අනුරුව                   | ටැගය     | ප්රමාණය | විස්තරය                                           |
-| ------------------------ | -------- | ------- | ------------------------------------------------- |
-| `diegosouzapw/omniroute` | `latest` | ~250MB  | ඉහළම **ප්රකාශිත** ස්ථායී SemVer (git `main` නොවේ) |
-| `diegosouzapw/omniroute` | `3.8.0`  | ~250MB  | GitOps සඳහා මෙම ටැග පන්තිය ස්ථිර කරන්න            |
+| රූපය                         | ටැග් කරන්න | ප්රමාණය | විස්තරය                                                       |
+| ---------------------------- | ---------- | ------- | ------------------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest`   | ~ 250MB | ඉහළම** ප්රකාශයට පත් කරන ලදී** ස්ථාවර SemVer (git `main` නොවේ) |
+| `cheaperinference/omniroute` | `3.8.54`   | ~ 250MB | GitOps සඳහා මෙම ටැග් පන්තිය අමුණන්න                           |
 
-බහු-වේදිකා manifest එක: ස්වදේශීය `linux/amd64` + `linux/arm64` (Apple Silicon, AWS Graviton, Raspberry Pi). Docker විසින් ගැළපෙන ගෘහනිර්මාණය ස්වයංක්රීයව තෝරයි; ARM ධාරක මත AMD64 අනුකරණය බලයෙන් යෙදීමට අවශ්ය නම් `--platform linux/amd64` ලබා දෙන්න.
+එකම රූප නිධි තුනකට ප්‍රකාශනය කරනු ලැබේ, එක් ගෘහ නිර්මාණ ශිල්පයට සමාන සංග්‍රහයන් ඇත: `cheaperinference/omniroute` (Docker Hub, ලාභ අනුමාන සංවිධානය, 3.8.53 සිට), `ghcr.io/cheaper-inference/omniroute` සහ ලෙගසි `diegosouzapw/omniroute`, එහි ඇදීමේ ඉතිහාසය තබා ගන්නා අතර තවමත් සෑම නිකුතුවක්ම ලබා ගනී. පවතින `diegosouzapw/omniroute` යෙදවීම් යාවත්කාලීන වෙමින් පවතී; රූපයේ නම මාරු කිරීම විකල්ප වේ. පහත `:next` / `:next-web` පූර්ව නිකුතු නාලිකාව `diegosouzapw/omniroute` සහ GHCR වෙත පමණක් ප්‍රකාශනය කෙරේ.
 
-### නිකුතු නාලිකා
+බහු-වේදිකා මැනිෆෙස්ටය: `linux/amd64` + `linux/arm64` ස්වදේශික (Apple Silicon, AWS Graviton, Raspberry Pi). Docker ගැලපෙන ගෘහ නිර්මාණ ශිල්පය ස්වයංක්‍රීයව තෝරා ගනී; ඔබට ARM ධාරක මත AMD64 අනුකරණය බල කිරීමට අවශ්‍ය නම් `--platform linux/amd64` සමත් වන්න.
 
-OmniRoute ස්ථායී නිකුතු, සක්රීය නිකුතු-ශාඛා පරීක්ෂණ සහ සංවර්ධන ගොඩනැගීම් සඳහා වෙන වෙනම Docker නාලිකා ප්රකාශයට පත් කරයි.
+### නාලිකා නිකුත් කරන්න
 
-| නාලිකාව                         | මූලාශ්රය                          | වෙනස් කළ හැකි බව                 | නිර්දේශිත භාවිතය                                                                                                              |
-| ------------------------------- | --------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `:<version>` / `:<version>-web` | අත්සන් කළ/අනුවාදගත නිකුතුව        | වෙනස් කළ නොහැක                   | නිශ්චිත නිකුතුවකට ස්ථිර කළ නිෂ්පාදන යෙදවීම්                                                                                   |
-| `:latest` / `:latest-web`       | ඉහළම **ප්රකාශිත** ස්ථායී SemVer   | වෙනස් කළ හැකි ස්ථායී යොමුව       | SemVer ප්රකාශන කාර්යයකින් **පසුව** ස්ථායී නිකුතු අනුගමනය කරයි — `main` හෝ නිකුත් නොකළ `release/v*` commits අනුගමනය **නොකරයි** |
-| `:next` / `:next-web`           | වත්මන් පෙරනිමි `release/v*` ශාඛාව | වෙනස් කළ හැකි පූර්ව-නිකුතු යොමුව | සක්රීය නිකුතු ශාඛාවට එක් කර ඇති නමුත් තවමත් ස්ථායී නිකුතුවක නොමැති නිවැරදි කිරීම් පරීක්ෂා කිරීම                               |
-| `:main` / `:main-web`           | `main` ශාඛාව                      | වෙනස් කළ හැකි සංවර්ධන යොමුව      | සංවර්ධන සහ ඒකාබද්ධ කිරීමේ පරීක්ෂණ සඳහා පමණි                                                                                   |
+OmniRoute ස්ථාවර නිකුතු සඳහා වෙනම Docker නාලිකා ප්‍රකාශයට පත් කරයි, සක්‍රීය නිකුතු-ශාඛා පරීක්ෂණ සහ සංවර්ධන ගොඩනැගීම්.
 
-#### වෙබ්-සැසි සපයන්නන්: `-web` අනුරූ
+| නාලිකාව                         | මූලාශ්රය                                    | විකෘතිතාව                               | නිර්දේශිත භාවිතය                                                                                                                    |
+| ------------------------------- | ------------------------------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `:<version>` / `:<version>-web` | Signed/versioned නිකුතුව                    | වෙනස් කළ නොහැකි                         | නිශ්චිත නිකුතුවක් නියම කරන නිෂ්පාදන යෙදවීම්                                                                                         |
+| `:latest` / `:latest-web`       | ඉහළම** ප්රකාශයට පත් කරන ලදී** ස්ථාවර SemVer | වෙනස් කළ හැකි ස්ථායී දර්ශකය             | ස්ථාවර නිකුතු අනුගමනය කරයි** පසු** SemVer ප්‍රකාශන කාර්යය — කරයි** නැත** `main` හෝ නිකුත් නොකළ `release/v*` කැපවීම් නිරීක්ෂණය කරන්න |
+| `:next` / `:next-web`           | වත්මන් පෙරනිමි `release/v*` ශාඛාව           | විකෘති කළ හැකි පූර්ව මුදා හැරීමේ දර්ශකය | සක්‍රිය මුදා හැරීමේ ශාඛාව මත පතිත වී ඇති නමුත් තවමත් ස්ථාවර නිකුතුවක නොමැති පරීක්ෂණ නිවැරදි කිරීම්                                  |
+| `:main` / `:main-web`           | `main` ශාඛාව                                | වෙනස් කළ හැකි සංවර්ධන දර්ශකය            | සංවර්ධනය සහ ඒකාබද්ධතා පරීක්ෂණ පමණි                                                                                                  |
 
-ඉහත සෑම නාලිකාවක්ම `runner-web` අදියරෙන් ගොඩනැගූ `-web` ටැගයක් (`:latest-web`, `:<version>-web`, `:next-web`, `:main-web`) ලෙසද පවතී — එය එම අනුරුවටම Playwright සහ Chromium බ්රවුසරයක් එක් කළ අනුරුවකි. සාමාන්ය අනුරුව Chromium **නොමැතිව** ලබාදේ; `gemini-web`, `claude-web` සහ `claude-turnstile` සඳහා එය අවශ්ය වේ.
+#### වෙබ් සැසි සපයන්නන්: `-web` රූප
 
-අසාර්ථක වීම ආරම්භයේදී නොව පසුව සිදු වේ: එම සපයන්නන් තම ආකෘති ලැයිස්තුගත කර උපකරණ පුවරුවේ සම්බන්ධ වී ඇති ලෙස පෙන්වන අතර, පළමු ඉල්ලීම පමණක් පහත දෝෂය සමඟ අසාර්ථක වේ
+ඉහත සෑම නාලිකාවක්ම `-web` ටැගයක් ලෙස දෙගුණ කරයි (`:latest-web`, `:<version>-web`, `:next-web`, `:main-web`), `runner-web` අදියරේ — එකම රූපය සහ Playwright සහ Chromium බ්‍රවුසරයකින් ගොඩනගා ඇත. සරල රූප නැව්** තොරව** ක්රෝමියම්; `gemini-web`, `claude-web` සහ `claude-turnstile` එය අවශ්‍යයි.
+
+අසාර්ථක වීම කල් දමා ඇත, ආරම්භක වේලාව නොවේ: එම සපයන්නන් ඔවුන්ගේ ආකෘති ලැයිස්තුගත කර උපකරණ පුවරුවේ සම්බන්ධ වී ඇති පරිදි පෙන්වයි, සහ පළමු ඉල්ලීම පමණක් අසාර්ථක වේ
 
 ```
 [500]: Failed to load external module playwright: Error: Cannot find module
 '/app/node_modules/playwright/node_modules/playwright-core/browsers.json'
 ```
 
-ඔබ එම සපයන්නන් භාවිත කරන්නේ නම්, ඔබ දැනට භාවිත කරන නාලිකාවේ `-web` ටැගය pull කරන්න — වෙනත් කිසිවක් වෙනස් නොවේ. npm/CLI ස්ථාපනයකදී (Docker අනුරුවක් නොමැතිව), ඊට සමානව අස්ථානගත වී ඇත්තේ බ්රවුසර ද්විමය ගොනුවයි: ධාරකය මත `npx playwright install chromium` ධාවනය කරන්න.
+ඔබ එම සපයන්නන් භාවිතා කරන්නේ නම්, ඔබ දැනටමත් — හි සිටින නාලිකාවේ `-web` ටැගය අදින්න, වෙන කිසිවක් වෙනස් නොවේ. npm/CLI ස්ථාපනයකදී ( Docker රූපයක් නැත), සමාන අතුරුදහන් කොටස බ්‍රවුසර ද්විමය වේ: ධාරකය මත `npx playwright install chromium` ධාවනය කරන්න.
 
-#### පූර්ව-නිකුතු නාලිකාව භාවිත කිරීම
+#### පූර්ව මුදා හැරීමේ නාලිකාව භාවිතා කිරීම
 
-`next` නාලිකාව වත්මන් පෙරනිමි `release/v*` ශාඛාවට සිදු කරන සෑම push කිරීමකදීම නැවත ගොඩනඟන අතර AMD64 සහ ARM64 යන දෙක සඳහාම ප්රකාශයට පත් කෙරේ. පැරණි නඩත්තු ශාඛාවලට එය උඩින් ලිවිය නොහැක. ඊළඟ ස්ථාවර ටැගය නිර්මාණය කිරීමට පෙර සක්රිය නිකුතු ශාඛාවට ඒකාබද්ධ කර ඇති නිවැරදි කිරීම් සඳහා මෙම නාලිකාව pull කළ හැකි image එකක් සපයයි.
+`next` නාලිකාව වත්මන් පෙරනිමි `release/v*` ශාඛාව වෙත සෑම තල්ලුවකින්ම නැවත ගොඩනඟා ඇති අතර AMD64 සහ ARM64 යන දෙකටම ප්‍රකාශනය කෙරේ. පැරණි නඩත්තු ශාඛාවලට එය නැවත ලිවිය නොහැක. මීළඟ ස්ථායී ටැගය කපා හැරීමට පෙර සක්‍රිය මුදා හැරීමේ ශාඛාවට ඒකාබද්ධ වී ඇති නිවැරදි කිරීම් සඳහා නාලිකාව අදින්න හැකි රූපයක් සපයයි.
 
 ```bash
 docker pull diegosouzapw/omniroute:next
 docker pull diegosouzapw/omniroute:next-web
 ```
 
-Docker Compose සඳහා, තෝරාගත් profile එක භාවිත කරන image ටැගය අතික්රමණය කර, ඉන්පසු service එක pull කර නැවත නිර්මාණය කරන්න:
+Docker Compose සඳහා, තෝරාගත් පැතිකඩ විසින් භාවිතා කරන ලද රූප ටැගය අභිබවා යන්න, ඉන්පසු සේවාව අදින්න සහ ප්‍රතිනිර්මාණය කරන්න:
 
 ```yaml
 services:
@@ -547,32 +516,32 @@ docker compose pull
 docker compose up -d
 ```
 
-#### ආරක්ෂාව සහ පෙර තත්ත්වයට ප්රතිවර්තනය
+#### ආරක්ෂාව සහ ආපසු හැරීම
 
-`next` යනු වෙනස් වෙමින් පවතින පූර්ව-නිකුතු නාලිකාවකි. සක්රිය නිකුතු ශාඛාවට සිදු කරන ඕනෑම push කිරීමකදී එය වෙනස් විය හැකි අතර, එය **නිෂ්පාදන භාවිතය සඳහා සහාය නොදක්වයි**. නිශ්චිත build එකක් ඇගයීමේදී image digest එක pin කරන්න:
+`next` යනු පාවෙන පූර්ව මුදා හැරීමේ නාලිකාවකි. සක්‍රීය මුදා හැරීමේ ශාඛාව වෙත ඕනෑම තල්ලුවක් මත එය වෙනස් විය හැක** නිෂ්පාදන භාවිතය සඳහා සහාය නොදක්වයි** . නිශ්චිත ගොඩනැගීමක් තක්සේරු කරන අතරතුර රූප ජීර්ණය අමුණන්න:
 
 ```bash
 docker pull diegosouzapw/omniroute:next
 docker image inspect diegosouzapw/omniroute:next --format '{{index .RepoDigests 0}}'
 ```
 
-පරීක්ෂා කිරීමට පෙර, OmniRoute data volume එක හෝ bind-mounted data directory එක උපස්ථ කරන්න. පෙර තත්ත්වයට ප්රතිවර්තනය කිරීමට, කලින් භාවිත කළ ස්ථාවර version එක හෝ digest එක ප්රතිස්ථාපනය කර container එක නැවත නිර්මාණය කරන්න:
+පරීක්ෂා කිරීමට පෙර, OmniRoute දත්ත පරිමාව හෝ බැඳුණු දත්ත නාමාවලිය උපස්ථ කරන්න. ආපසු පෙරළීමට, කලින් භාවිත කළ ස්ථායී අනුවාදය ප්‍රතිසාධනය කරන්න හෝ බහාලුම දිරවා ප්‍රතිනිර්මාණය කරන්න:
 
 ```bash
-docker pull diegosouzapw/omniroute:<stable-version>
+docker pull cheaperinference/omniroute:<stable-version>
 docker compose up -d
 ```
 
-නිකුතු-ශාඛා build එකකට කිසිවිටෙක `latest` ගෙන යා නොහැක; ස්ථාවර යොමුව ප්රවර්ධනය කළ හැක්කේ සුදුසුකම් ලත් ස්ථාවර semantic version එකකට පමණි. `next` images විසින් නිකුතු image පරීක්ෂාව සහ අවහිර කරන CRITICAL-අවදානම් දොරටුව තවදුරටත් රඳවා ගනී.
+නිකුතු-ශාඛා ගොඩනැගීමකට කිසිදා `latest` චලනය කළ නොහැක; ස්ථායී දර්ශකය ප්‍රවර්ධනය කළ හැක්කේ සුදුසුකම් ලත් ස්ථාවර අර්ථකථන අනුවාදයක් පමණි. `next` පින්තූර මුදා හැරීමේ රූප පරීක්ෂාව රඳවා තබා ගන්නා අතර විවේචනාත්මක අවදානම් දොරටුව අවහිර කරයි.
 
-**`latest` යනු git සඳහා යාවත්කාලීනභාවය පිළිබඳ සහතිකයක් නොවේ.** `main` හෝ සක්රිය `release/v*` ශාඛාවට ඒකාබද්ධ කළ නිවැරදි කිරීම්, ස්ථාවර SemVer image එකක් ප්රකාශයට පත් කර publish job එක විසින් `:latest` ප්රවර්ධනය කරන තුරු **`:latest` තුළ නොමැත** (එම SemVer එකට සමාන digest එකකි). GitHub දැනටමත් නිවැරදි කිරීම පෙන්වන නමුත් `latest` වෙනස් නොවී ඇති බව පෙනේ නම්, නිකුතු ශාඛාව පරීක්ෂා කිරීමට `:next` pull කරන්න, නැතහොත් SemVer ටැගය ලැබෙන තෙක් රැඳී සිටින්න.
+**`latest` යනු git සඳහා මුදල් ඇපයක් නොවේ.** `main` හෝ සක්‍රිය `release/v*` ශාඛාව මත ඒකාබද්ධ කළ නිවැරදි කිරීම් වේ** නැත** ස්ථාවර SemVer රූපයක් ප්‍රකාශනය වන තෙක් සහ ප්‍රකාශන කාර්යය `:latest` ප්‍රවර්ධනය කරන තෙක් `:latest` SemVerGitHub දැනටමත් නිවැරදි කිරීම පෙන්වන අතර `latest` ශීත කළ බවක් පෙනේ නම්, මුදා හැරීමේ ශාඛාව පරීක්ෂා කිරීමට හෝ SemVer ටැගය සඳහා රැඳී සිටීමට `:next` අදින්න.
 
-| ඔබට අවශ්ය දේ                                                                      | භාවිත කරන්න                             |
-| --------------------------------------------------------------------------------- | --------------------------------------- |
-| වෙනස් නොවිය යුතු GitOps / නිෂ්පාදන පරිසරය                                         | `:X.Y.Z` (හෝ image digest එක) pin කරන්න |
-| ප්රකාශිත ස්ථාවර නිකුතු අනුගමනය කර එක් එක් නිකුතුවේදී නැවත නිර්මාණය කිරීම පිළිගන්න | `:latest`                               |
-| නිකුත් නොකළ `release/v*` commits පරීක්ෂා කරන්න                                    | `:next` (නිෂ්පාදනය සඳහා නොවේ)           |
-| `main` පරීක්ෂා කරන්න                                                              | `:main` (නිෂ්පාදනය සඳහා නොවේ)           |
+| ඔබට අවශ්යයි                                                             | භාවිතා කරන්න                 |
+| ----------------------------------------------------------------------- | ---------------------------- |
+| ප්ලාවිත නොවිය යුතුGitOps / නිෂ්පාදනය                                    | Pin `:X.Y.Z` (හෝ රූප ජීර්ණය) |
+| ප්‍රකාශිත ස්ථාවරයන් අනුගමනය කර එක් එක් නිකුතුවේ ප්‍රතිනිර්මාණය පිළිගන්න | `:latest`                    |
+| නිකුත් නොකළ `release/v*` කැපවීම් පරීක්ෂා කරන්න                          | `:next` (නිෂ්පාදනය නොවේ)     |
+| `main` පරීක්ෂා කරන්න                                                    | `:main` (නිෂ්පාදනය නොවේ)     |
 
 ## Docker තුළ Dashboard යාවත්කාලීන කිරීම්
 
@@ -635,13 +604,13 @@ sudo systemctl enable --now omniroute-update.path
 
 ## ලබා ගත හැකි බව: පෙරනිමි SQLite යනු තනි අනුරුවකි
 
-කොටස් Docker / Kubernetes OmniRoute වේ** එක් නෝඩ් ක්‍රියාවලියක් + එක් SQLite ලේඛකයෙක්** . ඉහළ ලබා ගත හැකි වේ** සහාය නොදක්වයි** එම ස්ථල විද්‍යාව මත.
+කොටස් Docker / Kubernetes OmniRoute වේ** එක් නෝඩ් ක්‍රියාවලියක් + එක් SQLite ලේඛකයෙක්** . ඉහළ ලබා ගත හැකි වේ** සහාය නොදක්වයි** ඒ ස්ථල විද්‍යාව මත.
 
-| සීමා කිරීම                                               | ප්රතිවිපාකය                                                                                                                                                                                                                                                                                                              |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| තනි ලේඛකයෙක්                                             | කරන්න** නැත** එකම SQLite ගොනුවට එරෙහිව අනුපිටපත් කිහිපයක් ධාවනය කරන්න. එය DB දූෂිත කරයි.                                                                                                                                                                                                                                 |
-| නැවත සාදන්න / නැවත ආරම්භ කරන්න / HEALTHCHECK ඝාතනය කරන්න | **සම්පූර්ණ ඇනහිටීම** පියාසර තුළ SSE, උපකරණ පුවරු සැසි, සහ මතක තත්ත්වය. සම්බන්ධිත සෑම සේවාදායකයා පහත වැටේ. හිස් අන්ත ලක්ෂ්‍ය කවුළුව තුළ නව ඉල්ලීම් ප්‍රතිලෝම ප්‍රොක්සියක් ලබා ගනී**`502 Bad Gateway: Unknown error`** , OmniRoute JSON නොවේ — සේවාලාභීන්ට මෙය සැපයුම්කරුගේ අසාර්ථකත්වයකින් වෙන්කර හඳුනාගත නොහැක (#11015). |
-| `/healthz` හා සමාන සිදුවීම් ලූපය                         | කාර්යබහුල නාමාවලියක් හෝ සම්පීඩන ටික් එකක් පරීක්ෂණ ප්‍රමාද කළ හැකිය; කෙටි කාල සීමාවක් පසුව නැවත ආරම්භ වේ** පමණි** අනුරුව.                                                                                                                                                                                                 |
+| සීමා කිරීම                                               | ප්රතිවිපාකය                                                                                                                                                                                                                                                                                                         |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| තනි ලේඛකයෙක්                                             | කරන්න** නැත** එකම SQLite ගොනුවට එරෙහිව අනුපිටපත් කිහිපයක් ධාවනය කරන්න. එය DB දූෂිත කරයි.                                                                                                                                                                                                                            |
+| නැවත සාදන්න / නැවත ආරම්භ කරන්න / HEALTHCHECK ඝාතනය කරන්න | **සම්පූර්ණ ඇනහිටීම** පියාසර තුළ SSE, උපකරණ පුවරු සැසි, සහ මතක තත්ත්වය. සම්බන්ධිත සෑම සේවාදායකයා පහත වැටේ. හිස් අන්ත ලක්ෂ්‍ය කවුළුව තුළ නව ඉල්ලීම් ප්‍රතිලෝම ප්‍රොක්සියක් ලබා ගනී**`502 Bad Gateway: Unknown error`** , OmniRoute JSON — සේවාලාභීන්ට මෙය සැපයුම්කරුගේ අසාර්ථකත්වයකින් (#11015) වෙන්කර හඳුනාගත නොහැක. |
+| `/healthz` හා සමාන සිදුවීම් ලූපය                         | කාර්යබහුල නාමාවලියක් හෝ සම්පීඩන ටික් එකක් පරීක්ෂණ ප්‍රමාද කළ හැකිය; කෙටි කාල සීමාවක් පසුව නැවත ආරම්භ වේ** පමණි** අනුරුව.                                                                                                                                                                                            |
 
 **පරීක්ෂණ matrix** ( [කුබර්නෙට්ස් විමර්ශන නිර්දේශ](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations) ද බලන්න):
 
@@ -651,9 +620,9 @@ sudo systemctl enable --now omniroute-update.path
 | සූදානම            | HTTP `GET /healthz`                                      | කාර්යබහුල වූ Event-loop මිය ගිය ලෙස සලකන දැඩි කාල සීමාවන් |
 | ගැඹුරු / මිනිසුන් | `/api/monitoring/health`                                 | ස්වයංක්‍රීය kubelet සජීවී බව                              |
 
-**වැඩිදියුණු කිරීම්:** සෑම සැසියක්ම පහත වැටෙනු ඇතැයි අපේක්ෂා කරන්න. ඔබට හැකි නම් ගනුදෙනුකරුවන් ඉවත් කරන්න; පෙරනිමි SQLite හි පෙරළීමේ යාවත්කාලීනයක් නොමැත. `restart: unless-stopped` plus Docker `HEALTHCHECK` රචනා කිරීම කන්ටේනරය සෞඛ්‍යයට අහිතකර වන එකම ක්‍රියාවලිය ප්‍රතිස්ථාපනය කරයි - එකම පිපිරුම් අරය.
+**වැඩිදියුණු කිරීම්:** සෑම සැසියක්ම පහත වැටෙනු ඇතැයි අපේක්ෂා කරන්න. ඔබට හැකි නම් ගනුදෙනුකරුවන් ඉවත් කරන්න; පෙරනිමි SQLite හි පෙරළීමේ යාවත්කාලීනයක් නොමැත. කන්ටේනරය සෞඛ්‍යයට අහිතකර — එකම පිපිරුම් අරය වන විට එකම ක්‍රියාවලිය `restart: unless-stopped` plus Docker `HEALTHCHECK` රචනා කරන්න.
 
-සූදානම් කළ මැනිෆෙස්ටස් සහ හෙල්ම් ප්‍රස්ථාරයක් `deploy/kubernetes/` සහ `deploy/helm/omniroute/` හි සජීවී වේ - [Kubernetes යෙදවීමේ මාර්ගෝපදේශය](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md) බලන්න.
+සූදානම් කළ මැනිෆෙස්ට සහ හෙල්ම් ප්‍රස්ථාරයක් `deploy/kubernetes/` සහ `deploy/helm/omniroute/` — හි සජීවීව [Kubernetes යෙදවීමේ මාර්ගෝපදේශය](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md) බලන්න.
 
 A සඳහා Kubernetes snippet** තනි අනුරුව** (ප්‍රතිනිර්මාණය කිරීම අවශ්‍යයි; එක් SQLite ගොනුවකට එරෙහිව `replicas` ඉහළ නොයන්න):
 
@@ -682,9 +651,9 @@ spec:
             periodSeconds: 20
 ```
 
-`preStop` නින්ද SIGTERM පෙර සේවා අන්ත ලක්ෂ්‍ය අතහැරීමට kube හට ඉඩ දෙයි** අලුත්** ගමනාගමනය මිය යන ක්‍රියාවලියට බාධා කරයි. ගුවන් යානය තුළ `/v1/responses` SSE හෙවිවේට් ඇතුළත් කිරීමේ ලීසිං (#11015) හරහා `SHUTDOWN_TIMEOUT_MS` (පෙරනිමි 30s) දක්වා ජලය බැස යයි. තවමත් ක්‍රියාවලියට ළඟා වන නව ඉල්ලීම් `503` + `Retry-After: 5` ලබා ගනී. ප්‍රතිස්ථාපනය සූදානම් වන තෙක් හිස් අන්ත ලක්ෂ්‍ය පරතරය ප්‍රතිනිර්මාණය කිරීම දැඩි ඇනහිටීමක් ලෙස පවතී - එය SQLite ස්ථලකය මිස විමර්ශන වැරදි වින්‍යාසයක් නොවේ.
+`preStop` නින්ද SIGTERM පෙර සේවා අන්ත ලක්ෂ්‍ය අතහැරීමට kube හට ඉඩ දෙයි** අලුත්** ගමනාගමනය මිය යන ක්‍රියාවලියට බාධා කරයි. ගුවන් යානය තුළ `/v1/responses` SSE හෙවිවේට් ඇතුළත් කිරීමේ ලීසිං (#11015) හරහා `SHUTDOWN_TIMEOUT_MS` (පෙරනිමි 30s) දක්වා ජලය බැස යයි. තවමත් ක්‍රියාවලියට ළඟා වන නව ඉල්ලීම් `503` + `Retry-After: 5` ලබා ගනී. ප්‍රතිස්ථාපනය සූදානම් වන තෙක් හිස් අන්ත ලක්ෂ්‍ය පරතරය ප්‍රතිනිර්මාණය කිරීම — SQLite වන දැඩි ඇනහිටීමක් ලෙස පවතී, එය පරීක්ෂණ වැරදි වින්‍යාස කිරීමක් නොවේ.
 
-බාහිර Postgres / බහු ලේඛක HA වේ** නැත** ලේඛනගත කොටස් මාර්ගයක්. ඔබට HA අවශ්‍ය නම්, තනි අනුරුවක් තබා ගන්න හෝ ව්‍යාපෘතිය විසින් වෙන වෙනම පරීක්ෂා කර ලේඛනගත කර ඇති ස්ථලකයක් ක්‍රියාත්මක කරන්න. Postgres/MySQL කාර්යය [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075) හි ජීවත් වේ. එය නැව්ගත වන තුරු, ගුණ කිරීමට ඇති එකම සහය දක්වන මාර්ගය** විශාල** `/v1/responses` ධාරිතාව N ස්වාධීන ක්‍රියාවලි (ඊළඟ කොටස), එක් පරිමාවක් මත `replicas > 1` නොවේ.
+බාහිර Postgres / බහු ලේඛක HA වේ** නැත** ලේඛනගත කොටස් මාර්ගයක්. ඔබට HA අවශ්‍ය නම්, තනි අනුරුවක් තබා ගන්න හෝ ව්‍යාපෘතිය විසින් වෙන වෙනම පරීක්ෂා කර ලේඛනගත කර ඇති ස්ථලකයක් ක්‍රියාත්මක කරන්න. Postgres/MySQL වැඩ [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075) හි ජීවත් වේ. එය නැව්ගත වන තුරු, ගුණ කිරීමට ඇති එකම සහය දක්වන මාර්ගය** විශාල** `/v1/responses` ධාරිතාව N ස්වාධීන ක්රියාවලි (ඊළඟ කොටස), එක් පරිමාවක් මත `replicas > 1` නොවේ.
 
 ## පරිමාණය: N ස්වාධීන ක්රියාවලි
 
@@ -694,25 +663,25 @@ spec:
 
 උදාසීන අවස්ථාව නැවුම් කිරීමක් අවශ්‍ය වූ විට සම්බන්ධතාවය නැවත කියවන අතර වෙනස්, කල් ඉකුත් නොවූ ප්‍රවේශ ටෝකනයක් පමණක් භාවිතා කරයි. එසේ නොමැති නම්, සම්බන්ධතාවය කල් ඉකුත්වීම හෝ අක්‍රිය කිරීම හෝ නැවුම්-බ්‍රේකර් අසාර්ථක වීමක් ගණනය කිරීමකින් තොරව නැවුම් කිරීම අක්‍රිය වේ. සැබෑ upstream සත්‍යාපනය අසාර්ථක වීම තවමත් සාමාන්‍ය අසාර්ථක ගිණුම්කරණය, ඝාතීය සිසිල්වීම සහ සාමාන්‍ය සේවාදායක දෝෂය භාවිතා කරයි; ගිණුම අක්රිය කිරීම ස්ථිරව පවතී. ප්‍රවේශ ටෝකන කල් ඉකුත් වීමට පෙර හිමිකරුගේ කරකවන ලද ටෝකන සමමුහුර්ත කරන්න (පෙරනිමි ප්‍රතික්‍රියාශීලී නැවුම් ඊයම් මිනිත්තු පහකි), නැතහොත් Codex auth ගොනුව නැවත ආයාත කරන්න. නිෂ්ක්‍රීය ආයාත මගින් සපයන ලද ටෝකන ටෝකන් අන්ත ලක්ෂ්‍යයේ වලංගු නොකර ගබඩා කරයි. අතින් dashboard/API refresh returns `409 refresh_disabled`; නව OAuth පිවිසුම් වෙනස් නොවේ. [පරිසරය යොමුව](../reference/ENVIRONMENT.md#passive-codex-token-refresh) බලන්න.
 
-එක් නෝඩ් ක්‍රියාවලියකි** එක් V8 ගොඩ** . අතිච්ඡාදනය වන ~ 3 MiB / ~ 750k-ටෝකන කේතීකරණ නියෝජිත `POST /v1/responses` (RTK + Caveman) දෙකක් ~ 12 Gi (`FATAL ERROR: Reached heap limit`) දී එම ගොඩ ඉවත් කරන අතර 16 Gi cgroup OOM කළ හැක. [#7849](https://github.com/diegosouzapw/OmniRoute/issues/7849) බලන්න. එම මිනුම a** මතක අයවැය** අනතුරු ඇඟවීම, සමගාමී දිගු `/v1/responses` දෙකක දෘඪ-උපරිම නිෂ්පාදනයක් නොවේ. හෙවිවේට් චැට් ප්‍රවේශය ස්වයංක්‍රීයව ව්‍යුත්පන්න වූ ඉන්ජෙස්ට් බයිට් බජට් (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`, `src/shared/middleware/admissionBudget.ts`) ප්‍රමාණයෙන් එම V8/cgroup සිවිලිමේ — ප්‍රමාණයෙන් එය අභිබවා යමින් (හෝ ලෙගසි `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` ඉල්ලීම්-ගණන සීමාව සැකසීම) දැනටමත් ප්‍රමාණයේ ක්‍රියාවලියක් මත ගබ්සාව නැවත හඳුන්වා දෙයි. කුඩා කතාබස්, `/healthz`, `/v1/models`, සහ MCP වේ** නැත** එම තොප්පිය තුළ.
+එක් නෝඩ් ක්‍රියාවලියකි** එක් V8 ගොඩ** . අතිච්ඡාදනය වන ~ 3 MiB / ~ 750k-ටෝකන කේතීකරණ නියෝජිත `POST /v1/responses` (RTK + Caveman) දෙකක් ~ 12 Gi (`FATAL ERROR: Reached heap limit`) දී එම ගොඩ ඉවත් කරන අතර 16 Gi cgroup OOM කළ හැක. [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849) බලන්න. එම මිනුම a** මතක අයවැය** අනතුරු ඇඟවීම, සමගාමී දිගු `/v1/responses` දෙකක දෘඪ-උපරිම නිෂ්පාදනයක් නොවේ. හෙවිවේට් චැට් ප්‍රවේශය ස්වයංක්‍රීය ව්‍යුත්පන්න ඉන්ජෙස්ට් බයිට් බජට් (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`, `src/shared/middleware/admissionBudget.ts`) මඟින් එම V8/cgroup සිවිලිමේ — ප්‍රමාණයෙන් ප්‍රමාණයෙන් ඉහළට (හෝ ලෙගසි `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` ඉල්ලීම්-ගණන තොප්පිය සැකසීම) දැනටමත් ප්‍රමාණයේ ක්‍රියාවලියකින් නැවත හඳුන්වා දෙයි. කුඩා කතාබස්, `/healthz`, `/v1/models`, සහ MCP වේ** නැත** එම තොප්පිය තුළ.
 
 ### එක් ක්‍රියාවලියක්: දිගු `/v1/responses` දෙකකට වඩා
 
-ඒ** සෞඛ්ය සම්පන්න** ක්‍රියාවලිය ( `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO` ට පහළ ගොඩ , පෙරනිමි `0.75`)** විය හැක** ක්‍රියාවලිය-පුළුල් ගුවන් ගමන්-බයිට් අයවැය (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) තවමත් ඉඩ ඇති විට සමගාමී දිගු `POST /v1/responses` දෙකකට වඩා ධාවනය කරන්න. `OMNIROUTE_CHAT_LARGE_BODY_BYTES` හෝ ඊට වැඩි ශරීර (පෙරනිමි 256 KiB) ව්‍යුහය අධික ඉල්ලීම්වලට සමාන හෙවිවේට් බදු ගෙන එම [#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) `tryAcquireHealthyHeadroom` ගැලවීම (`OMNIROUTE_CHAT_ADMISSION_HEALTHY_HEADROOM`) භාවිතා කරයි. සමගාමී දිගු SSE සේවාලාභීන් දස (ක්‍රියාකරුවන්ට බොහෝ විට 40-50 අවශ්‍ය වේ) a** මතක අයවැය** ප්රශ්නය — ප්රමාණය ගොඩ + primary/headroom තව් + `OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` — දෘඪ "උපරිම 2" නිෂ්පාදන සීමාවක් නොවේ. නැවත උත්සාහ කළ හැකි `503` සමඟ පීඩන ගොඩක් තවමත් වැගිරෙන නිසා #7849 නැවත පැමිණෙන්නේ නැත.
+ඒ** සෞඛ්ය සම්පන්න** ක්‍රියාවලිය ( `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO` ට පහළ ගොඩ , පෙරනිමි `0.75`)** විය හැක** ක්‍රියාවලිය-පුළුල් ගුවන් ගමන්-බයිට් අයවැය (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) තවමත් ඉඩ ඇති විට සමගාමී දිගු `POST /v1/responses` දෙකකට වඩා ධාවනය කරන්න. `OMNIROUTE_CHAT_LARGE_BODY_BYTES` හෝ ඊට වැඩි ශරීර (පෙරනිමි 256 KiB) ව්‍යුහය-බර ඉල්ලීම් ලෙස එකම හෙවිවේට් බදු ගෙන එම [#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) `tryAcquireHealthyHeadroom` පැනීම (`OMNIROUTE_CHAT_ADMISSION_HEALTHY_HEADROOM`) භාවිතා කරයි. සමගාමී දිගු SSE සේවාලාභීන් දස (ක්‍රියාකරුවන්ට බොහෝ විට 40-50 අවශ්‍ය වේ) a** මතක අයවැය** ප්‍රශ්නය — ප්‍රමාණය ගොඩ + primary/headroom තව් + `OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` — දෘඩ "උපරිම 2" නිෂ්පාදන සීමාවක් නොවේ. නැවත උත්සාහ කළ හැකි `503` සමඟ පීඩන ගොඩක් තවමත් වැගිරෙන නිසා #7849 නැවත පැමිණෙන්නේ නැත.
 
 වෙත** ගොඩවල් ගුණ කරන්න** (ස්වාධීන V8 පැරණි-අවකාශ)** අද** :
 
-| කරන්න                                                                                                                                                    | නෑ                                                                      |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| දුවන්න** N containers/pods** , එක් එක් එහි සමග** තමන්ගේ** `DATA_DIR` / පරිමාව                                                                            | එක් SQLite ගොනුවකට එරෙහිව `replicas > 1` සකසන්න                         |
-| ප්‍රමාණයෙන් ගුවන් යානය තුළ බර + සෞඛ්‍ය සම්පන්න හිස් කාමරය ගොඩ / ගුවන් ගමන්-බයිට් අයවැයෙන්; 1-2 යනු කොන්සර්වේටිව් #7849 පෙරනිමිය, දෘඪ නිෂ්පාදන උපරිම නොවේ | එක් ක්‍රියාවලියකට 8 × RAM සහ සීමා නොකළ ගණන් කිරීමේ සීමාවක් දෙන්න        |
-| විකල්ප: `QUOTA_STORE_DRIVER=redis` + `QUOTA_STORE_REDIS_URL` සඳහා** හවුල් කෝටා කවුන්ටර**                                                                 | Redis බෙදාගත් SQLite — ලෙස සලකන්න, එය එසේ නොවේ                          |
-| එක් එක් අවස්ථාවට අනුපිටපත් සපයන්නාගේ රහස් (හෝ කොටස් කළ උපකරණ පුවරු පිළිගන්න)                                                                             | අවස්ථා හරහා එක් උපකරණ පුවරුවක් / එක් ඇමතුමක්-ලොග් එකක් බලාපොරොත්තු වන්න |
-| ඕනෑම load balancer එකක් සමඟ ඉදිරිපස; API යතුර හෝ සැසිය මගින් ඇලවීම ප්රමාණවත්ය                                                                            | වෙළෙන්දා-විශේෂිත ප්‍රමාණය-දැනුවත් මැද මෘදුකාංගයක් අවශ්‍ය වේ             |
+| කරන්න                                                                                                                                                | නෑ                                                                      |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| දුවන්න** N containers/pods** , එක් එක් එහි සමග** තමන්ගේ** `DATA_DIR` / පරිමාව                                                                        | එක් SQLite ගොනුවකට එරෙහිව `replicas > 1` සකසන්න                         |
+| ප්‍රමාණයෙන් ගුවන් යානය තුළ බර + සෞඛ්‍ය සම්පන්න හිස් කාමරය ගොඩ / ගුවන් ගමන්-බයිට් අයවැයෙන්; 1-2 යනු ගතානුගතික #7849 පෙරනිමිය, දෘඪ නිෂ්පාදන උපරිම නොවේ | එක් ක්‍රියාවලියකට 8 × RAM සහ සීමා නොකළ ගණන් කිරීමේ සීමාවක් දෙන්න        |
+| විකල්ප: `QUOTA_STORE_DRIVER=redis` + `QUOTA_STORE_REDIS_URL` සඳහා** හවුල් කෝටා කවුන්ටර**                                                             | Redis බෙදාගත් SQLite — ලෙස සලකන්න, එය එසේ නොවේ                          |
+| එක් එක් අවස්ථාවට අනුපිටපත් සපයන්නාගේ රහස් (හෝ කොටස් කළ උපකරණ පුවරු පිළිගන්න)                                                                         | අවස්ථා හරහා එක් උපකරණ පුවරුවක් / එක් ඇමතුමක්-ලොග් එකක් බලාපොරොත්තු වන්න |
+| ඕනෑම ලෝඩ් බැලන්සර් සමඟ ඉදිරිපස; API යතුර හෝ සැසිය මගින් ඇලවීම ප්රමාණවත්ය                                                                             | වෙළෙන්දා-විශේෂිත ප්‍රමාණය-දැනුවත් මැද මෘදුකාංගයක් අවශ්‍ය වේ             |
 
-සැසිවාරයෙන් ගිණුමට සම්බන්ධය Redis හරහා ද බෙදා ගත හැක : එක් එක් ක්‍රියාවලිය මත `OMNIROUTE_SESSION_AFFINITY_STORE=redis` සහ `REDIS_URL` සකසන්න, එකම `REDIS_KEY_PREFIX` සහ ධනාත්මක `sessionAffinityTtlMs` සැකසුමකින්. Pins විසින් එක් එක් ක්‍රියාවලියේ යෝග්‍ය දේශීය සම්බන්ධතාවයට හැෂ් භාවිත-ගිණුම් අනන්‍යතා නිරාකරණය කරයි, එබැවින් ගැළපෙන අනන්‍යතා පාර-දත්ත සහිත OAuth ගිණුම් වලට ගැළපෙන සම්බන්ධතාව IDs අවශ්‍ය නොවේ. දන්නා ගිණුම් හැඳුනුම්පත් ප්‍රතිවිරෝධතා ප්‍රාදේශීය IDs ට වඩා ප්‍රමුඛත්වය ගනී pin විභේදනය සහ ආරක්ෂා කරන ලද නෙරපා හැරීම; අනන්‍යතාවයක් නොමැති වාර්තා (හෝ අනන්‍යතාවයක් නොමැති නෙරපා හැරීම් අමතන්නන්) උරුම ID ආරක්ෂකය රඳවා ගනී. ස්ථාවර භාවිත අනන්‍යතාවයක් නොමැති ගිණුම් සඳහා තවමත් ගැලපීම අවශ්‍ය වේ IDs. Redis දෝෂ හෝ 100 ms ඉක්මවන ඇමතුම් දේශීය SQLite වෙත ආපසු වැටේ. සෑම Redis affinity store එකක්ම කැපී පෙනෙන මෙහෙයුම් 8 ට සීමා කරයි, පිරී ඇති විට Redis වහා මඟ හරියි, සහ ඇමතුම්කරුගේ නියමිත දිනට නොව යටින් පවතින කාර්යය සමථයකට පත් වූ විට පමණක් තව් නිකුත් කරයි. Redis ඇනහිටීමකදී හවුල් සත්‍යයක් නොමැත: සෑම අවස්ථාවක්ම එහිම ප්‍රාදේශීය බැඳීම වෙත ආපසු පැමිණේ, සැසි වාරයකට වරක් නැවත සම්බන්ධ කළ හැකි අතර, අවස්ථා අපසරනය විය හැක. ඇලෙන සුළු බව යථා තත්ත්වයට පත් වූ විට Redis හරහා නැවත අභිසාරී වේ. පසුබැසීමෙන් පසු ගොඩබෑමට ඉඩ ඇති එවූ EVAL නොව, කල් ඉකුත්වීම බලා සිටීම සීමා වේ. රවුටින් ලිවීම්, නැවුම් විකෘති-කාල කියවීමක් නොව, මාර්ගගත තීරණය මගින් නිරීක්ෂණය කරන ලද නියම අගය සංසන්දනය කරයි; නිරීක්ෂිත මග හැරීමක් හෝ SQLite පසුබැසීම නිරීක්‍ෂණයක් නොපවතින Redis යතුරක් ලෙස සංසන්දනය කරයි. යල් පැන ගිය පින් එක CAS එකකින් ප්‍රතිස්ථාපනය වේ, එබැවින් ප්‍රමාද විධානයකට නව, වෙනස් පින් එකක් ප්‍රතිස්ථාපනය කිරීමට හෝ මැකීමට නොහැක. Redis අගය පරමාණුකව කියවන අතර ඉතිරි සේවාදායකය TTL; ධනාත්මක PTTL (හෝ කල් ඉකුත් නොවේ) සජීවී බව තීරණය කරයි, ලේඛකයාගේ JSON වේලා මුද්‍රාව හෝ පාඨකයාගේ ඔරලෝසුව නොවේ. දේශීය ස්නැප්ෂොට් සිතියම්ගත TTL දේශීය කාල සීමාවක් දක්වා ඉතිරිව ඇත; පවතින JSON යතුරු කියවිය හැකි අතර ඒවායේ අමු බයිට් CAS සඳහා රඳවා තබා ගනී. පිළිතුරු දෙන අතරතුර සත්‍යයේ එකම මූලාශ්‍රය Redis වේ. තහවුරු කරන ලද බෙදාගත් උඩු යටිකුරු කිරීම්, ස්පර්ශ කිරීම් සහ මකා දැමීම් දේශීය ප්‍රවේශය ඉවත් කරයි, කිසි විටෙකත් එය ස්ථාපනය හෝ නැවුම් නොකරන්න. Redis මාර්ගයේ SQLite සතුව Redis දෝෂ, කල් ඉකුත්වීම් හෝ ඇතුළත් කිරීමේ සන්තෘප්තිය, පෙර පරිදිම TTL-සීමාවෙන් මෙම අවස්ථාවෙහිම පසුබැසීමේ තීරණ පමණක් පවතී. පසුකාලීන ඇනහිටීමකදී නැතිවූ දේශීය pin එකක් සඳහා එක් නැවුම් තේරීමක් (එක් ක්ෂණික-හැඹිලි මිස්), වැරදි හෝ ඉවත් කළ ගිණුමක් නොවේ. ප්‍රතික්ෂේප කරන ලද උඩුකුරු බෙදාගත් ජයග්‍රාහකයා සහ එහි ඉතිරි TTL පරමාණුකව ආපසු ලබා දෙයි: සාමාන්‍ය තේරීම සිතියම්ගත කළ දේශීය කාලසීමාව නැවත පරීක්ෂා කර තවමත් සජීවී සුදුසුකම් ලත් ජයග්‍රාහකයෙකු භාවිතා කරයි, භාවිතය ස්පර්ශ කිරීම සහ වෙනත් හවුල් ලිවීමකින් තොරව එම ගිණුම සඳහා ලොග් වීම. එය නොමැති නම්, තේරීම දේශීය අපේක්ෂකයා තබා, බෙදාගත් පින් එක නොවෙනස්ව තබා එක් නිදොස් පණිවිඩයක් නිකුත් කරයි. ප්‍රතික්ෂේප කළ CAS SQLite ලියන්නේ නැත; Redis දෝෂ, කල් ඉකුත්වීම් හෝ ඇතුළත් කිරීමේ සංතෘප්තිය වෙනුවට පවතින දේශීය මෙහෙයුම අදාළ වේ. යවන ලද විකෘතියේ පිළිතුරක් කල් ඉකුත්වීමෙන් පසුව (පිළිගත්, ප්‍රතික්ෂේප වූ හෝ දෝෂයක්) පැමිණේ නම්, සමමුහුර්ත නියම අනුක්‍රමික අගය සංසන්දනය කිරීම සහ මකා දැමීම ඉවත් කරනු ලබන්නේ බයිට්-සමාන කාල සීමාව පසුබැසීමේ පේළිය පමණි. එම සැසඳීම සහ මකා දැමීම අතර බලා සිටීමක් නැත; නව අක්‍රිය ලිවීමක් සංරක්ෂණය කර ඇත. ආරක්‍ෂිත ඉවත් කිරීම Redis පහළට තිබියදී පවා අසාර්ථක ගිණුමේ දේශීය පින් එක ඉවත් කරයි, සහ හවුල් ඉවත් කිරීම තහවුරු කිරීමෙන් පසුව එය නැවත පිරිසිදු කරයි. බෙදාගත් ජයග්‍රහණ කිසිවිටක SQLite නොලියන නිසා කලින් බෙදාගත් පිළිතුරු පොරොත්තුවෙන් ඉවත් කළ ස්ථානීය පින් එකක් ප්‍රතිසාධනය කළ නොහැක. පසුකාලීන ඇනහිටීම් පසුබෑමකට ගිණුමක් නැවත සකස් කළ හැක; පසුව පිළිගත් හවුල් ලිවීමක් පවතින්නේ Redis හි පමණි. Redis මඟහැරීම් දේශීය පසුබැසීමේ තත්ත්වය විමසන්නේ නැත. රියදුරු ක්‍රියා විරහිත වීමත් සමඟ, අලුතින් තෝරාගත් අල්ෙපෙනති, ක්ෂේත්‍ර හතරක SQLite JSON හැඩය රඳවා ගනී; Redis මාර්ගගත කිරීම පමණක් හැෂ් ගිණුම් අනන්‍යතාවය එක් කරයි. කලින් ලබාගත් කටු ඒවායේ කල් ඉකුත් වීමේ සීමාවේදී නැවත පරීක්ෂා කරනු ලැබේ. Redis කල්බදු නොවන තේරීම ගබඩාව නැවත කියවයි, නමුත් සමමුහුර්ත කල්බදු සැලසුම් කිරීම තවමත් පෙර ලබා ගැනීම සහ සැලසුම් කිරීම අතර ඉවත් කරන ලද පින් එකක් භාවිතා කළ හැකිය (පිළිගත් හොඳම උත්සාහ කවුළුවකි). කල් පවත්නා හිමිකම් පෑමකින් පසු කල්බදු බැඳීමකට ගිණුම් මාරු කළ නොහැක: ප්‍රතික්ෂේප වූ උඩු යටිකුරු මත එය ඉල්ලුම් කළ අපේක්ෂකයා එම ඉල්ලීම සඳහා පමණක් තබා ගන්නා අතර හවුල් ජයග්‍රාහකයාට අත නොතබයි, එබැවින් අවස්ථා හරහා එකඟතාව එම මාර්ගයට බැඳී ඇත. ඉතිරි වගුව තවමත් අදාළ වේ: මෙය සංයුක්ත සැසි ඇලෙන සුළු බව, ස්වදේශික Codex හැරවුම් කටු, ගිණුම් semaphores, lockouts, වියදම් සීමාවන්, වින්‍යාස කිරීම හෝ ඇමතුම් ලඝු-සටහන් බෙදා නොගනී.
+සැසිවාරයෙන් ගිණුමට සම්බන්ධය Redis හරහා ද බෙදා ගත හැක : එක් එක් ක්‍රියාවලිය මත `OMNIROUTE_SESSION_AFFINITY_STORE=redis` සහ `REDIS_URL` සකසන්න, එකම `REDIS_KEY_PREFIX` සහ ධනාත්මක `sessionAffinityTtlMs` සැකසුමකින්. Pins විසින් එක් එක් ක්‍රියාවලියේ යෝග්‍ය දේශීය සම්බන්ධතාවයට හැෂ් භාවිත-ගිණුම් අනන්‍යතා නිරාකරණය කරයි, එබැවින් ගැළපෙන අනන්‍යතා පාර-දත්ත සහිත OAuth ගිණුම් වලට ගැළපෙන සම්බන්ධතාව IDs අවශ්‍ය නොවේ. දන්නා ගිණුම් හැඳුනුම්පත් ප්‍රතිවිරෝධතා ප්‍රාදේශීය IDs ට වඩා ප්‍රමුඛත්වය ගනී පින් විභේදනය සහ ආරක්ෂා කරන ලද නෙරපා හැරීම; අනන්‍යතාවයක් නොමැති වාර්තා (හෝ අනන්‍යතාවයක් නොමැති නෙරපා හැරීමේ ඇමතුම්කරුවන්) උරුම ID ආරක්ෂකය රඳවා තබා ගනී. ස්ථාවර භාවිත අනන්‍යතාවයක් නොමැති ගිණුම් සඳහා තවමත් ගැලපීම අවශ්‍ය වේ IDs. Redis දෝෂ හෝ 100 ms ඉක්මවන ඇමතුම් දේශීය SQLite වෙත ආපසු වැටේ. සෑම Redis affinity store එකක්ම කැපී පෙනෙන මෙහෙයුම් 8 ට සීමා කරයි, පිරී ඇති විට Redis වහා මඟ හරියි, සහ ඇමතුම්කරුගේ නියමිත දිනට නොව යටින් පවතින කාර්යය සමථයකට පත් වූ විට පමණක් තව් නිකුත් කරයි. Redis ඇනහිටීමකදී හවුල් සත්‍යයක් නොමැත: සෑම අවස්ථාවක්ම එහි ප්‍රාදේශීය බැඳීම වෙත ආපසු පැමිණේ, සැසි වාරයකට වරක් නැවත සම්බන්ධ කළ හැකි අතර, අවස්ථා අපසරනය විය හැක. ඇලෙන සුළු බව යථා තත්ත්වයට පත් වූ විට Redis හරහා නැවත අභිසාරී වේ. පසුබැසීමෙන් පසු ගොඩබැස්විය හැකි යවන ලද EVAL නොව කල් ඉකුත්වීම බලා සිටීම සීමා වේ. රවුටින් ලිවීම්, නැවුම් විකෘති-කාල කියවීමක් නොව, මාර්ගගත තීරණය මගින් නිරීක්ෂණය කරන ලද නියම අගය සංසන්දනය කරයි; නිරීක්ෂිත මග හැරීමක් හෝ SQLite පසුබැසීම නිරීක්‍ෂණයක් නොපවතින Redis යතුරක් ලෙස සංසන්දනය කරයි. යල් පැන ගිය පින් එක CAS එකකින් ප්‍රතිස්ථාපනය වේ, එබැවින් ප්‍රමාද විධානයකට නව, වෙනස් පින් එකක් ප්‍රතිස්ථාපනය කිරීමට හෝ මැකීමට නොහැක. Redis අගය පරමාණුකව කියවන අතර ඉතිරි සේවාදායකය TTL; ධනාත්මක PTTL (හෝ කල් ඉකුත් නොවේ) සජීවී බව තීරණය කරයි, ලේඛකයාගේ JSON වේලා මුද්‍රාව හෝ පාඨකයාගේ ඔරලෝසුව නොවේ. දේශීය ස්නැප්ෂොට් සිතියම්ගත TTL දේශීය කාල සීමාවක් දක්වා ඉතිරිව ඇත; පවතින JSON යතුරු කියවිය හැකි අතර ඒවායේ අමු බයිට් CAS සඳහා රඳවා තබා ගනී. පිළිතුරු දෙන අතරතුර සත්‍යයේ එකම මූලාශ්‍රය Redis වේ. තහවුරු කරන ලද බෙදාගත් උඩු යටිකුරු කිරීම්, ස්පර්ශ කිරීම් සහ මකා දැමීම් දේශීය ප්‍රවේශය ඉවත් කරයි, කිසි විටෙකත් එය ස්ථාපනය හෝ නැවුම් නොකරන්න. Redis මාර්ගයේ SQLite සතුව Redis දෝෂ, කල් ඉකුත්වීම් හෝ ඇතුළත් කිරීමේ සන්තෘප්තිය, පෙර පරිදිම TTL-සීමාවෙන් මෙම අවස්ථාවෙහිම පසුබැසීමේ තීරණ පමණක් පවතී. පසුකාලීන ඇනහිටීමකදී නැතිවූ දේශීය pin එකක් සඳහා එක් නැවුම් තේරීමක් (එක් ක්ෂණික-හැඹිලි මිස්) වැය වේ, වැරදි හෝ ඉවත් කළ ගිණුමක් නොවේ. ප්‍රතික්ෂේප කරන ලද උඩුකුරු බෙදාගත් ජයග්‍රාහකයා සහ එහි ඉතිරි TTL පරමාණුකව ආපසු ලබා දෙයි: සාමාන්‍ය තේරීම සිතියම්ගත කළ දේශීය කාලසීමාව නැවත පරීක්ෂා කර තවමත් සජීවී සුදුසුකම් ලත් ජයග්‍රාහකයෙකු භාවිතා කරයි, භාවිතය ස්පර්ශ කිරීම සහ වෙනත් හවුල් ලිවීමකින් තොරව එම ගිණුම සඳහා ලොග් වීම. එය නොමැති නම්, තේරීම දේශීය අපේක්ෂකයා තබා, බෙදාගත් පින් එක නොවෙනස්ව තබා එක් නිදොස් පණිවිඩයක් නිකුත් කරයි. ප්‍රතික්ෂේප කළ CAS SQLite ලියන්නේ නැත; Redis දෝෂ, කල් ඉකුත්වීම් හෝ ඇතුළත් කිරීමේ සංතෘප්තිය වෙනුවට පවතින දේශීය මෙහෙයුම අදාළ වේ. යවන ලද විකෘතියේ පිළිතුරක් කල් ඉකුත්වීමෙන් පසුව (පිළිගත්, ප්‍රතික්ෂේප වූ හෝ දෝෂයක්) පැමිණේ නම්, සමමුහුර්ත නියම අනුක්‍රමික අගය සංසන්දනය කිරීම සහ මකා දැමීම ඉවත් කරනු ලබන්නේ බයිට්-සමාන කාල සීමාව පසුබැසීමේ පේළිය පමණි. එම සැසඳීම සහ මකා දැමීම අතර බලා සිටීමක් නැත; නව අක්‍රිය ලිවීමක් සංරක්ෂණය කර ඇත. ආරක්‍ෂිත ඉවත් කිරීම Redis පහළට තිබියදී පවා අසාර්ථක ගිණුමේ දේශීය පින් එක ඉවත් කරයි, සහ හවුල් ඉවත් කිරීම තහවුරු කිරීමෙන් පසුව එය නැවත පිරිසිදු කරයි. බෙදාගත් ජයග්‍රහණ කිසිවිටක SQLite නොලියන නිසා කලින් බෙදාගත් පිළිතුරු පොරොත්තුවෙන් ඉවත් කළ ස්ථානීය පින් එකක් ප්‍රතිසාධනය කළ නොහැක. පසුකාලීන ඇනහිටීම් පසුබෑමකට ගිණුමක් නැවත ලබා ගත හැක; පසුව පිළිගත් හවුල් ලිවීමක් පවතින්නේ Redis හි පමණි. Redis මඟහැරීම් දේශීය පසුබැසීමේ තත්ත්වය විමසන්නේ නැත. රියදුරු ක්‍රියා විරහිත වීමත් සමඟ, අලුතින් තෝරාගත් අල්ෙපෙනති, ක්ෂේත්‍ර හතරක SQLite JSON හැඩය රඳවා ගනී; Redis මාර්ගගත කිරීම පමණක් හැෂ් ගිණුම් අනන්‍යතාවය එක් කරයි. කලින් ලබාගත් කටු ඒවායේ කල් ඉකුත් වීමේ සීමාවේදී නැවත පරීක්ෂා කරනු ලැබේ. Redis කල්බදු නොවන තේරීම ගබඩාව නැවත කියවයි, නමුත් සමමුහුර්ත කල්බදු සැලසුම් කිරීම තවමත් පෙර ලබා ගැනීම සහ සැලසුම් කිරීම අතර ඉවත් කරන ලද පින් එකක් භාවිතා කළ හැකිය (පිළිගත් හොඳම උත්සාහ කවුළුවකි). කල් පවත්නා හිමිකම් පෑමකින් පසු කල්බදු බැඳීමකට ගිණුම් මාරු කළ නොහැක: ප්‍රතික්ෂේප වූ උඩු යටිකුරු මත එය ඉල්ලුම් කළ අපේක්ෂකයා එම ඉල්ලීම සඳහා පමණක් තබා ගන්නා අතර හවුල් ජයග්‍රාහකයාට අත නොතබයි, එබැවින් අවස්ථා හරහා එකඟතාව එම මාර්ගයට බැඳී ඇත. ඉතිරි වගුව තවමත් අදාළ වේ: මෙය සංයුක්ත සැසි ඇලෙන සුළු බව, ස්වදේශික Codex හැරවුම් කටු, ගිණුම් semaphores, lockouts, වියදම් සීමාවන්, වින්‍යාස කිරීම හෝ ඇමතුම් ලඝු-සටහන් බෙදා නොගනී.
 
-දෘඪාංග: එක් අවස්ථාවක සමගාමී දිගු `/v1/responses` යනු a** මතක අයවැය** ප්රශ්නය (heap + inflight-byte / #10110). `N` ස්වාධීන `DATA_DIR` s තවමත් ගොඩවල් ගුණ කරයි: සත්කාරක RAM ආවරණය කළ යුත්තේ `N × cgroup`, “N = 8 සමඟ එක් 16 Gi පොඩ් එකක්” නොවේ. එක් SQLite ගොනුවක් මත කිසිවිටෙක `replicas > 1` නොකරන්න.
+දෘඪාංග: එක් අවස්ථාවක සමගාමී දිගු `/v1/responses` යනු a** මතක අයවැය** ප්රශ්නය (heap + inflight-byte / #10110). `N` ස්වාධීන `DATA_DIR` s තවමත් ගොඩවල් ගුණ කරයි: ධාරක RAM ආවරණය කළ යුත්තේ `N × cgroup`, “N = 8 සමඟ එක් 16 Gi පොඩ් එකක්” නොවේ. එක් SQLite ගොනුවක් මත කිසිවිටෙක `replicas > 1` නොකරන්න.
 
 සටහන රචනා කරන්න (ගොඩවල් දෙකක්, වෙළුම් දෙකක් — නොව `deploy.replicas: 2`):
 
@@ -741,57 +710,32 @@ volumes:
   omniroute-b-data:
 ```
 
-ක්‍රියාවලියේ ඝනත්වය ( HTTP හුදකලාවේ සම්පීඩනය) [#11023](https://github.com/diegosouzapw/OmniRoute/issues/11023) වේ. බෙදාගත් කල් පවතින තත්වයේ එක් තාර්කික පොකුරක් [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075) වේ.
+ක්‍රියාවලියේ ඝනත්වය ( HTTP හුදකලාවේ සම්පීඩනය) [#11023](https://github.com/cheaper-inference/OmniRoute/issues/11023) වේ. බෙදාගත් කල් පවතින තත්වයේ එක් තාර්කික පොකුරක් [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075) වේ.
 
-## Docker තුළ Gemini කලාපීය දෝෂ
+## Gemini කලාපීය දෝෂ Docker ඇතුළත
 
-Google AI Studio / Gemini API මඟින් FAILED_PRECONDITION සමඟ HTTP 400 සහ
-`User location is not supported for the API use.` යන පණිවිඩය ආපසු ලබා දිය හැක. ධාරකය මත ඉල්ලීමක් සාර්ථක වීමෙන්
-කන්ටේනරය එම පිටතට යන මාර්ගයම භාවිත කරන බව තහවුරු නොවේ. DNS අනුපිළිවෙළ,
-IPv4/IPv6 සම්බන්ධතාව, VPN මාර්ගගත කිරීම සහ වින්යාස කළ ප්රොක්සි වෙනස් විය හැක. සැබෑ සම්බන්ධතා මාර්ගයට අමතරව
-[Google සහාය දක්වන කලාප](https://ai.google.dev/gemini-api/docs/available-regions)
-ද පරීක්ෂා කරන්න; මෙම දෝෂය පමණක් වැරදි API යතුරක් හඳුනා නොගනී.
+Google AI Studio / Gemini API හට FAILED_PRECONDITION සහ `User location is not supported for the API use.` සමඟ HTTP 400 ආපසු ලබා දිය හැක ධාරකයේ සාර්ථක ඉල්ලීමක් බහාලුම එකම පිටතට යන මාර්ගය භාවිතා කරන බව ඔප්පු නොවේ. DNS ඇණවුම් කිරීම, IPv4/IPv6 සම්බන්ධතාවය, VPN මාර්ගගත කිරීම සහ වින්‍යාස කළ ප්‍රොක්සි වෙනස් විය හැක. [Google හි සහය දක්වන කලාප](https://ai.google.dev/gemini-api/docs/available-regions) මෙන්ම සත්‍ය සම්බන්ධතා මාර්ගයද පරීක්ෂා කරන්න; මෙම දෝෂය පමණක් නරක API යතුරක් හඳුනා නොගනී.
 
-### සම්බන්ධතාවට විශේෂිත ප්රොක්සියක් වඩාත් සුදුසුය
+### සම්බන්ධතා-විශේෂිත ප්‍රොක්සියක් කැමති
 
-බලපෑමට ලක් වූ Gemini සම්බන්ධතාව සඳහා OmniRoute හි
-[සම්බන්ධතාවකට විශේෂිත ප්රොක්සි වින්යාසය](../ops/PROXY_GUIDE.md#4-level-proxy-system)
-භාවිත කර, ඉන්පසු එම ආකෘතියම සමඟ **සම්බන්ධතාව පරීක්ෂා කරන්න** සහ කුඩා ඉල්ලීමක් නැවත සිදු කරන්න.
-මෙය මාර්ගගත කිරීමේ වෙනස එම සම්බන්ධතාවට පමණක් සීමා කරයි. කන්ටේනරයෙන් ප්රොක්සියට ළඟා විය හැකි බවත්,
-සම්බන්ධතාව සැබවින්ම එය තෝරා ගන්නා බවත් තහවුරු කරන්න. මාර්ගය වෙනස් කිරීමෙන් උඩුගං සේවාවේ
-කලාපීය සුදුසුකම සහතික නොවේ.
+බලපෑමට ලක් වූ Gemini සම්බන්ධතාවය සඳහා OmniRoute හි [එක් සම්බන්ධතා ප්‍රොක්සි වින්‍යාසය](../ops/PROXY_GUIDE.md#4-level-proxy-system) භාවිතා කරන්න, ඉන්පසු නැවත කරන්න** පරීක්ෂණ සම්බන්ධතාවය** සහ එකම ආකෘතියක් සහිත කුඩා ඉල්ලීමක්. මෙමගින් මාර්ග වෙනස් කිරීම එම සම්බන්ධතාවයට විෂය පථය තබා ගනී. ප්‍රොක්සිය බහාලුමෙන් ළඟා විය හැකි බවත්, සබැඳුම ඇත්ත වශයෙන්ම එය තෝරන බවත් තහවුරු කරන්න. මාර්ගය වෙනස් කිරීම ඉහළ ප්‍රාදේශීය සුදුසුකම් සහතික නොකරයි.
 
-### ධාරකයේ සහ කන්ටේනරයේ ජාලකරණය සසඳන්න
+### සත්කාරක සහ බහාලුම් ජාලකරණය සසඳන්න
 
-සත්යාපිත ප්රතිඵල සසඳන විට යතුර, ආකෘතිය සහ ඉල්ලීම එකම ලෙස තබා ගන්න; අක්තපත්ර,
-ප්රොක්සි මුරපද හෝ සම්පූර්ණ බලය පැවරීමේ ශීර්ෂක කිසිවිටෙක ගැටලුවකට අලවන්න එපා.
-පළමුව ධාරකයේ සහ කන්ටේනරය තුළ එකම විධානය භාවිත කරමින්, OS නාම විභේදකය ලබා දෙන
-ලිපින පවුල් පරීක්ෂා කරන්න:
+සත්‍යාපිත ප්‍රතිඵල සංසන්දනය කිරීමේදී යතුර, ආකෘතිය සහ ඉල්ලීම සමානව තබා ගන්න; කිසි විටෙකත් අක්තපත්‍ර, ප්‍රොක්සි මුරපද හෝ සම්පූර්ණ අවසර ශීර්ෂ ගැටලුවකට අලවන්න. ධාරකයේ සහ බහාලුම් තුළ එකම විධානය භාවිතා කරමින්, OS නිරාකරණය කරන්නා විසින් පිරිනමනු ලබන පවුල් ලිපිනයන් පළමුව පරීක්ෂා කරන්න:
 
 ```bash
 node -e 'require("node:dns").lookup("generativelanguage.googleapis.com", {all: true}, (error, addresses) => { if (error) { console.error(error.code); process.exitCode = 1; return; } console.log(addresses.map(({family}) => family)); })'
 docker compose exec omniroute node -e 'require("node:dns").lookup("generativelanguage.googleapis.com", {all: true}, (error, addresses) => { if (error) { console.error(error.code); process.exitCode = 1; return; } console.log(addresses.map(({family}) => family)); })'
 ```
 
-`omniroute` වෙනුවට ඔබ ධාවනය කරන සේවාව යොදන්න (උදාහරණයක් ලෙස, `omniroute-web`). මෙම
-විධාන අක්තපත්ර හෝ IP ලිපින නොමැතිව ලිපින පවුල් මුද්රණය කරයි. ආපසු ලැබෙන `6`
-මඟින් පෙන්වන්නේ IPv6 DNS ප්රතිඵලයක් පමණි: එය භාවිත කළ හැකි IPv6 මාර්ගයක් හෝ API ප්රවේශයක්
-තහවුරු **නොකරයි**. `curl` ස්ථාපනය කර ඇති තැන්වල, පරිසර දෙකෙහිම
-`curl -4 -I https://generativelanguage.googleapis.com` සහ
-`curl -6 -I https://generativelanguage.googleapis.com` සසඳන්න.
-එය සත්යාපනය නොකළ දෝෂයක් වුවද, HTTP ප්රතිචාරයක් මඟින් එම පරීක්ෂණය සඳහා සම්බන්ධතාව තහවුරු වේ;
-Gemini සුදුසුකම පරීක්ෂා කරන්නේ සත්යාපිත ආකෘති ඉල්ලීම පමණි.
+ඔබ ක්‍රියාත්මක කරන සේවාව සමඟ `omniroute` ප්‍රතිස්ථාපනය කරන්න (උදාහරණයක් ලෙස, `omniroute-web`). මෙම විධාන අක්තපත්‍ර හෝ IP ලිපින නොමැතිව ලිපින පවුල් මුද්‍රණය කරයි. ආපසු දුන් `6` එකක් පෙන්වන්නේ IPv6 DNS ප්‍රතිඵලයක් පමණි: එය කරයි** නැත** භාවිත කළ හැකි IPv6 මාර්ගයක් හෝ API ප්‍රවේශයක් ඔප්පු කරන්න. `curl` ස්ථාපනය කර ඇති තැන, පරිසර දෙකෙහිම `curl -6 -I https://generativelanguage.googleapis.com` සමඟ `curl -4 -I https://generativelanguage.googleapis.com` සසඳන්න. HTTP ප්‍රතිචාරයක් මඟින් එම පරීක්ෂණය සඳහා සම්බන්ධතාව ඔප්පු කරයි, එය සත්‍යාපනය නොකළ දෝෂයක් වුවද; Gemini සුදුසුකම් පරීක්ෂා කරන්නේ සත්‍යාපිත ආකෘති ඉල්ලීම පමණි.
 
-### ධාරක මට්ටමේ විකල්පය: ක්රියාකාරී IPv6 සහ විභේදක ප්රතිපත්තිය
+### ධාරක මට්ටමේ විකල්පය: වැඩ කරන IPv6 සහ විසදුම් ප්‍රතිපත්තිය
 
-[#12762](https://github.com/diegosouzapw/OmniRoute/issues/12762) වාර්තා කළ පුද්ගලයා
-තම පරිසරයේ කන්ටේනර් IPv6 සක්රීය කිරීමෙන් සහ glibc ලිපින තේරීම වෙනස් කිරීමෙන් ප්රවේශය යථා තත්ත්වයට පත් කළේය.
-මෙය පරිසරයට විශේෂිත විකල්පයක් ලෙස සලකන්න. විභේදක අභිරුචි සකස් කිරීමට පෙර ක්රියාකාරී ධාරක
-IPv6, කන්ටේනර් පිටතට යන සම්බන්ධතාව/මාර්ගගත කිරීම සහ ගිනි පවුරු නීති තහවුරු කරන්න.
-පෞද්ගලික ULA ලිපිනයක් පමණක් තිබීමෙන් පොදු IPv6 සම්බන්ධතාව තහවුරු නොවේ.
+[#12762](https://github.com/cheaper-inference/OmniRoute/issues/12762) හි වාර්තාකරු බහාලුම් IPv6 සක්‍රීය කිරීමෙන් සහ glibc ලිපින තේරීම වෙනස් කිරීමෙන් ඔවුන්ගේ පරිසරයට ප්‍රවේශය ප්‍රතිසාධනය කළේය. මෙය පරිසරයට විශේෂිත විකල්පයක් ලෙස සලකන්න. විසදුම් මනාප සීරුමාරු කිරීමට පෙර වැඩ කරන සත්කාරක IPv6, බහාලුම් egress/routing සහ ෆයර්වෝල් රීති තහවුරු කරන්න. පුද්ගලික ULA ලිපිනයක් විසින්ම පොදු IPv6 සම්බන්ධතාවයක් ස්ථාපිත නොවේ.
 
-Compose හි පෙරනිමි ජාලයට දැනටමත් අමුණා ඇති සේවා සඳහා, මෙම කොටස එම ජාලයේ
-IPv6 සක්රීය කරයි; ඔබේ සේවාවේ ඉතිරි කොටස්, පෝට්, වෙළුම් සහ වින්යාසය එලෙසම තබා ගන්න:
+Compose හි පෙරනිමි ජාලයට දැනටමත් අමුණා ඇති සේවාවන් සඳහා, මෙම කොටස එම ජාලයේ IPv6 සබල කරයි; ඔබගේ ඉතිරි සේවාව, වරායන්, වෙළුම් සහ වින්‍යාසය තබා ගන්න:
 
 ```yaml
 networks:
@@ -799,30 +743,13 @@ networks:
     enable_ipv6: true
 ```
 
-නම් කළ ජාලයක් සඳහා, සේවාව සැබවින්ම සම්බන්ධ වන ජාලය මත එය සක්රීය කරන්න. Docker හට
-ULA උපජාලයක් වෙන් කළ හැක; ඔබේ ජාලයට එය අවශ්ය වූ විට පමණක් පැහැදිලිව දක්වා ඇති,
-එකිනෙක නොවැසෙන උපජාලයක් තෝරන්න. [Docker IPv6 ජාලකරණය](https://docs.docker.com/engine/daemon/ipv6/)
-සහ [Compose ජාල විකල්ප](https://docs.docker.com/reference/compose-file/networks/#enable_ipv6) බලන්න.
+නම් කරන ලද ජාලයක් සඳහා, සේවාව සැබවින්ම සම්බන්ධ වන ජාලය මත එය සක්රිය කරන්න. Docker ULA උපජාලයක් වෙන් කළ හැක; ඔබේ ජාලයට අවශ්‍ය වූ විට පමණක් පැහැදිලි, අතිච්ඡාදනය නොවන උපජාලයක් තෝරන්න. [Docker IPv6 ජාලකරණය](https://docs.docker.com/engine/daemon/ipv6/) බලන්න සහ [ජාල විකල්ප රචනා කරන්න](https://docs.docker.com/reference/compose-file/networks/#enable_ipv6).
 
-**glibc මත පදනම් වූ image එකක**, `/etc/gai.conf` මඟින් ලිපින තේරීම වෙනස් කළ හැක.
-වත්මන් repository Dockerfile එක Debian භාවිත කරයි; අභිරුචි musl මත පදනම් වූ images මෙම යාන්ත්රණය
-භාවිත නොකරයි. වාර්තා කළ සැකසුම ULA ලේබලය `label fc00::/7 6` සිට
-`label fc00::/7 1` දක්වා වෙනස් කරයි. image එකේ සම්පූර්ණ ප්රතිපත්ති වගුවෙන් ආරම්භ කර එහි අනෙකුත්
-ඇතුළත් කිරීම් රඳවා ගන්න: `label` හෝ `precedence` ඇතුළත් කිරීමක් එකතු කිරීමෙන් එම පෙරනිමි වගුව
-ප්රතිස්ථාපනය වන බැවින්, වෙනස් කළ පේළිය පමණක් අඩංගු ගොනුවක් ප්රමාණවත් නොවේ.
-[glibc වින්යාස යොමුව](https://github.com/bminor/glibc/blob/master/posix/gai.conf)
-එම ක්රියාකාරීත්වය ලේඛනගත කරයි. සමාලෝචනය කළ ගොනුව `/etc/gai.conf` වෙත කියවීමට පමණක් හැකි ලෙස
-bind-mount කර, එය යෙදීම සඳහා සේවාව නැවත සාදන්න.
+අ** glibc-පාදක රූපය** , `/etc/gai.conf` ලිපිනය තේරීම වෙනස් කළ හැක. වත්මන් ගබඩා Dockerfile Debian භාවිතා කරයි; අභිරුචි musl මත පදනම් වූ පින්තූර මෙම යාන්ත්‍රණය බෙදා නොගනී. වාර්තාගත ගැලපීම ULA ලේබලය `label fc00::/7 6` සිට `label fc00::/7 1` දක්වා වෙනස් කරයි. රූපයේ සම්පූර්ණ ප්‍රතිපත්ති වගුවෙන් ආරම්භ කර එහි අනෙකුත් ඇතුළත් කිරීම් සංරක්ෂණය කරන්න: `label` හෝ `precedence` ප්‍රවේශයක් එක් කිරීම එම පෙරනිමි වගුව ප්‍රතිස්ථාපනය කරයි, එබැවින් වෙනස් කළ රේඛාව පමණක් අඩංගු ගොනුවක් ප්‍රමාණවත් නොවේ. [glibc වින්‍යාස යොමුව](https://github.com/bminor/glibc/blob/master/posix/gai.conf) එම අර්ථකථන ලේඛනගත කරයි. `/etc/gai.conf` හි සමාලෝචනය කරන ලද ගොනුව කියවීමට පමණක් බැඳ එය යෙදීම සඳහා සේවාව ප්‍රතිනිර්මාණය කරන්න.
 
-මෙය **එම කන්ටේනරයෙන් පිටතට යන සියලුම ගමනාගමනය** සඳහා OS ලිපින තේරීම වෙනස් කරයි.
-එය සෑම යෙදුමක්ම IPv6 තෝරා ගැනීමට බල නොකරයි: Node හි DNS අනුපිළිවෙළ සහ සම්බන්ධතා
-තේරීම ද වැදගත් වේ. විශේෂයෙන්, `--dns-result-order=ipv4first` IPv4 සඳහා ප්රමුඛතාව ලබා දෙන අතර
-IPv4-පමණක් භාවිත කිරීමෙන් ඇති වන අසාර්ථකත්වයකට පිළියමක් නොවේ. [Node DNS අනුපිළිවෙළ](https://nodejs.org/api/dns.html#dnssetdefaultresultorderorder) බලන්න.
+මෙය සඳහා OS ලිපින තේරීම වෙනස් කරයි** එම කන්ටේනරයේ සියලුම පිටතට යන ගමනාගමනය** . එය සෑම යෙදුමකටම IPv6 තෝරා ගැනීමට බල නොකරයි : Node හි DNS අනුපිළිවෙල සහ සම්බන්ධතා තේරීම ද වැදගත් වේ. විශේෂයෙන්ම, `--dns-result-order=ipv4first` IPv4 වැඩි කැමැත්තක් දක්වන අතර IPv4-only අසාර්ථක වීමක් සඳහා පිළියමක් නොවේ. [Node DNS ඇණවුම් කිරීම](https://nodejs.org/api/dns.html#dnssetdefaultresultorderorder) බලන්න.
 
-ඕනෑම ධාරක මට්ටමේ වෙනසකින් පසු Gemini සහ ඔබේ අනෙකුත් සැපයුම්කරුවන් නැවත පරීක්ෂා කරන්න.
-ආපසු හැරවීම සඳහා, අභිරුචි `gai.conf` mount එක ඉවත් කර, පෙර ජාල වින්යාසය ප්රතිස්ථාපනය කර,
-නඩත්තු කාල සීමාවකදී බලපෑමට ලක් වූ සේවාව/ජාලය නැවත සාදන්න. ජාලයක් නැවත සෑදීමෙන් එයට අමුණා ඇති
-අනෙකුත් කන්ටේනර්වලට බාධා විය හැක; ස්ථිර දත්ත volume එක මකා නොදමන්න.
+ඕනෑම සත්කාරක මට්ටමේ වෙනසක් කිරීමෙන් පසු Gemini සහ ඔබේ අනෙකුත් සැපයුම්කරුවන් නැවත පරීක්ෂා කරන්න. ආපසු පෙරළීමට, අභිරුචි `gai.conf` සවිකිරීම ඉවත් කර, පෙර ජාල වින්‍යාසය ප්‍රතිසාධනය කර නඩත්තු කවුළුවක් තුළ බලපෑමට ලක් වූ service/network ප්‍රතිනිර්මාණය කරන්න. ජාලයක් ප්‍රතිනිර්මාණය කිරීම එයට සම්බන්ධ අනෙකුත් බහාලුම්වලට බාධා කළ හැකිය; ස්ථීර දත්ත පරිමාව මකා නොදමන්න.
 
 ## වැදගත් සටහන්
 

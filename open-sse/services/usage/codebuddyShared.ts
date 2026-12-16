@@ -1,3 +1,9 @@
+import {
+  getCodeBuddyApiKey,
+  type CodeBuddyGateway,
+} from "../../executors/codebuddy/credentials.ts";
+import { probeCodeBuddyApiKey } from "./codebuddyConfig.ts";
+
 export interface TencentAccount {
   PackageName?: string;
   SubProductName?: string;
@@ -91,7 +97,25 @@ export interface CodeBuddyUsageResult {
   message?: string;
 }
 
+async function fetchCodeBuddyKeyUsage(
+  provider: CodeBuddyGateway,
+  key: string
+): Promise<CodeBuddyUsageResult> {
+  try {
+    const result = await probeCodeBuddyApiKey(provider, key);
+    if (!result.valid) return { message: result.error ?? undefined };
+    return {
+      plan: "API Key",
+      quotas: {},
+      message: "WorkBuddy API key active. The gateway does not report credit balance for API keys.",
+    };
+  } catch {
+    return { message: "Failed to verify the WorkBuddy API key." };
+  }
+}
+
 export interface CodeBuddyQuotaOptions {
+  provider: CodeBuddyGateway;
   url: string;
   userAgent: string;
   ideType: string;
@@ -103,6 +127,9 @@ export async function fetchCodeBuddyQuotaFromEndpoint(
   apiKey: string | undefined,
   options: CodeBuddyQuotaOptions
 ): Promise<CodeBuddyUsageResult> {
+  const key = accessToken ? null : getCodeBuddyApiKey(apiKey);
+  if (key) return fetchCodeBuddyKeyUsage(options.provider, key);
+
   const token = accessToken || apiKey;
   const { url, userAgent, ideType, label } = options;
   if (!token) {

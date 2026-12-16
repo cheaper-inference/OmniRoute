@@ -7,10 +7,14 @@
  */
 
 import {
+  isAntigravityGeminiCacheTarget,
+  isImplicitGeminiCacheTarget,
   isOpenCodeLane,
+  normalizeGeminiPromptCacheMode,
   providerSupportsCaching,
   providerUsesAutomaticPrefixCaching,
   type ConnectionCacheOverride,
+  type GeminiPromptCacheMode,
 } from "../../utils/cacheControlPolicy.ts";
 
 type JsonRecord = Record<string, unknown>;
@@ -19,7 +23,7 @@ export interface CachingDetectionContext {
   provider?: string | null;
   targetFormat?: string | null;
   model?: string | null;
-  geminiPromptCacheMode?: "off" | "implicit" | null;
+  geminiPromptCacheMode?: GeminiPromptCacheMode | null;
   connectionCacheOverride?: ConnectionCacheOverride | null;
 }
 
@@ -28,7 +32,7 @@ export interface CachingContext {
   provider: string | null;
   targetFormat: string | null;
   isCachingProvider: boolean;
-  /** True when the provider caches a prefix without cache_control markers (OpenAI, Codex, Azure).
+  /** True when the provider caches a prefix without cache_control markers.
    * It describes cache ELIGIBILITY only; it says nothing about an observed cache hit. */
   usesAutomaticPrefixCaching: boolean;
 }
@@ -100,45 +104,55 @@ export function detectCachingContext(
     inferProviderFromModel(bodyRecord.model);
   const targetFormat = normalizeString(context.targetFormat)?.toLowerCase() ?? null;
   const resolvedModel = context.model ?? normalizeString(bodyRecord.model);
-  const isAntigravityTarget = provider === "antigravity" || provider === "agy";
-  const geminiPromptCacheMode = context.geminiPromptCacheMode === "implicit" ? "implicit" : "off";
+  const { connectionCacheOverride } = context;
+  const geminiPromptCacheMode = normalizeGeminiPromptCacheMode(context.geminiPromptCacheMode);
+  const usesAutomaticPrefixCaching = providerUsesAutomaticPrefixCaching(
+    provider,
+    connectionCacheOverride,
+    resolvedModel,
+    geminiPromptCacheMode,
+    targetFormat
+  );
 
   return {
     hasCacheControl: hasCacheControl(body),
     provider,
     targetFormat,
     isCachingProvider:
-      isAntigravityTarget && geminiPromptCacheMode === "off"
-        ? false
-        : providerSupportsCaching(
-            provider,
-            targetFormat,
-            context.connectionCacheOverride,
-            resolvedModel
-          ),
-    usesAutomaticPrefixCaching: providerUsesAutomaticPrefixCaching(
-      provider,
-      context.connectionCacheOverride,
-      resolvedModel
-    ),
+      (geminiPromptCacheMode === "implicit" ||
+        !isAntigravityGeminiCacheTarget(provider, resolvedModel)) &&
+      providerSupportsCaching(
+        provider,
+        targetFormat,
+        connectionCacheOverride,
+        resolvedModel,
+        geminiPromptCacheMode
+      ),
+    usesAutomaticPrefixCaching,
   };
 }
 
 /**
- * OpenCode's upstream automatic-prefix cache and retroactive history compression
- * cannot safely run together: stacked lite/session-dedup steps may rewrite
- * previously sent tool results, invalidating the prefix on the next turn.
- * The chatCore live-zone path uses this signal to preserve cold prefixes verbatim
- * and reuse them on subsequent turns while still processing new tool outputs.
- * Explicit per-connection cache overrides remain authoritative.
+ * Automatic-prefix caches rely on earlier turns staying intact. On a live-zone miss,
+ * preserve the submitted history so later turns can reuse it and compress new tool outputs.
+ * Scope (#22254): the OpenCode lane, plus the Gemini lanes while the operator opted into
+ * implicit Gemini caching. Other automatic-prefix providers keep the generic live-zone rules.
  */
-export function mustKeepOpenCodeHistoryVerbatim(
+export function mustKeepAutomaticPrefixHistoryVerbatim(
   body: unknown,
   context: CachingDetectionContext = {}
 ): boolean {
   const caching = detectCachingContext(body, context);
-  return caching.usesAutomaticPrefixCaching && isOpenCodeLane(caching.provider);
+  if (!caching.usesAutomaticPrefixCaching) return false;
+  if (isOpenCodeLane(caching.provider)) return true;
+  const model = context.model ?? normalizeString(isRecord(body) ? body.model : null);
+  return (
+    normalizeGeminiPromptCacheMode(context.geminiPromptCacheMode) === "implicit" &&
+    isImplicitGeminiCacheTarget(caching.provider, model, caching.targetFormat)
+  );
 }
+
+export { mustKeepAutomaticPrefixHistoryVerbatim as mustKeepOpenCodeHistoryVerbatim };
 
 /**
  * Get a cache-aware strategy based on the given strategy and caching context.

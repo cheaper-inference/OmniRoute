@@ -127,78 +127,50 @@ RTK 모드는 명령 및 도구 출력에 중점을 둡니다:
 RTK 업스트림은 명령 출력 압축에서 `60-90%`의 절감률을 보고합니다. README 예시에서는
 30분간의 Claude Code 세션이 `~118,000`개 토큰에서 `~23,900`개로 감소하여 `79.7%`가 절감됩니다.
 
-## LLMLingua-2 (의미론적 가지치기)
+## LLMLingua-2 (의미적 가지치기)
 
-LLMLingua-2 모드는 소형 ONNX 토큰 분류기를 사용하여 산문에 **의미론적 토큰 가지치기**를
-수행하며, 규칙 기반 Caveman 및 RTK 엔진을 보완합니다:
+LLMLingua-2 모드 수행** 의미론적 토큰 가지치기** 규칙 기반 Caveman 및 RTK 엔진을 보완하는 작은 ONNX 토큰 분류기를 사용하는 산문:
 
-- 시스템 메시지가 아닌 메시지의 산문만 압축하며, 펜스 코드 블록 및 기타 보존 대상
-  구조는 절대 변경하지 않습니다
-- 워커 스레드에서 `@atjsh/llmlingua-2` 백엔드(`@huggingface/transformers`를 통한 ONNX)를
-  실행하므로 모델 추론이 요청 이벤트 루프를 차단하지 않습니다
-- **중첩할 수 있습니다**(`stackPriority` 35). 중첩된 파이프라인에서는 구조적 엔진
-  (CCR, session-dedup, headroom, Caveman) 다음, `ultra` 이전에 실행됩니다. 의미론적
-  가지치기는 이미 구조적으로 압축된 텍스트에 가장 효과적이기 때문입니다. 예:
-  `rtk -> caveman -> llmlingua`
-- **어떤 오류가 발생해도 열린 상태로 실패 처리합니다**(선택적 의존성 누락, 워커 생성,
-  모델 로드, 추론 또는 시간 초과) → 오류 대신 원본 텍스트를 변경 없이 반환합니다
+- 비시스템 메시지에서만 문장을 압축합니다. 울타리 코드 블록 및 기타 보존된 구성은 변경되지 않습니다.
+- 작업자 스레드에서 `@atjsh/llmlingua-2` 백엔드( `@huggingface/transformers` 통한 ONNX )를 실행하므로 모델 추론이 요청 이벤트 루프를 차단하지 않습니다.
+- ~이다** 쌓을 수 있는** (`stackPriority` 35): 스택 파이프라인에서는 구조 엔진(CCR, session-dedup, headroom, Caveman) 이후에 실행되지만 `ultra` 이전에 실행됩니다. 의미 체계 가지치기는 이미 구조적으로 압축된 텍스트 — (예: `rtk -> caveman -> llmlingua` 에 가장 효과적이기 때문입니다.
+- **오류 발생 시 페일오픈(fail-open)** (선택적 deps, 작업자 생성, 모델 로드, 추론 또는 시간 초과 누락) → 원본 텍스트는 변경되지 않고 반환되며 오류는 발생하지 않습니다.
 
-엔진 위치: `open-sse/services/compression/engines/llmlingua/`. 대시보드 경로는
-`Dashboard -> Context & Cache -> LLMLingua`입니다.
+엔진 위치: `open-sse/services/compression/engines/llmlingua/`. 대시보드 표면은 `Dashboard -> Context & Cache -> LLMLingua` 입니다.
 
 ### 모델
 
-기본 모델은 빠른 **TinyBERT**(`atjsh/llmlingua-2-js-tinybert-meetingbank`, 약 57 MB)입니다.
-정확도가 더 높은 **BERT-base** 모델(`Arcoldd/llmlingua4j-bert-base-onnx`, 약 710 MB)은
-엔진 구성의 `model` 필드를 통해 사용할 수 있습니다. `@huggingface/transformers`는 첫
-호출 시 선택된 모델을 HuggingFace Hub에서 `${DATA_DIR}/models/llmlingua`로 지연
-다운로드합니다(`modelStore.ts`). 대신 `modelPath` 구성 재정의를 사용하면 로컬 사본을
-지정할 수 있습니다(오프라인/에어갭 설치).
+기본 모델은**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, 빠름). 더 높은 정확도** BERT 기반** 모델(`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB)은 엔진 구성 `model` 필드를 통해 사용할 수 있습니다. `@huggingface/transformers` 첫 번째 호출(`modelStore.ts`)에서 선택한 모델을 HuggingFace 허브에서 `${DATA_DIR}/models/llmlingua` 로 천천히 다운로드합니다. `modelPath` 구성 재정의는 대신 로컬 복사본을 가리킵니다(오프라인/에어갭 설치).
 
-### 선택적 의존성 및 온디맨드 설치
+### 선택적 종속성 및 주문형 설치
 
-가지치기 가능한 LLMLingua 런타임 피어 스택은 **선택 사항**입니다. 두 패키지가
-`package.json`에서 `optionalDependencies`로 선언되어 있으며, 프로덕션 빌드에서는
-**외부 항목**으로 유지됩니다(`scripts/build/prepublish.ts`가 번들에 포함하지 않음):
+정리 가능한 LLMLingua 런타임 피어 스택은 다음과 같습니다.** 선택 과목** . 두 개의 패키지가 `package.json` 에서 `optionalDependencies` 로 선언되고 유지됩니다.** 외부** 프로덕션 빌드에 따라(`scripts/build/prepublish.ts` 이를 번들로 제공하지 않습니다):
 
-| 패키지               | 버전(고정) | 참고                                          |
-| -------------------- | ---------- | --------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`    | 진입점 패키지이며, 나머지를 피어로 선언합니다 |
-| `js-tiktoken`        | `^1.0.20`  | 토크나이저                                    |
+| 패키지               | 버전(핀)  | 메모                                          |
+| -------------------- | --------- | --------------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`   | 참가 패키지; 다른 사람들을 동료로 선언합니다. |
+| `js-tiktoken`        | `^1.0.20` | 토크나이저                                    |
 
-`@huggingface/transformers`는 `^4.2.0`으로 고정되어 있습니다(로컬 임베딩 경로와 공유되며
-독립 실행형 번들에도 추적 포함됨). `@atjsh/llmlingua-2@2.0.5`는 이를
-`"^3.5.2 || ^4.0.0"` 범위의 피어로 사용하므로 Transformers.js v3와 v4가 모두 지원됩니다.
-2.0.4부터 `@atjsh/llmlingua-2`는 더 이상 `@tensorflow/tfjs`를 요구하지 않으며, 이에 따라
-SLM 스택의 가장 큰 단일 구성 요소였던 TensorFlow.js가 제거되었습니다. 위 두 패키지만
-가지치기 가능한 SLM 피어입니다. 표준 `npm install`(개발)은 선택적 의존성을 생략하지 않는
-한 선택적 스택을 자동으로 설치합니다.
+`@huggingface/transformers` 는 `^4.2.0` 에 고정되어 있습니다(로컬 임베딩 경로와 공유되며 독립 실행형 번들로도 추적됩니다). `@atjsh/llmlingua-2@2.0.5` `"^3.5.2 || ^4.0.0"` 와 피어링하므로 Transformers.js v3 및 v4가 모두 지원됩니다. 2.0.4부터 `@atjsh/llmlingua-2` SLM 스택에서 가장 큰 단일 기여자(TensorFlow.js)가 제거된 `@tensorflow/tfjs` 더 이상 필요하지 않습니다. 위의 두 패키지만 정리 가능한 SLM 피어입니다. 표준 `npm install` (dev)는 선택적 종속성이 생략되지 않는 한 자동으로 선택적 스택을 설치합니다.
 
-**온디맨드 방식의 이유:** npm에 게시된 패키지, 독립 실행형 번들 및 Docker 이미지는
-크기를 작게 유지하기 위해 이러한 의존성을 **포함하지 않고** 배포됩니다. 의존성이 없으면
-워커의 의존성 게이트(`worker.ts`의 `@atjsh/llmlingua-2` 해석 검사)가 실패하고 엔진은
-**조용히 열린 상태로 실패 처리됩니다**. 즉, LLMLingua를 선택해도 아무 작업도 수행하지
-않으며 텍스트가 변경 없이 반환되고 오류도 기록되지 않습니다. 가지치기된 환경에서
-활성화하려면 선택적 스택을 설치하십시오:
+**온디맨드인 이유:** npm 게시 패키지, 독립형 번들 및 Docker 이미지 배송** 없이** 이 깊이는 슬림함을 유지합니다. 해당 항목이 없으면 작업자의 종속성 게이트( `worker.ts` 의 `@atjsh/llmlingua-2` 해결 프로브)가 실패하고 엔진이** 자동으로 페일오픈(fail-open)** — LLMLingua 선택하면 아무 작업도 수행되지 않습니다(텍스트가 변경되지 않고 반환되고 오류가 기록되지 않음). 정리된 환경에서 활성화하려면 선택적 스택을 설치하십시오.
 
 ```bash
-# package.json optionalDependencies에 선언된 버전으로 고정
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-`@tensorflow/tfjs` 제거(2.0.4+)로 이전에 대부분을 차지하던 약 800 MB의 구성 요소가
-사라졌습니다. 남은 용량은 transformers.js 및 onnxruntime-node 런타임과 최초 사용 시
-다운로드되는 TinyBERT 모델(약 57 MB, npm을 통해 받지 않음)입니다.
+`@tensorflow/tfjs` 제거(2.0.4 +)는 이전에 지배적인 ~ 800 MB 기여자 — 제거합니다. 남은 공간은 transformers.js + onnxruntime-node 런타임과 처음 사용 시 다운로드된 TinyBERT 모델(~ 57 MB)입니다(npm을 통하지 않음).
 
 환경별:
 
-- **개발 / `npm install`** — `--omit=optional`(또는 `--no-optional`)을 전달하지 않았다면 자동으로 설치됩니다. 별도의 조치는 필요하지 않습니다.
-- **전역 npm (`npm i -g omniroute`) / 독립 실행형** — 설치된 패키지 디렉터리에서 위의 설치 명령을 실행하거나, 선택적 의존성을 생략하지 않고 다시 설치하세요.
-- **Docker** — 파생 이미지 레이어에 설치 명령을 추가하세요. 배포된 이미지는 의도적으로 경량화되어 있습니다.
-- **VPS (PM2)** — 앱의 `node_modules`에 설치한 다음, 워커가 게이트를 다시 탐지하도록 프로세스를 재시작하세요.
-- **원시 Next 독립 실행형 (`npm run build` → `.build/next/standalone/server.js`)** — 독립 실행형 추적 결과에는 워커와 선택적 의존성이 모두 포함되지 않으므로, 엔진이 별다른 알림 없이 페일 오픈됩니다. `scripts/build/colocate-standalone.mjs`는 두 요소(워커 esbuild + 독립 실행형 트리에 대한 선택적 의존성 클로저)를 모두 다시 적용하며, 매 빌드 후 `postbuild` npm 훅을 통해 자동으로 실행됩니다. 멱등성을 가지며, 의존성이 없을 때도 오류 없이 정상적으로 넘어갑니다.
+- **개발/ `npm install`** `--omit=optional` (또는 `--no-optional`)를 전달하지 않으면 — 자동으로 설치됩니다. 조치가 필요하지 않습니다.
+- **글로벌 npm(`npm i -g omniroute`) / 독립형** — 설치된 패키지 디렉터리 내에서 위의 설치 명령을 실행하거나 선택적 deps를 생략하지 않고 다시 설치하세요.
+- **Docker** — 파생된 이미지 레이어에 설치 명령을 추가합니다. 게시된 이미지는 디자인상 슬림하게 제공됩니다.
+- **VPS (PM2)** — 앱의 `node_modules` 에 설치한 다음 작업자가 게이트를 다시 검색하도록 프로세스를 다시 시작합니다.
+- **Next.js 독립형(`npm run build` → `.build/next/standalone/server.js`)** . 이 명령은 기본 종속성을 확인하고 Next.js 빌드한 다음 빌드가 성공한 후 `scripts/build/colocate-standalone.mjs` 실행합니다. 공동 배치 스크립트는 작업자를 esbuild와 함께 번들로 묶고 Next.js 추적에서 생략되기 때문에 선택적 종속성을 독립형 트리에 복사합니다. 코로케이션은 멱등성이 있으며 종속성이 없으면 엔진이 열리지 않습니다.
 
-**활성화 여부 확인:** LLMLingua를 선택했을 때 실제 일반 텍스트의 크기가 줄어들면(엔진이 더 이상 페일 오픈되지 않으면) 활성화된 것이며, 첫 번째 요청 시 모델이 `${DATA_DIR}/models/llmlingua`에 다운로드됩니다. 게이트는 의도적으로 `@atjsh/llmlingua-2`만 탐지합니다. 다른 피어 패키지는 ESM 전용이므로 설치되어 있어도 `require.resolve`에서 예외가 발생하기 때문입니다. 따라서 `import()` 시점에 피어 패키지 중 하나라도 실제로 누락되어 있으면 워커는 계속 페일 오픈됩니다.
+**활성 상태인지 확인하세요.** LLMLingua 선택하면 실제 문장이 실제로 줄어들고(엔진이 페일오픈을 중지함) 첫 번째 요청으로 인해 모델이 `${DATA_DIR}/models/llmlingua` 로 다운로드됩니다. 게이트는 의도적으로 `@atjsh/llmlingua-2` — 만 조사합니다. 다른 피어는 ESM 전용이고 `require.resolve` — 존재하는 경우에도 해당 피어를 처리하므로 `import()` 시간에 피어가 실제로 누락된 경우 작업자는 여전히 페일오픈을 수행합니다.
 
 ## 스택형 파이프라인
 
@@ -310,7 +282,7 @@ CCR 는** 2층** 메모리 전용이 아닌 저장:
 2. 런타임은 클라우드 런타임입니다(로컬 디스크 없음).
 3. `COMPRESSION_CCR_DURABLE_STORE=false`.
 
-따라서 "블록이 사라졌습니다"는 포괄적인 재시작 이야기가 아닙니다. 클라우드가 아닌 로컬 런타임의 sub-512 KB 블록은 해당 TTL 소진될 때까지 내구성 계층을 통해 재시작 후에도 유지됩니다. 변수에 대한 [환경 참조를](../reference/ENVIRONMENT.md) 참조하세요.
+따라서 "블록이 사라졌습니다"는 포괄적인 재시작 이야기가 아닙니다. 클라우드가 아닌 로컬 런타임의 sub-512 KB 블록은 내구성 있는 쓰기가 성공한 경우 TTL 소진될 때까지 내구성 계층을 통해 재시작 후에도 유지됩니다. 해당 쓰기는 최선의 노력이며 요청 경로에서 실행됩니다. 1,000개의 내구성 쓰기가 이미 보류 중인 동안 삭제되고, SQLite 쓰기 오류가 기록되고(`[ccr] durable persist failed`) 재시도되지 않으며, 지연된 쓰기 실행 전 충돌도 손실됩니다. 이러한 블록은 메모리 전용으로 유지되며 다시 시작한 후에는 사라집니다. 변수에 대한 [환경 참조를](../reference/ENVIRONMENT.md) 참조하세요.
 
 ### 두 개의 마커
 
@@ -324,8 +296,8 @@ CCR 는** 2층** 메모리 전용이 아닌 저장:
 ### 클라이언트 전제조건
 
 - **키(stdio):** stdio 호출자는 요청별 ID를 전달하지 않으므로 `OMNIROUTE_API_KEY` ( MCP 서버의 `env` 에 설정됨)로 인증합니다. 이것이 없으면 호출자는 익명이 되며 주체가 필요한 도구의 성능이 저하될 수 있습니다.
-- **`tools[]` 는 주입 전제조건입니다.** CCR 검색 프로토콜 명령(#8033)이 삽입됩니다.** 오직** 요청의 광고된 `tools[]` 클라이언트가 실제로 `omniroute_ccr_retrieve` 에 도달할 수 있음을 증명할 때. 일치는 구분 기호(`__`, `.`, `/`, `:`)로 묶인 후행 세그먼트 일치입니다. — 절대 하위 문자열 — 아니므로 `mcp__gateway__omniroute_ccr_retrieve` 과 같은 네임스페이스 이름은 여전히 계산됩니다. `tools[]` 이 없거나 일치하지 않는다는 것은 의도적으로 명령어가 주입되지 _않았다_는 것을 의미합니다.
-- **`codemode:false` (OpenCode 클라이언트).** OpenCode 기본적으로 코드 모드로 설정되어 있으며, 기본 도구만 모델에 광고하고** 그렇지 않다** MCP 도구를 기본 `tools[]` 목록에 추가하세요. `omniroute_ccr_*` 도구가 보급되도록 MCP 서버 항목에 `codemode: false` 설정합니다. 이것은** 고객** 설정은 OmniRoute 설정이 아닙니다. 아직 CCR 명령어가 삽입되지 않았습니다. OpenCode 도구에 `<server>_<tool>` 이름을 지정하므로 `omniroute` 이라는 서버는 `omniroute_omniroute_ccr_retrieve` 노출하고 `_` 일치하는 구분 기호 중 하나가 아닙니다.
+- **`tools[]` 는 주입 전제조건입니다.** CCR 검색 프로토콜 명령(#8033)이 삽입됩니다.** 오직** 요청의 광고된 `tools[]` 클라이언트가 실제로 `omniroute_ccr_retrieve` 에 도달할 수 있음을 증명할 때. 일치는 구분 기호(`__`, `.`, `/`, `:`)로 묶인 후행 세그먼트 일치입니다. — 절대 하위 문자열 — 아니므로 `mcp__gateway__omniroute_ccr_retrieve` 과 같은 네임스페이스 이름은 여전히 계산됩니다. `tools[]` 없거나 일치하지 않는다는 것은 의도적으로 명령이 주입되지 _않았다_는 것을 의미합니다.
+- **`codemode:false` (OpenCode 클라이언트).** OpenCode 기본적으로 코드 모드로 설정되어 있으며, 기본 도구만 모델에 광고하고** 그렇지 않다** MCP 도구를 기본 `tools[]` 목록에 추가하세요. `omniroute_ccr_*` 도구가 보급되도록 MCP 서버 항목에 `codemode: false` 설정합니다. 이것은** 고객** 설정은 OmniRoute 설정이 아닙니다. OpenCode 도구 이름을 `<server>_<tool>` 지정하므로 `omniroute` 이라는 서버는 `omniroute_omniroute_ccr_retrieve` 노출합니다. `_` 일치하는 구분 기호 중 하나이므로 요청에 CCR 마커가 있으면 CCR 명령이 해당 이름 아래에 삽입됩니다.
 - **교장.** 저장 및 검색은 인증된 주체별로( API 키별로) 격리됩니다. 키는 자체 블록만 볼 수 있습니다.
 
 ### 도구별 범위
@@ -345,12 +317,12 @@ CCR 는** 2층** 메모리 전용이 아닌 저장:
 
 ### 클라이언트 매트릭스
 
-| 고객           | 수송                               | 사용할 구성                                                                                                                                                                                                                       | `tools[]` 광고했어? (→ CCR 명령어 삽입됨)                                                                                                                                           |
-| -------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Claude 코드    | 스트리밍 가능-http                 | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                 | 예 — MCP 가능; 주입.                                                                                                                                                                |
-| Cursor / Cline | `stdio`** 또는** `streamable-http` | stdio: `env` 에 `OMNIROUTE_API_KEY` 있는 `omniroute --mcp` ; 또는 `http://localhost:20128/api/mcp/stream` 를 가리키는 원격 MCP 항목( [설정 가이드 → MCP 클라이언트 구성](../guides/SETUP_GUIDE.md#mcp-client-configuration) 참조) | 예 — `omniroute_ccr_*` 도구를 광고합니다.                                                                                                                                           |
-| OpenCode       | 스트리밍 가능-http                 | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`, 플러스 `codemode: false`                                                                                                                                | `codemode: false` 로만 광고되는 도구; `omniroute_omniroute_ccr_retrieve` 일치하지 않기 때문에 명령이 여전히 주입되지 않습니다( [클라이언트 전제 조건](#client-prerequisites) 참조). |
-| OpenAI 호환    | OpenAI 호환 HTTP (채팅 완료)       | OpenAI 호환 엔드포인트에 대한 표준 채팅 완료 클라이언트                                                                                                                                                                           | **절대** 일반 OpenAI 호환 호출자 — 도구를 호출하라는 지시가 전혀 전달되지 않으며 명령도 주입되지 않습니다.                                                                          |
+| 고객           | 수송                               | 사용할 구성                                                                                                                                                                                                                       | `tools[]` 광고했어? (→ CCR 명령어 삽입됨)                                                                                                                                  |
+| -------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude 코드    | 스트리밍 가능-http                 | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                 | 예 — MCP 가능; 주입.                                                                                                                                                       |
+| Cursor / Cline | `stdio`** 또는** `streamable-http` | stdio: `env` 에 `OMNIROUTE_API_KEY` 있는 `omniroute --mcp` ; 또는 `http://localhost:20128/api/mcp/stream` 를 가리키는 원격 MCP 항목( [설정 가이드 → MCP 클라이언트 구성](../guides/SETUP_GUIDE.md#mcp-client-configuration) 참조) | 예 — `omniroute_ccr_*` 도구를 광고합니다.                                                                                                                                  |
+| OpenCode       | 스트리밍 가능-http                 | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`, 플러스 `codemode: false`                                                                                                                                | `codemode: false` 로만 광고되는 도구; 그런 다음 `omniroute_omniroute_ccr_retrieve` 라는 이름을 지정하여 주입했습니다( [클라이언트 전제 조건](#client-prerequisites) 참조). |
+| OpenAI 호환    | OpenAI 호환 HTTP (채팅 완료)       | OpenAI 호환 엔드포인트에 대한 표준 채팅 완료 클라이언트                                                                                                                                                                           | **절대** — 일반 OpenAI 호환 호출자에게는 도구를 호출하라는 지시가 전달되지 않으며 명령이 주입되지 않습니다.                                                                |
 
 ### 검색 제한 및 페이지 매기기
 
@@ -370,7 +342,7 @@ MCP 도구 텍스트 결과는 `mcpAccessibility.maxTextChars` 주위에서 잘�
 
 ### 세션 수명주기
 
-스트리밍 가능한 HTTP 세션이 유휴 상태가 되면 서버가 해당 세션을 확보합니다. 유휴 기간은 `OMNIROUTE_MCP_SESSION_IDLE_MS` 에 의해 설정됩니다(기본값 5분, 하드코딩된 값이 아닌 이름으로 참조되므로 이 페이지가 변경될 때 표류하지 않습니다). 유휴 세션의 증상은 `Unknown Mcp-Session-Id` — 가 있는 HTTP 404입니다. 해결 방법은 세션을 다시 연결하거나 다시 시작하는 것입니다.** ~ 아니다** 키를 회전하거나, 범위를 변경하거나, 도구 이름을 바꾸려면
+스트리밍 가능한 HTTP 세션이 유휴 상태가 되면 서버가 해당 세션을 확보합니다. 유휴 기간은 `OMNIROUTE_MCP_SESSION_IDLE_MS` 에 의해 설정됩니다(기본값 5분, 하드코딩된 값이 아닌 이름으로 참조되므로 이 페이지가 변경될 때 표류하지 않습니다). 유휴 세션의 증상은 `Unknown Mcp-Session-Id` — 가 포함된 HTTP 404입니다. 해결 방법은 세션을 다시 연결하거나 다시 시작하는 것입니다.** ~ 아니다** 키를 회전하거나, 범위를 변경하거나, 도구 이름을 바꾸려면
 
 ## API 인터페이스
 

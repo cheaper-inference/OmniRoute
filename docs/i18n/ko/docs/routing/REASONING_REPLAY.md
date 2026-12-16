@@ -4,7 +4,7 @@
 
 ---
 
-> **진실의 출처:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`** 마지막 업데이트:** 2026-06-28 — v3.8.40
+> **진실의 출처:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`
 
 OmniRoute 사고 모드 모델에서 생성된 보조 `reasoning_content` 캡처하고 업스트림 공급자가 요구할 때 다중 턴 요청에서 이를 투명하게 재생합니다. 이는 클라이언트의 대화 기록에 이전 차례의 추론이 누락된 경우 엄격한 공급자가 발생시키는 HTTP 400 오류를 제거합니다.
 
@@ -24,19 +24,21 @@ Param Incorrect: The reasoning_content in the thinking mode must be passed back 
 Turn N (assistant generates):
   → response contains reasoning_content + tool_calls
   → if requiresReasoningReplay(provider, model): cacheReasoningFromAssistantMessage()
-      writes (memory + DB), keyed by every tool_call.id
+      writes (memory + DB), one entry per tool_call.id within the request scope
   → forward response to client (which may or may not retain reasoning)
 
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(toolCalls[0].id) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
 ```
 
 캡처는 `open-sse/handlers/chatCore.ts` (두 개의 사이트, 두 개의 `cacheReasoningFromAssistantMessage` 호출 사이트)에서 발생합니다. 재생은 스키마 강제 변환 후 디스패치 전에 `open-sse/translator/index.ts` 에서 발생합니다.
+
+도구 호출 항목은 요청 범위의 다이제스트 및 도구 호출 ID인 `buildToolCallCacheKey()` 아래에 저장되므로 다른 API 키 또는 세션에서 사용하는 동일한 ID는 항목을 선택하지 않습니다. 범위는 `buildReasoningCacheScope()` 에서 나옵니다: API 키 ID와 요청에 세션 키가 있는 경우 세션 키입니다. 따라서 `tool_call_id` 열과 대시보드에는 해당 항목에 대한 이 다이제스트가 표시됩니다.
 
 일반(툴 호출이 아닌) 어시스턴트 턴은 다르게 입력됩니다. `buildAssistantMessageCacheKey()` 세션 범위와 해당 턴까지 정규화된 OpenAI 형식 기록을 소화합니다. 왜냐하면 DeepSeek `tools` 존재하면 _모든_ 이전 턴의 추론을 요구하기 때문입니다. Responses-API 대상(예: `/responses` 로 라우팅된 `opencode-go/deepseek-v4-flash`)의 경우 업스트림 본문은 `messages` 아닌 `input` 전달하므로 `translateRequest()` (`open-sse/translator/index.ts`)는 콜백 옵션을 통해 소화한 피벗 기록을 보고하고 캡처 사이트는 동일한 기록을 소화합니다. 응답 재생 패스는 모든 소스 형식에 대해 OpenAI 피벗에서 실행되므로 Anthropic 메시지 클라이언트(Claude → OpenAI → 응답)도 재생됩니다.
 
@@ -175,6 +177,22 @@ Muse(`muse-code`)는 호출자 경계 불투명 추론(`encrypted_content`)을 �
 - 모든 `muse-code` 요청은 스트리밍 쓰기를 포함하여 의미론적 캐시 읽기 및 쓰기를 우회하므로 캐시된 불투명 출력은 다른 세션 소유자를 얻을 수 없습니다.
 
 회귀 가드: `tests/unit/muse-session-ownership.test.ts`, `tests/unit/muse-session-ownership-retention.test.ts`, `tests/unit/muse-empty-response-retry.test.ts` 및 `tests/unit/chatcore-semantic-cache.test.ts`.
+
+## 다음 대상에서 컷 스트림 재개(선택)
+
+콤보는 출력을 생성하자마자 스트리밍 대상을 커밋하므로 나중에 나오는 컷은 클라이언트에 실패로 도달하는 데 사용됩니다. 선택한 콤보의 경우 콤보 자체가 다음 대상에서 응답을 재개할 수 있습니다. 이는 위의 추론 캐시(쓰지 않음) 및 `open-sse/services/streamRecovery.ts` 의 동일한 대상 복구와는 별개입니다.
+
+- **할 수 있게 하다:** 기능 플래그 `COMBO_STREAM_CHECKPOINT_ENABLED` (기본값** 끄다** ) 그리고 콤보에서는** 소유하다** config, `resumeStreamFromCheckpoint: true` 및 비어 있지 않은 `reasoningCheckpointProviders`. 설정 → Combo 기본값은 둘 중 하나를 부여하지 않습니다.
+- **범위:** 일반 텍스트 기록(도구, 도구 결과 또는 미디어 없음), 바인딩된 세션 또는 고정 모델 없음, 순차 디스패치(헤징 없음, 보호된 우선 순위 대상 없음) 및 공급자가 나열된 이후 대상이 포함된 스트리밍, 단일 선택 채팅 완료 요청입니다. 다른 어떤 것도 오늘의 행동을 유지합니다. 응답, 메시지 및 Gemini 기본 스트림은 재개되지 않습니다.
+- **검문소:** 스트림이 흐르는 동안 모든 완전한 이벤트는 변경되지 않고 전달되고 해당 텍스트와 일반 추론은 메모리에 유지됩니다(최대한)** 64 KiB** , 기록되지 않음). 서명, 암호화 또는 숨겨진 추론은 체크포인트를 불완전하게 표시하며 불완전한 체크포인트는 전달되지 않습니다.
+- **컷:** 게이트웨이의 `stream_error` 프레임, 전송 오류 또는 터미널 없이 끝나는 본문입니다. 해당 실패는 콤보가 재개가 작동했는지 여부를 알 때까지 보류됩니다. 도구 호출, 거부, 여러 선택, 합법적인 터미널, 클라이언트 연결 끊김 또는 콤보가 인식하지 못하는 프레임으로 인해 클레임이 종료됩니다. 스트림은 그대로 유지됩니다.
+- **교체:** 공유 시도 예산의 한 슬롯을 사용하고 콤보, 패밀리 또는 전송 재시도를 사용하지 않고 콤보의 일반 게이트가 허용하는 다음 나열된 대상으로 한 번의 파견입니다. 전달된 텍스트와 추론을 주요 시스템 메시지(자격 증명 모양의 문자열이 수정됨)에 인용된 신뢰할 수 없는 데이터로 수신하고 정확한** 닻** : 전달된 텍스트의 마지막 64개 코드 포인트입니다. 텍스트가 전달되지 않은 경우 교체자는 단순히 추론에 따라 답변합니다.
+- **솔기:** 전체 교체 내용을 먼저 읽습니다(최대한** 64 KiB** 그리고** 30초** 컷에서) 알려진 터미널(`stop` 또는 `length`)이 있어야 하며 도구 호출이 없고 단일 선택이 있어야 합니다. 텍스트가 전달되면 첫 번째 문자는 앵커와 정확히 같아야 합니다(유니코드 또는 공백 정규화 없음). 에코는 한 번 제거됩니다. 그런 다음 클라이언트는 이미 읽고 있던 스트림의 ID(`id`, `model`, `created`)에서 앵커 뒤의 단어, 하나의 터미널 청크, 대체 사용 트레일러(보낸 경우) 및 단일 `[DONE]` 받습니다. 교체자 자신의 추론은 전달되지 않습니다.
+- **작동하지 않을 때:** 나열된 대상이 없거나 앵커가 누락되었거나 교체가 실패했거나 크기가 너무 크거나 체크포인트가 불완전합니다. 클라이언트는 이미 가지고 있는 접두사를 유지하고 이미 삭제된 원본 오류를 수신합니다.
+- **상위:** 동일한 대상 복구로 이미 컷이 해결된 경우 콤보는 컷을 확인하지 않고 아무 작업도 수행하지 않습니다. 컷의 경우 콤보가 재개될 수 있으며 콤보의 재개는 동일한 대상 미드스트림 연속(`STREAM_RECOVERY_MIDSTREAM_ENABLED`)보다 우선합니다. 콤보는 업스트림 요청 전에 제거되는 내부 본문 필드로 디스패치를 표시하고 업스트림 핸들러는 해당 연속을 건너뜁니다(출력이 영향을 받지 않기 전의 재시도).
+- **회계:** 클라이언트에게 아무것도 제공하지 않는 교체를 포함하여 각 실제 시도는 일반 단일 모델 경로를 통해 전달되고 콤보 요청으로 기록됩니다.
+
+회귀 가드: `tests/unit/combo-stream-checkpoint.test.ts`.
 
 ## 참조
 

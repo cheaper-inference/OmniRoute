@@ -6,9 +6,20 @@
 
 Għall-manifest eżekutibbli kondiviż, ambjenti tfal ristretti u setup persistenti Gemini, ara [CLI launch contracts](./CLI-LAUNCH-CONTRACTS.md).
 
-OmniRoute jibgħat familja ta’ kmandi `setup-*` li jikkonfiguraw kodifikazzjoni CLI (Codex, Claude Code, OpenCode, Cline, …) biex tuża OmniRoute bħala backend tagħha — sabiex l-għodda titkellem ma’** wieħed** endpoint u rotot OmniRoute lejn il-fornitur it-tajjeb b'auto-fallback. Kull kmand jaqra l** ħajjin** katalgu tal-mudell minn OmniRoute li qed jaħdem (lokali jew remot) u jikteb il-fajl tal-konfigurazzjoni tal-għodda stess fuq** tiegħek** magna. Iċ-ċavetta API hija referenzjata minn varjabbli ambjentali kull fejn l-għodda tappoġġjaha. Kmandi li jippersistu fajl għodda-ambjent lokali huma nnutati hawn taħt.
+OmniRoute jibgħat familja ta’ kmandi `setup-*` li jikkonfiguraw kodifikazzjoni CLI (Codex, Claude Code, OpenCode, Cline, …) biex tuża OmniRoute bħala backend — tagħha sabiex l-għodda titkellem ma’** wieħed** endpoint u rotot OmniRoute lejn il-fornitur it-tajjeb b'auto-fallback. Il-kmandi tas-setup jużaw il-kuntest OmniRoute lokali jew remot attiv tiegħek u kkonfiguraw l-għodda fuq** tiegħek** magna. Riċetti bbażati fuq katalgu jġibu mudelli mis-server; riċetti ta' mudell wieħed jaċċettaw `--model` jew fil-pront għal mudell ID. Iċ-ċavetta API hija referenzjata minn varjabbli ambjentali kull fejn l-għodda tappoġġjaha. Kmandi li jippersistu fajl għodda-ambjent lokali huma nnutati hawn taħt.
 
-Hemm ukoll lanċjar ġeneriku — `omniroute run <target>` — li jbid `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` jew `whycodes` bl-env dritt injettat, mingħajr ma tikteb l-ebda konfigurazzjoni. Il-miri u l-psewdonomi tagħhom jiġu mill-manifest kanoniku `bin/cli/cli-manifest.mjs` (`claude-code|cc|anthropic`, `codex-cli|openai-codex|openai`, `goose-cli`, `open-code`, `qwen-code`, `gemini-cli`, `why-codes|why`), u `omniroute completion` joffri l-istess kliem fil-mira derivati mill-manifest. Il-lanċjar għal kull għodda tal-legat — `omniroute launch` (Claude Code) u `omniroute launch-codex` (Codex) — jibqgħu disponibbli.
+Il-katalgu u l-kmandi tal-awtomazzjoni jkopru settijiet differenti ta’ għodod:
+
+| Wiċċ                           | Għadd | Xi jfisser                                                                              |
+| ------------------------------ | ----- | --------------------------------------------------------------------------------------- |
+| Katalogu tal-għodda            | 39    | Għodod u aġenti ta 'kodifikazzjoni dokumentati, inklużi integrazzjonijiet manwali u IDE |
+| `omniroute run <target>`       | 8     | Tnedija adapters li jfornu l-endpoint, il-kredenzjali u l-mudell tal-mira               |
+| `omniroute configure <target>` | 12    | Riċetti ta' konfigurazzjoni interattivi appoġġjati minn kmandi `setup-*`                |
+| `setup-*` jikkmanda            | 16    | Kmandi tas-setup irreġistrati, inkluż is-setup tal-editur guided/manual                 |
+
+L-għadd jirrifletti l- [manifest tal-għodda](../../config/cli-tools-manifest.json) u [r-reġistru tal-kmand](../../bin/cli/commands/registry.mjs) fl-2026-11-17. Dħul fil-katalgu ma jimplikax adapter tal-varar. Ara l- [katalgu tal-għodda CLI](../reference/CLI-TOOLS.md) għall-inventarju sħiħ.
+
+Hemm ukoll launcher ġeneriku — `omniroute run <target>` — li jbid `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` jew `whycodes` bl-env dritt injettat, mingħajr ma tikteb l-ebda konfigurazzjoni. Il-miri u l-psewdonomi tagħhom jiġu mill-manifest kanoniku `bin/cli/cli-manifest.mjs` (`claude-code|cc|anthropic`, `codex-cli|openai-codex|openai`, `goose-cli`, `open-code`, `qwen-code`, `gemini-cli`, `why-codes|why`), u `omniroute completion` joffri l-istess kliem fil-mira derivati mill-manifest. `omniroute launch <tool>` jibda għodda ta 'kodifikazzjoni appoġġjata b'token ta' sessjoni għal kull tnedija u lista ta 'mudelli mibnija mill-fornituri li kkonnettjt, u jibda awtomatikament gateway lokali meta ħadd ma jaħdem (ara [LAUNCH.md](./LAUNCH.md) ). Il-legat launchers għal kull għodda — `omniroute launch` mingħajr isem tal-għodda (Claude Code ) u `omniroute launch-codex` (Codex) — jibqgħu disponibbli.
 
 L-onboarding tal-fornitur huwa disponibbli mill-istess kuntest local/remote. Il-kmandi tal-ewwel API hawn taħt iżommu l-awtentikazzjoni tal-ġestjoni separata mill-kredenzjali tal-fornitur u qatt ma tipprintja kredenzjali fi output strutturat:
 
@@ -22,7 +33,7 @@ omniroute providers remove <connection-id> --yes
 
 Għall-iskripts, jippreferu `--credential-stdin` jew `--credential-env`; `--credential` jinżamm għal użu lokali kkontrollat. `providers remove` jeħtieġ `--yes` fuq terminal mhux interattiv, u l-ħames kmandi kollha jonoraw il-kuntest attiv jew l-għażliet globali `--base-url`/`--api-key`.
 
-Is-seletturi tal-fornituri jirrifjutaw prefissi, ismijiet jew ismijiet tal-fornituri ambigwi ID ; uża konnessjoni sħiħa ID meta diversi konnessjonijiet jaqblu. Oħloq u editja kmandi aqra l-konnessjoni salvata lura, u t-tneħħija tivverifika li ma tkunx aktar tinqara. Importazzjoni taqbeż par provider/name eżistenti. L-entrati importati ma jistgħux jegħlbu l-endpoint tal-ġestjoni, il-kuntest jew il-kredenzjali tal-ġestjoni fornuti liż CLI.
+Is-seletturi tal-fornituri jirrifjutaw prefissi, ismijiet jew ismijiet tal-fornituri ID ambigwi; uża konnessjoni sħiħa ID meta diversi konnessjonijiet jaqblu. Oħloq u editja kmandi aqra l-konnessjoni salvata lura, u t-tneħħija tivverifika li ma tkunx aktar tinqara. Importazzjoni taqbeż par provider/name eżistenti. L-entrati importati ma jistgħux jegħlbu l-endpoint tal-ġestjoni, il-kuntest jew il-kredenzjali tal-ġestjoni fornuti liż CLI.
 
 Għas-setup bażi ta' darba, miktuba bl-idejn taż-żewġ integrazzjonijiet l-aktar sinjuri, ara l-għaddasi fil-fond għal kull għodda:
 
@@ -35,37 +46,39 @@ Għas-setup bażi ta' darba, miktuba bl-idejn taż-żewġ integrazzjonijiet l-ak
 
 ## Mejda kaptan
 
-Kull kmand jonora l-** kuntest attiv** (issettjat `omniroute connect`, ara [Remote Mode](./REMOTE-MODE.md) ) jew bnadar `--remote <url> --api-key <key>` espliċiti. "Lokali vs remoti" hawn taħt tfisser: bla bnadar hija timmira `http://localhost:20128`; `--remote` (jew kuntest remot attiv) iġib il-katalgu minn dak is-server u jikteb il-konfigurazzjoni lokalment.
+Kull kmand jonora l-** kuntest attiv** (issettjat `omniroute connect`, ara [Remote Mode](./REMOTE-MODE.md) ) jew bnadar `--remote <url> --api-key <key>` espliċiti. "Lokali vs remoti" hawn taħt tfisser: bla bnadar hija timmira `http://localhost:20128`; `--remote` (jew kuntest remot attiv) jikkonfigura dak is-server bħala l-backend u jikteb il-konfigurazzjoni lokalment. Ir-riċetti bbażati fuq il-katalgu jġibu wkoll mudelli minn dak is-server.
 
-| Kmand                      | Għodda                            | Dak li jikteb                                                                                                                                                     | Bnadar ewlenin                                                                                                                             | Lokali vs remoti |
-| -------------------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------- |
-| `omniroute setup-codex`    | OpenAI Codex CLI                  | `~/.codex/<name>.config.toml` — profil wieħed għal kull mudell ta' test kompatibbli (`codex --profile <name>`)                                                    | `--remote` `--api-key` `--only` `--dry-run` `--port` `--codex-home`                                                                        | It-tnejn         |
-| `omniroute setup-claude`   | Claude Code                       | `~/.claude/profiles/<name>/settings.json` — profil wieħed għal kull mudell imqabbel (`CLAUDE_CONFIG_DIR`)                                                         | `--remote` `--api-key` `--only` `--dry-run` `--port` `--claude-home`                                                                       | It-tnejn         |
-| `omniroute setup-opencode` | OpenCode (kompatibbli mal-openai) | `~/.config/opencode/opencode.json` — fornitur `omniroute` b'kull mudell ta' katalgu (`opencode -m omniroute/<model>`)                                             | `--remote` `--api-key` `--only` `--model` `--dry-run` `--port`                                                                             | It-tnejn         |
-| `omniroute setup-cline`    | Cline                             | `~/.cline/data/{globalState,secrets}.json` (mod CLI ) + jistampa VS is-settings tal-estensjoni tal-Kodiċi                                                         | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--cline-dir`                                                                | It-tnejn         |
-| `omniroute setup-kilo`     | Kilo Kodiċi                       | `~/.local/share/kilo/auth.json` (CLI) + jingħaqad `kilocode.*` VS Kodiċi `settings.json` jekk preżenti                                                            | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--auth-path` `--vscode-settings`                                            | It-tnejn         |
-| `omniroute setup-continue` | Kompli / `cn` CLI                 | `~/.continue/config.yaml` — mudelli `provider: openai`, ċavetta permezz `${{ secrets.OMNIROUTE_API_KEY }}`                                                        | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | It-tnejn         |
-| `omniroute setup-cursor`   | Cursor                            | Xejn — jistampa l-passi fl-app (Cursor config hija opaka SQLite)                                                                                                  | `--remote` `--api-key` `--only` `--port`                                                                                                   | It-tnejn         |
-| `omniroute setup-roo`      | Kodiċi Roo                        | `~/.omniroute/roo-settings.json` (dokument ta' importazzjoni) + jistabbilixxi `roo-cline.autoImportSettingsPath` jekk jeżisti Kodiċi VS `settings.json`           | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--import-path` `--vscode-settings`                                          | It-tnejn         |
-| `omniroute setup-crush`    | Għaffeġ                           | `~/.config/crush/crush.json` — fornitur `openai-compat`, ċavetta permezz `$OMNIROUTE_API_KEY`                                                                     | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | It-tnejn         |
-| `omniroute setup-zed`      | Zed                               | `~/.config/zed/settings.json` — fornitur `openai_compatible.omniroute` (≤ 25 mudelli li kapaċi jużaw għodda), ċavetta permezz `$OMNIROUTE_API_KEY`                | `--remote` `--api-key` `--only` `--reset` `--dry-run` `--port` `--config-path`                                                             | It-tnejn         |
-| `omniroute setup-goose`    | Wiżż                              | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER`/`OPENAI_HOST`/`GOOSE_MODEL`) + prints env recipe                                                                  | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | It-tnejn         |
-| `omniroute setup-aider`    | Aider                             | `~/.aider.conf.yml` (`openai-api-base` + `model: openai/<id>`) + prints env recipe                                                                                | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | It-tnejn         |
-| `omniroute setup-qwen`     | Qwen Code                         | `~/.qwen/settings.json` — V4 `modelProviders.openai` array + `OMNIROUTE_API_KEY` in `~/.qwen/.env`                                                                | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path` `--env-path`                                                 | It-tnejn         |
-| `omniroute setup-5dive`    | 5 dive (flotta tal-aġent)         | Xejn taħt `$HOME` — jikteb 5dive** profil awth** (`/var/lib/5dive/auth-profiles/<name>/`) via `5dive agent auth set`; root-only, timxi fuq l-ospitanti tal-flotta | `--remote` `--api-key` `--model` `--auth-profile` `--agent` `--byo-provider` `--fivedive-bin` `--no-sudo` `--yes` `--dry-run` `--port`     | It-tnejn         |
-| `omniroute setup-whycodes` | WhyCodes                          | WhyCodes `config.toml` (`[providers.omniroute]` + `[default_model]`); mogħdija hija `$WHYCODES_HOME/config.toml` jew `~/.whycodes/config.toml`                    | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | It-tnejn         |
-| `omniroute run <target>`   | Tnedija ta' runtime (ġeneriku)    | Xejn — spawn `claude`/`codex`/`aider`/`goose`/`opencode`/`qwen`/`gemini`/`whycodes` bl-env u l-args it-tajba; Qwen u Gemini jużaw dar iżolata temporanja          | `--remote` `--base-url` `--context` `--provider` `--model` `--api-key` `--api-key-env` `--dry-run` `--json` `--port` `--profile` `--token` | It-tnejn         |
-| `omniroute launch`         | Claude Code                       | Xejn — ibid `claude` `ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN` injettat                                                                                         | `--remote` `--api-key` `--token` `--profile` `--port`                                                                                      | It-tnejn         |
-| `omniroute launch-codex`   | OpenAI Codex CLI                  | Xejn — ibid `codex` bil-fornitur `omniroute` injettat permezz tal-bnadar `-c`                                                                                     | `--remote` `--api-key` `--profile` (`-p`) `--port`                                                                                         | It-tnejn         |
+| Kmand                      | Għodda                              | Dak li jikteb                                                                                                                                                     | Bnadar ewlenin                                                                                                                             | Lokali vs remoti |
+| -------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------- |
+| `omniroute setup-codex`    | OpenAI Codex CLI                    | `~/.codex/<name>.config.toml` — profil wieħed għal kull mudell ta' test kompatibbli (`codex --profile <name>`)                                                    | `--remote` `--api-key` `--only` `--dry-run` `--port` `--codex-home`                                                                        | It-tnejn         |
+| `omniroute setup-claude`   | Claude Code                         | `~/.claude/profiles/<name>/settings.json` — profil wieħed għal kull mudell imqabbel (`CLAUDE_CONFIG_DIR`)                                                         | `--remote` `--api-key` `--only` `--dry-run` `--port` `--claude-home`                                                                       | It-tnejn         |
+| `omniroute setup-opencode` | OpenCode (kompatibbli mal-openai)   | `~/.config/opencode/opencode.json` — `omniroute` fornitur ma' kull mudell ta' katalgu (`opencode -m omniroute/<model>`)                                           | `--remote` `--api-key` `--only` `--model` `--dry-run` `--port`                                                                             | It-tnejn         |
+| `omniroute setup-cline`    | Cline                               | `~/.cline/data/{globalState,secrets}.json` (mod CLI ) + jistampa VS is-settings tal-estensjoni tal-Kodiċi                                                         | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--cline-dir`                                                                | It-tnejn         |
+| `omniroute setup-kilo`     | Kilo Kodiċi                         | `~/.local/share/kilo/auth.json` (CLI) + jingħaqad `kilocode.*` VS Kodiċi `settings.json` jekk preżenti                                                            | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--auth-path` `--vscode-settings`                                            | It-tnejn         |
+| `omniroute setup-continue` | Kompli / `cn` CLI                   | `~/.continue/config.yaml` — `provider: openai` mudelli, ċavetta permezz `${{ secrets.OMNIROUTE_API_KEY }}`                                                        | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | It-tnejn         |
+| `omniroute setup-cursor`   | Cursor                              | Xejn — jistampa l-passi fl-app (Cursor config hija opaka SQLite)                                                                                                  | `--remote` `--api-key` `--only` `--port`                                                                                                   | It-tnejn         |
+| `omniroute setup-roo`      | Kodiċi Roo                          | `~/.omniroute/roo-settings.json` (dokument ta' importazzjoni) + jistabbilixxi `roo-cline.autoImportSettingsPath` jekk jeżisti Kodiċi VS `settings.json`           | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--import-path` `--vscode-settings`                                          | It-tnejn         |
+| `omniroute setup-crush`    | Għaffeġ                             | `~/.config/crush/crush.json` — `openai-compat` provider, key via `$OMNIROUTE_API_KEY`                                                                             | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | It-tnejn         |
+| `omniroute setup-zed`      | Zed                                 | `~/.config/zed/settings.json` — `openai_compatible.omniroute` provider (≤ 25 mudelli li kapaċi jużaw għodda), ċavetta permezz `$OMNIROUTE_API_KEY`                | `--remote` `--api-key` `--only` `--reset` `--dry-run` `--port` `--config-path`                                                             | It-tnejn         |
+| `omniroute setup-goose`    | Wiżż                                | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER`/`OPENAI_HOST`/`GOOSE_MODEL`) + prints env recipe                                                                  | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | It-tnejn         |
+| `omniroute setup-aider`    | Aider                               | `~/.aider.conf.yml` (`openai-api-base` + `model: openai/<id>`) + prints env recipe                                                                                | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | It-tnejn         |
+| `omniroute setup-qwen`     | Qwen Code                           | `~/.qwen/settings.json` — V4 `modelProviders.openai` array + `OMNIROUTE_API_KEY` in `~/.qwen/.env`                                                                | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path` `--env-path`                                                 | It-tnejn         |
+| `omniroute setup-gemini`   | Gemini CLI (native Gemini API)      | `~/.gemini/settings.json` — awth għażla u mudell; ċavetta `~/.gemini/.env` —, għerq tas-server u ambjent Gemini                                                   | `--remote` `--context` `--api-key` `--model` `--yes` `--dry-run` `--port` `--gemini-home` `--settings-path` `--env-path`                   | It-tnejn         |
+| `omniroute setup-5dive`    | 5 dive (flotta tal-aġent)           | Xejn taht `$HOME` — jikteb 5dive** profil awth** (`/var/lib/5dive/auth-profiles/<name>/`) via `5dive agent auth set`; root-only, timxi fuq l-ospitanti tal-flotta | `--remote` `--api-key` `--model` `--auth-profile` `--agent` `--byo-provider` `--fivedive-bin` `--no-sudo` `--yes` `--dry-run` `--port`     | It-tnejn         |
+| `omniroute setup-whycodes` | WhyCodes                            | WhyCodes `config.toml` (`[providers.omniroute]` + `[default_model]`); mogħdija hija `$WHYCODES_HOME/config.toml` jew `~/.whycodes/config.toml`                    | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | It-tnejn         |
+| `omniroute run <target>`   | Tnedija ta' runtime (ġeneriku)      | Xejn — spawn `claude`/`codex`/`aider`/`goose`/`opencode`/`qwen`/`gemini`/`whycodes` bl-env u l-args it-tajba; Qwen u Gemini jużaw dar iżolata temporanja          | `--remote` `--base-url` `--context` `--provider` `--model` `--api-key` `--api-key-env` `--dry-run` `--json` `--port` `--profile` `--token` | It-tnejn         |
+| `omniroute launch`         | Claude Code                         | Xejn — spawns `claude` ma `ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN` injettat                                                                                    | `--remote` `--api-key` `--token` `--profile` `--port`                                                                                      | It-tnejn         |
+| `omniroute launch <tool>`  | Kwalunkwe għodda li tista' titnieda | Xejn fil-konfigurazzjoni tiegħek stess: konfigurazzjoni għal kull tnedija f'dir temp privat, token tas-sessjoni                                                   | `--model` `--all-models` `--list` `--remote` `--port` `--api-key` `--profile` `--dry-run` `--json`                                         | It-tnejn         |
+| `omniroute launch-codex`   | OpenAI Codex CLI                    | Xejn — ma jbid `codex` bil-fornitur `omniroute` injettat permezz ta' bnadar `-c`                                                                                  | `--remote` `--api-key` `--profile` (`-p`) `--port`                                                                                         | It-tnejn         |
 
 Noti dwar il-bnadar (verifikati fis-sors tal-kmand):
 
-- `--remote <url>` — iġib il-katalgu minn OmniRoute remot (jibqa' fuq `--port` u l-kuntest attiv). `--api-key <key>` jipprovdi l-kredenzjali għal dak is-server (defaults għall- `OMNIROUTE_API_KEY` env var, jew it-token tal-kuntest attiv).
+- `--remote <url>` — uża OmniRoute remot (jibqa' fuq `--port` u l-kuntest attiv). `--api-key <key>` jipprovdi l-kredenzjali għal dak is-server (defaults għall- `OMNIROUTE_API_KEY` env var, jew it-token tal-kuntest attiv).
 - `--only <patterns>` — substrings separati minn virgola; żomm biss mudell IDs li jaqblu (eż. `--only glm,kimi`). Disponibbli fuq `setup-codex`, `setup-claude`, `setup-opencode`, `setup-continue`, `setup-cursor`, `setup-crush`, `setup-zed`.
-- `--dry-run` — ipprintja eżattament dak li jinkiteb mingħajr ma tmiss is-sistema tal-fajls. Disponibbli fuq kull kmand `setup-*`** ħlief** `setup-cursor` (li qatt ma jikteb fajl).
-- `--model <id>` — meħtieġa (jew magħżula b'mod interattiv) għall-għodod li m'għandhom l-ebda mudell ta' skoperta awtomatika: Cline, Kilo, Roo, Goose, Qwen, Aider, 5dive, WhyCodes. Dawk l-għodod jaċċettaw ukoll `--yes` għal ġirjiet mhux interattivi (li mbagħad jeħtieġ `--model`). `setup-opencode` jieħu `--model` biex jistabbilixxi l-mudell tal-ogħla livell default.
-- `--model <id>` fuq `omniroute run` isegwi l-wiring għal kull mira tal-manifest (`bin/cli/cli-manifest.mjs`):** aider** jirċievi `--model openai/<id>` u** kodiċi miftuħ** `--model omniroute/<id>` (il-prefiss jiżdied biss meta l-id ma jkunx diġà jġorrha);** qwen** u** gemini** tirċievi l-id verbatim;** claude** ġġibu permezz `ANTHROPIC_MODEL`,** wiżż** permezz ta `GOOSE_MODEL`,** whycodes** permezz ta `-P omniroute -m <id>`, u** kodex** via `-c model_providers.omniroute.*` args.**Qwen hija l-unika mira tal-ġirja li tirrikjedi `--model`** — `omniroute run qwen` mingħajr ma joħroġ minn `2` bi żball espliċitu.
-- `--port <port>` — port OmniRoute lokali (default `20128`, injorat meta `--remote` ikun issettjat). Preżenti fuq `setup-*` kollha u ż-żewġ launchers.
+- `--dry-run` — jistampa eżattament dak li jinkiteb mingħajr ma tmiss is-sistema tal-fajls. Disponibbli fuq kull kmand `setup-*`** ħlief** `setup-cursor` (li qatt ma jikteb fajl).
+- `--model <id>` — meħtieġa (jew magħżula b'mod interattiv) għall-għodod li m'għandhom l-ebda mudell ta' skoperta awtomatika: Cline, Kilo, Roo, Goose, Qwen, Gemini, Aider, 5dive, WhyCodes. Dawk l-għodod jaċċettaw ukoll `--yes` għal ġirjiet mhux interattivi (li mbagħad jeħtieġ `--model`). `setup-opencode` jieħu `--model` biex jistabbilixxi l-mudell default tal-ogħla livell.
+- `--model <id>` fuq `omniroute run` isegwi l-wiring għal kull mira tal-manifest (`bin/cli/cli-manifest.mjs`):** aider** jirċievi `--model openai/<id>` u** kodiċi miftuħ** `--model omniroute/<id>` (il-prefiss jiżdied biss meta l-id ma jkunx diġà jġorrha);** qwen** u** gemini** tirċievi l-id verbatim;** claude** ġġibu permezz `ANTHROPIC_MODEL`,** wiżż** permezz ta `GOOSE_MODEL`,** whycodes** permezz ta `-P omniroute -m <id>`, u** kodex** via `-c model_providers.omniroute.*` args.**Qwen hija l-unika mira tal-ġirja li tirrikjedi `--model`** — `omniroute run qwen` mingħajr ma joħroġ `2` bi żball espliċitu.
+- `--port <port>` — port OmniRoute lokali (default `20128`, injorat meta `--remote` huwa ssettjat). Preżenti fuq `setup-*` kollha u ż-żewġ launchers.
 - kodiċi tal-ħruġ `omniroute run` : il-kodiċi tal-ħruġ tat-tifel stess CLI huwa propagat verbatim; `2` = argumenti invalidi (mira mhux sostnuta, `--model` meħtieġa nieqsa , gwardja tal-kontejners); `127` = il-mira binarja mhix `PATH`; `130`/`143`/`129` meta t-tnedija tintemm minn `SIGINT`/`SIGTERM`/`SIGHUP`; `1` = ieħor runtime tnedija falliment.
 - Iż-żewġ launchers (`launch`, `launch-codex`) jaċċettaw `--profile <name>` biex jagħżlu profil miktub minn `setup-claude` / `setup-codex`, flimkien ma 'pass-through args għall-binarju `claude` / `codex` sottostanti.
 
@@ -76,11 +89,13 @@ Il-picker interattiv huwa kondiviż ukoll mir-riċetti tas-setup:
 omniroute configure claude
 omniroute configure opencode --provider glm
 omniroute configure qwen --model qwen/qwen3.8-max-preview --yes
+omniroute configure gemini
+omniroute configure whycodes
 ```
 
-`configure` bħalissa tiddelega għar-riċetti ttestjati għal `codex`, `claude`, `opencode`, `qwen`, `aider`, `goose`, `cline`, `continue`, `kilo`, u `5dive`. L-entrati tal-katalgu IDE-only, MITM, u gwida biss jibqgħu `setup-*`/flussi manwali espliċiti u mhumiex ippreżentati bħala miri li jistgħu jiġu varati.
+`configure` bħalissa tiddelega għar-riċetti ttestjati għal `codex`, `claude`, `opencode`, `qwen`, `gemini`, `aider`, `goose`, `cline`, `continue`, `kilo`, `5dive`, u `whycodes`. L-entrati tal-katalgu IDE biss, MITM u gwida biss jibqgħu `setup-*`/flussi manwali espliċiti u mhumiex ippreżentati bħala miri li jistgħu jitniedu.
 
-> `setup-opencode` hija l** ħfief openai-kompatibbli** OpenCode integrazzjoni. Hemm ukoll integrazzjoni tal-plugin aktar għanja — `omniroute setup opencode` — li tinstalla `@omniroute/opencode-plugin`. Huma kmandi differenti; it-tabella t'hawn fuq tiddokumenta `setup-opencode`.
+> `setup-opencode` hija l** ħfief openai-kompatibbli** OpenCode integrazzjoni. Hemm ukoll integrazzjoni tal-plugin aktar sinjuri — `omniroute setup opencode` — li jinstalla `@omniroute/opencode-plugin`. Huma kmandi differenti; it-tabella ta' hawn fuq tiddokumenta `setup-opencode`.
 >
 > Il-plugin jiġi f'żewġ pakketti, wieħed għal kull OpenCode maġġuri, minħabba li ż-żewġ loaders jistennew punti ta 'dħul differenti: `@omniroute/opencode-plugin` għal OpenCode v1 u `@omniroute/opencode-plugin-v2` għal OpenCode v2. Il-pakkett v2 huwa ġdid (`0.1.0`) u jsegwi kuntratt ospitanti li għadu miexi, għalhekk jaqra l-forma OpenCode seeds fl-abbozz tal-katalgu aktar milli jassumi waħda. Installaha billi żżid dħul `plugins` ma' `opencode.json`; `omniroute setup opencode` għadu jinstalla l-pakkett v1. L-għażliet u l-ordni tat-tiftix tal-kredenzjali jinsabu fil-pakkett README.
 
@@ -165,35 +180,24 @@ Ara [Remote Mode](./REMOTE-MODE.md) għal kontatt, skopijiet, u ġestjoni tat-to
 
 ---
 
-## Flotta ta' aġenti 5dive
+## 5 flotot aġent għadsa
 
-[5dive](https://5dive.ai) jimxi b'flotta ta' aġenti tal-programmar fit-tul, kull wieħed
-unità ta' sistema taħt l-utent Unix tagħha stess. Mhuwiex għodda CLI tal-programmar b'saħħitha stess, għalhekk
-mhux hemm x'jittella `omniroute run` — `5dive` huwa magħmudija biss.
+[5dive](https://5dive.ai) tmexxi flotta ta' aġenti ta' kodifikazzjoni li ilhom għaddejjin, kull wieħed unità systemd taħt l-utent Unix tiegħu stess. Mhijiex kodifikazzjoni CLI innifsu, għalhekk m'hemm xejn biex `omniroute run` iniedi — `5dive` huwa** kkonfigurat biss** mira.
 
 ```bash
 omniroute configure 5dive --model failover-demo --yes
 omniroute setup-5dive --model failover-demo --auth-profile omniroute --agent worker1
 ```
 
-Iż-żewġ forom jiktbu **profil ta' awtentikazzjoni** wieħed ta' 5dive, u kull pjan `claude` marbut mal-
-profil jitkellem mal-OmniRoute. Tliet affarijiet huma speċifiċi għal din il-mira:
+Iż-żewġ forom jiktbu 5 dive waħda** profil awth** , u kull seat `claude` marbut ma dak il-profil imbaghad jitkellem ma OmniRoute. Tliet affarijiet huma speċifiċi għal din il-mira:
 
-- **Jiġi żviluppat fuq il-flotta host, bħala root.** Istampi ta' 5dive joperaw fuq unitajiet lokali tas-sistema
-  u fuq direttorju stat bl-isem tal-root; mhuwiex hemm modalità mill-bogħod. Ir-riċetta terġa' taħdem mill-
-  `sudo` meta mhuwiex diġà root (`--no-sudo` tħalli dik u tipprintja l-
-  kummerċ minflokha).
-- **Iż-żewġ puntijiet iridu jkunu `https/` sakemm mhumiex loopback.** L-awtentikazzjoni tal-aġenti titla' f'dan l-URL fuq kull talba, u 5dive jirrifjuta punt off-box mingħajr protezzjoni. Indirizz LAN privat mhux eċċezzjoni.
-- **Kull pjan għandu mudell wieħed li jipprevali fuq il-profil.** Il-profil iġorr
-  `ANTHROPIC_DEFAULT_{OPUS,SONNET,HAIKU}_MODEL`, imma pjan għadu marbut b'mudell standard
-  jifail l-ewwel karozza tiegħu bi _"Hemm problema mal-mudell magħżul"_. Agħti `--agent <isem>` (tista' terġa' tużah) biex twaħħal il-pjanijiet ukoll; ir-riċetta tipprintja l-
-  kummerċ meta ma tagħmilx.
+- **Hija timxi fuq l-ospitanti tal-flotta, bħala għerq.** Il-verbi ta '5dive jaġixxu fuq unitajiet systemd lokali u dir stat ta' għeruq; m'hemm l-ebda modalità remota. Ir-riċetta terġa' teżegwixxi permezz ta `sudo` meta ma tkunx diġà għerq (`--no-sudo` itfi dak u minflok jistampa l-kmand).
+- **L-endpoint għandu jkun `https://` sakemm ma jkunx loopback.** Iċ-ċavetta API tal-aġent isuq dik URL fuq kull talba, u 5dive tirrifjuta endpoint off-box b'test sempliċi. Indirizz LAN privat mhuwiex eċċezzjoni.
+- **Il-pin tal-mudell ta' kull sedil stess jegħleb il-profil.** Il-profil iġorr `ANTHROPIC_DEFAULT_{OPUS,SONNET,HAIKU}_MODEL`, iżda sedil li għadu ippinnjat ma' id mudell stokk ifalli l-ewwel dawra tiegħu b' _"Hemm problema bil-mudell magħżul"_. Għaddi `--agent <name>` (repeatable) biex pin-siġġijiet ukoll; ir-riċetta tipprintja l-kmand meta ma tagħmilx.
 
-L-awtentikazzjoni tal-API tingħata lill-5dive fuq **stdin** (`--api-key=-`), hekk li qatt tidher fil-
-output tal-`ps`.
+Iċ-ċavetta API tingħata biex 5dive fuq** stdin** (`--api-key=-`), għalhekk qatt ma jidher fl-output `ps`.
 
-Il-profil imur lejn kombinazzjoni **OmniRoute** minflok mudell wieħed biss li jġib il-falliment tal-fornitur tal-flotta: meta l-punt ewlieni waqa' waqt karozza f'run irreġistrat fuq
-[#11578](https://github.com/diegosouzapw/OmniRoute/issues/11578), l-aġent lesta il-passi li fadal fuq il-fallback u qatt ma ħareġ in-breakout.
+Tipponta l-profil lejn OmniRoute** kombo** aktar milli mudell wieħed huwa dak li jġib il-falliment tal-fornitur tal-flotta: meta l-endpoint primarju mar hard-down f'nofs dawran fil-ġirja rreġistrata fuq [#11578](https://github.com/cheaper-inference/OmniRoute/issues/11578), l-aġent lest il-passi li kien fadal tiegħu fuq il-fallback u qatt ma ħareġ il-wiċċ.
 
 ---
 
@@ -217,22 +221,41 @@ OmniRoute jesponi l-wiċċ OpenAI `/v1`, il-wiċċ Anthropic fl-għerq, u wiċċ
 
 ---
 
-## It-tħażin ta' dipendenzi nattivi waqt it-tġdid: `--include=optional`
+## Inżommu d-deps indiġeni fuq aġġornament: `--include=optional`
 
-Meta tġdid b'`omniroute update` (wara li tikkonferma, jew b'`--apply`), OmniRoute jimmoda l-installazzjoni b'`--include=optional` internament:
+Meta taġġorna `omniroute update` (wara li tikkonferma, jew `--apply`), OmniRoute imexxi l-installazzjoni `--include=optional` moħmi:
 
 ```bash
 npm install -g omniroute@latest --include=optional
 ```
 
-Dan **mhux** flemma li tagħti lil `omniroute update` — huwa applikat dejjem mill-ġdid. Dan jiżgura li l-`optionalDependencies` (`better-sqlite3`, `keytar`, `tls-client`, il-pakkett tal-LLMLingua SLM) jibqgħu ma' l-aġġornament anki jekk il-konfigurazzjoni npm tiegħek għandha `omit=optional` sett, li b'xi mod iħalli l-pilotaġġ nattiv tal-SQLite u r-rabta tal-kċina tal-OS biex jitwarrab b'sik. Biex tara l-kmand eżatt mingħajr ma tapplikah:
+Dan hu** le** bandiera li tgħaddi lil `omniroute update` — hija dejjem applikata mill-updater. Jiggarantixxi li l- `optionalDependencies` (`better-sqlite3`, `keytar`, `tls-client`, il-munzell LLMLingua SLM ) jgħix l-aġġornament anke jekk il-konfigurazzjoni npm tiegħek għandha `omit=optional` set, li inkella twaqqa' s-sewwieq SQLite indiġenu u l-irbit tal-OS-keyring. Biex tipprevedi l-kmand eżatt mingħajr ma tapplika:
 
 ```bash
 omniroute update --dry-run
-# [DRY RUN] Sejjer jirrikjedi: npm install -g omniroute@latest --include=optional
+# [DRY RUN] Would run: npm install -g omniroute@latest --include=optional
 ```
 
-Flemm oħra ta' `omniroute update` (verifikati fil-kodiċi): `--check` (ħarġa 1 jekk skaduta), `--apply` (tinstalla mingħajr jekk tagħmel il-mistoqsija), `--changelog`, `--no-backup`, `--yes`.
+Bnadar `omniroute update` oħra (verifikati fis-sors): `--check` (ħruġ 1 jekk skadut), `--apply` (installa mingħajr pront), `--changelog`, `--no-backup`, `--yes`, `--rollback-on-failure` (ara hawn taħt).
+
+### Jirkupraw minn aġġornament fallut: `--rollback-on-failure`
+
+`omniroute update --rollback-on-failure` (off b'mod awtomatiku) jinstalla l-verżjoni l-ġdida eżatta u, jekk ma jistax jiġi ppruvat li huwa b'saħħtu, ipoġġi lura l-verżjoni preċedenti u d-dejta tagħha. Il-buttuna tal-aġġornament tad-dashboard tagħmel l-istess meta l-bandiera tal-karatteristika `MANAGED_UPDATE_ROLLBACK_ENABLED` tkun mixgħula (ara [`FEATURE_FLAGS.md`](../reference/FEATURE_FLAGS.md) ). Bl-għażla jew il-bandiera mitfija, `omniroute update` u d-dashboard iġibu ruħhom eżattament bħal qabel.
+
+**Appoġġjati:** a npm global install fuq Linux, li jaħdem bħala s-servizz immexxi mill-CLI (`omniroute serve --daemon`, il-fajl pid taħt `DATA_DIR/server/`).** Mhux appoġġjat** (l-aġġornament iżomm il-fluss tal-lum, b'messaġġ li jgħid għaliex): Docker, Electron, Windows, jinstalla mis-sors, is-superviżur tat-tagħrif miksub (`omniroute serve` mingħajr `--daemon`), u servizzi mmexxija minn systemd jew pm2. Host appoġġjat jiġi rrifjutat qabel ma jinbidel xi ħaġa meta jkun qed jaħdem aġġornament immexxi ieħor jew meta d-diska ma tistax iżżomm l-istampa.
+
+X'tagħmel, sabiex:
+
+1. Qabel it-titjira: jiċċekkja l-qatgħa hawn fuq, il-verżjoni installata, l-ambjent tas-servizz (direttorju tad-dejta, port, ebda TLS) u l-ispazju tad-diska ħieles.
+2. Jibda koordinatur detached li jibda minn kopja barra s-siġra tal-pakketti, għax `npm install -g` jissostitwixxi dik is-siġra. Huwa jieħu lock esklussiv u jirreġistra l-istat tiegħu `DATA_DIR/managed-update/<operation id>/state.json`.
+3. Twaqqaf is-servizz, imbagħad tikkopja `DATA_DIR` (mingħajr `managed-update/`) u l-pakkett installat f'dak id-direttorju tal-operat.
+4. Imexxi `npm install -g omniroute@<exact version> --include=optional --legacy-peer-deps`, jerġa’ jibda s-servizz u jistenna sa 3 minuti biex ikun lest.
+5. Prontezza tfisser proċess li mhuwiex wieħed minn dawk waqfet, il-verżjoni fil-mira fuq disk, u `/api/health/ping` li jwieġeb 200 (jiċċekkja SQLite). Il-200 ta’ proċess antik qatt ma jgħodd.
+6. Jekk dan ifalli, iwaqqaf lill-kandidat, iċċaqlaq id-dejta tal-kandidat u s-siġra tal-pakketti falluta (`candidate-data/` u `<package>.failed-<id>`; jinżammu għad-dijanjosi, qatt ma jitħassru), tirrestawra l-istampa darba, tibda l-verżjoni preċedenti u tagħti prova li hija lesta bl-istess mod.
+
+Ir-riżultat huwa wieħed minn `updated`, `rolled-back` (ħruġ 1, il-verżjoni preċedenti qed taħdem mill-ġdid), `manual-recovery` (ħruġ 1) jew `unsupported`. Wara `manual-recovery` l-istampa hija ppreservata u l-kmand jistampa l-passi; fil-qosor: mexxi `omniroute stop`, iċċaqlaq il-kontenut attwali `DATA_DIR` imwarrba (tħassarhomx), ikkopja `DATA_DIR/managed-update/<operation id>/data-snapshot/` lura, installa mill-ġdid il-verżjoni preċedenti jekk meħtieġ (`npm install -g omniroute@<previous>`), imbagħad `omniroute serve --daemon`. Kopja tal-pakkett preċedenti tinsab ħdejn l-istampa tad-dejta (`previous-package/`). Fuq suċċess u fuq rollback nadif il-kopji snapshot jitneħħew; il-fajl tal-istat, ir-zkuk u l-artifacts tal-falliment miżmuma jibqgħu.
+
+Limiti li għandek tkun taf dwarhom: is-servizz huwa mwaqqaf waqt li l-pakkett jiġi skambjat, u l-kandidat iwieġeb it-traffiku reali waqt it-tieqa ta’ prontezza tiegħu. Sessjoni tad-dashboard tara qtugħ qasir; il-paġna żżomm l-aħħar fażi magħrufa u taqra r-riżultat finali bl-id (`GET /api/system/version?operationId=<id>`, management auth) ladarba s-server ikun lura.
 
 ---
 

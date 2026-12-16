@@ -127,89 +127,50 @@ Maelezo ya uendeshaji kuhusu vichujio maalum, uaminifu, uthibitishaji, na urejes
 Mradi wa msingi wa RTK unaripoti uokoaji wa `60-90%` kwa ukandamizaji wa matokeo ya amri. Mfano wake wa README unaonyesha kipindi cha dakika
 30 cha Claude Code kikishuka kutoka tokeni `~118,000` hadi `~23,900`, au uokoaji wa `79.7%`.
 
-## LLMLingua-2 (Upogoaji wa Kisemantiki)
+## LLMLingua-2 (Kupogoa kwa Semantiki)
 
-Hali ya LLMLingua-2 hufanya **upogoaji wa kisemantiki wa tokeni** kwenye nathari kwa kutumia kiainishaji kidogo cha tokeni cha ONNX,
-ikikamilisha injini za Caveman na RTK zinazotegemea kanuni:
+LLMLingua-2 mode hufanya** kupogoa ishara ya semantic** kwenye nathari kwa kutumia kiainishaji kidogo cha ishara ONNX, inayosaidia kanuni za Caveman na injini za RTK :
 
-- hukandamiza nathari katika ujumbe usio wa mfumo pekee; vizuizi vya msimbo vilivyozungushiwa uzio na miundo mingine inayohifadhiwa
-  haibadilishwi kamwe
-- huendesha backend ya `@atjsh/llmlingua-2` (ONNX kupitia `@huggingface/transformers`) katika
-  worker thread, hivyo inference ya modeli haizuii kamwe event loop ya ombi
-- **inaweza kuunganishwa** (`stackPriority` 35): katika pipeline iliyounganishwa huendeshwa baada ya
-  injini za kimuundo (CCR, session-dedup, headroom, Caveman) lakini kabla ya `ultra`, kwa kuwa
-  upogoaji wa kisemantiki huwa na ufanisi zaidi kwenye maandishi ambayo tayari yamekandamizwa kimuundo — kwa mfano
-  `rtk -> caveman -> llmlingua`
-- **huruhusu mfumo kuendelea baada ya hitilafu yoyote** (optional deps zinazokosekana, kuanzisha worker, kupakia modeli, inference,
-  au timeout) → maandishi asili hurudishwa bila kubadilishwa, si hitilafu kamwe
+- inabana nathari katika ujumbe usio wa mfumo pekee; vitalu vya msimbo vilivyo na uzio na miundo mingine iliyohifadhiwa haibadilishwi kamwe
+- huendesha `@atjsh/llmlingua-2` backend (ONNX kupitia `@huggingface/transformers`) kwenye uzi wa mfanyakazi, kwa hivyo uelekezaji wa mfano hauzuii kamwe kitanzi cha tukio la ombi.
+- ni** stackable** (`stackPriority` 35): katika bomba lililorundikwa huendesha baada ya injini za muundo (CCR, session-dedup, headroom, Caveman) lakini kabla ya `ultra`, kwa kuwa upogoaji wa kimaana hufaa zaidi kwenye maandishi — ambayo tayari yamebanwa kimuundo mfano `rtk -> caveman -> llmlingua`
+- **kushindwa-kufungua kwa kosa lolote** (vizio vya hiari vinakosekana, kizaazaa cha mfanyakazi, mzigo wa modeli, makisio, au muda umeisha) → maandishi asili yanarudishwa bila kubadilishwa, kamwe si kosa
 
-Mahali ilipo injini: `open-sse/services/compression/engines/llmlingua/`. Sehemu yake kwenye dashibodi
-ni `Dashboard -> Context & Cache -> LLMLingua`.
+Mahali pa injini: `open-sse/services/compression/engines/llmlingua/`. Uso wa dashibodi ni `Dashboard -> Context & Cache -> LLMLingua`.
 
-### Modeli
+### Mifano
 
-Modeli chaguo-msingi ni **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-ya haraka). Modeli ya **BERT-base** yenye usahihi wa juu zaidi (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) inapatikana kupitia sehemu ya `model` ya usanidi wa injini. `@huggingface/transformers`
-hupakua modeli iliyochaguliwa inapohitajika kutoka HuggingFace Hub hadi
-`${DATA_DIR}/models/llmlingua` wakati wa mwito wa kwanza (`modelStore.ts`); badilisho la usanidi la `modelPath`
-huielekeza kwenye nakala ya ndani badala yake (usakinishaji wa nje ya mtandao / uliotenganishwa na mtandao).
+Mfano chaguo-msingi ni**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, haraka). Usahihi wa hali ya juu** BERT-msingi** model (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) inapatikana kupitia uga wa `model` wa usanidi wa injini. `@huggingface/transformers` inapakua kielelezo kilichochaguliwa kwa uvivu kutoka kwa HuggingFace Hub hadi `${DATA_DIR}/models/llmlingua` kwenye simu ya kwanza (`modelStore.ts`); kubatilisha kwa usanidi wa `modelPath` huielekeza kwenye nakala ya ndani badala yake (usakinishaji wa nje ya mtandao / ulio na nafasi hewa).
 
-### Vitegemezi vya hiari na usakinishaji unapohitajika
+### Vitegemezi vya hiari na usakinishaji unapohitaji
 
-Rundo la runtime peer la LLMLingua linaloweza kuondolewa ni la **hiari**. Package mbili zimetangazwa kama
-`optionalDependencies` katika `package.json` na zimehifadhiwa kuwa **external** na production build
-(`scripts/build/prepublish.ts` haizifungashi):
+Rafu LLMLingua inayoweza kupogoa ni** hiari** . Vifurushi viwili vinatangazwa kama `optionalDependencies` katika `package.json` na kuhifadhiwa** nje** kwa ujenzi wa uzalishaji (`scripts/build/prepublish.ts` haiwafungui):
 
-| Package              | Toleo (lililofungwa) | Maelezo                                    |
-| -------------------- | -------------------- | ------------------------------------------ |
-| `@atjsh/llmlingua-2` | `2.0.5`              | Package kuu; hutangaza nyingine kama peers |
-| `js-tiktoken`        | `^1.0.20`            | Tokenizer                                  |
+| Kifurushi            | Toleo (pini) | Vidokezo                                                |
+| -------------------- | ------------ | ------------------------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`      | Kifurushi cha kuingia; anawatangaza wengine kama wenzao |
+| `js-tiktoken`        | `^1.0.20`    | Kiashiria                                               |
 
-`@huggingface/transformers` imefungwa kwenye `^4.2.0` (inashirikiwa na njia ya embeddings za ndani na
-pia hufuatiliwa ndani ya standalone bundle); `@atjsh/llmlingua-2@2.0.5` huitumia kama peer kwa
-`"^3.5.2 || ^4.0.0"`, hivyo Transformers.js v3 na v4 zote zinatumika. Tangu 2.0.4,
-`@atjsh/llmlingua-2` haihitaji tena `@tensorflow/tfjs`, jambo lililoondoa mchangiaji mmoja mkubwa zaidi
-(TensorFlow.js) kutoka kwenye rundo la SLM. Ni package mbili zilizo hapo juu pekee ndizo SLM
-peers zinazoweza kuondolewa. `npm install` ya kawaida (dev) husakinisha rundo la hiari kiotomatiki isipokuwa vitegemezi vya hiari
-vimeachwa nje.
+`@huggingface/transformers` imebandikwa `^4.2.0` (imeshirikiwa na njia ya upachikaji ya ndani na pia kufuatiliwa kwenye kifurushi kilichojitegemea); `@atjsh/llmlingua-2@2.0.5` inafanya kazi nayo `"^3.5.2 || ^4.0.0"`, kwa hivyo Transformers.js v3 na v4 zote zinaungwa mkono. Tangu 2.0.4, `@atjsh/llmlingua-2` haihitaji tena `@tensorflow/tfjs`, ambayo iliondoa mchangiaji mkubwa zaidi (TensorFlow.js) kutoka kwa rafu SLM. Ni vifurushi viwili tu hapo juu vinavyoweza kupogolewa SLM rika. `npm install` ya kawaida (dev) husakinisha rafu ya hiari kiotomatiki isipokuwa vitegemezi vya hiari vimeachwa.
 
-**Kwa nini usakinishaji unapohitajika:** package iliyochapishwa kupitia npm, standalone bundle, na Docker image
-husambazwa **bila** deps hizi ili zisibebe uzito mkubwa. Zisipokuwepo, ukaguzi wa vitegemezi wa worker
-(jaribio la resolve la `@atjsh/llmlingua-2` katika `worker.ts`) hushindwa na injini
-**huendelea kimya baada ya hitilafu** — kuchagua LLMLingua hakufanyi chochote (maandishi hurudishwa bila kubadilishwa, hakuna
-hitilafu inayorekodiwa). Ili kuiwasha katika mazingira yaliyopogolewa, sakinisha rundo la hiari:
+**Kwa nini unapohitajika:** kifurushi kilichochapishwa na npm, kifurushi cha pekee, na meli ya picha Docker** bila** hizi deps kukaa slim. Wakati hawapo, lango la utegemezi wa mfanyikazi (uchunguzi wa `@atjsh/llmlingua-2` katika `worker.ts`) hushindwa na injini.** kushindwa-kufungua kimya kimya** — kuchagua LLMLingua inakuwa hakuna-op (maandishi yamerejeshwa bila kubadilika, hakuna hitilafu iliyoingia). Ili kuiwasha katika mazingira yaliyopogolewa, sakinisha rafu ya hiari:
 
 ```bash
-# funga kwenye matoleo yaliyotangazwa katika optionalDependencies za package.json
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-Kuondolewa kwa `@tensorflow/tfjs` (2.0.4+) huondoa mchangiaji wa awali aliyekuwa mkubwa zaidi wa ~800 MB
-— ukubwa uliobaki unatokana na runtime za transformers.js + onnxruntime-node,
-pamoja na modeli ya TinyBERT (~57 MB) inayopakuliwa inapotumika kwa mara ya kwanza (si kupitia npm).
+Uondoaji wa `@tensorflow/tfjs` (2.0.4 +) huondoa mchangiaji mkuu wa awali wa ~ 800 MB — nyayo iliyosalia ni transformers.js + onnxruntime-nodi ya kukimbia, pamoja na mtindo wa TinyBERT (~ 57 MB) uliopakuliwa kwa matumizi ya kwanza (si kupitia npm).
 
-Kwa kila mazingira:
+Kwa mazingira:
 
-- **Utengenezaji / `npm install`** — husakinishwa kiotomatiki isipokuwa ulitumia `--omit=optional`
-  (au `--no-optional`). Hakuna hatua inayohitajika.
-- **npm ya kimataifa (`npm i -g omniroute`) / inayojitegemea** — tekeleza amri ya usakinishaji iliyo hapo juu ndani ya
-  saraka ya kifurushi kilichosakinishwa, au sakinisha upya bila kuacha vitegemezi vya hiari.
-- **Docker** — ongeza amri ya usakinishaji katika safu ya taswira inayotokana; taswira iliyochapishwa
-  imeundwa kuwa nyepesi kimakusudi.
-- **VPS (PM2)** — sakinisha kwenye `node_modules` ya programu, kisha anzisha upya mchakato ili
-  worker ichunguze tena geti.
-- **Next inayojitegemea ghafi (`npm run build` → `.build/next/standalone/server.js`)** — ufuatiliaji
-  unaojitegemea hausafirishi worker WALA vitegemezi vya hiari, kwa hivyo injini huruhusu kimyakimya
-  utendaji kuendelea inaposhindwa. `scripts/build/colocate-standalone.mjs` hutumia tena vyote viwili (esbuild ya worker +
-  mkusanyiko wa vitegemezi vya hiari ndani ya mti unaojitegemea); huendeshwa kiotomatiki kupitia
-  hook ya npm ya `postbuild` baada ya kila build. Inaweza kurudiwa bila madhara, na hushindwa kwa upole wakati vitegemezi havipo.
+- **Dev / `npm install`** — iliyosanikishwa kiotomatiki isipokuwa umepitisha `--omit=optional` (au `--no-optional`). Hakuna hatua inahitajika.
+- **Global npm (`npm i -g omniroute`) / iliojitegemea** — endesha amri ya kusakinisha hapo juu ndani ya saraka ya kifurushi kilichosanikishwa, au sakinisha tena bila kuacha deps za hiari.
+- **Docker** — ongeza amri ya kusakinisha kwenye safu ya picha inayotokana; picha iliyochapishwa meli ndogo kwa muundo.
+- **VPS (PM2)** — install kwenye programu `node_modules`, kisha uanze upya mchakato ili mfanyikazi achunguze tena lango.
+- **Next.js iliojitegemea (`npm run build` → `.build/next/standalone/server.js`)** . Amri hukagua utegemezi asilia, huunda Next.js, kisha huendesha `scripts/build/colocate-standalone.mjs` baada ya ujenzi kufanikiwa. Hati ya kugawanya hukusanya mfanyakazi na esbuild na kunakili tegemezi zake za hiari kwenye mti unaojitegemea kwa sababu ufuatiliaji wa Next.js umeziacha. Colocation haina nguvu, na injini inashindwa kufunguliwa wakati utegemezi wake haupo.
 
-**Thibitisha kuwa inatumika:** LLMLingua ikiwa imechaguliwa, maandishi halisi hupungua kwa kweli (injini
-huacha kuruhusu utendaji kuendelea inaposhindwa), na ombi la kwanza huanzisha upakuaji wa modeli ndani ya
-`${DATA_DIR}/models/llmlingua`. Geti huchunguza `@atjsh/llmlingua-2` pekee kimakusudi —
-peers nyingine ni za ESM pekee na `require.resolve` hutupa hitilafu kwao hata zinapokuwapo — kwa hivyo
-worker bado huruhusu utendaji kuendelea inaposhindwa ikiwa peer yoyote haipo kwa kweli wakati wa `import()`.
+**Thibitisha kuwa inatumika:** na LLMLingua iliyochaguliwa, nathari halisi hupungua (injini huacha kufungua bila kushindwa), na ombi la kwanza huchochea upakuaji wa mfano kwenye `${DATA_DIR}/models/llmlingua`. Lango linachunguza kwa makusudi `@atjsh/llmlingua-2` — tu rika nyingine ni ESM-tu na `require.resolve` inazirusha hata zikiwa — kwa hivyo mfanyakazi bado anashindwa kufunguka ikiwa rika lolote amekosekana kwa wakati wa `import()`.
 
 ## Mabomba Yaliyopangwa kwa Safu
 
@@ -312,7 +273,7 @@ Seva MCP inayofichua zana za CCR inaweza kufikiwa kwa njia tatu. Msingi msingi U
 
 CCR ni** daraja mbili** duka, sio kwenye kumbukumbu pekee:
 
-- **Kiwango cha joto cha kumbukumbu** — per-block cap 2 MiB, per-principal 16 MiB, global 64 MiB. Maingizo chaguomsingi kwa TTL 24 h (kiwango cha juu zaidi cha siku 7). Urejeshaji kamili wa MCP kutoka kwa kumbukumbu umefungwa kwa 256 KiB; chochote kikubwa bado kinaweza kufikiwa kupitia aina mbalimbali / grep.
+- **Kiwango cha joto cha kumbukumbu** — per-block cap 2 MiB, per-principal 16 MiB, global 64 MiB. Maingizo chaguomsingi kwa TTL 24 h (kiwango cha juu cha siku 7). Urejeshaji kamili wa MCP kutoka kwa kumbukumbu umefungwa kwa 256 KiB; chochote kikubwa bado kinaweza kufikiwa kupitia aina mbalimbali / grep.
 - **Daraja la kudumu SQLite** (`ccr_blocks`, `COMPRESSION_CCR_DURABLE_STORE`, on by default) — huweka nyuma kiwango cha kumbukumbu ili kizuizi kiokoe kufukuzwa LRU, kuwashwa upya, au kutua tena kwa tukio lingine. Safu huweka kizuizi TTL, kwa hivyo kizuizi kilichopita TTL yake kimeondoka kutoka kwa viwango vyote viwili.
 
 Walinzi watatu huweka kiwango cha kudumu kikiwa na — a block hukaa kwa kumbukumbu tu wakati:
@@ -321,14 +282,14 @@ Walinzi watatu huweka kiwango cha kudumu kikiwa na — a block hukaa kwa kumbuku
 2. wakati wa kukimbia ni wakati wa kukimbia wa wingu (hakuna diski ya ndani);
 3. `COMPRESSION_CCR_DURABLE_STORE=false`.
 
-Kwa hivyo "kizuizi kilitoweka" sio hadithi ya kuanzishwa upya kwa blanketi: kizuizi cha sub-512 KB kwenye muda wa kukimbia wa ndani, usio wa wingu husalia kuanzishwa upya kupitia kiwango cha kudumu hadi TTL yake iishe. Tazama [rejeleo la Mazingira](../reference/ENVIRONMENT.md) kwa utofauti.
+Kwa hivyo "kizuizi kilitoweka" sio hadithi ya kuanzishwa upya kwa blanketi: kizuizi cha sub-512 KB kwenye muda wa kukimbia wa ndani, usio wa wingu husalimika kuanzishwa upya kupitia kiwango cha kudumu hadi TTL yake iishe, mradi uandishi wake wa kudumu ulifaulu. Uandishi huo ni juhudi bora zaidi na hukimbia njia ya ombi: huangushwa huku maandishi 1,000 ya kudumu tayari yanasubiri, hitilafu ya uandishi wa SQLite imeingia (`[ccr] durable persist failed`) na haijajaribiwa tena, na ajali kabla ya uandishi ulioahirishwa kuanza kuipoteza pia. Kizuizi kama hicho hukaa kwa kumbukumbu tu na hutoweka baada ya kuanza tena. Tazama [rejeleo la Mazingira](../reference/ENVIRONMENT.md) kwa utofauti.
 
 ### Alama mbili
 
-| Alama                                 | Maana                                                                                                                                                | Nini mfano unapaswa kufanya                                                                                                                                                                         |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `[CCR retrieve hash=<24hex> chars=N]` | Kizuizi kikubwa kilihifadhiwa kikiwa kimeshughulikiwa.                                                                                               | Piga `omniroute_ccr_retrieve` na** Heshi ya heksi 24 imenakiliwa kwa neno moja** ili kurudisha maandishi asilia.                                                                                    |
-| `[dedup:ref sha=…]`                   | `session-dedup` elided maandishi tayari yametumwa katika zamu ya awali ya kipindi sawa. Hii ni** kuangalia nyuma kwa makusudi** , si hasara au kosa. | Fanya** sivyo** piga chombo chochote na ufanye** sivyo** jaribu "kuijenga upya". Tukio la kwanza la maandishi ni nakala ya kisheria; zamu ya sasa haijaandikwa tena, inatolewa kwa zamu ya baadaye. |
+| Alama                                 | Maana                                                                                                                                                     | Nini mfano unapaswa kufanya                                                                                                                                                                         |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `[CCR retrieve hash=<24hex> chars=N]` | Kizuizi kikubwa kilihifadhiwa kikiwa kimeshughulikiwa.                                                                                                    | Piga `omniroute_ccr_retrieve` na** Heshi ya heksi 24 imenakiliwa kwa neno moja** ili kurudisha maandishi asilia.                                                                                    |
+| `[dedup:ref sha=…]`                   | `session-dedup` elided maandishi tayari yametumwa katika zamu ya awali ya kipindi sawa. Hii ni** kuangalia nyuma kwa makusudi** , sio hasara au hitilafu. | Fanya** sivyo** piga chombo chochote na ufanye** sivyo** jaribu "kuijenga upya". Tukio la kwanza la maandishi ni nakala ya kisheria; zamu ya sasa haijaandikwa tena, inatolewa kwa zamu ya baadaye. |
 
 Kuangalia nyuma kwa `[dedup:ref]` ni uamuzi wa itifaki wa makusudi — hakuna ujenzi wa kabla ya kutuma. Ichukulie kama "maandishi haya yalikuwa tayari kwenye waya mapema katika kipindi hiki."
 
@@ -336,7 +297,7 @@ Kuangalia nyuma kwa `[dedup:ref]` ni uamuzi wa itifaki wa makusudi — hakuna uj
 
 - **Ufunguo (stdio):** mpigaji simu wa stdio habebi kitambulisho cha kila ombi, kwa hivyo inathibitisha na `OMNIROUTE_API_KEY` (iliyowekwa katika seva ya MCP `env`). Bila hivyo mpigaji simu hatambuliki na zana zinazohitaji mkuu wa shule zinaweza kushusha hadhi.
 - **`tools[]` ni sharti la sindano.** Maagizo ya CCR ya kupata-itifaki (#8033) yamedungwa** pekee** wakati ombi limetangazwa `tools[]` inathibitisha mteja anaweza kufikia `omniroute_ccr_retrieve`. Mechi ni sehemu inayofuata inayolingana inayopakana na kitenganishi (`__`, `.`, `/`, `:`) — kamwe hakuna kamba ndogo — kwa hivyo jina lililowekwa nafasi ya jina kama vile `mcp__gateway__omniroute_ccr_retrieve` bado huhesabiwa. `tools[]` haipo au isiyolingana inamaanisha kuwa maagizo _si_ yamedungwa, kwa muundo.
-- **`codemode:false` (wateja OpenCode ).** OpenCode chaguo-msingi kwa Njia ya Msimbo, ambayo hutangaza zana zake asili tu kwa modeli na** haifanyi hivyo** weka zana MCP kwenye orodha ya asili `tools[]`. Weka `codemode: false` kwenye ingizo la seva MCP ili zana za `omniroute_ccr_*` zitangazwe. Hii ni** mteja** mpangilio, sio wa OmniRoute. Bado haipati maagizo ya CCR hudungwa: OpenCode hutaja chombo `<server>_<tool>`, kwa hivyo seva inayoitwa `omniroute` inafichua `omniroute_omniroute_ccr_retrieve`, na `_` sio mojawapo ya vitenganishi vinavyolingana.
+- **`codemode:false` (wateja OpenCode ).** OpenCode chaguo-msingi kwa Njia ya Msimbo, ambayo hutangaza zana zake asili tu kwa modeli na** haifanyi hivyo** weka zana MCP kwenye orodha ya asili `tools[]`. Weka `codemode: false` kwenye ingizo la seva MCP ili zana za `omniroute_ccr_*` zitangazwe. Hii ni** mteja** mpangilio, sio wa OmniRoute. OpenCode hutaja chombo `<server>_<tool>`, kwa hivyo seva inayoitwa `omniroute` inafichua `omniroute_omniroute_ccr_retrieve`; `_` ni mojawapo ya vitenganishi vilivyolingana, kwa hivyo maagizo ya CCR hudungwa chini ya jina hilo wakati ombi hubeba alama CCR.
 - **Wakuu wa shule.** Hifadhi na urejeshaji hutengwa kwa kila mhusika mkuu aliyeidhinishwa (kwa kila kitufe cha API ). Ufunguo huona vizuizi vyake pekee.
 
 ### Upeo kwa chombo
@@ -356,12 +317,12 @@ Upeo unaokosekana hurejesha**MCP matokeo ya kosa la zana** (`isError: true`, si 
 
 ### Matrix ya mteja
 
-| Mteja           | Usafiri                                           | Sanidi ili kutumia                                                                                                                                                                                                                                  | `tools[]` kutangazwa? (maelekezo ya → CCR hudungwa)                                                                                                                                     |
-| --------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| nambari Claude  | inayoweza kutiririka-http                         | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                                   | Ndiyo — MCP-uwezo; hudungwa.                                                                                                                                                            |
-| Cursor / Cline  | `stdio`** au** `streamable-http`                  | stdio: `omniroute --mcp` na `OMNIROUTE_API_KEY` katika `env`; au ingizo la mbali MCP linaloelekeza `http://localhost:20128/api/mcp/stream` (tazama [Mwongozo wa Kuweka → MCP Usanidi wa Mteja](../guides/SETUP_GUIDE.md#mcp-client-configuration) ) | Ndio — tangaza zana za `omniroute_ccr_*`.                                                                                                                                               |
-| OpenCode        | inayoweza kutiririka-http                         | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`, pamoja na `codemode: false`                                                                                                                                               | Zana zilizotangazwa tu na `codemode: false`; maagizo bado hayajadungwa, kwa sababu `omniroute_omniroute_ccr_retrieve` hailingani (angalia [mahitaji ya Mteja](#client-prerequisites) ). |
-| OpenAI-sambamba | HTTP inayolingana na OpenAI (kukamilika kwa soga) | mteja wa kawaida wa kukamilisha gumzo dhidi ya ncha inayooana na OpenAI                                                                                                                                                                             | **Kamwe** — mpigaji simu anayeendana na OpenAI kamwe huwa haambiwi kupiga kifaa, na maagizo hayajadungwa.                                                                               |
+| Mteja           | Usafiri                                           | Sanidi ili kutumia                                                                                                                                                                                                                                  | `tools[]` kutangazwa? (maelekezo ya → CCR hudungwa)                                                                                                           |
+| --------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| nambari Claude  | inayoweza kutiririka-http                         | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                                   | Ndiyo — MCP-uwezo; hudungwa.                                                                                                                                  |
+| Cursor / Cline  | `stdio`** au** `streamable-http`                  | stdio: `omniroute --mcp` na `OMNIROUTE_API_KEY` katika `env`; au ingizo la mbali MCP linaloelekeza `http://localhost:20128/api/mcp/stream` (tazama [Mwongozo wa Kuweka → MCP Usanidi wa Mteja](../guides/SETUP_GUIDE.md#mcp-client-configuration) ) | Ndio — tangaza zana za `omniroute_ccr_*`.                                                                                                                     |
+| OpenCode        | inayoweza kutiririka-http                         | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`, pamoja na `codemode: false`                                                                                                                                               | Zana zilizotangazwa tu na `codemode: false`; kisha hudungwa, ikitaja `omniroute_omniroute_ccr_retrieve` (tazama [mahitaji ya Mteja](#client-prerequisites) ). |
+| OpenAI-sambamba | HTTP inayolingana na OpenAI (kukamilika kwa soga) | mteja wa kawaida wa kukamilisha gumzo dhidi ya ncha inayooana na OpenAI                                                                                                                                                                             | **Kamwe** — mpigaji simu anayeendana na OpenAI kamwe huwa haambiwi kupiga kifaa, na maagizo hayajadungwa.                                                     |
 
 ### Vikomo vya urejeshaji na uwekaji kurasa
 

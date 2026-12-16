@@ -12,289 +12,218 @@ OmniRoute possui três mecanismos de resiliência distintos, mas relacionados. C
 
 > **Precedência Env-vs-dashboard para alternâncias de resiliência.** Os alternadores de resiliência opt-in propagados do ambiente — `QUOTA_PREFLIGHT_CUTOFF_ENABLED`, `PROVIDER_COOLDOWN_ENABLED`, `STREAM_RECOVERY_ENABLED`, `STREAM_RECOVERY_MIDSTREAM_ENABLED`, `STREAM_THROUGHPUT_WATCHDOG_ENABLED` — fornecem apenas o _default_ (`DEFAULT_RESILIENCE_SETTINGS`, `src/lib/resilience/settings.ts`). Um booleano persistiu em `resilienceSettings` (Dashboard →** Configurações de resiliência →** / `PATCH /api/resilience`, armazenado em `key_value`) vence o valor env: a normalização (`toBoolean`, `src/lib/resilience/settings/normalize.ts`) mantém o booleano armazenado sempre que existir. Definir tal env var para `true` em uma implantação onde o painel já salvou `false` portanto, não muda nada — ative o botão de alternância** Configurações de resiliência →** (ou limpe o campo armazenado).
 
-## 1. Circuit Breaker de Provedor
+## 1. Disjuntor do Provedor
 
 **Escopo:** provedor inteiro (por exemplo, `glm`, `openai`, `anthropic`).
 
-**Propósito:** parar de enviar tráfego para um provedor que está falhando repetidamente no nível de upstream/serviço.
+**Propósito:** pare de enviar tráfego para um provedor que falha repetidamente no nível upstream/service.
 
 **Implementação:**
 
 - Classe principal: `src/shared/utils/circuitBreaker.ts`
-- Integração: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
-- API de status: `GET /api/monitoring/health`
-- API de redefinição: `POST /api/resilience/reset`
-- Wrappers: `open-sse/services/accountFallback.ts`
-- Tabela do banco de dados: `domain_circuit_breakers`
+- Fiação: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
+- Status API: `GET /api/monitoring/health`
+- Redefinir API: `POST /api/resilience/reset`
+- Invólucros: `open-sse/services/accountFallback.ts`
+- tabela DB : `domain_circuit_breakers`
 
 **Estados:**
 
 - `CLOSED` — tráfego normal permitido
-- `DEGRADED` — tráfego ainda permitido, mas falhas elevadas do provedor estão sendo rastreadas; retorna a `CLOSED` após sucessos suficientes, após um teste de conexão válido, ou após a maior retenção em `OPEN` para o último tipo de falha (seu valor `cooldownByKind`, caso contrário `resetTimeout`, × `maxBackoffMultiplier`, no mínimo um cooldown) sem uma nova falha
-- `OPEN` — provedor temporariamente bloqueado; o roteamento combo o ignora
-- `HALF_OPEN` — timeout de redefinição decorrido; requisição de sondagem permitida
+- o tráfego `DEGRADED` — ainda é permitido, mas falhas elevadas do provedor estão sendo rastreadas; retorna para `CLOSED` em caso de sucesso suficiente, em um teste de conexão válido ou após a retenção mais longa `OPEN` para o último tipo de falha (seu valor `cooldownByKind`, caso contrário `resetTimeout`, × `maxBackoffMultiplier`, pelo menos um resfriamento) sem uma nova falha
+- Provedor `OPEN` — bloqueado temporariamente; roteamento combinado ignora
+- O tempo limite de redefinição de `HALF_OPEN` — expirou; solicitação de sonda permitida
 
-**Padrões configuráveis (`open-sse/config/constants.ts`, expostos em Dashboard → Configurações → Resiliência):**
+**Padrões configuráveis (`open-sse/config/constants.ts`, expostos no Dashboard → Settings → Resilience):**
 
-| Classe       | Degrada com | Abre com  | Timeout de redefinição |
-| ------------ | ----------- | --------- | ---------------------- |
-| OAuth        | 5 falhas    | 8 falhas  | 60s                    |
-| Chave de API | 7 falhas    | 12 falhas | 30s                    |
-| Local        | derivado    | 2 falhas  | 15s                    |
+| Aula      | Degradado em | Abre às   | Redefinir tempo limite |
+| --------- | ------------ | --------- | ---------------------- |
+| OAuth     | 5 falhas     | 8 falhas  | anos 60                |
+| Chave API | 7 falhas     | 12 falhas | 30 anos                |
 
-`degradationThreshold` controla quando um provedor entra em `DEGRADED`; `failureThreshold` controla quando ele abre e passa a ser ignorado. Os perfis de provedor local ainda não estão expostos na página de configurações de Resiliência.
+`degradationThreshold` controla quando um provedor insere `DEGRADED`; `failureThreshold` controla quando ele abre e é ignorado. `PROVIDER_PROFILES.local` (2 falhas/15s) é definido em `open-sse/config/constants.ts` mas** ainda não conectado** : `getProviderCategory()` retorna apenas `oauth` ou `apikey`, portanto, os provedores locais usam o perfil OAuth ou chave de API.
 
-**Códigos de disparo:** apenas status de nível de provedor `[408, 500, 502, 503, 504]`. NÃO dispara para erros de nível de conta (a maioria dos 401/403/429 — esses pertencem ao cooldown ou lockout).
+**Códigos de viagem:** apenas status em nível de provedor `[408, 500, 502, 503, 504]`. Faça NOT trip para erros no nível da conta (a maioria 401/403/429 — pertence a resfriamento ou bloqueio).
 
-**Recuperação preguiçosa (lazy):** quando `OPEN` expira, `getStatus()`, `canExecute()`, `getRetryAfterMs()` atualizam o estado para `HALF_OPEN`. As mesmas leituras (e a próxima falha) fazem um `DEGRADED` obsoleto decair de volta para `CLOSED`. Nenhum timer em segundo plano é necessário.
+**Recuperação preguiçosa:** quando `OPEN` expirar, `getStatus()`, `canExecute()`, `getRetryAfterMs()` atualizam o estado para `HALF_OPEN`. As mesmas leituras (e a próxima falha) decaem um `DEGRADED` obsoleto de volta para `CLOSED`. Não é necessário nenhum temporizador de fundo.
 
 ---
 
-### Cooldown global opcional de provedor (controle por janela)
+### Resfriamento global do provedor de aceitação (portão de janela)
 
-Uma quarta camada, **opcional (opt-in)** (`PROVIDER_COOLDOWN_ENABLED`, padrão **desativado**), mantém uma
-memória entre requisições dos provedores com falha em
-`open-sse/services/providerCooldownTracker.ts`, consultada pela resolução de
-alvos do combo para que requisições combo consecutivas parem de percorrer novamente
-um provedor que acabou de falhar. As entradas de nível de provedor respeitam o
-controle de janela do `PROVIDER_PROFILES`:
+Um quarto,** aceitar** camada (`PROVIDER_COOLDOWN_ENABLED`, padrão** desligado** ) mantém uma memória de solicitação cruzada de provedores com falha em `open-sse/services/providerCooldownTracker.ts`, consultada pela resolução de destino combinada para que solicitações combinadas consecutivas parem de percorrer novamente um provedor que acabou de falhar. As entradas no nível do provedor respeitam o portão da janela `PROVIDER_PROFILES` :
 
-| Perfil       | dispara após (`providerFailureThreshold`) | dentro de (`providerFailureWindowMs`) | permanece em cooldown por (`providerCooldownMs`) |
-| ------------ | ----------------------------------------: | ------------------------------------: | -----------------------------------------------: |
-| OAuth        |                                      `10` |                               `15min` |                                           `5min` |
-| Chave de API |                                      `15` |                               `30min` |                                          `10min` |
+| Perfil    | viagens depois (`providerFailureThreshold`) | dentro (`providerFailureWindowMs`) | esfria para (`providerCooldownMs`) |
+| --------- | ------------------------------------------: | ---------------------------------: | ---------------------------------: |
+| OAuth     |                                        `10` |                            `15min` |                             `5min` |
+| chave API |                                        `15` |                            `30min` |                            `10min` |
 
-Abaixo do limiar, o provedor **não** é considerado em cooldown; um sucesso limpa
-a janela. As entradas de nível de conexão (`provider:connectionId`) mantêm, em vez disso,
-o backoff exponencial `minRetryCooldownMs → maxRetryCooldownMs`. Substituições:
-`OMNIROUTE_PROVIDER_BREAKER_{OAUTH,API_KEY}_{FAILURE_THRESHOLD,FAILURE_WINDOW_MS,COOLDOWN_MS}`.
-Proteção contra regressão: `tests/unit/provider-cooldown-window-gate.test.ts`.
+Abaixo do limite o fornecedor está** não** considerado resfriamento; um sucesso limpa a janela. As entradas no nível da conexão (`provider:connectionId`) mantêm a espera exponencial `minRetryCooldownMs → maxRetryCooldownMs`. Substitui: `OMNIROUTE_PROVIDER_BREAKER_{OAUTH,API_KEY}_{FAILURE_THRESHOLD,FAILURE_WINDOW_MS,COOLDOWN_MS}`. Guarda de regressão: `tests/unit/provider-cooldown-window-gate.test.ts`.
 
-## 2. Cooldown de conexão
+## 2. Resfriamento da conexão
 
-**Escopo:** conexão/conta/chave de um único provedor.
+**Escopo:** provedor único connection/account/key.
 
-**Objetivo:** ignorar uma chave com problemas enquanto outras conexões do mesmo provedor continuam atendendo.
+**Propósito:** pule uma chave incorreta enquanto outras conexões do mesmo provedor continuam servindo.
 
 **Implementação:**
 
 - Marcar como indisponível: `src/sse/services/auth.ts::markAccountUnavailable()`
 - Seleção: `getProviderCredentials*` no mesmo arquivo
-- Cálculo do cooldown: `open-sse/services/accountFallback.ts::checkFallbackError()`
+- Cálculo de resfriamento: `open-sse/services/accountFallback.ts::checkFallbackError()`
 - Configurações: `src/lib/resilience/settings.ts`
 
 **Campos por conexão:**
 
-- `rateLimitedUntil` — timestamp até o qual o cooldown expira
+- carimbo de data / hora `rateLimitedUntil` — até que o tempo de espera expire
 - `testStatus: "unavailable"`
 - `lastError`, `lastErrorType`, `errorCode`
-- `backoffLevel` — contador de backoff exponencial
+- contador de espera exponencial `backoffLevel` —
 
-**Cooldowns padrão:**
+**Tempos de espera padrão:**
 
-- Base do OAuth: 5s
-- Base da chave de API: 3s
-- API-key 429: prefere cabeçalhos upstream `Retry-After`/reset/texto de reset analisável
-- Backoff: `baseCooldownMs * 2 ** failureIndex`
+- base OAuth : 5s
+- Base de chave de API: 3s
+- Chave de API 429: prefere texto de redefinição upstream `Retry-After`/reset headers/parseable
+- Retirada: `baseCooldownMs * 2 ** failureIndex`
 
-**Atraso de nova tentativa por provedor.** A página de detalhes do provedor tem um seletor de **Atraso da nova tentativa** (Automático,
-15s até 1h). Ele salva `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds`
-(1–21600, por meio de `PATCH /api/resilience`). Quando um erro de limitação de taxa não contém uma
-dica upstream de nova tentativa, esse valor substitui o backoff escalonado para o provedor e redefine
-`backoffLevel` para 0 (`open-sse/services/rotationConfig.ts::overrideFor`). Precedência para um erro de limitação de taxa, da maior
-para a menor: dica upstream de nova tentativa, depois `providerSpecificData.rotationOverrides.rateLimitResetSeconds`
-por conexão, depois o atraso de nova tentativa por provedor, depois
-`OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS` do ambiente e, por fim, o backoff escalonado. O modo
-Automático remove o campo. Isso afeta apenas o motivo de limitação de taxa, nunca estados terminais.
+**Atraso de nova tentativa por provedor.** A página de detalhes do provedor tem um** Atraso na nova tentativa** selecione (Auto, 15s até 1h). Ele salva `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` (1–21600, por meio de `PATCH /api/resilience`). Quando um erro de limite de taxa não traz nenhuma dica de nova tentativa upstream, esse valor substitui a espera escalonada para o provedor e redefine `backoffLevel` para 0 (`open-sse/services/rotationConfig.ts::overrideFor`). Precedência para um erro de taxa limitada, o mais alto primeiro: dica de nova tentativa upstream, depois `providerSpecificData.rotationOverrides.rateLimitResetSeconds` por conexão, depois o atraso de nova tentativa por provedor, depois env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS` e, por fim, a espera escalonada. Remove automaticamente o campo. Afeta apenas o motivo do limite de taxa, nunca os estados terminais.
 
-**Proteção contra o efeito manada:** impede que falhas concorrentes estendam excessivamente o cooldown ou incrementem `backoffLevel` duas vezes.
+**Teto `Retry-After` interno por prestador.** Um `resilienceSettings.providerQuotaOverrides[<providerId>].retryAfterHeaderMaxSeconds` opcional (inteiro, 1–2592000, `PATCH /api/resilience`, vazio por padrão) limita uma espera interna NEW que vem do cabeçalho `Retry-After` upstream: o resfriamento connection/model em `checkFallbackError()`, a espera interna lida pelos caminhos de erro de streaming e não streaming (`internalRetryAfterMs`), a pausa de integridade da chave e o resfriamento da rotação Codex. Ele é resolvido no perfil efetivo como `retryAfterHeaderMaxMs` (`open-sse/services/upstreamRetryAfter.ts`). Regras:
 
-**429s de limite de concorrência não avançam na escada de backoff.** Um `429` cujo corpo relata um
-limite de concorrência ("too many concurrent requests", "concurrency limit", "parallel request
-limit", GLM `并发数过高`) significa que a conta está saudável, mas ocupada.
-`checkFallbackError()` retorna o motivo `concurrency_limited`: faz failover imediatamente para a próxima
-conexão, aplica a esta conexão um cooldown fixo de `CONCURRENCY_LIMIT_COOLDOWN_MS` (1s) ou a dica upstream de nova tentativa,
-mantém `backoffLevel` inalterado e define `skipProviderBreaker`.
-Um corpo de cota explícito ainda prevalece; portanto, um corpo que também corresponda a um padrão de cota
-continua sendo considerado uma decisão de cota. Detecção: `looksLikeConcurrencyLimit()` em `src/shared/utils/classify429.ts`;
-decisão: `open-sse/services/accountFallback/concurrencyLimit429.ts`. `classify429()` (o `FailureKind` do
-disjuntor) permanece inalterado e ainda lê `rate_limit` para esses corpos.
+- Somente as esperas criadas após a configuração ser salva são limitadas; os tempos de espera já armazenados expiram no horário original.
+- Com o teto definido, `Retry-After` é lido estritamente: segundos inteiros positivos ou uma data HTTP futura. `60junk`, `-1`, `0`, `1.5` e datas expiradas são descartadas, e um `X-RateLimit-Reset` válido ainda se aplica com sua duração original (nunca é limitado).
+- Os cooldowns de regras explícitas, os caminhos de cota diária (TPD), semanal e de sessão, as dicas body/`RetryInfo` e a reformulação do gateway sintético mantêm seus próprios prazos.
+- O `Retry-After` enviado de volta aos clientes não é limitado por esta configuração, com ou sem valor, tanto em erros de streaming quanto em erros de não streaming: ele permanece como enviado pelo upstream, sujeito apenas a `CLIENT_RETRY_AFTER_MAX_SECONDS`.
+- Um provedor sem valor mantém exatamente o comportamento anterior. Não há sinalizador de recurso.
 
-**Paradas no conteúdo do fluxo não aplicam cooldown à conta.** Quando o watchdog de parada de conteúdo
-(`open-sse/utils/streamHandler.ts`) desiste de um fluxo que não enviou nenhuma saída do modelo no tempo
-esperado, `markAccountUnavailable()` registra o erro na conexão, mas não define nenhum cooldown: a
-parada pertence àquela solicitação, geralmente um turno de raciocínio longo sem saída até o momento.
-Os operadores podem ativar esse comportamento com `resilienceSettings.streamStallCooldown.enabled`
-(o padrão é `false`).
+**Guarda anti-rebanho trovejante:** evita que falhas simultâneas prolonguem excessivamente o tempo de espera ou aumentem duas vezes `backoffLevel`.
 
-**Sinal de latência opcional para a seleção de contas `p2c`.** Cada tentativa enviada registra seu
-tempo até o primeiro byte e o resultado por conexão (e por conexão + modelo) em uma janela móvel
-na memória: as últimas 20 amostras dentro de 15 minutos
-(`open-sse/services/connectionLatencyTracker.ts`, registradas a partir de `safeLogEvents()` em
-`src/sse/handlers/chatHelpers.ts`). Quando `resilienceSettings.p2cLatency.weight` é maior que
-`0` (intervalo de 0–20, padrão `0` = desativado), `compareP2CConnections()` em `src/sse/services/auth.ts` adiciona
-até `weight` pontos a cada candidato do par. Metade disso vem da latência como uma proporção em relação
-ao candidato mais rápido (duas vezes mais lento recebe metade do valor total) e metade vem da taxa de
-erros móvel. O termo só se aplica quando ambos os candidatos têm pelo menos 3 amostras, para que contas
-novas não sejam penalizadas, e seu teto permanece abaixo das penalidades de bloqueio e esgotamento de
-cota. Ele não adiciona nenhum circuito próprio: contas com falha continuam sendo tratadas pelas camadas
-de cooldown, bloqueio e disjuntor. Defina-o com `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`.
+**Os 429 com limite de simultaneidade não sobem a escada do recuo.** Um `429` cujo corpo relata um limite de simultaneidade ("muitas solicitações simultâneas", "limite de simultaneidade", "limite de solicitação paralela", GLM `并发数过高`) significa que a conta está íntegra, mas ocupada. `checkFallbackError()` retorna o motivo `concurrency_limited`: faça failover para a próxima conexão agora, esfrie esta para um `CONCURRENCY_LIMIT_COOLDOWN_MS` fixo (1s) ou a dica de nova tentativa upstream, mantenha `backoffLevel` inalterado e defina `skipProviderBreaker`. Um órgão de cotas explícito ainda vence, portanto, um órgão que também corresponda a um padrão de cotas permanece um veredicto de cotas. Detecção: `looksLikeConcurrencyLimit()` em `src/shared/utils/classify429.ts`; veredicto: `open-sse/services/accountFallback/concurrencyLimit429.ts`. `classify429()` (o `FailureKind` do disjuntor) permanece inalterado e ainda lê `rate_limit` para esses corpos.
 
-**Frames de raciocínio reiniciam o orçamento de parada do conteúdo.** Um modelo de raciocínio pode pensar por
-minutos antes do primeiro token visível: o Claude transmite frames `thinking_delta` cujo texto de
-raciocínio pode estar vazio, e a Responses API transmite um item de raciocínio após o outro.
-`isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) reconhece esses frames, e o watchdog
-reinicia seu orçamento a cada um deles em vez de cancelar o turno. Eles ainda não são saída do modelo,
-portanto um turno que termina apenas com raciocínio continua sendo reportado como vazio, e um turno que
-para de raciocinar e envia apenas heartbeats ainda aciona o watchdog.
+**As paralisações de conteúdo de streaming não esfriam a conta.** Quando o watchdog de content-stall (`open-sse/utils/streamHandler.ts`) desiste de um fluxo que não enviou nenhuma saída de modelo a tempo, `markAccountUnavailable()` registra o erro na conexão, mas não define nenhum resfriamento: a parada pertence a essa solicitação, na maioria das vezes uma longa volta de raciocínio sem saída ainda. Os operadores podem voltar a usar `resilienceSettings.streamStallCooldown.enabled` (padrão `false`).
 
-Os frames binários `reasoningContentEvent` do Kiro com uma assinatura não vazia preservam essa atividade
-de raciocínio através do executor como um delta `reasoning_content` vazio. A assinatura não é encaminhada.
-Metadados, frames incompletos e assinaturas vazias não reiniciam o orçamento de conteúdo; o timeout
-independente do fluxo ativo e o cancelamento pelo cliente ainda se aplicam
-(`open-sse/executors/kiro/reasoning.ts`).
+**Sinal de latência de ativação para seleção de conta `p2c`.** Cada tentativa despachada registra seu tempo até o primeiro byte e resultado por conexão (e por conexão modelo + ) em uma janela contínua na memória: as últimas 20 amostras em 15 minutos (`open-sse/services/connectionLatencyTracker.ts`, registrado de `safeLogEvents()` em `src/sse/handlers/chatHelpers.ts`). Quando `resilienceSettings.p2cLatency.weight` está acima de `0` (intervalo 0-20, padrão `0` = desativado), `compareP2CConnections()` em `src/sse/services/auth.ts` soma pontos `weight` para cada candidato do par. Metade disso vem da latência como proporção do candidato mais rápido (duas vezes mais lento leva a metade inteira) e metade da taxa de erro contínuo. O termo se aplica apenas quando ambos os candidatos possuem pelo menos 3 amostras, de forma que novas contas não sejam penalizadas e seu teto fique abaixo das penalidades de bloqueio de cota e esgotamento de cota. Ele não adiciona nenhum circuito próprio: contas com falha ainda são tratadas pelas camadas de resfriamento, bloqueio e disjuntor. Defina-o com `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`.
 
-**Estados terminais (NÃO são cooldowns):**
+**Os quadros de raciocínio reiniciam o orçamento de paralisação de conteúdo.** Um modelo de raciocínio pode pensar por minutos antes de seu primeiro token visível: Claude transmite quadros `thinking_delta` cujo texto de pensamento pode estar vazio, e Responses API transmite um item de raciocínio após o outro. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) reconhece esses quadros e o watchdog reinicia seu orçamento em cada um deles, em vez de cancelar o turno. Eles ainda não são saída do modelo, portanto, um turno que termina apenas com raciocínio ainda é relatado como vazio, e um turno que interrompe o raciocínio e envia apenas batimentos cardíacos ainda aciona o watchdog.
 
-- `banned` — definido pela detecção de palavra-chave proibida / banimento de conta (consulte [BAN_DETECTION](../security/BAN_DETECTION.md)). Recusas upstream por solicitação (`request_rejected`, por exemplo, OAuth do Anthropic 403 "Request not allowed") nunca o definem: elas são contabilizadas por conexão e modelo e retiram esse modelo da rotação com um cooldown crescente limitado a `REQUEST_REJECTED_MAX_COOLDOWN_MS` (1 h), ou aplicam cooldown à conexão quando nenhum modelo é conhecido — `open-sse/services/requestRejectedStreak.ts`
-- `expired` (passa para o estado terminal após novas tentativas limitadas — `EXPIRED_RETRY_MAX = 3` com backoff exponencial — para que erros transitórios de OAuth possam se recuperar automaticamente antes de a conta ser desativada permanentemente)
+Os quadros `reasoningContentEvent` binários de Kiro com uma assinatura não vazia preservam essa atividade de raciocínio por meio do executor como um delta `reasoning_content` vazio. A assinatura não é encaminhada. Metadados, frames incompletos e assinaturas vazias não reiniciam o orçamento de conteúdo; o tempo limite de fluxo ativo independente e o cancelamento do cliente ainda se aplicam (`open-sse/executors/kiro/reasoning.ts`).
+
+**Estados terminais (resfriamentos NOT ):**
+
+- `banned` — definido pela detecção de palavra-chave banida/banimento de conta (consulte [BAN_DETECTION](../security/BAN_DETECTION.md) ). Recusas upstream por solicitação (`request_rejected`, por exemplo Anthropic OAuth 403 "Solicitação não permitida") nunca o definem: elas são contadas por conexão e modelo e tiram esse modelo da rotação com um resfriamento crescente limitado a `REQUEST_REJECTED_MAX_COOLDOWN_MS` (1 h) ou resfriam a conexão quando nenhum modelo é conhecido — `open-sse/services/requestRejectedStreak.ts`
+- `expired` (transições para o terminal após novas tentativas limitadas — `EXPIRED_RETRY_MAX = 3` com backoff exponencial — para que erros OAuth transitórios possam se auto-curar antes que a conta seja permanentemente desativada)
 - `credits_exhausted`
 
-Eles permanecem assim até que as credenciais mudem ou um operador os redefina. Não substitua estados terminais por um estado transitório de espera.
+Eles persistem até que as credenciais sejam alteradas ou um operador as redefina. Não substitua os estados terminais pelo estado de resfriamento transitório.
 
-**Recuperação lenta:** quando `rateLimitedUntil` tiver passado, a conexão volta a estar elegível. Após um uso bem-sucedido, `clearAccountError()` limpa todos os campos de erro.
+**Recuperação preguiçosa:** quando `rateLimitedUntil` passa, a conexão se torna elegível novamente. Após uso bem-sucedido, `clearAccountError()` limpa todos os campos de erro.
 
-### Limite de uso do Claude OAuth: faixa de menor prioridade + redefinição do limite da sessão
+### parede de uso Claude OAuth : redefinição do limite de sessão + da faixa de prioridade mais baixa
 
-**Escopo:** uma conexão de assinatura do Claude (OAuth). Ambos os recursos são **opcionais por
-conexão** (Editar conexão → seção Claude → `lowPriorityMode` / `autoLimitReset` em
-`providerSpecificData`, ambos desativados por padrão) e reproduzem os comandos `/low-priority` e
-`/limit-reset` do Claude Code (contrato de comunicação capturado do Claude Code 2.1.263).
+**Escopo:** uma conexão de assinatura Claude (OAuth). Ambos os recursos são** opt-in por conexão** (Editar conexão → Claude seção → `lowPriorityMode` / `autoLimitReset` em `providerSpecificData`, ambos desativados por padrão) e espelhar os comandos `/low-priority` e `/limit-reset` do código Claude (contrato de transferência capturado do código Claude 2.1.263).
 
 **Implementação:**
 
-- Máquina de estados + classificação de respostas: `open-sse/services/claudeLowPriority.ts`
-- Cliente de status/solicitação de redefinição: `open-sse/services/claudeLimitReset.ts`
-- Hook do executor (injeção de cabeçalho + nova tentativa na mesma conta): `open-sse/executors/base.ts::execute()`
-- Persistência da ativação: `src/lib/providers/requestDefaults.ts::normalizeProviderSpecificData()`
+- Classificação de resposta da máquina de estado + : `open-sse/services/claudeLowPriority.ts`
+- Redefinir cliente status/claim : `open-sse/services/claudeLimitReset.ts`
+- Gancho do executor (injeção de cabeçalho + nova tentativa na mesma conta): `open-sse/executors/base.ts::execute()`
+- Persistência de aceitação: `src/lib/providers/requestDefaults.ts::normalizeProviderSpecificData()`
 
-**Gatilho:** o limite de uso de 5 horas — um `429` cujos cabeçalhos contenham
-`anthropic-ratelimit-unified-status: rejected` e, quando a conta for elegível,
-`anthropic-ratelimit-unified-slow-offer: treatment`. Nada é enviado antes do primeiro `429` desse limite;
-um `429` em rajada sem cabeçalhos unificados segue o caminho normal de espera.
+**Acionar:** a parede de uso de 5 horas — a `429` cujos cabeçalhos carregam `anthropic-ratelimit-unified-status: rejected` e, quando a conta for elegível, `anthropic-ratelimit-unified-slow-offer: treatment`. Nada é enviado antes daquela primeira parede 429; uma rajada 429 sem cabeçalhos unificados passa pelo caminho de resfriamento normal.
 
 **Faixa de menor prioridade** (`lowPriorityMode`):
 
-- No `429` do limite, o executor aceita a oferta e tenta imediatamente novamente na **mesma**
-  conta com `anthropic-usage-limit: slow`; a faixa permanece ativa até o
-  `anthropic-ratelimit-unified-reset` anunciado (+60 s de tolerância), e todas as solicitações
-  nessa janela carregam o cabeçalho. O `429` interceptado nunca chega a `handleChatCore`, portanto a
-  conexão **não** entra em espera nem é alternada.
-- `anthropic-ratelimit-unified-slow-status` em respostas posteriores: `active` / `not_needed`
-  mantêm a faixa; `slot_busy` (429) ou um `529` aguardam o valor de
-  `anthropic-ratelimit-unified-slow-retry-after` informado pelo servidor (padrão de 20 s, limitado
-  entre 5 e 600 s, com jitter de ±30%) e tentam novamente, limitados por
-  `anthropic-ratelimit-unified-slow-max-wait` (padrão de 20 min, limitado entre
-  1 min e 6 h) — depois disso, a faixa termina e um período de espera de 10 minutos bloqueia uma
-  nova aceitação. A espera também é limitada pelo tempo restante do próprio timeout de início do
-  upstream da solicitação (`resolveFetchStartTimeout`, 10 min por padrão), menos uma margem de 5 s:
-  sem esse limite, o `max-wait` padrão de 20 minutos ultrapassaria a duração da solicitação, e o
-  sono seria interrompido no meio da espera, exibindo um `TimeoutError` em vez de um encerramento
-  normal `max_wait` + período de espera.
-- `weekly_limit` / `budget_exhausted` / `off` / `ineligible`, a virada da janela de 5 horas ou
-  `ineligible` + `anthropic-ratelimit-unified-overage-in-use: true` (que a encerra como
-  `extra_usage` em qualquer status, pois o excedente pago agora cobre o limite) encerram a faixa; a
-  resposta então segue para o caminho normal de espera. `budget_exhausted` é lembrado até a redefinição
-  de orçamento anunciada (≤ 8 dias).
-- A verificação do limite é executada após as próprias novas tentativas intraexecução orientadas por
-  `400` do executor (edição de contexto, limites de thinking/effort, aprendizado automático de
-  parâmetros), portanto um `429` de limite que só apareça em uma dessas novas tentativas ainda será
-  interceptado, em vez de chegar ao caminho de espera.
-- O estado fica na memória por conexão (uma reinicialização exige um `429` adicional do limite para
-  aceitar novamente).
+- Na parede 429 o executor aceita a oferta e imediatamente tenta novamente a** mesmo** conta com `anthropic-usage-limit: slow`; a pista permanece ativa até o `anthropic-ratelimit-unified-reset` anunciado (+ 60s grace) e cada solicitação nessa janela carrega o cabeçalho. O 429 interceptado nunca chega a `handleChatCore`, então a conexão é** não** colocado em cooldown e não é girado.
+- `anthropic-ratelimit-unified-slow-status` nas respostas posteriores: `active` / `not_needed` mantenha a pista; `slot_busy` (429) ou um `529` espere o `anthropic-ratelimit-unified-slow-retry-after` do servidor (padrão 20s, limite 5–600s, ± 30% de jitter) e tente novamente, limitado por `anthropic-ratelimit-unified-slow-max-wait` (padrão 20 min, limite 1 min–6 h) — depois que a pista termina e um resfriamento de 10 minutos bloqueia a reaceitação. A espera é adicionalmente limitada pelo que resta do tempo limite de início do upstream da solicitação (`resolveFetchStartTimeout`, 10 min por padrão) menos uma margem de 5 s: sem esse limite, a espera máxima padrão de 20 minutos sobreviveria à solicitação e o sono seria abortado no meio da espera, trazendo à tona um `TimeoutError` em vez do elegante `max_wait` end + cool-off.
+- `weekly_limit` / `budget_exhausted` / `off` / `ineligible`, um rollover de janela de 5h ou `ineligible` + `anthropic-ratelimit-unified-overage-in-use: true` (que termina como `extra_usage` em qualquer status, já que o excedente pago agora cobre a parede) termina a pista; a resposta então flui para o caminho de resfriamento normal. `budget_exhausted` é lembrado até a redefinição orçamentária anunciada (≤ 8 dias).
+- A verificação de parede é executada após as próprias tentativas intra-tentativas 400 do executor (edição de contexto, grampos thinking/effort, aprendizagem automática de parâmetros), de modo que uma parede 429 que apenas surge em uma dessas tentativas ainda é interceptada em vez de atingir o caminho de resfriamento.
+- O estado está na memória por conexão (uma reinicialização custa uma parede extra 429 para ser aceita novamente).
 
-**Redefinição do limite da sessão** (`autoLimitReset`, tentada antes da faixa quando ambas estão ativadas):
+**Redefinição do limite de sessão** (`autoLimitReset`, tentado antes da pista quando ambos estão ligados):
 
-- `GET https://api.anthropic.com/api/oauth/usage?at_wall=1&skip_spend=1` → bloco
-  `juniper_tide`; quando `arm: "reset"` e `available: true`,
-  `POST https://api.anthropic.com/api/organizations/{orgUUID}/reset_rate_limits` com
-  `{ "program": "juniper_tide" }` (UUID da organização obtido de `providerSpecificData.organizationUUID`,
-  com fallback de inicialização).
-- `result: reset|not_limited` → a solicitação é tentada novamente em velocidade máxima (sem o
-  cabeçalho slow). `already_used` / `not_offered` armazenam em memória
-  `next_available_at` (uma semana por padrão); qualquer falha aplica um recuo de 15 minutos. A
-  redefinição ocorre uma vez por semana e ainda conta para o limite semanal.
+- bloco `GET https://api.anthropic.com/api/oauth/usage?at_wall=1&skip_spend=1` → `juniper_tide` ; quando `arm: "reset"` e `available: true`, `POST https://api.anthropic.com/api/organizations/{orgUUID}/reset_rate_limits` com `{ "program": "juniper_tide" }` (organização UUID de `providerSpecificData.organizationUUID`, bootstrap fallback).
+- `result: reset|not_limited` → a solicitação é repetida em velocidade total (sem cabeçalho lento). `already_used` / `not_offered` memoise `next_available_at` (padrão uma semana); qualquer falha recua 15 minutos. A redefinição é uma vez por semana e ainda conta para o limite semanal.
 
-Proteções de regressão: `tests/unit/claude-low-priority-mode.test.ts`,
-`tests/unit/claude-limit-reset.test.ts`, `tests/unit/claude-low-priority-executor.test.ts`.
+Guardas de regressão: `tests/unit/claude-low-priority-mode.test.ts`, `tests/unit/claude-limit-reset.test.ts`, `tests/unit/claude-low-priority-executor.test.ts`.
 
-### Afinidade de sessão (#7274)
+### Aplicar redefinições bancárias automaticamente
 
-**Escopo:** uma sessão do cliente (`X-Session-Id` / `x-codex-session-id` / `x-omniroute-session`
-header) fixada a uma conexão, para **qualquer** provedor.
+**Escopo:** Conexões de assinatura Codex e Claude (OAuth).** Ativar** : a configuração `bankedResetAutoApply` está desativada e no modo `dry-run` por padrão (Configurações → AI → Aplicar redefinições bancárias automaticamente).
 
-**Objetivo:** manter um agente de várias etapas (Claude Code, aider, agentes personalizados) na mesma
-conta entre as solicitações, reduzindo a perda de contexto entre contas e os repetidos `429` de
-inicialização a frio em provedores com estado de sessão por conta.
+**Propósito:** gaste redefinições bancárias por conta própria quando uma conta atinge um limite de uso, em vez de esperar que um operador pressione "Resgatar" na página Limites do Provedor.
+
+| Tipo de crédito (`creditTypes`) | O que é resgatado                                      | Onde corre                                                                  |
+| ------------------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------- |
+| `codexCredits`                  | Codex redefinir créditos                               | trabalho em segundo plano, a cada 60 s                                      |
+| `claudeCredits`                 | subsídios bancários Claude (créditos `GRANT` )         | trabalho em segundo plano, a cada 60 s                                      |
+| `claudeSessionReset`            | redefinição do limite de sessão semanal Claude (acima) | caminho da solicitação, por meio da mesma política da alternância por conta |
 
 **Implementação:**
 
-- Resolução do TTL: `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
-- Seleção/criação da fixação: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
-- Extração do cabeçalho (genérica, qualquer provedor): `src/sse/services/auth.ts::extractSessionAffinityKey()`
-- Tabela de fixações persistidas: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
-- Configuração: `sessionAffinityTtlMs` (TTL global em ms, `0` desativa) — `src/lib/db/settings.ts`. Renomeada
-  de `codexSessionAffinityTtlMs`, exclusiva do Codex, pela migração
-  `124_generic_session_affinity_ttl.sql`, que transfere qualquer TTL do Codex configurado anteriormente
-  como o novo padrão.
+- Decisão pura (um conjunto de regras para ambos os caminhos): `src/lib/usage/bankedResetPolicy.ts::decideBankedReset()`
+- Trabalho em segundo plano: `src/lib/services/bankedResetAutoApply.ts` (iniciado em `src/instrumentation-node.ts`)
+- porta do caminho de solicitação Claude : `src/lib/usage/claudeSessionResetPolicy.ts`, registrado por meio de `setClaudeLimitResetPolicy()` em `open-sse/services/claudeLimitReset.ts`
+- História, limites e webhook: `src/lib/usage/bankedResetAudit.ts`
+- Histórico API: `GET /api/settings/banked-reset-auto/history?limit=50` (autenticação de gerenciamento)
 
-Antes de #7274, `resolveSessionAffinityTtlMs()` retornava imediatamente `0` para todos os provedores
-exceto `codex`, portanto a configuração de TTL (e os cabeçalhos de sessão) não tinha efeito em nenhum
-outro lugar, embora o mecanismo de fixação e a extração de cabeçalhos já fossem independentes do
-provedor. A correção removeu esse retorno antecipado; agora o TTL se aplica uniformemente a todos os
-provedores quando definido globalmente acima de `0`.
+**Ordem de decisão** (a primeira regra com falha é o motivo registrado):
 
-Os três cabeçalhos de afinidade de sessão nunca são encaminhados ao upstream — os executores
-constroem seus próprios cabeçalhos de upstream do zero, em vez de repassar os cabeçalhos do cliente,
-portanto isso continua sendo apenas um identificador interno de correlação.
+1. Recurso desativado, tipo de crédito desativado ou conta fora do escopo (`accountScope` `all` / `selected` mais o mapa `connections` por conta).
+2. Fora do horário opcional UTC (`startHourUtc` > `endHourUtc` cruza a meia-noite).
+3. Limites nas últimas 24 horas: `maxPerAccountPerDay` (1), `maxPerDay` (3) e `minSpacingMinutes` (30) entre quaisquer dois resgates.
+4. Gatilho: uma janela `session` ou `weekly` murada (lida de `getQuotaWindowStatus().reachedThreshold`, não `isAccountQuotaExhausted()`, que apenas relata uma conta com cada janela gasta) ou um crédito expirando dentro de `expiringCreditHours` (24) em uma conta que usou pelo menos `expiringCreditMinUsedPercent` (50).
+5. Proteção de reinicialização natural: pule quando a janela murada de 5 horas for reiniciada dentro de `sessionResetGuardMinutes` (90) ou a janela murada semanal dentro `weeklyResetGuardHours` (12).
+6. Piso semanal: pule uma redefinição de 5 horas quando o restante semanal estiver abaixo de `weeklyFloorPercent` (10).
+7. Modo `last-resort` : pule enquanto outra conta no escopo do mesmo provedor tiver pelo menos `poolHeadroomPercent` (10) restante em ambas as janelas. Os gatilhos de crédito expirado contornam isso.
+8. `dry-run` registra uma linha e não resgata nada; `last-resort` e `eager` resgatam.
 
-### Concessões exclusivas de conexão para sessões gerenciadas
+A falta de dados de cota nunca desbloqueia um resgate: um tempo de redefinição desconhecido ou saltos de uso semanal.
 
-**Escopo:** um cliente/sessão HTTP gerenciado ativo possui uma conexão OmniRoute elegível.
+**Redefinição da sessão Claude :** com o recurso desativado ou `claudeSessionReset` desativado, a alternância `autoLimitReset` por conta decide exatamente como antes. Com ambos ativados, o recurso substitui as alternâncias por conta: uma conta no escopo pode reivindicar apenas quando a política permitir, e no modo `dry-run` nenhuma reivindicação é feita.
 
-**Objetivo:** fornecer propriedade exclusiva e durável da conexão para clientes que precisam de uma
-barreira rígida de roteamento entre solicitações. Isso difere da afinidade de sessão, que é uma
-preferência de continuidade flexível: uma concessão exclusiva persiste o estado do ciclo de vida
-no SQLite, impõe exclusividade global de proprietário ativo e conexão ativa e rejeita uma geração
-obsoleta antes do encaminhamento ao provedor.
+**Segurança:** o trabalho resgata no máximo um crédito por tick, decide antes de listar os créditos (uma conta ignorada nunca é listada), usa chaves de idempotência `auto-reset:<connectionId>:<yyyy-mm-dd>:<n>` e recua uma conta por 1 h após uma listagem ou resgate com falha. Cada decisão de resgate, falha e simulação é gravada em `audit_log` (`action: "bankedReset.redeem"`, sem tokens ou IDs de crédito); os limites são contados a partir dessas linhas, para que sobrevivam às reinicializações. Resgates bem-sucedidos também acionam o webhook `provider.reset_redeemed`.
 
-O recurso é opcional por chave de API. Uma chave gerenciada deve ter o escopo `lease:exclusive` e uma
-lista `allowedConnections` explícita e não vazia. Qualquer cliente pode usar o endpoint do ciclo de
-vida; nenhum nome de cliente, user-agent, provedor, método OAuth ou modelo é necessário. A concessão
-possui uma conexão, não um modelo, portanto uma alteração de modelo mantém a vinculação enquanto a
-conexão permanecer normalmente elegível. As regras normais de modelo, cota, integridade, cooldown e
-lista de permissões continuam sendo autoritativas e podem transferir a mesma geração para outra
-conexão elegível livre.
+Guardas de regressão: `tests/unit/banked-reset-policy.test.ts`, `tests/unit/banked-reset-auto-apply.test.ts`, `tests/unit/claude-limit-reset-policy-gate.test.ts`, `tests/unit/banked-reset-history-route.test.ts`.
 
-O ciclo de vida é `POST /api/v1/session-leases` com as ações JSON `acquire`, `renew` e `release`.
-As solicitações de inferência gerenciadas apresentam o valor opaco
-`X-OmniRoute-Lease-Owner` e o valor exato de `X-OmniRoute-Lease-Generation`. O proprietário usa
-`vlo_` seguido por 43 caracteres base64url; somente seu hash SHA-256 é armazenado. Cada barreira de
-encaminhamento final também associa o ID da chave de API autenticada e o ID da conexão ativa. Os
-cabeçalhos de controle da concessão são removidos dos logs, dos instantâneos de solicitações retidos
-e dos cabeçalhos do executor upstream.
+### Afinidade de sessão (#7274)
 
-Se o roteamento normal tiver candidatos gerenciados elegíveis, mas todos os candidatos livres
-estiverem ocupados por uma concessão ativa de outra entidade, o OmniRoute retornará HTTP `429`, o
-código lease-capacity-unavailable, o estado waiting-for-capacity e um `Retry-After` limitado
-derivado da expiração relevante mais próxima. A ausência normal de elegibilidade não é contenção de
-concessão e mantém a semântica de erro de roteamento existente.
+**Escopo:** uma sessão de cliente (cabeçalho `X-Session-Id` / `x-codex-session-id` / `x-omniroute-session` ) fixada em uma conexão, por** qualquer** provedor.
 
-Os mecanismos relacionados continuam separados:
+**Propósito:** manter um agente multiturno (código Claude, auxiliar, agentes personalizados) na mesma conta em todas as solicitações, reduzindo a perda de contexto entre contas e repetidos 429s de inicialização a frio em provedores com estado de sessão por conta.
 
-- A ocupação de sessão OAuth é uma distribuição flexível local ao processo para contas OAuth.
-- Os semáforos de conta concedem permissões de concorrência de solicitações e terminam quando uma solicitação é concluída.
-- As concessões exclusivas de sessão gerenciada são propriedade durável do ciclo de vida com uma barreira de geração.
+**Implementação:**
+
+- resolução TTL : `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
+- Pin selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
+- Novos pinos: `fill-first`, `priority` e `cost-optimized` fixam uma nova sessão na primeira conta elegível em ordem de prioridade (ignorando contas em seu limite de simultaneidade), para que as prioridades mais baixas permaneçam somente para failover. As outras estratégias de conta fixam-na na conta usada menos recentemente (`startsNewSessionsOnLru()`).
+- Extração de cabeçalho (genérico, qualquer provedor): `src/sse/services/auth.ts::extractSessionAffinityKey()`
+- Tabela de pinos persistentes: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
+- Configuração: `sessionAffinityTtlMs` ( TTL global em ms, `0` desabilita) — `src/lib/db/settings.ts`. Renomeado do `codexSessionAffinityTtlMs` somente do Codex pela migração `124_generic_session_affinity_ttl.sql`, que transporta qualquer Codex TTL configurado anteriormente como o novo padrão.
+
+Antes de #7274, `resolveSessionAffinityTtlMs()` foi hard-bailed para `0` para todos os provedores, exceto `codex`, portanto, a configuração TTL (e os cabeçalhos de sessão) não teve efeito em nenhum outro lugar, mesmo que o mecanismo de fixação e a extração de cabeçalho já fossem independentes do provedor. A correção removeu esse retorno antecipado; o TTL agora se aplica uniformemente a todos os provedores, uma vez definidos globalmente acima de `0`.
+
+Os três cabeçalhos de afinidade de sessão nunca são encaminhados upstream. Os executores — constroem seus próprios cabeçalhos upstream do zero, em vez de passar os cabeçalhos do cliente, portanto, isso permanece apenas um ID de correlação interna.
+
+### Locações exclusivas de conexão de sessão gerenciada
+
+**Escopo:** um HTTP client/session gerenciado ativo possui uma conexão OmniRoute elegível.
+
+**Propósito:** fornece propriedade de conexão exclusiva e durável para clientes que precisam de uma barreira de roteamento rígido entre solicitações. Isso difere da afinidade de sessão, que é uma preferência de continuidade suave: uma concessão exclusiva persiste no estado do ciclo de vida em SQLite, impõe a exclusividade global do proprietário ativo e da conexão ativa e rejeita uma geração obsoleta antes do envio do provedor.
+
+O recurso é opcional por chave API. Uma chave gerenciada deve ter o escopo `lease:exclusive` e uma lista `allowedConnections` explícita e não vazia. Qualquer cliente HTTP pode usar o terminal do ciclo de vida; nenhum nome de cliente, agente de usuário, provedor, método OAuth ou modelo é necessário. O arrendamento possui uma conexão, não um modelo, portanto, uma alteração de modelo mantém a ligação enquanto a conexão permanece normalmente elegível. As regras normais de modelo, cota, integridade, resfriamento e lista de permissões permanecem válidas e podem fazer a transição da mesma geração para outra conexão gratuita qualificada.
+
+O ciclo de vida é `POST /api/v1/session-leases` com ações JSON `acquire`, `renew` e `release`. As solicitações de inferência gerenciada apresentam o valor `X-OmniRoute-Lease-Owner` opaco e `X-OmniRoute-Lease-Generation` exato. O proprietário usa `vlo_` seguido por 43 caracteres base64url; apenas seu hash SHA-256 é armazenado. Cada barreira de despacho final também vincula a chave API autenticada ID e a conexão ativa ID. Os cabeçalhos de controle de arrendamento são removidos dos logs, dos instantâneos de solicitação retidos e dos cabeçalhos do executor upstream.
+
+Se o roteamento comum tiver candidatos gerenciados elegíveis, mas cada candidato livre estiver ocupado por um arrendamento ativo estrangeiro, OmniRoute retornará HTTP `429`, código de capacidade de arrendamento indisponível, um estado de espera por capacidade e um `Retry-After` limitado derivado do primeiro vencimento relevante. A elegibilidade vazia comum não é contenção de arrendamento e mantém sua semântica de erro de roteamento existente.
+
+Os mecanismos relacionados permanecem separados:
+
+- A ocupação da sessão OAuth é uma distribuição suave local do processo para contas OAuth.
+- Os semáforos de conta concedem permissões de simultaneidade de solicitação e terminam quando uma solicitação é concluída.
+- Locações de sessões gerenciadas exclusivas são propriedade de ciclo de vida durável com limite de geração.
+
+---
 
 ## 3. Bloqueio de modelo
 
@@ -402,26 +331,17 @@ bloqueios é efêmero.
 
 ---
 
-## 4. Controle de concorrência de compartilhamento de cota (v3.8.36)
+## 4. Controle de simultaneidade de cota-compartilhamento (v3.8.36)
 
-Contas de assinatura (GLM, MiniMax etc.) geralmente aceitam apenas ~1–3
-solicitações simultâneas; exceder esse limite aciona 429s e períodos de espera.
-Isso é especialmente crítico em combinações de **compartilhamento de cota**
-(`qtSd/…`), nas quais várias chaves de API compartilham uma conta upstream. Três
-camadas impedem que uma conta compartilhada seja inundada.
+As contas de assinatura (GLM, MiniMax, etc.) geralmente aceitam apenas ~ 1–3 solicitações simultâneas; exceder isso aciona 429s e cooldowns. Isto é agudo sob** quota-partilha** (`qtSd/…`) combos, onde várias chaves API compartilham uma conta upstream. Três camadas evitam que uma conta compartilhada seja inundada.
 
-### Limite de concorrência por conexão (`max_concurrent`)
+### Limite de simultaneidade por conexão (`max_concurrent`)
 
-Cada conexão de provedor pode declarar um limite de `max_concurrent`
-(`provider_connections.max_concurrent`, definido no modal de conexão / API / DB).
-Deixe-o vazio para não impor limite. Esse é o controle único que direciona a camada
-de serialização abaixo — defina-o como a concorrência real da conta (por exemplo,
-GLM ~1, MiniMax ~2).
+Cada conexão de provedor pode declarar um teto `max_concurrent` (`provider_connections.max_concurrent`, definido na conexão modal / API / DB). Deixe-o vazio sem limite. Este é o botão único que aciona a camada de serialização abaixo de — e configure-a para a simultaneidade real da conta (por exemplo, GLM ~ 1, MiniMax ~ 2).
 
-### Limites de concorrência por modelo (`modelConcurrency`)
+### Limites de simultaneidade por modelo (`modelConcurrency`)
 
-Uma conexão também pode declarar limites exatos de concorrência por modelo
-dentro do mapa `rateLimitOverrides`:
+Uma conexão também pode declarar limites exatos de simultaneidade por modelo dentro de seu mapa `rateLimitOverrides` :
 
 ```json
 {
@@ -432,48 +352,32 @@ dentro do mapa `rateLimitOverrides`:
 }
 ```
 
-Defina-o no modal de conexão (**Rate limit overrides → Per-model
-concurrency caps**, um `model=cap` por linha) ou via
-`PATCH /api/providers/[id]` com a mesma estrutura JSON. Semântica das chaves:
+Defina-o no modal de conexão (** O limite de taxa substitui os limites de simultaneidade → por modelo** , um `model=cap` por linha) ou via `PATCH /api/providers/[id]` com o mesmo formato JSON. Semântica chave:
 
-- **Limite para toda a conexão vs. específico do modelo:** `maxConcurrent` continua sendo o limite compartilhado para toda a conexão. Quando ambos se aplicam, os dois gates são adquiridos atomicamente no mesmo gate composto
-  (`global → provider → account → model`); o comportamento efetivo é o limite aplicável mais restritivo.
-- **Correspondência exata da chave do modelo:** a chave é a string do modelo passada ao executor após a resolução do roteamento — normalmente o ID bruto do modelo upstream
-  (`glm-5`), não um alias `provider/model` do lado do cliente (`zai/glm-5` não corresponde a `glm-5`). Os valores são limites positivos inteiros de solicitações simultâneas.
-- **Enfileiramento local, sem descoberta:** as solicitações excedentes entram na fila local com a semântica existente de fila/tempo limite (erros de admissão tipados `SEMAPHORE_TIMEOUT` /
-  `SEMAPHORE_QUEUE_FULL`). O OmniRoute não descobre nem infere políticas upstream — ele aplica os limites exatos configurados pelo operador. Um gate de modelo saturado nunca desabilita o provedor e nunca cria um bloqueio permanente do modelo; o comportamento upstream de 429/espera/alternativa continua sendo a proteção contra erros.
-- **Escopo por conexão e por processo:** os limites são definidos por conexão do banco de dados e mantidos na memória, portanto duas conexões que reutilizem a mesma chave de API upstream não coordenam entre si.
-- **Não configurado significa inalterado:** omitir o mapa (ou deixar o campo do painel em branco) não adiciona nenhum gate de modelo. Exemplo de configuração sem declarar nenhum limite universal de provedor:
+- **Em toda a conexão versus específico do modelo:** `maxConcurrent` continua sendo o teto compartilhado para toda a conexão. Quando ambos se aplicam, ambas as portas são adquiridas atomicamente na mesma porta composta (`global → provider → account → model`); o comportamento efetivo é o limite aplicável mais estrito.
+- **Correspondência exata da chave do modelo:** a chave é a string do modelo passada ao executor após a resolução de roteamento — normalmente o ID do modelo upstream simples (`glm-5`), não um alias `provider/model` do lado do cliente (`zai/glm-5` não corresponde `glm-5`). Os valores são limites máximos de solicitações simultâneas de número inteiro positivo.
+- **Enfileiramento local, sem descoberta:** solicitações em excesso são enfileiradas localmente com a semântica queue/timeout existente (erros de admissão `SEMAPHORE_TIMEOUT` / `SEMAPHORE_QUEUE_FULL` digitados). OmniRoute não descobre nem infere a política upstream. — ele impõe os limites exatos que o operador configurou. Um modelo saturado nunca desativa o provedor e nunca cria um bloqueio permanente do modelo; o comportamento upstream 429/cooldown/fallback continua sendo o backstop de erro.
+- **Escopo por conexão e por processo:** caps são por conexão de banco de dados e mantidos na memória, portanto, duas conexões que reutilizam a mesma chave API upstream não são coordenadas entre si.
+- **Não configurado significa inalterado:** omitir o mapa (ou deixar o campo do painel em branco) não adiciona nenhuma porta de modelo. Exemplo de configuração sem declarar qualquer limite de provedor universal:
 
 ```text
 glm-5=1
 glm-4.7=3
 ```
 
-### Serialização de solicitações de compartilhamento de cota
+### Serialização de solicitação de cota compartilhada
 
-Quando um despacho de compartilhamento de cota direciona para uma conexão que declara um
-`max_concurrent` positivo, as solicitações simultâneas para essa **conta** são serializadas por meio de um semáforo por conexão (chave `qsconn:<connectionId>`): as solicitações excedentes **aguardam na fila** em vez de inundarem a conta. Ele é **fail-open** — uma fila saturada ou um tempo limite prossegue sem um slot, em vez de rejeitar uma solicitação que poderia ser despachada. Ative ou desative em **Settings → Resilience → Quota-share per-connection
-concurrency** (`resilienceSettings.quotaShareConcurrencyLimit.enabled`, ativado por padrão). Sem um limite `max_concurrent`, o comportamento permanece inalterado.
+Quando um despacho de cota compartilhada tem como alvo uma conexão que declara um `max_concurrent` positivo, solicitações simultâneas para esse** conta** são serializados através de um semáforo por conexão (chave `qsconn:<connectionId>`): solicitações em excesso** espere na fila** em vez de inundar a conta. Isso é** falha aberta** — uma fila saturada ou tempo limite prossegue sem um slot, em vez de rejeitar uma solicitação despachável. Ativar** Configurações → Resiliência → Simultaneidade de cota compartilhada por conexão** (`resilienceSettings.quotaShareConcurrencyLimit.enabled`, padrão ativado). Sem um limite `max_concurrent` o comportamento permanece inalterado.
 
-> O gate de roteamento de compartilhamento de cota (`selectQuotaShareTarget`, DRR + P2C) também é
-> fail-open e apenas _reduz a prioridade_ de uma conexão no limite — com um
-> pool de uma única conexão, ele não pode impor um limite rígido; portanto, este semáforo é o que efetivamente contém a inundação.
+> A porta de roteamento de cota-compartilhamento (`selectQuotaShareTarget`, DRR + P2C) é aberta em caso de falha e apenas _desprioriza_ uma conexão at-cap — com um pool de conexão única que não pode ser limitado, então esse semáforo é o que realmente contém a inundação.
 
-### Nova tentativa com reconhecimento do período de espera da combinação
+### Nova tentativa com reconhecimento de resfriamento combinado
 
-Para todas as estratégias de combinação (quando ativadas), uma solicitação que cristalizaria um 429
-para um período de espera transitório CURTO aguarda esse período e é redistribuída, em vez de
-retornar o 429 — isso abrange janelas TPM/RPM de classe Gemini (~60s de retry-after)
-em combinações de vários modelos, por exemplo, quando ambos os destinos de uma combinação de 2 modelos atingem um limite de taxa por modelo. Limitado por `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`,
-`budgetMs`) em **Settings → Resilience**. Ele nunca aguarda em `quota_exhausted`
-(bloqueado até a meia-noite) nem em motivos de autenticação/modelo não encontrado.
+Para cada estratégia de combinação (quando ativada), uma solicitação que cristalizaria um 429 para um resfriamento transitório SHORT espera e reenvia em vez de retornar o 429 — Isso cobre janelas TPM/RPM da classe Gemini (~ 60s retry-after) em combos de vários modelos, por exemplo, ambos os alvos de um combo de 2 modelos atingindo um limite de taxa por modelo. Delimitado por `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`) em** Configurações → Resiliência** . Ele nunca espera por motivos `quota_exhausted` (bloqueado até meia-noite) ou auth/not-found. Com `comboTimeoutMs` definido, uma espera que não pode terminar antes desse prazo não começa (#18998): o combo responde imediatamente com sua resposta do terminal em vez de um `COMBO_TIMEOUT` 504.
 
-Uma combinação pode optar por não participar com `config.comboCooldownWaitEnabled: false`. Somente `false` literal desabilita essas esperas compartilhadas da combinação (espera pós-despacho e espera pré-despacho de circuito aberto/bloqueio do modelo) e a extensão do piso de tempo limite do orçamento de espera. Ausente ou `true` preserva a política global; `true` não pode ativar globalmente uma espera desabilitada. Um `targetTimeoutMs` explícito ainda prevalece. Essa opção não altera a espera pré-despacho separada de fixação de turno do Codex nativo.
+Um combo pode ser desativado com `config.comboCooldownWaitEnabled: false`. Apenas `false` literal desativa essas esperas combinadas compartilhadas (resfriamento pós-despacho e esperas circuit-open/model-lock pré-despacho) e sua extensão de tempo limite de orçamento de espera. Missing ou `true` preserva a política global; `true` não pode ativar a espera desabilitada globalmente. Um `targetTimeoutMs` explícito ainda vence. Essa desativação não altera a espera de pré-despacho separada do código nativo do Codex.
 
-O mesmo gate abrange o caso pré-despacho (#16319): quando todos os destinos de uma combinação são ignorados antes de qualquer tentativa porque o modelo está em um bloqueio transitório curto, o caminho com zero tentativas aguarda o fim do bloqueio dentro dos mesmos limites e redistribui, em vez de responder com um
-`503 ALL_TARGETS_SKIPPED` sem dica. Quando nenhuma espera é permitida (limite, tentativas ou orçamento esgotado, ou recurso desativado), a resposta terminal é atualizada para
-`429 rate_limit_error`, contendo `retry_after` / `reset_at` da expiração do bloqueio transitório mais próxima; bloqueios de cota, autenticação e modelo não encontrado continuam retornando 503 sem dica.
+A mesma porta cobre o caso de pré-despacho (#16319): quando cada alvo de um combo é ignorado antes de qualquer tentativa ser feita porque seu modelo fica em um bloqueio transitório curto, o caminho de tentativa zero aguarda o bloqueio sob os mesmos limites e reenvia, em vez de responder a um `503 ALL_TARGETS_SKIPPED` sem dicas. Quando nenhuma espera é permitida (teto, tentativa ou orçamento esgotados, ou recurso desativado), a resposta do terminal é atualizada para `429 rate_limit_error` transportando `retry_after` / `reset_at` a partir da primeira expiração transitória do bloqueio; Os bloqueios de cota, autenticação e não encontrado mantêm o 503 sem dicas.
 
 ```text
 #16319 · comboCooldownWait · pre-dispatch (attempts = 0)
@@ -932,13 +836,28 @@ sinal que uma cota esgotada. Limites honestos:
   tamanho moderado; uma instância de alto throughput mantém proporcionalmente
   mais linhas na mesma janela.
 
-## Outros Recursos de Resiliência
+## Outros recursos de resiliência
 
-- **20 estratégias de roteamento** (priority, weighted, round-robin, context-relay, fill-first, p2c, random, least-used, cost-optimized, reset-aware, reset-window, headroom, quota-weighted, strict-random, auto, lkgp, context-optimized, cache-optimized, fusion, pipeline) — veja [AUTO-COMBO.md](../routing/AUTO-COMBO.md).
-- **Roteamento sensível a reset** (v3.8.0) — prioriza conexões pelo horário de reset da cota.
-- **Degradação do modo background** — o `background: true` da Responses API é degradado para síncrono com aviso.
-- **Detecção dinâmica de limite de ferramentas** — aplica backoff aos provedores quando os limites de contagem de ferramentas são atingidos.
-- **Fallback de emergência** — controlado por `OMNIROUTE_EMERGENCY_FALLBACK`; operadores podem sobrescrevê-lo na página Feature Flags sem reinicialização.
+- **22 estratégias de roteamento** (prioridade, ponderado, round-robin, retransmissão de contexto, preenchimento primeiro, p2c, aleatório, menos usado, otimizado para custos, com reconhecimento de redefinição, janela de redefinição, expiração primeiro, headroom, ponderado por cota, estrito-aleatório, automático, lkgp, otimizado para contexto, otimizado para cache, fusão, pipeline, jev) — consulte [AUTO-COMBO.md](../routing/AUTO-COMBO.md).
+- **Roteamento com reconhecimento de redefinição** (v3.8.0) — prioriza conexões por tempo de redefinição de cota.
+- **Degradação do modo de fundo** Respostas — API `background: true` degradadas para sincronizar com aviso.
+- **Detecção dinâmica de limite de ferramenta** — afasta fornecedores quando os limites de contagem de ferramentas são atingidos.
+- **Reserva de emergência** — controlado por `OMNIROUTE_EMERGENCY_FALLBACK`; os operadores podem substituí-lo na página Feature Flags sem reiniciar.
+
+---
+
+## Quando o próprio OmniRoute está inacessível
+
+O disjuntor do provedor, o resfriamento da conexão e o bloqueio do modelo são executados dentro do gateway. Se o cliente não conseguir acessar o gateway, ocorrerá um erro de conexão. OmniRoute não pode interceptar essa falha. O cliente decide se deseja tentar novamente e qual mensagem mostrar.
+
+Atualmente,OmniRoute não fornece substituto do lado do cliente e não define nenhuma política para isso. Configure qualquer rota alternativa no cliente ou na frente do gateway.
+
+- `GET /api/health` verifica a atividade sem autenticação.
+- `GET /api/health/ping` verifica a prontidão, inclusive se o banco de dados responde.
+- `GET /api/monitoring/health` oferece aos chamadores autenticados uma visão geral mais detalhada da saúde.
+- `omniroute launch <tool>` investiga `/api/monitoring/health` antes de iniciar o cliente. Ele pode iniciar um gateway local automaticamente. Com `--no-start`, um gateway inacessível resulta em `GatewayUnreachable` e no código de saída `69`.
+
+Para desconectar um cliente do OmniRoute, siga [Reverter configuração do cliente](../guides/UNINSTALL.md#revert-client-configuration).
 
 ---
 
@@ -953,94 +872,74 @@ sinal que uma cota esgotada. Limites honestos:
 
 ---
 
-## Estado de runtime — referência rápida para o agente
+## Indisponibilidade confirmada do modelo
 
-> Movido verbatim de `AGENTS.md` → "Resilience Runtime State" (PR #12743) para que o guia
-> do agente permaneça dentro do orçamento de contexto de 40k. É a visão condensada, voltada
-> ao agente, das seções acima; as seções numeradas permanecem como a referência completa.
+`MODEL_AVAILABILITY_EVIDENCE_ENABLED` está desativado por padrão e pode ser ativado sem reinicialização. Aplica-se a conexões OpenAI persistentes de chave única e conexões compatíveis com conclusões de bate-papo upstream verificáveis ou endpoint de respostas. Um HTTP 404 explícito deve identificar o modelo exato enviado ao upstream. Duas solicitações independentes dentro de 24 horas confirmam a ausência dessa conexão, revisão, endpoint e modelo. A confirmação expira 30 dias após a segunda observação. Uma resposta bem-sucedida aceita para o mesmo escopo o limpa, e as alterações de credencial ou de endpoint fornecem à conexão atualizada uma nova revisão. As sondas ainda podem verificar o modelo e suas falhas não contribuem para a confirmação.
 
-A OmniRoute tem três mecanismos de falha temporária relacionados, porém distintos. Mantenha
-seus escopos separados ao depurar o comportamento de roteamento. Consulte o
-[diagrama de resiliência de 3 camadas](../diagrams/exported/resilience-3layers.svg)
-(fonte: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd))
-para um mapa de visão rápida.
+O roteamento ignora alvos confirmados e ainda pode selecionar outra conexão ou destino combinado. Se nenhum alvo permanecer elegível devido à ausência confirmada, o chat direto retornará `404 model_not_found`. A expiração nunca fornece um `Retry-After` voltado para o cliente. A visibilidade do catálogo e os resfriamentos comuns são gerenciados separadamente.
 
-### Circuit breaker de provedor
+## Referência rápida do agente — do estado de tempo de execução
 
-**Escopo**: provedor inteiro, ex. `glm`, `openai`, `anthropic`.
+> Movido literalmente de `AGENTS.md` → "Resilience Runtime State" (PR #12743) para que o guia do agente permaneça abaixo do orçamento de contexto de 40k. É a visão condensada voltada para o agente das seções acima; as seções numeradas permanecem como referência completa.
 
-**Propósito**: parar de enviar tráfego para um provedor que está falhando repetidamente no
-nível upstream/serviço, para que um provedor não saudável não desacelere todas as requisições.
+OmniRoute tem três mecanismos de falha temporária relacionados, mas distintos. Mantenha seu escopo separado ao depurar o comportamento de roteamento. Consulte o [diagrama de resiliência de 3 camadas](../diagrams/exported/resilience-3layers.svg) (fonte: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd) ) para obter um mapa resumido.
 
-**Implementação**:
+### Disjuntor do provedor
+
+**Escopo** : provedor inteiro, por exemplo, `glm`, `openai`, `anthropic`.
+
+**Propósito** : pare de enviar tráfego para um provedor que falha repetidamente no nível upstream/service, para que um provedor não íntegro não reduza a velocidade de todas as solicitações.
+
+**Implementação** :
 
 - Classe principal: `src/shared/utils/circuitBreaker.ts`
-- Integração do gate/execução do chat: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
-- API de status de runtime: `src/app/api/monitoring/health/route.ts`
+- Fiação gate/execution do bate-papo: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
+- Status do tempo de execução API: `src/app/api/monitoring/health/route.ts`
 - Wrappers compartilhados: `open-sse/services/accountFallback.ts`
-- Tabela de estado persistido: `domain_circuit_breakers`
+- Tabela de estado persistente: `domain_circuit_breakers`
 
 **Estados** (4 — `src/shared/utils/circuitBreaker.ts`):
 
 - `CLOSED`: tráfego normal é permitido.
-- `DEGRADED`: faixa de alerta antecipado — as falhas ultrapassaram o limiar de degradação,
-  mas ainda não o limiar do breaker; o tráfego ainda flui, os dashboards exibem o aviso. Um
-  teste de conexão válido ou uma janela tranquila sem novas falhas o retorna a `CLOSED`
-  (o `docs/architecture/RESILIENCE_GUIDE.md` tem a janela).
-- `OPEN`: o provedor está temporariamente bloqueado; os chamadores recebem uma resposta
-  provider-circuit-open ou o roteamento de combo pula para outro alvo.
-- `HALF_OPEN`: o timeout de reset decorreu; permite uma requisição de sonda. O sucesso fecha
-  o breaker, a falha o abre novamente.
+- `DEGRADED`: falhas na banda de alerta antecipado — ultrapassaram o limite de degradação, mas ainda não ultrapassaram o limite do disjuntor; o tráfego ainda flui, os painéis mostram o aviso. Um teste de conexão válido ou uma janela silenciosa sem nenhuma nova falha a retorna para `CLOSED` (`docs/architecture/RESILIENCE_GUIDE.md` possui a janela).
+- `OPEN`: provedor está temporariamente bloqueado; os chamadores obtêm uma resposta de circuito do provedor aberto ou o roteamento combinado salta para outro destino.
+- `HALF_OPEN`: o tempo limite de redefinição expirou; permitir uma solicitação de investigação. O sucesso fecha o disjuntor, o fracasso o abre novamente.
 
-**Padrões** (`open-sse/config/constants.ts` → `PROVIDER_PROFILES`, consumidos via
-`DEFAULT_RESILIENCE_SETTINGS.providerBreaker` em `src/lib/resilience/settings.ts` →
-`getCircuitBreaker(provider, …)` em `src/sse/handlers/chatHelpers.ts`). O breaker de
-provedor inteiro opera com `circuitBreakerThreshold` / `circuitBreakerReset`:
+**Padrões** (`open-sse/config/constants.ts` → `PROVIDER_PROFILES`, consumido via `DEFAULT_RESILIENCE_SETTINGS.providerBreaker` in `src/lib/resilience/settings.ts` → `getCircuitBreaker(provider, …)` in `src/sse/handlers/chatHelpers.ts`). O disjuntor de todo o provedor é executado em `circuitBreakerThreshold` / `circuitBreakerReset`:
 
-| Perfil  | degrada em | abre em (`circuitBreakerThreshold`) | reset (`circuitBreakerReset`) |
-| ------- | ---------: | ----------------------------------: | ----------------------------: |
-| OAuth   |        `5` |                                 `8` |                         `60s` |
-| API key |        `7` |                                `12` |                         `30s` |
-| Local   | (derivado) |                                 `2` |                         `15s` |
+| Perfil    | degrada em | abre em (`circuitBreakerThreshold`) | redefinir (`circuitBreakerReset`) |
+| --------- | ---------: | ----------------------------------: | --------------------------------: |
+| OAuth     |        `5` |                                 `8` |                             `60s` |
+| chave API |        `7` |                                `12` |                             `30s` |
 
-`PROVIDER_PROFILES` também define `providerFailureThreshold` (10/15/2),
-`providerFailureWindowMs` (15/30/5 min) e `providerCooldownMs` (5/10/1 min): eles alimentam o
-**gate de janela do Provider Cooldown global opcional (opt-in)** (`PROVIDER_COOLDOWN_ENABLED`,
-desativado por padrão) — uma entrada em nível de provedor em
-`open-sse/services/providerCooldownTracker.ts` só conta como em cooldown após
-`providerFailureThreshold` falhas dentro de `providerFailureWindowMs`, e então permanece em
-cooldown por `providerCooldownMs`. Eles NÃO são os limiares do breaker ativo — não os ajuste
-esperando comportamento do breaker. Cada padrão pode ser sobrescrito pelas variáveis de
-ambiente `OMNIROUTE_PROVIDER_BREAKER_*` e `OMNIROUTE_CIRCUIT_BREAKER_*`; a tabela de
-referência precisa do runtime está em `docs/architecture/RESILIENCE_GUIDE.md`.
+Um perfil `local` (`2` failed / `15s`) também existe em `PROVIDER_PROFILES`, mas não está conectado ao disjuntor: `buildProviderProfile()` (`open-sse/services/accountFallback.ts`) aceita apenas `oauth` ou `apikey`, e `getProviderCategory()` (`open-sse/config/providerRegistry.ts`) retorna um desses dois (provedores não registrados recebem `apikey`).
 
-Apenas status de falha em nível de provedor devem disparar o breaker de provedor:
+`PROVIDER_PROFILES` também define `providerFailureThreshold` (10/15/2), `providerFailureWindowMs` (15/30/5 min) e `providerCooldownMs` (5/10/1 min) — OAuth/API key/local, onde os valores locais são inertes pelo mesmo motivo acima: estes alimentam o** portão da janela do resfriamento global do provedor opcional** (`PROVIDER_COOLDOWN_ENABLED`, padrão desativado) — uma entrada em nível de provedor em `open-sse/services/providerCooldownTracker.ts` conta apenas como resfriamento após falhas `providerFailureThreshold` dentro `providerFailureWindowMs` e, em seguida, esfria para `providerCooldownMs`. Eles são NOT os limites do disjuntor ativo — não os ajuste esperando o comportamento do disjuntor. Cada padrão pode ser substituído por meio dos vars `OMNIROUTE_PROVIDER_BREAKER_*` e `OMNIROUTE_CIRCUIT_BREAKER_*` env; a tabela de referência com precisão de tempo de execução reside em `docs/architecture/RESILIENCE_GUIDE.md`.
+
+Somente status de falha no nível do provedor devem desarmar o disjuntor do provedor:
 
 ```ts
 (408, 500, 502, 503, 504);
 ```
 
-Não dispare o breaker de provedor inteiro para erros normais de conta/chave/modelo, como a
-maioria dos casos `401`, `403` ou `429`. Esses geralmente pertencem ao cooldown de conexão
-ou ao lockout de modelo. Um `403` de um provedor genérico de chave de API deve ser
-recuperável, a menos que seja classificado como um erro terminal de provedor/conta.
+Não desarme o disjuntor de todo o provedor para erros account/key/model normais, como a maioria dos casos `401`, `403` ou `429`. Geralmente pertencem ao resfriamento da conexão ou ao bloqueio do modelo. Um provedor genérico de chave de API `403` deve ser recuperável, a menos que seja classificado como um erro de terminal provider/account.
 
-O breaker usa recuperação lazy, não um timer em segundo plano. Quando `OPEN` expira, leituras como `getStatus()`, `canExecute()` e `getRetryAfterMs()` atualizam o estado para `HALF_OPEN`, para que dashboards e construtores de candidatos de combo não continuem excluindo indefinidamente um provedor expirado.
+O disjuntor usa recuperação lenta, não um temporizador em segundo plano. Quando `OPEN` expira, leituras como `getStatus()`, `canExecute()` e `getRetryAfterMs()` atualizam o estado para `HALF_OPEN`, para que os painéis e os construtores de candidatos combinados não excluam para sempre um provedor expirado.
 
-### Cooldown de Conexão
+### Resfriamento da conexão
 
-**Escopo**: uma conexão/conta/chave de provedor.
+**Escopo** : um provedor connection/account/key.
 
-**Finalidade**: ignorar temporariamente uma chave/conta problemática enquanto permite que outras conexões do mesmo provedor continuem atendendo requisições.
+**Propósito** : ignora temporariamente um key/account inválido enquanto permite que outras conexões do mesmo provedor continuem atendendo às solicitações.
 
-**Implementação**:
+**Implementação** :
 
-- Caminho de escrita/atualização: `src/sse/services/auth.ts::markAccountUnavailable()`
-- Seleção/filtragem de contas: `src/sse/services/auth.ts::getProviderCredentials...`
-- Cálculo de cooldown: `open-sse/services/accountFallback.ts::checkFallbackError()`
+- caminho Write/update : `src/sse/services/auth.ts::markAccountUnavailable()`
+- Conta selection/filtering: `src/sse/services/auth.ts::getProviderCredentials...`
+- Cálculo do tempo de espera: `open-sse/services/accountFallback.ts::checkFallbackError()`
 - Configurações: `src/lib/resilience/settings.ts`
 
-Campos importantes nas conexões de provedor:
+Campos importantes nas conexões do provedor:
 
 ```ts
 rateLimitedUntil;
@@ -1051,50 +950,50 @@ errorCode;
 backoffLevel;
 ```
 
-Durante a seleção de conta, uma conexão é ignorada enquanto:
+Durante a seleção da conta, uma conexão é ignorada enquanto:
 
 ```ts
 new Date(rateLimitedUntil).getTime() > Date.now();
 ```
 
-Os cooldowns também são lazy: quando `rateLimitedUntil` está no passado, a conexão volta a ser elegível. Em uso bem-sucedido, `clearAccountError()` limpa `testStatus`, `rateLimitedUntil`, campos de erro e `backoffLevel`.
+Os cooldowns também são preguiçosos: quando `rateLimitedUntil` está no passado, a conexão se torna elegível novamente. Após uso bem-sucedido, `clearAccountError()` limpa `testStatus`, `rateLimitedUntil`, campos de erro e `backoffLevel`.
 
-Comportamento padrão do cooldown de conexão:
+Comportamento de resfriamento de conexão padrão:
 
-- Cooldown base para OAuth: `5s`.
-- Cooldown base para chave de API: `3s`.
-- Para chave de API, `429` deve priorizar dicas de retry do upstream (`Retry-After`, cabeçalhos de reset ou texto de reset interpretável) quando disponíveis.
-- Falhas recuperáveis repetidas usam backoff exponencial:
+- Tempo de espera básico OAuth : `5s`.
+- Resfriamento base da chave de API: `3s`.
+- A chave de API `429` deve preferir dicas de nova tentativa upstream (`Retry-After`, redefinir cabeçalhos ou texto de redefinição analisável) quando disponíveis.
+- Falhas recuperáveis repetidas usam espera exponencial:
 
 ```ts
 baseCooldownMs * 2 ** failureIndex;
 ```
 
-A proteção anti-thundering-herd impede que falhas concorrentes na mesma conexão estendam repetidamente o cooldown ou incrementem `backoffLevel` em dobro.
+A proteção anti-rebanho de trovões evita que falhas simultâneas na mesma conexão estendam repetidamente o tempo de espera ou aumentem duas vezes `backoffLevel`.
 
-Estados terminais não são cooldowns. `banned`, `expired` (que se torna terminal somente após N tentativas limitadas via `EXPIRED_RETRY_MAX`) e `credits_exhausted` devem permanecer indisponíveis até que credenciais/configurações mudem ou um operador os redefina. Não sobrescreva estados terminais com estado de cooldown transitório.
+Os estados terminais não são resfriamentos. `banned`, `expired` (que se torna terminal somente após N tentativas limitadas via `EXPIRED_RETRY_MAX`) e `credits_exhausted` devem permanecer indisponíveis até que credentials/settings seja alterado ou um operador os redefina. Não substitua os estados terminais pelo estado de resfriamento transitório.
 
-### Bloqueio de Modelo
+### Bloqueio de modelo
 
-**Escopo**: provedor + conexão + modelo.
+**Escopo** : provedor + conexão modelo +.
 
-**Finalidade**: evitar desabilitar uma conexão inteira quando apenas um modelo está indisponível ou limitado por cota para aquela conexão.
+**Propósito** : evite desabilitar uma conexão inteira quando apenas um modelo estiver indisponível ou com cota limitada para essa conexão.
 
 Exemplos:
 
-- Provedores com cota por modelo retornando `429`.
+- Provedores de cotas por modelo que retornam `429`.
 - Provedores locais retornando `404` para um modelo ausente.
-- Falhas de permissão de modo/modelo específicas do provedor, como modos Grok selecionados.
+- Falhas de permissão mode/model específicas do provedor, como modos Grok selecionados.
 
-O bloqueio de modelo fica em `open-sse/services/accountFallback.ts` e permite que a mesma conexão continue atendendo outros modelos.
+O bloqueio do modelo permanece em `open-sse/services/accountFallback.ts` e permite que a mesma conexão continue atendendo a outros modelos.
 
-### Orientações de Depuração
+### Orientação de depuração
 
-- Se todas as chaves de um provedor forem ignoradas, inspecione tanto o estado do breaker do provedor quanto o `rateLimitedUntil`/`testStatus` de cada conexão.
-- Se um provedor parecer permanentemente excluído após a janela de reset, verifique se o código está lendo `state` bruto em vez de usar `getStatus()`/`canExecute()`.
-- Se uma chave de provedor falhar, mas outras deveriam funcionar, prefira cooldown de conexão em vez de breaker de provedor.
-- Se apenas um modelo falhar, prefira bloqueio de modelo em vez de cooldown de conexão.
-- Se um estado deve se recuperar sozinho, ele deve ter um timestamp futuro/timeout de reset e um caminho de leitura que atualize estados expirados. Status permanentes exigem alterações manuais de credenciais ou configuração.
+- Se todas as chaves de um provedor forem ignoradas, inspecione o estado do disjuntor do provedor e `rateLimitedUntil`/`testStatus` de cada conexão.
+- Se um provedor aparecer permanentemente excluído após a janela de redefinição, verifique se o código está lendo `state` bruto em vez de usar `getStatus()`/`canExecute()`.
+- Se uma chave do provedor falhar, mas outras funcionarem, prefira o resfriamento da conexão ao disjuntor do provedor.
+- Se apenas um modelo falhar, prefira o bloqueio do modelo ao tempo de espera da conexão.
+- Se um estado se recuperar automaticamente, ele deverá ter um tempo limite timestamp/reset futuro e um caminho de leitura que atualize o estado expirado. Os status permanentes exigem alterações manuais de credenciais ou configurações.
 
 ---
 

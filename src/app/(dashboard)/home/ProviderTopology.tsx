@@ -10,6 +10,7 @@ import ProviderIcon from "@/shared/components/ProviderIcon";
 import { FlowCanvas } from "@/shared/components/flow/FlowCanvas";
 import { StatusDot } from "@/shared/components/flow/StatusDot";
 import { edgeStyle, FLOW_EDGE_COLORS, flowColorAlpha } from "@/shared/components/flow/edgeStyles";
+import { getCompatibleProviderIcon } from "@/shared/utils/compatibleProviderIcon";
 import { getFallbackProviderColor } from "@/shared/utils/providerFallbackColor";
 import { resolveTopologyNodeLabel } from "./topologyLabel";
 import {
@@ -48,6 +49,8 @@ type ProviderNodeData = {
   label: string;
   color: string;
   providerId: string;
+  iconSrc?: string;
+  iconFallbackText?: string;
   active: boolean;
   error: boolean;
   /** Connection-health base state: a healthy connection with no in-flight traffic. */
@@ -56,8 +59,35 @@ type ProviderNodeData = {
   last: boolean;
 };
 
+function ProviderNodeIcon({
+  providerId,
+  label,
+  color,
+  iconSrc,
+  iconFallbackText,
+}: Pick<ProviderNodeData, "providerId" | "label" | "color" | "iconSrc" | "iconFallbackText">) {
+  return (
+    <div
+      className="size-6 rounded flex items-center justify-center shrink-0"
+      style={{ backgroundColor: flowColorAlpha(color, 9) }}
+    >
+      <ProviderIcon
+        key={iconSrc}
+        providerId={providerId}
+        size={16}
+        type="color"
+        src={iconSrc}
+        alt={label}
+        fallbackText={iconFallbackText}
+        fallbackColor={color}
+      />
+    </div>
+  );
+}
+
 function ProviderNode({ data }: { data: ProviderNodeData }) {
-  const { label, color, providerId, active, error, healthy, last } = data;
+  const { label, color, providerId, iconSrc, iconFallbackText, active, error, healthy, last } =
+    data;
   const GREEN = FLOW_EDGE_COLORS.active;
   const RED = FLOW_EDGE_COLORS.error;
   const AMBER = FLOW_EDGE_COLORS.last;
@@ -115,12 +145,13 @@ function ProviderNode({ data }: { data: ProviderNodeData }) {
         />
       ))}
 
-      <div
-        className="size-6 rounded flex items-center justify-center shrink-0"
-        style={{ backgroundColor: flowColorAlpha(color, 9) }}
-      >
-        <ProviderIcon providerId={providerId} size={16} type="color" />
-      </div>
+      <ProviderNodeIcon
+        providerId={providerId}
+        label={label}
+        color={color}
+        iconSrc={iconSrc}
+        iconFallbackText={iconFallbackText}
+      />
 
       <span
         className="text-xs font-medium truncate flex-1"
@@ -149,10 +180,10 @@ function ModelNode({ data }: { data: ModelNodeData }) {
   const { label, active, color, overflow } = data;
   return (
     <div
-      className="flex items-center gap-1.5 px-2 py-0.5 rounded-full border bg-bg font-mono text-[10px] transition-all duration-300 cursor-pointer max-w-[136px] motion-reduce:[&_.animate-ping]:hidden"
+      className="flex items-center gap-1.5 px-2 py-0.5 rounded-full border bg-bg font-mono text-3xs transition-all duration-300 cursor-pointer max-w-[136px] motion-reduce:[&_.animate-ping]:hidden"
       style={{
         borderColor: active ? color : "var(--color-border)",
-        boxShadow: active ? `0 0 10px ${color}40` : "none",
+        boxShadow: active ? `0 0 10px ${flowColorAlpha(color, 25)}` : "none",
         color: active ? color : "var(--color-text-muted)",
       }}
       title={label}
@@ -213,7 +244,7 @@ function RouterNode({ data }: { data: RouterNodeData }) {
       </div>
       <span className="text-sm font-semibold text-primary">OmniRoute</span>
       {data.activeCount > 0 && (
-        <span className="ml-1 px-1.5 py-0.5 rounded-full bg-primary text-accent-foreground text-[10px] font-semibold leading-none">
+        <span className="ml-1 px-1.5 py-0.5 rounded-full bg-primary text-accent-foreground text-3xs font-semibold leading-none">
           {data.activeCount}
         </span>
       )}
@@ -228,7 +259,13 @@ const nodeTypes: NodeTypes = {
 };
 
 type ProviderHealth = "active" | "error" | "idle";
-type ProviderEntry = { id?: string; provider: string; name?: string; status?: ProviderHealth };
+type ProviderEntry = {
+  id?: string;
+  provider: string;
+  name?: string;
+  status?: ProviderHealth;
+  iconUrl?: string;
+};
 
 const NODE_W = 156;
 const NODE_H = 28;
@@ -315,6 +352,7 @@ function layoutProvider(
     ctx.errorSet
   );
   const config = getProviderConfig(p.provider);
+  const icon = getCompatibleProviderIcon(p.provider);
   const nodeId = `provider-${p.provider}`;
   const angle = -Math.PI / 2 + (2 * Math.PI * slot.i) / slot.count;
   const cx = slot.rx * Math.cos(angle);
@@ -329,6 +367,8 @@ function layoutProvider(
       label: resolveTopologyNodeLabel(p.name, config.name, p.provider),
       color: config.color || FLOW_EDGE_COLORS.idle,
       providerId: p.provider,
+      iconSrc: p.iconUrl?.trim() || icon?.src,
+      iconFallbackText: icon?.fallbackText,
       active,
       error,
       healthy,
@@ -433,7 +473,7 @@ function ModelModeToolbar({
     <div
       role="group"
       aria-label={t("topologyModels")}
-      className="absolute top-2 left-2 z-10 flex items-center gap-1 rounded-md border border-border bg-bg/90 p-1 text-[11px] shadow-sm"
+      className="absolute top-2 left-2 z-10 flex items-center gap-1 rounded-md border border-border bg-bg/90 p-1 text-2xs shadow-sm"
     >
       <span className="px-1 font-semibold text-text-muted">{t("topologyModels")}</span>
       {MODEL_MODES.map((mode) => {
@@ -449,7 +489,7 @@ function ModelModeToolbar({
             aria-pressed={selected}
             title={t(hintKey)}
             onClick={() => onChange(mode)}
-            className={`px-2 py-0.5 rounded font-semibold transition-colors ${
+            className={`px-2 py-0.5 rounded transition-colors ${
               selected ? "bg-primary text-accent-foreground" : "text-text-muted hover:bg-bg-subtle"
             }`}
           >

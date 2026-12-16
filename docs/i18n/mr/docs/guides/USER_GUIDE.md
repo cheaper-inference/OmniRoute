@@ -247,33 +247,41 @@ Models: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 
 ---
 
-## 🎨 कॉम्बोज
+## 🎨 कॉम्बोस
 
-प्रत्येक कार्डवरील हँडल ड्रॅग करून तुम्ही थेट **डॅशबोर्ड → कॉम्बोज** मध्ये कॉम्बो कार्ड्सचा क्रम बदलू शकता. हा क्रम SQLite मध्ये संग्रहित केला जातो आणि पुन्हा लोड केल्यावर पूर्ववत केला जातो.
+तुम्ही कॉम्बो कार्ड थेट मध्ये पुन्हा ऑर्डर करू शकता** डॅशबोर्ड → कॉम्बोस** प्रत्येक कार्डावरील हँडल ड्रॅग करून. ऑर्डर SQLite मध्ये संग्रहित केली जाते आणि रीलोड केल्यावर पुनर्संचयित केली जाते.
 
-### उदाहरण 1: सबस्क्रिप्शनचा कमाल वापर → स्वस्त बॅकअप
+### प्रदाता, मॉडेल किंवा खाते शोधा
 
-```
-डॅशबोर्ड → कॉम्बोज → नवीन तयार करा
+कॉम्बो तयार करा किंवा संपादित करा मध्ये, चरण-दर-चरण प्रदाता, मॉडेल, खाते आणि कॉम्बो-संदर्भ निवडकांमध्ये स्थानिक शोध फील्ड समाविष्ट आहे. प्रदर्शित नाव, अभिज्ञापक, प्रदाता उपनाव किंवा मॉडेल स्त्रोताद्वारे शोधा, नंतर निकालावर क्लिक करा किंवा बाण की वापरा आणि एंटर करा. एकाधिक शोध संज्ञा सर्व जुळल्या पाहिजेत. शोध साफ करणे किंवा Escape दाबल्याने निवडलेले मूल्य अपरिवर्तित राहते.
 
-नाव: premium-coding
-मॉडेल्स:
-  1. cc/claude-opus-4-7 (प्राथमिक सबस्क्रिप्शन)
-  2. glm/glm-4.7 (स्वस्त बॅकअप, $0.6/1M)
-  3. minimax/MiniMax-M2.7 (सर्वात स्वस्त फॉलबॅक, $0.3/1M)
+शोधताना स्वयंचलित खाते निवड दृश्यमान राहते. त्याच्या पर्यायी खाते प्रतिबंध सूचीमध्ये स्वतंत्र फिल्टर आहे: दृश्यमान परिणामांबाहेरची निवडलेली खाती निवडलेली राहतात आणि गणनेत त्यांचा समावेश होतो. ईमेल गोपनीयता चालू असताना लपविलेले ईमेलचे तुकडे शोधण्यायोग्य नसतात. पायरी जोडा आणि कॉम्बो नेहमीप्रमाणे जतन करा; क्वेरी टाइप केल्याने काहीही जतन किंवा चाचणी होत नाही.
 
-CLI मध्ये वापरा: premium-coding
-```
+समान स्थानिक शोध कनेक्शन-चाचणी मॉडेल्स, कस्टम CLI डीफॉल्ट आणि उर्फ मॉडेल्स आणि सेव्ह-प्रॉक्सी निवडींसाठी उपलब्ध आहे. विद्यमान जतन, लागू आणि चाचणी क्रिया वेगळ्या राहतात.
 
-### उदाहरण 2: केवळ मोफत (शून्य खर्च)
+### उदाहरण 1: जास्तीत जास्त सदस्यता → स्वस्त बॅकअप
 
 ```
-नाव: free-combo
-मॉडेल्स:
-  1. if/kimi-k2.7-code (मोफत प्रवेश म्हणून सूचीबद्ध; प्रदात्याच्या मर्यादा लागू होऊ शकतात)
-  2. kr/qwen3-coder-next (Kiro मोफत फॉलबॅक)
+Dashboard → Combos → Create New
 
-खर्च: सध्या $0 म्हणून सूचीबद्ध; अटी आणि उपलब्धता बदलू शकतात
+Name: premium-coding
+Models:
+  1. cc/claude-opus-4-7 (Subscription primary)
+  2. glm/glm-4.7 (Cheap backup, $0.6/1M)
+  3. minimax/MiniMax-M2.7 (Cheapest fallback, $0.3/1M)
+
+Use in CLI: premium-coding
+```
+
+### उदाहरण २: केवळ विनामूल्य (शून्य किंमत)
+
+```
+Name: free-combo
+Models:
+  1. if/kimi-k2.7-code (listed free access; provider limits may apply)
+  2. kr/qwen3-coder-next (Kiro free fallback)
+
+Cost: currently listed as $0; terms and availability may change
 ```
 
 ---
@@ -374,7 +382,7 @@ omniroute
 omniroute --port 3000
 ```
 
-CLI आपोआप `~/.omniroute/.env` किंवा `./.env` वरून `.env` लोड करते. कार्यरत निर्देशिकेतील एक `./.env` कळांची फक्त एक छोटी अनुमत यादी सेट करू शकते (पोर्ट, `REQUIRE_API_KEY`, लोकेल आणि रंग सेटिंग्ज); बाकी सर्व काही `~/.omniroute/.env` मध्ये ठेवा. [CLI लाँच करार](CLI-LAUNCH-CONTRACTS.md#working-directory-env) पहा.
+CLI आपोआप `~/.omniroute/.env` किंवा `./.env` वरून `.env` लोड करते. कार्यरत निर्देशिकेतील एक `./.env` कळांची फक्त एक छोटी अनुमत सूची सेट करू शकते (`REQUIRE_API_KEY`, लोकेल, टाइम झोन आणि रंग सेटिंग्ज, पोर्ट नाही); बाकी सर्व काही `~/.omniroute/.env` मध्ये ठेवा. [CLI लाँच करार](CLI-LAUNCH-CONTRACTS.md#working-directory-env) पहा.
 
 ### ट्रे मोड
 
@@ -433,7 +441,7 @@ omniroute autostart disable
 ### VPS उपयोजन
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
 export JWT_SECRET="your-secure-secret-change-this"
@@ -500,7 +508,7 @@ CLI बायनरीसह होस्ट-इंटिग्रेटेड �
 
 ### शून्य Linux (xbps-src)
 
-व्हॉइड Linux वापरकर्ते `xbps-src` क्रॉस-कंपिलेशन फ्रेमवर्क वापरून OmniRoute पॅकेज आणि स्थापित करू शकतात. हे आवश्यक `better-sqlite3` नेटिव्ह बाइंडिंगसह Node.js स्टँडअलोन बिल्ड स्वयंचलित करते.
+व्हॉइड Linux वापरकर्ते `xbps-src` क्रॉस-कंपिलेशन फ्रेमवर्क वापरून OmniRoute मूळरित्या पॅकेज आणि स्थापित करू शकतात. हे आवश्यक `better-sqlite3` नेटिव्ह बाइंडिंगसह Node.js स्टँडअलोन बिल्ड स्वयंचलित करते.
 
 <details>
 <summary><b>xbps-src टेम्पलेट पहा</b></summary>
@@ -515,8 +523,8 @@ depends="openssl"
 short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -600,69 +608,69 @@ post_install() {
 
 ### पर्यावरण परिवर्तने
 
-| चल                                      | डीफॉल्ट                  | वर्णन                                                                                                                                                          |
-| --------------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                            | _(स्वयं व्युत्पन्न)_     | JWT स्वाक्षरी करणारे गुप्त — प्रथम रनवर स्वयं-उत्पन्न झाले आणि `server.env` वर टिकून राहिले; जेव्हा डेटा निर्देशिका तात्पुरती असते तेव्हा ते स्पष्टपणे सेट करा |
-| `INITIAL_PASSWORD`                      | _(सेट न केलेले)_         | प्रथम लॉगिन पासवर्ड. npm/source प्रतिष्ठापन `CHANGEME` ने सुरू होते: ते बदला. अनसेट: ऑनबोर्डिंग विझार्ड                                                        |
-| `DATA_DIR`                              | `~/.omniroute`           | डेटा निर्देशिका (डीबी, वापर, नोंदी)                                                                                                                            |
-| `PORT`                                  | फ्रेमवर्क डीफॉल्ट        | सेवा पोर्ट (उदाहरणार्थ `20128` )                                                                                                                               |
-| `HOSTNAME`                              | फ्रेमवर्क डीफॉल्ट        | होस्ट बांधा (Docker `0.0.0.0` ला डीफॉल्ट )                                                                                                                     |
-| `NODE_ENV`                              | रनटाइम डीफॉल्ट           | तैनात करण्यासाठी `production` सेट करा                                                                                                                          |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128` | सार्वजनिक आधार URL डॅशबोर्डवर आला आणि सर्व्हरच्या संपर्कात आला (लेगेसी `BASE_URL` पुनर्स्थित करते)                                                             |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`  | क्लाउड सिंक एंडपॉइंट बेस URL (लेगेसी `CLOUD_URL` पुनर्स्थित करते)                                                                                              |
-| `API_KEY_SECRET`                        | _(स्वयं व्युत्पन्न)_     | व्युत्पन्न केलेल्या API कीसाठीHMAC गुपित — प्रथम रनवर स्वयं-व्युत्पन्न झाले आणि `server.env` वर टिकून राहिले                                                   |
-| `REQUIRE_API_KEY`                       | `false`                  | `/v1/*` वर Bearer API की लागू करा                                                                                                                              |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                  | प्रमाणीकृत डॅशबोर्ड वापरकर्त्यांना मागणीनुसार संपूर्ण संग्रहित API की मूल्ये प्रकट करण्यास अनुमती द्या                                                         |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                     | कॅश्ड प्रदाता मर्यादा डेटासाठी सर्व्हर-साइड रीफ्रेश कॅडेन्स; UI रिफ्रेश बटणे अजूनही मॅन्युअल सिंक ट्रिगर करतात                                                 |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                  | writes/import/restore आधी स्वयंचलित SQLite स्नॅपशॉट अक्षम करा; मॅन्युअल बॅकअप अजूनही कार्य करतात                                                               |
-| `APP_LOG_TO_FILE`                       | `true`                   | डिस्कवर ऍप्लिकेशन आणि ऑडिट लॉग आउटपुट सक्षम करते                                                                                                               |
-| `AUTH_COOKIE_SECURE`                    | `false`                  | `Secure` ऑथ कुकी ( HTTPS रिव्हर्स प्रॉक्सीच्या मागे) सक्ती करा                                                                                                 |
-| `CLOUDFLARED_BIN`                       | अनसेट                    | व्यवस्थापित डाउनलोड ऐवजी विद्यमान `cloudflared` बायनरी वापरा                                                                                                   |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                  | व्यवस्थापित जलद बोगद्यांसाठी वाहतूक (`http2`, `quic`, किंवा `auto`)                                                                                            |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                    | MB मध्येNode.js हीप मर्यादा                                                                                                                                    |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                     | कमाल प्रॉम्प्ट कॅशे नोंदी                                                                                                                                      |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                    | कमाल सिमेंटिक कॅशे एंट्री                                                                                                                                      |
+| चल                                      | डीफॉल्ट                  | वर्णन                                                                                                                                                             |
+| --------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                            | _(स्वयं व्युत्पन्न)_     | JWT स्वाक्षरी गुप्त — प्रथम रनवर स्वयंचलितपणे व्युत्पन्न झाले आणि `server.env` वर टिकून राहिले; जेव्हा डेटा निर्देशिका तात्पुरती असते तेव्हा ते स्पष्टपणे सेट करा |
+| `INITIAL_PASSWORD`                      | _(सेट न केलेले)_         | प्रथम लॉगिन पासवर्ड. npm/source प्रतिष्ठापन `CHANGEME` ने सुरू होते: ते बदला. अनसेट: ऑनबोर्डिंग विझार्ड                                                           |
+| `DATA_DIR`                              | `~/.omniroute`           | डेटा निर्देशिका (डीबी, वापर, नोंदी)                                                                                                                               |
+| `PORT`                                  | फ्रेमवर्क डीफॉल्ट        | सेवा पोर्ट (उदाहरणार्थ `20128` )                                                                                                                                  |
+| `HOSTNAME`                              | फ्रेमवर्क डीफॉल्ट        | होस्ट बांधा (Docker `0.0.0.0` ला डीफॉल्ट )                                                                                                                        |
+| `NODE_ENV`                              | रनटाइम डीफॉल्ट           | तैनात करण्यासाठी `production` सेट करा                                                                                                                             |
+| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128` | सार्वजनिक आधार URL डॅशबोर्डवर आला आणि सर्व्हरच्या संपर्कात आला (लेगेसी `BASE_URL` पुनर्स्थित करते)                                                                |
+| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`  | क्लाउड सिंक एंडपॉइंट बेस URL (लेगेसी `CLOUD_URL` पुनर्स्थित करते)                                                                                                 |
+| `API_KEY_SECRET`                        | _(स्वयं व्युत्पन्न)_     | व्युत्पन्न केलेल्या API की साठीHMAC गुप्त — प्रथम रनवर स्वयं-व्युत्पन्न झाले आणि `server.env` वर टिकून राहिले                                                     |
+| `REQUIRE_API_KEY`                       | `false`                  | `/v1/*` वर Bearer API की लागू करा                                                                                                                                 |
+| `ALLOW_API_KEY_REVEAL`                  | `false`                  | प्रमाणीकृत डॅशबोर्ड वापरकर्त्यांना मागणीनुसार पूर्ण संग्रहित API की मूल्ये प्रकट करण्यास अनुमती द्या                                                              |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                     | कॅश्ड प्रदाता मर्यादा डेटासाठी सर्व्हर-साइड रीफ्रेश कॅडेन्स; UI रिफ्रेश बटणे अजूनही मॅन्युअल सिंक ट्रिगर करतात                                                    |
+| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                  | writes/import/restore आधी स्वयंचलित SQLite स्नॅपशॉट अक्षम करा; मॅन्युअल बॅकअप अजूनही कार्य करतात                                                                  |
+| `APP_LOG_TO_FILE`                       | `true`                   | डिस्कवर ऍप्लिकेशन आणि ऑडिट लॉग आउटपुट सक्षम करते                                                                                                                  |
+| `AUTH_COOKIE_SECURE`                    | `false`                  | `Secure` ऑथ कुकी ( HTTPS रिव्हर्स प्रॉक्सीच्या मागे) सक्ती करा                                                                                                    |
+| `CLOUDFLARED_BIN`                       | अनसेट                    | व्यवस्थापित डाउनलोड ऐवजी विद्यमान `cloudflared` बायनरी वापरा                                                                                                      |
+| `CLOUDFLARED_PROTOCOL`                  | `http2`                  | व्यवस्थापित जलद बोगदे (`http2`, `quic`, किंवा `auto`) साठी वाहतूक                                                                                                 |
+| `OMNIROUTE_MEMORY_MB`                   | `512`                    | MB मध्येNode.js हीप मर्यादा                                                                                                                                       |
+| `PROMPT_CACHE_MAX_SIZE`                 | `50`                     | कमाल प्रॉम्प्ट कॅशे नोंदी                                                                                                                                         |
+| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                    | कमाल सिमेंटिक कॅशे एंट्री                                                                                                                                         |
 
 संपूर्ण पर्यावरण परिवर्तनीय संदर्भासाठी, [README](../README.md) पहा.
 
 ---
 
-## 📊 उपलब्ध मॉडेल्स
+## 📊 उपलब्ध मॉडेल
 
 <details>
-<summary><b>उपलब्ध सर्व मॉडेल्स पहा</b></summary>
+<summary><b>सर्व उपलब्ध मॉडेल पहा</b></summary>
 
-> खालील सूची v3.8.0 साठी `open-sse/config/providerRegistry.ts` मधून निवडली आहे. क्लाउड कॅटलॉग (Gemini, OpenRouter इ.) डायनॅमिकरीत्या समक्रमित केले जातात — संपूर्ण लाइव्ह कॅटलॉग पाहण्यासाठी **Dashboard → Providers → [provider] → Available Models** उघडा किंवा `GET /api/models/catalog` कॉल करा.
+> खाली दिलेली यादी v3.8.0 साठी `open-sse/config/providerRegistry.ts` वरून तयार केली आहे. क्लाउड कॅटलॉग (Gemini, OpenRouter, इ.) संपूर्ण थेट कॅटलॉग उघडण्यासाठी डायनॅमिकली — समक्रमित केले जातात** डॅशबोर्ड → प्रदाता → [प्रदाता] → उपलब्ध मॉडेल** किंवा `GET /api/models/catalog` वर कॉल करा.
 >
-> एखाद्या provider ची अंगभूत सूची बदलली असल्यास, त्या पृष्ठावरील **Import from /models** वापरा (किंवा लाइव्ह upstream कॅटलॉग आणण्यासाठी **Auto-Sync** सक्षम करा). LLM7.io (`gemini-3.1-flash-lite`) आणि UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) साठी v3.8.50 मध्ये याची पडताळणी करण्यात आली; त्याच चाचणी फेरीदरम्यान Pollinations चा अनामित प्रवेश upstream मर्यादित राहिला.
+> प्रदात्याची अंगभूत यादी वाहून गेली असल्यास, वापरा** /मॉडेल्समधून आयात करा** त्या पृष्ठावर (किंवा सक्षम करा** स्वयं-सिंक** ) थेट अपस्ट्रीम कॅटलॉग खेचण्यासाठी. हे LLM7.io (`gemini-3.1-flash-lite`) आणि UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) साठी v3.8.50 मध्ये सत्यापित केले गेले; त्याच चाचणी पास दरम्यान परागकण अनामित प्रवेश अपस्ट्रीम-मर्यादित राहिला.
 
-**Claude Code (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**Claude कोड (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
 **Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ प्रयत्न स्तर: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
 **GitHub Copilot (`gh/`)** — OAuth: `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — विनामूल्य OAuth: **Dashboard → Providers → Kiro → Available Models** अंतर्गत दाखवलेला लाइव्ह कॅटलॉग वापरा. उपलब्धता खाते आणि प्लॅनवर अवलंबून असते.
+**Kiro (`kr/`)** — FREE OAuth: खाली दर्शविलेले थेट कॅटलॉग वापरा** डॅशबोर्ड → प्रदाता → Kiro → उपलब्ध मॉडेल** . उपलब्धता खाते आणि योजनेवर अवलंबून असते.
 
-**Qoder (`if/`)** — विनामूल्य OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
+**Qoder (`if/`)** — FREE OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
 
 **GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — $0.2–0.6/1M: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
 
 **MiniMax (`minimax/`, `minimax-cn/`)** — $0.2/1M: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
 
-**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/महिना स्थिर शुल्क किंवा वापरानुसार: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
+**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/mo फ्लॅट किंवा प्रति-वापर: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
 
-**DeepSeek (`ds/`)** — API की: `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
+**DeepSeek (`ds/`)** — API : `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
 
-**Groq (`groq/`)** — अतिवेगवान: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
+**Groq (`groq/`)** — अल्ट्रा-फास्ट: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
 
-**xAI (`xai/`)** — Grok नेटिव्ह: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
+**xAI (`xai/`)** — Grok मूळ: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — EU-होस्टेड: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — EU-होस्ट केलेले: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral 2026-12-31 रोजी Codestral निवृत्त करतो; OmniRoute त्या तारखेपासून 410 सह नाकारतो)
 
-**Perplexity (`pplx/`)** — शोध-सहाय्यित: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**गोंधळ (`pplx/`)** — शोध-वर्धित: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
-**Together AI (`together/`)** — मुक्त-स्रोत: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (विनामूल्य), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
+**Together AI (`together/`)** — मुक्त-स्रोत: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (मुक्त), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
 **Fireworks AI (`fireworks/`)** — जलद अनुमान: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
 
@@ -670,17 +678,34 @@ post_install() {
 
 **Cohere (`cohere/`)** — RAG-केंद्रित: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
 
-**NVIDIA NIM (`nvidia/`)** — एंटरप्राइझ: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
+**NVIDIA NIM (`nvidia/`)** — Enterprise: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
 
 **Baidu Qianfan (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
 
-**Ollama Cloud (`ollama-cloud/`)**: `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
+**Ollama क्लाउड (`ollama-cloud/`)** : `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)**: Google कडून प्रत्येक API कीनुसार लाइव्ह समक्रमित केले जाते — स्थिर सूची नाही. **Dashboard → Providers** मध्ये की कनेक्ट करा आणि सध्याचा कॅटलॉग आयात करण्यासाठी **Available Models** वापरा (उदा. `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
+**Gemini (Google क्लाउड `gemini/`)** : Google — वरून लाइव्ह प्रति API की नाही स्थिर सूची समक्रमित. मध्ये एक की कनेक्ट करा** डॅशबोर्ड → प्रदाता** नंतर वापरा** उपलब्ध मॉडेल्स** वर्तमान कॅटलॉग आयात करण्यासाठी (उदा. `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
 
-**इतर सुसंगत providers** (निवडक): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (`aws-bedrock` द्वारे), `azure-ai`, `openrouter` (passthrough catalog), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. प्रत्येकाची स्वतःची मॉडेल सूची `providerRegistry.ts` मध्ये असते आणि provider `/models` endpoint उपलब्ध करून देत असल्यास ती स्वयंचलितपणे समक्रमित केली जाऊ शकते.
+#### ॲप्लिकेशन डीफॉल्ट क्रेडेन्शियल्ससह व्हर्टेक्स AI
 
-**मॉडेल IDs विषयी टीप:** OmniRoute provider-native IDs वापरते (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). काही IDs मध्ये dotted versions असतात, कारण upstream API त्यांची अशीच अपेक्षा करते. एखादे मॉडेल वरील सूचीमध्ये नसल्यास, उपलब्धता निश्चित करण्यासाठी `omniroute models --search <term>` चालवा किंवा `GET /api/models/catalog` वर विनंती पाठवा.
+ADC डीफॉल्टनुसार बंद आहे. प्रथम सर्व्हरवर `OMNIROUTE_VERTEX_ADC=true` सेट करा: ते कीलेस व्हर्टेक्स कनेक्शनला OmniRoute होस्टची स्वतःची Google क्लाउड ओळख वापरू देते.
+
+स्थानिक OmniRoute सर्व्हरसाठी, सर्व्हर चालवणारा वापरकर्ता म्हणून या आज्ञा चालवा:
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+त्या वातावरणासह OmniRoute सुरू करा. मध्ये** डॅशबोर्ड → प्रदाता** , a जोडा** व्हर्टेक्स AI** किंवा** व्हर्टेक्स AI भागीदार** कनेक्शन क्रेडेन्शियल फील्ड रिक्त सोडा, जर तुम्हाला सर्व्हरचा प्रोजेक्ट ओव्हरराइड करायचा असेल तर Google क्लाउड प्रोजेक्ट ID प्रविष्ट करा आणि एक प्रदेश निवडा. डीफॉल्ट प्रदेश `us-central1` आहे. वापरा** तपासा** सेव्ह करण्यापूर्वी सर्व्हर टोकन मिळवू शकतो याची पुष्टी करण्यासाठी.
+
+पुरवलेली API की किंवा सेवा खाते क्रेडेंशियलला प्राधान्य दिले जाते. फील्ड रिक्त असताना, OmniRoute सेवा खाते किंवा अधिकृत वापरकर्त्याच्या JSON फाइलसाठी `GOOGLE_APPLICATION_CREDENTIALS` तपासते, त्यानंतर gcloud द्वारे तयार केलेली स्थानिक ADC फाइल, त्यानंतर Google क्लाउडवर संलग्न सेवा खाते. gcloud चालवा जेथे OmniRoute प्रक्रिया त्याची ADC फाइल वाचू शकते. रिमोट सर्व्हर किंवा कंटेनरसाठी, त्या वातावरणात क्रेडेन्शियल प्रदान करा.
+
+कनेक्शन प्रकल्पाला `GOOGLE_CLOUD_PROJECT` आणि `GCLOUD_PROJECT` वर प्राधान्य दिले जाते. काहीही सेट केले नसल्यास, सेवा खाते फाइल किंवा Google क्लाउड रनटाइम त्याच्या प्रोजेक्टला पुरवू शकते. gcloud वापरकर्ता ADC फाइल व्हर्टेक्स रिसोर्स प्रोजेक्टमधून कोटा प्रोजेक्ट स्वतंत्रपणे सेट करू शकते. [Google Cloud चे ADC सेटअप मार्गदर्शक](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) आणि [REST कोटा प्रकल्प आवश्यकता](https://docs.cloud.google.com/docs/authentication/rest) पहा.
+
+**इतर सुसंगत प्रदाता** (निवडलेले): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` ( `aws-bedrock`), `azure-ai`, `openrouter` (पासथ्रू कॅटलॉग), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai` `scaleway`, `deepinfra`, `friendliai`, `vercel-ai-gateway`, `bazaarlink`, `nous-research`, `reka`, `volcengine`, `ai21` `gigachat` प्रत्येक `providerRegistry.ts` मध्ये स्वतःची मॉडेल सूची राखतो आणि जेव्हा प्रदाता `/models` एंडपॉइंट उघड करतो तेव्हा स्वयं-समक्रमित केले जाऊ शकते.
+
+**मॉडेल IDs वर टीप:** OmniRoute प्रदाता-नेटिव्ह IDs (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`) वापरते. काही IDs मध्ये ठिपके असलेल्या आवृत्त्या समाविष्ट आहेत कारण अपस्ट्रीम API त्यांच्याकडून अशीच अपेक्षा करते. मॉडेल वर सूचीबद्ध नसल्यास, `omniroute models --search <term>` चालवा किंवा उपलब्धतेची पुष्टी करण्यासाठी `GET /api/models/catalog` दाबा.
 
 </details>
 
@@ -736,8 +761,8 @@ prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (
 
 या की कनेक्शनच्या `providerSpecificData` मध्ये जातात (उदाहरणार्थ `PUT /api/providers/{id}` द्वारे):
 
-- `toolNameMaxLength` (पूर्णांक, 1–1024) — OpenAI चॅट-फॉर्मॅट सुसंगत कनेक्शनसाठी ज्यांचे गेटवे लांब साधनांची नावे नाकारतात. मोठी नावे लहान उपनाम म्हणून पाठवली जातात आणि प्रतिसादात पुनर्संचयित केली जातात.
-- `quotaEndpoint` — गेटवेचा quota/credits एंडपॉइंट, डॅशबोर्ड कोटा स्ट्रिप आणि कोटा-अवेअर राउटिंगसाठी वाचा. OpenAI- आणि अँथ्रोपिक-सुसंगत कनेक्शनवर कार्य करते; पूर्ण आकार `open-sse/services/usage/openaiCompatible.ts` मध्ये दस्तऐवजीकरण केलेला आहे.
+- `toolNameMaxLength` (पूर्णांक, 1–1024) OpenAI चॅट-फॉर्मेट सुसंगत कनेक्शनसाठी — ज्यांचे गेटवे लांब साधनांची नावे नाकारतो. मोठी नावे लहान उपनाम म्हणून पाठवली जातात आणि प्रतिसादात पुनर्संचयित केली जातात. OpenAI, Azure OpenAI, Azure AI फाउंड्री, Mistral, NVIDIA, OpenCode Zen/Go आणि म्युझ कोडमध्ये कोणतीही सेटिंग नसलेली 64 वर्णांहून अधिक नावे आधीच आहेत. कनेक्शन मूल्य Azure OpenAI / Azure AI फाउंड्री डीफॉल्ट (कठोर गेटवेच्या मागे Azure कनेक्शन) पुनर्स्थित करते आणि सानुकूल सुसंगत नोडसाठी मर्यादा सेट करते; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go आणि म्युज कोड त्यांची नोंदणी मर्यादा ठेवतात आणि त्याकडे दुर्लक्ष करतात.
+- गेटवेचा quota/credits एंडपॉइंट `quotaEndpoint` —, डॅशबोर्ड कोटा स्ट्रिप आणि कोटा-अवेअर राउटिंगसाठी वाचा. OpenAI- आणि अँथ्रोपिक-सुसंगत कनेक्शनवर कार्य करते; पूर्ण आकार `open-sse/services/usage/openaiCompatible.ts` मध्ये दस्तऐवजीकरण केलेला आहे.
 
 ```json
 {
@@ -772,7 +797,7 @@ OMNIROUTE_PEER_URLS=http://gateway-a:20128/v1
 OMNIROUTE_PEER_MAX_HOPS=4
 ```
 
-केवळ स्पष्टपणे परवानगी असलेल्या पीअर URL ला पाठवलेल्या विनंत्या `X-OmniRoute-Peer-Trace` शीर्षलेख प्राप्त करतात. गेटवे HTTP `508 Loop Detected` सह पुनरावृत्ती झालेल्या ID किंवा थकलेले हॉप बजेट नाकारतो; सामान्य अपस्ट्रीम प्रदाते कोणताही पीअर मेटाडेटा प्राप्त करत नाहीत.
+केवळ स्पष्टपणे परवानगी असलेल्या पीअर URL ला पाठवलेल्या विनंत्या `X-OmniRoute-Peer-Trace` शीर्षलेख प्राप्त करतात. एक गेटवे HTTP `508 Loop Detected` सह पुनरावृत्ती झालेल्या ID किंवा थकलेले हॉप बजेट नाकारतो; सामान्य अपस्ट्रीम प्रदाते कोणताही पीअर मेटाडेटा प्राप्त करत नाहीत.
 
 पीअर चेनिंग हे डेटाबेस प्रतिकृती किंवा होस्ट फेलओव्हर नाही. प्रत्येक गेटवे स्वतंत्र SQLite स्थिती, कॅशे, दर काउंटर आणि सत्रे ठेवतो. active/passive किंवा active/active उपलब्धतेसाठी आरोग्य-तपासणी केलेली रिव्हर्स प्रॉक्सी किंवा क्लायंट फेलओव्हर वापरा आणि एकापेक्षा जास्त चालू असलेल्या OmniRoute उदाहरणांमध्ये कधीही एक SQLite डेटाबेस माउंट करू नका.
 
@@ -816,21 +841,21 @@ curl http://localhost:20128/api/models/catalog
 
 ### क्लाउड सिंक
 
-- डिव्हाइसेसवर प्रदाता, कॉम्बो आणि सेटिंग्ज समक्रमित करा
+- डिव्हाइसेसवर प्रदाते, कॉम्बो आणि सेटिंग्ज समक्रमित करा
 - टाइमआउट + फेल-फास्ट सह स्वयंचलित पार्श्वभूमी सिंक
 - उत्पादनामध्ये सर्व्हर-साइड `NEXT_PUBLIC_BASE_URL`/`NEXT_PUBLIC_CLOUD_URL` ला प्राधान्य द्या
 
 ### Cloudflare जलद बोगदा
 
 - मध्ये उपलब्ध** डॅशबोर्ड → एंडपॉइंट्स** Docker आणि इतर स्वयं-होस्ट केलेल्या उपयोजनांसाठी
-- एक तात्पुरता `https://*.trycloudflare.com` URL तयार करते जो तुमच्या वर्तमान OpenAI- सुसंगत `/v1` एंडपॉइंटवर फॉरवर्ड करतो
+- एक तात्पुरता `https://*.trycloudflare.com` URL तयार करतो जो तुमच्या वर्तमान OpenAI- सुसंगत `/v1` एंडपॉइंटवर फॉरवर्ड करतो
 - प्रथम जेव्हा आवश्यक असेल तेव्हाच `cloudflared` स्थापित करणे सक्षम करा; नंतर रीस्टार्ट समान व्यवस्थापित बायनरी पुन्हा वापरतात
-- OmniRoute किंवा कंटेनर रीस्टार्ट केल्यानंतर जलद बोगदे स्वयं-पुनर्स्थापित होत नाहीत; जेव्हा आवश्यक असेल तेव्हा त्यांना डॅशबोर्डवरून पुन्हा-सक्षम करा
+- OmniRoute किंवा कंटेनर रीस्टार्ट केल्यानंतर द्रुत बोगदे स्वयं-पुनर्स्थापित होत नाहीत; जेव्हा आवश्यक असेल तेव्हा त्यांना डॅशबोर्डवरून पुन्हा-सक्षम करा
 - बोगदा URLs हा क्षणिक असतो आणि प्रत्येक वेळी तुम्ही बोगदा stop/start तेव्हा बदलतो
 - मर्यादित कंटेनरमध्ये गोंगाट करणारा QUIC UDP बफर चेतावणी टाळण्यासाठी HTTP/2 वाहतुकीसाठी व्यवस्थापित जलद बोगदे डीफॉल्ट
-- तुम्ही व्यवस्थापित वाहतूक निवड ओव्हरराइड करू इच्छित असल्यास `CLOUDFLARED_PROTOCOL=quic` किंवा `auto` सेट करा
+- तुम्हाला व्यवस्थापित वाहतूक निवड ओव्हरराइड करायची असल्यास `CLOUDFLARED_PROTOCOL=quic` किंवा `auto` सेट करा
 - व्यवस्थापित डाउनलोड ऐवजी तुम्ही पूर्वस्थापित `cloudflared` बायनरी वापरण्यास प्राधान्य दिल्यास `CLOUDFLARED_BIN` सेट करा
-- Cloudflare क्विक टनेल, Tailscale फनेल आणि ngrok टनल पॅनेल दाखवले किंवा लपवले जाऊ शकतात** सेटिंग्ज → स्वरूप** . पॅनेल लपवल्याने चालू असलेला बोगदा थांबत नाही.
+- Cloudflare क्विक टनल, Tailscale फनेल आणि ngrok टनल पॅनेल दाखवले किंवा लपवले जाऊ शकतात** सेटिंग्ज → स्वरूप** . पॅनेल लपवल्याने चालू असलेला बोगदा थांबत नाही.
 
 ### LLM गेटवे इंटेलिजन्स (फेज 9)
 
@@ -842,14 +867,14 @@ curl http://localhost:20128/api/models/catalog
 
 ### अनुवादक खेळाचे मैदान
 
-द्वारे प्रवेश** डॅशबोर्ड → अनुवादक** . डीबग करा आणि OmniRoute प्रदात्यांमधील API विनंत्यांचे भाषांतर कसे करते ते दृश्यमान करा.
+द्वारे प्रवेश** डॅशबोर्ड → अनुवादक** . OmniRoute प्रदात्यांमधील API विनंत्यांना कसे भाषांतरित करते ते डीबग करा आणि दृश्यमान करा.
 
 | मोड              | उद्देश                                                                             |
 | ---------------- | ---------------------------------------------------------------------------------- |
 | **खेळाचे मैदान** | source/target स्वरूप निवडा, विनंती पेस्ट करा आणि अनुवादित आउटपुट त्वरित पहा        |
 | **चॅट टेस्टर**   | प्रॉक्सीद्वारे थेट चॅट संदेश पाठवा आणि संपूर्ण request/response चक्राची तपासणी करा |
 | **चाचणी खंडपीठ** | भाषांतर अचूकता सत्यापित करण्यासाठी एकाधिक स्वरूप संयोजनांमध्ये बॅच चाचण्या चालवा   |
-| **थेट मॉनिटर**   | प्रॉक्सीद्वारे विनंत्या प्रवाहित होताना रिअल-टाइम भाषांतर पहा                      |
+| **थेट मॉनिटर**   | प्रॉक्सीद्वारे विनंत्या येत असताना रिअल-टाइम भाषांतर पहा                           |
 
 **प्रकरणे वापरा:**
 
@@ -868,24 +893,24 @@ curl http://localhost:20128/api/models/catalog
 | रणनीती                         | वर्णन                                                                                            |
 | ------------------------------ | ------------------------------------------------------------------------------------------------ |
 | **प्रथम भरा**                  | प्राधान्य क्रमाने खाती वापरते — प्राथमिक खाते अनुपलब्ध होईपर्यंत सर्व विनंत्या हाताळते           |
-| **राउंड रॉबिन**                | कॉन्फिगर करण्यायोग्य स्टिकी मर्यादेसह सर्व खात्यांमधून चक्र (डीफॉल्ट: प्रति खाते 3 कॉल)          |
-| **P2C (दोन पर्यायांची शक्ती)** | 2 यादृच्छिक खाती आणि निरोगी खाती निवडते — आरोग्याविषयी जागरूकता भार संतुलित करते                 |
+| **राउंड रॉबिन**                | कॉन्फिगर करण्यायोग्य स्टिकी मर्यादेसह सर्व खात्यांमधून सायकल चालवा (डीफॉल्ट: प्रति खाते 3 कॉल)   |
+| **P2C (दोन पर्यायांची शक्ती)** | 2 यादृच्छिक खाती आणि आरोग्यासाठी मार्ग निवडतो एक — आरोग्याच्या जागरूकतेसह लोड संतुलित करतो       |
 | **यादृच्छिक**                  | Fisher-Yates shuffle वापरून प्रत्येक विनंतीसाठी यादृच्छिकपणे खाते निवडते                         |
 | **कमीत कमी वापरलेले**          | ट्रॅफिक समान रीतीने वितरीत करून, सर्वात जुन्या `lastUsedAt` टाइमस्टॅम्पसह खात्याचे मार्ग         |
 | **खर्च ऑप्टिमाइझ केला**        | सर्वात कमी प्राधान्य मूल्यासह खात्याचे मार्ग, सर्वात कमी किमतीच्या प्रदात्यांसाठी ऑप्टिमाइझ करणे |
 
-**प्रगत कॉम्बो आणि ऑटो रणनीती** (प्रति कॉम्बो किंवा `auto/*` उपसर्गाद्वारे कॉन्फिगर करण्यायोग्य — [AUTO-COMBO.md](../routing/AUTO-COMBO.md) पहा):
+**प्रगत कॉम्बो आणि ऑटो रणनीती** (प्रति कॉम्बो कॉन्फिगर करण्यायोग्य किंवा `auto/*` उपसर्ग — [AUTO-COMBO.md](../routing/AUTO-COMBO.md) पहा ):
 
-- `priority` — कडक ऑर्डर, कधीही राउंड-रॉबिन नाही
+- `priority` — कठोर आदेश, कधीही राउंड-रॉबिन्स नाही
 - `weighted` — आनुपातिक रहदारी प्रति-मॉडेल वजनानुसार विभाजित
 - `fill-first` — मर्यादा येईपर्यंत पहिले मॉडेल काढून टाका
 - `round-robin` / `strict-random` / `random`
 - `p2c` (दोन पर्यायांची शक्ती)
 - `least-used` आणि `cost-optimized`
-- `auto` — सर्व उमेदवारांसाठी स्कोअर-चालित
+- सर्व उमेदवारांसाठी`auto` — स्कोअर-चालित
 - `lkgp` (अंतिम ज्ञात चांगला प्रदाता) — शेवटच्या यशस्वी प्रदात्याला पिन करतो, नंतर नियमांवर येतो
-- `context-optimized` — सर्वात मोठ्या मुक्त संदर्भ विंडोसह मॉडेल निवडते
-- `context-relay` — फॉलो-अप वळणांसाठी लांब-संदर्भ मॉडेल्स चेन
+- `context-optimized` — प्रथम सर्वात मोठ्या ज्ञात संदर्भ विंडोसह मॉडेलचा प्रयत्न करते
+- `context-relay` — प्राधान्य क्रम आणि संभाषण दुसऱ्या खात्यात हलवल्यावर हँडऑफ सारांश
 
 #### बाह्य चिकट सत्र शीर्षलेख
 
@@ -933,7 +958,7 @@ OmniRoute मध्ये एकाधिक प्रदाते एकत्�
 
 #### 1. कोडिंग एजंट कॉम्बो: Cost/Speed फॉलबॅकसह उच्च-अंत तर्क
 
-कोडिंग एजंट्ससाठी आदर्श (OpenCode, Claude कोड, Cursor, Cline). कोटा संपुष्टात येण्यावर किंवा त्रुटींवरील जलद कोडिंग मॉडेल्सकडे परत येत, सीमावर्ती तर्क मॉडेल्सकडे प्रारंभी मार्ग.
+कोडिंग एजंट्ससाठी आदर्श (OpenCode, Claude कोड, Cursor, Cline). कोटा संपुष्टात येण्यावर किंवा त्रुटींवरील जलद कोडिंग मॉडेल्सवर परत येऊन सीमावर्ती तर्क मॉडेल्सकडे प्रारंभी मार्ग.
 
 - **डॅशबोर्ड** : Combos → नवीन कॉम्बो → नाव: `agent-coding` → धोरण: `Priority`
 - **मॉडेल्स** :
@@ -993,23 +1018,23 @@ omniroute combo create free-stack \
 OmniRoute पाच घटकांसह प्रदाता-स्तरीय लवचिकता लागू करते:
 
 1. **रांग आणि पेसिंगची विनंती करा** — सिस्टम-स्तरीय विनंती आकार देणे:
-   - **प्रति मिनिट विनंत्या (RPM)** — प्रति मिनिट प्रति खाते जास्तीत जास्त विनंत्या
-   - **विनंती दरम्यान किमान वेळ** - विनंत्यांमधील किमान अंतर मिलिसेकंदांमध्ये
-   - **कमाल समवर्ती विनंत्या** — प्रति खाते जास्तीत जास्त एकाचवेळी विनंत्या
+   - **प्रति मिनिट विनंत्या (RPM)** — प्रति मिनिट प्रति खाते कमाल विनंत्या
+   - **विनंती दरम्यान किमान वेळ** — विनंत्यांमधील मिलिसेकंदांमध्ये किमान अंतर
+   - **कमाल समवर्ती विनंत्या** — प्रति खाते कमाल एकाचवेळी विनंत्या
 
-2. **कनेक्शन Cooldown** — पुन्हा प्रयत्न करता येण्याजोग्या अपयशानंतर एकाच कनेक्शनसाठी प्रति-ऑथ-प्रकार कॉन्फिगरेशन:
-   - **बेस कूलडाउन** — पुन्हा प्रयत्न करण्यायोग्य अपस्ट्रीम अपयशांसाठी डीफॉल्ट कूलडाउन विंडो
-   - **अपस्ट्रीम पुन्हा प्रयत्न करण्याच्या सूचना वापरा** — प्रदान केल्यावर अधिकृत `Retry-After` किंवा रीसेट संकेतांचा सन्मान करतो
+2. **कनेक्शन Cooldown** पुन्हा प्रयत्न करता येण्याजोग्या अयशस्वी झाल्यानंतर एकाच कनेक्शनसाठी — प्रति-ऑथ-प्रकार कॉन्फिगरेशन:
+   - **बेस कूलडाउन** पुन्हा प्रयत्न करण्यायोग्य अपस्ट्रीम अपयशांसाठी — डीफॉल्ट कूलडाउन विंडो
+   - **अपस्ट्रीम पुन्हा प्रयत्न करण्याच्या सूचना वापरा** — अधिकृत `Retry-After` ऑनर्स करते किंवा प्रदान केल्यावर संकेत रीसेट करते
    - **कमाल बॅकऑफ पावले** — पुनरावृत्ती अपयशांसाठी कमाल घातांकीय बॅकऑफ पातळी
 
-3. **प्रदाता सर्किट ब्रेकर** — एंड-टू-एंड प्रदात्याच्या अपयशांचा मागोवा ठेवते, कॉन्फिगर केलेल्या चेतावणी थ्रेशोल्डवर डिग्रेड केलेल्या प्रदात्याला चिन्हांकित करते आणि कॉन्फिगर केलेले अपयश थ्रेशोल्ड गाठल्यावर ब्रेकर उघडते:
-   - **डिग्रेडेशन थ्रेशोल्ड** — `DEGRADED` मध्ये प्रवेश करण्यापूर्वी सलग प्रदाता अपयशी
-   - **अपयश थ्रेशोल्ड** — `OPEN` मध्ये प्रवेश करण्यापूर्वी सलग प्रदाता अपयशी
-   - **टाइमआउट रीसेट करा** — प्रदात्याची पुन्हा चाचणी होण्यापूर्वी वेळ विंडो
-   - **CLOSED** (निरोगी) - विनंत्या सामान्यपणे वाहतात
-   - **DEGRADED** — उंचावलेल्या अपयशांचा मागोवा घेत असतानाही विनंत्या प्रवाहित होतात
-   - **OPEN** — वारंवार अपयश आल्यानंतर प्रदाता तात्पुरता अवरोधित केला जातो
-   - **HALF_OPEN** - प्रदाता पुनर्प्राप्त झाला असल्यास चाचणी
+3. **प्रदाता सर्किट ब्रेकर** — एंड-टू-एंड प्रदात्याच्या अपयशाचा मागोवा घेते, कॉन्फिगर केलेल्या चेतावणी थ्रेशोल्डवर डिग्रेड केलेल्या प्रदात्यास चिन्हांकित करते आणि कॉन्फिगर केलेले अपयश थ्रेशोल्ड गाठल्यावर ब्रेकर उघडते:
+   - **डिग्रेडेशन थ्रेशोल्ड** — `DEGRADED` प्रविष्ट करण्यापूर्वी सलग प्रदाता अपयशी
+   - **अपयश थ्रेशोल्ड** — `OPEN` प्रविष्ट करण्यापूर्वी सलग प्रदाता अपयशी
+   - **टाइमआउट रीसेट करा** प्रदात्याची पुन्हा चाचणी होण्यापूर्वी — वेळ विंडो
+   - **CLOSED** (निरोगी) — विनंत्या सामान्यपणे वाहतात
+   - **DEGRADED** एलिव्हेटेड अपयशांचा मागोवा घेत असताना — विनंत्या अजूनही प्रवाहित आहेत
+   - **OPEN** — प्रदाता वारंवार अयशस्वी झाल्यानंतर तात्पुरते अवरोधित केले आहे
+   - **HALF_OPEN** जर प्रदाता पुनर्प्राप्त झाला असेल तर — चाचणी
 
    कनेक्शन-स्कॉप्ड `429` दर मर्यादा कायम राहतील** कनेक्शन Cooldown** आणि प्रदाता ब्रेकरकडे मोजू नका.
 
@@ -1027,11 +1052,11 @@ OmniRoute पाच घटकांसह प्रदाता-स्तरी�
 
 मध्ये डेटाबेस बॅकअप व्यवस्थापित करा** डॅशबोर्ड → सेटिंग्ज → सिस्टम आणि स्टोरेज** .
 
-| कृती                           | वर्णन                                                                                                                                             |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **डेटाबेस निर्यात करा**        | वर्तमान SQLite डेटाबेस `.sqlite` फाइल म्हणून डाउनलोड करते                                                                                         |
-| **सर्व (.tar.gz) निर्यात करा** | यासह संपूर्ण बॅकअप संग्रहण डाउनलोड करते: डेटाबेस, सेटिंग्ज, कॉम्बो, प्रदाता कनेक्शन (कोणतेही क्रेडेन्शियल नाही), API की मेटाडेटा                  |
-| **डेटाबेस आयात करा**           | वर्तमान डेटाबेस पुनर्स्थित करण्यासाठी `.sqlite` फाइल अपलोड करा. `DISABLE_SQLITE_AUTO_BACKUP=true` असल्याशिवाय प्री-इम्पोर्ट बॅकअप आपोआप तयार होतो |
+| कृती                           | वर्णन                                                                                                                                                  |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **डेटाबेस निर्यात करा**        | वर्तमान SQLite डेटाबेस `.sqlite` फाइल म्हणून डाउनलोड करते                                                                                              |
+| **सर्व (.tar.gz) निर्यात करा** | यासह संपूर्ण बॅकअप संग्रहण डाउनलोड करते: डेटाबेस, सेटिंग्ज, कॉम्बो, प्रदाता कनेक्शन (कोणतेही क्रेडेन्शियल नाही), API की मेटाडेटा                       |
+| **डेटाबेस आयात करा**           | वर्तमान डेटाबेस पुनर्स्थित करण्यासाठी `.sqlite` फाइल अपलोड करा. `DISABLE_SQLITE_AUTO_BACKUP=true` नसल्यास पूर्व-आयात बॅकअप स्वयंचलितपणे तयार केला जातो |
 
 ```bash
 # API: Export database
@@ -1046,6 +1071,8 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 ```
 
 **आयात प्रमाणीकरण:** इंपोर्ट केलेली फाइल अखंडता (SQLite pragma check), आवश्यक टेबल्स (`provider_connections`, `provider_nodes`, `combos`, `api_keys`), आणि आकार ( कमाल 100MB) साठी प्रमाणित केली आहे.
+
+**सिस्टम API की:** दोन्ही डाउनलोड्स सिस्टम-मालकीच्या API की (सर्व्हर वैशिष्ट्य तयार करते आणि फक्त सर्व्हरमध्ये वापरते की) चे रहस्य सोडून देतात. `.sqlite` फाइल आणि आर्काइव्हमध्ये त्याऐवजी गुप्त नसलेला मार्कर असतो, त्यामुळे डाउनलोड केलेली फाइल आयात केल्यानंतर त्या की यापुढे वापरल्या जाऊ शकत नाहीत (`required_api_key_unavailable`) आणि त्यांच्या मालकीच्या वैशिष्ट्याला नवीन की बांधावी लागते. आयडी (`POST /api/db-backups`) द्वारे सर्व्हर बॅकअप पुनर्संचयित केल्याने ते कायम राहतात. सामान्य API की पूर्वीप्रमाणेच निर्यात केल्या जातात.
 
 **प्रकरणे वापरा:**
 
@@ -1063,7 +1090,7 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **सामान्य** | सिस्टम स्टोरेज टूल्स, डीफॉल्ट वर्तन, एंडपॉइंट टनेल दृश्यमानता                                                                                                        |
 | **देखावा**  | थीम नियंत्रणे (light/dark/system), साइडबार दृश्यमानता, Cloudflare/Tailscale/ngrok टनेल कार्डसाठी पॅनेल टॉगल                                                          |
-| **AI**      | थिंकिंग बजेट (पासथ्रू / ऑटो-स्ट्रिप / कस्टम / ॲडॅप्टिव्ह — [THINKING_BUDGET.md](./THINKING_BUDGET.md) पहा), ग्लोबल सिस्टम प्रॉम्प्ट, प्रॉम्प्ट कॅशे आकडेवारी         |
+| **AI**      | थिंकिंग बजेट (पासथ्रू / ऑटो-स्ट्रिप / कस्टम / अडॅप्टिव्ह — [THINKING_BUDGET.md](./THINKING_BUDGET.md) पहा), ग्लोबल सिस्टम प्रॉम्प्ट, प्रॉम्प्ट कॅशे आकडेवारी         |
 | **सुरक्षा** | Login/Password सेटिंग्ज, IP प्रवेश नियंत्रण, `/models` साठी API प्रमाणीकरण, प्रदाता अवरोधित करणे, प्रॉम्प्ट-इंजेक्शन गार्ड                                           |
 | **राउटिंग** | ग्लोबल राउटिंग स्ट्रॅटेजी (फर्स्ट / राऊंड रॉबिन / P2C / यादृच्छिक / सर्वात कमी वापरलेले / ऑप्टिमाइझ केलेले), वाइल्डकार्ड मॉडेल उपनाम, फॉलबॅक चेन, कॉम्बो डीफॉल्ट भरा |
 | **लवचिकता** | विनंती रांग, कनेक्शन कूलडाउन, प्रदाता ब्रेकर कॉन्फिगरेशन आणि कूलडाउन वर्तनासाठी प्रतीक्षा करा                                                                        |
@@ -1080,7 +1107,7 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 | टॅब       | उद्देश                                                                                 |
 | --------- | -------------------------------------------------------------------------------------- |
 | **बजेट**  | daily/weekly/monthly बजेट आणि रिअल-टाइम ट्रॅकिंगसह प्रति API की खर्च मर्यादा सेट करा   |
-| **किंमत** | मॉडेल किंमत नोंदी पहा आणि संपादित करा — प्रति प्रदाता प्रति 1K input/output टोकन किंमत |
+| **किंमत** | प्रति प्रदाता प्रति 1K input/output टोकन — किंमत मॉडेल किंमत नोंदी पहा आणि संपादित करा |
 
 ```bash
 # API: Set a budget
@@ -1152,9 +1179,9 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 | रणनीती                | वर्णन                                                           |
 | --------------------- | --------------------------------------------------------------- |
 | **राउंड-रॉबिन**       | मॉडेल्समधून अनुक्रमे फिरते                                      |
-| **प्राधान्य**         | नेहमी पहिल्या मॉडेलचा प्रयत्न करतो; फक्त चुकल्यावरच मागे पडतो   |
+| **प्राधान्य**         | नेहमी पहिल्या मॉडेलचा प्रयत्न करतो; फक्त चुकल्यावर मागे पडतो    |
 | **यादृच्छिक**         | प्रत्येक विनंतीसाठी कॉम्बोमधून एक यादृच्छिक मॉडेल निवडते        |
-| **भारित**             | प्रति मॉडेल नियुक्त केलेल्या वजनावर प्रमाणानुसार आधारित मार्ग   |
+| **भारित**             | प्रति मॉडेल नियुक्त केलेल्या वजनावर आनुपातिकपणे आधारित मार्ग    |
 | **कमीत कमी वापरलेले** | सर्वात कमी विनंत्यांसह मॉडेलचे मार्ग (कॉम्बो मेट्रिक्स वापरतात) |
 | **खर्च-अनुकूलित**     | स्वस्त उपलब्ध मॉडेलचे मार्ग (किंमत सारणी वापरते)                |
 
@@ -1162,7 +1189,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 झिरो-लेटन्सी कॉम्बो ऑप्टिमायझेशन निवडले जातात. सोडा** शून्य विलंब ऑप्टिमायझेशन** फॉलबॅक लक्ष्यांच्या रेसिंगपासून, TTFT इतिहासावर आधारित लक्ष्ये वगळण्यापासून, किंवा फॉलबॅक विनंत्या संकुचित करण्यापासून या लेटन्सी वैशिष्ट्यांना प्रतिबंधित करण्यासाठी अक्षम; हे सक्षम केल्याने कॉन्फिगर केलेले हेजिंग, प्रेडिक्टिव TTFT स्किप आणि प्रोॲक्टिव्ह फॉलबॅक कॉम्प्रेशनला लोअर टेल लेटन्सीसाठी routing/request फिडेलिटीचा व्यापार करता येतो.
 
-अक्षम करा** तर्कसंगत टोकन बफर** जेव्हा अपस्ट्रीम प्रदात्यांना कठोर `max_tokens` / `maxOutputTokens` मर्यादा आवश्यक असतात. सक्षम केल्यावर, कॉम्बो राउटिंग केवळ ज्ञात आउटपुट कॅप असलेल्या मॉडेलसाठी तर्क-मॉडेल हेडरूम जोडते आणि सुरक्षित बफर केलेले मूल्य त्या कॅपपेक्षा जास्त असेल तेव्हा क्लायंट टोकन मर्यादा अपरिवर्तित ठेवते. जर क्लायंट मर्यादा आधीच ज्ञात कॅपच्या वर असेल, तर OmniRoute अपस्ट्रीम विनंती पाठवण्यापूर्वी त्यास त्या कॅपवर क्लॅम्प करते.
+अक्षम करा** तर्कसंगत टोकन बफर** जेव्हा अपस्ट्रीम प्रदात्यांना कठोर `max_tokens` / `maxOutputTokens` मर्यादा आवश्यक असतात. सक्षम केल्यावर, कॉम्बो रूटिंग केवळ ज्ञात आउटपुट कॅप असलेल्या मॉडेलसाठी तर्क-मॉडेल हेडरूम जोडते आणि सुरक्षित बफर केलेले मूल्य त्या कॅपपेक्षा जास्त असेल तेव्हा क्लायंट टोकन मर्यादा अपरिवर्तित ठेवते. जर क्लायंटची मर्यादा आधीच ज्ञात कॅपच्या वर असेल, तर OmniRoute अपस्ट्रीम विनंती पाठवण्यापूर्वी त्यास त्या कॅपवर क्लॅम्प करते.
 
 ---
 
@@ -1176,7 +1203,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 | **प्रदाता आरोग्य**     | ग्लोबल प्रदाता सर्किट ब्रेकर रनटाइम स्थिती              |
 | **दर मर्यादा**         | उर्वरित वेळेसह प्रति खाते सक्रिय कनेक्शन कूलडाउन        |
 | **सक्रिय लॉकआउट्स**    | सक्रिय मॉडेल-स्कोप केलेले लॉकआउट आणि तात्पुरते बहिष्कार |
-| **स्वाक्षरी कॅशे**     | डुप्लिकेशन कॅशे आकडेवारी (सक्रिय की, हिट रेट)           |
+| **स्वाक्षरी कॅशे**     | डुप्लिकेशन कॅशे आकडेवारी (सक्रिय की, हिट दर)            |
 | **लेटन्सी टेलीमेट्री** | प्रति प्रदाताp50/p95/p99 विलंबता एकत्रीकरण              |
 
 **प्रो टीप:** आरोग्य पृष्ठ दर 10 सेकंदांनी स्वयं-रिफ्रेश होते. कोणत्या पुरवठादारांना समस्या येत आहेत हे ओळखण्यासाठी सर्किट ब्रेकर कार्ड वापरा.
@@ -1334,32 +1361,34 @@ curl -X POST http://localhost:20128/api/keys -H "Authorization: Bearer $OMNIROUT
 
 ## 💻 अंतर्गत CLI
 
-OmniRoute सेटअप, निदान आणि रनटाइम नियंत्रणासाठी अंतर्गत CLI (`omniroute …`) सह उपलब्ध होते. हे **डॅशबोर्डमधील "CLI साधने" पृष्ठापेक्षा वेगळे आहे**, जे तृतीय-पक्षीय CLI (Claude Code, Cursor, Codex, Cline, …) कॉन्फिगर करते, जेणेकरून ते OmniRoute शी संवाद साधू शकतील.
+OmniRoute सेटअप, डायग्नोस्टिक्स आणि रनटाइम कंट्रोलसाठी अंतर्गत CLI (`omniroute …`) पाठवते. हे आहे** डॅशबोर्डमधील "CLI टूल्स" पृष्ठापासून वेगळे करा** , जे तृतीय-पक्ष CLIs कॉन्फिगर करते (Claude Code, Cursor, Codex, Cline, …) जेणेकरून ते OmniRoute शी बोलू शकतील.
 
 ```bash
-omniroute setup                    # परस्परसंवादी विझार्ड (पासवर्ड, प्रदाते, कॉम्बो)
-omniroute setup --non-interactive  # CI-सुसंगत
-omniroute doctor                   # आरोग्य निदान (डेटा डिरेक्टरी, DB, प्रदाते, पोर्ट)
-omniroute providers available      # समर्थित प्रदात्यांची सूची
-omniroute providers list           # कॉन्फिगर केलेल्या कनेक्शनची सूची
-omniroute providers test <id>      # प्रदाता कनेक्शनची थेट चाचणी
-omniroute combos list              # कॉम्बोंची सूची
-omniroute combos switch <name>     # डीफॉल्ट कॉम्बो सेट करा
-omniroute models                   # उपलब्ध मॉडेलची सूची (--json, --search)
-omniroute keys add | list | remove # टर्मिनलमधून API की व्यवस्थापित करा
-omniroute backup                   # कॉन्फिगरेशन + DB चा स्नॅपशॉट
-omniroute restore [<timestamp>]    # स्नॅपशॉटमधून पुनर्संचयित करा
-omniroute health                   # सविस्तर आरोग्य माहिती (ब्रेकर्स, कॅशे, मेमरी)
-omniroute quota                    # प्रदाता कोटा वापर
-omniroute mcp status               # MCP सर्व्हरची स्थिती
-omniroute a2a status               # A2A सर्व्हरची स्थिती
-omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok टनेल
-omniroute reset-password           # प्रशासकाचा पासवर्ड रीसेट करा
-omniroute --mcp                    # stdio वर MCP सर्व्हर सुरू करा
-omniroute --port 3000              # सानुकूल पोर्टवर सर्व्हर सुरू करा
+omniroute setup                    # Interactive wizard (password, providers, combos)
+omniroute setup --non-interactive  # CI-friendly
+omniroute doctor                   # Local diagnostics (config, DB, ports, Node runtime, native deps)
+omniroute chat "<prompt>"          # One-shot chat prompt (also --file / --stdin)
+omniroute repl                     # Interactive terminal chat (/model, /combo, /skill, /memory)
+omniroute providers available      # List supported providers
+omniroute providers list           # List configured connections
+omniroute providers test <id>      # Live test a provider connection
+omniroute combos list              # List combos
+omniroute combos switch <name>     # Set default combo
+omniroute models                   # List available models (--json, --search)
+omniroute keys add | list | remove # Manage API keys from the terminal
+omniroute backup                   # Snapshot config + DB
+omniroute restore [<timestamp>]    # Restore from a snapshot
+omniroute health                   # Detailed health (breakers, cache, memory)
+omniroute quota                    # Provider quota usage
+omniroute mcp status               # MCP server status
+omniroute a2a status               # A2A server status
+omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tunnels
+omniroute reset-password           # Reset the admin password
+omniroute --mcp                    # Start MCP server over stdio
+omniroute --port 3000              # Start the server on a custom port
 ```
 
-टीप: प्रदाता कनेक्शन अस्वस्थ असल्यास सूचना मिळवण्यासाठी `omniroute doctor --json` आपल्या निरीक्षण साधनासोबत वापरा.
+टीप: तुटलेल्या लोकल इन्स्टॉलवर अलर्ट करण्यासाठी तुमच्या मॉनिटरिंग टूलसह `omniroute doctor --json` जोडणी करा. `doctor` प्रदाता कनेक्शनची चाचणी करत नाही; त्यासाठी `omniroute providers test <id>` वापरा.
 
 ---
 

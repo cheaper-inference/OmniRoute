@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
-import { BaseExecutor, type ExecuteInput } from "./base.ts";
+import { BaseExecutor, type ExecuteInput, type ProviderCredentials } from "./base.ts";
 import { mapNvidiaGlm52ReasoningParams } from "./base/reasoningEffort.ts";
 import { mapBasetenReasoningParams } from "./base/basetenReasoning.ts";
 import { PROVIDERS, OAUTH_ENDPOINTS } from "../config/constants.ts";
+import { getByteplusBaseUrl } from "../config/byteplus.ts";
 import { getAccessToken, NO_REFRESH_NEEDED } from "../services/tokenRefresh.ts";
 
 import {
@@ -19,6 +20,8 @@ import {
   maybeAppendSkillsBeta,
 } from "../config/anthropicHeaders.ts";
 import { isOfficialAnthropicBaseUrl } from "../utils/anthropicHost.ts";
+import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
+import { errorResponse } from "../utils/error.ts";
 import { applyProviderRequestDefaults } from "../services/providerRequestDefaults.ts";
 import { stripUnsupportedParams } from "../translator/paramSupport.ts";
 import { applyToolNameLengthAliases, resolveToolNameMaxLength } from "./toolNameLengthAlias.ts";
@@ -61,10 +64,12 @@ import {
 import { forwardOpencodeClientHeaders } from "../utils/opencodeHeaders.ts";
 import { floorMuseOutputTokens } from "./default/museCode.ts";
 import { defaultPerplexityAgentMaxOutputTokens } from "./default/perplexityAgentDefaults.ts";
-import { resolveZaiUrl } from "./default/zaiFormatOverride.ts";
+import { resolveZaiUrl, usesZaiStandardApi } from "./default/zaiFormatOverride.ts";
 import { normalizePoolConfig, rejectStrictPool } from "./default/poolConfig.ts";
 import { isForceStreamProvider } from "./default/forceStreamBody.ts";
 import { acquireNvidiaConcurrencySlot } from "./default/nvidiaConcurrencyGate.ts";
+import { applyNvidiaNimChatContract } from "./default/nvidiaNimChatContract.ts";
+import { hoistOpenAIResponsesInstructionsToInput } from "./default/openaiResponsesInstructions.ts";
 import { normalizeOpenAIToolCallIds } from "./default/openaiToolCallIds.ts";
 import { applyCustomHeaders } from "./default/customHeaders.ts";
 import { executeCustomJson } from "./customJson.ts";
@@ -73,6 +78,7 @@ import { resolveAlibabaProviderBaseUrl } from "@/shared/constants/alibabaProvide
 import { xiaomiAlternateUrl, xiaomiMimoChatUrl } from "./default/xiaomiTokenPlan.ts";
 import { usesCcWireImage } from "../services/ccWireImageBuiltins.ts";
 import { applyRegistryBodyRepairs } from "../utils/strictChatHistory.ts";
+import { isLocalStreamLifecycleError } from "@/shared/utils/circuitBreaker";
 import { withWorkbuddyHeaders, sanitizeWorkbuddyBody } from "../utils/workbuddyGateway.ts";
 import {
   attachMuseCodeToolNameMap,
@@ -169,14 +175,17 @@ function normalizeNvidiaToolCallIds(body: unknown): void {
 
 export class DefaultExecutor extends BaseExecutor {
   constructor(provider) {
-    super(provider, PROVIDERS[provider] || PROVIDERS.openai);
+    super(
+      provider,
+      Object.hasOwn(PROVIDERS, provider) ? PROVIDERS[provider] : { format: "openai" }
+    );
     const registryEntry = getRegistryEntry(provider);
     if (registryEntry?.poolConfig) {
       this.poolConfig = normalizePoolConfig(registryEntry.poolConfig) ?? undefined;
     }
   }
 
-  buildUrl(model, stream, urlIndex = 0, credentials = null) {
+  buildUrl(model, stream, urlIndex = 0, credentials: ProviderCredentials | null = null) {
     void model;
     void stream;
     void urlIndex;
@@ -231,6 +240,7 @@ export class DefaultExecutor extends BaseExecutor {
       }
       case "perplexity-agent":
         return this.config.baseUrl;
+      case "digitalocean":
       case "mistral":
       case "openai": {
         // Mistral opts in per model; a custom model arrives as the marker, see
@@ -251,7 +261,10 @@ export class DefaultExecutor extends BaseExecutor {
           credentials?.providerSpecificData?._omnirouteForceResponsesUpstream === true ||
           getModelTargetFormat(this.provider, model) === "openai-responses"
         ) {
-          return chatUrl.replace(/\/chat(?:\/completions)?\/?$/, "/responses");
+          return (
+            (this.provider === "digitalocean" && !customBaseUrl && this.config.responsesBaseUrl) ||
+            chatUrl.replace(/\/chat(?:\/completions)?\/?$/, "/responses")
+          );
         }
         return chatUrl;
       }
@@ -351,12 +364,13 @@ export class DefaultExecutor extends BaseExecutor {
       case "triton":
       case "docker-model-runner":
       case "xinference":
+      case "jan":
+      case "koboldcpp":
+      case "gpt4all":
+      case "sglang":
+      case "tabbyapi":
       case "oobabooga": {
-        // #3197 (residual of #3136): for self-hosted/local providers, prefer the
-        // catalog's localDefault when no explicit baseUrl is set. `this.config`
-        // falls back to PROVIDERS.openai for providers not in the open-sse
-        // registry (llama-cpp, etc.), so without this guard an empty baseUrl
-        // silently hits OpenAI's API. Fall back to localDefault BEFORE config.
+        // Prefer the catalog's local default when the connection has no URL.
         const localDefault = LOCAL_PROVIDERS[this.provider]?.localDefault;
         const baseUrl =
           credentials?.providerSpecificData?.baseUrl || localDefault || this.config.baseUrl;
@@ -365,7 +379,11 @@ export class DefaultExecutor extends BaseExecutor {
       case "zai":
       case "glm-coding-apikey":
         // #7364: format override extracted to zaiFormatOverride.ts (file-size ratchet).
-        return resolveZaiUrl(credentials, (fallback) => this.resolveBaseUrl(credentials, fallback));
+        return resolveZaiUrl(
+          credentials,
+          (fallback) => this.resolveBaseUrl(credentials, fallback),
+          usesZaiStandardApi(this.provider, model)
+        );
       case "poe": {
         // #8969: Poe API-key surfaces — Chat Completions, Responses, and
         // Claude-only Messages. Prefer the responses marker from
@@ -423,7 +441,10 @@ export class DefaultExecutor extends BaseExecutor {
         if (customBaseUrl && isOpenAIFormat) {
           return normalizeOpenAIChatUrl(customBaseUrl);
         }
-        const url = this.config.baseUrl;
+        if (this.provider === "byteplus") {
+          return `${getByteplusBaseUrl(credentials?.providerSpecificData?.endpointMode)}/chat/completions`;
+        }
+        const url = this.config.baseUrl ?? "";
         const entry = getRegistryEntry(this.provider);
         return entry?.urlSuffix ? `${url}${entry.urlSuffix}` : url;
       }
@@ -539,7 +560,13 @@ export class DefaultExecutor extends BaseExecutor {
       case "kimi-coding-apikey":
       case "zai":
       case "glm-coding-apikey":
-        headers["x-api-key"] = effectiveKey || credentials.accessToken;
+        if (usesZaiStandardApi(this.provider, model)) {
+          const token = effectiveKey || credentials.accessToken;
+          if (token) headers["Authorization"] = `Bearer ${token}`;
+          delete headers["Anthropic-Version"];
+        } else {
+          headers["x-api-key"] = effectiveKey || credentials.accessToken;
+        }
         break;
       case "clinepass": // dual-auth (OAuth or BYOK) — see applyClineAuthHeaders()
       case "cline":
@@ -757,6 +784,24 @@ export class DefaultExecutor extends BaseExecutor {
     return { ...record, text: { ...textRecord, format: { type: "text" } } } as T;
   }
 
+  /** Mistral Chat Completions accepts `random_seed` and rejects `seed` as extra. */
+  private renameMistralSeed<T>(
+    model: string,
+    body: T,
+    stream: boolean,
+    credentials: ProviderCredentials
+  ): T {
+    if (this.provider !== "mistral" || !body || typeof body !== "object" || Array.isArray(body)) {
+      return body;
+    }
+    const record = body as Record<string, unknown>;
+    if (!Object.prototype.hasOwnProperty.call(record, "seed")) return body;
+    const url = this.buildUrlForBody(model, body, stream, 0, credentials);
+    if (!/\/chat(?:\/completions)?\/?$/.test(url)) return body;
+    const { seed, ...rest } = record;
+    return { ...rest, random_seed: rest.random_seed === undefined ? seed : rest.random_seed } as T;
+  }
+
   /**
    * For compatible providers, the model name is already clean by the time
    * it reaches the executor (chatCore sets body.model = modelInfo.model,
@@ -790,7 +835,10 @@ export class DefaultExecutor extends BaseExecutor {
     if (this.provider === "muse-code") withDefaults = floorMuseOutputTokens(withDefaults);
 
     if (this.provider === "nvidia") normalizeNvidiaToolCallIds(withDefaults);
-    if (this.provider === "openai") withDefaults = normalizeOpenAIToolCallIds(withDefaults);
+    if (this.provider === "openai") {
+      withDefaults = normalizeOpenAIToolCallIds(withDefaults);
+      withDefaults = hoistOpenAIResponsesInstructionsToInput(withDefaults);
+    }
 
     // Port of decolua/9router commit d652300e:
     // Cerebras returns 400 (wrong_api_format), Mistral returns 422
@@ -810,6 +858,7 @@ export class DefaultExecutor extends BaseExecutor {
       delete withoutClientMetadata.client_metadata;
       withDefaults = withoutClientMetadata;
     }
+    withDefaults = this.renameMistralSeed(model, withDefaults, stream, credentials);
     // Nous Research inference gateway (portal.nousresearch.com) requires a top-level
     // `tags` array containing at least a `user=` item on raw API-key requests (#11861).
     // Without `tags`, upstream returns 400 "missing tags".
@@ -976,7 +1025,9 @@ export class DefaultExecutor extends BaseExecutor {
       const outboundModel = typeof bodyRecord.model === "string" ? bodyRecord.model : model;
       withDefaults = mapNvidiaGlm52ReasoningParams(bodyRecord, this.provider, outboundModel);
       withDefaults = mapBasetenReasoningParams(withDefaults, this.provider, outboundModel);
-      stripUnsupportedParams(this.provider, outboundModel, withDefaults as Record<string, unknown>);
+      const outboundBody = withDefaults as Record<string, unknown>;
+      stripUnsupportedParams(this.provider, outboundModel, outboundBody);
+      applyNvidiaNimChatContract(this.provider, outboundModel, outboundBody);
     }
 
     // Apply modelIdPrefix from RegistryEntry (e.g. "accounts/fireworks/models/")
@@ -1005,13 +1056,17 @@ export class DefaultExecutor extends BaseExecutor {
       this.ensureThinkingBudget(withDefaults as Record<string, unknown>, model);
     }
 
-    // 9router#1480: native Moonshot providers 400 when a prior assistant turn lacks
-    // reasoning_content. Scope to Moonshot ids, or a registry entry opting in via
-    // `requiresReasoningContentEcho` (e.g. `bai`'s DeepSeek resale, #13599).
+    // 9router#1480: native Moonshot and DeepSeek providers 400 when a prior assistant turn lacks
+    // reasoning_content (#20260). Scope to Moonshot/DeepSeek ids, or a registry entry opting in via
+    // `requiresReasoningContentEcho` (e.g. `bai`'s DeepSeek resale, #13599). The field is
+    // OpenAI-chat only: a Claude alternate (DeepSeek's /anthropic endpoint) carries thinking as
+    // content blocks, so the placeholder stays off that wire.
     const reasoningEcho =
-      this.provider === "kimi" ||
-      this.provider === "moonshot" ||
-      !!getRegistryEntry(this.provider)?.requiresReasoningContentEcho;
+      targetFormat !== "claude" &&
+      (this.provider === "kimi" ||
+        this.provider === "moonshot" ||
+        this.provider === "deepseek" ||
+        !!getRegistryEntry(this.provider)?.requiresReasoningContentEcho);
     if (reasoningEcho) {
       const outboundModel =
         typeof (withDefaults as Record<string, unknown>)?.model === "string"
@@ -1041,7 +1096,7 @@ export class DefaultExecutor extends BaseExecutor {
       if (aliases) attachMuseCodeToolNameMap(withDefaults, aliases);
     }
 
-    return applyRegistryBodyRepairs(this.provider, withDefaults);
+    return applyRegistryBodyRepairs(this.provider, withDefaults, credentials?.providerSpecificData);
   }
 
   // Reasoning models (ClinePass, OpenRouter, etc.) leave content empty when the reasoning
@@ -1124,7 +1179,37 @@ export class DefaultExecutor extends BaseExecutor {
     return super.needsRefresh(credentials);
   }
 
+  private hasUpstreamUrl({ body, credentials, model, stream }: ExecuteInput): boolean {
+    if (Object.hasOwn(PROVIDERS, this.provider)) return true;
+    if (this.provider.startsWith("openai-compatible-")) return true;
+    if (this.provider.startsWith("anthropic-compatible-")) return true;
+    const baseUrl = this.resolveBaseUrl(credentials, LOCAL_PROVIDERS[this.provider]?.localDefault);
+    if (baseUrl.trim()) return true;
+
+    // A specialized executor can supply its own endpoint, such as a deployment URL.
+    return (
+      this.buildUrl !== DefaultExecutor.prototype.buildUrl &&
+      URL.canParse(this.buildUrlForBody(model, body, stream, 0, credentials))
+    );
+  }
+
   async execute(input: ExecuteInput) {
+    if (!this.hasUpstreamUrl(input)) {
+      return { response: errorResponse(400, `No upstream URL configured for ${this.provider}`) };
+    }
+    if (this.provider === "openrouter") {
+      const body = input.body as Record<string, unknown>;
+      const preset =
+        body.preset === undefined
+          ? getOpenRouterConnectionPreset(input.credentials?.providerSpecificData)
+          : body.preset;
+      const routing = await applyOpenRouterRouting(
+        { ...body, model: body.model ?? input.model, ...(preset ? { preset } : {}) },
+        "completion"
+      );
+      if ("error" in routing) return { response: errorResponse(routing.status, routing.error) };
+      input = { ...input, body: routing.body };
+    }
     // Custom JSON API nodes keep their immutable openai-compatible id; the stored apiType
     // (copied from the node onto each connection) selects the business-endpoint executor.
     if (
@@ -1163,7 +1248,8 @@ export class DefaultExecutor extends BaseExecutor {
       result = await super.execute(input);
     } catch (err) {
       if (session) {
-        pool.reportCooldown(session);
+        // A client abort says nothing about the session: do not cool a healthy one down.
+        if (!isLocalStreamLifecycleError(err)) pool.reportCooldown(session);
         session.release();
       }
       throw err;

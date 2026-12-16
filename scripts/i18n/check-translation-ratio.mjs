@@ -17,11 +17,22 @@
  *   node scripts/i18n/check-translation-ratio.mjs --json
  *   node scripts/i18n/check-translation-ratio.mjs --update   # rewrite baseline with measured values
  *   node scripts/i18n/check-translation-ratio.mjs --locale=es,az
+ *   node scripts/i18n/check-translation-ratio.mjs --mode=pr   # what a feature PR sees (SKIP)
+ *
+ * Release mode only for the gate itself (plan "derived numbers and texts resolved only at
+ * release", 2026-11-13): every key a feature PR adds to en.json is missing in all the other
+ * locales until the release refresh translates it, so the share measured on a feature PR reflects
+ * the base, not the change. In `pr` mode (scripts/check/lib/gateMode.mjs) the gate prints
+ * `SKIP reason=pr-mode` and exits 0. `--report`, `--json` and `--update` are not gates and run in
+ * either mode.
  */
 import { promises as fs, existsSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
+
+import { skipInPrMode } from "./lib/release-mode.mjs";
+import { findWrongText, formatWrongTextAdvisory } from "./lib/wrong-text.mjs";
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(SCRIPT_DIR, "..", "..");
@@ -93,6 +104,14 @@ async function loadJson(file) {
 
 async function main() {
   const opts = parseArgs(process.argv);
+  if (!opts.report && !opts.json && !opts.update) {
+    const skipped = skipInPrMode({
+      tag: "[i18n-ratio]",
+      motive:
+        "keys a feature PR adds to en.json stay missing in the other locales until the release refresh translates them (syncUiKeys in scripts/i18n/sync-ui-keys.mjs); a locale catalog the PR itself changes is judged against the merge base by check-key-completeness",
+    });
+    if (skipped) return;
+  }
   const config = await loadJson(CONFIG_PATH);
   const allow = new Set((await loadJson(ALLOWLIST_PATH)).keys ?? []);
   const enFlat = flattenLeaves(await loadJson(path.join(MESSAGES_DIR, `${SOURCE_LOCALE}.json`)));
@@ -108,6 +127,7 @@ async function main() {
 
   const measured = {};
   const rows = [];
+  const localeFlats = new Map();
   for (const code of codes) {
     const file = path.join(MESSAGES_DIR, `${code}.json`);
     if (!existsSync(file)) {
@@ -115,7 +135,9 @@ async function main() {
       measured[code] = 100;
       continue;
     }
-    const m = measureLocale(enFlat, flattenLeaves(await loadJson(file)), allow);
+    const localeFlat = flattenLeaves(await loadJson(file));
+    localeFlats.set(code, localeFlat);
+    const m = measureLocale(enFlat, localeFlat, allow);
     measured[code] = m.ratio;
     rows.push({ locale: code, ...m, baseline: baselineDoc.locales[code] ?? null });
   }
@@ -148,7 +170,18 @@ async function main() {
     console.log(`[i18n-ratio] baseline updated: ${path.relative(ROOT, BASELINE_PATH)}`);
     return;
   }
-  if (opts.report || opts.json) return;
+  if (opts.json) return;
+
+  // KEA-10562: values that differ from today's English yet are no translation (the key name as
+  // words, the raw key, English en.json dropped) pass the ratio above. Advisory only, and only on
+  // a run over every locale: stale English is told apart by how many locales share it.
+  if (!opts.locales) {
+    const advisory = formatWrongTextAdvisory(
+      findWrongText(enFlat, localeFlats, { untranslatable: allow })
+    );
+    if (advisory) console.log(`[i18n-ratio] ${advisory}`);
+  }
+  if (opts.report) return;
 
   const regressions = compareToBaseline(measured, baselineDoc.locales, slack);
   if (regressions.length === 0) {
