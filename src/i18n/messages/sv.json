@@ -11549,6 +11549,7 @@
     "editCutoffs": "Redigera cutoffs",
     "forceRefresh": "Uppdatera nu",
     "resetCreditsLabel": "Återställningskrediter",
+    "resetCreditsAwaitingRefresh": "Väntar på uppdatering",
     "redeemResetCredit": "Lös in återställning",
     "manageResetCredits": "Visa krediter",
     "viewResetCredits": "Visa återställningskrediter",
@@ -12469,8 +12470,10 @@
     "privacyDataApiKeysDesc": "krypterad och lagrad lokalt för autentisering med AI-leverantörer",
     "privacyDataUsageLogsDesc": "antal begäranden, tokenanvändning, modellnamn, tidsstämplar och svarstider",
     "privacyDataApplicationSettingsDesc": "temapreferenser, routingstrategi och kombinationskonfigurationer",
+    "privacyDataRadarStar": "<strong>Lås upp radarstjärnor</strong>, bara om du låste upp: ditt GitHub användarnamn, passet och GitHub -auktoriseringen, så OmniRoute kan förnya passet cirka 7 dagar innan det går ut utan att fråga dig igen. Passet och auktoriseringen krypteras på samma sätt som leverantörsuppgifterna.",
     "privacySection3Title": "3. Ingen telemetri",
     "privacySection3Text": "OmniRoute samlar inte in telemetri-, analys- eller kraschrapporter. Ingen data skickas till oss eller någon tredje part. Dina användningsmönster, API-anrop och konfigurationer förblir helt privata.",
+    "privacyRadarStarSent": "<strong>Lås upp radarstjärnor (endast om du väljer att låsa upp).</strong> Radar kan be om en GitHub stjärna på OmniRoute förvaret innan den skickar live-feeds. Om du väljer att låsa upp, ber OmniRoute dig att auktorisera det på github.com; den begär inga extra behörigheter (inga OAuth omfång), så behörigheten ger bara läsåtkomst till offentlig information. OmniRoute skickar den behörigheten till radar.omniroute.online en gång för att kontrollera din stjärna. Vår server använder den för att fråga GitHub om ditt konto ID, ditt användarnamn och om du stjärnmärkt förvaret, och kasserar det sedan: vår programvara lagrar eller loggar det inte. Om du stjärnmärkt returnerar vår server ett signerat pass som innehåller ditt GitHub -konto ID och användarnamn, förvaret och tiderna det utfärdades och löper ut. Ett pass är giltigt i 30 dagar. Vår server behåller ingen kopia av den. Din OmniRoute skickar passet i ett förfrågningshuvud med varje radarmatningsförfrågan, och vår programvara registrerar det inte. Vår värdleverantör, Vercel, sparar standardförfrågningsloggar (förfrågningsmetod, sökväg, frågeparametrar, statuskod, tid, användaragent och region) i upp till 1 dag; varken auktoriseringen eller passet är en del av dessa loggar. Vercel kan också behandla din IP -adress för att leverera och skydda tjänsten, enligt sin egen integritetspolicy. GitHub behandlar auktorisationen under sin egen sekretesspolicy.",
     "privacySection4Title": "4. Tredjeparts AI-leverantörer",
     "privacySection4Text": "När du gör API-anrop via OmniRoute vidarebefordras dina förfrågningar till de AI-leverantörer du har konfigurerat (till exempel: OpenAI, Anthropic, Google). Dessa leverantörer har sina egna integritetspolicyer som styr hur de hanterar din data. Vänligen granska:",
     "privacyOpenAiPolicy": "OpenAI Sekretesspolicy",
@@ -12483,6 +12486,7 @@
     "privacySection7Title": "7. Dina rättigheter",
     "privacySection7TextStart": "Eftersom all data lagras lokalt har du full kontroll. Du kan radera dina uppgifter när som helst genom att ta bort",
     "privacySection7TextEnd": "katalogen eller använda funktionerna för säkerhetskopiering och återställning av databasen i instrumentpanelen.",
+    "privacyRadarStarForget": "Om du stänger av Radar eller kör <code>omniroute radar star --forget</code>, raderas användarnamnet, passet och GitHub -auktoriseringen från din maskin. För att återkalla auktoriseringen på GitHub också, ta bort den i dina GitHub -inställningar under Program.",
     "termsSection1Title": "1. Översikt",
     "termsSection1Text": "OmniRoute är en lokalt första AI API-proxyrouter som fungerar helt på din maskin. Den dirigerar förfrågningar till flera AI-leverantörer med lastbalansering, failover och användningsspårning.",
     "termsSection2Title": "2. Användaransvar",
@@ -15926,6 +15930,10 @@
         "label": "Förbättringar för katalogspeglar",
         "description": "Förbättra upptäckten av claude/ och de funktionella gateway-speglarna på /v1/models. Avaktiverat som standard: båda spegelgranskningarna beter sig exakt som tidigare. Aktiverat: upptäckten av claude/ speglar även de listade varianterna av resonansintensitet (-low/-medium/-high/-xhigh), hoppar över inbyggda auto/*-identifierare som begärningsvägen inte kan realisera och hoppar över ett alias som redan är listat; de funktionella gateway-speglarna hoppar över kombinationer och av OmniRoute syntetiserade identifierare (claude/, no-think/), tar ägaren från owned_by, använder aldrig ägaren som sin egen gateway, hoppar över gateways som är inaktiverade i blockedProviders och modeller utanför en gateways auktoritativa levande katalog."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash Forced Adaptive Thinking",
+        "description": "För MiniMax-M3.1-Flash-förfrågningar, framtvinga modellens endast adaptiva tänkande: drop thinking.type \"disabled\" så modellens adaptiva standard gäller, skriv om \"enabled\" till \"adaptive\", släpp budget_tokens och max_tokens från tänkande och höj reasoning_effort none, off eller minimal till låg. Begäran ger sedan resonemang även när klienten bad om inga, vilket lägger till utdatatokens, latens och kostnad. Av som standard: förfrågan når MiniMax med det tänkande och resonemang_ansträngning som klienten skickade (ultra är fortfarande klämd till max i båda riktningarna)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Proxyhälsa: Avvisanden återställer misslyckandesträngen",
         "description": "I granskningen av proxyhälsa, låt en avvisning från målet (401/403/429: proxyn vidarebefordrade, destinationen avvisade denna utåtgående IP) återställa proxyens sträng av påföljande misslyckanden, likt en levererad avhuggare. Avaktiverat som standard: ett avvisande förblir neutralt och bibehåller strängen (#10654). Ett 5xx förblir oskiljbart oavsett, och ett avvisande tar aldrig bort, inaktiverar eller återaktiverar en proxy."
@@ -15957,6 +15965,22 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "Auto-Combo: Nyckelfri Transportport",
         "description": "Håll ur nyckellosa (autentiseringen) leverantörer vars transport kräver en lokal webbläsare (browserBacked) eller ett lokalt installerat CLI (isLocalCli) ur automatiska /*-kandidapoolen, så att en hängd medlem inte kan fastlåsa en automatisk begäran tills timeout per mål (#17036). Inaktiverat som standard: varje no-auth-leverantör med emulerad verktygsanropning förblir i poolen exakt som tidigare. Direktanrop via '<alias>'/'<model>' fungerar oavsett."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Svar: Misslyckade vändningar som slutar med en orsak till att avsluta avbrytningen",
+        "description": "Avsluta en Responses-ström med response.failed (502 upstream_aborted) när uppströmssvängen slutar med en orsak till att avsluta avbrytningen som Gemini FINISH_REASON_UNSPECIFIED eller OTHER, istället för response.completed med partiell text (#22154). En klient kan prova dessa svängar igen. Av som standard: sådana svängar slutar fortfarande som slutförda, som tidigare."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex App Server-återställning släpper nedkylning",
+        "description": "Låt en bekräftad Codex App Server-återställning-kreditinlösen rensa anslutningens lokala Codex -kvotnedkylning och dess kvotfamiljemodelllås tidigt, när en ny läsning från samma demon och konto säger att vanlig användning är tillåten igen. Av: användningsdisplayen och inlösen fungerar fortfarande, och nedkylningen går ut av sig själv."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Gemini Web strikt verktygsbindning",
+        "description": "Acceptera ett Gemini Web-verktygsanrop endast som ett verktygskuvert på sin egen linje, utanför kodblock, som bär den aktuella svängens bindning, namnger ett begärt verktyg och med argument som klarar verktygets deklarerade JSON schema. Allt annat returneras som vanlig text. Av: den tidigare verktygssamtalsparsern används. Anrops-id och textfixar gäller i båda fallen."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: Fail Replies Cut Before the Final Frame",
+        "description": "Behandla ett SYNTX svar som slutar före dess usage_final- eller [DONE]-ram som en misslyckad uppströmsläsning: en icke-strömbegäran svarar 502 och en strömbegäran får ett fel, så en avbruten anslutning kan försökas igen eller falla till nästa kombinationsmål (#22162). Av som standard: ett klippt svar returneras som ett färdigt svar, som tidigare."
       },
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Terminal Reasoning Summary Recovery",

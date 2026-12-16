@@ -67,6 +67,7 @@ import {
 import {
   applyPromptCacheAffinity,
   expandPromptCacheAffinityTargets,
+  resolveOccupancySessionKey,
   resolvePromptCacheAffinityKey,
   shouldProtectOriginalFirst,
 } from "./promptCacheAffinity.ts";
@@ -536,7 +537,7 @@ async function orderByStrategy(
       body,
       log,
       apiKeyAllowedConnections: deps.apiKeyAllowedConnections,
-      sessionKey: deps.relayOptions?.sessionId,
+      sessionKey: resolveOccupancySessionKey(deps.relayOptions),
       exclusions,
     }
   );
@@ -718,6 +719,7 @@ async function applyContinuityFilters(
   const compatibility = resolveTargetRequestCompatibility(orderedTargets, body, log, undefined, {
     failOpen: isEnabledInConfigOrSettings(config, settings, "compatFilterFailOpen"),
     ...resolveOutputLimitPolicy(config, settings, deps.sourceFormat),
+    preserveStrategyOrder: getStrategyTraits(deps.strategy).ordering === "auto",
   });
   orderedTargets = applyTargetFilter(orderedTargets, compatibility.targets, jevOwnsOrder);
   // #6238: keep the targets the compat pre-filter rejected so the dispatch loop
@@ -843,10 +845,16 @@ async function applyPromptCacheStage(
     config,
     settings
   );
-  const promptCacheAffinityTargets =
-    promptCacheAffinityEnabled && resolvePromptCacheAffinityKey(body)
-      ? await expandPromptCacheAffinityTargets(orderedTargets, deps.apiKeyAllowedConnections)
-      : orderedTargets;
+  const affinity = promptCacheAffinityEnabled ? resolvePromptCacheAffinityKey(body) : null;
+  // Context relay must reach its primary account to record a handoff before failover.
+  // Only a caller-supplied cache key may override that choice.
+  if (!affinity || (getStrategyTraits(strategy).contextRelay && affinity.source === "prefix")) {
+    return orderedTargets;
+  }
+  const promptCacheAffinityTargets = await expandPromptCacheAffinityTargets(
+    orderedTargets,
+    deps.apiKeyAllowedConnections
+  );
 
   // Determine affinity scope: restrict to model-level for deterministic strategies
   // to preserve operator-defined model order; keep global for cross-model
@@ -861,7 +869,7 @@ async function applyPromptCacheStage(
     body,
     promptCacheAffinityEnabled,
     getStrategyTraits(strategy).promptCacheAffinityScope,
-    deps.relayOptions?.sessionId
+    resolveOccupancySessionKey(deps.relayOptions)
   );
   // Account expansion is meaningful even when affinity did not reorder targets
   // (e.g. one eligible account). Returning the unbound originals here lets the

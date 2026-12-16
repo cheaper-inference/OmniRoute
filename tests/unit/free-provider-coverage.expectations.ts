@@ -701,6 +701,122 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     }),
     lastWave: "C5",
   },
+  pipellm: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /prepaid balance.*no free Relay allowance is published/i,
+    }),
+    lastWave: "C6",
+  },
+  matrixorigin: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /1,000 Credits.*identity verification.*no expiry is published/i,
+    }),
+    lastWave: "C6",
+  },
+  jiekou: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /prepaid balance.*welcome coupon requires a first top-up/i,
+    }),
+    lastWave: "C6",
+  },
+  tokenfactory: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /billed in CNY per model.*no free allowance is published/i,
+    }),
+    lastWave: "C6",
+  },
+  tokenplus: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /¥0 for a limited time.*30% bonus credit until 2026-12-31/i,
+    }),
+    lastWave: "C6",
+  },
+  tokenflux: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /prepaid credits and 30-day plans.*no free allowance is published/i,
+    }),
+    lastWave: "C6",
+  },
+  merkium: {
+    ...e2({
+      live: uncapped(
+        [
+          "ganymede-1.1",
+          "pluto-1.2-flash",
+          "pluto-1.2-pro",
+          "ceres-1.0",
+          "ceres-1.0-pro",
+          "pluto-1.1-flash",
+          "pluto-1.1-pro",
+        ],
+        "merkium",
+        "ok"
+      ),
+      hasFree: true,
+      freeNote: /30 requests per minute.*no daily cap is published.*without a registered company/i,
+    }),
+    lastWave: "N4",
+  },
+  "gonka-broker": {
+    ...e5(
+      {
+        live: [
+          "MiniMaxAI/MiniMax-M2.7",
+          "deepseek-ai/DeepSeek-V4-Flash-0731",
+          "zai-org/GLM-5.3-Flash",
+        ].map((modelId) => ({
+          modelId,
+          monthlyTokens: 1_000_000,
+          creditTokens: 0,
+          freeType: "recurring-monthly",
+          poolKey: "gonka-broker-free",
+          tos: "ok",
+          gates: ["phone"],
+        })),
+        unit: "tokens",
+        hasFree: true,
+        freeNote: /mobile number by SMS.*at least 1M tokens a month.*no card/i,
+      },
+      { socialGated: 1_000_000, rowSumLive: 3_000_000 }
+    ),
+    lastWave: "N4",
+  },
+  moark: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /purchased packages.*100 calls a day.*real-name verification/i,
+    }),
+    lastWave: "N4",
+  },
+  munito: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /verified phone number.*spare capacity.*does not count/i,
+    }),
+    lastWave: "N4",
+  },
+  "experiential-labs": {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /\$1 card verification.*1M tokens a day.*training or licensing/i,
+    }),
+    lastWave: "N4",
+  },
   synap: daily(
     1_500_000,
     "tokens",

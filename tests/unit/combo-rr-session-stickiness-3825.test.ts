@@ -68,25 +68,24 @@ function rrCombo(name: string) {
 }
 
 async function dispatchConnection(
-  combo: Record<string, unknown>,
-  firstMessage: string
+  combo: ReturnType<typeof rrCombo>,
+  firstMessage: string,
+  served?: string[],
+  unavailable?: string
 ): Promise<string> {
   let conn = "?";
   await handleComboChat({
     body: { model: combo.name, messages: [{ role: "user", content: firstMessage }], stream: false },
     combo,
     allCombos: [combo],
-    isModelAvailable: async () => true,
+    isModelAvailable: async (model) => model !== unavailable,
     relayOptions: undefined,
     signal: undefined,
     settings: {},
     log: makeLog(),
-    handleSingleModel: async (
-      _b: unknown,
-      modelStr: string,
-      target?: { connectionId?: string | null }
-    ) => {
-      conn = target?.connectionId ?? "?";
+    handleSingleModel: async (_body, modelStr, target) => {
+      served?.push(modelStr);
+      conn = target && "connectionId" in target ? (target.connectionId ?? "?") : "?";
       return Response.json({ choices: [{ message: { role: "assistant", content: modelStr } }] });
     },
   });
@@ -140,4 +139,53 @@ test("round-robin: DISTINCT conversations still spread across connections on tur
     Object.keys(hist).length > 1,
     `distinct conversations must spread across connections, got: ${JSON.stringify(hist)}`
   );
+});
+
+function sharedConnectionCombo(name: string) {
+  const combo = rrCombo(name);
+  return {
+    ...combo,
+    models: combo.models.slice(0, 2).map((model) => ({ ...model, connectionId: "conn-A" })),
+    config: { ...combo.config, stickyRoundRobinLimit: 1, disableSessionStickiness: false },
+  };
+}
+
+test("a conversation keeps its model when two round-robin steps share one account", async () => {
+  const combo = sharedConnectionCombo("rr-shared-model");
+  const served: string[] = [];
+  for (const message of ["first", "second", "second"]) {
+    assert.equal(await dispatchConnection(combo, message, served), "conn-A");
+  }
+  assert.deepEqual(served, ["codex/m-a", "codex/m-b", "codex/m-b"]);
+  // If the warm model goes offline, use the available sibling and remember its success.
+  await dispatchConnection(combo, "second", served, served[1]);
+  await dispatchConnection(combo, "second", served);
+  assert.deepEqual(served.slice(3), ["codex/m-a", "codex/m-a"]);
+});
+
+test("opting out of stickiness immediately clears a new round-robin binding", async () => {
+  const combo = sharedConnectionCombo("rr-forget-new-pin");
+  const served: string[] = [];
+  const binding = () =>
+    stick.peekSessionStickinessBinding([{ role: "user", content: "first" }], combo.name);
+  await dispatchConnection(combo, "first", served);
+  assert.equal(binding().connectionId, "conn-A");
+  combo.config.disableSessionStickiness = true;
+  await dispatchConnection(combo, "first", served);
+  assert.equal(binding().connectionId, null);
+  assert.deepEqual(served, ["codex/m-a", "codex/m-b"]);
+});
+
+test("one prompt can keep different models on the same account in two combos", async () => {
+  const alpha = sharedConnectionCombo("rr-shared-alpha");
+  const beta = sharedConnectionCombo("rr-shared-beta");
+  await dispatchConnection(beta, "warm up");
+  const served: string[] = [];
+  for (const combo of [alpha, beta, beta, alpha]) {
+    assert.equal(await dispatchConnection(combo, "same prompt", served), "conn-A");
+  }
+  const prompt = [{ role: "user", content: "same prompt" }];
+  assert.equal(stick.peekSessionStickinessBinding(prompt, alpha.name).modelStr, "codex/m-a");
+  assert.equal(stick.peekSessionStickinessBinding(prompt, beta.name).modelStr, "codex/m-b");
+  assert.deepEqual(served, ["codex/m-a", "codex/m-b", "codex/m-b", "codex/m-a"]);
 });

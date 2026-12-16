@@ -5733,9 +5733,9 @@ class Tick {
    * never waits for batch.maxWaitMinutes (selectBatch's noWait): a link forms only on a tick that
    * reads every labeled PR (the one that opens the root batch, a promotion, or the periodic read
    * of config.parallel.stackReadMinutes; leanSnapshot), so a wait would last until the next of
-   * those, or the next landing without that key. With "full" it waits like a root batch: every
-   * tick reads every PR, and a later one extends the chain. A link not composed for another
-   * reason than no candidate is noted.
+   * those, or the next landing without that key. With "full" a FIFO link uses the batch window
+   * wait (batch.maxWaitMinutes), since every tick reads every PR and a later one can extend the
+   * chain. A link not composed for another reason than no candidate is noted.
    * @returns {{prs: PrRef[], lane: string|null}|null}
    */
   nextLink(candidates, ctx) {
@@ -6978,6 +6978,8 @@ class Tick {
    * base-repair batch or nothing. A hotfix batch past the lane's cap lets a FIFO batch start
    * first (startBeforeHeldHotfix); every root batch composed here is counted (countLaneStreak),
    * and an idle queue (no eligible PR to compose) ends the run of hotfix batches.
+   * On an idle queue, the ordinary FIFO selection skips batch.maxWaitMinutes (selectBatch's
+   * noWait) when exactly one PR is eligible; batch.minSize still applies.
    */
   async startBatch(queue, { repairOnly = false } = {}) {
     const candidates = queue.candidates.filter(
@@ -7006,12 +7008,17 @@ class Tick {
       delete this.s.laneStreak; // "in a row" means without the queue going idle in between
       return this.note("queue idle: no eligible PR");
     }
-    const selection = this.m.eligibility.selectBatch(fifo, {
-      ...ctx,
-      batchSize: this.batchWindow(),
-    });
+    const noWait =
+      fifo.filter(
+        (c) => c.eligibility?.eligible && toMs(c.eligibility.approval?.labeledAt) !== null
+      ).length === 1;
+    const selectionCtx = { ...ctx, batchSize: this.batchWindow() };
+    const selection = this.m.eligibility.selectBatch(fifo, { ...selectionCtx, noWait });
     if (!selection.batch?.length) {
       return this.note(`waiting: ${selection.reason || "batch selection returned nothing"}`);
+    }
+    if (noWait && this.m.eligibility.selectBatch(fifo, selectionCtx).waiting) {
+      this.note("idle queue with one eligible PR: skipped batch.maxWaitMinutes");
     }
     if (await this.composeAndPush(selection.batch, null)) this.countLaneStreak(null);
   }

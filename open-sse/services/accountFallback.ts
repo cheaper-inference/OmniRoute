@@ -734,8 +734,23 @@ export async function getRuntimeProviderProfile(provider: string | null | undefi
 
 // ─── Per-Model Lockout Tracking ─────────────────────────────────────────────
 // In-memory map: "provider:connectionId:model" → { reason, until, lockedAt }
-const modelLockouts = new Map<string, ModelLockoutEntry>();
-const modelFailureState = new Map<string, ModelFailureState>();
+// Share across duplicated Next.js standalone bundles via Symbol.for on globalThis
+// (without importing src/shared/utils/processSingleton to keep open-sse → src edges flat).
+const MODEL_LOCKOUTS_KEY = Symbol.for("omniroute.modelLockouts");
+const MODEL_FAILURE_STATE_KEY = Symbol.for("omniroute.modelFailureState");
+const globalLockoutStore = globalThis as unknown as Record<symbol, unknown>;
+const modelLockouts =
+  (globalLockoutStore[MODEL_LOCKOUTS_KEY] as Map<string, ModelLockoutEntry> | undefined) ??
+  ((globalLockoutStore[MODEL_LOCKOUTS_KEY] = new Map<string, ModelLockoutEntry>()) as Map<
+    string,
+    ModelLockoutEntry
+  >);
+const modelFailureState =
+  (globalLockoutStore[MODEL_FAILURE_STATE_KEY] as Map<string, ModelFailureState> | undefined) ??
+  ((globalLockoutStore[MODEL_FAILURE_STATE_KEY] = new Map<string, ModelFailureState>()) as Map<
+    string,
+    ModelFailureState
+  >);
 
 // Aliases (e.g. "cx" → "codex") must share lockout state with their canonical
 // provider, otherwise a model locked via one spelling stays routable via the other.
@@ -930,11 +945,13 @@ export function lockModel(
   reason: string,
   cooldownMs: number,
   metadata: Partial<ModelLockoutEntry> = {},
-  options: { authoritativeReset?: boolean } = {}
+  options: { authoritativeReset?: boolean; status?: number } = {}
 ): void {
   if (!model) return; // No model → skip model-level locking
   ensureCleanupTimer();
-  const key = getModelLockKey(provider, connectionId, model, reason);
+  // Pass the status through: getModelLockKey narrows a 404 to the bare model, and
+  // without it a 404 recorded with reason "unknown" locked the whole quota family.
+  const key = getModelLockKey(provider, connectionId, model, reason, options.status);
   cleanupModelLockKey(key);
   const newUntil = Date.now() + cooldownMs;
   // Safe without a mutex: no await between get/set, so this runs atomically
@@ -1097,7 +1114,7 @@ export function recordModelLockoutFailure(
       lastFailureAt: now,
       resetAfterMs,
     },
-    { authoritativeReset: options.authoritativeBodyReset === true }
+    { authoritativeReset: options.authoritativeBodyReset === true, status }
   );
 
   return {
@@ -1118,6 +1135,23 @@ export function clearModelLock(
     modelFailureState,
     getModelLockKeys(provider, connectionId, model)
   );
+}
+
+/** Release only a previously observed quota-family lock without touching other model locks. */
+export function clearObservedQuotaFamilyLock(lock: ModelLockoutInfo): boolean {
+  if (lock.scope !== "quota_family") return false;
+  const key = getModelLockKey(lock.provider, lock.connectionId, lock.model);
+  const current = modelLockouts.get(key);
+  if (
+    !current ||
+    current.reason !== lock.reason ||
+    current.until !== lock.until ||
+    current.lockedAt !== Date.parse(lock.lockedAt) ||
+    current.failureCount !== lock.failureCount
+  ) {
+    return false;
+  }
+  return exactModelLock.clearMultiKeyLock(modelLockouts, modelFailureState, [key]);
 }
 
 function isPassthroughCreditScope(provider: string | null | undefined): boolean {
