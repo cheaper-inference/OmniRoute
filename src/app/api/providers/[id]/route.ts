@@ -327,10 +327,11 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       } catch (error) {
         return NextResponse.json(
           {
-            error:
+            error: sanitizeErrorMessage(
               error instanceof Error
                 ? error.message
-                : "The ChatGPT Web (Codex) runtime key could not be saved.",
+                : "The ChatGPT Web (Codex) runtime key could not be saved."
+            ),
           },
           { status: 400 }
         );
