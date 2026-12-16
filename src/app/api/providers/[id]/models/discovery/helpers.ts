@@ -164,14 +164,29 @@ export async function enrichOllamaLocalModels(
   proxy: unknown,
   token: string | null | undefined
 ): Promise<JsonRecord[]> {
-  const showUrl = buildOllamaShowUrl(baseUrl);
+  return enrichOllamaModelsViaShow(models, buildOllamaShowUrl(baseUrl), proxy, token);
+}
+
+// #22994 — hosted Ollama (ollama-cloud) lists models at /api/tags, whose rows
+// carry no context window and no capability data, so imported models synced
+// without limits and the CONTEXT guard enforced the generic 128000 on 1M+
+// models. Same /api/show probe ollama-local gets (#11087), now reachable from
+// the discovery URL the config path fetched. `guard` mirrors the tier of the
+// discovery fetch that produced the models being enriched.
+export async function enrichOllamaModelsViaShow(
+  models: unknown[],
+  showUrl: string,
+  proxy: unknown,
+  token: string | null | undefined,
+  guard: ReturnType<typeof getProviderValidationGuard> = getProviderValidationGuard()
+): Promise<JsonRecord[]> {
   return enrichOllamaModelsWithCapabilities(models, async (modelId) => {
     try {
       const showResponse = await safeOutboundFetch(showUrl, {
         ...SAFE_OUTBOUND_FETCH_PRESETS.modelsProbe,
         // Same guard tier as the discovery probe above: local-first, so LAN
         // Ollama hosts are reachable while the outbound guard stays enforced.
-        guard: getProviderValidationGuard(),
+        guard,
         proxyConfig: proxy,
         method: "POST",
         headers: buildOptionalBearerHeaders(token),

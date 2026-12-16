@@ -148,7 +148,9 @@ import {
   buildOptionalBearerHeaders,
   buildNamedOpenAiStyleHeaders,
   enrichOllamaLocalModels,
+  enrichOllamaModelsViaShow,
 } from "./discovery/helpers";
+import { buildOllamaShowUrl } from "@/lib/providerModels/ollamaCapabilities";
 import {
   fetchAntigravityDiscoveryModelsCached,
   normalizeDataRobotCatalogResponse,
@@ -2767,6 +2769,23 @@ export async function GET(
           );
         }
       }
+    }
+
+    // #22994 — hosted Ollama's /api/tags rows carry no context window and no
+    // capability data, so imported ollama-cloud models synced without limits and
+    // the CONTEXT guard enforced the generic 128000 on 1M+-token models. Give
+    // them the same /api/show enrichment ollama-local gets (#11087): the
+    // enriched window flows into the synced catalog, and the Feature 5004
+    // reconcile pins it for the request-time token-limit chain. Runs after the
+    // pagination loop so each model is probed once, not once per page.
+    if (provider === "ollama-cloud") {
+      allModels = await enrichOllamaModelsViaShow(
+        allModels,
+        buildOllamaShowUrl(url),
+        proxy,
+        token,
+        getProviderOutboundGuard()
+      );
     }
 
     return buildApiDiscoveryResponse(allModels);

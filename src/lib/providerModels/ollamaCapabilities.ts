@@ -37,6 +37,9 @@ export function buildOllamaShowUrl(openAiBaseUrl: string): string {
   while (base.endsWith("/")) base = base.slice(0, -1);
   base = base.replace(/\/(?:chat\/completions|completions|embeddings|images\/generations)$/i, "");
   if (base.endsWith("/v1")) base = base.slice(0, -3);
+  // Hosted Ollama lists its models at /api/tags (#16823); deriving the show URL
+  // from the discovery URL must land on /api/show there too (#22994).
+  if (base.endsWith("/api/tags")) base = base.slice(0, -"/api/tags".length);
   return `${base}/api/show`;
 }
 
