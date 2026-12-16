@@ -3,86 +3,90 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b354",
+    "batchId": "b355",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b354-39a76332402c",
-    "candidateSha": "39a76332402c9c6022f69647c4447ce6bdca571a",
-    "baseSha": "75d4e5711a23a9290705a9c45883ef0230d3d5ad",
-    "treeSha": "9d909eb36ce21add7f0284212a5d6148608fe7a8",
+    "candidateRef": "omni-queue/release-v3.8.56/b355-2ddf6c70afc1",
+    "candidateSha": "2ddf6c70afc12b5c0fa4c70922d1788fcaa59b9f",
+    "baseSha": "39a76332402c9c6022f69647c4447ce6bdca571a",
+    "treeSha": "31185d81ef4e89ca41163c4eac34110cebc5a8d5",
     "prs": [
       {
-        "n": 22516,
-        "head": "224858deafee45bad40b7febb86d805ce26be855",
-        "title": "fix(translator): normalize Gemini OpenAPI-subset tool schemas to JSON Schema",
-        "author": "MikeTuev",
-        "labeledAt": "2026-12-16T03:43:44Z"
+        "n": 22875,
+        "head": "3755bbf8eafdd5db4a194099b414431e94b89ee3",
+        "title": "fix(cursor): report a resumed segment's own prompt in prompt_tokens",
+        "author": "fidelix",
+        "labeledAt": "2026-12-16T03:51:10Z"
       },
       {
-        "n": 20287,
-        "head": "7e0c9e711f6549be75bfc19e734ae35fdd7bd49c",
-        "title": "fix(resilience): default CREDENTIAL_GATE_AUTH_DIAGNOSES_ONLY to true (#20256)",
-        "author": "rafacpti23",
-        "labeledAt": "2026-12-16T03:43:48Z"
+        "n": 21323,
+        "head": "3b6d7aa0eb4844ead95a868ca6538e4ea7cb18cd",
+        "title": "fix(sse): preserve supported Anthropic API system turn order",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-16T03:51:16Z"
       },
       {
-        "n": 21614,
-        "head": "e226e669ffd1389740c542482e0fa7493d095f81",
-        "title": "fix(providers): discover live authenticated models for qwen-cloud-token-plan (#21409)",
-        "author": "rafacpti23",
-        "labeledAt": "2026-12-16T03:43:54Z"
+        "n": 22769,
+        "head": "74ecdda3846bdc940f9993bbc59bb74f5020b5f8",
+        "title": "fix(routing): recognize native instruction prefixes within account scope",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-16T03:51:22Z"
+      },
+      {
+        "n": 22777,
+        "head": "5ca137acf3a97ba58c01857517b4d1476e823fde",
+        "title": "fix(routing): keep concurrent turns on the eligible warm account",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-16T03:51:27Z"
+      },
+      {
+        "n": 21046,
+        "head": "29037a918a7ce79f72515309634aa2f99e2b8612",
+        "title": "refactor(db): move startup secrets behind a repository",
+        "author": "xiaoyaner0201",
+        "labeledAt": "2026-12-16T05:24:31Z"
+      },
+      {
+        "n": 20062,
+        "head": "9d17eedd7980e7441f4c15af88d8ecfc9fdaeb9b",
+        "title": "fix(security): reject non-token upstream header names on write and read",
+        "author": "markberlinos-code",
+        "labeledAt": "2026-12-16T05:24:37Z"
+      },
+      {
+        "n": 22397,
+        "head": "155d12b92be2799508db57076616ecb66ac57421",
+        "title": "fix(api): answer 400 instead of 500 when a cloud-agent v1 request body is not JSON",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-16T05:24:43Z"
+      },
+      {
+        "n": 22462,
+        "head": "233178346e829ef6c77a9b07cadd23b233261734",
+        "title": "fix(sync): stop a pricing, models.dev or Arena ELO sync interval past the timer range from looping every millisecond",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-16T05:24:49Z"
+      },
+      {
+        "n": 22915,
+        "head": "2ac2d30fecf4ca465e7d939fc3ac257ec731cbdb",
+        "title": "fix(providers): register OpenRouter Sunburst and Nano Banana 3",
+        "author": "tiangao88",
+        "labeledAt": "2026-12-16T05:24:55Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T05:29:50.261Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T05:54:02.169Z",
     "attempts": 0,
-    "bisect": {
-      "rootBatchId": "b349",
-      "segments": [
-        [
-          {
-            "n": 22516,
-            "head": "224858deafee45bad40b7febb86d805ce26be855",
-            "title": "fix(translator): normalize Gemini OpenAPI-subset tool schemas to JSON Schema",
-            "author": "MikeTuev",
-            "labeledAt": "2026-12-16T03:43:44Z"
-          },
-          {
-            "n": 20287,
-            "head": "7e0c9e711f6549be75bfc19e734ae35fdd7bd49c",
-            "title": "fix(resilience): default CREDENTIAL_GATE_AUTH_DIAGNOSES_ONLY to true (#20256)",
-            "author": "rafacpti23",
-            "labeledAt": "2026-12-16T03:43:48Z"
-          },
-          {
-            "n": 21614,
-            "head": "e226e669ffd1389740c542482e0fa7493d095f81",
-            "title": "fix(providers): discover live authenticated models for qwen-cloud-token-plan (#21409)",
-            "author": "rafacpti23",
-            "labeledAt": "2026-12-16T03:43:54Z"
-          }
-        ]
-      ],
-      "culprits": [
-        {
-          "n": 21836,
-          "head": "c88318f7d41334641ab2c4fd9d5e2ecfccca282f",
-          "title": "fix(combo): keep the same-model retry on the last target when a model lockout applies",
-          "author": "MikeTuev",
-          "labeledAt": "2026-12-16T03:43:37Z"
-        }
-      ],
-      "landed": [
-        22020,
-        22005,
-        19627,
-        20337
-      ],
-      "steps": 5,
-      "hang": false
-    },
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "39a76332402c9c6022f69647c4447ce6bdca571a",
+      "ref": "omni-queue/release-v3.8.56/b354-39a76332402c",
+      "status": "green",
+      "startedAt": "2026-12-16T05:29:50.261Z",
+      "signatures": []
+    },
     {
       "baseSha": "75d4e5711a23a9290705a9c45883ef0230d3d5ad",
       "ref": "omni-queue/release-v3.8.56/b351-75d4e5711a23",
@@ -145,77 +149,21 @@
       "status": "green",
       "startedAt": "2026-12-16T01:57:05.604Z",
       "signatures": []
-    },
-    {
-      "baseSha": "2bb1f408e890b06f70fdcb45813556e5f4923ad1",
-      "ref": "omni-queue/release-v3.8.56/b340-2bb1f408e890",
-      "status": "green",
-      "startedAt": "2026-12-16T01:37:22.008Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 354,
-    "ciRuns": 231,
-    "landedPrs": 461,
-    "landedBatches": 210,
+    "batchSeq": 356,
+    "ciRuns": 233,
+    "landedPrs": 464,
+    "landedBatches": 211,
     "redBatches": 23,
     "bisections": 5,
     "culprits": 5
   },
   "history": [
-    {
-      "at": "2026-12-13T21:32:14.568Z",
-      "type": "checks-green",
-      "batchId": "b304-r1",
-      "prs": [
-        22790
-      ],
-      "sha": "9a00b7035317afc51eea6d4d127b18cb1256b639",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49166607371"
-    },
-    {
-      "at": "2026-12-13T21:32:34.312Z",
-      "type": "land-blessed",
-      "batchId": "b304-r1",
-      "prs": [
-        22790
-      ],
-      "sha": "9a00b7035317afc51eea6d4d127b18cb1256b639",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49166607371"
-    },
-    {
-      "at": "2026-12-13T21:32:36.681Z",
-      "type": "landed",
-      "batchId": "b304-r1",
-      "prs": [
-        22790
-      ],
-      "sha": "9a00b7035317afc51eea6d4d127b18cb1256b639",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49166607371"
-    },
-    {
-      "at": "2026-12-13T21:57:16.003Z",
-      "type": "batch-started",
-      "batchId": "b305",
-      "prs": [
-        22801,
-        22800
-      ],
-      "sha": "ad7384a8207ad14ddf35e2f30d52d8a0f7f53f01",
-      "detail": "2 PR(s) on 9a00b7035317; window 9",
-      "labeledAt": {
-        "22800": "2026-12-13T21:48:07Z",
-        "22801": "2026-12-13T21:47:02Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49169197212"
-    },
     {
       "at": "2026-12-13T22:03:27.235Z",
       "type": "batch-started",
@@ -3145,9 +3093,90 @@
       ],
       "sha": "39a76332402c9c6022f69647c4447ce6bdca571a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49729997881"
+    },
+    {
+      "at": "2026-12-16T05:53:15.581Z",
+      "type": "land-blessed",
+      "batchId": "b354",
+      "prs": [
+        22516,
+        20287,
+        21614
+      ],
+      "sha": "39a76332402c9c6022f69647c4447ce6bdca571a",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49729997881"
+    },
+    {
+      "at": "2026-12-16T05:53:19.332Z",
+      "type": "landed",
+      "batchId": "b354",
+      "prs": [
+        22516,
+        20287,
+        21614
+      ],
+      "sha": "39a76332402c9c6022f69647c4447ce6bdca571a",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49729997881"
+    },
+    {
+      "at": "2026-12-16T05:54:07.345Z",
+      "type": "batch-started",
+      "batchId": "b355",
+      "prs": [
+        22875,
+        21323,
+        22769,
+        22777,
+        21046,
+        20062,
+        22397,
+        22462,
+        22915
+      ],
+      "sha": "2ddf6c70afc12b5c0fa4c70922d1788fcaa59b9f",
+      "detail": "9 PR(s) on 39a76332402c; window 9",
+      "labeledAt": {
+        "20062": "2026-12-16T05:24:37Z",
+        "21046": "2026-12-16T05:24:31Z",
+        "21323": "2026-12-16T03:51:16Z",
+        "22397": "2026-12-16T05:24:43Z",
+        "22462": "2026-12-16T05:24:49Z",
+        "22769": "2026-12-16T03:51:22Z",
+        "22777": "2026-12-16T03:51:27Z",
+        "22875": "2026-12-16T03:51:10Z",
+        "22915": "2026-12-16T05:24:55Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49729997881"
+    },
+    {
+      "at": "2026-12-16T05:54:16.724Z",
+      "type": "batch-started",
+      "batchId": "b356",
+      "prs": [
+        22388,
+        22520,
+        21140,
+        22468,
+        20629
+      ],
+      "sha": "363e63283b19978feffc6bce39c3e55f69baa8b4",
+      "detail": "5 PR(s) on 2ddf6c70afc1; window 9; stacked on b355, compared with 39a76332402c",
+      "labeledAt": {
+        "20629": "2026-12-16T05:44:36Z",
+        "21140": "2026-12-16T05:25:20Z",
+        "22388": "2026-12-16T05:25:04Z",
+        "22468": "2026-12-16T05:43:33Z",
+        "22520": "2026-12-16T05:25:12Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49729997881"
     }
   ],
-  "updatedAt": "2026-12-16T05:53:13.362Z",
+  "updatedAt": "2026-12-16T05:54:18.144Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3158,8 +3187,118 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T05:53:13.362Z"
-  }
+  "stack": [
+    {
+      "batchId": "b356",
+      "candidateRef": "omni-queue/release-v3.8.56/b356-363e63283b19",
+      "candidateSha": "363e63283b19978feffc6bce39c3e55f69baa8b4",
+      "baseSha": "2ddf6c70afc12b5c0fa4c70922d1788fcaa59b9f",
+      "compareSha": "39a76332402c9c6022f69647c4447ce6bdca571a",
+      "treeSha": "d3615541e3c568ba7884919f239aff4bc5ce3639",
+      "prs": [
+        {
+          "n": 22388,
+          "head": "e11e93c7aa4389fdc1e1e487ffa6665482a40457",
+          "title": "fix(auth): keep a model cooldown that ends during selection retryable",
+          "author": "gaurav0107",
+          "labeledAt": "2026-12-16T05:25:04Z"
+        },
+        {
+          "n": 22520,
+          "head": "0592fc3dfbb874c4338c65fcdfde69ee91a2b2c4",
+          "title": "fix(providers): publish opencode-plugin-v2 combo effort_tiers as variants",
+          "author": "jeethgame",
+          "labeledAt": "2026-12-16T05:25:12Z"
+        },
+        {
+          "n": 21140,
+          "head": "f2c2f7f13babb1e02980aeb23711522b9b586d86",
+          "title": "fix(sse): cancel abandoned recovery streams",
+          "author": "jonxsong",
+          "labeledAt": "2026-12-16T05:25:20Z"
+        },
+        {
+          "n": 22468,
+          "head": "0687da924d5a3c0b8eeccfb6e301188f53a0337c",
+          "title": "fix(providers): drop dead model IDs from six static registry lists",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T05:43:33Z"
+        },
+        {
+          "n": 20629,
+          "head": "eda0503b8b25d692686ae565f4dd680247613162",
+          "title": "fix(ci): diff the OpenCode plugins against the commit npm last published",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T05:44:36Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22875,
+          "head": "3755bbf8eafdd5db4a194099b414431e94b89ee3",
+          "title": "fix(cursor): report a resumed segment's own prompt in prompt_tokens",
+          "author": "fidelix",
+          "labeledAt": "2026-12-16T03:51:10Z"
+        },
+        {
+          "n": 21323,
+          "head": "3b6d7aa0eb4844ead95a868ca6538e4ea7cb18cd",
+          "title": "fix(sse): preserve supported Anthropic API system turn order",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-16T03:51:16Z"
+        },
+        {
+          "n": 22769,
+          "head": "74ecdda3846bdc940f9993bbc59bb74f5020b5f8",
+          "title": "fix(routing): recognize native instruction prefixes within account scope",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-16T03:51:22Z"
+        },
+        {
+          "n": 22777,
+          "head": "5ca137acf3a97ba58c01857517b4d1476e823fde",
+          "title": "fix(routing): keep concurrent turns on the eligible warm account",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-16T03:51:27Z"
+        },
+        {
+          "n": 21046,
+          "head": "29037a918a7ce79f72515309634aa2f99e2b8612",
+          "title": "refactor(db): move startup secrets behind a repository",
+          "author": "xiaoyaner0201",
+          "labeledAt": "2026-12-16T05:24:31Z"
+        },
+        {
+          "n": 20062,
+          "head": "9d17eedd7980e7441f4c15af88d8ecfc9fdaeb9b",
+          "title": "fix(security): reject non-token upstream header names on write and read",
+          "author": "markberlinos-code",
+          "labeledAt": "2026-12-16T05:24:37Z"
+        },
+        {
+          "n": 22397,
+          "head": "155d12b92be2799508db57076616ecb66ac57421",
+          "title": "fix(api): answer 400 instead of 500 when a cloud-agent v1 request body is not JSON",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-16T05:24:43Z"
+        },
+        {
+          "n": 22462,
+          "head": "233178346e829ef6c77a9b07cadd23b233261734",
+          "title": "fix(sync): stop a pricing, models.dev or Arena ELO sync interval past the timer range from looping every millisecond",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-16T05:24:49Z"
+        },
+        {
+          "n": 22915,
+          "head": "2ac2d30fecf4ca465e7d939fc3ac257ec731cbdb",
+          "title": "fix(providers): register OpenRouter Sunburst and Nano Banana 3",
+          "author": "tiangao88",
+          "labeledAt": "2026-12-16T05:24:55Z"
+        }
+      ],
+      "startedAt": "2026-12-16T05:54:12.050Z",
+      "status": "testing"
+    }
+  ]
 }
