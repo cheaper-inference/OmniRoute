@@ -3111,7 +3111,9 @@ async function handleSingleModelChat(
         const match = errorStr.match(/today's quota for model ([^,]+)/);
         const limitedModel = match ? match[1].trim() : model;
 
-        const mlSettings = resolveModelLockoutSettings(runtimeOptions.cachedSettings);
+        // A direct single-model request carries no cachedSettings; use the settings this
+        // handler already resolved for the request (#23005 follow-up).
+        const mlSettings = resolveModelLockoutSettings(cachedRuntimeSettings);
         if (mlSettings.enabled && mlSettings.errorCodes.includes(result.status)) {
           // Lock until tomorrow 00:00. Antigravity meters per exact model (#8630).
           const lockScope = provider === "antigravity" ? "exact" : undefined;
