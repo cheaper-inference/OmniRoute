@@ -3,37 +3,44 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b380",
+    "batchId": "b381",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b380-2629dbb36377",
-    "candidateSha": "2629dbb36377fe4590c8cfede0c5ead92d56e258",
-    "baseSha": "54b797e9a89bce0dda6423f88d37140427df3538",
-    "treeSha": "900d8806d3642ed79c77713c82c2ed76d9c8a2f8",
+    "candidateRef": "omni-queue/release-v3.8.56/b381-b97aab00f60d",
+    "candidateSha": "b97aab00f60d2e57b2fba1dd2444542421f7c129",
+    "baseSha": "2629dbb36377fe4590c8cfede0c5ead92d56e258",
+    "treeSha": "033427d4292b80b812b3150d712d8248fc2d3956",
     "prs": [
       {
-        "n": 22774,
-        "head": "0a1f813df4f0b79d48a6c74af6fb279afdef5291",
-        "title": "fix(cache): keep the direct DeepSeek prefix stable when memory changes",
-        "author": "KiaroSama",
-        "labeledAt": "2026-12-16T11:46:43Z"
+        "n": 22392,
+        "head": "4bd1862201bc3683488c4da2fa86060a3e1b6387",
+        "title": "docs(skills): fix CLI command roots in the CLI skills table",
+        "author": "kevinWangSheng",
+        "labeledAt": "2026-12-16T11:54:10Z"
       },
       {
-        "n": 21159,
-        "head": "aa2fecd1182d59d7e8ee4d07f34c9ee437a0fc56",
-        "title": "db: release an exclusive SQLite lock by closing the holder",
-        "author": "HouMinXi",
-        "labeledAt": "2026-12-16T11:49:12Z"
+        "n": 22954,
+        "head": "aad2fe187823b76de9a4033628339cca785cd2a1",
+        "title": "fix(skills): bound sandbox output and encrypt stored proxy and webhook secrets",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-16T11:55:49Z"
       },
       {
-        "n": 22365,
-        "head": "e07469c98be6e6cfc118809a215315b3ea69a12a",
-        "title": "fix(sse): preserve Codex agent_message items on native OpenAI-compatible Responses passthrough",
-        "author": "msolnik",
-        "labeledAt": "2026-12-16T11:52:37Z"
+        "n": 21846,
+        "head": "6120e85bbf7dc92e36f1cb6b594ef062b296edd6",
+        "title": "fix(sse): close cleanly when the upstream resets after the turn's terminal",
+        "author": "TuanNancy",
+        "labeledAt": "2026-12-16T11:57:37Z"
+      },
+      {
+        "n": 20165,
+        "head": "49e49d51c2ef087a0f277e6341fd7d723c233bc1",
+        "title": "fix(backend): download the aarch64 CLIProxyAPI asset on ARM64 hosts",
+        "author": "gaurav0107",
+        "labeledAt": "2026-12-16T12:00:39Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T11:54:01.052Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T12:04:38.153Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "593d25106f20745ebd3e5662b05e72cd2106a09e",
@@ -107,11 +114,38 @@
         "title": "fix(routing): honor soft budgets throughout Auto Combo dispatch",
         "author": "fabioKoruja00",
         "labeledAt": "2026-12-16T11:36:31Z"
+      },
+      {
+        "n": 22774,
+        "head": "0a1f813df4f0b79d48a6c74af6fb279afdef5291",
+        "title": "fix(cache): keep the direct DeepSeek prefix stable when memory changes",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-16T11:46:43Z"
+      },
+      {
+        "n": 21159,
+        "head": "aa2fecd1182d59d7e8ee4d07f34c9ee437a0fc56",
+        "title": "db: release an exclusive SQLite lock by closing the holder",
+        "author": "HouMinXi",
+        "labeledAt": "2026-12-16T11:49:12Z"
+      },
+      {
+        "n": 22365,
+        "head": "e07469c98be6e6cfc118809a215315b3ea69a12a",
+        "title": "fix(sse): preserve Codex agent_message items on native OpenAI-compatible Responses passthrough",
+        "author": "msolnik",
+        "labeledAt": "2026-12-16T11:52:37Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "2629dbb36377fe4590c8cfede0c5ead92d56e258",
+      "ref": "omni-queue/release-v3.8.56/b380-2629dbb36377",
+      "status": "green",
+      "startedAt": "2026-12-16T11:54:01.052Z",
+      "signatures": []
+    },
     {
       "baseSha": "54b797e9a89bce0dda6423f88d37140427df3538",
       "ref": "omni-queue/release-v3.8.56/b379-54b797e9a89b",
@@ -174,59 +208,21 @@
       "status": "green",
       "startedAt": "2026-12-16T08:58:13.500Z",
       "signatures": []
-    },
-    {
-      "baseSha": "ec15b76bf37a1ddd5aec5664d6e65da2bc27792d",
-      "ref": "omni-queue/release-v3.8.56/b370-ec15b76bf37a",
-      "status": "green",
-      "startedAt": "2026-12-16T08:51:14.128Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 381,
-    "ciRuns": 258,
-    "landedPrs": 547,
-    "landedBatches": 232,
+    "batchSeq": 382,
+    "ciRuns": 259,
+    "landedPrs": 550,
+    "landedBatches": 233,
     "redBatches": 25,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-15T04:18:51.530Z",
-      "type": "checks-green",
-      "batchId": "b330",
-      "prs": [
-        21031
-      ],
-      "sha": "81493484e99f9c1b1bb5cc0317d314908f16af43",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49461976185"
-    },
-    {
-      "at": "2026-12-15T04:19:09.136Z",
-      "type": "land-blessed",
-      "batchId": "b330",
-      "prs": [
-        21031
-      ],
-      "sha": "81493484e99f9c1b1bb5cc0317d314908f16af43",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49461976185"
-    },
-    {
-      "at": "2026-12-15T04:19:11.656Z",
-      "type": "landed",
-      "batchId": "b330",
-      "prs": [
-        21031
-      ],
-      "sha": "81493484e99f9c1b1bb5cc0317d314908f16af43",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49461976185"
-    },
     {
       "at": "2026-12-15T06:15:35.669Z",
       "type": "batch-started",
@@ -3507,9 +3503,50 @@
       ],
       "sha": "2629dbb36377fe4590c8cfede0c5ead92d56e258",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49794406930"
+    },
+    {
+      "at": "2026-12-16T12:17:10.925Z",
+      "type": "land-blessed",
+      "batchId": "b380",
+      "prs": [
+        22774,
+        21159,
+        22365
+      ],
+      "sha": "2629dbb36377fe4590c8cfede0c5ead92d56e258",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49794406930"
+    },
+    {
+      "at": "2026-12-16T12:17:14.812Z",
+      "type": "landed",
+      "batchId": "b380",
+      "prs": [
+        22774,
+        21159,
+        22365
+      ],
+      "sha": "2629dbb36377fe4590c8cfede0c5ead92d56e258",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49794406930"
+    },
+    {
+      "at": "2026-12-16T12:18:10.309Z",
+      "type": "batch-started",
+      "batchId": "b382",
+      "prs": [
+        20352
+      ],
+      "sha": "01785efae658112c07a04670ff636fc263976578",
+      "detail": "1 PR(s) on b97aab00f60d; window 9; stacked on b381, compared with 593d25106f20",
+      "labeledAt": {
+        "20352": "2026-12-16T12:05:01Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49794406930"
     }
   ],
-  "updatedAt": "2026-12-16T12:17:08.533Z",
+  "updatedAt": "2026-12-16T12:18:11.986Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3520,43 +3557,22 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T12:04:07.196Z",
+  "lastFullReadAt": "2026-12-16T12:17:28.222Z",
   "stack": [
     {
-      "batchId": "b381",
-      "candidateRef": "omni-queue/release-v3.8.56/b381-b97aab00f60d",
-      "candidateSha": "b97aab00f60d2e57b2fba1dd2444542421f7c129",
-      "baseSha": "2629dbb36377fe4590c8cfede0c5ead92d56e258",
+      "batchId": "b382",
+      "candidateRef": "omni-queue/release-v3.8.56/b382-01785efae658",
+      "candidateSha": "01785efae658112c07a04670ff636fc263976578",
+      "baseSha": "b97aab00f60d2e57b2fba1dd2444542421f7c129",
       "compareSha": "593d25106f20745ebd3e5662b05e72cd2106a09e",
-      "treeSha": "033427d4292b80b812b3150d712d8248fc2d3956",
+      "treeSha": "6c3f8c90fc773a0e14b46cdc14f0ac1e45f20935",
       "prs": [
         {
-          "n": 22392,
-          "head": "4bd1862201bc3683488c4da2fa86060a3e1b6387",
-          "title": "docs(skills): fix CLI command roots in the CLI skills table",
-          "author": "kevinWangSheng",
-          "labeledAt": "2026-12-16T11:54:10Z"
-        },
-        {
-          "n": 22954,
-          "head": "aad2fe187823b76de9a4033628339cca785cd2a1",
-          "title": "fix(skills): bound sandbox output and encrypt stored proxy and webhook secrets",
+          "n": 20352,
+          "head": "f1c9e31716c808528cfe9656fa7f34223ed93e5e",
+          "title": "feat(auth): opt-in shorter dashboard session lifetime via DASHBOARD_SESSION_MAX_AGE_HOURS",
           "author": "serenity-X",
-          "labeledAt": "2026-12-16T11:55:49Z"
-        },
-        {
-          "n": 21846,
-          "head": "6120e85bbf7dc92e36f1cb6b594ef062b296edd6",
-          "title": "fix(sse): close cleanly when the upstream resets after the turn's terminal",
-          "author": "TuanNancy",
-          "labeledAt": "2026-12-16T11:57:37Z"
-        },
-        {
-          "n": 20165,
-          "head": "49e49d51c2ef087a0f277e6341fd7d723c233bc1",
-          "title": "fix(backend): download the aarch64 CLIProxyAPI asset on ARM64 hosts",
-          "author": "gaurav0107",
-          "labeledAt": "2026-12-16T12:00:39Z"
+          "labeledAt": "2026-12-16T12:05:01Z"
         }
       ],
       "chainPrs": [
@@ -3650,14 +3666,38 @@
           "title": "fix(sse): preserve Codex agent_message items on native OpenAI-compatible Responses passthrough",
           "author": "msolnik",
           "labeledAt": "2026-12-16T11:52:37Z"
+        },
+        {
+          "n": 22392,
+          "head": "4bd1862201bc3683488c4da2fa86060a3e1b6387",
+          "title": "docs(skills): fix CLI command roots in the CLI skills table",
+          "author": "kevinWangSheng",
+          "labeledAt": "2026-12-16T11:54:10Z"
+        },
+        {
+          "n": 22954,
+          "head": "aad2fe187823b76de9a4033628339cca785cd2a1",
+          "title": "fix(skills): bound sandbox output and encrypt stored proxy and webhook secrets",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-16T11:55:49Z"
+        },
+        {
+          "n": 21846,
+          "head": "6120e85bbf7dc92e36f1cb6b594ef062b296edd6",
+          "title": "fix(sse): close cleanly when the upstream resets after the turn's terminal",
+          "author": "TuanNancy",
+          "labeledAt": "2026-12-16T11:57:37Z"
+        },
+        {
+          "n": 20165,
+          "head": "49e49d51c2ef087a0f277e6341fd7d723c233bc1",
+          "title": "fix(backend): download the aarch64 CLIProxyAPI asset on ARM64 hosts",
+          "author": "gaurav0107",
+          "labeledAt": "2026-12-16T12:00:39Z"
         }
       ],
-      "startedAt": "2026-12-16T12:04:38.153Z",
+      "startedAt": "2026-12-16T12:18:04.671Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T12:17:08.533Z"
-  }
+  ]
 }
