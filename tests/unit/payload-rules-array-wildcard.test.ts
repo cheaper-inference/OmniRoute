@@ -254,3 +254,60 @@ test("wildcard paths pass validation and survive normalization", () => {
     []
   );
 });
+
+test("a wildcard write that lands nowhere is not reported as applied", () => {
+  // Every element of `grid` is itself an array, so `grid.*.flag` names no field that can be
+  // written: a named key under an array is skipped. Nothing changes, so nothing is reported.
+  const grid = () => ({ grid: [[1, 2], [{ id: 3 }]] });
+  const { payload, applied } = applyPayloadRules(
+    grid(),
+    "gpt-5.5",
+    "openai",
+    rules({
+      default: [{ models, params: { "grid.*.flag": true } }],
+      defaultRaw: [{ models, params: { "grid.*.flag": "true" } }],
+      override: [{ models, params: { "grid.*.flag": false } }],
+    })
+  );
+  assert.deepEqual(payload, grid());
+  assert.deepEqual(applied, []);
+
+  // With one object element, only that element is written and the rule is reported once.
+  const { payload: mixed, applied: mixedApplied } = applyPayloadRules(
+    { grid: [[1, 2], { id: 3 }] },
+    "gpt-5.5",
+    "openai",
+    rules({ override: [{ models, params: { "grid.*.flag": false } }] })
+  );
+  assert.deepEqual(mixed, { grid: [[1, 2], { id: 3, flag: false }] });
+  assert.deepEqual(mixedApplied, [{ type: "override", path: "grid.*.flag", value: false }]);
+});
+
+test("defaultRaw through a wildcard parses the value and fills only missing fields", () => {
+  const { payload, applied } = applyPayloadRules(
+    {
+      tools: [
+        { type: "function", name: "a", strict: true },
+        { type: "function", name: "b" },
+        "unexpected scalar",
+      ],
+    },
+    "gpt-5.5",
+    "openai",
+    rules({
+      defaultRaw: [
+        { models, params: { "tools.*.strict": "false", "tools.*.meta": '{"source":"rule"}' } },
+      ],
+    })
+  );
+
+  assert.deepEqual(payload.tools, [
+    { type: "function", name: "a", strict: true, meta: { source: "rule" } },
+    { type: "function", name: "b", strict: false, meta: { source: "rule" } },
+    "unexpected scalar",
+  ]);
+  assert.deepEqual(applied, [
+    { type: "default-raw", path: "tools.*.strict", value: false },
+    { type: "default-raw", path: "tools.*.meta", value: { source: "rule" } },
+  ]);
+});

@@ -413,17 +413,18 @@ function setMissingValues(payload: JsonRecord, pathValue: string, value: unknown
   let wrote = false;
   for (const target of resolveRulePaths(payload, pathValue)) {
     if (getValueAtPath(payload, target) !== undefined) continue;
-    setValueAtPath(payload, target, value);
-    wrote = true;
+    if (setValueAtPath(payload, target, value)) wrote = true;
   }
   return wrote;
 }
 
-/** Writes `value` at every path the param addresses. False only when it addresses nothing. */
+/** Writes `value` at every path the param addresses. True if any written. */
 function setValues(payload: JsonRecord, pathValue: string, value: unknown) {
-  const targets = resolveRulePaths(payload, pathValue);
-  for (const target of targets) setValueAtPath(payload, target, value);
-  return targets.length > 0;
+  let wrote = false;
+  for (const target of resolveRulePaths(payload, pathValue)) {
+    if (setValueAtPath(payload, target, value)) wrote = true;
+  }
+  return wrote;
 }
 
 /** Removes every path the param addresses. True if anything was removed. */
@@ -477,10 +478,10 @@ function dropDeprecatedThinkingBudget(payload: JsonRecord): void {
   }
 }
 
-function setValueAtPath(payload: JsonRecord, pathValue: string, value: unknown) {
-  if (hasUnsafePathSegment(pathValue)) return;
+function setValueAtPath(payload: JsonRecord, pathValue: string, value: unknown): boolean {
+  if (hasUnsafePathSegment(pathValue)) return false;
   const segments = getPathSegments(pathValue);
-  if (segments.length === 0) return;
+  if (segments.length === 0) return false;
 
   let cursor: unknown = payload;
   for (let index = 0; index < segments.length - 1; index++) {
@@ -490,7 +491,7 @@ function setValueAtPath(payload: JsonRecord, pathValue: string, value: unknown) 
 
     if (Array.isArray(cursor)) {
       const arrayIndex = Number(segment);
-      if (!Number.isInteger(arrayIndex)) return;
+      if (!Number.isInteger(arrayIndex)) return false;
       if (cursor[arrayIndex] == null || typeof cursor[arrayIndex] !== "object") {
         cursor[arrayIndex] = nextIsIndex ? [] : {};
       }
@@ -498,7 +499,7 @@ function setValueAtPath(payload: JsonRecord, pathValue: string, value: unknown) 
       continue;
     }
 
-    if (!cursor || typeof cursor !== "object") return;
+    if (!cursor || typeof cursor !== "object") return false;
 
     const recordCursor = cursor as JsonRecord;
     if (
@@ -516,13 +517,14 @@ function setValueAtPath(payload: JsonRecord, pathValue: string, value: unknown) 
   const lastSegment = segments.at(-1)!;
   if (Array.isArray(cursor)) {
     const arrayIndex = Number(lastSegment);
-    if (!Number.isInteger(arrayIndex)) return;
+    if (!Number.isInteger(arrayIndex)) return false;
     cursor[arrayIndex] = cloneValue(value);
-    return;
+    return true;
   }
 
-  if (!cursor || typeof cursor !== "object") return;
+  if (!cursor || typeof cursor !== "object") return false;
   (cursor as JsonRecord)[lastSegment] = cloneValue(value);
+  return true;
 }
 
 function unsetValueAtPath(payload: JsonRecord, pathValue: string) {
