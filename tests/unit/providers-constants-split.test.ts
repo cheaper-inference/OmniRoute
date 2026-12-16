@@ -175,8 +175,9 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
   assert.ok(seen.has("ainetcafe"), "ainetcafe must live in a family file");
 });
 
-test("OAuth catalog includes 33 providers, including both QwenWork editions", () => {
-  assert.equal(Object.keys(P.OAUTH_PROVIDERS).length, 33);
+test("OAuth catalog includes 34 providers, including Grok Bot and both QwenWork editions", () => {
+  assert.equal(Object.keys(P.OAUTH_PROVIDERS).length, 34);
+  assert.equal(P.OAUTH_PROVIDERS["grok-bot"].alias, "gb");
   assert.equal(P.OAUTH_PROVIDERS.qwenwork.alias, "qww");
   assert.equal(P.OAUTH_PROVIDERS["qwenwork-enterprise"].alias, "qwwe");
 });

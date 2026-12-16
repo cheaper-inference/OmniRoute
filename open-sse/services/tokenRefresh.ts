@@ -25,7 +25,6 @@ import {
   extractOAuthErrorCode,
   isUnrecoverableRefreshError,
   NO_REFRESH_NEEDED,
-  type RefreshLogger,
 } from "./tokenRefresh/shared.ts";
 import {
   getRefreshCacheKey,
@@ -64,6 +63,7 @@ import { persistDiscoveredAntigravityProjectId } from "./antigravityProjectPersi
 import { refreshCodexToken } from "./tokenRefresh/providers/codex.ts";
 import { refreshChatGptToken } from "./tokenRefresh/providers/chatgpt.ts";
 import { refreshCursorToken } from "./tokenRefresh/providers/cursor.ts";
+import { refreshGrokBotToken } from "./tokenRefresh/providers/grok-bot.ts";
 import { refreshOpenferenceToken } from "./tokenRefresh/providers/openference.ts";
 import { refreshRenderhourToken } from "./tokenRefresh/providers/renderhour.ts";
 import { refreshKiroToken } from "./tokenRefresh/providers/kiro.ts";
@@ -264,19 +264,13 @@ export function getActiveOnPersist(): RefreshPersistFn | undefined {
 export function refreshAccessToken(provider, token, creds, log, proxy: unknown = null) {
   if (isPassiveCodex(provider)) return resolvePassiveCodex(creds);
   if (provider === "copilot-m365-web") return refreshM365Token(token, creds, log, proxy);
-  return refreshActiveAccessToken(provider, token, creds, log, proxy);
+  return refreshActiveAccessToken(provider, token, log, proxy);
 }
 
 /**
  * Refresh OAuth access token using refresh token
  */
-async function refreshActiveAccessToken(
-  provider,
-  refreshToken,
-  credentials,
-  log,
-  proxyConfig: unknown = null
-) {
+async function refreshActiveAccessToken(provider, refreshToken, log, proxyConfig: unknown = null) {
   const config = PROVIDERS[provider];
 
   const refreshEndpoint = config?.refreshUrl || config?.tokenUrl;
@@ -462,6 +456,14 @@ async function _getAccessTokenInternal(provider, credentials, log, proxyConfig: 
       }
       return await refreshCursorToken(credentials.refreshToken, log, proxyConfig);
 
+    case "grok-bot":
+      if (!credentials.refreshToken) {
+        return { error: "unrecoverable_refresh_error", code: "no_refresh_token" };
+      }
+      return await refreshGrokBotToken(credentials.refreshToken, log, proxyConfig, {
+        previousAccessToken: credentials.accessToken ?? null,
+      });
+
     case "openference":
       return await refreshOpenferenceToken(credentials.refreshToken, log, proxyConfig);
     case "renderhour":
@@ -562,6 +564,7 @@ export function supportsTokenRefresh(provider) {
     "codebuddy-intl",
     "workbuddy",
     "cursor",
+    "grok-bot",
   ]);
   if (explicitlySupported.has(provider)) return true;
   const config = PROVIDERS[provider];
@@ -991,6 +994,7 @@ export function formatProviderCredentials(provider, credentials, log) {
 
     case "antigravity":
     case "agy":
+    case "grok-bot":
       return {
         accessToken: credentials.accessToken,
         refreshToken: credentials.refreshToken,

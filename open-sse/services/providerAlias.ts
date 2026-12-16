@@ -28,6 +28,7 @@ ALIAS_TO_PROVIDER_ID["llamacpp"] = "llama-cpp";
 // These short prefixes are published by the dashboard for chat models.
 ALIAS_TO_PROVIDER_ID["mdl"] = "modal";
 ALIAS_TO_PROVIDER_ID["copilot"] = "copilot-web";
+ALIAS_TO_PROVIDER_ID["gb"] = "grok-bot";
 ALIAS_TO_PROVIDER_ID["azure"] = "azure-openai";
 ALIAS_TO_PROVIDER_ID["ven"] = "venice-web";
 ALIAS_TO_PROVIDER_ID["ollama"] = "ollama-local";

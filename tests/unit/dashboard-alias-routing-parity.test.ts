@@ -50,6 +50,8 @@ const checkedElsewhere = new Set(["horde"]);
 
 const chatPrefixes = {
   "mdl/x": "modal",
+  "gb/grok-bot": "grok-bot",
+  "grok-bot/grok-bot": "grok-bot",
   "copilot/x": "copilot-web",
   "poe/x": "poe",
   "poe-web/x": "poe-web",
