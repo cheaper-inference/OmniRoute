@@ -95,6 +95,8 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     authType: "apikey",
     authHeader: "bearer",
     costPerQuery: DEEPSEEK_TOOL_COST_USD,
+    // DeepSeek bills a search only when it returns results:
+    // https://api-docs.deepseek.com/guides/search/#billing
     chargeForEmptyResults: false,
     freeMonthlyQuota: 0,
     searchTypes: ["web"],

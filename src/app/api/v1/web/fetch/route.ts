@@ -122,13 +122,19 @@ function isRetryableWebFetchStatus(providerId: WebFetchProviderId, status?: numb
   return false;
 }
 
+/** DeepSeek Fetch only returns markdown, so the pool never sends it another format. */
+function supportsWebFetchFormat(providerId: WebFetchProviderId, format: WebFetchFormat): boolean {
+  return providerId !== "deepseek-search" || format === "markdown";
+}
+
 /** Find the next untried, non-rate-limited, credentialed provider in pool order. */
 async function findNextFallbackProvider(
   tried: Set<WebFetchProviderId>,
-  allowedConnections: string[] | null
+  allowedConnections: string[] | null,
+  format: WebFetchFormat
 ): Promise<{ providerId: WebFetchProviderId; credentials: RouteCredentials } | null> {
   for (const pid of WEB_FETCH_PROVIDERS) {
-    if (EXPLICIT_ONLY_PROVIDERS.has(pid)) continue;
+    if (EXPLICIT_ONLY_PROVIDERS.has(pid) || !supportsWebFetchFormat(pid, format)) continue;
     if (tried.has(pid)) continue;
     const creds = await resolveCredentials(pid, allowedConnections);
     tried.add(pid);
@@ -139,9 +145,11 @@ async function findNextFallbackProvider(
   return null;
 }
 
+type WebFetchFormat = "markdown" | "html" | "links" | "screenshot";
+
 interface WebFetchExecutionInput {
   url: string;
-  format: "markdown" | "html" | "links" | "screenshot";
+  format: WebFetchFormat;
   depth: 0 | 1 | 2;
   wait_for_selector?: string;
   include_metadata?: boolean;
@@ -176,7 +184,7 @@ async function executeWithFallback(
   }
 
   while (result.success === false && isRetryableWebFetchStatus(provider, result.status)) {
-    const next = await findNextFallbackProvider(triedProviders, allowedConnections);
+    const next = await findNextFallbackProvider(triedProviders, allowedConnections, reqBody.format);
     if (!next) {
       return { result, provider, poolExhausted: true, connectionId: credentials.connectionId };
     }
@@ -250,7 +258,8 @@ async function resolveExplicitTarget(
  * rate-limited stubs instead of letting them short-circuit the loop (#8297).
  */
 async function resolveAutoSelectTarget(
-  allowedConnections: string[] | null
+  allowedConnections: string[] | null,
+  format: WebFetchFormat
 ): Promise<ResolvedWebFetchTarget> {
   let firstRateLimited: {
     providerId: WebFetchProviderId;
@@ -258,7 +267,7 @@ async function resolveAutoSelectTarget(
   } | null = null;
 
   for (const pid of WEB_FETCH_PROVIDERS) {
-    if (EXPLICIT_ONLY_PROVIDERS.has(pid)) continue;
+    if (EXPLICIT_ONLY_PROVIDERS.has(pid) || !supportsWebFetchFormat(pid, format)) continue;
     const creds = await resolveCredentials(pid, allowedConnections);
     if (isAllRateLimitedCredentials(creds)) {
       firstRateLimited ??= { providerId: pid, credentials: creds };
@@ -297,12 +306,13 @@ async function resolveAutoSelectTarget(
 /** Resolve the provider + credentials to use for this request (explicit or auto-select). */
 async function resolveWebFetchTarget(
   requestedProvider: string | undefined,
-  allowedConnections: string[] | null
+  allowedConnections: string[] | null,
+  format: WebFetchFormat
 ): Promise<ResolvedWebFetchTarget> {
   if (requestedProvider) {
     return resolveExplicitTarget(requestedProvider as WebFetchProviderId, allowedConnections);
   }
-  return resolveAutoSelectTarget(allowedConnections);
+  return resolveAutoSelectTarget(allowedConnections, format);
 }
 
 export async function POST(request: Request) {
@@ -360,7 +370,7 @@ async function executeWebFetchBody(
 ): Promise<Response> {
   const startTime = Date.now();
   // Resolve provider + credentials (explicit provider never falls back; #8297)
-  const target = await resolveWebFetchTarget(body.provider, allowedConnections);
+  const target = await resolveWebFetchTarget(body.provider, allowedConnections, body.format);
   if (target.ok === false) return target.response;
 
   log.info("WEB_FETCH", `${target.provider} | ${body.url} | format=${body.format}`);
