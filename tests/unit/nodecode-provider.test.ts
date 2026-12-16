@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { calculateCostDetailed } from "../../src/lib/usage/costCalculator.ts";
+import { resetDbInstance } from "../../src/lib/db/core.ts";
 import { nodecodeProvider } from "../../open-sse/config/providers/registry/nodecode/index.ts";
 
 // Source: https://nodecode.ai/pricing and GET https://api.nodecode.ai/v1/models
@@ -9,6 +10,9 @@ import { nodecodeProvider } from "../../open-sse/config/providers/registry/nodec
 const BASE_INPUT = 0.33;
 const BASE_OUTPUT = 1.32;
 const BASE_CACHED = 0.009;
+
+// The pricing lookup opens the SQLite singleton; close it so the runner can exit.
+test.after(resetDbInstance);
 
 function near(actual: number, expected: number) {
   assert.ok(Math.abs(actual - expected) < 1e-10, `expected ${expected}, got ${actual}`);
