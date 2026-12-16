@@ -59,6 +59,7 @@ const OPERATOR_CONTROL_KEYS = [
  */
 const RELOGIN_KEPT_SETTING_KEYS = [
   "customUserAgent",
+  "customHeaders",
   "codexFingerprintMode",
   "codex_fingerprint_mode",
   "codexPromptCacheKeyScope",

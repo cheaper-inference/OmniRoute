@@ -1,8 +1,9 @@
 // A re-login on an existing OAuth connection replaced its providerSpecificData with the fresh
 // token payload. #20620 kept the quota controls (limitPolicy, ...), but every other operator
 // setting was still dropped: a Codex account re-authenticated from the dashboard lost its
-// customUserAgent, codexFingerprintMode, codexPromptCacheKeyScope, request defaults and
-// routing tags, while a connection edit that omits one of those settings must still clear it.
+// customUserAgent, custom headers, codexFingerprintMode, codexPromptCacheKeyScope, request
+// defaults and routing tags, while a connection edit that omits one of those settings must
+// still clear it.
 
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -31,6 +32,7 @@ const USER = "user-relogin-fixture";
 // Everything an operator sets on the connection and no Codex login ever returns.
 const operatorSettings = {
   customUserAgent: "fixture-agent/1.0",
+  customHeaders: { "X-Fixture-Tenant": "fixture-tenant" },
   codexFingerprintMode: "device",
   codexPromptCacheKeyScope: "thread",
   requestDefaults: { reasoningEffort: "high", serviceTier: "priority" },
@@ -207,12 +209,14 @@ test("A connection edit that omits a setting still clears it", async () => {
   // The PUT route sends the merged object and deletes a key the operator cleared with null.
   const edited = { ...existing };
   delete edited.customUserAgent;
+  delete edited.customHeaders;
   delete edited.codexPromptCacheKeyScope;
 
   await providers.updateProviderConnection(original.id, { providerSpecificData: edited });
 
   const stored = metadata(await providers.getProviderConnectionById(original.id));
   assert.equal(stored.customUserAgent, undefined);
+  assert.equal(stored.customHeaders, undefined);
   assert.equal(stored.codexPromptCacheKeyScope, undefined);
   assert.equal(stored.codexFingerprintMode, "device", "untouched settings stay as they were");
 });
