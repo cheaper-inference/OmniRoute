@@ -1,0 +1,1 @@
+- **fix(combo):** A combo target deadline without connection attribution (`scopedFailure`) no longer records a model lockout that cools the model for later requests
