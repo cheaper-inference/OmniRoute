@@ -3,51 +3,37 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b370",
+    "batchId": "b371",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b370-ec15b76bf37a",
-    "candidateSha": "ec15b76bf37a1ddd5aec5664d6e65da2bc27792d",
-    "baseSha": "2e05a175f75d6ba7f892f523ca594381362c6629",
-    "treeSha": "435830d492ace3421005774f34e4afbfcd0eff7e",
+    "candidateRef": "omni-queue/release-v3.8.56/b371-a727975cf933",
+    "candidateSha": "a727975cf933612cbc2f3e252f3b623c37a83109",
+    "baseSha": "ec15b76bf37a1ddd5aec5664d6e65da2bc27792d",
+    "treeSha": "ab658c24c52516e0d502dd8f023c6a50581ee243",
     "prs": [
       {
-        "n": 18562,
-        "head": "d49c8fea5d26822607d2e79d430ac9f64a607ee7",
-        "title": "fix(sse): frame late Chat Completions errors",
-        "author": "ahmedgo17390",
-        "labeledAt": "2026-12-16T08:40:47Z"
+        "n": 20345,
+        "head": "0bf0d86f82e58224a6596f8bfa85e22f493d3955",
+        "title": "fix(sse): forward anthropic-ratelimit-* on non-streaming /v1/messages under the per-key policy",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-16T08:51:58Z"
       },
       {
-        "n": 20060,
-        "head": "4149c2954f25bd884dc3e67dc5345efb7bd43f89",
-        "title": "fix(providers): align free payload readers on paid veto",
-        "author": "aldoeliacim",
-        "labeledAt": "2026-12-16T08:43:28Z"
+        "n": 20491,
+        "head": "0f58b1b708c40bf8c801594e771ee85e9466e26c",
+        "title": "fix(responses): normalize usage counters in buffered SSE replay completions",
+        "author": "Mirangsm",
+        "labeledAt": "2026-12-16T08:54:14Z"
       },
       {
-        "n": 20149,
-        "head": "ba710683326c82d4d007e1e37502b1fd4a070b57",
-        "title": "fix(sse): preserve delayed tool names in stream summaries",
-        "author": "marcello-pichini",
-        "labeledAt": "2026-12-16T08:46:11Z"
-      },
-      {
-        "n": 20150,
-        "head": "7573ef4d7ae4edb7f84e70af67f50a9364e0f6a6",
-        "title": "fix(sse): preserve Dots numeric values and tool-local schemas",
-        "author": "marcello-pichini",
-        "labeledAt": "2026-12-16T08:47:59Z"
-      },
-      {
-        "n": 20185,
-        "head": "9f029a3219394c29832c8689351a0ec1732f9653",
-        "title": "fix(sse): honor xhigh direct response-start budget",
-        "author": "marcello-pichini",
-        "labeledAt": "2026-12-16T08:50:24Z"
+        "n": 20783,
+        "head": "18b539063ed7f3b9fb699620de7082c0f7ba4e42",
+        "title": "fix(sse): evict an expired entry before the oldest when the refusal store is full",
+        "author": "maxmad64bis",
+        "labeledAt": "2026-12-16T08:56:22Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T08:51:14.128Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T08:58:13.500Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "b6f49fc8ecde7ee38a3b9b9830f34462628ca2dc",
@@ -135,11 +121,52 @@
         "title": "fix(auth): normalize command-code Authorization token (#22710)",
         "author": "rafacpti23",
         "labeledAt": "2026-12-16T08:29:04Z"
+      },
+      {
+        "n": 18562,
+        "head": "d49c8fea5d26822607d2e79d430ac9f64a607ee7",
+        "title": "fix(sse): frame late Chat Completions errors",
+        "author": "ahmedgo17390",
+        "labeledAt": "2026-12-16T08:40:47Z"
+      },
+      {
+        "n": 20060,
+        "head": "4149c2954f25bd884dc3e67dc5345efb7bd43f89",
+        "title": "fix(providers): align free payload readers on paid veto",
+        "author": "aldoeliacim",
+        "labeledAt": "2026-12-16T08:43:28Z"
+      },
+      {
+        "n": 20149,
+        "head": "ba710683326c82d4d007e1e37502b1fd4a070b57",
+        "title": "fix(sse): preserve delayed tool names in stream summaries",
+        "author": "marcello-pichini",
+        "labeledAt": "2026-12-16T08:46:11Z"
+      },
+      {
+        "n": 20150,
+        "head": "7573ef4d7ae4edb7f84e70af67f50a9364e0f6a6",
+        "title": "fix(sse): preserve Dots numeric values and tool-local schemas",
+        "author": "marcello-pichini",
+        "labeledAt": "2026-12-16T08:47:59Z"
+      },
+      {
+        "n": 20185,
+        "head": "9f029a3219394c29832c8689351a0ec1732f9653",
+        "title": "fix(sse): honor xhigh direct response-start budget",
+        "author": "marcello-pichini",
+        "labeledAt": "2026-12-16T08:50:24Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "ec15b76bf37a1ddd5aec5664d6e65da2bc27792d",
+      "ref": "omni-queue/release-v3.8.56/b370-ec15b76bf37a",
+      "status": "green",
+      "startedAt": "2026-12-16T08:51:14.128Z",
+      "signatures": []
+    },
     {
       "baseSha": "2e05a175f75d6ba7f892f523ca594381362c6629",
       "ref": "omni-queue/release-v3.8.56/b369-2e05a175f75d",
@@ -202,59 +229,21 @@
       "status": "green",
       "startedAt": "2026-12-16T06:18:26.179Z",
       "signatures": []
-    },
-    {
-      "baseSha": "363e63283b19978feffc6bce39c3e55f69baa8b4",
-      "ref": "omni-queue/release-v3.8.56/b356-363e63283b19",
-      "status": "green",
-      "startedAt": "2026-12-16T05:54:12.050Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 371,
-    "ciRuns": 248,
-    "landedPrs": 510,
-    "landedBatches": 222,
+    "batchSeq": 372,
+    "ciRuns": 249,
+    "landedPrs": 515,
+    "landedBatches": 223,
     "redBatches": 25,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-14T05:54:09.156Z",
-      "type": "checks-green",
-      "batchId": "b320",
-      "prs": [
-        22845
-      ],
-      "sha": "e2c6d1c30d6f2efee25257253d005f38e2404905",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49222850589"
-    },
-    {
-      "at": "2026-12-14T05:54:22.720Z",
-      "type": "land-blessed",
-      "batchId": "b320",
-      "prs": [
-        22845
-      ],
-      "sha": "e2c6d1c30d6f2efee25257253d005f38e2404905",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49222850589"
-    },
-    {
-      "at": "2026-12-14T05:54:26.065Z",
-      "type": "landed",
-      "batchId": "b320",
-      "prs": [
-        22845
-      ],
-      "sha": "e2c6d1c30d6f2efee25257253d005f38e2404905",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49222850589"
-    },
     {
       "at": "2026-12-14T06:23:01.872Z",
       "type": "batch-started",
@@ -3414,9 +3403,64 @@
       ],
       "sha": "ec15b76bf37a1ddd5aec5664d6e65da2bc27792d",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49761552060"
+    },
+    {
+      "at": "2026-12-16T09:14:57.850Z",
+      "type": "land-blessed",
+      "batchId": "b370",
+      "prs": [
+        18562,
+        20060,
+        20149,
+        20150,
+        20185
+      ],
+      "sha": "ec15b76bf37a1ddd5aec5664d6e65da2bc27792d",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49761552060"
+    },
+    {
+      "at": "2026-12-16T09:15:01.993Z",
+      "type": "landed",
+      "batchId": "b370",
+      "prs": [
+        18562,
+        20060,
+        20149,
+        20150,
+        20185
+      ],
+      "sha": "ec15b76bf37a1ddd5aec5664d6e65da2bc27792d",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49761552060"
+    },
+    {
+      "at": "2026-12-16T09:16:04.179Z",
+      "type": "batch-started",
+      "batchId": "b372",
+      "prs": [
+        20791,
+        20995,
+        21029,
+        21030,
+        21497,
+        21512
+      ],
+      "sha": "fed3d140a9ed984b45967036bd0fa5ad7ac07b1f",
+      "detail": "6 PR(s) on a727975cf933; window 9; stacked on b371, compared with b6f49fc8ecde",
+      "labeledAt": {
+        "20791": "2026-12-16T09:03:51Z",
+        "20995": "2026-12-16T09:05:47Z",
+        "21029": "2026-12-16T09:07:32Z",
+        "21030": "2026-12-16T09:09:16Z",
+        "21497": "2026-12-16T09:10:38Z",
+        "21512": "2026-12-16T09:12:08Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49761552060"
     }
   ],
-  "updatedAt": "2026-12-16T09:14:55.442Z",
+  "updatedAt": "2026-12-16T09:16:05.890Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3427,36 +3471,57 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T08:57:38.264Z",
+  "lastFullReadAt": "2026-12-16T09:15:22.154Z",
   "stack": [
     {
-      "batchId": "b371",
-      "candidateRef": "omni-queue/release-v3.8.56/b371-a727975cf933",
-      "candidateSha": "a727975cf933612cbc2f3e252f3b623c37a83109",
-      "baseSha": "ec15b76bf37a1ddd5aec5664d6e65da2bc27792d",
+      "batchId": "b372",
+      "candidateRef": "omni-queue/release-v3.8.56/b372-fed3d140a9ed",
+      "candidateSha": "fed3d140a9ed984b45967036bd0fa5ad7ac07b1f",
+      "baseSha": "a727975cf933612cbc2f3e252f3b623c37a83109",
       "compareSha": "b6f49fc8ecde7ee38a3b9b9830f34462628ca2dc",
-      "treeSha": "ab658c24c52516e0d502dd8f023c6a50581ee243",
+      "treeSha": "575484481cb643ed6ca68859fbe8419c0d23519f",
       "prs": [
         {
-          "n": 20345,
-          "head": "0bf0d86f82e58224a6596f8bfa85e22f493d3955",
-          "title": "fix(sse): forward anthropic-ratelimit-* on non-streaming /v1/messages under the per-key policy",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-16T08:51:58Z"
+          "n": 20791,
+          "head": "a7e1011bf4afc078c737b0b809f29dbca20f1acd",
+          "title": "fix(usage): preserve non-streaming Claude token evidence",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-16T09:03:51Z"
         },
         {
-          "n": 20491,
-          "head": "0f58b1b708c40bf8c801594e771ee85e9466e26c",
-          "title": "fix(responses): normalize usage counters in buffered SSE replay completions",
-          "author": "Mirangsm",
-          "labeledAt": "2026-12-16T08:54:14Z"
+          "n": 20995,
+          "head": "9b5b59bab5d3a9e616ee18a52b5b5b5fdfbfe9e8",
+          "title": "fix(cost): Fix github copilot cost sync and fix 1 model name in github copilot",
+          "author": "huzky-v",
+          "labeledAt": "2026-12-16T09:05:47Z"
         },
         {
-          "n": 20783,
-          "head": "18b539063ed7f3b9fb699620de7082c0f7ba4e42",
-          "title": "fix(sse): evict an expired entry before the oldest when the refusal store is full",
-          "author": "maxmad64bis",
-          "labeledAt": "2026-12-16T08:56:22Z"
+          "n": 21029,
+          "head": "ea9c2b4c35a573dd7093d693e13e6d28f7f31d99",
+          "title": "fix(sse): request streaming usage on xAI chat-completions instead of estimating",
+          "author": "insoln",
+          "labeledAt": "2026-12-16T09:07:32Z"
+        },
+        {
+          "n": 21030,
+          "head": "c643457fd0ddd38fdc332c8d32d03fbd083711a3",
+          "title": "fix(ui): stop Dark Reader from blanking the dashboard",
+          "author": "hartmark",
+          "labeledAt": "2026-12-16T09:09:16Z"
+        },
+        {
+          "n": 21497,
+          "head": "2663aefa3ca0a427ff191bdd7220a7d673b016e5",
+          "title": "fix(cli): forward global --api-key to setup-claude (#20356)",
+          "author": "Iammilansoni",
+          "labeledAt": "2026-12-16T09:10:38Z"
+        },
+        {
+          "n": 21512,
+          "head": "a4d390304418646be9f0c25bfa3be54796b8f614",
+          "title": "fix(executors): glm readiness gate skips SSE verdict for non-SSE (JSON) responses",
+          "author": "jjxyxsjr",
+          "labeledAt": "2026-12-16T09:12:08Z"
         }
       ],
       "chainPrs": [
@@ -3578,14 +3643,31 @@
           "title": "fix(sse): honor xhigh direct response-start budget",
           "author": "marcello-pichini",
           "labeledAt": "2026-12-16T08:50:24Z"
+        },
+        {
+          "n": 20345,
+          "head": "0bf0d86f82e58224a6596f8bfa85e22f493d3955",
+          "title": "fix(sse): forward anthropic-ratelimit-* on non-streaming /v1/messages under the per-key policy",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-16T08:51:58Z"
+        },
+        {
+          "n": 20491,
+          "head": "0f58b1b708c40bf8c801594e771ee85e9466e26c",
+          "title": "fix(responses): normalize usage counters in buffered SSE replay completions",
+          "author": "Mirangsm",
+          "labeledAt": "2026-12-16T08:54:14Z"
+        },
+        {
+          "n": 20783,
+          "head": "18b539063ed7f3b9fb699620de7082c0f7ba4e42",
+          "title": "fix(sse): evict an expired entry before the oldest when the refusal store is full",
+          "author": "maxmad64bis",
+          "labeledAt": "2026-12-16T08:56:22Z"
         }
       ],
-      "startedAt": "2026-12-16T08:58:13.500Z",
+      "startedAt": "2026-12-16T09:15:58.979Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T09:14:55.442Z"
-  }
+  ]
 }
