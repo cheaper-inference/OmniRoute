@@ -273,28 +273,6 @@ function compareLruConnections(a: SessionAffinityConnection, b: SessionAffinityC
   return (a.priority || 999) - (b.priority || 999);
 }
 
-/**
- * Account strategies that spread unpinned requests. A new session pin keeps the LRU start
- * under them: LRU is round-robin's rotation step and least-used's own pick, and spreads
- * session starts the way p2c, random and strict-random spread requests (#1887). expiry-first
- * keeps it too: OAuth session spreading does not treat it as a priority strategy, so a pin on
- * its pick could be served from another account. Every other strategy pins the account it
- * would route the request to (fill-first: the first eligible account in priority order), so
- * lower priorities stay failover-only (#19262).
- */
-const LRU_SESSION_START_STRATEGIES = new Set<unknown>([
-  "round-robin",
-  "least-used",
-  "p2c",
-  "random",
-  "strict-random",
-  "expiry-first",
-]);
-
-export function startsNewSessionsOnLru(strategy: unknown): boolean {
-  return LRU_SESSION_START_STRATEGIES.has(strategy);
-}
-
 function liveAffinitySnapshot(
   record: SessionAccountAffinityRecord | null | undefined
 ): SessionAccountAffinityRecord | null {
