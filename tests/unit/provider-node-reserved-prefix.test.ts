@@ -271,6 +271,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("fal-openrouter"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("obscurify"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("pareto"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("infomaniak"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("imk"), true);
   for (const id of ["getnadir", "vispark-in", "zerogpu", "darkbloom", "clfaigateway"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }

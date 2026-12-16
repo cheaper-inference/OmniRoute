@@ -1888,7 +1888,8 @@
     "cheapaimodel",
     "fal-openrouter",
     "assetfeed",
-    "obscurify"
+    "obscurify",
+    "infomaniak"
   ],
   "factsByProvider": {
     "nutrient": {
