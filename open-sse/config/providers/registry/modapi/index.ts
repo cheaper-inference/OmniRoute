@@ -11,6 +11,10 @@ import { buildOpenAiCompatibleRegistryEntry } from "../../shared.ts";
  * chat models on purpose.
  *
  * Each seed id answered a Chat Completions request on 2026-12-15.
+ *
+ * The seed ids are other vendors' models, so ModAPI is reached only by explicit prefix
+ * (`modapi/<model>`): every seed id sets requiresProviderPrefix and the entry is
+ * manualRoutingOnly, as lightning-ai does. A bare `gpt-6.2-sol` never starts routing here.
  */
 export const modapiProvider: RegistryEntry = buildOpenAiCompatibleRegistryEntry({
   id: "modapi",
@@ -18,17 +22,18 @@ export const modapiProvider: RegistryEntry = buildOpenAiCompatibleRegistryEntry(
   baseUrl: "https://modapi.ai/v1/chat/completions",
   modelsUrl: "https://modapi.ai/v1/models",
   models: [
-    { id: "gpt-6.3-astra", name: "GPT-6.3 Astra" },
-    { id: "gpt-6.2-sol", name: "GPT-6.2 Sol" },
-    { id: "gpt-6.2-astra", name: "GPT-6.2 Astra" },
-    { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5" },
-    { id: "claude-opus-5-5", name: "Claude Opus 5.5" },
-    { id: "claude-haiku-5-5", name: "Claude Haiku 5.5" },
-    { id: "gemini-4-hydrogen", name: "Gemini 4 Hydrogen" },
-    { id: "deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash" },
-    { id: "glm-5.3", name: "GLM-5.3" },
-    { id: "kimi-k3", name: "Kimi K3" },
-    { id: "grok-4.7", name: "Grok 4.7" },
+    { id: "gpt-6.3-astra", name: "GPT-6.3 Astra", requiresProviderPrefix: true },
+    { id: "gpt-6.2-sol", name: "GPT-6.2 Sol", requiresProviderPrefix: true },
+    { id: "gpt-6.2-astra", name: "GPT-6.2 Astra", requiresProviderPrefix: true },
+    { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5", requiresProviderPrefix: true },
+    { id: "claude-opus-5-5", name: "Claude Opus 5.5", requiresProviderPrefix: true },
+    { id: "claude-haiku-5-5", name: "Claude Haiku 5.5", requiresProviderPrefix: true },
+    { id: "gemini-4-hydrogen", name: "Gemini 4 Hydrogen", requiresProviderPrefix: true },
+    { id: "deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash", requiresProviderPrefix: true },
+    { id: "glm-5.3", name: "GLM-5.3", requiresProviderPrefix: true },
+    { id: "kimi-k3", name: "Kimi K3", requiresProviderPrefix: true },
+    { id: "grok-4.7", name: "Grok 4.7", requiresProviderPrefix: true },
   ],
   passthroughModels: true,
+  manualRoutingOnly: true,
 });

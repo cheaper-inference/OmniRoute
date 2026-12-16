@@ -7,6 +7,11 @@ const { PROVIDER_ENDPOINTS } = await import("../../src/shared/constants/config.t
 const { REGISTRY: providerRegistry } = await import("../../open-sse/config/providerRegistry.ts");
 const { isValidModel } = await import("../../src/shared/constants/models.ts");
 const { DefaultExecutor, getExecutor } = await import("../../open-sse/executors/index.ts");
+const { getModelInfoCore } = await import("../../open-sse/services/model.ts");
+const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+const { readFileSync } = await import("node:fs");
+
+test.after(() => resetDbInstance());
 
 const MODAPI_CHAT_URL = "https://modapi.ai/v1/chat/completions";
 const MODAPI_MODELS_URL = "https://modapi.ai/v1/models";
@@ -72,4 +77,47 @@ test("modapi default executor targets the ModAPI chat completions endpoint", asy
 test("modapi is on the aggregator list and display endpoint", () => {
   assert.equal(AGGREGATOR_PROVIDER_IDS.has("modapi"), true);
   assert.equal(PROVIDER_ENDPOINTS.modapi, MODAPI_CHAT_URL);
+});
+
+test("modapi is reached only by explicit prefix", () => {
+  const entry = providerRegistry.modapi;
+  assert.equal(entry.manualRoutingOnly, true);
+  for (const model of entry.models) {
+    assert.equal(model.requiresProviderPrefix, true, model.id);
+  }
+});
+
+test("a bare seed id does not route to modapi, a prefixed one does", async () => {
+  for (const id of SEED_IDS) {
+    const bare = await getModelInfoCore(id, null);
+    assert.notEqual(bare.provider, "modapi", id);
+    const prefixed = await getModelInfoCore(`modapi/${id}`, null);
+    assert.equal(prefixed.provider, "modapi", id);
+    assert.equal(prefixed.model, id);
+  }
+});
+
+function relativeLuminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(a: string, b: string): number {
+  const [hi, lo] = [relativeLuminance(a), relativeLuminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+test("the modapi logo is readable on light and dark backgrounds", () => {
+  // The logo renders inside an <img>, which does not inherit currentColor.
+  const svg = readFileSync(new URL("../../public/providers/modapi.svg", import.meta.url), "utf8");
+  assert.doesNotMatch(svg, /currentColor/);
+  const fills = [...svg.matchAll(/fill="(#[0-9a-fA-F]{6})"/g)].map((m) => m[1]);
+  assert.ok(fills.length > 0, "the logo sets an explicit fill");
+  for (const fill of fills) {
+    assert.ok(contrast(fill, "#FFFFFF") >= 3, `${fill} on a light background`);
+    assert.ok(contrast(fill, "#0B0B0B") >= 3, `${fill} on a dark background`);
+  }
 });
