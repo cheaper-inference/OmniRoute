@@ -1,7 +1,13 @@
 {
   "version": 1,
   "base": "release/v3.8.56",
-  "paused": null,
+  "paused": {
+    "reason": "manual",
+    "since": "2026-12-16T20:41:23.400Z",
+    "baseSha": null,
+    "detail": "infra: hadolint/semgrep docker pull recusado nos runners (authentication required) desde 20:19Z; b412/b413 Lint vermelho só nesse passo; retomar quando um run novo mostrar hadolint verde",
+    "issue": null
+  },
   "inFlight": {
     "batchId": "b412",
     "kind": "batch",
@@ -179,17 +185,6 @@
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-16T07:38:05.434Z",
-      "type": "culprit-found",
-      "batchId": "b364",
-      "prs": [
-        22722
-      ],
-      "sha": "9fb6ca2aae2c8653a01e98c53b7ff0c8f7d5ad0a",
-      "detail": "Candidate Pre-flight (static)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49745474279"
-    },
     {
       "at": "2026-12-16T07:38:14.785Z",
       "type": "pr-dequeued",
@@ -3223,9 +3218,15 @@
       "sha": "c5e53e3deabb240a3b84382900c1ea24417c293e",
       "detail": "re-running the failed jobs of b412 once (Gate / CI, Lint) before dequeuing #21164",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49899110270"
+    },
+    {
+      "at": "2026-12-16T20:41:23.400Z",
+      "type": "paused",
+      "detail": "infra: hadolint/semgrep docker pull recusado nos runners (authentication required) desde 20:19Z; b412/b413 Lint vermelho só nesse passo; retomar quando um run novo mostrar hadolint verde",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49899841858"
     }
   ],
-  "updatedAt": "2026-12-16T20:38:04.990Z",
+  "updatedAt": "2026-12-16T20:41:35.995Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
