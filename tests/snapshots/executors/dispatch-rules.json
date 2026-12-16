@@ -8,7 +8,7 @@
   },
   "fallback": {
     "className": "DefaultExecutor",
-    "configSource": "openai",
+    "configSource": "<custom-config>",
     "provider": "golden-test-unknown-provider"
   },
   "searchGuard": {

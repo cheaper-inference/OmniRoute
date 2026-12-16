@@ -33,7 +33,7 @@ interface NotifyLike {
 }
 
 export function useConnectionDeleteConfirm(
-  fetchConnections: () => Promise<void>,
+  onDeleted: (id: string) => Promise<void>,
   notify: NotifyLike
 ): ConnectionDeleteConfirmState {
   const t = useTranslations("providers");
@@ -60,7 +60,7 @@ export function useConnectionDeleteConfirm(
       const res = await fetch(`/api/providers/${connectionId}`, { method: "DELETE" });
       if (res.ok) {
         notify.success(providerText(t, "connectionDeleted", "Connection deleted"));
-        await fetchConnections();
+        await onDeleted(connectionId);
       } else {
         const data = await res.json().catch(() => ({}));
         const message =
@@ -76,7 +76,7 @@ export function useConnectionDeleteConfirm(
       setDeleting(false);
       setConnection(null);
     }
-  }, [connection, fetchConnections, notify, t]);
+  }, [connection, onDeleted, notify, t]);
 
   return { connection, deleting, request, confirm, cancel };
 }

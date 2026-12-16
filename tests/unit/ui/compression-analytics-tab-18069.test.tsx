@@ -13,7 +13,10 @@ const translate = Object.assign(
     params ? `${key}:${JSON.stringify(params)}` : key,
   { rich: (key: string) => key }
 );
-vi.mock("next-intl", () => ({ useTranslations: () => translate }));
+vi.mock("next-intl", () => ({
+  useTranslations: () => translate,
+  useFormatter: () => ({ number: (value: number) => String(value) }),
+}));
 
 const CompressionAnalyticsTab = (
   await import("../../../src/app/(dashboard)/dashboard/analytics/CompressionAnalyticsTab")
@@ -47,6 +50,18 @@ const STATS = {
   },
 };
 
+const TOKEN_TOTALS = {
+  input: 60,
+  output: 20,
+  messages: 30,
+  context: 10,
+  tools: 8,
+  mcp: 6,
+  skills: 4,
+  memory: 2,
+  deferred: 80,
+};
+
 let el: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 
@@ -68,8 +83,49 @@ describe("CompressionAnalyticsTab at narrow widths (#18069)", () => {
       "fetch",
       vi.fn(async (url: string) => ({
         ok: true,
-        json: async () => (String(url).includes("/api/analytics/compression") ? STATS : {}),
+        json: async () => {
+          if (String(url).includes("tokenWindow=")) {
+            return {
+              tokenBreakdown: {
+                requests: 2,
+                totals: TOKEN_TOTALS,
+                averages: Object.fromEntries(
+                  Object.entries(TOKEN_TOTALS).map(([key, value]) => [key, value / 2])
+                ),
+              },
+            };
+          }
+          return String(url).includes("/api/analytics/compression") ? STATS : {};
+        },
       }))
+    );
+  });
+
+  it("switches the token chart between totals and averages, and queries the selected period", async () => {
+    await mount();
+    const chart = el.querySelector('[aria-label="contextTokenBreakdownTitle"]');
+    expect(chart).not.toBeNull();
+    expect(chart?.querySelector('[aria-label="messages"]')?.getAttribute("aria-valuetext")).toBe(
+      "30"
+    );
+
+    const radio = (label: string) =>
+      Array.from(chart?.querySelectorAll<HTMLButtonElement>('[role="radio"]') ?? []).find(
+        (button) => button.textContent === label
+      );
+    await act(async () => {
+      radio("averages")!.click();
+    });
+    expect(chart?.querySelector('[aria-label="messages"]')?.getAttribute("aria-valuetext")).toBe(
+      "15"
+    );
+
+    await act(async () => {
+      radio("session")!.click();
+    });
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/analytics/compression?tokenWindow=session",
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
     );
   });
 

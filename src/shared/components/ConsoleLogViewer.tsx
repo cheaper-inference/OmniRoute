@@ -17,6 +17,7 @@ import Select from "./Select";
  */
 
 import { useState, useEffect, useRef, useCallback } from "react";
+import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
 import { copyToClipboard } from "@/shared/utils/clipboard";
 import { isPinnedToBottom } from "@/shared/utils/scrollFollow";
 
@@ -74,10 +75,11 @@ const getText = (entry: LogEntry) => stringifyValue(entry.msg || entry.message |
 const getComponent = (entry: LogEntry) => stringifyValue(entry.component || entry.module || "");
 const getCorrelationId = (entry: LogEntry) => stringifyValue(entry.correlationId);
 
-function formatLogTime(ts: string, locale: string, range: string): string {
+function formatLogTime(ts: string, locale: string, range: string, timeZone: string): string {
   try {
     const d = new Date(ts);
     return d.toLocaleString(locale, {
+      timeZone,
       ...(range !== "1h" ? ({ year: "numeric", month: "2-digit", day: "2-digit" } as const) : {}),
       hour12: false,
       hour: "2-digit",
@@ -160,6 +162,7 @@ function ConsoleStatus({
   range,
   lastUpdated,
   locale,
+  timeZone,
 }: {
   paused: boolean;
   viewingHistory: boolean;
@@ -168,6 +171,7 @@ function ConsoleStatus({
   range: string;
   lastUpdated: Date | null;
   locale: string;
+  timeZone: string;
 }) {
   const tv = useTranslations("logs.consoleViewer");
   const tc = useTranslations("common");
@@ -185,12 +189,14 @@ function ConsoleStatus({
       {frozen && <span>{tv("paused")}</span>}
       {scanLimited && <span>{tv("scanLimited")}</span>}
       <span>{tv("entryCount", { count })}</span>
-      <span className="text-text-muted/50">•</span>
+      <span aria-hidden="true">•</span>
       <span>{rangeLabel(range, tv, tc, tl)}</span>
       {lastUpdated && (
         <>
-          <span className="text-text-muted/50">•</span>
-          <span>{tv("updatedAt", { time: lastUpdated.toLocaleTimeString(locale) })}</span>
+          <span aria-hidden="true">•</span>
+          <span>
+            {tv("updatedAt", { time: lastUpdated.toLocaleTimeString(locale, { timeZone }) })}
+          </span>
         </>
       )}
     </div>
@@ -202,6 +208,7 @@ function LogRow({
   idx,
   copied,
   locale,
+  timeZone,
   range,
   onCopy,
 }: {
@@ -209,6 +216,7 @@ function LogRow({
   idx: number;
   copied: boolean;
   locale: string;
+  timeZone: string;
   range: string;
   onCopy: (entry: LogEntry, idx: number) => void;
 }) {
@@ -231,7 +239,7 @@ function LogRow({
     >
       {/* Timestamp */}
       <span className="text-[var(--ci-log-trace)] whitespace-nowrap shrink-0 select-none">
-        {formatLogTime(entry.timestamp, locale, range)}
+        {formatLogTime(entry.timestamp, locale, range, timeZone)}
       </span>
 
       {/* Level badge */}
@@ -319,6 +327,7 @@ function AutoScrollButton({ autoScroll, onToggle }: { autoScroll: boolean; onTog
 
 export default function ConsoleLogViewer() {
   const locale = useLocale();
+  const timeZone = useDisplayTimeZone();
   const t = useTranslations("loggers");
   const tv = useTranslations("logs.consoleViewer");
   const tc = useTranslations("common");
@@ -567,6 +576,7 @@ export default function ConsoleLogViewer() {
           range={range}
           lastUpdated={lastUpdated}
           locale={locale}
+          timeZone={timeZone}
         />
       </div>
 
@@ -580,7 +590,7 @@ export default function ConsoleLogViewer() {
           description={
             <>
               {error}
-              <span className="ml-2 text-xs opacity-70">— {tv("fileLoggingRequired")}</span>
+              <span className="ml-2 text-xs">— {tv("fileLoggingRequired")}</span>
             </>
           }
         />
@@ -624,6 +634,7 @@ export default function ConsoleLogViewer() {
                 idx={idx}
                 copied={copiedIdx === idx}
                 locale={locale}
+                timeZone={timeZone}
                 range={range}
                 onCopy={handleCopy}
               />

@@ -17,6 +17,27 @@ import { SignJWT, jwtVerify, type JWTPayload } from "jose";
 export const DASHBOARD_SESSION_COOKIE = "auth_token";
 export const DASHBOARD_SESSION_CLAIM = "authenticated";
 
+/** Default dashboard session lifetime: 30 days, in seconds (Seg3 hardening bound). */
+export const DASHBOARD_SESSION_DEFAULT_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
+/** No env value may extend a session past the 30-day hardening bound. */
+const DASHBOARD_SESSION_MAX_AGE_CEILING_HOURS = 24 * 30;
+
+/**
+ * Dashboard session lifetime in seconds. `DASHBOARD_SESSION_MAX_AGE_HOURS`
+ * (integer hours) opts into a shorter session — 9router ships 24 h. Unset,
+ * blank or invalid values keep the 30-day default; values above the ceiling
+ * clamp to it, so the knob can only shorten a session. Both the JWT expiry
+ * (mintDashboardSessionToken) and every `auth_token` cookie maxAge read this,
+ * so the browser drops the cookie on the same schedule the token expires.
+ */
+export function dashboardSessionMaxAgeSeconds(): number {
+  const raw = process.env.DASHBOARD_SESSION_MAX_AGE_HOURS;
+  if (!raw) return DASHBOARD_SESSION_DEFAULT_MAX_AGE_SECONDS;
+  const hours = Number.parseInt(raw, 10);
+  if (!Number.isFinite(hours) || hours < 1) return DASHBOARD_SESSION_DEFAULT_MAX_AGE_SECONDS;
+  return Math.min(hours, DASHBOARD_SESSION_MAX_AGE_CEILING_HOURS) * 3600;
+}
+
 /** Sessions issued before this second (unix seconds) are no longer valid. Set on a password change. */
 export const SESSIONS_VALID_AFTER_SETTING = "sessionsValidAfter";
 /** Ids (`jti`) of sessions that signed out before they expired, kept until their own expiry. */
@@ -30,12 +51,19 @@ export type RevokedSession = { jti: string; exp: number };
  * issue time and an id, which is what `verifyDashboardSessionToken` needs to honour a password
  * change or a sign-out before the 30 days are up.
  */
-export async function mintDashboardSessionToken(secret: Uint8Array): Promise<string> {
-  return new SignJWT({ [DASHBOARD_SESSION_CLAIM]: true })
+export async function mintDashboardSessionToken(
+  secret: Uint8Array,
+  options?: { passkeyId?: unknown }
+): Promise<string> {
+  const claims: JWTPayload = { [DASHBOARD_SESSION_CLAIM]: true };
+  if (typeof options?.passkeyId === "string" && options.passkeyId.length > 0) {
+    claims.passkeyId = options.passkeyId;
+  }
+  return new SignJWT(claims)
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setJti(crypto.randomUUID())
-    .setExpirationTime("30d")
+    .setExpirationTime(Math.floor(Date.now() / 1000) + dashboardSessionMaxAgeSeconds())
     .sign(secret);
 }
 
@@ -62,6 +90,22 @@ export function addRevokedSession(
  * stay valid until the first password change. Fails closed: if the settings cannot be read the
  * session is not trusted.
  */
+/**
+ * A session or MFA-pending token that names a passkey dies with that passkey.
+ * Password sessions carry no claim and do not touch the passkeys table.
+ * A lookup error fails closed.
+ */
+async function passkeyClaimStillValid(payload: JWTPayload): Promise<boolean> {
+  const passkeyId = payload.passkeyId;
+  if (typeof passkeyId !== "string" || passkeyId.length === 0) return true;
+  try {
+    const { getPasskeyById } = await import("@/lib/db/passkeys");
+    return getPasskeyById(passkeyId) !== null;
+  } catch {
+    return false;
+  }
+}
+
 async function isDashboardSessionEnded(payload: JWTPayload): Promise<boolean> {
   try {
     const { getCachedSettings } = await import("@/lib/db/readCache");
@@ -103,7 +147,9 @@ export async function verifyDashboardSessionToken(
   try {
     const { payload } = await jwtVerify(token, secret, { algorithms: ["HS256"] });
     if (payload[DASHBOARD_SESSION_CLAIM] === true) {
-      return (await isDashboardSessionEnded(payload)) ? null : payload;
+      if (await isDashboardSessionEnded(payload)) return null;
+      if (!(await passkeyClaimStillValid(payload))) return null;
+      return payload;
     }
     return null;
   } catch {
@@ -124,8 +170,15 @@ export const MFA_PENDING_MAX_AGE_SECONDS = 5 * 60;
 const MFA_PENDING_CLAIM = "mfaPending";
 const MFA_PENDING_AUDIENCE = "omniroute:dashboard-mfa-pending";
 
-export async function mintMfaPendingToken(secret: Uint8Array): Promise<string> {
-  return new SignJWT({ [MFA_PENDING_CLAIM]: true })
+export async function mintMfaPendingToken(
+  secret: Uint8Array,
+  options?: { passkeyId?: unknown }
+): Promise<string> {
+  const claims: JWTPayload = { [MFA_PENDING_CLAIM]: true };
+  if (typeof options?.passkeyId === "string" && options.passkeyId.length > 0) {
+    claims.passkeyId = options.passkeyId;
+  }
+  return new SignJWT(claims)
     .setProtectedHeader({ alg: "HS256" })
     .setAudience(MFA_PENDING_AUDIENCE)
     .setIssuedAt()
@@ -149,7 +202,9 @@ export async function verifyMfaPendingToken(
       return null;
     }
     // A password change since the first factor was accepted voids the pending login too.
-    return (await isDashboardSessionEnded(payload)) ? null : payload;
+    if (await isDashboardSessionEnded(payload)) return null;
+    if (!(await passkeyClaimStillValid(payload))) return null;
+    return payload;
   } catch {
     return null;
   }
