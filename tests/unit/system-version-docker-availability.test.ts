@@ -58,9 +58,16 @@ function setInstallMode(t: TestContext, mode: "docker-image" | "docker-trigger" 
   process.env.pm_exec_path =
     mode === "npm" ? path.join(PROJECT_ROOT, "node_modules/omniroute/bin/omniroute.mjs") : "";
   const gitDir = path.join(PROJECT_ROOT, ".git");
+  const gitHead = path.join(gitDir, "HEAD");
   const moduleDir = path.join(PROJECT_ROOT, "src/lib/system");
   t.mock.method(fs, "existsSync", (candidate: fs.PathLike) => {
-    if (candidate === gitDir || (mode === "npm" && candidate === moduleDir)) return false;
+    if (
+      candidate === gitDir ||
+      candidate === gitHead ||
+      (mode === "npm" && candidate === moduleDir)
+    ) {
+      return false;
+    }
     return existsSync(candidate);
   });
   syncBuiltinESMExports();
