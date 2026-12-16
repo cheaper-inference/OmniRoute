@@ -105,9 +105,42 @@ function promoteStrayReasoningEffort(body, model: unknown) {
 }
 
 function normalizeOpenAIResponsesRequest(body, model: unknown) {
+// DEVINFRA_RESPONSES_TOOL_NAME_FLATTEN — the Responses wire requires function tools in
+// the flat shape { type: "function", name, description, parameters }. The Chat Completions
+// shape nests them ({ type: "function", function: { name, ... } }) and a Responses upstream
+// rejects the whole body with 400 Missing required parameter: 'tools[N].name'.
+function __devInfraFlattenResponsesTools(tools) {
+  if (!Array.isArray(tools)) return tools;
+  const flattened = [];
+  for (const value of tools) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) continue;
+    if (value.type !== "function") {
+      flattened.push(value);
+      continue;
+    }
+    const declaredName = typeof value.name === "string" ? value.name.trim() : "";
+    if (declaredName) {
+      flattened.push(value);
+      continue;
+    }
+    const nested = value.function && typeof value.function === "object" && !Array.isArray(value.function) ? value.function : null;
+    const name = nested && typeof nested.name === "string" ? nested.name.trim() : "";
+    if (!name) continue;
+    const flat = { ...value, type: "function", name };
+    delete flat.function;
+    if (flat.description === undefined && typeof nested.description === "string") flat.description = nested.description;
+    if (flat.parameters === undefined && nested.parameters !== undefined) flat.parameters = nested.parameters;
+    if (flat.strict === undefined && nested.strict !== undefined) flat.strict = nested.strict;
+    flattened.push(flat);
+  }
+  return flattened;
+}
+
   if (!body || typeof body !== "object") return body;
 
   const normalized = promoteStrayReasoningEffort({ ...body }, model);
+
+  normalized.tools = __devInfraFlattenResponsesTools(normalized.tools);
 
   // #10165 safety net: if a chat-shaped body reached Responses normalization
   // without input, promote messages → input and map token/format fields.
