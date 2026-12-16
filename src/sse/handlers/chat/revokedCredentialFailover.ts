@@ -2,7 +2,10 @@ import { ACCOUNT_DEACTIVATED_SIGNALS } from "@omniroute/open-sse/services/accoun
 import { codexAccountId } from "@omniroute/open-sse/services/codexAccountHeaders.ts";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { getProviderConnections } from "@/lib/db/providers";
-import type { RevokedCredentialFailoverMode } from "@/shared/constants/revokedCredentialFailover";
+import {
+  resolveRevokedCredentialFailoverMode,
+  type RevokedCredentialFailoverMode,
+} from "@/shared/constants/revokedCredentialFailover";
 
 /**
  * Request-scoped enforcement of the `revokedCredentialFailover` setting
@@ -182,6 +185,96 @@ export async function listBlockedConnectionIds(
     ...entry.failedConnectionIds,
     ...blockedConnectionIds(guard, provider, connections),
   ]);
+}
+
+type RevokedFailoverLog = { warn: (tag: string, message: string) => void };
+
+/** One provider dispatch's view of the setting: the provider, its mode and the request's guard. */
+export type RevokedCredentialFailoverScope = {
+  provider: string;
+  mode: RevokedCredentialFailoverMode;
+  guard: RevokedCredentialFailoverGuard;
+};
+
+/**
+ * Starts the setting for one provider dispatch (handleSingleModelChat). A combo shares one
+ * guard across its targets; a plain request starts with an empty one. An absent setting or
+ * "any-account" changes nothing.
+ */
+export function startRevokedCredentialFailover(
+  settings: unknown,
+  provider: string,
+  guard: RevokedCredentialFailoverGuard | null | undefined
+): RevokedCredentialFailoverScope {
+  return {
+    provider,
+    mode: resolveRevokedCredentialFailoverMode(settings, provider),
+    guard: guard ?? createRevokedCredentialFailoverGuard(),
+  };
+}
+
+/**
+ * The local refusal for a dispatch a revocation earlier in this request already closed: "none"
+ * was recorded for the provider, or the pinned account is one the guard blocks. Null otherwise.
+ */
+export async function revokedCredentialFailoverRefusal(
+  scope: RevokedCredentialFailoverScope,
+  args: { model: string; forcedConnectionId: string | null; log: RevokedFailoverLog }
+): Promise<Response | null> {
+  const { guard, provider } = scope;
+  if (!guard.has(provider)) return null;
+  const blocked = await listBlockedConnectionIds(guard, provider);
+  const pinnedBlocked = args.forcedConnectionId !== null && blocked.has(args.forcedConnectionId);
+  if (!isProviderFailoverBlocked(guard, provider) && !pinnedBlocked) return null;
+  args.log.warn(
+    "AUTH",
+    `${provider}/${args.model} not dispatched: an account was revoked earlier in this request and revokedCredentialFailover blocks this one`
+  );
+  return revokedCredentialFailoverBlockedResponse(provider);
+}
+
+/**
+ * Adds every account the guard closed for this provider to `excluded` and returns them (empty
+ * unless a revocation earlier in this request closed accounts).
+ */
+export async function excludeRevokedConnections(
+  scope: RevokedCredentialFailoverScope,
+  excluded: Set<string>
+): Promise<Set<string>> {
+  const blocked = await listBlockedConnectionIds(scope.guard, scope.provider);
+  for (const id of blocked) excluded.add(id);
+  return blocked;
+}
+
+/**
+ * After a failed attempt: under a mode other than "any-account", a revocation-class 401
+ * closes `account` (the one that received it) for the rest of this request, pinned or not, so
+ * later combo targets respect it too. Returns the mode applied; null records nothing and
+ * leaves the default failover exactly as it was.
+ */
+export function recordRevokedCredentialFailure(
+  scope: RevokedCredentialFailoverScope,
+  result: FailedResult | null | undefined,
+  args: {
+    connectionId: string;
+    providerSpecificData: unknown;
+    model: string;
+    log: RevokedFailoverLog;
+  }
+): GuardEntry["mode"] | null {
+  const { mode, provider } = scope;
+  if (mode === "any-account" || !isRevokedCredentialFailure(result)) return null;
+  recordRevokedCredential(scope.guard, {
+    provider,
+    mode,
+    connectionId: args.connectionId,
+    providerSpecificData: args.providerSpecificData,
+  });
+  args.log.warn(
+    "AUTH",
+    `${provider}/${args.model} account revoked (401); revokedCredentialFailover=${mode}`
+  );
+  return mode;
 }
 
 /**

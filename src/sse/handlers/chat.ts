@@ -9,14 +9,13 @@ import { buildClientRawRequest, resolveDispatchClientRawRequest } from "./chat/c
 import type { ComboStalledConnections } from "./chat/comboStalledConnections.ts";
 import {
   createRevokedCredentialFailoverGuard,
-  isProviderFailoverBlocked,
-  isRevokedCredentialFailure,
-  listBlockedConnectionIds,
-  recordRevokedCredential,
+  excludeRevokedConnections,
+  recordRevokedCredentialFailure,
   revokedCredentialFailoverBlockedResponse,
+  revokedCredentialFailoverRefusal,
+  startRevokedCredentialFailover,
   type RevokedCredentialFailoverGuard,
 } from "./chat/revokedCredentialFailover.ts";
-import { resolveRevokedCredentialFailoverMode } from "@/shared/constants/revokedCredentialFailover";
 export { buildClientRawRequest, resolveDispatchClientRawRequest };
 import { withOmniRouteVersionHeader } from "@/domain/omnirouteResponseMeta";
 import { normalizeReasoningRequest } from "@/shared/reasoning/effortStandardization";
@@ -2140,24 +2139,18 @@ async function handleSingleModelChat(
   let initialPreselectedCredentials = runtimeOptions.preselectedCredentials;
   // revokedCredentialFailover (opt-in; absent or "any-account" changes nothing): a
   // revocation-class 401 earlier in this request closes that account and, by the provider's
-  // mode, its workspace siblings or every other account of the provider. A combo shares one
-  // guard across its targets; a plain request starts with an empty one.
-  const revokedFailoverMode = resolveRevokedCredentialFailoverMode(cachedRuntimeSettings, provider);
-  const revokedFailoverGuard =
-    runtimeOptions.revokedCredentialFailoverGuard ?? createRevokedCredentialFailoverGuard();
-  if (revokedFailoverGuard.has(provider)) {
-    const blocked = await listBlockedConnectionIds(revokedFailoverGuard, provider);
-    if (
-      isProviderFailoverBlocked(revokedFailoverGuard, provider) ||
-      (hasForcedConnection && blocked.has(forcedConnectionId))
-    ) {
-      log.warn(
-        "AUTH",
-        `${provider}/${model} not dispatched: an account was revoked earlier in this request and revokedCredentialFailover blocks this one`
-      );
-      return withRoutingTelemetry(revokedCredentialFailoverBlockedResponse(provider), null);
-    }
-  }
+  // mode, its workspace siblings or every other account of the provider.
+  const revokedFailover = startRevokedCredentialFailover(
+    cachedRuntimeSettings,
+    provider,
+    runtimeOptions.revokedCredentialFailoverGuard
+  );
+  const revokedFailoverRefusal = await revokedCredentialFailoverRefusal(revokedFailover, {
+    model,
+    forcedConnectionId: hasForcedConnection ? forcedConnectionId : null,
+    log,
+  });
+  if (revokedFailoverRefusal) return withRoutingTelemetry(revokedFailoverRefusal, null);
   // ANTIGRAVITY_ACCOUNT_LEASE_ENABLED (#10011 re-land): off ⇒ every `agy.*` branch is inert
   // and selection/dispatch behave exactly as before. `attempted` survives a loop restart.
   const agy = agyLease.startAntigravityLeaseRequest(provider, runtimeOptions.correlationId);
@@ -2177,10 +2170,10 @@ async function handleSingleModelChat(
   requestAttemptLoop: while (true) {
     const excludedConnectionIds = new Set<string>(agy.on ? agy.attempted : []);
     // Empty unless revokedCredentialFailover closed accounts earlier in this request.
-    const revokedBlockedIds = revokedFailoverGuard.has(provider)
-      ? await listBlockedConnectionIds(revokedFailoverGuard, provider)
-      : new Set<string>();
-    for (const id of revokedBlockedIds) excludedConnectionIds.add(id);
+    const revokedBlockedIds = await excludeRevokedConnections(
+      revokedFailover,
+      excludedConnectionIds
+    );
     let lastError = requestRetryLastError;
     let lastStatus = requestRetryLastStatus;
     let lastCooldownMs = requestRetryLastCooldownMs;
@@ -3367,24 +3360,13 @@ async function handleSingleModelChat(
       }
 
       // revokedCredentialFailover (opt-in): remember a revoked account for the rest of this
-      // request, pinned or not, so later combo targets respect it too. "any-account" (the
-      // default) records nothing and leaves the failover below exactly as it was.
-      const revokedFailoverBlock =
-        revokedFailoverMode !== "any-account" && isRevokedCredentialFailure(result)
-          ? revokedFailoverMode
-          : null;
-      if (revokedFailoverBlock) {
-        recordRevokedCredential(revokedFailoverGuard, {
-          provider,
-          mode: revokedFailoverBlock,
-          connectionId: credentials.connectionId,
-          providerSpecificData: credentials.providerSpecificData,
-        });
-        log.warn(
-          "AUTH",
-          `${provider}/${model} account revoked (401); revokedCredentialFailover=${revokedFailoverBlock}`
-        );
-      }
+      // request. "any-account" (the default) records nothing (null) and changes nothing below.
+      const revokedFailoverBlock = recordRevokedCredentialFailure(revokedFailover, result, {
+        connectionId: credentials.connectionId,
+        providerSpecificData: credentials.providerSpecificData,
+        model,
+        log,
+      });
 
       // An explicit pin (combo step `connectionId` / `x-omniroute-connection`) is an
       // operator instruction, not a suggestion: the account cooldown above is still
@@ -3422,11 +3404,8 @@ async function handleSingleModelChat(
         );
         excludedConnectionIds.add(credentials.connectionId).add(servedConnectionId);
         // "other-workspace": the revoked account's workspace siblings are closed as well.
-        if (revokedFailoverBlock) {
-          for (const id of await listBlockedConnectionIds(revokedFailoverGuard, provider)) {
-            excludedConnectionIds.add(id);
-          }
-        }
+        if (revokedFailoverBlock)
+          await excludeRevokedConnections(revokedFailover, excludedConnectionIds);
         lastError = result.error;
         lastStatus = result.status;
         requestRetryLastError = result.error;
