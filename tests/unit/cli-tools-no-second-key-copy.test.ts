@@ -164,7 +164,9 @@ test("omp POST: the key goes to models.yml and not into agent.db", async () => {
 
   assert.equal(res.status, 200);
   const models = fs.readFileSync(path.join(TEST_HOME, ".omp", "agent", "models.yml"), "utf8");
-  assert.match(models, /key-for-copy-test/);
+  // models.yml names the environment variable; the key itself is never written to disk.
+  assert.doesNotMatch(models, /key-for-copy-test/);
+  assert.match(models, /apiKey: OMNIROUTE_API_KEY/);
   assert.deepEqual(ompCredentialRows("omniroute"), []);
 });
 
