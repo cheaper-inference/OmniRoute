@@ -496,6 +496,32 @@ export function createStreamController({
   return controller;
 }
 
+/** Google SSE error frame for Cloud Code clients, without the OpenAI [DONE]. */
+function buildAntigravityStreamErrorChunks(
+  statusCode: number,
+  publicErrorMessage: string
+): Uint8Array[] {
+  const rpcStatus =
+    statusCode === 429
+      ? "RESOURCE_EXHAUSTED"
+      : statusCode === 504
+        ? "DEADLINE_EXCEEDED"
+        : statusCode === 502 || statusCode === 503
+          ? "UNAVAILABLE"
+          : statusCode === 401 || statusCode === 403
+            ? "PERMISSION_DENIED"
+            : statusCode === 400
+              ? "INVALID_ARGUMENT"
+              : "INTERNAL";
+  return encodeSseEvent({
+    error: {
+      code: statusCode,
+      message: publicErrorMessage,
+      status: rpcStatus,
+    },
+  });
+}
+
 export function buildStreamErrorChunks(
   errorMsg: string,
   statusCode: number,
@@ -553,32 +579,15 @@ export function buildStreamErrorChunks(
   }
 
   // A Cloud Code client parses each `data:` payload as protobuf-JSON and ends
-  // the turn on its own last candidate. The OpenAI fallback below is
-  // unparseable for it and its trailing `data: [DONE]` is fatal (proto: syntax
-  // error (line 1:1): unexpected token [), so the IDE drops the turn instead of
-  // surfacing the real error. Frame it the way Google's own SSE does.
-  if (clientResponseFormat === FORMATS.ANTIGRAVITY) {
-    const rpcStatus =
-      statusCode === 429
-        ? "RESOURCE_EXHAUSTED"
-        : statusCode === 504
-          ? "DEADLINE_EXCEEDED"
-          : statusCode === 502 || statusCode === 503
-            ? "UNAVAILABLE"
-            : statusCode === 401 || statusCode === 403
-              ? "PERMISSION_DENIED"
-              : statusCode === 400
-                ? "INVALID_ARGUMENT"
-                : "INTERNAL";
-    return encodeSseEvent({
-      error: {
-        code: statusCode,
-        message: publicErrorMessage,
-        status: rpcStatus,
-      },
-    });
-  }
-  const errorEvent = {
+// the turn on its own last candidate. The OpenAI fallback below is
+// unparseable for it and its trailing `data: [DONE]` is fatal (proto: syntax
+// error (line 1:1): unexpected token [), so the IDE drops the turn instead of
+// surfacing the real error. Frame it the way Google's own SSE does.
+if (clientResponseFormat === FORMATS.ANTIGRAVITY) {
+  return buildAntigravityStreamErrorChunks(statusCode, publicErrorMessage);
+}
+
+const errorEvent = {
     object: "chat.completion.chunk",
     choices: [
       {
