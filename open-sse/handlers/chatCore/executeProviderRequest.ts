@@ -139,6 +139,7 @@ type ChatLog =
   | undefined;
 
 export type ExecuteProviderRequestDeps = {
+  trustedComboLiveTest?: boolean;
   cachePrincipalId?: string | null;
   agentGoalPolicy: AgentGoalPolicy;
   assertManagedLeaseFence: (attemptConnectionId: string | null | undefined) => void;
@@ -441,7 +442,11 @@ export async function executeProviderRequest(
               onDispatch: noteUpstreamDispatch,
               canDispatch: () => {
                 assertManagedLeaseFence(attemptConnectionId);
-                return canDispatchQueuedAccount(attemptConnectionId, modelToCall);
+                return canDispatchQueuedAccount(
+                  attemptConnectionId,
+                  modelToCall,
+                  deps.trustedComboLiveTest === true
+                );
               },
             };
           };
