@@ -11,6 +11,7 @@
 import { createHash } from "node:crypto";
 import { isPassiveCodex } from "./passiveCodex.ts";
 import type { RefreshLogger } from "./shared.ts";
+import { connectionCircuitBreakerName } from "../connectionCircuitBreaker.ts";
 import { isUnrecoverableRefreshError, NO_REFRESH_NEEDED } from "./shared.ts";
 
 // ─── Circuit Breaker State ──────────────────────────────────────────────────
@@ -62,8 +63,8 @@ function breakerKey(
   scope: TokenRefreshBreakerScope
 ): string {
   if (scope !== "connection") return provider;
-  const trimmed = typeof connectionId === "string" ? connectionId.trim() : "";
-  return trimmed ? `${provider}::conn::${trimmed}` : provider;
+  const raw = typeof connectionId === "string" && connectionId.trim() !== "" ? connectionId : "";
+  return raw ? connectionCircuitBreakerName(provider, raw) : provider;
 }
 
 function evictExpiredBreakerEntries(now: number): void {

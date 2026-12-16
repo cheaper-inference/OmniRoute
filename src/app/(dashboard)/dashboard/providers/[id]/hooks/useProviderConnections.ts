@@ -49,6 +49,40 @@ import {
 
 // Max connection ids accepted per bulk request — mirrors API-side cap.
 const MAX_BULK_IDS = 100;
+
+type Translate = ReturnType<typeof useTranslations>;
+
+/** Apply one activation flag to a selection, chunked to the API's batch limit. */
+async function patchActivationChunks(
+  ids: string[],
+  isActive: boolean,
+  t: Translate
+): Promise<{ updated: number; notFound: number; blocked: number }> {
+  let updated = 0;
+  let notFound = 0;
+  let blocked = 0;
+  for (let i = 0; i < ids.length; i += MAX_BULK_IDS) {
+    const chunk = ids.slice(i, i + MAX_BULK_IDS);
+    const res = await fetch("/api/providers", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids: chunk, isActive }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(
+        data.error?.message ||
+          data.error ||
+          providerText(t, "batchUpdateFailed", "Batch update failed")
+      );
+    }
+    const data = await res.json();
+    updated += data.updated ?? 0;
+    notFound += Array.isArray(data.notFound) ? data.notFound.length : 0;
+    blocked += Array.isArray(data.blocked) ? data.blocked.length : 0;
+  }
+  return { updated, notFound, blocked };
+}
 const PAGE_SIZE = 50;
 
 // ──── module-level fetch helpers ────────────────────────────────────────────
@@ -509,7 +543,26 @@ export function useProviderConnections(
         body: JSON.stringify({ isActive }),
       });
       if (res.ok) {
-        setConnections((prev: any[]) => prev.map((c) => (c.id === id ? { ...c, isActive } : c)));
+        const result = z
+          .object({ connection: z.object({ isActive: z.boolean() }) })
+          .safeParse(await res.json().catch(() => null));
+        if (result.success === false) {
+          notify.error(t("failedSaveConnectionRetry"));
+          return;
+        }
+        const appliedIsActive = result.data.connection.isActive;
+        setConnections((prev) =>
+          prev.map((c) => (c.id === id ? { ...c, isActive: appliedIsActive } : c))
+        );
+        if (appliedIsActive !== isActive) {
+          notify.warning(
+            providerText(
+              t,
+              "connectionActivationBlocked",
+              "Connection remains disabled because activation was blocked."
+            )
+          );
+        }
       }
     } catch (error) {
       console.log("Error updating connection status:", error);
@@ -954,32 +1007,24 @@ export function useProviderConnections(
     if (selectedIds.size === 0 || batchUpdating) return;
     setBatchUpdating(isActive ? "activate" : "deactivate");
     try {
-      const ids = Array.from(selectedIds);
-      let updated = 0;
-      let notFound = 0;
-      for (let i = 0; i < ids.length; i += MAX_BULK_IDS) {
-        const chunk = ids.slice(i, i + MAX_BULK_IDS);
-        const res = await fetch("/api/providers", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ids: chunk, isActive }),
-        });
-        if (!res.ok) {
-          const data = await res.json().catch(() => ({}));
-          throw new Error(
-            data.error?.message ||
-              data.error ||
-              providerText(t, "batchUpdateFailed", "Batch update failed")
-          );
-        }
-        const data = await res.json();
-        updated += data.updated ?? 0;
-        notFound += Array.isArray(data.notFound) ? data.notFound.length : 0;
-      }
+      const { updated, notFound, blocked } = await patchActivationChunks(
+        Array.from(selectedIds),
+        isActive,
+        t
+      );
 
       await fetchConnections();
 
-      if (updated === 0) {
+      if (blocked > 0) {
+        notify.warning(
+          providerText(
+            t,
+            "batchUpdateBlocked",
+            "{count} updated, {blocked} blocked, {missing} no longer exist.",
+            { count: updated, blocked, missing: notFound }
+          )
+        );
+      } else if (updated === 0) {
         notify.warning(t("batchUpdateNone"));
       } else if (notFound > 0) {
         notify.warning(t("batchUpdatePartial", { count: updated, skipped: notFound }));
