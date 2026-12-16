@@ -333,6 +333,12 @@ function cacheKey(
   return createHash("sha256").update(`kiro:${authMethod}:${seed}:${egress}`).digest("hex");
 }
 
+/** The models of one catalog page (`models`, or the older `availableModels`). */
+function catalogPageItems(data: RawRecord): unknown[] {
+  if (Array.isArray(data.models)) return data.models;
+  return Array.isArray(data.availableModels) ? data.availableModels : [];
+}
+
 /**
  * One discovery attempt, every page of it: either the live models, or the reason the
  * attempt produced none. The reason is a code or an HTTP status — never a message. A page
@@ -362,12 +368,7 @@ async function tryFetchModels(
       });
       if (!response.ok) return { models: [], failure: { status: response.status } };
       const data = asRecord(await response.json());
-      const pageItems = Array.isArray(data.models)
-        ? data.models
-        : Array.isArray(data.availableModels)
-          ? data.availableModels
-          : [];
-      items.push(...pageItems);
+      items.push(...catalogPageItems(data));
       nextToken = toNonEmptyString(data.nextToken);
       if (!nextToken) break;
     }

@@ -385,6 +385,17 @@ async function isKiroVersionGateResponse(response: Response): Promise<boolean> {
   }
 }
 
+/** Logs how to recover when Kiro answered with its version gate. */
+async function warnOnKiroVersionGate(
+  response: Response,
+  userAgent: unknown,
+  log?: ExecutorLog | null
+): Promise<void> {
+  if (await isKiroVersionGateResponse(response)) {
+    log?.warn?.("KIRO", kiroVersionGateHint(userAgent));
+  }
+}
+
 /**
  * KiroExecutor - Executor for Kiro AI (AWS CodeWhisperer)
  * Uses AWS CodeWhisperer streaming API with AWS EventStream binary format
@@ -535,9 +546,7 @@ export class KiroExecutor extends BaseExecutor {
     const { res: response, target: url } = await send(transformedBody, signal);
 
     if (!response.ok) {
-      if (await isKiroVersionGateResponse(response)) {
-        log?.warn?.("KIRO", kiroVersionGateHint(headers["User-Agent"]));
-      }
+      await warnOnKiroVersionGate(response, headers["User-Agent"], log);
       return { response, url, headers, transformedBody };
     }
 
