@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { RadioGroup, RadioGroupItem } from "@omniroute/ui-kit/radio-group";
 import { Button, Card, FileTrigger, Input, Toggle } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
+import DesktopUpdates, { saveDesktopField } from "@/shared/components/DesktopUpdates";
 import { useTheme } from "@/shared/hooks/useTheme";
 import { useIsElectron } from "@/shared/hooks/useElectron";
 import {
@@ -88,7 +89,7 @@ export default function AppearanceTab() {
       .catch(() => setLoading(false));
   }, []);
 
-  const updateSetting = async (key: string, value: any) => {
+  const persistSetting = async (key: string, value: unknown) => {
     try {
       const res = await fetch("/api/settings", {
         method: "PATCH",
@@ -98,10 +99,18 @@ export default function AppearanceTab() {
       if (res.ok) {
         setSettings((prev) => ({ ...prev, [key]: value }));
       }
+      return res.ok;
     } catch (err) {
       console.error("Failed to update", key, err);
+      return false;
     }
   };
+
+  const updateSetting = async (key: string, value: unknown) => {
+    await persistSetting(key, value);
+  };
+  const updateText = (key: string, field: HTMLInputElement) =>
+    saveDesktopField(field, () => persistSetting(key, field.value));
 
   // Reads a picked image and saves it as a data URL; the kit trigger already filtered the file
   // by type and size.
@@ -501,7 +510,7 @@ export default function AppearanceTab() {
                 type="text"
                 aria-label={t("appName")}
                 value={settings.instanceName || "OmniRoute"}
-                onChange={(e) => updateSetting("instanceName", e.target.value)}
+                onChange={(e) => updateText("instanceName", e.currentTarget)}
                 placeholder="OmniRoute"
                 maxLength={100}
                 className="w-48 shrink-0"
@@ -518,7 +527,7 @@ export default function AppearanceTab() {
                   type="text"
                   aria-label={t("customLogo")}
                   value={settings.customLogoUrl || ""}
-                  onChange={(e) => updateSetting("customLogoUrl", e.target.value)}
+                  onChange={(e) => updateText("customLogoUrl", e.currentTarget)}
                   className="flex-1"
                   placeholder="https://example.com/logo.png"
                   maxLength={2000}
@@ -594,7 +603,7 @@ export default function AppearanceTab() {
                   type="text"
                   aria-label={t("customFavicon")}
                   value={settings.customFaviconUrl || ""}
-                  onChange={(e) => updateSetting("customFaviconUrl", e.target.value)}
+                  onChange={(e) => updateText("customFaviconUrl", e.currentTarget)}
                   className="flex-1"
                   placeholder="https://example.com/favicon.ico"
                   maxLength={2000}
@@ -662,6 +671,7 @@ export default function AppearanceTab() {
               )}
             </div>
 
+            {isElectron && <DesktopUpdates settings />}
             {isElectron && (
               <div className="flex items-center justify-between pt-4 border-t border-border">
                 <div>

@@ -730,3 +730,69 @@ test("flag key and bootstrap env names stay stable", () => {
   assert.equal(ATTEMPT_TOKEN_ENV, "OMNIROUTE_EMBEDDED_BIND_TOKEN");
   assert.equal(DEFAULT_EMBEDDED_PORT, 20128);
 });
+
+test("desktop idle probes see a streamed request and a background tool on the actual private child", async () => {
+  const dir = makeWrapperDir();
+  const probe = await listenOnFreePort();
+  const port = probe.port;
+  await new Promise((resolve) => probe.server.close(resolve));
+  fs.writeFileSync(
+    path.join(dir, "server.js"),
+    [
+      'const http = require("node:http");',
+      'const {spawn} = require("node:child_process");',
+      "let tool;",
+      "http.createServer((req, res) => {",
+      '  if (req.url === "/v1/responses") {res.write("stream"); return;}',
+      '  if (req.url === "/tool") tool = spawn(process.execPath, ["-e", "setTimeout(()=>{}, 15000)"]);',
+      '  if (req.url === "/done") tool.kill();',
+      '  res.end("ok");',
+      '}).listen(Number(process.env.PORT), "127.0.0.1");',
+    ].join("\n"),
+    "utf8"
+  );
+  const child = spawn(process.execPath, ["server-ws.mjs"], {
+    cwd: dir,
+    env: { ...process.env, PORT: String(port), [ATTEMPT_TOKEN_ENV]: "desktop-activity-test" },
+    stdio: ["ignore", "ignore", "ignore", "ipc"],
+  });
+  const exited = new Promise((resolve) => child.once("exit", resolve));
+  const base = "http://127.0.0.1:" + port;
+  let id = 0;
+  const sample = () =>
+    new Promise<boolean>((resolve, reject) => {
+      const sequence = ++id;
+      const timeout = setTimeout(() => reject(new Error("Idle check timed out")), 1500);
+      function onMessage(message: { type: string; seq: number; busy: boolean; port: number }) {
+        if (
+          message.type !== "omniroute:idle-state" ||
+          message.seq !== sequence ||
+          message.port !== port
+        )
+          return;
+        clearTimeout(timeout);
+        child.off("message", onMessage);
+        resolve(message.busy);
+      }
+      child.on("message", onMessage);
+      child.send({ type: "omniroute:idle-check", seq: sequence });
+    });
+  try {
+    await waitForHttpOk(port, 5000);
+    assert.equal(await sample(), false);
+    const request = await fetch(base + "/v1/responses", { method: "POST" });
+    assert.equal(await sample(), true);
+    await request.body?.cancel();
+    await (await fetch(base + "/tool", { method: "POST" })).text();
+    assert.equal(await sample(), true);
+    await (await fetch(base + "/done", { method: "POST" })).text();
+    const deadline = Date.now() + 2500;
+    while (Date.now() < deadline && (await sample()))
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    assert.equal(await sample(), false);
+  } finally {
+    child.kill();
+    await exited;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

@@ -2173,6 +2173,27 @@
     "offers": "Promotions",
     "onboarding": "Onboarding"
   },
+  "desktopUpdates": {
+    "title": "Install when idle",
+    "description": "After you download an update, wait until you and the app are inactive. You can postpone the restart during a 30-second countdown.",
+    "quiet": "Quiet period",
+    "oneMinute": "1 minute",
+    "minutes": "{minutes} minutes",
+    "download": "Download version {version}",
+    "downloading": "Downloading…",
+    "install": "Restart and install now",
+    "later": "Later",
+    "pending": "Version {version} is ready. Open Settings → Appearance to install.",
+    "waiting": "Version {version} will install when your computer and OmniRoute are idle.",
+    "activityReview": "Restart paused. Check file permissions and active jobs before reviewing unrecognized files in DATA_DIR/desktop-activity.",
+    "countdown": "Restarting for version {version} in {seconds} seconds.",
+    "deferred": "Version {version} is postponed. You can install it manually.",
+    "verified": "Version {version} is running and the dashboard and server are ready.",
+    "recovery": "Could not verify the update from {previous} to {version}. Automatic installation is paused. Check your installed version and restart manually.",
+    "retry": "Retry",
+    "loadFailed": "Could not load desktop update settings.",
+    "failed": "Could not complete the update action. Check desktop update preferences and try again."
+  },
   "home": {
     "quickStart": "Quick Start",
     "quickStartDesc": "Get up and running in 4 steps. Connect providers, route models, monitor everything.",

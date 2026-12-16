@@ -126,10 +126,13 @@ const VALID_CHANNELS = {
     "check-for-updates",
     "download-update",
     "install-update",
+    "get-idle-update",
+    "configure-idle-update",
+    "defer-idle-update",
     "get-app-version",
   ],
-  send: ["window-minimize", "window-maximize", "window-close"],
-  receive: ["server-status", "port-changed", "update-status"],
+  send: ["window-minimize", "window-maximize", "window-close", "idle-report"],
+  receive: ["server-status", "port-changed", "update-status", "idle-update", "idle-check"],
 };
 ```
 
@@ -143,6 +146,9 @@ Exposed methods:
 | `restartServer()`                                                 | invoke                     |
 | `getAppVersion()`                                                 | invoke                     |
 | `checkForUpdates()` / `downloadUpdate()` / `installUpdate()`      | invoke                     |
+| `getIdleUpdate()` / `configureIdleUpdate(settings)`               | invoke                     |
+| `deferIdleUpdate()`                                               | invoke                     |
+| `idle-update` / `idle-check`                                      | receive (returns disposer) |
 | `minimizeWindow()` / `maximizeWindow()` / `closeWindow()`         | send                       |
 | `onServerStatus(cb)` / `onPortChanged(cb)` / `onUpdateStatus(cb)` | receive (returns disposer) |
 
@@ -159,7 +165,7 @@ runtime to avoid native-module ABI mismatch with system Node:
 spawn(process.execPath, [serverScript], {
   cwd: NEXT_SERVER_PATH,
   env: { ...serverEnv, PORT, NODE_ENV: "production", ELECTRON_RUN_AS_NODE: "1", NODE_PATH },
-  stdio: "pipe",
+  stdio: idleSupported() ? ["pipe", "pipe", "pipe", "ipc"] : "pipe",
 });
 ```
 
@@ -167,7 +173,7 @@ Highlights:
 
 - `waitForServer()` polls the URL up to 30 s before showing the window (no blank screen on cold start).
 - `stdio: "pipe"` captures stdout/stderr; ready phrases (`Ready` / `listening`) emit `server-status: running` over IPC.
-- `before-quit` waits up to 5 s for graceful SIGTERM (WAL checkpoint) then sends SIGKILL.
+- `before-quit` waits up to 5 s for graceful SIGTERM (WAL checkpoint) then sends SIGKILL. Installation still waits up to five more seconds for the process to exit.
 - Port switcher in the tray (`20128`, `3000`, `8080`) stops and restarts the server, then reloads the BrowserWindow.
 
 ### Next free port (opt-in)
@@ -255,13 +261,57 @@ Set via `session.defaultSession.webRequest.onHeadersReceived`. Notable directive
 
 ## Auto-update
 
-Uses `electron-updater` with the GitHub provider (`cheaper-inference/OmniRoute`).
+The desktop app uses `electron-updater` with the GitHub provider (`cheaper-inference/OmniRoute`).
+The `update-status` channel reports `checking`, `available`, `not-available`,
+`downloading` (with `percent`), `downloaded` and `error`. The `idle-update` channel
+reports the quiet period, pending version, countdown and restart verification.
 
-- `autoDownload = false`, `autoInstallOnAppQuit = true`
-- Events forwarded to renderer via `update-status` IPC:
-  `checking`, `available`, `not-available`, `downloading` (with `percent`), `downloaded`, `error`
-- `installUpdate()` kills the server then calls `autoUpdater.quitAndInstall()`
-- Skipped in dev mode (`!app.isPackaged`)
+Install the packaged desktop release for your platform. Use the Windows NSIS installer,
+the macOS application or the Linux AppImage with in-app updates. The Microsoft Store
+manages its own updates. Remote-server, portable Windows, headless and development
+sessions do not offer idle installation.
+
+1. Use **Check for Updates** in the tray and open **Settings → Appearance**. Download
+   the offered version explicitly. OmniRoute never downloads it just because idle
+   installation is enabled.
+2. Turn on **Install when idle** and select a quiet period. The default is five minutes.
+   The dashboard shows the downloaded version and a 30-second restart countdown.
+   New activity interrupts the countdown. Choose **Later** to postpone that version
+   until you choose **Restart and install now**.
+3. Turn the setting off to restore the usual manual and install-on-quit behavior.
+   A version postponed with **Later** stays postponed. The dashboard must remain
+   loaded for automatic installation. A missing response postpones the update.
+4. After relaunch, check **Settings → Appearance**. Verification requires the expected
+   desktop version, a loaded dashboard, server readiness and a reply from the embedded
+   child on the correct port. If verification fails, automatic installation pauses. Check the installed
+   version and use the installer manually if needed.
+
+The shell checks operating-system idle time, active HTTP requests, uploads, streams,
+upstream fetches, tool processes, open dialogs, edited fields and views marked
+`data-desktop-busy="true"`.
+
+Local launchers publish work under `DATA_DIR/desktop-activity/` before admission.
+A scheduled occurrence stays busy through cleanup, pending delivery and unresolved
+approval, even when its dialog is closed or its worker exits. The scheduler clears
+its own record after reconciliation. A pending tool and media staging hold the
+restart independently. When work clears, a fresh quiet period must pass.
+
+The desktop can ignore a validated worktree, delegation, admission or media record
+only after the operating system confirms the owner has exited. Unknown or unreadable
+entries pause installation for review. Check file permissions and the owning job
+before moving an obsolete marker aside. The desktop never deletes a producer’s
+records. Immediately before the final check, it reserves a unique restart marker in
+`DATA_DIR/desktop-restart/`. A local producer checks for that marker after publishing
+its own activity and waits for the restart to finish before starting work. A remote
+router is never stopped.
+
+Settings and any pending restart record are in `DATA_DIR/desktop-updates.json`.
+To reset the feature, quit the desktop app and move that file aside. Keep a copy
+when investigating a failed restart. Uninstalling the desktop app uses the normal
+operating-system removal process. Leave the profile directory intact to retain
+settings. Use the original Windows drive path on Windows and the original Linux
+path in WSL. The desktop app rejects foreign absolute paths instead of creating
+another profile under the working directory.
 
 ## Build Pipeline
 

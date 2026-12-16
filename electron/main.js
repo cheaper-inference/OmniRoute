@@ -27,6 +27,7 @@ const {
   shell,
   session,
   Notification,
+  powerMonitor,
   dialog,
 } = require("electron");
 const path = require("path");
@@ -35,6 +36,19 @@ const fs = require("fs");
 const { isStoreEdition } = require("./lib/storeEdition");
 const storeEdition = isStoreEdition();
 const { autoUpdater } = storeEdition ? {} : require("electron-updater");
+const {
+  createIdleInstaller,
+  resolveProfilePath,
+  hasLocalActivity,
+  supportsIdleInstall,
+  updateLog,
+} = require("./lib/idleInstall");
+const {
+  checkChild,
+  checkDashboard,
+  matchesDashboard,
+  waitForChildExit,
+} = require("./lib/idleProbes");
 const { hasEncryptedCredentials } = require("./sqlite-inspection");
 const { killProcessTree } = require("./processTree");
 const { resolveServerEntry } = require("./lib/resolveServerEntry");
@@ -119,6 +133,7 @@ const REMOTE_SERVER_PREFS_PATH = path.join(
   resolveDataDir(null, process.env),
   "electron-preferences.json"
 );
+let embeddedDataDir = path.dirname(REMOTE_SERVER_PREFS_PATH);
 const electronPreferences = readPreferences(REMOTE_SERVER_PREFS_PATH);
 let closeBehavior = electronPreferences.closeBehavior;
 let remoteServerUrl = resolveRemoteServerUrl({
@@ -260,10 +275,18 @@ function tightenServerEnv(dataDir, serverEnvPath) {
 // desktop app persisted server.env under $XDG_CONFIG_HOME while the server it spawns
 // opened ~/.omniroute/storage.sqlite.
 function resolveDataDir(overridePath, env = process.env) {
-  if (overridePath && overridePath.trim()) return path.resolve(overridePath);
-
-  const configured = env.DATA_DIR?.trim();
-  if (configured) return path.resolve(configured);
+  const configured = overridePath?.trim() || env.DATA_DIR?.trim();
+  if (configured) {
+    try {
+      return resolveProfilePath(configured);
+    } catch {
+      dialog.showErrorBox(
+        "OmniRoute",
+        "Open this profile from the environment where it was created or select a native DATA_DIR."
+      );
+      process.exit(1);
+    }
+  }
 
   // Preserve an existing legacy dir so an upgrade never splits secrets from the database,
   // unless the platform dir holds the database and the legacy dir does not.
@@ -301,10 +324,6 @@ function hasDatabase(dir) {
 function getPreferredEnvFilePath(env = process.env) {
   const candidates = [];
 
-  if (env.DATA_DIR?.trim()) {
-    candidates.push(path.join(path.resolve(env.DATA_DIR.trim()), ".env"));
-  }
-
   candidates.push(path.join(resolveDataDir(null, env), ".env"));
   candidates.push(path.join(process.cwd(), ".env"));
 
@@ -315,8 +334,11 @@ function getPreferredEnvFilePath(env = process.env) {
 const STORE_UPDATE_MESSAGE = "Updates are delivered by the Microsoft Store.";
 if (!storeEdition) {
   autoUpdater.autoDownload = false;
-  autoUpdater.autoInstallOnAppQuit = true;
-  autoUpdater.logger = console;
+  // Keep downloads deferrable on macOS. The guarded before-quit path also
+  // works when the user changes their preference after the download.
+  autoUpdater.autoInstallOnAppQuit = false;
+  // Avoid updater diagnostics that can include download URLs and cache paths.
+  autoUpdater.logger = null;
 }
 
 // ── Helper: Send IPC event to renderer (#5) ────────────────
@@ -327,39 +349,185 @@ function sendToRenderer(channel, data) {
 }
 
 // ── Helper: Wait for server process exit with timeout (#2) ─
-async function waitForServerExit(proc, timeoutMs = 5000) {
-  if (!proc) return;
-  await Promise.race([
-    new Promise((r) => proc.once("exit", r)),
-    new Promise((r) =>
-      setTimeout(() => {
-        try {
-          // #3347: force-kill the whole tree (Windows leaves grandchildren alive on a
-          // bare SIGKILL of the direct child, keeping omniroute.exe locked).
-          killProcessTree(proc, { signal: "SIGKILL" });
-        } catch {
-          /* already dead */
-        }
-        r();
-      }, timeoutMs)
-    ),
-  ]);
+function waitForServerExit(proc, timeoutMs = 5000) {
+  return waitForChildExit(
+    proc,
+    (child) => killProcessTree(child, { signal: "SIGKILL" }),
+    timeoutMs
+  );
+}
+
+let availableVersion = null;
+let downloading = false;
+let updateStoppedServer = false;
+let updateTimer = null;
+
+function idleSupported() {
+  return supportsIdleInstall({
+    platform: process.platform,
+    env: process.env,
+    storeEdition: storeEdition || process.mas === true,
+    isDev,
+    remoteServerUrl,
+    headless: isHeadlessMode(),
+  });
+}
+
+// Only the local main frame can change update preferences.
+function localDashboard(event) {
+  if (!idleSupported() || !mainWindow || mainWindow.isDestroyed()) return false;
+  return matchesDashboard(event, mainWindow.webContents, getServerUrl());
+}
+
+function publishIdleUpdate(status) {
+  if (!autoUpdater) return;
+  if (!status.supported) return;
+  sendToRenderer("idle-update", { ...status, available: availableVersion, downloading });
+  if (status.seconds === 30 && Notification.isSupported()) {
+    const notification = new Notification({
+      title: "OmniRoute Update Ready",
+      body: "Restarting for version " + status.version + " in 30 seconds. Click to postpone.",
+    });
+    notification.on("click", () => {
+      if (idleInstaller.snapshot().version !== status.version) return;
+      try {
+        idleInstaller.later();
+      } catch {
+        updateLog("WARNING", "The postponement applies only to this session.");
+      }
+    });
+    notification.show();
+  }
+}
+
+async function desktopIsQuiet() {
+  const child = nextServer;
+  const window = mainWindow;
+  if (
+    !child?.connected ||
+    !window ||
+    window.isDestroyed() ||
+    (!window.isVisible() && !Notification.isSupported()) ||
+    app.isQuitting ||
+    remoteServerPromptWindow ||
+    embeddedStartup ||
+    remoteServerUrl ||
+    hasLocalActivity(embeddedDataDir)
+  )
+    return false;
+  if (!(await checkDashboard(ipcMain, window.webContents, localDashboard))) return false;
+  if (!(await checkChild(child, serverPort))) return false;
+  return (
+    child === nextServer &&
+    child.connected &&
+    !child.killed &&
+    window === mainWindow &&
+    !window.isDestroyed() &&
+    !window.webContents.isLoadingMainFrame() &&
+    !app.isQuitting &&
+    !remoteServerPromptWindow &&
+    !hasLocalActivity(embeddedDataDir)
+  );
+}
+
+function recoverStoppedServer() {
+  if (!updateStoppedServer) return;
+  app.isQuitting = false;
+  updateStoppedServer = false;
+  autoUpdater.autoRunAppAfterInstall = true;
+  if (!nextServer && !remoteServerUrl) startNextServer();
+}
+
+async function restartForUpdate(onQuit = false) {
+  if (remoteServerUrl || (app.isQuitting && !onQuit)) throw new Error("Desktop server changed");
+  const child = nextServer;
+  updateStoppedServer = true;
+  app.isQuitting = true;
+  try {
+    // Wait for the owned process tree to release the Windows executable.
+    stopNextServer();
+    const exited = await waitForServerExit(child);
+    if (!exited && child.exitCode === null && child.signalCode === null) {
+      nextServer = child;
+      child.prependOnceListener("exit", () => {
+        if (nextServer !== child || app.isQuitting || remoteServerUrl || isServerStopped) return;
+        nextServer = null;
+        startNextServer();
+      });
+      throw new Error("The embedded server is still running");
+    }
+    autoUpdater.autoRunAppAfterInstall = !onQuit;
+    autoUpdater.quitAndInstall(onQuit, !onQuit);
+  } catch (error) {
+    recoverStoppedServer();
+    throw error;
+  }
+}
+
+let idleInstaller;
+
+function createDesktopInstaller() {
+  return createIdleInstaller({
+    statePath: path.join(embeddedDataDir, "desktop-updates.json"),
+    version: app.getVersion(),
+    supported: idleSupported,
+    idleSeconds: () => powerMonitor.getSystemIdleTime(),
+    sample: desktopIsQuiet,
+    publish: publishIdleUpdate,
+    install: restartForUpdate,
+  });
+}
+
+// The renderer requests its state after mounting. A ping alone cannot prove
+// that the dashboard loaded, even if the embedded child owns the correct port.
+let verifying = false;
+async function verifyRestart(window) {
+  if (verifying || !idleInstaller?.snapshot().recovery || !idleSupported()) return;
+  const child = nextServer;
+  const current = () =>
+    window === mainWindow &&
+    !window.isDestroyed() &&
+    !window.webContents.isLoadingMainFrame() &&
+    child === nextServer &&
+    child?.connected;
+  if (!current()) return;
+  verifying = true;
+  try {
+    const ready =
+      (await probeServer(getServerReadinessUrl())) &&
+      (await checkChild(child, serverPort, true)) &&
+      (await checkDashboard(ipcMain, window.webContents, localDashboard, true));
+    if (current()) idleInstaller.verify(app.getVersion(), ready);
+  } catch {
+    updateLog("WARNING", "Restart verification could not confirm the dashboard.");
+  } finally {
+    verifying = false;
+  }
 }
 
 // ── Auto-Updater Event Handlers ─────────────────────────────
 function setupAutoUpdater() {
   if (storeEdition) return;
+  publishIdleUpdate(idleInstaller.snapshot());
+  if (!isDev && !isHeadlessMode()) {
+    updateTimer = setInterval(() => void idleInstaller.tick(), 1000);
+    updateTimer.unref();
+  }
   autoUpdater.on("checking-for-update", () => {
     sendToRenderer("update-status", { status: "checking" });
     console.log("[Electron] Checking for updates...");
   });
 
   autoUpdater.on("update-available", (info) => {
+    availableVersion = info.version;
+    publishIdleUpdate(idleInstaller.snapshot());
     sendToRenderer("update-status", { status: "available", version: info.version });
     console.log("[Electron] Update available:", info.version);
   });
 
   autoUpdater.on("update-not-available", (info) => {
+    availableVersion = null;
+    publishIdleUpdate(idleInstaller.snapshot());
     sendToRenderer("update-status", { status: "not-available", version: info.version });
     console.log("[Electron] No update available");
   });
@@ -374,24 +542,33 @@ function setupAutoUpdater() {
   });
 
   autoUpdater.on("update-downloaded", (info) => {
+    downloading = false;
+    availableVersion = null;
+    idleInstaller.downloaded(info.version);
     sendToRenderer("update-status", { status: "downloaded", version: info.version });
     console.log("[Electron] Update downloaded:", info.version);
 
     if (Notification.isSupported()) {
       const notification = new Notification({
         title: "OmniRoute Update Ready",
-        body: `Version ${info.version} is ready to install. Click to restart.`,
+        body: `Version ${info.version} is ready to install.`,
       });
       notification.on("click", () => {
-        autoUpdater.quitAndInstall();
+        const status = idleInstaller.snapshot();
+        if (status.enabled || status.deferred || status.recovery) showMainWindow();
+        else installUpdate();
       });
       notification.show();
     }
   });
 
-  autoUpdater.on("error", (error) => {
-    sendToRenderer("update-status", { status: "error", message: error.message });
-    console.error("[Electron] Update error:", error);
+  autoUpdater.on("error", () => {
+    downloading = false;
+    idleInstaller.failed();
+    recoverStoppedServer();
+    publishIdleUpdate(idleInstaller.snapshot());
+    sendToRenderer("update-status", { status: "error" });
+    updateLog("ERROR", "The updater reported a failure.");
   });
 }
 
@@ -419,25 +596,26 @@ async function checkForUpdates(silent = false) {
   try {
     await autoUpdater.checkForUpdates();
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    console.warn("[Electron] Update check failed (non-fatal):", msg);
+    updateLog("WARNING", "The update check failed. Try again later.");
   }
 }
 
 async function downloadUpdate() {
   if (storeEdition) throw new Error(STORE_UPDATE_MESSAGE);
-  await autoUpdater.downloadUpdate();
+  if (downloading) return;
+  downloading = true;
+  publishIdleUpdate(idleInstaller.snapshot());
+  try {
+    await autoUpdater.downloadUpdate();
+  } finally {
+    downloading = false;
+    publishIdleUpdate(idleInstaller.snapshot());
+  }
 }
 
 function installUpdate() {
   if (storeEdition) return;
-  if (nextServer) {
-    // #3347: tree-kill before quitAndInstall — a surviving server child (and its
-    // grandchildren) keeps omniroute.exe locked and the updater fails with "file in use".
-    killProcessTree(nextServer, { signal: "SIGTERM" });
-    nextServer = null;
-  }
-  autoUpdater.quitAndInstall();
+  return idleInstaller.manual();
 }
 
 // ── Content Security Policy (#15) ──────────────────────────
@@ -515,7 +693,9 @@ function createWindow({ showWhenReady = true } = {}) {
   mainWindow = window;
 
   // Load the Next.js app
-  window.loadURL(resolveRendererUrl(lastRendererUrl, getServerUrl()));
+  window.loadURL(resolveRendererUrl(lastRendererUrl, getServerUrl())).catch(() => {
+    updateLog("WARNING", "The dashboard failed to load.");
+  });
   if (isDev) {
     window.webContents.openDevTools({ mode: "detach" });
   }
@@ -856,6 +1036,7 @@ function startNextServer() {
   const preferredEnvPath = getPreferredEnvFilePath(process.env);
   const preferredEnv = preferredEnvPath ? parseEnvFile(preferredEnvPath) : {};
   const dataDir = resolveDataDir(null, { ...preferredEnv, ...process.env });
+  embeddedDataDir = dataDir;
   const serverEnvPath = path.join(dataDir, "server.env");
   // GHSA-mh4f-3xj9-4gc4: server.env holds JWT_SECRET / STORAGE_ENCRYPTION_KEY /
   // API_KEY_SECRET. Repair a file an earlier version wrote world-readable (and the
@@ -993,13 +1174,18 @@ function startNextServer() {
   // shell: false avoids launching via a shell wrapper which can flash a terminal on macOS.
   const child = spawn(nodeExecutable, [serverScript], {
     cwd: NEXT_SERVER_PATH,
-    env: buildChildEnv(serverPort),
-    stdio: "pipe",
+    env: idleSupported()
+      ? { ...buildChildEnv(serverPort), [ATTEMPT_TOKEN_ENV]: crypto.randomUUID() }
+      : buildChildEnv(serverPort),
+    stdio: idleSupported() ? ["pipe", "pipe", "pipe", "ipc"] : "pipe",
     windowsHide: true,
     shell: false,
   });
   nextServer = child;
 
+  // Decode complete UTF-8 sequences even when a multi-byte character crosses chunks.
+  child.stdout?.setEncoding("utf8");
+  child.stderr?.setEncoding("utf8");
   // Capture server output for logging
   child.stdout?.on("data", (data) => {
     const text = data.toString();
@@ -1072,6 +1258,8 @@ function startEmbeddedWithPortSearch({ nodeExecutable, serverScript, buildChildE
         shell: false,
       });
       nextServer = child;
+      child.stdout?.setEncoding("utf8");
+      child.stderr?.setEncoding("utf8");
       child.stdout?.on("data", (data) => process.stdout.write(`[Server] ${data.toString()}`));
       child.stderr?.on("data", (data) => process.stderr.write(`[Server:err] ${data}`));
       child.on("error", (err) => console.error("[Electron] Failed to start server:", err));
@@ -1312,31 +1500,45 @@ function setupIpcHandlers() {
   ipcMain.on("window-close", () => mainWindow?.close());
 
   // Auto-update IPC handlers
-  ipcMain.handle("check-for-updates", async () => {
-    try {
-      await checkForUpdates(false);
-      return { success: true };
-    } catch (error) {
-      console.error("[Electron] Check for updates failed:", error);
-      sendToRenderer("update-status", { status: "error", message: error.message });
-      return { success: false, error: error.message };
+  ipcMain.handle("get-idle-update", (event) => {
+    if (!localDashboard(event)) return null;
+    const window = mainWindow;
+    const status = idleInstaller.snapshot();
+    if (status.recovery && !status.installing) {
+      if (window.webContents.isLoadingMainFrame()) {
+        window.webContents.once("did-finish-load", () => void verifyRestart(window));
+      } else {
+        void verifyRestart(window);
+      }
     }
+    return { ...status, available: availableVersion, downloading };
   });
-
-  ipcMain.handle("download-update", async () => {
+  ipcMain.handle("configure-idle-update", (event, settings) => {
+    if (!localDashboard(event)) return null;
+    return idleInstaller.configure(settings);
+  });
+  ipcMain.handle("defer-idle-update", (event) => {
+    if (!localDashboard(event)) return null;
+    return idleInstaller.later();
+  });
+  ipcMain.handle("check-for-updates", async (event) => {
+    if (!localDashboard(event)) return { success: false };
+    await checkForUpdates(false);
+    return { success: true };
+  });
+  ipcMain.handle("download-update", async (event) => {
+    if (!localDashboard(event)) return { success: false };
     try {
       await downloadUpdate();
       return { success: true };
-    } catch (error) {
-      console.error("[Electron] Download update failed:", error);
-      sendToRenderer("update-status", { status: "error", message: error.message });
-      return { success: false, error: error.message };
+    } catch {
+      updateLog("ERROR", "Could not download the update.");
+      sendToRenderer("update-status", { status: "error" });
+      return { success: false };
     }
   });
-
-  ipcMain.handle("install-update", () => {
-    installUpdate();
-    // No return value — app will quit and restart
+  ipcMain.handle("install-update", (event) => {
+    if (localDashboard(event)) return installUpdate();
   });
 
   ipcMain.handle("get-app-version", () => app.getVersion());
@@ -1413,6 +1615,8 @@ app.whenReady().then(async () => {
   if (!isHeadless) {
     createTray();
   }
+  // The preferred environment file can select a profile at server startup.
+  idleInstaller = createDesktopInstaller();
 
   // Port search: wait for the child's own confirmed bind. The tray was built (and the port
   // adopted) by its publish callback; on failure nothing may open a window on a foreign service.
@@ -1462,7 +1666,9 @@ app.whenReady().then(async () => {
   if (!isDev && !serverReady && !isHeadless && !startHidden) {
     void waitForServer(getServerReadinessUrl(), 300000).then((ready) => {
       if (ready && mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.loadURL(getServerUrl());
+        mainWindow.loadURL(getServerUrl()).catch(() => {
+          updateLog("WARNING", "The dashboard failed to reload.");
+        });
       }
     });
   }
@@ -1499,6 +1705,14 @@ app.on("window-all-closed", () => {
 
 // Clean up before quit
 app.on("before-quit", async (event) => {
+  // Test the final preference here, after the user had a chance to choose Later.
+  if (!storeEdition && idleInstaller?.shouldInstallOnQuit()) {
+    event.preventDefault();
+    await idleInstaller.manual(true);
+    if (!idleInstaller.snapshot().installing) app.quit();
+    return;
+  }
+  if (updateTimer) clearInterval(updateTimer);
   app.isQuitting = true;
   if (healthWatchdogTimer) {
     clearInterval(healthWatchdogTimer);

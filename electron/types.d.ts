@@ -33,6 +33,25 @@ export interface UpdateStatus {
   [key: string]: unknown;
 }
 
+export interface IdleUpdateSettings {
+  enabled: boolean;
+  minutes: number;
+}
+
+export interface IdleUpdate extends IdleUpdateSettings {
+  supported: boolean;
+  version: string | null;
+  seconds: number | null;
+  deferred: boolean;
+  recovery: { version: string; previous: string; started: number } | null;
+  verified: string | null;
+  installing: boolean;
+  invalid: boolean;
+  activityReview: boolean;
+  available?: string | null;
+  downloading?: boolean;
+}
+
 export interface ElectronAPI {
   // ── Invoke (async) ─────────────────────────────────────
   getAppInfo(): Promise<AppInfo>;
@@ -44,8 +63,13 @@ export interface ElectronAPI {
   // ── Auto-update (preload.js: check-for-updates / download-update /
   //    install-update, plus the update-status receive channel) ────────────
   checkForUpdates(): Promise<void>;
-  downloadUpdate(): Promise<void>;
+  downloadUpdate(): Promise<{ success: boolean }>;
   installUpdate(): Promise<void>;
+  getIdleUpdate(): Promise<IdleUpdate | null>;
+  configureIdleUpdate(settings: IdleUpdateSettings): Promise<IdleUpdate>;
+  deferIdleUpdate(): Promise<IdleUpdate>;
+  onIdleUpdate(callback: (data: IdleUpdate) => void): () => void;
+  onIdleCheck(isBusy: () => boolean): () => void;
 
   // ── Autostart ──────────────────────────────────────────────────────────
   // main.js returns a plain boolean on every platform branch (true on success,
