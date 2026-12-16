@@ -242,8 +242,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 346,
-    "ciRuns": 223,
+    "batchSeq": 347,
+    "ciRuns": 224,
     "landedPrs": 433,
     "landedBatches": 206,
     "redBatches": 21,
@@ -251,17 +251,6 @@
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-12T07:49:59.714Z",
-      "type": "land-blessed",
-      "batchId": "b296",
-      "prs": [
-        22457
-      ],
-      "sha": "25148cc8ec8e5bdc45e5ebc82e12dbbfe48d4ccf",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48948965165"
-    },
     {
       "at": "2026-12-12T07:50:02.882Z",
       "type": "landed",
@@ -2992,9 +2981,39 @@
       ],
       "sha": "f358f3ff8bc428b732812f7061ff757bb5fb456e",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49708326230"
+    },
+    {
+      "at": "2026-12-16T03:25:22.742Z",
+      "type": "batch-started",
+      "batchId": "b347",
+      "prs": [
+        22837,
+        22891,
+        22166,
+        22525,
+        22626,
+        22668,
+        21896,
+        22634
+      ],
+      "sha": "fcea3b13150c343d2b0b8ba68a49b9580b8bc0b3",
+      "detail": "8 PR(s) on 5576c83f4a13; window 10; stacked on b346, compared with c8b50250c762",
+      "labeledAt": {
+        "21896": "2026-12-16T03:19:32Z",
+        "22166": "2026-12-16T03:19:00Z",
+        "22525": "2026-12-16T03:19:11Z",
+        "22626": "2026-12-16T03:19:17Z",
+        "22634": "2026-12-16T03:19:37Z",
+        "22668": "2026-12-16T03:19:24Z",
+        "22837": "2026-12-16T03:18:46Z",
+        "22891": "2026-12-16T03:18:52Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49709695566"
     }
   ],
-  "updatedAt": "2026-12-16T03:16:44.211Z",
+  "updatedAt": "2026-12-16T03:25:24.206Z",
   "batchWindow": 10,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3005,5 +3024,224 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T03:16:37.043Z"
+  "lastFullReadAt": "2026-12-16T03:24:37.955Z",
+  "stack": [
+    {
+      "batchId": "b347",
+      "candidateRef": "omni-queue/release-v3.8.56/b347-fcea3b13150c",
+      "candidateSha": "fcea3b13150c343d2b0b8ba68a49b9580b8bc0b3",
+      "baseSha": "5576c83f4a13c67c0720fbb2dd16cb0ad75cee15",
+      "compareSha": "c8b50250c76291d3a250eea023b2e65d54d46b29",
+      "treeSha": "6be21be0cc0b5e676b41d25141d98fd14a065e38",
+      "prs": [
+        {
+          "n": 22837,
+          "head": "c476b72371c135921a7aea49b6cb10e6928537cf",
+          "title": "fix(dashboard): refresh proxy lists after deploying, creating or adding a proxy",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-16T03:18:46Z"
+        },
+        {
+          "n": 22891,
+          "head": "bf8a3fd118bd7848ff8b8c3e6d7978bd7f703933",
+          "title": "fix(providers): show Codex quota refresh beside account usage",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-16T03:18:52Z"
+        },
+        {
+          "n": 22166,
+          "head": "8c1311554dfe7334229560acb823b0adbe807dc5",
+          "title": "fix(handlers): fail UC text-to-speech when the socket errors after partial audio",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-16T03:19:00Z"
+        },
+        {
+          "n": 22525,
+          "head": "ab62aeb3078e53d8508cc6dfbee82923c1c00ff8",
+          "title": "fix(dashboard): show connection-scoped circuit breaker state",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-16T03:19:11Z"
+        },
+        {
+          "n": 22626,
+          "head": "47d4c24454d42d5f417c3e7c12abcf15e91a7504",
+          "title": "fix(images): forward background-only generation options",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-16T03:19:17Z"
+        },
+        {
+          "n": 22668,
+          "head": "c3d5ab05c8ed72023123bb1452c1018d73c201a1",
+          "title": "fix(audio): send a valid WAV from transcription probes",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-16T03:19:24Z"
+        },
+        {
+          "n": 21896,
+          "head": "1da9a0e9e3e7cb23cd1a5523fe002ec2ad17a61e",
+          "title": "fix(logs): show the API key on active request rows",
+          "author": "MikeTuev",
+          "labeledAt": "2026-12-16T03:19:32Z"
+        },
+        {
+          "n": 22634,
+          "head": "45ef3e6a3e86741af0bb1882a70ed47ccdbee983",
+          "title": "fix(sse): release the client-abort listener when no stream takes the turn",
+          "author": "fidelix",
+          "labeledAt": "2026-12-16T03:19:37Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22969,
+          "head": "c00fd6737b483f0b628636cdb5fe7a6c03ed94f5",
+          "title": "fix(zed): accept a decrypted Zed access token only when it has the expected shape",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-16T02:26:54Z"
+        },
+        {
+          "n": 22996,
+          "head": "633db56473cb619aba32cd1179c34f3dea3e7f2f",
+          "title": "feat(api): add GET /v1/api/tags so Ollama clients list models with an API key (KEA-10847)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T02:27:00Z"
+        },
+        {
+          "n": 20336,
+          "head": "4f7dc107f7857af0c5110457e5e3c0e97e4c6659",
+          "title": "fix(combo): finish the decision trace when the combo throws",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-16T02:27:10Z"
+        },
+        {
+          "n": 21845,
+          "head": "a8b88492d9db91c1bf4a4e6809ae9b103dc3eaae",
+          "title": "fix(sse): log the input breakdown when the context guard rejects",
+          "author": "TuanNancy",
+          "labeledAt": "2026-12-16T02:27:17Z"
+        },
+        {
+          "n": 22382,
+          "head": "4b924c4c927866d5f575de682f7d7a9e09ac0288",
+          "title": "test(sse): cover the usage-evidence long tail at stream end",
+          "author": "TuanNancy",
+          "labeledAt": "2026-12-16T02:27:25Z"
+        },
+        {
+          "n": 22487,
+          "head": "300b810e31a69f6c47dd5c897866dc1be52e81d3",
+          "title": "fix(api): make the models.dev sync scheduler process-wide (#22427)",
+          "author": "TuanNancy",
+          "labeledAt": "2026-12-16T02:27:31Z"
+        },
+        {
+          "n": 22488,
+          "head": "8f0349e3e0ab7b2b56d09ecacbe9eff564d2cdfb",
+          "title": "fix(sse): drop assistant reasoning_details on the opencode-go chat surface (#22460)",
+          "author": "TuanNancy",
+          "labeledAt": "2026-12-16T02:27:38Z"
+        },
+        {
+          "n": 20521,
+          "head": "de3975d11d38dd8a4be9389b88355ee3619b56f8",
+          "title": "fix(openapi): make the tier checker method-aware and align the loopback annotations",
+          "author": "HouMinXi",
+          "labeledAt": "2026-12-16T02:28:34Z"
+        },
+        {
+          "n": 22992,
+          "head": "0d4c389b1f4ce1fcfc9a601db99a8276293ee466",
+          "title": "fix(api): send X-OmniRoute-Version on error and model-list responses (KEA-10840)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T02:42:21Z"
+        },
+        {
+          "n": 22998,
+          "head": "0f75e32fd43ec9777cbf363f699a2df010f44c4d",
+          "title": "fix(deps): update transitive semver to fix the range ReDoS (GHSA-rfgr-cjwv-66j6)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T02:43:59Z"
+        },
+        {
+          "n": 21048,
+          "head": "84ba23acd727c11038e066f650297cd568e916c4",
+          "title": "refactor(db): import parseStoredPayload from its leaf module in core",
+          "author": "danieledem158-oss",
+          "labeledAt": "2026-12-16T02:45:33Z"
+        },
+        {
+          "n": 21417,
+          "head": "6e31eb343273b8a2913424089d0c1469c42d937e",
+          "title": "fix(translator): deliver Codex agent messages as user turns",
+          "author": "TheLinuxGuy",
+          "labeledAt": "2026-12-16T02:45:39Z"
+        },
+        {
+          "n": 21486,
+          "head": "4bdd57c3d4668278fd834f922182f704fd165638",
+          "title": "fix(providers): let nous-research list and route its live model catalog",
+          "author": "THEROCKSSS",
+          "labeledAt": "2026-12-16T02:45:47Z"
+        },
+        {
+          "n": 20409,
+          "head": "ffc3e5ae3103ac6d4ea2755ec58e349963bc137d",
+          "title": "fix(combo): record per-target decisions in the round-robin leg",
+          "author": "HouMinXi",
+          "labeledAt": "2026-12-16T02:53:24Z"
+        },
+        {
+          "n": 22497,
+          "head": "871cb86b7b18d0db5fa2c1fce45c234320483815",
+          "title": "fix(compliance): batch retention deletes and yield event loop",
+          "author": "Ardem2025",
+          "labeledAt": "2026-12-16T02:53:29Z"
+        },
+        {
+          "n": 22770,
+          "head": "4480f13a939fd3ddb609823ff8ecd54abaa44efc",
+          "title": "fix(sse): preserve tool history IDs across repeated requests",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-16T02:53:35Z"
+        },
+        {
+          "n": 21851,
+          "head": "efc5c7d33fa89a51f9d4415856130c3a8135b2e1",
+          "title": "fix(db): reclaim known downstream preferred-connection and proxy timing migration slots",
+          "author": "Bl0ck154",
+          "labeledAt": "2026-12-16T02:53:41Z"
+        },
+        {
+          "n": 22354,
+          "head": "f9d8ad38a9e8cd44f054a7682c421ba77c29c84b",
+          "title": "fix(ui): restore scrolling in combo provider and model pickers",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-16T02:53:47Z"
+        },
+        {
+          "n": 22428,
+          "head": "3a7841cb0a5b221e4131adc3a11aed3ee47e3c1b",
+          "title": "fix(logging): color the full completed stream line green",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-16T02:53:53Z"
+        },
+        {
+          "n": 20420,
+          "head": "4aba2ac2db192d85465f87163244a69823cf986e",
+          "title": "fix(dashboard): show proxy log attempt rank and outcome",
+          "author": "maxmad64bis",
+          "labeledAt": "2026-12-16T02:56:26Z"
+        },
+        {
+          "n": 20784,
+          "head": "91bf8cbe49f61a775f2fa9a8895b12be6b55b465",
+          "title": "fix(i18n): reject unknown options and untranslated translation output",
+          "author": "maxmad64bis",
+          "labeledAt": "2026-12-16T02:57:25Z"
+        }
+      ],
+      "startedAt": "2026-12-16T03:25:18.352Z",
+      "status": "testing"
+    }
+  ]
 }
