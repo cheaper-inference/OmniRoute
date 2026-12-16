@@ -20,6 +20,7 @@ import {
   CONTEXT_1M_BETA_HEADER,
 } from "../../open-sse/services/claudeCodeCompatible.ts";
 import { runWithCapture } from "../../open-sse/utils/providerRequestLogging.ts";
+import { PROXY_FETCH_NO_REPLAY } from "../../open-sse/utils/proxyFetchTransportSupport.ts";
 import { CLAUDE_CODE_CLIENT_BILLING_VERSION } from "../../src/shared/constants/claudeCodeClient.ts";
 
 class TestExecutor extends BaseExecutor {
@@ -217,7 +218,6 @@ test("DefaultExecutor.buildUrl normalizes configurable chat-openai-compat base U
   const reka = new DefaultExecutor("reka");
   const maritalk = new DefaultExecutor("maritalk");
   const snowflake = new DefaultExecutor("snowflake");
-  const gigachat = new DefaultExecutor("gigachat");
   const siliconflow = new DefaultExecutor("siliconflow");
 
   assert.equal(
@@ -303,12 +303,6 @@ test("DefaultExecutor.buildUrl normalizes configurable chat-openai-compat base U
     "https://account.snowflakecomputing.com/api/v2/cortex/inference:complete"
   );
   assert.equal(
-    gigachat.buildUrl("GigaChat-2-Pro", true, 0, {
-      providerSpecificData: { baseUrl: "https://gigachat.devices.sberbank.ru/api/v1" },
-    }),
-    "https://gigachat.devices.sberbank.ru/api/v1/chat/completions"
-  );
-  assert.equal(
     siliconflow.buildUrl("deepseek-ai/DeepSeek-V3.2", true),
     "https://api.siliconflow.com/v1/chat/completions"
   );
@@ -320,10 +314,32 @@ test("DefaultExecutor.buildUrl normalizes configurable chat-openai-compat base U
   );
 });
 
-test("DefaultExecutor.buildUrl falls back to OpenAI config for unknown providers", () => {
+test("DefaultExecutor.buildUrl uses the new GigaChat host and honors configured base URLs", () => {
+  const gigachat = new DefaultExecutor("gigachat");
+
+  assert.equal(
+    gigachat.buildUrl("GigaChat-2-Pro", true, 0, {
+      providerSpecificData: { baseUrl: "https://gigachat.devices.sberbank.ru/api/v1" },
+    }),
+    "https://gigachat.devices.sberbank.ru/api/v1/chat/completions"
+  );
+  assert.equal(
+    gigachat.buildUrl("GigaChat-2-Pro", true),
+    "https://api.giga.chat/v1/chat/completions"
+  );
+});
+
+test("DefaultExecutor does not borrow the OpenAI URL for unknown providers", async () => {
   const executor = new DefaultExecutor("unknown-provider");
-  assert.equal(executor.config.baseUrl, PROVIDERS.openai.baseUrl);
-  assert.equal(executor.buildUrl("gpt-4.1", true), PROVIDERS.openai.baseUrl);
+  assert.equal(executor.config.baseUrl, undefined);
+  assert.notEqual(executor.buildUrl("gpt-4.1", true), PROVIDERS.openai.baseUrl);
+  const { response } = await executor.execute({
+    model: "gpt-4.1",
+    body: { model: "gpt-4.1", messages: [] },
+    stream: false,
+    credentials: { apiKey: "test-key" },
+  } as never);
+  assert.equal(response.status, 400);
 });
 
 test("DefaultExecutor.buildUrl applies urlSuffix for zai and glm-coding-apikey", () => {
@@ -344,9 +360,14 @@ test("DefaultExecutor.buildUrl applies urlSuffix for zai and glm-coding-apikey",
   assert.equal(zai.buildUrl("glm-5", true), "https://api.z.ai/api/anthropic/v1/messages?beta=true");
 });
 
-test("DefaultExecutor.buildUrl applies urlSuffix from registry for unknown providers with suffix", () => {
+test("DefaultExecutor uses the connection URL for providers without their own config", () => {
   const executor = new DefaultExecutor("unknown-provider");
-  assert.equal(executor.buildUrl("gpt-4.1", true), PROVIDERS.openai.baseUrl);
+  assert.equal(
+    executor.buildUrl("gpt-4.1", true, 0, {
+      providerSpecificData: { baseUrl: "https://gateway.example/v1/chat/completions" },
+    }),
+    "https://gateway.example/v1/chat/completions"
+  );
 });
 
 test("DefaultExecutor.buildHeaders uses x-api-key for zai and glm-coding-apikey", () => {
@@ -1418,6 +1439,37 @@ test("BaseExecutor.execute returns response metadata and merges headers", async 
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test("BaseExecutor: generic skipUpstreamRetry does not mark the request non-replayable", async () => {
+  const executor = new TestExecutor();
+  const originalFetch = globalThis.fetch;
+  let capturedOptions: RequestInit | undefined;
+  globalThis.fetch = async (_url, options = {}) => {
+    capturedOptions = options;
+    return new Response(JSON.stringify({ ok: true }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  };
+
+  try {
+    await executor.execute({
+      model: "gpt-4.1",
+      body: { messages: [{ role: "user", content: "skip only executor retry" }] },
+      stream: false,
+      credentials: { apiKey: "test-key" },
+      skipUpstreamRetry: true,
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+
+  assert.ok(capturedOptions);
+  assert.equal(
+    (capturedOptions as RequestInit & { [PROXY_FETCH_NO_REPLAY]?: boolean })[PROXY_FETCH_NO_REPLAY],
+    undefined
+  );
 });
 
 test("BaseExecutor.execute refreshes credentials before the request when needed", async () => {

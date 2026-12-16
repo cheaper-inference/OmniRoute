@@ -24,6 +24,16 @@ const body = {
   stream: false,
 };
 
+test("different model tier or effort selections have different in-flight keys", () => {
+  const keys = [
+    computeRequestHash(body, "tenant", {}),
+    computeRequestHash(body, "tenant", { modelServiceTier: { tier: "priority", effort: "low" } }),
+    computeRequestHash(body, "tenant", { modelServiceTier: { tier: "priority", effort: "high" } }),
+    computeRequestHash(body, "tenant", { modelServiceTier: { tier: "default", effort: "high" } }),
+  ];
+  assert.equal(new Set(keys).size, keys.length);
+});
+
 test("trusted effort contexts split plain, low and high requests", () => {
   const hashes = [null, "low", "high"].map((resolvedThinkingEffort) =>
     computeRequestHash(body, "tenant", {
@@ -73,6 +83,8 @@ test("legacy digest projection is unchanged without trusted context", async () =
         tools: null,
         tool_choice: null,
         max_tokens: null,
+        max_completion_tokens: null,
+        max_output_tokens: null,
         response_format: null,
         top_p: null,
         frequency_penalty: null,
