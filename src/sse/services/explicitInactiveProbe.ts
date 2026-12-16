@@ -1,4 +1,4 @@
-import { updateProviderConnection } from "@/lib/db/providers";
+import { getProviderConnectionById, updateProviderConnection } from "@/lib/db/providers";
 import { EXPIRED_REPROBE_BLOCKLIST } from "@/lib/quota/connectionRecovery";
 import { isOperatorDisabled } from "@/lib/providers/operatorDisable";
 
@@ -102,6 +102,10 @@ export function resetExplicitProbeMapForTests(): void {
 }
 
 export async function reactivateRecoveredConnection(connectionId: string): Promise<void> {
+  // The probe decided on an earlier read: an operator may have switched the connection
+  // off while the request was in flight, and that switch-off wins.
+  const current = await getProviderConnectionById(connectionId);
+  if (!current || isOperatorDisabled(current)) return;
   await updateProviderConnection(connectionId, { isActive: true });
 }
 

@@ -83,6 +83,35 @@ test("W-1 successful probe re-enables inactive pin in SQLite", async () => {
   assert.equal(after?.isActive, true);
 });
 
+test("an operator switch-off while the probe is in flight keeps the pin off", async () => {
+  const row = await seedInactiveSiliconflow("active");
+  const creds = asPinnedCreds(
+    await auth.getProviderCredentials("siliconflow", null, null, "siliconflow/m", {
+      forcedConnectionId: row.id,
+    })
+  );
+  assert.equal(creds.reactivatedFromInactive, true, "the gateway-disabled pin is probed");
+
+  // The operator switches the connection off before the probe request succeeds.
+  const operatorDisabledAt = new Date().toISOString();
+  await providersDb.updateProviderConnection(row.id, {
+    isActive: false,
+    providerSpecificData: { operatorDisabledAt },
+  });
+
+  await maybeReactivateAfterExplicitProbe({
+    reactivatedFromInactive: true,
+    connectionId: row.id,
+  });
+
+  const after = await providersDb.getProviderConnectionById(row.id);
+  assert.equal(after?.isActive, false, "the probe's success must not undo the switch-off");
+  assert.equal(
+    (after?.providerSpecificData as Record<string, unknown> | undefined)?.operatorDisabledAt,
+    operatorDisabledAt
+  );
+});
+
 test("a pinned anthropic-compatible connection switched off by the operator is not used", async () => {
   const provider = "anthropic-compatible-1111aaaa-0000-4000-8000-000000000000";
   const row = (await providersDb.createProviderConnection({
