@@ -3,86 +3,41 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b365",
+    "batchId": "b366",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b365-b6f49fc8ecde",
-    "candidateSha": "b6f49fc8ecde7ee38a3b9b9830f34462628ca2dc",
-    "baseSha": "697061af41ff82c0688fc56e8f9f5c9e74a832cf",
-    "treeSha": "b3e150ecf86c4c23250fa0e78ddaa53422313a40",
+    "candidateRef": "omni-queue/release-v3.8.56/b366-ae7d2dbce52b",
+    "candidateSha": "ae7d2dbce52b3cd81ad5b46ced3dba6a6300399a",
+    "baseSha": "b6f49fc8ecde7ee38a3b9b9830f34462628ca2dc",
+    "treeSha": "b4f59acd0d14332f338bb360a194f8a7ab7bfb7b",
     "prs": [
       {
-        "n": 21716,
-        "head": "002a0fb274efafc8e52924f5f51623599a225369",
-        "title": "fix(sse): accept Codex harness MCP dynamic tools on the app-server transport",
-        "author": "lepkov",
-        "labeledAt": "2026-12-16T06:32:11Z"
+        "n": 21971,
+        "head": "99ba11ce8b4f00611ff4dd72b6488240c18e95f6",
+        "title": "fix(compression): reuse large LiveZone prefixes across turns",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-16T06:44:36Z"
       },
       {
-        "n": 22588,
-        "head": "111f7577f4f2ecbaeb66c841d0a27c062f0ca18f",
-        "title": "fix(usage): keep usage_history rows a running usage limit still counts",
-        "author": "abhisheksharma2411",
-        "labeledAt": "2026-12-16T06:32:26Z"
-      },
-      {
-        "n": 22057,
-        "head": "481761fff069d5c245b866fbe9e82da6a67f2ab0",
-        "title": "fix(sse): deliver config, payloads and metadata to disk-installed plugins",
-        "author": "aymanher99-lang",
-        "labeledAt": "2026-12-16T06:33:23Z"
+        "n": 23024,
+        "head": "000ddebcb3a5d42aeded67b9a6b79246a7be156b",
+        "title": "fix(oauth): keep only the tokens from an imported Grok Build auth.json",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T07:32:03Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T07:38:28.689Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T08:02:12.325Z",
     "attempts": 0,
-    "bisect": {
-      "rootBatchId": "b359",
-      "segments": [
-        [
-          {
-            "n": 21716,
-            "head": "002a0fb274efafc8e52924f5f51623599a225369",
-            "title": "fix(sse): accept Codex harness MCP dynamic tools on the app-server transport",
-            "author": "lepkov",
-            "labeledAt": "2026-12-16T06:32:11Z"
-          },
-          {
-            "n": 22588,
-            "head": "111f7577f4f2ecbaeb66c841d0a27c062f0ca18f",
-            "title": "fix(usage): keep usage_history rows a running usage limit still counts",
-            "author": "abhisheksharma2411",
-            "labeledAt": "2026-12-16T06:32:26Z"
-          },
-          {
-            "n": 22057,
-            "head": "481761fff069d5c245b866fbe9e82da6a67f2ab0",
-            "title": "fix(sse): deliver config, payloads and metadata to disk-installed plugins",
-            "author": "aymanher99-lang",
-            "labeledAt": "2026-12-16T06:33:23Z"
-          }
-        ]
-      ],
-      "culprits": [
-        {
-          "n": 22722,
-          "head": "58a4ae106dadd6a4c2dc866f16a8d32aeb13855e",
-          "title": "fix(sse): preserve per-target effort and keep reasoning summaries out of chat content",
-          "author": "tiangao88",
-          "labeledAt": "2026-12-16T06:30:41Z"
-        }
-      ],
-      "landed": [
-        22956,
-        22960,
-        19632,
-        19756
-      ],
-      "steps": 6,
-      "hang": false
-    },
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "b6f49fc8ecde7ee38a3b9b9830f34462628ca2dc",
+      "ref": "omni-queue/release-v3.8.56/b365-b6f49fc8ecde",
+      "status": "green",
+      "startedAt": "2026-12-16T07:38:28.689Z",
+      "signatures": []
+    },
     {
       "baseSha": "697061af41ff82c0688fc56e8f9f5c9e74a832cf",
       "ref": "omni-queue/release-v3.8.56/b363-697061af41ff",
@@ -145,76 +100,21 @@
       "status": "green",
       "startedAt": "2026-12-16T03:39:45.654Z",
       "signatures": []
-    },
-    {
-      "baseSha": "fcea3b13150c343d2b0b8ba68a49b9580b8bc0b3",
-      "ref": "omni-queue/release-v3.8.56/b347-fcea3b13150c",
-      "status": "green",
-      "startedAt": "2026-12-16T03:25:18.352Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 365,
-    "ciRuns": 242,
-    "landedPrs": 495,
-    "landedBatches": 217,
+    "batchSeq": 366,
+    "ciRuns": 243,
+    "landedPrs": 498,
+    "landedBatches": 218,
     "redBatches": 25,
     "bisections": 6,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-14T03:05:55.412Z",
-      "type": "batch-started",
-      "batchId": "b315",
-      "prs": [
-        21131,
-        22009,
-        20390
-      ],
-      "sha": "b067e5f893874ab8818ae57681cf574d0e12f625",
-      "detail": "3 PR(s) on 07c070231e2c; window 8",
-      "labeledAt": {
-        "20390": "2026-12-14T02:56:58Z",
-        "21131": "2026-12-14T02:35:55Z",
-        "22009": "2026-12-14T02:38:09Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49202783708"
-    },
-    {
-      "at": "2026-12-14T03:14:06.087Z",
-      "type": "batch-started",
-      "batchId": "b316",
-      "prs": [
-        22162
-      ],
-      "sha": "2ac6566fa3eda37f432a200ec87f129b33cd1f32",
-      "detail": "1 PR(s) on b067e5f89387; window 8; stacked on b315, compared with 07c070231e2c",
-      "labeledAt": {
-        "22162": "2026-12-14T03:12:51Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49203748175"
-    },
-    {
-      "at": "2026-12-14T03:27:04.027Z",
-      "type": "checks-green",
-      "batchId": "b315",
-      "prs": [
-        21131,
-        22009,
-        20390
-      ],
-      "sha": "b067e5f893874ab8818ae57681cf574d0e12f625",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49205363391"
-    },
     {
       "at": "2026-12-14T03:27:23.680Z",
       "type": "land-blessed",
@@ -3314,9 +3214,52 @@
       ],
       "sha": "b6f49fc8ecde7ee38a3b9b9830f34462628ca2dc",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49748970865"
+    },
+    {
+      "at": "2026-12-16T08:01:19.554Z",
+      "type": "land-blessed",
+      "batchId": "b365",
+      "prs": [
+        21716,
+        22588,
+        22057
+      ],
+      "sha": "b6f49fc8ecde7ee38a3b9b9830f34462628ca2dc",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49748970865"
+    },
+    {
+      "at": "2026-12-16T08:01:22.414Z",
+      "type": "landed",
+      "batchId": "b365",
+      "prs": [
+        21716,
+        22588,
+        22057
+      ],
+      "sha": "b6f49fc8ecde7ee38a3b9b9830f34462628ca2dc",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49748970865"
+    },
+    {
+      "at": "2026-12-16T08:02:16.032Z",
+      "type": "batch-started",
+      "batchId": "b366",
+      "prs": [
+        21971,
+        23024
+      ],
+      "sha": "ae7d2dbce52b3cd81ad5b46ced3dba6a6300399a",
+      "detail": "2 PR(s) on b6f49fc8ecde; window 9",
+      "labeledAt": {
+        "21971": "2026-12-16T06:44:36Z",
+        "23024": "2026-12-16T07:32:03Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49748970865"
     }
   ],
-  "updatedAt": "2026-12-16T08:01:17.109Z",
+  "updatedAt": "2026-12-16T08:02:17.495Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3326,9 +3269,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T08:01:17.109Z"
   }
 }
