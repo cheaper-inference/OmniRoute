@@ -183,6 +183,7 @@ function normalizeNvidiaToolCallIds(body: unknown): void {
 const REJECTED_MESSAGE_REASONING_FIELDS: Readonly<Record<string, readonly string[]>> = {
   mistral: ["reasoning_content"],
   cerebras: ["reasoning_content"],
+  fireworks: ["reasoning"],
 };
 
 export class DefaultExecutor extends BaseExecutor {
