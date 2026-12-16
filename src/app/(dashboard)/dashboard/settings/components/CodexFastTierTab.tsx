@@ -5,14 +5,20 @@ import { useTranslations } from "next-intl";
 import { Checkbox, CheckboxGroup } from "@omniroute/ui-kit/checkbox";
 import { Button, Card, Toggle, Select } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
+import { useResetTimeout } from "@/shared/hooks/useResetTimeout";
 import {
   CODEX_FAST_TIER_DEFAULT_SUPPORTED_MODELS,
   resolveCodexGlobalFastServiceTier,
 } from "@/lib/providers/codexFastTier";
 
-type TierValue = "default" | "priority" | "flex";
+import type { CodexServiceTier as TierValue } from "@/lib/providers/requestDefaults";
+import {
+  CODEX_ULTRAFAST_SUPPORTED_MODELS,
+  CODEX_ULTRAFAST_MODEL_LABEL,
+} from "@/lib/providers/codexServiceTierModels";
 
 export default function CodexFastTierTab() {
+  const { schedule } = useResetTimeout();
   const [enabled, setEnabled] = useState(false);
   const [tier, setTier] = useState<TierValue>("priority");
   const [supportedModels, setSupportedModels] = useState<string[]>([
@@ -51,6 +57,9 @@ export default function CodexFastTierTab() {
     return Array.from(set);
   }, [supportedModels]);
 
+  const visibleModels = tier === "ultrafast" ? CODEX_ULTRAFAST_SUPPORTED_MODELS : allCatalogModels;
+  const selectedCount = visibleModels.filter((model) => supportedModels.includes(model)).length;
+
   const save = async (next: {
     enabled?: boolean;
     tier?: TierValue;
@@ -82,7 +91,7 @@ export default function CodexFastTierTab() {
       });
       if (res.ok) {
         setStatus("saved");
-        setTimeout(() => setStatus(""), 2000);
+        schedule(() => setStatus(""), 2000);
       } else {
         setEnabled(previous.enabled);
         setTier(previous.tier);
@@ -145,6 +154,7 @@ export default function CodexFastTierTab() {
             options={[
               { value: "priority", label: t("codexFastTierTierPriority") },
               { value: "flex", label: t("codexFastTierTierFlex") },
+              { value: "ultrafast", label: CODEX_ULTRAFAST_MODEL_LABEL },
               { value: "default", label: t("codexFastTierTierDefault") },
             ]}
           />
@@ -159,11 +169,11 @@ export default function CodexFastTierTab() {
             >
               <Icon name={modelsOpen ? "expand_less" : "expand_more"} size={18} />
               {t("codexFastTierModelsLabel")}
-              <span className="ml-1 text-xs text-text-muted">({supportedModels.length})</span>
+              <span className="ml-1 text-xs text-text-muted">({selectedCount})</span>
             </Button>
             {modelsOpen && (
               <CheckboxGroup description={t("codexFastTierModelsHint")} className="mt-3 pl-6">
-                {allCatalogModels.map((slug) => (
+                {visibleModels.map((slug) => (
                   <Checkbox
                     key={slug}
                     checked={supportedModels.includes(slug)}

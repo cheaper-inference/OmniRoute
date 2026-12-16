@@ -9,6 +9,13 @@ import { APIKEY_PROVIDERS } from "../../src/shared/constants/providers.ts";
 const MODEL = "meta/meta-llama-3-70b-instruct";
 const credentials = { apiKey: "r8_test" };
 
+// Match the stream origin on the parsed URL, not by string prefix: a
+// prefix check on the raw string would also accept a host such as stream.replicate.com.evil.test.
+function isReplicateStreamUrl(url: string): boolean {
+  const parsed = new URL(url);
+  return parsed.protocol === "https:" && parsed.hostname === "stream.replicate.com";
+}
+
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -503,14 +510,43 @@ test("Replicate relays the native SSE stream token by token and reports real usa
   assert.ok(text.trimEnd().endsWith("data: [DONE]"));
 
   assert.equal(seen[0].headers.Prefer, undefined);
-  const streamCall = seen.find((c) => c.url.startsWith("https://stream.replicate.com"));
+  const streamCall = seen.find((c) => isReplicateStreamUrl(c.url));
   assert.ok(streamCall);
   assert.equal(streamCall.headers.Authorization, undefined);
 });
 
+test("Replicate keeps SSE events apart when a CRLF pair is split across network chunks", async () => {
+  const relay = (chunks: string[]) =>
+    streamText((url) => {
+      if (isReplicateStreamUrl(url)) return sseBody(chunks);
+      if (url.endsWith("/predictions/live")) return jsonResponse({ status: "succeeded" });
+      return jsonResponse(streamingPrediction);
+    });
+  const deltasOf = (text: string) =>
+    [...text.matchAll(/"delta":\{"content":"([^"]*)"\}/g)].map((m) => m[1]);
+
+  // `\r` ends one chunk and its `\n` starts the next: two output events must stay two deltas,
+  // not one delta with a newline injected between the tokens.
+  const glued = await relay([
+    "event: output\r\ndata: Hel\r\n\r",
+    "\nevent: output\r\ndata:  lo\r\n\r\n",
+    "event: done\r\ndata: {}\r\n\r\n",
+  ]);
+  assert.deepEqual(deltasOf(glued), ["Hel", " lo"]);
+
+  // The same split before `done` must not swallow the last token.
+  const truncated = await relay([
+    "event: output\r\ndata: Hel\r\n\r\n",
+    "event: output\r\ndata:  lo\r\n\r",
+    "\nevent: done\r\ndata: {}\r\n\r\n",
+  ]);
+  assert.deepEqual(deltasOf(truncated), ["Hel", " lo"]);
+  assert.match(truncated, /"finish_reason":"stop"/);
+});
+
 test("Replicate stream surfaces an upstream error event as a sanitized error frame", async () => {
   const text = await streamText((url) =>
-    url.startsWith("https://stream.replicate.com")
+    isReplicateStreamUrl(url)
       ? sseBody(['event: error\ndata: {"detail":"boom at /srv/app/x.js"}\n\n'])
       : jsonResponse(streamingPrediction)
   );
@@ -526,7 +562,7 @@ test("Replicate cancels the running prediction when the client drops the stream"
   const result = await withFetch(
     (url, init) => {
       if (init.method === "POST" && url.endsWith("/cancel")) posts.push(url);
-      if (url.startsWith("https://stream.replicate.com")) {
+      if (isReplicateStreamUrl(url)) {
         return sseBody(["event: output\ndata: partial\n\n"], true);
       }
       return jsonResponse(streamingPrediction);

@@ -15,13 +15,13 @@
  * self-hosted SearXNG behind a redirect keeps working.
  *
  * Behind a proxy the proxy resolves the name, so only the name check applies.
- * Under Bun (not a supported runtime) getGuardedDispatcher() throws, so a hop
- * that needs the connect-time check fails closed, as dispatchGuarded() does.
+ * Under Bun, whose fetch ignores dispatchers, fetchWithConnectGuard() sends a
+ * guarded hop through the real undici package, as dispatchGuarded() does.
  */
 
 import { canGuardDirectConnection } from "../../executors/dispatchPin.ts";
-import { getGuardedDispatcher } from "../../utils/connectGuardDispatcher.ts";
-import { validateSearchRedirectUrl } from "./baseUrl.ts";
+import { fetchWithConnectGuard } from "../../utils/connectGuardDispatcher.ts";
+import { validateSearchRedirectUrl, type SearchUrlGuard } from "./baseUrl.ts";
 
 /** Lower than undici's 20; a search endpoint has no reason for long chains. */
 export const MAX_SEARCH_REDIRECTS = 5;
@@ -73,10 +73,17 @@ export function isRegistryEndpoint(url: string, registryBaseUrl: string): boolea
   }
 }
 
-/** Adds the connect-time metadata guard when the hop goes out directly. */
-function withConnectGuard(providerId: string, url: URL, init: RequestInit): RequestInit {
-  if (!canGuardDirectConnection(providerId, url.toString())) return init;
-  return { ...init, dispatcher: getGuardedDispatcher("block-metadata") } as RequestInit;
+/** Fetches one hop, with the connect-time guard when `guard` is set and the hop goes out directly. */
+function fetchHop(
+  providerId: string,
+  url: URL,
+  init: RequestInit,
+  guard: SearchUrlGuard | null
+): Promise<Response> {
+  if (!guard || !canGuardDirectConnection(providerId, url.toString())) {
+    return fetch(url.toString(), init);
+  }
+  return fetchWithConnectGuard(url.toString(), init, guard);
 }
 
 /**
@@ -85,29 +92,32 @@ function withConnectGuard(providerId: string, url: URL, init: RequestInit): Requ
  * connection, by resolved address. The first URL's name check is the caller's
  * responsibility (resolveSearchBaseUrl already did it). With `guardFirstHop`
  * false the first hop keeps the ordinary dispatcher; redirect hops are guarded
- * either way.
+ * either way. `guard` is `public-only` for a caller base URL (see
+ * searchBaseUrlGuard()): then every hop, the first included, must stay public.
  */
 export async function fetchWithCheckedRedirects(
   url: string,
   init: RequestInit,
   providerId = "",
-  guardFirstHop = true
+  guardFirstHop = true,
+  { guard = "block-metadata" }: { guard?: SearchUrlGuard } = {}
 ): Promise<Response> {
   let currentUrl = new URL(url);
-  const firstHopInit = (hopInit: RequestInit) =>
-    guardFirstHop ? withConnectGuard(providerId, currentUrl, hopInit) : hopInit;
+  const firstHopGuard = guardFirstHop || guard === "public-only" ? guard : null;
   // A caller that already refuses redirects ("error") or wants the raw 3xx
   // ("manual"), such as parallelSearch.ts, keeps that mode; only the default
   // "follow" is replaced by the checked loop below.
   if (init.redirect === "error" || init.redirect === "manual") {
-    return fetch(currentUrl.toString(), firstHopInit(init));
+    return fetchHop(providerId, currentUrl, init, firstHopGuard);
   }
   let currentInit: RequestInit = { ...init, redirect: "manual" };
 
   for (let hop = 0; ; hop++) {
-    const response = await fetch(
-      currentUrl.toString(),
-      hop === 0 ? firstHopInit(currentInit) : withConnectGuard(providerId, currentUrl, currentInit)
+    const response = await fetchHop(
+      providerId,
+      currentUrl,
+      currentInit,
+      hop === 0 ? firstHopGuard : guard
     );
     const location = REDIRECT_STATUSES.has(response.status)
       ? response.headers.get("location")
@@ -118,7 +128,7 @@ export async function fetchWithCheckedRedirects(
     if (hop >= MAX_SEARCH_REDIRECTS) {
       throw new Error(`Search provider exceeded ${MAX_SEARCH_REDIRECTS} redirects`);
     }
-    const nextUrl = validateSearchRedirectUrl(new URL(location, currentUrl));
+    const nextUrl = validateSearchRedirectUrl(new URL(location, currentUrl), guard);
     currentInit = nextHopInit(currentInit, response.status, currentUrl, nextUrl);
     currentUrl = nextUrl;
   }

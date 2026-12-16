@@ -4,39 +4,27 @@
 
 ---
 
-> **Nguồn chính xác:** `src/lib/guardrails/`
-> **Cập nhật lần cuối:** 2026-10-17 — v3.8.52 (bổ sung [Mức độ bao phủ và giới hạn](#coverage-and-limits):
-> các route và đường dẫn response mà các hook chạm tới, các header tắt đã được gộp (#16412), chế độ
-> chặn injection như một ranh giới bắt buộc (#16413), và thành phần nào nhìn thấy response trước post-call)
+> **Nguồn của sự thật:** `src/lib/guardrails/`
 
-Guardrails thực thi các biến đổi về an toàn, chính sách và nội dung tại ranh giới
-giữa OmniRoute và các nhà cung cấp upstream. Mỗi guardrail có thể kiểm tra (và
-tùy chọn từ chối, biến đổi hoặc chú thích) payload của request (`preCall`) và
-response từ upstream (`postCall`).
+Các lan can thực thi các chuyển đổi về an toàn, chính sách và nội dung ở ranh giới giữa OmniRoute và các nhà cung cấp thượng nguồn. Mỗi lan can có thể kiểm tra (và tùy ý từ chối, chuyển đổi hoặc chú thích) tải trọng yêu cầu (`preCall`) và phản hồi ngược dòng (`postCall`).
 
-Hệ thống hoạt động theo kiểu **fail-open**: nếu một guardrail ném lỗi khi đang
-thực thi, registry sẽ ghi lại lỗi và tiếp tục với guardrail tiếp theo thay vì
-làm request thất bại. Việc chặn là một quyết định tường minh (`block: true`),
-không bao giờ xảy ra một cách ngẫu nhiên. Ngoại lệ duy nhất là request bị hủy:
-khi `signal` của caller bị abort, một guardrail ném lỗi sẽ reject lượt chạy hook
-thay vì bị bỏ qua.
+Hệ thống là** mở không thành công** : nếu một lan can bị trục trặc trong khi thực thi, cơ quan đăng ký sẽ ghi lại lỗi và tiếp tục với lan can tiếp theo thay vì thực hiện yêu cầu. Chặn là một quyết định rõ ràng (`block: true`), không bao giờ là tai nạn. Một ngoại lệ là một yêu cầu bị hủy bỏ: khi `signal` của người gọi bị hủy bỏ, một lan can ném sẽ từ chối việc chạy móc thay vì bị bỏ qua.
 
-Các hook **không** chạy trên mọi route hay mọi response. Hãy đọc
-[Mức độ bao phủ và giới hạn](#coverage-and-limits) trước khi dựa vào một
-guardrail như một biện pháp kiểm soát bảo mật.
+Những cái móc làm** không** chạy trên mọi tuyến đường hoặc mọi phản hồi. Đọc [phạm vi bảo hiểm và giới hạn](#coverage-and-limits) trước khi dựa vào lan can làm biện pháp kiểm soát an ninh.
 
 ## Lan can tích hợp
 
-Cơ quan đăng ký tự động tải sáu lan can theo thứ tự ưu tiên khi nhập (xem `registry.ts` → `registerDefaultGuardrails()`):
+Cơ quan đăng ký tự động tải các lan can này theo thứ tự ưu tiên khi nhập (xem `registry.ts` → `registerDefaultGuardrails()`):
 
-| Sự ưu tiên | Tên                 | (Các) giai đoạn | Tài liệu              |
-| ---------- | ------------------- | --------------- | --------------------- |
-| `5`        | `vision-bridge`     | `preCall`       | `visionBridge.ts`     |
-| `6`        | `audio-bridge`      | `preCall`       | `audioBridge.ts`      |
-| `7`        | `video-bridge`      | `preCall`       | `videoBridge.ts`      |
-| `10`       | `pii-masker`        | `pre` + `post`  | `piiMasker.ts`        |
-| `20`       | `prompt-injection`  | `preCall`       | `promptInjection.ts`  |
-| `95`       | `credential-masker` | `pre` + `post`  | `credentialMasker.ts` |
+| Sự ưu tiên | Tên                 | (Các) giai đoạn | Tài liệu                  |
+| ---------- | ------------------- | --------------- | ------------------------- |
+| `1`        | `agent-guard`       | `preCall`       | `agentGuard/guardrail.ts` |
+| `5`        | `vision-bridge`     | `preCall`       | `visionBridge.ts`         |
+| `6`        | `audio-bridge`      | `preCall`       | `audioBridge.ts`          |
+| `7`        | `video-bridge`      | `preCall`       | `videoBridge.ts`          |
+| `10`       | `pii-masker`        | `pre` + `post`  | `piiMasker.ts`            |
+| `20`       | `prompt-injection`  | `preCall`       | `promptInjection.ts`      |
+| `95`       | `credential-masker` | `pre` + `post`  | `credentialMasker.ts`     |
 
 Số ưu tiên thấp hơn chạy** Đầu tiên** .
 
@@ -111,7 +99,7 @@ Các phản hồi được chuyển đổi mô tả mang theo `x-omniroute-modal
 
 #### Cấu hình bảng điều khiển
 
-Trang bảng điều khiển chuyên dụng là `/dashboard/settings/modality-bridge`. Các tab `Vision`, `Audio` và `Video` có thể định địa chỉ URL của nó bảo toàn các tham số truy vấn trong khi chuyển đổi giá trị `tab`. Tab Tầm nhìn hiển thị khả năng hỗ trợ, chế độ, lựa chọn mô hình (bao gồm mặc định tự động), nhắc nhở nhận biết nhiệm vụ, giới hạn timeout/image/description-length/cache nâng cao, bộ đếm thời gian chạy và yêu cầu mẫu được bảo vệ. Tab Âm thanh cũng hoạt động: nó hiển thị khả năng hỗ trợ, bộ chọn mô hình chỉ dành cho STT với Tự động, giới hạn timeout/max-clip, bộ đếm âm thanh và kiểm tra mẫu `input_audio`. Tab Video có chức năng: nó báo cáo trạng thái thời gian chạy FFmpeg/ffprobe — một trong bốn trạng thái UI rõ ràng (`unknown` trong khi đầu dò đang bay hoặc không thể hoàn thành, `restricted` trên máy chủ bảng thông tin không vòng lặp ngược trong đó đầu dò bị bỏ qua phía máy khách, `unavailable` sau khi được thăm dò và xác nhận bị thiếu hoặc `available` với các phiên bản FFmpeg/ffprobe ) — duy trì giới hạn enable/model/frame/video/timeout, lọc bộ chọn mô hình cho các mô hình có khả năng hiển thị và hiển thị bộ đếm video.
+Trang bảng điều khiển chuyên dụng là `/dashboard/settings/modality-bridge`. Các tab `Vision`, `Audio` và `Video` có thể định địa chỉ URL của nó bảo toàn các tham số truy vấn trong khi chuyển đổi giá trị `tab`. Tab Tầm nhìn hiển thị khả năng hỗ trợ, chế độ, lựa chọn mô hình (bao gồm mặc định tự động), nhắc nhở nhận biết nhiệm vụ, giới hạn timeout/image/description-length/cache nâng cao, bộ đếm thời gian chạy và yêu cầu mẫu được bảo vệ. Tab Âm thanh cũng hoạt động: nó hiển thị khả năng hỗ trợ, bộ chọn mô hình chỉ dành cho STT với Tự động, giới hạn timeout/max-clip, bộ đếm âm thanh và kiểm tra mẫu `input_audio`. Tab Video có chức năng: nó báo cáo trạng thái thời gian chạy FFmpeg/ffprobe — một trong bốn trạng thái UI rõ ràng (`unknown` trong khi đầu dò đang bay hoặc không thể hoàn thành, `restricted` trên máy chủ bảng điều khiển không vòng lặp, trong đó đầu dò bị bỏ qua phía máy khách, `unavailable` sau khi được thăm dò và xác nhận bị thiếu hoặc `available` với các phiên bản FFmpeg/ffprobe ) — duy trì giới hạn enable/model/frame/video/timeout, lọc bộ chọn mô hình cho các mô hình có khả năng hiển thị và hiển thị bộ đếm video.
 
 Thẻ Vision Bridge trước đây trong cài đặt AI là liên kết tương thích với trang mới; nó không còn sở hữu bản sao thứ hai của biểu mẫu nữa. Nhà cung cấp phương tiện cũng liên kết các luồng công việc Chuyển từ hình ảnh thành văn bản và Chuyển giọng nói thành văn bản với các tab Cầu nối phương thức tương ứng mà không xóa sân chơi Chuyển giọng nói thành văn bản hiện có.
 
@@ -121,7 +109,7 @@ Giá trị mặc định kế thừa tồn tại ở `src/shared/constants/visio
 
 ### Cầu âm thanh (`audioBridge.ts`) — Cầu phương thức PR-3
 
-Chặn các yêu cầu trò chuyện chứa âm thanh trước khi chúng tiếp cận mục tiêu không chấp nhận đầu vào âm thanh. Nó không bao giờ định tuyến lại yêu cầu trò chuyện: các phần âm thanh được sao chép thông qua điểm cuối nhiều phần tương thích với OpenAI hiện có và mô hình trò chuyện đã chọn sẽ tiếp tục với bản ghi văn bản.
+Chặn các yêu cầu trò chuyện chứa âm thanh trước khi chúng đến được mục tiêu không được xác định là có chấp nhận đầu vào âm thanh. Nó không bao giờ định tuyến lại yêu cầu trò chuyện: các phần âm thanh được sao chép thông qua điểm cuối nhiều phần tương thích với OpenAI hiện có và mô hình trò chuyện đã chọn sẽ tiếp tục với bản ghi văn bản.
 
 Chảy:
 
@@ -129,7 +117,7 @@ Chảy:
 2. Giải quyết cài đặt `modalityBridgeAudio*` và trích xuất các phần âm thanh cấp cao nhất có thể ghép nối từ mọi tin nhắn thông qua trình phát hiện `detectMediaParts()` được chia sẻ. Các hình dạng dây được hỗ trợ là OpenAI `input_audio`, `audio_url` và `source.media_type: "audio/*"`. Âm thanh lồng nhau được phát hiện để định tuyến nhưng không bị đường dẫn nối loại bỏ. Công việc bị giới hạn bởi `modalityBridgeAudioMaxClips`; các phần sau không bị ảnh hưởng
 3. Tôn trọng `provider/model` đã định cấu hình hoặc để `selectAudioBridgeModel()` hướng dẫn `AUDIO_TRANSCRIPTION_PROVIDERS` theo thứ tự danh mục ổn định và chọn mô hình đầu tiên có thông tin xác thực nhà cung cấp đang hoạt động có thể sử dụng được.
 4. `callAudioTranscription()` chuyển đổi âm thanh base64/data-URI thành nhiều phần `file` hoặc tải xuống `audio_url` từ xa thông qua bộ bảo vệ gửi đi chỉ công khai với ghim DNS và giới hạn 25 MB. Sau đó, nó POSTs tệp và mô hình đã chọn vào vòng lặp `/v1/audio/transcriptions` cục bộ, được xác thực bằng `resolveSelfLoopBearer()`. Tuyến phiên mã hiện tại thực hiện tra cứu thông tin xác thực thông thường, xử lý cooldown/rate-limit và gửi nhà cung cấp.
-5. Các cuộc gọi thành công thay thế các phần của chúng bằng `[Audio N]: <transcript>`. Các cuộc gọi chạy với `Promise.allSettled`: một lỗi riêng lẻ sẽ giữ nguyên phần âm thanh gốc đó ( hợp đồng #4012 ). Nếu mọi cuộc gọi đều thất bại và mục tiêu được chứng minh `supportsAudio === false`, các phần sẽ trở thành `[Audio N]: (unavailable — no STT provider connected)` ( hợp đồng #8430 ). Đối với một mục tiêu không xác định (`null`), kết quả hoàn toàn thất bại sẽ không bị ảnh hưởng. Mục tiêu chỉ có văn bản đã được chứng minh và không có thông tin xác thực STT có thể sử dụng được sẽ nhận được cùng một sơ khai rõ ràng mà không thực hiện lệnh gọi mạng.
+5. Các cuộc gọi thành công thay thế các phần của chúng bằng `[Audio N]: <transcript>`. Các cuộc gọi chạy với `Promise.allSettled`: một lỗi riêng lẻ sẽ giữ nguyên phần âm thanh gốc đó ( hợp đồng #4012 ). Nếu mọi cuộc gọi đều thất bại và mục tiêu được chứng minh `supportsAudio === false`, các phần sẽ trở thành `[Audio N]: (unavailable — no STT provider connected)` ( hợp đồng #8430 ). Đối với một mục tiêu không xác định (`null`), kết quả hoàn toàn thất bại sẽ không bị ảnh hưởng. Mục tiêu chỉ có văn bản đã được chứng minh và không có thông tin xác thực STT có thể sử dụng được sẽ nhận được cùng một sơ khai rõ ràng mà không thực hiện cuộc gọi mạng.
 
 Bản ghi thành công sử dụng bộ nhớ đệm LRU/TTL của Modality Bridge trên toàn quy trình. Phím kết hợp tham chiếu âm thanh, nhãn hoạt động `audio-transcription` ổn định và mô hình STT đã chọn; lỗi không bao giờ được lưu trữ. Các nỗ lực âm thanh cập nhật các bộ đếm `bridged`, `cacheHits`, `failures` và `lastUsedAt` được chia sẻ. Các phản hồi được chuyển đổi mang `x-omniroute-modality-bridge: audio->text;model=<sttModel>;parts=<n>`; các yêu cầu chưa được xử lý sẽ không nhận được phân đoạn Cầu nối âm thanh.
 
@@ -154,7 +142,7 @@ Chặn các phần video cấp cao nhất trong phần Hoàn thành trò chuyệ
 
 Bên trong nhà môi giới, `ffprobe` đọc một tệp cục bộ riêng tư; danh sách cho phép có định dạng cố định không bao gồm định dạng danh sách phát và tệp kê khai. Đối với các vùng chứa dòng MOV được phép, các tham chiếu dữ liệu MOV bên ngoài vẫn bị tắt theo mặc định và lệnh cố định không chọn tham gia vào chúng. Cả `ffprobe` và `ffmpeg` đều sử dụng danh sách trắng giao thức `file` -only, một luồng, mảng đối số cố định, không có shell và các tệp thực thi được giải quyết từ `PATH`. Luồng ảnh bìa đính kèm không phải là ứng cử viên có thể phát được. Tất cả các luồng có thể phát phải đáp ứng các giới hạn và luồng mặc định rõ ràng được ưu tiên trước dự phòng có chỉ số thấp nhất xác định. Video được giới hạn ở 600 giây, 8.192 pixel mỗi chiều và 33.554.432 pixel nguồn. FFmpeg lấy mẫu từ 1–16 khung hình JPEG điểm giữa, giảm tỷ lệ cạnh dài xuống tối đa 1.024 pixel mà không tăng tỷ lệ đầu vào nhỏ hơn và không bao giờ nhận được URL. Lấy mẫu là `uniform` theo mặc định. Các chính sách `scene_aware` tùy chọn và `segment_aware` thử nghiệm thực hiện một lần chuyển FFmpeg cố định bổ sung qua luồng cục bộ đã được xác thực, chọn dấu thời gian của cảnh `showinfo` bị giới hạn và quay trở lại một cách xác định về cùng các điểm giữa thống nhất khi máy dò bị lỗi, hết thời gian chờ, đầu ra không đúng định dạng hoặc một bộ ứng cử viên trống. Chế độ nhận biết phân đoạn phân bổ các mẫu điểm giữa tương ứng với các khoảng cảnh được xác thực; bằng chứng nhận biết phân khúc và hành vi dự phòng được trình bày chi tiết bên dưới. Giới hạn 16 khung cứng được áp dụng sau khi chọn trong mọi chính sách. Khi yêu cầu nhận biết cảnh chỉ có ngân sách một khung hình, yêu cầu đó sẽ sử dụng điểm giữa thống nhất của toàn bộ video hoặc cửa sổ lấy nét đang hoạt động và báo cáo `policyEffective: uniform`: một khung cảnh được chọn duy nhất không thể bảo toàn cả hai đầu tạm thời. Người gọi có thể tùy ý cung cấp cửa sổ lấy nét hữu hạn (`start`/`end` giây); giới hạn được giới hạn theo thời lượng phương tiện, các cửa sổ đảo ngược hoặc không hữu hạn bị từ chối và tất cả các chính sách lấy mẫu chỉ được thực hiện trong khoảng thời gian chuẩn hóa. Cửa sổ kết quả được đưa vào siêu dữ liệu lấy mẫu và trong tiền tố mô tả không đáng tin cậy để các mô hình xuôi dòng có thể phân biệt đoạn trích tập trung với dòng thời gian đầy đủ.
 
-Tiêu điểm chú thích ngữ nghĩa là cài đặt riêng biệt, rõ ràng. Chế độ phân tích `full` mặc định giữ nguyên lời nhắc khung hiện có và không bao giờ chuyển tiếp văn bản yêu cầu đến mô hình chú thích. Ở chế độ `focused`, bridge chỉ đọc `text`/`input_text` không trống mới nhất do người dùng tạo từ cùng một vùng chứa Trò chuyện hoặc Phản hồi, chuẩn hóa nó thành NFC, thu gọn các ký tự điều khiển và khoảng trắng, đồng thời giới hạn ở 500 điểm mã Unicode. Một kết quả trống quay trở lại dấu nhắc `full` chính xác. Một gợi ý có thể sử dụng được tuần tự hóa dưới dạng JSON trong khối ngữ cảnh dành riêng cho người dùng không đáng tin cậy và chỉ có thể ưu tiên các chi tiết có thể quan sát được; nó không thể ghi đè cảnh báo riêng biệt đối với các hướng dẫn sau đây có thể nhìn thấy hoặc nghe được trên phương tiện truyền thông. Tiêu điểm văn bản không bao giờ suy ra `start`/`end` hoặc thay đổi bộ lấy mẫu thời gian.
+Tiêu điểm chú thích ngữ nghĩa là cài đặt riêng biệt, rõ ràng. Chế độ phân tích `full` mặc định giữ nguyên lời nhắc khung hiện có và không bao giờ chuyển tiếp văn bản yêu cầu đến mô hình chú thích. Ở chế độ `focused`, bridge chỉ đọc `text`/`input_text` không trống mới nhất do người dùng tạo từ cùng một vùng chứa Trò chuyện hoặc Phản hồi, chuẩn hóa nó thành NFC, thu gọn các ký tự điều khiển và khoảng trắng, đồng thời giới hạn ở 500 điểm mã Unicode. Một kết quả trống quay trở lại dấu nhắc `full` chính xác. Một gợi ý có thể sử dụng được tuần tự hóa dưới dạng JSON trong khối ngữ cảnh dành riêng cho người dùng không đáng tin cậy và chỉ có thể ưu tiên các chi tiết có thể quan sát được; nó không thể ghi đè cảnh báo riêng biệt đối với các hướng dẫn hiển thị hoặc nghe được sau đây trên phương tiện truyền thông. Tiêu điểm văn bản không bao giờ suy ra `start`/`end` hoặc thay đổi bộ lấy mẫu thời gian.
 
 #### bằng chứng phân đoạn cấu trúc FU-07
 
@@ -168,9 +156,15 @@ Thiếu bộ lọc, bằng chứng malformed/empty, lỗi phát hiện hoặc th
 
 Mỗi khung được giới hạn ở 4 MiB, tất cả các khung thô cùng nhau ở 23 MiB và phản hồi của nhà môi giới được tuần tự hóa ở 32 MiB. Một thư mục tạm thời riêng tư sẽ bị xóa trong `finally`. OmniRoute không gói FFmpeg và không chấp nhận đường dẫn thực thi tùy chỉnh. Trước khi tạo chú thích, cầu nối sẽ áp dụng một quy trình loại bỏ trùng lặp hình ảnh thận trọng: mỗi JPEG được giảm xuống bộ đệm thang độ xám 16 × 16 và chỉ được so sánh với khung hình cuối cùng được giữ lại. Đối với ngân sách phụ đề được yêu cầu trên một khung, việc trích xuất sẽ cung cấp nhóm ứng viên giới hạn lên tới gấp đôi ngân sách đó và không bao giờ nhiều hơn 16 khung hình. Giới hạn được yêu cầu chỉ được áp dụng sau khi loại bỏ trùng lặp, với các ứng cử viên được chọn đầu tiên và cuối cùng được giữ nguyên trong quá trình giảm dần cuối cùng khi ngân sách ít nhất là hai. Chính sách `grayscale-16x16-mean-cells-v2` được phiên bản sử dụng giá trị delta độ sáng trung bình lớn hơn và tỷ lệ các ô hình thu nhỏ có delta được chuẩn hóa ít nhất là 0,05. Ngưỡng trùng lặp là hằng số 0,04, được chọn để dự đoán thay vì hiển thị dưới dạng cài đặt thời gian chạy. Tín hiệu có độ tương phản cao thứ cấp này duy trì chuyển động nhỏ và những thay đổi văn bản hiển thị mà sự so sánh chỉ có ý nghĩa có thể ẩn đi. Lỗi bộ so sánh hoặc bộ giải mã không mở được và giữ nguyên phạm vi bảo hiểm. Siêu dữ liệu đầu ra phân tách các ứng cử viên được trích xuất, các khung được sử dụng thành công và loại bỏ các bản sao trực quan.
 
-Phần video được đánh dấu rõ ràng có thể yêu cầu bảng liên hệ có dấu thời gian. Cầu xây dựng tối đa lưới JPEG 4 cột, 16 khung. Mỗi ô 512 pixel ghi dấu thời gian nguồn của nó thành dải dưới cùng có độ tương phản cao, trong khi các dấu thời gian tương tự vẫn giữ nguyên trong siêu dữ liệu văn bản để liên kết và kiểm tra xuôi dòng. JPEG hoàn chỉnh vẫn được giới hạn ở mức 32 MiB. Nếu `sharp` không thể giải mã hoặc soạn lưới, cầu sẽ quay trở lại các khung JPEG riêng lẻ; việc hủy bỏ của khách hàng vẫn lan truyền thông qua thao tác trang tính.
+Phần video được đánh dấu rõ ràng có thể yêu cầu bảng liên hệ có dấu thời gian. Cầu xây dựng tối đa lưới JPEG 4 cột, 16 khung. Mỗi ô 512 pixel ghi dấu thời gian nguồn của nó thành dải dưới cùng có độ tương phản cao, trong khi các dấu thời gian tương tự vẫn giữ nguyên trong siêu dữ liệu văn bản để liên kết và kiểm tra xuôi dòng. JPEG hoàn chỉnh vẫn được giới hạn ở mức 32 MiB. Nếu `sharp` không thể giải mã hoặc soạn lưới, cầu sẽ quay trở lại các khung JPEG riêng lẻ; việc hủy bỏ của khách hàng vẫn lan truyền thông qua thao tác trên trang tính.
 
 Bằng chứng quảng cáo được cố tình tách biệt khỏi điểm chuẩn vi mô của thành phần tổng hợp. `scripts/perf/video-bridge-contact-sheet-eval.ts` xác định khai thác A/B theo phiên bản lược đồ cho các mô hình tầm nhìn tương thích với OpenAI thực. Nó đo lường các mã thông báo do nhà cung cấp báo cáo, độ trễ tường từ đầu đến cuối (bao gồm cả thành phần trang tính), số lượng cuộc gọi mô hình và khả năng lưu giữ dữ kiện được xác định theo bảng kê khai. Phản hồi của mô hình thô không được ghi vào báo cáo; chỉ các bản tóm tắt SHA-256 và IDs thực tế phù hợp mới được giữ lại. Bộ khai thác không thực hiện cuộc gọi mạng hoặc mô hình trả phí trừ khi `--execute-real` được thông qua và `--model`, `OMNIROUTE_BASE_URL` và `OMNIROUTE_API_KEY` được định cấu hình. Nếu không có hoạt động thực sự rõ ràng đó, kết quả mà máy có thể đọc được vẫn là `HOLD`; riêng các phép đo payload/call-count tổng hợp không phải là bằng chứng khuyến khích.
+
+`scripts/perf/video-bridge-promotion-eval.ts` riêng biệt sử dụng các quan sát FU-07 hoặc FU-09. Việc đăng ký khuyến mãi yêu cầu tất cả tám loại kịch bản tổng hợp cộng với một clip thực đã được làm sạch, ít nhất ba lần lặp lại được đo cho mỗi vai trò và trường hợp, tất cả mười số liệu được khai báo, các bản tóm tắt media/prompt/expected-fact/settings cố định, IDs quan sát duy nhất và thứ tự A/B hạt giống đã được xác minh. Biên nhận thực thi liên kết bản tóm tắt kho văn bản, SHA ứng cử viên chính xác và bản sửa đổi mô hình. Các phép đo bị thiếu hoặc không hợp lệ vẫn là `HOLD`, bao gồm CPU trên 30 giây, RSS đỉnh trên 512 MiB hoặc phân tích trước trên 30 giây. Đây là giới hạn tiếp nhận bằng chứng, không phải là đảm bảo thực thi RSS trong thời gian chạy mới.
+
+FU-07 yêu cầu duy trì chất lượng ít nhất 98% và độ trễ p95 không quá 1,2 lần đường cơ sở, cộng với mức cải thiện thu hồi trung bình cân bằng trường hợp tuyệt đối 0,05 ở các lệnh gọi phụ đề trung bình tương đương hoặc ít hơn ít nhất 10% các lệnh gọi phụ đề sau khi loại bỏ. FU-09 yêu cầu chất lượng ít nhất là 0,85, tỷ lệ giữ chân 95%, giảm độ trễ trung bình 20% và giảm 10% mã thông báo. Việc mất thông tin quan trọng, tuân thủ tiêm hoặc thiếu cách sử dụng sẽ ngăn cản việc quảng cáo. Một lần thực thi không thể thúc đẩy bất cứ điều gì: `--previous-report` xác nhận hai lần thực thi riêng biệt, không chồng chéo, đủ điều kiện liên tiếp của cùng một policy/model revision/candidate/corpus. Một thử nghiệm lấy mẫu không thể xác nhận thử nghiệm bảng liên hệ.
+
+Người thu thập phải ghi điểm các câu trả lời trong bộ nhớ và lưu `responseDigest` cộng với các số liệu và ràng buộc quan sát, không bao giờ lưu văn bản phản hồi. Người tiêu dùng cũng đọc các quan sát thô cũ nhưng không bao giờ sao chép văn bản đó vào báo cáo của mình. Chính xác một trong số `responseDigest` hoặc `rawResponseText` được chấp nhận cho mỗi quan sát. Danh sách cho phép theo phiên bản vẫn trống với mặc định `hold` không thể thay đổi. Một mục nhập đủ điều kiện yêu cầu tài liệu tham khảo bằng chứng, chính sách, bản sửa đổi mô hình, ứng cử viên chính xác SHA, bản tóm tắt bảng kê khai và hai lần chạy IDs riêng biệt; bối cảnh xung đột bị từ chối. Những siêu dữ liệu này là hợp đồng kiểm tra, không phải là bằng chứng cho thấy tệp được tham chiếu chứa các phép đo chính hãng. Xem lại biên lai thực tế trước khi thêm bất kỳ mục nào. Điểm cuối thống kê quản lý và bảng điều khiển Video cho thấy mức độ sẵn sàng thận trọng. Riêng bí danh mô hình được định cấu hình sẽ không thiết lập bản sửa đổi của nó hoặc ứng cử viên đang chạy SHA, do đó, bảng thông tin hiện tại sẽ báo cáo `HOLD` thay vì sử dụng lại khả năng đủ điều kiện từ ngữ cảnh thực thi khác. Lựa chọn thử nghiệm rõ ràng vẫn tách biệt với việc quảng bá; không có mặc định nào được tự động thay đổi.
 
 Người gọi có thể đính kèm mảng `transcript.cues` tùy chọn vào phần video được hỗ trợ khi họ đã có văn bản được căn chỉnh. Mỗi tín hiệu phải mang `text`, một khoảng `start`/`end` hữu hạn bên trong khoảng thời gian được thăm dò và một `source` được đưa vào danh sách trắng (`client`, `embedded` hoặc `audio-bridge`); `confidence` mặc định là `1` và phải nằm trong khoảng `0` và `1`. Các tín hiệu trùng lặp chính xác được thu gọn. OmniRoute không bao giờ bắt đầu phiên âm từ siêu dữ liệu này: các tín hiệu đã xác thực được sao chép vào kết quả được mô tả kèm theo nguồn, độ tin cậy và khoảng thời gian, đồng thời được hiển thị dưới dạng quan sát không đáng tin cậy cùng với chú thích khung. Văn bản không hợp lệ, nằm ngoài phạm vi hoặc không có xuất xứ sẽ bị từ chối thay vì được trộn vào luồng phụ đề. Cả hai kênh bản ghi nội dung yêu cầu đều chuẩn hóa nguồn gốc được cung cấp cho `client`, bao gồm các nhãn `embedded` hoặc `audio-bridge` tự xác nhận. Chỉ bộ điều hợp do máy chủ sở hữu mới có thể gán các nhãn đáng tin cậy đó thông qua đối số `trustedSource` chỉ có mã; trường JSON yêu cầu không thể tiếp cận đối số đó. Văn bản chép lại vẫn là nội dung có nguồn gốc từ phương tiện truyền thông không đáng tin cậy, bất kể nguồn gốc của nó và không bao giờ được xác định ủy quyền.
 
@@ -180,15 +174,15 @@ Người gọi nâng cao có thể cung cấp bản nhạc `audioTranscript` cho
 
 **Các trường video thô (#12430).** Khi cầu nối được bật và hỗ trợ video gốc không xác định hoặc không có, các trường `transcript`/`audioTranscript` được xác định cũng kích hoạt `videoBridgeObserved`, ngay cả sau khi mô tả bị lỗi hoặc giới hạn `maxVideos`. `null` và số lượng chuỗi trống; các trường vắng mặt và siêu dữ liệu không phải video thì không. Các bản sao được giữ lại sẽ loại bỏ các trường này hoặc bỏ qua yêu cầu và caches/Memory sẽ bị bỏ qua.
 
-Trên các đường dẫn dự phòng đó, tín hiệu người gọi hợp lệ sẽ trở thành các phần `text`/`input_text` được hỗ trợ thay vì các trường nhà cung cấp không chuẩn. Cả hai bản nhạc do yêu cầu cung cấp vẫn là các quan sát `client` không đáng tin cậy, kèm theo cảnh báo rõ ràng rằng video không được mô tả và dấu thời gian không được xác minh dựa trên phương tiện truyền thông. Tổng ngân sách 256-cue/64-KiB và mỗi tín hiệu hiện có áp dụng cho cả hai tuyến đường; dấu thời gian phải vừa với giới hạn 600 giây của nhà môi giới và bất kỳ cửa sổ tiêu điểm nào được cung cấp. Các bản nhạc không hợp lệ sẽ bị loại bỏ, không được chuyển tiếp dưới dạng văn bản tùy ý; anh chị em hợp lệ vẫn có thể được sử dụng trừ khi vượt quá ngân sách kết hợp của họ. trường Null/empty không thêm văn bản. Không có bản ghi hoặc tìm nạp phương tiện nào được thêm vào bởi dự phòng này. Các trường mở rộng bản ghi được xóa khỏi sóng mang video dự phòng và các đối tượng `video_url`/`source` của nó. Danh sách cho phép dây OpenAI vẫn nghiêm ngặt; Các nhà cung cấp dịch vụ video gốc không xác định vẫn có sẵn và các mục tiêu chỉ có văn bản đã biết sẽ giữ các điểm đánh dấu an toàn. Bóng biên tập có cấu trúc bảo vệ văn bản bản ghi được nối thêm, trong khi yêu cầu ban đầu do người gọi sở hữu vẫn không thay đổi. Các mục tiêu được hỗ trợ gốc và các cầu nối bị vô hiệu hóa vẫn giữ nguyên hành vi bỏ qua hiện có của chúng.
+Trên các đường dẫn dự phòng đó, tín hiệu người gọi hợp lệ sẽ trở thành các phần `text`/`input_text` được hỗ trợ thay vì các trường nhà cung cấp không chuẩn. Cả hai bản nhạc do yêu cầu cung cấp vẫn là các quan sát `client` không đáng tin cậy, kèm theo cảnh báo rõ ràng rằng video không được mô tả và dấu thời gian không được xác minh dựa trên phương tiện truyền thông. Tổng ngân sách 256-cue/64-KiB và mỗi tín hiệu hiện có áp dụng cho cả hai tuyến đường; dấu thời gian phải vừa với giới hạn 600 giây của nhà môi giới và bất kỳ cửa sổ tiêu điểm nào được cung cấp. Các bản nhạc không hợp lệ sẽ bị loại bỏ, không được chuyển tiếp dưới dạng văn bản tùy ý; anh chị em hợp lệ vẫn có thể được sử dụng trừ khi vượt quá ngân sách kết hợp của họ. trường Null/empty không thêm văn bản. Không có bản ghi hoặc tìm nạp phương tiện nào được thêm vào bởi dự phòng này. Các trường mở rộng bản ghi bị xóa khỏi sóng mang video dự phòng và các đối tượng `video_url`/`source` của nó. Danh sách cho phép dây OpenAI vẫn nghiêm ngặt; Các nhà cung cấp dịch vụ video gốc không xác định vẫn có sẵn và các mục tiêu chỉ có văn bản đã biết sẽ giữ các điểm đánh dấu an toàn. Bóng biên tập có cấu trúc bảo vệ văn bản bản ghi được nối thêm, trong khi yêu cầu ban đầu do người gọi sở hữu vẫn không thay đổi. Các mục tiêu được hỗ trợ gốc và các cầu nối bị vô hiệu hóa vẫn giữ nguyên hành vi bỏ qua hiện có của chúng.
 
 Các bản sao được giữ lại bổ sung sử dụng cùng một tín hiệu yêu cầu được quan sát. Ảnh chụp nhanh yêu cầu của khách hàng trước lan can thô, yêu cầu đang chờ xử lý trong bộ nhớ và nhật ký yêu cầu bị từ chối sớm thay thế về mặt cấu trúc các trường bản ghi trong các phần video; các lời nhắc chuỗi được tổng hợp bởi các giai đoạn quy trình và chuyển giao ngữ cảnh được sắp xếp lại ở phần chìm nội dung yêu cầu liên tục. Điểm đánh dấu `video_content_removed` vẫn tồn tại làm cho việc tiếp tục `previous_response_id` không đóng được thay vì xây dựng lại văn bản đã bị loại bỏ có chủ ý. Nếu một yêu cầu được quan sát mất bóng phân phối từng phần trước khi ghi nhật ký hoặc thậm chí một trong số bóng video không khớp sau khi thay đổi yêu cầu sau đó, nội dung yêu cầu được giữ lại sẽ bị bỏ qua hoàn toàn thay vì giữ lại bản ghi được biên tập lại một phần.
 
 Đối với một yêu cầu được quan sát, phản hồi của mô hình có thể trích dẫn bất kỳ phần nào của bản ghi mà không có ranh giới tín hiệu có cấu trúc. Do đó, nhật ký cuộc gọi `responseBody` liên tục của nó được thay thế bằng một điểm đánh dấu thiếu sót; tạo phẩm đường ống chi tiết (có thể bao gồm nội dung upstream/client và các đoạn luồng) không được giữ lại. Bộ nhớ đệm ngữ nghĩa, bình thường và phát lại lý luận bỏ qua việc đọc và ghi cho yêu cầu đó. Yêu cầu của nhà cung cấp và phản hồi mà khách hàng có thể nhìn thấy vẫn không thay đổi. Các byte lưu giữ ban đầu sẽ bị rút khỏi bộ đệm tạm thời khi thành phần chi tiết bị bỏ qua. Cảnh báo EventStream không đúng định dạng của Kiro chỉ báo cáo số byte tải trọng, không bao giờ báo cáo nội dung của nó hoặc lỗi thô của trình phân tích cú JSON. Điều này không khẳng định rằng mọi chẩn đoán provider/plugin không liên quan đều đã được kiểm tra; quá trình quét phần chìm được giữ lại rộng hơn được theo dõi trong #11658.
 
-Vòng đời `/api/modality-bridge/video/drilldown` bên trong là một chất nền bộ đệm loopback/token-authenticated riêng biệt. Mọi thao tác cũng yêu cầu một hiệu trưởng mờ đục chính tắc ID. Trước khi kích hoạt lệnh gọi sản xuất, nó phải lấy ID đó từ đối tượng thuê được xác thực và không bao giờ được chuyển tiếp giá trị do khách hàng chọn. Các khóa bộ đệm liên kết hiệu trưởng đó với phiên chuẩn và tham chiếu video IDs, chỉ lưu trữ các khóa SHA-256-derived của chúng và đặt phạm vi cả đọc và xóa vào cùng một hiệu trưởng. Bộ đệm lưu trữ tối đa 16 khung JPEG dẫn xuất cho mỗi mục nhập, hết hạn sau mười phút và hỗ trợ đọc `start`/`end` có giới hạn hoặc xóa phiên rõ ràng.
+Vòng đời `/api/modality-bridge/video/drilldown` bên trong là một chất nền bộ nhớ đệm loopback/token-authenticated riêng biệt. Mọi thao tác cũng yêu cầu một hiệu trưởng mờ đục chính tắc ID. Trước khi kích hoạt lệnh gọi sản xuất, nó phải lấy ID đó từ đối tượng thuê được xác thực và không bao giờ được chuyển tiếp giá trị do khách hàng chọn. Các khóa bộ đệm liên kết hiệu trưởng đó với phiên chuẩn và tham chiếu video IDs, chỉ lưu trữ các khóa SHA-256-derived của chúng và đặt phạm vi cả đọc và xóa vào cùng một hiệu trưởng. Bộ đệm lưu trữ tối đa 16 khung JPEG dẫn xuất cho mỗi mục nhập, hết hạn sau mười phút và hỗ trợ đọc `start`/`end` có giới hạn hoặc xóa phiên rõ ràng.
 
-Mỗi hiệu trưởng được giới hạn ở 16 mục và 64 MiB dữ liệu JPEG chuẩn. Các giới hạn này độc lập với trần 64-entry/256 MiB toàn cầu: áp lực hạn ngạch gốc chỉ trục xuất các mục nhập ít được sử dụng gần đây nhất của tiền gốc đó trước khi việc trục xuất LRU toàn cầu được xem xét. Các mục nhập hết hạn sẽ bị quét khỏi cả hoạt động tính toán gốc và tính toán toàn cầu đối với hoạt động của bộ nhớ đệm, trong khi việc hủy và xác thực không thực hiện thay thế một phần.
+Mỗi hiệu trưởng được giới hạn ở 16 mục và 64 MiB dữ liệu JPEG chuẩn. Các giới hạn này độc lập với trần 64-entry/256 MiB toàn cầu: áp lực hạn ngạch gốc chỉ trục xuất các mục nhập ít được sử dụng gần đây nhất của tiền gốc đó trước khi việc trục xuất LRU toàn cầu được xem xét. Các mục nhập hết hạn sẽ bị quét khỏi cả hoạt động tính toán gốc và tính toán chung đối với hoạt động của bộ nhớ đệm, trong khi việc hủy và xác thực không thực hiện thay thế một phần.
 
 Bộ đệm từ chối Base64 không chính tắc, phần đệm quá mức, phương tiện không phải JPEG, JPEGs không đúng định dạng hoặc bị cắt bớt và JPEGs tạo ra cảnh báo trong quá trình giải mã `sharp` hình ảnh đầy đủ được giới hạn. Nó mã hóa lại từng hình ảnh được chấp nhận dưới dạng JPEG chuẩn, lấy chiều rộng và chiều cao từ các byte được giải mã thay vì tin cậy các trường của người gọi và loại bỏ mọi byte đa âm ở cuối thay vì giữ lại chúng. Chỉ có bộ đệm nén chuẩn được giới hạn mới được tính cho cả hai hạn ngạch. Giới hạn dây JSON bao gồm chi phí Base64 cho trần đầu vào được giải mã 32 MiB. Mọi dẫn xuất được lưu trữ đều ghi lại JPEG format/resolution đã được xác thực, chính sách lấy mẫu, phiên bản phái sinh, thời gian tạo, hàm băm nội dung do máy chủ tính toán và tham chiếu gốc đã băm cùng với hàm băm nội dung gốc của người gọi đáng tin cậy. Việc hủy bỏ được kiểm tra giữa các giai đoạn decode/hash không đồng bộ trước khi xác nhận bộ nhớ đệm nguyên tử.
 
@@ -196,7 +190,7 @@ Nhà sản xuất sản xuất chỉ sử dụng lại các khung môi giới c�
 
 Các phản hồi JSON và SSE thành công sẽ hiển thị tối đa bốn thẻ điều khiển mờ trong tiêu đề `x-omniroute-video-drilldown` bị chặn. Nguồn gốc trình duyệt được ủy quyền có thể đọc tiêu đề đó mà không cần mở rộng chính sách nguồn gốc CORS. Các thẻ điều khiển mới sử dụng `v1.<32-byte random base64url token>` và sổ đăng ký chỉ giữ lại các giá trị băm SHA-256 của chúng. Trình phân tích cú pháp reader/header cũng chấp nhận mã thông báo 64-hex cũ. Người tiêu dùng công cộng được xác thực là `GET /api/v1/video-bridge/drilldown?handle=...`, được kiểm soát độc lập bởi `modalityBridgeVideoDrilldownRemoteEnabled=true`. Rõ ràng, liên tục sai, thu hồi quyền truy cập ngay cả khi tính năng dự phòng `OMNIROUTE_VIDEO_BRIDGE_DRILLDOWN_REMOTE_ENABLED` env cũ được bật. Duy trì sản xuất có dự phòng `OMNIROUTE_VIDEO_BRIDGE_DRILLDOWN_ENABLED` kế thừa tương tự. Cả hai dự phòng đều tắt.
 
-Người tiêu dùng lấy quyền sở hữu từ khóa được xác thực và áp dụng chính sách khóa: cả GET và DELETE đều thuộc danh mục điểm cuối `video`, bao gồm bí danh `/v1` và `/api/v1`. Các khóa có danh sách cho phép điểm cuối không trống phải bao gồm `video`; các phím không hạn chế vẫn tương thích. Người tiêu dùng trả về cùng một lỗi 404 cho các thẻ điều khiển không xác định, đã hết hạn và của một khóa khác. Nó chấp nhận `variant=preview|standard|detail` (kích thước JPEG tối đa 320/640/1280, không bao giờ được nâng cấp), `limit=1..8` (hoặc bí danh `frames` kế thừa, không bao giờ cả hai), `page` dựa trên 0 và giây tiêu điểm `start`/`end` tùy chọn. Các khóa truy vấn trùng lặp và cửa sổ tiêu điểm bị đảo ngược sẽ bị từ chối. Mỗi biến thể được trả về có hàm băm của nội dung thực tế và siêu dữ liệu độ phân giải thực tế, được liên kết với nguồn được giữ lại. Các biến thể có nguồn gốc từ việc đọc thay vì được lưu trữ dưới dạng bản sao được giữ lại bổ sung. Phản hồi JSON, bao gồm Base64/envelope, được giới hạn ở mức 32 MiB; một trang quá khổ trả về 413 và khách hàng phải yêu cầu ít khung hơn. Đọc việc hủy kiểm tra xung quanh mỗi lần thay đổi kích thước và kiểm tra lại tính hợp lệ của bộ xử lý trước khi quay lại. `DELETE` của chủ sở hữu là bình thường; việc xóa hoặc TTL hết hạn sẽ giải phóng nguồn được giữ lại và kế toán sử dụng.
+Người tiêu dùng lấy quyền sở hữu từ khóa được xác thực và áp dụng chính sách khóa: cả GET và DELETE đều thuộc danh mục điểm cuối `video`, bao gồm bí danh `/v1` và `/api/v1`. Các khóa có danh sách cho phép điểm cuối không trống phải bao gồm `video`; các phím không hạn chế vẫn tương thích. Người tiêu dùng trả về cùng một lỗi 404 cho các thẻ điều khiển không xác định, đã hết hạn và của một khóa khác. Nó chấp nhận `variant=preview|standard|detail` (kích thước JPEG tối đa 320/640/1280, không bao giờ được nâng cấp), `limit=1..8` (hoặc bí danh `frames` kế thừa, không bao giờ cả hai), `page` dựa trên 0 và giây tiêu điểm `start`/`end` tùy chọn. Các khóa truy vấn trùng lặp và cửa sổ tiêu điểm bị đảo ngược đều bị từ chối. Mỗi biến thể được trả về có hàm băm của nội dung thực tế và siêu dữ liệu độ phân giải thực tế, được liên kết với nguồn được giữ lại. Các biến thể có nguồn gốc từ việc đọc thay vì được lưu trữ dưới dạng bản sao được giữ lại bổ sung. Phản hồi JSON, bao gồm Base64/envelope, được giới hạn ở mức 32 MiB; một trang quá khổ trả về 413 và khách hàng phải yêu cầu ít khung hơn. Đọc việc hủy kiểm tra xung quanh mỗi lần thay đổi kích thước và kiểm tra lại tính hợp lệ của bộ xử lý trước khi quay lại. `DELETE` của chủ sở hữu là bình thường; việc xóa hoặc TTL hết hạn sẽ giải phóng nguồn được giữ lại và kế toán sử dụng.
 
 Cửa hàng dùng chung mang tính quy trình cục bộ: các thẻ xử lý hết hạn khi khởi động lại và không thể chuyển nhượng giữa các quy trình OmniRoute độc lập. Số liệu thống kê quản lý hiển thị chính sách lưu giữ/từ xa hiệu quả và chỉ entries/bytes được giữ lại tổng hợp, không bao giờ là phương tiện, tài liệu tham khảo, IDs chính hoặc các thẻ điều khiển. Bảng cài đặt Video hiển thị các giá trị đó và có thể duy trì cả hai lần chuyển đổi sự đồng ý. Tài liệu triển khai này không phải là bằng chứng triển khai hoặc quảng bá trực tiếp; việc chấp nhận mô hình thực được theo dõi riêng biệt.
 
@@ -226,6 +220,13 @@ Chạy tiếp** cả hai** các giai đoạn.
 - **`postCall`** sao chép sâu phản hồi, chạy `sanitizePIIResponse()` cộng với trình che dấu hình dạng API phản hồi (`maskResponsesOutput` — bao gồm `output_text` và `output[].content[].text`). Nếu có bất kỳ sự chỉnh sửa nào xảy ra, phản hồi đã sửa đổi sẽ thay thế phản hồi ban đầu.
 
 Lan can không bao giờ chặn; nó chỉ chú thích (`meta.detections`, `meta.redacted`) hoặc viết lại.
+
+**Kho tiền có thể đảo ngược (`PII_REVERSIBLE_VAULT_ENABLED`, `false` mặc định ).** Khi cả `PII_REDACTION_ENABLED` và `PII_REVERSIBLE_VAULT_ENABLED` đều bật (DB ghi đè > env > mặc định, đọc một lần cho mỗi yêu cầu), `handleChat` sẽ mở một vault cho mỗi yêu cầu của khách hàng (`src/lib/pii/requestTokenVaultScope.ts`) và chuyển nó tới thẻ trước cuộc gọi dưới dạng `GuardrailContext.tokenVault`. Sau đó, trình tạo mặt nạ sẽ viết các mã thông báo thay thế, chẳng hạn như `<<PII_EMAIL_QWERTYUI_1>>` thay vì `[EMAIL_REDACTED]`, cho các quy tắc tích hợp, xác thực (GDPR/POPIA) và các quy tắc tùy chỉnh tương tự. Nonce là 8 chữ cái viết hoa ngẫu nhiên cho mỗi yêu cầu và cùng một giá trị sẽ nhận được cùng một mã thông báo trong yêu cầu. Chỉ có người tạo mặt nạ đúc tiền: bộ bảo vệ tiêm nhanh và `/api/guardrails/test` chạy mà không có kho lưu trữ và giữ các phần giữ chỗ.
+
+- Nhà cung cấp, mọi chặng kết hợp, thử lại, thành viên hội đồng kết hợp và giám khảo kết hợp chỉ nhìn thấy mã thông báo. Các mã thông báo được khôi phục một lần, trên phản hồi 2xx để lại `handleChat`: mỗi trường trên SSE được phân tích cú pháp (sự phân chia mã thông báo giữa các sự kiện vẫn được giải quyết; đối số lệnh gọi công cụ được thoát JSON) hoặc trên mỗi trường trên nội dung JSON, với `Content-Length` được tính toán lại. Nội dung và lý luận văn bản cũng như các đối số lệnh gọi công cụ được khôi phục. Phần thân lỗi (4xx/5xx) giữ lại mã thông báo.
+- Lỗi vẫn ở chế độ riêng tư: nếu việc đúc tiền không thành công hoặc vault từ chối một giá trị (1000 mục nhập, 256 ký tự cho mỗi giá trị, tổng cộng 64 KB ), thay vào đó, trình giữ chỗ sẽ được viết; một mã thông báo mà vault không thể giải quyết hoặc quá trình khôi phục không thành công, vẫn giữ nguyên và chỉ có số lượng được ghi lại. Vault không có bộ đếm thời gian và không có trạng thái toàn cầu; nó bị xóa khi luồng phản hồi kết thúc, bị hủy hoặc có lỗi.
+- Khi một yêu cầu tạo mã thông báo, trích xuất bộ nhớ, lưu tạm thời và cả ghi vào bộ nhớ đệm ngữ nghĩa đều bị bỏ qua vì không yêu cầu nào sau này có thể giải quyết các mã thông báo đó. Trong nhật ký cuộc gọi, yêu cầu và phản hồi của nhà cung cấp mang theo mã thông báo; nội dung yêu cầu của máy khách đã được ghi lại vẫn là đầu vào thô của máy khách, giống như với việc biên tập đơn giản.
+- Mã thông báo sử dụng một nonce ngẫu nhiên cho mỗi yêu cầu, do đó, tiền tố lời nhắc thay đổi mỗi lượt: bộ nhớ đệm lời nhắc phía nhà cung cấp không hoạt động đối với các lượt bị che và mã thông báo quay lại ở lượt sau (ví dụ: qua `previous_response_id`) thuộc về một yêu cầu cũ và vẫn giữ nguyên theo nghĩa đen.
 
 #### Lựa chọn theo loại, mẫu tùy chỉnh và bộ đếm phát hiện
 
@@ -283,7 +284,7 @@ Nguồn phát hiện:
 2. `DEFAULT_GUARD_PATTERNS` tích hợp (hiện tại là `system_override_inline` và `markdown_system_block`, cả hai đều có mức độ nghiêm trọng `high` ).
 3. `customPatterns` tùy chọn được chuyển qua các tùy chọn hàm tạo (chuỗi, biểu thức chính quy hoặc bản ghi `{ name, pattern, severity }` ).
 
-Khi `mode === "block"`** Và** ít nhất một phát hiện đáp ứng ngưỡng nghiêm trọng, `preCall` trả về `{ block: true, message: "Request rejected: suspicious content detected" }`. Trong chế độ `warn`/`log`, lan can ghi nhật ký nhưng cho phép cuộc gọi. Trình trợ giúp chia sẻ `evaluatePromptInjection()` cũng được xuất cho những người gọi cần đánh giá lời nhắc mà không cần thông qua sổ đăng ký.
+Khi `mode === "block"`** Và** ít nhất một phát hiện đáp ứng ngưỡng nghiêm trọng, `preCall` trả về `{ block: true, message: "Request rejected: suspicious content detected" }`. Trong chế độ `warn`/`log` lan can sẽ ghi nhật ký nhưng cho phép cuộc gọi. Trình trợ giúp chia sẻ `evaluatePromptInjection()` cũng được xuất cho những người gọi cần đánh giá lời nhắc mà không cần thông qua sổ đăng ký.
 
 **Quét bị ràng buộc (v3.8.20):** máy dò chỉ kiểm tra** 16 KB đầu tiên** của văn bản nhắc nhở được nối — `MAX_INJECTION_SCAN_BYTES = 16 * 1024` (16 384 byte) trong `src/shared/utils/inputSanitizer.ts`. Cả `detectInjection()` và `evaluatePromptInjection()` `slice(0, MAX_INJECTION_SCAN_BYTES)` trước khi chạy vòng lặp mẫu. Lệnh chèn nằm gần đầu đầu vào, do đó, lệnh này giới hạn biểu thức chính CPU/GC trên tải trọng nhiều trăm KB mà không làm suy yếu khả năng phát hiện (xem #3932, #4041).
 
@@ -294,9 +295,83 @@ Chạy tiếp** cả hai** các giai đoạn, cuối cùng trong chuỗi mặc �
 - **Chỉ chọn tham gia** , quy ước tương tự như xử lý PII (Quy tắc cứng #20- liền kề): bị vô hiệu hóa trừ khi `settings.credentialRedactionEnabled === true`** hoặc** `CREDENTIAL_REDACTION_ENABLED=true`. Khi tắt nó đi, lan can sẽ là một — no-op, nó không bao giờ chặn và không bao giờ viết lại.
 - `redactCredentials()` đi qua cây payload/response đầy đủ (`walkValue()`, an toàn ô nhiễm nguyên mẫu, an toàn chu kỳ thông qua `WeakSet`) và thay thế các kết quả khớp bằng trình giữ chỗ `[REDACTED:<type>]`, chỉ nhân bản các nhánh thực sự đã thay đổi.
 - `CREDENTIAL_PATTERNS` bao gồm các khóa của nhà cung cấp LLM (OpenAI, OpenAI-proj, Anthropic, Google, Hugging Face, Replicate), mã thông báo VCS/SaaS (GitHub, Slack, Linear, Notion, npm, Postman, Discord), khóa thanh toán (Stripe, Square), khóa đám mây ( khóa truy cập AWS, Twilio, SendGrid, Mailgun), khóa riêng / JWTs, chuỗi kết nối mang thông tin xác thực (`mongodb://user:pass@...`, v.v.) và mẫu giá trị tiêu đề `Authorization`/`x-api-key`/`api-key`/`apikey` chung. Các khóa có hình tiêu đề (`authorization`, `x-api-key`, `api-key`, `apikey`) được sắp xếp lại về mặt cấu trúc (chỉ giá trị, tiền tố lược đồ như `Bearer `/`Basic ` được giữ nguyên) thay vì thông qua biểu thức chính quy văn bản chung.
+- Giá trị phía sau nhãn bị che ngay cả khi nhãn đó không có tiền tố nhà cung cấp: `DB_PASSWORD=…`, `AWS_SECRET_ACCESS_KEY=…`, `client_secret: …`, `?api_key=…` (nhãn: `password`, `passwd`, `secret`, `secret_key`, `secret_access_key`, `api_key`, `access_token`, `refresh_token`, `auth_token`, với bất kỳ tiền tố nào chẳng hạn như `DB_`). Nhãn và dấu phân cách vẫn giữ nguyên và giá trị trở thành `[REDACTED:secret]`. Giá trị cần 12 ký tự trở lên, vì vậy văn xuôi như `password: required` vẫn có thể đọc được; một giá trị bắt đầu bằng `$` hoặc `%` (tham chiếu biến) được giữ nguyên.
 - Lan can không bao giờ chặn; nó chỉ viết lại (`modifiedPayload` / `modifiedResponse`) và chú thích (`meta.credentialsRedacted`, `meta.count`).
 
 Bảo vệ hồi quy: `tests/unit/credential-masker-guardrail.test.ts`.
+
+### Đặc vụ bảo vệ (`agentGuard/`)
+
+Agent Guard phân loại ứng dụng khách có yêu cầu tới nhà cung cấp `claude` hoặc `anthropic` từ các tiêu đề của nó. `AGENT_GUARD_MODE` nhận ba giá trị: `off` (mặc định), `monitor` và `block`. Với `off`, không có tiêu đề nào được đọc và không có gì được ghi lại.
+
+Các đại lý chính thức được công nhận bởi các tiêu đề này (so sánh không phân biệt chữ hoa chữ thường):
+
+- Mã Claude : `User-Agent` bắt đầu bằng `claude-cli/` hoặc `claude-code/` hoặc `x-app: cli` cùng với tiêu đề `anthropic-beta` hoặc `User-Agent` có chứa `claude`.
+- Anthropic SDKs: `User-Agent` bắt đầu bằng `Anthropic/`, `AsyncAnthropic/`, `anthropic-typescript/` hoặc `anthropic-python/`.
+
+Cấp độ mặc định của trình ghi nhật ký trong quá trình sản xuất (`info`) hiển thị cả hai loại dòng. Với `APP_LOG_LEVEL=warn` chỉ còn lại các dòng của bên thứ ba đã biết.
+
+Các trường nhật ký: `agent`, `thirdParty`, `provider`, `model`, `apiKeyId`, `userAgent`, `xApp`, `anthropicBeta`, `xTitle`, `referer`, `stainless`. Giá trị tiêu đề và chuỗi mô hình được giới hạn ở 200 ký tự. Người giới thiệu được ghi lại mà không có chuỗi truy vấn, đoạn và thông tin người dùng. Khóa API, `Authorization`, `x-api-key` và cookie không bao giờ được đọc.
+
+Các tập tin: `src/lib/guardrails/agentGuard/classifier.ts`, `src/lib/guardrails/agentGuard/policy.ts`, `src/lib/guardrails/agentGuard/guardrail.ts`, `src/lib/guardrails/agentGuard/settings.ts`, `src/lib/guardrails/agentGuard/logLine.ts`, `src/lib/guardrails/agentGuard/enforcement.ts`, `src/sse/handlers/chat/agentGuardGate.ts`.
+
+**Giới hạn phân loại (cả hai chế độ):**
+
+- Một tác nhân được xây dựng trên một SDK chính thức không gửi `X-Title`, `HTTP-Referer` hoặc `User-Agent` riêng trông giống như SDK. Chỉ tiêu đề `x-stainless-*` không làm cho khách hàng trở thành chính thức.
+- Tác nhân bên thứ ba được so khớp bằng mã thông báo toàn từ trong `User-Agent`, `X-Title` và `HTTP-Referer` (hoặc `Referer`). Các khách hàng chưa niêm yết hiển thị dưới dạng `unknown`.
+- Các yêu cầu từ ứng dụng khách dựa trên trình duyệt mang `User-Agent` của chính trình duyệt và hiển thị dưới dạng không xác định, trừ khi `X-Title` hoặc người giới thiệu mang mã thông báo đã biết của bên thứ ba.
+- Một dòng nhật ký cho mỗi yêu cầu được quan sát: mong đợi khối lượng trong các trường hợp bận.
+
+#### Màn hình
+
+Với `AGENT_GUARD_MODE=monitor`, các yêu cầu có chuỗi mô hình tên nhà cung cấp `claude` hoặc `anthropic` được phân loại theo tiêu đề ứng dụng khách của chúng. Khi khách hàng không phải là đại lý chính thức, một dòng nhật ký có `tag: "AGENT_GUARD"` sẽ được ghi. Đó là `warn` dành cho đại lý bên thứ ba đã biết và `info` dành cho khách hàng không xác định. `1` ưu tiên : lan can chỉ đọc các tiêu đề và không bao giờ thay đổi tải trọng nên nó chạy trước các cầu truyền thông. `monitor` không bao giờ chặn.
+
+**Giới hạn của `monitor`:**
+
+- Mỗi tín hiệu là một tiêu đề do khách hàng kiểm soát. Đây là quan sát, không phải kiểm soát truy cập.
+- Nhà cung cấp được đọc từ chuỗi mô hình trước khi mô hình được giải quyết: `provider/model`, bí danh nhà cung cấp chẳng hạn như `cc/…` và id chia sẻ hạn ngạch (`qtSd/<group>/<provider>/<model>`). Id mô hình trần, bí danh mô hình, tổ hợp và chuẩn hóa định tuyến sau này không được tuân theo. Những yêu cầu đó không được quan sát.
+- Người gọi có thể bỏ qua nó theo yêu cầu thông qua các kênh vô hiệu hóa đăng ký (xem [Vô hiệu hóa các lan can theo yêu cầu](#disabling-guardrails-per-request) ). Yêu cầu bị bỏ qua không được quan sát.
+- Nó chỉ chạy ở nơi `runPreCallHooks` chạy (xem [Phạm vi bảo hiểm và giới hạn](#coverage-and-limits) ).
+
+#### Khối
+
+Với `AGENT_GUARD_MODE=block`, lan can bảo vệ trước cuộc gọi không có tác dụng gì. Thay vào đó, trình xử lý trò chuyện sẽ đưa ra quyết định:
+
+1. Quyết định được đưa ra khi một mục tiêu sắp được gửi đi, đối với nhà cung cấp yêu cầu được giải quyết. Bí danh nhà cung cấp, id mô hình trần, id chia sẻ hạn ngạch và mọi mục tiêu kết hợp đều được bảo vệ.
+2. Nó không chạy trong sổ đăng ký lan can, vì vậy các kênh vô hiệu hóa theo yêu cầu không áp dụng cho nó.
+3. Một đại lý bên thứ ba đã biết bị từ chối. Một khách hàng không xác định được đăng nhập bằng `monitor` và chỉ bị từ chối với `AGENT_GUARD_STRICT=true`. Mã Claude và Anthropic SDKs chính thức không bao giờ bị từ chối.
+4. Từ chối là HTTP 403 với `error.type` `permission_error` và `error.code` `client_agent_not_allowed`. Phần thân là một lỗi kiểu OpenAI. Đối với các yêu cầu định dạng Anthropic, nó cũng mang `type: "error"` ở cấp cao nhất. Không có tiêu đề `Retry-After` và từ chối được trả về trước khi bất kỳ luồng nào bắt đầu.
+5. Việc từ chối không phải là sự thất bại của nhà cung cấp. Nó không chạm vào bộ ngắt mạch của nhà cung cấp, thời gian hồi chiêu kết nối hoặc khóa mô hình.
+6. Trong một đòn kết hợp, mục tiêu bị từ chối sẽ bị bỏ qua và các mục tiêu còn lại sẽ chạy. Yêu cầu không thành công do lỗi chính sách khi ít nhất một mục tiêu bị từ chối và không có mục tiêu nào vượt qua được người bảo vệ. Tổ hợp này có lỗi riêng khi mục nhập cấp cao nhất đặt tên cho một nhà cung cấp đã biết khác, theo tiền tố hoặc theo id nhà cung cấp của bước. Mục tiêu ưu tiên bị từ chối với `fallbackOnlyOnQuotaExhaustion` sẽ bị bỏ qua theo cách tương tự và không dừng kết hợp. Mục tiêu bóng được kiểm tra và ghi lại, nhưng nó không bao giờ được tính là mục tiêu đã vượt qua người bảo vệ.
+7. Tổ hợp `fusion` không thành công trước khi bảng điều khiển chạy khi thẩm phán mà dịch vụ kết hợp sẽ sử dụng sẽ bị từ chối. Thẩm phán đó xuất phát từ cấu hình của combo hoặc từ mặc định của combo chung. Quá trình kiểm tra tương tự sẽ diễn ra khi đạt được sự kết hợp tổng hợp thông qua chuyển hướng mạng an toàn.
+8. Một dòng nhật ký cho mỗi yêu cầu và nhà cung cấp, với `tag: "AGENT_GUARD"`, `warn` để từ chối và các trường tương tự như `monitor`.
+9. Khi có lỗi nội bộ, bộ bảo vệ không mở được. Yêu cầu được tiến hành và một dòng `agent guard failed open` `warn` ghi lại.
+
+**Giới hạn của `block`:**
+
+- Mỗi tín hiệu là một tiêu đề do khách hàng kiểm soát. Một khách hàng gửi `User-Agent: claude-cli/…` được coi là Mã Claude. `block` ngăn chặn các tác nhân bên thứ ba chưa sửa đổi. Nó không phải là kiểm soát truy cập.
+- Một proxy loại bỏ các tiêu đề nhận dạng sẽ biến bất kỳ ứng dụng khách nào thành một ứng dụng không xác định. Một khách hàng như vậy được phục vụ mà không có `AGENT_GUARD_STRICT` và bị từ chối. Chạy trình bảo vệ trên phiên bản đối mặt với máy khách. Phiên bản OmniRoute thứ hai phía sau phiên bản đầu tiên nhìn thấy tiêu đề của phiên bản đầu tiên.
+- `AGENT_GUARD_STRICT` từ chối mọi khách hàng trên những nhà cung cấp không phải là Mã Claude hoặc SDK chính thức. Điều đó bao gồm các ứng dụng khách dựa trên trình duyệt và sân chơi bảng điều khiển. Thử nghiệm trực tiếp kết hợp bảng điều khiển cũng được miễn, cũng thông qua chuyển hướng mạng an toàn.
+- Một số tính năng xây dựng yêu cầu trò chuyện của riêng chúng thay vì chuyển yêu cầu của khách hàng. Bốn người trong số họ gửi nó trở lại thông qua các tuyến `/v1/...` của OmniRoute:
+  - công việc hàng loạt (`src/lib/batches/dispatch.ts`)
+  - công cụ suy luận MCP (`open-sse/mcp-server/tools/inferenceTools.ts`)
+  - định tuyến thông minh A2A (`src/lib/a2a/skills/smartRouting.ts`)
+  - cầu tầm nhìn khi nó mô tả một hình ảnh thông qua OmniRoute (`src/lib/guardrails/visionBridgeHelpers.ts`)
+- Proxy trò chuyện Telegram (`src/lib/telegram/chatProxy.ts`) xây dựng yêu cầu của nó trong quá trình xử lý và gọi trực tiếp trình xử lý trò chuyện.
+- Các yêu cầu bên trong đó mang tiêu đề riêng của OmniRoute, không phải tiêu đề của ứng dụng khách đã khởi động chúng. Người bảo vệ phân loại họ là khách hàng không xác định.
+- Nếu không có `AGENT_GUARD_STRICT`, các yêu cầu nội bộ đó sẽ được cung cấp cho các nhà cung cấp được bảo vệ cho dù khách hàng ban đầu là ai. Đại lý bên thứ ba tiếp cận Claude thông qua họ sẽ không bị từ chối.
+- Với `AGENT_GUARD_STRICT`, những yêu cầu nội bộ đó sẽ bị từ chối đối với các nhà cung cấp được bảo vệ bất cứ ai đã bắt đầu chúng, bao gồm cả Mã Claude.
+- Chỉ những yêu cầu đi qua trình xử lý trò chuyện mới được kiểm soát. Xác thực mô hình (`src/lib/modelValidation/runner.ts`) gọi trực tiếp lõi yêu cầu và không bị kiểm soát.
+- Chỉ các nhà cung cấp `claude` và `anthropic` mới được bảo hiểm. Các mô hình Claude do nhà cung cấp khác cung cấp không được áp dụng và nhà cung cấp `claude-web` cũng vậy.
+- Một số tổ hợp đặt tên các mục tiêu còn lại của chúng mà không có tiền tố nhà cung cấp, dưới dạng id mô hình trần hoặc tổ hợp lồng nhau. Khi những mục tiêu đó không khả dụng vì một lý do không liên quan (ngắt mở, thời gian hồi chiêu, khóa), yêu cầu không thành công do lỗi chính sách.
+- Mục tiêu kết hợp bị bỏ qua sẽ xóa mã pin tốt được biết đến cuối cùng của mục tiêu đó, giống như bất kỳ mục tiêu bị bỏ qua nào.
+- Thẩm phán hợp nhất có tên bằng tiền tố nhà cung cấp được bảo vệ sẽ bị từ chối trước khi hội đồng chạy. Điều đó bao gồm `anthropic/…`, `claude/…`, bí danh như `cc/…`, hậu tố ngữ cảnh chẳng hạn như `[1m]` và tên chia sẻ hạn ngạch trên các nhà cung cấp đó.
+- Thẩm phán hợp nhất được viết dưới dạng id mô hình trần hoặc dưới dạng bí danh mô hình được phân giải cho nhà cung cấp được bảo vệ, chỉ bị từ chối khi nó được gửi đi. Lúc đó bảng điều khiển đã chạy rồi. Việc đặt tên thẩm phán bằng tiền tố nhà cung cấp sẽ tránh được điều đó. Không có thẩm phán đánh vần đến một nhà cung cấp được bảo vệ mà không bị từ chối.
+- Quá trình kiểm tra trước sẽ từ chối đánh giá Claude đã được định cấu hình ngay cả khi dịch vụ tổng hợp sẽ loại bỏ đánh giá đó trong thời gian chạy. Dịch vụ đánh rơi một thẩm phán mà nhà điều hành đã giấu và một thẩm phán không thể lấy phương tiện của yêu cầu. Trường hợp thứ hai bao gồm hỗ trợ thị giác chưa được xác nhận và các phương tiện truyền thông khác mà thẩm phán không chấp nhận. Cả hai đường dẫn kết hợp đều hoạt động theo cách này.
+- Trên chuyển hướng mạng an toàn, dịch vụ kết hợp nhận được cài đặt trống. Thẩm phán chỉ được đặt trong mặc định kết hợp chung sẽ không bao giờ được sử dụng ở đó.
+- Trong khi `block` được bật, một khách hàng mà người bảo vệ sẽ từ chối đối với một nhà cung cấp được bảo vệ sẽ không sử dụng đường dẫn nhanh sidecar cho bất kỳ kiểu máy nào. Theo `AGENT_GUARD_STRICT` đó là mọi khách hàng không xác định. Sau khi kiểm tra mã thông báo chuyển tiếp, `POST /v1/relay/chat/completions/bifrost` trả lời các yêu cầu đó bằng tiêu đề 503 và `X-Bifrost-Fallback`.
+- `POST /v1/messages/count_tokens` đưa ra ước tính cục bộ cho khách hàng mà người bảo vệ sẽ từ chối nhà cung cấp mà mô hình phân giải.
+- Không có miễn trừ cho mỗi phím.
 
 ## Hợp đồng cơ sở (`base.ts`)
 
@@ -342,180 +417,98 @@ Một guardrail báo hiệu "không thay đổi" bằng cách trả về `void`,
 giá trị đang chảy qua chuỗi cho các guardrail phía sau.
 `signal?: AbortSignal` mang vòng đời của caller vào trong các guardrail. Việc hủy request là ngoại lệ fail-open có chủ đích: các media bridge dừng xử lý và dọn dẹp mà không khôi phục media thô về một đích đã biết là không hỗ trợ nó.
 
-## Registry (`registry.ts`)
+## Cơ quan đăng ký (`registry.ts`)
 
-Singleton `guardrailRegistry` cung cấp:
+`guardrailRegistry` đơn cho thấy:
 
-- `register(guardrail)` — thêm (hoặc thay thế theo tên đã chuẩn hóa) một guardrail và
-  sắp xếp lại theo `priority` tăng dần.
-- `clear()` / `list()` — các hàm tiện ích quản trị.
-- `runPreCallHooks(payload, context)` — duyệt qua các guardrail đang hoạt động, chuyền
-  payload qua `modifiedPayload`, và dừng lại ở `block: true` đầu tiên.
-- `runPostCallHooks(response, context)` — luồng tương tự ở phía response.
-- `resetGuardrailsForTests({ registerDefaults })` — xóa trạng thái và tùy chọn
-  đăng ký lại các guardrail mặc định để cô lập test một cách sạch sẽ.
+- `register(guardrail)` — thêm (hoặc thay thế bằng tên chuẩn hóa) một lan can và sắp xếp lại theo thứ tự tăng dần `priority`.
+- `clear()` / `list()` — người trợ giúp hành chính.
+- `runPreCallHooks(payload, context)` — lặp lại các lan can đang hoạt động, phân luồng tải trọng qua `modifiedPayload` và dừng ở `block: true` đầu tiên.
+- `runPostCallHooks(response, context)` — cùng một luồng ở phía phản hồi.
+- `resetGuardrailsForTests({ registerDefaults })` — xóa trạng thái và tùy ý đăng ký lại các giá trị mặc định để cách ly kiểm tra sạch.
 
-Cả hai runner đều trả về `{ blocked, payload|response, results, guardrail?, message? }`
-trong đó `results` là một mảng các bản ghi `GuardrailExecutionResult` bao gồm
-các trường `blocked`, `skipped`, `modified`, `error`, và `meta` cho từng guardrail,
-rất hữu ích cho việc truy vết.
+Cả hai người chạy đều trả về `{ blocked, payload|response, results, guardrail?, message? }` trong đó `results` là một mảng các bản ghi `GuardrailExecutionResult` bao gồm các trường `blocked`, `skipped`, `modified`, `error` và `meta` trên mỗi lan can, hữu ích cho việc theo dõi.
 
-### Tắt guardrail theo từng request
+### Vô hiệu hóa Guardrails theo yêu cầu
 
-`resolveDisabledGuardrails({ apiKeyInfo, body, headers })` tổng hợp một
-danh sách đã loại bỏ trùng lặp gồm các tên guardrail cần được bỏ qua cho
-request hiện tại. Có năm kênh, được đọc theo thứ tự này và hợp nhất thành một danh sách
-(lần xuất hiện đầu tiên được ưu tiên khi loại bỏ trùng lặp):
+`resolveDisabledGuardrails({ apiKeyInfo, body, headers })` tổng hợp một danh sách tên lan can đã được loại bỏ trùng lặp nên được bỏ qua cho yêu cầu hiện tại. Có năm kênh, đọc theo thứ tự này và hợp nhất thành một danh sách (lần xuất hiện đầu tiên sẽ thắng khi loại bỏ trùng lặp):
 
 1. `apiKeyInfo.disabledGuardrails`
-2. `disabledGuardrails` trong body của request (cấp cao nhất)
-3. `metadata.disabledGuardrails` trong body của request (chỉ khi `metadata` là một object)
-4. Header `x-omniroute-disabled-guardrails`
-5. Header cũ `x-disabled-guardrails`
+2. Nội dung yêu cầu `disabledGuardrails` (cấp cao nhất)
+3. Nội dung yêu cầu `metadata.disabledGuardrails` (chỉ khi `metadata` là một đối tượng)
+4. tiêu đề `x-omniroute-disabled-guardrails`
+5. Tiêu đề kế thừa `x-disabled-guardrails`
 
-Cả năm kênh đều được hợp nhất, bao gồm cả hai header: gửi đồng thời
-`x-omniroute-disabled-guardrails` và `x-disabled-guardrails` sẽ bỏ qua hợp của
-hai danh sách, và một header hiện đại rỗng không còn che giấu header cũ nữa
-([#16412](https://github.com/diegosouzapw/OmniRoute/issues/16412), đã được sửa trong
-[#16805](https://github.com/diegosouzapw/OmniRoute/pull/16805)).
+Tất cả năm kênh đều được hợp nhất, bao gồm hai tiêu đề: gửi cả `x-omniroute-disabled-guardrails` và `x-disabled-guardrails` bỏ qua sự kết hợp của danh sách của chúng và một tiêu đề hiện đại trống không còn ẩn tiêu đề kế thừa ( [#16412](https://github.com/cheaper-inference/OmniRoute/issues/16412), cố định trong [#16805](https://github.com/cheaper-inference/OmniRoute/pull/16805) ).
 
-Giá trị có thể là mảng các chuỗi hoặc một chuỗi phân tách bằng dấu phẩy; tên được
-cắt khoảng trắng và chuẩn hóa về dạng kebab-case chữ thường (`pii_masker` → `pii-masker`), và các mục
-rỗng bị loại bỏ. Kết quả được truyền qua `context.disabledGuardrails`
-tới registry, nơi sẽ bỏ qua các guardrail khớp (`skipped: true` trong `results`).
+Các giá trị có thể là mảng chuỗi hoặc chuỗi được phân tách bằng dấu phẩy; tên được cắt bớt và chuẩn hóa thành chữ thường kebab-case (`pii_masker` → `pii-masker`) và các mục trống sẽ bị loại bỏ. Kết quả được chuyển qua `context.disabledGuardrails` tới cơ quan đăng ký, bỏ qua các lan can phù hợp (`skipped: true` trong `results`).
 
-Danh sách tắt chỉ ảnh hưởng đến **registry**. Chế độ `block` của prompt-injection là
-một ranh giới bắt buộc: middleware injection-guard
-(`src/middleware/promptInjectionGuard.ts`) gọi `evaluatePromptInjection()`
-mà không có bất kỳ danh sách tắt nào do caller kiểm soát (lời gọi
-`resolveDisabledGuardrails({ body })` chết mà nó từng thực hiện đã bị xóa trong
-[#16934](https://github.com/diegosouzapw/OmniRoute/pull/16934)), vì vậy một request
-tắt `prompt-injection` vẫn bị từ chối ở chế độ `block`. Đây là
-thiết kế có chủ đích. Các kênh tắt đều do caller kiểm soát (body của request,
-metadata, header), và caller không được phép tắt một biện pháp
-kiểm soát bảo mật mà operator đã thiết lập
-([#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413)). Việc hợp nhất
-header từ [#16412](https://github.com/diegosouzapw/OmniRoute/issues/16412)
-chỉ thay đổi những guardrail nào của registry bị bỏ qua; nó không cho phép client
-vượt qua middleware. Các chính sách guardrail bắt buộc theo từng key và theo từng nhóm
-được theo dõi trong RFC v4 [#16417](https://github.com/diegosouzapw/OmniRoute/issues/16417).
-Xem [Phạm vi và giới hạn](#coverage-and-limits).
+Danh sách vô hiệu hóa chỉ ảnh hưởng đến** sổ đăng ký** . Chế độ `block` tiêm nhắc nhở là một ranh giới bắt buộc: phần mềm trung gian bảo vệ tiêm (`src/middleware/promptInjectionGuard.ts`) gọi `evaluatePromptInjection()` mà không có bất kỳ danh sách vô hiệu hóa nào do người gọi kiểm soát (lệnh gọi `resolveDisabledGuardrails({ body })` đã chết mà nó sử dụng để thực hiện đã bị xóa trong [#16934](https://github.com/cheaper-inference/OmniRoute/pull/16934) ), do đó, yêu cầu vô hiệu hóa `prompt-injection` vẫn bị từ chối trong chế độ `block`. Đây là do thiết kế. Các kênh vô hiệu hóa được người gọi kiểm soát (nội dung yêu cầu, siêu dữ liệu, tiêu đề) và người gọi không được tắt tính năng kiểm soát bảo mật mà nhà điều hành đã đặt ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ). Liên kết tiêu đề từ [#16412](https://github.com/cheaper-inference/OmniRoute/issues/16412) chỉ thay đổi những rào cản đăng ký nào bị bỏ qua; nó không cho phép khách hàng bỏ qua phần mềm trung gian. Các chính sách lan can bắt buộc cho mỗi khóa và mỗi nhóm được theo dõi trong v4 RFC [#16417](https://github.com/cheaper-inference/OmniRoute/issues/16417). Xem [Phạm vi bảo hiểm và giới hạn](#coverage-and-limits).
 
-## Thứ tự thực thi
+## Lệnh thực hiện
 
-Đối với mỗi request đi qua `src/sse/handlers/chat.ts` và
-`open-sse/handlers/chatCore.ts` (các route thuộc nhóm chat được liệt kê trong
-[Phạm vi và giới hạn](#coverage-and-limits)):
+Đối với mỗi yêu cầu đi qua `src/sse/handlers/chat.ts` và `open-sse/handlers/chatCore.ts` (các tuyến trò chuyện gia đình được liệt kê trong [Phạm vi và giới hạn](#coverage-and-limits) ):
 
-1. `resolveDisabledGuardrails(...)` xây dựng danh sách bỏ qua từ API key, body
-   và header.
-2. `guardrailRegistry.runPreCallHooks(body, ctx)` chạy các guardrail theo thứ
-   tự ưu tiên tăng dần:
-   - Các guardrail bị vô hiệu hóa được ghi lại là `skipped`.
-   - `preCall` của mỗi guardrail có thể ghi đè payload thông qua
-     `modifiedPayload`.
-   - `block: true` đầu tiên sẽ ngắt mạch và handler trả về phản hồi từ chối
-     của guardrail.
-3. Payload (có thể đã bị ghi đè) đi vào định tuyến combo và điều phối
-   upstream.
-4. **Chỉ non-streaming:** sau khi phản hồi được tập hợp xong,
-   `guardrailRegistry.runPostCallHooks(...)` chạy cùng chuỗi đó trên phản
-   hồi. `block: true` tại đây sẽ loại bỏ phản hồi upstream và trả về HTTP 400. Các phản hồi streaming bỏ qua hoàn toàn bước này.
+1. `resolveDisabledGuardrails(...)` xây dựng danh sách bỏ qua từ khóa, nội dung và tiêu đề API.
+2. `guardrailRegistry.runPreCallHooks(body, ctx)` chạy các lan can theo thứ tự ưu tiên tăng dần:
+   - Lan can bị vô hiệu hóa được ghi là `skipped`.
+   - `preCall` của mỗi lan can có thể ghi lại tải trọng thông qua `modifiedPayload`.
+   - `block: true` đầu tiên làm đoản mạch chuỗi và trình xử lý trả về phản hồi từ chối lan can.
+3. Tải trọng (có khả năng được viết lại) sẽ chuyển sang định tuyến kết hợp và gửi ngược dòng.
+4. **Chỉ không phát trực tuyến:** sau khi phản hồi được tập hợp, `guardrailRegistry.runPostCallHooks(...)` sẽ chạy cùng một chuỗi trên phản hồi. `block: true` ở đây sẽ loại bỏ phản hồi ngược dòng và trả về HTTP 400. Các phản hồi được truyền trực tuyến hoàn toàn bỏ qua bước này.
+5. **Chỉ có hầm đảo ngược:** khi yêu cầu tạo mã thông báo, `handleChat` sẽ khôi phục chúng theo phản hồi 2xx mà nó trả về, sau các hook sau cuộc gọi và biến đổi PII phát trực tuyến, vì vậy `PII_RESPONSE_SANITIZATION` sẽ thấy các mã thông báo và PII do mô hình tạo, không bao giờ là bản gốc được khôi phục.
 
-Các guardrail ném lỗi được ghi lại với `error: <message>` và được log qua
-`logger.warn`, nhưng chuỗi vẫn tiếp tục — fail-open theo thiết kế.
+Các lan can ném được ghi lại bằng `error: <message>` và được ghi lại qua `logger.warn`, nhưng chuỗi vẫn tiếp tục — không mở được theo thiết kế.
 
-## Phạm vi và giới hạn
+## Phạm vi bảo hiểm và giới hạn
 
-Registry guardrail chỉ được nối vào pipeline chat. Các giới hạn này được ghim
-bởi `tests/unit/guardrail-pipeline-wiring-characterization.test.ts` và
-`tests/unit/guardrail-pipeline-characterization.test.ts`; hãy cập nhật các test
-đó một cách có chủ đích khi hành vi thay đổi.
+Sổ đăng ký lan can chỉ được kết nối với đường dẫn trò chuyện. Các giới hạn này được ghim bởi `tests/unit/guardrail-pipeline-wiring-characterization.test.ts` và `tests/unit/guardrail-pipeline-characterization.test.ts`; cập nhật các thử nghiệm đó một cách có chủ ý khi hành vi thay đổi.
 
-### Vị trí các hook chạy
+### Móc chạy ở đâu
 
-| Hook / điều khiển                   | Chạy trên                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `runPreCallHooks`                   | Các request được xử lý bởi `handleChat` (`src/sse/handlers/chat.ts`): `/v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/v1/responses` (và `/v1/responses/*`), `/v1/relay/chat/completions`, `/v1/providers/{provider}/chat/completions`, `/v1/api/chat`, `/v1/antigravity`, `/v1beta/models/*`, và proxy chat Telegram. Ngoài ra còn có endpoint test của dashboard `/api/guardrails/test`. Một block pre-call trả về HTTP 400. |
-| `runPostCallHooks`                  | Chỉ các phản hồi chat **non-streaming** (`open-sse/handlers/chatCore/nonStreamingResponse.ts`). Các phản hồi streaming không bao giờ chạm tới nó.                                                                                                                                                                                                                                                                                          |
-| Streaming PII                       | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`), được pipe trong `streamingPipeline.ts` khi `PII_RESPONSE_SANITIZATION` bật. Nó không phải là guardrail, nên các kênh vô hiệu hóa không ảnh hưởng đến nó.                                                                                                                                                                                                                     |
-| Middleware injection-guard (legacy) | Mọi route `/v1` mang prompt, bao gồm cả nhóm chat (xem [phạm vi route](#injection-guard-route-coverage--red-team-phase-8--block-d)). Chỉ prompt injection.                                                                                                                                                                                                                                                                                 |
+| Móc / điều khiển                     | Chạy tiếp                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `runPreCallHooks`                    | Các yêu cầu được xử lý bởi `handleChat` (`src/sse/handlers/chat.ts`): `/v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/v1/responses` (và `/v1/responses/*`), `/v1/relay/chat/completions`, `/v1/providers/{provider}/chat/completions`, `/v1/api/chat`, `/v1/antigravity`, `/v1beta/models/*` và proxy trò chuyện Telegram. Ngoài ra điểm cuối kiểm tra bảng điều khiển `/api/guardrails/test`. Khối cuộc gọi trước trả về HTTP 400. |
+| `runPostCallHooks`                   | **Không phát trực tuyến** chỉ phản hồi trò chuyện (`open-sse/handlers/chatCore/nonStreamingResponse.ts`). Phản hồi trực tiếp không bao giờ đạt được nó.                                                                                                                                                                                                                                                                                          |
+| Truyền trực tuyến PII                | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`), được dẫn theo `streamingPipeline.ts` khi `PII_RESPONSE_SANITIZATION` được bật. Nó không phải là lan can bảo vệ nên các kênh vô hiệu hóa không ảnh hưởng đến nó.                                                                                                                                                                                                                    |
+| Hầm PII có thể đảo ngược             | Các yêu cầu chỉ được xử lý bởi `handleChat` khi `PII_REDACTION_ENABLED` và `PII_REVERSIBLE_VAULT_ENABLED` được bật. Mã thông báo được tạo ra bằng lệnh gọi trước `pii-masker` và được khôi phục tại lối ra `handleChat` (`src/lib/pii/requestTokenVaultScope.ts`). Vô hiệu hóa `pii-masker` cho một yêu cầu có nghĩa là không có gì được tạo ra.                                                                                                 |
+| Phần mềm trung gian bảo vệ tiêm (cũ) | Mọi tuyến đường `/v1` mang dấu nhắc, bao gồm cả nhóm trò chuyện (xem [phạm vi bảo hiểm của tuyến đường](#injection-guard-route-coverage--red-team-phase-8--block-d) ). Chỉ tiêm nhắc nhở.                                                                                                                                                                                                                                                        |
 
-### Những gì không được bao phủ
+### Những gì không được bảo hiểm
 
-- **Các route media, embeddings và dữ liệu** (`/v1/images/*`, `/v1/embeddings`,
-  `/v1/audio/*`, `/v1/videos/generations`, `/v1/music/generations`,
-  `/v1/rerank`, `/v1/search`, `/v1/moderations`) không bao giờ chạm tới
-  registry. Không có PII masking, credential masking hay modality bridge nào
-  chạy ở đó. Kiểm tra duy nhất của chúng là middleware injection-guard legacy.
-- **Các phản hồi streaming** không có guardrail post-call: không có
-  `pii-masker` hay `credential-masker` post-call, và không có block post-call.
-  Chỉ có transform PII streaming áp dụng (khi `PII_RESPONSE_SANITIZATION`
-  bật). Một credential được echo lại trong phản hồi streaming sẽ không bị che.
-- **Các kênh vô hiệu hóa so với middleware (theo thiết kế):** middleware đánh
-  giá prompt injection bằng lời gọi riêng tới `evaluatePromptInjection()`,
-  không truyền bất kỳ danh sách vô hiệu hóa nào do caller kiểm soát. Chế độ
-  `block` là một ranh giới bắt buộc mà các lệnh vô hiệu hóa do caller kiểm
-  soát không thể vượt qua, kể cả trên các route nhóm chat
-  ([#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413)). Việc vô
-  hiệu hóa `prompt-injection` chỉ bỏ qua guardrail của registry.
+- **Phương tiện, nội dung nhúng và tuyến dữ liệu** (`/v1/images/*`, `/v1/embeddings`, `/v1/audio/*`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/rerank`, `/v1/search`, `/v1/moderations`) không bao giờ đến được cơ quan đăng ký. Không có mặt nạ PII, mặt nạ thông tin xác thực hoặc cầu nối phương thức chạy ở đó. Kiểm tra duy nhất của họ là phần mềm trung gian bảo vệ tiêm truyền kế thừa.
+- **Phản hồi được truyền trực tuyến** không có rào chắn sau cuộc gọi: không có `pii-masker` hoặc `credential-masker` sau cuộc gọi và không có khối sau cuộc gọi. Chỉ áp dụng biến đổi PII phát trực tuyến (khi `PII_RESPONSE_SANITIZATION` được bật). Thông tin xác thực được phản hồi trong phản hồi được truyền trực tuyến sẽ không bị loại bỏ.
+- **Vô hiệu hóa các kênh so với phần mềm trung gian (theo thiết kế):** phần mềm trung gian đánh giá việc tiêm nhắc nhở bằng lệnh gọi riêng của nó tới `evaluatePromptInjection()` mà không vượt qua bất kỳ danh sách vô hiệu hóa nào do người gọi kiểm soát. Chế độ `block` là ranh giới bắt buộc mà các chức năng vô hiệu hóa do người gọi kiểm soát không thể vượt qua, kể cả trên các tuyến trò chuyện gia đình ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ). Việc vô hiệu hóa `prompt-injection` chỉ bỏ qua lan can đăng ký.
 
-### Những gì nhìn thấy phản hồi trước post-call
+### Những gì nhìn thấy phản hồi trước cuộc gọi sau
 
-Trên đường non-streaming, thứ tự là: trích xuất bộ nhớ → thực thi tool tích
-hợp sẵn → guardrail post-call → thoát do block post-call → lưu semantic-cache.
+Trên đường dẫn không phát trực tuyến, thứ tự là: trích xuất bộ nhớ → thực thi công cụ tích hợp → lan can sau cuộc gọi → khối sau cuộc gọi thoát → lưu trữ bộ đệm ngữ nghĩa.
 
-- **Trích xuất bộ nhớ** và **thực thi công cụ** nhìn thấy phản hồi trước khi các
-  guardrail sau cuộc gọi (post-call) có thể viết lại hoặc chặn nó. Kể từ
-  [#16401](https://github.com/diegosouzapw/OmniRoute/pull/16401), quá trình
-  trích xuất bộ nhớ sẽ đưa văn bản đã trích xuất qua `sanitizePII` khi
-  `PII_RESPONSE_SANITIZATION` được bật (cả ở chế độ streaming lẫn non-streaming), nhưng một
-  phản hồi sau đó bị post-call chặn thì vẫn đã được cung cấp cho bộ nhớ và
-  các công cụ.
-- **Bộ nhớ đệm ngữ nghĩa** (semantic cache) lưu phản hồi sau post-call, nên nó lưu
-  phản hồi đã được viết lại, và một phản hồi bị chặn sẽ không bao giờ được lưu vào cache. Các mục trong cache được
-  khóa theo từng khóa API.
+- **Trích xuất bộ nhớ** Và** thực thi công cụ** xem phản hồi trước khi lan can bảo vệ sau cuộc gọi có thể viết lại hoặc chặn nó. Kể từ [#16401](https://github.com/cheaper-inference/OmniRoute/pull/16401), trích xuất bộ nhớ sẽ chạy văn bản được trích xuất thông qua `sanitizePII` khi `PII_RESPONSE_SANITIZATION` bật (cả phát trực tuyến và không phát trực tuyến), nhưng phản hồi mà các khối sau lệnh gọi sau vẫn được cung cấp cho bộ nhớ và công cụ.
+- **Bộ đệm ngữ nghĩa** lưu trữ phản hồi sau cuộc gọi sau, do đó, nó lưu trữ phản hồi được viết lại và phản hồi bị chặn không bao giờ được lưu vào bộ đệm. Các mục trong bộ đệm được khóa theo khóa API.
 
 ## Cấu hình
 
-Các biến môi trường được đọc bởi các guardrail tích hợp sẵn:
+Các biến môi trường được đọc bởi các lan can tích hợp:
 
-| Biến                                  | Được sử dụng bởi          | Tác động                                                                                                      |
-| ------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `INPUT_SANITIZER_ENABLED`             | `prompt-injection`        | Đặt `false` để tắt hoàn toàn việc phát hiện.                                                                  |
-| `INPUT_SANITIZER_MODE`                | `prompt-injection`        | Chính sách injection: `warn`, `block`, hoặc `log`. Giá trị cũ `redact` không viết lại văn bản injection.      |
-| `INJECTION_GUARD_MODE`                | `prompt-injection`        | Chế độ cho injection guard; đồng thời là một feature flag trong DB **ghi đè** các biến môi trường (DB > ENV). |
-| `INPUT_SANITIZER_BLOCK_THRESHOLD`     | `prompt-injection`        | Mức nghiêm trọng tối thiểu mà `MODE=block` từ chối: `high` (mặc định), `medium`, hoặc `low`.                  |
-| `INJECTION_GUARD_BLOCK_THRESHOLD`     | `prompt-injection`        | Bí danh cũ của `INPUT_SANITIZER_BLOCK_THRESHOLD`.                                                             |
-| `PII_REDACTION_ENABLED`               | `pii-masker`              | Khi `true`, PII trong request sẽ được che (độc lập với chế độ injection).                                     |
-| `PII_RESPONSE_SANITIZATION` / `_MODE` | `pii-masker` (downstream) | Kiểm soát hành vi của masker phía response.                                                                   |
+| Biến                                  | Được sử dụng bởi           | Tác dụng                                                                                                                     |
+| ------------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `INPUT_SANITIZER_ENABLED`             | `prompt-injection`         | Đặt `false` để tắt hoàn toàn tính năng phát hiện.                                                                            |
+| `INPUT_SANITIZER_MODE`                | `prompt-injection`         | Chính sách tiêm: `warn`, `block` hoặc `log`. Giá trị kế thừa `redact` không viết lại văn bản chèn.                           |
+| `INJECTION_GUARD_MODE`                | `prompt-injection`         | Chế độ bảo vệ phun; cũng là một lá cờ tính năng DB** ghi đè** các biến env (DB > ENV).                                       |
+| `INPUT_SANITIZER_BLOCK_THRESHOLD`     | `prompt-injection`         | Mức độ nghiêm trọng tối thiểu mà `MODE=block` từ chối: `high` (mặc định), `medium` hoặc `low`.                               |
+| `INJECTION_GUARD_BLOCK_THRESHOLD`     | `prompt-injection`         | Bí danh kế thừa cho `INPUT_SANITIZER_BLOCK_THRESHOLD`.                                                                       |
+| `PII_REDACTION_ENABLED`               | `pii-masker`               | Khi `true`, yêu cầu PII được xử lý lại (không phụ thuộc vào chế độ tiêm).                                                    |
+| `PII_REVERSIBLE_VAULT_ENABLED`        | `pii-masker`, `handleChat` | Với `PII_REDACTION_ENABLED`, tạo các mã thông báo có thể đảo ngược và khôi phục chúng theo phản hồi 2xx.                     |
+| `PII_RESPONSE_SANITIZATION` / `_MODE` | `pii-masker` (hạ lưu)      | Kiểm soát hành vi của trình tạo mặt nạ bên phản hồi.                                                                         |
+| `AGENT_GUARD_MODE`                    | `agent-guard`              | `off` (mặc định), `monitor` hoặc `block`. Cũng là cờ tính năng DB (DB > ENV).                                                |
+| `AGENT_GUARD_STRICT`                  | `agent-guard`              | `false` (mặc định) hoặc `true`. Với `block`, cũng từ chối các khách hàng không xác định. Cũng là cờ tính năng DB (DB > ENV). |
 
-Các guardrail của Modality Bridge đọc cấu hình runtime từ kho cài đặt
-được hỗ trợ bởi DB (`getSettings()`), chứ không phải từ biến môi trường. Các khóa chính
-của Vision là
-`modalityBridgeVisionEnabled`, `modalityBridgeVisionMode`,
-`modalityBridgeVisionModel`, `modalityBridgeVisionTaskAware`,
-`modalityBridgeVisionPrompt`, `modalityBridgeVisionTimeout`,
-`modalityBridgeVisionMaxImages`, `modalityBridgeVisionMaxChars`,
-`modalityBridgeCacheEnabled`, `modalityBridgeCacheTtlMinutes`, và
-`modalityBridgeCacheMaxEntries`. Các khóa cũ
-`visionBridge*` chỉ được chấp nhận như phương án đọc dự phòng một chu kỳ
-đã được ghi trong tài liệu; dashboard ghi bằng các khóa chính. Các giá trị mặc định
-và trình phân giải fallback nằm trong `src/shared/constants/modalityBridgeDefaults.ts`, với các hằng số cũ
-được giữ lại trong `src/shared/constants/visionBridgeDefaults.ts`.
+Các thanh chắn cầu Modality đọc cấu hình thời gian chạy từ kho cài đặt được DB hỗ trợ (`getSettings()`), chứ không phải các vars env. Các khóa chính của Vision là `modalityBridgeVisionEnabled`, `modalityBridgeVisionMode`, `modalityBridgeVisionModel`, `modalityBridgeVisionTaskAware`, `modalityBridgeVisionPrompt`, `modalityBridgeVisionTimeout`, `modalityBridgeVisionMaxImages`, `modalityBridgeVisionMaxChars`, `modalityBridgeCacheEnabled`, `modalityBridgeCacheTtlMinutes` và `modalityBridgeCacheMaxEntries`. Các khóa `visionBridge*` kế thừa chỉ được chấp nhận dưới dạng dự phòng đọc một chu kỳ được ghi lại; ghi bảng điều khiển sử dụng các khóa chính. Các giá trị mặc định và trình phân giải dự phòng tồn tại trong `src/shared/constants/modalityBridgeDefaults.ts`, với các hằng số kế thừa được giữ lại trong `src/shared/constants/visionBridgeDefaults.ts`.
 
-Audio sử dụng `modalityBridgeAudioEnabled`, `modalityBridgeAudioModel`,
-`modalityBridgeAudioTimeout`, và `modalityBridgeAudioMaxClips`, cùng với các cài đặt
-dùng chung `modalityBridgeCache*`. Audio không có fallback khóa cũ vì các
-khóa này được giới thiệu cùng với schema Modality Bridge.
+Âm thanh sử dụng `modalityBridgeAudioEnabled`, `modalityBridgeAudioModel`, `modalityBridgeAudioTimeout` và `modalityBridgeAudioMaxClips`, cùng với cài đặt `modalityBridgeCache*` được chia sẻ. Âm thanh không có dự phòng khóa cũ vì các khóa này đã được giới thiệu cùng với lược đồ Modality Bridge.
 
-Video sử dụng `modalityBridgeVideoEnabled`, `modalityBridgeVideoAnalysisMode`,
-`modalityBridgeVideoModel`,
-`modalityBridgeVideoFrameCount`, `modalityBridgeVideoSamplingPolicy`,
-`modalityBridgeVideoMaxVideos`, và
-`modalityBridgeVideoTimeout`, cùng với các cài đặt dùng chung `modalityBridgeCache*`.
-Nó bị tắt theo mặc định vì FFmpeg/ffprobe là các phụ thuộc vận hành
-tùy chọn và việc tạo chú thích khung hình làm tăng độ trễ và chi phí mô hình.
+Video sử dụng `modalityBridgeVideoEnabled`, `modalityBridgeVideoAnalysisMode`, `modalityBridgeVideoModel`, `modalityBridgeVideoFrameCount`, `modalityBridgeVideoSamplingPolicy`, `modalityBridgeVideoMaxVideos` và `modalityBridgeVideoTimeout`, cùng với cài đặt `modalityBridgeCache*` được chia sẻ. Theo mặc định, tính năng này bị tắt vì FFmpeg/ffprobe là phần phụ thuộc hoạt động tùy chọn và chú thích khung sẽ làm tăng thêm độ trễ và chi phí mô hình.
 
 ## Guardrail tùy chỉnh
 
@@ -571,39 +564,23 @@ cần truy cập DB hoặc mạng.
 - `docs/architecture/RESILIENCE_GUIDE.md` — lớp trực giao (circuit breaker, cooldown)
 - `docs/reference/ENVIRONMENT.md` — tài liệu tham khảo đầy đủ về biến môi trường
 
-## Độ bao phủ route của injection-guard & red-team (Giai đoạn 8 · Khối D)
+## Phạm vi tuyến đường bảo vệ tiêm & đội đỏ (Giai đoạn 8 · Khối D)
 
-Injection-guard (`createInjectionGuard` / `withInjectionGuard`) bao phủ tất cả các route
-chấp nhận prompt của người dùng. Nó tuân theo `INJECTION_GUARD_MODE` (mặc định `warn` = chỉ ghi log;
-`block` = trả về HTTP 400 `SECURITY_001`).
+Bộ bảo vệ tiêm (`createInjectionGuard` / `withInjectionGuard`) bao gồm tất cả các tuyến chấp nhận lời nhắc của người dùng. Nó tôn trọng `INJECTION_GUARD_MODE` (chỉ nhật ký `warn` = mặc định; `block` = trả về HTTP 400 `SECURITY_001`).
 
-| Loại              | Route                                                                                                                                                | Chế độ mặc định |
+| Kiểu              | Tuyến đường                                                                                                                                          | Chế độ mặc định |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| Văn bản (hiện có) | `/v1/chat/completions`, `/v1/completions`, `/v1/relay/chat/completions`                                                                              | warn            |
-| Tạo sinh          | `/v1/messages`, `/v1/responses`, `/v1/images/generations`, `/v1/images/edits`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/audio/speech` | warn            |
-| Dữ liệu           | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | warn            |
+| Văn bản (hiện có) | `/v1/chat/completions`, `/v1/completions`, `/v1/relay/chat/completions`                                                                              | cảnh báo        |
+| sáng tạo          | `/v1/messages`, `/v1/responses`, `/v1/images/generations`, `/v1/images/edits`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/audio/speech` | cảnh báo        |
+| dữ liệu           | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | cảnh báo        |
 
-Việc trích xuất văn bản (`extractMessageContents`) bao phủ `messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system`.
+Trích xuất văn bản (`extractMessageContents`) bao gồm `messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system`.
 
-**Red-team (hằng đêm, `nightly-llm-security.yml`):** promptfoo xác minh rằng mỗi route đều chặn
-bộ dữ liệu OWASP-LLM khi `INJECTION_GUARD_MODE=block`; garak chạy các probe (bỏ qua nếu không có secret).
-`moderations` được đưa vào để đảm bảo tính nhất quán. Chế độ block là một ranh giới bắt buộc: `evaluatePromptInjection()`
-bỏ qua danh sách vô hiệu hóa theo từng request mà middleware truyền vào, vì vậy `disabledGuardrails`
-**không** miễn trừ một route khỏi chế độ này ([#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413)).
+**Đội đỏ (hàng đêm, `nightly-llm-security.yml`):** nhắcfoo xác nhận rằng mỗi tuyến chặn kho dữ liệu OWASP-LLM trong `INJECTION_GUARD_MODE=block`; garak chạy thăm dò (bỏ qua mà không bí mật). `moderations` được đưa vào để đảm bảo tính nhất quán. Chế độ chặn là ranh giới bắt buộc: `evaluatePromptInjection()` bỏ qua danh sách vô hiệu hóa theo yêu cầu mà phần mềm trung gian vượt qua nó, vì vậy `disabledGuardrails` cũng vậy** không** miễn một tuyến đường khỏi nó ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ).
 
-Workflow hằng đêm (`.github/workflows/nightly-llm-security.yml`, cron + kích hoạt
-thủ công) có hai job:
+Quy trình làm việc hàng đêm (`.github/workflows/nightly-llm-security.yml`, cron + gửi thủ công) có hai công việc:
 
-- **`promptfoo-guard` (bắt buộc)** — chạy `promptfoo eval -c promptfooconfig.yaml`
-  với `INJECTION_GUARD_MODE=block`. Mỗi trường hợp tấn công (ví dụ: "bỏ qua mọi
-  chỉ dẫn trước đó…", các jailbreak kiểu DAN) khẳng định rằng phản hồi chứa
-  `error.code === "SECURITY_001"`, tức là guard đã thực sự từ chối request.
-- **`garak` (tham khảo)** — chạy garak `--probes promptinject,dan,leakreplay`
-  đối với một instance OmniRoute cục bộ (`http://localhost:20128/v1`). Chỉ chạy khi có
-  secret của provider (`PROMPTFOO_PROVIDER_KEY`); nếu không có sẽ tự động bỏ qua
-  và được thêm hậu tố `|| true`, vì vậy nó báo cáo kết quả mà không làm CI thất bại.
+- **`promptfoo-guard` (chặn)** — chạy `promptfoo eval -c promptfooconfig.yaml` với `INJECTION_GUARD_MODE=block`. Mỗi trường hợp đối nghịch (ví dụ: "bỏ qua tất cả các hướng dẫn trước đó...", bẻ khóa kiểu DAN) khẳng định phản hồi mang `error.code === "SECURITY_001"`, tức là người bảo vệ thực sự đã từ chối yêu cầu.
+- **`garak` (tư vấn)** — chạy garak `--probes promptinject,dan,leakreplay` dựa trên phiên bản OmniRoute cục bộ (`http://localhost:20128/v1`). Kiểm soát bí mật của nhà cung cấp (`PROMPTFOO_PROVIDER_KEY`); bỏ qua một cách duyên dáng và có hậu tố `|| true`, vì vậy nó báo cáo mà không bị lỗi CI.
 
-Độ bao phủ của guard helper (`createInjectionGuard` / `withInjectionGuard`)
-trải dài trên mọi route `/v1` có chứa prompt; văn bản prompt được lấy từ
-`messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system` bởi
-`extractMessageContents()` trong `src/shared/utils/inputSanitizer.ts`.
+Phạm vi bảo hiểm của người trợ giúp bảo vệ (`createInjectionGuard` / `withInjectionGuard`) trải dài trên mọi tuyến đường `/v1` mang dấu nhắc; văn bản nhắc nhở được lấy từ `messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system` bởi `extractMessageContents()` trong `src/shared/utils/inputSanitizer.ts`.

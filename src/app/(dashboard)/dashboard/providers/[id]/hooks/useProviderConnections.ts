@@ -26,6 +26,8 @@ import { useTranslations } from "next-intl";
 import { z } from "zod";
 import { useNotificationStore } from "@/store/notificationStore";
 import { isClaudeCodeCompatibleProvider } from "@/shared/constants/providers";
+import { omitMediaServiceSettings } from "@/shared/constants/serviceKinds";
+import { readCompatibleQuotaCheck } from "@/shared/utils/compatibleQuotaCheck";
 import type { ConnectionRowConnection } from "../components/ConnectionRow";
 import {
   buildSwapPriorityUpdates,
@@ -59,6 +61,12 @@ interface ProviderConnectionsFetchResult {
   connections: ConnectionRowConnection[] | null;
   node: any;
   nodeResolved: boolean;
+}
+
+// "Quota check" is stored on the node's connections; the edit modal reads it off the node.
+function withCompatibleQuotaCheck(node: any, connections: ConnectionRowConnection[] | null) {
+  if (!node || !connections) return node;
+  return { ...node, quotaCheck: readCompatibleQuotaCheck(connections) };
 }
 
 async function loadProviderConnectionsData(
@@ -96,6 +104,7 @@ async function loadProviderConnectionsData(
         }
       }
     }
+    if (isCompatible) node = withCompatibleQuotaCheck(node, connections);
     return { connections, node, nodeResolved };
   } catch (error) {
     console.log("Error fetching connections:", error);
@@ -538,7 +547,10 @@ export function useProviderConnections(
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          providerSpecificData: { ...providerSpecificData, blockExtraUsage: enabled },
+          providerSpecificData: {
+            ...omitMediaServiceSettings(providerSpecificData),
+            blockExtraUsage: enabled,
+          },
         }),
       });
 
@@ -637,7 +649,10 @@ export function useProviderConnections(
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          providerSpecificData: { ...providerSpecificData, codexLimitPolicy: nextPolicy },
+          providerSpecificData: {
+            ...omitMediaServiceSettings(providerSpecificData),
+            codexLimitPolicy: nextPolicy,
+          },
         }),
       });
 

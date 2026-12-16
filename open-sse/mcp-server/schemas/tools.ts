@@ -10,6 +10,7 @@
  */
 
 import { z } from "zod";
+import { WEB_FETCH_PROVIDERS } from "../../config/webFetchProviders.ts";
 import { toolSearchTool } from "./toolSearch.ts";
 import { pickFastestModelTool } from "./pickFastestModel.ts";
 import { getActiveSearchProviders } from "./providerEnums";
@@ -530,16 +531,7 @@ export const webFetchInput = z.object({
     .min(1, "URL is required")
     .describe("The URL to fetch content from"),
   provider: z
-    .enum([
-      "firecrawl",
-      "jina-reader",
-      "tavily-search",
-      "tinyfish",
-      "context7",
-      "nimble-search",
-      "anysearch-search",
-      "parallel-search",
-    ])
+    .enum(WEB_FETCH_PROVIDERS)
     .optional()
     .describe(
       "Specific fetch provider to use (default: first available). " +

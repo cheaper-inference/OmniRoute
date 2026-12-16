@@ -1,4 +1,6 @@
+import { createSilentAudioProbeWav } from "@/shared/utils/silentAudioProbe";
 import { NextResponse } from "next/server";
+import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { getAuditRequestContext, logAuditEvent } from "@/lib/compliance/index";
 import { validateClaudeCodeCompatibleProvider } from "@/lib/providers/validation";
@@ -12,6 +14,7 @@ import { getProviderValidationGuard } from "@/shared/network/outboundUrlGuardPol
 import { isCcCompatibleProviderEnabled } from "@/shared/utils/featureFlags";
 import { providerNodeValidateSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
+import { probeCustomJsonEndpoint, resolveCustomJsonNodeConfig } from "../customJsonNode";
 
 // Matches a base URL whose host is localhost / 127.0.0.1 (with an optional port).
 const LOCALHOST_BASE_URL_RE = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(?:[/?#]|$)/i;
@@ -28,6 +31,26 @@ function getOutboundCauseCode(error: unknown): string | undefined {
     if (typeof nested === "string") return nested;
   }
   return undefined;
+}
+
+function getProbeConnectivityError(error: unknown): string | undefined {
+  if (!(error instanceof SafeOutboundFetchError)) return undefined;
+  if (error.code !== "NETWORK_ERROR" && error.code !== "TIMEOUT") return undefined;
+
+  // NETWORK_ERROR also wraps unexpected fetch exceptions. Only classify known transport codes.
+  const code = error.code === "TIMEOUT" ? "ETIMEDOUT" : getOutboundCauseCode(error);
+  switch (code) {
+    case "ENOTFOUND":
+    case "EAI_AGAIN":
+      return "DNS lookup failed for the provider node";
+    case "ECONNREFUSED":
+      return "Connection refused by the provider node";
+    case "ETIMEDOUT":
+    case "UND_ERR_CONNECT_TIMEOUT":
+      return "Connection timed out while validating the provider node";
+    default:
+      return undefined;
+  }
 }
 
 // When a connection error happens against a localhost base URL, the most common
@@ -97,30 +120,25 @@ function getAudioTranscriptionErrorMessage(status: number) {
   return `Audio transcription request failed (${status})`;
 }
 
-function buildTinyWavFile(): File {
-  return new File(
-    [
-      new Uint8Array([
-        0x52, 0x49, 0x46, 0x46, 0x24, 0x00, 0x00, 0x00, 0x57, 0x41, 0x56, 0x45, 0x66, 0x6d, 0x74,
-        0x20, 0x10, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x40, 0x1f, 0x00, 0x00, 0x80, 0x3e,
-        0x00, 0x00, 0x02, 0x00, 0x10, 0x00, 0x64, 0x61, 0x74, 0x61, 0x00, 0x00, 0x00, 0x00,
-      ]),
-    ],
-    "omniroute-validation.wav",
-    { type: "audio/wav" }
-  );
+function buildProbeHeaders(apiKey?: string, anthropic = false): Record<string, string> {
+  const headers: Record<string, string> = {};
+  if (anthropic) headers["anthropic-version"] = "2023-06-01";
+  if (apiKey) {
+    // Anthropic-compatible hybrid proxies may authenticate with the Bearer token.
+    headers.Authorization = `Bearer ${apiKey}`;
+    if (anthropic) headers["x-api-key"] = apiKey;
+  }
+  return headers;
 }
 
 async function probeChatFallback({
   baseUrl,
-  apiKey,
+  headers,
   modelId,
-  extraHeaders = {},
 }: {
   baseUrl: string;
-  apiKey: string;
+  headers: Record<string, string>;
   modelId: string;
-  extraHeaders?: Record<string, string>;
 }) {
   const chatUrl = `${baseUrl.replace(/\/$/, "")}/chat/completions`;
   return safeOutboundFetch(chatUrl, {
@@ -128,9 +146,8 @@ async function probeChatFallback({
     guard: getProviderValidationGuard(),
     method: "POST",
     headers: {
-      Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
-      ...extraHeaders,
+      ...headers,
     },
     body: JSON.stringify({
       model: modelId,
@@ -142,22 +159,25 @@ async function probeChatFallback({
 
 async function probeAudioTranscriptionFallback({
   baseUrl,
-  apiKey,
+  headers,
   modelId,
 }: {
   baseUrl: string;
-  apiKey: string;
+  headers: Record<string, string>;
   modelId: string;
 }) {
   const formData = new FormData();
   formData.set("model", modelId);
-  formData.set("file", buildTinyWavFile());
+  formData.set(
+    "file",
+    new File([createSilentAudioProbeWav()], "omniroute-validation.wav", { type: "audio/wav" })
+  );
   const transcriptionUrl = `${baseUrl.replace(/\/$/, "")}/audio/transcriptions`;
   return safeOutboundFetch(transcriptionUrl, {
     ...SAFE_OUTBOUND_FETCH_PRESETS.validationRead,
     guard: getProviderValidationGuard(),
     method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}` },
+    headers,
     body: formData,
   });
 }
@@ -172,7 +192,7 @@ function sanitizeAuditBaseUrl(baseUrl: string) {
   }
 }
 
-// POST /api/provider-nodes/validate - Validate API key against base URL
+// POST /api/provider-nodes/validate - Validate a compatible provider endpoint
 export async function POST(request) {
   const authError = await requireManagementAuth(request);
   if (authError) return authError;
@@ -201,6 +221,23 @@ export async function POST(request) {
     const { baseUrl, apiKey, type, compatMode, apiType, chatPath, modelsPath, modelId } =
       validation.data;
     const trimmedModelId = typeof modelId === "string" ? modelId.trim() : "";
+
+    // Custom JSON API node: an explicit test sends ONE real business request.
+    if (apiType === "custom-json" && type !== "anthropic-compatible") {
+      const resolved = resolveCustomJsonNodeConfig(apiType, validation.data.customJson, baseUrl);
+      if (resolved.error) return resolved.error;
+      return NextResponse.json(
+        await probeCustomJsonEndpoint({
+          baseUrl,
+          apiKey,
+          config: resolved.config,
+          customHeaders: validation.data.customHeaders,
+          modelId: trimmedModelId,
+        })
+      );
+    }
+
+    const probeHeaders = buildProbeHeaders(apiKey, type === "anthropic-compatible");
 
     // Anthropic Compatible Validation
     if (type === "anthropic-compatible") {
@@ -238,11 +275,7 @@ export async function POST(request) {
         ...SAFE_OUTBOUND_FETCH_PRESETS.validationRead,
         guard: getProviderValidationGuard(),
         method: "GET",
-        headers: {
-          "x-api-key": apiKey,
-          "anthropic-version": "2023-06-01",
-          Authorization: `Bearer ${apiKey}`, // Add Bearer token for hybrid proxies
-        },
+        headers: probeHeaders,
       });
 
       if (res.ok) return NextResponse.json({ valid: true, error: null });
@@ -255,9 +288,8 @@ export async function POST(request) {
       if (trimmedModelId) {
         const chatRes = await probeChatFallback({
           baseUrl: normalizedBase,
-          apiKey: apiKey ?? "",
+          headers: probeHeaders,
           modelId: trimmedModelId,
-          extraHeaders: { "x-api-key": apiKey ?? "", "anthropic-version": "2023-06-01" },
         });
         if (chatRes.ok) return NextResponse.json({ valid: true, error: null, method: "chat" });
         return NextResponse.json({
@@ -282,7 +314,7 @@ export async function POST(request) {
       }
       const transcriptionRes = await probeAudioTranscriptionFallback({
         baseUrl: openAiBase,
-        apiKey: apiKey ?? "",
+        headers: probeHeaders,
         modelId: trimmedModelId,
       });
       if (transcriptionRes.ok) {
@@ -299,7 +331,7 @@ export async function POST(request) {
     const res = await safeOutboundFetch(modelsUrl, {
       ...SAFE_OUTBOUND_FETCH_PRESETS.validationRead,
       guard: getProviderValidationGuard(),
-      headers: { Authorization: `Bearer ${apiKey}` },
+      headers: probeHeaders,
     });
 
     if (res.ok) return NextResponse.json({ valid: true, error: null });
@@ -309,7 +341,7 @@ export async function POST(request) {
     if (trimmedModelId) {
       const chatRes = await probeChatFallback({
         baseUrl: openAiBase,
-        apiKey: apiKey ?? "",
+        headers: probeHeaders,
         modelId: trimmedModelId,
       });
       if (chatRes.ok) return NextResponse.json({ valid: true, error: null, method: "chat" });
@@ -325,6 +357,11 @@ export async function POST(request) {
       rawBody && typeof rawBody === "object" && "baseUrl" in rawBody
         ? String((rawBody as { baseUrl?: unknown }).baseUrl || "")
         : "";
+    const connectivityError = getProbeConnectivityError(error);
+    if (connectivityError) {
+      const message = augmentDockerLocalhostHint(error, attemptedBaseUrl, connectivityError);
+      return NextResponse.json({ valid: false, error: sanitizeErrorMessage(message) });
+    }
     const status = getSafeOutboundFetchErrorStatus(error);
     if (status) {
       const rawMessage =

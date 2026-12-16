@@ -8,7 +8,7 @@
   },
   "fallback": {
     "className": "DefaultExecutor",
-    "configSource": "openai",
+    "configSource": "<custom-config>",
     "provider": "golden-test-unknown-provider"
   },
   "searchGuard": {
@@ -54,6 +54,11 @@
     },
     "jina-search": {
       "message": "Provider \"jina-search\" is a search provider and does not support chat completions; use POST /v1/search instead.",
+      "status": 400,
+      "throws": true
+    },
+    "keenable-search": {
+      "message": "Provider \"keenable-search\" is a search provider and does not support chat completions; use POST /v1/search instead.",
       "status": 400,
       "throws": true
     },

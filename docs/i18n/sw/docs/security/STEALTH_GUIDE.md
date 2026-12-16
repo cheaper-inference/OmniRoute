@@ -4,11 +4,9 @@
 
 ---
 
-> **Chanzo cha ukweli:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **Ilisasishwa mwisho:** 2026-09-02 — v3.8.51
-> **Hadhira:** Wahandisi wanaodumisha miunganisho fiche mahususi kwa watoa huduma.
+> **Chanzo cha ukweli:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`** Hadhira:** Wahandisi wanaodumisha miunganisho ya siri ya watoa huduma mahususi.
 
-OmniRoute huunganishwa na watoa huduma ambao mifumo yao ya ukingo hutambua kikamilifu alama za utambulisho za viteja visivyo rasmi (TLS JA3/JA4, mpangilio wa vichwa, muundo wa mwili wa JSON, tokeni za uadilifu). Ukurasa huu unaeleza maeneo ya ufichaji ambayo OmniRoute hutoa na mahali yanapotekelezwa.
+OmniRoute inaunganishwa na watoa huduma ambao kingo zao hutumika kwa wateja wasio rasmi (TLS JA3/JA4, kuagiza kichwa, umbo la JSON, ishara za uadilifu). Ukurasa huu unaandika nyuso za siri OmniRoute hufichua na mahali zinapotekelezwa.
 
 ## Ilani ya Kisheria na Kimaadili
 
@@ -74,103 +72,128 @@ kabla ya kudai usawa na kivinjari cha huduma ya juu.
 
 ---
 
-## Kifurushi cha Usiri cha Claude Code
+## Claude Code Stealth Bundle
 
-Wakati `cliCompatMode` imewashwa, OmniRoute hubadilisha muundo wa maombi yanayotoka ya Claude ili yasiweze kutofautishwa na trafiki ya `claude-cli`. Moduli tatu hushirikiana:
+`cliCompatMode` ikiwa imewashwa, OmniRoute huunda upya maombi ya Claude yanayotoka ili yasiweze kutofautishwa na trafiki `claude-cli`. Moduli tatu zinashirikiana:
 
 ### `claudeCodeFingerprint.ts`
 
-Hukokotoa alama ya utambulisho ya herufi 3 ya `cc_version` iliyopachikwa kwenye kichwa cha malipo:
+Hukokotoa alama ya vidole 3-char `cc_version` iliyopachikwa katika kichwa cha bili:
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"` (imewekwa moja kwa moja; inalingana na kiteja rasmi)
-- Ingizo: herufi zilizo katika nafasi ya 4, 7, 20 za maandishi ya ujumbe wa kwanza wa mtumiaji + mfuatano wa toleo
-- Tokeo: kiambishi-awali cha heksadesimali cha herufi 3
+- `FINGERPRINT_SALT = "59cf53e54c78"` (iliyowekwa ngumu; inalingana na mteja rasmi)
+- Ingizo: herufi katika faharasa ya 4, 7, 20 ya ujumbe wa kwanza wa maandishi ya mfuatano wa toleo la +
+- Pato: kiambishi awali cha heksi 3-char
 
-### `claudeCodeCCH.ts` (Hashi ya Maudhui ya Kiteja)
+### `claudeCodeCCH.ts` (Hashi ya Maudhui ya Mteja)
 
-Ukaguzi wa uadilifu upande wa seva ambao Claude Code CLI rasmi hukokotoa kupitia Bun/Zig. OmniRoute huutekeleza upya kwa kutumia `xxhash-wasm`:
+Uadilifu wa upande wa seva angalia Msimbo rasmi Claude CLI unaokokotoa kupitia Bun/Zig. OmniRoute marekebisho na `xxhash-wasm`:
 
-1. Geuza body kuwa mfuatano kwa kutumia kishikilia nafasi cha `cch=00000;`
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. Heksadesimali ya herufi 5 kwa herufi ndogo, iliyojazwa sufuri
-4. Badilisha `cch=00000;` kwa tokeni iliyokokotolewa
+1. Sawazisha mwili kwa kishika nafasi `cch=00000;`
+2. Jenga mwonekano wa heshi na vibadilishaji viwili vya maandishi wazi, kwa mpangilio huu (`hashView()`):
+   - kila mechi ya `/"model":"[^"]*"/g` inakuwa `"model":""` — mechi inasimama kwa `"` ya kwanza, kwa hivyo thamani iliyo na nukuu iliyotoroka (`"model":"a\"b"`) inatolewa tu hadi nukuu hiyo, kama mteja anavyofanya.
+   - kila mechi ya `/"max_tokens":\d+,|,?"max_tokens":\d+/g` huondolewa nambari za — pekee, kwa kina chochote
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. heksi yenye herufi 5 iliyo na sufuri
+5. Badilisha `cch=00000;` na tokeni iliyokokotwa
 
-Konstanti:
+Mara kwa mara:
 
-- Seed: `0x6e52736ac806831e`
+- Mbegu: `0x4d659218e32a3268` (inalingana na picha za nyuma za Claude Code 2.1.252 na 2.1.322)
 - Muundo: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-Huingiza **kiunganishi kisicho na upana** cha Unicode (`U+200D`) baada ya herufi ya kwanza ya majina "nyeti" ya viteja ili vichujio vya upstream visiweze kuyatafuta kwa grep. Orodha chaguomsingi ya maneno:
+Inaingiza Unicode** kiunganishi cha upana wa sifuri** (`U+200D`) baada ya herufi ya kwanza ya majina ya mteja "nyeti" ili vichujio vya juu visiweze kuvishika. Orodha ya maneno chaguomsingi:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-Hutumika kwa: vizuizi vya `system`, `messages[].content` zote, na `tools[].description` / `tools[].function.description`. Opereta anaweza kubatilisha kupitia `setSensitiveWords()`.
+Inatumika kwa: `system` blocks, zote `messages[].content`, na `tools[].description` / `tools[].function.description`. Opereta-inaweza kuzidiwa kupitia `setSensitiveWords()`.
 
-### `claudeCodeCompatible.ts` — watoa huduma wa `anthropic-compatible-cc-*`
+### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` watoa huduma
 
-Kwa relay za Anthropic za wahusika wengine zinazokubali tu trafiki ya "Claude Code halisi":
+Kwa upeanaji wa Anthropic wa wahusika wengine ambao unakubali tu trafiki ya "Msimbo halisi Claude ":
 
 - `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
 - `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
 - `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
-- `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` kwa chaguomsingi
-- Kigeuzi cha kila muunganisho cha "Enable redact-thinking beta" huongeza `redact-thinking-2026-02-12` wakati upstream ya CC Compatible inahitaji mahususi mitiririko ya fikra iliyofichwa
-- Kigeuzi cha kila muunganisho cha "Enable summarized thinking display" huhifadhi `providerSpecificData.requestDefaults.summarizeThinking` na kuongeza `display: "summarized"` kwenye maombi ya fikra ya CC Compatible ambayo hayakuwa tayari yameweka hali ya uonyeshaji
-- `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (familia ya Opus/Sonnet 4.x)
+- `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` kwa chaguo-msingi
+- Kigeuzi cha kila muunganisho cha "Wezesha beta ya kufikiria upya" huongeza `redact-thinking-2026-02-12` wakati CC Inayooana juu ya mkondo inahitaji mitiririko ya kufikiri iliyorekebishwa.
+- Kiunganishi kwa kila "Washa onyesho la muhtasari wa fikra" hugeuza duka `providerSpecificData.requestDefaults.summarizeThinking` na kuongeza `display: "summarized"` kwa CC Maombi ya kufikiria yanayooana ambayo hayajaweka hali ya kuonyesha.
+- `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (Opus/Sonnet 4.x familia)
 - Njia chaguomsingi: `/v1/messages?beta=true`
 
-Moduli husika katika kifurushi hicho hicho:
+Moduli dada katika kifurushi sawa:
 
-- `claudeCodeConstraints.ts` — kanuni za temperature + cache-control
-- `claudeCodeToolRemapper.ts` — ubadilishaji wa majina ya zana
-- `claudeCodeExtraRemap.ts` — usanifishaji wa ziada wa payload
+- `claudeCodeConstraints.ts` — joto + kanuni za kudhibiti cache
+- `claudeCodeToolRemapper.ts` — kuunda tena jina la zana
+- `claudeCodeExtraRemap.ts` — urekebishaji wa upakiaji wa ziada
 
 ---
 
-## Usiri wa Antigravity
+## Antigravity Stealth
 
-Maombi ya Antigravity huhifadhi maandishi ya mwombaji byte-kwa-byte. OmniRoute haiingizi herufi zisizo na upana kwenye vidokezo wala kubadilisha majina/kuingiza zana ili kuiga kiteja cha IDE.
+Antigravity maombi huhifadhi maandishi ya mpigaji simu byte-for-byte. OmniRoute haiingizi vibambo vya upana sifuri kwenye vidokezo au zana za rename/inject ili kuiga mteja IDE.
 
 ### `antigravityHeaderScrub.ts`
 
-Huondoa viashiria vya Stainless SDK (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) kabla ya kusambaza.
+Vipande vya alama SDK zisizo na pua (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) kabla ya kusambaza.
 
-### ⚠️ Hatari: `ANTIGRAVITY_CREDITS=always` (eneo hatari la kufungiwa akaunti)
+### ⚠️ Hatari: `ANTIGRAVITY_CREDITS=always` (mahali pa moto wa kupiga marufuku akaunti)
 
-`ANTIGRAVITY_CREDITS=always` (inayotumiwa na `open-sse/executors/antigravity.ts`) huelekeza **kila** ombi kupitia Matumizi ya Ziada ya Salio la Antigravity AI (salio linalolipiwa la Google) badala ya kuruhusu mgao wa kiwango kisicholipishwa wa Google kudhibiti matumizi. Hili limeandikwa kama kipengele, lakini ni **ripoti inayotokea mara nyingi zaidi ya ukiukaji wa ToS tunayoiona** — akaunti nyingi za Google Ultra zimefungiwa kwa `403 / "service disabled for ToS violation" / insufficient_quota` baada ya kuendesha kwa saa chache kwa kutumia `=always`.
+`ANTIGRAVITY_CREDITS=always` (inatumiwa na `open-sse/executors/antigravity.ts`) njia** kila** omba kupitia Antigravity AI Kuzidisha kwa Mikopo (karama za Google zilizolipwa) badala ya kuruhusu mambo ya lango la kiwango cha bure cha Google. Hii imeandikwa kama kipengele, lakini ni** ripoti moja ya kawaida ya ukiukaji wa ToS tunayoona** Akaunti za — nyingi Google Ultra zimepigwa marufuku na `403 / "service disabled for ToS violation" / insufficient_quota` baada ya kukimbia kwa saa chache na `=always`.
 
-Utekelezaji wa masharti wa upstream uko **upande wa Google**, na si jambo ambalo OmniRoute inaweza kuzuia. Jina la kigezo cha mazingira na nyaraka zilizopo hulifanya lionekane kama chaguo salama kuwasha; sivyo.
+Utekelezaji wa mkondo wa juu umewashwa** upande wa Google** , hakuna chochote OmniRoute kinaweza kuzuia. Jina la env var na hati zilizopo hufanya isikike kama kisu salama cha kugeuza; sivyo.
 
-**Kwa nini hili huchochea utambuzi wa matumizi mabaya kwa ukali zaidi kuliko matumizi ya kiwango kisicholipishwa pekee:**
+**Kwa nini hii inavutia ugunduzi wa unyanyasaji kwa ukali zaidi kuliko utumiaji wa kiwango cha bure tu:**
 
-- Matumizi endelevu ya kiotomatiki kwenye akaunti moja ya Google huwekewa alama tofauti na kiwango kisicholipishwa kinapofikia mgao na kusimama.
-- Matumizi ya ziada ya salio hayana kikomo cha kasi, kwa hivyo kiteja kilichosanidiwa vibaya kinaweza kutumia mamia kadhaa ya USD ndani ya dakika na kuonekana kama uuzaji upya wa API key au trafiki ya bot.
-- Watumiaji wengi wa OmniRoute wanaotumia salio la ziada kwa wakati mmoja kutoka kwenye IP ileile ya nje huongeza uzito wa ishara hiyo.
+- Matumizi endelevu ya kiotomatiki kwenye alama za akaunti moja Google tofauti na viwango vya bure vya vibao na vituo.
+- Kuzidisha kwa mkopo hakuna kiwango cha juu, kwa hivyo mteja aliyesanidiwa vibaya anaweza kuchoma USD mia kadhaa kwa dakika na kuonekana kama uuzaji wa ufunguo wa API au trafiki ya bot.
+- Watumiaji wengi OmniRoute wanaopata mikopo ya ziada kwa sambamba kutoka IP ya nje sawa huchanganya mawimbi.
 
-**Msimamo unaopendekezwa:**
+**Mkao unaopendekezwa:**
 
-1. Weka chaguomsingi ya `ANTIGRAVITY_CREDITS=off` isipokuwa opereta akubali wazi hatari ya salio linalolipiwa na utekelezaji wa masharti kwenye akaunti. `retry` hutuma ombi la kawaida kwanza na kuingiza salio mara moja tu baada ya kosa la mgao linalostahiki la 429; `always` huingiza salio kwenye ombi la kwanza.
-2. **Sambaza mzigo kati ya watoa huduma kupitia Auto-Combo** (`model: "auto"` au combo ya `kr/glm/etc`) badala ya kuijaza kupita kiasi akaunti moja ya Antigravity.
-3. **Weka vikomo vya RPM kwa kila muunganisho** kwenye ukurasa wa kuhariri wa mtoa huduma wa Antigravity (Dashboard → Providers → Antigravity → connection → rate limit). RPM 30–60 ni kikomo cha juu kinachoweza kutetewa kwa matumizi endelevu.
-4. **Tumia mtandao thabiti wa upstream unaodhibitiwa na opereta** na uepuke kushiriki akaunti moja miongoni mwa watumiaji au mizigo ya kazi isiyohusiana.
-5. **Ikiwa umefungiwa**: kata rufaa kupitia `support.google.com` → "Restore Workspace/Account access" ukitumia response body kamili ya `quota_exceeded` / `service disabled` iliyotumwa na Google. Urejeshaji haujahakikishwa.
+1. Weka `ANTIGRAVITY_CREDITS=off` chaguo-msingi isipokuwa opereta akubali waziwazi hatari ya kulipwa kwa mkopo na kutekeleza akaunti. `retry` hutuma ombi la kawaida kwanza na kuingiza salio mara moja baada ya mgawo unaostahiki 429; `always` inaingiza mikopo kwa ombi la kwanza.
+2. **Sambaza mzigo kwa watoa huduma kupitia Mchanganyiko Kiotomatiki** (`model: "auto"` au `kr/glm/etc` -combo) badala ya kueneza akaunti moja Antigravity.
+3. **Weka mipaka RPM kwa kila muunganisho** katika ukurasa wa kuhariri wa mtoa huduma wa Antigravity (Dashibodi → Watoa huduma → Antigravity → kiwango cha juu cha muunganisho → ). 30–60 RPM ni sehemu ya juu inayoweza kulindwa kwa matumizi endelevu.
+4. **Tumia mtandao thabiti, unaodhibitiwa na opereta** na uepuke kushiriki akaunti moja kwa watumiaji au mzigo wa kazi ambao hauhusiani.
+5. **Ikiwa imepigwa marufuku** : rufaa kupitia `support.google.com` → "Rejesha ufikiaji Workspace/Account " kwa majibu halisi ya `quota_exceeded` / `service disabled` mwili Google iliyotumwa. Urejeshaji haujahakikishiwa.
 
-Rejeleo la mazingira linaeleza athari kwa akaunti na matumizi ya fedha za kila hali ya salio.
+Rejeleo la mazingira huandika akaunti na matumizi ya athari za kila hali ya mikopo.
 
-Sehemu zinazohusika:
+#### Sio tu `=always`: Antigravity OAuth uelekezaji kwa ujumla
 
-- `open-sse/executors/antigravity.ts` — husoma `process.env.ANTIGRAVITY_CREDITS`
-- `src/lib/oauth/providers/antigravity.ts` — upitishaji wa kitambulisho
-- Ripoti ya awali ya tukio: Mjadala [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+Kusimamishwa sio tu kwa kuzidisha kwa mkopo. Ripoti za Novemba 2026 (#19223, #19266) zinaelezea akaunti kadhaa Google zilizosimamishwa zilipokuwa zikipitia watoa huduma wa `antigravity` na `agy` (Antigravity CLI), na:
+
+```
+403: This service has been disabled in this account for violation of Terms of Service.
+Please submit an appeal to continue using this product.
+```
+
+Watoa huduma wote wawili huthibitisha kwa kipindi cha Antigravity product OAuth, hali ambayo ni notisi ya hatari ya dashibodi ("Mtoa huduma huyu anatumia bidhaa yako rasmi session/OAuth, ambayo haijaidhinishwa kwa matumizi proxy/router ") inaonya kuhusu kabla ya muunganisho kuongezwa. Hakuna mapendekezo yoyote hapo juu yanayoruhusu matumizi hayo kuidhinishwa; wanapunguza tu kiasi cha trafiki ambacho akaunti moja hubeba.
+
+**Miingiliano API iliyoidhinishwa ya miundo Gemini.** Google inatoa ufikiaji wa programu kwa Gemini kupitia yake APIs, ambayo OmniRoute inasaidia kama watoa huduma wa kawaida wa API:
+
+| Kitambulisho cha mtoa huduma | Jina la dashibodi         | Hati miliki                                                                                |
+| ---------------------------- | ------------------------- | ------------------------------------------------------------------------------------------ |
+| `gemini`                     | Gemini (Google AI Studio) | Gemini API ufunguo kutoka Google AI Studio (tija ya bure inapatikana)                      |
+| `vertex`                     | Vertex AI                 | Akaunti ya Huduma JSON, tokeni ya ufikiaji OAuth au kitufe cha Vertex Express API (Gemini) |
+
+Watoa huduma hawa hutumia masuala ya Google kwa ufikiaji wa API, tofauti na kipindi cha bidhaa Antigravity. Hazifanyi kila matumizi kuambatana au kuondoa hatari ya kutekelezwa: kila moja inatawaliwa na masharti yake, ambayo operator anapaswa kuangalia kwa kupelekwa kwao. Kwa mfano, [Sheria na Masharti ya Ziada Gemini API](https://ai.google.dev/gemini-api/terms) huruhusu Huduma Zinazolipishwa pekee wakati wateja wa API wanafanywa kupatikana kwa watumiaji katika Eneo la Kiuchumi la Ulaya, Uswizi au Uingereza, na maudhui yanayotumwa kwa Huduma Zisizolipwa yanaweza kutumika kuboresha bidhaa za Google. Vertex AI iko chini ya masharti ya Wingu Google badala yake ( [Masharti Maalum ya Huduma](https://cloud.google.com/terms/service-terms) ). Bei na viwango vinafuata masharti hayo API badala ya usajili wa Antigravity.
+
+Waendeshaji wanaotaka kuepuka kusimamishwa kwa Antigravity ilivyoelezwa hapo juu wanapaswa kuelekeza trafiki Gemini kupitia mmoja wa watoa huduma hawa badala ya `antigravity` / `agy`, baada ya kuangalia kuwa matumizi yao yanalingana na masharti ya mtoa huduma.
+
+Pointi za kugusa:
+
+- `open-sse/executors/antigravity.ts` — inasoma `process.env.ANTIGRAVITY_CREDITS`
+- `src/lib/oauth/providers/antigravity.ts` — mabomba ya sifa
+- Ripoti ya tukio asilia: Majadiliano [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
 
 ---
 
