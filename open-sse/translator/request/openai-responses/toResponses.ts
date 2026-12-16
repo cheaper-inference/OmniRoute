@@ -9,6 +9,7 @@ import {
   requiresReasoningContentPresence,
 } from "../../../utils/reasoningPlaceholder.ts";
 import { getReadableReasoningValue } from "../../../utils/reasoningFields.ts";
+import { isBase64DataUrl } from "../../../utils/dataUrl.ts";
 import { generateToolCallId } from "../../helpers/toolCallHelper.ts";
 import {
   coerceHistoricalToolCallArguments,
@@ -29,6 +30,8 @@ import {
   toString,
   clampCallId,
   imageUrlToText,
+  mergeResponsesReasoningEffort,
+  normalizeResponsesToolChoice,
   normalizeVerbosity,
   normalizeResponsesReasoningEffort,
 } from "./helpers.ts";
@@ -39,7 +42,7 @@ import {
 // summary (plus the encrypted-content include that actually streams it) so a
 // downstream chat client still sees a thinking stream instead of an empty
 // summary. Mirrors the Codex executor's `ensureCodexReasoningSummary`. An
-// explicit `reasoning` object from a Responses-shaped client is preserved as-is.
+// explicit `reasoning` object keeps its own summary settings.
 const DEFAULT_RESPONSES_REASONING_SUMMARY = "auto";
 const RESPONSES_REASONING_ENCRYPTED_CONTENT_INCLUDE = "reasoning.encrypted_content";
 
@@ -235,6 +238,68 @@ const STRICT_TOOL_HISTORY: ToolHistoryEncoding = {
   finishInput: rejectOrphanToolOutputs,
 };
 
+/**
+ * Normalize a Chat Completions tool result into the Responses API
+ * `function_call_output.output` shape. Responses accepts a string or an array of
+ * input content parts; arbitrary Chat parts (bare strings, `image_url`, unknown
+ * objects) are rejected with a 400 when replayed verbatim.
+ */
+function toResponsesToolOutput(content: unknown): string | unknown[] {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) {
+    if (content === null || content === undefined) return "";
+    if (typeof content === "object") {
+      return JSON.stringify(content) ?? String(content);
+    }
+    return String(content);
+  }
+  return content.map(toResponsesToolOutputPart);
+}
+
+const TOOL_OUTPUT_TEXT_PART_TYPES = new Set(["text", "input_text", "output_text"]);
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === "string" && value !== "";
+}
+
+/** One Chat tool-result part as a Responses input content part. */
+function toResponsesToolOutputPart(partValue: unknown): unknown {
+  if (typeof partValue === "string") return { type: "input_text", text: partValue };
+  const part = toRecord(partValue);
+  if (TOOL_OUTPUT_TEXT_PART_TYPES.has(String(part.type))) {
+    return { type: "input_text", text: toString(part.text) };
+  }
+  let converted: JsonRecord | null = null;
+  if (part.type === "image_url") {
+    converted = toResponsesImagePart(part);
+  } else if (part.type === "input_image" || part.type === "input_file") {
+    converted = toResponsesPassthroughPart(part);
+  }
+  // A part Responses would reject keeps its content as text instead.
+  if (converted) return converted;
+  const text = typeof part.text === "string" ? part.text : JSON.stringify(partValue);
+  return { type: "input_text", text: text ?? String(partValue) };
+}
+
+/** A Chat `image_url` part as an `input_image`, or null when it carries no URL. */
+function toResponsesImagePart(part: JsonRecord): JsonRecord | null {
+  const imageRecord = toRecord(part.image_url);
+  const url = typeof part.image_url === "string" ? part.image_url : imageRecord.url;
+  if (!isNonEmptyString(url)) return null;
+  const image: JsonRecord = { type: "input_image", image_url: url };
+  if (imageRecord.detail !== undefined) image.detail = imageRecord.detail;
+  return image;
+}
+
+/** An `input_image` or `input_file` part, unchanged, or null when it names no source. */
+function toResponsesPassthroughPart(part: JsonRecord): JsonRecord | null {
+  const sources =
+    part.type === "input_image"
+      ? [part.image_url, part.file_id]
+      : [part.file_id, part.file_url, part.file_data];
+  return sources.some(isNonEmptyString) ? part : null;
+}
+
 /** Encode Chat history as Responses input, repairing or rejecting inconsistent tool history. */
 export function openaiToOpenAIResponsesRequest(
   model: unknown,
@@ -320,7 +385,7 @@ export function openaiToOpenAIResponsesRequest(
                 if (
                   contentItem.type === "image" &&
                   typeof contentItem.image === "string" &&
-                  /^data:([^;]+);base64,(.+)$/.test(contentItem.image)
+                  isBase64DataUrl(contentItem.image)
                 ) {
                   // AI SDK-style image part: { type: "image", image: "data:...;base64,..." } (#1330)
                   const imgResult: JsonRecord = {
@@ -472,17 +537,7 @@ export function openaiToOpenAIResponsesRequest(
       input.push({
         type: "function_call_output",
         call_id: toolHistory.outputCallId(msg.tool_call_id),
-        output:
-          typeof msg.content === "string"
-            ? msg.content
-            : Array.isArray(msg.content)
-              ? msg.content.map((c) => {
-                  const part = toRecord(c);
-                  if (part.type === "text")
-                    return { type: "input_text", text: toString(part.text) };
-                  return c;
-                })
-              : String(msg.content ?? ""),
+        output: toResponsesToolOutput(msg.content),
         status: "completed",
       });
     }
@@ -492,7 +547,7 @@ export function openaiToOpenAIResponsesRequest(
       input.push({
         type: "function_call_output",
         call_id: toolHistory.namedCallId(`call_${toString(msg.name).trim()}`),
-        output: typeof msg.content === "string" ? msg.content : String(msg.content ?? ""),
+        output: toResponsesToolOutput(msg.content),
         status: "completed",
       });
     }
@@ -511,7 +566,7 @@ export function openaiToOpenAIResponsesRequest(
       const tool = toRecord(toolValue);
       if (tool.type === "function") {
         const fn = toRecord(tool.function);
-        const name = toString(fn.name);
+        const name = toString(fn.name).trim();
         return {
           type: "function",
           name,
@@ -529,21 +584,8 @@ export function openaiToOpenAIResponsesRequest(
     });
   }
 
-  // Translate tool_choice: Chat {type,function:{name}} → Responses {type,name}
   if (root.tool_choice !== undefined) {
-    if (typeof root.tool_choice === "string") {
-      result.tool_choice = root.tool_choice;
-    } else if (typeof root.tool_choice === "object" && !Array.isArray(root.tool_choice)) {
-      const tc = toRecord(root.tool_choice);
-      if (tc.type === "function" && tc.function) {
-        const fn = toRecord(tc.function);
-        result.tool_choice = { type: "function", name: fn.name };
-      } else {
-        result.tool_choice = root.tool_choice;
-      }
-    } else {
-      result.tool_choice = root.tool_choice;
-    }
+    result.tool_choice = normalizeResponsesToolChoice(root.tool_choice);
   }
 
   // Pass through relevant fields
@@ -614,7 +656,11 @@ export function openaiToOpenAIResponsesRequest(
   }
   let defaultedReasoningSummary = false;
   if (root.reasoning !== undefined) {
-    result.reasoning = root.reasoning;
+    result.reasoning = mergeResponsesReasoningEffort(
+      root.reasoning,
+      root.reasoning_effort,
+      model ?? root.model
+    );
   } else if (root.reasoning_effort !== undefined) {
     const effort = normalizeResponsesReasoningEffort(root.reasoning_effort, model ?? root.model);
     if (effort && effort !== "none") {

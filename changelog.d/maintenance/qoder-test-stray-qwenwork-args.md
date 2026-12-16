@@ -1,0 +1,1 @@
+- **test(oauth):** The Qoder browser-OAuth test calls `buildAuthUrl` with its own three arguments again and checks the `redirect` and `state` it builds; two stray QwenWork configs from #21715 had shifted them (seen only with Qoder OAuth enabled)

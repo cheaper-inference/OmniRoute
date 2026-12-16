@@ -4,19 +4,36 @@
 
 ---
 
-Foilsíonn OmniRoute airteagail npm + Docker. Soláthraíonn na geataí seo bunús, fardal (SBOM) agus scanadh CVE, iad uile OSS, ceangailte le sreafaí oibre scaoilte. Dearcadh 'comhairleach ar dtús' — tuairiscíonn siad anois, agus ardaíonn siad go bacadh tar éis an chéad scaoileadh glas.
+foilsíonn OmniRoute npm + Docker artifacts. Soláthraíonn na geataí seo bunáitíocht, fardal (SBOM) agus scanadh CVE, gach OSS, plugáilte isteach i sreafaí oibre scaoilte.** Comhairleach - ar dtús** posture — tuairiscíonn siad anois, a chur chun cinn go blocáil tar éis an scaoileadh glas 1.
 
-| Geata                  | Uirlis                                         | Cá háit                       | An gcuireann sé bac?                 | Aschur                                      |
-| ---------------------- | ---------------------------------------------- | ----------------------------- | ------------------------------------ | ------------------------------------------- |
-| Bunús SLSA (npm)       | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | ach amháin má theipeann ar fhoilsiú  | suaitheantas npmjs / `npm audit signatures` |
-| SBOM npm               | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | ach amháin má theipeann ar ghiniúint | Sócmhainn Scaoilte + airteagal              |
-| Íomhá SBOM             | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | comhairleach                         | Airteagal CycloneDX                         |
-| Trivy CVE (SARIF)      | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | comhairleach                         | SARIF (ARD+CRITICIÚIL) → Cluaisín Slándála  |
-| Geata CRITICIÚIL Trivy | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **ag cur bac**                       | `exit-code: '1'` ar CRITICIÚIL inréitigh    |
-| osv vulnCount          | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **ag cur bac**                       | ratchets `metrics.vulnCount` (treo:síos)    |
-| Cárta Scór OpenSSF     | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | comhairleach                         | SARIF → Slándáil + suaitheantas             |
+| Geata                   | Uirlis                                                                                | Cá                                             | Bloic?                               | Aschur                                                 |
+| ----------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------ | ------------------------------------------------------ |
+| foinse SLSA (npm)       | `npm --provenance` (OIDC)                                                             | `npm-publish.yml`                              | ach amháin má theipeann ar fhoilsiú  | suaitheantas npmjs / `npm audit signatures`            |
+| SBOM npm                | `@cyclonedx/cyclonedx-npm`                                                            | `npm-publish.yml`                              | ach amháin má theipeann ar ghiniúint | Sócmhainn a scaoileadh + déantán                       |
+| íomhá SBOM              | `anchore/sbom-action` (syft)                                                          | `docker-publish.yml` (cumasc)                  | comhairleach                         | déantán CycloneDX                                      |
+| deimhniú íomhá SBOM     | BuildKit trí `docker/build-push-action` (`sbom: generator=…`, scanóir syft pinnáilte) | `docker-publish.yml` (tóg, na 4 leagan ar fad) | ach amháin má theipeann ar thógáil   | SPDX SBOM ceangailte leis an innéacs íomhánna sa chlár |
+| Fianú íomhá tionscnaimh | BuildKit trí `docker/build-push-action` (`provenance: mode=max`)                      | `docker-publish.yml` (tóg, na 4 leagan ar fad) | ach amháin má theipeann ar thógáil   | SLSA foinse ceangailte leis an innéacs íomhá sa chlár  |
+| trivy CVE (SARIF)       | `aquasecurity/trivy-action`                                                           | `docker-publish.yml` (cumasc)                  | comhairleach                         | SARIF (HIGH+CRITICAL) → cluaisín slándála              |
+| Geata trivy CRITICAL    | `aquasecurity/trivy-action`                                                           | `docker-publish.yml` (cumasc)                  | **blocáil**                          | `exit-code: '1'` ar fixable CRITICAL                   |
+| os vulnCount            | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                        | `ci.yml` (`quality-extended`)                  | **blocáil**                          | ratchets `metrics.vulnCount` (treo: síos)              |
+| OpenSSF Scórchárta      | `ossf/scorecard-action`                                                               | `scorecard.yml` (cron)                         | comhairleach                         | SARIF → Suaitheantas + Slándála                        |
 
-Úsáideann an ratchet CVE íomhá **dhá chéim** i `docker-publish.yml`: coinníonn an chéim SARIF (`HIGH,CRITICAL`, `exit-code: 0`) ARD+CRITICIÚIL le feiceáil sa chluaisín Slándála gan bac a chur air; teipeann ar an gcéim _geata CRITICIÚIL_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) an scaoileadh ar CVE CRITICIÚIL **le réiteach ar fáil**. Cuireann `ignore-unfixed` cosc ar bhac a chur ar an scaoileadh le haghaidh CVE buníomhá gan paiste uas-srutha.
+Déanann `audit:deps` agus `check:vuln-ratchet` an dá chomhairle a chumhdaítear le hiontráil athbhreithnithe a dhul in éag, ag dul in éag iontráil i `config/quality/dependency-audit-exceptions.json` (cosáin dev-amháin, comhairleoirí liostaithe agus neamhchriticiúil amháin). Féach `docs/architecture/QUALITY_GATES.md` → "Eisceachtaí comhairleacha spleáchais".
+
+Úsáideann an íomhá CVE ratchet** dhá chéim** i `docker-publish.yml`: coinníonn an chéim SARIF (`HIGH,CRITICAL`, `exit-code: 0`) HIGH+CRITICAL le feiceáil sa chluaisín Slándála gan bac; teipeann an chéim geata _CRITICIÚIL (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) an scaoileadh ar CRITICAL CVE** le deisiú ar fáil** . Cuireann `ignore-unfixed` bac ar scaoileadh le haghaidh CVE bonn-íomhá gan paiste in aghaidh an tsrutha.
+
+## Fianuithe íomhá á bhfíorú
+
+Clúdaíonn an SPDX SBOM deimhnithe céim na híomhá deiridh, arb é an réamhshocraithe BuildKit. Úsáideann an post `merge` fós `anchore/sbom-action` chun CycloneDX SBOM comhlántach a fhoilsiú mar dhéantán sreafa oibre le haghaidh leaganacha seachas `main`.
+
+Cuir leagan foilsithe in ionad `<version>` a chuimsíonn fianuithe agus rith na horduithe seo.
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+Oibríonn na horduithe céanna leis na hiarmhíreanna clib `-web`, `-bun`, agus `-web-bun` agus leis an íomhá `diegosouzapw/omniroute` ar Docker Hub.
 
 ## ⚠️ Éagsúlacht CVE (geataí osv/Trivy ag cur bac)
 

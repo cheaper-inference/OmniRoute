@@ -5,17 +5,13 @@ import {
 } from "../../utils/error.ts";
 import { BudgetExceededError, selectProvider as selectAutoProvider } from "../autoCombo/engine.ts";
 import type { ScoringWeights } from "../autoCombo/scoring.ts";
-import {
-  resolveRequestModePack,
-  parseRequestBudgetCap,
-  parseRequestBudgetFallback,
-} from "../autoCombo/requestControls.ts";
+import { resolveRequestModePack } from "../autoCombo/requestControls.ts";
 import { selectWithStrategyAsync } from "../autoCombo/routerStrategy.ts";
+import { getSelfHealingManager } from "../autoCombo/selfHealing.ts";
 import { buildDecisionRoutingContext, type DecisionRuntime } from "../decision/factory.ts";
 import { buildComplexityRoutingHint } from "../autoCombo/complexityRouter";
 import { getModePack } from "../autoCombo/modePacks.ts";
 import { recordComboIntent } from "../comboMetrics.ts";
-import { estimateTokens } from "../contextManager.ts";
 import { classifyWithConfig } from "../intentClassifier.ts";
 import type { RoutingHint } from "../manifestAdapter";
 import { parseModel } from "../model.ts";
@@ -25,6 +21,13 @@ import { parseAutoConfig } from "./autoConfig.ts";
 import { isComboEmptyPoolNoEligibleTargetsEnabled } from "./protectedPriorityStopStatus.ts";
 import { dedupeTargetsByExecutionKey } from "./comboData.ts";
 import { costKey } from "./candidateCost.ts";
+import { createComboFamilyBudget, type ComboFamilyBudget } from "./familyRecoveryBudget.ts";
+import {
+  estimateCandidateCost,
+  estimateCandidateInputTokens,
+  filterCandidatesByBudget,
+  resolveCandidateBudget,
+} from "./candidateBudget.ts";
 import { restoreIncomingOrder } from "./rungOrder.ts";
 import {
   getModelContextLimitForModelString,
@@ -37,6 +40,7 @@ import { hasMediaRequirements } from "./mediaCompatibility.ts";
 import {
   calculatePromptCacheAffinityScores,
   promptCacheTargetIdentity,
+  resolveOccupancySessionKey,
 } from "./promptCacheAffinity.ts";
 import type { ResetWindowConfig } from "./quotaScoring.ts";
 import {
@@ -67,7 +71,8 @@ type BuildAutoCandidates = (
   sessionId?: string | null,
   resetWindowConfig?: ResetWindowConfig,
   resilienceSettings?: ResilienceSettings | null,
-  apiKeyAllowedConnections?: string[] | null
+  apiKeyAllowedConnections?: string[] | null,
+  occupancySessionKey?: string | null
 ) => Promise<AutoProviderCandidate[]>;
 
 export interface ResolveAutoStrategyDeps {
@@ -84,6 +89,7 @@ export interface ResolveAutoStrategyDeps {
   relayOptions?: {
     bypassProviderQuotaPolicy?: boolean;
     sessionId?: string | null;
+    occupancySessionKey?: string | null;
     /** Per-request X-OmniRoute-Mode value (#6024/#6025). */
     mode?: string | null;
     /** Per-request X-OmniRoute-Budget value in USD (#6023). */
@@ -101,7 +107,11 @@ export interface ResolveAutoStrategyDeps {
 
 export type ResolveAutoStrategyResult =
   | { earlyResponse: Response }
-  | { orderedTargets: ResolvedComboTarget[]; autoUsedExplicitRouter: boolean };
+  | {
+      orderedTargets: ResolvedComboTarget[];
+      autoUsedExplicitRouter: boolean;
+      familyRecoveryBudget?: ComboFamilyBudget;
+    };
 
 export interface EvaluateAutoCandidatesOptions {
   targets: ResolvedComboTarget[];
@@ -110,6 +120,7 @@ export interface EvaluateAutoCandidatesOptions {
   taskType: string;
   weights: ScoringWeights;
   sessionId?: string | null;
+  occupancySessionKey?: string | null;
   resetWindowConfig?: ResetWindowConfig;
   resilienceSettings?: ResilienceSettings | null;
   manifestHint?: RoutingHint | null;
@@ -118,18 +129,20 @@ export interface EvaluateAutoCandidatesOptions {
 }
 
 export async function evaluateAutoCandidates(options: EvaluateAutoCandidatesOptions) {
+  const occupancySessionKey = resolveOccupancySessionKey(options);
   const builtCandidates = await options.buildAutoCandidates(
     options.targets,
     options.comboName,
     options.sessionId,
     options.resetWindowConfig,
     options.resilienceSettings,
-    options.apiKeyAllowedConnections
+    options.apiKeyAllowedConnections,
+    occupancySessionKey
   );
   const cacheAffinityScores = calculatePromptCacheAffinityScores(
     builtCandidates,
     options.body,
-    options.sessionId
+    occupancySessionKey
   );
   const candidates = builtCandidates.map((candidate) => ({
     ...candidate,
@@ -177,38 +190,63 @@ function emptyCandidatePoolResponse(poolSize: number, comboName: string): Respon
   );
 }
 
-function estimateCandidateCost(candidate: AutoProviderCandidate, estimatedInputTokens: number) {
-  const tokens = estimatedInputTokens > 0 ? estimatedInputTokens : 1000;
-  return (candidate.costPer1MTokens * tokens) / 1_000_000;
+function getSoftBudgetCandidates(candidates: AutoProviderCandidate[], candidatePool: string[]) {
+  const healer = getSelfHealingManager();
+  const eligible = candidates.filter(
+    (candidate) =>
+      (!candidatePool.length || candidatePool.includes(candidate.provider)) &&
+      candidate.circuitBreakerState !== "OPEN" &&
+      (candidate.circuitBreakerState === "HALF_OPEN" || !healer.isExcluded(candidate.provider))
+  );
+  // Match the Rules engine's recovery path when every candidate is excluded.
+  return eligible.length > 0 ? eligible : candidates;
 }
 
-function filterCandidatesByBudget(
+function resolveAutoBudgetPool(
   candidates: AutoProviderCandidate[],
+  candidatePool: string[],
+  accountPreferences: boolean,
   budgetCap: number | undefined,
-  strict: boolean,
-  estimatedInputTokens: number
-): AutoProviderCandidate[] | Response {
-  if (!budgetCap || candidates.length === 0) return candidates;
-  const cost = (candidate: AutoProviderCandidate) =>
-    estimateCandidateCost(candidate, estimatedInputTokens);
-  const affordable = candidates.filter((candidate) => cost(candidate) <= budgetCap);
-  if (affordable.length > 0) return affordable;
-
-  const cheapest = Math.min(...candidates.map(cost));
-  if (strict) return errorResponse(402, new BudgetExceededError(budgetCap, cheapest).message);
-  return candidates.filter((candidate) => cost(candidate) === cheapest);
-}
-
-function filterBudgetFallbackTargets(
-  targets: ResolvedComboTarget[],
-  candidates: AutoProviderCandidate[],
-  budgetCap: number,
+  budgetFallback: "strict" | "cheapest" | undefined,
   estimatedInputTokens: number
 ) {
-  // The tail includes unpinned targets, so match the cost by provider and model.
+  const strictBudgetCap = budgetFallback === "strict" ? budgetCap : undefined;
+  const softBudget = !strictBudgetCap && (budgetCap ?? 0) > 0 && candidates.length > 0;
+  const restrictToRoutable = accountPreferences || Boolean(strictBudgetCap) || softBudget;
+  return {
+    strictBudgetCap,
+    softBudget,
+    restrictToRoutable,
+    routableCandidates: filterCandidatesByBudget(
+      softBudget && !accountPreferences
+        ? getSoftBudgetCandidates(candidates, candidatePool)
+        : candidates,
+      restrictToRoutable ? budgetCap : undefined,
+      Boolean(strictBudgetCap),
+      estimatedInputTokens
+    ),
+  };
+}
+
+function getAutoFallbackTargets(
+  targets: ResolvedComboTarget[],
+  candidates: AutoProviderCandidate[],
+  hasAccountPreferences: boolean,
+  softBudget: boolean,
+  strictBudgetCap: number | undefined,
+  estimatedInputTokens: number
+) {
+  // The soft budget's fallback is already represented in the ranked candidates.
+  // An unpinned tail can resolve to a different account or an excluded provider.
+  if (hasAccountPreferences || softBudget) return [];
+  if (!strictBudgetCap) return targets;
+
+  // Preserve the strict budget's existing unpinned fallback by provider and model.
   const affordableModels = new Set(
     candidates
-      .filter((candidate) => estimateCandidateCost(candidate, estimatedInputTokens) <= budgetCap)
+      .filter(
+        (candidate) => estimateCandidateCost(candidate, estimatedInputTokens) <= strictBudgetCap
+      )
       .map((candidate) => costKey(candidate.provider, candidate.modelStr))
   );
   return targets.filter((target) =>
@@ -299,13 +337,7 @@ export async function resolveAutoStrategyOrder(
   // Estimate input tokens once; exclude candidates whose known context limit is too small.
   // Uses the same 4-chars-per-token heuristic as contextManager.ts::compressContext().
   // Null/unknown limits are treated as "include" to avoid incorrectly dropping valid targets.
-  const requestMessages = body.messages;
-  const estimatedInputTokens = estimateTokens(
-    typeof requestMessages === "string" ||
-      (requestMessages !== null && typeof requestMessages === "object")
-      ? requestMessages
-      : []
-  );
+  const estimatedInputTokens = estimateCandidateInputTokens(body.messages);
   if (estimatedInputTokens > 0) {
     const filteredByContext = eligibleTargets.filter((target) => {
       const limit = getModelContextLimitForModelString(target.modelStr);
@@ -367,30 +399,27 @@ export async function resolveAutoStrategyOrder(
   recordComboIntent(combo.name, intent);
   const taskType = mapIntentToTaskType(intent);
 
+  const autoConfig = parseAutoConfig(combo, eligibleTargets);
   const {
     routingStrategy,
     candidatePool,
     weights: configWeights,
     explorationRate,
-    budgetCap: configBudgetCap,
-    budgetFallback: configBudgetFallback,
     modePack: configModePack,
     resetWindowConfig,
     slaPolicy,
     nadirConfig,
     decisionConfig,
     accountPreferences,
-  } = parseAutoConfig(combo, eligibleTargets);
+  } = autoConfig;
 
   // Per-request overrides (#6023 / #6024 / #6025 / #3470): X-OmniRoute-Budget,
   // X-OmniRoute-Budget-Fallback and X-OmniRoute-Mode headers (threaded via
   // relayOptions) take precedence over the combo's stored config for this single
   // request. Unknown/garbage header values are ignored so the saved config is
   // preserved.
-  const requestBudgetCap = parseRequestBudgetCap(relayOptions?.budgetCap);
-  const budgetCap = requestBudgetCap ?? configBudgetCap;
-  const requestBudgetFallback = parseRequestBudgetFallback(relayOptions?.budgetFallback);
-  const budgetFallback = requestBudgetFallback ?? configBudgetFallback;
+  const { budgetCap, budgetFallback, requestBudgetCap, requestBudgetFallback } =
+    resolveCandidateBudget(autoConfig, relayOptions);
   const requestModePack = resolveRequestModePack(relayOptions?.mode);
   const modePack = requestModePack.override ? requestModePack.modePack : configModePack;
   // #7008: `weights` must track the *effective* (post-override) modePack, not just
@@ -461,6 +490,11 @@ export async function resolveAutoStrategyOrder(
     taskType,
     weights,
     sessionId: relayOptions?.sessionId,
+    // Auto scores account load before the final affinity stage checks this setting.
+    occupancySessionKey:
+      settings?.promptCacheAffinityEnabled === false
+        ? undefined
+        : relayOptions?.occupancySessionKey,
     resetWindowConfig,
     resilienceSettings: autoCandidateResilienceSettings,
     manifestHint: autoManifestHint,
@@ -502,15 +536,16 @@ export async function resolveAutoStrategyOrder(
       ...eligibleCandidates.filter((candidate) => candidate.statusPenalty),
     ];
   }
-  const strictBudgetCap = budgetFallback === "strict" ? budgetCap : undefined;
-  const restrictToRoutable = hasAccountPreferences || Boolean(strictBudgetCap);
-  // Explicit routers such as LKGP can select without calling the budget-aware rules engine.
-  const routableCandidates = filterCandidatesByBudget(
-    preferredCandidates,
-    restrictToRoutable ? budgetCap : undefined,
-    Boolean(strictBudgetCap),
-    estimatedInputTokens
-  );
+  // Bound both explicit router selection and the attempt order to the same budget pool.
+  const { strictBudgetCap, softBudget, restrictToRoutable, routableCandidates } =
+    resolveAutoBudgetPool(
+      preferredCandidates,
+      candidatePool,
+      hasAccountPreferences,
+      budgetCap,
+      budgetFallback,
+      estimatedInputTokens
+    );
   if (routableCandidates instanceof Response) return { earlyResponse: routableCandidates };
   if (restrictToRoutable && routableCandidates.length === 0) {
     return {
@@ -640,7 +675,7 @@ export async function resolveAutoStrategyOrder(
         );
       }) ||
       rankedTargets[0] ||
-      (strictBudgetCap ? undefined : eligibleTargets[0]);
+      (!(softBudget || strictBudgetCap) ? eligibleTargets[0] : undefined);
     if (!selectedTarget) {
       return {
         earlyResponse: unavailableResponse(
@@ -660,15 +695,14 @@ export async function resolveAutoStrategyOrder(
     const headTargets = preserveRungOrder
       ? restoreIncomingOrder(rankedTargets, eligibleTargets)
       : [selectedTarget, ...rankedTargets];
-    let fallbackTargets = hasAccountPreferences ? [] : eligibleTargets;
-    if (strictBudgetCap) {
-      fallbackTargets = filterBudgetFallbackTargets(
-        fallbackTargets,
-        candidates,
-        strictBudgetCap,
-        estimatedInputTokens
-      );
-    }
+    const fallbackTargets = getAutoFallbackTargets(
+      eligibleTargets,
+      candidates,
+      hasAccountPreferences,
+      softBudget,
+      strictBudgetCap,
+      estimatedInputTokens
+    );
     orderedTargets = dedupeTargetsByExecutionKey(
       [...headTargets, ...fallbackTargets].filter(
         (entry): entry is ResolvedComboTarget => entry !== undefined && entry !== null
@@ -696,5 +730,13 @@ export async function resolveAutoStrategyOrder(
     log.warn("COMBO", "Auto strategy has no candidates, keeping default ordering");
   }
 
-  return { orderedTargets, autoUsedExplicitRouter };
+  return {
+    orderedTargets,
+    autoUsedExplicitRouter,
+    familyRecoveryBudget: createComboFamilyBudget(
+      strictBudgetCap || (softBudget ? budgetCap : undefined),
+      estimatedInputTokens,
+      routableCandidates
+    ),
+  };
 }

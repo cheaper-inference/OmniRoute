@@ -189,6 +189,11 @@ export function getRegistryEntry(provider: string): RegistryEntry | null {
   return REGISTRY[provider] || _byAlias.get(provider) || null;
 }
 
+/** Provider whose quota window thresholds `provider` inherits, or null (#22007). */
+export function getQuotaThresholdParent(provider: string): string | null {
+  return getRegistryEntry(provider)?.quotaThresholdParent ?? null;
+}
+
 /** Resolve only a model's explicit reasoning vocabulary. */
 export function getRegistryModelThinkingEfforts(
   provider: string,
