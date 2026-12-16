@@ -98,6 +98,13 @@ function sendWebhook(
       return postQueuedWebhook(buildTelegramUrl(botToken), JSON.stringify(chatPayload), headers);
     }
     default:
+      // Fail closed: a payload the owner meant to be signed is not sent unsigned.
+      if (webhook.secretUnreadable) {
+        console.warn(
+          `[WEBHOOKS] Skipped delivery for webhook ${webhook.id}: its stored secret cannot be decrypted`
+        );
+        return Promise.resolve(deliveryFailure("Webhook secret cannot be decrypted"));
+      }
       return postQueuedWebhook(webhook.url, body, {
         ...headers,
         ...signedWebhookHeaders(payload, body, webhook.secret),
