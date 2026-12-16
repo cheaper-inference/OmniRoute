@@ -1394,5 +1394,14 @@
     "verifyOk": "všechny nainstalované balíčky byly ověřeny",
     "verifyFailed": "ověření se nezdařilo u tohoto počtu balíčků: {count}",
     "noneInstalled": "nejsou nainstalovány žádné volitelné balíčky"
+  },
+  "uninstall": {
+    "description": "Odinstalovat OmniRoute: zastavte proces PM2 a odeberte globální balíček npm",
+    "full": "Po zkopírování záloh konfigurace klienta z něj také vymažte datový adresář",
+    "yes": "Vymažte datový adresář pomocí --full bez dotazu",
+    "needsYes": "--full vymaže {dataDir}. Spusťte příkaz znovu pomocí --yes pro potvrzení.",
+    "confirmFull": "Vymazat datový adresář {dataDir}? Nejprve se zkopírují zálohy konfigurace klienta.",
+    "cancelled": "Odinstalace byla zrušena. Nic se nezměnilo.",
+    "failed": "Nelze spustit odinstalační program: {reason}"
   }
 }

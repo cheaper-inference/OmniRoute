@@ -79,6 +79,9 @@ export const NOAUTH_PROVIDERS = {
     serviceKinds: ["video"],
     freeNote: "Free video generation — VEO 3.1, Seedance. 6 requests/hour.",
     authHint: "No auth required. Rate limited to 6 requests/hour per IP.",
+    notice: {
+      text: "The default mode needs no credentials, but veoaifree.com may ask you to log in. If generation returns an authentication error, add or refresh your wordpress_logged_in cookie as an optional connection on this provider's page.",
+    },
   },
   auggie: {
     id: "auggie",
