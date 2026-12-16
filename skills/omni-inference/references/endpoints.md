@@ -1068,7 +1068,7 @@ curl http://localhost:20128/api/v1/media/{id} \
 
 POST issues › report
 
-Management-only, like `/api/v1/registered-keys`: a dashboard session, the local CLI token, or an API key with `manage`/`admin` scope. Inference-only API keys get 403.
+Management-only, like `/api/v1/registered-keys`: a dashboard session, the local CLI token, or an API key with `manage`/`admin` scope. Inference-only API keys get 403. The credential is required even with login disabled (`requireLogin=false`), because the route files the issue with the operator's GitHub token.
 
 
 ```bash

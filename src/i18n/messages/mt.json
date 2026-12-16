@@ -11549,6 +11549,7 @@
     "editCutoffs": "Editja l-limiti",
     "forceRefresh": "Aġġorna issa",
     "resetCreditsLabel": "Krediti tar-risettjar",
+    "resetCreditsAwaitingRefresh": "Jistenna l-aġġornament",
     "redeemResetCredit": "Ifdi kreditu ta' risettjar",
     "manageResetCredits": "Ara l-krediti",
     "viewResetCredits": "Ara l-krediti tar-risettjar",
@@ -12469,8 +12470,10 @@
     "privacyDataApiKeysDesc": "ikkriptati u maħżuna lokalment għall-awtentikazzjoni mal-fornituri tal-IA",
     "privacyDataUsageLogsDesc": "għadd ta' talbiet, użu ta' tokens, ismijiet tal-mudelli, timestamps u ħinijiet tar-rispons",
     "privacyDataApplicationSettingsDesc": "preferenzi tat-tema, strateġija tar-routing u konfigurazzjonijiet tal-combo",
+    "privacyDataRadarStar": "<strong>Nisfruttaw l-istilla tar-radar</strong>, biss jekk infetaħ: l-isem tal-utent GitHub tiegħek, il-pass, u l-awtorizzazzjoni GitHub, sabiex OmniRoute jista’ jġedded il-pass madwar 7 ijiem qabel ma jiskadi mingħajr ma jerġa’ jistaqsik. Il-pass u l-awtorizzazzjoni huma encrypted bl-istess mod bħall-kredenzjali tal-fornitur.",
     "privacySection3Title": "3. Ebda Telemetrija",
     "privacySection3Text": "OmniRoute ma jiġborx telemetrija, analitika jew rapporti dwar ħbit. Ma tintbagħat ebda data lilna jew lil xi parti terza. Ix-xejriet tal-użu, is-sejħiet tal-API u l-konfigurazzjonijiet tiegħek jibqgħu kompletament privati.",
+    "privacyRadarStarSent": "<strong>Nisfruttaw l-istilla tar-radar (biss jekk tagħżel li tiftaħ).</strong> Radar jista’ jitlob stilla GitHub fuq ir-repożitorju OmniRoute qabel ma jibgħat il-live feeds. Jekk tagħżel li tiftaħ, OmniRoute jistaqsik biex tawtorizzah fuq github.com; ma titlobx permessi żejda (l-ebda ambiti OAuth ), għalhekk l-awtorizzazzjoni tagħti biss aċċess għall-qari għall-informazzjoni pubblika. OmniRoute jibgħat dik l-awtorizzazzjoni lil radar.omniroute.online darba biex jiċċekkja l-istilla tiegħek. Is-server tagħna jużah biex jistaqsi GitHub għall-kont tiegħek ID, l-isem tal-utent tiegħek u jekk ħadtx stilla r-repożitorju, u mbagħad jarmih: is-softwer tagħna ma jaħżinx jew jirreġistrah. Jekk tajt il-star, is-server tagħna jirritorna pass iffirmat li fih il-kont GitHub tiegħek ID u l-isem tal-utent, ir-repożitorju, u l-ħinijiet li nħareġ u jiskadi. Pass huwa validu għal 30 jum. Is-server tagħna ma jżomm l-ebda kopja tiegħu. OmniRoute tiegħek jibgħat il-pass f'header ta 'talba ma' kull talba għall-għalf tar-Radar, u s-softwer tagħna ma jirreġistrahx. Il-fornitur tal-hosting tagħna, Vercel, iżomm reġistru standard tat-talbiet (metodu tat-talba, mogħdija, parametri tal-mistoqsija, kodiċi tal-istatus, ħin, aġent tal-utent u reġjun) sa ġurnata; la l-awtorizzazzjoni u lanqas il-pass ma huma parti minn dawk il-logs. Vercel jista' wkoll jipproċessa l-indirizz IP tiegħek biex iwassal u jipproteġi s-servizz, taħt il-politika ta' privatezza tiegħu stess. GitHub tipproċessa l-awtorizzazzjoni taħt id-dikjarazzjoni tal-privatezza tagħha stess.",
     "privacySection4Title": "4. Fornituri Terzi tal-IA",
     "privacySection4Text": "Meta tagħmel sejħiet tal-API permezz ta' OmniRoute, it-talbiet tiegħek jintbagħtu lill-fornituri tal-IA li tkun ikkonfigurajt (pereżempju: OpenAI, Anthropic, Google). Dawn il-fornituri għandhom il-politiki tal-privatezza tagħhom stess li jirregolaw kif jittrattaw id-data tiegħek. Jekk jogħġbok, irrevedi:",
     "privacyOpenAiPolicy": "Il-Politika tal-Privatezza ta' OpenAI",
@@ -12483,6 +12486,7 @@
     "privacySection7Title": "7. Id-Drittijiet Tiegħek",
     "privacySection7TextStart": "Peress li d-data kollha tinħażen lokalment, għandek kontroll sħiħ. Tista' tħassar id-data tiegħek fi kwalunkwe ħin billi tneħħi d-direttorju",
     "privacySection7TextEnd": "jew billi tuża l-karatteristiċi tal-kopja ta' riżerva u tar-restawr tad-database fid-dashboard.",
+    "privacyRadarStarForget": "It-tifi tar-Radar, jew it-tħaddim <code>omniroute radar star --forget</code>, iħassar l-isem tal-utent, il-pass u l-awtorizzazzjoni GitHub mill-magna tiegħek. Biex tirrevoka l-awtorizzazzjoni fuq GitHub ukoll, neħħiha fis-settings GitHub tiegħek taħt Applikazzjonijiet.",
     "termsSection1Title": "1. Ħarsa Ġenerali",
     "termsSection1Text": "OmniRoute huwa router proxy tal-API tal-IA primarjament lokali li jaħdem kompletament fuq il-magna tiegħek. Huwa jidderieġi t-talbiet lejn diversi fornituri tal-IA permezz tal-ibbilanċjar tat-tagħbija, qlib awtomatiku f'każ ta' ħsara u traċċar tal-użu.",
     "termsSection2Title": "2. Ir-Responsabbiltajiet tal-Utent",
@@ -15926,6 +15930,10 @@
         "label": "Irfinar tal-Mirrors tal-Katalgu",
         "description": "Irrifina l-mirrors ta' skoperta ta' claude/ u functional-gateway fuq /v1/models. Mitfi b'mod awtomatiku: iż-żewġ passes tal-mirror jaġixxu eżattament bħal qabel. Mixgħul: il-mirrors ta' skoperta ta' claude/ ikopru wkoll il-varjanti elenkati ta' reasoning-effort (-low/-medium/-high/-xhigh), jaqbżu IDs inkorporati ta' auto/* li l-mogħdija tat-talba ma tistax timmaterjalizza u jaqbżu alias diġà elenkat; il-mirrors ta' functional-gateway jaqbżu combos u IDs sintetizzati minn OmniRoute (claude/, no-think/), jieħdu s-sid minn owned_by, qatt ma jużaw lis-sid bħala l-gateway tiegħu stess, jaqbżu gateways diżattivati f'blockedProviders u mudelli barra mill-katalgu live awtorevoli ta' gateway."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash Forced Adaptive Thinking",
+        "description": "Għal talbiet MiniMax-M3.1-Flash, infurza l-ħsieb adattiv biss tal-mudell: drop thinking.type \"disabled\" sabiex tapplika l-inadempjenza adattiva tal-mudell, ikteb mill-ġdid \"enabled\" għal \"adaptive\", waqqa budget_tokens u max_tokens mill-ħsieb, u jgħolli reasoning_effort xejn, off jew minimu għal baxx. It-talba mbagħad tipproduċi raġunament anke meta l-klijent talab għal xejn, li jżid tokens tal-output, latency u spiża. Mitfi b'mod awtomatiku: it-talba tilħaq MiniMax bil-ħsieb u l-isforz_raġunament li l-klijent bagħat (ultra għadu kklampjat għal max kull mod)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Saħħa tal-Proxy: Rifjut Jirrisettja s-Sensiela ta' Fallimenti",
         "description": "Fl-isweep tas-saħħa tal-proxy, ħalli probe li l-mira rrifjutat (401/403/429: il-proxy għadda t-talba, id-destinazzjoni rrifjutat dan l-egress IP) tirrisettja s-sensiela ta' fallimenti konsekuttivi tal-proxy, bħal probe servuta. Mitfi b'mod awtomatiku: rifjut jibqa' newtrali u jżomm is-sensiela (#10654). 5xx jibqa' inkonklussiv fi kwalunkwe każ, u rifjut qatt ma jneħħi, jiddiżattiva jew jerġa' jattiva proxy."
@@ -15957,6 +15965,22 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "Auto-Combo: Għodfa tal-Moviment bla Ċwievet",
         "description": "Iżomm l-provvituri bla ċwievet (no-auth) li jridu browser lokali (browserBacked) jew CLI installat lokalment (isLocalCli) barra l-pużil tal-kandidati auto/*, biex membru mwaqqaf ma jista'x joqgħod ir-rikwest auto sakemm ma jmissx il-ħin tal-ġbir għall-ogħla (per-target timeout) (#17036). Mitfi b'mod awtomatiku: kull provvitur bla awtentikazzjoni b'ċjamar ta' għodod emulati jibqa fil-pużil eżatt kif qabel. Cjamer diretta '<alias>'/'<model>' taħdem fkull każ."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Tweġibiet: Fail Turns That End With An Abort Finish Raġuni",
+        "description": "End a Responses stream with response.failed (502 upstream_aborted) meta d-dawra upstream tispiċċa b’raġuni ta’ finitura ta’ abort bħal Gemini FINISH_REASON_UNSPECIFIED jew OTHER, minflok response.completed b’test parzjali (#22154). Klijent jista' jerġa' jipprova dawk id-dawriet. Mitfi awtomatikament: dawriet bħal dawn għadhom jispiċċaw kif lesti, bħal qabel."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex App Server reset jirrilaxxa cooldown",
+        "description": "Ħalli Codex App Server reset-credit fidwa kkonfermat ċar it-tkessiħ tal-kwota Codex lokali tal-konnessjoni u l-mudell tal-kwota-familja tiegħu jissakkar kmieni, ladarba qari ġdid mill-istess daemon u kont jgħid li l-użu ordinarju huwa permess mill-ġdid. Mitfi: il-wiri tal-użu u l-fidwa għadhom jaħdmu, u t-tkessiħ jiskadi waħdu."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Gemini Web għodda stretta vinkolanti",
+        "description": "Aċċetta sejħa tal-għodda tal-Web Gemini biss bħala envelop tal-għodda fuq il-linja tagħha stess, barra l-blokki tal-kodiċi, li ġġorr l-irbit tad-dawran kurrenti, isem għodda mitluba, u b'argumenti li jgħaddu l-Iskema JSON ddikjarata tal-għodda. Xi ħaġa oħra tiġi rritornata bħala test sempliċi. Mitfi: jintuża l-parser tas-sejħa tal-għodda preċedenti. L-id tas-sejħa u l-iffissar tat-test japplikaw kull mod."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: Fail Replies Cut Before the Final Frame",
+        "description": "Ittratta tweġiba SYNTX li tispiċċa qabel l-użu_finali jew [DONE] frame tagħha bħala qari upstream fallut: talba mhux stream twieġeb 502 u żbalji ta 'talba ta' stream, sabiex konnessjoni waqgħet tista 'tiġi ppruvata mill-ġdid jew taqa' għall-mira combo li jmiss (#22162). Mitfi b'mod awtomatiku: tweġiba maqtugħa tiġi rritornata bħala tweġiba lesta, bħal qabel."
       },
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Irkupru Sommarju tar-Raġunar Terminal",

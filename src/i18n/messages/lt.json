@@ -11549,6 +11549,7 @@
     "editCutoffs": "Redaguoti ribas",
     "forceRefresh": "Atnaujinti dabar",
     "resetCreditsLabel": "Atkūrimo kreditai",
+    "resetCreditsAwaitingRefresh": "Laukiama atnaujinimo",
     "redeemResetCredit": "Panaudoti atkūrimo kreditą",
     "manageResetCredits": "Peržiūrėti kreditus",
     "viewResetCredits": "Peržiūrėti atkūrimo kreditus",
@@ -12469,8 +12470,10 @@
     "privacyDataApiKeysDesc": "užšifruojami ir saugomi vietoje autentifikavimui AI paslaugų teikėjų sistemose",
     "privacyDataUsageLogsDesc": "užklausų skaičius, žetonų naudojimas, modelių pavadinimai, laiko žymos ir atsako trukmė",
     "privacyDataApplicationSettingsDesc": "temos nuostatos, maršruto parinkimo strategija ir derinių konfigūracijos",
+    "privacyDataRadarStar": "<strong>Radaro žvaigždės atrakinimas</strong>, tik jei atrakinote: jūsų GitHub vartotojo vardą, leidimą ir GitHub įgaliojimą, todėl OmniRoute gali atnaujinti leidimą likus maždaug 7 dienoms iki jo galiojimo pabaigos daugiau jūsų neprašydamas. Leidimas ir leidimas užšifruojami taip pat, kaip ir teikėjo kredencialai.",
     "privacySection3Title": "3. Jokios telemetrijos",
     "privacySection3Text": "OmniRoute nerenka telemetrijos, analizės duomenų ar strigčių ataskaitų. Jokie duomenys nesiunčiami nei mums, nei jokiai trečiajai šaliai. Jūsų naudojimo įpročiai, API iškvietos ir konfigūracijos išlieka visiškai privatūs.",
+    "privacyRadarStarSent": "<strong>Radarinis atrakinimas žvaigždute (tik jei pasirinksite atrakinti).</strong> Radar gali paprašyti GitHub žvaigždės OmniRoute saugykloje prieš siųsdamas tiesioginius srautus. Jei pasirinksite atrakinti, OmniRoute paprašys leisti jį github.com; ji nereikalauja jokių papildomų leidimų (nėra OAuth apimčių), todėl įgaliojimas suteikia tik skaitymo prieigą prie viešosios informacijos. OmniRoute vieną kartą siunčia tą įgaliojimą radar.omniroute.online, kad patikrintų jūsų žvaigždę. Mūsų serveris jį naudoja, kad paklaustų GitHub jūsų paskyros ID, vartotojo vardo ir to, ar saugyklą pažymėjote žvaigždute, ir tada ją atmeta: mūsų programinė įranga jos nesaugo ir neregistruoja. Jei pažymėjote žvaigždute, mūsų serveris grąžina pasirašytą leidimą, kuriame yra jūsų GitHub paskyros ID ir naudotojo vardas, saugykla ir jo išdavimo bei galiojimo laikas. Bilietas galioja 30 dienų. Mūsų serveris nesaugo jo kopijos. Jūsų OmniRoute siunčia leidimą užklausos antraštėje su kiekviena radaro tiekimo užklausa, o mūsų programinė įranga jo neįrašo. Mūsų prieglobos paslaugų teikėjas Vercel saugo standartinius užklausų žurnalus (užklausos metodas, kelias, užklausos parametrai, būsenos kodas, laikas, vartotojo agentas ir regionas) iki 1 dienos; nei leidimas, nei leidimas nėra šių žurnalų dalis. Vercel taip pat gali apdoroti jūsų IP adresą, kad galėtų teikti ir apsaugoti paslaugą pagal savo privatumo politiką. GitHub apdoroja įgaliojimą pagal savo privatumo pareiškimą.",
     "privacySection4Title": "4. Trečiųjų šalių AI paslaugų teikėjai",
     "privacySection4Text": "Kai atliekate API iškvietas per OmniRoute, jūsų užklausos persiunčiamos jūsų sukonfigūruotiems AI paslaugų teikėjams (pavyzdžiui, OpenAI, Anthropic, Google). Šie paslaugų teikėjai turi savo privatumo politikas, reglamentuojančias, kaip jie tvarko jūsų duomenis. Peržiūrėkite:",
     "privacyOpenAiPolicy": "OpenAI privatumo politika",
@@ -12483,6 +12486,7 @@
     "privacySection7Title": "7. Jūsų teisės",
     "privacySection7TextStart": "Kadangi visi duomenys saugomi vietoje, jūs juos visiškai kontroliuojate. Savo duomenis galite bet kada ištrinti pašalindami",
     "privacySection7TextEnd": "katalogą arba naudodami valdymo skydelyje esančias duomenų bazės atsarginių kopijų kūrimo ir atkūrimo funkcijas.",
+    "privacyRadarStarForget": "Išjungus radarą arba paleidus <code>omniroute radaro žvaigždė --forget</code>, iš jūsų kompiuterio ištrinamas vartotojo vardas, leidimas ir GitHub leidimas. Jei norite atšaukti ir GitHub įgaliojimą, pašalinkite jį GitHub nustatymų skiltyje Programos.",
     "termsSection1Title": "1. Apžvalga",
     "termsSection1Text": "OmniRoute yra į vietinį naudojimą orientuotas AI API tarpinis maršruto parinktuvas, veikiantis tik jūsų įrenginyje. Jis nukreipia užklausas keliems AI paslaugų teikėjams, naudodamas apkrovos balansavimą, perjungimą gedimo atveju ir naudojimo stebėjimą.",
     "termsSection2Title": "2. Naudotojo atsakomybė",
@@ -15926,6 +15930,10 @@
         "label": "Katalogo veidrodžių patobulinimai",
         "description": "Patobulinti claude/ aptikimo ir „functional-gateway“ veidrodžius ties /v1/models. Pagal numatytuosius nustatymus išjungta: abu veidrodžių etapai veikia tiksliai taip, kaip anksčiau. Įjungta: claude/ aptikimo veidrodžiai taip pat apima išvardytus mąstymo pastangų („reasoning-effort“) variantus (-low/-medium/-high/-xhigh), praleidžia integruotus auto/* ID, kurių užklausos kelias negali realizuoti, ir praleidžia jau išvardytą pseudonimą; „functional-gateway“ veidrodžiai praleidžia kombinacijas ir „OmniRoute“ susintetintus ID (claude/, no-think/), paima savininką iš owned_by, niekada nenaudoja savininko kaip jo paties šliuzo, praleidžia šliuzus, išjungtus blockedProviders, ir modelius, nepriklausančius autoritetingam tiesioginiam šliuzo katalogui."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash priverstinis prisitaikantis mąstymas",
+        "description": "MiniMax-M3.1-Flash“ užklausoms pritaikykite modelio tik adaptyvų mąstymą: atsisakykite mąstymo.type „disabled“, kad būtų taikomas modelio adaptyvusis numatytasis parametras, perrašykite „įjungta“ į „adaptyvi“, atsisakykite biudžeto_tokens ir max_tokens ir padidinkite argumentavimo_pastangas, išjungtą arba minimalią į žemą. Tada užklausoje pateikiami argumentai, net kai klientas to nepaprašė, o tai prideda išvesties prieigos raktus, delsą ir kainą. Išjungta pagal numatytuosius nustatymus: užklausa pasiekia MiniMax su kliento siųstais mąstymo ir argumentavimo_pastangomis (ultra vis tiek prispausta iki maksimumo bet kuriuo atveju)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Tarpinio serverio būklė: atmetimas anuliuoja nesėkmių seriją",
         "description": "Tarpinio serverio būklės patikroje leisti patikrai, kurią paskirties vieta atmetė (401/403/429: tarpinis serveris perdavė, o paskirties vieta atmetė šį išvesties IP), anuliuoti tarpinio serverio iš eilės patirtų nesėkmių seriją, kaip ir sėkmingai aptarnautos patikros atveju. Pagal numatytuosius nustatymus išjungta: atmetimas lieka neutralus ir išlaiko seriją (#10654). 5xx klaida bet kuriuo atveju lieka neapibrėžta, o atmetimas niekada nepašalina, neišjungia ir iš naujo nesuaktyvina tarpinio serverio."
@@ -15957,6 +15965,22 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "Auto-derinimas: klaviatūros be transporto vartai",
         "description": "Laikyti klaviatūros be (be autentifikacijos) tiekėjus, kuriems transportui reikia vietinio naršyklės (browserBacked) arba vietai įdiegto CLI (isLocalCli), iš auto/* kandidatų grupės, kad užstrigęs narys nestumdys auto prašymo iki kas target laikymo išėjimo (#17036). Numatyta išjungta: visi be-autentifikacijos tiekėjai su emuliuotu įrankių paskambinimu lieka grupėje kaip anksčiau. Tiesioginiai „'<alias>'/'<model>'“ paskambinimai veikia abiem atvejais."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Atsakymai: nesėkmingi posūkiai, kurie baigiasi nutraukus užbaigimą",
+        "description": "Užbaikite atsakymų srautą su response.failed (502 upstream_aborted), kai posūkis prieš srovę baigiasi nutraukimo užbaigimo priežastimi, pvz., Gemini FINISH_REASON_UNSPECIFIED arba OTHER, o ne atsakymas.užbaigtas daliniu tekstu (#22154). Klientas gali dar kartą pabandyti tuos posūkius. Išjungta pagal numatytuosius nustatymus: tokie posūkiai vis tiek baigiasi, kaip ir anksčiau."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex App Server“ atstatymas atleidžia atvėsti",
+        "description": "Leiskite patvirtintam Codex App Server“ iš naujo nustatyti kredito išpirkimą, kad anksti išvalytų ryšio vietinės Codex kvotos ir jo kvotos šeimos modelio užraktą, kai tik iš to paties demono ir paskyros vėl bus rodomas įprastas naudojimas. Išjungta: naudojimo ekranas ir išpirkimas vis dar veikia, o atvėsimas baigiasi savaime."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Gemini Web griežtas įrankio įrišimas",
+        "description": "Priimkite „Gemini Web“ įrankio iškvietimą tik kaip įrankio apvalkalą savo eilutėje, už kodo blokų ribų, turintį dabartinio posūkio susiejimą, įvardijantį prašomą įrankį ir su argumentais, kurie praeina įrankio deklaruotą JSON schemą. Visa kita grąžinama kaip paprastas tekstas. Išjungta: naudojamas ankstesnis įrankio iškvietimo analizatorius. Skambučio ID ir teksto pataisymai taikomi bet kuriuo atveju."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: nesėkmingi atsakymai, iškirpti prieš galutinį kadrą",
+        "description": "SYNTX atsakymą, kuris baigiasi prieš usage_final arba [DONE] kadrą, traktuokite kaip nesėkmingą skaitymą prieš srautą: ne srauto užklausa atsako 502, o srauto užklausa pateikia klaidas, todėl nutrūkusį ryšį galima bandyti dar kartą arba nukristi į kitą kombinuotą tikslą (#22162). Išjungta pagal numatytuosius nustatymus: iškirptas atsakymas grąžinamas kaip baigtas atsakymas, kaip ir anksčiau."
       },
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Terminalo motyvų suvestinės atkūrimas",

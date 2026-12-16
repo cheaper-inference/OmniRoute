@@ -33,6 +33,15 @@ export const TYPESAFE_SYSTEMONE_BASE_URL = "https://api.typesafe.ai";
 export const TYPESAFE_SYSTEMONE_URL = `${TYPESAFE_SYSTEMONE_BASE_URL}/v1/systemone`;
 /** TypeSafe answers a bare or missing model with its latest Jev alias. */
 export const TYPESAFE_SYSTEMONE_DEFAULT_MODEL = "jev-latest";
+/**
+ * Jev ids advertised as decisions rows in /v1/models and /v1/systemone/models (#22901). Each
+ * one has a TypeSafe price row in DEFAULT_PRICING_INFERENCE; jev-latest resolves to jev-1.14.0.
+ */
+export const TYPESAFE_SYSTEMONE_MODELS = [
+  { id: "jev-1.14.0", name: "Jev 1.14.0" },
+  { id: "jev-1.13.0", name: "Jev 1.13.0" },
+  { id: "jev-latest", name: "Jev latest" },
+] as const;
 
 export const OPENROUTER_DECISIONS_PROVIDER_ID = "openrouter";
 export const OPENROUTER_DECISIONS_BASE_URL = "https://openrouter.ai";
@@ -127,7 +136,7 @@ function resolveOllamaLocalTarget(model: string): SystemOneTarget | null | undef
  * may name any decisions-capable vendor id (`typesafe/jev-1.13`,
  * `inception/mercury-decide:free`, …). `typesafe/…` and bare `jev-*` aliases
  * route natively; versioned aliases (jev-1.13, jev-1.14, …) are forwarded
- * verbatim even though only `jev-latest`/`jev-preview` are advertised —
+ * verbatim even though the catalog advertises only TYPESAFE_SYSTEMONE_MODELS:
  * upstream accepts unlisted jev-* versions (#13987 Part 1).
  */
 export function resolveSystemOneTarget(model: string | undefined): SystemOneTarget | null {

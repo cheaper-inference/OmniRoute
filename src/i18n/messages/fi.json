@@ -11549,6 +11549,7 @@
     "editCutoffs": "Muokkaa rajauksia",
     "forceRefresh": "Päivitä nyt",
     "resetCreditsLabel": "Nollauskrediitit",
+    "resetCreditsAwaitingRefresh": "Odottaa päivitystä",
     "redeemResetCredit": "Lunasta nollaus",
     "manageResetCredits": "Näytä krediitit",
     "viewResetCredits": "Näytä nollauskrediitit",
@@ -12469,8 +12470,10 @@
     "privacyDataApiKeysDesc": "salattu ja tallennettu paikallisesti AI-palveluntarjoajien todennusta varten",
     "privacyDataUsageLogsDesc": "pyyntöjen määrät, tunnuksen käyttö, mallien nimet, aikaleimat ja vastausajat",
     "privacyDataApplicationSettingsDesc": "teemaasetukset, reititysstrategia ja yhdistelmäkokoonpanot",
+    "privacyDataRadarStar": "<strong>Tutkatähtien lukituksen avaus</strong>, vain, jos olet avannut: GitHub -käyttäjätunnuksesi, passi ja GitHub -valtuutus, joten OmniRoute voi uusia passin noin 7 päivää ennen sen vanhenemista kysymättä sinulta uudelleen. Passi ja valtuutus salataan samalla tavalla kuin palveluntarjoajan tunnistetiedot.",
     "privacySection3Title": "3. Ei telemetriaa",
     "privacySection3Text": "OmniRoute ei kerää telemetria-, analytiikka- tai virheraportteja. Tietoja ei lähetetä meille tai millekään kolmannelle osapuolelle. Käyttömallisi, API-kutsusi ja kokoonpanosi pysyvät täysin yksityisinä.",
+    "privacyRadarStarSent": "<strong>Tutkatähtien lukituksen avaus (vain jos päätät avata lukituksen).</strong> Radar voi pyytää GitHub tähteä OmniRoute tietovarastoon ennen kuin se lähettää live-syötteitä. Jos päätät avata lukituksen, OmniRoute pyytää sinua valtuuttamaan sen osoitteessa github.com; se ei vaadi ylimääräisiä käyttöoikeuksia (ei OAuth alueita), joten valtuutus antaa vain lukuoikeuden julkisiin tietoihin. OmniRoute lähettää valtuutuksen kerran osoitteeseen radar.omniroute.online tarkistaakseen tähtesi. Palvelimemme kysyy sen avulla GitHub ltä tiliäsi ID, käyttäjätunnustasi ja sitä, merkitsitkö arkiston tähdellä, ja sitten hylkää sen: ohjelmistomme ei tallenna tai kirjaa sitä. Jos merkitsit tähdellä, palvelimemme palauttaa allekirjoitetun passin, joka sisältää GitHub -tilisi ID ja käyttäjätunnuksesi, tietovaraston sekä sen myöntämis- ja vanhentumisajat. Passi on voimassa 30 päivää. Palvelimemme ei säilytä siitä kopiota. OmniRoute lähettää passin pyynnön otsikossa jokaisen tutka-syötepyynnön yhteydessä, eikä ohjelmistomme tallenna sitä. Isännöintipalveluntarjoajamme Vercel säilyttää vakiopyyntölokeja (pyyntömenetelmä, polku, kyselyparametrit, tilakoodi, aika, käyttäjäagentti ja alue) jopa 1 päivän ajan; lupa tai passi eivät ole osa näitä lokeja. Vercel voi myös käsitellä IP -osoitettasi palvelun toimittamiseksi ja suojaamiseksi oman tietosuojakäytäntönsä mukaisesti. GitHub käsittelee valtuutuksen oman tietosuojalausuntonsa mukaisesti.",
     "privacySection4Title": "4. Kolmannen osapuolen tekoälypalveluntarjoajat",
     "privacySection4Text": "Kun soitat API-kutsuja OmniRouten kautta, pyyntösi välitetään määrittämillesi tekoälypalveluntarjoajille (esimerkiksi OpenAI, Anthropic, Google). Näillä palveluntarjoajilla on omat tietosuojakäytäntönsä, jotka säätelevät, kuinka he käsittelevät tietojasi. Tarkista:",
     "privacyOpenAiPolicy": "OpenAI:n tietosuojakäytäntö",
@@ -12483,6 +12486,7 @@
     "privacySection7Title": "7. Sinun oikeutesi",
     "privacySection7TextStart": "Koska kaikki tiedot tallennetaan paikallisesti, sinulla on täysi hallinta. Voit poistaa tietosi milloin tahansa poistamalla",
     "privacySection7TextEnd": "hakemistosta tai käyttämällä tietokannan varmuuskopiointi- ja palautustoimintoja kojelaudassa.",
+    "privacyRadarStarForget": "Tutkan sammuttaminen tai <code>omniroute tutkatähti --forget</code> käynnistäminen poistaa käyttäjänimen, passin ja GitHub -valtuutuksen koneeltasi. Jos haluat peruuttaa myös GitHub :n valtuutuksen, poista se GitHub asetuksista Sovellukset-kohdassa.",
     "termsSection1Title": "1. Yleiskatsaus",
     "termsSection1Text": "OmniRoute on paikallinen ensimmäinen AI API -välityspalvelin, joka toimii kokonaan koneessasi. Se reitittää pyynnöt useille tekoälypalveluntarjoajille kuormituksen tasapainottamisen, vikasietoisuuden ja käytön seurannan avulla.",
     "termsSection2Title": "2. Käyttäjän velvollisuudet",
@@ -15926,6 +15930,10 @@
         "label": "Katalogipeilauksen tarkennukset",
         "description": "Tarkenna reitin /v1/models claude/-löytämis- ja toiminnallisten yhdyskäytävien peilauksia. Oletuksena pois käytöstä: molemmat peilauskerrat toimivat täsmälleen kuten ennenkin. Käytössä: claude/-löytämispeilaukset kattavat myös luetteloidut reasoning-effort-vaihtoehdot (-low/-medium/-high/-xhigh), ohittavat sisäänrakennetut auto/*-tunnisteet, joita pyyntöpolku ei voi muodostaa, sekä ohittavat jo luetteloidun aliaksen; toiminnallisten yhdyskäytävien peilaukset ohittavat yhdistelmät ja OmniRouten syntetisoimat tunnisteet (claude/, no-think/), hakevat omistajan kentästä owned_by, eivät koskaan käytä omistajaa omana yhdyskäytävänään sekä ohittavat kohdassa blockedProviders poistetut yhdyskäytävät ja mallit, jotka ovat yhdyskäytävän auktoritatiivisen live-katalogin ulkopuolella."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash pakotettu mukautuva ajattelu",
+        "description": "Käytä MiniMax-M3.1-Flash-pyyntöjä varten mallin mukautuvaa ajattelua: pudota think.type \"disabled\", jotta mallin mukautuva oletusarvo pätee, kirjoita \"enabled\" muotoon \"adaptiivinen\", jätä budget_tokens ja max_tokens pois ajattelusta ja nosta argumentointiponnistelut none, pois tai minimaalinen alhaiseksi. Pyyntö tuottaa sitten perustelut, vaikka asiakas ei ole pyytänyt mitään, mikä lisää lähtötunnisteet, latenssin ja kustannukset. Oletusarvoisesti pois päältä: pyyntö saavuttaa MiniMax asiakkaan lähettämällä ajattelulla ja argumentointiponnistelulla (ultra on edelleen kiinnitetty maksimiarvoon kummallakin tavalla)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Välityspalvelimen kunto: Hylkäys nollaa epäonnistumisputken",
         "description": "Anna välityspalvelinten kuntotarkistuksessa kohteen hylkäämän tarkistuspyynnön (401/403/429: välityspalvelin välitti, kohde hylkäsi tämän egress-IP:n) nollata välityspalvelimen peräkkäisten epäonnistumisten putki vastatun tarkistuspyynnön tapaan. Oletuksena pois käytöstä: hylkäys pysyy neutraalina ja säilyttää putken (#10654). 5xx-virhe pysyy kummassakin tapauksessa ratkaisemattomana, eikä hylkäys koskaan poista, ota pois käytöstä tai aktivoi välityspalvelinta uudelleen."
@@ -15957,6 +15965,22 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "Autokombo: Avainvapaan siirron portti",
         "description": "Pysäytä avaimettomia (todennuksetta vaaitsemattomia) palveluntarjoajia, joiden siirto vaatii paikallista selainta (browserBacked) tai paikallisesti asennettua komentotulkkipohjaista ohjelmaa (isLocalCli), pois auto/*-valikoimapulasta, jotta jumissa oleva jäsen ei pysäytä automaattipyyntöä kohdekohtaiseen aikakatkaistun saakka (#17036). Oletus pois päältä: jokainen avaimeton palveluntarjoaja, jossa on simuloitu työkalujen kutsu, pysyy pulassa aiempien mukaisesti. Suorat '<alias>'/'<model>'-kutsut toimivat molemmissa tapauksissa."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Vastaukset: Epäonnistuneet käännökset, jotka päättyvät keskeytykseen Syy",
+        "description": "Lopeta Responses-virta tekstillä response.failed (502 upstream_aborted), kun ylävirran käännös päättyy keskeytyssyyn, kuten Gemini FINISH_REASON_UNSPECIFIED tai OTHER, osittaisen tekstin (#22154) sijaan response.completed. Asiakas voi yrittää näitä käännöksiä uudelleen. Oletusarvoisesti pois päältä: tällaiset käännökset päättyvät edelleen valmiiksi, kuten ennenkin."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex App Serverin nollaus vapauttaa jäähtymisen",
+        "description": "Anna vahvistetun Codex App Serverin nollaushyvityksen lunastuksen tyhjentää yhteyden paikallisen Codex -kiintiön jäähtymisen ja sen kiintiöperhemallin lukituksen aikaisin, kun uusi lukema samalta demonilta ja tililtä sanoo, että tavallinen käyttö on taas sallittua. Pois päältä: käyttönäyttö ja lunastus toimivat edelleen, ja viilennys päättyy itsestään."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Gemini Webin tiukka työkalusidonta",
+        "description": "Hyväksy Gemini Web -työkalukutsu vain työkalukuorena omalla rivillään, koodilohkojen ulkopuolella, joka kuljettaa nykyisen käännöksen sidontaa, nimeää pyydetyn työkalun ja argumenteilla, jotka läpäisevät työkalun ilmoittaman JSON -skeeman. Kaikki muu palautetaan pelkkänä tekstinä. Pois päältä: edellistä työkalukutsujäsennystä käytetään. Soittotunnus ja tekstikorjaukset pätevät kumpaankin suuntaan."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: Epäonnistuneet vastaukset leikattu ennen viimeistä kehystä",
+        "description": "Käsittele SYNTX vastausta, joka päättyy ennen sen usage_final- tai [DONE] -kehystä, epäonnistuneena ylävirran lukuna: ei-stream-pyyntö vastaa 502:een ja suoratoistopyyntövirheitä, joten katkennutta yhteyttä voidaan yrittää uudelleen tai se voi pudota seuraavaan yhdistelmäkohteeseen (#22162). Oletusarvoisesti pois päältä: leikattu vastaus palautetaan valmiina vastauksena, kuten ennenkin."
       },
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Päätteen perustelujen yhteenvedon palautus",

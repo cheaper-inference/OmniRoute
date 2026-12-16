@@ -114,6 +114,7 @@ import {
   getClaudeCodeVersion,
   CLAUDE_CODE_STAINLESS_VERSION,
   buildUserIdJson,
+  claudeIdentitySeed,
   getSessionId,
   parseUpstreamMetadataUserId,
   passthroughUpstreamSessionId,
@@ -612,9 +613,18 @@ export class BaseExecutor {
       if (Array.isArray(cloned.input)) {
         // #17834: native openai-compatible Responses passthrough keeps assistant commentary
         // history, like the native Codex path (#3107). Other bodies keep the default drop.
+        const nativePassthrough = cloned._nativeOpenAICompatibleResponsesPassthrough === true;
+        // Keeping Codex `agent_message` items (whose text lives in an `encrypted_content` part
+        // only the issuing backend can decrypt) is opt-in per connection: other Responses
+        // upstreams reject the item type. chatCore stamps
+        // `_nativeOpenAICompatiblePreserveAgentMessageItems` from the connection's
+        // `providerSpecificData.preserveAgentMessageItems`; otherwise the item is converted to a
+        // user message so every upstream accepts it.
+        const preserveAgentMessages =
+          nativePassthrough && cloned._nativeOpenAICompatiblePreserveAgentMessageItems === true;
         cloned.input = sanitizeResponsesInputItems(cloned.input, false, {
-          dropInternalAssistantMessages:
-            cloned._nativeOpenAICompatibleResponsesPassthrough !== true,
+          dropInternalAssistantMessages: !nativePassthrough,
+          preserveAgentMessages,
         });
       }
 
@@ -1049,6 +1059,9 @@ export class BaseExecutor {
 
       try {
         /** Bound connection startup while using the provider-specific wire transport. */
+        // The last body string handed to fetch. A recovery retry sends a new one, and the result
+        // reports what was sent last: chatCore logs and attributes the request from it.
+        let lastSentBody: string | null = null;
         const fetchWithStartTimeout = async (requestUrl: string, requestOptions: RequestInit) => {
           signal?.throwIfAborted();
           // GHSA-4f49: guard here (not only next to the first buildUrl) so retries
@@ -1074,6 +1087,7 @@ export class BaseExecutor {
           const optionsWithSignal = combinedSignal
             ? { ...requestOptions, signal: combinedSignal }
             : requestOptions;
+          if (typeof requestOptions.body === "string") lastSentBody = requestOptions.body;
 
           try {
             // Strict-validation fence (tip) first, then the connect-time DNS-rebinding guard
@@ -1288,7 +1302,8 @@ export class BaseExecutor {
               .summarizeThinking === true
           );
 
-          const seed = activeCredentials?.accessToken || activeCredentials?.apiKey || "anon";
+          // The connection plus its stored account survives a token refresh; see claudeIdentitySeed.
+          const seed = claudeIdentitySeed(activeCredentials);
           const psd = activeCredentials?.providerSpecificData as
             Record<string, unknown> | undefined;
 
@@ -1964,6 +1979,30 @@ export class BaseExecutor {
           continue;
         }
 
+        // A recovery retry sent a newer body than the first one reported here.
+        if (lastSentBody !== null && lastSentBody !== bodyString) {
+          // The advisor recovery replaces transformedBody with a spread copy that lacks the map.
+          const dispatchedToolNameMap = (serializedBody as Record<string, unknown> | null)
+            ?._toolNameMap;
+          serializedBody = parseSerializedBody(lastSentBody);
+          // The reverse tool-name map is non-enumerable, so the re-parse drops it (#4307).
+          const liveToolNameMap =
+            (transformedBody as Record<string, unknown> | null)?._toolNameMap ??
+            dispatchedToolNameMap;
+          if (
+            liveToolNameMap instanceof Map &&
+            liveToolNameMap.size > 0 &&
+            serializedBody &&
+            typeof serializedBody === "object"
+          ) {
+            Object.defineProperty(serializedBody, "_toolNameMap", {
+              value: liveToolNameMap,
+              enumerable: false,
+              configurable: true,
+              writable: true,
+            });
+          }
+        }
         return {
           response,
           upstreamHttpSelection: selectHttpResponse(response),

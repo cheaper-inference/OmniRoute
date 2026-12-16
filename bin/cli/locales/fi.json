@@ -1394,5 +1394,14 @@
     "verifyOk": "kaikki asennetut paketit tarkistettu",
     "verifyFailed": "{count} paketin tarkistus epäonnistui",
     "noneInstalled": "valinnaisia paketteja ei ole asennettu"
+  },
+  "uninstall": {
+    "description": "Poista OmniRoute: pysäytä PM2 -prosessi ja poista yleinen npm-paketti",
+    "full": "Tyhjennä myös tietohakemisto sen jälkeen, kun olet kopioinut asiakkaan asetusten varmuuskopiot siitä",
+    "yes": "Tyhjennä tietohakemisto --full :lla kysymättä",
+    "needsYes": "--full poistaa {dataDir}. Suorita komento uudelleen --yes :llä vahvistaaksesi.",
+    "confirmFull": "Poistetaanko tietohakemisto {dataDir}? Asiakkaan asetusten varmuuskopiot kopioidaan ensin.",
+    "cancelled": "Asennuksen poisto peruutettu. Mitään ei muutettu.",
+    "failed": "Asennuksen poisto-ohjelmaa ei voitu suorittaa: {reason}"
   }
 }

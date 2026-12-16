@@ -674,6 +674,15 @@ export function classifyProviderError(
     ) {
       return PROVIDER_ERROR_TYPES.FORBIDDEN;
     }
+    // A Gemini request that named a cache the project does not hold. The client sent a bad
+    // cachedContent id; the credential is fine, so it must not fall through to FORBIDDEN.
+    // Only Gemini surfaces send this body, and it sits after the terminal blocks above.
+    if (
+      isGeoBlockEligibleProvider(provider) &&
+      bodyStr.toLowerCase().includes("cachedcontent not found")
+    ) {
+      return PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR;
+    }
 
     // The free tier refuses the REQUEST (client identity or request shape), not the
     // account: the same credential succeeds on a compliant request, and every

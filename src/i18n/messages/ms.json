@@ -11549,6 +11549,7 @@
     "editCutoffs": "Edit potongan",
     "forceRefresh": "Muat semula sekarang",
     "resetCreditsLabel": "Kredit tetapan semula",
+    "resetCreditsAwaitingRefresh": "Menunggu muat semula",
     "redeemResetCredit": "Tebus tetapan semula",
     "manageResetCredits": "Lihat kredit",
     "viewResetCredits": "Lihat kredit tetapan semula",
@@ -12469,8 +12470,10 @@
     "privacyDataApiKeysDesc": "disulitkan dan disimpan secara tempatan untuk pengesahan dengan pembekal AI",
     "privacyDataUsageLogsDesc": "kiraan permintaan, penggunaan token, nama model, cap masa dan masa tindak balas",
     "privacyDataApplicationSettingsDesc": "keutamaan tema, strategi penghalaan dan konfigurasi kombo",
+    "privacyDataRadarStar": "<strong>Buka kunci bintang radar</strong>, hanya jika anda membuka kunci: nama pengguna GitHub anda, pas dan kebenaran GitHub, jadi OmniRoute boleh memperbaharui pas kira-kira 7 hari sebelum ia tamat tempoh tanpa bertanya kepada anda lagi. Pas dan kebenaran disulitkan dengan cara yang sama seperti kelayakan pembekal.",
     "privacySection3Title": "3. Tiada Telemetri",
     "privacySection3Text": "OmniRoute tidak mengumpul laporan telemetri, analitik atau ranap sistem. Tiada data dihantar kepada kami atau mana-mana pihak ketiga. Corak penggunaan, panggilan API dan konfigurasi anda kekal peribadi sepenuhnya.",
+    "privacyRadarStarSent": "<strong>Buka kunci bintang radar (hanya jika anda memilih untuk membuka kunci).</strong> Radar mungkin meminta bintang GitHub pada repositori OmniRoute sebelum ia menghantar suapan langsung. Jika anda memilih untuk membuka kunci, OmniRoute meminta anda membenarkannya di github.com; ia tidak meminta kebenaran tambahan (tiada skop OAuth ), jadi kebenaran hanya memberikan akses baca kepada maklumat awam. OmniRoute menghantar kebenaran itu kepada radar.omniroute.online sekali untuk menyemak bintang anda. Pelayan kami menggunakannya untuk meminta GitHub untuk akaun anda ID, nama pengguna anda dan sama ada anda membintangkan repositori, dan kemudian membuangnya: perisian kami tidak menyimpan atau logkannya. Jika anda membintangkan, pelayan kami mengembalikan pas yang ditandatangani yang mengandungi GitHub akaun ID dan nama pengguna anda, repositori dan masa ia dikeluarkan dan tamat tempoh. Pas sah selama 30 hari. Pelayan kami tidak menyimpan salinannya. OmniRoute anda menghantar pas dalam pengepala permintaan dengan setiap permintaan suapan Radar, dan perisian kami tidak merekodkannya. Pembekal pengehosan kami, Vercel, menyimpan log permintaan standard (kaedah permintaan, laluan, parameter pertanyaan, kod status, masa, ejen pengguna dan wilayah) sehingga 1 hari; baik kebenaran mahupun pas adalah sebahagian daripada log tersebut. Vercel juga boleh memproses alamat IP anda untuk menyampaikan dan melindungi perkhidmatan, di bawah dasar privasinya sendiri. GitHub memproses kebenaran di bawah pernyataan privasinya sendiri.",
     "privacySection4Title": "4. Pembekal AI Pihak Ketiga",
     "privacySection4Text": "Apabila anda membuat panggilan API melalui OmniRoute, permintaan anda dimajukan kepada penyedia AI yang telah anda konfigurasikan (contohnya: OpenAI, Anthropic, Google). Pembekal ini mempunyai dasar privasi mereka sendiri yang mengawal cara mereka mengendalikan data anda. Sila semak semula:",
     "privacyOpenAiPolicy": "Dasar Privasi OpenAI",
@@ -12483,6 +12486,7 @@
     "privacySection7Title": "7. Hak Anda",
     "privacySection7TextStart": "Memandangkan semua data disimpan secara setempat, anda mempunyai kawalan penuh. Anda boleh memadam data anda pada bila-bila masa dengan mengalih keluar",
     "privacySection7TextEnd": "direktori atau menggunakan ciri sandaran pangkalan data dan memulihkan dalam papan pemuka.",
+    "privacyRadarStarForget": "Mematikan Radar, atau menjalankan <code>omniroute radar star --forget</code>, memadamkan nama pengguna, pas dan kebenaran GitHub daripada mesin anda. Untuk membatalkan kebenaran pada GitHub juga, alih keluarnya dalam tetapan GitHub anda di bawah Aplikasi.",
     "termsSection1Title": "1. Gambaran keseluruhan",
     "termsSection1Text": "OmniRoute ialah penghala proksi API AI tempatan pertama yang beroperasi sepenuhnya pada mesin anda. Ia mengarahkan permintaan kepada berbilang penyedia AI dengan pengimbangan beban, failover dan penjejakan penggunaan.",
     "termsSection2Title": "2. Tanggungjawab Pengguna",
@@ -15926,6 +15930,10 @@
         "label": "Penambahbaikan Cermin Katalog",
         "description": "Perhalusi penemuan claude/ dan cermin functional-gateway pada /v1/models. Dimatikan secara lalai: kedua-dua laluan cermin berfungsi tepat seperti sebelum ini. Dihidupkan: cermin penemuan claude/ turut merangkumi varian reasoning-effort yang disenaraikan (-low/-medium/-high/-xhigh), melangkau id auto/* terbina dalam yang tidak dapat dizahirkan oleh laluan permintaan dan melangkau alias yang telah disenaraikan; cermin functional-gateway melangkau kombo dan id sintesis OmniRoute (claude/, no-think/), mengambil pemilik daripada owned_by, tidak sekali-kali menggunakan pemilik sebagai gerbangnya sendiri, melangkau gerbang yang dinyahdayakan dalam blockedProviders dan model di luar katalog langsung autoritatif milik gerbang."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash Forced Adaptive Thinking",
+        "description": "Untuk permintaan MiniMax-M3.1-Flash, kuatkuasakan pemikiran adaptif sahaja model: drop thinking.type \"disabled\" supaya lalai adaptif model terpakai, tulis semula \"enabled\" kepada \"adaptive\", buang bajet_token dan max_tokens daripada berfikir dan tingkatkan reasoning_effort none, off atau minimum kepada rendah. Permintaan itu kemudiannya menghasilkan penaakulan walaupun pelanggan tidak meminta, yang menambah token output, kependaman dan kos. Dimatikan secara lalai: permintaan mencapai MiniMax dengan pemikiran dan penaakulan_usaha yang dihantar oleh klien (ultra masih diapit ke maksima sama ada)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Kesihatan Proksi: Penolakan Menetapkan Semula Rentetan Kegagalan",
         "description": "Dalam imbasan kesihatan proksi, benarkan prob yang ditolak sasaran (401/403/429: proksi menyampaikan, destinasi menolak IP keluar ini) menetapkan semula rentetan kegagalan berturut-turut proksi, seperti prob yang dilayan. Dimatikan secara lalai: penolakan kekal neutral dan mengekalkan rentetan (#10654). Respons 5xx kekal tidak konklusif dalam apa jua cara, dan penolakan tidak sekali-kali mengalih keluar, menyahdayakan atau mengaktifkan semula proksi."
@@ -15957,6 +15965,22 @@
       "AUTO_COMBO_KEYLESS_TRANSPORT_GATE": {
         "label": "Auto-Kombinasi: Gerbang Pengangkutan Tanpa Kunci",
         "description": "Tahan penyedia tanpa kunci (tanpa pengesahan) yang pengangkutannya memerlukan pelayar tempatan (browserBacked) atau CLI yang dipasang secara tempatan (isLocalCli) keluar daripada kolam calon auto/*, supaya ahli yang tersangkut tidak dapat mengulangi permintaan auto sehingga tamat masa per sasaran (#17036). Lalai dimatikan: setiap penyedia tanpa pengesahan dengan panggilan alat tiruan kekal dalam kolam seperti sebelumnya. Panggilan '<alias>'/'<model>' langsung berfungsi dalam kedua-dua keadaan."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Maklum balas: Gagal Berakhir Dengan Alasan Penamat Batal",
+        "description": "Tamatkan strim Respons dengan response.failed (502 upstream_aborted) apabila pusingan hulu berakhir dengan alasan penamat yang batalkan seperti Gemini FINISH_REASON_UNSPECIFIED atau OTHER, bukannya respon.dilengkapkan dengan teks separa (#22154). Pelanggan boleh mencuba semula selekoh tersebut. Mati secara lalai: belokan tersebut masih berakhir seperti selesai, seperti sebelumnya."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex App Server set semula mengeluarkan cooldown",
+        "description": "Biarkan penebusan kredit set semula Pelayan Apl Codex yang disahkan mengosongkan masa akhir kuota Codex tempatan sambungan dan model keluarga kuotanya dikunci lebih awal, setelah bacaan baharu daripada daemon dan akaun yang sama menyatakan penggunaan biasa dibenarkan semula. Mati: paparan penggunaan dan penebusan masih berfungsi, dan tempoh tamat tempoh dengan sendirinya."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Gemini Web mengikat alat yang ketat",
+        "description": "Terima panggilan alat Web Gemini hanya sebagai sampul alat pada barisnya sendiri, di luar blok kod, membawa pengikatan giliran semasa, menamakan alat yang diminta dan dengan hujah yang melepasi Skema JSON alat yang diisytiharkan. Perkara lain dikembalikan sebagai teks biasa. Mati: penghurai panggilan alat sebelumnya digunakan. Id panggilan dan pembetulan teks digunakan dalam apa jua cara."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: Balasan Gagal Dipotong Sebelum Bingkai Akhir",
+        "description": "Anggap balasan SYNTX yang berakhir sebelum bingkai penggunaan_akhir atau [DONE]nya sebagai bacaan huluan yang gagal: permintaan bukan strim menjawab 502 dan ralat permintaan strim, jadi sambungan yang terputus boleh dicuba semula atau jatuh ke sasaran kombo seterusnya (#22162). Mati secara lalai: balasan potong dikembalikan sebagai jawapan siap, seperti sebelumnya."
       },
       "TERMINAL_REASONING_RECOVERY_ENABLED": {
         "label": "Pemulihan Ringkasan Penaakulan Terminal",
