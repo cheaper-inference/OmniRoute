@@ -229,7 +229,12 @@ function createUpstreamResponse(
   );
   const noBody = method.toUpperCase() === "HEAD" || NULL_BODY_STATUSES.has(status);
   const body = noBody ? null : createBridgeBodyStream(res, remainder, signal);
-  const response = new Response(body, { status, statusText, headers: buildWebHeaders(headers) });
+  const response = new Response(body, {
+    status,
+    statusText,
+    // The schema already checked every pair as two strings; zod infers a looser tuple type here.
+    headers: buildWebHeaders(headers as [string, string][]),
+  });
   if (noBody) {
     res.once("error", () => res.destroy());
     res.resume();
