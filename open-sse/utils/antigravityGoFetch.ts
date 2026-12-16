@@ -216,7 +216,10 @@ function createBridgeTarget(
     ...(!proxyUrl && isGoSupportedConnectGuard(options.connectGuard)
       ? {
           connectGuard: options.connectGuard,
-          blockBenchmarkRange: isRegisteredFeatureFlagEnabled("OMNIROUTE_BLOCK_BENCHMARK_RANGE"),
+          // Same rule as blocksBenchmarkRange() in src/shared/network/privateHost.ts, so the Go and
+          // Node guards agree. Read the env var here: open-sse must not import src/, and the key is
+          // a plain env var, not a registered feature flag.
+          blockBenchmarkRange: process.env.OMNIROUTE_BLOCK_BENCHMARK_RANGE === "true",
         }
       : {}),
   };

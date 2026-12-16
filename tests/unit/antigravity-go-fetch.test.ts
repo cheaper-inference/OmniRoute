@@ -268,6 +268,38 @@ test("propagates proxyUrl, omits connectGuard when proxied, and captures upstrea
   assert.equal(sink.upstreamStatus, 201);
 });
 
+test("blockBenchmarkRange follows the OMNIROUTE_BLOCK_BENCHMARK_RANGE=true rule of privateHost", async () => {
+  const prev = process.env.OMNIROUTE_BLOCK_BENCHMARK_RANGE;
+  const seen: Array<boolean | undefined> = [];
+  try {
+    for (const value of ["true", "1", undefined]) {
+      if (value === undefined) delete process.env.OMNIROUTE_BLOCK_BENCHMARK_RANGE;
+      else process.env.OMNIROUTE_BLOCK_BENCHMARK_RANGE = value;
+      const { bridge, calls } = makeFakeBridge(async () => new Response("ok", { status: 200 }));
+      await withGoTlsFlag(true, async () => {
+        const res = await antigravityGoFetch(
+          "https://cloudcode-pa.googleapis.com/v1internal:retrieveUserQuota",
+          { method: "POST", body: "{}", connectGuard: "public-only" } as RequestInit,
+          {
+            clientProfile: "cli",
+            provider: "antigravity",
+            bridgeOverride: bridge,
+            fallbackFetch: async () => new Response("fallback"),
+          }
+        );
+        assert.equal(res.status, 200);
+      });
+      assert.equal(calls.length, 1);
+      assert.equal(calls[0].meta.connectGuard, "public-only");
+      seen.push(calls[0].meta.blockBenchmarkRange);
+    }
+  } finally {
+    if (prev === undefined) delete process.env.OMNIROUTE_BLOCK_BENCHMARK_RANGE;
+    else process.env.OMNIROUTE_BLOCK_BENCHMARK_RANGE = prev;
+  }
+  assert.deepEqual(seen, [true, false, false]);
+});
+
 test("preserves connectGuard errors, redirect errors, pre-send fallback, and non-replayable POST protection", async () => {
   await withGoTlsFlag(true, async () => {
     // 1. connectGuard error rethrows with ERR_OUTBOUND_HOST_BLOCKED without fallback
