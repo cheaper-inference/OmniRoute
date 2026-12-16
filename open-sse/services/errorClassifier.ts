@@ -646,9 +646,6 @@ export function classifyProviderError(
       bodyStr.includes("accessNotConfigured") ||
       bodyStr.includes("PERMISSION_DENIED") ||
       /\bit is disabled\b/i.test(bodyStr) ||
-      // The request named a cache the project does not hold. The client sent a bad
-      // cachedContent id; the credential is fine, so it must not fall through to FORBIDDEN.
-      bodyStr.toLowerCase().includes("cachedcontent not found") ||
       isCloudCodeProvider;
     if (recoverableProject403) {
       return PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR;
@@ -676,6 +673,15 @@ export function classifyProviderError(
       /\bTurnstile required\b/i.test(bodyStr)
     ) {
       return PROVIDER_ERROR_TYPES.FORBIDDEN;
+    }
+    // A Gemini request that named a cache the project does not hold. The client sent a bad
+    // cachedContent id; the credential is fine, so it must not fall through to FORBIDDEN.
+    // Only Gemini surfaces send this body, and it sits after the terminal blocks above.
+    if (
+      isGeoBlockEligibleProvider(provider) &&
+      bodyStr.toLowerCase().includes("cachedcontent not found")
+    ) {
+      return PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR;
     }
 
     // The free tier refuses the REQUEST (client identity or request shape), not the
