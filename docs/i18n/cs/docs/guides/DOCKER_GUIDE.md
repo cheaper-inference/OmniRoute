@@ -8,32 +8,29 @@
 
 ## Obsah
 
-- [Rychlé spuštění](#quick-run)
+- [Rychlý běh](#quick-run)
 - [Se souborem prostředí](#with-environment-file)
-- [Docker Compose](#docker-compose)
+- [Docker Skládat](#docker-compose)
 - [Dostupné profily](#available-profiles)
-- [Konfigurace hostitelských nástrojů CLI při běhu OmniRoute v Dockeru](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
-- [Redis jako sidecar](#redis-sidecar)
-- [Produkční konfigurace Compose](#production-compose)
-- [Fáze Dockerfile](#dockerfile-stages)
+- [Kalení nádoby](#container-hardening)
+- [Konfigurace nástrojů hostitele CLI, když OmniRoute běží v Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
+- [Redis Sidecar](#redis-sidecar)
+- [Výroba Compose](#production-compose)
+- [Fáze dockerfile](#dockerfile-stages)
 - [Kritické proměnné prostředí](#critical-environment-variables)
-- [Docker Compose s Caddy (HTTPS)](#docker-compose-with-caddy-https-auto-tls)
-- [Rychlý tunel Cloudflare](#cloudflare-quick-tunnel)
-- [Značky obrazů](#image-tags)
-- [Aktualizace ovládacího panelu v Dockeru](#dashboard-updates-in-docker)
-- [Dostupnost: výchozí SQLite podporuje jedinou repliku](#availability-default-sqlite-is-single-replica)
-- [Regionální chyby Gemini v Dockeru](#gemini-regional-errors-inside-docker)
+- [Docker Compose with Caddy (HTTPS)](#docker-compose-with-caddy-https-auto-tls)
+- [Cloudflare Rychlý tunel](#cloudflare-quick-tunnel)
+- [Značky obrázků](#image-tags)
+- [Aktualizace řídicího panelu v Docker](#dashboard-updates-in-docker)
+- [Dostupnost: výchozí SQLite je jedna replika](#availability-default-sqlite-is-single-replica)
+- [Gemini regionální chyby uvnitř Docker](#gemini-regional-errors-inside-docker)
 - [Důležité poznámky](#important-notes)
 
 ---
 
-## Rychlé spuštění
+## Rychlý běh
 
-> **Vlastní hosting jediným příkazem?** Viz
-> [Průvodce vlastním hostingem](../getting-started/SELF_HOST_GUIDE.md) —
-> `docker compose -f docker-compose.selfhost.yml up -d` (publikovaný obraz +
-> Redis, pouze přes rozhraní loopback, bez volby profilu). Níže uvedené rychlé spuštění
-> představuje variantu s jedním kontejnerem pro uživatele, kteří již Redis provozují jinde.
+> **Vlastní hostitel v jednom příkazu?** Viz [Průvodce vlastním hostitelem](../getting-started/SELF_HOST_GUIDE.md) — `docker compose -f docker-compose.selfhost.yml up -d` (publikovaný obrázek + Redis, pouze zpětná smyčka, bez volby profilu). Níže uvedené Rychlé spuštění je cesta s jedním kontejnerem pro uživatele, kteří již spouštějí Redis jinde.
 
 ```bash
 docker run -d \
@@ -42,13 +39,13 @@ docker run -d \
   --stop-timeout 40 \
   -p 20128:20128 \
   -v omniroute-data:/app/data \
-  diegosouzapw/omniroute:latest
+  cheaperinference/omniroute:latest
 ```
 
 ## Se souborem prostředí
 
 ```bash
-# Nejprve zkopírujte a upravte .env
+# Copy and edit .env first
 cp .env.example .env
 
 docker run -d \
@@ -58,7 +55,7 @@ docker run -d \
   --env-file .env \
   -p 20128:20128 \
   -v omniroute-data:/app/data \
-  diegosouzapw/omniroute:latest
+  cheaperinference/omniroute:latest
 ```
 
 ## Docker Compose
@@ -93,6 +90,30 @@ OmniRoute poskytuje profily Compose pro hlavní způsoby nasazení. Vyberte ten,
 | `web`            | `omniroute-web`  | Poskytovatelé webových relací vyžadující prohlížeč: `gemini-web`, `claude-web`, `claude-turnstile` (sestaví `runner-web`, Chromium je zahrnut)           | `docker compose --profile web up -d`         |
 
 > Lze kombinovat více profilů: `docker compose --profile cli --profile cliproxyapi up -d`.
+
+## Kalení nádoby
+
+Aplikační služby `base`, `web`, `cli` a `host` v `docker-compose.yml` používají `cap_drop: [ALL]` a možnost zabezpečení `no-new-privileges:true`. Obraz běží jako uživatel bez root `node` a naslouchá na vysokých portech, takže nepotřebuje žádné funkce Linux. Volba zabezpečení zabraňuje procesům získat oprávnění prostřednictvím binárních souborů setuid.
+
+Pouze profil `cli` připojuje zásuvku Docker pro automatickou aktualizaci. Viz [Escape hatch: Konfigurace vlastního CLIs kontejneru](#escape-hatch-configure-the-containers-own-clis-use-sparingly) pro bezpečnostní důsledky.
+
+Kořenový souborový systém zůstává ve výchozím nastavení zapisovatelný. Profil `cli` zapisuje konfiguraci CLI a ukládá do mezipaměti v domovském adresáři kontejneru, profil `web` ukládá stav relace Chromium a runtime Next.js může zapisovat mezipaměti mimo `/app/data`.
+
+Chcete-li vyzkoušet kořenový souborový systém pouze pro čtení s profilem `base`, uložte jej jako `docker-compose.override.yml` vedle `docker-compose.yml`. Compose načte přepsání automaticky.
+
+```yaml
+services:
+  omniroute-base:
+    read_only: true
+    tmpfs:
+      - /tmp
+```
+
+```bash
+docker compose --profile base up -d
+```
+
+Stávající držák `/app/data` zůstane zapisovatelný. Před použitím tohoto přepsání v produkci otestujte svou zátěž, protože možná bude nutné zapisovat do jiných cest.
 
 ## Konfigurace nástrojů CLI na hostiteli, když OmniRoute běží v Dockeru
 
@@ -237,18 +258,18 @@ docker compose -f docker-compose.prod.yml down
 
 Produkční stack běží souběžně s vývojovým prostředím compose (používá jiné názvy kontejnerů, porty a svazky), takže můžete pokračovat v lokálním vývoji, zatímco produkční prostředí zůstane spuštěné.
 
-## Fáze Dockerfile
+## Fáze dockerfile
 
-Repozitář obsahuje vícefázový Dockerfile (`Dockerfile`). K dispozici jsou čtyři fáze; vyberte správný `target` pro svůj případ použití.
+Úložiště dodává vícestupňový soubor Dockerfile (`Dockerfile`). Jsou vystaveny čtyři stupně; vyberte ten správný `target` pro váš případ použití.
 
-| Fáze          | Základní image        | Účel                                                                                                                                                                                                                                                                                                    |
+| Fáze          | Základní obrázek      | Účel                                                                                                                                                                                                                                                                                                    |
 | ------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `builder`     | `node:26-trixie-slim` | Nainstaluje závislosti (`npm ci --legacy-peer-deps`) a spustí `npm run build` (ve výchozím nastavení Turbopack — viz níže Prostředky při sestavení)                                                                                                                                                     |
-| `runner-base` | `node:26-trixie-slim` | Produkční běhové prostředí se samostatným výstupem Next.js. **Neobsahuje žádné CLI poskytovatelů.**                                                                                                                                                                                                     |
-| `runner-cli`  | `runner-base`         | Přidává `git`, `docker.io`, `docker-compose` a globální CLI: `@openai/codex`, `@anthropic-ai/claude-code`, `droid`, `openclaw`. **Tuto fázi zvolte pro agentní pracovní postupy.**                                                                                                                      |
-| `runner-web`  | `runner-base`         | Přidává Playwright + prohlížeč Chromium (`--with-deps`) pro poskytovatele webových relací: `gemini-web`, `claude-web`, `claude-turnstile`. **Tuto fázi zvolte, pokud tyto poskytovatele používáte** — prostý image bez ní selže při zpracování požadavku (viz poznámka k `-web` v části Kanály vydání). |
+| `builder`     | `node:26-trixie-slim` | Nainstaluje deps (`npm ci --legacy-peer-deps`) a spustí `npm run build` (Turbopack ve výchozím nastavení — viz zdroje v době sestavení níže)                                                                                                                                                            |
+| `runner-base` | `node:26-trixie-slim` | Produkční běh se samostatným výstupem Next.js.** Žádný poskytovatel CLIs není součástí balíčku.**                                                                                                                                                                                                       |
+| `runner-cli`  | `runner-base`         | Přidá `git`, `docker.io`, `docker-compose` a globální CLIs: `@openai/codex`, `@anthropic-ai/claude-code`, `droid`, `openclaw`.** Vyberte toto pro agentní pracovní postupy.**                                                                                                                           |
+| `runner-web`  | `runner-base`         | Přidává Playwright + prohlížeč Chromium (`--with-deps`) pro poskytovatele webových relací: `gemini-web`, `claude-web`, `claude-turnstile`.** Tuto možnost vyberte, když tyto poskytovatele používáte** — prostý obrázek selže v okamžiku požadavku bez něj (viz poznámka `-web` v části Kanály vydání). |
 
-Ruční sestavení konkrétního cíle:
+Ručně vytvořte konkrétní cíl:
 
 ```bash
 docker build --target runner-base -t omniroute:base .
@@ -256,42 +277,19 @@ docker build --target runner-cli  -t omniroute:cli  .
 docker build --target runner-web  -t omniroute:web  .
 ```
 
-### Prostředky při sestavení
+### Sestavte-time zdroje
 
-Nároky fáze `builder` řídí tři argumenty sestavení. Platí pouze při sestavení —
-`OMNIROUTE_MEMORY_MB` (níže) je samostatné nastavení běhového prostředí.
+Tři sestavovací argumenty řídí, kolik stojí fáze `builder`. Jsou pouze v době sestavení — `OMNIROUTE_MEMORY_MB` (níže) je samostatný, runtime knoflík.
 
-| Argument sestavení          | Výchozí hodnota | Účinek                                                                                            |
-| --------------------------- | --------------- | ------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_USE_TURBOPACK`   | `0`             | `0` sestavuje pomocí webpacku: nižší špičková spotřeba paměti, ale pomaleji. `1` zapne Turbopack. |
-| `OMNIROUTE_BUILD_MEMORY_MB` | `6144`          | Limit haldy V8 (`--max-old-space-size`) pro spuštěný proces `next build`.                         |
-| `OMNIROUTE_BUILD_WORKERS`   | `2`             | Nastavuje `CIRCLE_NODE_TOTAL`; Next odvodí `workers = N - 1` pro sběr dat stránek.                |
+| Sestavte arg                | Výchozí | Účinek                                                                          |
+| --------------------------- | ------- | ------------------------------------------------------------------------------- |
+| `OMNIROUTE_USE_TURBOPACK`   | `0`     | `0` se staví s webpackem: nižší špičková paměť, pomalejší. `1` volí Turbopack.  |
+| `OMNIROUTE_BUILD_MEMORY_MB` | `6144`  | Strop haldy V8 (`--max-old-space-size`) pro vytvořený `next build`.             |
+| `OMNIROUTE_BUILD_WORKERS`   | `2`     | Zdroje `CIRCLE_NODE_TOTAL`; Dále odvodí `workers = N - 1` pro sběr dat stránky. |
 
-`OMNIROUTE_BUILD_WORKERS` je parametr, který je vhodné zvýšit na výkonném sestavovacím stroji, a zároveň parametr,
-který je třeba podezírat, když sestavení s omezenými prostředky selže **po** hlášení `✓ Compiled successfully`. Každý
-pracovní proces pro data stránek je samostatný proces, stejně jako samotný nadřazený proces `next build`;
-živá reprodukce na VPS (issue #7518) naměřila špičkovou hodnotu RSS každého procesu
-na ~4.5 GB bez ohledu na příznak haldy `NODE_OPTIONS` (Turbopack kompiluje v
-nativní paměti Rustu mimo haldu V8). Výchozí hodnota `2` (→ 1 pracovní proces, celkem 2
-procesy) je nastavena pro runnery hostované na GitHubu s 16 GB / 4 vCPU, které
-používá publikační pipeline. Při hodnotě `8` (→ 7 pracovních procesů) tomuto runneru došla paměť a
-buildkit ukončil krok chybou `ResourceExhausted: ... cannot allocate memory`;
-ani hodnota `3` (→ 2 pracovní procesy) se nevešla poté, co byla hodnota RSS jednotlivých procesů změřena
-přímo namísto odvození. `tests/unit/docker-build-memory-budget.test.ts`
-provádí výpočet na základě naměřené hodnoty a selže, pokud kterýkoli z těchto parametrů
-překročí možnosti runneru.
+`OMNIROUTE_BUILD_WORKERS` je ta, která se má zvýšit na velkém staviteli a ta, kterou podezříváte, když omezená stavba zemře** po** `✓ Compiled successfully`. Každý pracovník s daty stránek je svým vlastním procesem, stejně jako samotný nadřazený `next build` ; živá reprodukce VPS (vydání #7518) měřila vrchol RSS každého procesu při ~ 4,5 GB nezávisle na příznaku haldy `NODE_OPTIONS` (Turbopack se kompiluje v paměti native/Rust mimo haldu V8). Výchozí hodnota `2` (→ 1 pracovník, celkem 2 procesy) je dimenzována pro 16 GB / 4 vCPU hostované běhy GitHub, které používá kanál publikování. Při `8` (→ 7 pracovníků) tomuto běžci došla paměť a sestava selhala v kroku s `ResourceExhausted: ... cannot allocate memory`; `3` (pracovníci → 2) stále neseděli, jakmile bylo RSS pro jednotlivé procesy měřeno přímo namísto odvození. `tests/unit/docker-build-memory-budget.test.ts` provede aritmetiku s naměřeným číslem a selže, pokud některý z knoflíků přeroste běžec.
 
-Turbopack kompiluje v nativní paměti Rustu, která se nachází **mimo** haldu V8, takže
-`OMNIROUTE_BUILD_MEMORY_MB` ji neomezuje. Na hostiteli s paměťovým limitem je pak
-sestavení ukončeno signálem SIGKILL od OOM killeru zcela bez chybové zprávy — jednoduše
-se zastaví uprostřed kroku `Creating an optimized production build`, což vypadá spíše jako zamrznutí
-než jako nedostatek paměti. Proto `Dockerfile` ve výchozím nastavení používá webpack
-(`OMNIROUTE_USE_TURBOPACK=0`), na rozdíl od `npm run dev` / `npm run build`, kde
-je v kódu výchozí Turbopack: prosté `docker build .` bez argumentů sestavení (což
-spouští Railway a další platformy s nasazením na jedno kliknutí) nesmí na sestavovacím stroji s omezenou pamětí
-selhat bez jakéhokoli hlášení. Publikované image již v souboru `docker-publish.yml` explicitně předávají
-`OMNIROUTE_USE_TURBOPACK=0`. Na sestavovacím stroji s dostatkem RAM zapněte
-Turbopack pro rychlejší sestavení:
+Turbopack se zkompiluje v nativní paměti Rust, která žije** mimo** haldu V8, takže ji `OMNIROUTE_BUILD_MEMORY_MB` nesvazuje. Na hostiteli se stropem paměti je pak sestavení SIGKILLed zabijákem OOM bez vůbec žádného chybového textu — se jednoduše zastaví uprostřed `Creating an optimized production build`, což se čte spíše jako zablokování než jako nedostatek paměti. To je důvod, proč je `Dockerfile` výchozím nastavením webpack (`OMNIROUTE_USE_TURBOPACK=0`), na rozdíl od `npm run dev` / `npm run build`, kde Turbopack je výchozí kód: holý `docker build .` bez sestavení arg (to, co provozují Railway a další hostitelé na jedno kliknutí) nesmí tiše zemřít na staviteli s omezenou pamětí. Publikované obrázky již procházejí `OMNIROUTE_USE_TURBOPACK=0` explicitně v `docker-publish.yml`. Na staviteli s velkým množstvím RAM se přihlaste do Turbopack pro rychlejší sestavení:
 
 ```bash
 docker build --target runner-base \
@@ -299,48 +297,46 @@ docker build --target runner-base \
   -t omniroute:base .
 ```
 
-`webpackBuildWorker` je zapnutý, takže `next build` spouští nadřazený **i** pracovní
-proces a každý z nich samostatně respektuje `OMNIROUTE_BUILD_MEMORY_MB`. Nastavte limit
-kontejneru přibližně nad dvojnásobek této hodnoty, nikoli pouze nad její jednonásobek.
+`webpackBuildWorker` je povoleno, takže `next build` spouští rodiče** a** pracovní proces a každý vyznamenává `OMNIROUTE_BUILD_MEMORY_MB` samostatně. Velikost stropu kontejneru je zhruba nad dvojnásobkem této hodnoty, nikoli jednou.
 
-Naměřeno v tomto stromu (`--target runner-base`, `OMNIROUTE_BUILD_MEMORY_MB=6144`):
+Naměřeno na tomto stromě (`--target runner-base`, `OMNIROUTE_BUILD_MEMORY_MB=6144`):
 
-| Bundler   | Limit kontejneru | Výsledek                                           |
-| --------- | ---------------- | -------------------------------------------------- |
-| Turbopack | 8 GiB / 16 GiB   | v obou případech ukončeno OOM, bez hlášení         |
-| webpack   | 8 GiB            | pracovní proces sestavení ukončen signálem SIGKILL |
-| webpack   | 12 GiB           | úspěšné, špička 11.1 GiB                           |
+| Bundler   | Strop kontejneru | Výsledek                          |
+| --------- | ---------------- | --------------------------------- |
+| Turbopack | 8 GiB / 16 GiB   | OOM-zabit na obou, tiše           |
+| webpack   | 8 GiB            | stavební dělník SIGKILLed         |
+| webpack   | 12 GiB           | uspěl, dosáhl vrcholu na 11,1 GiB |
 
-### Výchozí nastavení běhového prostředí
+### Výchozí nastavení za běhu
 
-Výchozí hodnoty exportované fází `runner-base`: `PORT=20128`, `HOSTNAME=0.0.0.0`, `OMNIROUTE_MEMORY_MB=1024`, `NODE_OPTIONS=--max-old-space-size=1024`, `DATA_DIR=/app/data`, `OMNIROUTE_MIGRATIONS_DIR=/app/migrations`.
+Výchozí hodnoty exportované `runner-base`: `PORT=20128`, `HOSTNAME=0.0.0.0`, `OMNIROUTE_MEMORY_MB=1024`, `NODE_OPTIONS=--max-old-space-size=1024`, `DATA_DIR=/app/data`, `OMNIROUTE_MIGRATIONS_DIR=/app/migrations`.
 
-Chování paměti v Dockeru:
+Chování paměti v Docker:
 
-- Image nastavuje `OMNIROUTE_MEMORY_MB=1024` a odvozuje z něj `NODE_OPTIONS=--max-old-space-size=1024`.
-- Skutečný serverový proces spouští samostatný spouštěč, který načte `OMNIROUTE_MEMORY_MB` a připojí `--max-old-space-size=<OMNIROUTE_MEMORY_MB>`.
-- Node použije poslední opakovanou hodnotu `--max-old-space-size`, takže nastavení `OMNIROUTE_MEMORY_MB` určuje efektivní limit haldy v Dockeru.
-- Protože jej image vždy nastavuje, vlastní záložní hodnota spouštěče kalibrovaná podle RAM se v Dockeru nikdy nepoužije. Pro danou zátěž ji explicitně zvyšte (viz tabulka níže). `2048` je pro požadavky coding agentů na `/v1/responses` stále příliš málo.
+- Obrázek nastavuje `OMNIROUTE_MEMORY_MB=1024` a odvozuje z něj `NODE_OPTIONS=--max-old-space-size=1024`.
+- Vlastní proces serveru je spuštěn samostatným spouštěčem, který přečte `OMNIROUTE_MEMORY_MB` a připojí `--max-old-space-size=<OMNIROUTE_MEMORY_MB>`.
+- Uzel používá poslední opakovanou hodnotu `--max-old-space-size`, takže nastavení `OMNIROUTE_MEMORY_MB` řídí efektivní limit haldy Docker.
+- Vzhledem k tomu, že to vždy nastavuje obrázek, vlastní spouštěcí nástroj kalibrovaný RAM se nikdy nepoužije pod Docker. Zvyšte ji explicitně pro pracovní zátěž (tabulka níže). `2048` je stále příliš malý pro kódovací agent `/v1/responses`.
 
-### Operační paměť pro coding agenty
+### Runtime RAM pro kódovací agenty
 
-Výchozí hodnota 1 GiB v Dockeru představuje minimum pro dashboard a nenáročný chat, nikoli velikost vhodnou pro produkční nasazení. Dlouhá těla požadavků `POST /v1/responses` (stovky zpráv, desítky nástrojů) během komprese uchovávají v paměti několik grafů. Dva překrývající se požadavky o velikosti přibližně 3 MiB / 750 tisíc tokenů způsobily ukončení V8 při **12 GiB** old-space (`FATAL ERROR: Reached heap limit`) a také OOM v cgroup s limitem 16 GiB. Viz [#7849](https://github.com/diegosouzapw/OmniRoute/issues/7849).
+Výchozí hodnota 1 GiB Docker je podlaha dashboard/light-chat, nikoli produkční velikost. Dlouhá těla `POST /v1/responses` (stovky zpráv, desítky nástrojů) uchovávají během komprese více grafů v paměti. Dva překrývající se požadavky ~ 3 MiB / ~ 750k-tokenů přerušily V8 v** 12 GiB** old-space (`FATAL ERROR: Reached heap limit`) a také zasáhl 16 GiB cgroup OOM. Viz [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
 
-Nastavte **cgroup `--memory` na hodnotu vyšší, než je velikost haldy** — nativní buffery, SQLite a mezivýsledky komprese se nacházejí mimo V8.
+Velikost** cgroup `--memory` nad haldou** Nativní vyrovnávací paměti —, SQLite a kompresní meziprodukty jsou umístěny mimo V8.
 
-| Zátěž                                   | `OMNIROUTE_MEMORY_MB`       | Kontejner / cgroup      | Poznámky                                                                                                        |
-| --------------------------------------- | --------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Dashboard, jeden nenáročný chat         | `1024` (výchozí pro image)  | ≥2 GiB                  |                                                                                                                 |
-| Jeden coding agent (Claude/Codex/Grok)  | `8192`                      | ≥10 GiB                 | Typická jedna relace `/v1/responses`                                                                            |
-| Dva souběžné dlouhé `/v1/responses`     | `10240`–`12288`             | ≥12–16 GiB              | Naměřené ukončení V8 při haldě o velikosti přibližně 12 GiB                                                     |
-| Tři a více souběžných dlouhých kontextů | nepoužívat v jednom procesu | serializovat / více RAM | Výchozí limit náročných požadavků je 1 zpracovávaný požadavek; jeho zvýšení bez další RAM opět způsobí ukončení |
+| Pracovní zátěž                           | `OMNIROUTE_MEMORY_MB`    | Kontejner / cgroup      | Poznámky                                                                          |
+| ---------------------------------------- | ------------------------ | ----------------------- | --------------------------------------------------------------------------------- |
+| Dashboard, jeden lehký chat              | `1024` (výchozí obrázek) | ≥2 GiB                  |                                                                                   |
+| Jeden kódovací agent (Claude/Codex/Grok) | `8192`                   | ≥10 GiB                 | Typické jednosezení `/v1/responses`                                               |
+| Dvě souběžné dlouhé `/v1/responses`      | `10240`–`12288`          | ≥12–16 GiB              | Naměřeno přerušení V8 na ~ 12 GiB                                                 |
+| Tři + souběžné dlouhé kontexty           | ne na jeden proces       | serializovat / více RAM | Výchozí vstupné pro těžkou váhu je 1 za letu; zvýšení bez RAM znovu zavede potrat |
 
-`omniroute serve` na fyzickém systému kalibruje přibližně 35 % RAM (omezeno na rozsah `[512, 4096]`), pokud `OMNIROUTE_MEMORY_MB` **není nastaveno**. Docker vždy nastavuje `1024`, takže se tato kalibrace v oficiálním image nikdy nespustí.
+`omniroute serve` na holém kovu kalibruje ~ 35 % RAM (upnuté `[512, 4096]`), když je `OMNIROUTE_MEMORY_MB`** odstaveno** . Docker vždy nastaví `1024`, takže kalibrace nikdy neproběhne v oficiálním obrázku.
 
 ```bash
 docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
   -e OMNIROUTE_MEMORY_MB=8192 --memory=10g \
-  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data diegosouzapw/omniroute:latest
+  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
 
 ## Kritické proměnné prostředí
@@ -364,21 +360,13 @@ Kromě výchozích hodnot zdokumentovaných v [ENVIRONMENT.md](../reference/ENVI
 | `PROD_DASHBOARD_PORT`         | Port řídicího panelu na hostiteli pro `docker-compose.prod.yml`                                                                                                                                                                                                              | `20130`                      |
 | `CLIPROXYAPI_PORT`            | Port na hostiteli pro sidecar `cliproxyapi`                                                                                                                                                                                                                                  | `8317`                       |
 
-## Reverzní proxy na podcestě (Traefik / nginx)
+## Reverzní proxy na dílčí cestě (Traefik / nginx)
 
-Hodnota `basePath` systému Next.js je zkompilována do samostatného balíčku. OmniRoute ukládá vloženou
-hodnotu do kontrolního souboru v kořenovém adresáři aplikace (zapsaného během `npm run build`; načítaného
-skriptem `scripts/docker/ensure-docker-base-path.mjs`) a při spuštění kontejneru ji porovnává
-s proměnnou `OMNIROUTE_BASE_PATH`. Pokud se hodnoty liší a obraz byl sestaven
-pro kořen domény, vstupní bod přepíše manifesty samostatného balíčku,
-vložené literály `basePath`/`assetPrefix` (Next 16 generuje adresy URL prostředků SSR pouze
-z `assetPrefix` — opravný skript do něj zkopíruje podcestu), vložené
-adresy URL prostředků `/_next/static` (manifesty klientských referencí, importy médií, předgenerované
-chybové stránky) a klientskou náhradu `process.env` před spuštěním `node dev/run-standalone.mjs`.
+Next.js `basePath` je zkompilován do samostatného balíčku. OmniRoute zaznamená pečenou hodnotu do souboru sentinelu v kořenovém adresáři aplikace (zapsaného během `npm run build`; čte `scripts/docker/ensure-docker-base-path.mjs`) a porovnává ji se `OMNIROUTE_BASE_PATH` při spuštění kontejneru. Když se liší a obraz byl vytvořen pro kořen domény, vstupní bod přepíše samostatné manifesty, vložené literály `basePath`/`assetPrefix` (Dalších 16 vykreslí SSR asset URLs ze samotného `assetPrefix` — patcher do něj zrcadlí podcestu), upečený `/_next/static` majetek URLs (klient-reference, manifesty předběžného vykreslení a import médií `process.env` ) před `node dev/run-standalone.mjs` běží.
 
-### Sestavení pomocí Compose (doporučeno)
+### Vytvořit sestavení (doporučeno)
 
-Nastavte obě proměnné v `.env` a poté obraz znovu sestavte, aby se nastavení obrazu a běhového prostředí shodovalo:
+Nastavte obě proměnné v `.env` a poté znovu sestavte tak, aby obraz a runtime souhlasily:
 
 ```bash
 # .env
@@ -390,69 +378,52 @@ NEXT_PUBLIC_BASE_URL=https://myhostname.example.com/omniroute
 docker compose --profile base up -d --build
 ```
 
-Soubor `docker-compose.yml` předává `OMNIROUTE_BASE_PATH` jako argument sestavení Dockeru i jako
-proměnnou běhového prostředí.
+`docker-compose.yml` předává `OMNIROUTE_BASE_PATH` jako Docker build-arg a jako proměnnou běhového prostředí.
 
-### Předem sestavený kořenový obraz + podcesta za běhu
+### Předem vytvořený kořenový obraz + runtime subpath
 
-Publikované obrazy `diegosouzapw/omniroute:*` jsou sestaveny pro kořen domény. Proměnnou
-`OMNIROUTE_BASE_PATH` můžete přesto nastavit za běhu; kontejner při spuštění balíček jednorázově upraví.
-Použijte ji společně s odpovídajícím veřejným počátkem adresy URL:
+Publikované obrázky `cheaperinference/omniroute:*` jsou vytvořeny pro kořen domény. Stále můžete nastavit `OMNIROUTE_BASE_PATH` za běhu; kontejner opraví balíček jednou při spuštění. Spárujte jej s odpovídajícím veřejným původem:
 
 ```yaml
 services:
   omniroute:
-    image: diegosouzapw/omniroute:latest
+    image: cheaperinference/omniroute:latest
     environment:
       OMNIROUTE_BASE_PATH: /omniroute
       NEXT_PUBLIC_BASE_URL: https://myhostname.example.com/omniroute
 ```
 
-Nakonfigurujte reverzní proxy tak, aby předávala **celou** externí cestu (neodstraňujte
-prefix). Traefik by měl směrovat `PathPrefix(`/omniroute`)` do kontejneru bez
-`StripPrefix`, aby Next.js přijímal `/omniroute/...` a poskytoval prostředky z
-`/omniroute/_next/...`.
+Nakonfigurujte reverzní proxy pro předávání** plný** vnější cesta (neodstraňujte předponu). Traefik by měl směrovat `PathPrefix(`/omniroute `)` do kontejneru bez `StripPrefix`, takže Next.js přijímá `/omniroute/...` a obsluhuje aktiva z `/omniroute/_next/...`.
 
-Kontrola stavu Dockeru testuje odlehčený koncový bod životního cyklu `/healthz` opatřený prefixem
-aktivní hodnoty `OMNIROUTE_BASE_PATH`. Koncový bod `/api/monitoring/health` zůstává dostupný pro
-diagnostiku prováděnou uživateli či dashboardy; chcete-li na něj znovu nasměrovat kontrolu HEALTHCHECK kontejneru (například
-za účelem důkladné kontroly stavu), nastavte `OMNIROUTE_HEALTHCHECK_PATH=/api/monitoring/health`.
-Tato cesta provádí **důkladnou** kontrolu (databáze + souhrn monitorování) — je vhodná pro málo častý
-`HEALTHCHECK` Dockeru, pokud se ji rozhodnete znovu použít, ale **není** vhodná pro intervaly
-`livenessProbe` v Kubernetes.
+Kontrola stavu Docker zkoumá odlehčený koncový bod životního cyklu `/healthz` s předponou aktivní `OMNIROUTE_BASE_PATH`. `/api/monitoring/health` zůstává k dispozici pro diagnostiku human/dashboard ; chcete-li kontejner HEALTHCHECK nasměrovat zpět na něj (například pro hluboké vynucení zdraví), nastavte `OMNIROUTE_HEALTHCHECK_PATH=/api/monitoring/health`. Ta cesta je a** hluboký** check (DB + monitoring Summary) — vhodné pro Docker's občasné `HEALTHCHECK` pokud se znovu přihlásíte, ale** ne** pro intervaly Kubernetes `livenessProbe`.
 
 Pro orchestrátory (Kubernetes, Nomad atd.):
 
-| Sonda               | Preferujte                                                            | Vyhněte se                                                                       |
-| ------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Životnost           | HTTP `GET /livez` nebo TCP na hlavním portu (`PORT`, výchozí `20128`) | `/api/monitoring/health` jako kontrolu životnosti                                |
-| Připravenost        | HTTP `GET /healthz`                                                   | Krátkým časovým limitům, které považují zaneprázdněnou smyčku událostí za mrtvou |
-| Důkladná / blackbox | `/api/monitoring/health`                                              | —                                                                                |
+| Sonda           | Preferuji                                                             | Vyhněte se                                                                         |
+| --------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Živost          | HTTP `GET /livez` nebo TCP na hlavním portu (`PORT`, výchozí `20128`) | `/api/monitoring/health` jako živost                                               |
+| Připravenost    | HTTP `GET /healthz`                                                   | Krátké časové limity, které považují smyčku událostí za zaneprázdněnou jako mrtvou |
+| Deep / blackbox | `/api/monitoring/health`                                              | —                                                                                  |
 
-`/healthz` hlásí stav životního cyklu procesu (`ok` / `starting` / `stopping`). `/livez` pouze
-ověřuje, zda proces běží (vrací 200 vždy, když lze obslužnou rutinu spustit; nečeká na
-připravenost). Oba koncové body stále běží ve stejné smyčce událostí Node jako obsluha požadavků, takže
-výpočetně náročné zpracování katalogu nebo komprese je mohou zpozdit — zaneprázdněný ≠ mrtvý. Pokud vyprší
-časový limit sond HTTP, upřednostněte kontrolu životnosti přes TCP. Úplné pokyny pro sondy:
-[Průvodce monitorováním — doporučení pro sondy Kubernetes](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+`/healthz` hlásí životní cyklus procesu (`ok` / `starting` / `stopping`). `/livez` je aktivní pouze v procesu (200, kdykoli může handler spustit; nečeká na připravenost). Oba stále běží na stejné smyčce událostí Node jako zpracování požadavků, takže katalog nebo komprimační práce vázané na CPU je mohou zpozdit — busy ≠ dead. Upřednostněte živost TCP pokud vyprší časový limit sond HTTP. Úplný návod k sondě: [Průvodce monitorováním — Doporučení sondy Kubernetes](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations).
 
-## Docker Compose s Caddy (automatické TLS pro HTTPS)
+## Docker Compose with Caddy (HTTPS Auto-TLS)
 
-OmniRoute lze bezpečně zpřístupnit pomocí automatického zajišťování certifikátů SSL v Caddy. Ujistěte se, že DNS záznam typu A vaší domény odkazuje na IP adresu vašeho serveru.
+OmniRoute lze bezpečně vystavit pomocí automatického SSL provizorního systému Caddy. Ujistěte se, že záznam DNS A vaší domény ukazuje na IP vašeho serveru.
 
 ```yaml
 services:
   omniroute:
-    image: diegosouzapw/omniroute:latest
+    image: cheaperinference/omniroute:latest
     container_name: omniroute
     restart: unless-stopped
     volumes:
       - omniroute-data:/app/data
     environment:
       - PORT=20128
-      # Veřejný origin pro zpětná volání OAuth, odkazy řídicího panelu a generované veřejné adresy URL.
+      # Browser-facing origin for OAuth callbacks, dashboard links, and generated public URLs.
       - NEXT_PUBLIC_BASE_URL=https://your-domain.com
-      # Interní adresa URL mezi servery pro naplánované úlohy / požadavky na sebe sama.
+      # Internal server-to-server URL for scheduled jobs / self-fetches.
       - BASE_URL=http://omniroute:20128
       - AUTH_COOKIE_SECURE=true
 
@@ -469,12 +440,7 @@ volumes:
   omniroute-data:
 ```
 
-Caddy nastavuje standardní hlavičky pro předávání požadavků upstream kontejneru. OmniRoute používá
-`NEXT_PUBLIC_BASE_URL` jako kanonický veřejný origin pro zpětná volání OAuth a generované veřejné
-odkazy; ověřené zápisy z řídicího panelu používají požadavky se stejným originem spolu s ochranou CSRF
-vázanou na relaci. `OMNIROUTE_TRUST_PROXY` povolte pouze pro pokročilá nasazení, ve kterých záměrně
-chcete, aby OmniRoute odvozoval veřejný origin z důvěryhodných předávaných hlaviček namísto explicitní
-konfigurace.
+Caddy nastavuje standardní předávací hlavičky pro upstream kontejner. OmniRoute používá `NEXT_PUBLIC_BASE_URL` jako kanonický veřejný původ pro zpětná volání OAuth a generované veřejné odkazy; ověřené zápisy na dashboard používají požadavky stejného původu plus ochranu CSRF vázanou na relaci. `OMNIROUTE_TRUST_PROXY` povolte pouze pro pokročilá nasazení, kde záměrně chcete, aby OmniRoute odvozoval veřejný původ z důvěryhodných předávaných hlaviček namísto explicitní konfigurace.
 
 ## Rychlý tunel Cloudflare
 
@@ -491,49 +457,51 @@ Panely tunelů endpointů (Cloudflare, Tailscale, ngrok) lze zobrazit nebo skrý
 - Obrazy Dockeru obsahují systémové kořenové certifikáty CA a předávají je spravovanému nástroji `cloudflared`, čímž se předejde selháním důvěryhodnosti TLS při inicializaci tunelu uvnitř kontejneru.
 - Pokud chcete, aby OmniRoute namísto stažení použil existující binární soubor, nastavte `CLOUDFLARED_BIN=/absolute/path/to/cloudflared`.
 
-## Značky obrazů
+## Značky obrázků
 
-| Obraz                    | Značka   | Velikost | Popis                                                              |
-| ------------------------ | -------- | -------- | ------------------------------------------------------------------ |
-| `diegosouzapw/omniroute` | `latest` | ~250MB   | Nejvyšší **publikovaná** stabilní verze SemVer (nikoli git `main`) |
-| `diegosouzapw/omniroute` | `3.8.0`  | ~250MB   | Pro GitOps připněte tuto třídu značky                              |
+| Obraz                        | Štítek   | Velikost | Popis                                                       |
+| ---------------------------- | -------- | -------- | ----------------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 250 MB | Nejvyšší** zveřejněno** stabilní SemVer (nikoli git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 250 MB | Připněte tuto třídu značky pro GitOps                       |
 
-Multiplatformní manifest: nativní `linux/amd64` + `linux/arm64` (Apple Silicon, AWS Graviton, Raspberry Pi). Docker automaticky vybere odpovídající architekturu; pokud potřebujete na hostitelích ARM vynutit emulaci AMD64, předejte `--platform linux/amd64`.
+Stejné obrázky jsou publikovány do tří úložišť se stejnými přehledy podle architektury: `cheaperinference/omniroute` (Docker Hub, organizace Cheaper Inference, od 3.8.53 dále), `ghcr.io/cheaper-inference/omniroute` a starší verze `diegosouzapw/omniroute`, která uchovává svou historii stahování a stále přijímá každé vydání. Stávající nasazení `diegosouzapw/omniroute` se neustále aktualizují; přepnutí názvu obrázku je volitelné. Níže uvedený kanál předběžné verze `:next` / `:next-web` je publikován pouze pro `diegosouzapw/omniroute` a GHCR.
 
-### Kanály vydání
+Multiplatformní manifest: `linux/amd64` + `linux/arm64` nativní (Apple Silicon, AWS Graviton, Raspberry Pi). Docker vybere odpovídající architekturu automaticky; předejte `--platform linux/amd64` pokud potřebujete vynutit emulaci AMD64 na hostitelích ARM.
 
-OmniRoute publikuje samostatné kanály Dockeru pro stabilní vydání, testování aktivní větve vydání a vývojová sestavení.
+### Uvolňovací kanály
 
-| Kanál                           | Zdroj                                          | Proměnlivost                  | Doporučené použití                                                                                               |
-| ------------------------------- | ---------------------------------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `:<version>` / `:<version>-web` | Podepsané/verzované vydání                     | Neměnný                       | Produkční nasazení připínající přesné vydání                                                                     |
-| `:latest` / `:latest-web`       | Nejvyšší **publikovaná** stabilní verze SemVer | Proměnlivý stabilní ukazatel  | Sleduje stabilní vydání **po** úloze publikování SemVer — **nesleduje** `main` ani nevydané commity `release/v*` |
-| `:next` / `:next-web`           | Aktuální výchozí větev `release/v*`            | Proměnlivý předběžný ukazatel | Testování oprav, které byly začleněny do aktivní větve vydání, ale dosud nejsou součástí stabilního vydání       |
-| `:main` / `:main-web`           | Větev `main`                                   | Proměnlivý vývojový ukazatel  | Pouze pro vývojové a integrační testování                                                                        |
+OmniRoute publikuje samostatné kanály Docker pro stabilní verze, testování aktivních verzí a vývojové sestavení.
 
-#### Poskytovatelé webových relací: obrazy `-web`
+| Kanál                           | Zdroj                                   | Proměnlivost                   | Doporučené použití                                                                                                     |
+| ------------------------------- | --------------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `:<version>` / `:<version>-web` | Signed/versioned vydání                 | Neměnný                        | Produkční nasazení, které připíná přesné vydání                                                                        |
+| `:latest` / `:latest-web`       | Nejvyšší** zveřejněno** stabilní SemVer | Proměnlivý stabilní ukazatel   | Následuje stabilní vydání** po** SemVer publikovat práci — dělá** ne** track `main` nebo nevydané `release/v*` commity |
+| `:next` / `:next-web`           | Aktuální výchozí větev `release/v*`     | Proměnný ukazatel před vydáním | Testování oprav, které přistály ve větvi aktivního vydání, ale zatím nejsou ve stabilní verzi                          |
+| `:main` / `:main-web`           | pobočka `main`                          | Proměnlivý vývojový ukazatel   | Pouze vývoj a testování integrace                                                                                      |
 
-Každý výše uvedený kanál má také odpovídající značku `-web` (`:latest-web`, `:<version>-web`, `:next-web`, `:main-web`), sestavenou z fáze `runner-web` — jde o stejný obraz doplněný o Playwright a prohlížeč Chromium. Běžný obraz se dodává **bez** Chromia; `gemini-web`, `claude-web` a `claude-turnstile` jej vyžadují.
+#### Poskytovatelé webových relací: obrázky `-web`
 
-K selhání nedojde při spuštění, ale až později: tito poskytovatelé uvádějí své modely a v řídicím panelu se zobrazují jako připojení, přičemž až první požadavek selže s chybou
+Každý kanál výše funguje jako značka `-web` (`:latest-web`, `:<version>-web`, `:next-web`, `:main-web`), vytvořená z fáze `runner-web` — stejným obrázkem plus Playwright a prohlížečem Chromium. Prostý obrázek se odešle** bez** Chrom; `gemini-web`, `claude-web` a `claude-turnstile` to potřebují.
+
+Selhání je odloženo, nikoli čas spuštění: tito poskytovatelé uvádějí své modely a zobrazují se jako připojené na řídicím panelu a pouze první požadavek selže s
 
 ```
 [500]: Failed to load external module playwright: Error: Cannot find module
 '/app/node_modules/playwright/node_modules/playwright-core/browsers.json'
 ```
 
-Pokud tyto poskytovatele používáte, stáhněte značku `-web` kanálu, který již používáte — nic dalšího se nemění. Při instalaci pomocí npm/CLI (bez obrazu Dockeru) je ekvivalentní chybějící součástí binární soubor prohlížeče: na hostiteli spusťte `npx playwright install chromium`.
+Pokud tyto poskytovatele používáte, vytáhněte značku `-web` kanálu, na kterém již jste, — se nic jiného nemění. Při instalaci npm/CLI (bez obrazu Docker ) je ekvivalentní chybějící část binární soubor prohlížeče: spusťte `npx playwright install chromium` na hostiteli.
 
-#### Použití kanálu předběžných vydání
+#### Pomocí kanálu předběžné verze
 
-Kanál `next` se znovu sestavuje při každém pushi do aktuální výchozí větve `release/v*` a publikuje se pro AMD64 i ARM64. Starší větve údržby jej nemohou přepsat. Kanál poskytuje image, který lze stáhnout a který obsahuje opravy sloučené do aktivní větve vydání ještě před vytvořením dalšího stabilního tagu.
+Kanál `next` je přestavěn při každém push na aktuální výchozí větev `release/v*` a je publikován pro AMD64 i ARM64. Starší větve údržby jej nemohou přepsat. Kanál poskytuje stahovatelný obraz pro opravy, které se sloučily do větve aktivního vydání před tím, než bude vyříznut další stabilní tag.
 
 ```bash
 docker pull diegosouzapw/omniroute:next
 docker pull diegosouzapw/omniroute:next-web
 ```
 
-Pro Docker Compose přepište tag image používaný vybraným profilem a poté službu stáhněte a znovu vytvořte:
+Pro Docker Compose přepište značku obrázku používanou vybraným profilem, poté vytáhněte a znovu vytvořte službu:
 
 ```yaml
 services:
@@ -546,32 +514,32 @@ docker compose pull
 docker compose up -d
 ```
 
-#### Bezpečnost a návrat k předchozí verzi
+#### Bezpečnost a návrat zpět
 
-`next` je průběžně aktualizovaný kanál předběžných vydání. Může se změnit při každém pushi do aktivní větve vydání a **není podporován pro produkční použití**. Při vyhodnocování konkrétního sestavení připněte digest image:
+`next` je plovoucí kanál předběžné verze. Může se změnit při každém stisknutí na větev aktivního uvolnění a je** není podporováno pro produkční použití** . Připněte přehled obrázku při vyhodnocování konkrétního sestavení:
 
 ```bash
 docker pull diegosouzapw/omniroute:next
 docker image inspect diegosouzapw/omniroute:next --format '{{index .RepoDigests 0}}'
 ```
 
-Před testováním zálohujte datový svazek OmniRoute nebo připojený datový adresář. Chcete-li se vrátit k předchozí verzi, obnovte dříve používanou stabilní verzi nebo digest a znovu vytvořte kontejner:
+Před testováním zálohujte datový svazek OmniRoute nebo datový adresář připojený k vazbě. Chcete-li se vrátit zpět, obnovte dříve používanou stabilní verzi nebo výtah a znovu vytvořte kontejner:
 
 ```bash
-docker pull diegosouzapw/omniroute:<stable-version>
+docker pull cheaperinference/omniroute:<stable-version>
 docker compose up -d
 ```
 
-Sestavení z větve vydání nikdy nemůže změnit `latest`; stabilní ukazatel může aktualizovat pouze způsobilá stabilní sémantická verze. Image `next` nadále podléhají kontrole image vydání a blokující kontrole zranitelností se závažností CRITICAL.
+Sestavení větve vydání nemůže nikdy přesunout `latest`; pouze vhodná stabilní sémantická verze může podporovat stabilní ukazatel. Obrázky `next` si uchovávají inspekci obrazu uvolnění a blokování brány kritické zranitelnosti.
 
-**`latest` není zárukou aktuálnosti vůči gitu.** Sloučené opravy ve větvi `main` nebo v aktivní větvi `release/v*` **nejsou** součástí `:latest`, dokud není publikován image se stabilní verzí SemVer a publikační úloha nepovýší `:latest` (se stejným digestem jako daná verze SemVer). Pokud se zdá, že `latest` zůstává beze změny, přestože GitHub již opravu zobrazuje, stáhněte `:next` a otestujte větev vydání, nebo počkejte na tag SemVer.
+**`latest` není měnová záruka pro git.** Sloučené opravy na `main` nebo na aktivní větvi `release/v*` jsou** ne** v `:latest` dokud není publikován stabilní obrázek SemVer a úloha publikování propaguje `:latest` (stejný výtah jako SemVer). Pokud `latest` vypadá jako zamrzlé, zatímco GitHub již zobrazuje opravu, vytáhněte `:next` a otestujte větev vydání nebo počkejte na značku SemVer.
 
-| Požadavek                                                                         | Použijte                              |
-| --------------------------------------------------------------------------------- | ------------------------------------- |
-| GitOps / produkční prostředí, které se nesmí samovolně měnit                      | Připněte `:X.Y.Z` (nebo digest image) |
-| Sledování publikovaných stabilních verzí s opětovným vytvořením při každém vydání | `:latest`                             |
-| Testování dosud nevydaných commitů `release/v*`                                   | `:next` (ne pro produkci)             |
-| Testování větve `main`                                                            | `:main` (ne pro produkci)             |
+| chcete                                                                | Použití                             |
+| --------------------------------------------------------------------- | ----------------------------------- |
+| GitOps / produkce, která nesmí driftovat                              | Pin `:X.Y.Z` (nebo přehled obrázku) |
+| Sledujte publikované stáje a přijměte znovuvytvoření u každého vydání | `:latest`                           |
+| Testovat nevydané `release/v*` commity                                | `:next` (ne výroba)                 |
+| Test `main`                                                           | `:main` (ne výroba)                 |
 
 ## Aktualizace řídicího panelu v Dockeru
 
@@ -648,11 +616,11 @@ Služba před stažením odstraní soubor požadavku, aby se neúspěšné spuš
 
 Akcie Docker / Kubernetes OmniRoute jsou** proces jednoho uzlu + jeden zapisovač SQLite** . Vysoká dostupnost je** není podporováno** na té topologii.
 
-| Omezení                                          | Následek                                                                                                                                                                                                                                                                                                   |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Jediný spisovatel                                | Dělat** ne** spustit více replik proti stejnému souboru SQLite. To kazí DB.                                                                                                                                                                                                                                |
-| Znovu vytvořit / restartovat / zabít HEALTHCHECK | **Plný výpadek** SSE za letu, relací řídicího panelu a stavu v paměti. Každý připojený klient vypadne. Nové požadavky během okna prázdného koncového bodu získají reverzní proxy**`502 Bad Gateway: Unknown error`** , ne OmniRoute JSON — klienti to nedokážou odlišit od selhání poskytovatele (#11015). |
-| Stejná smyčka událostí jako `/healthz`           | Zaneprázdněný katalog nebo kompresní klíště mohou zpozdit sondy; krátký časový limit a poté se restartuje** pouze** replika.                                                                                                                                                                               |
+| Omezení                                          | Následek                                                                                                                                                                                                                                                                                                       |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Jediný spisovatel                                | Dělat** ne** spustit více replik proti stejnému souboru SQLite. To kazí DB.                                                                                                                                                                                                                                    |
+| Znovu vytvořit / restartovat / zabít HEALTHCHECK | **Plný výpadek** SSE za letu, relací řídicího panelu a stavu v paměti. Každý připojený klient vypadne. Nové požadavky během okna prázdného koncového bodu získají reverzní proxy**`502 Bad Gateway: Unknown error`** , nikoli OmniRoute JSON — klienti to nedokážou odlišit od selhání poskytovatele (#11015). |
+| Stejná smyčka událostí jako `/healthz`           | Zaneprázdněný katalog nebo kompresní klíště mohou zpozdit sondy; krátký časový limit a poté se restartuje** pouze** replika.                                                                                                                                                                                   |
 
 **Matrice sondy** (viz také [doporučení Kubernetes sondy](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations) ):
 
@@ -662,9 +630,9 @@ Akcie Docker / Kubernetes OmniRoute jsou** proces jednoho uzlu + jeden zapisova�
 | Připravenost   | HTTP `GET /healthz`                                         | Krátké časové limity, které považují smyčku událostí za zaneprázdněnou jako mrtvou |
 | Hluboko / lidé | `/api/monitoring/health`                                    | Automatizovaná živost kubelet                                                      |
 
-**Upgrady:** očekávat pokles každé relace. Vypusťte klienty, pokud můžete; na výchozí SQLite není žádná průběžná aktualizace. Compose `restart: unless-stopped` plus Docker `HEALTHCHECK` také nahradí jediný proces, když je kontejner nezdravý – stejný rádius výbuchu.
+**Upgrady:** očekávat pokles každé relace. Vypusťte klienty, pokud můžete; na výchozí SQLite není žádná průběžná aktualizace. Compose `restart: unless-stopped` plus Docker `HEALTHCHECK` také nahradí jediný proces, když je kontejner Nezdravý — stejný rádius výbuchu.
 
-Hotové manifesty a Helm graf fungují v `deploy/kubernetes/` a `deploy/helm/omniroute/` – viz [Průvodce nasazením Kubernetes](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
+Hotové manifesty a graf Helm živé v `deploy/kubernetes/` a `deploy/helm/omniroute/` — viz [průvodce nasazením Kubernetes](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 
 Fragment Kubernetes pro a** jediná replika** (Je vyžadováno opětovné vytvoření; nezvyšujte `replicas` proti jednomu souboru SQLite ):
 
@@ -693,9 +661,9 @@ spec:
             periodSeconds: 20
 ```
 
-`preStop` sleep umožňuje kube zahodit koncové body služby před SIGTERM tak** nový** provoz přestane narážet na proces umírání. `/v1/responses` SSE za letu je vyčerpán až na `SHUTDOWN_TIMEOUT_MS` (výchozí 30 s) prostřednictvím pronájmů vstupného s vysokou gramáží (#11015). Nové požadavky, které se stále dostanou do procesu, získají `503` + `Retry-After: 5`. Mezera Recreate empty-endpoint, dokud není náhrada připravena, zůstává těžkým výpadkem – to je topologie SQLite, nikoli chybná konfigurace sondy.
+`preStop` sleep umožňuje kube zahodit koncové body služby před SIGTERM tak** nový** provoz přestane narážet na proces umírání. `/v1/responses` SSE za letu je vyčerpán až na `SHUTDOWN_TIMEOUT_MS` (výchozí 30 s) prostřednictvím pronájmů vstupného s vysokou gramáží (#11015). Nové požadavky, které se stále dostanou do procesu, získají `503` + `Retry-After: 5`. Mezera Znovu vytvořit prázdný koncový bod, dokud není náhrada připravena, zůstává tvrdým výpadkem — což je topologie SQLite, nikoli chybná konfigurace sondy.
 
-Externí Postgres / multi-writer HA je** ne** dokumentovaná dráha akcií. Pokud potřebujete HA, ponechte si jednu repliku nebo spusťte topologii, kterou projekt testoval a zdokumentoval samostatně. Práce Postgres/MySQL žije v [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075). Do té doby je to jediný podporovaný způsob množení** velký** Kapacita `/v1/responses` je N nezávislých procesů (další sekce), nikoli `replicas > 1` na jednom svazku.
+Externí Postgres / multi-writer HA je** ne** dokumentovaná dráha akcií. Pokud potřebujete HA, ponechte si jednu repliku nebo spusťte topologii, kterou projekt testoval a zdokumentoval samostatně. Práce Postgres/MySQL žije v [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075). Do té doby je to jediný podporovaný způsob množení** velký** Kapacita `/v1/responses` je N nezávislých procesů (další sekce), nikoli `replicas > 1` na jednom svazku.
 
 ## Scale-out: N nezávislých procesů
 
@@ -705,25 +673,25 @@ Kopie jednoho účtu Codex nesmí nezávisle spotřebovat jeho jednorázový obn
 
 Pasivní instance znovu načte připojení, když je potřeba obnovení, a přijme pouze jiný, nevypršený přístupový token. V opačném případě je obnovení zakázáno, aniž by vypršela platnost nebo se deaktivovalo připojení nebo započítávalo selhání nástroje pro obnovení. Skutečná selhání autentizace proti proudu stále používají normální účtování selhání, exponenciální ochlazení a normální chybu klienta; deaktivace účtu zůstává trvalá. Synchronizujte otočené tokeny vlastníka před vypršením platnosti přístupových tokenů (výchozí proaktivní obnovovací interval je pět minut) nebo znovu naimportujte auth soubor Codex. Pasivní importy ukládají dodané tokeny, aniž by je ověřovaly na koncovém bodu tokenu. Ruční obnova dashboard/API vrátí `409 refresh_disabled`; nová přihlášení OAuth jsou nezměněna. Viz [reference prostředí](../reference/ENVIRONMENT.md#passive-codex-token-refresh).
 
-Jeden proces uzlu je** jedna hromada V8** . Dva překrývající se ~ 3 MiB / ~ 750k-token kódovací agent `POST /v1/responses` (RTK + Caveman) přeruší, že se nahromadí na ~ 12 Gi (`FATAL ERROR: Reached heap limit`) a mohou OOM cgroup 16 Gi. Viz [#7849](https://github.com/diegosouzapw/OmniRoute/issues/7849). To měření je a** paměť-rozpočet** varování, nejde o produkt hard-max dvou souběžných dlouhých `/v1/responses`. Příjem těžkého chatu je brán automaticky odvozeným příjmovým bajtovým rozpočtem (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`, `src/shared/middleware/admissionBudget.ts`) dimenzovaným ze stejného stropu V8/cgroup — který jej přepíše nahoru (nebo nastavením staršího omezení počtu požadavků `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` ) u již tak velkého procesu znovu zavede přerušení. Malé chaty, `/healthz`, `/v1/models` a MCP jsou** ne** v té čepici.
+Jeden proces uzlu je** jedna hromada V8** . Dva překrývající se ~ 3 MiB / ~ 750k-token kódovací agent `POST /v1/responses` (RTK + Caveman) přeruší, že se nahromadí na ~ 12 Gi (`FATAL ERROR: Reached heap limit`) a mohou OOM cgroup 16 Gi. Viz [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849). To měření je a** paměť-rozpočet** varování, nejde o produkt hard-max dvou souběžných dlouhých `/v1/responses`. Příjem těžkého chatu je brán automaticky odvozeným příjmovým bajtovým rozpočtem (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`, `src/shared/middleware/admissionBudget.ts`) dimenzovaným ze stejného stropu V8/cgroup — který jej přepíše směrem nahoru (nebo nastavením staršího omezení počtu požadavků `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` ) u již tak velkého procesu znovu zavádí přerušení. Malé chaty, `/healthz`, `/v1/models` a MCP jsou** ne** v té čepici.
 
 ### Jeden proces: více než dvě dlouhé `/v1/responses`
 
-A** zdravý** proces (hromada pod `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`, výchozí `0.75`)** květen** spusťte více než dva souběžné dlouhé `POST /v1/responses` když je pro celý procesový bajtový rozpočet (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) stále místo. Těla se `OMNIROUTE_CHAT_LARGE_BODY_BYTES` nebo nad ním (výchozí 256 KiB) si berou stejný pronájem těžké váhy jako strukturně náročné požadavky a používají stejný [#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) `tryAcquireHealthyHeadroom` escape (`OMNIROUTE_CHAT_ADMISSION_HEALTHY_HEADROOM`). Desítky souběžných dlouhých klientů SSE (operátoři často potřebují 40–50) je a** paměť-rozpočet** otázka — velikost haldy + primary/headroom sloty + `OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` — není pevný limit produktu „max 2“. Tlakovaná hromada se stále odhazuje s opakovatelným `503`, takže #7849 se nevrací.
+A** zdravý** proces (hromada pod `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`, výchozí `0.75`)** květen** spusťte více než dva souběžné dlouhé `POST /v1/responses` když je pro celý procesový letový bajtový rozpočet (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) stále místo. Těla se `OMNIROUTE_CHAT_LARGE_BODY_BYTES` nebo nad ním (výchozí 256 KiB) si berou stejný pronájem těžké váhy jako strukturně náročné požadavky a používají stejný [#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) `tryAcquireHealthyHeadroom` escape (`OMNIROUTE_CHAT_ADMISSION_HEALTHY_HEADROOM`). Desítky souběžných long SSE klientů (operátoři často potřebují 40–50) je a** paměť-rozpočet** otázka — velikost haldy + primary/headroom sloty + `OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` — není pevný limit produktu „max 2“. Natlakovaná hromada se stále shazuje s opakovatelným `503` takže #7849 se nevrací.
 
 Na** množit hromady** (nezávislé staré prostory V8)** dnes** :
 
-| Dělat                                                                                                                                                            | Ne                                                                      |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Běh** N containers/pods** , každý se svým** vlastní** `DATA_DIR` / hlasitost                                                                                     | Nastavte `replicas > 1` proti jednomu souboru SQLite                    |
-| Velikost těžký za letu + zdravá výška z haldy / letového bajtu rozpočtu; 1–2 je konzervativní výchozí hodnota #7849, nikoli maximální maximální hodnota produktu | Dejte jednomu procesu 8 × RAM a neomezené omezení počtu                 |
-| Volitelné: `QUOTA_STORE_DRIVER=redis` + `QUOTA_STORE_REDIS_URL` pro** sdílená počítadla kvót**                                                                   | Považujte Redis za sdílené SQLite — to není                             |
-| Duplikujte tajné klíče poskytovatele do každé instance (nebo přijměte rozdělené řídicí panely)                                                                   | Očekávejte jeden řídicí panel / jeden protokol volání napříč instancemi |
-| Přední s jakýmkoli vyvažovačem zatížení; stačí sticky pomocí klíče API nebo session                                                                              | Vyžadovat middleware s ohledem na velikost specifického dodavatele      |
+| Dělat                                                                                                                                                     | Ne                                                                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Běh** N containers/pods** , každý se svým** vlastní** `DATA_DIR` / hlasitost                                                                              | Nastavte `replicas > 1` proti jednomu souboru SQLite                    |
+| Velikost těžký za letu + zdravá výška z haldy / letového bajtu rozpočtu; 1–2 je konzervativní výchozí nastavení #7849, nikoli maximální maximální produkt | Dejte jednomu procesu 8 × RAM a neomezené omezení počtu                 |
+| Volitelné: `QUOTA_STORE_DRIVER=redis` + `QUOTA_STORE_REDIS_URL` pro** sdílená počítadla kvót**                                                            | Považujte Redis za sdílené SQLite — to není                             |
+| Duplikujte tajné klíče poskytovatele do každé instance (nebo přijměte rozdělené řídicí panely)                                                            | Očekávejte jeden řídicí panel / jeden protokol volání napříč instancemi |
+| Přední s jakýmkoli vyvažovačem zatížení; stačí sticky pomocí klíče API nebo session                                                                       | Vyžadovat middleware s ohledem na velikost specifického dodavatele      |
 
 Afinitu relace k účtu lze také sdílet prostřednictvím Redis: nastavte `OMNIROUTE_SESSION_AFFINITY_STORE=redis` a `REDIS_URL` pro každý proces se stejným `REDIS_KEY_PREFIX` a kladným nastavením `sessionAffinityTtlMs`. Piny převádějí hašované identity uživatelských účtů na způsobilá místní připojení každého procesu, takže účty OAuth s odpovídajícími metadaty identity nemusí mít odpovídající připojení IDs. Známé identity účtů mají přednost před protichůdnými místními IDs v rozlišení pinů a hlídaném vystěhování; záznamy bez identity (nebo volající po vystěhování bez identity) si ponechávají starší stráž ID. Účty bez stabilní identity používání stále vyžadují shodu IDs. Chyby Redis nebo volání přesahující 100 ms se vrátí do místního SQLite. Každý afinitní obchod Redis omezuje zbývající operace na 8, obchází Redis okamžitě, když je plný, a uvolňuje sloty pouze tehdy, když se podkladová práce usadí, nikoli v termínu pro volání. Během výpadku Redis neexistuje žádná sdílená pravda: každá instance se vrátí ke své vlastní místní afinitě, relace se mohou znovu připnout jednou za instanci a instance se mohou rozcházet. Lepkavost znovu konverguje prostřednictvím Redis, když se obnoví. Časový limit omezuje čekání, nikoli odeslané EVAL, které může přistát po nouzovém režimu. Směrovací zápisy porovnávají přesnou hodnotu pozorovanou rozhodnutím o směrování, nikoli nové čtení v době mutace; pozorovaná chyba nebo záložní pozorování SQLite se porovnává jako chybějící klíč Redis. Zastaralé piny jsou nahrazeny jedním CAS, takže pozdní příkaz nemůže nahradit nebo odstranit novější, jiný pin. Redis čte atomicky vrátí hodnotu a zbývající server TTL; kladné PTTL (nebo žádné vypršení platnosti) určuje životnost, nikoli časové razítko JSON zapisovatele nebo hodiny čtenáře. Místní snímky mapují zbývající TTL do místního termínu; existující klíče JSON zůstávají čitelné a jejich nezpracované bajty jsou zachovány pro CAS. Redis je jediným zdrojem pravdy, zatímco odpovídá. Potvrzené sdílené upserts, touchs a deletes odstranit místní položku, nikdy ji neinstalovat ani aktualizovat. SQLite na cestě Redis obsahuje pouze vlastní nouzová rozhodnutí této instance z chyb Redis, vypršení časového limitu nebo saturace přijetí, ohraničená TTL jako dříve. Chybějící místní pin při pozdějším výpadku stojí jeden nový výběr (jedno vynechání rychlé mezipaměti), nikoli špatný nebo vyřazený účet. Odmítnuté upserts vrátí sdíleného vítěze a jeho zbývající TTL atomicky: běžný výběr znovu zkontroluje mapovaný místní termín a použije stále živého způsobilého vítěze, dotkne se použití a přihlášení pro daný účet bez dalšího sdíleného zápisu. Pokud není k dispozici, výběr zachová místního kandidáta, ponechá sdílený pin nezměněný a vydá jednu ladicí zprávu. Odmítnuté CAS nezapisuje SQLite; chyby Redis, časové limity nebo saturace přijetí místo toho použijí existující místní operaci. Pokud odpověď odeslané mutace dorazí po vypršení časového limitu (přijato, odmítnuto nebo došlo k chybě), synchronní přesné porovnávání a vymazání serializovaných hodnot odstraní pouze bajtově identický řádek záložního časového limitu. Mezi tímto srovnáním a výmazem není žádné čekání; zápis novějšího výpadku je zachován. Hlídané vystěhování odstraní vlastní místní pin účtu, který selhal, i když je Redis vypnutý, a po potvrzeném sdíleném vystěhování jej znovu vyčistí. Čekající dřívější sdílené odpovědi nemohou obnovit vyřazený místní pin, protože sdílené úspěchy nikdy nezapisují SQLite. Pozdější nouzový výpadek může znovu připnout účet; později přijatý sdílený zápis existuje pouze v Redis. Chyby Redis nekonzultují místní záložní stav. S vypnutým ovladačem si nově vybrané piny zachovávají původní čtyřpolní tvar SQLite JSON ; pouze směrování Redis přidá identitu hashovaného účtu. Předem načtené kolíky jsou znovu zkontrolovány na hranici vypršení platnosti. Redis non-lease selection znovu načte obchod, ale synchronní plánování pronájmu může stále používat pin vyřazený mezi přednačtením a plánováním (akceptované okno nejlepšího úsilí). Potvrzení o pronájmu nemůže přepnout účty po trvalé reklamaci: při odmítnutém upsert si ponechá nárokovaného kandidáta pouze pro tento požadavek a ponechá sdíleného vítěze nedotčeno, takže dohoda mezi instancemi je omezena touto cestou. Zbytek tabulky stále platí: toto nesdílí lepivost kombinované relace, nativní Codex turn piny, semafory účtů, uzamčení, limity výdajů, konfiguraci nebo protokoly hovorů.
 
-Hardware: pro každou instanci souběžná dlouhá `/v1/responses` je a** paměť-rozpočet** otázka (hromada + inflight-byte / #10110). `N` nezávislé `DATA_DIR` s stále násobí hromady: hostitel RAM musí pokrývat `N × cgroup`, nikoli „jeden 16 Gi pod s N = 8“. Nikdy `replicas > 1` na jeden soubor SQLite.
+Hardware: pro každou instanci souběžná dlouhá `/v1/responses` je a** paměť-rozpočet** otázka (hromada + inflight-byte / #10110). `N` nezávislé `DATA_DIR` s stále množí hromady: hostitel RAM musí pokrývat `N × cgroup`, nikoli „jeden 16 Gi pod s N = 8“. Nikdy `replicas > 1` na jeden soubor SQLite.
 
 Vytvořte náčrt (dvě hromady, dva svazky — ne `deploy.replicas: 2`):
 
@@ -752,55 +720,32 @@ volumes:
   omniroute-b-data:
 ```
 
-Hustota během procesu (komprese z izolátu HTTP ) je [#11023](https://github.com/diegosouzapw/OmniRoute/issues/11023). Jeden logický cluster ve sdíleném trvalém stavu je [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075).
+Hustota během procesu (komprese izolátu HTTP ) je [#11023](https://github.com/cheaper-inference/OmniRoute/issues/11023). Jeden logický cluster ve sdíleném trvalém stavu je [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075).
 
-## Regionální chyby Gemini uvnitř Dockeru
+## Gemini regionální chyby uvnitř Docker
 
-Google AI Studio / Gemini API může vrátit HTTP 400 s chybou FAILED_PRECONDITION a
-`User location is not supported for the API use.` Úspěšný požadavek na hostiteli
-nedokazuje, že kontejner používá stejnou odchozí trasu. Pořadí DNS,
-připojení IPv4/IPv6, směrování VPN a nakonfigurované proxy se mohou lišit. Zkontrolujte
-[regiony podporované společností Google](https://ai.google.dev/gemini-api/docs/available-regions)
-i skutečnou trasu připojení; tato chyba sama o sobě neznamená, že je klíč API neplatný.
+Google AI Studio / Gemini API může vrátit HTTP 400 pomocí FAILED_PRECONDITION a `User location is not supported for the API use.` Úspěšný požadavek na hostiteli neprokazuje, že kontejner používá stejnou odchozí cestu. Uspořádání DNS, konektivita IPv4/IPv6, směrování VPN a nakonfigurované proxy se mohou lišit. Zkontrolujte [podporované oblasti Google](https://ai.google.dev/gemini-api/docs/available-regions) a také skutečnou trasu připojení; tato chyba sama o sobě neidentifikuje špatný klíč API.
 
-### Upřednostněte proxy specifickou pro připojení
+### Preferujte proxy specifický pro připojení
 
-Pro dotčené připojení Gemini použijte [konfiguraci proxy pro jednotlivá připojení](../ops/PROXY_GUIDE.md#4-level-proxy-system)
-v OmniRoute a poté zopakujte **Test Connection** a malý požadavek
-se stejným modelem. Tím zůstane změna směrování omezená na dané připojení. Ověřte,
-že je proxy z kontejneru dostupná a že ji připojení skutečně vybere.
-Změna trasy nezaručuje regionální způsobilost u poskytovatele.
+Pro dotčené připojení Gemini použijte [konfiguraci proxy serveru](../ops/PROXY_GUIDE.md#4-level-proxy-system) OmniRoute pro připojení a poté opakujte** Test připojení** a malý požadavek se stejným modelem. To zachová rozsah změny směrování pro toto připojení. Ověřte, zda je server proxy dostupný z kontejneru a zda jej připojení skutečně vybere. Změna trasy nezaručuje regionální způsobilost proti proudu.
 
-### Porovnání síťového připojení hostitele a kontejneru
+### Porovnejte hostitelské a kontejnerové sítě
 
-Při porovnávání ověřených výsledků zachovejte stejný klíč, model i požadavek; nikdy
-do hlášení problému nevkládejte přihlašovací údaje, hesla k proxy ani úplné autorizační hlavičky.
-Nejprve zjistěte, které rodiny adres překladač operačního systému nabízí, a to pomocí stejného příkazu
-na hostiteli i uvnitř kontejneru:
+Při porovnávání ověřených výsledků udržujte klíč, model a požadavek identické; nikdy do problému nevkládejte přihlašovací údaje, hesla proxy nebo úplné autorizační hlavičky. Nejprve zkontrolujte, které rodiny adres nabízí resolver OS, pomocí stejného příkazu na hostiteli a uvnitř kontejneru:
 
 ```bash
 node -e 'require("node:dns").lookup("generativelanguage.googleapis.com", {all: true}, (error, addresses) => { if (error) { console.error(error.code); process.exitCode = 1; return; } console.log(addresses.map(({family}) => family)); })'
 docker compose exec omniroute node -e 'require("node:dns").lookup("generativelanguage.googleapis.com", {all: true}, (error, addresses) => { if (error) { console.error(error.code); process.exitCode = 1; return; } console.log(addresses.map(({family}) => family)); })'
 ```
 
-Nahraďte `omniroute` službou, kterou používáte (například `omniroute-web`). Tyto
-příkazy vypíší rodiny adres bez přihlašovacích údajů nebo IP adres. Vrácená hodnota `6`
-pouze označuje výsledek DNS pro IPv6: **nedokazuje** funkční trasu IPv6 ani přístup k API.
-Pokud je nainstalován `curl`, porovnejte `curl -4 -I https://generativelanguage.googleapis.com`
-s `curl -6 -I https://generativelanguage.googleapis.com` v obou prostředích.
-Odpověď HTTP dokazuje konektivitu pro daný test, i když jde o chybu
-bez ověření; způsobilost pro Gemini ověří pouze autentizovaný požadavek na model.
+Nahraďte `omniroute` službou, kterou provozujete (například `omniroute-web`). Tyto příkazy tisknou rodiny adres bez pověření nebo adres IP. Vrácené `6` zobrazuje pouze výsledek IPv6 DNS : ano** ne** prokázat použitelnou IPv6 cestu nebo API přístup. Kde je nainstalován `curl`, porovnejte `curl -4 -I https://generativelanguage.googleapis.com` se `curl -6 -I https://generativelanguage.googleapis.com` v obou prostředích. Odpověď HTTP prokazuje konektivitu pro tuto sondu, i když se jedná o neověřenou chybu; pouze ověřený požadavek modelu testuje způsobilost Gemini.
 
-### Alternativa na úrovni hostitele: funkční IPv6 a zásady překladače
+### Alternativa na úrovni hostitele: fungující zásady IPv6 a resolveru
 
-Autor hlášení [#12762](https://github.com/diegosouzapw/OmniRoute/issues/12762) obnovil
-přístup ve svém prostředí povolením IPv6 pro kontejnery a změnou výběru adres v glibc.
-Považujte toto řešení za alternativu specifickou pro dané prostředí. Před úpravou předvoleb překladače
-ověřte funkční IPv6 hostitele, odchozí připojení a směrování kontejneru i pravidla firewallu.
-Samotná privátní adresa ULA nezajišťuje veřejné připojení IPv6.
+Reportér [#12762](https://github.com/cheaper-inference/OmniRoute/issues/12762) obnovil přístup v jejich prostředí povolením kontejneru IPv6 a změnou výběru adresy glibc. Považujte to za alternativu specifickou pro prostředí. Před úpravou předvoleb resolveru potvrďte fungující hostitel IPv6, kontejner egress/routing a pravidla brány firewall. Soukromá adresa ULA sama o sobě nezakládá veřejné připojení IPv6.
 
-U služeb, které jsou již připojené k výchozí síti Compose, povolí tento fragment
-IPv6 v dané síti; zachovejte zbytek konfigurace služby, portů, svazků a dalších nastavení:
+U služeb již připojených k výchozí síti Compose tento fragment umožňuje IPv6 v této síti; ponechat si zbytek služby, porty, svazky a konfiguraci:
 
 ```yaml
 networks:
@@ -808,30 +753,13 @@ networks:
     enable_ipv6: true
 ```
 
-U pojmenované sítě povolte IPv6 v síti, ke které se služba skutečně připojuje. Docker může
-přidělit podsíť ULA; explicitní nepřekrývající se podsíť vyberte pouze tehdy, když to vaše síť
-vyžaduje. Viz [sítě IPv6 v Dockeru](https://docs.docker.com/engine/daemon/ipv6/)
-a [možnosti sítí Compose](https://docs.docker.com/reference/compose-file/networks/#enable_ipv6).
+U pojmenované sítě ji povolte v síti, ke které se služba skutečně připojuje. Docker může přidělit podsíť ULA ; vyberte explicitní, nepřekrývající se podsíť pouze tehdy, když to vaše síť vyžaduje. Viz možnosti [Docker IPv6 networking](https://docs.docker.com/engine/daemon/ipv6/) a [Compose network](https://docs.docker.com/reference/compose-file/networks/#enable_ipv6).
 
-V **obrazu založeném na glibc** může `/etc/gai.conf` změnit výběr adres. Aktuální
-Dockerfile repozitáře používá Debian; vlastní obrazy založené na musl tento mechanismus nemají.
-Nahlášená úprava mění štítek ULA z `label fc00::/7 6` na
-`label fc00::/7 1`. Začněte s úplnou tabulkou zásad z obrazu a zachovejte její ostatní
-položky: přidání položky `label` nebo `precedence` nahradí danou výchozí tabulku, takže soubor
-obsahující pouze změněný řádek nestačí. Tyto principy popisuje
-[referenční dokumentace konfigurace glibc](https://github.com/bminor/glibc/blob/master/posix/gai.conf).
-Připojte zkontrolovaný soubor pouze pro čtení do `/etc/gai.conf`
-a službu znovu vytvořte, aby se změna použila.
+Na a** obrázek založený na glibc** , `/etc/gai.conf` může změnit výběr adresy. Aktuální úložiště Dockerfile používá Debian; vlastní obrázky založené na musl tento mechanismus nesdílejí. Nahlášená úprava mění označení ULA z `label fc00::/7 6` na `label fc00::/7 1`. Začněte od úplné tabulky zásad obrázku a zachovejte její ostatní položky: přidání položky `label` nebo `precedence` nahradí tuto výchozí tabulku, takže soubor obsahující pouze změněný řádek nestačí. [Referenční příručka pro konfiguraci glibc](https://github.com/bminor/glibc/blob/master/posix/gai.conf) dokumentuje tuto sémantiku. Bind-připojte recenzovaný soubor pouze pro čtení na `/etc/gai.conf` a znovu vytvořte službu, abyste ji mohli použít.
 
-Tím se změní výběr adres operačního systému pro **veškerý odchozí provoz v daném kontejneru**.
-Neznamená to, že každá aplikace bude nucena zvolit IPv6: záleží také na pořadí DNS a výběru
-připojení v Node. Konkrétně `--dns-result-order=ipv4first` upřednostňuje IPv4
-a není řešením selhání, ke kterému dochází pouze přes IPv4. Viz [řazení DNS v Node](https://nodejs.org/api/dns.html#dnssetdefaultresultorderorder).
+Tím se změní výběr adresy OS pro** veškerý odchozí provoz v tomto kontejneru** . Nenutí každou aplikaci, aby si vybrala IPv6: záleží také na pořadí DNS uzlu a výběru připojení. Zejména `--dns-result-order=ipv4first` preferuje IPv4 a není nápravou pro selhání IPv4-only. Viz [Objednání Node DNS](https://nodejs.org/api/dns.html#dnssetdefaultresultorderorder).
 
-Po každé změně na úrovni hostitele znovu otestujte Gemini i ostatní poskytovatele. Chcete-li změny vrátit,
-odeberte vlastní připojení souboru `gai.conf`, obnovte předchozí konfiguraci sítě a
-během údržby znovu vytvořte dotčenou službu nebo síť. Opětovné vytvoření sítě
-může přerušit provoz ostatních kontejnerů, které jsou k ní připojené; trvalý datový svazek neodstraňujte.
+Po jakékoli změně na úrovni hostitele znovu otestujte Gemini a vaše další poskytovatele. Chcete-li se vrátit zpět, odeberte vlastní připojení `gai.conf`, obnovte předchozí konfiguraci sítě a znovu vytvořte dotčené service/network během okna údržby. Opětovné vytvoření sítě může přerušit další k ní připojené kontejnery; nemažte trvalý objem dat.
 
 ## Důležité poznámky
 

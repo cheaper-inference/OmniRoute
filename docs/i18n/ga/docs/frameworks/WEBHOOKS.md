@@ -5,53 +5,43 @@
 ---
 
 > **Foinse na fírinne:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
-> **Nuashonraithe go deireanach:** 2026-06-28 — v3.8.40
 
-Is féidir le OmniRoute glaonna gréasáin HTTP a sheoladh nuair a tharlaíonn teagmhais ardáin. Úsáid iad chun comhtháthú a dhéanamh le
-Slack, PagerDuty, Datadog, seirbhísí foláirimh inmheánacha, nó aon ghlacadóir HTTP.
+is féidir le OmniRoute gréasán HTTP a chur ar imeachtaí ardáin. Úsáid iad chun comhtháthú le Slack, PagerDuty, Datadog , seirbhísí foláirimh inmheánacha, nó aon ghlacadóir HTTP.
 
-Síníonn an seoltóir gach seachadadh le HMAC-SHA256, déanann sé iarracht eile tar éis
-teipeanna sealadacha, rianaíonn sé sláinte seachadta gach glao gréasáin, agus díchumasaíonn sé go huathoibríoch críochphointí
-a leanann orthu ag teip.
+Síníonn an seoltóir gach seachadadh le HMAC-SHA256, déanann sé athiarracht ar theipeanna neamhbhuan, rianaíonn sé sláinte an tseachadta in aghaidh na cuaiche gréasáin, agus díchumasaíonn sé críochphointí a leanann teip.
 
 ## Imeachtaí Tacaithe
 
-Múnlaíonn an cineál `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`, arna thomhailt ag `src/lib/webhookDispatcher.ts`) ocht n-imeacht faoi láthair:
+Sainmhíníonn an cineál `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) na himeachtaí a dtacaítear leo:
 
-| Imeacht                   | Tinte nuair                                                                                                                                |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `request.completed`       | Críochnaíonn iarratas seachfhreastalaí go rathúil                                                                                          |
-| `request.failed`          | Teipeann ar iarratas seachfhreastalaí tar éis gach retries/fallback                                                                        |
-| `quota.exceeded`          | Trasnaíonn eochair API tairseach budget/quota                                                                                              |
-| `proxy.set_aside`         | Cuirtear ball comhthiomsaithe seachfhreastalaí ar leataobh tar éis diúltú arís agus arís eile (aistriú amháin)                             |
-| `proxy.pool.exhausted`    | Cuirtear raon feidhme comhthiomsaithe seachfhreastalaí ar leataobh do gach ball                                                            |
-| `provider.reset_redeemed` | D’fhuascail athshocraithe bainc a chuirfí i bhfeidhm go huathoibríoch creidmheas athshocraithe nó athshocrú seisiúin sheachtainiúil Claude |
-| `provider.exhausted`      | Tá gach cuntas soláthraí ag fuarú síos (uair amháin ar a mhéad in aghaidh an tsoláthraí gach 10 nóiméad)                                   |
-| `test.ping`               | Ócáid shintéiseach a úsáideann críochphointe na tástála                                                                                    |
+| Imeacht                   | Tinte nuair                                                                                                                                 |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `request.completed`       | Críochnaíonn iarratas seachfhreastalaí go rathúil                                                                                           |
+| `request.failed`          | Teipeann ar iarratas seachfhreastalaí tar éis gach retries/fallback                                                                         |
+| `quota.exceeded`          | Trasnaíonn eochair API tairseach budget/quota                                                                                               |
+| `proxy.set_aside`         | Cuirtear ball comhthiomsaithe seachfhreastalaí ar leataobh tar éis diúltaithe arís agus arís eile (aistriú amháin)                          |
+| `proxy.pool.exhausted`    | Cuirtear raon feidhme comhthiomsaithe seachfhreastalaí ar leataobh do gach ball                                                             |
+| `provider.reset_redeemed` | D’fhuascail athshocraithe bainc a cuireadh i bhfeidhm go huathoibríoch creidmheas athshocraithe nó athshocrú seisiúin sheachtainiúil Claude |
+| `provider.exhausted`      | Tá gach cuntas soláthraí ag fuarú síos (uair amháin ar a mhéad in aghaidh an tsoláthraí gach 10 nóiméad)                                    |
+| `token.refresh_failed`    | Theip ar athnuachan comhartha OAuth do nasc soláthraí (tá síntiús follasach ag teastáil)                                                    |
+| `test.ping`               | Ócáid shintéiseach a úsáideann críochphointe na tástála                                                                                     |
 
-Glacann síntiúis leis an `"*"` litriúil chun gach imeacht a fháil. Ní thugtar aird ar ainmneacha teagmhais anaithnid in `events` ag am seolta.
+Glacann síntiúsóirí `"*"` le haghaidh imeachtaí caighdeánacha. Cuir `"token.refresh_failed"` leis go sainráite chun foláirimh athnuachana OAuth a fháil, lena n-áirítear agus tú ag liostáil le `"*"`. Iompraíonn foláirimh athnuachana an soláthraí, an nasc ID agus an t-aicmiú seasta `refresh_failed`. Eisiatar sonraí dintiúir agus earráidí réamhtheachtacha.
 
 > Tabhair faoi deara: tá an seoltóir API sreangaithe, ach tá láithreacha glaonna táirgeachta do chuid de na himeachtaí neamh-`test.ping` fós ag teacht i dtír. Seiceáil `grep dispatchEvent` chun a fháil amach cé na cosáin a úsáideann an seoltóir i do scaoileadh faoi láthair.
 
 ## Ailtireacht
 
 ```
-Glaoiteoir (láimhseálaí, seirbhís, monatóir)
-  dispatchEvent(event, data)            [src/lib/webhookDispatcher.ts]
-    -> getEnabledWebhooks()             [src/lib/db/webhooks.ts]
-    -> scagadh de réir webhook.events
-    -> do gach meaitseáil (go comhthreomhar):
-       deliverWebhook(url, payload, secret)
-         tóg pálasta { event, timestamp, data }
-         sínigh an corp le HMAC-SHA256 (má tá rún ann)
-         POST le teorainn ama 10s
-         bain triail eile as suas le 3 huaire i gcás 5xx / earráid líonra
-       recordWebhookDelivery(id, status, success)
-    -> disableWebhooksWithHighFailures(10)
+Caller (handler, service, monitor)
+  notifyWebhookEvent(event, data)       [src/lib/webhookDispatcher.ts]
+    -> enqueue matching enabled subscriptions in SQLite
+    -> worker claims due deliveries     [src/lib/webhooks/webhookQueue.ts]
+    -> POST with 10s timeout, signing custom payloads as configured
+    -> schedule retry or record final result and update failure count
 ```
 
-Is próiseas seol-agus-déan-dearmad é an seoladh don ghlaoiteoir: slogann `Promise.allSettled`
-earráidí gach glao gréasáin ionas nach féidir le glacadóir lochtach amháin bac a chur ar na cinn eile.
+Tosaíonn an t-oibrí leis an bhfreastalaí Node.js agus atosú ar seachadtaí ar feitheamh tar éis atosú. Tá an `X-Webhook-Id` céanna ag gabháil le gach seachadadh scuaine ar gach iarracht. Má dhéantar atosú tar éis don ghlacadóir glacadh leis an iarratas agus sula dtaifeadann SQLite is féidir leis an toradh a bheith ina chúis le dúblach. Is féidir le glacadóirí an ID a úsáid chun dídhúbailt a dhéanamh.
 
 ## Síniú HMAC
 
@@ -86,44 +76,36 @@ function verify(rawBody: string, signature: string, secret: string) {
 
 Fíoraigh i gcónaí in aghaidh chorp **amh** an iarratais, roimh aon pharsáil JSON.
 
-## Polasaí Atrialacha & Teipeanna
+## Beartas Athiarrachta & Teip
 
-`deliverWebhook(url, payload, secret, maxRetries = 3)`:
+Úsáideann seachadtaí scuaine an polasaí seo a leanas:
 
-- Teorainn ama 10 soicind in aghaidh na hiarrachta (`AbortController`).
+- Teorainn ama 10 soicind in aghaidh an iarracht (`AbortController`).
 - Áirítear HTTP 2xx mar rath.
-- Áirítear HTTP 3xx/4xx mar stádas deiridh nach féidir a atriail — déantar é a thaifeadadh mar sheachadadh
-  le `success = res.ok`.
-- Déantar HTTP 5xx agus earráidí líonra a atriail le cúlscoitheadh easpónantúil:
-  `2^attempt * 1000 ms` (1s, 2s, 4s).
-- Tar éis `maxRetries`, déantar an seachadadh a thaifeadadh mar theip.
-- Nuashonraíonn gach seachadadh `last_triggered_at`, `last_status`, agus athshocraíonn
-  nó incrimintíonn sé `failure_count`.
-- Glaonn an seoltóir ar `disableWebhooksWithHighFailures(10)` tar éis gach scaipthe,
-  mar sin díchumasaítear go huathoibríoch aon webhook a bhfuil `failure_count >= 10` aige.
+- HTTP 4xx agus ní theipeann ar na cinn scríbe bactha gan atriail. Seiceálann an garda URL amach athsheoltaí ag gach leann.
+- déantar HTTP 5xx agus earráidí líonra a aisghabháil le cúl-aschur easpónantúil: `2^attempt * 1000 ms` (1s, 2s, 4s).
+- Tar éis ceithre iarracht, déantar an seachadadh a thaifeadadh mar theip.
+- Nuashonraíonn gach seachadadh `last_triggered_at`, `last_status`, agus athshocraíonn nó incrimintí `failure_count`.
+- Díchumasaítear cuaille gréasáin le `failure_count >= 10` go huathoibríoch.
 
 ## Bunachar Sonraí
 
-Tábla `webhooks` (aistriú `011_webhooks.sql`):
+Tábla `webhooks` (imirce `011_webhooks.sql`):
 
-| Colún               | Cineál  | Nótaí                                             |
-| ------------------- | ------- | ------------------------------------------------- |
-| `id`                | TEXT PK | UUID                                              |
-| `url`               | TEXT    | URL ceann scríbe                                  |
-| `events`            | TEXT    | Eagar JSON; réamhshocrú `["*"]`                   |
-| `secret`            | TEXT    | Rún HMAC (gintar go huathoibríoch mura dtugtar é) |
-| `enabled`           | INT     | 0/1; is é 1 an réamhshocrú                        |
-| `description`       | TEXT    | Lipéad roghnach inléite ag daoine                 |
-| `created_at`        | TEXT    | `datetime('now')`                                 |
-| `last_triggered_at` | TEXT    | Nuashonraithe le gach iarracht seachadta          |
-| `last_status`       | INT     | Stádas HTTP na hiarrachta deireanaí (0 = líonra)  |
-| `failure_count`     | INT     | Athshocraítear go 0 ar rath, +1 ar theip          |
+| Colún               | Cineál  | Nótaí                                           |
+| ------------------- | ------- | ----------------------------------------------- |
+| `id`                | TEXT PK | UUID                                            |
+| `url`               | TEXT    | Ceann scríbe URL                                |
+| `events`            | TEXT    | eagar JSON ; `["*"]` réamhshocraithe            |
+| `secret`            | TEXT    | rún HMAC (uathghinte mura dtugtar é)            |
+| `enabled`           | INT     | 0/1; réamhshocraithe go 1                       |
+| `description`       | TEXT    | Lipéad daonna roghnach                          |
+| `created_at`        | TEXT    | `datetime('now')`                               |
+| `last_triggered_at` | TEXT    | Nuashonraithe ar gach iarracht seachadta        |
+| `last_status`       | INT     | stádas HTTP na hiarrachta deiridh (líonra 0 = ) |
+| `failure_count`     | INT     | Athshocraigh go 0 ar rath, + 1 ar theip         |
 
-Coinnítear stair na seachadtaí sa tábla tiomnaithe `webhook_deliveries`
-(aistriú `069_webhook_deliveries.sql`, scríofa trí
-`src/lib/db/webhookDeliveries.ts::insertDelivery` le gach iarracht), chomh maith
-leis na cuntair chomhiomlána ar an ró `webhooks`. Cuireadh meiteashonraí cineáil (Slack / Discord /
-Telegram / claochladáin pálasta saincheaptha) leis trí `070_webhooks_kind_metadata.sql`.
+Tá stair seachadta fós sa tábla tiomnaithe `webhook_deliveries` (imirce `069_webhook_deliveries.sql`) nuair a shroicheann seachadadh toradh deiridh, chomh maith leis na cuntair chomhiomlána ar an tsraith `webhooks`. Stórálann an tábla `webhook_delivery_queue` ualaí pálasta, comhaireamh iarracht agus sceidil atriail go dtí go mbeidh siad críochnaithe. Cuireadh meiteashonraí cineálta (claochladáin pálasta Slack / Discord / Telegram / saincheaptha) leis ag `070_webhooks_kind_metadata.sql`.
 
 ## API REST
 

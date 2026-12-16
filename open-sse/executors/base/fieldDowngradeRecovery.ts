@@ -11,6 +11,7 @@ import {
   addParamToBlocklist,
   isAutoLearnGloballyEnabled,
 } from "@/lib/db/paramFilters";
+import { hasOpenRouterRoutingConstraint } from "../../config/openRouterRouting.ts";
 import { HTTP_STATUS } from "../../config/constants.ts";
 import { isK31RejectionFinal } from "../../utils/kimiK31.ts";
 import {
@@ -45,6 +46,12 @@ export interface FieldDowngradeParams {
   log?: FieldDowngradeLog;
 }
 
+function isProtectedField(params: FieldDowngradeParams, field: string): boolean {
+  if (params.protectedFields?.includes(field)) return true;
+  if (params.provider !== "openrouter" || field !== "provider") return false;
+  return hasOpenRouterRoutingConstraint((params.body as { provider?: unknown }).provider);
+}
+
 /** Auto-learn "Unsupported parameter" errors; null when no retry was issued. */
 async function applyAutoLearnRecovery(
   params: FieldDowngradeParams,
@@ -57,7 +64,7 @@ async function applyAutoLearnRecovery(
   const autoLearned = detectUnsupportedParam(errText);
   if (
     autoLearned &&
-    !params.protectedFields?.includes(autoLearned) &&
+    !isProtectedField(params, autoLearned) &&
     !strippedFields.has(autoLearned) &&
     record[autoLearned] !== undefined
   ) {
@@ -151,6 +158,26 @@ async function applyMessageFieldRecovery(
   return fetchFn(url, { ...fetchOptions, body: retryBody });
 }
 
+/**
+ * Re-strip every field an earlier 400 in this execute() already rejected from a freshly
+ * built body (re-run of the same URL, fallback URL). Idempotent; messages are rebuilt, not
+ * mutated, because combo fallback reuses the caller's message objects.
+ */
+export function reapplyStrippedFields(body: unknown, strippedFields: Set<string>): void {
+  if (strippedFields.size === 0 || !body || typeof body !== "object") return;
+  const record = body as Record<string, unknown>;
+  const msgFields = [...strippedFields].filter((f) => f.startsWith("messages.*."));
+  for (const f of strippedFields) if (!f.startsWith("messages.*.")) delete record[f];
+  if (msgFields.length > 0 && Array.isArray(record.messages)) {
+    record.messages = record.messages.map((m) => {
+      if (!m || typeof m !== "object") return m;
+      const copy = { ...(m as Record<string, unknown>) };
+      for (const f of msgFields) delete copy[f.slice("messages.*.".length)];
+      return copy;
+    });
+  }
+}
+
 /** Returns the response to use going forward (the retry's when one was issued). */
 export async function applyFieldDowngradeRecovery(params: FieldDowngradeParams): Promise<Response> {
   const { url, fetchOptions, fetchFn, serializeBody, strippedFields, log } = params;
@@ -166,7 +193,7 @@ export async function applyFieldDowngradeRecovery(params: FieldDowngradeParams):
   const offending = findOffendingField(errText);
   if (
     offending &&
-    !params.protectedFields?.includes(offending) &&
+    !isProtectedField(params, offending) &&
     !strippedFields.has(offending) &&
     record[offending] !== undefined
   ) {

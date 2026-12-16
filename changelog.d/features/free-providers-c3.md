@@ -1,0 +1,1 @@
+- **feat(providers):** add nine OpenAI-compatible API-key providers and document trial credits for CometAPI, Crusoe Cloud, and RunAnywhere.

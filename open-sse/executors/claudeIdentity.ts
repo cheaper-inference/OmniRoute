@@ -117,6 +117,11 @@ const lazyCliUserIDCache = new Map<string, string>();
 
 const HEX64_RE = /^[a-f0-9]{64}$/i;
 
+/** True for a value `resolveCliUserID` would accept as a persisted device id. */
+export function isValidCliUserID(value: unknown): value is string {
+  return typeof value === "string" && HEX64_RE.test(value);
+}
+
 /**
  * Resolve the cliUserID for an account, in priority order:
  *   1. providerSpecificData.cliUserID — persisted at OAuth provisioning.
@@ -532,8 +537,13 @@ export function stripClaudeSystemPrefixBlocks(
   for (let i = sysBlocks.length - 1; i >= 0; i--) {
     const text = sysBlocks[i]?.text;
     if (typeof text !== "string") continue;
-    if (text.startsWith("x-anthropic-billing-header:") || text.startsWith(sentinel)) {
+    if (text.startsWith("x-anthropic-billing-header:")) {
       sysBlocks.splice(i, 1);
+    } else if (text.startsWith(sentinel)) {
+      // A client may send the sentinel and its own instructions in one block: keep the rest.
+      const rest = text.slice(sentinel.length).trimStart();
+      if (rest) sysBlocks[i] = { ...sysBlocks[i], text: rest };
+      else sysBlocks.splice(i, 1);
     }
   }
 }
