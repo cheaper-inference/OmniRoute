@@ -47,6 +47,16 @@ export interface FieldDowngradeParams {
   log?: FieldDowngradeLog;
 }
 
+/** The upstream URL without its query string, which can carry credentials. */
+export function urlForLog(url: string): string {
+  try {
+    const parsed = new URL(url);
+    return parsed.origin + parsed.pathname;
+  } catch {
+    return "(url)";
+  }
+}
+
 function isProtectedField(params: FieldDowngradeParams, field: string): boolean {
   if (params.protectedFields?.includes(field)) return true;
   if (params.provider !== "openrouter" || field !== "provider") return false;
@@ -155,7 +165,7 @@ async function applyMessageFieldRecovery(
   const retryBody = await serializeBody(body);
   log?.warn?.(
     "FIELD_400",
-    `Upstream 400 rejected messages[*].${fields.join(", messages[*].")} on ${url} — retrying without it`
+    `Upstream 400 rejected messages[*].${fields.join(", messages[*].")} on ${urlForLog(url)} — retrying without it`
   );
   return fetchFn(url, { ...fetchOptions, body: retryBody });
 }
@@ -205,7 +215,7 @@ async function applyTopLevelFieldRecovery(
   // Dropping a top-level field changes what the upstream receives, so it is not debug-only.
   log?.warn?.(
     "FIELD_400",
-    `Upstream validation error rejected ${fields.join(", ")} on ${url} — retrying without it`
+    `Upstream validation error rejected ${fields.join(", ")} on ${urlForLog(url)} — retrying without it`
   );
   return fetchFn(url, { ...fetchOptions, body: retryBody });
 }
@@ -250,7 +260,10 @@ async function applyOffendingFieldRecovery(
   delete record[offending];
   const retryBody = await serializeBody(body);
   // Dropping a field changes what the upstream receives, so it is not debug-only.
-  log?.warn?.("FIELD_400", `Upstream 400 rejected ${offending} on ${url} — retrying without it`);
+  log?.warn?.(
+    "FIELD_400",
+    `Upstream 400 rejected ${offending} on ${urlForLog(url)} — retrying without it`
+  );
   return fetchFn(url, { ...fetchOptions, body: retryBody });
 }
 

@@ -756,8 +756,12 @@ class OpenRouterExecutor extends BaseExecutor {
   }
 }
 
-for (const status of [422, 400]) {
-  test(`a ${status} naming ["body","provider"] keeps an OpenRouter routing constraint`, async () => {
+for (const [status, constraint] of [
+  [422, { data_collection: "deny" }],
+  [400, { data_collection: "deny" }],
+  [422, { order: ["x"], allow_fallbacks: false }],
+] as const) {
+  test(`a ${status} naming ["body","provider"] keeps the OpenRouter routing constraint ${JSON.stringify(constraint)}`, async () => {
     const executor = new OpenRouterExecutor();
     const originalFetch = globalThis.fetch;
     const capturedBodies: Record<string, unknown>[] = [];
@@ -772,14 +776,14 @@ for (const status of [422, 400]) {
         model: "openai/gpt-6.2-sol",
         body: {
           messages: [{ role: "user", content: "hi" }],
-          provider: { data_collection: "deny" },
+          provider: constraint,
         },
         stream: false,
         credentials: {},
       });
       assert.ok(capturedBodies.length >= 1);
       for (const sent of capturedBodies) {
-        assert.deepEqual(sent.provider, { data_collection: "deny" });
+        assert.deepEqual(sent.provider, constraint);
       }
       assert.equal(capturedBodies.length, 1, "no retry is sent without the constraint");
       assert.equal(result.response.status, status);
@@ -788,3 +792,50 @@ for (const status of [422, 400]) {
     }
   });
 }
+
+// The upstream URL can carry a credential in its query string; the warn line must not.
+test("a field-downgrade warning logs the upstream URL without its query string", async () => {
+  class KeyedUrlExecutor extends BaseExecutor {
+    constructor() {
+      super("test-provider", {
+        baseUrls: ["https://primary.example/v1/chat/completions?key=fixture-secret"],
+      });
+    }
+
+    async transformRequest(_model: string, body: Record<string, unknown>) {
+      return { ...body };
+    }
+  }
+  const executor = new KeyedUrlExecutor();
+  const originalFetch = globalThis.fetch;
+  const lines: string[] = [];
+  const log = {
+    debug: () => {},
+    info: (_tag: string, message: string) => lines.push(message),
+    warn: (_tag: string, message: string) => lines.push(message),
+    error: (_tag: string, message: string) => lines.push(message),
+  };
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls += 1;
+    if (calls === 1) return jsonResponse({ detail: [extraForbidden("seed")] }, 422);
+    return jsonResponse({ ok: true }, 200);
+  };
+
+  try {
+    await executor.execute({
+      model: "m",
+      body: { messages: [{ role: "user", content: "hi" }], seed: 1 },
+      stream: false,
+      credentials: {},
+      log,
+    });
+    assert.equal(calls, 2);
+    const warned = lines.filter((line) => line.includes("retrying without"));
+    assert.equal(warned.length, 1);
+    assert.ok(warned[0].includes("https://primary.example/v1/chat/completions"));
+    assert.ok(!lines.some((line) => line.includes("fixture-secret")));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
