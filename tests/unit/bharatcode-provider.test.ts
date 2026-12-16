@@ -173,6 +173,36 @@ test("BharatCode key probe separates a valid key (400 on GET) from a bad key (40
   assert.equal(headers[1].get("content-type"), "application/json");
 });
 
+test("BharatCode rejects a bad key when the keyless models list returns 200", async (t) => {
+  const envelope = {
+    error: {
+      message: "Invalid BharatCode OAuth session. Sign in again or use an API key.",
+      type: "invalid_credentials",
+      code: "invalid_credentials",
+    },
+  };
+  const requested: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: unknown) => {
+    const target = String(url);
+    requested.push(target);
+    if (target.endsWith("/models")) {
+      return Response.json({ object: "list", data: [{ id: "glm-5.3-flash" }] });
+    }
+    if (target.endsWith("/chat/completions")) {
+      return new Response(JSON.stringify(envelope), {
+        status: 401,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    return new Response("unexpected URL", { status: 500 });
+  });
+
+  const result = await validateProviderApiKey({ provider: "bharatcode", apiKey: TEST_CREDENTIAL });
+  assert.equal(result.valid, false);
+  assert.match(String(result.error), /Invalid API key/);
+  assert.deepEqual(requested, [`${API_ROOT}/chat/completions`]);
+});
+
 test("BharatCode maps the invalid_credentials envelope to an invalid key", async (t) => {
   // The body BharatCode returns for a revoked or malformed key.
   const envelope = {
