@@ -3,72 +3,72 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b338",
+    "batchId": "b339",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b338-c311de135b6f",
-    "candidateSha": "c311de135b6fc30b8f8157190a0f8f4fc2a99e9a",
-    "baseSha": "5fe45a4653db4c39bcae53bf97ba16a821af1ed0",
-    "treeSha": "69e0d93eb3ee1c2fd9be086742f9df182c5a0f21",
+    "candidateRef": "omni-queue/release-v3.8.56/b339-e7d984578dd2",
+    "candidateSha": "e7d984578dd2c2642206e914baa6638b1901c99f",
+    "baseSha": "c311de135b6fc30b8f8157190a0f8f4fc2a99e9a",
+    "treeSha": "82e412cce8bdf67582e89687d41527a53cae9622",
     "prs": [
       {
-        "n": 22404,
-        "head": "584d5fa0b1ac3b2b1c1f6c3083b28b3fb6fe55db",
-        "title": "fix(devin-cli): decode ACP stdout as one UTF-8 stream",
-        "author": "pacocartones",
-        "labeledAt": "2026-12-16T01:11:10Z"
-      },
-      {
-        "n": 22430,
-        "head": "6a5c9d7a99fb5439daa0509870355c441ea9b948",
-        "title": "fix(health-check): stop a model health check interval past the timer range from looping every millisecond",
-        "author": "pacocartones",
-        "labeledAt": "2026-12-16T01:11:17Z"
-      },
-      {
-        "n": 22680,
-        "head": "80f8cb34356eb9225ffb419bfe496461cc5e579b",
-        "title": "fix(translator): keep Gemini thought tokens once in Claude output_tokens across usage snapshots",
-        "author": "pacocartones",
-        "labeledAt": "2026-12-16T01:11:23Z"
-      },
-      {
-        "n": 22704,
-        "head": "ae34cb64c2eb43afdad16159b57145e9a53dac36",
-        "title": "fix(translator): drop a null stop in the Claude to Gemini request instead of sending stopSequences [null]",
-        "author": "pacocartones",
-        "labeledAt": "2026-12-16T01:11:30Z"
-      },
-      {
-        "n": 22384,
-        "head": "9b79cb7137cc508da9fc3d70053086b16e8ca377",
-        "title": "fix(docker): exit cleanly when the launcher cannot re-raise a signal",
-        "author": "TuanNancy",
-        "labeledAt": "2026-12-16T01:11:35Z"
-      },
-      {
-        "n": 22708,
-        "head": "89cda96166be1fcd5d6966ef0b64898806e13320",
-        "title": "test(api): keep the cursor locality fixture free of the machine-id subprocess",
-        "author": "TuanNancy",
-        "labeledAt": "2026-12-16T01:11:43Z"
-      },
-      {
-        "n": 21928,
-        "head": "8f24c3d7b1d19ba92bd61611874512c6904256ed",
-        "title": "fix(observability): include reservation size and wait in admission shed diagnostics",
-        "author": "Bl0ck154",
-        "labeledAt": "2026-12-16T01:11:52Z"
-      },
-      {
-        "n": 22806,
-        "head": "cc599577565e5acf2136e63b18365a06cf6095aa",
-        "title": "test(usage): separate stream recording from minute window decay",
+        "n": 22813,
+        "head": "2491fd42c6728743d69d1a5762448751fafa4b74",
+        "title": "test(rate-limit): check concurrent request spacing with a controlled clock",
         "author": "KiaroSama",
-        "labeledAt": "2026-12-16T01:12:03Z"
+        "labeledAt": "2026-12-16T01:16:05Z"
+      },
+      {
+        "n": 22890,
+        "head": "add8d6d9d4210cadffcac19b17bb693b90462a67",
+        "title": "fix(providers): keep New models groups readable when the inbox scrolls",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-16T01:16:13Z"
+      },
+      {
+        "n": 22865,
+        "head": "1454d0e1f911b9657c3d4b08b41f8d3628e6edf6",
+        "title": "fix(healthz): report the pre-freeze in-flight count on event-loop stalls",
+        "author": "dankarization",
+        "labeledAt": "2026-12-16T01:16:20Z"
+      },
+      {
+        "n": 22963,
+        "head": "57a0d3e0e3e37e26e010860e81a59859a7f71447",
+        "title": "fix(gemini-web): match model menu sublabels with normalized whitespace",
+        "author": "lorenzozanee",
+        "labeledAt": "2026-12-16T01:16:26Z"
+      },
+      {
+        "n": 22678,
+        "head": "7ff895efe56329f8fcb9efe91ce8e4a7c5ddbb8d",
+        "title": "fix(dashboard): size the Playground studio to the dashboard content box",
+        "author": "lorenzozanee",
+        "labeledAt": "2026-12-16T01:16:33Z"
+      },
+      {
+        "n": 22759,
+        "head": "411ec0d0e0967d0c7c2363fd2f3e6202fae59e7b",
+        "title": "fix(providers): point veoaifree-web users to the optional cookie",
+        "author": "lorenzozanee",
+        "labeledAt": "2026-12-16T01:16:40Z"
+      },
+      {
+        "n": 22494,
+        "head": "d48fb427f16cffc4017a82d346917852267a2ede",
+        "title": "perf(skills): skip context tokenization when no skills are enabled",
+        "author": "Ardem2025",
+        "labeledAt": "2026-12-16T01:16:49Z"
+      },
+      {
+        "n": 22988,
+        "head": "54359cdcf80db353ad7496b1aa0e963f4e26974a",
+        "title": "fix(api): accept the documented prompt field on /v1/chat/completions (KEA-10842)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-16T01:27:46Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-16T01:13:40.178Z",
+    "stage": "testing",
+    "startedAt": "2026-12-16T01:32:23.290Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "3a08d1ec08c8fe81ddb2b109a23e104277f8ca08",
@@ -128,11 +128,73 @@
         "title": "fix(skills): decode sandbox output as one UTF-8 stream",
         "author": "pacocartones",
         "labeledAt": "2026-12-16T01:07:19Z"
+      },
+      {
+        "n": 22404,
+        "head": "584d5fa0b1ac3b2b1c1f6c3083b28b3fb6fe55db",
+        "title": "fix(devin-cli): decode ACP stdout as one UTF-8 stream",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-16T01:11:10Z"
+      },
+      {
+        "n": 22430,
+        "head": "6a5c9d7a99fb5439daa0509870355c441ea9b948",
+        "title": "fix(health-check): stop a model health check interval past the timer range from looping every millisecond",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-16T01:11:17Z"
+      },
+      {
+        "n": 22680,
+        "head": "80f8cb34356eb9225ffb419bfe496461cc5e579b",
+        "title": "fix(translator): keep Gemini thought tokens once in Claude output_tokens across usage snapshots",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-16T01:11:23Z"
+      },
+      {
+        "n": 22704,
+        "head": "ae34cb64c2eb43afdad16159b57145e9a53dac36",
+        "title": "fix(translator): drop a null stop in the Claude to Gemini request instead of sending stopSequences [null]",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-16T01:11:30Z"
+      },
+      {
+        "n": 22384,
+        "head": "9b79cb7137cc508da9fc3d70053086b16e8ca377",
+        "title": "fix(docker): exit cleanly when the launcher cannot re-raise a signal",
+        "author": "TuanNancy",
+        "labeledAt": "2026-12-16T01:11:35Z"
+      },
+      {
+        "n": 22708,
+        "head": "89cda96166be1fcd5d6966ef0b64898806e13320",
+        "title": "test(api): keep the cursor locality fixture free of the machine-id subprocess",
+        "author": "TuanNancy",
+        "labeledAt": "2026-12-16T01:11:43Z"
+      },
+      {
+        "n": 21928,
+        "head": "8f24c3d7b1d19ba92bd61611874512c6904256ed",
+        "title": "fix(observability): include reservation size and wait in admission shed diagnostics",
+        "author": "Bl0ck154",
+        "labeledAt": "2026-12-16T01:11:52Z"
+      },
+      {
+        "n": 22806,
+        "head": "cc599577565e5acf2136e63b18365a06cf6095aa",
+        "title": "test(usage): separate stream recording from minute window decay",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-16T01:12:03Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "c311de135b6fc30b8f8157190a0f8f4fc2a99e9a",
+      "ref": "omni-queue/release-v3.8.56/b338-c311de135b6f",
+      "status": "green",
+      "startedAt": "2026-12-16T01:13:40.178Z",
+      "signatures": []
+    },
     {
       "baseSha": "5fe45a4653db4c39bcae53bf97ba16a821af1ed0",
       "ref": "omni-queue/release-v3.8.56/b337-5fe45a4653db",
@@ -195,72 +257,21 @@
       "status": "green",
       "startedAt": "2026-12-15T03:44:33.765Z",
       "signatures": []
-    },
-    {
-      "baseSha": "4681558dd819a3c85363456fe0643ba96f9d7bdf",
-      "ref": "omni-queue/release-v3.8.56/b328-4681558dd819",
-      "status": "green",
-      "startedAt": "2026-12-15T02:35:37.239Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 339,
-    "ciRuns": 216,
-    "landedPrs": 387,
-    "landedBatches": 198,
+    "batchSeq": 340,
+    "ciRuns": 217,
+    "landedPrs": 395,
+    "landedBatches": 199,
     "redBatches": 21,
     "bisections": 4,
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-11T21:51:57.242Z",
-      "type": "batch-started",
-      "batchId": "b290",
-      "prs": [
-        22616
-      ],
-      "sha": "89eb563d39fd6fd3005905da7ea134de9c984746",
-      "detail": "1 PR(s) on a9956a40695e; window 9",
-      "labeledAt": {
-        "22616": "2026-12-11T21:46:25Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48883333645"
-    },
-    {
-      "at": "2026-12-11T21:57:46.845Z",
-      "type": "batch-started",
-      "batchId": "b291",
-      "prs": [
-        22625,
-        22677
-      ],
-      "sha": "590c5dd0a59680276e3f90fe48fc08a4c5514b2e",
-      "detail": "2 PR(s) on 89eb563d39fd; window 9; stacked on b290, compared with a9956a40695e",
-      "labeledAt": {
-        "22625": "2026-12-11T21:54:07Z",
-        "22677": "2026-12-11T21:56:37Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48884129883"
-    },
-    {
-      "at": "2026-12-11T22:13:03.487Z",
-      "type": "checks-green",
-      "batchId": "b290",
-      "prs": [
-        22616
-      ],
-      "sha": "89eb563d39fd6fd3005905da7ea134de9c984746",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48886782306"
-    },
     {
       "at": "2026-12-11T22:13:20.258Z",
       "type": "land-blessed",
@@ -2850,9 +2861,72 @@
       ],
       "sha": "c311de135b6fc30b8f8157190a0f8f4fc2a99e9a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49694032740"
+    },
+    {
+      "at": "2026-12-16T01:36:20.126Z",
+      "type": "land-blessed",
+      "batchId": "b338",
+      "prs": [
+        22404,
+        22430,
+        22680,
+        22704,
+        22384,
+        22708,
+        21928,
+        22806
+      ],
+      "sha": "c311de135b6fc30b8f8157190a0f8f4fc2a99e9a",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49694032740"
+    },
+    {
+      "at": "2026-12-16T01:36:23.444Z",
+      "type": "landed",
+      "batchId": "b338",
+      "prs": [
+        22404,
+        22430,
+        22680,
+        22704,
+        22384,
+        22708,
+        21928,
+        22806
+      ],
+      "sha": "c311de135b6fc30b8f8157190a0f8f4fc2a99e9a",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49694032740"
+    },
+    {
+      "at": "2026-12-16T01:37:25.732Z",
+      "type": "batch-started",
+      "batchId": "b340",
+      "prs": [
+        22860,
+        21922,
+        21925,
+        22768,
+        22841,
+        21897,
+        22895
+      ],
+      "sha": "2bb1f408e890b06f70fdcb45813556e5f4923ad1",
+      "detail": "7 PR(s) on e7d984578dd2; window 9; stacked on b339, compared with 3a08d1ec08c8",
+      "labeledAt": {
+        "21897": "2026-12-16T01:35:40Z",
+        "21922": "2026-12-16T01:35:15Z",
+        "21925": "2026-12-16T01:35:21Z",
+        "22768": "2026-12-16T01:35:28Z",
+        "22841": "2026-12-16T01:35:33Z",
+        "22860": "2026-12-16T01:35:09Z",
+        "22895": "2026-12-16T01:35:46Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/49694032740"
     }
   ],
-  "updatedAt": "2026-12-16T01:36:18.014Z",
+  "updatedAt": "2026-12-16T01:37:27.116Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2863,71 +2937,64 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-16T01:31:42.238Z",
+  "lastFullReadAt": "2026-12-16T01:36:47.158Z",
   "stack": [
     {
-      "batchId": "b339",
-      "candidateRef": "omni-queue/release-v3.8.56/b339-e7d984578dd2",
-      "candidateSha": "e7d984578dd2c2642206e914baa6638b1901c99f",
-      "baseSha": "c311de135b6fc30b8f8157190a0f8f4fc2a99e9a",
+      "batchId": "b340",
+      "candidateRef": "omni-queue/release-v3.8.56/b340-2bb1f408e890",
+      "candidateSha": "2bb1f408e890b06f70fdcb45813556e5f4923ad1",
+      "baseSha": "e7d984578dd2c2642206e914baa6638b1901c99f",
       "compareSha": "3a08d1ec08c8fe81ddb2b109a23e104277f8ca08",
-      "treeSha": "82e412cce8bdf67582e89687d41527a53cae9622",
+      "treeSha": "445711d15b0c64825d899a428d78e3d73fd3c758",
       "prs": [
         {
-          "n": 22813,
-          "head": "2491fd42c6728743d69d1a5762448751fafa4b74",
-          "title": "test(rate-limit): check concurrent request spacing with a controlled clock",
+          "n": 22860,
+          "head": "d6806ebf7e69052fb8028af43a113dbb8e0f11b4",
+          "title": "fix(usage): stop pinning flat-rate plans at a stored $0 provider cost",
+          "author": "TuanNancy",
+          "labeledAt": "2026-12-16T01:35:09Z"
+        },
+        {
+          "n": 21922,
+          "head": "6a614e6d17d3d9288ebb6e1a04ff041f0371d64e",
+          "title": "fix(admission): share the heavyweight controller across server bundle copies",
+          "author": "Bl0ck154",
+          "labeledAt": "2026-12-16T01:35:15Z"
+        },
+        {
+          "n": 21925,
+          "head": "2b0a4f23ff42626af7866b73d297d050c820aac3",
+          "title": "fix(codex): bypass transport replay on explicit model overload",
+          "author": "Bl0ck154",
+          "labeledAt": "2026-12-16T01:35:21Z"
+        },
+        {
+          "n": 22768,
+          "head": "95e81e7a70471966423ce4f5b768e924604b6a89",
+          "title": "fix(routing): retain the serving model on shared round-robin accounts",
           "author": "KiaroSama",
-          "labeledAt": "2026-12-16T01:16:05Z"
+          "labeledAt": "2026-12-16T01:35:28Z"
         },
         {
-          "n": 22890,
-          "head": "add8d6d9d4210cadffcac19b17bb693b90462a67",
-          "title": "fix(providers): keep New models groups readable when the inbox scrolls",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-16T01:16:13Z"
+          "n": 22841,
+          "head": "cf811fc5885d931cf3722f711ec106d64ebfebee",
+          "title": "fix(providers): probe Zylo keys with a model it still serves",
+          "author": "0xvectr",
+          "labeledAt": "2026-12-16T01:35:33Z"
         },
         {
-          "n": 22865,
-          "head": "1454d0e1f911b9657c3d4b08b41f8d3628e6edf6",
-          "title": "fix(healthz): report the pre-freeze in-flight count on event-loop stalls",
-          "author": "dankarization",
-          "labeledAt": "2026-12-16T01:16:20Z"
+          "n": 21897,
+          "head": "7ccb3ae84ec2bc17080aa3c9ce67dfb9d1e183a6",
+          "title": "fix(sse): serve queued waiters when a semaphore cooldown has lapsed",
+          "author": "abhisheksharma2411",
+          "labeledAt": "2026-12-16T01:35:40Z"
         },
         {
-          "n": 22963,
-          "head": "57a0d3e0e3e37e26e010860e81a59859a7f71447",
-          "title": "fix(gemini-web): match model menu sublabels with normalized whitespace",
-          "author": "lorenzozanee",
-          "labeledAt": "2026-12-16T01:16:26Z"
-        },
-        {
-          "n": 22678,
-          "head": "7ff895efe56329f8fcb9efe91ce8e4a7c5ddbb8d",
-          "title": "fix(dashboard): size the Playground studio to the dashboard content box",
-          "author": "lorenzozanee",
-          "labeledAt": "2026-12-16T01:16:33Z"
-        },
-        {
-          "n": 22759,
-          "head": "411ec0d0e0967d0c7c2363fd2f3e6202fae59e7b",
-          "title": "fix(providers): point veoaifree-web users to the optional cookie",
-          "author": "lorenzozanee",
-          "labeledAt": "2026-12-16T01:16:40Z"
-        },
-        {
-          "n": 22494,
-          "head": "d48fb427f16cffc4017a82d346917852267a2ede",
-          "title": "perf(skills): skip context tokenization when no skills are enabled",
-          "author": "Ardem2025",
-          "labeledAt": "2026-12-16T01:16:49Z"
-        },
-        {
-          "n": 22988,
-          "head": "54359cdcf80db353ad7496b1aa0e963f4e26974a",
-          "title": "fix(api): accept the documented prompt field on /v1/chat/completions (KEA-10842)",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-16T01:27:46Z"
+          "n": 22895,
+          "head": "8547fc714eea9e615b81ae9a9fb477d5ee63a26a",
+          "title": "fix(cinf): route unlisted Claude ids to the native Messages API",
+          "author": "Sunny2172",
+          "labeledAt": "2026-12-16T01:35:46Z"
         }
       ],
       "chainPrs": [
@@ -3042,14 +3109,66 @@
           "title": "test(usage): separate stream recording from minute window decay",
           "author": "KiaroSama",
           "labeledAt": "2026-12-16T01:12:03Z"
+        },
+        {
+          "n": 22813,
+          "head": "2491fd42c6728743d69d1a5762448751fafa4b74",
+          "title": "test(rate-limit): check concurrent request spacing with a controlled clock",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-16T01:16:05Z"
+        },
+        {
+          "n": 22890,
+          "head": "add8d6d9d4210cadffcac19b17bb693b90462a67",
+          "title": "fix(providers): keep New models groups readable when the inbox scrolls",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-16T01:16:13Z"
+        },
+        {
+          "n": 22865,
+          "head": "1454d0e1f911b9657c3d4b08b41f8d3628e6edf6",
+          "title": "fix(healthz): report the pre-freeze in-flight count on event-loop stalls",
+          "author": "dankarization",
+          "labeledAt": "2026-12-16T01:16:20Z"
+        },
+        {
+          "n": 22963,
+          "head": "57a0d3e0e3e37e26e010860e81a59859a7f71447",
+          "title": "fix(gemini-web): match model menu sublabels with normalized whitespace",
+          "author": "lorenzozanee",
+          "labeledAt": "2026-12-16T01:16:26Z"
+        },
+        {
+          "n": 22678,
+          "head": "7ff895efe56329f8fcb9efe91ce8e4a7c5ddbb8d",
+          "title": "fix(dashboard): size the Playground studio to the dashboard content box",
+          "author": "lorenzozanee",
+          "labeledAt": "2026-12-16T01:16:33Z"
+        },
+        {
+          "n": 22759,
+          "head": "411ec0d0e0967d0c7c2363fd2f3e6202fae59e7b",
+          "title": "fix(providers): point veoaifree-web users to the optional cookie",
+          "author": "lorenzozanee",
+          "labeledAt": "2026-12-16T01:16:40Z"
+        },
+        {
+          "n": 22494,
+          "head": "d48fb427f16cffc4017a82d346917852267a2ede",
+          "title": "perf(skills): skip context tokenization when no skills are enabled",
+          "author": "Ardem2025",
+          "labeledAt": "2026-12-16T01:16:49Z"
+        },
+        {
+          "n": 22988,
+          "head": "54359cdcf80db353ad7496b1aa0e963f4e26974a",
+          "title": "fix(api): accept the documented prompt field on /v1/chat/completions (KEA-10842)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-16T01:27:46Z"
         }
       ],
-      "startedAt": "2026-12-16T01:32:23.290Z",
+      "startedAt": "2026-12-16T01:37:22.008Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-16T01:36:18.014Z"
-  }
+  ]
 }
