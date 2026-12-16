@@ -23,7 +23,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("next-intl", () => ({
-  useTranslations: () => (key: string) => key,
+  useTranslations: () => (key: string, values?: Record<string, unknown>) =>
+    values ? `${key}:${JSON.stringify(values)}` : key,
 }));
 
 const notify = {
@@ -81,6 +82,12 @@ function installFetchMock(
       return jsonResponse(200, { nodes: [] });
     }
     if (/\/api\/providers\/[^/]+\/(refresh-cursor|refresh)$/.test(url) && method === "POST") {
+      return jsonResponse(refreshResponse.status, refreshResponse.body);
+    }
+    if (url === "/api/providers" && method === "PATCH") {
+      return jsonResponse(refreshResponse.status, refreshResponse.body);
+    }
+    if (/\/api\/providers\/[^/]+$/.test(url) && method === "PUT") {
       return jsonResponse(refreshResponse.status, refreshResponse.body);
     }
     return jsonResponse(200, {});
@@ -153,6 +160,177 @@ describe("useProviderConnections — handleRefreshToken Cursor branching (Task 6
     return () => result as HookResult;
   }
 
+  it("does not send a bulk activation before an earlier single request finishes", async () => {
+    const connection = { ...OPENAI_CONNECTION, isActive: false };
+    const { fn } = installFetchMock([connection], { status: 200, body: {} });
+    const fallthrough = fn.getMockImplementation()!;
+    const sent: string[] = [];
+    let storedActive = false;
+    let finishFirst!: () => void;
+    const firstCanFinish = new Promise<void>((resolve) => {
+      finishFirst = resolve;
+    });
+    fn.mockImplementation(async (input, init) => {
+      if (init?.method === "PUT") {
+        sent.push("PUT");
+        await firstCanFinish;
+        storedActive = true;
+        return jsonResponse(200, { connection: { ...connection, isActive: storedActive } });
+      }
+      if (init?.method === "PATCH") {
+        sent.push("PATCH");
+        storedActive = false;
+        return jsonResponse(200, { updated: 1, blocked: [], notFound: [] });
+      }
+      if (String(input).startsWith("/api/providers")) {
+        return jsonResponse(200, {
+          connections: [{ ...connection, isActive: storedActive }],
+        });
+      }
+      return fallthrough(input, init);
+    });
+    const getResult = await mountHook("openai");
+    act(() => getResult().handleToggleSelectOne(connection.id));
+
+    let single!: Promise<void>;
+    let batch!: Promise<void>;
+    let whileFirstWasPending: string[] = [];
+    await act(async () => {
+      single = getResult().handleUpdateConnectionStatus(connection.id, true);
+      await Promise.resolve();
+      batch = getResult().handleBatchSetActive(false);
+      await Promise.resolve();
+      whileFirstWasPending = [...sent];
+      finishFirst();
+      await Promise.all([single, batch]);
+    });
+    expect(whileFirstWasPending).toEqual(["PUT"]);
+    expect(sent).toEqual(["PUT", "PATCH"]);
+    expect(storedActive).toBe(false);
+    expect(getResult().connections.find((entry) => entry.id === connection.id)?.isActive).toBe(
+      false
+    );
+  });
+
+  it("keeps a quarantined connection inactive when activation is clamped", async () => {
+    const connection = { ...OPENAI_CONNECTION, isActive: false };
+    const { fn } = installFetchMock([connection], {
+      status: 200,
+      body: { connection },
+    });
+    const getResult = await mountHook("openai");
+    await act(async () => {
+      await getResult().handleUpdateConnectionStatus(connection.id, true);
+    });
+    expect(fn).toHaveBeenCalledWith(`/api/providers/${connection.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ isActive: true }),
+    });
+    expect(getResult().connections.find((entry) => entry.id === connection.id)?.isActive).toBe(
+      false
+    );
+    expect(notify.success).not.toHaveBeenCalled();
+    expect(notify.warning).toHaveBeenCalledWith(
+      "Connection remains disabled because activation was blocked."
+    );
+  });
+
+  it("warns about blocked batch members rather than reporting complete activation", async () => {
+    const connection = { ...OPENAI_CONNECTION, isActive: false };
+    installFetchMock([connection], {
+      status: 200,
+      body: { updated: 1, notFound: ["missing"], blocked: [connection.id] },
+    });
+    const getResult = await mountHook("openai");
+    act(() => {
+      for (const id of [connection.id, "eligible", "missing"])
+        getResult().handleToggleSelectOne(id);
+    });
+    await act(async () => {
+      await getResult().handleBatchSetActive(true);
+    });
+    expect(notify.success).not.toHaveBeenCalled();
+    expect(notify.warning).toHaveBeenCalledWith("1 updated, 1 blocked, 1 no longer exist.");
+  });
+
+  it.each([true, false])("applies ordinary single-connection isActive=%s", async (isActive) => {
+    const connection = { ...OPENAI_CONNECTION, isActive: !isActive };
+    installFetchMock([connection], {
+      status: 200,
+      body: { connection: { ...connection, isActive } },
+    });
+    const getResult = await mountHook("openai");
+    await act(async () => getResult().handleUpdateConnectionStatus(connection.id, isActive));
+    expect(getResult().connections.find((entry) => entry.id === connection.id)?.isActive).toBe(
+      isActive
+    );
+    expect(notify.warning).not.toHaveBeenCalled();
+    expect(notify.error).not.toHaveBeenCalled();
+  });
+
+  it.each([{}, null, { connection: { isActive: "true" } }])(
+    "does not display activation without a boolean stored result: %j",
+    async (body) => {
+      const connection = { ...OPENAI_CONNECTION, isActive: false };
+      installFetchMock([connection], { status: 200, body });
+      const getResult = await mountHook("openai");
+      await act(async () => getResult().handleUpdateConnectionStatus(connection.id, true));
+      expect(getResult().connections.find((entry) => entry.id === connection.id)?.isActive).toBe(
+        false
+      );
+      expect(notify.error).toHaveBeenCalledWith("failedSaveConnectionRetry");
+      expect(notify.success).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    {
+      updated: 0,
+      notFound: [],
+      blocked: [OPENAI_CONNECTION.id],
+      warning: "0 updated, 1 blocked, 0 no longer exist.",
+    },
+    {
+      updated: 1,
+      notFound: [],
+      blocked: [OPENAI_CONNECTION.id],
+      warning: "1 updated, 1 blocked, 0 no longer exist.",
+    },
+    { updated: 0, notFound: [OPENAI_CONNECTION.id], warning: "batchUpdateNone" },
+    {
+      updated: 1,
+      notFound: [OPENAI_CONNECTION.id],
+      warning: 'batchUpdatePartial:{"count":1,"skipped":1}',
+    },
+  ])("reports the reason for skipped batch members: $warning", async ({ warning, ...body }) => {
+    const connection = { ...OPENAI_CONNECTION, isActive: false };
+    installFetchMock([connection], { status: 200, body });
+    const getResult = await mountHook("openai");
+    act(() => {
+      getResult().handleToggleSelectOne(connection.id);
+      if (body.updated) getResult().handleToggleSelectOne("eligible");
+    });
+    await act(async () => getResult().handleBatchSetActive(true));
+    expect(notify.warning).toHaveBeenCalledWith(warning);
+    expect(notify.success).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])("reports successful ordinary batch isActive=%s", async (isActive) => {
+    installFetchMock([OPENAI_CONNECTION], {
+      status: 200,
+      body: { updated: 1, notFound: [], blocked: [] },
+    });
+    const getResult = await mountHook("openai");
+    act(() => getResult().handleToggleSelectOne(OPENAI_CONNECTION.id));
+    await act(async () => getResult().handleBatchSetActive(isActive));
+    expect(notify.success).toHaveBeenCalledWith(
+      `${isActive ? "batchActivateSuccess" : "batchDeactivateSuccess"}:{"count":1}`
+    );
+    expect(notify.warning).not.toHaveBeenCalled();
+    expect(notify.error).not.toHaveBeenCalled();
+  });
+
   it("a Cursor connection triggers a POST to /refresh-cursor, not /refresh", async () => {
     const { calls } = installFetchMock([CURSOR_CONNECTION], {
       status: 200,
@@ -195,7 +373,8 @@ describe("useProviderConnections — handleRefreshToken Cursor branching (Task 6
     });
     const getResult = await mountHook("cursor");
     const getCallsBefore = calls.filter(
-      (c) => (c.url === "/api/providers" || c.url.startsWith("/api/providers?")) && c.method === "GET"
+      (c) =>
+        (c.url === "/api/providers" || c.url.startsWith("/api/providers?")) && c.method === "GET"
     ).length;
 
     await act(async () => {
@@ -206,7 +385,8 @@ describe("useProviderConnections — handleRefreshToken Cursor branching (Task 6
     expect(notify.info).not.toHaveBeenCalled();
     expect(notify.error).not.toHaveBeenCalled();
     const getCallsAfter = calls.filter(
-      (c) => (c.url === "/api/providers" || c.url.startsWith("/api/providers?")) && c.method === "GET"
+      (c) =>
+        (c.url === "/api/providers" || c.url.startsWith("/api/providers?")) && c.method === "GET"
     ).length;
     expect(getCallsAfter).toBeGreaterThan(getCallsBefore); // fetchConnections() re-ran
   });
@@ -224,7 +404,8 @@ describe("useProviderConnections — handleRefreshToken Cursor branching (Task 6
     });
     const getResult = await mountHook("cursor");
     const getCallsBefore = calls.filter(
-      (c) => (c.url === "/api/providers" || c.url.startsWith("/api/providers?")) && c.method === "GET"
+      (c) =>
+        (c.url === "/api/providers" || c.url.startsWith("/api/providers?")) && c.method === "GET"
     ).length;
 
     await act(async () => {
@@ -235,7 +416,8 @@ describe("useProviderConnections — handleRefreshToken Cursor branching (Task 6
     expect(notify.success).not.toHaveBeenCalled();
     expect(notify.error).not.toHaveBeenCalled();
     const getCallsAfter = calls.filter(
-      (c) => (c.url === "/api/providers" || c.url.startsWith("/api/providers?")) && c.method === "GET"
+      (c) =>
+        (c.url === "/api/providers" || c.url.startsWith("/api/providers?")) && c.method === "GET"
     ).length;
     expect(getCallsAfter).toBe(getCallsBefore); // fetchConnections() must NOT re-run
   });
@@ -250,7 +432,8 @@ describe("useProviderConnections — handleRefreshToken Cursor branching (Task 6
     });
     const getResult = await mountHook("cursor");
     const getCallsBefore = calls.filter(
-      (c) => (c.url === "/api/providers" || c.url.startsWith("/api/providers?")) && c.method === "GET"
+      (c) =>
+        (c.url === "/api/providers" || c.url.startsWith("/api/providers?")) && c.method === "GET"
     ).length;
 
     await act(async () => {
@@ -263,7 +446,8 @@ describe("useProviderConnections — handleRefreshToken Cursor branching (Task 6
     expect(notify.success).not.toHaveBeenCalled();
     expect(notify.info).not.toHaveBeenCalled();
     const getCallsAfter = calls.filter(
-      (c) => (c.url === "/api/providers" || c.url.startsWith("/api/providers?")) && c.method === "GET"
+      (c) =>
+        (c.url === "/api/providers" || c.url.startsWith("/api/providers?")) && c.method === "GET"
     ).length;
     expect(getCallsAfter).toBe(getCallsBefore); // fetchConnections() must NOT re-run
   });

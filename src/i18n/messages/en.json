@@ -6596,6 +6596,8 @@
     "batchDeactivateSuccess": "Deactivated {count} connection(s)",
     "batchUpdatePartial": "{count} updated, {skipped} skipped (no longer exist)",
     "batchUpdateNone": "No connections were updated (they may no longer exist)",
+    "connectionActivationBlocked": "Connection remains disabled because activation was blocked.",
+    "batchUpdateBlocked": "{count} updated, {blocked} blocked, {missing} no longer exist.",
     "batchRetestLimit": "Retest up to {max} connections at a time",
     "noConnectionsToTest": "No matching connections to test",
     "batchDeleteConfirmTitle": "Delete connections",
