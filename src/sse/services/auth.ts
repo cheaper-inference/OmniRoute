@@ -149,8 +149,13 @@ import { postOutputFailureReachesLockout } from "@omniroute/open-sse/services/ac
 import { isOpencodeFreeTierRefusalForProvider } from "@omniroute/open-sse/executors/opencodeGeoBlock.ts";
 import { isOpencodeFreeTierSkipped } from "@omniroute/open-sse/services/opencodeFreeTierSkip.ts";
 import { isLocalProvider } from "@omniroute/open-sse/config/providerRegistry.ts";
-import { COOLDOWN_MS, RateLimitReason } from "@omniroute/open-sse/config/constants.ts";
+import {
+  COOLDOWN_MS,
+  PROVIDER_PROFILES,
+  RateLimitReason,
+} from "@omniroute/open-sse/config/constants.ts";
 import * as oauthAuthBackoff from "./oauthAuthFailureBackoff.ts";
+import { notifyRequestAuthFailure } from "@/lib/webhooks/connectionAuthFailed";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/errorSanitization.ts";
 import {
   honorsRuleLockScope,
@@ -1715,12 +1720,25 @@ export async function getProviderCredentials(
         const modelLockout = requestedModel
           ? getModelLockoutInfo(provider, connection.id, requestedModel)
           : null;
+        // #22385: the filter keeps a lock until `now > until`, so a lock it saw can have no
+        // time left here (or be cleaned up already). The account is usable again, so answer
+        // with an immediate retry instead of falling through to "no active credentials".
+        const modelLockEndedDuringSelection =
+          connectionFilterStatus.get(connection.id) === "modelLocked" &&
+          !(modelLockout && modelLockout.remainingMs > 0) &&
+          !isAlibabaModelFreeDrained(
+            provider,
+            connection.providerSpecificData as Record<string, unknown>,
+            requestedModel
+          );
         const retryableModelCooldownMs =
           modelLockout &&
           modelLockout.remainingMs > 0 &&
           isRetryableModelLockoutReason(modelLockout.reason)
             ? Date.now() + modelLockout.remainingMs
-            : null;
+            : modelLockEndedDuringSelection
+              ? Date.now()
+              : null;
 
         return { connection, connectionCooldownMs, codexScopeCooldownMs, retryableModelCooldownMs };
       });
@@ -3097,8 +3115,24 @@ export async function markAccountUnavailable(
       return { shouldFallback: false, cooldownMs: 0, reason: "provider_model_unsupported" };
     }
 
-    const effectiveProviderProfile =
+    const baseProviderProfile =
       providerProfile || (provider ? await getRuntimeProviderProfile(provider) : null);
+    // A key on a loopback or private endpoint is benched for seconds at most (static
+    // PROVIDER_PROFILES.local ceiling): no backoff ladder, no Retry-After. One slow local
+    // generation must not park the key. The verdict follows the connection's own base URL.
+    const effectiveProviderProfile =
+      baseProviderProfile &&
+      isLocalProvider((conn?.providerSpecificData as { baseUrl?: string } | undefined)?.baseUrl)
+        ? {
+            ...baseProviderProfile,
+            useUpstreamRetryHints: false,
+            maxBackoffSteps: 0,
+            maxCooldownMs: Math.min(
+              baseProviderProfile.maxCooldownMs,
+              PROVIDER_PROFILES.local.rateLimitCooldown
+            ),
+          }
+        : baseProviderProfile;
     // #4530 follow-up: the combo.ts lockout sites forward the admin-configured
     // maxCooldownMs cap to recordModelLockoutFailure, but the markAccountUnavailable
     // lockout sites (per-model quota, grok-web 403, local 404) never did, so the cap
@@ -3897,12 +3931,25 @@ export async function markAccountUnavailable(
         ...(oauthAuthCooldownMs === null ? { testStatus: "unavailable" } : {}),
       });
     } else {
-      await updateProviderConnection(connectionId, {
-        ...baseUpdate,
-        rateLimitedUntil: null,
-        ...(terminalStatus ? { testStatus: terminalStatus } : {}),
-      });
+      await updateProviderConnection(
+        connectionId,
+        {
+          ...baseUpdate,
+          rateLimitedUntil: null,
+          ...(terminalStatus ? { testStatus: terminalStatus } : {}),
+        },
+        { authFailure: { stage: "request", status, code: providerErrorType } }
+      );
     }
+    notifyRequestAuthFailure({
+      connection: conn,
+      connectionId,
+      provider,
+      status,
+      providerErrorType,
+      terminalStatus,
+      code: options.structuredError?.code,
+    });
 
     // T-AUTODISABLE: permanent bans disable immediately when the setting allows it.
     await maybeAutoDisableBannedAccount({

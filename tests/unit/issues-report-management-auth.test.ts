@@ -4,7 +4,8 @@
 //   - an API key WITHOUT manage/admin scope (none / read / write) → 403;
 //   - a manage- or admin-scoped API key or a dashboard session → allowed (202 without GitHub
 //     config, response shape unchanged);
-//   - login disabled (open instance) → allowed, unchanged.
+//   - login disabled (open instance) → still the management credential: the route acts with the
+//     operator's GitHub token, so turning login off must not hand that token to anonymous callers.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -140,10 +141,20 @@ test("a dashboard session is allowed", async () => {
   );
 });
 
-test("with login disabled the instance is open", async () => {
+test("with login disabled an anonymous caller still gets 401", async () => {
   await updateSettings({ requireLogin: false });
   try {
-    await assertAllowed(report());
+    await assertRefused(report(), 401);
+    await assertRefused(report(bearer(inferenceKey.key)), 403, inferenceKey.key);
+  } finally {
+    await updateSettings({ requireLogin: true });
+  }
+});
+
+test("with login disabled a manage-scoped key is still allowed", async () => {
+  await updateSettings({ requireLogin: false });
+  try {
+    await assertAllowed(report(bearer(manageKey.key)));
   } finally {
     await updateSettings({ requireLogin: true });
   }

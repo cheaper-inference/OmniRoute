@@ -1298,6 +1298,9 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       compressionResponseMeta,
       comboStrategy,
       fallbackAttempts,
+      sourceFormat,
+      providerHeaders,
+      apiKeyInfo,
       resolvedContextWindow: contextWindowForServedModel(
         contextLimit,
         currentModel,

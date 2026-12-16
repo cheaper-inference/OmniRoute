@@ -55,6 +55,27 @@ function toHeaderValue(value: string): string {
   return encodeURIComponent(toWellFormedUnicode(withoutControls));
 }
 
+const OMNIROUTE_VERSION_HEADER_VALUE = toHeaderValue(APP_CONFIG.version);
+
+export function withOmniRouteVersionHeader(response: Response): Response {
+  const name = OMNIROUTE_RESPONSE_HEADERS.version;
+  if (response.headers.has(name)) return response;
+
+  try {
+    response.headers.set(name, OMNIROUTE_VERSION_HEADER_VALUE);
+    return response;
+  } catch {
+    // Fetch responses can have immutable headers. Reuse the body stream as-is.
+    const headers = new Headers(response.headers);
+    headers.set(name, OMNIROUTE_VERSION_HEADER_VALUE);
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
+  }
+}
+
 export function getOmniRouteTokenCounts(usage: UsageLike): { input: number; output: number } {
   if (!usage || typeof usage !== "object") {
     return { input: 0, output: 0 };
@@ -180,7 +201,7 @@ export function buildOmniRouteResponseMetaHeaders({
     [OMNIROUTE_RESPONSE_HEADERS.responseCost]: toHeaderValue(formatOmniRouteCost(costUsd)),
     [OMNIROUTE_RESPONSE_HEADERS.tokensIn]: toHeaderValue(String(tokens.input)),
     [OMNIROUTE_RESPONSE_HEADERS.tokensOut]: toHeaderValue(String(tokens.output)),
-    [OMNIROUTE_RESPONSE_HEADERS.version]: toHeaderValue(APP_CONFIG.version),
+    [OMNIROUTE_RESPONSE_HEADERS.version]: OMNIROUTE_VERSION_HEADER_VALUE,
   };
 
   if (typeof model === "string" && model.trim().length > 0) {
