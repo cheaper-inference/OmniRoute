@@ -2,6 +2,7 @@ import { sanitizeErrorMessage } from "../../../utils/error.ts";
 
 export const LUNAROUTE_IMAGE_UPLOAD_URL = "https://gw.lunaroute.com/v1/images/uploads";
 export const LUNAROUTE_IMAGE_EDIT_URL = "https://gw.lunaroute.com/v1/images/edits";
+export const LUNAROUTE_MAX_EDIT_REFERENCES = 4;
 
 interface LunaRouteImageReference {
   bytes: Buffer;
@@ -107,6 +108,22 @@ async function uploadImage(
   return { id: payload.id };
 }
 
+/** Serialize the edit request with the uploaded IDs and supported options. */
+function buildEditBody(input: LunaRouteImageEditOptions, imageIds: string[]) {
+  const passthrough = input.options ?? {};
+  const body: Record<string, unknown> = {
+    model: input.model,
+    prompt: input.prompt,
+    image_ids: imageIds,
+  };
+  for (const field of ["steps", "guidance", "negative_prompt", "seed", "output_format"] as const) {
+    if (passthrough[field] !== undefined) body[field] = passthrough[field];
+  }
+  if (input.size) body.size = input.size;
+  if (input.responseFormat) body.response_format = input.responseFormat;
+  return body;
+}
+
 /**
  * Execute LunaRoute's stateful edit contract: upload every source image first,
  * then submit the returned ids to `/v1/images/edits`.
@@ -119,6 +136,13 @@ export async function handleLunaRouteImageEdit(
   if (input.images.length === 0) {
     return { success: false, status: 400, error: "LunaRoute image edit requires an image" };
   }
+  if (input.images.length > LUNAROUTE_MAX_EDIT_REFERENCES) {
+    return {
+      success: false,
+      status: 400,
+      error: `LunaRoute image edit supports at most ${LUNAROUTE_MAX_EDIT_REFERENCES} reference images`,
+    };
+  }
 
   const imageIds: string[] = [];
   for (const image of input.images) {
@@ -127,24 +151,12 @@ export async function handleLunaRouteImageEdit(
     imageIds.push(uploaded.id);
   }
 
-  const passthrough = input.options ?? {};
-  const body: Record<string, unknown> = {
-    model: input.model,
-    prompt: input.prompt,
-    image_ids: imageIds,
-  };
-  for (const field of ["steps", "guidance", "negative_prompt", "seed", "output_format"] as const) {
-    if (passthrough[field] !== undefined) body[field] = passthrough[field];
-  }
-  if (input.size) body.size = input.size;
-  if (input.responseFormat) body.response_format = input.responseFormat;
-
   let response: Response;
   try {
     response = await fetch(LUNAROUTE_IMAGE_EDIT_URL, {
       method: "POST",
       headers: bearerHeaders(token, "application/json"),
-      body: JSON.stringify(body),
+      body: JSON.stringify(buildEditBody(input, imageIds)),
       signal: input.signal ?? undefined,
     });
   } catch (error) {

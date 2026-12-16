@@ -79,7 +79,10 @@ import { buildXaiImageRequest } from "./imageGeneration/providers/xaiImage.ts";
 import { handleMaxaiImageGeneration } from "./imageGeneration/providers/maxaiImage.ts";
 import { handleAdobeFireflyImageGeneration } from "./imageGeneration/providers/adobeFirefly.ts";
 import { handleSyntxImageGeneration } from "./imageGeneration/providers/syntx.ts";
-import { handleLunaRouteImageEdit } from "./imageGeneration/providers/lunaroute.ts";
+import {
+  handleLunaRouteImageEdit,
+  LUNAROUTE_MAX_EDIT_REFERENCES,
+} from "./imageGeneration/providers/lunaroute.ts";
 import * as geminiInline from "./imageGeneration/providers/geminiInline.ts";
 import { handleAlibabaImageGeneration } from "./imageGeneration/providers/alibabaImage.ts";
 import { handleAiHordeImageGeneration } from "./imageGeneration/providers/aihorde.ts";
@@ -2357,11 +2360,19 @@ async function handleTopazImageGeneration({
 
 /** Resolve the request's reference images, then run LunaRoute's upload/edit contract. */
 async function handleLunaRouteGenerationEdit({ model, body, credentials, signal }) {
+  const { imageUrls } = extractImageInputs(body);
+  if (imageUrls.length > LUNAROUTE_MAX_EDIT_REFERENCES) {
+    return {
+      success: false,
+      status: HTTP_STATUS.BAD_REQUEST,
+      error: `LunaRoute image edit supports at most ${LUNAROUTE_MAX_EDIT_REFERENCES} reference images`,
+    };
+  }
   let images;
   try {
     images = await Promise.all(
-      extractImageInputs(body).imageUrls.map(async (source) => {
-        const resolved = await resolveImageSource(source);
+      imageUrls.map(async (source) => {
+        const resolved = await resolveImageSource(source, signal);
         return { bytes: resolved.buffer, mime: resolved.contentType };
       })
     );
@@ -2426,7 +2437,7 @@ export function extractImageInputs(body) {
   };
 }
 
-export async function resolveImageSource(source) {
+export async function resolveImageSource(source, signal?: AbortSignal) {
   if (typeof source !== "string" || source.trim().length === 0) {
     throw new Error("Invalid image source");
   }
@@ -2444,7 +2455,7 @@ export async function resolveImageSource(source) {
 
   if (isHttpUrl(trimmed)) {
     // Caller-input URL — public-only + DNS-pinned policy lives in fetchUntrustedRemoteImage.
-    const remoteImage = await fetchUntrustedRemoteImage(trimmed);
+    const remoteImage = await fetchUntrustedRemoteImage(trimmed, { signal });
     return {
       buffer: remoteImage.buffer,
       base64: remoteImage.buffer.toString("base64"),

@@ -170,6 +170,33 @@ test("a synced LunaRoute GLM 5.3 Flash row still requires an explicit prefix", a
   assert.equal(explicit.model, model);
 });
 
+test("LunaRoute generation edits accept four unique references and reject five before uploading", async () => {
+  const calls = installImageEditFetchMock();
+  const sources = Array.from({ length: 5 }, (_, index) => dataUrlPng([...SOURCE_BYTES, index]));
+  const edit = (imageUrls: string[]) =>
+    imageGenerationRoute.POST(
+      new Request("http://localhost/api/v1/images/generations", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          model: "lunaroute/qwen-image-edit-2511",
+          prompt: "make the background blue",
+          image_urls: imageUrls,
+        }),
+      })
+    );
+
+  const rejected = await edit(sources);
+  assert.equal(rejected.status, 400);
+  assert.match(JSON.stringify(await rejected.json()), /at most 4 reference images/);
+  assert.equal(calls.length, 0);
+
+  const accepted = await edit([...sources.slice(0, 4), sources[0]]);
+  assert.equal(accepted.status, 200);
+  assert.equal(calls.filter(({ url }) => url.endsWith("/uploads")).length, 4);
+  assert.equal(JSON.parse(calls.at(-1)?.body as string).image_ids.length, 4);
+});
+
 test("provider-scoped LunaRoute embeddings canonicalize lr to lunaroute before dispatch", async () => {
   let upstreamBody: { model?: string; input?: unknown } | null = null;
   globalThis.fetch = async (url, init: RequestInit = {}) => {

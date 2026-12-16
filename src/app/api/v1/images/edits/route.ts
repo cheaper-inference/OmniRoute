@@ -149,7 +149,7 @@ function editAccounting(
   return { ...base, endpoint: "/v1/images/edits", provider, model, credentials, comboStrategy };
 }
 
-async function syntxEditPreflight(
+async function imageEditPreflight(
   provider: string,
   allowedConnections: string[] | null,
   resolvedModel: string
@@ -207,7 +207,7 @@ async function handleSyntxEditRequest(params: {
     signal,
   } = params;
 
-  const preflight = await syntxEditPreflight(parsed.provider, allowedConnections, resolvedModel);
+  const preflight = await imageEditPreflight(parsed.provider, allowedConnections, resolvedModel);
   if (preflight instanceof Response) return preflight;
   const credentials = preflight.credentials;
 
@@ -1183,31 +1183,9 @@ async function postHandler(request: Request, _context?: unknown) {
   // LunaRoute edits are stateful: upload the source bytes first, then send the
   // resulting image ids to its JSON /v1/images/edits endpoint.
   if (providerConfig?.id === "lunaroute") {
-    const credentials = await getProviderCredentialsWithQuotaPreflight(
-      parsed.provider,
-      null,
-      allowedConnections,
-      resolvedModel
-    );
-    if (!credentials) {
-      return errorResponse(
-        HTTP_STATUS.UNAUTHORIZED,
-        `No credentials for provider: ${parsed.provider}`
-      );
-    }
-    const rateLimitInfo = credentials as {
-      allRateLimited?: boolean;
-      retryAfter?: string | number | Date | null;
-      retryAfterHuman?: string;
-    };
-    if (rateLimitInfo.allRateLimited) {
-      return unavailableResponse(
-        HTTP_STATUS.RATE_LIMITED,
-        `[${parsed.provider}] All accounts rate limited`,
-        rateLimitInfo.retryAfter,
-        rateLimitInfo.retryAfterHuman
-      );
-    }
+    const preflight = await imageEditPreflight(parsed.provider, allowedConnections, resolvedModel);
+    if (preflight instanceof Response) return preflight;
+    const { credentials } = preflight;
 
     const result = await runImageRequestWithAccounting(
       editAccounting(accounting, parsed.provider, parsed.model, credentials),
@@ -1223,7 +1201,7 @@ async function postHandler(request: Request, _context?: unknown) {
           signal: request.signal,
         })
     );
-    if (result.success) {
+    if (result.success === true) {
       await clearRecoveredProviderState(credentials);
       return jsonResponse(result.data);
     }
