@@ -125,6 +125,7 @@ import { validateZyloApiProvider } from "./validation/zylo";
 import { validateDotHooshProvider } from "./validation/dothoosh";
 import { validateInceptionProvider } from "./validation/inception";
 import { validateLlmtrProvider } from "./validation/llmtr";
+import { validateParetoProvider } from "./validation/pareto";
 import { validateClineProvider } from "./validation/cline";
 import { validateKilocodeProvider } from "./validation/kilocode";
 import { validateMegabrainProvider } from "./validation/megabrain";
@@ -384,6 +385,10 @@ async function dispatchProviderValidation({
     inception: validateInceptionProvider,
     dothoosh: validateDotHooshProvider,
     llmtr: validateLlmtrProvider,
+    // Pareto Inference serves GET /v1/models without authentication, so the generic probe
+    // would green any key. Its chat route authenticates first (401) and refuses a non-streamed
+    // request with 400 streaming_only before holding credits, so the probe is never billed.
+    pareto: validateParetoProvider,
     // Cline and ClinePass serve unauthenticated GET /v1/models (open catalog returning 200 for any key)
     // and require streaming + Cline client headers on /chat/completions. Probe the authenticated route.
     cline: validateClineProvider,

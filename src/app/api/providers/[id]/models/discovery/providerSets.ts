@@ -156,6 +156,9 @@ export const NAMED_OPENAI_STYLE_PROVIDERS = new Set([
   // whose live /v1/models catalog is keyed; the registry seed stays as the offline
   // fallback.
   "xkiro",
+  // Pareto Inference serves its catalog from a public /v1/models; live discovery picks up
+  // new models without a release, and the registry seed stays as the offline fallback.
+  "pareto",
 ]);
 
 export function isNamedOpenAIStyleProvider(provider: string): boolean {

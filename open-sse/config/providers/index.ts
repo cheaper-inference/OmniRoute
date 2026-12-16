@@ -415,6 +415,7 @@ import { syntxProvider } from "./registry/syntx/index.ts";
 import { daoxeProvider } from "./registry/daoxe/index.ts";
 import { gisooProvider } from "./registry/gisoo/index.ts";
 import { atlascloudProvider } from "./registry/atlascloud/index.ts";
+import { paretoProvider } from "./registry/pareto/index.ts";
 import { demonrouteProvider } from "./registry/demonroute/index.ts";
 import { megabrainProvider } from "./registry/megabrain/index.ts";
 import { paraloncloudProvider } from "./registry/paraloncloud/index.ts";
@@ -844,6 +845,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   syntx: syntxProvider,
   daoxe: daoxeProvider,
   gisoo: gisooProvider,
+  pareto: paretoProvider,
   demonroute: demonrouteProvider,
   paraloncloud: paraloncloudProvider,
   empiriolabs: empiriolabsProvider,
