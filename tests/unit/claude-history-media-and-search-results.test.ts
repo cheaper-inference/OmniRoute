@@ -1,0 +1,238 @@
+// @ts-nocheck
+/**
+ * Two history faults that fail every later request of a long conversation, and that every client
+ * answers with one resend:
+ *   - too many or too large images in the history (400 "Too much media", "Too many images",
+ *     413 request_too_large) -> the older images become text, the newest are kept;
+ *   - web-search results the API cannot decrypt (400 "failed to decrypt web search result content")
+ *     -> the search calls, results and citations are removed from the history.
+ */
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+
+const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-history-recovery-"));
+process.env.DATA_DIR = TEST_DATA_DIR;
+
+const core = await import("../../src/lib/db/core.ts");
+const { DefaultExecutor } = await import("../../open-sse/executors/default.ts");
+
+const originalFetch = globalThis.fetch;
+test.after(() => {
+  globalThis.fetch = originalFetch;
+  core.resetDbInstance();
+  fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+});
+
+const err = (status, message) => ({
+  status,
+  body: JSON.stringify({ type: "error", error: { type: "invalid_request_error", message } }),
+});
+const OK = { status: 200, body: JSON.stringify({ id: "msg_ok", type: "message", content: [] }) };
+
+async function send(provider, body, replies) {
+  const sent = [];
+  globalThis.fetch = async (_url, init = {}) => {
+    sent.push(JSON.parse(String(init.body)));
+    const reply = replies[Math.min(sent.length - 1, replies.length - 1)];
+    return new Response(reply.body, {
+      status: reply.status,
+      headers: { "content-type": "application/json" },
+    });
+  };
+  try {
+    const { response } = await new DefaultExecutor(provider).execute({
+      model: "claude-sonnet-4-5",
+      body: structuredClone(body),
+      stream: false,
+      credentials: {
+        apiKey: "test-key",
+        providerSpecificData: { baseUrl: "https://relay.example/v1" },
+      },
+    });
+    return { sent, status: response.status };
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}
+
+const claudeImage = (n) => ({
+  type: "image",
+  source: { type: "base64", media_type: "image/png", data: `AAAA${n}` },
+});
+const countImages = (value) => JSON.stringify(value).split('"type":"image').length - 1;
+
+// Claude-format history: `count` images, one per user turn, the last one inside a tool_result.
+function claudeHistory(count) {
+  const messages = [];
+  for (let i = 0; i < count - 1; i++) {
+    messages.push({ role: "user", content: [{ type: "text", text: `turn ${i}` }, claudeImage(i)] });
+    messages.push({ role: "assistant", content: [{ type: "text", text: `ok ${i}` }] });
+  }
+  messages.push({
+    role: "assistant",
+    content: [{ type: "tool_use", id: "toolu_1", name: "shot", input: {} }],
+  });
+  messages.push({
+    role: "user",
+    content: [
+      {
+        type: "tool_result",
+        tool_use_id: "toolu_1",
+        content: [{ type: "text", text: "shot" }, claudeImage(count - 1)],
+      },
+    ],
+  });
+  return { model: "claude-sonnet-4-5", max_tokens: 64, messages };
+}
+
+for (const reply of [
+  err(400, "Too much media: 0 document pages + 300 images > 100"),
+  err(400, "Too many images. The maximum allowed is 256"),
+  err(
+    400,
+    "Request rejected as unprocessable by the model (too many or oversized images, or unsupported parameters)"
+  ),
+  {
+    status: 413,
+    body: JSON.stringify({
+      type: "error",
+      error: { type: "request_too_large", message: "Request exceeds the maximum size" },
+    }),
+  },
+]) {
+  test(`images: ${reply.status} ${reply.body.slice(0, 60)} -> one resend with the newest images only`, async () => {
+    const body = claudeHistory(40);
+    const { sent, status } = await send("anthropic-compatible-relay", body, [reply, OK]);
+    assert.equal(status, 200);
+    assert.equal(sent.length, 2);
+    assert.equal(countImages(sent[0]), 40);
+    assert.equal(countImages(sent[1]), 20);
+    // the newest image (inside the tool_result) is still there, the oldest one is text
+    assert.ok(JSON.stringify(sent[1]).includes("AAAA39"));
+    assert.ok(!JSON.stringify(sent[1]).includes('AAAA0"'));
+    assert.equal(sent[1].messages.length, sent[0].messages.length);
+  });
+}
+
+test("images: OpenAI-format image_url parts are stripped the same way", async () => {
+  const messages = [];
+  for (let i = 0; i < 30; i++) {
+    messages.push({
+      role: "user",
+      content: [
+        { type: "text", text: `turn ${i}` },
+        { type: "image_url", image_url: { url: `data:image/png;base64,BBBB${i}` } },
+      ],
+    });
+  }
+  const { sent, status } = await send("openai-compatible-relay", { model: "m", messages }, [
+    err(400, "Too many images. The maximum allowed is 256"),
+    OK,
+  ]);
+  assert.equal(status, 200);
+  assert.equal(sent.length, 2);
+  assert.equal(JSON.stringify(sent[0]).split("data:image").length - 1, 30);
+  assert.equal(JSON.stringify(sent[1]).split("data:image").length - 1, 15);
+  assert.ok(JSON.stringify(sent[1]).includes("BBBB29"));
+});
+
+test("images: no resend when there is a single image, an unrelated 400, or a second refusal", async () => {
+  let r = await send("anthropic-compatible-relay", claudeHistory(1), [
+    err(400, "Too many images"),
+    OK,
+  ]);
+  assert.equal(r.sent.length, 1);
+  r = await send("anthropic-compatible-relay", claudeHistory(40), [
+    err(400, "max_tokens: bad"),
+    OK,
+  ]);
+  assert.equal(r.sent.length, 1);
+  r = await send("anthropic-compatible-relay", claudeHistory(40), [
+    err(400, "Too many images"),
+    err(400, "Too many images"),
+    OK,
+  ]);
+  assert.equal(r.sent.length, 2);
+  assert.equal(r.status, 400);
+});
+
+const SEARCH_ID = "srvtoolu_abc";
+function searchHistory() {
+  return {
+    model: "claude-sonnet-4-5",
+    max_tokens: 64,
+    messages: [
+      { role: "user", content: [{ type: "text", text: "search" }] },
+      {
+        role: "assistant",
+        content: [
+          { type: "server_tool_use", id: SEARCH_ID, name: "web_search", input: { query: "q" } },
+          {
+            type: "web_search_tool_result",
+            tool_use_id: SEARCH_ID,
+            // OmniRoute's own synthesised result carries an empty encrypted_content
+            content: [
+              {
+                type: "web_search_result",
+                url: "https://a.example",
+                title: "A",
+                encrypted_content: "",
+                page_age: null,
+              },
+            ],
+          },
+          {
+            type: "text",
+            text: "answer",
+            citations: [
+              {
+                type: "web_search_result_location",
+                url: "https://a.example",
+                encrypted_index: "x",
+              },
+            ],
+          },
+        ],
+      },
+      { role: "user", content: [{ type: "text", text: "and more?" }] },
+    ],
+  };
+}
+
+for (const wording of [
+  "messages.1.content.1: invalid `encrypted_content` in search_result block",
+  "failed to decrypt web search result content",
+  "messages.1.content.2: invalid `encrypted_index` in text block",
+]) {
+  test(`web search: 400 "${wording}" -> one resend without search calls, results and citations`, async () => {
+    const { sent, status } = await send("anthropic-compatible-relay", searchHistory(), [
+      err(400, wording),
+      OK,
+    ]);
+    assert.equal(status, 200);
+    assert.equal(sent.length, 2);
+    assert.ok(JSON.stringify(sent[0]).includes("web_search_tool_result"));
+    const resent = JSON.stringify(sent[1]);
+    assert.ok(!resent.includes("web_search_tool_result"));
+    assert.ok(!resent.includes("server_tool_use"));
+    assert.ok(!resent.includes("web_search_result_location"));
+    assert.ok(resent.includes("answer"), "the answer text stays");
+    assert.equal(sent[1].messages.length, 3);
+  });
+}
+
+test("web search: another 400, or no search blocks in the history, is not resent", async () => {
+  let r = await send("anthropic-compatible-relay", searchHistory(), [
+    err(400, "max_tokens: bad"),
+    OK,
+  ]);
+  assert.equal(r.sent.length, 1);
+  r = await send("anthropic-compatible-relay", claudeHistory(2), [
+    err(400, "failed to decrypt web search result content"),
+    OK,
+  ]);
+  assert.equal(r.sent.length, 1);
+});

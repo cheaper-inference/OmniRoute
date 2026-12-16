@@ -2,6 +2,7 @@ import { scopeCodexServiceTierDefault } from "../config/codexServiceTierModels.t
 import { getCodexRequestDefaults } from "@/lib/providers/requestDefaults";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import { copyCodexRequestForMutation } from "./codex/requestCopy.ts";
+import { neutraliseHarmonyTokensInBody } from "../utils/harmonyTokens.ts";
 import { isResponsesTerminalLine, RESPONSES_TERMINAL_EVENT_TYPES } from "./opencodeMuseSpark.ts";
 import { newestChromeProfile } from "../utils/browserProfiles.ts";
 import { getApiKeyCodexServiceTier } from "../../src/lib/providers/codexApiKeyServiceMode";
@@ -1290,6 +1291,10 @@ export class CodexExecutor extends BaseExecutor {
     const requestSessionId = this.getClientRequestSessionId(credentials, clientHeaders, body);
     if (requestSessionId) {
       headers["session_id"] = requestSessionId;
+      // The ChatGPT backend routes its prompt cache on the dashed `session-id` (codex-rs
+      // codex-api headers.rs); without convergence only the underscore spelling went out.
+      // Same value, never the workspace id. Native and converged identity below still win.
+      headers["session-id"] = requestSessionId;
     }
     applyCodexOriginalIdentityHeaders(headers, originalIdentityHeaders);
     applyCodexClientIdentityHeaders(headers, clientIdentity);
@@ -1611,6 +1616,8 @@ export class CodexExecutor extends BaseExecutor {
       preserveEncryptedReasoning:
         credentials?.providerSpecificData?.preserveEncryptedReasoning === true,
     });
+
+    neutraliseHarmonyTokensInBody(body);
 
     if (nativeCodexPassthrough) {
       return body;
